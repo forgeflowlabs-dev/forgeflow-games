@@ -15,6 +15,7 @@ Outputs: assets/props/helmets/<name>.glb, assets/props/helmets/helmets.json,
 state: assets/props/helmets/_gen_state.json (Meshy task ids), scratch: tools/cast/_work/helmets/.
 See tools/cast/README.md "Helmets" and progress_helmets.md.
 """
+import collections
 import json
 import math
 import os
@@ -44,7 +45,7 @@ HELMETS = {
         "prompt": None,
     },
     "secutor": {
-        "wearers": ["secutor"], "source": "meshy", "metal": "iron",
+        "wearers": ["secutor", "scissor"], "source": "meshy", "metal": "iron",
         "prompt": ("A Roman secutor gladiator helmet: a completely smooth, rounded, egg-shaped closed "
                    "iron helmet that covers the whole head and face, only TWO SMALL ROUND EYE HOLES in "
                    "the face, a LOW smooth rounded fin running front to back over the top, a short "
@@ -93,6 +94,12 @@ HELMETS = {
     },
 }
 BODY_HELMET = {s: n for n, h in HELMETS.items() for s in h["wearers"]}
+# A variant is a runtime tint of another helmet file (no file of its own). The scissor wears the
+# secutor shape in blackened iron (PRESENTATION_DIRECTION 4.4). The bench applies it as
+# material.color = tint (multiplies the baked base colour) and roughness factor.
+VARIANTS = {"scissor": {"base": "secutor", "wearer": "scissor", "tint": [0.34, 0.33, 0.32], "roughness": 1.25,
+                        "note": "blackened iron: multiply baseColor by tint, roughness factor 1.25 over the baked map"}}
+SHOT_HELMET = {v["wearer"]: k for k, v in VARIANTS.items()}
 
 # PRESENTATION_DIRECTION 4.1: bronze 0xc9a063 rough 0.32-0.42 metal 1; iron 0x8e9196 rough 0.38-0.50.
 METAL = {"bronze": {"metallic": 1.0, "roughness": 0.38}, "iron": {"metallic": 1.0, "roughness": 0.46}}
@@ -100,10 +107,15 @@ TRI_BUDGET = 3500
 TEX = 512
 HEAD_W_REF = 0.23            # helmet file convention: sized for a 0.23 m-wide head at scale 1
 
-# Meshy cost / gate (brief: stop if the batch would use > 600 credits or leave < 500).
-GATE_MAX_SPEND = 600
-GATE_MIN_LEFT = 500
-COST = {"preview": 20, "refine": 10}   # per-call ESTIMATES (credits); the balance is read live before any call
+# Meshy cost / gate. 2026-11-30 (second lane): the old "leave >= 500" floor is lifted. A piece is
+# started only when the live balance covers its WHOLE remaining cost (preview + refine + remesh), the
+# balance is re-read before every paid call (another lane may share the account), and a piece gets at
+# most MAX_ATTEMPTS previews. Prices: docs.meshy.ai/en/api/pricing (read 2026-11-30): preview
+# meshy-7.1 20, refine (2k) 10, remesh 5.
+COST = {"preview": 20, "refine": 10, "remesh": 5}
+MAX_ATTEMPTS = 3
+MESHY_ORDER = ["thraex", "secutor", "crupellarius", "hoplomachus", "provocator", "eques"]
+REMESH_TRIS = 3300
 
 CONVENTIONS = {
     "units": "metres", "up": "+Y", "forward": "+Z (the face)", "left": "+X",
@@ -180,65 +192,122 @@ def balance():
     return api("/openapi/v1/balance")["balance"]
 
 
-def planned_calls(names, st):
-    calls = []
-    for n in names:
-        h, rec = HELMETS[n], st.get(n, {})
-        if h["source"] != "meshy" or rec.get("high_glb"):
-            continue
-        if not rec.get("prev_id"):
-            calls.append((n, "preview"))
-        if not rec.get("ref_id"):
-            calls.append((n, "refine"))
-    return calls
-
-
-def meshy(names, dry):
-    st = read_json(STATE, {})
-    calls = planned_calls(names, st)
-    spend = sum(COST[c] for _, c in calls)
-    bal = balance()
-    log(f"balance {bal} credits; planned calls {calls} ~= {spend} credits; would leave {bal - spend}")
-    st.setdefault("_balance_log", []).append({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "balance": bal,
-                                               "planned_spend": spend, "dry_run": dry})
-    write_json(STATE, st)
-    why = ([f"batch ~{spend} > {GATE_MAX_SPEND}"] if spend > GATE_MAX_SPEND else []) +           ([f"balance after ~{bal - spend} < {GATE_MIN_LEFT}"] if bal - spend < GATE_MIN_LEFT else [])
-    if why:
-        log("GATE: stop -- " + "; ".join(why) + ". No paid call made.")
-        return 2
-    if dry:
+def piece_cost(rec):
+    """Credits still needed to finish one piece (preview + refine + remesh)."""
+    if rec.get("low_glb") and rec.get("high_glb"):
         return 0
+    return (0 if rec.get("prev_id") else COST["preview"]) + (0 if rec.get("ref_id") else COST["refine"]) +         (0 if rec.get("remesh_id") else COST["remesh"])
+
+
+def log_balance(st, bal, note):
+    st.setdefault("_balance_log", []).append({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "balance": bal, "note": note})
+    write_json(STATE, st)
+
+
+def paid(st, name, kind, need_total, body_path, body):
+    """One paid call: re-read the balance first; refuse when it no longer covers the rest of the piece."""
+    bal = balance()
+    log_balance(st, bal, f"before {name} {kind} (piece still needs {need_total})")
+    if bal < need_total:
+        log(f"GATE: balance {bal} < {need_total} still needed for {name} -- no call made")
+        return None
+    tid = api(body_path, body)["result"]
+    log(f"{name} {kind} task {tid} (balance before {bal})")
+    return tid
+
+
+def download(url, dst, timeout=420):
+    import urllib.request
+    with urllib.request.urlopen(url, timeout=timeout) as r, dst.open("wb") as f:
+        f.write(r.read())
+    return dst
+
+
+def meshy(names, stage, dry):
+    """stage: preview (stop to look at the thumbnail) | finish (refine + remesh + downloads) | all."""
+    st = read_json(STATE, {})
     WORK.mkdir(parents=True, exist_ok=True)
+    bal = balance()
+    log_balance(st, bal, f"meshy {stage} {names} dry={dry}")
     for n in names:
-        h = HELMETS[n]
-        if h["source"] != "meshy":
-            continue
         rec = st.setdefault(n, {})
-        if rec.get("high_glb") and (WORK / rec["high_glb"]).exists():
-            log(n, "already downloaded")
+        need = piece_cost(rec)
+        log(f"{n}: balance {bal}, piece still needs {need}, attempts {len(rec.get('attempts', []))}/{MAX_ATTEMPTS}")
+        if dry or need == 0:
             continue
+        if bal < need:
+            log(f"{n}: GATE -- balance {bal} does not cover the whole piece ({need}); stop (modelled in Blender instead)")
+            return 2
         if not rec.get("prev_id"):
-            rec["prev_id"] = api("/openapi/v2/text-to-3d", {
-                "mode": "preview", "prompt": h["prompt"], "art_style": "realistic",
-                "topology": "triangle", "target_polycount": 30000, "symmetry_mode": "on"})["result"]
+            if len(rec.get("attempts", [])) >= MAX_ATTEMPTS:
+                log(f"{n}: {MAX_ATTEMPTS} attempts used -- stop")
+                return 3
+            tid = paid(st, n, "preview", need, "/openapi/v2/text-to-3d", {
+                "mode": "preview", "prompt": HELMETS[n]["prompt"], "ai_model": "latest",
+                "topology": "triangle", "target_polycount": 60000, "should_remesh": True})
+            if not tid:
+                return 2
+            rec["prev_id"] = tid
+            rec.setdefault("attempts", []).append({"prev_id": tid, "ts": time.strftime("%Y-%m-%dT%H:%M:%S")})
             write_json(STATE, st)
         prev = poll(f"/openapi/v2/text-to-3d/{rec['prev_id']}", n + " preview")
-        rec["preview_thumb"] = prev.get("thumbnail_url")
+        rec["preview_credits"] = prev.get("consumed_credits")
+        k = len(rec.get("attempts", []))
+        if prev.get("thumbnail_url"):
+            download(prev["thumbnail_url"], WORK / f"{n}_preview_a{k}.png", 120)
+        if prev.get("model_urls", {}).get("glb"):
+            download(prev["model_urls"]["glb"], WORK / f"{n}_preview_a{k}.glb")
+        write_json(STATE, st)
+        log(f"{n}: preview a{k} ready -> {WORK / f'{n}_preview_a{k}.png'}")
+        if stage == "preview":
+            continue
         if not rec.get("ref_id"):
-            rec["ref_id"] = api("/openapi/v2/text-to-3d", {
-                "mode": "refine", "preview_task_id": rec["prev_id"], "enable_pbr": True})["result"]
+            body = {"mode": "refine", "preview_task_id": rec["prev_id"], "enable_pbr": True}
+            if HELMETS[n].get("texture_prompt"):
+                body["texture_prompt"] = HELMETS[n]["texture_prompt"][:800]
+            tid = paid(st, n, "refine", piece_cost(rec), "/openapi/v2/text-to-3d", body)
+            if not tid:
+                return 2
+            rec["ref_id"] = tid
             write_json(STATE, st)
         ref = poll(f"/openapi/v2/text-to-3d/{rec['ref_id']}", n + " refine")
-        import urllib.request
-        dst = WORK / f"{n}_high.glb"
-        with urllib.request.urlopen(ref["model_urls"]["glb"], timeout=420) as r, dst.open("wb") as f:
-            f.write(r.read())
-        rec["high_glb"] = dst.name
+        rec["refine_credits"] = ref.get("consumed_credits")
+        if not rec.get("high_glb"):
+            download(ref["model_urls"]["glb"], WORK / f"{n}_high.glb")
+            rec["high_glb"] = f"{n}_high.glb"
+            write_json(STATE, st)
+        if not rec.get("remesh_id"):
+            tid = paid(st, n, "remesh", piece_cost(rec), "/openapi/v1/remesh", {
+                "input_task_id": rec["ref_id"], "topology": "triangle", "target_polycount": REMESH_TRIS,
+                "target_formats": ["glb"]})
+            if not tid:
+                return 2
+            rec["remesh_id"] = tid
+            write_json(STATE, st)
+        rm = poll(f"/openapi/v1/remesh/{rec['remesh_id']}", n + " remesh")
+        rec["remesh_credits"] = rm.get("consumed_credits")
+        download(rm["model_urls"]["glb"], WORK / f"{n}_low.glb")
+        rec["low_glb"] = f"{n}_low.glb"
+        rec["remesh_textures"] = bool(rm.get("texture_urls"))
         write_json(STATE, st)
-        log(n, "downloaded", dst.stat().st_size // 1024, "KB")
-    st["_balance_log"].append({"ts": time.strftime("%Y-%m-%dT%H:%M:%S"), "balance": balance(), "after": True})
-    write_json(STATE, st)
+        bal = balance()
+        log_balance(st, bal, f"after {n}")
+        log(f"{n}: high + remeshed low downloaded; balance now {bal}")
     return 0
+
+
+def reject_preview(name, why):
+    """Drop the current preview (bad shape) so the next `meshy` call makes a new attempt."""
+    st = read_json(STATE, {})
+    rec = st.get(name, {})
+    if rec.get("ref_id"):
+        raise SystemExit("already refined -- not rejecting")
+    for a in rec.get("attempts", []):
+        if a["prev_id"] == rec.get("prev_id"):
+            a["rejected"] = why
+    rec.pop("prev_id", None)
+    write_json(STATE, st)
+    log(name, "preview rejected:", why)
 
 
 def poll(path, label, timeout_s=1800):
@@ -263,9 +332,9 @@ def status():
     for n, h in HELMETS.items():
         rec = st.get(n, {})
         built = (OUT / f"{n}.glb").exists()
-        log(f"{n:13s} source={h['source']:5s} meshy={ {k: v for k, v in rec.items() if k != 'preview_thumb'} } built={built}")
-    calls = planned_calls(list(HELMETS), st)
-    log(f"balance {bal}; remaining generation ~{sum(COST[c] for _, c in calls)} credits for {len(calls)} calls")
+        log(f"{n:13s} source={h['source']:5s} attempts={len(rec.get('attempts', []))} prev={bool(rec.get('prev_id'))} "
+            f"ref={bool(rec.get('ref_id'))} remesh={bool(rec.get('remesh_id'))} built={built} still_needs={piece_cost(rec) if h['source'] == 'meshy' else 0}")
+    log(f"balance {bal}")
 
 
 # ================================================================================================
@@ -715,6 +784,7 @@ def build_one(name):
     # cavity at scale 1 (helmet units), for the fit stage
     cav1 = cavity_in_file(dst)
     rec = {"file": f"assets/props/helmets/{name}.glb", "triangles": tris, "kb": round(dst.stat().st_size / 1024, 1),
+           "made_with": "blender-rebuild of the galea" if h["source"] == "galea" else "meshy",
            "source": str(src.relative_to(GAME)).replace("\\", "/") if src.is_relative_to(GAME) else src.name,
            "source_triangles": tris_src, "stand_vertices_removed": stand, "metal": h["metal"],
            "metallic": mf["metallic"], "roughness": mf["roughness"], "textures": {"baseColor": TEX, "normal": TEX},
@@ -791,16 +861,21 @@ def body_head(slug):
     me = max((o for o in objs if o.type == "MESH"), key=lambda o: len(o.vertex_groups) * 1e7 + len(o.data.vertices))
     gi = {g.name: g.index for g in me.vertex_groups}
     hg = gi.get("mixamorig:Head")
+    ng = gi.get("mixamorig:Neck")
     bw = bind_worlds(path)
     neck_y = bw["mixamorig:Neck"].translation.y
     M = me.matrix_world
-    pos, head = [], []
+    pos, head, hair = [], [], []
     for v in me.data.vertices:
         p = b2g(M @ v.co)
         pos.append(p)
         wh = sum(g.weight for g in v.groups if g.group == hg)
+        wn = sum(g.weight for g in v.groups if g.group == ng)
         tot = sum(g.weight for g in v.groups) or 1
         head.append(wh / tot >= 0.5 and p[1] > neck_y)
+        # long hair / beard falling past the neck joint is skinned to Head + Neck: candidates for the
+        # poke-hide (only ever hidden where they stick out through the shell)
+        hair.append((wh + wn) / tot >= 0.5 and p[1] > neck_y - 0.08)
     tris = []
     for poly in me.data.polygons:
         vs = list(poly.vertices)
@@ -808,7 +883,7 @@ def body_head(slug):
             tris.append((vs[0], vs[i], vs[i + 1]))
     for o in objs:
         bpy.data.objects.remove(o)
-    return {"pos": pos, "head": head, "tris": tris, "bind": bw, "neck_y": neck_y, "n_verts": len(pos)}
+    return {"pos": pos, "head": head, "hair": hair, "tris": tris, "bind": bw, "neck_y": neck_y, "n_verts": len(pos)}
 
 
 def measure_head(H):
@@ -927,6 +1002,24 @@ def fit_one(slug, name, proof=False):
             break
         s *= 1.025
     s, oy, M_g, yh, st, pokers = best
+    # Hair and beard that stick out through the shell (head- or neck-skinned, any height): a
+    # triangle is hidden when ANY of its vertices is outside -- hiding only all-outside triangles
+    # left torn strands standing out of the crupellarius helm (2026-11-30 bench).
+    hob = place_helmet(name, M_g)
+    bvh = make_bvh(hob)
+    outside = set()
+    for i, f in enumerate(H["hair"]):
+        if not f:
+            continue
+        p = H["pos"][i]
+        if p[1] > yh:                 # under the closed bowl: dropped by the "above" rule already
+            continue
+        a, q = g2b((m["cx"], p[1], m["cz"])), g2b(p)
+        d = q - a
+        if d.length > 1e-6 and bvh.ray_cast(a, d.normalized(), d.length)[0] is not None:
+            outside.add(i)
+    bpy.data.objects.remove(hob)
+    pokers = set(pokers) | outside
     local = bw.inverted() @ M_g
     loc, rot, sca = local.decompose()
     # runtime hide rule: (a) triangles whose three vertices are Head-dominant and above y_hide (mesh
@@ -934,7 +1027,36 @@ def fit_one(slug, name, proof=False):
     # through the shell below y_hide (hair, beard) -- listed by index.
     above = [k for k, t in enumerate(H["tris"]) if all(H["head"][v] and H["pos"][v][1] > yh for v in t)]
     aset = set(above)
-    poke_t = [k for k, t in enumerate(H["tris"]) if k not in aset and all(v in pokers for v in t)]
+    poke_t = [k for k, t in enumerate(H["tris"]) if k not in aset and any(v in pokers for v in t)
+              and sum(1 for v in t if H["head"][v] or H["hair"][v]) >= 2]
+    # Hair cards are loose islands of the body mesh, and a strand that falls on the shoulders is
+    # partly skinned to the spine: hide a whole small island when it pokes out through the shell and
+    # most of it is head/neck-skinned (the crupellarius mane and beard under the closed helm).
+    par = list(range(H["n_verts"]))
+
+    def root(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    for t in H["tris"]:
+        ra = root(t[0])
+        for v in t[1:]:
+            rb = root(v)
+            if rb != ra:
+                par[rb] = ra
+    comp = collections.defaultdict(list)
+    for i in range(H["n_verts"]):
+        comp[root(i)].append(i)
+    island_hide = set()
+    for c, vs in comp.items():
+        if len(vs) > 4000 or not any(v in pokers for v in vs):
+            continue
+        if sum(1 for v in vs if H["head"][v] or H["hair"][v]) >= 0.5 * len(vs):
+            island_hide.update(vs)
+    if island_hide:
+        pset = set(poke_t)
+        poke_t = sorted(pset | {k for k, t in enumerate(H["tris"]) if k not in aset and all(v in island_hide for v in t)})
     still = set(pokers)
     for k in poke_t:
         still.difference_update(H["tris"][k])
@@ -975,6 +1097,7 @@ def cmd_fit(args):
         log(slug, json.dumps({k: f.get(k) for k in ("helmet", "status", "world_bind", "poke", "visible_pokers")}))
         log(slug, "head", json.dumps(f["head"]), "hide", json.dumps({k: v for k, v in (f.get("hide") or {}).items() if not k.startswith("runs")}))
     merge_manifest({"proof_fits_murmillo" if proof else "fits": fits})
+    merge_manifest({"variants": VARIANTS})
 
 
 def blender_main(args):
@@ -1004,7 +1127,7 @@ def blender_main(args):
 # ================================================================================================
 BENCH = "http://localhost:8788/games/colosseum/tools/cast/viewer.html"
 CLASS = {"murmillo": "sword_shield", "secutor": "sword_shield", "provocator": "sword_shield", "thraex": "curved_shield",
-         "hoplomachus": "spear_shield", "eques": "spear_shield", "crupellarius": "onehand_heavy"}
+         "hoplomachus": "spear_shield", "eques": "spear_shield", "crupellarius": "onehand_heavy", "scissor": "arm_blade"}
 
 
 class CDP:
@@ -1062,8 +1185,8 @@ def shots(slugs, port, proof, force):
     bench = {}
     c = CDP(port)
     for slug in slugs:
-        name = "murmillo" if proof else BODY_HELMET[slug]
-        if not (OUT / f"{name}.glb").exists():
+        name = "murmillo" if proof else SHOT_HELMET.get(slug, BODY_HELMET[slug])
+        if not (OUT / f"{VARIANTS.get(name, {}).get('base', name)}.glb").exists():
             log(slug, f"helmet {name} not built -- skipped")
             continue
         tag = f"helmet_{name}" if not proof or slug == "murmillo" else f"helmet_proof_{name}_on_{slug}"
@@ -1128,17 +1251,19 @@ def sheet():
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 13)
     cells = []
-    for slug in ["murmillo", "secutor", "thraex", "hoplomachus", "provocator", "eques", "crupellarius"]:
-        name = BODY_HELMET[slug]
+    made = {k: v.get("made_with", "meshy" if k != "murmillo" else "galea rebuild") for k, v in read_json(MANIFEST, {}).get("helmets", {}).items()}
+    for slug in ["murmillo", "secutor", "thraex", "hoplomachus", "provocator", "eques", "crupellarius", "scissor"]:
+        name = SHOT_HELMET.get(slug, BODY_HELMET[slug])
         own = QC / f"helmet_{name}_guard.jpg"
         prf = QC / f"helmet_proof_murmillo_on_{slug}_guard.jpg"
         if own.exists():
-            cells.append((own, f"{slug}: own helmet"))
+            base = VARIANTS.get(name, {}).get("base", name)
+            cells.append((own, f"{slug}: own ({made.get(base, '?').replace('blender-procedural', 'modelled').replace('blender-rebuild of the galea', 'galea rebuild')}{', tint' if base != name else ''})"))
         elif prf.exists():
             cells.append((prf, f"{slug}: galea (fit proof)"))
         else:
             cells.append((None, f"{slug}: no helmet"))
-    cw, ch, cols = 192, 300, 4
+    cw, ch, cols = 180, 300, len(cells)          # one row: every fighter side by side at the fight camera
     rows = math.ceil(len(cells) / cols)
     sh = Image.new("RGB", (cols * cw, rows * (ch + 18)), (24, 22, 20))
     dr = ImageDraw.Draw(sh)
@@ -1175,8 +1300,12 @@ def main(argv):
         sheet()
         return 0
     if args[0] == "meshy":
-        names = [a for a in args[1:] if not a.startswith("--")] or [n for n, h in HELMETS.items() if h["source"] == "meshy"]
-        return meshy(names, "--dry-run" in args)
+        names = [a for a in args[1:] if not a.startswith("--")] or [n for n in MESHY_ORDER if HELMETS[n]["source"] == "meshy"]
+        stage = next((a.split("=")[1] for a in args if a.startswith("--stage=")), "all")
+        return meshy(names, stage, "--dry-run" in args)
+    if args[0] == "reject":
+        reject_preview(args[1], " ".join(args[2:]) or "shape")
+        return 0
     print(__doc__)
     return 1
 

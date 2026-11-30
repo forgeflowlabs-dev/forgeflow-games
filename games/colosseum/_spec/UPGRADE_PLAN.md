@@ -51,11 +51,18 @@ example".
 | New cast: bodies, clips, engine proof | DONE, committed (not wired in) | `f1d6058e5`; 11 bodies, 92 clips; proof.json; open: helmets, mitten hands on 8 rigs, minotaur |
 | W01 persona probe + baseline | DONE, committed | `caa8bd6f5`; audit bot on t2 reproduces the audit (37/40 wins, 6.3-22.6 s, 1.01 m apart); independently checked, four probe defects fixed |
 | W04 measure / footwork / stamina | BUILT, NOT LANDED (uncommitted; snapshot on `wip/colosseum-upgrade`) | AI v AI: 72-75% of idle time at 1.8-2.7 m (was 5-17%), never under 1.05 m (was 0.84). Checker: unsound to ship — players die in the tutorial, novice collapses from veteranus up, walk-forward players pin the AI at 1.30 m, probe_attributes fails by design, no quick-step. Fix round W04b in flight |
+| W04b fix round | BUILT, checker says UNSOUND (uncommitted) | tutorial safe again, quick-step replaces the roll, AI no longer cancels its own blows, AI v AI 73-77% in band. But outside the 7-bout ruler the ladder collapsed (team bout p1 unwinnable; polearms dominant once their thrusts really land), stop-hit fires on the wrong player, retreat-and-click exploit, novice v1 5% |
+| Sim round 3 | in flight (opus) | (1) minimal ship-now spacing patch against the COMMITTED sim (`tools/rig/patches/r1b_spacing.patch`), whole-ladder proof; (2) whole-ladder scorecard `tools/rig/sim_score.mjs` and the W04 track fixed against it |
+| Audience + arena band | BUILT + critic + fix-up, uncommitted | lead looked at crit2_final frames: packed varied crowd lit by the sun, stairways, marble/red podium, banners, awning, emperor's and editor's boxes with people, oak gates with dark tunnels, braziers at golden hour; crowd 16 draw calls. Intel cost NOT cleanly measured (other rig Chromes on the chip) — measure in acceptance. No Meshy spent |
+| colosseum.js ellipseRing winding | FIXED by lead, uncommitted | every ring quad was wound against its normal (stone lit as if facing away); now a,d,c,b. Before/after frames tools/rig/shots/windfix; probe_arena PASS |
 | New fighters in the game behind `?cast=new` (driver, grips, kit) + critic + fix-up | in flight | note for integration: the old view computes wind-up itself (bout.js ~597) and misses W04's x1.25 out-of-breath wind-up — use the swing event's windupT |
 | Audience + arena band (crowd rebuild, PD-08) + critic + fix-up | in flight | — |
 | Cast wave 2: W02 move table · authored clips (thrust, quick-steps, parry, shield punch) · helmets | in flight | — |
-| Fix 3 = PD-00 + PD-01 + PD-02 | in flight | — |
-| Fix 4 camera (shoulder rig, W03 mouse-look + soft lock) + fix 5 input | in flight | — |
+| Fix 3 = PD-00 + PD-01 + PD-02 | BUILT, uncommitted (shares boot.js with lanes still in flight) | blacks neutral: darkest 1% (30-48,7-21,0) -> (7-12,2-4,6-8); shade blue-grey; all four presets light the centre (sunlit_probe PASS); post 4 -> 3 passes; Intel duel GPU median 14.85 ms. Lead looked at after_intel frames: large improvement. Open: cool pixels 2-7% (target 12%); blocky shadows on Intel (PD-03 lane); walls lit backwards = winding bug in colosseum.js ellipseRing (reverse vertex order in its three quad() calls — do after the stands lane lands) |
+| Fix 4 camera (shoulder rig, W03 mouse-look + soft lock) + fix 5 input | BUILT, uncommitted (same reason) | LMB press-to-wind-up 12-18 ms median (was 117/171); Resume click no longer attacks; target in the middle 60% of screen 100% of frames; no target flipping in groups; new keys colosseum_cam_sens / _invert_y / _assist. NOT verified: pointer lock at the CDN URL and inside the portal iframe (needs allow-pointer-lock) — check on the real site right after the deploy |
+| PD-03 grounding + PD-04 sand | in flight | — |
+| Helmets (six remaining: Meshy with the 150 credits left, Blender for the rest) | in flight | — |
+| W02 move table · 18 authored clips · murmillo helmet | DONE, committed | `8fead3948`; probe_moves fails on 16 honest design mismatches (inputs to sim tuning) |
 
 Known stopgaps to remove when the new cast lands: every attack plays slash1/slash2; procedural
 raised-blade victory pose; old death clip (leaps before it falls); finisher clip is a spin.
@@ -78,6 +85,14 @@ Deploys upload a folder, not a commit. To ship exactly what was verified:
 3. `python pipeline/deploy_game.py --game-dir <export> --slug colosseum`, then fetch the live URL
    and run a boot check and one bout against the CDN.
 Live: https://forgeflow-games-cdn.isimcha85.workers.dev/colosseum/index.html
+
+## Asset production rule (owner, 2026-11-30)
+"i have NOT topped up meshy and will not. continue the rest on your own ... use blender where
+necessary to fix what can be fixed". Meshy had 150 credits left that day. Spend only what remains
+(helmets first); everything else — remaining helmets, shields, weapons, net, leopard repaint, horse and
+aurochs textures, arena dressing — is modelled and baked in Blender by script, to the same gates
+(one primitive, budgets, close-up look check). Mark Blender-made pieces in their json so they can be
+regenerated if credits ever return. Do not ask the owner for credits again.
 
 ## Owner decisions (recommendation in brackets; work proceeds on the recommendation unless told otherwise)
 1. Drop four-direction attacks and directional guard for light chain / thrust / heavy / kick and a
