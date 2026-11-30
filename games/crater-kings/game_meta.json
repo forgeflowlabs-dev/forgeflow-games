@@ -1,0 +1,19 @@
+{
+  "title": "Crater Kings",
+  "short_description": "Command stylized siege tanks across destructible 3D canyons — read the wind, carve cover with simultaneous volleys, and crown the last crew standing.",
+  "description": "Crater Kings is a fully 3D tactical artillery game across destructible desert canyons, glacier ridges, and volcanic calderas. Drive your tank freely with WASD (Colossus 11m, Bastion 16m, Specter 25m per turn), aim the turret 360 degrees directly with the mouse, read the 3D wind, and fire. Heavy weapons such as Cluster and Bunker Buster need a turn to reload. Every impact permanently carves the terrain. Conquer a 6-operation illustrated campaign, earn gold to upgrade armor, engines, and perks in the Armory, take on high-stakes Mutator Contracts, or play private online rooms for 2 to 6 players (1v1, 2v2, 3v3, Free-For-All).",
+  "genre": "strategy",
+  "sub_genre": "artillery",
+  "difficulty": "medium",
+  "status": "draft",
+  "controls_keyboard": "Mouse: 360 aim · Click: fire (hold to charge) · Z/X or Shift+Wheel: power · WASD: drive · 1-5: weapons · Wheel: zoom (all the way out for full map) · M: full map · Shift: sniper sight · V: camera · Tab: mouselook · H/F: repair/shield kit · G: ping · ESC: pause",
+  "tags": [
+    "strategy",
+    "artillery",
+    "3d",
+    "multiplayer",
+    "turn-based",
+    "destructible-terrain",
+    "tanks"
+  ]
+}
