@@ -97,6 +97,10 @@ export class Menu {
     if (screen !== this.screen) this.screenBefore = this.screen;
     this.screen = screen;
     this.el.style.display = screen === SCREEN.NONE ? "none" : "block";
+    // The owner drops pending game input and frees the cursor on every menu
+    // change, so the click that opens or closes a menu never reaches the
+    // fighter (audit fix 5).
+    if (this.hooks.onScreen) this.hooks.onScreen(screen);
     if (screen === SCREEN.NONE) return;
     ({
       [SCREEN.TITLE]: () => this._title(),
@@ -351,17 +355,83 @@ export class Menu {
     strafeWrap.appendChild(sBtn);
     body.appendChild(strafeWrap);
 
+    // CAMERA (W03). New keys: colosseum_cam_sens, colosseum_cam_invert_y,
+    // colosseum_cam_assist. Input owns the values and persists them.
+    if (inp && inp.setCamSens) {
+      const cam = document.createElement("div");
+      cam.style.cssText = `margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,173,78,.18)`;
+      cam.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:10px">CAMERA</div>`;
+      const sRow = document.createElement("div");
+      sRow.style.cssText = "display:flex;align-items:center;gap:14px;margin-bottom:11px";
+      sRow.innerHTML = `<span style="width:92px;color:${DIM};font-size:13px">Mouse look</span>`;
+      const s = document.createElement("input");
+      s.type = "range"; s.min = "30"; s.max = "300"; s.step = "5";
+      s.value = String(Math.round(inp.camSens * 100));
+      s.style.cssText = "flex:1;accent-color:" + GOLD;
+      s.setAttribute("aria-label", "Mouse look sensitivity");
+      const sv = document.createElement("span");
+      sv.style.cssText = `width:38px;text-align:right;color:${STONE};font-size:12px`;
+      sv.textContent = `${(s.value / 100).toFixed(2)}×`;
+      s.oninput = () => { sv.textContent = `${(s.value / 100).toFixed(2)}×`; inp.setCamSens(s.value / 100); };
+      sRow.appendChild(s); sRow.appendChild(sv);
+      cam.appendChild(sRow);
+      cam.appendChild(this._btn(
+        inp.camInvertY ? "Look up/down: INVERTED" : "Look up/down: NORMAL",
+        "Click to swap which way the mouse tilts the camera",
+        () => { inp.setCamInvertY(!inp.camInvertY); this.show(SCREEN.SETTINGS); }));
+      // Assist: eases your opponent back into frame once the mouse has been
+      // still a moment. It never moves the camera while you are looking.
+      const aRow = document.createElement("div");
+      aRow.style.cssText = "display:flex;gap:8px";
+      const curA = inp.camAssist;
+      for (const lvl of ["off", "normal", "strong"]) {
+        const b = document.createElement("button");
+        const on = lvl === curA;
+        b.style.cssText = `flex:1;padding:9px;background:${on ? "rgba(58,42,20,.9)" : "rgba(24,17,10,.7)"};
+          border:1px solid ${on ? GOLD : "rgba(216,173,78,.25)"};color:${on ? GOLD : STONE};
+          font-family:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;text-transform:uppercase`;
+        b.textContent = `Assist ${lvl}`;
+        b.onclick = () => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); };
+        aRow.appendChild(b);
+      }
+      cam.appendChild(aRow);
+      const an = document.createElement("div");
+      an.style.cssText = `font-size:11px;color:${FAINT};margin-top:8px;font-style:italic`;
+      an.textContent = "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.";
+      cam.appendChild(an);
+      body.appendChild(cam);
+    }
+
+    // CONTROLS — generated from the live bindings, so the page cannot drift
+    // from what the game does again (the audit found it describing mouse aim
+    // and a right-click heavy that did not exist).
+    // null = not shown (MouseCharge is a legacy bind the mouse no longer emits)
+    const NAMES = {
+      Mouse0: "LMB", Mouse1: "Wheel click", Mouse2: "RMB", MouseCharge: null,
+      ShiftLeft: "Shift", ShiftRight: null, Space: "Space", Escape: "Esc", Tab: "Tab",
+      ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
+    };
+    const keyName = (code) => (code in NAMES ? NAMES[code] : String(code).replace(/^Key/, "").replace(/^Digit/, ""));
+    const B = (inp && inp.binds) || {};
+    const keys = (action) => (B[action] || []).map(keyName).filter(Boolean).join(" / ") || "—";
+    const move = [B.forward, B.left, B.back, B.right].map((a) => keyName((a || [])[0])).join("");
+    const ctlRow = (k, what) => `<div style="display:flex;gap:12px"><b style="color:${STONE};min-width:128px">${k}</b><span>${what}</span></div>`;
     const c = document.createElement("div");
     c.style.cssText = `margin-top:18px;padding-top:14px;border-top:1px solid rgba(216,173,78,.18);
       font-size:12px;color:${DIM};line-height:1.9`;
-    c.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:8px">CONTROLS</div>
-      <div><b style="color:${STONE}">WASD</b> move · <b style="color:${STONE}">Mouse</b> aim ·
-      <b style="color:${STONE}">LMB</b> attack (direction from movement) ·
-      <b style="color:${STONE}">RMB</b> heavy overhead ·
-      <b style="color:${STONE}">Hold SHIFT</b> block (direction from movement) ·
-      <b style="color:${STONE}">Space</b> dodge ·
-      <b style="color:${STONE}">TAB</b> armoury · <b style="color:${STONE}">ESC</b> pause</div>
-      <div style="margin-top:6px;font-style:italic;color:${FAINT}">Push toward your enemy as you strike to thrust; push sideways to cut.</div>`;
+    c.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:8px">CONTROLS</div>` +
+      ctlRow(move || "WASD", "move, relative to the camera") +
+      ctlRow("Mouse", "look around (click the arena to capture the mouse; Esc frees it and pauses)") +
+      ctlRow(keys("attack"), "attack — starts on the press. Push toward him as you strike to THRUST, sideways for a side cut") +
+      ctlRow(keys("heavy"), "heavy overhead") +
+      ctlRow(`Hold ${keys("block")}`, "guard — lean with the movement keys to cover that side") +
+      ctlRow(keys("dodge"), "dodge roll") +
+      ctlRow(keys("net"), "cast the net (trident only)") +
+      ctlRow(keys("target"), "switch target when several foes are on the sand") +
+      ctlRow(`${keys("pause")} · ${keys("armoury")}`, "pause · armoury (between bouts)") +
+      `<div style="margin-top:6px;font-style:italic;color:${FAINT}">Your fighter always faces the opponent he is locked on to.
+       Gamepad: left stick move, right stick look, X attack, Y heavy, B dodge, LT guard, R3 switch target.
+       Touch: left half moves; on the right half tap to attack, hold to guard, flick to dodge.</div>`;
     body.appendChild(c);
 
     this._shell("Settings", "PREFERENCES", body,

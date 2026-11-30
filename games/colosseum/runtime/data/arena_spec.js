@@ -137,19 +137,53 @@ export const ARENA = {
   // --- lighting / time of day ----------------------------------------------
   // Games ran through the day; the sun angle sets the shadow that cuts across
   // the sand, which is the single most cinematic thing in the whole scene.
+  //
+  // THE RULE (presentation spec 3.1): in every preset the centre circle of the
+  // sand (r < 15 m) is 100 % in direct sun and 8-25 % of the playable sand is
+  // in wall shadow, so the fighters always have a sun key and the hard
+  // diagonal is in the picture. The azimuth stays in the arc with no sail
+  // overhead (-2.8 .. -0.1 rad) except at midday, when the sun is high enough
+  // that the sail's shadow only reaches the east end. Checked by geometry:
+  // `node tools/rig/sunlit_probe.mjs` (sky.js sunlitAt).
+  // The old presets broke it: morning lit 0 % and dusk 0 % of the centre, so
+  // a new player's first four bouts and every champion bout had no sun at all.
+  //
+  // "dusk" is a GOLDEN HOUR (owner decision, spec 13.2): below ~0.57 rad the
+  // wall shadow takes the centre of the sand, so the sun stays high enough to
+  // light the fight; the deep amber colour, long shadows and violet shade
+  // carry the hour. (Torches are a later item; `torches` is data for it.)
+  //
+  // Fields: azimuth/elevation (rad); sun colour + intensity; ambient = the
+  // hemisphere SKY colour (cool fill), ground = its ground colour (warm sand
+  // bounce), hemi = its intensity; env = scene.environmentIntensity; zenith /
+  // horizon = sky dome; fog colour + near/far (m); exposure. rim, rimStrength,
+  // shadowTint, haze, shafts, torches and crowdDim are read by later items
+  // (fighter rim, ground shadow, dust, shafts, braziers) and by boot.js.
   timeOfDay: {
-    morning:  { azimuth: 1.05, elevation: 0.42, sun: 0xffd9a8, ambient: 0x6f7d96, intensity: 2.6, fog: 0xcfc4ac, exposure: 1.05 },
-    midday:   { azimuth: 0.30, elevation: 1.18, sun: 0xfff3dc, ambient: 0x8fa0b8, intensity: 3.2, fog: 0xd8cfba, exposure: 1.00 },
-    afternoon:{ azimuth: -0.85, elevation: 0.62, sun: 0xffc98a, ambient: 0x7d86a0, intensity: 2.8, fog: 0xd2bfa0, exposure: 1.08 },
-    // DUSK IS AMBIENT-LIT BY GEOMETRY: a 48 m wall shadows ~145 m of floor at
-    // any believable dusk elevation (tan 0.32 ≈ 0.33), so no sun angle can
-    // rake the sand — verified twice by capture before doing the trig. The
-    // drama has to come from the EVENING AIR instead: a warm bright ambient
-    // (the torch-and-brazier hour) with the low sun painting only the cavea
-    // and the crowd. Ambient lifted 0x4e4a68 -> 0x8f6f66, exposure 1.18 ->
-    // 1.34, so champion-tier fighters read fully at dusk instead of as
-    // silhouettes.
-    dusk:     { azimuth: -1.35, elevation: 0.32, sun: 0xff9b52, ambient: 0x8f6f66, intensity: 2.3, fog: 0xb08a68, exposure: 1.34 },
+    morning: {
+      azimuth: -2.45, elevation: 0.62, sun: 0xfff1dc, intensity: 3.0,
+      ambient: 0x9fc3f5, ground: 0xc9b089, hemi: 0.85, env: 0.8,
+      zenith: 0x2f6fd0, horizon: 0xcfe0ee, fog: 0xd5e0e8, fogNear: 60, fogFar: 420, exposure: 1.00,
+      rim: 0xcfe4ff, rimStrength: 0.55, shadowTint: [0.42, 0.47, 0.60], haze: 0.35, shafts: 0.5, torches: false, crowdDim: 1.0,
+    },
+    midday: {
+      azimuth: 0.30, elevation: 1.18, sun: 0xfffaf0, intensity: 3.4,
+      ambient: 0xa8c8f2, ground: 0xd8c095, hemi: 1.00, env: 0.8,
+      zenith: 0x2b66c8, horizon: 0xdfe6ea, fog: 0xdde3e6, fogNear: 70, fogFar: 480, exposure: 0.92,
+      rim: 0xe6f0ff, rimStrength: 0.45, shadowTint: [0.46, 0.49, 0.58], haze: 0.25, shafts: 0, torches: false, crowdDim: 1.0,
+    },
+    afternoon: {
+      azimuth: -0.85, elevation: 0.60, sun: 0xffe2b8, intensity: 3.1,
+      ambient: 0x8fb0e8, ground: 0xcfae7c, hemi: 0.90, env: 0.8,
+      zenith: 0x2a5db8, horizon: 0xe6d9bf, fog: 0xdccfb6, fogNear: 60, fogFar: 420, exposure: 1.00,
+      rim: 0xffe9c8, rimStrength: 0.60, shadowTint: [0.40, 0.44, 0.58], haze: 0.45, shafts: 0.35, torches: false, crowdDim: 1.0,
+    },
+    dusk: {
+      azimuth: -1.57, elevation: 0.62, sun: 0xffa95e, intensity: 3.3,
+      ambient: 0x6f7fd0, ground: 0xb98a5c, hemi: 0.75, env: 0.8,
+      zenith: 0x27356e, horizon: 0xf0a868, fog: 0xd69a72, fogNear: 50, fogFar: 360, exposure: 1.06,
+      rim: 0xffc890, rimStrength: 0.80, shadowTint: [0.36, 0.36, 0.56], haze: 0.70, shafts: 0.8, torches: true, crowdDim: 0.85,
+    },
   },
 };
 

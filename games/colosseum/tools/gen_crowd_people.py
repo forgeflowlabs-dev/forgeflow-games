@@ -64,6 +64,38 @@ PEOPLE = {
     "youth_m3_cheer": (
         "A young Roman man standing and shouting, both fists raised, short green "
         "tunic, lean build, dark curly hair, caught mid-yell." + FRAME),
+    # --- 2026-11-30 PAIRS -----------------------------------------------------
+    # The atlas pairs row i (seated) with row i + N (standing) and the wave or a
+    # kill swaps a spectator from one to the other. Until now the pairs were
+    # three DIFFERENT people (the senator stood up as a green-clad youth), so
+    # every swap changed who sat there. Each new entry is the missing half of
+    # an existing person: same clothes, same hair, same build, other pose.
+    # Seated prompts never mention a bench: two of the first set modelled the
+    # bench into the mesh, and in the stands the step is the seat.
+    "plebs_m1_cheer": (
+        "A Roman plebeian man in his thirties standing and shouting, both fists "
+        "raised, plain undyed oatmeal wool tunic belted at the waist with a thin "
+        "brown leather belt, bare forearms, short dark hair, mouth open." + FRAME),
+    "matron_f1_cheer": (
+        "A Roman woman standing, waving a white cloth overhead with one arm, long "
+        "saffron-yellow stola over a white under-tunic, hair bound up with a "
+        "fillet, smiling and excited." + FRAME),
+    "senator_m1_cheer": (
+        "An older Roman senator standing, white toga with a broad purple stripe "
+        "over the shoulder, grey hair, lined face, one arm stretched out pointing "
+        "forward, stern and commanding." + FRAME),
+    "plebs_m2_seat": (
+        "A Roman plebeian man sitting, russet-red wool tunic, one fist raised, "
+        "mouth open shouting, leaning forward, the seat hidden beneath him, "
+        "no bench or furniture visible." + FRAME),
+    "woman_f2_seat": (
+        "A Roman woman sitting, deep blue stola draped to her ankles, dark hair "
+        "loose at the shoulders, leaning forward eagerly with hands clasped, "
+        "the seat hidden beneath her, no bench or furniture visible." + FRAME),
+    "youth_m3_seat": (
+        "A young Roman man sitting, short green tunic, lean build, dark curly "
+        "hair, leaning forward and pointing ahead with one arm, the seat hidden "
+        "beneath him, no bench or furniture visible." + FRAME),
 }
 
 

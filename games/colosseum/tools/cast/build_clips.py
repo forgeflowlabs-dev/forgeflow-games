@@ -52,8 +52,19 @@ C_GS = ["trident_net", "boss_greatblade"]                           # two hands 
 C_AX = ["onehand_heavy", "arm_blade", "dual_swords", "rudis"]       # one weapon, no shield
 C_ALL = C_SS + C_GS + C_AX
 
+# The sim weapon each class is fielded with (runtime/data/roster.js + weapons.js ARMATURAE,
+# read-only): used only for the start-offset field below. Same table as proof.mjs CLASS.
+CLASS_WEAPON = {"sword_shield": "gladius", "curved_shield": "sica", "spear_shield": "hasta",
+                "trident_net": "trident", "boss_greatblade": "spatha", "onehand_heavy": "gladius",
+                "arm_blade": "sica", "dual_swords": "dimachaerus", "rudis": "rudis"}
+SIM_HZ = 60          # sim tick (runtime/boot.js FIXED_DT)
+MAX_RATE = 1.5       # fastest wind-up playback that still reads as a swing (proof lane)
+CONE_DEG = 35.5      # sim hit cone half-angle (combat.js arc 0.62 rad)
+REACH_DEG = 15.0     # reach_t: the tip must be within this of dead ahead (a man's flank at ~1.4 m)
 # name: (pack, file, action, classes, opts)
-#   opts: loop (bool), strike ("R" | "L" | "RF" | "LF" | None), yaw (extract turn), trim (s0, s1)
+#   opts: loop (bool), strike ("R" | "L" | "RF" | "LF" | None), yaw (extract turn), trim (s0, s1),
+#         reject (str: measured reason the clip is NOT a blow in front of the body -- the GLB is
+#         still built and listed in manifest.clips, but it is left out of by_class)
 CLIPS = {
     # ---------------- sword + shield family --------------------------------------
     "ss_guard_idle":        (SS, "sword and shield idle (4)", "guard_idle", C_SS, dict(loop=True)),
@@ -106,7 +117,10 @@ CLIPS = {
     "gs_turn_180":          (GS, "great sword 180 turn", "turn_180", C_GS, dict(yaw=True)),
     "gs_attack_r2l":        (GS, "great sword slash", "attack_cut_r2l", C_GS, dict(strike="R")),
     "gs_attack_l2r":        (GS, "great sword slash (3)", "attack_cut_l2r", C_GS, dict(strike="R")),
-    "gs_attack_overhead":   (GS, "great sword slash (4)", "attack_overhead", C_GS, dict(strike="L", strike_pick="last")),
+    # Rejected as an attack (lane "prove", proof.json; re-measured here as strike.cone_*): the
+    # blade is overhead / behind at strike_t and only passes in front at 1.43-1.53 s at 3-10 m/s.
+    "gs_attack_overhead":   (GS, "great sword slash (4)", "attack_overhead", C_GS, dict(strike="L", strike_pick="last",
+                             reject="blade overhead/behind at the strike; in front only at 1.43-1.53 s and slowly (3-10 m/s), proof.json")),
     "gs_attack_spin":       (GS, "great sword high spin attack", "attack_heavy_spin", C_GS, dict(strike="R")),
     "gs_attack_leap":       (GS, "great sword jump attack", "attack_heavy_leap", C_GS, dict(strike="R")),
     "gs_attack_combo":      (GS, "great sword slash (2)", "attack_heavy_combo", C_GS, dict(strike="R")),
@@ -352,6 +366,174 @@ def strike_info(S, limb, pick=None):
             "max_fwd_reach_m": round(mreach, 2)}
 
 
+_WEAPONS = None
+
+
+def sim_windups():
+    """weapon id -> sim wind-up (s), read-only from runtime/data/weapons.js (as proof.mjs does)."""
+    global _WEAPONS
+    if _WEAPONS is None:
+        import re
+        src = (GAME / "runtime" / "data" / "weapons.js").read_text(encoding="utf-8")
+        _WEAPONS = {}
+        for wid in sorted(set(CLASS_WEAPON.values())):
+            m = re.search(r"\n  %s: \{[\s\S]*?windup: ([\d.]+)," % wid, src)
+            if m:
+                _WEAPONS[wid] = float(m.group(1))
+    return _WEAPONS
+
+
+def damage_tick_s(windup):
+    """The sim resolves a blow ceil(windup/dt)+1 ticks after the wind-up edge (view/bout.js)."""
+    return (math.ceil(windup * SIM_HZ - 1e-9) + 1) / SIM_HZ
+
+
+def strike_extras(S, st, limb, dx, dz, classes):
+    """The blade-in-front moment and what the move table needs around it (added 2026-11-30, lane
+    "moves"). Measured as the bench does it (viewer.js measure() -> proof.json cone_t), but on the
+    X Bot with the analytic tip, in the shipped in-place clip (ground travel removed, fighter origin
+    at 0); bearing of the tip from the origin, + = his left.
+      cone_t     inside [windup_end_t - 0.15, recovery_start_t + 0.15], the frame whose tip (>= 0.35 m
+                 ahead of the origin) is closest to dead ahead: the frame the sim's damage tick
+                 should meet. Kicks (foot limbs): the frame of the toe's furthest reach ahead.
+      reach_t    the damage frame for the move table: the tip's furthest reach ahead among frames
+                 within 15 deg of dead ahead that are still cutting (>= 50 % of the fastest in-front
+                 tip speed) or at the lock-out (>= 97 % of the window's furthest reach: thrusts, kicks).
+      in_front   |cone bearing| <= the sim cone (35.5 deg) AND reach_t exists: a blow in front.
+      side       direction the tip travels relative to the hips across the damage frame (+-2 frames):
+                 r2l / l2r (toward his left / right), overhead (down), straight (forward).
+    Combos also get cone_t / side per strikes[] event (window: halfway to the neighbour events)."""
+    ex, n = S["extra"], S["n"]
+    pts = {"R": ex["tipR"], "L": ex["tipL"], "RF": ex["RF"], "LF": ex["LF"]}[limb]
+    hips = ex["hipsB"]
+    ip = [Vector((p.x - dx[k], p.y, p.z - dz[k])) for k, p in enumerate(pts)]
+    rel = [p - h for p, h in zip(pts, hips)]
+    spd = [0.0] + [(ip[i] - ip[i - 1]).length * FPS for i in range(1, n)]
+    vmax = max([spd[i] for i in range(n) if ip[i].z >= 0.35] or [0.0])
+
+    foot = limb in ("RF", "LF")
+
+    def cone_in(t0, t1):
+        # blade: tip closest to dead ahead. foot: a kick lands at full extension, where the foot
+        # is nearly still, so its damage frame is the toe's furthest reach ahead (no speed rule).
+        best = None
+        for k in range(max(1, int(round(t0 * FPS))), min(n - 1, int(round(t1 * FPS))) + 1):
+            if ip[k].z < 0.35:
+                continue
+            b = math.degrees(math.atan2(ip[k].x, ip[k].z))
+            score = -ip[k].z if foot else abs(b)
+            if best is None or score < best[2]:
+                best = (k, b, score)
+        if best is None:
+            return {"cone_t": None, "in_front": False}
+        k, b, _ = best
+        v = (ip[min(n - 1, k + 1)] - ip[max(0, k - 1)]).length * (FPS / 2)
+        return {"cone_t": round(k / FPS, 3), "cone_bearing_deg": round(b, 1),
+                "cone_tip_fwd_left_up_m": [round(ip[k].z, 2), round(ip[k].x, 2), round(ip[k].y, 2)],
+                "cone_speed_mps": round(v, 1),
+                "in_front": abs(b) <= CONE_DEG and (foot or v >= 0.5 * vmax)}
+
+    def side_at(t):
+        k = int(round(t * FPS))
+        v = rel[min(n - 1, k + 2)] - rel[max(0, k - 2)]
+        fwd, left, up = v.z, v.x, v.y
+        if limb in ("RF", "LF"):
+            side = "straight"
+        elif abs(left) >= max(-up, fwd):
+            side = "r2l" if left > 0 else "l2r"
+        elif -up >= fwd:
+            side = "overhead"
+        else:
+            side = "straight"
+        L = max(1e-6, v.length)
+        return side, [round(fwd / L, 2), round(left / L, 2), round(up / L, 2)]
+
+    def reach_in(t0, t1):
+        # the blade's furthest reach toward a man standing dead ahead: max tip distance ahead among
+        # frames within REACH_DEG of dead ahead and still cutting (>= 50 % of the fastest in-front
+        # speed). An overhead's whole arc is "ahead", so closest-to-ahead (cone_t) can pick the top
+        # of the arc; this picks the arm at full extension. Kicks: the same as cone_t.
+        # A thrust (like a kick) lands at its LOCK-OUT, where the point is nearly still: frames within
+        # 3 % of the window's furthest reach qualify without the speed rule.
+        ks = range(max(1, int(round(t0 * FPS))), min(n - 1, int(round(t1 * FPS))) + 1)
+        zmax = max([ip[k].z for k in ks] or [0.0])
+        best = None
+        for k in ks:
+            p = ip[k]
+            if p.z < 0.35:
+                continue
+            b = math.degrees(math.atan2(p.x, p.z))
+            v = (ip[min(n - 1, k + 1)] - ip[max(0, k - 1)]).length * (FPS / 2)
+            if abs(b) > REACH_DEG or (not foot and v < 0.5 * vmax and p.z < 0.97 * zmax):
+                continue
+            if best is None or p.z > best[1]:
+                best = (k, p.z, b, v)
+        if best is None:
+            return {"reach_t": None}
+        k, z, b, v = best
+        return {"reach_t": round(k / FPS, 3), "reach_fwd_m": round(z, 2), "reach_bearing_deg": round(b, 1),
+                "reach_tip_up_m": round(ip[k].y, 2), "reach_speed_mps": round(v, 1), "reach_lockout": v < 0.5 * vmax}
+
+    at = lambda t: [round(dx[min(n - 1, int(round(t * FPS)))], 3), round(dz[min(n - 1, int(round(t * FPS)))], 3)]
+    out = cone_in(st["windup_end_t"] - 0.15, st["recovery_start_t"] + 0.15)
+    out.update(reach_in(st["windup_end_t"] - 0.15, st["recovery_start_t"] + 0.15))
+    out["in_front"] = bool(out.get("cone_bearing_deg") is not None and abs(out["cone_bearing_deg"]) <= CONE_DEG
+                           and out.get("reach_t") is not None)
+    if out.get("reach_t") is not None:
+        out["travel_at_reach_m"] = at(out["reach_t"])
+    out["tip_speed_max_in_front_mps"] = round(vmax, 1)
+    out["side"], out["side_dir_fwd_left_up"] = side_at(out["cone_t"] if out["cone_t"] is not None else st["strike_t"])
+    out["travel_at_strike_m"] = at(st["strike_t"])
+    if out["cone_t"] is not None:
+        out["travel_at_cone_m"] = at(out["cone_t"])
+        W = sim_windups()
+        offs = {}
+        for cl in classes:
+            wid = CLASS_WEAPON.get(cl)
+            if wid in W and wid not in offs:
+                offs[wid] = round(max(0.0, out["cone_t"] - MAX_RATE * damage_tick_s(W[wid])), 3)
+        out["start_offset_1p5x_s"] = offs
+    out["travel_end_m"] = at((n - 1) / FPS)
+    evs = st["strikes"]
+    if len(evs) > 1:
+        ts = [e["t"] for e in evs]
+        per = []
+        for i, t in enumerate(ts):
+            lo = (ts[i - 1] + t) / 2 if i else max(0.0, t - 0.3)
+            hi = (ts[i + 1] + t) / 2 if i + 1 < len(ts) else min((n - 1) / FPS, t + 0.3)
+            c = cone_in(lo, hi)
+            c.update(reach_in(lo, hi))
+            c["in_front"] = bool(c.get("cone_bearing_deg") is not None and abs(c["cone_bearing_deg"]) <= CONE_DEG
+                                 and c.get("reach_t") is not None)
+            if c.get("reach_t") is not None:
+                c["travel_at_reach_m"] = at(c["reach_t"])
+            c["side"], _ = side_at(c["cone_t"] if c["cone_t"] is not None else t)
+            if c["cone_t"] is not None:
+                c["travel_at_cone_m"] = at(c["cone_t"])
+            per.append(c)
+        out["strike_cones"] = per
+    return out
+
+
+def foot_contacts(plants, seconds, loop):
+    """Foot-contact EVENTS from the plant windows: land = a plant window opens (not at t=0),
+    lift = it closes (not at the clip end). In a loop a window touching both ends is one contact
+    across the seam, so neither of its ends is an event."""
+    eps = 1.0 / FPS + 1e-6
+    out = {}
+    for side, wins in plants.items():
+        land, lift = [], []
+        for a, b in wins:
+            if a > eps:
+                land.append(a)
+            if b < seconds - eps:
+                lift.append(b)
+        out[side] = {"land": land, "lift": lift,
+                     "planted_whole_clip": len(wins) == 1 and wins[0][0] <= eps and wins[0][1] >= seconds - eps}
+    out["loop_seam_merged"] = bool(loop)
+    return out
+
+
 def foot_plants(S):
     ex, n = S["extra"], S["n"]
     out = {}
@@ -380,7 +562,9 @@ def foot_plants(S):
 # build one clip
 # ---------------------------------------------------------------------------
 
-def build(name):
+def build(name, write=True):
+    """write=False (--analyze): re-sample and re-measure only; the GLB on disk is not touched and
+    its size is read back for the record."""
     pack, fname, action, classes, opts = CLIPS[name]
     S = sample(name, pack, fname, opts)
     names, parent, n = S["names"], S["parent"], S["n"]
@@ -458,6 +642,10 @@ def build(name):
     # ---- measurements ---------------------------------------------------------
     first_last = max(qangle(rot[P + b][0], rot[P + b][-1]) for b in LOOP_BONES)
     strike = strike_info(S, opts["strike"], opts.get("strike_pick")) if opts.get("strike") else None
+    if strike:
+        zero = [0.0] * n
+        strike.update(strike_extras(S, strike, opts["strike"], dx if root_motion else zero,
+                                    dz if root_motion else zero, classes))
     plants = foot_plants(S)
     # lowest sole over time (from the source, unchanged by the in-place step)
     lows = [min(S["extra"]["LF"][k].y - S["toe_rest"]["Left"], S["extra"]["RF"][k].y - S["toe_rest"]["Right"]) for k in range(n)]
@@ -465,7 +653,8 @@ def build(name):
 
     # ---- write GLB ----------------------------------------------------------
     out = OUT / f"{name}.glb"
-    write_glb(out, name, S, rot, pos, n)
+    if write:
+        write_glb(out, name, S, rot, pos, n)
     kb = out.stat().st_size / 1024
     rec = {
         "file": f"assets/cast/clips/{name}.glb",
@@ -480,6 +669,7 @@ def build(name):
         "hips_yaw_total_deg": round(math.degrees(yaw_total), 1),
         "strike": strike,
         "foot_plants": plants,
+        "foot_contacts": foot_contacts(plants, round((n - 1) / FPS, 4), loop),
         "sole_low_min_m": round(min(lows), 3),
         "first_last_pose_delta_deg": round(first_last, 2),
         "loop_close_fix_deg": round(loop_fix_deg, 2),
@@ -487,6 +677,11 @@ def build(name):
         "source": {"pack": pack, "file": fname + ".fbx", "fps": S["src_fps"], "frames": S["src_frames"],
                    "trim_s": [round(S["trim"][0], 3), round(S["trim"][1], 3)]},
     }
+    if opts.get("reject"):
+        rec["rejected"] = opts["reject"]
+    elif strike and not strike.get("in_front"):
+        rec["rejected"] = ("measured: no frame in the swing window with the tip in the sim cone while still "
+                           "cutting (strike.cone_*, in_front false)")
     WORK.mkdir(parents=True, exist_ok=True)
     (WORK / f"{name}.json").write_text(json.dumps(rec, indent=1))
     log(f"{name}: {n}f {rec['seconds']}s loop={loop} rm={'yes' if root_motion else 'no'}({peak:.2f}m) "
@@ -647,8 +842,18 @@ def write_manifest():
         c = WORK / f"{nm}.json"
         if c.exists() and (OUT / f"{nm}.glb").exists():
             clips[nm] = json.loads(c.read_text())
+    # Authored clips (tools/cast/author_clips2.py -> authored.json) live in the same manifest. Keep
+    # them on every rebuild so a build_clips.py run never drops another lane's clips (2026-11-30:
+    # an --analyze run 9 s after that lane's merge removed thrust_1h_shield). Built clips win a name clash.
+    auth_p = OUT / "authored.json"
+    if auth_p.exists():
+        for nm, r in json.loads(auth_p.read_text()).get("clips", {}).items():
+            if nm not in clips and (GAME / r["file"]).exists():
+                clips[nm] = r
     by_action = {}
     for nm, r in clips.items():
+        if r.get("rejected"):            # kept in clips (file exists), never offered by class
+            continue
         for cl in r["weapon_classes"]:
             by_action.setdefault(cl, {}).setdefault(r["action"], []).append(nm)
     man = {
@@ -671,12 +876,29 @@ def main():
     global HIPS_REF
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     force = "--force" in args
+    analyze = "--analyze" in args       # re-measure into the cache + manifest; never writes a GLB
+    if "--manifest-only" in args:       # rewrite manifest.json from the caches (+ authored.json) only
+        HIPS_REF = json.loads((OUT / "manifest.json").read_text())["hips_ref_height_m"]
+        write_manifest()
+        print("BUILD_CLIPS_DONE", flush=True)
+        return
     names = [a for a in args if not a.startswith("--")] or list(CLIPS)
     bad = [a for a in names if a not in CLIPS]
     assert not bad, f"unknown clips {bad}"
     HIPS_REF = hips_ref()
     log("hips_ref_height_m", HIPS_REF)
     for nm in names:
+        if analyze:
+            if not (OUT / f"{nm}.glb").exists():
+                log(f"{nm}: no GLB, skipped (--analyze never builds)")
+                continue
+            try:
+                build(nm, write=False)
+            except Exception as e:
+                import traceback
+                traceback.print_exc()
+                log(f"{nm}: ANALYZE FAILED {e!r}")
+            continue
         if not force and up_to_date(nm):
             log(f"{nm}: up to date")
             continue

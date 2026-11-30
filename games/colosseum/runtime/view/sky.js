@@ -8,8 +8,79 @@
 // a 200 m shadow camera would waste all its texels on empty seating).
 
 import * as THREE from "three";
-import { ARENA } from "../data/arena_spec.js";
+import { ARENA, caveaLayout } from "../data/arena_spec.js";
 import { TAU, lerp } from "../core/util.js";
+
+/** Unit vector toward the sun for a preset ({azimuth, elevation} in radians). */
+export function sunDirOf(p) {
+  const ce = Math.cos(p.elevation);
+  return { x: Math.cos(p.azimuth) * ce, y: Math.sin(p.elevation), z: Math.sin(p.azimuth) * ce };
+}
+
+// The building as the sun sees it: the rings a ray from the sand can be
+// stopped by, derived from the same spec the meshes are built from
+// (colosseum.js: podium inner face, cavea top, attic = cavea top + 3 m, sail
+// ring anchored 0.6 m beyond it at attic top + 0.86 x mast height, sagging
+// 2.2 m to its inner edge, drawn over the first `coverage` of the ellipse
+// angle starting at +x and running through +z).
+const OCC = (() => {
+  const top = caveaLayout(ARENA).at(-1);
+  const f = ARENA.facade, v = ARENA.velarium;
+  const outerA = top.endA + 3.0, outerB = top.endB + 3.0;
+  const atticTop = f.storeys * f.storeyHeight + f.atticHeight + 0.9;
+  const sailA = outerA + 0.6, sailB = outerB + 0.6, sailY = atticTop + v.mastHeight * 0.86;
+  return {
+    rings: [
+      { a: ARENA.floor.a, b: ARENA.floor.b, h: ARENA.podium.height },   // podium cornice
+      { a: top.endA, b: top.endB, h: top.endY },                         // cavea top
+      { a: outerA, b: outerB, h: atticTop },                             // attic cornice
+    ],
+    sail: { a: sailA, b: sailB, yOuter: sailY, yInner: sailY - 2.2, inner: v.innerRatio,
+      arc: (Math.floor(96 * v.coverage) / 96) * TAU },
+  };
+})();
+
+/**
+ * Is the point (x, y, z) in direct sun? Pure geometry, no renderer: a ray
+ * toward the sun against the podium cornice, the cavea top, the attic cornice
+ * and the velarium annulus. `sun` is a unit vector toward the sun or a preset
+ * ({azimuth, elevation}). Agrees with the shadow map to within the cornice
+ * profiles it ignores (well under a metre on the sand).
+ *
+ * Used by the look probe (tools/rig/look.mjs), the preset rule probe
+ * (tools/rig/sunlit_probe.mjs) and, later, the ground shadow, dust colour,
+ * light shafts and kill camera.
+ */
+export function sunlitAt(x, z, sun, y = 0) {
+  const d = sun && sun.azimuth !== undefined ? sunDirOf(sun) : sun;
+  if (!d || d.y <= 0.005) return false;
+  for (const r of OCC.rings) {
+    const ia = 1 / (r.a * r.a), ib = 1 / (r.b * r.b);
+    const A = d.x * d.x * ia + d.z * d.z * ib;
+    const B = 2 * (x * d.x * ia + z * d.z * ib);
+    const C = x * x * ia + z * z * ib - 1;
+    if (C >= 0) continue;                       // already outside this ring
+    const t = (-B + Math.sqrt(B * B - 4 * A * C)) / (2 * A);
+    if (y + d.y * t < r.h) return false;        // the wall is in the way
+  }
+  // Sail: a sagging annulus. Find where the ray meets its surface (height
+  // depends on how far out along the sail the ray is; three fixed-point
+  // steps converge to millimetres because the sag is shallow).
+  const s = OCC.sail;
+  let h = (s.yOuter + s.yInner) / 2, rho = 0, px = 0, pz = 0;
+  for (let i = 0; i < 3; i++) {
+    const t = (h - y) / d.y;
+    px = x + d.x * t; pz = z + d.z * t;
+    rho = Math.hypot(px / s.a, pz / s.b);
+    h = s.yInner + Math.min(1, Math.max(0, (rho - s.inner) / (1 - s.inner))) * (s.yOuter - s.yInner);
+  }
+  if (rho >= s.inner && rho <= 1) {
+    let ang = Math.atan2(pz / s.b, px / s.a);
+    if (ang < 0) ang += TAU;
+    if (ang <= s.arc) return false;
+  }
+  return true;
+}
 
 /** Procedural sky dome: a vertical gradient plus a sun disc and haze. */
 const SKY_VERT = /* glsl */ `
@@ -127,7 +198,12 @@ export class Sky {
     // every scutum — reflected a bare sky gradient while standing inside an
     // amphitheatre of stone and 18,000 people. Only the things that move or
     // would self-reflect are excluded: actors, weapon mounts, crowd, vfx.
-    const cubeRT = new THREE.WebGLCubeRenderTarget(512);
+    // Half-float, 256 (spec 3.5): an 8-bit cube clipped the sky and the sun
+    // at 1.0, so no helmet or blade could ever reflect anything bright enough
+    // to bloom. 256 is plenty for a PMREM source (it is blurred anyway), and
+    // the size must stay fixed: PMREM's output height is a shader define, so
+    // a different size would compile new programs at the first re-bake.
+    const cubeRT = new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
     const cubeCam = new THREE.CubeCamera(1, 2000, cubeRT);
     const prevFog = this.scene.fog;
     this.scene.fog = null;                 // fog would grey out the whole probe
@@ -157,8 +233,8 @@ export class Sky {
     this._envRT = this._pmrem.fromCubemap(cubeRT.texture);
     cubeRT.dispose();
     this.scene.environment = this._envRT.texture;
-    // Slightly stronger now that the probe carries real architecture.
-    this.scene.environmentIntensity = 0.75;
+    // Per preset (spec 3.2 `env`); 0.75 for a raw preset without one.
+    this.scene.environmentIntensity = (this.preset && this.preset.env) ?? 0.75;
     return this._envRT.texture;
   }
 
@@ -201,22 +277,38 @@ export class Sky {
     this.sun.color.set(p.sun);
     this.sun.intensity = p.intensity;
 
+    // Hemisphere = the cool sky fill over a warm sand bounce (spec 3.2). The
+    // preset carries both colours and the intensity; a raw preset without
+    // them (an old save, a probe) falls back to the previous derivation.
     this.hemi.color.set(p.ambient);
-    this.hemi.intensity = lerp(0.55, 1.25, Math.min(1, p.elevation / 1.2));
+    this.hemi.groundColor.set(p.ground ?? 0xb59a72);
+    this.hemi.intensity = p.hemi ?? lerp(0.55, 1.25, Math.min(1, p.elevation / 1.2));
+    this.scene.environmentIntensity = p.env ?? 0.75;
 
     this.uniforms.uSunDir.value.copy(dir);
     this.uniforms.uSunColor.value.set(p.sun);
-    this.uniforms.uHorizon.value.set(p.fog);
-    // Zenith deepens as the sun drops.
-    const zen = new THREE.Color(0x3f74c4).lerp(new THREE.Color(0x1b2a52), 1 - Math.min(1, p.elevation / 1.2));
-    this.uniforms.uZenith.value.copy(zen);
+    this.uniforms.uHorizon.value.set(p.horizon ?? p.fog);
+    if (p.zenith !== undefined) this.uniforms.uZenith.value.set(p.zenith);
+    else {
+      // Zenith deepens as the sun drops.
+      const zen = new THREE.Color(0x3f74c4).lerp(new THREE.Color(0x1b2a52), 1 - Math.min(1, p.elevation / 1.2));
+      this.uniforms.uZenith.value.copy(zen);
+    }
     this.uniforms.uHaze.value = lerp(1.6, 0.7, Math.min(1, p.elevation / 1.2));
 
     // Scene fog keeps the far side of the cavea from reading as a cutout.
-    if (!this.scene.fog) this.scene.fog = new THREE.Fog(p.fog, 120, 620);
+    const near = p.fogNear ?? 120, far = p.fogFar ?? 620;
+    if (!this.scene.fog) this.scene.fog = new THREE.Fog(p.fog, near, far);
     this.scene.fog.color.set(p.fog);
+    this.scene.fog.near = near;
+    this.scene.fog.far = far;
 
     return p;
+  }
+
+  /** sunlitAt() for the current preset's sun. */
+  sunlitAt(x, z, y = 0) {
+    return this.sunDir ? sunlitAt(x, z, this.sunDir, y) : false;
   }
 
   /** Exposure the renderer should use for this time of day. */

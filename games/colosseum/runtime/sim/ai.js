@@ -14,7 +14,7 @@
 // Same determinism contract as combat.js: no THREE, no DOM, no wall clock.
 
 import { PHASE, FEEL } from "./combat.js";
-import { DIR } from "../data/weapons.js";
+import { DIR, MEASURE, resolveMove, strikeRange, lungeCap, restDistance } from "../data/weapons.js";
 import { clamp, mulberry32, angleDelta } from "../core/util.js";
 
 /**
@@ -41,6 +41,58 @@ export const SKILL = {
   primus:    { latency: 0.15, noise: 0.20, punish: 0.62, blockChance: 0.68, dodgeChance: 0.35, spacing: 0.9 },
   champion:  { latency: 0.10, noise: 0.12, punish: 0.78, blockChance: 0.78, dodgeChance: 0.45, spacing: 1.0 },
   legend:    { latency: 0.07, noise: 0.07, punish: 0.90, blockChance: 0.86, dodgeChance: 0.55, spacing: 1.0 },
+};
+
+/**
+ * THE MEASURE AN OPPONENT KEEPS (W04, COMBAT_DIRECTION.md 4.1).
+ *
+ * The brain used to walk straight in until it stood inside reach x 0.95 and
+ * swing from there, and its circling only pushed out below reach x 0.65: two
+ * AIs, or an AI and a player, ended up 0.84-1.04 m apart and stayed there.
+ * With the sim's rest floor at 1.30 m that same rule could not even fire for
+ * a gladius (1.35 x 0.95 = 1.28 m is inside the floor).
+ *
+ * Now a man HOLDS a rest distance between exchanges (data/weapons.js
+ * restDistance: the opponent's light threat range + 0.10 m; a polearm man his
+ * own thrust range + 0.30 m), steps in from it to the distance his blow can
+ * be started from, and steps back out to it afterwards. Only the distances
+ * changed here: what he decides, and how often, is still the scored table
+ * below. The duel brain proper is W08.
+ *
+ * Beasts are outside this: a beast, and a man fighting one, keep the older
+ * reach-based distances (W13).
+ */
+const HOLD = {
+  // Share of the lunge the AI counts on when it decides it is close enough to
+  // start a blow (see _commitRange). At 1.0 he starts it with the target at
+  // the lunge stop once the whole step is taken, which is 8% of the strike
+  // range inside the threat range proper: a lean back still gets hit, a real
+  // step back makes him whiff. Measured at 0.75 / 0.9 / 1.0 over 40 seeds on
+  // three sword pairs: the share of blows that land does not move (32-37%),
+  // and only at 1.0 does a gladius start its light from outside 1.8 m, which
+  // is where the spec puts the measure ("lights need the full step").
+  lungeUse: 1.0,
+  // "At measure": this far beyond the rest distance still counts as being in
+  // position to launch an attack (he steps in from there).
+  band: 0.35,
+  // Distance error (m) at which the hold stops circling and simply walks in
+  // or out.
+  gain: 0.35,
+  // OUT OF BREATH. Below the sim's exhaustion line he steps out this much
+  // further than the rest distance, lowers his guard (a raised guard
+  // regenerates at 0.35x: no rest at all) and stays there until his stamina
+  // is back to a share of the pool drawn between these two numbers. The draw
+  // is what keeps two identical fighters from getting their wind back on the
+  // same tick, stepping in together and binding blades for ever.
+  breatheOut: 0.4,
+  breatheMin: 0.28, breatheMax: 0.46,
+  // ... unless the other man is this far inside the rest distance (inside
+  // the range his own light can start from): then there is no rest to be had.
+  pressed: 0.25,
+  // THE BREAK between bursts is taken this far beyond the rest distance
+  // (spec 5.1 BREAK: "back out to rest distance + 0.4 m, guard up, recover";
+  // 2.2: "both step out past 2.5 m").
+  breakOut: 0.4,
 };
 
 /** Per-style personality weights, applied on top of skill. */
@@ -195,7 +247,16 @@ export class Brain {
     // measured immediately by probe_combat, where the murmillo went 0-for-20
     // against the tiger because it cancelled everything it started. Committing
     // to the blow is the AI's character; the cancel is a tool for human hands.
-    const threatened = t.phase === PHASE.WINDUP && dist <= t.weapon.reach * 1.15 &&
+    // W04: a wind-up is a threat from as far as it can still reach — the
+    // strike range of the move plus whatever is left of its lunge. (It was
+    // reach x 1.15, which is where swings used to START. A man at the rest
+    // distance would not have noticed a lunge until its last tenth of a
+    // second, and a guard raised that late is a parry: every block the table
+    // rolled would have become one.) A beast's charge keeps the old range.
+    const threatRange = t._move && !t._move.pursuit
+      ? t._strike + Math.max(0, t._lungeCap - t._lungeDone) + 0.05
+      : t.weapon.reach * 1.15;
+    const threatened = t.phase === PHASE.WINDUP && dist <= threatRange &&
                        s.phase !== PHASE.WINDUP && s.phase !== PHASE.ACTIVE;
     // ONE REACTION, DECIDED ONCE PER INCOMING SWING, THEN HELD.
     //
@@ -278,6 +339,14 @@ export class Brain {
 
     // --- act on the latched decision --------------------------------------
     const reach = s.isBeast && s.beast ? s.beast.reach : s.weapon.reach;
+    // The measure for this pair (null against or as a beast: legacy ranges).
+    const ms = this._measure(t);
+    // The distance from which a blow may be started. A man fighting a beast
+    // holds no measure (the animal runs him down from six metres), but his
+    // blow still has the strike range and the step the move table gives it,
+    // so he starts it from where it can land rather than from inside the old
+    // reach x 0.95.
+    const commit = ms ? ms.commit : (s.isBeast ? reach * 0.95 : this._commitRange());
 
     // DISARMED: nothing matters but the blade on the sand. Scramble to it
     // with the guard up; combat.js re-arms automatically on arrival.
@@ -300,7 +369,7 @@ export class Brain {
     // punishment they earned. This is what makes a standing guard beat
     // button-mashing: measured before, 44 blocks + 5 parries produced zero
     // consecutive return hits and blockers beat the masher 2 bouts in 24.
-    if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= reach * 0.98 && s.canAttack()) {
+    if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= (ms ? ms.commit : reach * 0.98) && s.canAttack()) {
       s._riposteT = 0;
       s._poiseT = 0.9;                       // covers the counter's windup
       if (this._exchange) this._exchange.breakT = 0;
@@ -355,19 +424,61 @@ export class Brain {
         this._exchange.breakT = (0.9 + this.style.patience * 1.4) * (s._traitBreakScale || 1);
       }
     }
+    // W04 — STEP OUT TO BREATHE. The stamina economy now bites (14/s, a 1.0 s
+    // delay after every spend, nothing during a wind-up), and this brain
+    // attacks whenever the bar lets it. Measured AI against AI with only the
+    // distance hold: both men were below the exhaustion line for 75% of a
+    // mirror duel, stood at striking distance waiting for 6 stamina, stepped
+    // in on the same tick and clashed, 0 damage, every 2.7 s until the
+    // referee stopped it. A man out of breath has to leave the measure and
+    // get it back. This is the smallest rule that does it; the duel brain
+    // (W08) owns stamina management proper.
+    if (ms) {
+      const mid = s.phase === PHASE.WINDUP || s.phase === PHASE.ACTIVE;
+      if (!this._winded && !mid && s.stamina < FEEL.exhaustedThreshold) {
+        this._winded = {
+          until: s.maxStamina * (HOLD.breatheMin + this.rng() * (HOLD.breatheMax - HOLD.breatheMin)),
+        };
+      }
+      if (this._winded) {
+        // Rest only works out of reach. With the other man inside the
+        // distance he can strike from, standing with the guard down waiting
+        // for breath is an invitation (measured: a masher walked the winded
+        // Iron Gaul down and won 4 of 40 where he used to win none), so a
+        // man who is being pressed fights on with whatever he has, as this
+        // brain always did.
+        const pressed = dist < ms.rest - HOLD.pressed;
+        if (s.stamina >= this._winded.until) this._winded = null;
+        else if (!mid && !pressed) {
+          this._exchange.swings = 0; this._exchange.breakT = 0;
+          this._holdMeasure(cmd, dx, dz, dist, ms.rest + HOLD.breatheOut);
+          return cmd;
+        }
+      }
+    }
     if (this._exchange.breakT > 0) {
       this._exchange.breakT -= dt;
       // Hold the guard and keep distance while recovering the initiative.
       // (Weapon guard counts — a shieldless fighter still covers a line.)
-      cmd.moveX = -dz / dist * this.circleDir;
-      cmd.moveZ = dx / dist * this.circleDir;
+      // W04: "keep distance" is now literal — he steps back out to the rest
+      // distance and circles there, instead of circling at contact.
+      if (ms) this._holdMeasure(cmd, dx, dz, dist, ms.rest + HOLD.breakOut);
+      else { cmd.moveX = -dz / dist * this.circleDir; cmd.moveZ = dx / dist * this.circleDir; }
       if (!s.isBeast && !s.shieldBroken && !s.guardBroken) { cmd.block = true; cmd.blockDir = DIR.HIGH; }
       return cmd;
     }
 
     switch (d.kind) {
       case "attack": {
-        const swinging = dist <= reach * 0.95 && this._claimAttackToken(t);
+        // W04: a man with no breath for a blow does not stand at striking
+        // distance pressing an attack the sim refuses (measured: exhausted
+        // AIs spent 22% of a mirror duel doing exactly that, 1.3-1.7 m from
+        // the other man). He holds the measure until he can swing again.
+        if (ms && s.stamina < FEEL.minAttackStamina) {
+          this._holdMeasure(cmd, dx, dz, dist, ms.rest);
+          break;
+        }
+        const swinging = dist <= commit && this._claimAttackToken(t);
         if (swinging) {
           cmd.attack = true;
           cmd.attackDir = d.dir;
@@ -380,13 +491,13 @@ export class Brain {
           // kited forever. Measured: the murmillo spent 0 of 1362 ticks in
           // range and dealt 0 damage across a full bout.
           if (s.isBeast) { cmd.moveX = dx / dist; cmd.moveZ = dz / dist; }
-        } else if (dist <= reach * 0.95) {
+        } else if (dist <= commit) {
           // In range but holding — someone else has the token. Circle and
           // keep the guard up rather than shuffling into the target's back,
           // which is what makes a waiting attacker read as a threat rather
-          // than as a queue.
-          cmd.moveX = -dz / dist * this.circleDir;
-          cmd.moveZ = dx / dist * this.circleDir;
+          // than as a queue. (W04: he waits at the rest distance.)
+          if (ms) this._holdMeasure(cmd, dx, dz, dist, ms.rest);
+          else { cmd.moveX = -dz / dist * this.circleDir; cmd.moveZ = dx / dist * this.circleDir; }
           // Deliberately NOT raising a guard here.
           //
           // The first version did, and it quietly made every enemy in the game
@@ -406,7 +517,10 @@ export class Brain {
         break;
       }
       case "approach": {
-        cmd.moveX = dx / dist; cmd.moveZ = dz / dist;
+        // W04: an approach ends AT the rest distance. Walking on until the
+        // bodies met is what put every duel inside reach.
+        if (ms && dist <= ms.rest + 0.1) this._holdMeasure(cmd, dx, dz, dist, ms.rest);
+        else { cmd.moveX = dx / dist; cmd.moveZ = dz / dist; }
         break;
       }
       case "retreat": {
@@ -420,6 +534,7 @@ export class Brain {
         // two circling fighters settled at almost exactly that distance and
         // then actively pushed each OTHER away, so bouts hovered ~2 m apart
         // and 28/40 timed out. Circling must still close.
+        if (ms) { this._holdMeasure(cmd, dx, dz, dist, ms.rest); break; }
         const px = Math.cos(face) * this.circleDir;
         const pz = -Math.sin(face) * this.circleDir;
         const pull = dist > reach * 1.05 ? 0.75 : (dist < reach * 0.65 ? -0.35 : 0.12);
@@ -429,6 +544,8 @@ export class Brain {
       }
       case "hold": {
         if (!s.isBeast && !s.shieldBroken && !s.guardBroken) cmd.block = true;
+        // W04: holding ground does not mean holding it inside the measure.
+        if (ms && dist < ms.rest - 0.15) { cmd.moveX = -dx / dist; cmd.moveZ = -dz / dist; }
         break;
       }
       case "net": {
@@ -439,6 +556,43 @@ export class Brain {
       default: break;
     }
     return cmd;
+  }
+
+  /**
+   * The W04 measure for this pair: the rest distance he holds and the
+   * distance he may start his next blow from. Null when either party is a
+   * beast — those keep the older reach-based ranges.
+   */
+  _measure(t) {
+    const s = this.self;
+    if (s.isBeast || t.isBeast) return null;
+    return { rest: restDistance(s.weapon, t.weapon), commit: this._commitRange() };
+  }
+
+  /**
+   * The distance a man may start his next blow from: the target at the lunge
+   * stop once the whole step has been taken. (The threat range proper is
+   * 8% of the strike range further; that margin is what a small step back
+   * by the target costs him.)
+   */
+  _commitRange() {
+    const s = this.self;
+    const w = s.weapon;
+    // The blow he would throw next: the following link of a live chain, or an opener.
+    const mv = resolveMove(w, null, s.phase === PHASE.RECOVER && s._swingRec ? s.chain + 1 : 1);
+    return strikeRange(w, mv) * MEASURE.lungeStop + lungeCap(mv) * HOLD.lungeUse;
+  }
+
+  /**
+   * Hold a distance: circle the target, with a pull in or out that grows with
+   * how far off the distance he is. At the distance it is a pure circle; well
+   * inside it he simply backs straight out.
+   */
+  _holdMeasure(cmd, dx, dz, dist, want) {
+    const radial = clamp((dist - want) / HOLD.gain, -1, 1);   // + too far, - too close
+    const tang = this.circleDir * (1 - 0.7 * Math.abs(radial));
+    cmd.moveX = (-dz / dist) * tang + (dx / dist) * radial;
+    cmd.moveZ = (dx / dist) * tang + (dz / dist) * radial;
   }
 
   /** Score the options and latch the best. */
@@ -544,8 +698,15 @@ export class Brain {
 
     const hpFrac = s.hp / s.maxHp;
     const stamFrac = s.stamina / s.maxStamina;
-    const inRange = dist <= reach * 0.95;
-    const closeish = dist <= reach * 1.7;
+    // W04: for two men the reference distance is the REST distance, not
+    // contact. "In range" means at measure, from where he steps in to strike;
+    // "too far" and "too close" are measured from the same line. Nothing else
+    // in the table changed. Beasts keep reach.
+    const ms = this._measure(t);
+    const inRange = ms ? dist <= ms.rest + HOLD.band : dist <= (s.isBeast ? reach * 0.95 : this._commitRange());
+    const closeish = ms ? dist <= Math.max(reach * 1.7, ms.rest + 0.9) : dist <= reach * 1.7;
+    const far = ms ? ms.rest + HOLD.band : reach;         // beyond this he closes
+    const crowded = ms ? ms.rest - 0.6 : reach * 0.55;    // inside this he wants out
 
     // OPPORTUNITY: the enemy is in recovery, stagger — or wrapped in a net —
     // and cannot answer. A skilled AI punishes this almost every time; a poor
@@ -569,14 +730,14 @@ export class Brain {
       approach:
         // Scales with HOW far out of range we are, so the further apart the
         // fighters drift the harder they are pulled back together.
-        (dist > reach ? 0.95 + Math.min(1.2, (dist - reach) * 0.42) : 0.08) *
+        (dist > far ? 0.95 + Math.min(1.2, (dist - far) * 0.42) : 0.08) *
         st.advance * (stamFrac > 0.3 ? 1 : 0.5) + noise(),
 
       retreat:
         // Only a real reason retreats — being hurt, being spent, or being
         // uncomfortably inside your own guard. Never noise alone.
         ((hpFrac < 0.3 ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
-         (dist < reach * 0.55 ? 0.45 : 0)) * st.retreat + noise() * 0.4,
+         (dist < crowded ? 0.45 : 0)) * st.retreat + noise() * 0.4,
 
       circle:
         (closeish ? 0.75 : 0.2) * st.circle *

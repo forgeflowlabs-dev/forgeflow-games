@@ -311,6 +311,179 @@ export const ARMATURAE = {
   },
 };
 
+// ---------------------------------------------------------------------------
+// MEASURE, FOOTWORK, STAMINA and the MOVE TABLE  (COMBAT_DIRECTION.md 4.1, 4.2,
+// 4.3, 4.6 — work item W04).
+//
+// Why this exists: two bodies used to settle 0.84-1.04 m apart because the only
+// floor was the collision radius, the lunge chased to 80% of reach, and nothing
+// made anyone leave contact. A duel fought inside each other has no approach,
+// no retreat, no whiff and no punish. These tables give the fight a measure.
+//
+// All distances are centre to centre, in metres. combat.js (the solver, the
+// lunge, the hit test) and ai.js (the distance an opponent holds) read these
+// and nothing else, so one table is the truth for all three.
+// ---------------------------------------------------------------------------
+
+export const MEASURE = {
+  // Two hostile men who are not attacking are never closer than this.
+  restFloor: 1.30,
+  // An attacker may stand this close from the start of his wind-up until
+  // `attackFloorTail` seconds into his recovery. Nothing is ever closer.
+  attackFloor: 1.05,
+  attackFloorTail: 0.2,
+  // After that the solver eases the pair back out to the rest floor, at most
+  // this fast (m/s). 0.25 m at 1.2 m/s is about 0.2 s: a step back, not a shove.
+  easeOutSpeed: 1.2,
+  // Inside this distance of a hostile you are in guard stance; outside it you run.
+  engageRadius: 5.0,
+  // A lunge stops when the target is at this share of the move's strike range
+  // (never inside the attack floor), so the blow lands with the arm extended.
+  lungeStop: 0.92,
+  // With nobody to aim at, a swing still steps: this share of its lunge, ahead.
+  lungeNoTarget: 0.6,
+  // The distance an AI holds between exchanges: the OPPONENT's light threat
+  // range plus this margin (2.1 m against a gladius, 1.9 m against a sica).
+  aiRestMargin: 0.10,
+  // A polearm man holds his OWN thrust strike range plus this (hasta 3.2 m,
+  // trident 3.5 m) ...
+  polearmRestMargin: 0.30,
+  // ... and inside this share of his reach the haft is in the way: half
+  // damage, and the blow cannot interrupt a wind-up.
+  polearmCloseFraction: 0.55,
+  polearmCloseDamage: 0.5,
+};
+
+/**
+ * Footwork speeds in m/s for an unloaded fighter. combat.js multiplies them by
+ * the fighter's load factor (`mob.moveSpeed / FOOTWORK.baseMoveSpeed`, 1.0
+ * naked to 0.65 fully loaded) and by the exhaustion, leg-wound and net
+ * multipliers it already had.
+ *
+ * The stance speeds are chosen to sit near a walk clip's natural pace so feet
+ * plant; W02 confirms or corrects them from measured clip speeds.
+ */
+export const FOOTWORK = {
+  forward: 1.9, strafe: 1.6, back: 1.5,   // guard stance, relative to facing
+  run: 3.8,                               // no hostile inside MEASURE.engageRadius
+  runEase: 0.25,                          // s to blend between run and stance
+  guardHeld: 0.7,                         // guard up (was 0.45)
+  recovering: 0.6,                        // recovering from an attack (kept)
+  baseMoveSpeed: 4.4,                     // mobility().moveSpeed of a naked fighter
+};
+
+/** Stamina economy (4.6). The pool and its load scaling live in mobility(). */
+export const STAMINA = {
+  regen: 14,              // per second, naked; mobility() applies the load scaling
+  regenDelay: 1.0,        // s without regeneration after any spend or blocked hit
+  exhaustedWindup: 1.25,  // wind-ups are this much longer below the exhaustion line
+  whiffRecover: 0.15,     // s added to recovery (and the committed window) by a blow that touches nothing
+  maxChain: 3,            // consecutive blows before the chain must end
+  maxChainDual: 4,        // paired blades get one more
+  baseRecover: 1.01,      // the gladius recovery the move table's seconds are written against
+};
+
+/**
+ * ATTACK CLASSES — the move table.
+ *
+ *   range     strike range as a multiple of weapon reach: the distance at which
+ *             this attack connects on the strike frame
+ *   lunge     design cap, metres, on the ground the attacker covers in wind-up
+ *   stamina   cost as a multiple of weapon.stamina (gladius 12 -> 10 / 14 / 12)
+ *   commit    s at the start of recovery in which he can neither guard nor step
+ *   chainGap  s of recovery before the next blow of a chain may start
+ *   endsChain the blow after which no chain continues: full recovery first
+ *
+ * `commit` and `chainGap` are written for the gladius and scale with
+ * weapon.recover / STAMINA.baseRecover, as the spec scales every recovery.
+ *
+ * THIS IS THE TABLE W02 REPLACES. Per-clip ground travel does not exist yet
+ * (the new cast's clips are still being converted), so `lunge` holds the
+ * section 4.1 design values and LUNGE_CURVE is a plain ease. A generated
+ * runtime/data/moves.js can hand resolveMove() entries carrying `clipTravel`
+ * (ground covered at the strike, m) and `curve` (eight samples of travel over
+ * wind-up) and the solver in combat.js takes them without a change:
+ * lungeCap() already applies the "smaller of the design value and 1.3 x the
+ * clip's own travel" rule and lungeCurve() already prefers a move's own curve.
+ *
+ * WHAT IS NOT HERE YET (W05): the heavy, the kick, the riposte, and a thrust
+ * the player can choose. The `thrust` class is used by polearms today, whose
+ * every blow is a thrust. A sword's four attack directions all resolve to the
+ * light chain: under today's controls the THRUST direction is a side effect of
+ * walking forward while attacking (core/input.js), so tying the thrust's 1.22
+ * range and 0.90 m lunge to it would hand "walk forward and click" the longest
+ * attack in the game. The class waits for the verb.
+ */
+export const MOVE_CLASSES = {
+  light:  { id: "light",  range: 1.07, lunge: 0.55, stamina: 10 / 12, commit: 0.25, chainGap: 0.25, endsChain: false },
+  light3: { id: "light3", range: 1.10, lunge: 0.65, stamina: 14 / 12, commit: 0.45, chainGap: 0,    endsChain: true },
+  thrust: { id: "thrust", range: 1.22, lunge: 0.90, stamina: 1.0,     commit: 0.40, chainGap: 0,    endsChain: true },
+  // A beast does not fence. Its charge keeps the older pursuit lunge in
+  // combat.js and none of the chain rules; W13 owns beasts.
+  beast:  { id: "beast",  range: 1.0,  lunge: 0,    stamina: 1.0,     commit: 0,    chainGap: 0,    endsChain: false, pursuit: true },
+};
+
+/**
+ * Share of the lunge covered at wind-up progress i/8 (nine points, 0..1).
+ * Slow off the back foot, most of the ground in the middle of the step,
+ * settled before the strike. A stand-in until W02 supplies each clip's curve.
+ */
+export const LUNGE_CURVE = [0, 0.02, 0.08, 0.22, 0.44, 0.68, 0.86, 0.96, 1];
+
+/** Which move a swing is: by weapon kind and by its place in the chain. */
+export function resolveMove(weapon, dir, chainPos = 1, isBeast = false) {
+  if (isBeast) return MOVE_CLASSES.beast;
+  if (weapon && (weapon.kind === "polearm" || weapon.kind === "lance")) return MOVE_CLASSES.thrust;
+  const max = weapon && weapon.kind === "dual" ? STAMINA.maxChainDual : STAMINA.maxChain;
+  return chainPos >= max ? MOVE_CLASSES.light3 : MOVE_CLASSES.light;
+}
+
+/** Every move a weapon can make today (for probes and the AI's range logic). */
+export function movesOf(weapon, isBeast = false) {
+  if (isBeast) return [MOVE_CLASSES.beast];
+  if (weapon && (weapon.kind === "polearm" || weapon.kind === "lance")) return [MOVE_CLASSES.thrust];
+  return [MOVE_CLASSES.light, MOVE_CLASSES.light3];
+}
+
+/** Distance at which this move connects on the strike frame. */
+export function strikeRange(weapon, move) {
+  return weapon.reach * (move ? move.range : 1);
+}
+
+/** Ground the attacker may cover during the wind-up of this move. */
+export function lungeCap(move) {
+  if (!move) return 0;
+  return move.clipTravel != null ? Math.min(move.lunge, 1.3 * move.clipTravel) : move.lunge;
+}
+
+/** Share of the lunge covered at wind-up progress u in [0, 1]. */
+export function lungeCurve(move, u) {
+  const c = (move && move.curve) || LUNGE_CURVE;
+  const x = Math.min(1, Math.max(0, u)) * (c.length - 1);
+  const i = Math.min(c.length - 2, Math.floor(x));
+  return c[i] + (c[i + 1] - c[i]) * (x - i);
+}
+
+/** How far away this move can start and still land on a man who stands still. */
+export function threatRange(weapon, move) {
+  return strikeRange(weapon, move) + lungeCap(move);
+}
+
+/**
+ * The distance an AI holds from `foe` between exchanges (4.1).
+ *   blade:   the foe's light threat range + 0.10 m
+ *   polearm: his own thrust strike range + 0.30 m
+ * The foe's light threat is computed from the foe's REACH with the light
+ * class, whatever he carries — against a trident that is 3.5 m, which is also
+ * where the netman himself wants to stand.
+ */
+export function restDistance(selfWeapon, foeWeapon) {
+  if (selfWeapon && selfWeapon.kind === "polearm") {
+    return strikeRange(selfWeapon, MOVE_CLASSES.thrust) + MEASURE.polearmRestMargin;
+  }
+  return threatRange(foeWeapon, MOVE_CLASSES.light) + MEASURE.aiRestMargin;
+}
+
 /** Hit zones, with the vertical band each occupies as a fraction of height. */
 export const ZONES = {
   head: { lo: 0.86, hi: 1.00, crit: 2.1 },
@@ -358,7 +531,10 @@ export function mobility(loadout, mods = null) {
     moveSpeed: +((4.4 - 1.55 * t) * (m.moveSpeed ?? 1)).toFixed(2),      // m/s
     dodgeDistance: +((3.6 - 1.5 * t) * (m.dodgeDistance ?? 1)).toFixed(2),
     staminaMax: +((100 - 18 * t) * (m.staminaMax ?? 1)).toFixed(1),
-    staminaRegen: +((17 - 8.5 * t) * (m.staminaRegen ?? 1)).toFixed(2),   // per second
+    // 14/s naked (was 17): COMBAT_DIRECTION 4.6. The load scaling is the same
+    // ratio as before (a maximum load halves it). combat.js adds the 1.0 s
+    // delay after any spend and stops regeneration during wind-up and strike.
+    staminaRegen: +((STAMINA.regen - STAMINA.regen * 0.5 * t) * (m.staminaRegen ?? 1)).toFixed(2),   // per second
     turnRate: +((9.0 - 3.4 * t) * (m.turnRate ?? 1)).toFixed(2),          // rad/s
   };
 }

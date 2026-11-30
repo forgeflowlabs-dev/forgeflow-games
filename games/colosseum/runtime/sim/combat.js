@@ -11,7 +11,10 @@
 // machines fed the same commands produce the same fight, which is what makes
 // an authoritative server possible later without a rewrite.
 
-import { WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier } from "../data/weapons.js";
+import {
+  WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier,
+  MEASURE, FOOTWORK, STAMINA, resolveMove, strikeRange, lungeCap, lungeCurve,
+} from "../data/weapons.js";
 import { clamp, mulberry32, angleDelta, ellipseNorm, clampToEllipse } from "../core/util.js";
 import { ARENA } from "../data/arena_spec.js";
 
@@ -38,6 +41,17 @@ export const FEEL = {
   // committed blows (~12 s of sustained pressure), while a TIMED block inside
   // the parry window still costs nothing — holding is expensive, timing is
   // free, which is the skill curve.
+  //
+  // W04 CHECK (2026-11-30): the stamina economy under this number changed —
+  // regeneration 17/s -> 14/s, none for 1.0 s after a blocked hit, none in a
+  // wind-up — so it was re-measured rather than assumed. Held scutum against
+  // an attack-whenever-able gladius: 8 blocks, guard broken at 9.1 s; against
+  // a spatha 7 blocks, 10.7 s. That is the "~8 committed blows" this comment
+  // promises, so 0.9 stays. (0.44, which would reproduce the spec 4.5 guard
+  // damage of a light, was tried and rejected for now: the same held scutum
+  // then took 25 gladius blows and 38 s, and it was the shield that gave out,
+  // not the arm — turtling sustainable again, with no kick or heavy yet to
+  // open it. That number belongs with W05's verbs.)
   blockStaminaCost: 0.9,
   guardBreakStagger: 0.85,       // seconds
   // Landing a hit inside the enemy's WINDUP interrupts it — this is what makes
@@ -78,14 +92,20 @@ export const FEEL = {
   // standstill. Without this the defender simply backs out of every windup;
   // measured, 67% of active frames had the target beyond reach and only 6 of 30
   // swings landed. See the lunge block in _stepFighter for the full numbers.
-  lungeSpeedMult: 0.95,          // of the fighter's own walk speed
-  lungeStopFraction: 0.80,       // stop at 80% of reach — never walk through them
+  //
+  // W04: a man's lunge is now a measured step from the move table
+  // (data/weapons.js MOVE_CLASSES: 0.55 m for a light, capped, shaped over
+  // the wind-up, stopping at 92% of the strike range). The two numbers below
+  // drive only a BEAST's charge, which still runs the target down.
+  lungeSpeedMult: 0.95,          // beasts: of the animal's own speed
+  lungeStopFraction: 0.80,       // beasts: stop at 80% of reach
   lungeAcquireReach: 2.1,        // commit cone: how far out a target can be claimed
   lungeAcquireArc: 0.9,          // radians, half-angle
   // Stamina gates: you cannot attack with nothing left.
   minAttackStamina: 6,
   exhaustedThreshold: 15,
   exhaustedSpeedMult: 0.62,
+  beastRegenScale: 17 / 14,       // beasts keep the pre-W04 regeneration rate (W13 owns them)
   // --- skill-expression layer (persona-playtest fixes, 2026-07-28) ---------
   // POISE: an interrupt only lands in the EARLY part of a windup, and a
   // fighter who was just interrupted gets brief immunity. Measured without
@@ -220,6 +240,23 @@ export class Fighter {
     this.netCd = 0;         // net cooldown (trident kits)
     this.netWindupT = 0;    // a cast in flight
     this.disarmed = false;  // the blade is on the sand somewhere
+
+    // --- measure, footwork, stamina economy (W04) -------------------------
+    this.chain = 0;           // blows thrown in the current chain (0 = fresh)
+    this._chainEnded = false; // the last blow was a chain-ender: full recovery first
+    this._swingRec = false;   // this RECOVER follows a swing (not a net cast)
+    this._commitT = 0;        // s of this recovery in which he cannot guard or step
+    this._chainGapT = 0;      // s of this recovery before the chain may continue
+    this._whiffT = 0;         // s a blow that touched nothing adds to this recovery
+    this._sinceAtk = 99;      // s since he last held the attack floor (see _separate)
+    this._regenDelay = 0;     // s until stamina regenerates again
+    this._windupMult = 1;     // 1.25 on a swing started out of breath
+    this._run = 1;            // 1 running, 0 in guard stance; eased (see movement)
+    this.running = false;     // for the view: outside the engagement radius
+    this._move = null;        // the move-table entry of the current swing
+    this._strike = WEAPONS[weapon] ? WEAPONS[weapon].reach : 0;   // its strike range
+    this._lungeCap = 0;       // ground it may cover in wind-up
+    this._lungeDone = 0;      // ground covered so far
   }
 
   get weapon() { return WEAPONS[this.weaponId]; }
@@ -248,9 +285,32 @@ export class Fighter {
     // a counter-window — verification measured the netman counter-attacking
     // out of 87% of his own whiffs ~0.3 s after net_miss because RECOVER
     // counts as actionable. Movement stays free; the blade does not.
-    return this.canAct() && this.stamina >= FEEL.minAttackStamina &&
+    if (!(this.canAct() && this.stamina >= FEEL.minAttackStamina &&
       !this.disarmed &&
-      !(this.phase === PHASE.RECOVER && (this._recoverPenalty || 0) > 0);
+      !(this.phase === PHASE.RECOVER && (this._recoverPenalty || 0) > 0))) return false;
+    // THE CHAIN HAS A SHAPE (W04). Attacking out of recovery used to be free
+    // and instant: RECOVER counted as actionable, so the 1.01 s recovery of a
+    // gladius was skipped by pressing again and a held button swung every
+    // 0.51 s for as long as the stamina bar allowed. Now the next blow of a
+    // chain waits out a short gap, and after the chain-ender (the third blow;
+    // the fourth for paired blades; any polearm thrust) nothing starts until
+    // the recovery has run in full. Beasts are exempt (W13 owns them).
+    if (this.phase === PHASE.RECOVER && this._swingRec && !this.isBeast) {
+      if (this._chainEnded) return false;
+      if (this.phaseT < this._chainGapT) return false;
+    }
+    return true;
+  }
+
+  /**
+   * COMMITTED: the opening seconds of the recovery from a swing, in which the
+   * arm is still coming back and he can neither raise a guard nor step out.
+   * Blocking used to be allowed through the whole of RECOVER, so a whiff or a
+   * blocked blow could never be punished by anything but a faster swing.
+   */
+  committed() {
+    return this.phase === PHASE.RECOVER && this._swingRec && !this.isBeast &&
+      this.phaseT < this._commitT;
   }
 }
 
@@ -378,7 +438,16 @@ export class Combat {
     regen *= f._traitRegen || 1;                         // the iron pair
     // The emperor's aura: the crowd's weight sits on his enemies' lungs.
     if (this._auraTeams && this._auraTeams.size && !this._auraTeams.has(f.team)) regen *= 0.85;
-    if (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER) {
+    if (f.isBeast) {
+      // Beasts keep the pre-W04 model until W13: no delay, the old rate
+      // (mobility() now returns 14/s where it returned 17/s), idle/recover only.
+      if (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER) {
+        f.stamina = Math.min(f.maxStamina, f.stamina + regen * FEEL.beastRegenScale * dt);
+      }
+    } else if (f._regenDelay > 0) {
+      // 1.0 s without breath after any spend or blocked hit (4.6).
+      f._regenDelay = Math.max(0, f._regenDelay - dt);
+    } else if (f.phase !== PHASE.WINDUP && f.phase !== PHASE.ACTIVE) {
       f.stamina = Math.min(f.maxStamina, f.stamina + regen * dt);
     }
     // A broken guard mends when the arms do — see the guard-break branch in
@@ -390,8 +459,22 @@ export class Combat {
     f.iframes = Math.max(0, f.iframes - dt);
     f.comboWindow = Math.max(0, f.comboWindow - dt);
     if (f.comboWindow <= 0) f.comboCount = 0;
-    if (f.blocking) f.blockHeldT += dt; else f.blockHeldT = 0;
+    // _guardPending: the guard button is down but the committed window of a
+    // swing's recovery is keeping the guard from coming up. That time counts
+    // as holding. Otherwise a guard that was simply held through a recovery
+    // would come up "fresh" the instant the window closed and parry whatever
+    // landed in the next 0.19 s — a parry from a held button, not from timing.
+    if (f.blocking || f._guardPending) f.blockHeldT += dt; else f.blockHeldT = 0;
     if (f._riposteT) f._riposteT = Math.max(0, f._riposteT - dt);
+    // The attack floor: from the start of a wind-up until a moment into the
+    // recovery he may stand at MEASURE.attackFloor; _separate eases the pair
+    // back out to the rest floor from this clock afterwards.
+    if (f.phase === PHASE.WINDUP || f.phase === PHASE.ACTIVE ||
+        (f.phase === PHASE.RECOVER && f._swingRec && f.phaseT < MEASURE.attackFloorTail)) {
+      f._sinceAtk = 0;
+    } else {
+      f._sinceAtk += dt;
+    }
     if (f._poiseT) f._poiseT = Math.max(0, f._poiseT - dt);
     if (f.netCd) f.netCd = Math.max(0, f.netCd - dt);
     if (f.netT) {
@@ -449,19 +532,29 @@ export class Combat {
         break;
       case PHASE.ACTIVE:
         this._resolveSwing(f, dt);
-        if (f.phaseT >= w.active) { f.phase = PHASE.RECOVER; f.phaseT = 0; }
+        // (a parry or a clash inside _resolveSwing has already moved him to
+        // STAGGER with phaseT 0, which this test then leaves alone)
+        if (f.phase === PHASE.ACTIVE && f.phaseT >= w.active) {
+          f.phase = PHASE.RECOVER; f.phaseT = 0;
+          this._beginSwingRecover(f);
+        }
         break;
       case PHASE.RECOVER: {
         // _recoverPenalty: a beast whose lunge was DODGED is over-committed
         // and stays open longer — the evader's counter-window (see _applyHit).
+        // _whiffT: a blow that touched nothing leaves him open a little longer.
         const rec = w.recover * (f.comboCount > 0 ? 1 - (w.comboBonus || 0) : 1) +
-          (f._recoverPenalty || 0);
+          (f._recoverPenalty || 0) + (f._swingRec ? f._whiffT : 0);
         if (f.phaseT >= rec) {
           f.phase = PHASE.IDLE; f.phaseT = 0; f.attackDir = null; f._recoverPenalty = 0;
+          this._endChain(f);
         }
         break;
       }
       case PHASE.STAGGER:
+        // Whatever put him here (a parry, a bind, an interrupt, a broken
+        // guard) ended his chain: the next blow is a fresh opener.
+        if (f.chain || f._swingRec) this._endChain(f);
         if (f.phaseT >= f.staggerT) { f.phase = PHASE.IDLE; f.phaseT = 0; }
         break;
       case PHASE.DODGE:
@@ -481,6 +574,7 @@ export class Combat {
     if (cmd.block && f.phase === PHASE.WINDUP && !f.isBeast &&
         !f.shieldBroken && !f.guardBroken) {
       f.phase = PHASE.IDLE; f.phaseT = 0; f.attackDir = null; f._lungeTarget = null;
+      this._endChain(f);
       this.emit("cancel", { id: f.id });
     }
 
@@ -494,9 +588,14 @@ export class Combat {
     // victim holding block through 94/94 entangled ticks and blocking the
     // netman's follow-up for zero, which made the catch nearly free against
     // exactly the turtling player the retiarius exists to punish.
-    f.blocking = !!cmd.block && !f.isBeast && !f.shieldBroken &&
+    // !committed(): the first moments of a swing's recovery cannot be covered
+    // (W04) — that window is what makes a whiff or a blocked chain-ender
+    // punishable by someone who was waiting for it.
+    const guardWanted = !!cmd.block && !f.isBeast && !f.shieldBroken &&
                  !f.guardBroken && !(f.netT > 0) &&
                  (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER);
+    f.blocking = guardWanted && !f.committed();
+    f._guardPending = guardWanted && !f.blocking;
     if (cmd.blockDir) f.blockDir = cmd.blockDir;
 
     // THE NET CAST. Trident kits only — the retiarius's paired verb, and the
@@ -515,11 +614,12 @@ export class Combat {
       });
     }
 
-    if (cmd.dodge && f.canAct() && f.stamina >= FEEL.dodgeStamina) {
+    if (cmd.dodge && f.canAct() && !f.committed() && f.stamina >= FEEL.dodgeStamina) {
       f.phase = PHASE.DODGE; f.phaseT = 0;
+      this._endChain(f);
       f.iframes = FEEL.dodgeIFrames;
       f._lastDodgeT = this.time;      // beasts honour the whole sidestep
-      f.stamina -= FEEL.dodgeStamina;
+      this._spend(f, FEEL.dodgeStamina);
       const dx = cmd.moveX || -Math.sin(f.facing);
       const dz = cmd.moveZ || -Math.cos(f.facing);
       const len = Math.hypot(dx, dz) || 1;
@@ -556,13 +656,30 @@ export class Combat {
         if (Math.abs(angleDelta(f.facing, Math.atan2(dx, dz))) > FEEL.lungeAcquireArc) continue;
         if (d < best) { best = d; f._lungeTarget = t; }
       }
+      // WHICH MOVE THIS IS (W04). Its place in the chain picks the class, and
+      // the class carries the strike range, the lunge, the price and how long
+      // the recovery commits him. See MOVE_CLASSES in data/weapons.js. A swing
+      // started out of a swing's recovery continues the chain; anything else
+      // (idle, a stagger, a step, a net cast) opens a new one.
+      f.chain = f.phase === PHASE.RECOVER && f._swingRec ? f.chain + 1 : 1;
+      const mv = resolveMove(w, dir, f.chain, f.isBeast);
+      f._move = mv;
+      f._strike = strikeRange(w, mv);
+      f._lungeCap = lungeCap(mv);
+      f._lungeDone = 0;
+      f._lungeFX = Math.sin(f.facing); f._lungeFZ = Math.cos(f.facing);
+      f._swingRec = false;
+      f._swingTouched = false;
       f.phase = PHASE.WINDUP; f.phaseT = 0;
       // Monotonic per-swing id. Defenders latch their block/dodge decision to
       // this so they react ONCE per incoming attack instead of re-rolling every
       // tick of the windup — see the reactive layer in ai.js.
       f.swingSeq = (f.swingSeq || 0) + 1;
       f.attackDir = dir;
-      f.stamina -= w.stamina;
+      this._spend(f, w.stamina * mv.stamina);
+      // Out of breath: the arm is slow (4.6). Latched for this swing so the
+      // telegraph, the AI's read of it and the phase clock all agree.
+      f._windupMult = !f.isBeast && f.stamina < FEEL.exhaustedThreshold ? STAMINA.exhaustedWindup : 1;
       // Carry the swing's geometry so the view can draw the actual arc this
       // weapon sweeps rather than guessing one — a gladius flick and a spatha
       // cleave look nothing alike and the shape is the tell.
@@ -570,7 +687,11 @@ export class Combat {
       this.emit("swing", {
         id: f.id, dir, weapon: f.weaponId,
         x: f.x, z: f.z, facing: f.facing,
-        reach: sw.reach,
+        // `reach` is the STRIKE RANGE of this move (weapon reach x the class
+        // factor): it is what _resolveSwing tests, so the fan the view draws
+        // from it is still the hitbox.
+        reach: f._strike,
+        move: mv.id, chain: f.chain, lunge: f._lungeCap,
         arc: sw.arc !== undefined ? sw.arc : (sw.kind === "polearm" ? 0.35 : 0.62),
         cleave: sw.cleave || 1,
         // The GROUND TELEGRAPH runs off this event: it needs the real windup
@@ -608,8 +729,44 @@ export class Combat {
       // enemy simply opened a metre of gap during a windup the attacker could
       // not answer. A step-and-cut closes it. Capped at 80% of reach so a lunge
       // never walks through the man it is aimed at.
+      //
+      // W04 — THE LUNGE IS A STEP, NOT A CHASE. The pursuit above ran the
+      // attacker at 95% of walking speed until he stood at 80% of reach
+      // (1.08 m for a gladius), which is how two men ended every exchange
+      // inside each other. A man's lunge now covers a capped distance from
+      // the move table (0.55 m for a light), shaped over the wind-up, and
+      // stops with the target at 92% of the move's strike range.
+      //
+      // The spec computes the step ONCE, at the start of the wind-up. That
+      // re-creates the measured failure in the block above: any defender who
+      // walks backwards on seeing the wind-up is out of range of every light
+      // (1.5 m/s x 0.39 s = 0.58 m; the light's margin is 0.12 m). So the
+      // step is re-aimed every tick at where the target IS, still bounded by
+      // the same cap and the same curve: backing away costs the attacker his
+      // whole lunge instead of costing him nothing, and the ground he covers
+      // is never more than the legs can cover.
       const t = f._lungeTarget;
-      if (t && t.alive) {
+      const mv = f._move;
+      if (mv && !mv.pursuit) {
+        const u = f.phase === PHASE.ACTIVE ? 1 : f.phaseT / Math.max(0.01, this._windup(f));
+        const room = f._lungeCap * lungeCurve(mv, u) - f._lungeDone;
+        if (room > 1e-6) {
+          let step = 0, ux = f._lungeFX, uz = f._lungeFZ;
+          if (t && t.alive) {
+            const dx = t.x - f.x, dz = t.z - f.z;
+            const d = Math.hypot(dx, dz);
+            const stop = Math.max(f._strike * MEASURE.lungeStop, this._pairFloor(f, t, true));
+            if (d > stop && d > 1e-4) { step = Math.min(room, d - stop); ux = dx / d; uz = dz / d; }
+          } else if (f._lungeDone < f._lungeCap * MEASURE.lungeNoTarget) {
+            step = Math.min(room, f._lungeCap * MEASURE.lungeNoTarget - f._lungeDone);
+          }
+          if (step > 0) {
+            f._lungeDone += step;
+            vx = ux * step / Math.max(dt, 1e-4); vz = uz * step / Math.max(dt, 1e-4);
+          }
+        }
+      } else if (t && t.alive) {
+        // A beast's charge: the older pursuit, unchanged.
         const dx = t.x - f.x, dz = t.z - f.z;
         const d = Math.hypot(dx, dz);
         const stop = f.weapon.reach * FEEL.lungeStopFraction;
@@ -621,10 +778,33 @@ export class Combat {
     } else if (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER) {
       const mx = cmd.moveX || 0, mz = cmd.moveZ || 0;
       const len = Math.hypot(mx, mz);
+      // FOOTWORK (W04, spec 4.2). Everyone used to move at one speed, 4.4 m/s
+      // unloaded, in every direction: the whole reach of a gladius crossed in
+      // 0.3 s, so "in range or out of it" was never a decision a person could
+      // make. Inside the engagement radius of a hostile a man is in guard
+      // stance — 1.9 forward, 1.6 sideways, 1.5 back — and only outside it
+      // does he run. The blend between the two is eased so nobody snaps.
+      const engaged = !f.isBeast && this._hostileWithin(f, MEASURE.engageRadius);
+      const want = engaged ? 0 : 1;
+      const k = dt / FOOTWORK.runEase;
+      f._run = f._run < want ? Math.min(want, f._run + k) : Math.max(want, f._run - k);
+      f.running = !f.isBeast && f._run > 0.5;
       if (len > 0.01) {
-        let sp = f.currentSpeed();
-        if (f.blocking) sp *= 0.45;                      // shield walk
-        if (f.phase === PHASE.RECOVER) sp *= 0.6;
+        let sp;
+        if (f.isBeast) {
+          sp = f.currentSpeed();                         // beasts: unchanged
+        } else {
+          // currentSpeed() carries load, attributes, exhaustion, leg wounds
+          // and the net; as a share of the naked 4.4 m/s it is the load factor.
+          const load = f.currentSpeed() / FOOTWORK.baseMoveSpeed;
+          const c = (mx * Math.sin(f.facing) + mz * Math.cos(f.facing)) / len;   // +1 forward, -1 back
+          const stance = c >= 0
+            ? FOOTWORK.strafe + (FOOTWORK.forward - FOOTWORK.strafe) * c
+            : FOOTWORK.strafe + (FOOTWORK.back - FOOTWORK.strafe) * -c;
+          sp = (stance + (FOOTWORK.run - stance) * f._run) * load;
+        }
+        if (f.blocking) sp *= f.isBeast ? 0.45 : FOOTWORK.guardHeld;   // shield walk
+        if (f.phase === PHASE.RECOVER) sp *= FOOTWORK.recovering;
         if (f.netWindupT > 0) sp *= 0.5;                 // casting is a commitment
         vx = (mx / len) * sp; vz = (mz / len) * sp;
       }
@@ -655,7 +835,69 @@ export class Combat {
   _windup(f) {
     // Skill shortens the wind; a cut arm lengthens it.
     const skill = f.mods ? f.mods.windup : 1;
-    return f.weapon.windup * skill * (1 + clamp(f.wounds.arms * 0.18, 0, 0.6));
+    return f.weapon.windup * skill * (1 + clamp(f.wounds.arms * 0.18, 0, 0.6)) *
+      (f._windupMult || 1);                    // x1.25 on a swing started out of breath
+  }
+
+  /** Take stamina and start the regeneration delay (4.6). */
+  _spend(f, amount, floorAtZero = false) {
+    // A blow thrown on the last of his breath puts him in debt (below zero),
+    // as it always has; only the bind's cost stops at empty.
+    f.stamina = floorAtZero ? Math.max(0, f.stamina - amount) : f.stamina - amount;
+    if (!f.isBeast) f._regenDelay = STAMINA.regenDelay;
+  }
+
+  /** The chain is over: the next blow is an opener at the opener's price. */
+  _endChain(f) {
+    f.chain = 0; f._chainEnded = false; f._swingRec = false;
+    f._commitT = 0; f._chainGapT = 0; f._whiffT = 0;
+  }
+
+  /**
+   * A swing has finished its strike and starts to recover. What the recovery
+   * allows comes from the move: how long he is committed, when the next blow
+   * of the chain may start, whether a chain continues at all. A blow that
+   * touched nothing — not a body, a guard or a blade — costs a little more.
+   */
+  _beginSwingRecover(f) {
+    f._swingRec = true;
+    if (f.isBeast || !f._move) { f._commitT = 0; f._chainGapT = 0; f._whiffT = 0; f._chainEnded = false; return; }
+    const mv = f._move;
+    const scale = f.weapon.recover / STAMINA.baseRecover;
+    f._whiffT = f._swingTouched ? 0 : STAMINA.whiffRecover;
+    f._commitT = mv.commit * scale + f._whiffT;
+    f._chainGapT = mv.chainGap * scale + f._whiffT;
+    f._chainEnded = !!mv.endsChain;
+  }
+
+  /** Is any living hostile within `r` metres of this fighter? */
+  _hostileWithin(f, r) {
+    for (const o of this.fighters) {
+      if (o === f || !o.alive || o.team === f.team) continue;
+      if (Math.hypot(o.x - f.x, o.z - f.z) <= r) return true;
+    }
+    return false;
+  }
+
+  /**
+   * How close these two may stand right now, centre to centre.
+   *
+   * Bodies always keep their collision radii. Two HOSTILE MEN also keep the
+   * measure: the rest floor when neither is attacking, the attack floor while
+   * either is between the start of a wind-up and a moment into his recovery,
+   * and in between a floor that grows back from one to the other at
+   * MEASURE.easeOutSpeed — which is how the pair is eased apart after a
+   * strike instead of being snapped. Allies and beasts keep only the radii
+   * (group fights and beasts are W13).
+   *
+   * @param {boolean} attacking treat `a` as attacking (for his own lunge stop)
+   */
+  _pairFloor(a, b, attacking = false) {
+    const body = a.radius + b.radius;
+    if (a.team === b.team || a.isBeast || b.isBeast) return body;
+    const since = attacking ? 0 : Math.min(a._sinceAtk, b._sinceAtk);
+    const floor = Math.min(MEASURE.restFloor, MEASURE.attackFloor + MEASURE.easeOutSpeed * since);
+    return Math.max(body, floor);
   }
 
   /**
@@ -665,7 +907,9 @@ export class Combat {
    */
   _resolveSwing(attacker, dt) {
     const w = attacker.weapon;
-    const reach = w.reach * (1 + (attacker.isBeast ? 0 : 0));
+    // The STRIKE RANGE of this move (weapon reach x its class factor, set
+    // when the swing began): the distance at which the blow connects.
+    const reach = attacker._move ? attacker._strike : w.reach;
 
     // --- STEEL MEETS STEEL -------------------------------------------------
     //
@@ -699,7 +943,7 @@ export class Combat {
         const dist = Math.hypot(dx, dz);
         // The blades occupy the gap between the two — both must be able to
         // reach it.
-        if (dist > Math.min(reach, other.weapon.reach) * 1.05) continue;
+        if (dist > Math.min(reach, other._move ? other._strike : other.weapon.reach * 1.05)) continue;
         const aTo = Math.atan2(dx, dz), bTo = Math.atan2(-dx, -dz);
         const aArc = w.arc !== undefined ? w.arc : (w.kind === "polearm" ? 0.35 : 0.62);
         const ow = other.weapon;
@@ -722,8 +966,9 @@ export class Combat {
         other._lastClashT = this.time;
         attacker.hitStop = FEEL.hitStopSeconds;
         other.hitStop = FEEL.hitStopSeconds;
-        attacker.stamina = Math.max(0, attacker.stamina - FEEL.clashStamina);
-        other.stamina = Math.max(0, other.stamina - FEEL.clashStamina);
+        this._spend(attacker, FEEL.clashStamina, true);
+        this._spend(other, FEEL.clashStamina, true);
+        attacker._swingTouched = true; other._swingTouched = true;
         this.emit("clash", {
           a: attacker.id, b: other.id,
           x: attacker.x + dx * 0.5, z: attacker.z + dz * 0.5,
@@ -772,6 +1017,11 @@ export class Combat {
   _applyHit(attacker, target, dist, wOverride = null, dirOverride = null, damageScale = 1) {
     const w = attacker.weapon;
     const dir = attacker.attackDir;
+    // INSIDE A POLEARM (4.1): closer than 55% of its reach the haft is in the
+    // way — half damage, and the blow cannot interrupt a wind-up.
+    const insidePolearm = !attacker.isBeast && w.kind === "polearm" &&
+      dist < w.reach * MEASURE.polearmCloseFraction;
+    if (insidePolearm) damageScale *= MEASURE.polearmCloseDamage;
 
     // --- dodge i-frames ---------------------------------------------------
     // Against a BEAST, a dodge that began any time inside the animal's OWN
@@ -817,6 +1067,8 @@ export class Combat {
     const hasShield = target.shieldId !== "none" && !target.shieldBroken;
     const weaponGuard = target.blocking && !hasShield && !target.isBeast;
     const guardEngages = hasShield ? covers : (weaponGuard && target.blockDir === dir);
+    // Anything past the i-frames met a body, a guard or a shield: not a whiff.
+    attacker._swingTouched = true;
     if (target.blocking && guardEngages && facingIt) {
       // DIRECTION FINALLY MATTERS. blockDir was computed by input.js and
       // stored here for months with ZERO reads — the store page's headline
@@ -885,6 +1137,7 @@ export class Combat {
       const cost = w.damage * FEEL.blockStaminaCost * impact * dirMult * guardMult *
         (target._traitBlockCost || 1);                   // the iron pair
       target.stamina -= cost;
+      if (!target.isBeast) target._regenDelay = STAMINA.regenDelay;   // a blocked hit stops the breath too
       if (!weaponGuard) target.shieldHp -= w.damage * (1 - sh.block);
       attacker.hitStop = FEEL.hitStopSeconds * 0.7;
       // A MATCHED stop earns the counter-window a parry does — the spammer
@@ -1003,7 +1256,7 @@ export class Combat {
         (this.time - (target._lastInterruptT ?? -99)) < FEEL.interruptImmunity ||
         // The die-hard stops flinching when the end is close.
         (target._traitDieHard && target.hp < target.maxHp * 0.3);
-      if (wprog < FEEL.interruptWindow && !immune) {
+      if (wprog < FEEL.interruptWindow && !immune && !insidePolearm) {
         target.phase = PHASE.STAGGER;
         target.phaseT = 0;
         target.staggerT = 0.45;
@@ -1072,21 +1325,52 @@ export class Combat {
    * this directly so the constraint cannot be broken by a future tuning pass.
    */
   _separate() {
-    for (let i = 0; i < this.fighters.length; i++) {
-      const a = this.fighters[i];
-      if (!a.alive) continue;
-      for (let j = i + 1; j < this.fighters.length; j++) {
-        const b = this.fighters[j];
-        if (!b.alive) continue;
-        const dx = b.x - a.x, dz = b.z - a.z;
-        const d = Math.hypot(dx, dz);
-        const min = a.radius + b.radius;
-        if (d < min && d > 0.0001) {
-          const push = (min - d) * 0.5;
-          const nx = dx / d, nz = dz / d;
-          a.x -= nx * push; a.z -= nz * push;
-          b.x += nx * push; b.z += nz * push;
+    // W04 — THE MEASURE LIVES HERE. The floor between two bodies used to be
+    // the sum of their radii and nothing else (0.84 m for two men), which is
+    // the distance every duel settled at. _pairFloor adds the rest floor
+    // (1.30 m) and the attack floor (1.05 m) for hostile men; see it for the
+    // rule. The reach invariant in probe_combat is restated to match: the
+    // ATTACK floor must sit inside 95% of the shortest strike range of any
+    // move, and every move must reach from the rest floor with its lunge.
+    //
+    // Up to eight passes (it stops as soon as one moves nobody: a duel takes
+    // one or two) with the arena clamp between them. A man pushed against
+    // the wall cannot give ground: the clamp puts him back, and without a
+    // second pass the pair was left inside the floor (measured: a dodge along
+    // the wall into a lunging spearman, 1.049 m against the 1.05 m floor).
+    // Whoever the wall stopped is PINNED, and the next pass hands the whole
+    // push to the other man.
+    const pa = this.arena.playable;
+    let pinned = null;
+    for (let pass = 0; pass < 8; pass++) {
+      let moved = false;
+      for (let i = 0; i < this.fighters.length; i++) {
+        const a = this.fighters[i];
+        if (!a.alive) continue;
+        for (let j = i + 1; j < this.fighters.length; j++) {
+          const b = this.fighters[j];
+          if (!b.alive) continue;
+          const dx = b.x - a.x, dz = b.z - a.z;
+          const d = Math.hypot(dx, dz);
+          const min = this._pairFloor(a, b);
+          if (d < min && d > 0.0001) {
+            let wa = pinned && pinned.has(a) ? 0 : 1;
+            let wb = pinned && pinned.has(b) ? 0 : 1;
+            if (wa + wb === 0) { wa = 1; wb = 1; }
+            const gap = (min - d) / (wa + wb);
+            const nx = dx / d, nz = dz / d;
+            a.x -= nx * gap * wa; a.z -= nz * gap * wa;
+            b.x += nx * gap * wb; b.z += nz * gap * wb;
+            moved = true;
+          }
         }
+      }
+      if (!moved) break;
+      for (const f of this.fighters) {
+        if (!f.alive) continue;
+        const c = clampToEllipse(f.x, f.z, pa.a, pa.b);
+        if (Math.abs(c.x - f.x) + Math.abs(c.z - f.z) > 1e-9) (pinned || (pinned = new Set())).add(f);
+        f.x = c.x; f.z = c.z;
       }
     }
   }
@@ -1104,7 +1388,7 @@ export class Combat {
         shieldHp: Math.max(0, Math.round(f.shieldHp)), shieldBroken: f.shieldBroken,
         x: +f.x.toFixed(2), z: +f.z.toFixed(2), facing: +f.facing.toFixed(3),
         speed: +f.speed.toFixed(2), alive: f.alive, wounds: { ...f.wounds },
-        combo: f.comboCount,
+        combo: f.comboCount, chain: f.chain, running: !!f.running,
       })),
     };
   }

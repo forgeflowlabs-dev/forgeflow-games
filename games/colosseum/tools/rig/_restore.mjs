@@ -1,0 +1,12 @@
+import { browser, page, sleep } from "./cdp.mjs";
+const port = 9555;
+const b = await browser(port);
+const t = await b.send("Target.getTargets");
+const id = t.targetInfos.find((x) => x.type === "page").targetId;
+const w = await b.send("Browser.getWindowForTarget", { targetId: id });
+console.log("before", JSON.stringify(w.bounds));
+await b.send("Browser.setWindowBounds", { windowId: w.windowId, bounds: { windowState: "normal" } });
+await b.send("Browser.setWindowBounds", { windowId: w.windowId, bounds: { left: 40, top: 40, width: 1400, height: 800 } });
+const p = await page(port); await p.send("Page.bringToFront"); await sleep(400);
+console.log("after", JSON.stringify((await b.send("Browser.getWindowForTarget", { targetId: id })).bounds), "hidden", await p.eval("document.hidden"));
+process.exit(0);

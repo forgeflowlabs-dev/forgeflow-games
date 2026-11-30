@@ -6,7 +6,10 @@
 
 import { Combat, Fighter, PHASE, FEEL } from "../runtime/sim/combat.js";
 import { Brain, BEAST_PROFILES, SKILL } from "../runtime/sim/ai.js";
-import { ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight } from "../runtime/data/weapons.js";
+import {
+  ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight,
+  MEASURE, FOOTWORK, STAMINA, MOVE_CLASSES, movesOf, resolveMove, strikeRange, lungeCap, threatRange, restDistance,
+} from "../runtime/data/weapons.js";
 
 let checks = 0, fails = 0;
 const ok = (cond, msg) => {
@@ -242,6 +245,36 @@ ok(!escaped, "no fighter leaves the arena ellipse");
   console.log(`  separation floor ${floor.toFixed(2)} m vs shortest reach ${shortest.toFixed(2)} m`);
   ok(floor < shortest * 0.95, `separation floor (${floor.toFixed(2)}m) leaves room inside the shortest reach (${shortest}m)`);
   ok(human.radius + human.radius < WEAPONS.gladius.reach, "two humans can reach each other");
+
+  // W04 — THE INVARIANT, RESTATED (COMBAT_DIRECTION.md 4.1). Two hostile men
+  // are no longer held apart by their radii but by the MEASURE: 1.30 m at
+  // rest, 1.05 m while one of them is attacking. The two lines above still
+  // hold and still guard the beast pair (a beast keeps the radius floor), but
+  // for men the binding number is now the attack floor against the STRIKE
+  // RANGE of the shortest move in the game — and, new, every move must be
+  // able to reach a man standing at the rest floor with the step its lunge
+  // gives it, or that weapon could never start an exchange.
+  let shortestStrike = Infinity, shortestWho = "";
+  let worstRestMargin = Infinity, worstRestWho = "";
+  for (const w of Object.values(WEAPONS)) {
+    for (const mv of movesOf(w)) {
+      const sr = strikeRange(w, mv);
+      if (sr < shortestStrike) { shortestStrike = sr; shortestWho = `${w.id} ${mv.id}`; }
+      // From the rest floor: the lunge closes to `lungeStop` of the strike
+      // range if it can, and the blow lands if what is left is inside it.
+      const after = Math.max(MEASURE.restFloor - lungeCap(mv), sr * MEASURE.lungeStop, MEASURE.attackFloor);
+      const margin = sr - after;
+      if (margin < worstRestMargin) { worstRestMargin = margin; worstRestWho = `${w.id} ${mv.id}`; }
+    }
+  }
+  console.log(`  attack floor ${MEASURE.attackFloor.toFixed(2)} m vs shortest strike range ${shortestStrike.toFixed(3)} m (${shortestWho}); ` +
+    `tightest reach from the rest floor: ${worstRestMargin.toFixed(3)} m to spare (${worstRestWho})`);
+  ok(MEASURE.attackFloor < shortestStrike * 0.95,
+    `attack floor (${MEASURE.attackFloor}m) sits inside 95% of the shortest strike range of any move (${shortestStrike.toFixed(3)}m, ${shortestWho})`);
+  ok(worstRestMargin > 0.05, `every move reaches a man at the rest floor with at least 5 cm to spare (worst ${worstRestMargin.toFixed(3)}m, ${worstRestWho})`);
+  ok(MEASURE.attackFloor < MEASURE.restFloor, "the attack floor is inside the rest floor");
+  ok(human.radius + human.radius <= MEASURE.attackFloor, "the measure, not the collision radius, is what holds two men apart");
+  ok(Math.abs(MEASURE.restFloor - 1.30) < 1e-9 && Math.abs(MEASURE.attackFloor - 1.05) < 1e-9, "rest floor 1.30 m and attack floor 1.05 m (spec 4.1)");
 }
 ok(maxStam <= x1.maxStamina + 0.001 || maxStam <= x2.maxStamina + 0.001, "stamina never exceeds its maximum");
 // Six rank bands plus the t1-only TUTOR band (2026-07-28: the teaching
@@ -319,6 +352,359 @@ console.log("\n-- the disarm --");
     }
     ok(!victim.disarmed && cD.groundItems.length === 0, "standing over the blade re-arms him");
   }
+}
+
+
+// --- W04: measure, footwork, stamina economy ---------------------------------
+// COMBAT_DIRECTION.md 4.1, 4.2, 4.3, 4.6. Scripted, deterministic, no AI unless
+// a check says so.
+console.log("\n-- measure: the solver --");
+{
+  const dist = (a, b) => Math.hypot(b.x - a.x, b.z - a.z);
+  // Two hostile men walk into each other and keep pushing.
+  const c = new Combat({ seed: 1 });
+  const A = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: -2, facing: 0 }));
+  const B = c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 2, facing: Math.PI }));
+  let minRest = Infinity;
+  for (let i = 0; i < 240; i++) {
+    c.command(A, { moveX: 0, moveZ: 1, face: 0 });
+    c.command(B, { moveX: 0, moveZ: -1, face: Math.PI });
+    c.update(DT);
+    minRest = Math.min(minRest, dist(A, B));
+  }
+  console.log(`  two men walking into each other for 4 s: closest ${minRest.toFixed(4)} m`);
+  ok(minRest >= MEASURE.restFloor - 1e-6, `men who are not attacking are never closer than the rest floor (${minRest.toFixed(4)} m)`);
+
+  // One attacks while both keep pushing in: the attack floor, then eased out.
+  let minAtk = Infinity, maxOut = 0, prev = dist(A, B), backAt = null, recT = null;
+  c.command(A, { attack: true, attackDir: "high", moveX: 0, moveZ: 1, face: 0 });
+  for (let i = 0; i < 200; i++) {
+    c.update(DT);
+    c.command(A, { moveX: 0, moveZ: 1, face: 0 });           // keeps leaning in, never attacks again
+    c.command(B, { moveX: 0, moveZ: -1, face: Math.PI });
+    const d = dist(A, B);
+    minAtk = Math.min(minAtk, d);
+    if (A.phase === PHASE.RECOVER && recT === null) recT = i;
+    if (recT !== null) {
+      maxOut = Math.max(maxOut, (d - prev) / DT);            // how fast the solver opens the gap
+      if (backAt === null && d >= MEASURE.restFloor - 1e-6) backAt = (i - recT) * DT;
+    }
+    prev = d;
+  }
+  console.log(`  during his attack the pair closed to ${minAtk.toFixed(4)} m; back at the rest floor ${backAt === null ? "never" : backAt.toFixed(2) + " s"} into recovery; opened at up to ${maxOut.toFixed(2)} m/s`);
+  ok(minAtk < MEASURE.restFloor - 0.05, "an attacker is let inside the rest floor");
+  ok(minAtk >= MEASURE.attackFloor - 1e-6, `nothing gets inside the attack floor (${minAtk.toFixed(4)} m)`);
+  ok(backAt !== null && backAt <= MEASURE.attackFloorTail + (MEASURE.restFloor - MEASURE.attackFloor) / MEASURE.easeOutSpeed + 0.05,
+    `the pair is eased back to the rest floor after the strike (${backAt === null ? "never" : backAt.toFixed(2) + " s"})`);
+  ok(maxOut <= MEASURE.easeOutSpeed + 0.01, `the ease-out is no faster than ${MEASURE.easeOutSpeed} m/s (${maxOut.toFixed(2)})`);
+
+  // Allies and beasts keep only their bodies (group fights and beasts: W13).
+  const c2 = new Combat({ seed: 1 });
+  const P = c2.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: -1, facing: 0 }));
+  const Q = c2.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 1, facing: Math.PI }));
+  for (let i = 0; i < 180; i++) { c2.command(P, { moveX: 0, moveZ: 1 }); c2.command(Q, { moveX: 0, moveZ: -1 }); c2.update(DT); }
+  ok(Math.abs(dist(P, Q) - (P.radius + Q.radius)) < 0.02, `allies still close to their collision radii (${dist(P, Q).toFixed(3)} m)`);
+
+  // Pinned against the wall, the pair still holds the floor.
+  const c3 = new Combat({ seed: 1 });
+  const W = c3.add(new Fighter({ team: 0, weapon: "gladius", x: c3.arena.playable.a - 0.05, z: 0, facing: -Math.PI / 2 }));
+  const V = c3.add(new Fighter({ team: 1, weapon: "gladius", x: c3.arena.playable.a - 3, z: 0, facing: Math.PI / 2 }));
+  let minWall = Infinity;
+  for (let i = 0; i < 300; i++) {
+    c3.command(W, { moveX: 1, moveZ: 0, face: -Math.PI / 2 });                 // backing into the wall
+    c3.command(V, { moveX: 1, moveZ: 0, face: Math.PI / 2, attack: V.canAttack(), attackDir: "high" });
+    c3.update(DT);
+    minWall = Math.min(minWall, dist(W, V));
+  }
+  ok(minWall >= MEASURE.attackFloor - 1e-6, `a man pinned on the wall is not walked through (${minWall.toFixed(4)} m)`);
+}
+
+console.log("\n-- measure: every weapon still reaches (the collision-radius trap) --");
+{
+  // The recorded failure: a floor wider than a weapon's reach, and a fighter
+  // who could never land a blow. Proved here by swinging, not by arithmetic:
+  // every weapon, as a commanded fighter (the player's path) and under a
+  // Brain (the AI's path), against the biggest body (a man, radius 0.42) and
+  // the smallest (a beast, radius 0.36), from the closest the solver allows,
+  // from the strike range and from the far end of the threat range.
+  const dummy = (beast, z) => {
+    const p = BEAST_PROFILES.tiger;
+    return new Fighter({ team: 1, weapon: "gladius", x: 0, z, facing: Math.PI, hp: 100000, isBeast: beast, beastProfile: beast ? p : null, height: beast ? 0.95 : 1.82 });
+  };
+  let cells = 0;
+  const dead = [];
+  for (const w of Object.values(WEAPONS)) {
+    for (const beast of [false, true]) {
+      const body = 0.42 + (beast ? 0.36 : 0.42);
+      const floor = beast ? body : MEASURE.restFloor;
+      const mv = resolveMove(w, w.dirs[0], 1);
+      const starts = { floor: floor + 0.005, strike: strikeRange(w, mv) - 0.02, threat: threatRange(w, mv) - 0.05 };
+      for (const [label, z] of Object.entries(starts)) {
+        // the player's path: a commanded fighter
+        const c = new Combat({ seed: 3 });
+        const atk = c.add(new Fighter({ team: 0, weapon: w.id, x: 0, z: 0, facing: 0, hp: 300 }));
+        atk.isPlayer = true;
+        c.add(dummy(beast, Math.max(z, floor + 0.005)));
+        let hits = 0;
+        c.onEvent = (e) => { if (e.type === "hit" && e.attacker === atk.id) hits++; };
+        for (let i = 0; i < 240; i++) { c.command(atk, { attack: atk.canAttack(), attackDir: w.dirs[0], face: 0 }); c.update(DT); }
+        cells++;
+        if (!hits) dead.push(`${w.id} (commanded) v ${beast ? "beast" : "man"} from ${label} ${z.toFixed(2)}m`);
+      }
+      // the AI's path: a Brain, walking in from 6 m
+      for (const skill of ["tiro", "legend"]) {
+        const c = new Combat({ seed: 4 });
+        const atk = c.add(new Fighter({ team: 0, weapon: w.id, x: 0, z: 0, facing: 0, hp: 300 }));
+        c.add(dummy(beast, 6));
+        const br = new Brain(atk, { skill, style: "pressure", seed: 17, combat: c });
+        let hits = 0;
+        c.onEvent = (e) => { if (e.type === "hit" && e.attacker === atk.id) hits++; };
+        for (let i = 0; i < 60 * 25 && !hits; i++) { c.command(atk, br.update(DT)); c.update(DT); }
+        cells++;
+        if (!hits) dead.push(`${w.id} (${skill} brain) v ${beast ? "beast" : "man"}`);
+      }
+    }
+  }
+  // and every beast against a man
+  for (const p of Object.values(BEAST_PROFILES)) {
+    const c = new Combat({ seed: 5 });
+    const cat = c.add(new Fighter({ name: p.name, team: 0, weapon: "gladius", hp: p.hp, x: 0, z: 0, facing: 0, isBeast: true, beastProfile: p, height: 0.95 }));
+    Object.defineProperty(cat, "weapon", { value: { ...WEAPONS.gladius, reach: p.reach, damage: p.damage, windup: p.windup, active: p.active, recover: p.recover, dirs: ["high"], armourPierce: { high: 0.35 } } });
+    c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 6, facing: Math.PI, hp: 100000 }));
+    const br = new Brain(cat, { skill: "veteranus", style: "beast", seed: 19, combat: c });
+    let hits = 0;
+    c.onEvent = (e) => { if (e.type === "hit" && e.attacker === cat.id) hits++; };
+    for (let i = 0; i < 60 * 25 && !hits; i++) { c.command(cat, br.update(DT)); c.update(DT); }
+    cells++;
+    if (!hits) dead.push(`${p.id} (beast brain) v man`);
+  }
+  console.log(`  ${cells} weapon x body x path x distance cells, ${dead.length} that never landed a blow`);
+  for (const d of dead) console.log(`    NO HIT: ${d}`);
+  ok(dead.length === 0, `every weapon lands at its strike range, from the floor and from its threat range, as player and as AI, on a man and on a beast (${dead.length} of ${cells} failed)`);
+  ok(cells === Object.keys(WEAPONS).length * 2 * 5 + Object.keys(BEAST_PROFILES).length, "the reach proof covers every weapon and every beast");
+
+  // The strike range is the hitbox: a light started beyond its threat range
+  // whiffs, and the lunge never carries him further than its cap.
+  const c = new Combat({ seed: 3 });
+  const atk = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+  const far = threatRange(WEAPONS.gladius, MOVE_CLASSES.light) + 0.15;
+  c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: far, facing: Math.PI, hp: 100000 }));
+  let hitsFar = 0;
+  c.onEvent = (e) => { if (e.type === "hit") hitsFar++; };
+  c.command(atk, { attack: true, attackDir: "high", face: 0 });
+  for (let i = 0; i < 90; i++) { c.update(DT); c.command(atk, { face: 0 }); }
+  ok(hitsFar === 0, `a light started ${far.toFixed(2)} m away (beyond its ${threatRange(WEAPONS.gladius, MOVE_CLASSES.light).toFixed(2)} m threat range) whiffs`);
+  ok(atk.z > 0.5 && atk.z <= lungeCap(MOVE_CLASSES.light) + 1e-6, `and the lunge carried him ${atk.z.toFixed(3)} m, never more than its ${lungeCap(MOVE_CLASSES.light)} m cap`);
+
+  // Polearm inside 55% of its reach: half damage. Same seed, same draws.
+  const firstHit = (z) => {
+    const cc = new Combat({ seed: 8 });
+    const sp = cc.add(new Fighter({ team: 0, weapon: "trident", x: 0, z: 0, facing: 0 }));
+    cc.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z, facing: Math.PI, hp: 100000 }));
+    let dmg = null;
+    cc.onEvent = (e) => { if (e.type === "hit" && dmg === null) dmg = e.damage; };
+    cc.command(sp, { attack: true, attackDir: "thrust", face: 0 });
+    for (let i = 0; i < 120 && dmg === null; i++) { cc.update(DT); cc.command(sp, { face: 0 }); }
+    return dmg;
+  };
+  const inside = firstHit(1.32), outside = firstHit(2.4);
+  console.log(`  trident thrust, same seed: ${outside} at 2.40 m, ${inside} at 1.32 m (inside ${(WEAPONS.trident.reach * MEASURE.polearmCloseFraction).toFixed(2)} m)`);
+  ok(inside !== null && outside !== null && Math.abs(inside / outside - MEASURE.polearmCloseDamage) < 0.02, "a polearm deals half damage inside 55% of its reach");
+
+  // The AI's rest distances are the spec's (4.1).
+  const rd = (a, b) => restDistance(WEAPONS[a], WEAPONS[b]);
+  console.log(`  AI rest distances: v gladius ${rd("gladius", "gladius").toFixed(2)}, v sica ${rd("gladius", "sica").toFixed(2)}, v spatha ${rd("gladius", "spatha").toFixed(2)}, hasta holds ${rd("hasta", "gladius").toFixed(2)}, trident holds ${rd("trident", "gladius").toFixed(2)}`);
+  ok(Math.abs(rd("gladius", "gladius") - 2.1) < 0.06 && Math.abs(rd("gladius", "sica") - 1.9) < 0.06 && Math.abs(rd("gladius", "spatha") - 2.4) < 0.06,
+    "an AI holds the opponent's light threat range + 0.10 m (2.1 / 1.9 / 2.4 m against gladius / sica / spatha)");
+  ok(Math.abs(rd("hasta", "gladius") - 3.2) < 0.06 && Math.abs(rd("trident", "gladius") - 3.5) < 0.06, "a polearm man holds his own thrust range + 0.30 m (hasta 3.2 m, trident 3.5 m)");
+}
+
+console.log("\n-- footwork --");
+{
+  // Speed over one second, after the run/stance blend has settled. The foe is
+  // kept at a fixed distance so the engagement state does not change mid-measure.
+  const speedOf = ({ apart, move, block = false, armatura = null }) => {
+    const c = new Combat({ seed: 2 });
+    const f = armatura ? c.add(fromArmatura(armatura, { team: 0, x: 0, z: 0, facing: 0 }))
+      : c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    const o = c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: apart, facing: Math.PI, hp: 100000 }));
+    const cmd = { moveX: move[0], moveZ: move[1], face: 0, block };
+    for (let i = 0; i < 30; i++) { o.x = f.x; o.z = f.z + apart; c.command(f, cmd); c.update(DT); }
+    const x0 = f.x, z0 = f.z;
+    for (let i = 0; i < 60; i++) { o.x = f.x; o.z = f.z + apart; c.command(f, cmd); c.update(DT); }
+    return Math.hypot(f.x - x0, f.z - z0);
+  };
+  const load = mobility({ weapon: "gladius", shield: "none", armour: [] }).moveSpeed / FOOTWORK.baseMoveSpeed;
+  const fwd = speedOf({ apart: 3, move: [0, 1] }), side = speedOf({ apart: 3, move: [1, 0] }), back = speedOf({ apart: 3, move: [0, -1] });
+  const run = speedOf({ apart: 9, move: [0, 1] }), guard = speedOf({ apart: 3, move: [0, 1], block: true });
+  const heavyFwd = speedOf({ apart: 3, move: [0, 1], armatura: "secutor" });
+  console.log(`  unarmoured (load factor ${load.toFixed(3)}), a foe 3 m away: forward ${fwd.toFixed(2)}, sideways ${side.toFixed(2)}, back ${back.toFixed(2)}, guard up ${guard.toFixed(2)} m/s; foe 9 m away: ${run.toFixed(2)} m/s; a secutor forward ${heavyFwd.toFixed(2)} m/s`);
+  const near = (x, y) => Math.abs(x - y) < 0.03;
+  ok(near(fwd, FOOTWORK.forward * load) && near(side, FOOTWORK.strafe * load) && near(back, FOOTWORK.back * load),
+    "guard stance inside the engagement radius: 1.9 forward, 1.6 sideways, 1.5 back, times the load factor");
+  ok(near(run, FOOTWORK.run * load), "outside the engagement radius he runs at 3.8 m/s times the load factor");
+  ok(near(guard, FOOTWORK.forward * load * FOOTWORK.guardHeld), "a raised guard slows the feet to 0.7");
+  ok(heavyFwd < fwd * 0.75, `load still slows the feet (secutor ${heavyFwd.toFixed(2)} v unarmoured ${fwd.toFixed(2)} m/s)`);
+  ok(fwd < 2.4 && run > 2.4, "stance speeds sit under the view's 2.4 m/s walk/run line and the run above it");
+
+  // Entering the radius eases, it does not snap: 0.25 s from run to stance.
+  const c = new Combat({ seed: 2 });
+  const f = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+  c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 12, facing: Math.PI, hp: 100000 }));
+  let enteredAt = null, settledAt = null, maxDrop = 0, prevSp = 0;
+  for (let i = 0; i < 400 && settledAt === null; i++) {
+    c.command(f, { moveX: 0, moveZ: 1, face: 0 }); c.update(DT);
+    if (enteredAt === null && 12 - f.z <= MEASURE.engageRadius) enteredAt = i;
+    if (enteredAt !== null) {
+      maxDrop = Math.max(maxDrop, prevSp - f.speed);
+      if (near(f.speed, FOOTWORK.forward * load)) settledAt = (i - enteredAt) * DT;
+    }
+    prevSp = f.speed;
+  }
+  console.log(`  run to stance on entering 5 m: ${settledAt === null ? "never" : settledAt.toFixed(2) + " s"}, largest one-tick drop ${maxDrop.toFixed(2)} m/s`);
+  ok(settledAt !== null && settledAt > 0.15 && settledAt <= FOOTWORK.runEase + 0.07, "the run eases to stance speed over about 0.25 s");
+}
+
+console.log("\n-- stamina economy --");
+{
+  // A masher: attacks whenever the sim lets him. Against a man he keeps
+  // hitting, and against the air.
+  const masher = (withTarget, weapon = "gladius", seconds = 20) => {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon, x: 0, z: 0, facing: 0, hp: 300 }));
+    if (withTarget) c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
+    const swings = [];
+    let exhaustedAt = null, hits = 0;
+    c.onEvent = (e) => { if (e.type === "swing") swings.push(e); if (e.type === "hit") hits++; };
+    for (let i = 0; i < 60 * seconds; i++) {
+      c.command(m, { attack: m.canAttack(), attackDir: WEAPONS[weapon].dirs[0], face: 0 });
+      c.update(DT);
+      if (exhaustedAt === null && m.stamina < FEEL.exhaustedThreshold) exhaustedAt = c.time;
+    }
+    return { exhaustedAt, swings, hits, m };
+  };
+  const mh = masher(true), ma = masher(false);
+  console.log(`  a gladius masher is out of breath at ${mh.exhaustedAt === null ? "never" : mh.exhaustedAt.toFixed(2) + " s"} (hitting a man), ${ma.exhaustedAt === null ? "never" : ma.exhaustedAt.toFixed(2) + " s"} (swinging at the air)`);
+  ok(mh.exhaustedAt !== null && mh.exhaustedAt <= 12, `a masher who lands every blow is exhausted within 12 s (${mh.exhaustedAt && mh.exhaustedAt.toFixed(2)} s)`);
+  ok(ma.exhaustedAt !== null && ma.exhaustedAt <= 12, `a masher swinging at the air is exhausted within 12 s (${ma.exhaustedAt && ma.exhaustedAt.toFixed(2)} s)`);
+  // By weapon, for the record. The price of a blow scales with the weapon's
+  // own stamina cost, so a light blade (sica 9, rudis 10) takes longer to
+  // wind its man than the gladius (12) the spec's 12 s is written for; and a
+  // polearm cannot chain at all — every blow is a thrust with a full
+  // recovery behind it, which is the "single blow every two seconds" the
+  // spec says can be kept up. What must hold: every weapon that CAN chain
+  // runs its masher out of breath, and none that cannot does.
+  let slowestChain = 0, slowestW = "";
+  const perWeapon = [];
+  let polearmWinded = 0;
+  for (const w of Object.values(WEAPONS)) {
+    const r = masher(true, w.id, 40);
+    const t = r.exhaustedAt === null ? Infinity : r.exhaustedAt;
+    perWeapon.push(`${w.id} ${t === Infinity ? "never" : t.toFixed(1)}`);
+    const chains = movesOf(w).length > 1;
+    if (chains && t > slowestChain) { slowestChain = t; slowestW = w.id; }
+    if (!chains && t !== Infinity) polearmWinded++;
+  }
+  console.log(`  seconds to wind a masher who lands every blow, by weapon: ${perWeapon.join(", ")}`);
+  ok(slowestChain <= 20, `mashing any weapon that chains runs its man out of breath (slowest: ${slowestW}, ${slowestChain === Infinity ? "never" : slowestChain.toFixed(2) + " s"})`);
+  ok(polearmWinded === 0, "single polearm thrusts, each with its full recovery, can be kept up");
+
+  // The chain: three blows (four for paired blades, one for a polearm), then
+  // a full recovery; priced 10 / 10 / 14 on a gladius.
+  const kinds = mh.swings.slice(0, 6).map((e) => e.move).join(" ");
+  ok(kinds === "light light light3 light light light3", `a gladius chain is light, light, chain-ender, then starts again (${kinds})`);
+  const gap12 = mh.swings[1].t - mh.swings[0].t, gap34 = mh.swings[3].t - mh.swings[2].t;
+  console.log(`  blows start ${gap12.toFixed(2)} s apart inside a chain, ${gap34.toFixed(2)} s after its last blow`);
+  ok(gap34 > gap12 + 0.6, "the chain-ender is followed by a full recovery, not another blow");
+  const dual = masher(true, "dimachaerus").swings.slice(0, 5).map((e) => e.move).join(" ");
+  ok(dual === "light light light light3 light", `paired blades chain four (${dual})`);
+  const pole = masher(true, "hasta").swings.slice(0, 3).map((e) => e.move).join(" ");
+  ok(pole === "thrust thrust thrust", `every polearm blow is a thrust (${pole})`);
+  {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
+    const costs = [];
+    let before = m.stamina, n = 0;
+    c.onEvent = (e) => { if (e.type === "swing") { costs.push(+(before - m.stamina).toFixed(2)); n++; } };
+    for (let i = 0; i < 200 && n < 3; i++) { before = m.stamina; c.command(m, { attack: m.canAttack(), attackDir: "high", face: 0 }); c.update(DT); }
+    ok(costs.join("/") === "10/10/14", `a gladius chain costs 10 / 10 / 14 stamina (${costs.join("/")})`);
+  }
+
+  // One blow and stop: no breath for 1.0 s; then it returns.
+  {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    m.stamina = 50;
+    c.command(m, { attack: true, attackDir: "high", face: 0 });
+    c.update(DT); c.command(m, { face: 0 });
+    const after = m.stamina;
+    let flatUntil = null;
+    for (let i = 0; i < 180 && flatUntil === null; i++) { c.update(DT); if (m.stamina > after + 1e-9) flatUntil = c.time; }
+    console.log(`  after a blow, stamina first rises ${flatUntil === null ? "never" : flatUntil.toFixed(2) + " s"} after it started`);
+    ok(flatUntil !== null && flatUntil >= STAMINA.regenDelay && flatUntil <= STAMINA.regenDelay + 0.1, "stamina does not regenerate for 1.0 s after a spend");
+  }
+  // Single lights, each after the full recovery of the one before, can be
+  // kept up (spec 4.6): a full single-light cycle here is wind-up 0.39 +
+  // strike 0.12 + hit-stop 0.085 + recovery 1.01 = 1.6 s, so one every 1.83 s.
+  {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
+    let low = Infinity;
+    const sw = [];
+    c.onEvent = (e) => { if (e.type === "swing") sw.push(e); };
+    for (let i = 0; i < 60 * 60; i++) {
+      c.command(m, { attack: i % 110 === 0, attackDir: "high", face: 0 });
+      c.update(DT);
+      low = Math.min(low, m.stamina);
+    }
+    console.log(`  one single light every 1.83 s for 60 s: ${sw.length} blows, lowest stamina ${low.toFixed(1)}`);
+    ok(sw.length === 33 && sw.every((e) => e.chain === 1 && e.move === "light"), "every one of them is a fresh opener, not a chain");
+    ok(low >= FEEL.exhaustedThreshold, "single lights at their own pace can be kept up for a minute without exhaustion");
+  }
+
+  // Out of breath, the arm is slow.
+  {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    const fresh = c._windup(m);
+    m.stamina = 20;                                // 10 after the opener: under the line
+    let ev = null;
+    c.onEvent = (e) => { if (e.type === "swing") ev = e; };
+    c.command(m, { attack: true, attackDir: "high", face: 0 });
+    c.update(DT);
+    ok(ev && Math.abs(ev.windupT / fresh - STAMINA.exhaustedWindup) < 1e-6, `a blow started out of breath winds up 1.25x as long (${ev ? (ev.windupT / fresh).toFixed(3) : "-"})`);
+  }
+
+  // The committed window: no guard and no step for the first 0.25 s of a
+  // light's recovery, and a blow that touched nothing leaves him open 0.15 s longer.
+  // `verb` is held from the first tick of recovery: when does the sim honour it?
+  const openFor = (withTarget, verb) => {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    if (withTarget) c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
+    c.command(m, { attack: true, attackDir: "high", face: 0 });
+    let recStart = null, at = null, idleAt = null;
+    for (let i = 0; i < 300 && idleAt === null; i++) {
+      c.update(DT);
+      const rec = m.phase === PHASE.RECOVER;
+      c.command(m, { block: verb === "guard" && rec, dodge: verb === "step" && rec, face: 0 });
+      if (rec && recStart === null) recStart = c.time;
+      if (recStart !== null && at === null && (verb === "guard" ? m.blocking : m.phase === PHASE.DODGE)) at = c.time - recStart;
+      if (recStart !== null && m.phase === PHASE.IDLE) idleAt = c.time - recStart;
+    }
+    return { at, idleAt };
+  };
+  const hitG = openFor(true, "guard"), whiffG = openFor(false, "guard"), hitS = openFor(true, "step"), whiffS = openFor(false, "step");
+  console.log(`  recovery of a light that landed: guard back after ${hitG.at.toFixed(2)} s, a step after ${hitS.at.toFixed(2)} s, over after ${hitG.idleAt.toFixed(2)} s; ` +
+    `of one that whiffed: ${whiffG.at.toFixed(2)} s, ${whiffS.at.toFixed(2)} s and ${whiffG.idleAt.toFixed(2)} s`);
+  ok(Math.abs(hitG.at - MOVE_CLASSES.light.commit) < 0.05, "he cannot raise his guard for the first 0.25 s of a light's recovery");
+  ok(Math.abs(hitS.at - MOVE_CLASSES.light.commit) < 0.05 && hitS.at >= MOVE_CLASSES.light.commit - 1e-9, "nor step out during it");
+  ok(Math.abs(hitG.idleAt - WEAPONS.gladius.recover) < 0.035, "the recovery itself is still the weapon's (1.01 s for a gladius)");
+  ok(Math.abs((whiffG.at - hitG.at) - STAMINA.whiffRecover) < 0.035 && Math.abs((whiffS.at - hitS.at) - STAMINA.whiffRecover) < 0.035 &&
+     Math.abs((whiffG.idleAt - hitG.idleAt) - STAMINA.whiffRecover) < 0.035,
+    "a whiff adds 0.15 s to the committed window and to the recovery");
 }
 
 console.log(`\n-- verdict --`);

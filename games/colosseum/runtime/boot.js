@@ -171,11 +171,12 @@ const BUDGET = (() => {
     dprCap: { low: 1.0, medium: 1.25, high: 1.5, ultra: 2.0 }[QUALITY] ?? 1.5,
     samples: QUALITY === "medium" ? 2 : 4,
     fxaa: false,
+    bloom: "unreal",                         // post.js bloom kind (PD-01)
     shadow: QUALITY,                         // Sky.setShadowQuality key
     shadowType: THREE.PCFSoftShadowMap,
   };
   if (GPU.cls === "integrated" && (QUALITY === "medium" || QUALITY === "high")) {
-    return { ...base, name: "integrated", dprCap: 1.0, samples: 0, fxaa: true, shadow: "medium", shadowType: THREE.BasicShadowMap };
+    return { ...base, name: "integrated", dprCap: 1.0, samples: 0, fxaa: true, bloom: "lite", shadow: "medium", shadowType: THREE.BasicShadowMap };
   }
   return base;
 })();
@@ -249,7 +250,7 @@ const camera = new THREE.PerspectiveCamera(52, viewportSize().w / viewportSize()
 // Post-processing. Constructed here so `post` exists for applyViewport below;
 // init() is async (the addon passes are fetched) and the game renders through
 // the plain path until it resolves, so a slow CDN delays polish, never play.
-const post = new Post(renderer, scene, camera, { quality: QUALITY, samples: BUDGET.samples, fxaa: BUDGET.fxaa });
+const post = new Post(renderer, scene, camera, { quality: QUALITY, samples: BUDGET.samples, fxaa: BUDGET.fxaa, bloom: BUDGET.bloom });
 post.init().then((on) => console.log(`[post] ${on ? "enabled" : "off"} — ${JSON.stringify(post.stats())}`));
 
 function applyViewport() {
@@ -494,6 +495,8 @@ audio.preload().then((r) => console.log(`[audio] ${r.loaded}/${r.loaded + r.fail
 const hud = new HUD(document.getElementById("hud"));
 const input = new Input();
 const combatCam = new CombatCamera(camera);
+// The rig stays inside the podium wall (it used to be able to sit in the seats).
+combatCam.bounds = { a: ARENA.floor.a, b: ARENA.floor.b };
 
 let bout = null;        // BoutView
 let match = null;       // Match
@@ -618,8 +621,10 @@ async function startMatch(matchId) {
     // The mid/far crowd impostors are UNLIT quads baked under afternoon
     // light — at dusk they glowed like a stadium of lamps over a dark floor.
     // MeshBasicMaterial.color multiplies the atlas, so a scalar per preset
-    // keeps the baked variety while following the sun down.
-    const dim = { morning: 0.92, midday: 1.0, afternoon: 1.0, dusk: 0.58 }[tod] ?? 1.0;
+    // keeps the baked variety while following the sun down. Read from the
+    // preset (spec 3.2: 1.0 by day, 0.85 at the golden hour — the sun now
+    // lights the bowl at every hour, so the old 0.58 dusk dimming is gone).
+    const dim = (sky.preset && sky.preset.crowdDim) ?? 1.0;
     crowd.group.traverse((o) => {
       if (o.material && o.material.isMeshBasicMaterial) o.material.color.setScalar(dim);
     });
@@ -660,8 +665,21 @@ async function startMatch(matchId) {
   lastMatchId = def.id;
   tutor = def.type === "paegniarius" ? makeTutor() : null;
   // Everyone else gets one controls line during the entry ceremony dead time.
-  if (!tutor) hud.prompt("SHIFT hold = block · SPACE = dodge · push toward + click = THRUST", 6);
+  if (!tutor) {
+    hud.prompt(input.touchSeen
+      ? "SHIFT hold = block · SPACE = dodge · push toward + click = THRUST"
+      : "CLICK the sand to take the mouse · MOUSE looks · R switches target · push toward + click = THRUST", 6);
+  }
+  // Fresh bout, fresh hands: nothing pressed in the menus carries in, the
+  // soft lock starts on the nearest hostile, and the rig starts behind the
+  // player with him framed.
+  clearPlayerInput();
+  lockOn.id = null; lockOn.farT = 0;
   combatCam.enabled = true;
+  {
+    const p0 = match.player, t0 = p0 ? softLockTarget(p0, 0, false) : null;
+    combatCam.reset(p0 ? { x: p0.x, z: p0.z } : null, t0 ? { x: t0.x, z: t0.z } : null);
+  }
   hud.show();
   camRig.auto = false;
   audio.crowdStart();
@@ -674,6 +692,8 @@ function endMatch() {
   paused = false;          // a dead match must never leave the sim frozen
   _buf.attack = null; _buf.dodge = 0;
   combatCam.enabled = false;
+  lockOn.id = null;
+  input.releaseLock();     // the results card needs a cursor
   hud.hide();
   audio.crowdStop();
   if (actors.player) actors.player.root.visible = true;
@@ -867,9 +887,59 @@ let paused = false;
 // Buffered player intents — see the INPUT BUFFER block in stepSim.
 const _buf = { attack: null, dodge: 0 };
 
+/**
+ * NO INPUT LEAKS (audit fix 5, test T3). Every pressed edge, mouse button,
+ * touch one-shot and BUFFERED attack/dodge is dropped on pause, resume, any
+ * menu change, pointer-lock change and focus loss. Clicking Resume used to
+ * throw an attack the instant the sim resumed (idle -> wind-up, stamina
+ * 99 -> 89): the click sat in `pressed` (and Space pressed while paused sat
+ * there too) because stepSim — the only consumer — does not run while paused.
+ */
+function clearPlayerInput() {
+  input.clear();
+  _buf.attack = null; _buf.dodge = 0;
+}
+
+// SOFT LOCK (COMBAT_DIRECTION 3.4). The target used to be "nearest hostile,
+// every tick", recomputed in three places — in a melee it flipped whenever two
+// men were at similar range, and the player could not choose whom to fight.
+const lockOn = { id: null, farT: 0 };
+function softLockTarget(p, dt, switchPressed) {
+  if (match && match.joust) {
+    // The joust has no combat roster; frame the other rider.
+    const o = match.joust.riders && match.joust.riders.opponent;
+    return o && typeof o.x === "number" ? o : null;
+  }
+  const foes = match ? match.combat.hostilesTo(p.team) : [];
+  if (!foes.length) { lockOn.id = null; return null; }
+  const dist = (f) => Math.hypot(f.x - p.x, f.z - p.z);
+  const nearest = () => foes.reduce((a, b) => (dist(a) < dist(b) ? a : b));
+  let t = lockOn.id ? foes.find((f) => f.id === lockOn.id) : null;
+  if (!t) {
+    // bout start, or the target went down: the nearest
+    t = nearest(); lockOn.farT = 0;
+  } else if (switchPressed && foes.length > 1) {
+    // next hostile to the RIGHT of the current one, as seen on screen
+    const L = combatCam.lookYaw;
+    const rel = (f) => -Math.atan2(Math.sin(Math.atan2(f.x - p.x, f.z - p.z) - L), Math.cos(Math.atan2(f.x - p.x, f.z - p.z) - L));
+    const order = foes.slice().sort((a, b) => rel(a) - rel(b));
+    t = order[(order.indexOf(t) + 1) % order.length];
+    lockOn.farT = 0;
+  } else if (dist(t) > 9 && foes.some((f) => f !== t && dist(f) < 4)) {
+    // he ran off and someone else is in your face: after 1.5 s, re-lock
+    lockOn.farT += dt;
+    if (lockOn.farT >= 1.5) { t = nearest(); lockOn.farT = 0; }
+  } else lockOn.farT = 0;
+  lockOn.id = t.id;
+  combatCam.targetId = t.id;
+  return t;
+}
+
 function setPaused(on) {
   paused = !!on;
+  clearPlayerInput();
   if (paused) {
+    input.releaseLock();     // the pause card needs a cursor
     audio.music("menu", { fade: 0.6 });
   } else if (match) {
     audio.music(match.def.type === "champion" ? "boss" : "combat", { fade: 0.8 });
@@ -882,7 +952,45 @@ function pauseMatch() {
   menu.show(SCREEN.PAUSE);
 }
 
-menu.hooks.onResume = () => { setPaused(false); menu.hide(); };
+menu.hooks.onResume = () => {
+  setPaused(false); menu.hide();
+  // The Resume click is a user gesture: take the mouse back with it (spec 3.4).
+  if (match && !input.touchSeen) input.requestLock();
+};
+
+// ---------------------------------------------------------------------------
+// Pointer lock (W03). Requested by the first click on the canvas in a bout
+// (input.js swallows that click — it is the request, not an attack) and by
+// Resume. Esc releases it; losing it mid-fight pauses, so the player never
+// fights with a free cursor and a dead mouse. Refused twice -> a hint, and the
+// assist goes strong (input.camAssist) so the fight stays in frame.
+// Verified at the local URL only; the portal iframe needs `allow-pointer-lock`
+// in its sandbox (see memory: portal-iframe-pointerlock) and is checked on the
+// real site after a deploy.
+// ---------------------------------------------------------------------------
+let lockLostAt = 0;
+input.attachPointerLock(renderer.domElement, {
+  wanted: () => !!(match && !paused && combatCam.enabled && (!menu.screen || menu.screen === SCREEN.NONE) && !armoury.open),
+  onChange: (locked, { self }) => {
+    clearPlayerInput();
+    if (!locked && !self && match && !paused) {
+      lockLostAt = performance.now();
+      pauseMatch();
+    }
+  },
+  onBlocked: () => {
+    if (match) hud.hint("Mouse capture blocked — click the game or reload", 6);
+  },
+});
+// Any menu change (pause card, Settings, results, the hub) drops pending
+// input and frees the cursor.
+menu.hooks.onScreen = (screen) => {
+  clearPlayerInput();
+  if (screen && screen !== SCREEN.NONE) input.releaseLock();
+};
+window.addEventListener("blur", () => clearPlayerInput());
+document.addEventListener("visibilitychange", () => { if (document.hidden) clearPlayerInput(); });
+
 // Defeat begs a rematch; the results screen offers the same card back.
 let lastMatchId = null;
 menu.hooks.onRetry = () => { if (lastMatchId) { menu.hide(); startMatch(lastMatchId); } };
@@ -967,6 +1075,9 @@ window.addEventListener("keydown", (e) => {
     if (armoury.open) { armoury.hide(); return; }
     if (match) {
       if (!paused) pauseMatch();
+      // The Esc that released pointer lock already paused (pointerlockchange
+      // can arrive first); the same key press must not also resume.
+      else if (performance.now() - lockLostAt < 400) { /* same press */ }
       else if (menu.screen === SCREEN.PAUSE) { setPaused(false); menu.hide(); }
       // paused but deeper in a submenu (Settings): let the menu's Back handle it
       return;
@@ -1007,18 +1118,26 @@ const camRig = {
 };
 
 function updateCamera(dt) {
-  // A live bout owns the camera: it frames the player and the nearest threat,
-  // pulls back as they separate, and drops low during a kill's slow motion.
+  // A live bout owns the camera: a free over-the-shoulder orbit around the
+  // player that the mouse (pointer lock) or right stick turns, with an assist
+  // that eases the soft-lock target back into frame only while the hand is
+  // still (view/bout.js CombatCamera, COMBAT_DIRECTION 3.4).
   if (combatCam.enabled && match && match.player) {
     const p = match.player;
-    const foes = match.combat.hostilesTo(match.player ? match.player.team : 0);
-    const f = foes.length
-      ? foes.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b))
-      : null;
-    combatCam.update(dt,
-      new THREE.Vector3(p.x, 0, p.z),
-      f ? new THREE.Vector3(f.x, 0, f.z) : null,
-      { slowMo: match.combat.slowMo });
+    // Look input is drained per RENDERED frame (stepSim may run 0-5 times).
+    const look = paused ? null : input.takeLook(dt);
+    if (look) combatCam.addLook(look.yaw, look.pitch);
+    const t = softLockTarget(p, 0, false);
+    const crowd = match.combat.hostilesTo(p.team).filter((f) => Math.hypot(f.x - p.x, f.z - p.z) < 8).length;
+    combatCam.update(paused ? 0 : dt,
+      { x: p.x, z: p.z },
+      t ? { x: t.x, z: t.z } : null,
+      {
+        slowMo: match.combat.slowMo, crowd, look,
+        lookIdle: input.lookIdle(), assist: input.camAssist,
+        // the verdict and the corpse-drag are scripted moments: no assist
+        noAssist: paused || match.state === STATE.VERDICT || match.state === STATE.EXIT || match.state === STATE.DONE,
+      });
     return;
   }
 
@@ -1042,6 +1161,9 @@ function updateCamera(dt) {
 // Mouse/touch orbit so the arena can be inspected from any angle.
 let dragging = false, lastX = 0, lastY = 0;
 renderer.domElement.addEventListener("pointerdown", (e) => {
+  // In a bout the combat camera owns the view and the mouse (pointer lock);
+  // capturing the pointer here as well only gets in the lock's way.
+  if (combatCam.enabled) return;
   dragging = true; camRig.auto = false; lastX = e.clientX; lastY = e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);
 });
@@ -1085,20 +1207,24 @@ function stepSim(dt) {
 
   // --- the live bout ------------------------------------------------------
   if (match && bout) {
-    // The player's intent, in camera space, aimed at the nearest threat.
+    // The player's intent, in camera space, aimed at the SOFT-LOCK target:
+    // the body turns to face him (sim turn rate) and attacks go at him, not at
+    // the camera centre — the mouse is free to look anywhere.
     const p = match.player;
     let targetAngle = null;
-    if (p && p.alive) {
-      const foes = match.combat.hostilesTo(match.player ? match.player.team : 0);
-      if (foes.length) {
-        const f = foes.reduce((a, b) =>
-          (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
-        targetAngle = Math.atan2(f.x - p.x, f.z - p.z);
-      }
+    let lockT = null;
+    if (p && p.alive && !match.joust) {
+      lockT = softLockTarget(p, dt, false);
+      if (lockT) targetAngle = Math.atan2(lockT.x - p.x, lockT.z - p.z);
     }
     // lookYaw, NOT yaw — see CombatCamera.lookYaw. `yaw` is where the camera
     // sits; input must be rotated into where it looks.
     const cmd = input.command({ cameraYaw: combatCam.lookYaw, targetAngle });
+    // R / wheel click / R3: next target. Re-aim this same tick.
+    if (cmd.switchTarget && lockT) {
+      lockT = softLockTarget(p, 0, true);
+      if (lockT) { targetAngle = Math.atan2(lockT.x - p.x, lockT.z - p.z); cmd.face = targetAngle; }
+    }
 
     // INPUT BUFFER — a press during your own swing is a queued intent, not a
     // dropped one. wasPressed() is edge-triggered and cleared every frame, and
@@ -1134,6 +1260,7 @@ function stepSim(dt) {
     bout.update(dt, simScale);
     if (match.state === "exit") bout.dragCorpses(dt, gates.entryPoint("libitinaria", 2.0));
     crowd.lookAt(new THREE.Vector3(p ? p.x : 0, 1, p ? p.z : 0));
+    hud.lockTarget = lockT && lockT.alive ? { x: lockT.x, z: lockT.z } : null;
     hud.update(match.hudState(), dt, camera);
     if (tutor) tutor.tick(match);
     // Low health closes the screen in — post.setDanger drives vignette+desat.

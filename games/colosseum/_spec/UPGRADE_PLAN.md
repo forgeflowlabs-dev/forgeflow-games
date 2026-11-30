@@ -9,6 +9,20 @@ This file is the lead's running ledger: what is done, what is in flight, what is
 change gets verified and shipped. Update it when a lane lands. It is not deployed (`_spec` is
 excluded by `pipeline/deploy_game.py`).
 
+Owner, 2026-11-30, after R1a went live: "keep going - do you see the fighters dont hold weapons
+properly, some bodies dont even stand or run with proper animations, the fighting is bland and just
+has an ARC, no real swinging, parry or dodge, etc. Review these ideas as well as you work on other
+fixes. and of course overall improvement of all visuals and graphics - audience looks terrible for
+example".
+
+| Owner's point | Cause on the live cast | Where it is cured |
+|---|---|---|
+| Weapons not held properly | 24-bone rig with no fingers (flat open hand); fist on the pommel; blade pinned upright by pose layers | New fighters in the game (closed fist under the guard, shield on the forearm) — lane "new fighters in game", pulled forward ahead of the new combat rules |
+| Bodies do not stand or run properly | No guard stance, no strafe or back-step clips; forward walk used for everything; one stride speed | Same lane: guard idle, walk, back-step, strafes, run blended from real velocity |
+| Fight is bland, "just an arc", no swing / parry / dodge | Attack feedback is a ground wedge; no parry or dodge animation exists; one verb | Same lane (real cuts per direction, block, authored parry beat and quick-steps); then W05 moveset, W08 duel AI, W09 feedback; ground arcs to be toned down in W09 |
+| Audience looks terrible | Flat impostor cards of six people in a grid on a blank wall | Lane "audience and arena" (crowd rebuild + PD-08 dressing), started the same day |
+| Overall visuals | Orange grade, unlit presets, no contact shadows, flat sand, plain HUD | Fix 3 (PD-01/02) in flight; PD-03/04/05/07/10 follow |
+
 ## Sources
 - Audit (measured, 2026-11-29): `deliverables/audits/colosseum-2026-11-29/` (report + `audit_text.txt` + evidence).
 - Combat direction: `_spec/COMBAT_DIRECTION.md` (work items W01-W14).
@@ -32,12 +46,13 @@ excluded by `pipeline/deploy_game.py`).
 | Item | State | Evidence / commit |
 |---|---|---|
 | Fix 2 kill, death, attacks, camera wrap | DONE, committed | `bcb3647e9`; lead re-ran A2 in Chrome: head < 0.5 m at 2.35 s, hit-stop 0, slow-mo 1x at 1.03 s; probes unchanged |
-| Fix 1 render budget | in flight (build → review → fix-up) | — |
-| New cast: bodies, clips, engine proof | in flight | — |
+| Fix 1 render budget | DONE, committed, LIVE | `f2f22231c`; lead's run on a clean export, Intel UHD: duel fight median 21.0 / p95 21.2 / p99 21.7 / max 22.2 ms at a 21 ms refresh (was 59.9 / 99.9 / 180 / 200), seven fighters 21.0 / p99 42.1 (was 80.4 / 380); NVIDIA scale 1.0, zero steps. Open: one first-use shader link at the first hit (sand splat / wound material not pre-warmed); ~0.8 s freeze when a bout first starts |
+| Deploy R1a (fixes 1 + 2) | LIVE 2026-11-30 | 45 files; CDN index `boot.js?v=63`; cold boot + a real duel on the live URL, Intel path: fight median 20.9 / p99 21.7 ms, no errors |
+| New cast: bodies, clips, engine proof | DONE, committed (not wired in) | `f1d6058e5`; 11 bodies, 92 clips; proof.json; open: helmets, mitten hands on 8 rigs, minotaur |
 | W01 persona probe + baseline, then W04 measure/footwork/stamina | in flight | — |
-| Fix 3 = PD-01 + PD-02 | next, after fix 1 lands (shares post.js / boot.js) | — |
-| Fix 4 camera = shoulder offset + W03 | next, after fix 1 lands (shares boot.js) | — |
-| Fix 5 input | next, with W03 (shares input.js / boot.js) | — |
+| Cast wave 2: W02 move table · authored clips (thrust, quick-steps, parry, shield punch) · helmets | in flight | — |
+| Fix 3 = PD-00 + PD-01 + PD-02 | in flight | — |
+| Fix 4 camera (shoulder rig, W03 mouse-look + soft lock) + fix 5 input | in flight | — |
 
 Known stopgaps to remove when the new cast lands: every attack plays slash1/slash2; procedural
 raised-blade victory pose; old death clip (leaps before it falls); finisher clip is a spin.

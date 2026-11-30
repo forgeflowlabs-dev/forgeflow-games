@@ -9,7 +9,7 @@
  "hips_ref_height_m": 1.0427,
  "yaw_convention": "radians about +Y, positive = turning to the fighter's left (counter-clockwise from above), same sign as three.js rotation.y",
  "root_motion_convention": "xz_m[k] = ground travel at k/fps in the fighter's frame at t=0: x>0 = to his left, z>0 = forward. root_yaw.rad[k] = heading change (turn clips only). Both are already REMOVED from the clip: source = Translate(xz_m * body_hips/hips_ref_height_m) * RotY(rad) * clip, so the game must move and turn the fighter by them.",
- "total_kb": 3424.2,
+ "total_kb": 3695.2,
  "by_class": {
   "sword_shield": {
    "guard_idle": [
@@ -131,6 +131,27 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "attack_thrust": [
+    "thrust_1h_shield"
+   ],
+   "quickstep_left": [
+    "step_left"
+   ],
+   "quickstep_right": [
+    "step_right"
+   ],
+   "quickstep_back": [
+    "step_back"
+   ],
+   "quickstep_in": [
+    "step_in"
+   ],
+   "parry_beat": [
+    "parry_beat"
+   ],
+   "shield_bash": [
+    "shield_punch"
    ]
   },
   "curved_shield": {
@@ -253,6 +274,27 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "attack_thrust": [
+    "thrust_1h_shield"
+   ],
+   "quickstep_left": [
+    "step_left"
+   ],
+   "quickstep_right": [
+    "step_right"
+   ],
+   "quickstep_back": [
+    "step_back"
+   ],
+   "quickstep_in": [
+    "step_in"
+   ],
+   "parry_beat": [
+    "parry_beat"
+   ],
+   "shield_bash": [
+    "shield_punch"
    ]
   },
   "spear_shield": {
@@ -375,6 +417,30 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "attack_thrust": [
+    "thrust_1h_shield"
+   ],
+   "quickstep_left": [
+    "step_left"
+   ],
+   "quickstep_right": [
+    "step_right"
+   ],
+   "quickstep_back": [
+    "step_back"
+   ],
+   "quickstep_in": [
+    "step_in"
+   ],
+   "parry_beat": [
+    "parry_beat"
+   ],
+   "shield_bash": [
+    "shield_punch"
+   ],
+   "attack_thrust_overhand": [
+    "thrust_spear_overhand"
    ]
   },
   "onehand_heavy": {
@@ -751,7 +817,8 @@
   },
   "trident_net": {
    "guard_idle": [
-    "gs_guard_idle"
+    "gs_guard_idle",
+    "guard_2h_polearm"
    ],
    "idle_relaxed": [
     "gs_idle_relaxed"
@@ -794,9 +861,6 @@
    ],
    "attack_cut_l2r": [
     "gs_attack_l2r"
-   ],
-   "attack_overhead": [
-    "gs_attack_overhead"
    ],
    "attack_heavy_spin": [
     "gs_attack_spin"
@@ -862,6 +926,9 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "attack_thrust_2h": [
+    "thrust_2h_polearm"
    ]
   },
   "boss_greatblade": {
@@ -909,9 +976,6 @@
    ],
    "attack_cut_l2r": [
     "gs_attack_l2r"
-   ],
-   "attack_overhead": [
-    "gs_attack_overhead"
    ],
    "attack_heavy_spin": [
     "gs_attack_spin"
@@ -1019,6 +1083,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.71,
@@ -1072,6 +1149,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.07,
    "loop_close_fix_deg": 3.31,
@@ -1124,6 +1214,19 @@
       7.433
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 2.15,
@@ -1324,6 +1427,27 @@
       1.1
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333
+     ],
+     "lift": [
+      0.867
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.9
+     ],
+     "lift": [
+      0.2
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.1,
@@ -1545,6 +1669,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [
+      0.9
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.867
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.003,
    "first_last_pose_delta_deg": 0.07,
    "loop_close_fix_deg": 0.0,
@@ -1765,6 +1910,23 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.633
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.533
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -1965,6 +2127,23 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.567
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [
+      0.6
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.003,
    "first_last_pose_delta_deg": 0.11,
    "loop_close_fix_deg": 0.0,
@@ -2108,6 +2287,25 @@
       0.133
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [
+      0.133
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.08,
@@ -2261,6 +2459,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.4
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.6
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -2409,6 +2628,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233
+     ],
+     "lift": [
+      0.4
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.567
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": 0.002,
    "first_last_pose_delta_deg": 0.07,
    "loop_close_fix_deg": 0.0,
@@ -2536,6 +2774,25 @@
       0.5
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.433
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.004,
    "first_last_pose_delta_deg": 0.08,
@@ -2737,6 +2994,23 @@
       0.867
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.5
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.433
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 11.53,
@@ -2953,6 +3227,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.467
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.867
+     ],
+     "lift": [
+      0.5
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 6.41,
    "loop_close_fix_deg": 0.0,
@@ -3147,6 +3440,27 @@
       0.8
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.567
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.533
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.003,
    "first_last_pose_delta_deg": 0.07,
@@ -3398,7 +3712,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.45
+    "max_fwd_reach_m": 1.45,
+    "cone_t": 0.633,
+    "cone_bearing_deg": 5.4,
+    "cone_tip_fwd_left_up_m": [
+     1.5,
+     0.14,
+     0.89
+    ],
+    "cone_speed_mps": 26.4,
+    "in_front": true,
+    "reach_t": 0.633,
+    "reach_fwd_m": 1.5,
+    "reach_bearing_deg": 5.4,
+    "reach_tip_up_m": 0.89,
+    "reach_speed_mps": 26.4,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.053,
+     0.418
+    ],
+    "tip_speed_max_in_front_mps": 39.1,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     0.34,
+     0.83,
+     -0.45
+    ],
+    "travel_at_strike_m": [
+     0.053,
+     0.397
+    ],
+    "travel_at_cone_m": [
+     0.053,
+     0.418
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.008,
+     "sica": 0.033,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -3425,6 +3782,30 @@
       1.5
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.1,
+      1.267
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.7,
+      1.3
+     ],
+     "lift": [
+      0.4,
+      0.767
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.07,
@@ -3684,7 +4065,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.38
+    "max_fwd_reach_m": 1.38,
+    "cone_t": 0.833,
+    "cone_bearing_deg": -6.2,
+    "cone_tip_fwd_left_up_m": [
+     1.43,
+     -0.15,
+     1.36
+    ],
+    "cone_speed_mps": 25.9,
+    "in_front": true,
+    "reach_t": 0.833,
+    "reach_fwd_m": 1.43,
+    "reach_bearing_deg": -6.2,
+    "reach_tip_up_m": 1.36,
+    "reach_speed_mps": 25.9,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.105,
+     0.469
+    ],
+    "tip_speed_max_in_front_mps": 33.0,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.3,
+     -0.79,
+     0.54
+    ],
+    "travel_at_strike_m": [
+     -0.105,
+     0.469
+    ],
+    "travel_at_cone_m": [
+     -0.105,
+     0.469
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.208,
+     "sica": 0.233,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     -0.002,
+     0.007
+    ]
    },
    "foot_plants": {
     "left": [
@@ -3711,6 +4135,30 @@
       1.567
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267,
+      1.233
+     ],
+     "lift": [
+      1.0
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.567,
+      1.367
+     ],
+     "lift": [
+      0.233,
+      0.933
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 8.42,
@@ -4058,7 +4506,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.17
+    "max_fwd_reach_m": 1.17,
+    "cone_t": 1.4,
+    "cone_bearing_deg": -8.1,
+    "cone_tip_fwd_left_up_m": [
+     1.18,
+     -0.17,
+     0.54
+    ],
+    "cone_speed_mps": 20.8,
+    "in_front": true,
+    "reach_t": 1.4,
+    "reach_fwd_m": 1.18,
+    "reach_bearing_deg": -8.1,
+    "reach_tip_up_m": 0.54,
+    "reach_speed_mps": 20.8,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.234,
+     0.784
+    ],
+    "tip_speed_max_in_front_mps": 28.5,
+    "side": "overhead",
+    "side_dir_fwd_left_up": [
+     0.52,
+     -0.07,
+     -0.85
+    ],
+    "travel_at_strike_m": [
+     0.234,
+     0.784
+    ],
+    "travel_at_cone_m": [
+     0.234,
+     0.784
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.775,
+     "sica": 0.8,
+     "hasta": 0.5
+    },
+    "travel_end_m": [
+     0.019,
+     1.031
+    ]
    },
    "foot_plants": {
     "left": [
@@ -4089,6 +4580,32 @@
       2.3
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.533
+     ],
+     "lift": [
+      0.267,
+      0.733
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3,
+      1.3,
+      2.2
+     ],
+     "lift": [
+      0.1,
+      0.5,
+      2.0
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 34.51,
@@ -4368,7 +4885,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.54
+    "max_fwd_reach_m": 1.54,
+    "cone_t": 0.8,
+    "cone_bearing_deg": -11.0,
+    "cone_tip_fwd_left_up_m": [
+     1.56,
+     -0.3,
+     0.7
+    ],
+    "cone_speed_mps": 24.6,
+    "in_front": true,
+    "reach_t": 0.8,
+    "reach_fwd_m": 1.56,
+    "reach_bearing_deg": -11.0,
+    "reach_tip_up_m": 0.7,
+    "reach_speed_mps": 24.6,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.199,
+     1.414
+    ],
+    "tip_speed_max_in_front_mps": 37.7,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.36,
+     -0.93,
+     -0.09
+    ],
+    "travel_at_strike_m": [
+     -0.207,
+     1.351
+    ],
+    "travel_at_cone_m": [
+     -0.199,
+     1.414
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.175,
+     "sica": 0.2,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     -0.008,
+     2.412
+    ]
    },
    "foot_plants": {
     "left": [
@@ -4395,6 +4955,30 @@
       1.733
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233,
+      1.167
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.7,
+      1.067
+     ],
+     "lift": [
+      0.167,
+      0.967
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.005,
    "first_last_pose_delta_deg": 68.48,
@@ -4622,7 +5206,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.43
+    "max_fwd_reach_m": 1.43,
+    "cone_t": 0.6,
+    "cone_bearing_deg": -0.5,
+    "cone_tip_fwd_left_up_m": [
+     1.5,
+     -0.01,
+     1.25
+    ],
+    "cone_speed_mps": 30.6,
+    "in_front": true,
+    "reach_t": 0.6,
+    "reach_fwd_m": 1.5,
+    "reach_bearing_deg": -0.5,
+    "reach_tip_up_m": 1.25,
+    "reach_speed_mps": 30.6,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.737,
+     1.695
+    ],
+    "tip_speed_max_in_front_mps": 35.7,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.33,
+     -0.92,
+     -0.22
+    ],
+    "travel_at_strike_m": [
+     0.737,
+     1.695
+    ],
+    "travel_at_cone_m": [
+     0.737,
+     1.695
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.0,
+     "sica": 0.0,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     1.13,
+     2.639
+    ]
    },
    "foot_plants": {
     "left": [
@@ -4641,6 +5268,28 @@
       1.0
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.4
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.633
+     ],
+     "lift": [
+      0.067,
+      1.0
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.009,
    "first_last_pose_delta_deg": 64.83,
@@ -5164,7 +5813,121 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.5
+    "max_fwd_reach_m": 1.5,
+    "cone_t": 0.733,
+    "cone_bearing_deg": 4.2,
+    "cone_tip_fwd_left_up_m": [
+     1.49,
+     0.11,
+     0.97
+    ],
+    "cone_speed_mps": 18.7,
+    "in_front": true,
+    "reach_t": 0.733,
+    "reach_fwd_m": 1.49,
+    "reach_bearing_deg": 4.2,
+    "reach_tip_up_m": 0.97,
+    "reach_speed_mps": 18.7,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.249,
+     0.486
+    ],
+    "tip_speed_max_in_front_mps": 29.1,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     0.09,
+     0.78,
+     -0.63
+    ],
+    "travel_at_strike_m": [
+     0.24,
+     0.428
+    ],
+    "travel_at_cone_m": [
+     0.249,
+     0.486
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.108,
+     "sica": 0.133,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.02,
+     2.446
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.733,
+      "cone_bearing_deg": 4.2,
+      "cone_tip_fwd_left_up_m": [
+       1.49,
+       0.11,
+       0.97
+      ],
+      "cone_speed_mps": 18.7,
+      "in_front": true,
+      "reach_t": 0.733,
+      "reach_fwd_m": 1.49,
+      "reach_bearing_deg": 4.2,
+      "reach_tip_up_m": 0.97,
+      "reach_speed_mps": 18.7,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       0.249,
+       0.486
+      ],
+      "side": "r2l",
+      "travel_at_cone_m": [
+       0.249,
+       0.486
+      ]
+     },
+     {
+      "cone_t": 1.267,
+      "cone_bearing_deg": -6.5,
+      "cone_tip_fwd_left_up_m": [
+       1.44,
+       -0.16,
+       1.07
+      ],
+      "cone_speed_mps": 19.5,
+      "in_front": true,
+      "reach_t": 1.267,
+      "reach_fwd_m": 1.44,
+      "reach_bearing_deg": -6.5,
+      "reach_tip_up_m": 1.07,
+      "reach_speed_mps": 19.5,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       0.245,
+       1.064
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       0.245,
+       1.064
+      ]
+     },
+     {
+      "cone_t": 2.467,
+      "cone_bearing_deg": -18.1,
+      "cone_tip_fwd_left_up_m": [
+       1.12,
+       -0.37,
+       1.21
+      ],
+      "cone_speed_mps": 20.6,
+      "in_front": false,
+      "reach_t": null,
+      "side": "overhead",
+      "travel_at_cone_m": [
+       0.271,
+       2.235
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -5203,6 +5966,37 @@
       3.1
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.6,
+      1.0,
+      1.733,
+      3.433
+     ],
+     "lift": [
+      0.8,
+      1.367,
+      1.833
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.767,
+      1.233,
+      2.433
+     ],
+     "lift": [
+      0.4,
+      0.833,
+      1.633,
+      3.1
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.003,
    "first_last_pose_delta_deg": 34.47,
@@ -5554,7 +6348,50 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.29
+    "max_fwd_reach_m": 1.29,
+    "cone_t": 1.133,
+    "cone_bearing_deg": -8.8,
+    "cone_tip_fwd_left_up_m": [
+     0.98,
+     -0.15,
+     2.36
+    ],
+    "cone_speed_mps": 22.8,
+    "in_front": true,
+    "reach_t": 1.167,
+    "reach_fwd_m": 1.36,
+    "reach_bearing_deg": -10.9,
+    "reach_tip_up_m": 1.64,
+    "reach_speed_mps": 21.0,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.013,
+     2.913
+    ],
+    "tip_speed_max_in_front_mps": 24.6,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     0.81,
+     -0.19,
+     -0.56
+    ],
+    "travel_at_strike_m": [
+     0.016,
+     2.813
+    ],
+    "travel_at_cone_m": [
+     0.016,
+     2.813
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.508,
+     "sica": 0.533,
+     "hasta": 0.233
+    },
+    "travel_end_m": [
+     -0.005,
+     3.629
+    ]
    },
    "foot_plants": {
     "left": [
@@ -5577,6 +6414,28 @@
       2.333
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333,
+      1.267,
+      2.167
+     ],
+     "lift": [
+      0.467,
+      1.9
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      2.133
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 68.18,
@@ -5806,7 +6665,104 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.06
+    "max_fwd_reach_m": 1.06,
+    "cone_t": 0.6,
+    "cone_bearing_deg": -6.3,
+    "cone_tip_fwd_left_up_m": [
+     1.19,
+     -0.13,
+     1.05
+    ],
+    "cone_speed_mps": 3.5,
+    "in_front": true,
+    "reach_t": 0.6,
+    "reach_fwd_m": 1.19,
+    "reach_bearing_deg": -6.3,
+    "reach_tip_up_m": 1.05,
+    "reach_speed_mps": 3.5,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.052,
+     0.425
+    ],
+    "tip_speed_max_in_front_mps": 11.3,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     -0.02,
+     -0.26,
+     -0.97
+    ],
+    "travel_at_strike_m": [
+     0.054,
+     0.344
+    ],
+    "travel_at_cone_m": [
+     0.052,
+     0.425
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.0,
+     "sica": 0.0,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.6,
+      "cone_bearing_deg": -6.3,
+      "cone_tip_fwd_left_up_m": [
+       1.19,
+       -0.13,
+       1.05
+      ],
+      "cone_speed_mps": 3.5,
+      "in_front": true,
+      "reach_t": 0.6,
+      "reach_fwd_m": 1.19,
+      "reach_bearing_deg": -6.3,
+      "reach_tip_up_m": 1.05,
+      "reach_speed_mps": 3.5,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.052,
+       0.425
+      ],
+      "side": "straight",
+      "travel_at_cone_m": [
+       0.052,
+       0.425
+      ]
+     },
+     {
+      "cone_t": 0.6,
+      "cone_bearing_deg": -6.3,
+      "cone_tip_fwd_left_up_m": [
+       1.19,
+       -0.13,
+       1.05
+      ],
+      "cone_speed_mps": 3.5,
+      "in_front": true,
+      "reach_t": 0.6,
+      "reach_fwd_m": 1.19,
+      "reach_bearing_deg": -6.3,
+      "reach_tip_up_m": 1.05,
+      "reach_speed_mps": 3.5,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.052,
+       0.425
+      ],
+      "side": "straight",
+      "travel_at_cone_m": [
+       0.052,
+       0.425
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -5825,6 +6781,23 @@
       1.2
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      1.033
+     ],
+     "lift": [
+      0.167
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.07,
@@ -5962,6 +6935,23 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333
+     ],
+     "lift": [
+      0.167
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 67.29,
    "loop_close_fix_deg": 0.0,
@@ -6014,6 +7004,19 @@
       1.367
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.002,
    "first_last_pose_delta_deg": 0.09,
@@ -6139,6 +7142,21 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.233
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 72.88,
    "loop_close_fix_deg": 0.0,
@@ -6191,6 +7209,19 @@
       0.7
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.002,
    "first_last_pose_delta_deg": 4.47,
@@ -6253,6 +7284,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.2,
+      0.9
+     ],
+     "lift": [
+      0.067,
+      0.767
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.06,
    "loop_close_fix_deg": 0.0,
@@ -6309,6 +7359,23 @@
       0.7
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.433
+     ],
+     "lift": [
+      0.333
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.09,
@@ -6657,6 +7724,26 @@
       1.3
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067,
+      1.433
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [
+      1.3
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 113.36,
@@ -7210,6 +8297,33 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.4,
+      2.8
+     ],
+     "lift": [
+      0.167,
+      1.567,
+      3.033
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367,
+      2.8
+     ],
+     "lift": [
+      0.133,
+      1.267,
+      3.0
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.013,
    "first_last_pose_delta_deg": 106.37,
    "loop_close_fix_deg": 0.0,
@@ -7558,6 +8672,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -7615,6 +8742,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.567
+     ],
+     "lift": [
+      0.267
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 106.51,
    "loop_close_fix_deg": 0.0,
@@ -7667,6 +8813,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": 0.001,
    "first_last_pose_delta_deg": 0.07,
    "loop_close_fix_deg": 0.0,
@@ -7718,6 +8877,19 @@
       3.6
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.001,
    "first_last_pose_delta_deg": 0.1,
@@ -7950,6 +9122,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333
+     ],
+     "lift": [
+      1.1
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.067
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -8173,6 +9366,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.933
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.867
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.07,
    "loop_close_fix_deg": 0.76,
@@ -8367,6 +9581,23 @@
       1.1
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.533
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.533
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.09,
@@ -8575,6 +9806,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.667
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [
+      0.6
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.54,
@@ -8705,6 +9955,25 @@
       0.333
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.467
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.167
+     ],
+     "lift": [
+      0.333
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.06,
@@ -8845,6 +10114,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.133
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.004,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -8979,6 +10267,25 @@
       0.6
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.2
+     ],
+     "lift": [
+      0.3
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.5
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.1,
@@ -9134,6 +10441,27 @@
       0.733
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.633
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.07,
@@ -9318,6 +10646,25 @@
       0.733
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.4
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.001,
    "first_last_pose_delta_deg": 2.24,
@@ -9513,6 +10860,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.667
+     ],
+     "lift": [
+      0.367
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 4.37,
    "loop_close_fix_deg": 0.0,
@@ -9706,6 +11072,27 @@
       0.8
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.167
+     ],
+     "lift": [
+      0.6
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.433
+     ],
+     "lift": [
+      0.2
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.07,
@@ -9928,7 +11315,49 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.19
+    "max_fwd_reach_m": 1.19,
+    "cone_t": 0.667,
+    "cone_bearing_deg": 2.4,
+    "cone_tip_fwd_left_up_m": [
+     1.23,
+     0.05,
+     1.21
+    ],
+    "cone_speed_mps": 16.7,
+    "in_front": true,
+    "reach_t": 0.667,
+    "reach_fwd_m": 1.23,
+    "reach_bearing_deg": 2.4,
+    "reach_tip_up_m": 1.21,
+    "reach_speed_mps": 16.7,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.041,
+     0.299
+    ],
+    "tip_speed_max_in_front_mps": 19.7,
+    "side": "overhead",
+    "side_dir_fwd_left_up": [
+     0.37,
+     0.58,
+     -0.73
+    ],
+    "travel_at_strike_m": [
+     0.041,
+     0.299
+    ],
+    "travel_at_cone_m": [
+     0.041,
+     0.299
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0,
+     "spatha": 0.0
+    },
+    "travel_end_m": [
+     -0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -9947,6 +11376,24 @@
       1.267
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.467
+     ],
+     "lift": [
+      0.067,
+      0.967
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.08,
@@ -10237,7 +11684,49 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.27
+    "max_fwd_reach_m": 1.27,
+    "cone_t": 0.967,
+    "cone_bearing_deg": -8.1,
+    "cone_tip_fwd_left_up_m": [
+     1.1,
+     -0.16,
+     1.33
+    ],
+    "cone_speed_mps": 18.0,
+    "in_front": true,
+    "reach_t": 0.967,
+    "reach_fwd_m": 1.1,
+    "reach_bearing_deg": -8.1,
+    "reach_tip_up_m": 1.33,
+    "reach_speed_mps": 18.0,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.03,
+     0.562
+    ],
+    "tip_speed_max_in_front_mps": 20.3,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     -0.49,
+     -0.79,
+     0.38
+    ],
+    "travel_at_strike_m": [
+     -0.071,
+     0.631
+    ],
+    "travel_at_cone_m": [
+     -0.03,
+     0.562
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0,
+     "spatha": 0.0
+    },
+    "travel_end_m": [
+     -0.002,
+     -0.012
+    ]
    },
    "foot_plants": {
     "left": [
@@ -10260,6 +11749,29 @@
       1.8
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.133
+     ],
+     "lift": [
+      1.633
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.6,
+      1.533
+     ],
+     "lift": [
+      0.167,
+      1.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 7.56,
@@ -10560,7 +12072,103 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 0.98
+    "max_fwd_reach_m": 0.98,
+    "cone_t": 1.667,
+    "cone_bearing_deg": -3.6,
+    "cone_tip_fwd_left_up_m": [
+     0.98,
+     -0.06,
+     1.28
+    ],
+    "cone_speed_mps": 0.2,
+    "in_front": true,
+    "reach_t": 1.667,
+    "reach_fwd_m": 0.98,
+    "reach_bearing_deg": -3.6,
+    "reach_tip_up_m": 1.28,
+    "reach_speed_mps": 0.2,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     -0.003,
+     1.133
+    ],
+    "tip_speed_max_in_front_mps": 17.3,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     -0.16,
+     -0.97,
+     0.2
+    ],
+    "travel_at_strike_m": [
+     -0.052,
+     1.016
+    ],
+    "travel_at_cone_m": [
+     -0.003,
+     1.133
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.542,
+     "spatha": 0.692
+    },
+    "travel_end_m": [
+     0.0,
+     1.15
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.8,
+      "cone_bearing_deg": -11.6,
+      "cone_tip_fwd_left_up_m": [
+       0.84,
+       -0.17,
+       1.75
+      ],
+      "cone_speed_mps": 11.8,
+      "in_front": true,
+      "reach_t": 0.767,
+      "reach_fwd_m": 0.9,
+      "reach_bearing_deg": 12.5,
+      "reach_tip_up_m": 1.47,
+      "reach_speed_mps": 12.9,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.244,
+       0.591
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       -0.235,
+       0.62
+      ]
+     },
+     {
+      "cone_t": 1.667,
+      "cone_bearing_deg": -3.6,
+      "cone_tip_fwd_left_up_m": [
+       0.98,
+       -0.06,
+       1.28
+      ],
+      "cone_speed_mps": 0.2,
+      "in_front": true,
+      "reach_t": 1.667,
+      "reach_fwd_m": 0.98,
+      "reach_bearing_deg": -3.6,
+      "reach_tip_up_m": 1.28,
+      "reach_speed_mps": 0.2,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       -0.003,
+       1.133
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       -0.003,
+       1.133
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -10596,6 +12204,33 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367,
+      0.6,
+      1.433
+     ],
+     "lift": [
+      0.067,
+      0.433,
+      0.8
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.7,
+      1.167
+     ],
+     "lift": [
+      0.267,
+      0.967
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.003,
    "first_last_pose_delta_deg": 4.87,
    "loop_close_fix_deg": 0.0,
@@ -10609,7 +12244,8 @@
      0.0,
      1.8
     ]
-   }
+   },
+   "rejected": "blade overhead/behind at the strike; in front only at 1.43-1.53 s and slowly (3-10 m/s), proof.json"
   },
   "gs_attack_spin": {
    "file": "assets/cast/clips/gs_attack_spin.glb",
@@ -10889,7 +12525,49 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.36
+    "max_fwd_reach_m": 1.36,
+    "cone_t": 0.8,
+    "cone_bearing_deg": -1.7,
+    "cone_tip_fwd_left_up_m": [
+     0.74,
+     -0.02,
+     1.77
+    ],
+    "cone_speed_mps": 12.4,
+    "in_front": true,
+    "reach_t": 1.167,
+    "reach_fwd_m": 1.41,
+    "reach_bearing_deg": 10.9,
+    "reach_tip_up_m": 0.83,
+    "reach_speed_mps": 19.7,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.12,
+     2.22
+    ],
+    "tip_speed_max_in_front_mps": 23.4,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     -0.31,
+     0.95,
+     -0.06
+    ],
+    "travel_at_strike_m": [
+     0.129,
+     2.182
+    ],
+    "travel_at_cone_m": [
+     0.077,
+     1.809
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0,
+     "spatha": 0.0
+    },
+    "travel_end_m": [
+     0.008,
+     2.383
+    ]
    },
    "foot_plants": {
     "left": [
@@ -10916,6 +12594,32 @@
       0.933
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233,
+      1.0,
+      1.533
+     ],
+     "lift": [
+      0.4,
+      1.167,
+      1.633
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.8
+     ],
+     "lift": [
+      0.1,
+      0.933
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.022,
    "first_last_pose_delta_deg": 36.55,
@@ -11246,7 +12950,49 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.17
+    "max_fwd_reach_m": 1.17,
+    "cone_t": 1.1,
+    "cone_bearing_deg": -3.0,
+    "cone_tip_fwd_left_up_m": [
+     1.13,
+     -0.06,
+     1.56
+    ],
+    "cone_speed_mps": 14.5,
+    "in_front": true,
+    "reach_t": 1.1,
+    "reach_fwd_m": 1.13,
+    "reach_bearing_deg": -3.0,
+    "reach_tip_up_m": 1.56,
+    "reach_speed_mps": 14.5,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.138,
+     2.047
+    ],
+    "tip_speed_max_in_front_mps": 20.7,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     0.32,
+     0.83,
+     -0.46
+    ],
+    "travel_at_strike_m": [
+     -0.143,
+     2.171
+    ],
+    "travel_at_cone_m": [
+     -0.138,
+     2.047
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0,
+     "spatha": 0.125
+    },
+    "travel_end_m": [
+     -0.078,
+     3.246
+    ]
    },
    "foot_plants": {
     "left": [
@@ -11281,6 +13027,35 @@
       2.167
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.2,
+      1.067,
+      1.8
+     ],
+     "lift": [
+      0.3,
+      1.167
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.433,
+      1.233,
+      1.567,
+      2.067
+     ],
+     "lift": [
+      0.533,
+      1.4,
+      1.633
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 46.76,
@@ -11789,7 +13564,103 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.32
+    "max_fwd_reach_m": 1.32,
+    "cone_t": 1.767,
+    "cone_bearing_deg": 14.1,
+    "cone_tip_fwd_left_up_m": [
+     1.3,
+     0.33,
+     1.23
+    ],
+    "cone_speed_mps": 21.2,
+    "in_front": true,
+    "reach_t": 1.767,
+    "reach_fwd_m": 1.3,
+    "reach_bearing_deg": 14.1,
+    "reach_tip_up_m": 1.23,
+    "reach_speed_mps": 21.2,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.01,
+     1.528
+    ],
+    "tip_speed_max_in_front_mps": 25.8,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.14,
+     -0.95,
+     0.27
+    ],
+    "travel_at_strike_m": [
+     -0.02,
+     1.491
+    ],
+    "travel_at_cone_m": [
+     -0.01,
+     1.528
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.642,
+     "spatha": 0.792
+    },
+    "travel_end_m": [
+     0.0,
+     3.165
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.867,
+      "cone_bearing_deg": 2.8,
+      "cone_tip_fwd_left_up_m": [
+       1.17,
+       0.06,
+       1.27
+      ],
+      "cone_speed_mps": 14.0,
+      "in_front": true,
+      "reach_t": 0.867,
+      "reach_fwd_m": 1.17,
+      "reach_bearing_deg": 2.8,
+      "reach_tip_up_m": 1.27,
+      "reach_speed_mps": 14.0,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.054,
+       0.526
+      ],
+      "side": "overhead",
+      "travel_at_cone_m": [
+       -0.054,
+       0.526
+      ]
+     },
+     {
+      "cone_t": 1.767,
+      "cone_bearing_deg": 14.1,
+      "cone_tip_fwd_left_up_m": [
+       1.3,
+       0.33,
+       1.23
+      ],
+      "cone_speed_mps": 21.2,
+      "in_front": true,
+      "reach_t": 1.767,
+      "reach_fwd_m": 1.3,
+      "reach_bearing_deg": 14.1,
+      "reach_tip_up_m": 1.23,
+      "reach_speed_mps": 21.2,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.01,
+       1.528
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       -0.01,
+       1.528
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -11836,6 +13707,40 @@
       3.233
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.6,
+      1.133,
+      2.2,
+      3.267
+     ],
+     "lift": [
+      0.2,
+      1.067,
+      1.3,
+      2.7
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.567,
+      1.8,
+      2.033,
+      2.5
+     ],
+     "lift": [
+      0.767,
+      1.633,
+      1.967,
+      2.133,
+      3.233
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.014,
    "first_last_pose_delta_deg": 0.08,
@@ -12086,7 +13991,49 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.07
+    "max_fwd_reach_m": 1.07,
+    "cone_t": 0.6,
+    "cone_bearing_deg": -3.1,
+    "cone_tip_fwd_left_up_m": [
+     1.03,
+     -0.06,
+     1.01
+    ],
+    "cone_speed_mps": 10.0,
+    "in_front": true,
+    "reach_t": 0.6,
+    "reach_fwd_m": 1.03,
+    "reach_bearing_deg": -3.1,
+    "reach_tip_up_m": 1.01,
+    "reach_speed_mps": 10.0,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.041,
+     0.178
+    ],
+    "tip_speed_max_in_front_mps": 11.0,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     0.29,
+     0.83,
+     0.47
+    ],
+    "travel_at_strike_m": [
+     -0.041,
+     0.178
+    ],
+    "travel_at_cone_m": [
+     -0.041,
+     0.178
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0,
+     "spatha": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -12113,6 +14060,29 @@
       1.5
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.667,
+      1.067
+     ],
+     "lift": [
+      0.533,
+      0.967
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.167
+     ],
+     "lift": [
+      0.267
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.07,
@@ -12241,6 +14211,23 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      0.233
+     ],
+     "lift": [
+      0.1
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 64.73,
    "loop_close_fix_deg": 0.0,
@@ -12292,6 +14279,19 @@
       0.967
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.08,
@@ -12420,6 +14420,23 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      0.333
+     ],
+     "lift": [
+      0.133
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 64.73,
    "loop_close_fix_deg": 0.0,
@@ -12471,6 +14488,19 @@
       0.867
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 1.24,
@@ -12679,6 +14709,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 0.0,
@@ -12730,6 +14773,19 @@
       1.267
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": 0.001,
    "first_last_pose_delta_deg": 0.1,
@@ -13085,6 +15141,25 @@
       2.4
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [
+      1.133
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.867
+     ],
+     "lift": [
+      1.4
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 123.31,
@@ -13456,6 +15531,28 @@
       2.5
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [
+      0.133,
+      0.733
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      2.1
+     ],
+     "lift": [
+      0.733
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.008,
    "first_last_pose_delta_deg": 159.67,
@@ -13900,6 +15997,25 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      0.567,
+      2.6
+     ],
+     "lift": [
+      0.3,
+      2.167
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 40.1,
    "loop_close_fix_deg": 0.0,
@@ -13953,6 +16069,19 @@
       1.8
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.09,
@@ -14182,6 +16311,27 @@
       1.333
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333
+     ],
+     "lift": [
+      1.0
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.067
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.005,
    "first_last_pose_delta_deg": 0.07,
@@ -14416,6 +16566,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [
+      1.067
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.0
+     ],
+     "lift": [
+      0.367
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.09,
    "loop_close_fix_deg": 0.0,
@@ -14632,6 +16803,27 @@
       1.233
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.967
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.9
+     ],
+     "lift": [
+      0.333
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.005,
    "first_last_pose_delta_deg": 0.08,
@@ -14854,6 +17046,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [
+      1.0
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.9
+     ],
+     "lift": [
+      0.367
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.09,
    "loop_close_fix_deg": 0.0,
@@ -15006,6 +17219,25 @@
       0.733
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.367
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.633
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.06,
@@ -15171,6 +17403,27 @@
       0.8
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267
+     ],
+     "lift": [
+      0.467
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.7
+     ],
+     "lift": [
+      0.1
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.06,
@@ -15512,6 +17765,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.833
+     ],
+     "lift": [
+      0.233
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.533
+     ],
+     "lift": [
+      1.033
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.59,
    "loop_close_fix_deg": 0.0,
@@ -15840,6 +18114,29 @@
       1.633
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.7,
+      1.333
+     ],
+     "lift": [
+      0.567,
+      0.767
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.7
+     ],
+     "lift": [
+      0.133
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 1.34,
@@ -16200,7 +18497,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.31
+    "max_fwd_reach_m": 1.31,
+    "cone_t": 0.967,
+    "cone_bearing_deg": 11.5,
+    "cone_tip_fwd_left_up_m": [
+     1.31,
+     0.27,
+     1.26
+    ],
+    "cone_speed_mps": 31.1,
+    "in_front": true,
+    "reach_t": 0.967,
+    "reach_fwd_m": 1.31,
+    "reach_bearing_deg": 11.5,
+    "reach_tip_up_m": 1.26,
+    "reach_speed_mps": 31.1,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.139,
+     0.083
+    ],
+    "tip_speed_max_in_front_mps": 27.4,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     -0.52,
+     0.81,
+     0.28
+    ],
+    "travel_at_strike_m": [
+     0.139,
+     0.083
+    ],
+    "travel_at_cone_m": [
+     0.139,
+     0.083
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.342,
+     "sica": 0.367,
+     "dimachaerus": 0.392,
+     "rudis": 0.342
+    },
+    "travel_end_m": [
+     -0.006,
+     -0.002
+    ]
    },
    "foot_plants": {
     "left": [
@@ -16227,6 +18568,29 @@
       2.4
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.5,
+      2.067
+     ],
+     "lift": [
+      0.267,
+      1.767
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.667
+     ],
+     "lift": [
+      1.6
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 2.41,
@@ -16679,7 +19043,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.27
+    "max_fwd_reach_m": 1.27,
+    "cone_t": 1.033,
+    "cone_bearing_deg": 1.6,
+    "cone_tip_fwd_left_up_m": [
+     1.19,
+     0.03,
+     1.78
+    ],
+    "cone_speed_mps": 23.9,
+    "in_front": true,
+    "reach_t": 1.033,
+    "reach_fwd_m": 1.19,
+    "reach_bearing_deg": 1.6,
+    "reach_tip_up_m": 1.78,
+    "reach_speed_mps": 23.9,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.156,
+     0.328
+    ],
+    "tip_speed_max_in_front_mps": 27.8,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     -0.22,
+     0.5,
+     0.84
+    ],
+    "travel_at_strike_m": [
+     0.156,
+     0.328
+    ],
+    "travel_at_cone_m": [
+     0.156,
+     0.328
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.408,
+     "sica": 0.433,
+     "dimachaerus": 0.458,
+     "rudis": 0.408
+    },
+    "travel_end_m": [
+     -0.016,
+     0.012
+    ]
    },
    "foot_plants": {
     "left": [
@@ -16718,6 +19126,35 @@
       3.167
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.533,
+      1.367,
+      2.533
+     ],
+     "lift": [
+      0.2,
+      0.933,
+      2.033
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3,
+      1.333,
+      2.367
+     ],
+     "lift": [
+      0.233,
+      0.533,
+      1.8
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.012,
    "first_last_pose_delta_deg": 8.79,
@@ -17062,7 +19499,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.43
+    "max_fwd_reach_m": 1.43,
+    "cone_t": 0.867,
+    "cone_bearing_deg": 7.1,
+    "cone_tip_fwd_left_up_m": [
+     1.44,
+     0.18,
+     0.92
+    ],
+    "cone_speed_mps": 23.1,
+    "in_front": true,
+    "reach_t": 0.867,
+    "reach_fwd_m": 1.44,
+    "reach_bearing_deg": 7.1,
+    "reach_tip_up_m": 0.92,
+    "reach_speed_mps": 23.1,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.043,
+     0.108
+    ],
+    "tip_speed_max_in_front_mps": 29.8,
+    "side": "overhead",
+    "side_dir_fwd_left_up": [
+     0.19,
+     0.64,
+     -0.75
+    ],
+    "travel_at_strike_m": [
+     0.043,
+     0.108
+    ],
+    "travel_at_cone_m": [
+     0.043,
+     0.108
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.242,
+     "sica": 0.267,
+     "dimachaerus": 0.292,
+     "rudis": 0.242
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -17081,6 +19562,23 @@
       2.267
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      1.3
+     ],
+     "lift": [
+      0.633
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.04,
@@ -17533,7 +20031,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.29
+    "max_fwd_reach_m": 1.29,
+    "cone_t": 1.067,
+    "cone_bearing_deg": -11.7,
+    "cone_tip_fwd_left_up_m": [
+     1.32,
+     -0.27,
+     1.05
+    ],
+    "cone_speed_mps": 29.2,
+    "in_front": true,
+    "reach_t": 1.067,
+    "reach_fwd_m": 1.32,
+    "reach_bearing_deg": -11.7,
+    "reach_tip_up_m": 1.05,
+    "reach_speed_mps": 29.2,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.118,
+     0.384
+    ],
+    "tip_speed_max_in_front_mps": 34.4,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     -0.01,
+     -1.0,
+     -0.09
+    ],
+    "travel_at_strike_m": [
+     -0.12,
+     0.394
+    ],
+    "travel_at_cone_m": [
+     -0.118,
+     0.384
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.442,
+     "sica": 0.467,
+     "dimachaerus": 0.492,
+     "rudis": 0.442
+    },
+    "travel_end_m": [
+     -0.006,
+     -0.026
+    ]
    },
    "foot_plants": {
     "left": [
@@ -17564,6 +20106,32 @@
       3.167
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367,
+      1.5,
+      2.567
+     ],
+     "lift": [
+      0.767,
+      2.267
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.133,
+      2.1
+     ],
+     "lift": [
+      0.333,
+      1.433
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.01,
    "first_last_pose_delta_deg": 10.89,
@@ -17936,7 +20504,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.31
+    "max_fwd_reach_m": 1.31,
+    "cone_t": 1.0,
+    "cone_bearing_deg": -3.2,
+    "cone_tip_fwd_left_up_m": [
+     1.32,
+     -0.07,
+     0.55
+    ],
+    "cone_speed_mps": 16.9,
+    "in_front": true,
+    "reach_t": 1.0,
+    "reach_fwd_m": 1.32,
+    "reach_bearing_deg": -3.2,
+    "reach_tip_up_m": 0.55,
+    "reach_speed_mps": 16.9,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.057,
+     0.286
+    ],
+    "tip_speed_max_in_front_mps": 23.7,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.31,
+     -0.89,
+     -0.33
+    ],
+    "travel_at_strike_m": [
+     0.049,
+     0.28
+    ],
+    "travel_at_cone_m": [
+     0.057,
+     0.286
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.375,
+     "sica": 0.4,
+     "dimachaerus": 0.425,
+     "rudis": 0.375
+    },
+    "travel_end_m": [
+     -0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -17971,6 +20583,34 @@
       2.5
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.233,
+      0.933,
+      1.467,
+      2.133
+     ],
+     "lift": [
+      0.633,
+      1.133,
+      1.933
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.867,
+      1.933
+     ],
+     "lift": [
+      0.167,
+      1.4
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.06,
@@ -18617,7 +21257,105 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.38
+    "max_fwd_reach_m": 1.38,
+    "cone_t": 2.933,
+    "cone_bearing_deg": -0.4,
+    "cone_tip_fwd_left_up_m": [
+     1.11,
+     -0.01,
+     1.45
+    ],
+    "cone_speed_mps": 20.9,
+    "in_front": true,
+    "reach_t": 2.933,
+    "reach_fwd_m": 1.11,
+    "reach_bearing_deg": -0.4,
+    "reach_tip_up_m": 1.45,
+    "reach_speed_mps": 20.9,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     -0.062,
+     1.038
+    ],
+    "tip_speed_max_in_front_mps": 22.5,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.01,
+     -0.89,
+     0.46
+    ],
+    "travel_at_strike_m": [
+     -0.056,
+     1.065
+    ],
+    "travel_at_cone_m": [
+     -0.062,
+     1.038
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 2.308,
+     "sica": 2.333,
+     "dimachaerus": 2.358,
+     "rudis": 2.308
+    },
+    "travel_end_m": [
+     0.002,
+     1.559
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 2.0,
+      "cone_bearing_deg": 1.2,
+      "cone_tip_fwd_left_up_m": [
+       1.4,
+       0.03,
+       1.21
+      ],
+      "cone_speed_mps": 13.0,
+      "in_front": true,
+      "reach_t": 2.0,
+      "reach_fwd_m": 1.4,
+      "reach_bearing_deg": 1.2,
+      "reach_tip_up_m": 1.21,
+      "reach_speed_mps": 13.0,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.007,
+       0.401
+      ],
+      "side": "r2l",
+      "travel_at_cone_m": [
+       -0.007,
+       0.401
+      ]
+     },
+     {
+      "cone_t": 2.933,
+      "cone_bearing_deg": -0.4,
+      "cone_tip_fwd_left_up_m": [
+       1.11,
+       -0.01,
+       1.45
+      ],
+      "cone_speed_mps": 20.9,
+      "in_front": true,
+      "reach_t": 2.933,
+      "reach_fwd_m": 1.11,
+      "reach_bearing_deg": -0.4,
+      "reach_tip_up_m": 1.45,
+      "reach_speed_mps": 20.9,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.062,
+       1.038
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       -0.062,
+       1.038
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -18660,6 +21398,37 @@
       4.667
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      1.167,
+      1.567,
+      2.067,
+      3.6
+     ],
+     "lift": [
+      1.1,
+      1.5,
+      2.0,
+      2.667
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      2.3,
+      3.133,
+      4.1
+     ],
+     "lift": [
+      1.7,
+      2.7,
+      3.8
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.008,
    "first_last_pose_delta_deg": 6.49,
@@ -19264,7 +22033,131 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.55
+    "max_fwd_reach_m": 1.55,
+    "cone_t": 1.633,
+    "cone_bearing_deg": -1.1,
+    "cone_tip_fwd_left_up_m": [
+     1.08,
+     -0.02,
+     0.88
+    ],
+    "cone_speed_mps": 20.6,
+    "in_front": true,
+    "reach_t": 1.633,
+    "reach_fwd_m": 1.08,
+    "reach_bearing_deg": -1.1,
+    "reach_tip_up_m": 0.88,
+    "reach_speed_mps": 20.6,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.178,
+     0.026
+    ],
+    "tip_speed_max_in_front_mps": 24.8,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     0.45,
+     -0.89,
+     0.04
+    ],
+    "travel_at_strike_m": [
+     0.178,
+     0.026
+    ],
+    "travel_at_cone_m": [
+     0.178,
+     0.026
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 1.008,
+     "sica": 1.033,
+     "dimachaerus": 1.058,
+     "rudis": 1.008
+    },
+    "travel_end_m": [
+     0.001,
+     0.003
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 1.033,
+      "cone_bearing_deg": -3.3,
+      "cone_tip_fwd_left_up_m": [
+       1.19,
+       -0.07,
+       0.98
+      ],
+      "cone_speed_mps": 15.7,
+      "in_front": true,
+      "reach_t": 1.033,
+      "reach_fwd_m": 1.19,
+      "reach_bearing_deg": -3.3,
+      "reach_tip_up_m": 0.98,
+      "reach_speed_mps": 15.7,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       0.128,
+       -0.016
+      ],
+      "side": "r2l",
+      "travel_at_cone_m": [
+       0.128,
+       -0.016
+      ]
+     },
+     {
+      "cone_t": 1.633,
+      "cone_bearing_deg": -1.1,
+      "cone_tip_fwd_left_up_m": [
+       1.08,
+       -0.02,
+       0.88
+      ],
+      "cone_speed_mps": 20.6,
+      "in_front": true,
+      "reach_t": 1.633,
+      "reach_fwd_m": 1.08,
+      "reach_bearing_deg": -1.1,
+      "reach_tip_up_m": 0.88,
+      "reach_speed_mps": 20.6,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       0.178,
+       0.026
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       0.178,
+       0.026
+      ]
+     },
+     {
+      "cone_t": 2.667,
+      "cone_bearing_deg": 3.2,
+      "cone_tip_fwd_left_up_m": [
+       1.57,
+       0.09,
+       0.79
+      ],
+      "cone_speed_mps": 18.5,
+      "in_front": true,
+      "reach_t": 2.667,
+      "reach_fwd_m": 1.57,
+      "reach_bearing_deg": 3.2,
+      "reach_tip_up_m": 0.79,
+      "reach_speed_mps": 18.5,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       -0.206,
+       0.385
+      ],
+      "side": "overhead",
+      "travel_at_cone_m": [
+       -0.206,
+       0.385
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -19307,6 +22200,37 @@
       4.2
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333,
+      0.633,
+      2.0,
+      3.1
+     ],
+     "lift": [
+      0.267,
+      0.433,
+      1.8,
+      2.9
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.567,
+      2.633,
+      3.633
+     ],
+     "lift": [
+      1.333,
+      2.167,
+      3.1
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 1.81,
@@ -19707,7 +22631,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.15
+    "max_fwd_reach_m": 1.15,
+    "cone_t": 1.033,
+    "cone_bearing_deg": 8.7,
+    "cone_tip_fwd_left_up_m": [
+     1.14,
+     0.17,
+     1.12
+    ],
+    "cone_speed_mps": 18.3,
+    "in_front": true,
+    "reach_t": 1.033,
+    "reach_fwd_m": 1.14,
+    "reach_bearing_deg": 8.7,
+    "reach_tip_up_m": 1.12,
+    "reach_speed_mps": 18.3,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.013,
+     0.07
+    ],
+    "tip_speed_max_in_front_mps": 23.8,
+    "side": "r2l",
+    "side_dir_fwd_left_up": [
+     -0.09,
+     0.99,
+     0.11
+    ],
+    "travel_at_strike_m": [
+     0.025,
+     0.062
+    ],
+    "travel_at_cone_m": [
+     0.013,
+     0.07
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.408,
+     "sica": 0.433,
+     "dimachaerus": 0.458,
+     "rudis": 0.408
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -19730,6 +22698,27 @@
       2.733
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      1.867
+     ],
+     "lift": [
+      1.7
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.867
+     ],
+     "lift": [
+      1.7
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.06,
@@ -20026,7 +23015,51 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 0.99
+    "max_fwd_reach_m": 0.99,
+    "cone_t": 0.767,
+    "cone_bearing_deg": -6.0,
+    "cone_tip_fwd_left_up_m": [
+     1.02,
+     -0.11,
+     0.94
+    ],
+    "cone_speed_mps": 4.0,
+    "in_front": true,
+    "reach_t": 0.767,
+    "reach_fwd_m": 1.02,
+    "reach_bearing_deg": -6.0,
+    "reach_tip_up_m": 0.94,
+    "reach_speed_mps": 4.0,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.046,
+     0.364
+    ],
+    "tip_speed_max_in_front_mps": 13.0,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     -0.19,
+     -0.01,
+     -0.98
+    ],
+    "travel_at_strike_m": [
+     0.056,
+     0.327
+    ],
+    "travel_at_cone_m": [
+     0.046,
+     0.364
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.142,
+     "sica": 0.167,
+     "dimachaerus": 0.192,
+     "rudis": 0.142
+    },
+    "travel_end_m": [
+     -0.0,
+     -0.0
+    ]
    },
    "foot_plants": {
     "left": [
@@ -20045,6 +23078,23 @@
       1.867
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      1.267
+     ],
+     "lift": [
+      0.233
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.1,
@@ -20299,7 +23349,105 @@
       ]
      }
     ],
-    "max_fwd_reach_m": 1.02
+    "max_fwd_reach_m": 1.02,
+    "cone_t": 0.8,
+    "cone_bearing_deg": -2.9,
+    "cone_tip_fwd_left_up_m": [
+     1.06,
+     -0.05,
+     0.93
+    ],
+    "cone_speed_mps": 6.6,
+    "in_front": true,
+    "reach_t": 0.8,
+    "reach_fwd_m": 1.06,
+    "reach_bearing_deg": -2.9,
+    "reach_tip_up_m": 0.93,
+    "reach_speed_mps": 6.6,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.175,
+     0.357
+    ],
+    "tip_speed_max_in_front_mps": 13.4,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     -0.25,
+     -0.18,
+     -0.95
+    ],
+    "travel_at_strike_m": [
+     0.176,
+     0.32
+    ],
+    "travel_at_cone_m": [
+     0.175,
+     0.357
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.175,
+     "sica": 0.2,
+     "dimachaerus": 0.225,
+     "rudis": 0.175
+    },
+    "travel_end_m": [
+     -0.0,
+     -0.0
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.733,
+      "cone_bearing_deg": -2.2,
+      "cone_tip_fwd_left_up_m": [
+       1.05,
+       -0.04,
+       1.19
+      ],
+      "cone_speed_mps": 1.3,
+      "in_front": true,
+      "reach_t": 0.733,
+      "reach_fwd_m": 1.05,
+      "reach_bearing_deg": -2.2,
+      "reach_tip_up_m": 1.19,
+      "reach_speed_mps": 1.3,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.179,
+       0.363
+      ],
+      "side": "straight",
+      "travel_at_cone_m": [
+       0.179,
+       0.363
+      ]
+     },
+     {
+      "cone_t": 0.8,
+      "cone_bearing_deg": -2.9,
+      "cone_tip_fwd_left_up_m": [
+       1.06,
+       -0.05,
+       0.93
+      ],
+      "cone_speed_mps": 6.6,
+      "in_front": true,
+      "reach_t": 0.8,
+      "reach_fwd_m": 1.06,
+      "reach_bearing_deg": -2.9,
+      "reach_tip_up_m": 0.93,
+      "reach_speed_mps": 6.6,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.175,
+       0.357
+      ],
+      "side": "straight",
+      "travel_at_cone_m": [
+       0.175,
+       0.357
+      ]
+     }
+    ]
    },
    "foot_plants": {
     "left": [
@@ -20318,6 +23466,23 @@
       1.4
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [
+      1.233
+     ],
+     "lift": [
+      0.4
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.004,
    "first_last_pose_delta_deg": 0.06,
@@ -20373,6 +23538,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 0.09,
    "loop_close_fix_deg": 2.2,
@@ -20426,6 +23604,19 @@
       1.0
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 16.61,
@@ -20617,6 +23808,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 3.2,
    "loop_close_fix_deg": 0.0,
@@ -20676,6 +23880,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 3.02,
    "loop_close_fix_deg": 0.0,
@@ -20734,6 +23951,19 @@
       1.467
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
    },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 6.84,
@@ -21145,6 +24375,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.06,
    "loop_close_fix_deg": 0.0,
@@ -21204,6 +24447,19 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 20.24,
    "loop_close_fix_deg": 0.0,
@@ -21262,6 +24518,19 @@
       9.233
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": 0.0,
    "first_last_pose_delta_deg": 0.08,
@@ -21540,6 +24809,31 @@
       1.633
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.1,
+      0.9
+     ],
+     "lift": [
+      0.467,
+      1.333
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.533,
+      1.333
+     ],
+     "lift": [
+      0.1,
+      0.933
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.001,
    "first_last_pose_delta_deg": 0.07,
@@ -21823,6 +25117,31 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.167,
+      0.9
+     ],
+     "lift": [
+      0.533,
+      1.333
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.4,
+      1.2
+     ],
+     "lift": [
+      0.1,
+      0.867
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
+   },
    "sole_low_min_m": -0.006,
    "first_last_pose_delta_deg": 0.08,
    "loop_close_fix_deg": 3.67,
@@ -21909,6 +25228,38 @@
       5.067
      ]
     ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.567,
+      2.267,
+      3.233,
+      4.067
+     ],
+     "lift": [
+      1.933,
+      2.833,
+      4.0
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      1.067,
+      1.733,
+      2.5,
+      3.333
+     ],
+     "lift": [
+      0.733,
+      1.367,
+      2.3,
+      3.2
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": true
    },
    "sole_low_min_m": -0.002,
    "first_last_pose_delta_deg": 0.08,
@@ -22128,6 +25479,27 @@
      ]
     ]
    },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.733,
+      1.067
+     ],
+     "lift": [
+      0.1,
+      0.833
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
    "sole_low_min_m": -0.0,
    "first_last_pose_delta_deg": 86.48,
    "loop_close_fix_deg": 0.0,
@@ -22142,6 +25514,1979 @@
      1.467
     ]
    }
+  },
+  "thrust_1h_shield": {
+   "file": "assets/cast/clips/thrust_1h_shield.glb",
+   "action": "attack_thrust",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 1.0,
+   "fps": 30,
+   "frames": 31,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.806,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0001,
+      -0.0029
+     ],
+     [
+      0.0004,
+      -0.0047
+     ],
+     [
+      0.0008,
+      -0.0046
+     ],
+     [
+      0.0014,
+      -0.0017
+     ],
+     [
+      0.0023,
+      0.0051
+     ],
+     [
+      0.0034,
+      0.0161
+     ],
+     [
+      0.0049,
+      0.0317
+     ],
+     [
+      0.0066,
+      0.0512
+     ],
+     [
+      0.0086,
+      0.0735
+     ],
+     [
+      0.0106,
+      0.0972
+     ],
+     [
+      0.0125,
+      0.1203
+     ],
+     [
+      0.0142,
+      0.141
+     ],
+     [
+      0.0155,
+      0.1579
+     ],
+     [
+      0.0164,
+      0.1698
+     ],
+     [
+      0.0168,
+      0.1762
+     ],
+     [
+      0.0167,
+      0.1771
+     ],
+     [
+      0.016,
+      0.1727
+     ],
+     [
+      0.0149,
+      0.1637
+     ],
+     [
+      0.0134,
+      0.1508
+     ],
+     [
+      0.0117,
+      0.1351
+     ],
+     [
+      0.0098,
+      0.1176
+     ],
+     [
+      0.0079,
+      0.0993
+     ],
+     [
+      0.006,
+      0.0814
+     ],
+     [
+      0.0044,
+      0.0644
+     ],
+     [
+      0.003,
+      0.0491
+     ],
+     [
+      0.0019,
+      0.0356
+     ],
+     [
+      0.0011,
+      0.024
+     ],
+     [
+      0.0006,
+      0.0143
+     ],
+     [
+      0.0002,
+      0.0064
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "total_m": [
+     0.0,
+     0.0
+    ],
+    "peak_m": 0.178
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": {
+    "limb": "R",
+    "strike_t": 0.367,
+    "windup_end_t": 0.3,
+    "recovery_start_t": 0.467,
+    "strikes": [
+     {
+      "t": 0.367,
+      "speed_mps": 7.0,
+      "tip_fwd_left_up_m": [
+       1.07,
+       -0.19,
+       0.28
+      ],
+      "tip_dir_fwd_left_up": [
+       0.96,
+       0.17,
+       0.23
+      ]
+     }
+    ],
+    "max_fwd_reach_m": 1.42,
+    "cone_t": 0.433,
+    "cone_bearing_deg": -5.6,
+    "cone_tip_fwd_left_up_m": [
+     1.48,
+     -0.14,
+     1.16
+    ],
+    "cone_speed_mps": 0.7,
+    "in_front": true,
+    "reach_t": 0.433,
+    "reach_fwd_m": 1.48,
+    "reach_bearing_deg": -5.6,
+    "reach_tip_up_m": 1.16,
+    "reach_speed_mps": 0.7,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.015,
+     0.158
+    ],
+    "tip_speed_max_in_front_mps": 9.2,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     0.97,
+     0.13,
+     0.22
+    ],
+    "travel_at_strike_m": [
+     0.013,
+     0.12
+    ],
+    "travel_at_cone_m": [
+     0.015,
+     0.158
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.0,
+     "sica": 0.0,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "fastest_any_t": 0.367,
+    "design_damage_window_s": [
+     0.38,
+     0.48
+    ],
+    "contact_t": 0.433,
+    "contact_tip_fwd_left_up_m": [
+     1.42,
+     -0.14,
+     0.36
+    ]
+   },
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.3,
+      0.6
+     ],
+     [
+      0.833,
+      1.0
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3,
+      0.833
+     ],
+     "lift": [
+      0.067,
+      0.6
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.14,
+   "loop_close_fix_deg": 0.0,
+   "kb": 29.9,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_left": {
+   "file": "assets/cast/clips/step_left.glb",
+   "action": "quickstep_left",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.776,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.1102,
+      0.0
+     ],
+     [
+      0.2454,
+      0.0
+     ],
+     [
+      0.4033,
+      0.0
+     ],
+     [
+      0.5784,
+      0.0
+     ],
+     [
+      0.7633,
+      0.0
+     ],
+     [
+      0.9489,
+      0.0
+     ],
+     [
+      1.1264,
+      0.0
+     ],
+     [
+      1.2884,
+      0.0
+     ],
+     [
+      1.4295,
+      0.0
+     ],
+     [
+      1.5475,
+      0.0
+     ],
+     [
+      1.6422,
+      0.0
+     ],
+     [
+      1.7157,
+      0.0
+     ],
+     [
+      1.7712,
+      0.0
+     ],
+     [
+      1.8124,
+      0.0
+     ],
+     [
+      1.8431,
+      0.0
+     ],
+     [
+      1.8663,
+      0.0
+     ],
+     [
+      1.8847,
+      0.0
+     ],
+     [
+      1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.4,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ss guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_right": {
+   "file": "assets/cast/clips/step_right.glb",
+   "action": "quickstep_right",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.758,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      -0.1102,
+      0.0
+     ],
+     [
+      -0.2454,
+      0.0
+     ],
+     [
+      -0.4033,
+      0.0
+     ],
+     [
+      -0.5784,
+      0.0
+     ],
+     [
+      -0.7633,
+      0.0
+     ],
+     [
+      -0.9489,
+      0.0
+     ],
+     [
+      -1.1264,
+      0.0
+     ],
+     [
+      -1.2884,
+      0.0
+     ],
+     [
+      -1.4295,
+      0.0
+     ],
+     [
+      -1.5475,
+      0.0
+     ],
+     [
+      -1.6422,
+      0.0
+     ],
+     [
+      -1.7157,
+      0.0
+     ],
+     [
+      -1.7712,
+      0.0
+     ],
+     [
+      -1.8124,
+      0.0
+     ],
+     [
+      -1.8431,
+      0.0
+     ],
+     [
+      -1.8663,
+      0.0
+     ],
+     [
+      -1.8847,
+      0.0
+     ],
+     [
+      -1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     -1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ss guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_back": {
+   "file": "assets/cast/clips/step_back.glb",
+   "action": "quickstep_back",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.802,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.0928
+     ],
+     [
+      0.0,
+      -0.2067
+     ],
+     [
+      0.0,
+      -0.3396
+     ],
+     [
+      0.0,
+      -0.4871
+     ],
+     [
+      0.0,
+      -0.6428
+     ],
+     [
+      0.0,
+      -0.7991
+     ],
+     [
+      0.0,
+      -0.9486
+     ],
+     [
+      0.0,
+      -1.0849
+     ],
+     [
+      0.0,
+      -1.2038
+     ],
+     [
+      0.0,
+      -1.3031
+     ],
+     [
+      0.0,
+      -1.3829
+     ],
+     [
+      0.0,
+      -1.4448
+     ],
+     [
+      0.0,
+      -1.4915
+     ],
+     [
+      0.0,
+      -1.5262
+     ],
+     [
+      0.0,
+      -1.552
+     ],
+     [
+      0.0,
+      -1.5716
+     ],
+     [
+      0.0,
+      -1.5871
+     ],
+     [
+      0.0,
+      -1.6
+     ]
+    ],
+    "total_m": [
+     0.0,
+     -1.6
+    ],
+    "peak_m": 1.6
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.333,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.333
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.6,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ss guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_in": {
+   "file": "assets/cast/clips/step_in.glb",
+   "action": "quickstep_in",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.802,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0812
+     ],
+     [
+      0.0,
+      0.1808
+     ],
+     [
+      0.0,
+      0.2971
+     ],
+     [
+      0.0,
+      0.4262
+     ],
+     [
+      0.0,
+      0.5624
+     ],
+     [
+      0.0,
+      0.6992
+     ],
+     [
+      0.0,
+      0.83
+     ],
+     [
+      0.0,
+      0.9493
+     ],
+     [
+      0.0,
+      1.0533
+     ],
+     [
+      0.0,
+      1.1402
+     ],
+     [
+      0.0,
+      1.21
+     ],
+     [
+      0.0,
+      1.2642
+     ],
+     [
+      0.0,
+      1.3051
+     ],
+     [
+      0.0,
+      1.3355
+     ],
+     [
+      0.0,
+      1.358
+     ],
+     [
+      0.0,
+      1.3752
+     ],
+     [
+      0.0,
+      1.3887
+     ],
+     [
+      0.0,
+      1.4
+     ]
+    ],
+    "total_m": [
+     0.0,
+     1.4
+    ],
+    "peak_m": 1.4
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.4,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ss guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "parry_beat": {
+   "file": "assets/cast/clips/parry_beat.glb",
+   "action": "parry_beat",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.4,
+   "fps": 30,
+   "frames": 13,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.851,
+    0.881
+   ],
+   "root_motion": {
+    "applied": false,
+    "peak_m": 0.014
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": {
+    "limb": "R",
+    "strike_t": 0.1,
+    "windup_end_t": 0.0,
+    "recovery_start_t": 0.2,
+    "strikes": [
+     {
+      "t": 0.1,
+      "speed_mps": 13.0,
+      "tip_fwd_left_up_m": [
+       0.65,
+       -0.34,
+       0.91
+      ],
+      "tip_dir_fwd_left_up": [
+       0.46,
+       0.89,
+       0.04
+      ]
+     }
+    ],
+    "max_fwd_reach_m": 0.89,
+    "cone_t": 0.3,
+    "cone_bearing_deg": -1.1,
+    "cone_tip_fwd_left_up_m": [
+     0.52,
+     -0.01,
+     1.65
+    ],
+    "cone_speed_mps": 5.7,
+    "in_front": true,
+    "reach_t": 0.133,
+    "reach_fwd_m": 0.88,
+    "reach_bearing_deg": 9.2,
+    "reach_tip_up_m": 1.73,
+    "reach_speed_mps": 10.6,
+    "reach_lockout": false,
+    "travel_at_reach_m": [
+     0.0,
+     0.0
+    ],
+    "tip_speed_max_in_front_mps": 15.9,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     -0.77,
+     -0.62,
+     -0.12
+    ],
+    "travel_at_strike_m": [
+     0.0,
+     0.0
+    ],
+    "travel_at_cone_m": [
+     0.0,
+     0.0
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.0,
+     "sica": 0.0,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "fastest_any_t": 0.1,
+    "design_damage_window_s": [
+     0.1,
+     0.17
+    ],
+    "contact_t": 0.167,
+    "contact_tip_fwd_left_up_m": [
+     0.89,
+     0.31,
+     0.83
+    ]
+   },
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.4
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      0.4
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.14,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.4,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "shield_punch": {
+   "file": "assets/cast/clips/shield_punch.glb",
+   "action": "shield_bash",
+   "weapon_classes": [
+    "sword_shield",
+    "curved_shield",
+    "spear_shield"
+   ],
+   "seconds": 0.7,
+   "fps": 30,
+   "frames": 22,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.831,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0008
+     ],
+     [
+      0.0,
+      0.004
+     ],
+     [
+      0.0,
+      0.0101
+     ],
+     [
+      0.0,
+      0.0197
+     ],
+     [
+      0.0,
+      0.0325
+     ],
+     [
+      0.0,
+      0.0478
+     ],
+     [
+      0.0,
+      0.0641
+     ],
+     [
+      0.0,
+      0.0797
+     ],
+     [
+      0.0,
+      0.0928
+     ],
+     [
+      0.0,
+      0.1019
+     ],
+     [
+      0.0,
+      0.106
+     ],
+     [
+      0.0,
+      0.1047
+     ],
+     [
+      0.0,
+      0.0985
+     ],
+     [
+      0.0,
+      0.0882
+     ],
+     [
+      0.0,
+      0.0751
+     ],
+     [
+      0.0,
+      0.0605
+     ],
+     [
+      0.0,
+      0.0457
+     ],
+     [
+      0.0,
+      0.0316
+     ],
+     [
+      0.0,
+      0.0191
+     ],
+     [
+      0.0,
+      0.0085
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "total_m": [
+     0.0,
+     0.0
+    ],
+    "peak_m": 0.106
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": {
+    "limb": "L",
+    "strike_t": 0.267,
+    "windup_end_t": 0.133,
+    "recovery_start_t": 0.333,
+    "strikes": [
+     {
+      "t": 0.267,
+      "speed_mps": 1.3,
+      "tip_fwd_left_up_m": [
+       0.5,
+       -0.01,
+       0.19
+      ],
+      "tip_dir_fwd_left_up": [
+       0.82,
+       -0.21,
+       0.53
+      ]
+     }
+    ],
+    "max_fwd_reach_m": 0.52,
+    "cone_t": 0.2,
+    "cone_bearing_deg": 0.2,
+    "cone_tip_fwd_left_up_m": [
+     0.38,
+     0.0,
+     1.0
+    ],
+    "cone_speed_mps": 1.8,
+    "in_front": true,
+    "reach_t": 0.3,
+    "reach_fwd_m": 0.59,
+    "reach_bearing_deg": -2.2,
+    "reach_tip_up_m": 1.03,
+    "reach_speed_mps": 0.6,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.0,
+     0.093
+    ],
+    "tip_speed_max_in_front_mps": 2.6,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     0.93,
+     -0.18,
+     0.32
+    ],
+    "travel_at_strike_m": [
+     0.0,
+     0.08
+    ],
+    "travel_at_cone_m": [
+     0.0,
+     0.048
+    ],
+    "start_offset_1p5x_s": {
+     "gladius": 0.0,
+     "sica": 0.0,
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "fastest_any_t": 0.267,
+    "design_damage_window_s": [
+     0.26,
+     0.34
+    ],
+    "contact_t": 0.3,
+    "contact_tip_fwd_left_up_m": [
+     0.52,
+     -0.01,
+     0.2
+    ]
+   },
+   "foot_plants": {
+    "left": [
+     [
+      0.267,
+      0.433
+     ],
+     [
+      0.633,
+      0.7
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      0.7
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.267,
+      0.633
+     ],
+     "lift": [
+      0.433
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.14,
+   "loop_close_fix_deg": 0.0,
+   "kb": 27.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "guard_2h_polearm": {
+   "file": "assets/cast/clips/guard_2h_polearm.glb",
+   "action": "guard_idle",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 2.0,
+   "fps": 30,
+   "frames": 61,
+   "loop": true,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.985,
+    0.989
+   ],
+   "root_motion": {
+    "applied": false,
+    "peak_m": 0.0
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      2.0
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      2.0
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": true
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.1,
+   "loop_close_fix_deg": 1.01,
+   "kb": 27.1,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "great sword idle (gs_guard_idle) legs/torso, animated; arms re-posed on a levelled trident",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "thrust_2h_polearm": {
+   "file": "assets/cast/clips/thrust_2h_polearm.glb",
+   "action": "attack_thrust_2h",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 1.0,
+   "fps": 30,
+   "frames": 31,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.914,
+    0.986
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.0027
+     ],
+     [
+      0.0,
+      -0.0042
+     ],
+     [
+      0.0,
+      -0.0036
+     ],
+     [
+      0.0,
+      0.0002
+     ],
+     [
+      0.0,
+      0.0079
+     ],
+     [
+      0.0,
+      0.0202
+     ],
+     [
+      0.0,
+      0.0373
+     ],
+     [
+      0.0,
+      0.0586
+     ],
+     [
+      0.0,
+      0.0831
+     ],
+     [
+      0.0,
+      0.1091
+     ],
+     [
+      0.0,
+      0.1349
+     ],
+     [
+      0.0,
+      0.1586
+     ],
+     [
+      0.0,
+      0.1783
+     ],
+     [
+      0.0,
+      0.1929
+     ],
+     [
+      0.0,
+      0.2014
+     ],
+     [
+      0.0,
+      0.2036
+     ],
+     [
+      0.0,
+      0.1995
+     ],
+     [
+      0.0,
+      0.1898
+     ],
+     [
+      0.0,
+      0.1751
+     ],
+     [
+      0.0,
+      0.1566
+     ],
+     [
+      0.0,
+      0.1355
+     ],
+     [
+      0.0,
+      0.1134
+     ],
+     [
+      0.0,
+      0.0915
+     ],
+     [
+      0.0,
+      0.071
+     ],
+     [
+      0.0,
+      0.0528
+     ],
+     [
+      0.0,
+      0.0372
+     ],
+     [
+      0.0,
+      0.0244
+     ],
+     [
+      0.0,
+      0.0141
+     ],
+     [
+      0.0,
+      0.0061
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "total_m": [
+     0.0,
+     0.0
+    ],
+    "peak_m": 0.204
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": {
+    "limb": "R",
+    "strike_t": 0.4,
+    "windup_end_t": 0.267,
+    "recovery_start_t": 0.467,
+    "strikes": [
+     {
+      "t": 0.4,
+      "speed_mps": 6.4,
+      "tip_fwd_left_up_m": [
+       2.21,
+       0.06,
+       0.35
+      ],
+      "tip_dir_fwd_left_up": [
+       0.99,
+       0.11,
+       -0.02
+      ]
+     }
+    ],
+    "max_fwd_reach_m": 2.39,
+    "cone_t": 0.3,
+    "cone_bearing_deg": -0.2,
+    "cone_tip_fwd_left_up_m": [
+     1.6,
+     -0.01,
+     1.28
+    ],
+    "cone_speed_mps": 3.5,
+    "in_front": true,
+    "reach_t": 0.5,
+    "reach_fwd_m": 2.43,
+    "reach_bearing_deg": 1.8,
+    "reach_tip_up_m": 1.26,
+    "reach_speed_mps": 0.0,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.0,
+     0.201
+    ],
+    "tip_speed_max_in_front_mps": 8.0,
+    "side": "straight",
+    "side_dir_fwd_left_up": [
+     0.99,
+     0.11,
+     -0.0
+    ],
+    "travel_at_strike_m": [
+     0.0,
+     0.159
+    ],
+    "travel_at_cone_m": [
+     0.0,
+     0.083
+    ],
+    "start_offset_1p5x_s": {
+     "trident": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "fastest_any_t": 0.4,
+    "design_damage_window_s": [
+     0.38,
+     0.48
+    ],
+    "contact_t": 0.433,
+    "contact_tip_fwd_left_up_m": [
+     2.37,
+     0.08,
+     0.34
+    ],
+    "tip_len_m": 1.8,
+    "tip_along": "pinky->index"
+   },
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.3,
+      0.6
+     ],
+     [
+      0.867,
+      1.0
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3,
+      0.867
+     ],
+     "lift": [
+      0.067,
+      0.6
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.1,
+   "loop_close_fix_deg": 0.0,
+   "kb": 29.7,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "great sword idle frame 0 legs/torso (= guard_2h_polearm frame 0)",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "thrust_spear_overhand": {
+   "file": "assets/cast/clips/thrust_spear_overhand.glb",
+   "action": "attack_thrust_overhand",
+   "weapon_classes": [
+    "spear_shield"
+   ],
+   "seconds": 1.0,
+   "fps": 30,
+   "frames": 31,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.816,
+    0.881
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0001,
+      -0.0036
+     ],
+     [
+      0.0002,
+      -0.0069
+     ],
+     [
+      0.0004,
+      -0.0092
+     ],
+     [
+      0.0007,
+      -0.0096
+     ],
+     [
+      0.0013,
+      -0.0073
+     ],
+     [
+      0.0021,
+      -0.0015
+     ],
+     [
+      0.0031,
+      0.0081
+     ],
+     [
+      0.0045,
+      0.0219
+     ],
+     [
+      0.0061,
+      0.0394
+     ],
+     [
+      0.0079,
+      0.0598
+     ],
+     [
+      0.0098,
+      0.0817
+     ],
+     [
+      0.0116,
+      0.1036
+     ],
+     [
+      0.0133,
+      0.1237
+     ],
+     [
+      0.0147,
+      0.1404
+     ],
+     [
+      0.0156,
+      0.1525
+     ],
+     [
+      0.016,
+      0.1592
+     ],
+     [
+      0.0159,
+      0.1602
+     ],
+     [
+      0.0153,
+      0.1559
+     ],
+     [
+      0.0141,
+      0.1467
+     ],
+     [
+      0.0126,
+      0.1337
+     ],
+     [
+      0.0108,
+      0.1178
+     ],
+     [
+      0.0089,
+      0.1005
+     ],
+     [
+      0.007,
+      0.0827
+     ],
+     [
+      0.0053,
+      0.0655
+     ],
+     [
+      0.0037,
+      0.0497
+     ],
+     [
+      0.0025,
+      0.0358
+     ],
+     [
+      0.0015,
+      0.0239
+     ],
+     [
+      0.0008,
+      0.0141
+     ],
+     [
+      0.0003,
+      0.0062
+     ],
+     [
+      0.0,
+      0.0
+     ]
+    ],
+    "total_m": [
+     0.0,
+     0.0
+    ],
+    "peak_m": 0.161
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": {
+    "limb": "R",
+    "strike_t": 0.433,
+    "windup_end_t": 0.333,
+    "recovery_start_t": 0.5,
+    "strikes": [
+     {
+      "t": 0.433,
+      "speed_mps": 7.4,
+      "tip_fwd_left_up_m": [
+       2.3,
+       -0.18,
+       0.45
+      ],
+      "tip_dir_fwd_left_up": [
+       1.0,
+       0.08,
+       -0.05
+      ]
+     }
+    ],
+    "max_fwd_reach_m": 2.58,
+    "cone_t": 0.567,
+    "cone_bearing_deg": -3.3,
+    "cone_tip_fwd_left_up_m": [
+     2.62,
+     -0.15,
+     1.26
+    ],
+    "cone_speed_mps": 0.7,
+    "in_front": true,
+    "reach_t": 0.5,
+    "reach_fwd_m": 2.63,
+    "reach_bearing_deg": -3.5,
+    "reach_tip_up_m": 1.25,
+    "reach_speed_mps": 0.2,
+    "reach_lockout": true,
+    "travel_at_reach_m": [
+     0.016,
+     0.152
+    ],
+    "tip_speed_max_in_front_mps": 11.6,
+    "side": "l2r",
+    "side_dir_fwd_left_up": [
+     -0.61,
+     -0.04,
+     0.79
+    ],
+    "travel_at_strike_m": [
+     0.013,
+     0.124
+    ],
+    "travel_at_cone_m": [
+     0.016,
+     0.16
+    ],
+    "start_offset_1p5x_s": {
+     "hasta": 0.0
+    },
+    "travel_end_m": [
+     0.0,
+     0.0
+    ],
+    "strike_cones": [
+     {
+      "cone_t": 0.1,
+      "cone_bearing_deg": -0.3,
+      "cone_tip_fwd_left_up_m": [
+       1.36,
+       -0.01,
+       2.31
+      ],
+      "cone_speed_mps": 11.0,
+      "in_front": true,
+      "reach_t": 0.2,
+      "reach_fwd_m": 1.77,
+      "reach_bearing_deg": -6.0,
+      "reach_tip_up_m": 1.33,
+      "reach_speed_mps": 7.9,
+      "reach_lockout": false,
+      "travel_at_reach_m": [
+       0.002,
+       -0.002
+      ],
+      "side": "overhead",
+      "travel_at_cone_m": [
+       0.0,
+       -0.009
+      ]
+     },
+     {
+      "cone_t": 0.567,
+      "cone_bearing_deg": -3.3,
+      "cone_tip_fwd_left_up_m": [
+       2.62,
+       -0.15,
+       1.26
+      ],
+      "cone_speed_mps": 0.7,
+      "in_front": true,
+      "reach_t": 0.5,
+      "reach_fwd_m": 2.63,
+      "reach_bearing_deg": -3.5,
+      "reach_tip_up_m": 1.25,
+      "reach_speed_mps": 0.2,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.016,
+       0.152
+      ],
+      "side": "l2r",
+      "travel_at_cone_m": [
+       0.016,
+       0.16
+      ]
+     },
+     {
+      "cone_t": 1.0,
+      "cone_bearing_deg": 1.3,
+      "cone_tip_fwd_left_up_m": [
+       0.76,
+       0.02,
+       2.65
+      ],
+      "cone_speed_mps": 1.4,
+      "in_front": true,
+      "reach_t": 0.567,
+      "reach_fwd_m": 2.62,
+      "reach_bearing_deg": -3.3,
+      "reach_tip_up_m": 1.26,
+      "reach_speed_mps": 0.7,
+      "reach_lockout": true,
+      "travel_at_reach_m": [
+       0.016,
+       0.16
+      ],
+      "side": "r2l",
+      "travel_at_cone_m": [
+       0.0,
+       0.0
+      ]
+     }
+    ],
+    "fastest_any_t": 0.133,
+    "design_damage_window_s": [
+     0.4,
+     0.5
+    ],
+    "contact_t": 0.467,
+    "contact_tip_fwd_left_up_m": [
+     2.55,
+     -0.16,
+     0.43
+    ],
+    "tip_len_m": 2.0,
+    "tip_along": "pinky->index"
+   },
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.1
+     ],
+     [
+      0.333,
+      0.633
+     ],
+     [
+      0.867,
+      1.0
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      1.0
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.333,
+      0.867
+     ],
+     "lift": [
+      0.1,
+      0.633
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [],
+     "lift": [],
+     "planted_whole_clip": true
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": -0.0,
+   "first_last_pose_delta_deg": 0.14,
+   "loop_close_fix_deg": 0.0,
+   "kb": 29.9,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
   }
  }
 }

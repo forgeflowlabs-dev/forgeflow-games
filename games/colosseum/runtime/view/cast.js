@@ -1,0 +1,1777 @@
+// Colosseum — the NEW CAST: eleven Mixamo-rigged gladiator bodies driven by
+// shared in-place mocap clips (assets/cast, tools/cast/README.md).
+//
+// Behind a switch: the URL parameter ?cast=new turns it on, ?cast=old (or no
+// parameter) keeps the old Meshy cast exactly as it was. Nothing in this file
+// runs for the old cast except the three one-line hooks in view/bout.js and
+// the loader hook in boot.js, all of which return at once when the switch is
+// off.
+//
+// What is here:
+//   1. LOADING   body + only the clips the fighter's weapon class needs, cached
+//                across fighters, bound by exact bone name (absent-bone tracks
+//                dropped, the hips track scaled per body), revision-stamped URLs.
+//   2. CastActor the animation driver. Same surface the bout view uses on the
+//                old Actor (play / playOnce / clipDuration / hasClip / update /
+//                die / oneShotLeft / triumph / dispose / pos / facing / root /
+//                model ...) plus drive(fighter, dt), which reads the sim's own
+//                fighter state and picks real clips: guard and relaxed idles,
+//                a velocity-matched locomotion blend, one clip per attack
+//                direction timed to the sim's damage tick, block raise / hold /
+//                jolt / lower, parry, quick-steps, hit reactions by side and
+//                strength, deaths that lie on the sand, a victory.
+//   3. KIT       sword in a closed right fist under the guard, shield strapped
+//                to the left forearm, spear / trident / second sword, helmets
+//                from assets/props/helmets — all solved from each body's bind
+//                pose, never from fixed Euler angles.
+//
+// The sim is not touched: everything is read from the Fighter the bout view
+// already holds (phase, attackDir, vx/vz, blocking, swingSeq ...) and from the
+// combat events the bout view already receives.
+
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { makeGladius, makeScutum, makeTrident } from "./actors.js";
+import { makeWeapon } from "./props.js";
+import { PHASE, FEEL } from "../sim/combat.js";
+import { clamp, dampAngle, angleDelta } from "../core/util.js";
+
+// ---------------------------------------------------------------------------
+// The switch
+// ---------------------------------------------------------------------------
+
+/** Bump when anything under assets/cast is rebuilt in a way a size/duration
+ *  stamp would not catch. Every body / clip / helmet URL carries it. */
+export const CAST_REV = 1;
+
+const _param = (typeof location !== "undefined" && location.search)
+  ? new URLSearchParams(location.search).get("cast") : null;
+
+/** Live state of the switch; boot exposes it as window.__FFG3D__.cast. */
+export const CAST = {
+  mode: _param === "new" ? "new" : "old",   // DEFAULT OLD until the lead flips it
+  requested: _param,
+  rev: CAST_REV,
+  ready: false,
+  bodies: [],            // slugs loaded
+  classes: [],           // weapon classes whose clips are loaded
+  clips: 0,              // clip files loaded
+  standIns: {},          // slot -> stand-in clip in use because the real one has not landed
+  fallbacks: [],         // fighters that fell back (body or class), with the reason
+  oldPath: [],           // roster entries still on old assets under ?cast=new, with the reason
+  errors: [],
+  actors: () => [..._LIVE].map((a) => a.debug()),
+};
+
+export const castIsNew = () => CAST.mode === "new";
+
+/** Test hook: flip the switch at runtime (takes effect at the next bout). */
+export function setCastMode(m) { CAST.mode = m === "new" ? "new" : "old"; return CAST.mode; }
+
+const _LIVE = new Set();
+
+// ---------------------------------------------------------------------------
+// Loading
+// ---------------------------------------------------------------------------
+
+const loader = new GLTFLoader();
+const draco = new DRACOLoader();
+draco.setDecoderPath("assets/vendor/three/examples/jsm/libs/draco/");
+draco.setDecoderConfig({ type: "js" });
+loader.setDRACOLoader(draco);
+
+const _glb = new Map();
+function loadGLB(url) {
+  if (!_glb.has(url)) _glb.set(url, new Promise((res, rej) => loader.load(url, res, undefined, rej)));
+  return _glb.get(url);
+}
+
+let _data = null;       // { manifest, bodies, helmets, moves }
+let _dataP = null;
+function loadData() {
+  if (_dataP) return _dataP;
+  // no-cache: the three index files are always revalidated, and every binary
+  // URL below is stamped from their contents, so a rebuilt clip or body can
+  // never be served stale against a fresh manifest.
+  const j = (u) => fetch(u, { cache: "no-cache" }).then((r) => { if (!r.ok) throw new Error(`${u} ${r.status}`); return r.json(); });
+  _dataP = Promise.all([
+    j("assets/cast/clips/manifest.json"),
+    j("assets/cast/bodies.json"),
+    j("assets/props/helmets/helmets.json").catch(() => null),
+    import("../data/moves.js").catch((e) => { console.warn("[cast] moves.js not loaded:", e && e.message); return null; }),
+  ]).then(([manifest, bodies, helmets, moves]) => {
+    _data = { manifest, bodies, helmets, moves };
+    return _data;
+  });
+  return _dataP;
+}
+
+const stamp = (...parts) => `r=${CAST_REV}.${parts.map((p) => String(p).replace(/[^0-9a-zA-Z]/g, "")).join(".")}`;
+
+const RAW = new Map();          // clip name -> THREE.AnimationClip as loaded
+const LIBS = new Map();         // body slug -> lib
+const HELMS = new Map();        // helmet name -> gltf scene
+
+const LOWER = new Set([
+  "mixamorigHips",
+  "mixamorigLeftUpLeg", "mixamorigLeftLeg", "mixamorigLeftFoot", "mixamorigLeftToeBase", "mixamorigLeftToe_End",
+  "mixamorigRightUpLeg", "mixamorigRightLeg", "mixamorigRightFoot", "mixamorigRightToeBase", "mixamorigRightToe_End",
+]);
+
+async function loadClip(name) {
+  if (RAW.has(name)) return RAW.get(name);
+  const rec = _data.manifest.clips[name];
+  if (!rec) return null;
+  try {
+    const g = await loadGLB(`${rec.file}?${stamp(rec.frames, rec.kb, rec.seconds)}`);
+    const clip = g.animations && g.animations[0];
+    if (!clip) throw new Error("no animation in " + rec.file);
+    // SHORTEST-ARC KEYS. Each track is its own quaternion stream; make the
+    // first key of every track lie in the same hemisphere as the body's rest
+    // rotation is not needed (the mixer blends with sign checks), nothing to do.
+    RAW.set(name, clip);
+    CAST.clips = RAW.size;
+    return clip;
+  } catch (e) {
+    CAST.errors.push(`clip ${name}: ${e && e.message}`);
+    console.warn(`[cast] clip '${name}' failed to load:`, e && e.message);
+    RAW.set(name, null);
+    return null;
+  }
+}
+
+async function loadBody(slug) {
+  if (LIBS.has(slug)) return LIBS.get(slug);
+  const info = _data.bodies.bodies[slug];
+  if (!info) return null;
+  const p = (async () => {
+    const g = await loadGLB(`${info.file}?${stamp(info.kb, info.triangles, info.built || "")}`);
+    const scene = g.scene;
+    let mesh = null;
+    scene.traverse((o) => {
+      if (o.isLight) return;
+      if (o.isSkinnedMesh) {
+        mesh = o;
+        o.castShadow = true; o.receiveShadow = true;
+        // Skinned bounds come from the bind (T) pose; a lunging or dead body
+        // leaves them, and a culled fighter is a vanished fighter.
+        o.frustumCulled = false;
+      }
+    });
+    if (!mesh) throw new Error("no skinned mesh in " + info.file);
+    const sk = mesh.skeleton;
+    const boneNames = new Set(sk.bones.map((b) => b.name));
+    // Bind (T-pose) world matrix of every bone: inverse of the skin's
+    // inverse bind matrix. Every attachment below is solved in this frame.
+    const bindWorld = new Map();
+    sk.bones.forEach((b, i) => bindWorld.set(b.name, new THREE.Matrix4().copy(sk.boneInverses[i]).invert()));
+    const lib = {
+      slug, info, scene, mesh, boneNames, bindWorld,
+      hipsScale: info.hips_height_m / (_data.manifest.hips_ref_height_m || 1.0427),
+      bound: new Map(),          // clip name -> { U, L, U2, L2, duration }
+      lift: new Map(),           // guard clip -> constant standing lift (m)
+      deathLift: new Map(),      // death clip -> lift that rests the corpse on the sand
+      geoHelm: new Map(),        // helmet key -> geometry with the hidden scalp triangles dropped
+      foot: footVerts(mesh),
+      hand: handVerts(mesh),
+    };
+    return lib;
+  })().catch((e) => {
+    CAST.errors.push(`body ${slug}: ${e && e.message}`);
+    console.warn(`[cast] body '${slug}' failed to load:`, e && e.message);
+    return null;
+  });
+  LIBS.set(slug, p);
+  const lib = await p;
+  LIBS.set(slug, lib);
+  if (lib && !CAST.bodies.includes(slug)) CAST.bodies.push(slug);
+  return lib;
+}
+
+/** Vertex index lists (subsampled) of each foot, by dominant skin weight. */
+function footVerts(mesh) {
+  const geo = mesh.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const names = mesh.skeleton.bones.map((b) => b.name);
+  const side = (re) => new Set(names.map((n, i) => (re.test(n) ? i : -1)).filter((i) => i >= 0));
+  const L = side(/^mixamorigLeft(Foot|ToeBase|Toe_End)$/), R = side(/^mixamorigRight(Foot|ToeBase|Toe_End)$/);
+  const left = [], right = [];
+  for (let v = 0; v < si.count; v++) {
+    let wl = 0, wr = 0;
+    for (let k = 0; k < 4; k++) {
+      const b = si.getComponent(v, k), w = sw.getComponent(v, k);
+      if (L.has(b)) wl += w; else if (R.has(b)) wr += w;
+    }
+    if (wl >= 0.5) left.push(v); else if (wr >= 0.5) right.push(v);
+  }
+  const thin = (a, n) => { if (a.length <= n) return a; const s = a.length / n, o = []; for (let i = 0; i < n; i++) o.push(a[Math.floor(i * s)]); return o; };
+  return { left: thin(left, 220), right: thin(right, 220) };
+}
+
+/** Vertices dominated by each hand bone (palm and back of the hand). */
+function handVerts(mesh) {
+  const geo = mesh.geometry, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const names = mesh.skeleton.bones.map((b) => b.name);
+  const iR = names.indexOf("mixamorigRightHand"), iL = names.indexOf("mixamorigLeftHand");
+  const right = [], left = [];
+  for (let v = 0; v < si.count; v++) {
+    for (let k = 0; k < 4; k++) {
+      const b = si.getComponent(v, k), w = sw.getComponent(v, k);
+      if (w >= 0.6) { if (b === iR) right.push(v); else if (b === iL) left.push(v); }
+    }
+  }
+  return { right, left };
+}
+
+/** Body-specific copy of a clip, split in two so the legs and the upper body
+ *  can play different things (walk under a raised shield). Tracks whose bone
+ *  this rig does not have are dropped; the hips translation is scaled to the
+ *  body's leg length. */
+function bindClip(lib, name) {
+  let b = lib.bound.get(name);
+  if (b !== undefined) return b;
+  const raw = RAW.get(name);
+  if (!raw) { lib.bound.set(name, null); return null; }
+  const U = [], L = [];
+  for (const tr of raw.tracks) {
+    const dot = tr.name.lastIndexOf(".");
+    const node = tr.name.slice(0, dot);
+    if (!lib.boneNames.has(node)) continue;            // 41- and 33-bone rigs: no such finger
+    let t = tr;
+    if (node === "mixamorigHips" && tr.name.endsWith(".position")) {
+      t = tr.clone();
+      for (let i = 0; i < t.values.length; i++) t.values[i] *= lib.hipsScale;
+    }
+    (LOWER.has(node) ? L : U).push(t);
+  }
+  b = {
+    duration: raw.duration,
+    U: new THREE.AnimationClip(name + "@U", raw.duration, U),
+    L: new THREE.AnimationClip(name + "@L", raw.duration, L),
+    U2: null, L2: null,
+  };
+  lib.bound.set(name, b);
+  return b;
+}
+
+// ---------------------------------------------------------------------------
+// Which clips serve which class
+// ---------------------------------------------------------------------------
+
+/** weapon class -> clip family prefix */
+const FAMILY = {
+  sword_shield: "ss", curved_shield: "ss", spear_shield: "ss",
+  trident_net: "gs", boss_greatblade: "gs",
+  onehand_heavy: "ax", arm_blade: "ax", dual_swords: "ax", rudis: "ax",
+};
+
+/**
+ * ATTACK CLIP PER SIM DIRECTION, per class. The sim's directions today are
+ * high / left / right / thrust (data/weapons.js DIR); RIGHT is a cut that
+ * starts on his right and travels to his left (r2l), LEFT the reverse.
+ * Each entry is a preference list: the first clip the manifest has (and has
+ * not rejected) is used. `event` picks one blow out of a combo take.
+ * HOOKS: thrust_spear_overhand, thrust_2h_polearm, thrust_1h are being
+ * authored — they are listed first and take over the moment they land.
+ */
+const ATTACKS = {
+  ss: {
+    right: ["ss_attack_r2l"],
+    left: ["ss_attack_l2r"],
+    high: ["ss_attack_overhead"],
+    thrust: ["thrust_1h_shield", "ss_attack_lunge"],
+  },
+  spear: {
+    thrust: ["thrust_1h_shield", "ss_attack_lunge"],
+    high: ["thrust_spear_overhand", "ss_attack_overhead"],
+    right: ["ss_attack_r2l"],
+    left: ["ss_attack_l2r"],
+  },
+  trident: {
+    thrust: ["thrust_2h_polearm", "thrust_1h_shield"],
+    high: [{ clip: "gs_attack_combo", event: 0 }],
+    right: ["gs_attack_r2l"],
+    left: ["gs_attack_l2r"],
+  },
+  boss: {
+    thrust: ["thrust_2h_polearm", "gs_attack_spin"],
+    high: [{ clip: "gs_attack_combo", event: 0 }],
+    right: ["gs_attack_r2l"],
+    left: ["gs_attack_l2r"],
+  },
+  ax: {
+    right: ["ax_attack_horizontal"],
+    left: [{ clip: "ax_combo_2", event: 1 }],
+    high: ["ax_attack_downward"],
+    thrust: ["thrust_1h", "thrust_1h_shield", "ax_attack_backhand"],
+  },
+};
+const ATTACK_TABLE = {
+  sword_shield: "ss", curved_shield: "ss", spear_shield: "spear",
+  trident_net: "trident", boss_greatblade: "boss",
+  onehand_heavy: "ax", arm_blade: "ax", dual_swords: "ax", rudis: "ax",
+};
+
+/** Fallback clip per logical slot per family, used when moves.js has no row. */
+const SLOTS = {
+  ss: {
+    idle: "ss_idle_relaxed", guard_idle: "ss_guard_idle",
+    walk_fwd: "ss_walk_fwd", walk_back: "ss_walk_back", strafe_left: "ss_strafe_left", strafe_right: "ss_strafe_right",
+    run: "ss_run_fwd", run_back: "ss_run_back", run_left: "ss_strafe_left_fast", run_right: "ss_strafe_right_fast",
+    turn_left: "ss_turn_left", turn_right: "ss_turn_right",
+    guard_raise: "ss_block_raise", guard_hold: "ss_block_hold", guard_lower: "ss_block_lower", guard_hit: "ss_block_hit",
+    hit_light: "ss_hit_light", hit_heavy: "ss_hit_heavy",
+    death_back: "ss_death_back", death_fwd: "ss_death_fwd",
+  },
+  gs: {
+    idle: "gs_idle_relaxed", guard_idle: "gs_guard_idle",
+    walk_fwd: "gs_walk_fwd", walk_back: "gs_walk_back", strafe_left: "gs_strafe_left", strafe_right: "gs_strafe_right",
+    run: "gs_run_fwd", run_back: "gs_run_back", run_left: "gs_strafe_left_fast", run_right: "gs_strafe_right_fast",
+    turn_left: "gs_turn_left", turn_right: "gs_turn_right",
+    guard_raise: "gs_block_raise", guard_hold: "gs_block_hold", guard_lower: "gs_block_lower", guard_hit: "gs_block_hit",
+    hit_light: "gs_hit_head", hit_heavy: "gs_hit_gut",
+    death_back: "gs_death_back", death_fwd: "gs_death_fwd",
+  },
+  ax: {
+    // The axe pack has no relaxed idle; the sword-and-shield one (arms down)
+    // reads better away from an enemy than the arms-wide axe guard.
+    idle: "ss_idle_relaxed", guard_idle: "ax_guard_idle",
+    walk_fwd: "ax_walk_fwd", walk_back: "ax_walk_back", strafe_left: "ax_strafe_left", strafe_right: "ax_strafe_right",
+    run: "ax_run_fwd", run_back: "ax_run_back", run_left: "ss_strafe_left_fast", run_right: "ss_strafe_right_fast",
+    turn_left: "ax_turn_left", turn_right: "ax_turn_right",
+    guard_raise: null, guard_hold: "ax_block_hold", guard_lower: null, guard_hit: "ax_block_hit",
+    hit_light: "ss_hit_light", hit_heavy: "hit_gut",
+    death_back: "ss_death_back", death_fwd: "ss_death_fwd",
+  },
+  any: {
+    hit_from_left: "hit_from_left", hit_from_right: "hit_from_right", stagger: "hit_gut", guard_break: "ax_block_hit",
+    parry: "parry_beat", taunt: "taunt_battlecry", salute: "taunt_chest_thump",
+    step_left: "step_left", step_right: "step_right", step_back: "step_back", step_in: "step_in",
+    net_cast: "shield_punch",
+    fist: "ss_guard_idle",     // the closed-fist finger pose is read from this clip's first key
+  },
+};
+/** Stand-ins for a slot whose own clip is not on disk yet. */
+const STAND_INS = {
+  parry: ["guard_raise", "guard_hit"],
+  step_left: ["run_left", "strafe_left"], step_right: ["run_right", "strafe_right"],
+  step_back: ["run_back", "walk_back"], step_in: ["run", "walk_fwd"],
+  salute: ["taunt"], net_cast: [],
+};
+/** Slots read from moves.js when it has them (same slot names there). */
+const MOVE_SLOTS = [
+  "idle", "guard_idle", "walk_fwd", "walk_back", "strafe_left", "strafe_right", "run",
+  "turn_left", "turn_right", "guard_raise", "guard_hold", "guard_lower", "guard_hit",
+  "hit_light", "hit_heavy", "hit_from_left", "hit_from_right", "stagger", "guard_break",
+  "death_back", "death_fwd", "taunt", "parry", "step_left", "step_right", "step_back", "step_in",
+];
+
+const has = (name) => !!(name && _data.manifest.clips[name] && !_data.manifest.clips[name].rejected_load);
+
+/** Resolve every slot of a weapon class to a clip that exists. Cached. */
+const SETS = new Map();
+function classSet(cls) {
+  if (SETS.has(cls)) return SETS.get(cls);
+  const fam = FAMILY[cls] || "ss";
+  const man = _data.manifest.clips;
+  const mv = _data.moves && _data.moves.MOVE_SETS && _data.moves.MOVE_SETS[cls] ? _data.moves.MOVE_SETS[cls].moves : null;
+  const slot = {};
+  const base = { ...SLOTS.any, ...SLOTS[fam] };
+  for (const k of Object.keys(base)) slot[k] = has(base[k]) ? base[k] : null;
+  if (mv) {
+    for (const k of MOVE_SLOTS) {
+      const row = mv[k];
+      if (!row || !row.clip) continue;
+      // The table may still say "missing" for a clip that has since landed:
+      // the manifest on disk is the truth.
+      if (has(row.clip)) slot[k] = row.clip;
+      else if (!slot[k] && has(row.standIn)) slot[k] = row.standIn;
+    }
+  }
+  if (fam === "ax" && has("ss_idle_relaxed")) slot.idle = "ss_idle_relaxed";
+  for (const k of Object.keys(STAND_INS)) {
+    if (slot[k]) continue;
+    for (const alt of STAND_INS[k]) if (slot[alt]) { slot[k] = slot[alt]; CAST.standIns[`${cls}.${k}`] = slot[alt]; break; }
+  }
+  for (const k of Object.keys(slot)) if (!slot[k]) delete slot[k];
+
+  // attacks ---------------------------------------------------------------
+  const attacks = {};
+  const table = ATTACKS[ATTACK_TABLE[cls] || "ss"];
+  for (const dir of Object.keys(table)) {
+    let pick = null, first = true;
+    for (const c of table[dir]) {
+      const name = typeof c === "string" ? c : c.clip, ev = typeof c === "string" ? null : c.event;
+      const rec = man[name];
+      if (rec && rec.strike && !rec.rejected) { pick = attackSpec(name, rec, ev); break; }
+      first = false;
+    }
+    if (pick) {
+      attacks[dir] = pick;
+      if (!first) CAST.standIns[`${cls}.attack_${dir}`] = pick.name;
+    }
+  }
+  const set = { cls, fam, slot, attacks, names: null };
+  const names = new Set(Object.values(slot));
+  for (const a of Object.values(attacks)) names.add(a.name);
+  set.names = [...names];
+  SETS.set(cls, set);
+  return set;
+}
+
+/** Timing of one blow, from the manifest's measured strike data. */
+function attackSpec(name, rec, ev) {
+  const s = rec.strike;
+  let dmgT, side, minStart = 0, recEnd, swingT;
+  if (ev !== null && s.strike_cones && s.strike_cones[ev]) {
+    const c = s.strike_cones[ev], prev = ev > 0 ? s.strike_cones[ev - 1] : null, next = s.strike_cones[ev + 1] || null;
+    dmgT = c.reach_t != null ? c.reach_t : c.cone_t;
+    side = c.side;
+    if (prev) minStart = (prev.reach_t != null ? prev.reach_t : prev.cone_t) + 0.30;
+    const nextT = next ? (next.reach_t != null ? next.reach_t : next.cone_t) : rec.seconds + 0.55;
+    recEnd = Math.min(dmgT + 0.5, nextT - 0.55, rec.seconds - 0.1);
+    swingT = Math.max(minStart, dmgT - 0.2);
+  } else {
+    // reach_t = the blade's furthest reach toward a man dead ahead while it is
+    // still cutting (the moves lane's damage frame); cone_t (tip closest to
+    // dead ahead) when a clip has no reach frame.
+    dmgT = s.reach_t != null ? s.reach_t : s.cone_t;
+    side = s.side;
+    recEnd = Math.min(rec.seconds - 0.15, Math.max((s.recovery_start_t || dmgT) + 0.30, dmgT + 0.45));
+    swingT = s.windup_end_t != null ? s.windup_end_t : Math.max(0, dmgT - 0.2);
+  }
+  return { name, dmgT, side, minStart, recEnd: Math.max(recEnd, dmgT + 0.15), swingT, seconds: rec.seconds, authored: !!rec.authored };
+}
+
+/** Weapon class for a fighter, from what he actually holds. */
+export function castClassFor(f) {
+  const w = f.weaponId, sh = f.shieldId && f.shieldId !== "none";
+  if (w === "trident") return "trident_net";
+  if (w === "hasta" || w === "contus") return "spear_shield";
+  if (w === "dimachaerus") return "dual_swords";
+  if (f.armaturaId === "minotaur") return "boss_greatblade";
+  if (sh) return w === "sica" ? "curved_shield" : "sword_shield";
+  if (w === "rudis") return "rudis";
+  if (f.armaturaId === "scissor") return "arm_blade";
+  return "onehand_heavy";
+}
+
+/** Body slug for a fighter: his armatura's own body, else the murmillo. */
+function slugFor(f) {
+  const id = f.armaturaId;
+  if (id && _data && _data.bodies.bodies[id]) return id;
+  return "murmillo";
+}
+
+/**
+ * Load everything a card needs before anyone is spawned. `specs` is a list of
+ * { armaturaId, weaponId, shieldId } (the shape of a sim Fighter).
+ */
+export async function ensureCastSpecs(specs) {
+  await loadData();
+  const jobs = [];
+  const classes = new Set(), slugs = new Set();
+  for (const s of specs) { slugs.add(slugFor(s)); classes.add(castClassFor(s)); }
+  for (const slug of slugs) jobs.push(loadBody(slug));
+  const names = new Set();
+  for (const cls of classes) for (const n of classSet(cls).names) names.add(n);
+  for (const n of names) jobs.push(loadClip(n));
+  if (_data.helmets) {
+    for (const slug of slugs) {
+      const h = helmetFor(slug);
+      if (h && !HELMS.has(h.name)) {
+        HELMS.set(h.name, null);
+        const rec = _data.helmets.helmets[h.name];
+        jobs.push(loadGLB(`${rec.file}?${stamp(rec.kb, rec.triangles)}`).then((g) => {
+          g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+          HELMS.set(h.name, g.scene);
+        }).catch((e) => { CAST.errors.push(`helmet ${h.name}: ${e && e.message}`); }));
+      }
+    }
+  }
+  await Promise.all(jobs);
+  for (const cls of classes) if (!CAST.classes.includes(cls)) CAST.classes.push(cls);
+  CAST.ready = true;
+  return CAST;
+}
+
+/**
+ * boot.js hook: load the new cast for a match (no-op under ?cast=old).
+ * The card's bodies come from match.requiredBodies(); each opponent armatura
+ * fights with its roster loadout, the player with what he has equipped.
+ */
+export async function ensureCast(match, ARMATURAE = null) {
+  if (!castIsNew() || !match) return null;
+  try {
+    await loadData();
+    const A = ARMATURAE || (await import("../data/weapons.js")).ARMATURAE;
+    const specs = [];
+    for (const id of match.requiredBodies()) {
+      const a = A[id];
+      specs.push({ armaturaId: id, weaponId: a ? a.weapon : "gladius", shieldId: a ? a.shield : "none" });
+    }
+    // The player: his armatura body with what he actually carries (the
+    // training bout issues a rudis and no shield — match.js _makePlayer).
+    const inv = match.inv;
+    if (inv && inv.loadout) {
+      const lw = inv.loadout();
+      const arm = inv.matchedArmatura ? inv.matchedArmatura() : null;
+      const training = match.def && match.def.type === "paegniarius";
+      specs.push({ armaturaId: arm ? arm.id : "murmillo", weaponId: training ? "rudis" : lw.weapon, shieldId: training ? "none" : lw.shield });
+    }
+    // The tutor fights with a rudis and has no body of his own yet.
+    if (match.def && match.def.type === "paegniarius") specs.push({ armaturaId: "paegniarius", weaponId: "rudis", shieldId: "none" });
+    return await ensureCastSpecs(specs);
+  } catch (e) {
+    CAST.errors.push(`ensureCast: ${e && e.message}`);
+    console.warn("[cast] load failed — the bout falls back to the old cast:", e && e.message);
+    return null;
+  }
+}
+
+/**
+ * boot.js hook: which OLD armatura bodies still have to be loaded. Unchanged
+ * under ?cast=old. Under ?cast=new only the joust's rider (the old eques body
+ * seated on the horse: no riding clip exists for the new cast) and the
+ * universal fallback are needed.
+ */
+export function castOldBodies(ids, def) {
+  if (!castIsNew()) return ids;
+  return def && def.type === "joust" ? ids.filter((id) => id === "eques") : [];
+}
+
+// ---------------------------------------------------------------------------
+// Kit
+// ---------------------------------------------------------------------------
+
+/** One more armoury stand-in: the same galea on every helmet wearer until
+ *  the six other helmets are generated (tools/cast/progress_helmets.md). */
+const HELMET_STANDIN = true;
+
+function helmetFor(slug) {
+  const J = _data && _data.helmets;
+  if (!J || !J.helmets) return null;
+  const own = J.fits && J.fits[slug];
+  if (own && own.local && J.helmets[own.helmet]) return { name: own.helmet, fit: own, standIn: false };
+  if (HELMET_STANDIN) {
+    for (const name of Object.keys(J.helmets)) {
+      const pf = J["proof_fits_" + name] && J["proof_fits_" + name][slug];
+      if (pf && pf.local) return { name, fit: pf, standIn: true };
+    }
+  }
+  return null;
+}
+
+const bindPos = (lib, name) => { const m = lib.bindWorld.get(name); return m ? new THREE.Vector3().setFromMatrixPosition(m) : null; };
+
+/**
+ * A fist's grip frame, solved in the bind (T) pose: arms along +-X, palms
+ * down, thumbs forward (+Z). Grip point = hand joint + 0.075 m toward the
+ * fingers + 0.028 m palm-side; blade (+Y of the weapon) = the knuckle line
+ * Pinky1 -> Index1 (rigs with no pinky: +Z); cutting edge (+X) = toward the
+ * fingertips. Returns the holder's local matrix under the hand bone.
+ */
+function solveGrip(lib, side) {
+  const hn = `mixamorig${side}Hand`;
+  const H = bindPos(lib, hn);
+  if (!H) return null;
+  const ref = bindPos(lib, `${hn}Middle1`) || bindPos(lib, `${hn}Index1`);
+  const along = ref ? ref.clone().sub(H).normalize() : new THREE.Vector3(side === "Right" ? -1 : 1, 0, 0);
+  const i1 = bindPos(lib, `${hn}Index1`), p1 = bindPos(lib, `${hn}Pinky1`);
+  const blade = (i1 && p1) ? i1.clone().sub(p1) : new THREE.Vector3(0, 0, 1);
+  blade.addScaledVector(along, -blade.dot(along)).normalize();
+  const palm = new THREE.Vector3().crossVectors(along, blade).normalize();
+  if (palm.y > 0) palm.negate();                       // the palm faces DOWN in the T-pose
+  const pos = H.clone().addScaledVector(along, 0.075).addScaledVector(palm, 0.028);
+  const x = along.clone(), y = blade.clone(), z = new THREE.Vector3().crossVectors(x, y).normalize();
+  const world = new THREE.Matrix4().makeBasis(x, y, z).setPosition(pos);
+  return { bone: hn, local: new THREE.Matrix4().copy(lib.bindWorld.get(hn)).invert().multiply(world), palmWorld: pos };
+}
+
+/** Shield frame on the left forearm: centred 55 % along forearm -> hand,
+ *  0.075 m out of the back of the forearm; face normal (+Z) = the back of the
+ *  forearm, long axis (+Y) = the thumb side. */
+function solveShield(lib) {
+  const F = bindPos(lib, "mixamorigLeftForeArm"), Hh = bindPos(lib, "mixamorigLeftHand");
+  if (!F || !Hh) return null;
+  const along = Hh.clone().sub(F).normalize();
+  const back = new THREE.Vector3(0, 1, 0).addScaledVector(along, -along.y).normalize();
+  const up = new THREE.Vector3(0, 0, 1); up.addScaledVector(along, -up.dot(along)).addScaledVector(back, -up.dot(back)).normalize();
+  const pos = F.clone().lerp(Hh, 0.55).addScaledVector(back, 0.075);
+  const x = new THREE.Vector3().crossVectors(up, back).normalize();
+  const world = new THREE.Matrix4().makeBasis(x, up, back).setPosition(pos);
+  return { bone: "mixamorigLeftForeArm", local: new THREE.Matrix4().copy(lib.bindWorld.get("mixamorigLeftForeArm")).invert().multiply(world) };
+}
+
+const SPEAR_MAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.5, name: "cast_spear" });
+function tint(geo, hex) {
+  const g = geo.index ? geo.toNonIndexed() : geo;
+  const n = g.attributes.position.count, c = new THREE.Color(hex), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b; }
+  g.setAttribute("color", new THREE.BufferAttribute(col, 3));
+  for (const k of Object.keys(g.attributes)) if (!["position", "normal", "uv", "color"].includes(k)) g.deleteAttribute(k);
+  return g;
+}
+/** A hasta: 2.0 m ash shaft, leaf head, butt spike; gripped a third up. One
+ *  draw call. (The old cast showed the trident mesh for every spear.) */
+function makeHasta() {
+  const parts = [];
+  const shaft = new THREE.CylinderGeometry(0.016, 0.019, 1.95, 8); shaft.translate(0, 0.325, 0);   // -0.65 .. +1.30
+  parts.push(tint(shaft, 0x5a3f27));
+  const socket = new THREE.CylinderGeometry(0.02, 0.018, 0.09, 8); socket.translate(0, 1.32, 0);
+  parts.push(tint(socket, 0xc9ced6));
+  const leaf = new THREE.ConeGeometry(0.042, 0.30, 4); leaf.scale(1, 1, 0.28); leaf.translate(0, 1.51, 0);
+  parts.push(tint(leaf, 0xc9ced6));
+  const butt = new THREE.ConeGeometry(0.018, 0.10, 6); butt.rotateX(Math.PI); butt.translate(0, -0.70, 0);
+  parts.push(tint(butt, 0xb08d46));
+  const m = new THREE.Mesh(mergeGeometries(parts, false), SPEAR_MAT);
+  parts.forEach((p) => p.dispose());
+  m.castShadow = true;
+  return m;
+}
+
+const _gripShift = new Map();
+/**
+ * Seat a sword in the fist UNDER THE GUARD. props.js puts the grip origin
+ * 0.06 L above the pommel — on the ornate props that is the pommel itself, so
+ * the fist would hold the sword by its end (proof lane). Find the cross-guard
+ * (the widest slice in the lower 45 % of the prop) and put the fist centre
+ * 6 cm below it. Also turns the blade's width onto local X so the edge can be
+ * aimed. Returns the tip height above the fist.
+ */
+function seatSword(mesh, weaponId) {
+  const box = new THREE.Box3();
+  if (!mesh.userData.sharedGeo) {                       // procedural fallback: grip 0..0.11 above the origin
+    mesh.position.y -= 0.055;
+    box.setFromObject(mesh);
+    return box.max.y;
+  }
+  let rec = _gripShift.get(weaponId + "|" + mesh.scale.x.toFixed(4));
+  if (!rec) {
+    const s = mesh.scale.x, y0 = mesh.position.y;
+    const slices = new Map(), v = new THREE.Vector3();
+    let lo = Infinity, hi = -Infinity, wx = 0, wz = 0;
+    mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      const pa = o.geometry.attributes.position;
+      for (let i = 0; i < pa.count; i++) { const y = pa.getY(i) * s + y0; if (y < lo) lo = y; if (y > hi) hi = y; }
+    });
+    const H = hi - lo;
+    mesh.traverse((o) => {
+      if (!o.isMesh) return;
+      const pa = o.geometry.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        v.fromBufferAttribute(pa, i);
+        const y = v.y * s + y0;
+        if (y - lo > 0.6 * H) { wx = Math.max(wx, Math.abs(v.x) * s); wz = Math.max(wz, Math.abs(v.z) * s); }
+        if (y - lo > 0.45 * H) continue;
+        const k = Math.round((y - lo) * 100);
+        const e = slices.get(k) || { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9 };
+        e.x0 = Math.min(e.x0, v.x * s); e.x1 = Math.max(e.x1, v.x * s); e.z0 = Math.min(e.z0, v.z * s); e.z1 = Math.max(e.z1, v.z * s);
+        slices.set(k, e);
+      }
+    });
+    let best = 0, bk = 0;
+    for (const [k, e] of slices) { const w = Math.max(e.x1 - e.x0, e.z1 - e.z0); if (w > best) { best = w; bk = k; } }
+    const guardY = lo + bk / 100;                       // holder-local height of the cross-guard
+    rec = { shift: guardY - 0.06, turn: wz > wx, tip: hi - (guardY - 0.06), guardAboveFist: 0.06 };
+    _gripShift.set(weaponId + "|" + mesh.scale.x.toFixed(4), rec);
+  }
+  mesh.position.y -= rec.shift;
+  if (rec.turn) mesh.rotation.y = Math.PI / 2;
+  return rec.tip;
+}
+
+function mount(bone, local, name) {
+  const holder = new THREE.Group();
+  holder.name = name;
+  local.decompose(holder.position, holder.quaternion, holder.scale);
+  bone.add(holder);
+  return holder;
+}
+
+/** Put the fighter's kit on a CastActor: what the sim says he carries. */
+function equip(actor, f) {
+  const lib = actor.lib, kit = actor.kit;
+  const wid = f.weaponId;
+  // --- right hand ---------------------------------------------------------
+  const gr = solveGrip(lib, "Right");
+  if (gr && wid) {
+    let mesh, tip;
+    if (wid === "trident") { mesh = makeTrident(); tip = 1.48; }
+    else if (wid === "hasta" || wid === "contus") { mesh = makeHasta(); tip = 1.66; }
+    else { mesh = makeWeapon(wid, makeGladius); tip = seatSword(mesh, wid); }
+    // bout.js hides and shows the held blade on a disarm by looking for a node
+    // named weapon_mount whose parent is named RightHand: keep that contract.
+    const alias = new THREE.Group(); alias.name = "RightHand";
+    actor.bones.get(gr.bone).add(alias);
+    const holder = mount(alias, gr.local, "weapon_mount");
+    holder.add(mesh);
+    const t = new THREE.Object3D(); t.name = "cast_tip"; t.position.y = tip; holder.add(t);
+    kit.weapon = { id: wid, holder, tip: t, hand: actor.bones.get(gr.bone) };
+  }
+  // --- left arm -----------------------------------------------------------
+  if (f.shieldId && f.shieldId !== "none") {
+    const sh = solveShield(lib);
+    if (sh) {
+      const small = f.shieldId === "parmula";
+      const dim = small ? { w: 0.46, h: 0.48, curve: 0.11 } : { w: 0.66, h: 1.02, curve: 0.16 };
+      const mesh = makeScutum(dim);
+      // makeScutum bulges toward +Z with its rims at z = 0: sink it so the
+      // forearm lies in the hollow, just behind the boss.
+      mesh.position.z = -dim.curve + 0.01;
+      // The arm sits a third of the way up the board, not at its middle.
+      mesh.position.y = small ? 0 : -0.06;
+      const holder = mount(actor.bones.get(sh.bone), sh.local, "shield_mount");
+      holder.add(mesh);
+      kit.shield = { id: f.shieldId, holder, arm: actor.bones.get(sh.bone) };
+    }
+  } else if (wid === "dimachaerus") {
+    const gl = solveGrip(lib, "Left");
+    if (gl) {
+      const mesh = makeWeapon(wid, makeGladius);
+      seatSword(mesh, wid);
+      const holder = mount(actor.bones.get(gl.bone), gl.local, "offhand_mount");
+      holder.add(mesh);
+      kit.offhand = { id: wid, holder, hand: actor.bones.get(gl.bone) };
+    }
+  }
+  // --- head ---------------------------------------------------------------
+  // The bodies wear their own belt, skirt, arm guard and greaves; the old
+  // procedural armour (view/equipment.js) is NOT put on top. Only a helmet is
+  // added, and only when the sim says he wears one.
+  if ((f.armour || []).includes("galea")) {
+    const h = helmetFor(lib.slug);
+    const src = h && HELMS.get(h.name);
+    const head = actor.bones.get(h && h.fit.attach_bone || "mixamorigHead");
+    if (h && src && head) {
+      const holder = new THREE.Group(); holder.name = "helmet_mount";
+      holder.position.fromArray(h.fit.local.position);
+      holder.quaternion.fromArray(h.fit.local.quaternion_xyzw);
+      holder.scale.setScalar(h.fit.local.scale);
+      holder.add(src.clone(true));
+      head.add(holder);
+      kit.helmet = { name: h.name, holder, standIn: h.standIn };
+      if (h.standIn) CAST.standIns[`helmet.${lib.slug}`] = h.name;
+      const geo = hiddenScalp(lib, h);
+      if (geo) actor.mesh.geometry = geo;
+    }
+  }
+}
+
+/** The body geometry with the scalp / hair triangles under a helmet dropped.
+ *  Shares every vertex attribute with the body; only the index differs. */
+function hiddenScalp(lib, h) {
+  const key = h.name + (h.standIn ? "~proof" : "");
+  if (lib.geoHelm.has(key)) return lib.geoHelm.get(key);
+  let out = null;
+  try {
+    const hide = h.fit.hide, src = lib.mesh.geometry, idx = src.index.array, nT = idx.length / 3;
+    if (hide && nT === hide.body_triangles) {
+      const drop = new Uint8Array(nT);
+      for (const runs of [hide.runs_above, hide.runs_poke]) for (const [a, n] of runs || []) for (let k = a; k < a + n && k < nT; k++) drop[k] = 1;
+      let kept = 0; for (let t = 0; t < nT; t++) if (!drop[t]) kept++;
+      const ni = new idx.constructor(kept * 3);
+      for (let t = 0, o = 0; t < nT; t++) { if (drop[t]) continue; ni[o++] = idx[3 * t]; ni[o++] = idx[3 * t + 1]; ni[o++] = idx[3 * t + 2]; }
+      out = new THREE.BufferGeometry();
+      for (const k of Object.keys(src.attributes)) out.setAttribute(k, src.attributes[k]);
+      out.setIndex(new THREE.BufferAttribute(ni, 1));
+      out.boundingBox = src.boundingBox; out.boundingSphere = src.boundingSphere;
+    } else if (hide) {
+      console.warn(`[cast] helmet hide list does not match ${lib.slug} (${nT} vs ${hide.body_triangles} triangles) — hair left visible`);
+    }
+  } catch (e) { console.warn("[cast] helmet hide failed:", e && e.message); }
+  lib.geoHelm.set(key, out);
+  return out;
+}
+
+// ---------------------------------------------------------------------------
+// The driver
+// ---------------------------------------------------------------------------
+
+const MAX_RATE = 1.5;        // wind-ups faster than this read as a jerk (proof lane)
+const MIN_RATE = 0.5;
+const LOCO_RATE = [0.5, 1.9];
+const DEF_FADE = 0.2;
+
+const _v = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
+const _UP = new THREE.Vector3(0, 1, 0);
+const _CORE = [
+  "mixamorigSpine", "mixamorigSpine1", "mixamorigSpine2", "mixamorigNeck",
+  "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigRightArm", "mixamorigRightForeArm",
+  "mixamorigLeftUpLeg", "mixamorigLeftLeg", "mixamorigRightUpLeg", "mixamorigRightLeg",
+];
+
+/** Stand-ins for the old rig's bone names that bout.js looks up (wounds). */
+const ALIASES = [
+  // [alias, bone, world-aligned?, offset in the alias frame (m)]
+  ["Head", "mixamorigHead", true, [0, 0.09, 0.02]],
+  ["Spine01", "mixamorigSpine2", true, [0, 0.02, 0.02]],
+  ["RightForeArm", "mixamorigRightForeArm", false, [0, 0, 0]],
+  ["RightUpLeg", "mixamorigRightUpLeg", false, [0, 0, 0]],
+];
+
+export class CastActor {
+  /**
+   * @param {object} lib   body library (loadBody)
+   * @param {object} set   class clip set (classSet)
+   * @param {object} opts  { name, fighter }
+   */
+  constructor(lib, set, { name = "cast", fighter = null } = {}) {
+    this.isCast = true;
+    this.lib = lib; this.set = set; this.cls = set.cls; this.slug = lib.slug;
+    this.fighter = fighter;
+
+    this.root = new THREE.Group();
+    this.root.name = name;
+    // Real size: scale stays 1 (the old 1.82 m re-normalisation would erase
+    // the per-body statures and shrink the minotaur).
+    this.model = skeletonClone(lib.scene);
+    this.root.add(this.model);
+    this.bones = new Map();
+    this.mesh = null;
+    this.model.traverse((o) => { if (o.isBone) this.bones.set(o.name, o); if (o.isSkinnedMesh) this.mesh = o; });
+    this.height = lib.info.stature_m || 1.8;
+    this.rawHeight = this.height;
+    this.scaleApplied = 1;
+
+    // Bind-pose local rotations, for the "is this the T-pose?" probe.
+    this._bindQ = new Map();
+    for (const n of _CORE) { const b = this.bones.get(n); if (b) this._bindQ.set(n, b.quaternion.clone()); }
+
+    for (const [alias, bone, aligned, off] of ALIASES) {
+      const b = this.bones.get(bone);
+      if (!b) continue;
+      const a = new THREE.Bone(); a.name = alias;
+      if (aligned) {
+        const bw = lib.bindWorld.get(bone);
+        a.quaternion.setFromRotationMatrix(bw).invert();
+        a.position.set(off[0], off[1], off[2]).applyQuaternion(a.quaternion);
+      }
+      b.add(a);
+    }
+
+    this.mixer = new THREE.AnimationMixer(this.model);
+    this._slots = new Map();
+    this._fadeU = DEF_FADE; this._fadeL = DEF_FADE; this._fadeUT = 0; this._fadeLT = 0;
+    this._ovr = null;             // the one-shot that owns the body (or its upper half)
+    this._ovrSeq = 0;
+
+    // locomotion table: clip, natural ground speed on THIS body, cycle phase
+    const man = _data.manifest.clips;
+    const loco = (slot, dir) => {
+      const n = set.slot[slot];
+      if (!n || !RAW.get(n)) return null;
+      const rec = man[n], rm = rec.root_motion;
+      const nat = rm && rm.total_m ? Math.hypot(rm.total_m[0], rm.total_m[1]) * lib.hipsScale / rec.seconds : 0;
+      const land = rec.foot_contacts && rec.foot_contacts.left && rec.foot_contacts.left.land;
+      return { name: n, nat: nat || 1, dur: rec.seconds, ph0: land && land.length ? land[0] / rec.seconds : 0, dir };
+    };
+    this._ring = [
+      { fwd: loco("walk_fwd"), back: loco("walk_back"), left: loco("strafe_left"), right: loco("strafe_right") },
+      { fwd: loco("run"), back: loco("run_back"), left: loco("run_left"), right: loco("run_right") },
+    ];
+    for (const k of ["fwd", "back", "left", "right"]) if (!this._ring[1][k]) this._ring[1][k] = this._ring[0][k];
+    this._turn = {};
+    for (const k of ["turn_left", "turn_right"]) {
+      const n = set.slot[k];
+      if (n && RAW.get(n) && man[n].root_yaw) this._turn[k] = { name: n, dur: man[n].seconds, rad: Math.abs(man[n].root_yaw.total_rad) || 1.57 };
+    }
+    this._phase = Math.random();          // locomotion cycle 0..1 (own offset: no two men in step)
+    this._turnPhase = 0;
+    this._runW = 0; this._runOn = false;
+    this._moveW = 0;
+
+    // closed-fist finger pose, read from the guard idle's first key
+    this._fist = [];
+    const fistClip = RAW.get(set.slot.fist) || RAW.get(set.slot.guard_idle);
+    if (fistClip) {
+      for (const tr of fistClip.tracks) {
+        const m = /^(mixamorig(?:Left|Right)Hand(?:Thumb|Index|Middle|Ring|Pinky)[1-3])\.quaternion$/.exec(tr.name);
+        if (!m) continue;
+        const b = this.bones.get(m[1]);
+        if (b) this._fist.push({ b, q: new THREE.Quaternion(tr.values[0], tr.values[1], tr.values[2], tr.values[3]) });
+      }
+    }
+
+    // Sim-facing state (the old Actor's fields, same names).
+    this.pos = new THREE.Vector3();
+    this.facing = 0;
+    this.visualFacing = 0;
+    this.speed = 0;
+    this.blockDir = null;
+    this.locoDir = 1;
+    this.dead = false;
+    this._triumph = false;
+    this.current = null;
+    this.currentName = "guard_idle";
+    this.actions = {};                 // (the old Actor exposes its clip actions; kept for diagnostics)
+
+    // Previous and current sim transform: room for drawing between sim steps.
+    // renderAlpha 1 = draw the current sim state, exactly as today.
+    this._simPrev = { x: 0, z: 0, f: 0 };
+    this._simCur = { x: 0, z: 0, f: 0, set: false };
+    this.renderAlpha = 1;
+
+    // driver state
+    this._mode = "ext";                // "sim" while bout.js drives from the fighter, "ext" in ceremony beats
+    this._ext = "idle";
+    this._simFrame = false;
+    this._ph = fighter ? fighter.phase : PHASE.IDLE;
+    this._swingSeq = fighter ? (fighter.swingSeq || 0) : 0;
+    this._blocking = false;
+    this._engaged = true;
+    this._vx = 0; this._vz = 0;
+    this._lastPos = null;
+    this._lastVF = 0;
+    this._yawRate = 0;
+    this._lastAttack = null;
+    this._deathFrom = null;
+    this._pendingStagger = null;
+    this._jolt = null;
+    this._lean = 0;
+    this._lift = 0;
+    this._liftFrom = 0; this._liftTo = 0;
+    this._netCast = false;
+    this._victoryStep = 0; this._victoryT = 0;
+    this.kit = { weapon: null, shield: null, offhand: null, helmet: null };
+    this.stats = { attacks: 0, hits: 0, blocks: 0, clipChanges: 0, minBindDist: Infinity };
+
+    // THE BIND POSE IS NEVER SHOWN. Pose the body in guard before it can be
+    // drawn: the guard idle at full weight, evaluated now.
+    const g = this._slot(set.slot.guard_idle) || this._slot(set.names[0]);
+    if (g) { g.wU = g.wL = 1; this._arm(g, true); }
+    this._apply();
+    this.mixer.update(0);
+    this._standLift = this._fitGround();
+    this._lift = this._standLift;
+    this.model.position.y = this._lift;
+    this._closeFists();
+    this.model.updateMatrixWorld(true);
+    _LIVE.add(this);
+  }
+
+  // -- clip slots ------------------------------------------------------------
+
+  _slot(name, alt = false) {
+    if (!name) return null;
+    const key = alt ? name + "~" : name;
+    let s = this._slots.get(key);
+    if (s !== undefined) return s;
+    const b = bindClip(this.lib, name);
+    if (!b) { this._slots.set(key, null); return null; }
+    let cu = b.U, cl = b.L;
+    if (alt) {
+      // A second action on the same clip, so a re-triggered one-shot can
+      // cross-fade with its own earlier take instead of popping to frame 0.
+      if (!b.U2) { b.U2 = new THREE.AnimationClip(name + "@U~", b.duration, b.U.tracks); b.L2 = new THREE.AnimationClip(name + "@L~", b.duration, b.L.tracks); }
+      cu = b.U2; cl = b.L2;
+    }
+    s = { name, key, dur: b.duration, U: this.mixer.clipAction(cu), L: this.mixer.clipAction(cl), wU: 0, wL: 0, tU: 0, tL: 0, on: false, once: false };
+    s.U.enabled = true; s.L.enabled = true;
+    this._slots.set(key, s);
+    this.actions[key] = s.U;
+    return s;
+  }
+
+  _arm(s, loop) {
+    for (const a of [s.U, s.L]) {
+      a.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
+      a.clampWhenFinished = !loop;
+      if (!a.isRunning()) { a.paused = false; a.play(); }
+    }
+    s.once = !loop;
+    s.on = true;
+  }
+
+  _setTime(s, t) { s.U.time = t; s.L.time = t; }
+  _setRate(s, r) { s.U.timeScale = r; s.L.timeScale = r; }
+
+  /** Push the slot weights into the mixer; weights per body half always sum to 1. */
+  _apply() {
+    let su = 0, sl = 0;
+    for (const s of this._slots.values()) { if (!s) continue; su += s.wU; sl += s.wL; }
+    for (const s of this._slots.values()) {
+      if (!s) continue;
+      const wu = su > 1e-6 ? s.wU / su : 0, wl = sl > 1e-6 ? s.wL / sl : 0;
+      s.wU = wu; s.wL = wl;
+      if (wu <= 0 && wl <= 0 && s.tU <= 0 && s.tL <= 0) {
+        if (s.on) { s.U.stop(); s.L.stop(); s.on = false; }
+        continue;
+      }
+      s.U.setEffectiveWeight(wu); s.L.setEffectiveWeight(wl);
+    }
+  }
+
+  _fade(part, sec) {
+    if (part !== "L") { this._fadeU = sec; this._fadeUT = sec * 1.15; }
+    if (part !== "U") { this._fadeL = sec; this._fadeLT = sec * 1.15; }
+  }
+
+  // -- the old Actor's surface -------------------------------------------------
+
+  /** Logical loop request (ceremony beats): idle / walk / run. In a fight the
+   *  bout view calls drive() instead and the sim's own state picks the clip. */
+  play(logical, { fade = 0.18 } = {}) {
+    if (this.dead) return false;
+    const want = logical === "walk" || logical === "run" ? "walk" : "idle";
+    const changed = this._mode !== "ext" || this._ext !== want;
+    this._mode = "ext"; this._ext = want;
+    if (changed && fade > DEF_FADE) this._fade("UL", fade);
+    return changed;
+  }
+
+  /**
+   * Logical one-shot request. The bout view's own calls are answered here:
+   *   death    -> die()
+   *   parry    -> the salute (the entry ceremony plays "parry" as its salute)
+   *   hit      -> ignored: hit reactions, block jolts and blade rebounds are
+   *               driven from the combat events (castEvent), which say who
+   *               struck, from where and how hard
+   *   finisher -> not available (hasClip says so): the killing blow plays out
+   */
+  playOnce(logical, opts = {}) {
+    if (logical === "death") return this.die(opts);
+    if (this.dead) return false;
+    if (logical === "parry" || logical === "salute") {
+      const n = this.set.slot.salute;
+      if (!n) return false;
+      this._mode = "ext";
+      return this._start({ kind: "salute", name: n, parts: "UL", rate: 1, fadeIn: 0.3, fadeOut: 0.4 });
+    }
+    return false;
+  }
+
+  clipDuration(logical) {
+    const n = this._logical(logical);
+    const b = n ? bindClip(this.lib, n) : null;
+    return b ? b.duration : 0;
+  }
+
+  hasClip(logical) { return !!this._logical(logical); }
+
+  _logical(l) {
+    const s = this.set.slot;
+    switch (l) {
+      case "idle": return s.guard_idle;
+      case "walk": return s.walk_fwd;
+      case "run": return s.run;
+      case "parry": case "salute": return s.salute;
+      case "hit": return s.hit_light;
+      case "death": return s.death_back || s.death_fwd;
+      case "finisher": return null;
+      default: return s[l] || null;
+    }
+  }
+
+  get triumph() { return this._triumph; }
+  set triumph(v) {
+    v = !!v && !this.dead;
+    if (v && !this._triumph) { this._victoryStep = 0; this._victoryT = 0; }
+    this._triumph = v;
+  }
+
+  /** Real seconds left in the swing (or other one-shot) that owns the body. */
+  oneShotLeft() {
+    const o = this._ovr;
+    if (!o || o.hold || o.parts === "U") return 0;
+    const s = o.slot;
+    return Math.max(0, (o.end - s.U.time) / Math.max(0.05, Math.abs(s.U.timeScale)));
+  }
+
+  /**
+   * Kill this body: one of the real deaths, once, at normal speed, held on its
+   * last frame. Which one follows where the blow came from (struck from the
+   * front he falls on his back; from behind, on his face). Nothing can stand
+   * a corpse up afterwards: every later request is refused.
+   */
+  die({ fade = 0.12 } = {}) {
+    if (this.dead) return false;
+    const s = this.set.slot;
+    let name = null;
+    const from = this._deathFrom;
+    if (from != null && s.death_back && s.death_fwd) name = Math.abs(from) <= Math.PI / 2 ? s.death_back : s.death_fwd;
+    else if (s.death_back && s.death_fwd) name = (CastActor._deathFlip = !CastActor._deathFlip) ? s.death_back : s.death_fwd;
+    else name = s.death_back || s.death_fwd;
+    this.dead = true;
+    this._triumph = false;
+    if (!name) return false;
+    const corpse = this._deathLift(name);
+    const ok = this._start({ kind: "death", name, parts: "UL", rate: 1, fadeIn: Math.max(0.12, fade), hold: true });
+    this._liftFrom = this._lift; this._liftTo = corpse;
+    this.currentName = name;
+    return ok;
+  }
+
+  dispose() {
+    _LIVE.delete(this);
+    this.mixer.stopAllAction();
+    this.mixer.uncacheRoot(this.model);
+    this.root.removeFromParent();
+  }
+
+  // -- one-shots ---------------------------------------------------------------
+
+  /**
+   * Start a one-shot that owns the whole body ("UL") or the upper half ("U").
+   * o: { kind, name, parts, rate, start, end, fadeIn, fadeOut, hold, ... }
+   */
+  _start(o) {
+    if (this.dead && o.kind !== "death") return false;
+    let s = this._slot(o.name);
+    if (!s) return false;
+    // Re-triggering a clip that is still on screen: take its second action.
+    if (s.on && (s.wU > 0.02 || s.wL > 0.02)) s = this._slot(o.name, true) || s;
+    for (const a of [s.U, s.L]) { a.stop(); a.reset(); }
+    this._arm(s, false);
+    this._setTime(s, o.start || 0);
+    this._setRate(s, o.rate == null ? 1 : o.rate);
+    o.slot = s;
+    o.end = o.end != null ? Math.min(o.end, s.dur) : s.dur;
+    o.fadeIn = o.fadeIn == null ? 0.1 : o.fadeIn;
+    o.fadeOut = o.fadeOut == null ? 0.25 : o.fadeOut;
+    o.t = 0; o.seq = ++this._ovrSeq;
+    this._ovr = o;
+    this._fade(o.parts, o.fadeIn);
+    this.current = s.U; this.currentName = o.name;
+    this.stats.clipChanges++;
+    this._probeBind = 3;                // sample the bind-pose distance over the next frames
+    return true;
+  }
+
+  _release(fadeOut) {
+    const o = this._ovr;
+    if (!o || o.hold) return;
+    this._ovr = null;
+    this._fade(o.parts, fadeOut == null ? o.fadeOut : fadeOut);
+    this.current = null; this.currentName = this._blocking ? "guard_hold" : "base";
+    this.stats.clipChanges++;
+    this._probeBind = 3;
+  }
+
+  /** A swing: one real clip per sim direction, timed to the sim's damage tick. */
+  _startAttack(f) {
+    const dir = f.attackDir || "high";
+    const at = this.set.attacks;
+    const spec = at[dir] || at.high || at.thrust || at.right || at.left;
+    if (!spec || !this._slot(spec.name)) return;
+    // The wind-up the sim actually uses (combat.js _windup) and the tick it
+    // resolves damage on: ceil(windup / dt) + 1 steps after the phase edge.
+    const simWind = f.weapon.windup * (f.mods ? f.mods.windup : 1) *
+      (1 + clamp((f.wounds ? f.wounds.arms : 0) * 0.18, 0, 0.6)) * (f._windupMult || 1);
+    const T = (Math.ceil(simWind * 60 - 1e-6) + 1) / 60;
+    // Play the lead-in so the blade is in front of the body exactly at T.
+    // Never faster than 1.5x: beyond that the wind-up reads as a jerk, so the
+    // clip starts part-way into its lead-in instead (the cross-fade covers
+    // the skipped frames).
+    let start = spec.minStart, rate = (spec.dmgT - start) / T;
+    if (rate > MAX_RATE) {
+      start = spec.dmgT - MAX_RATE * T; rate = MAX_RATE;
+      if (start > spec.swingT - 0.04) { start = Math.max(spec.minStart, spec.swingT - 0.04); rate = (spec.dmgT - start) / T; }
+    }
+    rate = Math.max(MIN_RATE, rate);
+    const ok = this._start({
+      kind: "attack", name: spec.name, parts: "UL", rate, start,
+      end: spec.recEnd, dmgT: spec.dmgT, fadeIn: start > 0.02 ? 0.12 : 0.09, fadeOut: 0.3,
+      recRate: 1, struck: false, rebound: 0,
+    });
+    if (ok) {
+      this._lastAttack = { clip: spec.name, dir, side: spec.side, rate: +rate.toFixed(3), start: +start.toFixed(3), T: +T.toFixed(4), dmgT: spec.dmgT, simWind: +simWind.toFixed(3), seq: f.swingSeq };
+      this.stats.attacks++;
+    }
+  }
+
+  /** The blade stops on a shield / a blade: reverse the swing a moment, then recover. */
+  rebound() {
+    const o = this._ovr;
+    if (!o || o.kind !== "attack") return;
+    o.rebound = 0.14;
+    this._setRate(o.slot, -0.9);
+  }
+
+  /** A blow that got through. e = the sim's hit event; by = the attacker's CastActor. */
+  onHit(e, by) {
+    const f = this.fighter;
+    this.stats.hits++;
+    if (!f || !f.alive) { this._noteDeathFrom(e); return; }
+    const d = e.castDir != null ? e.castDir : this.facing + Math.PI;     // world bearing attacker -> target
+    this._jolt = { ax: Math.cos(d), az: -Math.sin(d), amp: e.heavy ? 0.24 : 0.13, t: 0 };   // axis = up x dir
+    // HIS OWN BLOW STILL LANDS. A man hit in his wind-up whom the sim did not
+    // interrupt keeps swinging — replacing the swing with a flinch showed a
+    // blade that never arrived while the damage did (audit finding).
+    if (f.phase === PHASE.WINDUP || f.phase === PHASE.ACTIVE) return;
+    if (f.phase === PHASE.STAGGER || f.phase === PHASE.DODGE) return;     // drive() owns those
+    const o = this._ovr;
+    if (o && (o.kind === "stagger" || o.kind === "dodge" || o.kind === "death")) return;
+    const s = this.set.slot;
+    // Which side: a flank attack by where the attacker stands, otherwise by
+    // the cut he threw (his right-to-left cut lands on the victim's LEFT).
+    const rel = angleDelta(this.facing, d + Math.PI);            // attacker's bearing in the victim's frame, + = his left
+    let name = null;
+    if (Math.abs(rel) > 0.9 && Math.abs(rel) < 2.4) name = rel > 0 ? s.hit_from_left : s.hit_from_right;
+    else if (by && by._lastAttack && by._lastAttack.side === "r2l") name = s.hit_from_left;
+    else if (by && by._lastAttack && by._lastAttack.side === "l2r") name = s.hit_from_right;
+    const heavy = !!e.heavy || (e.damage || 0) > 24;
+    if (!name || (heavy && s.hit_heavy && e.dir !== "left" && e.dir !== "right")) name = heavy ? (s.hit_heavy || s.hit_light) : (s.hit_light || s.hit_heavy);
+    if (!name) return;
+    const moving = Math.hypot(this._vx, this._vz) > 0.6;
+    const dur = this.clipDuration(name) || 1;
+    this._start({
+      kind: "hit", name, parts: moving && !heavy ? "U" : "UL", rate: heavy ? 1.15 : 1.35,
+      end: Math.min(dur - 0.05, heavy ? 0.85 : 0.6), fadeIn: 0.07, fadeOut: 0.26,
+    });
+  }
+
+  _noteDeathFrom(e) {
+    // bearing of the killer in the victim's frame (0 = in front of him)
+    if (e && e.castDir != null) this._deathFrom = angleDelta(this.facing, e.castDir + Math.PI);
+  }
+
+  /** His guard stopped a blow. */
+  onBlocked(e) {
+    this.stats.blocks++;
+    const d = this.facing + Math.PI;
+    this._jolt = { ax: Math.cos(d), az: -Math.sin(d), amp: 0.09, t: 0 };
+    const n = this.set.slot.guard_hit;
+    const o = this._ovr;
+    if (!n || (o && o.parts === "UL" && o.kind !== "hit")) return;
+    const dur = this.clipDuration(n);
+    this._start({ kind: "blockhit", name: n, parts: "U", rate: 1.4, end: Math.min(dur - 0.05, 0.55), fadeIn: 0.05, fadeOut: 0.16 });
+  }
+
+  /** He parried: the beat. */
+  onParry() {
+    const n = this.set.slot.parry;
+    const o = this._ovr;
+    if (!n || (o && o.parts === "UL" && o.kind !== "hit")) return;
+    const dur = this.clipDuration(n);
+    // parry_beat is a 0.4 s authored beat; a stand-in (the block raise) is
+    // played at its fastest so it still reads as a snap, not a cover.
+    const authored = n === SLOTS.any.parry;
+    this._start({ kind: "parry", name: n, parts: "U", rate: authored ? 1 : dur / 0.2, end: dur - 0.02, fadeIn: 0.05, fadeOut: 0.2 });
+  }
+
+  // -- driving from the sim ----------------------------------------------------
+
+  /**
+   * Read one fighter's sim state and turn its edges into clip requests.
+   * Called by bout.js instead of its own phase -> clip switch.
+   */
+  drive(f, dt) {
+    if (this.dead) return;
+    this.fighter = f;
+    this._mode = "sim"; this._simFrame = true;
+    const ph = f.phase, prev = this._ph;
+    this._ph = ph;
+    const frozen = f.hitStop > 0;
+    this._vx = frozen ? 0 : f.vx; this._vz = frozen ? 0 : f.vz;
+    this._engaged = !f.running;
+    this._gassed = f.stamina < FEEL.exhaustedThreshold && ph !== PHASE.WINDUP && ph !== PHASE.ACTIVE;
+
+    // a new swing (also a chained one: RECOVER -> WINDUP)
+    if (ph === PHASE.WINDUP && (f.swingSeq || 0) !== this._swingSeq) {
+      this._swingSeq = f.swingSeq || 0;
+      this._startAttack(f);
+    }
+    const o = this._ovr;
+    if (ph !== prev) {
+      if (ph === PHASE.STAGGER) this._startStagger(f);
+      else if (ph === PHASE.DODGE) this._startDodge(f);
+      // a wind-up abandoned into a guard (attack-cancel): let go of the swing
+      else if (prev === PHASE.WINDUP && ph === PHASE.IDLE && o && o.kind === "attack" && !o.struck) this._release(0.14);
+    }
+    // the swing lets go early once he is free again and walking or guarding
+    if (o && o.kind === "attack" && o === this._ovr && (ph === PHASE.IDLE || ph === PHASE.RECOVER)) {
+      const past = o.slot.U.time > o.dmgT + 0.22;
+      if (past && (f.blocking || f.speed > 0.5)) this._release(f.blocking ? 0.15 : 0.28);
+      else if (ph === PHASE.IDLE && o.slot.U.time > o.dmgT + 0.1 && prev === PHASE.RECOVER) this._release(0.28);
+    }
+    // stagger / dodge reactions end with their phase
+    if (this._ovr && (this._ovr.kind === "stagger" || this._ovr.kind === "dodge") && ph !== PHASE.STAGGER && ph !== PHASE.DODGE && this._ovr.t > 0.15) {
+      this._release(this._ovr.kind === "dodge" ? 0.16 : 0.26);
+    }
+
+    // guard up / guard down
+    const blocking = !!f.blocking;
+    if (blocking !== this._blocking) {
+      this._blocking = blocking;
+      const n = blocking ? this.set.slot.guard_raise : this.set.slot.guard_lower;
+      const cur = this._ovr;
+      if (n && (!cur || cur.parts === "U")) {
+        const dur = this.clipDuration(n);
+        // The legs keep what they were doing: the raise and lower takes step,
+        // and with their ground travel removed that step would slide.
+        this._start({ kind: blocking ? "raise" : "lower", name: n, parts: "U", rate: dur / (blocking ? 0.2 : 0.26), end: dur - 0.02, fadeIn: 0.06, fadeOut: 0.12 });
+      } else {
+        this._fade("UL", 0.14);
+      }
+    }
+
+    // the net cast (trident kits): the off hand throws
+    if (f.netWindupT > 0 && !this._netCast) {
+      this._netCast = true;
+      const n = this.set.slot.net_cast, cur = this._ovr;
+      if (n && (!cur || cur.parts === "U")) {
+        const rec = _data.manifest.clips[n], reach = rec && rec.strike ? (rec.strike.reach_t || 0.3) : 0.3;
+        this._start({ kind: "net", name: n, parts: "U", rate: clamp(reach / Math.max(0.1, f.netWindupT), 0.35, 1.5), fadeIn: 0.12, fadeOut: 0.25 });
+      }
+    } else if (!(f.netWindupT > 0)) this._netCast = false;
+  }
+
+  _startStagger(f) {
+    const s = this.set.slot;
+    const why = this._pendingStagger; this._pendingStagger = null;
+    const name = (why === "guard_break" && s.guard_break) || s.stagger || s.hit_heavy || s.hit_light;
+    if (!name) return;
+    const dur = this.clipDuration(name) || 1;
+    const want = clamp((f.staggerT || 0.45) + 0.12, 0.3, 1.2);
+    const shown = Math.min(dur - 0.05, want * 1.25);
+    this._start({ kind: "stagger", name, parts: "UL", rate: clamp(shown / want, 0.7, 1.5), end: shown, fadeIn: 0.08, fadeOut: 0.26 });
+  }
+
+  /** The quick-step that matches the dodge direction (never the 2 m roll). */
+  _startDodge(f) {
+    const vx = f._dodgeVX || 0, vz = f._dodgeVZ || 0;
+    const sn = Math.sin(this.facing), cs = Math.cos(this.facing);
+    const fwd = vx * sn + vz * cs, left = vx * cs - vz * sn;
+    const s = this.set.slot;
+    const slot = Math.abs(left) > Math.abs(fwd) ? (left > 0 ? "step_left" : "step_right") : (fwd > 0 ? "step_in" : "step_back");
+    const name = s[slot];
+    if (!name) return;
+    const dur = this.clipDuration(name) || 0.6;
+    const rec = _data.manifest.clips[name];
+    const authored = !!(rec && rec.authored);
+    // The authored steps are 0.6 s takes that land at ~0.37 s: play them so
+    // the landing meets the end of the sim's dodge. A stand-in strafe loop is
+    // simply played fast for the length of the dodge.
+    const rate = authored ? clamp(0.4 / FEEL.dodgeDuration, 0.8, 1.5) : 1.6;
+    this._start({ kind: "dodge", name, parts: "UL", rate, end: authored ? dur - 0.02 : Math.min(dur - 0.02, FEEL.dodgeDuration * rate), fadeIn: 0.07, fadeOut: 0.16 });
+  }
+
+  // -- per frame -----------------------------------------------------------------
+
+  /**
+   * @param {number} dt           seconds (already scaled by hit-stop / slow motion)
+   * @param {number} groundSpeed  m/s (ceremony beats; in a fight the sim velocity is used)
+   */
+  update(dt, groundSpeed = 0) {
+    // --- transform bookkeeping (previous / current sim state) ---------------
+    const c = this._simCur;
+    if (!c.set || c.x !== this.pos.x || c.z !== this.pos.z || c.f !== this.facing) {
+      const p = this._simPrev;
+      if (c.set) { p.x = c.x; p.z = c.z; p.f = c.f; } else { p.x = this.pos.x; p.z = this.pos.z; p.f = this.facing; }
+      c.x = this.pos.x; c.z = this.pos.z; c.f = this.facing; c.set = true;
+    }
+
+    // --- velocity in his own frame ------------------------------------------
+    let vx, vz;
+    if (this._simFrame && !this.dead) { vx = this._vx; vz = this._vz; }
+    else {
+      // ceremony: the bout view moves him itself; measure what he covers
+      vx = 0; vz = 0;
+      if (this._lastPos && dt > 1e-4 && this._ext === "walk") {
+        vx = (this.pos.x - this._lastPos.x) / dt; vz = (this.pos.z - this._lastPos.z) / dt;
+        const sp = Math.hypot(vx, vz);
+        if (sp > 6) { vx *= 6 / sp; vz *= 6 / sp; }
+      }
+      if (this._mode === "ext") this._blocking = false;
+    }
+    this._lastPos = this._lastPos || new THREE.Vector3();
+    this._lastPos.copy(this.pos);
+
+    const prevVF = this.visualFacing;
+    this.visualFacing = dampAngle(this.visualFacing, this.facing, 12, dt);
+    if (dt > 1e-4) this._yawRate += ((this.visualFacing - prevVF) / dt - this._yawRate) * Math.min(1, dt * 10);
+
+    if (this.dead) { vx = 0; vz = 0; }
+    const sn = Math.sin(this.visualFacing), cs = Math.cos(this.visualFacing);
+    const vf = vx * sn + vz * cs, vl = vx * cs - vz * sn;
+
+    this._victory(dt);
+    this._stepOverride(dt);
+    this._targets(dt, vf, vl);
+    this._stepWeights(dt);
+    this._apply();
+    this.mixer.update(dt);
+
+    // --- after the clips: fists, lean, jolt -----------------------------------
+    this._closeFists();
+    if (!this.dead) this._post(dt);
+
+    // --- ground lift ------------------------------------------------------------
+    if (this.dead && this._ovr && this._ovr.kind === "death") {
+      const u = clamp(this._ovr.slot.U.time / Math.max(0.2, this._ovr.slot.dur), 0, 1);
+      const k = clamp((u - 0.15) / 0.6, 0, 1), e = k * k * (3 - 2 * k);
+      this._lift = this._liftFrom + (this._liftTo - this._liftFrom) * e;
+    } else if (!this.dead) {
+      this._lift += (this._standLift - this._lift) * Math.min(1, dt * 8);
+    }
+    this.model.position.y = this._lift;
+
+    // --- root ---------------------------------------------------------------------
+    const a = this.renderAlpha;
+    if (a >= 1) this.root.position.copy(this.pos);
+    else {
+      const p = this._simPrev;
+      this.root.position.set(p.x + (this.pos.x - p.x) * a, this.pos.y, p.z + (this.pos.z - p.z) * a);
+    }
+    this.root.rotation.y = this.visualFacing;
+
+    if (this._probeBind > 0) {
+      this._probeBind--;
+      const d = this.poseDistToBind();
+      if (d < this.stats.minBindDist) this.stats.minBindDist = d;
+    }
+    this._simFrame = false;
+  }
+
+  /** The victory: a battle cry once the killing blow has played out, then he
+   *  stands easy; a chest thump a few seconds later. */
+  _victory(dt) {
+    if (!this._triumph || this.dead) return;
+    const s = this.set.slot;
+    if (this._ovr && this._ovr.kind === "attack") return;      // (the bout view already waits; belt and braces)
+    this._victoryT += dt;
+    if (this._victoryStep === 0) {
+      this._victoryStep = 1; this._victoryT = 0;
+      if (s.taunt) this._start({ kind: "victory", name: s.taunt, parts: "UL", rate: 1, fadeIn: 0.35, fadeOut: 0.5 });
+    } else if (this._victoryStep === 1 && !this._ovr && this._victoryT > 5.5) {
+      this._victoryStep = 2;
+      if (s.salute && s.salute !== s.taunt) this._start({ kind: "victory", name: s.salute, parts: "UL", rate: 1, fadeIn: 0.4, fadeOut: 0.5 });
+    }
+  }
+
+  _stepOverride(dt) {
+    const o = this._ovr;
+    if (!o) return;
+    o.t += dt;
+    const s = o.slot, t = s.U.time;
+    if (o.kind === "attack") {
+      if (o.rebound > 0) {
+        o.rebound -= dt;
+        if (o.rebound <= 0) { o.struck = true; this._release(0.3); return; }
+      } else if (!o.struck && t >= o.dmgT) {
+        o.struck = true;
+        this._setRate(s, o.recRate);
+      }
+    }
+    if (o.hold) return;
+    if (t >= o.end - 1e-3 || (s.U.timeScale < 0 && t <= 0.01)) this._release();
+  }
+
+  /** Target weights for this frame: the override if there is one, else the base. */
+  _targets(dt, vf, vl) {
+    for (const s of this._slots.values()) if (s) { s.tU = 0; s.tL = 0; }
+    const o = this._ovr;
+    const needU = !o, needL = !o || o.parts === "U";
+    if (o) { o.slot.tU = 1; if (o.parts !== "U") o.slot.tL = 1; }
+    if (!needU && !needL) { this._advanceLoco(dt, 0, null); return; }
+
+    const slot = this.set.slot;
+    const sp = Math.hypot(vf, vl);
+    // moving weight: tiny speeds (separation nudges) do not start a step
+    const mTarget = clamp((sp - 0.12) / 0.33, 0, 1);
+    this._moveW += (mTarget - this._moveW) * Math.min(1, dt * 12);
+    const m = this._moveW;
+    // walk ring / run ring, with hysteresis
+    if (!this._runOn && sp > 2.7) this._runOn = true; else if (this._runOn && sp < 2.1) this._runOn = false;
+    this._runW += ((this._runOn ? 1 : 0) - this._runW) * Math.min(1, dt * 7);
+
+    const base = new Map();       // slot object -> weight (legs)
+    const add = (name, w, loop = true) => {
+      if (w <= 1e-4 || !name) return null;
+      const s = this._slot(name);
+      if (!s) return null;
+      if (!s.on || s.once) { for (const a of [s.U, s.L]) { a.stop(); a.reset(); } this._arm(s, loop); }
+      base.set(s, (base.get(s) || 0) + w);
+      return s;
+    };
+
+    // idle / turn-in-place
+    const guarding = this._blocking && slot.guard_hold;
+    const idleName = guarding ? slot.guard_hold
+      : (this._mode === "sim" ? (this._engaged ? slot.guard_idle : (slot.idle || slot.guard_idle)) : (slot.idle || slot.guard_idle));
+    let turnW = 0, turn = null;
+    const yr = this._yawRate;
+    if (m < 0.6 && Math.abs(yr) > 0.5 && !this.dead) {
+      turn = this._turn[yr > 0 ? "turn_left" : "turn_right"];
+      if (turn) turnW = clamp((Math.abs(yr) - 0.5) / 1.2, 0, 1);
+    }
+    add(idleName, (1 - m) * (1 - turnW));
+    if (turn && turnW > 0) {
+      const ts = add(turn.name, (1 - m) * turnW);
+      if (ts) {
+        // Step round at the rate he is really turning, so the feet walk the
+        // turn instead of pivoting on the sand.
+        this._turnPhase = (this._turnPhase + dt * clamp(Math.abs(yr) / turn.rad, 0.5 / turn.dur, 1.8 / turn.dur)) % 1;
+        this._setRate(ts, 0); this._setTime(ts, this._turnPhase * turn.dur);
+      }
+    }
+    // locomotion: direction blend inside a ring, rings blended by speed
+    const loco = [];
+    if (m > 1e-3 && sp > 1e-3) {
+      const c = vf / sp, sdn = vl / sp;
+      const wDir = { fwd: c > 0 ? c * c : 0, back: c < 0 ? c * c : 0, left: sdn > 0 ? sdn * sdn : 0, right: sdn < 0 ? sdn * sdn : 0 };
+      for (let r = 0; r < 2; r++) {
+        const rw = r === 0 ? 1 - this._runW : this._runW;
+        if (rw <= 1e-3) continue;
+        for (const k of ["fwd", "back", "left", "right"]) {
+          const e = this._ring[r][k] || this._ring[0][k] || this._ring[0].fwd;
+          const w = m * rw * wDir[k];
+          if (!e || w <= 1e-4) continue;
+          const s = add(e.name, w);
+          if (s) loco.push({ e, s, w });
+        }
+      }
+    }
+    this._advanceLoco(dt, sp, loco);
+
+    let sum = 0;
+    for (const w of base.values()) sum += w;
+    if (sum <= 1e-5) { const s = this._slot(idleName); if (s) { if (!s.on) this._arm(s, true); base.set(s, 1); sum = 1; } }
+    for (const [s, w] of base) {
+      if (needL) s.tL = w / sum;
+      if (needU && !guarding) s.tU = w / sum;
+    }
+    if (needU && guarding) {
+      const g = this._slot(slot.guard_hold);
+      if (g) { if (!g.on || g.once) { for (const a of [g.U, g.L]) { a.stop(); a.reset(); } this._arm(g, true); } g.tU = 1; }
+    }
+    if (!o) this.currentName = guarding ? "guard_hold" : (m > 0.5 ? (this._runW > 0.5 ? "run" : "walk") : (idleName === slot.guard_idle ? "guard_idle" : "idle"));
+  }
+
+  /** One shared cycle phase for every locomotion clip in the blend: each plays
+   *  at the rate that matches the ground he covers, and all of them put the
+   *  left foot down at the same phase, so a blend of two walks is still a walk. */
+  _advanceLoco(dt, sp, loco) {
+    if (!loco || !loco.length) return;
+    let wsum = 0, rate = 0;
+    for (const { e, w } of loco) { wsum += w; rate += w * clamp(sp / e.nat, LOCO_RATE[0], LOCO_RATE[1]) / e.dur; }
+    if (wsum <= 0) return;
+    this._phase = (this._phase + dt * rate / wsum) % 1;
+    for (const { e, s } of loco) {
+      this._setRate(s, 0);
+      this._setTime(s, ((this._phase + e.ph0) % 1) * e.dur);
+    }
+    this._locoRate = rate / wsum;
+  }
+
+  _stepWeights(dt) {
+    this._fadeUT -= dt; this._fadeLT -= dt;
+    if (this._fadeUT <= 0) this._fadeU = DEF_FADE;
+    if (this._fadeLT <= 0) this._fadeL = DEF_FADE;
+    const ku = this._fadeU > 1e-4 ? dt / this._fadeU : 1, kl = this._fadeL > 1e-4 ? dt / this._fadeL : 1;
+    let su = 0, sl = 0;
+    for (const s of this._slots.values()) {
+      if (!s) continue;
+      s.wU += clamp(s.tU - s.wU, -ku, ku);
+      s.wL += clamp(s.tL - s.wL, -kl, kl);
+      su += s.wU; sl += s.wL;
+    }
+    // A body half must never be left with no clip at all (that is the T-pose).
+    if (su < 1e-4 || sl < 1e-4) for (const s of this._slots.values()) { if (!s) continue; if (su < 1e-4) s.wU = s.tU; if (sl < 1e-4) s.wL = s.tL; }
+  }
+
+  /** Fingers closed on whatever the rig has (five chains, thumb + index, or index only). */
+  _closeFists() {
+    for (let i = 0; i < this._fist.length; i++) this._fist[i].b.quaternion.copy(this._fist[i].q);
+  }
+
+  /** Layers on top of the clips: the gassed lean and the jolt of a blow. */
+  _post(dt) {
+    const spine = this.bones.get("mixamorigSpine1") || this.bones.get("mixamorigSpine");
+    if (!spine) return;
+    this._lean += ((this._gassed && this._mode === "sim" ? 0.12 : 0) - this._lean) * Math.min(1, dt * 2.5);
+    let did = false;
+    if (this._lean > 0.004) {
+      const breathe = Math.sin(performance.now() * 0.005) * 0.025 * (this._lean / 0.12);
+      _v.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing));       // his left; pitching about it leans forward
+      this._rotWorld(spine, _v, this._lean + breathe);
+      did = true;
+    }
+    const j = this._jolt;
+    if (j) {
+      j.t += dt;
+      const a = j.amp * Math.exp(-j.t / 0.085) * Math.min(1, j.t / 0.025);
+      if (j.t > 0.5) this._jolt = null;
+      else if (a > 0.002) {
+        _v.set(j.ax, 0, j.az);
+        this._rotWorld(spine, _v, a);
+        const head = this.bones.get("mixamorigNeck");
+        if (head) this._rotWorld(head, _v, a * 0.6);
+        did = true;
+      }
+    }
+    return did;
+  }
+
+  /** Rotate a bone by a world-space axis/angle, keeping its parent chain. */
+  _rotWorld(bone, axis, rad) {
+    bone.parent.updateWorldMatrix(true, false);
+    bone.parent.getWorldQuaternion(_q);
+    _q2.setFromAxisAngle(axis, rad);
+    bone.quaternion.premultiply(_q.clone().invert().multiply(_q2).multiply(_q));
+  }
+
+  // -- ground ---------------------------------------------------------------------
+
+  _footMinY() {
+    this.root.updateMatrixWorld(true);
+    let lo = Infinity;
+    for (const list of [this.lib.foot.left, this.lib.foot.right]) {
+      for (let i = 0; i < list.length; i++) {
+        this.mesh.getVertexPosition(list[i], _v).applyMatrix4(this.mesh.matrixWorld);
+        if (_v.y < lo) lo = _v.y;
+      }
+    }
+    return lo;
+  }
+
+  /** Constant standing lift: minus the lowest sole vertex over the guard idle.
+   *  Same hips scale, different thigh:shin ratio than the X Bot — without it
+   *  the soles sit 1-3 cm under the sand. Computed once per body. */
+  _fitGround() {
+    const key = this.set.slot.guard_idle;
+    if (this.lib.lift.has(key)) return this.lib.lift.get(key);
+    const g = this._slot(key);
+    let lift = 0;
+    if (g) {
+      const py = this.model.position.y, t0 = g.U.time;
+      this.model.position.y = 0;
+      let lo = Infinity;
+      for (let k = 0; k < 8; k++) {
+        this._setTime(g, (k / 8) * g.dur);
+        this.mixer.update(0);
+        lo = Math.min(lo, this._footMinY() - this.root.position.y);
+      }
+      this._setTime(g, t0);
+      this.mixer.update(0);
+      this.model.position.y = py;
+      lift = clamp(-lo, -0.02, 0.12);
+    }
+    this.lib.lift.set(key, lift);
+    return lift;
+  }
+
+  /**
+   * How far to raise the corpse so it rests ON the sand at the end of a death
+   * clip. Retargeted onto a body with other limb lengths, the last frame puts
+   * a shoulder or a hand a few centimetres under the ground; this measures the
+   * real skinned vertices at that frame (once per body and clip) and lifts
+   * until almost nothing is below the surface.
+   */
+  _deathLift(name) {
+    if (this.lib.deathLift.has(name)) return this.lib.deathLift.get(name);
+    const s = this._slot(name);
+    let lift = 0;
+    if (s) {
+      const keep = [];
+      for (const x of this._slots.values()) if (x) keep.push([x, x.U.getEffectiveWeight(), x.L.getEffectiveWeight(), x.U.time, x.L.time, x.on, x.U.paused, x.L.paused]);
+      for (const x of this._slots.values()) if (x && x !== s) { x.U.setEffectiveWeight(0); x.L.setEffectiveWeight(0); }
+      const wasOn = s.on;
+      for (const a of [s.U, s.L]) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; a.paused = false; a.play(); a.setEffectiveWeight(1); a.time = s.dur - 1e-3; }
+      const py = this.model.position.y;
+      this.model.position.y = 0;
+      this.mixer.update(0);
+      this.root.updateMatrixWorld(true);
+      const ys = [];
+      const n = this.mesh.geometry.attributes.position.count;
+      for (let i = 0; i < n; i += 4) { this.mesh.getVertexPosition(i, _v).applyMatrix4(this.mesh.matrixWorld); ys.push(_v.y - this.root.position.y); }
+      ys.sort((a, b) => a - b);
+      // 0.5th percentile: a shredded skirt strand is not "the body".
+      const low = ys[Math.floor(ys.length * 0.005)];
+      lift = clamp(-low - 0.015, 0, 0.22);
+      this.lib.deathStat = this.lib.deathStat || {};
+      this.lib.deathStat[name] = { lowest: +ys[0].toFixed(3), p05: +low.toFixed(3), p5: +ys[Math.floor(ys.length * 0.05)].toFixed(3), lift: +lift.toFixed(3) };
+      this.model.position.y = py;
+      if (!wasOn) { s.U.stop(); s.L.stop(); }
+      for (const [x, wu, wl, tu, tl, on, pu, pl] of keep) {
+        if (x === s && !wasOn) continue;
+        x.U.setEffectiveWeight(wu); x.L.setEffectiveWeight(wl); x.U.time = tu; x.L.time = tl; x.U.paused = pu; x.L.paused = pl;
+      }
+      this.mixer.update(0);
+    }
+    this.lib.deathLift.set(name, lift);
+    return lift;
+  }
+
+  // -- probes (read-only; used by tools/cast/ingame.mjs) ----------------------------
+
+  /** Mean angle (deg) of the main limb joints from the bind (T) pose. 0 = T-pose. */
+  poseDistToBind() {
+    let sum = 0, n = 0;
+    for (const [name, q] of this._bindQ) { const b = this.bones.get(name); if (b) { sum += b.quaternion.angleTo(q); n++; } }
+    return n ? (sum / n) * 180 / Math.PI : 0;
+  }
+
+  debug() {
+    const w = {};
+    for (const s of this._slots.values()) if (s && (s.wU > 0.01 || s.wL > 0.01)) w[s.key] = [+s.wU.toFixed(2), +s.wL.toFixed(2), +s.U.time.toFixed(2)];
+    const o = this._ovr;
+    return {
+      id: this.root.name, slug: this.slug, cls: this.cls, mode: this._mode, dead: this.dead,
+      playing: this.currentName, override: o ? { kind: o.kind, name: o.name, parts: o.parts, t: +o.slot.U.time.toFixed(3), rate: +o.slot.U.timeScale.toFixed(2) } : null,
+      weights: w, lift: +this._lift.toFixed(3), standLift: +this._standLift.toFixed(3),
+      lastAttack: this._lastAttack, locoRate: this._locoRate ? +this._locoRate.toFixed(2) : 0,
+      kit: { weapon: this.kit.weapon && this.kit.weapon.id, shield: this.kit.shield && this.kit.shield.id, offhand: this.kit.offhand && this.kit.offhand.id, helmet: this.kit.helmet && (this.kit.helmet.name + (this.kit.helmet.standIn ? " (stand-in)" : "")) },
+      bindDistDeg: +this.poseDistToBind().toFixed(1), minBindDistDeg: +this.stats.minBindDist.toFixed(1), stats: this.stats,
+    };
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Hooks for view/bout.js
+// ---------------------------------------------------------------------------
+
+/**
+ * Build the new-cast actor for a sim Fighter, kit attached. Returns null when
+ * the switch is off, when the fighter is not one of the gladiator bodies, or
+ * when its body failed to load — the caller then builds the old Actor.
+ */
+export function spawnCastActor(fighter) {
+  if (!castIsNew() || !_data || !fighter || fighter.isBeast || fighter.mounted) return null;
+  try {
+    let slug = slugFor(fighter), lib = LIBS.get(slug);
+    if (!lib || lib.then) {
+      // his own body is not loaded: any loaded cast body beats the old cast mixed in
+      const alt = [...LIBS.entries()].find(([, l]) => l && !l.then);
+      if (!alt) { CAST.fallbacks.push({ id: fighter.id, why: `no cast body loaded (wanted ${slug})` }); return null; }
+      CAST.fallbacks.push({ id: fighter.id, why: `body ${slug} not loaded, using ${alt[0]}` });
+      slug = alt[0]; lib = alt[1];
+    }
+    if (fighter.armaturaId && fighter.armaturaId !== slug && !CAST.oldPath.some((x) => x.armatura === fighter.armaturaId)) {
+      CAST.oldPath.push({ armatura: fighter.armaturaId, uses: `cast body '${slug}'`, why: "no body of its own in assets/cast" });
+    }
+    let cls = castClassFor(fighter), set = classSet(cls);
+    if (!set.slot.guard_idle || !RAW.get(set.slot.guard_idle)) {
+      // his class's clips are not loaded (a loadout the preload did not foresee)
+      const ok = CAST.classes.map((c) => classSet(c)).find((s) => s.slot.guard_idle && RAW.get(s.slot.guard_idle));
+      if (!ok) { CAST.fallbacks.push({ id: fighter.id, why: `no clips loaded for ${cls}` }); return null; }
+      CAST.fallbacks.push({ id: fighter.id, why: `clips for ${cls} not loaded, using ${ok.cls}` });
+      set = ok; cls = ok.cls;
+    }
+    const actor = new CastActor(lib, set, { name: fighter.id, fighter });
+    equip(actor, fighter);
+    return actor;
+  } catch (e) {
+    CAST.errors.push(`spawn ${fighter.id}: ${e && e.message}`);
+    console.warn(`[cast] could not build '${fighter.id}' — old cast used:`, e);
+    return null;
+  }
+}
+
+/** Route a combat event to the cast actors it concerns (bout.js onEvent). */
+export function castEvent(bout, e) {
+  if (!castIsNew() || !e) return;
+  const get = (id) => { const r = id && bout.actors.get(id); return r && r.actor && r.actor.isCast ? r.actor : null; };
+  switch (e.type) {
+    case "hit": { const t = get(e.target); if (t) t.onHit(e, get(e.attacker)); break; }
+    case "block": { const t = get(e.target), a = get(e.attacker); if (t) t.onBlocked(e); if (a) a.rebound(); break; }
+    case "parry": { const t = get(e.target), a = get(e.attacker); if (t) t.onParry(e); if (a) a.rebound(); break; }
+    case "clash": { const a = get(e.a), b = get(e.b); if (a) a.rebound(); if (b) b.rebound(); break; }
+    case "guard_break": case "shield_break": { const t = get(e.id); if (t) t._pendingStagger = "guard_break"; break; }
+    default: break;
+  }
+}
