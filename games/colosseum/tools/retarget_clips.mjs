@@ -22,6 +22,7 @@
 // axis quietly does).
 //
 // Run:  node games/colosseum/tools/retarget_clips.mjs [--dry-run]
+//         [--decomp=<dir of Draco-free bases>] [--out=<dir>] [--only=anim_death,anim_hit]
 // Needs: the _decomp/ dir of Draco-decompressed base.glb copies (the shipped
 // bases are Draco-compressed and node has no decoder wired); build it with
 // gltf-transform first — see build_decomp() invocation in main().
@@ -52,9 +53,27 @@ if (typeof globalThis.FileReader === "undefined") {
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CHARS = resolve(HERE, "..", "assets", "chars");
-const DECOMP = join(CHARS, "_decomp");
+const arg = (k) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
+// --decomp=<dir>: read the Draco-free bases from elsewhere (for instance a
+//   `git show HEAD:...` extraction) when _decomp/ itself is not loadable in
+//   node. --out=<dir>: write <dir>/<body>/<clip>.glb instead of in place, so a
+//   bake can be diffed before it lands. --only=a,b: just these clip names.
+const DECOMP = arg("decomp") ? resolve(arg("decomp")) : join(CHARS, "_decomp");
+const OUT = arg("out") ? resolve(arg("out")) : CHARS;
+const ONLY = arg("only") ? new Set(arg("only").split(",")) : null;
 const DRY = process.argv.includes("--dry-run");
 const FPS = 24;
+
+// LOOPING vs ONE-SHOT SAMPLING. The sampler used to drive every clip through a
+// default (LoopRepeat) action, and a repeating action at t = duration wraps to
+// t = 0 — so EVERY baked clip's last key was a copy of its first. For a cycle
+// that is exactly right (it closes the loop seamlessly), but for a one-shot it
+// is a bake defect: anim_death laid the body on the sand (head 0.03 m in the
+// source at its final key) and then stood it back up in the last 1/24 s, and
+// with clampWhenFinished that standing frame is the pose the corpse HELD.
+// Clips the game plays on repeat keep the wrap (parry included: it loops while
+// a fighter holds his block); everything else samples its real final key.
+const LOOPING = new Set(["anim_idle", "anim_walk", "anim_run", "walk_arm", "run_arm", "anim_parry"]);
 
 const SHARED_CLIPS = [
   "anim_idle", "anim_walk", "anim_run", "anim_hit", "anim_death", "anim_parry",
@@ -220,7 +239,7 @@ function legIK(upLeg, leg, foot, D) {
   foot.updateWorldMatrix(false, false);
 }
 
-async function retargetOne(srcPath, targetScene, targetName) {
+async function retargetOne(srcPath, targetScene, targetName, { loop = true } = {}) {
   const src = await loadGLB(srcPath);
   const clip = src.animations && src.animations[0];
   if (!clip) throw new Error("no animation in " + srcPath);
@@ -263,6 +282,13 @@ async function retargetOne(srcPath, targetScene, targetName) {
 
   const mixer = new THREE.AnimationMixer(srcRoot);
   mixer.clipAction(clip).play();
+  // Where frame t is read from the source. A cycle wraps t = duration onto
+  // t = 0 (the repeating action does it), which closes the loop. A one-shot
+  // must land on its REAL last key: a hair before `duration` keeps the
+  // repeating action from wrapping and interpolates 99.999% of the way into
+  // the final key (a LoopOnce action is no use here: once it clamps it
+  // pauses, and every later setTime would read frame 0).
+  const srcT = (t) => (loop ? t : Math.min(t, clip.duration - 1e-5));
 
   const n = Math.max(2, Math.round(clip.duration * FPS) + 1);
   const times = new Float32Array(n);
@@ -273,7 +299,7 @@ async function retargetOne(srcPath, targetScene, targetName) {
   // cycle. Heights above it are the animator's intent (a step, a kick).
   let srcFloorY = Infinity;
   for (let i = 0; i < n; i++) {
-    mixer.setTime(Math.min(clip.duration, i / FPS));
+    mixer.setTime(srcT(Math.min(clip.duration, i / FPS)));
     srcRoot.updateMatrixWorld(true);
     for (const f of legs0(srcMap)) srcFloorY = Math.min(srcFloorY, worldPos(f, _wp).y);
   }
@@ -288,7 +314,7 @@ async function retargetOne(srcPath, targetScene, targetName) {
   for (let i = 0; i < n; i++) {
     const t = Math.min(clip.duration, i / FPS);
     times[i] = t;
-    mixer.setTime(t);
+    mixer.setTime(srcT(t));
     srcRoot.updateMatrixWorld(true);
     for (const b of order) {
       // Verbatim local rotations — the authored style, exactly as shipped.
@@ -435,13 +461,14 @@ async function main() {
         [join(CHARS, "murmillo", "run_arm.glb"), "run_arm"]);
     for (const [srcPath, name] of jobs) {
       if (!existsSync(srcPath)) continue;
+      if (ONLY && !ONLY.has(name)) continue;
       try {
         retargetOne._worstErr = 0; retargetOne._worstAt = "";
-        const glb = await retargetOne(srcPath, tgt.scene, name);
-        const out = join(CHARS, body, name + ".glb");
-        if (!DRY) writeFileSync(out, glb);
+        const glb = await retargetOne(srcPath, tgt.scene, name, { loop: LOOPING.has(name) });
+        const out = join(OUT, body, name + ".glb");
+        if (!DRY) { mkdirSync(dirname(out), { recursive: true }); writeFileSync(out, glb); }
         const dbg = process.env.RT_DEBUG ? `  ikErr ${(retargetOne._worstErr * 100).toFixed(1)}cm ${retargetOne._worstAt}  trackFeetDy ${(retargetOne._trackFeetDy ?? -1).toFixed(3)}` : "";
-        console.log(`  ${body}/${name}.glb ${(glb.length / 1024).toFixed(0)} KB${DRY ? " (dry)" : ""}${dbg}`);
+        console.log(`  ${body}/${name}.glb ${(glb.length / 1024).toFixed(0)} KB ${LOOPING.has(name) ? "loop" : "one-shot"}${DRY ? " (dry)" : ""}${dbg}`);
       } catch (e) {
         console.log(`  ${body}/${name} FAILED: ${e.message}`);
         process.exitCode = 1;

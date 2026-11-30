@@ -405,6 +405,9 @@ export class Match {
         break;
 
       case STATE.VERDICT:
+        // The deciding blow's slow-motion and hit-stop run out here; the
+        // fight itself is over (see Combat.settle).
+        this.combat.settle(dt);
         if (this.stateT >= BEAT.verdict) {
           this._cue("gate_open", { gate: "libitinaria" });
           this._setState(STATE.EXIT);
@@ -412,6 +415,7 @@ export class Match {
         break;
 
       case STATE.EXIT:
+        this.combat.settle(dt);
         if (this.stateT >= BEAT.exit) this._finish();
         break;
 

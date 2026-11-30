@@ -95,8 +95,18 @@ export class HUD {
     this.visible = false;
   }
 
-  show() { this.visible = true; this.el.style.display = "block"; }
-  hide() { this.visible = false; this.el.style.display = "none"; }
+  // A bout's HUD starts with no banner. The result card's VICTORIA/DEFEAT is
+  // raised for 4 s but the bout is torn down after 3.2 s, and update() stops
+  // counting while hidden — so a quick "Fight It Again" walked into the next
+  // bout under the last one's verdict. Cleared on both edges.
+  show() { this.clearBanner(); this.visible = true; this.el.style.display = "block"; }
+  hide() { this.clearBanner(); this.visible = false; this.el.style.display = "none"; }
+
+  clearBanner() {
+    this._bannerT = 0;
+    const b = this.q("#hd-banner");
+    if (b) b.style.opacity = "0";
+  }
 
   banner(main, sub = "", seconds = 2.0) {
     this.q("#hd-bannermain").textContent = main;

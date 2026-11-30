@@ -23,7 +23,7 @@ import { Actor, attachWeapon, makeGladius, makeScutum, makeTrident, makeLance } 
 import { makeWeapon } from "./props.js";
 import { Equipment, findBone } from "./equipment.js";
 import { ARMATURA_ROSTER } from "../data/roster.js";
-import { damp, clamp } from "../core/util.js";
+import { damp, dampAngle, clamp } from "../core/util.js";
 
 /**
  * Where in each attack clip the blade actually connects, as a fraction of the
@@ -59,6 +59,8 @@ const STRIKE_FRAC = {
   slash2: 0.249,
   // Authored clips: the strike frame is DESIGNED, not excavated — thrust
   // punches level at f14/36, cleave passes the centreline at f22/43.
+  // UNUSED while the slash pair stands in for them (see ATTACK_CLIP); kept so
+  // the table is right again the day real thrust/cleave clips come back.
   thrust: 0.39,
   cleave: 0.51,
   attack: 0.400,   // beast lunge
@@ -291,6 +293,7 @@ export class BoutView {
    *   invisible.
    */
   update(dt, timeScale = 1) {
+    this._timeScale = timeScale;      // the ceremony drive needs it too
     if (this._pools && this._pools.length && this.deps.sand) {
       const STAMPS = [[0.6, 0.55, 0.6], [1.4, 0.85, 0.5], [2.6, 1.15, 0.45]];
       for (let i = this._pools.length - 1; i >= 0; i--) {
@@ -351,7 +354,14 @@ export class BoutView {
       // early with speed 0). Freezing the mixer too is what turns a hit from
       // a number into a felt impact — 0.04 rather than 0 so the pose still
       // settles a hair instead of hard-locking, which reads as a dropped frame.
-      const ts = (f.hitStop > 0 ? 0.04 : 1) * timeScale;
+      //
+      // THE DEAD FALL AT FULL SPEED. A corpse is never frozen on impact and
+      // never slowed: the sim clears the victim's hit-stop on the kill, and
+      // the death clip runs at 1x from the frame of death even while the
+      // kill's slow-motion holds everyone else at 0.35x — it is the one thing
+      // the slowed camera is there to watch, and a 3 s clip at 0.35x would
+      // leave the man upright through most of the verdict.
+      const ts = !f.alive ? 1 : (f.hitStop > 0 ? 0.04 : 1) * timeScale;
       a.update(dt * ts, f.speed);
 
       // Wounds accumulate on the body; exhaustion bends it. Both run AFTER
@@ -460,14 +470,37 @@ export class BoutView {
       a.update(dt, 0);
       return true;
     }
-    if (c.state === "verdict") {
+    if (c.state === "verdict" || c.state === "exit" || c.state === "done") {
+      // THE VICTOR'S MOMENT, after the blow that earned it.
+      //
+      // The deciding kill and the verdict land in the same sim tick, so this
+      // branch used to start the victory pose on the very frame of the kill:
+      // the finisher the "death" event had just started was overwritten
+      // before it showed a single frame, and the pose itself was the authored
+      // cleave, whose arm never swings out of the body's side plane — the
+      // winner stood in a T-pose at VICTORIA. Now:
+      //   1. whatever one-shot is playing (the finisher, or the killing swing
+      //      when he struck from too far for one) plays out first, facing his
+      //      victim, under the same hit-stop and slow-motion as the fight —
+      //      the killing blow keeps its crunch;
+      //   2. then he turns to the editor's box and raises his blade
+      //      (Actor._triumphPose over the idle) and holds it through the
+      //      exit beat and the result card, until the bout is torn down.
+      // Beasts, riders and the dead never come through here.
       a.pos.set(f.x, 0, f.z);
-      a.facing = boxFacing;
+      const ts = (f.hitStop > 0 ? 0.04 : 1) * (this._timeScale || 1);
       if (!rec._triumphed) {
+        if (a.oneShotLeft() > 0) {
+          a.facing = f.facing;
+          a.update(dt * ts, 0);
+          return true;
+        }
         rec._triumphed = true;
-        if (a.hasClip("cleave")) a.playOnce("cleave", { timeScale: 0.42 });
+        a.play("idle", { fade: 0.3 });
+        a.triumph = true;
       }
-      a.update(dt, 0);
+      a.facing = boxFacing;
+      a.update(dt * ts, 0);
       return true;
     }
     return false;
@@ -487,7 +520,8 @@ export class BoutView {
 
     if (!f.alive) {
       if (changed) {
-        a.playOnce("death", { then: null, fade: 0.12 });
+        a.die({ fade: 0.12 });
+        this._swing.delete(f.id);
         this.corpses.push({ id: f.id, x: f.x, z: f.z, t: 0 });
         // A man killed mid-windup keeps that phase forever, so his telegraph
         // would be re-anchored every frame and never resolve — a fan left
@@ -503,37 +537,37 @@ export class BoutView {
     switch (f.phase) {
       case PHASE.WINDUP:
         if (changed) {
-          // CLIP CHOICE READS THE WEAPON AND THE DIRECTION.
+          // CLIP CHOICE READS THE DIRECTION.
           //
-          // This line used to be `flip ? "slash2" : "slash1"` — f.weaponId and
-          // f.attackDir were never consulted, so a trident thrust, a spatha
-          // cleave, a sica hook and a gladius jab all rendered the identical
-          // alternating one-hand slash: the sim's whole directional layer had
-          // zero visual output. Only two authored attack clips exist, so the
-          // mapping spends them where they read strongest:
-          //   THRUST (and every polearm blow) -> slash1, whose motion is the
-          //     tighter, more linear of the pair — with the lunge underneath it
-          //     reads as a jab, not an arc. (No speed bias: the strike frame
-          //     must stay aligned with the sim's damage tick.)
-          //   HIGH heavies and cleaving weapons  -> slash2, the big arc.
-          //   LEFT/RIGHT cuts -> the matching-side clip of the pair.
-          // Authored per-weapon sets remain the real fix (audit rank 3); this
-          // makes the input visibly matter with the art that exists today.
-          const kind = f.weapon ? f.weapon.kind : "sword";
+          // STOPGAP (2026-11-30) until the Mixamo cast lands with real
+          // sword-and-shield clips: EVERY attack plays one of the two slash
+          // clips, the only clips in the old 24-bone set that actually swing.
+          // This used to send the default attack (DIR.HIGH — a click with no
+          // direction held, and every heavy), every thrust, every cleaving
+          // weapon and every spear/trident blow to the authored "thrust" and
+          // "cleave" clips, whose sword hand travels 0.24 m and 0.09 m forward
+          // (slash1/slash2: 1.31 m/1.25 m) — the arm stuck out sideways and
+          // nothing swung, in most of the attacks a player ever throws.
+          //   LEFT -> slash1, RIGHT -> slash2: the pair cut across the body in
+          //     opposite directions, so the two cuts read differently.
+          //   THRUST -> slash1, the tighter, more linear of the pair; with the
+          //     lunge underneath it reads closest to a jab.
+          //   HIGH (default / heavy) and no direction -> alternate, so a
+          //     flurry of plain clicks is a left-right combination instead of
+          //     the same swing on a loop; a cleaving weapon opens with the
+          //     big arc (slash2).
+          // Polearms follow the same table. Timing needs no special case:
+          // STRIKE_FRAC is keyed by the clip that actually plays, so the blade
+          // still arrives on the sim's damage tick (see below).
           const dirName = f.attackDir;
           let clip;
           if (f.isBeast) clip = "attack";
-          // The AUTHORED verbs land first; the slash pair is the fallback for
-          // any archetype dir that lacks the new files.
-          else if ((kind === "polearm" || dirName === "thrust") && a.hasClip("thrust")) clip = "thrust";
-          else if ((dirName === "high" || (f.weapon && f.weapon.cleave > 1)) && a.hasClip("cleave")) clip = "cleave";
-          else if (kind === "polearm" || dirName === "thrust") clip = "slash1";
-          else if (dirName === "high" || (f.weapon && f.weapon.cleave > 1)) clip = "slash2";
           else if (dirName === "left") clip = "slash1";
           else if (dirName === "right") clip = "slash2";
+          else if (dirName === "thrust") clip = "slash1";
           else {
-            // No direction (AI default): alternate so a flurry does not loop.
-            const flip = (this._attackFlip.get(f.id) || 0) ^ 1;
+            const cleaver = !!(f.weapon && f.weapon.cleave > 1);
+            const flip = (this._attackFlip.has(f.id) ? this._attackFlip.get(f.id) : (cleaver ? 0 : 1)) ^ 1;
             this._attackFlip.set(f.id, flip);
             clip = flip ? "slash2" : "slash1";
           }
@@ -1043,7 +1077,14 @@ export class CombatCamera {
       sep = playerPos.distanceTo(foePos);
       // `yaw` is where the camera SITS: the direction from the foe out to the
       // player, so the rig lands behind the player's shoulder.
-      this.yaw = damp(this.yaw, Math.atan2(playerPos.x - foePos.x, playerPos.z - foePos.z), 3.0, dt);
+      //
+      // WRAP-AWARE. A plain damp on an angle treats -179 deg and +179 deg as
+      // 358 deg apart, so circling across the +/-180 bearing spun the camera
+      // (and the controls riding it) almost a full turn the long way round —
+      // measured 344 deg of travel for a 16 deg change. dampAngle closes the
+      // SHORTEST arc; yaw is left unwrapped (it only feeds sin/cos and angle
+      // math downstream), so it never jumps by 2*PI either.
+      this.yaw = dampAngle(this.yaw, Math.atan2(playerPos.x - foePos.x, playerPos.z - foePos.z), 3.0, dt);
     }
 
     // Pull back as the fighters separate so both stay framed.

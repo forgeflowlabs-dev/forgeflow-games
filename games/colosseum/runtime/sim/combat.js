@@ -337,8 +337,35 @@ export class Combat {
     return this.events;
   }
 
+  /**
+   * Run the clocks a finished exchange still owes, without stepping anyone.
+   *
+   * The match stops calling update() the tick a bout is decided — the
+   * deciding kill and the verdict land in the SAME tick — so the kill's
+   * slow-motion and the killer's hit-stop were frozen at their starting
+   * values for the whole verdict (measured: slowMo 1.05 and the killer's
+   * hit-stop 0.085 for 7 s, which the view renders as a body playing at
+   * 0.04x). The match calls this through the verdict and exit beats instead:
+   * slow-motion runs out on real time exactly as in update(), and hit-stop
+   * counts down on the slowed clock exactly as _stepFighter does — so the
+   * crunch on the killing blow plays as designed and then lets go. No
+   * commands, movement, stamina or AI run: nothing can still hurt anyone.
+   */
+  settle(dt) {
+    if (this.slowMo > 0) {
+      this.slowMo = Math.max(0, this.slowMo - dt);
+      dt *= this.slowMoScale;
+    }
+    for (const f of this.fighters) {
+      if (!f.alive) { f.hitStop = 0; continue; }
+      if (f.hitStop > 0) { f.hitStop = Math.max(0, f.hitStop - dt); f.speed = 0; }
+    }
+  }
+
   _stepFighter(f, dt) {
-    if (!f.alive) return;
+    // The dead owe no hit-stop: _kill clears it, and this keeps it cleared
+    // (a body that stays "frozen on impact" is a corpse that never falls).
+    if (!f.alive) { f.hitStop = 0; return; }
 
     // Hit-stop freezes a fighter for a few frames on a solid connect. It is the
     // single cheapest thing that makes an impact feel like it has mass.
@@ -1027,6 +1054,11 @@ export class Combat {
     target.phase = PHASE.DEAD;
     target.phaseT = 0;
     target.speed = 0;
+    // The killing blow set the victim's hit-stop a few lines earlier
+    // (_applyHit). The dead are never stepped again, so it used to stay at
+    // 0.068 s forever and the view froze the corpse mid-flinch. The KILLER
+    // keeps his hit-stop: that crunch is the feel of the blow.
+    target.hitStop = 0;
     // A kill is the one moment that earns slow motion.
     this.slowMo = 1.05;
     this.emit("death", { id: target.id, by: killer ? killer.id : null, x: target.x, z: target.z });

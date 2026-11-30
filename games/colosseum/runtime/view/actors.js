@@ -328,9 +328,13 @@ export function lowestSkinnedY(root, stride = 3) {
  */
 export async function loadFighter(dir, clipNames = [
   "idle", "slash1", "slash2", "parry", "hit", "death", "finisher",
-  // Authored 2026-07-27 in Blender (tools/author_clips.py) — the first clips
-  // designed for their verb rather than reused slashes.
-  "thrust", "cleave",
+  // STOPGAP (2026-11-30, until the Mixamo cast replaces these bodies):
+  // anim_thrust / anim_cleave (tools/author_clips.py, 2026-07-27) are NOT
+  // loaded. Measured in the running game their sword hand travels 0.24 m and
+  // 0.09 m forward against 1.25-1.31 m in the two slash clips — the arm sticks
+  // out sideways and nothing swings — so bout.js now plays the slash pair for
+  // every attack. The files stay on disk; add the names back here only with
+  // clips that actually swing.
 ]) {
   const base = await load(`${dir}/base.glb`);
   const anims = [];
@@ -586,7 +590,15 @@ export class Actor {
       this.current.timeScale = (this.locoDir || 1) * clamp(groundSpeed / nominal, 0.35, 2.2);
     }
     this.mixer.update(dt);
-    this._spineFlex();
+    // A CORPSE IS LEFT ALONE. Every procedural layer below assumes a body on
+    // its feet: the spine clamp straightens any trunk leaning past 12 deg
+    // (a body lying on the sand leans 90), the combat idle bobs and sways the
+    // root, and the armour solve stands the cuirass, belt and loincloth
+    // world-upright every frame. On a dead fighter each of those pulls the
+    // body (or its kit) back toward standing, so once die() has run the death
+    // clip owns the pose outright. The arm layers fade themselves out on the
+    // death clip (it is in their release sets) and are harmless once at 0.
+    if (!this.dead) this._spineFlex();
 
     // Turning is damped so a fighter pivots with weight instead of snapping.
     this.visualFacing = dampAngle(this.visualFacing, this.facing, 12, dt);
@@ -594,6 +606,9 @@ export class Actor {
     this.root.rotation.y = this.visualFacing;
 
     this._guardPose(dt);
+    // The victor's raised blade (bout.js verdict). Before _swordGuard, which
+    // orients the blade from wherever the hand ends up.
+    this._triumphPose(dt);
     // THE SWORD POSE IS NOT THE SHIELD'S PASSENGER. _swordGuard used to be
     // called from the last line of _guardPose, which returns early for anyone
     // WITHOUT a shield — so every shieldless fighter (the t1 rudis bout, the
@@ -605,8 +620,63 @@ export class Actor {
     // Body armour is world-oriented by definition, so it is re-solved every
     // frame rather than inheriting the pelvis. Runs after root.rotation.y is
     // set, because the solve reads the body's forward off the root.
-    if (this.equipment && this.equipment.refresh) this.equipment.refresh();
-    this._combatIdle(dt, groundSpeed);
+    if (this.equipment && this.equipment.refresh && !this.dead) this.equipment.refresh();
+    if (!this.dead) this._combatIdle(dt, groundSpeed);
+  }
+
+  /**
+   * Kill this body: the death clip plays once and HOLDS its last frame (the
+   * body lying on the sand) for as long as the actor exists. Sets `dead`,
+   * which switches off every procedural layer that would stand it back up.
+   */
+  die({ fade = 0.12 } = {}) {
+    this.dead = true;
+    this.triumph = false;
+    return this.playOnce("death", { then: null, fade });
+  }
+
+  /**
+   * Real seconds left in the one-shot clip that is playing (0 if the current
+   * clip loops, has finished, or there is none). The verdict uses it to let a
+   * finishing blow play out before the victor's pose starts.
+   */
+  oneShotLeft() {
+    const a = this.current;
+    // isRunning() is false once a clamped one-shot reaches its end (three
+    // pauses it there), which is exactly "finished".
+    if (!a || a.loop !== THREE.LoopOnce || !a.isRunning()) return 0;
+    return Math.max(0, a.getClip().duration - a.time) / Math.abs(a.timeScale);
+  }
+
+  /**
+   * THE VICTOR RAISES HIS BLADE. Set `triumph = true` and the sword arm rises
+   * overhead over ~0.4 s on top of whatever loop is playing (the idle), with
+   * _swordGuard (run right after this) standing the blade up off the hand.
+   *
+   * STOPGAP until the Mixamo cast lands with an authored victory clip. It
+   * replaced the verdict's playOnce("cleave"), whose arm never left the body's
+   * side plane and read as a T-pose at VICTORIA. A procedural two-bone solve
+   * on the existing idle is the most believable raise the old 24-bone clip
+   * set can make (no clip in it raises a weapon and holds it).
+   */
+  _triumphPose(dt) {
+    const want = this.triumph && !this.dead ? 1 : 0;
+    if (this._triW === undefined) this._triW = 0;
+    if (!want && this._triW <= 0.001) return;
+    this._triW += (want - this._triW) * clamp(dt / 0.32, 0, 1);
+    const arm = this._swordArm !== undefined ? this._swordArm : (this._swordArm = (() => {
+      const find = (n) => { let b = null; this.model.traverse((o) => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
+      const upper = find("RightArm"), fore = find("RightForeArm"), hand = find("RightHand");
+      return upper && fore && hand ? { upper, fore, hand } : null;
+    })());
+    if (!arm) return;
+    // Fighter frame: +Z forward, +X his LEFT. Hand just above and in front of
+    // the crown, a little to his right — a raised salute, not a straight
+    // vertical reach (which reads as hailing a cab).
+    _ikGoal.set(-0.16, 2.02, 0.20);
+    this.root.localToWorld(_ikGoal);
+    this.model.updateMatrixWorld(true);
+    twoBoneIK(arm.upper, arm.fore, arm.hand, _ikGoal, this._triW);
   }
 
   /**

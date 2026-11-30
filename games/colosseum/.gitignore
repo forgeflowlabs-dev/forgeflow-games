@@ -4,3 +4,10 @@ assets/chars/_pilot/*_raw.glb
 assets/chars/_src/
 tools/_gladiator_state.json
 tools/_meshy_pilot_state.json
+
+tools/rig/profiles/
+tools/rig/runs/
+tools/rig/traces/
+tools/rig/shots/
+tools/cast/qc/
+tools/cast/_work/
