@@ -343,15 +343,16 @@ class Recorder {
       punish,
       intents,
       endHp: { P: r3(Math.max(0, p.hp)), A: a ? r3(Math.max(0, a.hp)) : null },
-      // of each side's LANDED blows: what the man who was hit was doing when
-      // the blow started (idle / windup / active / recover / committed /
-      // stagger / dodge / guard), how many were ripostes, how many were the
+      // per side and per outcome (landed / blocked / whiffed / ...): how many,
+      // the summed distance at which those blows STARTED, what the other man
+      // was doing at that moment (idle / windup / active / recover / committed
+      // / stagger / dodge / guard), how many were ripostes, how many were the
       // second or later blow of a chain
-      landedOn: (() => {
-        const o = { P: { n: 0, riposte: 0, chained: 0 }, A: { n: 0, riposte: 0, chained: 0 } };
+      swingCtx: (() => {
+        const o = { P: {}, A: {} };
         for (const s of this.swings) {
-          if (s.outcome !== "landed") continue;
-          const k = o[s.side]; k.n++; k[s.foeWas] = (k[s.foeWas] || 0) + 1;
+          const k = (o[s.side][s.outcome] = o[s.side][s.outcome] || { n: 0, dSum: 0, riposte: 0, chained: 0, was: {} });
+          k.n++; k.dSum += s.startD || 0; k.was[s.foeWas] = (k.was[s.foeWas] || 0) + 1;
           if (s.riposte) k.riposte++; if (s.chain > 1) k.chained++;
         }
         return o;
@@ -359,6 +360,13 @@ class Recorder {
       // lowest health either man reached, as a share of his maximum (W04b:
       // how close a student came to going down in the training bout)
       minHpFrac: { P: r3(Math.min(1, ...this.hp.P)), A: r3(Math.min(1, ...this.hp.A)) },
+      // quick-steps taken, by side and direction (in / side / back): how often
+      // the opponent stepped back out after an exchange, among other things
+      steps: (() => {
+        const o = { P: { in: 0, side: 0, back: 0 }, A: { in: 0, side: 0, back: 0 } };
+        for (const e of this.events) if (e.type === "dodge" && e.step && o[this.side(e.id)][e.step] !== undefined) o[this.side(e.id)][e.step]++;
+        return o;
+      })(),
       // blows the sim softened because a teacher does not finish a student
       pulled: this.events.filter((e) => e.type === "pulled").length,
     };

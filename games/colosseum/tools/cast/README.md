@@ -376,10 +376,26 @@ scratch in `_work/helmets/`; renders and screens in `qc/helmet_*`.
 | look at any GLB | `blender -b --python tools/cast/build_helmets.py -- look <file.glb> <out.png>` | 2x2 sheet, 768 px |
 | bench shots | `node tools/rig/launch.mjs helmets --port=9666 --size=1280x800 --force_high_performance_gpu`, then `python tools/cast/build_helmets.py shots [slug ...] [--proof] [--force]`, `python tools/cast/build_helmets.py sheet`, `node tools/rig/close.mjs --port=9666` | `qc/helmet_<name>_{front,34,guard,strike,death,death_close,death_head}.jpg`, `qc/helmet_proof_murmillo_on_<slug>_*.jpg`, `qc/_sheet_helmets.jpg`, `helmets.json -> bench / bench_proof` |
 
-**Credit gate** (`meshy`): reads the live balance first and stops with no paid call if the batch
-(estimated 20 + 10 credits per helmet) would exceed 600 credits or leave fewer than 500. On 2026-11-30
-the balance was **150** credits, so only the murmillo helmet (no generation needed) exists. The six
-Meshy prompts are in `HELMETS`; `meshy`, then `build`, `fit`, `shots` produce the rest unchanged.
+**Credit gate** (`meshy [name ...] [--stage=preview|all]`, `reject <name> <why>`): prices from
+docs.meshy.ai/en/api/pricing (2026-11-30): preview meshy-7.1 20, refine 10, remesh 5 = 35 per piece.
+A piece starts only if the live balance covers its whole remaining cost; the balance is re-read
+before every paid call (another lane may share the account); at most 3 previews per piece;
+`--stage=preview` stops after the preview so it can be looked at; remesh to ~3,300 triangles is
+Meshy's `/openapi/v1/remesh`. Balance on 2026-11-30: **150**. In the second run the first paid
+call was refused by the session's permission system (0 credits spent), so all six were modelled.
+
+**Modelled helmets** (`tools/cast/model_helmets.py`, Blender 5.1 headless):
+`blender -b --python tools/cast/model_helmets.py -- build [name ...]` (model + bake + export + look,
+~6 min each on CPU), `-- low <name> <out.png>` (game mesh only, seconds). Each helmet is a list of
+shaped parts: shell surfaces with real thickness at every open edge (Solidify rim-only), brims, neck
+guard, cheek plates, visors with cut octagonal grille / eye holes, eye rings, beads, bands, crest,
+fin, griffin head, feathers. A high copy (subdivided, rivets added, procedural hammer / scratch /
+feather bump in the shader) is baked onto the game mesh at 1024 then halved: base colour (local AO in
+the recesses, pointiness-worn edges, streaks, rust in the seams for iron, patina for bronze), tangent
+normal, and a metallicRoughness map (G roughness, B metal; feathers metal 0). The file is re-centred
+on the measured cavity before export. helmets.json marks these `made_with: "blender-procedural"`,
+`regenerate_with_meshy: true`. The scissor wears the secutor file blackened (`variants.scissor`:
+tint multiply + roughness factor; the bench applies it, `?body=scissor&helmet=scissor`).
 
 **Build**: source = `assets/props/galea_murmillo.glb` (murmillo) or the Meshy refine download. Weld
 (2e-4) -> drop a display stand (a welded loose part touching the bottom, < 25 % of width and depth; the
@@ -408,7 +424,10 @@ Attach a holder with it to the Head bone.
 **Hair and scalp** (body.glb is never edited): `fits[slug].hide` drops triangles whose three vertices
 are Head-dominant (>= 0.5), above the Neck joint and above `y_above_m` (bind-pose mesh y: the lowest
 level at which 72 horizontal rays from the head axis all hit the helmet, + 1 cm) -> `runs_above`; plus
-`runs_poke` (triangles all of whose vertices poke out through the shell: hair, beard). Runs are
+`runs_poke` (hair and beard sticking out through the shell: a triangle goes when any of its vertices
+is outside the shell and at least two are Head- or Head+Neck-skinned (`hair`: (Head + Neck) >= 0.5,
+above neck_y - 8 cm); plus every small loose island (<= 4,000 vertices, mostly head/neck-skinned)
+with a vertex outside -- whole hair cards, not torn strands). Runs are
 `[firstTriangle, count]` in the decoded index buffer; the bench recomputes the rule from the skin and
 gets the same set as Blender on all seven bodies (`bench*.<slug>.info.hide.order_matches_blender`).
 
@@ -512,3 +531,12 @@ bench. Progress, decisions, open problems: `progress_authored.md`. Bench numbers
 - Thrusts: use `strike.contact_t` (tip at 97 % of reach, in the cone) as the damage frame.
 - Two-handed trident: the front hand lands 0.17-0.25 m off the shaft on real bodies (arm proportions);
   the runtime needs left-hand IK to the shaft line.
+
+## Runtime (lane "runtime") — the new cast in the game, behind `?cast=new`
+
+`runtime/view/cast.js` loads the bodies, clips and helmets above and drives them with `CastActor`
+(same surface as the old `Actor`, plus `drive(fighter, dt)`); `?cast=old` or no parameter keeps the old cast.
+State, resume commands, what still uses old assets, stand-ins and open problems: `progress_runtime.md`.
+In-game measuring bench (the game's own Combat + BoutView stepped tick by tick): `ingame.mjs` /
+`ingame_page.js` -> `ingame.json`, `ingame_report.mjs` (acceptance lines), `ingame_sheet.py` (contact sheets
+`qc/_ingame_<slug>.jpg`).

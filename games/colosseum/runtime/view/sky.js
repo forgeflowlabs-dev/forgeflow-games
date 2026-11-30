@@ -251,6 +251,45 @@ export class Sky {
       this.sun.shadow.mapSize.set(size, size);
     }
     this.sun.shadow.camera.updateProjectionMatrix();
+    // A static map (setStaticShadow) has to be redrawn after a size change.
+    this.sun.shadow.needsUpdate = true;
+  }
+
+  /**
+   * Static soft arena shadow (presentation spec 3.3, integrated tier).
+   *
+   * `on`: the sun's map is NOT redrawn every frame (`shadow.autoUpdate =
+   * false`); it is rendered once, soft (VSM blur, radius 4 / 8 samples — the
+   * blur runs only when the map is redrawn, one tap per lit pixel after), and
+   * redrawn only when refreshShadow() asks: a new preset, a new bout, a gate,
+   * lift or barrier moving (ground_shadow.js decides). Only the building casts
+   * into it; the fighters' shadows come from the ground-shadow target. The
+   * renderer's shadowMap.type must be VSMShadowMap for the soft filter (boot's
+   * BUDGET sets it).
+   * `off`: the dynamic per-frame map as before.
+   */
+  setStaticShadow(on, { radius = 4, blurSamples = 8 } = {}) {
+    const s = this.sun.shadow;
+    this.staticShadow = !!on;
+    s.autoUpdate = !on;
+    s.needsUpdate = true;
+    if (on) {
+      s.radius = radius;
+      s.blurSamples = blurSamples;
+      s.bias = -0.0005;
+      s.normalBias = 0.035;
+    } else {
+      s.radius = 1;
+      s.blurSamples = 8;
+      s.bias = -0.0008;
+      s.normalBias = 0.035;
+    }
+    return this.staticShadow;
+  }
+
+  /** Redraw a static sun shadow map on the next render (harmless when dynamic). */
+  refreshShadow() {
+    this.sun.shadow.needsUpdate = true;
   }
 
   /**
@@ -274,6 +313,7 @@ export class Sky {
     this.sun.position.copy(dir).multiplyScalar(220);
     this.sun.target.position.set(0, 0, 0);
     this.sun.target.updateMatrixWorld();
+    this.sun.shadow.needsUpdate = true;     // a static map follows the new sun
     this.sun.color.set(p.sun);
     this.sun.intensity = p.intensity;
 

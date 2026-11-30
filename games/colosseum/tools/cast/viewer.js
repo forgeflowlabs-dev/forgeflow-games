@@ -458,10 +458,11 @@ async function helmet(name = HELM.want, { proof = HELM.proof } = {}) {
   HELM.want = name; HELM.proof = proof;
   if (!name || name === "none" || !S.body) return null;
   if (!HELM.json) HELM.json = await getJSON(ROOT + "assets/props/helmets/helmets.json");
-  const J = HELM.json, rec = J.helmets && J.helmets[name];
+  // helmets.json `variants[name]` = a tinted copy of another helmet file (scissor: blackened secutor)
+  const J = HELM.json, V = J.variants && J.variants[name], base = V ? V.base : name, rec = J.helmets && J.helmets[base];
   if (!rec) throw new Error("helmet not built: " + name);
   let fit = !proof && J.fits && J.fits[S.slug], src = "fits";
-  if (!fit || fit.helmet !== name || !fit.local) { fit = J["proof_fits_" + name] && J["proof_fits_" + name][S.slug]; src = "proof_fits_" + name; }
+  if (!fit || fit.helmet !== base || !fit.local) { fit = J["proof_fits_" + base] && J["proof_fits_" + base][S.slug]; src = "proof_fits_" + base; }
   if (!fit || !fit.local) throw new Error(`no fit for ${name} on ${S.slug}`);
   const g = await loadGLB(ROOT + rec.file);
   const holder = new THREE.Group(); holder.name = "helmet_mount";
@@ -470,6 +471,12 @@ async function helmet(name = HELM.want, { proof = HELM.proof } = {}) {
   holder.scale.setScalar(fit.local.scale);
   const m = g.scene.clone(true);
   m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  if (V && V.tint) m.traverse((o) => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    o.material.color.setRGB(V.tint[0], V.tint[1], V.tint[2]);
+    if (V.roughness != null) o.material.roughness = V.roughness;
+  });
   holder.add(m);
   S.bones.get(fit.attach_bone || "mixamorigHead").add(holder);
   HELM.mount = holder;

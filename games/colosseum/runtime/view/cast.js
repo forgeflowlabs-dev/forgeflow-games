@@ -47,14 +47,19 @@ import { clamp, dampAngle, angleDelta } from "../core/util.js";
  *  stamp would not catch. Every body / clip / helmet URL carries it. */
 export const CAST_REV = 1;
 
-const _param = (typeof location !== "undefined" && location.search)
-  ? new URLSearchParams(location.search).get("cast") : null;
+const _qs = (typeof location !== "undefined" && location.search) ? new URLSearchParams(location.search) : null;
+const _param = _qs ? _qs.get("cast") : null;
+const _tele = _qs ? _qs.get("tele") : null;
 
 /** Live state of the switch; boot exposes it as window.__FFG3D__.cast. */
 export const CAST = {
   mode: _param === "new" ? "new" : "old",   // DEFAULT OLD until the lead flips it
   requested: _param,
   rev: CAST_REV,
+  // GROUND FANS. Under the new cast the swing itself is the tell: the red and
+  // gold wedges on the sand ("it just has an ARC") are not drawn. ?tele=all
+  // (or CAST.telegraphs = "all") brings them back; the old cast is untouched.
+  telegraphs: _tele === "all" ? "all" : "off",
   ready: false,
   bodies: [],            // slugs loaded
   classes: [],           // weapon classes whose clips are loaded
@@ -63,6 +68,7 @@ export const CAST = {
   fallbacks: [],         // fighters that fell back (body or class), with the reason
   oldPath: [],           // roster entries still on old assets under ?cast=new, with the reason
   errors: [],
+  history: [],           // the last fighters taken off the sand: their probe stats (bind-pose distance, clip changes)
   actors: () => [..._LIVE].map((a) => a.debug()),
 };
 
@@ -129,9 +135,6 @@ async function loadClip(name) {
     const g = await loadGLB(`${rec.file}?${stamp(rec.frames, rec.kb, rec.seconds)}`);
     const clip = g.animations && g.animations[0];
     if (!clip) throw new Error("no animation in " + rec.file);
-    // SHORTEST-ARC KEYS. Each track is its own quaternion stream; make the
-    // first key of every track lie in the same hemisphere as the body's rest
-    // rotation is not needed (the mixer blends with sign checks), nothing to do.
     RAW.set(name, clip);
     CAST.clips = RAW.size;
     return clip;
@@ -297,17 +300,23 @@ const ATTACKS = {
     high: { chain: [[{ clip: "ss_attack_combo", event: 0 }, "ss_attack_r2l"], [{ clip: "ss_attack_combo", event: 1 }, "ss_attack_l2r"], ["ss_attack_overhead"]] },
     thrust: ["thrust_1h_shield", "ss_attack_lunge"],
   },
+  // A POLEARM THRUSTS. Every blow of a spear or a trident is a thrust
+  // (data/moves.js: "polearm: every blow resolves to the thrust class"): a
+  // sword cut played with a trident in the fist stands the weapon on end and
+  // the man is "hit by nothing". The sim's four directions are told apart by
+  // where the point comes from (`aim`: the chest turned that way through the
+  // wind-up, squared on the damage tick; a high thrust goes for the face).
   spear: {
     thrust: ["thrust_1h_shield", "ss_attack_lunge"],
-    high: ["thrust_spear_overhand", "ss_attack_overhead"],
-    right: ["ss_attack_r2l"],
-    left: ["ss_attack_l2r"],
+    high: ["thrust_spear_overhand", { clip: "thrust_1h_shield", aim: { pitch: -0.14 } }],
+    right: [{ clip: "thrust_1h_shield", aim: { yaw: -0.42 } }, "ss_attack_r2l"],
+    left: [{ clip: "thrust_1h_shield", aim: { yaw: 0.42 } }, "ss_attack_l2r"],
   },
   trident: {
     thrust: ["thrust_2h_polearm", "thrust_1h_shield"],
-    high: [{ clip: "gs_attack_combo", event: 0 }],
-    right: ["gs_attack_r2l"],
-    left: ["gs_attack_l2r"],
+    high: [{ clip: "thrust_2h_polearm", aim: { pitch: -0.16 } }, "thrust_1h_shield"],
+    right: [{ clip: "thrust_2h_polearm", aim: { yaw: -0.38 } }, "thrust_1h_shield"],
+    left: [{ clip: "thrust_2h_polearm", aim: { yaw: 0.38 } }, "thrust_1h_shield"],
   },
   boss: {
     thrust: ["thrust_2h_polearm", "gs_attack_spin"],
@@ -375,7 +384,12 @@ const SLOTS = {
  *  and the weapon upright — he would raise it every time he moved). */
 const STEPS_1H = { step_left: "step_left_1h", step_right: "step_right_1h", step_back: "step_back_1h", step_in: "step_in_1h" };
 const CLASS_SLOTS = {
-  trident_net: { guard_idle: "guard_2h_polearm", upper_walk: "guard_2h_polearm", step_left: "step_left_2h", step_right: "step_right_2h", step_back: "step_back_2h", step_in: "step_in_2h" },
+  // (null = this class has no such clip: the great-sword block takes stand the
+  // trident on end, so the netman's guard is his own levelled guard with the
+  // shaft raised across him by the driver — CastActor._polearmGuard.
+  // HOOK: an authored block_2h_polearm / block_hit_2h_polearm takes these slots.)
+  trident_net: { guard_idle: "guard_2h_polearm", upper_walk: "guard_2h_polearm", step_left: "step_left_2h", step_right: "step_right_2h", step_back: "step_back_2h", step_in: "step_in_2h",
+    guard_hold: "guard_2h_polearm", guard_raise: null, guard_lower: null, guard_hit: null },
   onehand_heavy: STEPS_1H, arm_blade: STEPS_1H, dual_swords: STEPS_1H, rudis: STEPS_1H,
 };
 /** Where in a death clip to start (s). The sword-and-shield forward death
@@ -425,9 +439,11 @@ function classSet(cls) {
   }
   if (fam === "ax" && has("ss_idle_relaxed")) slot.idle = "ss_idle_relaxed";
   const own = CLASS_SLOTS[cls] || {};
-  for (const k of Object.keys(own)) if (has(own[k])) slot[k] = own[k];
+  for (const k of Object.keys(own)) { if (own[k] === null) slot[k] = null; else if (has(own[k])) slot[k] = own[k]; }
+  const noStand = new Set(Object.keys(own).filter((k) => own[k] === null));
   for (const k of Object.keys(STAND_INS)) {
     if (slot[k]) continue;
+    if (noStand.has(k)) continue;
     for (const alt of STAND_INS[k]) if (slot[alt]) { slot[k] = slot[alt]; CAST.standIns[`${cls}.${k}`] = slot[alt]; break; }
   }
   for (const k of Object.keys(slot)) if (!slot[k]) delete slot[k];
@@ -438,11 +454,13 @@ function classSet(cls) {
   const choose = (cands, label) => {
     let first = true;
     for (const c of cands) {
-      const name = typeof c === "string" ? c : c.clip, ev = typeof c === "string" ? null : c.event;
+      const name = typeof c === "string" ? c : c.clip, ev = typeof c === "string" || c.event == null ? null : c.event;
       const rec = man[name];
       if (rec && rec.strike && !rec.rejected) {
         if (!first) CAST.standIns[`${cls}.${label}`] = name;
-        return attackSpec(name, rec, ev);
+        const spec = attackSpec(name, rec, ev);
+        spec.aim = (typeof c !== "string" && c.aim) || null;
+        return spec;
       }
       first = false;
     }
@@ -803,7 +821,9 @@ function equip(actor, f) {
     const holder = mount(alias, gr.local, "weapon_mount");
     holder.add(mesh);
     const t = new THREE.Object3D(); t.name = "cast_tip"; t.position.y = tip; holder.add(t);
-    kit.weapon = { id: wid, holder, tip: t, hand: actor.bones.get(gr.bone) };
+    const long = wid === "trident" || wid === "hasta" || wid === "contus";
+    // butt = how far the weapon runs BEHIND the fist (m)
+    kit.weapon = { id: wid, holder, tip: t, hand: actor.bones.get(gr.bone), long, butt: wid === "trident" ? 0.57 : long ? 0.72 : 0.13 };
     // Two-handed kit: where along the weapon (m from the right fist, + toward
     // the point) the left hand may sit. The trident is held along its haft;
     // the sword of the bull by its long hilt, under the right hand.
@@ -902,6 +922,17 @@ const _UP = new THREE.Vector3(0, 1, 0);
 const _ia = new THREE.Vector3(), _ib = new THREE.Vector3(), _ic = new THREE.Vector3(), _id = new THREE.Vector3(), _ie = new THREE.Vector3();
 const _ka = new THREE.Vector3(), _kb = new THREE.Vector3(), _kc = new THREE.Vector3(), _ku = new THREE.Vector3(), _kv = new THREE.Vector3(), _kn = new THREE.Vector3();
 const _kq = new THREE.Quaternion(), _kp = new THREE.Quaternion(), _km = new THREE.Quaternion(), _k0 = new THREE.Quaternion(), _k1 = new THREE.Quaternion();
+const _k2 = new THREE.Quaternion(), _k3 = new THREE.Quaternion();
+const LOCK_KINDS = { attack: 1, hit: 1, stagger: 1 };
+/** A pinned foot the body has left this far behind (m) is picked up and put
+ *  down again where the clip wants it: a step, not a drag. */
+const RESTEP = 0.30;
+/** Hips of two enemies / two men of one side are never drawn closer than this (m). */
+const SEP_FOE = 1.0, SEP_ALLY = 0.8, SEP_MAX = 0.26;
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3();
+const _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
+const _IDQ = new THREE.Quaternion();
+const inWin = (wins, t) => { if (!wins) return false; for (let i = 0; i < wins.length; i++) if (t >= wins[i][0] - 1e-4 && t <= wins[i][1] + 1e-4) return true; return false; };
 
 function rotBoneWorld(bone, q) {
   bone.parent.getWorldQuaternion(_kp);
@@ -933,6 +964,15 @@ const _CORE = [
   "mixamorigSpine", "mixamorigSpine1", "mixamorigSpine2", "mixamorigNeck",
   "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigRightArm", "mixamorigRightForeArm",
   "mixamorigLeftUpLeg", "mixamorigLeftLeg", "mixamorigRightUpLeg", "mixamorigRightLeg",
+];
+
+/** How far above the sand each joint of a body AT REST must be (m, for a
+ *  1.8 m man): roughly the half-thickness of the limb around it. */
+const REST_RADIUS = [
+  ["mixamorigHips", 0.08], ["mixamorigSpine", 0.08], ["mixamorigSpine1", 0.09], ["mixamorigSpine2", 0.10], ["mixamorigNeck", 0.05], ["mixamorigHead", 0.08],
+  ["mixamorigLeftArm", 0.04], ["mixamorigRightArm", 0.04], ["mixamorigLeftForeArm", 0], ["mixamorigRightForeArm", 0], ["mixamorigLeftHand", 0], ["mixamorigRightHand", 0],
+  ["mixamorigLeftUpLeg", 0.07], ["mixamorigRightUpLeg", 0.07], ["mixamorigLeftLeg", 0.05], ["mixamorigRightLeg", 0.05],
+  ["mixamorigLeftFoot", 0.035], ["mixamorigRightFoot", 0.035], ["mixamorigLeftToeBase", 0.015], ["mixamorigRightToeBase", 0.015],
 ];
 
 /** Stand-ins for the old rig's bone names that bout.js looks up (wounds). */
@@ -1027,6 +1067,22 @@ export class CastActor {
       }
     }
 
+    // THE LEVELLED-POLEARM ARMS, read from the polearm guard's first key: the
+    // pose both arms go back to while a clip made for another weapon owns the
+    // upper body (see _armPin).
+    this._pin = null;
+    if (set.slot.upper_walk) {
+      const pc = RAW.get(set.slot.upper_walk);
+      if (pc) {
+        this._pin = [];
+        for (const tr of pc.tracks) {
+          const m = /^(mixamorig(?:Left|Right)(?:Shoulder|Arm|ForeArm|Hand))[.]quaternion$/.exec(tr.name);
+          const b = m && this.bones.get(m[1]);
+          if (b) this._pin.push({ b, q: new THREE.Quaternion(tr.values[0], tr.values[1], tr.values[2], tr.values[3]) });
+        }
+      }
+    }
+
     // Sim-facing state (the old Actor's fields, same names).
     this.pos = new THREE.Vector3();
     this.facing = 0;
@@ -1066,6 +1122,14 @@ export class CastActor {
     this._twist = 0; this._twistT = 0; this._dir = null;
     this._twoHand = null; this._leftGrip = null; this._ikW = 0;      // set by equip() for two-handed kit
     this._helmFall = null; this._loose = null;
+    this._kitDrop = null; this._looseKit = [];
+    this._sepX = 0; this._sepZ = 0;            // drawn-apart offset (world, m)
+    this._hipRel = null; this._hipsW = null;    // hips relative to the sim position / in the world (last frame)
+    this._guardDepth = 0.36;                    // how far in front of him his guard (shield / blade) stands
+    this._foeNow = null;
+    this._bcQ = new THREE.Quaternion();         // wrist turn that keeps his own blade out of his own head
+    this._pinW = 0; this._pgW = 0;
+    this._locks = null; this._locked = false;
     this._lift = 0;
     this._liftFrom = 0; this._liftTo = 0;
     this._netCast = false;
@@ -1230,7 +1294,10 @@ export class CastActor {
     const s = this.set.slot;
     let name = null;
     const from = this._deathFrom;
-    if (from != null && s.death_back && s.death_fwd) name = Math.abs(from) <= Math.PI / 2 ? s.death_back : s.death_fwd;
+    // (the bull only falls on his back: his forward death bounces the great
+    // head back up off the horns)
+    if (this.slug === "minotaur" && s.death_back) name = s.death_back;
+    else if (from != null && s.death_back && s.death_fwd) name = Math.abs(from) <= Math.PI / 2 ? s.death_back : s.death_fwd;
     else if (s.death_back && s.death_fwd) name = (CastActor._deathFlip = !CastActor._deathFlip) ? s.death_back : s.death_fwd;
     else name = s.death_back || s.death_fwd;
     this.dead = true;
@@ -1239,14 +1306,21 @@ export class CastActor {
     const corpse = this._deathLift(name);
     const ok = this._start({ kind: "death", name, parts: "UL", rate: 1, start: DEATH_START[name] || 0, fadeIn: Math.max(0.12, fade), hold: true });
     if (this.kit.helmet) this._helmFall = { armed: true };
+    if (this.kit.weapon || this.kit.offhand) this._kitDrop = { armed: true, items: [] };
     this._liftFrom = this._lift; this._liftTo = corpse;
     this.currentName = name;
     return ok;
   }
 
   dispose() {
+    if (_LIVE.has(this)) {
+      CAST.history.push({ id: this.root.name, slug: this.slug, cls: this.cls, dead: this.dead, ...this.stats, minBindDist: +this.stats.minBindDist.toFixed(1) });
+      if (CAST.history.length > 40) CAST.history.shift();
+    }
     _LIVE.delete(this);
     if (this._loose) { this._loose.removeFromParent(); this._loose = null; }
+    for (const h of this._looseKit) h.removeFromParent();
+    this._looseKit.length = 0;
     this.mixer.stopAllAction();
     this.mixer.uncacheRoot(this.model);
     this.root.removeFromParent();
@@ -1277,7 +1351,6 @@ export class CastActor {
     this._fade(o.parts, o.fadeIn);
     this.current = s.U; this.currentName = o.name;
     this.stats.clipChanges++;
-    this._probeBind = 3;                // sample the bind-pose distance over the next frames
     return true;
   }
 
@@ -1288,7 +1361,6 @@ export class CastActor {
     this._fade(o.parts, fadeOut == null ? o.fadeOut : fadeOut);
     this.current = null; this.currentName = this._blocking ? "guard_hold" : "base";
     this.stats.clipChanges++;
-    this._probeBind = 3;
   }
 
   /** A swing: one real clip per sim direction, timed to the sim's damage tick. */
@@ -1323,6 +1395,7 @@ export class CastActor {
       const t = cur.slot.U.time, r = (spec.dmgT - t) / T;
       if (t >= spec.minStart - 0.2 && t < spec.dmgT - 0.08 && r >= 0.45 && r <= 1.6) {
         cur.dmgT = spec.dmgT; cur.end = Math.min(spec.recEnd, cur.slot.dur); cur.recRate = spec.recRate; cur.struck = false;
+        cur.held = false; cur.T = cur.t + T; cur.t0 = t; cur.aim = this._aimFor(spec, f);
         this._setRate(cur.slot, r);
         start = t; rate = r; ok = true;
       }
@@ -1331,6 +1404,7 @@ export class CastActor {
       kind: "attack", name: spec.name, parts: "UL", rate, start,
       end: spec.recEnd, dmgT: spec.dmgT, fadeIn: start > 0.02 ? 0.12 : 0.09, fadeOut: 0.3,
       recRate: spec.recRate, struck: false, rebound: 0,
+      T, t0: start, held: false, aim: this._aimFor(spec, f),
     });
     if (ok) {
       this._lastAttack = { clip: spec.name, dir, chain: f.chain || 1, side: spec.side, rate: +rate.toFixed(3), start: +start.toFixed(3), T: +T.toFixed(4), dmgT: spec.dmgT, simWind: +simWind.toFixed(3), seq: f.swingSeq };
@@ -1338,12 +1412,48 @@ export class CastActor {
     }
   }
 
+  /** Where this blow is aimed besides dead ahead: the clip's own aim (a
+   *  polearm thrust from one side, or at the face) and, against an animal, DOWN
+   *  — a chest-high cut passes over a cat that stands knee-high. */
+  _aimFor(spec, f) {
+    let yaw = spec.aim ? spec.aim.yaw || 0 : 0, pitch = spec.aim ? spec.aim.pitch || 0 : 0;
+    const foe = this._foe();
+    if (foe && foe.f.isBeast) pitch += 0.42;
+    return yaw || pitch ? { yaw, pitch } : null;
+  }
+
+  /** The nearest living enemy: { f, actor, d }. Reads the bout the last combat
+   *  event came from (beasts and riders are old actors and not in _LIVE). */
+  _foe() {
+    const f = this.fighter;
+    if (!f) return null;
+    let best = null, bd = 1e9;
+    const see = (g, actor) => {
+      if (!g || g === f || !g.alive || g.team === f.team) return;
+      const d = Math.hypot(g.x - f.x, g.z - f.z);
+      if (d < bd) { bd = d; best = { f: g, actor, d }; }
+    };
+    const mine = _bout && _bout.actors ? _bout.actors.get(f.id) : null;
+    if (mine && mine.actor === this) { for (const r of _bout.actors.values()) see(r.fighter, r.actor); }
+    else for (const a of _LIVE) if (a.root.parent === this.root.parent) see(a.fighter, a);
+    return best;
+  }
+
   /** The blade stops on a shield / a blade: reverse the swing a moment, then recover. */
   rebound() {
     const o = this._ovr;
     if (!o || o.kind !== "attack") return;
-    o.rebound = 0.14;
+    o.rebound = 0.14; o.held = false;
     this._setRate(o.slot, -0.9);
+  }
+
+  /** His blow got through after all (the sim said hit while the blade was
+   *  being held on the guard): it goes on. */
+  onLanded() {
+    const o = this._ovr;
+    if (!o || o.kind !== "attack" || !o.held) return;
+    o.held = false; o.struck = true;
+    this._setRate(o.slot, 1);
   }
 
   /** A blow that got through. e = the sim's hit event; by = the attacker's CastActor. */
@@ -1426,6 +1536,10 @@ export class CastActor {
     this._vx = frozen ? 0 : f.vx; this._vz = frozen ? 0 : f.vz;
     this._engaged = !f.running;
     this._gassed = f.stamina < FEEL.exhaustedThreshold && ph !== PHASE.WINDUP && ph !== PHASE.ACTIVE;
+
+    // THE SALUTE ENDS WHEN THE FIGHT BEGINS. Left to play out, the sim walked
+    // him a metre toward his man in the frozen chest-thump stance.
+    if (this._ovr && this._ovr.kind === "salute") this._release(0.22);
 
     // a new swing (also a chained one: RECOVER -> WINDUP)
     if (ph === PHASE.WINDUP && (f.swingSeq || 0) !== this._swingSeq) {
@@ -1549,6 +1663,18 @@ export class CastActor {
     const sn = Math.sin(this.visualFacing), cs = Math.cos(this.visualFacing);
     const vf = vx * sn + vz * cs, vl = vx * cs - vz * sn;
 
+    // --- root: where the sim says he is (set before the pose is solved, so
+    // the foot lock below plants feet against THIS frame's ground position)
+    const ra = this.renderAlpha;
+    if (ra >= 1) this.root.position.copy(this.pos);
+    else {
+      const p = this._simPrev;
+      this.root.position.set(p.x + (this.pos.x - p.x) * ra, this.pos.y, p.z + (this.pos.z - p.z) * ra);
+    }
+    this.root.rotation.y = this.visualFacing;
+    this._foeNow = this.dead || this._mode !== "sim" ? null : this._foe();
+    this._separate(dt);
+
     this._victory(dt);
     this._stepOverride(dt);
     this._targets(dt, vf, vl);
@@ -1558,9 +1684,21 @@ export class CastActor {
 
     // --- after the clips: fists, lean, jolt, the second hand -------------------
     this._closeFists();
-    if (!this.dead) this._post(dt);
+    if (!this.dead) {
+      if (this._pin) this._armPin(dt);
+      this._post(dt);
+      if (this._twoHand && this.cls === "trident_net") this._polearmGuard(dt);
+    }
+    this._footLock(dt);
+    if (!this.dead) {
+      this._bladeClear(dt);
+      this._bladeStop(dt);
+      this._contact(dt);
+      this._kitGround();
+    }
     if (this._twoHand) this._secondHand(dt);
     if (this._helmFall) this._helmetOff(dt);
+    if (this._kitDrop) this._kitFall(dt);
 
     // --- ground lift ------------------------------------------------------------
     if (this.dead && this._ovr && this._ovr.kind === "death") {
@@ -1578,20 +1716,30 @@ export class CastActor {
     }
     this.model.position.y = this._lift;
 
-    // --- root ---------------------------------------------------------------------
-    const a = this.renderAlpha;
-    if (a >= 1) this.root.position.copy(this.pos);
-    else {
-      const p = this._simPrev;
-      this.root.position.set(p.x + (this.pos.x - p.x) * a, this.pos.y, p.z + (this.pos.z - p.z) * a);
+    // --- what the others read next frame: where his hips really are, and how
+    // far in front of him his guard stands ---------------------------------
+    if (!this.dead) {
+      const hb = this.bones.get("mixamorigHips");
+      if (hb) {
+        hb.updateWorldMatrix(true, false);
+        const hw = this._hipsW || (this._hipsW = new THREE.Vector3());
+        hw.setFromMatrixPosition(hb.matrixWorld);
+        const hr = this._hipRel || (this._hipRel = new THREE.Vector3());
+        hr.set(hw.x - this.root.position.x - this._sepX, 0, hw.z - this.root.position.z - this._sepZ);
+      }
+      const gk = this.kit.shield ? this.kit.shield.holder : (this.kit.weapon ? this.kit.weapon.holder : null);
+      if (gk) {
+        gk.updateWorldMatrix(true, false);
+        _sa.setFromMatrixPosition(gk.matrixWorld);
+        const fs = Math.sin(this.facing), fc = Math.cos(this.facing);
+        this._guardDepth = clamp((_sa.x - this.pos.x) * fs + (_sa.z - this.pos.z) * fc + (this.kit.shield ? 0.07 : 0.04), 0.22, 0.6);
+      }
     }
-    this.root.rotation.y = this.visualFacing;
 
-    if (this._probeBind > 0) {
-      this._probeBind--;
-      const d = this.poseDistToBind();
-      if (d < this.stats.minBindDist) this.stats.minBindDist = d;
-    }
+    // probe: how close this frame came to the bind (T) pose — every frame
+    // (twelve quaternion angles), so a single popped frame cannot hide
+    const bd = this.poseDistToBind();
+    if (bd < this.stats.minBindDist) this.stats.minBindDist = bd;
     this._simFrame = false;
   }
 
@@ -1781,6 +1929,21 @@ export class CastActor {
       this._rotWorld(spine, _v, this._lean + breathe);
       did = true;
     }
+    const ao = this._ovr;
+    if (ao && ao.kind === "attack" && ao.aim) {
+      // 0 at the start of the lead-in, 1 on the damage frame
+      const t = ao.slot.U.time;
+      const u = clamp((t - ao.t0) / Math.max(0.05, ao.dmgT - ao.t0), 0, 1);
+      const after = clamp((t - ao.dmgT) / 0.3, 0, 1);
+      const yaw = ao.aim.yaw * Math.sin(Math.PI * Math.pow(u, 0.7));
+      const pitch = ao.aim.pitch * (u * u * (3 - 2 * u)) * (1 - after);
+      if (Math.abs(yaw) > 0.003) this._rotWorld(spine, _UP, yaw);
+      if (Math.abs(pitch) > 0.003) {
+        _v.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing));
+        this._rotWorld(spine, _v, pitch);
+      }
+      did = true;
+    }
     const j = this._jolt;
     if (j) {
       j.t += dt;
@@ -1795,6 +1958,279 @@ export class CastActor {
       }
     }
     return did;
+  }
+
+  /**
+   * NEVER DRAWN INSIDE ANOTHER MAN. The sim keeps two fighters' centres 1.1-
+   * 1.3 m apart, but a clip leans the hips well ahead of the sim position (a
+   * lunge, a thrust): measured, two pelvises came within 0.77 m and the bodies
+   * merged. Each man is drawn pushed back from the other by half of what is
+   * missing to SEP_FOE, by the place his hips had in the last frame. A swing's
+   * planted feet stay where they are (the foot lock): only the body gives.
+   */
+  _separate(dt) {
+    if (!this.dead) {          // (a corpse lies where it fell)
+      let ox = 0, oz = 0;
+      const hr = this._hipRel;
+      if (hr && this._mode === "sim") {
+        const px = this.root.position.x + hr.x, pz = this.root.position.z + hr.z;
+        for (const b of _LIVE) {
+          if (b === this || b.dead || !b._hipRel || b.root.parent !== this.root.parent) continue;
+          const foe = !this.fighter || !b.fighter || b.fighter.team !== this.fighter.team;
+          const min = foe ? SEP_FOE : SEP_ALLY;
+          let dx = px - (b.root.position.x + b._hipRel.x), dz = pz - (b.root.position.z + b._hipRel.z);
+          let d = Math.hypot(dx, dz);
+          if (d >= min) continue;
+          if (d < 1e-3) { dx = -Math.sin(this.facing); dz = -Math.cos(this.facing); d = 1; }
+          const push = (min - d) * 0.5;
+          ox += dx / d * push; oz += dz / d * push;
+        }
+        const l = Math.hypot(ox, oz);
+        if (l > SEP_MAX) { ox *= SEP_MAX / l; oz *= SEP_MAX / l; }
+      }
+      const k = Math.min(1, dt * 10);
+      this._sepX += (ox - this._sepX) * k; this._sepZ += (oz - this._sepZ) * k;
+    }
+    const sn = Math.sin(this.visualFacing), cs = Math.cos(this.visualFacing);
+    this.model.position.x = this._sepX * cs - this._sepZ * sn;
+    this.model.position.z = this._sepX * sn + this._sepZ * cs;
+  }
+
+  /**
+   * THE POLEARM STAYS LEVELLED. A hit reaction or a stagger is a great-sword
+   * or an empty-handed take: its arms, with a trident in the fist, drive the
+   * prongs into the sand or stand the shaft on end. While such a clip owns the
+   * upper body both arms are held in the polearm guard relative to the chest —
+   * the chest, the head and the legs still take the blow.
+   */
+  _armPin(dt) {
+    const o = this._ovr;
+    const want = o && (o.kind === "hit" || o.kind === "stagger" || o.kind === "blockhit" || o.kind === "raise" || o.kind === "lower") ? 1 : 0;
+    this._pinW += (want - this._pinW) * Math.min(1, dt * 14);
+    if (this._pinW < 0.01) return;
+    for (let i = 0; i < this._pin.length; i++) this._pin[i].b.quaternion.slerp(this._pin[i].q, this._pinW);
+  }
+
+  /**
+   * THE NETMAN'S GUARD: the shaft comes up across his body, point high to his
+   * left, the rear hand at his hip. Made here from his levelled guard (the
+   * forearm and the wrist turn; the front hand follows the shaft by IK) until
+   * an authored polearm block exists.
+   */
+  _polearmGuard(dt) {
+    this._pgW += ((this._blocking ? 1 : 0) - this._pgW) * Math.min(1, dt * 11);
+    const w = this._pgW;
+    if (w < 0.01) return;
+    const fore = this.bones.get("mixamorigRightForeArm"), hand = this.bones.get("mixamorigRightHand");
+    if (!fore || !hand) return;
+    _v.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing));      // his left
+    this._rotWorld(fore, _v, -0.30 * w);
+    this._rotWorld(hand, _v, -0.34 * w);
+    this._rotWorld(hand, _UP, 0.42 * w);
+  }
+
+  /**
+   * HIS OWN BLADE STAYS OUT OF HIS OWN HEAD (and off his own shield). The
+   * salute and the victory are empty-handed takes — a fist thumping the chest,
+   * arms thrown wide — and with a sword in that fist the blade ran through his
+   * jaw and skull in every bout. Whatever clip is playing, the wrist is turned
+   * by the smallest angle that carries the blade clear of his head, and (out
+   * of a swing) clear of the board on his other arm. Eased, so it never snaps.
+   */
+  _bladeClear(dt) {
+    const k = this.kit.weapon;
+    if (!k || this._twoHand || k.long) return;
+    this.model.updateMatrixWorld(true);
+    const o = this._ovr;
+    const G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
+    const d = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+    const len = k.tip.position.y;
+    let ang = 0;
+    const axis = _sd;
+    const sphere = (C, R) => {
+      const c = _sc.copy(C).sub(G), cl = c.length(), proj = c.dot(d);
+      if (proj < -R || proj > len + R) return;
+      const along = Math.min(Math.max(proj, 0), len);
+      const q = Math.sqrt(Math.max(0, cl * cl - 2 * along * proj + along * along));   // blade (segment) to centre
+      if (q >= R) return;
+      const cur = Math.acos(clamp(proj / Math.max(1e-4, cl), -1, 1));
+      const need = cl > R * 1.02 ? Math.asin(R / cl) : 1.2;
+      const a = Math.min(1.2, need - cur);
+      if (a <= ang) return;
+      ang = a;
+      axis.crossVectors(c, d);
+      // (blade aimed straight at it: tip it forward, away from the face)
+      if (axis.lengthSq() < 1e-6) axis.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing)); else axis.normalize();
+    };
+    const head = this.bones.get("mixamorigHead");
+    if (head) { _se.setFromMatrixPosition(head.matrixWorld); _se.y += 0.09; sphere(_se, this.kit.helmet && !this._loose ? 0.2 : 0.165); }
+    const neck = this.bones.get("mixamorigNeck");
+    if (neck) { _se.setFromMatrixPosition(neck.matrixWorld); sphere(_se, 0.1); }
+    const sh = this.kit.shield;
+    if (sh && !(o && (o.kind === "attack" || o.kind === "parry"))) {
+      const m = sh.holder.matrixWorld;
+      if (sh.id === "parmula") { _se.set(0, 0, -0.05).applyMatrix4(m); sphere(_se, 0.2); }
+      else for (const y of [-0.34, -0.06, 0.22]) { _se.set(0, y, -0.08).applyMatrix4(m); sphere(_se, 0.22); }
+    }
+    if (ang > 0.004) _sq.setFromAxisAngle(axis, ang); else _sq.identity();
+    this._bcQ.slerp(_sq, Math.min(1, dt * 16));
+    if (this._bcQ.angleTo(_IDQ) > 0.006) rotBoneWorld(k.hand, _kq.copy(this._bcQ));
+  }
+
+  /**
+   * THE BLADE STOPS ON HIS GUARD. A blow the sim is about to rule blocked (he
+   * is guarding, facing it, and his shield covers the line / his blade matches
+   * it) does not carry on to its damage frame inside the board: the swing is
+   * held where the point meets the plane of his guard, the arm giving if it is
+   * already past, until the sim's block event rebounds it. If the sim rules a
+   * hit after all (a sica round the rim, a broken guard) the blow goes on.
+   */
+  _bladeStop(dt) {
+    const o = this._ovr, k = this.kit.weapon;
+    if (!o || o.kind !== "attack" || !k) return;
+    if (o.held && o.t > o.T + 0.15) { o.held = false; o.struck = true; this._setRate(o.slot, o.recRate); }
+    const foe = this._foeNow, f = this.fighter;
+    if (!foe || !f || o.struck || o.rebound > 0) return;
+    const g = foe.f;
+    const dir = f.attackDir;
+    const hasSh = g.shieldId && g.shieldId !== "none" && !g.shieldBroken;
+    const stops = g.blocking && !g.isBeast && (hasSh ? !!(g.shield && g.shield.coverage && g.shield.coverage.includes(dir)) : g.blockDir === dir);
+    const fx = Math.sin(g.facing), fz = Math.cos(g.facing);
+    const facing = Math.abs(angleDelta(g.facing, Math.atan2(f.x - g.x, f.z - g.z))) < 1.05;
+    if (!stops || !facing) {
+      if (o.held) { o.held = false; this._setRate(o.slot, o.rate0 || 1); }
+      return;
+    }
+    this.model.updateMatrixWorld(true);
+    const T = _sa.setFromMatrixPosition(k.tip.matrixWorld);
+    const depth = foe.actor && foe.actor.isCast ? foe.actor._guardDepth : 0.36;
+    const sd = (T.x - g.x) * fx + (T.z - g.z) * fz - depth;          // + = still on the attacker's side of the guard
+    const lat = (T.x - g.x) * fz - (T.z - g.z) * fx;
+    if (Math.abs(lat) > 0.6 || sd >= 0.09) return;
+    if (!o.held) { o.held = true; o.rate0 = o.slot.U.timeScale; this._setRate(o.slot, 0); this.stats.stops = (this.stats.stops || 0) + 1; }
+    if (sd < 0.03) {
+      const up = this.bones.get("mixamorigRightArm"), fo = this.bones.get("mixamorigRightForeArm"), ha = this.bones.get("mixamorigRightHand");
+      if (up && fo && ha) {
+        const pull = Math.min(0.45, 0.03 - sd);
+        _sb.setFromMatrixPosition(ha.matrixWorld); _sb.x += fx * pull; _sb.z += fz * pull;
+        ik2(up, fo, ha, _sb, 1);
+      }
+    }
+  }
+
+  /**
+   * HANDS AND SHIELD STAY OUT OF THE OTHER MAN. The weapon hand never goes
+   * inside the enemy's trunk (a thrust used to bury the forearm to the elbow)
+   * and the shield never sits inside his chest: the arm is bent back (two-bone
+   * IK) by exactly the depth it would have gone in.
+   */
+  _contact(dt) {
+    if (this._mode !== "sim") return;
+    const foe = this._foeNow;
+    if (!foe || foe.d > 2.6 || foe.f.isBeast) return;
+    const fa = foe.actor;
+    let ax, az, R, top;
+    if (fa && fa.isCast && fa._hipsW) { ax = fa._hipsW.x; az = fa._hipsW.z; R = 0.24 * (fa.height / 1.8); top = fa.height; }
+    else { ax = foe.f.x; az = foe.f.z; R = 0.24; top = 1.8; }
+    this.model.updateMatrixWorld(true);
+    const B = this.bones;
+    this._keepOut(B.get("mixamorigRightArm"), B.get("mixamorigRightForeArm"), B.get("mixamorigRightHand"), null, ax, az, R + 0.09, top);
+    const sh = this.kit.shield;
+    this._keepOut(B.get("mixamorigLeftArm"), B.get("mixamorigLeftForeArm"), B.get("mixamorigLeftHand"), sh ? sh.holder : null, ax, az, R + (sh ? 0.2 : 0.09), top);
+  }
+
+  _keepOut(up, fo, ha, probe, ax, az, min, top) {
+    if (!up || !fo || !ha) return;
+    const P = _sa.setFromMatrixPosition((probe || ha).matrixWorld);
+    if (P.y > top + 0.1) return;
+    let dx = P.x - ax, dz = P.z - az;
+    const d = Math.hypot(dx, dz);
+    if (d >= min) return;
+    if (d < 0.06) { dx = this.root.position.x - ax; dz = this.root.position.z - az; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l; }
+    else { dx /= d; dz /= d; }
+    const push = Math.min(0.45, min - d);
+    _sb.setFromMatrixPosition(ha.matrixWorld); _sb.x += dx * push; _sb.z += dz * push;
+    ik2(up, fo, ha, _sb, 1);
+    this.stats.keptOut = (this.stats.keptOut || 0) + 1;
+  }
+
+  /**
+   * NO WEAPON IN THE SAND. Whatever the pose, neither end of the weapon in a
+   * living man's fist goes under the ground: the wrist turns by the angle
+   * that brings the low end back up to the surface.
+   */
+  _kitGround() {
+    const k = this.kit.weapon;
+    if (!k) return;
+    k.holder.updateWorldMatrix(true, false);
+    const G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
+    const y = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+    const floor = this.root.position.y + 0.03;
+    let ang = 0, sign = 1;
+    for (let i = 0; i < 2; i++) {
+      const len = i === 0 ? k.tip.position.y : (k.butt || 0.12), sg = i === 0 ? 1 : -1;
+      const dy = y.y * sg;                                   // sine of that end's elevation
+      if (G.y + len * dy >= floor) continue;
+      const need = Math.asin(clamp((floor - G.y) / len, -1, 1)) - Math.asin(clamp(dy, -1, 1));
+      if (need > ang) { ang = need; sign = sg; }
+    }
+    if (ang < 0.004) return;
+    // turn that end toward the sky, about the horizontal axis square to the weapon
+    _sc.copy(y).multiplyScalar(sign);
+    _sd.crossVectors(_sc, _UP);
+    if (_sd.lengthSq() < 1e-6) _sd.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing)); else _sd.normalize();
+    rotBoneWorld(k.hand, _kq.setFromAxisAngle(_sd, Math.min(1.3, ang)));
+  }
+
+  /**
+   * A DEAD MAN LETS GO. As he falls the weapon leaves his fist, drops and
+   * lies flat on the sand beside him (a trident kept in a dead hand lay with
+   * its prongs 31 cm under the ground; a sword stood up out of the corpse).
+   */
+  _kitFall(dt) {
+    const kd = this._kitDrop;
+    if (kd.armed) {
+      const o = this._ovr;
+      const u = o && o.kind === "death" ? o.slot.U.time / Math.max(0.2, o.slot.dur) : 1;
+      if (u < 0.2 || !this.root.parent) return;
+      kd.armed = false;
+      for (const key of ["weapon", "offhand"]) {
+        const k = this.kit[key];
+        if (!k || !k.holder.visible) continue;              // (a man already disarmed has nothing to drop)
+        const h = k.holder;
+        h.updateWorldMatrix(true, false);
+        const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), sc = new THREE.Vector3();
+        h.matrixWorld.decompose(p0, q0, sc);
+        this.root.parent.add(h);
+        h.position.copy(p0); h.quaternion.copy(q0); h.scale.copy(sc);
+        // lying flat: its length along the sand the way it was already pointing
+        const dir = new THREE.Vector3(0, 1, 0).applyQuaternion(q0).setY(0);
+        if (dir.lengthSq() < 0.04) dir.set(Math.sin(this.visualFacing + 0.6), 0, Math.cos(this.visualFacing + 0.6));
+        dir.normalize();
+        const x = new THREE.Vector3().crossVectors(dir, _UP).normalize();
+        const q1 = new THREE.Quaternion().setFromRotationMatrix(_sm.makeBasis(x, dir, _UP));
+        h.position.set(0, 0, 0); h.quaternion.copy(q1); h.updateMatrixWorld(true);
+        const rest = -new THREE.Box3().setFromObject(h, true).min.y + 0.004;
+        h.position.copy(p0); h.quaternion.copy(q0);
+        const p1 = p0.clone().addScaledVector(dir, 0.12); p1.y = this.root.position.y + rest;
+        const drop = Math.max(0.05, p0.y - p1.y);
+        kd.items.push({ h, p0, q0, p1, q1, t: 0, dur: clamp(Math.sqrt(2 * drop / 9.8) + 0.06, 0.18, 0.6) });
+        this._looseKit.push(h);
+        k.dropped = true;
+      }
+      return;
+    }
+    let live = 0;
+    for (const it of kd.items) {
+      if (it.t >= it.dur) continue;
+      it.t += dt;
+      const u = clamp(it.t / it.dur, 0, 1), e = u * u * (3 - 2 * u);
+      it.h.position.lerpVectors(it.p0, it.p1, e);
+      it.h.position.y = it.p0.y + (it.p1.y - it.p0.y) * (u * u);
+      it.h.quaternion.slerpQuaternions(it.q0, it.q1, e);
+      if (u < 1) live++;
+    }
+    if (!live) this._kitDrop = null;
   }
 
   /**
@@ -1824,6 +2260,93 @@ export class CastActor {
     if (Math.abs(sAlong) < 0.1) sAlong = sAlong < 0 || hi < 0.1 ? -0.1 : 0.1;        // not inside the right fist
     const T = _ie.copy(G).addScaledVector(Y, sAlong).add(H).sub(P);       // where the hand JOINT must go
     ik2(up, fo, ha, T, this._ikW);
+  }
+
+  /**
+   * PLANTED FEET STAY PLANTED IN A SWING. The attack clips are in place: the
+   * step the mocap took was removed and the sim moves the man instead — by a
+   * capped lunge that stops short of his target, rarely the distance the clip
+   * stepped. Measured without this, a planted foot slid 0.17-0.62 m through
+   * every blow. While the clip says a foot is planted (manifest foot_plants)
+   * it is pinned where it landed in the WORLD and the leg is solved to it
+   * (two-bone IK, the foot keeps its own attitude); it lets go as the clip
+   * lifts it. The same holds in guard and in every walk, strafe, back-step,
+   * run and turn (the base clip's own plant windows). A quick-step is left
+   * alone: it crosses ground far faster than its feet could hold.
+   */
+  _footLock(dt) {
+    const o = this._ovr;
+    let fp = null, t = 0, seq = 0;
+    if (this.dead) fp = null;
+    else if (o && o.parts !== "U") {
+      // a swing / flinch / stagger owns the legs: its own plant windows
+      // (a quick-step crosses ground far faster than its feet could hold, and
+      // a salute or a victory stands still)
+      if (LOCK_KINDS[o.kind]) { const rec = _data.manifest.clips[o.name]; fp = rec ? rec.foot_plants : null; t = o.slot.L.time; seq = o.seq; }
+    } else {
+      // THE LEGS FOLLOW THE BASE (guard, walk, strafe, back-step, run, turn):
+      // the clip that owns most of the legs says which foot is down. Its
+      // playback speed matches the ground only while he goes straight at a
+      // steady pace; an opponent circling and turning every tick skated
+      // 0.20 m a step (critic, measured) until the planted foot was pinned.
+      let dom = null;
+      for (const s of this._slots.values()) if (s && s.wL > (dom ? dom.wL : 0.01)) dom = s;
+      if (dom) { const rec = _data.manifest.clips[dom.name]; fp = rec ? rec.foot_plants : null; t = dom.L.time % dom.dur; }
+    }
+    if (!fp && !this._locked) return;
+    if (!this._locks) {
+      this._locks = [];
+      for (const side of ["Left", "Right"]) {
+        const up = this.bones.get(`mixamorig${side}UpLeg`), lo = this.bones.get(`mixamorig${side}Leg`), foot = this.bones.get(`mixamorig${side}Foot`);
+        const toe = this.bones.get(`mixamorig${side}ToeBase`) || foot;
+        if (up && lo && foot) this._locks.push({ key: side.toLowerCase(), up, lo, foot, toe, on: false, w: 0, p: new THREE.Vector3(), seq: 0, step: null });
+      }
+    }
+    this.model.updateMatrixWorld(true);
+    let any = false;
+    for (let i = 0; i < this._locks.length; i++) {
+      const L = this._locks[i], other = this._locks[1 - i];
+      const planted = !!fp && inWin(fp[L.key], t);
+      // where the clip itself has the ball of this foot, this frame (before any IK)
+      const ball = _ib.setFromMatrixPosition(L.toe.matrixWorld);
+      // the BALL of the foot is what is pinned: a planted foot may still pivot on it
+      if (planted && (!L.on || L.seq !== seq)) { L.on = true; L.seq = seq; if (L.w < 0.05) { L.p.copy(ball); L.step = null; } }
+      else if (!planted) { L.on = false; L.step = null; }
+      L.w += ((L.on ? 1 : 0) - L.w) * Math.min(1, dt * (L.on ? 30 : 10));
+      if (L.w < 0.01) { L.w = 0; continue; }
+      any = true;
+      // A STEP, NOT A DRAG. The body has left the pinned foot behind (a lunge
+      // the sim made longer than the clip stepped, a turn on the spot, a pace
+      // the clip cannot match): pick the foot up and put it down where the
+      // clip has it now. One foot at a time.
+      if (L.on && !L.step) {
+        const drift = Math.hypot(ball.x - L.p.x, ball.z - L.p.z);
+        if (drift > RESTEP && (!(other && other.step) || drift > RESTEP * 1.8)) {
+          L.step = { t: 0, dur: clamp(0.13 + drift * 0.16, 0.15, 0.24), from: L.p.clone() };
+          this.stats.resteps = (this.stats.resteps || 0) + 1;
+        }
+      }
+      let lift = 0;
+      const tgt = _ic.copy(L.p);
+      if (L.step) {
+        const st = L.step;
+        st.t += dt;
+        const u = clamp(st.t / st.dur, 0, 1), e = u * u * (3 - 2 * u);
+        tgt.lerpVectors(st.from, ball, e);
+        lift = 0.085 * Math.sin(Math.PI * u);
+        if (u >= 1) { L.p.copy(ball); L.step = null; }
+      }
+      L.foot.getWorldQuaternion(_k2);
+      // ankle target = pinned ball + (ankle - ball) of the pose the clip wants
+      _ia.setFromMatrixPosition(L.foot.matrixWorld).sub(ball).add(tgt);
+      _ia.y += lift;
+      ik2(L.up, L.lo, L.foot, _ia, L.w);
+      // the foot keeps the attitude the clip gave it (flat on the sand)
+      L.foot.parent.getWorldQuaternion(_kp);
+      _k3.copy(_kp).invert().multiply(_k2);
+      L.foot.quaternion.slerp(_k3, L.w);
+    }
+    this._locked = any;
   }
 
   /** The helmet comes off as he falls: it leaves the head, tumbles to the
@@ -1950,15 +2473,28 @@ export class CastActor {
       this.model.position.y = 0;
       this.mixer.update(0);
       this.root.updateMatrixWorld(true);
+      // Rest the BODY on the sand, by its joints: each must sit at least its
+      // own limb thickness above the ground (an elbow or a hand may lie half
+      // in the sand). Not by the lowest skinned vertex: on a face-down corpse
+      // that is the skirt, hanging 10-15 cm under the thighs it is weighted
+      // to, and lifting until the cloth cleared left the whole man floating.
+      const k = this.height / 1.8;
+      let need = 0, lowJ = null;
+      for (const [bn, r] of REST_RADIUS) {
+        const b = this.bones.get(bn);
+        if (!b) continue;
+        const y = _v.setFromMatrixPosition(b.matrixWorld).y - this.root.position.y;
+        if (r * k - y > need) { need = r * k - y; lowJ = bn; }
+      }
       const ys = [];
       const n = this.mesh.geometry.attributes.position.count;
       for (let i = 0; i < n; i += 4) { this.mesh.getVertexPosition(i, _v).applyMatrix4(this.mesh.matrixWorld); ys.push(_v.y - this.root.position.y); }
       ys.sort((a, b) => a - b);
-      // 0.5th percentile: a shredded skirt strand is not "the body".
-      const low = ys[Math.floor(ys.length * 0.005)];
-      lift = clamp(-low - 0.015, 0, 0.22);
+      // ...and never with a tenth of the whole body under the surface (the
+      // bull: a mantle and a neck far thicker than any joint radius allows for).
+      lift = clamp(Math.max(need, -ys[Math.floor(ys.length * 0.1)] - 0.02), 0, 0.32);
       this.lib.deathStat = this.lib.deathStat || {};
-      this.lib.deathStat[name] = { lowest: +ys[0].toFixed(3), p05: +low.toFixed(3), p5: +ys[Math.floor(ys.length * 0.05)].toFixed(3), lift: +lift.toFixed(3) };
+      this.lib.deathStat[name] = { lowest_vertex_raw: +ys[0].toFixed(3), p5_raw: +ys[Math.floor(ys.length * 0.05)].toFixed(3), lift: +lift.toFixed(3), by_joint: lowJ };
       this.model.position.y = py;
       if (!wasOn) { s.U.stop(); s.L.stop(); }
       for (const [x, wu, wl, tu, tl, on, pu, pl] of keep) {
@@ -1993,6 +2529,7 @@ export class CastActor {
       id: this.root.name, slug: this.slug, cls: this.cls, mode: this._mode, dead: this.dead,
       playing: this.currentName, override: o ? { kind: o.kind, name: o.name, parts: o.parts, t: +o.slot.U.time.toFixed(3), rate: +o.slot.U.timeScale.toFixed(2) } : null,
       weights: w, lift: +this._lift.toFixed(3), standLift: +this._standLift.toFixed(3),
+      sep: [+this._sepX.toFixed(3), +this._sepZ.toFixed(3)], held: !!(o && o.held), guardDepth: +this._guardDepth.toFixed(2),
       lastAttack: this._lastAttack, locoRate: this._locoPlay ? +this._locoPlay.toFixed(3) : 0, legs,
       kit: { weapon: this.kit.weapon && this.kit.weapon.id, shield: this.kit.shield && this.kit.shield.id, offhand: this.kit.offhand && this.kit.offhand.id, helmet: this.kit.helmet && (this.kit.helmet.name + (this.kit.helmet.standIn ? " (stand-in)" : "")) },
       bindDistDeg: +this.poseDistToBind().toFixed(1), minBindDistDeg: +this.stats.minBindDist.toFixed(1), stats: this.stats,
@@ -2041,12 +2578,32 @@ export function spawnCastActor(fighter) {
   }
 }
 
+let _bout = null;       // the bout view the last combat event came from
+
+/**
+ * THE GROUND FANS GO (new cast only). vfx.telegraph / vfx.cleaveArc draw the
+ * red and gold wedges on the sand under every blow — with men who really wind
+ * up and cut, that wedge IS the "it just has an ARC" the owner named. The two
+ * drawing calls of this bout's vfx are wrapped so that under ?cast=new they
+ * draw nothing (CAST.telegraphs = "all" or ?tele=all restores them); every
+ * other vfx call, and the old cast, is untouched. The HUD's threat markers stay.
+ */
+function quietVfx(vfx) {
+  if (!vfx || vfx.__castQuiet) return;
+  vfx.__castQuiet = true;
+  const quiet = () => castIsNew() && CAST.telegraphs !== "all";
+  const tele = vfx.telegraph, arc = vfx.cleaveArc;
+  if (typeof tele === "function") vfx.telegraph = function (...a) { if (quiet()) return undefined; return tele.apply(this, a); };
+  if (typeof arc === "function") vfx.cleaveArc = function (...a) { if (quiet()) return null; return arc.apply(this, a); };
+}
+
 /** Route a combat event to the cast actors it concerns (bout.js onEvent). */
 export function castEvent(bout, e) {
   if (!castIsNew() || !e) return;
+  if (_bout !== bout) { _bout = bout; quietVfx(bout && bout.deps && bout.deps.vfx); }
   const get = (id) => { const r = id && bout.actors.get(id); return r && r.actor && r.actor.isCast ? r.actor : null; };
   switch (e.type) {
-    case "hit": { const t = get(e.target); if (t) t.onHit(e, get(e.attacker)); break; }
+    case "hit": { const t = get(e.target), a = get(e.attacker); if (a) a.onLanded(); if (t) t.onHit(e, a); break; }
     case "block": { const t = get(e.target), a = get(e.attacker); if (t) t.onBlocked(e); if (a) a.rebound(); break; }
     case "parry": { const t = get(e.target), a = get(e.attacker); if (t) t.onParry(e); if (a) a.rebound(); break; }
     case "clash": { const a = get(e.a), b = get(e.b); if (a) a.rebound(); if (b) b.rebound(); break; }

@@ -146,17 +146,26 @@ function ellipseRing(innerA, innerB, outerA, outerB, y0, y1, segments) {
     const i0 = P(innerA, innerB, t0, 0), i1 = P(innerA, innerB, t1, 0);
     const o0 = P(outerA, outerB, t0, 0), o1 = P(outerA, outerB, t1, 0);
 
+    // WINDING (fixed 2026-11-30). Every quad here used to be wound AGAINST the
+    // normal it carries (quad() emits a,b,c / a,c,d; with t growing from +X to
+    // +Z the old order was clockwise seen from the normal's side). With
+    // back-face culling that meant the arena never drew the face it meant to:
+    // from inside the bowl the riser was culled and the camera saw the ring's
+    // OUTER face through it, shaded with an outward normal — stone lit as if
+    // it faced away from the sun (measured: podium-in-sun value 0.227, and
+    // 0.774 with the winding flipped in the live page). The vertex order of
+    // each quad is now a,d,c,b so the drawn face is the one the normal names.
     // top face (y1): u along the arc, v across the radial run
-    quad(pos, nor, [i0[0], y1, i0[2]], [o0[0], y1, o0[2]], [o1[0], y1, o1[2]], [i1[0], y1, i1[2]], [0, 1, 0],
-      uv, [u0, 0], [u0, vr], [u1, vr], [u1, 0]);
+    quad(pos, nor, [i0[0], y1, i0[2]], [i1[0], y1, i1[2]], [o1[0], y1, o1[2]], [o0[0], y1, o0[2]], [0, 1, 0],
+      uv, [u0, 0], [u1, 0], [u1, vr], [u0, vr]);
     // outer face: u along the arc, v up the wall
     const on = [Math.cos(t0), 0, Math.sin(t0)];
-    quad(pos, nor, [o0[0], y0, o0[2]], [o1[0], y0, o1[2]], [o1[0], y1, o1[2]], [o0[0], y1, o0[2]], on,
-      uv, [u0, vy0], [u1, vy0], [u1, vy1], [u0, vy1]);
+    quad(pos, nor, [o0[0], y0, o0[2]], [o0[0], y1, o0[2]], [o1[0], y1, o1[2]], [o1[0], y0, o1[2]], on,
+      uv, [u0, vy0], [u0, vy1], [u1, vy1], [u1, vy0]);
     // inner face (riser) — faces the arena
     const inn = [-Math.cos(t0), 0, -Math.sin(t0)];
-    quad(pos, nor, [i1[0], y0, i1[2]], [i0[0], y0, i0[2]], [i0[0], y1, i0[2]], [i1[0], y1, i1[2]], inn,
-      uv, [u1, vy0], [u0, vy0], [u0, vy1], [u1, vy1]);
+    quad(pos, nor, [i1[0], y0, i1[2]], [i1[0], y1, i1[2]], [i0[0], y1, i0[2]], [i0[0], y0, i0[2]], inn,
+      uv, [u1, vy0], [u1, vy1], [u0, vy1], [u0, vy0]);
   }
 
   const g = new THREE.BufferGeometry();

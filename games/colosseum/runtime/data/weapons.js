@@ -94,7 +94,12 @@ export const WEAPONS = {
     reach: 1.18, damage: 23, weight: 0.9,
     // Hook-punch class: short-radius arc, windup+active 0.60 s vs 0.586 measured.
     windup: 0.37, active: 0.18, recover: 1.00,   // 1.55 s cycle
-    stamina: 9, poise: 10,
+    // stamina 11 (was 9), W04 finishing pass: the price of a blow scales with
+    // this number, and at 9 a sica masher who landed every blow took 15.4 s
+    // to run out of breath against the 12 s the stamina economy promises
+    // (COMBAT_DIRECTION 4.6, W04 acceptance). At 11 it is 11.8 s. The blade
+    // is still the cheapest one-handed weapon to swing after the rudis.
+    stamina: 11, poise: 10,
     dirs: [DIR.HIGH, DIR.LEFT, DIR.RIGHT],
     // The thraex's curved blade is made to reach AROUND a shield.
     shieldBypass: 0.35,

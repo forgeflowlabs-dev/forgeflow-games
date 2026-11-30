@@ -22,7 +22,7 @@
       "tip_fwd_left_up": [
        1.272,
        0,
-       1.18
+       1.173
       ],
       "tip_bearing_deg": 0,
       "blade_bearing_deg": -16.6,
@@ -40,24 +40,24 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.007,
-      "max": 0.027
+      "min": -0.008,
+      "max": 0.026
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.061,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 36.8,
+     "min_bind_dist_deg": 37.3,
      "clips": [
       "ss_guard_idle",
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.167,
-      "max_m": 0.174,
-      "over_0_10": 2
+      "median_m": 0.015,
+      "max_m": 0.035,
+      "over_0_10": 0
      }
     },
     {
@@ -76,7 +76,7 @@
       "tip_fwd_left_up": [
        1.206,
        -0.073,
-       1.133
+       1.127
       ],
       "tip_bearing_deg": -3.5,
       "blade_bearing_deg": 32.8,
@@ -94,23 +94,23 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.004,
-      "max": 0.002
+      "min": -0.024,
+      "max": 0.029
      },
      "grip_max_m": 0.062,
      "grip_min_m": 0.06,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 33.6,
+     "min_bind_dist_deg": 26.1,
      "clips": [
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.491,
-      "max_m": 0.491,
-      "over_0_10": 2
+      "median_m": 0.034,
+      "max_m": 0.034,
+      "over_0_10": 0
      }
     },
     {
@@ -129,7 +129,7 @@
       "tip_fwd_left_up": [
        0.873,
        -0.266,
-       0.74
+       0.777
       ],
       "tip_bearing_deg": -17,
       "blade_bearing_deg": 0.5,
@@ -146,16 +146,16 @@
      ],
      "feet": {
       "n": 102,
-      "in_band_pct": 82.4,
-      "min": -0.01,
-      "max": 0.429
+      "in_band_pct": 73.5,
+      "min": -0.02,
+      "max": 0.432
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.06,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 33.4,
+     "min_bind_dist_deg": 29.4,
      "clips": [
       "ss_attack_combo",
       "ss_attack_overhead",
@@ -163,7 +163,7 @@
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.357,
+      "median_m": 0.28,
       "max_m": 0.409,
       "over_0_10": 3
      }
@@ -184,7 +184,7 @@
       "tip_fwd_left_up": [
        1.134,
        -0.058,
-       1.396
+       1.418
       ],
       "tip_bearing_deg": -2.9,
       "blade_bearing_deg": 26,
@@ -202,24 +202,24 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.008,
-      "max": 0.01
+      "min": -0.007,
+      "max": 0.007
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.06,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 23.3,
+     "min_bind_dist_deg": 17.1,
      "clips": [
       "ss_guard_idle",
       "ss_attack_l2r"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.103,
-      "max_m": 0.338,
-      "over_0_10": 3
+      "median_m": 0.029,
+      "max_m": 0.085,
+      "over_0_10": 0
      }
     },
     {
@@ -238,7 +238,7 @@
       "tip_fwd_left_up": [
        1.277,
        0.007,
-       1.072
+       1.098
       ],
       "tip_bearing_deg": 0.3,
       "blade_bearing_deg": -25.3,
@@ -256,24 +256,24 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.008
+      "min": -0.008,
+      "max": 0.009
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.061,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 39.6,
+     "min_bind_dist_deg": 39.8,
      "clips": [
       "ss_guard_idle",
       "ss_attack_r2l"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.083,
-      "max_m": 0.187,
-      "over_0_10": 1
+      "median_m": 0.065,
+      "max_m": 0.071,
+      "over_0_10": 0
      }
     },
     {
@@ -292,7 +292,7 @@
       "tip_fwd_left_up": [
        1.226,
        -0.139,
-       1.282
+       1.286
       ],
       "tip_bearing_deg": -6.5,
       "blade_bearing_deg": 8.8,
@@ -310,7 +310,7 @@
      "feet": {
       "n": 102,
       "in_band_pct": 100,
-      "min": -0.006,
+      "min": -0.007,
       "max": 0.002
      },
      "grip_max_m": 0.063,
@@ -325,8 +325,8 @@
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.003,
-      "max_m": 0.087,
+      "median_m": 0.002,
+      "max_m": 0.025,
       "over_0_10": 0
      }
     }
@@ -372,24 +372,24 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.02
+      "min": -0.013,
+      "max": 0.03
      },
      "grip_max_m": 0.056,
      "grip_min_m": 0.053,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 36.8,
+     "min_bind_dist_deg": 36.9,
      "clips": [
       "ss_guard_idle",
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.168,
-      "max_m": 0.183,
-      "over_0_10": 2
+      "median_m": 0.008,
+      "max_m": 0.02,
+      "over_0_10": 0
      }
     },
     {
@@ -408,7 +408,7 @@
       "tip_fwd_left_up": [
        1.245,
        -0.177,
-       1.135
+       1.132
       ],
       "tip_bearing_deg": -8.1,
       "blade_bearing_deg": 23,
@@ -426,23 +426,23 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.005
+      "min": -0.02,
+      "max": 0.027
      },
      "grip_max_m": 0.057,
      "grip_min_m": 0.054,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 33,
+     "min_bind_dist_deg": 25.3,
      "clips": [
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.513,
-      "max_m": 0.513,
-      "over_0_10": 2
+      "median_m": 0.026,
+      "max_m": 0.026,
+      "over_0_10": 0
      }
     },
     {
@@ -461,7 +461,7 @@
       "tip_fwd_left_up": [
        0.89,
        -0.236,
-       0.645
+       0.674
       ],
       "tip_bearing_deg": -14.9,
       "blade_bearing_deg": 2,
@@ -478,16 +478,16 @@
      ],
      "feet": {
       "n": 102,
-      "in_band_pct": 81.4,
-      "min": -0.011,
-      "max": 0.444
+      "in_band_pct": 74.5,
+      "min": -0.018,
+      "max": 0.448
      },
      "grip_max_m": 0.057,
      "grip_min_m": 0.053,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 33,
+     "min_bind_dist_deg": 28.9,
      "clips": [
       "ss_attack_combo",
       "ss_attack_overhead",
@@ -495,7 +495,7 @@
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.387,
+      "median_m": 0.303,
       "max_m": 0.423,
       "over_0_10": 3
      }
@@ -516,7 +516,7 @@
       "tip_fwd_left_up": [
        1.169,
        -0.16,
-       1.44
+       1.463
       ],
       "tip_bearing_deg": -7.8,
       "blade_bearing_deg": 16.6,
@@ -534,24 +534,24 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.011,
-      "max": 0.021
+      "min": -0.01,
+      "max": 0.013
      },
      "grip_max_m": 0.057,
      "grip_min_m": 0.053,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 22.4,
+     "min_bind_dist_deg": 16.3,
      "clips": [
       "ss_guard_idle",
       "ss_attack_l2r"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.093,
-      "max_m": 0.355,
-      "over_0_10": 2
+      "median_m": 0.03,
+      "max_m": 0.085,
+      "over_0_10": 0
      }
     },
     {
@@ -570,7 +570,7 @@
       "tip_fwd_left_up": [
        1.308,
        0.09,
-       1.046
+       1.093
       ],
       "tip_bearing_deg": 3.9,
       "blade_bearing_deg": -16.3,
@@ -588,24 +588,24 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.004,
-      "max": 0.004
+      "min": -0.01,
+      "max": 0.018
      },
      "grip_max_m": 0.057,
      "grip_min_m": 0.053,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 39.7,
+     "min_bind_dist_deg": 39.9,
      "clips": [
       "ss_guard_idle",
       "ss_attack_r2l"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.088,
-      "max_m": 0.194,
-      "over_0_10": 1
+      "median_m": 0.068,
+      "max_m": 0.072,
+      "over_0_10": 0
      }
     },
     {
@@ -624,7 +624,7 @@
       "tip_fwd_left_up": [
        1.233,
        -0.224,
-       1.241
+       1.243
       ],
       "tip_bearing_deg": -10.3,
       "blade_bearing_deg": 0.7,
@@ -642,8 +642,8 @@
      "feet": {
       "n": 102,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.001
+      "min": -0.003,
+      "max": 0.002
      },
      "grip_max_m": 0.059,
      "grip_min_m": 0.053,
@@ -657,8 +657,8 @@
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.003,
-      "max_m": 0.085,
+      "median_m": 0.002,
+      "max_m": 0.026,
       "over_0_10": 0
      }
     }
@@ -686,7 +686,7 @@
       "tip_fwd_left_up": [
        1.287,
        0.056,
-       1.129
+       1.125
       ],
       "tip_bearing_deg": 2.5,
       "blade_bearing_deg": -10,
@@ -704,24 +704,24 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.024
+      "min": -0.006,
+      "max": 0.022
      },
      "grip_max_m": 0.046,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.06,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 37.9,
+     "min_bind_dist_deg": 38,
      "clips": [
       "ss_guard_idle",
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.152,
-      "max_m": 0.176,
-      "over_0_10": 2
+      "median_m": 0.018,
+      "max_m": 0.018,
+      "over_0_10": 0
      }
     },
     {
@@ -740,7 +740,7 @@
       "tip_fwd_left_up": [
        1.237,
        -0.143,
-       1.14
+       1.126
       ],
       "tip_bearing_deg": -6.6,
       "blade_bearing_deg": 24.7,
@@ -758,23 +758,23 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.002,
-      "max": 0.006
+      "min": -0.02,
+      "max": 0.027
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.046,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.06,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 33.4,
+     "min_bind_dist_deg": 25.5,
      "clips": [
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.493,
-      "max_m": 0.493,
-      "over_0_10": 2
+      "median_m": 0.033,
+      "max_m": 0.033,
+      "over_0_10": 0
      }
     },
     {
@@ -793,7 +793,7 @@
       "tip_fwd_left_up": [
        0.891,
        -0.268,
-       0.655
+       0.685
       ],
       "tip_bearing_deg": -16.7,
       "blade_bearing_deg": 2,
@@ -810,16 +810,16 @@
      ],
      "feet": {
       "n": 102,
-      "in_band_pct": 82.4,
-      "min": -0.012,
-      "max": 0.427
+      "in_band_pct": 77.5,
+      "min": -0.017,
+      "max": 0.431
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.06,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 34,
+     "min_bind_dist_deg": 29.7,
      "clips": [
       "ss_attack_combo",
       "ss_attack_overhead",
@@ -827,7 +827,7 @@
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.383,
+      "median_m": 0.301,
       "max_m": 0.404,
       "over_0_10": 3
      }
@@ -848,7 +848,7 @@
       "tip_fwd_left_up": [
        1.154,
        -0.129,
-       1.423
+       1.435
       ],
       "tip_bearing_deg": -6.4,
       "blade_bearing_deg": 18.1,
@@ -866,24 +866,24 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.008,
-      "max": 0.019
+      "min": -0.007,
+      "max": 0.006
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.06,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 23.2,
+     "min_bind_dist_deg": 17,
      "clips": [
       "ss_guard_idle",
       "ss_attack_l2r"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.082,
-      "max_m": 0.345,
-      "over_0_10": 2
+      "median_m": 0.027,
+      "max_m": 0.081,
+      "over_0_10": 0
      }
     },
     {
@@ -902,7 +902,7 @@
       "tip_fwd_left_up": [
        1.302,
        0.07,
-       1.039
+       1.102
       ],
       "tip_bearing_deg": 3.1,
       "blade_bearing_deg": -17.7,
@@ -919,25 +919,25 @@
      ],
      "feet": {
       "n": 99,
-      "in_band_pct": 100,
-      "min": -0.004,
-      "max": 0.007
+      "in_band_pct": 94.9,
+      "min": -0.006,
+      "max": 0.055
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.06,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 40.9,
+     "min_bind_dist_deg": 39,
      "clips": [
       "ss_guard_idle",
       "ss_attack_r2l"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.084,
-      "max_m": 0.183,
-      "over_0_10": 1
+      "median_m": 0.068,
+      "max_m": 0.068,
+      "over_0_10": 0
      }
     },
     {
@@ -956,7 +956,7 @@
       "tip_fwd_left_up": [
        1.228,
        -0.206,
-       1.218
+       1.22
       ],
       "tip_bearing_deg": -9.5,
       "blade_bearing_deg": 2.2,
@@ -974,8 +974,8 @@
      "feet": {
       "n": 102,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.001
+      "min": -0.006,
+      "max": 0.002
      },
      "grip_max_m": 0.049,
      "grip_min_m": 0.045,
@@ -989,8 +989,8 @@
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.003,
-      "max_m": 0.075,
+      "median_m": 0.001,
+      "max_m": 0.025,
       "over_0_10": 0
      }
     }
@@ -1018,7 +1018,7 @@
       "tip_fwd_left_up": [
        1.221,
        0.054,
-       1.109
+       1.115
       ],
       "tip_bearing_deg": 2.6,
       "blade_bearing_deg": -10.1,
@@ -1036,24 +1036,24 @@
      "feet": {
       "n": 55,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.02
+      "min": -0.006,
+      "max": 0.025
      },
      "grip_max_m": 0.046,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 36.4,
+     "min_bind_dist_deg": 35.3,
      "clips": [
       "ss_guard_idle",
       "ss_attack_combo"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.089,
-      "max_m": 0.186,
-      "over_0_10": 1
+      "median_m": 0.057,
+      "max_m": 0.069,
+      "over_0_10": 0
      }
     },
     {
@@ -1072,7 +1072,7 @@
       "tip_fwd_left_up": [
        1.173,
        -0.167,
-       1.129
+       1.127
       ],
       "tip_bearing_deg": -8.1,
       "blade_bearing_deg": 24.6,
@@ -1090,15 +1090,15 @@
      "feet": {
       "n": 55,
       "in_band_pct": 100,
-      "min": -0.003,
-      "max": 0.011
+      "min": -0.019,
+      "max": 0.024
      },
      "grip_max_m": 0.046,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 32.3,
+     "min_bind_dist_deg": 24.9,
      "clips": [
       "ss_attack_combo",
       "ss_attack_combo~",
@@ -1106,9 +1106,9 @@
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.598,
-      "max_m": 0.598,
-      "over_0_10": 2
+      "median_m": 0.177,
+      "max_m": 0.177,
+      "over_0_10": 1
      }
     },
     {
@@ -1127,7 +1127,7 @@
       "tip_fwd_left_up": [
        0.819,
        -0.25,
-       0.649
+       0.682
       ],
       "tip_bearing_deg": -17,
       "blade_bearing_deg": 1.6,
@@ -1144,16 +1144,16 @@
      ],
      "feet": {
       "n": 100,
-      "in_band_pct": 83,
-      "min": -0.022,
-      "max": 0.453
+      "in_band_pct": 75,
+      "min": -0.016,
+      "max": 0.458
      },
      "grip_max_m": 0.046,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 32.8,
+     "min_bind_dist_deg": 29.4,
      "clips": [
       "ss_attack_combo~",
       "ss_attack_overhead",
@@ -1161,8 +1161,8 @@
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.421,
-      "max_m": 0.451,
+      "median_m": 0.357,
+      "max_m": 0.421,
       "over_0_10": 3
      }
     },
@@ -1182,7 +1182,7 @@
       "tip_fwd_left_up": [
        1.098,
        -0.155,
-       1.419
+       1.459
       ],
       "tip_bearing_deg": -8,
       "blade_bearing_deg": 18.2,
@@ -1201,23 +1201,23 @@
       "n": 100,
       "in_band_pct": 100,
       "min": -0.009,
-      "max": 0.024
+      "max": 0.013
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 22.1,
+     "min_bind_dist_deg": 16.6,
      "clips": [
       "ss_guard_idle",
       "ss_attack_l2r"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.078,
-      "max_m": 0.234,
-      "over_0_10": 2
+      "median_m": 0.024,
+      "max_m": 0.076,
+      "over_0_10": 0
      }
     },
     {
@@ -1236,7 +1236,7 @@
       "tip_fwd_left_up": [
        1.236,
        0.069,
-       1.027
+       1.056
       ],
       "tip_bearing_deg": 3.2,
       "blade_bearing_deg": -17.8,
@@ -1254,23 +1254,23 @@
      "feet": {
       "n": 100,
       "in_band_pct": 100,
-      "min": -0.002,
-      "max": 0.006
+      "min": -0.011,
+      "max": 0.014
      },
      "grip_max_m": 0.047,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 38.9,
+     "min_bind_dist_deg": 39.1,
      "clips": [
       "ss_guard_idle",
       "ss_attack_r2l"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.085,
-      "max_m": 0.089,
+      "median_m": 0.062,
+      "max_m": 0.07,
       "over_0_10": 0
      }
     }
@@ -1298,7 +1298,7 @@
       "tip_fwd_left_up": [
        2.284,
        -0.188,
-       1.392
+       1.403
       ],
       "tip_bearing_deg": -4.7,
       "blade_bearing_deg": 1.3,
@@ -1316,23 +1316,23 @@
      "feet": {
       "n": 127,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": -0.001
+      "min": -0.008,
+      "max": 0.012
      },
      "grip_max_m": 0.074,
      "grip_min_m": 0.064,
      "grip_to_palm_joint_centre_max_m": 0.052,
      "finger_to_grip_axis_max_m": 0.073,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 42.1,
+     "min_bind_dist_deg": 41.4,
      "clips": [
       "ss_guard_idle",
       "thrust_1h_shield"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.003,
-      "max_m": 0.089,
+      "median_m": 0.001,
+      "max_m": 0.016,
       "over_0_10": 0
      }
     },
@@ -1352,7 +1352,7 @@
       "tip_fwd_left_up": [
        2.252,
        -0.21,
-       1.345
+       1.361
       ],
       "tip_bearing_deg": -5.3,
       "blade_bearing_deg": 1.7,
@@ -1371,7 +1371,7 @@
       "n": 124,
       "in_band_pct": 100,
       "min": -0.006,
-      "max": -0.002
+      "max": 0.007
      },
      "grip_max_m": 0.075,
      "grip_min_m": 0.064,
@@ -1385,8 +1385,8 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.006,
-      "max_m": 0.086,
+      "median_m": 0.002,
+      "max_m": 0.035,
       "over_0_10": 0
      }
     }
@@ -1414,7 +1414,7 @@
       "tip_fwd_left_up": [
        2.24,
        -0.19,
-       1.417
+       1.465
       ],
       "tip_bearing_deg": -4.8,
       "blade_bearing_deg": 1.7,
@@ -1432,23 +1432,23 @@
      "feet": {
       "n": 127,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.006
+      "min": -0.012,
+      "max": 0.024
      },
      "grip_max_m": 0.051,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.038,
      "finger_to_grip_axis_max_m": 0.054,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 41.5,
+     "min_bind_dist_deg": 36,
      "clips": [
       "ss_guard_idle",
       "thrust_1h_shield"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.003,
-      "max_m": 0.099,
+      "median_m": 0.001,
+      "max_m": 0.015,
       "over_0_10": 0
      }
     },
@@ -1468,7 +1468,7 @@
       "tip_fwd_left_up": [
        2.211,
        -0.225,
-       1.334
+       1.325
       ],
       "tip_bearing_deg": -5.8,
       "blade_bearing_deg": 2,
@@ -1486,8 +1486,8 @@
      "feet": {
       "n": 124,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.006
+      "min": -0.011,
+      "max": 0.007
      },
      "grip_max_m": 0.052,
      "grip_min_m": 0.049,
@@ -1501,8 +1501,8 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.007,
-      "max_m": 0.098,
+      "median_m": 0.003,
+      "max_m": 0.037,
       "over_0_10": 0
      }
     }
@@ -1530,7 +1530,7 @@
       "tip_fwd_left_up": [
        2.145,
        -0.073,
-       1.333
+       1.385
       ],
       "tip_bearing_deg": -1.9,
       "blade_bearing_deg": 2.2,
@@ -1548,24 +1548,24 @@
      "feet": {
       "n": 146,
       "in_band_pct": 100,
-      "min": -0.004,
-      "max": 0.001
+      "min": -0.006,
+      "max": 0.017
      },
      "grip_max_m": 0.03,
      "grip_min_m": 0.03,
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 41.8,
+     "min_bind_dist_deg": 38.1,
      "clips": [
       "guard_2h_polearm",
       "thrust_2h_polearm"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.001,
-      "max_m": 0.105,
-      "over_0_10": 1
+      "median_m": 0.003,
+      "max_m": 0.023,
+      "over_0_10": 0
      }
     },
     {
@@ -1584,7 +1584,7 @@
       "tip_fwd_left_up": [
        1.598,
        -0.352,
-       1.804
+       1.876
       ],
       "tip_bearing_deg": -12.4,
       "blade_bearing_deg": -29.4,
@@ -1602,8 +1602,8 @@
      "feet": {
       "n": 143,
       "in_band_pct": 100,
-      "min": -0.006,
-      "max": 0.015
+      "min": -0.014,
+      "max": 0.037
      },
      "grip_max_m": 0.031,
      "grip_min_m": 0.03,
@@ -1617,9 +1617,9 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.372,
-      "max_m": 0.411,
-      "over_0_10": 5
+      "median_m": 0.156,
+      "max_m": 0.372,
+      "over_0_10": 3
      }
     },
     {
@@ -1638,7 +1638,7 @@
       "tip_fwd_left_up": [
        1.51,
        -0.067,
-       2.036
+       2.039
       ],
       "tip_bearing_deg": -2.6,
       "blade_bearing_deg": -11.1,
@@ -1656,7 +1656,7 @@
      "feet": {
       "n": 143,
       "in_band_pct": 100,
-      "min": -0.005,
+      "min": -0.006,
       "max": 0.003
      },
      "grip_max_m": 0.031,
@@ -1664,16 +1664,16 @@
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 33.2,
+     "min_bind_dist_deg": 33.9,
      "clips": [
       "guard_2h_polearm",
       "gs_attack_l2r"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.061,
-      "max_m": 0.133,
-      "over_0_10": 2
+      "median_m": 0.019,
+      "max_m": 0.1,
+      "over_0_10": 1
      }
     },
     {
@@ -1692,7 +1692,7 @@
       "tip_fwd_left_up": [
        1.645,
        -0.457,
-       1.664
+       1.676
       ],
       "tip_bearing_deg": -15.5,
       "blade_bearing_deg": -35.6,
@@ -1710,15 +1710,15 @@
      "feet": {
       "n": 143,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.004
+      "min": -0.01,
+      "max": 0.005
      },
      "grip_max_m": 0.031,
      "grip_min_m": 0.03,
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 37.2,
+     "min_bind_dist_deg": 38.3,
      "clips": [
       "guard_2h_polearm",
       "gs_attack_r2l"
@@ -1726,7 +1726,7 @@
      "slide": {
       "steps": 4,
       "median_m": 0.003,
-      "max_m": 0.059,
+      "max_m": 0.006,
       "over_0_10": 0
      }
     }
@@ -1754,7 +1754,7 @@
       "tip_fwd_left_up": [
        1.352,
        0.011,
-       1.676
+       1.758
       ],
       "tip_bearing_deg": 0.5,
       "blade_bearing_deg": -30.7,
@@ -1771,9 +1771,9 @@
      ],
      "feet": {
       "n": 72,
-      "in_band_pct": 100,
+      "in_band_pct": 95.8,
       "min": -0.016,
-      "max": 0.006
+      "max": 0.083
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.052,
@@ -1787,9 +1787,9 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.417,
-      "max_m": 0.618,
-      "over_0_10": 3
+      "median_m": 0.057,
+      "max_m": 0.145,
+      "over_0_10": 1
      }
     },
     {
@@ -1808,7 +1808,7 @@
       "tip_fwd_left_up": [
        1.409,
        0.377,
-       1.827
+       1.832
       ],
       "tip_bearing_deg": 15,
       "blade_bearing_deg": 19.6,
@@ -1825,25 +1825,25 @@
      ],
      "feet": {
       "n": 72,
-      "in_band_pct": 100,
-      "min": -0.016,
-      "max": 0.037
+      "in_band_pct": 88.9,
+      "min": -0.027,
+      "max": 0.078
      },
      "grip_max_m": 0.052,
      "grip_min_m": 0.051,
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 42.8,
+     "min_bind_dist_deg": 40.8,
      "clips": [
       "gs_attack_combo",
       "gs_attack_combo~"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.209,
-      "max_m": 0.239,
-      "over_0_10": 2
+      "median_m": 0.083,
+      "max_m": 0.094,
+      "over_0_10": 0
      }
     },
     {
@@ -1862,7 +1862,7 @@
       "tip_fwd_left_up": [
        1.644,
        -0.019,
-       1.256
+       1.252
       ],
       "tip_bearing_deg": -0.7,
       "blade_bearing_deg": -13.5,
@@ -1880,15 +1880,15 @@
      "feet": {
       "n": 124,
       "in_band_pct": 100,
-      "min": -0.02,
-      "max": 0.025
+      "min": -0.015,
+      "max": 0.044
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.051,
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 30.1,
+     "min_bind_dist_deg": 28.7,
      "clips": [
       "gs_attack_combo~",
       "gs_attack_spin",
@@ -1896,9 +1896,9 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.155,
-      "max_m": 0.191,
-      "over_0_10": 3
+      "median_m": 0.018,
+      "max_m": 0.099,
+      "over_0_10": 0
      }
     },
     {
@@ -1917,7 +1917,7 @@
       "tip_fwd_left_up": [
        1.253,
        0.138,
-       1.886
+       1.863
       ],
       "tip_bearing_deg": 6.3,
       "blade_bearing_deg": -10.3,
@@ -1935,24 +1935,24 @@
      "feet": {
       "n": 121,
       "in_band_pct": 100,
-      "min": -0.015,
-      "max": 0.015
+      "min": -0.016,
+      "max": 0.02
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.051,
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34.8,
+     "min_bind_dist_deg": 32.7,
      "clips": [
       "gs_guard_idle",
       "gs_attack_l2r"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.192,
-      "max_m": 0.195,
-      "over_0_10": 2
+      "median_m": 0.088,
+      "max_m": 0.144,
+      "over_0_10": 1
      }
     },
     {
@@ -1971,7 +1971,7 @@
       "tip_fwd_left_up": [
        1.424,
        -0.027,
-       1.623
+       1.628
       ],
       "tip_bearing_deg": -1.1,
       "blade_bearing_deg": -36.8,
@@ -1989,8 +1989,8 @@
      "feet": {
       "n": 121,
       "in_band_pct": 100,
-      "min": -0.007,
-      "max": 0.015
+      "min": -0.017,
+      "max": 0.018
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.052,
@@ -2004,8 +2004,8 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.008,
-      "max_m": 0.087,
+      "median_m": 0.009,
+      "max_m": 0.011,
       "over_0_10": 0
      }
     },
@@ -2025,7 +2025,7 @@
       "tip_fwd_left_up": [
        1.74,
        -0.288,
-       1.488
+       1.562
       ],
       "tip_bearing_deg": -9.4,
       "blade_bearing_deg": 1.1,
@@ -2043,24 +2043,24 @@
      "feet": {
       "n": 124,
       "in_band_pct": 100,
-      "min": -0.003,
-      "max": 0.011
+      "min": -0.008,
+      "max": 0.027
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.052,
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 37.6,
+     "min_bind_dist_deg": 35.6,
      "clips": [
       "gs_guard_idle",
       "thrust_2h_polearm"
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.005,
-      "max_m": 0.106,
-      "over_0_10": 1
+      "median_m": 0.008,
+      "max_m": 0.023,
+      "over_0_10": 0
      }
     }
    ]
@@ -2087,7 +2087,7 @@
       "tip_fwd_left_up": [
        1.284,
        0.136,
-       1.115
+       1.119
       ],
       "tip_bearing_deg": 6,
       "blade_bearing_deg": 2.8,
@@ -2105,23 +2105,23 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": 0,
-      "max": 0.005
+      "min": -0.004,
+      "max": 0.01
      },
      "grip_max_m": 0.077,
      "grip_min_m": 0.066,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.082,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34.1,
+     "min_bind_dist_deg": 33.2,
      "clips": [
       "ax_guard_idle",
       "ax_attack_downward"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.079,
-      "max_m": 0.079,
+      "median_m": 0.003,
+      "max_m": 0.003,
       "over_0_10": 0
      }
     },
@@ -2141,7 +2141,7 @@
       "tip_fwd_left_up": [
        1.136,
        0.176,
-       1.363
+       1.395
       ],
       "tip_bearing_deg": 8.8,
       "blade_bearing_deg": -12.4,
@@ -2159,24 +2159,24 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.024
+      "min": -0.001,
+      "max": 0.009
      },
      "grip_max_m": 0.082,
      "grip_min_m": 0.072,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.082,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.6,
+     "min_bind_dist_deg": 31.7,
      "clips": [
       "ax_attack_downward",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.177,
-      "max_m": 0.177,
-      "over_0_10": 2
+      "median_m": 0.069,
+      "max_m": 0.069,
+      "over_0_10": 0
      }
     },
     {
@@ -2195,7 +2195,7 @@
       "tip_fwd_left_up": [
        0.819,
        -0.132,
-       1.009
+       1.05
       ],
       "tip_bearing_deg": -9.2,
       "blade_bearing_deg": 39.4,
@@ -2213,15 +2213,15 @@
      "feet": {
       "n": 102,
       "in_band_pct": 100,
-      "min": -0.003,
-      "max": 0.02
+      "min": 0,
+      "max": 0.021
      },
      "grip_max_m": 0.082,
      "grip_min_m": 0.073,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.082,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32,
+     "min_bind_dist_deg": 30.9,
      "clips": [
       "ax_attack_horizontal",
       "ax_combo_2",
@@ -2229,8 +2229,8 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.189,
-      "max_m": 0.233,
+      "median_m": 0.14,
+      "max_m": 0.226,
       "over_0_10": 2
      }
     },
@@ -2250,7 +2250,7 @@
       "tip_fwd_left_up": [
        0.819,
        -0.132,
-       1.009
+       1.052
       ],
       "tip_bearing_deg": -9.2,
       "blade_bearing_deg": 39.4,
@@ -2269,22 +2269,22 @@
       "n": 99,
       "in_band_pct": 100,
       "min": -0.015,
-      "max": 0.041
+      "max": 0.02
      },
      "grip_max_m": 0.082,
      "grip_min_m": 0.073,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.082,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32,
+     "min_bind_dist_deg": 31.2,
      "clips": [
       "ax_guard_idle",
       "ax_combo_2"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.189,
-      "max_m": 0.233,
+      "median_m": 0.14,
+      "max_m": 0.226,
       "over_0_10": 2
      }
     },
@@ -2304,7 +2304,7 @@
       "tip_fwd_left_up": [
        1.136,
        0.176,
-       1.362
+       1.384
       ],
       "tip_bearing_deg": 8.8,
       "blade_bearing_deg": -12.4,
@@ -2323,22 +2323,22 @@
       "n": 99,
       "in_band_pct": 100,
       "min": -0.006,
-      "max": 0.007
+      "max": 0.029
      },
      "grip_max_m": 0.082,
      "grip_min_m": 0.072,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.082,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34.6,
+     "min_bind_dist_deg": 33.5,
      "clips": [
       "ax_guard_idle",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.089,
-      "max_m": 0.134,
+      "median_m": 0.067,
+      "max_m": 0.152,
       "over_0_10": 1
      }
     },
@@ -2358,7 +2358,7 @@
       "tip_fwd_left_up": [
        1.281,
        -0.213,
-       1.301
+       1.316
       ],
       "tip_bearing_deg": -9.5,
       "blade_bearing_deg": 1.5,
@@ -2376,7 +2376,7 @@
      "feet": {
       "n": 102,
       "in_band_pct": 100,
-      "min": -0.007,
+      "min": -0.002,
       "max": 0.005
      },
      "grip_max_m": 0.084,
@@ -2391,8 +2391,8 @@
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.04,
-      "max_m": 0.093,
+      "median_m": 0.035,
+      "max_m": 0.082,
       "over_0_10": 0
      }
     }
@@ -2420,7 +2420,7 @@
       "tip_fwd_left_up": [
        1.199,
        0.117,
-       1.112
+       1.129
       ],
       "tip_bearing_deg": 5.6,
       "blade_bearing_deg": 2.4,
@@ -2438,23 +2438,23 @@
      "feet": {
       "n": 55,
       "in_band_pct": 100,
-      "min": -0.001,
-      "max": 0.006
+      "min": -0.002,
+      "max": 0.004
      },
      "grip_max_m": 0.039,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34,
+     "min_bind_dist_deg": 31.8,
      "clips": [
       "ax_guard_idle",
       "ax_attack_downward"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.072,
-      "max_m": 0.072,
+      "median_m": 0.005,
+      "max_m": 0.005,
       "over_0_10": 0
      }
     },
@@ -2474,7 +2474,7 @@
       "tip_fwd_left_up": [
        1.065,
        0.068,
-       1.338
+       1.351
       ],
       "tip_bearing_deg": 3.7,
       "blade_bearing_deg": -13.1,
@@ -2492,24 +2492,24 @@
      "feet": {
       "n": 55,
       "in_band_pct": 100,
-      "min": -0.007,
-      "max": 0.025
+      "min": -0.006,
+      "max": 0.003
      },
      "grip_max_m": 0.039,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.7,
+     "min_bind_dist_deg": 32.3,
      "clips": [
       "ax_attack_downward",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.137,
-      "max_m": 0.137,
-      "over_0_10": 1
+      "median_m": 0.045,
+      "max_m": 0.045,
+      "over_0_10": 0
      }
     },
     {
@@ -2528,7 +2528,7 @@
       "tip_fwd_left_up": [
        0.713,
        -0.147,
-       1.024
+       1.05
       ],
       "tip_bearing_deg": -11.6,
       "blade_bearing_deg": 40.1,
@@ -2546,15 +2546,15 @@
      "feet": {
       "n": 100,
       "in_band_pct": 100,
-      "min": -0.004,
-      "max": 0.016
+      "min": -0.003,
+      "max": 0.013
      },
      "grip_max_m": 0.041,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.4,
+     "min_bind_dist_deg": 33.2,
      "clips": [
       "ax_attack_horizontal",
       "ax_combo_2",
@@ -2562,8 +2562,8 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.159,
-      "max_m": 0.182,
+      "median_m": 0.136,
+      "max_m": 0.157,
       "over_0_10": 2
      }
     },
@@ -2583,7 +2583,7 @@
       "tip_fwd_left_up": [
        0.713,
        -0.147,
-       1.024
+       1.05
       ],
       "tip_bearing_deg": -11.6,
       "blade_bearing_deg": 40.1,
@@ -2602,22 +2602,22 @@
       "n": 100,
       "in_band_pct": 100,
       "min": -0.01,
-      "max": 0.047
+      "max": 0.013
      },
      "grip_max_m": 0.041,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.4,
+     "min_bind_dist_deg": 33.5,
      "clips": [
       "ax_guard_idle",
       "ax_combo_2"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.159,
-      "max_m": 0.182,
+      "median_m": 0.136,
+      "max_m": 0.158,
       "over_0_10": 2
      }
     },
@@ -2637,7 +2637,7 @@
       "tip_fwd_left_up": [
        1.065,
        0.068,
-       1.338
+       1.393
       ],
       "tip_bearing_deg": 3.7,
       "blade_bearing_deg": -13.1,
@@ -2655,23 +2655,23 @@
      "feet": {
       "n": 100,
       "in_band_pct": 100,
-      "min": -0.003,
-      "max": 0.015
+      "min": -0.006,
+      "max": 0.028
      },
      "grip_max_m": 0.039,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34.9,
+     "min_bind_dist_deg": 34,
      "clips": [
       "ax_guard_idle",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.057,
-      "max_m": 0.114,
+      "median_m": 0.043,
+      "max_m": 0.129,
       "over_0_10": 1
      }
     }
@@ -2699,7 +2699,7 @@
       "tip_fwd_left_up": [
        1.236,
        0.116,
-       1.048
+       1.082
       ],
       "tip_bearing_deg": 5.4,
       "blade_bearing_deg": 3.5,
@@ -2718,22 +2718,22 @@
       "n": 49,
       "in_band_pct": 100,
       "min": -0.004,
-      "max": 0.005
+      "max": 0.001
      },
      "grip_max_m": 0.051,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 31.4,
+     "min_bind_dist_deg": 30.5,
      "clips": [
       "ax_guard_idle",
       "ax_attack_downward"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.029,
-      "max_m": 0.029,
+      "median_m": 0.005,
+      "max_m": 0.005,
       "over_0_10": 0
      }
     },
@@ -2753,7 +2753,7 @@
       "tip_fwd_left_up": [
        1.119,
        0.163,
-       1.291
+       1.349
       ],
       "tip_bearing_deg": 8.3,
       "blade_bearing_deg": -11.4,
@@ -2771,24 +2771,24 @@
      "feet": {
       "n": 49,
       "in_band_pct": 100,
-      "min": -0.01,
-      "max": 0.03
+      "min": -0.004,
+      "max": 0
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32,
+     "min_bind_dist_deg": 31.6,
      "clips": [
       "ax_attack_downward",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.18,
-      "max_m": 0.18,
-      "over_0_10": 1
+      "median_m": 0.042,
+      "max_m": 0.042,
+      "over_0_10": 0
      }
     },
     {
@@ -2807,7 +2807,7 @@
       "tip_fwd_left_up": [
        0.79,
        -0.122,
-       0.945
+       1.036
       ],
       "tip_bearing_deg": -8.8,
       "blade_bearing_deg": 38.3,
@@ -2826,23 +2826,23 @@
       "n": 49,
       "in_band_pct": 100,
       "min": -0.003,
-      "max": 0.001
+      "max": 0.035
      },
      "grip_max_m": 0.051,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 30.8,
+     "min_bind_dist_deg": 28.2,
      "clips": [
       "ax_attack_horizontal",
       "ax_combo_2"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.13,
-      "max_m": 0.13,
-      "over_0_10": 1
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
      }
     },
     {
@@ -2861,7 +2861,7 @@
       "tip_fwd_left_up": [
        1.133,
        -0.077,
-       0.676
+       0.768
       ],
       "tip_bearing_deg": -3.9,
       "blade_bearing_deg": 29,
@@ -2878,16 +2878,16 @@
      ],
      "feet": {
       "n": 64,
-      "in_band_pct": 100,
-      "min": -0.009,
-      "max": 0.038
+      "in_band_pct": 90.6,
+      "min": -0.034,
+      "max": 0.155
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.05,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 29.4,
+     "min_bind_dist_deg": 26,
      "clips": [
       "ax_combo_2",
       "ax_attack_spin_low",
@@ -2895,9 +2895,9 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.151,
-      "max_m": 0.279,
-      "over_0_10": 3
+      "median_m": 0.105,
+      "max_m": 0.33,
+      "over_0_10": 2
      }
     },
     {
@@ -2916,7 +2916,7 @@
       "tip_fwd_left_up": [
        0.79,
        -0.122,
-       0.945
+       0.996
       ],
       "tip_bearing_deg": -8.8,
       "blade_bearing_deg": 38.3,
@@ -2935,22 +2935,22 @@
       "n": 64,
       "in_band_pct": 100,
       "min": -0.012,
-      "max": 0.039
+      "max": 0.017
      },
      "grip_max_m": 0.051,
      "grip_min_m": 0.05,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 30.8,
+     "min_bind_dist_deg": 30.5,
      "clips": [
       "ax_guard_idle",
       "ax_combo_2"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.191,
-      "max_m": 0.191,
+      "median_m": 0.143,
+      "max_m": 0.143,
       "over_0_10": 1
      }
     },
@@ -2970,7 +2970,7 @@
       "tip_fwd_left_up": [
        1.119,
        0.163,
-       1.29
+       1.407
       ],
       "tip_bearing_deg": 8.3,
       "blade_bearing_deg": -11.4,
@@ -2988,23 +2988,23 @@
      "feet": {
       "n": 64,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.005
+      "min": -0.014,
+      "max": 0.043
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.5,
+     "min_bind_dist_deg": 32,
      "clips": [
       "ax_guard_idle",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.039,
-      "max_m": 0.039,
+      "median_m": 0.017,
+      "max_m": 0.017,
       "over_0_10": 0
      }
     },
@@ -3024,7 +3024,7 @@
       "tip_fwd_left_up": [
        1.222,
        -0.222,
-       1.204
+       1.223
       ],
       "tip_bearing_deg": -10.3,
       "blade_bearing_deg": 0.6,
@@ -3042,23 +3042,23 @@
      "feet": {
       "n": 64,
       "in_band_pct": 100,
-      "min": -0.003,
-      "max": 0.005
+      "min": -0.007,
+      "max": 0.014
      },
      "grip_max_m": 0.051,
      "grip_min_m": 0.049,
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 37.3,
+     "min_bind_dist_deg": 37.6,
      "clips": [
       "ax_guard_idle",
       "thrust_1h_shield"
      ],
      "slide": {
       "steps": 3,
-      "median_m": 0.037,
-      "max_m": 0.096,
+      "median_m": 0.017,
+      "max_m": 0.064,
       "over_0_10": 0
      }
     }
@@ -3086,7 +3086,7 @@
       "tip_fwd_left_up": [
        1.244,
        0.056,
-       1.132
+       1.149
       ],
       "tip_bearing_deg": 2.6,
       "blade_bearing_deg": -3.8,
@@ -3104,23 +3104,23 @@
      "feet": {
       "n": 54,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.004
+      "min": -0.006,
+      "max": 0.009
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.06,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 33.3,
+     "min_bind_dist_deg": 31,
      "clips": [
       "ax_guard_idle",
       "ax_attack_downward"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.088,
-      "max_m": 0.088,
+      "median_m": 0.003,
+      "max_m": 0.003,
       "over_0_10": 0
      }
     },
@@ -3140,7 +3140,7 @@
       "tip_fwd_left_up": [
        1.109,
        0.05,
-       1.262
+       1.294
       ],
       "tip_bearing_deg": 2.6,
       "blade_bearing_deg": -20.4,
@@ -3159,23 +3159,23 @@
       "n": 54,
       "in_band_pct": 100,
       "min": -0.006,
-      "max": 0.022
+      "max": 0.01
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.061,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32,
+     "min_bind_dist_deg": 31.3,
      "clips": [
       "ax_attack_downward",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 2,
-      "median_m": 0.203,
-      "max_m": 0.203,
-      "over_0_10": 2
+      "median_m": 0.065,
+      "max_m": 0.065,
+      "over_0_10": 0
      }
     },
     {
@@ -3194,7 +3194,7 @@
       "tip_fwd_left_up": [
        0.736,
        -0.044,
-       0.983
+       1.062
       ],
       "tip_bearing_deg": -3.4,
       "blade_bearing_deg": 48.2,
@@ -3212,15 +3212,15 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.011
+      "min": -0.006,
+      "max": 0.033
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.059,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.5,
+     "min_bind_dist_deg": 28.6,
      "clips": [
       "ax_attack_horizontal",
       "ax_combo_2",
@@ -3228,8 +3228,8 @@
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.189,
-      "max_m": 0.214,
+      "median_m": 0.14,
+      "max_m": 0.208,
       "over_0_10": 2
      }
     },
@@ -3249,7 +3249,7 @@
       "tip_fwd_left_up": [
        0.736,
        -0.044,
-       0.983
+       1.027
       ],
       "tip_bearing_deg": -3.4,
       "blade_bearing_deg": 48.2,
@@ -3268,22 +3268,22 @@
       "n": 99,
       "in_band_pct": 100,
       "min": -0.01,
-      "max": 0.033
+      "max": 0.016
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.059,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.5,
+     "min_bind_dist_deg": 31.5,
      "clips": [
       "ax_guard_idle",
       "ax_combo_2"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.189,
-      "max_m": 0.214,
+      "median_m": 0.141,
+      "max_m": 0.209,
       "over_0_10": 2
      }
     },
@@ -3303,7 +3303,7 @@
       "tip_fwd_left_up": [
        1.109,
        0.05,
-       1.262
+       1.331
       ],
       "tip_bearing_deg": 2.6,
       "blade_bearing_deg": -20.4,
@@ -3320,25 +3320,25 @@
      ],
      "feet": {
       "n": 99,
-      "in_band_pct": 100,
-      "min": -0.005,
-      "max": 0.009
+      "in_band_pct": 94.9,
+      "min": -0.01,
+      "max": 0.054
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.061,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 33.7,
+     "min_bind_dist_deg": 32.1,
      "clips": [
       "ax_guard_idle",
       "ax_attack_horizontal"
      ],
      "slide": {
       "steps": 4,
-      "median_m": 0.105,
-      "max_m": 0.119,
-      "over_0_10": 2
+      "median_m": 0.078,
+      "max_m": 0.132,
+      "over_0_10": 1
      }
     },
     {
@@ -3357,7 +3357,7 @@
       "tip_fwd_left_up": [
        1.226,
        -0.139,
-       1.282
+       1.293
       ],
       "tip_bearing_deg": -6.5,
       "blade_bearing_deg": 8.8,
@@ -3375,7 +3375,7 @@
      "feet": {
       "n": 99,
       "in_band_pct": 100,
-      "min": -0.006,
+      "min": -0.007,
       "max": 0.002
      },
      "grip_max_m": 0.063,
@@ -3390,8 +3390,8 @@
      ],
      "slide": {
       "steps": 5,
-      "median_m": 0.036,
-      "max_m": 0.087,
+      "median_m": 0.032,
+      "max_m": 0.076,
       "over_0_10": 0
      }
     }
@@ -3444,16 +3444,16 @@
       "ss_walk_fwd"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.007,
+      "steps": 6,
+      "median_m": 0.008,
       "max_m": 0.009,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 11,
+      "steps": 10,
       "median_m": 0.103,
       "max_m": 0.492,
-      "over_0_10": 6
+      "over_0_10": 5
      },
      "running": false
     },
@@ -3476,16 +3476,16 @@
       "ss_walk_back"
      ],
      "slide": {
-      "steps": 6,
+      "steps": 7,
       "median_m": 0.006,
       "max_m": 0.006,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 9,
+      "steps": 10,
       "median_m": 0.282,
-      "max_m": 0.392,
-      "over_0_10": 8
+      "max_m": 0.372,
+      "over_0_10": 9
      },
      "running": false
     },
@@ -3496,7 +3496,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.006,
-      "max": 0.007
+      "max": 0.008
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.062,
@@ -3515,9 +3515,9 @@
      },
      "slide_by_height": {
       "steps": 7,
-      "median_m": 0.22,
-      "max_m": 0.453,
-      "over_0_10": 7
+      "median_m": 0.204,
+      "max_m": 0.522,
+      "over_0_10": 6
      },
      "running": false
     },
@@ -3541,15 +3541,15 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.005,
+      "median_m": 0.004,
       "max_m": 0.01,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
-      "median_m": 0.009,
-      "max_m": 0.429,
-      "over_0_10": 1
+      "steps": 7,
+      "median_m": 0.008,
+      "max_m": 0.02,
+      "over_0_10": 0
      },
      "running": false
     },
@@ -3558,16 +3558,16 @@
      "clip_rate": 0.762,
      "feet": {
       "n": 200,
-      "in_band_pct": 79.5,
+      "in_band_pct": 81.5,
       "min": -0.006,
-      "max": 0.116
+      "max": 0.115
      },
      "grip_max_m": 0.063,
      "grip_min_m": 0.062,
      "grip_to_palm_joint_centre_max_m": 0.036,
      "finger_to_grip_axis_max_m": 0.025,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 37.9,
+     "min_bind_dist_deg": 37.8,
      "clips": [
       "ss_run_fwd"
      ],
@@ -3578,9 +3578,9 @@
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 7,
-      "median_m": 0.008,
-      "max_m": 0.02,
+      "steps": 8,
+      "median_m": 0.007,
+      "max_m": 0.014,
       "over_0_10": 0
      },
      "running": true
@@ -3606,14 +3606,14 @@
      "slide": {
       "steps": 7,
       "median_m": 0.024,
-      "max_m": 0.029,
+      "max_m": 0.026,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 10,
-      "median_m": 0.1,
-      "max_m": 0.532,
-      "over_0_10": 5
+      "median_m": 0.086,
+      "max_m": 0.469,
+      "over_0_10": 3
      },
      "running": false
     }
@@ -3666,13 +3666,13 @@
      "slide": {
       "steps": 6,
       "median_m": 0.013,
-      "max_m": 0.015,
+      "max_m": 0.013,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.093,
-      "max_m": 0.489,
+      "steps": 11,
+      "median_m": 0.09,
+      "max_m": 0.49,
       "over_0_10": 4
      },
      "running": false
@@ -3697,15 +3697,15 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.006,
+      "median_m": 0.008,
       "max_m": 0.011,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
-      "median_m": 0.394,
-      "max_m": 0.396,
-      "over_0_10": 7
+      "steps": 9,
+      "median_m": 0.439,
+      "max_m": 0.443,
+      "over_0_10": 9
      },
      "running": false
     },
@@ -3723,20 +3723,20 @@
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.051,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 44.8,
+     "min_bind_dist_deg": 44.9,
      "clips": [
       "ss_strafe_left"
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.013,
+      "median_m": 0.015,
       "max_m": 0.017,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 6,
-      "median_m": 0.223,
-      "max_m": 0.484,
+      "steps": 7,
+      "median_m": 0.218,
+      "max_m": 0.423,
       "over_0_10": 6
      },
      "running": false
@@ -3760,15 +3760,15 @@
       "ss_strafe_right"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.005,
+      "steps": 6,
+      "median_m": 0.011,
       "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 6,
-      "median_m": 0.013,
-      "max_m": 0.026,
+      "median_m": 0.014,
+      "max_m": 0.025,
       "over_0_10": 0
      },
      "running": false
@@ -3793,14 +3793,14 @@
      ],
      "slide": {
       "steps": 11,
-      "median_m": 0.012,
+      "median_m": 0.009,
       "max_m": 0.013,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 11,
-      "median_m": 0.018,
-      "max_m": 0.096,
+      "median_m": 0.013,
+      "max_m": 0.097,
       "over_0_10": 0
      },
      "running": true
@@ -3825,14 +3825,14 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.021,
+      "median_m": 0.02,
       "max_m": 0.022,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 11,
-      "median_m": 0.092,
-      "max_m": 0.466,
+      "median_m": 0.093,
+      "max_m": 0.467,
       "over_0_10": 5
      },
      "running": false
@@ -3885,14 +3885,14 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.007,
-      "max_m": 0.016,
+      "median_m": 0.006,
+      "max_m": 0.015,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
-      "median_m": 0.05,
-      "max_m": 0.095,
+      "steps": 7,
+      "median_m": 0.025,
+      "max_m": 0.083,
       "over_0_10": 0
      },
      "running": false
@@ -3916,16 +3916,16 @@
       "ss_walk_back"
      ],
      "slide": {
-      "steps": 6,
-      "median_m": 0.014,
+      "steps": 7,
+      "median_m": 0.01,
       "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 7,
-      "median_m": 0.231,
-      "max_m": 0.279,
-      "over_0_10": 5
+      "median_m": 0.229,
+      "max_m": 0.282,
+      "over_0_10": 6
      },
      "running": false
     },
@@ -3949,14 +3949,14 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.016,
-      "max_m": 0.019,
+      "median_m": 0.02,
+      "max_m": 0.022,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 7,
-      "median_m": 0.173,
-      "max_m": 0.228,
+      "steps": 8,
+      "median_m": 0.177,
+      "max_m": 0.232,
       "over_0_10": 6
      },
      "running": false
@@ -3980,15 +3980,15 @@
       "ss_strafe_right"
      ],
      "slide": {
-      "steps": 8,
+      "steps": 7,
       "median_m": 0.011,
       "max_m": 0.013,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
+      "steps": 7,
       "median_m": 0.026,
-      "max_m": 0.029,
+      "max_m": 0.028,
       "over_0_10": 0
      },
      "running": false
@@ -4000,7 +4000,7 @@
       "n": 200,
       "in_band_pct": 85.5,
       "min": -0.007,
-      "max": 0.107
+      "max": 0.109
      },
      "grip_max_m": 0.045,
      "grip_min_m": 0.045,
@@ -4013,7 +4013,7 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.009,
+      "median_m": 0.013,
       "max_m": 0.016,
       "over_0_10": 0
      },
@@ -4045,13 +4045,13 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.018,
-      "max_m": 0.034,
+      "median_m": 0.019,
+      "max_m": 0.026,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 7,
-      "median_m": 0.04,
+      "median_m": 0.035,
       "max_m": 0.08,
       "over_0_10": 0
      },
@@ -4105,15 +4105,15 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.009,
+      "median_m": 0.012,
       "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 11,
-      "median_m": 0.093,
+      "median_m": 0.095,
       "max_m": 0.449,
-      "over_0_10": 5
+      "over_0_10": 4
      },
      "running": false
     },
@@ -4136,15 +4136,15 @@
       "ss_walk_back"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.015,
+      "steps": 6,
+      "median_m": 0.016,
       "max_m": 0.016,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.419,
-      "max_m": 0.422,
+      "median_m": 0.42,
+      "max_m": 0.605,
       "over_0_10": 8
      },
      "running": false
@@ -4169,15 +4169,15 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.012,
+      "median_m": 0.015,
       "max_m": 0.021,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
-      "median_m": 0.284,
-      "max_m": 0.516,
-      "over_0_10": 7
+      "steps": 7,
+      "median_m": 0.171,
+      "max_m": 0.513,
+      "over_0_10": 6
      },
      "running": false
     },
@@ -4188,27 +4188,27 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.008,
-      "max": 0.007
+      "max": 0.006
      },
      "grip_max_m": 0.045,
      "grip_min_m": 0.045,
      "grip_to_palm_joint_centre_max_m": 0.035,
      "finger_to_grip_axis_max_m": 0.046,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 43.3,
+     "min_bind_dist_deg": 43.2,
      "clips": [
       "ss_strafe_right"
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.011,
+      "median_m": 0.009,
       "max_m": 0.015,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.017,
-      "max_m": 0.456,
+      "median_m": 0.014,
+      "max_m": 0.458,
       "over_0_10": 1
      },
      "running": false
@@ -4218,7 +4218,7 @@
      "clip_rate": 0.788,
      "feet": {
       "n": 200,
-      "in_band_pct": 84.5,
+      "in_band_pct": 85,
       "min": -0.005,
       "max": 0.11
      },
@@ -4232,15 +4232,15 @@
       "ss_run_fwd"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.01,
+      "steps": 8,
+      "median_m": 0.009,
       "max_m": 0.01,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 7,
+      "steps": 8,
       "median_m": 0.013,
-      "max_m": 0.015,
+      "max_m": 0.017,
       "over_0_10": 0
      },
      "running": true
@@ -4265,14 +4265,14 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.018,
-      "max_m": 0.023,
+      "median_m": 0.017,
+      "max_m": 0.025,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 10,
-      "median_m": 0.091,
-      "max_m": 0.495,
+      "median_m": 0.082,
+      "max_m": 0.429,
       "over_0_10": 3
      },
      "running": false
@@ -4325,15 +4325,15 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.008,
+      "median_m": 0.015,
       "max_m": 0.016,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.078,
-      "max_m": 0.366,
-      "over_0_10": 3
+      "steps": 11,
+      "median_m": 0.081,
+      "max_m": 0.435,
+      "over_0_10": 4
      },
      "running": false
     },
@@ -4356,14 +4356,14 @@
       "ss_walk_back"
      ],
      "slide": {
-      "steps": 6,
-      "median_m": 0.01,
+      "steps": 7,
+      "median_m": 0.008,
       "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 7,
-      "median_m": 0.229,
+      "median_m": 0.234,
       "max_m": 0.283,
       "over_0_10": 6
      },
@@ -4376,7 +4376,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.006,
-      "max": 0.001
+      "max": 0
      },
      "grip_max_m": 0.065,
      "grip_min_m": 0.064,
@@ -4389,14 +4389,14 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.017,
+      "median_m": 0.014,
       "max_m": 0.019,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.183,
-      "max_m": 0.339,
+      "median_m": 0.215,
+      "max_m": 0.348,
       "over_0_10": 7
      },
      "running": false
@@ -4408,7 +4408,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.009,
-      "max": 0.003
+      "max": 0.005
      },
      "grip_max_m": 0.065,
      "grip_min_m": 0.065,
@@ -4428,7 +4428,7 @@
      "slide_by_height": {
       "steps": 7,
       "median_m": 0.012,
-      "max_m": 0.015,
+      "max_m": 0.023,
       "over_0_10": 0
      },
      "running": false
@@ -4438,28 +4438,28 @@
      "clip_rate": 0.783,
      "feet": {
       "n": 200,
-      "in_band_pct": 82.5,
+      "in_band_pct": 81.5,
       "min": -0.008,
-      "max": 0.116
+      "max": 0.114
      },
      "grip_max_m": 0.066,
      "grip_min_m": 0.064,
      "grip_to_palm_joint_centre_max_m": 0.052,
      "finger_to_grip_axis_max_m": 0.073,
      "shield_swim_m": 0,
-     "min_bind_dist_deg": 38.5,
+     "min_bind_dist_deg": 38.4,
      "clips": [
       "ss_run_fwd"
      ],
      "slide": {
-      "steps": 8,
-      "median_m": 0.009,
+      "steps": 7,
+      "median_m": 0.007,
       "max_m": 0.012,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 8,
-      "median_m": 0.012,
+      "steps": 7,
+      "median_m": 0.008,
       "max_m": 0.015,
       "over_0_10": 0
      },
@@ -4485,14 +4485,14 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.017,
-      "max_m": 0.025,
+      "median_m": 0.024,
+      "max_m": 0.026,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 10,
-      "median_m": 0.061,
-      "max_m": 0.347,
+      "median_m": 0.074,
+      "max_m": 0.346,
       "over_0_10": 3
      },
      "running": false
@@ -4545,14 +4545,14 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.01,
-      "max_m": 0.015,
+      "median_m": 0.011,
+      "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 11,
-      "median_m": 0.073,
-      "max_m": 0.555,
+      "median_m": 0.074,
+      "max_m": 0.556,
       "over_0_10": 3
      },
      "running": false
@@ -4576,15 +4576,15 @@
       "ss_walk_back"
      ],
      "slide": {
-      "steps": 7,
+      "steps": 8,
       "median_m": 0.007,
-      "max_m": 0.01,
+      "max_m": 0.008,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 11,
       "median_m": 0.365,
-      "max_m": 0.519,
+      "max_m": 0.509,
       "over_0_10": 10
      },
      "running": false
@@ -4608,15 +4608,15 @@
       "ss_strafe_left"
      ],
      "slide": {
-      "steps": 8,
-      "median_m": 0.017,
+      "steps": 7,
+      "median_m": 0.011,
       "max_m": 0.019,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 9,
-      "median_m": 0.278,
-      "max_m": 0.556,
+      "steps": 8,
+      "median_m": 0.293,
+      "max_m": 0.505,
       "over_0_10": 7
      },
      "running": false
@@ -4641,15 +4641,15 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.01,
+      "median_m": 0.012,
       "max_m": 0.014,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 11,
-      "median_m": 0.014,
-      "max_m": 0.482,
-      "over_0_10": 3
+      "steps": 10,
+      "median_m": 0.013,
+      "max_m": 0.481,
+      "over_0_10": 2
      },
      "running": false
     },
@@ -4658,9 +4658,9 @@
      "clip_rate": 0.86,
      "feet": {
       "n": 200,
-      "in_band_pct": 83.5,
+      "in_band_pct": 84,
       "min": -0.005,
-      "max": 0.1
+      "max": 0.101
      },
      "grip_max_m": 0.049,
      "grip_min_m": 0.049,
@@ -4672,16 +4672,16 @@
       "ss_run_fwd"
      ],
      "slide": {
-      "steps": 9,
-      "median_m": 0.006,
-      "max_m": 0.017,
+      "steps": 8,
+      "median_m": 0.011,
+      "max_m": 0.013,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.017,
-      "max_m": 0.133,
-      "over_0_10": 1
+      "median_m": 0.009,
+      "max_m": 0.139,
+      "over_0_10": 2
      },
      "running": true
     },
@@ -4704,15 +4704,15 @@
       "ss_walk_fwd"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.023,
-      "max_m": 0.028,
+      "steps": 8,
+      "median_m": 0.024,
+      "max_m": 0.029,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 12,
-      "median_m": 0.073,
-      "max_m": 0.598,
+      "median_m": 0.071,
+      "max_m": 0.596,
       "over_0_10": 4
      },
      "running": false
@@ -4771,8 +4771,8 @@
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.011,
+      "steps": 9,
+      "median_m": 0.01,
       "max_m": 0.013,
       "over_0_10": 0
      },
@@ -4792,22 +4792,22 @@
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 42.2,
+     "min_bind_dist_deg": 42.3,
      "clips": [
       "guard_2h_polearm",
       "gs_walk_back"
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.019,
+      "median_m": 0.012,
       "max_m": 0.019,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.377,
-      "max_m": 0.997,
-      "over_0_10": 5
+      "steps": 11,
+      "median_m": 0.378,
+      "max_m": 0.993,
+      "over_0_10": 7
      },
      "running": false
     },
@@ -4825,20 +4825,20 @@
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 45.1,
+     "min_bind_dist_deg": 45.3,
      "clips": [
       "guard_2h_polearm",
       "gs_strafe_left"
      ],
      "slide": {
       "steps": 9,
-      "median_m": 0.007,
-      "max_m": 0.011,
+      "median_m": 0.009,
+      "max_m": 0.013,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 10,
-      "median_m": 0.537,
+      "median_m": 0.543,
       "max_m": 5.457,
       "over_0_10": 5
      },
@@ -4850,7 +4850,7 @@
      "feet": {
       "n": 200,
       "in_band_pct": 100,
-      "min": -0.005,
+      "min": -0.004,
       "max": 0.012
      },
      "grip_max_m": 0.03,
@@ -4858,7 +4858,7 @@
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 43.1,
+     "min_bind_dist_deg": 42.9,
      "clips": [
       "guard_2h_polearm",
       "gs_strafe_right"
@@ -4866,13 +4866,13 @@
      "slide": {
       "steps": 8,
       "median_m": 0.007,
-      "max_m": 0.01,
+      "max_m": 0.012,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.11,
-      "max_m": 0.134,
+      "median_m": 0.1,
+      "max_m": 0.122,
       "over_0_10": 4
      },
      "running": false
@@ -4884,21 +4884,21 @@
       "n": 200,
       "in_band_pct": 93.5,
       "min": -0.006,
-      "max": 0.064
+      "max": 0.065
      },
      "grip_max_m": 0.03,
      "grip_min_m": 0.03,
      "grip_to_palm_joint_centre_max_m": 0.028,
      "finger_to_grip_axis_max_m": 0.027,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 46.6,
+     "min_bind_dist_deg": 46.7,
      "clips": [
       "gs_run_fwd"
      ],
      "slide": {
-      "steps": 9,
+      "steps": 10,
       "median_m": 0.008,
-      "max_m": 0.012,
+      "max_m": 0.01,
       "over_0_10": 0
      },
      "slide_by_height": {
@@ -4930,14 +4930,14 @@
      ],
      "slide": {
       "steps": 9,
-      "median_m": 0.028,
-      "max_m": 0.072,
+      "median_m": 0.029,
+      "max_m": 0.042,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.027,
-      "max_m": 0.075,
+      "median_m": 0.032,
+      "max_m": 0.046,
       "over_0_10": 0
      },
      "running": false
@@ -4984,20 +4984,20 @@
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 40,
+     "min_bind_dist_deg": 40.1,
      "clips": [
       "gs_walk_fwd"
      ],
      "slide": {
       "steps": 9,
-      "median_m": 0.018,
-      "max_m": 0.051,
+      "median_m": 0.027,
+      "max_m": 0.05,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.029,
-      "max_m": 0.051,
+      "median_m": 0.026,
+      "max_m": 0.047,
       "over_0_10": 0
      },
      "running": false
@@ -5021,16 +5021,16 @@
       "gs_walk_back"
      ],
      "slide": {
-      "steps": 7,
-      "median_m": 0.023,
-      "max_m": 0.052,
+      "steps": 8,
+      "median_m": 0.034,
+      "max_m": 0.051,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 6,
-      "median_m": 0.101,
-      "max_m": 2.615,
-      "over_0_10": 3
+      "steps": 7,
+      "median_m": 0.039,
+      "max_m": 2.614,
+      "over_0_10": 2
      },
      "running": false
     },
@@ -5048,20 +5048,20 @@
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 40.5,
+     "min_bind_dist_deg": 40.8,
      "clips": [
       "gs_strafe_left"
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.041,
-      "max_m": 0.051,
+      "median_m": 0.025,
+      "max_m": 0.044,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 12,
-      "median_m": 0.554,
-      "max_m": 0.933,
+      "steps": 14,
+      "median_m": 0.537,
+      "max_m": 0.927,
       "over_0_10": 8
      },
      "running": false
@@ -5080,13 +5080,13 @@
      "grip_to_palm_joint_centre_max_m": 0.069,
      "finger_to_grip_axis_max_m": 0.08,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 40.1,
+     "min_bind_dist_deg": 39.9,
      "clips": [
       "gs_strafe_right"
      ],
      "slide": {
-      "steps": 8,
-      "median_m": 0.042,
+      "steps": 7,
+      "median_m": 0.043,
       "max_m": 0.046,
       "over_0_10": 0
      },
@@ -5103,9 +5103,9 @@
      "clip_rate": 0.822,
      "feet": {
       "n": 200,
-      "in_band_pct": 97.5,
-      "min": -0.019,
-      "max": 0.063
+      "in_band_pct": 98,
+      "min": -0.018,
+      "max": 0.061
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.053,
@@ -5119,13 +5119,13 @@
      "slide": {
       "steps": 9,
       "median_m": 0.007,
-      "max_m": 0.046,
+      "max_m": 0.045,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.021,
-      "max_m": 0.061,
+      "median_m": 0.02,
+      "max_m": 0.065,
       "over_0_10": 0
      },
      "running": true
@@ -5136,8 +5136,8 @@
      "feet": {
       "n": 200,
       "in_band_pct": 100,
-      "min": -0.017,
-      "max": 0.013
+      "min": -0.018,
+      "max": 0.012
      },
      "grip_max_m": 0.053,
      "grip_min_m": 0.052,
@@ -5150,14 +5150,14 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.037,
-      "max_m": 0.081,
+      "median_m": 0.035,
+      "max_m": 0.088,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.029,
-      "max_m": 0.082,
+      "median_m": 0.028,
+      "max_m": 0.088,
       "over_0_10": 0
      },
      "running": false
@@ -5210,14 +5210,14 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.019,
+      "median_m": 0.018,
       "max_m": 0.025,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.02,
-      "max_m": 0.045,
+      "median_m": 0.023,
+      "max_m": 0.044,
       "over_0_10": 0
      },
      "running": false
@@ -5242,14 +5242,14 @@
      ],
      "slide": {
       "steps": 6,
-      "median_m": 0.014,
-      "max_m": 0.033,
+      "median_m": 0.029,
+      "max_m": 0.034,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 6,
-      "median_m": 0.617,
-      "max_m": 0.677,
+      "steps": 7,
+      "median_m": 0.049,
+      "max_m": 0.647,
       "over_0_10": 3
      },
      "running": false
@@ -5274,15 +5274,15 @@
      ],
      "slide": {
       "steps": 7,
-      "median_m": 0.015,
+      "median_m": 0.014,
       "max_m": 0.016,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.061,
-      "max_m": 0.495,
-      "over_0_10": 3
+      "steps": 11,
+      "median_m": 0.055,
+      "max_m": 0.499,
+      "over_0_10": 4
      },
      "running": false
     },
@@ -5305,7 +5305,7 @@
       "ax_strafe_right"
      ],
      "slide": {
-      "steps": 6,
+      "steps": 7,
       "median_m": 0.014,
       "max_m": 0.02,
       "over_0_10": 0
@@ -5313,8 +5313,8 @@
      "slide_by_height": {
       "steps": 9,
       "median_m": 0.035,
-      "max_m": 0.524,
-      "over_0_10": 3
+      "max_m": 0.452,
+      "over_0_10": 2
      },
      "running": false
     },
@@ -5323,7 +5323,7 @@
      "clip_rate": 1.122,
      "feet": {
       "n": 200,
-      "in_band_pct": 98.5,
+      "in_band_pct": 99,
       "min": -0.007,
       "max": 0.052
      },
@@ -5343,9 +5343,9 @@
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 14,
-      "median_m": 0.36,
-      "max_m": 0.616,
+      "steps": 15,
+      "median_m": 0.338,
+      "max_m": 0.615,
       "over_0_10": 12
      },
      "running": true
@@ -5371,13 +5371,13 @@
      "slide": {
       "steps": 7,
       "median_m": 0.023,
-      "max_m": 0.068,
+      "max_m": 0.063,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 7,
-      "median_m": 0.029,
-      "max_m": 0.08,
+      "median_m": 0.031,
+      "max_m": 0.072,
       "over_0_10": 0
      },
      "running": false
@@ -5424,13 +5424,13 @@
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 39.3,
+     "min_bind_dist_deg": 39.4,
      "clips": [
       "ax_walk_fwd"
      ],
      "slide": {
       "steps": 9,
-      "median_m": 0.012,
+      "median_m": 0.011,
       "max_m": 0.021,
       "over_0_10": 0
      },
@@ -5456,7 +5456,7 @@
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 41.6,
+     "min_bind_dist_deg": 41.7,
      "clips": [
       "ax_walk_back"
      ],
@@ -5468,9 +5468,9 @@
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.539,
-      "max_m": 0.587,
-      "over_0_10": 4
+      "median_m": 0.032,
+      "max_m": 0.582,
+      "over_0_10": 3
      },
      "running": false
     },
@@ -5494,14 +5494,14 @@
      ],
      "slide": {
       "steps": 9,
-      "median_m": 0.004,
-      "max_m": 0.012,
+      "median_m": 0.009,
+      "max_m": 0.015,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 13,
-      "median_m": 0.096,
-      "max_m": 0.437,
+      "median_m": 0.095,
+      "max_m": 0.436,
       "over_0_10": 6
      },
      "running": false
@@ -5513,28 +5513,28 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.002,
-      "max": 0.012
+      "max": 0.011
      },
      "grip_max_m": 0.039,
      "grip_min_m": 0.038,
      "grip_to_palm_joint_centre_max_m": 0.043,
      "finger_to_grip_axis_max_m": 0.074,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 34.3,
+     "min_bind_dist_deg": 34.4,
      "clips": [
       "ax_strafe_right"
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.013,
+      "median_m": 0.014,
       "max_m": 0.015,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 10,
-      "median_m": 0.03,
+      "steps": 11,
+      "median_m": 0.031,
       "max_m": 0.383,
-      "over_0_10": 2
+      "over_0_10": 3
      },
      "running": false
     },
@@ -5564,8 +5564,8 @@
      },
      "slide_by_height": {
       "steps": 12,
-      "median_m": 0.244,
-      "max_m": 0.316,
+      "median_m": 0.239,
+      "max_m": 0.313,
       "over_0_10": 8
      },
      "running": true
@@ -5589,15 +5589,15 @@
       "ax_walk_fwd"
      ],
      "slide": {
-      "steps": 9,
-      "median_m": 0.022,
-      "max_m": 0.065,
+      "steps": 8,
+      "median_m": 0.024,
+      "max_m": 0.032,
       "over_0_10": 0
      },
      "slide_by_height": {
-      "steps": 9,
-      "median_m": 0.034,
-      "max_m": 0.076,
+      "steps": 8,
+      "median_m": 0.037,
+      "max_m": 0.057,
       "over_0_10": 0
      },
      "running": false
@@ -5637,7 +5637,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.003,
-      "max": 0.012
+      "max": 0.014
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.05,
@@ -5649,14 +5649,14 @@
       "ax_walk_fwd"
      ],
      "slide": {
-      "steps": 10,
-      "median_m": 0.028,
-      "max_m": 0.035,
+      "steps": 9,
+      "median_m": 0.02,
+      "max_m": 0.036,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.033,
+      "median_m": 0.031,
       "max_m": 0.039,
       "over_0_10": 0
      },
@@ -5669,7 +5669,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.002,
-      "max": 0.005
+      "max": 0.004
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.05,
@@ -5682,14 +5682,14 @@
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.028,
-      "max_m": 0.047,
+      "median_m": 0.032,
+      "max_m": 0.046,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.044,
-      "max_m": 0.055,
+      "median_m": 0.045,
+      "max_m": 0.057,
       "over_0_10": 0
      },
      "running": false
@@ -5700,7 +5700,7 @@
      "feet": {
       "n": 200,
       "in_band_pct": 100,
-      "min": -0.006,
+      "min": -0.005,
       "max": 0.014
      },
      "grip_max_m": 0.05,
@@ -5715,13 +5715,13 @@
      "slide": {
       "steps": 9,
       "median_m": 0.024,
-      "max_m": 0.027,
+      "max_m": 0.03,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 13,
-      "median_m": 0.025,
-      "max_m": 0.528,
+      "median_m": 0.023,
+      "max_m": 0.524,
       "over_0_10": 4
      },
      "running": false
@@ -5740,19 +5740,19 @@
      "grip_to_palm_joint_centre_max_m": 0.05,
      "finger_to_grip_axis_max_m": 0.069,
      "shield_swim_m": null,
-     "min_bind_dist_deg": 32.7,
+     "min_bind_dist_deg": 32.6,
      "clips": [
       "ax_strafe_right"
      ],
      "slide": {
       "steps": 8,
-      "median_m": 0.025,
+      "median_m": 0.026,
       "max_m": 0.032,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 8,
-      "median_m": 0.037,
+      "median_m": 0.038,
       "max_m": 0.042,
       "over_0_10": 0
      },
@@ -5765,7 +5765,7 @@
       "n": 200,
       "in_band_pct": 100,
       "min": -0.004,
-      "max": 0.045
+      "max": 0.044
      },
      "grip_max_m": 0.05,
      "grip_min_m": 0.05,
@@ -5777,7 +5777,7 @@
       "ax_run_fwd"
      ],
      "slide": {
-      "steps": 2,
+      "steps": 4,
       "median_m": 0.004,
       "max_m": 0.004,
       "over_0_10": 0
@@ -5785,8 +5785,8 @@
      "slide_by_height": {
       "steps": 13,
       "median_m": 0.078,
-      "max_m": 0.115,
-      "over_0_10": 4
+      "max_m": 0.119,
+      "over_0_10": 2
      },
      "running": true
     },
@@ -5811,13 +5811,13 @@
      "slide": {
       "steps": 9,
       "median_m": 0.017,
-      "max_m": 0.067,
+      "max_m": 0.023,
       "over_0_10": 0
      },
      "slide_by_height": {
       "steps": 9,
-      "median_m": 0.03,
-      "max_m": 0.07,
+      "median_m": 0.027,
+      "max_m": 0.041,
       "over_0_10": 0
      },
      "running": false
@@ -5834,126 +5834,158 @@
      "clip": "ss_death_back",
      "stand_head_m": 1.444,
      "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.135,
+     "head_end_m": 0.119,
      "head_trace": [
       [
        0.5,
-       1.471
+       1.47
       ],
       [
        1,
-       1.465
+       1.458
       ],
       [
        1.5,
-       0.764
+       0.749
       ],
       [
        2,
-       0.15
+       0.135
       ],
       [
        2.5,
-       0.135
+       0.119
       ],
       [
        3,
-       0.135
+       0.119
       ],
       [
        3.5,
-       0.135
+       0.119
       ],
       [
        4,
-       0.135
+       0.119
       ],
       [
        4.5,
-       0.135
+       0.119
       ],
       [
        5,
-       0.135
+       0.119
       ]
      ],
-     "lowest_vertex_m": -0.028,
-     "p0_5_m": -0.015,
-     "p5_m": 0.002,
-     "median_m": 0.105,
-     "lift_m": 0.021,
+     "lowest_vertex_m": -0.044,
+     "p0_5_m": -0.031,
+     "p5_m": -0.013,
+     "median_m": 0.09,
+     "lift_m": 0.005,
      "stat": {
-      "lowest": -0.049,
-      "p05": -0.036,
-      "p5": -0.018,
-      "lift": 0.021
+      "lowest_vertex_raw": -0.049,
+      "p5_raw": -0.018,
+      "lift": 0.005,
+      "by_joint": "mixamorigRightFoot"
      },
      "max_head_step_m": 0.067,
      "min_bind_dist_deg": 27.3,
-     "helmet_low_m": -0.026
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.319,
+     "lowest_joint": [
+      "RightHand",
+      0.017
+     ],
+     "joints_y": {
+      "Hips": 0.143,
+      "Spine2": 0.12,
+      "Head": 0.119,
+      "LeftLeg": 0.208,
+      "RightLeg": 0.113,
+      "LeftToeBase": 0.177,
+      "RightToeBase": 0.047,
+      "LeftHand": 0.027,
+      "RightHand": 0.017
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.45,
-     "head_under_0_5_at_s": 2.2,
-     "head_end_m": 0.146,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.111,
      "head_trace": [
       [
        0.5,
-       1.382
+       1.371
       ],
       [
        1,
-       1.126
+       1.104
       ],
       [
        1.5,
-       1.14
+       1.109
       ],
       [
        2,
-       0.773
+       0.737
       ],
       [
        2.5,
-       0.194
+       0.158
       ],
       [
        3,
-       0.146
+       0.111
       ],
       [
        3.5,
-       0.146
+       0.111
       ],
       [
        4,
-       0.146
+       0.111
       ],
       [
        4.5,
-       0.146
+       0.111
       ],
       [
        5,
-       0.146
+       0.111
       ]
      ],
-     "lowest_vertex_m": -0.038,
-     "p0_5_m": -0.013,
-     "p5_m": 0.029,
-     "median_m": 0.149,
-     "lift_m": 0.036,
+     "lowest_vertex_m": -0.074,
+     "p0_5_m": -0.049,
+     "p5_m": -0.007,
+     "median_m": 0.114,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.074,
-      "p05": -0.051,
-      "p5": -0.007,
-      "lift": 0.036
+      "lowest_vertex_raw": -0.074,
+      "p5_raw": -0.007,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.041,
      "min_bind_dist_deg": 31.4,
-     "helmet_low_m": -0.101
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.445,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.068
+     ],
+     "joints_y": {
+      "Hips": 0.151,
+      "Spine2": 0.146,
+      "Head": 0.111,
+      "LeftLeg": 0.078,
+      "RightLeg": 0.085,
+      "LeftToeBase": 0.068,
+      "RightToeBase": 0.077,
+      "LeftHand": 0.089,
+      "RightHand": 0.07
+     }
     }
    ]
   },
@@ -5964,127 +5996,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.443,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.153,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.121,
      "head_trace": [
       [
        0.5,
-       1.477
+       1.476
       ],
       [
        1,
-       1.47
+       1.454
       ],
       [
        1.5,
-       0.762
+       0.732
       ],
       [
        2,
-       0.168
+       0.136
       ],
       [
        2.5,
-       0.153
+       0.121
       ],
       [
        3,
-       0.153
+       0.121
       ],
       [
        3.5,
-       0.153
+       0.121
       ],
       [
        4,
-       0.153
+       0.121
       ],
       [
        4.5,
-       0.153
+       0.121
       ],
       [
        5,
-       0.153
+       0.121
       ]
      ],
-     "lowest_vertex_m": -0.034,
-     "p0_5_m": -0.014,
-     "p5_m": 0.023,
-     "median_m": 0.137,
-     "lift_m": 0.032,
+     "lowest_vertex_m": -0.066,
+     "p0_5_m": -0.046,
+     "p5_m": -0.008,
+     "median_m": 0.105,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.063,
-      "p05": -0.047,
-      "p5": -0.009,
-      "lift": 0.032
+      "lowest_vertex_raw": -0.063,
+      "p5_raw": -0.009,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.066,
      "min_bind_dist_deg": 27.8,
-     "helmet_low_m": -0.026
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.33,
+     "lowest_joint": [
+      "RightHand",
+      0.017
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.12,
+      "Head": 0.121,
+      "LeftLeg": 0.231,
+      "RightLeg": 0.134,
+      "LeftToeBase": 0.204,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.029,
+      "RightHand": 0.017
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.45,
-     "head_under_0_5_at_s": 2.233,
-     "head_end_m": 0.21,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.118,
      "head_trace": [
       [
        0.5,
-       1.397
+       1.37
       ],
       [
        1,
-       1.148
+       1.092
       ],
       [
        1.5,
-       1.178
+       1.097
       ],
       [
        2,
-       0.822
+       0.73
       ],
       [
        2.5,
-       0.256
+       0.164
       ],
       [
        3,
-       0.21
+       0.118
       ],
       [
        3.5,
-       0.21
+       0.118
       ],
       [
        4,
-       0.21
+       0.118
       ],
       [
        4.5,
-       0.21
+       0.118
       ],
       [
        5,
-       0.21
+       0.118
       ]
      ],
-     "lowest_vertex_m": -0.045,
-     "p0_5_m": -0.017,
-     "p5_m": 0.066,
-     "median_m": 0.202,
-     "lift_m": 0.093,
+     "lowest_vertex_m": -0.138,
+     "p0_5_m": -0.11,
+     "p5_m": -0.027,
+     "median_m": 0.11,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.138,
-      "p05": -0.108,
-      "p5": -0.027,
-      "lift": 0.093
+      "lowest_vertex_raw": -0.138,
+      "p5_raw": -0.027,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.04,
      "min_bind_dist_deg": 31,
-     "helmet_low_m": -0.106
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.449,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.049
+     ],
+     "joints_y": {
+      "Hips": 0.155,
+      "Spine2": 0.15,
+      "Head": 0.118,
+      "LeftLeg": 0.059,
+      "RightLeg": 0.062,
+      "LeftToeBase": 0.049,
+      "RightToeBase": 0.052,
+      "LeftHand": 0.092,
+      "RightHand": 0.073
+     }
     }
    ]
   },
@@ -6095,127 +6159,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.429,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.154,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.121,
      "head_trace": [
       [
        0.5,
-       1.463
+       1.462
       ],
       [
        1,
-       1.457
+       1.441
       ],
       [
        1.5,
-       0.767
+       0.736
       ],
       [
        2,
-       0.168
+       0.135
       ],
       [
        2.5,
-       0.154
+       0.121
       ],
       [
        3,
-       0.154
+       0.121
       ],
       [
        3.5,
-       0.154
+       0.121
       ],
       [
        4,
-       0.154
+       0.121
       ],
       [
        4.5,
-       0.154
+       0.121
       ],
       [
        5,
-       0.154
+       0.121
       ]
      ],
-     "lowest_vertex_m": -0.031,
-     "p0_5_m": -0.012,
-     "p5_m": 0.022,
-     "median_m": 0.148,
-     "lift_m": 0.033,
+     "lowest_vertex_m": -0.065,
+     "p0_5_m": -0.046,
+     "p5_m": -0.011,
+     "median_m": 0.114,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.062,
-      "p05": -0.048,
-      "p5": -0.011,
-      "lift": 0.033
+      "lowest_vertex_raw": -0.062,
+      "p5_raw": -0.011,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.067,
      "min_bind_dist_deg": 29.4,
-     "helmet_low_m": -0.027
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.288,
+     "lowest_joint": [
+      "RightHand",
+      0.009
+     ],
+     "joints_y": {
+      "Hips": 0.136,
+      "Spine2": 0.116,
+      "Head": 0.121,
+      "LeftLeg": 0.237,
+      "RightLeg": 0.143,
+      "LeftToeBase": 0.216,
+      "RightToeBase": 0.081,
+      "LeftHand": 0.022,
+      "RightHand": 0.009
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.436,
-     "head_under_0_5_at_s": 2.217,
-     "head_end_m": 0.187,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.117,
      "head_trace": [
       [
        0.5,
-       1.381
+       1.361
       ],
       [
        1,
-       1.141
+       1.099
       ],
       [
        1.5,
-       1.166
+       1.105
       ],
       [
        2,
-       0.803
+       0.733
       ],
       [
        2.5,
-       0.232
+       0.162
       ],
       [
        3,
-       0.187
+       0.117
       ],
       [
        3.5,
-       0.187
+       0.117
       ],
       [
        4,
-       0.187
+       0.117
       ],
       [
        4.5,
-       0.187
+       0.117
       ],
       [
        5,
-       0.187
+       0.117
       ]
      ],
-     "lowest_vertex_m": -0.048,
-     "p0_5_m": -0.015,
-     "p5_m": 0.046,
-     "median_m": 0.163,
-     "lift_m": 0.08,
+     "lowest_vertex_m": -0.118,
+     "p0_5_m": -0.085,
+     "p5_m": -0.024,
+     "median_m": 0.093,
+     "lift_m": 0.009,
      "stat": {
-      "lowest": -0.128,
-      "p05": -0.095,
-      "p5": -0.034,
-      "lift": 0.08
+      "lowest_vertex_raw": -0.128,
+      "p5_raw": -0.034,
+      "lift": 0.009,
+      "by_joint": "mixamorigLeftLeg"
      },
      "max_head_step_m": 0.04,
      "min_bind_dist_deg": 32.4,
-     "helmet_low_m": -0.101
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.446,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.04
+     ],
+     "joints_y": {
+      "Hips": 0.158,
+      "Spine2": 0.15,
+      "Head": 0.117,
+      "LeftLeg": 0.049,
+      "RightLeg": 0.053,
+      "LeftToeBase": 0.04,
+      "RightToeBase": 0.044,
+      "LeftHand": 0.093,
+      "RightHand": 0.077
+     }
     }
    ]
   },
@@ -6227,126 +6323,158 @@
      "clip": "ss_death_back",
      "stand_head_m": 1.389,
      "head_under_0_5_at_s": 1.567,
-     "head_end_m": 0.138,
+     "head_end_m": 0.122,
      "head_trace": [
       [
        0.5,
-       1.425
+       1.424
       ],
       [
        1,
-       1.407
+       1.4
       ],
       [
        1.5,
-       0.706
+       0.691
       ],
       [
        2,
-       0.15
+       0.134
       ],
       [
        2.5,
-       0.138
+       0.122
       ],
       [
        3,
-       0.138
+       0.122
       ],
       [
        3.5,
-       0.138
+       0.122
       ],
       [
        4,
-       0.138
+       0.122
       ],
       [
        4.5,
-       0.138
+       0.122
       ],
       [
        5,
-       0.138
+       0.122
       ]
      ],
-     "lowest_vertex_m": -0.039,
-     "p0_5_m": -0.016,
-     "p5_m": 0.018,
-     "median_m": 0.151,
-     "lift_m": 0.016,
+     "lowest_vertex_m": -0.055,
+     "p0_5_m": -0.031,
+     "p5_m": 0.002,
+     "median_m": 0.136,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.054,
-      "p05": -0.031,
-      "p5": 0.001,
-      "lift": 0.016
+      "lowest_vertex_raw": -0.054,
+      "p5_raw": 0.001,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.064,
      "min_bind_dist_deg": 27.1,
-     "helmet_low_m": -0.024
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.34,
+     "lowest_joint": [
+      "RightHand",
+      0.023
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.125,
+      "Head": 0.122,
+      "LeftLeg": 0.253,
+      "RightLeg": 0.157,
+      "LeftToeBase": 0.231,
+      "RightToeBase": 0.093,
+      "LeftHand": 0.034,
+      "RightHand": 0.023
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.398,
-     "head_under_0_5_at_s": 2.233,
-     "head_end_m": 0.242,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.143,
      "head_trace": [
       [
        0.5,
-       1.359
+       1.33
       ],
       [
        1,
-       1.11
+       1.05
       ],
       [
        1.5,
-       1.149
+       1.062
       ],
       [
        2,
-       0.811
+       0.712
       ],
       [
        2.5,
-       0.283
+       0.184
       ],
       [
        3,
-       0.242
+       0.143
       ],
       [
        3.5,
-       0.242
+       0.143
       ],
       [
        4,
-       0.242
+       0.143
       ],
       [
        4.5,
-       0.242
+       0.143
       ],
       [
        5,
-       0.242
+       0.143
       ]
      ],
-     "lowest_vertex_m": -0.039,
-     "p0_5_m": -0.013,
-     "p5_m": 0.062,
-     "median_m": 0.186,
-     "lift_m": 0.111,
+     "lowest_vertex_m": -0.138,
+     "p0_5_m": -0.112,
+     "p5_m": -0.037,
+     "median_m": 0.087,
+     "lift_m": 0.012,
      "stat": {
-      "lowest": -0.15,
-      "p05": -0.126,
-      "p5": -0.049,
-      "lift": 0.111
+      "lowest_vertex_raw": -0.15,
+      "p5_raw": -0.049,
+      "lift": 0.012,
+      "by_joint": "mixamorigRightLeg"
      },
      "max_head_step_m": 0.036,
      "min_bind_dist_deg": 30.8,
-     "helmet_low_m": -0.103
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.464,
+     "lowest_joint": [
+      "RightToeBase",
+      0.038
+     ],
+     "joints_y": {
+      "Hips": 0.166,
+      "Spine2": 0.157,
+      "Head": 0.143,
+      "LeftLeg": 0.049,
+      "RightLeg": 0.048,
+      "LeftToeBase": 0.038,
+      "RightToeBase": 0.038,
+      "LeftHand": 0.103,
+      "RightHand": 0.085
+     }
     }
    ]
   },
@@ -6357,127 +6485,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.401,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.139,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.118,
      "head_trace": [
       [
        0.5,
-       1.432
+       1.431
       ],
       [
        1,
-       1.426
+       1.416
       ],
       [
        1.5,
-       0.733
+       0.714
       ],
       [
        2,
-       0.153
+       0.133
       ],
       [
        2.5,
-       0.139
+       0.118
       ],
       [
        3,
-       0.139
+       0.118
       ],
       [
        3.5,
-       0.139
+       0.118
       ],
       [
        4,
-       0.139
+       0.118
       ],
       [
        4.5,
-       0.139
+       0.118
       ],
       [
        5,
-       0.139
+       0.118
       ]
      ],
-     "lowest_vertex_m": -0.032,
-     "p0_5_m": -0.015,
-     "p5_m": 0.022,
-     "median_m": 0.128,
-     "lift_m": 0.02,
+     "lowest_vertex_m": -0.052,
+     "p0_5_m": -0.035,
+     "p5_m": 0.001,
+     "median_m": 0.108,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.052,
-      "p05": -0.035,
-      "p5": 0.001,
-      "lift": 0.02
+      "lowest_vertex_raw": -0.052,
+      "p5_raw": 0.001,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.064,
      "min_bind_dist_deg": 28.1,
-     "helmet_low_m": -0.025
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.337,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.14,
+      "Spine2": 0.119,
+      "Head": 0.118,
+      "LeftLeg": 0.23,
+      "RightLeg": 0.133,
+      "LeftToeBase": 0.202,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.029,
+      "RightHand": 0.02
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.408,
-     "head_under_0_5_at_s": 2.2,
-     "head_end_m": 0.17,
+     "head_under_0_5_at_s": 2.167,
+     "head_end_m": 0.116,
      "head_trace": [
       [
        0.5,
-       1.347
+       1.332
       ],
       [
        1,
-       1.092
+       1.06
       ],
       [
        1.5,
-       1.115
+       1.068
       ],
       [
        2,
-       0.766
+       0.712
       ],
       [
        2.5,
-       0.215
+       0.162
       ],
       [
        3,
-       0.17
+       0.116
       ],
       [
        3.5,
-       0.17
+       0.116
       ],
       [
        4,
-       0.17
+       0.116
       ],
       [
        4.5,
-       0.17
+       0.116
       ],
       [
        5,
-       0.17
+       0.116
       ]
      ],
-     "lowest_vertex_m": -0.052,
-     "p0_5_m": -0.015,
-     "p5_m": 0.037,
-     "median_m": 0.143,
-     "lift_m": 0.054,
+     "lowest_vertex_m": -0.106,
+     "p0_5_m": -0.069,
+     "p5_m": -0.017,
+     "median_m": 0.089,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.105,
-      "p05": -0.069,
-      "p5": -0.017,
-      "lift": 0.054
+      "lowest_vertex_raw": -0.105,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.039,
      "min_bind_dist_deg": 31.1,
-     "helmet_low_m": -0.099
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.437,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.044
+     ],
+     "joints_y": {
+      "Hips": 0.153,
+      "Spine2": 0.148,
+      "Head": 0.116,
+      "LeftLeg": 0.054,
+      "RightLeg": 0.058,
+      "LeftToeBase": 0.044,
+      "RightToeBase": 0.05,
+      "LeftHand": 0.092,
+      "RightHand": 0.07
+     }
     }
    ]
   },
@@ -6488,127 +6648,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.407,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.139,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.114,
      "head_trace": [
       [
        0.5,
-       1.437
+       1.436
       ],
       [
        1,
-       1.43
+       1.418
       ],
       [
        1.5,
-       0.75
+       0.727
       ],
       [
        2,
-       0.154
+       0.129
       ],
       [
        2.5,
-       0.139
+       0.114
       ],
       [
        3,
-       0.139
+       0.114
       ],
       [
        3.5,
-       0.139
+       0.114
       ],
       [
        4,
-       0.139
+       0.114
       ],
       [
        4.5,
-       0.139
+       0.114
       ],
       [
        5,
-       0.139
+       0.114
       ]
      ],
-     "lowest_vertex_m": -0.031,
-     "p0_5_m": -0.014,
-     "p5_m": 0.028,
-     "median_m": 0.143,
-     "lift_m": 0.025,
+     "lowest_vertex_m": -0.055,
+     "p0_5_m": -0.039,
+     "p5_m": 0.004,
+     "median_m": 0.118,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.055,
-      "p05": -0.04,
-      "p5": 0.003,
-      "lift": 0.025
+      "lowest_vertex_raw": -0.055,
+      "p5_raw": 0.003,
+      "lift": 0,
+      "by_joint": null
      },
-     "max_head_step_m": 0.065,
+     "max_head_step_m": 0.066,
      "min_bind_dist_deg": 27.5,
-     "helmet_low_m": -0.028
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.317,
+     "lowest_joint": [
+      "RightHand",
+      0.014
+     ],
+     "joints_y": {
+      "Hips": 0.134,
+      "Spine2": 0.112,
+      "Head": 0.114,
+      "LeftLeg": 0.212,
+      "RightLeg": 0.123,
+      "LeftToeBase": 0.17,
+      "RightToeBase": 0.054,
+      "LeftHand": 0.019,
+      "RightHand": 0.014
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.409,
-     "head_under_0_5_at_s": 2.2,
-     "head_end_m": 0.152,
+     "head_under_0_5_at_s": 2.167,
+     "head_end_m": 0.103,
      "head_trace": [
       [
        0.5,
-       1.349
+       1.335
       ],
       [
        1,
-       1.105
+       1.076
       ],
       [
        1.5,
-       1.121
+       1.079
       ],
       [
        2,
-       0.763
+       0.714
       ],
       [
        2.5,
-       0.198
+       0.149
       ],
       [
        3,
-       0.152
+       0.103
       ],
       [
        3.5,
-       0.152
+       0.103
       ],
       [
        4,
-       0.152
+       0.103
       ],
       [
        4.5,
-       0.152
+       0.103
       ],
       [
        5,
-       0.152
+       0.103
       ]
      ],
-     "lowest_vertex_m": -0.036,
-     "p0_5_m": -0.015,
-     "p5_m": 0.029,
-     "median_m": 0.138,
-     "lift_m": 0.049,
+     "lowest_vertex_m": -0.085,
+     "p0_5_m": -0.064,
+     "p5_m": -0.02,
+     "median_m": 0.089,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.085,
-      "p05": -0.064,
-      "p5": -0.02,
-      "lift": 0.049
+      "lowest_vertex_raw": -0.085,
+      "p5_raw": -0.02,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.04,
      "min_bind_dist_deg": 30.9,
-     "helmet_low_m": -0.099
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.454,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.059
+     ],
+     "joints_y": {
+      "Hips": 0.146,
+      "Spine2": 0.14,
+      "Head": 0.103,
+      "LeftLeg": 0.068,
+      "RightLeg": 0.065,
+      "LeftToeBase": 0.059,
+      "RightToeBase": 0.059,
+      "LeftHand": 0.093,
+      "RightHand": 0.069
+     }
     }
    ]
   },
@@ -6619,71 +6811,87 @@
      "from": "front",
      "clip": "gs_death_back",
      "stand_head_m": 1.449,
-     "head_under_0_5_at_s": 1.55,
-     "head_end_m": 0.188,
+     "head_under_0_5_at_s": 1.533,
+     "head_end_m": 0.165,
      "head_trace": [
       [
        0.5,
-       0.965
+       0.964
       ],
       [
        1,
-       1.064
+       1.054
       ],
       [
        1.5,
-       0.586
+       0.564
       ],
       [
        2,
-       0.179
+       0.155
       ],
       [
        2.5,
-       0.188
+       0.165
       ],
       [
        3,
-       0.188
+       0.165
       ],
       [
        3.5,
-       0.188
+       0.165
       ],
       [
        4,
-       0.188
+       0.165
       ],
       [
        4.5,
-       0.188
+       0.165
       ],
       [
        5,
-       0.188
+       0.165
       ]
      ],
-     "lowest_vertex_m": -0.058,
-     "p0_5_m": -0.016,
-     "p5_m": 0.03,
-     "median_m": 0.14,
-     "lift_m": 0.078,
+     "lowest_vertex_m": -0.082,
+     "p0_5_m": -0.04,
+     "p5_m": 0.006,
+     "median_m": 0.116,
+     "lift_m": 0.054,
      "stat": {
-      "lowest": -0.135,
-      "p05": -0.093,
-      "p5": -0.048,
-      "lift": 0.078
+      "lowest_vertex_raw": -0.135,
+      "p5_raw": -0.048,
+      "lift": 0.054,
+      "by_joint": "mixamorigRightForeArm"
      },
      "max_head_step_m": 0.057,
      "min_bind_dist_deg": 35,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0
+     ],
+     "joints_y": {
+      "Hips": 0.172,
+      "Spine2": 0.155,
+      "Head": 0.165,
+      "LeftLeg": 0.121,
+      "RightLeg": 0.457,
+      "LeftToeBase": 0.157,
+      "RightToeBase": 0.056,
+      "LeftHand": 0.039,
+      "RightHand": 0.021
+     }
     },
     {
      "from": "behind",
      "clip": "gs_death_fwd",
      "stand_head_m": 1.447,
      "head_under_0_5_at_s": 1.5,
-     "head_end_m": 0.179,
+     "head_end_m": 0.161,
      "head_trace": [
       [
        0.5,
@@ -6691,55 +6899,71 @@
       ],
       [
        1,
-       0.928
+       0.921
       ],
       [
        1.5,
-       0.496
+       0.48
       ],
       [
        2,
-       0.156
+       0.138
       ],
       [
        2.5,
-       0.179
+       0.161
       ],
       [
        3,
-       0.179
+       0.161
       ],
       [
        3.5,
-       0.179
+       0.161
       ],
       [
        4,
-       0.179
+       0.161
       ],
       [
        4.5,
-       0.179
+       0.161
       ],
       [
        5,
-       0.179
+       0.161
       ]
      ],
-     "lowest_vertex_m": -0.031,
-     "p0_5_m": -0.017,
-     "p5_m": 0.019,
-     "median_m": 0.115,
-     "lift_m": 0.027,
+     "lowest_vertex_m": -0.05,
+     "p0_5_m": -0.035,
+     "p5_m": 0,
+     "median_m": 0.097,
+     "lift_m": 0.009,
      "stat": {
-      "lowest": -0.058,
-      "p05": -0.042,
-      "p5": -0.008,
-      "lift": 0.027
+      "lowest_vertex_raw": -0.058,
+      "p5_raw": -0.008,
+      "lift": 0.009,
+      "by_joint": "mixamorigLeftArm"
      },
      "max_head_step_m": 0.029,
      "min_bind_dist_deg": 36.1,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "LeftArm",
+      0.038
+     ],
+     "joints_y": {
+      "Hips": 0.187,
+      "Spine2": 0.15,
+      "Head": 0.161,
+      "LeftLeg": 0.096,
+      "RightLeg": 0.415,
+      "LeftToeBase": 0.085,
+      "RightToeBase": 0.048,
+      "LeftHand": 0.04,
+      "RightHand": 0.145
+     }
     }
    ]
   },
@@ -6750,8 +6974,8 @@
      "from": "front",
      "clip": "gs_death_back",
      "stand_head_m": 1.907,
-     "head_under_0_5_at_s": 1.667,
-     "head_end_m": 0.444,
+     "head_under_0_5_at_s": 1.683,
+     "head_end_m": 0.464,
      "head_trace": [
       [
        0.5,
@@ -6759,118 +6983,150 @@
       ],
       [
        1,
-       1.373
+       1.381
       ],
       [
        1.5,
-       0.967
+       0.985
       ],
       [
        2,
-       0.434
+       0.453
       ],
       [
        2.5,
-       0.444
+       0.464
       ],
       [
        3,
-       0.444
+       0.464
       ],
       [
        3.5,
-       0.444
+       0.464
       ],
       [
        4,
-       0.444
+       0.464
       ],
       [
        4.5,
-       0.444
+       0.464
       ],
       [
        5,
-       0.444
+       0.464
       ]
      ],
-     "lowest_vertex_m": -0.237,
-     "p0_5_m": -0.159,
-     "p5_m": -0.09,
-     "median_m": 0.247,
-     "lift_m": 0.22,
+     "lowest_vertex_m": -0.217,
+     "p0_5_m": -0.139,
+     "p5_m": -0.07,
+     "median_m": 0.267,
+     "lift_m": 0.24,
      "stat": {
-      "lowest": -0.456,
-      "p05": -0.38,
-      "p5": -0.311,
-      "lift": 0.22
+      "lowest_vertex_raw": -0.456,
+      "p5_raw": -0.311,
+      "lift": 0.24,
+      "by_joint": "mixamorigRightForeArm"
      },
      "max_head_step_m": 0.077,
      "min_bind_dist_deg": 33.6,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0.121
+     ],
+     "joints_y": {
+      "Hips": 0.373,
+      "Spine2": 0.349,
+      "Head": 0.464,
+      "LeftLeg": 0.272,
+      "RightLeg": 0.744,
+      "LeftToeBase": 0.327,
+      "RightToeBase": 0.318,
+      "LeftHand": 0.129,
+      "RightHand": 0.152
+     }
     },
     {
      "from": "behind",
-     "clip": "gs_death_fwd",
+     "clip": "gs_death_back",
      "stand_head_m": 1.911,
-     "head_under_0_5_at_s": "rose again at 2.333",
-     "head_end_m": 0.48,
+     "head_under_0_5_at_s": 1.683,
+     "head_end_m": 0.464,
      "head_trace": [
       [
        0.5,
-       1.666
+       1.088
       ],
       [
        1,
-       1.293
+       1.381
       ],
       [
        1.5,
-       0.711
+       0.985
       ],
       [
        2,
-       0.462
+       0.453
       ],
       [
        2.5,
-       0.48
+       0.464
       ],
       [
        3,
-       0.48
+       0.464
       ],
       [
        3.5,
-       0.48
+       0.464
       ],
       [
        4,
-       0.48
+       0.464
       ],
       [
        4.5,
-       0.48
+       0.464
       ],
       [
        5,
-       0.48
+       0.464
       ]
      ],
-     "lowest_vertex_m": -0.185,
-     "p0_5_m": -0.136,
-     "p5_m": -0.059,
-     "median_m": 0.408,
-     "lift_m": 0.22,
+     "lowest_vertex_m": -0.217,
+     "p0_5_m": -0.139,
+     "p5_m": -0.07,
+     "median_m": 0.267,
+     "lift_m": 0.24,
      "stat": {
-      "lowest": -0.405,
-      "p05": -0.356,
-      "p5": -0.282,
-      "lift": 0.22
+      "lowest_vertex_raw": -0.456,
+      "p5_raw": -0.311,
+      "lift": 0.24,
+      "by_joint": "mixamorigRightForeArm"
      },
-     "max_head_step_m": 0.032,
-     "min_bind_dist_deg": 34.2,
-     "helmet_low_m": null
+     "max_head_step_m": 0.077,
+     "min_bind_dist_deg": 33.6,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0.121
+     ],
+     "joints_y": {
+      "Hips": 0.373,
+      "Spine2": 0.349,
+      "Head": 0.464,
+      "LeftLeg": 0.272,
+      "RightLeg": 0.744,
+      "LeftToeBase": 0.327,
+      "RightToeBase": 0.318,
+      "LeftHand": 0.129,
+      "RightHand": 0.152
+     }
     }
    ]
   },
@@ -6881,127 +7137,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.511,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.155,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.126,
      "head_trace": [
       [
        0.5,
-       1.526
+       1.525
       ],
       [
        1,
-       1.51
+       1.496
       ],
       [
        1.5,
-       0.772
+       0.744
       ],
       [
        2,
-       0.169
+       0.139
       ],
       [
        2.5,
-       0.155
+       0.126
       ],
       [
        3,
-       0.155
+       0.126
       ],
       [
        3.5,
-       0.155
+       0.126
       ],
       [
        4,
-       0.155
+       0.126
       ],
       [
        4.5,
-       0.155
+       0.126
       ],
       [
        5,
-       0.155
+       0.126
       ]
      ],
-     "lowest_vertex_m": -0.038,
-     "p0_5_m": -0.015,
-     "p5_m": 0.012,
-     "median_m": 0.16,
-     "lift_m": 0.03,
+     "lowest_vertex_m": -0.068,
+     "p0_5_m": -0.044,
+     "p5_m": -0.017,
+     "median_m": 0.13,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.064,
-      "p05": -0.045,
-      "p5": -0.017,
-      "lift": 0.03
+      "lowest_vertex_raw": -0.064,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.068,
      "min_bind_dist_deg": 28.3,
-     "helmet_low_m": -0.03
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.342,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.148,
+      "Spine2": 0.124,
+      "Head": 0.126,
+      "LeftLeg": 0.243,
+      "RightLeg": 0.144,
+      "LeftToeBase": 0.23,
+      "RightToeBase": 0.077,
+      "LeftHand": 0.031,
+      "RightHand": 0.02
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.554,
-     "head_under_0_5_at_s": 2.217,
-     "head_end_m": 0.195,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.132,
      "head_trace": [
       [
        0.5,
-       1.433
+       1.414
       ],
       [
        1,
-       1.159
+       1.121
       ],
       [
        1.5,
-       1.182
+       1.127
       ],
       [
        2,
-       0.813
+       0.75
       ],
       [
        2.5,
-       0.24
+       0.177
       ],
       [
        3,
-       0.195
+       0.132
       ],
       [
        3.5,
-       0.195
+       0.132
       ],
       [
        4,
-       0.195
+       0.132
       ],
       [
        4.5,
-       0.195
+       0.132
       ],
       [
        5,
-       0.195
+       0.132
       ]
      ],
-     "lowest_vertex_m": -0.029,
-     "p0_5_m": -0.014,
-     "p5_m": 0.046,
-     "median_m": 0.148,
-     "lift_m": 0.063,
+     "lowest_vertex_m": -0.092,
+     "p0_5_m": -0.077,
+     "p5_m": -0.017,
+     "median_m": 0.085,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.092,
-      "p05": -0.078,
-      "p5": -0.017,
-      "lift": 0.063
+      "lowest_vertex_raw": -0.092,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.04,
      "min_bind_dist_deg": 30.9,
-     "helmet_low_m": -0.12
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.442,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.047
+     ],
+     "joints_y": {
+      "Hips": 0.161,
+      "Spine2": 0.156,
+      "Head": 0.132,
+      "LeftLeg": 0.059,
+      "RightLeg": 0.06,
+      "LeftToeBase": 0.047,
+      "RightToeBase": 0.048,
+      "LeftHand": 0.092,
+      "RightHand": 0.071
+     }
     }
    ]
   },
@@ -7012,127 +7300,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.493,
-     "head_under_0_5_at_s": 1.6,
-     "head_end_m": 0.159,
+     "head_under_0_5_at_s": 1.583,
+     "head_end_m": 0.116,
      "head_trace": [
       [
        0.5,
-       1.495
+       1.493
       ],
       [
        1,
-       1.507
+       1.486
       ],
       [
        1.5,
-       0.827
+       0.786
       ],
       [
        2,
-       0.175
+       0.131
       ],
       [
        2.5,
-       0.159
+       0.116
       ],
       [
        3,
-       0.159
+       0.116
       ],
       [
        3.5,
-       0.159
+       0.116
       ],
       [
        4,
-       0.159
+       0.116
       ],
       [
        4.5,
-       0.159
+       0.116
       ],
       [
        5,
-       0.159
+       0.116
       ]
      ],
-     "lowest_vertex_m": -0.035,
-     "p0_5_m": -0.015,
-     "p5_m": 0.012,
-     "median_m": 0.14,
-     "lift_m": 0.056,
+     "lowest_vertex_m": -0.078,
+     "p0_5_m": -0.059,
+     "p5_m": -0.032,
+     "median_m": 0.096,
+     "lift_m": 0.013,
      "stat": {
-      "lowest": -0.089,
-      "p05": -0.071,
-      "p5": -0.045,
-      "lift": 0.056
+      "lowest_vertex_raw": -0.089,
+      "p5_raw": -0.045,
+      "lift": 0.013,
+      "by_joint": "mixamorigLeftArm"
      },
-     "max_head_step_m": 0.074,
+     "max_head_step_m": 0.075,
      "min_bind_dist_deg": 29,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightHand",
+      0.018
+     ],
+     "joints_y": {
+      "Hips": 0.143,
+      "Spine2": 0.117,
+      "Head": 0.116,
+      "LeftLeg": 0.214,
+      "RightLeg": 0.121,
+      "LeftToeBase": 0.203,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.021,
+      "RightHand": 0.018
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.524,
-     "head_under_0_5_at_s": 2.217,
-     "head_end_m": 0.165,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.103,
      "head_trace": [
       [
        0.5,
-       1.42
+       1.402
       ],
       [
        1,
-       1.189
+       1.151
       ],
       [
        1.5,
-       1.207
+       1.153
       ],
       [
        2,
-       0.824
+       0.762
       ],
       [
        2.5,
-       0.212
+       0.15
       ],
       [
        3,
-       0.165
+       0.103
       ],
       [
        3.5,
-       0.165
+       0.103
       ],
       [
        4,
-       0.165
+       0.103
       ],
       [
        4.5,
-       0.165
+       0.103
       ],
       [
        5,
-       0.165
+       0.103
       ]
      ],
-     "lowest_vertex_m": -0.053,
-     "p0_5_m": -0.015,
-     "p5_m": 0.048,
-     "median_m": 0.15,
-     "lift_m": 0.062,
+     "lowest_vertex_m": -0.114,
+     "p0_5_m": -0.077,
+     "p5_m": -0.014,
+     "median_m": 0.088,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.113,
-      "p05": -0.077,
-      "p5": -0.014,
-      "lift": 0.062
+      "lowest_vertex_raw": -0.113,
+      "p5_raw": -0.014,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.043,
      "min_bind_dist_deg": 31.4,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightToeBase",
+      0.057
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.135,
+      "Head": 0.103,
+      "LeftLeg": 0.067,
+      "RightLeg": 0.068,
+      "LeftToeBase": 0.057,
+      "RightToeBase": 0.057,
+      "LeftHand": 0.086,
+      "RightHand": 0.064
+     }
     }
    ]
   },
@@ -7143,127 +7463,159 @@
      "from": "front",
      "clip": "ss_death_back",
      "stand_head_m": 1.452,
-     "head_under_0_5_at_s": 1.583,
-     "head_end_m": 0.131,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.117,
      "head_trace": [
       [
        0.5,
-       1.457
+       1.456
       ],
       [
        1,
-       1.443
+       1.436
       ],
       [
        1.5,
-       0.737
+       0.724
       ],
       [
        2,
-       0.146
+       0.132
       ],
       [
        2.5,
-       0.131
+       0.117
       ],
       [
        3,
-       0.131
+       0.117
       ],
       [
        3.5,
-       0.131
+       0.117
       ],
       [
        4,
-       0.131
+       0.117
       ],
       [
        4.5,
-       0.131
+       0.117
       ],
       [
        5,
-       0.131
+       0.117
       ]
      ],
-     "lowest_vertex_m": -0.031,
-     "p0_5_m": -0.014,
-     "p5_m": 0.012,
-     "median_m": 0.122,
-     "lift_m": 0.014,
+     "lowest_vertex_m": -0.045,
+     "p0_5_m": -0.028,
+     "p5_m": -0.002,
+     "median_m": 0.108,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.044,
-      "p05": -0.029,
-      "p5": -0.001,
-      "lift": 0.014
+      "lowest_vertex_raw": -0.044,
+      "p5_raw": -0.001,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.064,
      "min_bind_dist_deg": 27.4,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.141,
+      "Spine2": 0.123,
+      "Head": 0.117,
+      "LeftLeg": 0.226,
+      "RightLeg": 0.139,
+      "LeftToeBase": 0.205,
+      "RightToeBase": 0.071,
+      "LeftHand": 0.031,
+      "RightHand": 0.02
+     }
     },
     {
      "from": "behind",
      "clip": "ss_death_fwd",
      "stand_head_m": 1.491,
-     "head_under_0_5_at_s": 2.2,
-     "head_end_m": 0.156,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.113,
      "head_trace": [
       [
        0.5,
-       1.368
+       1.355
       ],
       [
        1,
-       1.1
+       1.074
       ],
       [
        1.5,
-       1.114
+       1.076
       ],
       [
        2,
-       0.76
+       0.717
       ],
       [
        2.5,
-       0.204
+       0.16
       ],
       [
        3,
-       0.156
+       0.113
       ],
       [
        3.5,
-       0.156
+       0.113
       ],
       [
        4,
-       0.156
+       0.113
       ],
       [
        4.5,
-       0.156
+       0.113
       ],
       [
        5,
-       0.156
+       0.113
       ]
      ],
-     "lowest_vertex_m": -0.047,
-     "p0_5_m": -0.015,
-     "p5_m": 0.036,
-     "median_m": 0.114,
-     "lift_m": 0.043,
+     "lowest_vertex_m": -0.09,
+     "p0_5_m": -0.058,
+     "p5_m": -0.007,
+     "median_m": 0.071,
+     "lift_m": 0,
      "stat": {
-      "lowest": -0.09,
-      "p05": -0.058,
-      "p5": -0.008,
-      "lift": 0.043
+      "lowest_vertex_raw": -0.09,
+      "p5_raw": -0.008,
+      "lift": 0,
+      "by_joint": null
      },
      "max_head_step_m": 0.04,
      "min_bind_dist_deg": 29.6,
-     "helmet_low_m": null
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.046
+     ],
+     "joints_y": {
+      "Hips": 0.154,
+      "Spine2": 0.147,
+      "Head": 0.113,
+      "LeftLeg": 0.058,
+      "RightLeg": 0.059,
+      "LeftToeBase": 0.046,
+      "RightToeBase": 0.047,
+      "LeftHand": 0.09,
+      "RightHand": 0.07
+     }
     }
    ]
   }
@@ -7324,37 +7676,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.3
+     "min_bind_dist_deg": 34.5
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 36.8
+     "min_bind_dist_deg": 34
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.3
+     "min_bind_dist_deg": 34.5
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 37.9
+     "min_bind_dist_deg": 37.2
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37.3
+     "min_bind_dist_deg": 34.5
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 36.6
+     "min_bind_dist_deg": 33.8
     }
    },
    "hit_during_own_swing": {
@@ -7428,37 +7780,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.9
+     "min_bind_dist_deg": 35.8
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.1
+     "min_bind_dist_deg": 34.1
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.9
+     "min_bind_dist_deg": 35.8
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 38.2
+     "min_bind_dist_deg": 38.5
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37.9
+     "min_bind_dist_deg": 35.8
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 36.9
+     "min_bind_dist_deg": 33.9
     }
    },
    "hit_during_own_swing": {
@@ -7532,37 +7884,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 39.1
+     "min_bind_dist_deg": 34.3
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 38.8
+     "min_bind_dist_deg": 35
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 39.1
+     "min_bind_dist_deg": 34.3
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 39.8
+     "min_bind_dist_deg": 39.4
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 39.1
+     "min_bind_dist_deg": 34.3
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 38.6
+     "min_bind_dist_deg": 34.8
     }
    },
    "hit_during_own_swing": {
@@ -7636,37 +7988,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 33.7
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 36.7
+     "min_bind_dist_deg": 32.9
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 33.7
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 37.5
+     "min_bind_dist_deg": 37.1
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 33.7
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 36.6
+     "min_bind_dist_deg": 32.7
     }
    },
    "hit_during_own_swing": {
@@ -7741,37 +8093,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.6
+     "min_bind_dist_deg": 32.9
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.1
+     "min_bind_dist_deg": 33.9
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.6
+     "min_bind_dist_deg": 32.9
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 38.4
+     "min_bind_dist_deg": 38
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37.6
+     "min_bind_dist_deg": 32.9
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37
+     "min_bind_dist_deg": 33.8
     }
    },
    "hit_during_own_swing": {
@@ -7845,37 +8197,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 35.5
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 36.4
+     "min_bind_dist_deg": 33.5
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 18.7,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 35.5
     },
     "front_thrust": {
      "reaction": "hit:ss_hit_heavy:UL",
      "heavy": true,
      "dmg": 32.3,
-     "min_bind_dist_deg": 37.7
+     "min_bind_dist_deg": 38.2
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 37.2
+     "min_bind_dist_deg": 35.5
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": false,
      "dmg": 23.4,
-     "min_bind_dist_deg": 36.3
+     "min_bind_dist_deg": 33.4
     }
    },
    "hit_during_own_swing": {
@@ -7906,7 +8258,7 @@
      "hit:hit_from_left:UL",
      "hit_from_left"
     ],
-    "min_bind_dist_deg": 35.8,
+    "min_bind_dist_deg": 34.8,
     "events": [
      "swing",
      "hit"
@@ -7950,37 +8302,37 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 35.8
+     "min_bind_dist_deg": 37.3
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 38.7
+     "min_bind_dist_deg": 40.1
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 35.8
+     "min_bind_dist_deg": 37.3
     },
     "front_thrust": {
      "reaction": "hit:gs_hit_gut:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 38.9
+     "min_bind_dist_deg": 38.7
     },
     "from_his_left": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 62.3,
-     "min_bind_dist_deg": 35.8
+     "min_bind_dist_deg": 37.3
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": true,
      "dmg": 62.3,
-     "min_bind_dist_deg": 38.5
+     "min_bind_dist_deg": 39.9
     }
    },
    "hit_during_own_swing": {
@@ -8011,7 +8363,7 @@
      "hit:hit_from_left:UL",
      "hit_from_left"
     ],
-    "min_bind_dist_deg": 33.7,
+    "min_bind_dist_deg": 31,
     "events": [
      "swing",
      "hit"
@@ -8055,19 +8407,19 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 33.7
+     "min_bind_dist_deg": 28.7
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 36.8
+     "min_bind_dist_deg": 37.4
     },
     "front_high": {
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 33.7
+     "min_bind_dist_deg": 28.7
     },
     "front_thrust": {
      "reaction": "hit:gs_hit_gut:UL",
@@ -8079,13 +8431,13 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 62.3,
-     "min_bind_dist_deg": 33.7
+     "min_bind_dist_deg": 28.7
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
      "heavy": true,
      "dmg": 62.3,
-     "min_bind_dist_deg": 36.6
+     "min_bind_dist_deg": 37.5
     }
    },
    "hit_during_own_swing": {
@@ -8309,7 +8661,7 @@
      "hit:hit_from_left:UL",
      "hit_from_left"
     ],
-    "min_bind_dist_deg": 34.9,
+    "min_bind_dist_deg": 34.8,
     "events": [
      "swing",
      "hit"
@@ -8347,7 +8699,7 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 34.9
+     "min_bind_dist_deg": 34.8
     },
     "front_left_cut": {
      "reaction": "hit:hit_from_right:UL",
@@ -8359,7 +8711,7 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 49.8,
-     "min_bind_dist_deg": 34.9
+     "min_bind_dist_deg": 34.8
     },
     "front_thrust": {
      "reaction": "hit:hit_gut:UL",
@@ -8371,7 +8723,7 @@
      "reaction": "hit:hit_from_left:UL",
      "heavy": true,
      "dmg": 62.3,
-     "min_bind_dist_deg": 34.9
+     "min_bind_dist_deg": 34.8
     },
     "from_his_right": {
      "reaction": "hit:hit_from_right:UL",
@@ -8403,49 +8755,18 @@
   "rev": 1,
   "bodies": [
    "murmillo",
-   "secutor",
-   "provocator",
-   "thraex",
-   "hoplomachus",
-   "eques",
    "retiarius",
-   "minotaur",
-   "crupellarius",
-   "scissor",
-   "dimachaerus"
+   "hoplomachus"
   ],
   "classes": [
    "sword_shield",
-   "curved_shield",
-   "spear_shield",
    "trident_net",
-   "boss_greatblade",
-   "onehand_heavy",
-   "arm_blade",
-   "dual_swords",
-   "rudis"
+   "spear_shield"
   ],
-  "clips": 86,
-  "standIns": {
-   "helmet.secutor": "murmillo",
-   "helmet.provocator": "murmillo",
-   "helmet.thraex": "murmillo",
-   "helmet.hoplomachus": "murmillo",
-   "helmet.eques": "murmillo",
-   "onehand_heavy.attack_thrust": "thrust_1h_shield",
-   "helmet.crupellarius": "murmillo",
-   "arm_blade.attack_thrust": "thrust_1h_shield",
-   "dual_swords.attack_thrust": "thrust_1h_shield",
-   "rudis.attack_thrust": "thrust_1h_shield"
-  },
+  "clips": 59,
+  "standIns": {},
   "fallbacks": [],
-  "oldPath": [
-   {
-    "armatura": "paegniarius",
-    "uses": "cast body 'murmillo'",
-    "why": "no body of its own in assets/cast"
-   }
-  ],
+  "oldPath": [],
   "errors": []
  },
  "page_errors": []

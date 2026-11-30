@@ -62,7 +62,7 @@ export const SKILL = {
  * Beasts are outside this: a beast, and a man fighting one, keep the older
  * reach-based distances (W13).
  */
-const HOLD = {
+export const HOLD = {
   // Share of the lunge the AI counts on when it decides it is close enough to
   // start a blow (see _commitRange). At 1.0 he starts it with the target at
   // the lunge stop once the whole step is taken, which is 8% of the strike
@@ -86,6 +86,9 @@ const HOLD = {
   // same tick, stepping in together and binding blades for ever.
   breatheOut: 0.4,
   breatheMin: 0.28, breatheMax: 0.46,
+  // ... and a man who broke off EARLY (RANK.breathAt, veteranus and up) stays
+  // out until he has this much more of his pool than the line he left at.
+  breatheMore: [0.20, 0.35],
   // ... unless the other man is this far inside the rest distance (inside
   // the range his own light can start from): then there is no rest to be had.
   pressed: 0.25,
@@ -123,15 +126,31 @@ const HOLD = {
  *             lowest opponents the most disciplined turtles on the card.
  *   sidestep  chance he steps off a line his shield does not cover (spec 5.2
  *             "side-steps a thrust or heavy").
+ *   breathAt  the share of his stamina pool below which he breaks off to
+ *             get his breath back (never lower than the sim's exhaustion
+ *             line). The low ranks fight until they gasp, as every rank did:
+ *             measured AI against AI at veteranus, both men were below the
+ *             exhaustion line 6 times a bout and crawled apart at 0.4 m/s
+ *             (recovering x exhausted) after every exchange, which is where
+ *             the time inside the measure went. From veteranus up a man
+ *             stops while he still has the wind to step out.
+ *   giveGround  how readily his feet give ground to keep the measure: the
+ *             share of his backward speed he uses when the other man is
+ *             inside the distance he wants. At 1.0 at every rank the hold
+ *             was a perfect retreat: a beginner's blows, thrown at where the
+ *             man had been 0.4 s ago, landed in the air 4.6 times a bout at
+ *             tiro rank and each whiff was punished. A tiro mostly stands
+ *             his ground and fights from where he is; keeping the measure
+ *             against a man who walks in is what the higher ranks do.
  */
 export const RANK = {
-  tutor:     { riposte: 0.03, stopHit: 0.00, stepOut: 0.00, breakScale: 1.30, cover: 0.50, sidestep: 0.05 },
-  tiro:      { riposte: 0.25, stopHit: 0.15, stepOut: 0.15, breakScale: 1.20, cover: 0.35, sidestep: 0.15 },
-  gregarius: { riposte: 0.45, stopHit: 0.30, stepOut: 0.30, breakScale: 1.10, cover: 0.50, sidestep: 0.30 },
-  veteranus: { riposte: 0.65, stopHit: 0.50, stepOut: 0.45, breakScale: 1.00, cover: 0.70, sidestep: 0.45 },
-  primus:    { riposte: 0.80, stopHit: 0.65, stepOut: 0.60, breakScale: 0.90, cover: 0.80, sidestep: 0.60 },
-  champion:  { riposte: 0.90, stopHit: 0.80, stepOut: 0.72, breakScale: 0.80, cover: 0.90, sidestep: 0.72 },
-  legend:    { riposte: 0.95, stopHit: 0.90, stepOut: 0.80, breakScale: 0.70, cover: 1.00, sidestep: 0.80 },
+  tutor:     { riposte: 0.03, stopHit: 0.00, stepOut: 0.00, breakScale: 1.30, cover: 0.50, sidestep: 0.05, giveGround: 0.25, breathAt: 0.00 },
+  tiro:      { riposte: 0.25, stopHit: 0.05, stepOut: 0.15, breakScale: 1.50, cover: 0.35, sidestep: 0.05, giveGround: 0.30, breathAt: 0.00 },
+  gregarius: { riposte: 0.35, stopHit: 0.10, stepOut: 0.30, breakScale: 1.50, cover: 0.35, sidestep: 0.10, giveGround: 0.30, breathAt: 0.00 },
+  veteranus: { riposte: 0.65, stopHit: 0.50, stepOut: 0.45, breakScale: 1.00, cover: 0.70, sidestep: 0.45, giveGround: 0.80, breathAt: 0.30 },
+  primus:    { riposte: 0.80, stopHit: 0.65, stepOut: 0.60, breakScale: 0.90, cover: 0.80, sidestep: 0.60, giveGround: 0.90, breathAt: 0.30 },
+  champion:  { riposte: 0.90, stopHit: 0.80, stepOut: 0.72, breakScale: 0.80, cover: 0.90, sidestep: 0.72, giveGround: 1.00, breathAt: 0.30 },
+  legend:    { riposte: 0.95, stopHit: 0.90, stepOut: 0.80, breakScale: 0.70, cover: 1.00, sidestep: 0.80, giveGround: 1.00, breathAt: 0.30 },
 };
 
 /** Rhythm numbers that are not per rank. */
@@ -139,6 +158,9 @@ export const RHYTHM = {
   // Blows per exchange: a pressing style (patience < 0.6) throws two, the
   // others one. (These read 3 and 2 while the last one was being cancelled.)
   burstPressing: 2, burstPatient: 1,
+  // Beast bouts (W13 owns them). The animal's own burst is the two it always
+  // threw. The man's burst against it is chosen by measurement: see the log.
+  burstBeast: 2, burstVsBeast: 2,
   // Break between exchanges, seconds: base + style patience x perPatience,
   // times the rank's breakScale and a champion's trait.
   breakBase: 0.9, breakPerPatience: 1.4,
@@ -149,6 +171,16 @@ export const RHYTHM = {
   stepOutInside: 0.25,
   // A stop-hit needs the other man to be closing at least this fast (m/s).
   stopHitClosing: 0.8,
+  // TEMPO. However the blows come about — the scored attack, a riposte, a
+  // stop-hit — a man starts at most `tempoBlows` of them in any
+  // `tempoWindow` seconds. With every blow now really thrown, a veteranus
+  // could put a stop-hit, the chained second blow and a riposte into one
+  // three-second stretch: measured on a beginner who cannot defend, the
+  // worst three seconds of a bout rose from 52% of his health (before W04)
+  // to 77%. Two blows in 3.1 s is the exchange the spec describes (2.2: "an
+  // exchange lasts 2-4 s"; 4.7 asks for a cap on what three seconds can
+  // cost); what differs by rank is everything else in the table above.
+  tempoBlows: 2, tempoWindow: 3.1,
 };
 
 /** Per-style personality weights, applied on top of skill. */
@@ -261,6 +293,7 @@ export class Brain {
       if (d < bd) { bd = d; best = f; }
     }
     this._dist = bd;
+    this._lastTarget = best;
     return best;
   }
 
@@ -378,22 +411,21 @@ export class Brain {
         // guard t1 teaches, and the retiarius stops being pure dodge-bait.
         const canBlock = !s.isBeast && !s.shieldBroken && !s.guardBroken;
         let kind = "none";
-        if (canBlock && roll < this.skill.blockChance) {
+        // A GUARD THAT CANNOT STOP THIS LINE IS NOT AN ANSWER TO IT. A parmula
+        // covers three lines and not the thrust; the brain raised it against
+        // a thrust anyway and stood there being run through (measured: 72%
+        // of the blows a click-and-walk masher landed on a tiro thraex landed
+        // on his raised guard). "Thrusts are answered with the feet" (spec
+        // 4.5): against a line his shield does not cover the whole roll is
+        // his rank's sidestep chance, if he has the breath for a step, and
+        // otherwise he takes it or trades.
+        const line = t.attackDir || DIR.HIGH;
+        const shd = !s.isBeast && s.shieldId !== "none" && !s.shieldBroken ? s.shield : null;
+        const uncovered = !!shd && !shd.coverage.includes(line) && !!this._measure(t);
+        if (uncovered) {
+          if (roll < this.rank.sidestep && s.stamina > FEEL.dodgeStamina + s.maxStamina * RHYTHM.stepOutReserve) kind = "dodge";
+        } else if (canBlock && roll < this.skill.blockChance) {
           kind = "block";
-          // A GUARD THAT CANNOT STOP THIS LINE IS NOT AN ANSWER TO IT. A
-          // parmula covers three lines and not the thrust; the brain raised
-          // it against a thrust anyway and stood there being run through
-          // (measured: 72% of the blows a click-and-walk masher landed on a
-          // tiro thraex landed on his raised guard). "Thrusts are answered
-          // with the feet" (spec 4.5): whether he steps is his rank's
-          // sidestep chance, if he has the breath for one; otherwise nothing.
-          const line = t.attackDir || DIR.HIGH;
-          const sh = s.shieldId !== "none" && !s.shieldBroken ? s.shield : null;
-          if (sh && !sh.coverage.includes(line)) {
-            const steps = this.rng() < this.rank.sidestep &&
-              s.stamina > FEEL.dodgeStamina + s.maxStamina * RHYTHM.stepOutReserve;
-            kind = steps ? "dodge" : "none";
-          }
         } else if (roll >= this.skill.blockChance &&
                    roll < this.skill.blockChance + this.skill.dodgeChance &&
                    s.stamina > FEEL.dodgeStamina) {
@@ -485,7 +517,8 @@ export class Brain {
       this._ripSeen = s._riposteGrantT;
       if (ms && this.rng() >= this.rank.riposte) s._riposteT = 0;
     }
-    if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= (ms ? ms.commit : reach * 0.98) && s.canAttack()) {
+    if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= (ms ? ms.commit : reach * 0.98) && s.canAttack() &&
+        (!ms || this._tempoOk())) {
       s._riposteT = 0;
       s._poiseT = 0.9;                       // covers the counter's windup
       if (this._exchange) {
@@ -532,6 +565,8 @@ export class Brain {
     const enteredWindup = s.phase === PHASE.WINDUP && this._prevSelfPhase !== PHASE.WINDUP;
     this._prevSelfPhase = s.phase;
     if (enteredWindup) {
+      (this._blows || (this._blows = [])).push(this.combat ? this.combat.time : 0);
+      if (this._blows.length > 6) this._blows.shift();
       this._exchange.swings++;
       // W04 finishing pass: these were 3 and 2, and the last blow of every
       // burst was cancelled by the break's own guard (see update()), so the
@@ -549,6 +584,10 @@ export class Brain {
         // spacing, then pressing again.
         this._exchange.breakT = (RHYTHM.breakBase + this.style.patience * RHYTHM.breakPerPatience) *
           (s._traitBreakScale || 1) * (ms ? this.rank.breakScale : 1);
+        // ... and never shorter than the tempo allows him another blow: time
+        // he cannot attack in is time to step out and cover, not time to
+        // stand at striking distance with his guard down.
+        if (ms) this._exchange.breakT = Math.max(this._exchange.breakT, this._tempoWait());
         this._exchange.stepOut = undefined;   // not yet decided for this break
         this._exchange.breakLen = this._exchange.breakT;
       }
@@ -571,7 +610,7 @@ export class Brain {
       this._prevDist = dist;
       if (this._stopHitT > 0) {
         this._stopHitT -= dt;
-        if (inside && s.canAttack() && s.stamina >= FEEL.exhaustedThreshold && !s.disarmed && this._claimAttackToken(t)) {
+        if (inside && s.canAttack() && s.stamina >= FEEL.exhaustedThreshold && !s.disarmed && this._tempoOk() && this._claimAttackToken(t)) {
           this._stopHitT = 0;
           cmd.attack = true;
           cmd.attackDir = this._pickAttackDir(t);
@@ -590,9 +629,12 @@ export class Brain {
     // (W08) owns stamina management proper.
     if (ms) {
       const mid = s.phase === PHASE.WINDUP || s.phase === PHASE.ACTIVE;
-      if (!this._winded && !mid && s.stamina < FEEL.exhaustedThreshold) {
+      if (!this._winded && !mid && s.stamina < Math.max(FEEL.exhaustedThreshold, s.maxStamina * this.rank.breathAt)) {
+        const u = this.rng();
         this._winded = {
-          until: s.maxStamina * (HOLD.breatheMin + this.rng() * (HOLD.breatheMax - HOLD.breatheMin)),
+          until: s.maxStamina * Math.max(
+            HOLD.breatheMin + u * (HOLD.breatheMax - HOLD.breatheMin),
+            this.rank.breathAt > 0 ? this.rank.breathAt + HOLD.breatheMore[0] + u * (HOLD.breatheMore[1] - HOLD.breatheMore[0]) : 0),
         };
       }
       if (this._winded) {
@@ -649,7 +691,7 @@ export class Brain {
         // distance pressing an attack the sim refuses (measured: exhausted
         // AIs spent 22% of a mirror duel doing exactly that, 1.3-1.7 m from
         // the other man). He holds the measure until he can swing again.
-        if (ms && s.stamina < FEEL.minAttackStamina) {
+        if (ms && (s.stamina < FEEL.minAttackStamina || !this._tempoOk())) {
           this._holdMeasure(cmd, dx, dz, dist, ms.rest);
           break;
         }
@@ -733,8 +775,30 @@ export class Brain {
     return cmd;
   }
 
+  /** May he start another blow now? (RHYTHM.tempoBlows per tempoWindow.) */
+  _tempoOk() {
+    const now = this.combat ? this.combat.time : 0;
+    let n = 0;
+    for (const x of this._blows || []) if (now - x < RHYTHM.tempoWindow) n++;
+    return n < RHYTHM.tempoBlows;
+  }
+
+  /** Seconds until the tempo lets him start another blow (0 if it does now). */
+  _tempoWait() {
+    const now = this.combat ? this.combat.time : 0;
+    const recent = (this._blows || []).filter((x) => now - x < RHYTHM.tempoWindow);
+    if (recent.length < RHYTHM.tempoBlows) return 0;
+    return recent[recent.length - RHYTHM.tempoBlows] + RHYTHM.tempoWindow - now;
+  }
+
   /** Blows in one exchange for this man's style. */
   _burst() {
+    // A BEAST'S burst was never touched by the guard-cancel bug (an animal
+    // raises no guard), so its two charges were always two: unchanged.
+    if (this.self.isBeast) return RHYTHM.burstBeast;
+    // A man fighting a beast: see RHYTHM.burstVsBeast.
+    const t = this._lastTarget;
+    if (t && t.isBeast) return RHYTHM.burstVsBeast;
     return this.style.patience < 0.6 ? RHYTHM.burstPressing : RHYTHM.burstPatient;
   }
 
@@ -781,7 +845,10 @@ export class Brain {
     // 0.07 s for a legend. Which way to step is still read live (he can see
     // where the other man IS; what lags is his judgment of the gap).
     const seen = this._seenDist !== undefined ? this._seenDist : dist;
-    const radial = clamp((seen - want) / HOLD.gain, -1, 1);   // + too far, - too close
+    let radial = clamp((seen - want) / HOLD.gain, -1, 1);     // + too far, - too close
+    // ... and how much ground he gives is his rank too (see RANK.giveGround).
+    // A man out of breath backs off as best he can whatever his rank.
+    if (radial < 0 && !this._winded) radial *= this.rank.giveGround;
     const tang = this.circleDir * (1 - 0.7 * Math.abs(radial));
     cmd.moveX = (-dz / dist) * tang + (dx / dist) * radial;
     cmd.moveZ = (dx / dist) * tang + (dz / dist) * radial;

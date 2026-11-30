@@ -20,6 +20,7 @@ import { preloadProps, makeWeapon } from "./view/props.js";
 import { CAST, ensureCast, castOldBodies } from "./view/cast.js";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { makeSand } from "./view/sand.js";
+import { Grounding } from "./view/ground_shadow.js";
 import { Equipment } from "./view/equipment.js";
 import { Inventory } from "./sim/inventory.js";
 import { Armoury } from "./ui/armoury.js";
@@ -177,7 +178,9 @@ const BUDGET = (() => {
     shadowType: THREE.PCFSoftShadowMap,
   };
   if (GPU.cls === "integrated" && (QUALITY === "medium" || QUALITY === "high")) {
-    return { ...base, name: "integrated", dprCap: 1.0, samples: 0, fxaa: true, bloom: "lite", shadow: "medium", shadowType: THREE.BasicShadowMap };
+    // PD-03: the 2048 sun map is STATIC and soft (VSM) here — drawn once per
+    // preset/bout/gate move by view/ground_shadow.js, never per frame.
+    return { ...base, name: "integrated", dprCap: 1.0, samples: 0, fxaa: true, bloom: "lite", shadow: "high", shadowType: THREE.VSMShadowMap, aniso: 4 };
   }
   return base;
 })();
@@ -291,6 +294,7 @@ setProgress(0.3, "Raking the harena…");
 // scuffs, drag trails) composited in the shader — one draw call, no decals.
 const { material: sandMaterial, damage: sandDamage } = makeSand(renderer, {
   size: QUALITY === "low" ? 512 : 1024,
+  aniso: BUDGET.aniso || 8,
 });
 
 setProgress(0.35, "Cutting the travertine…");
@@ -302,6 +306,12 @@ const hypogeum = new Hypogeum(colosseum.group, { quality: QUALITY, seed: 2026072
 
 setProgress(0.75, "Seating the mob…");
 const crowd = new Crowd(colosseum.group, { quality: QUALITY, seed: 20260724, sky });
+
+// PD-03/04 grounding: flat star-free sand, batched damage stamps, the static
+// arena shadow (integrated budget) and the fighters' ground-shadow target.
+// Before the environment bake so the probe already sees the new floor.
+const grounding = new Grounding({ renderer, scene, sky, colosseum, sandMaterial, sandDamage, gates, hypogeum,
+  budget: BUDGET, quality: QUALITY, getBout: () => bout, getShowcase: () => actors });
 
 // Bake the sky into an environment map. Must happen AFTER the geometry exists
 // (the bake hides scene meshes so only the sky is captured) and it is what
@@ -1720,6 +1730,7 @@ function frame(now) {
   renderer.info.reset();
   // Exterior on/off for this camera, before the scene pass AND the shadow pass.
   colosseum.updateVisibility(camera);
+  grounding.update(dt);   // damage stamps, fighters' ground shadow, static sun map
   const r0 = performance.now();
   post.render();
   const renderMs = performance.now() - r0;
@@ -1754,7 +1765,7 @@ requestAnimationFrame(frame);
 console.log("[boot] COMPLETE — __FFG3D__ assigned (v47)");
 window.__FFG3D__ = {
   renderer, scene, camera, colosseum, crowd, sky, gates, hypogeum, actors,
-  inventory, armoury, vfx, hud, input, combatCam, audio, post,
+  inventory, armoury, vfx, hud, input, combatCam, audio, post, grounding,
   get match() { return match; },
   get bout() { return bout; },
   cast: CAST,            // which cast is live: cast.mode is "old" (default) or "new" (?cast=new)
@@ -1804,6 +1815,7 @@ window.__FFG3D__ = {
         stepSim(dt);              // the SAME step the rAF loop runs
         updateCamera(dt);
         colosseum.updateVisibility(camera);
+        grounding.update(dt);
         renderer.render(scene, camera);
         frames++;
       }

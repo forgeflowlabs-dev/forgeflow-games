@@ -67,7 +67,7 @@ async function death() {
   for (const id of ids) {
     const r = await call("death", id);
     store.death[id] = r; save();
-    for (const d of r.runs) console.log(`${id.padEnd(13)} ${d.from.padEnd(7)} ${String(d.clip).padEnd(14)} head<0.5 at ${String(d.head_under_0_5_at_s).padEnd(6)} s, end ${d.head_end_m} m; lowest vertex ${d.lowest_vertex_m} (0.5% ${d.p0_5_m}, 5% ${d.p5_m}, median ${d.median_m}) lift ${d.lift_m} helmet low ${d.helmet_low_m} bind>=${d.min_bind_dist_deg} ${d.error || ""}`);
+    for (const d of r.runs) console.log(`${id.padEnd(13)} ${d.from.padEnd(7)} ${String(d.clip).padEnd(14)} head<0.5 at ${String(d.head_under_0_5_at_s).padEnd(6)} s, end ${d.head_end_m} m; lowest vertex ${d.lowest_vertex_m} (0.5% ${d.p0_5_m}, 5% ${d.p5_m}, median ${d.median_m}) lift ${d.lift_m} lowest joint ${J(d.lowest_joint)} helmet low ${d.helmet_low_m} (${d.helmet_off_head_m} m from the head) bind>=${d.min_bind_dist_deg} ${d.error || ""}`);
   }
 }
 

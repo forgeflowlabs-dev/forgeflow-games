@@ -5,7 +5,7 @@
 // run: node games/colosseum/tools/probe_combat.mjs
 
 import { Combat, Fighter, PHASE, FEEL } from "../runtime/sim/combat.js";
-import { Brain, BEAST_PROFILES, SKILL } from "../runtime/sim/ai.js";
+import { Brain, BEAST_PROFILES, SKILL, RANK, RHYTHM } from "../runtime/sim/ai.js";
 import {
   ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight,
   MEASURE, FOOTWORK, STAMINA, MOVE_CLASSES, movesOf, resolveMove, strikeRange, lungeCap, threatRange, restDistance,
@@ -679,7 +679,20 @@ console.log("\n-- stamina economy --");
   // recovery behind it, which is the "single blow every two seconds" the
   // spec says can be kept up. What must hold: every weapon that CAN chain
   // runs its masher out of breath, and none that cannot does.
-  let slowestChain = 0, slowestW = "";
+  //
+  // W04 finishing pass: this bound was 20 s for "any weapon that chains",
+  // with the sica at 15.4 s and the rudis at 12.4 s. It is now the spec's
+  // 12 s for every weapon that can chain (the sica's price was raised from
+  // 9 to 11 to meet it: 11.8 s), with ONE stated exception:
+  //   rudis, 12.5 s (measured 12.35 s). The wooden practice sword exists
+  //   only in the training bout, where both men carry it. It is priced a
+  //   sixth below the gladius on purpose (data/weapons.js: 10 against 12)
+  //   so that the bout that teaches the verbs tires a beginner a little
+  //   later; at the gladius's price the tutorial's worst three seconds for
+  //   the novice persona rose from 14% to 24% of his health (40 seeds). A
+  //   third of a second over the line is the cost of that.
+  const EXHAUST_BOUND = { rudis: 12.5 };
+  let slowestChain = 0, slowestW = "", overBound = [];
   const perWeapon = [];
   let polearmWinded = 0;
   for (const w of Object.values(WEAPONS)) {
@@ -687,11 +700,16 @@ console.log("\n-- stamina economy --");
     const t = r.exhaustedAt === null ? Infinity : r.exhaustedAt;
     perWeapon.push(`${w.id} ${t === Infinity ? "never" : t.toFixed(1)}`);
     const chains = movesOf(w).length > 1;
-    if (chains && t > slowestChain) { slowestChain = t; slowestW = w.id; }
+    if (chains && !(w.id in EXHAUST_BOUND) && t > slowestChain) { slowestChain = t; slowestW = w.id; }
+    if (chains && t > (EXHAUST_BOUND[w.id] ?? 12)) overBound.push(`${w.id} ${t === Infinity ? "never" : t.toFixed(2) + " s"}`);
     if (!chains && t !== Infinity) polearmWinded++;
   }
   console.log(`  seconds to wind a masher who lands every blow, by weapon: ${perWeapon.join(", ")}`);
-  ok(slowestChain <= 20, `mashing any weapon that chains runs its man out of breath (slowest: ${slowestW}, ${slowestChain === Infinity ? "never" : slowestChain.toFixed(2) + " s"})`);
+  ok(overBound.length === 0 && slowestChain <= 12, `mashing any weapon that chains runs its man out of breath within 12 s (slowest: ${slowestW}, ${slowestChain.toFixed(2)} s${overBound.length ? "; over: " + overBound.join(", ") : ""})`);
+  {
+    const r = masher(true, "rudis", 40);
+    ok(r.exhaustedAt !== null && r.exhaustedAt <= EXHAUST_BOUND.rudis, `the practice sword, the one stated exception, within ${EXHAUST_BOUND.rudis} s (${r.exhaustedAt && r.exhaustedAt.toFixed(2)} s)`);
+  }
   ok(polearmWinded === 0, "single polearm thrusts, each with its full recovery, can be kept up");
 
   // The chain: three blows (four for paired blades, one for a polearm), then
@@ -790,6 +808,100 @@ console.log("\n-- stamina economy --");
   ok(Math.abs((whiffG.at - hitG.at) - STAMINA.whiffRecover) < 0.035 && Math.abs((whiffS.at - hitS.at) - STAMINA.whiffRecover) < 0.035 &&
      Math.abs((whiffG.idleAt - hitG.idleAt) - STAMINA.whiffRecover) < 0.035,
     "a whiff adds 0.15 s to the committed window and to the recovery");
+}
+
+console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --");
+{
+  // 1. The brain throws what it starts: no blow of its own is cancelled by
+  //    its own guard, in any of 20 duels across four pairs and four ranks.
+  // 2. Tempo: no man starts more than RHYTHM.tempoBlows blows in any
+  //    RHYTHM.tempoWindow seconds against another man.
+  let cancels = 0, swings = 0, worstWindow = 0;
+  for (const [aId, bId, skill] of [["murmillo", "thraex", "veteranus"], ["provocator", "provocator", "legend"], ["dimachaerus", "secutor", "tiro"], ["secutor", "murmillo", "champion"]]) {
+    for (let seed = 1; seed <= 5; seed++) {
+      const c = new Combat({ seed });
+      const A = c.add(fromArmatura(aId, { team: 0, x: -3, z: 0, facing: 0 }));
+      const B = c.add(fromArmatura(bId, { team: 1, x: 3, z: 0, facing: Math.PI }));
+      const ba = new Brain(A, { skill, style: ARMATURAE[aId].style, seed: seed * 7 + 1, combat: c });
+      const bb = new Brain(B, { skill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
+      const starts = { [A.id]: [], [B.id]: [] };
+      c.onEvent = (e) => { if (e.type === "cancel") cancels++; if (e.type === "swing") { swings++; starts[e.id].push(e.t); } };
+      for (let t = 0; t < 60 && A.alive && B.alive; t += DT) { c.command(A, ba.update(DT)); c.command(B, bb.update(DT)); c.update(DT); }
+      for (const ts of Object.values(starts)) {
+        for (let i = 0; i < ts.length; i++) {
+          let n = 1;
+          for (let j = i + 1; j < ts.length && ts[j] - ts[i] < RHYTHM.tempoWindow - 0.02; j++) n++;
+          worstWindow = Math.max(worstWindow, n);
+        }
+      }
+    }
+  }
+  console.log(`  20 duels: ${swings} blows started, ${cancels} cancelled by the brain's own guard; most blows one man started in any ${RHYTHM.tempoWindow} s: ${worstWindow}`);
+  ok(swings > 200 && cancels === 0, `the brain never cancels its own blow (${cancels} of ${swings})`);
+  ok(worstWindow <= RHYTHM.tempoBlows, `no man starts more than ${RHYTHM.tempoBlows} blows in ${RHYTHM.tempoWindow} s (${worstWindow})`);
+
+  // 3. A teacher pulls his blows: whatever his brain does, a tutor's blow
+  //    never takes a man below 1 hp; anyone else's still kills.
+  const finish = (tutor) => {
+    const c = new Combat({ seed: 4 });
+    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.3, facing: Math.PI, hp: 100 }));
+    if (tutor) new Brain(T, { skill: "tutor", seed: 3, combat: c });     // the brain marks its man
+    S.hp = 6;
+    let pulled = 0, hits = 0;
+    c.onEvent = (e) => { if (e.type === "pulled") pulled++; if (e.type === "hit") hits++; };
+    for (let i = 0; i < 600 && S.alive; i++) { c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 }); c.update(DT); }
+    return { alive: S.alive, hp: S.hp, pulled, hits };
+  };
+  const byTutor = finish(true), byOther = finish(false);
+  console.log(`  a 6-hp man under ten seconds of blows: from the tutor ${byTutor.hits} landed, ${byTutor.pulled} pulled, he stands on ${byTutor.hp.toFixed(1)} hp; from anyone else he is ${byOther.alive ? "alive" : "dead"}`);
+  ok(byTutor.alive && byTutor.hp >= 1 - 1e-9 && byTutor.pulled >= 1 && byTutor.hits >= 3, "a tutor's blow never takes a man below 1 hp, however many land");
+  ok(!byOther.alive, "the same blows from anyone else kill");
+
+  // 4. Tutor mercy covers the riposte: below 45% of the student's health the
+  //    tutor lets a handed opening go.
+  const ripostes = (studentHp) => {
+    let taken = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const c = new Combat({ seed });
+      const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+      const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.4, facing: Math.PI, hp: 100 }));
+      S.hp = studentHp;
+      const b = new Brain(T, { skill: "tutor", seed, combat: c });
+      T._riposteT = FEEL.riposteWindow; T._riposteGrantT = 0.001;
+      const cmd = b.update(DT);
+      if (cmd.attack) taken++;
+    }
+    return taken;
+  };
+  const merciful = ripostes(40), healthy = ripostes(90);
+  console.log(`  200 riposte openings handed to the tutor: taken ${healthy} against a student on 90% health, ${merciful} against one on 40%`);
+  ok(merciful === 0, "below 45% of the student's health the tutor takes no riposte");
+
+  // 5. A tutor's guard-break does not tear the student's sword away.
+  let drops = 0, breaks = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = new Combat({ seed });
+    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
+    new Brain(T, { skill: "tutor", seed, combat: c });
+    c.onEvent = (e) => { if (e.type === "weapon_drop") drops++; if (e.type === "guard_break") breaks++; };
+    for (let i = 0; i < 900; i++) {
+      c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 });
+      c.command(S, { block: true, blockDir: "high", face: Math.PI });
+      c.update(DT);
+    }
+  }
+  ok(breaks >= 20 && drops === 0, `a tutor breaks a held guard (${breaks} times in 40 bouts) but never disarms (${drops})`);
+
+  // 6. The rank table reads the way it is meant to: judgment rises with rank,
+  //    breaks shorten.
+  const order = ["tiro", "gregarius", "veteranus", "primus", "champion", "legend"];
+  const rising = (k) => order.every((r, i) => i === 0 || RANK[r][k] >= RANK[order[i - 1]][k]);
+  ok(["riposte", "stopHit", "stepOut", "cover", "sidestep", "giveGround", "breathAt"].every(rising) &&
+     order.every((r, i) => i === 0 || RANK[r].breakScale <= RANK[order[i - 1]].breakScale),
+    "the rank table is monotonic from tiro to legend");
+  ok(Object.keys(RANK).length === Object.keys(SKILL).length && Object.keys(SKILL).every((k) => RANK[k]), "every skill band has a rank row");
 }
 
 console.log(`\n-- verdict --`);

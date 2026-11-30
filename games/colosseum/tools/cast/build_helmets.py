@@ -15,6 +15,7 @@ Outputs: assets/props/helmets/<name>.glb, assets/props/helmets/helmets.json,
 state: assets/props/helmets/_gen_state.json (Meshy task ids), scratch: tools/cast/_work/helmets/.
 See tools/cast/README.md "Helmets" and progress_helmets.md.
 """
+import collections
 import json
 import math
 import os
@@ -44,7 +45,7 @@ HELMETS = {
         "prompt": None,
     },
     "secutor": {
-        "wearers": ["secutor"], "source": "meshy", "metal": "iron",
+        "wearers": ["secutor", "scissor"], "source": "meshy", "metal": "iron",
         "prompt": ("A Roman secutor gladiator helmet: a completely smooth, rounded, egg-shaped closed "
                    "iron helmet that covers the whole head and face, only TWO SMALL ROUND EYE HOLES in "
                    "the face, a LOW smooth rounded fin running front to back over the top, a short "
@@ -93,6 +94,12 @@ HELMETS = {
     },
 }
 BODY_HELMET = {s: n for n, h in HELMETS.items() for s in h["wearers"]}
+# A variant is a runtime tint of another helmet file (no file of its own). The scissor wears the
+# secutor shape in blackened iron (PRESENTATION_DIRECTION 4.4). The bench applies it as
+# material.color = tint (multiplies the baked base colour) and roughness factor.
+VARIANTS = {"scissor": {"base": "secutor", "wearer": "scissor", "tint": [0.34, 0.33, 0.32], "roughness": 1.25,
+                        "note": "blackened iron: multiply baseColor by tint, roughness factor 1.25 over the baked map"}}
+SHOT_HELMET = {v["wearer"]: k for k, v in VARIANTS.items()}
 
 # PRESENTATION_DIRECTION 4.1: bronze 0xc9a063 rough 0.32-0.42 metal 1; iron 0x8e9196 rough 0.38-0.50.
 METAL = {"bronze": {"metallic": 1.0, "roughness": 0.38}, "iron": {"metallic": 1.0, "roughness": 0.46}}
@@ -777,6 +784,7 @@ def build_one(name):
     # cavity at scale 1 (helmet units), for the fit stage
     cav1 = cavity_in_file(dst)
     rec = {"file": f"assets/props/helmets/{name}.glb", "triangles": tris, "kb": round(dst.stat().st_size / 1024, 1),
+           "made_with": "blender-rebuild of the galea" if h["source"] == "galea" else "meshy",
            "source": str(src.relative_to(GAME)).replace("\\", "/") if src.is_relative_to(GAME) else src.name,
            "source_triangles": tris_src, "stand_vertices_removed": stand, "metal": h["metal"],
            "metallic": mf["metallic"], "roughness": mf["roughness"], "textures": {"baseColor": TEX, "normal": TEX},
@@ -853,16 +861,21 @@ def body_head(slug):
     me = max((o for o in objs if o.type == "MESH"), key=lambda o: len(o.vertex_groups) * 1e7 + len(o.data.vertices))
     gi = {g.name: g.index for g in me.vertex_groups}
     hg = gi.get("mixamorig:Head")
+    ng = gi.get("mixamorig:Neck")
     bw = bind_worlds(path)
     neck_y = bw["mixamorig:Neck"].translation.y
     M = me.matrix_world
-    pos, head = [], []
+    pos, head, hair = [], [], []
     for v in me.data.vertices:
         p = b2g(M @ v.co)
         pos.append(p)
         wh = sum(g.weight for g in v.groups if g.group == hg)
+        wn = sum(g.weight for g in v.groups if g.group == ng)
         tot = sum(g.weight for g in v.groups) or 1
         head.append(wh / tot >= 0.5 and p[1] > neck_y)
+        # long hair / beard falling past the neck joint is skinned to Head + Neck: candidates for the
+        # poke-hide (only ever hidden where they stick out through the shell)
+        hair.append((wh + wn) / tot >= 0.5 and p[1] > neck_y - 0.08)
     tris = []
     for poly in me.data.polygons:
         vs = list(poly.vertices)
@@ -870,7 +883,7 @@ def body_head(slug):
             tris.append((vs[0], vs[i], vs[i + 1]))
     for o in objs:
         bpy.data.objects.remove(o)
-    return {"pos": pos, "head": head, "tris": tris, "bind": bw, "neck_y": neck_y, "n_verts": len(pos)}
+    return {"pos": pos, "head": head, "hair": hair, "tris": tris, "bind": bw, "neck_y": neck_y, "n_verts": len(pos)}
 
 
 def measure_head(H):
@@ -989,6 +1002,24 @@ def fit_one(slug, name, proof=False):
             break
         s *= 1.025
     s, oy, M_g, yh, st, pokers = best
+    # Hair and beard that stick out through the shell (head- or neck-skinned, any height): a
+    # triangle is hidden when ANY of its vertices is outside -- hiding only all-outside triangles
+    # left torn strands standing out of the crupellarius helm (2026-11-30 bench).
+    hob = place_helmet(name, M_g)
+    bvh = make_bvh(hob)
+    outside = set()
+    for i, f in enumerate(H["hair"]):
+        if not f:
+            continue
+        p = H["pos"][i]
+        if p[1] > yh:                 # under the closed bowl: dropped by the "above" rule already
+            continue
+        a, q = g2b((m["cx"], p[1], m["cz"])), g2b(p)
+        d = q - a
+        if d.length > 1e-6 and bvh.ray_cast(a, d.normalized(), d.length)[0] is not None:
+            outside.add(i)
+    bpy.data.objects.remove(hob)
+    pokers = set(pokers) | outside
     local = bw.inverted() @ M_g
     loc, rot, sca = local.decompose()
     # runtime hide rule: (a) triangles whose three vertices are Head-dominant and above y_hide (mesh
@@ -996,7 +1027,36 @@ def fit_one(slug, name, proof=False):
     # through the shell below y_hide (hair, beard) -- listed by index.
     above = [k for k, t in enumerate(H["tris"]) if all(H["head"][v] and H["pos"][v][1] > yh for v in t)]
     aset = set(above)
-    poke_t = [k for k, t in enumerate(H["tris"]) if k not in aset and all(v in pokers for v in t)]
+    poke_t = [k for k, t in enumerate(H["tris"]) if k not in aset and any(v in pokers for v in t)
+              and sum(1 for v in t if H["head"][v] or H["hair"][v]) >= 2]
+    # Hair cards are loose islands of the body mesh, and a strand that falls on the shoulders is
+    # partly skinned to the spine: hide a whole small island when it pokes out through the shell and
+    # most of it is head/neck-skinned (the crupellarius mane and beard under the closed helm).
+    par = list(range(H["n_verts"]))
+
+    def root(x):
+        while par[x] != x:
+            par[x] = par[par[x]]
+            x = par[x]
+        return x
+    for t in H["tris"]:
+        ra = root(t[0])
+        for v in t[1:]:
+            rb = root(v)
+            if rb != ra:
+                par[rb] = ra
+    comp = collections.defaultdict(list)
+    for i in range(H["n_verts"]):
+        comp[root(i)].append(i)
+    island_hide = set()
+    for c, vs in comp.items():
+        if len(vs) > 4000 or not any(v in pokers for v in vs):
+            continue
+        if sum(1 for v in vs if H["head"][v] or H["hair"][v]) >= 0.5 * len(vs):
+            island_hide.update(vs)
+    if island_hide:
+        pset = set(poke_t)
+        poke_t = sorted(pset | {k for k, t in enumerate(H["tris"]) if k not in aset and all(v in island_hide for v in t)})
     still = set(pokers)
     for k in poke_t:
         still.difference_update(H["tris"][k])
@@ -1037,6 +1097,7 @@ def cmd_fit(args):
         log(slug, json.dumps({k: f.get(k) for k in ("helmet", "status", "world_bind", "poke", "visible_pokers")}))
         log(slug, "head", json.dumps(f["head"]), "hide", json.dumps({k: v for k, v in (f.get("hide") or {}).items() if not k.startswith("runs")}))
     merge_manifest({"proof_fits_murmillo" if proof else "fits": fits})
+    merge_manifest({"variants": VARIANTS})
 
 
 def blender_main(args):
@@ -1066,7 +1127,7 @@ def blender_main(args):
 # ================================================================================================
 BENCH = "http://localhost:8788/games/colosseum/tools/cast/viewer.html"
 CLASS = {"murmillo": "sword_shield", "secutor": "sword_shield", "provocator": "sword_shield", "thraex": "curved_shield",
-         "hoplomachus": "spear_shield", "eques": "spear_shield", "crupellarius": "onehand_heavy"}
+         "hoplomachus": "spear_shield", "eques": "spear_shield", "crupellarius": "onehand_heavy", "scissor": "arm_blade"}
 
 
 class CDP:
@@ -1124,8 +1185,8 @@ def shots(slugs, port, proof, force):
     bench = {}
     c = CDP(port)
     for slug in slugs:
-        name = "murmillo" if proof else BODY_HELMET[slug]
-        if not (OUT / f"{name}.glb").exists():
+        name = "murmillo" if proof else SHOT_HELMET.get(slug, BODY_HELMET[slug])
+        if not (OUT / f"{VARIANTS.get(name, {}).get('base', name)}.glb").exists():
             log(slug, f"helmet {name} not built -- skipped")
             continue
         tag = f"helmet_{name}" if not proof or slug == "murmillo" else f"helmet_proof_{name}_on_{slug}"
@@ -1190,17 +1251,19 @@ def sheet():
     from PIL import Image, ImageDraw, ImageFont
     font = ImageFont.truetype(r"C:\Windows\Fonts\arial.ttf", 13)
     cells = []
-    for slug in ["murmillo", "secutor", "thraex", "hoplomachus", "provocator", "eques", "crupellarius"]:
-        name = BODY_HELMET[slug]
+    made = {k: v.get("made_with", "meshy" if k != "murmillo" else "galea rebuild") for k, v in read_json(MANIFEST, {}).get("helmets", {}).items()}
+    for slug in ["murmillo", "secutor", "thraex", "hoplomachus", "provocator", "eques", "crupellarius", "scissor"]:
+        name = SHOT_HELMET.get(slug, BODY_HELMET[slug])
         own = QC / f"helmet_{name}_guard.jpg"
         prf = QC / f"helmet_proof_murmillo_on_{slug}_guard.jpg"
         if own.exists():
-            cells.append((own, f"{slug}: own helmet"))
+            base = VARIANTS.get(name, {}).get("base", name)
+            cells.append((own, f"{slug}: own ({made.get(base, '?').replace('blender-procedural', 'modelled').replace('blender-rebuild of the galea', 'galea rebuild')}{', tint' if base != name else ''})"))
         elif prf.exists():
             cells.append((prf, f"{slug}: galea (fit proof)"))
         else:
             cells.append((None, f"{slug}: no helmet"))
-    cw, ch, cols = 192, 300, 4
+    cw, ch, cols = 180, 300, len(cells)          # one row: every fighter side by side at the fight camera
     rows = math.ceil(len(cells) / cols)
     sh = Image.new("RGB", (cols * cw, rows * (ch + 18)), (24, 22, 20))
     dr = ImageDraw.Draw(sh)

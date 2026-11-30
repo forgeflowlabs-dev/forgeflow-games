@@ -21,6 +21,9 @@ import { ARENA } from "../data/arena_spec.js";
 import { clamp, smoothstep } from "../core/util.js";
 import { paintDoor } from "./arena_paint.js";
 
+// Depth of the passage behind each gate (m).
+const TUNNEL_D = 10.0;
+
 export class Gates {
   /**
    * @param {THREE.Object3D} parent
@@ -50,6 +53,25 @@ export class Gates {
       iron: materials?.iron || new THREE.MeshStandardMaterial({ color: 0x33302c, roughness: 0.55, metalness: 0.72, name: "gate_iron" }),
       dark: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, name: "gate_tunnel" }),
     };
+    // Cut-stone courses on the passage (local position: 0.45 m courses,
+    // 0.9 m blocks, staggered, each block a slightly different tone), so the
+    // little light in there falls on masonry, not on a flat colour.
+    this.mat.dark.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vLP;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLP = position;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vLP;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+  float course = vLP.y / 0.45;
+  float along = (vLP.x + vLP.z) / 0.9 + 0.5 * floor(course);
+  vec2 cell = vec2(floor(along), floor(course));
+  float tone = 0.82 + 0.36 * fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+  float joint = smoothstep(0.0, 0.05, fract(course)) * smoothstep(0.0, 0.035, fract(along));
+  // the lamp-lit doorway at the far end (local z ~ -TUNNEL_D) is not masonry
+  if (vLP.z > -${(TUNNEL_D - 0.03).toFixed(2)}) diffuseColor.rgb *= tone * mix(0.45, 1.0, joint);`);
+    };
+    this.mat.dark.customProgramCacheKey = () => "colosseum_gate_tunnel_v2";
 
     this.gates = {};
     for (const def of spec.gates) this.gates[def.id] = this._makeGate(def);
@@ -88,28 +110,75 @@ export class Gates {
 
     // ---- the passage ------------------------------------------------------
     // A box seen from inside (BackSide), so its arena-facing end is culled
-    // and the floor, walls, vault and back wall show. Unlit vertex colour:
-    // sand-bounced daylight at the mouth, dark in the middle, lamp-lit at the
-    // back. Shut doors cover it completely, so it is hidden until they move.
-    const TD = 7.5;
-    const voidGeo = new THREE.BoxGeometry(W * 1.0, H, TD, 1, 1, 6).toNonIndexed();
+    // and the floor, walls, vault and back wall show. Unlit vertex colour,
+    // modulated by a cut-stone course pattern in the shader.
+    //
+    // 2026-11-30 critic pass: an open gate read as a flat orange poster on
+    // the wall. The camera sees mostly the BACK wall through the mouth, and
+    // that wall was lit at lamp brightness — the colour test meant for it
+    // (normal +z) actually matched the mouth face, which is culled, so the
+    // back wall took the warm "far" gradient (0.33, 0.17, 0.07) over its whole
+    // face. Now light falls off from the mouth (sand-bounced daylight) to near
+    // black within a few metres, the back wall is dark, and the only warmth is
+    // a small lamp-lit doorway at the far end: a dark passage with depth. The
+    // passage is wider than the opening so the opened leaves lie along its
+    // walls, where they are seen.
+    const TD = TUNNEL_D, TW = W + 0.7;
+    const voidGeo = new THREE.BoxGeometry(TW, H, TD, 4, 3, 14).toNonIndexed();
     voidGeo.translate(0, H / 2, -TD / 2 - 0.05);
+    let passage;
     {
       const p = voidGeo.attributes.position, n = voidGeo.attributes.normal;
       const c = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) {
-        const f = Math.min(1, Math.max(0, -p.getZ(i) / TD));      // 0 mouth .. 1 back
-        const back = n.getZ(i) > 0.5;                               // the back wall
-        const floor = n.getY(i) > 0.5;
-        let r = 0.20 - 0.17 * Math.min(1, f * 2.2), gg = 0.15 - 0.13 * Math.min(1, f * 2.2), b = 0.11 - 0.095 * Math.min(1, f * 2.2);
-        if (f > 0.6) { const w = (f - 0.6) / 0.4; r += 0.30 * w; gg += 0.15 * w; b += 0.05 * w; }
-        if (back) { r = 0.46; gg = 0.26; b = 0.11; }
-        if (floor) { r *= 1.25; gg *= 1.2; b *= 1.1; }
+        const d = Math.max(0, -p.getZ(i) - 0.05);                    // metres from the mouth
+        // BoxGeometry normals point OUT of the box: the far end wall's is -z
+        // (the mouth's, +z, is the culled face), the floor's is -y.
+        const endWall = n.getZ(i) < -0.5;
+        const floor = n.getY(i) < -0.5;    // outward normal of the floor face points down
+        const ceil = n.getY(i) > 0.5;
+        // daylight bounced in off the sand, falling off with depth
+        let k = 0.20 * Math.exp(-d / 1.7) + 0.014;
+        if (floor) k *= 1.45;
+        if (ceil) k *= 0.55;
+        // a faint lamp half way down, on one wall
+        const lamp = Math.exp(-((d - TD * 0.62) ** 2) / 2.2) * (p.getX(i) * Math.sign(def.theta + 0.1) > 0 ? 0.05 : 0.02);
+        let r = k * 1.0 + lamp * 1.0, gg = k * 0.84 + lamp * 0.55, b = k * 0.66 + lamp * 0.22;
+        // the end wall: dark (its lamp-lit doorway is a separate quad)
+        if (endWall) { r = 0.016; gg = 0.012; b = 0.010; }
         c[i * 3] = r; c[i * 3 + 1] = gg; c[i * 3 + 2] = b;
       }
       voidGeo.setAttribute("color", new THREE.BufferAttribute(c, 3));
     }
-    const voidMesh = new THREE.Mesh(voidGeo, this.mat.dark);
+    // the lit doorway at the far end: an arch-topped glow of lamplight, warm
+    // and brightest low in the middle, falling to the dark of the wall at its
+    // edges (a fan from a point near the threshold). Dim on purpose: a first
+    // version at lamp brightness read as a small yellow poster.
+    {
+      const dw = Math.min(1.7, W * 0.3), dh = Math.min(2.5, H * 0.8), r = dw / 2;
+      const out = [[-r, 0]];
+      for (let k = 0; k <= 4; k++) out.push([-r, ((dh - r) * k) / 4]);
+      for (let k = 1; k < 12; k++) { const a = Math.PI - (Math.PI * k) / 12; out.push([Math.cos(a) * r, dh - r + Math.sin(a) * r]); }
+      for (let k = 4; k >= 0; k--) out.push([r, ((dh - r) * k) / 4]);
+      const C = [0, 0], zD = -TD + 0.01;
+      const hot = [0.13, 0.068, 0.026], rim = [0.03, 0.018, 0.010];
+      const pos = [], col = [], nor = [];
+      for (let k = 0; k < out.length - 1; k++) {
+        let A = out[k], B = out[k + 1];
+        // wound to face the mouth's camera through the BackSide material
+        if ((A[0] - C[0]) * (B[1] - C[1]) - (A[1] - C[1]) * (B[0] - C[0]) > 0) [A, B] = [B, A];
+        for (const [P, c] of [[C, hot], [A, rim], [B, rim]]) { pos.push(P[0], P[1], zD); col.push(...c); nor.push(0, 0, 1); }
+      }
+      const door = new THREE.BufferGeometry();
+      door.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      door.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+      door.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      voidGeo.deleteAttribute("uv");
+      const merged = mergeGeometries([voidGeo, door], false);
+      voidGeo.dispose(); door.dispose();
+      passage = merged;
+    }
+    const voidMesh = new THREE.Mesh(passage, this.mat.dark);
     voidMesh.name = `${def.id}_void`;
     g.add(voidMesh);
 
@@ -149,7 +218,9 @@ export class Gates {
         g.add(hinge);
         gate.leaves.push(hinge);
       }
-      gate.swing = Math.PI * 0.62;
+      // open = flat against the passage walls (90 deg), where the player sees
+      // them; past 90 they cut through the wall and vanished
+      gate.swing = Math.PI * 0.5;
     }
 
     this._apply(gate);

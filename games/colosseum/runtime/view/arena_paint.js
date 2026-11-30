@@ -222,18 +222,19 @@ export function paintDoor(seed = 11) {
 }
 
 // ---------------------------------------------------------------------------
-// Cloth atlas, 512 x 512, four columns of 128 px:
+// Cloth atlas, 640 x 512, five columns of 128 px:
 //   col 0  banner, madder red, gold wreath, fringe
 //   col 1  banner, imperial purple, gold eagle-and-wreath, fringe
 //   col 2  awning valance stripes (red / cream), scalloped hem (alpha)
 //   col 3  canopy cloth: purple with a gold fringe band at the bottom
+//   col 4  drape cloth: madder red, fold shading, gold fringe at the bottom
 // Banners use the full height; the valance and canopy tile in u.
 // ---------------------------------------------------------------------------
-export const CLOTH_COLS = 4;
+export const CLOTH_COLS = 5;
 
 export function paintCloth(seed = 5) {
   if (!hasDOM()) return null;
-  const W = 512, H = 512, CW = 128;
+  const W = 640, H = 512, CW = 128;
   const [c, ctx] = canvas(W, H);
   const rnd = mulberry32(seed);
   ctx.clearRect(0, 0, W, H);
@@ -292,12 +293,158 @@ export function paintCloth(seed = 5) {
   ctx.fillStyle = "#c9a052"; ctx.fillRect(x2, 8, CW, 8);
   // col 3: canopy purple with gold fringe band
   const x3 = CW * 3;
-  ctx.fillStyle = "#4b1546"; ctx.fillRect(x3, 0, CW, H);
-  mottle(ctx, rnd, x3, 0, CW, H, ["#2a0a27", "#6a2a63"], 200, [4, 16], [0.05, 0.14]);
-  ctx.fillStyle = "#d7b25c"; ctx.fillRect(x3, H - 70, CW, 18);
-  for (let x = x3 + 2; x < W; x += 6) ctx.fillRect(x, H - 52, 2, 34);
+  // Draped cloth (cols 3 and 4) carries its own fold shading: soft vertical
+  // light-dark bands, so a swag reads as cloth hanging in folds and not as a
+  // flat painted board.
+  const drape = (x0, base, dark, light) => {
+    ctx.fillStyle = base; ctx.fillRect(x0, 0, CW, H);
+    mottle(ctx, rnd, x0, 0, CW, H, [dark, light], 200, [4, 16], [0.05, 0.14]);
+    for (let k = 0; k < 6; k++) {
+      const fx = x0 + (k * CW) / 6, fw = CW / 6;
+      const g = ctx.createLinearGradient(fx, 0, fx + fw, 0);
+      g.addColorStop(0, "rgba(0,0,0,0.30)"); g.addColorStop(0.35, "rgba(255,255,255,0.10)");
+      g.addColorStop(0.6, "rgba(255,255,255,0.04)"); g.addColorStop(1, "rgba(0,0,0,0.30)");
+      ctx.fillStyle = g; ctx.fillRect(fx, 0, fw, H - 52);
+    }
+    ctx.fillStyle = "#d7b25c"; ctx.fillRect(x0, H - 70, CW, 18);
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.fillRect(x0, H - 53, CW, 2);
+    ctx.fillStyle = "#cfa957";
+    for (let x = x0 + 2; x < x0 + CW; x += 6) ctx.fillRect(x, H - 52, 2, 30 + ((x * 7) % 9));
+  };
+  drape(CW * 3, "#4b1546", "#2a0a27", "#6a2a63");
+  // col 4: madder-red drape (the editor's box: the striped valance cloth
+  // there read as a red-and-white checker)
+  drape(CW * 4, "#8e2216", "#5a1009", "#b2402a");
 
   const t = tex(c, { repeat: false });
   t.wrapS = THREE.RepeatWrapping;
   return t;
+}
+
+// ---------------------------------------------------------------------------
+// The boxes (pulvinar and editor's box): one 1024 x 1024 atlas the dressing
+// props mesh samples. Before this they were flat vertex colours — cream and
+// grey slabs, gold sticks — and read as an untextured blockout. Tiles (canvas
+// px, y down); BOX_UV gives each as [u0, v0, u1, v1] with v up:
+//   PANEL    0..512   x 0..384     base front: moulded marble frame, gilt
+//                                  fillet, a porphyry panel with a laurel
+//   BALUS    512..1024 x 0..256    balustrade: a rail, balusters, plinth
+//   COLUMN   512..768 x 256..512   fluted gilt shaft
+//   MARBLE   768..1024 x 256..512  plain veined marble (slabs, dais, lips)
+//   FRESCO   0..512   x 384..896   interior wall: Pompeian red, gilt-framed
+//                                  panel, black dado, a frieze
+//   WHITE    768..1024 x 768..1024 flat white: vertex colour shows as is
+// ---------------------------------------------------------------------------
+const BOX_PX = 1024;
+const rectUV = (x0, y0, x1, y1, pad = 3) =>
+  [(x0 + pad) / BOX_PX, 1 - (y1 - pad) / BOX_PX, (x1 - pad) / BOX_PX, 1 - (y0 + pad) / BOX_PX];
+export const BOX_UV = {
+  PANEL: rectUV(0, 0, 512, 384),
+  BALUS: rectUV(512, 0, 1024, 256),
+  COLUMN: rectUV(512, 256, 768, 512),
+  MARBLE: rectUV(768, 256, 1024, 512),
+  FRESCO: rectUV(0, 384, 512, 896),
+  WHITE: [896 / BOX_PX, 1 - 896 / BOX_PX],
+};
+
+export function paintBox(seed = 17) {
+  if (!hasDOM()) return null;
+  const S = BOX_PX;
+  const [c, ctx] = canvas(S, S);
+  const rnd = mulberry32(seed);
+  ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, S, S);
+
+  const marble = (x, y, w, h, base = "#ece6da") => {
+    ctx.fillStyle = base; ctx.fillRect(x, y, w, h);
+    mottle(ctx, rnd, x, y, w, h, ["#d6ccb9", "#f6f2ea", "#cbbfa8"], (w * h) / 300, [3, 14], [0.05, 0.16]);
+    veins(ctx, rnd, x, y, w, h, "#9a8f80", Math.max(4, (w * h) / 9000));
+  };
+  // relief: a lit top-left edge and a shadowed bottom-right one
+  const bevel = (x, y, w, h, d = 6, light = "rgba(255,255,255,0.55)", dark = "rgba(40,28,18,0.45)") => {
+    ctx.fillStyle = light; ctx.fillRect(x, y, w, d); ctx.fillRect(x, y, d, h);
+    ctx.fillStyle = dark; ctx.fillRect(x, y + h - d, w, d); ctx.fillRect(x + w - d, y, d, h);
+  };
+
+  // PANEL (0,0 512x384): marble frame, gilt fillet, porphyry field, laurel
+  marble(0, 0, 512, 384);
+  bevel(14, 14, 484, 356, 7);
+  ctx.fillStyle = "#c9a052"; ctx.fillRect(40, 40, 432, 304);
+  ctx.fillStyle = "rgba(90,60,20,0.5)"; ctx.fillRect(40, 338, 432, 6); ctx.fillRect(466, 40, 6, 304);
+  // the field: pale pavonazzetto (a dark porphyry field read as a black band
+  // in the box's shade), with a porphyry roundel inside the laurel
+  ctx.fillStyle = "#efe7da"; ctx.fillRect(52, 52, 408, 280);
+  mottle(ctx, rnd, 52, 52, 408, 280, ["#ddd2c2", "#f8f4ec"], 260, [4, 16], [0.06, 0.14]);
+  veins(ctx, rnd, 52, 52, 408, 280, "#7d6a78", 9);
+  bevel(52, 52, 408, 280, 5, "rgba(0,0,0,0.28)", "rgba(255,240,220,0.25)");   // recessed field
+  ctx.fillStyle = "#6e2a26"; ctx.beginPath(); ctx.arc(256, 192, 52, 0, 6.283); ctx.fill();
+  ctx.save(); ctx.beginPath(); ctx.arc(256, 192, 52, 0, 6.283); ctx.clip();
+  mottle(ctx, rnd, 200, 136, 112, 112, ["#8f4a42", "#4e1a17", "#b07468"], 220, [1, 3], [0.25, 0.5]);
+  ctx.restore();
+  ctx.strokeStyle = "#e0bd68"; ctx.lineWidth = 6; ctx.fillStyle = "#e0bd68";
+  ctx.beginPath(); ctx.arc(256, 192, 74, 0.55, 2 * Math.PI - 0.55); ctx.stroke();
+  for (let a = 0.7; a < 2 * Math.PI - 0.7; a += 0.3) {
+    ctx.beginPath(); ctx.ellipse(256 + Math.cos(a) * 74, 192 + Math.sin(a) * 74, 15, 6, a + 1.3, 0, 6.283); ctx.fill();
+  }
+  ctx.beginPath(); ctx.moveTo(220, 260); ctx.quadraticCurveTo(256, 300, 292, 260); ctx.lineWidth = 5; ctx.stroke();
+
+  // BALUS (512,0 512x256): top rail, 8 vase balusters, plinth; dark shadow
+  // between the balusters (the box floor behind them).
+  const bx = 512;
+  ctx.fillStyle = "#2a1d14"; ctx.fillRect(bx, 0, 512, 256);
+  const g = ctx.createLinearGradient(0, 40, 0, 220);
+  g.addColorStop(0, "#3b2a1e"); g.addColorStop(1, "#18100b");
+  ctx.fillStyle = g; ctx.fillRect(bx, 40, 512, 180);
+  marble(bx, 0, 512, 44); bevel(bx, 0, 512, 44, 5);
+  ctx.fillStyle = "#c9a052"; ctx.fillRect(bx, 40, 512, 5);
+  marble(bx, 218, 512, 38); bevel(bx, 218, 512, 38, 5);
+  for (let i = 0; i < 8; i++) {
+    const cx = bx + 32 + i * 64;
+    ctx.save();
+    ctx.beginPath();
+    // vase profile, top 48 -> bottom 216
+    const prof = [[0, 14], [10, 10], [22, 9], [42, 14], [80, 24], [112, 22], [136, 14], [152, 10], [160, 15], [168, 16]];
+    ctx.moveTo(cx - prof[0][1], 48 + prof[0][0]);
+    for (const [y, r] of prof) ctx.lineTo(cx - r, 48 + y);
+    for (let k = prof.length - 1; k >= 0; k--) ctx.lineTo(cx + prof[k][1], 48 + prof[k][0]);
+    ctx.closePath();
+    ctx.clip();
+    const bg = ctx.createLinearGradient(cx - 26, 0, cx + 26, 0);
+    bg.addColorStop(0, "#b9ae9b"); bg.addColorStop(0.35, "#f7f3ea"); bg.addColorStop(0.7, "#ddd3c2"); bg.addColorStop(1, "#8f8473");
+    ctx.fillStyle = bg; ctx.fillRect(cx - 30, 40, 60, 180);
+    mottle(ctx, rnd, cx - 30, 40, 60, 180, ["#cfc5b2", "#9c917f"], 30, [1, 4], [0.05, 0.15]);
+    ctx.restore();
+  }
+
+  // COLUMN (512,256 256x256): fluted gilt bronze, wrapped round the shaft
+  const cx0 = 512, cy0 = 256;
+  for (let k = 0; k < 16; k++) {
+    const x = cx0 + k * 16;
+    const fg = ctx.createLinearGradient(x, 0, x + 16, 0);
+    fg.addColorStop(0, "#7d5a22"); fg.addColorStop(0.3, "#e8c878"); fg.addColorStop(0.55, "#c79a45"); fg.addColorStop(1, "#6a4a1a");
+    ctx.fillStyle = fg; ctx.fillRect(x, cy0, 16, 256);
+  }
+  mottle(ctx, rnd, cx0, cy0, 256, 256, ["#5a3f15", "#f3dc9a"], 120, [1, 4], [0.06, 0.16]);
+
+  // MARBLE (768,256 256x256)
+  marble(768, 256, 256, 256);
+
+  // FRESCO (0,384 512x512): frieze, red field with a gilt-framed panel and a
+  // painted candelabrum, black dado
+  const fy = 384;
+  ctx.fillStyle = "#8a2316"; ctx.fillRect(0, fy, 512, 512);
+  mottle(ctx, rnd, 0, fy, 512, 512, ["#6e1a10", "#a5412c", "#7c2015"], 900, [3, 18], [0.06, 0.18]);
+  ctx.fillStyle = "#1c1612"; ctx.fillRect(0, fy, 512, 46);
+  ctx.fillStyle = "#c9a052";
+  for (let x = 12; x < 512; x += 40) { ctx.beginPath(); ctx.arc(x, fy + 23, 7, 0, 6.283); ctx.fill(); }
+  ctx.fillRect(0, fy + 44, 512, 4);
+  ctx.strokeStyle = "#e0bd68"; ctx.lineWidth = 6; ctx.strokeRect(70, fy + 86, 372, 250);
+  ctx.lineWidth = 2; ctx.strokeRect(84, fy + 100, 344, 222);
+  ctx.fillStyle = "#e0bd68"; ctx.fillRect(252, fy + 130, 8, 170);                 // candelabrum
+  ctx.beginPath(); ctx.ellipse(256, fy + 130, 30, 8, 0, 0, 6.283); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(256, fy + 300, 22, 7, 0, 0, 6.283); ctx.fill();
+  ctx.fillStyle = "#151110"; ctx.fillRect(0, fy + 380, 512, 132);
+  mottle(ctx, rnd, 0, fy + 380, 512, 132, ["#2e2520", "#0b0908"], 300, [2, 10], [0.08, 0.2]);
+  ctx.fillStyle = "#c9a052"; ctx.fillRect(0, fy + 378, 512, 4);
+
+  return tex(c, { repeat: false });
 }

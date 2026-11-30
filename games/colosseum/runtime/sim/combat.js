@@ -1221,7 +1221,12 @@ export class Combat {
         // THE DISARM: sometimes the breaking blow tears the blade loose. It
         // lands a stride or two away and the fighter cannot strike until he
         // stands over it again — the scramble is the drama.
-        if (!target.isBeast && !target.disarmed && this.rng() < FEEL.disarmChance) {
+        // (Not from a teacher: the man who pulls his blows does not tear a
+        // student's sword away either. A beginner without a blade has no verb
+        // left but walking, in the one bout that exists to teach the others —
+        // measured, a disarmed persona circled the tutor until the referee's
+        // clock ran out.)
+        if (!target.isBeast && !target.disarmed && !attacker._pullsBlows && this.rng() < FEEL.disarmChance) {
           const a = this.rng() * Math.PI * 2;
           const fly = FEEL.disarmFlyMin + this.rng() * (FEEL.disarmFlyMax - FEEL.disarmFlyMin);
           const c2 = clampToEllipse(target.x + Math.sin(a) * fly, target.z + Math.cos(a) * fly,

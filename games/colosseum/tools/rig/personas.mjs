@@ -49,9 +49,17 @@
 //
 //   masher   NO CHANGE. "Walks straight in, attacks whenever able": it never
 //            consulted a range.
-//   audit    1. "in range" for its attack: the distance its light lands from
-//               (strike range x 0.92 + the 0.55 m step = 1.88 m with a
-//               gladius), was reach + 0.15 m (1.50 m).
+//   audit    1. "in range" for its attack: inside the ground fan the game
+//               draws for its blow + 0.15 m. The fan is the blow's strike
+//               range, which W04 made reach x 1.07, so 1.59 m with a gladius;
+//               it was reach + 0.15 m (1.50 m) when the fan was the reach.
+//               (FIRST TRIED: the furthest distance a light can land from,
+//               1.88 m. Measured over 40 seeds that made the bot whiff 16-18%
+//               of its blows (was 2-6%) and the novice 30-39% (was 9%): a
+//               400 ms-old picture of a moving man is not good enough to
+//               strike from the last centimetre of the step, and every whiff
+//               is punished. That is a skilled player's range and it is the
+//               duelist's below, not a beginner's.)
 //            2. "too close, circle instead of walking in": kept at the same
 //               ratio to the lunge's stopping distance (x 0.85/0.80), 1.41 m;
 //               the old reach x 0.85 (1.15 m) is inside the 1.30 m rest floor
@@ -59,7 +67,7 @@
 //            3. its dodge key now performs the quick-step (no code change).
 //            Its thresholds, draw order and 260 ms attack gap are untouched.
 //            (tools/rig/bot.js, the in-browser original, is NOT changed here.)
-//   novice   1. attacks from the distance its light lands from (as audit 1).
+//   novice   1. attacks from inside the fan + 0.15 m (as audit 1): 1.59 m.
 //            2. stops walking in at the same ratio to the lunge stop as before
 //               (x 0.90/0.80): 1.49 m, was reach x 0.9 (1.22 m, now inside
 //               the rest floor).
@@ -72,6 +80,15 @@
 //               was reach + 0.20 m.
 //            3. the side-step against a thrust is the real quick-step now
 //               (same key, same timing; the VERB-PROXY tag is dropped).
+//            5. "takes guaranteed punishes": an opponent's recovery counts as
+//               an opening only when his blow touched nothing (a whiff), plus
+//               a stagger and the duelist's own parry or block as before.
+//               It used to punish EVERY recovery, which under the old rules
+//               was a free hit; since W04 a man covers again 0.25 s into the
+//               recovery of a blow that landed or was blocked, so those
+//               "punishes" were swings into a raised guard that kept the pair
+//               in each other's faces (33-42% of the idle samples against
+//               veteranus-and-up opponents were at the 1.3 m floor).
 //            4. "breaks off below 30% stamina" to measure + 0.4 m (the spec's
 //               BREAK distance, 2.49 m v a gladius), was measure + 1.0 m:
 //               with measure itself now outside his threat range the old
@@ -175,7 +192,7 @@ function attackLine(pad, self, tx, tz, line, obs) {
 /** What a person can read off the screen about a fighter at this moment. */
 function snapshot(f, obs) {
   return {
-    at: obs.now,
+    at: obs.now, id: f.id,
     x: f.x, z: f.z, alive: f.alive,
     phase: f.phase, phaseT: f.phaseT,
     line: f.attackDir || null,                       // the threat glyph
@@ -260,9 +277,9 @@ function audit(seed, rules) {
       for (const x of foes) { const d = Math.hypot(x.x - p.x, x.z - p.z); if (d < bd) { bd = d; f = x; } }
       const reach = (p.weapon && p.weapon.reach) || 1.3;
       const kind = p.weapon ? p.weapon.kind : "sword";
-      // W04 rules: in range = where the light lands from; too close = the
-      // old 0.85/0.80 ratio to the lunge's stopping distance (see the header).
-      const inRange = w04 ? bd < landsFrom(reach, kind) : bd < reach + 0.15;
+      // W04 rules: in range = inside the fan + 0.15 m; too close = the old
+      // 0.85/0.80 ratio to the lunge's stopping distance (see the header).
+      const inRange = w04 ? bd < strikeOf(reach, kind) + 0.15 : bd < reach + 0.15;
       const tooClose = w04 ? bd < stopOf(reach, kind) * (0.85 / 0.80) : bd < reach * 0.85;
       let wx = (f.x - p.x) / (bd || 1), wz = (f.z - p.z) / (bd || 1);
       if (rnd() < 0.012) B.strafe = -B.strafe;
@@ -388,10 +405,10 @@ function novice(seed, rules) {
       }
       pad.hold("ShiftLeft", false);
       const kind = p.weapon ? p.weapon.kind : "sword";
-      // W04 rules: he swings from where his light lands and stops walking in
-      // at the old 0.90/0.80 ratio to the lunge's stopping distance.
+      // W04 rules: he swings when the man is inside the fan + 0.15 m and
+      // stops walking in at the old 0.90/0.80 ratio to the lunge's stop.
       const walkTo = w04 ? stopOf(reach, kind) * (0.90 / 0.80) : reach * 0.9;
-      const hitFrom = w04 ? landsFrom(reach, kind) : reach + 0.15;
+      const hitFrom = w04 ? strikeOf(reach, kind) + 0.15 : reach + 0.15;
       if (pd > walkTo) {
         const [wx, wz] = bearingVec(p, pf.x, pf.z, 0);
         steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
@@ -417,7 +434,7 @@ function duelist(seed, rules) {
   const S = {
     latched: -1, def: null, defSeq: -1, defLine: null, defUntil: -1, parryAt: 0, stepAt: 0,
     seenLines: {}, side: rnd() < 0.5 ? 1 : -1, sideFlip: 0,
-    mode: "measure", nextEntry: 600, swingAt: -1e9, punishUntil: -1,
+    mode: "measure", nextEntry: 600, swingAt: -1e9, punishUntil: -1, foeTouched: true,
   };
   return {
     observe(obs) { const n = nearestFoe(obs.self, obs.foes); per.record(obs, n ? n.f : null); },
@@ -434,6 +451,11 @@ function duelist(seed, rules) {
       // ours opens a punish window.
       for (const e of seen.events) {
         if ((e.type === "parry" || e.type === "block") && e.target === p.id) S.punishUntil = obs.now + 600;
+        // Did the opponent's current blow touch anything (a body, a guard, a
+        // blade)? If his recovery follows a blow that touched nothing, he whiffed.
+        if (e.type === "swing" && e.id === pf.id) S.foeTouched = false;
+        if ((e.type === "hit" || e.type === "block" || e.type === "parry") && e.attacker === pf.id) S.foeTouched = true;
+        if (e.type === "clash" && (e.a === pf.id || e.b === pf.id)) S.foeTouched = true;
       }
 
       // --- defence: one latched reaction per perceived swing -----------------
@@ -507,7 +529,14 @@ function duelist(seed, rules) {
       // --- punishes -------------------------------------------------------------
       const kind = p.weapon ? p.weapon.kind : "sword";
       const canHit = p.canAttack() && pd < (w04 ? landsFrom(reach, kind) + 0.05 : reach + 0.2);
-      if (canHit && (obs.now < S.punishUntil || pf.phase === "recover" || pf.phase === "stagger")) {
+      // "Takes guaranteed punishes." Before W04 any recovery was one: the
+      // whole of it could be hit by a faster swing. Under the W04 rules a man
+      // can cover again 0.25 s into the recovery of a light that touched
+      // something, so the openings are the ones spec 4.5 lists: his whiff
+      // (committed 0.15 s longer), a stagger, and our own parry or block.
+      const opening = obs.now < S.punishUntil || pf.phase === "stagger" ||
+        (pf.phase === "recover" && (w04 ? S.foeTouched === false : true));
+      if (canHit && opening) {
         attack(openLine());
         S.punishUntil = -1; S.mode = "out"; S.nextEntry = obs.now + 900 + rnd() * 700;
         this.notes.push({ t: obs.now, msg: "punish" });

@@ -1,6 +1,12 @@
 // W04 finishing pass: the whole ruler in one run, with a scorecard.
 //
-//   node tools/rig/w04b_score.mjs [--tag=name] [--personas=old] [--seeds=40] [--quiet]
+//   node tools/rig/w04b_score.mjs [--tag=name] [--personas=old] [--seeds=40] [--quiet] [--brief]
+//        [--set=RANK.tiro.riposte=0.4,RHYTHM.breakBase=1.2,...]
+// --set tries a value WITHOUT editing the game: it overwrites fields of the
+// tables ai.js exports (RANK, RHYTHM, SKILL, STYLE) and combat.js / weapons.js
+// export (FEEL, MEASURE, FOOTWORK, STAMINA) inside the worker threads only.
+// It is for sweeps while tuning; a number is real only once it is in the source
+// and the run is repeated without --set. The scorecard prints what was set.
 //
 // Runs, in parallel worker threads (the fights are independent and each is
 // deterministic, so the order they run in cannot change a number):
@@ -33,7 +39,24 @@ if (!isMainThread) {
   const { Match, STATE } = await import("../../runtime/sim/match.js");
   const { Inventory } = await import("../../runtime/sim/inventory.js");
   const { LADDER } = await import("../../runtime/data/roster.js");
-  const { Brain } = await import("../../runtime/sim/ai.js");
+  const aiMod = await import("../../runtime/sim/ai.js");
+  const { Brain } = aiMod;
+  {
+    const combatMod = await import("../../runtime/sim/combat.js");
+    const weaponsMod = await import("../../runtime/data/weapons.js");
+    const tables = { HOLD: aiMod.HOLD, RANK: aiMod.RANK, RHYTHM: aiMod.RHYTHM, SKILL: aiMod.SKILL, STYLE: aiMod.STYLE, FEEL: combatMod.FEEL,
+      MEASURE: weaponsMod.MEASURE, FOOTWORK: weaponsMod.FOOTWORK, STAMINA: weaponsMod.STAMINA, MOVE_CLASSES: weaponsMod.MOVE_CLASSES, WEAPONS: weaponsMod.WEAPONS };
+    for (const kv of (workerData && workerData.set) || []) {
+      const [path_, val] = kv.split("=");
+      const keys = path_.split(".");
+      let o = tables[keys[0]];
+      if (!o) throw new Error(`--set: no table ${keys[0]}`);
+      for (const k of keys.slice(1, -1)) { o = o[k]; if (o === undefined) throw new Error(`--set: bad path ${path_}`); }
+      const last = keys[keys.length - 1];
+      if (!(last in o)) throw new Error(`--set: ${path_} does not exist`);
+      o[last] = Number(val);
+    }
+  }
   const beast = (id, seed) => {
     const def = LADDER.find((d) => d.id === id);
     const inv = new Inventory();
@@ -74,6 +97,7 @@ if (!isMainThread) {
   const seeds = +arg("seeds", 40);
   const rules = arg("personas") === "old" ? "pre_w04" : "w04";
   const tag = String(arg("tag", "now"));
+  const sets = arg("set") && arg("set") !== true ? String(arg("set")).split(",") : [];
   const { aggregate, printTables, AI_PAIRS } = await import("../probe_duel.mjs");
 
   const tasks = [];
@@ -87,7 +111,7 @@ if (!isMainThread) {
     const n = Math.max(1, Math.min(os.cpus().length - 2, 12, tasks.length));
     const feed = (w) => { if (next < tasks.length) { live++; w.postMessage(tasks[next++]); } else w.terminate(); };
     for (let i = 0; i < n; i++) {
-      const w = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2) });
+      const w = new Worker(fileURLToPath(import.meta.url), { argv: process.argv.slice(2), workerData: { set: sets } });
       w.on("message", ({ task, out }) => { results.set(JSON.stringify(task), out); live--; feed(w); if (results.size === tasks.length) resolve(); });
       w.on("error", reject);
       feed(w);
@@ -122,7 +146,7 @@ if (!isMainThread) {
   const ref = (p, b) => A(p, b).ends.referee || 0;
   const L = [];
   const line = (okay, s) => L.push(`  ${okay ? "ok  " : "MISS"} ${s}`);
-  L.push(`\nSCORECARD (${rules === "w04" ? "upgraded" : "OLD"} personas, ${seeds} seeds; "pre" = the pre-W04 baseline file)`);
+  L.push(`\nSCORECARD (${rules === "w04" ? "upgraded" : "OLD"} personas, ${seeds} seeds; "pre" = the pre-W04 baseline file)${sets.length ? "  *** TRIAL VALUES, NOT IN THE SOURCE: " + sets.join(", ") + " ***" : ""}`);
   L.push(" B  the tutorial is safe");
   for (const p of ["masher", "audit", "novice"]) {
     const rs = recsOf(all, p, "t1");
@@ -158,6 +182,13 @@ if (!isMainThread) {
   for (const b of BEASTS) { const w = beasts[b].filter((r) => r.won).length; line(Math.abs(w - preBeast[b]) <= 1, `${b} ${w}/30 (pre ${preBeast[b]})`); }
   L.push(" other rows (not criteria): " + ["turtle", "kiter", "duelist"].map((p) => `${p} ` + BOUTS.map((b) => `${b} ${W(p, b)}(${W0(p, b)})`).join(" ")).join("  |  "));
   L.push(`\n  wrote ${path.relative(process.cwd(), file)}  (${((Date.now() - t0) / 1000).toFixed(1)} s wall)`);
+  if (arg("brief")) {
+    const wl = (p) => BOUTS.map((b) => `${b} ${W(p, b)}(${W0(p, b)})`).join(" ");
+    const w3 = BOUTS.map((b) => `${b} ${Math.round(A("novice", b).worst3s.P.median * 100)}(${Math.round(A0("novice", b).worst3s.P.median * 100)})`).join(" ");
+    console.log(`${sets.join(",") || "source"} [${rules}]\n  novice ${wl("novice")}\n  masher ${wl("masher")}\n  audit  ${wl("audit")}\n  duelist ${wl("duelist")}\n  novice w3 median ${w3}\n  t1 referee m/a/n ${ref("masher", "t1")}/${ref("audit", "t1")}/${ref("novice", "t1")}` +
+      `  duelist band ${BOUTS.map((b) => Math.round(A("duelist", b).distIdle.share18to27 * 100)).join(" ")} ref ${BOUTS.map((b) => A("duelist", b).ends.referee || 0).join(" ")}\n  ai band ${ai.map((c) => Math.round(c.distIdle.share18to27 * 100)).join(" ")} ref ${ai.map((c) => c.ends.referee || 0).join(" ")}  beasts ${BEASTS.map((b) => beasts[b].filter((r) => r.won).length).join(" ")} (10 9 8 0)`);
+    process.exit(0);
+  }
   console.log(L.join("\n"));
   process.exit(0);
 }

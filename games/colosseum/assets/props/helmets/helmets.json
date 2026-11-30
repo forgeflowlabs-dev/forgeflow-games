@@ -37,12 +37,14 @@
     "inner_width_m": 0.2415,
     "inner_depth_m": 0.3021,
     "open_rays_at_origin": 0
-   }
+   },
+   "made_with": "blender-rebuild of the galea",
+   "regenerate_with_meshy": false
   },
   "provocator": {
    "file": "assets/props/helmets/provocator.glb",
-   "triangles": 2954,
-   "kb": 133.4,
+   "triangles": 2978,
+   "kb": 150.2,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_helmets.py",
    "regenerate_with_meshy": true,
@@ -59,25 +61,235 @@
    "bbox_m": {
     "min": [
      -0.1643,
-     -0.216,
-     -0.2284
+     -0.2109,
+     -0.2286
     ],
     "max": [
      0.1643,
-     0.133,
-     0.2072
+     0.1381,
+     0.2069
     ]
    },
    "cavity": {
     "scale_check": 0.9752,
     "origin_offset_m": [
      -0.0,
-     -0.0052,
-     0.0002
+     -0.0,
+     -0.0
     ],
     "apex_above_origin_m": 0.1179,
     "inner_width_m": 0.2482,
     "inner_depth_m": 0.2951,
+    "open_rays_at_origin": 0
+   }
+  },
+  "secutor": {
+   "file": "assets/props/helmets/secutor.glb",
+   "triangles": 2600,
+   "kb": 91.3,
+   "made_with": "blender-procedural",
+   "generator": "tools/cast/model_helmets.py",
+   "regenerate_with_meshy": true,
+   "source": "procedural (tools/cast/model_helmets.py)",
+   "metal": "iron",
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "metal_rough_map": "metallicRoughnessTexture 512 (G roughness, B metal)",
+   "textures": {
+    "baseColor": 512,
+    "normal": 512,
+    "metallicRoughness": 512
+   },
+   "bbox_m": {
+    "min": [
+     -0.1413,
+     -0.2549,
+     -0.2116
+    ],
+    "max": [
+     0.1413,
+     0.1614,
+     0.1895
+    ]
+   },
+   "cavity": {
+    "scale_check": 0.9754,
+    "origin_offset_m": [
+     -0.0,
+     0.0,
+     -0.0
+    ],
+    "apex_above_origin_m": 0.1179,
+    "inner_width_m": 0.2481,
+    "inner_depth_m": 0.3382,
+    "open_rays_at_origin": 0
+   }
+  },
+  "eques": {
+   "file": "assets/props/helmets/eques.glb",
+   "triangles": 2298,
+   "kb": 130.0,
+   "made_with": "blender-procedural",
+   "generator": "tools/cast/model_helmets.py",
+   "regenerate_with_meshy": true,
+   "source": "procedural (tools/cast/model_helmets.py)",
+   "metal": "bronze",
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "metal_rough_map": "metallicRoughnessTexture 512 (G roughness, B metal)",
+   "textures": {
+    "baseColor": 512,
+    "normal": 512,
+    "metallicRoughness": 512
+   },
+   "bbox_m": {
+    "min": [
+     -0.2222,
+     -0.219,
+     -0.1724
+    ],
+    "max": [
+     0.18,
+     0.3451,
+     0.21
+    ]
+   },
+   "cavity": {
+    "scale_check": 0.978,
+    "origin_offset_m": [
+     -0.0,
+     -0.0,
+     -0.0
+    ],
+    "apex_above_origin_m": 0.1176,
+    "inner_width_m": 0.2474,
+    "inner_depth_m": 0.2989,
+    "open_rays_at_origin": 0
+   }
+  },
+  "thraex": {
+   "file": "assets/props/helmets/thraex.glb",
+   "triangles": 3465,
+   "kb": 131.4,
+   "made_with": "blender-procedural",
+   "generator": "tools/cast/model_helmets.py",
+   "regenerate_with_meshy": true,
+   "source": "procedural (tools/cast/model_helmets.py)",
+   "metal": "bronze",
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "metal_rough_map": "metallicRoughnessTexture 512 (G roughness, B metal)",
+   "textures": {
+    "baseColor": 512,
+    "normal": 512,
+    "metallicRoughness": 512
+   },
+   "bbox_m": {
+    "min": [
+     -0.1778,
+     -0.2192,
+     -0.2235
+    ],
+    "max": [
+     0.1778,
+     0.231,
+     0.2986
+    ]
+   },
+   "cavity": {
+    "scale_check": 0.9789,
+    "origin_offset_m": [
+     -0.0,
+     -0.0,
+     -0.0
+    ],
+    "apex_above_origin_m": 0.1175,
+    "inner_width_m": 0.2472,
+    "inner_depth_m": 0.2984,
+    "open_rays_at_origin": 0
+   }
+  },
+  "crupellarius": {
+   "file": "assets/props/helmets/crupellarius.glb",
+   "triangles": 2836,
+   "kb": 114.8,
+   "made_with": "blender-procedural",
+   "generator": "tools/cast/model_helmets.py",
+   "regenerate_with_meshy": true,
+   "source": "procedural (tools/cast/model_helmets.py)",
+   "metal": "iron",
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "metal_rough_map": "metallicRoughnessTexture 512 (G roughness, B metal)",
+   "textures": {
+    "baseColor": 512,
+    "normal": 512,
+    "metallicRoughness": 512
+   },
+   "bbox_m": {
+    "min": [
+     -0.1557,
+     -0.3182,
+     -0.2203
+    ],
+    "max": [
+     0.1557,
+     0.1474,
+     0.2047
+    ]
+   },
+   "cavity": {
+    "scale_check": 0.9021,
+    "origin_offset_m": [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    "apex_above_origin_m": 0.1275,
+    "inner_width_m": 0.2683,
+    "inner_depth_m": 0.3618,
+    "open_rays_at_origin": 0
+   }
+  },
+  "hoplomachus": {
+   "file": "assets/props/helmets/hoplomachus.glb",
+   "triangles": 3080,
+   "kb": 153.6,
+   "made_with": "blender-procedural",
+   "generator": "tools/cast/model_helmets.py",
+   "regenerate_with_meshy": true,
+   "source": "procedural (tools/cast/model_helmets.py)",
+   "metal": "bronze",
+   "metallic": 1.0,
+   "roughness": 1.0,
+   "metal_rough_map": "metallicRoughnessTexture 512 (G roughness, B metal)",
+   "textures": {
+    "baseColor": 512,
+    "normal": 512,
+    "metallicRoughness": 512
+   },
+   "bbox_m": {
+    "min": [
+     -0.1703,
+     -0.2149,
+     -0.2016
+    ],
+    "max": [
+     0.1703,
+     0.4,
+     0.2108
+    ]
+   },
+   "cavity": {
+    "scale_check": 0.975,
+    "origin_offset_m": [
+     0.0,
+     0.0,
+     -0.0
+    ],
+    "apex_above_origin_m": 0.1179,
+    "inner_width_m": 0.2482,
+    "inner_depth_m": 0.2961,
     "open_rays_at_origin": 0
    }
   }
@@ -297,7 +509,236 @@
     "cz": 0.0141,
     "n_head_verts": 1267
    },
-   "status": "pending: helmet not built"
+   "status": "pending: helmet not built",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     0.00129,
+     0.14887,
+     0.03023
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 0.7817
+   },
+   "world_bind": {
+    "origin_m": [
+     0.0013,
+     1.7404,
+     0.0141
+    ],
+    "scale": 0.7817
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.5354,
+    "y_above_m": 1.7185,
+    "y_above_crown_offset_m": -0.11,
+    "triangles_above": 543,
+    "runs_above": [
+     [
+      1072,
+      1
+     ],
+     [
+      1590,
+      2
+     ],
+     [
+      1883,
+      3
+     ],
+     [
+      1887,
+      1
+     ],
+     [
+      1902,
+      34
+     ],
+     [
+      2493,
+      3
+     ],
+     [
+      2639,
+      1
+     ],
+     [
+      3747,
+      3
+     ],
+     [
+      4246,
+      9
+     ],
+     [
+      4743,
+      1
+     ],
+     [
+      5346,
+      1
+     ],
+     [
+      7405,
+      1
+     ],
+     [
+      7938,
+      27
+     ],
+     [
+      8030,
+      74
+     ],
+     [
+      8201,
+      3
+     ],
+     [
+      8263,
+      2
+     ],
+     [
+      8266,
+      15
+     ],
+     [
+      8341,
+      3
+     ],
+     [
+      8439,
+      1
+     ],
+     [
+      8508,
+      1
+     ],
+     [
+      8614,
+      17
+     ],
+     [
+      8697,
+      2
+     ],
+     [
+      8853,
+      1
+     ],
+     [
+      8914,
+      1
+     ],
+     [
+      9276,
+      6
+     ],
+     [
+      9367,
+      1
+     ],
+     [
+      9604,
+      1
+     ],
+     [
+      9721,
+      23
+     ],
+     [
+      9756,
+      16
+     ],
+     [
+      9829,
+      39
+     ],
+     [
+      9882,
+      60
+     ],
+     [
+      9943,
+      4
+     ],
+     [
+      10008,
+      18
+     ],
+     [
+      10874,
+      2
+     ],
+     [
+      11637,
+      1
+     ],
+     [
+      11640,
+      3
+     ],
+     [
+      11649,
+      2
+     ],
+     [
+      11652,
+      13
+     ],
+     [
+      11702,
+      95
+     ],
+     [
+      11966,
+      5
+     ],
+     [
+      11975,
+      1
+     ],
+     [
+      11978,
+      6
+     ],
+     [
+      11986,
+      25
+     ],
+     [
+      12016,
+      7
+     ],
+     [
+      19279,
+      5
+     ],
+     [
+      19317,
+      3
+     ]
+    ],
+    "triangles_poke": 0,
+    "runs_poke": [],
+    "body_vertices": 21659,
+    "body_triangles": 19840
+   },
+   "poke": {
+    "visible_verts": 754,
+    "visible_poking": 0,
+    "hidden_verts": 513,
+    "hidden_poking": 104
+   },
+   "visible_pokers": null
   },
   "thraex": {
    "helmet": "thraex",
@@ -311,7 +752,136 @@
     "cz": 0.0423,
     "n_head_verts": 919
    },
-   "status": "pending: helmet not built"
+   "status": "pending: helmet not built",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     -0.00275,
+     0.16564,
+     0.04452
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     -0.0,
+     1.0
+    ],
+    "scale": 0.76021
+   },
+   "world_bind": {
+    "origin_m": [
+     -0.0028,
+     1.7041,
+     0.0423
+    ],
+    "scale": 0.76021
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.5135,
+    "y_above_m": 1.7044,
+    "y_above_crown_offset_m": -0.085,
+    "triangles_above": 212,
+    "runs_above": [
+     [
+      2278,
+      1
+     ],
+     [
+      2303,
+      1
+     ],
+     [
+      2330,
+      2
+     ],
+     [
+      2352,
+      16
+     ],
+     [
+      2442,
+      16
+     ],
+     [
+      3348,
+      2
+     ],
+     [
+      3690,
+      1
+     ],
+     [
+      3692,
+      1
+     ],
+     [
+      7851,
+      1
+     ],
+     [
+      7912,
+      2
+     ],
+     [
+      7955,
+      10
+     ],
+     [
+      8026,
+      22
+     ],
+     [
+      8266,
+      1
+     ],
+     [
+      8447,
+      1
+     ],
+     [
+      8684,
+      68
+     ],
+     [
+      9147,
+      2
+     ],
+     [
+      9197,
+      12
+     ],
+     [
+      9210,
+      3
+     ],
+     [
+      9309,
+      25
+     ],
+     [
+      19293,
+      10
+     ],
+     [
+      19341,
+      15
+     ]
+    ],
+    "triangles_poke": 0,
+    "runs_poke": [],
+    "body_vertices": 20847,
+    "body_triangles": 20447
+   },
+   "poke": {
+    "visible_verts": 728,
+    "visible_poking": 0,
+    "hidden_verts": 191,
+    "hidden_poking": 0
+   },
+   "visible_pokers": null
   },
   "hoplomachus": {
    "helmet": "hoplomachus",
@@ -325,7 +895,116 @@
     "cz": 0.0082,
     "n_head_verts": 818
    },
-   "status": "pending: helmet not built"
+   "status": "pending: helmet not built",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     0.00022,
+     0.11299,
+     0.02164
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     -0.0,
+     1.0
+    ],
+    "scale": 0.75913
+   },
+   "world_bind": {
+    "origin_m": [
+     0.0002,
+     1.6691,
+     0.0082
+    ],
+    "scale": 0.75913
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.4952,
+    "y_above_m": 1.6696,
+    "y_above_crown_offset_m": -0.085,
+    "triangles_above": 234,
+    "runs_above": [
+     [
+      1161,
+      1
+     ],
+     [
+      1356,
+      1
+     ],
+     [
+      5834,
+      5
+     ],
+     [
+      5897,
+      16
+     ],
+     [
+      5969,
+      21
+     ],
+     [
+      6113,
+      2
+     ],
+     [
+      6134,
+      13
+     ],
+     [
+      6219,
+      21
+     ],
+     [
+      10961,
+      1
+     ],
+     [
+      11178,
+      100
+     ],
+     [
+      12428,
+      3
+     ],
+     [
+      12453,
+      9
+     ],
+     [
+      12514,
+      17
+     ],
+     [
+      18426,
+      1
+     ],
+     [
+      18439,
+      7
+     ],
+     [
+      18474,
+      16
+     ]
+    ],
+    "triangles_poke": 0,
+    "runs_poke": [],
+    "body_vertices": 20804,
+    "body_triangles": 20377
+   },
+   "poke": {
+    "visible_verts": 634,
+    "visible_poking": 0,
+    "hidden_verts": 184,
+    "hidden_poking": 0
+   },
+   "visible_pokers": null
   },
   "provocator": {
    "helmet": "provocator",
@@ -368,9 +1047,9 @@
     "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
     "head_weight_min": 0.5,
     "neck_y_m": 1.5223,
-    "y_above_m": 1.6789,
-    "y_above_crown_offset_m": -0.09,
-    "triangles_above": 228,
+    "y_above_m": 1.6839,
+    "y_above_crown_offset_m": -0.085,
+    "triangles_above": 219,
     "runs_above": [
      [
       2216,
@@ -385,8 +1064,8 @@
       4
      ],
      [
-      3057,
-      13
+      3060,
+      10
      ],
      [
       3071,
@@ -418,7 +1097,7 @@
      ],
      [
       8137,
-      18
+      17
      ],
      [
       8540,
@@ -437,16 +1116,12 @@
       23
      ],
      [
-      9197,
-      20
+      9198,
+      18
      ],
      [
       9235,
       8
-     ],
-     [
-      9254,
-      3
      ]
     ],
     "triangles_poke": 0,
@@ -455,9 +1130,9 @@
     "body_triangles": 20612
    },
    "poke": {
-    "visible_verts": 632,
+    "visible_verts": 636,
     "visible_poking": 0,
-    "hidden_verts": 185,
+    "hidden_verts": 181,
     "hidden_poking": 0
    },
    "visible_pokers": null
@@ -474,7 +1149,166 @@
     "cz": 0.0203,
     "n_head_verts": 1010
    },
-   "status": "pending: helmet not built"
+   "status": "pending: helmet not built",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     -0.00043,
+     0.11327,
+     0.02798
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 0.75466
+   },
+   "world_bind": {
+    "origin_m": [
+     -0.0004,
+     1.6606,
+     0.0203
+    ],
+    "scale": 0.75466
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.4825,
+    "y_above_m": 1.6503,
+    "y_above_crown_offset_m": -0.095,
+    "triangles_above": 340,
+    "runs_above": [
+     [
+      1754,
+      2
+     ],
+     [
+      3027,
+      3
+     ],
+     [
+      3121,
+      1
+     ],
+     [
+      3172,
+      1
+     ],
+     [
+      3470,
+      21
+     ],
+     [
+      3508,
+      27
+     ],
+     [
+      3645,
+      3
+     ],
+     [
+      3651,
+      1
+     ],
+     [
+      5199,
+      1
+     ],
+     [
+      8703,
+      2
+     ],
+     [
+      8707,
+      20
+     ],
+     [
+      8739,
+      25
+     ],
+     [
+      8765,
+      2
+     ],
+     [
+      8850,
+      36
+     ],
+     [
+      9110,
+      130
+     ],
+     [
+      9979,
+      11
+     ],
+     [
+      10549,
+      20
+     ],
+     [
+      10607,
+      26
+     ],
+     [
+      10636,
+      8
+     ]
+    ],
+    "triangles_poke": 114,
+    "runs_poke": [
+     [
+      6712,
+      9
+     ],
+     [
+      8700,
+      3
+     ],
+     [
+      8705,
+      2
+     ],
+     [
+      8727,
+      12
+     ],
+     [
+      8764,
+      1
+     ],
+     [
+      8767,
+      83
+     ],
+     [
+      8886,
+      4
+     ]
+    ],
+    "body_vertices": 21303,
+    "body_triangles": 20255
+   },
+   "poke": {
+    "visible_verts": 749,
+    "visible_poking": 2,
+    "hidden_verts": 261,
+    "hidden_poking": 0
+   },
+   "visible_pokers": {
+    "n": 2,
+    "y_range_below_crown_m": [
+     -0.098,
+     -0.098
+    ],
+    "front_share": 0.0,
+    "triangles_hidden": 114,
+    "verts_still_visible_outside": 0
+   }
   },
   "crupellarius": {
    "helmet": "crupellarius",
@@ -488,7 +1322,824 @@
     "cz": 0.0206,
     "n_head_verts": 2564
    },
-   "status": "pending: helmet not built"
+   "status": "pending: helmet not built",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     -0.00023,
+     0.11926,
+     0.04178
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 0.83682
+   },
+   "world_bind": {
+    "origin_m": [
+     -0.0002,
+     1.755,
+     0.0206
+    ],
+    "scale": 0.83682
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.5975,
+    "y_above_m": 1.7377,
+    "y_above_crown_offset_m": -0.12,
+    "triangles_above": 310,
+    "runs_above": [
+     [
+      651,
+      2
+     ],
+     [
+      886,
+      4
+     ],
+     [
+      1280,
+      2
+     ],
+     [
+      1285,
+      1
+     ],
+     [
+      1431,
+      1
+     ],
+     [
+      1589,
+      1
+     ],
+     [
+      1912,
+      10
+     ],
+     [
+      2073,
+      5
+     ],
+     [
+      2083,
+      3
+     ],
+     [
+      2101,
+      1
+     ],
+     [
+      2219,
+      1
+     ],
+     [
+      2224,
+      1
+     ],
+     [
+      2685,
+      6
+     ],
+     [
+      2718,
+      40
+     ],
+     [
+      2763,
+      1
+     ],
+     [
+      2765,
+      13
+     ],
+     [
+      2779,
+      2
+     ],
+     [
+      3721,
+      2
+     ],
+     [
+      4723,
+      1
+     ],
+     [
+      6551,
+      1
+     ],
+     [
+      7132,
+      1
+     ],
+     [
+      8101,
+      1
+     ],
+     [
+      8866,
+      1
+     ],
+     [
+      9756,
+      1
+     ],
+     [
+      9823,
+      87
+     ],
+     [
+      10238,
+      5
+     ],
+     [
+      10244,
+      1
+     ],
+     [
+      10256,
+      8
+     ],
+     [
+      10312,
+      2
+     ],
+     [
+      10416,
+      34
+     ],
+     [
+      13137,
+      5
+     ],
+     [
+      13154,
+      15
+     ],
+     [
+      13192,
+      4
+     ],
+     [
+      13200,
+      23
+     ],
+     [
+      19766,
+      5
+     ],
+     [
+      19911,
+      19
+     ]
+    ],
+    "triangles_poke": 1157,
+    "runs_poke": [
+     [
+      4528,
+      4
+     ],
+     [
+      4632,
+      1
+     ],
+     [
+      4682,
+      2
+     ],
+     [
+      4726,
+      7
+     ],
+     [
+      4772,
+      6
+     ],
+     [
+      4875,
+      7
+     ],
+     [
+      4883,
+      8
+     ],
+     [
+      5016,
+      7
+     ],
+     [
+      5026,
+      5
+     ],
+     [
+      5039,
+      2
+     ],
+     [
+      5100,
+      1
+     ],
+     [
+      5227,
+      9
+     ],
+     [
+      5255,
+      8
+     ],
+     [
+      5265,
+      2
+     ],
+     [
+      5462,
+      3
+     ],
+     [
+      5466,
+      4
+     ],
+     [
+      5471,
+      9
+     ],
+     [
+      5588,
+      2
+     ],
+     [
+      5591,
+      3
+     ],
+     [
+      5595,
+      1
+     ],
+     [
+      5619,
+      2
+     ],
+     [
+      5644,
+      1
+     ],
+     [
+      6054,
+      16
+     ],
+     [
+      6076,
+      6
+     ],
+     [
+      6096,
+      1
+     ],
+     [
+      6185,
+      2
+     ],
+     [
+      6552,
+      8
+     ],
+     [
+      6652,
+      17
+     ],
+     [
+      6749,
+      16
+     ],
+     [
+      6890,
+      32
+     ],
+     [
+      6923,
+      1
+     ],
+     [
+      6925,
+      1
+     ],
+     [
+      6930,
+      3
+     ],
+     [
+      7022,
+      3
+     ],
+     [
+      7034,
+      2
+     ],
+     [
+      7037,
+      9
+     ],
+     [
+      7133,
+      16
+     ],
+     [
+      7247,
+      27
+     ],
+     [
+      7275,
+      1
+     ],
+     [
+      7363,
+      11
+     ],
+     [
+      7499,
+      31
+     ],
+     [
+      7654,
+      41
+     ],
+     [
+      8015,
+      16
+     ],
+     [
+      8102,
+      4
+     ],
+     [
+      8255,
+      5
+     ],
+     [
+      8310,
+      18
+     ],
+     [
+      8671,
+      6
+     ],
+     [
+      8867,
+      12
+     ],
+     [
+      9018,
+      10
+     ],
+     [
+      9106,
+      9
+     ],
+     [
+      9163,
+      22
+     ],
+     [
+      9231,
+      25
+     ],
+     [
+      9285,
+      12
+     ],
+     [
+      9361,
+      32
+     ],
+     [
+      9463,
+      16
+     ],
+     [
+      9517,
+      21
+     ],
+     [
+      9576,
+      10
+     ],
+     [
+      9651,
+      14
+     ],
+     [
+      9757,
+      17
+     ],
+     [
+      9775,
+      2
+     ],
+     [
+      9910,
+      11
+     ],
+     [
+      9922,
+      1
+     ],
+     [
+      10077,
+      11
+     ],
+     [
+      10206,
+      1
+     ],
+     [
+      10231,
+      7
+     ],
+     [
+      10243,
+      1
+     ],
+     [
+      10245,
+      11
+     ],
+     [
+      10264,
+      48
+     ],
+     [
+      10314,
+      102
+     ],
+     [
+      10450,
+      4
+     ],
+     [
+      10810,
+      8
+     ],
+     [
+      11031,
+      2
+     ],
+     [
+      11876,
+      7
+     ],
+     [
+      12942,
+      6
+     ],
+     [
+      13133,
+      4
+     ],
+     [
+      13142,
+      12
+     ],
+     [
+      13169,
+      23
+     ],
+     [
+      13196,
+      4
+     ],
+     [
+      13223,
+      88
+     ],
+     [
+      13312,
+      1
+     ],
+     [
+      13695,
+      2
+     ],
+     [
+      13859,
+      65
+     ],
+     [
+      14027,
+      5
+     ],
+     [
+      14563,
+      10
+     ],
+     [
+      14575,
+      51
+     ],
+     [
+      14631,
+      2
+     ],
+     [
+      14645,
+      13
+     ],
+     [
+      14659,
+      1
+     ],
+     [
+      15290,
+      3
+     ],
+     [
+      16294,
+      4
+     ],
+     [
+      16309,
+      3
+     ],
+     [
+      16313,
+      2
+     ],
+     [
+      16321,
+      4
+     ],
+     [
+      17754,
+      2
+     ],
+     [
+      17772,
+      3
+     ],
+     [
+      19728,
+      1
+     ],
+     [
+      19748,
+      3
+     ],
+     [
+      19752,
+      7
+     ],
+     [
+      19761,
+      3
+     ],
+     [
+      19778,
+      6
+     ],
+     [
+      19790,
+      5
+     ],
+     [
+      19818,
+      1
+     ],
+     [
+      19888,
+      3
+     ],
+     [
+      19895,
+      5
+     ],
+     [
+      19932,
+      4
+     ],
+     [
+      19937,
+      8
+     ]
+    ],
+    "body_vertices": 23274,
+    "body_triangles": 20300
+   },
+   "poke": {
+    "visible_verts": 2206,
+    "visible_poking": 1074,
+    "hidden_verts": 358,
+    "hidden_poking": 0
+   },
+   "visible_pokers": {
+    "n": 1317,
+    "y_range_below_crown_m": [
+     -0.246,
+     -0.155
+    ],
+    "front_share": 0.24,
+    "triangles_hidden": 1157,
+    "verts_still_visible_outside": 33
+   }
+  },
+  "scissor": {
+   "helmet": "secutor",
+   "proof_only": false,
+   "attach_bone": "mixamorigHead",
+   "local": {
+    "position": [
+     -0.00011,
+     0.12196,
+     0.03274
+    ],
+    "quaternion_xyzw": [
+     0.0,
+     -0.0,
+     0.0,
+     1.0
+    ],
+    "scale": 0.73048
+   },
+   "world_bind": {
+    "origin_m": [
+     -0.0001,
+     1.7312,
+     0.0152
+    ],
+    "scale": 0.73048
+   },
+   "head": {
+    "crown_y": 1.8133,
+    "top_y": 1.8133,
+    "hair_above_crown_m": 0.0,
+    "width": 0.1692,
+    "depth": 0.1772,
+    "cx": -0.0001,
+    "cz": 0.0152,
+    "n_head_verts": 790
+   },
+   "hide": {
+    "rule": "drop body triangles whose 3 vertices have Head weight >= 0.5 of their total weight, bind-pose y > neck_y_m, and bind-pose y > y_above_m (runs_above = that set); also drop runs_poke (hair/beard poking out through the shell)",
+    "head_weight_min": 0.5,
+    "neck_y_m": 1.5513,
+    "y_above_m": 1.7133,
+    "y_above_crown_offset_m": -0.1,
+    "triangles_above": 357,
+    "runs_above": [
+     [
+      2108,
+      1
+     ],
+     [
+      3172,
+      19
+     ],
+     [
+      3196,
+      27
+     ],
+     [
+      3252,
+      1
+     ],
+     [
+      3254,
+      2
+     ],
+     [
+      3257,
+      9
+     ],
+     [
+      3636,
+      1
+     ],
+     [
+      4844,
+      1
+     ],
+     [
+      5066,
+      3
+     ],
+     [
+      5137,
+      3
+     ],
+     [
+      5142,
+      1
+     ],
+     [
+      5247,
+      1
+     ],
+     [
+      6600,
+      1
+     ],
+     [
+      6683,
+      9
+     ],
+     [
+      7093,
+      8
+     ],
+     [
+      7102,
+      1
+     ],
+     [
+      7139,
+      1
+     ],
+     [
+      7467,
+      1
+     ],
+     [
+      7557,
+      1
+     ],
+     [
+      7622,
+      7
+     ],
+     [
+      7630,
+      2
+     ],
+     [
+      7639,
+      2
+     ],
+     [
+      7643,
+      2
+     ],
+     [
+      7717,
+      22
+     ],
+     [
+      7740,
+      1
+     ],
+     [
+      7832,
+      120
+     ],
+     [
+      8685,
+      4
+     ],
+     [
+      8702,
+      12
+     ],
+     [
+      8721,
+      20
+     ],
+     [
+      8776,
+      27
+     ],
+     [
+      8805,
+      3
+     ],
+     [
+      9353,
+      6
+     ],
+     [
+      9378,
+      13
+     ],
+     [
+      9428,
+      25
+     ]
+    ],
+    "triangles_poke": 0,
+    "runs_poke": [],
+    "body_vertices": 18926,
+    "body_triangles": 20174
+   },
+   "poke": {
+    "visible_verts": 466,
+    "visible_poking": 0,
+    "hidden_verts": 324,
+    "hidden_poking": 0
+   },
+   "visible_pokers": null
   }
  },
  "proof_fits_murmillo": {
@@ -2426,15 +4077,15 @@
      "body_vertices": 20786,
      "listed_body_triangles": 20612,
      "listed_body_vertices": 20786,
-     "above_rule_js": 228,
-     "above_listed": 228,
-     "above_same": 228,
+     "above_rule_js": 219,
+     "above_listed": 219,
+     "above_same": 219,
      "poke_listed": 0,
-     "dropped": 228,
+     "dropped": 219,
      "order_matches_blender": true
     },
-    "triangles": 2954,
-    "kb": 133.4
+    "triangles": 2978,
+    "kb": 150.2
    },
    "page_errors": [],
    "lift_m": 0.0202,
@@ -2451,8 +4102,8 @@
    },
    "probe": {
     "front": {
-     "helmet_min_y": 1.382,
-     "helmet_max_y": 1.648,
+     "helmet_min_y": 1.386,
+     "helmet_max_y": 1.652,
      "head_bone": [
       -0.085,
       1.44,
@@ -2467,8 +4118,8 @@
      "settle_lift_m": 0
     },
     "34": {
-     "helmet_min_y": 1.382,
-     "helmet_max_y": 1.648,
+     "helmet_min_y": 1.386,
+     "helmet_max_y": 1.652,
      "head_bone": [
       -0.085,
       1.44,
@@ -2483,8 +4134,8 @@
      "settle_lift_m": 0
     },
     "guard": {
-     "helmet_min_y": 1.382,
-     "helmet_max_y": 1.648,
+     "helmet_min_y": 1.386,
+     "helmet_max_y": 1.652,
      "head_bone": [
       -0.085,
       1.44,
@@ -2499,8 +4150,8 @@
      "settle_lift_m": 0
     },
     "strike": {
-     "helmet_min_y": 1.225,
-     "helmet_max_y": 1.484,
+     "helmet_min_y": 1.228,
+     "helmet_max_y": 1.488,
      "head_bone": [
       0.164,
       1.274,
@@ -2515,8 +4166,8 @@
      "settle_lift_m": 0
     },
     "death": {
-     "helmet_min_y": 0.012,
-     "helmet_max_y": 0.267,
+     "helmet_min_y": 0.011,
+     "helmet_max_y": 0.273,
      "head_bone": [
       -0.143,
       0.141,
@@ -2531,8 +4182,8 @@
      "settle_lift_m": 0
     },
     "death_close": {
-     "helmet_min_y": 0.012,
-     "helmet_max_y": 0.267,
+     "helmet_min_y": 0.011,
+     "helmet_max_y": 0.273,
      "head_bone": [
       -0.184,
       0.141,
@@ -2547,8 +4198,8 @@
      "settle_lift_m": 0
     },
     "death_head": {
-     "helmet_min_y": 0.012,
-     "helmet_max_y": 0.267,
+     "helmet_min_y": 0.011,
+     "helmet_max_y": 0.273,
      "head_bone": [
       -0.184,
       0.141,
@@ -2566,19 +4217,1117 @@
    "swim": {
     "ss_attack_r2l": {
      "offset_drift_m": 4.49e-16,
-     "helmet_min_y_over_clip_m": 1.05,
+     "helmet_min_y_over_clip_m": 1.053,
      "max_settle_deg": 0,
      "max_settle_lift_m": 0
     },
     "ss_death_back": {
      "offset_drift_m": 6.68e-16,
-     "helmet_min_y_over_clip_m": 0.012,
+     "helmet_min_y_over_clip_m": 0.011,
      "max_settle_deg": 0,
      "max_settle_lift_m": 0
     },
     "ss_guard_idle": {
      "offset_drift_m": 4.46e-16,
-     "helmet_min_y_over_clip_m": 1.369,
+     "helmet_min_y_over_clip_m": 1.373,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "secutor": {
+   "helmet": "secutor",
+   "info": {
+    "helmet": "secutor",
+    "body": "secutor",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      0.00129,
+      0.14887,
+      0.03023
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.7817
+    },
+    "hide": {
+     "body_triangles": 19840,
+     "body_vertices": 21659,
+     "listed_body_triangles": 19840,
+     "listed_body_vertices": 21659,
+     "above_rule_js": 543,
+     "above_listed": 543,
+     "above_same": 543,
+     "poke_listed": 0,
+     "dropped": 543,
+     "order_matches_blender": true
+    },
+    "triangles": 2600,
+    "kb": 91.3
+   },
+   "page_errors": [],
+   "lift_m": 0.0161,
+   "clips": {
+    "guard": "ss_guard_idle",
+    "attack": [
+     "ss_attack_r2l",
+     0.633
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.406,
+     "helmet_max_y": 1.724,
+     "head_bone": [
+      -0.078,
+      1.449,
+      0.084
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.596,
+      0.121
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.406,
+     "helmet_max_y": 1.724,
+     "head_bone": [
+      -0.078,
+      1.449,
+      0.084
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.596,
+      0.121
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.406,
+     "helmet_max_y": 1.724,
+     "head_bone": [
+      -0.078,
+      1.449,
+      0.084
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.596,
+      0.121
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.231,
+     "helmet_max_y": 1.556,
+     "head_bone": [
+      0.16,
+      1.281,
+      0.664
+     ],
+     "helmet_origin": [
+      0.163,
+      1.43,
+      0.694
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.008,
+     "helmet_max_y": 0.267,
+     "head_bone": [
+      -0.136,
+      0.138,
+      -1.77
+     ],
+     "helmet_origin": [
+      -0.216,
+      0.114,
+      -1.896
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death_close": {
+     "helmet_min_y": 0.008,
+     "helmet_max_y": 0.267,
+     "head_bone": [
+      -0.178,
+      0.138,
+      -0.541
+     ],
+     "helmet_origin": [
+      -0.259,
+      0.114,
+      -0.668
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death_head": {
+     "helmet_min_y": 0.008,
+     "helmet_max_y": 0.267,
+     "head_bone": [
+      -0.178,
+      0.138,
+      -0.541
+     ],
+     "helmet_origin": [
+      -0.259,
+      0.114,
+      -0.668
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    }
+   },
+   "swim": {
+    "ss_attack_r2l": {
+     "offset_drift_m": 6.68e-16,
+     "helmet_min_y_over_clip_m": 1.075,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 6.72e-16,
+     "helmet_min_y_over_clip_m": 0.006,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_guard_idle": {
+     "offset_drift_m": 4.46e-16,
+     "helmet_min_y_over_clip_m": 1.397,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "thraex": {
+   "helmet": "thraex",
+   "info": {
+    "helmet": "thraex",
+    "body": "thraex",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      -0.00275,
+      0.16564,
+      0.04452
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.76021
+    },
+    "hide": {
+     "body_triangles": 20447,
+     "body_vertices": 20847,
+     "listed_body_triangles": 20447,
+     "listed_body_vertices": 20847,
+     "above_rule_js": 212,
+     "above_listed": 212,
+     "above_same": 212,
+     "poke_listed": 0,
+     "dropped": 212,
+     "order_matches_blender": true
+    },
+    "triangles": 3465,
+    "kb": 131.4
+   },
+   "page_errors": [],
+   "lift_m": 0.014,
+   "clips": {
+    "guard": "ss_guard_idle",
+    "attack": [
+     "ss_attack_r2l",
+     0.633
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.385,
+     "helmet_max_y": 1.728,
+     "head_bone": [
+      -0.07,
+      1.395,
+      0.073
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.558,
+      0.124
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.385,
+     "helmet_max_y": 1.728,
+     "head_bone": [
+      -0.07,
+      1.395,
+      0.073
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.558,
+      0.124
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.385,
+     "helmet_max_y": 1.728,
+     "head_bone": [
+      -0.07,
+      1.395,
+      0.073
+     ],
+     "helmet_origin": [
+      -0.089,
+      1.558,
+      0.124
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.23,
+     "helmet_max_y": 1.574,
+     "head_bone": [
+      0.148,
+      1.232,
+      0.641
+     ],
+     "helmet_origin": [
+      0.148,
+      1.398,
+      0.686
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.268,
+     "head_bone": [
+      -0.111,
+      0.136,
+      -1.722
+     ],
+     "helmet_origin": [
+      -0.212,
+      0.12,
+      -1.858
+     ],
+     "settle_deg": -20.1,
+     "settle_lift_m": 0.009
+    },
+    "death_close": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.268,
+     "head_bone": [
+      -0.154,
+      0.136,
+      -0.498
+     ],
+     "helmet_origin": [
+      -0.254,
+      0.12,
+      -0.635
+     ],
+     "settle_deg": -20.1,
+     "settle_lift_m": 0.009
+    },
+    "death_head": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.268,
+     "head_bone": [
+      -0.154,
+      0.136,
+      -0.498
+     ],
+     "helmet_origin": [
+      -0.254,
+      0.12,
+      -0.635
+     ],
+     "settle_deg": -20.1,
+     "settle_lift_m": 0.009
+    }
+   },
+   "swim": {
+    "ss_attack_r2l": {
+     "offset_drift_m": 9.03e-16,
+     "helmet_min_y_over_clip_m": 1.071,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 0.00967,
+     "helmet_min_y_over_clip_m": 0.005,
+     "max_settle_deg": 20.1,
+     "max_settle_lift_m": 0.01
+    },
+    "ss_guard_idle": {
+     "offset_drift_m": 6.68e-16,
+     "helmet_min_y_over_clip_m": 1.372,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "hoplomachus": {
+   "helmet": "hoplomachus",
+   "info": {
+    "helmet": "hoplomachus",
+    "body": "hoplomachus",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      0.00022,
+      0.11299,
+      0.02164
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.75913
+    },
+    "hide": {
+     "body_triangles": 20377,
+     "body_vertices": 20804,
+     "listed_body_triangles": 20377,
+     "listed_body_vertices": 20804,
+     "above_rule_js": 234,
+     "above_listed": 234,
+     "above_same": 234,
+     "poke_listed": 0,
+     "dropped": 234,
+     "order_matches_blender": true
+    },
+    "triangles": 3080,
+    "kb": 153.6
+   },
+   "page_errors": [],
+   "lift_m": 0.0118,
+   "clips": {
+    "guard": "ss_guard_idle",
+    "attack": [
+     "ss_attack_r2l",
+     0.633
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.354,
+     "helmet_max_y": 1.827,
+     "head_bone": [
+      -0.075,
+      1.412,
+      0.08
+     ],
+     "helmet_origin": [
+      -0.084,
+      1.524,
+      0.107
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.354,
+     "helmet_max_y": 1.827,
+     "head_bone": [
+      -0.075,
+      1.412,
+      0.08
+     ],
+     "helmet_origin": [
+      -0.084,
+      1.524,
+      0.107
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.354,
+     "helmet_max_y": 1.827,
+     "head_bone": [
+      -0.075,
+      1.412,
+      0.08
+     ],
+     "helmet_origin": [
+      -0.084,
+      1.524,
+      0.107
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.197,
+     "helmet_max_y": 1.664,
+     "head_bone": [
+      0.155,
+      1.248,
+      0.649
+     ],
+     "helmet_origin": [
+      0.156,
+      1.361,
+      0.67
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.279,
+     "head_bone": [
+      -0.131,
+      0.13,
+      -1.732
+     ],
+     "helmet_origin": [
+      -0.191,
+      0.147,
+      -1.828
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.036
+    },
+    "death_close": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.279,
+     "head_bone": [
+      -0.173,
+      0.13,
+      -0.52
+     ],
+     "helmet_origin": [
+      -0.233,
+      0.147,
+      -0.616
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.036
+    },
+    "death_head": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.279,
+     "head_bone": [
+      -0.173,
+      0.13,
+      -0.52
+     ],
+     "helmet_origin": [
+      -0.233,
+      0.147,
+      -0.616
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.036
+    }
+   },
+   "swim": {
+    "ss_attack_r2l": {
+     "offset_drift_m": 6.68e-16,
+     "helmet_min_y_over_clip_m": 1.037,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 0.0597,
+     "helmet_min_y_over_clip_m": 0.005,
+     "max_settle_deg": 19.9,
+     "max_settle_lift_m": 0.06
+    },
+    "ss_guard_idle": {
+     "offset_drift_m": 4.45e-16,
+     "helmet_min_y_over_clip_m": 1.341,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "eques": {
+   "helmet": "eques",
+   "info": {
+    "helmet": "eques",
+    "body": "eques",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      -0.00043,
+      0.11327,
+      0.02798
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.75466
+    },
+    "hide": {
+     "body_triangles": 20255,
+     "body_vertices": 21303,
+     "listed_body_triangles": 20255,
+     "listed_body_vertices": 21303,
+     "above_rule_js": 340,
+     "above_listed": 340,
+     "above_same": 340,
+     "poke_listed": 114,
+     "dropped": 454,
+     "order_matches_blender": true
+    },
+    "triangles": 2298,
+    "kb": 130
+   },
+   "page_errors": [],
+   "lift_m": 0.0207,
+   "clips": {
+    "guard": "ss_guard_idle",
+    "attack": [
+     "ss_attack_r2l",
+     0.633
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.357,
+     "helmet_max_y": 1.791,
+     "head_bone": [
+      -0.082,
+      1.418,
+      0.088
+     ],
+     "helmet_origin": [
+      -0.093,
+      1.529,
+      0.12
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.357,
+     "helmet_max_y": 1.791,
+     "head_bone": [
+      -0.082,
+      1.418,
+      0.088
+     ],
+     "helmet_origin": [
+      -0.093,
+      1.529,
+      0.12
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.357,
+     "helmet_max_y": 1.791,
+     "head_bone": [
+      -0.082,
+      1.418,
+      0.088
+     ],
+     "helmet_origin": [
+      -0.093,
+      1.529,
+      0.12
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.202,
+     "helmet_max_y": 1.63,
+     "head_bone": [
+      0.161,
+      1.255,
+      0.646
+     ],
+     "helmet_origin": [
+      0.162,
+      1.368,
+      0.674
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.304,
+     "head_bone": [
+      -0.145,
+      0.135,
+      -1.711
+     ],
+     "helmet_origin": [
+      -0.211,
+      0.182,
+      -1.806
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.064
+    },
+    "death_close": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.304,
+     "head_bone": [
+      -0.185,
+      0.135,
+      -0.556
+     ],
+     "helmet_origin": [
+      -0.251,
+      0.182,
+      -0.651
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.064
+    },
+    "death_head": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.304,
+     "head_bone": [
+      -0.185,
+      0.135,
+      -0.556
+     ],
+     "helmet_origin": [
+      -0.251,
+      0.182,
+      -0.651
+     ],
+     "settle_deg": 19.9,
+     "settle_lift_m": 0.064
+    }
+   },
+   "swim": {
+    "ss_attack_r2l": {
+     "offset_drift_m": 4.59e-16,
+     "helmet_min_y_over_clip_m": 1.032,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 0.102,
+     "helmet_min_y_over_clip_m": 0.005,
+     "max_settle_deg": 19.9,
+     "max_settle_lift_m": 0.102
+    },
+    "ss_guard_idle": {
+     "offset_drift_m": 4.45e-16,
+     "helmet_min_y_over_clip_m": 1.344,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "crupellarius": {
+   "helmet": "crupellarius",
+   "info": {
+    "helmet": "crupellarius",
+    "body": "crupellarius",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      -0.00023,
+      0.11926,
+      0.04178
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.83682
+    },
+    "hide": {
+     "body_triangles": 20300,
+     "body_vertices": 23274,
+     "listed_body_triangles": 20300,
+     "listed_body_vertices": 23274,
+     "above_rule_js": 310,
+     "above_listed": 310,
+     "above_same": 310,
+     "poke_listed": 1157,
+     "dropped": 1467,
+     "order_matches_blender": true
+    },
+    "triangles": 2836,
+    "kb": 114.8
+   },
+   "page_errors": [],
+   "lift_m": 0.0213,
+   "clips": {
+    "guard": "ax_guard_idle",
+    "attack": [
+     "ax_attack_horizontal",
+     0.967
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.352,
+     "helmet_max_y": 1.764,
+     "head_bone": [
+      -0.057,
+      1.529,
+      0.087
+     ],
+     "helmet_origin": [
+      -0.059,
+      1.641,
+      0.146
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.352,
+     "helmet_max_y": 1.764,
+     "head_bone": [
+      -0.057,
+      1.529,
+      0.087
+     ],
+     "helmet_origin": [
+      -0.059,
+      1.641,
+      0.146
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.352,
+     "helmet_max_y": 1.764,
+     "head_bone": [
+      -0.057,
+      1.529,
+      0.087
+     ],
+     "helmet_origin": [
+      -0.059,
+      1.641,
+      0.146
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.205,
+     "helmet_max_y": 1.594,
+     "head_bone": [
+      -0.104,
+      1.402,
+      0.167
+     ],
+     "helmet_origin": [
+      -0.186,
+      1.48,
+      0.224
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.341,
+     "head_bone": [
+      -0.13,
+      0.147,
+      -1.824
+     ],
+     "helmet_origin": [
+      -0.21,
+      0.135,
+      -1.921
+     ],
+     "settle_deg": -0.1,
+     "settle_lift_m": 0
+    },
+    "death_close": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.341,
+     "head_bone": [
+      -0.174,
+      0.147,
+      -0.549
+     ],
+     "helmet_origin": [
+      -0.254,
+      0.135,
+      -0.646
+     ],
+     "settle_deg": -0.1,
+     "settle_lift_m": 0
+    },
+    "death_head": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.341,
+     "head_bone": [
+      -0.174,
+      0.147,
+      -0.549
+     ],
+     "helmet_origin": [
+      -0.254,
+      0.135,
+      -0.646
+     ],
+     "settle_deg": -0.1,
+     "settle_lift_m": 0
+    }
+   },
+   "swim": {
+    "ax_attack_horizontal": {
+     "offset_drift_m": 4.53e-16,
+     "helmet_min_y_over_clip_m": 1.193,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 5.67e-16,
+     "helmet_min_y_over_clip_m": 0.005,
+     "max_settle_deg": 0.1,
+     "max_settle_lift_m": 0
+    },
+    "ax_guard_idle": {
+     "offset_drift_m": 8.89e-16,
+     "helmet_min_y_over_clip_m": 1.307,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    }
+   }
+  },
+  "scissor": {
+   "helmet": "scissor",
+   "info": {
+    "helmet": "scissor",
+    "body": "scissor",
+    "fit_source": "fits",
+    "local": {
+     "position": [
+      -0.00011,
+      0.12196,
+      0.03274
+     ],
+     "quaternion_xyzw": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "scale": 0.73048
+    },
+    "hide": {
+     "body_triangles": 20174,
+     "body_vertices": 18926,
+     "listed_body_triangles": 20174,
+     "listed_body_vertices": 18926,
+     "above_rule_js": 357,
+     "above_listed": 357,
+     "above_same": 357,
+     "poke_listed": 0,
+     "dropped": 357,
+     "order_matches_blender": true
+    },
+    "triangles": 2600,
+    "kb": 91.3
+   },
+   "page_errors": [],
+   "lift_m": 0.0179,
+   "clips": {
+    "guard": "ax_guard_idle",
+    "attack": [
+     "ax_attack_horizontal",
+     0.967
+    ],
+    "death": [
+     "ss_death_back",
+     2.3
+    ]
+   },
+   "probe": {
+    "front": {
+     "helmet_min_y": 1.447,
+     "helmet_max_y": 1.747,
+     "head_bone": [
+      -0.064,
+      1.512,
+      0.096
+     ],
+     "helmet_origin": [
+      -0.065,
+      1.627,
+      0.147
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "34": {
+     "helmet_min_y": 1.447,
+     "helmet_max_y": 1.747,
+     "head_bone": [
+      -0.064,
+      1.512,
+      0.096
+     ],
+     "helmet_origin": [
+      -0.065,
+      1.627,
+      0.147
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "guard": {
+     "helmet_min_y": 1.447,
+     "helmet_max_y": 1.747,
+     "head_bone": [
+      -0.064,
+      1.512,
+      0.096
+     ],
+     "helmet_origin": [
+      -0.065,
+      1.627,
+      0.147
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "strike": {
+     "helmet_min_y": 1.273,
+     "helmet_max_y": 1.55,
+     "head_bone": [
+      -0.164,
+      1.38,
+      0.175
+     ],
+     "helmet_origin": [
+      -0.248,
+      1.461,
+      0.223
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.248,
+     "head_bone": [
+      -0.165,
+      0.121,
+      -1.765
+     ],
+     "helmet_origin": [
+      -0.238,
+      0.104,
+      -1.866
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death_close": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.248,
+     "head_bone": [
+      -0.204,
+      0.121,
+      -0.642
+     ],
+     "helmet_origin": [
+      -0.278,
+      0.104,
+      -0.744
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    },
+    "death_head": {
+     "helmet_min_y": 0.005,
+     "helmet_max_y": 0.248,
+     "head_bone": [
+      -0.204,
+      0.121,
+      -0.642
+     ],
+     "helmet_origin": [
+      -0.278,
+      0.104,
+      -0.744
+     ],
+     "settle_deg": 0,
+     "settle_lift_m": 0
+    }
+   },
+   "swim": {
+    "ax_attack_horizontal": {
+     "offset_drift_m": 6.68e-16,
+     "helmet_min_y_over_clip_m": 1.24,
+     "max_settle_deg": 0,
+     "max_settle_lift_m": 0
+    },
+    "ss_death_back": {
+     "offset_drift_m": 0.00506,
+     "helmet_min_y_over_clip_m": 0.005,
+     "max_settle_deg": 20.1,
+     "max_settle_lift_m": 0.005
+    },
+    "ax_guard_idle": {
+     "offset_drift_m": 6.68e-16,
+     "helmet_min_y_over_clip_m": 1.404,
      "max_settle_deg": 0,
      "max_settle_lift_m": 0
     }
@@ -3697,5 +6446,18 @@
   "hide": "drop the body triangles fits[slug].hide describes (rule recomputable from skinIndex/skinWeight + bind positions; runs are triangle indices in the decoded index buffer, verified identical in three.js on all seven bodies)",
   "death_ground": "see tools/cast/viewer.js helmetSettle(): pitch <= 20 deg about the helmet X axis, then lift; or knock the helmet off at death",
   "material": "one MeshStandardMaterial: baseColor + normal 512 WebP, metallic/roughness factors, no emissive; needs scene.environment (metal)"
+ },
+ "variants": {
+  "scissor": {
+   "base": "secutor",
+   "wearer": "scissor",
+   "tint": [
+    0.34,
+    0.33,
+    0.32
+   ],
+   "roughness": 1.25,
+   "note": "blackened iron: multiply baseColor by tint, roughness factor 1.25 over the baked map"
+  }
  }
 }

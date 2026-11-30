@@ -50,13 +50,37 @@
 //   - no aisles, no tunnel mouths, nobody at the rail -> radial stairways cut
 //     through every tier, the emperor's and editor's boxes are cleared, and a
 //     standing row lines the top of the cavea.
+//
+// 2026-11-30 CRITIC PASS. In play the seated crowd was still one mustard and
+// khaki grid: the skin test that guarded the recolour (warm hue, moderate
+// saturation) also accepted the saffron stola and the beige tunic, so the
+// palette mostly repainted the stone bench baked under each person (the
+// recolour moved the frame's mean colour by < 0.3/255). And people changed
+// clothes when they stood up (the standing bakes are other people, in their
+// own red/green/blue). Now:
+//   - which texels are cloth is KNOWN, not guessed: tools/gen_crowd_masks.py
+//     classifies every texel of each civilian's texture from its colour and
+//     the 3D position of its triangle (runtime/data/crowd_masks.js). The bake
+//     writes the classes into the normal atlas (rg = normal xy, b = primary
+//     garment, a = secondary garment), removes the baked bench, and stores
+//     each garment as a neutral fold shade normalised to its own mean
+//     brightness;
+//   - every seat carries a primary and a secondary cloth colour, and its
+//     seated and standing cards use the SAME two colours, so a woman in a
+//     madder stola stands up in a madder robe;
+//   - the front podium rows mix matrons and equestrians among the senators,
+//     and the togas vary (bleached, cream, natural) with the clavus in purple,
+//     crimson or violet; the emperor wears the purple toga picta;
+//   - seats are jittered in depth as well as along the row, and the odd seat
+//     in the upper tiers is empty, so the columns of the grid break up.
 
 import * as THREE from "three";
 import { SPECTATOR_LODS } from "./spectator_geo.js";
 import { ARENA, caveaLayout } from "../data/arena_spec.js";
 import { TAU, mulberry32, ellipsePerimeter } from "../core/util.js";
 import { sunlitAt } from "./sky.js";
-import { BOX_FLOOR } from "./dressing.js";
+import { BOX_FLOOR, BOX_SEATS } from "./dressing.js";
+import { CROWD_MASKS, MASK_RES } from "../data/crowd_masks.js";
 
 // ---------------------------------------------------------------------------
 // Who is in the atlas
@@ -83,17 +107,59 @@ export const PEOPLE_META = {
   senator_m1_cheer:{ sex: "m", h: 1.74, role: "senator" },
 };
 
-// Cloth colours a seat can be recoloured to (linear albedo of a fold at the
-// luminance of undyed wool). Weighted toward what Rome actually wore: undyed
-// and natural browns first, then the cheap dyes (ochre, madder, woad, weld),
-// purple and saffron rare.
+// Garment colours (linear albedo at the garment's mean brightness; the bake
+// stores the folds normalised to that mean). Weighted toward what Rome wore:
+// undyed wool and natural browns, then the cheap dyes (madder, ochre, weld,
+// woad, walnut), with purple, saffron and teal rare. Values are deliberately
+// mid-dark: wool is not white, and pale colours all collapse to one beige
+// under the noon sun.
 const CLOTH = [
-  [0.80, 0.78, 0.72, 8], [0.72, 0.66, 0.54, 6], [0.86, 0.84, 0.80, 6], [0.50, 0.38, 0.26, 4],
-  [0.34, 0.24, 0.16, 3], [0.70, 0.44, 0.12, 3], [0.66, 0.13, 0.08, 6], [0.48, 0.18, 0.13, 4],
-  [0.32, 0.42, 0.16, 3], [0.14, 0.36, 0.22, 4], [0.12, 0.24, 0.56, 5], [0.34, 0.44, 0.56, 4],
-  [0.82, 0.58, 0.10, 2], [0.13, 0.11, 0.10, 3], [0.42, 0.12, 0.40, 2], [0.74, 0.30, 0.20, 3],
+  [0.50, 0.46, 0.38, 8], [0.40, 0.33, 0.23, 7], [0.24, 0.16, 0.10, 6], [0.62, 0.59, 0.52, 5],
+  [0.13, 0.09, 0.06, 4], [0.26, 0.25, 0.23, 4], [0.38, 0.09, 0.06, 5], [0.33, 0.13, 0.07, 4],
+  [0.44, 0.29, 0.09, 4], [0.50, 0.36, 0.10, 1], [0.20, 0.21, 0.10, 3], [0.10, 0.17, 0.10, 2],
+  [0.09, 0.13, 0.26, 3], [0.17, 0.20, 0.25, 3], [0.18, 0.07, 0.15, 1], [0.05, 0.045, 0.04, 3],
+  [0.08, 0.16, 0.16, 1], [0.40, 0.20, 0.19, 2],
 ];
 const CLOTH_W = CLOTH.reduce((n, c) => n + c[3], 0);
+
+// Secondary garment (chemise, waved cloth, the senator's clavus). Indexed in
+// the shader, so this list and SEC_GLSL below must match.
+const SEC = [
+  [0.62, 0.59, 0.52], [0.50, 0.44, 0.33], [0.48, 0.33, 0.08], [0.36, 0.07, 0.05],
+  [0.08, 0.11, 0.25], [0.22, 0.15, 0.09], [0.20, 0.04, 0.17], [0.60, 0.43, 0.13],
+  [0.30, 0.04, 0.08], [0.11, 0.04, 0.21],
+];
+const SEC_GLSL = `const vec3 SEC[${SEC.length}] = vec3[${SEC.length}](${SEC.map((c) => `vec3(${c.map((v) => v.toFixed(3)).join(",")})`).join(",")});`;
+// Senators: the toga's white varies (bleached, cream, natural wool) and the
+// clavus is purple, crimson or violet. The emperor wears the toga picta.
+const TOGA = [[0.74, 0.72, 0.66], [0.66, 0.61, 0.50], [0.78, 0.77, 0.74], [0.58, 0.55, 0.47]];
+const CLAVUS = [6, 8, 9];
+const EMPEROR = { tint: [0.20, 0.04, 0.17], sec: 7 };
+
+/** Decode a run-length class map into a one-hot RGBA texture (r primary, g secondary, b remove). */
+function maskTexture(file) {
+  const m = CROWD_MASKS[file];
+  if (!m || typeof atob !== "function") return null;
+  const bin = atob(m.rle);
+  const N = MASK_RES * MASK_RES;
+  const data = new Uint8Array(N * 4);
+  let p = 0;
+  for (let i = 0; i + 1 < bin.length && p < N; i += 2) {
+    const v = bin.charCodeAt(i), n = bin.charCodeAt(i + 1);
+    for (let k = 0; k < n && p < N; k++, p++) {
+      if (v === 1) data[p * 4] = 255;
+      else if (v === 2) data[p * 4 + 1] = 255;
+      else if (v === 3) data[p * 4 + 2] = 255;
+    }
+  }
+  const t = new THREE.DataTexture(data, MASK_RES, MASK_RES, THREE.RGBAFormat);
+  t.colorSpace = THREE.NoColorSpace;
+  t.magFilter = THREE.LinearFilter;
+  t.minFilter = THREE.LinearFilter;
+  t.flipY = false;                       // glTF UV convention, rows top-down
+  t.needsUpdate = true;
+  return t;
+}
 
 // Card / bake geometry (metres). One frustum width for every cell; seated and
 // standing cells differ only in height, so neither wastes half its pixels.
@@ -209,16 +275,17 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   attribute float aScale;     // body size; NEGATIVE = this seat is mirrored
   attribute float aTheta;     // angle round the bowl (wave, pulse)
   attribute float aEager;     // 0..1 readiness to stand; >= 2 always standing
-  attribute float aVariant;   // seatedRow + 16 * standingRow
-  attribute vec3  aTint;      // cloth colour; r < 0 = keep the bake's own
+  attribute float aVariant;   // seatedRow + 16 * standingRow + 256 * secondary colour
+  attribute vec3  aTint;      // primary garment colour (linear)
   attribute vec2  aShade;     // x row occlusion, y sun visibility
   uniform float uTime, uExcitement, uWavePos, uWaveWidth, uWaveStrength;
   uniform vec3  uFocus;
   uniform vec3  uPulse;       // theta, start time, strength
   uniform vec4  uCells;       // seated cell v-height, standing v-height, S, T
+  ${SEC_GLSL}
   varying vec2  vAtlasUv;
   varying float vFlip;
-  varying vec3  vRight, vFwd, vTint;
+  varying vec3  vRight, vFwd, vTint, vTint2;
   varying vec2  vShade;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
   vec3 seatW = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
@@ -257,7 +324,8 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   float flip = abs(step(rel, 0.0) - step(aScale, 0.0));
   float col = min(4.0, floor(abs(rel) / 0.7853982 + 0.5));
   float seatRow = mod(aVariant, 16.0);
-  float standRow = floor(aVariant / 16.0);
+  float standRow = mod(floor(aVariant / 16.0), 16.0);
+  vTint2 = SEC[int(min(floor(aVariant / 256.0), ${SEC.length - 1}.0))];
   float v0 = up > 0.5 ? (uCells.z * uCells.x + standRow * uCells.y) : seatRow * uCells.x;
   float vh = up > 0.5 ? uCells.y : uCells.x;
   float ux = flip > 0.5 ? 1.0 - uv.x : uv.x;
@@ -290,7 +358,7 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   uniform float uAmb, uRecolor;
   varying vec2 vAtlasUv;
   varying float vFlip;
-  varying vec3 vRight, vFwd, vTint;
+  varying vec3 vRight, vFwd, vTint, vTint2;
   varying vec2 vShade;`)
       .replace("#include <map_fragment>", `
   vec4 texel = texture2D(map, vAtlasUv);
@@ -300,25 +368,19 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   float lod = max(0.0, log2(max(max(dd.x, dd.y), 1e-4)));
   if (texel.a < clamp(0.45 - 0.08 * lod, 0.14, 0.45)) discard;
   vec3 c = texel.rgb;
-  if (vTint.r >= 0.0) {
-    // Recolour cloth at its own luminance; keep skin and hair. The tests run
-    // on an approximate gamma (sqrt) so skin reads as skin, not as the far
-    // more saturated linear value.
-    vec3 g = sqrt(max(c, vec3(0.0)));
-    float mx = max(g.r, max(g.g, g.b));
-    float mn = min(g.r, min(g.g, g.b));
-    float sat = (mx - mn) / max(mx, 1e-3);
-    float hue = (g.g - g.b) / max(mx - mn, 1e-3);
-    float skin = step(g.b, g.g) * step(g.g, g.r)
-               * smoothstep(0.08, 0.22, hue) * (1.0 - smoothstep(0.62, 0.80, hue))
-               * smoothstep(0.12, 0.22, sat) * (1.0 - smoothstep(0.56, 0.70, sat))
-               * smoothstep(0.28, 0.42, mx);
-    float keepDark = smoothstep(0.16, 0.30, mx);
-    float L = dot(c, vec3(0.30, 0.59, 0.11));
-    vec3 cloth = vTint * (L / 0.50);
-    c = mix(c, cloth, (1.0 - skin) * keepDark * uRecolor);
-  }
-  vec3 n = texture2D(uNormalAtlas, vAtlasUv).xyz * 2.0 - 1.0;
+  // Normal atlas: rg = view normal xy, b = primary garment, a = secondary
+  // (baked from tools/gen_crowd_masks.py). Garment texels hold a neutral
+  // fold shade at 0.5 = the garment's mean brightness, so the seat's colour
+  // is painted at the cloth's own shading.
+  vec4 na = texture2D(uNormalAtlas, vAtlasUv);
+  float w1 = na.b, w2 = na.a;
+  float fold = dot(c, vec3(0.2126, 0.7152, 0.0722)) * 2.0;
+  vec3 t1 = uRecolor > 0.5 ? vTint : vec3(0.42, 0.40, 0.36);
+  vec3 t2 = uRecolor > 0.5 ? vTint2 : vec3(0.42, 0.40, 0.36);
+  c = c * max(0.0, 1.0 - w1 - w2) + (t1 * w1 + t2 * w2) * fold;
+  vec3 n;
+  n.xy = na.rg * 2.0 - 1.0;
+  n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
   n.x = vFlip > 0.5 ? -n.x : n.x;
   vec3 nW = normalize(vRight * n.x + vec3(0.0, n.y, 0.0) + vFwd * n.z);
   float ndl = max(dot(nW, uSunDir), 0.0);
@@ -328,7 +390,7 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
 `);
     mat.userData.shader = shader;
   };
-  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v2";
+  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v3";
   return mat;
 }
 
@@ -439,28 +501,29 @@ export class Crowd {
           const frac = Math.abs(k - Math.round(k)) * (TAU / AISLES);
           if (frac < aisleHalf) continue;
         }
-        const x = row.a * Math.cos(t), z = row.b * Math.sin(t);
+        // Nobody sits on a grid: a few centimetres forward or back on the
+        // tread, and in the upper tiers the odd seat is empty.
+        const uj = rnd(), ue = rnd();
+        if (row.ti >= NEAR && !row.rail && ue < 0.05) continue;
+        const dr = (uj - 0.5) * (row.ti === 0 ? 0.10 : 0.16);
+        const x = (row.a + dr) * Math.cos(t), z = (row.b + dr) * Math.sin(t);
         // The emperor's box (north, -z) and the editor's (south, +z) stand on
         // the podium tier over the beast gates: nobody sits inside them.
         if (row.ti === 0 && Math.abs(x) < (z < 0 ? 8.2 : 6.2)) continue;
         seats.push({
           x, y: row.y, z, theta: Math.atan2(z, x), tier: row.ti, rowIndex: row.r,
           rowFrac: row.rowFrac, rail: !!row.rail,
-          u: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
+          u: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
         });
       }
     }
     // The emperor's party in the pulvinar (north) and the editor of the games
-    // in his box (south): seats on the raised box floors built by dressing.js
-    // (floor at podium + BOX_FLOOR; seat surface 0.45 m above it).
-    {
-      const b0 = this.spec.floor.b + 0.3, y = this.spec.podium.height + BOX_FLOOR + 0.45;
-      const vip = [[0, -(b0 + 2.75)], [-1.7, -(b0 + 2.3)], [1.7, -(b0 + 2.3)], [-3.6, -(b0 + 1.9)], [3.6, -(b0 + 1.9)],
-        [0, b0 + 2.75], [-1.5, b0 + 2.3]];
-      for (const [x, z] of vip) {
-        seats.push({ x, y, z, theta: Math.atan2(z, x), tier: 0, rowIndex: 0, rowFrac: 0, rail: false, vip: true,
-          u: [rnd(), rnd(), 0, rnd(), rnd(), 0.99] });
-      }
+    // in his box (south), on the box floors built by dressing.js. BOX_SEATS
+    // puts the front row just behind the balustrade and the emperor (and the
+    // editor) on a dais behind them, where the arena floor can see them.
+    for (const v of BOX_SEATS) {
+      seats.push({ x: v.x, y: v.y, z: v.z, theta: Math.atan2(v.z, v.x), tier: 0, rowIndex: 0, rowFrac: 0, rail: false,
+        vip: true, emperor: !!v.emperor, u: [rnd(), rnd(), 0, rnd(), rnd(), 0.99, rnd()] });
     }
     this.seats = seats;
     this.count = seats.length;
@@ -736,15 +799,76 @@ export class Crowd {
     const allObjs = new Set([...seated, ...standing].map((s) => s.obj));
     for (const o of allObjs) o.traverse((m) => { if (m.isMesh) meshes.push(m); });
     const orig = new Map(meshes.map((m) => [m, m.material]));
+    // Garment masks (gen_crowd_masks.py), one per civilian file.
+    const fileOf = new Map();
+    for (const s of [...seated, ...standing]) {
+      if (s.person && s.person.file) s.obj.traverse((m) => { if (m.isMesh) fileOf.set(m, s.person.file); });
+    }
+    const masks = new Map();
+    for (const f of new Set(fileOf.values())) masks.set(f, maskTexture(f));
+    const maskOf = (m) => masks.get(fileOf.get(m)) || null;
+    const statsOf = (m) => (CROWD_MASKS[fileOf.get(m)] || {}).stats || {};
+    // Albedo pass: the model's own colour, except that garment texels are
+    // written as a neutral fold shade (0.5 = the garment's median brightness)
+    // and the baked bench is cut away.
     const albedo = new Map(meshes.map((m) => {
       const src = Array.isArray(m.material) ? m.material[0] : m.material;
-      return [m, new THREE.MeshBasicMaterial({
+      const mat = new THREE.MeshBasicMaterial({
         map: src.map || null, color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1),
         vertexColors: !!src.vertexColors, side: THREE.DoubleSide,
         alphaTest: src.alphaTest || 0, transparent: false,
-      })];
+      });
+      const mk = maskOf(m), st = statsOf(m);
+      if (mk && mat.map) {
+        const L = new THREE.Vector2((st["1"] && st["1"].L) || 0.4, (st["2"] && st["2"].L) || 0.4);
+        mat.onBeforeCompile = (sh) => {
+          sh.uniforms.uMask = { value: mk };
+          sh.uniforms.uL = { value: L };
+          sh.fragmentShader = sh.fragmentShader
+            .replace("#include <common>", "#include <common>\nuniform sampler2D uMask;\nuniform vec2 uL;")
+            .replace("#include <map_fragment>", `#include <map_fragment>
+  vec4 mk = texture2D(uMask, vMapUv);
+  if (mk.b > 0.5) discard;
+  float lum = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+  vec3 f1 = vec3(min(1.0, 0.5 * lum / uL.x)), f2 = vec3(min(1.0, 0.5 * lum / uL.y));
+  diffuseColor.rgb = diffuseColor.rgb * max(0.0, 1.0 - mk.r - mk.g) + f1 * mk.r + f2 * mk.g;`);
+        };
+        mat.customProgramCacheKey = () => "crowd_bake_albedo_mask";
+      }
+      return [m, mat];
     }));
-    const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
+    // Normal + garment pass: rg = view-space normal xy, b = primary garment
+    // weight, a = secondary. Written raw (no blending) so alpha survives.
+    const NVS = `varying vec3 vN; varying vec2 vUv;
+      void main() { vN = normalize(normalMatrix * normal); vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+    const NFS = `uniform sampler2D uMask; uniform float uHasMask; varying vec3 vN; varying vec2 vUv;
+      void main() {
+        vec4 m = uHasMask > 0.5 ? texture2D(uMask, vUv) : vec4(0.0);
+        if (m.b > 0.5) discard;
+        vec3 n = normalize(vN) * (gl_FrontFacing ? 1.0 : -1.0);
+        gl_FragColor = vec4(n.xy * 0.5 + 0.5, m.r, m.g);
+      }`;
+    const normalMats = new Map();
+    const normalMat = (m) => {
+      if (m.isSkinnedMesh) {
+        // fallback body (the gladiator): plain normals, no garments
+        if (!normalMats.has("skinned")) {
+          const nm = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide, blending: THREE.NoBlending });
+          nm.onBeforeCompile = (sh) => { sh.fragmentShader = sh.fragmentShader.replace(/}\s*$/, "  gl_FragColor = vec4(gl_FragColor.xy, 0.0, 0.0);\n}"); };
+          normalMats.set("skinned", nm);
+        }
+        return normalMats.get("skinned");
+      }
+      const key = fileOf.get(m) || "none";
+      if (!normalMats.has(key)) {
+        const mk = maskOf(m);
+        normalMats.set(key, new THREE.ShaderMaterial({
+          vertexShader: NVS, fragmentShader: NFS, side: THREE.DoubleSide, blending: THREE.NoBlending,
+          uniforms: { uMask: { value: mk }, uHasMask: { value: mk ? 1 : 0 } },
+        }));
+      }
+      return normalMats.get(key);
+    };
 
     const cams = {
       seat: new THREE.OrthographicCamera(-CARD_W / 2, CARD_W / 2, SEAT_H - FOOT_PAD, -FOOT_PAD, 0.1, 20),
@@ -803,11 +927,12 @@ export class Crowd {
       // The clear colour bleeds into the edge texels of every mip: a neutral
       // crowd tone instead of black, so distant people get no dark halo.
       pass(colorRT, 1, (m) => albedo.get(m), new THREE.Color(0.32, 0.27, 0.21));
-      pass(normalRT, normalRT.width / W, () => normalMat, new THREE.Color(0.5, 0.5, 1.0));
+      pass(normalRT, normalRT.width / W, normalMat, new THREE.Color(0.5, 0.5, 0.0));
     } finally {
       for (const m of meshes) m.material = orig.get(m);
       for (const mat of albedo.values()) mat.dispose();
-      normalMat.dispose();
+      for (const mat of normalMats.values()) mat.dispose();
+      for (const t of masks.values()) if (t) t.dispose();
       renderer.autoClear = prevAuto;
       renderer.sortObjects = prevSort;
       renderer.shadowMap.enabled = prevShadow;
@@ -853,8 +978,9 @@ export class Crowd {
         const build = 0.9 + u[1] * 0.2 + (u[5] > 0.96 ? -0.12 : 0);
         sc[i] = build * (u[4] < 0.5 ? -1 : 1);
         th[i] = s.theta;
-        // Who: senators fill the front of the podium, rarely the plebs' seats.
-        const senP = s.tier === 0 ? (s.rowIndex <= 2 ? 0.55 : 0.35) : 0.03;
+        // Who: senators are a share of the podium (with their wives and the
+        // equestrians beside them, not a solid white row), rarely elsewhere.
+        const senP = s.tier === 0 ? (s.rowIndex <= 2 ? 0.28 : 0.2) : 0.02;
         let ci;
         if (useCivilians && senators.length && u[2] < senP) ci = senators[Math.floor(u[3] * senators.length) % senators.length];
         else if (useCivilians && others.length) ci = others[Math.floor(u[3] * others.length) % others.length];
@@ -863,21 +989,28 @@ export class Crowd {
         const isSen = useCivilians && calmMeta[ci].role === "senator";
         const lean = useCivilians && !s.vip && u[5] < (isSen ? 0.25 : 0.45);
         const row = useCivilians ? seatIdx(lean, ci) : 0;
-        vr[i] = row + 16 * standFor(ci, u[4]);
         // Eagerness: the cheap seats stand first; senators keep their dignity
         // unless a standing bake of them exists.
         const senHasPair = isSen && cheer.some((p) => p.file === calmMeta[ci].pair);
         eg[i] = s.rail ? 2.0 : isSen && !senHasPair ? 0.1 : Math.min(1, 0.2 + u[2] * 0.6 + s.tier * 0.08);
-        // Cloth: senators keep the bake (white toga, purple clavus: a
-        // recolour turns the stripe black); one in six of the rest keeps the
-        // clothes the model was made with; everyone else from the palette.
-        let c;
-        if (isSen || u[1] < 0.16) c = [-1, 0, 0];
-        else {
-          let r = ((u[3] * 7919 + u[0] * 104729) % 1) * CLOTH_W;
-          c = CLOTH[0];
-          for (const e of CLOTH) { r -= e[3]; if (r <= 0) { c = e; break; } }
+        // Clothes: two colours per seat, used by BOTH the seated and the
+        // standing card, so a person stands up in what they sat in.
+        const pick = (r) => { r = (r % 1) * CLOTH_W; for (const e of CLOTH) { r -= e[3]; if (r <= 0) return e; } return CLOTH[0]; };
+        const r1 = (u[3] * 7919 + u[0] * 104729) % 1, r2 = u[6] ?? ((u[1] * 3571) % 1);
+        let c, sec;
+        if (s.emperor) { c = EMPEROR.tint; sec = EMPEROR.sec; }
+        else if (isSen) { c = TOGA[Math.floor(r1 * TOGA.length) % TOGA.length]; sec = CLAVUS[Math.floor(r2 * CLAVUS.length) % CLAVUS.length]; }
+        else if (u[1] < 0.12 && useCivilians) {
+          // one in eight wears what the model was made in
+          const st = (CROWD_MASKS[calm[ci].file] || {}).stats || {};
+          c = (st["1"] && st["1"].rgb) || pick(r1);
+          sec = Math.floor(r2 * 3) % 3;                  // linen, cream, saffron
+        } else {
+          c = pick(r1);
+          // secondary: linen and cream mostly, a dyed one now and then
+          sec = r2 < 0.55 ? 0 : r2 < 0.75 ? 1 : 2 + Math.floor(((r2 - 0.75) / 0.25) * 6) % 6;
         }
+        vr[i] = row + 16 * standFor(ci, u[4]) + 256 * sec;
         tint[i * 3] = c[0]; tint[i * 3 + 1] = c[1]; tint[i * 3 + 2] = c[2];
         // Row occlusion: the back of each tier sits under the next tier's
         // people; the far tiers lose a little more to haze and to scale.

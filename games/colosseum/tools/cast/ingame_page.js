@@ -326,7 +326,10 @@
         from, clip: d.playing, stand_head_m: r3(standHead), head_under_0_5_at_s: typeof under === "number" ? r3(under) : under,
         head_end_m: r3(wp(head).y), head_trace: trace, lowest_vertex_m: r3(lv.min), p0_5_m: r3(lv.p05), p5_m: r3(lv.p5), median_m: r3(lv.p50),
         lift_m: d.lift, stat: victim.lib.deathStat && victim.lib.deathStat[d.playing], max_head_step_m: r3(popMax), min_bind_dist_deg: +minBind.toFixed(1),
-        helmet_low_m: victim.kit.helmet ? (() => { const bx = new THREE.Box3().setFromObject(victim.kit.helmet.holder); return r3(bx.min.y); })() : null,
+        helmet_low_m: victim.kit.helmet ? (() => { victim.kit.helmet.holder.updateMatrixWorld(true); const bx = new THREE.Box3().setFromObject(victim.kit.helmet.holder, true); return r3(bx.min.y); })() : null,
+        helmet_off_head_m: victim.kit.helmet ? r3(wp(victim.kit.helmet.holder).distanceTo(wp(head))) : null,
+        lowest_joint: (() => { let lo = Infinity, nm = null; for (const [n, b] of victim.bones) { if (/Hand(Thumb|Index|Middle|Ring|Pinky)|_End/.test(n)) continue; const y = wp(b).y; if (y < lo) { lo = y; nm = n.replace("mixamorig", ""); } } return [nm, r3(lo)]; })(),
+        joints_y: (() => { const o = {}; for (const n of ["Hips", "Spine2", "Head", "LeftLeg", "RightLeg", "LeftToeBase", "RightToeBase", "LeftHand", "RightHand"]) { const b = victim.bones.get("mixamorig" + n); if (b) o[n] = r3(wp(b).y); } return o; })(),
       });
     }
     B.end();

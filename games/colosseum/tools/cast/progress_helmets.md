@@ -1,37 +1,48 @@
-# Lane "helmets" — progress (2026-11-30, PARTIAL: blocked on Meshy credits)
+# Lane "helmets" — progress (2026-11-30, second run: DONE, all six modelled; see open problems)
 
-Resume: `python tools/cast/build_helmets.py status` (balance), then `meshy` -> `build` -> `fit` -> `shots`
--> `sheet` (README "Helmets"). Rig Chrome on port 9666.
+Resume / rebuild: `blender -b --python tools/cast/model_helmets.py -- build [name ...]` (~6-15 min each)
+-> `blender -b --python tools/cast/build_helmets.py -- fit` -> rig Chrome on 9666
+(`node tools/rig/launch.mjs helmets --port=9666 --size=1280x800 --force_high_performance_gpu`) ->
+`python tools/cast/build_helmets.py shots --force` -> `sheet` -> `node tools/rig/close.mjs --port=9666`.
+When credits return: `python tools/cast/build_helmets.py meshy <name> --stage=preview`, look at
+`_work/helmets/<name>_preview_a<k>.png`, then `meshy <name>` (refine + remesh), `build <name>`
+(build_helmets.py), `fit`, `shots`.
 
-## Done
-- [x] `build_helmets.py`: Meshy stage (credit gate, resumable state), Blender build (weld, stand removal,
-      cavity measure, normalise, decimate, UV, bake albedo + normal, Draco/WebP export), fit, look, CDP shots, sheet.
-- [x] **murmillo.glb**: 3,379 tris, 164 KB, one primitive / one material, 512 WebP albedo + normal,
-      metallic 1 / roughness 0.38, no emissive. Gate PASSED. Rebuild byte-identical. Looked at: `qc/helmet_murmillo_file.png`.
-- [x] Fit of murmillo on murmillo (`fits.murmillo`) + fit proof of that helmet on all seven wearers (`proof_fits_murmillo`).
-- [x] Bench additions (viewer.js, additive): helmet mount, hide rule, `env=1`, ground guard, helmet cameras.
-      Triangle order = Blender on all 7 bodies; helmet offset drift vs the head bone ~1e-15 m in guard and attack (no swim); 0 page errors.
-- [x] Screens, all opened: `qc/helmet_murmillo_*.jpg`, `qc/helmet_proof_murmillo_on_<slug>_*.jpg`, `qc/_sheet_helmets.jpg`.
+## Credits / Meshy
+- Balance read 2026-11-30: **150 credits**, before and after (no paid call reached Meshy).
+- Prices (docs.meshy.ai/en/api/pricing): preview meshy-7.1 20, refine 10, remesh 5 -> 35 per piece.
+- `build_helmets.py meshy` rewritten: whole-piece gate, balance re-read before every paid call,
+  max 3 attempts, `--stage=preview`, `reject`, remesh via `/openapi/v1/remesh`.
+- The thraex preview call was **refused by the session's permission system** (spend gate), so every
+  piece was modelled in Blender. helmets.json: `made_with: blender-procedural`, `regenerate_with_meshy: true`.
 
-## Remaining
-- [ ] Six helmets (secutor, thraex, hoplomachus, provocator, eques, crupellarius) NOT generated. Meshy balance
-      150 credits; the brief stops a batch that would leave < 500. Estimated need ~180 credits + the 500 floor
-      -> top up to >= ~700, then `meshy` (look at each preview), `build`, `fit`, `shots`, `sheet`.
-- [ ] Scissor: the secutor shape, blackened (runtime tint of the secutor file) once secutor exists.
+## Per helmet (all: one primitive / one material, base colour + normal + metallicRoughness 512 WebP,
+## no emissive, Draco, origin re-centred on the measured cavity (offset 0.0 mm); gate PASSED)
+| helmet | tris | KB | wearer fit scale | visible pokers after hide | looked at |
+|---|---|---|---|---|---|
+| secutor | 2,600 | 91 | 0.782 (scissor 0.730, tint variant) | 0 | file, 7 bench shots, sheet |
+| thraex | 3,465 | 131 | 0.760 | 0 | file, 7 bench shots, sheet |
+| hoplomachus | 3,080 | 154 | 0.759 | 0 | file, 7 bench shots, sheet |
+| provocator | 2,978 | 150 | 0.743 | 0 | file, 7 bench shots, sheet |
+| eques | 2,298 | 130 | 0.755 | 2 verts -> hidden (114 tris, one island) | file, 7 bench shots, sheet |
+| crupellarius | 2,836 | 115 | 0.837 | 1,317 hair verts outside; 1,157 tris hidden; 33 verts still outside | file, 7 bench shots, sheet |
+Bench: hide order matches Blender on all bodies, helmet offset drift ~1e-15 m, 0 page errors.
 
 ## Decisions
-- Murmillo rebuilt from the galea by Blender decimate + bake (0 credits) instead of Meshy remesh.
-- Metal/rough as factors, not an ORM map (the budget allows ORM 256; the renders did not need it).
-- Hair: hidden by rule + triangle runs (no body edits). Scale growth capped at +7.7 % so a mane does not turn a helmet into a bucket.
-- Death: ground guard in the bench (pitch <= 20 deg + lift). Measured lift at the end of ss_death_back: 7.1-10.5 cm.
+- Fit hide rule widened (build_helmets.py): any-vertex-outside hair triangles + whole small hair
+  islands (was: all three vertices outside). Needed for the crupellarius mane; other fits unchanged
+  except eques (+114 tris of one small island under the visor).
+- Scissor = `variants.scissor` (secutor file, tint [0.34,0.33,0.32], roughness factor 1.25), applied by the bench.
 
-## Open problems
-- The galea is not a historical murmillo silhouette: small brim, open Corinthian-style eye slots, no grille.
-  Its look is kept as the brief asked; a regenerated murmillo would fix the silhouette (credits).
-- Death end: the dead man's head lies ~11 cm above the sand, closer than the shell is thick, so the helmet is
-  lifted 7-10.5 cm off the skull at the end of ss_death_back (visible in a close camera,
-  `qc/helmet_murmillo_death_head.jpg`; not at fight distance). Better: knock the helmet off at death, or a head lift
-  in the death pose (runtime lane).
-- Crupellarius wearing the galea (proof only): 848 hair vertices poke; 389 triangles hidden, 180 vertices still
-  outside (strands at the neck). His own closed pot helm should cover the hair: re-check once it is built.
-- The helmets need `scene.environment` (the game has one) or the metal renders black.
+## Open problems (honest)
+- Fight distance: secutor and provocator are both dark round iron shapes at the fight camera; the
+  secutor's fin and the provocator's bronze trim only separate them at mid range. Thraex vs
+  hoplomachus: plume vs crest reads; the griffin head itself is too small to read at 4.6 m.
+- Up close: shapes read as made (beads, rivets, holes cut, rims), but the bronze is uniform and a
+  little "brass", the thraex crest's weathering streaks read like wood grain, feathers are flat
+  blades with a ragged edge (no real barbs), the griffin head is a simple ball + hooked beak.
+- Crupellarius: a few hair strands lying on the right pauldron / front hem stay visible (skinned to
+  the spine, below the hem: not caught by the shell test); the hem sits on the pauldron tops.
+  Fix options: a hair mask from the bodies lane, or a short mail mantle part on the helm.
+- Death: plumes / feathers press into the sand at the end of ss_death_back (hoplomachus, eques).
+- (first run) murmillo galea silhouette is not historical; death-end lift 7-10.5 cm (close camera).
