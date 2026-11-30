@@ -1,0 +1,111 @@
+{
+  "version": 1,
+  "project": "colosseum",
+  "source": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/colosseum/tools/mixamo_upload",
+  "rig_root": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/colosseum/tools/mixamo_rigged",
+  "outbox": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/colosseum/tools/mixamo_outbox",
+  "reports": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/colosseum/tools/mixamo_reports",
+  "current_index": 10,
+  "items": [
+    {
+      "slug": "murmillo",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\murmillo.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\murmillo\\murmillo.fbx",
+      "size": 1035148,
+      "updated": "2026-08-07T19:14:25Z",
+      "error": null
+    },
+    {
+      "slug": "secutor",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\secutor.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\secutor\\secutor.fbx",
+      "size": 996428,
+      "updated": "2026-08-07T19:17:23Z",
+      "error": null
+    },
+    {
+      "slug": "thraex",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\thraex.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\thraex\\thraex.fbx",
+      "size": 997420,
+      "updated": "2026-08-07T19:19:34Z",
+      "error": null
+    },
+    {
+      "slug": "hoplomachus",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\hoplomachus.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\hoplomachus\\hoplomachus.fbx",
+      "size": 996556,
+      "updated": "2026-08-07T19:27:56Z",
+      "error": null
+    },
+    {
+      "slug": "provocator",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\provocator.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\provocator\\provocator.fbx",
+      "size": 999180,
+      "updated": "2026-08-07T19:29:42Z",
+      "error": null
+    },
+    {
+      "slug": "retiarius",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\retiarius.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\retiarius\\retiarius.fbx",
+      "size": 1029244,
+      "updated": "2026-08-07T19:56:12Z",
+      "error": null,
+      "note": "remade no-shield 2026-08-07"
+    },
+    {
+      "slug": "dimachaerus",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\dimachaerus.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\dimachaerus\\dimachaerus.fbx",
+      "size": 949852,
+      "updated": "2026-08-07T19:37:08Z",
+      "error": null
+    },
+    {
+      "slug": "crupellarius",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\crupellarius.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\crupellarius\\crupellarius.fbx",
+      "size": 1052044,
+      "updated": "2026-08-07T19:45:36Z",
+      "error": null
+    },
+    {
+      "slug": "eques",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\eques.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\eques\\eques.fbx",
+      "size": 997708,
+      "updated": "2026-08-07T20:05:48Z",
+      "error": null
+    },
+    {
+      "slug": "scissor",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\scissor.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\scissor\\scissor.fbx",
+      "size": 941116,
+      "updated": "2026-08-07T23:58:54Z",
+      "error": null
+    },
+    {
+      "slug": "minotaur",
+      "fbx": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_upload\\minotaur.fbx",
+      "status": "rigged",
+      "rig": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\mixamo_rigged\\minotaur\\minotaur.fbx",
+      "size": 1099788,
+      "updated": "2026-08-08T00:37:25Z",
+      "error": null
+    }
+  ]
+}

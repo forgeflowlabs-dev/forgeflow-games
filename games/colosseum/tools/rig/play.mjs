@@ -1,5 +1,5 @@
 // node play.mjs --label=<name> [--click="Enter the Arena" | --bout=<id>] [--seconds=90]
-//               [--trace] [--traceSeconds=45] [--nobot] [--port=N]
+//               [--trace] [--traceSeconds=45] [--nobot] [--port=N] [--persona=<name> [--pseed=N]]
 // Plays one bout in real time in the audit Chrome and writes runs/<label>_play.json.
 // The bout is started the way a player starts it (a real click) unless --bout is
 // given, in which case the game's own test hook starts that ladder entry.
@@ -24,6 +24,14 @@ p.on("Network.requestWillBeSent", (e) => { byId.set(e.requestId, { url: e.reques
 p.on("Network.loadingFinished", (e) => { const r = byId.get(e.requestId); if (r) { r.ms = Date.now() - r.t; r.kb = Math.round(e.encodedDataLength / 1024); reqs.push(r); } });
 
 await p.eval(fs.readFileSync(path.join(HERE, "bot.js"), "utf8"));
+// --persona=NAME [--pseed=N]: one of tools/rig/personas.mjs's scripted players
+// (masher, audit, turtle, kiter, novice, duelist) presses the keys instead of
+// the audit bot. personas.mjs has no imports, so it is injected as plain script.
+if (arg("persona")) {
+  const src = fs.readFileSync(path.join(HERE, "personas.mjs"), "utf8").replace(/^export\s+/gm, "");
+  await p.eval(`(() => { ${src}\nwindow.__PERSONAS__ = { makePersona, PERSONA_NAMES }; })()`);
+  await p.eval(`__BOT__.persona = ${JSON.stringify(String(arg("persona")))}; __BOT__.pseed = ${+arg("pseed", 1)};`);
+}
 const tStart = await p.eval("performance.now()");
 const wall0 = Date.now();
 if (b) await traceStart(b);
