@@ -82,6 +82,16 @@ export const FEEL = {
   lungeStopFraction: 0.80,       // stop at 80% of reach — never walk through them
   lungeAcquireReach: 2.1,        // commit cone: how far out a target can be claimed
   lungeAcquireArc: 0.9,          // radians, half-angle
+  // SPACING between two HOSTILE men, centre to centre (see _separate). Body
+  // radii alone (0.42 + 0.42) let a man who walks into his opponent settle
+  // 0.84 m away, and the new cast is drawn standing inside him. This floor
+  // keeps them at arm's length. It must stay under every weapon's reach with
+  // room for the AI's own strike trigger (it swings at <= 0.95 x reach): the
+  // shortest weapon, the sica, reaches 1.18 m, so 0.95 x 1.18 = 1.121 m is a
+  // hard ceiling. probe_combat asserts this and swings every weapon at it.
+  // Allies keep the body radii (they may stand shoulder to shoulder), and a
+  // beast keeps them too (a big cat is long, not wide; see Fighter.radius).
+  hostileSpacing: 1.10,
   // Stamina gates: you cannot attack with nothing left.
   minAttackStamina: 6,
   exhaustedThreshold: 15,
@@ -1070,6 +1080,7 @@ export class Combat {
    * INVARIANT: the sum of any two fighters' radii must stay below the shorter
    * weapon's reach, or that fighter can never connect. `probe_combat` asserts
    * this directly so the constraint cannot be broken by a future tuning pass.
+   * The same holds for FEEL.hostileSpacing, the floor between two hostile men.
    */
   _separate() {
     for (let i = 0; i < this.fighters.length; i++) {
@@ -1080,7 +1091,8 @@ export class Combat {
         if (!b.alive) continue;
         const dx = b.x - a.x, dz = b.z - a.z;
         const d = Math.hypot(dx, dz);
-        const min = a.radius + b.radius;
+        let min = a.radius + b.radius;
+        if (a.team !== b.team && !a.isBeast && !b.isBeast) min = Math.max(min, FEEL.hostileSpacing);
         if (d < min && d > 0.0001) {
           const push = (min - d) * 0.5;
           const nx = dx / d, nz = dz / d;

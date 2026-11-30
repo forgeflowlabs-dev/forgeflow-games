@@ -242,6 +242,51 @@ ok(!escaped, "no fighter leaves the arena ellipse");
   console.log(`  separation floor ${floor.toFixed(2)} m vs shortest reach ${shortest.toFixed(2)} m`);
   ok(floor < shortest * 0.95, `separation floor (${floor.toFixed(2)}m) leaves room inside the shortest reach (${shortest}m)`);
   ok(human.radius + human.radius < WEAPONS.gladius.reach, "two humans can reach each other");
+  // The floor between two HOSTILE men (FEEL.hostileSpacing) obeys the same
+  // invariant, against the AI's own strike trigger (it swings at <= 0.95 x reach).
+  ok(FEEL.hostileSpacing < shortest * 0.95, `hostile spacing floor (${FEEL.hostileSpacing} m) leaves room inside the shortest reach (${shortest} m x 0.95)`);
+}
+
+// SPACING, PROVED BY SWINGING. Two hostile men are held FEEL.hostileSpacing
+// apart. Every weapon must still land at that floor: a player who faces his
+// man and clicks, and the ladder's Brain, each against every armatura body
+// walking straight into him with his guard down (which pins the pair at the
+// floor), from the lightest and the heaviest attacker build. Allies keep the
+// body radii, and a man and a beast keep theirs.
+{
+  const heavyBulk = Math.max(...Object.values(ARMATURAE).map((a) => a.bulk || 0));
+  const styleFor = (w) => { const a = Object.values(ARMATURAE).find((x) => x.weapon === w); return a ? a.style : "pressure"; };
+  const fails = [];
+  let minSeen = Infinity, cases = 0;
+  for (const weapon of Object.keys(WEAPONS)) for (const defArm of Object.keys(ARMATURAE)) for (const driver of ["player", "ai"]) for (const bulk of [0, heavyBulk]) {
+    const c = new Combat({ seed: 11 });
+    const A = c.add(new Fighter({ id: "att", team: 0, weapon, hp: 1e5, bulk, x: 0, z: 0, facing: 0 }));
+    const d = ARMATURAE[defArm];
+    const D = c.add(new Fighter({ id: "def", team: 1, weapon: d.weapon, shield: d.shield, armour: d.armour, hp: 1e5, bulk: d.bulk || 0, x: 0, z: 2, facing: Math.PI }));
+    const brain = driver === "ai" ? new Brain(A, { skill: "veteranus", style: styleFor(weapon), seed: 78, combat: c }) : null;
+    let hits = 0;
+    c.onEvent = (e) => { if (e.type === "hit" && e.attacker === "att") hits++; };
+    for (let i = 0; i < 600; i++) {
+      const dx = D.x - A.x, dz = D.z - A.z, dist = Math.hypot(dx, dz) || 1e-6;
+      c.command(A, brain ? brain.update(DT) : { face: Math.atan2(dx, dz), attack: A.canAttack() });
+      c.command(D, { face: Math.atan2(-dx, -dz), moveX: -dx / dist, moveZ: -dz / dist });
+      c.update(DT);
+      A.hp = A.maxHp; D.hp = D.maxHp; A.stamina = Math.max(A.stamina, 30);
+      minSeen = Math.min(minSeen, Math.hypot(D.x - A.x, D.z - A.z));
+    }
+    cases++;
+    if (!hits) fails.push(`${weapon} (${driver}, bulk ${bulk}) v ${defArm}`);
+  }
+  console.log(`  ${cases} pinned swing cases, closest two hostile men came ${minSeen.toFixed(3)} m`);
+  ok(fails.length === 0, `every weapon lands at the hostile spacing floor, player and AI, light and heavy (${fails.length ? "MISSED: " + fails.slice(0, 4).join("; ") : cases + " cases"})`);
+  ok(minSeen >= FEEL.hostileSpacing - 1e-6, `two hostile men pressed together stay ${FEEL.hostileSpacing} m apart (closest ${minSeen.toFixed(3)} m)`);
+  // allies and beasts keep the body radii
+  const c = new Combat({ seed: 3 });
+  const a1 = c.add(new Fighter({ team: 0, x: 0, z: 0 })), a2 = c.add(new Fighter({ team: 0, x: 0, z: 0.5 }));
+  const bst = c.add(new Fighter({ team: 1, x: 5, z: 0, isBeast: true })), man = c.add(new Fighter({ team: 0, x: 5, z: 0.5 }));
+  c.update(DT);
+  ok(Math.abs(Math.hypot(a2.x - a1.x, a2.z - a1.z) - (a1.radius + a2.radius)) < 1e-6, "two allies still stand shoulder to shoulder at their body radii");
+  ok(Math.abs(Math.hypot(man.x - bst.x, man.z - bst.z) - (man.radius + bst.radius)) < 1e-6, "a man and a beast still separate at their body radii");
 }
 ok(maxStam <= x1.maxStamina + 0.001 || maxStam <= x2.maxStamina + 0.001, "stamina never exceeds its maximum");
 // Six rank bands plus the t1-only TUTOR band (2026-07-28: the teaching
