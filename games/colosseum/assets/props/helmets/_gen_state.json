@@ -11,6 +11,11 @@
    "balance": 150,
    "planned_spend": 180,
    "dry_run": true
+  },
+  {
+   "ts": "2026-11-30T14:18:47",
+   "balance": 150,
+   "note": "meshy all ['thraex', 'secutor', 'crupellarius', 'hoplomachus', 'provocator', 'eques'] dry=True"
   }
  ]
 }

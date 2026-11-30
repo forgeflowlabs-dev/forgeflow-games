@@ -72,6 +72,13 @@ GUARDS = {}
 
 
 def guard(key):
+    if key == "pole":                    # frame 0 of the authored guard_2h_polearm (composed once, cached)
+        if "pole" not in GUARDS:
+            comp = AC.Composer(spec_guard_2h_polearm())
+            comp.run()
+            L0, h0 = comp.poses[0]
+            GUARDS["pole"] = (lambda t: ({k: v.copy() for k, v in L0.items()}, h0.copy()), None)
+        return GUARDS["pole"][0]
     if key not in GUARDS:
         src = {"ss": (NS["SS"], "sword and shield idle (4)"), "gs": (NS["GS"], "great sword idle"),
                "ax": (NS["AX"], "standing idle")}[key]
@@ -230,7 +237,7 @@ def spec_step(name, D, lead, t_lead=(0.02, 0.25), t_trail=(0.10, 0.36), T=0.60, 
     ts = travel_s
     return dict(
         name=name, seconds=T, base=guard(base), action=name.replace("_2h", "").replace("_1h", "").replace("step_", "quickstep_"),
-        classes=classes or {"ss": ["sword_shield", "curved_shield", "spear_shield"], "gs": ["trident_net", "boss_greatblade"],
+        classes=classes or {"ss": ["sword_shield", "curved_shield", "spear_shield"], "gs": ["trident_net", "boss_greatblade"], "pole": ["trident_net"],
                             "ax": ["onehand_heavy", "arm_blade", "dual_swords", "rudis"]}[base], loop=False, strike=None,
         hips_off=[(0, V(0, 0, 0)), (0.06, D * 0.03 + V(0, dip[0], 0), "in"), (ts * 0.55, D * 0.62 + V(0, dip[1], 0), "linear"),
                   (ts, D * 0.98 + V(0, dip[2], 0), "out"), (ts + 0.10, D + V(0, -0.02, 0)), (T, D)],
@@ -425,6 +432,14 @@ SPECS = {
     "step_back": lambda: spec_step("step_back", V(0, 0, -1.6), "Right", t_lead=(0.03, 0.30), t_trail=(0.07, 0.36)),
     "step_in": lambda: spec_step("step_in", V(0, 0, 1.4), "Left", t_lead=(0.03, 0.28), t_trail=(0.09, 0.36)),
 }
+# the same quick-steps started and ended on the trident guard (guard_2h_polearm frame 0) and
+# on the one-weapon guard (ax_guard_idle: no shield), so a cross-fade from those guards does not swap
+# the arms to a shield guard for 0.6 s. Same generator, the guard's own stance.
+for _b, _sfx in (("pole", "_2h"), ("ax", "_1h")):
+    SPECS["step_left" + _sfx] = (lambda b=_b, s=_sfx: spec_step("step_left" + s, V(1.9, 0, 0), "Left", base=b))
+    SPECS["step_right" + _sfx] = (lambda b=_b, s=_sfx: spec_step("step_right" + s, V(-1.9, 0, 0), "Right", base=b))
+    SPECS["step_back" + _sfx] = (lambda b=_b, s=_sfx: spec_step("step_back" + s, V(0, 0, -1.6), "Right", t_lead=(0.03, 0.30), t_trail=(0.07, 0.36), base=b))
+    SPECS["step_in" + _sfx] = (lambda b=_b, s=_sfx: spec_step("step_in" + s, V(0, 0, 1.4), "Left", t_lead=(0.03, 0.28), t_trail=(0.09, 0.36), base=b))
 
 
 # ------------------------------------------------------------------ build one clip

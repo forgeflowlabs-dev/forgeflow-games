@@ -22,6 +22,7 @@ import { PHASE, FEEL } from "../sim/combat.js";
 import { Actor, attachWeapon, makeGladius, makeScutum, makeTrident, makeLance } from "./actors.js";
 import { makeWeapon } from "./props.js";
 import { Equipment, findBone } from "./equipment.js";
+import { spawnCastActor, castEvent } from "./cast.js";
 import { ARMATURA_ROSTER } from "../data/roster.js";
 import { damp, dampAngle, clamp } from "../core/util.js";
 
@@ -230,6 +231,10 @@ export class BoutView {
         length: BEAST_LENGTH[fighter.beast?.id] || 2.05, name: fighter.id, restClip: "Idle",
         clipMap: fighter._clipMap || BEAST_CLIPS.tiger,
       });
+    } else if ((actor = spawnCastActor(fighter))) {
+      // THE NEW CAST (?cast=new): body, clips and kit come from view/cast.js.
+      // spawnCastActor returns null under ?cast=old (the default) and whenever
+      // a cast body is missing, and the old path below runs untouched.
     } else {
       // Each armatura has its OWN generated body — a retiarius is bare-chested
       // with a shoulder guard, a crupellarius is encased in iron. Falling back
@@ -534,6 +539,9 @@ export class BoutView {
       return;
     }
 
+    // The new cast picks its own clips from the fighter's sim state (cast.js).
+    if (a.isCast) { a.drive(f, dt); return; }
+
     switch (f.phase) {
       case PHASE.WINDUP:
         if (changed) {
@@ -807,6 +815,7 @@ export class BoutView {
   }
 
   onEvent(e) {
+    castEvent(this, e);          // new cast only: hit reactions, block jolts, rebounds (no-op for the old cast)
     const { sand, crowd, vfx } = this.deps;
     const rec = e.target ? this.actors.get(e.target) : null;
     const at = rec ? rec.actor : null;

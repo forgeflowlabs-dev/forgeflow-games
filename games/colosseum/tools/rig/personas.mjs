@@ -34,10 +34,74 @@
 // behaviour available today is used and the line is tagged
 //     // VERB-PROXY(<verb>): ...
 // so it can be upgraded when W05 lands the verb.
+//
+// RULES: "w04" (default) or "pre_w04" (W04 finishing pass, 2026-11-30).
+// W04 changed the distances the game is played at: a light now connects at its
+// STRIKE RANGE (reach x 1.07) after a step of up to 0.55 m, two men are held
+// 1.30 m apart when neither attacks, and the dodge became a quick-step. A
+// persona that still waits until it stands inside reach + 0.15 m before it
+// presses attack is playing the previous game: it walks through the range it
+// could have struck from, and what the probe then measures is that mistake,
+// not the rule set. So the personas are upgraded where, and only where,
+// their stated behaviour (COMBAT_DIRECTION 8.1) is written in terms of a
+// distance the rules changed. `makePersona(name, { rules: "pre_w04" })` plays
+// them exactly as they were written before, so both tables can be printed.
+//
+//   masher   NO CHANGE. "Walks straight in, attacks whenever able": it never
+//            consulted a range.
+//   audit    1. "in range" for its attack: the distance its light lands from
+//               (strike range x 0.92 + the 0.55 m step = 1.88 m with a
+//               gladius), was reach + 0.15 m (1.50 m).
+//            2. "too close, circle instead of walking in": kept at the same
+//               ratio to the lunge's stopping distance (x 0.85/0.80), 1.41 m;
+//               the old reach x 0.85 (1.15 m) is inside the 1.30 m rest floor
+//               and could never be true again.
+//            3. its dodge key now performs the quick-step (no code change).
+//            Its thresholds, draw order and 260 ms attack gap are untouched.
+//            (tools/rig/bot.js, the in-browser original, is NOT changed here.)
+//   novice   1. attacks from the distance its light lands from (as audit 1).
+//            2. stops walking in at the same ratio to the lunge stop as before
+//               (x 0.90/0.80): 1.49 m, was reach x 0.9 (1.22 m, now inside
+//               the rest floor).
+//            Still a 400 ms delay, still guards half of what it sees with an
+//            unaimed guard, still never parries on purpose.
+//   duelist  1. "holds measure": just outside the opponent's light THREAT
+//               range (his strike range + his step + 0.10 m = 2.09 m against
+//               a gladius), was his reach + 0.45 m (1.80 m, now inside it).
+//            2. "can hit": the distance its own light lands from + 0.05 m,
+//               was reach + 0.20 m.
+//            3. the side-step against a thrust is the real quick-step now
+//               (same key, same timing; the VERB-PROXY tag is dropped).
+//            4. "breaks off below 30% stamina" to measure + 0.4 m (the spec's
+//               BREAK distance, 2.49 m v a gladius), was measure + 1.0 m:
+//               with measure itself now outside his threat range the old
+//               offset put every break at 3.1 m.
+//   turtle, kiter   NO CHANGE (the turtle's "attack once after each block"
+//            range is left as written and is reported as such).
+// The numbers below are the game's own (runtime/data/weapons.js MOVE_CLASSES,
+// MEASURE). This file cannot import them (see above), so tools/probe_duel.mjs
+// checks them against the game at start-up and refuses to run if they drift.
 
 export const PERSONA_NAMES = ["masher", "audit", "turtle", "kiter", "novice", "duelist"];
 
 const PI = Math.PI;
+
+/** What a player has learned about the W04 ranges. Checked by probe_duel.mjs. */
+export const PERSONA_W04 = {
+  lightRange: 1.07, lightLunge: 0.55,       // MOVE_CLASSES.light
+  thrustRange: 1.22, thrustLunge: 0.90,     // MOVE_CLASSES.thrust (every polearm blow)
+  lungeStop: 0.92,                          // MEASURE.lungeStop
+  restMargin: 0.10,                         // MEASURE.aiRestMargin: "just outside"
+};
+const isPole = (kind) => kind === "polearm" || kind === "lance";
+/** Distance at which a blow of this weapon connects. */
+const strikeOf = (reach, kind) => reach * (isPole(kind) ? PERSONA_W04.thrustRange : PERSONA_W04.lightRange);
+/** Where the attacker's step stops: the target at 92% of the strike range. */
+const stopOf = (reach, kind) => strikeOf(reach, kind) * PERSONA_W04.lungeStop;
+/** The distance a press of attack lands from, on a man who stands still. */
+const landsFrom = (reach, kind) => stopOf(reach, kind) + (isPole(kind) ? PERSONA_W04.thrustLunge : PERSONA_W04.lightLunge);
+/** How far away this weapon's blow can start and still reach. */
+const threatOf = (reach, kind) => strikeOf(reach, kind) + (isPole(kind) ? PERSONA_W04.thrustLunge : PERSONA_W04.lightLunge);
 const MOVE_KEYS = ["KeyW", "KeyA", "KeyS", "KeyD"];
 
 // --- small deterministic helpers ------------------------------------------------
@@ -121,6 +185,7 @@ function snapshot(f, obs) {
     stamina: f.stamina, maxStamina: f.maxStamina,    // HUD bars
     hp: f.hp, maxHp: f.maxHp,
     reach: f.weapon ? f.weapon.reach : 1.3,          // visible kit
+    kind: f.weapon ? f.weapon.kind : "sword",
     coverage: f.shield && f.shield.coverage ? f.shield.coverage.slice() : [],
     shieldBroken: !!f.shieldBroken,
   };
@@ -181,7 +246,8 @@ function masher() {
  * thresholds, same 260 ms attack gap; only performance.now() is replaced by
  * the fight clock. With seed 1 the LCG starts at bot.js's own 20261129.
  */
-function audit(seed) {
+function audit(seed, rules) {
+  const w04 = rules !== "pre_w04";
   const B = { seed: (20261129 + (seed - 1)) >>> 0, strafe: 1, def: null, lastAtk: -1e9, gap: 260 };
   const rnd = () => (B.seed = (Math.imul(B.seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   return {
@@ -193,10 +259,14 @@ function audit(seed) {
       let f = foes[0], bd = 1e9;
       for (const x of foes) { const d = Math.hypot(x.x - p.x, x.z - p.z); if (d < bd) { bd = d; f = x; } }
       const reach = (p.weapon && p.weapon.reach) || 1.3;
-      const inRange = bd < reach + 0.15;
+      const kind = p.weapon ? p.weapon.kind : "sword";
+      // W04 rules: in range = where the light lands from; too close = the
+      // old 0.85/0.80 ratio to the lunge's stopping distance (see the header).
+      const inRange = w04 ? bd < landsFrom(reach, kind) : bd < reach + 0.15;
+      const tooClose = w04 ? bd < stopOf(reach, kind) * (0.85 / 0.80) : bd < reach * 0.85;
       let wx = (f.x - p.x) / (bd || 1), wz = (f.z - p.z) / (bd || 1);
       if (rnd() < 0.012) B.strafe = -B.strafe;
-      if (bd < reach * 0.85) { const tx = -wz * B.strafe, tz = wx * B.strafe; wx = tx; wz = tz; }
+      if (tooClose) { const tx = -wz * B.strafe, tz = wx * B.strafe; wx = tx; wz = tz; }
       steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
 
       const threat = foes.find((x) => x.phase === "windup" && Math.hypot(x.x - p.x, x.z - p.z) < 3.4);
@@ -291,7 +361,8 @@ function kiter(seed) {
  * half of the attacks it sees, with an unaimed guard held for a while; never
  * parries on purpose; never kicks (VERB-PROXY(kick): nothing to withhold today).
  */
-function novice(seed) {
+function novice(seed, rules) {
+  const w04 = rules !== "pre_w04";
   const rnd = mulberry(seed ^ 0x40c1ce);
   const per = new Perception(() => 400);
   const S = { latched: -1, guardUntil: -1, nextAtk: 0 };
@@ -316,11 +387,16 @@ function novice(seed) {
         return;
       }
       pad.hold("ShiftLeft", false);
-      if (pd > reach * 0.9) {
+      const kind = p.weapon ? p.weapon.kind : "sword";
+      // W04 rules: he swings from where his light lands and stops walking in
+      // at the old 0.90/0.80 ratio to the lunge's stopping distance.
+      const walkTo = w04 ? stopOf(reach, kind) * (0.90 / 0.80) : reach * 0.9;
+      const hitFrom = w04 ? landsFrom(reach, kind) : reach + 0.15;
+      if (pd > walkTo) {
         const [wx, wz] = bearingVec(p, pf.x, pf.z, 0);
         steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
       } else stop(pad);
-      if (p.canAttack() && pd < reach + 0.15 && obs.now >= S.nextAtk) {
+      if (p.canAttack() && pd < hitFrom && obs.now >= S.nextAtk) {
         pad.tap("KeyJ");
         S.nextAtk = obs.now + 350 + rnd() * 450;
       }
@@ -334,7 +410,8 @@ function novice(seed) {
  * thrusts, punishes openings, opens a long-held guard, breaks off below 30%
  * stamina.
  */
-function duelist(seed) {
+function duelist(seed, rules) {
+  const w04 = rules !== "pre_w04";
   const rnd = mulberry(seed ^ 0xd0e115);
   const per = new Perception(() => 140 + rnd() * 80);
   const S = {
@@ -371,8 +448,9 @@ function duelist(seed) {
         // jitter as the reaction delay, or the persona would time parries and
         // steps to the tick, which nobody does.
         const impactAt = pf.at + Math.max(0, (pf.windupT - pf.phaseT)) * 1000 + (rnd() * 80 - 40);
-        // VERB-PROXY(quick-step): today's dodge (Space, 22 stamina, 0.28 s
-        // i-frames) stands in for the quick-step against a thrust.
+        // The quick-step (Space, 22 stamina, 0.28 s i-frames) against a
+        // thrust. Before the W04 finishing pass this key was a 3.6 m roll
+        // standing in for it.
         if (line === "thrust" && p.stamina >= 24) {
           S.def = "step"; S.stepAt = impactAt - 200;
         } else if (prior >= 2 && rnd() < 0.6) {
@@ -427,7 +505,8 @@ function duelist(seed) {
       };
 
       // --- punishes -------------------------------------------------------------
-      const canHit = p.canAttack() && pd < reach + 0.2;
+      const kind = p.weapon ? p.weapon.kind : "sword";
+      const canHit = p.canAttack() && pd < (w04 ? landsFrom(reach, kind) + 0.05 : reach + 0.2);
       if (canHit && (obs.now < S.punishUntil || pf.phase === "recover" || pf.phase === "stagger")) {
         attack(openLine());
         S.punishUntil = -1; S.mode = "out"; S.nextEntry = obs.now + 900 + rnd() * 700;
@@ -444,7 +523,9 @@ function duelist(seed) {
       }
 
       // --- footwork ---------------------------------------------------------------
-      const measure = pf.reach + 0.45;                 // just outside his blade
+      // just outside his blade: under the W04 rules that is his light's
+      // threat range (strike range + step), not his reach
+      const measure = w04 ? threatOf(pf.reach, pf.kind) + PERSONA_W04.restMargin : pf.reach + 0.45;
       if (S.mode === "out" && obs.now >= S.nextEntry && p.phase !== "windup" && p.phase !== "active") S.mode = "measure";
       if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") S.mode = "enter";
       if (obs.now >= S.sideFlip) { S.sideFlip = obs.now + 2000 + rnd() * 3000; S.side = -S.side; }
@@ -460,7 +541,12 @@ function duelist(seed) {
         if (obs.now - S.swingAt > 2500 && pd > 4) S.mode = "measure";
         return;
       }
-      const want = S.mode === "break" ? measure + 1.0 : measure;
+      // Breaking off: before W04 one metre beyond measure (his reach + 1.45 m,
+      // just outside the 2.1 x reach at which a lunge could claim a target).
+      // Under the W04 rules measure is already outside his threat range, and
+      // the break is the spec's "rest distance + 0.4 m" (5.1 BREAK; 2.2 "both
+      // step out past 2.5 m"): 2.49 m against a gladius.
+      const want = S.mode === "break" ? measure + (w04 ? 0.4 : 1.0) : measure;
       let off;
       if (pd < want - 0.2) off = PI;                   // step out
       else if (pd > want + 0.35) off = 0;              // close to measure
@@ -474,11 +560,12 @@ function duelist(seed) {
 const MAKERS = { masher, audit, turtle, kiter, novice, duelist };
 
 /** Build a persona. `seed` makes its choices reproducible. */
-export function makePersona(name, { seed = 1 } = {}) {
+export function makePersona(name, { seed = 1, rules = "w04" } = {}) {
   const mk = MAKERS[name];
   if (!mk) throw new Error(`unknown persona "${name}" (have: ${PERSONA_NAMES.join(", ")})`);
-  const p = mk(seed);
-  p.name = name;
+  if (rules !== "w04" && rules !== "pre_w04") throw new Error(`unknown persona rules "${rules}" (have: w04, pre_w04)`);
+  const p = mk(seed, rules);
+  p.name = name; p.rules = rules;
   p.intents = new Map();
   p.notes = [];
   return p;

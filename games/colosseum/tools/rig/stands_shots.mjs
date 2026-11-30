@@ -40,6 +40,7 @@ const BANDS = `(() => {
 })()`;
 
 async function capture(tag) {
+  if (!tag.startsWith("title")) await p.eval(`__FFG3D__.__test.menu('none')`);
   await p.eval(`(() => { const h = document.querySelectorAll('#hud, .hud, [id^=hud]'); h.forEach((e) => e.style.visibility = 'hidden'); return h.length; })()`);
   await sleep(60);
   const b = await p.eval(BANDS);
@@ -69,6 +70,7 @@ for (const id of bouts) {
   await p.eval("__BOT__.start()");
   let shotEntry = !arg("entry");
   for (let i = 0, k = 0; i < 240 && k < n; i++) {
+    if (i % 8 === 0) await front();
     const s = await p.eval("__FFG3D__.match && __FFG3D__.match.state");
     if (!shotEntry && s === "entry") { await sleep(1800); await capture(`${id}_entry`); shotEntry = true; continue; }
     if (s === "fight") { await sleep(k === 0 ? 1500 : 2500); await capture(`${id}_f${k}`); k++; continue; }

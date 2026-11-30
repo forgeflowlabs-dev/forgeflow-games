@@ -39,6 +39,10 @@ const KIT = {
   thrust_spear_overhand: { weapon: "hasta", guard: "ss_guard_idle", tip: [2.0, 1], shield: "parmula" },
   thrust_2h_polearm: { weapon: "trident", guard: "guard_2h_polearm", tip: [1.8, 1], shield: "none" },
   guard_2h_polearm: { weapon: "trident", guard: "guard_2h_polearm", tip: [1.8, 1], shield: "none" },
+  step_left_2h: { weapon: "trident", guard: "guard_2h_polearm", shield: "none", views: ["front", "fight"] }, step_right_2h: { weapon: "trident", guard: "guard_2h_polearm", shield: "none", views: ["front", "fight"] },
+  step_back_2h: { weapon: "trident", guard: "guard_2h_polearm", shield: "none", views: ["side", "fight"] }, step_in_2h: { weapon: "trident", guard: "guard_2h_polearm", shield: "none", views: ["side", "fight"] },
+  step_left_1h: { weapon: "gladius", guard: "ax_guard_idle", shield: "none", views: ["front", "fight"] }, step_right_1h: { weapon: "gladius", guard: "ax_guard_idle", shield: "none", views: ["front", "fight"] },
+  step_back_1h: { weapon: "gladius", guard: "ax_guard_idle", shield: "none", views: ["side", "fight"] }, step_in_1h: { weapon: "gladius", guard: "ax_guard_idle", shield: "none", views: ["side", "fight"] },
   yield_kneel: { weapon: "gladius", guard: "ss_guard_idle" }, victory_salute: { weapon: "gladius", guard: "ss_guard_idle", tip: [0.8, 1] },
   finisher_stab_down: { weapon: "gladius", guard: "ss_guard_idle", tip: [0.8, 1] },
 };
@@ -289,7 +293,7 @@ try {
     const kit0 = KIT[clip] || { weapon: "gladius", guard: "ss_guard_idle" };
     const res = {};
     for (const [bi, slug] of bodies.entries()) {
-      const kit = { ...kit0, twoHand: kit0.weapon === "trident" };
+      const kit = { ...kit0, twoHand: kit0.weapon === "trident" && !!kit0.tip };
       const gear = { weapon: kit.weapon === "gladius" ? "gladius" : "gladius", shield: kit.shield || SHIELD[slug] || "scutum" };
       await p.eval(`__CAST__.load(${JSON.stringify(slug)}, ${JSON.stringify(gear)})`);
       await p.eval(`__AQ.weapon(${JSON.stringify(kit.weapon)})`);

@@ -370,6 +370,17 @@ export const FOOTWORK = {
   guardHeld: 0.7,                         // guard up (was 0.45)
   recovering: 0.6,                        // recovering from an attack (kept)
   baseMoveSpeed: 4.4,                     // mobility().moveSpeed of a naked fighter
+  // THE QUICK-STEP (spec 4.2; W04 finishing pass). The dodge was a 3.6 m
+  // "roll" in 0.42 s — 8.6 m/s in a world whose stance feet move at 1.5-1.9
+  // m/s, with no roll clip on disk and a kit too heavy to roll in. It is now
+  // a short step: this far to the side, back or in, in `stepDuration`
+  // seconds, for an unloaded man. mobility().dodgeDistance is the SIDE step
+  // of a given loadout (load and Agility scale it exactly as they scaled the
+  // roll); back and in scale by the same factor. What a step evades is
+  // unchanged here (combat.js: 0.28 s of i-frames, the beast rule, 22
+  // stamina) — the refined evade rules are W05.
+  stepSide: 1.9, stepBack: 1.6, stepIn: 1.4,
+  stepDuration: 0.36,
 };
 
 /** Stamina economy (4.6). The pool and its load scaling live in mobility(). */
@@ -529,7 +540,9 @@ export function mobility(loadout, mods = null) {
     weight: w,                                    // TRUE weight, for the UI
     effectiveWeight: +effW.toFixed(2),
     moveSpeed: +((4.4 - 1.55 * t) * (m.moveSpeed ?? 1)).toFixed(2),      // m/s
-    dodgeDistance: +((3.6 - 1.5 * t) * (m.dodgeDistance ?? 1)).toFixed(2),
+    // The quick-step to the SIDE, metres (was the 3.6 m roll). The load
+    // scaling is the roll's own: a maximum load keeps 2.1/3.6 of it.
+    dodgeDistance: +(FOOTWORK.stepSide * (1 - (1.5 / 3.6) * t) * (m.dodgeDistance ?? 1)).toFixed(2),
     staminaMax: +((100 - 18 * t) * (m.staminaMax ?? 1)).toFixed(1),
     // 14/s naked (was 17): COMBAT_DIRECTION 4.6. The load scaling is the same
     // ratio as before (a maximum load halves it). combat.js adds the 1.0 s

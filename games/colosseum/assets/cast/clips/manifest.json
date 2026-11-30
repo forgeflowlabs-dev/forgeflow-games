@@ -9,7 +9,7 @@
  "hips_ref_height_m": 1.0427,
  "yaw_convention": "radians about +Y, positive = turning to the fighter's left (counter-clockwise from above), same sign as three.js rotation.y",
  "root_motion_convention": "xz_m[k] = ground travel at k/fps in the fighter's frame at t=0: x>0 = to his left, z>0 = forward. root_yaw.rad[k] = heading change (turn clips only). Both are already REMOVED from the clip: source = Translate(xz_m * body_hips/hips_ref_height_m) * RotY(rad) * clip, so the game must move and turn the fighter by them.",
- "total_kb": 3695.2,
+ "total_kb": 3898.6,
  "by_class": {
   "sword_shield": {
    "guard_idle": [
@@ -534,6 +534,18 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "quickstep_left": [
+    "step_left_1h"
+   ],
+   "quickstep_right": [
+    "step_right_1h"
+   ],
+   "quickstep_back": [
+    "step_back_1h"
+   ],
+   "quickstep_in": [
+    "step_in_1h"
    ]
   },
   "arm_blade": {
@@ -627,6 +639,18 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "quickstep_left": [
+    "step_left_1h"
+   ],
+   "quickstep_right": [
+    "step_right_1h"
+   ],
+   "quickstep_back": [
+    "step_back_1h"
+   ],
+   "quickstep_in": [
+    "step_in_1h"
    ]
   },
   "dual_swords": {
@@ -720,6 +744,18 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "quickstep_left": [
+    "step_left_1h"
+   ],
+   "quickstep_right": [
+    "step_right_1h"
+   ],
+   "quickstep_back": [
+    "step_back_1h"
+   ],
+   "quickstep_in": [
+    "step_in_1h"
    ]
   },
   "rudis": {
@@ -813,6 +849,18 @@
    ],
    "dodge_roll_fwd": [
     "roll_fwd"
+   ],
+   "quickstep_left": [
+    "step_left_1h"
+   ],
+   "quickstep_right": [
+    "step_right_1h"
+   ],
+   "quickstep_back": [
+    "step_back_1h"
+   ],
+   "quickstep_in": [
+    "step_in_1h"
    ]
   },
   "trident_net": {
@@ -929,6 +977,18 @@
    ],
    "attack_thrust_2h": [
     "thrust_2h_polearm"
+   ],
+   "quickstep_left": [
+    "step_left_2h"
+   ],
+   "quickstep_right": [
+    "step_right_2h"
+   ],
+   "quickstep_back": [
+    "step_back_2h"
+   ],
+   "quickstep_in": [
+    "step_in_2h"
    ]
   },
   "boss_greatblade": {
@@ -27484,6 +27544,1218 @@
    "source": {
     "authored_by": "tools/cast/author_clips2.py",
     "base": "guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_left_2h": {
+   "file": "assets/cast/clips/step_left_2h.glb",
+   "action": "quickstep_left",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.869,
+    0.986
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.1102,
+      0.0
+     ],
+     [
+      0.2454,
+      0.0
+     ],
+     [
+      0.4033,
+      0.0
+     ],
+     [
+      0.5784,
+      0.0
+     ],
+     [
+      0.7633,
+      0.0
+     ],
+     [
+      0.9489,
+      0.0
+     ],
+     [
+      1.1264,
+      0.0
+     ],
+     [
+      1.2884,
+      0.0
+     ],
+     [
+      1.4295,
+      0.0
+     ],
+     [
+      1.5475,
+      0.0
+     ],
+     [
+      1.6422,
+      0.0
+     ],
+     [
+      1.7157,
+      0.0
+     ],
+     [
+      1.7712,
+      0.0
+     ],
+     [
+      1.8124,
+      0.0
+     ],
+     [
+      1.8431,
+      0.0
+     ],
+     [
+      1.8663,
+      0.0
+     ],
+     [
+      1.8847,
+      0.0
+     ],
+     [
+      1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.5,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "pole guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_right_2h": {
+   "file": "assets/cast/clips/step_right_2h.glb",
+   "action": "quickstep_right",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.856,
+    0.986
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      -0.1102,
+      0.0
+     ],
+     [
+      -0.2454,
+      0.0
+     ],
+     [
+      -0.4033,
+      0.0
+     ],
+     [
+      -0.5784,
+      0.0
+     ],
+     [
+      -0.7633,
+      0.0
+     ],
+     [
+      -0.9489,
+      0.0
+     ],
+     [
+      -1.1264,
+      0.0
+     ],
+     [
+      -1.2884,
+      0.0
+     ],
+     [
+      -1.4295,
+      0.0
+     ],
+     [
+      -1.5475,
+      0.0
+     ],
+     [
+      -1.6422,
+      0.0
+     ],
+     [
+      -1.7157,
+      0.0
+     ],
+     [
+      -1.7712,
+      0.0
+     ],
+     [
+      -1.8124,
+      0.0
+     ],
+     [
+      -1.8431,
+      0.0
+     ],
+     [
+      -1.8663,
+      0.0
+     ],
+     [
+      -1.8847,
+      0.0
+     ],
+     [
+      -1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     -1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "pole guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_back_2h": {
+   "file": "assets/cast/clips/step_back_2h.glb",
+   "action": "quickstep_back",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.906,
+    0.986
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.0928
+     ],
+     [
+      0.0,
+      -0.2067
+     ],
+     [
+      0.0,
+      -0.3396
+     ],
+     [
+      0.0,
+      -0.4871
+     ],
+     [
+      0.0,
+      -0.6428
+     ],
+     [
+      0.0,
+      -0.7991
+     ],
+     [
+      0.0,
+      -0.9486
+     ],
+     [
+      0.0,
+      -1.0849
+     ],
+     [
+      0.0,
+      -1.2038
+     ],
+     [
+      0.0,
+      -1.3031
+     ],
+     [
+      0.0,
+      -1.3829
+     ],
+     [
+      0.0,
+      -1.4448
+     ],
+     [
+      0.0,
+      -1.4915
+     ],
+     [
+      0.0,
+      -1.5262
+     ],
+     [
+      0.0,
+      -1.552
+     ],
+     [
+      0.0,
+      -1.5716
+     ],
+     [
+      0.0,
+      -1.5871
+     ],
+     [
+      0.0,
+      -1.6
+     ]
+    ],
+    "total_m": [
+     0.0,
+     -1.6
+    ],
+    "peak_m": 1.6
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.333,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.333
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "pole guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_in_2h": {
+   "file": "assets/cast/clips/step_in_2h.glb",
+   "action": "quickstep_in",
+   "weapon_classes": [
+    "trident_net"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.906,
+    0.986
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0812
+     ],
+     [
+      0.0,
+      0.1808
+     ],
+     [
+      0.0,
+      0.2971
+     ],
+     [
+      0.0,
+      0.4262
+     ],
+     [
+      0.0,
+      0.5624
+     ],
+     [
+      0.0,
+      0.6992
+     ],
+     [
+      0.0,
+      0.83
+     ],
+     [
+      0.0,
+      0.9493
+     ],
+     [
+      0.0,
+      1.0533
+     ],
+     [
+      0.0,
+      1.1402
+     ],
+     [
+      0.0,
+      1.21
+     ],
+     [
+      0.0,
+      1.2642
+     ],
+     [
+      0.0,
+      1.3051
+     ],
+     [
+      0.0,
+      1.3355
+     ],
+     [
+      0.0,
+      1.358
+     ],
+     [
+      0.0,
+      1.3752
+     ],
+     [
+      0.0,
+      1.3887
+     ],
+     [
+      0.0,
+      1.4
+     ]
+    ],
+    "total_m": [
+     0.0,
+     1.4
+    ],
+    "peak_m": 1.4
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.001,
+   "first_last_pose_delta_deg": 0.11,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "pole guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_left_1h": {
+   "file": "assets/cast/clips/step_left_1h.glb",
+   "action": "quickstep_left",
+   "weapon_classes": [
+    "onehand_heavy",
+    "arm_blade",
+    "dual_swords",
+    "rudis"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.775,
+    0.883
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.1102,
+      0.0
+     ],
+     [
+      0.2454,
+      0.0
+     ],
+     [
+      0.4033,
+      0.0
+     ],
+     [
+      0.5784,
+      0.0
+     ],
+     [
+      0.7633,
+      0.0
+     ],
+     [
+      0.9489,
+      0.0
+     ],
+     [
+      1.1264,
+      0.0
+     ],
+     [
+      1.2884,
+      0.0
+     ],
+     [
+      1.4295,
+      0.0
+     ],
+     [
+      1.5475,
+      0.0
+     ],
+     [
+      1.6422,
+      0.0
+     ],
+     [
+      1.7157,
+      0.0
+     ],
+     [
+      1.7712,
+      0.0
+     ],
+     [
+      1.8124,
+      0.0
+     ],
+     [
+      1.8431,
+      0.0
+     ],
+     [
+      1.8663,
+      0.0
+     ],
+     [
+      1.8847,
+      0.0
+     ],
+     [
+      1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.0,
+   "first_last_pose_delta_deg": 0.15,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.4,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ax guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_right_1h": {
+   "file": "assets/cast/clips/step_right_1h.glb",
+   "action": "quickstep_right",
+   "weapon_classes": [
+    "onehand_heavy",
+    "arm_blade",
+    "dual_swords",
+    "rudis"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.785,
+    0.883
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      -0.1102,
+      0.0
+     ],
+     [
+      -0.2454,
+      0.0
+     ],
+     [
+      -0.4033,
+      0.0
+     ],
+     [
+      -0.5784,
+      0.0
+     ],
+     [
+      -0.7633,
+      0.0
+     ],
+     [
+      -0.9489,
+      0.0
+     ],
+     [
+      -1.1264,
+      0.0
+     ],
+     [
+      -1.2884,
+      0.0
+     ],
+     [
+      -1.4295,
+      0.0
+     ],
+     [
+      -1.5475,
+      0.0
+     ],
+     [
+      -1.6422,
+      0.0
+     ],
+     [
+      -1.7157,
+      0.0
+     ],
+     [
+      -1.7712,
+      0.0
+     ],
+     [
+      -1.8124,
+      0.0
+     ],
+     [
+      -1.8431,
+      0.0
+     ],
+     [
+      -1.8663,
+      0.0
+     ],
+     [
+      -1.8847,
+      0.0
+     ],
+     [
+      -1.9,
+      0.0
+     ]
+    ],
+    "total_m": [
+     -1.9,
+     0.0
+    ],
+    "peak_m": 1.9
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.0,
+      0.067
+     ],
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.3,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [
+      0.067
+     ],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.0,
+   "first_last_pose_delta_deg": 0.15,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.5,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ax guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_back_1h": {
+   "file": "assets/cast/clips/step_back_1h.glb",
+   "action": "quickstep_back",
+   "weapon_classes": [
+    "onehand_heavy",
+    "arm_blade",
+    "dual_swords",
+    "rudis"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.803,
+    0.883
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      -0.0928
+     ],
+     [
+      0.0,
+      -0.2067
+     ],
+     [
+      0.0,
+      -0.3396
+     ],
+     [
+      0.0,
+      -0.4871
+     ],
+     [
+      0.0,
+      -0.6428
+     ],
+     [
+      0.0,
+      -0.7991
+     ],
+     [
+      0.0,
+      -0.9486
+     ],
+     [
+      0.0,
+      -1.0849
+     ],
+     [
+      0.0,
+      -1.2038
+     ],
+     [
+      0.0,
+      -1.3031
+     ],
+     [
+      0.0,
+      -1.3829
+     ],
+     [
+      0.0,
+      -1.4448
+     ],
+     [
+      0.0,
+      -1.4915
+     ],
+     [
+      0.0,
+      -1.5262
+     ],
+     [
+      0.0,
+      -1.552
+     ],
+     [
+      0.0,
+      -1.5716
+     ],
+     [
+      0.0,
+      -1.5871
+     ],
+     [
+      0.0,
+      -1.6
+     ]
+    ],
+    "total_m": [
+     0.0,
+     -1.6
+    ],
+    "peak_m": 1.6
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.367,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.333,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.333
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.0,
+   "first_last_pose_delta_deg": 0.15,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.8,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ax guard idle frame 0",
+    "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
+   },
+   "authored": true
+  },
+  "step_in_1h": {
+   "file": "assets/cast/clips/step_in_1h.glb",
+   "action": "quickstep_in",
+   "weapon_classes": [
+    "onehand_heavy",
+    "arm_blade",
+    "dual_swords",
+    "rudis"
+   ],
+   "seconds": 0.6,
+   "fps": 30,
+   "frames": 19,
+   "loop": false,
+   "hips_ref_height_m": 1.0427,
+   "hips_height_range_m": [
+    0.803,
+    0.883
+   ],
+   "root_motion": {
+    "applied": true,
+    "hz": 30,
+    "xz_m": [
+     [
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0812
+     ],
+     [
+      0.0,
+      0.1808
+     ],
+     [
+      0.0,
+      0.2971
+     ],
+     [
+      0.0,
+      0.4262
+     ],
+     [
+      0.0,
+      0.5624
+     ],
+     [
+      0.0,
+      0.6992
+     ],
+     [
+      0.0,
+      0.83
+     ],
+     [
+      0.0,
+      0.9493
+     ],
+     [
+      0.0,
+      1.0533
+     ],
+     [
+      0.0,
+      1.1402
+     ],
+     [
+      0.0,
+      1.21
+     ],
+     [
+      0.0,
+      1.2642
+     ],
+     [
+      0.0,
+      1.3051
+     ],
+     [
+      0.0,
+      1.3355
+     ],
+     [
+      0.0,
+      1.358
+     ],
+     [
+      0.0,
+      1.3752
+     ],
+     [
+      0.0,
+      1.3887
+     ],
+     [
+      0.0,
+      1.4
+     ]
+    ],
+    "total_m": [
+     0.0,
+     1.4
+    ],
+    "peak_m": 1.4
+   },
+   "root_yaw": null,
+   "hips_yaw_total_deg": 0.0,
+   "strike": null,
+   "foot_plants": {
+    "left": [
+     [
+      0.3,
+      0.6
+     ]
+    ],
+    "right": [
+     [
+      0.367,
+      0.6
+     ]
+    ]
+   },
+   "foot_contacts": {
+    "left": {
+     "land": [
+      0.3
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "right": {
+     "land": [
+      0.367
+     ],
+     "lift": [],
+     "planted_whole_clip": false
+    },
+    "loop_seam_merged": false
+   },
+   "sole_low_min_m": 0.0,
+   "first_last_pose_delta_deg": 0.15,
+   "loop_close_fix_deg": 0.0,
+   "kb": 25.3,
+   "source": {
+    "authored_by": "tools/cast/author_clips2.py",
+    "base": "ax guard idle frame 0",
     "method": "guard pose + eased torso deltas + two-bone IK legs/arms on the X Bot, 30 fps bake"
    },
    "authored": true

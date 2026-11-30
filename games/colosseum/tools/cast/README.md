@@ -489,3 +489,26 @@ speeds the clips imply (spec 4.2 says W02 confirms or corrects them): median / m
 - The authored thrust_1h_shield steps only 0.16 m before its lock-out: thrust lunge cap 0.19 m vs 0.90 design.
 - Probe failures are design mismatches, not tooling: stance / run speeds vs clip speeds (see footworkFromClips),
   quick-step speed (5 m/s) beyond any stand-in, great-sword heavy spin travelling 2.0-2.3 m vs the 0.95 m cap.
+
+## Authored clips (lane "authored-clips")
+
+What the packs lack (thrusts, quick-steps, parry beat, shield punch, a trident guard), made by
+`author_clips2.py` (+ library `author_core.py`) and proven by `author_qc.mjs` / `author_look.mjs` in the
+bench. Progress, decisions, open problems: `progress_authored.md`. Bench numbers: `authored_qc.json`.
+
+| step | command (from `games/colosseum`) | output |
+|---|---|---|
+| build | `blender -b --python tools/cast/author_clips2.py -- [clip ...]` | `assets/cast/clips/<clip>.glb`, `assets/cast/clips/authored.json`, merged `manifest.json`, `_work/authored/<clip>_report.json` |
+| re-merge | `blender -b --python tools/cast/author_clips2.py -- --merge-only` (after any `build_clips.py` run) | `manifest.json` |
+| measure + look | `node tools/cast/author_qc.mjs [clip ...] --bodies=a,b,c --sheets=first [--mount=xbot] --port=9777` | `authored_qc.json`, `qc/authored_<clip>[__<body>].jpg` |
+
+- Same file contract as the Mixamo clips (the writer and measurements ARE build_clips.py's, loaded as a
+  library): 65 rotation tracks + Hips translation, ground travel in the manifest, `"authored": true`.
+- Every clip starts and ends exactly on a guard: `ss_guard_idle` frame 0 (shield classes), `ax_guard_idle`
+  frame 0 (`*_1h`), `guard_2h_polearm` frame 0 (`*_2h`, `thrust_2h_polearm`).
+- Weapon frame: authored in the bench's attach frame (viewer.js attachRule). `authored.json ->
+  xbot_weapon_mount` gives it as a bone-local transform under each hand; because clip rotations are
+  absolute on every bone, it points the weapon where the clip designed it on every body.
+- Thrusts: use `strike.contact_t` (tip at 97 % of reach, in the cone) as the damage frame.
+- Two-handed trident: the front hand lands 0.17-0.25 m off the shaft on real bodies (arm proportions);
+  the runtime needs left-hand IK to the shaft line.

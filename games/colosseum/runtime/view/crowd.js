@@ -2,57 +2,113 @@
 //
 // ~50,000 Romans watched from the cavea and the crowd IS the spectacle: the
 // arena is dead without it. The constraint is that a crowd cannot cost more
-// than a couple of draw calls, so:
+// than a handful of draw calls, so:
 //
-//   * TWO InstancedMeshes, split by distance-from-arena, not by frustum:
-//       near  (podium + maenianum primum)  — a readable seated figure, ~30 tris
-//       far   (secundum + summum)          — a 3-quad blob, ~12 tris
-//     Everything else about them is identical, so the split costs 1 extra call
-//     and buys a ~4x triangle saving on the 75% of the crowd nobody looks at.
+//   * Every spectator is a 2-triangle card sampling a baked atlas of REAL
+//     people (Meshy civilians photographed at load, bakeImpostors below). The
+//     cards are grouped in 16 angular wedges so the GPU skips the two thirds
+//     of the bowl behind the camera: 16 draw calls, ~6-9 survive culling.
+//     Before the bake (and in the headless probes) the seats carry a cheap
+//     geometric figure instead, split near/mid/far by tier.
 //
 //   * ALL animation happens in the vertex shader. Zero per-instance CPU work
 //     per frame — the matrices are uploaded once at build time and never
 //     touched again. The crowd reacts through *uniforms*:
-//         uExcitement  0..1   global arousal — bob amplitude, stand-up chance
+//         uExcitement  0..1   global arousal — bounce, who stands up
 //         uWave        travelling Mexican wave (position + width + strength)
-//         uFocus       where the action is; spectators lean toward it
-//     A uniform write is free, so "24,000 people leap to their feet when the
+//         uFocus       where the action is; heads turn toward it
+//         uPulse       a ripple of bounce on the side of the bowl nearest a
+//                      hit or a kill, fading over ~1 s
+//     A uniform write is free, so "18,000 people leap to their feet when the
 //     lion hits the sand" costs exactly nothing.
 //
-//   * Per-instance variation (phase, height, colour, row) rides in instanced
-//     attributes so no two neighbours move alike — the single biggest thing
-//     separating a crowd from a texture.
+// 2026-11-30 REBUILD (owner: "audience looks terrible"). What the photographs
+// from the fight camera showed, and what each change below answers:
+//   - the nearest rows were 40 % occupied (every row was scaled by the same
+//     factor to fit the budget, so the rows the camera resolves had the most
+//     visible gaps) -> the podium and first maenianum are filled to their
+//     density and the far tiers, where nobody can count heads, take the cut;
+//   - the people were photographs under a fixed studio light, unlit at
+//     runtime, so they glowed in shade and never matched the sun on the
+//     fighters -> the bake now stores albedo AND normals, and the card is lit
+//     by the scene's own sun and hemisphere, with per-seat sun visibility from
+//     the building's occluders (sky.js sunlitAt, recomputed when the hour
+//     changes, not per frame);
+//   - standing was a 1.55x vertical stretch of the photograph (giraffes), the
+//     cards were 23 % narrower than the bake frustum, and seated people stood
+//     on the step at standing height -> seated and standing people are baked
+//     at their real heights into their own cell sizes; a seated card puts the
+//     feet on the step below and the hips on the edge of the person's own
+//     step, a standing card puts the feet on that step;
+//   - three seated people repeated with their clothes multiplied by a palette
+//     (skin included) -> upright and leaning-forward bakes of each person,
+//     per-seat mirroring, and cloth RECOLOURED at its own luminance outside a
+//     skin/hair mask, so a saffron stola can be madder red two seats along;
+//   - the senator stood up as a green-clad youth -> standing rows are chosen
+//     per person (same identity where a standing bake of them exists, same
+//     sex otherwise) and senators keep their seats;
+//   - no aisles, no tunnel mouths, nobody at the rail -> radial stairways cut
+//     through every tier, the emperor's and editor's boxes are cleared, and a
+//     standing row lines the top of the cavea.
 
 import * as THREE from "three";
 import { SPECTATOR_LODS } from "./spectator_geo.js";
 import { ARENA, caveaLayout } from "../data/arena_spec.js";
 import { TAU, mulberry32, ellipsePerimeter } from "../core/util.js";
+import { sunlitAt } from "./sky.js";
+import { BOX_FLOOR } from "./dressing.js";
 
 // ---------------------------------------------------------------------------
-// Spectator geometry
+// Who is in the atlas
 // ---------------------------------------------------------------------------
 
 /**
- * Seated-spectator geometry, one of three LODs.
- *
- * Authored in Blender (tools/gen_spectator.py) and baked to a JS module
- * (tools/bake_spectator.mjs) so the crowd builds synchronously at boot with no
- * fetch — an amphitheatre that visibly populates late looks far worse than a
- * slightly cruder figure that is simply there from the first frame.
- *
- * These replace two hand-stacked primitive figures. The old near figure was a
- * box thigh + 5-gon cylinder torso + octahedron head (~30 tris); the old far
- * figure — 73.8% of all 17,974 spectators — was a single 4-sided tapered
- * cylinder. A 4-gon prism has no head break, no shoulder line and no lap, so
- * the far cavea read as coloured confetti rather than as people.
- *
- * Silhouette is the only thing that survives to this distance, and all three
- * LODs keep the three cues that make one: a head separated by a real neck gap,
- * shoulders clearly wider than the head, and a lap projecting forward.
- *
- * Flat-shaded and non-indexed, matching the instanced vertex-colour material
- * and keeping the attribute layout identical across all three meshes.
+ * Per-file facts the bake needs. `h` is the height (m) the model's bounding
+ * box is normalised to: head-top for a seated person, raised hands for a
+ * cheering one (an arms-up model normalised to 1.72 m was a 1.4 m adult).
+ * `pair` names the standing bake of the same person, if it exists.
  */
+export const PEOPLE_META = {
+  plebs_m1:        { sex: "m", h: 1.24, pair: "plebs_m1_cheer" },
+  matron_f1:       { sex: "f", h: 1.28, pair: "matron_f1_cheer" },
+  senator_m1:      { sex: "m", h: 1.30, role: "senator", pair: "senator_m1_cheer" },
+  plebs_m2_seat:   { sex: "m", h: 1.26, pair: "plebs_m2_cheer" },
+  woman_f2_seat:   { sex: "f", h: 1.22, pair: "woman_f2_cheer" },
+  youth_m3_seat:   { sex: "m", h: 1.24, pair: "youth_m3_cheer" },
+  plebs_m2_cheer:  { sex: "m", h: 2.10 },
+  woman_f2_cheer:  { sex: "f", h: 2.02 },
+  youth_m3_cheer:  { sex: "m", h: 1.86 },
+  plebs_m1_cheer:  { sex: "m", h: 1.98 },
+  matron_f1_cheer: { sex: "f", h: 2.04 },
+  senator_m1_cheer:{ sex: "m", h: 1.74, role: "senator" },
+};
+
+// Cloth colours a seat can be recoloured to (linear albedo of a fold at the
+// luminance of undyed wool). Weighted toward what Rome actually wore: undyed
+// and natural browns first, then the cheap dyes (ochre, madder, woad, weld),
+// purple and saffron rare.
+const CLOTH = [
+  [0.80, 0.78, 0.72, 8], [0.72, 0.66, 0.54, 6], [0.86, 0.84, 0.80, 6], [0.50, 0.38, 0.26, 4],
+  [0.34, 0.24, 0.16, 3], [0.70, 0.44, 0.12, 3], [0.66, 0.13, 0.08, 6], [0.48, 0.18, 0.13, 4],
+  [0.32, 0.42, 0.16, 3], [0.14, 0.36, 0.22, 4], [0.12, 0.24, 0.56, 5], [0.34, 0.44, 0.56, 4],
+  [0.82, 0.58, 0.10, 2], [0.13, 0.11, 0.10, 3], [0.42, 0.12, 0.40, 2], [0.74, 0.30, 0.20, 3],
+];
+const CLOTH_W = CLOTH.reduce((n, c) => n + c[3], 0);
+
+// Card / bake geometry (metres). One frustum width for every cell; seated and
+// standing cells differ only in height, so neither wastes half its pixels.
+const CARD_W = 1.15;
+const SEAT_H = 1.50;      // cell + card height for a seated person
+const STAND_H = 2.30;     // cell + card height for a standing (arms-up) one
+const FOOT_PAD = 0.05;    // frustum starts this far below the feet
+const RISE = 0.44;        // seated: feet rest one step (≈ one rise) below the seat
+const COLS = 5;           // baked yaws 0,45,90,135,180; the other side is mirrored
+
+// ---------------------------------------------------------------------------
+// Fallback geometry (probes, or a failed bake)
+// ---------------------------------------------------------------------------
+
+/** Seated-spectator geometry, one of three LODs (tools/gen_spectator.py). */
 function spectatorLOD(level) {
   const src = SPECTATOR_LODS[level];
   const g = new THREE.BufferGeometry();
@@ -61,159 +117,44 @@ function spectatorLOD(level) {
   return g;
 }
 
-// ---------------------------------------------------------------------------
-// Shader injection
-// ---------------------------------------------------------------------------
-
 const CROWD_PARS = /* glsl */ `
-  attribute float aPhase;    // 0..TAU personal animation offset
-  attribute float aScale;    // 0.86..1.14 body size variation
-  attribute float aTheta;    // angular position on the ellipse (for the wave)
-  attribute float aEager;    // 0..1 how readily this one stands up
-  attribute float aVariant;  // which baked person this seat is (impostors)
+  attribute float aPhase;
+  attribute float aScale;
+  attribute float aTheta;
+  attribute float aEager;
   uniform float uTime;
-  uniform float uExcitement; // 0..1
-  uniform float uWavePos;    // travelling wave centre, radians; <0 = no wave
+  uniform float uExcitement;
+  uniform float uWavePos;
   uniform float uWaveWidth;
   uniform float uWaveStrength;
-  uniform vec3  uFocus;      // world point the crowd is watching
+  uniform vec3  uFocus;
   varying float vStand;
 `;
 
 const CROWD_VERT = /* glsl */ `
-  // --- per-person idle: a small, slow, desynchronised bob ------------------
-  float idle = sin(uTime * 1.7 + aPhase) * 0.018
-             + sin(uTime * 0.9 + aPhase * 1.7) * 0.012;
-
-  // --- excitement: bounce harder and more often ----------------------------
-  float ex = uExcitement * aEager;
+  float idle = sin(uTime * 1.7 + aPhase) * 0.018 + sin(uTime * 0.9 + aPhase * 1.7) * 0.012;
+  float ex = uExcitement * clamp(aEager, 0.0, 1.0);
   float bounce = abs(sin(uTime * (3.2 + aEager * 2.4) + aPhase)) * 0.085 * ex;
-
-  // --- the wave: a gaussian band sweeping round the ellipse ----------------
   float stand = 0.0;
   if (uWavePos >= 0.0) {
     float d = aTheta - uWavePos;
-    d = atan(sin(d), cos(d));                 // wrap to [-PI, PI]
-    float w = exp(-(d * d) / (uWaveWidth * uWaveWidth));
-    stand = w * uWaveStrength;
+    d = atan(sin(d), cos(d));
+    stand = exp(-(d * d) / (uWaveWidth * uWaveWidth)) * uWaveStrength;
   }
-  // sustained excitement makes the eager ones stand on their own
   stand = max(stand, smoothstep(0.55, 1.0, ex) * step(0.45, aEager));
   vStand = stand;
-
-  // Standing = rise off the seat and straighten (scale up along y).
-  float rise = stand * 0.42;
-  float stretch = 1.0 + stand * 0.55;
-
-  transformed.y *= (aScale * stretch);
-  transformed.xz *= aScale;
-  transformed.y += idle + bounce + rise;
-
-  // --- lean toward the action ----------------------------------------------
-  // Rotating each instance properly would need a matrix per person; a shear
-  // toward the focus point is one add and visually indistinguishable at range.
-  vec3 wp = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-  vec2 toFocus = normalize(uFocus.xz - wp.xz + vec2(1e-5));
-  float lean = (0.10 + 0.16 * ex) * transformed.y;
-  // instanceMatrix has no rotation for the crowd (they all face inward via the
-  // matrix), so shear in local space along the focus direction projected in.
-  transformed.x += toFocus.x * lean * 0.35;
-  transformed.z += toFocus.y * lean * 0.35;
+  transformed.y *= abs(aScale) * (1.0 + stand * 0.55);
+  transformed.xz *= abs(aScale);
+  transformed.y += idle + bounce + stand * 0.42;
 `;
-
-const CROWD_FRAG = /* glsl */ `
-  // Standing spectators read slightly brighter — they have caught the light
-  // by lifting out of the row's self-shadow. Cheap, and it makes the wave pop.
-  gl_FragColor.rgb *= (1.0 + vStand * 0.22);
-`;
-
-/**
- * Impostor material for the mid/far tiers: an UNLIT textured quad per person,
- * billboarded in view space, sampling one column of the baked atlas by viewing
- * angle and one row by wave state. Unlit (MeshBasicMaterial base) because the
- * atlas is BAKED LIT — lighting a photograph of a lit body double-lights it.
- * Keeps every crowd behaviour: the same CROWD_PARS/VERT drive idle bob,
- * excitement bounce, the travelling wave (rise + row select) and the lean
- * shear; per-instance colour still multiplies for palette variety and row-AO.
- */
-function makeImpostorMaterial(atlas, { rows = 2, pairs = 1 } = {}) {
-  const mat = new THREE.MeshBasicMaterial({
-    vertexColors: true, map: atlas, alphaTest: 0.35, side: THREE.DoubleSide,
-  });
-  mat.name = "crowd_impostor";
-  mat.userData.uniforms = {
-    uTime: { value: 0 },
-    uExcitement: { value: 0.25 },
-    uWavePos: { value: -1 },
-    uWaveWidth: { value: 0.5 },
-    uWaveStrength: { value: 0 },
-    uFocus: { value: new THREE.Vector3(0, 0, 0) },
-    // Atlas layout: `uRows` cells tall, the first `uPairs` rows are the calm
-    // people and the next `uPairs` are the same people cheering, so standing
-    // is row + uPairs and a spectator never changes identity mid-wave.
-    uRows: { value: rows },
-    uPairs: { value: pairs },
-  };
-  mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, mat.userData.uniforms);
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\n" + CROWD_PARS +
-        "\nuniform float uRows;\nuniform float uPairs;\nvarying vec2 vAtlasUv;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + CROWD_VERT + `
-  // --- atlas frame select ---------------------------------------------------
-  // Column: the viewing azimuth of THIS person from the camera, quantised to
-  // the 8 baked yaws. Row: standing (wave/excitement) switches to the arms-up
-  // bake. uv is the quad's 0..1 corner uv.
-  vec3 iwp = (instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-  vec3 mwp = (modelMatrix * vec4(iwp, 1.0)).xyz;
-  float viewAz = atan(cameraPosition.x - mwp.x, cameraPosition.z - mwp.z);
-  float faceAz = atan(-iwp.x, -iwp.z);            // they face the arena centre
-  float rel = viewAz - faceAz;
-  // HALF-TURN BUG: the +PI here made rel==0 — the camera standing exactly
-  // where the spectator is looking, i.e. the middle of the arena — sample
-  // column 4, which is the bake rotated 180 degrees: his BACK. The whole bowl
-  // sat with its back to the fight (player-reported; verified by a capture
-  // from the arena centre showing rows of heads from behind). Every subject
-  // is baked facing +Z at rotation 0 and the bake camera sits on +Z, so
-  // rel==0 must sample column 0. The 0.3926991 (PI/8) stays: it is the
-  // half-cell offset that rounds to the NEAREST of the eight yaws.
-  float col = floor(mod(rel + 0.3926991, 6.2831853) / 6.2831853 * 8.0);
-  // WHICH PERSON: aVariant picks one of the calm rows; standing shifts to
-  // that same person's cheering row (uPairs below).
-  float baseRow = (uPairs > 1.0) ? mod(floor(aVariant), uPairs) : 0.0;
-  float row = baseRow + ((vStand > 0.5) ? uPairs : 0.0);
-  vAtlasUv = (uv + vec2(col, row)) / vec2(8.0, uRows);
-`)
-      .replace("#include <project_vertex>", `
-  // Billboard: the instance's translation, then the (already wave-displaced)
-  // quad corner applied in VIEW space so every card faces the camera.
-  vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
-  mvPosition.xyz += vec3(transformed.x, transformed.y, 0.0);
-  gl_Position = projectionMatrix * mvPosition;
-`);
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vStand;\nvarying vec2 vAtlasUv;")
-      .replace("#include <map_fragment>", `
-  vec4 sampledDiffuseColor = texture2D(map, vAtlasUv);
-  diffuseColor *= sampledDiffuseColor;
-`)
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + CROWD_FRAG);
-    mat.userData.shader = shader;
-  };
-  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v1";
-  return mat;
-}
 
 function makeCrowdMaterial() {
   const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
   mat.name = "crowd";
   mat.userData.uniforms = {
-    uTime: { value: 0 },
-    uExcitement: { value: 0.25 },
-    uWavePos: { value: -1 },
-    uWaveWidth: { value: 0.5 },
-    uWaveStrength: { value: 0 },
-    uFocus: { value: new THREE.Vector3(0, 0, 0) },
+    uTime: { value: 0 }, uExcitement: { value: 0.25 },
+    uWavePos: { value: -1 }, uWaveWidth: { value: 0.5 }, uWaveStrength: { value: 0 },
+    uFocus: { value: new THREE.Vector3() },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, mat.userData.uniforms);
@@ -221,12 +162,173 @@ function makeCrowdMaterial() {
       .replace("#include <common>", "#include <common>\n" + CROWD_PARS)
       .replace("#include <begin_vertex>", "#include <begin_vertex>\n" + CROWD_VERT);
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying float vStand;")
-      .replace("#include <dithering_fragment>", "#include <dithering_fragment>\n" + CROWD_FRAG);
+      .replace("#include <common>", "#include <common>\nvarying float vStand;");
+  };
+  mat.customProgramCacheKey = () => "colosseum_crowd_v2";
+  return mat;
+}
+
+// ---------------------------------------------------------------------------
+// Impostor material — lit cards
+// ---------------------------------------------------------------------------
+
+/**
+ * Cards sampling the baked albedo atlas and lit per pixel from a baked normal
+ * atlas under the scene's live sun and hemisphere. MeshBasicMaterial base so
+ * fog, tone mapping and boot's crowdDim (material.color) still apply; the
+ * lighting is computed here, not by three's light loop, because each card
+ * carries its own sun visibility (aShade.y) that a shadow map 60 m wide
+ * cannot give the far stands.
+ */
+function makeImpostorMaterial(colorRT, normalRT, layout) {
+  const mat = new THREE.MeshBasicMaterial({ map: colorRT.texture, side: THREE.DoubleSide });
+  mat.name = "crowd_impostor";
+  mat.userData.uniforms = {
+    uTime: { value: 0 },
+    uExcitement: { value: 0.25 },
+    uWavePos: { value: -1 },
+    uWaveWidth: { value: 0.5 },
+    uWaveStrength: { value: 0 },
+    uFocus: { value: new THREE.Vector3() },
+    uPulse: { value: new THREE.Vector3(0, -100, 0) },
+    uCells: { value: new THREE.Vector4(layout.seatV, layout.standV, layout.S, layout.T) },
+    uAtlasPx: { value: new THREE.Vector2(layout.W, layout.H) },
+    uNormalAtlas: { value: normalRT.texture },
+    uSunDir: { value: new THREE.Vector3(0.4, 0.7, 0.3).normalize() },
+    uSunCol: { value: new THREE.Color(3, 2.8, 2.6) },
+    uSkyCol: { value: new THREE.Color(0.6, 0.7, 0.9) },
+    uGndCol: { value: new THREE.Color(0.7, 0.6, 0.45) },
+    uAmb: { value: 0.1 },
+    uRecolor: { value: 1 },
+  };
+  mat.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, mat.userData.uniforms);
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", `#include <common>
+  attribute float aPhase;
+  attribute float aScale;     // body size; NEGATIVE = this seat is mirrored
+  attribute float aTheta;     // angle round the bowl (wave, pulse)
+  attribute float aEager;     // 0..1 readiness to stand; >= 2 always standing
+  attribute float aVariant;   // seatedRow + 16 * standingRow
+  attribute vec3  aTint;      // cloth colour; r < 0 = keep the bake's own
+  attribute vec2  aShade;     // x row occlusion, y sun visibility
+  uniform float uTime, uExcitement, uWavePos, uWaveWidth, uWaveStrength;
+  uniform vec3  uFocus;
+  uniform vec3  uPulse;       // theta, start time, strength
+  uniform vec4  uCells;       // seated cell v-height, standing v-height, S, T
+  varying vec2  vAtlasUv;
+  varying float vFlip;
+  varying vec3  vRight, vFwd, vTint;
+  varying vec2  vShade;`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>
+  vec3 seatW = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+  float eager = clamp(aEager, 0.0, 1.0);
+  float ex = uExcitement * eager;
+  // --- who is on their feet ------------------------------------------------
+  float stand = 0.0;
+  if (uWavePos >= 0.0) {
+    float d = aTheta - uWavePos;
+    d = atan(sin(d), cos(d));
+    stand = exp(-(d * d) / (uWaveWidth * uWaveWidth)) * uWaveStrength;
+  }
+  stand = max(stand, smoothstep(0.55, 1.0, ex) * step(0.45, eager));
+  float pd = aTheta - uPulse.x;
+  pd = atan(sin(pd), cos(pd));
+  float pAge = uTime - uPulse.y;
+  float pe = uPulse.z * exp(-(pd * pd) / 0.55) * exp(-max(pAge, 0.0) * 2.0) * step(0.0, pAge);
+  stand = max(stand, step(0.6, pe * eager * 1.5));
+  if (aEager > 1.5) stand = 1.0;
+  float up = step(0.5, stand);
+  float s = abs(aScale);
+  // --- life: settle, shuffle, bounce ----------------------------------------
+  float idle = sin(uTime * 1.7 + aPhase) * 0.010 + sin(uTime * 0.9 + aPhase * 1.7) * 0.007;
+  float bounce = abs(sin(uTime * (3.4 + eager * 2.6) + aPhase)) * (0.025 + 0.07 * up) * min(1.0, ex + pe);
+  float sway = sin(uTime * 0.55 + aPhase * 2.3) * 0.03;
+  // --- what they look at: half the arena centre, half the fight -------------
+  vec2 toC = -seatW.xz / max(length(seatW.xz), 1e-3);
+  vec2 toF = uFocus.xz - seatW.xz;
+  toF /= max(length(toF), 1e-3);
+  vec2 face = normalize(toC * 0.6 + toF + vec2(1e-4));
+  vec2 tc = normalize(cameraPosition.xz - seatW.xz + vec2(1e-5));
+  float rel = atan(tc.x, tc.y) - atan(face.x, face.y);
+  rel = atan(sin(rel), cos(rel));
+  // Baked yaws cover 0..180 deg; the other side is the same bake mirrored,
+  // and a mirrored seat flips it again (XOR) so neighbours differ.
+  float flip = abs(step(rel, 0.0) - step(aScale, 0.0));
+  float col = min(4.0, floor(abs(rel) / 0.7853982 + 0.5));
+  float seatRow = mod(aVariant, 16.0);
+  float standRow = floor(aVariant / 16.0);
+  float v0 = up > 0.5 ? (uCells.z * uCells.x + standRow * uCells.y) : seatRow * uCells.x;
+  float vh = up > 0.5 ? uCells.y : uCells.x;
+  float ux = flip > 0.5 ? 1.0 - uv.x : uv.x;
+  vAtlasUv = vec2((col + ux) / 5.0, v0 + uv.y * vh);
+  vFlip = flip;
+  vTint = aTint;
+  vShade = aShade;
+  // --- the card: upright, turned to the camera about the vertical -----------
+  vec3 fwd = vec3(tc.x, 0.0, tc.y);
+  vec3 right = vec3(tc.y, 0.0, -tc.x);
+  vRight = right;
+  vFwd = fwd;
+  float cardH = mix(${SEAT_H.toFixed(3)}, ${STAND_H.toFixed(3)}, up);
+  // Seated: the card stands at the front edge of the step (hips on the edge,
+  // feet on the step below). Standing: back on the tread, feet on it.
+  vec3 outw = vec3(-toC.x, 0.0, -toC.y);
+  vec3 base = seatW + outw * (0.40 * up) + right * (sway * s);
+  base.y += (up > 0.5 ? 0.0 : -${RISE.toFixed(3)}) - ${FOOT_PAD.toFixed(3)} * s + idle + bounce;
+  vec3 cornerW = base + right * (position.x * ${CARD_W.toFixed(3)} * s) + vec3(0.0, position.y * cardH * s, 0.0);
+`)
+      .replace("#include <project_vertex>", `
+  vec4 mvPosition = viewMatrix * vec4(cornerW, 1.0);
+  gl_Position = projectionMatrix * mvPosition;
+`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>
+  uniform sampler2D uNormalAtlas;
+  uniform vec2 uAtlasPx;
+  uniform vec3 uSunDir, uSunCol, uSkyCol, uGndCol;
+  uniform float uAmb, uRecolor;
+  varying vec2 vAtlasUv;
+  varying float vFlip;
+  varying vec3 vRight, vFwd, vTint;
+  varying vec2 vShade;`)
+      .replace("#include <map_fragment>", `
+  vec4 texel = texture2D(map, vAtlasUv);
+  // Mip-aware cutout: alpha averages down in the small mips, so a fixed
+  // threshold would erode distant people to nothing. Lower it per level.
+  vec2 dd = fwidth(vAtlasUv * uAtlasPx);
+  float lod = max(0.0, log2(max(max(dd.x, dd.y), 1e-4)));
+  if (texel.a < clamp(0.45 - 0.08 * lod, 0.14, 0.45)) discard;
+  vec3 c = texel.rgb;
+  if (vTint.r >= 0.0) {
+    // Recolour cloth at its own luminance; keep skin and hair. The tests run
+    // on an approximate gamma (sqrt) so skin reads as skin, not as the far
+    // more saturated linear value.
+    vec3 g = sqrt(max(c, vec3(0.0)));
+    float mx = max(g.r, max(g.g, g.b));
+    float mn = min(g.r, min(g.g, g.b));
+    float sat = (mx - mn) / max(mx, 1e-3);
+    float hue = (g.g - g.b) / max(mx - mn, 1e-3);
+    float skin = step(g.b, g.g) * step(g.g, g.r)
+               * smoothstep(0.08, 0.22, hue) * (1.0 - smoothstep(0.62, 0.80, hue))
+               * smoothstep(0.12, 0.22, sat) * (1.0 - smoothstep(0.56, 0.70, sat))
+               * smoothstep(0.28, 0.42, mx);
+    float keepDark = smoothstep(0.16, 0.30, mx);
+    float L = dot(c, vec3(0.30, 0.59, 0.11));
+    vec3 cloth = vTint * (L / 0.50);
+    c = mix(c, cloth, (1.0 - skin) * keepDark * uRecolor);
+  }
+  vec3 n = texture2D(uNormalAtlas, vAtlasUv).xyz * 2.0 - 1.0;
+  n.x = vFlip > 0.5 ? -n.x : n.x;
+  vec3 nW = normalize(vRight * n.x + vec3(0.0, n.y, 0.0) + vFwd * n.z);
+  float ndl = max(dot(nW, uSunDir), 0.0);
+  vec3 irr = uSunCol * (ndl * vShade.y) + mix(uGndCol, uSkyCol, nW.y * 0.5 + 0.5);
+  vec3 lit = c * (irr * RECIPROCAL_PI + uAmb) * vShade.x;
+  diffuseColor = vec4(lit * diffuse, 1.0);
+`);
     mat.userData.shader = shader;
   };
-  // Force a distinct program from any other Lambert material in the scene.
-  mat.customProgramCacheKey = () => "colosseum_crowd_v1";
+  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v2";
   return mat;
 }
 
@@ -237,253 +339,231 @@ function makeCrowdMaterial() {
 export class Crowd {
   /**
    * @param {THREE.Scene|THREE.Group} parent
-   * @param {object} opts  { quality, seed, spec }
+   * @param {object} opts  { quality, seed, spec, sky }
+   *   sky — the Sky (sun + hemisphere). Optional: without it the cards keep a
+   *         fixed afternoon light (headless probes).
    */
-  constructor(parent, { quality = "high", seed = 4242, spec = ARENA } = {}) {
+  constructor(parent, { quality = "high", seed = 4242, spec = ARENA, sky = null } = {}) {
     this.parent = parent;
     this.spec = spec;
+    this.sky = sky;
     this.rnd = mulberry32(seed);
     this.quality = quality;
 
     // Population scales with quality. Even 'low' keeps a full ring of people —
     // an empty Colosseum is worse than a coarse one — it just thins the rows.
-    this.budget = {
-      low: 5000, medium: 11000, high: 18000, ultra: 26000,
-    }[quality] || 18000;
+    this.budget = { low: 5000, medium: 11000, high: 18000, ultra: 26000 }[quality] || 18000;
 
     this.mat = makeCrowdMaterial();
     this.group = new THREE.Group();
     this.group.name = "crowd";
     parent.add(this.group);
 
-    // Reactive state, all driven into uniforms.
     this.excitement = 0.25;
     this.targetExcitement = 0.25;
     this.wave = { active: false, pos: 0, speed: 2.4, laps: 0, maxLaps: 1, strength: 0 };
     this.focus = new THREE.Vector3(0, 0, 0);
+    this.pulse = new THREE.Vector3(0, -100, 0);
     this._t = 0;
+    this._sunKey = "";
 
     this._build();
   }
 
-  _build() {
-    const layout = caveaLayout(this.spec);
-    const rnd = this.rnd;
-    const pitch = this.spec.crowd.seatPitch;
-    const palette = this.spec.crowd.palette.map((h) => new THREE.Color(h));
+  // -- seating ---------------------------------------------------------------
 
-    // -- decide how many people sit in each row -----------------------------
-    // Row capacity is arc-length / seat pitch, scaled by the tier's density
-    // (the podium was sparse and grand; the upper tiers were packed).
-    const rowsMeta = [];
-    let wanted = 0;
+  /**
+   * Seats, decided once. Fill order is by what the camera resolves: the
+   * podium and the first maenianum are seated to their tier density, the
+   * upper two tiers share what is left of the budget. Radial stairways cut
+   * every tier (40 of them, staggered between the lower and upper maeniana as
+   * the real cavea's were), the boxes on the short axis are cleared, and a
+   * standing row lines the top.
+   */
+  _seatPlan() {
+    const spec = this.spec;
+    const layout = caveaLayout(spec);
+    const pitch = spec.crowd.seatPitch;
+    const rows = [];
     layout.forEach((tier, ti) => {
       for (let r = 0; r < tier.rows; r++) {
-        const a = tier.startA + r * tier.run + tier.run * 0.5;
-        const b = tier.startB + r * tier.run + tier.run * 0.5;
-        const y = tier.startY + r * tier.rise + tier.rise;
+        const edgeA = tier.startA + r * tier.run, edgeB = tier.startB + r * tier.run;
+        // Hips just behind the step's front edge (the card itself is placed
+        // relative to this in the shader).
+        const a = edgeA + 0.15, b = edgeB + 0.15;
+        const y = tier.startY + (r + 1) * tier.rise;
         const perim = ellipsePerimeter(a, b);
-        const cap = Math.floor((perim / pitch) * tier.density);
-        rowsMeta.push({ a, b, y, cap, tierIndex: ti, tier, rowFrac: tier.rows > 1 ? r / (tier.rows - 1) : 0 });
-        wanted += cap;
+        // The podium tier's spec density (0.62, "sparse and grand") left a
+        // metre of bare marble between senators — read from the sand as an
+        // empty front row. Bisellia were wide, not empty: 0.8.
+        const density = ti === 0 ? Math.max(0.8, tier.density) : tier.density;
+        rows.push({ a, b, y, ti, r, tier, perim, cap: Math.floor((perim / pitch) * density),
+          rowFrac: tier.rows > 1 ? r / (tier.rows - 1) : 0 });
       }
     });
+    const top = layout[layout.length - 1];
+    // The rail: people standing along the back of the summum.
+    const railA = top.endA - 0.35, railB = top.endB - 0.35;
+    const railPerim = ellipsePerimeter(railA, railB);
+    rows.push({ a: railA, b: railB, y: top.endY, ti: layout.length - 1, r: top.rows, tier: top,
+      perim: railPerim, cap: Math.floor((railPerim / 0.7) * 0.75), rowFrac: 1, rail: true });
 
-    // Scale every row down proportionally to hit the budget.
-    const scale = Math.min(1, this.budget / Math.max(1, wanted));
-    // NEAR = the podium only (tier 0). It was the first TWO tiers, which put
-    // 4,714 people on the 150-triangle figure — 707k of the frame's 1.43M
-    // triangles, for bodies the player never gets closer than 20 m to. Tier 1
-    // moves to the MID bucket, which after bakeImpostors is a photographic
-    // card of the real gladiator body: cheaper AND better-looking than the
-    // low-poly figure it replaces.
-    const NEAR_TIERS = 1;
-    // Tiers past NEAR that still get a recognisable figure (LOD1) instead of
-    // dropping straight to the cheapest silhouette.
-    const MID_TIERS = 2;
+    // Occupancy: near tiers full, the rest scaled to the budget.
+    const NEAR = 2;
+    const nearCap = rows.filter((r) => r.ti < NEAR && !r.rail).reduce((n, r) => n + r.cap, 0);
+    const farCap = rows.filter((r) => r.ti >= NEAR || r.rail).reduce((n, r) => n + r.cap, 0);
+    const nearOcc = Math.min(1, (this.budget * 0.8) / Math.max(1, nearCap));
+    const farOcc = Math.max(0.08, Math.min(1, (this.budget - nearCap * nearOcc) / Math.max(1, farCap)));
+    return { layout, rows, nearOcc, farOcc, NEAR };
+  }
 
-    const nearSeats = [];
-    const midSeats = [];
-    const farSeats = [];
-    for (const row of rowsMeta) {
-      const n = Math.max(0, Math.floor(row.cap * scale));
-      // THREE tiers, not two. The old split put 73.8% of the crowd on a
-      // 4-gon prism, which has no head break and no shoulder line and so read
-      // as coloured confetti from the sand. The middle tier costs one extra
-      // draw call and moves the confetti back to where nobody can resolve it.
-      const bucket = row.tierIndex < NEAR_TIERS ? nearSeats
-        : row.tierIndex < NEAR_TIERS + MID_TIERS ? midSeats
-        : farSeats;
-      // Random angular offset per row so columns of people don't line up.
+  _build() {
+    const { rows, nearOcc, farOcc, NEAR } = this._seatPlan();
+    const rnd = this.rnd;
+    const AISLES = 40;
+    const seats = [];
+    for (const row of rows) {
+      const occ = (row.ti < NEAR && !row.rail) ? nearOcc : farOcc;
+      const n = Math.max(0, Math.floor(row.cap * occ));
+      if (!n) continue;
+      // Aisle half-width as an angle on this row (~0.55 m each side).
+      const meanR = row.perim / TAU;
+      const aisleHalf = 0.55 / meanR;
+      const aisleOff = row.ti < NEAR ? 0 : 0.5;          // staggered upper stairways
       const off = rnd() * TAU;
       for (let i = 0; i < n; i++) {
-        // Jitter within the seat slot — perfectly regular spacing reads fake.
-        const t = off + ((i + (rnd() - 0.5) * 0.55) / n) * TAU;
-        bucket.push({
-          x: row.a * Math.cos(t),
-          y: row.y,
-          z: row.b * Math.sin(t),
-          theta: Math.atan2(Math.sin(t), Math.cos(t)),
-          tierIndex: row.tierIndex,
-          rowFrac: row.rowFrac,
+        const t = off + ((i + (rnd() - 0.5) * 0.5) / n) * TAU;
+        const tw = ((t % TAU) + TAU) % TAU;
+        if (!row.rail) {
+          const k = tw / TAU * AISLES - aisleOff;
+          const frac = Math.abs(k - Math.round(k)) * (TAU / AISLES);
+          if (frac < aisleHalf) continue;
+        }
+        const x = row.a * Math.cos(t), z = row.b * Math.sin(t);
+        // The emperor's box (north, -z) and the editor's (south, +z) stand on
+        // the podium tier over the beast gates: nobody sits inside them.
+        if (row.ti === 0 && Math.abs(x) < (z < 0 ? 8.2 : 6.2)) continue;
+        seats.push({
+          x, y: row.y, z, theta: Math.atan2(z, x), tier: row.ti, rowIndex: row.r,
+          rowFrac: row.rowFrac, rail: !!row.rail,
+          u: [rnd(), rnd(), rnd(), rnd(), rnd(), rnd()],
         });
       }
     }
+    // The emperor's party in the pulvinar (north) and the editor of the games
+    // in his box (south): seats on the raised box floors built by dressing.js
+    // (floor at podium + BOX_FLOOR; seat surface 0.45 m above it).
+    {
+      const b0 = this.spec.floor.b + 0.3, y = this.spec.podium.height + BOX_FLOOR + 0.45;
+      const vip = [[0, -(b0 + 2.75)], [-1.7, -(b0 + 2.3)], [1.7, -(b0 + 2.3)], [-3.6, -(b0 + 1.9)], [3.6, -(b0 + 1.9)],
+        [0, b0 + 2.75], [-1.5, b0 + 2.3]];
+      for (const [x, z] of vip) {
+        seats.push({ x, y, z, theta: Math.atan2(z, x), tier: 0, rowIndex: 0, rowFrac: 0, rail: false, vip: true,
+          u: [rnd(), rnd(), 0, rnd(), rnd(), 0.99] });
+      }
+    }
+    this.seats = seats;
+    this.count = seats.length;
+    this.tierCounts = {
+      near: seats.filter((s) => s.tier === 0).length,
+      mid: seats.filter((s) => s.tier === 1 || s.tier === 2).length,
+      far: seats.filter((s) => s.tier >= 3).length,
+    };
 
-    // SECTOR SPLIT — the single biggest frame-time win in the game.
-    //
-    // One InstancedMesh per tier meant one draw call per tier, which sounds
-    // optimal and is a trap: an InstancedMesh is culled as ONE object, and a
-    // ring around the camera is never off-screen, so `frustumCulled = false`
-    // was the only honest setting and all 17,974 spectators were submitted
-    // every frame from every angle. Measured on this machine at DPR 1: the
-    // crowd cost 5.1 of the frame's 6.9 ms — 73% of the entire budget, with
-    // the near tier alone pushing 707k of the 1.43M triangles per frame.
-    //
-    // Splitting each tier into angular wedges lets the GPU skip the ~two
-    // thirds of the bowl behind the camera: each wedge is its own cullable
-    // object with an instance-aware bounding sphere. The cost is a handful
-    // of extra draw calls (24 total, of which ~8-10 survive culling) — which
-    // is nothing next to the vertex and fill work it removes.
+    // Fallback (pre-bake / headless): the geometric figure, LOD by tier.
+    const palette = this.spec.crowd.palette.map((h) => new THREE.Color(h));
     this.parts = {};
-    this.parts.near = this._makeSectors(spectatorLOD(0), nearSeats, palette, "crowd_near");
-    this.parts.mid = this._makeSectors(spectatorLOD(1), midSeats, palette, "crowd_mid");
-    this.parts.far = this._makeSectors(spectatorLOD(2), farSeats, palette, "crowd_far");
-    this.count = nearSeats.length + midSeats.length + farSeats.length;
+    const pick = (lo, hi) => seats.filter((s) => s.tier >= lo && s.tier < hi);
+    this.parts.near = this._makeSectors(spectatorLOD(0), pick(0, 1), (inst, ss) => this._fallbackAttrs(inst, ss, palette), "crowd_near");
+    this.parts.mid = this._makeSectors(spectatorLOD(1), pick(1, 3), (inst, ss) => this._fallbackAttrs(inst, ss, palette), "crowd_mid");
+    this.parts.far = this._makeSectors(spectatorLOD(2), pick(3, 99), (inst, ss) => this._fallbackAttrs(inst, ss, palette), "crowd_far");
   }
 
-  /** Split one tier's seats into angular wedges, each independently cullable. */
-  _makeSectors(geo, seats, palette, name) {
+  /** Split seats into 16 angular wedges, each its own cullable InstancedMesh. */
+  _makeSectors(geo, seats, fillAttrs, name, material = this.mat) {
     if (!seats.length) return [];
-    // 16 wedges of 22.5 deg. At 8 the spheres were wide enough that 16 of 24
-    // still passed the frustum from a floor-level camera (measured); halving
-    // the arc tightens the test. Draw calls are free next to the vertex and
-    // fill work each rejected wedge removes.
     const SECTORS = 16;
     const buckets = Array.from({ length: SECTORS }, () => []);
     for (const s of seats) {
-      const a = Math.atan2(s.z, s.x);                 // -PI..PI
-      const k = Math.min(SECTORS - 1, Math.floor(((a + Math.PI) / TAU) * SECTORS));
-      buckets[k].push(s);
+      const a = Math.atan2(s.z, s.x);
+      buckets[Math.min(SECTORS - 1, Math.floor(((a + Math.PI) / TAU) * SECTORS))].push(s);
     }
     const out = [];
     buckets.forEach((b, i) => {
       if (!b.length) return;
-      const inst = this._makeInstanced(geo, b, palette, `${name}_s${i}`);
-      if (inst) out.push(inst);
+      // One geometry per wedge: instance attributes live on the geometry.
+      const g = geo.clone();
+      const inst = new THREE.InstancedMesh(g, material, b.length);
+      inst.name = `${name}_s${i}`;
+      inst.castShadow = false;
+      inst.receiveShadow = false;
+      inst.frustumCulled = true;
+      inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+      const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
+      const pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+      b.forEach((s, k) => {
+        q.setFromAxisAngle(up, Math.atan2(-s.x, -s.z));
+        pos.set(s.x, s.y, s.z);
+        m.compose(pos, q, one);
+        inst.setMatrixAt(k, m);
+      });
+      inst.userData.seats = b;
+      fillAttrs(inst, b);
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingSphere();
+      if (inst.boundingSphere) inst.boundingSphere.radius += 2.6;
+      this.group.add(inst);
+      out.push(inst);
     });
+    geo.dispose();
     return out;
   }
 
-  _makeInstanced(sharedGeo, seats, palette, name) {
-    if (!seats.length) return null;
-    const rnd = this.rnd;
-    // PER-SECTOR GEOMETRY. The instance attributes (phase, scale, theta,
-    // eager, colour) are set ON THE GEOMETRY, so sectors sharing one geometry
-    // object would each overwrite the last one's people — every wedge would
-    // animate and be coloured with the final wedge's data, and the instance
-    // counts would mismatch the attribute lengths. One clone per wedge; a
-    // 150-triangle figure copied eight times is nothing.
-    const geo = sharedGeo.clone();
-    const inst = new THREE.InstancedMesh(geo, this.mat, seats.length);
-    inst.name = name;
-    inst.castShadow = false;      // 20k shadow casters is an instant framerate death
-    inst.receiveShadow = false;
-    // Each WEDGE is cullable (see the sector-split note above). The bounding
-    // sphere is computed from the instance matrices after they are written,
-    // then padded for the wave/bounce displacement the vertex shader adds.
-    inst.frustumCulled = true;
-    inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
-
-    const phase = new Float32Array(seats.length);
-    const sscale = new Float32Array(seats.length);
-    const theta = new Float32Array(seats.length);
-    const eager = new Float32Array(seats.length);
-    const variant = new Float32Array(seats.length);
-    const color = new Float32Array(seats.length * 3);
-
-    const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
-    const up = new THREE.Vector3(0, 1, 0);
-    const pos = new THREE.Vector3();
-    const one = new THREE.Vector3(1, 1, 1);
-
+  _fallbackAttrs(inst, seats, palette) {
+    const n = seats.length, g = inst.geometry;
+    const phase = new Float32Array(n), sc = new Float32Array(n), th = new Float32Array(n),
+      eg = new Float32Array(n), col = new Float32Array(n * 3);
     seats.forEach((s, i) => {
-      // Face inward toward the arena centre.
-      const yaw = Math.atan2(-s.x, -s.z);
-      q.setFromAxisAngle(up, yaw);
-      pos.set(s.x, s.y, s.z);
-      m.compose(pos, q, one);
-      inst.setMatrixAt(i, m);
-
-      phase[i] = rnd() * TAU;
-      sscale[i] = 0.86 + rnd() * 0.28;
-      theta[i] = s.theta;
-      // Upper tiers were the rowdy cheap seats — they stand more readily.
-      eager[i] = Math.min(1, 0.25 + rnd() * 0.75 + s.tierIndex * 0.06);
-      // Which baked Roman sits here. 8 is the ceiling the shader modulos
-      // against the real row count at bake time, so this is stable whether
-      // the atlas ends up with two people or six.
-      variant[i] = (rnd() * 8) | 0;
-
-      const c = palette[(rnd() * palette.length) | 0];
-      // slight per-person value jitter so the palette doesn't band
-      const j = 0.86 + rnd() * 0.28;
-      // ROW AO: the back of every tier sits under the next tier's overhang, so
-      // spectators darken toward the rear of their section. Costs nothing (it
-      // rides the existing per-instance color) and breaks the uniform-
-      // brightness wall that made the crowd read as flat confetti — depth cues
-      // come from occlusion gradients, not from triangle count.
-      const ao = 1 - (s.rowFrac || 0) * 0.32 - (s.tierIndex >= 3 ? 0.06 : 0);
-      color[i * 3] = c.r * j * ao;
-      color[i * 3 + 1] = c.g * j * ao;
-      color[i * 3 + 2] = c.b * j * ao;
+      phase[i] = s.u[0] * TAU;
+      sc[i] = 0.88 + s.u[1] * 0.24;
+      th[i] = s.theta;
+      eg[i] = Math.min(1, 0.25 + s.u[2] * 0.75 + s.tier * 0.06);
+      const c = palette[(s.u[3] * palette.length) | 0];
+      const ao = 1 - s.rowFrac * 0.3;
+      col[i * 3] = c.r * ao; col[i * 3 + 1] = c.g * ao; col[i * 3 + 2] = c.b * ao;
     });
-
-    geo.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
-    geo.setAttribute("aScale", new THREE.InstancedBufferAttribute(sscale, 1));
-    geo.setAttribute("aTheta", new THREE.InstancedBufferAttribute(theta, 1));
-    geo.setAttribute("aEager", new THREE.InstancedBufferAttribute(eager, 1));
-    geo.setAttribute("aVariant", new THREE.InstancedBufferAttribute(variant, 1));
-    geo.setAttribute("color", new THREE.InstancedBufferAttribute(color, 3));
-
-    inst.instanceMatrix.needsUpdate = true;
-    // Cullable bounds, padded for what the vertex shader adds on top of the
-    // instance matrix: the idle bob, the excitement bounce, the standing
-    // rise of the travelling wave, and the impostor card's own height.
-    inst.computeBoundingSphere();
-    if (inst.boundingSphere) inst.boundingSphere.radius += 2.0;
-    this.group.add(inst);
-    return inst;
+    g.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
+    g.setAttribute("aScale", new THREE.InstancedBufferAttribute(sc, 1));
+    g.setAttribute("aTheta", new THREE.InstancedBufferAttribute(th, 1));
+    g.setAttribute("aEager", new THREE.InstancedBufferAttribute(eg, 1));
+    g.setAttribute("color", new THREE.InstancedBufferAttribute(col, 3));
   }
 
   // -- reactions ------------------------------------------------------------
 
-  /**
-   * Set the crowd's arousal. The crowd does not snap — it swells and settles,
-   * which is most of what makes it feel alive.
-   * @param {number} v 0..1
-   * @param {boolean} instant skip the ramp (e.g. a kill)
-   */
+  /** Set the crowd's arousal (0..1). It swells and settles unless `instant`. */
   setExcitement(v, instant = false) {
     this.targetExcitement = Math.max(0, Math.min(1, v));
     if (instant) this.excitement = this.targetExcitement;
   }
 
-  /** Bump excitement by a delta that decays back down over time. */
+  /**
+   * Bump excitement by a delta that decays back down over time. A big
+   * reaction (a heavy hit, a kill, a lift opening) also sends a ripple of
+   * bounce, and the eager ones to their feet, through the side of the bowl
+   * nearest the action.
+   */
   react(amount) {
     this.targetExcitement = Math.min(1, this.targetExcitement + amount);
+    if (amount >= 0.4) {
+      const { a, b } = this.spec.floor;
+      this.pulse.set(Math.atan2(this.focus.z / b, this.focus.x / a), this._t, Math.min(1, amount));
+    }
   }
 
   /** Kick off a Mexican wave travelling round the bowl. */
   startWave({ laps = 1, speed = 2.6, strength = 1, width = 0.6 } = {}) {
-    this.wave.active = true;
-    this.wave.pos = -Math.PI;
-    this.wave.laps = 0;
-    this.wave.maxLaps = laps;
-    this.wave.speed = speed;
-    this.wave.strength = strength;
-    this.wave.width = width;
+    Object.assign(this.wave, { active: true, pos: -Math.PI, laps: 0, maxLaps: laps, speed, strength, width });
   }
 
   /** Point the crowd's attention at a world position (usually the player). */
@@ -493,14 +573,10 @@ export class Crowd {
 
   update(dt) {
     this._t += dt;
-
-    // Excitement eases toward target, and target bleeds back to a baseline
-    // so a single hit doesn't leave the crowd permanently screaming.
     const rate = this.targetExcitement > this.excitement ? 4.5 : 1.1;
     this.excitement += (this.targetExcitement - this.excitement) * Math.min(1, rate * dt);
     this.targetExcitement += (0.22 - this.targetExcitement) * Math.min(1, 0.35 * dt);
 
-    // Wave travel
     if (this.wave.active) {
       this.wave.pos += this.wave.speed * dt;
       if (this.wave.pos > Math.PI) {
@@ -519,229 +595,346 @@ export class Crowd {
       u.uWaveWidth.value = this.wave.width || 0.6;
       u.uWaveStrength.value = this.wave.active ? this.wave.strength : 0;
       u.uFocus.value.copy(this.focus);
+      if (u.uPulse) u.uPulse.value.copy(this.pulse);
     }
+    if (this._impostorMat) this._syncLight();
   }
 
   /**
-   * Bake the impostor atlas from the REAL fighter body and swap the mid/far
-   * tiers to billboarded cards sampling it.
-   *
-   * The audit's finding: ~74% of the crowd rendered as vertex-coloured slabs
-   * with a nub head — the loudest "not a real game" signal on screen, and no
-   * amount of triangle budget at these instance counts fixes it. The industry
-   * answer at stadium scale (FIFA/NBA 2K lineage) is textured impostors:
-   * VARIETY AND SILHOUETTE come from a texture of a real body, not geometry.
-   *
-   * 8 yaw columns x 2 pose rows (seated-idle, arms-up) rendered once at load
-   * into a 1024x512 target from the actual Meshy gladiator body — so the crowd
-   * is made of the same humanity as the fighters. Near tier keeps its mesh.
-   * Called from boot AFTER the fighter library loads; failure leaves the
-   * geometric crowd in place (honest fallback, logged).
+   * Copy the live sun and hemisphere into the card shader (a few uniform
+   * writes), and when the sun has MOVED (a new hour: once per bout) recompute
+   * every seat's sun visibility against the building. That loop is the only
+   * per-seat CPU work after boot, and it runs on a time-of-day change.
    */
+  _syncLight() {
+    const sky = this.sky;
+    if (!sky || !sky.sun) return;
+    const u = this._impostorMat.userData.uniforms;
+    const sun = sky.sun;
+    const d = u.uSunDir.value.copy(sun.position).sub(sun.target.position).normalize();
+    u.uSunCol.value.copy(sun.color).multiplyScalar(sun.intensity);
+    if (sky.hemi) {
+      u.uSkyCol.value.copy(sky.hemi.color).multiplyScalar(sky.hemi.intensity);
+      u.uGndCol.value.copy(sky.hemi.groundColor).multiplyScalar(sky.hemi.intensity);
+    }
+    // Stand-in for the environment light the stone receives (env map IBL).
+    const envI = (sky.scene && sky.scene.environmentIntensity) ?? 0.8;
+    u.uAmb.value = 0.24 * envI;
+    const key = `${d.x.toFixed(3)},${d.y.toFixed(3)},${d.z.toFixed(3)}`;
+    if (key !== this._sunKey) {
+      this._sunKey = key;
+      this._computeSun(d);
+    }
+  }
+
+  _computeSun(d) {
+    const dir = { x: d.x, y: d.y, z: d.z };
+    for (const inst of this.parts.cards || []) {
+      const a = inst.geometry.getAttribute("aShade");
+      const seats = inst.userData.seats;
+      for (let i = 0; i < seats.length; i++) {
+        const s = seats[i];
+        // Head and chest: half-lit when the shadow line crosses the body.
+        const h1 = sunlitAt(s.x, s.z, dir, s.y + 0.85) ? 0.5 : 0;
+        const h2 = sunlitAt(s.x, s.z, dir, s.y + 0.35) ? 0.5 : 0;
+        // The podium tier sits under the striped awning (dressing.js): only
+        // a low sun reaches under its edge, and then only the front rows.
+        const awning = s.tier === 0 && !s.vip ? (d.y > 0.55 ? 0.15 : s.rowIndex <= 1 ? 0.7 : 0.3) : 1;
+        a.setY(i, (h1 + h2) * awning);
+      }
+      a.needsUpdate = true;
+    }
+  }
+
+  // -- the bake --------------------------------------------------------------
+
   /**
+   * Photograph the civilians into the atlases and move every seat onto lit
+   * cards.
+   *
+   * Atlas layout: 5 columns (yaw 0, 45, 90, 135, 180 deg; the other side is
+   * the mirror image). Rows from the bottom: every seated person upright,
+   * then the same people leaning forward, then every standing person. Seated
+   * cells are 1.15 x 1.50 m, standing cells 1.15 x 2.30 m, at one pixel
+   * density, so neither wastes half its texels. Two targets: albedo (sRGB)
+   * and view-space normals at half resolution (linear); both mipmapped.
+   *
    * @param {object} opts
    *   makeBody  () => Actor — the fallback body (the player's own gladiator)
-   *   people    [{ scene, cheer }] — Meshy-generated civilians. When present
-   *             they REPLACE the gladiator bake: one atlas row per person,
-   *             calm rows first, cheering rows second, so the stands hold six
-   *             different Romans in two poses instead of 18,000 clones.
+   *   people    [{ scene, cheer, file }] — Meshy civilians; `file` keys
+   *             PEOPLE_META (height, sex, pairing).
    */
   bakeImpostors(renderer, fighterLib, { makeBody = null, people = null } = {}) {
     if (this._impostorMat) return false;
-    const civilians = (people || []).filter((p) => p && p.scene);
-    const calm = civilians.filter((p) => !p.cheer);
-    const cheer = civilians.filter((p) => p.cheer);
-    // Pair them up: every calm person needs a cheering counterpart row, so the
-    // wave can stand a specific individual up without changing who they are.
-    const PAIRS = Math.min(calm.length, cheer.length);
-    const useCivilians = PAIRS >= 2;
+    const civ = (people || []).filter((p) => p && p.scene);
+    const calm = civ.filter((p) => !p.cheer);
+    const cheer = civ.filter((p) => p.cheer);
+    const useCivilians = calm.length >= 1 && cheer.length >= 1;
     if (!useCivilians && (!fighterLib || !fighterLib.scene || !makeBody)) return false;
 
-    const COLS = 8;
-    const ROWS = useCivilians ? PAIRS * 2 : 2;
-    // A person is twice as tall as wide, and the ortho frustum below is 1.1 x
-    // 2.0 — the cell has to match that aspect or every spectator is squashed.
-    // Cell up to 256x512 (was 128x256), because these cards now carry the
-    // whole near tier. Capped so the atlas never exceeds 2048 on either axis
-    // no matter how many people get baked: a six-person sheet at full cell
-    // size would be 2048x3072 = 24 MB of VRAM for a crowd nobody inspects
-    // pixel by pixel.
-    const CELL_H = Math.min(512, Math.floor(2048 / ROWS / 2) * 2);
-    const CELL_W = CELL_H / 2;
-    const W = COLS * CELL_W, H = ROWS * CELL_H;
+    const meta = (p) => PEOPLE_META[p.file] || { sex: "m", h: p.cheer ? 1.95 : 1.26 };
 
-    // The body comes from a REAL Actor, not a raw scene clone. A raw clone
-    // renders in the glTF BIND pose, and on these Meshy rigs the bind pose is
-    // DEGENERATE — the same collapsed-joint mess Skeleton.pose() produced in
-    // the equipment work — so the first version of this bake photographed a
-    // crumpled blob and the cards came out empty. Actor normalises height
-    // under a RUNNING clip (its constructor steps the mixer), which is the
-    // only pose these rigs are trustworthy in.
+    // Subjects: [{obj, kind:'seat'|'stand', h, lean}]
+    let seated = [], standing = [], actorBody = null;
+    if (useCivilians) {
+      for (const p of calm) seated.push({ obj: p.scene, h: meta(p).h, lean: 0, person: p });
+      for (const p of calm) seated.push({ obj: p.scene, h: meta(p).h, lean: 0.24, person: p });
+      for (const p of cheer) standing.push({ obj: p.scene, h: meta(p).h, lean: 0, person: p });
+    } else {
+      actorBody = makeBody();
+      seated = [{ obj: actorBody.root, h: 1.45, lean: 0 }];
+      standing = [{ obj: actorBody.root, h: 1.80, lean: 0 }];
+    }
+    const S = seated.length, T = standing.length;
+
+    // Pixel density: as sharp as fits a 4096-tall atlas.
+    const PX = Math.min(168, Math.floor(4096 / (S * SEAT_H + T * STAND_H)));
+    const cellW = Math.round(CARD_W * PX), seatPx = Math.round(SEAT_H * PX), standPx = Math.round(STAND_H * PX);
+    const W = COLS * cellW, H = S * seatPx + T * standPx;
+
+    const mk = (w, h, srgb) => {
+      const rt = new THREE.WebGLRenderTarget(w, h, {
+        samples: 0, generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter,
+      });
+      rt.texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      rt.texture.anisotropy = 2;
+      return rt;
+    };
+    const colorRT = mk(W, H, true);
+    const normalRT = mk(Math.max(8, W >> 1), Math.max(8, H >> 1), false);
+
     const stage = new THREE.Scene();
-    stage.add(new THREE.AmbientLight(0xffffff, 0.85));
-    const sun = new THREE.DirectionalLight(0xfff2dd, 1.6);
-    sun.position.set(2, 4, 3);
-    stage.add(sun);
-
-    // Every subject is normalised to the same seated-eye height and centred,
-    // so a card from row 0 and a card from row 5 sit at the same scale in the
-    // stands regardless of what scale Meshy exported them at.
-    const NORM_H = 1.72;
-    const stageSubject = (obj) => {
-      const g = new THREE.Group();
-      g.add(obj);
+    const norm = (obj, h) => {
+      obj.position.set(0, 0, 0);
+      obj.rotation.set(0, 0, 0);
+      obj.scale.setScalar(1);
       obj.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(obj);
-      const h = Math.max(0.05, box.max.y - box.min.y);
-      const s = NORM_H / h;
-      obj.scale.setScalar(s);
+      obj.scale.setScalar(h / Math.max(0.05, box.max.y - box.min.y));
       obj.updateMatrixWorld(true);
       const b2 = new THREE.Box3().setFromObject(obj);
       obj.position.x -= (b2.min.x + b2.max.x) / 2;
       obj.position.z -= (b2.min.z + b2.max.z) / 2;
-      obj.position.y -= b2.min.y;                 // feet on the origin plane
-      return g;
+      obj.position.y -= b2.min.y;
+    };
+    // yaw -> [lean pivot at the hips] -> normalised subject
+    const rig = (sub) => {
+      const yaw = new THREE.Group(), pivot = new THREE.Group(), inner = new THREE.Group();
+      norm(sub.obj, sub.h);
+      inner.add(sub.obj);
+      pivot.position.y = 0.48;
+      inner.position.y = -0.48;
+      pivot.rotation.x = sub.lean;
+      pivot.add(inner);
+      yaw.add(pivot);
+      return yaw;
     };
 
-    let actorBody = null, body = null;
-    const subjects = [];
-    if (useCivilians) {
-      // Rows: [calm0..calmN-1, cheer0..cheerN-1] — the standing row of person
-      // i is i + PAIRS, which is exactly what the shader adds on vStand.
-      for (let i = 0; i < PAIRS; i++) subjects.push(stageSubject(calm[i].scene));
-      for (let i = 0; i < PAIRS; i++) subjects.push(stageSubject(cheer[i].scene));
-    } else {
-      actorBody = makeBody();                     // an Actor, ~1.75 m, idling
-      body = actorBody.root;
-      stage.add(body);
-    }
+    // Material passes: albedo (unlit) and view-space normals.
+    const meshes = [];
+    const allObjs = new Set([...seated, ...standing].map((s) => s.obj));
+    for (const o of allObjs) o.traverse((m) => { if (m.isMesh) meshes.push(m); });
+    const orig = new Map(meshes.map((m) => [m, m.material]));
+    const albedo = new Map(meshes.map((m) => {
+      const src = Array.isArray(m.material) ? m.material[0] : m.material;
+      return [m, new THREE.MeshBasicMaterial({
+        map: src.map || null, color: src.color ? src.color.clone() : new THREE.Color(1, 1, 1),
+        vertexColors: !!src.vertexColors, side: THREE.DoubleSide,
+        alphaTest: src.alphaTest || 0, transparent: false,
+      })];
+    }));
+    const normalMat = new THREE.MeshNormalMaterial({ side: THREE.DoubleSide });
 
-    const rt = new THREE.WebGLRenderTarget(W, H, { samples: 0 });
-    rt.texture.colorSpace = THREE.SRGBColorSpace;
-    const cam = new THREE.OrthographicCamera(-0.55, 0.55, 1.95, -0.05, 0.1, 20);
-
-    const armsUp = () => {
-      // Crude but effective: throw both arms overhead for the wave row.
-      body.traverse((o) => {
-        if (o.isBone && /^(Left|Right)Arm$/.test(o.name)) {
-          o.rotation.z += o.name[0] === "L" ? 2.4 : -2.4;
-        }
-      });
+    const cams = {
+      seat: new THREE.OrthographicCamera(-CARD_W / 2, CARD_W / 2, SEAT_H - FOOT_PAD, -FOOT_PAD, 0.1, 20),
+      stand: new THREE.OrthographicCamera(-CARD_W / 2, CARD_W / 2, STAND_H - FOOT_PAD, -FOOT_PAD, 0.1, 20),
     };
+    for (const c of Object.values(cams)) { c.position.set(0, 0, 6); c.lookAt(0, 0, 0); c.updateMatrixWorld(); }
+
+    const cells = [];
+    let vy = 0;
+    seated.forEach((s) => { cells.push({ sub: s, cam: cams.seat, y: vy, h: seatPx }); vy += seatPx; });
+    standing.forEach((s) => { cells.push({ sub: s, cam: cams.stand, y: vy, h: standPx }); vy += standPx; });
 
     const prevRT = renderer.getRenderTarget();
-    const prevClear = renderer.getClearAlpha();
+    const prevClearCol = new THREE.Color();
+    renderer.getClearColor(prevClearCol);
+    const prevClearA = renderer.getClearAlpha();
     const prevAuto = renderer.autoClear;
-    renderer.setRenderTarget(rt);
-    renderer.setClearColor(0x000000, 0);
-    renderer.clear();
-    // AUTOCLEAR OFF, SCISSOR PER CELL. render() auto-clears the whole target
-    // by default, so the first version of this loop erased every cell except
-    // the last — 15 of 16 atlas frames came out empty, alphaTest culled the
-    // cards sampling them, and the upper bowl went sparse. The capture caught
-    // it immediately.
-    renderer.autoClear = false;
-    renderer.setScissorTest(true);
-    cam.position.set(0, 0.95, 6);
-    cam.lookAt(0, 0.95, 0);
-    for (let row = 0; row < ROWS; row++) {
-      // One subject on the stage at a time: the civilians swap per row, the
-      // single gladiator fallback just raises its arms for row 1.
-      let subject = body;
-      if (useCivilians) {
-        subject = subjects[row];
-        stage.add(subject);
-      } else if (row === 1) {
-        armsUp();
-      }
-      for (let col = 0; col < COLS; col++) {
-        subject.rotation.y = (col / COLS) * TAU;
-        const vx = col * CELL_W, vy = row * CELL_H;
-        renderer.setViewport(vx, vy, CELL_W, CELL_H);
-        renderer.setScissor(vx, vy, CELL_W, CELL_H);
-        renderer.render(stage, cam);
-      }
-      if (useCivilians) subject.removeFromParent();
-    }
-    renderer.setScissorTest(false);
-    renderer.autoClear = prevAuto;
-    renderer.setViewport(0, 0, renderer.domElement.width, renderer.domElement.height);
-    renderer.setRenderTarget(prevRT);
-    renderer.setClearColor(0x000000, prevClear);
+    const prevSort = renderer.sortObjects;
+    const prevShadow = renderer.shadowMap.enabled;
+    renderer.shadowMap.enabled = false;
 
-    // Swap the two cheap tiers onto cards.
-    this._impostorMat = makeImpostorMaterial(rt.texture, { rows: ROWS, pairs: useCivilians ? PAIRS : 1 });
-    // WITH REAL PEOPLE BAKED, EVERY TIER GOES ON CARDS — including the podium
-    // the camera walks past. A 256x512 photograph of a Meshy Roman beats a
-    // 150-triangle abstraction at any distance the player ever sees, and it
-    // costs two triangles instead of a hundred and fifty. Without civilians
-    // the near tier keeps its mesh (one gladiator cloned 900 times at arm's
-    // reach would read worse than the abstraction).
-    const tiers = useCivilians ? ["near", "mid", "far"] : ["mid", "far"];
-    let swapped = 0;
-    for (const tier of tiers) {
-      const sectors = this.parts[tier] || [];
-      if (!sectors.length) continue;
-      // Every WEDGE swaps its own geometry — each carries its own instance
-      // attributes (see the clone note in _makeInstanced), so the quad has to
-      // inherit that wedge's arrays, not the tier's.
-      for (const inst of sectors) {
-        const old = inst.geometry;
-        const quad = new THREE.PlaneGeometry(0.85, 1.9);
-        quad.translate(0, 0.95, 0);                  // feet at the seat point
-        for (const name of ["aPhase", "aScale", "aTheta", "aEager", "aVariant", "color"]) {
-          const attr = old.getAttribute(name);
-          if (attr) quad.setAttribute(name, attr);
+    // Cells are addressed through the TARGET's own viewport/scissor:
+    // renderer.setViewport multiplies by the canvas pixel ratio even while a
+    // render target is bound, which on a 1.25-DPR screen spreads every cell
+    // 25 % past its slot.
+    const pass = (rt, scale, setMat, clear) => {
+      for (const m of meshes) m.material = setMat(m);
+      renderer.setClearColor(clear, 0);
+      renderer.autoClear = false;
+      rt.viewport.set(0, 0, rt.width, rt.height);
+      rt.scissor.set(0, 0, rt.width, rt.height);
+      rt.scissorTest = false;
+      renderer.setRenderTarget(rt);
+      renderer.clear();
+      for (const cell of cells) {
+        const r = rig(cell.sub);
+        stage.add(r);
+        for (let col = 0; col < COLS; col++) {
+          r.rotation.y = (col / 8) * TAU;            // 45-degree steps, 0..180
+          r.updateMatrixWorld(true);
+          const x = Math.round(col * cellW * scale), y = Math.round(cell.y * scale);
+          const w = Math.round(cellW * scale), h = Math.round(cell.h * scale);
+          rt.viewport.set(x, y, w, h);
+          rt.scissor.set(x, y, w, h);
+          rt.scissorTest = true;
+          renderer.setRenderTarget(rt);
+          renderer.render(stage, cell.cam);
         }
-        inst.geometry = quad;
-        inst.material = this._impostorMat;
-        old.dispose();
-        inst.computeBoundingSphere();
-        if (inst.boundingSphere) inst.boundingSphere.radius += 2.0;
+        stage.remove(r);
       }
-      swapped++;
+      rt.viewport.set(0, 0, rt.width, rt.height);
+      rt.scissor.set(0, 0, rt.width, rt.height);
+      rt.scissorTest = false;
+    };
+    try {
+      // The clear colour bleeds into the edge texels of every mip: a neutral
+      // crowd tone instead of black, so distant people get no dark halo.
+      pass(colorRT, 1, (m) => albedo.get(m), new THREE.Color(0.32, 0.27, 0.21));
+      pass(normalRT, normalRT.width / W, () => normalMat, new THREE.Color(0.5, 0.5, 1.0));
+    } finally {
+      for (const m of meshes) m.material = orig.get(m);
+      for (const mat of albedo.values()) mat.dispose();
+      normalMat.dispose();
+      renderer.autoClear = prevAuto;
+      renderer.sortObjects = prevSort;
+      renderer.shadowMap.enabled = prevShadow;
+      renderer.setRenderTarget(prevRT);
+      renderer.setClearColor(prevClearCol, prevClearA);
     }
-    this._atlas = rt;
-    this._people = useCivilians ? PAIRS * 2 : 1;
-    return swapped === tiers.length;
+
+    // --- who sits where ----------------------------------------------------
+    const seatIdx = (lean, i) => (lean ? calm.length : 0) + i;
+    const calmMeta = useCivilians ? calm.map(meta) : [{ sex: "m" }];
+    const cheerMeta = useCivilians ? cheer.map(meta) : [{ sex: "m" }];
+    const senators = calmMeta.map((m, i) => (m.role === "senator" ? i : -1)).filter((i) => i >= 0);
+    const others = calmMeta.map((m, i) => (m.role === "senator" ? -1 : i)).filter((i) => i >= 0);
+    const standFor = (ci, u) => {
+      if (!useCivilians) return 0;
+      const pair = calmMeta[ci].pair;
+      const pi = cheer.findIndex((p) => p.file && p.file === pair);
+      if (pi >= 0) return pi;
+      const same = cheerMeta.map((m, i) => (m.sex === calmMeta[ci].sex && m.role !== "senator" ? i : -1)).filter((i) => i >= 0);
+      const pool = same.length ? same : cheerMeta.map((_, i) => i);
+      return pool[Math.floor(u * pool.length) % pool.length];
+    };
+
+    const layout = { seatV: seatPx / H, standV: standPx / H, S, T, W, H };
+    this._impostorMat = makeImpostorMaterial(colorRT, normalRT, layout);
+
+    // Replace the fallback figures: one card mesh per wedge, all tiers.
+    for (const k of ["near", "mid", "far"]) {
+      for (const p of this.parts[k] || []) { p.geometry.dispose(); this.group.remove(p); }
+      this.parts[k] = [];
+    }
+    const quad = new THREE.PlaneGeometry(1, 1);
+    quad.translate(0, 0.5, 0);
+    this.parts.cards = this._makeSectors(quad, this.seats, (inst, seats) => {
+      const n = seats.length, g = inst.geometry;
+      const phase = new Float32Array(n), sc = new Float32Array(n), th = new Float32Array(n),
+        eg = new Float32Array(n), vr = new Float32Array(n), tint = new Float32Array(n * 3),
+        shade = new Float32Array(n * 2);
+      seats.forEach((s, i) => {
+        const u = s.u;
+        phase[i] = u[0] * TAU;
+        // Build: 0.9..1.1, a few children and big men at the ends.
+        const build = 0.9 + u[1] * 0.2 + (u[5] > 0.96 ? -0.12 : 0);
+        sc[i] = build * (u[4] < 0.5 ? -1 : 1);
+        th[i] = s.theta;
+        // Who: senators fill the front of the podium, rarely the plebs' seats.
+        const senP = s.tier === 0 ? (s.rowIndex <= 2 ? 0.55 : 0.35) : 0.03;
+        let ci;
+        if (useCivilians && senators.length && u[2] < senP) ci = senators[Math.floor(u[3] * senators.length) % senators.length];
+        else if (useCivilians && others.length) ci = others[Math.floor(u[3] * others.length) % others.length];
+        else ci = 0;
+        if (s.vip && useCivilians && senators.length) ci = senators[0];
+        const isSen = useCivilians && calmMeta[ci].role === "senator";
+        const lean = useCivilians && !s.vip && u[5] < (isSen ? 0.25 : 0.45);
+        const row = useCivilians ? seatIdx(lean, ci) : 0;
+        vr[i] = row + 16 * standFor(ci, u[4]);
+        // Eagerness: the cheap seats stand first; senators keep their dignity
+        // unless a standing bake of them exists.
+        const senHasPair = isSen && cheer.some((p) => p.file === calmMeta[ci].pair);
+        eg[i] = s.rail ? 2.0 : isSen && !senHasPair ? 0.1 : Math.min(1, 0.2 + u[2] * 0.6 + s.tier * 0.08);
+        // Cloth: senators keep the bake (white toga, purple clavus: a
+        // recolour turns the stripe black); one in six of the rest keeps the
+        // clothes the model was made with; everyone else from the palette.
+        let c;
+        if (isSen || u[1] < 0.16) c = [-1, 0, 0];
+        else {
+          let r = ((u[3] * 7919 + u[0] * 104729) % 1) * CLOTH_W;
+          c = CLOTH[0];
+          for (const e of CLOTH) { r -= e[3]; if (r <= 0) { c = e; break; } }
+        }
+        tint[i * 3] = c[0]; tint[i * 3 + 1] = c[1]; tint[i * 3 + 2] = c[2];
+        // Row occlusion: the back of each tier sits under the next tier's
+        // people; the far tiers lose a little more to haze and to scale.
+        shade[i * 2] = 1 - s.rowFrac * 0.22 - (s.tier >= 3 ? 0.05 : 0) + (u[0] - 0.5) * 0.08;
+        shade[i * 2 + 1] = 1;
+      });
+      g.setAttribute("aPhase", new THREE.InstancedBufferAttribute(phase, 1));
+      g.setAttribute("aScale", new THREE.InstancedBufferAttribute(sc, 1));
+      g.setAttribute("aTheta", new THREE.InstancedBufferAttribute(th, 1));
+      g.setAttribute("aEager", new THREE.InstancedBufferAttribute(eg, 1));
+      g.setAttribute("aVariant", new THREE.InstancedBufferAttribute(vr, 1));
+      g.setAttribute("aTint", new THREE.InstancedBufferAttribute(tint, 3));
+      g.setAttribute("aShade", new THREE.InstancedBufferAttribute(shade, 2));
+    }, "crowd_cards", this._impostorMat);
+
+    this._atlas = colorRT;
+    this._normalAtlas = normalRT;
+    this._atlasLayout = layout;
+    this._people = S + T;
+    this._sunKey = "";
+    if (this.sky) this._syncLight();
+    return true;
   }
 
   /**
-   * Live stats for the perf HUD / verification hooks.
-   *
-   * `instances` is the ACTUAL seated population, which is not the same as
-   * ARENA.crowd.maxInstances — that value is only an upper clamp, and the real
-   * figure comes out of row capacity x tier density x seat pitch (~18k at the
-   * 'high' budget, not the 24k ceiling). Acceptance checks must assert against
-   * this number, never against the config ceiling.
+   * Live stats for the perf HUD / verification hooks. `instances` is the
+   * ACTUAL seated population (aisles, boxes and the rail included).
    */
   stats() {
-    const tierCount = (k) => (this.parts[k] || []).reduce((n, m) => n + m.count, 0);
-    const sectors = ["near", "mid", "far"].reduce((n, k) => n + (this.parts[k] || []).length, 0);
-    const visible = ["near", "mid", "far"].reduce(
-      (n, k) => n + (this.parts[k] || []).filter((m) => m.visible).length, 0);
+    const all = ["near", "mid", "far", "cards"].flatMap((k) => this.parts[k] || []);
+    const tris = all.reduce((n, m) => n + m.count * (m.geometry.index ? m.geometry.index.count / 3 : m.geometry.attributes.position.count / 3), 0);
     return {
       instances: this.count,
       count: this.count,
       budget: this.budget,
-      near: tierCount("near"),
-      mid: tierCount("mid"),
-      far: tierCount("far"),
-      // Sectors SUBMITTED, not sectors drawn — the GPU-side frustum cull
-      // happens after this, and typically keeps a third of them.
-      drawCalls: sectors,
-      sectors, visibleSectors: visible,
-      tris: tierCount("near") * 150 + tierCount("mid") * 52 + tierCount("far") * 15,
+      near: this.tierCounts.near,
+      mid: this.tierCounts.mid,
+      far: this.tierCounts.far,
+      drawCalls: all.length,
+      sectors: all.length,
+      visibleSectors: all.filter((m) => m.visible).length,
+      tris: Math.round(tris),
+      people: this._people || 0,
+      atlas: this._atlas ? [this._atlas.width, this._atlas.height] : null,
       excitement: +this.excitement.toFixed(3),
       wave: this.wave.active,
     };
   }
 
   dispose() {
-    for (const k of ["near", "mid", "far"]) {
+    for (const k of ["near", "mid", "far", "cards"]) {
       for (const p of this.parts[k] || []) { p.geometry.dispose(); this.group.remove(p); }
     }
     this.mat.dispose();
+    if (this._impostorMat) this._impostorMat.dispose();
+    if (this._atlas) this._atlas.dispose();
+    if (this._normalAtlas) this._normalAtlas.dispose();
     this.parent.remove(this.group);
   }
 }

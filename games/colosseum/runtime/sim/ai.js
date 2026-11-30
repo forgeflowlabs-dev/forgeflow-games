@@ -95,6 +95,62 @@ const HOLD = {
   breakOut: 0.4,
 };
 
+/**
+ * THE EXCHANGE, BY RANK (W04 finishing pass).
+ *
+ * Until the guard-cancel fix (see Brain.update) the brain threw away the last
+ * blow of every burst, so the game had been balanced on an opponent that
+ * attacked about half as often as its table said. With the brain throwing
+ * what it starts, the things below — which used to be the same for a tiro and
+ * for Flamma — carry the difference between ranks instead. As everywhere in
+ * this file the difference is judgment and discipline, never a stat.
+ *
+ *   riposte   chance he TAKES the counter a stopped blow hands him (spec 5.2
+ *             "takes a guaranteed punish"). It was 1.0 at every rank: of the
+ *             blows a tiro landed on a beginner, 42% were ripostes.
+ *   stopHit   chance he cuts at a man who walks into his range with his guard
+ *             down and his sword still (spec: "walking forward and clicking
+ *             stops working"). Rolled once per crossing.
+ *   stepOut   chance he quick-steps back out to the measure after his own
+ *             exchange when the other man is standing on top of him, if he
+ *             has the breath (spec 5.2 "side-steps" row; 5.1 BREAK).
+ *   breakScale  length of his break between exchanges, as a multiple of the
+ *             style's own (spec 5.2 "break length": long for a tiro, short
+ *             for a legend).
+ *   cover     share of that break he keeps his guard up, from its start:
+ *             cover first, then breathe (a raised guard regenerates at
+ *             0.35x). It was the whole break at every rank, which made the
+ *             lowest opponents the most disciplined turtles on the card.
+ *   sidestep  chance he steps off a line his shield does not cover (spec 5.2
+ *             "side-steps a thrust or heavy").
+ */
+export const RANK = {
+  tutor:     { riposte: 0.03, stopHit: 0.00, stepOut: 0.00, breakScale: 1.30, cover: 0.50, sidestep: 0.05 },
+  tiro:      { riposte: 0.25, stopHit: 0.15, stepOut: 0.15, breakScale: 1.20, cover: 0.35, sidestep: 0.15 },
+  gregarius: { riposte: 0.45, stopHit: 0.30, stepOut: 0.30, breakScale: 1.10, cover: 0.50, sidestep: 0.30 },
+  veteranus: { riposte: 0.65, stopHit: 0.50, stepOut: 0.45, breakScale: 1.00, cover: 0.70, sidestep: 0.45 },
+  primus:    { riposte: 0.80, stopHit: 0.65, stepOut: 0.60, breakScale: 0.90, cover: 0.80, sidestep: 0.60 },
+  champion:  { riposte: 0.90, stopHit: 0.80, stepOut: 0.72, breakScale: 0.80, cover: 0.90, sidestep: 0.72 },
+  legend:    { riposte: 0.95, stopHit: 0.90, stepOut: 0.80, breakScale: 0.70, cover: 1.00, sidestep: 0.80 },
+};
+
+/** Rhythm numbers that are not per rank. */
+export const RHYTHM = {
+  // Blows per exchange: a pressing style (patience < 0.6) throws two, the
+  // others one. (These read 3 and 2 while the last one was being cancelled.)
+  burstPressing: 2, burstPatient: 1,
+  // Break between exchanges, seconds: base + style patience x perPatience,
+  // times the rank's breakScale and a champion's trait.
+  breakBase: 0.9, breakPerPatience: 1.4,
+  // He steps out only if this share of his stamina pool is left afterwards.
+  stepOutReserve: 0.30,
+  // ... and only when the other man is at least this far inside the rest
+  // distance (standing where a light can start from).
+  stepOutInside: 0.25,
+  // A stop-hit needs the other man to be closing at least this fast (m/s).
+  stopHitClosing: 0.8,
+};
+
 /** Per-style personality weights, applied on top of skill. */
 export const STYLE = {
   pressure:  { advance: 1.35, retreat: 0.6, circle: 0.7, patience: 0.5 },
@@ -174,12 +230,19 @@ export class Brain {
     this.combat = combat;
     this.skill = SKILL[skill] || SKILL.gregarius;
     this.skillName = skill;
+    this.rank = RANK[skill] || RANK.gregarius;
     // The tutor teaches at a spacer's tempo regardless of the armatura's
     // native style — patience 1.4 stretches the between-burst breaks to
     // ~2.9 s, which is the room a first-time player learns in.
     if (skill === "tutor") style = "spacer";
     this.style = STYLE[style || (self.isBeast ? "beast" : "pressure")] || STYLE.pressure;
     this.rng = mulberry32(seed);
+
+    // A TEACHER PULLS HIS BLOWS (t1, "Nobody dies"). combat.js reads this
+    // flag: a blow from this man never takes a human opponent below 1 hp.
+    // The mercy below is what he DOES about a struggling student; this is the
+    // guarantee that a student cannot be finished by him whatever he does.
+    if (skill === "tutor") self._pullsBlows = true;
 
     this.think = 0;             // time until the next decision
     this.decision = null;       // the latched decision
@@ -206,6 +269,28 @@ export class Brain {
    * @returns {object} command struct for Combat.command()
    */
   update(dt) {
+    const cmd = this._update(dt);
+    // THE BRAIN NEVER ABANDONS ITS OWN BLOW BY ACCIDENT (W04 finishing pass).
+    //
+    // combat.js lets a raised guard cancel a wind-up: that is the feint, a
+    // tool for human hands. The brain had three places that raise a guard
+    // without asking what its own sword arm was doing — the break after a
+    // burst (which began on the very tick the burst's last blow entered its
+    // wind-up, so that blow was cancelled every time: stamina spent, nothing
+    // thrown), the "hold" decision when it replaced an attack mid-swing, and
+    // the scramble for a dropped blade. Measured over the 40-seed persona
+    // table before this: 1.0-4.9 cancelled blows per bout against 1.9-6.6
+    // thrown. At tiro rank the opponent threw barely half the blows it
+    // started. Committing to the blow is the AI's character (see the reactive
+    // layer below), so once a blow is in wind-up or striking, no guard.
+    const s = this.self;
+    if (cmd.block && (s.phase === PHASE.WINDUP || s.phase === PHASE.ACTIVE)) {
+      cmd.block = false;
+    }
+    return cmd;
+  }
+
+  _update(dt) {
     const s = this.self;
     if (!s.alive) return {};
 
@@ -234,6 +319,8 @@ export class Brain {
     if (this.think <= 0) {
       this.think = this.skill.latency * (0.75 + this.rng() * 0.5);
       this.decision = this._decide(t, dist);
+      // What his FEET know (see _holdMeasure): the distance as of this look.
+      this._seenDist = dist;
     }
 
     const d = this.decision || { kind: "approach" };
@@ -293,6 +380,20 @@ export class Brain {
         let kind = "none";
         if (canBlock && roll < this.skill.blockChance) {
           kind = "block";
+          // A GUARD THAT CANNOT STOP THIS LINE IS NOT AN ANSWER TO IT. A
+          // parmula covers three lines and not the thrust; the brain raised
+          // it against a thrust anyway and stood there being run through
+          // (measured: 72% of the blows a click-and-walk masher landed on a
+          // tiro thraex landed on his raised guard). "Thrusts are answered
+          // with the feet" (spec 4.5): whether he steps is his rank's
+          // sidestep chance, if he has the breath for one; otherwise nothing.
+          const line = t.attackDir || DIR.HIGH;
+          const sh = s.shieldId !== "none" && !s.shieldBroken ? s.shield : null;
+          if (sh && !sh.coverage.includes(line)) {
+            const steps = this.rng() < this.rank.sidestep &&
+              s.stamina > FEEL.dodgeStamina + s.maxStamina * RHYTHM.stepOutReserve;
+            kind = steps ? "dodge" : "none";
+          }
         } else if (roll >= this.skill.blockChance &&
                    roll < this.skill.blockChance + this.skill.dodgeChance &&
                    s.stamina > FEEL.dodgeStamina) {
@@ -369,10 +470,31 @@ export class Brain {
     // punishment they earned. This is what makes a standing guard beat
     // button-mashing: measured before, 44 blocks + 5 parries produced zero
     // consecutive return hits and blockers beat the masher 2 bouts in 24.
+    //
+    // TUTOR MERCY COVERS THIS PATH TOO. The mercy in _decide() only scaled
+    // down the scored attack; the riposte here bypassed it, so a student on
+    // his last quarter of health who swung into the tutor's guard was hit
+    // back at once, with poise, and that is how students died in the
+    // training bout (measured after W04: masher 6/40, novice 5/40 lost t1).
+    // Below the mercy line the tutor lets the opening go.
+    if (this._mercy(t)) s._riposteT = 0;
+    // WHETHER HE TAKES IT IS HIS RANK (W04 finishing pass). One roll per
+    // window the sim hands him: a tiro sees one opening in four, a legend
+    // nearly all of them. A man fighting a beast is outside this (W13).
+    if (!s.isBeast && (s._riposteT || 0) > 0 && this._ripSeen !== s._riposteGrantT) {
+      this._ripSeen = s._riposteGrantT;
+      if (ms && this.rng() >= this.rank.riposte) s._riposteT = 0;
+    }
     if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= (ms ? ms.commit : reach * 0.98) && s.canAttack()) {
       s._riposteT = 0;
       s._poiseT = 0.9;                       // covers the counter's windup
-      if (this._exchange) this._exchange.breakT = 0;
+      if (this._exchange) {
+        this._exchange.breakT = 0;
+        // The counter is the whole exchange: one blow, then he covers again.
+        // (It used to open a fresh burst, so a blocked beginner took the
+        // riposte AND the blow after it.)
+        if (ms) this._exchange.swings = this._burst() - 1;
+      }
       cmd.attack = true;
       cmd.attackDir = this._pickAttackDir(t);
       return cmd;
@@ -411,7 +533,11 @@ export class Brain {
     this._prevSelfPhase = s.phase;
     if (enteredWindup) {
       this._exchange.swings++;
-      const maxBurst = this.style.patience < 0.6 ? 3 : 2;
+      // W04 finishing pass: these were 3 and 2, and the last blow of every
+      // burst was cancelled by the break's own guard (see update()), so the
+      // bursts the game was balanced on were really 2 blows and 1. Now that
+      // the brain throws what it starts, the numbers say what happens.
+      const maxBurst = this._burst();
       if (this._exchange.swings >= maxBurst) {
         this._exchange.swings = 0;
         // Rest between exchanges, scaled by style. Time-motion analysis of
@@ -421,7 +547,36 @@ export class Brain {
         // cycles, a 2-3 blow burst plus this 0.9-2.3 s break lands the overall
         // rhythm in that measured band — circling, guard up, resetting the
         // spacing, then pressing again.
-        this._exchange.breakT = (0.9 + this.style.patience * 1.4) * (s._traitBreakScale || 1);
+        this._exchange.breakT = (RHYTHM.breakBase + this.style.patience * RHYTHM.breakPerPatience) *
+          (s._traitBreakScale || 1) * (ms ? this.rank.breakScale : 1);
+        this._exchange.stepOut = undefined;   // not yet decided for this break
+        this._exchange.breakLen = this._exchange.breakT;
+      }
+    }
+
+    // THE STOP-HIT (W04 finishing pass, spec 1.3 / 5.1). A man who simply
+    // walks in — guard down, sword still — crosses the distance this brain's
+    // blow starts from, and until now nothing happened to him unless the
+    // scored table happened to be on "attack" and no break was running: he
+    // walked on to the rest floor and stood there. Once per crossing the
+    // brain rolls its rank, and on a pass cuts at him as he comes, break or
+    // no break. The blow counts toward the exchange like any other.
+    if (ms) {
+      const inside = dist <= ms.commit;
+      const closing = (this._prevDist !== undefined ? (this._prevDist - dist) / Math.max(dt, 1e-4) : 0);
+      const walkingIn = inside && !this._wasInside && closing >= RHYTHM.stopHitClosing &&
+        !t.blocking && (t.phase === PHASE.IDLE || (t.phase === PHASE.RECOVER && !t._swingRec));
+      if (walkingIn && !this._mercy(t) && this.rng() < this.rank.stopHit) this._stopHitT = 0.25;
+      this._wasInside = inside;
+      this._prevDist = dist;
+      if (this._stopHitT > 0) {
+        this._stopHitT -= dt;
+        if (inside && s.canAttack() && s.stamina >= FEEL.exhaustedThreshold && !s.disarmed && this._claimAttackToken(t)) {
+          this._stopHitT = 0;
+          cmd.attack = true;
+          cmd.attackDir = this._pickAttackDir(t);
+          return cmd;
+        }
       }
     }
     // W04 — STEP OUT TO BREATHE. The stamina economy now bites (14/s, a 1.0 s
@@ -464,7 +619,27 @@ export class Brain {
       // distance and circles there, instead of circling at contact.
       if (ms) this._holdMeasure(cmd, dx, dz, dist, ms.rest + HOLD.breakOut);
       else { cmd.moveX = -dz / dist * this.circleDir; cmd.moveZ = dx / dist * this.circleDir; }
-      if (!s.isBeast && !s.shieldBroken && !s.guardBroken) { cmd.block = true; cmd.blockDir = DIR.HIGH; }
+      // STEP BACK OUT (W04 finishing pass, spec 5.1 BREAK). Walking backwards
+      // with the guard up is 1.05 m/s at best and a man walking forwards does
+      // 1.9: the break never opened the distance against anyone who followed.
+      // If the other man is standing where a light can start from, and the
+      // brain's rank says so, and there is breath to spare, the break begins
+      // with a quick-step straight back. Decided once per break, taken on the
+      // first tick the sim would honour it.
+      if (ms && this._exchange.stepOut === undefined && s.canAct() && !s.committed()) {
+        const crowded = dist < ms.rest - RHYTHM.stepOutInside;
+        const breath = s.stamina - FEEL.dodgeStamina >= s.maxStamina * RHYTHM.stepOutReserve;
+        this._exchange.stepOut = crowded && breath && !this._mercy(t) && this.rng() < this.rank.stepOut;
+        if (this._exchange.stepOut) {
+          cmd.dodge = true;
+          cmd.moveX = -dx / dist; cmd.moveZ = -dz / dist;
+          return cmd;
+        }
+      }
+      // Cover first, then breathe: the guard is up for his rank's share of
+      // the break (a man fighting a beast keeps the old whole-break guard).
+      const covering = !ms || this._exchange.breakT > (this._exchange.breakLen || 0) * (1 - this.rank.cover);
+      if (covering && !s.isBeast && !s.shieldBroken && !s.guardBroken) { cmd.block = true; cmd.blockDir = DIR.HIGH; }
       return cmd;
     }
 
@@ -558,6 +733,11 @@ export class Brain {
     return cmd;
   }
 
+  /** Blows in one exchange for this man's style. */
+  _burst() {
+    return this.style.patience < 0.6 ? RHYTHM.burstPressing : RHYTHM.burstPatient;
+  }
+
   /**
    * The W04 measure for this pair: the rest distance he holds and the
    * distance he may start his next blow from. Null when either party is a
@@ -589,10 +769,30 @@ export class Brain {
    * inside it he simply backs straight out.
    */
   _holdMeasure(cmd, dx, dz, dist, want) {
-    const radial = clamp((dist - want) / HOLD.gain, -1, 1);   // + too far, - too close
+    // FOOTWORK HAS A RANK (W04 finishing pass). The hold used to read the
+    // live distance every tick, so every opponent from the tutor to Flamma
+    // backed out at walking speed on the very tick a player stepped in:
+    // measured with a player who attacks from where his light lands
+    // (1.88 m), 26% of his blows at tiro rank and 44% in the tutorial landed
+    // in the air, while the AI whiffed 0 of 260. Perfect spacing is a skill,
+    // and skill here is reaction latency (see the top of this file): his
+    // feet now answer the distance as of his last look, which is up to one
+    // latency old — 0.42 s for a tiro (0.8 m of a walking man's approach),
+    // 0.07 s for a legend. Which way to step is still read live (he can see
+    // where the other man IS; what lags is his judgment of the gap).
+    const seen = this._seenDist !== undefined ? this._seenDist : dist;
+    const radial = clamp((seen - want) / HOLD.gain, -1, 1);   // + too far, - too close
     const tang = this.circleDir * (1 - 0.7 * Math.abs(radial));
     cmd.moveX = (-dz / dist) * tang + (dx / dist) * radial;
     cmd.moveZ = (dx / dist) * tang + (dz / dist) * radial;
+  }
+
+  /**
+   * TUTOR MERCY: the lanista's man eases off a student who is below 45% of
+   * his health. One line, read by every path that can start a blow.
+   */
+  _mercy(t) {
+    return this.skillName === "tutor" && !!t && t.hp / t.maxHp < 0.45;
   }
 
   /** Score the options and latch the best. */
@@ -736,7 +936,11 @@ export class Brain {
       retreat:
         // Only a real reason retreats — being hurt, being spent, or being
         // uncomfortably inside your own guard. Never noise alone.
-        ((hpFrac < 0.3 ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
+        // (The tutor does not run from his student when he is hurt: a
+        // teacher who fled at 30% health was never caught by a tired
+        // beginner, and the training bout went to the referee's clock —
+        // 30 of the masher's 40 "wins" before W04 were stoppages at 150 s.)
+        ((hpFrac < 0.3 && this.skillName !== "tutor" ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
          (dist < crowded ? 0.45 : 0)) * st.retreat + noise() * 0.4,
 
       circle:
@@ -771,7 +975,7 @@ export class Brain {
     // 17.5-30% t1 wins (tutor out-landing them 6.8 to 3.6 per bout) against
     // a >=30% acceptance floor; the early-bout lesson keeps its teeth because
     // mercy only starts once the lesson has visibly landed.
-    if (this.skillName === "tutor" && t.hp / t.maxHp < 0.45) {
+    if (this._mercy(t)) {
       scores.attack *= 0.18;
       scores.circle += 0.5;
       scores.retreat += 0.4;

@@ -80,7 +80,12 @@ export const FEEL = {
   clashStamina: 6,
   clashCooldown: 1.2,   // a pair that just bound resolves its next exchange
   dodgeIFrames: 0.28,
-  dodgeDuration: 0.42,
+  // The quick-step lasts FOOTWORK.stepDuration (0.36 s; the roll was 0.42).
+  // Kept under this name because the view reads it to time the step clip.
+  // A beast's sidestep keeps the older 3.6 m / 0.42 s leap (W13 owns beasts).
+  dodgeDuration: FOOTWORK.stepDuration,
+  beastDodgeDuration: 0.42,
+  beastDodgeDistance: 3.6,
   dodgeStamina: 22,
   backstabMultiplier: 1.7,       // hit from behind
   flankMultiplier: 1.25,
@@ -558,7 +563,7 @@ export class Combat {
         if (f.phaseT >= f.staggerT) { f.phase = PHASE.IDLE; f.phaseT = 0; }
         break;
       case PHASE.DODGE:
-        if (f.phaseT >= FEEL.dodgeDuration) { f.phase = PHASE.IDLE; f.phaseT = 0; }
+        if (f.phaseT >= (f.isBeast ? FEEL.beastDodgeDuration : FEEL.dodgeDuration)) { f.phase = PHASE.IDLE; f.phaseT = 0; }
         break;
       default: break;
     }
@@ -620,12 +625,41 @@ export class Combat {
       f.iframes = FEEL.dodgeIFrames;
       f._lastDodgeT = this.time;      // beasts honour the whole sidestep
       this._spend(f, FEEL.dodgeStamina);
-      const dx = cmd.moveX || -Math.sin(f.facing);
-      const dz = cmd.moveZ || -Math.cos(f.facing);
+      // THE QUICK-STEP (spec 4.2). Its direction is the movement input, as the
+      // roll's was; no input is a step straight back. (The fallback used to
+      // be taken per AXIS — `moveX || back.x`, `moveZ || back.z` — so a press
+      // exactly along one world axis picked up the other axis from the
+      // "straight back" vector and went diagonal. With the distance now
+      // depending on the direction, that had to be the whole vector.)
+      const hasMove = Math.hypot(cmd.moveX || 0, cmd.moveZ || 0) > 0.01;
+      const dx = hasMove ? (cmd.moveX || 0) : -Math.sin(f.facing);
+      const dz = hasMove ? (cmd.moveZ || 0) : -Math.cos(f.facing);
       const len = Math.hypot(dx, dz) || 1;
-      f._dodgeVX = (dx / len) * (f.mob.dodgeDistance / FEEL.dodgeDuration);
-      f._dodgeVZ = (dz / len) * (f.mob.dodgeDistance / FEEL.dodgeDuration);
-      this.emit("dodge", { id: f.id });
+      let stepDist, stepT, kind;
+      if (f.isBeast) {
+        // A beast's leap aside is not a man's step: unchanged (W13).
+        stepDist = FEEL.beastDodgeDistance * (f.mob.dodgeDistance / FOOTWORK.stepSide);
+        stepT = FEEL.beastDodgeDuration; kind = "leap";
+      } else {
+        // How far, by direction relative to where he faces: 1.9 m to the
+        // side, 1.6 m back, 1.4 m in, blended in between exactly as the
+        // stance speeds are; then the loadout's own factor (load, Agility).
+        const c = (dx * Math.sin(f.facing) + dz * Math.cos(f.facing)) / len;   // +1 in, -1 back
+        const base = c >= 0
+          ? FOOTWORK.stepSide + (FOOTWORK.stepIn - FOOTWORK.stepSide) * c
+          : FOOTWORK.stepSide + (FOOTWORK.stepBack - FOOTWORK.stepSide) * -c;
+        stepDist = base * (f.mob.dodgeDistance / FOOTWORK.stepSide);
+        stepT = FEEL.dodgeDuration;
+        kind = c > 0.5 ? "in" : c < -0.5 ? "back" : "side";
+      }
+      f._dodgeVX = (dx / len) * (stepDist / stepT);
+      f._dodgeVZ = (dz / len) * (stepDist / stepT);
+      // The ground still to cover: the step ends ON its distance, whatever
+      // the tick size (0.36 s is not a whole number of 60 Hz ticks, and at
+      // constant velocity the last tick overshot by 2%).
+      f._dodgeLeft = stepDist;
+      // `step`, `dist` and `duration` let the view pick and time the step clip.
+      this.emit("dodge", { id: f.id, step: kind, dist: +stepDist.toFixed(3), duration: stepT });
     }
 
     // REFUSED-ACTION FEEDBACK. A press the stamina gate swallows must not be
@@ -707,7 +741,10 @@ export class Combat {
     // --- movement --------------------------------------------------------
     let vx = 0, vz = 0;
     if (f.phase === PHASE.DODGE) {
-      vx = f._dodgeVX; vz = f._dodgeVZ;
+      const sp = Math.hypot(f._dodgeVX, f._dodgeVZ);
+      const k = sp > 1e-6 && dt > 0 ? Math.min(1, (f._dodgeLeft ?? Infinity) / (sp * dt)) : 0;
+      vx = f._dodgeVX * k; vz = f._dodgeVZ * k;
+      if (f._dodgeLeft !== undefined) f._dodgeLeft = Math.max(0, f._dodgeLeft - sp * k * dt);
     } else if (f.phase === PHASE.WINDUP || f.phase === PHASE.ACTIVE) {
       // ATTACK LUNGE — step INTO the blow.
       //
@@ -1231,6 +1268,17 @@ export class Combat {
     // has already survived thirty-four fights' worth of them.
     if (target._traitDieHard && target.hp < target.maxHp * 0.3) dmg *= 0.85;
     dmg = Math.max(1, dmg);
+    // A TEACHER PULLS HIS BLOWS. In the training bout (t1, "Blunted weapons.
+    // Nobody dies.") the tutor's brain sets _pullsBlows on its fighter, and a
+    // blow of his never takes a man below 1 hp: the stick stops short. The
+    // tutor's mercy (ai.js) is what keeps a struggling student out of this
+    // corner in the first place; this is the guarantee behind it, so that no
+    // path through the brain — a riposte, a punish, a blow already in the
+    // air when the student's health dropped — can end a first bout in a kill.
+    if (attacker._pullsBlows && !target.isBeast && target.hp - dmg < 1) {
+      dmg = Math.max(0, target.hp - 1);
+      this.emit("pulled", { attacker: attacker.id, target: target.id });
+    }
 
     target.hp -= dmg;
     target.wounds[zone] = Math.min(3, target.wounds[zone] + (dmg > 18 ? 1 : 0));

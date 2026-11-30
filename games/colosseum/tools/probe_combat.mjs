@@ -565,6 +565,91 @@ console.log("\n-- footwork --");
   ok(settledAt !== null && settledAt > 0.15 && settledAt <= FOOTWORK.runEase + 0.07, "the run eases to stance speed over about 0.25 s");
 }
 
+console.log("\n-- the quick-step (spec 4.2) --");
+{
+  // A man 3 m from a foe (in guard stance), stepping in each direction.
+  const stepOf = ({ move, armatura = null, mods = null }) => {
+    const c = new Combat({ seed: 2 });
+    const f = armatura ? c.add(fromArmatura(armatura, { team: 0, x: 0, z: 0, facing: 0 }))
+      : c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0, mods }));
+    c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 6, facing: Math.PI, hp: 100000 }));
+    let ev = null, top = 0, ticks = 0;
+    c.onEvent = (e) => { if (e.type === "dodge") ev = e; };
+    const st0 = f.stamina;
+    c.command(f, { dodge: true, moveX: move ? move[0] : 0, moveZ: move ? move[1] : 0, face: 0 });
+    c.update(DT);
+    c.command(f, { face: 0 });
+    while (f.phase === PHASE.DODGE && ticks < 120) { top = Math.max(top, f.speed); ticks++; c.update(DT); }
+    return { d: Math.hypot(f.x, f.z), x: f.x, z: f.z, t: ticks * DT, top, ev, cost: st0 - f.stamina + 0, f };
+  };
+  const k = mobility({ weapon: "gladius", shield: "none", armour: [] }).dodgeDistance / FOOTWORK.stepSide;   // this loadout's factor
+  const side = stepOf({ move: [1, 0] }), left = stepOf({ move: [-1, 0] }), back = stepOf({ move: [0, -1] }), inn = stepOf({ move: [0, 1] }), neutral = stepOf({ move: null });
+  const sec = stepOf({ move: [1, 0], armatura: "secutor" });
+  console.log(`  unarmoured (factor ${k.toFixed(3)}): side ${side.d.toFixed(2)} m, back ${back.d.toFixed(2)} m, in ${inn.d.toFixed(2)} m, no direction ${neutral.d.toFixed(2)} m back; ` +
+    `${side.t.toFixed(2)} s, top speed ${side.top.toFixed(2)} m/s; a secutor's side step ${sec.d.toFixed(2)} m`);
+  const near = (x, y) => Math.abs(x - y) < 0.03;
+  ok(near(side.d, FOOTWORK.stepSide * k) && near(left.d, FOOTWORK.stepSide * k) && near(back.d, FOOTWORK.stepBack * k) && near(inn.d, FOOTWORK.stepIn * k),
+    "the quick-step covers 1.9 m to the side, 1.6 m back and 1.4 m in, times the loadout's factor");
+  ok(Math.abs(FOOTWORK.stepSide - 1.9) < 1e-9 && Math.abs(FOOTWORK.stepBack - 1.6) < 1e-9 && Math.abs(FOOTWORK.stepIn - 1.4) < 1e-9 && Math.abs(FOOTWORK.stepDuration - 0.36) < 1e-9,
+    "the step table is the spec's (1.9 / 1.6 / 1.4 m in 0.36 s)");
+  ok(Math.abs(side.t - FOOTWORK.stepDuration) <= DT + 1e-9 && Math.abs(back.t - FOOTWORK.stepDuration) <= DT + 1e-9, `a step takes 0.36 s (${side.t.toFixed(3)} s)`);
+  ok(Math.abs(side.x) > 1.7 && Math.abs(side.z) < 0.02 && left.x < -1.7, "a sideways step goes sideways (not diagonally back)");
+  ok(neutral.z < -1.4 && Math.abs(neutral.x) < 0.02 && near(neutral.d, FOOTWORK.stepBack * k), "with no direction held it is a step straight back");
+  ok(side.top < 6 && side.top < 8.6 * 0.7, `nobody rolls: the step tops out at ${side.top.toFixed(2)} m/s (the roll was 8.6)`);
+  ok(sec.d < side.d * 0.75 && sec.d > 1.0, `load shortens it as it shortened the roll (secutor ${sec.d.toFixed(2)} m)`);
+  ok(side.ev && side.ev.step === "side" && back.ev.step === "back" && inn.ev.step === "in" && near(side.ev.dist, side.d) && side.ev.duration === FOOTWORK.stepDuration,
+    "the dodge event carries the step's direction, distance and duration for the view");
+  ok(near(side.cost, FEEL.dodgeStamina), "it still costs what the dodge cost (22 stamina; the 18 / 26 of spec 4.5 is W05)");
+
+  // WHAT LEANED ON THE OLD 3.6 m.
+  // 1. A beast's charge. The rule is timing, not distance: a step begun
+  //    inside the animal's wind-up evades it (and stretches its recovery).
+  const beastCase = (delay) => {
+    const c = new Combat({ seed: 9 });
+    const man = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
+    const p = BEAST_PROFILES.tiger;
+    const cat = c.add(new Fighter({ name: p.name, team: 1, weapon: "gladius", hp: p.hp, x: 0, z: 2.6, facing: Math.PI, isBeast: true, beastProfile: p, height: 0.95 }));
+    Object.defineProperty(cat, "weapon", { value: { ...WEAPONS.gladius, reach: p.reach, damage: p.damage, windup: p.windup, active: p.active, recover: p.recover, dirs: ["high"], armourPierce: { high: 0.35 } } });
+    const evs = [];
+    c.onEvent = (e) => evs.push(e.type);
+    c.command(cat, { attack: true, attackDir: "high", face: Math.PI });
+    let stepped = false;
+    for (let i = 0; i < 90; i++) {
+      c.update(DT);
+      c.command(cat, { face: Math.atan2(man.x - cat.x, man.z - cat.z) });
+      const go = !stepped && c.time >= delay;
+      c.command(man, { dodge: go, moveX: go ? 1 : 0, moveZ: 0, face: 0 });
+      if (go) stepped = true;
+    }
+    return { dodged: evs.includes("dodged"), hit: evs.includes("hit"), pen: cat._recoverPenalty };
+  };
+  const early = beastCase(0.05), late = beastCase(BEAST_PROFILES.tiger.windup - 0.1);
+  ok(early.dodged && !early.hit && late.dodged && !late.hit, "a side step begun early or late inside a tiger's wind-up still evades the charge");
+
+  // 2. The net. The roll left the cast's 3.2 m range or its cone from almost
+  //    anywhere; a step does not. What still works: i-frames over the catch
+  //    (asserted in "the net" above), and a step BACK out of range.
+  const netCase = (apart, move) => {
+    const c = new Combat({ seed: 6 });
+    const R = c.add(fromArmatura("retiarius", { team: 0, x: 0, z: 0, facing: 0 }));
+    const M = c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: apart, facing: Math.PI }));
+    const evs = [];
+    c.onEvent = (e) => evs.push(e.type);
+    c.command(R, { net: true, face: 0 });
+    c.update(DT);
+    c.command(M, { dodge: true, moveX: move[0], moveZ: move[1], face: Math.PI });
+    for (let t = 0; t < FEEL.netWindup + 0.05; t += DT) {
+      c.update(DT);
+      c.command(R, { face: Math.atan2(M.x - R.x, M.z - R.z) });
+      c.command(M, { face: Math.PI });
+    }
+    return { miss: evs.includes("net_miss"), hit: evs.includes("net_hit"), d: Math.hypot(M.x - R.x, M.z - R.z) };
+  };
+  const nb = netCase(2.4, [0, 1]), ns = netCase(2.4, [1, 0]);
+  console.log(`  the net, cast at a man 2.4 m away who steps as the throw starts: a step back leaves him ${nb.d.toFixed(2)} m away (${nb.miss ? "missed" : "caught"}); a step aside ${ns.d.toFixed(2)} m (${ns.miss ? "missed" : "caught"} — the caster turns with him)`);
+  ok(nb.miss && !nb.hit && nb.d > FEEL.netRange, "a step back as the cast starts carries a man at 2.4 m out of the net's range");
+}
+
 console.log("\n-- stamina economy --");
 {
   // A masher: attacks whenever the sim lets him. Against a man he keeps

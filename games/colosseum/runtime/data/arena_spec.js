@@ -159,29 +159,39 @@ export const ARENA = {
   // horizon = sky dome; fog colour + near/far (m); exposure. rim, rimStrength,
   // shadowTint, haze, shafts, torches and crowdDim are read by later items
   // (fighter rim, ground shadow, dust, shafts, braziers) and by boot.js.
+  //
+  // Values start from spec 3.2 and were TUNED against the look probe's
+  // targets (spec 3.7; tools/rig/look_tune.mjs, Intel, 2026-11-30): the
+  // spec's saturated sky fills (hemi 0x9fc3f5-class at 0.85-1.0 plus env 0.8)
+  // turned wall shade saturated blue (sat 0.36-0.43, target 0.06-0.22) and
+  // bleached sunlit sand to near-white (sat 0.08-0.16, target 0.22-0.38), so
+  // the fills are desaturated, env is 0.45, and the suns are warmer. Morning
+  // and afternoon elevations are 0.62 / 0.60 (spec 0.72 / 0.66 left only
+  // 4.8 % / 7.2 % of the sand shaded by the sunlit_probe model: under the
+  // 8 % floor of the rule).
   timeOfDay: {
     morning: {
-      azimuth: -2.45, elevation: 0.62, sun: 0xfff1dc, intensity: 3.0,
-      ambient: 0x9fc3f5, ground: 0xc9b089, hemi: 0.85, env: 0.8,
-      zenith: 0x2f6fd0, horizon: 0xcfe0ee, fog: 0xd5e0e8, fogNear: 60, fogFar: 420, exposure: 1.00,
+      azimuth: -2.45, elevation: 0.62, sun: 0xffe0ac, intensity: 3.0,
+      ambient: 0xbccbe0, ground: 0xc9b089, hemi: 0.80, env: 0.45,
+      zenith: 0x2f6fd0, horizon: 0xcfe0ee, fog: 0xd5e0e8, fogNear: 60, fogFar: 420, exposure: 1.06,
       rim: 0xcfe4ff, rimStrength: 0.55, shadowTint: [0.42, 0.47, 0.60], haze: 0.35, shafts: 0.5, torches: false, crowdDim: 1.0,
     },
     midday: {
-      azimuth: 0.30, elevation: 1.18, sun: 0xfffaf0, intensity: 3.4,
-      ambient: 0xa8c8f2, ground: 0xd8c095, hemi: 1.00, env: 0.8,
-      zenith: 0x2b66c8, horizon: 0xdfe6ea, fog: 0xdde3e6, fogNear: 70, fogFar: 480, exposure: 0.92,
+      azimuth: 0.30, elevation: 1.18, sun: 0xffe4b4, intensity: 3.4,
+      ambient: 0xb8c8dc, ground: 0xd8c095, hemi: 0.90, env: 0.45,
+      zenith: 0x2b66c8, horizon: 0xdfe6ea, fog: 0xdde3e6, fogNear: 70, fogFar: 480, exposure: 0.95,
       rim: 0xe6f0ff, rimStrength: 0.45, shadowTint: [0.46, 0.49, 0.58], haze: 0.25, shafts: 0, torches: false, crowdDim: 1.0,
     },
     afternoon: {
-      azimuth: -0.85, elevation: 0.60, sun: 0xffe2b8, intensity: 3.1,
-      ambient: 0x8fb0e8, ground: 0xcfae7c, hemi: 0.90, env: 0.8,
-      zenith: 0x2a5db8, horizon: 0xe6d9bf, fog: 0xdccfb6, fogNear: 60, fogFar: 420, exposure: 1.00,
+      azimuth: -0.85, elevation: 0.60, sun: 0xffe0a8, intensity: 3.1,
+      ambient: 0xb4c4dc, ground: 0xcfae7c, hemi: 0.75, env: 0.45,
+      zenith: 0x2a5db8, horizon: 0xe6d9bf, fog: 0xdccfb6, fogNear: 60, fogFar: 420, exposure: 1.08,
       rim: 0xffe9c8, rimStrength: 0.60, shadowTint: [0.40, 0.44, 0.58], haze: 0.45, shafts: 0.35, torches: false, crowdDim: 1.0,
     },
     dusk: {
-      azimuth: -1.57, elevation: 0.62, sun: 0xffa95e, intensity: 3.3,
-      ambient: 0x6f7fd0, ground: 0xb98a5c, hemi: 0.75, env: 0.8,
-      zenith: 0x27356e, horizon: 0xf0a868, fog: 0xd69a72, fogNear: 50, fogFar: 360, exposure: 1.06,
+      azimuth: -1.57, elevation: 0.62, sun: 0xffc07e, intensity: 3.3,
+      ambient: 0x8a90c8, ground: 0xb98a5c, hemi: 0.85, env: 0.45,
+      zenith: 0x27356e, horizon: 0xf0a868, fog: 0xd69a72, fogNear: 50, fogFar: 360, exposure: 1.10,
       rim: 0xffc890, rimStrength: 0.80, shadowTint: [0.36, 0.36, 0.56], haze: 0.70, shafts: 0.8, torches: true, crowdDim: 0.85,
     },
   },

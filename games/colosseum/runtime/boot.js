@@ -17,6 +17,7 @@ import { Hypogeum } from "./view/hypogeum.js";
 import { Gates } from "./view/gates.js";
 import { loadFighter, loadBeast, Actor, attachWeapon, makeGladius, makeScutum, makeTrident } from "./view/actors.js";
 import { preloadProps, makeWeapon } from "./view/props.js";
+import { CAST, ensureCast, castOldBodies } from "./view/cast.js";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { makeSand } from "./view/sand.js";
 import { Equipment } from "./view/equipment.js";
@@ -293,14 +294,14 @@ const { material: sandMaterial, damage: sandDamage } = makeSand(renderer, {
 });
 
 setProgress(0.35, "Cutting the travertine…");
-const colosseum = new Colosseum({ scene, quality: QUALITY, seed: 20260724, sandMaterial }).build();
+const colosseum = new Colosseum({ scene, quality: QUALITY, seed: 20260724, sandMaterial, sky }).build();
 
 setProgress(0.62, "Hanging the gates…");
 const gates = new Gates(colosseum.group, { materials: colosseum.mat, colosseum });
 const hypogeum = new Hypogeum(colosseum.group, { quality: QUALITY, seed: 20260724, materials: colosseum.mat });
 
 setProgress(0.75, "Seating the mob…");
-const crowd = new Crowd(colosseum.group, { quality: QUALITY, seed: 20260724 });
+const crowd = new Crowd(colosseum.group, { quality: QUALITY, seed: 20260724, sky });
 
 // Bake the sky into an environment map. Must happen AFTER the geometry exists
 // (the bake hides scene meshes so only the sky is captured) and it is what
@@ -436,7 +437,7 @@ const CROWD_PEOPLE = [
 try {
   const loaded = await Promise.all(CROWD_PEOPLE.map((p) =>
     loadBeast(`assets/crowd/${p.file}.glb`)
-      .then((g) => ({ scene: g.scene, cheer: p.cheer }))
+      .then((g) => ({ scene: g.scene, cheer: p.cheer, file: p.file }))
       .catch(() => null)));
   const people = loaded.filter(Boolean);
   if (actorLibs.fighter || people.length) {
@@ -602,7 +603,9 @@ async function startMatch(matchId) {
   // otherwise the view silently falls back to the shared placeholder. The
   // Meshy equipment props ride along — ~1.1 MB once, instant ever after —
   // so every bout actor gets the real galea/cuirass/blades, never a mix.
-  await Promise.all([ensureArmaturaBodies(match.requiredBodies()), preloadProps()]);
+  // (?cast=new: view/cast.js loads the new bodies and their clips instead;
+  // both cast calls are pass-throughs under the default ?cast=old.)
+  await Promise.all([ensureArmaturaBodies(castOldBodies(match.requiredBodies(), def)), ensureCast(match), preloadProps()]);
 
   // THE DAY IS THE CAREER'S CLOCK. Four authored lighting presets shipped
   // while every bout ran hardcoded "afternoon" — arena_spec's own comment
@@ -1754,6 +1757,7 @@ window.__FFG3D__ = {
   inventory, armoury, vfx, hud, input, combatCam, audio, post,
   get match() { return match; },
   get bout() { return bout; },
+  cast: CAST,            // which cast is live: cast.mode is "old" (default) or "new" (?cast=new)
   quality: QUALITY,
   budget: BUDGET,
   gpu: GPU,
