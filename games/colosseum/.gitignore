@@ -11,3 +11,4 @@ tools/rig/traces/
 tools/rig/shots/
 tools/cast/qc/
 tools/cast/_work/
+__pycache__/

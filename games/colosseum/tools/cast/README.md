@@ -1,0 +1,340 @@
+# tools/cast — the new gladiator cast
+
+Two lanes write here: **bodies** (`build_bodies.py`, `qc_bodies.py`, `check_three.mjs` ->
+`assets/cast/<slug>/body.glb`, `assets/cast/bodies.json`) and **clips** (this section ->
+`assets/cast/clips/*.glb`, `assets/cast/clips/manifest.json`). Progress / resume notes:
+`progress_bodies.md`, `progress_clips.md`. `qc/` (renders) and `_work/` (scratch) are gitignored.
+
+## Pinned conventions (both lanes depend on these)
+
+- Skeleton: Mixamo `mixamorig:*` (three.js sanitises to `mixamorigHips` ...). Bodies keep the
+  Mixamo auto-rig **joint frames exactly as the FBX importer reads them** (no automatic bone
+  orientation, no re-roll). That is what lets one clip drive every body (see below).
+- glTF: metres, +Y up, the fighter faces **+Z**, his left is **+X**. Node `Armature` is identity,
+  `mixamorig:Hips` is its child. Body origin is on the ground under the hips, soles at y = 0.
+- X Bot hips height (hips joint above the toe joints, T-pose) = `hips_ref_height_m` = **1.0427 m**
+  (bodies.json measures 1.0431 m to the mesh floor; 0.4 mm apart).
+
+## Bodies
+
+### Commands (from `games/colosseum`; `blender` as below)
+
+| step | command | output |
+|---|---|---|
+| build | `blender -b --python tools/cast/build_bodies.py -- [slug ...] [--force] [--twin]` | `assets/cast/<slug>/body.glb`, `assets/cast/bodies.json`, `_work/<slug>_build.json` (+ `_work/<slug>_twin.glb` with `--twin`) |
+| QC | `blender -b --python tools/cast/qc_bodies.py -- [slug ...] [--sun]` | `qc/<slug>_rest.png`, `qc/<slug>_pose.png`, `qc/<slug>_heat.png` (+ `qc/<slug>_sun.png`), `_work/<slug>_qc.json` |
+| real three.js | `node tools/cast/check_three.mjs [slug ...]` (needs `--twin` build) | console table, PASS/FAIL |
+| draw-call gate | `node tools/ingest_assets.mjs gate assets/cast` | must say GATE PASSED |
+
+No slug = all eleven. A slug is skipped when its body.glb is newer than both input files,
+`build_bodies.py` and `cast_common.py`. One Blender process builds all eleven in ~4 min
+(~20 s/body, mostly the UV-gutter pass). `CAST_NO_REPAIR=1` skips weight repairs (A/B only).
+Per-body settings (stature, texture size, normal map on/off, WebP quality) live in `cast_common.py`.
+
+### Inputs
+
+- `tools/mixamo_rigged/<slug>/<slug>.fbx` — Mixamo auto-rig: geometry, skeleton, weights, no textures.
+- `tools/mixamo_meshes/<slug>.glb` — the same mesh with its material (2048 base colour + 2048
+  normal map; no roughness/metal map in any source). **Measured identical per vertex and per loop
+  for all eleven** (same vertex order, max UV difference 0.0, positions within 3e-7 m), so the
+  material is copied straight across — no surface transfer. The build re-checks this and stops
+  on a mismatch rather than guessing.
+- `X Bot.fbx` (Sword_and_Shield_Pack) — reference for stature and for hips scaling.
+
+### What the build does
+
+1. Imports the FBX; bakes the armature (X +90 deg object rotation) and mesh transforms into the
+   data — both objects end with identity matrices. Head/tail/roll are moved by hand:
+   `EditBone.transform()` in Blender 5.1 flipped this armature 180 deg about X (measured).
+   Joint frames are only rotated rigidly, never re-oriented (one exception: the hand roll in 3b),
+   so one clip fits every body.
+2. Origin on the ground under the hips, soles at 0. Facing checked from the toe bones.
+3. One uniform scale per body to its stature (`cast_common.STATURE`), measured as a BARE-HEAD
+   height: the Head joint is put at the X Bot's Head-joint/crown ratio (0.8842) of the stature,
+   so crests and horns ride on top. Build (proportions) untouched.
+3b. Hand roll (reduced-finger rigs only, `fix_hand_roll`): RightHand / LeftHand are re-rolled about
+   their own axis to the X Bot's hand roll. Mixamo had rolled them 25-41 deg on the six 41-bone rigs
+   (mesh palms flat within ~10 deg), so every clip turned those fists ~30 deg off the animation and
+   blade tips landed 0.3 m low. Rest frame only; mesh and weights unchanged. Measured by lane
+   "prove" (see Prove below); `bodies.json -> hand_roll_fix_deg` records the change per body.
+4. Weights: drop influences < 1 %, limit to 4, normalise. Source had up to 9 influences
+   (120-846 vertices over 4 per body); shipped: max 4, sums 1 +- 2e-4 after Draco, 0 unweighted.
+5. One material: metallic 0, roughness 0.8, no emissive, base colour + normal map at 1024 WebP
+   q82, double-sided (as the source). Before halving, every texel outside the UV islands is
+   filled from the nearest island texels (8 px dilation) so mips and the downscale do not pull
+   in gutter colour.
+6. GLB: Draco (pos 14 / normal 10 / uv 12 / joints+weights 12 bit), `EXT_texture_webp`.
+
+The normal map is kept: an EEVEE hard-sun A/B on murmillo (`qc/murmillo_sun.png`, left on /
+right off) shows visible relief on the scale manica, belt studs and abs; it costs ~150-170 KB.
+
+### Output conventions (what the runtime lane must know)
+
+- glTF metres, +Y up, faces **+Z**, his left **+X** (verified in three.js on every body: the toe joint
+  is ahead of the ankle and the sole reaches 0.18-0.26 m in front of it). Node `Armature` (identity) -> `mixamorig:Hips` (rest
+  rotation identity, translation (0, hips, 0)) + the skinned mesh node `<slug>_body`.
+- Skeleton root `mixamorig:Hips`; GLTFLoader sanitises names by dropping `:` ->
+  `mixamorigHips`, `mixamorigRightHand`, ... (verified, all eleven). `skin.skeleton` is not set.
+- Bind pose = the T-pose rest: skinned rest vertices reproduce the mesh to < 2.1e-6 m in three.js.
+- Bodies are already their real size. The current `Actor` re-normalises every body to
+  `height: 1.82` from the bone span; doing that to these would erase the per-body statures and
+  shrink the minotaur — use scale 1 (or `bodies.json`).
+- Hips scale for clips: `bodies.json -> hips_height_m / 1.0427`.
+- `extensionsRequired`: `KHR_draco_mesh_compression`, `EXT_texture_webp` — both already handled
+  by `runtime/view/actors.js` (DRACOLoader wired; GLTFLoader reads WebP natively). Nothing else
+  (no KTX2, no meshopt) — only Draco is vendored under `assets/vendor`.
+- `repairMeshyMaterial()` in actors.js will still run on these: it forces metalness 0 /
+  roughness 0.78 and clears emissive — harmless here (the file already says 0 / 0.8 / none).
+- Bone regexes in the runtime such as `/RightHand|Hand_R|mixamorig.*RightHand/i` also match
+  `mixamorigRightHandIndex1`...; they only work because traversal reaches the hand before its
+  fingers. Match `mixamorigRightHand` exactly.
+- Finger LOD differs per body (see below): bind clip tracks only for bones that exist.
+
+### Per body (measured from the shipped file by qc_bodies.py)
+
+| slug | stature m | mesh height m | hips m | bones | tris | KB |
+|---|---|---|---|---|---|---|
+| murmillo | 1.80 | 1.806 | 0.984 | 65 | 20,709 | 584 |
+| secutor | 1.80 | 1.849 | 1.013 | 41 | 19,840 | 487 |
+| thraex | 1.74 | 1.789 | 1.009 | 41 | 20,447 | 574 |
+| hoplomachus | 1.76 | 1.755 | 0.999 | 41 | 20,377 | 597 |
+| provocator | 1.78 | 1.769 | 0.971 | 33 | 20,612 | 547 |
+| retiarius | 1.73 | 1.752 | 0.952 | 65 | 20,740 | 514 |
+| dimachaerus | 1.77 | 1.764 | 1.006 | 41 | 20,712 | 389 |
+| crupellarius | 1.85 | 1.858 | 1.051 | 41 | 20,300 | 709 |
+| eques | 1.75 | 1.745 | 0.953 | 41 | 20,255 | 539 |
+| scissor | 1.82 | 1.813 | 0.926 | 33 | 20,174 | 540 |
+| minotaur | 2.30 | 2.388 | 1.076 | 65 | 20,578 | 685 |
+
+Total 6.16 MB for eleven; one primitive / one material each (draw-call gate passed).
+
+### QC — what was looked at, and what is still wrong
+
+Every body: `qc/<slug>_rest.png` (front, back, head close-up, right hand from above),
+`qc/<slug>_pose.png` (X Bot clips transferred with three.js semantics: `sword and shield block
+idle` mid-clip, `sword and shield slash` at its fastest sword-hand frame, last frame of `sword
+and shield death`, right hand in the guard grip) and `qc/<slug>_heat.png` (same poses coloured
+by edge strain). All eleven were opened and looked at. The slash pose was checked against the
+X Bot posed natively by the same clip (`_work/truth_xbot.png`): same high-knee lunge.
+
+- **Finger rigs are not all 65-bone.** Only murmillo, retiarius and minotaur have five finger
+  chains; their fingers are modelled separately and each is led by its own bones. secutor,
+  thraex, hoplomachus, dimachaerus, crupellarius, eques have 41 bones (thumb + index chain: the
+  part-fused fingers curl together as a mitten); provocator and scissor have 33 (index chain
+  only — the thumb stays rigid with the palm). The fix is a Mixamo re-rig of those eight with
+  Skeleton LOD = Standard (65); not scriptable here.
+- **Grip close-ups are low-poly.** In the guard grip the fists close, but the fingers facet and
+  retiarius' fingertips look pinched. Fine at gameplay distance, visible in a close camera.
+- **Skirts stretch between the thighs** when one knee comes high (slash lunge, death): that many
+  edges per pose (507-1,937) more than double in length (`_work/<slug>_qc.json -> edge_strain`), mostly
+  Hips/UpLeg-led. Textured, it reads as cloth draped over the raised thigh (murmillo close-up
+  A/B). A pelvis weight-smoothing pass was tried and REJECTED: the meshes are split at every
+  UV seam (~10k real points, 2,600-3,400 UV islands), so edge-based smoothing treated each
+  pteruges strip separately and tore them apart. Any future smoothing must use welded topology
+  (`welded_edges()` in build_bodies.py does that).
+- **Minotaur fur mantle shreds** in every pose (1,390-1,527 edges > 2x per pose;
+  spikes visible at the end of the death clip). Moving the mantle's leg weight to the hips +
+  welded smoothing reduced > 1.5x edges by only 7-12 % with no visible change, so it is NOT
+  shipped (`REJECTED_REPAIRS`). Needs hand weight-painting or spring bones for the mantle.
+- **crupellarius**: long hair and beard lie on the chest and stretch between Head and Spine2
+  when the head turns (Spine2/Head lead the strain list). This mesh also has no helmet — bare
+  face and hair, unlike the roster's "encased in iron".
+- **secutor** has no helmet in the mesh either (bare face, mohawk).
+- **thraex**: small green texel specks on the thumb and pauldron. They are in the 2048 source
+  (smaller); halving the atlas makes them bigger. Gutter padding did not remove them, so they
+  come from a neighbouring island's texels, not the gutter.
+- **eques**: the sleeveless tunic's shoulder corners stay boxy when the arm is raised.
+- **dimachaerus**: a skirt flap juts out at the end of the death clip.
+- Not checked here: in-game frame cost, the bodies under the game's own lights, and the
+  runtime swap — that is the next lane's job.
+
+## Clips
+
+### Build / check commands (from `games/colosseum`)
+
+| step | command | output |
+|---|---|---|
+| inventory | `blender -b --python tools/cast/inventory_clips.py -- [--force]` | `tools/cast/clip_inventory.json` |
+| contact sheets | `blender -b --python tools/cast/render_sheets.py -- [group ...]` then `python tools/cast/compose_sheets.py` | `qc/sheet_<group>.png` |
+| strike paths | `blender -b --python tools/cast/analyze_strikes.py -- [name ...]` | `_work/strikes.json` (exploration only) |
+| build | `blender -b --python tools/cast/build_clips.py -- [clip ...] [--force]` | `assets/cast/clips/<clip>.glb`, `manifest.json` |
+| verify on a body | `blender -b --python tools/cast/verify_clips.py -- <slug> [--writer] [--transfer] [--all]` then `python tools/cast/compose_sheets.py verify_<slug>` / `verify_all_<slug>` | `qc/verify_<slug>.png`, `qc/verify_all_<slug>_p*.png`, `_work/verify_<slug>.json` |
+| real three.js | `node tools/cast/check_clips_three.mjs [slug]` | console table, PASS/FAIL |
+
+`blender` = `"C:\Program Files\Blender Foundation\Blender 5.1\blender.exe"`. Every step is
+idempotent and resumable (per-FBX / per-group / per-clip caches in `_work/`).
+
+### Sources
+
+Seven Mixamo packs on the X Bot skeleton (`F:\games\forgeflow-games-assets\_downloaded\mixamo\animations`).
+`Pro_Sword_and_Shield_Pack` is `Sword_and_Shield_Pack` again (49/49 clips pose-identical by
+content hash, bytes differ) plus `draw sword 1/2`; it is only used for `draw sword 2`.
+
+### File format — `assets/cast/clips/<name>.glb`
+
+- Armature-only GLB: `Armature` (identity) -> 65 bone nodes with the X Bot rest TRS. No mesh, no skin.
+- One animation named like the file, 30 fps grid, LINEAR.
+- **Rotation track on every bone** (65), absolute local rotations — exactly what three.js writes
+  into `bone.quaternion`. int16-normalised (`normalized: true`; GLTFLoader de-normalises).
+  Keys are reduced on the 30 fps grid: a key is dropped only if interpolating its neighbours
+  stays within 0.25 deg (body), 0.6 deg (fingers); first and last keys always kept.
+- **One translation track: `mixamorig:Hips`**, metres for the X Bot (within 2 mm). The runtime
+  scales it by `body hips height / hips_ref_height_m` (`bodies.json` -> `hips_height_m`).
+- **No scale tracks**, no other translation tracks.
+- **Ground travel is removed** (vertical hips motion kept) and stored in the manifest; turn
+  clips also have their heading removed. Reconstruction:
+  `source = Translate(root_motion.xz_m * hipsScale) * RotY(root_yaw.rad) * clip`.
+  Loops: travel = straight line start->end (sway stays in the clip). One-shots: travel =
+  hips path smoothed (sigma 0.12 s). Applied only when the travel peak exceeds 0.10 m.
+- **Loops close exactly**: per-bone error between last and first key is spread linearly over
+  the clip (`loop_close_fix_deg`, max 1.96 deg), then last key == first key.
+- **One-shots end on their real last pose** — nothing is resampled from a looping action.
+  `first_last_pose_delta_deg`: deaths 106-160 deg; attacks that the source itself returns to
+  guard read 0.1 deg (verified frame by frame against the FBX, see Verification).
+
+### `assets/cast/clips/manifest.json`
+
+Top level: `units`, `up`, `forward`, `left`, `fps`, `hips_ref_height_m`, `yaw_convention`,
+`root_motion_convention`, `total_kb`, `by_class` (weapon class -> action -> [clip names]),
+`clips` (name -> record). Record fields:
+
+| field | meaning |
+|---|---|
+| `file`, `action`, `weapon_classes` | path, logical action, classes it serves |
+| `seconds`, `fps`, `frames`, `loop` | timing (`seconds` == three.js clip.duration) |
+| `hips_ref_height_m` | scale the hips track by body_hips / this |
+| `hips_height_range_m` | min/max hips height inside the clip (X Bot metres) |
+| `root_motion` | `{applied, hz, xz_m:[[x,z]...], total_m, peak_m}` — x>0 = his left, z>0 = forward, in his facing at t=0 |
+| `root_yaw` | turn clips only: `{applied, hz, rad:[...], total_rad}`, + = turning to his left (three.js rotation.y sign) |
+| `hips_yaw_total_deg` | measured hips heading change of the SOURCE (spinning attacks read +-360; information only) |
+| `strike` | attacks/kicks: `{limb, strike_t, windup_end_t, recovery_start_t, strikes:[{t, speed_mps, tip_fwd_left_up_m, tip_dir_fwd_left_up}], max_fwd_reach_m}` |
+| `foot_plants` | `{left:[[t0,t1]...], right:[...]}` toe joint within 4 cm of its standing height and slower than 0.35 m/s |
+| `sole_low_min_m` | lowest toe joint relative to standing height over the clip (X Bot) |
+| `first_last_pose_delta_deg`, `loop_close_fix_deg` | end-pose evidence (see above) |
+| `kb`, `source` | file size; `{pack, file, fps, frames, trim_s}` |
+
+**Strike timing** is measured, not authored: the blade tip is `mid(Hand, Middle1) + 0.8 m` along
+the fist's knuckle line (Pinky1 -> Index1 — the axis a gripped hilt lies on). `strike_t` = the
+fastest tip moment while the tip is >= 0.35 m in front of the hips (a wind-up whips the tip
+behind the back faster than the cut itself, so speed alone picks the wind-up). `windup_end_t`
+/ `recovery_start_t` = where tip speed crosses 30 % of the strike speed before / after it.
+`strikes` lists every in-front speed peak >= 60 % of the best, 0.3 s apart (combos have 2-3).
+Kicks use the toe joint. Runtime use: `timeScale = strike_t / sim_windup` aligns the blow with
+the sim's damage tick, as `STRIKE_FRAC` does today.
+
+### Why one clip fits every body (measured)
+
+All eleven bodies are Mixamo auto-rigs. Their rest joint frames differ from the X Bot's by up to
+18 deg (shoulders), 20-27 deg (feet), 30-50 deg (fingers) — but those frames follow each bone's
+own direction. Copying the X Bot's local rotations onto murmillo / secutor / minotaur (Blender,
+`_work` probe) and onto the shipped `body.glb` of retiarius / secutor / minotaur (`verify_clips.py
+--transfer`) gives the X Bot's limb directions to **0.0 deg** on every arm, leg and foot segment, on all
+eleven shipped bodies (4 clips, every frame); Spine->Spine2 <= 0.8 deg; only Spine2->Head
+differs (2.5-11 deg on ten bodies, 16.6 deg on the minotaur: each body's own neck/head joint
+placement). This holds only while bodies keep the FBX joint frames — re-run `--transfer` after
+any change to `build_bodies.py`.
+
+Known retarget residue (measured on the real bodies, `_work/verify_<slug>.json`): with X Bot
+joint angles and the hips scaled by hips height, soles sit 1.5-4.6 cm below y = 0 in standing /
+striking frames (minotaur 7.7 cm) because each body's thigh:shin ratio differs from the X Bot's;
+death end poses put a limb 5-15 cm into the ground (minotaur's horns 39 / 67 cm). The runtime
+needs a ground snap or two-bone leg IK on planted feet (`foot_plants` gives the plant windows).
+
+Bone counts: murmillo, retiarius, minotaur 65; secutor, thraex, hoplomachus, dimachaerus,
+crupellarius, eques 41 (thumb + index); provocator, scissor 33 (index only). Clips always carry
+65 tracks; on the smaller rigs three.js leaves 24-32 finger tracks unbound (one console warning
+each per binding) — the runtime should drop tracks whose bone is absent before `clipAction`.
+
+### Verification (what was looked at)
+
+- `verify_clips.py`: evaluates body.glb + clip.glb with three.js semantics in its own parser,
+  drives the imported real body to that pose and renders it. Its RightHand position for
+  retiarius / ss_attack_r2l @0.6 s equals real three.js (`check_clips_three.mjs`) to 0.1 mm.
+- `--writer`: rebuilding the X Bot from 10 GLBs (+ root motion/yaw added back) matches the
+  source FBX at every joint and frame within 2-8 mm (key reduction + int16).
+- `check_clips_three.mjs`: all clips load in three.js GLTFLoader, 65 rotation + 1 position
+  track, no scale tracks, unit quaternions (error < 3e-5), duration == manifest.
+- Renders: `qc/verify_retiarius.png`, `qc/verify_secutor.png`, `qc/verify_minotaur.png`
+  (three strike frames, block hold, strafe mid-step, last frame of both deaths) and
+  `qc/verify_all_thraex_p1..p4.png` (key pose of all clips on a 41-bone body).
+
+## Prove — test bench, measurements, integration notes (lane "prove")
+
+Bench: `tools/cast/viewer.html` + `viewer.js` at
+`http://localhost:8788/games/colosseum/tools/cast/viewer.html?body=murmillo&clip=ss_attack_r2l&t=0.633&pause=1`
+(params: `body clip t pause weapon=gladius|spatha|trident|none shield=scutum|parmula|none
+cam=fight|full|head|hand|side|wide rm=0|1 fit=1 ts clean=1`). Same vendored three r172 and
+GLTFLoader + DRACOLoader setup as `runtime/view/actors.js`. `window.__CAST__`: `ready, load(slug, gear),
+play(clip,{fade,loop}), setTime(s), pause(b), measure(clip,{hz}), info(), restCheck(), fitGround(guardClip),
+setLift(m), equip({weapon,shield}), show({weapon,shield}), cam(preset), render()`.
+
+Driver: `tools/cast/proof.mjs` (CDP, the rig's own Chrome on port 9444):
+`node tools/rig/launch.mjs cast --port=9444 --size=1280x800 --force_high_performance_gpu`, then
+`node tools/cast/proof.mjs measure [slug..] [--force]` -> `proof.json`; `shots [slug..] [--force]` ->
+`qc/proof_*.jpg` (768x480); `report` (offline: playback speeds + payload into `proof.json`);
+`one <slug> <clip> <t> <cam> <name>`; `node tools/rig/close.mjs --port=9444`.
+Per body it measures 11 clips (guard idle, walk, both strafes, the class's first three attacks,
+block hold, a hit, both deaths) at 60 Hz with the real skinned vertices (`SkinnedMesh.getVertexPosition`).
+
+### Integration notes for the runtime lane
+
+- **Bone names (three.js)**: `mixamorigHips, mixamorigSpine, mixamorigSpine1, mixamorigSpine2, mixamorigNeck,
+  mixamorigHead, mixamorigHeadTop_End, mixamorig{Left,Right}{Shoulder,Arm,ForeArm,Hand},
+  mixamorig{Left,Right}Hand{Thumb,Index,Middle,Ring,Pinky}{1..4}, mixamorig{Left,Right}{UpLeg,Leg,Foot,ToeBase,Toe_End}`.
+  41-bone rigs lack every `Middle/Ring/Pinky` (24); 33-bone rigs also lack `Thumb` (32). Match names
+  exactly (`/^mixamorigRightHand$/`), never by substring.
+- **Binding**: drop tracks whose node is absent before `clipAction` (no warnings then); clone the clip
+  per body and multiply `mixamorigHips.position` values by `hips_height_m / 1.0427` (bodies.json /
+  manifest). Body scale stays 1 (do NOT run Actor's 1.82 m re-normalisation on these).
+- **Ground**: with that scale the soles sit 1-3 cm under y = 0 when standing (minotaur 3.5-10 cm).
+  A constant per-body lift = minus the lowest foot-vertex height over the guard idle (computed at load,
+  ~1 ms: `fitGround()` in viewer.js; measured values in `proof.json -> ground_fit_lift_m`, 0.012-0.035 m)
+  puts every planted sample of the non-death clips in -3..+5 cm on 9 of 11 bodies (eques 13/1101 samples
+  out, minotaur 100/1119 out: needs foot IK). Deaths still put a limb 4-15 cm into the sand (minotaur
+  horns 0.4 m): fade the lift to 0 and/or let the corpse sink in decals; the minotaur needs IK or its own death.
+- **Ground travel**: fighter position += `Translate(xz_m[k] * hipsScale)` in the facing at clip start
+  (x>0 = his left, z>0 = forward); loops add `total_m` per completed cycle. Turn clips: also `RotY(root_yaw.rad)`.
+  Sim-driven movement should instead play walk/strafe at `timeScale = sim speed / (|total_m| * hipsScale / seconds)`.
+- **Sword attach (right fist)**: solve in the bind pose, not with fixed Euler angles: the hand bone's
+  frame differs per body (65-bone rigs 2-14 deg from the X Bot, by their own knuckles). Bind-pose world
+  frame: grip point = RightHand + 0.075 m toward the fingers + 0.028 m palm-side (-Y in the T-pose);
+  blade (+Y of the weapon) = knuckle line Pinky1 -> Index1 (rigs without a pinky: +Z, thumbs-forward
+  T-pose); cutting edge (+X) = toward the fingertips. Holder local = inverse(boneBindWorld) * desired,
+  boneBindWorld = inverse(skeleton.boneInverses[i]). Per-body results: `proof.json -> bodies.<slug>.info.attach`.
+  **Grip height**: `props.js` puts the grip origin 0.06 L above the pommel; on `gladius_ornate` /
+  `spatha_ornate` that is the pommel itself (measured cross-guard 0.30 / 0.43 m above the bottom), so the
+  fist holds the sword by its end. The bench lowers the prop by 0.191 m (gladius) / 0.311 m (spatha) so
+  the fist sits 6 cm under the guard (looked at: `qc/proof_*_guard_hand.jpg`).
+- **Shield attach (left forearm)**: bind-pose frame centred 55 % along LeftForeArm -> LeftHand, 0.075 m out of
+  the back of the forearm; face normal = back of the forearm (+Y in the T-pose), long axis = thumb side (+Z).
+  Reads as a held scutum/parmula in guard, block and strafe on every shield body.
+- **Strike timing**: the manifest `strike_t` is the fastest tip moment, not the moment the blade is in
+  front. With the sword attached, `ss_attack_r2l` at `strike_t` has the tip 34-38 deg right of dead ahead
+  (the sim cone is +-35.5 deg); it is dead ahead one frame later. Use `proof.json -> clips[].attack.cone_t`
+  (tip closest to dead ahead inside the swing window) as the damage frame. Bad strike frames:
+  `gs_attack_l2r` (+60..+74 deg at strike_t, ahead at 0.97 s) and `gs_attack_overhead` (blade overhead /
+  behind at strike_t; in front only at 1.43-1.53 s and slowly, 3-10 m/s): do not use it as an attack.
+- **Playback speed**: `timeScale = cone_t / (sim windup + 2/60)`: 0.93-3.5x across the roster
+  (`proof.json -> timing.rows`). Above ~1.5x the wind-up reads as a jerk; start the clip at
+  `start_offset_for_1p5x_s` (0-0.8 s into the lead-in) and play at <= 1.5x.
+- **Payload** (GLB bytes on disk): a bout of two fighters = 1.0-1.4 MB of bodies + 0.6-1.25 MB of core
+  clips (18-35 clips) = 1.8-2.6 MB; all class clips 2.8-3.8 MB. Seven fighters (murmillo, secutor, thraex,
+  hoplomachus, retiarius, dimachaerus, minotaur): 3.8 MB bodies + 1.8 MB core clips (49) = 5.7 MB;
+  every clip 7.3 MB. Manifest 291 KB (35 KB gzip). Clips gzip to ~1/3 if the host compresses .glb.
+
+### What the bench showed (all opened and looked at: `qc/proof_*.jpg`, sheets `qc/_sheet_*.jpg`)
+
+- 0 console errors / exceptions, 0 NaN bone matrices, bone world scale within 1.3e-4 of 1, every clip on
+  every body (121 measured runs). Facing +Z and his left +X confirmed in the bind pose on all eleven.
+- Every attack moves the sword hand 0.80-1.43 m forward (hand path 1.5-4.9 m in the swing window).
+- Both deaths end with the head at 0.10-0.15 m (minotaur 0.22-0.26 m) and stay there after the clip ends.
+- Hand roll fix (build step 3b) verified: on the 41-bone rigs the r2l strike tip rose from 1.08-1.20 m to
+  1.44-1.49 m (65/33-bone rigs: 1.45-1.47 m) and the overhead strike bearing went from -32..-39 deg to
+  -14..-17 deg (others -15..-17); `qc/_sheet_handroll_ab.jpg`, `qc/_sheet_handroll_strike_ab.jpg`.
+  Rebuild is byte-identical run to run. `qc/<slug>_pose.png` from qc_bodies.py predate this fix.
+- Not fixed here (needs a person or another lane): no helmets on any human mesh (murmillo, secutor,
+  thraex, hoplomachus, provocator, eques, crupellarius should wear a galea); the minotaur's fur mantle
+  shreds (spikes in deaths) and its death ends horns-down 0.4 m into the sand; the axe-pack guard idle
+  (dimachaerus, crupellarius, scissor) holds the arms out wide with an empty open off-hand; the
+  great-sword pack on the retiarius reads as a staff, not a trident (no thrust in these packs);
+  33-bone thumbs stick out of the fist (provocator, scissor); thraex green texel specks.

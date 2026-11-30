@@ -1,0 +1,475 @@
+{
+ "about": "Game-ready gladiator bodies built by tools/cast/build_bodies.py. See tools/cast/README.md.",
+ "units": "metres",
+ "up": "+Y",
+ "forward": "+Z",
+ "origin": "on the ground under the hips",
+ "skeleton_root": "mixamorig:Hips (three.js name: mixamorigHips)",
+ "xbot_hips_height_m": 1.0431,
+ "bodies": {
+  "murmillo": {
+   "slug": "murmillo",
+   "file": "assets/cast/murmillo/body.glb",
+   "kb": 583.6,
+   "bones": 65,
+   "finger_chains": 5,
+   "triangles": 20709,
+   "stature_m": 1.8,
+   "mesh_top_m": 1.806,
+   "hips_height_m": 0.9841,
+   "scale_from_source": 0.95176,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {},
+   "weights_source": {
+    "max_influences": 9,
+    "unweighted": 0,
+    "over4": 590,
+    "sum_min": 0.9999998774146661,
+    "sum_max": 1.000000149011612
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999999031424522,
+    "sum_max": 1.000000137835741
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:12:45",
+   "seconds": 13.7
+  },
+  "secutor": {
+   "slug": "secutor",
+   "file": "assets/cast/secutor/body.glb",
+   "kb": 486.8,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 19840,
+   "stature_m": 1.8,
+   "mesh_top_m": 1.849,
+   "hips_height_m": 1.0128,
+   "scale_from_source": 0.97421,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 32.4,
+    "Left": 30.1
+   },
+   "weights_source": {
+    "max_influences": 7,
+    "unweighted": 0,
+    "over4": 328,
+    "sum_min": 0.9999998701405275,
+    "sum_max": 1.0000001442385837
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998975545168,
+    "sum_max": 1.000000137835741
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:12:57",
+   "seconds": 12.5
+  },
+  "thraex": {
+   "slug": "thraex",
+   "file": "assets/cast/thraex/body.glb",
+   "kb": 574.0,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 20447,
+   "stature_m": 1.74,
+   "mesh_top_m": 1.789,
+   "hips_height_m": 1.0092,
+   "scale_from_source": 0.9551,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 27.2,
+    "Left": 30.2
+   },
+   "weights_source": {
+    "max_influences": 6,
+    "unweighted": 0,
+    "over4": 208,
+    "sum_min": 0.9999998658895493,
+    "sum_max": 1.0000001336447895
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999999143183231,
+    "sum_max": 1.0000001341104507
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:13:11",
+   "seconds": 13.3
+  },
+  "hoplomachus": {
+   "slug": "hoplomachus",
+   "file": "assets/cast/hoplomachus/body.glb",
+   "kb": 596.5,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 20377,
+   "stature_m": 1.76,
+   "mesh_top_m": 1.755,
+   "hips_height_m": 0.9989,
+   "scale_from_source": 0.92805,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 38.6,
+    "Left": 37.8
+   },
+   "weights_source": {
+    "max_influences": 7,
+    "unweighted": 0,
+    "over4": 224,
+    "sum_min": 0.9999998616985977,
+    "sum_max": 1.0000001341104507
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998956918716,
+    "sum_max": 1.0000001266598701
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:13:24",
+   "seconds": 13.0
+  },
+  "provocator": {
+   "slug": "provocator",
+   "file": "assets/cast/provocator/body.glb",
+   "kb": 547.4,
+   "bones": 33,
+   "finger_chains": 1,
+   "triangles": 20612,
+   "stature_m": 1.78,
+   "mesh_top_m": 1.769,
+   "hips_height_m": 0.9708,
+   "scale_from_source": 0.9475,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 1.5,
+    "Left": 1.1
+   },
+   "weights_source": {
+    "max_influences": 5,
+    "unweighted": 0,
+    "over4": 335,
+    "sum_min": 0.9999998509883881,
+    "sum_max": 1.0000001607622835
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998919665813,
+    "sum_max": 1.0000001396983862
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:13:43",
+   "seconds": 18.8
+  },
+  "retiarius": {
+   "slug": "retiarius",
+   "file": "assets/cast/retiarius/body.glb",
+   "kb": 513.6,
+   "bones": 65,
+   "finger_chains": 5,
+   "triangles": 20740,
+   "stature_m": 1.73,
+   "mesh_top_m": 1.751,
+   "hips_height_m": 0.9518,
+   "scale_from_source": 0.93925,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {},
+   "weights_source": {
+    "max_influences": 8,
+    "unweighted": 0,
+    "over4": 440,
+    "sum_min": 0.9999998733401299,
+    "sum_max": 1.0000001473817974
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.999999888241291,
+    "sum_max": 1.000000135973096
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:14:03",
+   "seconds": 20.1
+  },
+  "dimachaerus": {
+   "slug": "dimachaerus",
+   "file": "assets/cast/dimachaerus/body.glb",
+   "kb": 389.2,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 20712,
+   "stature_m": 1.77,
+   "mesh_top_m": 1.764,
+   "hips_height_m": 1.0059,
+   "scale_from_source": 0.9387,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 41.1,
+    "Left": 39.1
+   },
+   "weights_source": {
+    "max_influences": 7,
+    "unweighted": 0,
+    "over4": 454,
+    "sum_min": 0.9999998687750349,
+    "sum_max": 1.000000125817678
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998807907104,
+    "sum_max": 1.0000001266598701
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:14:21",
+   "seconds": 18.3
+  },
+  "crupellarius": {
+   "slug": "crupellarius",
+   "file": "assets/cast/crupellarius/body.glb",
+   "kb": 709.2,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 20300,
+   "stature_m": 1.85,
+   "mesh_top_m": 1.858,
+   "hips_height_m": 1.0511,
+   "scale_from_source": 0.998,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 25.3,
+    "Left": 25.5
+   },
+   "weights_source": {
+    "max_influences": 7,
+    "unweighted": 0,
+    "over4": 748,
+    "sum_min": 0.9999998663128054,
+    "sum_max": 1.0000001341104507
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998919665813,
+    "sum_max": 1.0000001341104507
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:14:40",
+   "seconds": 19.0
+  },
+  "eques": {
+   "slug": "eques",
+   "file": "assets/cast/eques/body.glb",
+   "kb": 538.8,
+   "bones": 41,
+   "finger_chains": 2,
+   "triangles": 20255,
+   "stature_m": 1.75,
+   "mesh_top_m": 1.745,
+   "hips_height_m": 0.9525,
+   "scale_from_source": 0.92202,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 35.9,
+    "Left": 37.3
+   },
+   "weights_source": {
+    "max_influences": 7,
+    "unweighted": 0,
+    "over4": 377,
+    "sum_min": 0.9999998509883881,
+    "sum_max": 1.0000001375124157
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998789280653,
+    "sum_max": 1.0000001406297088
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:14:58",
+   "seconds": 17.7
+  },
+  "scissor": {
+   "slug": "scissor",
+   "file": "assets/cast/scissor/body.glb",
+   "kb": 540.1,
+   "bones": 33,
+   "finger_chains": 1,
+   "triangles": 20174,
+   "stature_m": 1.82,
+   "mesh_top_m": 1.813,
+   "hips_height_m": 0.9256,
+   "scale_from_source": 0.95527,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {
+    "Right": 4.3,
+    "Left": 4.1
+   },
+   "weights_source": {
+    "max_influences": 5,
+    "unweighted": 0,
+    "over4": 120,
+    "sum_min": 0.9999998724088073,
+    "sum_max": 1.0000001788139343
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999999105930328,
+    "sum_max": 1.0000001098960638
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:15:15",
+   "seconds": 17.3
+  },
+  "minotaur": {
+   "slug": "minotaur",
+   "file": "assets/cast/minotaur/body.glb",
+   "kb": 684.8,
+   "bones": 65,
+   "finger_chains": 5,
+   "triangles": 20578,
+   "stature_m": 2.3,
+   "mesh_top_m": 2.388,
+   "hips_height_m": 1.0755,
+   "scale_from_source": 1.55018,
+   "textures": {
+    "base": [
+     1024,
+     1024
+    ],
+    "normal": [
+     1024,
+     1024
+    ]
+   },
+   "hand_roll_fix_deg": {},
+   "weights_source": {
+    "max_influences": 8,
+    "unweighted": 0,
+    "over4": 846,
+    "sum_min": 0.9999998620442057,
+    "sum_max": 1.0000001317821443
+   },
+   "weights_shipped": {
+    "max_influences": 4,
+    "unweighted": 0,
+    "over4": 0,
+    "sum_min": 0.9999998807907104,
+    "sum_max": 1.0000001564621925
+   },
+   "repairs": [],
+   "built": "2026-11-30T13:15:43",
+   "seconds": 28.0
+  }
+ }
+}

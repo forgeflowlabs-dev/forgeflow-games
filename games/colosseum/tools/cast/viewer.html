@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cast Test Bench</title>
+<!-- Test bench for the new gladiator cast (tools/cast). Not the game.
+     Same vendored three.js r172 + GLTFLoader/DRACOLoader setup as runtime/view/actors.js.
+     URL: ?body=murmillo&clip=ss_guard_idle&t=0.6&pause=1&weapon=gladius&shield=scutum&cam=fight&rm=1 -->
+<script type="importmap">
+{ "imports": { "three": "../../assets/vendor/three/build/three.module.js", "three/addons/": "../../assets/vendor/three/examples/jsm/" } }
+</script>
+<style>
+  :root { --bg:#1d1a16; --fg:#efe6d6; --mute:#a89a84; --line:#3a332b; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--fg); font:12px/1.4 system-ui,sans-serif; overflow:hidden; }
+  canvas { display:block; }
+  #hud { position:fixed; left:8px; top:8px; background:rgba(20,17,14,.78); border:1px solid var(--line); padding:6px 8px; border-radius:6px; max-width:calc(100vw - 32px); }
+  #hud select, #hud button, #hud input { font:inherit; background:#2a251f; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:2px 4px; }
+  #hud .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; margin:2px 0; }
+  #status { color:var(--mute); }
+  body.clean #hud { display:none; }
+</style>
+</head><body>
+<div id="hud">
+  <div class="row"><select id="selBody"></select><select id="selClip"></select>
+    <button id="btnPause">pause</button><input id="rngT" type="range" min="0" max="1" step="0.001" value="0" style="width:180px"></div>
+  <div class="row" id="status">loading…</div>
+</div>
+<script type="module" src="./viewer.js"></script>
+</body></html>
