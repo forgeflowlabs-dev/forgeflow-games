@@ -12,6 +12,8 @@
 //
 // window.__CAST__ (scriptable): ready (Promise), load(slug), play(clip,{fade,loop}), setTime(s),
 // pause(bool), cam(preset), equip({weapon,shield}), info(), measure(clip,{hz}), errors[].
+// Lane "helmets": ?helmet=<name>[&helmetProof=1], helmet(name,{proof}), helmetProbe(), helmetInfo(),
+// show_helmet(bool), cam presets helmFront / helm34.
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
@@ -71,6 +73,29 @@ scene.add(ground);
 const grid = new THREE.GridHelper(20, 20, 0x8a7350, 0xb59c70);
 grid.position.y = 0.001; grid.material.transparent = true; grid.material.opacity = 0.35;
 scene.add(grid);
+
+// Lane "helmets" (opt-in, ?env=1): a stand-in for the game's arena environment probe (sky.js
+// bakeEnvironment: sky + stone tiers + sand, scene.environmentIntensity 0.75). Without one every
+// metal renders black, which is not what the game shows. Off by default so other lanes' shots
+// keep their lighting.
+if (P.get("env") === "1") {
+  const envScene = new THREE.Scene();
+  const g = new THREE.SphereGeometry(50, 48, 24);
+  const col = [], pa = g.attributes.position, c = new THREE.Color();
+  const sky = new THREE.Color(0x8fb4d6), haze = new THREE.Color(0xd9d4c4), stone = new THREE.Color(0x9a8468), sand = new THREE.Color(0xc9a978);
+  for (let i = 0; i < pa.count; i++) {
+    const y = pa.getY(i) / 50;                       // -1 .. 1
+    if (y > 0.35) c.copy(haze).lerp(sky, Math.min(1, (y - 0.35) / 0.5));
+    else if (y > 0.0) c.copy(stone).lerp(haze, y / 0.35);           // amphitheatre tiers around the horizon
+    else c.copy(sand).multiplyScalar(0.9);
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  envScene.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(envScene, 0.02).texture;
+  scene.environmentIntensity = 0.75;
+}
 
 const fighter = new THREE.Group();          // carries root motion / heading
 fighter.name = "fighter";
@@ -134,6 +159,7 @@ async function load(slug) {
   const info = S.bodies.bodies[slug];
   if (!info) throw new Error("no body " + slug);
   const g = await loadGLB(ROOT + info.file);
+  helmetDetach();                       // lane "helmets": restore the previous body's index buffer
   if (S.body) fighter.remove(S.body);
   if (S.mixer) S.mixer.stopAllAction();
   S.slug = slug; S.body = g.scene; S.mesh = null; S.bones.clear(); S.restWorld.clear(); S.clips.clear();
@@ -189,6 +215,7 @@ function setTime(s) {
   S.cycles = 0; S.lastT = S.action.time;
   S.mixer.update(0);
   applyRoot();
+  helmetSettle();                       // lane "helmets" (no-op without a helmet)
 }
 
 function applyRoot() {
@@ -382,6 +409,153 @@ async function equip({ weapon = null, shield = null } = {}) {
   return S.attach;
 }
 
+// ---------------------------------------------------------------- helmets (lane "helmets", additive)
+// ?helmet=<name> | __CAST__.helmet(name, {proof}) mounts assets/props/helmets/<name>.glb on
+// mixamorigHead with the per-body transform from assets/props/helmets/helmets.json (`fits[slug]`, or
+// `proof_fits_<name>[slug]` when that body's own helmet is not built / proof:true), and drops the body
+// triangles the fit lists (hide rule recomputed here from the skin and compared with runs_above).
+const HELM = { json: null, want: P.get("helmet") || null, proof: P.get("helmetProof") === "1", mount: null, geo: null, info: null };
+
+function helmetDetach() {
+  if (HELM.mount && HELM.mount.parent) HELM.mount.parent.remove(HELM.mount);
+  HELM.mount = null;
+  if (HELM.geo && HELM.geo.userData.origIndex) { HELM.geo.setIndex(new THREE.BufferAttribute(HELM.geo.userData.origIndex.slice(), 1)); }
+  HELM.geo = null; HELM.info = null;
+}
+
+function expandRuns(runs) { const s = new Set(); for (const [a, n] of runs || []) for (let k = a; k < a + n; k++) s.add(k); return s; }
+
+function applyHide(h) {
+  const geo = S.mesh.geometry;
+  if (!geo.userData.origIndex) geo.userData.origIndex = geo.index.array.slice();
+  const idx = geo.userData.origIndex, pos = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  const hb = S.mesh.skeleton.bones.findIndex((b) => b.name === "mixamorigHead");
+  const nT = idx.length / 3;
+  const headV = (v) => {
+    const y = pos.getY(v);
+    if (!(y > h.neck_y_m && y > h.y_above_m)) return false;
+    let wh = 0, wt = 0;
+    for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); wt += w; if (si.getComponent(v, k) === hb) wh += w; }
+    return wt > 0 && wh / wt >= h.head_weight_min;
+  };
+  const js = new Set();
+  for (let t = 0; t < nT; t++) if (headV(idx[3 * t]) && headV(idx[3 * t + 1]) && headV(idx[3 * t + 2])) js.add(t);
+  const listed = expandRuns(h.runs_above), poke = expandRuns(h.runs_poke);
+  let same = 0; for (const t of js) if (listed.has(t)) same++;
+  const drop = new Set([...js, ...poke]);
+  const out = new (idx.constructor)(idx.length - 3 * drop.size);
+  let o = 0;
+  for (let t = 0; t < nT; t++) { if (drop.has(t)) continue; out[o++] = idx[3 * t]; out[o++] = idx[3 * t + 1]; out[o++] = idx[3 * t + 2]; }
+  geo.setIndex(new THREE.BufferAttribute(out, 1));
+  HELM.geo = geo;
+  return { body_triangles: nT, body_vertices: pos.count, listed_body_triangles: h.body_triangles, listed_body_vertices: h.body_vertices,
+    above_rule_js: js.size, above_listed: listed.size, above_same: same, poke_listed: poke.size, dropped: drop.size,
+    order_matches_blender: nT === h.body_triangles && pos.count === h.body_vertices && same === js.size && same === listed.size };
+}
+
+async function helmet(name = HELM.want, { proof = HELM.proof } = {}) {
+  helmetDetach();
+  HELM.want = name; HELM.proof = proof;
+  if (!name || name === "none" || !S.body) return null;
+  if (!HELM.json) HELM.json = await getJSON(ROOT + "assets/props/helmets/helmets.json");
+  const J = HELM.json, rec = J.helmets && J.helmets[name];
+  if (!rec) throw new Error("helmet not built: " + name);
+  let fit = !proof && J.fits && J.fits[S.slug], src = "fits";
+  if (!fit || fit.helmet !== name || !fit.local) { fit = J["proof_fits_" + name] && J["proof_fits_" + name][S.slug]; src = "proof_fits_" + name; }
+  if (!fit || !fit.local) throw new Error(`no fit for ${name} on ${S.slug}`);
+  const g = await loadGLB(ROOT + rec.file);
+  const holder = new THREE.Group(); holder.name = "helmet_mount";
+  holder.position.fromArray(fit.local.position);
+  holder.quaternion.fromArray(fit.local.quaternion_xyzw);
+  holder.scale.setScalar(fit.local.scale);
+  const m = g.scene.clone(true);
+  m.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  holder.add(m);
+  S.bones.get(fit.attach_bone || "mixamorigHead").add(holder);
+  HELM.mount = holder;
+  const hide = applyHide(fit.hide);
+  HELM.info = { helmet: name, body: S.slug, fit_source: src, local: fit.local, hide, triangles: rec.triangles, kb: rec.kb };
+  return HELM.info;
+}
+
+/**
+ * Ground guard (?helmetGuard=0 turns it off): a dead man's crest / plume points into the sand when
+ * he lies on his back (measured 0.12 m deep at the end of ss_death_back). When the helmet's lowest
+ * point is under y = 0.005 the mount is pitched about its own X axis (through the cavity centre,
+ * i.e. the middle of the head) by the smallest angle, either way, up to 20 deg, that clears it, as a
+ * crest pressed on the ground tips the helmet; if 20 deg is not enough (the head lies closer to the
+ * sand than the shell is thick), the best pitch is kept and the helmet is lifted straight up by the
+ * rest. Larger pitches were tried and rejected: the shell uncovers the hidden scalp. No-op while the
+ * lowest point is above ground.
+ */
+const _hv = new THREE.Vector3(), _hm = new THREE.Matrix4(), _hq = new THREE.Quaternion(), _hx = new THREE.Vector3(1, 0, 0);
+function helmetSettle() {
+  if (!HELM.mount || P.get("helmetGuard") === "0") return 0;
+  const m = HELM.mount;
+  if (!m.userData.q0) {
+    m.userData.q0 = m.quaternion.clone();
+    const pts = [];                       // helmet vertices in mount-local space
+    m.updateMatrixWorld(true);
+    const inv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+    m.traverse((o) => { if (!o.isMesh) return; const pa = o.geometry.attributes.position, mm = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      for (let i = 0; i < pa.count; i += 2) pts.push(new THREE.Vector3().fromBufferAttribute(pa, i).applyMatrix4(mm)); });
+    m.userData.pts = pts;
+  }
+  const q0 = m.userData.q0, pts = m.userData.pts;
+  m.quaternion.copy(q0);
+  fighter.updateMatrixWorld(true);
+  const minY = (a) => {
+    m.quaternion.copy(q0).multiply(_hq.setFromAxisAngle(_hx, a));
+    m.updateMatrixWorld(true);
+    let lo = Infinity;
+    for (const p of pts) { _hv.copy(p).applyMatrix4(m.matrixWorld); if (_hv.y < lo) lo = _hv.y; }
+    return lo;
+  };
+  const floor = 0.005;
+  m.position.copy(m.userData.p0 || (m.userData.p0 = m.position.clone()));
+  if (minY(0) >= floor) { m.userData.settle = 0; m.userData.lift = 0; return 0; }
+  let best = null;
+  for (const sgn of [1, -1]) {
+    if (minY(sgn * 0.35) < floor) continue;           // 20 deg is not enough this way
+    let lo = 0, hi = 0.35;
+    for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (minY(sgn * mid) >= floor) hi = mid; else lo = mid; }
+    if (best === null || hi < Math.abs(best)) best = sgn * hi;
+  }
+  let lift = 0;
+  if (best === null) {
+    // the head itself lies closer to the sand than the shell is thick: pitch to the best angle,
+    // then lift the helmet straight up by what is left (reported; the runtime may prefer to knock it off)
+    let ba = 0, bv = -Infinity;
+    // small pitch only: past ~20 deg the shell uncovers the hidden scalp (looked at: a hole)
+    for (let a = -0.35; a <= 0.351; a += 0.0349) { const v = minY(a); if (v > bv + 1e-4) { bv = v; ba = a; } }
+    best = ba;
+    lift = floor - minY(ba);
+    const up = new THREE.Vector3(0, lift, 0);
+    const pw = m.parent.matrixWorld;
+    const inv = new THREE.Matrix3().setFromMatrix4(pw).invert();   // world -> parent-local direction
+    m.position.add(up.applyMatrix3(inv));
+  }
+  minY(best);
+  m.userData.settle = best; m.userData.lift = lift;
+  return best;
+}
+
+/** Helmet world height + lowest helmet vertex (for the "falls through the ground" check). */
+function helmetProbe() {
+  if (!HELM.mount) return null;
+  HELM.mount.updateMatrixWorld(true);
+  let lo = Infinity, hi = -Infinity; const v = new THREE.Vector3();
+  HELM.mount.traverse((o) => {
+    if (!o.isMesh) return;
+    const pa = o.geometry.attributes.position;
+    for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); }
+  });
+  const head = S.bones.get("mixamorigHead").getWorldPosition(new THREE.Vector3());
+  const hp = HELM.mount.getWorldPosition(new THREE.Vector3());
+  return { helmet_min_y: r3(lo), helmet_max_y: r3(hi), head_bone: head.toArray().map(r3), helmet_origin: hp.toArray().map(r3),
+    settle_deg: +((HELM.mount.userData.settle || 0) * 180 / Math.PI).toFixed(1), settle_lift_m: r3(HELM.mount.userData.lift || 0) };
+}
+
 // ---------------------------------------------------------------- camera
 const camTarget = new THREE.Vector3(0, 1.15, 0);
 function cam(preset = S.camPreset) {
@@ -406,6 +580,16 @@ function cam(preset = S.camPreset) {
       const k = H / 1.8;          // the minotaur's head is ~1.3x a man's
       look = bw("mixamorigHead").addScaledVector(fwd, 0.1 * k).add(new THREE.Vector3(0, 0.05 * k, 0));
       pos = look.clone().addScaledVector(fwd, 0.75 * k).addScaledVector(left, -0.25 * k).add(new THREE.Vector3(0, -0.02 * k, 0));
+      break;
+    }
+    case "helmFront":   // lane "helmets": head close-up, straight in front of the face
+    case "helm34":      // ... and from his right-front three-quarter (45 deg)
+    case "helmLeft": {  // ... and from his left side (for a man lying on the sand)
+      const k = H / 1.8;
+      const a = preset === "helm34" ? -Math.PI / 4 : preset === "helmLeft" ? Math.PI / 2 : 0;
+      look = bw("mixamorigHead").add(new THREE.Vector3(0, 0.09 * k, 0));
+      const dir = fwd.clone().multiplyScalar(Math.cos(a)).addScaledVector(left, Math.sin(a));
+      pos = look.clone().addScaledVector(dir, 0.95 * k).add(new THREE.Vector3(0, 0.08 * k, 0));
       break;
     }
     case "hand": {   // sword hand from his right-front, wide enough to show fist + hilt + forearm
@@ -594,7 +778,7 @@ function restCheck() {
 const clock = new THREE.Clock();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.1);
-  if (S.mixer && !S.paused) { S.mixer.update(dt); applyRoot(); }
+  if (S.mixer && !S.paused) { S.mixer.update(dt); applyRoot(); helmetSettle(); }
   if (S.camPreset === "fight" || S.camPreset === "wide" || S.camPreset === "full") cam(S.camPreset);
   renderer.render(scene, camera);
   if (S.action && !S.paused) { const r = document.getElementById("rngT"); r.value = S.action.time / S.rec.seconds; }
@@ -624,11 +808,12 @@ const ready = (async () => {
   S.gear = defaultGear(slug);
   await load(slug);
   await equip(S.gear);
+  if (HELM.want) await helmet(HELM.want);
   const clip = P.get("clip") || "ss_guard_idle";
   await play(clip, { fade: 0 });
   if (P.has("t")) setTime(+P.get("t"));
   selB.value = slug; selC.value = clip;
-  selB.onchange = async () => { const c = S.clipName; S.gear = defaultGear(selB.value); await load(selB.value); await equip(S.gear); await play(c, { fade: 0 }); };
+  selB.onchange = async () => { const c = S.clipName; S.gear = defaultGear(selB.value); await load(selB.value); await equip(S.gear); if (HELM.want) await helmet(HELM.want).catch((e) => errors.push(e.message)); await play(c, { fade: 0 }); };
   selC.onchange = () => play(selC.value);
   document.getElementById("btnPause").onclick = () => { S.paused = !S.paused; setStatus(); };
   document.getElementById("rngT").oninput = (e) => { S.paused = true; setTime(+e.target.value * S.rec.seconds); setStatus(); };
@@ -641,7 +826,9 @@ requestAnimationFrame(frame);
 
 window.__CAST__ = {
   ready, errors, S, THREE,
-  load: async (slug, gear) => { await load(slug); await equip(gear || defaultGear(slug)); return info(); },
+  load: async (slug, gear) => { await load(slug); await equip(gear || defaultGear(slug)); if (HELM.want) await helmet(HELM.want); return info(); },
+  helmet, helmetProbe, helmetInfo: () => HELM.info,
+  show_helmet: (b = true) => { if (HELM.mount) HELM.mount.visible = b; return !!HELM.mount; },
   play, setTime, measure, info, restCheck, equip, cam, fitGround,
   setLift: (m) => { S.lift = +m || 0; applyRoot(); return S.lift; },
   pause: (b = true) => { S.paused = b; setStatus(); },
@@ -650,5 +837,5 @@ window.__CAST__ = {
     for (const [n, v] of [["sword_mount", weapon], ["shield_mount", shield]]) { const o = S.body.getObjectByName(n); if (o) o.visible = v; }
     return true;
   },
-  render: () => { cam(S.camPreset); renderer.render(scene, camera); return true; },
+  render: () => { helmetSettle(); cam(S.camPreset); renderer.render(scene, camera); return true; },
 };

@@ -1,0 +1,3785 @@
+{
+ "about": "author_qc.mjs results (real Chrome, viewer.html)",
+ "clips": {
+  "thrust_1h_shield": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 49.8,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.833,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 35
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.3,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.2,
+      "fwd_m": 0.984,
+      "angle_from_ahead_deg": 10.1,
+      "max_dev_m": 0.046
+     },
+     "straight_clip_frame": {
+      "from_t": 0.2,
+      "fwd_m": 0.851,
+      "angle_from_ahead_deg": 11.1,
+      "max_dev_m": 0.045
+     },
+     "world_with_root": {
+      "fwd_m": 0.886,
+      "len_m": 0.903,
+      "angle_from_ahead_deg": 11.1,
+      "lateral_deg": 6.6,
+      "vertical_deg": 8.9,
+      "max_dev_from_line_m": 0.026
+     },
+     "clip_frame": {
+      "fwd_m": 0.807,
+      "len_m": 0.824,
+      "angle_from_ahead_deg": 11.9,
+      "lateral_deg": 6.8,
+      "vertical_deg": 9.8,
+      "max_dev_from_line_m": 0.027
+     },
+     "bearing_at_contact_deg": -4.2,
+     "tip_at_contact_fwd_left_up_m": [
+      1.435,
+      -0.106,
+      1.327
+     ],
+     "tip_height_at_contact_m": 1.346,
+     "tip_peak_speed_world_mps": 9.9,
+     "tip_peak_t": 0.38333333333333336
+    },
+    "hips_y_range_m": [
+     0.78,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 49.8,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.833,
+       1
+      ]
+     ],
+     "slide_m": 0.022,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 35
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.035,
+     "sole_min_m": -0.012,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.3,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.2,
+      "fwd_m": 0.966,
+      "angle_from_ahead_deg": 8.6,
+      "max_dev_m": 0.046
+     },
+     "straight_clip_frame": {
+      "from_t": 0.2,
+      "fwd_m": 0.829,
+      "angle_from_ahead_deg": 9.4,
+      "max_dev_m": 0.045
+     },
+     "world_with_root": {
+      "fwd_m": 0.864,
+      "len_m": 0.877,
+      "angle_from_ahead_deg": 9.8,
+      "lateral_deg": 5.6,
+      "vertical_deg": 8.1,
+      "max_dev_from_line_m": 0.028
+     },
+     "clip_frame": {
+      "fwd_m": 0.783,
+      "len_m": 0.796,
+      "angle_from_ahead_deg": 10.6,
+      "lateral_deg": 5.7,
+      "vertical_deg": 8.9,
+      "max_dev_from_line_m": 0.029
+     },
+     "bearing_at_contact_deg": -8.6,
+     "tip_at_contact_fwd_left_up_m": [
+      1.418,
+      -0.213,
+      1.251
+     ],
+     "tip_height_at_contact_m": 1.265,
+     "tip_peak_speed_world_mps": 9.6,
+     "tip_peak_t": 0.38333333333333336
+    },
+    "hips_y_range_m": [
+     0.794,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 49.8,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.833,
+       1
+      ]
+     ],
+     "slide_m": 0.017,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 35
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.026,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.3,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.233,
+      "fwd_m": 0.992,
+      "angle_from_ahead_deg": 9.2,
+      "max_dev_m": 0.047
+     },
+     "straight_clip_frame": {
+      "from_t": 0.217,
+      "fwd_m": 0.872,
+      "angle_from_ahead_deg": 9.8,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.911,
+      "len_m": 0.923,
+      "angle_from_ahead_deg": 9.2,
+      "lateral_deg": 5.1,
+      "vertical_deg": 7.7,
+      "max_dev_from_line_m": 0.048
+     },
+     "clip_frame": {
+      "fwd_m": 0.832,
+      "len_m": 0.845,
+      "angle_from_ahead_deg": 9.8,
+      "lateral_deg": 5.1,
+      "vertical_deg": 8.4,
+      "max_dev_from_line_m": 0.049
+     },
+     "bearing_at_contact_deg": -7.8,
+     "tip_at_contact_fwd_left_up_m": [
+      1.444,
+      -0.198,
+      1.238
+     ],
+     "tip_height_at_contact_m": 1.258,
+     "tip_peak_speed_world_mps": 10.5,
+     "tip_peak_t": 0.38333333333333336
+    },
+    "hips_y_range_m": [
+     0.77,
+     0.841
+    ]
+   }
+  },
+  "step_left": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 43.1,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigRightFoot"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": 0.003,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.751,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 43.1,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigRightFoot"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.765,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 43.1,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigRightFoot"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.742,
+     0.841
+    ]
+   }
+  },
+  "step_back": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 21.2,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": 0,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.006,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.776,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 21.2,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.79,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 21.2,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.767,
+     0.841
+    ]
+   }
+  },
+  "step_in": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 29.1,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.007,
+     "sole_max_m": 0.009,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.776,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 29.1,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.79,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 29.1,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.003,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.767,
+     0.841
+    ]
+   }
+  },
+  "step_right": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 32.7,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.735,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 32.7,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.748,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 32.7,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.726,
+     0.841
+    ]
+   }
+  },
+  "parry_beat": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 52.7,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightHand"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": 0.007,
+     "sole_max_m": 0.009,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "thrust": {
+     "from_t": 0,
+     "contact_t": 0.167,
+     "straight_world": null,
+     "straight_clip_frame": null,
+     "world_with_root": {
+      "fwd_m": 0.656,
+      "len_m": 0.797,
+      "angle_from_ahead_deg": 34.6,
+      "lateral_deg": 34.3,
+      "vertical_deg": 4.6,
+      "max_dev_from_line_m": 0.505
+     },
+     "clip_frame": {
+      "fwd_m": 0.656,
+      "len_m": 0.797,
+      "angle_from_ahead_deg": 34.6,
+      "lateral_deg": 34.3,
+      "vertical_deg": 4.6,
+      "max_dev_from_line_m": 0.505
+     },
+     "bearing_at_contact_deg": 19.8,
+     "tip_at_contact_fwd_left_up_m": [
+      0.759,
+      0.273,
+      1.809
+     ],
+     "tip_height_at_contact_m": 1.828,
+     "tip_peak_speed_world_mps": 13,
+     "tip_peak_t": 0.11666666666666667
+    },
+    "hips_y_range_m": [
+     0.823,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 52.7,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightHand"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.01,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.011,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "thrust": {
+     "from_t": 0,
+     "contact_t": 0.167,
+     "straight_world": null,
+     "straight_clip_frame": null,
+     "world_with_root": {
+      "fwd_m": 0.652,
+      "len_m": 0.807,
+      "angle_from_ahead_deg": 36.1,
+      "lateral_deg": 36,
+      "vertical_deg": 3,
+      "max_dev_from_line_m": 0.461
+     },
+     "clip_frame": {
+      "fwd_m": 0.652,
+      "len_m": 0.807,
+      "angle_from_ahead_deg": 36.1,
+      "lateral_deg": 36,
+      "vertical_deg": 3,
+      "max_dev_from_line_m": 0.461
+     },
+     "bearing_at_contact_deg": 15.9,
+     "tip_at_contact_fwd_left_up_m": [
+      0.83,
+      0.237,
+      1.759
+     ],
+     "tip_height_at_contact_m": 1.773,
+     "tip_peak_speed_world_mps": 14.9,
+     "tip_peak_t": 0.11666666666666667
+    },
+    "hips_y_range_m": [
+     0.838,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 52.7,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightHand"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.4
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 25
+    },
+    "thrust": {
+     "from_t": 0,
+     "contact_t": 0.167,
+     "straight_world": null,
+     "straight_clip_frame": null,
+     "world_with_root": {
+      "fwd_m": 0.693,
+      "len_m": 0.836,
+      "angle_from_ahead_deg": 34,
+      "lateral_deg": 33.9,
+      "vertical_deg": 2.8,
+      "max_dev_from_line_m": 0.487
+     },
+     "clip_frame": {
+      "fwd_m": 0.693,
+      "len_m": 0.836,
+      "angle_from_ahead_deg": 34,
+      "lateral_deg": 33.9,
+      "vertical_deg": 2.8,
+      "max_dev_from_line_m": 0.487
+     },
+     "bearing_at_contact_deg": 16.1,
+     "tip_at_contact_fwd_left_up_m": [
+      0.855,
+      0.247,
+      1.746
+     ],
+     "tip_height_at_contact_m": 1.767,
+     "tip_peak_speed_world_mps": 15.1,
+     "tip_peak_t": 0.11666666666666667
+    },
+    "hips_y_range_m": [
+     0.813,
+     0.841
+    ]
+   }
+  },
+  "shield_punch": {
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 25.1,
+    "max_joint_step_at": [
+     0.26666666666666666,
+     "mixamorigLeftArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.267,
+       0.433
+      ],
+      [
+       0.633,
+       0.7
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.7
+      ]
+     ],
+     "slide_m": 0.011,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.009,
+     "out_of_band": 0,
+     "samples": 43
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "hips_y_range_m": [
+     0.804,
+     0.851
+    ]
+   },
+   "thraex": {
+    "lift_m": 0.014,
+    "hips_scale": 0.968,
+    "max_joint_step_deg": 25.1,
+    "max_joint_step_at": [
+     0.26666666666666666,
+     "mixamorigLeftArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.267,
+       0.433
+      ],
+      [
+       0.633,
+       0.7
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.7
+      ]
+     ],
+     "slide_m": 0.015,
+     "sole_min_m": -0.007,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 43
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "hips_y_range_m": [
+     0.819,
+     0.867
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.02,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 25.1,
+    "max_joint_step_at": [
+     0.26666666666666666,
+     "mixamorigLeftArm"
+    ],
+    "first_pose_vs_guard_deg": 0.91,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.91,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.267,
+       0.433
+      ],
+      [
+       0.633,
+       0.7
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.7
+      ]
+     ],
+     "slide_m": 0.014,
+     "sole_min_m": 0,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 43
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "hips_y_range_m": [
+     0.794,
+     0.841
+    ]
+   }
+  },
+  "thrust_spear_overhand": {
+   "hoplomachus": {
+    "lift_m": 0.012,
+    "hips_scale": 0.958,
+    "max_joint_step_deg": 50.8,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigRightForeArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.1
+      ],
+      [
+       0.333,
+       0.633
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.015,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 33
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.018,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.333,
+     "contact_t": 0.467,
+     "straight_world": {
+      "from_t": 0.317,
+      "fwd_m": 0.947,
+      "angle_from_ahead_deg": 4.5,
+      "max_dev_m": 0.045
+     },
+     "straight_clip_frame": {
+      "from_t": 0.317,
+      "fwd_m": 0.86,
+      "angle_from_ahead_deg": 4.6,
+      "max_dev_m": 0.046
+     },
+     "world_with_root": {
+      "fwd_m": 0.925,
+      "len_m": 0.929,
+      "angle_from_ahead_deg": 5,
+      "lateral_deg": 3.8,
+      "vertical_deg": -3.2,
+      "max_dev_from_line_m": 0.042
+     },
+     "clip_frame": {
+      "fwd_m": 0.848,
+      "len_m": 0.851,
+      "angle_from_ahead_deg": 5.1,
+      "lateral_deg": 3.7,
+      "vertical_deg": -3.5,
+      "max_dev_from_line_m": 0.042
+     },
+     "bearing_at_contact_deg": -4.6,
+     "tip_at_contact_fwd_left_up_m": [
+      2.571,
+      -0.209,
+      1.302
+     ],
+     "tip_height_at_contact_m": 1.314,
+     "tip_peak_speed_world_mps": 12.8,
+     "tip_peak_t": 0.7333333333333333
+    },
+    "hips_y_range_m": [
+     0.793,
+     0.856
+    ]
+   },
+   "eques": {
+    "lift_m": 0.021,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 50.8,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigRightForeArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.1
+      ],
+      [
+       0.333,
+       0.633
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.024,
+     "sole_min_m": -0.008,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 33
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.021,
+     "sole_min_m": 0.004,
+     "sole_max_m": 0.011,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.333,
+     "contact_t": 0.467,
+     "straight_world": {
+      "from_t": 0.383,
+      "fwd_m": 0.662,
+      "angle_from_ahead_deg": 6.8,
+      "max_dev_m": 0.046
+     },
+     "straight_clip_frame": {
+      "from_t": 0.383,
+      "fwd_m": 0.618,
+      "angle_from_ahead_deg": 6.9,
+      "max_dev_m": 0.046
+     },
+     "world_with_root": {
+      "fwd_m": 0.895,
+      "len_m": 0.896,
+      "angle_from_ahead_deg": 2.9,
+      "lateral_deg": 2.6,
+      "vertical_deg": -1.3,
+      "max_dev_from_line_m": 0.047
+     },
+     "clip_frame": {
+      "fwd_m": 0.821,
+      "len_m": 0.822,
+      "angle_from_ahead_deg": 2.8,
+      "lateral_deg": 2.4,
+      "vertical_deg": -1.5,
+      "max_dev_from_line_m": 0.047
+     },
+     "bearing_at_contact_deg": -5.1,
+     "tip_at_contact_fwd_left_up_m": [
+      2.53,
+      -0.225,
+      1.278
+     ],
+     "tip_height_at_contact_m": 1.299,
+     "tip_peak_speed_world_mps": 12.9,
+     "tip_peak_t": 0.7333333333333333
+    },
+    "hips_y_range_m": [
+     0.766,
+     0.826
+    ]
+   },
+   "murmillo": {
+    "lift_m": 0.019,
+    "hips_scale": 0.944,
+    "max_joint_step_deg": 50.8,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigRightForeArm"
+    ],
+    "first_pose_vs_guard_deg": 0.96,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.96,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.1
+      ],
+      [
+       0.333,
+       0.633
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 33
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.333,
+     "contact_t": 0.467,
+     "straight_world": {
+      "from_t": 0.4,
+      "fwd_m": 0.58,
+      "angle_from_ahead_deg": 10.5,
+      "max_dev_m": 0.048
+     },
+     "straight_clip_frame": {
+      "from_t": 0.4,
+      "fwd_m": 0.545,
+      "angle_from_ahead_deg": 11.2,
+      "max_dev_m": 0.048
+     },
+     "world_with_root": {
+      "fwd_m": 0.94,
+      "len_m": 0.957,
+      "angle_from_ahead_deg": 11.1,
+      "lateral_deg": -3.4,
+      "vertical_deg": -10.5,
+      "max_dev_from_line_m": 0.047
+     },
+     "clip_frame": {
+      "fwd_m": 0.863,
+      "len_m": 0.883,
+      "angle_from_ahead_deg": 12.1,
+      "lateral_deg": -4.2,
+      "vertical_deg": -11.4,
+      "max_dev_from_line_m": 0.046
+     },
+     "bearing_at_contact_deg": -1.2,
+     "tip_at_contact_fwd_left_up_m": [
+      2.541,
+      -0.055,
+      1.067
+     ],
+     "tip_height_at_contact_m": 1.086,
+     "tip_peak_speed_world_mps": 13.5,
+     "tip_peak_t": 0.15
+    },
+    "hips_y_range_m": [
+     0.789,
+     0.851
+    ]
+   }
+  },
+  "guard_2h_polearm": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.235,
+     "mean": 0.234
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 21.6,
+     "mean": 21.4
+    },
+    "hips_y_range_m": [
+     0.914,
+     0.917
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.166,
+     "mean": 0.165
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 15.1,
+     "mean": 15
+    },
+    "hips_y_range_m": [
+     0.97,
+     0.973
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.222,
+     "mean": 0.221
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 19.4,
+     "mean": 19.3
+    },
+    "hips_y_range_m": [
+     0.936,
+     0.938
+    ]
+   }
+  },
+  "thrust_2h_polearm": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.009,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.013,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.881,
+      "angle_from_ahead_deg": 10.1,
+      "max_dev_m": 0.045
+     },
+     "straight_clip_frame": {
+      "from_t": 0.067,
+      "fwd_m": 0.738,
+      "angle_from_ahead_deg": 11.7,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.958,
+      "len_m": 0.967,
+      "angle_from_ahead_deg": 7.7,
+      "lateral_deg": 6.8,
+      "vertical_deg": -3.5,
+      "max_dev_from_line_m": 0.03
+     },
+     "clip_frame": {
+      "fwd_m": 0.849,
+      "len_m": 0.858,
+      "angle_from_ahead_deg": 8.6,
+      "lateral_deg": 7.7,
+      "vertical_deg": -3.9,
+      "max_dev_from_line_m": 0.029
+     },
+     "bearing_at_contact_deg": -1.4,
+     "tip_at_contact_fwd_left_up_m": [
+      2.458,
+      -0.059,
+      1.383
+     ],
+     "tip_height_at_contact_m": 1.398,
+     "tip_peak_speed_world_mps": 8.5,
+     "tip_peak_t": 0.38333333333333336
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.245,
+     "mean": 0.23
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 103.8,
+     "mean": 40.4
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 80.6,
+     "height_m": 1.416,
+     "fwd_m": 0.26
+    },
+    "hips_y_range_m": [
+     0.849,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.01,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": -0.01,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.898,
+      "angle_from_ahead_deg": 9.8,
+      "max_dev_m": 0.045
+     },
+     "straight_clip_frame": {
+      "from_t": 0.067,
+      "fwd_m": 0.746,
+      "angle_from_ahead_deg": 11.4,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.998,
+      "len_m": 1.007,
+      "angle_from_ahead_deg": 7.6,
+      "lateral_deg": 7.5,
+      "vertical_deg": -1.2,
+      "max_dev_from_line_m": 0.041
+     },
+     "clip_frame": {
+      "fwd_m": 0.882,
+      "len_m": 0.892,
+      "angle_from_ahead_deg": 8.6,
+      "lateral_deg": 8.5,
+      "vertical_deg": -1.3,
+      "max_dev_from_line_m": 0.04
+     },
+     "bearing_at_contact_deg": 2.7,
+     "tip_at_contact_fwd_left_up_m": [
+      2.496,
+      0.119,
+      1.311
+     ],
+     "tip_height_at_contact_m": 1.324,
+     "tip_peak_speed_world_mps": 8.5,
+     "tip_peak_t": 0.4
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.217,
+     "mean": 0.174
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 104.3,
+     "mean": 35.5
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 86.1,
+     "height_m": 1.533,
+     "fwd_m": 0.103
+    },
+    "hips_y_range_m": [
+     0.9,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.013,
+     "sole_min_m": -0.006,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.903,
+      "angle_from_ahead_deg": 10.7,
+      "max_dev_m": 0.046
+     },
+     "straight_clip_frame": {
+      "from_t": 0.083,
+      "fwd_m": 0.783,
+      "angle_from_ahead_deg": 12.3,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.973,
+      "len_m": 0.983,
+      "angle_from_ahead_deg": 8,
+      "lateral_deg": 6.7,
+      "vertical_deg": -4.5,
+      "max_dev_from_line_m": 0.031
+     },
+     "clip_frame": {
+      "fwd_m": 0.862,
+      "len_m": 0.873,
+      "angle_from_ahead_deg": 9,
+      "lateral_deg": 7.5,
+      "vertical_deg": -5,
+      "max_dev_from_line_m": 0.03
+     },
+     "bearing_at_contact_deg": 0.6,
+     "tip_at_contact_fwd_left_up_m": [
+      2.472,
+      0.027,
+      1.313
+     ],
+     "tip_height_at_contact_m": 1.331,
+     "tip_peak_speed_world_mps": 8.8,
+     "tip_peak_t": 0.4
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.255,
+     "mean": 0.235
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 97.1,
+     "mean": 37.7
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 75.6,
+     "height_m": 1.521,
+     "fwd_m": 0.403
+    },
+    "hips_y_range_m": [
+     0.869,
+     0.936
+    ]
+   }
+  },
+  "step_left_1h": {
+   "dimachaerus": {
+    "lift_m": 0.032,
+    "hips_scale": 0.965,
+    "max_joint_step_deg": 40.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.007,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.78,
+     0.884
+    ]
+   },
+   "crupellarius": {
+    "lift_m": 0.021,
+    "hips_scale": 1.008,
+    "max_joint_step_deg": 40.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.802,
+     0.911
+    ]
+   },
+   "scissor": {
+    "lift_m": 0.018,
+    "hips_scale": 0.888,
+    "max_joint_step_deg": 40.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": 0.006,
+     "sole_max_m": 0.008,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.706,
+     0.801
+    ]
+   }
+  },
+  "step_right_1h": {
+   "dimachaerus": {
+    "lift_m": 0.032,
+    "hips_scale": 0.965,
+    "max_joint_step_deg": 38.5,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.009,
+     "sole_min_m": -0.007,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.789,
+     0.884
+    ]
+   },
+   "crupellarius": {
+    "lift_m": 0.021,
+    "hips_scale": 1.008,
+    "max_joint_step_deg": 38.5,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.007,
+     "sole_min_m": -0.01,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.813,
+     0.911
+    ]
+   },
+   "scissor": {
+    "lift_m": 0.018,
+    "hips_scale": 0.888,
+    "max_joint_step_deg": 38.5,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0.004,
+     "sole_max_m": 0.009,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.715,
+     0.801
+    ]
+   }
+  },
+  "step_back_1h": {
+   "dimachaerus": {
+    "lift_m": 0.032,
+    "hips_scale": 0.965,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.807,
+     0.884
+    ]
+   },
+   "crupellarius": {
+    "lift_m": 0.021,
+    "hips_scale": 1.008,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.831,
+     0.911
+    ]
+   },
+   "scissor": {
+    "lift_m": 0.018,
+    "hips_scale": 0.888,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.1,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0.008,
+     "sole_max_m": 0.01,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.731,
+     0.801
+    ]
+   }
+  },
+  "step_in_1h": {
+   "dimachaerus": {
+    "lift_m": 0.032,
+    "hips_scale": 0.965,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.003,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.807,
+     0.884
+    ]
+   },
+   "crupellarius": {
+    "lift_m": 0.021,
+    "hips_scale": 1.008,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.831,
+     0.911
+    ]
+   },
+   "scissor": {
+    "lift_m": 0.018,
+    "hips_scale": 0.888,
+    "max_joint_step_deg": 20.3,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.89,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.89,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0.006,
+     "sole_max_m": 0.009,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.731,
+     0.801
+    ]
+   }
+  },
+  "step_left_2h": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 42.2,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.009,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.807,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 42.2,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.006,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.856,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 42.2,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.007,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.827,
+     0.936
+    ]
+   }
+  },
+  "step_right_2h": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 36.6,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.009,
+     "sole_min_m": -0.008,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.796,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 36.6,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.005,
+     "sole_min_m": -0.006,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.844,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 36.6,
+    "max_joint_step_at": [
+     0.13333333333333333,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "root_total_m": [
+     -1.9,
+     0
+    ],
+    "hips_y_range_m": [
+     0.815,
+     0.936
+    ]
+   }
+  },
+  "step_back_2h": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 21.8,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.007,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.842,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 21.8,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.006,
+     "sole_min_m": 0,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.893,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 21.8,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigRightLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.001,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.333,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 17
+    },
+    "root_total_m": [
+     0,
+     -1.6
+    ],
+    "hips_y_range_m": [
+     0.862,
+     0.936
+    ]
+   }
+  },
+  "step_in_2h": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 21.9,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": -0.003,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.842,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 21.9,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.893,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 21.9,
+    "max_joint_step_at": [
+     0.06666666666666667,
+     "mixamorigLeftLeg"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0.3,
+       0.6
+      ]
+     ],
+     "slide_m": 0.002,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 19
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0.367,
+       0.6
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.003,
+     "out_of_band": 0,
+     "samples": 14
+    },
+    "root_total_m": [
+     0,
+     1.4
+    ],
+    "hips_y_range_m": [
+     0.862,
+     0.936
+    ]
+   }
+  }
+ },
+ "gpu": "ANGLE (NVIDIA, NVIDIA RTX A2000 Laptop GPU (0x000025B8) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+ "console_errors": [],
+ "exceptions": [],
+ "xbot_mount": {
+  "guard_2h_polearm": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.235,
+     "mean": 0.234
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 21.6,
+     "mean": 21.4
+    },
+    "hips_y_range_m": [
+     0.914,
+     0.917
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.166,
+     "mean": 0.165
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 15.1,
+     "mean": 15
+    },
+    "hips_y_range_m": [
+     0.97,
+     0.973
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 0.9,
+    "max_joint_step_at": [
+     0.4666666666666667,
+     "mixamorigHips"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.003,
+     "sole_min_m": 0,
+     "sole_max_m": 0.002,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       2
+      ]
+     ],
+     "slide_m": 0.004,
+     "sole_min_m": 0.002,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 121
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.222,
+     "mean": 0.221
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 19.4,
+     "mean": 19.3
+    },
+    "hips_y_range_m": [
+     0.936,
+     0.938
+    ]
+   }
+  },
+  "thrust_2h_polearm": {
+   "retiarius": {
+    "lift_m": 0.015,
+    "hips_scale": 0.913,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.009,
+     "sole_min_m": -0.004,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.013,
+     "sole_min_m": -0.005,
+     "sole_max_m": 0.006,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.881,
+      "angle_from_ahead_deg": 10.1,
+      "max_dev_m": 0.045
+     },
+     "straight_clip_frame": {
+      "from_t": 0.067,
+      "fwd_m": 0.738,
+      "angle_from_ahead_deg": 11.7,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.958,
+      "len_m": 0.967,
+      "angle_from_ahead_deg": 7.7,
+      "lateral_deg": 6.8,
+      "vertical_deg": -3.5,
+      "max_dev_from_line_m": 0.03
+     },
+     "clip_frame": {
+      "fwd_m": 0.849,
+      "len_m": 0.858,
+      "angle_from_ahead_deg": 8.6,
+      "lateral_deg": 7.7,
+      "vertical_deg": -3.9,
+      "max_dev_from_line_m": 0.029
+     },
+     "bearing_at_contact_deg": -1.4,
+     "tip_at_contact_fwd_left_up_m": [
+      2.458,
+      -0.059,
+      1.383
+     ],
+     "tip_height_at_contact_m": 1.398,
+     "tip_peak_speed_world_mps": 8.5,
+     "tip_peak_t": 0.38333333333333336
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.245,
+     "mean": 0.23
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 103.8,
+     "mean": 40.4
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 80.6,
+     "height_m": 1.416,
+     "fwd_m": 0.26
+    },
+    "hips_y_range_m": [
+     0.849,
+     0.914
+    ]
+   },
+   "secutor": {
+    "lift_m": 0.013,
+    "hips_scale": 0.971,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.01,
+     "sole_min_m": -0.002,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.012,
+     "sole_min_m": -0.01,
+     "sole_max_m": 0.001,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.898,
+      "angle_from_ahead_deg": 9.8,
+      "max_dev_m": 0.045
+     },
+     "straight_clip_frame": {
+      "from_t": 0.067,
+      "fwd_m": 0.746,
+      "angle_from_ahead_deg": 11.4,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.998,
+      "len_m": 1.007,
+      "angle_from_ahead_deg": 7.6,
+      "lateral_deg": 7.5,
+      "vertical_deg": -1.2,
+      "max_dev_from_line_m": 0.041
+     },
+     "clip_frame": {
+      "fwd_m": 0.882,
+      "len_m": 0.892,
+      "angle_from_ahead_deg": 8.6,
+      "lateral_deg": 8.5,
+      "vertical_deg": -1.3,
+      "max_dev_from_line_m": 0.04
+     },
+     "bearing_at_contact_deg": 2.7,
+     "tip_at_contact_fwd_left_up_m": [
+      2.496,
+      0.119,
+      1.311
+     ],
+     "tip_height_at_contact_m": 1.324,
+     "tip_peak_speed_world_mps": 8.5,
+     "tip_peak_t": 0.4
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.217,
+     "mean": 0.174
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 104.3,
+     "mean": 35.5
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 86.1,
+     "height_m": 1.533,
+     "fwd_m": 0.103
+    },
+    "hips_y_range_m": [
+     0.9,
+     0.97
+    ]
+   },
+   "provocator": {
+    "lift_m": 0.018,
+    "hips_scale": 0.931,
+    "max_joint_step_deg": 39.4,
+    "max_joint_step_at": [
+     0.4,
+     "mixamorigRightArm"
+    ],
+    "first_pose_vs_guard_deg": 0.93,
+    "first_pose_vs_guard_m": 0,
+    "last_pose_vs_guard_deg": 0.93,
+    "last_pose_vs_guard_m": 0,
+    "page_errors": 0,
+    "planted_left": {
+     "windows": [
+      [
+       0,
+       0.067
+      ],
+      [
+       0.3,
+       0.6
+      ],
+      [
+       0.867,
+       1
+      ]
+     ],
+     "slide_m": 0.008,
+     "sole_min_m": -0.001,
+     "sole_max_m": 0.005,
+     "out_of_band": 0,
+     "samples": 32
+    },
+    "planted_right": {
+     "windows": [
+      [
+       0,
+       1
+      ]
+     ],
+     "slide_m": 0.013,
+     "sole_min_m": -0.006,
+     "sole_max_m": 0.004,
+     "out_of_band": 0,
+     "samples": 61
+    },
+    "root_total_m": [
+     0,
+     0
+    ],
+    "thrust": {
+     "from_t": 0.267,
+     "contact_t": 0.433,
+     "straight_world": {
+      "from_t": 0.05,
+      "fwd_m": 0.903,
+      "angle_from_ahead_deg": 10.7,
+      "max_dev_m": 0.046
+     },
+     "straight_clip_frame": {
+      "from_t": 0.083,
+      "fwd_m": 0.783,
+      "angle_from_ahead_deg": 12.3,
+      "max_dev_m": 0.049
+     },
+     "world_with_root": {
+      "fwd_m": 0.973,
+      "len_m": 0.983,
+      "angle_from_ahead_deg": 8,
+      "lateral_deg": 6.7,
+      "vertical_deg": -4.5,
+      "max_dev_from_line_m": 0.031
+     },
+     "clip_frame": {
+      "fwd_m": 0.862,
+      "len_m": 0.873,
+      "angle_from_ahead_deg": 9,
+      "lateral_deg": 7.5,
+      "vertical_deg": -5,
+      "max_dev_from_line_m": 0.03
+     },
+     "bearing_at_contact_deg": 0.6,
+     "tip_at_contact_fwd_left_up_m": [
+      2.472,
+      0.027,
+      1.313
+     ],
+     "tip_height_at_contact_m": 1.331,
+     "tip_peak_speed_world_mps": 8.8,
+     "tip_peak_t": 0.4
+    },
+    "left_grip_off_shaft_m": {
+     "max": 0.255,
+     "mean": 0.235
+    },
+    "two_point_attach_off_mount_deg": {
+     "max": 97.1,
+     "mean": 37.7
+    },
+    "two_point_tip_at_contact": {
+     "bearing_deg": 75.6,
+     "height_m": 1.521,
+     "fwd_m": 0.403
+    },
+    "hips_y_range_m": [
+     0.869,
+     0.936
+    ]
+   }
+  }
+ }
+}

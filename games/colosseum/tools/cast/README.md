@@ -158,6 +158,8 @@ X Bot posed natively by the same clip (`_work/truth_xbot.png`): same high-knee l
 | contact sheets | `blender -b --python tools/cast/render_sheets.py -- [group ...]` then `python tools/cast/compose_sheets.py` | `qc/sheet_<group>.png` |
 | strike paths | `blender -b --python tools/cast/analyze_strikes.py -- [name ...]` | `_work/strikes.json` (exploration only) |
 | build | `blender -b --python tools/cast/build_clips.py -- [clip ...] [--force]` | `assets/cast/clips/<clip>.glb`, `manifest.json` |
+| re-measure only | `blender -b --python tools/cast/build_clips.py -- [clip ...] --analyze` | re-samples the FBX and rewrites `_work/clips/<clip>.json` + `manifest.json`; **never writes a GLB** (92 GLBs hash-identical before/after, 2026-11-30) |
+| manifest only | `blender -b --python tools/cast/build_clips.py -- --manifest-only` | rewrites `manifest.json` from the caches + `authored.json` (no sampling) |
 | verify on a body | `blender -b --python tools/cast/verify_clips.py -- <slug> [--writer] [--transfer] [--all]` then `python tools/cast/compose_sheets.py verify_<slug>` / `verify_all_<slug>` | `qc/verify_<slug>.png`, `qc/verify_all_<slug>_p*.png`, `_work/verify_<slug>.json` |
 | real three.js | `node tools/cast/check_clips_three.mjs [slug]` | console table, PASS/FAIL |
 
@@ -212,6 +214,26 @@ Top level: `units`, `up`, `forward`, `left`, `fps`, `hips_ref_height_m`, `yaw_co
 | `sole_low_min_m` | lowest toe joint relative to standing height over the clip (X Bot) |
 | `first_last_pose_delta_deg`, `loop_close_fix_deg` | end-pose evidence (see above) |
 | `kb`, `source` | file size; `{pack, file, fps, frames, trim_s}` |
+
+Added 2026-11-30 (lane "moves", `strike_extras()` / `foot_contacts()` in build_clips.py; all measured in the
+shipped in-place clip with the same analytic tip, ground travel removed, bearing of the tip from the fighter's
+origin, + = his left):
+
+| field | meaning |
+|---|---|
+| `strike.cone_t` | the proof lane's damage frame (bench `cone_t`): inside [windup_end_t - 0.15, recovery_start_t + 0.15] the frame whose tip (>= 0.35 m ahead) is closest to dead ahead; kicks: the toe's furthest reach. Matches the bench within a frame (ss_attack_r2l 0.633 both) |
+| `strike.cone_bearing_deg`, `cone_tip_fwd_left_up_m`, `cone_speed_mps` | at cone_t |
+| `strike.reach_t`, `reach_fwd_m`, `reach_bearing_deg`, `reach_tip_up_m`, `reach_speed_mps`, `reach_lockout` | the blade's furthest reach toward a man dead ahead: max tip distance ahead among frames within 15 deg of ahead that are still cutting (>= 50 % of the fastest in-front tip speed) or locked out (>= 97 % of the window's furthest reach: thrusts, kicks). Differs from cone_t where the whole arc is "ahead" (gs_attack_spin 0.8 -> 1.167 s, tip 0.74 -> 1.41 m) |
+| `strike.in_front` | cone bearing within the sim cone (35.5 deg) AND reach_t exists. A strike clip with in_front false is `rejected` automatically |
+| `strike.side`, `side_dir_fwd_left_up` | l2r / r2l / overhead / straight: dominant direction the tip moves RELATIVE TO THE HIPS across cone_t (+-2 frames); kicks straight |
+| `strike.travel_at_strike_m`, `travel_at_cone_m`, `travel_at_reach_m`, `travel_end_m` | ground travel [x his left, z forward] (X Bot m) at those moments |
+| `strike.start_offset_1p5x_s` | per weapon of the clip's classes: clip start that keeps the wind-up at <= 1.5x for the sim's CURRENT `weapon.windup` (damage tick = (ceil(windup*60)+1)/60 s). Per-move offsets are in moves.js |
+| `strike.strike_cones[]` | combos: cone/reach/side/in_front per `strikes[]` event (window: halfway to the neighbours) |
+| `foot_contacts` | `{left|right: {land:[t], lift:[t], planted_whole_clip}}` from foot_plants: land = a plant opens (not at 0), lift = it closes (not at the end) |
+| `rejected` | reason the clip is not an attack in front of the body; kept in `clips` (the GLB exists), left out of `by_class`. gs_attack_overhead (proof lane) |
+
+`write_manifest()` also keeps every record of `authored.json` (tools/cast/author_clips2.py), so a
+build_clips.py run never drops another lane's clips (an --analyze run 9 s after that lane's merge did once).
 
 **Strike timing** is measured, not authored: the blade tip is `mid(Hand, Middle1) + 0.8 m` along
 the fist's knuckle line (Pinky1 -> Index1 — the axis a gripped hilt lies on). `strike_t` = the
@@ -338,3 +360,155 @@ block hold, a hit, both deaths) at 60 Hz with the real skinned vertices (`Skinne
   (dimachaerus, crupellarius, scissor) holds the arms out wide with an empty open off-hand; the
   great-sword pack on the retiarius reads as a staff, not a trident (no thrust in these packs);
   33-bone thumbs stick out of the fist (provocator, scissor); thraex green texel specks.
+
+## Helmets (lane "helmets")
+
+Script: `tools/cast/build_helmets.py` (one file, two runtimes). Outputs `assets/props/helmets/<name>.glb`,
+`assets/props/helmets/helmets.json`; Meshy task ids and balance log in `assets/props/helmets/_gen_state.json`;
+scratch in `_work/helmets/`; renders and screens in `qc/helmet_*`.
+
+| step | command (from `games/colosseum`) | output |
+|---|---|---|
+| Meshy status / balance | `python tools/cast/build_helmets.py status` | console |
+| generate (credit-gated, resumable) | `python tools/cast/build_helmets.py meshy [name ...] [--dry-run]` | `_work/helmets/<name>_high.glb`, state file |
+| build | `blender -b --python tools/cast/build_helmets.py -- build [name ...]` | `<name>.glb`, `helmets.json -> helmets.<name>`, `qc/helmet_<name>_file.png` |
+| fit | `blender -b --python tools/cast/build_helmets.py -- fit [slug ...] [--proof]` | `helmets.json -> fits` (`--proof`: the murmillo helmet on every wearer -> `proof_fits_murmillo`) |
+| look at any GLB | `blender -b --python tools/cast/build_helmets.py -- look <file.glb> <out.png>` | 2x2 sheet, 768 px |
+| bench shots | `node tools/rig/launch.mjs helmets --port=9666 --size=1280x800 --force_high_performance_gpu`, then `python tools/cast/build_helmets.py shots [slug ...] [--proof] [--force]`, `python tools/cast/build_helmets.py sheet`, `node tools/rig/close.mjs --port=9666` | `qc/helmet_<name>_{front,34,guard,strike,death,death_close,death_head}.jpg`, `qc/helmet_proof_murmillo_on_<slug>_*.jpg`, `qc/_sheet_helmets.jpg`, `helmets.json -> bench / bench_proof` |
+
+**Credit gate** (`meshy`): reads the live balance first and stops with no paid call if the batch
+(estimated 20 + 10 credits per helmet) would exceed 600 credits or leave fewer than 500. On 2026-11-30
+the balance was **150** credits, so only the murmillo helmet (no generation needed) exists. The six
+Meshy prompts are in `HELMETS`; `meshy`, then `build`, `fit`, `shots` produce the rest unchanged.
+
+**Build**: source = `assets/props/galea_murmillo.glb` (murmillo) or the Meshy refine download. Weld
+(2e-4) -> drop a display stand (a welded loose part touching the bottom, < 25 % of width and depth; the
+galea had one, 308 vertices) -> measure the head cavity (95th-percentile up-ray hit = inside of the dome;
+the crest base leaves a hole, so the max is wrong) -> normalise -> Blender Collapse-decimate of the
+welded mesh to <= 3,380 tris -> new Smart-UV layout -> Cycles bake of albedo (emission trick) and
+tangent normal from the full mesh at 1024, halved to 512 -> one Principled material (metal/rough factors
+from PRESENTATION 4.1: bronze 1.0/0.38, iron 1.0/0.46, no emissive) -> GLB with Draco 14/10/12/12 and
+WebP q82, like the bodies. Rebuild is byte-identical. The brief suggested Meshy's remesh endpoint; it
+costs credits, and the bake carries the detail a plain decimate loses (`qc/helmet_murmillo_file.png`).
+
+**File convention**: metres, +Y up, the face toward +Z, origin = centre of the head cavity (0.115 m
+below the inside of the dome, centred on the inner wall ring), scale 1 = a 0.23 m-wide head (inner
+width 0.242 m at the origin level). Re-measured on the shipped file: scale 1.002, origin within 0.4 mm.
+
+**Fit**: from the shipped `body.glb` (Draco decoded by Blender; bind frames from the skin's
+inverseBindMatrices). Head vertices = Head weight >= 0.5 of the total and above the Neck joint. Skull
+crown = highest head vertex 2.5-4 cm off the midline plus the sagitta of a 9 cm skull (ignores a
+mohawk). Width/depth = 1-99 % extents of the band 2-13 cm under the crown. Scale = (width + 12 mm) /
+cavity width (or depth), crown 4 mm under the dome. A head vertex "pokes" when the segment from the
+head's vertical axis out to it crosses the helmet; the scale may grow 3 x 2.5 % for that, then poking
+triangles are hidden instead. `fits[slug].local` = the transform relative to the **mixamorigHead bind
+frame** (`inverse(skeleton.boneInverses[head])`): position, quaternion (x, y, z, w), uniform scale.
+Attach a holder with it to the Head bone.
+
+**Hair and scalp** (body.glb is never edited): `fits[slug].hide` drops triangles whose three vertices
+are Head-dominant (>= 0.5), above the Neck joint and above `y_above_m` (bind-pose mesh y: the lowest
+level at which 72 horizontal rays from the head axis all hit the helmet, + 1 cm) -> `runs_above`; plus
+`runs_poke` (triangles all of whose vertices poke out through the shell: hair, beard). Runs are
+`[firstTriangle, count]` in the decoded index buffer; the bench recomputes the rule from the skin and
+gets the same set as Blender on all seven bodies (`bench*.<slug>.info.hide.order_matches_blender`).
+
+**Bench** (viewer.html / viewer.js, additive): `?helmet=<name>[&helmetProof=1][&env=1][&helmetGuard=0]`,
+`__CAST__.helmet(name,{proof})`, `helmetInfo()`, `helmetProbe()`, `show_helmet(b)`, cameras `helmFront`,
+`helm34`, `helmLeft`. `env=1` adds a stand-in for the game's arena PMREM probe (sky, stone tiers, sand;
+intensity 0.75): without one every metal renders black. Ground guard `helmetSettle()`: when the
+helmet's lowest point is under 5 mm it pitches <= 20 deg about the helmet X axis, then lifts the rest
+(larger pitches were tried and rejected: the shell uncovered the hidden scalp).
+
+## Moves (lane "moves", W02) — `runtime/data/moves.js`
+
+The move table the sim and the animation driver both read. **Generated, never hand-edited.**
+
+| step | command | output |
+|---|---|---|
+| table | `node tools/cast/build_moves.mjs [--print]` | `runtime/data/moves.js`, `_work/moves/report.json` |
+| probe | `node tools/probe_moves.mjs` | per-class table, warnings, failures; exit 1 on a failure |
+| look | `node tools/rig/launch.mjs cast --port=9444 --size=1280x800 --force_high_performance_gpu`, `node tools/cast/qc_moves.mjs [class ...]`, `python tools/cast/compose_moves.py`, `node tools/rig/close.mjs --port=9444` | `qc/moves_<class>.jpg`, `_work/moves/qc/measure.json` |
+
+Inputs (read-only): `assets/cast/clips/manifest.json`, `assets/cast/bodies.json`, `runtime/data/weapons.js`
+(WEAPONS, ARMATURAE, FOOTWORK, mobility — imported live), the clip GLBs (`clip_pose.mjs`, a no-three.js GLB
+pose sampler, for chain pose distances). Design: `_spec/COMBAT_DIRECTION.md` 4.1-4.5 (the `SPEC`, `STEP`
+tables at the top of build_moves.mjs). Every human choice is in `PICKS` / `OTHER` with its measured reason.
+
+### How a row is computed (attacks)
+1. **Sim wind-up** = spec 4.4 gladius value x `weapon.windup / 0.39`; recovery x `weapon.recover / 1.01`.
+   **Damage tick** = `(ceil(windup * 60) + 1) / 60` s (view/bout.js: the sim resolves ceil(windup/dt)+1 ticks after the edge).
+2. **Damage frame** (`damageClipT`) = manifest `reach_t` (else `cone_t`) of the clip or of the combo blow `event`.
+3. **Fit**: rate = damageClipT / tick. Above 1.15x (spec 4.4: within +-15 % of the clip's natural strike time)
+   the lead-in is trimmed (`startOffset`), never past the swing start (`swingStartClipT` = manifest windup_end_t);
+   below 0.75x the first pose is held (`hold`). `entry` says which: fit / trim / trim-capped / combo-entry /
+   chain / chain-skip / chain-match.
+4. **Chains**: a blow that continues the previous blow's take (`chain`, same clip) plays the previous blow's
+   tail at `chainRecoveryRate` (0.6-1.6x, solved so this wind-up runs near 1x) up to `chainCutClipT` and goes on
+   from there: pose jump 0. If that still needs > 1.35x it skips ahead (`chain-skip`, `chainSkipClip`). A blow from
+   another clip (`chain-match`) enters its lead-in at the pose nearest the previous blow's cut (search over the
+   tail rate and the entry, wind-up <= 1.35x). `chainFlow[]` records the pose distance at every hand-over
+   (mean / max local-rotation angle over 18 body bones, hips height).
+5. **Lunge**: `clipTravel` = forward root travel over the PLAYED wind-up (startOffset -> damage frame, X Bot m);
+   per body x hips scale (`clipTravelByBody`); `lungeCapByBody` = min(spec 4.1 design, 1.3 x travel) (spec 4.3.3);
+   `lungeOverTravelByBody` = cap / travel (the slide budget, 0.5-1.3; null when the clip travels < 2 cm).
+   `curve` = 9 samples (0..1) of that travel over the wind-up (combat.js `lungeCurve` takes it as `move.curve`);
+   null for in-place clips. `clipTravelLateral` = sideways step in the same span (the sim lunge is straight).
+6. **Recovery**: the clip from the damage frame to its end (`recoveryClipEnd`; for a combo blow not continued,
+   the next blow's earliest start), cut where the legs have moved 0.25 m from the damage-frame position
+   (4.1: attack floor 1.05 -> rest floor 1.30 m; `recoveryClipEndFull` is the uncut end), played at
+   `recoveryRate` (0.6-1.6x) over active + recovery; `blendToGuardAfter` = sim s after the tick where the driver
+   blends to guard. `recoveryTravel` = root travel left in the shown recovery (the sim's ease-out owns it).
+7. **Feet**: `feet[]` = foot lift / land events inside the played wind-up, in sim s from the wind-up start.
+8. **Reach check**: `tipFwdAtDamage` (analytic 0.8 m blade, X Bot), `tipFwdWeaponEst` (+ this weapon's blade,
+   estimated as reach - 0.55 m, an upper bound), `opponentAtDamage` = 0.92 x strike range (where the sim's
+   lunge stops, 4.3.3). The bench measures the same with the real props: `_work/moves/qc/measure.json`.
+
+Polearm classes (spear_shield, trident_net): light 1/2/3 are `{alias: "thrust"}` — weapons.js resolveMove
+sends every polearm blow to the thrust class. Paired blades chain four: light1, light2, light2b, light3.
+`missing: true` rows name the clip another lane is authoring (`clip`) and play `standIn` until it lands;
+probe_moves lists a missing name that has appeared in the manifest as LANDED.
+
+### Other rows
+Locomotion (`walk_*`, `strafe_*`, `run`, `injured_walk*`): `naturalSpeed` (X Bot m/s = |root total| / seconds),
+`naturalSpeedByBody`, `simSpeedByArmatura` (weapons.js FOOTWORK x the armatura's load factor
+`mobility().moveSpeed / 4.4`; injured x 0.75), `rateByArmatura` = sim / natural = the playback rate that keeps
+feet planted. Quick-steps (`step_*`, all missing): sim speed = spec 4.2 distance x `dodgeDistance / 3.6` / 0.36 s;
+the stand-in is the locomotion clip whose rate is nearest 1x on every armatura of the class (own family first
+if it fits 0.75-1.5x). Turns: `turnRad`, `naturalTurnRate` vs `simTurnRateByArmatura` (mobility().turnRate).
+Everything else: `clip`, `clipSeconds`, `loop`, `feetLand`. `MOVES_META.footworkFromClips` = the unloaded stance
+speeds the clips imply (spec 4.2 says W02 confirms or corrects them): median / min / max / `fitAll` /
+`inBand` (the range that puts every class's clip inside 0.75-1.5x; null = no single value does).
+
+### What the table and the renders say (2026-11-30)
+- Damage frames on the real bodies with the real props (`qc/moves_*.jpg`): lights 1/2, riposte, kicks and
+  most heavies put the tip within 0.16 m of an opponent standing at 0.92 x strike range, dead ahead, arm extended.
+  Short (> 0.2 m): S&S heavy overhead (0.40 m, 17 deg right: both Mixamo overheads end ~0.87 m ahead), axe-family
+  light 2 (0.26-0.36 m), axe thrust stand-in (backhand, 0.27-0.35), minotaur light 3 / thrust stand-in
+  (0.27 / 0.41), every polearm row (0.48-0.88 m: the polearm strike ranges are far beyond what any clip reaches).
+- Axe-family clips are almost in place: lunge caps 0-0.27 m against the 0.55-0.95 m design (threat range shrinks).
+- The authored thrust_1h_shield steps only 0.16 m before its lock-out: thrust lunge cap 0.19 m vs 0.90 design.
+- Probe failures are design mismatches, not tooling: stance / run speeds vs clip speeds (see footworkFromClips),
+  quick-step speed (5 m/s) beyond any stand-in, great-sword heavy spin travelling 2.0-2.3 m vs the 0.95 m cap.
+
+## Authored clips (lane "authored-clips")
+
+What the packs lack (thrusts, quick-steps, parry beat, shield punch, a trident guard), made by
+`author_clips2.py` (+ library `author_core.py`) and proven by `author_qc.mjs` / `author_look.mjs` in the
+bench. Progress, decisions, open problems: `progress_authored.md`. Bench numbers: `authored_qc.json`.
+
+| step | command (from `games/colosseum`) | output |
+|---|---|---|
+| build | `blender -b --python tools/cast/author_clips2.py -- [clip ...]` | `assets/cast/clips/<clip>.glb`, `assets/cast/clips/authored.json`, merged `manifest.json`, `_work/authored/<clip>_report.json` |
+| re-merge | `blender -b --python tools/cast/author_clips2.py -- --merge-only` (after any `build_clips.py` run) | `manifest.json` |
+| measure + look | `node tools/cast/author_qc.mjs [clip ...] --bodies=a,b,c --sheets=first [--mount=xbot] --port=9777` | `authored_qc.json`, `qc/authored_<clip>[__<body>].jpg` |
+
+- Same file contract as the Mixamo clips (the writer and measurements ARE build_clips.py's, loaded as a
+  library): 65 rotation tracks + Hips translation, ground travel in the manifest, `"authored": true`.
+- Every clip starts and ends exactly on a guard: `ss_guard_idle` frame 0 (shield classes), `ax_guard_idle`
+  frame 0 (`*_1h`), `guard_2h_polearm` frame 0 (`*_2h`, `thrust_2h_polearm`).
+- Weapon frame: authored in the bench's attach frame (viewer.js attachRule). `authored.json ->
+  xbot_weapon_mount` gives it as a bone-local transform under each hand; because clip rotations are
+  absolute on every bone, it points the weapon where the clip designed it on every body.
+- Thrusts: use `strike.contact_t` (tip at 97 % of reach, in the cone) as the damage frame.
+- Two-handed trident: the front hand lands 0.17-0.25 m off the shaft on real bodies (arm proportions);
+  the runtime needs left-hand IK to the shaft line.
