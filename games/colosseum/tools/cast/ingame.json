@@ -1,0 +1,8925 @@
+{
+ "attacks": {
+  "murmillo": {
+   "id": "murmillo",
+   "weapon": "gladius",
+   "shield": "scutum",
+   "cls": "sword_shield",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ss_attack_combo",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.108,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.16,
+     "hand_fwd_max_m": 0.748,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.272,
+       0.002,
+       1.175
+      ],
+      "tip_bearing_deg": 0.1,
+      "blade_bearing_deg": -16.4,
+      "blade_elev_deg": 16,
+      "clip_t": 0.733,
+      "clip_dmgT": 0.733
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 96.3,
+      "min": -0.007,
+      "max": 0.056
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.06,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.1,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_combo"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 3,
+      "median_m": 0.001,
+      "max_m": 0.017,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ss_attack_combo",
+     "side": "l2r",
+     "rate": 0.554,
+     "start": 1.036,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.257,
+     "hand_fwd_max_m": 0.748,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.206,
+       -0.073,
+       1.133
+      ],
+      "tip_bearing_deg": -3.5,
+      "blade_bearing_deg": 32.8,
+      "blade_elev_deg": -0.5,
+      "clip_t": 1.267,
+      "clip_dmgT": 1.267
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 88.9,
+      "min": -0.004,
+      "max": 0.075
+     },
+     "grip_max_m": 0.062,
+     "grip_min_m": 0.06,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 31.4,
+     "clips": [
+      "ss_attack_combo"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.001,
+      "max_m": 0.001,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ss_attack_overhead",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.775,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.13,
+     "hand_fwd_max_m": 0.483,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.888,
+       -0.328,
+       0.69
+      ],
+      "tip_bearing_deg": -20.3,
+      "blade_bearing_deg": -5.7,
+      "blade_elev_deg": 22,
+      "clip_t": 1.4,
+      "clip_dmgT": 1.4
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 82.4,
+      "min": -0.01,
+      "max": 0.429
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.06,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 33.4,
+     "clips": [
+      "ss_attack_combo",
+      "ss_attack_overhead",
+      "ss_guard_idle"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.016,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ss_attack_l2r",
+     "side": "l2r",
+     "rate": 1.5,
+     "start": 0.208,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.872,
+     "hand_fwd_max_m": 0.634,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.134,
+       -0.058,
+       1.395
+      ],
+      "tip_bearing_deg": -2.9,
+      "blade_bearing_deg": 26,
+      "blade_elev_deg": -14.7,
+      "clip_t": 0.833,
+      "clip_dmgT": 0.833
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.008,
+      "max": 0.04
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.06,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 21.3,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_l2r"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.003,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ss_attack_r2l",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.008,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.14,
+     "hand_fwd_max_m": 0.803,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.277,
+       0.007,
+       1.073
+      ],
+      "tip_bearing_deg": 0.3,
+      "blade_bearing_deg": -25.3,
+      "blade_elev_deg": 14.5,
+      "clip_t": 0.633,
+      "clip_dmgT": 0.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.005
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.061,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.5,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_r2l"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.045,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.039,
+     "start": 0,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.887,
+     "hand_fwd_max_m": 0.651,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.226,
+       -0.139,
+       1.283
+      ],
+      "tip_bearing_deg": -6.5,
+      "blade_bearing_deg": 8.8,
+      "blade_elev_deg": 16,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.002
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.059,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.6,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.025,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "secutor": {
+   "id": "secutor",
+   "weapon": "gladius",
+   "shield": "scutum",
+   "cls": "sword_shield",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ss_attack_combo",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.108,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.155,
+     "hand_fwd_max_m": 0.754,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.295,
+       0.074,
+       1.125
+      ],
+      "tip_bearing_deg": 3.3,
+      "blade_bearing_deg": -8.8,
+      "blade_elev_deg": 9.8,
+      "clip_t": 0.733,
+      "clip_dmgT": 0.733
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.044
+     },
+     "grip_max_m": 0.056,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.1,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_combo"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 3,
+      "median_m": 0.002,
+      "max_m": 0.017,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ss_attack_combo",
+     "side": "l2r",
+     "rate": 0.554,
+     "start": 1.036,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.274,
+     "hand_fwd_max_m": 0.755,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.245,
+       -0.177,
+       1.135
+      ],
+      "tip_bearing_deg": -8.1,
+      "blade_bearing_deg": 23,
+      "blade_elev_deg": -0.9,
+      "clip_t": 1.267,
+      "clip_dmgT": 1.267
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 90.7,
+      "min": -0.006,
+      "max": 0.073
+     },
+     "grip_max_m": 0.057,
+     "grip_min_m": 0.054,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 31.1,
+     "clips": [
+      "ss_attack_combo"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.001,
+      "max_m": 0.001,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ss_attack_overhead",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.775,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.131,
+     "hand_fwd_max_m": 0.475,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.896,
+       -0.264,
+       0.611
+      ],
+      "tip_bearing_deg": -16.4,
+      "blade_bearing_deg": -0.7,
+      "blade_elev_deg": 14,
+      "clip_t": 1.4,
+      "clip_dmgT": 1.4
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 82.4,
+      "min": -0.011,
+      "max": 0.444
+     },
+     "grip_max_m": 0.057,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 33,
+     "clips": [
+      "ss_attack_combo",
+      "ss_attack_overhead",
+      "ss_guard_idle"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.015,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ss_attack_l2r",
+     "side": "l2r",
+     "rate": 1.5,
+     "start": 0.208,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.881,
+     "hand_fwd_max_m": 0.642,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.169,
+       -0.16,
+       1.435
+      ],
+      "tip_bearing_deg": -7.8,
+      "blade_bearing_deg": 16.6,
+      "blade_elev_deg": -11.3,
+      "clip_t": 0.833,
+      "clip_dmgT": 0.833
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.011,
+      "max": 0.039
+     },
+     "grip_max_m": 0.057,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 20.1,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_l2r"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.007,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ss_attack_r2l",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.008,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.124,
+     "hand_fwd_max_m": 0.807,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.308,
+       0.09,
+       1.046
+      ],
+      "tip_bearing_deg": 3.9,
+      "blade_bearing_deg": -16.3,
+      "blade_elev_deg": 10.4,
+      "clip_t": 0.633,
+      "clip_dmgT": 0.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.004
+     },
+     "grip_max_m": 0.057,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.9,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_r2l"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.046,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.039,
+     "start": 0,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.882,
+     "hand_fwd_max_m": 0.652,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.233,
+       -0.224,
+       1.241
+      ],
+      "tip_bearing_deg": -10.3,
+      "blade_bearing_deg": 0.7,
+      "blade_elev_deg": 10.2,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.001
+     },
+     "grip_max_m": 0.059,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.026,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "provocator": {
+   "id": "provocator",
+   "weapon": "gladius",
+   "shield": "scutum",
+   "cls": "sword_shield",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ss_attack_combo",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.108,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.189,
+     "hand_fwd_max_m": 0.745,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.287,
+       0.056,
+       1.125
+      ],
+      "tip_bearing_deg": 2.5,
+      "blade_bearing_deg": -10,
+      "blade_elev_deg": 11.1,
+      "clip_t": 0.733,
+      "clip_dmgT": 0.733
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 96.3,
+      "min": -0.005,
+      "max": 0.051
+     },
+     "grip_max_m": 0.046,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.9,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_combo"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 3,
+      "median_m": 0.002,
+      "max_m": 0.015,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ss_attack_combo",
+     "side": "l2r",
+     "rate": 0.554,
+     "start": 1.036,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.251,
+     "hand_fwd_max_m": 0.747,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.237,
+       -0.143,
+       1.14
+      ],
+      "tip_bearing_deg": -6.6,
+      "blade_bearing_deg": 24.7,
+      "blade_elev_deg": -1.1,
+      "clip_t": 1.267,
+      "clip_dmgT": 1.267
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 88.9,
+      "min": -0.002,
+      "max": 0.061
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.046,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 31.8,
+     "clips": [
+      "ss_attack_combo"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.001,
+      "max_m": 0.001,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ss_attack_overhead",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.775,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.141,
+     "hand_fwd_max_m": 0.493,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.9,
+       -0.314,
+       0.603
+      ],
+      "tip_bearing_deg": -19.2,
+      "blade_bearing_deg": -2.5,
+      "blade_elev_deg": 13.9,
+      "clip_t": 1.4,
+      "clip_dmgT": 1.4
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 82.4,
+      "min": -0.012,
+      "max": 0.427
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 34,
+     "clips": [
+      "ss_attack_combo",
+      "ss_attack_overhead",
+      "ss_guard_idle"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.011,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ss_attack_l2r",
+     "side": "l2r",
+     "rate": 1.5,
+     "start": 0.208,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.889,
+     "hand_fwd_max_m": 0.63,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.154,
+       -0.129,
+       1.418
+      ],
+      "tip_bearing_deg": -6.4,
+      "blade_bearing_deg": 18.1,
+      "blade_elev_deg": -12.1,
+      "clip_t": 0.833,
+      "clip_dmgT": 0.833
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.008,
+      "max": 0.039
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 21,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_l2r"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.01,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ss_attack_r2l",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.008,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.183,
+     "hand_fwd_max_m": 0.8,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.302,
+       0.07,
+       1.04
+      ],
+      "tip_bearing_deg": 3.1,
+      "blade_bearing_deg": -17.7,
+      "blade_elev_deg": 11.3,
+      "clip_t": 0.633,
+      "clip_dmgT": 0.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.007
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.2,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_r2l"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.045,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.039,
+     "start": 0,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.906,
+     "hand_fwd_max_m": 0.646,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.228,
+       -0.206,
+       1.218
+      ],
+      "tip_bearing_deg": -9.5,
+      "blade_bearing_deg": 2.2,
+      "blade_elev_deg": 11.1,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.001
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43.6,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.025,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "thraex": {
+   "id": "thraex",
+   "weapon": "sica",
+   "shield": "parmula",
+   "cls": "curved_shield",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ss_attack_combo",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.133,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.143,
+     "hand_fwd_max_m": 0.727,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.221,
+       0.054,
+       1.108
+      ],
+      "tip_bearing_deg": 2.6,
+      "blade_bearing_deg": -10.1,
+      "blade_elev_deg": 10.7,
+      "clip_t": 0.733,
+      "clip_dmgT": 0.733
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 55,
+      "in_band_pct": 98.2,
+      "min": -0.005,
+      "max": 0.05
+     },
+     "grip_max_m": 0.046,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 37.7,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_combo"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 4,
+      "median_m": 0.002,
+      "max_m": 0.016,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ss_attack_combo",
+     "side": "l2r",
+     "rate": 0.585,
+     "start": 1.033,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.25,
+     "hand_fwd_max_m": 0.728,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.173,
+       -0.167,
+       1.129
+      ],
+      "tip_bearing_deg": -8.1,
+      "blade_bearing_deg": 24.6,
+      "blade_elev_deg": -0.6,
+      "clip_t": 1.267,
+      "clip_dmgT": 1.267
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 55,
+      "in_band_pct": 90.9,
+      "min": -0.006,
+      "max": 0.073
+     },
+     "grip_max_m": 0.046,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 30.6,
+     "clips": [
+      "ss_attack_combo",
+      "ss_attack_combo~",
+      "ss_guard_idle"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ss_attack_overhead",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.8,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.107,
+     "hand_fwd_max_m": 0.461,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       0.828,
+       -0.28,
+       0.593
+      ],
+      "tip_bearing_deg": -18.7,
+      "blade_bearing_deg": -1.6,
+      "blade_elev_deg": 12.9,
+      "clip_t": 1.4,
+      "clip_dmgT": 1.4
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 81,
+      "min": -0.022,
+      "max": 0.453
+     },
+     "grip_max_m": 0.046,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 36.1,
+     "clips": [
+      "ss_attack_combo~",
+      "ss_attack_overhead",
+      "ss_guard_idle"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.013,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ss_attack_l2r",
+     "side": "l2r",
+     "rate": 1.5,
+     "start": 0.233,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 0.864,
+     "hand_fwd_max_m": 0.62,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.098,
+       -0.155,
+       1.415
+      ],
+      "tip_bearing_deg": -8,
+      "blade_bearing_deg": 18.2,
+      "blade_elev_deg": -11.6,
+      "clip_t": 0.833,
+      "clip_dmgT": 0.833
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 100,
+      "min": -0.009,
+      "max": 0.035
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 20.6,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_l2r"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ss_attack_r2l",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.033,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.119,
+     "hand_fwd_max_m": 0.777,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.236,
+       0.069,
+       1.029
+      ],
+      "tip_bearing_deg": 3.2,
+      "blade_bearing_deg": -17.8,
+      "blade_elev_deg": 10.9,
+      "clip_t": 0.633,
+      "clip_dmgT": 0.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.012
+     },
+     "grip_max_m": 0.047,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39,
+     "clips": [
+      "ss_guard_idle",
+      "ss_attack_r2l"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.068,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "hoplomachus": {
+   "id": "hoplomachus",
+   "weapon": "hasta",
+   "shield": "parmula",
+   "cls": "spear_shield",
+   "rows": [
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 0.722,
+     "start": 0,
+     "sim_windup_s": 0.58,
+     "tick_s": 0.6,
+     "hand_fwd_travel_m": 0.87,
+     "hand_fwd_max_m": 0.641,
+     "dmg": {
+      "tick": 36,
+      "t": 0.6,
+      "tip_fwd_left_up": [
+       2.291,
+       0.013,
+       1.206
+      ],
+      "tip_bearing_deg": 0.3,
+      "blade_bearing_deg": 8.3,
+      "blade_elev_deg": 4,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 127,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": -0.001
+     },
+     "grip_max_m": 0.075,
+     "grip_min_m": 0.067,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42.5,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high",
+     "clip": "thrust_spear_overhand",
+     "side": "l2r",
+     "rate": 0.833,
+     "start": 0,
+     "sim_windup_s": 0.58,
+     "tick_s": 0.6,
+     "hand_fwd_travel_m": 0.884,
+     "hand_fwd_max_m": 0.591,
+     "dmg": {
+      "tick": 36,
+      "t": 0.6,
+      "tip_fwd_left_up": [
+       2.252,
+       -0.21,
+       1.345
+      ],
+      "tip_bearing_deg": -5.3,
+      "blade_bearing_deg": 1.7,
+      "blade_elev_deg": -4.6,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 124,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": -0.002
+     },
+     "grip_max_m": 0.075,
+     "grip_min_m": 0.066,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42.1,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_spear_overhand"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.035,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "eques": {
+   "id": "eques",
+   "weapon": "hasta",
+   "shield": "parmula",
+   "cls": "spear_shield",
+   "rows": [
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 0.722,
+     "start": 0,
+     "sim_windup_s": 0.58,
+     "tick_s": 0.6,
+     "hand_fwd_travel_m": 0.842,
+     "hand_fwd_max_m": 0.598,
+     "dmg": {
+      "tick": 36,
+      "t": 0.6,
+      "tip_fwd_left_up": [
+       2.249,
+       0.007,
+       1.203
+      ],
+      "tip_bearing_deg": 0.2,
+      "blade_bearing_deg": 8.5,
+      "blade_elev_deg": 3.4,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 127,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.008
+     },
+     "grip_max_m": 0.051,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high",
+     "clip": "thrust_spear_overhand",
+     "side": "l2r",
+     "rate": 0.833,
+     "start": 0,
+     "sim_windup_s": 0.58,
+     "tick_s": 0.6,
+     "hand_fwd_travel_m": 0.86,
+     "hand_fwd_max_m": 0.551,
+     "dmg": {
+      "tick": 36,
+      "t": 0.6,
+      "tip_fwd_left_up": [
+       2.211,
+       -0.225,
+       1.334
+      ],
+      "tip_bearing_deg": -5.8,
+      "blade_bearing_deg": 2,
+      "blade_elev_deg": -5.1,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 124,
+      "in_band_pct": 100,
+      "min": -0.009,
+      "max": 0.006
+     },
+     "grip_max_m": 0.052,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.5,
+     "clips": [
+      "ss_guard_idle",
+      "thrust_spear_overhand"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.037,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "retiarius": {
+   "id": "retiarius",
+   "weapon": "trident",
+   "shield": "none",
+   "cls": "trident_net",
+   "rows": [
+    {
+     "dir": "thrust",
+     "clip": "thrust_2h_polearm",
+     "side": "straight",
+     "rate": 0.667,
+     "start": 0,
+     "sim_windup_s": 0.72,
+     "tick_s": 0.75,
+     "hand_fwd_travel_m": 0.883,
+     "hand_fwd_max_m": 0.7,
+     "dmg": {
+      "tick": 45,
+      "t": 0.75,
+      "tip_fwd_left_up": [
+       2.145,
+       -0.073,
+       1.333
+      ],
+      "tip_bearing_deg": -1.9,
+      "blade_bearing_deg": 2.2,
+      "blade_elev_deg": 12.5,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 146,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.001
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "guard_2h_polearm",
+      "thrust_2h_polearm"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high",
+     "clip": "thrust_2h_polearm",
+     "side": "straight",
+     "rate": 0.667,
+     "start": 0,
+     "sim_windup_s": 0.72,
+     "tick_s": 0.75,
+     "hand_fwd_travel_m": 0.881,
+     "hand_fwd_max_m": 0.699,
+     "dmg": {
+      "tick": 45,
+      "t": 0.75,
+      "tip_fwd_left_up": [
+       2.077,
+       -0.073,
+       1.656
+      ],
+      "tip_bearing_deg": -2,
+      "blade_bearing_deg": 2.3,
+      "blade_elev_deg": 21.6,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 143,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.001
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "guard_2h_polearm",
+      "thrust_2h_polearm"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "thrust_2h_polearm",
+     "side": "straight",
+     "rate": 0.667,
+     "start": 0,
+     "sim_windup_s": 0.72,
+     "tick_s": 0.75,
+     "hand_fwd_travel_m": 0.771,
+     "hand_fwd_max_m": 0.721,
+     "dmg": {
+      "tick": 45,
+      "t": 0.75,
+      "tip_fwd_left_up": [
+       2.145,
+       -0.073,
+       1.333
+      ],
+      "tip_bearing_deg": -1.9,
+      "blade_bearing_deg": 2.2,
+      "blade_elev_deg": 12.5,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 143,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.001
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "guard_2h_polearm",
+      "thrust_2h_polearm"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "thrust_2h_polearm",
+     "side": "straight",
+     "rate": 0.667,
+     "start": 0,
+     "sim_windup_s": 0.72,
+     "tick_s": 0.75,
+     "hand_fwd_travel_m": 0.992,
+     "hand_fwd_max_m": 0.7,
+     "dmg": {
+      "tick": 45,
+      "t": 0.75,
+      "tip_fwd_left_up": [
+       2.145,
+       -0.073,
+       1.333
+      ],
+      "tip_bearing_deg": -1.9,
+      "blade_bearing_deg": 2.2,
+      "blade_elev_deg": 12.5,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 20.1,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 143,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.001
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "guard_2h_polearm",
+      "thrust_2h_polearm"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "minotaur": {
+   "id": "minotaur",
+   "weapon": "spatha",
+   "shield": "none",
+   "cls": "boss_greatblade",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "gs_attack_combo",
+     "side": "overhead",
+     "rate": 1.334,
+     "start": 0,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.775,
+     "hand_fwd_max_m": 0.917,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.352,
+       0.011,
+       1.676
+      ],
+      "tip_bearing_deg": 0.5,
+      "blade_bearing_deg": -30.7,
+      "blade_elev_deg": 34.6,
+      "clip_t": 0.867,
+      "clip_dmgT": 0.867
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 72,
+      "in_band_pct": 100,
+      "min": -0.019,
+      "max": 0.033
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37.7,
+     "clips": [
+      "gs_guard_idle",
+      "gs_attack_combo"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "gs_attack_combo",
+     "side": "l2r",
+     "rate": 0.923,
+     "start": 1.167,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.882,
+     "hand_fwd_max_m": 0.914,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.409,
+       0.377,
+       1.827
+      ],
+      "tip_bearing_deg": 15,
+      "blade_bearing_deg": 19.6,
+      "blade_elev_deg": 37.7,
+      "clip_t": 1.767,
+      "clip_dmgT": 1.767
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 72,
+      "in_band_pct": 100,
+      "min": -0.017,
+      "max": 0.037
+     },
+     "grip_max_m": 0.052,
+     "grip_min_m": 0.051,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 42.4,
+     "clips": [
+      "gs_attack_combo",
+      "gs_attack_combo~"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 3,
+      "median_m": 0,
+      "max_m": 0.002,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "gs_attack_spin",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.192,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.553,
+     "hand_fwd_max_m": 1.034,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.644,
+       -0.019,
+       1.254
+      ],
+      "tip_bearing_deg": -0.7,
+      "blade_bearing_deg": -13.5,
+      "blade_elev_deg": -4.2,
+      "clip_t": 1.167,
+      "clip_dmgT": 1.167
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 124,
+      "in_band_pct": 100,
+      "min": -0.019,
+      "max": 0.027
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.051,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 31.6,
+     "clips": [
+      "gs_attack_combo~",
+      "gs_attack_spin",
+      "gs_guard_idle"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.005,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "gs_attack_l2r",
+     "side": "l2r",
+     "rate": 1.488,
+     "start": 0,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.047,
+     "hand_fwd_max_m": 0.866,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.253,
+       0.138,
+       1.886
+      ],
+      "tip_bearing_deg": 6.3,
+      "blade_bearing_deg": -10.3,
+      "blade_elev_deg": 49.6,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 121,
+      "in_band_pct": 100,
+      "min": -0.02,
+      "max": 0.031
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.051,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.9,
+     "clips": [
+      "gs_guard_idle",
+      "gs_attack_l2r"
+     ],
+     "resteps": 4,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.048,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "gs_attack_r2l",
+     "side": "overhead",
+     "rate": 1.026,
+     "start": 0,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.428,
+     "hand_fwd_max_m": 0.99,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.424,
+       -0.027,
+       1.623
+      ],
+      "tip_bearing_deg": -1.1,
+      "blade_bearing_deg": -36.8,
+      "blade_elev_deg": 27.6,
+      "clip_t": 0.667,
+      "clip_dmgT": 0.667
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 121,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.015
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37.3,
+     "clips": [
+      "gs_guard_idle",
+      "gs_attack_r2l"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_2h_polearm",
+     "side": "straight",
+     "rate": 0.769,
+     "start": 0,
+     "sim_windup_s": 0.62,
+     "tick_s": 0.65,
+     "hand_fwd_travel_m": 1.293,
+     "hand_fwd_max_m": 1.158,
+     "dmg": {
+      "tick": 39,
+      "t": 0.65,
+      "tip_fwd_left_up": [
+       1.74,
+       -0.288,
+       1.488
+      ],
+      "tip_bearing_deg": -9.4,
+      "blade_bearing_deg": 1.1,
+      "blade_elev_deg": 12.8,
+      "clip_t": 0.5,
+      "clip_dmgT": 0.5
+     },
+     "cone_half_deg": 65.9,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 124,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.011
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37.8,
+     "clips": [
+      "gs_guard_idle",
+      "thrust_2h_polearm"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "crupellarius": {
+   "id": "crupellarius",
+   "weapon": "gladius",
+   "shield": "none",
+   "cls": "onehand_heavy",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ax_attack_downward",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.242,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.418,
+     "hand_fwd_max_m": 0.79,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.284,
+       0.136,
+       1.115
+      ],
+      "tip_bearing_deg": 6,
+      "blade_bearing_deg": 2.8,
+      "blade_elev_deg": 11.3,
+      "clip_t": 0.867,
+      "clip_dmgT": 0.867
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 100,
+      "min": 0,
+      "max": 0.011
+     },
+     "grip_max_m": 0.077,
+     "grip_min_m": 0.066,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.2,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_downward"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.342,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.394,
+     "hand_fwd_max_m": 0.732,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.136,
+       0.176,
+       1.363
+      ],
+      "tip_bearing_deg": 8.8,
+      "blade_bearing_deg": -12.4,
+      "blade_elev_deg": 4,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.024
+     },
+     "grip_max_m": 0.082,
+     "grip_min_m": 0.072,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.4,
+     "clips": [
+      "ax_attack_downward",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.006,
+      "max_m": 0.006,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.72,
+     "start": 1.333,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.156,
+     "hand_fwd_max_m": 0.424,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.819,
+       -0.132,
+       1.009
+      ],
+      "tip_bearing_deg": -9.2,
+      "blade_bearing_deg": 39.4,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.031
+     },
+     "grip_max_m": 0.082,
+     "grip_min_m": 0.073,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 31.2,
+     "clips": [
+      "ax_attack_horizontal",
+      "ax_combo_2",
+      "ax_guard_idle"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.002,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.72,
+     "start": 1.333,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.155,
+     "hand_fwd_max_m": 0.424,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.819,
+       -0.132,
+       1.009
+      ],
+      "tip_bearing_deg": -9.2,
+      "blade_bearing_deg": 39.4,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.015,
+      "max": 0.048
+     },
+     "grip_max_m": 0.082,
+     "grip_min_m": 0.073,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.7,
+     "clips": [
+      "ax_guard_idle",
+      "ax_combo_2"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.089,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.342,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.398,
+     "hand_fwd_max_m": 0.732,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.136,
+       0.176,
+       1.362
+      ],
+      "tip_bearing_deg": 8.8,
+      "blade_bearing_deg": -12.4,
+      "blade_elev_deg": 4,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.007
+     },
+     "grip_max_m": 0.082,
+     "grip_min_m": 0.072,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.8,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.039,
+     "start": 0,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.907,
+     "hand_fwd_max_m": 0.699,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.281,
+       -0.213,
+       1.303
+      ],
+      "tip_bearing_deg": -9.5,
+      "blade_bearing_deg": 1.5,
+      "blade_elev_deg": 10.7,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 102,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.005
+     },
+     "grip_max_m": 0.084,
+     "grip_min_m": 0.073,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.6,
+     "clips": [
+      "ax_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 7,
+      "median_m": 0.014,
+      "max_m": 0.035,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "scissor": {
+   "id": "scissor",
+   "weapon": "sica",
+   "shield": "none",
+   "cls": "arm_blade",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ax_attack_downward",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.267,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.337,
+     "hand_fwd_max_m": 0.725,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.199,
+       0.117,
+       1.112
+      ],
+      "tip_bearing_deg": 5.6,
+      "blade_bearing_deg": 2.4,
+      "blade_elev_deg": 11.9,
+      "clip_t": 0.867,
+      "clip_dmgT": 0.867
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 55,
+      "in_band_pct": 100,
+      "min": -0.001,
+      "max": 0.006
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.9,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_downward"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.367,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.22,
+     "hand_fwd_max_m": 0.653,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.065,
+       0.068,
+       1.338
+      ],
+      "tip_bearing_deg": 3.7,
+      "blade_bearing_deg": -13.1,
+      "blade_elev_deg": 3.8,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 55,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.025
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 31.5,
+     "clips": [
+      "ax_attack_downward",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.004,
+      "max_m": 0.004,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.75,
+     "start": 1.333,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.014,
+     "hand_fwd_max_m": 0.363,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       0.713,
+       -0.147,
+       1.024
+      ],
+      "tip_bearing_deg": -11.6,
+      "blade_bearing_deg": 40.1,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.016
+     },
+     "grip_max_m": 0.041,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 32.6,
+     "clips": [
+      "ax_attack_horizontal",
+      "ax_combo_2",
+      "ax_guard_idle"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.75,
+     "start": 1.333,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.019,
+     "hand_fwd_max_m": 0.369,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       0.713,
+       -0.147,
+       1.024
+      ],
+      "tip_bearing_deg": -11.6,
+      "blade_bearing_deg": 40.1,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 100,
+      "min": -0.01,
+      "max": 0.045
+     },
+     "grip_max_m": 0.041,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 32.6,
+     "clips": [
+      "ax_guard_idle",
+      "ax_combo_2"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.367,
+     "sim_windup_s": 0.37,
+     "tick_s": 0.4,
+     "hand_fwd_travel_m": 1.229,
+     "hand_fwd_max_m": 0.653,
+     "dmg": {
+      "tick": 24,
+      "t": 0.4,
+      "tip_fwd_left_up": [
+       1.065,
+       0.068,
+       1.338
+      ],
+      "tip_bearing_deg": 3.7,
+      "blade_bearing_deg": -13.1,
+      "blade_elev_deg": 3.8,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 100,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.015
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.8,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "dimachaerus": {
+   "id": "dimachaerus",
+   "weapon": "dimachaerus",
+   "shield": "none",
+   "cls": "dual_swords",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ax_attack_downward",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.292,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.332,
+     "hand_fwd_max_m": 0.734,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       1.236,
+       0.116,
+       1.048
+      ],
+      "tip_bearing_deg": 5.4,
+      "blade_bearing_deg": 3.5,
+      "blade_elev_deg": 10.5,
+      "clip_t": 0.867,
+      "clip_dmgT": 0.867
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 49,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.005
+     },
+     "grip_max_m": 0.051,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 31.4,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_downward"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.392,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.283,
+     "hand_fwd_max_m": 0.685,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       1.119,
+       0.163,
+       1.291
+      ],
+      "tip_bearing_deg": 8.3,
+      "blade_bearing_deg": -11.4,
+      "blade_elev_deg": 4.3,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 49,
+      "in_band_pct": 100,
+      "min": -0.01,
+      "max": 0.03
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.3,
+     "clips": [
+      "ax_attack_downward",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.006,
+      "max_m": 0.006,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.783,
+     "start": 1.333,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.052,
+     "hand_fwd_max_m": 0.392,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       0.79,
+       -0.122,
+       0.945
+      ],
+      "tip_bearing_deg": -8.8,
+      "blade_bearing_deg": 38.3,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 49,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.001
+     },
+     "grip_max_m": 0.051,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.8,
+     "clips": [
+      "ax_attack_horizontal",
+      "ax_combo_2"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#4",
+     "clip": "ax_attack_spin_low",
+     "side": "l2r",
+     "rate": 1.5,
+     "start": 0.425,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.227,
+     "hand_fwd_max_m": 0.665,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       1.133,
+       -0.077,
+       0.676
+      ],
+      "tip_bearing_deg": -3.9,
+      "blade_bearing_deg": 29,
+      "blade_elev_deg": -12.4,
+      "clip_t": 1,
+      "clip_dmgT": 1
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 64,
+      "in_band_pct": 85.9,
+      "min": -0.009,
+      "max": 0.104
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 28.8,
+     "clips": [
+      "ax_combo_2",
+      "ax_attack_spin_low",
+      "ax_guard_idle"
+     ],
+     "resteps": 5,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.043,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.783,
+     "start": 1.333,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.073,
+     "hand_fwd_max_m": 0.392,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       0.79,
+       -0.122,
+       0.945
+      ],
+      "tip_bearing_deg": -8.8,
+      "blade_bearing_deg": 38.3,
+      "blade_elev_deg": -7.2,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 64,
+      "in_band_pct": 100,
+      "min": -0.012,
+      "max": 0.036
+     },
+     "grip_max_m": 0.051,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 31.8,
+     "clips": [
+      "ax_guard_idle",
+      "ax_combo_2"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.088,
+      "max_m": 0.088,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.392,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 1.298,
+     "hand_fwd_max_m": 0.685,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       1.119,
+       0.163,
+       1.29
+      ],
+      "tip_bearing_deg": 8.3,
+      "blade_bearing_deg": -11.4,
+      "blade_elev_deg": 4.3,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 64,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.005
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 32.5,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.13,
+     "start": 0,
+     "sim_windup_s": 0.36,
+     "tick_s": 0.3833,
+     "hand_fwd_travel_m": 0.877,
+     "hand_fwd_max_m": 0.64,
+     "dmg": {
+      "tick": 23,
+      "t": 0.383,
+      "tip_fwd_left_up": [
+       1.222,
+       -0.222,
+       1.204
+      ],
+      "tip_bearing_deg": -10.3,
+      "blade_bearing_deg": 0.6,
+      "blade_elev_deg": 10.2,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 64,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.005
+     },
+     "grip_max_m": 0.051,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 38,
+     "clips": [
+      "ax_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 2,
+     "slide": {
+      "steps": 3,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    }
+   ]
+  },
+  "paegniarius": {
+   "id": "paegniarius",
+   "weapon": "rudis",
+   "shield": "none",
+   "cls": "rudis",
+   "rows": [
+    {
+     "dir": "high#1",
+     "clip": "ax_attack_downward",
+     "side": "overhead",
+     "rate": 1.5,
+     "start": 0.242,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.361,
+     "hand_fwd_max_m": 0.741,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.244,
+       0.056,
+       1.132
+      ],
+      "tip_bearing_deg": 2.6,
+      "blade_bearing_deg": -3.8,
+      "blade_elev_deg": 17.4,
+      "clip_t": 0.867,
+      "clip_dmgT": 0.867
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.004
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.06,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.1,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_downward"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 2,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#2",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.342,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.298,
+     "hand_fwd_max_m": 0.682,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.109,
+       0.05,
+       1.262
+      ],
+      "tip_bearing_deg": 2.6,
+      "blade_bearing_deg": -20.4,
+      "blade_elev_deg": 0.1,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 54,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.023
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.061,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.2,
+     "clips": [
+      "ax_attack_downward",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 2,
+      "median_m": 0.006,
+      "max_m": 0.006,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "high#3",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.72,
+     "start": 1.333,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.072,
+     "hand_fwd_max_m": 0.391,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.736,
+       -0.044,
+       0.983
+      ],
+      "tip_bearing_deg": -3.4,
+      "blade_bearing_deg": 48.2,
+      "blade_elev_deg": -5.7,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.011
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.059,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.3,
+     "clips": [
+      "ax_attack_horizontal",
+      "ax_combo_2",
+      "ax_guard_idle"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0.003,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "left",
+     "clip": "ax_combo_2",
+     "side": "l2r",
+     "rate": 0.72,
+     "start": 1.333,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.072,
+     "hand_fwd_max_m": 0.391,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       0.736,
+       -0.044,
+       0.983
+      ],
+      "tip_bearing_deg": -3.4,
+      "blade_bearing_deg": 48.2,
+      "blade_elev_deg": -5.7,
+      "clip_t": 1.633,
+      "clip_dmgT": 1.633
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.01,
+      "max": 0.034
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.059,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 30.8,
+     "clips": [
+      "ax_guard_idle",
+      "ax_combo_2"
+     ],
+     "resteps": 3,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.003,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "right",
+     "clip": "ax_attack_horizontal",
+     "side": "r2l",
+     "rate": 1.5,
+     "start": 0.342,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 1.302,
+     "hand_fwd_max_m": 0.682,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.109,
+       0.05,
+       1.262
+      ],
+      "tip_bearing_deg": 2.6,
+      "blade_bearing_deg": -20.4,
+      "blade_elev_deg": 0.1,
+      "clip_t": 0.967,
+      "clip_dmgT": 0.967
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.009
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.061,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.9,
+     "clips": [
+      "ax_guard_idle",
+      "ax_attack_horizontal"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     }
+    },
+    {
+     "dir": "thrust",
+     "clip": "thrust_1h_shield",
+     "side": "straight",
+     "rate": 1.039,
+     "start": 0,
+     "sim_windup_s": 0.39,
+     "tick_s": 0.4167,
+     "hand_fwd_travel_m": 0.878,
+     "hand_fwd_max_m": 0.651,
+     "dmg": {
+      "tick": 25,
+      "t": 0.417,
+      "tip_fwd_left_up": [
+       1.226,
+       -0.139,
+       1.284
+      ],
+      "tip_bearing_deg": -6.5,
+      "blade_bearing_deg": 8.8,
+      "blade_elev_deg": 16,
+      "clip_t": 0.433,
+      "clip_dmgT": 0.433
+     },
+     "cone_half_deg": 35.5,
+     "in_cone": true,
+     "clip_time_error_s": 0,
+     "events": [
+      "swing",
+      "hit"
+     ],
+     "feet": {
+      "n": 99,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.002
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.059,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 35.4,
+     "clips": [
+      "ax_guard_idle",
+      "thrust_1h_shield"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0.042,
+      "over_0_10": 0
+     }
+    }
+   ]
+  }
+ },
+ "loco": {
+  "murmillo": {
+   "id": "murmillo",
+   "cls": "sword_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": -0.005
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.063,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.6,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.49,
+     "clip_rate": 1.051,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.024
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.063,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 32.4,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.102,
+      "max_m": 0.503,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.176,
+     "clip_rate": 1.098,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.006
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.062,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.3,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.426,
+      "max_m": 0.544,
+      "over_0_10": 9
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.255,
+     "clip_rate": 1.221,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.008
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.062,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 44.1,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.396,
+      "max_m": 0.936,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.255,
+     "clip_rate": 1.081,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.006
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.063,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.006,
+      "max_m": 0.628,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 2.98,
+     "clip_rate": 0.762,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 80,
+      "min": -0.006,
+      "max": 0.116
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.062,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 37.3,
+     "clips": [
+      "ss_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 7,
+      "median_m": 0.011,
+      "max_m": 0.016,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.421,
+     "clip_rate": 1.002,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.024
+     },
+     "grip_max_m": 0.063,
+     "grip_min_m": 0.063,
+     "grip_to_palm_joint_centre_max_m": 0.036,
+     "finger_to_grip_axis_max_m": 0.025,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.6,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.093,
+      "max_m": 0.54,
+      "over_0_10": 6
+     },
+     "running": false
+    }
+   }
+  },
+  "secutor": {
+   "id": "secutor",
+   "cls": "sword_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": 0,
+      "max": 0.001
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.295,
+     "clip_rate": 0.888,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.018
+     },
+     "grip_max_m": 0.054,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 33,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.43,
+      "max_m": 0.595,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.023,
+     "clip_rate": 0.927,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.003
+     },
+     "grip_max_m": 0.054,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 36,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 5,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 9,
+      "median_m": 0.394,
+      "max_m": 0.526,
+      "over_0_10": 8
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.091,
+     "clip_rate": 1.032,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.005
+     },
+     "grip_max_m": 0.054,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 44.5,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 6,
+      "median_m": 0.348,
+      "max_m": 0.629,
+      "over_0_10": 5
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.091,
+     "clip_rate": 0.913,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.008
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43.6,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.005,
+      "max_m": 0.55,
+      "over_0_10": 2
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 2.591,
+     "clip_rate": 1.776,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.015
+     },
+     "grip_max_m": 0.054,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 32.8,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 11,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 18,
+      "median_m": 0.102,
+      "max_m": 0.965,
+      "over_0_10": 9
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.236,
+     "clip_rate": 0.847,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.017
+     },
+     "grip_max_m": 0.054,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.051,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 36.3,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 11,
+      "median_m": 0.084,
+      "max_m": 0.497,
+      "over_0_10": 5
+     },
+     "running": false
+    }
+   }
+  },
+  "provocator": {
+   "id": "provocator",
+   "cls": "sword_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": -0.004
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43.6,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.49,
+     "clip_rate": 1.065,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.021
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 34.8,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.067,
+      "max_m": 0.754,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.176,
+     "clip_rate": 1.113,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.003
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 37.4,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.198,
+      "max_m": 0.721,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.255,
+     "clip_rate": 1.238,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.003
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 45.9,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 7,
+      "median_m": 0.108,
+      "max_m": 0.392,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.255,
+     "clip_rate": 1.095,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.007
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 45.1,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.013,
+      "max_m": 0.529,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 2.98,
+     "clip_rate": 0.772,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 83.5,
+      "min": -0.007,
+      "max": 0.109
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 39.4,
+     "clips": [
+      "ss_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 7,
+      "median_m": 0.008,
+      "max_m": 0.015,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.421,
+     "clip_rate": 1.016,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.021
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.06,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 38.1,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.061,
+      "max_m": 0.652,
+      "over_0_10": 3
+     },
+     "running": false
+    }
+   }
+  },
+  "thraex": {
+   "id": "thraex",
+   "cls": "curved_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.002,
+      "max": 0
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.5,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.58,
+     "clip_rate": 1.087,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.02
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 32.7,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 14,
+      "median_m": 0.09,
+      "max_m": 0.636,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.248,
+     "clip_rate": 1.136,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.005
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.5,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 7,
+      "median_m": 0.188,
+      "max_m": 1.11,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.331,
+     "clip_rate": 1.263,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.007
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43.7,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.371,
+      "max_m": 0.861,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.331,
+     "clip_rate": 1.118,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.013
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42.9,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.009,
+      "max_m": 0.663,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.161,
+     "clip_rate": 0.788,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 86.5,
+      "min": -0.005,
+      "max": 0.111
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 37.5,
+     "clips": [
+      "ss_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.012,
+      "max_m": 0.012,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.507,
+     "clip_rate": 1.037,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.022
+     },
+     "grip_max_m": 0.045,
+     "grip_min_m": 0.045,
+     "grip_to_palm_joint_centre_max_m": 0.035,
+     "finger_to_grip_axis_max_m": 0.046,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.9,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.084,
+      "max_m": 0.525,
+      "over_0_10": 6
+     },
+     "running": false
+    }
+   }
+  },
+  "hoplomachus": {
+   "id": "hoplomachus",
+   "cls": "spear_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": -0.004
+     },
+     "grip_max_m": 0.068,
+     "grip_min_m": 0.067,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42.1,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.555,
+     "clip_rate": 1.08,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.021
+     },
+     "grip_max_m": 0.068,
+     "grip_min_m": 0.067,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 33.1,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.08,
+      "max_m": 0.629,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.227,
+     "clip_rate": 1.128,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.009,
+      "max": 0.004
+     },
+     "grip_max_m": 0.068,
+     "grip_min_m": 0.067,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 36,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 6,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.214,
+      "max_m": 0.446,
+      "over_0_10": 8
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.309,
+     "clip_rate": 1.255,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.002
+     },
+     "grip_max_m": 0.067,
+     "grip_min_m": 0.065,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 44.4,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.259,
+      "max_m": 0.581,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.309,
+     "clip_rate": 1.111,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.01
+     },
+     "grip_max_m": 0.067,
+     "grip_min_m": 0.065,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 43.5,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.008,
+      "max_m": 0.559,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.109,
+     "clip_rate": 0.783,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 81.5,
+      "min": -0.008,
+      "max": 0.115
+     },
+     "grip_max_m": 0.067,
+     "grip_min_m": 0.066,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 38.1,
+     "clips": [
+      "ss_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.005,
+      "max_m": 0.007,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.483,
+     "clip_rate": 1.031,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.021
+     },
+     "grip_max_m": 0.068,
+     "grip_min_m": 0.067,
+     "grip_to_palm_joint_centre_max_m": 0.052,
+     "finger_to_grip_axis_max_m": 0.073,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 36.3,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.057,
+      "max_m": 0.676,
+      "over_0_10": 6
+     },
+     "running": false
+    }
+   }
+  },
+  "eques": {
+   "id": "eques",
+   "cls": "spear_shield",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": -0.004
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 41.5,
+     "clips": [
+      "ss_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.628,
+     "clip_rate": 1.187,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.02
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 32.3,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 14,
+      "median_m": 0.087,
+      "max_m": 0.642,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.285,
+     "clip_rate": 1.239,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.012
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.3,
+     "clips": [
+      "ss_walk_back"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 6,
+      "median_m": 0.306,
+      "max_m": 3.843,
+      "over_0_10": 5
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.371,
+     "clip_rate": 1.379,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.012
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 44,
+     "clips": [
+      "ss_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 5,
+      "median_m": 0.275,
+      "max_m": 5.149,
+      "over_0_10": 4
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.371,
+     "clip_rate": 1.22,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.007,
+      "max": 0.019
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 42.7,
+     "clips": [
+      "ss_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.019,
+      "max_m": 0.681,
+      "over_0_10": 4
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.256,
+     "clip_rate": 0.86,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 84.5,
+      "min": -0.006,
+      "max": 0.1
+     },
+     "grip_max_m": 0.049,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 37.6,
+     "clips": [
+      "ss_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 9,
+      "median_m": 0.017,
+      "max_m": 0.088,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.553,
+     "clip_rate": 1.132,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.015
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.038,
+     "finger_to_grip_axis_max_m": 0.054,
+     "shield_swim_m": 0,
+     "min_bind_dist_deg": 35.6,
+     "clips": [
+      "ss_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 14,
+      "median_m": 0.07,
+      "max_m": 0.613,
+      "over_0_10": 6
+     },
+     "running": false
+    }
+   }
+  },
+  "retiarius": {
+   "id": "retiarius",
+   "cls": "trident_net",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": -0.003
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.8,
+     "clips": [
+      "guard_2h_polearm"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.783,
+     "clip_rate": 1.762,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.013,
+      "max": 0.01
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 43.5,
+     "clips": [
+      "guard_2h_polearm",
+      "gs_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 10,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 18,
+      "median_m": 0.03,
+      "max_m": 0.738,
+      "over_0_10": 8
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.408,
+     "clip_rate": 1.502,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.005
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.5,
+     "clips": [
+      "guard_2h_polearm",
+      "gs_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 9,
+      "median_m": 0.378,
+      "max_m": 4.656,
+      "over_0_10": 5
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.502,
+     "clip_rate": 1.399,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.009
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 44,
+     "clips": [
+      "guard_2h_polearm",
+      "gs_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 9,
+      "median_m": 0.631,
+      "max_m": 4.724,
+      "over_0_10": 5
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.502,
+     "clip_rate": 1.293,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.005,
+      "max": 0.011
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 43.3,
+     "clips": [
+      "guard_2h_polearm",
+      "gs_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.525,
+      "max_m": 0.715,
+      "over_0_10": 8
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.567,
+     "clip_rate": 0.895,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 93.5,
+      "min": -0.006,
+      "max": 0.064
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 46.5,
+     "clips": [
+      "gs_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 10,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.019,
+      "max_m": 0.023,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.701,
+     "clip_rate": 1.681,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.012,
+      "max": 0.008
+     },
+     "grip_max_m": 0.03,
+     "grip_min_m": 0.03,
+     "grip_to_palm_joint_centre_max_m": 0.028,
+     "finger_to_grip_axis_max_m": 0.027,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 45.1,
+     "clips": [
+      "guard_2h_polearm",
+      "gs_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 17,
+      "median_m": 0.026,
+      "max_m": 0.722,
+      "over_0_10": 8
+     },
+     "running": false
+    }
+   }
+  },
+  "minotaur": {
+   "id": "minotaur",
+   "cls": "boss_greatblade",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": -0.001
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37.6,
+     "clips": [
+      "gs_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.853,
+     "clip_rate": 1.62,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.024,
+      "max": 0.014
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 39.4,
+     "clips": [
+      "gs_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 16,
+      "median_m": 0.651,
+      "max_m": 0.756,
+      "over_0_10": 8
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.463,
+     "clip_rate": 1.381,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.019,
+      "max": 0.012
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 40.5,
+     "clips": [
+      "gs_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 5,
+      "median_m": 0.007,
+      "max_m": 5.502,
+      "over_0_10": 1
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.56,
+     "clip_rate": 1.286,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.014,
+      "max": 0.016
+     },
+     "grip_max_m": 0.052,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 39.5,
+     "clips": [
+      "gs_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 11,
+      "median_m": 0.565,
+      "max_m": 0.949,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.56,
+     "clip_rate": 1.189,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.013,
+      "max": 0.022
+     },
+     "grip_max_m": 0.052,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 40,
+     "clips": [
+      "gs_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.681,
+      "max_m": 0.72,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.705,
+     "clip_rate": 0.822,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 98.5,
+      "min": -0.018,
+      "max": 0.061
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.053,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 46,
+     "clips": [
+      "gs_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 9,
+      "median_m": 0.042,
+      "max_m": 0.049,
+      "over_0_10": 0
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.767,
+     "clip_rate": 1.545,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.023,
+      "max": 0.014
+     },
+     "grip_max_m": 0.053,
+     "grip_min_m": 0.052,
+     "grip_to_palm_joint_centre_max_m": 0.069,
+     "finger_to_grip_axis_max_m": 0.08,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.6,
+     "clips": [
+      "gs_walk_fwd"
+     ],
+     "resteps": 1,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 15,
+      "median_m": 0.01,
+      "max_m": 0.648,
+      "over_0_10": 7
+     },
+     "running": false
+    }
+   }
+  },
+  "crupellarius": {
+   "id": "crupellarius",
+   "cls": "onehand_heavy",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": 0.002,
+      "max": 0.005
+     },
+     "grip_max_m": 0.076,
+     "grip_min_m": 0.074,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 36.4,
+     "clips": [
+      "ax_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.438,
+     "clip_rate": 1.362,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.009
+     },
+     "grip_max_m": 0.077,
+     "grip_min_m": 0.075,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 38.7,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.017,
+      "max_m": 0.456,
+      "over_0_10": 4
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.135,
+     "clip_rate": 1.184,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.009
+     },
+     "grip_max_m": 0.077,
+     "grip_min_m": 0.075,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 40.7,
+     "clips": [
+      "ax_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.019,
+      "max_m": 0.449,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.211,
+     "clip_rate": 1.239,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.008,
+      "max": 0.008
+     },
+     "grip_max_m": 0.075,
+     "grip_min_m": 0.074,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.7,
+     "clips": [
+      "ax_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.112,
+      "max_m": 0.57,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.211,
+     "clip_rate": 1.098,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.008
+     },
+     "grip_max_m": 0.076,
+     "grip_min_m": 0.074,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.4,
+     "clips": [
+      "ax_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.016,
+      "max_m": 0.612,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 2.876,
+     "clip_rate": 1.122,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 98,
+      "min": -0.007,
+      "max": 0.053
+     },
+     "grip_max_m": 0.076,
+     "grip_min_m": 0.073,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.6,
+     "clips": [
+      "ax_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 10,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 15,
+      "median_m": 0.375,
+      "max_m": 0.737,
+      "over_0_10": 12
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.371,
+     "clip_rate": 1.299,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.009
+     },
+     "grip_max_m": 0.077,
+     "grip_min_m": 0.075,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.082,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.5,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 7,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 10,
+      "median_m": 0.016,
+      "max_m": 0.439,
+      "over_0_10": 3
+     },
+     "running": false
+    }
+   }
+  },
+  "scissor": {
+   "id": "scissor",
+   "cls": "arm_blade",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": 0.002,
+      "max": 0.003
+     },
+     "grip_max_m": 0.038,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37,
+     "clips": [
+      "ax_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.52,
+     "clip_rate": 1.635,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.001,
+      "max": 0.016
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 39.1,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 16,
+      "median_m": 0.02,
+      "max_m": 0.405,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.2,
+     "clip_rate": 1.421,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.007
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.039,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.3,
+     "clips": [
+      "ax_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 11,
+      "median_m": 0.038,
+      "max_m": 0.512,
+      "over_0_10": 3
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.28,
+     "clip_rate": 1.487,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.009
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 35.2,
+     "clips": [
+      "ax_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 10,
+      "median_m": 0,
+      "max_m": 0.001,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 11,
+      "median_m": 0.54,
+      "max_m": 0.782,
+      "over_0_10": 10
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.28,
+     "clip_rate": 1.318,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.011
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.9,
+     "clips": [
+      "ax_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 14,
+      "median_m": 0.018,
+      "max_m": 0.544,
+      "over_0_10": 6
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.04,
+     "clip_rate": 1.347,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.002,
+      "max": 0.037
+     },
+     "grip_max_m": 0.038,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 35,
+     "clips": [
+      "ax_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 4,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.1,
+      "max_m": 0.406,
+      "over_0_10": 7
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.45,
+     "clip_rate": 1.56,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.001,
+      "max": 0.017
+     },
+     "grip_max_m": 0.039,
+     "grip_min_m": 0.038,
+     "grip_to_palm_joint_centre_max_m": 0.043,
+     "finger_to_grip_axis_max_m": 0.074,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 41.9,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 10,
+      "median_m": 0,
+      "max_m": 0.003,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 16,
+      "median_m": 0.036,
+      "max_m": 0.443,
+      "over_0_10": 7
+     },
+     "running": false
+    }
+   }
+  },
+  "dimachaerus": {
+   "id": "dimachaerus",
+   "cls": "dual_swords",
+   "modes": {
+    "guard": {
+     "sim_speed_mps": 0,
+     "clip_rate": null,
+     "feet": {
+      "n": 150,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.049,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 34.8,
+     "clips": [
+      "ax_guard_idle"
+     ],
+     "resteps": 0,
+     "slide": null,
+     "slide_by_height": null,
+     "running": false
+    },
+    "walk_fwd": {
+     "sim_speed_mps": 1.727,
+     "clip_rate": 1.71,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.009
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 37.4,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.013,
+      "max_m": 0.556,
+      "over_0_10": 4
+     },
+     "running": false
+    },
+    "walk_back": {
+     "sim_speed_mps": 1.364,
+     "clip_rate": 1.486,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.002,
+      "max": 0.005
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 39.2,
+     "clips": [
+      "ax_walk_back"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 8,
+      "median_m": 0.015,
+      "max_m": 0.025,
+      "over_0_10": 0
+     },
+     "running": false
+    },
+    "strafe_left": {
+     "sim_speed_mps": 1.455,
+     "clip_rate": 1.555,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.006,
+      "max": 0.014
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.4,
+     "clips": [
+      "ax_strafe_left"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.133,
+      "max_m": 0.879,
+      "over_0_10": 7
+     },
+     "running": false
+    },
+    "strafe_right": {
+     "sim_speed_mps": 1.455,
+     "clip_rate": 1.378,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.009
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 32.4,
+     "clips": [
+      "ax_strafe_right"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 8,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 12,
+      "median_m": 0.013,
+      "max_m": 0.564,
+      "over_0_10": 4
+     },
+     "running": false
+    },
+    "run": {
+     "sim_speed_mps": 3.455,
+     "clip_rate": 1.408,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.004,
+      "max": 0.045
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 33.6,
+     "clips": [
+      "ax_run_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 3,
+      "median_m": 0,
+      "max_m": 0,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 18,
+      "median_m": 0.296,
+      "max_m": 0.753,
+      "over_0_10": 18
+     },
+     "running": true
+    },
+    "diag_fwd_left": {
+     "sim_speed_mps": 1.647,
+     "clip_rate": 1.631,
+     "feet": {
+      "n": 200,
+      "in_band_pct": 100,
+      "min": -0.003,
+      "max": 0.009
+     },
+     "grip_max_m": 0.05,
+     "grip_min_m": 0.05,
+     "grip_to_palm_joint_centre_max_m": 0.05,
+     "finger_to_grip_axis_max_m": 0.069,
+     "shield_swim_m": null,
+     "min_bind_dist_deg": 40.3,
+     "clips": [
+      "ax_walk_fwd"
+     ],
+     "resteps": 0,
+     "slide": {
+      "steps": 9,
+      "median_m": 0,
+      "max_m": 0.003,
+      "over_0_10": 0
+     },
+     "slide_by_height": {
+      "steps": 13,
+      "median_m": 0.01,
+      "max_m": 0.534,
+      "over_0_10": 4
+     },
+     "running": false
+    }
+   }
+  }
+ },
+ "death": {
+  "murmillo": {
+   "id": "murmillo",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.444,
+     "head_under_0_5_at_s": 1.583,
+     "head_end_m": 0.119,
+     "head_trace": [
+      [
+       0.5,
+       1.47
+      ],
+      [
+       1,
+       1.458
+      ],
+      [
+       1.5,
+       0.749
+      ],
+      [
+       2,
+       0.135
+      ],
+      [
+       2.5,
+       0.119
+      ],
+      [
+       3,
+       0.119
+      ],
+      [
+       3.5,
+       0.119
+      ],
+      [
+       4,
+       0.119
+      ],
+      [
+       4.5,
+       0.119
+      ],
+      [
+       5,
+       0.119
+      ]
+     ],
+     "lowest_vertex_m": -0.044,
+     "p0_5_m": -0.031,
+     "p5_m": -0.013,
+     "median_m": 0.09,
+     "lift_m": 0.005,
+     "stat": {
+      "lowest_vertex_raw": -0.049,
+      "p5_raw": -0.018,
+      "lift": 0.005,
+      "by_joint": "mixamorigRightFoot"
+     },
+     "max_head_step_m": 0.067,
+     "min_bind_dist_deg": 27.3,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.319,
+     "lowest_joint": [
+      "RightHand",
+      0.017
+     ],
+     "joints_y": {
+      "Hips": 0.143,
+      "Spine2": 0.12,
+      "Head": 0.119,
+      "LeftLeg": 0.208,
+      "RightLeg": 0.113,
+      "LeftToeBase": 0.177,
+      "RightToeBase": 0.047,
+      "LeftHand": 0.027,
+      "RightHand": 0.017
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.449,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.111,
+     "head_trace": [
+      [
+       0.5,
+       1.371
+      ],
+      [
+       1,
+       1.104
+      ],
+      [
+       1.5,
+       1.109
+      ],
+      [
+       2,
+       0.737
+      ],
+      [
+       2.5,
+       0.158
+      ],
+      [
+       3,
+       0.111
+      ],
+      [
+       3.5,
+       0.111
+      ],
+      [
+       4,
+       0.111
+      ],
+      [
+       4.5,
+       0.111
+      ],
+      [
+       5,
+       0.111
+      ]
+     ],
+     "lowest_vertex_m": -0.074,
+     "p0_5_m": -0.049,
+     "p5_m": -0.007,
+     "median_m": 0.114,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.074,
+      "p5_raw": -0.007,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.041,
+     "min_bind_dist_deg": 31.4,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.445,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.068
+     ],
+     "joints_y": {
+      "Hips": 0.151,
+      "Spine2": 0.146,
+      "Head": 0.111,
+      "LeftLeg": 0.078,
+      "RightLeg": 0.085,
+      "LeftToeBase": 0.068,
+      "RightToeBase": 0.077,
+      "LeftHand": 0.089,
+      "RightHand": 0.07
+     }
+    }
+   ]
+  },
+  "secutor": {
+   "id": "secutor",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.443,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.121,
+     "head_trace": [
+      [
+       0.5,
+       1.476
+      ],
+      [
+       1,
+       1.454
+      ],
+      [
+       1.5,
+       0.732
+      ],
+      [
+       2,
+       0.136
+      ],
+      [
+       2.5,
+       0.121
+      ],
+      [
+       3,
+       0.121
+      ],
+      [
+       3.5,
+       0.121
+      ],
+      [
+       4,
+       0.121
+      ],
+      [
+       4.5,
+       0.121
+      ],
+      [
+       5,
+       0.121
+      ]
+     ],
+     "lowest_vertex_m": -0.066,
+     "p0_5_m": -0.046,
+     "p5_m": -0.008,
+     "median_m": 0.105,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.063,
+      "p5_raw": -0.009,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.066,
+     "min_bind_dist_deg": 27.8,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.303,
+     "lowest_joint": [
+      "RightHand",
+      0.017
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.12,
+      "Head": 0.121,
+      "LeftLeg": 0.231,
+      "RightLeg": 0.134,
+      "LeftToeBase": 0.204,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.029,
+      "RightHand": 0.017
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.449,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.118,
+     "head_trace": [
+      [
+       0.5,
+       1.37
+      ],
+      [
+       1,
+       1.092
+      ],
+      [
+       1.5,
+       1.097
+      ],
+      [
+       2,
+       0.73
+      ],
+      [
+       2.5,
+       0.164
+      ],
+      [
+       3,
+       0.118
+      ],
+      [
+       3.5,
+       0.118
+      ],
+      [
+       4,
+       0.118
+      ],
+      [
+       4.5,
+       0.118
+      ],
+      [
+       5,
+       0.118
+      ]
+     ],
+     "lowest_vertex_m": -0.138,
+     "p0_5_m": -0.11,
+     "p5_m": -0.027,
+     "median_m": 0.11,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.138,
+      "p5_raw": -0.027,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.04,
+     "min_bind_dist_deg": 31,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.441,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.049
+     ],
+     "joints_y": {
+      "Hips": 0.155,
+      "Spine2": 0.15,
+      "Head": 0.118,
+      "LeftLeg": 0.059,
+      "RightLeg": 0.062,
+      "LeftToeBase": 0.049,
+      "RightToeBase": 0.052,
+      "LeftHand": 0.092,
+      "RightHand": 0.073
+     }
+    }
+   ]
+  },
+  "provocator": {
+   "id": "provocator",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.429,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.121,
+     "head_trace": [
+      [
+       0.5,
+       1.462
+      ],
+      [
+       1,
+       1.441
+      ],
+      [
+       1.5,
+       0.736
+      ],
+      [
+       2,
+       0.135
+      ],
+      [
+       2.5,
+       0.121
+      ],
+      [
+       3,
+       0.121
+      ],
+      [
+       3.5,
+       0.121
+      ],
+      [
+       4,
+       0.121
+      ],
+      [
+       4.5,
+       0.121
+      ],
+      [
+       5,
+       0.121
+      ]
+     ],
+     "lowest_vertex_m": -0.065,
+     "p0_5_m": -0.046,
+     "p5_m": -0.011,
+     "median_m": 0.114,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.062,
+      "p5_raw": -0.011,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.067,
+     "min_bind_dist_deg": 29.4,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.288,
+     "lowest_joint": [
+      "RightHand",
+      0.009
+     ],
+     "joints_y": {
+      "Hips": 0.136,
+      "Spine2": 0.116,
+      "Head": 0.121,
+      "LeftLeg": 0.237,
+      "RightLeg": 0.143,
+      "LeftToeBase": 0.216,
+      "RightToeBase": 0.081,
+      "LeftHand": 0.022,
+      "RightHand": 0.009
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.436,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.117,
+     "head_trace": [
+      [
+       0.5,
+       1.361
+      ],
+      [
+       1,
+       1.099
+      ],
+      [
+       1.5,
+       1.105
+      ],
+      [
+       2,
+       0.733
+      ],
+      [
+       2.5,
+       0.162
+      ],
+      [
+       3,
+       0.117
+      ],
+      [
+       3.5,
+       0.117
+      ],
+      [
+       4,
+       0.117
+      ],
+      [
+       4.5,
+       0.117
+      ],
+      [
+       5,
+       0.117
+      ]
+     ],
+     "lowest_vertex_m": -0.118,
+     "p0_5_m": -0.085,
+     "p5_m": -0.024,
+     "median_m": 0.093,
+     "lift_m": 0.009,
+     "stat": {
+      "lowest_vertex_raw": -0.128,
+      "p5_raw": -0.034,
+      "lift": 0.009,
+      "by_joint": "mixamorigLeftLeg"
+     },
+     "max_head_step_m": 0.04,
+     "min_bind_dist_deg": 32.4,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.446,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.04
+     ],
+     "joints_y": {
+      "Hips": 0.158,
+      "Spine2": 0.15,
+      "Head": 0.117,
+      "LeftLeg": 0.049,
+      "RightLeg": 0.053,
+      "LeftToeBase": 0.04,
+      "RightToeBase": 0.044,
+      "LeftHand": 0.093,
+      "RightHand": 0.077
+     }
+    }
+   ]
+  },
+  "thraex": {
+   "id": "thraex",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.389,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.122,
+     "head_trace": [
+      [
+       0.5,
+       1.424
+      ],
+      [
+       1,
+       1.4
+      ],
+      [
+       1.5,
+       0.691
+      ],
+      [
+       2,
+       0.134
+      ],
+      [
+       2.5,
+       0.122
+      ],
+      [
+       3,
+       0.122
+      ],
+      [
+       3.5,
+       0.122
+      ],
+      [
+       4,
+       0.122
+      ],
+      [
+       4.5,
+       0.122
+      ],
+      [
+       5,
+       0.122
+      ]
+     ],
+     "lowest_vertex_m": -0.055,
+     "p0_5_m": -0.031,
+     "p5_m": 0.002,
+     "median_m": 0.136,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.054,
+      "p5_raw": 0.001,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.064,
+     "min_bind_dist_deg": 27.1,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.32,
+     "lowest_joint": [
+      "RightHand",
+      0.023
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.125,
+      "Head": 0.122,
+      "LeftLeg": 0.253,
+      "RightLeg": 0.157,
+      "LeftToeBase": 0.231,
+      "RightToeBase": 0.093,
+      "LeftHand": 0.034,
+      "RightHand": 0.023
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.397,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.143,
+     "head_trace": [
+      [
+       0.5,
+       1.33
+      ],
+      [
+       1,
+       1.05
+      ],
+      [
+       1.5,
+       1.062
+      ],
+      [
+       2,
+       0.712
+      ],
+      [
+       2.5,
+       0.184
+      ],
+      [
+       3,
+       0.143
+      ],
+      [
+       3.5,
+       0.143
+      ],
+      [
+       4,
+       0.143
+      ],
+      [
+       4.5,
+       0.143
+      ],
+      [
+       5,
+       0.143
+      ]
+     ],
+     "lowest_vertex_m": -0.138,
+     "p0_5_m": -0.112,
+     "p5_m": -0.037,
+     "median_m": 0.087,
+     "lift_m": 0.012,
+     "stat": {
+      "lowest_vertex_raw": -0.15,
+      "p5_raw": -0.049,
+      "lift": 0.012,
+      "by_joint": "mixamorigRightLeg"
+     },
+     "max_head_step_m": 0.036,
+     "min_bind_dist_deg": 30.8,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.477,
+     "lowest_joint": [
+      "RightToeBase",
+      0.038
+     ],
+     "joints_y": {
+      "Hips": 0.166,
+      "Spine2": 0.157,
+      "Head": 0.143,
+      "LeftLeg": 0.049,
+      "RightLeg": 0.048,
+      "LeftToeBase": 0.038,
+      "RightToeBase": 0.038,
+      "LeftHand": 0.103,
+      "RightHand": 0.085
+     }
+    }
+   ]
+  },
+  "hoplomachus": {
+   "id": "hoplomachus",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.401,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.118,
+     "head_trace": [
+      [
+       0.5,
+       1.431
+      ],
+      [
+       1,
+       1.416
+      ],
+      [
+       1.5,
+       0.714
+      ],
+      [
+       2,
+       0.133
+      ],
+      [
+       2.5,
+       0.118
+      ],
+      [
+       3,
+       0.118
+      ],
+      [
+       3.5,
+       0.118
+      ],
+      [
+       4,
+       0.118
+      ],
+      [
+       4.5,
+       0.118
+      ],
+      [
+       5,
+       0.118
+      ]
+     ],
+     "lowest_vertex_m": -0.052,
+     "p0_5_m": -0.035,
+     "p5_m": 0.001,
+     "median_m": 0.108,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.052,
+      "p5_raw": 0.001,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.064,
+     "min_bind_dist_deg": 28.1,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.314,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.14,
+      "Spine2": 0.119,
+      "Head": 0.118,
+      "LeftLeg": 0.23,
+      "RightLeg": 0.133,
+      "LeftToeBase": 0.202,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.029,
+      "RightHand": 0.02
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.408,
+     "head_under_0_5_at_s": 2.167,
+     "head_end_m": 0.116,
+     "head_trace": [
+      [
+       0.5,
+       1.332
+      ],
+      [
+       1,
+       1.06
+      ],
+      [
+       1.5,
+       1.068
+      ],
+      [
+       2,
+       0.712
+      ],
+      [
+       2.5,
+       0.162
+      ],
+      [
+       3,
+       0.116
+      ],
+      [
+       3.5,
+       0.116
+      ],
+      [
+       4,
+       0.116
+      ],
+      [
+       4.5,
+       0.116
+      ],
+      [
+       5,
+       0.116
+      ]
+     ],
+     "lowest_vertex_m": -0.106,
+     "p0_5_m": -0.069,
+     "p5_m": -0.017,
+     "median_m": 0.089,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.105,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.039,
+     "min_bind_dist_deg": 31.1,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.44,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.044
+     ],
+     "joints_y": {
+      "Hips": 0.153,
+      "Spine2": 0.148,
+      "Head": 0.116,
+      "LeftLeg": 0.054,
+      "RightLeg": 0.058,
+      "LeftToeBase": 0.044,
+      "RightToeBase": 0.05,
+      "LeftHand": 0.092,
+      "RightHand": 0.07
+     }
+    }
+   ]
+  },
+  "eques": {
+   "id": "eques",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.407,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.114,
+     "head_trace": [
+      [
+       0.5,
+       1.436
+      ],
+      [
+       1,
+       1.418
+      ],
+      [
+       1.5,
+       0.727
+      ],
+      [
+       2,
+       0.129
+      ],
+      [
+       2.5,
+       0.114
+      ],
+      [
+       3,
+       0.114
+      ],
+      [
+       3.5,
+       0.114
+      ],
+      [
+       4,
+       0.114
+      ],
+      [
+       4.5,
+       0.114
+      ],
+      [
+       5,
+       0.114
+      ]
+     ],
+     "lowest_vertex_m": -0.055,
+     "p0_5_m": -0.039,
+     "p5_m": 0.004,
+     "median_m": 0.118,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.055,
+      "p5_raw": 0.003,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.066,
+     "min_bind_dist_deg": 27.5,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.301,
+     "lowest_joint": [
+      "RightHand",
+      0.014
+     ],
+     "joints_y": {
+      "Hips": 0.134,
+      "Spine2": 0.112,
+      "Head": 0.114,
+      "LeftLeg": 0.212,
+      "RightLeg": 0.123,
+      "LeftToeBase": 0.17,
+      "RightToeBase": 0.054,
+      "LeftHand": 0.019,
+      "RightHand": 0.014
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.409,
+     "head_under_0_5_at_s": 2.167,
+     "head_end_m": 0.103,
+     "head_trace": [
+      [
+       0.5,
+       1.335
+      ],
+      [
+       1,
+       1.076
+      ],
+      [
+       1.5,
+       1.079
+      ],
+      [
+       2,
+       0.714
+      ],
+      [
+       2.5,
+       0.149
+      ],
+      [
+       3,
+       0.103
+      ],
+      [
+       3.5,
+       0.103
+      ],
+      [
+       4,
+       0.103
+      ],
+      [
+       4.5,
+       0.103
+      ],
+      [
+       5,
+       0.103
+      ]
+     ],
+     "lowest_vertex_m": -0.085,
+     "p0_5_m": -0.064,
+     "p5_m": -0.02,
+     "median_m": 0.089,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.085,
+      "p5_raw": -0.02,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.04,
+     "min_bind_dist_deg": 30.9,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.446,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.059
+     ],
+     "joints_y": {
+      "Hips": 0.146,
+      "Spine2": 0.14,
+      "Head": 0.103,
+      "LeftLeg": 0.068,
+      "RightLeg": 0.065,
+      "LeftToeBase": 0.059,
+      "RightToeBase": 0.059,
+      "LeftHand": 0.093,
+      "RightHand": 0.069
+     }
+    }
+   ]
+  },
+  "retiarius": {
+   "id": "retiarius",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "gs_death_back",
+     "stand_head_m": 1.449,
+     "head_under_0_5_at_s": 1.533,
+     "head_end_m": 0.165,
+     "head_trace": [
+      [
+       0.5,
+       0.964
+      ],
+      [
+       1,
+       1.054
+      ],
+      [
+       1.5,
+       0.564
+      ],
+      [
+       2,
+       0.155
+      ],
+      [
+       2.5,
+       0.165
+      ],
+      [
+       3,
+       0.165
+      ],
+      [
+       3.5,
+       0.165
+      ],
+      [
+       4,
+       0.165
+      ],
+      [
+       4.5,
+       0.165
+      ],
+      [
+       5,
+       0.165
+      ]
+     ],
+     "lowest_vertex_m": -0.082,
+     "p0_5_m": -0.04,
+     "p5_m": 0.006,
+     "median_m": 0.116,
+     "lift_m": 0.054,
+     "stat": {
+      "lowest_vertex_raw": -0.135,
+      "p5_raw": -0.048,
+      "lift": 0.054,
+      "by_joint": "mixamorigRightForeArm"
+     },
+     "max_head_step_m": 0.057,
+     "min_bind_dist_deg": 35,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0
+     ],
+     "joints_y": {
+      "Hips": 0.172,
+      "Spine2": 0.155,
+      "Head": 0.165,
+      "LeftLeg": 0.121,
+      "RightLeg": 0.457,
+      "LeftToeBase": 0.157,
+      "RightToeBase": 0.056,
+      "LeftHand": 0.039,
+      "RightHand": 0.021
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "gs_death_fwd",
+     "stand_head_m": 1.444,
+     "head_under_0_5_at_s": 1.5,
+     "head_end_m": 0.161,
+     "head_trace": [
+      [
+       0.5,
+       1.31
+      ],
+      [
+       1,
+       0.921
+      ],
+      [
+       1.5,
+       0.48
+      ],
+      [
+       2,
+       0.138
+      ],
+      [
+       2.5,
+       0.161
+      ],
+      [
+       3,
+       0.161
+      ],
+      [
+       3.5,
+       0.161
+      ],
+      [
+       4,
+       0.161
+      ],
+      [
+       4.5,
+       0.161
+      ],
+      [
+       5,
+       0.161
+      ]
+     ],
+     "lowest_vertex_m": -0.05,
+     "p0_5_m": -0.035,
+     "p5_m": 0,
+     "median_m": 0.097,
+     "lift_m": 0.009,
+     "stat": {
+      "lowest_vertex_raw": -0.058,
+      "p5_raw": -0.008,
+      "lift": 0.009,
+      "by_joint": "mixamorigLeftArm"
+     },
+     "max_head_step_m": 0.029,
+     "min_bind_dist_deg": 36.1,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "LeftArm",
+      0.038
+     ],
+     "joints_y": {
+      "Hips": 0.187,
+      "Spine2": 0.15,
+      "Head": 0.161,
+      "LeftLeg": 0.096,
+      "RightLeg": 0.415,
+      "LeftToeBase": 0.085,
+      "RightToeBase": 0.048,
+      "LeftHand": 0.04,
+      "RightHand": 0.145
+     }
+    }
+   ]
+  },
+  "minotaur": {
+   "id": "minotaur",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "gs_death_back",
+     "stand_head_m": 1.907,
+     "head_under_0_5_at_s": 1.683,
+     "head_end_m": 0.464,
+     "head_trace": [
+      [
+       0.5,
+       1.088
+      ],
+      [
+       1,
+       1.381
+      ],
+      [
+       1.5,
+       0.985
+      ],
+      [
+       2,
+       0.453
+      ],
+      [
+       2.5,
+       0.464
+      ],
+      [
+       3,
+       0.464
+      ],
+      [
+       3.5,
+       0.464
+      ],
+      [
+       4,
+       0.464
+      ],
+      [
+       4.5,
+       0.464
+      ],
+      [
+       5,
+       0.464
+      ]
+     ],
+     "lowest_vertex_m": -0.217,
+     "p0_5_m": -0.139,
+     "p5_m": -0.07,
+     "median_m": 0.267,
+     "lift_m": 0.24,
+     "stat": {
+      "lowest_vertex_raw": -0.456,
+      "p5_raw": -0.311,
+      "lift": 0.24,
+      "by_joint": "mixamorigRightForeArm"
+     },
+     "max_head_step_m": 0.077,
+     "min_bind_dist_deg": 33.6,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0.121
+     ],
+     "joints_y": {
+      "Hips": 0.373,
+      "Spine2": 0.349,
+      "Head": 0.464,
+      "LeftLeg": 0.272,
+      "RightLeg": 0.744,
+      "LeftToeBase": 0.327,
+      "RightToeBase": 0.318,
+      "LeftHand": 0.129,
+      "RightHand": 0.152
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "gs_death_back",
+     "stand_head_m": 1.911,
+     "head_under_0_5_at_s": 1.683,
+     "head_end_m": 0.464,
+     "head_trace": [
+      [
+       0.5,
+       1.088
+      ],
+      [
+       1,
+       1.381
+      ],
+      [
+       1.5,
+       0.985
+      ],
+      [
+       2,
+       0.453
+      ],
+      [
+       2.5,
+       0.464
+      ],
+      [
+       3,
+       0.464
+      ],
+      [
+       3.5,
+       0.464
+      ],
+      [
+       4,
+       0.464
+      ],
+      [
+       4.5,
+       0.464
+      ],
+      [
+       5,
+       0.464
+      ]
+     ],
+     "lowest_vertex_m": -0.217,
+     "p0_5_m": -0.139,
+     "p5_m": -0.07,
+     "median_m": 0.267,
+     "lift_m": 0.24,
+     "stat": {
+      "lowest_vertex_raw": -0.456,
+      "p5_raw": -0.311,
+      "lift": 0.24,
+      "by_joint": "mixamorigRightForeArm"
+     },
+     "max_head_step_m": 0.077,
+     "min_bind_dist_deg": 33.6,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightForeArm",
+      0.121
+     ],
+     "joints_y": {
+      "Hips": 0.373,
+      "Spine2": 0.349,
+      "Head": 0.464,
+      "LeftLeg": 0.272,
+      "RightLeg": 0.744,
+      "LeftToeBase": 0.327,
+      "RightToeBase": 0.318,
+      "LeftHand": 0.129,
+      "RightHand": 0.152
+     }
+    }
+   ]
+  },
+  "crupellarius": {
+   "id": "crupellarius",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.511,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.126,
+     "head_trace": [
+      [
+       0.5,
+       1.525
+      ],
+      [
+       1,
+       1.496
+      ],
+      [
+       1.5,
+       0.744
+      ],
+      [
+       2,
+       0.139
+      ],
+      [
+       2.5,
+       0.126
+      ],
+      [
+       3,
+       0.126
+      ],
+      [
+       3.5,
+       0.126
+      ],
+      [
+       4,
+       0.126
+      ],
+      [
+       4.5,
+       0.126
+      ],
+      [
+       5,
+       0.126
+      ]
+     ],
+     "lowest_vertex_m": -0.068,
+     "p0_5_m": -0.044,
+     "p5_m": -0.017,
+     "median_m": 0.13,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.064,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.068,
+     "min_bind_dist_deg": 28.3,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.302,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.148,
+      "Spine2": 0.124,
+      "Head": 0.126,
+      "LeftLeg": 0.243,
+      "RightLeg": 0.144,
+      "LeftToeBase": 0.23,
+      "RightToeBase": 0.077,
+      "LeftHand": 0.031,
+      "RightHand": 0.02
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.554,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.132,
+     "head_trace": [
+      [
+       0.5,
+       1.414
+      ],
+      [
+       1,
+       1.121
+      ],
+      [
+       1.5,
+       1.127
+      ],
+      [
+       2,
+       0.75
+      ],
+      [
+       2.5,
+       0.177
+      ],
+      [
+       3,
+       0.132
+      ],
+      [
+       3.5,
+       0.132
+      ],
+      [
+       4,
+       0.132
+      ],
+      [
+       4.5,
+       0.132
+      ],
+      [
+       5,
+       0.132
+      ]
+     ],
+     "lowest_vertex_m": -0.092,
+     "p0_5_m": -0.077,
+     "p5_m": -0.017,
+     "median_m": 0.085,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.092,
+      "p5_raw": -0.017,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.04,
+     "min_bind_dist_deg": 30.9,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.432,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.047
+     ],
+     "joints_y": {
+      "Hips": 0.161,
+      "Spine2": 0.156,
+      "Head": 0.132,
+      "LeftLeg": 0.059,
+      "RightLeg": 0.06,
+      "LeftToeBase": 0.047,
+      "RightToeBase": 0.048,
+      "LeftHand": 0.092,
+      "RightHand": 0.071
+     }
+    }
+   ]
+  },
+  "scissor": {
+   "id": "scissor",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.493,
+     "head_under_0_5_at_s": 1.583,
+     "head_end_m": 0.116,
+     "head_trace": [
+      [
+       0.5,
+       1.493
+      ],
+      [
+       1,
+       1.486
+      ],
+      [
+       1.5,
+       0.786
+      ],
+      [
+       2,
+       0.131
+      ],
+      [
+       2.5,
+       0.116
+      ],
+      [
+       3,
+       0.116
+      ],
+      [
+       3.5,
+       0.116
+      ],
+      [
+       4,
+       0.116
+      ],
+      [
+       4.5,
+       0.116
+      ],
+      [
+       5,
+       0.116
+      ]
+     ],
+     "lowest_vertex_m": -0.078,
+     "p0_5_m": -0.059,
+     "p5_m": -0.032,
+     "median_m": 0.096,
+     "lift_m": 0.013,
+     "stat": {
+      "lowest_vertex_raw": -0.089,
+      "p5_raw": -0.045,
+      "lift": 0.013,
+      "by_joint": "mixamorigLeftArm"
+     },
+     "max_head_step_m": 0.075,
+     "min_bind_dist_deg": 29,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.292,
+     "lowest_joint": [
+      "RightHand",
+      0.018
+     ],
+     "joints_y": {
+      "Hips": 0.143,
+      "Spine2": 0.117,
+      "Head": 0.116,
+      "LeftLeg": 0.214,
+      "RightLeg": 0.121,
+      "LeftToeBase": 0.203,
+      "RightToeBase": 0.067,
+      "LeftHand": 0.021,
+      "RightHand": 0.018
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.523,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.103,
+     "head_trace": [
+      [
+       0.5,
+       1.402
+      ],
+      [
+       1,
+       1.151
+      ],
+      [
+       1.5,
+       1.153
+      ],
+      [
+       2,
+       0.762
+      ],
+      [
+       2.5,
+       0.15
+      ],
+      [
+       3,
+       0.103
+      ],
+      [
+       3.5,
+       0.103
+      ],
+      [
+       4,
+       0.103
+      ],
+      [
+       4.5,
+       0.103
+      ],
+      [
+       5,
+       0.103
+      ]
+     ],
+     "lowest_vertex_m": -0.114,
+     "p0_5_m": -0.077,
+     "p5_m": -0.014,
+     "median_m": 0.088,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.113,
+      "p5_raw": -0.014,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.043,
+     "min_bind_dist_deg": 31.4,
+     "helmet_low_m": 0.004,
+     "helmet_off_head_m": 0.435,
+     "lowest_joint": [
+      "RightToeBase",
+      0.057
+     ],
+     "joints_y": {
+      "Hips": 0.142,
+      "Spine2": 0.135,
+      "Head": 0.103,
+      "LeftLeg": 0.067,
+      "RightLeg": 0.068,
+      "LeftToeBase": 0.057,
+      "RightToeBase": 0.057,
+      "LeftHand": 0.086,
+      "RightHand": 0.064
+     }
+    }
+   ]
+  },
+  "dimachaerus": {
+   "id": "dimachaerus",
+   "runs": [
+    {
+     "from": "front",
+     "clip": "ss_death_back",
+     "stand_head_m": 1.452,
+     "head_under_0_5_at_s": 1.567,
+     "head_end_m": 0.117,
+     "head_trace": [
+      [
+       0.5,
+       1.456
+      ],
+      [
+       1,
+       1.436
+      ],
+      [
+       1.5,
+       0.724
+      ],
+      [
+       2,
+       0.132
+      ],
+      [
+       2.5,
+       0.117
+      ],
+      [
+       3,
+       0.117
+      ],
+      [
+       3.5,
+       0.117
+      ],
+      [
+       4,
+       0.117
+      ],
+      [
+       4.5,
+       0.117
+      ],
+      [
+       5,
+       0.117
+      ]
+     ],
+     "lowest_vertex_m": -0.045,
+     "p0_5_m": -0.028,
+     "p5_m": -0.002,
+     "median_m": 0.108,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.044,
+      "p5_raw": -0.001,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.064,
+     "min_bind_dist_deg": 27.4,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "RightHand",
+      0.02
+     ],
+     "joints_y": {
+      "Hips": 0.141,
+      "Spine2": 0.123,
+      "Head": 0.117,
+      "LeftLeg": 0.226,
+      "RightLeg": 0.139,
+      "LeftToeBase": 0.205,
+      "RightToeBase": 0.071,
+      "LeftHand": 0.031,
+      "RightHand": 0.02
+     }
+    },
+    {
+     "from": "behind",
+     "clip": "ss_death_fwd",
+     "stand_head_m": 1.491,
+     "head_under_0_5_at_s": 2.183,
+     "head_end_m": 0.113,
+     "head_trace": [
+      [
+       0.5,
+       1.355
+      ],
+      [
+       1,
+       1.074
+      ],
+      [
+       1.5,
+       1.076
+      ],
+      [
+       2,
+       0.717
+      ],
+      [
+       2.5,
+       0.16
+      ],
+      [
+       3,
+       0.113
+      ],
+      [
+       3.5,
+       0.113
+      ],
+      [
+       4,
+       0.113
+      ],
+      [
+       4.5,
+       0.113
+      ],
+      [
+       5,
+       0.113
+      ]
+     ],
+     "lowest_vertex_m": -0.09,
+     "p0_5_m": -0.058,
+     "p5_m": -0.007,
+     "median_m": 0.071,
+     "lift_m": 0,
+     "stat": {
+      "lowest_vertex_raw": -0.09,
+      "p5_raw": -0.008,
+      "lift": 0,
+      "by_joint": null
+     },
+     "max_head_step_m": 0.04,
+     "min_bind_dist_deg": 29.6,
+     "helmet_low_m": null,
+     "helmet_off_head_m": null,
+     "lowest_joint": [
+      "LeftToeBase",
+      0.046
+     ],
+     "joints_y": {
+      "Hips": 0.154,
+      "Spine2": 0.147,
+      "Head": 0.113,
+      "LeftLeg": 0.058,
+      "RightLeg": 0.059,
+      "LeftToeBase": 0.046,
+      "RightToeBase": 0.047,
+      "LeftHand": 0.09,
+      "RightHand": 0.07
+     }
+    }
+   ]
+  }
+ },
+ "reactions": {
+  "murmillo": {
+   "id": "murmillo",
+   "cls": "sword_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 42.2,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.6
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.6,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.2
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 34
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.2
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 37.9
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 35.2
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 33.8
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.367"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "secutor": {
+   "id": "secutor",
+   "cls": "sword_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 42.6,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 42
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 42,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.5
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 34
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.5
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 38.2
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 35.5
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 33.9
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.367"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "provocator": {
+   "id": "provocator",
+   "cls": "sword_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 44.2,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 43.6
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 43.6,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 36.5
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.6
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 36.5
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 39.7
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 36.5
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 35.5
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.367"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "thraex": {
+   "id": "thraex",
+   "cls": "curved_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 42.1,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.5
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.5,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 34.6
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 33.5
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 34.6
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 37.5
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 34.6
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 33.4
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "clash@1.183"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack",
+     "stagger"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": false
+   }
+  },
+  "hoplomachus": {
+   "id": "hoplomachus",
+   "cls": "spear_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 42.7,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 42.1
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 42.1,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.3
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 34.2
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.3
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 38.4
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 35.3
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 34.1
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.55"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "eques": {
+   "id": "eques",
+   "cls": "spear_shield",
+   "block": {
+    "clips": [
+     "raise:ss_block_raise:U",
+     "ss_guard_idle",
+     "ss_block_raise",
+     "ss_block_hold",
+     "blockhit:ss_block_hit:U",
+     "ss_block_hit"
+    ],
+    "min_bind_dist_deg": 42.1,
+    "events": [
+     "swing",
+     "block"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:ss_block_lower:U",
+     "ss_guard_idle",
+     "ss_block_hold",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.5
+   },
+   "parry": {
+    "clips": [
+     "ss_guard_idle",
+     "raise:ss_block_raise:U",
+     "ss_block_raise",
+     "ss_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:ss_block_lower:U",
+     "ss_block_lower"
+    ],
+    "min_bind_dist_deg": 41.5,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.1
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 33.6
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 35.1
+    },
+    "front_thrust": {
+     "reaction": "hit:ss_hit_heavy:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 37.8
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 35.1
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 33.4
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.55"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "retiarius": {
+   "id": "retiarius",
+   "cls": "trident_net",
+   "block": {
+    "clips": [
+     "guard_2h_polearm",
+     "hit:hit_from_left:UL",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 42.2,
+    "events": [
+     "swing",
+     "hit"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "guard_2h_polearm",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 41.8
+   },
+   "parry": {
+    "clips": [
+     "guard_2h_polearm",
+     "parry:parry_beat:U",
+     "parry_beat"
+    ],
+    "min_bind_dist_deg": 40.8,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left_2h:UL",
+    "right": "dodge:step_right_2h:UL",
+    "back": "dodge:step_back_2h:UL",
+    "in": "dodge:step_in_2h:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 41.8
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 41.8
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 41.8
+    },
+    "front_thrust": {
+     "reaction": "hit:gs_hit_gut:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 41.7
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 41.8
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 41.8
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.733"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "minotaur": {
+   "id": "minotaur",
+   "cls": "boss_greatblade",
+   "block": {
+    "clips": [
+     "raise:gs_block_raise:U",
+     "gs_guard_idle",
+     "gs_block_raise",
+     "gs_block_hold",
+     "hit:hit_from_left:UL",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 36.2,
+    "events": [
+     "swing",
+     "hit"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "lower:gs_block_lower:U",
+     "gs_guard_idle",
+     "gs_block_hold",
+     "hit_from_left",
+     "gs_block_lower"
+    ],
+    "min_bind_dist_deg": 37.6
+   },
+   "parry": {
+    "clips": [
+     "gs_guard_idle",
+     "raise:gs_block_raise:U",
+     "gs_block_raise",
+     "gs_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat",
+     "lower:gs_block_lower:U",
+     "gs_block_lower"
+    ],
+    "min_bind_dist_deg": 37.6,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left:UL",
+    "right": "dodge:step_right:UL",
+    "back": "dodge:step_back:UL",
+    "in": "dodge:step_in:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 36.2
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 37.6
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 36.2
+    },
+    "front_thrust": {
+     "reaction": "hit:gs_hit_gut:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 37.4
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 36.2
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 37.6
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.633"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "crupellarius": {
+   "id": "crupellarius",
+   "cls": "onehand_heavy",
+   "block": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit:hit_from_left:UL",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 36.9,
+    "events": [
+     "swing",
+     "hit"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 36.4
+   },
+   "parry": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat"
+    ],
+    "min_bind_dist_deg": 36.4,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left_1h:UL",
+    "right": "dodge:step_right_1h:UL",
+    "back": "dodge:step_back_1h:UL",
+    "in": "dodge:step_in_1h:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 36.4
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 36.4
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 36.4
+    },
+    "front_thrust": {
+     "reaction": "hit:hit_gut:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 36.5
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 36.4
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 36.4
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "hit>benchB@1.367"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": true
+   }
+  },
+  "scissor": {
+   "id": "scissor",
+   "cls": "arm_blade",
+   "block": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit:hit_from_left:UL",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 37.5,
+    "events": [
+     "swing",
+     "hit"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 37
+   },
+   "parry": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat"
+    ],
+    "min_bind_dist_deg": 37,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left_1h:UL",
+    "right": "dodge:step_right_1h:UL",
+    "back": "dodge:step_back_1h:UL",
+    "in": "dodge:step_in_1h:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 37
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 37
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 18.7,
+     "min_bind_dist_deg": 37
+    },
+    "front_thrust": {
+     "reaction": "hit:hit_gut:UL",
+     "heavy": true,
+     "dmg": 32.3,
+     "min_bind_dist_deg": 37
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 37
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": false,
+     "dmg": 23.4,
+     "min_bind_dist_deg": 37
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "clash@1.183"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack",
+     "stagger"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": false
+   }
+  },
+  "dimachaerus": {
+   "id": "dimachaerus",
+   "cls": "dual_swords",
+   "block": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit:hit_from_left:UL",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 34.9,
+    "events": [
+     "swing",
+     "hit"
+    ]
+   },
+   "block_release": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "hit_from_left"
+    ],
+    "min_bind_dist_deg": 34.8
+   },
+   "parry": {
+    "clips": [
+     "ax_guard_idle",
+     "ax_block_hold",
+     "parry:parry_beat:U",
+     "parry_beat"
+    ],
+    "min_bind_dist_deg": 34.8,
+    "events": [
+     "swing",
+     "parry"
+    ]
+   },
+   "dodge": {
+    "left": "dodge:step_left_1h:UL",
+    "right": "dodge:step_right_1h:UL",
+    "back": "dodge:step_back_1h:UL",
+    "in": "dodge:step_in_1h:UL"
+   },
+   "hits": {
+    "front_right_cut": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 34.8
+    },
+    "front_left_cut": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 34.8
+    },
+    "front_high": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 34.8
+    },
+    "front_thrust": {
+     "reaction": "hit:hit_gut:UL",
+     "heavy": true,
+     "dmg": 49.8,
+     "min_bind_dist_deg": 34.8
+    },
+    "from_his_left": {
+     "reaction": "hit:hit_from_left:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 34.8
+    },
+    "from_his_right": {
+     "reaction": "hit:hit_from_right:UL",
+     "heavy": true,
+     "dmg": 62.3,
+     "min_bind_dist_deg": 34.8
+    }
+   },
+   "hit_during_own_swing": {
+    "got_hit": true,
+    "events": [
+     "swing@0.55",
+     "swing@0.867",
+     "hit>benchA@0.967",
+     "clash@1.2"
+    ],
+    "override_kinds_seen": [
+     "-",
+     "attack",
+     "stagger"
+    ],
+    "swing_replaced_by_flinch": false,
+    "own_blow_landed": false
+   }
+  }
+ },
+ "cast": {
+  "mode": "new",
+  "rev": 1,
+  "bodies": [
+   "murmillo",
+   "secutor",
+   "provocator",
+   "thraex",
+   "hoplomachus",
+   "eques",
+   "retiarius",
+   "minotaur",
+   "crupellarius",
+   "scissor",
+   "dimachaerus"
+  ],
+  "classes": [
+   "sword_shield",
+   "curved_shield",
+   "spear_shield",
+   "trident_net",
+   "boss_greatblade",
+   "onehand_heavy",
+   "arm_blade",
+   "dual_swords",
+   "rudis"
+  ],
+  "clips": 86,
+  "standIns": {
+   "onehand_heavy.attack_thrust": "thrust_1h_shield",
+   "arm_blade.attack_thrust": "thrust_1h_shield",
+   "dual_swords.attack_thrust": "thrust_1h_shield",
+   "rudis.attack_thrust": "thrust_1h_shield"
+  },
+  "fallbacks": [],
+  "oldPath": [
+   {
+    "armatura": "paegniarius",
+    "uses": "cast body 'murmillo'",
+    "why": "no body of its own in assets/cast"
+   }
+  ],
+  "errors": []
+ },
+ "page_errors": []
+}

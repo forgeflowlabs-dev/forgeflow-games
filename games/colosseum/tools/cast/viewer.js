@@ -390,7 +390,7 @@ function mountOn(obj, kind) {
 }
 
 async function equip({ weapon = null, shield = null } = {}) {
-  S.gear = { weapon, shield };
+  S.gear = { ...(arguments[0] || {}), weapon, shield };      // lane "kit": keep blazon / offhand / ... in the gear
   if (S.body) {
     const kill = [];
     S.body.traverse((o) => { if (o.name === "sword_mount" || o.name === "shield_mount") kill.push(o); });
@@ -399,13 +399,14 @@ async function equip({ weapon = null, shield = null } = {}) {
   S.attach = {};
   if (!S.body) return;
   if (weapon && weapon !== "none") {
-    const w = await makeWeapon(weapon);
+    const w = kitUse(weapon) ? await kitWeapon(weapon) : await makeWeapon(weapon);      // lane "kit": real kit file
     if (w) { const m = mountOn(w, "sword"); S.attach.sword = { weapon, ...m.local, prop: w.userData.propWidth, grip: w.userData.grip }; S.tip = w.getObjectByName("tip"); }
   } else S.tip = null;
   if (shield && shield !== "none") {
-    const s = makeShield(shield);
+    const s = kitUse(shield) ? await kitShield(shield) : makeShield(shield);
     if (s) { const m = mountOn(s, "shield"); S.attach.shield = { shield, ...m.local }; }
   }
+  if (KIT.json) S.attach.kit = await kitExtras(arguments[0] || {});                     // lane "kit" (no-op without params)
   return S.attach;
 }
 
@@ -563,6 +564,250 @@ function helmetProbe() {
     settle_deg: +((HELM.mount.userData.settle || 0) * 180 / Math.PI).toFixed(1), settle_lift_m: r3(HELM.mount.userData.lift || 0) };
 }
 
+// ---------------------------------------------------------------- kit (lane "kit", additive)
+// ?kit=1 : every ?weapon / ?shield name resolves to assets/props/kit/<file> from kit.json (names the old
+// stand-in maps do not know -- sica, hasta, labrys, round_bronze ... -- resolve to the kit without it).
+// Extra mounts: ?offhand=<name> (left-hand grip frame: gladius, net_bundle), ?belt=pugio (kit.json
+// bodies.<slug>.belt_dagger), ?arm=scissor_blade (arm-blade frame on LeftForeArm), ?drape=1 (net_drape on
+// the head), ?blazon=<variant> (shield texture variant), ?wvar=<variant> (weapon variant, e.g. gladius plain).
+// Every kit file is dropped into its frame with NO offset (origin = grip centre / forearm contact).
+// __CAST__.kit({weapon, shield, offhand, belt, arm, drape, blazon, wvar}), kitInfo(), kitProbe().
+const KIT = { json: null, tex: new Map(), mounts: [], drape: null, info: null };
+const KIT_ROSTER = {
+  murmillo: { weapon: "gladius", shield: "scutum", blazon: "red_wings" },
+  secutor: { weapon: "gladius", shield: "scutum", blazon: "blue_bolts" },
+  provocator: { weapon: "gladius", shield: "scutum", blazon: "ochre_border" },
+  thraex: { weapon: "sica", shield: "parmula" },
+  hoplomachus: { weapon: "hasta", shield: "round_bronze" },
+  eques: { weapon: "hasta", shield: "cavalry" },
+  retiarius: { weapon: "trident", shield: "none", offhand: "net_bundle", belt: "pugio" },
+  dimachaerus: { weapon: "gladius", shield: "none", offhand: "gladius" },
+  crupellarius: { weapon: "gladius", shield: "none", wvar: "plain" },
+  scissor: { weapon: "sica", shield: "none", arm: "scissor_blade" },
+  minotaur: { weapon: "labrys", shield: "none" },
+};
+const kitOn = () => P.get("kit") === "1";
+function kitHas(name) { return !!(KIT.json && name && KIT.json.pieces && KIT.json.pieces[name]); }
+function kitUse(name) { return kitHas(name) && (kitOn() || !((name in WEAPONS) || (name in SHIELDS))); }
+
+function kitTex(url, srgb) {
+  if (!KIT.tex.has(url)) {
+    KIT.tex.set(url, new Promise((res, rej) => new THREE.TextureLoader().load(ROOT + url, (t) => {
+      t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; res(t);
+    }, undefined, rej)));
+  }
+  return KIT.tex.get(url);
+}
+
+/** A kit file, cloned, with an optional texture variant applied (baseColor / metallicRoughness swap). */
+async function kitObject(name, variant) {
+  const rec = KIT.json.pieces[name];
+  const g = await loadGLB(ROOT + rec.file);
+  const root = g.scene.clone(true);
+  root.name = "kit_" + name;
+  root.userData.kit = { name, variant: variant || rec.default_variant || null };
+  const v = variant && rec.variants && rec.variants[variant];
+  const maps = v && v.baseColor && !v.baseColor.startsWith("(") ? [await kitTex(v.baseColor, true), v.metallicRoughness && !v.metallicRoughness.startsWith("(") ? await kitTex(v.metallicRoughness, false) : null] : null;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true; o.receiveShadow = true;
+    if (maps) {
+      o.material = o.material.clone();
+      o.material.map = maps[0];
+      if (maps[1]) { o.material.metalnessMap = maps[1]; o.material.roughnessMap = maps[1]; }
+      o.material.needsUpdate = true;
+    }
+  });
+  return root;
+}
+
+async function kitWeapon(id) {
+  const g = new THREE.Group(); g.name = "weapon_" + id;
+  const o = await kitObject(id, P.get("wvar") || (S.gear && S.gear.wvar));
+  g.add(o);
+  g.userData.grip = { kit: id, offset_m: 0 };
+  return g;
+}
+
+async function kitShield(id) {
+  const g = new THREE.Group(); g.name = "shield_" + id;
+  g.add(await kitObject(id, P.get("blazon") || (S.gear && S.gear.blazon)));
+  return g;
+}
+
+/** Left-hand grip frame (as the sword rule, mirrored) and the arm-blade frame, in the bind pose. */
+function attachRuleKit(kind) {
+  if (kind === "lgrip") {
+    const H = restPos("mixamorigLeftHand");
+    const ref = restPos("mixamorigLeftHandMiddle1") || restPos("mixamorigLeftHandIndex1");
+    const along = ref ? ref.clone().sub(H).normalize() : new THREE.Vector3(1, 0, 0);
+    const i1 = restPos("mixamorigLeftHandIndex1"), p1 = restPos("mixamorigLeftHandPinky1");
+    const blade = (i1 && p1) ? i1.clone().sub(p1) : new THREE.Vector3(0, 0, 1);
+    blade.addScaledVector(along, -blade.dot(along)).normalize();
+    const palm = new THREE.Vector3().crossVectors(along, blade).normalize();
+    if (palm.y > 0) palm.negate();
+    const pos = H.clone().addScaledVector(along, 0.075).addScaledVector(palm, 0.028);
+    const z = new THREE.Vector3().crossVectors(along, blade).normalize();
+    return { bone: "mixamorigLeftHand", world: new THREE.Matrix4().makeBasis(along, blade, z).setPosition(pos) };
+  }
+  // arm blade: origin = LeftHand joint, +Y = elbow -> wrist, +Z = the back of the forearm, +X = Y x Z
+  const F = restPos("mixamorigLeftForeArm"), Hh = restPos("mixamorigLeftHand");
+  const along = Hh.clone().sub(F).normalize();
+  const back = new THREE.Vector3(0, 1, 0).addScaledVector(along, -along.y).normalize();
+  const x = new THREE.Vector3().crossVectors(along, back).normalize();
+  return { bone: "mixamorigLeftForeArm", world: new THREE.Matrix4().makeBasis(x, along, back).setPosition(Hh.clone()) };
+}
+
+function mountKit(obj, rule, name) {
+  const bone = S.bones.get(rule.bone);
+  const local = new THREE.Matrix4().copy(S.restWorld.get(rule.bone)).invert().multiply(rule.world);
+  const holder = new THREE.Group(); holder.name = name;
+  local.decompose(holder.position, holder.quaternion, holder.scale);
+  holder.add(obj); bone.add(holder); KIT.mounts.push(holder);
+  return holder;
+}
+
+async function kitExtras(gear) {
+  for (const m of KIT.mounts) if (m.parent) m.parent.remove(m);
+  KIT.mounts = [];
+  if (KIT.drape && KIT.drape.parent) KIT.drape.parent.remove(KIT.drape);
+  KIT.drape = null;
+  if (!KIT.json || !S.body) return;
+  const out = {};
+  if (gear.offhand && gear.offhand !== "none" && kitHas(gear.offhand)) {
+    mountKit(await kitObject(gear.offhand, gear.offhand === "gladius" ? (P.get("wvar") || gear.wvar) : null), attachRuleKit("lgrip"), "offhand_mount");
+    out.offhand = gear.offhand;
+  }
+  if (gear.arm && gear.arm !== "none" && kitHas(gear.arm)) {
+    mountKit(await kitObject(gear.arm), attachRuleKit("arm"), "arm_mount");
+    out.arm = gear.arm;
+  }
+  const bd = KIT.json.bodies && KIT.json.bodies[S.slug] && KIT.json.bodies[S.slug].belt_dagger;
+  if (gear.belt && gear.belt !== "none" && kitHas(gear.belt) && bd) {
+    const holder = new THREE.Group(); holder.name = "belt_mount";
+    holder.position.fromArray(bd.position); holder.quaternion.fromArray(bd.quaternion_xyzw);
+    holder.add(await kitObject(gear.belt)); S.bones.get(bd.bone).add(holder); KIT.mounts.push(holder);
+    out.belt = gear.belt;
+  }
+  if (gear.drape && kitHas("net_drape")) {
+    KIT.drape = await kitObject("net_drape"); KIT.drape.name = "drape_mount"; scene.add(KIT.drape); kitSync();
+    out.drape = true;
+  }
+  KIT.info = out;
+  return out;
+}
+
+/** The draped net sits on the crown of the head, upright, turned with the fighter (scaled by height / 1.80). */
+function kitSync() {
+  if (!KIT.drape) return;
+  const ht = S.bones.get("mixamorigHeadTop_End") || S.bones.get("mixamorigHead");
+  S.body.updateMatrixWorld(true);
+  ht.getWorldPosition(KIT.drape.position);
+  KIT.drape.rotation.set(0, fighter.rotation.y, 0);
+  const H = (S.bodies && S.slug) ? S.bodies.bodies[S.slug].mesh_top_m : 1.8;
+  KIT.drape.scale.setScalar(H / 1.8);
+}
+
+let _dom = null;
+function domBones() {
+  if (_dom && _dom.slug === S.slug) return _dom.names;
+  const si = S.mesh.geometry.attributes.skinIndex, sw = S.mesh.geometry.attributes.skinWeight, bones = S.mesh.skeleton.bones;
+  const names = new Array(si.count);
+  for (let v = 0; v < si.count; v++) {
+    let best = 0, bw = -1;
+    for (let k = 0; k < 4; k++) { const w = sw.getComponent(v, k); if (w > bw) { bw = w; best = si.getComponent(v, k); } }
+    names[v] = bones[best].name;
+  }
+  _dom = { slug: S.slug, names };
+  return names;
+}
+
+/**
+ * Measurements in the current pose (call after setTime):
+ *  weapon: body vertices inside a capsule round the blade (base -> tip) / the whole shaft (butt -> tip),
+ *          the holding hand's own vertices excluded; the worst bones named.
+ *  shield: body vertices in front of the board's back surface inside its outline (= through the board).
+ *  hands : left grip point -> the shield's grip bar; left grip point -> the polearm shaft line (and where along it).
+ *  arm   : left-hand / forearm vertices outside the scissor tube's inner section.
+ */
+function kitProbe() {
+  if (!S.body) return null;
+  S.body.updateMatrixWorld(true);
+  const names = domBones(), n = S.mesh.geometry.attributes.position.count;
+  const pos = new Array(n);
+  for (let v = 0; v < n; v++) { const p = new THREE.Vector3(); S.mesh.getVertexPosition(v, p); p.applyMatrix4(S.mesh.matrixWorld); pos[v] = p; }
+  const out = {};
+  const tally = (list) => { const c = {}; for (const v of list) c[names[v]] = (c[names[v]] || 0) + 1; return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, x]) => `${k.replace("mixamorig", "")}:${x}`); };
+  const leftGrip = () => {
+    const r = attachRuleKit("lgrip"), b = S.bones.get(r.bone);
+    const local = new THREE.Matrix4().copy(S.restWorld.get(r.bone)).invert().multiply(r.world);
+    return new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().multiplyMatrices(b.matrixWorld, local));
+  };
+  const wm = S.body.getObjectByName("sword_mount");
+  const wk = wm && wm.getObjectByName && (() => { let k = null; wm.traverse((o) => { if (o.userData.kit) k = o.userData.kit; }); return k; })();
+  if (wm && wk) {
+    const rec = KIT.json.pieces[wk.name];
+    const W = wm.matrixWorld;
+    const a = new THREE.Vector3().fromArray(rec.butt || rec.base || [0, 0, 0]).applyMatrix4(W);
+    const b = new THREE.Vector3().fromArray(rec.head_centre || rec.tip || [0, 0.5, 0]).applyMatrix4(W);
+    const rad = rec.shaft_line ? rec.shaft_line.radius_m + 0.006 : 0.016;
+    const ab = b.clone().sub(a), L2 = ab.lengthSq(), hit = [];
+    for (let v = 0; v < n; v++) {
+      if (/RightHand/.test(names[v])) continue;
+      const t = Math.max(0, Math.min(1, pos[v].clone().sub(a).dot(ab) / L2));
+      if (pos[v].distanceTo(a.clone().addScaledVector(ab, t)) < rad) hit.push(v);
+    }
+    out.weapon = { piece: wk.name, through_body_vertices: hit.length, bones: tally(hit), capsule_radius_m: +rad.toFixed(3), tip_y_m: +b.y.toFixed(3) };
+    if (rec.shaft_line) {
+      const lg = leftGrip(), d = b.clone().sub(a).normalize();
+      const o = new THREE.Vector3().setFromMatrixPosition(W);
+      const s = lg.clone().sub(o).dot(d);
+      out.front_hand = { along_shaft_m: +s.toFixed(3), off_shaft_m: +lg.distanceTo(o.clone().addScaledVector(d, s)).toFixed(3) };
+    }
+  }
+  const sm = S.body.getObjectByName("shield_mount");
+  let sk = null; if (sm) sm.traverse((o) => { if (o.userData.kit) sk = o.userData.kit; });
+  if (sm && sk) {
+    const rec = KIT.json.pieces[sk.name], bs = rec.back_surface;
+    const inv = new THREE.Matrix4().copy(sm.matrixWorld).invert(), hit = [], q = new THREE.Vector3();
+    for (let v = 0; v < n; v++) {
+      if (/LeftHand/.test(names[v])) continue;
+      q.copy(pos[v]).applyMatrix4(inv);
+      let inside = false, zb = 0;
+      if (bs.type === "arc") {
+        inside = Math.abs(q.x - bs.cx) < bs.half_w - 0.01 && Math.abs(q.y - bs.cy) < bs.half_h - 0.01;
+        zb = bs.centre_z + Math.sqrt(Math.max(0, bs.R_back * bs.R_back - (q.x - bs.cx) ** 2));
+      } else {
+        const rho = Math.hypot(q.x - bs.cx, q.y - bs.cy);
+        inside = rho < bs.r - 0.01;
+        const h = (rho < bs.rc && bs.sag > 0) ? Math.sqrt(bs.Rs * bs.Rs - rho * rho) - (bs.Rs - bs.sag) : 0;
+        zb = -(bs.y0 - h + bs.thick);
+      }
+      if (inside && q.z > zb + 0.002 && q.z < zb + 0.4) hit.push(v);
+    }
+    const bar = new THREE.Vector3().fromArray(rec.grip_bar.centre).applyMatrix4(sm.matrixWorld);
+    out.shield = { piece: sk.name, variant: sk.variant, through_board_vertices: hit.length, bones: tally(hit), left_grip_to_bar_m: +leftGrip().distanceTo(bar).toFixed(3) };
+  }
+  const am = S.body.getObjectByName("arm_mount");
+  if (am) {
+    const rec = KIT.json.pieces.scissor_blade, tb = rec.tube.inner_rx_rz;   // [blender z = glTF y, rx, rz]
+    const inv = new THREE.Matrix4().copy(am.matrixWorld).invert(), q = new THREE.Vector3(), out_ = [];
+    for (let v = 0; v < n; v++) {
+      if (!/LeftHand|LeftForeArm/.test(names[v])) continue;
+      q.copy(pos[v]).applyMatrix4(inv);
+      if (q.y < tb[0][0] || q.y > tb[tb.length - 1][0]) continue;
+      let k = 0; while (k < tb.length - 2 && q.y > tb[k + 1][0]) k++;
+      const f = (q.y - tb[k][0]) / (tb[k + 1][0] - tb[k][0]);
+      const rx = tb[k][1] + (tb[k + 1][1] - tb[k][1]) * f, rz = tb[k][2] + (tb[k + 1][2] - tb[k][2]) * f;
+      if ((q.x / rx) ** 2 + (q.z / rz) ** 2 > 1.0) out_.push(v);
+    }
+    out.arm = { piece: "scissor_blade", outside_tube_vertices: out_.length, bones: tally(out_) };
+  }
+  const om = S.body.getObjectByName("offhand_mount");
+  if (om) out.offhand = KIT.info && KIT.info.offhand;
+  return out;
+}
+
 // ---------------------------------------------------------------- camera
 const camTarget = new THREE.Vector3(0, 1.15, 0);
 function cam(preset = S.camPreset) {
@@ -597,6 +842,21 @@ function cam(preset = S.camPreset) {
       look = bw("mixamorigHead").add(new THREE.Vector3(0, 0.09 * k, 0));
       const dir = fwd.clone().multiplyScalar(Math.cos(a)).addScaledVector(left, Math.sin(a));
       pos = look.clone().addScaledVector(dir, 0.95 * k).add(new THREE.Vector3(0, 0.08 * k, 0));
+      break;
+    }
+    case "lhand": {  // lane "kit": the left hand / forearm from his left-front (shield arm, net, second sword)
+      look = bw("mixamorigLeftHand");
+      pos = look.clone().addScaledVector(fwd, 0.6).addScaledVector(left, 0.55).add(new THREE.Vector3(0, 0.18, 0));
+      break;
+    }
+    case "shieldBack": {  // lane "kit": behind his left shoulder, looking at the back of the shield and the hand on the bar
+      look = bw("mixamorigLeftForeArm").lerp(bw("mixamorigLeftHand"), 0.6);
+      pos = look.clone().addScaledVector(fwd, -0.55).addScaledVector(left, 0.75).add(new THREE.Vector3(0, 0.35, 0));
+      break;
+    }
+    case "kitWide": {  // lane "kit": whole figure, front three-quarter from his right, a little closer than "full"
+      look = base.clone().setY(H * 0.55);
+      pos = look.clone().addScaledVector(fwd, H * 1.25).addScaledVector(left, -H * 0.75).setY(H * 0.75);
       break;
     }
     case "hand": {   // sword hand from his right-front, wide enough to show fist + hilt + forearm
@@ -803,11 +1063,20 @@ function defaultGear(slug) {
     thraex: ["gladius", "parmula"], hoplomachus: ["gladius", "parmula"], eques: ["gladius", "parmula"],
     retiarius: ["trident", "none"], dimachaerus: ["gladius", "none"], crupellarius: ["gladius", "none"],
     scissor: ["gladius", "none"], minotaur: ["spatha", "none"] }[slug] || ["gladius", "scutum"];
-  return { weapon: P.get("weapon") || roster[0], shield: P.get("shield") || roster[1] };
+  if (kitOn()) {                       // lane "kit": the type's full kit, each part overridable by its URL param
+    const k = KIT_ROSTER[slug] || {};
+    const g = {};
+    for (const key of ["weapon", "shield", "offhand", "belt", "arm", "blazon", "wvar"]) g[key] = P.get(key) || k[key] || (key === "shield" ? "none" : null);
+    g.drape = P.get("drape") === "1";
+    return g;
+  }
+  return { weapon: P.get("weapon") || roster[0], shield: P.get("shield") || roster[1], offhand: P.get("offhand"), belt: P.get("belt"), arm: P.get("arm"),
+    blazon: P.get("blazon"), wvar: P.get("wvar"), drape: P.get("drape") === "1" };
 }
 
 const ready = (async () => {
   [S.manifest, S.bodies] = await Promise.all([getJSON(ROOT + "assets/cast/clips/manifest.json"), getJSON(ROOT + "assets/cast/bodies.json")]);
+  KIT.json = await getJSON(ROOT + "assets/props/kit/kit.json").catch(() => null);      // lane "kit" (optional)
   const selB = document.getElementById("selBody"), selC = document.getElementById("selClip");
   for (const s of Object.keys(S.bodies.bodies)) selB.add(new Option(s, s));
   for (const c of Object.keys(S.manifest.clips)) selC.add(new Option(c, c));
@@ -844,5 +1113,8 @@ window.__CAST__ = {
     for (const [n, v] of [["sword_mount", weapon], ["shield_mount", shield]]) { const o = S.body.getObjectByName(n); if (o) o.visible = v; }
     return true;
   },
-  render: () => { helmetSettle(); cam(S.camPreset); renderer.render(scene, camera); return true; },
+  render: () => { helmetSettle(); kitSync(); cam(S.camPreset); renderer.render(scene, camera); return true; },
+  // lane "kit"
+  kit: async (gear) => { S.gear = { ...S.gear, ...gear }; return equip(S.gear); }, kitProbe, kitInfo: () => ({ extras: KIT.info, attach: S.attach }),
+  kitShow: (names = {}) => { for (const [n, v] of Object.entries(names)) { const o = S.body.getObjectByName(n) || scene.getObjectByName(n); if (o) o.visible = v; } return true; },
 };

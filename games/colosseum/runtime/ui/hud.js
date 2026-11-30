@@ -124,6 +124,23 @@ export class HUD {
   }
   clearPrompt() { this.prompt(""); }
 
+  /**
+   * A system notice on its own line (e.g. "mouse capture blocked"). Separate
+   * from prompt(), which the tutorial rewrites every tick and would erase it.
+   */
+  hint(text, seconds = 6) {
+    if (!this._hintEl) {
+      this._hintEl = document.createElement("div");
+      this._hintEl.style.cssText = "position:absolute;bottom:140px;left:0;right:0;text-align:center;font-size:14px;" +
+        "letter-spacing:1px;color:#f0c98a;text-shadow:0 1px 6px #000;pointer-events:none;transition:opacity .3s;opacity:0";
+      this.el.appendChild(this._hintEl);
+    }
+    this._hintEl.textContent = text || "";
+    this._hintEl.style.opacity = text ? "1" : "0";
+    clearTimeout(this._hintTimer);
+    if (text) this._hintTimer = setTimeout(() => { this._hintEl.style.opacity = "0"; }, seconds * 1000);
+  }
+
   /** Refused-action feedback: the stamina bar flashes the cost it cannot pay. */
   pulseStamina() {
     const bar = this.q("#hd-stam");
@@ -334,6 +351,26 @@ export class HUD {
       el.style.left = `${x}px`;
       el.style.top = `${y}px`;
     }
+
+    // --- soft-lock target (W03) -----------------------------------------
+    // With two or more hostiles the player must see WHOM he is locked on to
+    // (R / wheel click switches). One small chevron over that man's head.
+    if (!this._lockEl) {
+      this._lockEl = document.createElement("div");
+      this._lockEl.style.cssText = "position:absolute;font-size:18px;color:#e8dcc0;transform:translate(-50%,-50%);" +
+        "text-shadow:0 0 6px #000,0 0 2px #000;pointer-events:none;display:none";
+      this._lockEl.textContent = "▼";
+      this.el.appendChild(this._lockEl);
+    }
+    const lt = this.lockTarget;
+    if (lt && camera && s.foesLeft > 1) {
+      _v.set(lt.x, 2.25, lt.z).project(camera);
+      const w = this.el.clientWidth, h = this.el.clientHeight;
+      const x = (_v.x * 0.5 + 0.5) * w, y = (-_v.y * 0.5 + 0.5) * h;
+      const on = _v.z < 1 && x > 0 && x < w && y > 0 && y < h;
+      this._lockEl.style.display = on ? "block" : "none";
+      if (on) { this._lockEl.style.left = `${x}px`; this._lockEl.style.top = `${y}px`; }
+    } else this._lockEl.style.display = "none";
 
     // --- crowd ----------------------------------------------------------
     this.q("#hd-crowdbar").style.width = `${clampPct(s.crowdFavour * 100)}%`;

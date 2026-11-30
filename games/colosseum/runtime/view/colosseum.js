@@ -19,6 +19,8 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ARENA, caveaLayout } from "../data/arena_spec.js";
 import { TAU, ellipseArcPoints, ellipsePerimeter, mulberry32 } from "../core/util.js";
+import { paintPodium, PODIUM_UV } from "./arena_paint.js";
+import { buildDressing } from "./dressing.js";
 
 // ---------------------------------------------------------------------------
 // Materials — the stone palette. Travertine is warm and porous; the Colosseum
@@ -144,17 +146,26 @@ function ellipseRing(innerA, innerB, outerA, outerB, y0, y1, segments) {
     const i0 = P(innerA, innerB, t0, 0), i1 = P(innerA, innerB, t1, 0);
     const o0 = P(outerA, outerB, t0, 0), o1 = P(outerA, outerB, t1, 0);
 
+    // WINDING (fixed 2026-11-30). Every quad here used to be wound AGAINST the
+    // normal it carries (quad() emits a,b,c / a,c,d; with t growing from +X to
+    // +Z the old order was clockwise seen from the normal's side). With
+    // back-face culling that meant the arena never drew the face it meant to:
+    // from inside the bowl the riser was culled and the camera saw the ring's
+    // OUTER face through it, shaded with an outward normal — stone lit as if
+    // it faced away from the sun (measured: podium-in-sun value 0.227, and
+    // 0.774 with the winding flipped in the live page). The vertex order of
+    // each quad is now a,d,c,b so the drawn face is the one the normal names.
     // top face (y1): u along the arc, v across the radial run
-    quad(pos, nor, [i0[0], y1, i0[2]], [o0[0], y1, o0[2]], [o1[0], y1, o1[2]], [i1[0], y1, i1[2]], [0, 1, 0],
-      uv, [u0, 0], [u0, vr], [u1, vr], [u1, 0]);
+    quad(pos, nor, [i0[0], y1, i0[2]], [i1[0], y1, i1[2]], [o1[0], y1, o1[2]], [o0[0], y1, o0[2]], [0, 1, 0],
+      uv, [u0, 0], [u1, 0], [u1, vr], [u0, vr]);
     // outer face: u along the arc, v up the wall
     const on = [Math.cos(t0), 0, Math.sin(t0)];
-    quad(pos, nor, [o0[0], y0, o0[2]], [o1[0], y0, o1[2]], [o1[0], y1, o1[2]], [o0[0], y1, o0[2]], on,
-      uv, [u0, vy0], [u1, vy0], [u1, vy1], [u0, vy1]);
+    quad(pos, nor, [o0[0], y0, o0[2]], [o0[0], y1, o0[2]], [o1[0], y1, o1[2]], [o1[0], y0, o1[2]], on,
+      uv, [u0, vy0], [u0, vy1], [u1, vy1], [u1, vy0]);
     // inner face (riser) — faces the arena
     const inn = [-Math.cos(t0), 0, -Math.sin(t0)];
-    quad(pos, nor, [i1[0], y0, i1[2]], [i0[0], y0, i0[2]], [i0[0], y1, i0[2]], [i1[0], y1, i1[2]], inn,
-      uv, [u1, vy0], [u0, vy0], [u0, vy1], [u1, vy1]);
+    quad(pos, nor, [i1[0], y0, i1[2]], [i1[0], y1, i1[2]], [i0[0], y1, i0[2]], [i0[0], y0, i0[2]], inn,
+      uv, [u1, vy0], [u1, vy1], [u0, vy1], [u0, vy0]);
   }
 
   const g = new THREE.BufferGeometry();
@@ -343,8 +354,11 @@ export class Colosseum {
    * @param {string} opts.quality  'low' | 'medium' | 'high' | 'ultra'
    * @param {number} opts.seed     deterministic stone jitter / statue placement
    */
-  constructor({ scene, quality = "high", seed = 1337, spec = ARENA, sandMaterial = null } = {}) {
+  constructor({ scene, quality = "high", seed = 1337, spec = ARENA, sandMaterial = null, sky = null } = {}) {
     this.scene = scene;
+    // Optional: the dressing lights the braziers when the preset says
+    // `torches` (the golden hour). Without it they stay dark.
+    this.sky = sky;
     this.sandMaterial = sandMaterial;
     this.spec = spec;
     this.quality = quality;
@@ -367,6 +381,10 @@ export class Colosseum {
     this._buildGround();
     this._buildSand();
     this._buildPodium();
+    // Banners, awning, the two boxes, braziers (dressing.js): 2 draw calls,
+    // +1 for the flames at the golden hour.
+    this.dressing = buildDressing(this);
+    this.parts.dressing = this.dressing.group;
     this._buildCavea();
     this._buildFacade();
     this._buildSubstructure();
@@ -424,38 +442,149 @@ export class Colosseum {
   }
 
   // -- podium wall ----------------------------------------------------------
+  /**
+   * The wall behind every fight (spec PD-08): painted marble veneer over a red
+   * dado, a fluted pilaster at every bay, a projecting cornice — ONE mesh, one
+   * painted 1024x512 texture (arena_paint.js) tiled per 6.3 m bay, no normal
+   * or roughness maps (the old marble set sampled four textures over the same
+   * pixels and read as a blank band).
+   *
+   * The face is CUT at the four gates. It used to run straight across them:
+   * the doors hang 0.25 m behind the wall face, so they were never seen, and
+   * the gate's black void box shared the face plane — that coplanar box was
+   * the "black rectangle" in every fight frame.
+   */
   _buildPodium() {
-    const { floor, podium } = this.spec;
-    const parts = [];
+    const { floor, podium, gates } = this.spec;
+    const a0 = floor.a + 0.3, b0 = floor.b + 0.3;                 // inner face
+    const a1 = a0 + podium.thickness, b1 = b0 + podium.thickness;  // back
+    const top = podium.height;
+    const faceTop = top - 0.38;                                     // under the cornice
+    const OVER = 0.38;                                              // cornice projection
 
-    const a0 = floor.a + 0.3, b0 = floor.b + 0.3;
-    const a1 = a0 + podium.thickness, b1 = b0 + podium.thickness;
+    // Dense parameter samples with the gate edges inserted exactly.
+    const N = this.seg * 2;
+    const dsdt = (t) => Math.hypot(a0 * Math.sin(t), b0 * Math.cos(t));
+    const cuts = gates.map((g) => {
+      const half = (g.width / 2 + 0.02) / dsdt(g.theta);
+      return [g.theta - half, g.theta + half];
+    });
+    const wrap = (t) => ((t % TAU) + TAU) % TAU;
+    const inCut = (t) => cuts.some(([lo, hi]) => {
+      const d = Math.atan2(Math.sin(t - (lo + hi) / 2), Math.cos(t - (lo + hi) / 2));
+      return Math.abs(d) < (hi - lo) / 2;
+    });
+    let ts = Array.from({ length: N + 1 }, (_, i) => (i / N) * TAU);
+    for (const [lo, hi] of cuts) ts.push(wrap(lo), wrap(hi));
+    ts = [...new Set(ts.map((t) => +t.toFixed(7)))].sort((x, y) => x - y);
+    if (ts[ts.length - 1] < TAU) ts.push(TAU);
 
-    // rough base course
-    const base = ellipseRing(a0, b0, a1, b1, 0, podium.baseBand, this.seg);
-    tint(base, 0xa8977a, 0.06, this.rnd);
-    parts.push(base);
+    // Arc length along the face; BAY chosen so the bays tile the ring exactly.
+    const sArr = [0];
+    for (let i = 1; i < ts.length; i++) {
+      const p0 = [a0 * Math.cos(ts[i - 1]), b0 * Math.sin(ts[i - 1])], p1 = [a0 * Math.cos(ts[i]), b0 * Math.sin(ts[i])];
+      sArr.push(sArr[i - 1] + Math.hypot(p1[0] - p0[0], p1[1] - p0[1]));
+    }
+    const P = sArr[sArr.length - 1];
+    const bays = Math.round(P / 6.3);
+    const BAY = P / bays;
+    this.podiumBay = { BAY, bays, perimeter: P, a0, b0, faceTop, top };
 
-    // smooth marble facing above it
-    const face = ellipseRing(a0 + 0.06, b0 + 0.06, a1, b1, podium.baseBand, podium.height - 0.35, this.seg);
-    tint(face, 0xe2dac6, 0.05, this.rnd);
-    parts.push(face);
+    const pos = [], nor = [], uv = [], col = [];
+    const put = (p, n, u, c) => { pos.push(p[0], p[1], p[2]); nor.push(n[0], n[1], n[2]); uv.push(u[0], u[1]); col.push(c, c, c); };
+    const quadP = (A, B, C, D, n, uA, uB, uC, uD, cA = 1, cB = cA, cC = cA, cD = cA) => {
+      // Two triangles, wound counter-clockwise as seen from the normal's side
+      // whatever order the corners were listed in (ellipseRing's faces are all
+      // wound against their normals; this one is checked, not assumed).
+      const e1 = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e2 = [C[0] - A[0], C[1] - A[1], C[2] - A[2]];
+      const cr = [e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]];
+      if (cr[0] * n[0] + cr[1] * n[1] + cr[2] * n[2] < 0) {
+        put(A, n, uA, cA); put(C, n, uC, cC); put(B, n, uB, cB);
+        put(A, n, uA, cA); put(D, n, uD, cD); put(C, n, uC, cC);
+      } else {
+        put(A, n, uA, cA); put(B, n, uB, cB); put(C, n, uC, cC);
+        put(A, n, uA, cA); put(C, n, uC, cC); put(D, n, uD, cD);
+      }
+    };
+    const inward = (t) => { const nx = Math.cos(t) / a0, nz = Math.sin(t) / b0, l = Math.hypot(nx, nz); return [-nx / l, 0, -nz / l]; };
+    const at = (t, off, y) => { const n = inward(t); return [a0 * Math.cos(t) + n[0] * off, y, b0 * Math.sin(t) + n[2] * off]; };
+    const PL = PODIUM_UV.plain;
+    // Ambient occlusion in the vertex colour: dark where the face meets the
+    // sand, slightly dark under the cornice.
+    const aoAt = (y) => Math.min(1, 0.62 + y * 0.5) * (y > faceTop - 0.25 ? 0.9 : 1);
 
-    // capping cornice that overhangs the arena — casts the hard shadow line
-    // fighters fight under, and stops anything climbing out.
-    const cap = ellipseRing(a0 - 0.35, b0 - 0.35, a1 + 0.25, b1 + 0.25, podium.height - 0.35, podium.height, this.seg);
-    tint(cap, 0xd6cdb6, 0.04, this.rnd);
-    parts.push(cap);
+    for (let i = 0; i < ts.length - 1; i++) {
+      const t0 = ts[i], t1 = ts[i + 1];
+      if (t1 - t0 < 1e-6) continue;
+      const tm = (t0 + t1) / 2;
+      const u0 = sArr[i] / BAY, u1 = sArr[i + 1] / BAY;
+      const n = inward(tm);
+      if (!inCut(tm)) {
+        // painted face, in three horizontal bands so the AO gradient reads
+        const ys = [0, 0.3, 1.2, faceTop];
+        for (let k = 0; k < ys.length - 1; k++) {
+          const ya = ys[k], yb = ys[k + 1];
+          quadP(at(t1, 0, ya), at(t0, 0, ya), at(t0, 0, yb), at(t1, 0, yb), n,
+            [u1, ya / faceTop], [u0, ya / faceTop], [u0, yb / faceTop], [u1, yb / faceTop],
+            aoAt(ya), aoAt(ya), aoAt(yb), aoAt(yb));
+        }
+      }
+      // cornice: fillet, fascia, soffit, top — continuous over the gates (it
+      // is their lintel)
+      const yF = faceTop, yC = faceTop + 0.12;
+      quadP(at(t1, 0.16, yF), at(t0, 0.16, yF), at(t0, 0.16, yC), at(t1, 0.16, yC), n, PL, PL, PL, PL, 0.86);
+      quadP(at(t1, 0, yF), at(t0, 0, yF), at(t0, 0.16, yF), at(t1, 0.16, yF), [0, -1, 0], PL, PL, PL, PL, 0.5);
+      quadP(at(t1, OVER, yC), at(t0, OVER, yC), at(t0, OVER, top), at(t1, OVER, top), n, PL, PL, PL, PL, 1.0);
+      quadP(at(t1, 0.16, yC), at(t0, 0.16, yC), at(t0, OVER, yC), at(t1, OVER, yC), [0, -1, 0], PL, PL, PL, PL, 0.45);
+      // top: from the cornice lip back to the rear of the wall
+      const back = (t) => [a1 * Math.cos(t), top, b1 * Math.sin(t)];
+      quadP(at(t0, OVER, top), back(t0), back(t1), at(t1, OVER, top), [0, 1, 0], PL, PL, PL, PL, 0.92);
+    }
 
-    const merged = mergeGeometries(parts, false);
-    parts.forEach((p) => p.dispose());
-    const mesh = new THREE.Mesh(merged, this.mat.marble);
+    // Pilasters: one per bay boundary, clear of the gates.
+    const PU = PODIUM_UV.pilaster;
+    const stripM = BAY * (PU[1] - PU[0]);
+    const pilW = Math.max(0.42, stripM), pilD = 0.13;
+    let k = 0;
+    for (let b = 0; b < bays; b++) {
+      const sc = (b + 1) * BAY - stripM / 2;
+      while (k < sArr.length - 2 && sArr[k + 1] < sc) k++;
+      const f = (sc - sArr[k]) / Math.max(1e-6, sArr[k + 1] - sArr[k]);
+      const t = ts[k] + (ts[k + 1] - ts[k]) * f;
+      const dt = (pilW / 2) / dsdt(t);
+      if (inCut(t - dt * 2.5) || inCut(t + dt * 2.5)) continue;
+      const n = inward(t);
+      const L = at(t - dt, 0, 0), R = at(t + dt, 0, 0);
+      const fL = at(t - dt, pilD, 0), fR = at(t + dt, pilD, 0);
+      const up = (p, y) => [p[0], y, p[2]];
+      quadP(fR, fL, up(fL, faceTop), up(fR, faceTop), n, [PU[1], 0], [PU[0], 0], [PU[0], 1], [PU[1], 1], 0.7, 0.7, 1, 1);
+      // sides
+      const tg = [R[0] - L[0], 0, R[2] - L[2]], tl = Math.hypot(tg[0], tg[2]);
+      const side = [tg[0] / tl, 0, tg[2] / tl];
+      quadP(fR, R, up(R, faceTop), up(fR, faceTop), side, [PU[0], 0], [PU[0] + 0.01, 0], [PU[0] + 0.01, 1], [PU[0], 1], 0.6, 0.6, 0.9, 0.9);
+      quadP(L, fL, up(fL, faceTop), up(L, faceTop), [-side[0], 0, -side[2]], [PU[0], 0], [PU[0] + 0.01, 0], [PU[0] + 0.01, 1], [PU[0], 1], 0.6, 0.6, 0.9, 0.9);
+    }
+
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+    g.computeBoundingSphere();
+
+    const map = paintPodium(20261130);
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xffffff, map, vertexColors: true, roughness: 0.62, metalness: 0, name: "podium_paint",
+    });
+    if (!map) mat.color.set(0xd8cdb8);
+    this.mat.podium = mat;
+    const mesh = new THREE.Mesh(g, mat);
     mesh.name = "podium";
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     this.group.add(mesh);
     this.parts.podium = mesh;
-    this.disposables.push(merged);
+    this.disposables.push(g);
   }
 
   // -- cavea (the seating) --------------------------------------------------
@@ -887,6 +1016,12 @@ export class Colosseum {
       this.exteriorHidden = false;
     }
     const V = this._vis;
+    // Dressing: one uniform write (cloth sway) and the brazier flames'
+    // visibility from the preset. Called every frame by boot's render loop.
+    if (this.dressing) {
+      this.dressing.tick(((typeof performance !== "undefined" ? performance.now() : 0) / 1000) % 3600,
+        !!(this.sky && this.sky.preset && this.sky.preset.torches));
+    }
     const c = camera.getWorldPosition(V.pos);
     const inside = c.y < V.top && c.x * c.x * V.ia2 + c.z * c.z * V.ib2 < 1;
     if (inside === this.exteriorHidden) return inside;

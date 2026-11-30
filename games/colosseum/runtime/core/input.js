@@ -22,15 +22,21 @@ const DEFAULT_BINDS = {
   back: ["KeyS", "ArrowDown"],
   left: ["KeyA", "ArrowLeft"],
   right: ["KeyD", "ArrowRight"],
-  // MOUSE SCHEME (2026-07-28, direct player feedback): LEFT CLICK is the
-  // attack — tap for a light cut, HOLD past the charge threshold and release
-  // for the big committed overhead. RIGHT CLICK is the guard, where every
-  // action player expects it (Shift stays as the keyboard fallback). Mouse2
-  // used to fire the heavy directly, which read as "right click attacks".
+  // MOUSE SCHEME: LEFT CLICK is the attack and it fires on mouse-DOWN, the
+  // same frame a J press would (2026-11-30, audit fix 5). It used to wait for
+  // the release so it could tell a tap from a 300 ms "charge"; that added the
+  // whole click (117-171 ms measured) to every swing, and the sim never treated
+  // the charge as anything but a high cut. `MouseCharge` stays in this table
+  // so saved binds keep their shape; the mouse no longer emits it, and K is
+  // still the heavy key. The real hold-to-heavy arrives with W05/W06.
+  // RIGHT CLICK is the guard (Shift stays as the keyboard fallback).
   block: ["ShiftLeft", "ShiftRight", "Mouse2"],
   dodge: ["Space"],
   attack: ["Mouse0", "KeyJ"],
   heavy: ["MouseCharge", "KeyK"],
+  // Soft-lock target cycling (W03). Only does anything with 2+ hostiles.
+  // Mouse1 is the wheel click.
+  target: ["KeyR", "Mouse1"],
   // `armoury` and `pause` are declared so the rebinding store knows the key
   // names, but boot.js handles Tab and Escape as raw key events because they
   // must work while the sim is paused and emitting no commands.
@@ -72,26 +78,70 @@ export class Input {
       this.down.add(e.code);
     };
     this._onKeyUp = (e) => { this.down.delete(e.code); };
-    this._onBlur = () => { this.down.clear(); };   // never leave a key stuck
+    // Losing focus clears EVERYTHING, edges included: a key or click that was
+    // pressed as the window lost focus is not an intent for the fight.
+    this._onBlur = () => { this.clear(); this.down.clear(); };   // never leave a key stuck
+
+    // ------------------------------------------------------------------
+    // CAMERA LOOK (W03). Mouse movement is read ONLY under pointer lock (an
+    // unlocked cursor is for menus), accumulated here and drained once per
+    // rendered frame by takeLook(). Settings use new keys; nothing is renamed.
+    // ------------------------------------------------------------------
+    this._look = { dx: 0, dy: 0 };
+    this.lastLookAt = 0;          // performance.now() of the last real look input
+    this.camSens = 1.0;           // 0.3 - 3.0; 0.0022 rad per count at 1.0
+    this.camInvertY = false;
+    this.camAssistSaved = null;   // null = never chosen: strong on touch, normal otherwise
+    try {
+      const s = localStorage.getItem("colosseum_cam_sens");
+      if (s !== null) this.camSens = clamp(+JSON.parse(s) || 1, 0.3, 3.0);
+      const iv = localStorage.getItem("colosseum_cam_invert_y");
+      if (iv !== null) this.camInvertY = !!JSON.parse(iv);
+      const a = localStorage.getItem("colosseum_cam_assist");
+      if (a !== null && ["off", "normal", "strong"].includes(JSON.parse(a))) this.camAssistSaved = JSON.parse(a);
+    } catch (e) { /* first run / private mode */ }
+    this.touchSeen = false;
+
+    // POINTER LOCK state. attachPointerLock() binds it to the game canvas.
+    this.canvas = null;
+    this.lockFails = 0;           // consecutive refusals
+    this.lockBlocked = false;     // refused twice: carry on without capture
+    this._swallow = new Set();    // buttons whose press was the lock request
+
     this._onMouseDown = (e) => {
       if (!this.enabled) return;
+      // The wheel click is the target-switch button; never let it start the
+      // browser's auto-scroll.
+      if (e.button === 1) e.preventDefault();
+      // NO CLICK-THROUGH. With the cursor free, only a press ON THE GAME
+      // CANVAS is a game input. A click on Resume, a menu button or the
+      // shell's overlay used to land in `pressed` as Mouse0 and swing the
+      // moment the sim resumed (audit T3: idle -> wind-up, stamina 99 -> 89).
+      if (!this._isGameClick(e)) return;
+      // The first click on the canvas in a bout asks for the mouse. That
+      // click is the REQUEST, not an attack.
+      if (this._wantsLock(e)) {
+        this.requestLock();
+        this._swallow.add(e.button);
+        return;
+      }
+      // Capture was refused twice: clicks attack as normal, and every so
+      // often a click also asks again (the hint says "click the game").
+      if (this.lockBlocked && this._lockWanted() && performance.now() - (this._lastRetry || 0) > 1500) {
+        this._lastRetry = performance.now();
+        this.requestLock();
+      }
       const c = `Mouse${e.button}`;
-      // LMB is tap-vs-charge: the verb is decided on RELEASE (see mouseup),
-      // so button 0 only records when the press began. Everything else stays
-      // edge-on-down.
-      if (e.button === 0) { this._m0DownAt = performance.now(); this.down.add(c); return; }
+      // EDGE ON PRESS for every button, LMB included (fix 5). The hold time
+      // is still tracked (attackHeldMs) for the later hold-to-heavy item.
+      if (e.button === 0) this._m0DownAt = performance.now();
       if (!this.down.has(c)) this.pressed.add(c);
       this.down.add(c);
     };
     this._onMouseUp = (e) => {
       this.down.delete(`Mouse${e.button}`);
-      if (e.button === 0 && this._m0DownAt) {
-        const held = performance.now() - this._m0DownAt;
-        this._m0DownAt = 0;
-        // Tap = light attack. Held past the threshold = CHARGE: the heavy
-        // overhead, released when the player lets go.
-        this.pressed.add(held >= 300 ? "MouseCharge" : "Mouse0");
-      }
+      this._swallow.delete(e.button);
+      if (e.button === 0) this._m0DownAt = 0;
     };
 
     // ------------------------------------------------------------------
@@ -107,6 +157,10 @@ export class Input {
                     attack: false, dodge: false };
     this._onTouchStart = (e) => {
       if (!this.enabled) return;
+      this.touchSeen = true;
+      // A tap on a menu button (Resume, a bout card) is not a right-half
+      // attack tap; leave it to the button. Same rule as the mouse.
+      if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a, #menu")) return;
       for (const t of e.changedTouches) {
         const half = t.clientX < window.innerWidth / 2;
         const T = this._touch;
@@ -152,6 +206,16 @@ export class Input {
       this.mouse.dy += e.movementY || 0;
       this.mouse.x = e.clientX;
       this.mouse.y = e.clientY;
+      // Look counts only while the pointer is captured. The first 60 ms after
+      // capture are skipped: Chrome on Windows can report one large bogus
+      // movement as the lock engages, which would whip the camera.
+      if (this.pointerLocked && this.enabled && performance.now() - (this._lockedAt || 0) > 60) {
+        const mx = e.movementX || 0, my = e.movementY || 0;
+        if (mx || my) {
+          this._look.dx += mx; this._look.dy += my;
+          this.lastLookAt = performance.now();
+        }
+      }
     };
 
     // RMB is the guard now — the browser context menu would eat every block.
@@ -208,6 +272,166 @@ export class Input {
     for (const c of codes) if (this.pressed.has(c)) return true;
     return false;
   }
+
+  /** How long LMB has been held, ms (0 when up). For the later hold-to-heavy. */
+  attackHeldMs() { return this._m0DownAt ? performance.now() - this._m0DownAt : 0; }
+
+  // -- input hygiene --------------------------------------------------------
+
+  /**
+   * Forget every pending intent: pressed edges, mouse buttons, touch
+   * one-shots, look deltas, and gamepad buttons already held (so a held
+   * button is not read as a fresh press afterwards). Called on pause,
+   * resume, every menu change, lock loss and focus loss — the click that
+   * closes a menu must never reach the fighter (fix 5). Held KEYS stay held:
+   * W still walks after Resume if it is still down.
+   */
+  clear() {
+    this.pressed.clear();
+    for (const c of [...this.down]) if (c.startsWith("Mouse")) this.down.delete(c);
+    this._m0DownAt = 0;
+    this._look.dx = 0; this._look.dy = 0;
+    this.mouse.dx = 0; this.mouse.dy = 0;
+    const T = this._touch;
+    if (T) { T.attack = false; T.dodge = false; T.act = null; T.holding = false; }
+    this._padPrev = {};
+    const pad = this._pad();
+    if (pad) pad.buttons.forEach((b, i) => { if (b && b.pressed) this._padPrev[i] = true; });
+  }
+
+  // -- pointer lock ---------------------------------------------------------
+
+  /**
+   * Bind pointer lock to the game canvas.
+   * @param {HTMLElement} canvas
+   * @param {object} hooks
+   *   wanted():   true while a bout is live and nothing covers it
+   *   onChange(locked, { self }): lock gained/lost; self = we released it
+   *   onBlocked(): refused twice — the owner shows a hint and leans on assist
+   */
+  attachPointerLock(canvas, hooks = {}) {
+    this.canvas = canvas;
+    this._lockHooks = hooks;
+    document.addEventListener("pointerlockchange", () => {
+      const locked = document.pointerLockElement === canvas;
+      const was = this.pointerLocked;
+      this.pointerLocked = locked;
+      this._look.dx = 0; this._look.dy = 0;
+      if (locked) {
+        this._lockedAt = performance.now();
+        this.lockFails = 0;
+        this.lockBlocked = false;
+      }
+      const self = !!this._selfUnlock;
+      if (!locked) this._selfUnlock = false;
+      if (locked !== was && this._lockHooks.onChange) this._lockHooks.onChange(locked, { self });
+    });
+    document.addEventListener("pointerlockerror", () => this._lockFailed());
+  }
+
+  _lockWanted() { return !!(this._lockHooks && this._lockHooks.wanted && this._lockHooks.wanted()); }
+
+  _isGameClick(e) {
+    if (this.pointerLocked || !this.canvas) return true;   // no canvas bound: old behaviour
+    return e.target === this.canvas;
+  }
+
+  _wantsLock(e) {
+    if (this.pointerLocked || this.lockBlocked || !this.canvas) return false;
+    // A tap's compatibility mouse event is not a mouse: touch has no lock.
+    if (e.sourceCapabilities && e.sourceCapabilities.firesTouchEvents) return false;
+    return this._lockWanted();
+  }
+
+  /** Ask for the mouse. Must run inside a user gesture (a click handler). */
+  requestLock() {
+    const c = this.canvas;
+    if (!c || !c.requestPointerLock || this.pointerLocked) return false;
+    const req = this._lockReq = { failed: false };
+    try {
+      const r = c.requestPointerLock();
+      if (r && typeof r.then === "function") r.then(null, () => this._lockFailed(req));
+    } catch (err) { this._lockFailed(req); }
+    return true;
+  }
+
+  /** Give the mouse back (menus need a cursor). */
+  releaseLock() {
+    if (typeof document !== "undefined" && document.pointerLockElement) {
+      this._selfUnlock = true;
+      try { document.exitPointerLock(); } catch (e) { /* already gone */ }
+    }
+  }
+
+  _lockFailed(req = this._lockReq) {
+    // Chrome reports one refusal twice (the promise AND pointerlockerror).
+    if (req) { if (req.failed) return; req.failed = true; }
+    this.lockFails++;
+    if (this.lockFails >= 2 && !this.lockBlocked) {
+      this.lockBlocked = true;
+      if (this._lockHooks && this._lockHooks.onBlocked) this._lockHooks.onBlocked();
+    }
+  }
+
+  // -- camera settings + look ----------------------------------------------
+
+  /** The assist level in force: the saved choice, else strong on touch. */
+  get camAssist() {
+    if (this.camAssistSaved) {
+      // Capture refused: the mouse cannot look, so assist does the looking
+      // unless the player explicitly turned it off.
+      if (this.lockBlocked && this.camAssistSaved === "normal") return "strong";
+      return this.camAssistSaved;
+    }
+    const touch = this.touchSeen ||
+      (typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches) ||
+      (typeof document !== "undefined" && document.documentElement.classList.contains("ffg-touch"));
+    return touch || this.lockBlocked ? "strong" : "normal";
+  }
+
+  setCamSens(v) {
+    this.camSens = clamp(+v || 1, 0.3, 3.0);
+    try { localStorage.setItem("colosseum_cam_sens", JSON.stringify(+this.camSens.toFixed(2))); } catch (e) {}
+  }
+  setCamInvertY(on) {
+    this.camInvertY = !!on;
+    try { localStorage.setItem("colosseum_cam_invert_y", JSON.stringify(this.camInvertY)); } catch (e) {}
+  }
+  setCamAssist(level) {
+    if (!["off", "normal", "strong"].includes(level)) return;
+    this.camAssistSaved = level;
+    try { localStorage.setItem("colosseum_cam_assist", JSON.stringify(level)); } catch (e) {}
+  }
+
+  /**
+   * Drain this frame's look input as camera angles (radians): mouse counts
+   * under pointer lock plus the gamepad's right stick. yaw follows the
+   * CombatCamera convention (yaw = where the rig sits, so mouse-right
+   * DECREASES it); pitch + = look down.
+   */
+  takeLook(dt = 0) {
+    const k = 0.0022 * this.camSens;
+    const inv = this.camInvertY ? -1 : 1;
+    let yaw = -this._look.dx * k;
+    let pitch = this._look.dy * k * inv;
+    this._look.dx = 0; this._look.dy = 0;
+    const pad = this._pad();
+    if (pad && pad.axes.length >= 4 && dt > 0) {
+      let x = pad.axes[2], y = pad.axes[3];
+      const m = Math.hypot(x, y);
+      if (m > 0.18) {
+        const s = (m - 0.18) / 0.82 / m;
+        x *= s; y *= s;
+        yaw -= x * 3.0 * this.camSens * dt;
+        pitch += y * 1.8 * this.camSens * dt * inv;
+        this.lastLookAt = performance.now();
+      }
+    }
+    return { yaw, pitch };
+  }
+
+  /** Seconds since the player last moved the camera by hand. */
+  lookIdle() { return this.lastLookAt ? (performance.now() - this.lastLookAt) / 1000 : 1e9; }
 
   // -- gamepad --------------------------------------------------------------
 
@@ -314,6 +538,8 @@ export class Input {
                   !!(T && T.holding);
     const dodge = this.wasPressed("dodge") || padEdge(1) || !!(T && T.dodge);
     const net = this.wasPressed("net");
+    // R / wheel click / R3: cycle the soft-lock target (boot.js owns the lock).
+    const switchTarget = this.wasPressed("target") || padEdge(11);
     if (T) { T.attack = false; T.dodge = false; }   // one-shot touch verbs
 
     // --- attack direction from movement intent -----------------------------
@@ -353,6 +579,7 @@ export class Input {
       attack: attack || heavy,
       attackDir, block, blockDir, dodge,
       heavy, net,
+      switchTarget,               // read by boot.js, ignored by the sim
     };
   }
 

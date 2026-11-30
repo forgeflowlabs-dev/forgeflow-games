@@ -22,6 +22,7 @@ import { PHASE, FEEL } from "../sim/combat.js";
 import { Actor, attachWeapon, makeGladius, makeScutum, makeTrident, makeLance } from "./actors.js";
 import { makeWeapon } from "./props.js";
 import { Equipment, findBone } from "./equipment.js";
+import { spawnCastActor, castEvent } from "./cast.js";
 import { ARMATURA_ROSTER } from "../data/roster.js";
 import { damp, dampAngle, clamp } from "../core/util.js";
 
@@ -230,6 +231,10 @@ export class BoutView {
         length: BEAST_LENGTH[fighter.beast?.id] || 2.05, name: fighter.id, restClip: "Idle",
         clipMap: fighter._clipMap || BEAST_CLIPS.tiger,
       });
+    } else if ((actor = spawnCastActor(fighter))) {
+      // THE NEW CAST (?cast=new): body, clips and kit come from view/cast.js.
+      // spawnCastActor returns null under ?cast=old (the default) and whenever
+      // a cast body is missing, and the old path below runs untouched.
     } else {
       // Each armatura has its OWN generated body — a retiarius is bare-chested
       // with a shoulder guard, a crupellarius is encased in iron. Falling back
@@ -534,6 +539,9 @@ export class BoutView {
       return;
     }
 
+    // The new cast picks its own clips from the fighter's sim state (cast.js).
+    if (a.isCast) { a.drive(f, dt); return; }
+
     switch (f.phase) {
       case PHASE.WINDUP:
         if (changed) {
@@ -807,6 +815,7 @@ export class BoutView {
   }
 
   onEvent(e) {
+    castEvent(this, e);          // new cast only: hit reactions, block jolts, rebounds (no-op for the old cast)
     const { sand, crowd, vfx } = this.deps;
     const rec = e.target ? this.actors.get(e.target) : null;
     const at = rec ? rec.actor : null;
@@ -1024,97 +1033,290 @@ export class BoutView {
 }
 
 // ---------------------------------------------------------------------------
-// Combat camera
+// Combat camera — free orbit with soft lock (W03 / audit fix 4)
 // ---------------------------------------------------------------------------
 
+const DEG = Math.PI / 180;
+const _wrapPi = (d) => Math.atan2(Math.sin(d), Math.cos(d));
+
 /**
- * Frames the player and the nearest threat together — the classic arena-fighter
- * camera. It pulls back as they separate so both stay on screen, and it never
- * snaps: every value is damped, because a camera that teleports makes a fight
- * unreadable.
+ * Rig constants. COMBAT_DIRECTION 3.4 sets the behaviour (orbit the player,
+ * 4.6 m duel / 5.8 m crowd, pivot 1.45 m, pitch -5..+55 deg for the rig,
+ * assist numbers); PRESENTATION_DIRECTION 7 sets the composition, tuned
+ * inside that rig:
+ *   - shoulder 0.70 m (combat spec 0.55; presentation 0.7-0.9): at 0.65 the
+ *     player sat at 42.5 % of the width in a measured duel (band 34-42 %).
+ *   - fov 50 (presentation), pitch 8 deg down by default: player ~41 % of
+ *     frame height, feet ~80 % down, horizon ~36 % from the top.
+ *   - looking UP past the rig's -5 deg floor tilts the view only (to -25 deg)
+ *     so the awning and sky can be seen without the camera entering the sand.
+ * The assist's "12 deg" is read as the target settling 12 deg RIGHT of
+ * centre (the camera aims 12 deg left of him), which is what puts the
+ * opponent right of centre with the player lower-left.
+ */
+export const CAM = {
+  distDuel: 4.6, distGroup: 5.8, pivotY: 1.45, shoulder: 0.70, fov: 50,
+  pitchDefault: 8 * DEG, pitchMinOrbit: -5 * DEG, pitchMinLook: -25 * DEG, pitchMax: 55 * DEG,
+  minY: 0.6, wallMargin: 0.5, minDist: 0.6,
+  aimOffset: 12 * DEG,
+  assist: {
+    off: null,
+    normal: { idle: 0.6, trigger: 25 * DEG, rate: 2.2 },
+    strong: { idle: 0.2, trigger: 15 * DEG, rate: 3.5 },
+  },
+};
+
+/**
+ * An over-the-right-shoulder orbit around the PLAYER that the mouse drives.
+ *
+ * The old camera sat on the line through the player and the nearest foe, so
+ * the player's own back covered the opponent, and the mouse did nothing
+ * (COMBAT_DIRECTION 1.5). Now:
+ *   - yaw/pitch come from the mouse (pointer lock) or the right stick, 1:1 —
+ *     no damping between the hand and the view;
+ *   - the ASSIST eases the opponent back into frame only after the look input
+ *     has been still for `idle` seconds and he is more than `trigger` off
+ *     centre; any look input cancels it the same frame (assist never fights
+ *     the mouse);
+ *   - the rig is held inside the podium wall (closed-form ray/ellipse test)
+ *     and never below the sand.
+ * `yaw` stays UNWRAPPED: mouse turns accumulate; every angle difference goes
+ * through a wrap, so crossing +/-180 deg never travels the long way round.
  */
 export class CombatCamera {
   constructor(camera) {
     this.camera = camera;
     this.pos = new THREE.Vector3(0, 3, 8);
     this.look = new THREE.Vector3(0, 1.1, 0);
-    this.dist = 7.5;
-    this.height = 2.9;
-    this.yaw = 0;
+    this.pivot = new THREE.Vector3(0, CAM.pivotY, 0);
+    this.dist = CAM.distDuel;
+    this.yaw = 0;                 // where the rig SITS around the player
+    this.pitch = CAM.pitchDefault; // + = looking down
     this.shake = 0;
-    this.enabled = false;
+    this.assisting = false;
+    this._assistBlend = 0;
+    this._wallDist = Infinity;
+    this._snap = true;
+    this._baseFov = null;
+    this._enabled = false;
+    /** Floor ellipse semi-axes {a, b}; the owner sets it. */
+    this.bounds = null;
+    /** Last frame's readings, for the rig's checks. */
+    this.info = { targetDeg: null, assisting: false, wallClamped: false, dist: 0 };
+  }
+
+  get enabled() { return this._enabled; }
+  set enabled(on) {
+    on = !!on;
+    if (on === this._enabled) return;
+    this._enabled = on;
+    if (on) this._snap = true;
+    else if (this._baseFov !== null) {
+      // hand the lens back to the title/armoury rig unchanged
+      this.camera.fov = this._baseFov;
+      this.camera.updateProjectionMatrix();
+      this._baseFov = null;
+    }
   }
 
   /** Add camera shake. Impacts call this; it decays on its own. */
   addShake(amount) { this.shake = Math.min(1.4, this.shake + amount); }
 
   /**
-   * The direction the camera LOOKS — player toward foe. This is the frame that
-   * player input must be rotated into, and it is the OPPOSITE of `yaw`.
-   *
-   * Getting these two confused inverted the game's forward axis: boot.js fed
-   * `yaw` (which points from the foe out to the player, i.e. where the rig
-   * sits) into `input.command({cameraYaw})`, so W drove the player along
-   * foe->player — away from the man trying to kill them — and S walked them in.
-   *
-   * It also mirrored the attack system, because input.js derives thrust/cut by
-   * comparing the movement vector against this same angle: pushing toward the
-   * enemy registered as pushing away, so "forward = thrust" resolved backwards.
+   * Bout start: sit behind the player with the target framed right of centre.
+   * @param {{x,z}} playerPos
+   * @param {{x,z}|null} targetPos
+   */
+  reset(playerPos, targetPos) {
+    this.pitch = CAM.pitchDefault;
+    this.dist = CAM.distDuel;
+    this._wallDist = Infinity;
+    this.assisting = false;
+    if (playerPos && targetPos) {
+      // Fixed-point solve: the lookYaw that puts the target aimOffset right of
+      // centre FROM the rig's own (shoulder-offset) position.
+      let L = Math.atan2(targetPos.x - playerPos.x, targetPos.z - playerPos.z) + CAM.aimOffset;
+      for (let i = 0; i < 8; i++) {
+        const c = this._rigPos(playerPos.x, playerPos.z, L - Math.PI, this.pitch, this.dist);
+        L = Math.atan2(targetPos.x - c.x, targetPos.z - c.z) + CAM.aimOffset;
+      }
+      this.yaw = L - Math.PI;
+    }
+    this._snap = true;
+  }
+
+  /** Mouse / stick look, radians. */
+  addLook(dYaw, dPitch) {
+    this.yaw += dYaw;
+    this.pitch = clamp(this.pitch + dPitch, CAM.pitchMinLook, CAM.pitchMax);
+  }
+
+  /**
+   * The direction the camera LOOKS. This is the frame player input must be
+   * rotated into, and it is the OPPOSITE of `yaw` (where the rig sits).
+   * Feeding `yaw` to input.command once inverted W/S and mirrored thrust/cut.
    */
   get lookYaw() { return this.yaw + Math.PI; }
 
-  /**
-   * @param {THREE.Vector3|null} playerPos
-   * @param {THREE.Vector3|null} foePos
-   */
-  update(dt, playerPos, foePos, { slowMo = 0 } = {}) {
-    if (!this.enabled || !playerPos) return;
+  /** Where the rig would sit for a given yaw (no wall), used by reset(). */
+  _rigPos(px, pz, yaw, pitch, dist) {
+    const L = yaw + Math.PI, el = Math.max(pitch, CAM.pitchMinOrbit);
+    const fx = Math.sin(L), fz = Math.cos(L), rx = -Math.cos(L), rz = Math.sin(L);
+    return { x: px + rx * CAM.shoulder - fx * Math.cos(el) * dist, z: pz + rz * CAM.shoulder - fz * Math.cos(el) * dist };
+  }
 
-    const mid = playerPos.clone();
-    let sep = 0;
-    if (foePos) {
-      mid.add(foePos).multiplyScalar(0.5);
-      sep = playerPos.distanceTo(foePos);
-      // `yaw` is where the camera SITS: the direction from the foe out to the
-      // player, so the rig lands behind the player's shoulder.
-      //
-      // WRAP-AWARE. A plain damp on an angle treats -179 deg and +179 deg as
-      // 358 deg apart, so circling across the +/-180 bearing spun the camera
-      // (and the controls riding it) almost a full turn the long way round —
-      // measured 344 deg of travel for a 16 deg change. dampAngle closes the
-      // SHORTEST arc; yaw is left unwrapped (it only feeds sin/cos and angle
-      // math downstream), so it never jumps by 2*PI either.
-      this.yaw = dampAngle(this.yaw, Math.atan2(playerPos.x - foePos.x, playerPos.z - foePos.z), 3.0, dt);
+  /** Horizontal angle of a world point from the current view axis; + = right of centre. */
+  angleTo(x, z) {
+    const L = this.yaw + Math.PI;
+    const vx = x - this.pos.x, vz = z - this.pos.z;
+    const f = vx * Math.sin(L) + vz * Math.cos(L);
+    const r = -vx * Math.cos(L) + vz * Math.sin(L);
+    return Math.atan2(r, f);
+  }
+
+  /** Largest t <= tMax with (sx,sz)+(dx,dz)*t inside the inset floor ellipse. */
+  _wallLimit(sx, sz, dx, dz, tMax) {
+    const a = this.bounds.a - CAM.wallMargin, b = this.bounds.b - CAM.wallMargin;
+    const ia = 1 / (a * a), ib = 1 / (b * b);
+    const A = dx * dx * ia + dz * dz * ib;
+    const B = 2 * (sx * dx * ia + sz * dz * ib);
+    const C = sx * sx * ia + sz * sz * ib - 1;
+    if (C > 0) return 0;                       // the shoulder itself is outside
+    if (A < 1e-9) return tMax;
+    const t = (-B + Math.sqrt(Math.max(0, B * B - 4 * A * C))) / (2 * A);
+    return Math.max(0, Math.min(tMax, t));
+  }
+
+  /**
+   * One rendered frame.
+   * @param {number} dt
+   * @param {{x,z}|null} playerPos
+   * @param {{x,z}|null} targetPos  the soft-lock target (boot.js owns the choice)
+   * @param {object} o
+   *   slowMo     the sim's kill slow-motion timer (> 0 = active)
+   *   crowd      hostiles within 8 m of the player (3+ pulls back to 5.8 m)
+   *   look       {yaw, pitch} radians of hand input THIS frame (already applied
+   *              by the owner through addLook; only its presence is read here)
+   *   lookIdle   seconds since the last hand look input
+   *   assist     "off" | "normal" | "strong"
+   *   noAssist   true during the verdict and other scripted moments
+   */
+  update(dt, playerPos, targetPos, { slowMo = 0, crowd = 1, look = null, lookIdle = 1e9, assist = "normal", noAssist = false } = {}) {
+    if (!this.enabled || !playerPos) return;
+    if (this._baseFov === null) this._baseFov = this.camera.fov;
+    if (this.camera.fov !== CAM.fov) { this.camera.fov = CAM.fov; this.camera.updateProjectionMatrix(); }
+
+    // --- pivot: the player, held tight (a loose pivot reads as camera lag) ---
+    const snap = this._snap;
+    this._snap = false;
+    if (snap) this.pivot.set(playerPos.x, CAM.pivotY, playerPos.z);
+    else {
+      this.pivot.x = damp(this.pivot.x, playerPos.x, 14, dt);
+      this.pivot.z = damp(this.pivot.z, playerPos.z, 14, dt);
+      this.pivot.y = CAM.pivotY;
     }
 
-    // Pull back as the fighters separate so both stay framed.
-    const wantDist = clamp(6.2 + sep * 0.55, 6.2, 13.5);
-    this.dist = damp(this.dist, wantDist, 2.6, dt);
-    // Drop lower and tighter during slow motion — the kill should feel close.
-    const wantHeight = slowMo > 0 ? 1.9 : 2.9;
-    this.height = damp(this.height, wantHeight, 2.2, dt);
+    // --- assist: only while the hand is still ----------------------------
+    const cfg = CAM.assist[assist] || null;
+    const handMoving = !!(look && (look.yaw || look.pitch));
+    if (cfg && targetPos && !noAssist && !handMoving && lookIdle >= cfg.idle) {
+      const ang = this.angleTo(targetPos.x, targetPos.z);
+      // Two triggers. The spec's: he is more than `trigger` off centre. And
+      // the one the spec's goal implies: he has drifted LEFT of the player's
+      // own screen line (+4 deg), i.e. behind the player's back. The player
+      // stands ~9 deg left of centre, so with the off-centre rule alone an
+      // opponent circling left sat hidden behind him, untouched, in 5 of 10
+      // photographed duel frames (rig, g1, 2026-11-30).
+      const angP = this.angleTo(playerPos.x, playerPos.z);
+      // Third trigger (2026-11-30, seen in the integrated build, t2 duel on the
+      // clean export): when the two men swap sides the opponent can end up
+      // BETWEEN the lens and the player — he fills the foreground with his back
+      // to the camera and the player faces us from behind him. Angularly he is
+      // still near the centre, so neither rule above fires. Depth decides: if
+      // the target is nearer the lens than the player is, the rig is on the
+      // wrong side and swings round behind the player (shortest way), a little
+      // faster than the normal ease. Still only while the hand is idle.
+      const cp = this.camera.position;
+      const wrongSide = Math.hypot(targetPos.x - cp.x, targetPos.z - cp.z)
+        < Math.hypot(playerPos.x - cp.x, playerPos.z - cp.z) - 0.25;
+      if (wrongSide) {
+        const goal = Math.atan2(targetPos.x - playerPos.x, targetPos.z - playerPos.z) + CAM.aimOffset - Math.PI;
+        const e = _wrapPi(goal - this.yaw);
+        this._assistBlend = Math.min(1, this._assistBlend + dt / 0.25);
+        const rate = Math.min(cfg.rate * 1.6, Math.abs(e) * 5) * this._assistBlend;
+        this.yaw += Math.sign(e) * Math.min(Math.abs(e), rate * dt);
+        this.assisting = true;
+      } else {
+      if (!this.assisting && (Math.abs(ang) > cfg.trigger || ang < angP + 4 * DEG)) this.assisting = true;
+      if (this.assisting) {
+        const err = _wrapPi(ang - CAM.aimOffset);        // want ang == +aimOffset
+        if (Math.abs(err) < 1.5 * DEG) this.assisting = false;
+        else {
+          // ease in over 0.25 s, ease out near the goal, cap at the spec rate
+          this._assistBlend = Math.min(1, this._assistBlend + dt / 0.25);
+          const rate = Math.min(cfg.rate, Math.abs(err) * 5) * this._assistBlend;
+          // turning the view right DECREASES lookYaw (and yaw)
+          this.yaw -= Math.sign(err) * Math.min(Math.abs(err), rate * dt);
+        }
+      }
+      }
+    } else this.assisting = false;
+    if (!this.assisting) this._assistBlend = 0;
 
-    const target = new THREE.Vector3(
-      mid.x + Math.sin(this.yaw) * this.dist,
-      this.height,
-      mid.z + Math.cos(this.yaw) * this.dist
-    );
-    this.pos.x = damp(this.pos.x, target.x, 4.5, dt);
-    this.pos.y = damp(this.pos.y, target.y, 4.5, dt);
-    this.pos.z = damp(this.pos.z, target.z, 4.5, dt);
+    // --- distance --------------------------------------------------------
+    let wantDist = crowd >= 3 ? CAM.distGroup : CAM.distDuel;
+    if (slowMo > 0) wantDist *= 0.85;               // the kill reads closer
+    this.dist = snap ? wantDist : damp(this.dist, wantDist, 2.5, dt);
 
-    this.look.x = damp(this.look.x, mid.x, 6, dt);
-    this.look.y = damp(this.look.y, 1.15, 6, dt);
-    this.look.z = damp(this.look.z, mid.z, 6, dt);
+    // --- solve the rig ---------------------------------------------------
+    const L = this.yaw + Math.PI;
+    const fx = Math.sin(L), fz = Math.cos(L);
+    const rx = -Math.cos(L), rz = Math.sin(L);      // camera right
+    let elev = Math.max(this.pitch, CAM.pitchMinOrbit);
+    const lookUp = Math.min(0, this.pitch - CAM.pitchMinOrbit);   // view-only tilt past the floor
+    const sx = this.pivot.x + rx * CAM.shoulder, sz = this.pivot.z + rz * CAM.shoulder;
 
-    // Shake is applied AFTER the smooth solve so it never fights the damping.
+    // The podium wall: the rig may not leave the floor ellipse. Pulled in at
+    // once (never through the wall), eased back out when the way clears.
+    let d = this.dist;
+    let clamped = false;
+    if (this.bounds) {
+      const ce = Math.cos(elev);
+      const allowed = this._wallLimit(sx, sz, -fx * ce, -fz * ce, this.dist);
+      if (allowed < this._wallDist || snap) this._wallDist = allowed;
+      else this._wallDist = damp(this._wallDist, allowed, 3, dt);
+      if (this._wallDist < this.dist - 1e-3) { d = Math.max(CAM.minDist, this._wallDist); clamped = true; }
+    }
+    // Pulled in close: rise and look down over the shoulder instead of
+    // filling the screen with the player's back.
+    const near = clamp((2.8 - d) / 1.6, 0, 1);
+    if (near > 0) elev = Math.min(CAM.pitchMax, elev + near * 22 * DEG);
+
+    const ce = Math.cos(elev), se = Math.sin(elev);
+    let cx = sx - fx * ce * d, cz = sz - fz * ce * d;
+    let cy = this.pivot.y + se * d;
+    if (cy < CAM.minY) cy = CAM.minY;               // never below the sand
+    this.pos.set(cx, cy, cz);
+
+    const pv = elev + lookUp;                        // + = down
+    const cpv = Math.cos(pv);
+    this.look.set(cx + fx * cpv, cy - Math.sin(pv), cz + fz * cpv);
+
+    this.info.targetDeg = targetPos ? +(this.angleTo(targetPos.x, targetPos.z) / DEG).toFixed(1) : null;
+    this.info.assisting = this.assisting;
+    this.info.wallClamped = clamped;
+    this.info.dist = +d.toFixed(2);
+
+    // Shake AFTER the solve: translational only, capped at +/-6 cm
+    // (PRESENTATION_DIRECTION 7) — at 4.6 m the old 0.3 m jitter shook
+    // the whole fight out of frame.
     this.shake = Math.max(0, this.shake - dt * 3.2);
-    const s = this.shake * this.shake * 0.22;
+    const s = Math.min(0.12, this.shake * this.shake * 0.22);
     this.camera.position.set(
-      this.pos.x + (Math.random() - 0.5) * s,
-      this.pos.y + (Math.random() - 0.5) * s,
-      this.pos.z + (Math.random() - 0.5) * s
+      cx + (Math.random() - 0.5) * s,
+      Math.max(CAM.minY, cy + (Math.random() - 0.5) * s),
+      cz + (Math.random() - 0.5) * s
     );
-    this.camera.lookAt(this.look);
+    this.camera.lookAt(this.look.x + this.camera.position.x - cx, this.look.y + this.camera.position.y - cy, this.look.z + this.camera.position.z - cz);
   }
 }
