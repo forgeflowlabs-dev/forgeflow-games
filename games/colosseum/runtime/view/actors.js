@@ -322,6 +322,8 @@ export function lowestSkinnedY(root, stride = 3) {
 // Loading
 // ---------------------------------------------------------------------------
 
+const CLIP_REV = 2;
+
 /**
  * Load a Meshy humanoid: `base.glb` plus a set of armature-only clip files.
  * @returns {{scene: THREE.Object3D, animations: THREE.AnimationClip[]}}
@@ -341,7 +343,11 @@ export async function loadFighter(dir, clipNames = [
 
   const add = async (file, name) => {
     try {
-      const g = await load(`${dir}/${file}`);
+      // CLIP_REV: clip files keep their names when they are re-baked, and the
+      // CDN serves them with max-age=86400 — without a new URL a returning
+      // browser plays yesterday's bake against today's code (2026-11-30: the
+      // old death clip ends standing). Bump CLIP_REV whenever clips are re-baked.
+      const g = await load(`${dir}/${file}?r=${CLIP_REV}`);
       if (g.animations && g.animations[0]) { anims.push(cleanClip(g.animations[0], name)); return true; }
     } catch (e) { /* clip absent — the caller's state machine falls back */ }
     return false;

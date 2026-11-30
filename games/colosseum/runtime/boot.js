@@ -53,7 +53,11 @@ function detectQuality() {
     if (saved) return JSON.parse(saved);
   } catch (e) { /* first run */ }
 
-  // Heuristic starting point; the perf monitor corrects it within a few seconds.
+  // Heuristic starting point from RAM and CPU threads only. Nothing revises the
+  // tier afterwards: the only runtime reaction is the resolution scaler (RES,
+  // below). These numbers say nothing about the GPU — 16 threads and 32 GB is
+  // "high" on an integrated chip too — which is why the GPU class (detectGpu)
+  // separately picks the render BUDGET the tier is drawn with.
   const mem = navigator.deviceMemory || 4;
   const cores = navigator.hardwareConcurrency || 4;
   const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
@@ -64,7 +68,118 @@ function detectQuality() {
 }
 
 const QUALITY = detectQuality();
-const DPR_CAP = { low: 1.0, medium: 1.25, high: 1.5, ultra: 2.0 }[QUALITY] ?? 1.5;
+
+/**
+ * GPU class from the unmasked renderer string. Integrated chips share memory
+ * bandwidth with the CPU, and that is exactly what full-screen half-float
+ * multisampled post buffers eat: on the owner's Intel UHD the "high" tier ran
+ * 52-78 ms of GPU per frame while the NVIDIA card in the same laptop held a
+ * locked 20 ms (audit 2026-11-29). A browser game cannot assume a games PC,
+ * and on a dual-GPU Windows laptop Chrome picks the integrated chip by
+ * default.
+ *
+ * "integrated": Intel UHD/HD/Iris (incl. Iris Xe), AMD APU graphics
+ *   ("Radeon(TM) Graphics", "Radeon Vega"), software rasterisers (SwiftShader,
+ *   llvmpipe, Microsoft Basic Render) and phone/tablet GPUs (Mali, Adreno,
+ *   PowerVR).
+ * "discrete": NVIDIA, AMD Radeon RX / Pro, Intel Arc, Apple M-series.
+ * "unknown": the name is hidden (privacy-hardened browsers) or unrecognised —
+ *   the tier then behaves exactly as it did before this existed.
+ * `?gpu=integrated|discrete` overrides the guess (test hook).
+ */
+function detectGpu() {
+  const forced = new URLSearchParams(location.search).get("gpu");
+  let name = null;
+  try {
+    // A throwaway context: the real renderer is not created yet, and the
+    // budget decides how it is created.
+    // Same powerPreference as the real renderer: on a dual-GPU machine whose
+    // browser honours it (macOS), a default context can land on the other chip.
+    const cv = document.createElement("canvas");
+    const attrs = { powerPreference: "high-performance" };
+    const gl = cv.getContext("webgl2", attrs) || cv.getContext("webgl", attrs);
+    if (gl) {
+      const ext = gl.getExtension("WEBGL_debug_renderer_info");
+      name = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : null;
+      // Chrome now returns the unmasked string from RENDERER itself.
+      if (!name) name = gl.getParameter(gl.RENDERER);
+      const lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+    }
+  } catch (e) { /* no WebGL here: the renderer will say so */ }
+  return { name: name ? String(name) : null, cls: forced === "integrated" || forced === "discrete" ? forced : classifyGpu(name) };
+}
+
+function classifyGpu(name) {
+  if (!name) return "unknown";
+  const s = String(name);
+  // AMD APU names first: they contain "RX" / "R7" (Ryzen 2000 "RX Vega 11
+  // Graphics", A-series "R7 Graphics") or only a model number ("780M") and
+  // would otherwise read as discrete or unknown. Desktop RX Vega 56/64 carry
+  // no trailing "Graphics" and stay discrete.
+  if (/Radeon(\(TM\))?\s+(RX\s+)?Vega\s?\d{1,2}\s+Graphics/i.test(s)) return "integrated";
+  if (/Radeon(\(TM\))?\s+R[2-7]\s+Graphics/i.test(s)) return "integrated";
+  if (/Radeon(\(TM\))?\s+\d{3}M\b/i.test(s)) return "integrated";
+  // Discrete next: an "Intel Arc" or "Radeon RX" string must not fall into
+  // the broader Intel/Radeon integrated patterns below.
+  if (/nvidia|geforce|quadro|tesla|\bRTX\b|\bGTX\b/i.test(s)) return "discrete";
+  if (/Intel.*\bArc\b/i.test(s)) return "discrete";
+  if (/Radeon.*\b(RX|Pro|R9|R7|HD\s?[5-8]\d{3})\b|FirePro/i.test(s)) return "discrete";
+  if (/Apple (M\d|GPU)/i.test(s)) return "discrete";
+  if (/Intel.*(UHD|HD Graphics|Iris|Graphics\b)|Mesa Intel/i.test(s)) return "integrated";
+  if (/Radeon\(TM\) Graphics|Radeon Graphics|Radeon.*Vega|\bVega \d/i.test(s)) return "integrated";
+  if (/SwiftShader|llvmpipe|softpipe|Microsoft Basic Render|Software/i.test(s)) return "integrated";
+  if (/Mali|Adreno|PowerVR|Apple A\d|Immortalis|Xclipse/i.test(s)) return "integrated";
+  return "unknown";
+}
+
+const GPU = detectGpu();
+
+// Display refresh sampler. The resolution scaler (RES) needs the display's own
+// frame interval as its target — 20 ms on a 50 Hz panel, 13.3 ms at 75 Hz —
+// and the best time to see it is NOW: while the assets download the main
+// thread mostly waits in awaits and rAF ticks at the display rate with
+// nothing to draw. Stops itself when the game loop takes over.
+const REFRESH = { deltas: [], last: 0, on: true };
+function sampleRefresh(t) {
+  if (!REFRESH.on) return;
+  if (REFRESH.last) {
+    const d = t - REFRESH.last;
+    if (d > 3 && d < 250 && REFRESH.deltas.length < 600) REFRESH.deltas.push(d);
+  }
+  REFRESH.last = t;
+  requestAnimationFrame(sampleRefresh);
+}
+requestAnimationFrame(sampleRefresh);
+
+/**
+ * The render budget the tier is drawn with. The user-facing tier (QUALITY)
+ * still decides WHAT is drawn — crowd size, segment counts, post on/off —
+ * exactly as before; the budget decides HOW EXPENSIVELY: multisampling, shadow
+ * map size and filter, and the pixel-ratio ceiling.
+ *
+ * On an integrated GPU, medium and high use the "integrated" budget: post
+ * kept (bloom + grade), no multisampling with a cheap edge filter instead,
+ * 1024 shadow map with the 1-tap filter, pixel ratio capped at 1.0. "ultra"
+ * stays the explicit opt-in to the full path; "low" is unchanged. On a
+ * discrete or unrecognised GPU every tier is exactly today's look (minus the
+ * composer's accidental supersampling, fixed in post.js).
+ */
+const BUDGET = (() => {
+  const base = {
+    name: QUALITY,
+    dprCap: { low: 1.0, medium: 1.25, high: 1.5, ultra: 2.0 }[QUALITY] ?? 1.5,
+    samples: QUALITY === "medium" ? 2 : 4,
+    fxaa: false,
+    shadow: QUALITY,                         // Sky.setShadowQuality key
+    shadowType: THREE.PCFSoftShadowMap,
+  };
+  if (GPU.cls === "integrated" && (QUALITY === "medium" || QUALITY === "high")) {
+    return { ...base, name: "integrated", dprCap: 1.0, samples: 0, fxaa: true, shadow: "medium", shadowType: THREE.BasicShadowMap };
+  }
+  return base;
+})();
+const DPR_CAP = BUDGET.dprCap;
 
 // ---------------------------------------------------------------------------
 // Loading overlay
@@ -92,7 +207,10 @@ const setProgress = (f, txt) => {
 // Renderer
 // ---------------------------------------------------------------------------
 const renderer = new THREE.WebGLRenderer({
-  antialias: QUALITY !== "low",
+  // With post on, the canvas only ever receives the final full-screen quad, so
+  // its own multisampling buys nothing; it matters only for the plain-render
+  // fallback. The integrated budget does not pay for it.
+  antialias: QUALITY !== "low" && BUDGET.samples > 0,
   powerPreference: "high-performance",
   stencil: false,
 });
@@ -119,7 +237,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio, DPR_CAP));
 // real per-frame cost was ~2x what this game had been reporting.
 renderer.info.autoReset = false;
 renderer.shadowMap.enabled = QUALITY !== "low";
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = BUDGET.shadowType;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.06;
@@ -131,7 +249,7 @@ const camera = new THREE.PerspectiveCamera(52, viewportSize().w / viewportSize()
 // Post-processing. Constructed here so `post` exists for applyViewport below;
 // init() is async (the addon passes are fetched) and the game renders through
 // the plain path until it resolves, so a slow CDN delays polish, never play.
-const post = new Post(renderer, scene, camera, { quality: QUALITY });
+const post = new Post(renderer, scene, camera, { quality: QUALITY, samples: BUDGET.samples, fxaa: BUDGET.fxaa });
 post.init().then((on) => console.log(`[post] ${on ? "enabled" : "off"} — ${JSON.stringify(post.stats())}`));
 
 function applyViewport() {
@@ -145,10 +263,12 @@ function applyViewport() {
   // so a resize that skips it leaves the game rendering at the old resolution
   // and stretching the result.
   if (typeof post !== "undefined" && post) {
-    const dpr = renderer.getPixelRatio();
-    post.resize(w * dpr, h * dpr);
+    // Exactly the canvas's pixels (post.resize uses them as-is).
+    const db = renderer.getDrawingBufferSize(_dbSize);
+    post.resize(db.x, db.y);
   }
 }
+const _dbSize = new THREE.Vector2();
 applyViewport();
 window.addEventListener("resize", applyViewport);
 // A container that lays out late (or a pane being dragged) fires here, not on
@@ -161,7 +281,7 @@ if (window.ResizeObserver) new ResizeObserver(applyViewport).observe(container);
 setProgress(0.1, "Raising the arena…");
 
 const sky = new Sky(scene, { timeOfDay: "afternoon" });
-sky.setShadowQuality(QUALITY);
+sky.setShadowQuality(BUDGET.shadow);
 renderer.toneMappingExposure = sky.exposure();
 
 setProgress(0.3, "Raking the harena…");
@@ -340,7 +460,14 @@ try {
 // 100-600 ms mid-combat compile. compileAsync with a scratch target bound
 // builds the variants the real frames will use, before frame 1. Async, so a
 // slow GPU delays readiness, never play.
+// The combat VFX exists before the pre-warm so its materials are compiled with
+// everything else: the ground telegraph used to compile (and, until it was
+// pooled, re-link) on the first swing of a bout.
+const vfx = new VFX(scene, { sand: sandDamage, camera });
+
 async function prewarmShaders() {
+  const warm = vfx.warmupMeshes();
+  for (const m of warm) scene.add(m);
   try {
     const rt = new THREE.WebGLRenderTarget(64, 64, { samples: 0 });
     renderer.setRenderTarget(rt);
@@ -352,6 +479,7 @@ async function prewarmShaders() {
   } catch (e) {
     console.warn("[boot] shader pre-warm skipped:", e && e.message);
   }
+  for (const m of warm) scene.remove(m);
 }
 await prewarmShaders();
 
@@ -360,7 +488,6 @@ setProgress(1.0, "Ready.");
 // ---------------------------------------------------------------------------
 // Bout runtime — the pieces that turn the headless sim into a fight you watch.
 // ---------------------------------------------------------------------------
-const vfx = new VFX(scene, { sand: sandDamage, camera });
 const audio = new Audio({ volumes: inventory.settings.volumes || null });
 // Decode the SFX as soon as the browser lets us; music streams separately.
 audio.preload().then((r) => console.log(`[audio] ${r.loaded}/${r.loaded + r.failed} sfx decoded`));
@@ -1104,8 +1231,9 @@ function updateDebug() {
     `${perf.fps().toFixed(0)} fps   ${perf.avg().toFixed(1)} ms (avg)\n` +
     `now      ${perf.recent(30).toFixed(1)} ms\n` +
     `draws    ${r.calls}   tris ${(r.triangles / 1000).toFixed(0)}k\n` +
-    `res      ${RES.cur.toFixed(2)}x  (cap ${RES.ceiling.toFixed(2)})\n` +
-    `quality  ${QUALITY}${post.enabled === false ? " · post off" : ""}\n` +
+    `res      ${RES.cur.toFixed(2)}x  (cap ${RES.ceiling.toFixed(2)}, ${(RES.scale * 100).toFixed(0)}%)  display ${(RES.interval || 0).toFixed(1)} ms\n` +
+    `quality  ${QUALITY}${BUDGET.name !== QUALITY ? " · " + BUDGET.name + " budget" : ""}${post.enabled === false ? " · post off" : ""}\n` +
+    `gpu      ${GPU.cls}${GPU.name ? " · " + GPU.name.replace(/^ANGLE \(|\)$/g, "").slice(0, 48) : ""}\n` +
     (cs ? `crowd    ${cs.count} · ${cs.sectors} sectors\n` : "") +
     `geo      ${m.geometries}  tex ${m.textures}\n` +
     `F3 to close`;
@@ -1120,39 +1248,267 @@ window.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------------------
-// ADAPTIVE RESOLUTION. The quality tier picks a DPR ceiling at boot from
-// hardware guesses; this measures what the machine ACTUALLY delivers and
-// scales the render buffer between 55% and that ceiling to hold the target
-// frame time. Pixel-bound cost (post-processing, fill, the crowd's overdraw)
-// falls with the square of the scale, so this is the fastest lever there is —
-// and the one a player feels as "smooth" rather than "ugly".
+// ADAPTIVE RESOLUTION. The quality budget picks a pixel-ratio ceiling at boot;
+// this watches what the machine ACTUALLY delivers and scales the render buffer
+// between 55% of that ceiling and the ceiling to hold the DISPLAY's rate.
+// Pixel-bound cost (post-processing, fill, the crowd's overdraw) falls with
+// the square of the scale, so this is the fastest lever there is.
+//
+// Rebuilt 2026-11-30 after the audit found the old one a one-way ratchet: it
+// assumed 60 Hz, stepped down on a 30-frame average that two late frames could
+// trip (it reached its floor within 8 s on Intel AND within 3.7 s of a bout on
+// the NVIDIA card where nothing was slow), and could only step back up below
+// 11.7 ms — impossible on any display of 85 Hz or less. Each step reallocated
+// every buffer twice (~200 ms frame each).
+//
+// The approach is the owner-approved DynRes controller from BLOCKTOOTH
+// (games/blocktooth/src/game.ts):
+//  - target = the measured display interval (REFRESH sampler during load,
+//    then the fastest 1-s p10 seen in play; 16.7 ms until known). A frame
+//    "misses" when it takes more than 1.5 intervals.
+//  - samples over 250 ms are stalls (tab switch, load, first-use shader link)
+//    and are ignored; misses that followed a frame whose own main-thread work
+//    (render call excluded) already ate most of the interval are CPU-bound —
+//    resolution cannot fix them — and are not counted.
+//  - one decision per second of frames. Step DOWN only on sustained misses:
+//    >= 5% of frames in two consecutive windows, or >= 25% in one. The step
+//    is bigger the worse it is (one realloc instead of three).
+//  - after UP_CLEAN_S of clean windows (< 1% misses) probe ONE step up. A level
+//    that fails within PROBE_FAIL_S of being probed is locked out, for 60 s and
+//    doubling each time it fails again, so the scale cannot oscillate.
+//  - a down-step taken DURING A FIGHT also locks the level it left (same
+//    doubling timer), so a level that holds in menus but not in bouts is not
+//    re-probed between every bout; a fight of 10 s+ that forces no step
+//    clears the locks at and below its scale.
+//  - unreachable rate: at the floor, still missing >= 90% of frames at one
+//    tight cadence for two windows, resolution is not buying anything (GPU
+//    too slow even at the floor, or the display / browser now runs slower
+//    than the learned interval). The cadence becomes the target; if it is
+//    the same cadence the run of misses began at, the scale goes straight
+//    back to where it was, otherwise it climbs back 2 clean seconds per step.
+//    The target is dropped again once nearly all frames beat it.
+//  - windows stretch to 3 s when a second holds fewer than 4 frames, and only
+//    an ISOLATED frame over 250 ms is a stall; a run of them is the frame rate.
+//  - the step's own realloc frame is not evidence: SETTLE_S is not judged.
+//  - every step reallocates the canvas and the post buffers exactly once.
 // ---------------------------------------------------------------------------
 const RES = {
-  target: 16.7,            // ms — 60 fps
   ceiling: Math.min(window.devicePixelRatio || 1, DPR_CAP),
-  floor: Math.min(window.devicePixelRatio || 1, DPR_CAP) * 0.55,
+  get floor() { return this.ceiling * RES.MIN; },
   cur: Math.min(window.devicePixelRatio || 1, DPR_CAP),
-  cooldown: 0,
-  apply(v) {
-    this.cur = Math.max(this.floor, Math.min(this.ceiling, v));
-    renderer.setPixelRatio(this.cur);
-    const w = window.innerWidth, h = window.innerHeight;
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    post.resize(w * this.cur, h * this.cur);
+  scale: 1,                // fraction of the ceiling
+  interval: 0,             // ms; 0 = not measured yet (16.7 assumed)
+  intervalSrc: "default",
+  MIN: 0.55,
+  DOWN_MISS: 0.05, DOWN_MISS_HARD: 0.25, CLEAN_MISS: 0.01,
+  UP_CLEAN_S: 10, PROBE_FAIL_S: 8, LOCK_S: 60, SETTLE_S: 1.0, STALL_MS: 250,
+  // window state
+  _dt: new Float32Array(400), _cpu: new Float32Array(400), _lag: new Float32Array(400), _n: 0, _acc: 0,
+  _t: 0, _settle: 0, _clean: 0, _prevBad: false, _lastUpT: -1e9,
+  _lock: new Map(),        // level (x100) -> { until, fails }
+  target: 0,               // ms; adopted slower cadence, 0 = the display interval
+  _slowRun: 0, _inFight: false, _fightDown: false, _fightT: 0,
+  _run: false, _preScale: 1, _preCad: 0, _floorBad: 0, _fastClimb: false, _fasterWins: 0,
+  lastMiss: -1, steps: { down: 0, up: 0 }, log: [],
+  _ring: Object.assign(new Float32Array(1800), { i: 0, n: 0 }),
+  /** The last n frames as [dtMs, prevCpuMs, lagMs], oldest first. */
+  recent(n = 600) {
+    const r = this._ring, k = Math.min(n, r.n), out = [];
+    for (let j = k; j > 0; j--) { const i = (r.i - j + 600) % 600; out.push([+r[i * 3].toFixed(1), +r[i * 3 + 1].toFixed(1), +r[i * 3 + 2].toFixed(1)]); }
+    return out;
   },
-  tick(dt) {
-    this.cooldown -= dt;
-    if (this.cooldown > 0 || perf.filled < 40) return;
-    const ms = perf.recent(30);
-    if (ms > this.target * 1.25 && this.cur > this.floor + 0.01) {
-      this.apply(this.cur * 0.85); this.cooldown = 1.2;
-    } else if (ms < this.target * 0.7 && this.cur < this.ceiling - 0.01) {
-      this.apply(Math.min(this.ceiling, this.cur * 1.08)); this.cooldown = 2.5;
+  pinned: false,
+
+  /** Interval from the load-time sampler: the cluster of the fastest frames. */
+  seedInterval(deltas) {
+    const a = deltas.filter((d) => d > 4 && d < 45).sort((x, y) => x - y);
+    if (a.length < 20) return;
+    const p10 = a[Math.floor(a.length * 0.1)];
+    const near = a.filter((d) => d >= p10 * 0.85 && d <= p10 * 1.15);
+    if (near.length < 8) return;
+    this.interval = near[near.length >> 1];
+    this.intervalSrc = "load";
+  },
+
+  apply(s) {
+    const scale = Math.max(this.MIN, Math.min(1, s));
+    const v = this.ceiling * scale;
+    if (Math.abs(v - renderer.getPixelRatio()) < 1e-4) { this.scale = scale; this.cur = v; return; }
+    this.scale = scale;
+    this.cur = v;
+    // setPixelRatio resizes the canvas itself (one drawing-buffer realloc);
+    // the CSS size is unchanged, so no second setSize and no camera change.
+    renderer.setPixelRatio(v);
+    const db = renderer.getDrawingBufferSize(_dbSize);
+    post.resize(db.x, db.y);
+  },
+
+  _level(s) { return Math.round(s * 100); },
+  _locked(s) { const l = this._lock.get(this._level(s)); return !!l && this._t < l.until; },
+
+  /** Feed every displayed frame. dtMs = rAF delta; prevCpuMs = main-thread ms
+   *  of the frame before it, render call excluded; lagMs = how late this
+   *  frame's callback started after its own frame time (main thread held by
+   *  other work — DOM/layout of a menu, a decode, GC). `judge` = adaptation allowed;
+   *  `probe` = a step UP may be tried now. Probing costs a realloc frame and
+   *  fails on a loaded GPU, so it is not done mid-fight: a fight can step
+   *  down, and the resolution is won back between bouts. */
+  frame(dtMs, prevCpuMs, lagMs, judge, probe = true) {
+    if (!(dtMs > 0) || this.pinned) return;
+    // An ISOLATED frame over 250 ms is a stall (tab switch, load, first-use
+    // shader link) and says nothing about the frame rate. A run of them is
+    // the frame rate of a very slow machine (software renderer, a chip shared
+    // with Blender), so from the second one on they count.
+    if (dtMs > this.STALL_MS) { if (++this._slowRun < 2) return; } else this._slowRun = 0;
+    this._t += dtMs / 1000;
+    // Fight bookkeeping (probe === false means a bout is being fought). A
+    // fight that ran its length without forcing a step down clears the locks
+    // at and below the scale it held: that level is proven for fights.
+    const fight = !probe;
+    if (fight !== this._inFight) {
+      if (this._inFight && this._fightT >= 10 && !this._fightDown) {
+        const lv = this._level(this.scale);
+        for (const k of [...this._lock.keys()]) if (k <= lv) this._lock.delete(k);
+      }
+      this._inFight = fight; this._fightDown = false; this._fightT = 0;
     }
+    if (fight && judge) this._fightT += dtMs / 1000;
+    // Diagnostics ring (read by the rig through __FFG3D__.res.recent()).
+    const r = this._ring; r[r.i * 3] = dtMs; r[r.i * 3 + 1] = prevCpuMs; r[r.i * 3 + 2] = lagMs; r.i = (r.i + 1) % 600; r.n = Math.min(600, r.n + 1);
+    if (this._n < this._dt.length) { this._dt[this._n] = dtMs; this._cpu[this._n] = prevCpuMs; this._lag[this._n] = lagMs; this._n++; }
+    this._acc += dtMs / 1000;
+    // One window = one second of frames, stretched to up to 3 s when frames
+    // are so slow that a second holds fewer than 4 of them.
+    if (this._acc < 1 || (this._n < 4 && this._acc < 3)) return;
+    // --- one decision window -------------------------------------------------
+    const n = this._n;
+    const sorted = Array.prototype.slice.call(this._dt, 0, n).sort((x, y) => x - y);
+    const p10 = sorted[Math.floor(n * 0.1)] || 0;
+    const p50 = sorted[n >> 1] || 0;
+    const p90 = sorted[Math.min(n - 1, Math.floor(n * 0.9))] || 0;
+    const tight = n >= 4 && p90 <= p10 * 1.15;   // frames locked to one cadence
+    // The display interval can only be over-estimated by slow frames, never
+    // under-estimated, so the fastest window seen is the best estimate. A
+    // display that got SLOWER (window moved to a 60 Hz monitor, a laptop
+    // panel or the browser capping rAF on battery) is caught by the
+    // unreachable-rate rule below instead, which also covers a GPU that
+    // cannot hold the display rate even at the floor.
+    if (n >= 20 && p10 > 4 && (this.interval === 0 || p10 < this.interval * 0.92)) {
+      this.interval = Math.min(p10, 1000 / 24); this.intervalSrc = "play";
+    }
+    const iv = this.interval || 1000 / 60;
+    // Effective target: the display interval, or the slower cadence adopted
+    // when resolution was shown not to buy the display rate. Dropped again
+    // once nearly every frame beats it for three windows running.
+    if (this.target > 0) {
+      if (p90 < this.target * 0.75) { if (++this._fasterWins >= 3) { this.log.push([+this._t.toFixed(1), "target", +this.target.toFixed(1), +iv.toFixed(1), 0]); this.target = 0; this._fasterWins = 0; } }
+      else this._fasterWins = 0;
+    }
+    const tgt = Math.max(iv, this.target);
+    if (judge && n >= 4 && this._t >= this._settle) {
+      // Only GPU-side misses count: a late frame whose main thread was busy —
+      // our own frame work, or anything else that held the thread and made
+      // this callback start late — is not fixed by fewer pixels. (Measured on
+      // the NVIDIA card: the results screen's DOM work made 9-15% of frames
+      // miss with 4 ms of GPU per frame, and the scale stepped down for it.)
+      const lim = tgt * 1.5, cpuLim = tgt * 0.75, lagLim = tgt * 0.5;
+      let miss = 0;
+      for (let i = 0; i < n; i++) if (this._dt[i] > lim && this._cpu[i] < cpuLim && this._lag[i] < lagLim) miss++;
+      const frac = miss / n;
+      this.lastMiss = +frac.toFixed(3);
+      const bad = frac >= this.DOWN_MISS;
+      if (frac >= this.DOWN_MISS_HARD || (bad && this._prevBad)) {
+        this._clean = 0;
+        if (!this._run) { this._run = true; this._preScale = this.scale; this._preCad = p50; }
+        if (this.scale > this.MIN + 1e-3) {
+          this._floorBad = 0;
+          // Lock the level being left when it was just probed (a failed
+          // probe) or when a fight forced it (a level that holds in menus but
+          // not in a bout must not be re-probed between every bout). 60 s,
+          // doubling on each further failure.
+          if (this._t - this._lastUpT < this.PROBE_FAIL_S || fight) {
+            const k = this._level(this.scale);
+            const l = this._lock.get(k) || { until: 0, fails: 0 };
+            l.fails++; l.until = this._t + this.LOCK_S * Math.pow(2, l.fails - 1);
+            this._lock.set(k, l);
+            this._lastUpT = -1e9;
+            this._fastClimb = false;
+          }
+          if (fight) this._fightDown = true;
+          const step = frac >= 0.5 ? 0.3 : frac >= this.DOWN_MISS_HARD ? 0.2 : 0.1;
+          const to = Math.max(this.MIN, Math.round((this.scale - step) * 20) / 20);
+          this.log.push([+this._t.toFixed(1), "down", +this.scale.toFixed(2), to, this.lastMiss]);
+          this.apply(to);
+          this.steps.down++;
+          this._settle = this._t + this.SETTLE_S;
+        } else if (frac >= 0.9 && tight && p50 > tgt * 1.25) {
+          // At the floor and still missing nearly every frame, at one steady
+          // cadence: resolution cannot buy the display rate here (the GPU is
+          // too slow even at the floor, or the display/browser now runs
+          // slower than the interval learned). Hold that cadence instead and
+          // take back the resolution that was given up for nothing.
+          if (++this._floorBad >= 2) {
+            this.log.push([+this._t.toFixed(1), "target", +tgt.toFixed(1), +p50.toFixed(1), this.lastMiss]);
+            this.target = p50;
+            this._fasterWins = 0;
+            this._lock.clear();
+            this._floorBad = 0;
+            this._run = false;
+            this._fastClimb = true;
+            // Same cadence before the first step as now: the steps changed
+            // nothing, so go straight back to where the run began.
+            if (this._preCad > 0 && Math.abs(this._preCad - p50) <= p50 * 0.08 && this._preScale > this.scale) {
+              this.log.push([+this._t.toFixed(1), "up", +this.scale.toFixed(2), +this._preScale.toFixed(2), this.lastMiss]);
+              this.apply(this._preScale);
+              this.steps.up++;
+            }
+            this._settle = this._t + this.SETTLE_S;
+          }
+        }
+        this._prevBad = false;
+      } else if (frac < this.CLEAN_MISS) {
+        this._prevBad = false;
+        this._run = false;
+        this._floorBad = 0;
+        this._clean += this._acc;
+        const up = Math.min(1, Math.round((this.scale + 0.1) * 20) / 20);
+        // After a retarget the scale climbs back quickly (2 clean seconds per
+        // step) until a probe fails or the ceiling is reached.
+        const need = this._fastClimb ? 2 : this.UP_CLEAN_S;
+        if (probe && this._clean >= need && this.scale < 1 - 1e-3 && !this._locked(up)) {
+          this.log.push([+this._t.toFixed(1), "up", +this.scale.toFixed(2), up, this.lastMiss]);
+          this.apply(up);
+          this.steps.up++;
+          this._lastUpT = this._t;
+          this._settle = this._t + this.SETTLE_S;
+          this._clean = 0;
+        }
+        if (this.scale >= 1 - 1e-3) this._fastClimb = false;
+      } else {
+        this._prevBad = bad;
+        this._clean = 0;
+      }
+    } else if (!judge) {
+      this._prevBad = false; this._clean = 0; this._floorBad = 0;
+    }
+    this._n = 0;
+    this._acc = 0;
+  },
+
+  stats() {
+    return {
+      scale: +this.scale.toFixed(3), cur: +this.cur.toFixed(3), ceiling: +this.ceiling.toFixed(3),
+      intervalMs: +(this.interval || 0).toFixed(2), intervalSrc: this.intervalSrc, targetMs: +(this.target || 0).toFixed(2),
+      lastMiss: this.lastMiss, steps: { ...this.steps }, log: this.log.slice(-20),
+      locked: [...this._lock].filter(([, l]) => this._t < l.until).map(([k]) => k / 100),
+    };
   },
 };
+// `?rscale=0.7` pins the scale (perf attribution; no adaptation).
+{
+  const rs = Number(new URLSearchParams(location.search).get("rscale"));
+  if (rs >= 0.3 && rs <= 1) { RES.MIN = Math.min(RES.MIN, rs); RES.apply(rs); RES.pinned = true; }
+}
 
 // ---------------------------------------------------------------------------
 // Fixed-timestep loop
@@ -1169,6 +1525,7 @@ let bootRevealed = false;
  */
 function revealTitle() {
   bootRevealed = true;
+  if (!revealedAt) revealedAt = performance.now();
   loadEl.style.opacity = "0";
   setTimeout(() => {
     loadEl.remove();
@@ -1179,11 +1536,20 @@ function revealTitle() {
   }, 700);
 }
 
+let prevCpuMs = 0;       // main-thread ms of the previous frame, render call excluded
+let revealedAt = 0;      // performance.now() when the title was revealed
+
 function frame(now) {
   requestAnimationFrame(frame);
+  const f0 = performance.now();
+  if (REFRESH.on) { REFRESH.on = false; RES.seedInterval(REFRESH.deltas); }
   const rawMs = now - last;
   last = now;
   perf.push(rawMs);
+  // Resolution adapts only once the title is up and settled (load frames are
+  // not evidence) and never in a hidden tab.
+  RES.frame(rawMs, prevCpuMs, f0 - now, bootRevealed && revealedAt > 0 && now - revealedAt > 2000 && !document.hidden,
+    !(match && match.state === STATE.FIGHT));
 
   // Clamp so a tab-switch stall doesn't fast-forward the simulation.
   const dt = Math.min(rawMs / 1000, 0.1);
@@ -1201,6 +1567,11 @@ function frame(now) {
     acc -= FIXED_DT;
     steps++;
   }
+  // Whatever the step cap left unrun is DROPPED, not banked. Banking it made a
+  // slow patch (10 fps on the title measured 0.78-0.91x real time) followed by
+  // the game running faster than real time until the debt drained — the world
+  // lurched forward. The fraction of one step is kept so pacing stays exact.
+  if (acc >= FIXED_DT) acc %= FIXED_DT;
 
   updateCamera(dt);
   // Haze tracks how churned the sand is. A long, bloody bout ends visibly
@@ -1217,7 +1588,11 @@ function frame(now) {
   // the shadow pass, the scene pass and each post pass, which is the number
   // that actually matters.
   renderer.info.reset();
+  // Exterior on/off for this camera, before the scene pass AND the shadow pass.
+  colosseum.updateVisibility(camera);
+  const r0 = performance.now();
   post.render();
+  const renderMs = performance.now() - r0;
 
   // Demo choreography for the arena preview: periodic crowd swells and a wave.
   frames++;
@@ -1228,10 +1603,9 @@ function frame(now) {
     crowd.lookAt(camRig.target);
   }
 
-  // Hold the frame budget by scaling the render buffer (see RES above).
-  RES.tick(dt);
-
+  // The frame budget is held by RES.frame() at the top of the frame.
   if (dbgOn && (frames & 7) === 0) updateDebug();
+  prevCpuMs = performance.now() - f0 - renderMs;
 
   // LATCHED, not `frames === 12`. An exact-equality check is skipped forever if
   // frames are ever batched or dropped (a stepped verification run, a stalled
@@ -1254,8 +1628,14 @@ window.__FFG3D__ = {
   get match() { return match; },
   get bout() { return bout; },
   quality: QUALITY,
+  budget: BUDGET,
+  gpu: GPU,
+  res: RES,
   stats: () => ({
     quality: QUALITY,
+    budget: BUDGET.name,
+    gpu: GPU.cls,
+    res: RES.stats(),
     dpr: renderer.getPixelRatio(),
     fps: +perf.fps().toFixed(1),
     frameMs: +perf.avg().toFixed(2),
@@ -1292,6 +1672,7 @@ window.__FFG3D__ = {
       for (let i = 0; i < n; i++) {
         stepSim(dt);              // the SAME step the rAF loop runs
         updateCamera(dt);
+        colosseum.updateVisibility(camera);
         renderer.render(scene, camera);
         frames++;
       }
@@ -1332,6 +1713,7 @@ window.__FFG3D__ = {
       camera.updateProjectionMatrix();
 
       renderer.setRenderTarget(rt);
+      colosseum.updateVisibility(camera);
       renderer.render(scene, camera);
 
       const buf = new Uint8Array(w * h * 4);

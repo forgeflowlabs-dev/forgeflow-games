@@ -58,6 +58,7 @@ async function loadPasses() {
 const GradeShader = {
   uniforms: {
     tDiffuse:   { value: null },
+    uTexel:     { value: new THREE.Vector2(1 / 1280, 1 / 720) },  // 1/size, for the edge filter
     uVignette:  { value: 0.42 },   // 0 = none
     uWarmth:    { value: 0.055 },  // warm lift in the low end (sand bounce)
     uContrast:  { value: 1.055 },
@@ -70,12 +71,50 @@ const GradeShader = {
   `,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse;
+    uniform vec2 uTexel;
     uniform float uVignette, uWarmth, uContrast, uSaturation, uDust;
     varying vec2 vUv;
+
+  #ifdef USE_FXAA
+    // FXAA-class edge filter (the classic 9-tap "FXAA lite": four diagonal
+    // luma taps find the edge direction, two/four taps along it blend it).
+    // Used on the integrated budget INSTEAD of multisampling: one extra
+    // handful of texture reads in a pass that already runs, against a 4x
+    // multisampled half-float buffer that cost ~40% of the GPU frame there.
+    // The input is linear HDR, so luma is taken on a cheap tonemapped proxy —
+    // otherwise a sun glint would swamp every threshold. textureLod, not
+    // texture2D: the taps sit inside a branch, where implicit derivatives are
+    // undefined.
+    float fxLuma(vec3 c) { float l = dot(c, vec3(0.299, 0.587, 0.114)); return l / (1.0 + l); }
+    vec3 fxTap(vec2 uv) { return textureLod(tDiffuse, uv, 0.0).rgb; }
+    vec3 fxaa(vec2 uv, vec3 rgbM) {
+      vec2 px = uTexel;
+      vec3 rgbNW = fxTap(uv + vec2(-1.0, -1.0) * px);
+      vec3 rgbNE = fxTap(uv + vec2( 1.0, -1.0) * px);
+      vec3 rgbSW = fxTap(uv + vec2(-1.0,  1.0) * px);
+      vec3 rgbSE = fxTap(uv + vec2( 1.0,  1.0) * px);
+      float lNW = fxLuma(rgbNW), lNE = fxLuma(rgbNE), lSW = fxLuma(rgbSW), lSE = fxLuma(rgbSE), lM = fxLuma(rgbM);
+      float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE)));
+      float lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));
+      // Flat area: nothing to smooth (most of the screen exits here).
+      if (lMax - lMin < max(0.0312, lMax * 0.125)) return rgbM;
+      vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));
+      float dirReduce = max((lNW + lNE + lSW + lSE) * (0.25 * (1.0 / 8.0)), 1.0 / 128.0);
+      float rcpDirMin = 1.0 / (min(abs(dir.x), abs(dir.y)) + dirReduce);
+      dir = clamp(dir * rcpDirMin, vec2(-8.0), vec2(8.0)) * px;
+      vec3 rgbA = 0.5 * (fxTap(uv + dir * (1.0 / 3.0 - 0.5)) + fxTap(uv + dir * (2.0 / 3.0 - 0.5)));
+      vec3 rgbB = rgbA * 0.5 + 0.25 * (fxTap(uv - dir * 0.5) + fxTap(uv + dir * 0.5));
+      float lB = fxLuma(rgbB);
+      return (lB < lMin || lB > lMax) ? rgbA : rgbB;
+    }
+  #endif
 
     void main() {
       vec4 texel = texture2D(tDiffuse, vUv);
       vec3 c = texel.rgb;
+    #ifdef USE_FXAA
+      c = fxaa(vUv, c);
+    #endif
 
       // Warm bounce, weighted into the shadows so highlights stay neutral.
       float luma = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -105,13 +144,21 @@ export class Post {
    * @param {THREE.WebGLRenderer} renderer
    * @param {THREE.Scene} scene
    * @param {THREE.Camera} camera
-   * @param {object} opts { quality: "low"|"medium"|"high"|"ultra" }
+   * @param {object} opts
+   *   quality  "low"|"medium"|"high"|"ultra"
+   *   samples  multisampling of the SCENE buffer (0 = none). Default follows
+   *            the tier as it always has: 2 on medium, 4 above.
+   *   fxaa     true = cheap edge filter in the grade pass (the integrated
+   *            budget, which runs with samples 0).
    */
-  constructor(renderer, scene, camera, { quality = "high" } = {}) {
+  constructor(renderer, scene, camera, { quality = "high", samples = null, fxaa = false } = {}) {
     this.renderer = renderer;
     this.scene = scene;
     this.camera = camera;
     this.quality = quality;
+    this.samples = samples == null ? (quality === "medium" ? 2 : 4) : samples;
+    this.fxaa = !!fxaa;
+    this._sceneRT = null;
     this.composer = null;
     this.bloom = null;
     this.grade = null;
@@ -130,15 +177,43 @@ export class Post {
       if (!EffectComposer) await loadPasses();
 
       const size = this.renderer.getDrawingBufferSize(new THREE.Vector2());
-      // WebGL2 multisampled target — this is what buys back the MSAA that a
-      // composer would otherwise cost. 4x on high/ultra, 2x on medium.
-      const samples = this.quality === "medium" ? 2 : 4;
+      // Two half-float ping-pong buffers (HDR headroom so bloom has something
+      // to find). Created WITHOUT multisampling: only the buffer the scene is
+      // drawn into needs it (set below). The composer clones the target it is
+      // handed, so a multisampled target here used to make BOTH full-screen
+      // float buffers 4x — the grade/output passes are full-screen quads that
+      // gain nothing from it, and on an integrated chip that alone was ~40%
+      // of the GPU frame (audit 2026-11-29, toggles run).
       const target = new THREE.WebGLRenderTarget(size.x, size.y, {
-        type: THREE.HalfFloatType,     // HDR headroom so bloom has something to find
-        samples,
+        type: THREE.HalfFloatType,
+        samples: 0,
       });
 
       this.composer = new EffectComposer(this.renderer, target);
+      // The sizes handed to resize() are ALREADY in drawing-buffer pixels
+      // (CSS size x the renderer's pixel ratio). EffectComposer multiplies by
+      // the renderer's pixel ratio a second time unless told otherwise, which
+      // made the post buffers 1.56x the canvas's pixels (1760x914 for a
+      // 1408x731 canvas): accidental supersampling the GPU paid for on every
+      // pass. Must happen before addPass, which sizes each pass with it.
+      this.composer.setPixelRatio(1);
+
+      // RenderPass draws into the composer's readBuffer, and the chain below
+      // swaps exactly twice per frame (grade, output), so the scene lands in
+      // the same buffer every frame: renderTarget2. That one — and only that
+      // one — is multisampled. render() re-asserts the parity each frame so a
+      // future pass that changes the swap count cannot silently move the scene
+      // into the plain buffer.
+      const rtScene = this.composer.renderTarget2;
+      const rtPlain = this.composer.renderTarget1;
+      rtScene.samples = this.samples;
+      // Nothing samples scene depth after the scene pass, so a multisampled
+      // depth buffer need not be resolved (three then invalidates it instead).
+      rtScene.resolveDepthBuffer = false;
+      // The other buffer only ever receives full-screen quads: no depth at all.
+      rtPlain.depthBuffer = false;
+      this._sceneRT = rtScene;
+
       this.composer.addPass(new RenderPass(this.scene, this.camera));
 
       // Bloom: threshold high enough that only genuine speculars and the sun
@@ -151,7 +226,8 @@ export class Post {
       );
       this.composer.addPass(this.bloom);
 
-      this.grade = new ShaderPass(GradeShader);
+      this.grade = new ShaderPass(this.fxaa ? { ...GradeShader, defines: { USE_FXAA: 1 } } : GradeShader);
+      this.grade.uniforms.uTexel.value.set(1 / Math.max(1, size.x), 1 / Math.max(1, size.y));
       this.composer.addPass(this.grade);
 
       // MUST be last: applies renderer.toneMapping + exposure once, on the
@@ -201,9 +277,12 @@ export class Post {
     }
   }
 
+  /** @param w,h drawing-buffer pixels (CSS size x pixel ratio), used as-is. */
   resize(w, h) {
+    w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
     if (this.composer) this.composer.setSize(w, h);
     if (this.bloom && this.bloom.resolution) this.bloom.resolution.set(w, h);
+    if (this.grade) this.grade.uniforms.uTexel.value.set(1 / w, 1 / h);
   }
 
   /**
@@ -235,13 +314,18 @@ export class Post {
 
   /** Draw one frame. Falls back to a plain render whenever post is off. */
   render() {
-    if (this.enabled && this.composer) this.composer.render();
-    else this.renderer.render(this.scene, this.camera);
+    if (this.enabled && this.composer) {
+      // Keep the scene in the multisampled buffer (see init).
+      if (this._sceneRT && this.composer.readBuffer !== this._sceneRT) this.composer.swapBuffers();
+      this.composer.render();
+    } else this.renderer.render(this.scene, this.camera);
   }
 
   stats() {
     return {
       enabled: this.enabled, ready: this.ready, quality: this.quality,
+      samples: this.samples, fxaa: this.fxaa,
+      size: this.composer ? [this.composer.renderTarget1.width, this.composer.renderTarget1.height] : null,
       passes: this.composer ? this.composer.passes.length : 0,
       bloomStrength: this.bloom ? this.bloom.strength : null,
       dust: this.grade ? +this.grade.uniforms.uDust.value.toFixed(3) : null,

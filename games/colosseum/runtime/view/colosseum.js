@@ -840,6 +840,62 @@ export class Colosseum {
     return new THREE.Vector3(a * Math.cos(theta), 0, b * Math.sin(theta));
   }
 
+  /**
+   * Skip the building's OUTSIDE while the camera is inside the bowl.
+   *
+   * From anywhere inside the ring of the substructure wall and below the attic
+   * cornice, the outward-facing shell cannot be seen: the arcade (arches,
+   * engaged columns, statues) sits behind the substructure wall and under its
+   * roof slab, the pilasters and bronze shields are on the attic's OUTER face,
+   * and the ground annulus lies under the seating. It was still drawn every
+   * frame, and drawn again into the shadow map (the instanced parts are not
+   * frustum-culled) — 490k -> 197k triangles and ~19% of the GPU frame on an
+   * integrated chip (audit 2026-11-29). Hidden objects are skipped by the
+   * shadow pass too.
+   *
+   * Two parts the audit's list named stay drawn, because they ARE visible
+   * from inside:
+   *  - the substructure wall rises ~6 m above the top seats (r 88-89.6 m, to
+   *    y 31.5) and closes the gap under the attic; hiding it opens a slot of
+   *    sky between the cavea and the attic. It only stops casting shadows.
+   *  - the velarium masts stand on the attic cornice and hold the sail, which
+   *    is seen from the sand. They cost < 1k triangles.
+   *
+   * Decided from the camera position every frame (a few multiplies), so the
+   * title orbit, a dragged/zoomed camera, the armoury preview and the combat
+   * camera all get the right answer without knowing about each other.
+   */
+  updateVisibility(camera) {
+    if (!this._vis) {
+      const p = this.parts;
+      // Inner face of the substructure wall (see _buildSubstructure), less a
+      // margin so a camera grazing the wall still counts as outside.
+      const inA = this.outer.a - 6.0 - 1.6 - 0.5, inB = this.outer.b - 6.0 - 1.6 - 0.5;
+      this._vis = {
+        hide: [p.arches, p.statues, p.pilasters, p.shields, p.ground, ...(p.columns || [])].filter(Boolean),
+        // Nothing stops casting: the substructure wall (still drawn) and the
+        // arcade were the only casters closing the gap between the top of the
+        // seating and the attic, so a low sun (dusk, morning) leaked through
+        // onto the sand once it stopped. The wall is one merged ring mesh, and
+        // with it casting the hidden arcade, columns and statues cannot change
+        // any shadow inside (hidden meshes cast nothing).
+        noShadow: [],
+        ia2: 1 / (inA * inA), ib2: 1 / (inB * inB),
+        top: this.atticTop || Infinity,
+        pos: new THREE.Vector3(),
+      };
+      this.exteriorHidden = false;
+    }
+    const V = this._vis;
+    const c = camera.getWorldPosition(V.pos);
+    const inside = c.y < V.top && c.x * c.x * V.ia2 + c.z * c.z * V.ib2 < 1;
+    if (inside === this.exteriorHidden) return inside;
+    this.exteriorHidden = inside;
+    for (const o of V.hide) o.visible = !inside;
+    for (const o of V.noShadow) o.castShadow = !inside;
+    return inside;
+  }
+
   /** Count the draw calls this building contributes (for the perf HUD). */
   drawCallEstimate() {
     let n = 0;

@@ -15,6 +15,65 @@ import * as THREE from "three";
 
 const MAX = 420;
 
+// --- ground telegraph fan ---------------------------------------------------
+// One geometry for every fan: a strip of SEG angular cells whose vertices hold
+// only (angle fraction, 0, inner/outer flag). The vertex shader turns that into
+// the sector for THIS swing from uReach / uInner / uArc, so a fan of any weapon
+// costs no geometry build and no buffer upload.
+const TELE_SEG = 26;
+function makeTeleGeometry() {
+  const pos = [];
+  for (let i = 0; i < TELE_SEG; i++) {
+    const f0 = i / TELE_SEG, f1 = (i + 1) / TELE_SEG;
+    // (f, 0, t): t = 0 on the inner edge, 1 on the outer — same two triangles
+    // per cell as the per-swing mesh this replaced.
+    pos.push(f0, 0, 0, f1, 0, 0, f1, 0, 1);
+    pos.push(f0, 0, 0, f1, 0, 1, f0, 0, 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.name = "telegraph_fan";
+  return g;
+}
+const TELE_VERT = /* glsl */ `
+  uniform float uReach, uInner, uArc;
+  varying vec2 vUv;
+  void main() {
+    float f = position.x, t = position.z;
+    float a = -uArc + 2.0 * uArc * f;
+    float r = mix(uInner, uReach, t);
+    vUv = vec2(f, r / uReach);
+    vec3 p = vec3(sin(a) * r, 0.0, cos(a) * r);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  }`;
+const TELE_FRAG = /* glsl */ `
+  varying vec2 vUv; uniform float uProgress, uFlash, uOpacity; uniform vec3 uColor;
+  void main(){
+    // border: outer rim + angular edges, always on
+    float border = smoothstep(0.955, 0.985, vUv.y)
+                 + smoothstep(0.045, 0.015, vUv.x) + smoothstep(0.955, 0.985, vUv.x);
+    // fill sweeps outward with the windup, dimmer than the border
+    float fill = step(vUv.y, uProgress) * 0.28;
+    float a = clamp(border * 0.85 + fill, 0.0, 1.0) + uFlash * 0.5;
+    gl_FragColor = vec4(uColor * (1.0 + uFlash), a * uOpacity);
+  }`;
+function makeTeleMaterial() {
+  return new THREE.ShaderMaterial({
+    name: "telegraph",
+    transparent: true, depthWrite: false, side: THREE.DoubleSide,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uReach: { value: 1 }, uInner: { value: 0.2 }, uArc: { value: 0.5 },
+      uProgress: { value: 0 },              // 0..1 across the windup
+      uFlash: { value: 0 },                 // active-frame pop
+      uColor: { value: new THREE.Color(0xd8402a) },
+      uOpacity: { value: 1 },
+    },
+    vertexShader: TELE_VERT,
+    fragmentShader: TELE_FRAG,
+  });
+}
+
 export class VFX {
   constructor(scene, { sand = null, camera = null } = {}) {
     this.scene = scene;
@@ -253,51 +312,69 @@ export class VFX {
     // about to be replaced, so anything still holding this id is unreachable
     // the moment we return.
     this.dropTelegraph(id);
-    const SEG = 26;
-    const inner = Math.min(0.35, reach * 0.2);
-    const pos = [], uv = [];
-    for (let i = 0; i < SEG; i++) {
-      const f0 = i / SEG, f1 = (i + 1) / SEG;
-      const a0 = -arc + 2 * arc * f0, a1 = -arc + 2 * arc * f1;
-      const s0 = Math.sin(a0), c0 = Math.cos(a0), s1 = Math.sin(a1), c1 = Math.cos(a1);
-      pos.push(s0 * inner, 0, c0 * inner, s1 * inner, 0, c1 * inner, s1 * reach, 0, c1 * reach);
-      pos.push(s0 * inner, 0, c0 * inner, s1 * reach, 0, c1 * reach, s0 * reach, 0, c0 * reach);
-      const r0 = inner / reach;
-      uv.push(f0, r0, f1, r0, f1, 1);
-      uv.push(f0, r0, f1, 1, f0, 1);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
-    const mat = new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      blending: THREE.AdditiveBlending,
-      uniforms: {
-        uProgress: { value: 0 },              // 0..1 across the windup
-        uFlash: { value: 0 },                 // active-frame pop
-        uColor: { value: new THREE.Color(mine ? 0xd8a63a : 0xd8402a) },
-        uOpacity: { value: 1 },
-      },
-      vertexShader: `varying vec2 vUv;
-        void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
-      fragmentShader: `varying vec2 vUv; uniform float uProgress, uFlash, uOpacity; uniform vec3 uColor;
-        void main(){
-          // border: outer rim + angular edges, always on
-          float border = smoothstep(0.955, 0.985, vUv.y)
-                       + smoothstep(0.045, 0.015, vUv.x) + smoothstep(0.955, 0.985, vUv.x);
-          // fill sweeps outward with the windup, dimmer than the border
-          float fill = step(vUv.y, uProgress) * 0.28;
-          float a = clamp(border * 0.85 + fill, 0.0, 1.0) + uFlash * 0.5;
-          gl_FragColor = vec4(uColor * (1.0 + uFlash), a * uOpacity);
-        }`,
-    });
-    const m = new THREE.Mesh(geo, mat);
-    m.frustumCulled = false;
+    const m = this._takeTeleMesh();
+    // The fan's shape lives in uniforms (see TELE_VERT): every telegraph
+    // shares one geometry and one compiled program, and each pooled mesh has
+    // its OWN material so two fighters' concurrent fans never share state.
+    const u = m.material.uniforms;
+    u.uReach.value = reach;
+    u.uInner.value = Math.min(0.35, reach * 0.2);
+    u.uArc.value = arc;
+    u.uProgress.value = 0;
+    u.uFlash.value = 0;
+    u.uOpacity.value = 1;
+    u.uColor.value.setHex(mine ? 0xd8a63a : 0xd8402a);
     m.position.set(x, 0.03, z);
     m.rotation.y = facing;
-    m.renderOrder = 4;
     this.scene.add(m);
     this._tele.set(id, { m, t: 0, windupT: Math.max(0.05, windupT), activeT, state: "windup" });
+  }
+
+  /**
+   * A telegraph mesh from the pool.
+   *
+   * THE HITCH THIS FIXES (audit 2026-11-29): every swing used to build a new
+   * ShaderMaterial and dispose it afterwards. When the last material using a
+   * program is disposed, three destroys the program, so the next swing
+   * compiled and linked it again — 14 links in 18 swings, and a 140-200 ms
+   * frame after 5 of 13 swings on an Intel chip. Pooled meshes keep their
+   * materials for the life of the game, so the program is linked once (all
+   * clones share it: same source, same cache key) and never released.
+   */
+  _takeTeleMesh() {
+    if (!this._telePool) this._telePool = [];
+    const m = this._telePool.pop();
+    if (m) return m;
+    if (!this._teleGeo) this._teleGeo = makeTeleGeometry();
+    if (!this._teleMat) this._teleMat = makeTeleMaterial();
+    const mesh = new THREE.Mesh(this._teleGeo, this._teleMat.clone());
+    mesh.name = "telegraph";
+    mesh.frustumCulled = false;
+    mesh.renderOrder = 4;
+    return mesh;
+  }
+
+  /**
+   * Meshes for the boot-time shader pre-warm to compile (boot.js adds them to
+   * the scene for the compile and removes them again). Without this the
+   * telegraph program is built on the first swing of the first bout.
+   */
+  warmupMeshes() {
+    const m = this._takeTeleMesh();
+    this._telePool.push(m);
+    // The cleave arc's material too (first cleave otherwise compiles it). A
+    // compile needs a position attribute to exist, so give it one triangle.
+    if (!this._arcPool) { this._arcPool = []; this._arcLive = []; }
+    const arc = this._arcPool.pop() || this._makeArcMesh();
+    if (!arc.geometry.attributes.position) arc.geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
+    this._arcPool.push(arc);
+    return [m, arc];
+  }
+
+  /** Take a telegraph off the sand and back into the pool. Never disposed. */
+  _releaseTele(t) {
+    this.scene.remove(t.m);
+    this._telePool.push(t.m);
   }
 
   /** Re-anchor a live telegraph to its (moving) attacker. */
@@ -333,9 +410,7 @@ export class VFX {
   dropTelegraph(id) {
     const t = this._tele && this._tele.get(id);
     if (!t) return;
-    this.scene.remove(t.m);
-    t.m.geometry.dispose();
-    t.m.material.dispose();
+    this._releaseTele(t);
     this._tele.delete(id);
   }
 
@@ -358,9 +433,7 @@ export class VFX {
         // three or four dying fans on the sand at once (player screenshot).
         u.uOpacity.value = Math.max(0, 1 - t.t / 0.08);
         if (t.t >= 0.08) {
-          this.scene.remove(t.m);
-          t.m.geometry.dispose();
-          t.m.material.dispose();
+          this._releaseTele(t);
           this._tele.delete(id);
         }
       }
@@ -372,15 +445,7 @@ export class VFX {
       this._arcPool = [];
       this._arcLive = [];
     }
-    let m = this._arcPool.pop();
-    if (!m) {
-      const mat = new THREE.MeshBasicMaterial({
-        color: 0xfff0d0, transparent: true, opacity: 0.5,
-        blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
-      });
-      m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
-      m.frustumCulled = false;
-    }
+    const m = this._arcPool.pop() || this._makeArcMesh();
     // Rebuild the wedge for this weapon's actual arc and reach, so a gladius
     // flicks and a spatha sweeps — the shape carries the information.
     const SEG = 18;
@@ -400,6 +465,16 @@ export class VFX {
     m.material.opacity = 0.5;
     this.scene.add(m);
     this._arcLive.push({ mesh: m, t: 0, life });
+    return m;
+  }
+
+  _makeArcMesh() {
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xfff0d0, transparent: true, opacity: 0.5,
+      blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+    m.frustumCulled = false;
     return m;
   }
 
@@ -435,5 +510,9 @@ export class VFX {
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.scene.remove(this.mesh);
+    if (this._tele) for (const t of this._tele.values()) this._releaseTele(t);
+    if (this._telePool) for (const m of this._telePool) m.material.dispose();
+    if (this._teleMat) this._teleMat.dispose();
+    if (this._teleGeo) this._teleGeo.dispose();
   }
 }
