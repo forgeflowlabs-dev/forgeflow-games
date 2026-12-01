@@ -43,6 +43,23 @@ example".
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
 ## STATE — 2026-12-01 (read this first; the table below is the history)
+**Owner, 2026-12-01 (after asking for proof or termination, then looking):** "i see you definitely DID
+fix the animations and characters. continue then - also make sure to upgrade the ui, menu, all design,
+etc." and "in the ARMORY the character is still SEVERELY deformed. make sure you review all menus, all
+character improvement screens, smith, training, EVERYTHING". Cause of the second: the showcase fighter
+outside bouts (title, ludus, armoury/smith/training) was still the OLD cast (before-picture:
+deliverables/colosseum-proof/armoury_BEFORE_live_v67.jpg).
+IN FLIGHT (three workflows, all opus, each build -> independent critic -> fix-up; none committed yet):
+ 1. `colosseum-ui-upgrade` — HUD, menus, intro card, result screen, armoury, title (runtime/ui/*, new
+    assets/ui, UI-call lines of boot.js). No web fonts were allowed (no downloads); it reports whether
+    bundled open-licence fonts would be better — owner decides.
+ 2. `colosseum-showcase-fighter` — new-cast showcase fighter in the player's real kit on every non-bout
+    screen (cast.js, showcase parts of boot.js); exposes an API on __FFG3D__ for the UI lane to call.
+ 3. `colosseum-duel-rules-target-mode` — the coherent new combat rules in the working-tree sim files,
+    judged against the design's targets (build -> check -> fix -> re-check). Sim files only.
+ When 1 and 2 land: integrate (both touch boot.js), look at every screen, clean export, quiet-Intel
+ acceptance, deploy as v68. When 3 is sound: wire view/input/tutorial to the new verbs, then deploy.
+
 **LIVE: v67** (commit `8784fa5bc`) = v66 + combat increment A (the tutor cannot kill; tutorial ends in ~30 s
 by a real finish instead of the 150 s bell). Verified on the live URL, Intel: first bout to VICTORIA,
 median 20.7 / p99 22.5 ms, no exceptions.
