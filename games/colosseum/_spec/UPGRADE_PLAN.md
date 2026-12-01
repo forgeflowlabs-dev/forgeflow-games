@@ -51,8 +51,12 @@ outside bouts (title, ludus, armoury/smith/training) was still the OLD cast (bef
 deliverables/colosseum-proof/armoury_BEFORE_live_v67.jpg).
 IN FLIGHT (three workflows, all opus, each build -> independent critic -> fix-up; none committed yet):
  1. `colosseum-ui-upgrade` — HUD, menus, intro card, result screen, armoury, title (runtime/ui/*, new
-    assets/ui, UI-call lines of boot.js). No web fonts were allowed (no downloads); it reports whether
-    bundled open-licence fonts would be better — owner decides.
+    assets/ui, UI-call lines of boot.js). It was briefed with no downloads. THEN the owner approved
+    bundling fonts ("yes, bundle the fonts", 2026-12-01): Cinzel + EB Garamond (SIL OFL) are downloaded
+    and committed at `assets/ui/fonts/` with `fonts.css` and the licence texts, CREDITS.md updated.
+    AT INTEGRATION: load `assets/ui/fonts/fonts.css`, put "Cinzel" first in the display stack and
+    "EB Garamond" first in the body stack of the new theme, add the two credit lines to the in-game
+    Credits screen, re-check every screen (metrics change: clipped or wrapped text) at four sizes.
  2. `colosseum-showcase-fighter` — new-cast showcase fighter in the player's real kit on every non-bout
     screen (cast.js, showcase parts of boot.js); exposes an API on __FFG3D__ for the UI lane to call.
  3. `colosseum-duel-rules-target-mode` — the coherent new combat rules in the working-tree sim files,
