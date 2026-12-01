@@ -5,14 +5,13 @@
 // what lets a networked client send the identical payload, and what lets a
 // replay or a demo drive the player slot with recorded commands.
 //
-// DIRECTIONAL ATTACKS: the brief calls for directional attack and block, so the
-// direction has to come from somewhere the player controls WITHOUT a menu. The
-// convention used here is the one fighting games settled on — direction is read
-// from the movement stick/keys at the moment of the input:
-//     forward + attack  -> thrust
-//     left / right      -> the matching side cut
-//     neutral or back   -> high cut
-// It is discoverable in one bout and needs no extra buttons.
+// DUEL RULES (COMBAT_DIRECTION 3.1-3.3): no attack directions and no
+// directional guard any more. The one "direction" left is the THRUST: attack
+// while the movement keys push toward the target (within 45 deg). Otherwise a
+// press is the next cut of the chain; K (or the attack button HELD, timed by
+// the sim) is the heavy, E the kick, one guard button whose press timing makes
+// the parry, Space + a direction the quick-step. attackDir / blockDir stay in
+// the command struct for compatibility and gate nothing.
 
 import { clamp } from "./util.js";
 import { DIR } from "../data/weapons.js";
@@ -156,22 +155,37 @@ export class Input {
     // The stick is analog into moveX/moveZ; verbs feed the same edge/held
     // sets the keyboard uses, so the sim sees one command shape.
     // ------------------------------------------------------------------
+    // DUEL TOUCH LAYER (COMBAT_DIRECTION 3.3, duel-onscreen lane 2026-12-01).
+    // The old right half (tap = attack, hold 220 ms = guard, flick = dodge)
+    // could not parry (the guard came 220 ms late), had no heavy and no kick.
+    // Now: the left half is still the floating stick; the right half carries
+    // real buttons (_touchButtons: ATTACK - tap a light, HOLD for the heavy;
+    // GUARD - held from the first touch frame, its press timing parries;
+    // STEP - a quick-step the stick's way; KICK; NET with a trident; TARGET
+    // with two or more foes) and a drag anywhere else on it turns the camera.
+    // Every button feeds the same command fields the keys do.
     this._touch = { stick: null, sx: 0, sy: 0, mx: 0, mz: 0,
                     act: null, ax: 0, ay: 0, at: 0, holding: false,
-                    attack: false, dodge: false };
+                    attack: false, dodge: false,
+                    look: null, lx: 0, ly: 0,
+                    btn: { attack: false, guard: false }, edge: {} };
     this._onTouchStart = (e) => {
       if (!this.enabled) return;
       this.touchSeen = true;
       // A tap on a menu button (Resume, a bout card) is not a right-half
-      // attack tap; leave it to the button. Same rule as the mouse.
-      if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a, #menu")) return;
+      // attack tap; leave it to the button. Same rule as the mouse. The duel
+      // buttons have their own handlers (_touchButtons).
+      if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a, #menu, .clt-btn")) return;
       for (const t of e.changedTouches) {
         const half = t.clientX < window.innerWidth / 2;
         const T = this._touch;
         if (half && T.stick === null) {
           T.stick = t.identifier; T.sx = t.clientX; T.sy = t.clientY;
           this._stickUI(true, t.clientX, t.clientY);
-        } else if (!half && T.act === null) {
+        } else if (!half && this._tbOn && T.look === null) {
+          // the duel buttons are up: the rest of the right half is LOOK
+          T.look = t.identifier; T.lx = t.clientX; T.ly = t.clientY;
+        } else if (!half && !this._tbOn && T.act === null) {
           T.act = t.identifier; T.ax = t.clientX; T.ay = t.clientY;
           T.at = performance.now(); T.holding = false;
         }
@@ -187,6 +201,12 @@ export class Input {
           const k = Math.min(1, m);
           T.mx = (dx / m) * k; T.mz = -(dy / m) * k;
           this._stickUI(true, T.sx, T.sy, t.clientX, t.clientY);
+        } else if (t.identifier === T.look) {
+          // a thumb's drag turns the camera like a mouse would (x2.2: a thumb
+          // travels far less than a mouse for the same turn)
+          this._look.dx += (t.clientX - T.lx) * 2.2; this._look.dy += (t.clientY - T.ly) * 1.6;
+          T.lx = t.clientX; T.ly = t.clientY;
+          this.lastLookAt = performance.now();
         }
       }
       if (e.cancelable) e.preventDefault();
@@ -196,6 +216,8 @@ export class Input {
       for (const t of e.changedTouches) {
         if (t.identifier === T.stick) {
           T.stick = null; T.mx = 0; T.mz = 0; this._stickUI(false);
+        } else if (t.identifier === T.look) {
+          T.look = null;
         } else if (t.identifier === T.act) {
           const dt = performance.now() - T.at;
           const dist = Math.hypot(t.clientX - T.ax, t.clientY - T.ay);
@@ -297,7 +319,8 @@ export class Input {
     this._look.dx = 0; this._look.dy = 0;
     this.mouse.dx = 0; this.mouse.dy = 0;
     const T = this._touch;
-    if (T) { T.attack = false; T.dodge = false; T.act = null; T.holding = false; }
+    if (T) { T.attack = false; T.dodge = false; T.act = null; T.holding = false; T.edge = {}; T.look = null; }
+    if (this._tb) for (const b of Object.values(this._tb)) this._tbUp(b);
     this._padPrev = {};
     const pad = this._pad();
     if (pad) pad.buttons.forEach((b, i) => { if (b && b.pressed) this._padPrev[i] = true; });
@@ -457,6 +480,109 @@ export class Input {
 
   // -- the command ----------------------------------------------------------
 
+  /** Is this a touch screen (the shell's device signal, a touch seen, or ?ffg_touch=1)? */
+  isTouchUI() {
+    if (this.touchSeen) return true;
+    if (typeof document !== "undefined" && document.documentElement.classList.contains("ffg-touch")) return true;
+    try { return /[?&]ffg_touch=1/.test(location.search); } catch (e) { return false; }
+  }
+
+  /**
+   * THE DUEL BUTTONS (touch). Shown only while a bout is live and nothing
+   * covers it (boot.js calls this every frame); hidden, every button is
+   * released and its edges dropped, so nothing fires through a pause or a
+   * menu. opts: { show, net, target }. Sizes are CSS px: every button is at
+   * least 64 px with 12 px or more between them, all clear of the shell's
+   * fullscreen / sound / pause bar in the bottom-right corner (its top edge
+   * is ~44 px up), inside the safe area.
+   */
+  touchButtons({ show = false, net = false, target = false } = {}) {
+    const want = !!show && this.isTouchUI();
+    if (!want && !this._tbEl) return;
+    if (!this._tbEl) this._buildTouchButtons();
+    if (want !== this._tbOn) {
+      this._tbOn = want;
+      this._tbEl.style.display = want ? "block" : "none";
+      if (!want) this._releaseTouchButtons();
+    }
+    if (!want) return;
+    const B = this._tb;
+    if (B.net.on !== net) { B.net.on = net; B.net.el.style.display = net ? "flex" : "none"; if (!net) this._tbUp(B.net); }
+    if (B.target.on !== target) { B.target.on = target; B.target.el.style.display = target ? "flex" : "none"; if (!target) this._tbUp(B.target); }
+  }
+
+  _buildTouchButtons() {
+    const st = document.createElement("style");
+    st.textContent = `
+#cl-touch{position:fixed;inset:0;pointer-events:none;z-index:40;display:none;font-family:var(--f-cap,serif);-webkit-user-select:none;user-select:none}
+#cl-touch .clt-btn{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;pointer-events:auto;touch-action:none;
+  color:#f6ecd2;font-weight:700;letter-spacing:.08em;font-size:11px;text-shadow:0 1px 2px #000;
+  background:radial-gradient(circle at 50% 38%,rgba(70,44,20,.62),rgba(18,10,4,.62) 70%);box-shadow:0 0 0 2px rgba(184,135,62,.85),0 2px 10px rgba(0,0,0,.55)}
+#cl-touch .clt-btn svg{width:46%;height:46%;margin-bottom:1px;filter:drop-shadow(0 1px 1px #000)}
+#cl-touch .clt-btn.is-on{background:radial-gradient(circle at 50% 38%,rgba(150,104,44,.8),rgba(60,34,12,.8) 70%);box-shadow:0 0 0 2px #ffe7a6,0 0 14px rgba(255,214,120,.7);transform:scale(.94)}
+#cl-touch .clt-attack{width:92px;height:92px;right:calc(20px + env(safe-area-inset-right));bottom:calc(52px + env(safe-area-inset-bottom));font-size:13px}
+#cl-touch .clt-guard{width:76px;height:76px;right:calc(126px + env(safe-area-inset-right));bottom:calc(44px + env(safe-area-inset-bottom))}
+#cl-touch .clt-step{width:68px;height:68px;right:calc(32px + env(safe-area-inset-right));bottom:calc(158px + env(safe-area-inset-bottom))}
+#cl-touch .clt-kick{width:64px;height:64px;right:calc(132px + env(safe-area-inset-right));bottom:calc(134px + env(safe-area-inset-bottom))}
+#cl-touch .clt-net{width:64px;height:64px;right:calc(112px + env(safe-area-inset-right));bottom:calc(222px + env(safe-area-inset-bottom));display:none}
+#cl-touch .clt-target{width:64px;height:64px;right:calc(216px + env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:none}
+#cl-touch .clt-hold{position:absolute;inset:-5px;border-radius:50%;pointer-events:none;opacity:0;background:conic-gradient(rgba(255,214,120,.9) calc(var(--h,0)*360deg),transparent 0);
+  -webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}
+#cl-touch .clt-attack.is-on .clt-hold{opacity:1}`;
+    document.head.appendChild(st);
+    const root = document.createElement("div");
+    root.id = "cl-touch";
+    const ICON = {
+      attack: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M50 4l10 0 0 10-30 30-6-6zM14 40l10 10-4 4-3-3-6 6-4-4 6-6-3-3z"/></svg>',
+      guard: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M14 7Q32 1 50 7V57Q32 63 14 57Z"/></svg>',
+      step: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M8 30h30l-8-9 5-5 17 16-17 16-5-5 8-9H8z"/></svg>',
+      kick: '<svg viewBox="0 0 64 64" fill="currentColor"><path d="M22 3h11l2 27 19 8c5 2 7 6 6 10l-1 4H24c-4 0-7-3-6-7l2-8z"/></svg>',
+      net: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4"><circle cx="32" cy="32" r="24"/><path d="M8 32h48M32 8v48M15 15l34 34M49 15L15 49"/></svg>',
+      target: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><circle cx="32" cy="32" r="18"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14"/></svg>',
+    };
+    const LABEL = { attack: "ATTACK", guard: "GUARD", step: "STEP", kick: "KICK", net: "NET", target: "TARGET" };
+    this._tb = {};
+    for (const k of ["attack", "guard", "step", "kick", "net", "target"]) {
+      const el = document.createElement("div");
+      el.className = `clt-btn clt-${k}`;
+      el.innerHTML = `${ICON[k]}<span>${LABEL[k]}</span>${k === "attack" ? '<i class="clt-hold"></i>' : ""}`;
+      root.appendChild(el);
+      const b = { k, el, id: null, down: false, at: 0, on: k !== "net" && k !== "target" };
+      this._tb[k] = b;
+      el.addEventListener("touchstart", (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if (!this.enabled || !this._tbOn) return;
+        this.touchSeen = true;
+        if (b.id !== null) return;
+        b.id = e.changedTouches[0].identifier; b.down = true; b.at = performance.now();
+        el.classList.add("is-on");
+        this._touch.edge[k] = true;            // one-shot, read once by command()
+        if (k === "attack") this._touch.btn.attack = true;
+        if (k === "guard") this._touch.btn.guard = true;
+      }, { passive: false });
+      const end = (e) => {
+        for (const t of e.changedTouches) if (t.identifier === b.id) { e.preventDefault(); this._tbUp(b); }
+      };
+      el.addEventListener("touchend", end);
+      el.addEventListener("touchcancel", end);
+    }
+    document.body.appendChild(root);
+    this._tbEl = root;
+    this._tbOn = false;
+  }
+
+  _tbUp(b) {
+    b.id = null; b.down = false;
+    b.el.classList.remove("is-on");
+    if (b.k === "attack") { this._touch.btn.attack = false; b.el.style.setProperty("--h", 0); }
+    if (b.k === "guard") this._touch.btn.guard = false;
+  }
+
+  _releaseTouchButtons() {
+    if (this._tb) for (const b of Object.values(this._tb)) this._tbUp(b);
+    if (this._touch) { this._touch.edge = {}; this._touch.look = null; }
+  }
+
   /**
    * Build one tick's command for the combat sim.
    * @param {object} ctx { cameraYaw, targetAngle }
@@ -536,20 +662,25 @@ export class Input {
       this._padPrev[i] = now;
       return now && !was;
     };
-    const attack = this.wasPressed("attack") || padEdge(2) || !!(T && T.attack);
+    // the duel buttons (touch): one-shot edges plus the two held ones
+    const E = (T && this._tbOn) ? T.edge : {};
+    const attack = this.wasPressed("attack") || padEdge(2) || !!(T && T.attack) || !!E.attack;
     const heavy = this.wasPressed("heavy") || padEdge(3);        // Y / triangle
     const block = this.isDown("block") || padHeld(6) || (pad && pad.buttons[6] && pad.buttons[6].value > 0.4) ||
-                  !!(T && T.holding);
-    const dodge = this.wasPressed("dodge") || padEdge(1) || !!(T && T.dodge);
-    const net = this.wasPressed("net");
-    // W05: E / gamepad RB kicks; the attack button still DOWN is what turns a
-    // light into the heavy after 160 ms (the sim times it: see combat.js
-    // HOLD TO HEAVY). Touch keeps its own layer until the controls lane.
-    const kick = this.wasPressed("kick") || padEdge(5);
-    const attackHeld = this.isDown("attack") || padHeld(2);
-    // R / wheel click / R3: cycle the soft-lock target (boot.js owns the lock).
-    const switchTarget = this.wasPressed("target") || padEdge(11);
-    if (T) { T.attack = false; T.dodge = false; }   // one-shot touch verbs
+                  !!(T && T.holding) || !!(T && this._tbOn && T.btn.guard);
+    const dodge = this.wasPressed("dodge") || padEdge(1) || !!(T && T.dodge) || !!E.step;
+    const net = this.wasPressed("net") || !!E.net;
+    // W05: E / gamepad RB / the KICK button kicks; the attack button still
+    // DOWN (key, mouse, pad X or the ATTACK button held) is what turns a light
+    // into the heavy — the sim times the hold itself (combat.js HOLD TO
+    // HEAVY), so this is the LIVE state every tick and is never buffered.
+    const kick = this.wasPressed("kick") || padEdge(5) || !!E.kick;
+    const attackHeld = this.isDown("attack") || padHeld(2) || !!(T && this._tbOn && T.btn.attack);
+    // R / wheel click / R3 / the TARGET button: cycle the soft-lock target (boot.js owns the lock).
+    const switchTarget = this.wasPressed("target") || padEdge(11) || !!E.target;
+    if (T) { T.attack = false; T.dodge = false; T.edge = {}; }   // one-shot touch verbs
+    // the ATTACK button's hold ring fills toward the heavy (0.16-0.25 s)
+    if (this._tb && this._tbOn && this._tb.attack.down) this._tb.attack.el.style.setProperty("--h", Math.min(1, (performance.now() - this._tb.attack.at) / 220).toFixed(2));
 
     // --- attack direction from movement intent -----------------------------
     let attackDir = DIR.HIGH;
@@ -569,7 +700,8 @@ export class Input {
       if (heavy) attackDir = DIR.HIGH;
     }
 
-    // Blocking uses the same read, so you guard the side you lean toward.
+    // (old rules only: the guard's line from the lean. The duel guard covers
+    // the whole front arc and reads none of this.)
     let blockDir = DIR.HIGH;
     if (block && mag > 0.35) {
       const moveAngle = Math.atan2(moveX, moveZ);

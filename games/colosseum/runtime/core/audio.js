@@ -15,7 +15,7 @@
 // hear, and the panning is what actually helps the player locate a second
 // attacker.
 
-import { CrowdVoice, playCall } from "./synth.js";
+import { CrowdVoice, playCall, playFoley } from "./synth.js";
 import { clamp } from "./util.js";
 
 const MUSIC = ["menu", "ludus", "prematch", "combat", "combat2", "boss", "victory", "defeat"];
@@ -252,6 +252,7 @@ export class Audio {
    * @param {object} opts { x, z, gain, rate, bus }
    */
   play(cue, opts = {}) {
+    if (cue !== "step") this._log(cue, opts);
     if (!this.unlocked) {
       if (this.pending.length < 40) this.pending.push(() => this.play(cue, opts));
       return null;
@@ -306,6 +307,41 @@ export class Audio {
     }
     src.start();
     return src;
+  }
+
+  /**
+   * A synthesised combat foley cue (synth.js playFoley: ring / thud / whoosh /
+   * scuff / tick), placed and sent to the bowl exactly like a sample.
+   * Every call is logged (sfxLog) so a rig can check event -> sound order.
+   * @param {string} kind
+   * @param {object} opts { x, z, gain, weight, when }
+   */
+  foley(kind, opts = {}) {
+    this._log(`~${kind}`, opts);
+    if (!this.unlocked) return 0;
+    const g = this.ctx.createGain();
+    let gain = opts.gain ?? 1, node = g;
+    if (opts.x !== undefined && opts.z !== undefined && this.ctx.createStereoPanner) {
+      const dx = opts.x - this.listener.x, dz = opts.z - this.listener.z, dist = Math.hypot(dx, dz);
+      gain *= 1 / (1 + dist * dist * 0.012);
+      const pan = this.ctx.createStereoPanner();
+      pan.pan.value = clamp(Math.sin(Math.atan2(dx, dz) - this.listener.yaw), -1, 1) * 0.8;
+      g.connect(pan); node = pan;
+    }
+    g.gain.value = clamp(gain, 0, 2);
+    node.connect(this.bus.sfx);
+    if (this.reverbSend) {
+      const s = this.ctx.createGain(); s.gain.value = clamp(gain, 0, 2) * 0.3;
+      node.connect(s); s.connect(this.reverbSend);
+    }
+    try { return playFoley(this.ctx, g, kind, opts); } catch (e) { return 0; }
+  }
+
+  /** Rig: the last cues fired, with the time they fired (performance.now). */
+  _log(cue, opts) {
+    const L = this.sfxLog || (this.sfxLog = []);
+    L.push({ cue, at: +performance.now().toFixed(1), gain: opts && opts.gain != null ? +(+opts.gain).toFixed(2) : null });
+    if (L.length > 200) L.shift();
   }
 
   /** Footsteps, rate-limited by distance travelled rather than by timer. */

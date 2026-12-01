@@ -535,14 +535,15 @@ export class Menu {
     c.innerHTML =
       row((move.length ? move : ["W", "A", "S", "D"]).map((k) => `<span class="cl-key">${esc(k)}</span>`).join(""), "move, relative to the camera") +
       row(`<span class="cl-key">${icon("mouse")}</span>`, "look around — click the arena to capture the mouse; Esc frees it and pauses") +
-      row(caps("attack"), "attack — starts on the press. Push toward him as you strike to THRUST, sideways for a side cut") +
-      row(caps("heavy"), "heavy overhead") +
-      row(`hold ${caps("block")}`, "guard — lean with the movement keys to cover that side") +
-      row(caps("dodge"), "dodge") +
+      row(caps("attack"), "attack — a cut on the press; press again as it ends for the next cut of the chain (up to three). Push toward him as you strike to THRUST") +
+      row(`hold ${caps("attack")} · ${caps("heavy")}`, "heavy — hold the attack, or press the heavy key: a slow, big overhead that breaks guards") +
+      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes)") +
+      row(`hold ${caps("block")}`, "guard — covers your front. Pressed just as his blow arrives it is a PARRY; strike at once for the riposte") +
+      row(caps("dodge"), "quick-step (with a direction: side / back / in) — step aside as a thrust or a heavy comes") +
       row(caps("net"), "cast the net (trident only)") +
       row(caps("target"), "switch target when several foes are on the sand") +
       row(`${caps("pause")} ${caps("armoury")}`, "pause · armoury (between bouts)") +
-      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack, Y heavy, B dodge, LT guard, R3 switch target. Touch: left half moves; on the right half tap to attack, hold to guard, flick to dodge.</i>`);
+      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack (hold for the heavy), Y heavy, RB kick, B step, LT guard, R3 switch target. Touch: the left half is the stick; on the right, ATTACK (hold for the heavy), GUARD, STEP and KICK, and a drag anywhere else turns the camera.</i>`);
     body.appendChild(c);
 
     this._shell("Settings", "Preferences", body, {

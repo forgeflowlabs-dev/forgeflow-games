@@ -57,6 +57,34 @@ const HUD_CSS = String.raw`
   background:radial-gradient(circle,#2a1a0c,#0d0805);box-shadow:0 0 0 2px #b8873e,0 1px 4px #000;font-size:calc(var(--u)*1.9);color:#5c503a;transition:opacity .2s}
 #hd-guard.is-block{color:var(--steel);box-shadow:0 0 0 2px var(--steel),0 0 calc(var(--u)*.8) rgba(143,165,187,.8)}
 #hd-guard.is-atk{color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 calc(var(--u)*.8) rgba(226,182,89,.7)}
+#hd-guard.is-open{color:#ff7a5c;box-shadow:0 0 0 2px var(--crimson),0 0 calc(var(--u)*.9) rgba(224,85,63,.85);animation:clPulse .3s ease-in-out infinite alternate}
+#hd-guard.is-ripo{color:#fff3c8;box-shadow:0 0 0 2px #ffe7a6,0 0 calc(var(--u)*1.1) rgba(255,214,120,.95)}
+/* the stamina line: what was refused, and "no heavy" while spent */
+.hd-stline{display:flex;align-items:center;gap:calc(var(--u)*.6);width:100%}
+.hd-stline .hd-st{flex:none}
+#hd-sttag{font-family:var(--f-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:calc(var(--u)*.8);color:#ffb08a;text-shadow:0 1px 2px #000;white-space:nowrap;opacity:0;transition:opacity .2s}
+#hd-sttag.is-on{opacity:1}
+#hd-stmsg{position:absolute;left:calc(var(--u)*4.6);bottom:calc(100% + calc(var(--u)*.3));font-family:var(--f-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:calc(var(--u)*1.0);color:#ffd0b8;
+  text-shadow:0 1px 3px #000,0 0 .5em rgba(224,85,63,.8);white-space:nowrap;opacity:0;transition:opacity .25s}
+#hd-stmsg.is-on{opacity:1;transition:none}
+/* the opponent's guard: raised, or knocked open / broken (1.0 s) */
+#hd-foeguard{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*1.7);height:calc(var(--u)*1.7);flex:none;color:#5c503a;opacity:.0;transition:opacity .15s}
+#hd-foeguard.is-up{opacity:1;color:var(--steel);filter:drop-shadow(0 0 calc(var(--u)*.35) rgba(143,165,187,.8))}
+#hd-foeguard.is-open{opacity:1;color:#ff7a5c;filter:drop-shadow(0 0 calc(var(--u)*.45) rgba(224,85,63,.95));animation:clPulse .25s ease-in-out infinite alternate}
+#hd-foeguard > .cl-ico{width:100%;height:100%}
+/* the sand-glass: the referee's clock, last 30 s */
+#hd-clock{position:absolute;top:calc(var(--u)*4.2);right:calc(var(--u)*2);display:flex;flex-direction:column;align-items:flex-end;gap:.15em;opacity:0;transition:opacity .4s}
+#hd-clock.is-on{opacity:1}
+#hd-clock b{display:flex;align-items:center;gap:.4em;font-family:var(--f-cap);font-weight:700;letter-spacing:.14em;font-size:calc(var(--u)*1.5);color:var(--gold);text-shadow:0 1px 3px #000}
+#hd-clock b .cl-ico{font-size:1.2em}
+#hd-clock.is-late b{color:#ff9a7a;animation:clPulse .5s ease-in-out infinite alternate}
+#hd-clock i{font-size:calc(var(--u)*1.0);color:#f0d8b0;text-shadow:0 1px 2px #000;max-width:calc(var(--u)*26);text-align:right}
+html.ffg-touch #hd-clock{top:calc(var(--u)*.6);right:auto;left:50%;transform:translateX(-50%);align-items:center}
+html.ffg-touch #hd-clock i{text-align:center}
+.hd-dmg--evaded,.hd-dmg--opened{font-size:calc(var(--u)*1.7);letter-spacing:.14em;text-shadow:0 1px 2px #000,0 0 .45em rgba(0,0,0,.9)}
+.hd-dmg--evaded{color:#e8f0d8}
+.hd-dmg--opened{color:#ffcf9a}
+.hd-dmg.is-small{font-size:calc(var(--u)*1.2);opacity:.78;padding-top:.06em;padding-bottom:.08em}
 
 /* opponent plate (top-centre) */
 #hd-foe{position:absolute;top:calc(var(--u)*1.2);left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;opacity:0;width:calc(var(--u)*54);max-width:70vw}
@@ -134,6 +162,8 @@ const HUD_CSS = String.raw`
 .hd-dmg--block .cl-ico{font-size:1.3em;color:#b8cadc}
 .hd-dmg--parry{font-size:calc(var(--u)*2.0);color:#fff6d8;text-shadow:0 0 .5em rgba(255,220,140,.95),0 1px 2px #000;letter-spacing:.14em}
 .hd-dmg--parry .cl-ico{font-size:1.2em;color:#ffe7a6}
+.hd-dmg--parried{font-size:calc(var(--u)*1.7);color:#ffb9a8;letter-spacing:.14em;text-shadow:0 1px 2px #000,0 0 .45em rgba(0,0,0,.9)}
+.hd-dmg--parried .cl-ico{font-size:1.1em;color:#ff8a70}
 .hd-dmg--other{font-size:calc(var(--u)*1.35);color:#c8bfae;text-shadow:0 1px 2px #000;opacity:.85}
 .hd-threat{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);color:#1a0d04;font-size:calc(var(--u)*1.7)}
 .hd-threat::before{content:"";position:absolute;inset:12%;transform:rotate(45deg);background:var(--tc,#e8b04a);box-shadow:0 0 0 2px #1a0d04,0 0 calc(var(--u)*.9) var(--tc,#e8b04a)}
@@ -220,25 +250,43 @@ function ensureCss() {
   document.head.appendChild(st);
 }
 
-// The four attack lines of the sim -> the attack-class marks.
+// The four attack lines of the sim -> the attack-class marks (old rules).
 const DIR_ICON = { high: "heavy", left: "cut", right: "cut", thrust: "thrust" };
 const DIR_LABEL = { high: "Heavy", left: "Cut", right: "Cut", thrust: "Thrust" };
+// Duel rules: the move the sim names -> its mark and its word.
+const MOVE_ICON = { light: "cut", light3: "cut", thrust: "thrust", heavy: "heavy", kick: "kick", riposte: "spark" };
+const MOVE_LABEL = { light: "Cut", light3: "Cut", thrust: "Thrust", heavy: "Heavy", kick: "Kick", riposte: "Riposte" };
 // Key names in prompt text -> keycaps.
 const KEY_RE = /\b(W A S D|WASD|HOLD SHIFT|SHIFT|SPACE|CLICK|LMB|RMB|ESC|TAB|MOUSE|J|K|Q|R|E)\b/g;
 
 // On a touch screen the same prompts name the touch verbs (input.js: the left
 // half is the stick; on the right half tap = attack, hold = guard, flick =
 // dodge), drawn as the same key-caps (PRESENTATION_DIRECTION 8.2).
+// (duel rules: the touch layer is a stick and named buttons — core/input.js)
 const TOUCH_CAP = {
-  "W A S D": "Left thumb", WASD: "Left thumb", "HOLD SHIFT": "Hold right", SHIFT: "Hold right", SPACE: "Flick right",
-  CLICK: "Tap right", LMB: "Tap right", RMB: "Hold right", MOUSE: "Drag", ESC: "Pause", TAB: "Armoury",
+  "W A S D": "Left stick", WASD: "Left stick", "HOLD SHIFT": "Hold GUARD", SHIFT: "GUARD", SPACE: "STEP",
+  CLICK: "ATTACK", LMB: "ATTACK", RMB: "GUARD", MOUSE: "Drag right", ESC: "Pause", TAB: "Armoury",
+  E: "KICK", K: "Hold ATTACK", R: "TARGET", Q: "NET", J: "ATTACK",
 };
-const isTouch = () => typeof document !== "undefined" && document.documentElement.classList.contains("ffg-touch");
+// the touch buttons' own names, drawn as the same key-caps
+const TOUCH_RE = /\b(LEFT STICK|ATTACK|GUARD|KICK|STEP|TARGET|NET)\b/g;
+const isTouch = () => typeof document !== "undefined" && (document.documentElement.classList.contains("ffg-touch") ||
+  !!document.getElementById("cl-touch") && document.getElementById("cl-touch").style.display === "block");
 
 function keycaps(text) {
   if (isTouch()) {
-    return esc(String(text).replace(/\bclick\b/gi, "CLICK"))
-      .replace(KEY_RE, (m) => `<span class="cl-key">${TOUCH_CAP[m] || m}</span>`);
+    // a prompt written for the keys names the buttons instead; one written
+    // for the buttons gets its names drawn as caps
+    const s = String(text);
+    KEY_RE.lastIndex = 0; TOUCH_RE.lastIndex = 0;
+    const keyed = KEY_RE.test(s); KEY_RE.lastIndex = 0;
+    const named = TOUCH_RE.test(s); TOUCH_RE.lastIndex = 0;
+    if (keyed && !named) {
+      KEY_RE.lastIndex = 0; TOUCH_RE.lastIndex = 0;
+      return esc(s.replace(/\bclick\b/gi, "CLICK")).replace(KEY_RE, (m) => `<span class="cl-key">${TOUCH_CAP[m] || m}</span>`);
+    }
+    KEY_RE.lastIndex = 0; TOUCH_RE.lastIndex = 0;
+    return esc(s).replace(TOUCH_RE, (m) => `<span class="cl-key">${m}</span>`);
   }
   return esc(text).replace(KEY_RE, (m) => {
     if (m === "HOLD SHIFT") return `HOLD <span class="cl-key">Shift</span>`;
@@ -276,6 +324,7 @@ export class HUD {
             <div id="hd-foetitle"></div>
             <div class="cl-bar cl-bar--hp hd-foehp"><i class="g" id="hd-foeghost"></i><i class="f" id="hd-foehp"></i></div>
             <div class="hd-foesub">
+              <div id="hd-foeguard">${icon("shield")}</div>
               <div class="cl-bar cl-bar--st cl-bar--plain hd-foest" style="flex:1"><i class="f" id="hd-foestam"></i></div>
               <div id="hd-foeshieldwrap">${icon("shield")}<div class="cl-bar cl-bar--sh cl-bar--plain"><i class="f" id="hd-foeshield"></i></div></div>
             </div>
@@ -294,7 +343,8 @@ export class HUD {
         <div class="hd-mecol">
           <div id="hd-myname"></div>
           <div class="cl-bar cl-bar--hp hd-hp" id="hd-hpbar"><i class="g" id="hd-hpghost"></i><i class="f" id="hd-hp"></i></div>
-          <div class="cl-bar cl-bar--st cl-bar--plain hd-st" id="hd-stbar"><i class="f" id="hd-stam"></i></div>
+          <div class="hd-stline"><div class="cl-bar cl-bar--st cl-bar--plain hd-st" id="hd-stbar"><i class="f" id="hd-stam"></i></div><span id="hd-sttag">No heavy</span></div>
+          <div id="hd-stmsg"></div>
           <div class="hd-icons">
             <div id="hd-shieldwrap"><div class="hd-gauge" id="hd-shield">${icon("shield")}</div><span class="hd-glab">Shield</span></div>
             <div id="hd-netwrap"><div class="hd-gauge" id="hd-net" style="--c:#e2b659"><svg class="cl-ico"><use href="#cli-net"/></svg><span id="hd-netfill" hidden></span></div><span class="hd-glab">Net</span><span class="cl-key hd-netkey">Q</span></div>
@@ -316,7 +366,9 @@ export class HUD {
       <div id="hd-intro"></div>
 
       <!-- wave / objective -->
-      <div id="hd-wave"></div>`;
+      <div id="hd-wave"></div>
+      <!-- the sand-glass: the referee's clock (last 30 s) -->
+      <div id="hd-clock"><b></b><i></i></div>`;
     root.appendChild(this.el);
 
     this.q = (s) => this.el.querySelector(s);
@@ -328,7 +380,9 @@ export class HUD {
     for (const id of ["hd-me", "hd-myname", "hd-mymedal", "hd-hp", "hd-hpghost", "hd-hpbar", "hd-stam", "hd-stbar", "hd-shieldwrap", "hd-shield", "hd-guardwrap", "hd-guardlab",
       "hd-netwrap", "hd-net", "hd-combo", "hd-guard", "hd-foe", "hd-foename", "hd-foetitle", "hd-foemedal", "hd-foeemb", "hd-foehp", "hd-foeghost",
       "hd-foestam", "hd-foeshieldwrap", "hd-foeshield", "hd-foesleft", "hd-pips", "hd-crowd", "hd-crowdbar", "hd-thumb", "hd-wave", "hd-low",
-      "hd-banner", "hd-bannermain", "hd-bannersub", "hd-prompt", "hd-intro"]) this.n[id] = this.q("#" + id);
+      "hd-banner", "hd-bannermain", "hd-bannersub", "hd-prompt", "hd-intro",
+      "hd-sttag", "hd-stmsg", "hd-foeguard", "hd-clock"]) this.n[id] = this.q("#" + id);
+    this.clock = null;          // { left (s), note } from boot.js: the referee's sand-glass
     this._c = {};
     this.lockTarget = null;
     this.roster = null;
@@ -401,12 +455,23 @@ export class HUD {
     if (text) this._hintTimer = setTimeout(() => { this._hintEl.style.opacity = "0"; }, seconds * 1000);
   }
 
-  /** Refused-action feedback: the stamina bar flashes the cost it cannot pay. */
-  pulseStamina() {
+  /**
+   * Refused-action feedback: the stamina bar flashes the cost it cannot pay,
+   * and (duel rules) says which blow had no breath behind it — "no breath for
+   * a thrust" — or that a guard tapped on nothing cost breath.
+   */
+  pulseStamina(label = "") {
     const bar = this.n["hd-stbar"];
     bar.classList.add("is-ex");
     clearTimeout(this._stamPulse);
     this._stamPulse = setTimeout(() => { this._c["c:hd-stbar:is-ex"] = undefined; bar.classList.toggle("is-ex", !!this._exhausted); }, 220);
+    const m = this.n["hd-stmsg"];
+    if (m && label) {
+      m.textContent = label;
+      m.classList.add("is-on");
+      clearTimeout(this._stamMsg);
+      this._stamMsg = setTimeout(() => m.classList.remove("is-on"), 900);
+    }
   }
 
   // -- bout intro card -------------------------------------------------------
@@ -484,20 +549,24 @@ export class HUD {
    *        player dealt it; `taken` = the player took it (old callers that pass
    *        only `mine:false` keep their old meaning, "taken").
    */
-  damage(world, amount, { zone = null, heavy = false, mine = true, taken = undefined, kind = null } = {}) {
+  damage(world, amount, { zone = null, heavy = false, mine = true, taken = undefined, kind = null, small = false } = {}) {
     if (!this._dmgLayer) {
       this._dmgLayer = document.createElement("div");
       this._dmgLayer.className = "hd-layer";
       this.el.appendChild(this._dmgLayer);
       this._dmg = [];
     }
-    const cls = kind === "block" ? "block" : kind === "parry" ? "parry"
+    const cls = kind === "block" ? "block" : kind === "parry" ? "parry" : kind === "parried" ? "parried" : kind === "evaded" ? "evaded" : kind === "opened" ? "opened"
       : mine ? "dealt" : (taken === undefined || taken) ? "taken" : "other";
     const d = document.createElement("div");
-    const n = Math.round(amount);
-    d.className = `hd-dmg hd-dmg--${cls}${heavy ? " is-heavy" : ""}`;
+    const n = Math.max(small ? 0 : 1, Math.round(amount));
+    d.className = `hd-dmg hd-dmg--${cls}${heavy ? " is-heavy" : ""}${small ? " is-small" : ""}`;
     if (cls === "block") d.innerHTML = `${icon("shield")}<span>${n > 0 ? n : "BLOCK"}</span>`;
     else if (cls === "parry") d.innerHTML = `${icon("spark")}<span>PARRY</span>`;
+    // he parried YOUR blow: told apart from your own parry by word and colour
+    else if (cls === "parried") d.innerHTML = `${icon("spark")}<span>PARRIED</span>`;
+    else if (cls === "evaded") d.innerHTML = `<span>EVADED</span>`;
+    else if (cls === "opened") d.innerHTML = `${icon("shield_broken")}<span>GUARD OPEN</span>`;
     else if (cls === "dealt") d.innerHTML = `${icon("sword")}<span>${zone === "head" && heavy ? `${n}!` : n}</span>`;
     else d.textContent = cls === "taken" ? `−${n}` : `${n}`;
     d.style.opacity = "0";
@@ -632,16 +701,28 @@ export class HUD {
         this._cls("hd-net", "is-ready", frac >= 1);
       } else this._disp("hd-netwrap", "none");
 
-      // stance: guard up (steel shield) or the class of the blow in flight (gold)
+      // STANCE (duel rules; the old guard compass and its lean are gone): the
+      // guard raised, the guard KNOCKED OPEN or broken (the 1.0 s after a kick
+      // on a raised guard, or until a broken guard mends), the riposte window
+      // after a parry, or the class of your own blow in flight. No direction.
       const g = this.n["hd-guard"];
-      if (me.blocking || me.attackDir) {
+      const open = pf && pf.alive && ((pf._noGuardT || 0) > 0 || pf.guardBroken);
+      const ripo = pf && (pf._riposteT || 0) > 0 && pf._duelRiposte;
+      const mv = pf && pf._move && (me.phase === "windup" || me.phase === "active") ? pf._move.id : null;
+      const atk = mv || me.attackDir;
+      if (open || me.blocking || ripo || atk) {
         this._op("hd-guardwrap", "1");
-        const ic = me.blocking ? "shield" : (DIR_ICON[me.attackDir] || "cut");
-        this._set("guardic", ic + (me.attackDir === "right" ? "r" : ""), () => { g.innerHTML = icon(ic); g.firstChild.style.transform = me.attackDir === "right" ? "scaleX(-1)" : ""; });
-        this._text("hd-guardlab", me.blocking ? "Guard" : (DIR_LABEL[me.attackDir] || "Cut"));
-        this._cls("hd-guard", "is-block", !!me.blocking);
-        this._cls("hd-guard", "is-atk", !me.blocking);
+        const ic = open ? "shield_broken" : me.blocking ? "shield" : ripo ? "spark" : (MOVE_ICON[mv] || DIR_ICON[me.attackDir] || "cut");
+        this._set("guardic", ic, () => { g.innerHTML = icon(ic); });
+        this._text("hd-guardlab", open ? (pf.guardBroken ? "Guard broken" : "Guard open") : me.blocking ? "Guard" : ripo ? "Riposte!" : (MOVE_LABEL[mv] || DIR_LABEL[me.attackDir] || "Cut"));
+        this._cls("hd-guard", "is-open", !!open);
+        this._cls("hd-guard", "is-block", !open && !!me.blocking);
+        this._cls("hd-guard", "is-ripo", !open && !me.blocking && !!ripo);
+        this._cls("hd-guard", "is-atk", !open && !me.blocking && !ripo);
       } else this._op("hd-guardwrap", "0");
+      // "no heavy" while spent (below the exhaustion line the K press and a
+      // held attack throw a light)
+      this._cls("hd-sttag", "is-on", me.alive !== false && me.stamina < (this.exhaustLine || 15));
     } else this._op("hd-me", "0");
 
     // --- opponent -------------------------------------------------------
@@ -677,6 +758,13 @@ export class HUD {
       // The guard-break economy is the design centrepiece: his stamina and his
       // shield's integrity, so breaking a guard does not feel like luck.
       if (foe.maxStamina) this._scale("hd-foestam", foe.stamina / foe.maxStamina);
+      // his guard: up, or knocked open / broken (spec 6: "the opponent's guard
+      // icon breaks for 1.0 s" after a kick opens it)
+      const fopen = !!(lf && lf.alive && ((lf._noGuardT || 0) > 0 || lf.guardBroken));
+      const fup = !!(lf && lf.blocking);
+      this._set("foeguardic", fopen ? "b" : "s", (k) => { this.n["hd-foeguard"].innerHTML = icon(k === "b" ? "shield_broken" : "shield"); });
+      this._cls("hd-foeguard", "is-open", fopen);
+      this._cls("hd-foeguard", "is-up", !fopen && fup);
       if (foe.shieldFrac !== null && foe.shieldFrac !== undefined) {
         this._disp("hd-foeshieldwrap", "flex");
         this._scale("hd-foeshield", foe.shieldFrac);
@@ -706,7 +794,10 @@ export class HUD {
     // Every hostile mid-windup shows the class of the blow coming (amber in
     // the wind-up, crimson in the active frames), clamped to the screen edge
     // as an arrow pointing at him when he is outside the frustum.
-    const threats = (s.threats || []);
+    // only blows aimed at the player (spec 6): a hostile whose swing is locked
+    // on another man is not a threat mark over his head
+    const liveAt = (t) => (roster ? roster.find((f) => f.alive && Math.abs(f.x - t.x) < 1e-6 && Math.abs(f.z - t.z) < 1e-6) : null);
+    const threats = (s.threats || []).filter((t) => { const L = liveAt(t); return !L || !L._lungeTarget || !pf || L._lungeTarget === pf; });
     while (ov.threats.length < threats.length) {
       const d = document.createElement("div");
       d.className = "hd-threat";
@@ -731,9 +822,11 @@ export class HUD {
         if (T.ic !== ic) { el.innerHTML = icon(ic); T.ic = ic; }
         el.firstChild.style.transform = `rotate(${(ang * 180 / Math.PI + 90).toFixed(0)}deg)`;
       } else {
-        const ic = DIR_ICON[t.dir] || "cut";
-        const key = ic + (t.dir === "right" ? "r" : "");
-        if (T.ic !== key) { el.innerHTML = icon(ic); T.ic = key; if (t.dir === "right") el.firstChild.style.transform = "scaleX(-1)"; }
+        // the class of the blow (duel rules: the move the sim names), not a line
+        const live = roster ? roster.find((f) => f.alive && Math.abs(f.x - t.x) < 1e-6 && Math.abs(f.z - t.z) < 1e-6) : null;
+        const ic = (live && live._move && MOVE_ICON[live._move.id]) || DIR_ICON[t.dir] || "cut";
+        const key = ic;
+        if (T.ic !== key) { el.innerHTML = icon(ic); T.ic = key; }
       }
       if (T.edge !== edge) { el.classList.toggle("is-edge", edge); T.edge = edge; }
       const act = t.phase === "active";
@@ -792,6 +885,17 @@ export class HUD {
     this._set("wave", s.waves > 1 ? `${s.wave}/${s.waves}` : "", (w) => {
       this.n["hd-wave"].innerHTML = w ? `${icon("hourglass")}<span>WAVE ${esc(w.replace("/", " / "))}</span>` : "";
     });
+
+    // --- the sand-glass: the referee's clock, its last 30 s ----------------
+    const ck = this.clock;
+    const on = !!(ck && s.state === "fight" && ck.left <= 30 && ck.left > 0);
+    this._cls("hd-clock", "is-on", on);
+    if (on) {
+      const sec = Math.ceil(ck.left);
+      this._set("clk", sec, (v) => { this.n["hd-clock"].firstChild.innerHTML = `${icon("hourglass")}<span>0:${String(v).padStart(2, "0")}</span>`; });
+      this._cls("hd-clock", "is-late", sec <= 10);
+      this._set("clknote", ck.note || "", (t) => { this.n["hd-clock"].lastChild.textContent = t; });
+    }
   }
 
   dispose() { this.el.remove(); }

@@ -63,18 +63,59 @@ inventory 45, attributes 35); `?cast=old` boots clean; quiet-Intel timing of c3 
 player) median 20.9 / p99 21.6 ms at full scale. ON THE LIVE URL: index serves `boot.js?v=68`, cold boot
 no exceptions, first bout by real clicks to VICTORIA no exceptions, armoury / hub / title / smith /
 training photographed with a fully armoured save (`deliverables/colosseum-proof/*_v68.jpg`).
-NOT YET MEASURED: frame time on the Intel chip with a FULLY ARMOURED player (+~23k skinned triangles,
-+6 draw calls). The machine was at 83-99% CPU from the duel-rules lane's checks, so every timing taken
-then is void (the live first bout read median 63 ms under that load - not a result). Time g1 and c3 with
-the armoured save fixture (`tools/rig/fixtures/armoured_save.json`, for `ui_tour.mjs --fixture=`: spatha, scutum, galea, manica, ocreae,
-lorica) on the live URL when `__GI__.once()` reads quiet.
+ARMOURED-PLAYER TIMING, MEASURED on the live URL on a quiet Intel chip (speed index 2.8-6.2 ms), save
+fixture `tools/rig/fixtures/armoured_save.json` (spatha, scutum, galea, manica, ocreae, lorica), full
+resolution 2048x1064, no exceptions: g1 duel median 21.0 / p99 21.4 ms; c3 seven fighters 20.9 / 21.8
+(one 144 ms spike); v1 20.9 / 21.6. The armour geometry costs nothing visible on the owner's chip.
+(Timings taken earlier that day under the sim lane's CPU load were void and are not results.)
 Phone fix in v68: the armoury Close button moved left on small screens (it sat under the shell's
 fullscreen / sound / pause buttons).
 
-STILL IN FLIGHT: `colosseum-duel-rules-target-mode` - the coherent new combat rules in the working-tree
-sim files, judged against the design's targets (build -> check -> fix -> re-check). Sim files only.
-When it is sound: wire view / input / HUD / tutorial to the new verbs (heavy, kick, timing parry,
-quick-step; the tutorial and menu text that say "roll" change with it), then deploy.
+COMBAT RULES - where it stands (2026-12-01, after the target-mode lane: build -> check -> fix -> re-check,
+both checkers "not_yet"; full result `_spec/lane_results/duel_rules_target_mode_2026-12-01.json`, the
+sim->view contract `_spec/SIM_EVENT_CONTRACT.md`, snapshot on `wip/colosseum-upgrade`):
+the candidate IS a duel at veteranus/primus (two men at measure, entries, blocks, parry + riposte,
+side-steps, 70-100 s, lead changes) and it runs in the browser (working tree, v1 with the rig bot: 62 s,
+no exceptions; the view is not wired to the new moves yet). Eight must-fix defects, each with a located
+cause, and the LEAD'S DESIGN DECISIONS for each (made 2026-12-01; the round-4 lane builds them):
+ D1 parry is a reaction test (0.19 s window vs a 0.34 s light) -> parry = a read: ~0.12 s window, AI feints
+    and delayed blows from veteranus, AI answers a blocker with kick/heavy; personas get 60 ms timing jitter.
+ D2 wounded AIs never attack first (entries gated on !survive) -> careful, never passive; passivity boost
+    always on; probe: no 10-s stretch without a blow.
+ D3 the retiarius never casts his net in duels -> net casting in the duel brain.
+ D4 polearm bouts are a side-step dance to the bell; AI kicks connect 0 times -> a step clears a thrust
+    only in the last 0.25 s of its wind-up, thrusts track early steps, fix the kick's reach vs the 1.10 m
+    floor, stop-hit a man who walks in.
+ D5 the "3-second cap" is a damage clamp that makes three checks pass by construction -> cure bursts at
+    cause (flinch does not prevent guarding, stagger immunity, low ranks do not press a spent novice);
+    judge on RAW damage; the clamp only as a named last resort.
+ D6 four of six verbs do not matter -> one job per verb (thrust = stop-hit, heavy = guard break, kick =
+    opens a held guard, third light staggers); the duelist persona rewritten as a competent human.
+ D7 the minotaur falls to a held guard -> sweeps cannot be parried, blocking them costs dearly, only a
+    back-step clears them.
+ D8 the novice wall (100/38/9/0 by rank against the live game's 100/87/66/40) and a cheap early ladder
+    -> low ranks telegraph (AI wind-up x1.5 tiro, x1.3 gregarius, x1.15 veteranus, carried in windupT) and
+    forgive (less whiff-punish, no pressing a spent man); novice persona rests when refused; hold-to-heavy
+    220 ms. Bars: novice t1 >= 95, tiro >= 55, gregarius >= 35, veteranus >= 12 on a kit ladder.
+ Also: the ruler judges on a KIT LADDER (not the starter kit at every rank), champions 15-85% for the
+ duelist, persona beast bouts within noise of the live game, AI-pair balance information only.
+ SHIP GATE = "player gate": no blocker a player would hit (unwinnable or free bout above tiro, a fight
+ that freezes, a one-button win above gregarius, a beginner wall, a regression, a check passing by
+ construction). Not "every band of spec 8.3".
+
+IN FLIGHT (two workflows, opus, launched 2026-12-01 after v68):
+ 1. `colosseum-duel-rules-round4` - D1-D8 in a SCRATCH COPY `_work/sim_r4/colosseum` (untracked; the
+    shared tree's sim files stay frozen for lane 2). build -> check -> fix -> re-check. Its result lists
+    `changed_files`; the lead copies them into the working tree at integration.
+ 2. `colosseum-duel-on-screen` - wires the candidate rules to the screen in the shared tree: clip per
+    move, wind-up to the event's windupT, step layer against foot glide, block / parry / step / kick /
+    flinch / stagger / reel visible, effects + sounds per event (spec 6, PD-07), controls (K / hold =
+    heavy, E = kick, touch buttons), HUD and tutorial words. Owner's-eyes critic, fix-up. Proof strips
+    under `tools/rig/shots/duel_onscreen/`.
+ INTEGRATION (lead): copy round-4 sim files in -> re-check the screen lane against the changed events
+ (parry window, telegraphs, feints, unparryable sweeps, net in duels) -> probes -> real-play look at
+ every verb and at eight bouts -> clean export -> quiet-Intel timing -> v69 deploy -> live check.
+ If round 4 still has blockers: the owner gets the proof GIF of the new fight and the list, not a deploy.
 
 Known and open after the interface + showcase lanes (their critics' findings, not yet fixed):
 player and the retiarius opponent share one face / body; a shoulder guard is fused into the player's

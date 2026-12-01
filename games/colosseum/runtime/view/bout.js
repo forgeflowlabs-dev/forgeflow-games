@@ -75,7 +75,8 @@ const STRIKE_FRAC = {
 // side and is held there); the panther bout's animal is the leopard repaint of
 // the old blue panther, the lion bout's is the lion (it showed a tiger), the
 // aurochs is the rebuilt cow of the horse's pack. The roster's beast ids stay.
-export const BEAST_FILES = Object.fromEntries(BEAST_ROSTER.filter((b) => b.asset).map((b) => [b.id, `assets/beasts/${b.asset}.glb`]));
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3();
+export const BEAST_FILES =Object.fromEntries(BEAST_ROSTER.filter((b) => b.asset).map((b) => [b.id, `assets/beasts/${b.asset}.glb`]));
 /** The mount of every joust (tacked warhorse, bronze fittings kept metal). */
 export const MOUNT_FILES = { warhorse: "assets/mounts/warhorse_tex.glb" };
 const CAT = { idle: "stand_idle", walk: "Walk", run: "Run", attack: "Attack", hit: "flinch", death: "death_side" };
@@ -525,6 +526,77 @@ export class BoutView {
       // the mixer has written this frame's pose.
       this._syncWounds(rec);
       this._exhaustLean(rec, dt);
+      // the blade's wake (PD-07): late wind-up through the strike
+      if (a.isCast && this.deps.vfx && this.deps.vfx.trail && f.alive) {
+        const w = a.trailWeight();
+        if (w > 0.01 && a.bladeWorld(_fa, _fb)) this.deps.vfx.trail(f.id, _fa, _fb, w, a._ovr && a._ovr.move === "heavy");
+      }
+    }
+    this._contactFx();
+  }
+
+  /** Queue a contact effect: resolved after this frame's poses (_contactFx). */
+  _fx(q) { (this._fxq || (this._fxq = [])).push(q); }
+
+  /**
+   * THE CONTACT IS WHERE THE STEEL IS (PD-07 "Block clang": "at the real
+   * contact point ... not the midpoint between the two men"). Run after every
+   * body has its pose for this frame: the attacker's blade tip against the
+   * defender's guard (shield boss or blade) for a block / parry / clash, the
+   * hit zone of the body for a hit, the blood leaving along the cut.
+   */
+  _contactFx() {
+    const Q = this._fxq;
+    if (!Q || !Q.length) return;
+    const vfx = this.deps.vfx;
+    this._fxq = [];
+    if (!vfx) return;
+    const L = this.fxLog || (this.fxLog = []);
+    for (const q of Q) {
+      L.push({ kind: q.kind, att: q.att, tgt: q.tgt, at: +performance.now().toFixed(1) });
+      if (L.length > 120) L.shift();
+      const A = q.att ? this.actors.get(q.att) : null, D = q.tgt ? this.actors.get(q.tgt) : null;
+      const a = A && A.actor && A.actor.isCast ? A.actor : null, d = D && D.actor && D.actor.isCast ? D.actor : null;
+      const hasTip = a && a.bladeWorld(_fa, _fb);
+      // direction of the blow (attacker -> defender)
+      let dx = 0, dz = 1;
+      if (A && D) { dx = D.fighter.x - A.fighter.x; dz = D.fighter.z - A.fighter.z; }
+      else if (q.e && q.e.castDir != null) { dx = Math.sin(q.e.castDir); dz = Math.cos(q.e.castDir); }
+      const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      if (q.kind === "block" || q.kind === "parry" || q.kind === "clash") {
+        if (d) d.guardWorld(_fc); else _fc.set(D ? D.fighter.x : 0, 1.15, D ? D.fighter.z : 0);
+        // the point on the guard the blade met: between the tip and the guard
+        if (hasTip) _fc.lerp(_fb, q.kind === "parry" || q.kind === "clash" ? 0.5 : 0.35);
+        const parry = q.kind !== "block";
+        // sparks reflect back off the guard toward the attacker, spread wide
+        vfx.sparksDir(_fc, -dx, -dz, parry ? 22 : 14, parry ? 1.1 : 0.8);
+        vfx.flash(_fc, parry ? 0.42 : 0.3, parry ? 0.14 : 0.08, parry ? 0xfff6dc : 0xffe2b0);
+        this.lastContact = { kind: q.kind, x: +_fc.x.toFixed(3), y: +_fc.y.toFixed(3), z: +_fc.z.toFixed(3) };
+      } else if (q.kind === "hit") {
+        // the zone the blade reached: the tip, pulled onto the body
+        if (d) {
+          const zone = q.e.zone === "head" ? "mixamorigHead" : q.e.zone === "legs" ? "mixamorigLeftUpLeg" : q.e.zone === "arms" ? "mixamorigRightForeArm" : "mixamorigSpine2";
+          d.bonePoint(zone, _fc);
+          if (hasTip && _fb.distanceTo(_fc) < 0.6) _fc.lerp(_fb, 0.35);
+        } else _fc.set(q.e.x, 1.1, q.e.z);
+        // the blood leaves along the cut: across the body for a side cut,
+        // straight through for a thrust or an overhead
+        const side = q.e.side === "r2l" ? 1 : q.e.side === "l2r" ? -1 : 0;
+        const bx = dx * 0.7 + (-dz) * side * 0.7, bz = dz * 0.7 + dx * side * 0.7;
+        if (q.blunt) vfx.flash(_fc, 0.18, 0.06, 0xfff0dc);         // a wooden blade: a knock, no blood
+        else vfx.bloodDir(_fc, bx, bz, q.weight || 1);
+        if (q.weight >= 1.1 && !q.blunt) vfx.flash(_fc, 0.22, 0.06, 0xffd0b0);
+        this.lastContact = { kind: "hit", x: +_fc.x.toFixed(3), y: +_fc.y.toFixed(3), z: +_fc.z.toFixed(3) };
+      } else if (q.kind === "kick") {
+        if (d) d.bonePoint(q.e.guarded ? "mixamorigLeftForeArm" : "mixamorigSpine1", _fc); else _fc.set(q.e.x, 1.0, q.e.z);
+        vfx.dust(_fc.clone().setY(0.6), 0.5);
+        if (q.e.guarded) vfx.sparksDir(_fc, -dx, -dz, 8, 0.6);
+      } else if (q.kind === "guard_break") {
+        if (d) d.guardWorld(_fc); else _fc.set(0, 1.1, 0);
+        vfx.sparksDir(_fc, -dx, -dz, 30, 1.2);
+        vfx.flash(_fc, 0.5, 0.16, 0xfff0d0);
+        vfx.dust(_fc.clone().setY(0.3), 0.8);
+      }
     }
   }
 
@@ -1233,12 +1305,20 @@ export class BoutView {
       case "hit": {
         // Blood goes into the persistent damage layer, so the arena keeps a
         // record of the fight rather than a puff that vanishes.
-        if (sand) {
-          sand.splat(e.x, e.z, e.heavy ? 0.55 : 0.32, "blood", e.heavy ? 0.9 : 0.55, e.castDir ?? null);
+        const weight = e.move === "heavy" || e.heavy ? 1.4 : e.move === "riposte" || e.move === "light3" ? 1.1 : e.move === "kick" ? 0 : e.leak ? 0.5 : 0.8;
+        // (the training bout's wooden blades draw no blood: boot.js sets
+        // `blunted` for the paegniarius; the blow shows as a knock instead)
+        if (sand && weight > 0 && !this.blunted) {
+          sand.splat(e.x, e.z, e.heavy ? 0.55 : 0.32 * (e.leak ? 0.7 : 1), "blood", e.heavy ? 0.9 : (e.leak ? 0.35 : 0.55), e.castDir ?? null);
           sand.splat(e.x, e.z, 0.7, "scuff", 0.3);
         }
-        if (vfx) vfx.blood(new THREE.Vector3(e.x, e.heavy ? 1.25 : 1.05, e.z), e.heavy ? 1.4 : 0.8);
-        if (crowd) crowd.react(e.heavy ? 0.5 : 0.22);
+        // the contact effects come from where the blade really is, after this
+        // frame's poses (see _contactFx); the old cast keeps the old puff
+        if (vfx && weight > 0) {
+          if (rec && rec.actor && rec.actor.isCast) this._fx({ kind: "hit", att: e.attacker, tgt: e.target, e, weight, blunt: !!this.blunted });
+          else if (!this.blunted) vfx.blood(new THREE.Vector3(e.x, e.heavy ? 1.25 : 1.05, e.z), e.heavy ? 1.4 : 0.8);
+        }
+        if (crowd) crowd.react(e.heavy || e.move === "heavy" ? 0.55 : e.move === "riposte" ? 0.5 : e.leak ? 0.1 : 0.22);
         // FLINCH ON THE EVENT, not on the phase.
         //
         // combat.js only writes PHASE.STAGGER when a hit interrupts a WINDUP
@@ -1261,15 +1341,38 @@ export class BoutView {
         // the board.
         const atkRec = e.attacker ? this.actors.get(e.attacker) : null;
         if (at && vfx) {
-          const p = at.root.position.clone();
-          if (atkRec) p.lerp(atkRec.actor.root.position, 0.5);
-          p.y = 1.15;
-          vfx.sparks(p, e.type === "parry" ? 1.3 : 0.8);
+          if (at.isCast && atkRec && atkRec.actor && atkRec.actor.isCast) this._fx({ kind: e.type, att: e.attacker, tgt: e.target, e });
+          else {
+            const p = at.root.position.clone();
+            if (atkRec) p.lerp(atkRec.actor.root.position, 0.5);
+            p.y = 1.15;
+            vfx.sparks(p, e.type === "parry" ? 1.3 : 0.8);
+          }
         }
         // The attacker's blade rebounds off the shield instead of passing
         // through it.
         if (atkRec) this._reboundSwing(atkRec);
-        if (crowd && e.type === "parry") crowd.react(0.4);
+        if (crowd) crowd.react(e.type === "parry" ? 0.45 : 0.12);
+        break;
+      }
+      case "kicked": {
+        // the kick lands: sand kicked up at his feet; a raised guard knocked
+        // open is a laugh and a cheer in the stands
+        if (rec && vfx) vfx.dust(rec.actor.root.position.clone(), e.guarded ? 1.0 : 0.6);
+        if (sand && rec) sand.splat(rec.actor.pos.x, rec.actor.pos.z, 0.5, "scuff", 0.45);
+        if (rec && rec.actor && rec.actor.isCast) this._fx({ kind: "kick", att: e.attacker, tgt: e.target, e });
+        if (crowd) crowd.react(e.guarded ? 0.4 : 0.2);
+        break;
+      }
+      case "dodged": {
+        // the blade passes: dust where the stepper's feet left the sand
+        if (rec && vfx) vfx.dust(rec.actor.root.position.clone(), 0.9);
+        if (crowd) crowd.react(0.25);
+        break;
+      }
+      case "react": {
+        const r = this.actors.get(e.id);
+        if (r && vfx && (e.kind === "reel" || e.kind === "stagger")) vfx.dust(r.actor.root.position.clone(), e.kind === "reel" ? 0.8 : 0.5);
         break;
       }
       case "joust_shield":
@@ -1289,7 +1392,8 @@ export class BoutView {
         // the bind point. This is the sword-on-sword contact the sim now
         // detects in _resolveSwing.
         const ra = this.actors.get(e.a), rb = this.actors.get(e.b);
-        if (vfx) vfx.sparks(new THREE.Vector3(e.x, 1.25, e.z), 1.5);
+        if (vfx && ra && rb && ra.actor.isCast && rb.actor.isCast) this._fx({ kind: "clash", att: e.a, tgt: e.b, e });
+        else if (vfx) vfx.sparks(new THREE.Vector3(e.x, 1.25, e.z), 1.5);
         if (ra) this._reboundSwing(ra);
         if (rb) this._reboundSwing(rb);
         if (crowd) crowd.react(0.35);
@@ -1297,7 +1401,11 @@ export class BoutView {
       }
       case "shield_break":
       case "guard_break": {
-        if (at && vfx) vfx.sparks(at.root.position.clone().setY(1.1), 1.8);
+        const gr = this.actors.get(e.id);
+        if (gr && vfx) {
+          if (gr.actor.isCast) this._fx({ kind: "guard_break", att: e.by || null, tgt: e.id, e });
+          else vfx.sparks(gr.actor.root.position.clone().setY(1.1), 1.8);
+        }
         if (crowd) crowd.react(0.65);
         break;
       }
@@ -1485,6 +1593,19 @@ export class CombatCamera {
   addShake(amount) { this.shake = Math.min(1.4, this.shake + amount); }
 
   /**
+   * A KICK of the lens along the blow (duel feedback, spec 6: "camera kick
+   * by move weight"): the camera is shoved `amp` m along (dx, dz) and springs
+   * back over ~0.18 s. Heavier blows kick harder; it never leaves the frame.
+   */
+  addKick(dx, dz, amp) {
+    const l = Math.hypot(dx, dz) || 1;
+    this._kick = { x: dx / l * amp, z: dz / l * amp, t: 0 };
+  }
+
+  /** The parry moment (spec 3.4 "Parry: 4% push-in for 0.25 s"). */
+  pushIn(frac = 0.04, dur = 0.25) { this._push = { frac, dur, t: 0 }; }
+
+  /**
    * Bout start: sit behind the player with the target framed right of centre.
    * @param {{x,z}} playerPos
    * @param {{x,z}|null} targetPos
@@ -1641,7 +1762,15 @@ export class CombatCamera {
     // (measured: head + chest hidden 15-19 % of fight samples with the reaction
     // only, 8-9 % with phi 30 deg / shoulder 1.05 m held)
     this._bigW = (this._bigW || 0) + ((this._bigShield ? 1 : 0) - (this._bigW || 0)) * Math.min(1, dt * 2);
-    const oe = Math.max(oeDyn, this._bigW);
+    // THE EXCHANGE IS SEEN. Inside striking distance the blades meet between
+    // the two men, a little right of the player's own back — the foe's wind-up,
+    // his thrust and the parry spark were behind the player's torso from this
+    // rig (critic, v1 f166-188, f254-272). In close the framing opens part of
+    // the way the shield rule does (lens further right and a touch higher, the
+    // aim further off the line), eased slowly so a circling duel never swims.
+    const engaged = !snap && targetPos && Math.hypot(targetPos.x - playerPos.x, targetPos.z - playerPos.z) < 2.7;
+    this._engW = (this._engW || 0) + ((engaged ? 1 : 0) - (this._engW || 0)) * Math.min(1, dt * (engaged ? 1.6 : 0.8));
+    const oe = Math.max(oeDyn, this._bigW, 0.6 * this._engW);
     this.info.occl = +oe.toFixed(2);
     this.info.shieldBlocks = blocked;
 
@@ -1730,7 +1859,7 @@ export class CombatCamera {
     const L = this.yaw + Math.PI;
     const fx = Math.sin(L), fz = Math.cos(L);
     const rx = -Math.cos(L), rz = Math.sin(L);      // camera right
-    let elev = Math.max(this.pitch, CAM.pitchMinOrbit) + oc.elev * oeDyn;
+    let elev = Math.max(this.pitch, CAM.pitchMinOrbit) + oc.elev * Math.max(oeDyn, 0.5 * (this._engW || 0));
     const lookUp = Math.min(0, this.pitch - CAM.pitchMinOrbit);   // view-only tilt past the floor
     const shoulder = CAM.shoulder + oc.shoulder * oe;
     this.info.shoulder = +shoulder.toFixed(2);
@@ -1770,6 +1899,20 @@ export class CombatCamera {
     // Shake AFTER the solve: translational only, capped at +/-6 cm
     // (PRESENTATION_DIRECTION 7) — at 4.6 m the old 0.3 m jitter shook
     // the whole fight out of frame.
+    // push-in (parry) and kick (a landed blow), after the solve like the shake
+    if (this._push) {
+      const P = this._push; P.t += dt;
+      const k = P.t / P.dur, w = k >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, k)) ;
+      if (k >= 1) this._push = null;
+      const fwd = P.frac * d * w;
+      cx += fx * ce * fwd; cz += fz * ce * fwd; cy -= se * fwd;
+    }
+    if (this._kick) {
+      const K = this._kick; K.t += dt;
+      const w = K.t < 0.03 ? K.t / 0.03 : Math.exp(-(K.t - 0.03) / 0.06);
+      if (K.t > 0.4) this._kick = null;
+      cx += K.x * w; cz += K.z * w;
+    }
     this.shake = Math.max(0, this.shake - dt * 3.2);
     const s = Math.min(0.12, this.shake * this.shake * 0.22);
     this.camera.position.set(
