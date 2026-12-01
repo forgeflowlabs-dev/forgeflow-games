@@ -158,12 +158,36 @@ camera at start isnt centered to watch both players enter the arena - these 2 th
  fight's and must not be overwritten), deploys as v69, then PORTS both fixes into the new fight at
  integration (the result's `notes_for_porting`).
 
-IN FLIGHT: workflow `colosseum-ship-pass` (two opus agents in parallel): RULES half in the scratch copy
-`_work/sim_r4/colosseum`; SCREEN half in the shared tree (round-4 events swing_hold / kick_whiff /
-levelled jab / beatenAside / abort, unparryable cues, difficulty row, mercy lines, tutor lessons, the
-riposte blade, a phone pass). THEN (lead): copy the rules half's `changed_files` in -> probes -> real-play
-look -> an independent owner's-eyes critic -> clean export -> PREVIEW deploy to a separate slug (the live
-game stays v68) -> link to the owner -> live when he is happy or the critic says ship.
+SHIP PASS RESULT (2026-12-01; `_spec/lane_results/ship_pass_2026-12-01.json`, `ship_log.md`,
+`ship_final_gate.txt`). RULES half: all seven probes pass (combat 104/104); parry-and-wait collapsed
+(fanparry 85-98% -> 0-17%; the kick lands on a man who waits and he cannot parry the cut after it); the
+net man is not free (walk-in 10-14%, masher 0-1%); group bouts winnable for the skilled reference (p2 55,
+p3 47, c3 93, l1 27 - by card changes: one attacker at a time, fewer / weaker waves, c3 three against
+three); armour floor x0.60; heavy x1.40, riposte x1.15; difficulty + mercy built (easy: enemy decisions one
+rank lower, enemy damage x0.60, player x1.40, wind-ups x1.15; each mercy step enemy hp x0.85, damage
+x0.88). STILL OVER THE BARS ON 'normal': beginner gregarius 28-29% (bar 35) and veteranus 0% (bar 12) -
+but mercy 3 gives veteranus 47-48% and 'easy' passes every bar (92/88/54/38); some defence-plus-step
+scripts still take a champion bout on the clock (up to 39 of 200); 21 bouts with a 10-s quiet stretch;
+champion / legend referee endings 12-13.5%; veteranus median 103 s; c2 18%, p4 19% (set B).
+SCREEN half: swing_hold (fan and clip hold with the sim; clip on the damage pose within one frame on 49
+blows), tempo, levelled jab, kick_whiff, abort, net cast in a duel, unparryable violet fan + hints,
+difficulty row, mercy lines, tutorLesson calls, riposte blade 0.40 -> 0.18 m, a phone pass, camera numbers
+unchanged. It turned the GROUND FANS back on for hostile blows (lighter; they had been off with the new
+cast since 11-30) because the parry lesson and the unparryable cue need them.
+LEAD, after both: copied the rules half's files into the shared tree (kept the screen half's
+`runtime/sim/inventory.js`, which holds the two new save fields); all seven probes pass there; cold boot
+and bot play on t1, v1, g4, m1, p2, c3, t3: no exceptions. Snapshot `wip/colosseum-upgrade` b7c15fed5.
+DECISIONS: (1) the DEFAULT difficulty is the forgiving one ("Tiro - forgiving" = 'easy'; "Gladiator -
+harder" = 'normal') - the owner is an ordinary player; (2) ground fans stay, subtle, with a settings
+toggle "Blow markers"; (3) SPACE is a roll in the new fight too (owner), the sim's dodge following the
+clip's own ground travel so it does not skid; (4) the opening shot is ported from the hotfix.
+
+IN FLIGHT: workflow `colosseum-new-fight-integration` (integrate -> owner's-eyes critic who also plays the
+first ten minutes with human-like input -> fix-up), one writer in the shared tree: seam checks in real
+play, the roll, the opening shot, the two defaults, final ruler numbers for both profiles, proof under
+`tools/rig/shots/new_fight/`. AND the live hotfix lane (above; critic said ship with listed flaws -
+roll skid, a lens pop, a joust swoop, soot dots - fix-up running). THEN (lead): v69 hotfix to live;
+new fight -> look -> clean export -> quiet-Intel timing -> PREVIEW slug -> owner -> live.
 
 Known and open after the interface + showcase lanes (their critics' findings, not yet fixed):
 player and the retiarius opponent share one face / body; a shoulder guard is fused into the player's
