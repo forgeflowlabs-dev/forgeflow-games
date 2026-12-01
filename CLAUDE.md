@@ -21,7 +21,7 @@ Recorded 2026-11-23 from the owner's own instructions. Every session and every a
 - Agents never run git write commands; the lead commits and pushes, only to the session's assigned branch. No pull request unless asked.
 
 ## Product rules
-- No external assets, no paywall, no ads, no currency.
+- No paid or licence-restricted external assets, no paywall, no ads, no currency. Free, licence-clean assets (CC0 / MIT, Mixamo animations) ARE fine - owner, 2026-11-30: "free license clean models are fine - obviously". Keep the source and licence of each in the game's CREDITS file.
 - Published save keys are never renamed; old saves must keep loading.
 - A live game's published behaviour must keep working after every change.
 
