@@ -43,7 +43,23 @@ example".
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
 ## STATE — 2026-12-01 (read this first; the table below is the history)
-**LIVE: v66** (commit `11be40cbf`), verified on the live URL on the quiet Intel chip (speed index ~3 ms):
+**LIVE: v67** (commit `8784fa5bc`) = v66 + combat increment A (the tutor cannot kill; tutorial ends in ~30 s
+by a real finish instead of the 150 s bell). Verified on the live URL, Intel: first bout to VICTORIA,
+median 20.7 / p99 22.5 ms, no exceptions.
+Combat increments so far (patches in `tools/rig/patches/`): A LANDED. B quick-step: patch exists, NOT
+safe (independent checker: passes the ruler only with a changed test player, fails on a third seed
+set; the tutorial/menu text still teaches "roll clear of a swing"; AI evasion would look like blades
+passing through a man). C stamina price + walk in guard: not sound (any rule that stops free swings
+makes the button-masher walk in and land). D honest AI blows: not sound (crushes players; 15 of 21
+archetype pairs are already outside 20-80% on the committed rules). E not attempted.
+LESSON: the old rules are a fragile equilibrium — judging each small change by "nothing differs from
+the old game" rejects almost everything, and the old game is not a good reference (walk forward and
+click wins). The rework has to be judged in TARGET MODE: against the spec's own bands (COMBAT_DIRECTION
+8.3) plus sanity rules (no unwinnable bout, archetype pairs 20-80%, no cheap player above 10% from
+veteranus up, tutorial safe, novice early game not harder), as one coherent rule set (W04 + W05 + W08),
+shipped together with its view/input/tutorial changes. That lane is the next one.
+
+(v66 details follow.) **v66** (commit `11be40cbf`), verified on the live URL on the quiet Intel chip (speed index ~3 ms):
 cold boot, real duel to VICTORIA median 21 / p99 21.6 / max 21.7 ms; leopard bout the same; full scale
 2048x1064; no exceptions; no kit piece missing.
 Live now: render budget · kill/death fixes · colour pipeline + four lit presets · shoulder camera with
