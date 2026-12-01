@@ -42,6 +42,48 @@ example".
 - **R3.** W10 wounded/verdict/finisher · W11 archetypes · W12 tutorial · W13 groups + beasts ·
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
+## STATE — 2026-11-30, late (read this first; the table below is the history)
+**LIVE: v65** (commit `716979de6`), verified on the live URL on the Intel chip, quiet (speed index ~3 ms):
+cold boot, real duel to VICTORIA, fight median 20.9 / p99 21.7 / max 23 ms at full scale 2048x1064.
+What is live: render budget (fix 1) · kill/death/attack fixes (fix 2) · colour pipeline + four lit
+presets (fix 3) · shoulder camera, mouse-look, soft lock, attack on press, no pause leak (fixes 4-5) ·
+rebuilt audience + podium/banners/awning/boxes/gates · projected + contact shadows, new sand · wall
+winding fix · **new Mixamo fighters are the DEFAULT** (`?cast=old` = old cast) with helmets, real
+clips, ground arcs off · **1.10 m hostile spacing** on otherwise-unchanged combat rules.
+
+Committed but NOT wired into the game yet (next lane): `assets/props/kit` (18 Blender weapons /
+shields / net, `kit.json` attach notes), `assets/beasts/{leopard,tiger_opt,lion,aurochs}.glb` +
+`beasts.json` (per-bout file + clip map; cats now face +Z), `assets/mounts/warhorse_tex.glb`. These
+were left OUT of the v65 upload (the export had them removed) — the next deploy must include them.
+
+Uncommitted in the working tree, snapshot on `wip/colosseum-upgrade`: the full combat rework ("W04b"
++ sim round 3): `runtime/sim/combat.js`, `runtime/sim/ai.js`, `runtime/data/weapons.js`,
+`tools/probe_combat.mjs`, `tools/probe_attributes.mjs`, `tools/probe_duel.mjs`, `tools/rig/personas.mjs`,
+`tools/rig/sim_score.mjs` + helpers. Its whole-ladder scorecard still FAILS (team bout p1 unwinnable,
+polearm pairs lopsided, heavy-spam and whiff-punish bots win too often, polearms never tire). It needs
+W05 (moveset), W08 (duel AI), W11 (archetypes), W13 (groups), W14 (balance). NOTE: master's combat.js
+is HEAD + the spacing patch; the working-tree combat.js is the W04b version — do not commit it by accident.
+
+Open, in rough order of what the owner will notice:
+1. Wire kit + animals + horse (blue panther still live; spatha held by the blade in the old props).
+2. Camera: after the fighters swap sides it can sit beside/behind the opponent (wrong-side ~6% of
+   samples, <= 0.6 s) — make it a proper lock-on (ease behind the player whenever the off-axis angle
+   stays large while the hand is idle). Pointer lock on the CDN / in the portal iframe is unverified.
+3. Thraex body texture: neon-lime skirt, green specks. Minotaur mantle shreds; 8 rigs have mitten hands.
+4. Bodies still touch at 1.10 m (shield edges, landed blows pass through); no deliberate parry/dodge
+   read in bot play; retiarius / spear moves partly improvised; no authored salute, kneel, finisher.
+5. The fight itself is not yet FUN: the combat rework above (measure, footwork, stamina, quick-step,
+   duel AI, verdict) is the remaining big item of the owner's brief.
+6. HUD/menus (PD-10/11), hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour
+   sand a little pink, title/armoury showcase fighter and crowd bake still use old assets.
+
+Measuring rule learnt the hard way: the Intel chip throttles 10-50x under any other GPU client or CPU
+load. Intel timing only on a quiet machine, gated by `tools/rig/gpu_index.js` (quiet = 3-6 ms), A/B
+interleaved in one page. Lanes' own Chromes must use `--force_high_performance_gpu`. Kill orphaned
+agent processes (`find`, node, blender) before measuring.
+
+Usage at this point: 38% of the week (46% Fable). Builders run on opus; Fable only for the lead.
+
 ## Ledger
 | Item | State | Evidence / commit |
 |---|---|---|
