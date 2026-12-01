@@ -366,6 +366,96 @@ console.log("\n-- the disarm --");
   }
 }
 
+// --- the tutor cannot kill (increment A) ------------------------------------------
+console.log("\n-- the tutor --");
+{
+  // 1. A teacher pulls his blows: whatever his brain does, a tutor's blow never
+  //    takes a man below 1 hp; the same blows from anyone else kill.
+  const finish = (tutor) => {
+    const c = new Combat({ seed: 4 });
+    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.3, facing: Math.PI, hp: 100 }));
+    if (tutor) new Brain(T, { skill: "tutor", seed: 3, combat: c });     // the brain marks its man
+    S.hp = 6;
+    let pulled = 0, hits = 0;
+    c.onEvent = (e) => { if (e.type === "pulled") pulled++; if (e.type === "hit") hits++; };
+    for (let i = 0; i < 600 && S.alive; i++) { c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 }); c.update(DT); }
+    return { alive: S.alive, hp: S.hp, pulled, hits };
+  };
+  const byTutor = finish(true), byOther = finish(false);
+  console.log(`  a 6-hp man under ten seconds of blows: from the tutor ${byTutor.hits} landed, ${byTutor.pulled} pulled, he stands on ${byTutor.hp.toFixed(1)} hp; from anyone else he is ${byOther.alive ? "alive" : "dead"}`);
+  ok(byTutor.alive && byTutor.hp >= 1 - 1e-9 && byTutor.pulled >= 1 && byTutor.hits >= 3, "a tutor's blow never takes a man below 1 hp, however many land");
+  ok(!byOther.alive, "the same blows from anyone else kill");
+
+  // 2. Tutor mercy covers the riposte: below 45% of the student's health the
+  //    tutor lets a handed opening go; above it he takes it.
+  const ripostes = (studentHp) => {
+    let taken = 0;
+    for (let seed = 1; seed <= 200; seed++) {
+      const c = new Combat({ seed });
+      const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+      const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.2, facing: Math.PI, hp: 100 }));
+      S.hp = studentHp;
+      const b = new Brain(T, { skill: "tutor", seed, combat: c });
+      T._riposteT = FEEL.riposteWindow; T._riposteGrantT = 0.001;
+      const cmd = b.update(DT);
+      if (cmd.attack) taken++;
+    }
+    return taken;
+  };
+  const merciful = ripostes(40), healthy = ripostes(90);
+  console.log(`  200 riposte openings handed to the tutor: taken ${healthy} against a student on 90% health, ${merciful} against one on 40%`);
+  ok(healthy >= 150 && merciful === 0, "below 45% of the student's health the tutor takes no riposte (above it he does)");
+
+  // 3. A tutor's guard-break does not tear the student's sword away (anyone
+  //    else's does, in the disarm section above).
+  let drops = 0, breaks = 0;
+  for (let seed = 1; seed <= 40; seed++) {
+    const c = new Combat({ seed });
+    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.2, facing: Math.PI, hp: 100000 }));
+    new Brain(T, { skill: "tutor", seed, combat: c });
+    c.onEvent = (e) => { if (e.type === "weapon_drop") drops++; if (e.type === "guard_break") breaks++; };
+    for (let i = 0; i < 900; i++) {
+      c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 });
+      c.command(S, { block: true, blockDir: "high", face: Math.PI });
+      c.update(DT);
+    }
+  }
+  ok(breaks >= 20 && drops === 0, `a tutor breaks a held guard (${breaks} times in 40 bouts) but never disarms (${drops})`);
+
+  // 4. A hurt tutor does not run from his student: with the same seed his
+  //    decisions on 25% of his health are the decisions he makes on full health.
+  let differ = 0, retreats = 0, n = 0;
+  for (let seed = 1; seed <= 60; seed++) {
+    const run = (tutorHpFrac) => {
+      const c = new Combat({ seed });
+      const T = c.add(fromArmatura("paegniarius", { team: 1, x: 0, z: 3, facing: Math.PI }));
+      const S = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0, hp: 100 }));
+      T.hp = T.maxHp * tutorHpFrac;
+      const b = new Brain(T, { skill: "tutor", seed, combat: c });
+      const kinds = [];
+      for (let i = 0; i < 300; i++) { b.update(DT); kinds.push(b.decision ? b.decision.kind : null); }
+      return kinds;
+    };
+    const full = run(1), hurt = run(0.25);
+    for (let i = 0; i < full.length; i++) { n++; if (full[i] !== hurt[i]) differ++; if (hurt[i] === "retreat") retreats++; }
+  }
+  console.log(`  a tutor on 25% health against one on full health, same seeds: ${differ} of ${n} decisions differ (${retreats} retreats)`);
+  ok(differ === 0, "a hurt tutor decides exactly as a healthy one: he does not run from his student");
+  // The same rule for every other rank is unchanged: a hurt veteranus still breaks off.
+  {
+    const c = new Combat({ seed: 1 });
+    const V = c.add(fromArmatura("paegniarius", { team: 1, x: 0, z: 3, facing: Math.PI }));
+    c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
+    V.hp = V.maxHp * 0.25;
+    const b = new Brain(V, { skill: "veteranus", style: "spacer", seed: 1, combat: c });
+    let r = 0;
+    for (let i = 0; i < 600; i++) { b.update(DT); if (b.decision && b.decision.kind === "retreat") r++; }
+    ok(r > 0, `a hurt veteranus still retreats (${r} of 600 ticks)`);
+  }
+}
+
 console.log(`\n-- verdict --`);
 console.log(`  ${checks} checks, ${fails} failed`);
 if (fails) { console.log("  COMBAT PROBE: FAIL"); process.exit(1); }

@@ -129,6 +129,15 @@ export class Brain {
     this.style = STYLE[style || (self.isBeast ? "beast" : "pressure")] || STYLE.pressure;
     this.rng = mulberry32(seed);
 
+    // A TEACHER PULLS HIS BLOWS (t1, "Blunted weapons. Nobody dies.").
+    // combat.js reads this flag: a blow from this man never takes a human
+    // opponent below 1 hp, and his guard-break never tears the student's
+    // blade away. The mercy below (_mercy) is what he DOES about a struggling
+    // student; this flag is the guarantee that whatever path his brain takes
+    // — scored attack, riposte, a blow already in the air — the student
+    // cannot be finished by him.
+    if (skill === "tutor") self._pullsBlows = true;
+
     this.think = 0;             // time until the next decision
     this.decision = null;       // the latched decision
     this.circleDir = this.rng() < 0.5 ? 1 : -1;
@@ -300,6 +309,14 @@ export class Brain {
     // punishment they earned. This is what makes a standing guard beat
     // button-mashing: measured before, 44 blocks + 5 parries produced zero
     // consecutive return hits and blockers beat the masher 2 bouts in 24.
+    //
+    // TUTOR MERCY COVERS THIS PATH TOO. The mercy in _decide() only scaled
+    // down the scored attack; the riposte bypassed it, so a student on his
+    // last quarter of health who swung into the tutor's guard was hit back at
+    // once, with poise — that is how students lost the training bout
+    // (committed sim, 200 seeds: audit 3, novice 3 of 200). Below the mercy
+    // line the tutor lets a handed opening go.
+    if (this._mercy(t)) s._riposteT = 0;
     if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= reach * 0.98 && s.canAttack()) {
       s._riposteT = 0;
       s._poiseT = 0.9;                       // covers the counter's windup
@@ -575,7 +592,11 @@ export class Brain {
       retreat:
         // Only a real reason retreats — being hurt, being spent, or being
         // uncomfortably inside your own guard. Never noise alone.
-        ((hpFrac < 0.3 ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
+        // (The tutor does not run from his student when he is hurt: a hurt
+        // tutor kiting a tired beginner round the sand is what turned 149 of
+        // 200 of the button-masher's t1 wins into the referee's 150 s ruling
+        // on the committed sim. A lesson ends when the student lands it.)
+        ((hpFrac < 0.3 && this.skillName !== "tutor" ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
          (dist < reach * 0.55 ? 0.45 : 0)) * st.retreat + noise() * 0.4,
 
       circle:
@@ -610,7 +631,7 @@ export class Brain {
     // 17.5-30% t1 wins (tutor out-landing them 6.8 to 3.6 per bout) against
     // a >=30% acceptance floor; the early-bout lesson keeps its teeth because
     // mercy only starts once the lesson has visibly landed.
-    if (this.skillName === "tutor" && t.hp / t.maxHp < 0.45) {
+    if (this._mercy(t)) {
       scores.attack *= 0.18;
       scores.circle += 0.5;
       scores.retreat += 0.4;
@@ -667,6 +688,14 @@ export class Brain {
       if (uncovered.length) return uncovered[(this.rng() * uncovered.length) | 0];
     }
     return dirs[(this.rng() * dirs.length) | 0];
+  }
+
+  /**
+   * TUTOR MERCY: the lanista's man eases off a student who is below 45% of
+   * his health. One line, read by every path that can start a blow.
+   */
+  _mercy(t) {
+    return this.skillName === "tutor" && !!t && t.hp / t.maxHp < 0.45;
   }
 
   stats() {

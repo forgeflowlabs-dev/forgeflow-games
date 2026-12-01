@@ -941,7 +941,10 @@ export class Combat {
         // THE DISARM: sometimes the breaking blow tears the blade loose. It
         // lands a stride or two away and the fighter cannot strike until he
         // stands over it again — the scramble is the drama.
-        if (!target.isBeast && !target.disarmed && this.rng() < FEEL.disarmChance) {
+        // (Not from a teacher: the man who pulls his blows does not tear a
+        // student's sword away either. A beginner without a blade has no verb
+        // left but walking, in the one bout that exists to teach the others.)
+        if (!target.isBeast && !target.disarmed && !attacker._pullsBlows && this.rng() < FEEL.disarmChance) {
           const a = this.rng() * Math.PI * 2;
           const fly = FEEL.disarmFlyMin + this.rng() * (FEEL.disarmFlyMax - FEEL.disarmFlyMin);
           const c2 = clampToEllipse(target.x + Math.sin(a) * fly, target.z + Math.cos(a) * fly,
@@ -988,6 +991,17 @@ export class Combat {
     // has already survived thirty-four fights' worth of them.
     if (target._traitDieHard && target.hp < target.maxHp * 0.3) dmg *= 0.85;
     dmg = Math.max(1, dmg);
+    // A TEACHER PULLS HIS BLOWS. In the training bout (t1, "Blunted weapons.
+    // Nobody dies.") the tutor's brain sets _pullsBlows on its fighter, and a
+    // blow of his never takes a man below 1 hp: the stick stops short. The
+    // tutor's mercy (ai.js) keeps a struggling student out of this corner in
+    // the first place; this is the guarantee behind it, so that no path
+    // through the brain — a riposte, a punish, a blow already in the air when
+    // the student's health dropped — can end a first bout in a kill.
+    if (attacker._pullsBlows && !target.isBeast && target.hp - dmg < 1) {
+      dmg = Math.max(0, target.hp - 1);
+      this.emit("pulled", { attacker: attacker.id, target: target.id });
+    }
 
     target.hp -= dmg;
     target.wounds[zone] = Math.min(3, target.wounds[zone] + (dmg > 18 ? 1 : 0));
