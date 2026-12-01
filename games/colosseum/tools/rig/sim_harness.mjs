@@ -108,7 +108,73 @@ class Meter {
     this.firstExhaust = null;
     this.ticks = 0;
     this.landed = 0; this.taken = 0;
+    // --- section 8.2 measurements (duel_rules lane, 2026-12-01; additive) ---
+    this.t0 = C.time;
+    this.firstHit = null;          // s from the start of the fight to the first landed blow
+    this.exchanges = 0;            // clusters of attacks separated by >= 1.2 s without one
+    this._lastSwingT = -1e9;
+    this.leadChanges = 0; this._lead = 0;
+    // per side: "me" = the main man's team, "foe" = everyone hostile to it
+    this.side = { me: { swings: 0, hit: 0, block: 0, parry: 0, evaded: 0, clash: 0, kickOpen: 0 }, foe: { swings: 0, hit: 0, block: 0, parry: 0, evaded: 0, clash: 0, kickOpen: 0 } };
+    this.moves = { me: {}, foe: {} };   // swing events by move id (the player's own: mainMoves)
+    this.mainMoves = {};
+    this.mainVerbs = { parry: 0, dodge: 0, kick: 0, riposte: 0, heavy: 0, thrust: 0, chain2: 0, chain3: 0, feint: 0 };
+    this.dmgMain = 0; this.dmgAllies = 0; this.dmgTaken = 0;
     C._probe = (c, before) => this._afterSeparate(c, before);
+  }
+  _teamOf(id) { const f = this.C.fighters.find((x) => x.id === id); return f ? f.team : null; }
+  _sideOf(id) {
+    const main = this.C.fighters.find((x) => x.id === this.mainId);
+    const t = this._teamOf(id);
+    if (!main || t === null) return null;
+    return t === main.team ? "me" : "foe";
+  }
+  event(e) {
+    const t = this.C.time - this.t0;
+    if (e.type === "swing") {
+      const sd = this._sideOf(e.id); if (!sd) return;
+      const f = this.C.fighters.find((x) => x.id === e.id);
+      if (f && f.isBeast) return;
+      if (e.upgrade) { this.moves[sd][e.move] = (this.moves[sd][e.move] || 0) + 1; if (e.id === this.mainId) { this.mainMoves[e.move] = (this.mainMoves[e.move] || 0) + 1; this.mainVerbs.heavy++; } return; }
+      // the main pair's swings only (allies are not the duel)
+      if (sd === "foe" || e.id === this.mainId) {
+        if (t - this._lastSwingT >= 1.2) this.exchanges++;
+        this._lastSwingT = t;
+      }
+      this.side[sd].swings++;
+      const mv = e.move || "?";
+      this.moves[sd][mv] = (this.moves[sd][mv] || 0) + 1;
+      if (e.id === this.mainId) {
+        this.mainMoves[mv] = (this.mainMoves[mv] || 0) + 1;
+        if (mv === "kick") this.mainVerbs.kick++;
+        if (mv === "riposte") this.mainVerbs.riposte++;
+        if (mv === "heavy") this.mainVerbs.heavy++;
+        if (mv === "thrust") this.mainVerbs.thrust++;
+        if ((e.chain || 0) === 2) this.mainVerbs.chain2++;
+        if ((e.chain || 0) >= 3) this.mainVerbs.chain3++;
+      }
+    } else if (e.type === "hit" || e.type === "block" || e.type === "parry" || e.type === "dodged") {
+      const sd = this._sideOf(e.attacker); if (!sd) return;
+      const k = e.type === "dodged" ? "evaded" : e.type;
+      this.side[sd][k]++;
+      if (e.type === "hit") {
+        const main = this.C.fighters.find((x) => x.id === this.mainId);
+        if (this.firstHit === null && (e.attacker === this.mainId || e.target === this.mainId)) this.firstHit = t;
+        if (e.attacker === this.mainId) this.dmgMain += e.damage || 0;
+        else if (sd === "me") this.dmgAllies += e.damage || 0;
+        if (e.target === this.mainId) this.dmgTaken += e.damage || 0;
+        void main;
+      }
+      if (e.type === "parry" && e.target === this.mainId) this.mainVerbs.parry++;
+    } else if (e.type === "clash") {
+      const sd = this._sideOf(e.a); if (sd) this.side[sd].clash++;
+    } else if (e.type === "kicked") {
+      const sd = this._sideOf(e.attacker); if (sd && e.guarded) this.side[sd].kickOpen++;
+    } else if (e.type === "dodge" && e.id === this.mainId) {
+      this.mainVerbs.dodge++;
+    } else if (e.type === "cancel" && e.id === this.mainId) {
+      this.mainVerbs.feint++;
+    }
   }
   _afterSeparate(C, before) {
     const a = C.arena && C.arena.playable;
@@ -171,6 +237,16 @@ class Meter {
     }
     if (!p) return;
     this.hp.push(Math.max(0, p.hp) / p.maxHp);
+    // lead changes: sign changes of (his health share - the hostile side's), 5% hysteresis
+    {
+      let hh = 0, hm = 0;
+      for (const f of C.fighters) if (f.team !== p.team && !f.isBeast) { hh += Math.max(0, f.hp); hm += f.maxHp; }
+      if (hm > 0) {
+        const d = Math.max(0, p.hp) / p.maxHp - hh / hm;
+        if (d > 0.05 && this._lead !== 1) { if (this._lead === -1) this.leadChanges++; this._lead = 1; }
+        else if (d < -0.05 && this._lead !== -1) { if (this._lead === 1) this.leadChanges++; this._lead = -1; }
+      }
+    }
     if (this.firstExhaust === null && p.stamina < this.M.FEEL.exhaustedThreshold) this.firstExhaust = C.time;
     const foes = C.fighters.filter((f) => f.alive && f.team !== p.team && !f.isBeast);
     if (p.alive && foes.length) {
@@ -196,6 +272,9 @@ class Meter {
       maxEllipse: r3(this.maxEllipse), outsideTicks: this.outside,
       pushReversals: this.reversals, bigReversals: this.bigReversals, maxRevStreak: this.maxRevStreak, velFlips: this.velFlips, maxVelStreak: this.maxVelStreak, pushTicks: this.pushTicks, maxPush: r3(this.maxPush), maxPinnedS: r3(this.maxPinnedS),
       firstExhaust: r3(this.firstExhaust),
+      firstHit: r3(this.firstHit), exchanges: this.exchanges, leadChanges: this.leadChanges,
+      side: this.side, moves: this.moves, mainMoves: this.mainMoves, mainVerbs: this.mainVerbs,
+      dmgMain: r3(this.dmgMain), dmgAllies: r3(this.dmgAllies), dmgTaken: r3(this.dmgTaken),
     };
   }
 }
@@ -215,11 +294,15 @@ export function runPersonaBout(M, persona, bout, seed) {
       onEvent: (e) => {
         evQ.push(e);
         if (m.state !== STATE.FIGHT) return;
+        if (meter) meter.event(e);
         if (e.type === "death") ended = ended || "kill";
         if (e.type === "swing" && e.id === "player") swingsP++;
         if (e.type === "hit") { if (e.attacker === "player") hitsP++; else if (e.target === "player") hitsA++; }
       },
-      onCue: (n) => { if (n === "summa_rudis" && m.state === STATE.FIGHT) ended = ended || "referee"; },
+      // The referee's clock decides the bout whenever it rings, even after somebody
+      // died earlier (catervarii: a death then the clock was labelled "kill" and the
+      // kiter's clock wins were invisible to the referee counter; checker 2026-12-01).
+      onCue: (n) => { if (n === "summa_rudis" && m.state === STATE.FIGHT) ended = "referee"; },
     },
   });
   m.start();
@@ -256,11 +339,15 @@ export function runPersonaBout(M, persona, bout, seed) {
     const cmd = input.command({ cameraYaw: camYaw + Math.PI, targetAngle });
     const nowS = m.time;
     if (p && p.alive) {
-      if (cmd.attack) buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy };
-      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack()) { cmd.attack = true; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; }
+      // The 0.35 s attack buffer (boot.js stepSim). It carries the attack's own
+      // fields: the line, a K heavy, and (duel rules) an E kick — a kick is a
+      // blow like any other and is buffered the same way. `attackHeld` is the
+      // live button state and is never buffered (the sim reads it each tick).
+      if (cmd.attack || cmd.kick) buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
+      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack()) { cmd.attack = !buf.attack.kick; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; cmd.kick = buf.attack.kick; }
       else if (buf.attack && nowS - buf.attack.t >= 0.35) buf.attack = null;
       if (cmd.dodge) buf.dodge = nowS;
-      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= 22) cmd.dodge = true;
+      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= (M.FEEL.dodgeStamina ?? 22)) cmd.dodge = true;
       else if (buf.dodge && nowS - buf.dodge >= 0.35) buf.dodge = 0;
     }
     const prevPhase = p ? p.phase : null;
@@ -298,17 +385,19 @@ export function makeMan(M, who, opts) {
 }
 
 /** The ladder's Brain on both sides (probe_duel runAiBout, plus the Meter). */
-export function runAiBout(M, a, b, seed, skill = "veteranus") {
+export function runAiBout(M, a, b, seed, skill = "veteranus", skillB = null) {
   const { Combat, Brain } = M;
   const C = new Combat({ seed });
   const A = makeMan(M, a, { id: "player", team: 0, x: -14, z: 0, facing: Math.PI / 2 });
   const B = makeMan(M, b, { id: "foe", team: 1, x: 13, z: 0, facing: -Math.PI / 2 });
   C.add(A.f); C.add(B.f);
   const bA = new Brain(A.f, { skill, style: A.style, seed: seed * 7 + 1, combat: C });
-  const bB = new Brain(B.f, { skill, style: B.style, seed: seed * 13 + 2, combat: C });
+  const bB = new Brain(B.f, { skill: skillB || skill, style: B.style, seed: seed * 13 + 2, combat: C });
   const meter = new Meter(C, M, "player");
+  C.onEvent = (e) => meter.event(e);
+  const refS = M.REFEREE_S || REFEREE_S;   // match.js's engagement limit when it exports one
   let t = 0;
-  while (A.f.alive && B.f.alive && t < REFEREE_S) {
+  while (A.f.alive && B.f.alive && t < refS) {
     C.command(A.f, bA.update(DT));
     C.command(B.f, bB.update(DT));
     C.update(DT);

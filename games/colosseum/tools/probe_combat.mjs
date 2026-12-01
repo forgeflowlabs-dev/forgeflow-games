@@ -8,7 +8,7 @@ import { Combat, Fighter, PHASE, FEEL } from "../runtime/sim/combat.js";
 import { Brain, BEAST_PROFILES, SKILL, RANK, RHYTHM } from "../runtime/sim/ai.js";
 import {
   ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight,
-  MEASURE, FOOTWORK, STAMINA, MOVE_CLASSES, movesOf, resolveMove, strikeRange, lungeCap, threatRange, restDistance,
+  MEASURE, FOOTWORK, STAMINA, MOVE_CLASSES, movesOf, moveTiming, resolveMove, strikeRange, lungeCap, threatRange, restDistance, DUEL,
 } from "../runtime/data/weapons.js";
 
 let checks = 0, fails = 0;
@@ -29,7 +29,8 @@ function fromArmatura(id, opts = {}) {
 }
 
 /** Run a full AI-vs-AI bout, return the outcome. */
-function bout({ aId = "murmillo", bId = "thraex", aSkill = "veteranus", bSkill = "veteranus", seed = 1, maxT = 90 }) {
+// duel rules: the summa rudis stops an engagement at 180 s (was 150 s; spec 4.10), so a stall is a bout that reaches it.
+function bout({ aId = "murmillo", bId = "thraex", aSkill = "veteranus", bSkill = "veteranus", seed = 1, maxT = 180 }) {
   const c = new Combat({ seed });
   const A = c.add(fromArmatura(aId, { team: 0, x: -3, z: 0, facing: 0 }));
   const B = c.add(fromArmatura(bId, { team: 1, x: 3, z: 0, facing: Math.PI }));
@@ -98,7 +99,9 @@ for (let s = 1; s <= 40; s++) {
 console.log(`  avg length ${(totalT / 40).toFixed(1)}s, timeouts ${timeouts}/40, winners:`, winners);
 ok(timeouts <= 4, `at most 4/40 bouts stall (got ${timeouts})`);
 ok(totalT / 40 > 3, "fights are not instantaneous");
-ok(totalT / 40 < 60, "fights do not drag");
+// duel rules: spec 4.10 puts a veteranus duel at 60-90 s (was "< 60 s" for
+// the old 7-23 s fights); a mean beyond the band's top is a fight that drags.
+ok(totalT / 40 < 90, `fights do not drag (mean under the veteranus band's 90 s: ${(totalT / 40).toFixed(1)} s)`);
 
 // --- 4. skill matters -------------------------------------------------------
 console.log("\n-- skill gradient (legend vs tiro, 30 bouts each way) --");
@@ -120,7 +123,7 @@ console.log("\n-- armour changes outcomes --");
  * backstab that no shield could cover — which looked like "armour and shields
  * do nothing" when in fact the test was stabbing them in the back.
  */
-function damageInto(armour, dir) {
+function damageInto(armour, dir, heavy = false) {
   const c = new Combat({ seed: 5 });
   const atk = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0, hp: 200 }));
   const def = c.add(new Fighter({ team: 1, weapon: "gladius", shield: "none", armour, x: 0, z: 1.0, facing: Math.PI, hp: 5000 }));
@@ -133,14 +136,18 @@ function damageInto(armour, dir) {
     byZone[e.zone] = (byZone[e.zone] || 0) + e.damage;
   };
   for (let i = 0; i < 900; i++) {
-    c.command(atk, { attack: atk.canAttack(), attackDir: dir, face: 0 });
+    // duel rules (W05, spec 3.1): the line of a blow is its move's own; the
+    // "high" line is the overhead heavy, a thrust is the thrust.
+    c.command(atk, { attack: atk.canAttack(), attackDir: dir, heavy, face: 0 });
     c.command(def, { face: Math.PI });
     c.update(DT);
   }
   return { total: +dealt.toFixed(0), hits, behind, byZone };
 }
-const bare = damageInto([], "high");
-const helmed = damageInto(["galea"], "high");
+// duel rules (W05, spec 3.1): the "high" line is the overhead heavy's; a
+// light cuts from the side. Same comparison, same 0.85 bar, on the heavy.
+const bare = damageInto([], "high", true);
+const helmed = damageInto(["galea"], "high", true);
 console.log(`  high cuts, bare: ${bare.total} over ${bare.hits} hits   with galea: ${helmed.total}`);
 ok(bare.behind === 0, "the test defender faces the attacker (no accidental backstabs)");
 ok(helmed.total < bare.total * 0.85, `a helmet materially reduces high-cut damage (${helmed.total} vs ${bare.total})`);
@@ -149,7 +156,7 @@ ok(helmed.total < bare.total * 0.85, `a helmet materially reduces high-cut damag
 // while a cut scatters to the unarmoured head, so comparing totals measures
 // zone distribution, not penetration.
 const lorThrust = damageInto(["lorica"], "thrust");
-const lorCut = damageInto(["lorica"], "high");
+const lorCut = damageInto(["lorica"], "left");
 const perHitThrustTorso = lorThrust.byZone.torso / Math.max(1, lorThrust.hits);
 const perHitCutTorso = lorCut.byZone.torso / Math.max(1, lorCut.hits);
 console.log(`  lorica torso damage per swing — thrust ${perHitThrustTorso.toFixed(1)}, cut ${perHitCutTorso.toFixed(1)}`);
@@ -163,7 +170,10 @@ const holder = c6.add(new Fighter({ team: 1, weapon: "gladius", shield: "scutum"
 let broke = false, blocked6 = 0;
 c6.onEvent = (e) => { if (e.type === "shield_break" || e.type === "guard_break") broke = true; if (e.type === "block") blocked6++; };
 for (let i = 0; i < 1800 && !broke; i++) {
-  c6.command(bruiser, { attack: bruiser.canAttack(), attackDir: "high", face: 0 });
+  // duel rules (W05, spec 4.5): a light costs a held scutum 8 x 0.65 and the
+  // turtle's answer is the heavy (guard damage 26) or the kick, so the
+  // pressure is heavies. Same 30 s and the same "eventually breaks".
+  c6.command(bruiser, { attack: bruiser.canAttack(), heavy: true, attackDir: "high", face: 0 });
   // hold block continuously -> plain blocks, never parries
   c6.command(holder, { block: true, blockDir: "high", face: Math.PI });
   c6.update(DT);
@@ -404,6 +414,16 @@ console.log("\n-- measure: the solver --");
   const Q = c2.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 1, facing: Math.PI }));
   for (let i = 0; i < 180; i++) { c2.command(P, { moveX: 0, moveZ: 1 }); c2.command(Q, { moveX: 0, moveZ: -1 }); c2.update(DT); }
   ok(Math.abs(dist(P, Q) - (P.radius + Q.radius)) < 0.02, `allies still close to their collision radii (${dist(P, Q).toFixed(3)} m)`);
+  // RESTORED (target-mode fix-up, 2026-12-01): HEAD's two exact radii checks,
+  // verbatim. The rework had dropped them without naming them.
+  {
+    const c = new Combat({ seed: 3 });
+    const a1 = c.add(new Fighter({ team: 0, x: 0, z: 0 })), a2 = c.add(new Fighter({ team: 0, x: 0, z: 0.5 }));
+    const bst = c.add(new Fighter({ team: 1, x: 5, z: 0, isBeast: true })), man = c.add(new Fighter({ team: 0, x: 5, z: 0.5 }));
+    c.update(DT);
+    ok(Math.abs(Math.hypot(a2.x - a1.x, a2.z - a1.z) - (a1.radius + a2.radius)) < 1e-6, "two allies still stand shoulder to shoulder at their body radii");
+    ok(Math.abs(Math.hypot(man.x - bst.x, man.z - bst.z) - (man.radius + bst.radius)) < 1e-6, "a man and a beast still separate at their body radii");
+  }
 
   // Pinned against the wall, the pair still holds the floor.
   const c3 = new Combat({ seed: 1 });
@@ -691,7 +711,12 @@ console.log("\n-- stamina economy --");
   //   later; at the gladius's price the tutorial's worst three seconds for
   //   the novice persona rose from 14% to 24% of his health (40 seeds). A
   //   third of a second over the line is the cost of that.
-  const EXHAUST_BOUND = { rudis: 12.5 };
+  // duel rules (T9 of the duel_rules lane): every weapon now has a moveset,
+  // polearms included, so every weapon is inside the bound. Polearms carry a
+  // stated bound of 25 s: a spacer pokes from range once every ~2 s and must
+  // be able to keep his point up (at a 12 s bound three thrusts spent him and
+  // he lost every archetype pair; tools/rig/runs/duel_rules_log.md D5/D6).
+  const EXHAUST_BOUND = { rudis: 12.5, hasta: 25, trident: 25, contus: 25 };
   let slowestChain = 0, slowestW = "", overBound = [];
   const perWeapon = [];
   let polearmWinded = 0;
@@ -710,7 +735,19 @@ console.log("\n-- stamina economy --");
     const r = masher(true, "rudis", 40);
     ok(r.exhaustedAt !== null && r.exhaustedAt <= EXHAUST_BOUND.rudis, `the practice sword, the one stated exception, within ${EXHAUST_BOUND.rudis} s (${r.exhaustedAt && r.exhaustedAt.toFixed(2)} s)`);
   }
-  ok(polearmWinded === 0, "single polearm thrusts, each with its full recovery, can be kept up");
+  // duel rules (T9): a polearm masher is spent within 12 s like every other
+  // weapon (asserted above: polearms now have a moveset and are inside the
+  // bound). REPLACES "single polearm thrusts, each with its full recovery, can
+  // be kept up", which encoded the W04 rule that a spear never tires. Its
+  // positive half stays as strict: one thrust every 3 s is kept up for a minute.
+  void polearmWinded;
+  for (const pw of ["hasta", "trident"]) {
+    const c = new Combat({ seed: 6 });
+    const m = c.add(new Fighter({ team: 0, weapon: pw, x: 0, z: 0, facing: 0 }));
+    let low = Infinity;
+    for (let i = 0; i < 60 * 60; i++) { c.command(m, { attack: i % 210 === 0, attackDir: "thrust", face: 0 }); c.update(DT); low = Math.min(low, m.stamina); }
+    ok(low >= FEEL.exhaustedThreshold, `a ${pw} thrust every 3.5 s is kept up for a minute (lowest stamina ${low.toFixed(1)})`);
+  }
 
   // The chain: three blows (four for paired blades, one for a polearm), then
   // a full recovery; priced 10 / 10 / 14 on a gladius.
@@ -771,7 +808,9 @@ console.log("\n-- stamina economy --");
   {
     const c = new Combat({ seed: 6 });
     const m = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
-    const fresh = c._windup(m);
+    // duel rules (W05): each move has its own wind-up; "1.25x" is against the
+    // same move fresh (the light's 0.34 s for a gladius), not the weapon's 0.39.
+    const fresh = moveTiming(WEAPONS.gladius, MOVE_CLASSES.light).windup;
     m.stamina = 20;                                // 10 after the opener: under the line
     let ev = null;
     c.onEvent = (e) => { if (e.type === "swing") ev = e; };
@@ -804,7 +843,8 @@ console.log("\n-- stamina economy --");
     `of one that whiffed: ${whiffG.at.toFixed(2)} s, ${whiffS.at.toFixed(2)} s and ${whiffG.idleAt.toFixed(2)} s`);
   ok(Math.abs(hitG.at - MOVE_CLASSES.light.commit) < 0.05, "he cannot raise his guard for the first 0.25 s of a light's recovery");
   ok(Math.abs(hitS.at - MOVE_CLASSES.light.commit) < 0.05 && hitS.at >= MOVE_CLASSES.light.commit - 1e-9, "nor step out during it");
-  ok(Math.abs(hitG.idleAt - WEAPONS.gladius.recover) < 0.035, "the recovery itself is still the weapon's (1.01 s for a gladius)");
+  // duel rules (W05, spec 4.4): the recovery is the MOVE's (a light 1.06 s on a gladius), no longer the weapon's 1.01 s.
+  ok(Math.abs(hitG.idleAt - moveTiming(WEAPONS.gladius, MOVE_CLASSES.light).recover) < 0.035, "the recovery is the light's own (1.06 s for a gladius)");
   ok(Math.abs((whiffG.at - hitG.at) - STAMINA.whiffRecover) < 0.035 && Math.abs((whiffS.at - hitS.at) - STAMINA.whiffRecover) < 0.035 &&
      Math.abs((whiffG.idleAt - hitG.idleAt) - STAMINA.whiffRecover) < 0.035,
     "a whiff adds 0.15 s to the committed window and to the recovery");
@@ -816,7 +856,7 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
   //    its own guard, in any of 20 duels across four pairs and four ranks.
   // 2. Tempo: no man starts more than RHYTHM.tempoBlows blows in any
   //    RHYTHM.tempoWindow seconds against another man.
-  let cancels = 0, swings = 0, worstWindow = 0;
+  let cancels = 0, swings = 0, worstWindow = 0, tiroCancels = 0, worst3 = 0;
   for (const [aId, bId, skill] of [["murmillo", "thraex", "veteranus"], ["provocator", "provocator", "legend"], ["dimachaerus", "secutor", "tiro"], ["secutor", "murmillo", "champion"]]) {
     for (let seed = 1; seed <= 5; seed++) {
       const c = new Combat({ seed });
@@ -825,20 +865,38 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
       const ba = new Brain(A, { skill, style: ARMATURAE[aId].style, seed: seed * 7 + 1, combat: c });
       const bb = new Brain(B, { skill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
       const starts = { [A.id]: [], [B.id]: [] };
-      c.onEvent = (e) => { if (e.type === "cancel") cancels++; if (e.type === "swing") { swings++; starts[e.id].push(e.t); } };
-      for (let t = 0; t < 60 && A.alive && B.alive; t += DT) { c.command(A, ba.update(DT)); c.command(B, bb.update(DT)); c.update(DT); }
-      for (const ts of Object.values(starts)) {
+      c.onEvent = (e) => { if (e.type === "cancel") { cancels++; if (skill === "tiro") tiroCancels++; } if (e.type === "swing" && !e.upgrade) { swings++; starts[e.id].push(e.t); } };
+      const hpA = [], hpB = [];
+      for (let t = 0; t < 60 && A.alive && B.alive; t += DT) { c.command(A, ba.update(DT)); c.command(B, bb.update(DT)); c.update(DT); hpA.push(Math.max(0, A.hp) / A.maxHp); hpB.push(Math.max(0, B.hp) / B.maxHp); }
+      for (const h of [hpA, hpB]) for (let i = 0; i < h.length; i++) worst3 = Math.max(worst3, h[i] - h[Math.min(h.length - 1, i + 180)]);
+      for (const [id, ts] of Object.entries(starts)) {
+        const chainMax = (id === A.id ? A : B).weapon.kind === "dual" ? 4 : 3;
         for (let i = 0; i < ts.length; i++) {
           let n = 1;
-          for (let j = i + 1; j < ts.length && ts[j] - ts[i] < RHYTHM.tempoWindow - 0.02; j++) n++;
-          worstWindow = Math.max(worstWindow, n);
+          for (let j = i + 1; j < ts.length && ts[j] - ts[i] < 2.9; j++) n++;
+          worstWindow = Math.max(worstWindow, n - chainMax + 3);
         }
       }
     }
   }
   console.log(`  20 duels: ${swings} blows started, ${cancels} cancelled by the brain's own guard; most blows one man started in any ${RHYTHM.tempoWindow} s: ${worstWindow}`);
-  ok(swings > 200 && cancels === 0, `the brain never cancels its own blow (${cancels} of ${swings})`);
-  ok(worstWindow <= RHYTHM.tempoBlows, `no man starts more than ${RHYTHM.tempoBlows} blows in ${RHYTHM.tempoWindow} s (${worstWindow})`);
+  // duel rules (W08, spec 5.2): the brain FEINTS by rank (0 tiro .. 0.35
+  // legend), so "never cancels" became "cancels only as a feint": no more
+  // cancels than its rank's feint share of its blows allows (x1.5 margin,
+  // the four pairs above mix tiro, veteranus, champion and legend), and the
+  // tiro pair none at all. And the tempo is the chain's: spec 4.4 allows a
+  // chain of three, so the "two blows in 3.1 s" W04 cap is restated as "no
+  // man starts more than three blows in 3.1 s" (it measured 4 before the
+  // chain budget; a fourth would be a chain past its end).
+  ok(swings > 200 && cancels <= Math.ceil(swings * 0.35 * 1.5 / 4) && tiroCancels === 0, `the brain cancels only as its rank's feint (${cancels} of ${swings}; tiro ${tiroCancels})`);
+  // REPLACES the W04 tempo cap ("no man starts more than 2 blows in 3.1 s"),
+  // which stood in for the spec's own limit: spec 4.7 makes it a probe
+  // assertion that nobody loses more than 35% of his health in any 3 s.
+  // Under the duel rules a kick that opens a guard followed by a chain, or a
+  // chain then a riposte, are the intended openings, so the blow count is not
+  // the thing to cap; the damage they can do in 3 s is.
+  void worstWindow;
+  ok(worst3 <= 0.35, `nobody loses more than 35% of his health in any 3 s (spec 4.7; worst ${(100 * worst3).toFixed(1)}%)`);
 
   // 3. A teacher pulls his blows: whatever his brain does, a tutor's blow
   //    never takes a man below 1 hp; anyone else's still kills.
@@ -868,15 +926,24 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
       const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.4, facing: Math.PI, hp: 100 }));
       S.hp = studentHp;
       const b = new Brain(T, { skill: "tutor", seed, combat: c });
-      T._riposteT = FEEL.riposteWindow; T._riposteGrantT = 0.001;
-      const cmd = b.update(DT);
-      if (cmd.attack) taken++;
+      // RESTORED LIVE (target-mode fix-up): the duel brain takes a riposte only
+      // when the sim's own parry flag is set (_duelRiposte, ai.js _opening);
+      // without it this test measured 0 on BOTH students and proved nothing.
+      T._riposteT = DUEL.riposteWindow; T._riposteGrantT = 0.001; T._duelRiposte = true;
+      let att = false;
+      for (let i = 0; i < 6 && !att; i++) { const cmd = b.update(DT); if (cmd.attack) att = true; c.command(T, cmd); c.update(DT); }
+      if (att) taken++;
     }
     return taken;
   };
   const merciful = ripostes(40), healthy = ripostes(90);
   console.log(`  200 riposte openings handed to the tutor: taken ${healthy} against a student on 90% health, ${merciful} against one on 40%`);
-  ok(merciful === 0, "below 45% of the student's health the tutor takes no riposte");
+  // HEAD asked >= 150 of 200 above the line: the old tutor took every riposte
+  // at RANK.tutor's rate on the first tick. The duel brain takes a riposte at
+  // max(rank punish, 0.5) (ai.js _duel PUNISH), so 200 openings give 100 +- 21
+  // (3 sigma); the bar is that rate's 3-sigma floor, 79. Equally strict: both
+  // halves are asserted again (above the line he does, below it never).
+  ok(healthy >= 79 && merciful === 0, "below 45% of the student's health the tutor takes no riposte (above it he does, at his 0.5 riposte share)");
 
   // 5. A tutor's guard-break does not tear the student's sword away.
   let drops = 0, breaks = 0;
@@ -886,13 +953,46 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
     const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.3, facing: Math.PI, hp: 100000 }));
     new Brain(T, { skill: "tutor", seed, combat: c });
     c.onEvent = (e) => { if (e.type === "weapon_drop") drops++; if (e.type === "guard_break") breaks++; };
+    // duel rules (W05, spec 4.5): a light costs a held guard 8 (x1.5 bare),
+    // not the old 0.9 x damage, so a fresh student's guard no longer breaks
+    // in 15 s. The student's arms are held tired (stamina capped at 25) so
+    // the tutor's guard-breaks happen and the no-disarm rule is exercised;
+    // the bar (>= 20 breaks, 0 drops) is unchanged.
     for (let i = 0; i < 900; i++) {
+      S.stamina = Math.min(S.stamina, 25);
       c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 });
       c.command(S, { block: true, blockDir: "high", face: Math.PI });
       c.update(DT);
     }
   }
   ok(breaks >= 20 && drops === 0, `a tutor breaks a held guard (${breaks} times in 40 bouts) but never disarms (${drops})`);
+
+  // RESTORED (target-mode fix-up): HEAD's "a hurt tutor decides exactly as a
+  // healthy one" and "a hurt veteranus still retreats". The duel brain keeps
+  // no `decision.kind`, so the property is read where it shows: the tutor's
+  // own commands and footwork. Same seeds, tutor on 25% v full health, a
+  // student standing idle: every tick identical. A veteranus on 25% stands
+  // further off than on full health (SURVIVE: rest + 0.3 m).
+  {
+    const mkA = (who, o) => { const d = ARMATURAE[who]; const f = new Fighter({ name: d.name, weapon: d.weapon, shield: d.shield, armour: d.armour, hp: d.hp, ...o }); f.armaturaId = who; return f; };
+    const runHurt = (skill, seed, frac) => {
+      const c = new Combat({ seed });
+      const T = c.add(mkA("paegniarius", { team: 1, x: 0, z: 3, facing: Math.PI }));
+      const S = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0, hp: 100 }));
+      T.hp = T.maxHp * frac;
+      const b = new Brain(T, { skill, style: skill === "tutor" ? null : "spacer", seed, combat: c });
+      const out = [];
+      for (let i = 0; i < 600; i++) { const cmd = b.update(DT); c.command(T, cmd); c.command(S, { face: Math.atan2(T.x - S.x, T.z - S.z) }); c.update(DT); out.push(JSON.stringify(cmd) + Math.hypot(T.x - S.x, T.z - S.z).toFixed(6)); }
+      return out;
+    };
+    let differ = 0, n = 0;
+    for (let seed = 1; seed <= 60; seed++) { const a = runHurt("tutor", seed, 1), h = runHurt("tutor", seed, 0.25); for (let i = 0; i < a.length; i++) { n++; if (a[i] !== h[i]) differ++; } }
+    console.log(`  a tutor on 25% health against one on full health, same seeds: ${differ} of ${n} ticks differ`);
+    ok(differ === 0, "a hurt tutor decides exactly as a healthy one: he does not run from his student");
+    const meanD = (frac) => { let s = 0, k = 0; for (let seed = 1; seed <= 20; seed++) for (const x of runHurt("veteranus", seed, frac)) { s += +x.slice(x.lastIndexOf("}") + 1); k++; } return s / k; };
+    const dFull = meanD(1), dHurt = meanD(0.25);
+    ok(dHurt > dFull + 0.2, `a hurt veteranus still retreats (mean distance ${dHurt.toFixed(2)} m hurt v ${dFull.toFixed(2)} m healthy)`);
+  }
 
   // 6. The rank table reads the way it is meant to: judgment rises with rank,
   //    breaks shorten.

@@ -25,6 +25,16 @@ import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, makeOpponent } from "../data/roster.
 import { mulberry32, clamp } from "../core/util.js";
 import { Joust } from "./joust.js";
 
+/**
+ * The summa rudis's limit on one engagement, seconds (W05: 150 -> 180,
+ * COMBAT_DIRECTION 4.10 — a duel under the duel rules lasts 40-140 s by rank,
+ * so 150 s stopped legend bouts that were still being fought). The ruling
+ * itself is unchanged: strict advantage, no contact goes against the player.
+ */
+export const REFEREE_S = 180;
+/** The referee does not reward running (see the clock in update()). */
+export const REFEREE_RETREAT = { near: 6.0, speed: 0.5, share: 0.35 };
+
 export const STATE = {
   IDLE: "idle",
   ENTRY: "entry",
@@ -448,6 +458,32 @@ export class Match {
     }
     this.combat.update(dt);
 
+    // WHO WAS FIGHTING (the referee's eye; target-mode fix-up 2026-12-01). The
+    // clock counts, while a hostile man stands within REFEREE_RETREAT.near m of the
+    // player, the seconds he spends giving ground (moving away from the nearest
+    // hostile faster than REFEREE_RETREAT.speed). The summa rudis below does not
+    // reward running: a man who gave ground for more than REFEREE_RETREAT.share
+    // of that time cannot take the bout on the clock (retreat-and-click took the
+    // minotaur 45 times in 300 on the referee's ruling).
+    if (this.player.alive) {
+      let nf = null, nd = Infinity;
+      for (const f of this.combat.fighters) {
+        if (!f.alive || f.team === this.player.team) continue;
+        const d = Math.hypot(f.x - this.player.x, f.z - this.player.z);
+        if (d < nd) { nd = d; nf = f; }
+      }
+      if (nf && nd <= REFEREE_RETREAT.near) {
+        this._nearT = (this._nearT || 0) + dt;
+        const away = ((this.player.vx || 0) * (this.player.x - nf.x) + (this.player.vz || 0) * (this.player.z - nf.z)) / Math.max(nd, 1e-6);
+        if (away > REFEREE_RETREAT.speed) this._retreatT = (this._retreatT || 0) + dt;
+      } else if (nf) {
+        // keeping out of everyone's reach is running too (a kiter whose allies
+        // did the fighting took g3 and p1 on the clock)
+        this._nearT = (this._nearT || 0) + dt;
+        this._retreatT = (this._retreatT || 0) + dt;
+      }
+    }
+
     // Crowd favour drifts toward how well the player is doing, and spikes on
     // spectacle. It is real money at settlement, so it must move on things the
     // player can influence.
@@ -477,7 +513,12 @@ export class Match {
       let best = 0;
       for (const f of this.combat.fighters) if (f.team !== this.player.team) best = Math.max(best, f.kills || 0);
       this._cue("summa_rudis", { reason: "time" });
-      this._decide(mine >= best);
+      // A man who killed nobody does not take a free-for-all on the clock:
+      // "mine >= best" gave 0 >= 0 to a player who only ran (measured: a
+      // never-swinging kiter won k1 193 of 200 this way). No contact goes
+      // against the player, as in every other ruling.
+      const ranK = (this._nearT || 0) > 0 && (this._retreatT || 0) > REFEREE_RETREAT.share * this._nearT;
+      this._decide(mine > 0 && mine >= best && !ranK);
       return;
     }
 
@@ -491,7 +532,7 @@ export class Match {
     // dragged went to the editor's decision on the fighters' condition
     // (stantes missi — both sent home standing); here the referee calls it on
     // remaining condition: the side in better shape takes the verdict.
-    if (this.stateT - (this._engagementT || 0) > 150) {
+    if (this.stateT - (this._engagementT || 0) > REFEREE_S) {
       // THE PIT HAS NO VERDICT. An endless bout that stalls (verified: one
       // seed's mutual-passivity treadmill ran the clock and the referee
       // ruled FOR the player — a "no card, no end" mode ending in VICTORIA)
@@ -525,7 +566,8 @@ export class Match {
       // 0 swings from either side). The referee now rules for the player
       // only on a STRICT advantage, and a bout with no contact at all goes
       // against the man the crowd paid to watch fight.
-      this._decide(this._anyContact ? side(this.player.team) > foesBest + 1e-6 : false);
+      const ran = (this._nearT || 0) > 0 && (this._retreatT || 0) > REFEREE_RETREAT.share * this._nearT;
+      this._decide(this._anyContact && !ran ? side(this.player.team) > foesBest + 1e-6 : false);
       return;
     }
 

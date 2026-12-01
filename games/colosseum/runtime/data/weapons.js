@@ -54,7 +54,9 @@ export const WEAPONS = {
     reach: 1.30, damage: 13, weight: 1.1,
     // Identical rhythm to the gladius — the rudis exists to train it.
     windup: 0.39, active: 0.12, recover: 1.01,
-    stamina: 10, poise: 12,
+    // stamina 12 (was 10): duel rules T9, a rudis masher swinging at the air
+    // was spent only at 15.3 s (the whiff's extra recovery slows his rate).
+    stamina: 12, poise: 12,
     dirs: [DIR.HIGH, DIR.LEFT, DIR.RIGHT, DIR.THRUST],
     // No pierce worth the name — a stick does not find a gap in a manica.
     armourPierce: { [DIR.THRUST]: 0.10, [DIR.HIGH]: 0.05, [DIR.LEFT]: 0.05, [DIR.RIGHT]: 0.05 },
@@ -99,7 +101,7 @@ export const WEAPONS = {
     // to run out of breath against the 12 s the stamina economy promises
     // (COMBAT_DIRECTION 4.6, W04 acceptance). At 11 it is 11.8 s. The blade
     // is still the cheapest one-handed weapon to swing after the rudis.
-    stamina: 11, poise: 10,
+    stamina: 12, poise: 10,   // 12 (was 11): duel rules T9, air-mashing 12.8 s
     dirs: [DIR.HIGH, DIR.LEFT, DIR.RIGHT],
     // The thraex's curved blade is made to reach AROUND a shield.
     shieldBypass: 0.35,
@@ -149,7 +151,7 @@ export const WEAPONS = {
     // Lightest blades in the set; comboBonus cuts recovery on follow-ups, so
     // the in-burst rhythm is the fast edge of the band by design.
     windup: 0.36, active: 0.12, recover: 0.82,   // 1.30 s cycle
-    stamina: 8, poise: 8,
+    stamina: 10, poise: 8,    // 10 (was 8): duel rules T9, a four-blow chain at the air took 14.4 s to spend
     dirs: [DIR.HIGH, DIR.LEFT, DIR.RIGHT, DIR.THRUST],
     // Two blades means a follow-up lands inside the enemy's recovery window.
     comboBonus: 0.45,
@@ -268,7 +270,11 @@ export const ARMATURAE = {
     // all. A same-skill player won 30% of the time, in a bout whose own
     // description reads "Blunted weapons... Nobody dies. Learn the guard."
     weapon: "rudis", shield: "none", armour: [],
-    hp: 96, style: "flanker",
+    // 60 (was 96): duel rules — a rudis light now does ~6 (x0.62 x0.8), and at
+    // 96 the training bout ran past the spec's 45-90 s (4.10) to the 180 s
+    // bell for a student who only answers blows (T2: every player who attacks
+    // must finish t1).
+    hp: 60, style: "flanker",
     desc: "Blunted wood and no armour. The interval act, and the only fair fight on the card.",
   },
   provocator: {
@@ -436,13 +442,101 @@ export const STAMINA = {
  * range and 0.90 m lunge to it would hand "walk forward and click" the longest
  * attack in the game. The class waits for the verb.
  */
+// W05 (duel rules, 2026-12-01): the full moveset of COMBAT_DIRECTION 4.4. The
+// seconds below are the gladius's (spec table) and combat.js scales them per
+// weapon exactly as runtime/data/moves.js (generated from the clips) does:
+// wind-up x weapon.windup / 0.39, recovery / commit / chain gap / chain window
+// x weapon.recover / 1.01, active x weapon.active / 0.12. moves.js was checked
+// against this rule for every set (light1 sica 0.323 s, hasta thrust 0.595 s,
+// spatha heavy 1.192 s ...), so the sim's timing is the clip's timing.
+//
+//   windup/active/recover  s (gladius)        dmg     x weapon.damage x DUEL.damageScale (man on man)
+//   chainWindow  the next press continues the chain only this far into the
+//                recovery (spec 3.5: "to 550 ms into recovery"); after it he
+//                waits out the recovery and opens a new chain
+//   guardDmg     stamina a raised guard loses to it (gladius; x weapon.damage / 26)
+//   react        what a clean hit does to the victim (spec 4.7): flinch 0.25 s,
+//                stagger 0.45 / 0.70 s
+//   armour       share of the wind-up after which a hit no longer interrupts it
+//                (0.45 kept; the heavy's 0.50; the kick has none at all)
+//   feint        share of the wind-up before which a guard press cancels it
+//   evadable     a quick-step begun inside its wind-up evades it (spec 4.5)
+//   arc          half-angle of the blow (null = the weapon's own)
+//   staminaFlat  a kick costs the same with every weapon (spec: 10)
+//
+// DEVIATION FROM THE SPEC'S PRICE: the thrust costs 16 (spec 4.4: 12). At 12 a
+// thrust every 1.6 s nets only -3.6 stamina a cycle, so walk-forward-and-click
+// (which IS the thrust under these controls) never ran dry and beat every tiro
+// 90-100% (log step D6). At 16 a thrust-spammer is spent in ~18 s.
+//
+// DEVIATION FROM THE CLIPS (recorded, see tools/rig/runs/duel_rules_log.md):
+// moves.js gives the ground each clip's feet cover at the strike, and for most
+// sets it is far below the design lunge — the thrust clip travels 0.16 m (design
+// 0.90 m), the axe-pack lights 0.03 m (design 0.55 m). Taking the clip's
+// travel would leave every light short of the measure band (a light could no
+// longer start from 1.8 m) and make the thrust the SHORTEST attack instead of
+// the longest, which inverts the whole spec 4.1 measure. The lunge keeps the
+// design value; the view must add the missing ground as a step layer (or the
+// clips be re-picked) — see the notes for the view lane.
 export const MOVE_CLASSES = {
-  light:  { id: "light",  range: 1.07, lunge: 0.55, stamina: 10 / 12, commit: 0.25, chainGap: 0.25, endsChain: false },
-  light3: { id: "light3", range: 1.10, lunge: 0.65, stamina: 14 / 12, commit: 0.45, chainGap: 0,    endsChain: true },
-  thrust: { id: "thrust", range: 1.22, lunge: 0.90, stamina: 1.0,     commit: 0.40, chainGap: 0,    endsChain: true },
+  light:  { id: "light",  slot: "light1", windup: 0.34, active: 0.10, recover: 1.06, range: 1.07, lunge: 0.55, stamina: 10, dmg: 0.80, guardDmg: 8,  commit: 0.25, chainGap: 0.25, chainWindow: 0.55, endsChain: false, react: "flinch", armour: 0.45, feint: 0.50, evadable: false, side: "r2l" },
+  light2: { id: "light",  slot: "light2", windup: 0.30, active: 0.10, recover: 1.06, range: 1.07, lunge: 0.55, stamina: 10, dmg: 0.90, guardDmg: 8,  commit: 0.25, chainGap: 0.25, chainWindow: 0.55, endsChain: false, react: "flinch", armour: 0.45, feint: 0.50, evadable: false, side: "l2r" },
+  light3: { id: "light3", slot: "light3", windup: 0.42, active: 0.12, recover: 1.10, range: 1.10, lunge: 0.65, stamina: 14, dmg: 1.25, guardDmg: 12, commit: 0.45, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 0.45, feint: 0.50, evadable: false, side: "l2r" },
+  thrust: { id: "thrust", slot: "thrust", windup: 0.40, active: 0.10, recover: 0.95, range: 1.22, lunge: 0.90, stamina: 16, dmg: 1.00, guardDmg: 10, commit: 0.40, chainGap: 0,    endsChain: true,  react: "flinch", armour: 0.45, feint: 0.50, evadable: true,  side: "straight", arc: 0.30 },
+  heavy:  { id: "heavy",  slot: "heavy",  windup: 0.75, active: 0.14, recover: 1.05, range: 1.11, lunge: 0.95, stamina: 22, dmg: 1.60, guardDmg: 26, commit: 0.60, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 0.50, feint: 0.60, evadable: true,  side: "overhead", arc: 0.45 },
+  kick:   { id: "kick",   slot: "kick",   windup: 0.30, active: 0.08, recover: 0.70, range: null, rangeFixed: 1.20, lunge: 0.45, staminaFlat: 10, dmgFlat: 4, guardDmg: 0, commit: 0.35, chainGap: 0, endsChain: true, react: "flinch", armour: 0, feint: 0.50, evadable: true, unblockable: true, side: "straight", arc: 0.60 },
+  riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.60, stamina: 6,  dmg: 1.30, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
   // A beast does not fence. Its charge keeps the older pursuit lunge in
   // combat.js and none of the chain rules; W13 owns beasts.
   beast:  { id: "beast",  range: 1.0,  lunge: 0,    stamina: 1.0,     commit: 0,    chainGap: 0,    endsChain: false, pursuit: true },
+};
+
+/**
+ * Rules that hold only when a MAN fights a MAN (duel rules, W05). Beasts and
+ * men fighting beasts keep the older numbers (W13 owns them; T10 asks for the
+ * beast bouts to stay where they were).
+ */
+export const DUEL = {
+  // spec 4.7 asks for 0.48 ("eight to ten clean hits end a duel"). DEVIATION
+  // (duel_rules_log.md, step D1): with the rank table's guard and parry rates
+  // a duel at 0.48 ran 2x the spec's own fight lengths (4.10: veteranus
+  // median 155 s against 60-90; AI v AI to the referee 62% of the time). 0.70
+  // is ~6-7 clean hits on an unarmoured man and put the lengths in the bands,
+  // but heavies on a naked starter kit then took 59% of a man in 3 s (spec 4.7
+  // caps it at 35%): 0.62 with the heavy at x1.6 (spec x1.8), log D8.
+  damageScale: 0.62,
+  headCrit: 1.4,              // 2.1 for a man's blow on a beast (ZONES)
+  backstab: 1.5, flank: 1.25,
+  woundHitShare: 0.14,        // a zone gains a wound level on one hit of 14% of max health ...
+  woundZoneShare: 0.25,       // ... or each time its running total passes another 25%
+  guardArc: 1.05,             // rad: the guard covers the front +-60 deg (kept)
+  shieldGuardCut: 0.35,       // guard damage x (1 - 0.35 x stability) with a shield
+  bareGuardMult: 1.5,         // x 1.5 on a bare weapon ...
+  bareLeak: 0.25,             // ... where a thrust or heavy also lets 25% of its damage through
+  parryWindow: 0.19,          // guard pressed no more than this before the impact
+  parryRearm: 0.35,           // ... and the key had been up this long before that press
+  missedParryTap: 0.30,       // pressed and released inside this, nothing arrived: costs ...
+  missedParryCost: 6,
+  parryReel: 0.70, parryReelHeavy: 1.00,
+  riposteWindow: 0.90,
+  reelGuardBreak: 1.00, reelKicked: 0.70, kickNoGuard: 1.00, reelHeavySpent: 0.90,
+  reelImmunity: 0.80,         // after any reel he cannot be reeled again for this long
+  reelStumble: 1.0,           // m driven back over a reel
+  flinch: 0.25, flinchGuardAfter: 0.15,
+  kickPush: 0.8,              // m an unguarded man is driven back by a kick
+  stepStamina: 18, stepStaminaRepeat: 26, stepRepeatWindow: 1.0,
+  stepIFrames: 0.12,          // against lights a step has only this much invulnerability
+  overcommit: 0.35,           // s an evaded thrust / heavy / kick adds to the attacker's recovery
+  feintLock: 0.20,            // s after a feint before the next attack
+  heavyHold: 10 / 60,         // a press still held this long into a light's wind-up becomes the heavy
+  // The three-second cap as a rule (spec 4.7; combat.js _applyDuelHit): past
+  // burstSoft of his health lost in burstWindow s a blow lands at burstShare,
+  // and nothing takes him past burstCap in that window.
+  burstWindow: 3.0, burstSoft: 0.22, burstShare: 0.5, burstCap: 0.34,
+  // spec 5.4 crupellarius: spent, he stands helpless this long; again only
+  // once he has breathed back to ironRearm of his pool (combat.js).
+  ironSpent: 2.5, ironRearm: 0.6,
+  hitStop: { light: 0.06, light3: 0.085, thrust: 0.085, heavy: 0.12, riposte: 0.085, kick: 0.06, parry: 0.09, kill: 0.14 },
 };
 
 /**
@@ -452,25 +546,70 @@ export const MOVE_CLASSES = {
  */
 export const LUNGE_CURVE = [0, 0.02, 0.08, 0.22, 0.44, 0.68, 0.86, 0.96, 1];
 
-/** Which move a swing is: by weapon kind and by its place in the chain. */
-export function resolveMove(weapon, dir, chainPos = 1, isBeast = false) {
+/**
+ * Which move a blow is (W05): by what was pressed, the weapon, and its place
+ * in the chain.
+ *   kick    E                                  -> kick
+ *   heavy   K, or J held 160 ms (combat.js converts the light in flight)
+ *   riposte any attack inside the riposte window his own parry opened
+ *   thrust  J with the movement keys pushing at the target (dir THRUST); every
+ *           polearm blow
+ *   light   J: light1, light2 (dual: light1, light2, light2), then light3
+ * `opts`: { heavy, kick, riposte }.
+ */
+export function resolveMove(weapon, dir, chainPos = 1, isBeast = false, opts = null) {
   if (isBeast) return MOVE_CLASSES.beast;
-  if (weapon && (weapon.kind === "polearm" || weapon.kind === "lance")) return MOVE_CLASSES.thrust;
+  const o = opts || {};
+  if (o.kick) return MOVE_CLASSES.kick;
+  if (o.heavy) return MOVE_CLASSES.heavy;
+  const pole = weapon && (weapon.kind === "polearm" || weapon.kind === "lance");
+  if (o.riposte) return MOVE_CLASSES.riposte;
+  if (pole || dir === DIR.THRUST) return MOVE_CLASSES.thrust;
   const max = weapon && weapon.kind === "dual" ? STAMINA.maxChainDual : STAMINA.maxChain;
-  return chainPos >= max ? MOVE_CLASSES.light3 : MOVE_CLASSES.light;
+  if (chainPos >= max) return MOVE_CLASSES.light3;
+  return chainPos <= 1 ? MOVE_CLASSES.light : MOVE_CLASSES.light2;
 }
 
-/** Every move a weapon can make today (for probes and the AI's range logic). */
+/** Every move a weapon can make (for probes and the AI's range logic). */
 export function movesOf(weapon, isBeast = false) {
   if (isBeast) return [MOVE_CLASSES.beast];
-  if (weapon && (weapon.kind === "polearm" || weapon.kind === "lance")) return [MOVE_CLASSES.thrust];
-  return [MOVE_CLASSES.light, MOVE_CLASSES.light3];
+  const all = [MOVE_CLASSES.thrust, MOVE_CLASSES.heavy, MOVE_CLASSES.kick, MOVE_CLASSES.riposte];
+  if (weapon && (weapon.kind === "polearm" || weapon.kind === "lance")) return all;
+  return [MOVE_CLASSES.light, MOVE_CLASSES.light2, MOVE_CLASSES.light3, ...all];
 }
 
 /** Distance at which this move connects on the strike frame. */
 export function strikeRange(weapon, move) {
-  return weapon.reach * (move ? move.range : 1);
+  if (move && move.rangeFixed) return move.rangeFixed;
+  return weapon.reach * (move && move.range ? move.range : 1);
 }
+
+/** A move's seconds for this weapon (spec 4.4: scaled by the weapon's own timing). */
+export function moveTiming(weapon, move) {
+  if (!move || move.windup === undefined) return { windup: weapon.windup, active: weapon.active, recover: weapon.recover, scaleRec: 1 };
+  const kw = weapon.windup / 0.39, kr = weapon.recover / STAMINA.baseRecover, ka = weapon.active / 0.12;
+  return { windup: move.windup * kw, active: move.active * ka, recover: move.recover * kr, scaleRec: kr };
+}
+
+/** Stamina a move costs with this weapon. */
+export function moveStamina(weapon, move) {
+  if (!move) return weapon.stamina;
+  if (move.staminaFlat !== undefined) return move.staminaFlat;
+  if (move.stamina === undefined || move.pursuit) return weapon.stamina * (move.stamina || 1);
+  // the spec's prices are a gladius's (stamina 12); other weapons by their own price,
+  // polearms by POLEARM.staminaMult on top (see there)
+  const pole = weapon.kind === "polearm" || weapon.kind === "lance";
+  return move.stamina * (weapon.stamina / 12) * (pole && move.id === "thrust" ? POLEARM.staminaMult : 1);
+}
+
+/**
+ * POLEARMS (T7 / T9). A spear or trident man thrusts from where nobody else
+ * reaches. Priced like a sword's thrust he never tired: a hasta thrust cost 13
+ * against 14/s of breath over a 1.8 s cycle (measured: a hasta masher was
+ * never spent, at the air or landing). The long weapon is heavy at the end of
+ * the arms; every polearm blow costs this much more.
+ */
+export const POLEARM = { staminaMult: 1.15 };
 
 /** Ground the attacker may cover during the wind-up of this move. */
 export function lungeCap(move) {

@@ -199,6 +199,7 @@ function snapshot(f, obs) {
     x: f.x, z: f.z, alive: f.alive,
     phase: f.phase, phaseT: f.phaseT,
     line: f.attackDir || null,                       // the threat glyph
+    move: f.phase === "windup" || f.phase === "active" || f.phase === "recover" ? (f._move ? f._move.id : null) : null,  // the class icon / fan shape (duel rules)
     seq: f.swingSeq || 0,                            // a new telegraph appearing
     windupT: f.phase === "windup" ? obs.windupOf(f) : null,  // the ground-fan sweep
     blocking: !!f.blocking, blockHeldT: f.blockHeldT || 0,   // a raised guard
@@ -593,14 +594,243 @@ function duelist(seed, rules) {
   };
 }
 
+// ---------------------------------------------------------------------------
+// RULES "duel" (duel_rules lane, 2026-12-01): the W05 verbs exist, so the
+// duelist plays the spec's persona (8.1) with them. Everyone else plays as
+// under "w04" (masher, turtle, kiter and the novice never used a verb the
+// rules changed; the audit bot stays a faithful port of tools/rig/bot.js —
+// its K press is now a real heavy because the GAME changed, not the bot).
+//
+// The keys (runtime/core/input.js after this lane): J / LMB light (a press
+// with the movement keys pushing toward the target is the thrust), J held
+// 160 ms or K the heavy, E the kick / shield bash, Shift held the guard (a
+// press inside 0.19 s of the impact is a parry if the key had been up for
+// 0.35 s before it), Space + direction the quick-step, J inside 0.9 s of your
+// own parry the riposte.
+//
+// The duelist, by the spec's own words, and the verbs each line uses:
+//   holds measure ............ footwork (just outside his light threat + 0.10 m)
+//   guards lights ............ guard
+//   parries heavies and 60% of lights once it has seen two ... parry (timed press)
+//   side-steps thrusts ....... quick-step (begun inside the wind-up)
+//   kicks a guard held over 1 s ... kick
+//   takes guaranteed punishes (spec 4.5 table) ... riposte after its parry;
+//       a light after a whiff or a blocked chain-ender; a thrust after a
+//       blocked heavy; a heavy after a reel (guard break, kicked guard,
+//       parried or side-stepped heavy)
+//   enters from measure ...... thrust when the gap is a thrust's, else a light
+//   continues a landed light . chain (up to three), covers when blocked
+//   breaks off below 30% stamina
+// `no: [...]` removes verbs for the ablation (T11): "chain", "heavy",
+// "thrust", "kick", "parry", "step". A removed verb is replaced by the nearest
+// thing the persona still has (a parry by a plain guard, a step by a guard or
+// a walk back, a thrust by walking to light range, a heavy by a light, a kick
+// by waiting), never by nothing.
+export const PERSONA_DUEL = {
+  light: { range: 1.07, lunge: 0.55 },
+  thrust: { range: 1.22, lunge: 0.90 },
+  heavy: { range: 1.11, lunge: 0.95 },
+  kick: { range: 1.20, lunge: 0.45, fixed: true },
+  lungeStop: 0.92, restMargin: 0.10,
+  parryWindow: 0.19, parryRearm: 0.35, chainWindow: 0.55,
+};
+const DUEL_VERBS = ["chain", "heavy", "thrust", "kick", "parry", "step"];
+function strikeD(reach, cls) { const m = PERSONA_DUEL[cls]; return m.fixed ? m.range : reach * m.range; }
+function landsD(reach, cls) { return strikeD(reach, cls) * PERSONA_DUEL.lungeStop + PERSONA_DUEL[cls].lunge; }
+
+function duelistDuel(seed, no) {
+  const rnd = mulberry(seed ^ 0xd0e115);
+  const per = new Perception(() => 140 + rnd() * 80);
+  const S = {
+    latched: -1, def: null, defAt: 0, defUntil: -1, lightsSeen: 0,
+    side: rnd() < 0.5 ? 1 : -1, sideFlip: 0,
+    mode: "measure", nextEntry: 700 + rnd() * 600,
+    open: null, openUntil: -1,         // a guaranteed punish waiting to be taken
+    ownSeq: 0, ownTouched: null, ownMove: null, ownLanded: false, ownBlocked: false,
+    foeTouched: true, foeMove: null, foeBlockedByMe: false, foeEvadedByMe: false,
+    shift: false, shiftUpAt: -1e9, guardSince: -1e9,
+  };
+  const can = (v) => !no.has(v);
+  return {
+    observe(obs) { const n = nearestFoe(obs.self, obs.foes); per.record(obs, n ? n.f : null); },
+    decide(obs, pad) {
+      const p = obs.self;
+      const seen = per.perceive(obs.now);
+      const pf = seen.foe;
+      const setShift = (on) => {
+        if (on && !S.shift) S.guardSince = obs.now;
+        if (!on && S.shift) S.shiftUpAt = obs.now;
+        S.shift = on; pad.hold("ShiftLeft", on);
+      };
+      if (!pf || !pf.alive || !nearestFoe(p, obs.foes)) { stop(pad); setShift(false); return; }
+      const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
+      const reach = p.weapon ? p.weapon.reach : 1.3;
+      const pole = p.weapon && isPole(p.weapon.kind);
+      const stamFrac = p.stamina / p.maxStamina;
+
+      // ---- feedback, after the reaction delay ----
+      for (const e of seen.events) {
+        if (e.type === "swing" && e.id === p.id && !e.upgrade) { S.ownTouched = false; S.ownLanded = false; S.ownBlocked = false; S.ownMove = e.move; }
+        if (e.type === "hit" && e.attacker === p.id) { S.ownTouched = true; S.ownLanded = true; }
+        if ((e.type === "block" || e.type === "parry" || e.type === "dodged") && e.attacker === p.id) { S.ownTouched = true; S.ownBlocked = true; }
+        if (e.type === "swing" && e.id === pf.id) { S.foeTouched = false; S.foeMove = e.move; S.foeBlockedByMe = false; S.foeEvadedByMe = false; }
+        if ((e.type === "hit" || e.type === "block" || e.type === "parry" || e.type === "kicked") && e.attacker === pf.id) S.foeTouched = true;
+        if (e.type === "clash" && (e.a === pf.id || e.b === pf.id)) S.foeTouched = true;
+        if (e.type === "block" && e.target === p.id) S.foeBlockedByMe = true;
+        if (e.type === "dodged" && e.target === p.id) { S.foeEvadedByMe = true; S.foeTouched = true; }
+        // spec 4.5: what each opening guarantees
+        if (e.type === "parry" && e.target === p.id) { S.open = "riposte"; S.openUntil = obs.now + 700; S.def = null; }
+        if (e.type === "block" && e.target === p.id && S.def === "guard") S.defUntil = Math.min(S.defUntil, obs.now + 60);
+        if (e.type === "guard_break" && e.id === pf.id) { S.open = "heavy"; S.openUntil = obs.now + 800; }
+        if (e.type === "kicked" && e.attacker === p.id && e.guarded) { S.open = "heavy"; S.openUntil = obs.now + 700; }
+      }
+      if (obs.now > S.openUntil) S.open = null;
+
+      // ---- defence: one latched answer per perceived blow ----
+      if (pf.phase === "windup" && pf.seq !== S.latched && pd < 4.2) {
+        S.latched = pf.seq;
+        const cls = pf.move || "light";
+        const impactAt = pf.at + Math.max(0, (pf.windupT - pf.phaseT)) * 1000 + (rnd() * 80 - 40);
+        let def;
+        if (cls === "kick") def = "away";                                    // guard loses to the kick
+        else if (cls === "heavy") def = can("parry") ? "parry" : can("step") ? "step" : "guard";
+        else if (cls === "thrust") def = can("step") ? "step" : "guard";
+        else if (cls === "light" || cls === "light3") {
+          S.lightsSeen++;
+          def = S.lightsSeen > 2 && can("parry") && rnd() < 0.6 ? "parry" : "guard";
+        } else def = "guard";
+        S.def = def; S.defAt = def === "parry" ? impactAt - 110 : def === "step" ? obs.now : obs.now;
+        S.defUntil = impactAt + (def === "step" ? 120 : 300);
+        this.intents.set(pf.seq, def === "away" ? "none" : def);
+      }
+      if (S.def && obs.now > S.defUntil) S.def = null;
+      // a blow the sim is about to land can't be dodged by a man in his own swing; the
+      // persona only commits defence when its hands are free
+      const busy = p.phase === "windup" || p.phase === "active";
+      if (S.def && !busy) {
+        if (S.def === "step") {
+          setShift(false);
+          const [wx, wz] = bearingVec(p, pf.x, pf.z, S.side * PI / 2);
+          steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+          if (p.canAct()) pad.tap("Space");
+          S.def = null;
+          return;
+        }
+        if (S.def === "away") {
+          setShift(false);
+          const [wx, wz] = bearingVec(p, pf.x, pf.z, PI);
+          steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+          return;
+        }
+        if (S.def === "guard" || (S.def === "parry" && obs.now >= S.defAt)) {
+          // a timed parry needs the key to have been up for the re-arm
+          setShift(true); stop(pad);
+          return;
+        }
+        if (S.def === "parry") {
+          // waiting to press late: the key must be up (re-arm)
+          setShift(false); stop(pad);
+          return;
+        }
+      }
+
+      // ---- own chain: continue a landed light, cover a blocked one ----
+      if (p.phase === "recover" && (S.ownMove === "light") && S.ownTouched !== null) {
+        if (S.ownLanded && can("chain") && p.chain < 3 && p.stamina > 20) {
+          setShift(false); stop(pad);
+          if (p.canAttack()) pad.tap("KeyJ");
+          return;
+        }
+        if (S.ownBlocked) { setShift(true); const [wx, wz] = bearingVec(p, pf.x, pf.z, PI); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); return; }
+      }
+      if (busy) { setShift(false); return; }
+      setShift(false);
+
+      // ---- guaranteed punishes (spec 4.5) ----
+      const inLight = pd < landsD(reach, pole ? "thrust" : "light") + 0.05;
+      const inHeavy = pd < landsD(reach, "heavy") + 0.05;
+      const inThrust = pd < landsD(reach, "thrust") + 0.05;
+      const light = () => { stop(pad); pad.tap("KeyJ"); };
+      const thrust = () => { const [wx, wz] = bearingVec(p, pf.x, pf.z, 0); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); pad.tap("KeyJ"); };
+      const heavy = () => { stop(pad); pad.tap("KeyK"); };
+      let open = S.open;
+      if (!open && pf.phase === "recover" && S.foeTouched === false) open = "light";            // his whiff
+      if (!open && pf.phase === "recover" && S.foeBlockedByMe && (S.foeMove === "light3" || S.foeMove === "thrust")) open = "light";
+      if (!open && pf.phase === "recover" && S.foeBlockedByMe && S.foeMove === "heavy") open = "thrust";
+      if (!open && pf.phase === "recover" && S.foeEvadedByMe && S.foeMove === "heavy") open = "heavy";
+      if (!open && pf.phase === "stagger") open = "light";
+      if (open && p.canAttack()) {
+        let did = null;
+        if (open === "riposte" && inLight) { light(); did = "riposte"; }
+        else if (open === "heavy" && inHeavy && can("heavy") && p.stamina > 30) { heavy(); did = "heavy"; }
+        else if ((open === "thrust" || open === "heavy") && inThrust && can("thrust")) { thrust(); did = "thrust"; }
+        else if (inLight) { light(); did = "light"; }
+        if (did) {
+          this.notes.push({ t: obs.now, msg: `punish ${open} with ${did}` });
+          S.open = null; S.mode = "out"; S.nextEntry = obs.now + 1000 + rnd() * 800;
+          return;
+        }
+      }
+      // ---- kick a guard held over a second ----
+      if (can("kick") && pf.blocking && pf.blockHeldT > 1.0 && pd < landsD(reach, "kick") + 0.05 && p.canAttack() && stamFrac > 0.25) {
+        stop(pad); pad.tap("KeyE");
+        this.notes.push({ t: obs.now, msg: "kick the held guard" });
+        return;
+      }
+
+      // ---- stamina, footwork, entry ----
+      if (stamFrac < 0.3) S.mode = "break";
+      if (S.mode === "break" && stamFrac > 0.6) S.mode = "measure";
+      const fl = isPole(pf.kind) ? "thrust" : "light";
+      // just outside his blade (his light's threat range + 0.10 m); against a
+      // polearm, inside the point: close and stay close
+      const measure = isPole(pf.kind) ? 1.45 : strikeD(pf.reach, fl) + PERSONA_DUEL[fl].lunge + PERSONA_DUEL.restMargin;
+      if (S.mode === "out" && obs.now >= S.nextEntry) S.mode = "measure";
+      // PRESS WHEN HE GASPS (the HUD shows his stamina bar): a spent man
+      // cannot hold a guard; go in now.
+      const gasps = pf.stamina < pf.maxStamina * 0.25 && stamFrac > 0.35;
+      if (gasps && S.mode !== "break") { S.mode = "enter"; S.press = true; }
+      if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") S.mode = "enter";
+      if (obs.now >= S.sideFlip) { S.sideFlip = obs.now + 2000 + rnd() * 3000; S.side = -S.side; }
+      if (S.mode === "enter" && p.canAttack()) {
+        const later = () => { S.mode = "out"; S.press = false; S.nextEntry = obs.now + 1600 + rnd() * 1600; };
+        // into a raised guard: the heavy breaks a spent man's guard; otherwise
+        // wait at measure for the kick (above) or his blow
+        // a raised guard is kicked (walk in to kick range: "kicks a guard held
+        // over 1 s" fires above once it has been); without the kick, wait
+        if (pf.blocking && !S.press && !can("kick")) { S.mode = "measure"; S.nextEntry = obs.now + 500 + rnd() * 500; }
+        else if (pf.blocking && !S.press) { const [wx, wz] = bearingVec(p, pf.x, pf.z, 0); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); return; }
+        else if (S.press && pf.blocking && inHeavy && can("heavy") && p.stamina > 30) { heavy(); later(); return; }
+        else if (inLight) { light(); later(); return; }
+        // a thrust from measure into a ready man is side-stepped or parried and
+        // punished: the duelist counter-fights instead (walks to light range
+        // only while his guard is down, else waits)
+        else if (S.press && inThrust && can("thrust") && !pole) { thrust(); later(); return; }
+        const [wx, wz] = bearingVec(p, pf.x, pf.z, 0);
+        steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+        return;
+      }
+      const want = S.mode === "break" ? measure + 0.4 : measure;
+      let off;
+      if (pd < want - 0.2) off = PI;
+      else if (pd > want + 0.35) off = 0;
+      else off = S.side * PI / 2;
+      const [wx, wz] = bearingVec(p, pf.x, pf.z, off);
+      steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+    },
+  };
+}
+
 const MAKERS = { masher, audit, turtle, kiter, novice, duelist };
 
 /** Build a persona. `seed` makes its choices reproducible. */
-export function makePersona(name, { seed = 1, rules = "w04" } = {}) {
+export function makePersona(name, { seed = 1, rules = "w04", no = [] } = {}) {
   const mk = MAKERS[name];
   if (!mk) throw new Error(`unknown persona "${name}" (have: ${PERSONA_NAMES.join(", ")})`);
-  if (rules !== "w04" && rules !== "pre_w04") throw new Error(`unknown persona rules "${rules}" (have: w04, pre_w04)`);
-  const p = mk(seed, rules);
+  if (rules !== "w04" && rules !== "pre_w04" && rules !== "duel") throw new Error(`unknown persona rules "${rules}" (have: duel, w04, pre_w04)`);
+  for (const v of no) if (!DUEL_VERBS.includes(v)) throw new Error(`unknown verb "${v}" (have: ${DUEL_VERBS.join(", ")})`);
+  if (no.length && !(name === "duelist" && rules === "duel")) throw new Error("verb ablation is for the duelist under rules \"duel\"");
+  const p = name === "duelist" && rules === "duel" ? duelistDuel(seed, new Set(no)) : mk(seed, rules === "duel" ? "w04" : rules);
   p.name = name; p.rules = rules;
   p.intents = new Map();
   p.notes = [];

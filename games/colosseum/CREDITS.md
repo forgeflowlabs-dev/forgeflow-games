@@ -80,3 +80,10 @@ the shipped lion is made from the Tiger, not from that model.)
 | `assets/beasts/lion.glb` | "Tiger", moizmuhammad373 (CC-BY 4.0) | skeleton, skin, body mesh, UV layout, all 7 clips | lion coat (repainted from the tiger's fur grain), modelled mane (locks) and tail tuft, 3 authored clips |
 | `assets/mounts/warhorse_tex.glb` | Horse, Quaternius animated animal pack (CC0) | skeleton, skin, all 13 clips | smoothed body, UV layout, painted bay coat, modelled Roman tack |
 | `assets/beasts/aurochs.glb` | Cow, Quaternius animated animal pack (CC0) | skeleton, skin, all 13 clips | smoothed body, lengthened horns, UV layout, painted aurochs coat |
+
+## Fonts
+
+- **Cinzel** — Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel). SIL Open Font License 1.1. `assets/ui/fonts/cinzel-latin.woff2`, licence text `assets/ui/fonts/OFL-Cinzel.txt`.
+- **EB Garamond** — Copyright 2017 The EB Garamond Project Authors (https://github.com/octaviopardo/EBGaramond12). SIL Open Font License 1.1. `assets/ui/fonts/ebgaramond-latin.woff2`, `ebgaramond-italic-latin.woff2`, licence text `assets/ui/fonts/OFL-EBGaramond.txt`.
+
+Both bundled with the game (latin subsets), approved by the owner 2026-12-01.

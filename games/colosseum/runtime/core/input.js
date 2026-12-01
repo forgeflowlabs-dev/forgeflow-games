@@ -44,8 +44,12 @@ const DEFAULT_BINDS = {
   pause: ["Escape"],
   // The retiarius's cast — only does anything with a trident kit equipped.
   net: ["KeyQ"],
+  // KICK / SHIELD BASH (W05, COMBAT_DIRECTION 3.2): opens a raised guard.
+  // A new action, so an old `colosseum_binds` save merges over it and keeps
+  // loading; no existing key moved.
+  kick: ["KeyE"],
 };
-// Removed: `swap` (KeyQ) and `interact` (KeyE). Both were declared here and
+// Removed: `swap` (KeyQ) and `interact` (KeyE) — E is now the kick (W05). Both were declared here and
 // read by nothing — command() never emitted them and no consumer looked. A
 // loadout has one weapon and the arena has nothing to interact with, so there
 // was no verb behind either key; they only ever appeared in the store page.
@@ -538,6 +542,11 @@ export class Input {
                   !!(T && T.holding);
     const dodge = this.wasPressed("dodge") || padEdge(1) || !!(T && T.dodge);
     const net = this.wasPressed("net");
+    // W05: E / gamepad RB kicks; the attack button still DOWN is what turns a
+    // light into the heavy after 160 ms (the sim times it: see combat.js
+    // HOLD TO HEAVY). Touch keeps its own layer until the controls lane.
+    const kick = this.wasPressed("kick") || padEdge(5);
+    const attackHeld = this.isDown("attack") || padHeld(2);
     // R / wheel click / R3: cycle the soft-lock target (boot.js owns the lock).
     const switchTarget = this.wasPressed("target") || padEdge(11);
     if (T) { T.attack = false; T.dodge = false; }   // one-shot touch verbs
@@ -578,7 +587,7 @@ export class Input {
       face: targetAngle,          // the sim turns toward this
       attack: attack || heavy,
       attackDir, block, blockDir, dodge,
-      heavy, net,
+      heavy, net, kick, attackHeld,
       switchTarget,               // read by boot.js, ignored by the sim
     };
   }

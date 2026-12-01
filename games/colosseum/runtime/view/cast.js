@@ -41,6 +41,7 @@ import { makeGladius, makeScutum, makeTrident } from "./actors.js";
 import { makeWeapon } from "./props.js";
 import { PHASE, FEEL } from "../sim/combat.js";
 import { clamp, dampAngle, angleDelta } from "../core/util.js";
+import { wearArmour, armourInfo, DIAG as ARMOUR_DIAG } from "./armour.js";
 
 // ---------------------------------------------------------------------------
 // The switch
@@ -121,8 +122,14 @@ function loadData() {
       console.warn("[cast] kit.json not loaded — procedural stand-ins for every weapon and shield:", e && e.message);
       return null;
     }),
-  ]).then(([manifest, bodies, helmets, moves, kit]) => {
-    _data = { manifest, bodies, helmets, moves, kit };
+    // every helmet fitted to the player's own body (tools/cast/fit_player_helmets.py).
+    // Missing = the player keeps the old rule (his matched armatura's body).
+    j("assets/cast/player_fits.json").catch((e) => {
+      CAST.errors.push(`player_fits.json: ${e && e.message}`);
+      return null;
+    }),
+  ]).then(([manifest, bodies, helmets, moves, kit, playerFits]) => {
+    _data = { manifest, bodies, helmets, moves, kit, playerFits };
     return _data;
   });
   return _dataP;
@@ -530,18 +537,52 @@ export function castClassFor(f) {
   if (w === "trident") return "trident_net";
   if (w === "hasta" || w === "contus") return "spear_shield";
   if (w === "dimachaerus") return "dual_swords";
-  if (f.armaturaId === "minotaur") return "boss_greatblade";
+  // (the player who happens to "match" the bull — a spatha and nothing else —
+  // or the scissor is still a man with a sword: those two classes are bodies
+  // of their own, not loadouts)
+  if (f.armaturaId === "minotaur" && !playerOwnBody(f)) return "boss_greatblade";
   if (sh) return w === "sica" ? "curved_shield" : "sword_shield";
   if (w === "rudis") return "rudis";
-  if (f.armaturaId === "scissor") return "arm_blade";
+  if (f.armaturaId === "scissor" && !playerOwnBody(f)) return "arm_blade";
   return "onehand_heavy";
 }
 
-/** Body slug for a fighter: his armatura's own body, else the murmillo. */
+/**
+ * THE PLAYER HAS A BODY OF HIS OWN (2026-12-01). The cast bodies wear their
+ * armour baked in, so "his matched armatura's body" could only ever show the
+ * armour of a whole matched kit: a manica or ocreae bought alone changed
+ * nothing on him, the lorica turned him into the bare-chested secutor, and a
+ * fresh player wore a scale shoulder and a greave he did not own. Now he is
+ * always the bare retiarius body (belt, loincloth, nothing else; five-finger
+ * hands) and wears what he owns ON it: the galea from assets/props/helmets
+ * fitted to this body (assets/cast/player_fits.json), manica / ocreae / lorica
+ * from view/armour.js. Without player_fits.json the old rule holds.
+ */
+const PLAYER_BODY = "retiarius";
+function playerOwnBody(f) {
+  return !!(f && f.isPlayer && _data && _data.playerFits && _data.playerFits.body === PLAYER_BODY && _data.bodies.bodies[PLAYER_BODY]);
+}
+
+/** Body slug for a fighter: the player's own body; else his armatura's own body, else the murmillo. */
 function slugFor(f) {
+  if (playerOwnBody(f)) return PLAYER_BODY;
   const id = f.armaturaId;
   if (id && _data && _data.bodies.bodies[id]) return id;
   return "murmillo";
+}
+
+/** The player's galea: the crested galea the armoury sells ("The great crested
+ *  helm", its shop picture), fitted to his own body. (Tried first: the helm of
+ *  the armatura his kit matches — a full kit without a shield then put an iron
+ *  pot helm on the man who had just bought the crested galea.) The other six
+ *  fits in player_fits.json stay for a future "which helm" choice. */
+const PLAYER_GALEA = "murmillo";
+function playerHelmet(f) {
+  const PF = _data && _data.playerFits, J = _data && _data.helmets;
+  if (!PF || !PF.fits || !f) return null;
+  const name = PLAYER_GALEA;
+  const fit = PF.fits[name];
+  return fit && J && J.helmets && J.helmets[name] ? { name, fit, standIn: false, player: true } : null;
 }
 
 /**
@@ -571,8 +612,9 @@ export async function ensureCastSpecs(specs) {
     for (const [name, v] of want.values()) jobs.push(loadKitPiece(name, v));
   }
   if (_data.helmets) {
-    for (const slug of slugs) {
-      const h = helmetFor(slug);
+    const heads = [...slugs].map((slug) => helmetFor(slug));
+    for (const s of specs) if (playerOwnBody(s)) heads.push(playerHelmet(s));
+    for (const h of heads) {
       if (h && !HELMS.has(h.name)) {
         HELMS.set(h.name, null);
         const rec = _data.helmets.helmets[h.name];
@@ -728,7 +770,7 @@ export function kitPlan(f) {
   const p = { weapon: null, wvar: null, shield: null, blazon: null, scaleY: 1, offhand: null, offVar: null, arm: null, belt: null, board: null, missing: [] };
   if (wid) {
     // the bull's "spatha" is drawn as his bronze double axe (PRESENTATION 4.4)
-    p.weapon = arm === "minotaur" && wid === "spatha" ? "labrys" : (KIT_WEAPON[wid] || null);
+    p.weapon = arm === "minotaur" && wid === "spatha" && !playerOwnBody(f) ? "labrys" : (KIT_WEAPON[wid] || null);
     if (!p.weapon) p.missing.push(`weapon '${wid}'`);
     if (p.weapon === "gladius" && !me && KIT_PLAIN.has(arm)) p.wvar = "plain";
     if (wid === "dimachaerus") { p.offhand = "gladius"; p.offVar = p.wvar; }
@@ -743,7 +785,7 @@ export function kitPlan(f) {
       if (!me && arm === "provocator") p.scaleY = 0.85;          // his scutum is the shorter one (kit.json)
     }
   }
-  if (arm === "scissor") p.arm = "scissor_blade";
+  if (arm === "scissor" && !playerOwnBody(f)) p.arm = "scissor_blade";
   // the tutor's board is his only "shield" and the sim gives him none: drawn, not used
   if (arm === "paegniarius" && (!sid || sid === "none")) p.board = "practice_board";
   return p;
@@ -1185,8 +1227,9 @@ function equip(actor, f) {
   // The bodies wear their own belt, skirt, arm guard and greaves; the old
   // procedural armour (view/equipment.js) is NOT put on top. Only a helmet is
   // added, and only when the sim says he wears one.
+  const own = playerOwnBody(f) && lib.slug === PLAYER_BODY;
   if ((f.armour || []).includes("galea")) {
-    const h = helmetFor(lib.slug);
+    const h = own ? playerHelmet(f) : helmetFor(lib.slug);
     const src = h && HELMS.get(h.name);
     const head = actor.bones.get(h && h.fit.attach_bone || "mixamorigHead");
     if (h && src && head) {
@@ -1202,12 +1245,21 @@ function equip(actor, f) {
       if (geo) actor.mesh.geometry = geo;
     }
   }
+  // --- the player's own armour, on his own body (view/armour.js) ------------
+  if (own) {
+    try { kit.armour = wearArmour(actor, f.armour || []); } catch (e) {
+      CAST.errors.push(`armour ${f.id}: ${e && e.message}`);
+      console.warn("[cast] player armour could not be built:", e);
+    }
+    CAST.playerArmour = armourInfo(lib);
+    CAST.armourDiag = ARMOUR_DIAG;
+  }
 }
 
 /** The body geometry with the scalp / hair triangles under a helmet dropped.
  *  Shares every vertex attribute with the body; only the index differs. */
 function hiddenScalp(lib, h) {
-  const key = h.name + (h.standIn ? "~proof" : "");
+  const key = (h.player ? "player:" : "") + h.name + (h.standIn ? "~proof" : "");
   if (lib.geoHelm.has(key)) return lib.geoHelm.get(key);
   let out = null;
   try {
@@ -1320,9 +1372,12 @@ export class CastActor {
   /**
    * @param {object} lib   body library (loadBody)
    * @param {object} set   class clip set (classSet)
-   * @param {object} opts  { name, fighter }
+   * @param {object} opts  { name, fighter, live }
+   *   live=false: not a bout fighter (the showcase man outside bouts): left out
+   *   of _LIVE, so no bout fighter ever takes him for a foe, an ally to keep
+   *   apart from, or a probe sample.
    */
-  constructor(lib, set, { name = "cast", fighter = null } = {}) {
+  constructor(lib, set, { name = "cast", fighter = null, live = true } = {}) {
     this.isCast = true;
     this.lib = lib; this.set = set; this.cls = set.cls; this.slug = lib.slug;
     this.fighter = fighter;
@@ -1471,7 +1526,8 @@ export class CastActor {
     this._liftFrom = 0; this._liftTo = 0;
     this._netCast = false;
     this._victoryStep = 0; this._victoryT = 0;
-    this.kit = { weapon: null, shield: null, offhand: null, helmet: null, net: null, arm: null, belt: null, board: null };
+    this.kit = { weapon: null, shield: null, offhand: null, helmet: null, net: null, arm: null, belt: null, board: null, armour: null };
+    this.idleClip = null;              // showcase only: { name, from, to, rate, t } — a held stance (see _targets)
     this._leftGripQ = null;
     this._shaft = { n: 0, sum: 0, max: 0, last: null };     // left fist -> shaft line (m), while the two-hand IK holds
     this.stats = { attacks: 0, hits: 0, blocks: 0, clipChanges: 0, minBindDist: Infinity };
@@ -1488,7 +1544,174 @@ export class CastActor {
     this._closeFists();
     this.model.updateMatrixWorld(true);
     this.stats.spawnBindDist = +this.poseDistToBind().toFixed(1);
-    _LIVE.add(this);
+    if (live) _LIVE.add(this);
+  }
+
+  // -- the showcase (outside bouts; view/showcase.js) ---------------------------
+
+  /**
+   * Stand easy NOW: the relaxed idle at full weight from this frame on, at
+   * clip time `t` (so a rebuilt showcase man — new helmet, new shield — picks
+   * up the breath where the one he replaces left it, instead of popping back
+   * to the guard he is born in).
+   */
+  standEasy(t = 0) {
+    if (this.dead) return false;
+    const ic = this.idleClip && this._slot(this.idleClip.name) ? this.idleClip : null;
+    const n = ic ? ic.name : (this.set.slot.idle || this.set.slot.guard_idle);
+    const s = n && this._slot(n);
+    if (!s) return false;
+    if (ic && ic.to > ic.from) { const span = ic.to - ic.from, u = ((ic.t || 0) / (span / (ic.rate || 1))) % 2, k = u < 1 ? u : 2 - u; t = ic.from + k * k * (3 - 2 * k) * span; }
+    this._ovr = null;
+    for (const o of this._slots.values()) if (o && o !== s) { o.wU = o.wL = 0; o.tU = o.tL = 0; }
+    this._arm(s, true);
+    s.wU = s.wL = 1; s.tU = s.tL = 1;
+    this._setRate(s, 1);
+    this._setTime(s, s.dur > 0 ? ((t % s.dur) + s.dur) % s.dur : 0);
+    this._mode = "ext"; this._ext = "idle";
+    this._apply();
+    this.mixer.update(0);
+    this._closeFists();
+    this._standLift = this._fitGround();
+    this._lift = this._standLift;
+    this.model.position.y = this._lift;
+    this.currentName = "idle";
+    this.model.updateMatrixWorld(true);
+    return true;
+  }
+
+  /**
+   * THE SHIELD AT HIS SIDE (showcase only: `shieldRest = true`). Every relaxed
+   * idle of the sword-and-shield set carries the left forearm across the
+   * chest, and a scutum on that forearm covered the man from helmet to knees
+   * for half of every cycle on the armoury, smith and training screens
+   * (critic, 2026-12-01). Between bouts he carries it the way a man at ease
+   * does: upper arm down, forearm forward, the board upright at his left side,
+   * its face out. Eased in and out (a drill that uses the shield takes it
+   * back); never in a bout (the sim mode drives him there).
+   */
+  _shieldAtSide(dt) {
+    if (!this.kit.shield) { this._srW = 0; return; }
+    // (a spearman's left fist leaves the shaft for it: update() skips _secondHand then)
+    const want = this.shieldRest && this.kit.shield && this._mode !== "sim" && !this._ovr ? 1 : 0;
+    this._srW = (this._srW || 0) + (want - (this._srW || 0)) * Math.min(1, dt * 5);
+    if (this._srW < 0.01) { this._srW = want ? this._srW : 0; return; }
+    const up = this.bones.get("mixamorigLeftArm"), fo = this.bones.get("mixamorigLeftForeArm"), ha = this.bones.get("mixamorigLeftHand");
+    if (!up || !fo || !ha) return;
+    this._fresh();
+    const w = this._srW, f = this.visualFacing;
+    const L = _sb.set(Math.cos(f), 0, -Math.sin(f));            // his left
+    const F = _sc.set(Math.sin(f), 0, Math.cos(f));             // his front
+    const S = _sa.setFromMatrixPosition(up.matrixWorld);
+    const s = this.height / 1.8;
+    const target = _sd.copy(S).addScaledVector(L, 0.11 * s).addScaledVector(F, 0.2 * s);
+    target.y -= 0.34 * s;
+    ik2(up, fo, ha, target, w);
+    fo.updateMatrixWorld(true);
+    // roll the forearm about its own line: the board's face (holder +Z) out to his left
+    const A = _se.setFromMatrixPosition(fo.matrixWorld), H = _v.setFromMatrixPosition(ha.matrixWorld);
+    const ax = H.sub(A).normalize();
+    const holder = this.kit.shield.holder;
+    holder.updateWorldMatrix(true, false);
+    const cur = new THREE.Vector3().setFromMatrixColumn(holder.matrixWorld, 2);
+    cur.addScaledVector(ax, -cur.dot(ax));
+    const wantV = L.clone().addScaledVector(ax, -L.dot(ax));
+    if (cur.lengthSq() > 1e-6 && wantV.lengthSq() > 1e-6) {
+      cur.normalize(); wantV.normalize();
+      const ang = Math.atan2(new THREE.Vector3().crossVectors(cur, wantV).dot(ax), cur.dot(wantV));
+      rotBoneWorld(fo, _sq.setFromAxisAngle(ax, ang * w));
+    }
+    this._mw = false;
+  }
+
+  /**
+   * THE BLADE LOWERED (showcase only: `bladeRest = true`). The relaxed idle
+   * holds the sword up by his head: from the armoury's lens the blade crossed
+   * his face or the helmet's visor and crest for part of every cycle (critic).
+   * Between bouts he holds it low at his right side, the point forward and
+   * down. One-handed blades only (a spear or trident keeps its own stance).
+   */
+  _bladeAtSide(dt) {
+    const k = this.kit.weapon;
+    const ok = this.bladeRest && k && !k.long && this._mode !== "sim" && !this._ovr;
+    this._brW = (this._brW || 0) + ((ok ? 1 : 0) - (this._brW || 0)) * Math.min(1, dt * 5);
+    if (this._brW < 0.01) { this._brW = ok ? this._brW : 0; return; }
+    const up = this.bones.get("mixamorigRightArm"), fo = this.bones.get("mixamorigRightForeArm"), ha = this.bones.get("mixamorigRightHand");
+    if (!up || !fo || !ha || !k) return;
+    this._fresh();
+    const w = this._brW, f = this.visualFacing;
+    const R = _sb.set(-Math.cos(f), 0, Math.sin(f));           // his right
+    const F = _sc.set(Math.sin(f), 0, Math.cos(f));
+    const S = _sa.setFromMatrixPosition(up.matrixWorld);
+    const s = this.height / 1.8;
+    const target = _sd.copy(S).addScaledVector(R, 0.1 * s).addScaledVector(F, 0.2 * s);
+    target.y -= 0.43 * s;
+    ik2(up, fo, ha, target, w);
+    // the blade (weapon holder +Y) forward and down, a little out
+    k.holder.updateWorldMatrix(true, false);
+    const cur = new THREE.Vector3().setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+    const want = new THREE.Vector3().copy(F).multiplyScalar(0.8).addScaledVector(R, 0.22);
+    want.y = -0.55; want.normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(cur, want);
+    if (w < 0.999) q.slerp(_IDQ, 1 - w);
+    rotBoneWorld(ha, q);
+    this._mw = false;
+  }
+
+  /**
+   * HE LOOKS AT YOU (showcase only: `lookAt` = a world point, the lens). The
+   * relaxed idle glances away over his left shoulder; between bouts his head
+   * turns toward the lens instead (neck 40 %, head 60 %, at most 55 deg, yaw
+   * only), eased.
+   */
+  _lookAtLens(dt) {
+    const want = this.lookAt && this._mode !== "sim" && !this._ovr ? 1 : 0;
+    this._lkW = (this._lkW || 0) + (want - (this._lkW || 0)) * Math.min(1, dt * 3);
+    if (this._lkW < 0.01 || !this.lookAt) { if (!want) this._lkW = 0; return; }
+    const head = this.bones.get("mixamorigHead"), neck = this.bones.get("mixamorigNeck");
+    const bw = this.lib.bindWorld.get("mixamorigHead");
+    if (!head || !neck || !bw) return;
+    this._fresh();
+    // the face's forward in the world: the head's turn since its bind frame, applied to +Z
+    const qb = (this._headBindQ || (this._headBindQ = new THREE.Quaternion().setFromRotationMatrix(bw).invert()));
+    const qw = head.getWorldQuaternion(new THREE.Quaternion());
+    const face = new THREE.Vector3(0, 0, 1).applyQuaternion(qw.multiply(qb));
+    const H = new THREE.Vector3().setFromMatrixPosition(head.matrixWorld);
+    const to = new THREE.Vector3().copy(this.lookAt).sub(H);
+    const a0 = Math.atan2(face.x, face.z), a1 = Math.atan2(to.x, to.z);
+    const yaw = clamp(angleDelta(a0, a1), -0.96, 0.96) * this._lkW;
+    if (Math.abs(yaw) < 0.002) return;
+    rotBoneWorld(neck, _sq.setFromAxisAngle(_UP, yaw * 0.4));
+    rotBoneWorld(head, _sq.setFromAxisAngle(_UP, yaw * 0.6));
+    this._mw = false;
+  }
+
+  /** Clip time of the relaxed idle (for standEasy on the man that replaces this one). */
+  idleTime() {
+    const n = (this.idleClip && this.idleClip.name) || this.set.slot.idle || this.set.slot.guard_idle;
+    const s = n && this._slots.get(n);
+    return s ? s.U.time : 0;
+  }
+
+  /**
+   * A drill for the training yard: "cut" (one real blow of his class, played
+   * at its own speed, no foe) or "block" (the guard taking a blow). Returns
+   * the seconds it lasts, 0 when this class has no such clip.
+   */
+  drill(kind = "cut") {
+    if (this.dead || (this._ovr && this._ovr.kind === "drill")) return 0;
+    const s = this.set.slot;
+    let name = null;
+    if (kind === "block") name = s.guard_hit || s.guard_hold || null;
+    else {
+      const at = this.set.attacks;
+      let spec = at.right || at.high || at.left || at.thrust || null;
+      if (spec && spec.chain) spec = spec.chain[0];
+      name = spec ? spec.name : null;
+    }
+    if (!name) return 0;
+    const ok = this._start({ kind: "drill", name, parts: "UL", rate: 1, fadeIn: 0.25, fadeOut: 0.45 });
+    return ok ? this._dur(name) : 0;
   }
 
   // -- clip slots ------------------------------------------------------------
@@ -2031,6 +2254,9 @@ export class CastActor {
     if (!this.dead) {
       if (this._pin) this._armPin(dt);
       this._post(dt);
+      if (this.shieldRest || this._srW) this._shieldAtSide(dt);
+      if (this.bladeRest || this._brW) this._bladeAtSide(dt);
+      if (this.lookAt || this._lkW) this._lookAtLens(dt);
       if (this._twoHand && this.cls === "trident_net") this._polearmGuard(dt);
       // (the spear keeps its spearman's line with the front hand on it too;
       // the trident has its own guard above)
@@ -2045,7 +2271,9 @@ export class CastActor {
       this._contact(dt);
       this._kitGround();
     }
-    if (this._twoHand) this._secondHand(dt);
+    // (the showcase spearman with a shield carries it at his side: his left
+    // fist is not on the shaft, or the board rides up over his face)
+    if (this._twoHand && !(this.shieldRest && this.kit.shield && this._mode !== "sim")) this._secondHand(dt);
     if (this.kit.net) this._netHang();
     this._netDrape(dt);
     if (this._helmFall) this._helmetOff(dt);
@@ -2200,15 +2428,23 @@ export class CastActor {
 
     // idle / turn-in-place
     const guarding = this._blocking && slot.guard_hold;
+    const ic = this._mode !== "sim" && this.idleClip && this._slot(this.idleClip.name) ? this.idleClip : null;
     const idleName = guarding ? slot.guard_hold
-      : (this._mode === "sim" ? (this._engaged ? slot.guard_idle : (slot.idle || slot.guard_idle)) : (slot.idle || slot.guard_idle));
+      : (this._mode === "sim" ? (this._engaged ? slot.guard_idle : (slot.idle || slot.guard_idle)) : (ic ? ic.name : (slot.idle || slot.guard_idle)));
     let turnW = 0, turn = null;
     const yr = this._yawRate;
     if (m < 0.6 && Math.abs(yr) > 0.5 && !this.dead) {
       turn = this._turn[yr > 0 ? "turn_left" : "turn_right"];
       if (turn) turnW = clamp((Math.abs(yr) - 0.5) / 1.2, 0, 1);
     }
-    add(idleName, (1 - m) * (1 - turnW));
+    const idleSlot = add(idleName, (1 - m) * (1 - turnW));
+    if (ic && idleSlot && idleName === ic.name && ic.to > ic.from) {
+      // the showcase's held stance: a short window of the clip, played to and
+      // fro with eased turns (the breath and the weight, never the look round)
+      ic.t = (ic.t || 0) + dt;
+      const span = ic.to - ic.from, u = (ic.t / (span / (ic.rate || 1))) % 2, k = u < 1 ? u : 2 - u;
+      this._setRate(idleSlot, 0); this._setTime(idleSlot, ic.from + k * k * (3 - 2 * k) * span);
+    }
     if (turn && turnW > 0) {
       const ts = add(turn.name, (1 - m) * turnW);
       if (ts) {
@@ -3287,7 +3523,7 @@ export function spawnCastActor(fighter) {
       CAST.fallbacks.push({ id: fighter.id, why: `body ${slug} not loaded, using ${alt[0]}` });
       slug = alt[0]; lib = alt[1];
     }
-    if (fighter.armaturaId && fighter.armaturaId !== slug && !CAST.oldPath.some((x) => x.armatura === fighter.armaturaId)) {
+    if (fighter.armaturaId && fighter.armaturaId !== slug && !playerOwnBody(fighter) && !CAST.oldPath.some((x) => x.armatura === fighter.armaturaId)) {
       CAST.oldPath.push({ armatura: fighter.armaturaId, uses: `cast body '${slug}'`, why: "no body of its own in assets/cast" });
     }
     let cls = castClassFor(fighter), set = classSet(cls);
@@ -3304,6 +3540,40 @@ export function spawnCastActor(fighter) {
   } catch (e) {
     CAST.errors.push(`spawn ${fighter.id}: ${e && e.message}`);
     console.warn(`[cast] could not build '${fighter.id}' — old cast used:`, e);
+    return null;
+  }
+}
+
+/**
+ * THE SHOWCASE MAN (title, ludus, armoury — view/showcase.js): the player's
+ * own body, clips and kit exactly as spawnCastActor would put him on the sand
+ * for a bout — same body choice (slugFor: PLAYER_BODY with his own armour,
+ * view/armour.js), same weapon class (castClassFor), same kit plan (kitPlan
+ * with isPlayer, so the player's oxblood scutum), same helmet rule (only with
+ * a galea; playerHelmet) — but not a bout fighter (live: false). The
+ * showcase sets his between-bouts pose layers (shieldRest, bladeRest, lookAt). `spec` has the shape
+ * { armaturaId, weaponId, shieldId, armour[] }. Resolves to null (and says why
+ * in CAST.errors) when the cast cannot be loaded; the caller keeps the old
+ * showcase then.
+ */
+export async function buildShowcaseActor(spec, { name = "showcase", clips = [] } = {}) {
+  if (!castIsNew() || !spec) return null;
+  const f = { id: name, isPlayer: true, armour: [], ...spec };
+  try {
+    await ensureCastSpecs([f]);
+    // extra clips the showcase plays (its held stance), from the same manifest
+    await Promise.all(clips.filter((n) => has(n)).map((n) => loadClip(n)));
+    const lib = LIBS.get(slugFor(f));
+    if (!lib || lib.then) throw new Error(`no body for ${slugFor(f)}`);
+    const set = classSet(castClassFor(f));
+    if (!set.slot.guard_idle || !RAW.get(set.slot.guard_idle)) throw new Error(`no clips for ${set.cls}`);
+    const actor = new CastActor(lib, set, { name, fighter: null, live: false });
+    equip(actor, f);
+    actor.spec = f;
+    return actor;
+  } catch (e) {
+    CAST.errors.push(`showcase: ${e && e.message}`);
+    console.warn("[cast] showcase fighter could not be built:", e && e.message);
     return null;
   }
 }
