@@ -55,6 +55,16 @@ etc." and "in the ARMORY the character is still SEVERELY deformed. make sure you
 character improvement screens, smith, training, EVERYTHING". Cause of the second: the showcase fighter
 outside bouts (title, ludus, armoury/smith/training) was still the OLD cast (before-picture:
 deliverables/colosseum-proof/armoury_BEFORE_live_v67.jpg).
+**LIVE: v69** (commit `e4d7ccaa7`, deployed 2026-12-01, 6 files) = v68 + the owner's two fixes, view only:
+SPACE is a real roll (`roll_fwd`, drawn along the clip's own travel so the feet do not skid) and the
+opening shot shows both sides entering, centred above the intro card, then glides to the fight camera.
+Old rules untouched. Verified on the live URL: index serves `boot.js?v=69`, live cast.js / bout.js equal the
+tested copy (md5), cold boot no exceptions, first-bout opening photographed (both men on screen above the
+card), v1 with the rig bot to VICTORIA with no exceptions. Not re-timed on Intel (machine busy; view-only
+change). Open: men small in the first ~1.5 s (wide establishing shot); phone joust rider behind the HUD
+for ~0.1 s; a whip turn at the start of a back roll; scutum edge dips 8 cm for a few frames. Result file
+`_spec/lane_results/hotfix_roll_entry_camera_2026-12-01.json` (has `notes_for_porting`).
+(v68 below is what v69 was built on.)
 **LIVE: v68** (commit `182e6d3f1`, deployed 2026-12-01 from a clean export of that commit, 73 files).
 What v68 adds to v67: the new interface on EVERY screen (title, ludus hub, bout card, settings, credits,
 pause, intro card, duel / group / hunt HUD, result screens, armoury, blacksmith, training ground) on one
