@@ -12,11 +12,18 @@
 // Everything composites over the live arena, so the Colosseum is always behind
 // the menu rather than a flat background — which costs nothing, because the
 // scene is already being rendered.
+//
+// Drawn in the theme's language (ui/theme.js): bronze-and-leather panels,
+// bronze plaque buttons, marble rank tablets, the type emblems and busts
+// rendered from the game's own models. Every screen moves focus with the arrow
+// keys / d-pad and presses with Enter / A; Esc / B goes back. The visible text
+// of every button the rig clicks is unchanged ("Continue", "Begin", "Enter the
+// Arena", bout names, "Fight It Again", "Return to the Ludus", "Resume", ...).
 
-const GOLD = "#d8ad4e";
-const STONE = "#c9b891";
-const DIM = "#9c8760";
-const FAINT = "#6f6047";
+import { ensureTheme, navigable, focusFirst, playerBustUrl, emblem, esc, floorText, pips } from "./theme.js";
+import { icon } from "./icons.js";
+import { CHAMPIONS } from "../data/roster.js";
+import { RANKS } from "../sim/inventory.js";
 
 export const SCREEN = {
   TITLE: "title", HUB: "hub", MATCHES: "matches",
@@ -24,13 +31,59 @@ export const SCREEN = {
   PAUSE: "pause", NONE: "none",
 };
 
-const css = {
-  panel: `background:rgba(10,7,4,.90);border:1px solid rgba(216,173,78,.30);`,
-  btn: `display:block;width:100%;text-align:left;background:rgba(24,17,10,.72);
-        border:1px solid rgba(216,173,78,.28);color:${STONE};padding:13px 17px;margin-bottom:9px;
-        font-family:inherit;font-size:15px;letter-spacing:1px;cursor:pointer;transition:all .13s`,
-  btnHover: `background:rgba(58,42,20,.9);border-color:${GOLD};color:${GOLD}`,
+const MENU_CSS = String.raw`
+.cl-vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.cl-toggle{display:flex;align-items:center;gap:calc(var(--u)*.8);width:100%;min-height:max(40px,calc(var(--u)*2.6));padding:0;margin:calc(var(--u)*.25) 0;background:none;border:0;
+  color:var(--stone);font-family:var(--f-body);font-size:calc(var(--u)*1.1);text-align:left;cursor:pointer;outline:none}
+.cl-toggle .lab{width:calc(var(--u)*8);flex:none}
+.cl-toggle .sw{position:relative;width:calc(var(--u)*4.2);height:calc(var(--u)*2.1);flex:none;border-style:solid;border-width:3px;border-image:var(--cl-chan) 8 fill / 3px stretch;border-radius:2px}
+.cl-toggle .sw i{position:absolute;top:1px;left:1px;width:calc(var(--u)*1.6);height:calc(100% - 2px);border-radius:2px;transition:transform .15s;
+  background:linear-gradient(180deg,#e9c272,#a8722e 60%,#6a4214);box-shadow:inset 0 1px 0 rgba(255,240,200,.7),0 1px 2px rgba(0,0,0,.7)}
+.cl-toggle.is-on .sw i{transform:translateX(calc(var(--u)*2.1))}
+.cl-toggle .st{font-family:var(--f-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:calc(var(--u)*1);color:var(--gold)}
+.cl-toggle .ds{flex:1;font-style:italic;color:var(--dim);font-size:calc(var(--u)*.98)}
+.cl-toggle:hover .lab{color:var(--marble)}
+.cl-kb .cl-toggle:focus .sw{box-shadow:0 0 0 2px var(--gold)}
+.cl-hubgold{display:flex;flex-direction:column;align-items:flex-end;gap:.2em}
+.cl-hubgold .cl-coin{font-size:calc(var(--u)*2.2)}
+.cl-hubgold small{font-size:calc(var(--u)*.95);color:var(--faint);font-family:var(--f-cap);letter-spacing:.24em;font-weight:700}
+.cl-hubname{font-family:var(--f-cap);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:calc(var(--u)*1.55);color:var(--marble);display:flex;align-items:center;gap:.5em}
+.cl-hubname .cl-emb{width:1.2em;height:1.2em}
+.cl-hubrank{font-size:calc(var(--u)*1.15);color:var(--gold);font-family:var(--f-cap);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+.cl-hubrank span{color:var(--dim);font-family:var(--f-body);font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
+.cl-keyhint{font-size:calc(var(--u)*1.0);color:rgba(239,230,210,.75);text-shadow:0 1px 3px #000;margin-top:calc(var(--u)*1.3);display:flex;gap:1.2em;align-items:center;justify-content:center}
+html.ffg-touch .cl-keyhint{display:none}
+.cl-titlegrid{display:flex;flex-direction:column;align-items:center}
+@media (max-height: 560px){
+  .cl-title-wrap{justify-content:flex-start;padding-top:calc(var(--u)*.4)}
+  /* the four title choices as a 2 x 2 block, so Credits is never below the fold */
+  .cl-title-menu{display:flex;flex-wrap:wrap;gap:6px;width:min(calc(var(--u)*50),calc(100vw - 330px))}
+  .cl-title-menu .cl-btn{flex:1 1 0;min-width:0;min-height:48px;margin:0}
+  .cl-title-menu .cl-btn--accent{flex-basis:100%}
+  .cl-title-menu .cl-btn:not(.cl-btn--accent) .cl-sub{display:none}
+  .cl-toggle .ds{display:none}
+  .cl-hubtop .cl-medal{width:calc(var(--u)*5);height:calc(var(--u)*5)}
+  .cl-hubtop .cl-sub{display:none}
+}
+`;
+
+let _css = false;
+function ensureCss() {
+  if (_css) return;
+  _css = true;
+  ensureTheme();
+  const st = document.createElement("style");
+  st.id = "cl-menu-css";
+  st.textContent = floorText(MENU_CSS);
+  document.head.appendChild(st);
+}
+
+const TYPE_LABEL = {
+  single: "Single combat", venatio: "Venatio", duo: "Gregatim · in pairs", team: "Team combat",
+  catervarii: "Catervarii · all against all", champion: "Champion", joust: "The tilt", survival: "Survival",
+  handicap: "Handicap", pons: "The bridge", paegniarius: "Training bout", tertiarius: "Tertiarius", spectacle: "Spectacle",
 };
+const RANK_ORDER = ["tiro", "gregarius", "veteranus", "primus", "champion", "legend"];
 
 export class Menu {
   /**
@@ -38,6 +91,7 @@ export class Menu {
    * @param {object} deps { inventory, audio, ladder, hooks }
    */
   constructor(root, { inventory, audio, ladder, hooks = {} } = {}) {
+    ensureCss();
     this.root = root;
     this.inv = inventory;
     this.audio = audio;
@@ -48,45 +102,71 @@ export class Menu {
 
     this.el = document.createElement("div");
     this.el.id = "menu";
-    this.el.style.cssText = `position:absolute;inset:0;display:none;pointer-events:auto;z-index:50;
-      font-family:Georgia,'Times New Roman',serif;color:${STONE};overflow-y:auto`;
+    this.el.className = "cl-root";
+    this.el.style.display = "none";
     root.appendChild(this.el);
+
+    navigable(this.el, {
+      isOpen: () => this.screen !== SCREEN.NONE && this.el.style.display !== "none",
+      onBack: () => this._back(),
+    });
+  }
+
+  /** Esc / pad B. Returns true when the menu handled it (the key stops here). */
+  _back() {
+    const s = this.screen;
+    if (s === SCREEN.SETTINGS || s === SCREEN.CREDITS || s === SCREEN.MATCHES) {
+      const b = [...this.el.querySelectorAll("button")].find((x) => x.dataset.back);
+      if (b) b.click();
+      return true;
+    }
+    // the title and the verdict have no "back": Esc must not blank the screen
+    if (s === SCREEN.TITLE || s === SCREEN.RESULTS) return true;
+    return false;      // hub / pause: boot.js owns those (hide hub, resume)
   }
 
   // -- helpers -------------------------------------------------------------
 
-  _btn(label, sub, onClick, { disabled = false, accent = false } = {}) {
+  _sound(cue, gain) { if (this.audio) this.audio.play(cue, { gain }); }
+
+  /** A bronze plaque button. `label` is the visible text the rig clicks. */
+  _btn(label, sub, onClick, { disabled = false, accent = false, ico = null, cls = "", back = false } = {}) {
     const b = document.createElement("button");
-    b.style.cssText = css.btn + (disabled ? "opacity:.4;cursor:not-allowed;" : "") +
-      (accent ? `border-color:${GOLD};background:rgba(58,42,20,.75);` : "");
-    b.innerHTML = `<span style="color:${disabled ? FAINT : accent ? GOLD : STONE}">${label}</span>` +
-      (sub ? `<div style="font-size:11.5px;color:${FAINT};margin-top:3px;letter-spacing:0;font-style:italic">${sub}</div>` : "");
+    b.type = "button";
+    b.className = `cl-btn ${accent ? "cl-btn--accent" : ""} ${cls}`;
+    if (disabled) b.disabled = true;
+    if (back) b.dataset.back = "1";
+    b.innerHTML = `${ico ? icon(ico) : ""}<span class="cl-btxt"><span class="cl-lab">${esc(label)}</span>${sub ? `<span class="cl-sub">${esc(sub)}</span>` : ""}</span>`;
     if (!disabled) {
-      b.onmouseenter = () => { b.style.cssText = css.btn + css.btnHover; if (this.audio) this.audio.play("click", { gain: 0.25 }); };
-      b.onmouseleave = () => { b.style.cssText = css.btn + (accent ? `border-color:${GOLD};background:rgba(58,42,20,.75);` : ""); };
-      b.onclick = () => { if (this.audio) this.audio.play("confirm", { gain: 0.5 }); onClick(); };
+      b.onmouseenter = () => this._sound("click", 0.25);
+      b.onfocus = () => { if (document.documentElement.classList.contains("cl-kb")) this._sound("click", 0.18); };
+      b.onclick = () => { this._sound("confirm", 0.5); onClick(b); };
     }
     return b;
   }
 
-  _shell(title, sub, bodyEl, { back = null } = {}) {
+  /** The framed card every inner screen uses. */
+  _shell(title, sub, bodyEl, { back = null, wide = false, backLabel = "Back" } = {}) {
     this.el.innerHTML = "";
     const wrap = document.createElement("div");
-    wrap.style.cssText = `min-height:100%;display:flex;align-items:center;justify-content:center;
-      background:linear-gradient(90deg,rgba(8,5,3,.93),rgba(8,5,3,.55) 30%,rgba(8,5,3,.55) 70%,rgba(8,5,3,.93));`;
+    wrap.className = "cl-screen cl-shade";
     const card = document.createElement("div");
-    card.style.cssText = `${css.panel}width:min(720px,92vw);padding:30px 34px;margin:40px 0`;
-    card.innerHTML = `
-      <div style="font-size:11px;letter-spacing:6px;color:${FAINT}">${sub || ""}</div>
-      <div style="font-size:31px;color:${GOLD};margin:3px 0 20px;letter-spacing:2px">${title}</div>`;
-    card.appendChild(bodyEl);
+    card.className = `cl-panel cl-card ${wide ? "cl-card--wide" : ""}`;
+    const head = document.createElement("div");
+    head.className = "cl-head";
+    head.innerHTML = `<div class="cl-kicker">${esc(sub || "")}</div><div class="cl-h cl-gilt">${esc(title)}</div><div class="cl-rule">${icon("laurel")}</div>`;
+    card.appendChild(head);
+    const body = document.createElement("div");
+    body.className = "cl-body cl-scroll";
+    body.appendChild(bodyEl);
+    card.appendChild(body);
     if (back) {
-      const b = this._btn("← Back", "", back);
-      b.style.marginTop = "16px";
+      const b = this._btn(backLabel, "", back, { ico: "exit", cls: "cl-back cl-btn--small", back: true });
       card.appendChild(b);
     }
     wrap.appendChild(card);
     this.el.appendChild(wrap);
+    focusFirst(card);
   }
 
   show(screen) {
@@ -101,7 +181,7 @@ export class Menu {
     // change, so the click that opens or closes a menu never reaches the
     // fighter (audit fix 5).
     if (this.hooks.onScreen) this.hooks.onScreen(screen);
-    if (screen === SCREEN.NONE) return;
+    if (screen === SCREEN.NONE) { this.el.innerHTML = ""; return; }
     ({
       [SCREEN.TITLE]: () => this._title(),
       [SCREEN.HUB]: () => this._hub(),
@@ -120,26 +200,30 @@ export class Menu {
    * Forfeit is TWO clicks — the first arms it, the second confirms — because
    * this button ends a live bout and records a real loss. It routes through
    * hooks.onForfeit -> match._decide(false), the same verdict path a defeat
-   * takes, so the loss, the purse, and gear wear are all recorded. ESC used to
-   * silently destroy the match with none of that: a free rewind of any losing
-   * fight.
+   * takes, so the loss, the purse, and gear wear are all recorded.
    */
   _pause() {
     const body = document.createElement("div");
     body.appendChild(this._btn("Resume", "Back to the sand", () => {
       if (this.hooks.onResume) this.hooks.onResume();
-    }, { accent: true }));
-    body.appendChild(this._btn("Settings", "Audio, graphics, controls", () => this.show(SCREEN.SETTINGS)));
+    }, { accent: true, ico: "swords" }));
+    body.appendChild(this._btn("Settings", "Audio, graphics, camera, controls", () => this.show(SCREEN.SETTINGS), { ico: "wheel" }));
     const forfeit = this._btn("Forfeit the Bout", "Submit to the editor — counts as a loss", () => {
       if (!forfeit.dataset.armed) {
         forfeit.dataset.armed = "1";
-        forfeit.querySelector("div").textContent = "Confirm — lay down your arms";
+        forfeit.querySelector(".cl-sub").textContent = "Confirm — lay down your arms";
+        forfeit.classList.add("cl-btn--accent");
         return;
       }
       if (this.hooks.onForfeit) this.hooks.onForfeit();
-    });
+    }, { ico: "thumb_down" });
     body.appendChild(forfeit);
-    this._shell("Paused", "THE CROWD WAITS", body);
+    const keys = document.createElement("div");
+    keys.className = "cl-keyhint";
+    keys.innerHTML = `<span><span class="cl-key">Esc</span> resume</span><span><span class="cl-key">↑</span><span class="cl-key">↓</span> choose</span><span><span class="cl-key">Enter</span> select</span>`;
+    body.appendChild(keys);
+    this._shell("Paused", "The crowd waits", body);
+    this.el.querySelector(".cl-card").style.width = "min(calc(var(--u)*38),92vw)";
   }
 
   hide() { this.show(SCREEN.NONE); }
@@ -149,36 +233,47 @@ export class Menu {
   _title() {
     this.el.innerHTML = "";
     const wrap = document.createElement("div");
-    wrap.style.cssText = `min-height:100%;display:flex;flex-direction:column;align-items:center;
-      justify-content:center;background:radial-gradient(ellipse at 50% 45%,rgba(10,7,4,.55),rgba(6,4,2,.94) 75%)`;
+    wrap.className = "cl-title-wrap";
     wrap.innerHTML = `
-      <div style="font-size:74px;font-weight:900;letter-spacing:9px;margin-top:6px;
-        background:linear-gradient(180deg,#ffeec4,${GOLD} 52%,#a8471f);-webkit-background-clip:text;
-        background-clip:text;color:transparent">COLOSSEUM</div>
-      <div style="font-size:17px;letter-spacing:11px;color:#c9a86e;margin-top:2px">SANDS OF GLORY</div>
-      <div style="width:340px;height:1px;background:linear-gradient(90deg,transparent,${GOLD},transparent);margin:26px 0 28px"></div>`;
+      <div class="cl-title-plate">
+        <div class="cl-logo cl-gilt">Colosseum</div>
+        <div class="cl-logo-sub"><span>Sands of Glory</span></div>
+      </div>
+      <div class="cl-rule cl-title-rule">${icon("laurel")}</div>`;
     const menu = document.createElement("div");
-    menu.style.cssText = "width:min(360px,86vw)";
+    menu.className = "cl-title-menu";
 
     const hasSave = this.inv.matchesPlayed > 0 || this.inv.gold !== 150;
     if (hasSave) {
       menu.appendChild(this._btn("Continue",
         `${this.inv.rank().name} · ${this.inv.wins}W ${this.inv.losses}L · ${this.inv.gold} aurei`,
-        () => this.show(SCREEN.HUB), { accent: true }));
+        () => this.show(SCREEN.HUB), { accent: true, ico: "arch" }));
     }
-    menu.appendChild(this._btn(hasSave ? "New Career" : "Begin",
+    const nb = this._btn(hasSave ? "New Career" : "Begin",
       hasSave ? "Abandons the fighter you have now" : "Bought, named, and thrown onto the sand",
       () => {
-        if (hasSave && !window.confirm("Abandon your current gladiator? This cannot be undone.")) return;
+        // Two presses, in the game's own language — no browser dialog.
+        if (hasSave && !nb.dataset.armed) {
+          nb.dataset.armed = "1";
+          nb.querySelector(".cl-sub").textContent = "Press again: your gladiator is lost for good";
+          nb.classList.add("cl-btn--accent");
+          return;
+        }
         this.inv.reset();
         this.inv.save();
         if (this.hooks.onNewCareer) this.hooks.onNewCareer();
         this.show(SCREEN.HUB);
-      }, { accent: !hasSave }));
-    menu.appendChild(this._btn("Settings", "Audio, graphics, controls", () => this.show(SCREEN.SETTINGS)));
-    menu.appendChild(this._btn("Credits", "", () => this.show(SCREEN.CREDITS)));
+      }, { accent: !hasSave, ico: hasSave ? "helmet" : "arch" });
+    menu.appendChild(nb);
+    menu.appendChild(this._btn("Settings", "Audio, graphics, camera, controls", () => this.show(SCREEN.SETTINGS), { ico: "wheel" }));
+    menu.appendChild(this._btn("Credits", "Who made what", () => this.show(SCREEN.CREDITS), { ico: "laurel" }));
     wrap.appendChild(menu);
+    const keys = document.createElement("div");
+    keys.className = "cl-keyhint";
+    keys.innerHTML = `<span><span class="cl-key">↑</span><span class="cl-key">↓</span> choose</span><span><span class="cl-key">Enter</span> select</span>`;
+    wrap.appendChild(keys);
     this.el.appendChild(wrap);
+    focusFirst(menu);
   }
 
   _hub() {
@@ -186,324 +281,361 @@ export class Menu {
     const rank = inv.rank();
     const mob = inv.mobility();
     const a = inv.attrs;
+    const arm = inv.matchedArmatura ? inv.matchedArmatura() : null;
+    const armId = arm ? arm.id : "murmillo";
+    const bare = !(inv.equipped && inv.equipped.helmet === "galea");
     const body = document.createElement("div");
 
-    const attrRow = (id, name) => {
+    const ATTR = [["strength", "Strength", "fist"], ["endurance", "Endurance", "stamina"], ["agility", "Agility", "wing"], ["skill", "Skill", "thrust"]];
+    const attrRow = ([id, name, ic]) => {
       const p = a.progress(id);
       const cap = a.cap(rank.id);
-      return `<div style="display:flex;align-items:center;gap:10px;margin-bottom:5px">
-        <span style="width:82px;color:${DIM};font-size:12px">${name}</span>
-        <span style="width:34px;color:${STONE};font-size:15px">${a.levels[id]}</span>
-        <div style="flex:1;height:5px;background:#1d150d;border:1px solid rgba(216,173,78,.2)">
-          <div style="height:100%;width:${(p.frac * 100).toFixed(0)}%;background:${GOLD}"></div></div>
-        <span style="width:44px;text-align:right;color:${FAINT};font-size:10.5px">cap ${cap}</span>
-      </div>`;
+      // one bronze cell per level up to this rank's ceiling, filled to the
+      // level he has; the next cell shows his training toward it
+      const lv = a.levels[id];
+      return `<div class="cl-attr">${icon(ic)}<div><b>${name}</b>
+        ${pips(lv, cap, lv >= cap ? 0 : p.frac, `${name} ${lv} of ${cap}`)}</div>
+        <div style="text-align:right"><span class="cl-lv">${lv}</span><span class="cl-cap"> / ${cap}</span></div></div>`;
     };
-
+    const tired = a.fatigue > 40;
     body.innerHTML = `
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
-        <div style="font-size:15px;color:${STONE}">${rank.name} — <span style="color:${DIM}">${rank.title}</span></div>
-        <div style="font-size:19px;color:${GOLD}">${inv.gold} aurei</div>
+      <div class="cl-hubtop">
+        <div class="cl-medal" style="--bust:url('${playerBustUrl(!bare)}')"></div>
+        <div style="min-width:0">
+          <div class="cl-hubname">${emblem(armId)}<span>${esc(inv.name || "Unnamed")}</span></div>
+          <div class="cl-hubrank">${esc(rank.name)} <span>— ${esc(rank.title)}${arm ? ` · fights as a ${esc(arm.name)}` : ""}</span></div>
+          <div class="cl-sub">${esc(rank.desc)}</div>
+          <div class="cl-statline">
+            <span>${icon("laurel")} ${inv.wins} won · ${inv.losses} lost</span>
+            <span>${icon("skull")} ${inv.kills} killed</span>
+            <span>${icon("weight")} ${mob.weight} kg</span>
+            <span>${icon("wing")} ${mob.moveSpeed} m/s</span>
+            <span style="color:${tired ? "#f08a6a" : "inherit"}">${icon("stamina")} fatigue ${Math.round(a.fatigue)}</span>
+          </div>
+        </div>
+        <div class="cl-hubgold"><span class="cl-coin">${icon("coin")}${inv.gold}</span><small>AUREI</small></div>
       </div>
-      <div style="font-size:12px;color:${FAINT};font-style:italic;margin-bottom:14px">${rank.desc}</div>
-      <div style="display:flex;gap:22px;font-size:12px;color:${DIM};margin-bottom:16px">
-        <span>${inv.wins}W · ${inv.losses}L</span><span>${inv.kills} kills</span>
-        <span>${mob.weight} kg · ${mob.moveSpeed} m/s</span>
-        <span style="color:${a.fatigue > 40 ? "#c46a2c" : DIM}">fatigue ${Math.round(a.fatigue)}</span>
-      </div>
-      <div style="padding:12px 0;border-top:1px solid rgba(216,173,78,.18);border-bottom:1px solid rgba(216,173,78,.18);margin-bottom:18px">
-        ${attrRow("strength", "Strength")}${attrRow("endurance", "Endurance")}
-        ${attrRow("agility", "Agility")}${attrRow("skill", "Skill")}
-      </div>`;
+      <div class="cl-h2 cl-hide-short">Attributes</div>
+      <div class="cl-attrs cl-hide-short">${ATTR.map(attrRow).join("")}</div>
+      <div class="cl-h2">Where now</div>`;
 
+    const dest = document.createElement("div");
+    dest.className = "cl-dest";
     const nextMatch = this.ladder.find((m) => !inv.completed[m.id] && this._rankOk(m) &&
       (!m.requires || !!inv.completed[m.requires]));
-    body.appendChild(this._btn("Enter the Arena",
+    dest.appendChild(this._btn("Enter the Arena",
       nextMatch ? `Next: ${nextMatch.name}` : "No bouts remain at your rank", () => this.show(SCREEN.MATCHES),
-      { accent: true, disabled: !nextMatch }));
-    body.appendChild(this._btn("Armoury", "Buy and equip arms and armour",
-      () => { this.hide(); if (this.hooks.onArmoury) this.hooks.onArmoury(); }));
-    body.appendChild(this._btn("Blacksmith", "Repair and reinforce what you own",
-      () => { this.hide(); if (this.hooks.onBlacksmith) this.hooks.onBlacksmith(); }));
-    body.appendChild(this._btn("Training Ground",
+      { accent: true, disabled: !nextMatch, ico: "arch" }));
+    dest.appendChild(this._btn("Armoury", "Buy and equip arms and armour",
+      () => { this.hide(); if (this.hooks.onArmoury) this.hooks.onArmoury(); }, { ico: "cuirass" }));
+    dest.appendChild(this._btn("Blacksmith", "Repair and reinforce",
+      () => { this.hide(); if (this.hooks.onBlacksmith) this.hooks.onBlacksmith(); }, { ico: "anvil" }));
+    dest.appendChild(this._btn("Training Ground",
       `${a.slots} session${a.slots === 1 ? "" : "s"} before your next bout`,
       () => { this.hide(); if (this.hooks.onTraining) this.hooks.onTraining(); },
-      { disabled: a.slots <= 0 }));
-    body.appendChild(this._btn("Settings", "", () => this.show(SCREEN.SETTINGS)));
-    body.appendChild(this._btn("Abandon the Ludus", "Return to the title screen",
-      () => this.show(SCREEN.TITLE)));
+      { disabled: a.slots <= 0, ico: "palus" }));
+    dest.appendChild(this._btn("Settings", "Audio, graphics, controls", () => this.show(SCREEN.SETTINGS), { ico: "wheel" }));
+    dest.appendChild(this._btn("Abandon the Ludus", "Return to the title screen",
+      () => this.show(SCREEN.TITLE), { ico: "exit" }));
+    body.appendChild(dest);
 
-    this._shell("The Ludus", "BETWEEN BOUTS", body);
+    this._shell("The Ludus", "Between bouts", body, { wide: true });
   }
 
   _rankOk(m) {
-    const order = ["tiro", "gregarius", "veteranus", "primus", "champion", "legend"];
-    return order.indexOf(m.rank) <= order.indexOf(this.inv.rank().id);
+    return RANK_ORDER.indexOf(m.rank) <= RANK_ORDER.indexOf(this.inv.rank().id);
+  }
+
+  /** The emblem for a bout: his armatura, the beast's paw, or crossed swords for a crowd. */
+  _boutEmblem(m) {
+    if (m.champion) {
+      const c = CHAMPIONS.find((x) => x.id === m.champion);
+      if (c && c.armatura) return emblem(c.armatura);
+    }
+    if (m.beasts && m.beasts.length) return icon("paw");
+    if (m.type === "joust") return emblem("eques");
+    const opp = m.opponents || [];
+    if (opp.length === 1) return emblem(opp[0].armatura);
+    return icon("swords");
   }
 
   _matches() {
     const body = document.createElement("div");
     const inv = this.inv;
-    let lastRank = null;
-    for (const m of this.ladder) {
-      // `requires` gates on BEATING a specific card (The Pit needs l3 won),
-      // on top of the rank gate.
-      const unlocked = this._rankOk(m) && (!m.requires || !!inv.completed[m.requires]);
-      const done = !!inv.completed[m.id];
-      if (m.rank !== lastRank) {
-        lastRank = m.rank;
-        const h = document.createElement("div");
-        h.style.cssText = `font-size:10px;letter-spacing:4px;color:${FAINT};margin:16px 0 8px`;
-        h.textContent = m.rank.toUpperCase();
-        body.appendChild(h);
+    // Rank headers in rank order (the ladder lists a few bouts out of order).
+    const byRank = new Map(RANK_ORDER.map((r) => [r, []]));
+    for (const m of this.ladder) (byRank.get(m.rank) || byRank.set(m.rank, []).get(m.rank)).push(m);
+    for (const [rid, list] of byRank) {
+      if (!list.length) continue;
+      const R = RANKS.find((x) => x.id === rid) || { name: rid, title: "" };
+      const reached = RANK_ORDER.indexOf(rid) <= RANK_ORDER.indexOf(inv.rank().id);
+      const h = document.createElement("div");
+      h.className = "cl-rank";
+      h.innerHTML = `${icon(reached ? "laurel" : "lock")}<b>${esc(R.name.toUpperCase())}</b><span>${esc(R.title)}${reached ? "" : ` — ${R.minWins} wins`}</span>`;
+      body.appendChild(h);
+      const grid = document.createElement("div");
+      grid.className = "cl-bouts";
+      for (const m of list) {
+        // `requires` gates on BEATING a specific card (The Pit needs l3 won),
+        // on top of the rank gate.
+        const unlocked = this._rankOk(m) && (!m.requires || !!inv.completed[m.requires]);
+        const done = !!inv.completed[m.id];
+        // Your history with this card — a rival remembered is a rival.
+        const rec = inv.records && inv.records[m.id];
+        let recTxt = rec && (rec.w + rec.l) > 0 ? `you ${rec.w}–${rec.l}` : "";
+        if (m.endless && inv.pitBest > 0) recTxt = `deepest: wave ${inv.pitBest}`;
+        // A bare "locked" tells the player nothing. Name the gate.
+        let lockTxt = "";
+        if (!unlocked) {
+          lockTxt = !this._rankOk(m)
+            ? `reach ${m.rank.charAt(0).toUpperCase() + m.rank.slice(1)}`
+            : `win ${(this.ladder.find((x) => x.id === m.requires) || {}).name || m.requires}`;
+        }
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = `cl-btn cl-bout ${unlocked && !done ? "" : ""}${!unlocked ? "is-off" : ""}`;
+        if (!unlocked) b.disabled = true;
+        b.innerHTML = `<span class="cl-roundel">${this._boutEmblem(m)}</span>
+          <span class="cl-btxt"><span class="cl-lab">${esc(m.name)}</span>
+            <span class="cl-meta"><span>${esc(TYPE_LABEL[m.type] || m.type)}</span><span class="cl-coin ${unlocked ? "" : "is-poor"}">${icon("coin")}${m.purse}</span>${recTxt ? `<span>${esc(recTxt)}</span>` : ""}${lockTxt ? `<span class="cl-why">${esc(lockTxt)}</span>` : ""}</span>
+          </span>
+          <span class="cl-state" title="${done ? "already won" : !unlocked ? "locked" : ""}">${done ? icon("laurel") : !unlocked ? icon("lock") : ""}</span>`;
+        if (unlocked) {
+          b.onmouseenter = () => this._sound("click", 0.25);
+          b.onclick = () => { this._sound("confirm", 0.5); this.hide(); if (this.hooks.onStartMatch) this.hooks.onStartMatch(m.id); };
+        }
+        grid.appendChild(b);
       }
-      // Your history with this card — a rival remembered is a rival.
-      const rec = inv.records && inv.records[m.id];
-      let recTxt = rec && (rec.w + rec.l) > 0 ? ` · you ${rec.w}–${rec.l}` : "";
-      if (m.endless && inv.pitBest > 0) recTxt = ` · deepest: wave ${inv.pitBest}`;
-      // A bare "locked" tells the player nothing. Name the gate: the rank to
-      // reach, or the bout to beat.
-      let lockTxt = "";
-      if (!unlocked) {
-        lockTxt = !this._rankOk(m)
-          ? ` · locked — reach ${m.rank.charAt(0).toUpperCase() + m.rank.slice(1)}`
-          : ` · locked — win ${(this.ladder.find((x) => x.id === m.requires) || {}).name || m.requires}`;
-      }
-      body.appendChild(this._btn(
-        `${done ? "✓ " : ""}${m.name}`,
-        `${m.type} · ${m.purse} aurei${recTxt}${done ? " · already won" : ""}${lockTxt}`,
-        () => { this.hide(); if (this.hooks.onStartMatch) this.hooks.onStartMatch(m.id); },
-        { disabled: !unlocked, accent: unlocked && !done }));
+      body.appendChild(grid);
     }
-    this._shell("The Card", "CHOOSE YOUR BOUT", body, { back: () => this.show(SCREEN.HUB) });
+    this._shell("The Card", "Choose your bout", body, { back: () => this.show(SCREEN.HUB), wide: true });
+    // land on the next bout to fight, not the first of the ladder
+    requestAnimationFrame(() => {
+      const next = [...this.el.querySelectorAll(".cl-bout:not([disabled])")].find((b) => !b.querySelector(".cl-state .cl-ico"));
+      if (next) { next.focus({ preventScroll: true }); next.scrollIntoView({ block: "nearest" }); }
+    });
   }
 
   _settings() {
     const body = document.createElement("div");
     const vols = this.audio ? this.audio.volumes : { master: 0.8, music: 0.5, sfx: 0.9, crowd: 0.7, voice: 0.85 };
+    const inp = this.hooks.getInput ? this.hooks.getInput() : null;
+    const grid = document.createElement("div");
+    grid.className = "cl-set";
+    const colA = document.createElement("div"), colB = document.createElement("div");
+    grid.appendChild(colA); grid.appendChild(colB);
+    body.appendChild(grid);
 
-    const slider = (bus, label) => {
+    const range = (label, { min, max, step = 1, value, fmt, onInput, onChange, aria }) => {
       const row = document.createElement("div");
-      row.style.cssText = "display:flex;align-items:center;gap:14px;margin-bottom:11px";
-      row.innerHTML = `<span style="width:92px;color:${DIM};font-size:13px">${label}</span>`;
+      row.className = "cl-field";
+      row.innerHTML = `<label>${esc(label)}</label>`;
       const s = document.createElement("input");
-      s.type = "range"; s.min = "0"; s.max = "100"; s.value = String(Math.round(vols[bus] * 100));
-      s.style.cssText = "flex:1;accent-color:" + GOLD;
+      s.type = "range"; s.min = String(min); s.max = String(max); s.step = String(step); s.value = String(value);
+      s.className = "cl-range";
+      s.setAttribute("aria-label", aria || label);
       const v = document.createElement("span");
-      v.style.cssText = `width:38px;text-align:right;color:${STONE};font-size:12px`;
-      v.textContent = `${s.value}%`;
-      s.oninput = () => {
-        v.textContent = `${s.value}%`;
-        if (this.audio) this.audio.setVolume(bus, s.value / 100);
-        this.inv.settings.volumes = this.audio ? { ...this.audio.volumes } : undefined;
-        this.inv.save();
-      };
-      // A slider you cannot hear is useless — preview on release.
-      s.onchange = () => { if (this.audio) this.audio.play(bus === "crowd" ? "confirm" : "click", { gain: 0.6 }); };
+      v.className = "val";
+      const paint = () => { s.style.setProperty("--p", `${((s.value - min) / (max - min)) * 100}%`); v.textContent = fmt(+s.value); };
+      paint();
+      s.oninput = () => { paint(); onInput(+s.value); };
+      if (onChange) s.onchange = () => onChange(+s.value);
       row.appendChild(s); row.appendChild(v);
       return row;
     };
-
-    body.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:10px">AUDIO</div>`;
-    for (const [bus, label] of [["master", "Master"], ["music", "Music"], ["sfx", "Effects"], ["crowd", "The Crowd"], ["voice", "Voices"]]) {
-      body.appendChild(slider(bus, label));
-    }
-
-    const q = document.createElement("div");
-    q.style.cssText = `margin-top:18px;padding-top:14px;border-top:1px solid rgba(216,173,78,.18)`;
-    q.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:10px">GRAPHICS</div>`;
-    const row = document.createElement("div");
-    row.style.cssText = "display:flex;gap:8px";
-    const current = (() => { try { return JSON.parse(localStorage.getItem("colosseum_quality") || '"high"'); } catch (e) { return "high"; } })();
-    for (const lvl of ["low", "medium", "high", "ultra"]) {
+    const seg = (label, opts, cur, onPick, prefix = "") => {
+      const row = document.createElement("div");
+      row.className = "cl-field";
+      row.innerHTML = `<span class="lab">${esc(label)}</span>`;
+      const g = document.createElement("div");
+      g.className = "cl-seg";
+      for (const [val, txt] of opts) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = val === cur ? "is-on" : "";
+        b.innerHTML = `${prefix ? `<span class="cl-vh">${esc(prefix)} </span>` : ""}${esc(txt)}`;
+        b.onclick = () => { this._sound("click", 0.4); onPick(val); };
+        g.appendChild(b);
+      }
+      row.appendChild(g);
+      return row;
+    };
+    const toggle = (label, on, stateTxt, desc, onFlip) => {
       const b = document.createElement("button");
-      const on = lvl === current;
-      b.style.cssText = `flex:1;padding:9px;background:${on ? "rgba(58,42,20,.9)" : "rgba(24,17,10,.7)"};
-        border:1px solid ${on ? GOLD : "rgba(216,173,78,.25)"};color:${on ? GOLD : STONE};
-        font-family:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;text-transform:uppercase`;
-      b.textContent = lvl;
-      b.onclick = () => {
-        try { localStorage.setItem("colosseum_quality", JSON.stringify(lvl)); } catch (e) { /* private mode */ }
-        if (this.hooks.onQuality) this.hooks.onQuality(lvl);
-        this.show(SCREEN.SETTINGS);
-      };
-      row.appendChild(b);
+      b.type = "button";
+      b.className = `cl-toggle ${on ? "is-on" : ""}`;
+      b.innerHTML = `<span class="lab">${esc(label)}</span><span class="sw"><i></i></span><span class="st">${esc(stateTxt)}</span><span class="ds">${esc(desc)}</span>`;
+      b.onclick = () => { this._sound("click", 0.4); onFlip(); };
+      return b;
+    };
+    const head = (col, txt, ic) => { const h = document.createElement("div"); h.className = "cl-h2"; h.innerHTML = `${icon(ic)}${esc(txt)}`; col.appendChild(h); };
+    const note = (col, txt) => { const n = document.createElement("div"); n.className = "cl-note"; n.textContent = txt; col.appendChild(n); };
+
+    // AUDIO
+    head(colA, "Audio", "horn");
+    for (const [bus, label] of [["master", "Master"], ["music", "Music"], ["sfx", "Effects"], ["crowd", "The Crowd"], ["voice", "Voices"]]) {
+      colA.appendChild(range(label, {
+        min: 0, max: 100, value: Math.round(vols[bus] * 100), fmt: (x) => `${x}%`,
+        onInput: (x) => {
+          if (this.audio) this.audio.setVolume(bus, x / 100);
+          this.inv.settings.volumes = this.audio ? { ...this.audio.volumes } : undefined;
+          this.inv.save();
+        },
+        // A slider you cannot hear is useless — preview on release.
+        onChange: () => { if (this.audio) this.audio.play(bus === "crowd" ? "confirm" : "click", { gain: 0.6 }); },
+      }));
     }
-    q.appendChild(row);
-    const note = document.createElement("div");
-    note.style.cssText = `font-size:11px;color:${FAINT};margin-top:8px;font-style:italic`;
-    note.textContent = "Crowd density and shadows change with quality. Takes effect on the next bout.";
-    q.appendChild(note);
-    body.appendChild(q);
+    // GRAPHICS
+    head(colA, "Graphics", "arch");
+    const current = (() => { try { return JSON.parse(localStorage.getItem("colosseum_quality") || '"high"'); } catch (e) { return "high"; } })();
+    colA.appendChild(seg("Quality", [["low", "Low"], ["medium", "Medium"], ["high", "High"], ["ultra", "Ultra"]], current, (lvl) => {
+      try { localStorage.setItem("colosseum_quality", JSON.stringify(lvl)); } catch (e) { /* private mode */ }
+      if (this.hooks.onQuality) this.hooks.onQuality(lvl);
+      this.show(SCREEN.SETTINGS);
+    }));
+    note(colA, "Crowd density and shadows change with quality. Takes effect on the next bout.");
 
-    // Strafe handedness. A/D were mirrored; this is the fix exposed as a
-    // preference, because which way "strafe right" should feel is genuinely
-    // personal and some players will want it the other way regardless.
-    const strafeWrap = document.createElement("div");
-    strafeWrap.style.cssText = `margin-top:16px;padding-top:14px;
-      border-top:1px solid rgba(216,173,78,.18)`;
-    strafeWrap.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:8px">MOVEMENT</div>`;
-    const inp = this.hooks.getInput ? this.hooks.getInput() : null;
-    const sBtn = this._btn(
-      inp && inp.invertStrafe ? "Strafe: INVERTED  (A = right, D = left)"
-                              : "Strafe: NORMAL  (A = left, D = right)",
-      "Click to swap which way A and D carry you",
-      () => {
-        if (inp && inp.setInvertStrafe) inp.setInvertStrafe(!inp.invertStrafe);
-        this.show(SCREEN.SETTINGS);          // redraw with the new label
-      });
-    strafeWrap.appendChild(sBtn);
-    body.appendChild(strafeWrap);
-
-    // CAMERA (W03). New keys: colosseum_cam_sens, colosseum_cam_invert_y,
+    // CAMERA (W03). Keys: colosseum_cam_sens, colosseum_cam_invert_y,
     // colosseum_cam_assist. Input owns the values and persists them.
     if (inp && inp.setCamSens) {
-      const cam = document.createElement("div");
-      cam.style.cssText = `margin-top:16px;padding-top:14px;border-top:1px solid rgba(216,173,78,.18)`;
-      cam.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:10px">CAMERA</div>`;
-      const sRow = document.createElement("div");
-      sRow.style.cssText = "display:flex;align-items:center;gap:14px;margin-bottom:11px";
-      sRow.innerHTML = `<span style="width:92px;color:${DIM};font-size:13px">Mouse look</span>`;
-      const s = document.createElement("input");
-      s.type = "range"; s.min = "30"; s.max = "300"; s.step = "5";
-      s.value = String(Math.round(inp.camSens * 100));
-      s.style.cssText = "flex:1;accent-color:" + GOLD;
-      s.setAttribute("aria-label", "Mouse look sensitivity");
-      const sv = document.createElement("span");
-      sv.style.cssText = `width:38px;text-align:right;color:${STONE};font-size:12px`;
-      sv.textContent = `${(s.value / 100).toFixed(2)}×`;
-      s.oninput = () => { sv.textContent = `${(s.value / 100).toFixed(2)}×`; inp.setCamSens(s.value / 100); };
-      sRow.appendChild(s); sRow.appendChild(sv);
-      cam.appendChild(sRow);
-      cam.appendChild(this._btn(
-        inp.camInvertY ? "Look up/down: INVERTED" : "Look up/down: NORMAL",
-        "Click to swap which way the mouse tilts the camera",
-        () => { inp.setCamInvertY(!inp.camInvertY); this.show(SCREEN.SETTINGS); }));
+      head(colB, "Camera", "reticle");
+      colB.appendChild(range("Mouse look", {
+        min: 30, max: 300, step: 5, value: Math.round(inp.camSens * 100), fmt: (x) => `${(x / 100).toFixed(2)}×`,
+        aria: "Mouse look sensitivity", onInput: (x) => inp.setCamSens(x / 100),
+      }));
+      colB.appendChild(toggle("Look up/down", !!inp.camInvertY, inp.camInvertY ? "Inverted" : "Normal",
+        "which way the mouse tilts the camera", () => { inp.setCamInvertY(!inp.camInvertY); this.show(SCREEN.SETTINGS); }));
       // Assist: eases your opponent back into frame once the mouse has been
       // still a moment. It never moves the camera while you are looking.
-      const aRow = document.createElement("div");
-      aRow.style.cssText = "display:flex;gap:8px";
-      const curA = inp.camAssist;
-      for (const lvl of ["off", "normal", "strong"]) {
-        const b = document.createElement("button");
-        const on = lvl === curA;
-        b.style.cssText = `flex:1;padding:9px;background:${on ? "rgba(58,42,20,.9)" : "rgba(24,17,10,.7)"};
-          border:1px solid ${on ? GOLD : "rgba(216,173,78,.25)"};color:${on ? GOLD : STONE};
-          font-family:inherit;font-size:12px;letter-spacing:1px;cursor:pointer;text-transform:uppercase`;
-        b.textContent = `Assist ${lvl}`;
-        b.onclick = () => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); };
-        aRow.appendChild(b);
-      }
-      cam.appendChild(aRow);
-      const an = document.createElement("div");
-      an.style.cssText = `font-size:11px;color:${FAINT};margin-top:8px;font-style:italic`;
-      an.textContent = "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.";
-      cam.appendChild(an);
-      body.appendChild(cam);
+      colB.appendChild(seg("Assist", [["off", "Off"], ["normal", "Normal"], ["strong", "Strong"]], inp.camAssist,
+        (lvl) => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); }, "Assist"));
+      note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
     }
+    // MOVEMENT — strafe handedness, a genuine preference.
+    head(colB, "Movement", "wing");
+    colB.appendChild(toggle("Strafe", !!(inp && inp.invertStrafe), inp && inp.invertStrafe ? "Inverted" : "Normal",
+      inp && inp.invertStrafe ? "A carries you right, D left" : "A carries you left, D right",
+      () => { if (inp && inp.setInvertStrafe) inp.setInvertStrafe(!inp.invertStrafe); this.show(SCREEN.SETTINGS); }));
 
     // CONTROLS — generated from the live bindings, so the page cannot drift
-    // from what the game does again (the audit found it describing mouse aim
-    // and a right-click heavy that did not exist).
-    // null = not shown (MouseCharge is a legacy bind the mouse no longer emits)
+    // from what the game does again.
     const NAMES = {
-      Mouse0: "LMB", Mouse1: "Wheel click", Mouse2: "RMB", MouseCharge: null,
+      Mouse0: "LMB", Mouse1: "Wheel", Mouse2: "RMB", MouseCharge: null,
       ShiftLeft: "Shift", ShiftRight: null, Space: "Space", Escape: "Esc", Tab: "Tab",
       ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→",
     };
     const keyName = (code) => (code in NAMES ? NAMES[code] : String(code).replace(/^Key/, "").replace(/^Digit/, ""));
     const B = (inp && inp.binds) || {};
-    const keys = (action) => (B[action] || []).map(keyName).filter(Boolean).join(" / ") || "—";
-    const move = [B.forward, B.left, B.back, B.right].map((a) => keyName((a || [])[0])).join("");
-    const ctlRow = (k, what) => `<div style="display:flex;gap:12px"><b style="color:${STONE};min-width:128px">${k}</b><span>${what}</span></div>`;
+    const caps = (action) => (B[action] || []).map(keyName).filter(Boolean).map((k) => `<span class="cl-key">${esc(k)}</span>`).join("") || "—";
+    const move = [B.forward, B.left, B.back, B.right].map((a) => keyName((a || [])[0])).filter(Boolean);
+    const row = (k, what) => `<div>${k}</div><div>${what}</div>`;
+    head(body, "Controls", "key");
     const c = document.createElement("div");
-    c.style.cssText = `margin-top:18px;padding-top:14px;border-top:1px solid rgba(216,173,78,.18);
-      font-size:12px;color:${DIM};line-height:1.9`;
-    c.innerHTML = `<div style="font-size:10px;letter-spacing:4px;color:${FAINT};margin-bottom:8px">CONTROLS</div>` +
-      ctlRow(move || "WASD", "move, relative to the camera") +
-      ctlRow("Mouse", "look around (click the arena to capture the mouse; Esc frees it and pauses)") +
-      ctlRow(keys("attack"), "attack — starts on the press. Push toward him as you strike to THRUST, sideways for a side cut") +
-      ctlRow(keys("heavy"), "heavy overhead") +
-      ctlRow(`Hold ${keys("block")}`, "guard — lean with the movement keys to cover that side") +
-      ctlRow(keys("dodge"), "dodge roll") +
-      ctlRow(keys("net"), "cast the net (trident only)") +
-      ctlRow(keys("target"), "switch target when several foes are on the sand") +
-      ctlRow(`${keys("pause")} · ${keys("armoury")}`, "pause · armoury (between bouts)") +
-      `<div style="margin-top:6px;font-style:italic;color:${FAINT}">Your fighter always faces the opponent he is locked on to.
-       Gamepad: left stick move, right stick look, X attack, Y heavy, B dodge, LT guard, R3 switch target.
-       Touch: left half moves; on the right half tap to attack, hold to guard, flick to dodge.</div>`;
+    c.className = "cl-ctl";
+    c.innerHTML =
+      row((move.length ? move : ["W", "A", "S", "D"]).map((k) => `<span class="cl-key">${esc(k)}</span>`).join(""), "move, relative to the camera") +
+      row(`<span class="cl-key">${icon("mouse")}</span>`, "look around — click the arena to capture the mouse; Esc frees it and pauses") +
+      row(caps("attack"), "attack — starts on the press. Push toward him as you strike to THRUST, sideways for a side cut") +
+      row(caps("heavy"), "heavy overhead") +
+      row(`hold ${caps("block")}`, "guard — lean with the movement keys to cover that side") +
+      row(caps("dodge"), "dodge") +
+      row(caps("net"), "cast the net (trident only)") +
+      row(caps("target"), "switch target when several foes are on the sand") +
+      row(`${caps("pause")} ${caps("armoury")}`, "pause · armoury (between bouts)") +
+      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack, Y heavy, B dodge, LT guard, R3 switch target. Touch: left half moves; on the right half tap to attack, hold to guard, flick to dodge.</i>`);
     body.appendChild(c);
 
-    this._shell("Settings", "PREFERENCES", body,
-      // Back goes where you actually came from — mid-bout pause, title, or
-      // hub. The old expression ignored screenBefore (never assigned) and used
-      // matchesPlayed, so Settings->Back from the TITLE dumped a returning
-      // player into the Hub.
-      { back: () => this.show(
-          this.screenBefore === SCREEN.PAUSE ? SCREEN.PAUSE :
-          this.screenBefore === SCREEN.TITLE ? SCREEN.TITLE : SCREEN.HUB) });
+    this._shell("Settings", "Preferences", body, {
+      wide: true,
+      // Back goes where you actually came from — mid-bout pause, title, or hub.
+      back: () => this.show(
+        this.screenBefore === SCREEN.PAUSE ? SCREEN.PAUSE :
+        this.screenBefore === SCREEN.TITLE ? SCREEN.TITLE : SCREEN.HUB),
+    });
   }
 
   _results() {
     const r = this.lastResult || {};
-    const body = document.createElement("div");
-    body.innerHTML = `
-      <div style="text-align:center;margin-bottom:20px">
-        <div style="font-size:44px;font-weight:900;letter-spacing:6px;
-          background:linear-gradient(180deg,#ffeec4,${r.playerWon ? GOLD : "#8e2f22"} 55%,#a8471f);
-          -webkit-background-clip:text;background-clip:text;color:transparent">
-          ${r.playerWon ? "VICTORIA" : (r.spared ? "MISSIO" : "DEFEAT")}</div>
-        <div style="font-size:13px;color:${DIM};font-style:italic;margin-top:4px">
-          ${r.playerWon ? "The mob is yours." : (r.spared ? "The editor turns his hand. You live." : "The sand takes you.")}</div>
+    const kind = r.playerWon ? "win" : r.spared ? "mis" : "def";
+    const word = r.playerWon ? "VICTORIA" : (r.spared ? "MISSIO" : "DEFEAT");
+    const line = r.playerWon ? "The mob is yours." : (r.spared ? "The editor turns his hand. You live." : "The sand takes you.");
+    const wreath = kind === "def" ? "laurel_broken" : "laurel";
+    this.el.innerHTML = "";
+    const wrap = document.createElement("div");
+    wrap.className = "cl-res";
+    const card = document.createElement("div");
+    card.className = "cl-panel cl-card";
+    const purse = r.purse || 0;
+    card.innerHTML = `
+      <div class="cl-verdict ${kind === "def" ? "is-def" : kind === "mis" ? "is-mis" : ""}">
+        <div class="cl-kicker">${esc(r.matchName || "The Bout")}</div>
+        <div class="cl-crest"><svg class="cl-ico cl-wreath"><use href="#cli-${wreath}"/></svg>${kind === "mis" ? `<svg class="cl-ico cl-thumb"><use href="#cli-thumb_side"/></svg>` : ""}</div>
+        <div class="cl-word ${kind === "def" ? "is-def" : kind === "mis" ? "is-mis" : "cl-gilt"}">${word}</div>
+        <div class="cl-sub">${esc(line)}</div>
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px 22px;font-size:13px;margin-bottom:18px">
-        <span style="color:${DIM}">Purse</span><span style="text-align:right;color:${GOLD}">${r.purse || 0} aurei</span>
-        <span style="color:${DIM}">Kills</span><span style="text-align:right">${r.kills || 0}</span>
-        <span style="color:${DIM}">Duration</span><span style="text-align:right">${r.duration || 0}s</span>
-        ${r.flawless ? `<span style="color:${DIM}">Flawless</span><span style="text-align:right;color:${GOLD}">untouched</span>` : ""}
-        <span style="color:${DIM}">Purse total</span><span style="text-align:right;color:${GOLD}">${r.gold || 0} aurei</span>
+      <div class="cl-stats">
+        <div class="cl-tile cl-tile--purse">${icon("coin")}<div><div class="k">Purse</div><div class="v" id="cl-purse">0</div></div></div>
+        <div class="cl-tile">${icon("skull")}<div><div class="k">Kills</div><div class="v">${r.kills || 0}</div></div></div>
+        <div class="cl-tile">${icon("hourglass")}<div><div class="k">Time</div><div class="v">${fmtTime(r.duration || 0)}</div></div></div>
+        <div class="cl-tile">${icon(r.flawless ? "laurel" : "health")}<div><div class="k">${r.flawless ? "Flawless" : "Wounded"}</div><div class="v">${r.flawless ? "untouched" : "blooded"}</div></div></div>
+        <div class="cl-tile">${icon("coin")}<div><div class="k">Purse total</div><div class="v">${r.gold || 0}</div></div></div>
       </div>
-      ${r.rankUp ? `<div style="text-align:center;padding:12px;border:1px solid ${GOLD};
-        background:rgba(58,42,20,.6);margin-bottom:16px">
-        <div style="font-size:10px;letter-spacing:4px;color:${DIM}">YOU ARE RAISED TO</div>
-        <div style="font-size:23px;color:${GOLD};letter-spacing:3px">${r.rankUp.toUpperCase()}</div></div>` : ""}`;
+      ${r.rankUp ? `<div class="cl-seal"><div class="wax">${icon("crown")}</div><div><small>YOU ARE RAISED TO</small><b>${esc(r.rankUp.toUpperCase())}</b></div></div>` : ""}`;
+    const btns = document.createElement("div");
+    btns.className = "cl-row";
     // Defeat begs a rematch; making the player climb through the hub to retry
     // the bout they just lost is pure friction.
-    if (this.hooks.onRetry) {
-      body.appendChild(this._btn("Fight It Again", "Same card, fresh sand", () => this.hooks.onRetry(), {}));
-    }
-    body.appendChild(this._btn("Return to the Ludus", "", () => this.show(SCREEN.HUB), { accent: true }));
-    this._shell(r.matchName || "The Bout", "RESULT", body);
+    if (this.hooks.onRetry) btns.appendChild(this._btn("Fight It Again", "Same card, fresh sand", () => this.hooks.onRetry(), { ico: "swords" }));
+    btns.appendChild(this._btn("Return to the Ludus", "", () => this.show(SCREEN.HUB), { accent: true, ico: "arch" }));
+    card.appendChild(btns);
+    wrap.appendChild(card);
+    this.el.appendChild(wrap);
+    focusFirst(card);
+    // the purse counts up over 0.8 s
+    const el = card.querySelector("#cl-purse");
+    const t0 = performance.now();
+    const step = (now) => {
+      const k = Math.min(1, (now - t0) / 800);
+      el.textContent = String(Math.round(purse * (1 - Math.pow(1 - k, 3))));
+      if (k < 1 && this.screen === SCREEN.RESULTS) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
   }
 
   _credits() {
     const body = document.createElement("div");
-    body.style.cssText = `font-size:13px;line-height:2;color:${DIM}`;
+    body.className = "cl-prose";
     body.innerHTML = `
-      <p style="color:${STONE}">Built on the real dimensions of the Flavian Amphitheatre —
-      87 × 55 m of sand inside four tiers of stone.</p>
-      <div style="margin-top:14px;font-size:10px;letter-spacing:4px;color:${FAINT}">HISTORY</div>
+      <p><b>Built on the real dimensions of the Flavian Amphitheatre</b> — 87 × 55 m of sand inside four tiers of stone.</p>
+      <div class="cl-h2">History</div>
       <p>Armaturae, canonical pairings and the rules of the munus follow the scholarship, not the
       films. Surrender is <i>ad digitum</i> — a raised finger. Most bouts ended in <i>missio</i>.</p>
-      <div style="margin-top:10px;font-size:10px;letter-spacing:4px;color:${FAINT}">AUDIO</div>
+      <div class="cl-h2">Audio</div>
       <p>Music from the owner's own compositions. The cornu and the crowd are synthesised in
       WebAudio — no library holds a Roman war horn.</p>
-      <div style="margin-top:10px;font-size:10px;letter-spacing:4px;color:${FAINT}">ASSETS</div>
-      <p>Animals — <b style="color:${STONE}">Sketchfab, CC&nbsp;Attribution&nbsp;4.0</b>. Attribution is a
+      <div class="cl-h2">Assets</div>
+      <p>Animals — <b>Sketchfab, CC&nbsp;Attribution&nbsp;4.0</b>. Attribution is a
       licence condition, so the authors of the models that actually ship in this build are named here
       rather than in a file you cannot open:</p>
-      <ul style="margin:6px 0 6px 18px;padding:0">
-        <li><i>Tiger</i> — Blender Artist (<b style="color:${STONE}">moizmuhammad373</b>): the tiger, and the
+      <ul>
+        <li><i>Tiger</i> — Blender Artist (<b>moizmuhammad373</b>): the tiger, and the
         lion made from it (coat repainted, mane and tail tuft modelled in-house)</li>
-        <li><i>Panther &mdash; blue, animated</i> — <b style="color:${STONE}">nolanfa</b>: repainted in-house
+        <li><i>Panther &mdash; blue, animated</i> — <b>nolanfa</b>: repainted in-house
         as the leopard</li>
       </ul>
-      <p style="font-size:11px">Licence: creativecommons.org/licenses/by/4.0/</p>
+      <p style="font-size:max(11px,calc(var(--u)*1))">Licence: creativecommons.org/licenses/by/4.0/</p>
       <p>The warhorse and the aurochs: Quaternius' animated animal pack, CC0, with coats, horns and the
       Roman tack made in-house. Fighters: bodies and helmets generated in-house, rigged with Adobe
       Mixamo and animated with Mixamo motion plus clips authored in-house; their weapons, shields and the net modelled in-house in Blender. Surfaces: PBR material sets
-      generated in-house. Impacts and UI one-shots: Kenney, CC0. Engine: three.js r172, MIT.</p>`;
-    this._shell("Credits", "COLOSSEUM: SANDS OF GLORY", body, { back: () => this.show(SCREEN.TITLE) });
+      generated in-house. Impacts and UI one-shots: Kenney, CC0. Engine: three.js r172, MIT.</p>
+      <p>Interface: bronze, leather, cloth and marble painted in code; portraits, item icons and type
+      emblems rendered from the game's own models.</p>
+      <div class="cl-h2">Type</div>
+      <ul>
+        <li><b>Cinzel</b> — Copyright 2020 The Cinzel Project Authors, SIL Open Font License 1.1</li>
+        <li><b>EB Garamond</b> — Copyright 2017 The EB Garamond Project Authors, SIL Open Font License 1.1</li>
+      </ul>`;
+    this._shell("Credits", "Colosseum: Sands of Glory", body, { back: () => this.show(SCREEN.TITLE) });
   }
 
   /** Show the results screen for a finished bout. */
@@ -513,4 +645,9 @@ export class Menu {
   }
 
   dispose() { this.el.remove(); }
+}
+
+function fmtTime(s) {
+  s = Math.max(0, Math.round(s));
+  return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}` : `${s}s`;
 }

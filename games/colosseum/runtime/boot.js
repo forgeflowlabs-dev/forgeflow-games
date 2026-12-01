@@ -17,7 +17,8 @@ import { Hypogeum } from "./view/hypogeum.js";
 import { Gates } from "./view/gates.js";
 import { loadFighter, loadBeast, Actor, attachWeapon, makeGladius, makeScutum, makeTrident } from "./view/actors.js";
 import { preloadProps, makeWeapon } from "./view/props.js";
-import { CAST, ensureCast, castOldBodies } from "./view/cast.js";
+import { CAST, ensureCast, castOldBodies, castIsNew } from "./view/cast.js";
+import { Showcase } from "./view/showcase.js";
 import { clone as skeletonClone } from "three/addons/utils/SkeletonUtils.js";
 import { makeSand } from "./view/sand.js";
 import { Grounding } from "./view/ground_shadow.js";
@@ -330,6 +331,8 @@ setProgress(0.94, "Arming the fighters…");
 const inventory = Inventory.restore();
 
 const actors = { player: null, beast: null };
+// The old-cast showcase man, kept off the sand under the new cast (fallback).
+let oldShowcase = null;
 // Shared libraries the bout view clones combatants from.
 const actorLibs = { fighter: null, beasts: {}, armaturae: {}, mounts: {} };
 
@@ -384,7 +387,11 @@ try {
   actors.player.equipment = new Equipment(actors.player);
   actors.player.equipment.applyLoadout({ armour: inventory.armourList() });
 
-  scene.add(actors.player.root);
+  // NEW CAST: the showcase man is built by view/showcase.js (the player's own
+  // cast body and kit). The old one is kept off the sand as the fallback in
+  // case the cast cannot load; ?cast=old shows him exactly as before.
+  if (castIsNew()) { oldShowcase = actors.player; actors.player = null; }
+  else scene.add(actors.player.root);
 
   // Run `fn` only after module evaluation completes. setTimeout(0) is NOT
   // enough: a fast (local) asset load resolves its .then during a LATER
@@ -554,7 +561,12 @@ async function startMatch(matchId) {
           combatCam.addShake(e.heavy ? 0.55 : 0.28); post.impact(e.heavy ? 1.0 : 0.45);
           // Floating damage number over the body that took it.
           hud.damage(new THREE.Vector3(e.x, 1.55, e.z), e.damage || 0,
-            { zone: e.zone, heavy: e.heavy, mine: e.attacker === "player" });
+            { zone: e.zone, heavy: e.heavy, mine: e.attacker === "player", taken: e.target === "player" });
+        }
+        else if ((e.type === "block" || e.type === "parry") && (e.target === "player" || e.attacker === "player")) {
+          // the third damage class: a blow stopped by the guard, over the guard
+          const t = match && match.combat && match.combat.get(e.target);
+          if (t) hud.damage(new THREE.Vector3(t.x, 1.75, t.z), 0, { kind: e.type });
         }
         else if (e.type === "death") { combatCam.addShake(0.8); post.impact(1.3, 0.42); }
         else if (e.type === "shield_break" || e.type === "guard_break") { combatCam.addShake(0.5); post.impact(0.85, 0.3); }
@@ -563,23 +575,21 @@ async function startMatch(matchId) {
       onState: (s, m) => {
         if (s === STATE.ENTRY) { audio.crowdStart(); audio.music("prematch", { fade: 1.0 }); }
         else if (s === STATE.FIGHT) audio.music(def.type === "champion" ? "boss" : "combat", { fade: 1.6 });
-        if (s === STATE.SALUTE) {
-          // A named champion gets his own card: name, epithet, and the trait
-          // line — the crowd already knows him; now the player does too.
+        if (s === STATE.ENTRY) {
+          // The bout's intro card (PRESENTATION 8.3) over the entry and salute:
+          // both men, their emblems, the bout's name, type and purse. A named
+          // champion gets his own name and trait line — the crowd already
+          // knows him; now the player does too. BEGIN takes it down.
           const champ = def.champion && CHAMPIONS.find((c) => c.id === def.champion);
-          if (champ) {
-            const TRAIT_LINES = {
-              relentless: "He does not rest between exchanges.",
-              duelist: "Time your blows — he parries what he reads.",
-              iron: "He does not tire. His guard does not break.",
-              unyielding: "Wounded, he only hardens.",
-              emperor: "The crowd is his. Your lungs will feel it.",
-            };
-            hud.banner(champ.name.toUpperCase(),
-              `${champ.title} — ${TRAIT_LINES[champ.trait] || ""}`, 3.2);
-          } else {
-            hud.banner(def.name.toUpperCase(), def.desc || "", 2.6);
-          }
+          const TRAIT_LINES = {
+            relentless: "He does not rest between exchanges.",
+            duelist: "Time your blows — he parries what he reads.",
+            iron: "He does not tire. His guard does not break.",
+            unyielding: "Wounded, he only hardens.",
+            emperor: "The crowd is his. Your lungs will feel it.",
+          };
+          hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 6.4 });
         }
         else if (s === STATE.FIGHT) hud.banner("BEGIN", "", 1.1);
         else if (s === STATE.VERDICT) {
@@ -589,7 +599,7 @@ async function startMatch(matchId) {
         }
       },
       onResult: (r) => {
-        hud.banner(r.playerWon ? "VICTORIA" : "DEFEAT",
+        hud.banner(r.playerWon ? "VICTORIA" : (r.spared ? "MISSIO" : "DEFEAT"),
           `${r.purse} aurei${r.rankUp ? `  ·  ${r.rankUp.toUpperCase()}` : ""}`, 4.0);
         // Let the banner and the crowd land before the results card appears.
         //
@@ -897,6 +907,26 @@ const menu = new Menu(document.getElementById("hud"), {
 armoury.hooks.onClose = () => { if (!match) menu.show(SCREEN.HUB); };
 
 // ---------------------------------------------------------------------------
+// SHOWCASE (new cast): the player's own gladiator between bouts — title, ludus,
+// armoury — and the camera that frames him (view/showcase.js; its API is
+// window.__FFG3D__.showcase). null under ?cast=old: the old showcase above.
+// ---------------------------------------------------------------------------
+const showcase = castIsNew() ? new Showcase({
+  scene, camera, sky, inventory, actors, canvas: renderer.domElement,
+  isBusy: () => !!match,
+  getScreen: () => menu.screen,
+  getArmoury: () => armoury,
+  // the cast could not build him: the old man stands in, as before
+  fallback: () => {
+    if (!oldShowcase || actors.player) return;
+    actors.player = oldShowcase;
+    actors.player.root.visible = !match;
+    scene.add(actors.player.root);
+  },
+}) : null;
+if (showcase) showcase.refresh();
+
+// ---------------------------------------------------------------------------
 // Pause
 // ---------------------------------------------------------------------------
 // ESC used to call endMatch() directly: the bout was destroyed with no
@@ -1111,6 +1141,8 @@ window.addEventListener("keydown", (e) => {
 
 /** Rebuild the held weapon/shield to match the inventory. */
 function syncHeldGear(inv) {
+  // New cast: the showcase rebuilds him from the inventory (kit, helmet, body).
+  if (showcase) { showcase.refresh(); return; }
   const p = actors.player;
   if (!p) return;
   // Drop existing hand mounts.
@@ -1164,6 +1196,10 @@ function updateCamera(dt) {
     return;
   }
 
+  // New cast: the showcase frames the player's man in the ludus and the
+  // armoury, and glides back to the wide orbit below on every other screen.
+  if (showcase && showcase.updateCamera(dt, camRig)) return;
+
   // Armoury preview: orbit the fighter close and slow so the player can see
   // what they just bought from every side.
   if (camRig.preview && actors.player) {
@@ -1187,6 +1223,7 @@ renderer.domElement.addEventListener("pointerdown", (e) => {
   // In a bout the combat camera owns the view and the mouse (pointer lock);
   // capturing the pointer here as well only gets in the lock's way.
   if (combatCam.enabled) return;
+  if (showcase && showcase.hero) return;      // (there the drag turns the man: view/showcase.js)
   dragging = true; camRig.auto = false; lastX = e.clientX; lastY = e.clientY;
   renderer.domElement.setPointerCapture(e.pointerId);
 });
@@ -1202,6 +1239,7 @@ renderer.domElement.addEventListener("pointermove", (e) => {
 });
 renderer.domElement.addEventListener("wheel", (e) => {
   e.preventDefault();
+  if (showcase && showcase.hero) return;
   camRig.dist = clamp(camRig.dist * (1 + Math.sign(e.deltaY) * 0.09), 8, 260);
 }, { passive: false });
 
@@ -1283,7 +1321,10 @@ function stepSim(dt) {
     bout.update(dt, simScale);
     if (match.state === "exit") bout.dragCorpses(dt, gates.entryPoint("libitinaria", 2.0));
     crowd.lookAt(new THREE.Vector3(p ? p.x : 0, 1, p ? p.z : 0));
-    hud.lockTarget = lockT && lockT.alive ? { x: lockT.x, z: lockT.z } : null;
+    // the live fighter (not a copy): the HUD plate follows the lock; the roster
+    // gives it sides for the pips and the over-head markers
+    hud.lockTarget = lockT && lockT.alive ? lockT : null;
+    hud.roster = match.combat ? match.combat.fighters : null;
     hud.update(match.hudState(), dt, camera);
     if (tutor) tutor.tick(match);
     // Low health closes the screen in — post.setDanger drives vignette+desat.
@@ -1300,7 +1341,8 @@ function stepSim(dt) {
     }
     audio.crowdExcitement(crowd.excitement);
   } else {
-    if (actors.player) actors.player.update(dt, actors.player.speed);
+    if (showcase && actors.player && actors.player.isCast) showcase.update(dt);
+    else if (actors.player) actors.player.update(dt, actors.player.speed);
     if (actors.beast) actors.beast.update(dt, actors.beast.speed);
   }
 
@@ -1779,6 +1821,10 @@ window.__FFG3D__ = {
   get match() { return match; },
   get bout() { return bout; },
   cast: CAST,            // which cast is live: cast.mode is "old" (default) or "new" (?cast=new)
+  // The player's man between bouts (new cast; null under ?cast=old). API for
+  // the menus: focus(tab) · preview(item) · hover(item) · drill(kind) ·
+  // rotate(rad) · setFreeRect({left,right}) · state() — view/showcase.js.
+  showcase,
   quality: QUALITY,
   budget: BUDGET,
   gpu: GPU,

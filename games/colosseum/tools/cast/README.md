@@ -629,3 +629,62 @@ species.<s>.clip_map` (the cats use the authored `stand_idle` / `flinch` / `deat
 Bench: `viewer.html?beast=<file>&beastSpecies=<s>&beastClip=<clip>&beastT=<s>&cam=beastFight|beastClose|beastSide`,
 `window.__CAST__.beast` (`load`, `play`, `setTime`, `probe`, `render(cam)`); the game's material repair is
 emulated unless `beastRepair=0`.
+
+## Showcase (lane "showcase", 2026-12-01) — the player's man between bouts
+
+`runtime/view/showcase.js` (+ `buildShowcaseActor`, `CastActor.standEasy / idleTime / drill / idleClip` and the
+`live: false` option in `runtime/view/cast.js`; wired in `runtime/boot.js` as `showcase`). Under the new cast the
+title / ludus / armoury fighter is the player's own cast body, clips and kit, built by the same rules a bout uses
+(`slugFor`, `castClassFor`, `kitPlan(isPlayer)`, helmet only with a galea), rebuilt whenever the loadout changes
+(polled every 0.25 s + `syncHeldGear`). He is not in `_LIVE` (no bout fighter sees him). `?cast=old` = the old
+showcase exactly as before; if the cast cannot build him, the old man stands in (`fallback`).
+
+Camera: title, bout list, settings, credits, result card = boot's wide camRig orbit (he is small, the mood shot);
+ludus hub and armoury = hero shot, lens on the sun side, he turns his sword side toward it, framed head to feet
+in the widest strip of the viewport no panel covers (measured with `elementFromPoint`, 64 columns x 3 rows);
+SMITH = knees-up close-up; TRAINING = wider, a cut then a block as it opens. 1.1 s glides between shots; drag in
+the free strip turns him. The title tiger is hidden while the lens is on him.
+
+Stance: `ss_idle_relaxed` looks round over its shoulder from 1.5 to 2.7 s, so the showcase plays only its first
+1.3 s to and fro (`IDLE_WINDOWS`); other idles as authored.
+
+API for the menus — `window.__FFG3D__.showcase`: `focus("hub"|"arms"|"smith"|"training"|null)`,
+`preview(id | {kind,id} | null)` (an unbought item on him), `hover(item|null)` (debounced preview),
+`drill("cut"|"block")`, `rotate(rad)`, `setFreeRect({left,right}|null)` (px; declare the free strip instead of
+measuring), `setIdle({name,from,to,rate}|null)` (test), `state()`.
+
+Rig: `tools/rig/showcase_tour.mjs` (every screen x sizes, fresh or `--kit`, `--cast=old`; waits on the glide by
+state), `showcase_burst.mjs`, `showcase_pose.mjs` (single frames of candidate stance clips), `showcase_sheet.py`.
+
+### The player's own body and armour (fix-up after the critic, 2026-12-01)
+
+The critic found that armour he buys did not show: the bodies wear their armour baked in, and the old rule
+(his matched armatura's body, else the murmillo) could only show a whole matched kit — a manica or ocreae
+alone changed nothing, the lorica turned him into the bare-chested secutor, and a fresh player wore a scale
+shoulder and a greave he did not own. Now (bouts and showcase alike, `cast.js playerOwnBody / slugFor`):
+
+- **One body of his own**: `PLAYER_BODY = "retiarius"` (belt, loincloth, five-finger hands; the only body
+  with no greaves, sleeve or cuirass — its one leftover is the small galerus on the LEFT shoulder, fused
+  into the mesh: one welded piece, `tools/rig/galerus_probe.js`, so it cannot be dropped cleanly).
+  Without `assets/cast/player_fits.json` the old rule holds.
+- **Galea**: the murmillo's crested galea (the shop's picture) fitted to this body by
+  `blender -b --python tools/cast/fit_player_helmets.py -- retiarius` → `assets/cast/player_fits.json` (all seven
+  helmets, build_helmets' own fit + scalp/hair hide; crown taken as the stature — the bodies' bare-head
+  convention — because the curls fooled the crown search; no poke-growth, the curls are hidden instead).
+- **Manica, ocreae, lorica** are real geometry made at runtime on that body (`runtime/view/armour.js`):
+  slab-wise convex hulls of the body's own vertices give the envelope, the piece is modelled a few mm out
+  (iron lames with rolled edges and rivets; bronze greaves with shin ridge, knee boss and calf straps; ~1,100
+  overlapping bronze scales on a leather backing up to a collar), and each vertex takes the skin weights of its
+  six nearest body vertices, so it moves with the skin in every clip. Built once per body (~70-250 ms each),
+  shared; diagnostics `__FFG3D__.cast.playerArmour`, `__FFG3D__.cast.armourDiag`.
+- **Pose between bouts** (CastActor layers the showcase switches on; never in `sim` mode, eased off for a
+  drill): `shieldRest` — the shield upright at his left side, face out (a scutum across the chest hid him
+  for half of every idle cycle); `bladeRest` — a one-handed blade low at his right side (it crossed his face
+  and visor); `lookAt` — head and neck turn toward the lens (the idle glanced over his shoulder). A
+  spearman with a shield lets go of the shaft with his left fist for it.
+- Framing also keeps his feet above a low panel in the free strip (`_lowPanelTop`: the armoury's
+  pointer-events:none mobility bar stood over his shins), and a strip down to 6 % of the width is used
+  before falling back to the centre (at 1280x720 the ludus card leaves ~11 %).
+
+Rig: `showcase_armour.mjs` (buy/equip step by step, photograph each, `--close` for chest/legs/back looks),
+`showcase_kit.mjs` (one kit, one screen, `--eval`).
