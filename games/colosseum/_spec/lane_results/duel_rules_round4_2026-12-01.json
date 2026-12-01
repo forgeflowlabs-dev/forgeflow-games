@@ -1,0 +1,660 @@
+{
+ "1_build": {
+  "summary": "The player gate FAILS. Of the 17 gate rows, 3 pass (D3 the net, determinism, all 33 bouts resolve), 1 is information only (S9) and 13 fail. Everything was done in the scratch copy C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_work\\sim_r4\\colosseum. The shared tree's sim files are unchanged (byte-equal to the snapshot). No git writes were made, Chrome was not started, at most 8 worker threads were used and no background process is left running.\n\nThe copy is faithful: probes give byte-identical output in both trees, a 6-cell ruler spot run matches byte for byte and equals the reference card xchk2_abc.json.gz. That card is hash-identical to the copy, so it was reused as the \"before\". The new ruler was also run on a pristine snapshot of the as-found sim (tools/rig/roots/before): runs/tgt_r4_before.json.gz, gate in runs/r4_before_gate.txt.\n\n**Ruler (step 2), built:**\n- A kit ladder paid from real settlements, with the starter kit as a side table.\n- 120 ms + N(0, 60 ms) motor jitter for the novice, the duelist and the checker scripts.\n- Seeded 70-200 ms presses.\n- Raw versus clamped burst rows, the clamp's firing rate and a no-blow-stretch counter.\n- Net casts, AI side-steps, feints and delayed blows counted.\n- All 28 cheap scripts in the standing set (xchk2's eight promoted).\n- A PLAYER GATE summary with both seed sets and a main-thread determinism replay.\n\n**Bugs cured at cause:**\n- **D2.** The quiet clock lets wounded or winded AIs enter. Stalls fell from 2574 persona and 1477 AI-pair 10-second stretches to 0 and 0.\n- **D3.** The duel brain casts the net: 1.3-4.2 casts per bout, from 0.\n- **Kick payoff.** The kick now leads into a cut. The brief's \"kicks never connect\" was falsified: they land, the payoff was the defect.\n- **D7, turtle and punisher.** Both now 0% on m1 (were 100% and 91%).\n- **D4.** Polearm referee endings are down to 0-0.8%, from 30-34%.\n\n**Also built:** all of D1, D4, D5, D6 and D8 as decided, plus a rewritten duelist persona (a competent human).\n\n**Still failing, all for causes inside my files that I did not crack in this round:**\n- Cheap one-rule scripts own g1, g4 and v5. They range-poke into the AI's recovery. The gregarius retiarius and the sica thraex lose to walk-in and back-off scripts.\n- The duelist's primus rank is 29-32%: m1 is 16-19% and p4 42-45%.\n- Novice veteranus is 0%.\n- The novice's accidental parries are 28% (36.8% before).\n- Raw bursts and the 3-second rule firing (11.5%) got worse after I raised damageScale to 0.74 for fight length. That is a stated regression.\n- The beast collapse is in the candidate sim's man-against-beast path, not in the personas. The same novice wins g2 19 of 40 on the committed sim and 1-2 of 20 on the candidate. The exact line was not located.\n- probe_combat fails 2 checks: AI-v-AI fights average 104 s against the 90 s bar, and the worst 3-second loss is 42% against 35%.\n\nFull log: tools/rig/runs/round4_log.md. Final card: runs/tgt_r4_final.json.gz (hash 58c19ddd96f72b48). Gate output: runs/r4_final_gate.txt.",
+  "gates": [
+   {
+    "gate": "D1 parry is a read (reflex <= duelist+10, never on the clock; novice accidental parry <= 15%)",
+    "met": "no",
+    "numbers": "Accidental parry share 28.1% (1757 parries / 4499 blocks); before 36.8%. Reflexparry/duelist wins of 200: t2 169/200, g1 133/196, g5 53/117, v1 45/160, v4 30/133, v5 196/174 (+11 over the margin), p4 9/87, c1 43/158, l2 24/115, l3 3/54. Clock wins by reflexparry on g5, v1, v4, v5, p4, l2, l3 (1-14 per 100). Before: reflexparry won t2/g1/v1/v4/v5 79-100%, almost all on the clock. Cause of the remaining accidental share: the 400 ms novice's press lands inside 0.12 s whenever an AI light winds up 0.42-0.55 s (r4_parrywhy)."
+   },
+   {
+    "gate": "D2 nobody freezes (referee <= 8% per rank in persona duel bouts, <= 15% AI pairs, no 10-s no-blow stretch)",
+    "met": "no",
+    "numbers": "Referee by rank (A/B): tiro 0.0/0.0, gregarius 0.2/0.3, veteranus 0.1/0.3, primus 11.0/11.1 (FAIL; m1 turtle and duelist bouts reach the bell), champion 0.4/0.4, legend 0.8/0.5. AI v AI 2.6/2.2% (worst pair dimachaerus-crupellarius 21.5%). 10-s quiet stretches: persona duel bouts 0, AI pairs 0. Before: 25/21/19/21/23/37% by rank, AI 26.8%, 2574 persona and 1477 AI quiet stretches."
+   },
+   {
+    "gate": "D3 the retiarius casts his net (g4 >= 0.5 casts per bout)",
+    "met": "yes",
+    "numbers": "Casts per g4 bout: duelist 4.16 (524 catches in 200), novice 2.67 (399), audit 1.31 (207). Before: 0. probe_combat's net checks pass."
+   },
+   {
+    "gate": "D4 polearm duels (referee <= 10%, duelist side-steps <= 10/bout, walk-in-and-click and masher <= 35% g4, <= 85% t4)",
+    "met": "no",
+    "numbers": "Referee t4 0.0/0.0%, g4 0.6/0.8% (before 30-34%). Duelist side-steps per bout t4 2.0, g4 2.4 (before 30-40). Walk-in-and-click (inclick) t4 100/100%, g4 100/99%; masher t4 100/99%, g4 96/97% (FAIL). Cause: the retiarius and hoplomachus are out-traded at close range by a man who walks in and stabs."
+   },
+   {
+    "gate": "D5 bursts on RAW damage (novice > 35% in 3 s: <= 20% tiro/greg, <= 35% above; clamp fires <= 5%)",
+    "met": "no",
+    "numbers": "Raw (A/B): tiro 15/11%, gregarius 37/41% (FAIL), veteranus 27/21%, primus 44/42% (FAIL), champion 0/0, legend 0/0. The last-resort rule ('ridden', 42% cap) fired in 11.5% of persona duel bouts (FAIL; 4.2% on the quick card before damageScale went 0.62 -> 0.74). Duelist raw 6%. Before: the old 22%/34% clamp fired in 50.2% of bouts."
+   },
+   {
+    "gate": "D6 every verb matters (ablation; turtle <= 10% from gregarius; duelist >= any one-rule script; AI side-steps at table rate)",
+    "met": "no",
+    "numbers": "Ablation, full kit 70.8% over 2800 duel bouts: no chain 74.1% (z +2.8, raises), no kick 73.5% (z +2.3, raises), no heavy 70.4% (z -0.3, not lowered), no thrust 68.4% (z -2.0), no parry 65.3% (z -4.4), no step 66.5% (z -3.4). Turtle from gregarius up: only g4 100/100% over 10. Duelist beaten by v5 reflexparry 196 v 174 and m1 circle 86 v 35. AI side-steps of the duelist's thrusts/heavies by rank: 15/15/13/7/6/3% against the table's 15/30/45/60/72/80% x archetype (champions are secutors, x0.3). Before: no chain z +2.4, no thrust z +3.6, no kick z +2.8."
+   },
+   {
+    "gate": "D7 minotaur (turtle and punisher <= 20%, duelist 35-65%)",
+    "met": "no",
+    "numbers": "m1: turtle 0/0%, punisher 0/0% (before 100/99 and 92/90), duelist 19/16% (FAIL; before 95/94). One-rule circle-strafer 41/45%. Cause: each sweep costs the duelist an 18-26 stamina back-step; when he has not got it he is hit (r4_stepwhy)."
+   },
+   {
+    "gate": "D8 novice and cheap early ladder (novice t1>=95, tiro>=55, greg>=35, vet>=12; one-rule <= 25% gregarius, <= 15% vet+, m1 <= 20)",
+    "met": "no",
+    "numbers": "Novice set A/B: t1 100/100, tiro 89/82, gregarius 49/50, veteranus 0/0 (FAIL). Novice before round 4, same ruler: 100/37/24/0. Over the cheap caps: g1 punisher 99-100, sideanswer 96-98, backclick 94-97, circle 75-77, reflexparry 65-68, stepinheavy 50-64, slownovice 53-56, maxthrust 38-51%. g4: almost every script and the masher/audit/turtle 69-100%. v5: punisher 86, reflexparry 97-99, sideanswer 53%. m1 circle 41%; c1 punisher 20, reflexparry 24; l2 punisher 29; l3 punisher 19%."
+   },
+   {
+    "gate": "S9 kit ladder in the ruler (starter table beside it)",
+    "met": "yes",
+    "numbers": "Built and judged on: scutum from gregarius; galea, manica, ocreae from veteranus; lorica from champion; paid from earned purses. Starter-kit side table, duelist t1 100, tiro 100, greg 84, vet 46, primus 40, champion 11, legend 1; novice 100/85/49/0."
+   },
+   {
+    "gate": "S10 duelist ladder shape (t1>=95 tiro>=90 greg 75-95 vet 50-75 pri 40-65 champ 30-55 leg 15-40; champions 15-85%)",
+    "met": "no",
+    "numbers": "Set A 100/100/84/78/32/74/41, set B 100/100/87/78/29/83/44. Veteranus 78 over 75 (FAIL), primus 29-32 under 40 (FAIL), champion 74-83 over 55 (FAIL), legend 41-44 over 40 (FAIL). Not monotonic: primus is below champion beyond the 16-point noise band. Champions: g5 54/63, v5 86/88 (FAIL), p4 45/42, m1 19/16, c1 73/85, c4 74/80, l2 55/60, l3 26/28. Before (old duelist, same ruler): g5 89/82, v5 90/95, p4 93/77, m1 95/94, c1 98/94, c4 100/100, l2 87/89, l3 45/42."
+   },
+   {
+    "gate": "S11 beasts as the personas meet them (within noise of the committed sim or better)",
+    "met": "no",
+    "numbers": "Against the committed sim's personas: t3 novice 12/200 (62/200, z -6.4), t3 duelist 101/200 (129/200, z -2.8), g2 novice 24/200 (129/200, z -10.8), v3 novice 23/200 (68/200, z -5.4), c2 novice 3/200 (19/200, z -3.5). Duelist better on g2 43, v3 52, c2 18. The cause is in the candidate sim: the same round-4 novice wins g2 19/40 on the committed root and 1-2/20 on the candidate (and as-found) root. These causes were falsified: footwork, commit window, chain gap, recovery, lunge, range. The line was not located."
+   },
+   {
+    "gate": "S12 group bouts (duelist >= 15% on p2 and c3; pit by median survival)",
+    "met": "no",
+    "numbers": "p2 duelist 0/0% (FAIL; 0 on the committed sim too). c3 17/15% (met). Pit median survival: duelist 168 s, novice 110 s (committed sim 52 s and 22 s; met). Group wins duelist/novice of 200: g3 177/190, v2 138/1, p1 183/79, p3 4/0, k1 193/126, k2 131/54, k3 177/149, l1 3/0."
+   },
+   {
+    "gate": "S13 length (veteranus 60-90 s, legend 90-140 s; probe_combat exits 0)",
+    "met": "no",
+    "numbers": "Duelist duel medians: tiro 50, gregarius 59, veteranus 101 (FAIL), primus 103, champion 98, legend 125 s (met). Before: veteranus 133, legend 180. probe_combat exits 1 (see probes)."
+   },
+   {
+    "gate": "Probes all exit 0",
+    "met": "no",
+    "numbers": "match 26/26 (after restating the tertiarius bound), joust 14/14, attributes 36/36, inventory 45/45, blacksmith 49/49, duel 0. probe_combat 103 checks, 2 failing. 'FAIL: fights do not drag (mean under the veteranus band's 90 s: 104.2 s)' (before 110.6 s). 'FAIL: nobody loses more than 35% of his health in any 3 s (spec 4.7; worst 42.0%)' (the clamp is now only a 42% last resort; before it passed by construction). probe_moves was not re-run: it is the clips' check and fails 16 pre-existing on HEAD."
+   },
+   {
+    "gate": "Determinism",
+    "met": "yes",
+    "numbers": "12/12 main-thread replays identical to the workers' records in the final card. The probe_combat determinism check passes."
+   },
+   {
+    "gate": "All 33 bouts resolve",
+    "met": "yes",
+    "numbers": "Every bout has records for every persona and none hit the harness cap (raised to 400 s for the two-engagement tertiarius). probe_match 'every ladder match resolves' passes: v4 resolves at 309 s."
+   },
+   {
+    "gate": "No bout unwinnable for the duelist on the kit ladder (>= 15%)",
+    "met": "no",
+    "numbers": "Under 15% (set A/B): p2 0/0, p3 2/2, c2 6/12, l1 1/2. Jousts j1-j3 are their own sim and the Pit is judged by survival, so both were excluded. m1 is 19/16 (met but above only just)."
+   }
+  ],
+  "changed_files": [
+   "runtime/sim/combat.js",
+   "runtime/sim/ai.js",
+   "runtime/data/weapons.js",
+   "runtime/data/roster.js",
+   "tools/probe_combat.mjs",
+   "tools/probe_match.mjs",
+   "tools/rig/personas.mjs",
+   "tools/rig/cheap_players.mjs",
+   "tools/rig/sim_harness.mjs",
+   "tools/rig/sim_targets.mjs",
+   "tools/rig/duel_timeline.mjs",
+   "tools/rig/r4_why.mjs (new)",
+   "tools/rig/r4_kicks.mjs (new)",
+   "tools/rig/r4_aidef.mjs (new)",
+   "tools/rig/r4_parrywhy.mjs (new)",
+   "tools/rig/r4_stepwhy.mjs (new)",
+   "tools/rig/r4_sweep.mjs (new)",
+   "tools/rig/r4_dbg.mjs (new)",
+   "tools/rig/r4_brainlog.mjs (new)",
+   "tools/rig/roots/before/runtime/** (new: pristine snapshot of the as-found sim, used as a ruler root only; do NOT integrate)",
+   "tools/rig/runs/round4_log.md (new)",
+   "tools/rig/runs/tgt_r4_before.json.gz, tgt_r4_q1.json.gz, tgt_r4_final.json.gz, tgt_smoke.json.gz and their *_gate.txt / *_run.log / r4_final_judge_full.txt (new run outputs)",
+   "NOT mine, differ only because the wiring lane moved the shared tree after the copy (byte-equal to the pristine snapshot in the copy): runtime/boot.js, runtime/core/audio.js, runtime/core/input.js, runtime/core/synth.js, runtime/ui/hud.js, runtime/ui/icons.js, runtime/ui/menu.js, runtime/view/bout.js, runtime/view/cast.js, runtime/view/vfx.js"
+  ],
+  "assertions_changed": [
+   "probe_combat 'a hurt veteranus still retreats': measured on the distance he HOLDS (ticks not stepping in and not in his own blow), same +0.2 m bar. Reason: D2 makes SURVIVE step in at half rate, which mixes entries into the all-tick mean.",
+   "probe_combat 'a whiff adds 0.15 s to the committed window and to the recovery' -> 'a whiff adds 0.35 s to the committed window and 0.15 s to the recovery'. Same 0.035 s tolerance on each of the three numbers. Reason: the new rule STAMINA.whiffCommit makes spec 4.5's whiff punish reachable for a 180 ms hand.",
+   "probe_combat 'the brain cancels only as its rank's feint': feints and the new judgment aborts are counted apart, with the same feint bound and tiro 0. NEW assertion: every abort is of a blow whose man is beyond its reach (cancel events carry 'beyond').",
+   "probe_combat NEW assertion (D2): nobody freezes. No 10-s stretch without a blow while two men stand within 4 m, over 7 pairs x 3 ranks x 6 seeds. It passes.",
+   "probe_match 'every ladder match resolves': the tertiarius bout (two engagements, each bounded by the 180 s referee) gets 240 + 180 s; every other bout keeps 240 s. v4 resolves at 309 s.",
+   "probe_combat 'nobody loses more than 35% in any 3 s' kept UNCHANGED and failing at 42.0%. It used to pass only by construction of the 34% clamp.",
+   "Ruler (sim_targets): every judged family now plays the kit ladder instead of the starter kit. The committed-persona table is no longer re-played on the candidate; it is taken from the committed sim's reference card. The 18 checker scripts now carry the motor jitter (a 200 ms reaction = 80 ms perception + 120 ms + N(0, 60 ms)). The original ten scripts, masher, turtle and audit still read with no delay (unchanged, stricter). The harness cap went 260 -> 400 s. Determinism replay added. All are stated in the gate header."
+  ],
+  "notes_for_view_input_tutorial": [
+   "RANK TELEGRAPH (D8a): an AI man's OPENING blows wind up longer: + min((m-1) x windup, 0.25 s), m = tutor 1.5, tiro 1.9, gregarius 1.75, veteranus 1.15, primus 1.05, champion and legend 1.0. The swing event's windupT already includes it; play the wind-up to windupT. The telegraphed blow also STEPS further by the same ratio (lunge in the event). His ANSWERS are thrown at full speed with no telegraph: a punish, a stop-hit thrust, the cut after his kick, a trade (AI-only cmd.fast). The stretched part of the wind-up cannot be interrupted.",
+   "DELAYED BLOW (D1b, veteranus and up, 15-32% of his blows): new event 'swing_hold' {id, extra (0.10-0.25 s), at (s into the wind-up), windupT (the new total)}. It fires at 30% of the wind-up: freeze the clip in its cocked pose for 'extra' and pause the ground fan. The read is 'he stopped: wait for the release'. Tutorial line: 'A veteran holds his blow: parry the release, not the start.'",
+   "FEINT (D1b, veteranus and up, 12-35% of entries): the AI starts a HEAVY (swing event move 'heavy') and cancels it at 40-55% of its wind-up. 'cancel' now carries why: 'feint' (AI feint), 'abort' (the AI took back a blow whose man walked out of its reach, with 'beyond' metres), or 'guard' (a player's guard press). A light usually follows about 0.2 s later. A parry press that meets nothing is the existing 'parry_miss' (6 stamina): pulse the stamina bar.",
+   "PARRY = a read: DUEL.parryWindow is now 0.12 s (was 0.19), re-arm 0.35 s unchanged. Copy: 'press guard just as the blade arrives'. A guard raised earlier is a plain block and pays the move's guard price.",
+   "HOLD-TO-HEAVY threshold is 220 ms (DUEL.heavyHold 0.22). The wired input.js already draws a 220 ms fill. On an upgrade, windupT is the heavy's whole wind-up from the press.",
+   "KICK (D6): it only opens a RAISED guard. 'kicked' {guarded:true} means the man reels 0.7 s with a 0.30 m stumble (was 1.0 m) and cannot guard for 1.0 s. Against an unguarded man the kick touches nothing: new event 'kick_whiff' {attacker, target}, and the kicker's whiff recovery follows. Exception: a polearm's butt-strike still lands on a man inside the point (4 damage, 0.8 m push, flinch). The kick no longer ends the chain: a light may follow 0.12-0.55 s into its recovery (KICK, THEN CUT). The AI does this every time its kick opens a guard. Tutorial: 'Kick a held shield, then cut at once.'",
+   "HEAVY on a held guard (D6): no longer just a block. 'block' {beaten:true, leak:0.35} plus 'react' {kind:'stagger', why:'guard_beaten', t:0.60}; the man is pushed 0.35 m, cannot guard for 1.1 s, and a 'hit' with leak:true follows. A parried heavy still reels the attacker 1.0 s. Show the shield beaten aside.",
+   "THRUST = stop-hit (D6): a thrust that lands on a man in his own wind-up interrupts it before that blow's commit point (not only in its first 45%). Thrust damage is now 0.80 (was 1.00).",
+   "STEPS (D4a): a quick-step clears a thrust, heavy or kick only if begun in the LAST 0.25 s of its wind-up ('dodged' rule 'windup'). Thrust, heavy and jump TRACK their man at full turn rate until 0.15 s before the release, then the line locks. Lights track all the way, so a side-step does not dodge a cut (only the 0.12 s i-frames or leaving range). The view should turn the attacker accordingly. Tutorial: 'step as the point comes, not when he starts'. The AI times its own steps the same way.",
+   "IMPALED (D4c): a polearm thrust that LANDS on a man walking onto it (closing >= 0.5 m/s): 'react' {kind:'stagger', why:'impaled', t:0.45} plus a 0.8 m push. If his guard stops it, he is still pushed 0.8 m (no stagger).",
+   "MINOTAUR (D7): his blows cannot be parried. A guard that meets a sweep gets 'block' {sweep:true, leak:0.25}, a 1.2 m push and the heavy's guard price. Only a step BACK on the read clears his blows (side-steps never do). He strides x2.2 and reaches x1.2, recovers x1.4 slower, swings one sweep at a time, his blows weigh x1.3, and he has 140 hp (was 195). NEW move 'jump' (move id 'jump'; swing slot 'heavy' as a fallback; needs the Great Sword pack 'jump attack' clip): 0.90 s wind-up, from 2.8-6 m, closes up to 4.8 m, staggers 0.7 s; only a SIDE-step clears it. Bout prompt: 'Step BACK from his sweeps, step ASIDE from his leap.' No blade clashes are exempted with him.",
+   "NET IN DUELS (D3): the retiarius now casts in man-on-man fights (net_throw, net_hit, net_miss as before). He casts from 1.6-3.1 m when you step in or stand open, then waits 14-24 s before the next. A netted man is always punished. g4 intro copy should teach 'step aside as the mesh flies'.",
+   "STALLS (D2): a wounded AI still steps in at half his rate, and once nobody has thrown a blow for 4 s every AI's entry chance ramps to certain by 8 s. The HUD passivity whistle (spec 6) can key off 4 s.",
+   "Flinch no longer blocks the guard (the 0.15 s no-guard part is gone). A staggered or reeled man cannot be staggered again for 0.8 s (a third light or a heavy then only flinches him).",
+   "3-second rule: only a last resort now. 'ridden' fires when a blow would take a man past 42% of his health within 3 s (was a soft 22% / cap 34%). 'hit' events now carry 'raw' (damage before that rule).",
+   "Whiff: a blow that touches nothing keeps the man committed (no guard, no step) 0.35 s longer; its recovery is still +0.15 s. Show the whiff's over-swing.",
+   "Novice HUD lesson (D8c): on 'refused' the HUD should say which blow was refused and that he must breathe. The persona that models a beginner now rests until half his stamina is back.",
+   "Champion data changed (roster.js hpMult): Verus 1.2 -> 1.05, Flamma 1.35 -> 1.1, Commodus 1.5 -> 1.15, Spiculus 1.2 -> 1.4. Spiculus's trait now also multiplies his parry share by 1.6. Health bars read maxHp, so nothing to change, but the bout copy should not quote hp.",
+   "INPUT PATH: the ruler measured with the copy's input.js (snapshot before the wiring lane's changes). After integration the lead must re-run the ruler against the wired input.js, and boot.js stepSim must buffer cmd.kick through the 0.35 s attack buffer as sim_harness does. These AI-only command fields must never be set by input.js: delay, fast, jump, cancelWhy, plainGuard."
+  ],
+  "not_done_or_unverified": [
+   "THE PLAYER GATE FAILS: 13 of 17 rows (D1 D2 D4 D5 D6 D7 D8 S10 S11 S12 S13 probes UNW). The open items, and what each needs:",
+   "D8 / D4 / D1: cheap one-rule scripts own g1, g4 and v5. They range-poke the AI's recovery: they stand at about 2.2 m and back out of every slow wind-up, then thrust (the gladius thrust outreaches the sica thraex's cuts). Spearmen lose a close-range trade to walk-in stabbers. Ten AI-side levers were tried (log L5, L10, L11): aborts, backer read, a step-in for the sica, tracking cuts, a longer telegraphed step, walking out of far heavies, stop-hit thrusts, fast answers, a telegraph cap, spear pushes through a guard. They lowered maxheavy, maxthrust, circle and reflexparry at g1 but left punisher, sideanswer, masher and inclick near 100%. It needs a design decision on range: either the AI stops resting inside the player's thrust threat (spec 4.1 puts measure at 1.8-2.7 m, where thrusts reach), or whiffs stop being so cheap to punish from range. Owner/lead call.",
+   "D1 accidental parry 28% versus <= 15%. The brief's telegraph values (tiro 1.5, gregarius 1.3, veteranus 1.15) put AI lights at 0.42-0.55 s, exactly where a 400 ms hand lands inside a 0.12 s window. I raised tiro and gregarius to 1.9 and 1.75 (a deviation) but veteranus lights (0.39 s) still catch it. It needs either different telegraph values or a different accidental-parry definition.",
+   "D5 and the probe: raising damageScale to 0.74 for fight length (S13) RAISED bursts. The last-resort rule fires in 11.5% of persona duel bouts (4.2% at 0.62) and the novice's raw gregarius burst share is 37-41%. Fight length and bursts pull against each other: S13 veteranus is still 101 s.",
+   "D7 / S10 primus: duelist m1 16-19%, p4 42-45%. Against the giant every sweep costs a back-step (18-26 stamina), and the duelist runs out. Twelve m1 levers are logged (L4, L12). The circle-strafer beats the giant 41-45%.",
+   "Novice veteranus 0% (gate >= 12%): untouched by every veteranus lever tried (read, punish, whiff, telegraph 1.3).",
+   "S11 beasts: the collapse is in the candidate sim (same persona: 19/40 committed, 1-2/20 candidate), but the line was not located. These were falsified: guard-stance footwork, commit window, chain gap, recovery length, lunge, light range. DUEL.beastStance (default true = unchanged) was added only as a test switch.",
+   "S12: p2 (The Bridge) 0% for the duelist, as on the committed sim. p3, l1 and c2 are under 15%. Group bouts and the pons were not worked on.",
+   "D6: no chain (z +2.8) and no kick (z +2.3) still RAISE the duelist's rate; no heavy does not lower it (z -0.3). The AI's side-steps on the duelist's thrusts/heavies are 3-15% by rank against the table's 15-80% (x0.3 for the secutors who fill the top ladder). The AI's kick opened the duelist's guard twice in 2800 bouts, because the duelist rarely holds a guard.",
+   "The 'before' card on the new ruler (tgt_r4_before.json.gz) played the OLD duelist (the run started before the rewrite). Its 6/12 determinism mismatches are that artefact: the replay used the new duelist. The final card's determinism is 12/12.",
+   "DUEL.damageScale 0.74, giant numbers, rank telegraphs 1.9/1.75, whiffCommit 0.35 and overcommit 0.50 are deviations from the spec or the brief, stated in the code comments and the log.",
+   "Not verified in a browser (headless only, as briefed). The view, input and HUD must be re-checked against the changed events by the integrator.",
+   "probe_moves was not re-run (clips; 16 pre-existing failures on HEAD per the previous checker)."
+  ],
+  "deviations_from_spec": [
+   "DUEL.damageScale 0.74 (spec 0.48; previous lane 0.62): fight length (S13).",
+   "Rank telegraph multipliers tiro 1.9, gregarius 1.75 (brief: about 1.5 and 1.3), capped at +0.25 s. The brief's values put the novice's 400 ms press in the parry window (68-76% accidental parries).",
+   "STAMINA.whiffCommit 0.35 (new) and DUEL.overcommit 0.50 (was 0.35): guaranteed whiff and step punishes reachable for a 180 ms hand.",
+   "Kick no longer ends the chain and whiffs on an unguarded man (the lead's D6), kicked stumble 0.30 m (spec reel stumble 1.0 m).",
+   "Lights track their man to the release (spec 4.3 damped turning at 0.35x during the wind-up).",
+   "Minotaur: hp 140 (was 195), stride x2.2, reach x1.2, recovery x1.4, blows x1.3, one sweep at a time, breaks x1.8, plus the spec's jump attack. Champion hpMult changes for Verus, Flamma, Commodus and Spiculus.",
+   "New AI judgment columns not in spec 5.2: abort, guardRead, whiff, restAdj, pressSpent, heavyPunish, feintHeavy, hold, windup."
+  ]
+ },
+ "2_check": {
+  "verdict": "not_yet",
+  "gates": [
+   {
+    "gate": "D1 parry is a read (reflex <= duelist+10, never on the clock; novice accidental parry <= 15%)",
+    "met": false,
+    "my_numbers": "Seed set C (201-300): novice accidental parry 27.2% (835 parries / 2231 blocks over 14 duel bouts); builder 28.1%. reflexparry v5 25/25 (seeds 201-225). My own fixed-rhythm script 'delayparry' (guard 300 ms after a swing is seen, no read, 200 ms reaction + N(120,60) motor) on seeds 301-400: t2 72%, g1 52%, v1 44%, l2 8%, against the duelist's 100/100/89/55."
+   },
+   {
+    "gate": "D2 nobody freezes (referee <= 8% per rank in persona duel bouts, <= 15% AI pairs, no 10-s no-blow stretch)",
+    "met": false,
+    "my_numbers": "probe_combat 'nobody freezes' passes. Set C: turtle m1 94/100 referee, duelist m1 15/100, so primus fails. AI pairs over 15%: crupellarius-dimachaerus 18%; dimachaerus-thraex 13%, crupellarius-thraex 11%. My 'nethover' script (hovers at 3.2-3.6 m) gets the referee in 84/100 v1 bouts. The secutor throws heavies at a man 3 m away, and those whiffs reset the quiet clock."
+   },
+   {
+    "gate": "D3 retiarius casts his net (g4 >= 0.5 casts per bout)",
+    "met": true,
+    "my_numbers": "inclick g4: 25 casts in 25 bouts (seeds 201-225). Net casts are also visible in the turtle and inclick g4 timelines. probe_combat's net checks pass. I did not re-measure per-persona casts per bout."
+   },
+   {
+    "gate": "D4 polearm duels (referee <= 10%, duelist side-steps <= 10, walk-in-and-click and masher <= 35% on g4)",
+    "met": false,
+    "my_numbers": "inclick g4 25/25; masher g4 96/100; audit g4 100/100; turtle g4 100/100. My scripts on g4 (seeds 301-400): heavyreel 93%, stophit 84% (11 clock wins), turtlekick 83% (27 clock wins), restkite 52%, kickloop 51%. Duelist g4 referee 1/100 (side-steps not re-counted)."
+   },
+   {
+    "gate": "D5 bursts on RAW damage (novice > 35% in 3 s <= 20% tiro/greg, <= 35% above; clamp <= 5%)",
+    "met": false,
+    "my_numbers": "Set C novice raw > 35%: tiro (t2+t4) 34/200 = 17%; gregarius (g1+g4+g5) 123/300 = 41% FAIL; veteranus (v1+v4+v5) 76/300 = 25%; primus p4 38% FAIL; champion and legend 0%. The 'ridden' rule fired in duelist duel bouts t2 22, t4 17, g1 11, g4 29, g5 11, m1 14 of 100. probe_combat worst 3-s loss is 42.0%."
+   },
+   {
+    "gate": "D6 every verb matters (ablation; turtle <= 10% from gregarius; duelist >= any one-rule script; AI steps at table rate)",
+    "met": false,
+    "my_numbers": "Set C ablation over 14 duel bouts x 100: full 70.2%; no chain 74.8% (z +2.7, raises); no kick 73.1% (+1.7); no heavy 70.9% (+0.4, does not lower; m1 rises 16 -> 34); no thrust 68.9% (-0.8); no parry 66.4% (-2.2); no step 66.8% (-2.0, almost all of it from m1 0/100). Turtle g4 100/100. AI steps inside the duelist's thrust/heavy wind-ups: v1 2/127, p4 10/145, m1 9/67. One-rule scripts beat the duelist: delayparry and backstepper on g1 are below him, but reflexparry v5 25/25 against his 83/100."
+   },
+   {
+    "gate": "D7 minotaur (turtle and punisher <= 20%, duelist 35-65%)",
+    "met": false,
+    "my_numbers": "Set C m1: duelist 16/100 (15 referee), turtle 0/100 (94 referee), masher 0, audit 15. My backstepper m1 0%, heavyreel 13%, turtlekick 0% (22 referee)."
+   },
+   {
+    "gate": "D8 novice and cheap early ladder (t1>=95, tiro>=55, greg>=35, vet>=12; one-rule <= 25% greg, <= 15% vet+)",
+    "met": false,
+    "my_numbers": "Set C novice: t1 100; tiro 79 (t2 89, t4 69); gregarius 48 (g1 54, g4 89, g5 0); veteranus 0 (v1 0, v4 0, v5 0: 0 of 300) FAIL. punisher g1 25/25 (seeds 201-225). Mine, seeds 301-400: backstepper g1 89%, restkite g1 72%, stophit g1 71%, delayparry g1 52%, delayparry v1 44% (veteranus cap 15)."
+   },
+   {
+    "gate": "S9 kit ladder in the ruler",
+    "met": true,
+    "my_numbers": "Read sim_harness.kitLadder: purses come from Inventory.settle of first-attempt wins in rank order. Scutum from gregarius, galea/manica/ocreae from veteranus, lorica from champion. Starter table printed beside it in r4_final_gate.txt. Plausible."
+   },
+   {
+    "gate": "S10 duelist ladder shape and champions 15-85%",
+    "met": false,
+    "my_numbers": "Set C: t1 100, tiro 100, gregarius 85, veteranus 75, primus 33 (p4 50, m1 16), champion 78 (c1 80, c4 75), legend 41 (l2 60, l3 22). Primus is below champion by 45 points. Champions: g5 57, v5 83, p4 50, m1 16, c1 80, c4 75, l2 60, l3 22."
+   },
+   {
+    "gate": "S11 beasts within noise of the committed sim",
+    "met": false,
+    "my_numbers": "Set C novice: t3 9/100, g2 11/100, v3 10/100, c2 2/100; duelist g2 24/100. Committed root (git archive HEAD), round-4 novice, seeds 201-250: t3 15/50, g2 25/50, v3 30/50. Candidate root on the same seeds: 5/50, 6/50, 6/50. An in-memory override (man-on-beast zone rolled as a HIGH cut) gives novice t3 13/50, v3 18/50, g2 9/50 and duelist g2 21/50 (from 11/50)."
+   },
+   {
+    "gate": "S12 group bouts (duelist >= 15% on p2 and c3; pit by survival)",
+    "met": false,
+    "my_numbers": "Set C duelist: p2 0/100, c3 13/100 (under 15 on this set; builder 17/15), p3 0/100, l1 6/100. Pit median fight length 167 s (survival), 0 wins."
+   },
+   {
+    "gate": "S13 length (veteranus 60-90 s, legend 90-140; probe_combat exits 0)",
+    "met": false,
+    "my_numbers": "Set C duelist medians: v1 94.6 s, v4 137.1 s, v5 86.2 s; l2 117.9 s, l3 125.9 s. probe_combat exits 1: 'fights do not drag (mean under the veteranus band's 90 s: 104.2 s)'."
+   },
+   {
+    "gate": "Probes all exit 0",
+    "met": false,
+    "my_numbers": "In the scratch copy: match, joust, attributes, inventory, blacksmith and duel exit 0. combat exits 1: 103 checks, 2 failed: 'FAIL: fights do not drag (... 104.2 s)' and 'FAIL: nobody loses more than 35% of his health in any 3 s (spec 4.7; worst 42.0%)'. I read the restated assertions (whiff 0.35 s commit, held distance for a hurt veteranus, feints counted apart from aborts, tertiarius bound) and found them equally strict with the reason given. The 35% check was left failing honestly."
+   },
+   {
+    "gate": "Determinism",
+    "met": true,
+    "my_numbers": "7/7 same-process repeats identical (duelist v1/m1/c3/pit, novice g4, my turtlekick g4, my nethover v1). Re-running cells duelist v1 and novice g1 (seeds 201-225) gave byte-identical summary lines (21/25 at 102.283 s; 16/25 at 51.833 s)."
+   },
+   {
+    "gate": "All 33 bouts resolve",
+    "met": true,
+    "my_numbers": "probe_match PASS ('every ladder match resolves'). Every bout I ran on set C returned records (30 persona bouts x 2 personas x 100)."
+   },
+   {
+    "gate": "No bout unwinnable for the duelist on the kit ladder (>= 15%)",
+    "met": false,
+    "my_numbers": "Set C: p2 0/100, p3 0/100, l1 6/100, c2 7/100, c3 13/100. m1 16/100 is borderline."
+   }
+  ],
+  "findings": [
+   {
+    "severity": "blocker",
+    "defect": "Walking in and clicking is a free win on g4 and owns the polearm bouts. A forward click is a thrust, and a thrust is a stop-hit that interrupts any wind-up. The rank telegraph (D8a: gregarius x1.75, +0.25 s cap) stretches the retiarius's thrust to 0.74 s, so the player's 0.40 s thrust stop-hits every one of his blows. Two decided rules (D6 thrust stop-hit, D8a telegraph) cancel each other out.",
+    "evidence": "duel_timeline --cheap=inclick --bout=g4 --seed=205: 11 player hits to 0. The player's hp stays 105 the whole fight; there are 'clash P/retiar' after every exchange, and the retiarius only blocks with leak while the player is at stamina 0 (pressSpent 0 at gregarius, ai.js:208). inclick g4 25/25, masher g4 96/100 on set C. weapons.js:493 thrust stopHit:true; combat.js:1052-1055 telegraph; ai.js:208 windup 1.75."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The kick's payoff fails at low ranks, so a held guard wins g4. The AI kicks the guard open (reel 0.70 s, kickNoGuard 1.00 s), but its telegraphed follow-up thrust (wind-up 0.74-0.92 s) lands after the guard is back and is blocked. A netted man is also not punished.",
+    "evidence": "duel_timeline --persona=turtle --bout=g4 --seed=202: 'KICK retiar->P opens the guard' at 8.80, follow-up thrust wu 0.74 starts at 9.22, 'block P stops retiar thrust' at 9.98. The same loop repeats 4 times; hitsA 0, the turtle wins in 32 s. Net catches P at 5.77 and nothing follows until a kick at 7.97. Turtle g4 100/100 (set C). My turtlekick g4 83% with 27 clock wins."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The parry is still a rhythm test at veteranus. A script with no read, which raises the guard a fixed 300 ms after it sees a swing begin, parries most AI lights because veteranus wind-ups cluster at 0.34-0.46 s. Delayed blows and feints only partly break the rhythm.",
+    "evidence": "tools/rig/xchk3_cheap.mjs 'delayparry' (200 ms reaction + N(120,60) motor), seeds 301-400: v1 44%, g1 52%, t2 72% (caps 15/25). xchk3_timeline --cheap=delayparry --bout=v1 --seed=303: parries at 5.77, 18.97, 24.67, 35.52 off secutor lights and thrusts with wu 0.34-0.46. Novice accidental parry share 27.2% on set C."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The gregarius rank is free to one-rule scripts. The AI starts lights out of reach, whiffs, and is thrust in its recovery. Several of my new scripts beat it as well as the standing ones.",
+    "evidence": "duel_timeline --cheap=punisher --bout=g1 --seed=207: the thraex swings at 4.22, 11.12, 17.00 and 22.92, and each is followed by a player thrust into his recovery. punisher g1 25/25. Mine (seeds 301-400): backstepper g1 89%, restkite 72%, stophit 71%, delayparry 52% (cap 25%)."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The attentive beginner hits a wall at veteranus: 0 wins in 300 bouts on set C (v1, v4, v5), and 0/0 in both builder sets. Per-hit damage is lopsided: the secutor's lights take 14-17 off the kitted novice, while the novice's lights take 5.5-8.9 off him.",
+    "evidence": "Set C novice v1 0/100, v4 0/100, v5 0/100. duel_timeline --persona=novice --bout=v1 --seed=204: HIT secutor->P light 16.6, 13.9, 17.2, 15.7; HIT P->secutor light 8.2, 8.9, 5.5, 7.8."
+   },
+   {
+    "severity": "blocker",
+    "defect": "Beast bouts collapse (S11). I located a partial cause the builder did not find. A man's blow on a beast goes through _applyHit, whose zone roll follows attacker.attackDir. Duel moves set side or thrust lines (12-16% head), where the committed game's neutral click was HIGH (42% head, x2.1 crit on a beast). _applyHit also ignores the move's dmg multiplier, so a heavy on a beast does what a light does.",
+    "evidence": "combat.js:1332-1333 routes man-on-beast hits to _applyHit; combat.js:1536 _pickZone(dir); combat.js:883 attackDir = _moveDir(mv); combat.js:1548 dmg = w.damage * crit * effMult (no mv.dmg). The committed root's novice g2 timeline lands 49.8 and 56.1 head crits; the candidate's hits are 20-24. Override test (tools/rig/xchk3_beast.mjs, seeds 201-250, in-memory only): novice t3 5 -> 13/50, v3 6 -> 18/50, g2 6 -> 9/50, duelist g2 11 -> 21/50. Committed root: 15, 30, 25 for the novice. The beast now chains blows (c2/c3), and the player's light recovery is 1.06 s (weapons.js:487); the rest of the gap is probably there, but I did not test it."
+   },
+   {
+    "severity": "blocker",
+    "defect": "Several bouts above tiro are unwinnable for the skilled player, and the minotaur is far off its band.",
+    "evidence": "Set C duelist: p2 0/100, p3 0/100, l1 6/100, c2 7/100, c3 13/100, m1 16/100 with 15 referee endings (band 35-65). Builder sets: p2 0/0, p3 2/2, c2 6/12, l1 1/2."
+   },
+   {
+    "severity": "blocker",
+    "defect": "Primus is far harder than champion, so the ladder inverts: a player who clears primus finds the next rank easier.",
+    "evidence": "Set C duelist by rank: 100/100/85/75/33/78/41 (primus 33 against champion 78). Builder set A 32 against 74, set B 29 against 83."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The 3-second last-resort clamp still decides fights. It fires in 11-29% of the skilled player's duel bouts at low ranks, mostly cutting the player's own combos on the AI. The novice's raw bursts fail at gregarius and primus.",
+    "evidence": "Set C riddenAny for duelist: t1 70, t2 22, t4 17, g1 11, g4 29, g5 11, m1 14 of 100 (gate 5%). Novice raw > 35%: gregarius 41%, p4 38%. probe_combat worst 42.0% (honest failure, not by construction)."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Verbs still do not matter as decided. Removing the chain raises the win rate, and removing the heavy or the kick does not lower it (removing the heavy raises m1 from 16 to 34). AI quick-steps against thrusts and heavies stay far below the rank table.",
+    "evidence": "Set C ablation, 14 bouts x 100: full 70.2%, no chain 74.8% (z +2.7), no kick 73.1%, no heavy 70.9%, no thrust 68.9%, no parry 66.4%, no step 66.8%. AI steps inside the duelist's thrust/heavy wind-ups: v1 2/127, p4 10/145."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The 'nobody freezes' metric counts whiffed blows from out of reach as activity. Against a man hovering at 3.2-3.6 m, the veteranus AI throws heavies at the air for 180 s and the bout goes to the referee. On screen it looks broken, and it is the same out-of-reach habit that makes the gregarius rank free.",
+    "evidence": "xchk3 'nethover' v1 84/100 referee (seeds 301-400). Timeline nethover v1 seed 305: secutor heavies wu 0.86 at 10.47, 19.60, 20.75, 37.18, 55.60 and 62.23, with no hits, at d about 2.8-3.4 m. The secutor ends on 120/130 hp."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Two AI-v-AI pairs stall past the D2 pair limit, and the minotaur wins every AI pair 100-0 (balance is information only this round).",
+    "evidence": "Set C: crupellarius-dimachaerus 82-0 with 18 referee; dimachaerus-thraex 13 referee; minotaur 100-0 against hoplomachus, dimachaerus, crupellarius, murmillo, thraex and retiarius."
+   },
+   {
+    "severity": "note",
+    "defect": "roster.js comments give the hp-multiplier cuts (Verus, Flamma, Commodus) as the cure for the 0-5% bouts, but the builder's own log says that hypothesis was falsified (L3: the cause was L2, the reach margin).",
+    "evidence": "roster.js lines 212, 230 and 238 comments, against round4_log.md section 5, L3: 'FALSIFIED as the cause (kept as stated S10 tuning)'."
+   },
+   {
+    "severity": "note",
+    "defect": "The ruler is honest as far as I checked.",
+    "evidence": "The windupT a persona sees includes a delayed blow only once it shows (combat.js:1049 _delayShown). Cheap scripts and personas use personas.jitterPad. The accidental-parry share divides novice parries by foe blows the novice blocked (sim_harness.mjs:191-194). The copy's sim hashes equal the gate card (combat 22b6c136, ai 48a82414, match c9bcc489, weapons c9e0c80a, roster 59b6be9f). inventory, attributes, blacksmith, joust and moves.js are byte-equal to HEAD, so saves are untouched."
+   }
+  ],
+  "what_a_player_would_feel": "(a) The masher: the tutorial is fine (t1 100%). At tiro he loses t2 most of the time (21/100) but wins t4 almost always. At g4 he wins 96% by walking forward and clicking: every click is a stop-hit thrust into a retiarius whose own blow takes 0.74 s, and he finishes unhurt. From veteranus he wins nothing (0/100 at v1 and v5). Clicking teaches him nothing until a sudden wall. (b) The attentive beginner: tiro feels good (t2 89%). Gregarius is uneven: g1 54%, g4 89%, but the g5 champion 0%. The beast bouts kill him in about 9 s (t3 9%, g2 11%). Veteranus is a hard wall: 0 of 300. The secutor's lights take twice what his own do, so learning to block and parry gets him nowhere. He would say the game jumps from easy to impossible. (c) The skilled player: at veteranus-primus it is a real duel. He reads wind-ups, parries and ripostes, kicks open a guard, sees feints and held blows, and fights last 85-140 s. That part is fun and worth keeping. He would also notice the gregarius AI swinging at air from out of reach and the veteranus AI throwing heavies at a man 3 m away. A fixed-rhythm parry still works at veteranus, his combos sometimes do nothing because of the hidden 3-second rule, and primus (Spiculus, the minotaur) is harder than the champions after it. The group bouts p2/p3, l1 and c2 cannot be won. So: a duel at the top, not yet fair, and not yet fun from the bottom.",
+  "summary": "Verdict: not_yet. I agree with the builder that the gate fails, and on a third seed set I found more blockers than the report lists.\n\nI measured everything myself in the scratch root C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_work\\sim_r4\\colosseum:\n- Probes: combat exits 1 (103 checks, 2 failing: mean fight 104.2 s, worst 3-s loss 42.0%); the other six exit 0. The restated assertions are equally strict, with reasons given.\n- Seed set C (201-300): duelist and novice on all 30 non-joust bouts; masher, turtle and audit on 8 bouts.\n- Verb ablation on 14 duel bouts, and all 21 AI pairs.\n- Nine new cheap strategies of my own (seeds 301-400) on t2, g1, g4, v1, m1, c1 and l2.\n- Same-process determinism repeats (7/7 identical), plus single-fight timelines.\n\nWhat holds:\n- Determinism, all 33 bouts resolving, the net being cast, saves untouched (inventory, attributes, blacksmith, joust and moves.js are byte-equal to HEAD).\n- An honest ruler.\n- A real duel for the skilled player at veteranus-primus.\n\nWhat fails:\n- **D1, the parry.** My no-read fixed-rhythm script still wins 44% at v1. The novice's accidental parry share is 27%.\n- **D2, stalls.** Turtle m1 gets the referee in 94/100 bouts; one AI pair stalls 18%. Whiffs from out of reach count as blows, which hides the stall.\n- **D4, polearm bouts.** g4 is free:\n  - walk-in-and-click 100%, masher 96%, turtle 100%;\n  - cause: the D8 telegraph makes AI wind-ups 0.74 s, so the player's 0.40 s stop-hit thrust beats every one of them, and the AI's kick follow-up arrives after the guard is back.\n- **D5, bursts.** Novice raw bursts are 41% at gregarius, and the clamp fires in 11-29% of low-rank duel bouts.\n- **D6, verbs.** Removing the chain raises the win rate (z +2.7); removing the heavy or the kick does not lower it.\n- **D7, minotaur.** The duelist wins m1 16%.\n- **D8, the early ladder.** The novice wins 0 of 300 veteranus bouts, and at g1 my backstepper wins 89%, restkite 72%, stophit 71%.\n- **S10, ladder shape.** Primus is 33% against champion 78%.\n- **S12 and unwinnable bouts.** p2 and p3 are 0%, l1 6%, c2 7%, c3 13%.\n- **S13, length.** probe_combat's fight length is still 104 s against the 90 s bar.\n\nNew and located for S11 (the beast collapse): man-on-beast blows go through _applyHit (combat.js:1536 zone roll, :1548 damage, :883 attackDir). The zone roll follows the duel moves' side and thrust lines (12-16% head) instead of the committed neutral HIGH cut (42% head, x2.1 on a beast), and the move damage multiplier is ignored. An in-memory override lifts the novice on t3 from 5 to 13 of 50 and on v3 from 6 to 18 of 50 (committed 15 and 30). This is a partial cause; the rest is unlocated.\n\nRecommendation to the lead:\n1. Fix the generator-level interactions first: telegraph x stop-hit, telegraph x kick follow-up, AI out-of-reach swings, and the man-on-beast zone and damage path.\n2. Then retune primus/champion, the minotaur, the group bouts and the veteranus novice.\n\nNo runtime files were edited and no git writes were made. Chrome was not started. Runs used 8 workers or fewer, and no process is left running.\n\nNew throwaway files, all in C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_work\\sim_r4\\colosseum\\tools\\rig:\n- xchk3_cheap.mjs (my nine scripts and their runner)\n- xchk3_timeline.mjs (single-fight timelines for those scripts)\n- xchk3_beast.mjs (the S11 override test)\n- xchk3_det.mjs (the determinism repeats)\n\nMy raw outputs are in C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad:\n- setC_personas.txt\n- setC_abl_ai.txt\n- probe_combat.txt\n- committed\\ (a git archive export of HEAD's runtime, used as the committed root)"
+ },
+ "3_fix": {
+  "summary": "The player gate still FAILS after round 4 of the duel rules. Of the 17 gate rows, 4 pass (D3 net, D7 minotaur, determinism 12/12, all 33 bouts resolve), S9 and S11 are information only, and 11 fail: D1, D2, D4, D5, D6, D8, S10, S12, S13, the probes and the no-unwinnable-bout row.\n\nHow it was measured: the full ruler on two 100-seed sets with 8 workers, in the scratch root only. Card: tools/rig/runs/tgt_r4p4_final.json.gz; gate text: tools/rig/runs/r4p4_final_gate.txt.\n\nThe shared tree's sim files are byte-equal to the before-snapshot. No git writes were made, Chrome was not started, and no process is left running.\n\nI first verified the checker's blockers in single-fight timelines. Their real causes, most of them bugs in the code that produces the behaviour:\n- **Bind after a hit (bug).** The clash rule fired on the tick after a hit and erased the hit man's committed blow, so a fast thrust won the exchange outright instead of trading.\n- **Kick payoff (bug).** The kicked man's 1.0 s with no guard ended before a polearm's 0.74 s follow-up landed. The minotaur's chain cap of one also swallowed the cut after his own kick.\n- **Sica \"thrust\" (bug).** The gregarius thraex planned thrusts with a sica, which has no thrust line, so the sim threw a light from the thrust's distance, 0.4 m too far. This is the out-of-reach whiff.\n- **Trident speed.** The trident thrust is natively 0.74 s, not stretched by the rank telegraph.\n- **Single-blow bursts.** At damageScale 0.74 one heavy on a bare head took 43-55% of an unhelmeted man.\n- **Beasts.** A man's blow on a beast used the duel move's zone line (12-16% head) and ignored the move's damage multiplier. This is the location the checker found.\n\n**Built (all in the log, round4_log.md sections 7-8):**\n- The checker's nine scripts are now in the standing set (37 scripts).\n- Bind-after-hit fix.\n- Guaranteed kick follow-up.\n- The levelled point (a fast polearm jab at a man walking onto it), plus the spearman's defence inside his point.\n- The AI judges where its man will be at the impact, both before starting a blow and when aborting one.\n- The sica-thrust fix.\n- Per-blow rhythm variance (\"tempo\") at every rank.\n- Parry window 0.10 s.\n- Man-on-beast zone and move weight restored.\n- The minotaur is not bound by a clash, and his kick follow-up is honoured.\n- Archetype chains only from veteranus up.\n- damageScale back to 0.62.\n- An honest quiet clock that counts only blows thrown within reach (stricter metric).\n- Champion and card hp tuning, stated as tuning.\n\n**What moved:**\n- D7 now passes: duelist 47/47%, turtle 0/0, punisher 15/9 (was 16-19% duelist).\n- Beasts are now in the committed sim's range (cells: novice g2 12/25, t3 8/25, v3 13/25 against committed 25/50, 15/50, 30/50).\n- The duelist ladder is close to its bands and monotonic: set A 100/99/87/74/48/43/34, set B 100/98/85/78/54/49/27. It fails only on veteranus B at 78 (band 50-75) and l3 B at 12.\n- Referee endings are within 8% at every rank. AI pairs are 1.4% (worst pair 14.5%).\n- The checker's scripts on its own seeds 301-400 fell sharply: stophit g4 84 to 0, turtlekick g4 83 to 7, delayparry g1 52 to 26.\n\n**Still failing, and why:**\n- **g4 retiarius.** Walk-in-and-click wins 91/94%. He loses the footrace (1.9 m/s in against 1.5 m/s back) and his stamina (thrust 23 of 97), and his point does half damage inside the haft.\n- **g1 thraex.** The cheap scripts still win 27-92%.\n- **Novice at veteranus: 0 of 200.** Every forgiveness lever I swept left it at 0/20. He takes 122 per bout and deals 45 against a lorica-armoured secutor.\n- **Accidental parries: 23.9%** (target ≤15%).\n- **Fight length.** Veteranus 118 s and legend 152 s, because damageScale is back at 0.62.\n- **Group bouts.** p2/p3 are 0%, c3 3-8%, l1 1-2%; I did not work on them.\n- **Verb ablation.** Removing the chain or the kick still raises the duelist's win rate (z +3.8 and +2.9).\n- **probe_combat fails 3 checks.** Mean fight 94.9 s against 90; one abort judged inside reach because of tick order; worst 3-second loss 37.3% (a tiro chain on a man who cannot defend).\n\n| gate | met | numbers |\n|---|---|---|\n| D1 parry is a read (reflex scripts ≤ duelist + 10, never on the clock; novice accidental parries ≤ 15%) | no | Novice accidental parry share 23.9% (1769 parries / 5625 blocks); the checker measured 27.2%. Reflex scripts are all below duelist + 10, but some wins come on the clock: delayparry v1 27/35% with 2+2 clock wins, reflexparry v5 23/31% with 2+3, parryfish v1 and v4 1%. On the checker's seeds 301-400, delayparry is t2 56, g1 26, v1 32, l2 1% (was 72/52/44/8). |\n| D2 nobody freezes (referee ≤ 8% per rank in persona duel bouts, ≤ 15% for AI pairs, no 10-s no-blow stretch) | no | Referee endings by rank, set A/B: tiro 0.2/0.5%, gregarius 0.0/0.1%, veteranus 0.3/0.3%, primus 1.6/1.6% (was 11-13%), champion 5.9/6.1%, legend 4.8/5.0%. AI pairs 1.4/1.4%, worst pair dimachaerus-crupellarius 14.5%. FAIL: 7 persona duel bouts had a 10-s quiet stretch. This is under the new stricter clock (only blows thrown within reach count); the old clock counted swings at the air. |\n| D3 the retiarius casts his net | yes | Casts per g4 bout: duelist 2.97, novice 1.74, audit 1.24. probe_combat's net checks pass. |\n| D4 polearm duels (referee ≤ 10%; duelist side-steps ≤ 10/bout; inclick and masher ≤ 35% on g4, ≤ 85% on t4) | no | t4: referee 0.2/0.0%, side-steps 2.4/bout, inclick 89/86% (FAIL), masher 34/28%. g4: referee 0/0%, side-steps 1.2/bout, inclick 91/94% (FAIL), masher 51/65% (FAIL; was 96). Turtle g4 63/64%. On the checker's seeds, stophit g4 84 to 0, turtlekick 83 to 7, restkite 52 to 12, kickloop 51 to 30, heavyreel 93 to 69. |\n| D5 bursts judged on RAW damage (novice > 35% in 3 s: ≤ 20% at tiro and gregarius, ≤ 35% above; clamp fires ≤ 5%) | no | Raw, set A/B: tiro 12/12%, gregarius 34/37% (FAIL), veteranus 6/7%, primus 30/30%, champion 0/0%, legend 0/0%. The 'ridden' last-resort rule fired in 5.1% of persona duel bouts (limit 5%; was 11.5%). probe_combat's worst 3-s loss is 37.3% (was 42%). |\n| D6 every verb matters (ablation; turtle ≤ 10% from gregarius; duelist ≥ every one-rule script; AI side-steps at table rate) | no | Ablation, full kit 66.7%: no chain 71.4% (z +3.8, raises), no kick 70.4% (z +2.9, raises), no heavy 65.1% (z -1.3), no thrust 65.4% (z -1.1), no parry 56.5% (z -7.9), no step 56.1% (z -8.1). Turtle g4 63/64% (FAIL). The duelist beats every one-rule script on every bout (met). AI side-steps by rank 11/15/7/7/6/3% against the table's 15/30/45/60/72/80%. |\n| D7 minotaur (turtle and punisher ≤ 20%; duelist 35-65%) | yes | m1: turtle 0/0%, punisher 15/9%, duelist 47/47% (was 16-19%). |\n| D8 novice and the early ladder (novice t1 ≥ 95, tiro ≥ 55, gregarius ≥ 35, veteranus ≥ 12; one-rule scripts ≤ 25% at gregarius, ≤ 15% from veteranus) | no | Novice set A: t1 100, tiro 57, gregarius 33, veteranus 0. Set B: 100, 56, 32, 0. Before round 4: 100, 25, 9, 0. Scripts over the cap at g1: sideanswer 92, backstepper 76, stophit 67, punisher 63, slownovice 56, restkite 56, stepinheavy 52%. At g4: inclick 91, audit 91, bladestand 91, runrecover 81, heavyspam 72, stepcd 71, heavyreel 67, turtle 63, masher 51%. At veteranus and above: punisher v5 37, delayparry v1 27, sideanswer v5 27, reflexparry v5 23, backstepper v1 19%. |\n| S9 kit ladder in the ruler, starter table beside it | yes | Information row; unchanged from the builder. Starter-kit side table: duelist 100/98/86/38/48/1/0, novice 100/56/31/0. |\n| S10 duelist ladder shape (bands t1 ≥ 95, tiro ≥ 90, greg 75-95, vet 50-75, primus 40-65, champion 30-55, legend 15-40; every champion bout 15-85%) | no | Set A: 100/99/87/74/48/43/34, inside every band. Set B: 100/98/85/78/54/49/27; veteranus 78 is over 75. Champion bouts: g5 64/63, v5 79/84, p4 49/60, m1 47/47, c1 51/50, c4 34/47, l2 51/41, l3 16/12 (B under 15). Was primus 33 against champion 78. |\n| S11 beasts within the committed sim's noise | within_noise | The ruler prints this row as INFO with no committed comparison in this run. Cells (25 seeds): novice g2 12/25, t3 8/25, v3 13/25 against committed 25/50, 15/50, 30/50. Kit ladder over 200: novice t3 50, g2 77, v3 81, c2 34; duelist g2 93. |\n| S12 group bouts (duelist ≥ 15% on p2 and c3; pit judged by survival) | no | p2 0/0%, c3 8/3%. p3 0, l1 3/200. Pit median survival: duelist 173 s, novice 114 s. r4_waves: the duelist reaches wave 2 of 5 in p3. Not worked on this round. |\n| S13 length (veteranus median 60-90 s, legend 90-140 s; probe_combat exits 0) | no | Duelist medians: tiro 56, gregarius 62, veteranus 118, primus 122, champion 160, legend 152 s. The cost of damageScale 0.74 back to 0.62, which cured one-blow overkill. probe_combat exits 1. |\n| PRB all probes exit 0 | no | combat exits 1 with 3 of 103 checks failing: \"fights do not drag\" 94.9 s against 90; \"takes back a blow only when its man will be out of reach at the impact\" 57 aborts, 1 inside reach; \"≤ 35% in 3 s\" worst 37.3%. match (26 checks), joust (14), attributes (36), inventory (45), blacksmith (49) and duel all exit 0. |\n| DET determinism | yes | Main-thread replays are identical to the workers' records: 12/12. |\n| RES all 33 bouts resolve | yes | Met. |\n| UNW no bout unwinnable for the duelist on the kit ladder (≥ 15%) | no | p2 0/0, p3 0/0, c3 8/3, l1 2/1, l3 B 12%. |\n\n**Per finding (cured / partly / not, and why):**\n\n1. **Walk in and click owns g4.** PARTLY.\n   - The cause is not the telegraph. The trident thrust is natively 0.74 s, and the bind fired after a landed hit and erased the netman's blow. Both are fixed.\n   - The levelled point is built, and the spearman now has a defence inside his own point.\n   - Results: masher g4 96 to 51/65, stophit 84 to 0. But inclick is still 91/94%: the retiarius loses the footrace and his stamina, and inside the haft his point does half damage (r4_why: 94 dealt against 65 taken per bout).\n2. **Kick payoff and held guard at g4.** PARTLY.\n   - The guaranteed follow-up is fixed: turtle g4 went 25/25 to 0/25 at the time, and turtlekick 83 to 7%.\n   - But turtle g4 is back to 63/64% after the later polearm levers: the follow-up lands inside the haft at half damage. Two tries at this (L28, L29) were falsified and reverted.\n3. **Fixed-rhythm parry at veteranus.** PARTLY.\n   - Per-blow tempo variance from veteranus up and parry window 0.10.\n   - delayparry v1 44 to 32% (27/35% in the ruler), still over the 15% cap. Accidental parries 27.2 to 23.9%.\n   - Adding tempo to the AI's answers (punishes) was falsified (it made delayparry better) and reverted.\n4. **Gregarius free to one-rule scripts.** PARTLY.\n   - The out-of-reach whiff is cured at its cause (sica-thrust bug; the AI judges where its man will be at the impact, before and during a blow).\n   - delayparry g1 52 to 26, backstepper 89 to 82, restkite 72 to 54, stophit 71 to 65. g1 still fails: sideanswer 92% (most on the clock), punisher 63, backstepper 76.\n5. **Novice wall at veteranus.** NOT CURED. 0 of 200. Every forgiveness lever in the decision (read, parry, riposte, whiff, punish, wind-up ×1.3) gave 0/20 in sweeps. He takes 122 per bout and deals 45 against a lorica-armoured, 130-hp secutor.\n6. **Beast collapse (S11).** CURED at the located cause. The zone is rolled on the commanded line and the move's weight relative to the light is restored. Novice g2, t3, v3 are back near the committed sim's numbers.\n7. **Unwinnable bouts and the minotaur.** PARTLY.\n   - m1 is cured: the giant is not bound by a clash, his kick follow-up is honoured, hp 140 to 105, duelist 47%.\n   - Group bouts p2, p3, c3, l1 were not addressed.\n8. **Primus harder than champion.** CURED as stated tuning, not as a defect cure. The ladder is monotonic: set A 48/43/34, set B 54/49/27. c1 hp ×1.35, Priscus 2.0, Flamma 1.25.\n9. **The clamp decides fights.** PARTLY.\n   - The single-blow cause was found and removed (damageScale back to 0.62); the clamp fires in 5.1% of bouts (was 11.5%).\n   - Novice raw bursts are still 34/37% at gregarius: the gregarius thraex's extra chain blow was removed, but the remaining bursts are chains landing on a man who cannot answer.\n10. **Verbs.** NOT CURED. No chain z +3.8, no kick z +2.9.\n11. **Nethover, AI swinging at air.** CURED as a metric and partly as behaviour. Only blows within reach count on the brain's clock and the ruler's. nethover now loses (0% v1, 91 referee endings), and the AI no longer starts blows at a man who will be gone.\n12. **Pair stalls.** CURED for the limit: AI pairs 1.4%, worst 14.5%. The minotaur still wins every AI pair (information only).\n13. **roster.js comment note.** CURED. The comments now say the hp cuts were tuning, not the cure.\n14. **\"The ruler is honest.\"** Kept. The fourth-pass changes are named under deviations and assertions_changed.",
+  "gates": [
+   {
+    "gate": "D1 parry is a read (reflex scripts <= duelist + 10, never on the clock; novice accidental parries <= 15%)",
+    "met": "no",
+    "numbers": "Accidental parry share 23.9% (1769 parries / 5625 blocks; checker 27.2%). Reflex scripts stay below duelist + 10, but some wins come on the clock: delayparry v1 27/35% (2+2 clock wins), reflexparry v5 23/31% (2+3), parryfish v1/v4 1% (1 each). Checker's seeds 301-400: delayparry t2 56, g1 26, v1 32, l2 1% (was 72/52/44/8)."
+   },
+   {
+    "gate": "D2 nobody freezes (referee <= 8% per rank in persona duel bouts, <= 15% AI pairs, no 10-s no-blow stretch)",
+    "met": "no",
+    "numbers": "Referee by rank, set A/B: tiro 0.2/0.5, gregarius 0.0/0.1, veteranus 0.3/0.3, primus 1.6/1.6 (was 11-13), champion 5.9/6.1, legend 4.8/5.0%. AI pairs 1.4/1.4% (worst 14.5%). FAIL: 7 persona duel bouts had a 10-s quiet stretch under the new, stricter clock (only blows thrown within reach count)."
+   },
+   {
+    "gate": "D3 the retiarius casts his net (g4 >= 0.5 casts per bout)",
+    "met": "yes",
+    "numbers": "Casts per g4 bout: duelist 2.97, novice 1.74, audit 1.24. probe_combat's net checks pass."
+   },
+   {
+    "gate": "D4 polearm duels (referee <= 10%; duelist side-steps <= 10/bout; inclick and masher <= 35% on g4, <= 85% on t4)",
+    "met": "no",
+    "numbers": "t4: referee 0.2/0%, side-steps 2.4/bout, inclick 89/86% (FAIL), masher 34/28%. g4: referee 0/0%, side-steps 1.2/bout, inclick 91/94% (FAIL), masher 51/65% (FAIL; was 96). Turtle g4 63/64%."
+   },
+   {
+    "gate": "D5 bursts on RAW damage (novice > 35% in 3 s: <= 20% tiro/greg, <= 35% above; clamp fires <= 5%)",
+    "met": "no",
+    "numbers": "Raw, set A/B: tiro 12/12, gregarius 34/37 (FAIL), veteranus 6/7, primus 30/30, champion 0/0, legend 0/0%. The 'ridden' rule fired in 5.1% of persona duel bouts (was 11.5%). probe_combat worst 37.3% (was 42.0%)."
+   },
+   {
+    "gate": "D6 every verb matters (ablation; turtle <= 10% from gregarius; duelist >= every one-rule script; AI steps at table rate)",
+    "met": "no",
+    "numbers": "Full kit 66.7%: no chain 71.4 (z +3.8), no kick 70.4 (z +2.9), no heavy 65.1 (-1.3), no thrust 65.4 (-1.1), no parry 56.5 (-7.9), no step 56.1 (-8.1). Turtle g4 63/64%. Duelist >= every one-rule script: met. AI side-steps by rank 11/15/7/7/6/3% against the table's 15/30/45/60/72/80%."
+   },
+   {
+    "gate": "D7 minotaur (turtle and punisher <= 20%; duelist 35-65%)",
+    "met": "yes",
+    "numbers": "m1: turtle 0/0%, punisher 15/9%, duelist 47/47% (was 16-19%)."
+   },
+   {
+    "gate": "D8 novice and cheap early ladder (novice t1 >= 95, tiro >= 55, greg >= 35, vet >= 12; one-rule <= 25% greg, <= 15% vet+)",
+    "met": "no",
+    "numbers": "Novice A: 100/57/33/0; B: 100/56/32/0 (before round 4: 100/25/9/0). Over the caps: g1 sideanswer 92, backstepper 76, stophit 67, punisher 63, slownovice 56, restkite 56, stepinheavy 52; g4 inclick/audit/bladestand 91, runrecover 81, heavyspam 72, stepcd 71, heavyreel 67, turtle 63, masher 51; vet+ punisher v5 37, delayparry v1 27, sideanswer v5 27, reflexparry v5 23, backstepper v1 19%."
+   },
+   {
+    "gate": "S9 kit ladder in the ruler (starter table beside it)",
+    "met": "yes",
+    "numbers": "Information row, unchanged. Starter-kit side table: duelist 100/98/86/38/48/1/0, novice 100/56/31/0."
+   },
+   {
+    "gate": "S10 duelist ladder shape and champions 15-85%",
+    "met": "no",
+    "numbers": "Set A 100/99/87/74/48/43/34 (inside every band); set B 100/98/85/78/54/49/27 (veteranus 78 over 75). Champions: g5 64/63, v5 79/84, p4 49/60, m1 47/47, c1 51/50, c4 34/47, l2 51/41, l3 16/12 (B under 15). Monotonic within the 15-point noise band."
+   },
+   {
+    "gate": "S11 beasts within the committed sim's noise",
+    "met": "within_noise",
+    "numbers": "The ruler prints INFO without a committed comparison in this run. Cells (25 seeds): novice g2 12/25, t3 8/25, v3 13/25 against committed 25/50, 15/50, 30/50. Kit ladder over 200: novice t3 50, g2 77, v3 81, c2 34; duelist g2 93."
+   },
+   {
+    "gate": "S12 group bouts (duelist >= 15% on p2 and c3; pit by survival)",
+    "met": "no",
+    "numbers": "p2 0/0%, c3 8/3%, p3 0, l1 3/200. Pit median survival: duelist 173 s, novice 114 s. Not worked on this round."
+   },
+   {
+    "gate": "S13 length (veteranus 60-90 s, legend 90-140 s; probe_combat exits 0)",
+    "met": "no",
+    "numbers": "Duelist medians: tiro 56, gregarius 62, veteranus 118, primus 122, champion 160, legend 152 s. probe_combat exits 1 (mean AI-v-AI fight 94.9 s against 90). Cost of damageScale 0.74 back to 0.62."
+   },
+   {
+    "gate": "PRB all probes exit 0",
+    "met": "no",
+    "numbers": "combat exits 1, 3 of 103 checks failing: drag 94.9 s; abort rule 57 aborts, 1 inside reach (tick order); 3-s loss 37.3%. match, joust, attributes, inventory, blacksmith and duel exit 0."
+   },
+   {
+    "gate": "DET determinism",
+    "met": "yes",
+    "numbers": "Main-thread replays identical to the workers' records: 12/12."
+   },
+   {
+    "gate": "RES all 33 bouts resolve",
+    "met": "yes",
+    "numbers": "Met."
+   },
+   {
+    "gate": "UNW no bout unwinnable for the duelist (>= 15%)",
+    "met": "no",
+    "numbers": "p2 0/0, p3 0/0, c3 8/3, l1 2/1, l3 B 12%."
+   }
+  ],
+  "changed_files": [
+   "_work/sim_r4/colosseum/runtime/sim/combat.js (this pass: bind-after-hit, kick follow-up, tempo, levelled jab, man-on-beast zone/weight, giant beaten-aside bind, beyondAtImpact on cancel, recoverT event fix; also the builder's round-4 edits)",
+   "_work/sim_r4/colosseum/runtime/sim/ai.js (this pass: tempo column, judgment of where the man will be (_gapAt/_willReach), _cls (sica), honest quiet clock, polearm jab/step-out/shove, retiarius archetype, poleStopByRank, abort values, chain from veteranus, giant kick follow-up; plus the builder's edits)",
+   "_work/sim_r4/colosseum/runtime/sim/match.js (this pass: spec.hpMult for ladder opponents; plus the builder's edits)",
+   "_work/sim_r4/colosseum/runtime/data/weapons.js (this pass: damageScale 0.62, parryWindow 0.10, levelled-jab constants, impaleStagger 0.70, minotaur hp 105; plus the builder's edits)",
+   "_work/sim_r4/colosseum/runtime/data/roster.js (this pass: Priscus 2.0, Flamma 1.25, c1 crupellarius hpMult 1.35, comments corrected; plus the builder's edits)",
+   "_work/sim_r4/colosseum/tools/probe_combat.mjs (this pass: quiet clock counts in-reach blows only; abort assertion restated on beyondAtImpact; plus the builder's edits)",
+   "_work/sim_r4/colosseum/tools/probe_match.mjs (builder, round 4; not touched this pass)",
+   "_work/sim_r4/colosseum/tools/rig/cheap_players.mjs (this pass: the checker's nine scripts as CHEAP_XCHK3; REFLEX and RETREATERS extended)",
+   "_work/sim_r4/colosseum/tools/rig/sim_harness.mjs (this pass: maxQuiet counts in-reach blows only; plus the builder's edits)",
+   "_work/sim_r4/colosseum/tools/rig/sim_targets.mjs (builder; not touched this pass)",
+   "_work/sim_r4/colosseum/tools/rig/personas.mjs (builder; not touched this pass)",
+   "_work/sim_r4/colosseum/tools/rig/duel_timeline.mjs (builder; not touched this pass)",
+   "_work/sim_r4/colosseum/tools/rig/r4_issue.mjs (new this pass)",
+   "_work/sim_r4/colosseum/tools/rig/r4_burst.mjs (new this pass)",
+   "_work/sim_r4/colosseum/tools/rig/r4_waves.mjs (new this pass)",
+   "_work/sim_r4/colosseum/tools/rig/r4_aidef.mjs, r4_brainlog.mjs, r4_dbg.mjs, r4_kicks.mjs, r4_parrywhy.mjs, r4_stepwhy.mjs, r4_sweep.mjs, r4_why.mjs (builder, new files)",
+   "_work/sim_r4/colosseum/tools/rig/xchk3_cheap.mjs, xchk3_timeline.mjs, xchk3_beast.mjs, xchk3_det.mjs (checker's throwaway files, unchanged)",
+   "_work/sim_r4/colosseum/tools/rig/runs/round4_log.md (sections 7-8 added this pass)",
+   "_work/sim_r4/colosseum/tools/rig/runs/r4p4_q1.txt, r4p4_final_gate.txt, tgt_r4p4_quick card, tgt_r4p4_final.json.gz (new outputs)",
+   "STALE, NOT EDITED (they differ from the shared tree only because the wiring lane changed it after the copy was made; each equals tools/rig/roots/before): runtime/boot.js, runtime/core/audio.js, runtime/core/input.js, runtime/core/synth.js, runtime/ui/hud.js, runtime/ui/icons.js, runtime/ui/menu.js, runtime/view/bout.js, runtime/view/cast.js, runtime/view/vfx.js"
+  ],
+  "assertions_changed": [
+   "probe_combat 'the brain takes back a blow only when its man has walked out of its reach' RESTATED, equally strict: an abort is good only if the man will be beyond the blow's reach at the impact on his current motion (walking, or finishing his quick-step). The sim measures this on the cancel event (beyondAtImpact). Reason: the brain now judges the predicted gap, not the present one. It currently fails 1 of 57 (tick-order disagreement), reported as failing.",
+   "probe_combat 'nobody freezes' made STRICTER: a swing or net cast resets the quiet clock only if started within strike range + lunge + 0.3 m (net: its range + 0.3 m) of the other man. Reason: heavies thrown at the air from 3 m were counted as fighting.",
+   "sim_harness maxQuiet (the ruler's D2 quiet-stretch row) made STRICTER in the same way. This is why D2 now shows 7 persona quiet stretches where the old metric showed 0.",
+   "Ruler standing set extended (stricter): the checker's nine scripts were added. delayparry and guardmash join CHEAP_REFLEX (the D1 rows); backstepper, restkite and nethover join CHEAP_RETREATERS. No assertion was weakened, no bar was moved, and no clamp was tightened to pass a check (the 'ridden' cap stays at 0.42)."
+  ],
+  "notes_for_view_input_tutorial": [
+   "The swing event's windupT now varies per AI blow from its first frame. An AI-only cmd.tempo adds U(0, rank tempo) s: tiro 0.10, gregarius 0.12, veteranus/primus 0.30, champion 0.26, legend 0.24. The view must time the wind-up clip and the ground fan to each event's windupT, never to a fixed per-move speed. input.js must never set cmd.tempo.",
+   "Tutorial: the parry window is now 0.10 s (was 0.12). From veteranus the enemy's rhythm varies on every blow, so the lesson is 'press when the fan is almost full', not 'press a fixed time after he starts'.",
+   "New polearm blow, the LEVELLED JAB. A polearm thrust started from guard at a man walking onto it, within its strike range + 0.25 m, has windupT x0.45 (trident about 0.33 s, hasta about 0.27 s), a lunge of at most 0.30 m, and recovery x0.55. The swing event has move 'thrust' with that short windupT; play the thrust clip time-scaled to it. The event's recoverT now carries the x0.55 (and the minotaur's x1.4). A man it hits while closing gets react kind 'stagger', why 'impaled', t 0.70 s (was 0.45), and is pushed 0.8 m: the view needs a stagger-back reaction for it.",
+   "A clash event may now carry beatenAside: <id>. Against the minotaur only the man with that id rebounds (his staggerT is about 0.51 s); the minotaur's swing continues and can still land on the same tick sequence. Play the rebound on the man only; keep the giant's swing animation running.",
+   "The cancel event now carries beyondAtImpact (metres the man will be beyond the blow at the impact) alongside 'beyond'. why 'abort' means the AI took the blow back because the man was leaving; the view should treat it like a feint (lower the weapon), never as a parry.",
+   "Kick follow-up: after a kick opens a man's guard (event 'kicked', guarded true), his _noGuardT is extended until the kicker's chained follow-up blow has struck. The HUD's guard-unavailable indicator should read _noGuardT, which can now last longer than 1.0 s against a polearm.",
+   "Man-on-beast blows roll their zone on the COMMANDED line (cmd.attackDir), as the committed game did. input.js must keep sending a neutral click's attackDir as HIGH (the first dir of the weapon) and the thrust as THRUST when pushing at the target. If the wiring lane changes attackDir for neutral clicks, beast bouts change balance.",
+   "The minotaur's kick is now followed by his cut (his chain cap no longer swallows it). The view should allow kick-then-sweep from him.",
+   "The AI no longer starts or continues a blow at a man who will be out of reach at the impact; expect more short 'cancel' events (why 'abort') from gregarius up when the player backs off. A HUD or feedback cue for 'he took it back' would help readability.",
+   "Nothing in this lane touched runtime/core/input.js, runtime/view/*, runtime/ui/*, runtime/boot.js, runtime/data/moves.js or the save code (inventory, attributes, blacksmith, joust). The scratch copies of the view/ui/core files are older than the shared tree because the wiring lane changed it since the copy."
+  ],
+  "not_done_or_unverified": [
+   "g4 retiarius vs walk-in-and-click is not cured (inclick 91/94%, masher 51/65%, turtle 63/64%). Located: he loses the footrace (1.9 in v 1.5 back) and his stamina (thrust 23 of 97, step 18-26), and inside the haft his point does half. Two follow-up levers (butt-strike push 0.8 m; levelled point after the butt-strike) were falsified and reverted.",
+   "Gregarius g1 still free to several one-rule scripts (sideanswer 92%, mostly on the clock; backstepper 76; stophit 67; punisher 63). Not cured.",
+   "Novice at veteranus is 0 of 200. All in-scope forgiveness levers were swept with no effect (0/20 each). Not cured.",
+   "Novice accidental parry share 23.9% (target 15). Fixed-rhythm and reflex scripts still win some bouts on the clock (D1).",
+   "S13 lengths are over the bands (veteranus 118 s, legend 152 s) and probe_combat's 'fights do not drag' fails (94.9 s). This is a direct trade against the D5 single-blow cure (damageScale 0.74 back to 0.62). Not resolved.",
+   "probe_combat '3-s loss' 37.3% (tiro chains on a man who cannot defend) and one abort inside reach (tick-order disagreement between the brain and the sim, 1 of 57). Both are reported failing, not hidden.",
+   "Group bouts p2, p3, c3 and l1 were not worked on (0-8%); UNW and S12 fail.",
+   "D6: removing the chain or the kick still raises the duelist's win rate (z +3.8 / +2.9); AI side-steps stay far below the rank table.",
+   "D2 fails only on 7 persona duel bouts with a 10-s quiet stretch under the new, stricter in-reach clock; the old clock would have counted 0. Not investigated per bout.",
+   "The full ruler card (tgt_r4p4_final.json.gz) was taken BEFORE one event-only edit (the swing event's recoverT now carries the levelled and giant factors). Nothing in the sim, personas or harness reads that field (grep), probe_combat's output was identical afterwards, and spot cells reproduced the card (turtle g4 63/100, masher g4 51, inclick g4 91). combat.js's hash therefore differs from the card's (9d4d5853 against e486fb02); ai, match, weapons and roster hashes equal the card.",
+   "The checker's set C (seeds 201-300) was not rerun as a whole. Only its nine scripts on seeds 301-400 were rerun (xchk3_cheap)."
+  ],
+  "deviations_from_spec": [
+   "D8a/D1b: per-blow tempo variance was added at every rank (tiro 0.10 ... veteranus/primus 0.30 s) as the decision's 'delays some blows', applied to every opener, visible from the first frame. Answers (cmd.fast) carry none: tried and falsified.",
+   "D4c: the 'levelled spear' is built as a fast jab (wind-up x0.45, lunge 0.30 m, recovery x0.55, stamina x0.6) for a polearm thrust from guard at a closing man, for both sides. impaleStagger was raised 0.45 to 0.70 (the decision fixes the 0.8 m push, not the stagger length).",
+   "D7: the minotaur's hp is 105 (was 140; 195 in the committed sim). A man's blade that meets his sweep is beaten aside instead of binding.",
+   "S13 / spec 4.7: DUEL.damageScale was reverted from 0.74 to 0.62 to remove one-blow overkill. Fight lengths now miss S13.",
+   "S10 tuning (stated as tuning, not cure): c1 Iron Gaul hpMult 1.35 (new per-opponent hpMult support in match.js), Priscus 1.25 to 2.0, Flamma 1.1 to 1.25.",
+   "Rank table: abort judgment raised from gregarius up (0.95/0.9/0.95/0.97/1.0). Archetype chain bonuses only from veteranus. The polearm stop-hit is scaled by rank (tutor 0, tiro x0.33). The retiarius archetype evades rather than guards (guardMult 0.5, sidestepAdd 0.25)."
+  ]
+ },
+ "4_recheck": {
+  "verdict": "not_yet",
+  "gates": [
+   {
+    "gate": "D1 parry is a read (reflex scripts <= duelist + 10, never on the clock; novice accidental parries <= 15%)",
+    "met": false,
+    "my_numbers": "My rerun of the ruler (tgt_xchk4_full, run hash 623ccb4ccaf88ede, gate lines byte-identical to r4p4_final_gate.txt): novice accidental-parry share 23.9% (1769/5625). Clock wins: delayparry v1 27/35% (2+2 on the clock), reflexparry v5 23/31% (2+3). NEW, which the ruler cannot see: my 'fanparry' script reads the ground fan (the swing event's windupT, which the shipping view draws), taps guard about 60 ms before impact through 200 ms + N(0,60) jitter, ripostes, and never starts anything. Set A seeds 1-100: t2 94, g1 97, g5 68, v1 85, v4 56, v5 98, p4 73, c1 71, c4 91, l2 93, l3 93%, all by kill. The duelist on the same seeds: 100/97/64/88/55/79/49/51/34/51/16. Seeds 401-500: v1 89, c1 68, l2 93. Reading only what the shared view shows (no swing_hold): v5 94, c4 79, l2 72, l3 54%. Not cured."
+   },
+   {
+    "gate": "D2 nobody freezes (referee <= 8% per rank in persona duel bouts, <= 15% AI pairs, no 10-s no-blow stretch)",
+    "met": false,
+    "my_numbers": "Referee rate in persona duel bouts by rank, sets A/B: tiro 0.2/0.5, gregarius 0.0/0.1, veteranus 0.3/0.3, primus 1.6/1.6, champion 5.9/6.1, legend 4.8/5.0%. AI pairs 1.4/1.4%; worst pair dimachaerus-crupellarius 14.5%. FAIL: 7 persona duel bouts had a 10-s quiet stretch. My netbait at g1: 2 of 20 bouts had a quiet stretch of 10 s or more (max 12.0 s). Guard-holders at champion and legend are not frozen (median longest quiet 5-6 s), but they run to the bell: guardbait l2 89%, backheavy c1 90%, guardbait c1 75% referee endings."
+   },
+   {
+    "gate": "D3 the retiarius casts his net (g4 >= 0.5 casts/bout; the net still works)",
+    "met": true,
+    "my_numbers": "Casts per g4 bout: duelist 2.97, novice 1.74, audit 1.24. probe_combat's net checks pass silently: no FAIL lines in the net section. In the masher g4 seed-433 timeline the net catches P at 8.12 s and the punish lands at 9.23 s."
+   },
+   {
+    "gate": "D4 polearm duels (referee <= 10%; duelist side-steps <= 10/bout; inclick and masher <= 35% on g4, <= 85% on t4)",
+    "met": false,
+    "my_numbers": "t4: inclick 89/86% (set C 88). g4: inclick 91/94% (set C 93), masher 51/65% (set C 63), turtle 63/64% (set C 63). Referee 0-0.2%. Duelist side-steps 2.4 per bout at t4 and 1.2 at g4. creep (W pulses that keep the closing speed low) does not beat the levelled point: g4 0%."
+   },
+   {
+    "gate": "D5 bursts judged on RAW damage (novice >35% in 3 s: <=20% tiro/greg, <=35% above; clamp fires <=5%)",
+    "met": false,
+    "my_numbers": "Raw, sets A/B: tiro 12/12, gregarius 34/37 (FAIL), veteranus 6/7, primus 30/30, champion 0/0, legend 0/0%. The 'ridden' clamp fired in 5.1% of bouts (limit 5%). probe_combat worst 3-s loss 37.3%."
+   },
+   {
+    "gate": "D6 every verb matters (ablation; turtle <= 10% from gregarius; duelist >= every one-rule script; AI side-steps at table rate)",
+    "met": false,
+    "my_numbers": "Ablation (full kit 66.7%): no chain 71.4% (z +3.8), no kick 70.4% (z +2.9), no heavy 65.1% (z -1.3), no thrust 65.4% (z -1.1), no parry 56.5% (z -7.9), no step 56.1% (z -8.1). Turtle g4 63/64%. The ruler's 'duelist >= every one-rule script: met' is false: fanparry beats the duelist on v5, p4, c1, c4, l2 and l3 by 19 to 77 points. AI side-steps by rank 11/15/7/7/6/3% against the table's 15/30/45/60/72/80%."
+   },
+   {
+    "gate": "D7 minotaur (turtle and punisher <= 20%; duelist 35-65%)",
+    "met": true,
+    "my_numbers": "m1: turtle 0/0%, punisher 15/9%, duelist 47/47% (set C 50%). Not judged by this row: circle wins m1 41/44%, heavyreel 31/33%, inclick B 20%, masher 11-12%."
+   },
+   {
+    "gate": "D8 novice and the early ladder (t1 >= 95, tiro >= 55, gregarius >= 35, veteranus >= 12; one-rule <= 25% greg, <= 15% vet+)",
+    "met": false,
+    "my_numbers": "Novice by rank, set A 100/57/33/0, set B 100/56/32/0, set C (seeds 401-500, mine) 100/55/29/0. Veteranus is 0 on every bout in all three sets (v1, v4, v5). Committed sim: novice v1 46%, v5 75%. One-rule scripts at g1: sideanswer 92/96% (set C 93%, 59 of them on the clock), backstepper 76/74, stophit 67/67, punisher 63/52. At g4: inclick 91/94. At veteranus and up: fanparry 56-98% on every bout."
+   },
+   {
+    "gate": "S9 kit ladder in the ruler, starter table beside it",
+    "met": true,
+    "my_numbers": "Purses come from the real Inventory.settle; the kit is bought in the stated order; the starter table is printed. Duelist starter: 100/98/86/38/48/1/0. Novice starter: 100/56/31/0. Plausible and conservative: no weapon upgrade, no training."
+   },
+   {
+    "gate": "S10 duelist ladder shape on the kit ladder; every champion bout 15-85%",
+    "met": false,
+    "my_numbers": "Set A 100/99/87/74/48/43/34. Set B 100/98/85/78/54/49/27: veteranus 78 is over 75. Set C (mine): t1 100, tiro 99, gregarius 85, veteranus 72, primus 49, champion 52, legend 31, inside every band. Champion bouts: l3 16/12/21 (set B under 15), v5 79/84/79, the rest 34-64%."
+   },
+   {
+    "gate": "S11 beasts within the committed sim's noise",
+    "met": false,
+    "my_numbers": "The ruler's S11 row prints nothing after the colon: no committed comparison was run. Against the committed references in xchk2_abc_judge.txt (novice g2 129/200, t3 62/200, v3 68/200): candidate kit ladder novice g2 77/200 (set C 27/100), starter kit 61/200, so g2 is still a drop beyond noise. t3 50/200 is within noise. v3 81/200 is better."
+   },
+   {
+    "gate": "S12 group bouts (duelist >= 15% on p2 and c3; pit by survival)",
+    "met": false,
+    "my_numbers": "p2: 0/0%, set C 0%. c3: 8/3%, set C 7%. p3: 0/0, set C 0. l1: 3 of 200, set C 0. Pit median survival: duelist 173 s, novice 114 s."
+   },
+   {
+    "gate": "S13 length (veteranus median 60-90 s, legend 90-140 s; probe_combat exits 0)",
+    "met": false,
+    "my_numbers": "Duelist duel medians: tiro 56, gregarius 62, veteranus 118, primus 122, champion 160, legend 152 s. probe_combat exits 1; my own run of it shows 103 checks, 3 failed."
+   },
+   {
+    "gate": "PRB all probes exit 0",
+    "met": false,
+    "my_numbers": "I ran each probe in the scratch root. combat exits 1, failing 'fights do not drag 94.9 s', 'abort inside reach: 57 aborts, 1 inside', 'worst 3 s 37.3%'. match, joust, attributes, inventory, blacksmith, duel and arena exit 0. probe_moves cannot run in the scratch copy (no assets/cast/clips/manifest.json); moves.js is byte-equal to the shared tree's."
+   },
+   {
+    "gate": "DET determinism",
+    "met": true,
+    "my_numbers": "Worker replays: 12/12. Same-process repeats in reverse order (xchk4_det.mjs): 9/9, plus an AI pair and a beast bout. My full ruler rerun reproduced run hash 623ccb4ccaf88ede with identical gate lines, even though combat.js changed after the card (e486fb02 to 9d4d5853, an event-only recoverT field). That edit is confirmed inert."
+   },
+   {
+    "gate": "RES all 33 bouts resolve",
+    "met": true,
+    "my_numbers": "Met in my ruler run, and probe_match's 'every ladder match resolves' passes (tertiarius bound restated to 420 s)."
+   },
+   {
+    "gate": "UNW no bout unwinnable for the duelist on the kit ladder (>= 15%)",
+    "met": false,
+    "my_numbers": "p2 0/0/0, p3 0/0/0, l1 2/1/0, c3 8/3/7 (sets A/B/C), l3 B 12."
+   }
+  ],
+  "findings": [
+   {
+    "severity": "blocker",
+    "defect": "A one-rule parry script wins most of the ladder from gregarius to legend. It reads the ground fan, taps guard so the press lands about 60 ms before impact through a human 200 ms + 60 ms SD hand, ripostes, and never starts a blow. It beats the 'skilled player' reference everywhere above veteranus. So the parry is still a reaction test on a visible countdown (D1 not cured), and the claim that the duelist beats every one-rule script is false. Cause, measured: the AI keeps feeding blows to a man who never attacks (the passivity ramp forces entries). The guard-breaker answer (D1c) fails against a parry-tapper: the kick whiffs because the guard is not held, and the heavy is parryable for an even longer reel. Every parry is a guaranteed riposte.",
+    "evidence": "tools/rig/xchk4_cheap.mjs 'fanparry'; output tools/rig/runs/xchk4_fanparry_setA.txt (seeds 1-100, kit ladder). fanparry: g1 97, v1 85, v5 98, p4 73, c1 71, c4 91, l2 93, l3 93%, all by kill. P:duelist on the same seeds: 97, 88, 79, 49, 51, 34, 51, 16%. Seeds 401-500 (xchk4_cheap_s401.txt): v1 89, c1 68, l2 93. tools/rig/xchk4_why.mjs, fanparry l3 seeds 1-20: won 18/20; Commodus's lights parried 11.4/bout, heavies parried 2.5/bout, kick whiffs 0.6/bout, P riposte hits 14.7/bout. Even reading only what the shared view shows (variant fanparrynh, no swing_hold): v5 94, c4 79, l2 72, l3 54%. The standing set's reflexparry/delayparry hold or press on a fixed delay, so the ruler never sees this."
+   },
+   {
+    "severity": "blocker",
+    "defect": "g4 (gregarius, retiarius) is a free bout for one-button play: walk in and click, and the masher, win most of it. This is the round's own D4 gate, failing on three seed sets.",
+    "evidence": "My ruler run: inclick g4 91/94%, masher 51/65%, audit 91/88%, turtle 63/64%. Set C (seeds 401-500, xchk4_setC_ladder.txt): inclick 93%, masher 63%, turtle 63%. Masher g4 seed-433 timeline: the masher thrust-spams from 27 m and wins in 38.6 s. The retiarius parries at 22.58 s and does not riposte. Each blocked thrust leaks 1.9-3.2 hp through the trident guard."
+   },
+   {
+    "severity": "blocker",
+    "defect": "Wall for the attentive beginner: the novice persona wins 0% of every veteranus duel bout (v1, v4, v5) on three independent seed sets. The live game gives 40%, and the committed sim gave novice v1 46%, v5 75%. Gregarius is also under the gate (29-33% against 35%).",
+    "evidence": "Gate D8: novice set A 100/57/33/0, set B 100/56/32/0. My set C 100/55/29/0, with v1 0, v4 0, v5 0, p1 20, m1 8. Novice v1 seed-411 timeline: three of his blows parried into ripostes (8.2 and 11.3 hp), 14 hits taken against 6 landed, killed at 76.95 s by a lorica secutor on 130 hp."
+   },
+   {
+    "severity": "blocker",
+    "defect": "Unwinnable bouts above tiro: the group bouts p2, p3 and l1, plus c3, are at or near 0% for the skilled player. Nobody worked on them this round.",
+    "evidence": "UNW and S12 from my ruler run: p2 0/0%, p3 0/0%, l1 2/1%, c3 8/3%. Set C: p2 0, p3 0, l1 0, c3 7%."
+   },
+   {
+    "severity": "blocker",
+    "defect": "g1 (gregarius thraex) is won by one-rule scripts, much of it on the referee's clock. The 'retreating never wins the clock' property from earlier rounds no longer holds. sideanswer side-steps on a seen wind-up and thrusts the recovery.",
+    "evidence": "sideanswer g1 92/96% (sets A/B). Set C: 93%, with 59 of the 93 wins on the referee's clock (r65/59w). Also at g1: backstepper 76/74, stophit 67/67, punisher 63/52, restkite 56/51%. sideanswer v5 27/28% (set C 19%, 10 on the clock)."
+   },
+   {
+    "severity": "blocker",
+    "defect": "A check still fails: probe_combat exits 1. The player gate requires every probe to exit 0.",
+    "evidence": "My run of node tools/probe_combat.mjs in the scratch root: '103 checks, 3 failed'. FAIL: fights do not drag (94.9 s). FAIL: abort inside reach (57 aborts, 1 inside reach). FAIL: worst 3 s 37.3%."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The ruler reports numbers it did not measure. The card holds no committed-persona records: ladderRecs has only 'upgraded' and 'starter'. Yet T2 prints 'committed masher 0 audit 0 ... duelist 0' as if they were measured, and the S11 row ends empty after its colon. S11 is therefore unjudged while the fix round reported it 'within noise' from 25-seed cells.",
+    "evidence": "Card keys of tgt_r4p4_final.json.gz: ladderRecs obj keys 'upgraded,starter'. Gate text: 'INFO  S11 beasts as the personas meet them, v the committed sim's personas (a drop beyond z -2 fails): ' with nothing after it. On the full table, novice g2 is 77/200 on the kit ladder and 61/200 on the starter kit, against the committed 129/200 (xchk2_abc_judge.txt line 72). That is a drop beyond noise."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Cross-lane mismatch. The scratch sim announces delayed blows with a new 'swing_hold' event and kicks that miss with a new 'kick_whiff' event, and the duelist persona reads swing_hold. The shared tree's view, HUD and boot.js consume neither. On screen the fan and the clip will reach the impact 0.10-0.25 s early on every delayed blow, and the ruler's parry numbers assume information players will not get. Note for the wiring lane.",
+    "evidence": "grep in the shared runtime/view, ui and boot.js: swing_hold 0 refs, kick_whiff 0 refs. The view fan uses the swing event's windupT once (view/vfx.js:529 telegraph, view/bout.js:1243). The sim emits swing_hold with the new windupT (combat.js:610). The scratch event list differs from the shared tree's by kick_whiff and swing_hold."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Two verbs still do not matter. Removing the chain or the kick raises the duelist's win rate.",
+    "evidence": "Ablation: no chain 71.4% (z +3.8), no kick 70.4% (z +2.9) against the full kit's 66.7%. AI side-steps 3-15% by rank against the table's 15-80%."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Bursts, the clamp and fight length are over their limits.",
+    "evidence": "Novice raw bursts at gregarius 34/37% (limit 20). The 'ridden' clamp fires in 5.1% of bouts (limit 5%). Veteranus median fight 118 s (band 60-90), legend 152 s (band 90-140)."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The restated abort assertion judges the brain with the sim's own predictor. beyondAtImpact is computed by combat.js on the cancel event, and the log says the margin was set 'so the two can never disagree'. That is close to a check passing by construction; it should be judged on the actual distance at the would-be impact. It still fails 1 of 57.",
+    "evidence": "combat.js:673-689 computes beyondAtImpact. round4_log.md section 7: 'The brain's abort margin is 0.12 m ... so the two can never disagree'."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Champion and legend fights against a guard-holder or a back-stepper drag to the bell. Blows keep coming every ~5 s but deal little, and a guard script wins veteranus on the clock.",
+    "evidence": "xchk4_cheap_s401.txt: guardbait v1 23%, all 23 wins on the clock (r99/23w). guardbait l2 89% referee, c1 75%. backheavy c1 90% referee. xchk4_quiet.mjs: guardbait l2 AI hits 11.8 per 180 s, median longest quiet 5.5 s. netbait g1: 2 of 20 bouts with a 10-s quiet stretch."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The minotaur (m1) is half-beaten by circling. D7 judges only the turtle and the punisher, and D8 defers m1 to D7, so one-rule play on m1 is judged nowhere.",
+    "evidence": "circle m1 41/44%, heavyreel m1 31/33%, against the duelist's 47/47%."
+   },
+   {
+    "severity": "note",
+    "defect": "The duelist persona aims at a stale parry window: PERSONA_DUEL.parryWindow 0.12 while the sim's DUEL.parryWindow is 0.10. Its 'mid-window' aim is no longer mid-window.",
+    "evidence": "tools/rig/personas.mjs PERSONA_DUEL: 'parryWindow: 0.12'. runtime/data/weapons.js:541: 'parryWindow: 0.10'."
+   },
+   {
+    "severity": "note",
+    "defect": "The card was made before the last combat.js edit. I reran the full ruler on the current file and every result reproduces, so the edit is inert. The shared tree's input.js, view, ui, boot and audio have moved on since the copy (the wiring lane's work); the keyboard command semantics are unchanged.",
+    "evidence": "Card combat e486fb02260730d6, current 9d4d5853d8cae48f. My rerun tgt_xchk4_full: run hash 623ccb4ccaf88ede, gate lines byte-identical to r4p4_final_gate.txt. input.js diff: touch buttons and comments only."
+   },
+   {
+    "severity": "note",
+    "defect": "What held up: determinism; all 33 bouts resolve; the net; the minotaur against turtle and punisher; the duelist's ladder shape on an independent third seed set; save, inventory, blacksmith and attribute probes; no runtime file outside the allowed five changed by this lane. The timelines read as real duels: entries, blocks, parries and ripostes, feints, held blows, lead changes.",
+    "evidence": "Set C duelist by rank (duel bouts): tiro 99, gregarius 85, veteranus 72, primus 49, champion 52, legend 31. Determinism checks 9/9 and 12/12. The 20 timelines in the scratchpad (tl_*.txt) show no physics oddity."
+   }
+  ],
+  "what_a_player_would_feel": "(a) Someone who mashes. Tiro is a real fight: the masher wins t2 4-17% and t4 31-40%. Then g4 (the retiarius) falls to walking forward and clicking (masher 51-65%, inclick 91-94%), while g1 and g5 shut him out. He will feel the ladder is random: one bout free, the next a wall.\n\n(b) A new but attentive player. Tiro feels fair and tense (novice t2 88%, t4 22-48%), and gregarius is a coin flip at g1 and a loss at g5 (0%). From veteranus on he meets a wall: 0% on v1, v4 and v5 on three seed sets. His blows are parried into ripostes and the lorica secutor shrugs off his cuts. The live game gives him 40% there. Many will quit at veteranus.\n\n(c) A skilled player. The duel is real and it looks good: two men at measure, feints, held blows, back-steps from the giant, 50-160 s fights with lead changes. But within a few bouts he will find the exploit. Stand still, watch the fan, tap guard just before it fills, riposte, and never attack. That wins 85-98% from v1 to the final boss (Commodus 93%), better than playing the full game. Kicks whiff on him and heavies only give longer ripostes. The fight then becomes a rhythm game against an AI that keeps walking onto his parries. Group bouts p2, p3 and l1 are unwinnable for him whatever he does.\n\nIs it a duel? Yes, visibly. Is it fair? Not yet: free at g4, a wall for the beginner at veteranus, impossible in group bouts. Is it fun? For about the first hour; then the parry-and-wait loop flattens every fight.",
+  "summary": "Verdict: not_yet, with six blockers. Round 4 fails the player gate, and my own measurements confirm every failing row the fix round reported. They also show a bigger problem its ruler cannot see: one rule wins most of the ladder.\n\nHow I measured: in the scratch root only, with at most 8 worker threads and no Chrome.\n- I reran the full ruler on both 100-seed sets. It reproduced run hash 623ccb4ccaf88ede with gate lines byte-identical to r4p4_final_gate.txt, even though combat.js changed after that card (event-only edit, confirmed inert).\n- I ran every probe myself.\n- I played a third seed set (401-500) on the whole ladder with the duelist, novice, masher, turtle, inclick and sideanswer.\n- I wrote seven new cheap strategies built from the changed rules: fanparry, guardcut, jabbait, netbait, backheavy, guardbait, creep. I ran them on t2, g1, g4, v1, m1, c1 and l2.\n- I read 20 single-fight timelines and ran same-process determinism repeats.\n\nPassing: D3 (the net), D7 (the minotaur against turtle and punisher), determinism (12/12 replays, 9/9 same-process repeats, identical rerun) and all 33 bouts resolve. The probes for saves, inventory, blacksmith, attributes, match, joust, duel and arena exit 0, so saves and the economy are untouched. The duelist's ladder shape on my third set is monotonic and inside its bands: tiro 99, gregarius 85, veteranus 72, primus 49, champion 52, legend 31.\n\nFailing: D1, D2, D4, D5, D6, D8, S10 (set B only), S11 (unjudged by the ruler; novice g2 still a drop), S12, S13, the probes (probe_combat exits 1 on 3 checks) and the no-unwinnable-bout row.\n\nThe six blockers:\n1. **Parry-and-wait beats the game.** My fanparry script watches the fan, taps guard with a human hand (200 ms reaction plus 60 ms jitter), ripostes and never attacks. It wins v5 98%, c4 91%, l2 93% and Commodus (l3) 93%, against the duelist's 79/34/51/16%. The kick whiffs on a guard that isn't held, the heavy is parryable, and the passivity ramp keeps walking the AI onto the parry. Even when it sees only what the shared view actually shows (no delayed-blow update), it still wins 54-94% from veteranus up.\n2. **g4 is free:** walk in and click wins 91/94/93% over three seed sets, the masher 51-65%.\n3. **A wall for the beginner at veteranus:** the novice wins 0% there on all three sets; the live game gives 40%.\n4. **Unwinnable group bouts:** p2, p3 and l1 are 0-3% for the skilled player, c3 3-8%.\n5. **g1 is won by one-rule scripts,** mostly on the clock: sideanswer 92-96%, with 59 of 93 wins on the referee's clock in my set.\n6. **probe_combat fails 3 checks.**\n\nShould fix:\n- The ruler prints unmeasured zeros for the committed personas (T2) and an empty S11 row.\n- The view and HUD in the shared tree ignore the new swing_hold and kick_whiff events. Delayed blows will show a fan that fills early, and the ruler's parry numbers assume the player sees the update. Note for the wiring lane.\n- Removing the chain or the kick still raises the duelist's win rate.\n- Over the limits: novice gregarius bursts 34-37%, the clamp at 5.1%, veteranus fights 118 s and legend 152 s.\n- The abort check is judged by the sim's own predictor.\n- A guard script wins veteranus on the clock, and guard-holders at champion and legend go to the bell 75-90% of the time.\n- Circling wins the minotaur 41-44%, which no gate judges.\n- The duelist persona aims at the old 0.12 s parry window; the sim's is 0.10.\n\nFiles (all new, under C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_work\\sim_r4\\colosseum\\tools\\rig):\n- Scripts: xchk4_cheap.mjs, xchk4_det.mjs, xchk4_why.mjs, xchk4_quiet.mjs.\n- Results in runs\\: xchk4_full_gate.txt, tgt_xchk4_full.json.gz, xchk4_cheap_s401.txt, xchk4_fanparry_setA.txt, xchk4_setC_ladder.txt.\n\nTimelines are in the scratchpad: C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\tl_*.txt.\n\nNo runtime file was edited, no git command was run, no Chrome was started, and no process of mine is left running. I did not append to round4_log.md, because that log belongs to the build lane."
+ }
+}

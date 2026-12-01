@@ -103,19 +103,49 @@ cause, and the LEAD'S DESIGN DECISIONS for each (made 2026-12-01; the round-4 la
  that freezes, a one-button win above gregarius, a beginner wall, a regression, a check passing by
  construction). Not "every band of spec 8.3".
 
-IN FLIGHT (two workflows, opus, launched 2026-12-01 after v68):
- 1. `colosseum-duel-rules-round4` - D1-D8 in a SCRATCH COPY `_work/sim_r4/colosseum` (untracked; the
-    shared tree's sim files stay frozen for lane 2). build -> check -> fix -> re-check. Its result lists
-    `changed_files`; the lead copies them into the working tree at integration.
- 2. `colosseum-duel-on-screen` - wires the candidate rules to the screen in the shared tree: clip per
-    move, wind-up to the event's windupT, step layer against foot glide, block / parry / step / kick /
-    flinch / stagger / reel visible, effects + sounds per event (spec 6, PD-07), controls (K / hold =
-    heavy, E = kick, touch buttons), HUD and tutorial words. Owner's-eyes critic, fix-up. Proof strips
-    under `tools/rig/shots/duel_onscreen/`.
- INTEGRATION (lead): copy round-4 sim files in -> re-check the screen lane against the changed events
- (parry window, telegraphs, feints, unparryable sweeps, net in duels) -> probes -> real-play look at
- every verb and at eight bouts -> clean export -> quiet-Intel timing -> v69 deploy -> live check.
- If round 4 still has blockers: the owner gets the proof GIF of the new fight and the list, not a deploy.
+RESULTS OF THOSE TWO LANES (2026-12-01; full results under `_spec/lane_results/`):
+ ON SCREEN (`duel_on_screen_2026-12-01.json`; build -> owner's-eyes critic "not_yet" with 5 blockers ->
+ fix-up cured 4 in the view): clip per move, wind-up timed to the event, a step layer (planted-foot drift
+ median under 1 cm, p95 4-10 cm on attacks and quick-steps), block / parry (sparks, ring, PARRY / PARRIED
+ tags) / quick-step / kick or shield bash / flinch / stagger / reel / winded, blood and numbers, camera kick
+ and a closer engagement framing, synthesised sounds per event, K / hold = heavy, E = kick, a touch layer,
+ HUD additions, 8 tutorial lessons with real keys. 33/33 bouts start, 12 played 60 s, ?cast=old, old save
+ and binds: 0 errors. Lead looked: heavy, thrust, chain, kick, back-step, parry strips and a live v1 duel -
+ it reads as real fighting. Proof: `tools/rig/shots/duel_onscreen/` (ignored by git; copies of the clip and
+ two sheets in the repo-external `deliverables/colosseum-proof/`). Not done: riposte blade 0.41 m off at the
+ hit, no phone pass of the fight, audio judged from the cue log only. Its nine notes for the sim:
+ `_spec/SIM_NOTES_FROM_SCREEN_LANE.md`.
+ RULES ROUND 4 (`duel_rules_round4_2026-12-01.json`, log `lane_results/round4_log.md`; both checks
+ "not_yet"): cured freezes (10-s quiet stretches 2574 -> ~0, referee <= 6% per rank), the net (1.2-3 casts
+ per g4 bout), the minotaur against a held guard, man-on-beast damage; the skilled reference ladder is
+ monotonic and inside its bands (about 100/99/86/75/50/46/30); novice 100/57/33/0 (was 100/25/9/0).
+ SIX BLOCKERS LEFT: parry-and-wait wins 85-98% from veteranus to the last boss (my round-4 text "a kick
+ whiffs on a man who is not guarding" was a design error); g4 free to walk-in-and-click (91-94%); novice 0%
+ at veteranus (cuts do ~6 on a lorica at damageScale 0.62); group bouts p2 / p3 / l1 / c3 at 0-8%; g1 won
+ on the clock by counter-punch scripts; probe_combat fails 3 checks.
+ THE ROUND-4 SIM IS NOW IN THE SHARED WORKING TREE (copied by the lead; runs with the on-screen layer:
+ v1, g4, m1, t1, c3 to a result, no exceptions). Snapshot: `wip/colosseum-upgrade`.
+
+LEAD'S DECISION (2026-12-01): stop chasing every band of spec 8.3 with scripted players - four rounds
+did not converge on it. Ship when no ordinary player hits a wall, a free ride or a dead rule. The owner
+is an ordinary player: a fight he cannot win is as bad as a bland one. So:
+ S1 the kick beats waiting (lands on an unguarded man: shove, flinch that turns a parry into a block,
+    stamina; never parryable; the AI kicks a man who waits); S2 the net man is not free (trident is a short
+    fork, he gives ground, nets a man walking in); S3 no walls: a DIFFICULTY row (Tiro easier / Gladiator
+    normal) + MERCY (each consecutive loss on a bout weakens that opponent, up to 3 steps) + an armour floor
+    under the new damage scale + attack tokens in group bouts; S4 the clock never rewards a man who did not
+    fight; S5 probes green; S6 the screen lane's nine sim notes; S7 fight length.
+ SHIP CHECK = probes + determinism; duelist every bout >= 20% and monotonic; novice normal 95/55/35/12
+ (mercy 3: veteranus >= 40), easy 80/60/35/20; no defence-only script beats the duelist by more than 10
+ points or wins on the clock; g4 walk-in <= 50%; no 10-s quiet stretch. Everything else is printed as
+ information, not gated. Names both halves code to: `_spec/SIM_EVENT_CONTRACT.md`, last section.
+
+IN FLIGHT: workflow `colosseum-ship-pass` (two opus agents in parallel): RULES half in the scratch copy
+`_work/sim_r4/colosseum`; SCREEN half in the shared tree (round-4 events swing_hold / kick_whiff /
+levelled jab / beatenAside / abort, unparryable cues, difficulty row, mercy lines, tutor lessons, the
+riposte blade, a phone pass). THEN (lead): copy the rules half's `changed_files` in -> probes -> real-play
+look -> an independent owner's-eyes critic -> clean export -> PREVIEW deploy to a separate slug (the live
+game stays v68) -> link to the owner -> live when he is happy or the critic says ship.
 
 Known and open after the interface + showcase lanes (their critics' findings, not yet fixed):
 player and the retiarius opponent share one face / body; a shoulder guard is fused into the player's
