@@ -588,8 +588,11 @@ async function startMatch(matchId) {
             unyielding: "Wounded, he only hardens.",
             emperor: "The crowd is his. Your lungs will feel it.",
           };
+          // (5.0 s, not 6.4: the card is down — its 0.45 s fade done — before
+          // the opening shot starts its 1.1 s glide into the fight rig at
+          // 5.5 s, so the two men are never framed under it: CAM.intro, v69)
           hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
-            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 6.4 });
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 5.0 });
         }
         else if (s === STATE.FIGHT) hud.banner("BEGIN", "", 1.1);
         else if (s === STATE.VERDICT) {

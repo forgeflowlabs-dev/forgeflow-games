@@ -1303,7 +1303,13 @@ export class BoutView {
       }
       case "dodge": {
         const r = this.actors.get(e.id);
-        if (r && vfx) vfx.dust(r.actor.root.position.clone(), 0.7);
+        // A man whose dodge is the roll (v69) gets no puff here: vfx.dust
+        // fades its particles' COLOUR, not their opacity, so as they settle
+        // they turn dark grey to black and every roll left a ring of soot dots
+        // where it took off (v69 critic). The scuff below, and the one where
+        // he lands (cast.js _landRoll), are the sand he kicked.
+        const rolls = r && r.actor.isCast && r.actor.set && r.actor.set.slot && r.actor.set.slot.roll;
+        if (r && vfx && !rolls) vfx.dust(r.actor.root.position.clone(), 0.7);
         if (sand) sand.splat(r ? r.actor.pos.x : 0, r ? r.actor.pos.z : 0, 0.55, "scuff", 0.4);
         break;
       }
@@ -1422,6 +1428,35 @@ export const CAM = {
   // once the line has been clear for `clear` s. A TALL shield (scutum) holds
   // the wider phi / shoulder all the time. No shield, nothing changes.
   occl: { hold: 0.12, easeIn: 0.35, easeOut: 0.8, clear: 0.6, phi: 12 * DEG, shoulder: 0.35, elev: 7 * DEG },
+  // THE OPENING SHOT (owner, v69: "the camera at start isn't centred to watch
+  // both players enter the arena"). Through ENTRY and SALUTE the lens frames
+  // every man (and beast) on the sand at once — centred between them, all of
+  // them above the intro card (the red band over the lower ~40 % of the
+  // screen) and inside the middle `halfW` of the width — from the player's
+  // side of the line between the two parties, `across` off square to that
+  // line, through a `fov` lens, looking down `pitch` — steeper while that is
+  // what it takes for the lens to be over the sand or `standsClear` m above
+  // the stands (podium `podiumH`, seats rising `standsSlope`, heads `crowdH`)
+  // with a clear line over them to every man (a lens out over the stands once
+  // hid the near gate, and the man in it, behind the seats). It eases with
+  // them as they walk in and, over the last `blend` s of
+  // the salute (the card is down by then: boot.js shows it 5.0 s), glides into
+  // the over-the-shoulder fight rig, which has been solved underneath all
+  // along — position and the point looked at both eased, the lens widening
+  // back to the rig's — so by FIGHT the view is the rig's.
+  // `beats` = match.js BEAT.entry / BEAT.salute (the sim's clock).
+  intro: {
+    beats: { entry: 4.4, salute: 2.2 }, blend: 1.1,
+    across: 12 * DEG, pitch: 22 * DEG, pitchMax: 82 * DEG, fov: 60,
+    halfW: 0.74, glideHalfW: 0.70, margin: 0.035, minDepth: 4, follow: 7,
+    podiumH: 4, standsSlope: 0.6, crowdH: 1.4, rimH: 10.8, rimRamp: 8, standsClear: 5,
+    riderH: 2.9,
+    // the glide's own corrections (wider lens, turn, tilt) ease at `fix` /s
+    // and are let go from `fixOut` of the glide on; `vBand` = the part of the
+    // frame's half-height (below, above the middle) the men are kept in once
+    // the card is down
+    fix: 9, fixOut: 0.75, fixOutWide: 0.45, fixOutTilt: 0.88, vBand: [0.72, 0.82], hardW: 0.77, hardV: [0.8, 0.9], panelMargin: 0.06, hardPanel: 0.02,
+  },
 };
 
 /**
@@ -1778,5 +1813,358 @@ export class CombatCamera {
       cz + (Math.random() - 0.5) * s
     );
     this.camera.lookAt(this.look.x + this.camera.position.x - cx, this.look.y + this.camera.position.y - cy, this.look.z + this.camera.position.z - cz);
+    this._introShot(dt);
+  }
+
+  /** The free band of the screen during the intro card, as NDC y [bottom, top]:
+   *  between the top letterbox bar and the card (or, where the card sits high —
+   *  touch screens — whichever side of it is taller). Read from the HUD itself. */
+  _introBand() {
+    const H = typeof innerHeight === "number" && innerHeight > 0 ? innerHeight : 0;
+    let top = 0.08, cardTop = 0.6, cardBot = 0.88, bot = 0.92;
+    if (H && typeof document !== "undefined") {
+      const band = document.querySelector("#hd-intro .hd-band");
+      const lbT = document.querySelector(".hd-lb.t"), lbB = document.querySelector(".hd-lb.b");
+      const r = band && band.getBoundingClientRect();
+      if (r && r.height > 4) { cardTop = r.top / H; cardBot = r.bottom / H; }
+      // (the bars' full height, whether or not their slide-in has finished)
+      if (lbT && lbT.offsetHeight) top = lbT.offsetHeight / H;
+      if (lbB && lbB.offsetHeight) bot = 1 - lbB.offsetHeight / H;
+    }
+    const m = CAM.intro.margin;
+    // above the card, or below it if that is where the room is
+    const above = [top + m, cardTop - m], below = [cardBot + m, bot - m];
+    const [a, b] = (above[1] - above[0]) >= (below[1] - below[0]) ? above : below;
+    return [1 - 2 * b, 1 - 2 * a];                // screen fraction (from the top) -> NDC y
+  }
+
+  /**
+   * THE OPENING SHOT. See CAM.intro. Runs after the rig has been solved and
+   * placed; while the bout is in ENTRY or SALUTE it replaces (and at the end
+   * blends out of) what the rig put on the lens.
+   */
+  _introShot(dt) {
+    const I = CAM.intro, v = _liveView, c = v && v.ceremony;
+    const st = c && c.state;
+    const T = st === "entry" ? c.t : st === "salute" ? I.beats.entry + c.t : -1;
+    if (T < 0 || !v.actors || !v.actors.size) { this._intro = null; this._introFix = null; this.info.intro = null; return; }
+    // --- who is in the shot: every living body, feet to crown ---------------
+    const pts = [];
+    let px = 0, pz = 0, pn = 0, ox = 0, oz = 0, on = 0;
+    const pl = v.actors.get("player");
+    const myTeam = pl && pl.fighter ? pl.fighter.team : 0;
+    for (const r of v.actors.values()) {
+      const f = r.fighter, a = r.actor;
+      if (!f || !a || !f.alive) continue;
+      const p = a.root ? a.root.position : a.pos;
+      const y0 = Math.max(0, p.y || 0);
+      const h = r.mounted ? I.riderH : f.isBeast ? Math.max(0.9, (a.height || 1.1) * 1.1) : Math.max(1.6, (a.height || 1.8) + 0.15);
+      pts.push(p.x, y0, p.z, p.x, y0 + h, p.z);
+      // the line between the two parties: their marks (the sim's), not where they walk
+      if (f.team === myTeam) { px += f.x; pz += f.z; pn++; } else { ox += f.x; oz += f.z; on++; }
+    }
+    if (!pts.length) return;
+    if (!pn || !on) {                               // (one side only: look along the arena's long axis)
+      px = pn ? px / pn : -1; pz = pn ? pz / pn : 0; ox = px + 1; oz = pz;
+    } else { px /= pn; pz /= pn; ox /= on; oz /= on; }
+    let ux = ox - px, uz = oz - pz;
+    const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul;
+    // the player's right (forward (sin, cos), left (cos, -sin)): the lens sits
+    // on that side, looking back across the line and a little toward his foes
+    const rx = -uz, rz = ux;
+    let fx = -rx * Math.cos(I.across) + ux * Math.sin(I.across), fz = -rz * Math.cos(I.across) + uz * Math.sin(I.across);
+    const fl = Math.hypot(fx, fz); fx /= fl; fz /= fl;
+    const psi = Math.atan2(fx, fz);
+    // --- the screen window --------------------------------------------------
+    const [yb, yt] = this._introBand();
+    const xl = -I.halfW, xr = I.halfW;
+    const ty = Math.tan(I.fov * DEG / 2), tx = ty * (this.camera.aspect || 16 / 9);
+    // --- fit: for this heading, the lowest pitch whose lens stays over the
+    // sand or well clear above the stands --------------------------------
+    // (bisected, not stepped: the pitch is then a smooth function of where
+    // the men are, and the lens glides instead of ticking from step to step)
+    let best = this._introFit(pts, psi, I.pitch, xl, xr, yb, yt, tx, ty);
+    if (!this._introClear(best.pos, pts)) {
+      let lo = I.pitch, hi = I.pitchMax;
+      best = this._introFit(pts, psi, hi, xl, xr, yb, yt, tx, ty);
+      if (this._introClear(best.pos, pts)) {
+        for (let it = 0; it < 14; it++) {
+          const mid = (lo + hi) / 2, s = this._introFit(pts, psi, mid, xl, xr, yb, yt, tx, ty);
+          if (this._introClear(s.pos, pts)) { hi = mid; best = s; } else lo = mid;
+        }
+      }
+    }
+    // --- ease with them; snap on the first frame of the entry -----------------
+    let S = this._intro;
+    if (!S || T < (S.T || 0) - 0.5) {
+      S = this._intro = { T, pos: best.pos.clone(), psi: best.psi, th: best.th };
+    } else {
+      const k = 1 - Math.exp(-I.follow * Math.max(0, dt));
+      S.pos.lerp(best.pos, k);
+      S.psi += _wrapPi(best.psi - S.psi) * k;
+      S.th += (best.th - S.th) * k;
+      S.T = T;
+    }
+    // --- hand over to the rig over the last `blend` s of the salute -------------
+    // Each lens is reduced to where it stands and the point it is centred on
+    // (the intro: the middle of everyone, at its depth; the rig: the point on
+    // its own axis at that same middle's distance); the hand-over moves the
+    // one to the other and keeps looking at the moving centre — the two
+    // parties stay in the picture the whole way instead of swinging out of it.
+    let mx = 0, my = 0, mz = 0;
+    for (let i = 0; i < pts.length; i += 3) { mx += pts[i]; my += pts[i + 1]; mz += pts[i + 2]; }
+    const nP = pts.length / 3; mx /= nP; my /= nP; mz /= nP;
+    const ce = Math.cos(S.th);
+    _ioF.set(Math.sin(S.psi) * ce, -Math.sin(S.th), Math.cos(S.psi) * ce);
+    const dI = Math.max(1, (mx - S.pos.x) * _ioF.x + (my - S.pos.y) * _ioF.y + (mz - S.pos.z) * _ioF.z);
+    _ioR.copy(S.pos).addScaledVector(_ioF, dI);                       // intro: centre
+    this.camera.getWorldDirection(_ioU);
+    const rp = _ioP.copy(this.camera.position);
+    const dF = Math.max(2, Math.hypot(mx - rp.x, my - rp.y, mz - rp.z));
+    _ioZ.copy(rp).addScaledVector(_ioU, dF);                          // rig: centre
+    const total = I.beats.entry + I.beats.salute;
+    const u = clamp((T - (total - I.blend)) / I.blend, 0, 1);
+    const e = u * u * (3 - 2 * u);
+    // the way there is an ORBIT about the middle of everyone (bearing, ground
+    // distance and height each eased), not a straight line: a straight line
+    // from the side of the sand to behind the player ran past him and
+    // dropped him off the edge of the frame
+    const aI = Math.atan2(S.pos.x - mx, S.pos.z - mz), aF = Math.atan2(rp.x - mx, rp.z - mz);
+    const dIh = Math.hypot(S.pos.x - mx, S.pos.z - mz), dFh = Math.hypot(rp.x - mx, rp.z - mz);
+    const a = aI + _wrapPi(aF - aI) * e, dh = dIh + (dFh - dIh) * e, hy = S.pos.y + (rp.y - S.pos.y) * e;
+    const fov = I.fov + (CAM.fov - I.fov) * e;
+    if (Math.abs(this.camera.fov - fov) > 1e-3) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    const cxp = mx + Math.sin(a) * dh, czp = mz + Math.cos(a) * dh;
+    // (never under the guard over the wall and the stands while it travels;
+    // eased off over the last quarter, where the lens is the rig's own)
+    // (the guard is held as it falls away — crossing the wall at speed it
+    // dropped ~2 m in a frame, a kink in the glide; rising, it is met at once)
+    const gate = clamp((1 - e) * 4, 0, 1);
+    const ex = Math.max(0, this._introGuardY(cxp, czp) - hy);
+    if (S.ex == null || ex >= S.ex) S.ex = ex;
+    else S.ex += (ex - S.ex) * (1 - Math.exp(-6 * Math.max(0, dt)));
+    const hyG = hy + S.ex * gate;
+    this.camera.position.set(cxp, hyG, czp);
+    this.camera.lookAt(_ioR.lerp(_ioZ, e));
+    this.camera.updateMatrixWorld(true);
+    // and while it travels, nobody leaves the middle of the width: the view
+    // turns (about the vertical) by exactly what brings the outermost man
+    // back inside it — nothing when all are in, so the rig's own framing at
+    // the end of the glide is untouched
+    // (and if, closing in, they spread wider than that, the lens stays wide
+    // enough to hold them — the rig's own lens at the end holds them anyway)
+    // (v69 critic: these corrections were applied raw, frame by frame — the
+    // lens widened 60 -> 65.8 deg in ONE frame as the glide began, because the
+    // width allowed dropped at once from the shot's `halfW` to `glideHalfW`,
+    // and near the end it turned 5-6 deg and narrowed 3-4 deg a frame. Now the
+    // width allowed eases from the one to the other with the glide, every
+    // correction is eased in time (CAM.intro.fix), and all of them are let go
+    // over the last stretch of the glide so the rig's own view is reached
+    // without a step. In the joust the swoop down to the rider dropped him
+    // under the bottom of the frame: the height is held too (`vBand`).)
+    {
+      const asp = this.camera.aspect || 16 / 9;
+      const allowW = I.halfW + (I.glideHalfW - I.halfW) * e;
+      const panel = e > 0 ? this._introPanel() : null;
+      const txBase = Math.tan(fov * DEG / 2) * asp;
+      let lo = Infinity, hi = -Infinity, vlo = Infinity, vhi = -Infinity;   // tangents off the view axis
+      for (let i = 0; i < pts.length; i += 3) {
+        _ioU.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(this.camera.matrixWorldInverse);
+        if (-_ioU.z < 0.5) continue;
+        const tn = _ioU.x / -_ioU.z, tv = _ioU.y / -_ioU.z;
+        if (tn < lo) lo = tn; if (tn > hi) hi = tn;
+        if (tv < vlo) vlo = tv; if (tv > vhi) vhi = tv;
+      }
+      // targets: a wider lens, a turn about the vertical, a tilt — in angles
+      let wideT = 0, turnT = 0, tiltT = 0;
+      if (hi > lo) {
+        let txc = txBase;
+        const txNeed = (hi - lo) / (2 * allowW);
+        if (txNeed > txc) txc = Math.min(txNeed, Math.tan(40 * DEG) * asp);
+        wideT = 2 * Math.atan(txc / asp) / DEG - fov;
+        const w = allowW * txc;
+        let need = 0;                                 // (in tangent units)
+        if (hi - lo <= 2 * w) { if (lo < -w) need = lo + w; else if (hi > w) need = hi - w; }
+        else need = (lo + hi) / 2;
+        turnT = Math.atan(need);
+        // the height: feet above the bottom `vBand[0]`, crowns under the top
+        // `vBand[1]` of the frame (only once the card is down: before the
+        // glide the shot is fitted above it)
+        if (e > 0 && vhi > vlo) {
+          tiltT = this._introTilt(pts, Math.tan((fov + wideT) * DEG / 2), asp, I.vBand, panel);
+          // (too tall for the band — the far rider at the top, the near one
+          // over the HUD panel at the bottom of the joust's swoop: a wider lens)
+          if (this._tiltOver > 0) wideT = Math.min(80 - fov, wideT + (this._tiltOver / DEG) * 1.3);
+        }
+      }
+      // let go over the end of the glide: at FIGHT the lens is the rig's own
+      const g = 1 - clamp((e - I.fixOut) / (1 - I.fixOut), 0, 1), gg = g * g * (3 - 2 * g);
+      let F = this._introFix;
+      if (!F || T < (F.T || 0) - 0.5) F = this._introFix = { T, wide: 0, turn: 0, tilt: 0 };
+      // (eased toward what is needed — faster while the need grows, so a man
+      // near the edge is caught — and scaled down by the let-go, which is
+      // itself smooth and exactly zero at FIGHT)
+      const k = 1 - Math.exp(-I.fix * Math.max(0, dt)), kUp = Math.min(1, k * 1.8);
+      F.wide += (wideT - F.wide) * (wideT > F.wide ? kUp : k * 0.5);   // (narrowing back gently: no reversal kink)
+      F.turn += (turnT - F.turn) * (Math.abs(turnT) > Math.abs(F.turn) ? kUp : k);
+      F.tilt += (tiltT - F.tilt) * (Math.abs(tiltT) > Math.abs(F.tilt) ? kUp : k);
+      F.T = T;
+      // (the wider lens is let go over a longer stretch: a lens narrowing by
+      // 20 deg in the last quarter of a second read as a zoom snap — k2)
+      const gw = 1 - clamp((e - I.fixOutWide) / (1 - I.fixOutWide), 0, 1);
+      // (and the tilt over a shorter one: the rig itself has the men clear of
+      // the bottom and the HUD panel, so there is little left to let go — and
+      // in the joust the swoop down to the rider is lowest late in the glide)
+      const gt = 1 - clamp((e - I.fixOutTilt) / (1 - I.fixOutTilt), 0, 1), gtt = gt * gt * (3 - 2 * gt);
+      const aw = F.wide * gw * gw * (3 - 2 * gw), at = F.turn * gg, al = F.tilt * gtt;
+      F.applied = [aw, at, al];
+      if (Math.abs(aw) > 1e-3) { this.camera.fov = fov + aw; this.camera.updateProjectionMatrix(); }
+      if (Math.abs(at) > 1e-5) this.camera.rotateOnWorldAxis(_ioUpY, -at);
+      if (Math.abs(al) > 1e-5) this.camera.rotateX(al);
+      this.camera.updateMatrixWorld(true);
+      // THE HARD EDGE. The eased correction trails a man walking out toward
+      // the edge; past `hardW` of the half-width (or `hardV` of the half-
+      // height) the least turn / tilt that brings him back is added at once —
+      // a continuous function of where the men are, so it never jumps (only
+      // a man already at that edge moves it), and let go with the rest.
+      if (gg > 0 || gtt > 0) {
+        let lo2 = Infinity, hi2 = -Infinity, vl2 = Infinity, vh2 = -Infinity;
+        for (let i = 0; i < pts.length; i += 3) {
+          _ioU.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(this.camera.matrixWorldInverse);
+          if (-_ioU.z < 0.5) continue;
+          const tn = _ioU.x / -_ioU.z, tv = _ioU.y / -_ioU.z;
+          if (tn < lo2) lo2 = tn; if (tn > hi2) hi2 = tn;
+          if (tv < vl2) vl2 = tv; if (tv > vh2) vh2 = tv;
+        }
+        if (hi2 > lo2) {
+          const tyc = Math.tan(this.camera.fov * DEG / 2), w = I.hardW * tyc * asp;
+          let need = 0;
+          if (lo2 < -w && hi2 < w) need = Math.atan(lo2) - Math.atan(-w);
+          else if (hi2 > w && lo2 > -w) need = Math.atan(hi2) - Math.atan(w);
+          else if (lo2 < -w && hi2 > w) {
+            // (spread wider than the hard edge — the eased wider lens still
+            // catching up: centre them and open the lens as far as it takes)
+            need = Math.atan((lo2 + hi2) / 2);
+            const txN = Math.min((hi2 - lo2) / (2 * I.hardW), Math.tan(40 * DEG) * asp), fovN = 2 * Math.atan(txN / asp) / DEG;
+            if (fovN > this.camera.fov) { this.camera.fov += (fovN - this.camera.fov) * gg; this.camera.updateProjectionMatrix(); }
+          }
+          const tilt = e > 0 ? this._introTilt(pts, tyc, asp, I.hardV, panel, I.hardPanel) : 0;
+          if (need) this.camera.rotateOnWorldAxis(_ioUpY, -need * gg);
+          if (tilt) this.camera.rotateX(tilt * gtt);
+          if (need || tilt) this.camera.updateMatrixWorld(true);
+        }
+      }
+    }
+    this.info.intro = { state: st, t: +T.toFixed(2), blend: +e.toFixed(3), pitchDeg: +(S.th / DEG).toFixed(1), pos: [+S.pos.x.toFixed(1), +S.pos.y.toFixed(1), +S.pos.z.toFixed(1)], band: [+yb.toFixed(3), +yt.toFixed(3)],
+      fix: this._introFix && this._introFix.applied ? [+this._introFix.applied[0].toFixed(2), +(this._introFix.applied[1] / DEG).toFixed(2), +(this._introFix.applied[2] / DEG).toFixed(2)] : null };
+  }
+
+  /** The player's own HUD panel (bottom left) as NDC: its right edge x and
+   *  its top y; null when it is not on screen. Read from the HUD itself. */
+  _introPanel() {
+    if (typeof document === "undefined" || typeof innerWidth !== "number" || !innerWidth || !innerHeight) return null;
+    const el = document.querySelector("#hd-me");
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    if (r.width < 4 || r.height < 4 || r.top >= innerHeight) return null;
+    return { x: (r.right / innerWidth) * 2 - 1, y: 1 - (r.top / innerHeight) * 2 };
+  }
+
+  /** The least tilt (rad, + = up) that puts every body's feet above the
+   *  bottom `band[0]` of the half-height (above the player's HUD panel where
+   *  it is over that panel, `pm` of NDC clear of it) and every crown under
+   *  the top `band[1]`; the middle of the two when both cannot be had. */
+  _introTilt(pts, tyc, asp, band, panel, pm = CAM.intro.panelMargin) {
+    const txc = tyc * asp;
+    // after a tilt t every body's bearing a becomes a - t: the feet need
+    // t <= a - floor (dn: the least of these), the crowns t >= a - roof (up)
+    // (dnP: the same with the HUD panel kept clear — wanted, but second to
+    // every body being in the frame at all: on a phone the panel is a far
+    // bigger share of the height, and keeping the near rider over it pushed
+    // the far one off the top in the joust)
+    let dn = Infinity, dnP = Infinity, up = -Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      _ioU.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(this.camera.matrixWorldInverse);
+      if (-_ioU.z < 0.5) continue;
+      const a = Math.atan(_ioU.y / -_ioU.z), ndcX = (_ioU.x / -_ioU.z) / txc;
+      const d0 = a - Math.atan(-band[0] * tyc);
+      dn = Math.min(dn, d0);
+      dnP = Math.min(dnP, panel && ndcX < panel.x + 0.04 ? Math.min(d0, a - Math.atan((panel.y + pm) * tyc)) : d0);
+      up = Math.max(up, a - Math.atan(band[1] * tyc));
+    }
+    this._tiltOver = 0;
+    if (!(dn < Infinity)) return 0;
+    if (up > dn) { this._tiltOver = up - dn; return (up + dn) / 2; }   // (cannot have both: the middle, and say by how much)
+    if (up > dnP) return up;            // (all in; as clear of the panel as that allows — no wider lens for the panel alone)
+    return dnP < 0 ? dnP : up > 0 ? up : 0;   // the least tilt that does
+  }
+
+  /** The nearest lens of heading `psi`, pitch `th` (down) that holds every
+   *  point inside the window [xl,xr] x [yb,yt] (NDC); centred in the slack. */
+  _introFit(pts, psi, th, xl, xr, yb, yt, tx, ty) {
+    const ce = Math.cos(th), se = Math.sin(th);
+    const F = _ioF.set(Math.sin(psi) * ce, -se, Math.cos(psi) * ce);
+    const R = _ioR.set(-Math.cos(psi), 0, Math.sin(psi));
+    const U = _ioU.crossVectors(R, F);
+    let A = Infinity, B = Infinity, C = Infinity, D = Infinity, Z = Infinity;
+    for (let i = 0; i < pts.length; i += 3) {
+      const x = pts[i], y = pts[i + 1], z = pts[i + 2];
+      const qx = R.x * x + R.y * y + R.z * z, qy = U.x * x + U.y * y + U.z * z, qz = F.x * x + F.y * y + F.z * z;
+      A = Math.min(A, qx - xl * tx * qz);
+      B = Math.min(B, xr * tx * qz - qx);
+      C = Math.min(C, qy - yb * ty * qz);
+      D = Math.min(D, yt * ty * qz - qy);
+      Z = Math.min(Z, qz);
+    }
+    const cz = Math.min((A + B) / ((xr - xl) * tx), (C + D) / ((yt - yb) * ty), Z - CAM.intro.minDepth);
+    const cx = ((A + xl * tx * cz) + (xr * tx * cz - B)) / 2;
+    const cy = ((C + yb * ty * cz) + (yt * ty * cz - D)) / 2;
+    const pos = new THREE.Vector3().addScaledVector(R, cx).addScaledVector(U, cy).addScaledVector(F, cz);
+    return { pos, psi, th };
+  }
+
+  /** Height of the stands (and the heads of the crowd in them) `out` m beyond
+   *  the podium wall; 0 over the sand. */
+  _standsY(x, z) {
+    const I = CAM.intro, b = this.bounds;
+    const n = Math.sqrt((x * x) / (b.a * b.a) + (z * z) / (b.b * b.b));
+    if (n <= 1) return 0;
+    // (no lower than the rim: the striped awning over the podium tier and
+    // the emperor's and editor's boxes stand ~10 m — dressing.js)
+    return Math.max(I.rimH, I.podiumH + (n - 1) * Math.min(b.a, b.b) * I.standsSlope + I.crowdH);
+  }
+
+  /** A usable lens: over the sand, or well clear above the stands — and, from
+   *  there, a clear line to every man (the podium and the seats between a
+   *  lens out over the stands and a man at the near gate hid him). */
+  /** The least height a lens may have at (x, z): `standsClear` over the
+   *  stands, and the same over the sand next to the wall, eased to nothing
+   *  `rimRamp` m in — continuous, so a lens kept above it never drops through
+   *  the awning or a box as it crosses the wall. */
+  _introGuardY(x, z) {
+    const I = CAM.intro, b = this.bounds;
+    if (!b) return 0;
+    const n = Math.sqrt((x * x) / (b.a * b.a) + (z * z) / (b.b * b.b));
+    const out = (n - 1) * Math.min(b.a, b.b);
+    if (out >= 0) return this._standsY(x, z) + I.standsClear;
+    return (I.rimH + I.standsClear) * clamp(1 + out / I.rimRamp, 0, 1);
+  }
+
+  _introClear(p, pts) {
+    const I = CAM.intro, b = this.bounds;
+    if (!b) return true;
+    if (p.y < 2.2) return false;
+    if (p.y < this._introGuardY(p.x, p.z)) return false;
+    if (!pts) return true;
+    for (let i = 0; i < pts.length; i += 6) {             // (feet of each body: the lowest, most hidden point)
+      const x = pts[i], y = pts[i + 1] + 0.3, z = pts[i + 2];
+      for (let k = 1; k < 16; k++) {
+        const s = k / 16, qx = p.x + (x - p.x) * s, qy = p.y + (y - p.y) * s, qz = p.z + (z - p.z) * s;
+        if (qy < this._standsY(qx, qz)) return false;
+      }
+    }
+    return true;
   }
 }
+const _ioF = new THREE.Vector3(), _ioR = new THREE.Vector3(), _ioU = new THREE.Vector3(), _ioZ = new THREE.Vector3();
+const _ioP = new THREE.Vector3(), _ioUpY = new THREE.Vector3(0, 1, 0);
