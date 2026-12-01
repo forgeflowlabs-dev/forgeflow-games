@@ -538,19 +538,27 @@ console.log("\n-- measure: every weapon still reaches (the collision-radius trap
   ok(atk.z > 0.5 && atk.z <= lungeCap(MOVE_CLASSES.light) + 1e-6, `and the lunge carried him ${atk.z.toFixed(3)} m, never more than its ${lungeCap(MOVE_CLASSES.light)} m cap`);
 
   // Polearm inside 55% of its reach: half damage. Same seed, same draws.
-  const firstHit = (z) => {
+  // SHIP PASS (S2, RESTATED, equally strict): the rule is now the HASTA's (a hafted spear); the trident is
+  // a fork (weapon.fork) and strikes at full weight inside — asserted below as its own rule.
+  // (the hasta's 55% is 1.29 m, inside the 1.30 m rest floor: the target is held on the ATTACK floor —
+  // his attack clock zeroed every tick, as if he were swinging — so the point meets him inside the haft)
+  const firstHit = (z, weapon = "hasta") => {
     const cc = new Combat({ seed: 8 });
-    const sp = cc.add(new Fighter({ team: 0, weapon: "trident", x: 0, z: 0, facing: 0 }));
-    cc.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z, facing: Math.PI, hp: 100000 }));
+    const sp = cc.add(new Fighter({ team: 0, weapon, x: 0, z: 0, facing: 0 }));
+    const tg = cc.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z, facing: Math.PI, hp: 100000 }));
     let dmg = null;
     cc.onEvent = (e) => { if (e.type === "hit" && dmg === null) dmg = e.damage; };
+    tg._sinceAtk = 0;
     cc.command(sp, { attack: true, attackDir: "thrust", face: 0 });
-    for (let i = 0; i < 120 && dmg === null; i++) { cc.update(DT); cc.command(sp, { face: 0 }); }
+    for (let i = 0; i < 120 && dmg === null; i++) { tg._sinceAtk = 0; cc.update(DT); cc.command(sp, { face: 0 }); }
     return dmg;
   };
-  const inside = firstHit(1.32), outside = firstHit(2.4);
-  console.log(`  trident thrust, same seed: ${outside} at 2.40 m, ${inside} at 1.32 m (inside ${(WEAPONS.trident.reach * MEASURE.polearmCloseFraction).toFixed(2)} m)`);
-  ok(inside !== null && outside !== null && Math.abs(inside / outside - MEASURE.polearmCloseDamage) < 0.02, "a polearm deals half damage inside 55% of its reach");
+  const inside = firstHit(1.20), outside = firstHit(2.2);
+  console.log(`  hasta thrust, same seed: ${outside} at 2.20 m, ${inside} at 1.20 m (inside ${(WEAPONS.hasta.reach * MEASURE.polearmCloseFraction).toFixed(2)} m)`);
+  ok(inside !== null && outside !== null && Math.abs(inside / outside - MEASURE.polearmCloseDamage) < 0.02, "a hafted polearm (the hasta) deals half damage inside 55% of its reach");
+  const tIn = firstHit(1.32, "trident"), tOut = firstHit(2.4, "trident");
+  console.log(`  trident (a fork) thrust, same seed: ${tOut} at 2.40 m, ${tIn} at 1.32 m`);
+  ok(tIn !== null && tOut !== null && Math.abs(tIn / tOut - 1) < 0.02, "the trident is a fork: full damage inside 55% of its reach (ship pass S2)");
 
   // The AI's rest distances are the spec's (4.1).
   const rd = (a, b) => restDistance(WEAPONS[a], WEAPONS[b]);
@@ -882,33 +890,73 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
   // 2. Tempo: no man starts more than RHYTHM.tempoBlows blows in any
   //    RHYTHM.tempoWindow seconds against another man.
   let cancels = 0, swings = 0, worstWindow = 0, tiroCancels = 0, worst3 = 0, aborts = 0, badAborts = 0;
+  const abortWhy = {}; let abortUndecided = 0;
   for (const [aId, bId, skill] of [["murmillo", "thraex", "veteranus"], ["provocator", "provocator", "legend"], ["dimachaerus", "secutor", "tiro"], ["secutor", "murmillo", "champion"]]) {
     for (let seed = 1; seed <= 5; seed++) {
-      const c = new Combat({ seed });
-      const A = c.add(fromArmatura(aId, { team: 0, x: -3, z: 0, facing: 0 }));
-      const B = c.add(fromArmatura(bId, { team: 1, x: 3, z: 0, facing: Math.PI }));
-      const ba = new Brain(A, { skill, style: ARMATURAE[aId].style, seed: seed * 7 + 1, combat: c });
-      const bb = new Brain(B, { skill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
-      const starts = { [A.id]: [], [B.id]: [] };
-      // round 4: a brain's cancel is a FEINT (bounded by the rank table) or an ABORT of a blow whose man
-      // walked out of its reach (judgment, new): both counted, each against its own rule
-      c.onEvent = (e) => {
-        if (e.type === "cancel") {
-          if (e.why === "abort") {
-            aborts++;
-            // round 4, fourth pass: RESTATED (equally strict) — the brain now judges where its man WILL be
-            // at the impact (his walk or his step x the wind-up left), so an abort is good only if he is
-            // beyond the blow's reach at the impact on that motion (the sim measures it on the event)
-            if (!(e.beyondAtImpact > 0)) badAborts++;
-          } else { cancels++; if (skill === "tiro") tiroCancels++; }
+      // SHIP PASS (S5): the abort is judged on the REAL distance at the would-be impact, not on any
+      // predictor (round 4 compared the sim's own beyondAtImpact with the brain's same formula: close
+      // to passing by construction). Each abort is replayed: the same duel, same seed, run again with
+      // that one abort vetoed (the blow is let go on), and the blow's real outcome at its impact is
+      // read. A good abort is of a blow that would have reached nobody (it whiffs, or a quick-step
+      // already carried its man out); a blow that would have landed, or been blocked or parried, was
+      // in reach: a bad abort. (Measuring the man's position after the abort instead is no judge: he
+      // stops giving ground the moment the blow is gone.)
+      const duel = (veto) => {
+        const c = new Combat({ seed });
+        const A = c.add(fromArmatura(aId, { team: 0, x: -3, z: 0, facing: 0 }));
+        const B = c.add(fromArmatura(bId, { team: 1, x: 3, z: 0, facing: Math.PI }));
+        const ba = new Brain(A, { skill, style: ARMATURAE[aId].style, seed: seed * 7 + 1, combat: c });
+        const bb = new Brain(B, { skill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
+        const out = { starts: { [A.id]: [], [B.id]: [] }, aborts: [], cancels: 0, swings: 0, hpA: [], hpB: [], vetoed: null };
+        c.onEvent = (e) => {
+          if (veto && !out.vetoed) {
+            const vf = veto.side === "A" ? A : B;
+            if (vf.swingSeq === veto.seq && !(vf._outcome && vf._outcome.seq === veto.seq)) {
+              if (e.type === "clash" && (e.a === vf.id || e.b === vf.id)) out.vetoed = "clash";
+              if (e.type === "interrupt" && e.target === vf.id) out.vetoed = "interrupted";
+              if (e.type === "cancel" && e.id === vf.id) out.vetoed = "feinted";
+            }
+            if (e.type === "death") out.vetoed = out.vetoed || "ended";
+          }
+          if (e.type === "cancel") {
+            if (e.why === "abort") out.aborts.push({ side: e.id === A.id ? "A" : "B", seq: e.seq });
+            else out.cancels++;
+          }
+          if (e.type === "swing" && !e.upgrade) { out.swings++; out.starts[e.id].push(e.t); }
+        };
+        const step = (f, b) => {
+          const cmd = b.update(DT);
+          if (veto && f === (veto.side === "A" ? A : B) && f.swingSeq === veto.seq && cmd.cancelWhy === "abort") { cmd.block = false; delete cmd.cancelWhy; }
+          c.command(f, cmd);
+        };
+        for (let t = 0; t < 60 && A.alive && B.alive; t += DT) {
+          step(A, ba); step(B, bb); c.update(DT);
+          out.hpA.push(Math.max(0, A.hp) / A.maxHp); out.hpB.push(Math.max(0, B.hp) / B.maxHp);
+          if (veto) {
+            const f = veto.side === "A" ? A : B;
+            const o = f._outcome;
+            if (o && o.seq === veto.seq) { out.vetoed = o.kind; break; }
+            if (out.vetoed) break;
+            if (f.swingSeq > veto.seq) { out.vetoed = "superseded"; break; }
+          }
         }
-        if (e.type === "swing" && !e.upgrade) { swings++; starts[e.id].push(e.t); }
+        return out;
       };
-      const hpA = [], hpB = [];
-      for (let t = 0; t < 60 && A.alive && B.alive; t += DT) { c.command(A, ba.update(DT)); c.command(B, bb.update(DT)); c.update(DT); hpA.push(Math.max(0, A.hp) / A.maxHp); hpB.push(Math.max(0, B.hp) / B.maxHp); }
+      const run = duel(null);
+      cancels += run.cancels; swings += run.swings; if (skill === "tiro") tiroCancels += run.cancels;
+      const starts = run.starts, hpA = run.hpA, hpB = run.hpB;
+      for (const ab of run.aborts) {
+        aborts++;
+        const cf = duel(ab);
+        // whiff = nobody in reach at the impact; evaded = a quick-step already took him out of it
+        // a blow that never got to its impact (its man struck first and interrupted it, or the bout
+        // ended) cannot say whether it would have reached: counted apart, and reported
+        if (cf.vetoed === "interrupted" || cf.vetoed === "ended" || cf.vetoed === "feinted") { abortUndecided++; continue; }
+        if (!(cf.vetoed === "whiff" || cf.vetoed === "evaded")) { badAborts++; abortWhy[cf.vetoed || "none"] = (abortWhy[cf.vetoed || "none"] || 0) + 1; }
+      }
       for (const h of [hpA, hpB]) for (let i = 0; i < h.length; i++) worst3 = Math.max(worst3, h[i] - h[Math.min(h.length - 1, i + 180)]);
       for (const [id, ts] of Object.entries(starts)) {
-        const chainMax = (id === A.id ? A : B).weapon.kind === "dual" ? 4 : 3;
+        const chainMax = WEAPONS[ARMATURAE[Object.keys(starts)[0] === id ? aId : bId].weapon].kind === "dual" ? 4 : 3;
         for (let i = 0; i < ts.length; i++) {
           let n = 1;
           for (let j = i + 1; j < ts.length && ts[j] - ts[i] < 2.9; j++) n++;
@@ -927,8 +975,9 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
   // man starts more than three blows in 3.1 s" (it measured 4 before the
   // chain budget; a fourth would be a chain past its end).
   ok(swings > 200 && cancels <= Math.ceil(swings * 0.35 * 1.5 / 4) && tiroCancels === 0, `the brain cancels only as its rank's feint (${cancels} of ${swings}; tiro ${tiroCancels}) — aborts counted apart: ${aborts}`);
-  // ROUND 4 (new, with the abort rule): every abort is of a blow whose man had left its reach
-  ok(badAborts === 0, `the brain takes back a blow only when its man will be out of its reach at the impact (${aborts} aborts, ${badAborts} inside reach)`);
+  // ROUND 4 (new, with the abort rule): every abort is of a blow whose man had left its reach.
+  // SHIP PASS (S5, RESTATED, stricter): judged on where the man really stood at the would-be impact.
+  ok(badAborts === 0, `the brain takes back a blow only when its man is really out of its reach at the would-be impact (${aborts} aborts, ${badAborts} would have reached him: ${JSON.stringify(abortWhy)}; ${abortUndecided} never got to the impact; each replayed with the abort vetoed)`);
   // REPLACES the W04 tempo cap ("no man starts more than 2 blows in 3.1 s"),
   // which stood in for the spec's own limit: spec 4.7 makes it a probe
   // assertion that nobody loses more than 35% of his health in any 3 s.

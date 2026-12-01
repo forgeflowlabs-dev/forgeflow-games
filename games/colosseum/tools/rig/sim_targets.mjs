@@ -72,6 +72,8 @@ const RANK_LEN = { tiro: [40, 70], gregarius: [50, 80], veteranus: [60, 90], pri
 const DUELIST_BAND = { t1: [95, 100], tiro: [85, 100], gregarius: [70, 100], veteranus: [50, 65], primus: [40, 55], champion: [30, 45], legend: [20, 35] };
 const NOVICE_BAND = { t1: [95, 100], tiro: [40, 100], gregarius: [25, 40], veteranus: [10, 25] };
 const PROBES = ["combat", "match", "joust", "attributes", "inventory", "blacksmith", "duel"];
+// SHIP PASS (2026-12-01): the beginner under the two safety nets (S3a), on the whole ladder
+const SHIP_FAMILIES = ["novice@m3", "novice@easy", "novice@easy+m3"];
 const CHUNK = 25;
 const SET_B = 100;   // set B seeds start after this
 
@@ -106,10 +108,16 @@ if (!isMainThread) {
   };
   // round 4: "upgraded" and every judged family play the KIT LADDER; "starter" is the side table
   const kitOf = (set) => ({ kit: set === "upgraded" ? "ladder" : "starter" });
+  // ship pass (S3a): a persona name may carry its difficulty: "novice@easy", "novice@m3", "novice@easy+m3"
+  const diffOf = (name) => {
+    const at = name.indexOf("@"); if (at < 0) return [name, {}];
+    const o = {}; for (const tok of name.slice(at + 1).split("+")) { if (tok === "easy") o.difficulty = "easy"; else if (/^m\d$/.test(tok)) o.mercy = +tok.slice(1); }
+    return [name.slice(0, at), o];
+  };
   parentPort.on("message", (t) => {
     const out = [];
     const seeds = []; for (let s = t.s0; s < t.s0 + t.n; s++) seeds.push(s);
-    if (t.k === "cell") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk(t.set, t.persona, s), t.bout, s, kitOf(t.set))));
+    if (t.k === "cell") for (const s of seeds) { const [pn, dop] = diffOf(t.persona); out.push(slim(H.runPersonaBout(M, mk(t.set, pn, s), t.bout, s, { ...kitOf(t.set), ...dop }))); }
     else if (t.k === "abl") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk("upgraded", "duelist", s, [t.verb]), t.bout, s, { kit: "ladder" })));
     else if (t.k === "ai") for (const s of seeds) out.push(slim(H.runAiBout(M, t.a, t.b, s)));
     else if (t.k === "beast") for (const s of seeds) out.push(H.runBeastBout(M, t.bout, s));
@@ -126,9 +134,10 @@ if (!isMainThread) {
 } else {
   const mode = process.argv[2];
   const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (process.argv.includes(`--${k}`) ? true : d); };
-  if (mode === "run") { const f = await run(); if (arg("judge")) { judge(f); gate(f); } }
-  else if (mode === "judge") { judge(String(arg("now"))); gate(String(arg("now"))); }
+  if (mode === "run") { const f = await run(); if (arg("judge")) { judge(f); gate(f); ship(f); } }
+  else if (mode === "judge") { judge(String(arg("now"))); gate(String(arg("now"))); ship(String(arg("now"))); }
   else if (mode === "gate") gate(String(arg("now")));
+  else if (mode === "ship") ship(String(arg("now")));
   else if (mode === "cells") await cells();
   else { console.log("usage: sim_targets.mjs run|judge|cells (see the header)"); process.exit(2); }
 
@@ -215,7 +224,7 @@ if (!isMainThread) {
     // round 4: the judged ladder is the KIT LADDER ("upgraded"); the starter kit is the side table
     // (S9); the novice as he played before round 4 is printed beside the new one (D8c). The
     // committed personas' table lives in the committed sim's reference card (--ref), not here.
-    for (const bout of boutsSorted) for (const persona of [...PERSONAS, "novice_r3"]) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set: "upgraded", persona, bout, s0, n });
+    for (const bout of boutsSorted) for (const persona of [...PERSONAS, "novice_r3", ...SHIP_FAMILIES]) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set: "upgraded", persona, bout, s0, n });
     if (!quick) for (const bout of boutsSorted) for (const persona of starterPersonas) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set: "starter", persona, bout, s0, n });
     if (!quick) for (const verb of VERBS) for (const bout of duelBouts) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "abl", verb, bout, s0, n });
     for (const [a, b] of pairs) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "ai", a, b, s0, n });
@@ -262,13 +271,26 @@ if (!isMainThread) {
       const M = await H.loadRoot(root);
       const P = await import(pathToFileURL(path.join(HERE, "personas.mjs")).href);
       const det = []; let same = 0, n = 0;
-      for (const [persona, bout] of [["duelist", "v1"], ["novice", "t2"], ["duelist", "g4"], ["masher", "m1"], ["turtle", "l2"], ["duelist", "p1"]]) for (const sd of [3, 104]) {
-        const p = P.makePersona(persona, { seed: sd, rules: "duel" }); p.intents = p.intents || new Map(); p.notes = p.notes || [];
-        const a = JSON.stringify(slim(H.runPersonaBout(M, p, bout, sd, { kit: "ladder" })));
+      // (ship pass: + the beginner under the safety nets, and same-process repeats in reverse order)
+      const dopOf = (name) => { const at = name.indexOf("@"); if (at < 0) return [name, {}]; const o = {}; for (const tok of name.slice(at + 1).split("+")) { if (tok === "easy") o.difficulty = "easy"; else if (/^m\d$/.test(tok)) o.mercy = +tok.slice(1); } return [name.slice(0, at), o]; };
+      const cellsDet = [["duelist", "v1"], ["novice", "t2"], ["duelist", "g4"], ["masher", "m1"], ["turtle", "l2"], ["duelist", "p1"], ["novice@easy+m3", "v5"], ["duelist", "c3"]];
+      const first = new Map();
+      for (const [persona, bout] of cellsDet) for (const sd of [3, 104]) {
+        const [pn, dop] = dopOf(persona);
+        const p = P.makePersona(pn, { seed: sd, rules: "duel" }); p.intents = p.intents || new Map(); p.notes = p.notes || [];
+        const a = JSON.stringify(slim(H.runPersonaBout(M, p, bout, sd, { kit: "ladder", ...dop })));
+        first.set(`${persona}|${bout}|${sd}`, a);
         const b = JSON.stringify((card.ladderRecs.upgraded[`${persona}|${bout}`] || []).find((r) => r.seed === sd));
         n++; if (a === b) same++; else det.push(`${persona}|${bout}|${sd}`);
       }
-      card.determinism = { same, n, differ: det };
+      let rs = 0, rn = 0; const rdiff = [];
+      for (const [persona, bout] of cellsDet.slice().reverse()) for (const sd of [104, 3]) {
+        const [pn, dop] = dopOf(persona);
+        const p = P.makePersona(pn, { seed: sd, rules: "duel" }); p.intents = p.intents || new Map(); p.notes = p.notes || [];
+        const a = JSON.stringify(slim(H.runPersonaBout(M, p, bout, sd, { kit: "ladder", ...dop })));
+        rn++; if (a === first.get(`${persona}|${bout}|${sd}`)) rs++; else rdiff.push(`${persona}|${bout}|${sd}`);
+      }
+      card.determinism = { same, n, differ: det, repeat: { same: rs, n: rn, differ: rdiff } };
     }
     const outFile = path.join(HERE, "runs", `tgt_${tag}.json.gz`);
     fs.writeFileSync(outFile, zlib.gzipSync(JSON.stringify(card)));
@@ -629,6 +651,164 @@ if (!isMainThread) {
     out.push("");
     const fin = verdicts.map((x) => `${x.id} ${x.v}`).join(" | ");
     out.push(`SUMMARY  ${fin}`);
+    console.log(out.join("\n"));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // THE SHIP CHECK (ship pass, 2026-12-01): the lead's rows A-G, on the kit ladder, both seed sets.
+  // A row passes only if it passes on BOTH sets. Jousts (j1-j3) are their own sim (sim/joust.js, not
+  // persona-driven) and are left out of the per-bout rows; the Pit is judged by survival time.
+  function ship(nowFile) {
+    const C = readCard(nowFile);
+    const out = []; const rows = [];
+    const L = C.ladder;
+    const rankOf = Object.fromEntries(L.map((d) => [d.id, d.rank]));
+    const typeOf = Object.fromEntries(L.map((d) => [d.id, d.type]));
+    const duelBouts = L.filter((d) => DUEL_TYPES.has(d.type)).map((d) => d.id);
+    const setNames = C.quick ? ["A"] : ["A", "B"];
+    const inSet = (s) => (r) => (s === "A" ? r.seed <= SET_B : r.seed > SET_B);
+    const recs = (key, s) => { const x = C.ladderRecs.upgraded && C.ladderRecs.upgraded[key]; return x ? (s ? x.filter(inSet(s)) : x) : []; };
+    const cheapR = (sc, b, s) => { const x = C.cheap[`${sc}|${b}`] || []; return s ? x.filter(inSet(s)) : x; };
+    const W = (rs) => rs.filter((r) => r.won).length;
+    const pct = (rs) => (rs.length ? (100 * W(rs)) / rs.length : NaN);
+    const share = (rs, f) => (rs.length ? (100 * rs.filter(f).length) / rs.length : NaN);
+    const med = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined && isFinite(x)).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+    const f0 = (x) => (x === null || x === undefined || !isFinite(x) ? "-" : (+x).toFixed(0));
+    const f1 = (x) => (x === null || x === undefined || !isFinite(x) ? "-" : (+x).toFixed(1));
+    const put = (id, ok, text) => { rows.push({ id, ok }); out.push(`${ok === null ? "INFO" : ok ? "PASS" : "FAIL"}  ${id.padEnd(3)} ${text}`); };
+    const rankBouts = (rk) => duelBouts.filter((b) => rankOf[b] === rk);
+    const byRank = (persona, s) => { const o = { t1: pct(recs(`${persona}|t1`, s)) }; for (const rk of RANKS) o[rk] = pct(rankBouts(rk).flatMap((b) => recs(`${persona}|${b}`, s))); return o; };
+    const judged = L.filter((d) => d.type !== "joust").map((d) => d.id);
+    let NB = 0;
+    for (const d of L) for (const p of ["duelist", "novice"]) { const a = recs(`${p}|${d.id}`, "A"), b = recs(`${p}|${d.id}`, "B"); if (a.length && b.length) NB = Math.max(NB, Math.abs(pct(a) - pct(b))); }
+    out.push(`SHIP CHECK  ${C.root}  [${C.hash}]  kit ladder  seeds ${C.seeds} x ${setNames.length} sets${C.quick ? "  (QUICK: set A only, no probes)" : ""}`);
+    out.push(`  sim ${JSON.stringify(C.simHash)}  personas ${JSON.stringify(C.personaHash)}  cheap ${C.cheapHash || "-"}  harness ${C.harnessHash}`);
+    out.push(`  noise band (duelist and novice kit-ladder cells, set A v set B): up to ${f0(NB)} points; jousts left out (their own sim)`);
+    // tables of the new families
+    out.push(`-- wins of ${C.seeds * setNames.length} (both sets) on every bout`);
+    out.push("              " + L.map((d) => d.id.padStart(5)).join(""));
+    for (const p of ["duelist", "novice", "novice@m3", "novice@easy", "novice@easy+m3"]) out.push(`  ${p.padEnd(14)}` + L.map((d) => String(W(recs(`${p}|${d.id}`))).padStart(5)).join(""));
+    // ---- A ----
+    {
+      const parts = []; let ok = true;
+      if (C.probes) { const bad = Object.entries(C.probes).filter(([, v]) => v.exit !== 0); if (bad.length) ok = false; parts.push(`probes ${Object.entries(C.probes).map(([k, v]) => `${k} ${v.exit}`).join(", ")}${bad.length ? " | failing: " + bad.map(([k, v]) => `${k}: ${(v.fails || []).join(" / ")}`).join("; ") : ""}`); }
+      else { ok = false; parts.push("probes not run (quick)"); }
+      if (C.determinism) { if (C.determinism.same !== C.determinism.n) ok = false; parts.push(`determinism: main-thread replays ${C.determinism.same}/${C.determinism.n}${C.determinism.repeat ? `, same-process repeats ${C.determinism.repeat.same}/${C.determinism.repeat.n}` : ""}`); if (C.determinism.repeat && C.determinism.repeat.same !== C.determinism.repeat.n) ok = false; }
+      else { ok = false; parts.push("determinism not measured"); }
+      const capped = []; for (const d of L) { const rs = PERSONAS.flatMap((p) => recs(`${p}|${d.id}`)); const c = rs.filter((r) => !r.resolved).length; if (c && d.type !== "survival") capped.push(`${d.id} ${c}`); if (!rs.length) capped.push(`${d.id} no records`); }
+      if (capped.length) ok = false;
+      parts.push(`all ${L.length} bouts resolve: ${capped.length ? capped.join(", ") : "yes"}`);
+      put("A", ok, parts.join("; "));
+    }
+    // ---- B ----
+    {
+      let ok = true; const parts = [];
+      for (const s of setNames) {
+        const r = byRank("duelist", s);
+        if (!(r.t1 >= 95)) ok = false;
+        let prev = Infinity, mono = true; for (const rk of RANKS) { if (r[rk] > prev + NB) mono = false; prev = r[rk]; }
+        if (!mono) ok = false;
+        parts.push(`set ${s}: t1 ${f0(r.t1)} ` + RANKS.map((k) => `${k} ${f0(r[k])}`).join(" ") + (mono ? " (monotonic within noise)" : " (NOT monotonic)"));
+      }
+      const low = [];
+      for (const s of setNames) for (const b of judged) {
+        if (b === "pit") continue;
+        const v = pct(recs(`duelist|${b}`, s)); if (!(v >= 20)) { ok = false; low.push(`${s}:${b} ${f0(v)}%`); }
+      }
+      parts.push(`every bout >= 20% (jousts out, the Pit below): ${low.length ? "under: " + low.join(", ") : "met"}`);
+      // the Pit by survival: median survival not below the round-4 reference (173 s, checker's re-check)
+      const pitMed = med(recs("duelist|pit").map((r) => r.fightS));
+      if (!(pitMed >= 173)) ok = false;
+      parts.push(`the Pit, duelist median survival ${f0(pitMed)} s (round 4: 173 s; must not fall below)`);
+      const ch = [];
+      for (const b of CHAMPION_BOUTS(L)) { const v = setNames.map((s) => pct(recs(`duelist|${b}`, s))); if (v.some((x) => x < 15 || x > 85)) ok = false; ch.push(`${b} ${v.map(f0).join("/")}`); }
+      parts.push(`champions and bosses 15-85%: ${ch.join(", ")}`);
+      put("B", ok, "skilled reference (duelist), normal: " + parts.join("; "));
+    }
+    // ---- C ----
+    {
+      let ok = true; const parts = [];
+      const need = (fam, bars) => {
+        for (const s of setNames) {
+          const r = byRank(fam, s);
+          const bad = Object.entries(bars).filter(([k, v]) => !(r[k] >= v));
+          if (bad.length) ok = false;
+          parts.push(`${fam} set ${s}: ` + Object.keys(bars).map((k) => `${k} ${f0(r[k])}${r[k] >= bars[k] ? "" : "!"}`).join(" "));
+        }
+      };
+      need("novice", { t1: 95, tiro: 55, gregarius: 35, veteranus: 12 });
+      need("novice@m3", { veteranus: 40 });
+      need("novice@easy", { tiro: 80, gregarius: 60, veteranus: 35, primus: 20 });
+      const low = [];
+      for (const s of setNames) for (const b of judged) { if (b === "pit") continue; const v = pct(recs(`novice@easy+m3|${b}`, s)); if (!(v >= 8)) { ok = false; low.push(`${s}:${b} ${f0(v)}%`); } }
+      parts.push(`novice easy at mercy 3, every bout >= 8% (jousts and the Pit out): ${low.length ? "under: " + low.join(", ") : "met"}`);
+      put("C", ok, "beginner (novice persona): " + parts.join("; "));
+    }
+    // ---- D ----
+    {
+      let ok = true; const over = []; const clock = [];
+      const waiters = [...(CP.CHEAP_WAITERS || [])];
+      for (const s of setNames) for (const b of duelBouts) {
+        if (RANKS.indexOf(rankOf[b]) < 1) continue;
+        const du = pct(recs(`duelist|${b}`, s));
+        for (const sc of waiters) { const rs = cheapR(sc, b, s); if (!rs.length) continue; const pc = pct(rs); const ck = rs.filter((r) => r.won && r.end === "referee").length; if (pc > du + 10) { ok = false; over.push(`${s}:${sc} ${b} ${f0(pc)}% v duelist ${f0(du)}%`); } if (ck) { ok = false; clock.push(`${s}:${sc} ${b} ${ck}`); } }
+        const tu = recs(`turtle|${b}`, s); const pt = pct(tu); const ckt = tu.filter((r) => r.won && r.end === "referee").length;
+        if (pt > du + 10) { ok = false; over.push(`${s}:turtle ${b} ${f0(pt)}% v duelist ${f0(du)}%`); } if (ckt) { ok = false; clock.push(`${s}:turtle ${b} ${ckt}`); }
+      }
+      const tab = [...waiters, "turtle"].map((sc) => `${sc} ` + duelBouts.filter((b) => RANKS.indexOf(rankOf[b]) >= 1).map((b) => `${b} ${W(sc === "turtle" ? recs(`turtle|${b}`) : cheapR(sc, b))}`).join(" "));
+      put("D", ok, `waiters (${waiters.join(", ")}, turtle) on every duel bout from gregarius up: <= duelist + 10 points, none on the clock. wins of ${C.seeds * setNames.length}: duelist ${duelBouts.filter((b) => RANKS.indexOf(rankOf[b]) >= 1).map((b) => `${b} ${W(recs(`duelist|${b}`))}`).join(" ")}\n        ${tab.join("\n        ")}${over.length ? "\n        over: " + over.join(", ") : ""}${clock.length ? "\n        clock wins: " + clock.join(", ") : ""}`);
+    }
+    // ---- E ----
+    {
+      const ic = setNames.map((s) => pct(cheapR("inclick", "g4", s))), ma = setNames.map((s) => pct(recs("masher|g4", s)));
+      put("E", ic.every((x) => x <= 50) && ma.every((x) => x <= 40), `g4: walk-in-and-click ${ic.map(f0).join("/")}% (<= 50), masher ${ma.map(f0).join("/")}% (<= 40); info: duelist ${f0(pct(recs("duelist|g4")))}%, novice ${f0(pct(recs("novice|g4")))}%, t4 inclick ${f0(pct(cheapR("inclick", "t4")))}%`);
+    }
+    // ---- F ----
+    {
+      let ok = true; const parts = [];
+      const fams = ["duelist", "novice"];
+      const q = duelBouts.flatMap((b) => fams.flatMap((p) => recs(`${p}|${b}`))).filter((r) => r.maxQuiet >= 10);
+      if (q.length) ok = false;
+      const qa = C.ai.flatMap((x) => x.recs).filter((r) => r.maxQuiet >= 10).length;
+      if (qa) ok = false;
+      const qo = duelBouts.flatMap((b) => ["masher", "audit", "turtle"].flatMap((p) => recs(`${p}|${b}`))).filter((r) => r.maxQuiet >= 10).length;
+      parts.push(`10-s stretches with no blow thrown within reach (two hostiles within 4 m): duelist+novice duel bouts ${q.length}, AI pairs ${qa} (both must be 0; info: masher/audit/turtle ${qo})`);
+      for (const p of fams) {
+        const line = [];
+        for (const rk of RANKS) { const v = setNames.map((s) => share(rankBouts(rk).flatMap((b) => recs(`${p}|${b}`, s)), (r) => r.end === "referee")); if (v.some((x) => x > 8)) ok = false; line.push(`${rk} ${v.map(f1).join("/")}`); }
+        parts.push(`${p} referee endings % by rank (<= 8): ${line.join(", ")}`);
+      }
+      put("F", ok, parts.join("; "));
+    }
+    // ---- S7 length ----
+    {
+      const len = (rk) => med(rankBouts(rk).flatMap((b) => recs(`duelist|${b}`)).map((r) => r.fightS));
+      const v = len("veteranus"), l = len("legend");
+      put("S7", v >= 60 && v <= 100 && l <= 140, `duelist duel median length: ${RANKS.map((rk) => `${rk} ${f0(len(rk))} s`).join(", ")} (veteranus 60-100, legend <= 140)`);
+    }
+    // ---- G (information only) ----
+    {
+      const parts = [];
+      const others = CHEAP.filter((sc) => !(CP.CHEAP_WAITERS || new Set()).has(sc));
+      parts.push("other cheap scripts, wins of " + (C.seeds * setNames.length) + " on t1 + duel bouts (" + ["t1", ...duelBouts].join(" ") + "):");
+      for (const sc of others) parts.push(`  ${sc.padEnd(13)} ` + ["t1", ...duelBouts].map((b) => W(cheapR(sc, b))).join("/") + `  (clock wins ${duelBouts.reduce((n, b) => n + cheapR(sc, b).filter((r) => r.won && r.end === "referee").length, 0)})`);
+      for (const p of ["masher", "audit", "turtle", "kiter"]) parts.push(`  ${p.padEnd(13)} ` + ["t1", ...duelBouts].map((b) => W(recs(`${p}|${b}`))).join("/"));
+      if (C.abl && Object.keys(C.abl).length) {
+        const allD = duelBouts.flatMap((b) => recs(`duelist|${b}`)); const bw = W(allD), bn = allD.length;
+        parts.push(`verb ablation (duelist on t2..l3, full kit ${f1(100 * bw / bn)}%): ` + VERBS.map((v) => { const rs = duelBouts.flatMap((b) => C.abl[`${v}|${b}`] || []); const w = W(rs), n = rs.length; const pp = (w + bw) / (n + bn); const z = (w / n - bw / bn) / Math.sqrt(Math.max(1e-9, pp * (1 - pp) * (1 / n + 1 / bn))); return `no ${v} ${f1(100 * w / n)}% (z ${z.toFixed(1)})`; }).join(", "));
+      }
+      parts.push("AI pairs at veteranus (a-b wins, referee): " + C.ai.map(({ a, b, recs: rs }) => `${a.slice(0, 5)}-${b.slice(0, 5)} ${rs.filter((r) => r.aWon).length}-${rs.filter((r) => r.bWon).length}${rs.filter((r) => r.end === "referee").length ? " r" + rs.filter((r) => r.end === "referee").length : ""}`).join(", "));
+      const nov = duelBouts.flatMap((b) => recs(`novice|${b}`)), du = duelBouts.flatMap((b) => recs(`duelist|${b}`));
+      parts.push(`bursts (share of duel bouts losing > 35% in 3 s), raw / after the last-resort rule: novice ${f1(share(nov, (r) => r.worst3sRaw > 0.35))}% / ${f1(share(nov, (r) => r.worst3s > 0.35))}%, duelist ${f1(share(du, (r) => r.worst3sRaw > 0.35))}% / ${f1(share(du, (r) => r.worst3s > 0.35))}%; the rule fired in ${f1(share(duelBouts.flatMap((b) => PERSONAS.flatMap((p) => recs(`${p}|${b}`))), (r) => (r.riddenAny || 0) > 0))}% of persona duel bouts`);
+      const lenOf = (p) => RANKS.map((rk) => `${rk} ${f0(med(rankBouts(rk).flatMap((b) => recs(`${p}|${b}`)).map((r) => r.fightS)))}`).join(" ");
+      parts.push(`fight lengths (median s): duelist ${lenOf("duelist")}; novice ${lenOf("novice")}; AI pairs ${f0(med(C.ai.flatMap((x) => x.recs).map((r) => r.fightS)))}`);
+      const bl = BEASTS.map((b) => `${b} ${W(C.beasts[b] || [])}/${(C.beasts[b] || []).length}`).join(", ");
+      parts.push(`beasts (Brain-driven kitted man): ${bl}; as the personas meet them: ` + BEASTS.map((b) => `${b} duelist ${W(recs(`duelist|${b}`))} novice ${W(recs(`novice|${b}`))}`).join(", "));
+      put("G", null, parts.join("\n        "));
+    }
+    out.push("");
+    const bad = rows.filter((r) => r.ok === false).map((r) => r.id);
+    out.push(`SHIP CHECK: ${bad.length ? "FAIL (" + bad.join(" ") + ")" : "PASS"}   [${rows.map((r) => `${r.id} ${r.ok === null ? "info" : r.ok ? "pass" : "FAIL"}`).join(" | ")}]`);
     console.log(out.join("\n"));
   }
 

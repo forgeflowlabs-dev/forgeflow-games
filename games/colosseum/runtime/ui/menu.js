@@ -43,6 +43,8 @@ const MENU_CSS = String.raw`
 .cl-toggle .st{font-family:var(--f-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:calc(var(--u)*1);color:var(--gold)}
 .cl-toggle .ds{flex:1;font-style:italic;color:var(--dim);font-size:calc(var(--u)*.98)}
 .cl-toggle:hover .lab{color:var(--marble)}
+.cl-verdict .cl-mercy{display:flex;align-items:center;justify-content:center;gap:.45em;color:#cfe8b8;margin-top:calc(var(--u)*.5)}
+.cl-verdict .cl-mercy .cl-ico{width:1.2em;height:1.2em;flex:none}
 .cl-kb .cl-toggle:focus .sw{box-shadow:0 0 0 2px var(--gold)}
 .cl-hubgold{display:flex;flex-direction:column;align-items:flex-end;gap:.2em}
 .cl-hubgold .cl-coin{font-size:calc(var(--u)*2.2)}
@@ -62,6 +64,12 @@ html.ffg-touch .cl-keyhint{display:none}
   .cl-title-menu .cl-btn--accent{flex-basis:100%}
   .cl-title-menu .cl-btn:not(.cl-btn--accent) .cl-sub{display:none}
   .cl-toggle .ds{display:none}
+  /* settings on a phone: a segmented row fits its column (Quality's ULTRA ran
+     over the next column's note, Assist's STRONG was cut off) */
+  .cl-set .cl-field{min-width:0}
+  .cl-set .cl-field:has(> .cl-seg){flex-wrap:wrap;row-gap:4px}
+  .cl-set .cl-field > .cl-seg{min-width:0;flex:1 1 100%}
+  .cl-set .cl-seg > button{min-width:0;letter-spacing:0 !important;padding:0 .1em;font-size:calc(var(--u)*.7) !important;line-height:1.15;overflow:hidden}
   .cl-hubtop .cl-medal{width:calc(var(--u)*5);height:calc(var(--u)*5)}
   .cl-hubtop .cl-sub{display:none}
 }
@@ -511,6 +519,19 @@ export class Menu {
         (lvl) => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); }, "Assist"));
       note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
     }
+    // THE FIGHT — difficulty (ship pass 2026-12-01). Stored in the save's
+    // settings (an addition: an old save has none and plays Gladiator) and
+    // read by the next bout.
+    head(colB, "The Fight", "swords");
+    const diff = this.inv.settings && this.inv.settings.difficulty === "easy" ? "easy" : "normal";
+    colB.appendChild(seg("Difficulty", [["easy", "Tiro — easier"], ["normal", "Gladiator — normal"]], diff, (val) => {
+      this.inv.settings.difficulty = val;
+      this.inv.save();
+      this.show(SCREEN.SETTINGS);
+    }, "Difficulty"));
+    note(colB, diff === "easy"
+      ? "Tiro: your foes are slower to strike, hit softer and fall sooner. Takes effect on the next bout."
+      : "Gladiator: the fight as the lanista made it. Tiro makes every foe easier. Takes effect on the next bout.");
     // MOVEMENT — strafe handedness, a genuine preference.
     head(colB, "Movement", "wing");
     colB.appendChild(toggle("Strafe", !!(inp && inp.invertStrafe), inp && inp.invertStrafe ? "Inverted" : "Normal",
@@ -537,8 +558,8 @@ export class Menu {
       row(`<span class="cl-key">${icon("mouse")}</span>`, "look around — click the arena to capture the mouse; Esc frees it and pauses") +
       row(caps("attack"), "attack — a cut on the press; press again as it ends for the next cut of the chain (up to three). Push toward him as you strike to THRUST") +
       row(`hold ${caps("attack")} · ${caps("heavy")}`, "heavy — hold the attack, or press the heavy key: a slow, big overhead that breaks guards") +
-      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes)") +
-      row(`hold ${caps("block")}`, "guard — covers your front. Pressed just as his blow arrives it is a PARRY; strike at once for the riposte") +
+      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes); it cannot be parried — answer it with a blow or a step") +
+      row(`hold ${caps("block")}`, "guard — covers your front. Tapped when the fan of his blow is almost full it is a PARRY; strike at once for the riposte") +
       row(caps("dodge"), "quick-step (with a direction: side / back / in) — step aside as a thrust or a heavy comes") +
       row(caps("net"), "cast the net (trident only)") +
       row(caps("target"), "switch target when several foes are on the sand") +
@@ -573,6 +594,7 @@ export class Menu {
         <div class="cl-crest"><svg class="cl-ico cl-wreath"><use href="#cli-${wreath}"/></svg>${kind === "mis" ? `<svg class="cl-ico cl-thumb"><use href="#cli-thumb_side"/></svg>` : ""}</div>
         <div class="cl-word ${kind === "def" ? "is-def" : kind === "mis" ? "is-mis" : "cl-gilt"}">${word}</div>
         <div class="cl-sub">${esc(line)}</div>
+        ${r.easierNext ? `<div class="cl-sub cl-mercy">${icon("laurel")}<span>${esc(r.easierNext)}</span></div>` : ""}
       </div>
       <div class="cl-stats">
         <div class="cl-tile cl-tile--purse">${icon("coin")}<div><div class="k">Purse</div><div class="v" id="cl-purse">0</div></div></div>

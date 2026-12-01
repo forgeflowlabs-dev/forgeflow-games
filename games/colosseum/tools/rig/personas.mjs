@@ -735,7 +735,7 @@ export const PERSONA_DUEL = {
   heavy: { range: 1.11, lunge: 0.95 },
   kick: { range: 1.20, lunge: 0.45, fixed: true },
   lungeStop: 0.92, restMargin: 0.10,
-  parryWindow: 0.12, parryRearm: 0.35, chainWindow: 0.55,   // round 4: the parry window is 0.12 s
+  parryWindow: 0.10, parryRearm: 0.35, chainWindow: 0.55,   // ship pass: the sim's DUEL.parryWindow is 0.10 s (round 4 fourth pass; this read 0.12)
 };
 const DUEL_VERBS = ["chain", "heavy", "thrust", "kick", "parry", "step"];
 function strikeD(reach, cls) { const m = PERSONA_DUEL[cls]; return m.fixed ? m.range : reach * m.range; }
@@ -766,7 +766,7 @@ function landsD(reach, cls) { return strikeD(reach, cls) * PERSONA_DUEL.lungeSto
 // `no: [...]` removes a verb for the ablation (T11 / D6): the nearest thing it still has is
 // used instead (a parry by a plain guard, a step by a guard or a back-off, a kick by waiting,
 // a heavy by a light, a thrust by a light, a chain by a single blow).
-const PARRY_AIM = 60;         // ms before the impact the press is aimed at (mid-window of 0.12 s)
+const PARRY_AIM = 50;         // ms before the impact the press is aimed at (mid-window of the sim's 0.10 s; was 60 for 0.12)
 const STEP_AIM = 160;         // ms before the impact the step is aimed at (inside the last 0.25 s)
 function duelistDuel(seed, no) {
   const rnd = mulberry(seed ^ 0xd0e115);
@@ -818,7 +818,9 @@ function duelistDuel(seed, no) {
         if (e.type === "dodged" && e.target === p.id) { S.foeEvadedByMe = true; S.foeTouched = true; if (foePole) S.closeUntil = obs.now + 1100; }
         if (e.type === "parry" && e.target === p.id) { S.open = "riposte"; S.openUntil = obs.now + 650; S.def = null; if (foePole) S.closeUntil = obs.now + 1800; }
         if (e.type === "guard_break" && e.id === pf.id) { S.open = "heavy"; S.openUntil = obs.now + 700; }
-        if (e.type === "kicked" && e.attacker === p.id && e.guarded) { S.open = "light"; S.openUntil = obs.now + 450; }
+        // (ship pass, S1: any kick of his that landed — guarded it opened the guard, unguarded it flinched
+        // him and he cannot parry the cut — is followed by the cut)
+        if (e.type === "kicked" && e.attacker === p.id) { S.open = "light"; S.openUntil = obs.now + 450; }
         if (e.type === "react" && e.id === pf.id && (e.why === "parried" || e.why === "heavy_spent" || e.why === "winded")) { S.open = can("heavy") ? "heavy" : "light"; S.openUntil = obs.now + 600; }
         if (e.type === "net_throw" && e.id === pf.id) S.netSeen = obs.now;
       }
@@ -835,7 +837,9 @@ function duelistDuel(seed, no) {
         S.latched = pf.seq; S.pressed = false;
         const cls = pf.move || "light";
         let def;
-        if (cls === "kick") def = "away";                                   // a kick only opens a raised guard
+        // SHIP PASS (S1): a kick now lands on an unguarded man too (and cannot be parried): step it on the
+        // read when there is breath for the step, else walk out of its short reach; never guard it
+        if (cls === "kick") def = can("step") && p.stamina >= 30 ? "kickstep" : "away";
         else if (cls === "jump") def = can("step") ? "step" : "away";       // the giant's leap: step to the SIDE
         // sweeps: only a step back clears them; from far enough, walking back out of the arc does too (and costs no breath)
         else if (giant) def = pd > 3.4 || !can("step") || p.stamina < 18 ? "away" : "backstep";
@@ -847,7 +851,7 @@ function duelistDuel(seed, no) {
         else if (cls === "thrust") def = can("step") && rnd() < 0.6 ? "step" : can("parry") && rnd() < 0.5 ? "parry" : "guard";
         else { S.lightsSeen++; def = can("parry") && rnd() < 0.7 ? "parry" : "guard"; }
         S.def = def; S.defSeq = pf.seq;
-        this.intents.set(pf.seq, def === "away" || def === "backstep" ? "step" : def);
+        this.intents.set(pf.seq, def === "away" || def === "backstep" || def === "kickstep" ? "step" : def);
         this.notes.push({ t: obs.now, msg: `def ${def} v ${cls} seq ${pf.seq} wu ${pf.windupT && pf.windupT.toFixed(2)} ph ${pf.phaseT.toFixed(2)} at ${pf.at}` });
       }
       // the planned impact, from what the fan shows NOW (a held blow pushes it back)
@@ -857,15 +861,16 @@ function duelistDuel(seed, no) {
       if (S.def && !busy) {
         if (S.def === "guard") { setShift(true); stop(pad); return; }
         if (S.def === "away") { setShift(false); walk(PI); return; }
+        if (S.def === "kickstep" && impactAt === null) { setShift(false); walk(PI); return; }
         if (S.def === "parry" && impactAt !== null) {
           if (!S.pressed && obs.now >= issueAt(impactAt - PARRY_AIM) - 25) { S.pressed = true; setShift(true); stop(pad); return; }
           if (S.pressed) { stop(pad); return; }
           setShift(false); stop(pad); return;                             // key up: the re-arm
         }
-        if ((S.def === "step" || S.def === "backstep") && impactAt !== null) {
+        if ((S.def === "step" || S.def === "backstep" || S.def === "kickstep") && impactAt !== null) {
           if (!S.pressed && obs.now >= issueAt(impactAt - STEP_AIM) - 25) {
             S.pressed = true; setShift(false);
-            walk(S.def === "backstep" ? PI : S.side * PI / 2);
+            walk(S.def === "backstep" || S.def === "kickstep" ? PI : S.side * PI / 2);
             if (p.stamina >= 26) tap("Space");
             return;
           }

@@ -14,7 +14,7 @@
 import {
   WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier,
   MEASURE, FOOTWORK, STAMINA, resolveMove, strikeRange, lungeCap, lungeCurve,
-  DUEL, MOVE_CLASSES, moveTiming, moveStamina,
+  DUEL, MOVE_CLASSES, moveTiming, moveStamina, hafted, ARMATURAE,
 } from "../data/weapons.js";
 import { clamp, mulberry32, angleDelta, ellipseNorm, clampToEllipse } from "../core/util.js";
 import { ARENA } from "../data/arena_spec.js";
@@ -503,7 +503,7 @@ export class Combat {
         f._ironSpent = true;
         f.phase = PHASE.STAGGER; f.phaseT = 0; f.staggerT = DUEL.ironSpent; f.react = "winded";
         f.blocking = false; f._holdHeavy = false;
-        this.emit("react", { id: f.id, kind: "winded", t: DUEL.ironSpent, side: null, by: null });
+        this.emit("react", { id: f.id, kind: "winded", why: "winded", dur: DUEL.ironSpent, side: null, by: null });
       }
     }
 
@@ -530,6 +530,7 @@ export class Combat {
     if (f._poiseT) f._poiseT = Math.max(0, f._poiseT - dt);
     if (f._flinchT) f._flinchT = Math.max(0, f._flinchT - dt);
     if (f._noGuardT) f._noGuardT = Math.max(0, f._noGuardT - dt);
+    if (f._noParryT) f._noParryT = Math.max(0, f._noParryT - dt);
     if (f._feintLockT) f._feintLockT = Math.max(0, f._feintLockT - dt);
     if (f.netCd) f.netCd = Math.max(0, f.netCd - dt);
     if (f.netT) {
@@ -567,7 +568,10 @@ export class Combat {
           this.emit("net_hit", { attacker: f.id, target: caught.id, x: caught.x, z: caught.z });
           this.emit("netted", { id: caught.id });
           f.phase = PHASE.RECOVER; f.phaseT = 0;
-          f._recoverPenalty = FEEL.netHitRecover;
+          // SHIP PASS (S2): a catch costs the caster FEEL.netHitRecover in all (0.35 s), as written: it was
+          // added to his weapon's whole 1.27 s recovery with the blade locked throughout (1.62 s against
+          // the mesh's 1.6 s), so the netman could never follow his own catch with the trident
+          f._recoverPenalty = FEEL.netHitRecover; f._netRec = true;
         } else {
           this.emit("net_miss", { id: f.id, x: f.x, z: f.z });
           // A whiffed cast is the retiarius's own opening — the weighted mesh
@@ -629,10 +633,10 @@ export class Combat {
         const base = (f._swingRec && f._move && !f.isBeast && f._move.recover !== undefined
           ? moveTiming(w, f._move).recover : w.recover) * (f.armaturaId === "minotaur" && f._swingRec ? DUEL.giantRecover : 1) *
           (f._swingRec && f._levelled ? DUEL.levelledRecover : 1);   // the levelled jab comes back quick (round 4, D4c)
-        const rec = base * (f.comboCount > 0 ? 1 - (w.comboBonus || 0) : 1) +
+        const rec = f._netRec ? FEEL.netHitRecover : base * (f.comboCount > 0 ? 1 - (w.comboBonus || 0) : 1) +
           (f._recoverPenalty || 0) + (f._swingRec ? f._whiffT : 0);
         if (f.phaseT >= rec) {
-          f.phase = PHASE.IDLE; f.phaseT = 0; f.attackDir = null; f._recoverPenalty = 0;
+          f.phase = PHASE.IDLE; f.phaseT = 0; f.attackDir = null; f._recoverPenalty = 0; f._netRec = false;
           this._endChain(f);
         }
         break;
@@ -663,10 +667,21 @@ export class Combat {
     // back and the next blow waits 0.2 s.
     const feintOk = !f._move || f._move.feint === undefined ||
       f.phaseT < this._windup(f) * f._move.feint;
-    if (cmd.block && f.phase === PHASE.WINDUP && !f.isBeast &&
+    // SHIP PASS (S6): ATTACK OUT OF A HELD GUARD. A guard that was already held when the blow was
+    // pressed does not cancel it (the screen lane: guard held + attack pressed threw the blow and took
+    // it back on the next tick, 10 stamina for nothing on screen). The blow is thrown (the guard is
+    // down for it, as for any blow); the feint is a NEW press of the guard during the wind-up.
+    if (f._swingGuardHeld && !cmd.block) f._swingGuardHeld = false;
+    if (cmd.block && f.phase === PHASE.WINDUP && !f.isBeast && !f._swingGuardHeld &&
         !f.shieldBroken && !f.guardBroken && feintOk) {
       // (round 4) how far his man stood beyond what the blow could still reach, when it was taken back
       const lt = f._lungeTarget;
+      // (ship pass, S5) facts of the blow taken back, for a judge that measures the REAL distance at
+      // the would-be impact: seconds of wind-up it still had, and how far it could still reach (its
+      // strike range plus the lunge it had left), and whom it was aimed at
+      const impactIn = +Math.max(0, this._windup(f) - f.phaseT).toFixed(4);
+      const reachLeft = +(f._strike + Math.max(0, f._lungeCap - f._lungeDone)).toFixed(4);
+      const aimedAt = lt ? lt.id : null;
       const beyond = lt && lt.alive ? +(Math.hypot(lt.x - f.x, lt.z - f.z) - f._strike - Math.max(0, f._lungeCap - f._lungeDone)).toFixed(3) : null;
       // ... and how far beyond it he will be at the impact if he keeps on as he is going (walking at
       // his speed, or finishing the quick-step he is in): the brain's abort is judged on this (round 4)
@@ -686,7 +701,7 @@ export class Combat {
       f._guardTouched = true;     // the press did something (the feint): not a missed parry tap
       // why (round 4): "feint" | "abort" (an AI-only command field: the brain took back a blow whose man
       // walked out of its reach) | "guard" (a player's guard press)
-      this.emit("cancel", { id: f.id, move: f._move ? f._move.id : null, why: cmd.cancelWhy || "guard", beyond, beyondAtImpact });
+      this.emit("cancel", { id: f.id, move: f._move ? f._move.id : null, why: cmd.cancelWhy || "guard", beyond, beyondAtImpact, impactIn, reach: reachLeft, target: aimedAt, seq: f.swingSeq });
     }
 
     // Blocking no longer requires a shield: a shieldless fighter raises a
@@ -804,11 +819,12 @@ export class Combat {
     // REFUSED-ACTION FEEDBACK. A press the stamina gate swallows must not be
     // silent — indistinguishable from a miss, it taught players the controls
     // were broken. One event; the shell pulses the bar and plays a dry click.
-    if (cmd.attack && f.isPlayer && f.alive && !f.canAttack() &&
+    if ((cmd.attack || cmd.kick) && f.isPlayer && f.alive && !f.canAttack() &&
         (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER) &&
         f.stamina < FEEL.minAttackStamina) {
       if (!f._refusedCd || f._refusedCd <= 0) {
-        this.emit("refused", { id: f.id, what: "attack" });
+        // (ship pass, S6) which blow was refused, so the HUD can say it ("no breath for a thrust")
+        this.emit("refused", { id: f.id, what: "attack", move: this._pressedMove(f, cmd).id });
         f._refusedCd = 0.35;
       }
     }
@@ -835,7 +851,7 @@ export class Combat {
       const mvP = resolveMove(w, dirP, chainNext, false, { kick: kickP, heavy: !kickP && !!cmd.heavy && !spentP, riposte: ripP, jump: !kickP && !!cmd.jump && f.armaturaId === "minotaur" && !spentP });
       if (!ripP && f.stamina < moveStamina(w, mvP) - 1e-9) {
         wantsBlow = false;
-        if (f.isPlayer && (!f._refusedCd || f._refusedCd <= 0)) { this.emit("refused", { id: f.id, what: "attack" }); f._refusedCd = 0.35; }
+        if (f.isPlayer && (!f._refusedCd || f._refusedCd <= 0)) { this.emit("refused", { id: f.id, what: "attack", move: mvP.id }); f._refusedCd = 0.35; }
       }
     }
     if (wantsBlow) {
@@ -865,6 +881,11 @@ export class Combat {
       // thrust after the kick's own recovery gap, so the "guaranteed light" met a raised guard.
       const kickOpened = !f.isBeast && f.phase === PHASE.RECOVER && f._swingRec && f._move && f._move.id === "kick" &&
         f._outcome && f._outcome.seq === f.swingSeq && f._outcome.kind === "opened" ? f._outcome.on : null;
+      // SHIP PASS (S1): ... and the man an unguarded kick caught cannot PARRY the blow that follows it
+      // (he can still hold a guard and block it, or step): the 0.25 s flinch is over before a 0.34 s
+      // light can arrive, so the no-parry clock runs until this blow has struck
+      const kickLanded = !f.isBeast && f.phase === PHASE.RECOVER && f._swingRec && f._move && f._move.id === "kick" &&
+        f._outcome && f._outcome.seq === f.swingSeq && f._outcome.kind === "hit" ? f._outcome.on : null;
       f.chain = f.phase === PHASE.RECOVER && f._swingRec ? f.chain + 1 : 1;
       const spent = !f.isBeast && f.stamina < FEEL.exhaustedThreshold;
       const kick = !!cmd.kick && !f.isBeast;
@@ -900,7 +921,9 @@ export class Combat {
       if (!f.isBeast && w.kind === "polearm" && mv.id === "thrust" && f.phase === PHASE.IDLE && f._lungeTarget) {
         const lt = f._lungeTarget, ddx = f.x - lt.x, ddz = f.z - lt.z, dd = Math.hypot(ddx, ddz) || 1;
         const closing = ((lt.vx || 0) * ddx + (lt.vz || 0) * ddz) / dd;
-        if (closing >= DUEL.impaleClosing && dd <= f._strike + DUEL.levelledSlack) {
+        // (ship pass, S2: the point is levelled at a man still out at the point — not inside 55% of the
+        // reach, even for the trident, whose fork now strikes there at full weight but at its own speed)
+        if (closing >= DUEL.impaleClosing && dd <= f._strike + DUEL.levelledSlack && dd >= w.reach * MEASURE.polearmCloseFraction) {
           f._levelled = true; f._rankWU = 1; f._tempoT = 0; f._teleRatio = 1;
           f._lungeCap = Math.min(f._lungeCap, DUEL.levelledLunge);
         }
@@ -914,6 +937,7 @@ export class Combat {
       f._swingTouched = false;
       f.phase = PHASE.WINDUP; f.phaseT = 0;
       f._windupStartT = this.time;
+      f._swingGuardHeld = !!cmd.block && !f.isBeast;   // (ship pass, S6: a held guard does not take this blow back)
       // hold-to-heavy: the press that started this light is still down
       f._holdHeavy = !f.isBeast && mv.id === "light" && !!cmd.attackHeld && !cmd.heavy;
       // Monotonic per-swing id. Defenders latch their block/dodge decision to
@@ -931,6 +955,10 @@ export class Combat {
       if (kickOpened) {
         const tg = this.get(kickOpened);
         if (tg && tg.alive && (tg._noGuardT || 0) > 0) tg._noGuardT = Math.max(tg._noGuardT, this._windup(f) + this._active(f) + 0.05);
+      }
+      if (kickLanded) {
+        const tg = this.get(kickLanded);
+        if (tg && tg.alive && (tg._noParryT || 0) > 0) tg._noParryT = Math.max(tg._noParryT, this._windup(f) + this._active(f) + 0.05);
       }
       this._emitSwing(f, false);
     }
@@ -1033,9 +1061,11 @@ export class Combat {
           // and the net; as a share of the naked 4.4 m/s it is the load factor.
           const load = f.currentSpeed() / FOOTWORK.baseMoveSpeed;
           const c = (mx * Math.sin(f.facing) + mz * Math.cos(f.facing)) / len;   // +1 forward, -1 back
+          // (ship pass, S2: an armatura may give ground faster — the retiarius, ARMATURAE.footBack)
+          const back = (f.armaturaId && ARMATURAE[f.armaturaId] && ARMATURAE[f.armaturaId].footBack) || FOOTWORK.back;
           const stance = c >= 0
             ? FOOTWORK.strafe + (FOOTWORK.forward - FOOTWORK.strafe) * c
-            : FOOTWORK.strafe + (FOOTWORK.back - FOOTWORK.strafe) * -c;
+            : FOOTWORK.strafe + (back - FOOTWORK.strafe) * -c;
           sp = (stance + (FOOTWORK.run - stance) * f._run) * load;
         }
         if (f.blocking) sp *= f.isBeast ? 0.45 : FOOTWORK.guardHeld;   // shield walk
@@ -1084,6 +1114,16 @@ export class Combat {
     }
   }
 
+  /** The move a press would throw right now (for the 'refused' event; ship pass S6). */
+  _pressedMove(f, cmd) {
+    const w = f.weapon;
+    const chainNext = f.phase === PHASE.RECOVER && f._swingRec ? f.chain + 1 : 1;
+    const kick = !!cmd.kick && !f.isBeast;
+    const spent = f.stamina < FEEL.exhaustedThreshold;
+    const dir = cmd.attackDir && w.dirs.includes(cmd.attackDir) ? cmd.attackDir : w.dirs[0];
+    return resolveMove(w, dir, chainNext, f.isBeast, { kick, heavy: !kick && !!cmd.heavy && !spent, riposte: false, jump: false }) || MOVE_CLASSES.light;
+  }
+
   /** Windup, lengthened by arm wounds — a cut arm is a slower arm. */
   _windup(f) {
     // Skill shortens the wind; a cut arm lengthens it.
@@ -1100,7 +1140,8 @@ export class Combat {
     // the telegraph adds (multiplier - 1) x the wind-up, but never more than DUEL.telegraphMax s:
     // a readable blow, not a 1.3 s trident poke that anyone walks away from
     const rk = f.isBeast ? 1 : (f._rankWU ?? f._rankWindup ?? 1);
-    return w0 + Math.min(w0 * (rk - 1), DUEL.telegraphMax) + (f.isBeast ? 0 : f._tempoT || 0) + hold;
+    // (ship pass, S3a: an "easy" enemy's wind-ups are a little longer — Match sets _diffWindup)
+    return (w0 + Math.min(w0 * (rk - 1), DUEL.telegraphMax) + (f.isBeast ? 0 : f._tempoT || 0)) * (f._diffWindup || 1) + hold;
   }
 
   /** The strike window of the blow in flight (W05: per move). */
@@ -1143,6 +1184,9 @@ export class Combat {
       activeT: tm ? tm.active : sw.active,
       // (event only, read by the view: the levelled jab's quick recovery and the giant's slow one)
       recoverT: (tm ? tm.recover : sw.recover) * (!f.isBeast && f._levelled ? DUEL.levelledRecover : 1) * (f.armaturaId === "minotaur" ? DUEL.giantRecover : 1),
+      // (ship pass, S1/S6) no guard press can parry this blow: every kick, and every blow of the giant
+      // (his sweeps and his leap: _applyDuelHit's giantSweep rule)
+      unparryable: !f.isBeast && !!mv && (mv.id === "kick" || f.armaturaId === "minotaur"),
       team: f.team,
     });
   }
@@ -1162,7 +1206,8 @@ export class Combat {
     f._staggerImmuneUntil = this.time + t + DUEL.staggerImmunity;
     f._holdHeavy = false;
     if (from && stumble > 0) this._push(f, from, stumble, Math.max(0.2, t * 0.5));
-    this.emit("react", { id: f.id, kind: "reel", why: kind, t, by: from ? from.id : null });
+    // (ship pass, S6: the duration is `dur`; `t` stays the event's timestamp)
+    this.emit("react", { id: f.id, kind: "reel", why: kind, dur: t, side: null, by: from ? from.id : null });
     return true;
   }
 
@@ -1175,7 +1220,7 @@ export class Combat {
   /** FLINCH (spec 4.7): 0.25 s without a blow, the guard back after 0.15 s. */
   _flinch(f, by, side) {
     f._flinchT = Math.max(f._flinchT || 0, DUEL.flinch);
-    this.emit("react", { id: f.id, kind: "flinch", t: DUEL.flinch, side: side || null, by: by ? by.id : null });
+    this.emit("react", { id: f.id, kind: "flinch", why: null, dur: DUEL.flinch, side: side || null, by: by ? by.id : null });
   }
 
   /** Take stamina and start the regeneration delay (4.6). */
@@ -1204,7 +1249,11 @@ export class Combat {
     const mv = f._move;
     const scale = f.weapon.recover / STAMINA.baseRecover * (f.armaturaId === "minotaur" ? DUEL.giantRecover : 1) * (f._levelled ? DUEL.levelledRecover : 1);
     f._whiffT = f._swingTouched ? 0 : STAMINA.whiffRecover;
-    if (!f._swingTouched && !(f._outcome && f._outcome.seq === f.swingSeq)) f._outcome = { seq: f.swingSeq, kind: "whiff", move: mv.id, on: null, t: this.time };
+    if (!f._swingTouched && !(f._outcome && f._outcome.seq === f.swingSeq)) {
+      f._outcome = { seq: f.swingSeq, kind: "whiff", move: mv.id, on: null, t: this.time };
+      // (ship pass, S1) a kick that reached nobody: the only 'kick_whiff' there is now
+      if (mv.id === "kick") this.emit("kick_whiff", { attacker: f.id, target: f._lungeTarget ? f._lungeTarget.id : null });
+    }
     f._commitT = mv.commit * scale + (f._swingTouched ? 0 : STAMINA.whiffCommit);
     f._chainGapT = mv.chainGap * scale + f._whiffT;
     // W05: the chain window (spec 3.5): the next blow must start by here.
@@ -1423,7 +1472,7 @@ export class Combat {
     const dir = dirOverride || attacker.attackDir;
     // INSIDE A POLEARM (4.1): closer than 55% of its reach the haft is in the
     // way — half damage, and the blow cannot interrupt a wind-up.
-    const insidePolearm = !attacker.isBeast && w.kind === "polearm" &&
+    const insidePolearm = !attacker.isBeast && hafted(w) &&
       dist < w.reach * MEASURE.polearmCloseFraction;
     if (insidePolearm) damageScale *= MEASURE.polearmCloseDamage;
 
@@ -1627,6 +1676,7 @@ export class Combat {
 
     let dmg = w.damage * ZONES[zone].crit * effMult;
     if (attacker.mods) dmg *= attacker.mods.damage;   // Strength
+    dmg *= attacker._dmgOut || 1;   // (ship pass, S3a: the difficulty and the mercy steps; Match sets it)
     // Reinforcement and condition on the ATTACKER's weapon. A ruined
     // masterwork lands softer than a pristine plain blade, which is the rule
     // blacksmith.js was written around and never got to enforce.
@@ -1725,7 +1775,7 @@ export class Combat {
   _applyDuelHit(attacker, target, dist, damageScale = 1) {
     const w = attacker.weapon;
     const mv = attacker._move;
-    const insidePolearm = w.kind === "polearm" && dist < w.reach * MEASURE.polearmCloseFraction;
+    const insidePolearm = hafted(w) && dist < w.reach * MEASURE.polearmCloseFraction;
     if (insidePolearm) damageScale *= MEASURE.polearmCloseDamage;
 
     // --- the quick-step ------------------------------------------------------
@@ -1777,10 +1827,14 @@ export class Combat {
       const giantSweep = attacker.armaturaId === "minotaur" && mv.id !== "kick";
       // --- the parry: timing only -----------------------------------------------
       const parryWin = DUEL.parryWindow * (target.mods ? target.mods.parryWindow : 1);
-      if (!giantSweep && target._parryArmed && target.blockHeldT <= parryWin + 1e-9) {
+      // (ship pass, S1/S6: a man a kick has just caught cannot parry the blow that follows it)
+      if (!giantSweep && target._parryArmed && target.blockHeldT <= parryWin + 1e-9 && !((target._noParryT || 0) > 0)) {
         target._parryArmed = false;               // one parry per press
         const t = mv.id === "heavy" ? DUEL.parryReelHeavy : DUEL.parryReel;
-        if (!this._reel(attacker, t, null, "parried")) {
+        // SHIP PASS (S6): the parried man is knocked off his line — pushed away from the parrier
+        // (the screen lane drew a visual step for it; from=null used to give no push at all).
+        // DUEL.parryStumble, not the full 1.0 m reel stumble: the riposte must still reach him.
+        if (!this._reel(attacker, t, target, "parried", DUEL.parryStumble)) {
           attacker.phase = PHASE.RECOVER; attacker.phaseT = 0; this._beginSwingRecover(attacker);
         }
         attacker.hitStop = DUEL.hitStop.parry;
@@ -1847,7 +1901,7 @@ export class Combat {
             target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = DUEL.heavyGuardStagger; target.react = "guard_beaten";
             target._staggerImmuneUntil = this.time + DUEL.heavyGuardStagger + DUEL.staggerImmunity;
             this._push(target, attacker, 0.35, 0.25);
-            this.emit("react", { id: target.id, kind: "stagger", why: "guard_beaten", t: DUEL.heavyGuardStagger, side: mv.side, by: attacker.id });
+            this.emit("react", { id: target.id, kind: "stagger", why: "guard_beaten", dur: DUEL.heavyGuardStagger, side: mv.side, by: attacker.id });
           }
           this.emit("block", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, shieldHp: Math.max(0, Math.round(target.shieldHp)), leak: DUEL.heavyGuardLeak, beaten: true });
           damageScale *= DUEL.heavyGuardLeak;
@@ -1868,14 +1922,12 @@ export class Combat {
       }
     }
 
-    // A KICK ONLY OPENS A GUARD (round 4, D6): against a man who is not guarding it touches nothing —
-    // a whiff, with the whiff's longer recovery. A polearm's butt-strike is the exception: the
-    // haft drives a man standing inside the point back out (spec 5.4, D4b).
-    if (mv.id === "kick" && w.kind !== "polearm") {
-      attacker._swingTouched = false;
-      this.emit("kick_whiff", { attacker: attacker.id, target: target.id });
-      return;
-    }
+    // SHIP PASS (S1): THE KICK BEATS WAITING. Round 4 made a kick that met no raised guard touch
+    // nothing ("kick_whiff"), which left a man who only taps the guard on the fan untouchable: the
+    // lead's decision reverses it. A kick that reaches a man who is not holding a guard LANDS (the
+    // reaction block below: 4 damage, a 0.8 m shove, a 0.25 s flinch, 15 stamina off, and no parry
+    // until the kicker's chained blow has struck). 'kick_whiff' is now only a kick that reached
+    // nobody (_beginSwingRecover).
 
     // --- damage -----------------------------------------------------------------
     const dir = attacker.attackDir;
@@ -1888,12 +1940,17 @@ export class Combat {
       const armourMult = zoneMultiplier(target.armour, zone) / tProt;
       const basePierce = (w.armourPierce && w.armourPierce[dir]) || 0;
       const pierce = clamp(basePierce + (attacker.gear ? attacker.gear.pierce : 0), 0, 0.95);
-      const effMult = clamp(armourMult + (1 - armourMult) * pierce, 0, 1);
+      // SHIP PASS (S3b): ARMOUR HAS A FLOOR under the duel's damage scale. At 0.62 a gladius cut on a
+      // lorica torso did about 6 (x0.50) and on a galea x0.38: an ordinary cut on an armoured man was
+      // not worth throwing (the beginner dealt 45 to a secutor's 130 and took 122). No zone takes less
+      // than DUEL.armourFloor of the blow (a man's blow on a man; beasts keep their rules).
+      const effMult = Math.max(DUEL.armourFloor, clamp(armourMult + (1 - armourMult) * pierce, 0, 1));
       const crit = zone === "head" ? DUEL.headCrit : ZONES[zone].crit;
       dmg = w.damage * DUEL.damageScale * (mv.dmg || 1) * crit * effMult;
       if (attacker.mods) dmg *= attacker.mods.damage;
       if (attacker.gear) dmg *= attacker.gear.damage;
       if (attacker.armaturaId === "minotaur") dmg *= DUEL.giantDamage;   // the giant's weight behind the axe (round 4, D7)
+      dmg *= attacker._dmgOut || 1;   // (ship pass, S3a: the difficulty and the mercy steps; Match sets it)
       dmg *= damageScale;
       if (fromBehind) dmg *= DUEL.backstab;
       else if (fromFlank) dmg *= DUEL.flank;
@@ -1910,6 +1967,9 @@ export class Combat {
     // the rest: past DUEL.burstSoft of his health in the last DUEL.burstWindow s a
     // blow lands at DUEL.burstShare, and nothing takes him past DUEL.burstCap. The
     // blow still lands (flinch, stagger, wound rules); only its damage is ridden.
+    // SHIP PASS (S6): the tutor's blows below his student's mercy line are PULLED (he keeps offering
+    // them for the student to read; the brain sets _mercyNow), and never below 1 hp as always (below)
+    if (attacker._pullsBlows && attacker._mercyNow) dmg *= 0.5;
     const rawDmg = dmg;      // the blow's own damage, before the last-resort rule below (the ruler judges bursts on it)
     {
       const log = target._dmgLog || (target._dmgLog = []);
@@ -1927,6 +1987,7 @@ export class Combat {
     }
     target.hp -= dmg;
     attacker._lastHitT = this.time; target._lastHitT = this.time;
+    target._hurtT = this.time;   // (ship pass, S3c: a token holder who is hit gives the token up)
     attacker._outcome = { seq: attacker.swingSeq, kind: leak ? "leaked" : "hit", move: mv.id, on: target.id, t: this.time };
     // WOUNDS (spec 4.8): one blow of 14% of his health, or each further 25%
     // of it taken on the same zone, is a wound level there.
@@ -1946,7 +2007,23 @@ export class Combat {
     let react = null;
     // THE GIANT (spec 5.4 minotaur): "cannot be staggered by lights or kicked"
     const giant = target.armaturaId === "minotaur" && (mv.id === "light" || mv.id === "kick");
-    if (!leak && !insidePolearm && !giant && target.hp > 0) {
+    if (mv.id === "kick") {
+      // SHIP PASS (S1, S6): AN UNGUARDED KICK LANDS, in any phase but a step (a step that was not a
+      // read is simply caught): the 0.8 m shove, the 0.25 s flinch (no blow), 15 stamina off him, and
+      // his next guard press cannot parry until the kicker's chained blow has struck (combat starts
+      // that clock below and extends it when the follow-up starts: see `kickLanded`). A man in his own
+      // wind-up is shoved and flinched but his blow in flight carries on: the kick interrupts nothing
+      // (attacking beats the kick). The screen lane saw a kick into a wind-up give no shove and no
+      // event (the wind-up branch was taken first); that branch is no longer reached by a kick.
+      if (!giant && target.hp > 0) {
+        this._push(target, attacker, DUEL.kickPush, 0.2);
+        this._flinch(target, attacker, mv.side); react = "flinch";
+        target.stamina -= DUEL.kickStamina; target._regenDelay = STAMINA.regenDelay;
+        target._noParryT = Math.max(target._noParryT || 0, DUEL.flinch);
+        target._parryArmed = false;
+        this.emit("kicked", { attacker: attacker.id, target: target.id, guarded: false, x: target.x, z: target.z });
+      }
+    } else if (!leak && !insidePolearm && !giant && target.hp > 0) {
       if (target.phase === PHASE.WINDUP) {
         const tmv = target._move;
         // round 4 (D8a): the rank's telegraph is readable time, not open time — how far into his blow
@@ -1969,11 +2046,7 @@ export class Combat {
         // past his commit point the blow carries through the pain
       } else if (target.phase !== PHASE.DODGE) {
         const spent = target.stamina < FEEL.exhaustedThreshold;
-        if (mv.id === "kick") {
-          this._push(target, attacker, DUEL.kickPush, 0.2);
-          this._flinch(target, attacker, mv.side); react = "flinch";
-          this.emit("kicked", { attacker: attacker.id, target: target.id, guarded: false, x: target.x, z: target.z });
-        } else if (mv.id === "heavy" && spent && this._reel(target, DUEL.reelHeavySpent, attacker, "heavy_spent")) {
+        if (mv.id === "heavy" && spent && this._reel(target, DUEL.reelHeavySpent, attacker, "heavy_spent")) {
           react = "reel";
         } else if (w.kind === "polearm" && mv.id === "thrust" && target.phase !== PHASE.STAGGER && this.time >= (target._staggerImmuneUntil || -99) &&
                    ((target.vx || 0) * dx + (target.vz || 0) * dz) / Math.max(1e-4, Math.hypot(dx, dz)) >= DUEL.impaleClosing) {
@@ -1982,14 +2055,14 @@ export class Combat {
           target.blocking = false; target._holdHeavy = false;
           target._staggerImmuneUntil = this.time + DUEL.impaleStagger + DUEL.staggerImmunity;
           this._push(target, attacker, DUEL.impalePush, 0.25);
-          this.emit("react", { id: target.id, kind: "stagger", why: "impaled", t: DUEL.impaleStagger, side: mv.side, by: attacker.id });
+          this.emit("react", { id: target.id, kind: "stagger", why: "impaled", dur: DUEL.impaleStagger, side: mv.side, by: attacker.id });
           react = "stagger";
         } else if (mv.react === "stagger" && target.phase !== PHASE.STAGGER && this.time >= (target._staggerImmuneUntil || -99)) {
           target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = mv.staggerT || 0.45; target.react = "stagger";
           target.blocking = false;
           target._staggerImmuneUntil = this.time + target.staggerT + DUEL.staggerImmunity;
           this._push(target, attacker, mv.id === "heavy" ? 0.5 : 0.25, 0.25);
-          this.emit("react", { id: target.id, kind: "stagger", t: target.staggerT, side: mv.side, by: attacker.id });
+          this.emit("react", { id: target.id, kind: "stagger", why: mv.id, dur: target.staggerT, side: mv.side, by: attacker.id });
           react = "stagger";
         } else if (target.phase !== PHASE.STAGGER) {
           this._flinch(target, attacker, mv.side); react = "flinch";

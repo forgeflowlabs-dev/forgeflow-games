@@ -117,6 +117,10 @@ export const WEAPONS = {
     stamina: 15, poise: 22,
     dirs: [DIR.THRUST, DIR.HIGH, DIR.LEFT, DIR.RIGHT],
     armourPierce: { [DIR.THRUST]: 0.6, [DIR.HIGH]: 0.2, [DIR.LEFT]: 0.2, [DIR.RIGHT]: 0.2 },
+    // SHIP PASS (S2): THE TRIDENT IS A SHORT FORK, NOT A LONG SPEAR. No "half damage inside the haft"
+    // (the netman fights at any range with it), and its blows are priced like a sword's (a thrust 16,
+    // not 23 of his 97: two pokes and a step emptied him)
+    fork: true,
     price: 380, tier: 2,
     desc: "The netman's trident. Enormous reach; helpless once you are inside it.",
   },
@@ -241,6 +245,9 @@ export const ARMATURAE = {
     id: "retiarius", name: "Retiarius",
     weapon: "trident", shield: "none", armour: ["manica"],
     hp: 88, style: "spacer",
+    // SHIP PASS (S2): the unarmoured netman gives ground at walking speed or better (guard stance,
+    // m/s backwards, before load; FOOTWORK.back is 1.5): he loses no footrace to a man walking in
+    footBack: 1.85,
     desc: "Net and trident, almost no armour. Wins at range, dies up close.",
   },
   secutor: {
@@ -367,7 +374,7 @@ export const MEASURE = {
   polearmRestMargin: 0.30,
   // ... and inside this share of his reach the haft is in the way: half
   // damage, and the blow cannot interrupt a wind-up.
-  polearmCloseFraction: 0.55,
+  polearmCloseFraction: 0.55,     // (not for a fork: weapon.fork, the trident — ship pass S2; see hafted())
   polearmCloseDamage: 0.5,
 };
 
@@ -491,7 +498,7 @@ export const MOVE_CLASSES = {
   // it interrupts a wind-up at any point before the blow's own commit (stopHit), and it is the
   // low-damage blow (0.80; was 1.00).
   thrust: { id: "thrust", slot: "thrust", windup: 0.40, active: 0.10, recover: 0.95, range: 1.22, lunge: 0.90, stamina: 16, dmg: 0.80, guardDmg: 10, commit: 0.40, chainGap: 0,    endsChain: true,  react: "flinch", armour: 0.45, feint: 0.50, evadable: true,  side: "straight", arc: 0.30, stopHit: true },
-  heavy:  { id: "heavy",  slot: "heavy",  windup: 0.75, active: 0.14, recover: 1.05, range: 1.11, lunge: 0.95, stamina: 22, dmg: 1.60, guardDmg: 26, commit: 0.60, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 0.50, feint: 0.60, evadable: true,  side: "overhead", arc: 0.45 },
+  heavy:  { id: "heavy",  slot: "heavy",  windup: 0.75, active: 0.14, recover: 1.05, range: 1.11, lunge: 0.95, stamina: 22, dmg: 1.40, guardDmg: 26, commit: 0.60, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 0.50, feint: 0.60, evadable: true,  side: "overhead", arc: 0.45 },
   // ROUND 4 (D6): the kick OPENS A HELD GUARD FOR A GUARANTEED LIGHT — so it no longer ends the
   // chain: the cut that follows it may start 0.12 s into its recovery (chainGap), inside the
   // kicked man's 0.7 s reel. Against a man who is not guarding it touches nothing (a whiff; a
@@ -503,7 +510,7 @@ export const MOVE_CLASSES = {
   // SIDE-step begun in its last 0.25 s clears it (a step back is landed on). No clip slot in
   // moves.js yet: the view plays the Great Sword pack's "jump attack" (notes for the view lane).
   jump:   { id: "jump",   slot: "heavy",  windup: 0.90, active: 0.16, recover: 1.40, range: 1.11, lunge: 3.00, stamina: 22, dmg: 1.40, guardDmg: 26, commit: 0.90, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 1.0, feint: 0, evadable: true, side: "overhead", arc: 0.70 },
-  riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.60, stamina: 6,  dmg: 1.30, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
+  riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.60, stamina: 6,  dmg: 1.15, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
   // A beast does not fence. Its charge keeps the older pursuit lunge in
   // combat.js and none of the chain rules; W13 owns beasts.
   beast:  { id: "beast",  range: 1.0,  lunge: 0,    stamina: 1.0,     commit: 0,    chainGap: 0,    endsChain: false, pursuit: true },
@@ -610,6 +617,15 @@ export const DUEL = {
   // footwork (spec 4.2) is written for men; W13 owns beasts. See round4_log.md S11.
   beastStance: true,
   hitStop: { light: 0.06, light3: 0.085, thrust: 0.085, heavy: 0.12, riposte: 0.085, kick: 0.06, parry: 0.09, kill: 0.14 },
+  // ---- SHIP PASS (2026-12-01; tools/rig/runs/ship_log.md) -------------------------------------------
+  // S6: a parried man is pushed off his line this far (the parrier is the push's `from`); less than a
+  // reel's 1.0 m stumble so the riposte (0.22 s, its 0.60 m lunge) still reaches him
+  parryStumble: 0.50,
+  // S1: an unguarded kick takes this much stamina off the man it lands on (with its 4 damage, the
+  // 0.8 m shove and the 0.25 s flinch)
+  kickStamina: 15,
+  // S3b: no zone of a man takes less than this share of a man's blow, whatever he wears
+  armourFloor: 0.60,
 };
 
 /**
@@ -652,6 +668,11 @@ export function movesOf(weapon, isBeast = false) {
   return [MOVE_CLASSES.light, MOVE_CLASSES.light2, MOVE_CLASSES.light3, ...all];
 }
 
+/** Does this weapon have a haft a man can get inside (half damage there; ship pass S2: not the trident)? */
+export function hafted(weapon) {
+  return !!weapon && weapon.kind === "polearm" && !weapon.fork;
+}
+
 /** Distance at which this move connects on the strike frame. */
 export function strikeRange(weapon, move) {
   if (move && move.rangeFixed) return move.rangeFixed;
@@ -670,6 +691,11 @@ export function moveStamina(weapon, move) {
   if (!move) return weapon.stamina;
   if (move.staminaFlat !== undefined) return move.staminaFlat;
   if (move.stamina === undefined || move.pursuit) return weapon.stamina * (move.stamina || 1);
+  // ship pass (S2): the trident (a fork) is priced at the gladius scale (the move's own price), its
+  // thrust x FORK_THRUST: 22.4, not 23. DEVIATION from "like a sword thrust" (16): at 16 (and at 18.4
+  // and 20) a trident masher who lands every blow never tires (tools/rig/sim_harness runExhaust), against
+  // probe_combat's 25 s polearm bound; x1.4 is the cheapest price that keeps that check (23.0 s).
+  if (weapon.fork) return move.stamina * (move.id === "thrust" ? FORK_THRUST : 1);
   // the spec's prices are a gladius's (stamina 12); other weapons by their own price,
   // polearms by POLEARM.staminaMult on top (see there)
   const pole = weapon.kind === "polearm" || weapon.kind === "lance";
@@ -684,6 +710,8 @@ export function moveStamina(weapon, move) {
  * the arms; every polearm blow costs this much more.
  */
 export const POLEARM = { staminaMult: 1.15 };
+/** Ship pass (S2): the trident's thrust price multiplier at the gladius scale (see moveStamina). */
+export const FORK_THRUST = 1.4;
 
 /** Ground the attacker may cover during the wind-up of this move. */
 export function lungeCap(move) {

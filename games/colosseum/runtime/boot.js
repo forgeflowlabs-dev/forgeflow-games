@@ -34,7 +34,7 @@ const { Match, STATE } = MATCH;
 // numbers (150 s, 22 stamina).
 const REFEREE_S = MATCH.REFEREE_S ?? 150;
 const DUEL = WEAPONS.DUEL || null;
-import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES } from "./view/bout.js";
+import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES, isUnparryable } from "./view/bout.js";
 import { Post } from "./view/post.js";
 import { VFX } from "./view/vfx.js";
 import { HUD } from "./ui/hud.js";
@@ -535,6 +535,24 @@ combatCam.bounds = { a: ARENA.floor.a, b: ARENA.floor.b };
 
 let bout = null;        // BoutView
 let match = null;       // Match
+/** The card being fought and the mercy it owed at the start ({ id, before }). */
+let boutMercy = null;
+
+/** The intro card's line when this card owes mercy (0 = none): one line. */
+function mercyLine(def, n) {
+  if (!n) return "";
+  if (def.beasts && def.beasts.length) return n >= 2 ? "The beasts were hunted hard all week — they are slower now" : "The beasts were run yesterday — they are not fresh";
+  if (def.type === "joust") return n >= 2 ? "His horse is tired from the week's passes" : "His horse ran yesterday — it is not fresh";
+  const many = (def.opponents || []).length > 1 || !!def.waves || !!def.endless;
+  if (many) return n >= 2 ? "They have fought all week — they are worn" : "They fought yesterday — they are not fresh";
+  return n >= 3 ? "He has fought all week — he is worn, and he knows it"
+    : n === 2 ? "He fought again yesterday — he is slower now"
+    : "He is not fresh — he fought yesterday";
+}
+/** The defeat screen's line when the loss raised the mercy. */
+function easierLine(def) {
+  return "Your next try at this bout will be a little easier.";
+}
 // Bumped by every startMatch. Deferred callbacks capture it so a timer armed by
 // one bout can never act on a later one — see the guard on the results timeout.
 let matchEpoch = 0;
@@ -557,8 +575,17 @@ async function startMatch(matchId) {
 
   bout = new BoutView(scene, actorLibs, { sand: sandDamage, crowd, gates, hypogeum, vfx });
 
+  // DIFFICULTY and MERCY (ship pass): the Settings choice (Tiro = "easy",
+  // Gladiator = "normal"; an old save has none: normal) and the losses in a
+  // row to this card (0..3) go to the match; the sim applies what they mean.
+  // A sim that does not read them ignores the two extra fields.
+  const difficulty = inventory.difficulty ? inventory.difficulty() : "normal";
+  const mercy = inventory.mercyFor ? inventory.mercyFor(def.id) : 0;
+  boutMercy = { id: def.id, before: mercy };
+
   match = new Match({
     def, inventory, seed: (Date.now() ^ 0x9e3779b9) >>> 0,
+    difficulty, mercy,
     hooks: {
       onSpawn: (list) => {
         for (const s of list) {
@@ -636,7 +663,9 @@ async function startMatch(matchId) {
             emperor: "The crowd is his. Your lungs will feel it.",
           };
           hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
-            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 6.4 });
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 6.4,
+            // one line when the card owes mercy (the losses in a row to it)
+            mercyLine: mercyLine(def, boutMercy && boutMercy.id === def.id ? boutMercy.before : 0) });
         }
         else if (s === STATE.FIGHT) hud.banner("BEGIN", "", 1.1);
         else if (s === STATE.VERDICT) {
@@ -659,15 +688,20 @@ async function startMatch(matchId) {
         // Pursuer, v4 The Substitute and c1 Iron Gaul were simply unplayable —
         // and a player starting their next fight within 3.2 s of a verdict hits
         // exactly the same race.
+        // the defeat screen says so when this loss made the next attempt easier
+        const after = inventory.mercyFor ? inventory.mercyFor(def.id) : 0;
+        const easier = !r.playerWon && boutMercy && boutMercy.id === def.id && after > boutMercy.before;
         setTimeout(() => {
           if (epoch !== matchEpoch) return;      // a newer bout already owns the sand
           endMatch();
-          menu.showResult(r, def.name);
+          menu.showResult({ ...r, easierNext: easier ? easierLine(def) : null }, def.name);
           audio.music("ludus", { fade: 2.0 });
         }, 3200);
       },
     },
   });
+  // (what this bout was given, for the rig and the debug overlay: read-only)
+  boutMercy.difficulty = difficulty;
 
   // Hide the idle showcase actors while a real bout owns the sand.
   if (actors.player) actors.player.root.visible = false;
@@ -811,6 +845,17 @@ function cueOnce(cue, who) {
 const _ridden = new Map();
 /** What the player last pressed, for the refused pulse ("no breath for a thrust"). */
 let _lastPress = null;
+/** The sim's refused `move` (ship pass) in the pulse's words. */
+const REFUSED_NAME = { light: "a cut", light3: "the third cut", thrust: "a thrust", heavy: "a heavy", kick: "a kick", riposte: "the riposte", step: "a step", dodge: "a step", attack: null };
+/** When the last "cannot be parried" line was said (sim time): never two at once. */
+let _unpSaidT = -99;
+/** Is this hostile's blow coming at the player (his lunge target, or no other man nearer)? */
+function aimedAtPlayer(f) {
+  const p = match && match.player;
+  if (!p || !p.alive || !f) return false;
+  if (f._lungeTarget) return f._lungeTarget === p;
+  return Math.hypot(f.x - p.x, f.z - p.z) < 4;
+}
 /** One-off teaching tips, counted across sessions (a NEW key; nothing renamed). */
 const _tips = (() => { try { return JSON.parse(localStorage.getItem("colosseum_duel_tips") || "{}") || {}; } catch (e) { return {}; } })();
 function saveTips() { try { localStorage.setItem("colosseum_duel_tips", JSON.stringify(_tips)); } catch (e) { /* private mode */ } }
@@ -865,8 +910,34 @@ function onCombatSound(e) {
       // the effort grunt, by class: a heavy always, a kick or a third cut often
       const gp = e.move === "heavy" ? 1 : e.move === "light3" || e.move === "riposte" || e.move === "kick" ? 0.6 : 0.3;
       if (Math.random() < gp) _effort.set(e.id, { at: match.combat.time + 2 / 60 - 1e-6, seq: f ? f.swingSeq : 0, gain: 0.4 + W * 0.3, rate: e.move === "heavy" ? 0.9 : undefined });
+      // A BLOW THAT CANNOT BE PARRIED (every kick, the giant's sweeps): its
+      // fan is violet, and the first few times one comes at the player a
+      // line says what to do instead of the guard tap
+      if (f && f.team !== (match.player ? match.player.team : 0) && aimedAtPlayer(f) && isUnparryable(e, f)) {
+        const k = e.move === "kick" ? "unpKick" : "unpSweep";
+        if ((_tips[k] || 0) < 3 && match.combat.time - (_unpSaidT || -99) > 4) {
+          _tips[k] = (_tips[k] || 0) + 1; saveTips(); _unpSaidT = match.combat.time;
+          hud.hint(e.move === "kick" ? "Attack or step — a kick cannot be parried" : "Step BACK — his sweep cannot be parried", 2.4);
+        }
+      }
       break;
     }
+    case "swing_hold": {
+      // THE DELAYED BLOW: the blade arrives `extra` s later, so does its whoosh
+      const w = _whoosh.get(e.id);
+      if (w) w.at += Math.max(0, e.extra || 0);
+      const f = match && match.combat.get(e.id);
+      // the read, said the first times a veteran holds a blow on the player
+      if (f && match.player && f.team !== match.player.team && aimedAtPlayer(f) && (_tips.held || 0) < 2) {
+        _tips.held = (_tips.held || 0) + 1; saveTips();
+        hud.hint("He holds his blow — parry the release, not the start", 2.6);
+      }
+      break;
+    }
+    case "kick_whiff":
+      // the foot finds air: a scuff (the whoosh was already queued)
+      audio.foley("scuff", { ...at(e.attacker), gain: 0.5 });
+      break;
     case "hit": {
       const W = MOVE_WEIGHT[e.move] ?? (e.heavy ? 1 : 0.4);
       if (e.move === "kick") {
@@ -952,8 +1023,9 @@ function onCombatSound(e) {
       break;
     case "refused":
       audio.play("click", { gain: 0.5, rate: 0.7 });
-      // say WHICH blow had no breath behind it (the press that was refused)
-      if (e.id === "player") hud.pulseStamina(`no breath for ${_lastPress || "a blow"}`);
+      // say WHICH blow had no breath behind it: the sim names it (`move`, ship
+      // pass); a sim that does not is answered from the press that was refused
+      if (e.id === "player") hud.pulseStamina(`no breath for ${REFUSED_NAME[e.move] || _lastPress || "a blow"}`);
       break;
     case "clash":
       // Steel-on-steel bind: the ring, lower and heavier than a parry's
@@ -1249,9 +1321,11 @@ function makeTutor() {
     { id: "cut", d: "CLICK — a cut, the moment you press", t: "Tap ATTACK — a cut, the moment you press" },
     { id: "chain", d: "CLICK again as the cut ends — two or three cuts in one chain", t: "Tap ATTACK again as the cut ends — a chain of cuts" },
     { id: "guard", d: "HOLD SHIFT (or RMB) — take his blows on the guard", t: "HOLD GUARD — take his blows on the guard" },
-    { id: "parry", d: "Tap SHIFT just as his blow arrives — the PARRY. Then CLICK: the riposte", t: "Tap GUARD just as his blow arrives — the PARRY. Then ATTACK: the riposte" },
-    { id: "kick", d: "E — the kick. It knocks a raised guard open", t: "KICK — it knocks a raised guard open" },
-    { id: "step", d: "SPACE + A / D — step aside as a thrust or a heavy comes", t: "STEP with the stick sideways — step aside as a thrust or a heavy comes" },
+    // (round 4 / ship pass: the parry is a read of HIS blow — from veteranus
+    // every blow has its own rhythm — so the lesson names the fan, not a beat)
+    { id: "parry", d: "Tap SHIFT when the fan is almost full — the PARRY. Then CLICK: the riposte", t: "Tap GUARD when the fan is almost full — the PARRY. Then ATTACK: the riposte", lesson: "heavy" },
+    { id: "kick", d: "E — kick his raised guard open, then CLICK at once", t: "KICK his raised guard open, then ATTACK at once", lesson: "guard" },
+    { id: "step", d: "SPACE + A / D — step aside as the point comes, not when he starts", t: "STEP with the stick sideways — as the point comes, not when he starts", lesson: "thrust" },
     { id: "heavy", d: "HOLD CLICK (or K) — the heavy: slow, and it breaks guards", t: "HOLD ATTACK — the heavy: slow, and it breaks guards" },
   ];
   return {
@@ -1279,11 +1353,25 @@ function makeTutor() {
       if (!lesson) {
         hud.prompt(touch() ? "Finish it." : "Finish it.", 4);
         this.done = true;
+        if (typeof m.tutorLesson === "function") { try { m.tutorLesson(null, 0); } catch (err) { /* logged above */ } }
         return;
       }
       let txt = touch() ? lesson.t : lesson.d, ok = false, late = 0;
-      // (the sponge also comes mid-lesson, before he reaches his mercy line)
-      if (["guard", "parry", "kick", "step", "heavy"].includes(lesson.id) && p.hp < p.maxHp * 0.5) {
+      // THE TUTOR OFFERS WHAT THE LESSON IS ABOUT (ship pass): his covering
+      // guard for the kick, slow heavies for the parry, thrusts for the step —
+      // match.tutorLesson(kind, seconds), asked once at the lesson's start.
+      // The sim that has it also keeps offering pulled blows to a student
+      // below his mercy line, so the lanista's water is not needed then.
+      const lessonsBySim = typeof m.tutorLesson === "function";
+      if (this._asked !== this.step) {
+        this._asked = this.step;
+        if (lessonsBySim) {
+          try { m.tutorLesson(lesson.lesson || null, lesson.lesson ? 45 : 0); } catch (err) { console.warn("[tutor] tutorLesson failed:", err && err.message); }
+        }
+      }
+      // (the sponge also comes mid-lesson, before he reaches his mercy line —
+      // only for a sim whose tutor stops offering blows below it)
+      if (!lessonsBySim && ["guard", "parry", "kick", "step", "heavy"].includes(lesson.id) && p.hp < p.maxHp * 0.5) {
         p.hp = Math.round(p.maxHp * 0.7);
         hud.hint("The lanista sends water — on your feet", 2.2);
       }
@@ -1313,7 +1401,7 @@ function makeTutor() {
         // training bout: nothing is at stake; the sim's mercy rule itself is
         // the sim lane's.)
         const next = L[this.step];
-        if (next && ["guard", "parry", "kick", "step", "heavy"].includes(next.id) && p.hp < p.maxHp * 0.7) {
+        if (!lessonsBySim && next && ["guard", "parry", "kick", "step", "heavy"].includes(next.id) && p.hp < p.maxHp * 0.7) {
           p.hp = Math.round(p.maxHp * 0.7);
           hud.hint("The lanista sends water — on your feet", 2.2);
         }
@@ -2288,6 +2376,8 @@ window.__FFG3D__ = {
     },
     loadBodies: (ids) => ensureArmaturaBodies(ids).then(() => Object.keys(actorLibs.armaturae)),
     endMatch: () => { endMatch(); return true; },
+    // the difficulty and mercy the current bout was started with (ship pass)
+    boutOpts: () => (boutMercy ? { ...boutMercy } : null),
     matchState: () => (match ? match.snapshot() : null),
     hudState: () => (match ? match.hudState() : null),
     boutStats: () => (bout ? bout.stats() : null),

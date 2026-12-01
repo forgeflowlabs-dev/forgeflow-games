@@ -211,6 +211,8 @@ html.ffg-touch #hd-clock i{text-align:center}
 .hd-mid b{display:block;font-family:var(--f-cap);font-weight:700;text-transform:uppercase;letter-spacing:.16em;font-size:calc(var(--u)*2.4);margin-top:.1em;text-shadow:0 2px 3px #000}
 .hd-mid small{display:block;font-family:var(--f-cap);font-weight:700;letter-spacing:.3em;font-size:calc(var(--u)*1.0);color:#f6dfa8;margin-top:.3em}
 .hd-mid em{display:block;font-size:calc(var(--u)*1.15);color:#f0d8b0;margin-top:.3em;max-width:calc(var(--u)*34)}
+.hd-mid .hd-mercy{display:flex;align-items:center;justify-content:center;gap:.4em;font-style:italic;font-size:calc(var(--u)*1.05);color:#bfe0a8;margin:.45em auto 0;max-width:calc(var(--u)*34)}
+.hd-mid .hd-mercy .cl-ico{font-size:1.1em;filter:none}
 
 /* touch screens: the stick lives bottom-left, the buttons bottom-right */
 html.ffg-touch #hd-me{top:calc(var(--u)*.5);bottom:auto;left:calc(var(--u)*.4);margin-left:calc(var(--u)*1.9);padding:2px calc(var(--u)*.6) 2px calc(var(--u)*3.4);border-width:calc(var(--u)*.8);border-image-width:calc(var(--u)*.8)}
@@ -496,7 +498,7 @@ export class HUD {
     this.n["hd-intro"].innerHTML = `
       <div class="hd-band">
         <div class="hd-side-l">${medal(L, false)}${who(L)}</div>
-        <div class="hd-mid">${icon("swords")}<b>${esc(info.title || "")}</b><small>${esc(info.line || "")}</small>${info.trait ? `<em>${esc(info.trait)}</em>` : ""}</div>
+        <div class="hd-mid">${icon("swords")}<b>${esc(info.title || "")}</b><small>${esc(info.line || "")}</small>${info.trait ? `<em>${esc(info.trait)}</em>` : ""}${info.mercy ? `<div class="hd-mercy">${icon("laurel")}<span>${esc(info.mercy)}</span></div>` : ""}</div>
         <div class="hd-side-r">${right}</div>
       </div>`;
     this.el.classList.add("is-intro");
@@ -508,7 +510,7 @@ export class HUD {
    * The intro card from a ladder entry and the match's spawned list (boot.js
    * calls this at ENTRY). opts: { champ, trait, playerSub, seconds }.
    */
-  introFor(def, spawned, { champ = null, trait = "", playerSub = "", seconds = 6 } = {}) {
+  introFor(def, spawned, { champ = null, trait = "", playerSub = "", seconds = 6, mercyLine = "" } = {}) {
     const list = spawned || [];
     const pl = (list.find((s) => s.role === "player") || {}).fighter || {};
     const foes = list.filter((s) => s.role === "opponent" || s.role === "beast").map((s) => s.fighter);
@@ -526,6 +528,7 @@ export class HUD {
       title: champ ? champ.name : def.name,
       line: `${TYPE[def.type] || def.type || ""}${allies ? ` · ${allies + 1} at your side` : ""} · ${def.purse || 0} aurei`.toUpperCase(),
       trait: trait || def.desc || "",
+      mercy: mercyLine || "",
       left: { name: pl.name || "You", sub: playerSub, arm: pl.armaturaId || "murmillo", bare: !(pl.armour || []).includes("galea"), player: true },
       right,
     }, seconds);

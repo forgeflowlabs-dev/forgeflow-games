@@ -60,10 +60,16 @@ export const CAST = {
   mode: _param === "old" ? "old" : "new",   // DEFAULT NEW since 2026-11-30 (lead: quiet-chip acceptance passed); ?cast=old keeps the old cast reachable
   requested: _param,
   rev: CAST_REV,
-  // GROUND FANS. Under the new cast the swing itself is the tell: the red and
-  // gold wedges on the sand ("it just has an ARC") are not drawn. ?tele=all
-  // (or CAST.telegraphs = "all") brings them back; the old cast is untouched.
-  telegraphs: _tele === "all" ? "all" : "off",
+  // GROUND FANS. Under the new cast the swing itself is the main tell, and the
+  // chest-high gold cleave wedge ("it just has an ARC") is never drawn. The
+  // ground fan of a HOSTILE blow is ("foe", ship pass 2026-12-01): lighter
+  // than the old cast's, filling with the sim's own wind-up (tempo, delayed
+  // blows) and violet for a blow that cannot be parried — the read the duel
+  // rules, the tutorial ("press when the fan is almost full") and the
+  // unparryable cue are built on (COMBAT_DIRECTION 6 / 12.5, UPGRADE_PLAN:
+  // "ground arcs to be toned down"). ?tele=all: every fan (the player's own
+  // too) and the cleave wedge; ?tele=off: none. The old cast is untouched.
+  telegraphs: _tele === "all" ? "all" : _tele === "off" ? "off" : "foe",
   ready: false,
   bodies: [],            // slugs loaded
   classes: [],           // weapon classes whose clips are loaded
@@ -2198,11 +2204,84 @@ export class CastActor {
     return Math.max(0, 1 - (o.e - o.T - 0.1) / 0.1);
   }
 
-  /** The feint: the blow is pulled back (the sim's 'cancel'). */
-  onFeint() {
+  /**
+   * The feint, or the blow taken back (the sim's 'cancel'). why 'feint' (the
+   * AI's) and 'guard' (a player's guard press) pull the blade back quickly;
+   * why 'abort' (the AI took back a blow whose man walked out of its reach)
+   * lowers it more slowly, a man letting a wasted cut go — never the snap of
+   * a parry (no rebound jolt, no spark, no guard-raise is started here).
+   */
+  onFeint(e) {
     const o = this._ovr;
     if (!o || o.kind !== "attack" || o.struck) return;
-    o.rebound = 0.2; o.rbFrom = o.slot.U.time; o.rbRate = 1.1; o.rbT = 0; o.held = false; o.feint = 1;
+    const abort = e && e.why === "abort";
+    o.rebound = abort ? 0.32 : 0.2; o.rbFrom = o.slot.U.time; o.rbRate = abort ? 0.75 : 1.1; o.rbT = 0; o.held = false; o.feint = 1;
+    if (e && e.why) this._reactLog("cancel", o.name, e.why);
+  }
+
+  /**
+   * THE DELAYED BLOW (sim 'swing_hold' {at, extra, windupT}): at `at` s into
+   * the wind-up the blade stops for `extra` and the impact moves to the new
+   * total. The clip goes on to its cocked top (the latest two-feet-down frame
+   * before the forward swing) at the clip's own speed and HOLDS there,
+   * breathing, until the original plan — shifted by `extra` — has caught up;
+   * the cut then lands on the new damage tick. Before this the clip kept the
+   * old plan and the blade reached the man 0.10-0.25 s before the sim's hit.
+   */
+  onSwingHold(e) {
+    const o = this._ovr;
+    if (!o || o.kind !== "attack" || !o.plan || o.struck || o.rebound > 0) return;
+    const f = o.f;
+    if (f && (f.swingSeq || 0) !== o.sseq) return;
+    const at = Math.max(0, +e.at || 0), ex = Math.max(0, +e.extra || 0);
+    if (!(ex > 0)) return;
+    const P = o.plan, base = P.at, d = o.dmgT;
+    const c = base(at);
+    let h = P.top != null ? P.top : Math.max(o.t0 || 0, Math.min(d - 0.02, o.swingT != null ? o.swingT : d - 0.02));
+    if (h < c) h = c;
+    const W = Math.max(0.05, +e.windupT || 0);
+    const T = W ? (Math.ceil(W * 60 - 1e-6) + 1) / 60 : o.T + ex;
+    o.plan = {
+      ...P, kind: P.kind + "+held", held: { at, extra: ex, c, h }, top: h,
+      at: (x) => {
+        if (x < at) return base(x);
+        if (x < at + ex) {
+          const k = (x - at) / ex;
+          return Math.min(h, c + (x - at)) - (c + (x - at) >= h ? 0.012 * Math.sin(Math.PI * k) : 0);
+        }
+        return Math.min(d, Math.max(h, base(x - ex)));
+      },
+    };
+    o.T = T;
+    if (this._lastAttack) Object.assign(this._lastAttack, { heldAt: +at.toFixed(3), heldExtra: +ex.toFixed(3), T: +T.toFixed(4) });
+    this._reactLog("swing_hold", o.name, `${at.toFixed(2)}+${ex.toFixed(2)}s`);
+  }
+
+  /** A blow is on its way to him (impact in `sec`): a drawn reel offset comes back onto his sim position by then. */
+  comeBack(sec) {
+    const rl = this._reelOff;
+    if (!rl || rl.home) return;
+    rl.home = { t: 0, dur: Math.max(0.06, sec * 0.85) };
+    this._reactLog("reel_home", null, sec.toFixed(2));
+  }
+
+  /**
+   * The kick on a man NOT guarding landed (sim 'kicked' guarded:false: shove
+   * 0.8 m, flinch 0.25 s). The shove is the sim's (his position moves); the
+   * flinch is played here from the event — the chest driven back over
+   * whatever he is doing, a full flinch take when he is free (onReact) — and
+   * the view's own stand-in (onHit, for a sim that sent no 'kicked') is off
+   * for this blow.
+   */
+  onKicked(e, by) {
+    const f = this.fighter;
+    if (!f || !f.alive || this.dead || e.guarded) return;
+    this._kickedT = e.t;
+    let d = this.facing + Math.PI;
+    if (by && by.fighter) d = Math.atan2(f.x - by.fighter.x, f.z - by.fighter.z);
+    this._jolt = { ax: Math.cos(d), az: -Math.sin(d), amp: 0.42, t: 0, tau: 0.16 };
+    if (!((f._pushT || 0) > 0.02)) this._shove = { x: Math.sin(d), z: Math.cos(d), amp: 0.16, t: 0 };
+    this._reactLog("kicked_open_body", null, `${f.phase}${(f._pushT || 0) > 0.02 ? " push" : ""}`);
   }
 
   /** A swing: one real clip per sim direction, timed to the sim's damage tick. */
@@ -2313,7 +2392,7 @@ export class CastActor {
     // through it (no react, no 'kicked'); the foot still hit him: his chest is
     // driven back and his hips knocked off the line for a moment, and his blow
     // goes on from there — a man rocked by a kick, not one who never felt it.
-    if (e.move === "kick" && !e.react) {
+    if (e.move === "kick" && !e.react && !(this._kickedT != null && e.t != null && Math.abs(this._kickedT - e.t) < 1e-6)) {
       this._jolt = { ax: Math.cos(d), az: -Math.sin(d), amp: 0.42, t: 0, tau: 0.16 };
       this._shove = { x: Math.sin(d), z: Math.cos(d), amp: 0.16, t: 0 };
       this._reactLog("kick_absorbed", null, f.phase);
@@ -2394,7 +2473,10 @@ export class CastActor {
   onReact(e) {
     const f = this.fighter;
     if (!f || !f.alive || this.dead) return;
-    if (e.kind !== "flinch") { this._reactSide = e.side || null; return; }
+    // the reaction's length: `dur` (ship pass; `t` is then the timestamp),
+    // else the round-4 payload's `t`; the sim state (staggerT) still wins
+    this._reactDur = e.dur != null ? +e.dur : null;
+    if (e.kind !== "flinch") { this._reactSide = e.side || null; this._reactWhy = e.why || null; return; }
     if (f.phase === PHASE.STAGGER || f.phase === PHASE.DODGE || f.phase === PHASE.WINDUP || f.phase === PHASE.ACTIVE) return;
     const o = this._ovr;
     if (o && (o.kind === "stagger" || o.kind === "dodge" || o.kind === "death")) return;
@@ -2481,7 +2563,10 @@ export class CastActor {
     if (f.netWindupT > 0 && !this._netCast) {
       this._netCast = true;
       const n = this.set.slot.net_cast, cur = this._ovr;
-      if (n && (!cur || cur.parts === "U")) {
+      // (the cast may start out of a blow's follow-through: the duel's net is
+      // thrown from the recovery of his thrust — the swing lets go for it)
+      if (n && cur && cur.kind === "attack" && (cur.struck || cur.rebound > 0)) this._release(0.12);
+      if (n && (!this._ovr || this._ovr.parts === "U")) {
         const rec = _data.manifest.clips[n], reach = rec && rec.strike ? (rec.strike.reach_t || 0.3) : 0.3;
         this._start({ kind: "net", name: n, parts: "U", rate: clamp(reach / Math.max(0.1, f.netWindupT), 0.35, 1.5), fadeIn: 0.12, fadeOut: 0.25 });
       }
@@ -2509,8 +2594,8 @@ export class CastActor {
    */
   _startStagger(f) {
     const s = this.set.slot;
-    const why = f.react || this._pendingStagger || null; this._pendingStagger = null;
-    const T = clamp(f.staggerT || 0.45, 0.2, 3.0);
+    const why = f.react || this._pendingStagger || this._reactWhy || null; this._pendingStagger = null; this._reactWhy = null;
+    const T = clamp(f.staggerT || this._reactDur || 0.45, 0.2, 3.0); this._reactDur = null;
     const side = this._reactSide; this._reactSide = null;
     let name = null, parts = "UL", part = null, rate = null;
     if (why === "winded") {
@@ -2520,6 +2605,14 @@ export class CastActor {
     }
     if (why === "kicked" || why === "guard_break" || why === "heavy_spent" || why === "reel") {
       name = s.guard_break || s.hit_heavy; parts = "U";
+    } else if (why === "guard_beaten") {
+      // a heavy beat the held guard down: the guard arm thrown aside (upper
+      // body), the legs taking the sim's 0.35 m push
+      name = s.guard_break || s.hit_heavy || s.stagger; parts = "U";
+    } else if (why === "impaled") {
+      // he walked onto the levelled point: the full-body stagger back (the
+      // sim drives him 0.8 m), the heavy take for its weight
+      name = s.stagger || s.hit_heavy;
     } else if (why === "parried") {
       name = s.hit_from_right || s.hit_heavy || s.stagger;
     } else if (why === "stagger") {
@@ -2678,8 +2771,10 @@ export class CastActor {
     // (the showcase spearman with a shield carries it at his side: his left
     // fist is not on the shaft, or the board rides up over his face)
     if (this._twoHand && !(this.shieldRest && this.kit.shield && this._mode !== "sim")) this._secondHand(dt);
+    if (this.kit.weapon && this.kit.weapon.long) this._pointStop(dt);
     if (this.kit.net) this._netHang();
     this._netDrape(dt);
+    if (this._netFly) this._netFlightStep(dt);
     if (this._helmFall) this._helmetOff(dt);
     if (this._kitDrop) this._kitFall(dt);
 
@@ -3141,7 +3236,15 @@ export class CastActor {
       rl.t += dt;
       const out = rl.T * 0.4, back = 0.45;
       const k = rl.t < out ? Math.sin(0.5 * Math.PI * rl.t / out) : rl.t < rl.T ? 1 : Math.max(0, 1 - (rl.t - rl.T) / back);
-      const e = k * k * (3 - 2 * k);
+      let e = k * k * (3 - 2 * k);
+      // A BLOW IS COMING AT HIM (comeBack): the drawn step back is taken in
+      // by the blow's impact, so the blade meets the body the sim hits — the
+      // riposte used to land 0.27 m in front of a man drawn 0.27 m back
+      if (rl.home) {
+        rl.home.t += dt;
+        const u = Math.min(1, rl.home.t / rl.home.dur);
+        e *= 1 - u * u * (3 - 2 * u);
+      }
       wx += rl.x * rl.amp * e; wz += rl.z * rl.amp * e;
       if (rl.t > rl.T + back || this.dead) this._reelOff = null;
     }
@@ -3224,6 +3327,53 @@ export class CastActor {
     }
     _sq.setFromUnitVectors(d, dir);
     rotBoneWorld(k.hand, _kq.copy(_IDQ).slerp(_sq, this._spW));
+  }
+
+  /**
+   * THE POINT STOPS AT THE MAN. A polearm's take reaches the same two metres
+   * whatever the distance, so against a man inside the point — the levelled
+   * jab at a man walking onto it (round 4), a guard held at 1 m — the tines
+   * came out 1.2 m behind his back (measured, g4 7.63 s). When the shaft's
+   * line passes through his body, the haft slides back through the hands
+   * until the point stands at his front (0.10 m short of his spine); it slides
+   * out again as he leaves. The hands do not move: the left hand is already
+   * on the shaft line (_secondHand ran first), so the shaft runs through it.
+   */
+  _pointStop(dt) {
+    const k = this.kit.weapon, f = this.fighter, h = k && k.holder;
+    if (!h || !k.tip || !h.parent) return;
+    if (!h.userData.basePos) h.userData.basePos = h.position.clone();
+    const cur = this._ptSlide || 0;
+    h.position.copy(h.userData.basePos);
+    h.updateWorldMatrix(true, true);
+    const G = _sa.setFromMatrixPosition(h.matrixWorld), T = _sb.setFromMatrixPosition(k.tip.matrixWorld);
+    const u = _sc.subVectors(T, G); const L = u.length();
+    if (L < 0.3) { this._ptSlide = 0; return; }
+    u.divideScalar(L);
+    let want = 0;
+    const foe = this._foeNow;
+    if (f && !this.dead && !f.disarmed && this._mode === "sim" && foe && foe.actor && foe.actor.bonePoint && !foe.f.isBeast && foe.d < 2.6) {
+      // the body's axis: whichever of belly, chest and neck the shaft passes nearest
+      let sAlong = 0, lateral = 1e9;
+      for (const bn of ["mixamorigSpine1", "mixamorigSpine2", "mixamorigNeck"]) {
+        const body = foe.actor.bonePoint(bn, _sd);
+        const rel = _se.subVectors(body, G), sa = rel.dot(u);
+        const la = rel.addScaledVector(u, -sa).length();
+        if (la < lateral) { lateral = la; sAlong = sa; }
+      }
+      // (0.45: a shaft passing within his shoulders — the hoplomachus's
+      // underhand jab went OVER the shoulder and 1.2 m on, t4 8.65 s)
+      if (sAlong > 0.2 && lateral < 0.45) want = clamp(L - (sAlong - (lateral < 0.25 ? 0.1 : 0.02)), 0, 1.3);
+    }
+    // in fast (the point never shows through him), out slower
+    this._ptSlide = cur + (want - cur) * Math.min(1, dt * (want > cur ? 30 : 8));
+    if (this._ptSlide < 1e-3 && !want) { this._ptSlide = 0; this._ptLog = 0; return; }
+    // the shaft slides back along its own line (world), expressed in the hand's space
+    const a = _ia.copy(G), b = _ib.copy(G).addScaledVector(u, -this._ptSlide);
+    h.parent.worldToLocal(a); h.parent.worldToLocal(b);
+    h.position.add(b.sub(a));
+    h.updateWorldMatrix(false, true);
+    this._ptLog = +this._ptSlide.toFixed(3);
   }
 
   /**
@@ -3629,7 +3779,17 @@ export class CastActor {
       }
       return;
     }
-    const on = !!(f && f.netT > 0 && !this.dead);
+    let on = !!(f && f.netT > 0 && !this.dead);
+    // (a net still in the air has not reached him yet: netFlight)
+    if (on && this._netArriveT > 0) {
+      this._netArriveT -= dt || 0;
+      // (on the frame the flying net lands, the drape is already on him)
+      if (this._netArriveT > 1e-4) {
+        on = false;
+        const dome = this.root.getObjectByName("net_dome");
+        if (dome) dome.visible = false;
+      }
+    }
     if (!on) { if (this._drape) this._drape.visible = false; return; }
     if (!this._drape) {
       const o = kitObject("net_drape", null);
@@ -3660,6 +3820,65 @@ export class CastActor {
     this._drape.rotation.set(0, 0, 0);
     this._drape.scale.setScalar((this.lib.info.mesh_top_m || this.height) / 1.8);
     this._drape.visible = true;
+  }
+
+  /**
+   * THE NET IN FLIGHT (the duel's cast, round 4). The sim resolves a cast on
+   * one tick (net_hit / net_miss at the end of the wind-up); the mesh has to
+   * be SEEN leaving the fist: a copy of the kit's net flies from his left
+   * hand, opening as it goes, to the crown of the man it catches (who wears
+   * the drape from the moment it lands: `_netArriveT`) or to the sand at the
+   * end of its reach, where a missed net lies until he has hauled it back in
+   * (the sim's net cooldown).
+   */
+  netFlight(e, target) {
+    const sc = this.root.parent;
+    const o = kitObject("net_drape", null);
+    if (!o || !sc) return false;
+    o.name = "cast_net_flight";
+    const hand = this.bones.get("mixamorigLeftHand") || this.bones.get("mixamorigHead");
+    const p0 = new THREE.Vector3();
+    if (hand) { hand.updateWorldMatrix(true, false); p0.setFromMatrixPosition(hand.matrixWorld); }
+    else p0.set(this.root.position.x, 1.3, this.root.position.z);
+    const p1 = new THREE.Vector3(), s1 = (target ? (target.lib.info.mesh_top_m || target.height) : 1.8) / 1.8;
+    if (target) {
+      const ht = target.bones.get("mixamorigHeadTop_End") || target.bones.get("mixamorigHead");
+      if (ht) { ht.updateWorldMatrix(true, false); p1.setFromMatrixPosition(ht.matrixWorld); }
+      else p1.set(target.root.position.x, 1.8, target.root.position.z);
+    } else {
+      const f = this.fighter, yaw = f ? f.facing : this.visualFacing, reach = (FEEL.netRange || 3.2) * 0.85;
+      p1.set(this.root.position.x + Math.sin(yaw) * reach, 0.05, this.root.position.z + Math.cos(yaw) * reach);
+    }
+    const dur = clamp(p0.distanceTo(p1) / 14, 0.12, 0.24);
+    o.position.copy(p0); o.scale.setScalar(s1 * 0.35); o.rotation.set(0, this.visualFacing, 0);
+    sc.add(o);
+    this._looseKit.push(o);
+    this._netFly = { o, p0, p1, s1, t: 0, dur, hit: !!target, lieUntil: null };
+    if (target) target._netArriveT = (target._netArriveT0 = dur);
+    return true;
+  }
+
+  _netFlightStep(dt) {
+    const N = this._netFly;
+    if (!N) return;
+    N.t += dt;
+    const u = Math.min(1, N.t / N.dur);
+    if (u < 1) {
+      N.o.position.lerpVectors(N.p0, N.p1, u);
+      N.o.position.y += Math.sin(Math.PI * u) * 0.35;           // a low arc
+      N.o.scale.set(N.s1 * (0.35 + 0.65 * u) * (1 + 0.35 * Math.sin(Math.PI * u)), N.s1 * (0.35 + 0.65 * u) * (1 - 0.45 * Math.sin(Math.PI * u)), N.s1 * (0.35 + 0.65 * u) * (1 + 0.35 * Math.sin(Math.PI * u)));
+      N.o.rotation.y += dt * 2.2;
+      return;
+    }
+    if (N.hit) { N.o.removeFromParent(); this._netFly = null; return; }
+    // missed: it lies spread on the sand until he has gathered it in
+    if (N.lieUntil == null) {
+      N.o.position.copy(N.p1);
+      N.o.scale.set(N.s1 * 1.25, N.s1 * 0.06, N.s1 * 1.25);
+      N.lieUntil = 1;
+    }
+    const f = this.fighter;
+    if (!f || !(f.netCd > 0) || f.netWindupT > 0 || this.dead) { N.o.removeFromParent(); this._netFly = null; }
   }
 
   /** The net leaves the winner: re-parented to the arena at the spot it was,
@@ -4189,7 +4408,10 @@ function quietVfx(vfx) {
   vfx.__castQuiet = true;
   const quiet = () => castIsNew() && CAST.telegraphs !== "all";
   const tele = vfx.telegraph, arc = vfx.cleaveArc;
-  if (typeof tele === "function") vfx.telegraph = function (...a) { if (quiet()) return undefined; return tele.apply(this, a); };
+  // "foe": a hostile blow's fan is drawn (the net cast's cone too); the
+  // player's own blows draw none
+  const teleQuiet = (o) => castIsNew() && (CAST.telegraphs === "off" || (CAST.telegraphs === "foe" && !!(o && o.mine)));
+  if (typeof tele === "function") vfx.telegraph = function (...a) { if (teleQuiet(a[1])) return undefined; return tele.apply(this, a); };
   if (typeof arc === "function") vfx.cleaveArc = function (...a) { if (quiet()) return null; return arc.apply(this, a); };
 }
 
@@ -4204,15 +4426,30 @@ export function castEvent(bout, e) {
       // it (a swing event without a move — the old rules — leaves it to drive())
       const a = get(e.id), r = bout.actors.get(e.id);
       if (a && r && r.fighter && (e.move || e.slot)) a._startMove(r.fighter, e);
+      // the man it is aimed at, if the view has him drawn off his sim spot
+      const lt = r && r.fighter && r.fighter._lungeTarget;
+      const ta = lt ? get(lt.id) : null;
+      if (ta) ta.comeBack((Math.ceil(Math.max(0.05, e.windupT || 0.4) * 60 - 1e-6) + 1) / 60 - (e.elapsed || 0));
       break;
     }
     case "cancel": { const a = get(e.id); if (a) a.onFeint(e); break; }
+    case "swing_hold": { const a = get(e.id); if (a) a.onSwingHold(e); break; }
+    case "net_hit": { const a = get(e.attacker); if (a) a.netFlight(e, get(e.target)); break; }
+    case "net_miss": { const a = get(e.id); if (a && !e.cancelled) a.netFlight(e, null); break; }
+    case "kicked": { const t = get(e.target), a = get(e.attacker); if (t && !e.guarded) t.onKicked(e, a); break; }
     case "react": { const t = get(e.id); if (t) t.onReact(e); break; }
     case "dodge": { const t = get(e.id); if (t) { t._dodgeEv = e; t._dodgeDist = e.dist || null; } break; }
     case "hit": { const t = get(e.target), a = get(e.attacker); if (a) a.onLanded(); if (t) t.onHit(e, a); break; }
     case "block": { const t = get(e.target), a = get(e.attacker); if (t) t.onBlocked(e); if (a) a.rebound(e.move === "heavy"); break; }
     case "parry": { const t = get(e.target), a = get(e.attacker); if (t) t.onParry(e); if (a) a.rebound(true); break; }
-    case "clash": { const a = get(e.a), b = get(e.b); if (a) a.rebound(); if (b) b.rebound(); break; }
+    case "clash": {
+      // beatenAside (the giant): only that man's blade rebounds; the giant's
+      // swing carries on and may still land
+      const a = get(e.a), b = get(e.b);
+      if (e.beatenAside != null) { const m = get(e.beatenAside); if (m) m.rebound(true); }
+      else { if (a) a.rebound(); if (b) b.rebound(); }
+      break;
+    }
     case "guard_break": case "shield_break": { const t = get(e.id); if (t) t._pendingStagger = "guard_break"; break; }
     default: break;
   }

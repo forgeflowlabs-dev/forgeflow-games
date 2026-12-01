@@ -96,10 +96,21 @@ export class Inventory {
     this.owned = { weapon: ["gladius"], shield: ["none"], armour: [] };
     this.equipped = { weapon: "gladius", shield: "none", helmet: null, arm: null, legs: null, torso: null };
     this.settings = {};
+    // MERCY (ship pass 2026-12-01; an ADDITION to the save — old saves have
+    // none): boutId -> 1..3, the losses in a row to that card. The match reads
+    // it (`new Match({ ..., mercy })`): the man you keep losing to comes out a
+    // little worn. A win clears it.
+    this.mercy = {};
     this.createdAt = null;        // stamped by the caller (no clock in here)
     this.attrs = new Attributes();
     this.smithy = new Smithy();
   }
+
+  /** Mercy steps owed on this card (0..3). */
+  mercyFor(matchId) { return Math.min(3, Math.max(0, (this.mercy && this.mercy[matchId]) | 0)); }
+
+  /** The difficulty the player chose in Settings: "easy" (Tiro) or "normal" (Gladiator, the default). */
+  difficulty() { return this.settings && this.settings.difficulty === "easy" ? "easy" : "normal"; }
 
   /** Attribute modifiers for the combat layer, after fatigue. */
   mods() { return modifiers(this.attrs.effectiveAll()); }
@@ -321,6 +332,10 @@ export class Inventory {
     if (matchId) {
       const r = (this.records[matchId] = this.records[matchId] || { w: 0, l: 0 });
       if (won) r.w++; else r.l++;
+      // mercy: a loss to this card adds a step (to 3), a win clears it
+      if (!this.mercy) this.mercy = {};
+      if (won) delete this.mercy[matchId];
+      else this.mercy[matchId] = Math.min(3, (this.mercy[matchId] | 0) + 1);
     }
 
     // A bout is exhausting, and it refreshes the training slots before the next.
@@ -346,6 +361,7 @@ export class Inventory {
       records: this.records, pitBest: this.pitBest,
       owned: this.owned, equipped: this.equipped,
       settings: this.settings, createdAt: this.createdAt,
+      mercy: this.mercy || {},
       attrs: this.attrs.toJSON(),
       smithy: this.smithy.toJSON(),
     };
@@ -370,6 +386,11 @@ export class Inventory {
     this.records = migrated.records || {};
     this.pitBest = migrated.pitBest | 0;
     this.settings = migrated.settings || {};
+    // (an old save has no mercy: none owed; anything malformed is dropped)
+    this.mercy = {};
+    if (migrated.mercy && typeof migrated.mercy === "object") {
+      for (const [k, v] of Object.entries(migrated.mercy)) { const n = v | 0; if (n > 0) this.mercy[k] = Math.min(3, n); }
+    }
     this.createdAt = migrated.createdAt || null;
     this.attrs = new Attributes(migrated.attrs || null);
     this.smithy = new Smithy(migrated.smithy || null);

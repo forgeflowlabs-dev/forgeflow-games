@@ -87,6 +87,12 @@ function makePad(input) {
   };
   return pad;
 }
+/** What a quick-step costs this man right now (boot.js stepSim's gate; ship pass S6). */
+function stepPrice(M, p, now) {
+  const D = M.weapons && M.weapons.DUEL;
+  if (!D || D.stepStamina === undefined) return M.FEEL.dodgeStamina ?? 22;
+  return now - (p._lastStepT ?? -99) < D.stepRepeatWindow ? D.stepStaminaRepeat : D.stepStamina;
+}
 const nearest = (p, foes) => foes.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
 
 /**
@@ -400,7 +406,8 @@ export function kitInventory(M, bout) {
   return inv;
 }
 
-/** A persona (any object with observe/decide) plays a ladder bout. opts.kit: "starter" (default) | "ladder". */
+/** A persona (any object with observe/decide) plays a ladder bout. opts.kit: "starter" (default) | "ladder".
+ *  (ship pass, S3a) opts.difficulty "easy" | "normal" and opts.mercy 0-3 go to the Match as boot.js passes them. */
 export function runPersonaBout(M, persona, bout, seed, opts = {}) {
   const { Match, STATE, Inventory, LADDER } = M;
   const def = LADDER.find((d) => d.id === bout);
@@ -411,6 +418,7 @@ export function runPersonaBout(M, persona, bout, seed, opts = {}) {
   let swingsP = 0, hitsP = 0, hitsA = 0;
   const m = new Match({
     def, inventory: inv, seed,
+    ...(opts.difficulty ? { difficulty: opts.difficulty } : {}), ...(opts.mercy ? { mercy: opts.mercy } : {}),
     hooks: {
       onEvent: (e) => {
         evQ.push(e);
@@ -468,7 +476,9 @@ export function runPersonaBout(M, persona, bout, seed, opts = {}) {
       else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack()) { cmd.attack = !buf.attack.kick; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; cmd.kick = buf.attack.kick; }
       else if (buf.attack && nowS - buf.attack.t >= 0.35) buf.attack = null;
       if (cmd.dodge) buf.dodge = nowS;
-      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= (M.FEEL.dodgeStamina ?? 22)) cmd.dodge = true;
+      // (ship pass, S6) the buffered step is gated on its REAL price, as boot.js now gates it: the
+      // repeat price inside DUEL.stepRepeatWindow of the last step, else DUEL.stepStamina
+      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= stepPrice(M, p, C.time)) cmd.dodge = true;
       else if (buf.dodge && nowS - buf.dodge >= 0.35) buf.dodge = 0;
     }
     const prevPhase = p ? p.phase : null;

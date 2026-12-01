@@ -12,6 +12,7 @@
 //   foe through a 200 ms perception delay.
 //
 // makeCheap(kind, seed, personasModule) -> { observe(obs), decide(obs, pad), intents, notes }
+// (ship pass: + the fourth checker's fanparry, guardcut, guardbait and the ship pass's fanstep — CHEAP_X4)
 
 export const CHEAP_ORIGINAL = ["inclick", "heavyspam", "punisher", "backclick", "bladestand", "guardwalk", "circle", "stepcd", "back", "stand"];
 export const CHEAP_XCHK = ["kickheavy", "parryfish", "stepcancel", "maxheavy", "kickspam", "guardgrapple", "runrecover", "lightmash", "holdheavy", "slownovice"];
@@ -21,7 +22,14 @@ export const CHEAP_XCHK2 = ["maxthrust", "kickthrust", "stepinheavy", "reflexpar
 // ROUND 4, fourth pass (2026-12-01): the third checker's nine (tools/rig/xchk3_cheap.mjs makeX3),
 // moved here verbatim (helpers renamed steer3/stopMove3): 200 ms = perception + motor N(120, 60) ms.
 export const CHEAP_XCHK3 = ["delayparry", "guardmash", "kickloop", "backstepper", "stophit", "restkite", "turtlekick", "heavyreel", "nethover"];
-export const CHEAP_ALL = [...CHEAP_ORIGINAL, ...CHEAP_XCHK, ...CHEAP_XCHK2, ...CHEAP_XCHK3];
+// SHIP PASS (2026-12-01): the fourth checker's defence-only scripts (tools/rig/xchk4_cheap.mjs makeX4,
+// moved here verbatim) and one more of the ship pass's own: "fanstep" = fanparry that also side-steps
+// the unparryable blows (the kick, the giant's sweeps) on the read instead of tapping guard into them.
+export const CHEAP_X4 = ["fanparry", "guardcut", "guardbait", "fanstep"];
+export const CHEAP_ALL = [...CHEAP_ORIGINAL, ...CHEAP_XCHK, ...CHEAP_XCHK2, ...CHEAP_XCHK3, ...CHEAP_X4];
+/** THE WAITERS (ship pass, row D): defence-only play. No waiter may win more than the duelist + 10
+ *  points on any bout from gregarius up, nor any bout on the referee's clock. (+ the turtle persona) */
+export const CHEAP_WAITERS = new Set(["fanparry", "reflexparry", "delayparry", "parryfish", "guardcut", "guardbait", "fanstep"]);
 /** Scripts that attack (T2: each must finish the tutorial by a real finish). */
 export const CHEAP_ATTACKS = new Set(["inclick", "heavyspam", "punisher", "backclick", "bladestand", "circle", "stepcd", ...CHEAP_XCHK, ...CHEAP_XCHK2, ...CHEAP_XCHK3]);
 /** The reflex-parry players (D1 gate: no more than the duelist + 10 points, never on the clock). */
@@ -463,7 +471,110 @@ function xchk3(kind, seed, P) {
 }
 
 
+function steer4(pad, wx, wz, lookYaw, inv) {
+  const c = Math.cos(lookYaw), s = Math.sin(lookYaw);
+  const mx = -(c * wx - s * wz) * (inv ? -1 : 1), mz = s * wx + c * wz;
+  pad.hold("KeyD", mx > 0.38); pad.hold("KeyA", mx < -0.38);
+  pad.hold("KeyW", mz > 0.38); pad.hold("KeyS", mz < -0.38);
+}
+const stopMove4 = (pad) => { for (const k of ["KeyW", "KeyA", "KeyS", "KeyD"]) pad.hold(k, false); };
+
+/** The fourth checker's scripts (xchk4_cheap.mjs makeX4, verbatim) + fanstep (ship pass). */
+function x4(kind, seed, P) {
+  const snaps = [], evs = [];
+  const DELAY = 200 - P.MOTOR_MS;
+  const S = { t: 0, holdUntil: {}, ripUntil: -1, impact: -1, pressed: true, swingMove: null, unparry: false, lastJ: -1e9, stepAt: -1e9, punishUntil: -1, baitAt: 0, mode: 0, guardOffUntil: -1 };
+  let jp = null;
+  return {
+    intents: new Map(), notes: [],
+    observe(obs) {
+      if (jp) jp.flush(obs.now);
+      let f = null, d = 1e9;
+      for (const x of obs.foes) { if (!x.alive) continue; const dd = Math.hypot(x.x - obs.self.x, x.z - obs.self.z); if (dd < d) { d = dd; f = x; } }
+      if (f) snaps.push({ at: obs.now, id: f.id, x: f.x, z: f.z, phase: f.phase, blocking: !!f.blocking, move: f._move ? f._move.id : null, reach: f.isBeast && f.beast ? f.beast.reach : (f.weapon ? f.weapon.reach : 1.4) });
+      while (snaps.length > 2 && snaps[1].at < obs.now - 1500) snaps.shift();
+      for (const e of obs.events || []) evs.push({ at: obs.now, e });
+    },
+    decide(obs, realPad) {
+      const now = obs.now;
+      if (!jp) jp = P.jitterPad(realPad, seed * 23 + 5);
+      jp.begin(now);
+      const pad = jp;
+      for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
+      const p = obs.self;
+      let pf = null; for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].at <= now - DELAY) { pf = snaps[i]; break; }
+      const seen = []; while (evs.length && evs[0].at <= now - DELAY) seen.push(evs.shift());
+      if (!pf) { stopMove4(pad); return; }
+      const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
+      const wx = (pf.x - p.x) / (pd || 1), wz = (pf.z - p.z) / (pd || 1);
+      const st = (x, z) => steer4(pad, x, z, obs.lookYaw, obs.invertStrafe);
+      const can = p.canAttack();
+      const canStep = p.canAct && p.canAct() && p.stamina >= 26;
+      const openFoe = pf.phase === "recover" || pf.phase === "stagger";
+      let kickWhiff = false;
+      for (const { at, e } of seen) {
+        if (e.type === "parry" && e.target === p.id) S.ripUntil = now + 500;
+        if (e.type === "kick_whiff" && e.attacker === pf.id) kickWhiff = true;
+        // the fan: the swing event's windupT is what the ground telegraph shows, from the frame it starts
+        if (e.type === "swing" && e.id === pf.id && !e.upgrade) { S.swingStart = at; S.impact = at + 1000 * (e.windupT || 0.5); S.pressed = false; S.swingMove = e.move; S.unparry = !!e.unparryable; }
+        if (e.type === "swing" && e.id === pf.id && e.upgrade) { S.impact = S.swingStart + 1000 * (e.windupT || 0.5); S.swingMove = e.move; S.unparry = !!e.unparryable; }
+        if (e.type === "swing_hold" && e.id === pf.id) S.impact = S.swingStart + 1000 * (e.windupT || 0.5);
+        if (e.type === "cancel" && e.id === pf.id) { S.impact = -1; S.pressed = true; }
+      }
+      // decide now so the key lands ~60 ms before the impact the fan shows
+      const fanDue = !S.pressed && S.impact > 0 && now >= S.impact - 60 - P.MOTOR_MS;
+      switch (kind) {
+        // 1. read the fan, parry on it, riposte; never start anything else
+        case "fanparry": {
+          if (now < S.ripUntil && can) { stopMove4(pad); pad.tap("KeyJ"); S.ripUntil = -1; break; }
+          if (fanDue) { pad.tap("ShiftLeft", 140); S.pressed = true; }
+          const ring = pf.reach + 0.3;
+          if (pd > ring + 0.3) st(wx, wz); else if (pd < 1.6) st(-wx, -wz); else stopMove4(pad);
+          break;
+        }
+        // 1b (ship pass). fanparry, and the blows a guard cannot parry (the swing event's unparryable: every
+        //    kick, the giant's sweeps) are side-stepped on the read (aimed 160 ms before the impact); never
+        //    starts anything but the riposte
+        case "fanstep": {
+          if (now < S.ripUntil && can) { stopMove4(pad); pad.tap("KeyJ"); S.ripUntil = -1; break; }
+          if (!S.pressed && S.unparry && S.impact > 0 && now >= S.impact - 160 - P.MOTOR_MS) {
+            S.pressed = true;
+            if (canStep) { st(-wz, wx); pad.tap("Space"); S.stepAt = now; break; }
+          }
+          if (now - S.stepAt < 400) break;
+          if (fanDue && !S.unparry) { pad.tap("ShiftLeft", 140); S.pressed = true; }
+          const ring = pf.reach + 0.3;
+          if (pd > ring + 0.3) st(wx, wz); else if (pd < 1.6) st(-wx, -wz); else stopMove4(pad);
+          break;
+        }
+        // 2. "block when he swings, cut when he is open": guard held at measure; J when he recovers or staggers
+        case "guardcut": {
+          if (openFoe && can && pd < 2.2) { pad.hold("ShiftLeft", false); S.guardOffUntil = now + 350; st(wx, wz); pad.tap("KeyJ"); break; }
+          if (now >= S.guardOffUntil) pad.hold("ShiftLeft", true);
+          if (pd > 1.9) st(wx, wz); else if (pd < 1.6) st(-wx, -wz); else stopMove4(pad);
+          break;
+        }
+        // 6. bait the guard-breakers: hold guard (he reads it and answers with kick / heavy); drop the guard
+        //    for his kick (it whiffs), side-step his heavy on the fan's last 0.25 s; cut whatever is open
+        case "guardbait": {
+          if (now < S.ripUntil && can) { pad.hold("ShiftLeft", false); pad.tap("KeyJ"); S.ripUntil = -1; break; }
+          if (kickWhiff || (openFoe && pd < 2.1)) { if (can) { pad.hold("ShiftLeft", false); S.guardOffUntil = now + 400; st(wx, wz); pad.tap("KeyJ"); break; } }
+          if (!S.pressed && S.swingMove === "kick") { pad.hold("ShiftLeft", false); S.guardOffUntil = Math.max(S.guardOffUntil, S.impact + 300); S.pressed = true; }
+          if (!S.pressed && (S.swingMove === "heavy" || S.swingMove === "thrust") && S.impact > 0 && now >= S.impact - 200 - P.MOTOR_MS && canStep) {
+            pad.hold("ShiftLeft", false); S.guardOffUntil = now + 500; st(-wz, wx); pad.tap("Space"); S.pressed = true; break;
+          }
+          if (now >= S.guardOffUntil) pad.hold("ShiftLeft", true);
+          if (pd > 1.9) st(wx, wz); else if (pd < 1.6) st(-wx, -wz); else stopMove4(pad);
+          break;
+        }
+        default: throw new Error(kind);
+      }
+    },
+  };
+}
+
 export function makeCheap(kind, seed = 1, personasMod = null) {
+  if (CHEAP_X4.includes(kind)) return x4(kind, seed, personasMod);
   if (CHEAP_XCHK3.includes(kind)) return xchk3(kind, seed, personasMod);
   if (CHEAP_XCHK2.includes(kind)) return xchk2(kind, seed, personasMod);
   if (CHEAP_ORIGINAL.includes(kind)) return original(kind);

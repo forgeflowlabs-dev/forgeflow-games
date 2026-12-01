@@ -23,6 +23,9 @@ const clamp01 = (v) => Math.max(0, Math.min(1, v));
 // the sector for THIS swing from uReach / uInner / uArc, so a fan of any weapon
 // costs no geometry build and no buffer upload.
 const TELE_SEG = 26;
+// The unparryable blow's fan (kicks, the giant's sweeps): a cold violet that
+// neither the hostile red nor the player's gold, nor the sand, is mistaken for.
+const TELE_UNPARRYABLE = 0x9a6cff;
 function makeTeleGeometry() {
   const pos = [];
   for (let i = 0; i < TELE_SEG; i++) {
@@ -49,14 +52,17 @@ const TELE_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }`;
 const TELE_FRAG = /* glsl */ `
-  varying vec2 vUv; uniform float uProgress, uFlash, uOpacity; uniform vec3 uColor;
+  varying vec2 vUv; uniform float uProgress, uFlash, uOpacity, uFront; uniform vec3 uColor;
   void main(){
     // border: outer rim + angular edges, always on
     float border = smoothstep(0.955, 0.985, vUv.y)
                  + smoothstep(0.045, 0.015, vUv.x) + smoothstep(0.955, 0.985, vUv.x);
     // fill sweeps outward with the windup, dimmer than the border
     float fill = step(vUv.y, uProgress) * 0.28;
-    float a = clamp(border * 0.85 + fill, 0.0, 1.0) + uFlash * 0.5;
+    // (new cast) the fill's leading edge is a bright band: "almost full" is
+    // that band meeting the rim, readable at a glance
+    float front = uFront * step(vUv.y, uProgress) * smoothstep(uProgress - 0.09, uProgress, vUv.y) * step(0.02, uProgress) * 0.75;
+    float a = clamp(border * 0.85 + fill + front, 0.0, 1.0) + uFlash * 0.5;
     gl_FragColor = vec4(uColor * (1.0 + uFlash), a * uOpacity);
   }`;
 function makeTeleMaterial() {
@@ -70,6 +76,7 @@ function makeTeleMaterial() {
       uFlash: { value: 0 },                 // active-frame pop
       uColor: { value: new THREE.Color(0xd8402a) },
       uOpacity: { value: 1 },
+      uFront: { value: 0 },                 // 1: the fill's leading edge is drawn bright
     },
     vertexShader: TELE_VERT,
     fragmentShader: TELE_FRAG,
@@ -526,7 +533,7 @@ export class VFX {
    * Keyed by fighter id; the caller (bout.js) re-anchors it every frame so a
    * lunging attacker carries his zone with him, and kills it on interrupt.
    */
-  telegraph(id, { x, z, facing, reach, arc, windupT = 0.45, activeT = 0.12, mine = false }) {
+  telegraph(id, { x, z, facing, reach, arc, windupT = 0.45, activeT = 0.12, mine = false, unparryable = false, opacity = 1, front = false }) {
     this._tele = this._tele || new Map();
     // HARD removal, not a soft fade — see dropTelegraph. The map entry is
     // about to be replaced, so anything still holding this id is unreachable
@@ -542,12 +549,34 @@ export class VFX {
     u.uArc.value = arc;
     u.uProgress.value = 0;
     u.uFlash.value = 0;
-    u.uOpacity.value = 1;
-    u.uColor.value.setHex(mine ? 0xd8a63a : 0xd8402a);
+    u.uOpacity.value = opacity;
+    u.uFront.value = front ? 1 : 0;
+    // A blow that CANNOT be parried (every kick, the giant's sweeps: the sim's
+    // `unparryable`) has a colour of its own — the guard-tap read the red fan
+    // teaches does not apply to it: attack him or step.
+    u.uColor.value.setHex(unparryable ? TELE_UNPARRYABLE : mine ? 0xd8a63a : 0xd8402a);
     m.position.set(x, 0.03, z);
     m.rotation.y = facing;
     this.scene.add(m);
-    this._tele.set(id, { m, t: 0, windupT: Math.max(0.05, windupT), activeT, state: "windup" });
+    this._tele.set(id, { m, t: 0, windupT: Math.max(0.05, windupT), activeT, state: "windup", op: opacity, simP: null, unparryable: !!unparryable });
+  }
+
+  /**
+   * The fan's fill FROM THE SIM (0..1 of the wind-up), set each frame by the
+   * bout view from the fighter's own clock. A delayed blow (swing_hold) stops
+   * the fill where the blade stops, and the fill is full on the impact tick
+   * whatever the per-blow tempo; hit-stop freezes it with the sim. Without a
+   * sync the fan runs on the view's clock as before.
+   */
+  teleSync(id, p) {
+    const t = this._tele && this._tele.get(id);
+    if (t && t.state === "windup") t.simP = clamp01(p);
+  }
+
+  /** The live fan of `id`, for the rig: { state, progress, unparryable } or null. */
+  teleState(id) {
+    const t = this._tele && this._tele.get(id);
+    return t ? { state: t.state, progress: +t.m.material.uniforms.uProgress.value.toFixed(4), unparryable: t.unparryable, color: t.m.material.uniforms.uColor.value.getHex() } : null;
   }
 
   /**
@@ -617,7 +646,10 @@ export class VFX {
   /** The swing died early (interrupt, cancel, clash) — fade fast, no flash. */
   killTelegraph(id) {
     const t = this._tele && this._tele.get(id);
-    if (t) { t.state = "fade"; t.t = 0; }
+    // (bout.js calls this EVERY frame a man is idle or staggered: a fade that
+    // is already running must not be restarted, or it never ends — a dead fan
+    // stayed on the sand at ~80 % until his next blow)
+    if (t && t.state !== "fade") { t.state = "fade"; t.t = 0; }
   }
 
   /**
@@ -645,8 +677,14 @@ export class VFX {
       t.t += dt;
       const u = t.m.material.uniforms;
       if (t.state === "windup") {
-        u.uProgress.value = Math.min(1, t.t / t.windupT);
-        if (t.t >= t.windupT) { t.state = "flash"; t.t = 0; }
+        if (t.simP != null) {
+          // the sim's clock (teleSync): the flash comes from resolveTelegraph
+          // when the sim's ACTIVE phase begins, never from the view's timer
+          u.uProgress.value = t.simP;
+        } else {
+          u.uProgress.value = Math.min(1, t.t / t.windupT);
+          if (t.t >= t.windupT) { t.state = "flash"; t.t = 0; }
+        }
       } else if (t.state === "flash") {
         u.uProgress.value = 1;
         u.uFlash.value = Math.max(0, 1 - t.t / Math.max(0.05, t.activeT));
@@ -656,7 +694,7 @@ export class VFX {
         // 0.15 -> 0.08 (2026-07-28): with both fighters telegraphing and
         // clash-interrupted swings re-triggering, the slower fade stacked
         // three or four dying fans on the sand at once (player screenshot).
-        u.uOpacity.value = Math.max(0, 1 - t.t / 0.08);
+        u.uOpacity.value = Math.max(0, 1 - t.t / 0.08) * (t.op ?? 1);
         if (t.t >= 0.08) {
           this._releaseTele(t);
           this._tele.delete(id);

@@ -489,7 +489,13 @@ export class BoutView {
       // Telegraphs ride their attacker (the lunge moves him during windup)
       // and die the moment the swing does.
       if (this.deps.vfx) {
-        if (f.phase === PHASE.WINDUP) this.deps.vfx.moveTelegraph(f.id, f.x, f.z, f.facing);
+        if (f.phase === PHASE.WINDUP) {
+          this.deps.vfx.moveTelegraph(f.id, f.x, f.z, f.facing);
+          // the fill is the sim's own progress through THIS blow (its tempo,
+          // its delayed hold, its hit-stop): full on the impact tick
+          const sw = rec._swingRec;
+          if (sw && sw.seq === (f.swingSeq || 0)) this.deps.vfx.teleSync(f.id, windupProgress(sw, f.phaseT));
+        }
         else if (f.phase === PHASE.ACTIVE) this.deps.vfx.resolveTelegraph(f.id);
         else if (f.phase === PHASE.STAGGER || f.phase === PHASE.IDLE) this.deps.vfx.killTelegraph(f.id);
         // The net cast's cone rides its caster the same way a swing's does.
@@ -1236,18 +1242,46 @@ export class BoutView {
         // sim's own reach and half-angle, so a cleave shows its whole 132-deg
         // fan, a thrust its narrow lane, and the player (and the enemy's
         // victim) can read exactly where the blow will land and when.
+        const srec = this.actors.get(e.id);
+        const unp = isUnparryable(e, srec ? srec.fighter : null);
+        if (srec) {
+          // this blow's wind-up as the sim times it (per-blow tempo; a
+          // swing_hold below adds its pause); the fan and the clip read it
+          srec._swingRec = { seq: srec.fighter ? (srec.fighter.swingSeq || 0) : 0, W: Math.max(0.05, e.windupT || 0.4), hold: null, move: e.move || null, unparryable: unp };
+        }
         if (vfx) {
           vfx.telegraph(e.id, {
             x: e.x, z: e.z, facing: e.facing,
             reach: e.reach, arc: e.arc,
             windupT: e.windupT, activeT: e.activeT,
-            mine: e.team === 0,
+            mine: e.team === 0, unparryable: unp && e.team !== 0,
+            // (new cast: a lighter fan — the swing itself is the main tell)
+            opacity: srec && srec.actor && srec.actor.isCast ? 0.62 : 1,
+            front: !!(srec && srec.actor && srec.actor.isCast),
           });
         }
         // The sweeping blade-path flourish stays for cleaving weapons.
         if (vfx && e.cleave > 1) {
           vfx.cleaveArc(new THREE.Vector3(e.x, 1.15, e.z), e.facing, e.reach, e.arc);
         }
+        break;
+      }
+      case "swing_hold": {
+        // THE DELAYED BLOW: the blade stops at `at` for `extra` and the impact
+        // moves to the new total; the fan's fill stops with it (windupProgress)
+        const hr = this.actors.get(e.id);
+        if (hr && hr._swingRec) {
+          const W = Math.max(0.05, e.windupT || hr._swingRec.W);
+          hr._swingRec.hold = { at: Math.max(0, e.at || 0), extra: Math.max(0, e.extra || 0) };
+          hr._swingRec.W = W;
+        }
+        break;
+      }
+      case "kick_whiff": {
+        // the foot finds air: a scuff where it comes down
+        const kr = this.actors.get(e.attacker);
+        if (kr && vfx) vfx.dust(kr.actor.root.position.clone(), 0.45);
+        if (sand && kr) sand.splat(kr.actor.pos.x, kr.actor.pos.z, 0.4, "scuff", 0.3);
         break;
       }
       case "net_throw": {
@@ -1394,8 +1428,15 @@ export class BoutView {
         const ra = this.actors.get(e.a), rb = this.actors.get(e.b);
         if (vfx && ra && rb && ra.actor.isCast && rb.actor.isCast) this._fx({ kind: "clash", att: e.a, tgt: e.b, e });
         else if (vfx) vfx.sparks(new THREE.Vector3(e.x, 1.25, e.z), 1.5);
-        if (ra) this._reboundSwing(ra);
-        if (rb) this._reboundSwing(rb);
+        // beatenAside (the giant): only that man's blade rebounds; the giant's
+        // swing carries on through the bind
+        if (e.beatenAside != null) {
+          const rm = this.actors.get(e.beatenAside);
+          if (rm && !(rm.actor && rm.actor.isCast)) this._reboundSwing(rm);
+        } else {
+          if (ra && !(ra.actor && ra.actor.isCast)) this._reboundSwing(ra);
+          if (rb && !(rb.actor && rb.actor.isCast)) this._reboundSwing(rb);
+        }
         if (crowd) crowd.react(0.35);
         break;
       }
@@ -1922,4 +1963,32 @@ export class CombatCamera {
     );
     this.camera.lookAt(this.look.x + this.camera.position.x - cx, this.look.y + this.camera.position.y - cy, this.look.z + this.camera.position.z - cz);
   }
+}
+
+/**
+ * 0..1 of a blow's wind-up at the sim's elapsed time `e` (f.phaseT), for the
+ * ground fan. `sw` = { W: the wind-up's total (the swing event's windupT, or
+ * the swing_hold's new total), hold: { at, extra } | null }. A delayed blow's
+ * fill stops at `at` for `extra` and is full exactly at W (the impact).
+ */
+export function windupProgress(sw, e) {
+  const W = Math.max(0.05, sw.W || 0.4);
+  const h = sw.hold;
+  if (!h || !(h.extra > 0)) return Math.min(1, Math.max(0, e / W));
+  const W0 = Math.max(0.05, W - h.extra);
+  const u = e < h.at ? e : e < h.at + h.extra ? h.at : e - h.extra;
+  return Math.min(1, Math.max(0, u / W0));
+}
+
+/**
+ * Can this blow be parried? The sim names it (`unparryable`, ship pass); a sim
+ * without the flag follows the same rule it already plays by (round 4): a kick
+ * opens a guard rather than meeting a parry, and the giant's sweeps beat any
+ * guard. A beast's lunge is not a man's blow: no claim either way.
+ */
+export function isUnparryable(e, f) {
+  if (e && e.unparryable !== undefined) return !!e.unparryable;
+  if (!e || !e.move) return false;
+  if (e.move === "kick") return true;
+  return !!(f && f.armaturaId === "minotaur");
 }
