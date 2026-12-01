@@ -749,6 +749,13 @@ def prep_leopard():
     reset()
     arm, mesh = import_glb(SRC / "panther.glb")
     mark_original(mesh)
+    # smooth shading (fix-3, 2026-11-30): the source's flat corner normals lit every one of its ~1000
+    # triangles as a facet ("visibly low-poly and faceted", critic). Same vertices, UVs and skin.
+    for poly in mesh.data.polygons:
+        poly.use_smooth = True
+    if mesh.data.has_custom_normals:
+        bpy.context.view_layer.objects.active = mesh
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
     bake_ao(mesh, "UVMap", WORK / "leopard_ao.png", samples=48)
     dump_geo(mesh, arm, WORK / "leopard_geo.npz", "UVMap", stand=("walk regular", 0.0))
 
@@ -1535,7 +1542,9 @@ MATERIAL = {   # species -> material settings (all lit metallic-roughness; no un
     "tiger": {"roughness": 0.80, "alpha": "MASK"},         # cheek ruff + whisker cards are alpha cut-outs
     "lion": {"roughness": 0.84, "alpha": "MASK"},
     "warhorse": {"roughness": 1.0, "alpha": "OPAQUE"},     # roughness/metal from the MR map (tack)
-    "aurochs": {"roughness": 0.82, "alpha": "OPAQUE"},
+    # (fix-3: roughness 0.82 read as a glossy black hide; the hair-detailed coat is stored at q78 so the file
+    # stays no larger than its source, the size gate in check())
+    "aurochs": {"roughness": 0.9, "alpha": "OPAQUE", "q": 78},
 }
 ANIM_TOL = {"deg": 0.12, "frac": 0.00035}
 # yaw that turns each source's own forward (head minus tail root, measured from its clips) onto +Z
@@ -1545,7 +1554,10 @@ _TIG_LEGS = [f"Bip01 {s} {p}" for s in "LR" for p in ("Clavicle", "UpperArm", "F
 _TIG = {"spine": ["Bip01 Spine_02", "Bip01 Spine1_03", "Bip01 Spine2_04"], "neck": ["Bip01 Neck_05"], "head": ["Bip01 Head_06"],
         "tail": ["Bip01 Tail_041", "Bip01 Tail1_042", "Bip01 Tail2_043", "Bip01 Tail3_044"], "legs": _TIG_LEGS}
 AUTHOR = {   # authored stand idle / flinch / side-fall death (tools/cast/beast_author.py)
-    "leopard": {"stand": ("sits", 0.0), "lying": ("idle", 0.3),
+    # the leopard stands on its upright walk's first frame, all four feet down and the back level (fix-3:
+    # 'sits' @ 0 had the chest high and the haunches low, a cat sitting up when seen from the front; two
+    # walk frames averaged folded the legs under a floating body -- looked at, rejected)
+    "leopard": {"stand": ("walk regular", 0.0), "lying": ("idle", 0.3),
                 "names": {"spine": _PAN("back chest"), "neck": _PAN("neck"), "head": _PAN("head"),
                           "tail": _PAN("tail1 tail2 tail3 tail4 tail5 TAIL6"),
                           "legs": _PAN("shoulder.L arm.L shoulder.R arm.R hip.L knee.L foot.L toes.L hip.R knee.R foot.R toes.R fingers.R finngers.L")}},
@@ -1770,6 +1782,21 @@ def build_vertices(geo, j, binb, prim, joint_names, keep_src_uv=False):
     return pos.astype(np.float32), nrm.astype(np.float32), tex.astype(np.float32), J, W.astype(np.float32), idx, stats
 
 
+def smooth_normals(pos, idx):
+    """Area-weighted vertex normals, shared by every vertex at the same position (UV seams welded)."""
+    import numpy as np
+    tri = idx.reshape(-1, 3)
+    fn = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])   # |fn| = 2 x area
+    key = np.round(pos / (np.ptp(pos, 0).max() * 1e-5)).astype(np.int64)
+    _, grp = np.unique(key, axis=0, return_inverse=True)
+    grp = grp.ravel()
+    acc = np.zeros((grp.max() + 1, 3))
+    for k in range(3):
+        np.add.at(acc, grp[tri[:, k]], fn)
+    n = acc[grp]
+    return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+
+
 def assemble(species):
     import numpy as np
     import beast_glb as G
@@ -1787,6 +1814,12 @@ def assemble(species):
         pos, nrm, tex = a["POSITION"], a["NORMAL"], a["TEXCOORD_0"]
         J, W = a["JOINTS_0"], a["WEIGHTS_0"]
         rec["mesh"] = {"vertices": int(len(pos)), "triangles": int(len(idx) // 3), "note": "source mesh, UVs and skin unchanged"}
+        if species == "leopard":
+            # (fix-3, 2026-11-30) the panther's own normals are flat per face: every one of its ~1000
+            # triangles lit as a facet ("visibly low-poly and faceted", critic). Smooth, area-weighted
+            # normals, averaged across UV seams by position; positions, UVs and skin stay the source's.
+            nrm = smooth_normals(np.asarray(pos, np.float64), np.asarray(idx).ravel()).astype(np.float32)
+            rec["mesh"]["note"] += "; normals smoothed (area-weighted, welded across UV seams)"
     else:
         geo = BP.Geo(WORK / f"{species}_geo.npz")
         pos, nrm, tex, J, W, idx, st = build_vertices(geo, j, binb, prim, joint_names)
@@ -1801,13 +1834,14 @@ def assemble(species):
     mat = MATERIAL[species]
     base = WORK / f"{species}_base.png"
     alpha = mat["alpha"] == "MASK"
-    wb = webp_bytes(base, 86, alpha=alpha)
+    q = mat.get("q", 86)
+    wb = webp_bytes(base, q, alpha=alpha)
     mr = WORK / f"{species}_mr.png"
     mrb = webp_bytes(mr, 88) if mr.exists() else None
     G.set_webp_material(pk, prim, wb, species, roughness=mat["roughness"], metallic=0.0, alpha_mode=mat["alpha"],
                         alpha_cutoff=0.5, double_sided=bool((j.get("materials") or [{}])[0].get("doubleSided", False)),
                         mr_webp=mrb)
-    rec["texture"] = {"baseColor": f"{TEX} WebP q86 ({len(wb) // 1024} KB)" + (", alpha cut-out" if alpha else ""),
+    rec["texture"] = {"baseColor": f"{TEX} WebP q{q} ({len(wb) // 1024} KB)" + (", alpha cut-out" if alpha else ""),
                       "metallicRoughness": f"{TEX} WebP ({len(mrb) // 1024} KB)" if mrb else None}
     rec["material"] = {"type": "lit metallic-roughness (no KHR_materials_unlit)", "alphaMode": mat["alpha"],
                        "roughness": mat["roughness"] if not mrb else "map", "metallic": 0.0 if not mrb else "map"}

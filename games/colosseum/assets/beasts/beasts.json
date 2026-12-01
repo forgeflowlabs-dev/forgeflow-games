@@ -6,11 +6,11 @@
    "mesh": {
     "vertices": 1103,
     "triangles": 1026,
-    "note": "source mesh, UVs and skin unchanged"
+    "note": "source mesh, UVs and skin unchanged; normals smoothed (area-weighted, welded across UV seams)"
    },
-   "draco_bytes": 12472,
+   "draco_bytes": 13929,
    "texture": {
-    "baseColor": "1024 WebP q86 (75 KB)",
+    "baseColor": "1024 WebP q86 (96 KB)",
     "metallicRoughness": null
    },
    "material": {
@@ -21,10 +21,10 @@
    },
    "animation_keys": {
     "keys_before": 10974,
-    "keys_after": 8043
+    "keys_after": 8040
    },
-   "bytes": 339348,
-   "kb": 331.4,
+   "bytes": 361948,
+   "kb": 353.5,
    "source_kb": 787.1,
    "length_m": 1.8,
    "clip_map": {
@@ -259,10 +259,10 @@
    },
    "facing_fix_deg": -90.0,
    "authored_clips": {
-    "stand_from": "sits @ 0.0",
+    "stand_from": "walk regular @ 0.0",
     "lying_from": "idle @ 0.3",
-    "ground_y": -0.02623821798859202,
-    "death_end_lowest": -0.026238217988591828,
+    "ground_y": -0.01771314709598948,
+    "death_end_lowest": -0.01771314878051837,
     "clips": [
      "stand_idle",
      "flinch",
@@ -552,7 +552,7 @@
    },
    "draco_bytes": 70337,
    "texture": {
-    "baseColor": "1024 WebP q86 (97 KB), alpha cut-out",
+    "baseColor": "1024 WebP q86 (100 KB), alpha cut-out",
     "metallicRoughness": null
    },
    "material": {
@@ -565,8 +565,8 @@
     "keys_before": 132817,
     "keys_after": 13542
    },
-   "bytes": 572320,
-   "kb": 558.9,
+   "bytes": 575256,
+   "kb": 561.8,
    "source_kb": 4310.4,
    "length_m": 2.2,
    "clip_map": {
@@ -824,21 +824,21 @@
    },
    "draco_bytes": 59516,
    "texture": {
-    "baseColor": "1024 WebP q86 (25 KB)",
+    "baseColor": "1024 WebP q78 (27 KB)",
     "metallicRoughness": null
    },
    "material": {
     "type": "lit metallic-roughness (no KHR_materials_unlit)",
     "alphaMode": "OPAQUE",
-    "roughness": 0.82,
+    "roughness": 0.9,
     "metallic": 0.0
    },
    "animation_keys": {
     "keys_before": 9970,
     "keys_after": 7660
    },
-   "bytes": 303224,
-   "kb": 296.1,
+   "bytes": 305048,
+   "kb": 297.9,
    "source_kb": 305.6,
    "length_m": 2.7,
    "clip_map": {

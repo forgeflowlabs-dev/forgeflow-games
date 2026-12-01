@@ -6,10 +6,11 @@ Amphitheatre (`runtime/data/arena_spec.js`). No third-party geometry.
 
 ## Animated animals — Sketchfab, CC-BY 4.0
 **Attribution is required by licence**, and the licence is only satisfied by
-attribution the player can actually reach. The two models that SHIP in the
-build — Tiger and Panther — are therefore named, with their authors, directly
-on the in-game Credits screen (`runtime/ui/menu.js`); pointing at this file was
-not enough, because this file is not part of the deployed payload.
+attribution the player can actually reach. The two models whose parts SHIP in
+the build — Tiger (as the tiger and the lion) and Panther (as the leopard) — are
+therefore named, with their authors, directly on the in-game Credits screen
+(`runtime/ui/menu.js`); pointing at this file was not enough, because this file
+is not part of the deployed payload.
 
 The remaining rows are evaluation history, kept so the audit trail survives:
 Lion and Leopard were rejected (the "leopard" is an anthropomorphic beast-man,
@@ -31,8 +32,17 @@ All of the above are licensed **CC Attribution 4.0**
 Full upstream manifest: `F:\AssetLibrary\luminascape_pending\animated_replacements\CREDITS.txt`.
 
 ## Characters
-Meshy auto-rigged humanoids from the ForgeFlow shared character set
-(generated in-house; see `reference_meshy_char_rig_calibration`).
+The default cast (`assets/cast`): bodies generated in-house, rigged with Adobe
+Mixamo, animated with Mixamo motion plus clips authored in-house
+(`tools/cast/README.md`). The old cast (`?cast=old`, `assets/chars`): Meshy
+auto-rigged humanoids from the ForgeFlow shared character set (generated
+in-house; see `reference_meshy_char_rig_calibration`).
+
+## Weapons, shields, the net (`assets/props/kit`)
+Modelled, baked and exported in-house in Blender by script (`tools/cast/model_kit.py`,
+`kit.json` marks each piece `blender-procedural`). The gladius and spatha are rebuilt
+from the in-house generated `gladius_ornate.glb` / `spatha_ornate.glb`. No third-party
+asset, so no attribution obligation.
 
 ## Surfaces / PBR materials
 The `.webp` material sets under `assets/tex` are generated in-house by
@@ -53,3 +63,20 @@ entry exists so the absence is recorded rather than merely assumed.
 
 ## Engine
 [three.js](https://threejs.org/) r172 — MIT.
+
+## Beasts and the horse, rebuilt 2026-11-30 (lane "beasts", `tools/cast/build_beasts.py`)
+Derived files: what was kept from the source and what was made in-house. The licences above still apply to
+the kept parts, so the in-game Credits screen names nolanfa (panther -> leopard) and moizmuhammad373
+(tiger -> tiger_opt and lion), and says the horse and the aurochs are Quaternius CC0 (no obligation, named
+anyway). These five files are what the game loads since 2026-11-30 (`runtime/data/roster.js` BEAST_ROSTER
+`asset`, `runtime/view/bout.js` BEAST_FILES / MOUNT_FILES); the old `tiger.glb`, `panther.glb`, `bison.glb`
+and `warhorse.glb` are no longer loaded. (The "Lion" row of the Sketchfab table above is evaluation history:
+the shipped lion is made from the Tiger, not from that model.)
+
+| File | Source (licence) | Kept | Made in-house |
+|---|---|---|---|
+| `assets/beasts/leopard.glb` | "Panther - blue - animated", nolanfa (CC-BY 4.0) | mesh, UVs, skeleton, skin, all 7 clips | leopard base colour (painted by script), lit material, facing node, 3 authored clips (stand_idle, flinch, death_side) |
+| `assets/beasts/tiger_opt.glb` | "Tiger", moizmuhammad373 (CC-BY 4.0) | mesh, UVs, texture, skeleton, skin, all 7 clips (keys reduced) | opaque (alpha cut-out) lit material, facing node, 3 authored clips |
+| `assets/beasts/lion.glb` | "Tiger", moizmuhammad373 (CC-BY 4.0) | skeleton, skin, body mesh, UV layout, all 7 clips | lion coat (repainted from the tiger's fur grain), modelled mane (locks) and tail tuft, 3 authored clips |
+| `assets/mounts/warhorse_tex.glb` | Horse, Quaternius animated animal pack (CC0) | skeleton, skin, all 13 clips | smoothed body, UV layout, painted bay coat, modelled Roman tack |
+| `assets/beasts/aurochs.glb` | Cow, Quaternius animated animal pack (CC0) | skeleton, skin, all 13 clips | smoothed body, lengthened horns, UV layout, painted aurochs coat |

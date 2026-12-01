@@ -83,8 +83,10 @@ function cleanClip(clip, name) {
   return c;
 }
 
-/** Remove GLB-embedded lights and set sane shadow flags. */
-function prepScene(scene) {
+/** Remove GLB-embedded lights and set sane shadow flags. `keepPBR`: the
+ *  file's own metalness / roughness are right (in-house rebuilt assets) and
+ *  are kept; only the Meshy self-illumination repair still runs. */
+function prepScene(scene, { keepPBR = false } = {}) {
   const kill = [];
   scene.traverse((o) => {
     if (o.isLight) { kill.push(o); return; }
@@ -98,7 +100,7 @@ function prepScene(scene) {
       // often degenerate — leaving frustum culling on makes characters vanish
       // at certain camera angles.
       o.frustumCulled = false;
-      repairMeshyMaterial(o.material);
+      repairMeshyMaterial(o.material, keepPBR);
     }
   });
   kill.forEach((l) => l.removeFromParent());
@@ -140,14 +142,19 @@ function prepScene(scene) {
  * EXPORTER's output that is wrong and every future generated body will arrive
  * with the same defect. One repair on the way in covers all of them.
  */
-function repairMeshyMaterial(mat) {
+function repairMeshyMaterial(mat, keepPBR = false) {
   if (!mat) return;
   for (const m of Array.isArray(mat) ? mat : [mat]) {
     if (!m || m.userData.__meshyRepaired) continue;
     // Skin, cloth and leather are dielectrics. Metal on these bodies is
-    // painted into the albedo, not a metalness channel.
-    if (m.metalness !== undefined) m.metalness = 0.0;
-    if (m.roughness !== undefined) m.roughness = 0.78;
+    // painted into the albedo, not a metalness channel. (Not on the in-house
+    // rebuilt beasts and the warhorse: their files carry real metalness /
+    // roughness — the horse's bronze fittings are metal through its
+    // metallicRoughness map — and forcing 0 made the bronze matte.)
+    if (!keepPBR) {
+      if (m.metalness !== undefined) m.metalness = 0.0;
+      if (m.roughness !== undefined) m.roughness = 0.78;
+    }
     // Kill the self-illumination.
     if (m.emissive) m.emissive.setRGB(0, 0, 0);
     if (m.emissiveMap) m.emissiveMap = null;
@@ -363,10 +370,11 @@ export async function loadFighter(dir, clipNames = [
   return { scene: prepScene(base.scene), animations: anims };
 }
 
-/** Load a beast whose clips live inside its own GLB. */
-export async function loadBeast(url) {
+/** Load a beast whose clips live inside its own GLB. `opts.keepPBR`: keep the
+ *  file's metalness / roughness (assets/beasts/beasts.json files). */
+export async function loadBeast(url, opts = {}) {
   const g = await load(url);
-  return { scene: prepScene(g.scene), animations: (g.animations || []).map((c) => c.clone()) };
+  return { scene: prepScene(g.scene, opts), animations: (g.animations || []).map((c) => c.clone()) };
 }
 
 // ---------------------------------------------------------------------------

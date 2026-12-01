@@ -3,7 +3,7 @@
   "sica": {
    "file": "assets/props/kit/sica.glb",
    "triangles": 734,
-   "kb": 48.9,
+   "kb": 48.0,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_kit.py",
    "kind": "sword",
@@ -67,7 +67,7 @@
   "gladius": {
    "file": "assets/props/kit/gladius.glb",
    "triangles": 768,
-   "kb": 120.5,
+   "kb": 119.2,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_kit.py",
    "kind": "sword",
@@ -163,7 +163,7 @@
   "spatha": {
    "file": "assets/props/kit/spatha.glb",
    "triangles": 767,
-   "kb": 72.9,
+   "kb": 72.1,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_kit.py",
    "kind": "sword",
@@ -226,7 +226,7 @@
   "pugio": {
    "file": "assets/props/kit/pugio.glb",
    "triangles": 476,
-   "kb": 61.8,
+   "kb": 61.1,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_kit.py",
    "kind": "sword",
@@ -763,7 +763,7 @@
   "scissor_blade": {
    "file": "assets/props/kit/scissor_blade.glb",
    "triangles": 732,
-   "kb": 66.4,
+   "kb": 65.9,
    "made_with": "blender-procedural",
    "generator": "tools/cast/model_kit.py",
    "kind": "arm",

@@ -93,3 +93,19 @@ node tools/cast/fix_strip.mjs --port=9888 <attacker> <defender> <dir> [--dist=2.
 - Re-plant steps: ~2 per lunging blow on the bench (the sim lunge outruns the clip's own step — W02/W07).
 - Walk-back / strafe swing feet skim at 5-6 cm (the mocap's own drag step); a 6 cm "planted" test still counts them.
 - Intel-path frame times not measured (driver CPU 0.06-0.11 ms per fighter per tick on the bench).
+
+## Lane A (2026-11-30, late): the kit, the animals, the thraex skirt, the lock-on
+- Kit: every fighter of the new cast carries the Blender-made files of assets/props/kit (cast.js `kitPlan` /
+  `loadKitPiece` / `kitObject`; the player's bought weapon and shield too; scutum blazon per armatura, the player's
+  oxblood; round_bronze / cavalry boards; the netman's net bundle + belt pugio + net_drape over a caught man; the
+  scissor's arm blade; the tutor's practice board; joust riders' contus + cavalry via `castRiderKit`).
+  `__FFG3D__.cast.kitCoverage()` lists every weapons.js id -> piece; a missing file lands in `cast.kitMissing`.
+  Two-handed hafts: `_secondHand` pulls the front fist onto the shaft line, turns the fist round it, re-solves;
+  lets go while the grip is out of reach (`debug().kit.shaftGap`). The bull's arms cannot reach his axe haft in any
+  gs clip (shoulder 1.1-1.2 m from the right fist, arm 0.59 m): his axe stays one-handed (open).
+- Animals: bout.js BEAST_FILES (from roster BEAST_ROSTER.asset) / MOUNT_FILES, BEAST_CLIPS, BEAST_LENGTH,
+  `registerBeast` (body drawn back so its nose is 0.55 m ahead of the sim point), running beasts face their path;
+  actors.js `loadBeast(url, { keepPBR })`. The `tameBeasts` re-light is gone.
+- Low aim at animals: `_aimLow` brings the sword arm down (IK, <= 0.55 m) as well as the wrist; `debug().lowAim`.
+- Rig tools: tools/rig/la_look.mjs (close looks), la_kill.mjs (animal kill + corpse photos), la_swap.mjs (forced
+  side swap), la_errs.mjs (page errors per bout), la_batch.sh, la_sheet.py; cam_side.mjs now measures off-axis.

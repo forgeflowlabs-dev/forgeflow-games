@@ -1,0 +1,2066 @@
+{
+ "bench": {
+  "gladius": {
+   "murmillo": {
+    "query": "&kit=1&body=murmillo&helmet=murmillo",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.617
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.02
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.094
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.8
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.016
+       }
+      }
+     }
+    }
+   },
+   "crupellarius": {
+    "query": "&kit=1&body=crupellarius&helmet=crupellarius",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ax_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.514
+       }
+      }
+     },
+     "strike": {
+      "clip": "ax_attack_horizontal",
+      "t": 0.967,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.374
+       }
+      }
+     },
+     "block": {
+      "clip": "ax_block_hold",
+      "t": 0.833,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.713
+       }
+      }
+     }
+    }
+   },
+   "dimachaerus": {
+    "query": "&kit=1&body=dimachaerus",
+    "page_errors": [],
+    "kit": {
+     "offhand": "gladius"
+    },
+    "poses": {
+     "guard": {
+      "clip": "ax_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.456
+       },
+       "offhand": "gladius"
+      }
+     },
+     "strike": {
+      "clip": "ax_attack_horizontal",
+      "t": 0.967,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.304
+       },
+       "offhand": "gladius"
+      }
+     },
+     "block": {
+      "clip": "ax_block_hold",
+      "t": 0.833,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.621
+       },
+       "offhand": "gladius"
+      }
+     }
+    }
+   }
+  },
+  "sica": {
+   "thraex": {
+    "query": "&kit=1&body=thraex&helmet=thraex",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.562
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.006
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.971
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.627
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.003
+       }
+      }
+     }
+    }
+   },
+   "scissor": {
+    "query": "&kit=1&body=scissor&helmet=scissor",
+    "page_errors": [],
+    "kit": {
+     "arm": "scissor_blade"
+    },
+    "poses": {
+     "guard": {
+      "clip": "ax_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.477
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 43,
+        "bones": [
+         "LeftHandIndex1:43"
+        ]
+       }
+      }
+     },
+     "strike": {
+      "clip": "ax_attack_horizontal",
+      "t": 0.967,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.363
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 29,
+        "bones": [
+         "LeftHandIndex1:22",
+         "LeftHandIndex2:7"
+        ]
+       }
+      }
+     },
+     "block": {
+      "clip": "ax_block_hold",
+      "t": 0.833,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.735
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 65,
+        "bones": [
+         "LeftHandIndex1:43",
+         "LeftHandIndex2:22"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "spatha": {
+   "secutor": {
+    "query": "&kit=1&body=secutor&helmet=secutor&weapon=spatha&blazon=oxblood",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "spatha",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.784
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "oxblood",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "spatha",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.097
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "oxblood",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.023
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "spatha",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.657
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "oxblood",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     }
+    }
+   }
+  },
+  "pugio": {
+   "retiarius": {
+    "query": "&kit=1&body=retiarius",
+    "page_errors": [],
+    "kit": {
+     "offhand": "net_bundle",
+     "belt": "pugio"
+    },
+    "poses": {
+     "guard": {
+      "clip": "guard_2h_polearm",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.469
+       },
+       "front_hand": {
+        "along_shaft_m": 0.598,
+        "off_shaft_m": 0.203
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "strike": {
+      "clip": "thrust_2h_polearm",
+      "t": 0.4,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.358
+       },
+       "front_hand": {
+        "along_shaft_m": 0.135,
+        "off_shaft_m": 0.185
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "block": {
+      "clip": "gs_block_hold",
+      "t": 0.483,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.39
+       },
+       "front_hand": {
+        "along_shaft_m": -0.146,
+        "off_shaft_m": 0.116
+       },
+       "offhand": "net_bundle"
+      }
+     }
+    }
+   }
+  },
+  "rudis": {
+   "murmillo": {
+    "query": "&kit=1&body=murmillo&helmet=murmillo&weapon=rudis&shield=practice_board",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.577
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.02
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.084
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.803
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.016
+       }
+      }
+     }
+    }
+   }
+  },
+  "hasta": {
+   "hoplomachus": {
+    "query": "&kit=1&body=hoplomachus&helmet=hoplomachus",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 2.481
+       },
+       "front_hand": {
+        "along_shaft_m": 0.361,
+        "off_shaft_m": 0.496
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     },
+     "strike": {
+      "clip": "thrust_spear_overhand",
+      "t": 0.433,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 2,
+        "bones": [
+         "RightForeArm:2"
+        ],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.353
+       },
+       "front_hand": {
+        "along_shaft_m": 0.153,
+        "off_shaft_m": 0.491
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.013
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 0.45
+       },
+       "front_hand": {
+        "along_shaft_m": 0.555,
+        "off_shaft_m": 0.871
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   },
+   "eques": {
+    "query": "&kit=1&body=eques&helmet=eques",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 2.519
+       },
+       "front_hand": {
+        "along_shaft_m": 0.35,
+        "off_shaft_m": 0.526
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.014
+       }
+      }
+     },
+     "strike": {
+      "clip": "thrust_spear_overhand",
+      "t": 0.433,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.343
+       },
+       "front_hand": {
+        "along_shaft_m": 0.193,
+        "off_shaft_m": 0.532
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 0.516
+       },
+       "front_hand": {
+        "along_shaft_m": 0.525,
+        "off_shaft_m": 0.859
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   }
+  },
+  "trident": {
+   "retiarius": {
+    "query": "&kit=1&body=retiarius",
+    "page_errors": [],
+    "kit": {
+     "offhand": "net_bundle"
+    },
+    "poses": {
+     "guard": {
+      "clip": "guard_2h_polearm",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.469
+       },
+       "front_hand": {
+        "along_shaft_m": 0.598,
+        "off_shaft_m": 0.203
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "strike": {
+      "clip": "thrust_2h_polearm",
+      "t": 0.4,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.358
+       },
+       "front_hand": {
+        "along_shaft_m": 0.135,
+        "off_shaft_m": 0.185
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "block": {
+      "clip": "gs_block_hold",
+      "t": 0.483,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.39
+       },
+       "front_hand": {
+        "along_shaft_m": -0.146,
+        "off_shaft_m": 0.116
+       },
+       "offhand": "net_bundle"
+      }
+     }
+    }
+   }
+  },
+  "contus": {
+   "eques": {
+    "query": "&kit=1&body=eques&helmet=eques&weapon=contus",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "contus",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.026,
+        "tip_y_m": 3.595
+       },
+       "front_hand": {
+        "along_shaft_m": 0.35,
+        "off_shaft_m": 0.526
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.014
+       }
+      }
+     },
+     "strike": {
+      "clip": "thrust_spear_overhand",
+      "t": 0.433,
+      "probe": {
+       "weapon": {
+        "piece": "contus",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.026,
+        "tip_y_m": 1.233
+       },
+       "front_hand": {
+        "along_shaft_m": 0.193,
+        "off_shaft_m": 0.532
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "contus",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.026,
+        "tip_y_m": 0.271
+       },
+       "front_hand": {
+        "along_shaft_m": 0.525,
+        "off_shaft_m": 0.859
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   }
+  },
+  "labrys": {
+   "minotaur": {
+    "query": "&kit=1&body=minotaur",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "gs_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "labrys",
+        "through_body_vertices": 3,
+        "bones": [
+         "Head:3"
+        ],
+        "capsule_radius_m": 0.025,
+        "tip_y_m": 1.998
+       },
+       "front_hand": {
+        "along_shaft_m": -0.31,
+        "off_shaft_m": 0.635
+       }
+      }
+     },
+     "strike": {
+      "clip": "gs_attack_r2l",
+      "t": 0.667,
+      "probe": {
+       "weapon": {
+        "piece": "labrys",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.025,
+        "tip_y_m": 1.65
+       },
+       "front_hand": {
+        "along_shaft_m": -0.655,
+        "off_shaft_m": 0.217
+       }
+      }
+     },
+     "block": {
+      "clip": "gs_block_hold",
+      "t": 0.483,
+      "probe": {
+       "weapon": {
+        "piece": "labrys",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.025,
+        "tip_y_m": 1.693
+       },
+       "front_hand": {
+        "along_shaft_m": -0.425,
+        "off_shaft_m": 0.46
+       }
+      }
+     }
+    }
+   }
+  },
+  "scissor_blade": {
+   "scissor": {
+    "query": "&kit=1&body=scissor&helmet=scissor",
+    "page_errors": [],
+    "kit": {
+     "arm": "scissor_blade"
+    },
+    "poses": {
+     "guard": {
+      "clip": "ax_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.477
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 43,
+        "bones": [
+         "LeftHandIndex1:43"
+        ]
+       }
+      }
+     },
+     "strike": {
+      "clip": "ax_attack_horizontal",
+      "t": 0.967,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.363
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 29,
+        "bones": [
+         "LeftHandIndex1:22",
+         "LeftHandIndex2:7"
+        ]
+       }
+      }
+     },
+     "block": {
+      "clip": "ax_block_hold",
+      "t": 0.833,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.735
+       },
+       "arm": {
+        "piece": "scissor_blade",
+        "outside_tube_vertices": 65,
+        "bones": [
+         "LeftHandIndex1:43",
+         "LeftHandIndex2:22"
+        ]
+       }
+      }
+     }
+    }
+   }
+  },
+  "scutum": {
+   "murmillo": {
+    "query": "&kit=1&body=murmillo&helmet=murmillo",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.617
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.02
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.094
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.8
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.016
+       }
+      }
+     }
+    }
+   },
+   "secutor": {
+    "query": "&kit=1&body=secutor&helmet=secutor",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.59
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.058
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.023
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.705
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 1,
+        "bones": [
+         "LeftForeArm:1"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     }
+    }
+   },
+   "provocator": {
+    "query": "&kit=1&body=provocator&helmet=provocator",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.58
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "ochre_border",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.014
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.052
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "ochre_border",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.032
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.73
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "ochre_border",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   }
+  },
+  "parmula": {
+   "thraex": {
+    "query": "&kit=1&body=thraex&helmet=thraex",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.562
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.006
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.971
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "sica",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.627
+       },
+       "shield": {
+        "piece": "parmula",
+        "variant": "green",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.003
+       }
+      }
+     }
+    }
+   }
+  },
+  "round_bronze": {
+   "hoplomachus": {
+    "query": "&kit=1&body=hoplomachus&helmet=hoplomachus",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 2.481
+       },
+       "front_hand": {
+        "along_shaft_m": 0.361,
+        "off_shaft_m": 0.496
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     },
+     "strike": {
+      "clip": "thrust_spear_overhand",
+      "t": 0.433,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 2,
+        "bones": [
+         "RightForeArm:2"
+        ],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.353
+       },
+       "front_hand": {
+        "along_shaft_m": 0.153,
+        "off_shaft_m": 0.491
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.013
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 0.45
+       },
+       "front_hand": {
+        "along_shaft_m": 0.555,
+        "off_shaft_m": 0.871
+       },
+       "shield": {
+        "piece": "round_bronze",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   }
+  },
+  "cavalry": {
+   "eques": {
+    "query": "&kit=1&body=eques&helmet=eques",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 2.519
+       },
+       "front_hand": {
+        "along_shaft_m": 0.35,
+        "off_shaft_m": 0.526
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.014
+       }
+      }
+     },
+     "strike": {
+      "clip": "thrust_spear_overhand",
+      "t": 0.433,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.343
+       },
+       "front_hand": {
+        "along_shaft_m": 0.193,
+        "off_shaft_m": 0.532
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "hasta",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 0.516
+       },
+       "front_hand": {
+        "along_shaft_m": 0.525,
+        "off_shaft_m": 0.859
+       },
+       "shield": {
+        "piece": "cavalry",
+        "variant": null,
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.011
+       }
+      }
+     }
+    }
+   }
+  },
+  "practice_board": {
+   "murmillo": {
+    "query": "&kit=1&body=murmillo&helmet=murmillo&weapon=rudis&shield=practice_board",
+    "page_errors": [],
+    "kit": {},
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.577
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.02
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.084
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.026
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "rudis",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.803
+       },
+       "shield": {
+        "piece": "practice_board",
+        "variant": "red_wings",
+        "through_board_vertices": 0,
+        "bones": [],
+        "left_grip_to_bar_m": 0.016
+       }
+      }
+     }
+    }
+   }
+  },
+  "net_bundle": {
+   "retiarius": {
+    "query": "&kit=1&body=retiarius",
+    "page_errors": [],
+    "kit": {
+     "offhand": "net_bundle",
+     "belt": "pugio"
+    },
+    "poses": {
+     "guard": {
+      "clip": "guard_2h_polearm",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.469
+       },
+       "front_hand": {
+        "along_shaft_m": 0.598,
+        "off_shaft_m": 0.203
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "strike": {
+      "clip": "thrust_2h_polearm",
+      "t": 0.4,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.358
+       },
+       "front_hand": {
+        "along_shaft_m": 0.135,
+        "off_shaft_m": 0.185
+       },
+       "offhand": "net_bundle"
+      }
+     },
+     "block": {
+      "clip": "gs_block_hold",
+      "t": 0.483,
+      "probe": {
+       "weapon": {
+        "piece": "trident",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.022,
+        "tip_y_m": 1.39
+       },
+       "front_hand": {
+        "along_shaft_m": -0.146,
+        "off_shaft_m": 0.116
+       },
+       "offhand": "net_bundle"
+      }
+     }
+    }
+   }
+  },
+  "net_drape": {
+   "secutor": {
+    "query": "&kit=1&body=secutor&helmet=secutor&drape=1&weapon=gladius",
+    "page_errors": [],
+    "kit": {
+     "drape": true
+    },
+    "poses": {
+     "guard": {
+      "clip": "ss_guard_idle",
+      "t": 0.8,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.59
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 26,
+        "bones": [
+         "LeftForeArm:26"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     },
+     "strike": {
+      "clip": "ss_attack_r2l",
+      "t": 0.633,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 1.058
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 209,
+        "bones": [
+         "LeftArm:158",
+         "LeftShoulder:28",
+         "LeftForeArm:23"
+        ],
+        "left_grip_to_bar_m": 0.023
+       }
+      }
+     },
+     "block": {
+      "clip": "ss_block_hold",
+      "t": 0.683,
+      "probe": {
+       "weapon": {
+        "piece": "gladius",
+        "through_body_vertices": 0,
+        "bones": [],
+        "capsule_radius_m": 0.016,
+        "tip_y_m": 0.705
+       },
+       "shield": {
+        "piece": "scutum",
+        "variant": "blue_bolts",
+        "through_board_vertices": 12,
+        "bones": [
+         "LeftForeArm:12"
+        ],
+        "left_grip_to_bar_m": 0.015
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "sheet": {
+  "murmillo": {
+   "query": "&kit=1&body=murmillo&helmet=murmillo",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.617
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "red_wings",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.02
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.094
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "red_wings",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.026
+     }
+    }
+   }
+  },
+  "secutor": {
+   "query": "&kit=1&body=secutor&helmet=secutor",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.59
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "blue_bolts",
+      "through_board_vertices": 1,
+      "bones": [
+       "LeftForeArm:1"
+      ],
+      "left_grip_to_bar_m": 0.015
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.058
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "blue_bolts",
+      "through_board_vertices": 1,
+      "bones": [
+       "LeftForeArm:1"
+      ],
+      "left_grip_to_bar_m": 0.023
+     }
+    }
+   }
+  },
+  "provocator": {
+   "query": "&kit=1&body=provocator&helmet=provocator",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.58
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "ochre_border",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.014
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.052
+     },
+     "shield": {
+      "piece": "scutum",
+      "variant": "ochre_border",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.032
+     }
+    }
+   }
+  },
+  "thraex": {
+   "query": "&kit=1&body=thraex&helmet=thraex",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "sica",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.562
+     },
+     "shield": {
+      "piece": "parmula",
+      "variant": "green",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.006
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "sica",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 0.971
+     },
+     "shield": {
+      "piece": "parmula",
+      "variant": "green",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.026
+     }
+    }
+   }
+  },
+  "hoplomachus": {
+   "query": "&kit=1&body=hoplomachus&helmet=hoplomachus",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "hasta",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 2.481
+     },
+     "front_hand": {
+      "along_shaft_m": 0.361,
+      "off_shaft_m": 0.496
+     },
+     "shield": {
+      "piece": "round_bronze",
+      "variant": null,
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.011
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "hasta",
+      "through_body_vertices": 2,
+      "bones": [
+       "RightForeArm:2"
+      ],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 1.353
+     },
+     "front_hand": {
+      "along_shaft_m": 0.153,
+      "off_shaft_m": 0.491
+     },
+     "shield": {
+      "piece": "round_bronze",
+      "variant": null,
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.013
+     }
+    }
+   }
+  },
+  "eques": {
+   "query": "&kit=1&body=eques&helmet=eques",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "hasta",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 2.519
+     },
+     "front_hand": {
+      "along_shaft_m": 0.35,
+      "off_shaft_m": 0.526
+     },
+     "shield": {
+      "piece": "cavalry",
+      "variant": null,
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.014
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "hasta",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 1.343
+     },
+     "front_hand": {
+      "along_shaft_m": 0.193,
+      "off_shaft_m": 0.532
+     },
+     "shield": {
+      "piece": "cavalry",
+      "variant": null,
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.015
+     }
+    }
+   }
+  },
+  "retiarius": {
+   "query": "&kit=1&body=retiarius",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "trident",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 1.469
+     },
+     "front_hand": {
+      "along_shaft_m": 0.598,
+      "off_shaft_m": 0.203
+     },
+     "offhand": "net_bundle"
+    },
+    "strike": {
+     "weapon": {
+      "piece": "trident",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.022,
+      "tip_y_m": 1.358
+     },
+     "front_hand": {
+      "along_shaft_m": 0.135,
+      "off_shaft_m": 0.185
+     },
+     "offhand": "net_bundle"
+    }
+   }
+  },
+  "dimachaerus": {
+   "query": "&kit=1&body=dimachaerus",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.456
+     },
+     "offhand": "gladius"
+    },
+    "strike": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.304
+     },
+     "offhand": "gladius"
+    }
+   }
+  },
+  "crupellarius": {
+   "query": "&kit=1&body=crupellarius&helmet=crupellarius",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.514
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "gladius",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.374
+     }
+    }
+   }
+  },
+  "scissor": {
+   "query": "&kit=1&body=scissor&helmet=scissor",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "sica",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.477
+     },
+     "arm": {
+      "piece": "scissor_blade",
+      "outside_tube_vertices": 43,
+      "bones": [
+       "LeftHandIndex1:43"
+      ]
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "sica",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.363
+     },
+     "arm": {
+      "piece": "scissor_blade",
+      "outside_tube_vertices": 29,
+      "bones": [
+       "LeftHandIndex1:22",
+       "LeftHandIndex2:7"
+      ]
+     }
+    }
+   }
+  },
+  "minotaur": {
+   "query": "&kit=1&body=minotaur",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "labrys",
+      "through_body_vertices": 3,
+      "bones": [
+       "Head:3"
+      ],
+      "capsule_radius_m": 0.025,
+      "tip_y_m": 1.998
+     },
+     "front_hand": {
+      "along_shaft_m": -0.31,
+      "off_shaft_m": 0.635
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "labrys",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.025,
+      "tip_y_m": 1.65
+     },
+     "front_hand": {
+      "along_shaft_m": -0.655,
+      "off_shaft_m": 0.217
+     }
+    }
+   }
+  },
+  "paegniarius": {
+   "query": "&kit=1&body=murmillo&weapon=rudis&shield=practice_board",
+   "errors": [],
+   "poses": {
+    "guard": {
+     "weapon": {
+      "piece": "rudis",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.577
+     },
+     "shield": {
+      "piece": "practice_board",
+      "variant": "red_wings",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.02
+     }
+    },
+    "strike": {
+     "weapon": {
+      "piece": "rudis",
+      "through_body_vertices": 0,
+      "bones": [],
+      "capsule_radius_m": 0.016,
+      "tip_y_m": 1.084
+     },
+     "shield": {
+      "piece": "practice_board",
+      "variant": "red_wings",
+      "through_board_vertices": 0,
+      "bones": [],
+      "left_grip_to_bar_m": 0.026
+     }
+    }
+   }
+  }
+ }
+}

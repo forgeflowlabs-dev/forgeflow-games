@@ -4,7 +4,8 @@ The panther / tiger files ship no standing idle, no flinch and no death (their "
 "hit" is a howl, the "deaths" are a sit-and-stand and an eating loop). These three clips are authored
 in glTF node space from poses the files already contain:
 
-  stand_idle   2.4 s loop: the first frame of a standing clip, breathing (spine pitch), tail sway, head turn
+  stand_idle   2.4 s loop: a standing pose (one frame of a clip, or frames of a walk averaged), breathing
+               (spine pitch), tail sway, head turn
   flinch       0.42 s: recoil (body yaw + slide back), head thrown up, back to the stand
   death_side   1.6 s: stagger, roll onto the right side about the long axis (pivot at the ground on that side),
                legs relaxing toward the lying pose, head down; the lowest skinned vertex is kept on the sand at
@@ -156,6 +157,21 @@ def add_clip(pk, name, keys, nodes):
     j["animations"].append(an)
 
 
+def stand_pose(pk, stand):
+    """`stand` is (clip, frac), or a list of them: the poses are averaged (every node, equal weights). Two
+    frames half a stride apart of a walk average to a four-square stance: legs under the body, back level
+    (fix-3, 2026-11-30: the leopard's stand was the first frame of 'sits', chest high and haunches low; from
+    the man's side, facing him, it read as a cat sitting up on its haunches)."""
+    if not isinstance(stand[0], (list, tuple)):
+        return pose_of(pk, *stand)
+    Ps = [pose_of(pk, *x) for x in stand]
+    nodes = [i for i, x in enumerate(Ps[0]) if x is not None]
+    P = Ps[0]
+    for i, Q in enumerate(Ps[1:], 2):
+        P = blend(P, Q, 1.0 / i, nodes)
+    return P
+
+
 def author(pk, facing, stand, lying, names, skin_arrays):
     """facing: index of the TRS facing node (world space = its local space; the animal faces +Z, up +Y).
     stand / lying: (clip, frac). names: {"spine": [...], "neck": [...], "head": [...], "tail": [...], "legs": [...]}
@@ -170,12 +186,13 @@ def author(pk, facing, stand, lying, names, skin_arrays):
     pos, J, Wt = skin_arrays
     step = max(1, len(pos) // 1500)
     skin = (np.asarray(pos, float)[::step], np.asarray(J)[::step].astype(int), np.asarray(Wt, float)[::step], sk["joints"], ibm)
-    P0 = pose_of(pk, *stand)
+    P0 = stand_pose(pk, stand)
     PL = pose_of(pk, *lying)
     g0, cloud = lowest_y(j, P0, skin)
     width = float(np.ptp(cloud[:, 0]))
     X, Y, Z = np.eye(3)
-    rep = {"stand_from": f"{stand[0]} @ {stand[1]}", "lying_from": f"{lying[0]} @ {lying[1]}", "ground_y": g0}
+    rep = {"stand_from": " + ".join(f"{c} @ {fr}" for c, fr in (stand if isinstance(stand[0], (list, tuple)) else [stand])),
+           "lying_from": f"{lying[0]} @ {lying[1]}", "ground_y": g0}
 
     def copyP(P):
         return [None if x is None else [v.copy() for v in x] for x in P]

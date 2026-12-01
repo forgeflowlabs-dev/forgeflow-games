@@ -493,11 +493,15 @@ export class Menu {
       licence condition, so the authors of the models that actually ship in this build are named here
       rather than in a file you cannot open:</p>
       <ul style="margin:6px 0 6px 18px;padding:0">
-        <li><i>Tiger</i> — Blender Artist (<b style="color:${STONE}">moizmuhammad373</b>)</li>
-        <li><i>Panther &mdash; blue, animated</i> — <b style="color:${STONE}">nolanfa</b></li>
+        <li><i>Tiger</i> — Blender Artist (<b style="color:${STONE}">moizmuhammad373</b>): the tiger, and the
+        lion made from it (coat repainted, mane and tail tuft modelled in-house)</li>
+        <li><i>Panther &mdash; blue, animated</i> — <b style="color:${STONE}">nolanfa</b>: repainted in-house
+        as the leopard</li>
       </ul>
       <p style="font-size:11px">Licence: creativecommons.org/licenses/by/4.0/</p>
-      <p>Characters: Meshy auto-rigged humanoids, generated in-house. Surfaces: PBR material sets
+      <p>The warhorse and the aurochs: Quaternius' animated animal pack, CC0, with coats, horns and the
+      Roman tack made in-house. Fighters: bodies and helmets generated in-house, rigged with Adobe
+      Mixamo and animated with Mixamo motion plus clips authored in-house; their weapons, shields and the net modelled in-house in Blender. Surfaces: PBR material sets
       generated in-house. Impacts and UI one-shots: Kenney, CC0. Engine: three.js r172, MIT.</p>`;
     this._shell("Credits", "COLOSSEUM: SANDS OF GLORY", body, { back: () => this.show(SCREEN.TITLE) });
   }

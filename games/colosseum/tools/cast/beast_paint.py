@@ -242,8 +242,10 @@ def rosettes(pm, N, cell, seed, warp):
     t2 = np.cross(N, t1)
     ang = np.arctan2((vec * t2).sum(1), (vec * t1).sum(1))
     R = cell * (0.27 + 0.09 * rnd) * (0.9 + 0.25 * fbm(pm, cell * 0.8, 2, seed + 8))
-    lobes = np.floor(3 + 2.99 * _hash1(rnd * 7.3))
-    m = 0.5 + 0.5 * np.cos(lobes * ang + rnd * 40 + 2.0 * (fbm(pm, cell * 0.4, 2, seed + 4) - 0.5))
+    lobes = np.floor(2 + 2.99 * _hash1(rnd * 7.3))
+    # (fix-3: with a mild phase wobble the 3-5 lobes came out as regular petals -- "spots stamped on like
+    # flowers"; a strong noise phase breaks each ring into uneven crescents of different lengths)
+    m = 0.5 + 0.5 * np.cos(lobes * ang + rnd * 40 + 7.0 * (fbm(pm, cell * 0.3, 2, seed + 4) - 0.5))
     width = cell * (0.06 + 0.075 * m)
     ring = smoothstep(width, width * 0.6, np.abs(d1 - R)) * smoothstep(0.18, 0.34, m)
     ring *= (rnd > 0.04)
@@ -299,9 +301,9 @@ def paint_leopard(geo, ao_png, size=2048, seed=3):
     col = mix(col, belly * 0.92, tail * smoothstep(-0.1, -0.6, nz) * 0.8)
 
     warp = (np.stack([fbm(pm, 0.11, 2, seed + 9 + i) for i in range(3)], 1) - 0.5) * 0.05
-    ring, centre = rosettes(pm, N, 0.085, seed, warp)
+    ring, centre = rosettes(pm, N, 0.072, seed, warp)
     rz = np.clip(1 - tail * smoothstep(0.15, 0.3, tpos) - headw - legs_low * 0.85 - ears, 0, 1) * (1 - smoothstep(0.3, 0.75, pale))
-    col = mix(col, col * 0.78 * C("b8702a") / C("d39c4c"), centre * rz * 0.7)
+    col = mix(col, col * 0.85 * C("b8702a") / C("d39c4c"), centre * rz * 0.45)
     # small solid spots on the shoulders, haunches and lower flanks between the rosettes
     col = mix(col, dark, spots(pm, 0.04, 31, 0.2, warp * 0.6) * rz * smoothstep(0.55, 0.2, nz + 0.25) * (1 - ring) * (1 - centre))
     col = mix(col, dark, ring * rz)
@@ -445,21 +447,27 @@ def paint_lion(work, seed=5):
     tone = np.clip(((XX / size - u0) / (u1 - u0) * NT).astype(int), 0, NT - 1)
     t = ((XX / size - u0) / (u1 - u0) * NT) - tone                     # 0 root .. 1 tip inside a tone
     v = (YY / size - v0) / (v1 - v0)
-    rng = np.random.default_rng(seed)
-    strands = np.zeros(XX.shape)
-    for k in range(5):
-        fq = rng.uniform(18, 60)
-        strands += np.sin(v * fq * 2 * np.pi + rng.uniform(0, 6) + np.sin(t * rng.uniform(2, 5)) * 1.5) / 5
-    pq = np.stack([t * 0.15, v * 0.6, tone * 3.1], -1).reshape(-1, 3)
-    streak = fbm(pq * np.array([1, 12, 1]), 0.05, 3, seed + 7).reshape(XX.shape)
-    lumin = 0.78 + 0.16 * strands + 0.25 * (streak - 0.5)
-    lumin *= 0.82 + 0.18 * smoothstep(0.0, 0.3, t)
+    # (fix-3, 2026-11-30: five low sines with a wobble along the lock drew WOOD GRAIN -- "a pinecone collar of
+    # wood-chip shards", critic. Now hair: hundreds of fine strands across the lock (1D value noise at three
+    # strand widths, drifting slightly along it), darker between the clumps, and the last third of each lock
+    # frays into separate points through the alpha cut-out, so a lock ends in hair, not in a blade.)
+    vv = v + 0.012 * np.sin(t * 5.0 + tone * 1.7)                       # strands drift a little along the lock
+    def strand1d(f, sd):
+        pq = np.stack([vv.ravel() * f, tone.ravel() * 13.1 + sd, np.zeros(vv.size)], -1)
+        return value_noise(pq, 1.0, seed + sd).reshape(XX.shape)
+    fine = 0.5 * strand1d(260, 1) + 0.3 * strand1d(130, 2) + 0.2 * strand1d(60, 3)
+    clump = strand1d(14, 4)
+    lumin = 0.62 + 0.5 * fine + 0.18 * (clump - 0.5)
+    lumin *= 0.72 + 0.28 * smoothstep(0.0, 0.35, t)                     # shadowed at the root
     root = np.array([hexc(a) for a, b in LION_TONES])[tone]
     tipc = np.array([hexc(b) for a, b in LION_TONES])[tone]
     strip = mix(root, tipc, smoothstep(0.05, 0.95, t)[..., None]) * lumin[..., None]
     out[Y0:Y1, X0:X1] = strip
     a_out = np.where(fur | keep, alpha, 1.0)
-    a_out[Y0:Y1, X0:X1] = 1.0
+    fray = smoothstep(0.62, 0.97, t)                                    # 0 = solid .. 1 = only the thickest strands
+    # (the root two thirds stay solid; tone 5 is the mane's bulk shell, never frayed -- build_beasts maps it there)
+    keep_solid = (fray <= 0.001) | (tone == NT - 1)
+    a_out[Y0:Y1, X0:X1] = np.where(keep_solid | (fine * 0.85 + 0.25 * clump > 0.2 + 0.5 * fray), 1.0, 0.0)
     a_out = np.where(T.mask, a_out, alpha)
     rgba = np.concatenate([np.clip(out, 0, 1), a_out[..., None]], -1)
     Image.fromarray((rgba * 255 + 0.5).astype(np.uint8), "RGBA").save(work / "lion_base.png")
@@ -577,23 +585,33 @@ def paint_aurochs(work, size=2048, seed=11):
     head_front = SA[geo.group("Head") > 0.5].max()
     width = np.ptp(S @ np.cross([0, 0, 1.0], geo.fwd))
     lowf = fbm(pm, 0.4, 3, seed)
-    coat = mix(C("3b2a1d"), C("1f160f"), smoothstep(-0.2, 0.8, nz)) * (0.85 + 0.3 * lowf)[:, None]
-    # slightly browner, sun-bleached flanks and a darker head and forequarters (a bull's colouring)
+    # (fix-3, 2026-11-30: the old coat, 3b2a1d -> 1f160f with a faint grain, rendered as a flat glossy black
+    # silhouette next to the textured tiger. Now a deep chestnut-brown hide, near-black along the top line and
+    # the forequarters, with hair you can see: long strands lying along the body, curls on the neck and poll.)
+    coat = mix(C("6a4329"), C("2b1b11"), smoothstep(-0.15, 0.85, nz)) * (0.84 + 0.32 * lowf)[:, None]
     fore = smoothstep(0.1, 0.45, (al - SA.min()) / np.ptp(SA))
-    coat = mix(coat, coat * 0.8, fore * 0.5)
+    coat = mix(coat, coat * 0.66, fore * 0.6)
+    q = np.stack([al * k, lat * k, h * k], 1)                    # metres: along / across / up
+    strands = fbm(q * np.array([0.14, 1.0, 1.0]), 0.012, 3, seed + 4)          # strands lie along the body
+    clumps = fbm(q * np.array([0.3, 1.0, 1.0]), 0.05, 2, seed + 5)
+    curls = fbm(q, 0.02, 3, seed + 12)
+    neck = head * 0.6 + smoothstep(0.62, 0.8, body_al := (al - SA.min()) / np.ptp(SA)) * (1 - head)
+    nk = np.clip(neck, 0, 1)
+    hair = strands * (1 - nk) + curls * nk
     grain = fbm(pm * np.array([1, 1, 3.0]), 0.015, 2, seed + 4)
-    col = coat * (0.9 + 0.2 * grain)[:, None]
+    col = coat * (0.7 + 0.42 * hair + 0.16 * (clumps - 0.5))[:, None]
+    col = mix(col, C("7a5234"), smoothstep(-0.35, -0.8, nz) * 0.35 * (1 - legs))            # warmer belly
+    col = mix(col, C("20160f"), np.clip(legs * smoothstep(0.55, 0.3, h * k), 0, 1) * 0.6)    # dark stockings
     # eel stripe along the spine, withers to tail root
-    body_al = (al - SA.min()) / np.ptp(SA)
     stripe = smoothstep(0.035 * width, 0.012 * width, np.abs(lat)) * smoothstep(0.55, 0.85, nz) * (1 - head) * (1 - legs)
     stripe *= smoothstep(0.12, 0.2, body_al) * smoothstep(0.62, 0.52, body_al) * (1 - tail)
     stripe *= 0.55 + 0.4 * fbm(pm, 0.08, 2, seed + 6)
-    col = mix(col, C("8c7253"), np.clip(stripe, 0, 1))
+    col = mix(col, C("a08561"), np.clip(stripe * 1.15, 0, 1))
     # mealy muzzle (around the mouth, under the nose) and a paler forelock between the horns
     muzzle = head * smoothstep(head_front - 0.42, head_front - 0.22, al) * (1 - smoothstep(0.55, 0.9, nz))
     col = mix(col, C("9c9282"), np.clip(muzzle * (0.75 + 0.3 * fbm(pm, 0.03, 2, seed + 8)), 0, 1))
     forelock = head * smoothstep(0.6, 0.9, nz) * smoothstep(head_front - 1.3, head_front - 1.0, al) * smoothstep(head_front - 0.5, head_front - 0.8, al)
-    col = mix(col, C("5b4330"), forelock * 0.7)
+    col = mix(col, C("7d5c3e") * (0.8 + 0.4 * curls)[:, None], forelock * 0.8)
     # regions
     horn = reg == 1
     if horn.any():

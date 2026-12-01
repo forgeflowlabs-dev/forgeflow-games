@@ -82,7 +82,13 @@ KC = {
     "k_iron": {"kind": "metal", "base": 0x7e8186, "dark": 0x26272a, "edge": 0xbcc0c6, "rough": 0.44, "rust": 0x5a2a12},
     "k_iron_dark": {"kind": "metal", "base": 0x5c5f64, "dark": 0x1b1b1d, "edge": 0xa2a6ac, "rough": 0.42, "rust": 0x4e2410},
     # blades: polished steel, grind lines along the blade, darker fuller (PRESENTATION 4.1: 0xc8ccd2, 0.22-0.28)
-    "k_steel": {"kind": "blade", "base": 0xc8ccd2, "dark": 0x50545a, "edge": 0xeef0f3, "rough": 0.25},
+    # (fix-3, 2026-11-30: at rough 0.25 the polished blade mirrored the baked sky; held upright it showed
+    # saturated royal blue in sun and shade alike -- "a painted blue toy", critic -- and a pair of gladii
+    # read one blue, one bronze (sky vs sand). 0.40 is a honed, satin blade: the reflection blurs to the
+    # steel's own grey under any sky. Outside PRESENTATION 4.1's 0.22-0.28 on purpose; named in the report.)
+    # The base is neutral too: a metal's base colour multiplies what it reflects, and 0xc8ccd2 (cool) on top of
+    # the blue sky and the blue-grey shade grade pushed it further to blue; real steel's F0 is near grey.
+    "k_steel": {"kind": "blade", "base": 0xc4c2bd, "dark": 0x55534f, "edge": 0xeeedea, "rough": 0.40},
     "k_steel_dark": {"kind": "blade", "base": 0x9da2a9, "dark": 0x3a3d42, "edge": 0xd8dbe0, "rough": 0.30},
     "k_bronze_blade": {"kind": "blade", "base": 0xc49a5a, "dark": 0x4a2e14, "edge": 0xf0d090, "rough": 0.30},
     # wood: ash shafts / oak practice gear / shield backs (0x7a5a36, rough 0.75)
