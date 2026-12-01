@@ -256,7 +256,8 @@ export class Match {
     const f = new Fighter({
       id: `opp${this._spawnSeq}_${o.armatura}`, name: o.name, team,
       weapon: o.loadout.weapon, shield: o.loadout.shield, armour: o.loadout.armour,
-      hp: base.hp || 100,
+      // round 4 (fourth pass, S10): a ladder card may weigh one opponent (spec.hpMult, as a champion's)
+      hp: Math.round((base.hp || 100) * (spec.hpMult || 1)),
       bulk: base.bulk || 0,
       x: 13 + index * 1.6, z: Math.sin(ang) * 4.5, facing: -Math.PI / 2,
     });

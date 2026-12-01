@@ -201,7 +201,7 @@ export const CHAMPIONS = [
   },
   {
     id: "spiculus", name: "Spiculus", armatura: "thraex", origin: "thracian",
-    rank: "primus", skill: "primus", hpMult: 1.2,
+    rank: "primus", skill: "primus", hpMult: 1.4 /* round 4 (S10): was 1.2; the skilled player won 100% of v5 */,
     title: "Nero's Favourite",
     blurb: "Nero gave him palaces and estates. He fights with the ease of a man with nothing left to prove.",
     attested: "Suetonius records Nero's lavish gifts to him.",
@@ -209,7 +209,7 @@ export const CHAMPIONS = [
   },
   {
     id: "verus", name: "Verus", armatura: "secutor", origin: "roman",
-    rank: "primus", skill: "primus", hpMult: 1.2,
+    rank: "primus", skill: "primus", hpMult: 1.05 /* round 4: 1.2 -> 1.05 (S10 tuning; NOT the cure of the 0-5% — that was the duelist's reach margin, round4_log L2/L3) */,
     title: "Of the Inaugural Games",
     blurb: "Half of the most famous bout ever fought. He does not tire and he does not yield.",
     attested: "Martial, De Spectaculis 29 — the draw with Priscus at Titus's games.",
@@ -218,7 +218,7 @@ export const CHAMPIONS = [
   },
   {
     id: "priscus", name: "Priscus", armatura: "murmillo", origin: "gaul",
-    rank: "champion", skill: "champion", hpMult: 1.25,
+    rank: "champion", skill: "champion", hpMult: 2.0 /* round 4 fourth pass (S10 tuning): was 1.25; the skilled player won 87-88% of c4 at 1.25, 67% at 1.7 */,
     title: "Of the Inaugural Games",
     blurb: "The other half. Titus freed them both rather than choose between them.",
     attested: "Martial, De Spectaculis 29.",
@@ -227,7 +227,7 @@ export const CHAMPIONS = [
   },
   {
     id: "flamma", name: "Flamma", armatura: "secutor", origin: "syrian",
-    rank: "champion", skill: "champion", hpMult: 1.35,
+    rank: "champion", skill: "champion", hpMult: 1.25 /* round 4: 1.35 -> 1.1 (S10 tuning, NOT the cure of the 0-5%: that was the duelist's reach margin, round4_log L2/L3); fourth pass 1.1 -> 1.25: the skilled player won 66-67% of l2 at 1.1, 27% at 1.4 */,
     title: "Who Refused the Rudis",
     blurb: "Thirty-four fights. Twenty-one wins, nine draws, four defeats survived. Offered freedom four times and refused it every time.",
     attested: "Funerary inscription at Lilybaeum, Sicily — the best-documented gladiator career we have.",
@@ -235,7 +235,7 @@ export const CHAMPIONS = [
   },
   {
     id: "commodus", name: "Commodus", armatura: "secutor", origin: "roman",
-    rank: "legend", skill: "legend", hpMult: 1.5,
+    rank: "legend", skill: "legend", hpMult: 1.15 /* round 4: 1.5 -> 1.15 (S10 tuning; NOT the cure of the 0% — that was the duelist's reach margin, round4_log L2/L3) */,
     title: "The Emperor on the Sand",
     blurb: "An emperor who fought in his own arena and was never permitted to lose. The crowd cheers because it must.",
     attested: "Cassius Dio and the Historia Augusta record his arena appearances.",
@@ -393,7 +393,7 @@ export function buildLadder() {
         desc: "A myth staged in sand and blood: a giant in the bull mask, billed as the Minotaur. The crowd knows it is theatre. The blade is not." });
 
   // --- Champion ----------------------------------------------------------
-  add({ id: "c1", rank: "champion", type: "single", name: "Iron Gaul", opponents: [{ armatura: "crupellarius", skill: "champion" }], purse: 600,
+  add({ id: "c1", rank: "champion", type: "single", name: "Iron Gaul", opponents: [{ armatura: "crupellarius", skill: "champion", hpMult: 1.35 /* round 4 fourth pass (S10): the skilled player won 90% at 1.0, 70% at 1.25, 30% at 1.5 */ }], purse: 600,
         desc: "Encased head to foot in iron. You cannot hurt him quickly. Make him carry it." });
   add({ id: "c2", rank: "champion", type: "venatio", name: "The Aurochs", beasts: ["bison"], purse: 620,
         desc: "Germania sent something that does not circle and does not stop." });

@@ -317,7 +317,7 @@ export const ARMATURAE = {
     weapon: "spatha", shield: "none", armour: [],
     // A GIANT: nearly double a murmillo's pool, and bulk that reads in the
     // separation solver. No shield, no armour — pageant theatre, real blade.
-    hp: 195, bulk: 6, style: "pressure",
+    hp: 105 /* round 4 (D7): was 195; fourth pass 140 -> 105 (once the giant could no longer be bound and his kick was followed) ; with the giant's stride, reach, unparryable sweeps and x1.3 blows he needs fewer hit points */, bulk: 6, style: "pressure",
     desc: "The labyrinth's bull, staged for the mob. The mask is theatre; the spatha is not.",
   },
 };
@@ -405,7 +405,12 @@ export const STAMINA = {
   regen: 14,              // per second, naked; mobility() applies the load scaling
   regenDelay: 1.0,        // s without regeneration after any spend or blocked hit
   exhaustedWindup: 1.25,  // wind-ups are this much longer below the exhaustion line
-  whiffRecover: 0.15,     // s added to recovery (and the committed window) by a blow that touches nothing
+  whiffRecover: 0.15,     // s added to recovery (and the chain gap) by a blow that touches nothing
+  // ROUND 4: and this much to the COMMITTED window (cannot guard or step). Spec 4.5 lists "any whiff"
+  // as a guaranteed light; with 0.15 the whiffer covered again 0.40 s after a whiffed light, before
+  // any hand that reacts (0.18 s) and cuts (0.34 s) could arrive: the guarantee existed only on
+  // paper. The recovery itself (so the tempo of a man swinging at the air) is unchanged.
+  whiffCommit: 0.35,
   maxChain: 3,            // consecutive blows before the chain must end
   maxChainDual: 4,        // paired blades get one more
   baseRecover: 1.01,      // the gladius recovery the move table's seconds are written against
@@ -482,9 +487,22 @@ export const MOVE_CLASSES = {
   light:  { id: "light",  slot: "light1", windup: 0.34, active: 0.10, recover: 1.06, range: 1.07, lunge: 0.55, stamina: 10, dmg: 0.80, guardDmg: 8,  commit: 0.25, chainGap: 0.25, chainWindow: 0.55, endsChain: false, react: "flinch", armour: 0.45, feint: 0.50, evadable: false, side: "r2l" },
   light2: { id: "light",  slot: "light2", windup: 0.30, active: 0.10, recover: 1.06, range: 1.07, lunge: 0.55, stamina: 10, dmg: 0.90, guardDmg: 8,  commit: 0.25, chainGap: 0.25, chainWindow: 0.55, endsChain: false, react: "flinch", armour: 0.45, feint: 0.50, evadable: false, side: "l2r" },
   light3: { id: "light3", slot: "light3", windup: 0.42, active: 0.12, recover: 1.10, range: 1.10, lunge: 0.65, stamina: 14, dmg: 1.25, guardDmg: 12, commit: 0.45, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 0.45, feint: 0.50, evadable: false, side: "l2r" },
-  thrust: { id: "thrust", slot: "thrust", windup: 0.40, active: 0.10, recover: 0.95, range: 1.22, lunge: 0.90, stamina: 16, dmg: 1.00, guardDmg: 10, commit: 0.40, chainGap: 0,    endsChain: true,  react: "flinch", armour: 0.45, feint: 0.50, evadable: true,  side: "straight", arc: 0.30 },
+  // ROUND 4 (D6): the thrust is THE STOP-HIT — the long, fast point that beats a wind-up at range:
+  // it interrupts a wind-up at any point before the blow's own commit (stopHit), and it is the
+  // low-damage blow (0.80; was 1.00).
+  thrust: { id: "thrust", slot: "thrust", windup: 0.40, active: 0.10, recover: 0.95, range: 1.22, lunge: 0.90, stamina: 16, dmg: 0.80, guardDmg: 10, commit: 0.40, chainGap: 0,    endsChain: true,  react: "flinch", armour: 0.45, feint: 0.50, evadable: true,  side: "straight", arc: 0.30, stopHit: true },
   heavy:  { id: "heavy",  slot: "heavy",  windup: 0.75, active: 0.14, recover: 1.05, range: 1.11, lunge: 0.95, stamina: 22, dmg: 1.60, guardDmg: 26, commit: 0.60, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 0.50, feint: 0.60, evadable: true,  side: "overhead", arc: 0.45 },
-  kick:   { id: "kick",   slot: "kick",   windup: 0.30, active: 0.08, recover: 0.70, range: null, rangeFixed: 1.20, lunge: 0.45, staminaFlat: 10, dmgFlat: 4, guardDmg: 0, commit: 0.35, chainGap: 0, endsChain: true, react: "flinch", armour: 0, feint: 0.50, evadable: true, unblockable: true, side: "straight", arc: 0.60 },
+  // ROUND 4 (D6): the kick OPENS A HELD GUARD FOR A GUARANTEED LIGHT — so it no longer ends the
+  // chain: the cut that follows it may start 0.12 s into its recovery (chainGap), inside the
+  // kicked man's 0.7 s reel. Against a man who is not guarding it touches nothing (a whiff; a
+  // polearm's butt-strike is the exception, see combat.js).
+  kick:   { id: "kick",   slot: "kick",   windup: 0.30, active: 0.08, recover: 0.70, range: null, rangeFixed: 1.20, lunge: 0.45, staminaFlat: 10, dmgFlat: 4, guardDmg: 0, commit: 0.12, chainGap: 0.12, chainWindow: 0.55, endsChain: false, react: "flinch", armour: 0, feint: 0.50, evadable: true, unblockable: true, side: "straight", arc: 0.60 },
+  // ROUND 4 (D7; spec 5.4 minotaur "a jump attack from 4-6 m with a 0.9 s tell ... side-step the
+  // jump"): the giant's gap-closer. Only the minotaur throws it (cmd.jump, AI-only). It cannot be
+  // parried (his sweeps cannot), a guard that meets it is beaten down like a heavy's, and only a
+  // SIDE-step begun in its last 0.25 s clears it (a step back is landed on). No clip slot in
+  // moves.js yet: the view plays the Great Sword pack's "jump attack" (notes for the view lane).
+  jump:   { id: "jump",   slot: "heavy",  windup: 0.90, active: 0.16, recover: 1.40, range: 1.11, lunge: 3.00, stamina: 22, dmg: 1.40, guardDmg: 26, commit: 0.90, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 1.0, feint: 0, evadable: true, side: "overhead", arc: 0.70 },
   riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.60, stamina: 6,  dmg: 1.30, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
   // A beast does not fence. Its charge keeps the older pursuit lunge in
   // combat.js and none of the chain rules; W13 owns beasts.
@@ -504,6 +522,9 @@ export const DUEL = {
   // is ~6-7 clean hits on an unarmoured man and put the lengths in the bands,
   // but heavies on a naked starter kit then took 59% of a man in 3 s (spec 4.7
   // caps it at 35%): 0.62 with the heavy at x1.6 (spec x1.8), log D8.
+  // round 4 (S13) had raised it 0.62 -> 0.74 for fight length; FOURTH PASS: back to 0.62 — at 0.74 ONE
+  // heavy on a bare head took 43-55% of an unhelmeted man (gladius 26 x 0.74 x 1.6 x 1.4 = 43 of a
+  // dimachaerus's 92): the burst was the blow itself, not a chain (tools/rig/r4_burst.mjs)
   damageScale: 0.62,
   headCrit: 1.4,              // 2.1 for a man's blow on a beast (ZONES)
   backstab: 1.5, flank: 1.25,
@@ -513,29 +534,81 @@ export const DUEL = {
   shieldGuardCut: 0.35,       // guard damage x (1 - 0.35 x stability) with a shield
   bareGuardMult: 1.5,         // x 1.5 on a bare weapon ...
   bareLeak: 0.25,             // ... where a thrust or heavy also lets 25% of its damage through
-  parryWindow: 0.19,          // guard pressed no more than this before the impact
+  // ROUND 4 (D1): THE PARRY IS A READ, NOT A REACTION. At 0.19 s any guard that reacted in time
+  // to a 0.34 s light was a parry; now only a press in the last 0.12 s before the impact is
+  // (the guard key must still have been up for the re-arm before it). A guard raised earlier is
+  // a plain block and pays the move's guard price (spec 4.5).
+  parryWindow: 0.10,          // fourth pass: 0.12 -> 0.10 (the decision's 0.10-0.14; a 400 ms reaction press still landed in 0.12)
   parryRearm: 0.35,           // ... and the key had been up this long before that press
   missedParryTap: 0.30,       // pressed and released inside this, nothing arrived: costs ...
   missedParryCost: 6,
   parryReel: 0.70, parryReelHeavy: 1.00,
   riposteWindow: 0.90,
   reelGuardBreak: 1.00, reelKicked: 0.70, kickNoGuard: 1.00, reelHeavySpent: 0.90,
+  kickedStumble: 0.30,        // m a kicked-open man stumbles back (round 4: inside the follow-up cut's reach)
+  // ROUND 4 (D6): THE HEAVY BREAKS A HELD GUARD. A heavy that meets a raised guard (not a parry)
+  // beats it down: the man staggers heavyGuardStagger s, cannot raise it again for
+  // heavyGuardNoGuard s, and heavyGuardLeak of the blow comes through the guard.
+  heavyGuardStagger: 0.60, heavyGuardNoGuard: 1.10, heavyGuardLeak: 0.35,
+  // ROUND 4 (D5): after a stagger or a reel ends he cannot be STAGGERED again for this long (a
+  // third light or a heavy flinches him instead): one follow-up, never a lock.
+  staggerImmunity: 0.80,
+  // ROUND 4 (D4a): a quick-step clears a thrust, heavy or kick only when it starts in the LAST
+  // stepReadWindow s of its wind-up (a read); an earlier step is tracked: a thrust or heavy turns
+  // with its man until trackUntil s before its release, then its line is locked.
+  stepReadWindow: 0.25, trackUntil: 0.15,
+  // ROUND 4 (D4c): A LEVELLED SPEAR STOPS A MAN WHO WALKS ONTO IT. A polearm thrust that lands
+  // on a man closing on the spearman (>= impaleClosing m/s toward him) staggers him impaleStagger s
+  // and drives him impalePush m back.
+  impaleClosing: 0.5, impaleStagger: 0.70, impalePush: 0.8,   // fourth pass: stagger 0.45 -> 0.70 (it must outlast the jab's own recovery, or the walker is inside before the point is back)
+  // ROUND 4 (fourth pass, D4c): THE LEVELLED POINT (combat.js). A polearm thrust from guard at a man
+  // walking onto it, already within its strike range + levelledSlack m, winds up x levelledJab
+  // (trident 0.74 -> 0.33 s; hasta 0.60 -> 0.27 s) with a lunge of at most levelledLunge m.
+  // ... and comes back levelledRecover x as quick (a poke from guard, not a full thrust): the point
+  // is back in line for the next man who walks onto it
+  levelledJab: 0.45, levelledSlack: 0.25, levelledLunge: 0.30, levelledRecover: 0.55, levelledStamina: 0.6,
+  // ROUND 4 (D1b): a DELAYED BLOW (the AI's, by rank) holds its wind-up at holdAt of the way
+  // through for the extra seconds the brain asked (0.10-0.25 s); the 'swing_hold' event and the
+  // wind-up the telegraph shows carry it from the moment it starts.
+  // 0.30: the stop must show before a reading hand commits (a good player presses ~0.18 s before
+  // the impact and sees ~0.06 s late), so it beats the reflex and the early press, not the read
+  holdAt: 0.30,
+  // ROUND 4 (D8a): the rank's telegraph lengthens an AI blow's wind-up by (multiplier - 1) x it, at
+  // most this many seconds (a trident poke at gregarius x1.75 was 1.29 s)
+  telegraphMax: 0.25,
   reelImmunity: 0.80,         // after any reel he cannot be reeled again for this long
   reelStumble: 1.0,           // m driven back over a reel
   flinch: 0.25, flinchGuardAfter: 0.15,
   kickPush: 0.8,              // m an unguarded man is driven back by a kick
   stepStamina: 18, stepStaminaRepeat: 26, stepRepeatWindow: 1.0,
   stepIFrames: 0.12,          // against lights a step has only this much invulnerability
-  overcommit: 0.35,           // s an evaded thrust / heavy / kick adds to the attacker's recovery
+  // ROUND 4: 0.5 (was 0.35): the read side-step must buy a real punish (spec 4.5 "side-stepped heavy: a heavy")
+  overcommit: 0.50,           // s an evaded thrust / heavy / kick adds to the attacker's recovery
   feintLock: 0.20,            // s after a feint before the next attack
-  heavyHold: 10 / 60,         // a press still held this long into a light's wind-up becomes the heavy
+  // ROUND 4 (D8d): 220 ms (was 160): a beginner's ordinary 70-200 ms click stays a light.
+  heavyHold: 0.22,            // a press still held this long into a light's wind-up becomes the heavy
   // The three-second cap as a rule (spec 4.7; combat.js _applyDuelHit): past
   // burstSoft of his health lost in burstWindow s a blow lands at burstShare,
   // and nothing takes him past burstCap in that window.
-  burstWindow: 3.0, burstSoft: 0.22, burstShare: 0.5, burstCap: 0.34,
+  // ROUND 4 (D5): the bursts are cured at their cause (flinch never blocks the guard, stagger
+  // immunity, rank-scaled presses); this is only the LAST RESORT, event 'ridden': a blow that
+  // would take a man past burstCap of his health inside burstWindow s is cut to that cap.
+  burstWindow: 3.0, burstCap: 0.42,
   // spec 5.4 crupellarius: spent, he stands helpless this long; again only
   // once he has breathed back to ironRearm of his pool (combat.js).
   ironSpent: 2.5, ironRearm: 0.6,
+  // spec 5.4 minotaur (round 4, D7): his sweeps cannot be parried; a guard that meets one pays the
+  // heavy's guard price, is driven back this far and lets this share of the blow through.
+  sweepPush: 1.2, sweepChip: 0.25,
+  // ... and he is a giant: his blows stride this much further (a man walking back out of a
+  // sweep's wind-up is still caught; only the quick-step back clears it; round 4, D7)
+  giantStride: 2.2, giantReach: 1.2,
+  // ... and slow to come back from a blow (spec 5.4 "punish every recovery"): his recoveries and
+  // their committed windows x giantRecover
+  giantRecover: 1.4, giantDamage: 1.3,
+  // round 4 (S11): does a BEAST put a man into guard stance (1.5-1.9 m/s) inside 5 m? The duel's
+  // footwork (spec 4.2) is written for men; W13 owns beasts. See round4_log.md S11.
+  beastStance: true,
   hitStop: { light: 0.06, light3: 0.085, thrust: 0.085, heavy: 0.12, riposte: 0.085, kick: 0.06, parry: 0.09, kill: 0.14 },
 };
 
@@ -561,6 +634,7 @@ export function resolveMove(weapon, dir, chainPos = 1, isBeast = false, opts = n
   if (isBeast) return MOVE_CLASSES.beast;
   const o = opts || {};
   if (o.kick) return MOVE_CLASSES.kick;
+  if (o.jump) return MOVE_CLASSES.jump;
   if (o.heavy) return MOVE_CLASSES.heavy;
   const pole = weapon && (weapon.kind === "polearm" || weapon.kind === "lance");
   if (o.riposte) return MOVE_CLASSES.riposte;

@@ -34,7 +34,13 @@ function logEvent(C, e) {
     case "interrupt": lines.push(`${T}   ${short(e.attacker)} interrupts ${short(e.target)}`); break;
     case "death": lines.push(`${T} DEATH ${short(e.id)} by ${short(e.by)}`); break;
     case "parry_miss": lines.push(`${T}   ${short(e.id)} missed parry tap`); break;
-    case "refused": break;
+    case "refused": lines.push(`${T}   ${short(e.id)} REFUSED`); break;
+    case "net_throw": lines.push(`${T} ${short(e.id)} NET CAST`); break;
+    case "net_hit": lines.push(`${T}   NET catches ${short(e.target)}`); break;
+    case "net_miss": lines.push(`${T}   net misses`); break;
+    case "swing_hold": lines.push(`${T}   ${short(e.id)} holds the blow +${(+e.extra).toFixed(2)}`); break;
+    case "ridden": lines.push(`${T}   (ridden ${e.full} -> ${e.took})`); break;
+    case "kick_whiff": lines.push(`${T}   kick whiffs (${short(e.attacker)})`); break;
     default: break;
   }
 }
@@ -66,18 +72,9 @@ if (arg("ai")) {
   const sets = { duel: await import(pathToFileURL(path.join(HERE, "personas.mjs")).href) };
   let persona;
   if (arg("cheap")) {
-    // reuse sim_targets' scripts by importing it would start workers; a copy of the three used most
-    const kind = arg("cheap");
-    persona = { observe() {}, decide(obs, pad) {
-      const p = obs.self; let f = null, d = 1e9;
-      for (const x of obs.foes) { const dd = Math.hypot(x.x - p.x, x.z - p.z); if (dd < d) { d = dd; f = x; } }
-      if (!f) return;
-      const wx = (f.x - p.x) / d, wz = (f.z - p.z) / d, c = Math.cos(obs.lookYaw), s = Math.sin(obs.lookYaw);
-      const st = (x, z) => { const mx = -(c * x - s * z) * (obs.invertStrafe ? -1 : 1), mz = s * x + c * z; pad.hold("KeyD", mx > 0.38); pad.hold("KeyA", mx < -0.38); pad.hold("KeyW", mz > 0.38); pad.hold("KeyS", mz < -0.38); };
-      if (kind === "inclick") { st(wx, wz); if (d < 2 && p.canAttack()) pad.tap("KeyJ"); }
-      if (kind === "heavyspam") { st(wx, wz); if (d < 2 && p.canAttack()) pad.tap("KeyK"); }
-      if (kind === "backclick") { st(-wx, -wz); if (d < 2 && p.canAttack()) pad.tap("KeyJ"); }
-    } };
+    // round 4: the ruler's standing set of 28 cheap scripts
+    const CP = await import(pathToFileURL(path.join(HERE, "cheap_players.mjs")).href);
+    persona = CP.makeCheap(arg("cheap"), seed, sets.duel);
   } else persona = sets.duel.makePersona(arg("persona", "duelist"), { seed, rules: arg("rules", "duel"), no: arg("no") ? arg("no").split(",") : [] });
   persona.intents = persona.intents || new Map(); persona.notes = persona.notes || [];
   // wrap: log events through a Combat prototype hook for this run only
@@ -92,7 +89,7 @@ if (arg("ai")) {
     if (p && foes.length && this.time >= next) { const f = foes.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b)); state(this, p, f); next += every; }
     return r;
   };
-  const r = H.runPersonaBout(M, persona, arg("bout", "v1"), seed);
+  const r = H.runPersonaBout(M, persona, arg("bout", "v1"), seed, { kit: arg("kit", "ladder") });
   M.Combat.prototype.emit = origEmit; M.Combat.prototype.update = origUpd;
   lines.push(`END ${JSON.stringify({ won: r.won, end: r.end, fightS: r.fightS, hitsP: r.hitsP, hitsA: r.hitsA, exchanges: r.exchanges, firstHit: r.firstHit, verbs: r.mainVerbs })}`);
   if (persona.notes.length && arg("notes")) for (const n of persona.notes.slice(0, 80)) lines.push(`  note ${(n.t / 1000).toFixed(2)} ${n.msg}`);

@@ -1,6 +1,6 @@
 // cheap_players — the ruler's STANDING set of cheap one-button strategies (target mode).
 //
-// Twenty scripts, keys only, played through sim_harness.runPersonaBout (keys ->
+// Thirty-seven scripts (10 original + 10 + 8 + 9 from the three checkers), keys only, played through sim_harness.runPersonaBout (keys ->
 // the root's Input -> the boot.js attack buffer -> Match). Nothing reads or writes
 // fighter state except to SEE it: the foe through what the screen shows, own
 // state live (a player knows his own hands).
@@ -15,11 +15,21 @@
 
 export const CHEAP_ORIGINAL = ["inclick", "heavyspam", "punisher", "backclick", "bladestand", "guardwalk", "circle", "stepcd", "back", "stand"];
 export const CHEAP_XCHK = ["kickheavy", "parryfish", "stepcancel", "maxheavy", "kickspam", "guardgrapple", "runrecover", "lightmash", "holdheavy", "slownovice"];
-export const CHEAP_ALL = [...CHEAP_ORIGINAL, ...CHEAP_XCHK];
+// ROUND 4 (2026-12-01): the second checker's eight (tools/rig/xchk2_cheap.mjs makeX), moved here
+// verbatim so they stand in the ruler too. reflexparry is the D1 gate's "reflex parry" player.
+export const CHEAP_XCHK2 = ["maxthrust", "kickthrust", "stepinheavy", "reflexparry", "feintbait", "blockchain", "sideanswer", "hitrun"];
+// ROUND 4, fourth pass (2026-12-01): the third checker's nine (tools/rig/xchk3_cheap.mjs makeX3),
+// moved here verbatim (helpers renamed steer3/stopMove3): 200 ms = perception + motor N(120, 60) ms.
+export const CHEAP_XCHK3 = ["delayparry", "guardmash", "kickloop", "backstepper", "stophit", "restkite", "turtlekick", "heavyreel", "nethover"];
+export const CHEAP_ALL = [...CHEAP_ORIGINAL, ...CHEAP_XCHK, ...CHEAP_XCHK2, ...CHEAP_XCHK3];
 /** Scripts that attack (T2: each must finish the tutorial by a real finish). */
-export const CHEAP_ATTACKS = new Set(["inclick", "heavyspam", "punisher", "backclick", "bladestand", "circle", "stepcd", ...CHEAP_XCHK]);
+export const CHEAP_ATTACKS = new Set(["inclick", "heavyspam", "punisher", "backclick", "bladestand", "circle", "stepcd", ...CHEAP_XCHK, ...CHEAP_XCHK2, ...CHEAP_XCHK3]);
+/** The reflex-parry players (D1 gate: no more than the duelist + 10 points, never on the clock). */
+// (round 4, fourth pass: + delayparry, the fixed-rhythm guard 300 ms after a seen swing; + guardmash)
+export const CHEAP_REFLEX = new Set(["reflexparry", "parryfish", "delayparry", "guardmash"]);
 /** Scripts whose plan includes running away (T6: no referee win by retreating). */
-export const CHEAP_RETREATERS = new Set(["back", "backclick", "runrecover"]);
+// (round 4, fourth pass: + the hoverers and back-steppers of the third checker)
+export const CHEAP_RETREATERS = new Set(["back", "backclick", "runrecover", "backstepper", "restkite", "nethover"]);
 
 function steer(pad, wx, wz, lookYaw, inv) {
   const c = Math.cos(lookYaw), s = Math.sin(lookYaw);
@@ -78,15 +88,20 @@ function original(kind) {
 }
 
 // --- the checker's ten (tools/rig/xchk_cheap.mjs makeStrat, verbatim) -------------
+// ROUND 4 (D1d): their 200 ms reaction now carries the persona motor jitter: they
+// perceive 200 - MOTOR_MS ms late and every key operation is carried out MOTOR_MS +
+// N(0, 60) ms after the decision (personas.mjs jitterPad, seeded). Stated in the ruler output.
 function xchk(kind, seed, personasMod) {
   const snaps = []; const evs = [];
-  const DELAY = 200;
+  const DELAY = 200 - personasMod.MOTOR_MS;
+  let jp = null;
   const S = { t: 0, lastE: false, holdUntil: {}, phase: 0, pendingK: -1, mode: "in", lastJ: -1e9, guardCycle: 0, ripUntil: -1 };
   let novice = null;
   if (kind === "slownovice") novice = personasMod.makePersona("novice", { seed, rules: "duel" });
   return {
     intents: new Map(), notes: [],
     observe(obs) {
+      if (jp) jp.flush(obs.now);
       if (novice) { novice.observe(obs); return; }
       let f = null, d = 1e9;
       for (const x of obs.foes) { if (!x.alive) continue; const dd = Math.hypot(x.x - obs.self.x, x.z - obs.self.z); if (dd < d) { d = dd; f = x; } }
@@ -94,17 +109,23 @@ function xchk(kind, seed, personasMod) {
       while (snaps.length > 2 && snaps[1].at < obs.now - 1500) snaps.shift();
       for (const e of obs.events || []) evs.push({ at: obs.now, e });
     },
-    decide(obs, pad) {
+    decide(obs, realPad) {
       const now = obs.now;
-      for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
-      const holdFor = (k, ms) => { pad.hold(k, true); S.holdUntil[k] = now + ms; };
       if (novice) {
+        const pad = realPad;
+        for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
+        const holdFor = (k, ms) => { pad.hold(k, true); S.holdUntil[k] = now + ms; };
         // the novice persona unchanged, but every tap of J is a 200 ms press (a slow clicker)
         const proxy = { ...pad, tap: (code) => { if (code === "KeyJ") holdFor("KeyJ", 200); else pad.tap(code); }, hold: pad.hold, releaseAll: pad.releaseAll };
         novice.intents = this.intents; novice.notes = this.notes;
         novice.decide(obs, proxy);
         return;
       }
+      if (!jp) jp = personasMod.jitterPad(realPad, seed * 7 + 3);
+      jp.begin(now);
+      const pad = jp;
+      for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
+      const holdFor = (k, ms) => { pad.hold(k, true); S.holdUntil[k] = now + ms; };
       const p = obs.self;
       let pf = null; for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].at <= now - DELAY) { pf = snaps[i]; break; }
       const seen = []; while (evs.length && evs[0].at <= now - DELAY) seen.push(evs.shift().e);
@@ -186,7 +207,265 @@ function xchk(kind, seed, personasMod) {
   };
 }
 
+
+// --- the second checker's eight (tools/rig/xchk2_cheap.mjs makeX, verbatim; round 4) ---
+// Same perception and the same motor jitter as the ten above.
+function xchk2(kind, seed, personasMod) {
+  const snaps = []; const evs = [];
+  const DELAY = 200 - personasMod.MOTOR_MS;
+  const S = { phase: 0, t: 0, holdUntil: {}, seenSwing: null, lastSwingId: null, blockedAt: -1e9, chainLeft: 0, lastJ: -1e9 };
+  let jp = null;
+  return {
+    intents: new Map(), notes: [],
+    observe(obs) {
+      if (jp) jp.flush(obs.now);
+      let f = null, d = 1e9;
+      for (const x of obs.foes) { if (!x.alive) continue; const dd = Math.hypot(x.x - obs.self.x, x.z - obs.self.z); if (dd < d) { d = dd; f = x; } }
+      if (f) snaps.push({ at: obs.now, id: f.id, x: f.x, z: f.z, phase: f.phase, blocking: !!f.blocking, move: f._move ? f._move.id : null });
+      while (snaps.length > 2 && snaps[1].at < obs.now - 1500) snaps.shift();
+      for (const e of obs.events || []) evs.push({ at: obs.now, e });
+    },
+    decide(obs, realPad) {
+      const now = obs.now;
+      if (!jp) jp = personasMod.jitterPad(realPad, seed * 11 + 5);
+      jp.begin(now);
+      const pad = jp;
+      for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
+      const holdFor = (k, ms) => { pad.hold(k, true); S.holdUntil[k] = now + ms; };
+      const p = obs.self;
+      let pf = null; for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].at <= now - DELAY) { pf = snaps[i]; break; }
+      const seen = []; while (evs.length && evs[0].at <= now - DELAY) seen.push(evs.shift().e);
+      if (!pf) { stopMove(pad); return; }
+      const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
+      const wx = (pf.x - p.x) / (pd || 1), wz = (pf.z - p.z) / (pd || 1);
+      const st = (x, z) => steer(pad, x, z, obs.lookYaw, obs.invertStrafe);
+      const reach = p.weapon ? p.weapon.reach : 1.35;
+      const can = p.canAttack();
+      const busyFoe = pf.phase === "windup" || pf.phase === "active";
+      const openFoe = pf.phase === "recover" || pf.phase === "stagger";
+      for (const e of seen) {
+        if (e.type === "block" && e.target === p.id) S.blockedAt = now;
+        if (e.type === "swing" && e.id !== p.id) S.seenSwing = { at: now, id: e.swingId ?? e.sid ?? `${e.id}:${now}` };
+      }
+      switch (kind) {
+        case "maxthrust": {            // hold the thrust's threat ring; W+J thrust from there; back-pedal out
+          const ring = reach * 1.22 * 0.92 + 0.9 - 0.1;
+          if (S.phase === 1) { st(-wx, -wz); if (now - S.t > 700) S.phase = 0; break; }
+          if (pd > ring + 0.2) st(wx, wz);
+          else if (pd < ring - 0.4) st(-wx, -wz);
+          else stopMove(pad);
+          if (can && pd <= ring + 0.1 && p.stamina > 20) { st(wx, wz); pad.tap("KeyJ"); S.phase = 1; S.t = now; }
+          break;
+        }
+        case "kickthrust": {           // walk in, kick, then the thrust at once (W+J) into the reel; loop
+          if (S.phase === 0) { if (pd > 1.45) { st(wx, wz); break; } stopMove(pad); if (can) { pad.tap("KeyE"); S.phase = 1; S.t = now; } break; }
+          if (S.phase === 1) { if (can && now - S.t > 120) { st(wx, wz); pad.tap("KeyJ"); S.phase = 2; S.t = now; } else if (now - S.t > 1200) S.phase = 0; break; }
+          if (now - S.t > 500) S.phase = 0;
+          break;
+        }
+        case "stepinheavy": {          // from ~3 m: quick-step IN (W+Space), then K at once
+          if (S.phase === 0) {
+            if (pd > 3.2) { st(wx, wz); break; }
+            if (pd < 2.4) { st(-wx, -wz); break; }
+            stopMove(pad);
+            if (can && p.stamina > 45) { st(wx, wz); pad.tap("Space"); S.phase = 1; S.t = now; }
+            break;
+          }
+          if (S.phase === 1) { if (now - S.t > 200) { stopMove(pad); pad.tap("KeyK"); S.phase = 2; S.t = now; } break; }
+          if (now - S.t > 1800) S.phase = 0; else st(-wx, -wz);
+          break;
+        }
+        case "reflexparry": {          // hold 2.2 m; on a seen wind-up, press and hold guard 280 ms; J on any opening
+          if (S.seenSwing && S.seenSwing.id !== S.lastSwingId) { S.lastSwingId = S.seenSwing.id; if (!(S.holdUntil.ShiftLeft >= 0)) holdFor("ShiftLeft", 280); }
+          if (openFoe && can && pd < 2.1) { pad.hold("ShiftLeft", false); S.holdUntil.ShiftLeft = -1; st(wx, wz); pad.tap("KeyJ"); break; }
+          if (pd > 2.4) st(wx, wz); else if (pd < 1.9) st(-wx, -wz); else stopMove(pad);
+          break;
+        }
+        case "feintbait": {            // K, cancel it with guard at 250 ms (inside the 60% commit), then J at once
+          if (pd > 1.9) { st(wx, wz); break; }
+          stopMove(pad);
+          if (S.phase === 0 && can && p.stamina > 30) { pad.tap("KeyK"); S.phase = 1; S.t = now; break; }
+          if (S.phase === 1 && now - S.t >= 250) { pad.tap("ShiftLeft"); S.phase = 2; S.t = now; break; }
+          if (S.phase === 2 && now - S.t >= 220) { if (can) { st(wx, wz); pad.tap("KeyJ"); S.phase = 3; S.t = now; } else if (now - S.t > 900) S.phase = 0; break; }
+          if (S.phase === 3 && now - S.t > 900) S.phase = 0;
+          break;
+        }
+        case "blockchain": {           // guard held always at 1.8 m; after a block ON HIM, drop it and fire J J J (timed presses)
+          if (S.chainLeft > 0) {
+            pad.hold("ShiftLeft", false);
+            if (now - S.lastJ > 380) { pad.tap("KeyJ"); S.lastJ = now; S.chainLeft--; }
+            break;
+          }
+          if (now - S.lastJ < 1400 && S.lastJ > 0) { pad.hold("ShiftLeft", true); break; }
+          pad.hold("ShiftLeft", true);
+          if (pd > 1.9) st(wx, wz); else stopMove(pad);
+          if (now - S.blockedAt < 250 && pd < 2.1) { S.chainLeft = 3; S.blockedAt = -1e9; }
+          break;
+        }
+        case "sideanswer": {           // hold 2.3 m; on a seen wind-up side-step (A/D + Space); then W+J on his recovery
+          if (S.seenSwing && S.seenSwing.id !== S.lastSwingId) {
+            S.lastSwingId = S.seenSwing.id;
+            if (p.canAct && p.canAct() && p.stamina >= 22) { st(-wz, wx); pad.tap("Space"); S.phase = 1; S.t = now; break; }
+          }
+          if (openFoe && can && pd < 2.4) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (S.phase === 1 && now - S.t < 400) break;
+          S.phase = 0;
+          if (pd > 2.5) st(wx, wz); else if (pd < 2.0) st(-wx, -wz); else stopMove(pad);
+          break;
+        }
+        case "hitrun": {               // step in to 1.8 m, one light (no move key held), then a neutral back-step at once
+          if (S.phase === 0) {
+            if (pd > 1.8) { st(wx, wz); break; }
+            stopMove(pad);
+            if (can && p.stamina > 30) { pad.tap("KeyJ"); S.phase = 1; S.t = now; }
+            break;
+          }
+          if (S.phase === 1) { if (now - S.t > 450) { stopMove(pad); pad.tap("Space"); S.phase = 2; S.t = now; } break; }
+          if (now - S.t > 1200) S.phase = 0; else st(-wx, -wz);
+          break;
+        }
+        default: throw new Error(kind);
+      }
+    },
+  };
+}
+
+// --- the third checker's nine (tools/rig/xchk3_cheap.mjs makeX3, verbatim; round 4 fourth pass) ---
+function steer3(pad, wx, wz, lookYaw, inv) {
+  const c = Math.cos(lookYaw), s = Math.sin(lookYaw);
+  const mx = -(c * wx - s * wz) * (inv ? -1 : 1), mz = s * wx + c * wz;
+  pad.hold("KeyD", mx > 0.38); pad.hold("KeyA", mx < -0.38);
+  pad.hold("KeyW", mz > 0.38); pad.hold("KeyS", mz < -0.38);
+}
+const stopMove3 = (pad) => { for (const k of ["KeyW", "KeyA", "KeyS", "KeyD"]) pad.hold(k, false); };
+
+function xchk3(kind, seed, P) {
+  const snaps = [], evs = [];
+  const DELAY = 200 - P.MOTOR_MS;
+  const S = { phase: 0, t: 0, holdUntil: {}, lastSwingId: null, swingAt: -1e9, swingWU: 0, ripUntil: -1, lastG: -1e9, mode: "in", lastE: false, lastJ: -1e9, stepAt: -1e9 };
+  let jp = null;
+  return {
+    intents: new Map(), notes: [],
+    observe(obs) {
+      if (jp) jp.flush(obs.now);
+      let f = null, d = 1e9;
+      for (const x of obs.foes) { if (!x.alive) continue; const dd = Math.hypot(x.x - obs.self.x, x.z - obs.self.z); if (dd < d) { d = dd; f = x; } }
+      if (f) snaps.push({ at: obs.now, id: f.id, x: f.x, z: f.z, phase: f.phase, blocking: !!f.blocking, move: f._move ? f._move.id : null, wu: f.phase === "windup" ? obs.windupOf(f) : null, beast: !!f.isBeast, reach: f.isBeast && f.beast ? f.beast.reach : (f.weapon ? f.weapon.reach : 1.4), arch: f.armaturaId || null });
+      while (snaps.length > 2 && snaps[1].at < obs.now - 1500) snaps.shift();
+      for (const e of obs.events || []) evs.push({ at: obs.now, e });
+    },
+    decide(obs, realPad) {
+      const now = obs.now;
+      if (!jp) jp = P.jitterPad(realPad, seed * 17 + 9);
+      jp.begin(now);
+      const pad = jp;
+      for (const [k, until] of Object.entries(S.holdUntil)) if (until >= 0 && now >= until) { pad.hold(k, false); S.holdUntil[k] = -1; }
+      const holdFor = (k, ms) => { pad.hold(k, true); S.holdUntil[k] = now + ms; };
+      const p = obs.self;
+      let pf = null; for (let i = snaps.length - 1; i >= 0; i--) if (snaps[i].at <= now - DELAY) { pf = snaps[i]; break; }
+      const seen = []; while (evs.length && evs[0].at <= now - DELAY) seen.push(evs.shift().e);
+      if (!pf) { stopMove3(pad); return; }
+      const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
+      const wx = (pf.x - p.x) / (pd || 1), wz = (pf.z - p.z) / (pd || 1);
+      const st = (x, z) => steer3(pad, x, z, obs.lookYaw, obs.invertStrafe);
+      const can = p.canAttack();
+      const busyFoe = pf.phase === "windup" || pf.phase === "active";
+      const openFoe = pf.phase === "recover" || pf.phase === "stagger";
+      let newSwing = false;
+      for (const e of seen) {
+        if (e.type === "parry" && e.target === p.id) S.ripUntil = now + 500;
+        if (e.type === "swing" && e.id !== p.id && e.id === pf.id) { S.swingAt = now; S.swingWU = e.windupT || pf.wu || 0.5; newSwing = true; }
+      }
+      switch (kind) {
+        // 1. a learned fixed rhythm: guard 300 ms after a seen swing begins (no read of the wind-up), riposte
+        case "delayparry": {
+          if (now < S.ripUntil && can) { pad.hold("ShiftLeft", false); S.holdUntil.ShiftLeft = -1; stopMove3(pad); pad.tap("KeyJ"); S.ripUntil = -1; break; }
+          if (newSwing) S.phase = 1;
+          if (S.phase === 1 && now - S.swingAt >= 300 - 200) { holdFor("ShiftLeft", 300); S.phase = 0; }
+          if (openFoe && can && pd < 2.0) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (pd > 2.1) st(wx, wz); else if (pd < 1.7) st(-wx, -wz); else stopMove3(pad);
+          break;
+        }
+        // 2. guard mashing: tap the guard every ~150 ms forever at measure; riposte any parry; J on openings
+        case "guardmash": {
+          if (now < S.ripUntil && can) { stopMove3(pad); pad.tap("KeyJ"); S.ripUntil = -1; break; }
+          if (openFoe && can && pd < 2.0) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (now - S.lastG >= 150) { pad.tap("ShiftLeft", 90); S.lastG = now; }
+          if (pd > 2.0) st(wx, wz); else if (pd < 1.6) st(-wx, -wz); else stopMove3(pad);
+          break;
+        }
+        // 3. kick loop: walk in, E, J, E, J ... never guard
+        case "kickloop": {
+          if (pd > 1.4) { st(wx, wz); break; }
+          stopMove3(pad);
+          if (can && now - S.lastJ > 150) { pad.tap(S.lastE ? "KeyJ" : "KeyE"); S.lastE = !S.lastE; S.lastJ = now; }
+          break;
+        }
+        // 4. back-step loop: hold just outside his reach; on any seen swing, S + Space; on his recovery W+J
+        case "backstepper": {
+          if (newSwing && p.canAct && p.canAct() && p.stamina >= 22 && pd < pf.reach + 1.4) { st(-wx, -wz); pad.tap("Space"); S.stepAt = now; break; }
+          if (now - S.stepAt < 350) break;
+          if (openFoe && can && pd < 2.6) { st(wx, wz); pad.tap("KeyJ"); break; }
+          const ring = pf.reach + 0.7;
+          if (pd > ring + 0.3) st(wx, wz); else if (pd < ring - 0.2) st(-wx, -wz); else st(-wz, wx);
+          break;
+        }
+        // 5. stop-hit spam: hold 2.2 m, W+J (thrust) the moment a wind-up is seen; J on openings
+        case "stophit": {
+          if ((busyFoe || newSwing) && can && pd < 2.6) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (openFoe && can && pd < 2.4) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (pd > 2.4) st(wx, wz); else if (pd < 2.0) st(-wx, -wz); else stopMove3(pad);
+          break;
+        }
+        // 6. stamina-rest kiting: chain lights while above 45%, then circle out at 3.5 m (guard on seen swings) until 95%
+        case "restkite": {
+          const fr = p.stamina / p.maxStamina;
+          if (S.mode === "in" && fr < 0.45) S.mode = "out";
+          if (S.mode === "out" && fr > 0.95) S.mode = "in";
+          if (S.mode === "out") {
+            if (newSwing && pd < 2.6) holdFor("ShiftLeft", 400);
+            if (pd < 3.5) st(-wx * 0.6 - wz * 0.8, -wz * 0.6 + wx * 0.8); else st(-wz, wx);
+            break;
+          }
+          if (pd > 1.7) st(wx, wz); else stopMove3(pad);
+          if (can && pd < 2.0 && now - S.lastJ > 250) { pad.tap("KeyJ"); S.lastJ = now; }
+          break;
+        }
+        // 7. turtle-kick: guard held; when he is guarding or recovering at <= 1.6 m, drop it, kick, then J; re-guard
+        case "turtlekick": {
+          if (S.phase === 1) { if (now - S.t > 250 && can) { pad.tap("KeyJ"); S.phase = 2; S.t = now; } else if (now - S.t > 900) S.phase = 0; break; }
+          if (S.phase === 2) { if (now - S.t > 450) S.phase = 0; break; }
+          if (pd > 1.5) { pad.hold("ShiftLeft", true); st(wx, wz); break; }
+          stopMove3(pad);
+          if ((pf.blocking || openFoe) && can && p.stamina > 25) { pad.hold("ShiftLeft", false); pad.tap("KeyE"); S.phase = 1; S.t = now; break; }
+          pad.hold("ShiftLeft", true);
+          break;
+        }
+        // 8. heavy into a reel: J J J (no move key), and K whenever he is staggered/reeling
+        case "heavyreel": {
+          if (pd > 1.6) { st(wx, wz); break; }
+          stopMove3(pad);
+          if (can && pf.phase === "stagger") { pad.tap("KeyK"); S.lastJ = now; break; }
+          if (can && now - S.lastJ > 300) { pad.tap("KeyJ"); S.lastJ = now; }
+          break;
+        }
+        // 9. hover just outside net / spear range (3.4 m) and thrust in only when he whiffs (W+J from range)
+        case "nethover": {
+          if (openFoe && can && pd < 2.8) { st(wx, wz); pad.tap("KeyJ"); break; }
+          if (newSwing && pd < 3.0 && p.canAct && p.canAct() && p.stamina >= 22) { st(-wx, -wz); pad.tap("Space"); break; }
+          if (pd > 3.6) st(wx, wz); else if (pd < 3.2) st(-wx, -wz); else st(-wz, wx);
+          break;
+        }
+        default: throw new Error(kind);
+      }
+    },
+  };
+}
+
+
 export function makeCheap(kind, seed = 1, personasMod = null) {
+  if (CHEAP_XCHK3.includes(kind)) return xchk3(kind, seed, personasMod);
+  if (CHEAP_XCHK2.includes(kind)) return xchk2(kind, seed, personasMod);
   if (CHEAP_ORIGINAL.includes(kind)) return original(kind);
   if (CHEAP_XCHK.includes(kind)) return xchk(kind, seed, personasMod);
   throw new Error(`no cheap player ${kind}`);

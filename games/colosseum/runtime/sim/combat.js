@@ -602,6 +602,13 @@ export class Combat {
             this._emitSwing(f, true);
           }
         }
+        // THE DELAYED BLOW (round 4, D1b): at DUEL.holdAt of the way through, the blade stops
+        // for the extra seconds the brain asked; from then on the wind-up (and so the telegraph)
+        // includes them.
+        if (f._delayT > 0 && !f._delayShown && f.phaseT >= (this._windup(f)) * DUEL.holdAt) {
+          f._delayShown = true;
+          this.emit("swing_hold", { id: f.id, extra: +f._delayT.toFixed(3), at: +f.phaseT.toFixed(3), windupT: +this._windup(f).toFixed(3) });
+        }
         if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; }
         break;
       case PHASE.ACTIVE:
@@ -619,8 +626,9 @@ export class Combat {
         // _whiffT: a blow that touched nothing leaves him open a little longer.
         // W05: each move has its own recovery (moveTiming), and an evaded
         // thrust / heavy / kick over-commits (DUEL.overcommit, as _recoverPenalty).
-        const base = f._swingRec && f._move && !f.isBeast && f._move.recover !== undefined
-          ? moveTiming(w, f._move).recover : w.recover;
+        const base = (f._swingRec && f._move && !f.isBeast && f._move.recover !== undefined
+          ? moveTiming(w, f._move).recover : w.recover) * (f.armaturaId === "minotaur" && f._swingRec ? DUEL.giantRecover : 1) *
+          (f._swingRec && f._levelled ? DUEL.levelledRecover : 1);   // the levelled jab comes back quick (round 4, D4c)
         const rec = base * (f.comboCount > 0 ? 1 - (w.comboBonus || 0) : 1) +
           (f._recoverPenalty || 0) + (f._swingRec ? f._whiffT : 0);
         if (f.phaseT >= rec) {
@@ -657,11 +665,28 @@ export class Combat {
       f.phaseT < this._windup(f) * f._move.feint;
     if (cmd.block && f.phase === PHASE.WINDUP && !f.isBeast &&
         !f.shieldBroken && !f.guardBroken && feintOk) {
+      // (round 4) how far his man stood beyond what the blow could still reach, when it was taken back
+      const lt = f._lungeTarget;
+      const beyond = lt && lt.alive ? +(Math.hypot(lt.x - f.x, lt.z - f.z) - f._strike - Math.max(0, f._lungeCap - f._lungeDone)).toFixed(3) : null;
+      // ... and how far beyond it he will be at the impact if he keeps on as he is going (walking at
+      // his speed, or finishing the quick-step he is in): the brain's abort is judged on this (round 4)
+      let beyondAtImpact = null;
+      if (lt && lt.alive) {
+        const T = Math.max(0, this._windup(f) - f.phaseT);
+        let px = lt.x, pz = lt.z;
+        if (lt.phase === PHASE.DODGE && lt._dodgeLeft !== undefined) {
+          const sp = Math.hypot(lt._dodgeVX || 0, lt._dodgeVZ || 0) || 1, k = Math.min(lt._dodgeLeft, sp * T) / sp;
+          px += (lt._dodgeVX || 0) * k; pz += (lt._dodgeVZ || 0) * k;
+        } else { px += (lt.vx || 0) * T; pz += (lt.vz || 0) * T; }
+        beyondAtImpact = +(Math.hypot(px - f.x, pz - f.z) - f._strike - Math.max(0, f._lungeCap - f._lungeDone)).toFixed(3);
+      }
       f.phase = PHASE.IDLE; f.phaseT = 0; f.attackDir = null; f._lungeTarget = null;
       this._endChain(f);
       f._feintLockT = DUEL.feintLock;
       f._guardTouched = true;     // the press did something (the feint): not a missed parry tap
-      this.emit("cancel", { id: f.id, move: f._move ? f._move.id : null });
+      // why (round 4): "feint" | "abort" (an AI-only command field: the brain took back a blow whose man
+      // walked out of its reach) | "guard" (a player's guard press)
+      this.emit("cancel", { id: f.id, move: f._move ? f._move.id : null, why: cmd.cancelWhy || "guard", beyond, beyondAtImpact });
     }
 
     // Blocking no longer requires a shield: a shieldless fighter raises a
@@ -701,8 +726,10 @@ export class Combat {
     const guardWanted = !!cmd.block && !f.isBeast && !f.shieldBroken &&
                  !f.guardBroken && !(f.netT > 0) &&
                  (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER);
-    // kicked open (1.0 s) or the first 0.15 s of a flinch: the guard waits
-    const guardHeld = f._noGuardT > 0 || f._flinchT > DUEL.flinch - DUEL.flinchGuardAfter + 1e-9;
+    // kicked open (1.0 s) or beaten down by a heavy: the guard waits. (ROUND 4, D5: a flinch no
+    // longer keeps the guard down for its first 0.15 s — it takes the next BLOW away, not the
+    // cover; a chain landing on a man who cannot answer was the cause of the bursts.)
+    const guardHeld = f._noGuardT > 0;
     f.blocking = guardWanted && !f.committed() && !guardHeld;
     f._guardPending = guardWanted && !f.blocking;
     if (cmd.blockDir) f.blockDir = cmd.blockDir;
@@ -805,7 +832,7 @@ export class Combat {
       const ripP = !kickP && (f._riposteT || 0) > 0 && !!f._duelRiposte;
       const spentP = f.stamina < FEEL.exhaustedThreshold;
       const dirP = cmd.attackDir && w.dirs.includes(cmd.attackDir) ? cmd.attackDir : w.dirs[0];
-      const mvP = resolveMove(w, dirP, chainNext, false, { kick: kickP, heavy: !kickP && !!cmd.heavy && !spentP, riposte: ripP });
+      const mvP = resolveMove(w, dirP, chainNext, false, { kick: kickP, heavy: !kickP && !!cmd.heavy && !spentP, riposte: ripP, jump: !kickP && !!cmd.jump && f.armaturaId === "minotaur" && !spentP });
       if (!ripP && f.stamina < moveStamina(w, mvP) - 1e-9) {
         wantsBlow = false;
         if (f.isPlayer && (!f._refusedCd || f._refusedCd <= 0)) { this.emit("refused", { id: f.id, what: "attack" }); f._refusedCd = 0.35; }
@@ -832,16 +859,56 @@ export class Combat {
       // own parry opened the riposte, J pushed at the target the thrust,
       // otherwise the next light of the chain. A blow started out of a
       // swing's recovery continues the chain; anything else opens a new one.
+      // ROUND 4 (fourth pass, D6): THE KICK OPENS THE GUARD FOR THE BLOW THAT FOLLOWS IT. The man
+      // whose guard his kick opened (this blow continues the kick's chain) cannot raise it again
+      // until this blow has struck: kickNoGuard (1.0 s) was shorter than a polearm's 0.74 s follow-up
+      // thrust after the kick's own recovery gap, so the "guaranteed light" met a raised guard.
+      const kickOpened = !f.isBeast && f.phase === PHASE.RECOVER && f._swingRec && f._move && f._move.id === "kick" &&
+        f._outcome && f._outcome.seq === f.swingSeq && f._outcome.kind === "opened" ? f._outcome.on : null;
       f.chain = f.phase === PHASE.RECOVER && f._swingRec ? f.chain + 1 : 1;
       const spent = !f.isBeast && f.stamina < FEEL.exhaustedThreshold;
       const kick = !!cmd.kick && !f.isBeast;
       const riposte = !kick && !f.isBeast && (f._riposteT || 0) > 0 && !!f._duelRiposte;
-      const mv = resolveMove(w, dir, f.chain, f.isBeast, { kick, heavy: !kick && !!cmd.heavy && !spent, riposte });
+      const mv = resolveMove(w, dir, f.chain, f.isBeast, { kick, heavy: !kick && !!cmd.heavy && !spent, riposte, jump: !kick && !f.isBeast && !!cmd.jump && f.armaturaId === "minotaur" && !spent });
       if (riposte) { f._riposteT = 0; f._poiseT = Math.max(f._poiseT || 0, 0.9); }
       f._move = mv;
-      f._strike = strikeRange(w, mv);
-      f._lungeCap = lungeCap(mv);
+      f._strike = strikeRange(w, mv) * (f.armaturaId === "minotaur" && mv.id !== "kick" ? DUEL.giantReach : 1);
+      f._lungeCap = lungeCap(mv) * (f.armaturaId === "minotaur" ? DUEL.giantStride : 1);
       f._lungeDone = 0;
+      // the rank's telegraph (AI-only: Brain sets _rankWindup; cmd.fast = an answer, thrown at full speed)
+      f._tempoT = 0; f._levelled = false; f._delayT = 0;   // (this blow's own, set below; _windup reads them)
+      f._rankWU = f.isBeast ? 1 : (cmd.fast ? 1 : (f._rankWindup || 1));
+      // ... and a telegraphed blow STEPS further in proportion (a slower wind-up with a longer step):
+      // without it a man who simply walked back out of every stretched wind-up was never reached
+      // (gregarius thraex: 33.6 lights a bout, 0.1 landed, against a 200 ms back-pedalling guard)
+      f._teleRatio = 1;
+      if (f._rankWU > 1) { const save = f._rankWU; f._rankWU = 1; const w1 = this._windup(f); f._rankWU = save; f._teleRatio = this._windup(f) / Math.max(1e-6, w1); }
+      f._lungeCap *= f._teleRatio;
+      // ROUND 4 (fourth pass, D1b): THE AI VARIES ITS RHYTHM. cmd.tempo (AI-only, from veteranus up)
+      // adds up to DUEL_RANK.tempo s to this wind-up from its first frame: it is in the swing event's
+      // windupT, so the fan the player reads fills to the real impact; a hand that presses a fixed
+      // time after every wind-up begins (no read) no longer lands in the parry window. Like the
+      // telegraph, the added time is committed (counted in _teleRatio).
+      // (not on an answer — cmd.fast: tried in the fourth pass, it made the fixed-rhythm guard BETTER,
+      // delayparry v1 9 -> 17 of 30, and is reverted; round4_log L18b)
+      f._tempoT = !f.isBeast && !cmd.fast && cmd.tempo > 0 && mv.id !== "kick" && mv.id !== "riposte" ? Math.min(0.3, cmd.tempo) : 0;
+      // ROUND 4 (fourth pass, D4c): THE LEVELLED POINT. A polearm thrust started from guard (not out
+      // of a chain or a recovery) at a man who is walking onto it, already inside the point's strike
+      // range, needs no draw: the point is out. Wind-up x DUEL.levelledJab, no telegraph, no tempo,
+      // a short lunge. It is the spear's stop-hit (and on a closing man it impales: stagger + push).
+      f._levelled = false;
+      if (!f.isBeast && w.kind === "polearm" && mv.id === "thrust" && f.phase === PHASE.IDLE && f._lungeTarget) {
+        const lt = f._lungeTarget, ddx = f.x - lt.x, ddz = f.z - lt.z, dd = Math.hypot(ddx, ddz) || 1;
+        const closing = ((lt.vx || 0) * ddx + (lt.vz || 0) * ddz) / dd;
+        if (closing >= DUEL.impaleClosing && dd <= f._strike + DUEL.levelledSlack) {
+          f._levelled = true; f._rankWU = 1; f._tempoT = 0; f._teleRatio = 1;
+          f._lungeCap = Math.min(f._lungeCap, DUEL.levelledLunge);
+        }
+      }
+      if (f._tempoT > 0) { const save = f._tempoT; f._tempoT = 0; const w1 = this._windup(f); f._tempoT = save; const r = this._windup(f) / Math.max(1e-6, w1); f._teleRatio *= r; f._lungeCap *= r; }
+      // the delayed blow (an AI-only command field; input.js never sets it)
+      f._delayT = !f.isBeast && cmd.delay > 0 && mv.id !== "kick" && mv.id !== "riposte" ? Math.min(0.3, cmd.delay) : 0;
+      f._delayShown = false;
       f._lungeFX = Math.sin(f.facing); f._lungeFZ = Math.cos(f.facing);
       f._swingRec = false;
       f._swingTouched = false;
@@ -856,10 +923,15 @@ export class Combat {
       // The line (spec 3.1: kept only for zone, hit reaction and blood): the
       // move's own side; the command's for a beast.
       f.attackDir = f.isBeast ? dir : this._moveDir(mv, dir);
-      this._spend(f, moveStamina(w, mv));
+      f._cmdDir = dir;   // the line as commanded (round 4: the zone of a man's blow on a beast)
+      this._spend(f, moveStamina(w, mv) * (f._levelled ? DUEL.levelledStamina : 1));   // a poke from guard costs less (round 4, D4c)
       // Out of breath: the arm is slow (4.6). Latched for this swing so the
       // telegraph, the AI's read of it and the phase clock all agree.
       f._windupMult = !f.isBeast && f.stamina < FEEL.exhaustedThreshold ? STAMINA.exhaustedWindup : 1;
+      if (kickOpened) {
+        const tg = this.get(kickOpened);
+        if (tg && tg.alive && (tg._noGuardT || 0) > 0) tg._noGuardT = Math.max(tg._noGuardT, this._windup(f) + this._active(f) + 0.05);
+      }
       this._emitSwing(f, false);
     }
 
@@ -946,7 +1018,7 @@ export class Combat {
       // make. Inside the engagement radius of a hostile a man is in guard
       // stance — 1.9 forward, 1.6 sideways, 1.5 back — and only outside it
       // does he run. The blend between the two is eased so nobody snaps.
-      const engaged = !f.isBeast && this._hostileWithin(f, MEASURE.engageRadius) &&
+      const engaged = !f.isBeast && this._hostileWithin(f, MEASURE.engageRadius, !DUEL.beastStance) &&
         !(len > 0.01 && this._runningDown(f, mx / len, mz / len));
       const want = engaged ? 0 : 1;
       const k = dt / FOOTWORK.runEase;
@@ -995,7 +1067,19 @@ export class Combat {
       // windup — radial retreat still beats it, but the cone the telegraph
       // paints must be roughly the cone that resolves).
       const committed = f.phase === PHASE.WINDUP || f.netWindupT > 0;
-      const maxTurn = f.mob.turnRate * dt * (committed ? 0.35 : 1);
+      // ROUND 4 (D4a): a thrust or a heavy TRACKS its man (full turn) until DUEL.trackUntil s
+      // before it is released, then its line is locked: an early side-step is followed, a late
+      // one (a read) leaves the point in the sand.
+      let k = committed ? 0.35 : 1;
+      if (f.phase === PHASE.WINDUP && !f.isBeast && f._move && (f._move.id === "thrust" || f._move.id === "heavy" || f._move.id === "jump")) {
+        k = f.phaseT < this._windup(f) - DUEL.trackUntil ? 1 : 0;
+      } else if (f.phase === PHASE.WINDUP && !f.isBeast && f._move && f._move.windup !== undefined) {
+        // round 4: a cut follows its man all the way (spec 4.5: "against lights the step has 0.12 s of
+        // invulnerability and otherwise only works by leaving range") — a side-step out of the arc
+        // used to dodge every slow, telegraphed light; only the thrust, heavy and jump lock their line
+        k = 1;
+      }
+      const maxTurn = f.mob.turnRate * dt * k;
       f.facing += clamp(d, -maxTurn, maxTurn);
     }
   }
@@ -1006,8 +1090,17 @@ export class Combat {
     const skill = f.mods ? f.mods.windup : 1;
     // W05: each move has its own wind-up (spec 4.4, scaled by the weapon).
     const base = !f.isBeast && f._move && f._move.windup !== undefined ? moveTiming(f.weapon, f._move).windup : f.weapon.windup;
-    return base * skill * (1 + clamp(f.wounds.arms * 0.18, 0, 0.6)) *
-      (f._windupMult || 1);                    // x1.25 on a swing started out of breath
+    // ROUND 4 (D8a): low ranks TELEGRAPH — an AI man's wind-up x his rank's multiplier
+    // (Brain sets f._rankWindup: tiro 1.5 ... champion 1.0); the player's is 1.
+    // ROUND 4 (D1b): a DELAYED blow adds its hold once the hold has begun (what the screen shows).
+    const hold = !f.isBeast && f._delayT > 0 && f.phase === PHASE.WINDUP && f._delayShown ? f._delayT : 0;
+    const w0 = base * skill * (1 + clamp(f.wounds.arms * 0.18, 0, 0.6)) *
+      (f._windupMult || 1) *                   // x1.25 on a swing started out of breath
+      (!f.isBeast && f._levelled ? DUEL.levelledJab : 1);   // the levelled point (round 4, D4c)
+    // the telegraph adds (multiplier - 1) x the wind-up, but never more than DUEL.telegraphMax s:
+    // a readable blow, not a 1.3 s trident poke that anyone walks away from
+    const rk = f.isBeast ? 1 : (f._rankWU ?? f._rankWindup ?? 1);
+    return w0 + Math.min(w0 * (rk - 1), DUEL.telegraphMax) + (f.isBeast ? 0 : f._tempoT || 0) + hold;
   }
 
   /** The strike window of the blow in flight (W05: per move). */
@@ -1048,7 +1141,8 @@ export class Combat {
       windupT: this._windup(f),
       elapsed: upgrade ? +f.phaseT.toFixed(3) : 0,
       activeT: tm ? tm.active : sw.active,
-      recoverT: tm ? tm.recover : sw.recover,
+      // (event only, read by the view: the levelled jab's quick recovery and the giant's slow one)
+      recoverT: (tm ? tm.recover : sw.recover) * (!f.isBeast && f._levelled ? DUEL.levelledRecover : 1) * (f.armaturaId === "minotaur" ? DUEL.giantRecover : 1),
       team: f.team,
     });
   }
@@ -1059,14 +1153,15 @@ export class Combat {
    * again for DUEL.reelImmunity (one follow-up, never a lock). Returns false
    * when he is still immune (the caller falls back to a flinch).
    */
-  _reel(f, t, from, kind = "reel") {
+  _reel(f, t, from, kind = "reel", stumble = DUEL.reelStumble) {
     if (this.time < f._reelImmuneUntil) return false;
     f.phase = PHASE.STAGGER; f.phaseT = 0; f.staggerT = t;
     f.react = kind;
     f.blocking = false;
     f._reelImmuneUntil = this.time + t + DUEL.reelImmunity;
+    f._staggerImmuneUntil = this.time + t + DUEL.staggerImmunity;
     f._holdHeavy = false;
-    if (from) this._push(f, from, DUEL.reelStumble, Math.max(0.2, t * 0.5));
+    if (from && stumble > 0) this._push(f, from, stumble, Math.max(0.2, t * 0.5));
     this.emit("react", { id: f.id, kind: "reel", why: kind, t, by: from ? from.id : null });
     return true;
   }
@@ -1107,10 +1202,10 @@ export class Combat {
     f._swingRec = true;
     if (f.isBeast || !f._move) { f._commitT = 0; f._chainGapT = 0; f._whiffT = 0; f._chainEnded = false; return; }
     const mv = f._move;
-    const scale = f.weapon.recover / STAMINA.baseRecover;
+    const scale = f.weapon.recover / STAMINA.baseRecover * (f.armaturaId === "minotaur" ? DUEL.giantRecover : 1) * (f._levelled ? DUEL.levelledRecover : 1);
     f._whiffT = f._swingTouched ? 0 : STAMINA.whiffRecover;
     if (!f._swingTouched && !(f._outcome && f._outcome.seq === f.swingSeq)) f._outcome = { seq: f.swingSeq, kind: "whiff", move: mv.id, on: null, t: this.time };
-    f._commitT = mv.commit * scale + f._whiffT;
+    f._commitT = mv.commit * scale + (f._swingTouched ? 0 : STAMINA.whiffCommit);
     f._chainGapT = mv.chainGap * scale + f._whiffT;
     // W05: the chain window (spec 3.5): the next blow must start by here.
     f._chainWinT = mv.chainWindow ? mv.chainWindow * scale + f._whiffT : 0;
@@ -1143,9 +1238,9 @@ export class Combat {
     return Math.min(walks, gets) >= MEASURE.chaseAwaySpeed;
   }
 
-  _hostileWithin(f, r) {
+  _hostileWithin(f, r, menOnly = false) {
     for (const o of this.fighters) {
-      if (o === f || !o.alive || o.team === f.team) continue;
+      if (o === f || !o.alive || o.team === f.team || (menOnly && o.isBeast)) continue;
       if (Math.hypot(o.x - f.x, o.z - f.z) <= r) return true;
     }
     return false;
@@ -1209,6 +1304,12 @@ export class Combat {
         // Missione stalled at 240 s with nobody able to land a blow.
         if (this.time - (attacker._lastClashT ?? -9) < FEEL.clashCooldown) break;
         if (this.time - (other._lastClashT ?? -9) < FEEL.clashCooldown) continue;
+        // ROUND 4 (fourth pass): a blade that has already LANDED on this man in this swing is in his
+        // body, not in the air: it cannot bind his blow (nor his landed blade mine). The bind used to
+        // fire on the tick after a hit and erase the victim's committed blow, so a fast blow into a
+        // slow committed one won the exchange outright instead of trading (inclick g4: 11 hits to 0).
+        if ((attacker._hitThisSwing && attacker._hitThisSwing.has(other.id)) ||
+            (other._hitThisSwing && other.phase === PHASE.ACTIVE && other._hitThisSwing.has(attacker.id))) continue;
         const mid = other.phase === PHASE.ACTIVE ||
           (other.phase === PHASE.WINDUP && other.phaseT >= this._windup(other) * 0.6);
         if (!mid) continue;
@@ -1224,6 +1325,21 @@ export class Combat {
         if (Math.abs(angleDelta(attacker.facing, aTo)) > aArc) continue;
         if (Math.abs(angleDelta(other.facing, bTo)) > bArc) continue;
 
+        // THE GIANT IS NOT BOUND (round 4, fourth pass; spec 5.4 minotaur "cannot be staggered by lights"):
+        // a man's blade that meets his sweep is beaten aside (the man rebounds, his blow is spent) and
+        // the sweep comes on. The mutual bind used to cancel the giant's blow every time a man swung into
+        // it, so a circling clicker traded only on his own terms (circle m1 26-28 of 30).
+        const giantA = attacker.armaturaId === "minotaur", giantB = other.armaturaId === "minotaur";
+        if (giantA !== giantB) {
+          const man = giantA ? other : attacker;
+          man.phase = PHASE.STAGGER; man.phaseT = 0; man.staggerT = FEEL.clashStagger * 1.6; man.react = "clash";
+          man._lastClashT = this.time; man.hitStop = FEEL.hitStopSeconds;
+          this._spend(man, FEEL.clashStamina, true);
+          man._swingTouched = true;
+          this.emit("clash", { a: attacker.id, b: other.id, x: attacker.x + dx * 0.5, z: attacker.z + dz * 0.5, beatenAside: man.id });
+          if (man === attacker) return;   // his swing ended on the giant's blade
+          continue;                       // the giant's own swing goes on
+        }
         // Bind: the heavier weapon holds; a much lighter one is beaten aside.
         const ratio = w.poise / Math.max(1, ow.poise);
         const base = FEEL.clashStagger;
@@ -1284,7 +1400,17 @@ export class Combat {
       if (n >= maxTargets) break;
       attacker._hitThisSwing.add(target.id);
       if (!attacker.isBeast && !target.isBeast && attacker._move && attacker._move.windup !== undefined) this._applyDuelHit(attacker, target, dist, Math.pow(falloff, n));
-      else this._applyHit(attacker, target, dist, null, null, Math.pow(falloff, n));
+      else if (!attacker.isBeast && target.isBeast && attacker._move && attacker._move.windup !== undefined) {
+        // ROUND 4 (fourth pass, S11): A MAN'S BLOW ON A BEAST keeps the committed game's rules (W13
+        // owns beasts): its zone is rolled on the line the player COMMANDED (a neutral click is the
+        // HIGH cut: the animal's head is low and forward, 42% head, x2.1), not on the duel move's
+        // side line (12-16% head), and the move's weight counts relative to the light the committed
+        // game swung (a heavy hits a lion harder than a light). Both were lost when the duel moves
+        // came in, and the man-on-beast bouts collapsed (novice g2 25 -> 6 of 50, located by the checker).
+        const mvW = attacker._move.dmgFlat !== undefined ? attacker._move.dmgFlat / Math.max(1, attacker.weapon.damage)   // a kick is a kick
+          : (attacker._move.dmg || MOVE_CLASSES.light.dmg) / MOVE_CLASSES.light.dmg;
+        this._applyHit(attacker, target, dist, null, attacker._cmdDir || null, Math.pow(falloff, n) * mvW);
+      } else this._applyHit(attacker, target, dist, null, null, Math.pow(falloff, n));
       // a blow the guard stopped ends the swing: he goes straight to recovery
       if (attacker.phase !== PHASE.ACTIVE) break;
       n++;
@@ -1294,7 +1420,7 @@ export class Combat {
   /** Resolve one connect: block, parry, armour, zone, wound, death. */
   _applyHit(attacker, target, dist, wOverride = null, dirOverride = null, damageScale = 1) {
     const w = attacker.weapon;
-    const dir = attacker.attackDir;
+    const dir = dirOverride || attacker.attackDir;
     // INSIDE A POLEARM (4.1): closer than 55% of its reach the haft is in the
     // way — half damage, and the blow cannot interrupt a wind-up.
     const insidePolearm = !attacker.isBeast && w.kind === "polearm" &&
@@ -1607,11 +1733,16 @@ export class Combat {
     // THE GIANT'S SWEEP (spec 5.4 minotaur: "back-step the sweeps — side-steps
     // do not clear them"; target-mode fix-up): a 132 deg sweep takes a man who
     // stepped sideways or in; only a step BACK out of it evades it.
-    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && target._lastStepKind !== "back";
-    const stepInWindup = mv.evadable && !sweep && stepT >= attacker._windupStartT - 1e-9 &&
+    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && mv.id !== "jump" && target._lastStepKind !== "back";
+    // ROUND 4 (D4a): only a step begun in the LAST DUEL.stepReadWindow s of the wind-up is a read
+    // ... and the giant's JUMP is cleared only by a step to the SIDE (he lands where a man stepped back to)
+    const jumpBack = mv.id === "jump" && target._lastStepKind !== "side";
+    // (every blow of the giant — his light sweeps too — is cleared by a back-step on the read)
+    const giantBlow = attacker.armaturaId === "minotaur" && mv.id !== "kick";
+    const stepInWindup = (mv.evadable || giantBlow) && !sweep && !jumpBack && stepT >= Math.max(attacker._windupStartT, attacker._activeStartT - DUEL.stepReadWindow) - 1e-9 &&
       stepT <= attacker._activeStartT + 1e-9;
     if ((target.iframes > 0 && !sweep) || stepInWindup) {
-      if (mv.evadable) attacker._recoverPenalty = DUEL.overcommit;
+      if (mv.evadable || giantBlow) attacker._recoverPenalty = DUEL.overcommit;   // the giant over-commits too (round 4)
       attacker._outcome = { seq: attacker.swingSeq, kind: "evaded", move: mv.id, on: target.id, t: this.time };
       this.emit("dodged", { attacker: attacker.id, target: target.id, move: mv.id, rule: stepInWindup ? "windup" : "iframes" });
       return;
@@ -1633,15 +1764,20 @@ export class Combat {
       if (mv.unblockable) {
         target.blocking = false;
         target._noGuardT = DUEL.kickNoGuard;
-        if (!this._reel(target, DUEL.reelKicked, attacker, "kicked")) this._flinch(target, attacker, mv.side);
+        if (!this._reel(target, DUEL.reelKicked, attacker, "kicked", DUEL.kickedStumble)) this._flinch(target, attacker, mv.side);
         attacker.hitStop = DUEL.hitStop.kick;
         attacker._outcome = { seq: attacker.swingSeq, kind: "opened", move: mv.id, on: target.id, t: this.time };
         this.emit("kicked", { attacker: attacker.id, target: target.id, guarded: true, x: target.x, z: target.z });
         return;
       }
+      // THE GIANT'S SWEEP CANNOT BE PARRIED (round 4, D7; spec 5.4 "back-step the sweeps"): his
+      // axe comes round in a 132 deg arc behind a weight no arm turns. A guard that meets it is a
+      // block at the heavy's guard price, the man is driven DUEL.sweepPush m back and a quarter of
+      // the blow comes through the guard; only a step BACK clears it (the quick-step rule above).
+      const giantSweep = attacker.armaturaId === "minotaur" && mv.id !== "kick";
       // --- the parry: timing only -----------------------------------------------
       const parryWin = DUEL.parryWindow * (target.mods ? target.mods.parryWindow : 1);
-      if (target._parryArmed && target.blockHeldT <= parryWin + 1e-9) {
+      if (!giantSweep && target._parryArmed && target.blockHeldT <= parryWin + 1e-9) {
         target._parryArmed = false;               // one parry per press
         const t = mv.id === "heavy" ? DUEL.parryReelHeavy : DUEL.parryReel;
         if (!this._reel(attacker, t, null, "parried")) {
@@ -1658,11 +1794,11 @@ export class Combat {
       }
       // --- the block ----------------------------------------------------------
       // A sica reaches around a shield rim some of the time (never round a parry).
-      if (hasShield && w.shieldBypass && this.rng() < w.shieldBypass) {
+      if (hasShield && w.shieldBypass && mv.id !== "heavy" && this.rng() < w.shieldBypass) {
         this.emit("bypass", { attacker: attacker.id, target: target.id });
       } else {
         const spent = target.stamina < FEEL.exhaustedThreshold;
-        const g = (mv.guardDmg || 0) * (w.damage / 26) *
+        const g = Math.max(mv.guardDmg || 0, giantSweep ? MOVE_CLASSES.heavy.guardDmg : 0) * (w.damage / 26) *
           (hasShield ? 1 - DUEL.shieldGuardCut * sh.stability : DUEL.bareGuardMult) *
           (target._traitBlockCost || 1);
         target.stamina -= g;
@@ -1672,6 +1808,11 @@ export class Combat {
         attacker.hitStop = DUEL.hitStop.light * 0.8;
         // blocked: he goes straight to recovery; its committed window is the defender's turn
         if (attacker.phase === PHASE.ACTIVE) { attacker.phase = PHASE.RECOVER; attacker.phaseT = 0; this._beginSwingRecover(attacker); }
+        // A LEVELLED SPEAR STOPS A MAN WHO WALKS ONTO IT even through his guard (round 4, D4c): the
+        // shield takes the point, the man is driven back (no stagger, no damage)
+        if (w.kind === "polearm" && mv.id === "thrust" && ((target.vx || 0) * dx + (target.vz || 0) * dz) / Math.max(1e-4, Math.hypot(dx, dz)) >= DUEL.impaleClosing) {
+          this._push(target, attacker, DUEL.impalePush, 0.25);
+        }
         if (hasShield && target.shieldHp <= 0 && !target.shieldBroken) {
           target.shieldBroken = true;
           target.blocking = false;
@@ -1679,7 +1820,7 @@ export class Combat {
           this.emit("shield_break", { id: target.id });
           return;
         }
-        if (target.stamina <= 0 || (spent && mv.id === "heavy")) {
+        if (target.stamina <= 0 || (spent && (mv.id === "heavy" || giantSweep))) {
           target.stamina = Math.min(target.stamina, 0);
           target.guardBroken = true;
           target.blocking = false;
@@ -1697,6 +1838,25 @@ export class Combat {
           }
           damageScale *= 0.5;      // the breaking blow lands, reduced
           leak = true;             // ... and the reel is the reaction
+        } else if (mv.id === "heavy" || mv.id === "jump") {
+          // THE HEAVY BEATS A HELD GUARD DOWN (round 4, D6): stagger, no guard for a moment, and
+          // part of the blow comes through it. (Parried, it reels HIM for 1.0 s; stepped, it buries itself.)
+          target.blocking = false;
+          target._noGuardT = Math.max(target._noGuardT || 0, DUEL.heavyGuardNoGuard);
+          if (this.time >= (target._staggerImmuneUntil || -99)) {
+            target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = DUEL.heavyGuardStagger; target.react = "guard_beaten";
+            target._staggerImmuneUntil = this.time + DUEL.heavyGuardStagger + DUEL.staggerImmunity;
+            this._push(target, attacker, 0.35, 0.25);
+            this.emit("react", { id: target.id, kind: "stagger", why: "guard_beaten", t: DUEL.heavyGuardStagger, side: mv.side, by: attacker.id });
+          }
+          this.emit("block", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, shieldHp: Math.max(0, Math.round(target.shieldHp)), leak: DUEL.heavyGuardLeak, beaten: true });
+          damageScale *= DUEL.heavyGuardLeak;
+          leak = true;
+        } else if (giantSweep) {
+          this._push(target, attacker, DUEL.sweepPush, 0.3);
+          this.emit("block", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, shieldHp: Math.max(0, Math.round(target.shieldHp)), leak: DUEL.sweepChip, sweep: true });
+          damageScale *= DUEL.sweepChip;   // a quarter of the sweep comes through any guard
+          leak = true;
         } else if (!hasShield && (mv.id === "thrust" || mv.id === "heavy")) {
           this.emit("block", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, shieldHp: 0, leak: DUEL.bareLeak });
           damageScale *= DUEL.bareLeak;   // a blade stops only part of a thrust or a heavy
@@ -1706,6 +1866,15 @@ export class Combat {
           return;
         }
       }
+    }
+
+    // A KICK ONLY OPENS A GUARD (round 4, D6): against a man who is not guarding it touches nothing —
+    // a whiff, with the whiff's longer recovery. A polearm's butt-strike is the exception: the
+    // haft drives a man standing inside the point back out (spec 5.4, D4b).
+    if (mv.id === "kick" && w.kind !== "polearm") {
+      attacker._swingTouched = false;
+      this.emit("kick_whiff", { attacker: attacker.id, target: target.id });
+      return;
     }
 
     // --- damage -----------------------------------------------------------------
@@ -1724,6 +1893,7 @@ export class Combat {
       dmg = w.damage * DUEL.damageScale * (mv.dmg || 1) * crit * effMult;
       if (attacker.mods) dmg *= attacker.mods.damage;
       if (attacker.gear) dmg *= attacker.gear.damage;
+      if (attacker.armaturaId === "minotaur") dmg *= DUEL.giantDamage;   // the giant's weight behind the axe (round 4, D7)
       dmg *= damageScale;
       if (fromBehind) dmg *= DUEL.backstab;
       else if (fromFlank) dmg *= DUEL.flank;
@@ -1740,14 +1910,13 @@ export class Combat {
     // the rest: past DUEL.burstSoft of his health in the last DUEL.burstWindow s a
     // blow lands at DUEL.burstShare, and nothing takes him past DUEL.burstCap. The
     // blow still lands (flinch, stagger, wound rules); only its damage is ridden.
+    const rawDmg = dmg;      // the blow's own damage, before the last-resort rule below (the ruler judges bursts on it)
     {
       const log = target._dmgLog || (target._dmgLog = []);
       while (log.length && this.time - log[0].t >= DUEL.burstWindow - 1e-9) log.shift();
       let recent = 0; for (const x of log) recent += x.d;
-      const soft = DUEL.burstSoft * target.maxHp, cap = DUEL.burstCap * target.maxHp;
-      let d = dmg;
-      if (recent + d > soft) { const over = recent + d - Math.max(soft, recent); d = d - over + over * DUEL.burstShare; }
-      d = Math.max(0, Math.min(d, cap - recent));
+      const cap = DUEL.burstCap * target.maxHp;
+      let d = Math.max(0, Math.min(dmg, cap - recent));
       if (d < dmg) this.emit("ridden", { attacker: attacker.id, target: target.id, full: +dmg.toFixed(2), took: +d.toFixed(2) });
       dmg = d;
       log.push({ t: this.time, d: dmg });
@@ -1780,12 +1949,18 @@ export class Combat {
     if (!leak && !insidePolearm && !giant && target.hp > 0) {
       if (target.phase === PHASE.WINDUP) {
         const tmv = target._move;
-        const wprog = target.phaseT / Math.max(0.01, this._windup(target));
+        // round 4 (D8a): the rank's telegraph is readable time, not open time — how far into his blow
+        // he is is measured against the blow's NOMINAL wind-up, so the stretched part is committed
+        const wprog = target.phaseT * (target._teleRatio || 1) / Math.max(0.01, this._windup(target));
         const armour = tmv && tmv.armour !== undefined ? tmv.armour : FEEL.interruptWindow;
         const immune = (target._poiseT || 0) > 0 ||
           (armour > 0 && this.time - (target._lastInterruptT ?? -99) < FEEL.interruptImmunity) ||
           (target._traitDieHard && target.hp < target.maxHp * 0.3);
-        if (wprog < armour && !immune || (armour === 0 && !(target._poiseT > 0))) {
+        // ROUND 4 (D6): the thrust is the stop-hit: it interrupts a wind-up at any point before the
+        // blow's own commit point (feint share), not only in its first 45% (immunity still applies).
+        const stop = mv.stopHit && tmv && wprog < (tmv.feint ?? FEEL.interruptWindow) && !(target._poiseT > 0) &&
+          !(target._traitDieHard && target.hp < target.maxHp * 0.3) && target.armaturaId !== "minotaur" && target.armaturaId !== "crupellarius";
+        if (stop || wprog < armour && !immune || (armour === 0 && !(target._poiseT > 0))) {
           target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = 0.45; target.react = "interrupt";
           target._lastInterruptT = this.time; target._holdHeavy = false;
           this.emit("interrupt", { attacker: attacker.id, target: target.id });
@@ -1800,9 +1975,19 @@ export class Combat {
           this.emit("kicked", { attacker: attacker.id, target: target.id, guarded: false, x: target.x, z: target.z });
         } else if (mv.id === "heavy" && spent && this._reel(target, DUEL.reelHeavySpent, attacker, "heavy_spent")) {
           react = "reel";
-        } else if (mv.react === "stagger" && target.phase !== PHASE.STAGGER) {
+        } else if (w.kind === "polearm" && mv.id === "thrust" && target.phase !== PHASE.STAGGER && this.time >= (target._staggerImmuneUntil || -99) &&
+                   ((target.vx || 0) * dx + (target.vz || 0) * dz) / Math.max(1e-4, Math.hypot(dx, dz)) >= DUEL.impaleClosing) {
+          // THE LEVELLED POINT (round 4, D4c): he walked onto it
+          target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = DUEL.impaleStagger; target.react = "impaled";
+          target.blocking = false; target._holdHeavy = false;
+          target._staggerImmuneUntil = this.time + DUEL.impaleStagger + DUEL.staggerImmunity;
+          this._push(target, attacker, DUEL.impalePush, 0.25);
+          this.emit("react", { id: target.id, kind: "stagger", why: "impaled", t: DUEL.impaleStagger, side: mv.side, by: attacker.id });
+          react = "stagger";
+        } else if (mv.react === "stagger" && target.phase !== PHASE.STAGGER && this.time >= (target._staggerImmuneUntil || -99)) {
           target.phase = PHASE.STAGGER; target.phaseT = 0; target.staggerT = mv.staggerT || 0.45; target.react = "stagger";
           target.blocking = false;
+          target._staggerImmuneUntil = this.time + target.staggerT + DUEL.staggerImmunity;
           this._push(target, attacker, mv.id === "heavy" ? 0.5 : 0.25, 0.25);
           this.emit("react", { id: target.id, kind: "stagger", t: target.staggerT, side: mv.side, by: attacker.id });
           react = "stagger";
@@ -1821,7 +2006,7 @@ export class Combat {
     this.emit("hit", {
       attacker: attacker.id, target: target.id, dir, zone,
       damage: +dmg.toFixed(1), hp: +Math.max(0, target.hp).toFixed(1),
-      fromBehind, fromFlank, heavy, move: mv.id, side: mv.side || null, react, leak,
+      fromBehind, fromFlank, heavy, move: mv.id, side: mv.side || null, react, leak, raw: +rawDmg.toFixed(1),
       x: target.x, z: target.z,
       castDir: Math.atan2(target.x - attacker.x, target.z - attacker.z),
     });

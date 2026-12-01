@@ -71,7 +71,7 @@ const RANKS = ["tiro", "gregarius", "veteranus", "primus", "champion", "legend"]
 const RANK_LEN = { tiro: [40, 70], gregarius: [50, 80], veteranus: [60, 90], primus: [70, 100], champion: [80, 120], legend: [90, 140] };
 const DUELIST_BAND = { t1: [95, 100], tiro: [85, 100], gregarius: [70, 100], veteranus: [50, 65], primus: [40, 55], champion: [30, 45], legend: [20, 35] };
 const NOVICE_BAND = { t1: [95, 100], tiro: [40, 100], gregarius: [25, 40], veteranus: [10, 25] };
-const PROBES = ["combat", "match", "joust", "attributes", "inventory", "blacksmith"];
+const PROBES = ["combat", "match", "joust", "attributes", "inventory", "blacksmith", "duel"];
 const CHUNK = 25;
 const SET_B = 100;   // set B seeds start after this
 
@@ -81,7 +81,10 @@ const sha = (file) => { try { return crypto.createHash("sha256").update(fs.readF
 const readCard = (f) => JSON.parse(zlib.gunzipSync(fs.readFileSync(f)).toString("utf8"));
 function slim(r) {
   const keep = ["bout", "seed", "a", "b", "aWon", "bWon", "won", "end", "fightS", "swingsP", "hitsP", "hitsA", "minHostile", "minMain", "idleN", "idleBand",
-    "worst3s", "minHp", "firstExhaust", "firstHit", "exchanges", "leadChanges", "side", "mainVerbs", "dmgMain", "dmgAllies", "dmgTaken", "foeMoves"];
+    "worst3s", "minHp", "firstExhaust", "firstHit", "exchanges", "leadChanges", "side", "mainVerbs", "dmgMain", "dmgAllies", "dmgTaken", "foeMoves",
+    // round 4
+    "worst3sRaw", "riddenMain", "riddenAny", "maxQuiet", "netThrows", "netThrowsFoe", "netHits", "mainTH", "foeStepTH", "mainTHevaded",
+    "foeFeints", "foeHolds", "foeParryMiss", "mainParryMiss", "kickOpenFoe", "kickWhiffFoe", "waves", "resolved", "maxPinnedS", "outsideTicks"];
   const o = {};
   if (r.moves) r.foeMoves = r.moves.foe;
   for (const k of keep) if (r[k] !== undefined) o[k] = r[k];
@@ -97,18 +100,20 @@ if (!isMainThread) {
     upgraded: await import(pathToFileURL(path.join(HERE, "personas.mjs")).href),
   };
   const mk = (set, name, seed, no = []) => {
-    const p = set === "upgraded" ? sets.upgraded.makePersona(name, { seed, rules: "duel", no }) : sets.committed.makePersona(name, { seed });
+    const p = set === "committed" ? sets.committed.makePersona(name, { seed }) : sets.upgraded.makePersona(name, { seed, rules: "duel", no });
     p.intents = p.intents || new Map(); p.notes = p.notes || [];
     return p;
   };
+  // round 4: "upgraded" and every judged family play the KIT LADDER; "starter" is the side table
+  const kitOf = (set) => ({ kit: set === "upgraded" ? "ladder" : "starter" });
   parentPort.on("message", (t) => {
     const out = [];
     const seeds = []; for (let s = t.s0; s < t.s0 + t.n; s++) seeds.push(s);
-    if (t.k === "cell") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk(t.set, t.persona, s), t.bout, s)));
-    else if (t.k === "abl") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk("upgraded", "duelist", s, [t.verb]), t.bout, s)));
+    if (t.k === "cell") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk(t.set, t.persona, s), t.bout, s, kitOf(t.set))));
+    else if (t.k === "abl") for (const s of seeds) out.push(slim(H.runPersonaBout(M, mk("upgraded", "duelist", s, [t.verb]), t.bout, s, { kit: "ladder" })));
     else if (t.k === "ai") for (const s of seeds) out.push(slim(H.runAiBout(M, t.a, t.b, s)));
     else if (t.k === "beast") for (const s of seeds) out.push(H.runBeastBout(M, t.bout, s));
-    else if (t.k === "cheap") for (const s of seeds) out.push(slim(H.runPersonaBout(M, CP.makeCheap(t.script, s, sets.upgraded), t.bout, s)));
+    else if (t.k === "cheap") for (const s of seeds) out.push(slim(H.runPersonaBout(M, CP.makeCheap(t.script, s, sets.upgraded), t.bout, s, { kit: "ladder" })));
     else if (t.k === "exhaust") {
       for (const w of Object.values(M.WEAPONS)) {
         if (w.kind === "lance") continue;
@@ -121,8 +126,9 @@ if (!isMainThread) {
 } else {
   const mode = process.argv[2];
   const arg = (k, d = null) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : (process.argv.includes(`--${k}`) ? true : d); };
-  if (mode === "run") { const f = await run(); if (arg("judge")) judge(f); }
-  else if (mode === "judge") judge(String(arg("now")));
+  if (mode === "run") { const f = await run(); if (arg("judge")) { judge(f); gate(f); } }
+  else if (mode === "judge") { judge(String(arg("now"))); gate(String(arg("now"))); }
+  else if (mode === "gate") gate(String(arg("now")));
   else if (mode === "cells") await cells();
   else { console.log("usage: sim_targets.mjs run|judge|cells (see the header)"); process.exit(2); }
 
@@ -131,7 +137,8 @@ if (!isMainThread) {
     const res = [];
     await new Promise((resolve, reject) => {
       let next = 0, done = 0;
-      const n = Math.max(1, Math.min(os.cpus().length - 1, +arg("workers", 15), tasks.length));
+      // the machine is shared (round 4 brief): never more than 8 worker threads
+      const n = Math.max(1, Math.min(os.cpus().length - 1, 8, +arg("workers", 8), tasks.length));
       const feed = (w) => { if (next < tasks.length) { const i = next++; w.postMessage({ ...tasks[i], i }); } else w.terminate(); };
       for (let i = 0; i < n; i++) {
         const w = new Worker(fileURLToPath(import.meta.url), { workerData: { root } });
@@ -165,6 +172,7 @@ if (!isMainThread) {
         else if (c.startsWith("beast:")) tasks.push({ k: "beast", bout: c.slice(6), s0: base, n, c });
         else if (c.startsWith("abl:")) { const [verb, bout] = c.slice(4).split("|"); tasks.push({ k: "abl", verb, bout, s0: base, n, c }); }
         else if (c.startsWith("c:")) { const [persona, bout] = c.slice(2).split("|"); tasks.push({ k: "cell", set: "committed", persona, bout, s0: base, n, c }); }
+        else if (c.startsWith("s:")) { const [persona, bout] = c.slice(2).split("|"); tasks.push({ k: "cell", set: "starter", persona, bout, s0: base, n, c }); }
         else { const [persona, bout] = c.split("|"); tasks.push({ k: "cell", set: "upgraded", persona, bout, s0: base, n, c }); }
       }
     }
@@ -177,7 +185,11 @@ if (!isMainThread) {
       const ref = rs.filter((r) => r.end === "referee").length;
       const med = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
       const band = (() => { let i = 0, b = 0; for (const r of rs) { i += r.idleN || 0; b += (r.idleBand || 0) * (r.idleN || 0); } return i ? Math.round(100 * b / i) : "-"; })();
-      console.log(`${c.padEnd(26)} ${w}${lb}/${rs.length}  referee ${ref}  len ${med(rs.map((r) => r.fightS))}  exch ${med(rs.map((r) => r.exchanges))}  1st ${med(rs.map((r) => r.firstHit))}  band ${band}%  w3s ${med(rs.map((r) => r.worst3s))}`);
+      const sum = (k) => rs.reduce((a, r) => a + (r[k] || 0), 0);
+      const raw35 = rs.filter((r) => r.worst3sRaw > 0.35).length;
+      const mv = (k) => rs.reduce((a, r) => a + ((r.mainVerbs || {})[k] || 0), 0);
+      const blk = rs.reduce((a, r) => a + ((r.side && r.side.foe.block) || 0), 0);
+      console.log(`${c.padEnd(26)} ${w}${lb}/${rs.length}  ref ${ref}  len ${med(rs.map((r) => r.fightS))}  exch ${med(rs.map((r) => r.exchanges))}  1st ${med(rs.map((r) => r.firstHit))}  band ${band}%  w3s ${med(rs.map((r) => r.worst3s))} raw>35 ${raw35} ridden ${rs.filter((r) => r.riddenAny).length} quiet>=10 ${rs.filter((r) => r.maxQuiet >= 10).length} net ${sum("netThrows")} par ${mv("parry")}/blk ${blk} step ${mv("dodge")} kick ${mv("kick")} hv ${mv("heavy")} th ${mv("thrust")} aiStep ${sum("foeStepTH")}/${sum("mainTH")} feint ${sum("foeFeints")} hold ${sum("foeHolds")} kOpen ${sum("kickOpenFoe")}`);
     }
     console.log("PARTIAL run (cells), not a scorecard");
   }
@@ -194,12 +206,17 @@ if (!isMainThread) {
     const pairs = [];
     for (let i = 0; i < ARCH.length; i++) for (let j = i + 1; j < ARCH.length; j++) pairs.push([ARCH[i], ARCH[j]]);
     const bases = quick ? [1] : [1, 1 + SET_B];
+    const stArg = String(arg("starter", "all"));
+    const starterPersonas = stArg === "none" ? [] : stArg === "all" ? PERSONAS : stArg.split(",");
     const chunks = (n) => { const r = []; for (const b of bases) for (let s = 0; s < n; s += CHUNK) r.push([b + s, Math.min(CHUNK, n - s)]); return r; };
     const heavyFirst = (b) => (["p3", "l1", "pit", "c3", "k3", "k2", "k1", "p1", "p2"].includes(b) ? 0 : 1);
     const boutsSorted = BOUTS.slice().sort((x, y) => heavyFirst(x) - heavyFirst(y));
     const tasks = [];
-    for (const set of quick ? ["upgraded"] : ["committed", "upgraded"]) for (const bout of boutsSorted) for (const persona of PERSONAS)
-      for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set, persona, bout, s0, n });
+    // round 4: the judged ladder is the KIT LADDER ("upgraded"); the starter kit is the side table
+    // (S9); the novice as he played before round 4 is printed beside the new one (D8c). The
+    // committed personas' table lives in the committed sim's reference card (--ref), not here.
+    for (const bout of boutsSorted) for (const persona of [...PERSONAS, "novice_r3"]) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set: "upgraded", persona, bout, s0, n });
+    if (!quick) for (const bout of boutsSorted) for (const persona of starterPersonas) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cell", set: "starter", persona, bout, s0, n });
     if (!quick) for (const verb of VERBS) for (const bout of duelBouts) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "abl", verb, bout, s0, n });
     for (const [a, b] of pairs) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "ai", a, b, s0, n });
     for (const bout of BEASTS) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "beast", bout, s0, n });
@@ -219,9 +236,10 @@ if (!isMainThread) {
       }
     }
     const res = await pool(tasks, root);
-    const card = { what: "sim_targets", root, seeds, quick, bases, ladder: L, ladderRecs: { committed: quick ? null : {}, upgraded: {} }, abl: {}, ai: [], beasts: {}, cheap: {}, exhaust: null, probes,
+    const card = { what: "sim_targets", round: 4, kit: "ladder", root, seeds, quick, bases, ladder: L, ladderRecs: { upgraded: {}, starter: quick ? null : {} }, abl: {}, ai: [], beasts: {}, cheap: {}, exhaust: null, probes,
       personaHash: { committed: sha(path.join(HERE, "personas_committed.mjs")), upgraded: sha(path.join(HERE, "personas.mjs")) },
-      harnessHash: sha(path.join(HERE, "sim_harness.mjs")), simHash: Object.fromEntries(["combat", "ai", "match"].map((m) => [m, sha(path.join(root, "runtime", "sim", `${m}.js`))])) };
+      harnessHash: sha(path.join(HERE, "sim_harness.mjs")), cheapHash: sha(path.join(HERE, "cheap_players.mjs")),
+      simHash: Object.fromEntries([["combat", "sim"], ["ai", "sim"], ["match", "sim"], ["weapons", "data"], ["roster", "data"]].map(([m, d]) => [m, sha(path.join(root, "runtime", d, `${m}.js`))])) };
     const aiMap = new Map();
     tasks.forEach((t, i) => {
       const out = res[i];
@@ -238,6 +256,20 @@ if (!isMainThread) {
     card.ai = pairs.map(([a, b]) => { const e = aiMap.get(`${a}|${b}`); e.recs.sort(bySeed); return e; });
     card.hash = crypto.createHash("sha256").update(JSON.stringify([card.ladderRecs, card.abl, card.ai, card.beasts, card.cheap, card.exhaust])).digest("hex").slice(0, 16);
     card.wallS = Math.round((Date.now() - t0) / 1000);
+    // DETERMINISM: replay a spread of cells on the main thread and compare with the workers' records
+    if (!quick) {
+      const H = await import(pathToFileURL(path.join(HERE, "sim_harness.mjs")).href);
+      const M = await H.loadRoot(root);
+      const P = await import(pathToFileURL(path.join(HERE, "personas.mjs")).href);
+      const det = []; let same = 0, n = 0;
+      for (const [persona, bout] of [["duelist", "v1"], ["novice", "t2"], ["duelist", "g4"], ["masher", "m1"], ["turtle", "l2"], ["duelist", "p1"]]) for (const sd of [3, 104]) {
+        const p = P.makePersona(persona, { seed: sd, rules: "duel" }); p.intents = p.intents || new Map(); p.notes = p.notes || [];
+        const a = JSON.stringify(slim(H.runPersonaBout(M, p, bout, sd, { kit: "ladder" })));
+        const b = JSON.stringify((card.ladderRecs.upgraded[`${persona}|${bout}`] || []).find((r) => r.seed === sd));
+        n++; if (a === b) same++; else det.push(`${persona}|${bout}|${sd}`);
+      }
+      card.determinism = { same, n, differ: det };
+    }
     const outFile = path.join(HERE, "runs", `tgt_${tag}.json.gz`);
     fs.writeFileSync(outFile, zlib.gzipSync(JSON.stringify(card)));
     console.log(`targets card ${tag}: ${tasks.length} tasks in ${card.wallS} s; run hash ${card.hash}; wrote ${path.relative(process.cwd(), outFile)}`);
@@ -272,11 +304,11 @@ if (!isMainThread) {
     out.push(`  sim files ${JSON.stringify(C.simHash)}; personas ${JSON.stringify(C.personaHash)}${R ? `\n  ref ${R.root} [${R.hash}]` : ""}`);
 
     // --- tables ---
-    const tableSets = C.quick ? ["upgraded"] : ["committed", "upgraded"];
+    const tableSets = ["committed", "upgraded", "starter"].filter((k) => C.ladderRecs[k] && Object.keys(C.ladderRecs[k]).length);
     for (const set of tableSets) {
       out.push(`-- ${set} personas: wins of ${C.seeds * setNames.length} (both sets)${R ? "; (committed sim)" : ""}`);
       out.push("          " + L.map((d) => d.id.padStart(5)).join(""));
-      for (const p of PERSONAS) out.push(`  ${p.padEnd(8)}` + L.map((d) => String(W(recs(C, set, `${p}|${d.id}`))).padStart(5)).join(""));
+      for (const p of [...PERSONAS, ...(set === "upgraded" ? ["novice_r3"] : [])]) out.push(`  ${p.padEnd(8)}` + L.map((d) => String(W(recs(C, set, `${p}|${d.id}`))).padStart(5)).join(""));
       if (R && R.ladderRecs[set]) for (const p of ["novice", "duelist"]) out.push(`  ${("(" + p.slice(0, 5) + ")").padEnd(8)}` + L.map((d) => String(W(recs(R, set, `${p}|${d.id}`))).padStart(5)).join(""));
     }
     const ladderNoise = noise(L.flatMap((d) => PERSONAS.map((p) => [recs(C, "upgraded", `${p}|${d.id}`, "A"), recs(C, "upgraded", `${p}|${d.id}`, "B")])));
@@ -597,6 +629,259 @@ if (!isMainThread) {
     out.push("");
     const fin = verdicts.map((x) => `${x.id} ${x.v}`).join(" | ");
     out.push(`SUMMARY  ${fin}`);
+    console.log(out.join("\n"));
+  }
+
+  // ---------------------------------------------------------------------------------------------
+  // THE PLAYER GATE (round 4, 2026-12-01). One PASS / FAIL line per gate of the round-4 brief
+  // (D1-D8, S9-S13, probes, determinism, resolution, no bout unwinnable), with the numbers.
+  // Every judged family plays the KIT LADDER (sim_harness KIT_PLAN); the starter-kit table is
+  // printed beside it. Two independent 100-seed sets (A = 1-100, B = 101-200); a gate passes
+  // only if it passes on BOTH sets (and pooled where it is a pooled number). The noise band is
+  // the largest A-B difference over the kit ladder's persona cells, in points.
+  // Timing honesty, stated: the novice, the duelist and the 18 checker scripts react through
+  // a perception delay plus a seeded motor delay of 120 ms + N(0, 60 ms) per decision
+  // (personas.mjs jitterPad); the original ten cheap scripts and the masher / turtle / audit
+  // read the screen with NO delay (that only makes them stricter). Persona presses of J last a
+  // seeded 70-200 ms (novice, duelist, masher); the cheap scripts tap 70 ms unless they hold.
+  function gate(nowFile) {
+    const C = readCard(nowFile);
+    const R = arg("ref") && arg("ref") !== true ? readCard(String(arg("ref"))) : null;
+    const out = []; const rows = [];
+    const L = C.ladder;
+    const rankOf = Object.fromEntries(L.map((d) => [d.id, d.rank]));
+    const duelBouts = L.filter((d) => DUEL_TYPES.has(d.type)).map((d) => d.id);
+    const setNames = C.quick ? ["A"] : ["A", "B"];
+    const inSet = (s) => (r) => (s === "A" ? r.seed <= SET_B : r.seed > SET_B);
+    const recs = (set, key, s) => { const x = C.ladderRecs[set] && C.ladderRecs[set][key]; return x ? (s ? x.filter(inSet(s)) : x) : []; };
+    const cheapR = (sc, b, s) => { const x = C.cheap[`${sc}|${b}`] || []; return s ? x.filter(inSet(s)) : x; };
+    const W = (rs) => rs.filter((r) => r.won).length;
+    const pct = (rs) => (rs.length ? (100 * W(rs)) / rs.length : NaN);
+    const share = (rs, f) => (rs.length ? (100 * rs.filter(f).length) / rs.length : NaN);
+    const med = (xs) => { const v = xs.filter((x) => x !== null && x !== undefined && isFinite(x)).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : null; };
+    const f0 = (x) => (x === null || x === undefined || !isFinite(x) ? "-" : (+x).toFixed(0));
+    const f1 = (x) => (x === null || x === undefined || !isFinite(x) ? "-" : (+x).toFixed(1));
+    const z2 = (a, b) => { const n1 = a.length, n2 = b.length; if (!n1 || !n2) return 0; const w1 = W(a), w2 = W(b); const p = (w1 + w2) / (n1 + n2); return (w1 / n1 - w2 / n2) / Math.sqrt(Math.max(1e-9, p * (1 - p) * (1 / n1 + 1 / n2))); };
+    const put = (id, ok, text) => { rows.push({ id, ok }); out.push(`${ok === null ? "INFO" : ok ? "PASS" : "FAIL"}  ${id.padEnd(5)} ${text}`); };
+    const ATTACKERS = ["masher", "audit", "turtle", "novice", "duelist"];
+    const rankBouts = (rk) => duelBouts.filter((b) => rankOf[b] === rk);
+    const byRank = (persona, s, set = "upgraded") => { const o = { t1: pct(recs(set, `${persona}|t1`, s)) }; for (const rk of RANKS) o[rk] = pct(rankBouts(rk).flatMap((b) => recs(set, `${persona}|${b}`, s))); return o; };
+    let noiseBand = 0;
+    for (const d of L) for (const p of PERSONAS) { const a = recs("upgraded", `${p}|${d.id}`, "A"), b = recs("upgraded", `${p}|${d.id}`, "B"); if (a.length && b.length) noiseBand = Math.max(noiseBand, Math.abs(pct(a) - pct(b))); }
+    const NB = C.quick ? 10 : noiseBand;
+    out.push(`PLAYER GATE  ${C.root}  [${C.hash}]  kit ${C.kit || "starter"}  seeds ${C.seeds} x ${setNames.length} sets${C.quick ? "  (QUICK: PARTIAL, set A only)" : ""}`);
+    out.push(`  sim ${JSON.stringify(C.simHash)}  personas ${JSON.stringify(C.personaHash)}  cheap ${C.cheapHash || "-"}  harness ${C.harnessHash}`);
+    out.push(`  timing: novice 400 ms, duelist 180 ms, checker scripts 200 ms reaction, each = perception + motor 120 ms + N(0, 60 ms) (seeded, per decision);`);
+    out.push(`          masher / turtle / audit / original-ten scripts read the screen with no delay. Persona J presses 70-200 ms (seeded); hold-to-heavy from the sim's DUEL.heavyHold.`);
+    out.push(`  noise band (kit ladder persona cells, set A v set B): up to ${f0(noiseBand)} points`);
+    // ---- tables ----
+    const tab = (set, title, extra = []) => {
+      if (!C.ladderRecs[set] || !Object.keys(C.ladderRecs[set]).length) return;
+      out.push(`-- ${title}: wins of ${C.seeds * setNames.length} (both sets)`);
+      out.push("            " + L.map((d) => d.id.padStart(5)).join(""));
+      for (const p of [...PERSONAS, ...extra]) if (Object.keys(C.ladderRecs[set]).some((k) => k.startsWith(p + "|"))) out.push(`  ${p.padEnd(10)}` + L.map((d) => String(W(recs(set, `${p}|${d.id}`))).padStart(5)).join(""));
+    };
+    tab("upgraded", "KIT LADDER (judged)", ["novice_r3"]);
+    tab("starter", "STARTER KIT (side table, S9)");
+    const kl = L.map((d) => d.id).join(" ");
+    void kl;
+
+    // ---- D1 parry is a read ----
+    {
+      let ok = true; const bad = [];
+      for (const s of setNames) for (const b of duelBouts) {
+        const du = pct(recs("upgraded", `duelist|${b}`, s));
+        for (const sc of CP.CHEAP_REFLEX || []) { const rs = cheapR(sc, b, s); if (!rs.length) continue; const pc = pct(rs); const clock = rs.filter((r) => r.won && r.end === "referee").length; if (pc > du + 10 || clock) { ok = false; bad.push(`${s}:${sc} ${b} ${f0(pc)}% v duelist ${f0(du)}%${clock ? ` (${clock} on the clock)` : ""}`); } }
+      }
+      const nov = duelBouts.flatMap((b) => recs("upgraded", `novice|${b}`));
+      const nP = nov.reduce((a, r) => a + ((r.mainVerbs || {}).parry || 0), 0), nB = nov.reduce((a, r) => a + ((r.side && r.side.foe.block) || 0), 0);
+      const acc = (100 * nP) / Math.max(1, nP + nB);
+      if (acc > 15) ok = false;
+      const rp = duelBouts.map((b) => `${b} ${W(cheapR("reflexparry", b))}/${W(recs("upgraded", `duelist|${b}`))}`).join(" ");
+      put("D1", ok, `reflex parry (reflexparry, parryfish: 200 ms + jitter) <= duelist + 10 on every duel bout, never on the clock; novice accidental-parry share <= 15%: accidental ${f1(acc)}% (${nP} parries / ${nB} blocks); reflexparry/duelist wins of ${C.seeds * setNames.length}: ${rp}${bad.length ? "\n        over: " + bad.join(", ") : ""}`);
+    }
+    // ---- D2 nobody freezes ----
+    {
+      let ok = true; const parts = [];
+      for (const rk of RANKS) {
+        let line = [];
+        for (const s of setNames) { const rs = rankBouts(rk).flatMap((b) => ATTACKERS.flatMap((p) => recs("upgraded", `${p}|${b}`, s))); const r = share(rs, (x) => x.end === "referee"); if (r > 8) ok = false; line.push(f1(r)); }
+        parts.push(`${rk} ${line.join("/")}%`);
+      }
+      const aiA = setNames.map((s) => share(C.ai.flatMap((x) => x.recs.filter(inSet(s))), (r) => r.end === "referee"));
+      if (aiA.some((x) => x > 15)) ok = false;
+      const worstPair = C.ai.map((x) => [x.a + "-" + x.b, share(x.recs, (r) => r.end === "referee")]).sort((a, b) => b[1] - a[1])[0];
+      const q10p = duelBouts.flatMap((b) => ATTACKERS.flatMap((p) => recs("upgraded", `${p}|${b}`))).filter((r) => r.maxQuiet >= 10).length;
+      const q10a = C.ai.flatMap((x) => x.recs).filter((r) => r.maxQuiet >= 10).length;
+      const q10k = duelBouts.flatMap((b) => recs("upgraded", `kiter|${b}`)).filter((r) => r.maxQuiet >= 10).length;
+      if (q10p || q10a) ok = false;
+      put("D2", ok, `referee endings in persona duel bouts (masher, audit, turtle, novice, duelist) <= 8% at every rank, set A/B: ${parts.join(", ")}; AI v AI ${aiA.map(f1).join("/")}% (<= 15%; worst pair ${worstPair[0]} ${f1(worstPair[1])}%); fights with a 10-s stretch with no blow while two hostiles stand within 4 m: persona duel bouts ${q10p}, AI pairs ${q10a} (must be 0; kiter, info: ${q10k})`);
+    }
+    // ---- D3 the net ----
+    {
+      const per = ["duelist", "novice", "audit"].map((p) => { const rs = recs("upgraded", `${p}|g4`); return [p, rs.reduce((a, r) => a + (r.netThrowsFoe || 0), 0) / Math.max(1, rs.length), rs.reduce((a, r) => a + (r.netHits || 0), 0)]; });
+      const ok = per.every(([, x]) => x >= 0.5);
+      put("D3", ok, `g4 net casts per bout >= 0.5 (retiarius, the persona bouts): ${per.map(([p, x, h]) => `${p} ${x.toFixed(2)} (${h} catches)`).join(", ")}; the net's own rules are probe_combat's`);
+    }
+    // ---- D4 polearms ----
+    {
+      let ok = true; const parts = [];
+      for (const b of ["t4", "g4"]) {
+        const rs = ATTACKERS.flatMap((p) => recs("upgraded", `${p}|${b}`));
+        const ref = setNames.map((s) => share(rs.filter(inSet(s)), (r) => r.end === "referee"));
+        if (ref.some((x) => x > 10)) ok = false;
+        const du = recs("upgraded", `duelist|${b}`);
+        const steps = du.reduce((a, r) => a + ((r.mainVerbs || {}).stepSide || 0), 0) / Math.max(1, du.length);
+        if (steps > 10) ok = false;
+        const cap = b === "g4" ? 35 : 85;
+        const ic = setNames.map((s) => pct(cheapR("inclick", b, s))), ma = setNames.map((s) => pct(recs("upgraded", `masher|${b}`, s)));
+        if ([...ic, ...ma].some((x) => x > cap)) ok = false;
+        parts.push(`${b}: referee ${ref.map(f1).join("/")}% (<=10), duelist side-steps ${f1(steps)}/bout (<=10), inclick ${ic.map(f0).join("/")}% masher ${ma.map(f0).join("/")}% (<=${cap})`);
+      }
+      put("D4", ok, parts.join("; "));
+    }
+    // ---- D5 bursts, raw ----
+    {
+      let ok = true; const parts = [];
+      for (const rk of RANKS) {
+        const line = setNames.map((s) => share(rankBouts(rk).flatMap((b) => recs("upgraded", `novice|${b}`, s)), (r) => r.worst3sRaw > 0.35));
+        const lim = rk === "tiro" || rk === "gregarius" ? 20 : 35;
+        if (line.some((x) => x > lim)) ok = false;
+        const cl = share(rankBouts(rk).flatMap((b) => recs("upgraded", `novice|${b}`)), (r) => r.worst3s > 0.35);
+        parts.push(`${rk} raw ${line.map(f0).join("/")}% (<=${lim}) clamped ${f0(cl)}%`);
+      }
+      const all = duelBouts.flatMap((b) => PERSONAS.flatMap((p) => recs("upgraded", `${p}|${b}`)));
+      const fired = share(all, (r) => (r.riddenAny || 0) > 0);
+      if (fired > 5) ok = false;
+      const du = duelBouts.flatMap((b) => recs("upgraded", `duelist|${b}`));
+      put("D5", ok, `novice duel bouts losing > 35% of health in 3 s, RAW (before the last-resort rule), by rank, set A/B: ${parts.join(", ")}; duelist raw ${f0(share(du, (r) => r.worst3sRaw > 0.35))}% clamped ${f0(share(du, (r) => r.worst3s > 0.35))}%; the last-resort rule ('ridden') fired in ${f1(fired)}% of persona duel bouts (<= 5%)`);
+    }
+    // ---- D6 verbs ----
+    {
+      let ok = true; const parts = [];
+      const allD = duelBouts.flatMap((b) => recs("upgraded", `duelist|${b}`));
+      const bw = W(allD), bn = allD.length;
+      if (C.abl && Object.keys(C.abl).length) {
+        const al = [];
+        for (const verb of VERBS) {
+          const rs = duelBouts.flatMap((b) => C.abl[`${verb}|${b}`] || []);
+          const w = W(rs), n = rs.length; const p = (w + bw) / (n + bn), z = (w / n - bw / bn) / Math.sqrt(Math.max(1e-9, p * (1 - p) * (1 / n + 1 / bn)));
+          if (z > 2) ok = false;
+          if (["parry", "step", "kick", "heavy"].includes(verb) && z > -2) ok = false;
+          al.push(`no ${verb} ${f1(100 * w / n)}% (z ${z.toFixed(1)})`);
+        }
+        parts.push(`ablation (full ${f1(100 * bw / bn)}%): ${al.join(", ")} [no verb may raise it beyond z +2; parry, step, kick, heavy must lower it to z <= -2]`);
+      } else { ok = false; parts.push("ablation not run"); }
+      const tur = []; for (const s of setNames) for (const b of duelBouts) if (RANKS.indexOf(rankOf[b]) >= 1) { const pc = pct(recs("upgraded", `turtle|${b}`, s)); if (pc > 10) { ok = false; tur.push(`${s}:${b} ${f0(pc)}%`); } }
+      parts.push(`turtle <= 10% from gregarius up: ${tur.length ? tur.join(" ") : "met"}`);
+      // the duelist is the skilled-player reference: at least as good as every one-rule script (z >= -2)
+      const worseThan = [];
+      for (const b of duelBouts) { const d = recs("upgraded", `duelist|${b}`); for (const sc of CHEAP) { const c = cheapR(sc, b); if (!c.length) continue; const z = z2(c, d); if (z > 2) { ok = false; worseThan.push(`${b} ${sc} ${W(c)} v ${W(d)}`); } } }
+      parts.push(`duelist >= every one-rule script on every duel bout (z <= 2): ${worseThan.length ? "beaten by " + worseThan.join(", ") : "met"}`);
+      // the AI's side-steps against his thrusts and heavies, by rank (spec 5.2 row x the archetype's multiplier is the table; info beside it)
+      const st = RANKS.map((rk) => { const rs = rankBouts(rk).flatMap((b) => recs("upgraded", `duelist|${b}`)); const a = rs.reduce((x, r) => x + (r.foeStepTH || 0), 0), n = rs.reduce((x, r) => x + (r.mainTH || 0), 0); return `${rk} ${a}/${n} = ${f0(100 * a / Math.max(1, n))}%`; });
+      parts.push(`AI side-steps begun inside the duelist's thrust / heavy wind-ups: ${st.join(", ")} (table 15/30/45/60/72/80% x archetype)`);
+      const uses = ["parry", "dodge", "kick", "heavy", "thrust", "riposte", "chain3"].map((k) => `${k} ${allD.reduce((a, r) => a + ((r.mainVerbs || {})[k] || 0), 0)}`);
+      const ai = ["light", "light3", "heavy", "thrust", "kick", "riposte"].map((k) => `${k} ${allD.reduce((a, r) => a + ((r.foeMoves || {})[k] || 0), 0)}`);
+      parts.push(`duelist uses: ${uses.join(" ")}; AI against him: ${ai.join(" ")}, kicks that opened his guard ${allD.reduce((a, r) => a + (r.kickOpenFoe || 0), 0)}, feints ${allD.reduce((a, r) => a + (r.foeFeints || 0), 0)}, delayed blows ${allD.reduce((a, r) => a + (r.foeHolds || 0), 0)}`);
+      put("D6", ok, parts.join("\n        "));
+    }
+    // ---- D7 the minotaur ----
+    {
+      const tu = setNames.map((s) => pct(recs("upgraded", "turtle|m1", s))), pu = setNames.map((s) => pct(cheapR("punisher", "m1", s))), du = setNames.map((s) => pct(recs("upgraded", "duelist|m1", s)));
+      const ok = tu.every((x) => x <= 20) && pu.every((x) => x <= 20) && du.every((x) => x >= 35 && x <= 65);
+      put("D7", ok, `m1: turtle ${tu.map(f0).join("/")}% punisher ${pu.map(f0).join("/")}% (<= 20), duelist ${du.map(f0).join("/")}% (35-65)`);
+    }
+    // ---- D8 the novice and the cheap early ladder ----
+    {
+      let ok = true; const parts = [];
+      const NOV = { t1: 95, tiro: 55, gregarius: 35, veteranus: 12 };
+      for (const s of setNames) { const r = byRank("novice", s); for (const [k, v] of Object.entries(NOV)) if (!(r[k] >= v)) ok = false; parts.push(`novice set ${s}: ` + Object.keys(NOV).map((k) => `${k} ${f0(r[k])}`).join(" ")); }
+      { const r = byRank("novice_r3", null); parts.push(`(novice before round 4, kit ladder: ` + Object.keys(NOV).map((k) => `${k} ${f0(r[k])}`).join(" ") + ")"); }
+      const over = [];
+      for (const s of setNames) for (const b of duelBouts) {
+        const r = RANKS.indexOf(rankOf[b]); if (r < 1) continue;
+        const cap = b === "m1" ? 20 : r === 1 ? 25 : 15;
+        for (const sc of CHEAP) { const pc = pct(cheapR(sc, b, s)); if (pc > cap) { ok = false; over.push(`${s}:${sc} ${b} ${f0(pc)}%`); } }
+        for (const p of ["masher", "audit", "turtle"]) { const pc = pct(recs("upgraded", `${p}|${b}`, s)); if (pc > cap) { ok = false; over.push(`${s}:${p} ${b} ${f0(pc)}%`); } }
+      }
+      parts.push(`one-rule players from gregarius up (<= 25% gregarius, <= 15% veteranus+, m1 <= 20): ${over.length ? over.join(", ") : "none over"}`);
+      put("D8", ok, parts.join("; "));
+    }
+    // ---- S9 kit ladder: what it is ----
+    {
+      const H = C.kitPlan ? C.kitPlan : null; void H;
+      const du = byRank("duelist", null, "starter"), nv = byRank("novice", null, "starter");
+      put("S9", null, `judged on the kit ladder (scutum from gregarius; galea, manica, ocreae from veteranus; lorica from champion; paid from earned purses). Starter kit beside it: duelist ${["t1", ...RANKS].map((k) => `${k} ${f0(du[k])}`).join(" ")}; novice ${["t1", "tiro", "gregarius", "veteranus"].map((k) => `${k} ${f0(nv[k])}`).join(" ")}`);
+    }
+    // ---- S10 duelist ladder shape ----
+    {
+      let ok = true; const parts = [];
+      const BAND = { t1: [95, 100], tiro: [90, 100], gregarius: [75, 95], veteranus: [50, 75], primus: [40, 65], champion: [30, 55], legend: [15, 40] };
+      for (const s of setNames) {
+        const r = byRank("duelist", s);
+        for (const [k, [lo, hi]] of Object.entries(BAND)) if (!(r[k] >= lo && r[k] <= hi)) ok = false;
+        let prev = Infinity, mono = true; for (const rk of RANKS) { if (r[rk] > prev + NB) mono = false; prev = r[rk]; }
+        if (!mono) ok = false;
+        parts.push(`set ${s}: ` + Object.keys(BAND).map((k) => `${k} ${f0(r[k])}`).join(" ") + (mono ? "" : " (NOT monotonic within noise)"));
+      }
+      const ch = [];
+      for (const b of CHAMPION_BOUTS(L)) { const v = setNames.map((s) => pct(recs("upgraded", `duelist|${b}`, s))); if (v.some((x) => x < 15 || x > 85)) ok = false; ch.push(`${b} ${v.map(f0).join("/")}`); }
+      parts.push(`champions and bosses 15-85%: ${ch.join(", ")}`);
+      put("S10", ok, `duelist (bands t1>=95 tiro>=90 greg 75-95 vet 50-75 pri 40-65 champ 30-55 leg 15-40; no rank easier than the one before by more than the noise band ${f0(NB)}): ${parts.join("; ")}`);
+    }
+    // ---- S11 beasts as the personas meet them ----
+    {
+      let ok = true; const pb = [];
+      if (R) for (const b of BEASTS) for (const p of ["novice", "duelist"]) {
+        const a = recs("upgraded", `${p}|${b}`), r = (R.ladderRecs.committed || {})[`${p}|${b}`] || [];
+        if (!a.length || !r.length) continue;
+        const z = z2(a, r); if (z < -2) ok = false;
+        pb.push(`${b} ${p} ${W(a)}/${a.length} (committed ${W(r)}/${r.length}, z ${z.toFixed(1)})`);
+      } else ok = null;
+      put("S11", ok, `beasts as the personas meet them, v the committed sim's personas (a drop beyond z -2 fails): ${pb.join(", ")}`);
+    }
+    // ---- S12 group bouts ----
+    {
+      let ok = true; const parts = [];
+      for (const b of ["p2", "c3"]) { const v = setNames.map((s) => pct(recs("upgraded", `duelist|${b}`, s))); if (v.some((x) => x < 15)) ok = false; parts.push(`${b} duelist ${v.map(f0).join("/")}% (>= 15)`); }
+      const pit = (card, set, p) => med(((card.ladderRecs[set] || {})[`${p}|pit`] || []).map((r) => r.fightS));
+      for (const p of ["duelist", "novice"]) {
+        const now = pit(C, "upgraded", p), ref = R ? pit(R, "committed", p) : null;
+        if (ref !== null && now !== null && now < ref * 0.85) ok = false;
+        parts.push(`pit ${p} median survival ${f0(now)} s${ref !== null ? ` (committed sim ${f0(ref)} s)` : ""}`);
+      }
+      const gl = L.filter((d) => !DUEL_TYPES.has(d.type) && d.type !== "joust" && d.type !== "venatio" && d.type !== "paegniarius").map((d) => `${d.id} ${W(recs("upgraded", `duelist|${d.id}`))}/${W(recs("upgraded", `novice|${d.id}`))}`);
+      parts.push(`group bouts duelist/novice wins: ${gl.join(" ")}`);
+      put("S12", ok, parts.join("; "));
+    }
+    // ---- S13 length ----
+    {
+      const len = (rk) => med(rankBouts(rk).flatMap((b) => recs("upgraded", `duelist|${b}`)).map((r) => r.fightS));
+      const v = len("veteranus"), l = len("legend");
+      const pc = C.probes && C.probes.combat;
+      const ok = v >= 60 && v <= 90 && l >= 90 && l <= 140 && (!C.probes || (pc && pc.exit === 0));
+      put("S13", ok, `duelist duel medians: ${RANKS.map((rk) => `${rk} ${f0(len(rk))} s`).join(", ")} (veteranus 60-90, legend 90-140); probe_combat exit ${pc ? pc.exit : "not run"}`);
+    }
+    // ---- probes, determinism, resolution, unwinnable ----
+    if (C.probes) {
+      const bad = Object.entries(C.probes).filter(([, v]) => v.exit !== 0);
+      put("PRB", !bad.length, `probes: ${Object.entries(C.probes).map(([k, v]) => `${k} ${v.exit}`).join(", ")}${bad.length ? " | failing: " + bad.map(([k, v]) => `${k}: ${(v.fails || []).join(" / ")}`).join("; ") : ""}`);
+    } else put("PRB", false, "probes not run (quick)");
+    if (C.determinism) put("DET", C.determinism.same === C.determinism.n, `main-thread replays identical to the workers' records: ${C.determinism.same}/${C.determinism.n}${C.determinism.differ.length ? " differ: " + C.determinism.differ.join(" ") : ""}`);
+    else put("DET", false, "not measured (quick)");
+    {
+      const capped = []; for (const d of L) { const rs = PERSONAS.flatMap((p) => recs("upgraded", `${p}|${d.id}`)); const c = rs.filter((r) => !r.resolved).length; if (c && d.type !== "survival") capped.push(`${d.id} ${c}`); if (!rs.length) capped.push(`${d.id} no records`); }
+      put("RES", !capped.length, `all ${L.length} bouts play and resolve (no harness cap, every bout has records): ${capped.length ? capped.join(", ") : "met"}`);
+    }
+    {
+      const low = [];
+      for (const s of setNames) for (const d of L) { if (d.type === "joust" || d.id === "pit") continue; const v = pct(recs("upgraded", `duelist|${d.id}`, s)); if (v < 15) low.push(`${s}:${d.id} ${f0(v)}%`); }
+      put("UNW", !low.length, `no bout unwinnable for the duelist on the kit ladder (>= 15%; jousts are their own sim and not persona-driven, the Pit is judged by survival in S12): ${low.length ? low.join(", ") : "met"}`);
+    }
+    out.push("");
+    const bad = rows.filter((r) => r.ok === false).map((r) => r.id);
+    out.push(`PLAYER GATE: ${bad.length ? "FAIL (" + bad.join(" ") + ")" : "PASS"}   [${rows.map((r) => `${r.id} ${r.ok === null ? "info" : r.ok ? "pass" : "FAIL"}`).join(" | ")}]`);
     console.log(out.join("\n"));
   }
 }

@@ -103,6 +103,8 @@
 // checks them against the game at start-up and refuses to run if they drift.
 
 export const PERSONA_NAMES = ["masher", "audit", "turtle", "kiter", "novice", "duelist"];
+/** Extra players the ruler prints beside the six (round 4): the novice as he was before round 4. */
+export const PERSONA_EXTRA = ["novice_r3"];
 
 const PI = Math.PI;
 
@@ -135,6 +137,42 @@ function mulberry(seed) {
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+/** A seeded standard normal (Box-Muller). */
+function gaussOf(rnd) {
+  return () => { const u = Math.max(1e-9, rnd()), v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+}
+
+/**
+ * HANDS HAVE TIMING ERROR (round 4, D1d). A person's reaction is his perception
+ * delay plus a motor delay that is never the same twice. Every key operation a
+ * decision makes is carried out MOTOR_MS + N(0, MOTOR_SD) ms later (seeded; one
+ * draw per decision, so the keys of one decision stay in their order, and no
+ * operation ever overtakes an earlier one). A persona built on this perceives
+ * MOTOR_MS earlier than its stated reaction delay, so its total reaction is its
+ * stated delay with a 60 ms standard deviation. A persona that ANTICIPATES (the
+ * duelist reading the ground fan) must issue its press MOTOR_MS early and still
+ * eats the jitter: that is the error a person's hands make.
+ */
+export const MOTOR_MS = 120, MOTOR_SD = 60;
+export function jitterPad(pad, seed) {
+  const g = gaussOf(mulberry((seed * 2654435761) ^ 0x6a17e5));
+  const q = [];
+  let last = -1e9, J = MOTOR_MS, nowMs = 0;
+  const at = () => { const a = Math.max(last, nowMs + J); last = a; return a; };
+  const jp = {
+    _real: pad,
+    /** start a decision at fight time `now` (ms): draws this decision's motor delay */
+    begin(now) { nowMs = now; J = Math.max(0, MOTOR_MS + MOTOR_SD * g()); if (globalThis.__r4dbg) globalThis.__r4dbg(now, { code: "J " + Math.round(J) + " last " + Math.round(last), on: true, at: 0 }); },
+    /** carry out every operation that is due (called every sim tick) */
+    flush(now) { while (q.length && q[0].at <= now) { const o = q.shift(); if (globalThis.__r4dbg) globalThis.__r4dbg(now, o); o.fn(); } },
+    hold(code, on) { q.push({ at: at(), code, on, fn: () => pad.hold(code, on) }); },
+    tap(code, ms) { q.push({ at: at(), code, tap: ms, fn: () => pad.tap(code, ms) }); },
+    releaseAll() { q.length = 0; pad.releaseAll(); },
+    pending() { return q.length; },
+  };
+  return jp;
 }
 
 function nearestFoe(self, foes) {
@@ -209,6 +247,7 @@ function snapshot(f, obs) {
     kind: f.weapon ? f.weapon.kind : "sword",
     coverage: f.shield && f.shield.coverage ? f.shield.coverage.slice() : [],
     shieldBroken: !!f.shieldBroken,
+    armatura: f.armaturaId || null,                  // the body on the sand (the minotaur is unmistakable)
   };
 }
 
@@ -247,8 +286,10 @@ class Perception {
 // The personas
 // ---------------------------------------------------------------------------
 
-/** Masher: walks straight in, attacks whenever able, never defends. */
-function masher() {
+/** Masher: walks straight in, attacks whenever able, never defends. (Round 4: his
+ * presses last a seeded 70-200 ms, D8d; he reads nothing, so there is no reaction to jitter.) */
+function masher(seed = 1) {
+  const prnd = mulberry(seed ^ 0x3a54e1);
   return {
     observe() {},
     decide(obs, pad) {
@@ -256,7 +297,7 @@ function masher() {
       if (!n) { stop(pad); return; }
       const [wx, wz] = bearingVec(obs.self, n.f.x, n.f.z, 0);
       steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);   // walking in = thrust line
-      if (obs.self.canAttack()) pad.tap("KeyJ");
+      if (obs.self.canAttack()) pad.tap("KeyJ", 70 + prnd() * 130);
     },
   };
 }
@@ -386,7 +427,69 @@ function kiter(seed) {
  * half of the attacks it sees, with an unaimed guard held for a while; never
  * parries on purpose; never kicks (VERB-PROXY(kick): nothing to withhold today).
  */
-function novice(seed, rules) {
+function novice(seed, rules, variant = "r4") {
+  if (variant === "r3") return noviceR3(seed, rules);
+  // ROUND 4 (D8c, D1d, D8d) — three stated changes to the beginner, old table printed beside the new:
+  //   1. he RESTS when a swing is refused (the HUD pulses the stamina bar on the
+  //      'refused' event; a person learns that in one bout): no blow until his
+  //      breath is back to half, and he backs out to where the enemy's light
+  //      cannot start from, guarding what he sees as before;
+  //   2. his 400 ms reaction carries the 60 ms motor jitter (jitterPad);
+  //   3. his presses last a seeded 70-200 ms (hold-to-heavy is met as a finger meets it).
+  const rnd = mulberry(seed ^ 0x40c1ce);
+  const prnd = mulberry(seed ^ 0x9e55ed);
+  const per = new Perception(() => 400 - MOTOR_MS);
+  const S = { latched: -1, guardUntil: -1, nextAtk: 0, resting: false };
+  let jp = null;
+  return {
+    observe(obs) { const n = nearestFoe(obs.self, obs.foes); per.record(obs, n ? n.f : null); if (jp) jp.flush(obs.now); },
+    decide(obs, realPad) {
+      if (!jp) jp = jitterPad(realPad, seed);
+      jp.begin(obs.now);
+      const pad = jp;
+      const p = obs.self;
+      const seen = per.perceive(obs.now);
+      const pf = seen.foe;
+      for (const e of seen.events) if (e.type === "refused" && e.id === p.id) S.resting = true;
+      if (S.resting && p.stamina >= p.maxStamina * 0.5) S.resting = false;
+      if (!pf || !pf.alive || !nearestFoe(p, obs.foes)) { stop(pad); pad.hold("ShiftLeft", false); return; }
+      const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
+      const reach = p.weapon ? p.weapon.reach : 1.3;
+      if (pf.phase === "windup" && pf.seq !== S.latched) {
+        S.latched = pf.seq;
+        const g = rnd() < 0.5;
+        this.intents.set(pf.seq, g ? "guard" : "none");
+        if (g) { S.guardUntil = obs.now + 700; this.notes.push({ t: obs.now, msg: `guard (saw swing ${pf.seq})` }); }
+      }
+      if (obs.now < S.guardUntil) {
+        pad.hold("ShiftLeft", true); stop(pad);        // unaimed guard
+        return;
+      }
+      pad.hold("ShiftLeft", false);
+      const kind = p.weapon ? p.weapon.kind : "sword";
+      const walkTo = stopOf(reach, kind) * (0.90 / 0.80);
+      const hitFrom = strikeOf(reach, kind) + 0.15;
+      if (S.resting) {
+        // back out past his light's threat range and breathe
+        const out = threatOf(pf.reach, pf.kind) + 0.4;
+        if (pd < out) { const [wx, wz] = bearingVec(p, pf.x, pf.z, Math.PI); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); }
+        else stop(pad);
+        return;
+      }
+      if (pd > walkTo) {
+        const [wx, wz] = bearingVec(p, pf.x, pf.z, 0);
+        steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+      } else stop(pad);
+      if (p.canAttack() && pd < hitFrom && obs.now >= S.nextAtk) {
+        pad.tap("KeyJ", 70 + prnd() * 130);
+        S.nextAtk = obs.now + 350 + rnd() * 450;
+      }
+    },
+  };
+}
+
+/** The novice as he played before round 4 (no rest, no jitter, 70 ms taps): printed beside the new one. */
+function noviceR3(seed, rules) {
   const w04 = rules !== "pre_w04";
   const rnd = mulberry(seed ^ 0x40c1ce);
   const per = new Perception(() => 400);
@@ -564,7 +667,7 @@ function duelist(seed, rules) {
       // threat range (strike range + step), not his reach
       const measure = w04 ? threatOf(pf.reach, pf.kind) + PERSONA_W04.restMargin : pf.reach + 0.45;
       if (S.mode === "out" && obs.now >= S.nextEntry && p.phase !== "windup" && p.phase !== "active") S.mode = "measure";
-      if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") S.mode = "enter";
+      if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") { if (rnd() < 0.5 || pf.blocking) S.mode = "enter"; else S.nextEntry = obs.now + 800 + rnd() * 800; }
       if (obs.now >= S.sideFlip) { S.sideFlip = obs.now + 2000 + rnd() * 3000; S.side = -S.side; }
 
       if (S.mode === "enter") {
@@ -632,191 +735,253 @@ export const PERSONA_DUEL = {
   heavy: { range: 1.11, lunge: 0.95 },
   kick: { range: 1.20, lunge: 0.45, fixed: true },
   lungeStop: 0.92, restMargin: 0.10,
-  parryWindow: 0.19, parryRearm: 0.35, chainWindow: 0.55,
+  parryWindow: 0.12, parryRearm: 0.35, chainWindow: 0.55,   // round 4: the parry window is 0.12 s
 };
 const DUEL_VERBS = ["chain", "heavy", "thrust", "kick", "parry", "step"];
 function strikeD(reach, cls) { const m = PERSONA_DUEL[cls]; return m.fixed ? m.range : reach * m.range; }
 function landsD(reach, cls) { return strikeD(reach, cls) * PERSONA_DUEL.lungeStop + PERSONA_DUEL[cls].lunge; }
 
+// ---------------------------------------------------------------------------
+// ROUND 4 (D6, 2026-12-01): THE DUELIST REWRITTEN AS A COMPETENT HUMAN.
+// The previous duelist parried on the exact telegraph (its parries were near-perfect), thrust
+// into ready guards and kicked men who were not guarding: removing its thrust, kick or chain
+// made it WIN more, and a one-rule "block whenever he swings" script beat it on half the
+// ladder. This one plays the way a good player plays, with a person's hands:
+//   - 180 ms reaction (perception 60 ms + the motor delay 120 ms + N(0, 60 ms), jitterPad);
+//     presses of J last a seeded 70-200 ms.
+//   - PARRIES ON A READ: it watches the ground fan and presses guard so that, without the
+//     jitter, the press lands mid-window (DUEL.parryWindow 0.12 s before the impact); the
+//     motor jitter decides whether it does. A feint (a heavy cancelled at 40-55%) is waited
+//     out; a delayed blow is re-read from the fan every look until the press goes.
+//   - KICKS A HELD GUARD, THEN CUTS: E on a guard held over 0.6 s, J straight after (inside
+//     the kicked man's reel).
+//   - HEAVIES A REELING OR SPENT MAN; STEPS THE THRUSTS AND HEAVIES IN THEIR LAST 0.25 s
+//     (a read); BACK-STEPS THE MINOTAUR'S SWEEPS; side-steps a cast net.
+//   - THRUSTS AS A STOP-HIT: a slow wind-up (a heavy, or any wind-up with more than its own
+//     thrust's time left) started at thrust range is answered with the thrust.
+//   - RIPOSTES after its own parry; CHAINS a landed light (up to three) while it has breath;
+//     takes spec 4.5's guaranteed punishes; breaks off below 30% stamina.
+//   - Against a spearman: waits outside the point for his thrust, steps it on the read, then
+//     steps in and fights inside.
+// `no: [...]` removes a verb for the ablation (T11 / D6): the nearest thing it still has is
+// used instead (a parry by a plain guard, a step by a guard or a back-off, a kick by waiting,
+// a heavy by a light, a thrust by a light, a chain by a single blow).
+const PARRY_AIM = 60;         // ms before the impact the press is aimed at (mid-window of 0.12 s)
+const STEP_AIM = 160;         // ms before the impact the step is aimed at (inside the last 0.25 s)
 function duelistDuel(seed, no) {
   const rnd = mulberry(seed ^ 0xd0e115);
-  const per = new Perception(() => 140 + rnd() * 80);
+  const prnd = mulberry(seed ^ 0x77a1e5);
+  const per = new Perception(() => 60);
   const S = {
-    latched: -1, def: null, defAt: 0, defUntil: -1, lightsSeen: 0,
+    latched: -1, def: null, defUntil: -1, defSeq: -1, lightsSeen: 0, pressed: false,
     side: rnd() < 0.5 ? 1 : -1, sideFlip: 0,
-    mode: "measure", nextEntry: 700 + rnd() * 600,
-    open: null, openUntil: -1,         // a guaranteed punish waiting to be taken
-    ownSeq: 0, ownTouched: null, ownMove: null, ownLanded: false, ownBlocked: false,
+    mode: "measure", nextEntry: 900 + rnd() * 700,
+    open: null, openUntil: -1, kickFollow: -1,
+    ownMove: null, ownLanded: false, ownBlocked: false, ownTouched: null,
     foeTouched: true, foeMove: null, foeBlockedByMe: false, foeEvadedByMe: false,
-    shift: false, shiftUpAt: -1e9, guardSince: -1e9,
+    shift: false, netSeen: -1, stepOutUntil: -1, closeUntil: -1, atkLock: -1,
   };
   const can = (v) => !no.has(v);
+  let jp = null;
   return {
-    observe(obs) { const n = nearestFoe(obs.self, obs.foes); per.record(obs, n ? n.f : null); },
-    decide(obs, pad) {
+    observe(obs) { const n = nearestFoe(obs.self, obs.foes); per.record(obs, n ? n.f : null); if (jp) jp.flush(obs.now); },
+    decide(obs, realPad) {
+      if (!jp) jp = jitterPad(realPad, seed * 3 + 1);
+      jp.begin(obs.now);
+      const pad = jp;
       const p = obs.self;
       const seen = per.perceive(obs.now);
       const pf = seen.foe;
-      const setShift = (on) => {
-        if (on && !S.shift) S.guardSince = obs.now;
-        if (!on && S.shift) S.shiftUpAt = obs.now;
-        S.shift = on; pad.hold("ShiftLeft", on);
-      };
+      // one press per blow: a press already on its way through the hands is not pressed again
+      // (re-pressing every look while the motor delay runs would hold J down into a heavy)
+      const tap = (code) => { if ((code === "KeyJ" || code === "KeyK" || code === "KeyE") && obs.now < S.atkLock) return; if (code === "KeyJ" || code === "KeyK" || code === "KeyE") S.atkLock = obs.now + MOTOR_MS + 180; pad.tap(code, 70 + prnd() * 130); };
+      const setShift = (on) => { if (S.shift !== on) { S.shift = on; pad.hold("ShiftLeft", on); } };
       if (!pf || !pf.alive || !nearestFoe(p, obs.foes)) { stop(pad); setShift(false); return; }
       const pd = Math.hypot(pf.x - p.x, pf.z - p.z);
       const reach = p.weapon ? p.weapon.reach : 1.3;
-      const pole = p.weapon && isPole(p.weapon.kind);
       const stamFrac = p.stamina / p.maxStamina;
+      const foePole = isPole(pf.kind);
+      const giant = pf.armatura === "minotaur";
+      const walk = (off) => { const [wx, wz] = bearingVec(p, pf.x, pf.z, off); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); };
+      // what the hands will do lands MOTOR_MS later: a press meant for time T is issued at T - MOTOR_MS
+      const issueAt = (t) => t - MOTOR_MS;
 
-      // ---- feedback, after the reaction delay ----
+      // ---- feedback (after the reaction delay) ----
       for (const e of seen.events) {
         if (e.type === "swing" && e.id === p.id && !e.upgrade) { S.ownTouched = false; S.ownLanded = false; S.ownBlocked = false; S.ownMove = e.move; }
         if (e.type === "hit" && e.attacker === p.id) { S.ownTouched = true; S.ownLanded = true; }
         if ((e.type === "block" || e.type === "parry" || e.type === "dodged") && e.attacker === p.id) { S.ownTouched = true; S.ownBlocked = true; }
-        if (e.type === "swing" && e.id === pf.id) { S.foeTouched = false; S.foeMove = e.move; S.foeBlockedByMe = false; S.foeEvadedByMe = false; }
+        if (e.type === "swing" && e.id === pf.id && !e.upgrade) { S.foeTouched = false; S.foeMove = e.move; S.foeBlockedByMe = false; S.foeEvadedByMe = false; }
         if ((e.type === "hit" || e.type === "block" || e.type === "parry" || e.type === "kicked") && e.attacker === pf.id) S.foeTouched = true;
         if (e.type === "clash" && (e.a === pf.id || e.b === pf.id)) S.foeTouched = true;
         if (e.type === "block" && e.target === p.id) S.foeBlockedByMe = true;
-        if (e.type === "dodged" && e.target === p.id) { S.foeEvadedByMe = true; S.foeTouched = true; }
-        // spec 4.5: what each opening guarantees
-        if (e.type === "parry" && e.target === p.id) { S.open = "riposte"; S.openUntil = obs.now + 700; S.def = null; }
-        if (e.type === "block" && e.target === p.id && S.def === "guard") S.defUntil = Math.min(S.defUntil, obs.now + 60);
-        if (e.type === "guard_break" && e.id === pf.id) { S.open = "heavy"; S.openUntil = obs.now + 800; }
-        if (e.type === "kicked" && e.attacker === p.id && e.guarded) { S.open = "heavy"; S.openUntil = obs.now + 700; }
+        if (e.type === "dodged" && e.target === p.id) { S.foeEvadedByMe = true; S.foeTouched = true; if (foePole) S.closeUntil = obs.now + 1100; }
+        if (e.type === "parry" && e.target === p.id) { S.open = "riposte"; S.openUntil = obs.now + 650; S.def = null; if (foePole) S.closeUntil = obs.now + 1800; }
+        if (e.type === "guard_break" && e.id === pf.id) { S.open = "heavy"; S.openUntil = obs.now + 700; }
+        if (e.type === "kicked" && e.attacker === p.id && e.guarded) { S.open = "light"; S.openUntil = obs.now + 450; }
+        if (e.type === "react" && e.id === pf.id && (e.why === "parried" || e.why === "heavy_spent" || e.why === "winded")) { S.open = can("heavy") ? "heavy" : "light"; S.openUntil = obs.now + 600; }
+        if (e.type === "net_throw" && e.id === pf.id) S.netSeen = obs.now;
       }
       if (obs.now > S.openUntil) S.open = null;
-
-      // ---- defence: one latched answer per perceived blow ----
-      if (pf.phase === "windup" && pf.seq !== S.latched && pd < 4.2) {
-        S.latched = pf.seq;
-        const cls = pf.move || "light";
-        const impactAt = pf.at + Math.max(0, (pf.windupT - pf.phaseT)) * 1000 + (rnd() * 80 - 40);
-        let def;
-        if (cls === "kick") def = "away";                                    // guard loses to the kick
-        else if (cls === "heavy") def = can("parry") ? "parry" : can("step") ? "step" : "guard";
-        else if (cls === "thrust") def = can("step") ? "step" : "guard";
-        else if (cls === "light" || cls === "light3") {
-          S.lightsSeen++;
-          def = S.lightsSeen > 2 && can("parry") && rnd() < 0.6 ? "parry" : "guard";
-        } else def = "guard";
-        S.def = def; S.defAt = def === "parry" ? impactAt - 110 : def === "step" ? obs.now : obs.now;
-        S.defUntil = impactAt + (def === "step" ? 120 : 300);
-        this.intents.set(pf.seq, def === "away" ? "none" : def);
-      }
-      if (S.def && obs.now > S.defUntil) S.def = null;
-      // a blow the sim is about to land can't be dodged by a man in his own swing; the
-      // persona only commits defence when its hands are free
       const busy = p.phase === "windup" || p.phase === "active";
-      if (S.def && !busy) {
-        if (S.def === "step") {
-          setShift(false);
-          const [wx, wz] = bearingVec(p, pf.x, pf.z, S.side * PI / 2);
-          steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
-          if (p.canAct()) pad.tap("Space");
-          S.def = null;
-          return;
-        }
-        if (S.def === "away") {
-          setShift(false);
-          const [wx, wz] = bearingVec(p, pf.x, pf.z, PI);
-          steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
-          return;
-        }
-        if (S.def === "guard" || (S.def === "parry" && obs.now >= S.defAt)) {
-          // a timed parry needs the key to have been up for the re-arm
-          setShift(true); stop(pad);
-          return;
-        }
-        if (S.def === "parry") {
-          // waiting to press late: the key must be up (re-arm)
-          setShift(false); stop(pad);
-          return;
-        }
+
+      // ---- the net: step out of the cone before it lands ----
+      if (S.netSeen > 0 && obs.now - S.netSeen < 700 && can("step") && !busy) {
+        if (p.canAct() && p.stamina >= 26 && obs.now - S.netSeen >= 250) { setShift(false); walk(S.side * PI / 2); tap("Space"); S.netSeen = -1; return; }
       }
 
-      // ---- own chain: continue a landed light, cover a blocked one ----
-      if (p.phase === "recover" && (S.ownMove === "light") && S.ownTouched !== null) {
-        if (S.ownLanded && can("chain") && p.chain < 3 && p.stamina > 20) {
-          setShift(false); stop(pad);
-          if (p.canAttack()) pad.tap("KeyJ");
-          return;
-        }
-        if (S.ownBlocked) { setShift(true); const [wx, wz] = bearingVec(p, pf.x, pf.z, PI); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); return; }
+      // ---- defence: one answer per perceived blow, re-read from the fan every look ----
+      if (pf.phase === "windup" && pf.seq !== S.latched && pd < 4.4) {
+        S.latched = pf.seq; S.pressed = false;
+        const cls = pf.move || "light";
+        let def;
+        if (cls === "kick") def = "away";                                   // a kick only opens a raised guard
+        else if (cls === "jump") def = can("step") ? "step" : "away";       // the giant's leap: step to the SIDE
+        // sweeps: only a step back clears them; from far enough, walking back out of the arc does too (and costs no breath)
+        else if (giant) def = pd > 3.4 || !can("step") || p.stamina < 18 ? "away" : "backstep";
+        else if (cls === "heavy") def = can("parry") && rnd() < 0.55 ? "parry" : can("step") ? "step" : "away";
+        // a spear's point: on a shield it costs little (walk in behind it); bare, step it on the read
+        else if (cls === "thrust" && foePole && p.shieldId && p.shieldId !== "none" && !p.shieldBroken) def = "guard";
+        // bare against a spear: a slow point is parried on the read (then riposte and close), else stepped
+        else if (cls === "thrust" && foePole) def = can("parry") && rnd() < 0.7 ? "parry" : can("step") ? "step" : "guard";
+        else if (cls === "thrust") def = can("step") && rnd() < 0.6 ? "step" : can("parry") && rnd() < 0.5 ? "parry" : "guard";
+        else { S.lightsSeen++; def = can("parry") && rnd() < 0.7 ? "parry" : "guard"; }
+        S.def = def; S.defSeq = pf.seq;
+        this.intents.set(pf.seq, def === "away" || def === "backstep" ? "step" : def);
+        this.notes.push({ t: obs.now, msg: `def ${def} v ${cls} seq ${pf.seq} wu ${pf.windupT && pf.windupT.toFixed(2)} ph ${pf.phaseT.toFixed(2)} at ${pf.at}` });
       }
-      if (busy) { setShift(false); return; }
-      setShift(false);
+      // the planned impact, from what the fan shows NOW (a held blow pushes it back)
+      const impactAt = pf.phase === "windup" && pf.seq === S.defSeq ? pf.at + Math.max(0, pf.windupT - pf.phaseT) * 1000 : null;
+      if (globalThis.__r4dbg && impactAt !== null) globalThis.__r4dbg(obs.now, { code: "IMPACT " + Math.round(impactAt) + " pfat " + Math.round(pf.at) + " wu " + pf.windupT + " ph " + pf.phaseT, on: true, at: 0 });
+      if (S.def && pf.seq === S.defSeq && pf.phase !== "windup" && pf.phase !== "active") S.def = null;   // feinted, or over
+      if (S.def && !busy) {
+        if (S.def === "guard") { setShift(true); stop(pad); return; }
+        if (S.def === "away") { setShift(false); walk(PI); return; }
+        if (S.def === "parry" && impactAt !== null) {
+          if (!S.pressed && obs.now >= issueAt(impactAt - PARRY_AIM) - 25) { S.pressed = true; setShift(true); stop(pad); return; }
+          if (S.pressed) { stop(pad); return; }
+          setShift(false); stop(pad); return;                             // key up: the re-arm
+        }
+        if ((S.def === "step" || S.def === "backstep") && impactAt !== null) {
+          if (!S.pressed && obs.now >= issueAt(impactAt - STEP_AIM) - 25) {
+            S.pressed = true; setShift(false);
+            walk(S.def === "backstep" ? PI : S.side * PI / 2);
+            if (p.stamina >= 26) tap("Space");
+            return;
+          }
+          if (S.pressed) return;
+          setShift(false); stop(pad); return;
+        }
+        if (S.pressed && pf.phase === "active") return;
+      }
+      if (S.shift && !(S.def === "parry" || S.def === "guard")) setShift(false);
+
+      // ---- against the giant: hit, then get out before he answers (a light does not stop him) ----
+      if (giant && p.phase === "recover" && S.ownLanded && can("step") && p.canAct() && p.stamina >= 26) { walk(PI); tap("Space"); S.ownLanded = false; return; }
+      // ---- own chain: continue a landed light while there is breath ----
+      if (p.phase === "recover" && S.ownMove === "light" && S.ownLanded && can("chain") && p.chain < 3 && p.stamina > 26 && p.canAttack()) { stop(pad); tap("KeyJ"); return; }
+      // ---- blocked means it is HIS turn (spec 2.2): cover and give ground out of the recovery ----
+      if (p.phase === "recover" && S.ownTouched && !S.ownLanded) { setShift(true); walk(PI); return; }
+      if (busy) return;
+
+      // a man who can walk away takes a margin off the reach (a whiff is punished: 0.35 s committed);
+      // a staggered, reeling or netted man stands still for it
+      const still = pf.phase === "stagger";
+      const lands = (cls) => pd < landsD(reach, cls) + (still ? 0.03 : -0.18);
+      const light = () => { stop(pad); tap("KeyJ"); };
+      const thrust = () => { walk(0); tap("KeyJ"); };
+      const heavy = () => { stop(pad); tap("KeyK"); };
+      const kick = () => { stop(pad); tap("KeyE"); };
+
+      // ---- kick, then cut ----
+      if (S.kickFollow > 0 && obs.now - S.kickFollow < 700 && p.canAttack()) { if (lands("light") || pd < 1.75) { light(); S.kickFollow = -1; S.mode = "out"; S.nextEntry = obs.now + 900 + rnd() * 600; return; } walk(0); return; }
 
       // ---- guaranteed punishes (spec 4.5) ----
-      const inLight = pd < landsD(reach, pole ? "thrust" : "light") + 0.05;
-      const inHeavy = pd < landsD(reach, "heavy") + 0.05;
-      const inThrust = pd < landsD(reach, "thrust") + 0.05;
-      const light = () => { stop(pad); pad.tap("KeyJ"); };
-      const thrust = () => { const [wx, wz] = bearingVec(p, pf.x, pf.z, 0); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); pad.tap("KeyJ"); };
-      const heavy = () => { stop(pad); pad.tap("KeyK"); };
       let open = S.open;
-      if (!open && pf.phase === "recover" && S.foeTouched === false) open = "light";            // his whiff
+      if (!open && pf.phase === "recover" && S.foeTouched === false) open = "light";                 // his whiff
       if (!open && pf.phase === "recover" && S.foeBlockedByMe && (S.foeMove === "light3" || S.foeMove === "thrust")) open = "light";
       if (!open && pf.phase === "recover" && S.foeBlockedByMe && S.foeMove === "heavy") open = "thrust";
-      if (!open && pf.phase === "recover" && S.foeEvadedByMe && S.foeMove === "heavy") open = "heavy";
-      if (!open && pf.phase === "stagger") open = "light";
+      if (!open && pf.phase === "recover" && S.foeEvadedByMe && S.foeMove === "heavy") open = can("heavy") ? "heavy" : "light";
+      if (!open && pf.phase === "recover" && (S.foeEvadedByMe || S.foeBlockedByMe) && S.foeMove === "thrust" && foePole) {
+        // slip the point and CLOSE (spec 5.4): a quick-step in, then the cut, inside his recovery
+        if (pd > landsD(reach, "light") && can("step") && p.canAct() && p.stamina > 40) { walk(0); tap("Space"); S.closeUntil = obs.now + 1800; S.foeEvadedByMe = false; S.foeBlockedByMe = false; return; }
+        open = "light";
+      }
+      if (!open && pf.phase === "recover" && S.foeEvadedByMe && (S.foeMove === "jump")) open = can("heavy") ? "heavy" : "light";
+      if (!open && pf.phase === "recover" && S.foeEvadedByMe) open = "light";             // any blow he stepped
+      if (!open && pf.phase === "stagger") open = pf.stamina < 15 && can("heavy") ? "heavy" : "light";
+      // against the giant every blow of his costs a back-step (18): keep the breath for it
+      if (open && giant && p.stamina < 40) open = null;
       if (open && p.canAttack()) {
         let did = null;
-        if (open === "riposte" && inLight) { light(); did = "riposte"; }
-        else if (open === "heavy" && inHeavy && can("heavy") && p.stamina > 30) { heavy(); did = "heavy"; }
-        else if ((open === "thrust" || open === "heavy") && inThrust && can("thrust")) { thrust(); did = "thrust"; }
-        else if (inLight) { light(); did = "light"; }
-        if (did) {
-          this.notes.push({ t: obs.now, msg: `punish ${open} with ${did}` });
-          S.open = null; S.mode = "out"; S.nextEntry = obs.now + 1000 + rnd() * 800;
-          return;
-        }
-      }
-      // ---- kick a guard held over a second ----
-      if (can("kick") && pf.blocking && pf.blockHeldT > 1.0 && pd < landsD(reach, "kick") + 0.05 && p.canAttack() && stamFrac > 0.25) {
-        stop(pad); pad.tap("KeyE");
-        this.notes.push({ t: obs.now, msg: "kick the held guard" });
-        return;
+        if (open === "riposte" && (lands("light") || pd < 1.9)) { light(); did = "riposte"; }
+        else if (open === "heavy" && lands("heavy") && can("heavy") && p.stamina > 30) { heavy(); did = "heavy"; }
+        else if (open === "thrust" && lands("thrust") && can("thrust")) { thrust(); did = "thrust"; }
+        else if (lands("light")) { light(); did = "light"; }
+        else if (can("thrust") && lands("thrust") && open !== "riposte" && !giant) { thrust(); did = "thrust"; }
+        if (did) { this.notes.push({ t: obs.now, msg: `punish ${open} with ${did}` }); S.open = null; S.mode = "out"; S.nextEntry = obs.now + 900 + rnd() * 700; return; }
+        if (pd < 3) { walk(0); return; }                                   // close for it
       }
 
-      // ---- stamina, footwork, entry ----
+      // ---- the stop-hit: a slow wind-up begun at thrust range ----
+      if (can("thrust") && pf.phase === "windup" && p.canAttack() && lands("thrust") && !lands("light") && !foePole &&
+          (pf.move === "heavy" || (pf.windupT - pf.phaseT) > 0.45) && p.stamina > 24) {
+        thrust(); this.notes.push({ t: obs.now, msg: "stop-hit thrust" }); S.mode = "out"; S.nextEntry = obs.now + 800 + rnd() * 600; return;
+      }
+
+      // ---- kick a guard held over 0.6 s ----
+      if (can("kick") && pf.blocking && pf.blockHeldT > 1.0 && p.canAttack() && stamFrac > 0.3 && !giant) {
+        if (pd < landsD(reach, "kick") - 0.05) { kick(); S.kickFollow = obs.now + 150; this.notes.push({ t: obs.now, msg: "kick the held guard" }); return; }
+        if (pd < 2.3 && S.mode !== "break") { walk(0); return; }
+      }
+
+      // ---- stamina ----
       if (stamFrac < 0.3) S.mode = "break";
       if (S.mode === "break" && stamFrac > 0.6) S.mode = "measure";
-      const fl = isPole(pf.kind) ? "thrust" : "light";
-      // just outside his blade (his light's threat range + 0.10 m); against a
-      // polearm, inside the point: close and stay close
-      const measure = isPole(pf.kind) ? 1.45 : strikeD(pf.reach, fl) + PERSONA_DUEL[fl].lunge + PERSONA_DUEL.restMargin;
       if (S.mode === "out" && obs.now >= S.nextEntry) S.mode = "measure";
-      // PRESS WHEN HE GASPS (the HUD shows his stamina bar): a spent man
-      // cannot hold a guard; go in now.
-      const gasps = pf.stamina < pf.maxStamina * 0.25 && stamFrac > 0.35;
-      if (gasps && S.mode !== "break") { S.mode = "enter"; S.press = true; }
-      if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") S.mode = "enter";
       if (obs.now >= S.sideFlip) { S.sideFlip = obs.now + 2000 + rnd() * 3000; S.side = -S.side; }
+
+      // ---- against a spearman: get inside the point and stay there (spec 5.3 t4 / 5.4) ----
+      if (foePole) {
+        const inside = obs.now < S.closeUntil || pd < 1.7;
+        const shield = p.shieldId && p.shieldId !== "none" && !p.shieldBroken;
+        if (inside) {
+          if (p.canAttack() && lands("light") && stamFrac > 0.3 && !pf.blocking) { light(); return; }
+          if (pd > 1.4) { walk(0); return; }
+          walk(S.side * PI / 2); return;
+        }
+        // behind a shield, walk in on him with the guard up (his point costs it little)
+        if (shield && stamFrac > 0.35) { setShift(true); walk(0); return; }
+        // just outside his thrust's threat, circling; a man who never thrusts is walked in on, guard up
+        const out = strikeD(pf.reach, "thrust") * PERSONA_DUEL.lungeStop + PERSONA_DUEL.thrust.lunge + 0.25;
+        if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac > 0.6 && pf.phase === "idle" && rnd() < 0.15) {
+          S.closeUntil = obs.now + 1800; walk(0); if (p.canAct() && p.stamina > 40 && can("step")) tap("Space"); return;
+        }
+        let off = pd < out - 0.2 ? PI : pd > out + 0.35 ? 0 : S.side * PI / 2;
+        walk(off); return;
+      }
+
+      // ---- entry from measure ----
+      const fl = "light";
+      // the giant's arm and stride reach further than any man's (his sweep threatens ~3.1 m)
+      const measure = giant ? 3.5 : strikeD(pf.reach, fl) + PERSONA_DUEL[fl].lunge + PERSONA_DUEL.restMargin;
+      const gasps = pf.stamina < pf.maxStamina * 0.2 && stamFrac > 0.35;
+      if (gasps && S.mode !== "break") S.mode = "enter";
+      if (S.mode === "measure" && obs.now >= S.nextEntry && stamFrac >= 0.5 && pf.phase !== "windup") S.mode = "enter";
       if (S.mode === "enter" && p.canAttack()) {
-        const later = () => { S.mode = "out"; S.press = false; S.nextEntry = obs.now + 1600 + rnd() * 1600; };
-        // into a raised guard: the heavy breaks a spent man's guard; otherwise
-        // wait at measure for the kick (above) or his blow
-        // a raised guard is kicked (walk in to kick range: "kicks a guard held
-        // over 1 s" fires above once it has been); without the kick, wait
-        if (pf.blocking && !S.press && !can("kick")) { S.mode = "measure"; S.nextEntry = obs.now + 500 + rnd() * 500; }
-        else if (pf.blocking && !S.press) { const [wx, wz] = bearingVec(p, pf.x, pf.z, 0); steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe); return; }
-        else if (S.press && pf.blocking && inHeavy && can("heavy") && p.stamina > 30) { heavy(); later(); return; }
-        else if (inLight) { light(); later(); return; }
-        // a thrust from measure into a ready man is side-stepped or parried and
-        // punished: the duelist counter-fights instead (walks to light range
-        // only while his guard is down, else waits)
-        else if (S.press && inThrust && can("thrust") && !pole) { thrust(); later(); return; }
-        const [wx, wz] = bearingVec(p, pf.x, pf.z, 0);
-        steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+        // a counter-fighter: he steps in only to open a guard (kick, then cut), on a man who gasps,
+        // or now and then with a cut to make the other man answer; most of his blows are answers
+        const later = () => { S.mode = "out"; S.nextEntry = obs.now + 2200 + rnd() * 2400; };
+        if (pf.blocking && can("kick") && !giant) { if (pd < landsD(reach, "kick") - 0.05) { kick(); S.kickFollow = obs.now + 150; later(); return; } walk(0); return; }
+        if (gasps && can("heavy") && lands("heavy") && p.stamina > 30) { heavy(); later(); return; }
+        if (lands("light")) { light(); later(); return; }
+        walk(0);
+        if (pd > 4) S.mode = "measure";
         return;
       }
       const want = S.mode === "break" ? measure + 0.4 : measure;
-      let off;
-      if (pd < want - 0.2) off = PI;
-      else if (pd > want + 0.35) off = 0;
-      else off = S.side * PI / 2;
-      const [wx, wz] = bearingVec(p, pf.x, pf.z, off);
-      steer(pad, wx, wz, obs.lookYaw, obs.invertStrafe);
+      const off = pd < want - 0.2 ? PI : pd > want + 0.35 ? 0 : S.side * PI / 2;
+      walk(off);
     },
   };
 }
@@ -825,6 +990,7 @@ const MAKERS = { masher, audit, turtle, kiter, novice, duelist };
 
 /** Build a persona. `seed` makes its choices reproducible. */
 export function makePersona(name, { seed = 1, rules = "w04", no = [] } = {}) {
+  if (name === "novice_r3") { const p = novice(seed, rules === "duel" ? "w04" : rules, "r3"); p.name = name; p.rules = rules; p.intents = new Map(); p.notes = []; return p; }
   const mk = MAKERS[name];
   if (!mk) throw new Error(`unknown persona "${name}" (have: ${PERSONA_NAMES.join(", ")})`);
   if (rules !== "w04" && rules !== "pre_w04" && rules !== "duel") throw new Error(`unknown persona rules "${rules}" (have: duel, w04, pre_w04)`);

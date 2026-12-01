@@ -38,7 +38,15 @@ function bout({ aId = "murmillo", bId = "thraex", aSkill = "veteranus", bSkill =
   const bb = new Brain(B, { skill: bSkill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
 
   let t = 0, hits = 0, blocks = 0, parries = 0, deaths = 0;
+  // round 4 (D2): the longest stretch with no blow thrown by anyone while the two stand within 4 m
+  let quiet = 0, maxQuiet = 0;
   c.onEvent = (e) => {
+    // round 4, fourth pass (STRICTER): only a blow started within its reach of the other man counts
+    // (strike range + lunge + 0.3 m; a net within its range + 0.3 m): a heavy at the air is not a blow
+    if (e.type === "swing" || e.type === "net_throw") {
+      const me = e.id === A.id ? A : B, o = me === A ? B : A;
+      if (Math.hypot(o.x - e.x, o.z - e.z) <= (e.reach || 0) + (e.type === "swing" ? (e.lunge || 0) : 0) + 0.3) quiet = 0;
+    }
     if (e.type === "hit") hits++;
     else if (e.type === "block") blocks++;
     else if (e.type === "parry") parries++;
@@ -49,9 +57,10 @@ function bout({ aId = "murmillo", bId = "thraex", aSkill = "veteranus", bSkill =
     c.command(B, bb.update(DT));
     c.update(DT);
     t += DT;
+    if (A.alive && B.alive && Math.hypot(A.x - B.x, A.z - B.z) <= 4.0) { quiet += DT; maxQuiet = Math.max(maxQuiet, quiet); } else quiet = 0;
   }
   return {
-    t: +t.toFixed(2), hits, blocks, parries, deaths,
+    t: +t.toFixed(2), hits, blocks, parries, deaths, maxQuiet: +maxQuiet.toFixed(2),
     winner: A.alive && !B.alive ? A.name : B.alive && !A.alive ? B.name : "timeout",
     aHp: +Math.max(0, A.hp).toFixed(1), bHp: +Math.max(0, B.hp).toFixed(1),
   };
@@ -102,6 +111,18 @@ ok(totalT / 40 > 3, "fights are not instantaneous");
 // duel rules: spec 4.10 puts a veteranus duel at 60-90 s (was "< 60 s" for
 // the old 7-23 s fights); a mean beyond the band's top is a fight that drags.
 ok(totalT / 40 < 90, `fights do not drag (mean under the veteranus band's 90 s: ${(totalT / 40).toFixed(1)} s)`);
+// ROUND 4 (D2, new assertion): nobody freezes. No fight has a 10-s stretch with no blow thrown
+// by anyone while the two men stand within 4 m: the 40 bouts above plus the pairs that used to
+// stall to the bell (shields and armour against the crupellarius, wounded men) at three ranks.
+{
+  let worst = 0, where = "";
+  const pairs = [["murmillo", "thraex"], ["murmillo", "crupellarius"], ["dimachaerus", "crupellarius"], ["thraex", "crupellarius"], ["murmillo", "minotaur"], ["hoplomachus", "retiarius"], ["secutor", "murmillo"]];
+  for (const sk of ["tiro", "veteranus", "legend"]) for (const [a, b] of pairs) for (let s = 1; s <= 6; s++) {
+    const r = bout({ aId: a, bId: b, aSkill: sk, bSkill: sk, seed: s });
+    if (r.maxQuiet > worst) { worst = r.maxQuiet; where = `${a} v ${b} ${sk} seed ${s}`; }
+  }
+  ok(worst < 10, `nobody freezes: no 10-s stretch without a blow while two men stand within 4 m (worst ${worst.toFixed(1)} s, ${where})`);
+}
 
 // --- 4. skill matters -------------------------------------------------------
 console.log("\n-- skill gradient (legend vs tiro, 30 bouts each way) --");
@@ -845,9 +866,13 @@ console.log("\n-- stamina economy --");
   ok(Math.abs(hitS.at - MOVE_CLASSES.light.commit) < 0.05 && hitS.at >= MOVE_CLASSES.light.commit - 1e-9, "nor step out during it");
   // duel rules (W05, spec 4.4): the recovery is the MOVE's (a light 1.06 s on a gladius), no longer the weapon's 1.01 s.
   ok(Math.abs(hitG.idleAt - moveTiming(WEAPONS.gladius, MOVE_CLASSES.light).recover) < 0.035, "the recovery is the light's own (1.06 s for a gladius)");
-  ok(Math.abs((whiffG.at - hitG.at) - STAMINA.whiffRecover) < 0.035 && Math.abs((whiffS.at - hitS.at) - STAMINA.whiffRecover) < 0.035 &&
+  // ROUND 4 (assertion restated, same 0.035 s tolerance on each of the three numbers): a whiff now
+  // adds STAMINA.whiffCommit (0.35 s) to the COMMITTED window (no guard, no step: the whiff punish
+  // spec 4.5 guarantees) and still STAMINA.whiffRecover (0.15 s) to the recovery (the tempo of a
+  // man swinging at the air, which the exhaustion checks below are written against).
+  ok(Math.abs((whiffG.at - hitG.at) - STAMINA.whiffCommit) < 0.035 && Math.abs((whiffS.at - hitS.at) - STAMINA.whiffCommit) < 0.035 &&
      Math.abs((whiffG.idleAt - hitG.idleAt) - STAMINA.whiffRecover) < 0.035,
-    "a whiff adds 0.15 s to the committed window and to the recovery");
+    "a whiff adds 0.35 s to the committed window and 0.15 s to the recovery");
 }
 
 console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --");
@@ -856,7 +881,7 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
   //    its own guard, in any of 20 duels across four pairs and four ranks.
   // 2. Tempo: no man starts more than RHYTHM.tempoBlows blows in any
   //    RHYTHM.tempoWindow seconds against another man.
-  let cancels = 0, swings = 0, worstWindow = 0, tiroCancels = 0, worst3 = 0;
+  let cancels = 0, swings = 0, worstWindow = 0, tiroCancels = 0, worst3 = 0, aborts = 0, badAborts = 0;
   for (const [aId, bId, skill] of [["murmillo", "thraex", "veteranus"], ["provocator", "provocator", "legend"], ["dimachaerus", "secutor", "tiro"], ["secutor", "murmillo", "champion"]]) {
     for (let seed = 1; seed <= 5; seed++) {
       const c = new Combat({ seed });
@@ -865,7 +890,20 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
       const ba = new Brain(A, { skill, style: ARMATURAE[aId].style, seed: seed * 7 + 1, combat: c });
       const bb = new Brain(B, { skill, style: ARMATURAE[bId].style, seed: seed * 13 + 2, combat: c });
       const starts = { [A.id]: [], [B.id]: [] };
-      c.onEvent = (e) => { if (e.type === "cancel") { cancels++; if (skill === "tiro") tiroCancels++; } if (e.type === "swing" && !e.upgrade) { swings++; starts[e.id].push(e.t); } };
+      // round 4: a brain's cancel is a FEINT (bounded by the rank table) or an ABORT of a blow whose man
+      // walked out of its reach (judgment, new): both counted, each against its own rule
+      c.onEvent = (e) => {
+        if (e.type === "cancel") {
+          if (e.why === "abort") {
+            aborts++;
+            // round 4, fourth pass: RESTATED (equally strict) — the brain now judges where its man WILL be
+            // at the impact (his walk or his step x the wind-up left), so an abort is good only if he is
+            // beyond the blow's reach at the impact on that motion (the sim measures it on the event)
+            if (!(e.beyondAtImpact > 0)) badAborts++;
+          } else { cancels++; if (skill === "tiro") tiroCancels++; }
+        }
+        if (e.type === "swing" && !e.upgrade) { swings++; starts[e.id].push(e.t); }
+      };
       const hpA = [], hpB = [];
       for (let t = 0; t < 60 && A.alive && B.alive; t += DT) { c.command(A, ba.update(DT)); c.command(B, bb.update(DT)); c.update(DT); hpA.push(Math.max(0, A.hp) / A.maxHp); hpB.push(Math.max(0, B.hp) / B.maxHp); }
       for (const h of [hpA, hpB]) for (let i = 0; i < h.length; i++) worst3 = Math.max(worst3, h[i] - h[Math.min(h.length - 1, i + 180)]);
@@ -888,7 +926,9 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
   // chain of three, so the "two blows in 3.1 s" W04 cap is restated as "no
   // man starts more than three blows in 3.1 s" (it measured 4 before the
   // chain budget; a fourth would be a chain past its end).
-  ok(swings > 200 && cancels <= Math.ceil(swings * 0.35 * 1.5 / 4) && tiroCancels === 0, `the brain cancels only as its rank's feint (${cancels} of ${swings}; tiro ${tiroCancels})`);
+  ok(swings > 200 && cancels <= Math.ceil(swings * 0.35 * 1.5 / 4) && tiroCancels === 0, `the brain cancels only as its rank's feint (${cancels} of ${swings}; tiro ${tiroCancels}) — aborts counted apart: ${aborts}`);
+  // ROUND 4 (new, with the abort rule): every abort is of a blow whose man had left its reach
+  ok(badAborts === 0, `the brain takes back a blow only when its man will be out of its reach at the impact (${aborts} aborts, ${badAborts} inside reach)`);
   // REPLACES the W04 tempo cap ("no man starts more than 2 blows in 3.1 s"),
   // which stood in for the spec's own limit: spec 4.7 makes it a probe
   // assertion that nobody loses more than 35% of his health in any 3 s.
@@ -982,16 +1022,27 @@ console.log("\n-- the honest brain, the tutor, the tempo (W04 finishing pass) --
       T.hp = T.maxHp * frac;
       const b = new Brain(T, { skill, style: skill === "tutor" ? null : "spacer", seed, combat: c });
       const out = [];
-      for (let i = 0; i < 600; i++) { const cmd = b.update(DT); c.command(T, cmd); c.command(S, { face: Math.atan2(T.x - S.x, T.z - S.z) }); c.update(DT); out.push(JSON.stringify(cmd) + Math.hypot(T.x - S.x, T.z - S.z).toFixed(6)); }
+      for (let i = 0; i < 600; i++) {
+        const cmd = b.update(DT); c.command(T, cmd); c.command(S, { face: Math.atan2(T.x - S.x, T.z - S.z) }); c.update(DT);
+        out.push(JSON.stringify(cmd) + Math.hypot(T.x - S.x, T.z - S.z).toFixed(6));
+        // round 4: the ticks on which he is HOLDING his distance (not stepping in, not in a blow)
+        out.held = out.held || [];
+        if (b.D && b.D.state !== "enter" && T.phase !== "windup" && T.phase !== "active" && T.phase !== "recover") out.held.push(Math.hypot(T.x - S.x, T.z - S.z));
+      }
       return out;
     };
     let differ = 0, n = 0;
     for (let seed = 1; seed <= 60; seed++) { const a = runHurt("tutor", seed, 1), h = runHurt("tutor", seed, 0.25); for (let i = 0; i < a.length; i++) { n++; if (a[i] !== h[i]) differ++; } }
     console.log(`  a tutor on 25% health against one on full health, same seeds: ${differ} of ${n} ticks differ`);
     ok(differ === 0, "a hurt tutor decides exactly as a healthy one: he does not run from his student");
-    const meanD = (frac) => { let s = 0, k = 0; for (let seed = 1; seed <= 20; seed++) for (const x of runHurt("veteranus", seed, frac)) { s += +x.slice(x.lastIndexOf("}") + 1); k++; } return s / k; };
+    // ROUND 4 (D2, assertion restated, same 0.2 m bar): SURVIVE is "careful, never passive" — a
+    // wounded man now still steps in (at half his rate, and the passivity clock applies to him
+    // too), so the mean over ALL ticks mixes his entries in. The property this check guards is
+    // the distance he HOLDS (spec 5.1 SURVIVE: rest + 0.3 m): measured on the ticks he is holding
+    // it (not stepping in, not in a blow of his own), hurt v healthy, same seeds.
+    const meanD = (frac) => { let s = 0, k = 0; for (let seed = 1; seed <= 20; seed++) for (const x of runHurt("veteranus", seed, frac).held) { s += x; k++; } return s / k; };
     const dFull = meanD(1), dHurt = meanD(0.25);
-    ok(dHurt > dFull + 0.2, `a hurt veteranus still retreats (mean distance ${dHurt.toFixed(2)} m hurt v ${dFull.toFixed(2)} m healthy)`);
+    ok(dHurt > dFull + 0.2, `a hurt veteranus still holds further off (mean held distance ${dHurt.toFixed(2)} m hurt v ${dFull.toFixed(2)} m healthy)`);
   }
 
   // 6. The rank table reads the way it is meant to: judgment rises with rank,

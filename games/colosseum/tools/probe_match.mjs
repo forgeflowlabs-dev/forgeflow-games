@@ -78,7 +78,10 @@ const byType = {};
 let stalls = 0;
 let empty = 0;
 for (const def of LADDER) {
-  const r = runMatch(def, { seed: def.index * 13 + 1 });
+  // ROUND 4 (restated, same property): a TERTIARIUS bout is two engagements, each bounded by the
+  // referee's 180 s (REFEREE_S, since the duel rules); 240 s covered one. It gets one more engagement's
+  // bound; every other bout keeps 240 s.
+  const r = runMatch(def, { seed: def.index * 13 + 1, maxT: def.type === "tertiarius" ? 240 + 180 : 240 });
   const done = r.m.state === STATE.DONE;
   if (!done) { stalls++; console.log(`  STALL: ${def.id} ${def.name} (${def.type}) after ${r.t}s`); }
   // An EMPTY arena is not a pass. All six champion bouts once spawned nobody
