@@ -49,22 +49,41 @@ etc." and "in the ARMORY the character is still SEVERELY deformed. make sure you
 character improvement screens, smith, training, EVERYTHING". Cause of the second: the showcase fighter
 outside bouts (title, ludus, armoury/smith/training) was still the OLD cast (before-picture:
 deliverables/colosseum-proof/armoury_BEFORE_live_v67.jpg).
-IN FLIGHT (three workflows, all opus, each build -> independent critic -> fix-up; none committed yet):
- 1. `colosseum-ui-upgrade` — HUD, menus, intro card, result screen, armoury, title (runtime/ui/*, new
-    assets/ui, UI-call lines of boot.js). It was briefed with no downloads. THEN the owner approved
-    bundling fonts ("yes, bundle the fonts", 2026-12-01): Cinzel + EB Garamond (SIL OFL) are downloaded
-    and committed at `assets/ui/fonts/` with `fonts.css` and the licence texts, CREDITS.md updated.
-    AT INTEGRATION: load `assets/ui/fonts/fonts.css`, put "Cinzel" first in the display stack and
-    "EB Garamond" first in the body stack of the new theme, add the two credit lines to the in-game
-    Credits screen, re-check every screen (metrics change: clipped or wrapped text) at four sizes.
- 2. `colosseum-showcase-fighter` — new-cast showcase fighter in the player's real kit on every non-bout
-    screen (cast.js, showcase parts of boot.js); exposes an API on __FFG3D__ for the UI lane to call.
- 3. `colosseum-duel-rules-target-mode` — the coherent new combat rules in the working-tree sim files,
-    judged against the design's targets (build -> check -> fix -> re-check). Sim files only.
- When 1 and 2 land: integrate (both touch boot.js), look at every screen, clean export, quiet-Intel
- acceptance, deploy as v68. When 3 is sound: wire view/input/tutorial to the new verbs, then deploy.
+**LIVE: v68** (commit `182e6d3f1`, deployed 2026-12-01 from a clean export of that commit, 73 files).
+What v68 adds to v67: the new interface on EVERY screen (title, ludus hub, bout card, settings, credits,
+pause, intro card, duel / group / hunt HUD, result screens, armoury, blacksmith, training ground) on one
+visual system (`runtime/ui/theme.js`, `icons.js`; bundled Cinzel + EB Garamond; busts / item pictures /
+emblems baked from the game's own models by `tools/cast/bake_ui.mjs`), and the showcase fighter outside
+bouts is now the new cast (`runtime/view/showcase.js`) wearing the armour the player bought
+(`runtime/view/armour.js`, `assets/cast/player_fits.json`: the player has his own bare body, armour is
+runtime geometry). Combat rules unchanged (old rules + 1.10 m spacing + tutor mercy).
+Verified: on the clean export, 31 screens at 1536x798 + 8 at 844x390 (phone), 0 errors, every picture
+looked at by the lead (`tools/rig/shots/ui_v68x_*`); rule probes pass (combat 45, match 26, joust 14,
+inventory 45, attributes 35); `?cast=old` boots clean; quiet-Intel timing of c3 (7 fighters, unarmoured
+player) median 20.9 / p99 21.6 ms at full scale. ON THE LIVE URL: index serves `boot.js?v=68`, cold boot
+no exceptions, first bout by real clicks to VICTORIA no exceptions, armoury / hub / title / smith /
+training photographed with a fully armoured save (`deliverables/colosseum-proof/*_v68.jpg`).
+NOT YET MEASURED: frame time on the Intel chip with a FULLY ARMOURED player (+~23k skinned triangles,
++6 draw calls). The machine was at 83-99% CPU from the duel-rules lane's checks, so every timing taken
+then is void (the live first bout read median 63 ms under that load - not a result). Time g1 and c3 with
+the armoured save fixture (`tools/rig/fixtures/armoured_save.json`, for `ui_tour.mjs --fixture=`: spatha, scutum, galea, manica, ocreae,
+lorica) on the live URL when `__GI__.once()` reads quiet.
+Phone fix in v68: the armoury Close button moved left on small screens (it sat under the shell's
+fullscreen / sound / pause buttons).
 
-**LIVE: v67** (commit `8784fa5bc`) = v66 + combat increment A (the tutor cannot kill; tutorial ends in ~30 s
+STILL IN FLIGHT: `colosseum-duel-rules-target-mode` - the coherent new combat rules in the working-tree
+sim files, judged against the design's targets (build -> check -> fix -> re-check). Sim files only.
+When it is sound: wire view / input / HUD / tutorial to the new verbs (heavy, kick, timing parry,
+quick-step; the tutorial and menu text that say "roll" change with it), then deploy.
+
+Known and open after the interface + showcase lanes (their critics' findings, not yet fixed):
+player and the retiarius opponent share one face / body; a shoulder guard is fused into the player's
+base body; greaves are smooth; hover-preview of an unbought piece on the 3D fighter is not wired
+(`__FFG3D__.showcase` has the API); blades and the inside of the shield read near-black in the 3D view;
+the shell's touch overlay (game_controls.js) still sits over menus on a phone; tutorial text on a phone
+still names keyboard keys; fighter-select / naming screen does not exist ("Unnamed").
+
+(history) **v67** (commit `8784fa5bc`) = v66 + combat increment A (the tutor cannot kill; tutorial ends in ~30 s
 by a real finish instead of the 150 s bell). Verified on the live URL, Intel: first bout to VICTORIA,
 median 20.7 / p99 22.5 ms, no exceptions.
 Combat increments so far (patches in `tools/rig/patches/`): A LANDED. B quick-step: patch exists, NOT
@@ -113,8 +132,8 @@ Open, in rough order of what the owner will notice:
 3. Models: low-poly cats, chunky lion mane; minotaur mantle shreds and he holds his axe one-handed;
    8 rigs have mitten hands; joust rider is the old fingerless body; gladius/spatha keep fantasy hilts.
 4. No authored salute / kneel / finisher; retiarius and spear moves partly improvised.
-5. HUD and menus (PD-10/11), hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour
-   sand a little pink, title/armoury showcase fighter still the old cast.
+5. Hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour sand a little pink.
+   (HUD + menus PD-10/11 and the showcase fighter: DONE in v68.)
 6. Unverified: pointer lock on the CDN / inside the portal iframe; a phone; a 60 Hz display; audio by ear.
 
 Measuring rule learnt the hard way: the Intel chip throttles 10-50x under any other GPU client or CPU
@@ -125,7 +144,7 @@ processes (`find`, node, blender) before measuring. Deploy = clean export of a c
 `col-export` preview config), then `python pipeline/deploy_game.py --game-dir <export> --slug colosseum
 --no-portal`, then verify the live URL.
 
-Usage at this point: about 40% of the week. Builders and critics on opus; Fable only for the lead.
+Usage at the v68 deploy: see the lead's last report (38% of the week / 46% Fable at the previous check). Builders and critics on opus; Fable only for the lead.
 
 ## Ledger
 | Item | State | Evidence / commit |
