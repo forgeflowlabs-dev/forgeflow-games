@@ -42,47 +42,53 @@ example".
 - **R3.** W10 wounded/verdict/finisher · W11 archetypes · W12 tutorial · W13 groups + beasts ·
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
-## STATE — 2026-11-30, late (read this first; the table below is the history)
-**LIVE: v65** (commit `716979de6`), verified on the live URL on the Intel chip, quiet (speed index ~3 ms):
-cold boot, real duel to VICTORIA, fight median 20.9 / p99 21.7 / max 23 ms at full scale 2048x1064.
-What is live: render budget (fix 1) · kill/death/attack fixes (fix 2) · colour pipeline + four lit
-presets (fix 3) · shoulder camera, mouse-look, soft lock, attack on press, no pause leak (fixes 4-5) ·
-rebuilt audience + podium/banners/awning/boxes/gates · projected + contact shadows, new sand · wall
-winding fix · **new Mixamo fighters are the DEFAULT** (`?cast=old` = old cast) with helmets, real
-clips, ground arcs off · **1.10 m hostile spacing** on otherwise-unchanged combat rules.
+## STATE — 2026-12-01 (read this first; the table below is the history)
+**LIVE: v66** (commit `11be40cbf`), verified on the live URL on the quiet Intel chip (speed index ~3 ms):
+cold boot, real duel to VICTORIA median 21 / p99 21.6 / max 21.7 ms; leopard bout the same; full scale
+2048x1064; no exceptions; no kit piece missing.
+Live now: render budget · kill/death fixes · colour pipeline + four lit presets · shoulder camera with
+mouse-look and a proper lock-on (independent check: 97.6-100% of duel frames within 35 deg, 0% wrong
+side) · attack on press, no pause leak · rebuilt audience + podium/banners/awning/boxes/gates ·
+projected + contact shadows, new sand, fresh sand each bout · wall winding fix · NEW Mixamo fighters
+as default (`?cast=old` = old cast) with Blender helmets and the Blender kit (18 weapons/shields/net,
+closed fists, two hands on polearms) · leopard / lion / tiger_opt / aurochs / tacked warhorse ·
+thraex skirt fixed · 1.10 m hostile spacing on otherwise-unchanged combat rules.
 
-Committed but NOT wired into the game yet (next lane): `assets/props/kit` (18 Blender weapons /
-shields / net, `kit.json` attach notes), `assets/beasts/{leopard,tiger_opt,lion,aurochs}.glb` +
-`beasts.json` (per-bout file + clip map; cats now face +Z), `assets/mounts/warhorse_tex.glb`. These
-were left OUT of the v65 upload (the export had them removed) — the next deploy must include them.
-
-Uncommitted in the working tree, snapshot on `wip/colosseum-upgrade`: the full combat rework ("W04b"
-+ sim round 3): `runtime/sim/combat.js`, `runtime/sim/ai.js`, `runtime/data/weapons.js`,
-`tools/probe_combat.mjs`, `tools/probe_attributes.mjs`, `tools/probe_duel.mjs`, `tools/rig/personas.mjs`,
-`tools/rig/sim_score.mjs` + helpers. Its whole-ladder scorecard still FAILS (team bout p1 unwinnable,
-polearm pairs lopsided, heavy-spam and whiff-punish bots win too often, polearms never tire). It needs
-W05 (moveset), W08 (duel AI), W11 (archetypes), W13 (groups), W14 (balance). NOTE: master's combat.js
-is HEAD + the spacing patch; the working-tree combat.js is the W04b version — do not commit it by accident.
+NOT shippable, uncommitted in the working tree (snapshot branch `wip/colosseum-upgrade`): the combat
+rework parts bin ("W04b"): `runtime/sim/combat.js`, `runtime/sim/ai.js`, `runtime/data/weapons.js`,
+`tools/probe_combat.mjs`, `tools/probe_attributes.mjs`, `tools/probe_duel.mjs`, `tools/rig/personas*.mjs`,
+`tools/rig/sim_score.mjs`, `sim_card.mjs`, `sim_harness.mjs`, `w04b_*`. Master's combat.js = old rules +
+spacing patch. NEVER commit the working-tree sim files by accident (stage explicit paths only).
+Method for the rework since 2026-11-30: small increments as patches against the COMMITTED sim
+(`tools/rig/patches/`), each judged on the whole-ladder ruler `tools/rig/sim_card.mjs` (33 bouts x 6
+scripted players x 100 seeds, AI pairs, beasts, 10 cheap players; noise band from two 100-seed samples of
+the committed sim: up to 12 wins of 100 per cell, z* = 3.05). First try: "walk in guard" alone is NOT
+sound (the button-masher gets much stronger: c1 0 -> 26 of 200, v1 20 -> 52) — it needs the stamina
+price on mashing with it. Nothing from the rework has landed yet. THIS IS THE REMAINING BIG ITEM OF THE
+OWNER'S BRIEF ("the battle should be FUN ... like a REAL gladiator game").
 
 Open, in rough order of what the owner will notice:
-1. Wire kit + animals + horse (blue panther still live; spatha held by the blade in the old props).
-2. Camera: after the fighters swap sides it can sit beside/behind the opponent (wrong-side ~6% of
-   samples, <= 0.6 s) — make it a proper lock-on (ease behind the player whenever the off-axis angle
-   stays large while the hand is idle). Pointer lock on the CDN / in the portal iframe is unverified.
-3. Thraex body texture: neon-lime skirt, green specks. Minotaur mantle shreds; 8 rigs have mitten hands.
-4. Bodies still touch at 1.10 m (shield edges, landed blows pass through); no deliberate parry/dodge
-   read in bot play; retiarius / spear moves partly improvised; no authored salute, kneel, finisher.
-5. The fight itself is not yet FUN: the combat rework above (measure, footwork, stamina, quick-step,
-   duel AI, verdict) is the remaining big item of the owner's brief.
-6. HUD/menus (PD-10/11), hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour
-   sand a little pink, title/armoury showcase fighter and crowd bake still use old assets.
+1. The fight is not yet fun: rules unchanged (walk forward and click still wins early bouts in ~10 s;
+   no heavy, kick, timing parry; AI does not duel). Rework increments, then W05/W08 (moveset, duel AI),
+   W09 feedback (hit effects, sounds, crowd), W10 verdict (mercy/kill).
+2. Bodies still touch at 1.10 m; landed blows pass through; leopard overlaps the man in its pounce;
+   opponent partly hidden behind a bought tall shield (7-15% of samples).
+3. Models: low-poly cats, chunky lion mane; minotaur mantle shreds and he holds his axe one-handed;
+   8 rigs have mitten hands; joust rider is the old fingerless body; gladius/spatha keep fantasy hilts.
+4. No authored salute / kneel / finisher; retiarius and spear moves partly improvised.
+5. HUD and menus (PD-10/11), hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour
+   sand a little pink, title/armoury showcase fighter still the old cast.
+6. Unverified: pointer lock on the CDN / inside the portal iframe; a phone; a 60 Hz display; audio by ear.
 
 Measuring rule learnt the hard way: the Intel chip throttles 10-50x under any other GPU client or CPU
 load. Intel timing only on a quiet machine, gated by `tools/rig/gpu_index.js` (quiet = 3-6 ms), A/B
-interleaved in one page. Lanes' own Chromes must use `--force_high_performance_gpu`. Kill orphaned
-agent processes (`find`, node, blender) before measuring.
+interleaved in one page. Lanes' own Chromes use `--force_high_performance_gpu`. Kill orphaned agent
+processes (`find`, node, blender) before measuring. Deploy = clean export of a commit
+(`git archive HEAD games/colosseum | tar -x`), acceptance on that export (served on :8795 by the
+`col-export` preview config), then `python pipeline/deploy_game.py --game-dir <export> --slug colosseum
+--no-portal`, then verify the live URL.
 
-Usage at this point: 38% of the week (46% Fable). Builders run on opus; Fable only for the lead.
+Usage at this point: about 40% of the week. Builders and critics on opus; Fable only for the lead.
 
 ## Ledger
 | Item | State | Evidence / commit |
