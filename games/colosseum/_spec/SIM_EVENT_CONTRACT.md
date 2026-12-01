@@ -89,3 +89,10 @@ Code the view side to these names with optional reads, so it works before and af
 - A parried man is pushed by the sim (the parrier is the `from`): the view's visual off-line step stays off whenever `f._pushT > 0` (it already does).
 - TUTOR LESSONS. `match.tutorLesson(kind, seconds)` with kind `"guard"` (the tutor holds a covering guard), `"heavy"` (he throws slow heavies), `"thrust"` (he throws thrusts), or `null` to clear. The tutor keeps offering pulled blows below the student's mercy line instead of stopping. boot.js calls it at the start of the kick, parry and side-step lessons when the method exists, and then drops the "lanista sends water" health top-up.
 - The catervarii clock reads REFEREE_S.
+
+# OWNER OVERRIDE (2026-12-01): SPACE IS A ROLL, NOT A QUICK-STEP
+"when a player hits SPACE, it lunges, id rather it ROLL - we have good rolling animations we can reuse."
+- New fight, sim side: the dodge keeps its direction, its stamina price and its evade rules, but it is a roll: about the step's distance, duration about 0.55 s (was 0.36), the untouchable window scaled so a roll started on a read still clears the blow; cannot act until it ends. Re-measure the ladder after the change.
+- New fight, view side: `assets/cast/clips/roll_fwd.glb` for every dodge (the man turns to face his travel, rolls, comes up facing his opponent); the step clips are no longer used for the dodge. HUD / menu / tutorial words: "roll".
+- Opening shot: entry and salute frame both sides, centred, above the intro card; smooth travel to the fight camera.
+- The live hotfix (v69) is the reference implementation; port from its `notes_for_porting`.

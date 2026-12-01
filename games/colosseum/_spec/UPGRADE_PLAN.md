@@ -140,6 +140,24 @@ is an ordinary player: a fight he cannot win is as bad as a bland one. So:
  points or wins on the clock; g4 walk-in <= 50%; no 10-s quiet stretch. Everything else is printed as
  information, not gated. Names both halves code to: `_spec/SIM_EVENT_CONTRACT.md`, last section.
 
+**Owner, 2026-12-01 (playing live v68, while the ship pass runs):** "keep working, also note that when a
+player hits SPACE, it lunges, id rather it ROLL - we have good rolling animations we can reuse. Also, the
+camera at start isnt centered to watch both players enter the arena - these 2 things require a fix".
+ - THE ROLL OVERRIDES THE SPEC'S QUICK-STEP. COMBAT_DIRECTION 3/4.5 replaced the dodge roll by a short
+   quick-step, and the cast lane wrote `_startDodge` as "never the 2 m roll"; over the live rules' 2.2 m
+   in 0.42 s that reads as a lunge. The clip exists and ships: `assets/cast/clips/roll_fwd.glb` (1.17 s,
+   root motion removed, ~2.2 m by 0.87 s). DECISION: SPACE is a roll everywhere - on live now (view only,
+   live rules untouched) and in the new fight (there the dodge keeps its evade rules but becomes a roll:
+   same distance as the step, duration about 0.36 -> 0.55 s with the untouchable window scaled to cover
+   the impact; re-measure with the ruler; menu / tutorial words say "roll" again).
+ - OPENING SHOT: during entry and salute the camera frames the player's man and his opponent(s), centred,
+   above the intro card, then travels smoothly to the fight camera; every bout type; phone too.
+ HOTFIX IN FLIGHT: workflow `colosseum-hotfix-roll-and-entry-camera` (build -> owner's-eyes critic ->
+ fix-up) in a clean copy of v68 (`scratchpad/hotfix_v69`, served on :8796, preview config `col-hotfix`).
+ The lead commits its changed files onto master by blob (the working tree's cast.js / bout.js are the new
+ fight's and must not be overwritten), deploys as v69, then PORTS both fixes into the new fight at
+ integration (the result's `notes_for_porting`).
+
 IN FLIGHT: workflow `colosseum-ship-pass` (two opus agents in parallel): RULES half in the scratch copy
 `_work/sim_r4/colosseum`; SCREEN half in the shared tree (round-4 events swing_hold / kick_whiff /
 levelled jab / beatenAside / abort, unparryable cues, difficulty row, mercy lines, tutor lessons, the
