@@ -53,7 +53,7 @@ const _tele = _qs ? _qs.get("tele") : null;
 
 /** Live state of the switch; boot exposes it as window.__FFG3D__.cast. */
 export const CAST = {
-  mode: _param === "new" ? "new" : "old",   // DEFAULT OLD until the lead flips it
+  mode: _param === "old" ? "old" : "new",   // DEFAULT NEW since 2026-11-30 (lead: quiet-chip acceptance passed); ?cast=old keeps the old cast reachable
   requested: _param,
   rev: CAST_REV,
   // GROUND FANS. Under the new cast the swing itself is the tell: the red and
