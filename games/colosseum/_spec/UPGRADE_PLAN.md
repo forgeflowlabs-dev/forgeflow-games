@@ -43,6 +43,12 @@ example".
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
 ## STATE — 2026-12-01 (read this first; the table below is the history)
+**HARD STOP (owner, 2026-12-01): "your work must be PAUSED when we hit 90% weekly limit".** Weekly
+all-models usage was 81% when he said it. A 15-minute in-session watchdog (cron 4e9d3eba) stops every
+workflow at 89%. Budget plan for the remaining points: (1) finish and deploy the live hotfix (roll on
+SPACE, opening shot); (2) let the new-fight integrator finish; (3) the critic / fix-up stages only if
+usage is still at or under 84% when the integrator returns - otherwise the lead looks himself and puts
+the build on the preview slug; (4) at 89%: stop, checkpoint, write what is half-done here, tell him.
 **Owner, 2026-12-01 (after asking for proof or termination, then looking):** "i see you definitely DID
 fix the animations and characters. continue then - also make sure to upgrade the ui, menu, all design,
 etc." and "in the ARMORY the character is still SEVERELY deformed. make sure you review all menus, all
