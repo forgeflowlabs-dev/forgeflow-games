@@ -133,7 +133,7 @@
 
   /** Sampler shared by every test: feet, grip, bind distance, each tick. */
   const sampler = () => {
-    const S = { feet: [], grip: [], gripB: [], finger: [], shield: [], bind: Infinity, toe: { left: [], right: [] }, legs: [], weights: new Set() };
+    const S = { feet: [], grip: [], gripB: [], finger: [], shield: [], bind: Infinity, toe: { left: [], right: [] }, arc: { left: [], right: [] }, resteps: 0, legs: [], weights: new Set() };
     S.take = (actor) => {
       const fl = footLow(actor);
       S.feet.push(Math.min(fl.left, fl.right));
@@ -145,18 +145,27 @@
       for (const side of ["Left", "Right"]) {
         const b = actor.bones.get(`mixamorig${side}ToeBase`);
         if (b) { const p = wp(b); S.toe[side.toLowerCase()].push([p.x, p.y, p.z]); }
+        // (2026-11-30, fix pass) is the driver carrying this foot through a lifted
+        // re-plant arc this tick? That is a STEP he takes, not a slide of a planted foot.
+        const L = (actor._locks || []).find((x) => x.key === side.toLowerCase());
+        const arcs = S.arc[side.toLowerCase()], inArc = !!(L && L.arc);
+        if (inArc && !(arcs.length && arcs[arcs.length - 1])) S.resteps++;
+        arcs.push(inArc);
       }
       const d = actor.debug(); for (const k of Object.keys(d.weights)) S.weights.add(k);
       S.legs.push(d.legs ? [d.legs.name, d.legs.t] : null);
     };
     /** Planted-foot slide: while the CLIP says a foot is planted (manifest
      *  foot_plants of the clip that owns the legs), how far its toe joint
-     *  really moved over the sand, start to end of that plant. */
+     *  really moved over the sand, start to end of that plant. A re-plant arc
+     *  of the driver (the foot picked up and put down again because the sim
+     *  carried the body further than the clip stepped) ends one plant and
+     *  starts the next; the arcs are counted separately as `resteps`. */
     S.plantSlides = () => {
       const out = [];
       for (const side of ["left", "right"]) {
         const a = S.toe[side]; let st = -1, clip = null;
-        const planted = (i) => { const L = S.legs[i]; if (!L) return null; const rec = B.manifest.clips[L[0]]; if (!rec || !rec.foot_plants) return null; return inWin(rec.foot_plants[side], L[1]) ? L[0] : null; };
+        const planted = (i) => { const L = S.legs[i]; if (!L) return null; const rec = B.manifest.clips[L[0]]; if (!rec || !rec.foot_plants) return null; if (S.arc[side][i]) return null; return inWin(rec.foot_plants[side], L[1]) ? L[0] : null; };
         for (let i = 0; i <= a.length; i++) {
           const c = i < a.length ? planted(i) : null;
           if (c && st < 0) { st = i; clip = c; }
@@ -174,7 +183,7 @@
       grip_to_palm_joint_centre_max_m: S.gripB.length ? r3(Math.max(...S.gripB)) : null,
       finger_to_grip_axis_max_m: S.finger.length ? r3(Math.max(...S.finger)) : null,
       shield_swim_m: S.shield.length ? r3(Math.max(...S.shield) - Math.min(...S.shield)) : null,
-      min_bind_dist_deg: +S.bind.toFixed(1), clips: [...S.weights],
+      min_bind_dist_deg: +S.bind.toFixed(1), clips: [...S.weights], resteps: S.resteps,
     });
     return S;
   };

@@ -247,13 +247,16 @@ export const CHAMPIONS = [
 // The venatio
 // ---------------------------------------------------------------------------
 
-/** `asset` refers to assets/beasts/<asset>.glb; null means not yet available. */
+/** `asset` refers to assets/beasts/<asset>.glb; null means not yet available.
+ *  The four staged files are the 2026-11-30 rebuilds (assets/beasts/beasts.json,
+ *  tools/cast/build_beasts.py): all face +Z and carry a standing idle, a hit
+ *  and a death that ends lying down. view/bout.js BEAST_FILES reads `asset`. */
 export const BEAST_ROSTER = [
-  { id: "tiger",     name: "Tiger",     asset: "tiger",   profile: "tiger",   tier: 1, origin: "India / Persia", note: "The best-documented cat in the arena after the lion." },
-  { id: "panther",   name: "Panther",   asset: "panther", profile: "panther", tier: 1, origin: "Africa",         note: "Fast, nervous, hit-and-run." },
-  { id: "lion",      name: "Lion",      asset: null,      profile: "lion",    tier: 2, origin: "Numidia",        note: "The signature beast of the games. Asset needs a primitive merge and borrowed clips." },
+  { id: "tiger",     name: "Tiger",     asset: "tiger_opt", profile: "tiger",   tier: 1, origin: "India / Persia", note: "The best-documented cat in the arena after the lion." },
+  { id: "panther",   name: "Panther",   asset: "leopard",   profile: "panther", tier: 1, origin: "Africa",         note: "Fast, nervous, hit-and-run. Drawn as a spotted leopard (the old file's blue coat repainted)." },
+  { id: "lion",      name: "Lion",      asset: "lion",      profile: "lion",    tier: 2, origin: "Numidia",        note: "The signature beast of the games. Its own maned body on the tiger's skeleton and clips (no longer a tiger stand-in)." },
   { id: "boar",      name: "Boar",      asset: null,      profile: "tiger",   tier: 1, origin: "Italy / Gaul",   note: "Common venatio quarry. Asset on F: needs a merge." },
-  { id: "bison",     name: "Aurochs",   asset: "bison",   profile: "bison",   tier: 2, origin: "Germania",       note: "A real staged body with its own charge — no longer a tiger wearing a bull's name." },
+  { id: "bison",     name: "Aurochs",   asset: "aurochs",   profile: "bison",   tier: 2, origin: "Germania",       note: "A real staged body with its own charge — no longer a tiger wearing a bull's name." },
   { id: "crocodile", name: "Crocodile", asset: null,      profile: "panther", tier: 3, origin: "Aegyptus",       note: "Staged in flooded arenas. Asset needs a merge." },
 ];
 

@@ -602,12 +602,18 @@ export class Brain {
     // no break. The blow counts toward the exchange like any other.
     if (ms) {
       const inside = dist <= ms.commit;
-      const closing = (this._prevDist !== undefined ? (this._prevDist - dist) / Math.max(dt, 1e-4) : 0);
-      const walkingIn = inside && !this._wasInside && closing >= RHYTHM.stopHitClosing &&
+      // sim3: HIS OWN feet, not the gap. The rate the distance shrank also
+      // counted this brain walking up to a man standing still, and the roll
+      // came only on the tick he crossed into range, so a masher already
+      // inside (pressing at the floor) never qualified: measured 0 stop-hits
+      // on the masher. Now: his velocity toward this man, rolled once per
+      // approach (re-armed when he stops coming or steps back out).
+      const toward = -((t.vx || 0) * dx + (t.vz || 0) * dz) / Math.max(dist, 1e-4);
+      const walkingIn = inside && toward >= RHYTHM.stopHitClosing &&
         !t.blocking && (t.phase === PHASE.IDLE || (t.phase === PHASE.RECOVER && !t._swingRec));
-      if (walkingIn && !this._mercy(t) && this.rng() < this.rank.stopHit) this._stopHitT = 0.25;
+      if (walkingIn && !this._wasWalkingIn && !this._mercy(t) && this.rng() < this.rank.stopHit) this._stopHitT = 0.25;
+      this._wasWalkingIn = walkingIn;
       this._wasInside = inside;
-      this._prevDist = dist;
       if (this._stopHitT > 0) {
         this._stopHitT -= dt;
         if (inside && s.canAttack() && s.stamina >= FEEL.exhaustedThreshold && !s.disarmed && this._tempoOk() && this._claimAttackToken(t)) {

@@ -21,6 +21,9 @@ Per slug:
   5. weights: drop < 1 % influences, limit to 4, normalise; every vertex weighted.
   6. per-body weight repairs (REPAIRS below), each one judged by a QC render.
   7. one material, base colour (+ normal) at TEX_SIZE as WebP; Draco geometry.
+     (DYE: a masked hue / saturation correction of a garment, decided per texel by
+     where on the body it paints -- the thraex's lime skirt -> dyed dark green wool,
+     green specks refilled; picture of the decision in _work/<slug>_dye_mask.png.)
   8. export GLB; write assets/cast/bodies.json (heights, hips height, bones...).
 """
 import bpy, sys, os, json, math, time
@@ -326,6 +329,128 @@ def uv_coverage(mesh, w, h):
     return mask
 
 
+def texel_surface(mesh, w, h):
+    """Per texel: the bind-pose height (m, soles at 0) and |x| (m from the
+    body's mid-plane) of the surface point it paints, interpolated across each
+    UV triangle. NaN off the islands. (Same raster as uv_coverage.)"""
+    me = mesh.data
+    me.calc_loop_triangles()
+    uv = np.zeros(len(me.loops) * 2)
+    me.uv_layers[0].data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2) * np.array([w, h])
+    lv = loop_vidx(mesh)
+    co = mesh_co(mesh)
+    tl = np.zeros(len(me.loop_triangles) * 3, dtype=np.int64)
+    me.loop_triangles.foreach_get("loops", tl)
+    tl = tl.reshape(-1, 3)
+    hz = np.full((h, w), np.nan, dtype=np.float32)
+    ax = np.full((h, w), np.nan, dtype=np.float32)
+    for lo3 in tl:
+        a, b, c = uv[lo3]
+        P = co[lv[lo3]]                                   # (3,3) world, z up
+        x0, y0 = np.floor(np.minimum(np.minimum(a, b), c)).astype(int) - 1
+        x1, y1 = np.ceil(np.maximum(np.maximum(a, b), c)).astype(int) + 1
+        x0, y0, x1, y1 = max(x0, 0), max(y0, 0), min(x1, w - 1), min(y1, h - 1)
+        if x1 < x0 or y1 < y0:
+            continue
+        d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+        if abs(d) < 1e-12:
+            continue
+        xs, ys = np.meshgrid(np.arange(x0, x1 + 1) + 0.5, np.arange(y0, y1 + 1) + 0.5)
+        l1 = ((b[1] - c[1]) * (xs - c[0]) + (c[0] - b[0]) * (ys - c[1])) / d
+        l2 = ((c[1] - a[1]) * (xs - c[0]) + (a[0] - c[0]) * (ys - c[1])) / d
+        l3 = 1 - l1 - l2
+        e = -0.75 / max(abs(d) ** 0.5, 1.0)
+        inside = (l1 >= e) & (l2 >= e) & (l3 >= e)
+        if not inside.any():
+            continue
+        zz = l1 * P[0, 2] + l2 * P[1, 2] + l3 * P[2, 2]
+        xx = np.abs(l1 * P[0, 0] + l2 * P[1, 0] + l3 * P[2, 0])
+        hz[y0:y1 + 1, x0:x1 + 1][inside] = zz[inside]
+        ax[y0:y1 + 1, x0:x1 + 1][inside] = xx[inside]
+    return hz, ax
+
+
+# GARMENT DYE (owner, 2026-11-30: "the thraex skirt is neon lime"). The source
+# bake painted the thraex's skirt a saturated lime and sprayed the same green
+# into the seams and onto the chest / arm islands. A masked hue / saturation
+# correction on the base colour, decided per texel by WHERE ON THE BODY the
+# texel paints (bind pose), not by where it sits in the atlas:
+#   - green texels in the skirt band (hips +- the band below) become a dyed dark
+#     green wool, keeping the source's own light / dark (the folds);
+#   - green texels anywhere else (chest, arms, head, shins, seams) are specks:
+#     they are refilled from the surrounding non-green paint.
+# hue in degrees, band = (low, high) as fractions of the hips height, x_max = m
+# from the mid-plane (the arms stand out sideways in the bind pose).
+DYE = {
+    "thraex": {"hue": (70.0, 175.0), "sat_min": 0.28, "val_min": 0.10,
+               "band": (0.50, 1.14), "x_max": 0.36,
+               "wool_srgb": (0.205, 0.285, 0.165), "fold": (0.42, 1.5)},
+}
+
+
+def dye_garment(slug, mesh, img, hips_h, coverage):
+    spec = DYE.get(slug)
+    if not spec:
+        return None
+    w, h = img.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    rgb = px[..., :3]
+    mx, mn = rgb.max(-1), rgb.min(-1)
+    sat = (mx - mn) / np.maximum(mx, 1e-6)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
+    hue = np.degrees(np.arctan2(np.sqrt(3.0) * (g - b), 2 * r - g - b)) % 360.0
+    green = (hue >= spec["hue"][0]) & (hue <= spec["hue"][1]) & (sat >= spec["sat_min"]) & (mx >= spec["val_min"])
+    hz, ax = texel_surface(mesh, w, h)
+    lo, hi = spec["band"][0] * hips_h, spec["band"][1] * hips_h
+    on = ~np.isnan(hz)
+    garment = green & on & (hz >= lo) & (hz <= hi) & (ax <= spec["x_max"])
+    speck = green & ~garment
+    # wool: the source's own shading (folds) carried over, relative to the
+    # garment's median luminance
+    L = 0.2126 * r + 0.7152 * g + 0.0722 * b
+    med = float(np.median(L[garment])) if garment.any() else 1.0
+    shade = np.clip(L / max(med, 1e-4), spec["fold"][0], spec["fold"][1]) ** 1.15
+    wool = np.array(spec["wool_srgb"], dtype=np.float32)
+    rgb[garment] = wool[None, :] * shade[garment][:, None]
+    px[..., :3] = rgb
+    img.pixels.foreach_set(px.ravel())
+    img.update()
+    # specks: refilled from the surrounding non-green paint (gutters too; they
+    # are padded again right after)
+    pad_gutters(img, coverage & ~speck, 24)
+    # left-over check: green texels still on the islands after the refill
+    px2 = np.empty(w * h * 4, dtype=np.float32)
+    img.pixels.foreach_get(px2)
+    rgb2 = px2.reshape(h, w, 4)[..., :3]
+    mx2, mn2 = rgb2.max(-1), rgb2.min(-1)
+    s2 = (mx2 - mn2) / np.maximum(mx2, 1e-6)
+    h2 = np.degrees(np.arctan2(np.sqrt(3.0) * (rgb2[..., 1] - rgb2[..., 2]), 2 * rgb2[..., 0] - rgb2[..., 1] - rgb2[..., 2])) % 360.0
+    left = coverage & (h2 >= spec["hue"][0]) & (h2 <= spec["hue"][1]) & (s2 >= 0.45) & (mx2 >= 0.35)
+    out = {"green_texels": int(green.sum()), "dyed_wool": int(garment.sum()), "specks_refilled": int(speck.sum()),
+           "garment_median_luma": round(med, 4), "bright_green_left_on_islands": int(left.sum()),
+           "band_m": [round(lo, 3), round(hi, 3)], "atlas": [w, h]}
+    # a look at the decision (atlas: wool = dark green, speck = red, rest = grey)
+    try:
+        dbg = np.zeros((h, w, 4), dtype=np.float32)
+        dbg[..., 3] = 1
+        dbg[coverage] = (0.35, 0.35, 0.35, 1)
+        dbg[garment] = (0.1, 0.5, 0.1, 1)
+        dbg[speck] = (0.9, 0.1, 0.1, 1)
+        im = bpy.data.images.new(f"{slug}_dye_mask", w, h, alpha=False)
+        im.pixels.foreach_set(dbg.ravel())
+        im.filepath_raw = str(C.WORK / f"{slug}_dye_mask.png")
+        im.file_format = "PNG"
+        im.save()
+        bpy.data.images.remove(im)
+    except Exception as e:  # the mask picture is a look, not a gate
+        log(f"  (dye mask picture not written: {e})")
+    log(f"  garment dye: {out}")
+    return out
+
+
 def pad_gutters(img, mask, iters):
     w, h = img.size
     px = np.empty(w * h * 4, dtype=np.float32)
@@ -462,11 +587,14 @@ def build(slug, ref):
         nt.nodes.remove(nm)
         del imgs["normal"]
     mask = None
+    dye = None
     for role, (node, img) in imgs.items():
         w, h = img.size
         if mask is None or mask.shape != (h, w):
             mask = uv_coverage(mesh, w, h)
             log(f"  uv islands cover {mask.mean() * 100:.1f}% of the {w}x{h} atlas")
+        if role == "base":
+            dye = dye_garment(slug, mesh, img, hips_h, mask)
         pad_gutters(img, mask, C.GUTTER_PX)
         if w > C.TEX_SIZE:
             img.scale(C.TEX_SIZE, C.TEX_SIZE)
@@ -520,6 +648,7 @@ def build(slug, ref):
         "hips_height_m": round(hips_h, 4), "scale_from_source": round(s, 5),
         "textures": {r: list(i.size) for r, (_, i) in imgs.items()},
         "hand_roll_fix_deg": hand_fix,
+        **({"garment_dye": dye} if dye else {}),
         "weights_source": w0, "weights_shipped": w1, "repairs": [[n, z] for n, z in list(REPAIRS.get(slug, [])) + list(EXTRA_REPAIRS)],
         "built": time.strftime("%Y-%m-%dT%H:%M:%S"), "seconds": round(time.time() - t0, 1),
     }

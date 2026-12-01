@@ -1,0 +1,1462 @@
+{
+ "species": {
+  "leopard": {
+   "file": "assets/beasts/leopard.glb",
+   "source": "assets/beasts/panther.glb @ git HEAD",
+   "mesh": {
+    "vertices": 1103,
+    "triangles": 1026,
+    "note": "source mesh, UVs and skin unchanged; normals smoothed (area-weighted, welded across UV seams)"
+   },
+   "draco_bytes": 13929,
+   "texture": {
+    "baseColor": "1024 WebP q86 (96 KB)",
+    "metallicRoughness": null
+   },
+   "material": {
+    "type": "lit metallic-roughness (no KHR_materials_unlit)",
+    "alphaMode": "OPAQUE",
+    "roughness": 0.86,
+    "metallic": 0.0
+   },
+   "animation_keys": {
+    "keys_before": 10974,
+    "keys_after": 8040
+   },
+   "bytes": 361948,
+   "kb": 353.5,
+   "source_kb": 787.1,
+   "length_m": 1.8,
+   "clip_map": {
+    "idle": "stand_idle",
+    "walk": "walk stealthy",
+    "run": "run",
+    "attack": "jump regular",
+    "hit": "flinch",
+    "death": "death_side"
+   },
+   "clip_notes": {
+    "idle": "AUTHORED here (stand_idle: the standing first frame of a source clip + breathing, tail sway, head turn)",
+    "hit": "AUTHORED here (flinch, 0.42 s)",
+    "death": "AUTHORED here (death_side: stagger, roll onto the side, 1.6 s, ends lying)",
+    "walk": "honest (stalking walk; 'walk regular' is the upright walk)",
+    "run": "honest",
+    "attack": "honest stand-in: a pounce from the crouch ('jump regular')",
+    "source_clips": "source 'idle' is a low crouch (reads as lying down); source has no hit and no death ('sits' sits down and stands up again) -- the old map (idle/idle/sits) was wrong for hit and death"
+   },
+   "clips": [
+    "run",
+    "walk regular",
+    "walk stealthy",
+    "jump regular",
+    "jump vertical",
+    "sits",
+    "idle",
+    "stand_idle",
+    "flinch",
+    "death_side"
+   ],
+   "clip_map_missing": {},
+   "bouts": [
+    "t3 The Hunt Begins (tiro, morning)"
+   ],
+   "roster_id": "panther",
+   "credit": "Leopard: derived from \"Panther - blue - animated\" by nolanfa (Sketchfab, CC-BY 4.0): mesh, skeleton and animations kept; texture repainted and material changed in-house (tools/cast/build_beasts.py).",
+   "made_with": "blender-procedural + numpy paint (tools/cast/build_beasts.py)",
+   "gate_one_primitive": true,
+   "materials_check": {
+    "count": 1,
+    "unlit": false,
+    "alphaMode": [
+     "OPAQUE"
+    ]
+   },
+   "uv": true,
+   "pose_vs_source": {
+    "samples_per_clip": 20,
+    "max_rot_err_deg": 0.2693,
+    "max_joint_pos_err_frac_of_size": 0.000906,
+    "per_clip": {
+     "run": {
+      "max_rot_err_deg": 0.2075,
+      "worst": [
+       "ear.L_panthArma",
+       0.375
+      ],
+      "max_pos_err_frac": 0.000563,
+      "dur_a": 0.7917,
+      "dur_b": 0.7917
+     },
+     "walk regular": {
+      "max_rot_err_deg": 0.1655,
+      "worst": [
+       "tail2_panthArma",
+       0.658
+      ],
+      "max_pos_err_frac": 0.000864,
+      "dur_a": 1.0417,
+      "dur_b": 1.0417
+     },
+     "walk stealthy": {
+      "max_rot_err_deg": 0.2693,
+      "worst": [
+       "ear.L_panthArma",
+       1.454
+      ],
+      "max_pos_err_frac": 0.000848,
+      "dur_a": 1.625,
+      "dur_b": 1.625
+     },
+     "jump regular": {
+      "max_rot_err_deg": 0.1501,
+      "worst": [
+       "tail4_panthArma",
+       1.379
+      ],
+      "max_pos_err_frac": 0.000601,
+      "dur_a": 1.5417,
+      "dur_b": 1.5417
+     },
+     "jump vertical": {
+      "max_rot_err_deg": 0.1072,
+      "worst": [
+       "finngers.L_panthArma",
+       0.461
+      ],
+      "max_pos_err_frac": 0.000417,
+      "dur_a": 1.4583,
+      "dur_b": 1.4583
+     },
+     "sits": {
+      "max_rot_err_deg": 0.1803,
+      "worst": [
+       "tail5_panthArma",
+       1.579
+      ],
+      "max_pos_err_frac": 0.000607,
+      "dur_a": 3.75,
+      "dur_b": 3.75
+     },
+     "idle": {
+      "max_rot_err_deg": 0.261,
+      "worst": [
+       "ear.L_panthArma",
+       0.614
+      ],
+      "max_pos_err_frac": 0.000906,
+      "dur_a": 1.6667,
+      "dur_b": 1.6667
+     }
+    }
+   },
+   "source_bytes": 806036,
+   "not_larger_than_source": true,
+   "bench": {
+    "info": {
+     "url": "assets/beasts/leopard.glb",
+     "clips": [
+      "run",
+      "walk regular",
+      "walk stealthy",
+      "jump regular",
+      "jump vertical",
+      "sits",
+      "idle",
+      "stand_idle",
+      "flinch",
+      "death_side"
+     ],
+     "materials": [
+      {
+       "type": "MeshStandardMaterial",
+       "transparent": false,
+       "alphaTest": 0,
+       "map": true,
+       "metalnessMap": false,
+       "roughness": 0.86,
+       "metalness": 0,
+       "side": 2
+      }
+     ],
+     "scale": 0.7510962476471486,
+     "rest": "stand_idle",
+     "bone_span": [
+      2.3964971275500333,
+      1.4088497469277763,
+      2.067179043535885
+     ],
+     "length_m": 1.8,
+     "repaired": true
+    },
+    "probe": {
+     "idle_beastFight": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 0.585,
+      "lowest_y": 0,
+      "scale": 0.7511,
+      "seconds": 2.4000000953674316
+     },
+     "idle_beastClose": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 0.585,
+      "lowest_y": 0,
+      "scale": 0.7511,
+      "seconds": 2.4000000953674316
+     },
+     "run_beastFight": {
+      "clip": "run",
+      "t": 0.238,
+      "head_y": 0.463,
+      "lowest_y": 0.013,
+      "scale": 0.7511,
+      "seconds": 0.791670024394989
+     },
+     "run_beastSide": {
+      "clip": "run",
+      "t": 0.238,
+      "head_y": 0.463,
+      "lowest_y": 0.013,
+      "scale": 0.7511,
+      "seconds": 0.791670024394989
+     },
+     "attack_beastFight": {
+      "clip": "jump regular",
+      "t": 0.694,
+      "head_y": 0.452,
+      "lowest_y": 0.011,
+      "scale": 0.7511,
+      "seconds": 1.5416699647903442
+     },
+     "hit_beastFight": {
+      "clip": "flinch",
+      "t": 0.21,
+      "head_y": 0.588,
+      "lowest_y": 0,
+      "scale": 0.7511,
+      "seconds": 0.41999998688697815
+     },
+     "death_beastFight": {
+      "clip": "death_side",
+      "t": 1.599,
+      "head_y": 0.294,
+      "lowest_y": 0,
+      "scale": 0.7511,
+      "seconds": 1.600000023841858
+     },
+     "walk_beastClose": {
+      "clip": "walk stealthy",
+      "t": 0.406,
+      "head_y": 0.469,
+      "lowest_y": -0.017,
+      "scale": 0.7511,
+      "seconds": 1.625
+     }
+    },
+    "errors": [],
+    "errors_after": []
+   },
+   "facing_fix_deg": -90.0,
+   "authored_clips": {
+    "stand_from": "walk regular @ 0.0",
+    "lying_from": "idle @ 0.3",
+    "ground_y": -0.01771314709598948,
+    "death_end_lowest": -0.01771314878051837,
+    "clips": [
+     "stand_idle",
+     "flinch",
+     "death_side"
+    ]
+   }
+  },
+  "tiger": {
+   "file": "assets/beasts/tiger_opt.glb",
+   "source": "assets/beasts/tiger.glb @ git HEAD",
+   "mesh": {
+    "vertices": 3204,
+    "triangles": 4650,
+    "note": "source mesh, UVs and skin unchanged"
+   },
+   "draco_bytes": 38745,
+   "texture": {
+    "baseColor": "1024 WebP q86 (169 KB), alpha cut-out",
+    "metallicRoughness": null
+   },
+   "material": {
+    "type": "lit metallic-roughness (no KHR_materials_unlit)",
+    "alphaMode": "MASK",
+    "roughness": 0.8,
+    "metallic": 0.0
+   },
+   "animation_keys": {
+    "keys_before": 132817,
+    "keys_after": 13542
+   },
+   "bytes": 614272,
+   "kb": 599.9,
+   "source_kb": 4310.4,
+   "length_m": 2.05,
+   "clip_map": {
+    "idle": "stand_idle",
+    "walk": "Walk",
+    "run": "Run",
+    "attack": "Attack",
+    "hit": "flinch",
+    "death": "death_side"
+   },
+   "clip_notes": {
+    "idle": "AUTHORED here (stand_idle: the standing first frame of a source clip + breathing, tail sway, head turn)",
+    "hit": "AUTHORED here (flinch, 0.42 s)",
+    "death": "AUTHORED here (death_side: stagger, roll onto the side, 1.6 s, ends lying)",
+    "walk": "honest",
+    "run": "honest",
+    "attack": "honest (leap + swipe, 4 s)",
+    "source_clips": "source 'Idle_Lie Prone' lies down for 10 s, 'Howl' is a roar not a flinch, 'Eat' is an eating loop not a death -- the old map (Idle_Lie Prone/Howl/Eat) was wrong for idle, hit and death"
+   },
+   "clips": [
+    "Attack",
+    "Eat",
+    "Howl",
+    "Idle_Lie Prone",
+    "Run",
+    "Walk",
+    "Walk Fast",
+    "stand_idle",
+    "flinch",
+    "death_side"
+   ],
+   "clip_map_missing": {},
+   "bouts": [
+    "g2 Striped Death (gregarius)"
+   ],
+   "roster_id": "tiger",
+   "credit": "Tiger by Blender Artist (moizmuhammad373) (Sketchfab, CC-BY 4.0): re-exported opaque and lit, animation keys reduced in-house (tools/cast/build_beasts.py).",
+   "made_with": "blender-procedural + numpy paint (tools/cast/build_beasts.py)",
+   "gate_one_primitive": true,
+   "materials_check": {
+    "count": 1,
+    "unlit": false,
+    "alphaMode": [
+     "MASK"
+    ]
+   },
+   "uv": true,
+   "pose_vs_source": {
+    "samples_per_clip": 20,
+    "max_rot_err_deg": 0.3859,
+    "max_joint_pos_err_frac_of_size": 0.002445,
+    "per_clip": {
+     "Attack": {
+      "max_rot_err_deg": 0.2413,
+      "worst": [
+       "Bip01 L Toe0_033",
+       1.895
+      ],
+      "max_pos_err_frac": 0.001519,
+      "dur_a": 4.0,
+      "dur_b": 4.0
+     },
+     "Eat": {
+      "max_rot_err_deg": 0.2584,
+      "worst": [
+       "Bip01 L Foot_032",
+       4.21
+      ],
+      "max_pos_err_frac": 0.001887,
+      "dur_a": 6.666,
+      "dur_b": 6.666
+     },
+     "Howl": {
+      "max_rot_err_deg": 0.3859,
+      "worst": [
+       "Bone03_014",
+       2.105
+      ],
+      "max_pos_err_frac": 0.002445,
+      "dur_a": 2.666,
+      "dur_b": 2.666
+     },
+     "Idle_Lie Prone": {
+      "max_rot_err_deg": 0.3095,
+      "worst": [
+       "Bip01 Ponytail1Nub_08",
+       3.158
+      ],
+      "max_pos_err_frac": 0.001332,
+      "dur_a": 10.0,
+      "dur_b": 10.0
+     },
+     "Run": {
+      "max_rot_err_deg": 0.2766,
+      "worst": [
+       "Bip01 R Toe0_039",
+       0.199
+      ],
+      "max_pos_err_frac": 0.001614,
+      "dur_a": 0.541,
+      "dur_b": 0.541
+     },
+     "Walk": {
+      "max_rot_err_deg": 0.2876,
+      "worst": [
+       "Bip01 L Toe0Nub_034",
+       0.965
+      ],
+      "max_pos_err_frac": 0.001913,
+      "dur_a": 1.666,
+      "dur_b": 1.666
+     },
+     "Walk Fast": {
+      "max_rot_err_deg": 0.3166,
+      "worst": [
+       "Bip01 L Forearm_019",
+       0.291
+      ],
+      "max_pos_err_frac": 0.001964,
+      "dur_a": 0.791,
+      "dur_b": 0.791
+     }
+    }
+   },
+   "source_bytes": 4413868,
+   "not_larger_than_source": true,
+   "facing_fix_deg": 90.0,
+   "authored_clips": {
+    "stand_from": "Howl @ 0.0",
+    "lying_from": "Idle_Lie Prone @ 0.1",
+    "ground_y": -0.016862112854816463,
+    "death_end_lowest": -0.016862106486673568,
+    "clips": [
+     "stand_idle",
+     "flinch",
+     "death_side"
+    ]
+   },
+   "bench": {
+    "info": {
+     "url": "assets/beasts/tiger_opt.glb",
+     "clips": [
+      "Attack",
+      "Eat",
+      "Howl",
+      "Idle_Lie Prone",
+      "Run",
+      "Walk",
+      "Walk Fast",
+      "stand_idle",
+      "flinch",
+      "death_side"
+     ],
+     "materials": [
+      {
+       "type": "MeshStandardMaterial",
+       "transparent": false,
+       "alphaTest": 0.5,
+       "map": true,
+       "metalnessMap": false,
+       "roughness": 0.8,
+       "metalness": 0,
+       "side": 2
+      }
+     ],
+     "scale": 0.7962591060183598,
+     "rest": "stand_idle",
+     "bone_span": [
+      2.5745388460935628,
+      1.1700629871824773,
+      0.4664623047341418
+     ],
+     "length_m": 2.05,
+     "repaired": true
+    },
+    "probe": {
+     "idle_beastFight": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 0.961,
+      "lowest_y": 0,
+      "scale": 0.79626,
+      "seconds": 2.4000000953674316
+     },
+     "idle_beastClose": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 0.961,
+      "lowest_y": 0,
+      "scale": 0.79626,
+      "seconds": 2.4000000953674316
+     },
+     "run_beastFight": {
+      "clip": "Run",
+      "t": 0.162,
+      "head_y": 1.038,
+      "lowest_y": -0.008,
+      "scale": 0.79626,
+      "seconds": 0.5410000085830688
+     },
+     "run_beastSide": {
+      "clip": "Run",
+      "t": 0.162,
+      "head_y": 1.038,
+      "lowest_y": -0.008,
+      "scale": 0.79626,
+      "seconds": 0.5410000085830688
+     },
+     "attack_beastFight": {
+      "clip": "Attack",
+      "t": 1.8,
+      "head_y": 0.466,
+      "lowest_y": -0.02,
+      "scale": 0.79626,
+      "seconds": 3.999999761581421
+     },
+     "hit_beastFight": {
+      "clip": "flinch",
+      "t": 0.21,
+      "head_y": 0.989,
+      "lowest_y": 0,
+      "scale": 0.79626,
+      "seconds": 0.41999998688697815
+     },
+     "death_beastFight": {
+      "clip": "death_side",
+      "t": 1.599,
+      "head_y": 0.605,
+      "lowest_y": 0,
+      "scale": 0.79626,
+      "seconds": 1.600000023841858
+     },
+     "walk_beastClose": {
+      "clip": "Walk",
+      "t": 0.417,
+      "head_y": 0.883,
+      "lowest_y": -0.013,
+      "scale": 0.79626,
+      "seconds": 1.6660000085830688
+     }
+    },
+    "errors": [],
+    "errors_after": []
+   }
+  },
+  "lion": {
+   "file": "assets/beasts/lion.glb",
+   "source": "assets/beasts/tiger.glb @ git HEAD",
+   "mesh": {
+    "vertices": 6133,
+    "triangles": 7994,
+    "new_vertices": 2926,
+    "affine_residual": 4.7634786625394554e-05,
+    "max_joint": 45
+   },
+   "draco_bytes": 70337,
+   "texture": {
+    "baseColor": "1024 WebP q86 (100 KB), alpha cut-out",
+    "metallicRoughness": null
+   },
+   "material": {
+    "type": "lit metallic-roughness (no KHR_materials_unlit)",
+    "alphaMode": "MASK",
+    "roughness": 0.84,
+    "metallic": 0.0
+   },
+   "animation_keys": {
+    "keys_before": 132817,
+    "keys_after": 13542
+   },
+   "bytes": 575256,
+   "kb": 561.8,
+   "source_kb": 4310.4,
+   "length_m": 2.2,
+   "clip_map": {
+    "idle": "stand_idle",
+    "walk": "Walk",
+    "run": "Run",
+    "attack": "Attack",
+    "hit": "flinch",
+    "death": "death_side"
+   },
+   "clip_notes": {
+    "idle": "AUTHORED here (stand_idle: the standing first frame of a source clip + breathing, tail sway, head turn)",
+    "hit": "AUTHORED here (flinch, 0.42 s)",
+    "death": "AUTHORED here (death_side: stagger, roll onto the side, 1.6 s, ends lying)",
+    "walk": "honest",
+    "run": "honest",
+    "attack": "honest (leap + swipe, 4 s)",
+    "source_clips": "source 'Idle_Lie Prone' lies down for 10 s, 'Howl' is a roar not a flinch, 'Eat' is an eating loop not a death -- the old map (Idle_Lie Prone/Howl/Eat) was wrong for idle, hit and death"
+   },
+   "clips": [
+    "Attack",
+    "Eat",
+    "Howl",
+    "Idle_Lie Prone",
+    "Run",
+    "Walk",
+    "Walk Fast",
+    "stand_idle",
+    "flinch",
+    "death_side"
+   ],
+   "clip_map_missing": {},
+   "bouts": [
+    "v3 Numidian Lion (veteranus)"
+   ],
+   "roster_id": "lion",
+   "credit": "Lion: derived from \"Tiger\" by Blender Artist (moizmuhammad373) (Sketchfab, CC-BY 4.0): skeleton, skin and animations kept; coat repainted, mane and tail tuft modelled in-house (tools/cast/build_beasts.py).",
+   "made_with": "blender-procedural + numpy paint (tools/cast/build_beasts.py)",
+   "gate_one_primitive": true,
+   "materials_check": {
+    "count": 1,
+    "unlit": false,
+    "alphaMode": [
+     "MASK"
+    ]
+   },
+   "uv": true,
+   "pose_vs_source": {
+    "samples_per_clip": 20,
+    "max_rot_err_deg": 0.3859,
+    "max_joint_pos_err_frac_of_size": 0.002445,
+    "per_clip": {
+     "Attack": {
+      "max_rot_err_deg": 0.2413,
+      "worst": [
+       "Bip01 L Toe0_033",
+       1.895
+      ],
+      "max_pos_err_frac": 0.001519,
+      "dur_a": 4.0,
+      "dur_b": 4.0
+     },
+     "Eat": {
+      "max_rot_err_deg": 0.2584,
+      "worst": [
+       "Bip01 L Foot_032",
+       4.21
+      ],
+      "max_pos_err_frac": 0.001887,
+      "dur_a": 6.666,
+      "dur_b": 6.666
+     },
+     "Howl": {
+      "max_rot_err_deg": 0.3859,
+      "worst": [
+       "Bone03_014",
+       2.105
+      ],
+      "max_pos_err_frac": 0.002445,
+      "dur_a": 2.666,
+      "dur_b": 2.666
+     },
+     "Idle_Lie Prone": {
+      "max_rot_err_deg": 0.3095,
+      "worst": [
+       "Bip01 Ponytail1Nub_08",
+       3.158
+      ],
+      "max_pos_err_frac": 0.001332,
+      "dur_a": 10.0,
+      "dur_b": 10.0
+     },
+     "Run": {
+      "max_rot_err_deg": 0.2766,
+      "worst": [
+       "Bip01 R Toe0_039",
+       0.199
+      ],
+      "max_pos_err_frac": 0.001614,
+      "dur_a": 0.541,
+      "dur_b": 0.541
+     },
+     "Walk": {
+      "max_rot_err_deg": 0.2876,
+      "worst": [
+       "Bip01 L Toe0Nub_034",
+       0.965
+      ],
+      "max_pos_err_frac": 0.001913,
+      "dur_a": 1.666,
+      "dur_b": 1.666
+     },
+     "Walk Fast": {
+      "max_rot_err_deg": 0.3166,
+      "worst": [
+       "Bip01 L Forearm_019",
+       0.291
+      ],
+      "max_pos_err_frac": 0.001964,
+      "dur_a": 0.791,
+      "dur_b": 0.791
+     }
+    }
+   },
+   "source_bytes": 4413868,
+   "not_larger_than_source": true,
+   "facing_fix_deg": 90.0,
+   "authored_clips": {
+    "stand_from": "Howl @ 0.0",
+    "lying_from": "Idle_Lie Prone @ 0.1",
+    "ground_y": -0.0168685045882058,
+    "death_end_lowest": -0.016868504989253384,
+    "clips": [
+     "stand_idle",
+     "flinch",
+     "death_side"
+    ]
+   },
+   "bench": {
+    "info": {
+     "url": "assets/beasts/lion.glb",
+     "clips": [
+      "Attack",
+      "Eat",
+      "Howl",
+      "Idle_Lie Prone",
+      "Run",
+      "Walk",
+      "Walk Fast",
+      "stand_idle",
+      "flinch",
+      "death_side"
+     ],
+     "materials": [
+      {
+       "type": "MeshStandardMaterial",
+       "transparent": false,
+       "alphaTest": 0.5,
+       "map": true,
+       "metalnessMap": false,
+       "roughness": 0.84,
+       "metalness": 0,
+       "side": 2
+      }
+     ],
+     "scale": 0.8545219674343375,
+     "rest": "stand_idle",
+     "bone_span": [
+      2.5745388460935628,
+      1.1700629871824773,
+      0.4664623047341418
+     ],
+     "length_m": 2.2,
+     "repaired": true
+    },
+    "probe": {
+     "idle_beastFight": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 1.08,
+      "lowest_y": 0,
+      "scale": 0.85452,
+      "seconds": 2.4000000953674316
+     },
+     "idle_beastClose": {
+      "clip": "stand_idle",
+      "t": 0.84,
+      "head_y": 1.08,
+      "lowest_y": 0,
+      "scale": 0.85452,
+      "seconds": 2.4000000953674316
+     },
+     "run_beastFight": {
+      "clip": "Run",
+      "t": 0.162,
+      "head_y": 1.158,
+      "lowest_y": -0.034,
+      "scale": 0.85452,
+      "seconds": 0.5410000085830688
+     },
+     "run_beastSide": {
+      "clip": "Run",
+      "t": 0.162,
+      "head_y": 1.158,
+      "lowest_y": -0.034,
+      "scale": 0.85452,
+      "seconds": 0.5410000085830688
+     },
+     "attack_beastFight": {
+      "clip": "Attack",
+      "t": 1.8,
+      "head_y": 0.6,
+      "lowest_y": -0.035,
+      "scale": 0.85452,
+      "seconds": 3.999999761581421
+     },
+     "hit_beastFight": {
+      "clip": "flinch",
+      "t": 0.21,
+      "head_y": 1.092,
+      "lowest_y": 0,
+      "scale": 0.85452,
+      "seconds": 0.41999998688697815
+     },
+     "death_beastFight": {
+      "clip": "death_side",
+      "t": 1.599,
+      "head_y": 0.649,
+      "lowest_y": -0.008,
+      "scale": 0.85452,
+      "seconds": 1.600000023841858
+     },
+     "walk_beastClose": {
+      "clip": "Walk",
+      "t": 0.417,
+      "head_y": 1.028,
+      "lowest_y": -0.013,
+      "scale": 0.85452,
+      "seconds": 1.6660000085830688
+     }
+    },
+    "errors": [],
+    "errors_after": []
+   }
+  },
+  "aurochs": {
+   "file": "assets/beasts/aurochs.glb",
+   "source": "assets/beasts/bison.glb @ git HEAD",
+   "mesh": {
+    "vertices": 4792,
+    "triangles": 6600,
+    "new_vertices": 4792,
+    "affine_residual": 2.457571120183244e-07,
+    "max_joint": 41
+   },
+   "draco_bytes": 59516,
+   "texture": {
+    "baseColor": "1024 WebP q78 (27 KB)",
+    "metallicRoughness": null
+   },
+   "material": {
+    "type": "lit metallic-roughness (no KHR_materials_unlit)",
+    "alphaMode": "OPAQUE",
+    "roughness": 0.9,
+    "metallic": 0.0
+   },
+   "animation_keys": {
+    "keys_before": 9970,
+    "keys_after": 7660
+   },
+   "bytes": 305048,
+   "kb": 297.9,
+   "source_kb": 305.6,
+   "length_m": 2.7,
+   "clip_map": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "run": "Gallop",
+    "attack": "Attack_Headbutt",
+    "hit": "Idle_HitReact_Left",
+    "death": "Death"
+   },
+   "clip_notes": {
+    "idle": "honest",
+    "walk": "honest",
+    "run": "honest",
+    "attack": "honest",
+    "hit": "honest",
+    "death": "honest"
+   },
+   "clips": [
+    "Attack_Headbutt",
+    "Attack_Kick",
+    "Death",
+    "Eating",
+    "Gallop",
+    "Gallop_Jump",
+    "Idle_HitReact_Left",
+    "Idle_HitReact_Right",
+    "Jump_toIdle",
+    "Walk",
+    "Idle_Headlow",
+    "Idle_2",
+    "Idle"
+   ],
+   "clip_map_missing": {},
+   "bouts": [
+    "c2 The Aurochs (champion)"
+   ],
+   "roster_id": "bison",
+   "credit": "Aurochs: Cow from Quaternius' animated animal pack (CC0, same pack as the horse); UV layout and painted coat made in-house (tools/cast/build_beasts.py).",
+   "made_with": "blender-procedural + numpy paint (tools/cast/build_beasts.py)",
+   "gate_one_primitive": true,
+   "materials_check": {
+    "count": 1,
+    "unlit": false,
+    "alphaMode": [
+     "OPAQUE"
+    ]
+   },
+   "uv": true,
+   "pose_vs_source": {
+    "samples_per_clip": 20,
+    "max_rot_err_deg": 0.3607,
+    "max_joint_pos_err_frac_of_size": 0.001946,
+    "per_clip": {
+     "Attack_Headbutt": {
+      "max_rot_err_deg": 0.1454,
+      "worst": [
+       "Head",
+       0.842
+      ],
+      "max_pos_err_frac": 0.000654,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Attack_Kick": {
+      "max_rot_err_deg": 0.1459,
+      "worst": [
+       "Tail4",
+       0.789
+      ],
+      "max_pos_err_frac": 0.000795,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Death": {
+      "max_rot_err_deg": 0.1682,
+      "worst": [
+       "BackLeg.L",
+       0.368
+      ],
+      "max_pos_err_frac": 0.000698,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Eating": {
+      "max_rot_err_deg": 0.3546,
+      "worst": [
+       "Tail7",
+       2.211
+      ],
+      "max_pos_err_frac": 0.000979,
+      "dur_a": 6.0,
+      "dur_b": 6.0
+     },
+     "Gallop": {
+      "max_rot_err_deg": 0.2174,
+      "worst": [
+       "Head",
+       0.215
+      ],
+      "max_pos_err_frac": 0.000938,
+      "dur_a": 0.5833,
+      "dur_b": 0.5833
+     },
+     "Gallop_Jump": {
+      "max_rot_err_deg": 0.2466,
+      "worst": [
+       "Head",
+       0.43
+      ],
+      "max_pos_err_frac": 0.001943,
+      "dur_a": 2.0417,
+      "dur_b": 2.0417
+     },
+     "Idle_HitReact_Left": {
+      "max_rot_err_deg": 0.1444,
+      "worst": [
+       "Head",
+       0.456
+      ],
+      "max_pos_err_frac": 0.000746,
+      "dur_a": 0.6667,
+      "dur_b": 0.6667
+     },
+     "Idle_HitReact_Right": {
+      "max_rot_err_deg": 0.1441,
+      "worst": [
+       "Head",
+       0.456
+      ],
+      "max_pos_err_frac": 0.000746,
+      "dur_a": 0.6667,
+      "dur_b": 0.6667
+     },
+     "Jump_toIdle": {
+      "max_rot_err_deg": 0.1616,
+      "worst": [
+       "Head",
+       0.45
+      ],
+      "max_pos_err_frac": 0.00097,
+      "dur_a": 1.7083,
+      "dur_b": 1.7083
+     },
+     "Walk": {
+      "max_rot_err_deg": 0.2169,
+      "worst": [
+       "Neck3",
+       0.86
+      ],
+      "max_pos_err_frac": 0.001946,
+      "dur_a": 1.1667,
+      "dur_b": 1.1667
+     },
+     "Idle_Headlow": {
+      "max_rot_err_deg": 0.3607,
+      "worst": [
+       "Tail7",
+       2.281
+      ],
+      "max_pos_err_frac": 0.000606,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     },
+     "Idle_2": {
+      "max_rot_err_deg": 0.2731,
+      "worst": [
+       "Tail7",
+       1.754
+      ],
+      "max_pos_err_frac": 0.000815,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     },
+     "Idle": {
+      "max_rot_err_deg": 0.3575,
+      "worst": [
+       "Tail7",
+       3.158
+      ],
+      "max_pos_err_frac": 0.000571,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     }
+    }
+   },
+   "source_bytes": 312932,
+   "not_larger_than_source": true,
+   "bench": {
+    "info": {
+     "url": "assets/beasts/aurochs.glb",
+     "clips": [
+      "Attack_Headbutt",
+      "Attack_Kick",
+      "Death",
+      "Eating",
+      "Gallop",
+      "Gallop_Jump",
+      "Idle_HitReact_Left",
+      "Idle_HitReact_Right",
+      "Jump_toIdle",
+      "Walk",
+      "Idle_Headlow",
+      "Idle_2",
+      "Idle"
+     ],
+     "materials": [
+      {
+       "type": "MeshStandardMaterial",
+       "transparent": false,
+       "alphaTest": 0,
+       "map": true,
+       "metalnessMap": false,
+       "roughness": 0.82,
+       "metalness": 0,
+       "side": 2
+      }
+     ],
+     "scale": 0.3319538049165738,
+     "rest": "Idle",
+     "bone_span": [
+      8.133661852975479,
+      3.9773764808424716,
+      1.2229393272745153
+     ],
+     "length_m": 2.7,
+     "repaired": true
+    },
+    "probe": {
+     "idle_beastFight": {
+      "clip": "Idle",
+      "t": 1.167,
+      "head_y": 1.768,
+      "lowest_y": 0,
+      "scale": 0.33195,
+      "seconds": 3.3333332538604736
+     },
+     "idle_beastClose": {
+      "clip": "Idle",
+      "t": 1.167,
+      "head_y": 1.768,
+      "lowest_y": 0,
+      "scale": 0.33195,
+      "seconds": 3.3333332538604736
+     },
+     "run_beastFight": {
+      "clip": "Gallop",
+      "t": 0.175,
+      "head_y": 1.585,
+      "lowest_y": 0.119,
+      "scale": 0.33195,
+      "seconds": 0.5833333134651184
+     },
+     "run_beastSide": {
+      "clip": "Gallop",
+      "t": 0.175,
+      "head_y": 1.585,
+      "lowest_y": 0.119,
+      "scale": 0.33195,
+      "seconds": 0.5833333134651184
+     },
+     "attack_beastFight": {
+      "clip": "Attack_Headbutt",
+      "t": 0.45,
+      "head_y": 0.947,
+      "lowest_y": 0,
+      "scale": 0.33195,
+      "seconds": 1
+     },
+     "hit_beastFight": {
+      "clip": "Idle_HitReact_Left",
+      "t": 0.333,
+      "head_y": 2.046,
+      "lowest_y": 0,
+      "scale": 0.33195,
+      "seconds": 0.6666666865348816
+     },
+     "death_beastFight": {
+      "clip": "Death",
+      "t": 0.999,
+      "head_y": 0.498,
+      "lowest_y": -0.309,
+      "scale": 0.33195,
+      "seconds": 1
+     },
+     "walk_beastClose": {
+      "clip": "Walk",
+      "t": 0.292,
+      "head_y": 1.634,
+      "lowest_y": 0.004,
+      "scale": 0.33195,
+      "seconds": 1.1666666269302368
+     }
+    },
+    "errors": [],
+    "errors_after": []
+   }
+  },
+  "warhorse": {
+   "file": "assets/mounts/warhorse_tex.glb",
+   "source": "assets/mounts/warhorse.glb @ git HEAD",
+   "mesh": {
+    "vertices": 6552,
+    "triangles": 8002,
+    "new_vertices": 6552,
+    "affine_residual": 1.5437524817502046e-07,
+    "max_joint": 49
+   },
+   "draco_bytes": 80499,
+   "texture": {
+    "baseColor": "1024 WebP q86 (57 KB)",
+    "metallicRoughness": "1024 WebP (12 KB)"
+   },
+   "material": {
+    "type": "lit metallic-roughness (no KHR_materials_unlit)",
+    "alphaMode": "OPAQUE",
+    "roughness": "map",
+    "metallic": "map"
+   },
+   "animation_keys": {
+    "keys_before": 19476,
+    "keys_after": 8697
+   },
+   "bytes": 400648,
+   "kb": 391.3,
+   "source_kb": 1044.9,
+   "length_m": 2.35,
+   "clip_map": {
+    "idle": "Idle",
+    "walk": "Walk",
+    "run": "Gallop",
+    "hit": "Idle_HitReact_Left",
+    "death": "Death"
+   },
+   "clip_notes": {
+    "idle": "honest",
+    "walk": "honest",
+    "run": "honest",
+    "hit": "honest",
+    "death": "honest"
+   },
+   "clips": [
+    "Attack_Headbutt",
+    "Attack_Kick",
+    "Death",
+    "Eating",
+    "Gallop_Jump",
+    "Gallop",
+    "Idle_HitReact_Left",
+    "Idle_HitReact_Right",
+    "Jump_toIdle",
+    "Walk",
+    "Idle_Headlow",
+    "Idle_2",
+    "Idle"
+   ],
+   "clip_map_missing": {},
+   "bouts": [
+    "every joust (eques tilt) bout: the mount"
+   ],
+   "roster_id": null,
+   "credit": "Warhorse: Horse from Quaternius' animated animal pack (CC0); UV layout, painted coat and Roman tack (saddle, saddle cloth, breast strap, bridle, reins) made in-house (tools/cast/build_beasts.py).",
+   "made_with": "blender-procedural + numpy paint (tools/cast/build_beasts.py)",
+   "gate_one_primitive": true,
+   "materials_check": {
+    "count": 1,
+    "unlit": false,
+    "alphaMode": [
+     "OPAQUE"
+    ]
+   },
+   "uv": true,
+   "pose_vs_source": {
+    "samples_per_clip": 20,
+    "max_rot_err_deg": 0.4478,
+    "max_joint_pos_err_frac_of_size": 0.001645,
+    "per_clip": {
+     "Attack_Headbutt": {
+      "max_rot_err_deg": 0.2017,
+      "worst": [
+       "BackLowerLeg.R",
+       0.737
+      ],
+      "max_pos_err_frac": 0.000957,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Attack_Kick": {
+      "max_rot_err_deg": 0.1946,
+      "worst": [
+       "Ear2.L",
+       0.895
+      ],
+      "max_pos_err_frac": 0.000837,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Death": {
+      "max_rot_err_deg": 0.1288,
+      "worst": [
+       "Tail5",
+       0.632
+      ],
+      "max_pos_err_frac": 0.000675,
+      "dur_a": 1.0,
+      "dur_b": 1.0
+     },
+     "Eating": {
+      "max_rot_err_deg": 0.4478,
+      "worst": [
+       "Tail7",
+       2.842
+      ],
+      "max_pos_err_frac": 0.001545,
+      "dur_a": 6.0,
+      "dur_b": 6.0
+     },
+     "Gallop_Jump": {
+      "max_rot_err_deg": 0.2461,
+      "worst": [
+       "Ear3.L",
+       1.151
+      ],
+      "max_pos_err_frac": 0.001642,
+      "dur_a": 1.4583,
+      "dur_b": 1.4583
+     },
+     "Gallop": {
+      "max_rot_err_deg": 0.2167,
+      "worst": [
+       "Ear4.R",
+       0.215
+      ],
+      "max_pos_err_frac": 0.001035,
+      "dur_a": 0.5833,
+      "dur_b": 0.5833
+     },
+     "Idle_HitReact_Left": {
+      "max_rot_err_deg": 0.164,
+      "worst": [
+       "BackLowerLeg.R",
+       0.386
+      ],
+      "max_pos_err_frac": 0.000697,
+      "dur_a": 0.6667,
+      "dur_b": 0.6667
+     },
+     "Idle_HitReact_Right": {
+      "max_rot_err_deg": 0.163,
+      "worst": [
+       "BackLowerLeg.L",
+       0.386
+      ],
+      "max_pos_err_frac": 0.000698,
+      "dur_a": 0.6667,
+      "dur_b": 0.6667
+     },
+     "Jump_toIdle": {
+      "max_rot_err_deg": 0.2769,
+      "worst": [
+       "Ear4.L",
+       1.079
+      ],
+      "max_pos_err_frac": 0.000991,
+      "dur_a": 1.7083,
+      "dur_b": 1.7083
+     },
+     "Walk": {
+      "max_rot_err_deg": 0.222,
+      "worst": [
+       "Tail4",
+       0.737
+      ],
+      "max_pos_err_frac": 0.001645,
+      "dur_a": 1.1667,
+      "dur_b": 1.1667
+     },
+     "Idle_Headlow": {
+      "max_rot_err_deg": 0.364,
+      "worst": [
+       "Tail7",
+       2.281
+      ],
+      "max_pos_err_frac": 0.00069,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     },
+     "Idle_2": {
+      "max_rot_err_deg": 0.332,
+      "worst": [
+       "Tail7",
+       2.281
+      ],
+      "max_pos_err_frac": 0.00112,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     },
+     "Idle": {
+      "max_rot_err_deg": 0.3678,
+      "worst": [
+       "Tail7",
+       2.281
+      ],
+      "max_pos_err_frac": 0.001041,
+      "dur_a": 3.3333,
+      "dur_b": 3.3333
+     }
+    }
+   },
+   "source_bytes": 1069936,
+   "not_larger_than_source": true,
+   "bench": {
+    "info": {
+     "url": "assets/mounts/warhorse_tex.glb",
+     "clips": [
+      "Attack_Headbutt",
+      "Attack_Kick",
+      "Death",
+      "Eating",
+      "Gallop_Jump",
+      "Gallop",
+      "Idle_HitReact_Left",
+      "Idle_HitReact_Right",
+      "Jump_toIdle",
+      "Walk",
+      "Idle_Headlow",
+      "Idle_2",
+      "Idle"
+     ],
+     "materials": [
+      {
+       "type": "MeshStandardMaterial",
+       "transparent": false,
+       "alphaTest": 0,
+       "map": true,
+       "metalnessMap": true,
+       "roughness": 1,
+       "metalness": 1,
+       "side": 2
+      }
+     ],
+     "scale": 0.4010450183048817,
+     "rest": "Idle",
+     "bone_span": [
+      5.859691288356778,
+      4.528100048718987,
+      0.8511532045803072
+     ],
+     "length_m": 2.35,
+     "repaired": true
+    },
+    "probe": {
+     "idle_beastFight": {
+      "clip": "Idle",
+      "t": 1.167,
+      "head_y": 1.821,
+      "lowest_y": 0,
+      "scale": 0.40105,
+      "seconds": 3.3333332538604736
+     },
+     "idle_beastClose": {
+      "clip": "Idle",
+      "t": 1.167,
+      "head_y": 1.821,
+      "lowest_y": 0,
+      "scale": 0.40105,
+      "seconds": 3.3333332538604736
+     },
+     "run_beastFight": {
+      "clip": "Gallop",
+      "t": 0.175,
+      "head_y": 1.738,
+      "lowest_y": 0.142,
+      "scale": 0.40105,
+      "seconds": 0.5833333134651184
+     },
+     "run_beastSide": {
+      "clip": "Gallop",
+      "t": 0.175,
+      "head_y": 1.738,
+      "lowest_y": 0.142,
+      "scale": 0.40105,
+      "seconds": 0.5833333134651184
+     },
+     "hit_beastFight": {
+      "clip": "Idle_HitReact_Left",
+      "t": 0.333,
+      "head_y": 1.914,
+      "lowest_y": 0,
+      "scale": 0.40105,
+      "seconds": 0.6666666865348816
+     },
+     "death_beastFight": {
+      "clip": "Death",
+      "t": 0.999,
+      "head_y": 0.333,
+      "lowest_y": -0.075,
+      "scale": 0.40105,
+      "seconds": 1
+     },
+     "walk_beastClose": {
+      "clip": "Walk",
+      "t": 0.292,
+      "head_y": 1.725,
+      "lowest_y": 0.003,
+      "scale": 0.40105,
+      "seconds": 1.1666666269302368
+     }
+    },
+    "errors": [],
+    "errors_after": []
+   }
+  }
+ },
+ "conventions": {
+  "units": "the source files' own units; the game's Actor scales each beast to length_m by bone span (actors.js measureRig)",
+  "skeleton": "unchanged from the source file (same node names, same inverse bind matrices, same clip names)",
+  "material": "one lit metallic-roughness material, WebP base colour (+ metallicRoughness map on the warhorse), no KHR_materials_unlit, no BLEND (tiger/lion: alphaMode MASK for the cheek ruff and whisker cards)",
+  "note_runtime": "actors.js prepScene -> repairMeshyMaterial forces metalness 0 / roughness 0.78 on every loaded material; on the warhorse that switches off the bronze (metal) of the fittings. Skip the repair for assets listed here, or accept matte bronze."
+ }
+}

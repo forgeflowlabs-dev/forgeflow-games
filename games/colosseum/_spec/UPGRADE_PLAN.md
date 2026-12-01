@@ -42,6 +42,70 @@ example".
 - **R3.** W10 wounded/verdict/finisher · W11 archetypes · W12 tutorial · W13 groups + beasts ·
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
+## STATE — 2026-12-01 (read this first; the table below is the history)
+**LIVE: v67** (commit `8784fa5bc`) = v66 + combat increment A (the tutor cannot kill; tutorial ends in ~30 s
+by a real finish instead of the 150 s bell). Verified on the live URL, Intel: first bout to VICTORIA,
+median 20.7 / p99 22.5 ms, no exceptions.
+Combat increments so far (patches in `tools/rig/patches/`): A LANDED. B quick-step: patch exists, NOT
+safe (independent checker: passes the ruler only with a changed test player, fails on a third seed
+set; the tutorial/menu text still teaches "roll clear of a swing"; AI evasion would look like blades
+passing through a man). C stamina price + walk in guard: not sound (any rule that stops free swings
+makes the button-masher walk in and land). D honest AI blows: not sound (crushes players; 15 of 21
+archetype pairs are already outside 20-80% on the committed rules). E not attempted.
+LESSON: the old rules are a fragile equilibrium — judging each small change by "nothing differs from
+the old game" rejects almost everything, and the old game is not a good reference (walk forward and
+click wins). The rework has to be judged in TARGET MODE: against the spec's own bands (COMBAT_DIRECTION
+8.3) plus sanity rules (no unwinnable bout, archetype pairs 20-80%, no cheap player above 10% from
+veteranus up, tutorial safe, novice early game not harder), as one coherent rule set (W04 + W05 + W08),
+shipped together with its view/input/tutorial changes. That lane is the next one.
+
+(v66 details follow.) **v66** (commit `11be40cbf`), verified on the live URL on the quiet Intel chip (speed index ~3 ms):
+cold boot, real duel to VICTORIA median 21 / p99 21.6 / max 21.7 ms; leopard bout the same; full scale
+2048x1064; no exceptions; no kit piece missing.
+Live now: render budget · kill/death fixes · colour pipeline + four lit presets · shoulder camera with
+mouse-look and a proper lock-on (independent check: 97.6-100% of duel frames within 35 deg, 0% wrong
+side) · attack on press, no pause leak · rebuilt audience + podium/banners/awning/boxes/gates ·
+projected + contact shadows, new sand, fresh sand each bout · wall winding fix · NEW Mixamo fighters
+as default (`?cast=old` = old cast) with Blender helmets and the Blender kit (18 weapons/shields/net,
+closed fists, two hands on polearms) · leopard / lion / tiger_opt / aurochs / tacked warhorse ·
+thraex skirt fixed · 1.10 m hostile spacing on otherwise-unchanged combat rules.
+
+NOT shippable, uncommitted in the working tree (snapshot branch `wip/colosseum-upgrade`): the combat
+rework parts bin ("W04b"): `runtime/sim/combat.js`, `runtime/sim/ai.js`, `runtime/data/weapons.js`,
+`tools/probe_combat.mjs`, `tools/probe_attributes.mjs`, `tools/probe_duel.mjs`, `tools/rig/personas*.mjs`,
+`tools/rig/sim_score.mjs`, `sim_card.mjs`, `sim_harness.mjs`, `w04b_*`. Master's combat.js = old rules +
+spacing patch. NEVER commit the working-tree sim files by accident (stage explicit paths only).
+Method for the rework since 2026-11-30: small increments as patches against the COMMITTED sim
+(`tools/rig/patches/`), each judged on the whole-ladder ruler `tools/rig/sim_card.mjs` (33 bouts x 6
+scripted players x 100 seeds, AI pairs, beasts, 10 cheap players; noise band from two 100-seed samples of
+the committed sim: up to 12 wins of 100 per cell, z* = 3.05). First try: "walk in guard" alone is NOT
+sound (the button-masher gets much stronger: c1 0 -> 26 of 200, v1 20 -> 52) — it needs the stamina
+price on mashing with it. Nothing from the rework has landed yet. THIS IS THE REMAINING BIG ITEM OF THE
+OWNER'S BRIEF ("the battle should be FUN ... like a REAL gladiator game").
+
+Open, in rough order of what the owner will notice:
+1. The fight is not yet fun: rules unchanged (walk forward and click still wins early bouts in ~10 s;
+   no heavy, kick, timing parry; AI does not duel). Rework increments, then W05/W08 (moveset, duel AI),
+   W09 feedback (hit effects, sounds, crowd), W10 verdict (mercy/kill).
+2. Bodies still touch at 1.10 m; landed blows pass through; leopard overlaps the man in its pounce;
+   opponent partly hidden behind a bought tall shield (7-15% of samples).
+3. Models: low-poly cats, chunky lion mane; minotaur mantle shreds and he holds his axe one-handed;
+   8 rigs have mitten hands; joust rider is the old fingerless body; gladius/spatha keep fantasy hilts.
+4. No authored salute / kneel / finisher; retiarius and spear moves partly improvised.
+5. HUD and menus (PD-10/11), hit effects (PD-07), bout-start freeze, first-hit shader link, golden-hour
+   sand a little pink, title/armoury showcase fighter still the old cast.
+6. Unverified: pointer lock on the CDN / inside the portal iframe; a phone; a 60 Hz display; audio by ear.
+
+Measuring rule learnt the hard way: the Intel chip throttles 10-50x under any other GPU client or CPU
+load. Intel timing only on a quiet machine, gated by `tools/rig/gpu_index.js` (quiet = 3-6 ms), A/B
+interleaved in one page. Lanes' own Chromes use `--force_high_performance_gpu`. Kill orphaned agent
+processes (`find`, node, blender) before measuring. Deploy = clean export of a commit
+(`git archive HEAD games/colosseum | tar -x`), acceptance on that export (served on :8795 by the
+`col-export` preview config), then `python pipeline/deploy_game.py --game-dir <export> --slug colosseum
+--no-portal`, then verify the live URL.
+
+Usage at this point: about 40% of the week. Builders and critics on opus; Fable only for the lead.
+
 ## Ledger
 | Item | State | Evidence / commit |
 |---|---|---|

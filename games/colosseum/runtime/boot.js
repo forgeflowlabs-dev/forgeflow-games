@@ -25,7 +25,7 @@ import { Equipment } from "./view/equipment.js";
 import { Inventory } from "./sim/inventory.js";
 import { Armoury } from "./ui/armoury.js";
 import { Match, STATE } from "./sim/match.js";
-import { BoutView, CombatCamera } from "./view/bout.js";
+import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES } from "./view/bout.js";
 import { Post } from "./view/post.js";
 import { VFX } from "./view/vfx.js";
 import { HUD } from "./ui/hud.js";
@@ -405,18 +405,20 @@ try {
   }));
 
   // Title-screen tiger streams in late and never blocks (see above).
-  loadBeast("assets/beasts/tiger.glb").then((beastLib) => {
+  // (tiger_opt.glb: the 0.6 MB rebuild of the 4.4 MB tiger, facing +Z — so
+  // it is turned by PI to lie the way the sideways-facing old file lay)
+  loadBeast(BEAST_FILES.tiger, { keepPBR: true }).then((beastLib) => {
     actorLibs.beasts.tiger = beastLib;
     actors.beast = new Actor(beastLib, {
       // Quadrupeds are sized by BODY LENGTH. A Bengal tiger is ~2.0 m nose to
       // tail-base; sizing by "height" turns a big cat into a house cat.
       length: 2.05,
       name: "beast",
-      restClip: "Idle",
+      restClip: "idle",
       clipMap: { idle: "Idle_Lie Prone", walk: "Walk", run: "Run", attack: "Attack", howl: "Howl" },
     });
     actors.beast.pos.set(2, 0, 6);
-    actors.beast.facing = -Math.PI * 0.5;
+    actors.beast.facing = Math.PI;
     actors.beast.play("idle");
     // `match` is a let declared further down the module — same TDZ hazard as
     // the props above, same afterBoot gate.
@@ -523,6 +525,11 @@ let matchEpoch = 0;
  */
 async function startMatch(matchId) {
   endMatch();
+  // Fresh sand for every bout (2026-11-30): blood and scuffs used to carry over
+  // from bout to bout and pile up into lakes across a session — the result card
+  // itself promises "Same card, fresh sand". The stains stay through the verdict
+  // and the result screen; they are raked away when the next bout starts.
+  sandDamage.clear();
   const epoch = ++matchEpoch;
   const def = LADDER.find((m) => m.id === matchId) || LADDER[0];
 
@@ -643,17 +650,19 @@ async function startMatch(matchId) {
     });
   }
 
-  // Beasts load per species, on demand. panther.glb is a REAL staged
-  // quadruped (its own clips); species without a staged file fall back to the
-  // tiger with a console warning instead of silently wearing stripes.
+  // Beasts load per species, on demand, from the roster's staged files
+  // (BEAST_FILES: leopard, tiger_opt, lion, aurochs — assets/beasts/beasts.json);
+  // a species without one falls back to the tiger with a console warning
+  // instead of silently wearing stripes.
   for (const b of def.beasts || []) {
     if (actorLibs.beasts[b]) continue;
     try {
-      actorLibs.beasts[b] = await loadBeast(`assets/beasts/${b}.glb`);
-      console.log(`[boot] beast staged: ${b}`);
+      if (!BEAST_FILES[b]) throw new Error("no staged file");
+      actorLibs.beasts[b] = await loadBeast(BEAST_FILES[b], { keepPBR: true });
+      console.log(`[boot] beast staged: ${b} (${BEAST_FILES[b]})`);
     } catch (e) {
       if (!actorLibs.beasts.tiger) {
-        try { actorLibs.beasts.tiger = await loadBeast("assets/beasts/tiger.glb"); } catch (e2) { /* logged below */ }
+        try { actorLibs.beasts.tiger = await loadBeast(BEAST_FILES.tiger, { keepPBR: true }); } catch (e2) { /* logged below */ }
       }
       actorLibs.beasts[b] = actorLibs.beasts.tiger;
       console.warn(`[boot] no staged model for beast '${b}' — tiger stand-in`);
@@ -661,14 +670,15 @@ async function startMatch(matchId) {
   }
   // A venatio can begin before the title tiger stream-in finished.
   if ((def.beasts || []).length && !actorLibs.beasts.tiger) {
-    try { actorLibs.beasts.tiger = await loadBeast("assets/beasts/tiger.glb"); } catch (e) { console.warn("[boot] tiger load failed"); }
+    try { actorLibs.beasts.tiger = await loadBeast(BEAST_FILES.tiger, { keepPBR: true }); } catch (e) { console.warn("[boot] tiger load failed"); }
   }
 
   // The joust needs its mount. Loaded on demand like the armatura bodies —
-  // 1 MB of warhorse has no business in the boot payload of a foot bout.
+  // the warhorse has no business in the boot payload of a foot bout. (The
+  // tacked, painted rebuild; its bronze fittings keep their metal: keepPBR.)
   if (def.type === "joust" && !actorLibs.mounts.warhorse) {
     try {
-      actorLibs.mounts.warhorse = await loadBeast("assets/mounts/warhorse.glb");
+      actorLibs.mounts.warhorse = await loadBeast(MOUNT_FILES.warhorse, { keepPBR: true });
     } catch (e) {
       console.warn("[boot] warhorse failed to load:", e && e.message);
     }

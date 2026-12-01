@@ -397,6 +397,12 @@ export class Combat {
     this._auraTeams.clear();
     for (const f of this.fighters) if (f.alive && f._traitAura) this._auraTeams.add(f.team);
 
+    // Where each man really went last tick (after walls and bodies), for
+    // _runningDown: a man backing into the wall is not giving ground.
+    for (const f of this.fighters) {
+      if (f._lastX !== undefined && dt > 0) { f._realVX = (f.x - f._lastX) / dt; f._realVZ = (f.z - f._lastZ) / dt; }
+      f._lastX = f.x; f._lastZ = f.z;
+    }
     for (const f of this.fighters) this._stepFighter(f, dt);
     this._separate();
     return this.events;
@@ -821,7 +827,8 @@ export class Combat {
       // make. Inside the engagement radius of a hostile a man is in guard
       // stance — 1.9 forward, 1.6 sideways, 1.5 back — and only outside it
       // does he run. The blend between the two is eased so nobody snaps.
-      const engaged = !f.isBeast && this._hostileWithin(f, MEASURE.engageRadius);
+      const engaged = !f.isBeast && this._hostileWithin(f, MEASURE.engageRadius) &&
+        !(len > 0.01 && this._runningDown(f, mx / len, mz / len));
       const want = engaged ? 0 : 1;
       const k = dt / FOOTWORK.runEase;
       f._run = f._run < want ? Math.min(want, f._run + k) : Math.max(want, f._run - k);
@@ -908,6 +915,30 @@ export class Combat {
   }
 
   /** Is any living hostile within `r` metres of this fighter? */
+  /**
+   * Is he running a man down? (sim3; see MEASURE.chaseFrom.) True when the
+   * nearest hostile man is further than chaseFrom, inside the engagement
+   * radius, walking away and really getting away faster than chaseAwaySpeed,
+   * and this man's own walk points at him.
+   */
+  _runningDown(f, ux, uz) {
+    let h = null, hd = Infinity;
+    for (const o of this.fighters) {
+      if (o === f || !o.alive || o.team === f.team || o.isBeast) continue;
+      const d = Math.hypot(o.x - f.x, o.z - f.z);
+      if (d < hd) { hd = d; h = o; }
+    }
+    if (!h || hd <= MEASURE.chaseFrom || hd > MEASURE.engageRadius) return false;
+    const nx = (h.x - f.x) / hd, nz = (h.z - f.z) / hd;
+    if (ux * nx + uz * nz < 0.7) return false;
+    // He must be WALKING away (his own feet) and really GETTING away (where he
+    // went, after walls and bodies): a man backing into the wall walks but
+    // does not get away; a man carried along by something else does not walk.
+    const walks = (h.vx || 0) * nx + (h.vz || 0) * nz;
+    const gets = (h._realVX || 0) * nx + (h._realVZ || 0) * nz;
+    return Math.min(walks, gets) >= MEASURE.chaseAwaySpeed;
+  }
+
   _hostileWithin(f, r) {
     for (const o of this.fighters) {
       if (o === f || !o.alive || o.team === f.team) continue;

@@ -20,10 +20,13 @@
 //                direction timed to the sim's damage tick, block raise / hold /
 //                jolt / lower, parry, quick-steps, hit reactions by side and
 //                strength, deaths that lie on the sand, a victory.
-//   3. KIT       sword in a closed right fist under the guard, shield strapped
-//                to the left forearm, spear / trident / second sword, helmets
-//                from assets/props/helmets — all solved from each body's bind
-//                pose, never from fixed Euler angles.
+//   3. KIT       the Blender-made files of assets/props/kit (kit.json): sword
+//                in a closed right fist under the guard, shield strapped to the
+//                left forearm with its armatura's blazon, spear / trident /
+//                double axe with the front hand pulled onto the shaft, second
+//                sword, the netman's net and belt dagger, the scissor's arm
+//                blade; helmets from assets/props/helmets — every frame solved
+//                from each body's bind pose, never from fixed Euler angles.
 //
 // The sim is not touched: everything is read from the Fighter the bout view
 // already holds (phase, attackDir, vx/vz, blocking, swingSeq ...) and from the
@@ -53,7 +56,7 @@ const _tele = _qs ? _qs.get("tele") : null;
 
 /** Live state of the switch; boot exposes it as window.__FFG3D__.cast. */
 export const CAST = {
-  mode: _param === "new" ? "new" : "old",   // DEFAULT OLD until the lead flips it
+  mode: _param === "old" ? "old" : "new",   // DEFAULT NEW since 2026-11-30 (lead: quiet-chip acceptance passed); ?cast=old keeps the old cast reachable
   requested: _param,
   rev: CAST_REV,
   // GROUND FANS. Under the new cast the swing itself is the tell: the red and
@@ -65,11 +68,14 @@ export const CAST = {
   classes: [],           // weapon classes whose clips are loaded
   clips: 0,              // clip files loaded
   standIns: {},          // slot -> stand-in clip in use because the real one has not landed
+  kit: [],               // kit pieces loaded (assets/props/kit), "piece" or "piece:variant"
+  kitMissing: [],        // a weapon / shield the kit had no file for (or that failed): the procedural stand-in was used
   fallbacks: [],         // fighters that fell back (body or class), with the reason
   oldPath: [],           // roster entries still on old assets under ?cast=new, with the reason
   errors: [],
   history: [],           // the last fighters taken off the sand: their probe stats (bind-pose distance, clip changes)
   actors: () => [..._LIVE].map((a) => a.debug()),
+  kitCoverage: () => kitCoverage(),
 };
 
 export const castIsNew = () => CAST.mode === "new";
@@ -108,8 +114,15 @@ function loadData() {
     j("assets/cast/bodies.json"),
     j("assets/props/helmets/helmets.json").catch(() => null),
     import("../data/moves.js").catch((e) => { console.warn("[cast] moves.js not loaded:", e && e.message); return null; }),
-  ]).then(([manifest, bodies, helmets, moves]) => {
-    _data = { manifest, bodies, helmets, moves };
+    // the Blender-made kit (weapons, shields, the net): one index, every file
+    // URL stamped from it. Missing = the procedural stand-ins, loudly.
+    j("assets/props/kit/kit.json").catch((e) => {
+      CAST.errors.push(`kit.json: ${e && e.message}`);
+      console.warn("[cast] kit.json not loaded — procedural stand-ins for every weapon and shield:", e && e.message);
+      return null;
+    }),
+  ]).then(([manifest, bodies, helmets, moves, kit]) => {
+    _data = { manifest, bodies, helmets, moves, kit };
     return _data;
   });
   return _dataP;
@@ -544,6 +557,19 @@ export async function ensureCastSpecs(specs) {
   const names = new Set();
   for (const cls of classes) for (const n of classSet(cls).names) names.add(n);
   for (const n of names) jobs.push(loadClip(n));
+  // the kit every one of these men carries (by what the sim gives him)
+  if (_data.kit) {
+    const want = new Map();
+    for (const s of specs) {
+      const p = kitPlan(s);
+      for (const [name, v] of [[p.weapon, p.wvar], [p.shield, p.blazon], [p.offhand, p.offVar], [p.arm, null], [p.belt, null], [p.board, null]]) {
+        if (name) want.set(name + "|" + (v || ""), [name, v]);
+      }
+      // a netman on the card: anyone may end up under his net
+      if (p.offhand === "net_bundle") want.set("net_drape|", ["net_drape", null]);
+    }
+    for (const [name, v] of want.values()) jobs.push(loadKitPiece(name, v));
+  }
   if (_data.helmets) {
     for (const slug of slugs) {
       const h = helmetFor(slug);
@@ -582,6 +608,17 @@ async function prewarm(slugs) {
     _warm.add(slug);
     grp.add(skeletonClone(lib.scene));
     for (const k of ["map", "normalMap"]) { const t = lib.mesh.material && lib.mesh.material[k]; if (t && G.renderer.initTexture) G.renderer.initTexture(t); }
+  }
+  for (const [key, mat] of KIT_MAT) {
+    if (_warm.has("kit:" + key)) continue;
+    const [name] = key.split("|");
+    const sc = KIT_READY.get(name);
+    if (!sc) continue;
+    _warm.add("kit:" + key);
+    const c = sc.clone(true);
+    c.traverse((o) => { if (o.isMesh) o.material = mat; });
+    grp.add(c);
+    for (const k of ["map", "normalMap", "metalnessMap"]) { const t = mat[k]; if (t && G.renderer.initTexture) G.renderer.initTexture(t); }
   }
   for (const [name, sc] of HELMS) {
     if (!sc || _warm.has("helm:" + name)) continue;
@@ -630,10 +667,13 @@ export async function ensureCast(match, ARMATURAE = null) {
       const lw = inv.loadout();
       const arm = inv.matchedArmatura ? inv.matchedArmatura() : null;
       const training = match.def && match.def.type === "paegniarius";
-      specs.push({ armaturaId: arm ? arm.id : "murmillo", weaponId: training ? "rudis" : lw.weapon, shieldId: training ? "none" : lw.shield });
+      specs.push({ armaturaId: arm ? arm.id : "murmillo", weaponId: training ? "rudis" : lw.weapon, shieldId: training ? "none" : lw.shield, isPlayer: true });
     }
     // The tutor fights with a rudis and has no body of his own yet.
     if (match.def && match.def.type === "paegniarius") specs.push({ armaturaId: "paegniarius", weaponId: "rudis", shieldId: "none" });
+    // The tilt: both riders are the old seated eques body (no riding clip in
+    // the new set) but they carry the kit's lance and cavalry shield.
+    if (match.def && match.def.type === "joust" && _data.kit) await Promise.all([loadKitPiece("contus", null), loadKitPiece("cavalry", null)]);
     return await ensureCastSpecs(specs);
   } catch (e) {
     CAST.errors.push(`ensureCast: ${e && e.message}`);
@@ -656,6 +696,201 @@ export function castOldBodies(ids, def) {
 // ---------------------------------------------------------------------------
 // Kit
 // ---------------------------------------------------------------------------
+
+/*
+ * THE KIT FILES (assets/props/kit, Blender-made; tools/cast/README.md "Kit").
+ * Every weapon file's origin IS the fist's grip frame (solveGrip), every
+ * shield's origin IS the forearm shield frame (solveShield): each drops in with
+ * no offset, no scale and no seatSword shift. What a man carries is read from
+ * the sim (weaponId / shieldId) and his armatura (which shield picture, which
+ * second piece). An id with no kit file is not skipped silently: it is listed
+ * in CAST.kitMissing and the procedural stand-in is drawn.
+ */
+const KIT_WEAPON = {
+  gladius: "gladius", rudis: "rudis", spatha: "spatha", sica: "sica",
+  trident: "trident", hasta: "hasta", contus: "contus", dimachaerus: "gladius",
+};
+const KIT_SHIELD = { scutum: "scutum", parmula: "parmula" };
+/** the same sim shield, another man's board (kit.json users) */
+const KIT_SHIELD_ARM = { parmula: { hoplomachus: "round_bronze", eques: "cavalry" } };
+/** the scutum's painted blazon per armatura (the player's first shield: oxblood) */
+const KIT_BLAZON = { murmillo: "red_wings", secutor: "blue_bolts", provocator: "ochre_border" };
+/** armaturae whose gladius is the plain (iron-hilted) one */
+const KIT_PLAIN = new Set(["crupellarius", "hoplomachus", "eques"]);
+
+/**
+ * What a man carries, as kit pieces: { weapon, wvar, shield, blazon, scaleY,
+ * offhand, offVar, arm, belt, board, missing[] }. `f` has the shape of a sim
+ * Fighter (armaturaId, weaponId, shieldId, isPlayer).
+ */
+export function kitPlan(f) {
+  const arm = f.armaturaId || null, wid = f.weaponId || null, sid = f.shieldId || "none", me = !!f.isPlayer;
+  const p = { weapon: null, wvar: null, shield: null, blazon: null, scaleY: 1, offhand: null, offVar: null, arm: null, belt: null, board: null, missing: [] };
+  if (wid) {
+    // the bull's "spatha" is drawn as his bronze double axe (PRESENTATION 4.4)
+    p.weapon = arm === "minotaur" && wid === "spatha" ? "labrys" : (KIT_WEAPON[wid] || null);
+    if (!p.weapon) p.missing.push(`weapon '${wid}'`);
+    if (p.weapon === "gladius" && !me && KIT_PLAIN.has(arm)) p.wvar = "plain";
+    if (wid === "dimachaerus") { p.offhand = "gladius"; p.offVar = p.wvar; }
+    // the netman: the net gathered in the left fist, the dagger at his belt
+    if (wid === "trident") { p.offhand = "net_bundle"; p.belt = "pugio"; }
+  }
+  if (sid && sid !== "none") {
+    p.shield = (!me && KIT_SHIELD_ARM[sid] && KIT_SHIELD_ARM[sid][arm]) || KIT_SHIELD[sid] || null;
+    if (!p.shield) p.missing.push(`shield '${sid}'`);
+    if (p.shield === "scutum") {
+      p.blazon = me ? "oxblood" : (KIT_BLAZON[arm] || "red_wings");
+      if (!me && arm === "provocator") p.scaleY = 0.85;          // his scutum is the shorter one (kit.json)
+    }
+  }
+  if (arm === "scissor") p.arm = "scissor_blade";
+  // the tutor's board is his only "shield" and the sim gives him none: drawn, not used
+  if (arm === "paegniarius" && (!sid || sid === "none")) p.board = "practice_board";
+  return p;
+}
+
+/** Every weapon and shield id of data/weapons.js against the kit: the piece it
+ *  is drawn with, or MISSING. (Test hook: __FFG3D__.cast.kitCoverage()) */
+export async function kitCoverage() {
+  await loadData();
+  const W = await import("../data/weapons.js");
+  const rows = [];
+  for (const id of Object.keys(W.WEAPONS)) {
+    const pieces = new Set();
+    for (const arm of Object.keys(W.ARMATURAE).concat([null])) for (const me of [false, true]) {
+      const p = kitPlan({ armaturaId: arm, weaponId: id, shieldId: "none", isPlayer: me });
+      if (p.weapon) pieces.add(p.weapon + (p.wvar ? ":" + p.wvar : ""));
+      if (p.offhand) pieces.add("left " + p.offhand);
+    }
+    const ok = [...pieces].every((n) => kitRec(n.replace(/^left /, "").split(":")[0]));
+    rows.push({ kind: "weapon", id, pieces: [...pieces], inKitJson: ok, missing: !pieces.size || !ok });
+  }
+  for (const id of Object.keys(W.SHIELDS)) {
+    if (id === "none") { rows.push({ kind: "shield", id, pieces: [], inKitJson: true, missing: false, note: "no shield" }); continue; }
+    const pieces = new Set();
+    for (const arm of Object.keys(W.ARMATURAE).concat([null])) for (const me of [false, true]) {
+      const p = kitPlan({ armaturaId: arm, weaponId: null, shieldId: id, isPlayer: me });
+      if (p.shield) pieces.add(p.shield + (p.blazon ? ":" + p.blazon : ""));
+    }
+    const ok = [...pieces].every((n) => kitRec(n.split(":")[0]));
+    rows.push({ kind: "shield", id, pieces: [...pieces], inKitJson: ok, missing: !pieces.size || !ok });
+  }
+  return rows;
+}
+
+const kitRec = (name) => (name && _data && _data.kit && _data.kit.pieces ? _data.kit.pieces[name] || null : null);
+const KIT_LOAD = new Map();      // piece -> Promise<scene>
+const KIT_READY = new Map();     // piece -> scene (loaded)
+const KIT_TEX = new Map();       // url -> Promise<texture>
+const KIT_TEXR = new Map();      // url -> texture (loaded)
+const KIT_MAT = new Map();       // "piece|variant" -> the material every clone shares
+const _texLoader = new THREE.TextureLoader();
+
+function kitTex(url, srgb) {
+  if (!KIT_TEX.has(url)) {
+    KIT_TEX.set(url, new Promise((res, rej) => _texLoader.load(url, (t) => {
+      t.flipY = false;
+      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      KIT_TEXR.set(url, t);
+      res(t);
+    }, undefined, rej)));
+  }
+  return KIT_TEX.get(url);
+}
+
+/** Load one kit piece (and a texture variant of it). Never throws: a failure
+ *  is recorded and the piece then falls back to the procedural stand-in. */
+/**
+ * STEEL LOOKS LIKE STEEL. The kit's blades are metal (metalness 1): all they
+ * show in shade is the reflected environment, and the baked sky is a deep,
+ * saturated blue, so a gladius held up read as a "painted blue toy" in sun and
+ * shade alike, and a pair of gladii as one blue, one bronze (critic). Measured:
+ * with the scene's environment at 0 the same blade is plain dark steel, and
+ * neither the roughness (0.25 -> 0.40) nor a neutral base colour alone took
+ * the blue out. The kit's specular IBL keeps its mean brightness (the channel
+ * average, not luminance: a blue sky has little luminance and the blade went
+ * near-black) but only 35 % of
+ * its colour; base colours still tint it (bronze stays bronze). Kit only.
+ */
+function greySky(mat) {
+  if (!mat || mat.userData.greySky) return;
+  mat.userData.greySky = true;
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <lights_fragment_maps>",
+      "#include <lights_fragment_maps>\n#if defined( RE_IndirectSpecular )\n\tradiance = mix( vec3( dot( radiance, vec3( 0.3333 ) ) ), radiance, 0.35 );\n#endif");
+  };
+  mat.customProgramCacheKey = () => "kit-greysky";
+  mat.needsUpdate = true;
+}
+
+async function loadKitPiece(name, variant) {
+  const rec = kitRec(name);
+  if (!rec) { CAST.errors.push(`kit: no '${name}' in kit.json`); return; }
+  try {
+    if (!KIT_LOAD.has(name)) {
+      KIT_LOAD.set(name, loadGLB(`${rec.file}?${stamp(rec.kb, rec.triangles)}`).then((g) => {
+        g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        KIT_READY.set(name, g.scene);
+        return g.scene;
+      }));
+    }
+    const sc = await KIT_LOAD.get(name);
+    const v = variant && rec.variants ? rec.variants[variant] : null;
+    if (variant && !v) throw new Error(`no variant '${variant}' of ${name}`);
+    const key = name + "|" + (variant || "");
+    if (!KIT_MAT.has(key)) {
+      let src = null;
+      sc.traverse((o) => { if (!src && o.isMesh) src = o.material; });
+      let mat = src;
+      if (v && v.baseColor && !v.baseColor.startsWith("(")) {
+        const [map, mr] = await Promise.all([
+          kitTex(`${v.baseColor}?${stamp(rec.kb)}`, true),
+          v.metallicRoughness && !v.metallicRoughness.startsWith("(") ? kitTex(`${v.metallicRoughness}?${stamp(rec.kb)}`, false) : null,
+        ]);
+        mat = src.clone();
+        mat.map = map;
+        if (mr) { mat.metalnessMap = mr; mat.roughnessMap = mr; }
+        mat.needsUpdate = true;
+      }
+      greySky(mat);
+      KIT_MAT.set(key, mat);
+      const tag = name + (variant ? ":" + variant : "");
+      if (!CAST.kit.includes(tag)) CAST.kit.push(tag);
+    }
+  } catch (e) {
+    CAST.errors.push(`kit ${name}${variant ? ":" + variant : ""}: ${e && e.message}`);
+    console.warn(`[cast] kit piece '${name}' failed to load:`, e && e.message);
+  }
+}
+
+/** A clone of a loaded kit piece in its variant (shared material), or null. */
+function kitObject(name, variant) {
+  if (!name) return null;
+  const sc = KIT_READY.get(name), mat = KIT_MAT.get(name + "|" + (variant || ""));
+  if (!sc || !mat) return null;
+  const o = sc.clone(true);
+  o.name = "kit_" + name;
+  o.userData.kit = { name, variant: variant || null };
+  o.traverse((m) => { if (m.isMesh) { m.material = mat; m.castShadow = true; m.receiveShadow = true; } });
+  return o;
+}
+
+function kitMissing(f, what, name) {
+  const msg = `${f.id}: ${what} ${name ? `'${name}' ` : ""}has no loaded kit file — procedural stand-in drawn`;
+  if (!CAST.kitMissing.includes(msg)) { CAST.kitMissing.push(msg); console.warn("[cast] " + msg); }
+}
+
+/** Sphere(s) round a shield board, in its own frame, for _bladeClear. */
+function boardSpheres(rec, scaleY = 1) {
+  const b = rec && rec.board, c = rec && rec.board_centre ? rec.board_centre : [0, 0, 0];
+  if (!b) return [[0, 0, -0.05, 0.2]];
+  if (b.diameter) return [[c[0], c[1], -0.04, b.diameter * 0.45]];
+  const h = b.h * scaleY;
+  if (h > 0.8) return [-0.34, -0.06, 0.22].map((y) => [c[0], c[1] + y * scaleY, -0.08, Math.min(0.24, b.w * 0.34)]);
+  return [[c[0], c[1], -0.05, Math.max(b.w, h) * 0.42]];
+}
 
 /** One more armoury stand-in: the same galea on every helmet wearer until
  *  the six other helmets are generated (tools/cast/progress_helmets.md). */
@@ -695,7 +930,15 @@ function solveGrip(lib, side) {
   blade.addScaledVector(along, -blade.dot(along)).normalize();
   const palm = new THREE.Vector3().crossVectors(along, blade).normalize();
   if (palm.y > 0) palm.negate();                       // the palm faces DOWN in the T-pose
-  const pos = H.clone().addScaledVector(along, 0.075).addScaledVector(palm, 0.028);
+  // HOW FAR OUT: just short of the knuckles, where the closed fingers wrap.
+  // A fixed 0.075 m fits the 65-bone rigs (Middle1 sits 0.085 m out), but on
+  // the 41- and 33-bone rigs the one finger chain (the mitten) starts 0.052 m
+  // out, so the fist closed 2.3 cm short of the grip and the hilt lay ACROSS
+  // the curled fingers: the open hands of the thraex, the hoplomachus and the
+  // dimachaerus' left (critic). Knuckle distance - 0.010 m: 0.075 on the
+  // full rigs (unchanged), ~0.042 on the mitten rigs.
+  const reach = ref ? clamp(ref.distanceTo(H) - 0.010, 0.04, 0.08) : 0.075;
+  const pos = H.clone().addScaledVector(along, reach).addScaledVector(palm, 0.028);
   const x = along.clone(), y = blade.clone(), z = new THREE.Vector3().crossVectors(x, y).normalize();
   const world = new THREE.Matrix4().makeBasis(x, y, z).setPosition(pos);
   return { bone: hn, local: new THREE.Matrix4().copy(lib.bindWorld.get(hn)).invert().multiply(world), palmWorld: pos };
@@ -807,57 +1050,136 @@ function mount(bone, local, name) {
 function equip(actor, f) {
   const lib = actor.lib, kit = actor.kit;
   const wid = f.weaponId;
+  const plan = kitPlan(f);
+  actor.kitPlan = plan;
+  for (const m of plan.missing) kitMissing(f, m, null);
   // --- right hand ---------------------------------------------------------
   const gr = solveGrip(lib, "Right");
   if (gr && wid) {
-    let mesh, tip;
-    if (wid === "trident") { mesh = makeTrident(); tip = 1.48; }
-    else if (wid === "hasta" || wid === "contus") { mesh = makeHasta(); tip = 1.66; }
-    else { mesh = makeWeapon(wid, makeGladius); tip = seatSword(mesh, wid); }
+    let mesh = kitObject(plan.weapon, plan.wvar);
+    const rec = mesh ? kitRec(plan.weapon) : null;
+    const tipV = new THREE.Vector3();
+    let butt;
+    if (mesh) {
+      // the file's origin is the fist: no offset, no scale, no seat shift
+      tipV.fromArray(rec.tip);
+      butt = rec.butt_behind_grip_m != null ? rec.butt_behind_grip_m : Math.abs(rec.pommel_bottom_y_m || 0.1);
+    } else {
+      if (plan.weapon) kitMissing(f, "weapon", plan.weapon);
+      let tip;
+      if (wid === "trident") { mesh = makeTrident(); tip = 1.48; }
+      else if (wid === "hasta" || wid === "contus") { mesh = makeHasta(); tip = 1.66; }
+      else { mesh = makeWeapon(wid, makeGladius); tip = seatSword(mesh, wid); }
+      tipV.set(0, tip, 0);
+      butt = wid === "trident" ? 0.57 : (wid === "hasta" || wid === "contus") ? 0.72 : 0.13;
+    }
     // bout.js hides and shows the held blade on a disarm by looking for a node
     // named weapon_mount whose parent is named RightHand: keep that contract.
     const alias = new THREE.Group(); alias.name = "RightHand";
     actor.bones.get(gr.bone).add(alias);
     const holder = mount(alias, gr.local, "weapon_mount");
     holder.add(mesh);
-    const t = new THREE.Object3D(); t.name = "cast_tip"; t.position.y = tip; holder.add(t);
+    const t = new THREE.Object3D(); t.name = "cast_tip"; t.position.copy(tipV); holder.add(t);
     const long = wid === "trident" || wid === "hasta" || wid === "contus";
     // butt = how far the weapon runs BEHIND the fist (m)
-    kit.weapon = { id: wid, holder, tip: t, hand: actor.bones.get(gr.bone), long, butt: wid === "trident" ? 0.57 : long ? 0.72 : 0.13 };
-    // Two-handed kit: where along the weapon (m from the right fist, + toward
-    // the point) the left hand may sit. The trident is held along its haft;
-    // the sword of the bull by its long hilt, under the right hand.
-    const two = wid === "trident" ? [-0.5, 1.0] : actor.cls === "boss_greatblade" ? [-0.2, -0.1] : null;
+    kit.weapon = { id: wid, piece: rec ? plan.weapon : null, holder, tip: t, hand: actor.bones.get(gr.bone), long, butt };
+    // TWO HANDS ON THE HAFT. Where along the weapon (m from the right fist,
+    // + toward the point) the left fist goes: the kit file says (trident and
+    // spear: the front hand 0.25-0.85 m up the shaft; the double axe: the left
+    // fist under the right). The contus is a one-hand couched lance.
+    let two = null;
+    const hands = rec && rec.hands ? (rec.hands.front_left || rec.hands.left) : null;
+    if (hands && hands.range_along_y_m) two = hands.range_along_y_m.slice(0, 2);
+    else if (!rec) two = wid === "trident" ? [-0.5, 1.0] : actor.cls === "boss_greatblade" ? [-0.2, -0.1] : null;
+    if (wid === "contus") two = null;
     if (two) {
       const gl = solveGrip(lib, "Left");
-      if (gl) { actor._twoHand = two; actor._leftGrip = new THREE.Vector3().setFromMatrixPosition(gl.local); }
+      if (gl) {
+        actor._twoHand = two;
+        actor._leftGrip = new THREE.Vector3().setFromMatrixPosition(gl.local);
+        actor._leftGripQ = new THREE.Quaternion().setFromRotationMatrix(gl.local);
+      }
     }
   }
   // --- left arm -----------------------------------------------------------
   if (f.shieldId && f.shieldId !== "none") {
     const sh = solveShield(lib);
     if (sh) {
-      const small = f.shieldId === "parmula";
-      const dim = small ? { w: 0.46, h: 0.48, curve: 0.11 } : { w: 0.66, h: 1.02, curve: 0.16 };
-      const mesh = makeScutum(dim);
-      // makeScutum bulges toward +Z with its rims at z = 0: sink it so the
-      // forearm lies in the hollow, just behind the boss.
-      mesh.position.z = -dim.curve + 0.01;
-      // The arm sits a third of the way up the board, not at its middle.
-      mesh.position.y = small ? 0 : -0.06;
+      let mesh = kitObject(plan.shield, plan.blazon);
+      const rec = mesh ? kitRec(plan.shield) : null;
+      if (mesh) {
+        if (plan.scaleY !== 1) mesh.scale.y = plan.scaleY;
+      } else {
+        kitMissing(f, "shield", plan.shield || f.shieldId);
+        const small = f.shieldId === "parmula";
+        const dim = small ? { w: 0.46, h: 0.48, curve: 0.11 } : { w: 0.66, h: 1.02, curve: 0.16 };
+        mesh = makeScutum(dim);
+        // makeScutum bulges toward +Z with its rims at z = 0: sink it so the
+        // forearm lies in the hollow, just behind the boss.
+        mesh.position.z = -dim.curve + 0.01;
+        // The arm sits a third of the way up the board, not at its middle.
+        mesh.position.y = small ? 0 : -0.06;
+      }
       const holder = mount(actor.bones.get(sh.bone), sh.local, "shield_mount");
       holder.add(mesh);
-      kit.shield = { id: f.shieldId, holder, arm: actor.bones.get(sh.bone) };
+      kit.shield = {
+        id: f.shieldId, piece: rec ? plan.shield : null, blazon: rec ? plan.blazon : null, holder, arm: actor.bones.get(sh.bone),
+        spheres: rec ? boardSpheres(rec, plan.scaleY)
+          : (f.shieldId === "parmula" ? [[0, 0, -0.05, 0.2]] : [[0, -0.34, -0.08, 0.22], [0, -0.06, -0.08, 0.22], [0, 0.22, -0.08, 0.22]]),
+      };
     }
-  } else if (wid === "dimachaerus") {
+  } else if (plan.board) {
+    // the tutor's practice board: on the forearm like a shield, drawn only
+    const sh = solveShield(lib), mesh = kitObject(plan.board, null);
+    if (sh && mesh) {
+      const holder = mount(actor.bones.get(sh.bone), sh.local, "board_mount");
+      holder.add(mesh);
+      kit.board = { id: plan.board, holder };
+    } else if (!mesh) kitMissing(f, "board", plan.board);
+  }
+  if (plan.offhand === "gladius") {
+    // the second sword of a two-sword man
     const gl = solveGrip(lib, "Left");
     if (gl) {
-      const mesh = makeWeapon(wid, makeGladius);
-      seatSword(mesh, wid);
+      let mesh = kitObject("gladius", plan.offVar), tip2;
+      if (mesh) tip2 = new THREE.Vector3().fromArray(kitRec("gladius").tip);
+      else { kitMissing(f, "second sword", "gladius"); mesh = makeWeapon(wid, makeGladius); tip2 = new THREE.Vector3(0, seatSword(mesh, wid), 0); }
       const holder = mount(actor.bones.get(gl.bone), gl.local, "offhand_mount");
       holder.add(mesh);
-      kit.offhand = { id: wid, holder, hand: actor.bones.get(gl.bone) };
+      const t2 = new THREE.Object3D(); t2.name = "cast_tip2"; t2.position.copy(tip2); holder.add(t2);
+      kit.offhand = { id: wid, holder, hand: actor.bones.get(gl.bone), tip: t2 };
     }
+  } else if (plan.offhand === "net_bundle") {
+    // the net gathered in the left fist (it leaves the hand with the cast and
+    // is back when the sim's net cooldown runs out); it hangs from the fist by
+    // its own weight every frame (_netHang)
+    const gl = solveGrip(lib, "Left"), mesh = kitObject("net_bundle", null);
+    if (gl && mesh) {
+      const holder = mount(actor.bones.get(gl.bone), gl.local, "net_mount");
+      holder.add(mesh);
+      kit.net = { holder, baseQ: holder.quaternion.clone() };
+    } else if (!mesh) kitMissing(f, "net", "net_bundle");
+  }
+  const KB = _data.kit && _data.kit.bodies ? _data.kit.bodies[lib.slug] : null;
+  // the scissor's arm blade: over the left forearm (kit.json bodies.<slug>.armblade)
+  if (plan.arm) {
+    const fr = KB && KB.armblade, mesh = kitObject(plan.arm, null), bone = fr && actor.bones.get(fr.bone);
+    if (fr && mesh && bone) {
+      const holder = new THREE.Group(); holder.name = "armblade_mount";
+      holder.position.fromArray(fr.position); holder.quaternion.fromArray(fr.quaternion_xyzw);
+      holder.add(mesh); bone.add(holder);
+      kit.arm = { id: plan.arm, holder };
+    } else kitMissing(f, "arm blade", plan.arm);
+  }
+  // the dagger at the belt (kit.json bodies.<slug>.belt_dagger)
+  if (plan.belt) {
+    const fr = KB && KB.belt_dagger, mesh = kitObject(plan.belt, null), bone = fr && actor.bones.get(fr.bone);
+    if (fr && mesh && bone) {
+      const holder = new THREE.Group(); holder.name = "belt_mount";
+      holder.position.fromArray(fr.position); holder.quaternion.fromArray(fr.quaternion_xyzw);
+      holder.add(mesh); bone.add(holder);
+      kit.belt = { id: plan.belt, holder };
+    } else kitMissing(f, "belt dagger", plan.belt);
   }
   // --- head ---------------------------------------------------------------
   // The bodies wear their own belt, skirt, arm guard and greaves; the old
@@ -914,7 +1236,7 @@ function hiddenScalp(lib, h) {
 
 const MAX_RATE = 1.5;        // wind-ups faster than this read as a jerk (proof lane)
 const MIN_RATE = 0.5;
-const LOCO_RATE = [0.5, 1.9];
+const LOCO_RATE = [0.4, 1.9];
 const DEF_FADE = 0.2;
 
 const _v = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _q3 = new THREE.Quaternion();
@@ -926,9 +1248,10 @@ const _k2 = new THREE.Quaternion(), _k3 = new THREE.Quaternion();
 const LOCK_KINDS = { attack: 1, hit: 1, stagger: 1 };
 /** A pinned foot the body has left this far behind (m) is picked up and put
  *  down again where the clip wants it: a step, not a drag. */
-const RESTEP = 0.30;
+const RESTEP = 0.30, RETURN = 0.6;      // (m of drift / rad the body has turned over the pinned foot)
+const ALL_PLANTED = { left: [[-1e9, 1e9]], right: [[-1e9, 1e9]] };
 /** Hips of two enemies / two men of one side are never drawn closer than this (m). */
-const SEP_FOE = 1.0, SEP_ALLY = 0.8, SEP_MAX = 0.26;
+const SEP_FOE = 1.0, SEP_ALLY = 0.9, SEP_MAX = 0.26;
 const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3();
 const _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
 const _IDQ = new THREE.Quaternion();
@@ -957,6 +1280,15 @@ function ik2(upper, fore, hand, target, weight) {
   const axis = _kn.copy(cur).cross(want);
   if (axis.lengthSq() > 1e-10) rotBoneWorld(upper, _kq.setFromAxisAngle(axis.normalize(), Math.acos(clamp(cur.dot(want), -1, 1))));
   if (weight < 0.999) { upper.quaternion.slerp(_k0, 1 - weight); fore.quaternion.slerp(_k1, 1 - weight); upper.updateMatrixWorld(true); }
+}
+/** ik2 for an arm, the hand keeping the attitude it had in the world: the
+ *  arm gives, the weapon in the fist goes on pointing where it pointed. */
+function ikArm(upper, fore, hand, target) {
+  hand.getWorldQuaternion(_k2);
+  ik2(upper, fore, hand, target, 1);
+  hand.parent.getWorldQuaternion(_kp);
+  hand.quaternion.copy(_k3.copy(_kp).invert().multiply(_k2));
+  hand.updateMatrixWorld(true);
 }
 const DIR_ANG = { fwd: 0, left: Math.PI / 2, back: Math.PI, right: -Math.PI / 2 };
 const TWIST_BACK = [["mixamorigSpine", 0.4], ["mixamorigSpine1", 0.3], ["mixamorigSpine2", 0.3]];
@@ -1025,6 +1357,11 @@ export class CastActor {
     }
 
     this.mixer = new THREE.AnimationMixer(this.model);
+    // (see _restorePose: what the clips wrote / what the layers left, per bone)
+    this._boneList = [...this.bones.values()];
+    this._preQ = new Float64Array(this._boneList.length * 4);
+    this._postQ = new Float64Array(this._boneList.length * 4);
+    this._snapOK = false;
     this._slots = new Map();
     this._fadeU = DEF_FADE; this._fadeL = DEF_FADE; this._fadeUT = 0; this._fadeLT = 0;
     this._ovr = null;             // the one-shot that owns the body (or its upper half)
@@ -1124,17 +1461,19 @@ export class CastActor {
     this._helmFall = null; this._loose = null;
     this._kitDrop = null; this._looseKit = [];
     this._sepX = 0; this._sepZ = 0;            // drawn-apart offset (world, m)
-    this._hipRel = null; this._hipsW = null;    // hips relative to the sim position / in the world (last frame)
+    this._hipRel = null; this._hipsW = null; this._chestRel = null;    // hips relative to the sim position / in the world (last frame)
     this._guardDepth = 0.36;                    // how far in front of him his guard (shield / blade) stands
     this._foeNow = null;
-    this._bcQ = new THREE.Quaternion();         // wrist turn that keeps his own blade out of his own head
+    this._bcQ = new THREE.Quaternion(); this._bcQ2 = new THREE.Quaternion();         // wrist turn that keeps his own blade out of his own head
     this._pinW = 0; this._pgW = 0;
     this._locks = null; this._locked = false;
     this._lift = 0;
     this._liftFrom = 0; this._liftTo = 0;
     this._netCast = false;
     this._victoryStep = 0; this._victoryT = 0;
-    this.kit = { weapon: null, shield: null, offhand: null, helmet: null };
+    this.kit = { weapon: null, shield: null, offhand: null, helmet: null, net: null, arm: null, belt: null, board: null };
+    this._leftGripQ = null;
+    this._shaft = { n: 0, sum: 0, max: 0, last: null };     // left fist -> shaft line (m), while the two-hand IK holds
     this.stats = { attacks: 0, hits: 0, blocks: 0, clipChanges: 0, minBindDist: Infinity };
 
     // THE BIND POSE IS NEVER SHOWN. Pose the body in guard before it can be
@@ -1306,7 +1645,7 @@ export class CastActor {
     const corpse = this._deathLift(name);
     const ok = this._start({ kind: "death", name, parts: "UL", rate: 1, start: DEATH_START[name] || 0, fadeIn: Math.max(0.12, fade), hold: true });
     if (this.kit.helmet) this._helmFall = { armed: true };
-    if (this.kit.weapon || this.kit.offhand) this._kitDrop = { armed: true, items: [] };
+    if (this.kit.weapon || this.kit.offhand || this.kit.shield || this.kit.net || this.kit.board) this._kitDrop = { armed: true, items: [] };
     this._liftFrom = this._lift; this._liftTo = corpse;
     this.currentName = name;
     return ok;
@@ -1395,7 +1734,7 @@ export class CastActor {
       const t = cur.slot.U.time, r = (spec.dmgT - t) / T;
       if (t >= spec.minStart - 0.2 && t < spec.dmgT - 0.08 && r >= 0.45 && r <= 1.6) {
         cur.dmgT = spec.dmgT; cur.end = Math.min(spec.recEnd, cur.slot.dur); cur.recRate = spec.recRate; cur.struck = false;
-        cur.held = false; cur.T = cur.t + T; cur.t0 = t; cur.aim = this._aimFor(spec, f);
+        cur.held = false; cur.T = cur.t + T; cur.t0 = t; cur.aim = this._aimFor(spec, f); cur.swingT = spec.swingT;
         this._setRate(cur.slot, r);
         start = t; rate = r; ok = true;
       }
@@ -1404,7 +1743,7 @@ export class CastActor {
       kind: "attack", name: spec.name, parts: "UL", rate, start,
       end: spec.recEnd, dmgT: spec.dmgT, fadeIn: start > 0.02 ? 0.12 : 0.09, fadeOut: 0.3,
       recRate: spec.recRate, struck: false, rebound: 0,
-      T, t0: start, held: false, aim: this._aimFor(spec, f),
+      T, t0: start, held: false, aim: this._aimFor(spec, f), swingT: spec.swingT,
     });
     if (ok) {
       this._lastAttack = { clip: spec.name, dir, chain: f.chain || 1, side: spec.side, rate: +rate.toFixed(3), start: +start.toFixed(3), T: +T.toFixed(4), dmgT: spec.dmgT, simWind: +simWind.toFixed(3), seq: f.swingSeq };
@@ -1589,6 +1928,9 @@ export class CastActor {
         this._start({ kind: "net", name: n, parts: "U", rate: clamp(reach / Math.max(0.1, f.netWindupT), 0.35, 1.5), fadeIn: 0.12, fadeOut: 0.25 });
       }
     } else if (!(f.netWindupT > 0)) this._netCast = false;
+    // the net is in his fist until it flies, and back once he has gathered it
+    // (the sim's cooldown); a cast in its wind-up still holds it
+    if (this.kit.net && !this.kit.net.dropped) this.kit.net.holder.visible = !(f.netCd > 0) || f.netWindupT > 0;
   }
 
   _startStagger(f) {
@@ -1681,6 +2023,8 @@ export class CastActor {
     this._stepWeights(dt);
     this._apply();
     this.mixer.update(dt);
+    this._restorePose();
+    this._mw = false;
 
     // --- after the clips: fists, lean, jolt, the second hand -------------------
     this._closeFists();
@@ -1688,15 +2032,22 @@ export class CastActor {
       if (this._pin) this._armPin(dt);
       this._post(dt);
       if (this._twoHand && this.cls === "trident_net") this._polearmGuard(dt);
+      // (the spear keeps its spearman's line with the front hand on it too;
+      // the trident has its own guard above)
+      if (this.kit.weapon && this.kit.weapon.long && this.cls !== "trident_net") this._spearAim(dt);
     }
+    this._mw = false;
     this._footLock(dt);
     if (!this.dead) {
+      this._aimLow(dt);
       this._bladeClear(dt);
       this._bladeStop(dt);
       this._contact(dt);
       this._kitGround();
     }
     if (this._twoHand) this._secondHand(dt);
+    if (this.kit.net) this._netHang();
+    this._netDrape(dt);
     if (this._helmFall) this._helmetOff(dt);
     if (this._kitDrop) this._kitFall(dt);
 
@@ -1726,6 +2077,12 @@ export class CastActor {
         hw.setFromMatrixPosition(hb.matrixWorld);
         const hr = this._hipRel || (this._hipRel = new THREE.Vector3());
         hr.set(hw.x - this.root.position.x - this._sepX, 0, hw.z - this.root.position.z - this._sepZ);
+        const cb = this.bones.get("mixamorigSpine2");
+        if (cb) {
+          const cr = this._chestRel || (this._chestRel = new THREE.Vector3());
+          cr.setFromMatrixPosition(cb.matrixWorld);
+          cr.set(cr.x - this.root.position.x - this._sepX, 0, cr.z - this.root.position.z - this._sepZ);
+        }
       }
       const gk = this.kit.shield ? this.kit.shield.holder : (this.kit.weapon ? this.kit.weapon.holder : null);
       if (gk) {
@@ -1741,6 +2098,41 @@ export class CastActor {
     const bd = this.poseDistToBind();
     if (bd < this.stats.minBindDist) this.stats.minBindDist = bd;
     this._simFrame = false;
+    this._mw = false;
+    this._snapPose();
+  }
+
+  /** World matrices of the whole body, once per frame (root included: its
+   *  position is this frame's sim position). Every layer after the clips
+   *  reads bones in the world; each leaves the bones it turned up to date. */
+  _fresh() {
+    if (this._mw) return;
+    this.root.updateMatrixWorld(true);
+    this._mw = true;
+  }
+
+  /**
+   * THE LAYERS START FROM THE CLIPS EVERY FRAME. three's mixer writes a bone
+   * only when the blended value CHANGED since the frame before; on a pose
+   * that holds still (an authored guard, a swing held on a shield, a clamped
+   * last frame) it writes nothing, and everything the layers below did to the
+   * bone last frame is still on it — a turn of the wrist would be added again
+   * every frame (measured: the netman's raised shaft wound round to 68 deg and
+   * past the vertical). So: a bone found exactly as the layers left it was
+   * not written by the mixer, and is put back to what the clips last gave it.
+   */
+  _restorePose() {
+    const L = this._boneList, pre = this._preQ, post = this._postQ, ok = this._snapOK;
+    for (let i = 0, j = 0; i < L.length; i++, j += 4) {
+      const q = L[i].quaternion;
+      if (ok && q.x === post[j] && q.y === post[j + 1] && q.z === post[j + 2] && q.w === post[j + 3]) q.set(pre[j], pre[j + 1], pre[j + 2], pre[j + 3]);
+      else { pre[j] = q.x; pre[j + 1] = q.y; pre[j + 2] = q.z; pre[j + 3] = q.w; }
+    }
+  }
+  _snapPose() {
+    const L = this._boneList, post = this._postQ;
+    for (let i = 0, j = 0; i < L.length; i++, j += 4) { const q = L[i].quaternion; post[j] = q.x; post[j + 1] = q.y; post[j + 2] = q.z; post[j + 3] = q.w; }
+    this._snapOK = true;
   }
 
   /** The victory: a battle cry once the killing blow has played out, then he
@@ -1980,6 +2372,13 @@ export class CastActor {
           const min = foe ? SEP_FOE : SEP_ALLY;
           let dx = px - (b.root.position.x + b._hipRel.x), dz = pz - (b.root.position.z + b._hipRel.z);
           let d = Math.hypot(dx, dz);
+          // (two men doubled over toward each other: their chests and heads
+          // meet long before their hips do)
+          const cr = this._chestRel, br = b._chestRel;
+          if (cr && br) {
+            const cd = Math.hypot(this.root.position.x + cr.x - b.root.position.x - br.x, this.root.position.z + cr.z - b.root.position.z - br.z) + 0.3;
+            if (cd < d) d = Math.max(0.05, cd);
+          }
           if (d >= min) continue;
           if (d < 1e-3) { dx = -Math.sin(this.facing); dz = -Math.cos(this.facing); d = 1; }
           const push = (min - d) * 0.5;
@@ -2024,9 +2423,111 @@ export class CastActor {
     const fore = this.bones.get("mixamorigRightForeArm"), hand = this.bones.get("mixamorigRightHand");
     if (!fore || !hand) return;
     _v.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing));      // his left
-    this._rotWorld(fore, _v, -0.30 * w);
-    this._rotWorld(hand, _v, -0.34 * w);
-    this._rotWorld(hand, _UP, 0.42 * w);
+    this._rotWorld(fore, _v, -0.16 * w);
+    this._rotWorld(hand, _v, -0.22 * w);
+    this._rotWorld(hand, _UP, 0.5 * w);
+  }
+
+  /**
+   * A SPEAR POINTS AT THE MAN. The one-handed spear rides sword-and-shield
+   * takes, whose wrist is a swordsman's: upright in guard, laid back and
+   * rolled over through a thrust. With two metres of ash in the fist that
+   * whirled the spear through three quarters of a circle on every blow,
+   * point at the sky, then behind him, then into the sand (bench strip,
+   * 2026-11-30). In a fight the wrist is turned so the shaft keeps a spearman's
+   * line: point up and forward in guard, levelled at the enemy's chest from
+   * the wind-up through the thrust. The authored overhand thrust carries its
+   * own spear line and is left alone.
+   * HOOK: authored spear guard / spear thrust clips make this layer unnecessary.
+   */
+  _spearAim(dt) {
+    const k = this.kit.weapon, o = this._ovr;
+    const own = o && (o.kind === "death" || o.kind === "victory" || o.kind === "salute" || (o.kind === "attack" && o.name === "thrust_spear_overhand"));
+    const want = this._mode === "sim" && !own ? 1 : 0;
+    this._spW = (this._spW || 0) + (want - (this._spW || 0)) * Math.min(1, dt * 9);
+    if (this._spW < 0.01) return;
+    this._mw = false; this._fresh();
+    const G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
+    const d = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+    const vf = this.visualFacing, sn = Math.sin(vf), cs = Math.cos(vf);
+    // guard line: forward and up
+    const gp = 0.42;
+    const dir = _sc.set(sn * Math.cos(gp), Math.sin(gp), cs * Math.cos(gp));
+    if (o && o.kind === "attack") {
+      const t = o.slot.U.time;
+      const u = clamp((t - o.t0) / Math.max(0.05, o.dmgT - o.t0), 0, 1), after = clamp((t - o.dmgT - 0.12) / 0.3, 0, 1);
+      const a = clamp(u * 1.8, 0, 1), lvl = a * a * (3 - 2 * a) * (1 - after);
+      const foe = this._foeNow;
+      const aim = _sd;
+      if (foe) aim.set(foe.f.x, this.root.position.y + (foe.f.isBeast ? 0.45 : 1.2), foe.f.z).sub(G);
+      else aim.set(sn, -0.05, cs);
+      if (aim.lengthSq() > 0.04) { aim.normalize(); dir.lerp(aim, lvl).normalize(); }
+    } else if (this._blocking) {
+      dir.set(sn * Math.cos(0.75), Math.sin(0.75), cs * Math.cos(0.75));     // behind the shield the point is raised
+    }
+    _sq.setFromUnitVectors(d, dir);
+    rotBoneWorld(k.hand, _kq.copy(_IDQ).slerp(_sq, this._spW));
+  }
+
+  /**
+   * AT AN ANIMAL THE POINT GOES DOWN. The cuts and thrusts were captured
+   * against a standing man: at a cat that stands knee-high they pass over its
+   * back. Through the last of the wind-up the wrist turns the blade onto the
+   * animal's body (with the forward lean from _aimFor), and lets go after.
+   */
+  _aimLow(dt) {
+    const o = this._ovr, k = this.kit.weapon, foe = this._foeNow;
+    if (!o || o.kind !== "attack" || !k || !foe || !foe.f.isBeast || o.rebound > 0) return;
+    // only at an animal in front of him and not under his feet (a wrist cannot aim behind his back)
+    if (foe.d < 0.55 || Math.abs(angleDelta(this.facing, Math.atan2(foe.f.x - this.pos.x, foe.f.z - this.pos.z))) > 0.9) return;
+    const t = o.slot.U.time;
+    const u = clamp((t - o.t0) / Math.max(0.05, o.dmgT - o.t0), 0, 1), after = clamp((t - o.dmgT) / 0.25, 0, 1);
+    const w = u * u * (3 - 2 * u) * (1 - after);
+    if (w < 0.02) return;
+    this._fresh();
+    const h = foe.actor && foe.actor.height ? clamp(foe.actor.height * 0.5, 0.25, 0.7) : 0.4;
+    const ty = this.root.position.y + h;
+    // 1. THE ARM GOES DOWN. A wrist alone cannot carry a blade cut at chest
+    // height down to an animal's back: the fist is brought down (the forearm
+    // and shoulder give, two-bone IK, the hand keeps its attitude) by what the
+    // middle of the blade stands above the animal, up to 0.55 m.
+    const len = Math.max(0.3, k.tip.position.length());
+    let G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
+    let d = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+    const midY = G.y + d.y * len * 0.6;
+    const drop = clamp(midY - ty, 0, 0.55) * w;
+    if (drop > 0.01) {
+      const up = this.bones.get("mixamorigRightArm"), fo = this.bones.get("mixamorigRightForeArm"), ha = this.bones.get("mixamorigRightHand");
+      if (up && fo && ha) {
+        _se.setFromMatrixPosition(ha.matrixWorld);
+        _se.y -= drop;
+        // (and a little toward the animal, so the arm reaches, not folds)
+        const ax = foe.f.x - this.root.position.x, az = foe.f.z - this.root.position.z, al = Math.hypot(ax, az) || 1;
+        _se.x += ax / al * drop * 0.35; _se.z += az / al * drop * 0.35;
+        ikArm(up, fo, ha, _se);
+        G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
+        d = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+      }
+    }
+    // 2. THE BLADE POINTS AT HIM: the wrist turns it onto the animal's body.
+    const want = _sc.set(foe.f.x, ty, foe.f.z).sub(G);
+    if (want.lengthSq() < 0.01) return;
+    want.normalize();
+    _sq.setFromUnitVectors(d, want);
+    const ang = 2 * Math.acos(clamp(Math.abs(_sq.w), -1, 1));
+    const lim = Math.min(1, 1.0 / Math.max(1e-3, ang));           // never more than a radian of wrist
+    rotBoneWorld(k.hand, _kq.copy(_IDQ).slerp(_sq, w * lim));
+    // measured on the damage frame: where the blade passes against the animal
+    if (!o.lowNoted && t >= o.dmgT) {
+      o.lowNoted = true;
+      k.holder.updateWorldMatrix(true, false);
+      const g2 = _sa.setFromMatrixPosition(k.holder.matrixWorld), d2 = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
+      const tipW = _sc.copy(k.tip.position).applyMatrix4(k.holder.matrixWorld);
+      const rec = { clip: o.name, dist: +foe.d.toFixed(2), animalH: +(foe.actor && foe.actor.height || 0).toFixed(2), targetY: +h.toFixed(2),
+        midY: +(g2.y + d2.y * len * 0.6 - this.root.position.y).toFixed(2), tipY: +(tipW.y - this.root.position.y).toFixed(2), fistY: +(g2.y - this.root.position.y).toFixed(2), drop: +drop.toFixed(2) };
+      const L = this.stats.lowAim || (this.stats.lowAim = []);
+      L.push(rec); if (L.length > 16) L.shift();
+    }
   }
 
   /**
@@ -2040,7 +2541,7 @@ export class CastActor {
   _bladeClear(dt) {
     const k = this.kit.weapon;
     if (!k || this._twoHand || k.long) return;
-    this.model.updateMatrixWorld(true);
+    this._fresh();
     const o = this._ovr;
     const G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
     const d = _sb.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
@@ -2069,12 +2570,36 @@ export class CastActor {
     const sh = this.kit.shield;
     if (sh && !(o && (o.kind === "attack" || o.kind === "parry"))) {
       const m = sh.holder.matrixWorld;
-      if (sh.id === "parmula") { _se.set(0, 0, -0.05).applyMatrix4(m); sphere(_se, 0.2); }
-      else for (const y of [-0.34, -0.06, 0.22]) { _se.set(0, y, -0.08).applyMatrix4(m); sphere(_se, 0.22); }
+      for (const s of sh.spheres) { _se.set(s[0], s[1], s[2]).applyMatrix4(m); sphere(_se, s[3]); }
     }
     if (ang > 0.004) _sq.setFromAxisAngle(axis, ang); else _sq.identity();
     this._bcQ.slerp(_sq, Math.min(1, dt * 16));
     if (this._bcQ.angleTo(_IDQ) > 0.006) rotBoneWorld(k.hand, _kq.copy(this._bcQ));
+    // the second sword of a two-sword man: the same, for his head
+    const k2 = this.kit.offhand;
+    if (k2 && k2.tip) {
+      G.setFromMatrixPosition(k2.holder.matrixWorld);
+      d.setFromMatrixColumn(k2.holder.matrixWorld, 1).normalize();
+      ang = 0;
+      const len2 = k2.tip.position.y;
+      if (head) {
+        _se.setFromMatrixPosition(head.matrixWorld); _se.y += 0.09;
+        const R = this.kit.helmet && !this._loose ? 0.2 : 0.165;
+        const c = _sc.copy(_se).sub(G), cl = c.length(), proj = c.dot(d);
+        if (proj > -R && proj < len2 + R) {
+          const along = Math.min(Math.max(proj, 0), len2);
+          const q = Math.sqrt(Math.max(0, cl * cl - 2 * along * proj + along * along));
+          if (q < R) {
+            ang = Math.min(1.2, (cl > R * 1.02 ? Math.asin(R / cl) : 1.2) - Math.acos(clamp(proj / Math.max(1e-4, cl), -1, 1)));
+            axis.crossVectors(c, d);
+            if (axis.lengthSq() < 1e-6) axis.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing)); else axis.normalize();
+          }
+        }
+      }
+      if (ang > 0.004) _sq.setFromAxisAngle(axis, ang); else _sq.identity();
+      this._bcQ2.slerp(_sq, Math.min(1, dt * 16));
+      if (this._bcQ2.angleTo(_IDQ) > 0.006) rotBoneWorld(k2.hand, _kq.copy(this._bcQ2));
+    }
   }
 
   /**
@@ -2088,7 +2613,10 @@ export class CastActor {
   _bladeStop(dt) {
     const o = this._ovr, k = this.kit.weapon;
     if (!o || o.kind !== "attack" || !k) return;
-    if (o.held && o.t > o.T + 0.15) { o.held = false; o.struck = true; this._setRate(o.slot, o.recRate); }
+    // (no word from the sim by the damage tick: he was a hand short of its
+    // reach — a whiff by the rules, but the blade is ON the board: it comes
+    // off it like any stopped blow, it does not carry on through)
+    if (o.held && o.t > o.T + 0.05) { this.rebound(); return; }
     const foe = this._foeNow, f = this.fighter;
     if (!foe || !f || o.struck || o.rebound > 0) return;
     const g = foe.f;
@@ -2101,19 +2629,30 @@ export class CastActor {
       if (o.held) { o.held = false; this._setRate(o.slot, o.rate0 || 1); }
       return;
     }
-    this.model.updateMatrixWorld(true);
+    // Only once the blow is on its way (a blade raised for the cut, a spear
+    // drawn back, may well stand over his shield), and only at the height of
+    // the board.
+    const tc = o.slot.U.time;
+    if (tc < (o.swingT != null ? o.swingT : o.dmgT - 0.2) - 0.06) return;
+    this._fresh();
     const T = _sa.setFromMatrixPosition(k.tip.matrixWorld);
+    const ty = T.y - this.root.position.y;
+    if (ty < 0.2 || ty > 1.8) return;
     const depth = foe.actor && foe.actor.isCast ? foe.actor._guardDepth : 0.36;
     const sd = (T.x - g.x) * fx + (T.z - g.z) * fz - depth;          // + = still on the attacker's side of the guard
     const lat = (T.x - g.x) * fz - (T.z - g.z) * fx;
     if (Math.abs(lat) > 0.6 || sd >= 0.09) return;
-    if (!o.held) { o.held = true; o.rate0 = o.slot.U.timeScale; this._setRate(o.slot, 0); this.stats.stops = (this.stats.stops || 0) + 1; }
+    // A sword is held where it met the board. A spear or a trident is not
+    // frozen (its point is past his shield line through half the thrust): the
+    // thrust plays, and only the arm gives so the point stays on the board.
+    if (!k.long && !o.held) { o.held = true; o.rate0 = o.slot.U.timeScale; this._setRate(o.slot, 0); }
+    if (!o.stopNoted) { o.stopNoted = true; this.stats.stops = (this.stats.stops || 0) + 1; }
     if (sd < 0.03) {
       const up = this.bones.get("mixamorigRightArm"), fo = this.bones.get("mixamorigRightForeArm"), ha = this.bones.get("mixamorigRightHand");
       if (up && fo && ha) {
-        const pull = Math.min(0.45, 0.03 - sd);
+        const pull = Math.min(k.long ? 0.6 : 0.45, 0.03 - sd);
         _sb.setFromMatrixPosition(ha.matrixWorld); _sb.x += fx * pull; _sb.z += fz * pull;
-        ik2(up, fo, ha, _sb, 1);
+        ikArm(up, fo, ha, _sb);
       }
     }
   }
@@ -2132,7 +2671,7 @@ export class CastActor {
     let ax, az, R, top;
     if (fa && fa.isCast && fa._hipsW) { ax = fa._hipsW.x; az = fa._hipsW.z; R = 0.24 * (fa.height / 1.8); top = fa.height; }
     else { ax = foe.f.x; az = foe.f.z; R = 0.24; top = 1.8; }
-    this.model.updateMatrixWorld(true);
+    this._fresh();
     const B = this.bones;
     this._keepOut(B.get("mixamorigRightArm"), B.get("mixamorigRightForeArm"), B.get("mixamorigRightHand"), null, ax, az, R + 0.09, top);
     const sh = this.kit.shield;
@@ -2150,7 +2689,7 @@ export class CastActor {
     else { dx /= d; dz /= d; }
     const push = Math.min(0.45, min - d);
     _sb.setFromMatrixPosition(ha.matrixWorld); _sb.x += dx * push; _sb.z += dz * push;
-    ik2(up, fo, ha, _sb, 1);
+    ikArm(up, fo, ha, _sb);
     this.stats.keptOut = (this.stats.keptOut || 0) + 1;
   }
 
@@ -2194,7 +2733,9 @@ export class CastActor {
       const u = o && o.kind === "death" ? o.slot.U.time / Math.max(0.2, o.slot.dur) : 1;
       if (u < 0.2 || !this.root.parent) return;
       kd.armed = false;
-      for (const key of ["weapon", "offhand"]) {
+      // (the shield too: strapped to the forearm of a man lying on the sand, the
+      // edge of a scutum stood 14 cm inside the ground)
+      for (const key of ["weapon", "offhand", "shield", "net", "board"]) {
         const k = this.kit[key];
         if (!k || !k.holder.visible) continue;              // (a man already disarmed has nothing to drop)
         const h = k.holder;
@@ -2212,7 +2753,9 @@ export class CastActor {
         h.position.set(0, 0, 0); h.quaternion.copy(q1); h.updateMatrixWorld(true);
         const rest = -new THREE.Box3().setFromObject(h, true).min.y + 0.004;
         h.position.copy(p0); h.quaternion.copy(q0);
-        const p1 = p0.clone().addScaledVector(dir, 0.12); p1.y = this.root.position.y + rest;
+        const p1 = p0.clone().addScaledVector(dir, key === "shield" ? 0.0 : 0.12);
+        if (key === "shield") { _sa.copy(p0).sub(this.root.position).setY(0); if (_sa.lengthSq() > 1e-4) p1.addScaledVector(_sa.normalize(), 0.25); }   // clear of the body
+        p1.y = this.root.position.y + rest;
         const drop = Math.max(0.05, p0.y - p1.y);
         kd.items.push({ h, p0, q0, p1, q1, t: 0, dur: clamp(Math.sqrt(2 * drop / 9.8) + 0.06, 0.18, 0.6) });
         this._looseKit.push(h);
@@ -2244,12 +2787,15 @@ export class CastActor {
   _secondHand(dt) {
     const k = this.kit.weapon, g = this._leftGrip;
     const o = this._ovr;
-    const want = (!this.dead && k && g && !(o && (o.kind === "net" || o.kind === "victory" || o.kind === "salute" || o.kind === "hit" || o.kind === "stagger"))) ? 1 : 0;
+    // (a spearman with a board on that arm lets go of the shaft to cover:
+    // the guard raise / hold / jolt bring the shield up, not the spear)
+    const covering = !!this.kit.shield && (this._blocking || (o && (o.kind === "raise" || o.kind === "lower" || o.kind === "blockhit" || o.kind === "parry")));
+    const want = (!this.dead && k && g && !covering && !(o && (o.kind === "net" || o.kind === "victory" || o.kind === "salute" || o.kind === "hit" || o.kind === "stagger"))) ? 1 : 0;
     this._ikW += (want - this._ikW) * Math.min(1, dt * 10);
     if (this._ikW < 0.01 || !k || !g) return;
     const up = this.bones.get("mixamorigLeftArm"), fo = this.bones.get("mixamorigLeftForeArm"), ha = this.bones.get("mixamorigLeftHand");
     if (!up || !fo || !ha) return;
-    this.model.updateMatrixWorld(true);
+    this._fresh();
     const G = _ia.setFromMatrixPosition(k.holder.matrixWorld);
     const Y = _ib.setFromMatrixColumn(k.holder.matrixWorld, 1).normalize();
     const P = _ic.copy(g).applyMatrix4(ha.matrixWorld);                 // the grip point of the left palm
@@ -2259,7 +2805,137 @@ export class CastActor {
     sAlong = clamp(sAlong, lo, hi);
     if (Math.abs(sAlong) < 0.1) sAlong = sAlong < 0 || hi < 0.1 ? -0.1 : 0.1;        // not inside the right fist
     const T = _ie.copy(G).addScaledVector(Y, sAlong).add(H).sub(P);       // where the hand JOINT must go
-    ik2(up, fo, ha, T, this._ikW);
+    // OUT OF REACH = LET GO. A relaxed idle or a walk carries a two-handed
+    // weapon in one hand at the hip (the bull's axe 1.2 m from his left
+    // shoulder): an arm stretched across the body to a grip it cannot reach
+    // is worse than the clip's free hand. The hand comes onto the haft as the
+    // grip comes within reach (up to arm length + 2 %, gone by + 18 %).
+    _sa.setFromMatrixPosition(up.matrixWorld);
+    const reach = _sb.setFromMatrixPosition(fo.matrixWorld).distanceTo(_sa) + _sb.distanceTo(H);
+    const far = clamp((_sa.distanceTo(T) - reach * 1.02) / (reach * 0.16), 0, 1);
+    this._reachW = (this._reachW == null ? 1 - far : this._reachW + ((1 - far) - this._reachW) * Math.min(1, dt * 8));
+    const w = this._ikW * this._reachW;
+    if (this._ikW > 0.9) { const st = this._shaft; st.frames = (st.frames || 0) + 1; if (this._reachW < 0.5) st.outOfReach = (st.outOfReach || 0) + 1; }
+    if (w < 0.01) return;
+    ik2(up, fo, ha, T, w);
+    // THE FIST CLOSES ROUND THE SHAFT: the left grip frame's knuckle line
+    // (+Y) is turned onto the shaft (whichever way round is nearer), then the
+    // arm is solved once more for the grip point the turn moved — the
+    // wrist keeps its new attitude through the second solve.
+    if (this._leftGripQ) {
+      ha.getWorldQuaternion(_k2);
+      const gy = _sc.set(0, 1, 0).applyQuaternion(_k3.copy(_k2).multiply(this._leftGripQ));
+      const s = gy.dot(Y) >= 0 ? 1 : -1;
+      _sq.setFromUnitVectors(gy, _sd.copy(Y).multiplyScalar(s));
+      rotBoneWorld(ha, _kq.copy(_IDQ).slerp(_sq, w));
+      ha.getWorldQuaternion(_k2);
+      const P2 = _ic.copy(g).applyMatrix4(ha.matrixWorld), H2 = _id.setFromMatrixPosition(ha.matrixWorld);
+      const T2 = _ie.copy(G).addScaledVector(Y, sAlong).add(H2).sub(P2);
+      ik2(up, fo, ha, T2, w);
+      ha.parent.getWorldQuaternion(_kp);
+      ha.quaternion.copy(_k3.copy(_kp).invert().multiply(_k2));
+      ha.updateMatrixWorld(true);
+    }
+    // measured: how far the left grip point ends from the shaft line
+    if (w > 0.9) {
+      const P3 = _ic.copy(g).applyMatrix4(ha.matrixWorld).sub(G);
+      const gap = P3.addScaledVector(Y, -P3.dot(Y)).length();
+      const st = this._shaft; st.n++; st.sum += gap; st.last = gap; if (gap > st.max) st.max = gap;
+    }
+  }
+
+  /**
+   * THE NET OVER A CAUGHT MAN. While the sim has him entangled the kit's
+   * draped net (cloth-simulated rope, kit net_drape) lies over him from the
+   * crown of his head, turned with him and scaled to his height; the bout
+   * view's wire dome stays hidden under it. Gone when he is free.
+   */
+  _netDrape(dt) {
+    const f = this.fighter;
+    // THE WINNER SHAKES THE NET OFF. The sim stops ticking netT when the bout
+    // is decided, so a man caught a moment before he killed the netter wore
+    // the net through VICTORIA, the battle cry and the walk out (critic,
+    // g4). Once he triumphs it slides off him onto the sand behind his
+    // heels and stays there.
+    if (this._drape && this._drape.visible && this._triumph && !this._netShed) { this._shedNet(); return; }
+    if (this._netShed) {
+      const nf = this._netFall;
+      if (nf && nf.t < nf.dur) {
+        nf.t = Math.min(nf.dur, nf.t + (dt || 0));
+        const u = nf.t / nf.dur, e = u * u;
+        nf.d.position.lerpVectors(nf.p0, nf.p1, e);
+        // it collapses as it falls: full height -> a heap 6 % of its height
+        nf.d.scale.set(nf.s * (1 + 0.25 * e), nf.s * (1 - 0.94 * e), nf.s * (1 + 0.25 * e));
+      }
+      return;
+    }
+    const on = !!(f && f.netT > 0 && !this.dead);
+    if (!on) { if (this._drape) this._drape.visible = false; return; }
+    if (!this._drape) {
+      const o = kitObject("net_drape", null);
+      if (!o) return;                                   // (no kit file: the dome shows, as before)
+      o.name = "cast_net_drape";
+      this.root.add(o);
+      this._drape = o;
+    }
+    const dome = this.root.getObjectByName("net_dome");
+    if (dome) dome.visible = false;
+    const ht = this.bones.get("mixamorigHeadTop_End") || this.bones.get("mixamorigHead");
+    if (!ht) return;
+    this._fresh();
+    ht.updateWorldMatrix(true, false);
+    _sa.setFromMatrixPosition(ht.matrixWorld);
+    this.root.worldToLocal(_sa);
+    // OVER him, not beside him: the net was cloth-simulated over a man
+    // standing straight, so it hangs from the crown's HEIGHT but is centred
+    // on the line between his crown and his hips. Hung from the crown alone, a
+    // man stooped in a guard or a lunge wore it as a flat wall to one side.
+    const hb = this.bones.get("mixamorigHips");
+    if (hb) {
+      _sb.setFromMatrixPosition(hb.matrixWorld);
+      this.root.worldToLocal(_sb);
+      _sa.x = (_sa.x + _sb.x) * 0.5; _sa.z = (_sa.z + _sb.z) * 0.5;
+    }
+    this._drape.position.copy(_sa);
+    this._drape.rotation.set(0, 0, 0);
+    this._drape.scale.setScalar((this.lib.info.mesh_top_m || this.height) / 1.8);
+    this._drape.visible = true;
+  }
+
+  /** The net leaves the winner: re-parented to the arena at the spot it was,
+   *  then laid flat on the sand a little behind his heels (0.35 s), where it
+   *  stays until the bout is torn down (it joins the loose kit). */
+  _shedNet() {
+    const d = this._drape, sc = this.root.parent;
+    this._netShed = true;
+    if (!d || !sc) { if (d) d.visible = false; return; }
+    d.updateWorldMatrix(true, false);
+    const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
+    d.matrixWorld.decompose(p0, q0, s0);
+    sc.add(d);
+    d.position.copy(p0); d.quaternion.copy(q0); d.scale.copy(s0);
+    const back = this.visualFacing + Math.PI;
+    const s = s0.x, hem = 1.394 * s;                      // crown-to-hem of the kit's net (kit.json)
+    const p1 = new THREE.Vector3(this.root.position.x + Math.sin(back) * 0.55, this.root.position.y + 0.06 * hem + 0.012, this.root.position.z + Math.cos(back) * 0.55);
+    this._looseKit.push(d);
+    this._netFall = { d, p0, p1, s, t: 0, dur: 0.35 };
+  }
+
+  /** THE NET HANGS FROM THE FIST. The gathered net is held at its neck; its
+   *  weight hangs it straight down from the left fist whatever the wrist does. */
+  _netHang() {
+    const n = this.kit.net, h = n.holder;
+    if (n.dropped || !h.visible || !h.parent) return;
+    h.quaternion.copy(n.baseQ);
+    h.parent.updateWorldMatrix(true, false);
+    h.updateMatrixWorld(true);
+    h.getWorldQuaternion(_k2);
+    const down = _sc.set(0, -1, 0).applyQuaternion(_k2);
+    _sq.setFromUnitVectors(down, _sd.set(0, -1, 0));
+    _k2.premultiply(_sq);
+    h.parent.getWorldQuaternion(_kp);
+    h.quaternion.copy(_kp.invert().multiply(_k2));
+    h.updateMatrixWorld(true);
   }
 
   /**
@@ -2276,22 +2952,32 @@ export class CastActor {
    */
   _footLock(dt) {
     const o = this._ovr;
-    let fp = null, t = 0, seq = 0;
-    if (this.dead) fp = null;
-    else if (o && o.parts !== "U") {
+    let fp = null, t = 0, seq = 0, mixed = false;
+    if (this.dead) {
+      if (this._locks) for (const L of this._locks) { L.on = false; L.w = 0; L.arc = null; }
+      this._locked = false;
+      return;
+    }
+    if (o && o.parts !== "U") {
       // a swing / flinch / stagger owns the legs: its own plant windows
       // (a quick-step crosses ground far faster than its feet could hold, and
       // a salute or a victory stands still)
-      if (LOCK_KINDS[o.kind]) { const rec = _data.manifest.clips[o.name]; fp = rec ? rec.foot_plants : null; t = o.slot.L.time; seq = o.seq; }
+      if (LOCK_KINDS[o.kind]) { const rec = _data.manifest.clips[o.name]; fp = rec ? rec.foot_plants : null; t = o.slot.L.time; seq = o.seq; mixed = o.slot.wL < 0.92; }
+    } else if (this._moveW < 0.85) {
+      // STANDING, TURNING ON THE SPOT, CREEPING (under ~0.4 m/s): both feet
+      // are down. A half-weight walk blended over the guard lifts neither
+      // foot clear and drags both; instead they stay where they are and are
+      // re-planted one at a time as the body leaves or turns over them.
+      fp = ALL_PLANTED;
     } else {
-      // THE LEGS FOLLOW THE BASE (guard, walk, strafe, back-step, run, turn):
-      // the clip that owns most of the legs says which foot is down. Its
-      // playback speed matches the ground only while he goes straight at a
-      // steady pace; an opponent circling and turning every tick skated
-      // 0.20 m a step (critic, measured) until the planted foot was pinned.
+      // WALK, STRAFE, BACK-STEP, RUN: the clip that owns most of the legs says
+      // which foot is down. Its playback speed matches the ground only while
+      // he goes straight at a steady pace; an opponent circling and turning
+      // every tick skated 0.20 m a step (critic, measured) until the planted
+      // foot was pinned.
       let dom = null;
       for (const s of this._slots.values()) if (s && s.wL > (dom ? dom.wL : 0.01)) dom = s;
-      if (dom) { const rec = _data.manifest.clips[dom.name]; fp = rec ? rec.foot_plants : null; t = dom.L.time % dom.dur; }
+      if (dom) { const rec = _data.manifest.clips[dom.name]; fp = rec ? rec.foot_plants : null; t = dom.L.time % dom.dur; mixed = dom.wL < 0.92; }
     }
     if (!fp && !this._locked) return;
     if (!this._locks) {
@@ -2299,52 +2985,88 @@ export class CastActor {
       for (const side of ["Left", "Right"]) {
         const up = this.bones.get(`mixamorig${side}UpLeg`), lo = this.bones.get(`mixamorig${side}Leg`), foot = this.bones.get(`mixamorig${side}Foot`);
         const toe = this.bones.get(`mixamorig${side}ToeBase`) || foot;
-        if (up && lo && foot) this._locks.push({ key: side.toLowerCase(), up, lo, foot, toe, on: false, w: 0, p: new THREE.Vector3(), seq: 0, step: null });
+        if (up && lo && foot) this._locks.push({ key: side.toLowerCase(), up, lo, foot, toe, on: false, w: 0, p: new THREE.Vector3(), seq: 0, yaw: 0, arc: null, arcPin: false });
       }
     }
-    this.model.updateMatrixWorld(true);
+    this._fresh();
+    const vf = this.visualFacing;
     let any = false;
     for (let i = 0; i < this._locks.length; i++) {
       const L = this._locks[i], other = this._locks[1 - i];
-      const planted = !!fp && inWin(fp[L.key], t);
       // where the clip itself has the ball of this foot, this frame (before any IK)
       const ball = _ib.setFromMatrixPosition(L.toe.matrixWorld);
+      // Planted = the clip says so. While two leg poses are being cross-faded
+      // (a swing handing back to the walk, a change of direction) neither
+      // clip's windows describe the blend: a foot that is DOWN then is held
+      // down, or the fade itself drags it across the sand.
+      const planted = !!fp && (inWin(fp[L.key], t) || (mixed && ball.y - this.root.position.y < 0.04));
       // the BALL of the foot is what is pinned: a planted foot may still pivot on it
-      if (planted && (!L.on || L.seq !== seq)) { L.on = true; L.seq = seq; if (L.w < 0.05) { L.p.copy(ball); L.step = null; } }
-      else if (!planted) { L.on = false; L.step = null; }
-      L.w += ((L.on ? 1 : 0) - L.w) * Math.min(1, dt * (L.on ? 30 : 10));
-      if (L.w < 0.01) { L.w = 0; continue; }
-      any = true;
+      if (planted) {
+        if (!L.on || L.seq !== seq) {
+          L.on = true; L.seq = seq;
+          if (L.arc) L.arcPin = true;
+          else if (L.w < 0.05) { L.p.copy(ball); L.yaw = vf; }
+        }
+      } else if (L.on) {
+        // THE FOOT LEAVES THE GROUND. If it was held away from where the clip
+        // now has it, it is carried there in a short lifted arc — a flat blend
+        // would slide it along the sand.
+        L.on = false;
+        if (L.arc) L.arcPin = false;
+        else if (L.w > 0.5) {
+          const drift = Math.hypot(ball.x - L.p.x, ball.z - L.p.z);
+          if (drift > 0.06) { L.arc = { t: 0, dur: clamp(0.09 + drift * 0.3, 0.1, 0.2), from: L.p.clone(), h: 0.05, yaw: angleDelta(vf, L.yaw) }; L.arcPin = false; }
+        }
+      }
       // A STEP, NOT A DRAG. The body has left the pinned foot behind (a lunge
-      // the sim made longer than the clip stepped, a turn on the spot, a pace
-      // the clip cannot match): pick the foot up and put it down where the
+      // the sim made longer than the clip stepped, a pace the clip cannot
+      // match) or turned over it: pick the foot up and put it down where the
       // clip has it now. One foot at a time.
-      if (L.on && !L.step) {
-        const drift = Math.hypot(ball.x - L.p.x, ball.z - L.p.z);
-        if (drift > RESTEP && (!(other && other.step) || drift > RESTEP * 1.8)) {
-          L.step = { t: 0, dur: clamp(0.13 + drift * 0.16, 0.15, 0.24), from: L.p.clone() };
+      if (L.on && !L.arc && L.w > 0.5) {
+        const drift = Math.hypot(ball.x - L.p.x, ball.z - L.p.z), turned = Math.abs(angleDelta(vf, L.yaw));
+        const busy = other && other.arc;
+        if ((drift > RESTEP && (!busy || drift > RESTEP * 1.8)) || (turned > RETURN && !busy)) {
+          L.arc = { t: 0, dur: clamp(0.13 + drift * 0.16, 0.15, 0.24), from: L.p.clone(), h: 0.085, yaw: angleDelta(vf, L.yaw) };
+          L.arcPin = true;
           this.stats.resteps = (this.stats.resteps || 0) + 1;
         }
       }
-      let lift = 0;
+      if (L.arc) L.w = 1;
+      else L.w += ((L.on ? 1 : 0) - L.w) * Math.min(1, dt * (L.on ? 30 : 10));
+      if (L.w < 0.01) { L.w = 0; continue; }
+      any = true;
+      let lift = 0, yawFix = L.on || L.arc ? angleDelta(vf, L.yaw) : 0, done = false;
       const tgt = _ic.copy(L.p);
-      if (L.step) {
-        const st = L.step;
+      tgt.y = ball.y;                    // (pinned on the ground plane; its height is the clip's)
+      if (L.arc) {
+        const st = L.arc;
         st.t += dt;
         const u = clamp(st.t / st.dur, 0, 1), e = u * u * (3 - 2 * u);
         tgt.lerpVectors(st.from, ball, e);
-        lift = 0.085 * Math.sin(Math.PI * u);
-        if (u >= 1) { L.p.copy(ball); L.step = null; }
+        tgt.y = ball.y;
+        lift = st.h * Math.sin(Math.PI * u);
+        yawFix = st.yaw * (1 - e);
+        done = u >= 1;
       }
+      // the foot keeps the attitude the clip gave it (flat on the sand), minus
+      // whatever the body has turned since it was put down
       L.foot.getWorldQuaternion(_k2);
+      if (Math.abs(yawFix) > 0.003) _k2.premultiply(_k3.setFromAxisAngle(_UP, yawFix));
       // ankle target = pinned ball + (ankle - ball) of the pose the clip wants
-      _ia.setFromMatrixPosition(L.foot.matrixWorld).sub(ball).add(tgt);
+      _ia.setFromMatrixPosition(L.foot.matrixWorld).sub(ball);
+      if (Math.abs(yawFix) > 0.003) _ia.applyAxisAngle(_UP, yawFix);
+      _ia.add(tgt);
       _ia.y += lift;
       ik2(L.up, L.lo, L.foot, _ia, L.w);
-      // the foot keeps the attitude the clip gave it (flat on the sand)
       L.foot.parent.getWorldQuaternion(_kp);
       _k3.copy(_kp).invert().multiply(_k2);
       L.foot.quaternion.slerp(_k3, L.w);
+      L.foot.updateMatrixWorld(true);
+      if (done) {
+        if (L.arcPin && L.on) { L.p.copy(ball); L.yaw = vf; }
+        else { L.w = 0; L.on = L.on && false; }
+        L.arc = null;
+      }
     }
     this._locked = any;
   }
@@ -2416,7 +3138,7 @@ export class CastActor {
   /** Lowest sole vertex of the current pose, relative to the model origin
    *  (i.e. as if the lift were zero). */
   _soleRawY() {
-    this.root.updateMatrixWorld(true);
+    if (!this._mw) this.root.updateMatrixWorld(true);
     const list = this.lib.foot.sole;
     let lo = Infinity;
     for (let i = 0; i < list.length; i++) {
@@ -2531,7 +3253,15 @@ export class CastActor {
       weights: w, lift: +this._lift.toFixed(3), standLift: +this._standLift.toFixed(3),
       sep: [+this._sepX.toFixed(3), +this._sepZ.toFixed(3)], held: !!(o && o.held), guardDepth: +this._guardDepth.toFixed(2),
       lastAttack: this._lastAttack, locoRate: this._locoPlay ? +this._locoPlay.toFixed(3) : 0, legs,
-      kit: { weapon: this.kit.weapon && this.kit.weapon.id, shield: this.kit.shield && this.kit.shield.id, offhand: this.kit.offhand && this.kit.offhand.id, helmet: this.kit.helmet && (this.kit.helmet.name + (this.kit.helmet.standIn ? " (stand-in)" : "")) },
+      kit: {
+        weapon: this.kit.weapon && this.kit.weapon.id, weaponPiece: this.kit.weapon && this.kit.weapon.piece,
+        shield: this.kit.shield && this.kit.shield.id, shieldPiece: this.kit.shield && this.kit.shield.piece, blazon: this.kit.shield && this.kit.shield.blazon,
+        offhand: this.kit.offhand && this.kit.offhand.id, net: !!this.kit.net, netShown: !!(this.kit.net && this.kit.net.holder.visible),
+        arm: this.kit.arm && this.kit.arm.id, belt: this.kit.belt && this.kit.belt.id, board: this.kit.board && this.kit.board.id,
+        helmet: this.kit.helmet && (this.kit.helmet.name + (this.kit.helmet.standIn ? " (stand-in)" : "")),
+        twoHand: this._twoHand, shaftGap: this._shaft.n ? { n: this._shaft.n, mean: +(this._shaft.sum / this._shaft.n).toFixed(3), max: +this._shaft.max.toFixed(3), last: this._shaft.last != null ? +this._shaft.last.toFixed(3) : null, wanted: this._shaft.frames || 0, outOfReach: this._shaft.outOfReach || 0 } : null,
+      },
+      lowAim: this.stats.lowAim || null,
       bindDistDeg: +this.poseDistToBind().toFixed(1), minBindDistDeg: +this.stats.minBindDist.toFixed(1), stats: this.stats,
     };
   }
@@ -2576,6 +3306,18 @@ export function spawnCastActor(fighter) {
     console.warn(`[cast] could not build '${fighter.id}' — old cast used:`, e);
     return null;
   }
+}
+
+/**
+ * bout.js hook for the joust riders (old seated bodies): the kit's contus /
+ * cavalry shield under the new cast, null otherwise (the caller then builds
+ * its procedural lance / shield). A missing file is listed, not hidden.
+ */
+export function castRiderKit(name) {
+  if (!castIsNew()) return null;
+  const o = kitObject(name, null);
+  if (!o) { kitMissing({ id: "rider" }, "joust kit", name); return null; }
+  return o;
 }
 
 let _bout = null;       // the bout view the last combat event came from

@@ -49,7 +49,10 @@
 //
 //   masher   NO CHANGE. "Walks straight in, attacks whenever able": it never
 //            consulted a range.
-//   audit    1. "in range" for its attack: inside the ground fan the game
+//   audit    REVERTED (sim3, 2026-11-30): plays exactly as tools/rig/bot.js under both
+//            rule sets (the audit's job is to model that bot; bot.js was not changed).
+//            The upgrade that was tried is recorded here:
+//            1. "in range" for its attack: inside the ground fan the game
 //               draws for its blow + 0.15 m. The fan is the blow's strike
 //               range, which W04 made reach x 1.07, so 1.59 m with a gladius;
 //               it was reach + 0.15 m (1.50 m) when the fan was the reach.
@@ -264,7 +267,11 @@ function masher() {
  * the fight clock. With seed 1 the LCG starts at bot.js's own 20261129.
  */
 function audit(seed, rules) {
-  const w04 = rules !== "pre_w04";
+  // REVERTED 2026-11-30 (sim3): the audit persona models the in-browser bot,
+  // tools/rig/bot.js, which was not changed. It plays the committed rules under
+  // either `rules` value; the W04 upgrade below is kept only as dead code for
+  // the record and is never taken.
+  const w04 = false && rules !== "pre_w04";
   const B = { seed: (20261129 + (seed - 1)) >>> 0, strafe: 1, def: null, lastAtk: -1e9, gap: 260 };
   const rnd = () => (B.seed = (Math.imul(B.seed, 1664525) + 1013904223) >>> 0) / 4294967296;
   return {

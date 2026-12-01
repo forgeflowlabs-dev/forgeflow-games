@@ -22,8 +22,8 @@ import { PHASE, FEEL } from "../sim/combat.js";
 import { Actor, attachWeapon, makeGladius, makeScutum, makeTrident, makeLance } from "./actors.js";
 import { makeWeapon } from "./props.js";
 import { Equipment, findBone } from "./equipment.js";
-import { spawnCastActor, castEvent } from "./cast.js";
-import { ARMATURA_ROSTER } from "../data/roster.js";
+import { spawnCastActor, castEvent, castRiderKit } from "./cast.js";
+import { ARMATURA_ROSTER, BEAST_ROSTER } from "../data/roster.js";
 import { damp, dampAngle, clamp } from "../core/util.js";
 
 /**
@@ -68,23 +68,123 @@ const STRIKE_FRAC = {
   finisher: 0.500,
 };
 
-// Per-species beast clip vocabularies. The tiger map on a panther played
-// NOTHING (its clips are lowercase and differently named). The panther ships
-// no attack or death clip; its pounce ("jump regular") is the attack and
-// "sits" stands in for the death — flagged, not hidden: a real death clip is
-// an asset gap, and a seated collapse reads better than a T-posed statue.
+// Per-species beast files and clip vocabularies: assets/beasts/beasts.json
+// (lane "beasts", 2026-11-30) is the source; keep the two in step. Every file
+// faces +Z (the old cats faced sideways and walked crabwise). The cats carry
+// authored stand_idle / flinch / death_side clips (the death ends lying on its
+// side and is held there); the panther bout's animal is the leopard repaint of
+// the old blue panther, the lion bout's is the lion (it showed a tiger), the
+// aurochs is the rebuilt cow of the horse's pack. The roster's beast ids stay.
+export const BEAST_FILES = Object.fromEntries(BEAST_ROSTER.filter((b) => b.asset).map((b) => [b.id, `assets/beasts/${b.asset}.glb`]));
+/** The mount of every joust (tacked warhorse, bronze fittings kept metal). */
+export const MOUNT_FILES = { warhorse: "assets/mounts/warhorse_tex.glb" };
+const CAT = { idle: "stand_idle", walk: "Walk", run: "Run", attack: "Attack", hit: "flinch", death: "death_side" };
 const BEAST_CLIPS = {
-  tiger: { idle: "Idle_Lie Prone", walk: "Walk", run: "Run", attack: "Attack", hit: "Howl", death: "Eat" },
-  panther: { idle: "idle", walk: "walk regular", run: "run", attack: "jump regular", hit: "idle", death: "sits" },
+  tiger: CAT,
+  lion: CAT,
+  // the leopard's stalking walk; its pounce from the crouch is the attack
+  panther: { idle: "stand_idle", walk: "walk stealthy", run: "run", attack: "jump regular", hit: "flinch", death: "death_side" },
   // The aurochs — same animal pack as the warhorse, so the clip names match
   // that convention. Headbutt IS the charge strike.
   bison: { idle: "Idle", walk: "Walk", run: "Gallop", attack: "Attack_Headbutt", hit: "Idle_HitReact_Left", death: "Death" },
 };
 
-// Quadrupeds are sized by BODY LENGTH (nose to tail-base), per species. One
-// hardcoded 2.05 m made every animal tiger-sized — an aurochs at house-cat
-// scale is the opposite of the bout's promise.
-const BEAST_LENGTH = { tiger: 2.05, panther: 1.8, bison: 2.7 };
+// Quadrupeds are sized by BODY LENGTH (nose to tail-base), per species
+// (beasts.json length_m). One hardcoded 2.05 m made every animal tiger-sized —
+// an aurochs at house-cat scale is the opposite of the bout's promise.
+const BEAST_LENGTH = { tiger: 2.05, panther: 1.8, lion: 2.2, bison: 2.7 };
+
+// THE ANIMAL MEETS THE MAN WITH ITS HEAD, NOT ITS BELLY. The sim holds a beast
+// about 0.8 m (centre to centre) from the man it fights, while these bodies
+// reach 0.8 (leopard) to 1.75 m (aurochs, horns) in front of their own origin:
+// measured in the rig, the tiger's, lion's and aurochs' heads and shoulders
+// stood THROUGH the man. Each beast body is drawn shifted back along its own
+// facing so its foremost point is BEAST_NOSE m ahead of the sim position: the
+// sim point is where the forequarters are, the nose meets the man's chest.
+const BEAST_NOSE = 0.55;
+function registerBeast(actor) {
+  const root = actor.root, model = actor.model;
+  root.updateMatrixWorld(true);
+  const inv = root.matrixWorld.clone().invert();
+  const v = new THREE.Vector3();
+  let front = -Infinity;
+  const pts = [];
+  model.traverse((o) => {
+    if (!o.isSkinnedMesh || !o.geometry || !o.geometry.attributes.position) return;
+    const n = o.geometry.attributes.position.count;
+    for (let i = 0; i < n; i += 3) {
+      o.getVertexPosition(i, v);
+      v.applyMatrix4(o.matrixWorld).applyMatrix4(inv);
+      if (v.z > front) front = v.z;
+      pts.push(v.x, v.y, v.z);
+    }
+  });
+  const shift = isFinite(front) ? Math.max(0, front - BEAST_NOSE) : 0;
+  model.position.z -= shift;
+  actor.noseShift = +shift.toFixed(3);
+  // The body capsule _keepBeastOut holds outside the men (root frame, + =
+  // ahead): half-width = the barrel's (90th percentile of |x| over the trunk,
+  // the middle of nose-to-tail-root), axis from one half-width behind the
+  // nose to the tail root.
+  if (isFinite(front)) {
+    const nose = front - shift, len = actor.length || 2.0;
+    const tailRoot = nose - len;
+    const xs = [];
+    for (let i = 0; i < pts.length; i += 3) {
+      const z = pts[i + 2] - shift;
+      if (z > tailRoot + 0.25 * len && z < nose - 0.3 * len) xs.push(Math.abs(pts[i]));
+    }
+    xs.sort((p, q) => p - q);
+    const hw = xs.length ? xs[Math.floor(xs.length * 0.9)] : 0.25;
+    actor.bodyHalfW = +clamp(hw, 0.12, 0.45).toFixed(3);
+    // the head's own half-width, horns and mane included (the front 22 % of
+    // the length): the aurochs' horns reach far wider than its muzzle
+    const hx = [];
+    for (let i = 0; i < pts.length; i += 3) if (pts[i + 2] - shift > nose - 0.22 * len) hx.push(Math.abs(pts[i]));
+    hx.sort((p, q) => p - q);
+    actor.headHalfW = +clamp(hx.length ? hx[Math.floor(hx.length * 0.85)] : actor.bodyHalfW * 0.62, 0.08, 0.4).toFixed(3);
+    // THE BODY RIDES ITS BONES. The clips carry the body far from the root
+    // (the cats' Attack leaps 1-1.9 m forward of it), so the keep-out is a
+    // ball on every bone, sized by where the bone sits at rest: the head
+    // (front 22 % of the length) gets the head's half-width, the trunk
+    // (above 45 % of the height) the barrel's, the legs 8 cm, the tail none.
+    const balls = [];
+    model.traverse((o) => {
+      if (!o.isBone) return;
+      v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+      const z = v.z - shift;                          // (matrices are from before the shift)
+      if (z < tailRoot + 0.05 * len) return;          // tail
+      const r = z > nose - 0.22 * len ? actor.headHalfW : (v.y > actor.height * 0.45 ? actor.bodyHalfW : 0.08);
+      balls.push({ bone: o, r: Math.min(r, 0.9 * Math.max(0.08, nose - z)) });   // (never past the nose)
+    });
+    actor.bodyBalls = balls;
+    // THE LUNGE STAYS IN PLACE. The cats' Attack carries the whole body 1-1.9 m
+    // forward of the root, but the sim strikes from 0.8-1.3 m: played as
+    // authored, the lion landed ON the man, legs either side of him, where no
+    // sideways push can free them. The trunk bone (nearest the barrel's middle
+    // at rest) gives the clip's forward drift; the body is drawn that much
+    // further back (forward drift only), so the strike reaches the man and stops.
+    const midP = new THREE.Vector3(0, actor.height * 0.55, (nose + tailRoot) / 2);
+    let best = null, bd = Infinity;
+    model.traverse((o) => {
+      if (!o.isBone) return;
+      v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(inv);
+      v.z -= shift;
+      const d = v.distanceTo(midP);
+      if (d < bd) { bd = d; best = o; }
+    });
+    if (best) {
+      v.setFromMatrixPosition(best.matrixWorld).applyMatrix4(inv);
+      actor.trunkBone = best;
+      actor.trunkRestZ = v.z - shift;
+      actor.modelBaseZ = model.position.z;
+      actor.lungeComp = 0;
+    }
+    actor.bodyFront = +(nose - actor.bodyHalfW).toFixed(3);
+    actor.bodyBack = +(tailRoot + actor.bodyHalfW * 0.5).toFixed(3);
+  }
+  return shift;
+}
 
 // ---------------------------------------------------------------------------
 // WOUNDS ON THE BODY. The sim has tracked four-zone wounds all along and the
@@ -129,6 +229,24 @@ function makeNetDome() {
 const _leanQ = new THREE.Quaternion();
 const _leanRight = new THREE.Vector3();
 
+// Scratch for _clearOfCorpses / _keepBeastOut — per-frame, never allocated in the loop.
+const _clrV = new THREE.Vector3();
+/** A man's body for _keepBeastOut: bone-to-bone segments with a radius (m),
+ *  each sampled at its two ends and its middle. The forearms and hands carry
+ *  the guard 0.3-0.5 m in front of the chest, where the animal's head
+ *  arrives first. */
+const MAN_SEGS = [
+  ["Hips", "Spine2", 0.17], ["Spine2", "Neck", 0.16], ["Neck", "HeadTop_End", 0.12],
+  ["LeftUpLeg", "LeftLeg", 0.1], ["LeftLeg", "LeftFoot", 0.08], ["RightUpLeg", "RightLeg", 0.1], ["RightLeg", "RightFoot", 0.08],
+  ["LeftArm", "LeftForeArm", 0.08], ["LeftForeArm", "LeftHand", 0.07], ["RightArm", "RightForeArm", 0.08], ["RightForeArm", "RightHand", 0.07],
+].map(([p, q, r]) => ["mixamorig" + p, "mixamorig" + q, r]);
+const _clrW = new THREE.Vector3();
+const _lanceX = new THREE.Vector3(), _lanceM = new THREE.Matrix4();
+/** The live BoutView (one at a time): CombatCamera asks it what stands
+ *  between the lens and the target. */
+let _liveView = null;
+const _occA = new THREE.Vector3(), _occB = new THREE.Vector3(), _occInv = new THREE.Matrix4();
+
 // Scratch for _seatRider — per-frame, never allocated in the loop.
 const _tmpRight = new THREE.Vector3();
 const _tmpFwd = new THREE.Vector3();
@@ -151,6 +269,7 @@ export class BoutView {
    * @param {object} deps { sand, crowd, gates, hypogeum, vfx }
    */
   constructor(scene, libs, deps = {}) {
+    _liveView = this;              // CombatCamera reads the player's shield through this (same module)
     this.scene = scene;
     this.libs = libs;
     this.deps = deps;
@@ -192,6 +311,7 @@ export class BoutView {
         clipMap: { idle: "Idle", walk: "Walk", run: "Gallop", death: "Death", hit: "Idle_HitReact_Left" },
       });
       const rider = new Actor(rlib, { height: 1.82, name: fighter.id });
+      const rec0 = {};
       // Saddle: MEASURED off the live rig, not guessed. The warhorse's Back
       // bone sits at local (0, 1.25, -0.58) with the neck base at (0, 1.16,
       // +0.60), so the seat is the top of that line just behind the withers.
@@ -208,8 +328,14 @@ export class BoutView {
       // The couched lance. A fixed pitch is tolerable here because the joust
       // uses ONE rider body; the per-bone-roll solves stay off (the guard
       // po se memos are nulled so _swordGuard/_guardPose skip these arms).
-      attachWeapon(rider, makeLance(), { palm: 0.05, rotation: [Math.PI / 2 - 0.10, 0, 0.10] });
-      attachWeapon(rider, makeScutum({ w: 0.46, h: 0.48, curve: 0.11 }), {
+      // (under the new cast the Blender-made contus and cavalry shield of
+      // assets/props/kit: same grip-at-origin, point-along-+Y frame as makeLance)
+      rec0.lance = attachWeapon(rider, castRiderKit("contus") || makeLance(), { palm: 0.05, rotation: [Math.PI / 2 - 0.10, 0, 0.10] });
+      // (the board sits IN FRONT of the left fist, which holds its loop from
+      // behind: dropped on the hand it showed the open hand through the face)
+      const shieldMesh = castRiderKit("cavalry") || makeScutum({ w: 0.46, h: 0.48, curve: 0.11 });
+      shieldMesh.position.z += 0.19;       // (its grip loop, 0.108 m behind the face, then sits 8 cm ahead of the wrist: in the fingers)
+      attachWeapon(rider, shieldMesh, {
         bone: /LeftHand|Hand_L/i, palm: 0.04, align: "shield",
       });
       rider._swordMount = null;
@@ -219,7 +345,7 @@ export class BoutView {
       actor.visualFacing = fighter.facing;
       actor.play("idle");
       this.scene.add(actor.root);
-      const rec = { actor, rider, fighter, role, mounted: true };
+      const rec = { actor, rider, fighter, role, mounted: true, lance: rec0.lance };
       this.actors.set(fighter.id, rec);
       this._buildTilt();
       return rec;
@@ -227,10 +353,13 @@ export class BoutView {
     if (fighter.isBeast) {
       const lib = this.libs.beasts && (this.libs.beasts[fighter.beast?.id] || this.libs.beasts.tiger);
       if (!lib) return null;
+      // (measured and grounded in its standing idle: "Idle" matched the cats'
+      // lying-down clip by substring)
       actor = new Actor(lib, {
-        length: BEAST_LENGTH[fighter.beast?.id] || 2.05, name: fighter.id, restClip: "Idle",
+        length: BEAST_LENGTH[fighter.beast?.id] || 2.05, name: fighter.id, restClip: "idle",
         clipMap: fighter._clipMap || BEAST_CLIPS.tiger,
       });
+      registerBeast(actor);
     } else if ((actor = spawnCastActor(fighter))) {
       // THE NEW CAST (?cast=new): body, clips and kit come from view/cast.js.
       // spawnCastActor returns null under ?cast=old (the default) and whenever
@@ -326,6 +455,29 @@ export class BoutView {
       // Position and facing come straight from the sim.
       a.pos.set(f.x, 0, f.z);
       a.facing = f.facing;
+      // A BEAST RUNS WHERE IT IS GOING. The sim keeps an animal's facing on
+      // its man while it circles and backs off (measured on the leopard: its
+      // run played 70-85 deg off its path, a cat running crabwise). Moving
+      // faster than a walk, out of a lunge, its body turns onto its path;
+      // in the wind-up and the strike it faces the man again.
+      if (f.isBeast && f.alive && f.phase !== PHASE.WINDUP && f.phase !== PHASE.ACTIVE) {
+        const sp = Math.hypot(f.vx || 0, f.vz || 0);
+        if (sp > 0.9) a.facing = f.facing + _wrapPi(Math.atan2(f.vx, f.vz) - f.facing) * clamp((sp - 0.9) / 1.0, 0, 1);
+        // A BIG CAT STANDING OFF STANDS SIDE-ON. Squared up to the man and
+        // seen from behind him, a standing leopard or lion is all chest, mane
+        // and forelegs — it read as an animal sitting up on its haunches
+        // (critic, t3/v3). Standing (slower than a walk) out of the strike,
+        // its body turns 32 deg off the line, to the side it last circled
+        // toward, so its flank and four legs show; the wind-up squares it up.
+        const turnTo = sp < 0.6 && (f.phase === PHASE.IDLE || f.phase === PHASE.RECOVER) ? 0.56 : 0;
+        if (sp > 0.6) rec._idleSide = Math.sign(_wrapPi(Math.atan2(f.vx, f.vz) - f.facing)) || rec._idleSide || 1;
+        rec._idleTurn = (rec._idleTurn || 0) + (turnTo * (rec._idleSide || 1) - (rec._idleTurn || 0)) * Math.min(1, dt * 3);
+        a.facing += rec._idleTurn;
+      } else if (f.isBeast && f.alive && rec._idleTurn) {
+        rec._idleTurn *= 1 - Math.min(1, dt * 10);            // squared up for the strike, quickly
+        a.facing += rec._idleTurn;
+      }
+      if (f.isBeast && f.alive) this._keepBeastOut(rec, dt);
       a.speed = f.speed;
       // The guard pose reads this: which line the shield actually covers.
       a.blockDir = f.blocking ? f.blockDir : null;
@@ -374,6 +526,104 @@ export class BoutView {
       this._syncWounds(rec);
       this._exhaustLean(rec, dt);
     }
+  }
+
+  /**
+   * THE ANIMAL'S BODY STAYS OUTSIDE THE MAN'S. The sim treats a beast as a
+   * point held ~0.8 m from its man, but the drawn body is a 1.8-2.7 m long
+   * barrel that turns onto its path when it runs: circling, charging past or
+   * backing off, its flank and head swept through his legs and torso (the
+   * aurochs worst, the man standing inside the bull; critic, t3/g2/v3/c2).
+   * The drawn body is a capsule along its facing — from just behind the nose
+   * (registerBeast's bodyFront) to the tail root (bodyBack), half-width
+   * bodyHalfW — and every living man is a 0.28 m column. Where they overlap
+   * the drawn animal is moved out along the shortest way; the nose can still
+   * meet the chest in a strike, nothing passes through. View only: the sim's
+   * position, the hits and the camera are untouched.
+   */
+  _keepBeastOut(rec, dt) {
+    const a = rec.actor;
+    if (a.bodyHalfW == null) return;
+    // the men's bodies: their key joints as balls (last frame's pose — one
+    // frame late is invisible, a stale-free pose would need a second pass)
+    const P = this._menPts || (this._menPts = []);
+    P.length = 0;
+    for (const o of this.actors.values()) {
+      const h = o.fighter;
+      if (o === rec || h.isBeast || !h.alive || o.mounted) continue;
+      if (Math.hypot(h.x - a.pos.x, h.z - a.pos.z) > 4.5) continue;
+      const bones = o.actor.bones;
+      let got = 0;
+      if (bones && bones.get) {
+        for (const [n, m, r] of MAN_SEGS) {
+          const b = bones.get(n), c = bones.get(m);
+          if (!b || !c) continue;
+          _clrV.setFromMatrixPosition(b.matrixWorld);
+          _clrW.setFromMatrixPosition(c.matrixWorld);
+          P.push(_clrV.x, _clrV.y, _clrV.z, r,
+            (_clrV.x + _clrW.x) * 0.5, (_clrV.y + _clrW.y) * 0.5, (_clrV.z + _clrW.z) * 0.5, r,
+            _clrW.x, _clrW.y, _clrW.z, r);
+          got++;
+        }
+      }
+      if (!got) { P.push(h.x, 0.5, h.z, 0.28, h.x, 1.2, h.z, 0.28); }       // (old cast: a column)
+    }
+    // the animal: a ball on each of its bones, where last frame's pose put
+    // them, moved by (this frame's sim point - last frame's drawn root): the
+    // set as it would stand at the sim point with no push
+    const B = this._beastPts || (this._beastPts = []);
+    B.length = 0;
+    let mx = a.pos.x - a.root.position.x, mz = a.pos.z - a.root.position.z;
+    if (a.trunkBone) {
+      _clrV.setFromMatrixPosition(a.trunkBone.matrixWorld);
+      const lx = _clrV.x - a.root.position.x, lz = _clrV.z - a.root.position.z;
+      const rs = Math.sin(a.root.rotation.y), rc = Math.cos(a.root.rotation.y);
+      const drift = (lx * rs + lz * rc) - a.lungeComp - a.trunkRestZ;     // the clip's own forward drift
+      const want = -clamp(drift, 0, 2.2);
+      const prev = a.lungeComp;
+      a.lungeComp += (want - a.lungeComp) * Math.min(1, (dt || 0.016) * 40);
+      a.model.position.z = a.modelBaseZ + a.lungeComp;
+      // the balls below are last frame's: move them by this frame's change
+      mx += Math.sin(a.facing) * (a.lungeComp - prev); mz += Math.cos(a.facing) * (a.lungeComp - prev);
+      rec.lungeComp = +a.lungeComp.toFixed(3);
+    }
+    for (const bb of a.bodyBalls || []) {
+      _clrV.setFromMatrixPosition(bb.bone.matrixWorld);
+      if (_clrV.y - bb.r > 1.95) continue;
+      B.push(_clrV.x + mx, _clrV.z + mz, bb.r, _clrV.y);          // (root and bones both carry last frame's push)
+    }
+    let ox = 0, oz = 0, worst = 0;
+    for (let pass = 0; pass < 12 && P.length && B.length; pass++) {
+      let moved = false, bestK = 0, kx = 0, kz = 0;
+      for (let j = 0; j < B.length; j += 4) {
+        const bx = B[j] + ox, bz = B[j + 1] + oz, br = B[j + 2], by = B[j + 3];
+        for (let i = 0; i < P.length; i += 4) {
+          const py = P[i + 1], pr = P[i + 3];
+          if (Math.abs(py - by) > br + pr + 0.25) continue;         // well above or below this ball
+          let dx = bx - P[i], dz = bz - P[i + 2];
+          const d = Math.hypot(dx, dz), need = br + pr;
+          if (d >= need) continue;
+          if (d < 1e-3) { dx = Math.cos(a.facing); dz = -Math.sin(a.facing); } else { dx /= d; dz /= d; }
+          const k = need - d;
+          if (k > bestK) { bestK = k; kx = dx; kz = dz; }
+          moved = true;
+        }
+      }
+      if (!moved) break;
+      // the deepest overlap first, all the way out; the next pass takes the rest
+      ox += kx * bestK; oz += kz * bestK;
+      worst = Math.max(worst, bestK);
+    }
+    if (ox * ox + oz * oz > 2.25) { const l = Math.hypot(ox, oz) / 1.5; ox /= l; oz /= l; }   // never more than 1.5 m
+    // out at once (a lunge must not sink in for a few frames), back in
+    // eased, so a sword arm sweeping past does not shake the animal
+    const ps = rec._push || (rec._push = { x: 0, z: 0 });
+    const grow = ox * ox + oz * oz > ps.x * ps.x + ps.z * ps.z;
+    const kk = Math.min(1, (dt || 0.016) * (grow ? 60 : 8));
+    ps.x += (ox - ps.x) * kk; ps.z += (oz - ps.z) * kk;
+    a.pos.x += ps.x; a.pos.z += ps.z;
+    rec.beastPush = +Math.hypot(ps.x, ps.z).toFixed(3);
+    if (worst > (rec.beastPushMax || 0)) rec.beastPushMax = +worst.toFixed(3);
   }
 
   /** Attach a clotted patch per wound level per zone — see WOUND_ANCHORS. */
@@ -493,6 +743,7 @@ export class BoutView {
       //      exit beat and the result card, until the bout is torn down.
       // Beasts, riders and the dead never come through here.
       a.pos.set(f.x, 0, f.z);
+      this._clearOfCorpses(rec, dt);
       const ts = (f.hitStop > 0 ? 0.04 : 1) * (this._timeScale || 1);
       if (!rec._triumphed) {
         if (a.oneShotLeft() > 0) {
@@ -509,6 +760,57 @@ export class BoutView {
       return true;
     }
     return false;
+  }
+
+  /**
+   * THE VICTOR STANDS BESIDE THE BODY, NOT IN IT. The kill is decided at
+   * 1.1 m and the dead man's clip throws his legs (or the animal's whole
+   * flank) back under the winner, who then played VICTORIA with his feet
+   * through the corpse in every duel that ended in a kill (critic, t2/t4/g4).
+   * Every bone of every corpse that lies low (< 0.7 m) is a 0.62 m keep-out
+   * around the winner's feet; the drawn body is eased out of them (at most
+   * 1.1 m/s, so it reads as a settling step, never a jump) and back onto the
+   * sim's mark once he is clear (the exit walk takes him away). View only.
+   */
+  _clearOfCorpses(rec, dt) {
+    const a = rec.actor;
+    const want = rec._vicWant || (rec._vicWant = new THREE.Vector3());
+    const off = rec._vicOff || (rec._vicOff = new THREE.Vector3());
+    want.set(0, 0, 0);
+    const pts = rec._vicPts || (rec._vicPts = []);
+    pts.length = 0;
+    for (const o of this.actors.values()) {
+      if (o === rec || o.fighter.alive || o.mounted) continue;
+      const m = o.actor.model;
+      if (Math.hypot(o.actor.pos.x - a.pos.x, o.actor.pos.z - a.pos.z) > 4) continue;
+      m.updateMatrixWorld(true);
+      m.traverse((b) => {
+        if (!b.isBone || /Hand[A-Z]|Finger|Toe_End|HeadTop|Nub/i.test(b.name)) return;
+        _clrV.setFromMatrixPosition(b.matrixWorld);
+        if (_clrV.y < 0.7) pts.push(_clrV.x, _clrV.z);
+      });
+    }
+    // 0.62 m: his own stance puts a foot up to 0.3 m from his mark; at 0.5 the
+    // t4 winner still straddled the dead man's legs (fix-3 look)
+    const R = 0.62;
+    for (let it = 0; it < 10 && pts.length; it++) {
+      let moved = false;
+      for (let i = 0; i < pts.length; i += 2) {
+        const dx = a.pos.x + want.x - pts[i], dz = a.pos.z + want.z - pts[i + 1];
+        const d = Math.hypot(dx, dz);
+        if (d >= R) continue;
+        const n = d > 1e-3 ? 1 / d : 0;
+        const ux = n ? dx * n : Math.sin(a.facing + Math.PI), uz = n ? dz * n : Math.cos(a.facing + Math.PI);
+        want.x += ux * (R - d) * 0.7; want.z += uz * (R - d) * 0.7;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    if (want.length() > 1.2) want.setLength(1.2);
+    const dx = want.x - off.x, dz = want.z - off.z, gap = Math.hypot(dx, dz), step = 1.1 * dt;
+    if (gap > step) { off.x += dx / gap * step; off.z += dz / gap * step; } else off.copy(want);
+    a.pos.x += off.x; a.pos.z += off.z;
+    rec.victorClear = { off: +Math.hypot(off.x, off.z).toFixed(2), want: +Math.hypot(want.x, want.z).toFixed(2), pts: pts.length / 2 };
   }
 
   /**
@@ -651,7 +953,7 @@ export class BoutView {
         // gait, feet planting in the direction of travel).
         const s = f.speed;
         a.locoDir = (s > 0.25 &&
-          (f.vx * Math.sin(f.facing) + f.vz * Math.cos(f.facing)) < -0.1) ? -1 : 1;
+          (f.vx * Math.sin(a.facing) + f.vz * Math.cos(a.facing)) < -0.1) ? -1 : 1;     // (a.facing: a running beast faces its path)
         if (s > 2.4) a.play("run");
         else if (s > 0.25) a.play("walk");
         else if (f.blocking && a.hasClip("parry")) a.play("parry", { fade: 0.14 });
@@ -791,8 +1093,42 @@ export class BoutView {
     a.update(dt, f.speed);
     if (rec.rider && rec.rider.mixer) {
       rec.rider.mixer.update(dt);
-      if (!rec.dismounted) this._seatRider(rec);
+      if (!rec.dismounted) { this._seatRider(rec); this._couchLance(rec); }
     }
+  }
+
+  /**
+   * THE LANCE IS COUCHED, NOT TRAILED. A fixed Euler offset on the rider's
+   * hand bone (whose roll the idle clip and the Meshy rig choose) carried the
+   * contus point-down, pennant at the sand, through the approach (critic, j1).
+   * Each frame, after the seat, the lance is turned in the WORLD: along the
+   * horse's line, 6 deg down, angled 9 deg across the neck toward the side the
+   * other rider passes on; it stays in the fist (the holder's position is the
+   * hand's).
+   */
+  _couchLance(rec) {
+    const h = rec.lance;
+    if (!h || !h.parent) return;
+    const horse = rec.actor, yaw = horse.visualFacing;
+    _tmpFwd.set(Math.sin(yaw), 0, Math.cos(yaw));
+    _tmpRight.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    // the side the opponent passes on (his lateral offset from our line)
+    let side = rec._lanceSide || -1;
+    for (const o of this.actors.values()) {
+      if (o === rec || !o.mounted) continue;
+      const lat = (o.actor.pos.x - horse.pos.x) * _tmpRight.x + (o.actor.pos.z - horse.pos.z) * _tmpRight.z;
+      if (Math.abs(lat) > 0.3) side = Math.sign(lat);
+    }
+    rec._lanceSide = side;
+    const pitch = 6 * DEG, across = 9 * DEG * side;
+    _clrV.copy(_tmpFwd).multiplyScalar(Math.cos(pitch)).addScaledVector(_tmpRight, Math.sin(across)).setY(-Math.sin(pitch)).normalize();
+    _clrW.crossVectors(_clrV, _tmpRight).normalize();               // the flat faces up/down
+    _lanceX.crossVectors(_clrV, _clrW).normalize();
+    _tmpQ.setFromRotationMatrix(_lanceM.makeBasis(_lanceX, _clrV, _clrW));
+    h.parent.updateWorldMatrix(true, false);
+    h.parent.getWorldQuaternion(_tmpPQ);
+    h.quaternion.copy(_tmpPQ.invert().multiply(_tmpQ));
+    h.updateMatrixWorld(true);
   }
 
   /**
@@ -1064,6 +1400,28 @@ export const CAM = {
     normal: { idle: 0.6, trigger: 25 * DEG, rate: 2.2 },
     strong: { idle: 0.2, trigger: 15 * DEG, rate: 3.5 },
   },
+  // THE LOCK-ON (2026-11-30). Off-axis = the angle between the camera's
+  // forward and the player -> target bearing. Held past `on` for `hold`
+  // seconds (or the target nearer the lens than the player: wrong side) it
+  // engages, and the rig eases back behind the player's right shoulder until
+  // it is within `off` of its goal. Its speed follows the fight: the bearing's
+  // own turn rate is fed forward, plus a correction proportional to the error
+  // (capped at `maxRate`), eased in over `easeIn` so it never snaps. Its goal
+  // (and every other in-fight assist's) is the forward `phi` left of the
+  // bearing: the rig behind the player's right shoulder. Past `soft` the
+  // gentle assist (normal / strong rates) already eases toward that goal.
+  lock: { on: 35 * DEG, hold: 0.25, off: 4 * DEG, gain: 3.2, maxRate: 4.2, easeIn: 0.22, phi: 18 * DEG, soft: 27 * DEG },
+  // THE PLAYER'S OWN SHIELD MUST NOT HIDE THE MAN HE FIGHTS (fix-3). At duel
+  // range the rig behind the right shoulder sees the target only ~6 deg right
+  // of the player's own silhouette; a bought scutum (1 m x 0.65 m, held across
+  // the body) filled that gap and the opponent vanished for seconds at a time
+  // (critic, t2 + spatha + scutum). While the lens -> target line (head and
+  // chest) runs through the player's shield, `occl` eases in (0.35 s, after
+  // `hold`), and with it: the lock's goal swings `phi` further off the line,
+  // the rig slides `shoulder` further right and rises `elev`; it eases out
+  // once the line has been clear for `clear` s. A TALL shield (scutum) holds
+  // the wider phi / shoulder all the time. No shield, nothing changes.
+  occl: { hold: 0.12, easeIn: 0.35, easeOut: 0.8, clear: 0.6, phi: 12 * DEG, shoulder: 0.35, elev: 7 * DEG },
 };
 
 /**
@@ -1095,6 +1453,10 @@ export class CombatCamera {
     this.shake = 0;
     this.assisting = false;
     this._assistBlend = 0;
+    // lock-on state (CAM.lock)
+    this._locking = false; this._lockBlend = 0; this._offT = 0;
+    this._lastBearing = null; this._bearRate = 0;
+    this._occl = 0; this._occT = 0; this._clearT = 0;
     this._wallDist = Infinity;
     this._snap = true;
     this._baseFov = null;
@@ -1132,6 +1494,8 @@ export class CombatCamera {
     this.dist = CAM.distDuel;
     this._wallDist = Infinity;
     this.assisting = false;
+    this._locking = false; this._lockBlend = 0; this._offT = 0; this._lastBearing = null; this._bearRate = 0;
+    this._occl = 0; this._occT = 0; this._clearT = 0;
     if (playerPos && targetPos) {
       // Fixed-point solve: the lookYaw that puts the target aimOffset right of
       // centre FROM the rig's own (shoulder-offset) position.
@@ -1172,6 +1536,55 @@ export class CombatCamera {
     const f = vx * Math.sin(L) + vz * Math.cos(L);
     const r = -vx * Math.cos(L) + vz * Math.sin(L);
     return Math.atan2(r, f);
+  }
+
+  /**
+   * Does the line from the lens to the target's head AND chest pass through
+   * the player's own shield? Exact segment / oriented-box test against the
+   * shield mesh's box (last frame's lens and pose). Only the player's shield:
+   * his body is what the shoulder framing is built around.
+   */
+  _shieldBlocks(targetPos) {
+    const v = _liveView;
+    if (!v || !v.actors) return false;
+    let pr = null, tr = null, td = Infinity;
+    for (const r of v.actors.values()) {
+      if (r.role === "player") { pr = r; continue; }
+      const f = r.fighter;
+      const d = Math.hypot(f.x - targetPos.x, f.z - targetPos.z);
+      if (d < td) { td = d; tr = r; }
+    }
+    const sh = pr && pr.actor && pr.actor.kit && pr.actor.kit.shield;
+    if (!sh || !sh.holder || !sh.holder.visible || !tr) { this._bigShield = false; return false; }
+    const mesh = sh.mesh || (sh.mesh = (() => { let m = null; sh.holder.traverse((o) => { if (!m && o.isMesh) m = o; }); return m; })());
+    if (!mesh || !mesh.geometry) { this._bigShield = false; return false; }
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    const bb = mesh.geometry.boundingBox;
+    // tall = its longest side over 0.8 m in the world (a scutum ~1 m; parmula, round bronze, cavalry ~0.6)
+    _occA.setFromMatrixScale(mesh.matrixWorld);
+    this._bigShield = Math.max((bb.max.x - bb.min.x) * _occA.x, (bb.max.y - bb.min.y) * _occA.y) > 0.8;
+    this.info.bigShield = this._bigShield;
+    _occInv.copy(mesh.matrixWorld).invert();
+    const bones = tr.actor.bones;
+    const pt = (name, y) => {
+      const b = bones && bones.get ? bones.get(name) : null;
+      return b ? _occB.setFromMatrixPosition(b.matrixWorld) : _occB.set(tr.fighter.x, y, tr.fighter.z);
+    };
+    const through = (P) => {
+      _occA.copy(this.camera.position).applyMatrix4(_occInv);
+      P.applyMatrix4(_occInv).sub(_occA);              // P is now the direction a -> target, shield frame
+      let t0 = 0, t1 = 1;
+      for (const ax of ["x", "y", "z"]) {
+        const a = _occA[ax], d = P[ax];
+        if (Math.abs(d) < 1e-9) { if (a < bb.min[ax] || a > bb.max[ax]) return false; continue; }
+        let u = (bb.min[ax] - a) / d, w = (bb.max[ax] - a) / d;
+        if (u > w) { const x = u; u = w; w = x; }
+        if (u > t0) t0 = u; if (w < t1) t1 = w;
+        if (t0 > t1) return false;
+      }
+      return true;
+    };
+    return through(pt("mixamorigHead", 1.65)) && through(pt("mixamorigSpine2", 1.3));
   }
 
   /** Largest t <= tMax with (sx,sz)+(dx,dz)*t inside the inset floor ellipse. */
@@ -1216,9 +1629,38 @@ export class CombatCamera {
       this.pivot.y = CAM.pivotY;
     }
 
+    // --- the player's own shield in the way? (CAM.occl) --------------------
+    const oc = CAM.occl;
+    const blocked = !snap && targetPos ? this._shieldBlocks(targetPos) : false;
+    if (blocked) { this._occT += dt; this._clearT = 0; } else { this._clearT += dt; this._occT = 0; }
+    if (this._occT >= oc.hold) this._occl = Math.min(1, this._occl + dt / oc.easeIn);
+    else if (this._clearT >= oc.clear) this._occl = Math.max(0, this._occl - dt / oc.easeOut);
+    const oeDyn = this._occl * this._occl * (3 - 2 * this._occl);
+    // a tall shield (a scutum) widens the framing all the time, not only after
+    // it has hidden him: at 1.1-2 m the reaction alone came too late to matter
+    // (measured: head + chest hidden 15-19 % of fight samples with the reaction
+    // only, 8-9 % with phi 30 deg / shoulder 1.05 m held)
+    this._bigW = (this._bigW || 0) + ((this._bigShield ? 1 : 0) - (this._bigW || 0)) * Math.min(1, dt * 2);
+    const oe = Math.max(oeDyn, this._bigW);
+    this.info.occl = +oe.toFixed(2);
+    this.info.shieldBlocks = blocked;
+
     // --- assist: only while the hand is still ----------------------------
     const cfg = CAM.assist[assist] || null;
     const handMoving = !!(look && (look.yaw || look.pitch));
+    const lk = CAM.lock;
+    // the target's bearing from the player, and how fast it turns (the
+    // lock's feed-forward: a circling fight is followed, not chased)
+    let offAxis = null;
+    if (targetPos) {
+      const bearing = Math.atan2(targetPos.x - playerPos.x, targetPos.z - playerPos.z);
+      if (this._lastBearing != null && dt > 1e-4 && !snap) {
+        const br = clamp(_wrapPi(bearing - this._lastBearing) / dt, -8, 8);
+        this._bearRate += (br - this._bearRate) * Math.min(1, dt * 8);
+      } else this._bearRate = 0;
+      this._lastBearing = bearing;
+      offAxis = Math.abs(_wrapPi(this.yaw + Math.PI - bearing));
+    } else { this._lastBearing = null; this._bearRate = 0; }
     if (cfg && targetPos && !noAssist && !handMoving && lookIdle >= cfg.idle) {
       const ang = this.angleTo(targetPos.x, targetPos.z);
       // Two triggers. The spec's: he is more than `trigger` off centre. And
@@ -1228,20 +1670,56 @@ export class CombatCamera {
       // opponent circling left sat hidden behind him, untouched, in 5 of 10
       // photographed duel frames (rig, g1, 2026-11-30).
       const angP = this.angleTo(playerPos.x, playerPos.z);
-      if (!this.assisting && (Math.abs(ang) > cfg.trigger || ang < angP + 4 * DEG)) this.assisting = true;
-      if (this.assisting) {
-        const err = _wrapPi(ang - CAM.aimOffset);        // want ang == +aimOffset
-        if (Math.abs(err) < 1.5 * DEG) this.assisting = false;
+      // THE LOCK-ON (CAM.lock). When the two men swap sides the rig was left
+      // beside or behind the OPPONENT (his back filling the foreground, the
+      // player facing the lens: 6-11 % of fight samples, runs up to 0.6 s).
+      // Whenever the camera's forward stays more than 35 deg off the
+      // player -> target bearing for 0.25 s — at once if the target is nearer
+      // the lens than the player (wrong side) — the rig eases round behind the
+      // player's right shoulder, shortest way, following the bearing's own
+      // turn. Any look input cancels it that frame (this branch is skipped
+      // and the ease starts again from zero); the verdict passes noAssist.
+      //
+      // ONE GOAL FOR EVERY ASSIST: the camera's forward CAM.lock.phi (18 deg)
+      // to the left of the bearing, i.e. the rig behind the right shoulder.
+      // The old assist aimed at "target 12 deg right of centre"; at duel range
+      // (1.1-2 m) no rig orbiting the player can frame that (the target sits
+      // almost on the pivot: measured, it ran the rig round to 44-47 deg
+      // off-axis, side-on, chasing a framing it could never reach). The two
+      // old triggers (target far off centre / hidden behind the player) now
+      // ease toward the same goal, so nothing pulls the other way.
+      const cp = this.camera.position;
+      const wrongSide = Math.hypot(targetPos.x - cp.x, targetPos.z - cp.z)
+        < Math.hypot(playerPos.x - cp.x, playerPos.z - cp.z) - 0.25;
+      this._offT = offAxis > lk.on ? this._offT + dt : 0;
+      const goal = this._lastBearing + lk.phi + oc.phi * oe - Math.PI;
+      const e = _wrapPi(goal - this.yaw);
+      if (!this._locking && (this._offT >= lk.hold || wrongSide)) { this._locking = true; this._lockBlend = 0; this.info.locks = (this.info.locks || 0) + 1; }
+      // (and the gentle ease starts before the 35 deg line: from `soft` on)
+      if (!this._locking && !this.assisting && (Math.abs(ang) > cfg.trigger || ang < angP + 4 * DEG || offAxis > lk.soft)) { this.assisting = true; this._assistBlend = 0; }
+      if (this._locking || this.assisting) {
+        if (Math.abs(e) < (this._locking ? lk.off : 1.5 * DEG) && !wrongSide) { this._locking = false; this.assisting = false; }
         else {
-          // ease in over 0.25 s, ease out near the goal, cap at the spec rate
-          this._assistBlend = Math.min(1, this._assistBlend + dt / 0.25);
-          const rate = Math.min(cfg.rate, Math.abs(err) * 5) * this._assistBlend;
-          // turning the view right DECREASES lookYaw (and yaw)
-          this.yaw -= Math.sign(err) * Math.min(Math.abs(err), rate * dt);
+          const fast = this._locking;
+          if (fast) this._lockBlend = Math.min(1, this._lockBlend + dt / lk.easeIn);
+          else this._assistBlend = Math.min(1, this._assistBlend + dt / 0.25);
+          const b = fast ? this._lockBlend : this._assistBlend;
+          const ease = b * b * (3 - 2 * b);
+          const cap = fast ? lk.maxRate : cfg.rate;
+          // follow the bearing (capped: a side swap is not copied at its own
+          // speed) + close the gap, eased in, never past the goal in a frame
+          const ff = clamp(this._bearRate, -2.5, 2.5);
+          const corr = Math.sign(e) * Math.min(Math.abs(e) * (fast ? lk.gain : 5), cap);
+          let w = clamp(ff + corr, -cap, cap) * ease;
+          if (Math.sign(w) === Math.sign(e) && Math.abs(w * dt) > Math.abs(e)) w = e / Math.max(dt, 1e-4);
+          this.yaw += w * dt;
+          this.assisting = true;
         }
       }
-    } else this.assisting = false;
+    } else { this.assisting = false; this._locking = false; this._offT = 0; this._lockBlend = 0; }
     if (!this.assisting) this._assistBlend = 0;
+    this.info.offAxisDeg = offAxis == null ? null : +(offAxis / DEG).toFixed(1);
+    this.info.locking = !!this._locking;
 
     // --- distance --------------------------------------------------------
     let wantDist = crowd >= 3 ? CAM.distGroup : CAM.distDuel;
@@ -1252,9 +1730,11 @@ export class CombatCamera {
     const L = this.yaw + Math.PI;
     const fx = Math.sin(L), fz = Math.cos(L);
     const rx = -Math.cos(L), rz = Math.sin(L);      // camera right
-    let elev = Math.max(this.pitch, CAM.pitchMinOrbit);
+    let elev = Math.max(this.pitch, CAM.pitchMinOrbit) + oc.elev * oeDyn;
     const lookUp = Math.min(0, this.pitch - CAM.pitchMinOrbit);   // view-only tilt past the floor
-    const sx = this.pivot.x + rx * CAM.shoulder, sz = this.pivot.z + rz * CAM.shoulder;
+    const shoulder = CAM.shoulder + oc.shoulder * oe;
+    this.info.shoulder = +shoulder.toFixed(2);
+    const sx = this.pivot.x + rx * shoulder, sz = this.pivot.z + rz * shoulder;
 
     // The podium wall: the rig may not leave the floor ellipse. Pulled in at
     // once (never through the wall), eased back out when the way clears.

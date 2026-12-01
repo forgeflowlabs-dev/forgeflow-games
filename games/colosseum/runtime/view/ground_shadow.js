@@ -476,11 +476,23 @@ export class Grounding {
       if (!id) { id = ++this._boutSeq; this._boutIds.set(bout, id); }
       s += `|b${id}|${bout._tilt ? 1 : 0}`;
     }
+    // Gates and lifts by their RESTING state only: while one moves the map is
+    // left alone (see update()), and the new resting position gets one
+    // redraw. Redrawing during the motion cost a ~12 ms GPU spike every few
+    // frames on the Intel UHD (measured: 32 redraws in a 6.7 s entry).
     const G = this.gates && this.gates.gates;
-    if (G) for (const k in G) s += `|${G[k].t.toFixed(3)}`;
+    if (G) for (const k in G) s += `|${G[k].state}`;
     const H = this.hypogeum;
-    if (H && H.lifts) { s += `|${H.group.visible ? 1 : 0}`; for (const l of H.lifts) s += `,${l.state === "closed" ? 0 : l.t.toFixed(3)}`; }
+    if (H && H.lifts) { s += `|${H.group.visible ? 1 : 0}`; for (const l of H.lifts) s += `,${l.state}`; }
     return s;
+  }
+
+  _moving() {
+    const G = this.gates && this.gates.gates;
+    if (G) for (const k in G) if (G[k].state === "opening" || G[k].state === "closing") return true;
+    const H = this.hypogeum;
+    if (H && H.lifts) for (const l of H.lifts) if (l.state === "opening" || l.state === "closing") return true;
+    return false;
   }
 
   /** Static map: hide every dynamic caster from it for the one redraw. */
@@ -526,9 +538,11 @@ export class Grounding {
     let baked = false;
     if (this.staticShadow) {
       const sig = this._signature(bout);
-      // While something moves (a gate swinging, a lift rising) redraw at most
-      // ten times a second; the final position always gets its own redraw.
-      if (sig !== this._bakedSig && t0 - this._lastBake >= 100) {
+      // Never while a gate or lift is moving (the doors' shadow holds its
+      // old position for those ~3 s); the resting position gets one redraw.
+      // A new sun or a new bout always redraws at once.
+      const first = this._bakedSig === null || sig.split("|", 4).join("|") !== this._bakedSig.split("|", 4).join("|");
+      if (sig !== this._bakedSig && (first || !this._moving()) && t0 - this._lastBake >= 100) {
         this._bake();
         this._bakedSig = sig;
         this._lastBake = t0;

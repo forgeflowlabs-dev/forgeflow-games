@@ -29,6 +29,7 @@ if (J.attacks) {
   line(!fb.length, "attacks: lowest foot in -0.03..+0.05 m in >= 95 % of samples", fb.length ? fb.map((r) => `${r.id} ${r.dir} ${r.clip} ${r.feet.in_band_pct}% [${r.feet.min},${r.feet.max}]`).join(" | ") : `worst ${mn(good.map((r) => r.feet.in_band_pct))} %; lowest sole ${mn(good.map((r) => r.feet.min))} m`);
   const sl = good.filter((r) => r.slide && r.slide.steps).map((r) => ({ r, m: r.slide.max_m }));
   const over = sl.filter((x) => x.m > 0.10);
+  { const rs = good.filter((r) => r.resteps); console.log(`INFO  attacks: re-plant steps taken by the driver (foot lifted and put down because the sim lunge outran the clip's step): ${rs.reduce((n, r) => n + r.resteps, 0)} over ${rs.length} of ${good.length} blows`); }
   line(!over.length, "attacks: planted-foot slide < 0.10 m", sl.length ? `max ${mx(sl.map((x) => x.m))} m; over: ${over.length ? over.map((x) => `${x.r.id} ${x.r.dir} ${x.r.clip} ${x.m}`).join(" | ") : "none"}` : "no plants");
   console.log("\n  per class and direction (clip, speed, start offset, hand travel, tip bearing):");
   const seen = new Set();

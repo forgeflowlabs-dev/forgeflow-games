@@ -342,6 +342,12 @@ export const MEASURE = {
   easeOutSpeed: 1.2,
   // Inside this distance of a hostile you are in guard stance; outside it you run.
   engageRadius: 5.0,
+  // ... except when you are running a man DOWN (sim3): walking at the nearest
+  // hostile while he gives ground faster than `chaseAwaySpeed` and is further
+  // than `chaseFrom`, you keep your running pace; he stays in guard stance.
+  // Without it a heavy man could never close on a light one walking backwards
+  // (measured: a secutor trailed a retreating player at 4.97 m for 130 s).
+  chaseFrom: 1.6, chaseAwaySpeed: 0.6,
   // A lunge stops when the target is at this share of the move's strike range
   // (never inside the attack floor), so the blow lands with the arm extended.
   lungeStop: 0.92,
@@ -497,6 +503,13 @@ export function restDistance(selfWeapon, foeWeapon) {
   if (selfWeapon && selfWeapon.kind === "polearm") {
     return strikeRange(selfWeapon, MOVE_CLASSES.thrust) + MEASURE.polearmRestMargin;
   }
+  // AGAINST A POLEARM, LIVE INSIDE THE POINT (sim3, 2026-11-30). Holding his
+  // light threat range + 0.10 m put a swordsman at 3.16 m from a hasta, the
+  // distance the spearman himself holds, so every exchange began with a walk
+  // through the whole thrust zone (AI v AI: hoplomachus 38-2 v murmillo,
+  // 40-0 v every other sword). The answer (spec 5.4) is to get past the point
+  // and stay there: he rests at the rest floor, where the haft is in the way.
+  if (foeWeapon && foeWeapon.kind === "polearm") return MEASURE.restFloor;
   return threatRange(foeWeapon, MOVE_CLASSES.light) + MEASURE.aiRestMargin;
 }
 
