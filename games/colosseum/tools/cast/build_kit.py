@@ -1,6 +1,7 @@
 """Lane "kit" -- the system-Python half of tools/cast/model_kit.py (Blender builds the pieces).
 
     python tools/cast/build_kit.py blazons          # shield paintings + the net's rope texture -> _work/kit/*.png
+    python tools/cast/build_kit.py manifest         # merge measured body frames + attach conventions into kit.json
     python tools/cast/build_kit.py gate             # node tools/ingest_assets.mjs gate assets/props/kit
     python tools/cast/build_kit.py shots [piece..] [--port=9666] [--force]   # bench: each piece in a carrier's hands
     python tools/cast/build_kit.py sheet            # qc/_sheet_kit.jpg: every type in full kit + helmet, fight camera
@@ -281,6 +282,48 @@ def net_texture(size=512, cells=4):
 
 
 # ================================================================================================
+CONVENTIONS = {
+    "units": "metres; glTF +Y up; one primitive, one MeshStandardMaterial per file (gate: tools/ingest_assets.mjs)",
+    "weapon_frame": "origin = the centre of the fist's grip; +Y along the blade / shaft toward the point; +X toward the fingertips "
+                    "(the edge); +Z = X x Y. Mount under the hand's grip frame (solveGrip in runtime/view/cast.js: hand joint + 0.075 m "
+                    "toward Middle1 + 0.028 m palm-side; +Y = the knuckle line Pinky1->Index1 made perpendicular; +X toward the fingers) "
+                    "with NO offset, NO scale, NO seatSword shift. Left hand: the same rule with the Left bones.",
+    "fist": "the guard's underside is at y = guard_bottom_y_m (0.042-0.048) and the pommel below 0: the fist sits under the guard",
+    "tip_base": "child nodes 'tip' and 'base' in each weapon file (also tip / base here): the trail / hit points",
+    "polearm": "the right (rear) hand at the origin; the shaft is the local Y axis (shaft_line); put the left grip point ON that "
+               "line at hands.front_left.range_along_y_m (pull it there: the clips leave it 0.17-0.25 m off on real bodies)",
+    "shield_frame": "origin = the forearm contact = shield frame (55 % LeftForeArm->LeftHand, 0.075 m out of the back of the forearm); "
+                    "+Z out of the face, +Y up the long axis (thumb side), +X toward the elbow; parent LeftForeArm. grip_bar = where "
+                    "the left fist closes (knuckle line along the bar = +Y); per-body grip offsets in bodies.<slug>.left_grip_in_shield_frame_m",
+    "arm_blade_frame": "origin = the LeftHand joint; +Y = LeftForeArm->LeftHand; +Z = the back of the forearm (T-pose +Y, orthogonalised); "
+                       "+X = Y x Z; parent LeftForeArm (bodies.<slug>.armblade has the bone-local transform)",
+    "belt_dagger": "bodies.<slug>.belt_dagger: bone-local position + quaternion (x, y, z, w) under mixamorigHips",
+    "net": "net_bundle: the left-hand grip frame; net_disc: centre, flat in XZ, +Y up (scale it open in flight); net_drape: origin = "
+           "the crown of the head (HeadTop_End), upright, yaw = the victim's facing, scale = victim height / 1.80. alphaMode MASK "
+           "cutoff 0.4, doubleSided; consider material.alphaToCoverage = true (thin rope thins out with mipmaps at distance)",
+    "variants": "texture variants: WebP files; TextureLoader, flipY = false; baseColor SRGBColorSpace, metallicRoughness NoColorSpace; "
+                "set material.map (and metalnessMap + roughnessMap) on a clone of the file's material",
+    "bodies_bone_local": "bodies.<slug>.{grip_R, grip_L, shield, armblade}: the same frames solved once in the bind pose, bone-local "
+                         "(position, quaternion_xyzw) -- what viewer.js / cast.js compute at load; for reference / checks",
+}
+
+
+def manifest():
+    """Merge the measured body frames (_work/kit/bodies.json, from `model_kit.py -- measure`) and the conventions into kit.json."""
+    m = read_json(MANIFEST, {})
+    bodies = read_json(WORK / "bodies.json", {})
+    if not bodies:
+        log("no _work/kit/bodies.json: run `blender -b --python tools/cast/model_kit.py -- measure` first")
+        return 1
+    m["conventions"] = CONVENTIONS
+    m["bodies"] = bodies
+    m["about"] = ("Lane 'kit' (tools/cast/model_kit.py, build_kit.py, kit_bench.py): weapons, shields and the net for the new cast. "
+                  "Bench measurements: tools/cast/kit_bench.json. Looks: tools/cast/qc/kit_*.jpg, qc/_sheet_kit.jpg. Notes: tools/cast/progress_kit.md")
+    write_json(MANIFEST, m)
+    log("kit.json: conventions + bodies for", len(bodies), "bodies")
+    return 0
+
+
 def gate():
     r = subprocess.run(["node", "tools/ingest_assets.mjs", "gate", "assets/props/kit"], cwd=GAME, capture_output=True, text=True, encoding="utf-8")
     print(r.stdout[-4000:], r.stderr[-2000:])
@@ -299,6 +342,8 @@ def main(argv):
         return 0
     if args[0] == "gate":
         return gate()
+    if args[0] == "manifest":
+        return manifest()
     if args[0] == "shots":
         import kit_bench
         port = int(next((a.split("=")[1] for a in args if a.startswith("--port=")), 9666))

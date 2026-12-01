@@ -30,6 +30,25 @@ Live build: `https://forgeflow-games-cdn.isimcha85.workers.dev/colosseum/index.h
 | GPU load per process | `pwsh -File gpu_sample.ps1` |
 | Close the rig Chrome | `node close.mjs` |
 
+### Is the Intel chip itself slow right now? (added 2026-11-30, perf7 lane)
+
+The Intel UHD's throughput on this PC swings 10-50x within seconds: other agents' rig
+Chromes rendering on it (kit / beasts / r1bacc lanes measured at 45-90 % of the chip) and
+sustained CPU load (shared package power; an IDLE-priority CPU burn alone collapses it
+after ~7 s) both do it, and in that state EVERY scene collapses, title included, while
+the recorder's GPU timer can still read ~13-20 ms. Check before trusting any number:
+
+| Step | Command |
+|---|---|
+| GPU speed index (fixed synthetic load, separate context) | `node ev.mjs @gpu_index.js` then `node tl.mjs` or `node ev.mjs "__GI__.timeline(10)"` → per second `frameMed/gpuTimerMed/indexMs`; idle chip ≈ 4-6 ms, reject a run above ~12 |
+| Per-second monitor through a bout | `node mon.mjs --mode=new|old --bout=c3 --seconds=60` |
+| Fight-window line of a play run | `node fightrep.mjs runs/<label>_play.json` |
+| Old/new cast bouts alternated in one page | `sh bouts_ab.sh <label> c3 new old new old` |
+| Held-still scrum + switches | `node scrum.mjs setup --bout=c3 --pause`, SETUP of `conf_scrum.mjs`, then `node ev.mjs @alt.js; node ev.mjs @alt_scrum_v.js; node alt_print.mjs` (in-page rapid interleave) |
+| Per-frame GL traffic / pass times | `pass_probe.js` (via `scrum.mjs measure [--finish]`), drained per-pass cost `sync_cost.js` |
+| Controlled contention / heat | `contender.mjs start|on|off|stop` (own Chrome on 9339, `gpu_load.html`), `cpuload.mjs --threads=N --seconds=S [--idle]`, `cpu_ab.sh` |
+| Per-second Intel load by process | `pwsh -File gpu_watch.ps1 -Count 20` |
+
 `boot.mjs` injects `recorder.js` before the page's own scripts; `play.mjs`, `analyze.mjs`
 and `toggles.mjs` depend on it, so always load the page with `boot.mjs` first.
 Tracing (`--trace`) slows frames: keep traced and timed runs separate.

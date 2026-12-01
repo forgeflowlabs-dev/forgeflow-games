@@ -540,3 +540,92 @@ State, resume commands, what still uses old assets, stand-ins and open problems:
 In-game measuring bench (the game's own Combat + BoutView stepped tick by tick): `ingame.mjs` /
 `ingame_page.js` -> `ingame.json`, `ingame_report.mjs` (acceptance lines), `ingame_sheet.py` (contact sheets
 `qc/_ingame_<slug>.jpg`).
+
+## Kit (lane "kit") — weapons, shields, the net
+
+Scripts: `model_kit.py` (Blender 5.1: model + bake + export + turntable, reuses `model_helmets.py` / `build_helmets.py`
+helpers), `build_kit.py` (system Python: blazon paintings, net rope texture, gate), `kit_bench.py` (bench driver).
+Outputs: `assets/props/kit/<piece>.glb`, texture variants `assets/props/kit/<piece>__<variant>_{basecolor,mr}.webp`,
+`assets/props/kit/kit.json` (per piece: file, triangles, kb, lengths, grip / tip / base / guard / pommel, hand holds,
+shaft line, shield grip bar and back surface, variants, weapon ids, users; `bodies.<slug>`: the measured mount frames);
+bench measurements `tools/cast/kit_bench.json`; looks `qc/kit_<piece>.jpg`, `qc/kit_bench_<piece>.jpg`, `qc/_sheet_kit.jpg`.
+
+| step | command (from `games/colosseum`) |
+|---|---|
+| paintings + rope texture | `python tools/cast/build_kit.py blazons` |
+| measure the 11 bodies | `blender -b --python tools/cast/model_kit.py -- measure` -> `_work/kit/bodies.json` |
+| build (all or some) | `blender -b --python tools/cast/model_kit.py -- build [piece ...]` (~2 min each, scutum ~5) |
+| game mesh only | `blender -b --python tools/cast/model_kit.py -- low <piece> <out.png>` |
+| body frames + conventions into kit.json | `python tools/cast/build_kit.py manifest` |
+| gate | `python tools/cast/build_kit.py gate` (= `node tools/ingest_assets.mjs gate assets/props/kit`) |
+| bench | rig Chrome on 9666, `python tools/cast/build_kit.py shots [piece ...]`, `python tools/cast/build_kit.py sheet` |
+
+Pieces (all `made_with: blender-procedural`, one primitive, one MeshStandardMaterial, base colour + normal +
+metallicRoughness 512 WebP, no emissive, Draco): swords `gladius` (rebuilt from `gladius_ornate.glb`, variants
+`ornate` / `plain`; also the dimachaerus's second blade), `spatha` (rebuilt from `spatha_ornate.glb`), `sica`, `pugio`,
+`rudis`; polearms `hasta`, `trident`, `contus`; heavy `labrys`, `scissor_blade`; shields `scutum` (variants
+`red_wings` murmillo, `blue_bolts` secutor, `ochre_border` provocator, `oxblood` player), `parmula` (thraex),
+`round_bronze` (hoplomachus), `cavalry` (eques), `practice_board` (tutor); net `net_bundle`, `net_disc`, `net_drape`
+(alpha-tested rope texture, MASK cutoff 0.4, COLOR_0 tints the lead weights).
+
+**Attach convention (the runtime drops each file in with NO per-weapon offset)**
+- Weapons (and the net bundle, and a second sword): origin = the centre of the fist's grip; +Y along the blade /
+  shaft toward the point; +X toward the fingertips = the edge; +Z = X x Y. Mount the file under the hand's grip
+  frame exactly as `solveGrip` in `runtime/view/cast.js` / `attachRule("sword")` in viewer.js already builds it
+  (hand joint + 0.075 m toward Middle1 + 0.028 m palm-side; +Y = knuckle line Pinky1 -> Index1 made perpendicular
+  to the fingers; +X = toward the fingers). Left hand: the same rule with the left bones (`attachRuleKit("lgrip")`).
+  The guard's underside is at y = +0.042..0.048 and the pommel below y = 0, so the fist sits UNDER the guard;
+  `seatSword` / the bench's 0.191 / 0.311 m shift must NOT be applied to kit files.
+- Polearms: same frame; the right (rear) hand at the origin; the shaft is the local Y axis (radius in kit.json);
+  the left (front) hand belongs ON that line at y = 0.25..0.85 (typical 0.45) -- pull the left grip point onto
+  the line (the authored two-handed clips leave it 0.17-0.25 m off on real bodies).
+- Labrys: right hand at the origin, the left fist under it at y = -0.19..-0.08.
+- Shields: origin = the forearm contact = the bench's shield frame (55 % LeftForeArm -> LeftHand, 0.075 m out of the
+  back of the forearm); +Z out of the face; +Y up the long axis (thumb side); +X toward the elbow. The grip bar /
+  hand loop is at (-0.18, 0, -0.108) along Y (measured left grip point on the six shield bodies: x -0.165..-0.196,
+  z -0.099..-0.117); `back_surface` in kit.json describes the board's back for clearance tests.
+- Scissor arm blade: origin = the LeftHand joint; +Y = LeftForeArm -> LeftHand; +Z = the back of the forearm
+  (T-pose +Y); +X = Y x Z; parent LeftForeArm. Inner tube radii are in kit.json (`tube.inner_rx_rz`).
+- Dagger at the belt: `kit.json -> bodies.<slug>.belt_dagger` (bone-local position + quaternion under mixamorigHips).
+- Net disc: centre, flat in XZ, +Y up. Net drape: origin = the crown of the head (proxy 1.80 m), upright, turned with
+  the fighter, scale by victim height / 1.80. Textures REPEAT; consider `alphaToCoverage` for distance.
+- Variants: load the WebP with `flipY = false`; base colour `SRGBColorSpace`, metal/rough `NoColorSpace`; set
+  `material.map` / `metalnessMap` + `roughnessMap` on a clone of the file's material.
+
+**Bench** (viewer.js, additive): `?kit=1` (the type's full kit; any part overridable by `weapon`, `shield`, `offhand`,
+`belt`, `arm`, `blazon`, `wvar`, `drape=1`); names the old stand-in maps do not know resolve to the kit without
+`kit=1`. `__CAST__.kit({...})`, `kitProbe()` (body vertices through the blade / shaft / board, left grip -> bar,
+left grip -> shaft line, hand outside the scissor tube), `kitInfo()`; cameras `lhand`, `shieldBack`, `kitWide`.
+Scutum and parmula boards stand 15 mm off the arm and are yawed 12 deg (elbow side away) inside the file: that took
+board penetration by the left arm from 12-209 vertices to 0-1 (kit_bench.json). Cameras also `lhip` (dagger).
+What was looked at and what is still wrong: `progress_kit.md`.
+
+## Beasts (lane "beasts") — leopard, tiger, lion, warhorse, aurochs
+
+Script: `tools/cast/build_beasts.py` (Blender + system Python), helpers `beast_glb.py` (GLB surgery, Draco via
+Blender's `extern_draco.dll`, key reduction, pose comparison), `beast_paint.py` (texel rasteriser + 3D
+procedural paint), `beast_author.py` (authored cat clips), `beast_bench.js` (bench). Outputs
+`assets/beasts/{leopard,tiger_opt,lion,aurochs}.glb`, `assets/mounts/warhorse_tex.glb`, `assets/beasts/beasts.json`;
+scratch `_work/beasts/`; renders `qc/beast_<species>_*.jpg`. Progress / open problems: `progress_beasts.md`.
+
+| step | command (from `games/colosseum`) |
+|---|---|
+| sources from git HEAD | `python tools/cast/build_beasts.py src` |
+| everything | `python tools/cast/build_beasts.py all [species ...]` |
+| one stage | `blender -b --python tools/cast/build_beasts.py -- prep <species>`; `python tools/cast/build_beasts.py paint|assemble|check|look <species>` |
+| bench | rig Chrome on its port, then `python tools/cast/build_beasts.py shots [species] --port=N` |
+
+**How a file is made**: the output is assembled from the SOURCE glTF JSON — nodes, skin (inverse bind matrices)
+and clips are the source's — with a new Draco primitive, one lit material and a WebP base colour. Blender only
+supplies geometry (UVs, smoothed bodies, mane/tack/horn edits, their weights) and an AO bake; new geometry is
+modelled on the standing pose and taken back to bind space by inverting the skin per vertex. Animation keys go
+through a tolerance reduction (0.12 deg / 0.035 % of size, translations measured in the parent's space), int16
+rotations, two shared bufferViews. `check` compares every clip with the source at 20 times (rotation of each
+joint's skinning motion and joint world position).
+
+**Conventions for the runtime**: all five face **+Z** (cats via a `<species>_facing` root node); the Actor's
+bone-span sizing still applies (`length_m` in beasts.json). Clip maps per species are in `beasts.json ->
+species.<s>.clip_map` (the cats use the authored `stand_idle` / `flinch` / `death_side`).
+Bench: `viewer.html?beast=<file>&beastSpecies=<s>&beastClip=<clip>&beastT=<s>&cam=beastFight|beastClose|beastSide`,
+`window.__CAST__.beast` (`load`, `play`, `setTime`, `probe`, `render(cam)`); the game's material repair is
+emulated unless `beastRepair=0`.

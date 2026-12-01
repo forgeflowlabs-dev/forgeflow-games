@@ -708,6 +708,7 @@ function kitSync() {
   KIT.drape.scale.setScalar(H / 1.8);
 }
 
+const _yAxis = new THREE.Vector3(0, 1, 0);
 let _dom = null;
 function domBones() {
   if (_dom && _dom.slug === S.slug) return _dom.names;
@@ -775,6 +776,7 @@ function kitProbe() {
       q.copy(pos[v]).applyMatrix4(inv);
       let inside = false, zb = 0;
       if (bs.type === "arc") {
+        if (bs.rotation_y_rad || bs.offset_z) { q.z -= bs.offset_z || 0; q.applyAxisAngle(_yAxis, -(bs.rotation_y_rad || 0)); }
         inside = Math.abs(q.x - bs.cx) < bs.half_w - 0.01 && Math.abs(q.y - bs.cy) < bs.half_h - 0.01;
         zb = bs.centre_z + Math.sqrt(Math.max(0, bs.R_back * bs.R_back - (q.x - bs.cx) ** 2));
       } else {
@@ -852,6 +854,11 @@ function cam(preset = S.camPreset) {
     case "shieldBack": {  // lane "kit": behind his left shoulder, looking at the back of the shield and the hand on the bar
       look = bw("mixamorigLeftForeArm").lerp(bw("mixamorigLeftHand"), 0.6);
       pos = look.clone().addScaledVector(fwd, -0.55).addScaledVector(left, 0.75).add(new THREE.Vector3(0, 0.35, 0));
+      break;
+    }
+    case "lhip": {  // lane "kit": his left hip from the left-front (the dagger at the belt)
+      look = bw("mixamorigHips").addScaledVector(left, 0.12);
+      pos = look.clone().addScaledVector(fwd, 0.7).addScaledVector(left, 0.6).add(new THREE.Vector3(0, 0.15, 0));
       break;
     }
     case "kitWide": {  // lane "kit": whole figure, front three-quarter from his right, a little closer than "full"
@@ -1118,3 +1125,10 @@ window.__CAST__ = {
   kit: async (gear) => { S.gear = { ...S.gear, ...gear }; return equip(S.gear); }, kitProbe, kitInfo: () => ({ extras: KIT.info, attach: S.attach }),
   kitShow: (names = {}) => { for (const [n, v] of Object.entries(names)) { const o = S.body.getObjectByName(n) || scene.getObjectByName(n); if (o) o.visible = v; } return true; },
 };
+// Lane "beasts": ?beast=<file>[&beastSpecies=<name>][&beastClip=<clip>][&beastT=<s>] puts an animal next to the
+// gladiator (tools/cast/beast_bench.js -> window.__CAST__.beast). Nothing changes without ?beast=.
+Object.assign(window.__CAST__, { scene, camera, renderer });
+if (P.has("beast")) {
+  window.__CAST__.beastReady = false;
+  import("./beast_bench.js").then((m) => m.install(window.__CAST__)).catch((e) => errors.push("beast: " + (e && e.message || e)));
+}
