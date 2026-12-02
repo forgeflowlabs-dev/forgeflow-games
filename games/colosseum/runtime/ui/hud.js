@@ -266,12 +266,12 @@ const KEY_RE = /\b(W A S D|WASD|HOLD SHIFT|SHIFT|SPACE|CLICK|LMB|RMB|ESC|TAB|MOU
 // dodge), drawn as the same key-caps (PRESENTATION_DIRECTION 8.2).
 // (duel rules: the touch layer is a stick and named buttons — core/input.js)
 const TOUCH_CAP = {
-  "W A S D": "Left stick", WASD: "Left stick", "HOLD SHIFT": "Hold GUARD", SHIFT: "GUARD", SPACE: "STEP",
+  "W A S D": "Left stick", WASD: "Left stick", "HOLD SHIFT": "Hold GUARD", SHIFT: "GUARD", SPACE: "ROLL",
   CLICK: "ATTACK", LMB: "ATTACK", RMB: "GUARD", MOUSE: "Drag right", ESC: "Pause", TAB: "Armoury",
   E: "KICK", K: "Hold ATTACK", R: "TARGET", Q: "NET", J: "ATTACK",
 };
 // the touch buttons' own names, drawn as the same key-caps
-const TOUCH_RE = /\b(LEFT STICK|ATTACK|GUARD|KICK|STEP|TARGET|NET)\b/g;
+const TOUCH_RE = /\b(LEFT STICK|ATTACK|GUARD|KICK|ROLL|TARGET|NET)\b/g;
 const isTouch = () => typeof document !== "undefined" && (document.documentElement.classList.contains("ffg-touch") ||
   !!document.getElementById("cl-touch") && document.getElementById("cl-touch").style.display === "block");
 

@@ -520,18 +520,28 @@ export class Menu {
       note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
     }
     // THE FIGHT — difficulty (ship pass 2026-12-01). Stored in the save's
-    // settings (an addition: an old save has none and plays Gladiator) and
-    // read by the next bout.
+    // settings (an addition) and read by the next bout. THE DEFAULT IS TIRO
+    // (new fight): a save with no stored choice — new, or an old one — plays
+    // the forgiving fight; the stored values stay "easy" / "normal".
     head(colB, "The Fight", "swords");
-    const diff = this.inv.settings && this.inv.settings.difficulty === "easy" ? "easy" : "normal";
-    colB.appendChild(seg("Difficulty", [["easy", "Tiro — easier"], ["normal", "Gladiator — normal"]], diff, (val) => {
+    const diff = this.inv.difficulty ? this.inv.difficulty() : (this.inv.settings && this.inv.settings.difficulty === "normal" ? "normal" : "easy");
+    colB.appendChild(seg("Difficulty", [["easy", "Tiro — forgiving"], ["normal", "Gladiator — harder"]], diff, (val) => {
       this.inv.settings.difficulty = val;
       this.inv.save();
       this.show(SCREEN.SETTINGS);
     }, "Difficulty"));
     note(colB, diff === "easy"
-      ? "Tiro: your foes are slower to strike, hit softer and fall sooner. Takes effect on the next bout."
-      : "Gladiator: the fight as the lanista made it. Tiro makes every foe easier. Takes effect on the next bout.");
+      ? "Tiro (the default): your foes are slower to strike, hit softer and fall sooner. Takes effect on the next bout."
+      : "Gladiator: the fight as the lanista made it — harder. Takes effect on the next bout.");
+    // BLOW MARKERS (new fight): the fan on the sand under a hostile blow,
+    // filling as it comes. Stored in the save's settings (absent = on).
+    const marks = this.inv.blowMarkers ? this.inv.blowMarkers() : true;
+    colB.appendChild(seg("Blow markers", [["on", "On"], ["off", "Off"]], marks ? "on" : "off", (val) => {
+      this.inv.settings.markers = val === "on";
+      this.inv.save();
+      this.show(SCREEN.SETTINGS);
+    }, "Blow markers"));
+    note(colB, "The fan on the sand under his blow, filling as it comes: tap guard when it is almost full to parry.");
     // MOVEMENT — strafe handedness, a genuine preference.
     head(colB, "Movement", "wing");
     colB.appendChild(toggle("Strafe", !!(inp && inp.invertStrafe), inp && inp.invertStrafe ? "Inverted" : "Normal",
@@ -558,13 +568,13 @@ export class Menu {
       row(`<span class="cl-key">${icon("mouse")}</span>`, "look around — click the arena to capture the mouse; Esc frees it and pauses") +
       row(caps("attack"), "attack — a cut on the press; press again as it ends for the next cut of the chain (up to three). Push toward him as you strike to THRUST") +
       row(`hold ${caps("attack")} · ${caps("heavy")}`, "heavy — hold the attack, or press the heavy key: a slow, big overhead that breaks guards") +
-      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes); it cannot be parried — answer it with a blow or a step") +
+      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes); it cannot be parried — answer it with a blow or a roll") +
       row(`hold ${caps("block")}`, "guard — covers your front. Tapped when the fan of his blow is almost full it is a PARRY; strike at once for the riposte") +
-      row(caps("dodge"), "quick-step (with a direction: side / back / in) — step aside as a thrust or a heavy comes") +
+      row(caps("dodge"), "roll (with a direction: side / back / in) — roll clear as a thrust or a heavy comes; you cannot act until you are up") +
       row(caps("net"), "cast the net (trident only)") +
       row(caps("target"), "switch target when several foes are on the sand") +
       row(`${caps("pause")} ${caps("armoury")}`, "pause · armoury (between bouts)") +
-      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack (hold for the heavy), Y heavy, RB kick, B step, LT guard, R3 switch target. Touch: the left half is the stick; on the right, ATTACK (hold for the heavy), GUARD, STEP and KICK, and a drag anywhere else turns the camera.</i>`);
+      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack (hold for the heavy), Y heavy, RB kick, B roll, LT guard, R3 switch target. Touch: the left half is the stick; on the right, ATTACK (hold for the heavy), GUARD, ROLL and KICK, and a drag anywhere else turns the camera.</i>`);
     body.appendChild(c);
 
     this._shell("Settings", "Preferences", body, {

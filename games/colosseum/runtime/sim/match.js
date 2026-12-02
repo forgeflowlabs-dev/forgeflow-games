@@ -55,6 +55,11 @@ export const DIFFICULTY = {
   mercyHp: 0.85, mercyDamage: 0.88, mercyDropFrom: 2,
 };
 
+/** (new-fight lane) Does a loss to this card earn mercy? Not the training bout, an endless bout or a joust. */
+export function mercyApplies(def) {
+  return !!def && def.type !== "paegniarius" && def.type !== "joust" && !def.endless;
+}
+
 export const STATE = {
   IDLE: "idle",
   ENTRY: "entry",
@@ -129,6 +134,10 @@ export class Match {
     // mercy 0-3 = the player lost this bout that many times in a row (boot.js keeps save.mercy[boutId]).
     this.difficulty = difficulty === "easy" ? "easy" : "normal";
     this.mercy = Math.max(0, Math.min(3, Math.floor(+mercy || 0)));
+    // (new-fight lane) MERCY DOES NOT APPLY to the training bout (the tutor already pulls his blows),
+    // the Pit and any other endless bout (depth is its score), or the joust (its own sim, no foe to
+    // weaken): those cards are fought as they are, whatever the save says.
+    if (!mercyApplies(def)) this.mercy = 0;
     this.rng = mulberry32(seed);
 
     this.combat = new Combat({ seed, onEvent: (e) => this._onCombatEvent(e) });
@@ -720,6 +729,14 @@ export class Match {
    * norm — trained gladiators were expensive, and roughly 1 bout in 10 ended
    * in a death.
    */
+  /** (new-fight lane) The player lays down his arms: a loss, by the same verdict path; no mercy for it. */
+  forfeit() {
+    if (this.result || this.verdict) return false;
+    this.forfeited = true;
+    this._decide(false);
+    return true;
+  }
+
   _decide(playerWon) {
     const lethal = this.def.lethal !== false;
     let spared = true;
@@ -743,6 +760,8 @@ export class Match {
       flawless,
       crowdFavour: this.crowdFavour,
       matchId: this.def.id,
+      // (new-fight lane) a loss raises the card's mercy only where mercy applies, and never by a forfeit
+      mercy: mercyApplies(this.def) && !this.forfeited,
       bonus: this.def.purse ? Math.round(this.def.purse * 0.35) : 0,
       // Wear inputs. Tallied from the bout's own hit events so a long, bloody
       // fight costs more at the smith than a quick clean one.

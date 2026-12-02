@@ -572,6 +572,9 @@ async function startMatch(matchId) {
   sandDamage.clear();
   const epoch = ++matchEpoch;
   const def = LADDER.find((m) => m.id === matchId) || LADDER[0];
+  // (the "cannot be parried" line's spacing is per bout: a time kept from the
+  // last bout's clock silenced the first kick of the next one)
+  _unpSaidT = -99;
 
   bout = new BoutView(scene, actorLibs, { sand: sandDamage, crowd, gates, hypogeum, vfx });
 
@@ -663,7 +666,9 @@ async function startMatch(matchId) {
             emperor: "The crowd is his. Your lungs will feel it.",
           };
           hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
-            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 6.4,
+            // (5.0 s, not 6.4: the card is down — its fade done — before the opening
+            // shot glides into the fight rig over the salute's last 1.1 s: view/bout.js CAM.intro)
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 5.0,
             // one line when the card owes mercy (the losses in a row to it)
             mercyLine: mercyLine(def, boutMercy && boutMercy.id === def.id ? boutMercy.before : 0) });
         }
@@ -779,15 +784,19 @@ async function startMatch(matchId) {
   lastMatchId = def.id;
   tutor = def.type === "paegniarius" ? makeTutor() : null;
   bout.blunted = def.type === "paegniarius";     // wooden swords: no blood
+  // Settings "Blow markers" (new fight; save settings.markers, absent = on): the ground fans
+  bout.markers = inventory.blowMarkers ? inventory.blowMarkers() : true;
   // Everyone else gets one controls line during the entry ceremony dead time.
-  if (!tutor) {
+  // (new fight: not in the joust — the lance has its own controls, and the sword's line
+  // "CLICK cuts · E kick · SPACE roll" sat over the tilt)
+  if (!tutor && def.type !== "joust") {
     // the controls line names the real controls of THIS device
     hud.prompt(input.isTouchUI()
-      ? "ATTACK cuts · hold it = heavy · GUARD (tap as he strikes = parry) · KICK · STEP + stick"
-      : "CLICK cuts · hold = heavy · E kick · SHIFT guard (tap as he strikes = parry) · SPACE + A/D step", 6);
+      ? "ATTACK cuts · hold it = heavy · GUARD (tap as he strikes = parry) · KICK · ROLL + stick"
+      : "CLICK cuts · hold = heavy · E kick · SHIFT guard (tap as he strikes = parry) · SPACE + A/D roll", 6);
     // and the one thing this opponent punishes (contract round 2)
     const foes = match.combat.hostilesTo(match.player ? match.player.team : 0);
-    if (foes.some((f) => f.armaturaId === "minotaur")) hud.hint("Step BACK out of his sweeps — a side-step will not clear them", 7);
+    if (foes.some((f) => f.armaturaId === "minotaur")) hud.hint("Roll BACK out of his sweeps — a roll to the side will not clear them", 7);
     else if (foes.some((f) => !f.isBeast && (f.weaponId === "hasta" || f.weaponId === "trident" || f.weaponId === "contus"))) hud.hint("Get inside the spear — but he will shove you out", 7);
   }
   // Fresh bout, fresh hands: nothing pressed in the menus carries in, the
@@ -846,7 +855,7 @@ const _ridden = new Map();
 /** What the player last pressed, for the refused pulse ("no breath for a thrust"). */
 let _lastPress = null;
 /** The sim's refused `move` (ship pass) in the pulse's words. */
-const REFUSED_NAME = { light: "a cut", light3: "the third cut", thrust: "a thrust", heavy: "a heavy", kick: "a kick", riposte: "the riposte", step: "a step", dodge: "a step", attack: null };
+const REFUSED_NAME = { light: "a cut", light3: "the third cut", thrust: "a thrust", heavy: "a heavy", kick: "a kick", riposte: "the riposte", step: "a roll", dodge: "a roll", attack: null };
 /** When the last "cannot be parried" line was said (sim time): never two at once. */
 let _unpSaidT = -99;
 /** Is this hostile's blow coming at the player (his lunge target, or no other man nearer)? */
@@ -917,7 +926,7 @@ function onCombatSound(e) {
         const k = e.move === "kick" ? "unpKick" : "unpSweep";
         if ((_tips[k] || 0) < 3 && match.combat.time - (_unpSaidT || -99) > 4) {
           _tips[k] = (_tips[k] || 0) + 1; saveTips(); _unpSaidT = match.combat.time;
-          hud.hint(e.move === "kick" ? "Attack or step — a kick cannot be parried" : "Step BACK — his sweep cannot be parried", 2.4);
+          hud.hint(e.move === "kick" ? "Attack or roll — a kick cannot be parried" : "Roll BACK — his sweep cannot be parried", 2.4);
         }
       }
       break;
@@ -1306,7 +1315,7 @@ menu.hooks.onRetry = () => { if (lastMatchId) { menu.hide(); startMatch(lastMatc
 let tutor = null;
 /**
  * THE LESSONS OF THE FIRST BOUT (COMBAT_DIRECTION 5.3 / W12, duel rules):
- * measure, cut, chain, guard, parry, kick, side-step — each prompt names the
+ * measure, cut, chain, guard, parry, kick, the roll aside — each prompt names the
  * REAL control on this device (keys and mouse on a desktop, the on-screen
  * buttons on a phone), and each lesson moves on when the player has done the
  * thing. A lesson that needs the tutor to offer something he may not offer
@@ -1325,7 +1334,7 @@ function makeTutor() {
     // every blow has its own rhythm — so the lesson names the fan, not a beat)
     { id: "parry", d: "Tap SHIFT when the fan is almost full — the PARRY. Then CLICK: the riposte", t: "Tap GUARD when the fan is almost full — the PARRY. Then ATTACK: the riposte", lesson: "heavy" },
     { id: "kick", d: "E — kick his raised guard open, then CLICK at once", t: "KICK his raised guard open, then ATTACK at once", lesson: "guard" },
-    { id: "step", d: "SPACE + A / D — step aside as the point comes, not when he starts", t: "STEP with the stick sideways — as the point comes, not when he starts", lesson: "thrust" },
+    { id: "step", d: "SPACE + A / D — roll aside as the point comes, not when he starts", t: "ROLL with the stick sideways — as the point comes, not when he starts", lesson: "thrust" },
     { id: "heavy", d: "HOLD CLICK (or K) — the heavy: slow, and it breaks guards", t: "HOLD ATTACK — the heavy: slow, and it breaks guards" },
   ];
   return {
@@ -1338,7 +1347,9 @@ function makeTutor() {
       if (e.type === "block" && e.target === "player") this.blocks++;
       if (e.type === "parry" && e.target === "player") this.parries++;
       if (e.type === "parry_miss" && e.id === "player") this.parryMiss++;
-      if ((e.type === "kicked" && e.attacker === "player") || (e.type === "swing" && e.id === "player" && e.move === "kick")) this.kicks++;
+      // (new fight: the kick lesson is passed by a kick that LANDS — counting the swing moved the lesson on
+      // the tick the foot left the sand, the tutor let his guard go, and the kick met no guard to open)
+      if (e.type === "kicked" && e.attacker === "player") this.kicks++;
       if (e.type === "dodge" && e.id === "player") this.steps++;
       if (e.type === "dodged" && e.target === "player") this.evaded++;
     },
@@ -1415,7 +1426,7 @@ menu.hooks.onForfeit = () => {
   // to VERDICT; the normal beat flow then runs EXIT and _finish -> settle.
   setPaused(false);
   menu.hide();
-  if (match && !match.result) match._decide(false);
+  if (match && !match.result) { if (match.forfeit) match.forfeit(); else match._decide(false); }
 };
 
 // The shell contract every sibling FFG game exposes (see aether-isles

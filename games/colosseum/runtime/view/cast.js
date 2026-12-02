@@ -40,6 +40,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { makeGladius, makeScutum, makeTrident } from "./actors.js";
 import { makeWeapon } from "./props.js";
 import { PHASE, FEEL } from "../sim/combat.js";
+import { ROLL as SIM_ROLL, rollPlan as simRollPlan } from "../data/weapons.js";
 import { clamp, dampAngle, angleDelta } from "../core/util.js";
 import { wearArmour, armourInfo, DIAG as ARMOUR_DIAG } from "./armour.js";
 
@@ -399,6 +400,7 @@ const SLOTS = {
     hit_from_left: "hit_from_left", hit_from_right: "hit_from_right", stagger: "hit_gut", guard_break: "ax_block_hit",
     parry: "parry_beat", taunt: "taunt_battlecry", salute: "taunt_chest_thump",
     step_left: "step_left", step_right: "step_right", step_back: "step_back", step_in: "step_in",
+    roll: "roll_fwd",          // SPACE: every dodge is this forward roll, turned onto his line of travel
     net_cast: "shield_punch",
     fist: "ss_guard_idle",     // the closed-fist finger pose is read from this clip's first key
   },
@@ -1430,6 +1432,58 @@ const ALL_PLANTED = { left: [[-1e9, 1e9]], right: [[-1e9, 1e9]] };
 const SEP_FOE = 1.0, SEP_ALLY = 0.9, SEP_MAX = 0.26;
 const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3();
 const _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
+
+/**
+ * THE ROLL (owner, v69: "when a player hits SPACE, it lunges, I'd rather it
+ * ROLL"). Every dodge plays the forward roll (roll_fwd, root motion out of the
+ * hips) along his line of travel: the body turns onto that line as he dives,
+ * the tumble is timed so its landing (left foot down, ~0.73 s of the clip)
+ * meets the end of the sim's dodge, and the get-up plays on, overlapped with
+ * the guard, while the body turns back to his man. The sim is untouched: a
+ * dodge is still 0.42 s, 0.28 s of it untouchable, mob.dodgeDistance long.
+ */
+const ROLL = {
+  fadeIn: 0.1,            // s: guard -> the dive
+  // (new fight: 0.05 s per radian, was 0.025 — the hotfix's 180 deg in 0.16 s read as a whip; the
+  // roll is 0.62 s long now, so the turn can take the whole dive: 180 deg in 0.30 s, ~900 deg/s at most)
+  turnIn: [0.08, 0.07],   // s: the body turns onto the line of travel as he dives = a + b * |turn| (180 deg: 0.30 s)
+  turnOut: [0.22, 0.07],  // s: back round to his man as he comes up = a + b * |turn| (180 deg: 0.44 s)
+  turnOutAttack: 0.28,    // s: ... when he throws a blow out of the roll (square before its damage frame)
+  warpOut: 0.08,          // s: any drawn-vs-sim gap left at the landing is taken out over this long
+  pushOff: [0.05, 0.2, 1.2], // the push-off foot stays where it stood until it is this high (m), this long (s), the body this far (m) off it
+  pushOut: 0.25,          // s: the body catches up with the dive after the push-off foot leaves the sand
+  getupRate: 1.25,        // the get-up after the sim's dodge (the sim's roll ends at clip 1.0: he is up) ...
+  getupFade: 0.22,        // ... overlapped with the guard over this long
+  bodyLiftMax: 0.6,       // m: the most the body is raised so no part of it rolls through the sand (the minotaur's hunched back needs 0.5)
+  shieldLiftMax: 0.10,    // m: ... and at most this more for a board the turn about the forearm cannot clear (more floats him)
+};
+/**
+ * THE ROLL'S TRAVEL (new fight: the sim moves him on the clip's own ground
+ * travel, data/weapons.js ROLL / rollPlan). The view builds the SAME plan for
+ * its own body — the manifest's travel samples, scaled by this body's hips
+ * height — and draws the body where that plan has it (_rollWarp): the sim's
+ * plan is for the X Bot's proportions, so a smaller or larger body would
+ * otherwise put a foot that is down a few centimetres off its spot. Start and
+ * end are the sim's own. Returns { s0, land (= the sim's s1), touch, n, h,
+ * cum: drawn travel (fraction of the whole) at each h of clip time from s0, G, T }.
+ */
+function rollPlan(rec, distClip, s0 = SIM_ROLL.s0, s1 = SIM_ROLL.s1) {
+  const rm = rec && rec.root_motion, xz = rm && rm.xz_m;
+  if (!xz || xz.length < 4) return null;
+  const travel = xz.map((p) => Math.hypot(p[0], p[1]));
+  const P = simRollPlan(distClip, { ...SIM_ROLL, travel, hz: rm.hz || rec.fps || 30, s0, s1 });
+  return { ...P, land: s1, touch: SIM_ROLL.touch };
+}
+/** Drawn travel (fraction of the dodge) at clip time t of a roll plan. */
+function rollPlanAt(P, t) {
+  const x = clamp((t - P.s0) / P.h, 0, P.n), i = Math.min(P.n - 1, Math.floor(x)), f = x - i;
+  return P.cum[i] * (1 - f) + P.cum[i + 1] * f;
+}
+/** Heading of a clip's own line of travel off its forward axis (rad, + = to his left). */
+function clipTravelYaw(rec) {
+  const t = rec && rec.root_motion && rec.root_motion.total_m;
+  return t && Math.hypot(t[0], t[1]) > 0.2 ? Math.atan2(t[0], t[1]) : 0;
+}
 const _IDQ = new THREE.Quaternion();
 const inWin = (wins, t) => { if (!wins) return false; for (let i = 0; i < wins.length; i++) if (t >= wins[i][0] - 1e-4 && t <= wins[i][1] + 1e-4) return true; return false; };
 
@@ -1630,6 +1684,10 @@ export class CastActor {
     this._lastPos = null;
     this._lastVF = 0;
     this._yawRate = 0;
+    this._vfBase = 0; this._vfDrawn = undefined;   // eased sim facing; what was drawn last frame (update)
+    this._roll = null; this._lastRoll = null;     // the roll's turn onto its line of travel (_rollYaw)
+    this._warp = null; this._wRest = null;        // the roll's drawn travel along that line; what is left of it after (_rollWarp)
+    this._shTw = 0; this._shUp = 0; this._shNeed = 0;   // the board turned about his forearm while he rolls (_shieldGround)
     this._lastAttack = null;
     this._deathFrom = null;
     this._pendingStagger = null;
@@ -2540,7 +2598,8 @@ export class CastActor {
     }
     // stagger / dodge reactions end with their phase
     if (this._ovr && (this._ovr.kind === "stagger" || this._ovr.kind === "dodge") && ph !== PHASE.STAGGER && ph !== PHASE.DODGE && this._ovr.t > 0.15) {
-      this._release(this._ovr.kind === "dodge" ? 0.16 : 0.26);
+      if (this._ovr.roll) this._landRoll(this._ovr);
+      else this._release(this._ovr.kind === "dodge" ? 0.16 : 0.26);
     }
 
     // guard up / guard down
@@ -2595,7 +2654,8 @@ export class CastActor {
   _startStagger(f) {
     const s = this.set.slot;
     const why = f.react || this._pendingStagger || this._reactWhy || null; this._pendingStagger = null; this._reactWhy = null;
-    const T = clamp(f.staggerT || this._reactDur || 0.45, 0.2, 3.0); this._reactDur = null;
+    // (new fight: the react event's own `dur` first — the contract's duration — then the sim's staggerT)
+    const T = clamp(this._reactDur || f.staggerT || 0.45, 0.2, 3.0); this._lastReactT = +T.toFixed(3); this._reactDur = null;
     const side = this._reactSide; this._reactSide = null;
     let name = null, parts = "UL", part = null, rate = null;
     if (why === "winded") {
@@ -2648,9 +2708,11 @@ export class CastActor {
     this._reactLog(why || "stagger", name, `${parts} ${T.toFixed(2)}s${this._reelOff ? " off" : ""}`);
   }
 
-  /** The quick-step that matches the dodge direction (never the 2 m roll). */
+  /** A dodge: the roll along his line of travel (_startRoll); the quick-step
+   *  that matches the dodge direction only if this body has no roll clip. */
   _startDodge(f) {
     const vx = f._dodgeVX || 0, vz = f._dodgeVZ || 0;
+    if (this._startRoll(f, vx, vz)) return;
     const sn = Math.sin(this.facing), cs = Math.cos(this.facing);
     const fwd = vx * sn + vz * cs, left = vx * cs - vz * sn;
     const s = this.set.slot;
@@ -2686,6 +2748,221 @@ export class CastActor {
     this._reactLog("step", name, `${slot} ${D}s`);
   }
 
+  /**
+   * THE ROLL. The clip plays from the push-off (both feet already leaving the
+   * sand: a planted foot at the start dragged with the turn) to the landing —
+   * the sim's own span (data/weapons.js ROLL.s1: he is up) — over exactly the sim's dodge,
+   * and the body is drawn along the clip's own travel curve (rollPlan,
+   * _rollWarp), so no foot on the sand moves. His body is turned onto the line
+   * of travel (shortest way; straight back goes over his shield shoulder) —
+   * _rollYaw does the turning, every frame, and turns him back after.
+   */
+  _startRoll(f, vx, vz) {
+    const name = this.set.slot.roll;
+    const rec = name ? _data.manifest.clips[name] : null;
+    const dur = name ? this._dur(name) : 0;
+    const sp = Math.hypot(vx, vz);
+    if (!rec || !dur || sp < 1e-3) return false;
+    // THE SIM ROLLS HIM (new fight): its dodge event names the roll's length
+    // in time, its distance and the clip span [s0, s1] it moves him on, and
+    // it carries him along that span's own ground travel (data/weapons.js
+    // rollPlan): the clip is played over exactly that span in that time.
+    // (a beast's leap is no roll: the sim says roll:false)
+    if (f.isBeast || (this._dodgeEv && this._dodgeEv.roll === false)) return false;
+    const ev = this._dodgeEv && this._dodgeEv.roll ? this._dodgeEv : null;
+    this._dodgeEv = null;
+    const simDur = ev && ev.duration ? ev.duration : FEEL.dodgeDuration;
+    const dist = ev && ev.dist ? ev.dist : sp * simDur;
+    const s0 = ev && ev.s0 !== undefined ? ev.s0 : SIM_ROLL.s0, s1 = ev && ev.s1 !== undefined ? ev.s1 : SIM_ROLL.s1;
+    const plan = rollPlan(rec, dist / (this.lib.hipsScale || 1), s0, s1);
+    if (!plan) return false;
+    const land = plan.land, rate = (land - plan.s0) / simDur;
+    const h = Math.atan2(vx, vz) - clipTravelYaw(rec);
+    if (this._vfDrawn === undefined || this.visualFacing !== this._vfDrawn) { this._vfBase = this.visualFacing; this._vfDrawn = this.visualFacing; }
+    let D = angleDelta(this._vfBase, h);
+    if (Math.abs(D) > Math.PI - 0.06) D = Math.PI;        // straight back: round by his left (the shield side)
+    // the feet were pinned in guard: let go of them at once, a tumble has no planted foot
+    if (this._locks) for (const L of this._locks) { L.on = false; L.arc = null; L.arcPin = false; L.w = 0; }
+    this._locked = false;
+    // (a dodge that began on an earlier sim step of this frame starts that far in)
+    const ok = this._start({ kind: "dodge", roll: true, name, parts: "UL", rate, start: plan.s0 + rate * clamp(f.phaseT || 0, 0, 0.1), end: dur - 0.02,
+      fadeIn: ROLL.fadeIn, fadeOut: ROLL.getupFade, land });
+    if (!ok) return false;
+    // (a roll out of a roll starts from the turn the last one still had: no pop)
+    const from = this._roll ? this.visualFacing - this._vfBase : 0;
+    if (from && Math.abs(D - from) > Math.PI) D += D > from ? -2 * Math.PI : 2 * Math.PI;
+    this._roll = { h, D, from, t: 0, out: -1, p: 0, off: from, off0: 0 };
+    // the drawn travel: from where the sim had him before this dodge's first
+    // step (the last sim position this body was drawn at), along the dodge
+    const c = this._simCur, x0 = c.set ? c.x : this.pos.x, z0 = c.set ? c.z : this.pos.z;
+    this._warpEnd();
+    this._warp = { plan, dist, dx: vx / sp, dz: vz / sp, x0, z0, o: this._ovr, slot: this._ovr.slot, scale: this.lib.hipsScale || 1, off: 0, landed: false, t: 0, pin: null, hold: null };
+    this._lastRoll = { land: +land.toFixed(3), start: +plan.s0.toFixed(3), rate: +rate.toFixed(3), G: +plan.G.toFixed(2), turnDeg: +(D * 180 / Math.PI).toFixed(1), dist: +dist.toFixed(2) };
+    this.stats.rolls = (this.stats.rolls || 0) + 1;
+    return true;
+  }
+
+  /** The sim's dodge is over: the roll has landed. The get-up plays on at its
+   *  own pace under the guard coming back (overlapped, not cut), and the sand
+   *  he came down on is scuffed. (No vfx.dust puff here: that effect fades its
+   *  particles' COLOUR to black rather than their opacity, and a second puff
+   *  read as a ring of dark soot spots at his feet — v69 proof frames.) */
+  _landRoll(o) {
+    this._setRate(o.slot, ROLL.getupRate);
+    this._release(ROLL.getupFade);
+    const dx = _bout && _bout.deps;
+    if (dx && dx.sand && dx.sand.splat && this.root.parent) {
+      const p = this.root.position;
+      dx.sand.splat(p.x, p.z, 0.5, "scuff", 0.4);
+    }
+  }
+
+  /** The yaw the roll adds to his drawn facing this frame (0 = none). In:
+   *  onto the line of travel over ROLL.turnIn as he dives. Out: once the roll
+   *  no longer owns the body (landed, or cut by a stagger or death), eased
+   *  back to his man — faster when he swings out of it. The turn is held
+   *  continuous while the sim turns his facing under it. */
+  _rollYaw(dt) {
+    const r = this._roll;
+    if (!r) return 0;
+    r.t += dt;
+    let d = angleDelta(this._vfBase, r.h);
+    while (d - r.D > Math.PI) d -= 2 * Math.PI;
+    while (d - r.D < -Math.PI) d += 2 * Math.PI;
+    r.D = d;
+    const o = this._ovr;
+    if (r.out < 0 && (!o || !o.roll || this.dead)) { r.out = r.t; r.off0 = r.off; }
+    if (r.out < 0) {
+      const u = clamp(r.t / (ROLL.turnIn[0] + ROLL.turnIn[1] * Math.abs(r.D - r.from)), 0, 1);
+      r.off = r.from + (r.D - r.from) * u * u * (3 - 2 * u);
+    } else {
+      const dur = o && o.kind === "attack" ? ROLL.turnOutAttack : ROLL.turnOut[0] + ROLL.turnOut[1] * Math.abs(r.off0);
+      r.p = Math.min(1, r.p + dt / dur);
+      const e = r.p * r.p * (3 - 2 * r.p);
+      r.off = r.off0 * (1 - e);
+      if (r.p >= 1) { this._roll = null; return 0; }
+    }
+    return r.off;
+  }
+
+  /** The roll's drawn travel (rollPlan): moves the drawn body (root, already
+   *  at the sim position) along the dodge line so it follows the clip's own
+   *  travel curve. Only the along-the-line part is touched; a wall that stops
+   *  the sim stops the drawn body with it (the gap is held to the plan's own).
+   *  Whatever gap is left when the roll ends is taken out over ROLL.warpOut. */
+  _rollWarp(dt) {
+    const w = this._warp, rp = this.root.position;
+    if (w) {
+      const s = w.slot;
+      if (this.dead || !s.on || s.U.timeScale <= 0) this._warpEnd();
+      else if (!w.landed && w.o !== this._ovr) {
+        // the sim's dodge is over (or a stagger cut it): from here the get-up
+        // carries him only as far as its own travel, faded with its weight
+        w.landed = true; w.tl = Math.min(s.U.time, w.plan.land); w.base = w.off;
+      } else if (w.landed && Math.max(s.wL, s.wU) < 0.02) this._warpEnd();
+    }
+    const W = this._warp;
+    if (W) {
+      const s = W.slot, P = W.plan;
+      const t = s.U.time + s.U.timeScale * dt;                        // the clip time drawn this frame
+      if (!W.landed) {
+        const tc = Math.min(P.land, t);
+        const u = clamp((tc - P.s0) / (P.land - P.s0), 0, 1);
+        const want = rollPlanAt(P, tc) * W.dist;                      // drawn travel from the start
+        const along = (rp.x - W.x0) * W.dx + (rp.z - W.z0) * W.dz;   // the sim's
+        const env = Math.abs(want - u * W.dist) + 0.15;
+        W.off = clamp(want - along, -env, env);
+      } else {
+        // a blend of two poses whose feet each stand still: the clip's (carried
+        // by its own travel, at its weight) and the guard's (at the root)
+        const k = clamp((s.wL + s.wU) / 2, 0, 1);
+        W.base *= Math.max(0, 1 - dt / ROLL.warpOut);
+        W.off = W.base + k * Math.max(0, P.T(t) - P.T(W.tl)) * W.scale;
+      }
+      W.t += dt;
+      rp.x += W.dx * W.off; rp.z += W.dz * W.off;
+      // the push-off foot has left the sand: the body it held back catches up with the dive
+      const H = W.hold;
+      if (H) {
+        H.k -= dt / ROLL.pushOut;
+        if (H.k <= 0) W.hold = null;
+        else { const e = H.k * H.k * (3 - 2 * H.k); rp.x += H.x * e; rp.z += H.z * e; }
+      }
+    }
+    const R = this._wRest;
+    if (R) {
+      R.k -= dt / ROLL.warpOut;
+      if (R.k <= 0) this._wRest = null;
+      else { const e = R.k * R.k * (3 - 2 * R.k); rp.x += R.x * e; rp.z += R.z * e; }
+    }
+  }
+  /**
+   * THE PUSH-OFF. The dive leaves from where he stood: the foot the clip
+   * still has on the sand as the roll begins stays on the spot it stood on (in
+   * guard, the frame before) while the body turns onto the line of travel and
+   * pitches over it — the body, not the foot, is moved. It lets go as the
+   * clip lifts that foot (ROLL.pushOff), and the body then catches up with the
+   * dive over ROLL.pushOut (_rollWarp). Runs after the pose and the ground
+   * lift: a shift of the whole drawn body, nothing else.
+   */
+  _rollPushOff() {
+    const W = this._warp;
+    if (!W || W.landed || W.pin === false) return;
+    const toes = this._toeBones || (this._toeBones = ["Left", "Right"].map((s) => this.bones.get(`mixamorig${s}ToeBase`) || this.bones.get(`mixamorig${s}Foot`)));
+    if (!toes[0] || !toes[1]) { W.pin = false; return; }
+    this._mw = false; this._fresh();
+    const rp = this.root.position;
+    if (!W.pin) {
+      _sa.setFromMatrixPosition(toes[0].matrixWorld); _sb.setFromMatrixPosition(toes[1].matrixWorld);
+      const i = _sa.y <= _sb.y ? 0 : 1, prev = this._toeWOK && this._toeW ? this._toeW[i] : null;
+      const p = i ? _sb : _sa;
+      W.pin = { i, ax: prev ? prev.x : p.x, az: prev ? prev.z : p.z, sx: 0, sz: 0 };
+    }
+    const pin = W.pin;
+    const p = _sc.setFromMatrixPosition(toes[pin.i].matrixWorld);
+    const sx = pin.ax - p.x, sz = pin.az - p.z;
+    if (p.y - rp.y > ROLL.pushOff[0] || W.t > ROLL.pushOff[1] || Math.hypot(sx, sz) > ROLL.pushOff[2]) {
+      W.pin = false;
+      W.hold = Math.hypot(pin.sx, pin.sz) > 1e-3 ? { x: pin.sx, z: pin.sz, k: 1 } : null;
+      // (this frame is drawn with the shift of the last: no jump)
+      if (W.hold) { rp.x += pin.sx; rp.z += pin.sz; this._mw = false; }
+      return;
+    }
+    pin.sx = sx; pin.sz = sz;
+    rp.x += sx; rp.z += sz;
+    this._mw = false;
+  }
+
+  /** The roll's drawn travel ends: its gap is handed to _wRest to be taken out. */
+  _warpEnd() {
+    const W = this._warp;
+    if (!W) return;
+    this._warp = null;
+    const R = this._wRest, k = R ? R.k * R.k * (3 - 2 * R.k) : 0;
+    const Hk = W.hold ? W.hold.k * W.hold.k * (3 - 2 * W.hold.k) : 0;
+    const x = W.dx * W.off + (R ? R.x * k : 0) + (W.hold ? W.hold.x * Hk : 0), z = W.dz * W.off + (R ? R.z * k : 0) + (W.hold ? W.hold.z * Hk : 0);
+    this._wRest = Math.hypot(x, z) > 1e-3 ? { x, z, k: 1 } : null;
+  }
+
+  /** Lowest point of the skin (a fixed sample of the whole body) relative to
+   *  the model origin, as if the lift were zero — the roll puts his back,
+   *  shoulders and head on the sand, not his soles. */
+  _bodyRawY() {
+    const lib = this.lib;
+    if (!lib.bodySample) {
+      const n = this.mesh.geometry.attributes.position.count, step = Math.max(1, Math.floor(n / 240));
+      lib.bodySample = [];
+      for (let i = 0; i < n; i += step) lib.bodySample.push(i);
+    }
+    if (!this._mw) this.root.updateMatrixWorld(true);
+    let lo = Infinity;
+    for (const i of lib.bodySample) {
+      this.mesh.getVertexPosition(i, _v).applyMatrix4(this.mesh.matrixWorld);
+      if (_v.y < lo) lo = _v.y;
+    }
+    return lo - this.root.position.y - this.model.position.y;
+  }
+
   // -- per frame -----------------------------------------------------------------
 
   /**
@@ -2717,9 +2994,16 @@ export class CastActor {
     this._lastPos = this._lastPos || new THREE.Vector3();
     this._lastPos.copy(this.pos);
 
-    const prevVF = this.visualFacing;
-    this.visualFacing = dampAngle(this.visualFacing, this.facing, 12, dt);
-    if (dt > 1e-4) this._yawRate += ((this.visualFacing - prevVF) / dt - this._yawRate) * Math.min(1, dt * 10);
+    // The drawn facing = the eased sim facing + the roll's turn onto its line
+    // of travel. (A facing set from outside — a spawn, a placement — is taken
+    // as it is.) The turn-in-place steps read the eased facing alone: a roll
+    // turning him is not him turning on the spot.
+    if (this._vfDrawn === undefined || this.visualFacing !== this._vfDrawn) { this._vfBase = this.visualFacing; this._roll = null; }
+    const prevVF = this._vfBase;
+    this._vfBase = dampAngle(this._vfBase, this.facing, 12, dt);
+    if (dt > 1e-4) this._yawRate += ((this._vfBase - prevVF) / dt - this._yawRate) * Math.min(1, dt * 10);
+    this.visualFacing = this._vfBase + this._rollYaw(dt);
+    this._vfDrawn = this.visualFacing;
 
     if (this.dead) { vx = 0; vz = 0; }
     const sn = Math.sin(this.visualFacing), cs = Math.cos(this.visualFacing);
@@ -2733,6 +3017,7 @@ export class CastActor {
       const p = this._simPrev;
       this.root.position.set(p.x + (this.pos.x - p.x) * ra, this.pos.y, p.z + (this.pos.z - p.z) * ra);
     }
+    if (this._warp || this._wRest) this._rollWarp(dt);
     this.root.rotation.y = this.visualFacing;
     this._foeNow = this.dead || this._mode !== "sim" ? null : this._foe();
     this._separate(dt);
@@ -2761,12 +3046,22 @@ export class CastActor {
     }
     this._mw = false;
     this._footLock(dt);
+    // where his feet stand this frame (ground plane), for a push-off next frame
+    // (only when the world matrices are already fresh: no extra pass)
+    if (this._mw && !this._warp) {
+      const tb = this._toeBones || (this._toeBones = ["Left", "Right"].map((s) => this.bones.get(`mixamorig${s}ToeBase`) || this.bones.get(`mixamorig${s}Foot`)));
+      if (tb[0] && tb[1]) {
+        const tw = this._toeW || (this._toeW = [new THREE.Vector3(), new THREE.Vector3()]);
+        tw[0].setFromMatrixPosition(tb[0].matrixWorld); tw[1].setFromMatrixPosition(tb[1].matrixWorld);
+        this._toeWOK = true;
+      }
+    } else if (!this._warp) this._toeWOK = false;
     if (!this.dead) {
       this._aimLow(dt);
       this._bladeClear(dt);
       this._bladeStop(dt);
       this._contact(dt);
-      this._kitGround();
+      if (!this._roll) this._kitGround(dt);      // (rolling: after the ground lift, below)
     }
     // (the showcase spearman with a shield carries it at his side: his left
     // fist is not on the shaft, or the board rides up over his face)
@@ -2789,10 +3084,39 @@ export class CastActor {
       // ground, a deep lunge or a landing far more. Measure the lowest sole
       // vertex of this very pose and raise the body by exactly that: up fast,
       // down gently, never pulling a jump back to the ground.
-      const need = clamp(-this._soleRawY(), 0, 0.3);
-      this._lift += (need - this._lift) * Math.min(1, dt * (need > this._lift ? 40 : 12));
+      let need = clamp(-this._soleRawY(), 0, 0.3);
+      // IN A ROLL his back, shoulders and head are on the sand, not his
+      // soles: no part of the body goes under it (bodies whose proportions
+      // differ from the X Bot's put a shoulder blade 10 cm into the ground),
+      // and none hangs over it either — the lift follows the lowest point of
+      // the whole body both ways, fast (a gentle way down floated him 10-17 cm
+      // over the sand through the tumble: v69 proof).
+      const rolling = !!(this._roll || (this._ovr && this._ovr.roll));
+      if (rolling) {
+        // (new fight) THE BOARD'S OWN LIFT: what the turn about the forearm
+        // cannot clear is added ON TOP of the body's lift (it was capped at
+        // 5 cm in all, which did nothing once the body itself needed 9 cm: a
+        // scutum rim 2-9 cm in the sand through the tumble). It builds while
+        // the rim would dig, up to ROLL.shieldLiftMax, and lets go slowly so it
+        // does not flicker frame to frame.
+        if (this._shNeed > 0.002) this._shLift = Math.min(ROLL.shieldLiftMax, (this._shLift || 0) + this._shNeed);
+        else this._shLift = (this._shLift || 0) * Math.exp(-dt * 4);
+        const body = -this._bodyRawY();
+        need = Math.max(need, clamp(body + (this._shLift || 0), 0, ROLL.bodyLiftMax));
+      } else this._shLift = 0;
+      this._lift += (need - this._lift) * Math.min(1, dt * (need > this._lift || rolling ? 40 : 12));
     }
     this.model.position.y = this._lift;
+    if (this._warp && !this.dead) this._rollPushOff();
+    // (a rolling man's lift moves every frame: his weapon and board are kept
+    // out of the sand where they are really drawn, after it)
+    if (!this.dead && this._roll) {
+      this._mw = false; this._fresh(); this._kitGround(dt);
+      // (new fight) a rim the forearm turn could not clear THIS frame is lifted this frame, not the
+      // next (the one-frame lag put a scutum's rim 6 cm into the sand as he planted his arms)
+      const ex = Math.min(this._shNeed || 0, ROLL.shieldLiftMax - (this._shLift || 0));
+      if (ex > 0.002) { this._lift += ex; this._shLift = (this._shLift || 0) + ex; this.model.position.y = this._lift; this._mw = false; this._fresh(); }
+    }
 
     // --- what the others read next frame: where his hips really are, and how
     // far in front of him his guard stands ---------------------------------
@@ -3101,7 +3425,7 @@ export class CastActor {
       this._rotWorld(hips, _UP, this._twist);
       for (const [n, k] of TWIST_BACK) { const b = this.bones.get(n); if (b) this._rotWorld(b, _UP, -this._twist * k); }
     }
-    this._lean += ((this._gassed && this._mode === "sim" ? 0.12 : 0) - this._lean) * Math.min(1, dt * 2.5);
+    this._lean += ((this._gassed && this._mode === "sim" && !this._roll ? 0.12 : 0) - this._lean) * Math.min(1, dt * 2.5);
     let did = false;
     if (this._lean > 0.004) {
       const breathe = Math.sin(performance.now() * 0.005) * 0.025 * (this._lean / 0.12);
@@ -3302,7 +3626,9 @@ export class CastActor {
    */
   _spearAim(dt) {
     const k = this.kit.weapon, o = this._ovr;
-    const own = o && (o.kind === "death" || o.kind === "victory" || o.kind === "salute" || (o.kind === "attack" && o.name === "thrust_spear_overhand"));
+    // (a roll carries the spear with the fist it tumbles in: levelled at the
+    // man through a tumble, the wrist would turn the shaft through his body)
+    const own = o && (o.kind === "death" || o.kind === "victory" || o.kind === "salute" || o.roll || (o.kind === "attack" && o.name === "thrust_spear_overhand"));
     const want = this._mode === "sim" && !own ? 1 : 0;
     this._spW = (this._spW || 0) + (want - (this._spW || 0)) * Math.min(1, dt * 9);
     if (this._spW < 0.01) return;
@@ -3608,8 +3934,92 @@ export class CastActor {
    * living man's fist goes under the ground: the wrist turns by the angle
    * that brings the low end back up to the surface.
    */
-  _kitGround() {
-    const k = this.kit.weapon;
+  _kitGround(dt = 0) {
+    this._kitGroundOne(this.kit.weapon);
+    // (while he rolls: the second sword of a two-sword man too, and the board)
+    if (this._roll && this.kit.offhand && this.kit.offhand.tip && this.kit.offhand.hand) this._kitGroundOne(this.kit.offhand);
+    if (this._roll || this._shTw || this._shUp) this._shieldGround(dt);
+    else this._shNeed = 0;
+  }
+
+  /** Lowest point of the board (a fixed sample of its vertices), world y. */
+  _shieldLowY(mesh) {
+    const g = mesh.geometry, pos = g.attributes.position;
+    if (!g.userData.lowSample) {
+      const n = pos.count, step = Math.max(1, Math.floor(n / 96)), s = [];
+      for (let i = 0; i < n; i += step) s.push(i);
+      g.userData.lowSample = s;
+    }
+    mesh.updateWorldMatrix(true, false);
+    let lo = Infinity;
+    for (const i of g.userData.lowSample) {
+      _sc.fromBufferAttribute(pos, i).applyMatrix4(mesh.matrixWorld);
+      if (_sc.y < lo) lo = _sc.y;
+    }
+    return lo;
+  }
+
+  /**
+   * NO BOARD IN THE SAND. A scutum on the forearm of a man tumbling over his
+   * shoulder put its rim up to 21 cm into the ground (v69 proof, murmillo).
+   * The board turns about his forearm — the way a strapped shield gives — to
+   * the angle (searched, then eased) that holds its lowest point highest; what
+   * a turn cannot clear (the elbow itself on the sand) the roll's ground lift
+   * takes (_shNeed). A swing about the elbow was tried first: a metre-long
+   * board reaching both sides of the elbow only traded one rim for the other.
+   */
+  _shieldGround(dt) {
+    const sh = this.kit.shield, fo = sh && sh.arm, ha = this.bones.get("mixamorigLeftHand");
+    this._shNeed = 0;
+    if (!sh || !fo || !ha || !sh.holder.visible) { this._shTw = 0; return; }
+    const mesh = sh.mesh || (sh.mesh = (() => { let m = null; sh.holder.traverse((o) => { if (!m && o.isMesh) m = o; }); return m; })());
+    if (!mesh || !mesh.geometry) { this._shTw = 0; return; }
+    const ua = fo.parent && fo.parent.isBone ? fo.parent : null;
+    const floor = this.root.position.y + 0.02;
+    this._fresh();
+    // the two turns: the upper arm raised (about the horizontal line square to
+    // it: lifts the elbow and all below it), then the board turned about the
+    // forearm (elbow -> wrist line)
+    const apply = (b, a) => {
+      if (ua && Math.abs(b) > 1e-3) {
+        _sd.setFromMatrixPosition(fo.matrixWorld).sub(_sa.setFromMatrixPosition(ua.matrixWorld)).cross(_UP);
+        if (_sd.lengthSq() > 1e-6) rotBoneWorld(ua, _kq.setFromAxisAngle(_sd.normalize(), b));
+      }
+      if (Math.abs(a) > 1e-3) {
+        _sd.setFromMatrixPosition(ha.matrixWorld).sub(_sa.setFromMatrixPosition(fo.matrixWorld));
+        if (_sd.lengthSq() > 1e-6) rotBoneWorld(fo, _kq.setFromAxisAngle(_sd.normalize(), a));
+      }
+    };
+    let wantA = 0, wantB = 0;
+    const y0 = this._shieldLowY(mesh);
+    if (this._roll && y0 < floor) {
+      const qf = _k0.copy(fo.quaternion), qu = _k1.copy(ua ? ua.quaternion : fo.quaternion);
+      let best = y0 + 0.004, bestS = -Infinity;
+      for (let b = 0; b <= (ua ? 1.001 : 0); b += 0.25) {
+        for (let a = -1.4; a <= 1.401; a += 0.35) {
+          if (ua) ua.quaternion.copy(qu);
+          fo.quaternion.copy(qf);
+          (ua || fo).updateMatrixWorld(true);
+          apply(b, a);
+          const y = this._shieldLowY(mesh);
+          // clear of the sand first; then as little turn as does it
+          const s = Math.min(y, floor) - 0.01 * (Math.abs(a) + b);
+          if (y > best - 0.004 && s > bestS) { bestS = s; wantA = a; wantB = b; }
+        }
+      }
+      if (ua) ua.quaternion.copy(qu);
+      fo.quaternion.copy(qf);
+      (ua || fo).updateMatrixWorld(true);
+    }
+    const k = Math.min(1, dt * 30);    // (new fight: 18 lagged the dive by a frame or two: a rim 9 cm in)
+    this._shTw = (this._shTw || 0) + (wantA - (this._shTw || 0)) * k;
+    this._shUp = (this._shUp || 0) + (wantB - (this._shUp || 0)) * k;
+    if (!this._roll && Math.abs(this._shTw) < 0.003 && Math.abs(this._shUp) < 0.003) { this._shTw = 0; this._shUp = 0; }
+    apply(this._shUp, this._shTw);
+    if (this._roll) this._shNeed = Math.max(0, floor - this._shieldLowY(mesh));
+  }
+
+  _kitGroundOne(k) {
     if (!k) return;
     k.holder.updateWorldMatrix(true, false);
     const G = _sa.setFromMatrixPosition(k.holder.matrixWorld);
@@ -3700,7 +4110,7 @@ export class CastActor {
     // (a spearman with a board on that arm lets go of the shaft to cover:
     // the guard raise / hold / jolt bring the shield up, not the spear)
     const covering = !!this.kit.shield && (this._blocking || (o && (o.kind === "raise" || o.kind === "lower" || o.kind === "blockhit" || o.kind === "parry")));
-    const want = (!this.dead && k && g && !covering && !(o && (o.kind === "net" || o.kind === "victory" || o.kind === "salute" || o.kind === "hit" || o.kind === "stagger"))) ? 1 : 0;
+    const want = (!this.dead && k && g && !covering && !(o && (o.roll || o.kind === "net" || o.kind === "victory" || o.kind === "salute" || o.kind === "hit" || o.kind === "stagger"))) ? 1 : 0;
     this._ikW += (want - this._ikW) * Math.min(1, dt * 10);
     if (this._ikW < 0.01 || !k || !g) return;
     const up = this.bones.get("mixamorigLeftArm"), fo = this.bones.get("mixamorigLeftForeArm"), ha = this.bones.get("mixamorigLeftHand");
@@ -3932,8 +4342,10 @@ export class CastActor {
   _footLock(dt) {
     const o = this._ovr;
     let fp = null, t = 0, seq = 0, mixed = false;
-    if (this.dead) {
-      if (this._locks) for (const L of this._locks) { L.on = false; L.w = 0; L.arc = null; }
+    // (dead, or rolling: no foot is held — a tumble has no planted foot, and
+    // a pinned one would drag his legs back to where the roll began)
+    if (this.dead || (o && o.roll)) {
+      if (this._locks) for (const L of this._locks) { L.on = false; L.w = 0; L.arc = null; L.arcPin = false; }
       this._locked = false;
       return;
     }
@@ -4040,8 +4452,15 @@ export class CastActor {
         st.t += dt;
         const u = clamp(st.t / st.dur, 0, 1), e = u * u * (3 - 2 * u);
         tgt.lerpVectors(st.from, ball, e);
-        tgt.y = ball.y;
         lift = st.h * Math.sin(Math.PI * u);
+        // THE FOOT COMES DOWN WHERE IT TOUCHES. Past the top of the step, once
+        // it is back on the sand it stays on that spot: chasing where the clip
+        // has the ball while the body still turns (coming up out of a roll,
+        // ~9 deg a frame) slid it 0.1-0.15 m a frame for the last frames of
+        // the step (v69 critic).
+        if (st.fix) tgt.copy(st.fix);
+        else if (u > 0.5 && ball.y - this.root.position.y + lift < 0.04) st.fix = tgt.clone();
+        tgt.y = ball.y;
         yawFix = st.yaw * (1 - e);
         done = u >= 1;
       }
@@ -4081,7 +4500,7 @@ export class CastActor {
       L.foot.quaternion.slerp(_k3, L.w);
       L.foot.updateMatrixWorld(true);
       if (done) {
-        if (L.arcPin && L.on) { L.p.copy(ball); L.yaw = vf; }
+        if (L.arcPin && L.on) { L.p.copy(L.arc.fix || ball); L.yaw = vf; }
         else { L.w = 0; L.on = L.on && false; }
         L.arc = null;
       }
@@ -4291,7 +4710,7 @@ export class CastActor {
       playing: this.currentName, override: o ? { kind: o.kind, name: o.name, parts: o.parts, t: +o.slot.U.time.toFixed(3), rate: +o.slot.U.timeScale.toFixed(2) } : null,
       weights: w, lift: +this._lift.toFixed(3), standLift: +this._standLift.toFixed(3),
       sep: [+this._sepX.toFixed(3), +this._sepZ.toFixed(3)], held: !!(o && o.held), guardDepth: +this._guardDepth.toFixed(2),
-      lastAttack: this._lastAttack, locoRate: this._locoPlay ? +this._locoPlay.toFixed(3) : 0, legs,
+      lastAttack: this._lastAttack, lastRoll: this._lastRoll, rolling: this._roll ? +this._roll.off.toFixed(3) : null, warp: this._warp ? { off: +this._warp.off.toFixed(3), landed: this._warp.landed, pin: !!this._warp.pin, hold: !!this._warp.hold } : null, locoRate: this._locoPlay ? +this._locoPlay.toFixed(3) : 0, legs,
       kit: {
         weapon: this.kit.weapon && this.kit.weapon.id, weaponPiece: this.kit.weapon && this.kit.weapon.piece,
         shield: this.kit.shield && this.kit.shield.id, shieldPiece: this.kit.shield && this.kit.shield.piece, blazon: this.kit.shield && this.kit.shield.blazon,

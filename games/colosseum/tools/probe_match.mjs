@@ -195,6 +195,38 @@ const b = runMatch(first, { seed: 99 });
 ok(JSON.stringify(a.m.result) === JSON.stringify(b.m.result), "the same seed produces the same bout result");
 console.log(`  seed 99 -> won=${a.m.result.playerWon} purse=${a.m.result.purse} in ${a.m.result.duration}s`);
 
+// --- mercy where it applies, and the forfeit (new fight, 2026-12-01: additions) ---------------
+console.log("\n-- mercy: where it applies; a forfeit earns none --");
+{
+  const byId = (id) => LADDER.find((d) => d.id === id);
+  const mk = (id, mercy) => new Match({ def: byId(id), inventory: new Inventory(), seed: 5, mercy, difficulty: "normal" });
+  ok(mk("v1", 3).mercy === 3 && mk("t1", 3).mercy === 0 && mk("pit", 3).mercy === 0 && mk("j1", 3).mercy === 0,
+    "mercy reaches a ladder bout, and is ignored in the training bout, the Pit (endless) and the joust");
+  const m3 = mk("v1", 3).start(), m0 = mk("v1", 0).start();
+  const foe = (m) => m.combat.fighters.find((f) => f.team !== 0);
+  ok(foe(m3).maxHp < foe(m0).maxHp && (foe(m3)._dmgOut || 1) < (foe(m0)._dmgOut || 1), `mercy 3 weakens the man (hp ${foe(m0).maxHp} -> ${foe(m3).maxHp}, damage x${(foe(m3)._dmgOut || 1).toFixed(2)})`);
+  const tr3 = mk("t1", 3).start(), tr0 = mk("t1", 0).start();
+  ok(foe(tr3).maxHp === foe(tr0).maxHp, "the tutor is not weakened by a save's mercy");
+  // a forfeit: the same verdict path as a loss, but the card's mercy does not rise
+  const inv = new Inventory();
+  const fm = new Match({ def: byId("v1"), inventory: inv, seed: 3 }).start();
+  for (let i = 0; i < 60 * 12 && fm.state !== STATE.FIGHT; i++) fm.update(1 / 60, {});
+  ok(fm.forfeit() === true, "the forfeit is taken");
+  for (let i = 0; i < 60 * 20 && fm.state !== STATE.DONE; i++) fm.update(1 / 60, {});
+  ok(fm.result && fm.result.playerWon === false && inv.mercyFor("v1") === 0, `a forfeit is a loss that does not make the next try easier (mercy ${inv.mercyFor("v1")})`);
+  const lm = new Match({ def: byId("t1"), inventory: inv, seed: 4 }).start();
+  for (let i = 0; i < 60 * 12 && lm.state !== STATE.FIGHT; i++) lm.update(1 / 60, {});
+  lm._decide(false);
+  for (let i = 0; i < 60 * 20 && lm.state !== STATE.DONE; i++) lm.update(1 / 60, {});
+  ok(inv.mercyFor("t1") === 0, "a lost training bout earns no mercy");
+  // and an ordinary loss still does (the mercy itself is unchanged)
+  const nm = new Match({ def: byId("v1"), inventory: inv, seed: 6 }).start();
+  for (let i = 0; i < 60 * 12 && nm.state !== STATE.FIGHT; i++) nm.update(1 / 60, {});
+  nm._decide(false);
+  for (let i = 0; i < 60 * 20 && nm.state !== STATE.DONE; i++) nm.update(1 / 60, {});
+  ok(inv.mercyFor("v1") === 1, `an ordinary loss still raises the card's mercy (${inv.mercyFor("v1")})`);
+}
+
 console.log(`\n-- verdict --\n  ${checks} checks, ${fails} failed`);
 if (fails) { console.log("  MATCH PROBE: FAIL"); process.exit(1); }
 console.log("  MATCH PROBE: PASS");

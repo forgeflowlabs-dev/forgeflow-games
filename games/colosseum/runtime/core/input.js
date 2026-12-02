@@ -540,7 +540,7 @@ export class Input {
       net: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="4"><circle cx="32" cy="32" r="24"/><path d="M8 32h48M32 8v48M15 15l34 34M49 15L15 49"/></svg>',
       target: '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="5"><circle cx="32" cy="32" r="18"/><path d="M32 2v14M32 48v14M2 32h14M48 32h14"/></svg>',
     };
-    const LABEL = { attack: "ATTACK", guard: "GUARD", step: "STEP", kick: "KICK", net: "NET", target: "TARGET" };
+    const LABEL = { attack: "ATTACK", guard: "GUARD", step: "ROLL", kick: "KICK", net: "NET", target: "TARGET" };
     this._tb = {};
     for (const k of ["attack", "guard", "step", "kick", "net", "target"]) {
       const el = document.createElement("div");

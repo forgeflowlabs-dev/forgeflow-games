@@ -96,3 +96,10 @@ Code the view side to these names with optional reads, so it works before and af
 - New fight, view side: `assets/cast/clips/roll_fwd.glb` for every dodge (the man turns to face his travel, rolls, comes up facing his opponent); the step clips are no longer used for the dodge. HUD / menu / tutorial words: "roll".
 - Opening shot: entry and salute frame both sides, centred, above the intro card; smooth travel to the fight camera.
 - The live hotfix (v69) is the reference implementation; port from its `notes_for_porting`.
+
+# NEW-FIGHT LANE (2026-12-01): THE ROLL, BUILT
+- `dodge` { id, step: 'side'|'back'|'in', dist, duration, roll: true, s0, s1 } for a man (a beast's leap keeps { roll: false }). The sim moves him over `duration` (data/weapons.js ROLL.duration, 0.62 s) on the roll clip's own ground travel from clip time s0 (0.10, the push-off) to s1 (1.00, he is up): `rollPlan(dist)` / `rollAt(plan, u)`; the view builds the same plan for its own body (hips scale) and plays roll_fwd over [s0, s1] in `duration`. He cannot act until the roll ends.
+- Distances unchanged (1.9 side / 1.6 back / 1.4 in x the loadout factor), capped at ROLL.maxDist 2.6 m. Untouchable ROLL.iframes 0.25 s from the start; the read rule (a roll begun in the last DUEL.stepReadWindow of a thrust / heavy / kick / any blow of the giant) and the giant's back-only rule are unchanged. `combat.js dodgeAhead(f, T)` predicts a rolling man's position (the brain's abort and gap reads use it).
+- A delayed follow-up after a kick (swing_hold) extends the kicked man's no-parry / no-guard time by the hold, so the cut after a kick can never be parried.
+- Mercy: `Match` ignores it for the training bout, endless bouts and the joust (`mercyApplies(def)`); `match.forfeit()` decides a loss that settles with `mercy: false` (no step for a forfeit).
+- Save settings (additions): `settings.difficulty` absent = 'easy' (Tiro - forgiving, the default); `settings.markers` absent = on ("Blow markers" row; `bout.markers` gates the ground fans).

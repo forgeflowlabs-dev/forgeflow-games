@@ -109,8 +109,12 @@ export class Inventory {
   /** Mercy steps owed on this card (0..3). */
   mercyFor(matchId) { return Math.min(3, Math.max(0, (this.mercy && this.mercy[matchId]) | 0)); }
 
-  /** The difficulty the player chose in Settings: "easy" (Tiro) or "normal" (Gladiator, the default). */
-  difficulty() { return this.settings && this.settings.difficulty === "easy" ? "easy" : "normal"; }
+  /** The difficulty the player chose in Settings: "easy" (Tiro - forgiving, THE DEFAULT since the
+   *  new fight: a save with no stored choice, new or old, gets it) or "normal" (Gladiator - harder). */
+  difficulty() { return this.settings && this.settings.difficulty === "normal" ? "normal" : "easy"; }
+
+  /** Settings "Blow markers" (new fight): the ground fans under hostile blows. Absent = on. */
+  blowMarkers() { return !(this.settings && this.settings.markers === false); }
 
   /** Attribute modifiers for the combat layer, after fatigue. */
   mods() { return modifiers(this.attrs.effectiveAll()); }
@@ -303,7 +307,7 @@ export class Inventory {
    * @param {object} r { won, kills, flawless, crowdFavour 0..1, matchId, bonus }
    */
   settle({ won = false, kills = 0, flawless = false, crowdFavour = 0.5, matchId = null, bonus = 0,
-           damageDealt = 0, damageTaken = 0, blocks = 0 } = {}) {
+           damageDealt = 0, damageTaken = 0, blocks = 0, mercy = true } = {}) {
     // GEAR WEARS. Smithy.wearFromMatch existed, was correct, and had no caller
     // outside blacksmith.js — so nothing ever degraded, every item stayed
     // pristine forever, and the repair economy that is supposed to make the
@@ -334,8 +338,9 @@ export class Inventory {
       if (won) r.w++; else r.l++;
       // mercy: a loss to this card adds a step (to 3), a win clears it
       if (!this.mercy) this.mercy = {};
+      // (new-fight lane: not for a forfeit, nor a card mercy does not apply to - Match passes mercy:false)
       if (won) delete this.mercy[matchId];
-      else this.mercy[matchId] = Math.min(3, (this.mercy[matchId] | 0) + 1);
+      else if (mercy) this.mercy[matchId] = Math.min(3, (this.mercy[matchId] | 0) + 1);
     }
 
     // A bout is exhausting, and it refreshes the training slots before the next.

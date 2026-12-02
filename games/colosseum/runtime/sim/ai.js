@@ -13,7 +13,7 @@
 //
 // Same determinism contract as combat.js: no THREE, no DOM, no wall clock.
 
-import { PHASE, FEEL } from "./combat.js";
+import { PHASE, FEEL, dodgeAhead } from "./combat.js";
 import { DUEL } from "../data/weapons.js";
 import { DIR, MEASURE, MOVE_CLASSES, moveStamina, moveTiming, resolveMove, strikeRange, lungeCap, restDistance, hafted } from "../data/weapons.js";
 import { clamp, mulberry32, angleDelta } from "../core/util.js";
@@ -1393,9 +1393,7 @@ export class Brain {
     const s = this.self;
     let px = t.x, pz = t.z;
     if (t.phase === PHASE.DODGE && t._dodgeLeft !== undefined) {
-      const sp = Math.hypot(t._dodgeVX || 0, t._dodgeVZ || 0) || 1;
-      const k = Math.min(t._dodgeLeft, sp * T) / sp;
-      px += (t._dodgeVX || 0) * k; pz += (t._dodgeVZ || 0) * k;
+      const [ax, az] = dodgeAhead(t, T); px += ax; pz += az;      // (the roll on its own curve)
     } else { px += (t.vx || 0) * T; pz += (t.vz || 0) * T; }
     return Math.hypot(px - s.x, pz - s.z);
   }

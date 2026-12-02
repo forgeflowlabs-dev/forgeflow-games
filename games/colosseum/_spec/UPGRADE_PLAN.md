@@ -43,12 +43,28 @@ example".
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
 ## STATE — 2026-12-01 (read this first; the table below is the history)
+**HARD STOP (owner, 2026-12-01): "your work must be PAUSED when we hit 90% weekly limit".** Weekly
+all-models usage was 81% when he said it. A 15-minute in-session watchdog (cron 4e9d3eba) stops every
+workflow at 89%. Budget plan for the remaining points: (1) finish and deploy the live hotfix (roll on
+SPACE, opening shot); (2) let the new-fight integrator finish; (3) the critic / fix-up stages only if
+usage is still at or under 84% when the integrator returns - otherwise the lead looks himself and puts
+the build on the preview slug; (4) at 89%: stop, checkpoint, write what is half-done here, tell him.
 **Owner, 2026-12-01 (after asking for proof or termination, then looking):** "i see you definitely DID
 fix the animations and characters. continue then - also make sure to upgrade the ui, menu, all design,
 etc." and "in the ARMORY the character is still SEVERELY deformed. make sure you review all menus, all
 character improvement screens, smith, training, EVERYTHING". Cause of the second: the showcase fighter
 outside bouts (title, ludus, armoury/smith/training) was still the OLD cast (before-picture:
 deliverables/colosseum-proof/armoury_BEFORE_live_v67.jpg).
+**LIVE: v69** (commit `e4d7ccaa7`, deployed 2026-12-01, 6 files) = v68 + the owner's two fixes, view only:
+SPACE is a real roll (`roll_fwd`, drawn along the clip's own travel so the feet do not skid) and the
+opening shot shows both sides entering, centred above the intro card, then glides to the fight camera.
+Old rules untouched. Verified on the live URL: index serves `boot.js?v=69`, live cast.js / bout.js equal the
+tested copy (md5), cold boot no exceptions, first-bout opening photographed (both men on screen above the
+card), v1 with the rig bot to VICTORIA with no exceptions. Not re-timed on Intel (machine busy; view-only
+change). Open: men small in the first ~1.5 s (wide establishing shot); phone joust rider behind the HUD
+for ~0.1 s; a whip turn at the start of a back roll; scutum edge dips 8 cm for a few frames. Result file
+`_spec/lane_results/hotfix_roll_entry_camera_2026-12-01.json` (has `notes_for_porting`).
+(v68 below is what v69 was built on.)
 **LIVE: v68** (commit `182e6d3f1`, deployed 2026-12-01 from a clean export of that commit, 73 files).
 What v68 adds to v67: the new interface on EVERY screen (title, ludus hub, bout card, settings, credits,
 pause, intro card, duel / group / hunt HUD, result screens, armoury, blacksmith, training ground) on one
@@ -158,12 +174,36 @@ camera at start isnt centered to watch both players enter the arena - these 2 th
  fight's and must not be overwritten), deploys as v69, then PORTS both fixes into the new fight at
  integration (the result's `notes_for_porting`).
 
-IN FLIGHT: workflow `colosseum-ship-pass` (two opus agents in parallel): RULES half in the scratch copy
-`_work/sim_r4/colosseum`; SCREEN half in the shared tree (round-4 events swing_hold / kick_whiff /
-levelled jab / beatenAside / abort, unparryable cues, difficulty row, mercy lines, tutor lessons, the
-riposte blade, a phone pass). THEN (lead): copy the rules half's `changed_files` in -> probes -> real-play
-look -> an independent owner's-eyes critic -> clean export -> PREVIEW deploy to a separate slug (the live
-game stays v68) -> link to the owner -> live when he is happy or the critic says ship.
+SHIP PASS RESULT (2026-12-01; `_spec/lane_results/ship_pass_2026-12-01.json`, `ship_log.md`,
+`ship_final_gate.txt`). RULES half: all seven probes pass (combat 104/104); parry-and-wait collapsed
+(fanparry 85-98% -> 0-17%; the kick lands on a man who waits and he cannot parry the cut after it); the
+net man is not free (walk-in 10-14%, masher 0-1%); group bouts winnable for the skilled reference (p2 55,
+p3 47, c3 93, l1 27 - by card changes: one attacker at a time, fewer / weaker waves, c3 three against
+three); armour floor x0.60; heavy x1.40, riposte x1.15; difficulty + mercy built (easy: enemy decisions one
+rank lower, enemy damage x0.60, player x1.40, wind-ups x1.15; each mercy step enemy hp x0.85, damage
+x0.88). STILL OVER THE BARS ON 'normal': beginner gregarius 28-29% (bar 35) and veteranus 0% (bar 12) -
+but mercy 3 gives veteranus 47-48% and 'easy' passes every bar (92/88/54/38); some defence-plus-step
+scripts still take a champion bout on the clock (up to 39 of 200); 21 bouts with a 10-s quiet stretch;
+champion / legend referee endings 12-13.5%; veteranus median 103 s; c2 18%, p4 19% (set B).
+SCREEN half: swing_hold (fan and clip hold with the sim; clip on the damage pose within one frame on 49
+blows), tempo, levelled jab, kick_whiff, abort, net cast in a duel, unparryable violet fan + hints,
+difficulty row, mercy lines, tutorLesson calls, riposte blade 0.40 -> 0.18 m, a phone pass, camera numbers
+unchanged. It turned the GROUND FANS back on for hostile blows (lighter; they had been off with the new
+cast since 11-30) because the parry lesson and the unparryable cue need them.
+LEAD, after both: copied the rules half's files into the shared tree (kept the screen half's
+`runtime/sim/inventory.js`, which holds the two new save fields); all seven probes pass there; cold boot
+and bot play on t1, v1, g4, m1, p2, c3, t3: no exceptions. Snapshot `wip/colosseum-upgrade` b7c15fed5.
+DECISIONS: (1) the DEFAULT difficulty is the forgiving one ("Tiro - forgiving" = 'easy'; "Gladiator -
+harder" = 'normal') - the owner is an ordinary player; (2) ground fans stay, subtle, with a settings
+toggle "Blow markers"; (3) SPACE is a roll in the new fight too (owner), the sim's dodge following the
+clip's own ground travel so it does not skid; (4) the opening shot is ported from the hotfix.
+
+IN FLIGHT: workflow `colosseum-new-fight-integration` (integrate -> owner's-eyes critic who also plays the
+first ten minutes with human-like input -> fix-up), one writer in the shared tree: seam checks in real
+play, the roll, the opening shot, the two defaults, final ruler numbers for both profiles, proof under
+`tools/rig/shots/new_fight/`. AND the live hotfix lane (above; critic said ship with listed flaws -
+roll skid, a lens pop, a joust swoop, soot dots - fix-up running). THEN (lead): v69 hotfix to live;
+new fight -> look -> clean export -> quiet-Intel timing -> PREVIEW slug -> owner -> live.
 
 Known and open after the interface + showcase lanes (their critics' findings, not yet fixed):
 player and the retiarius opponent share one face / body; a shoulder guard is fused into the player's

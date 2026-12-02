@@ -73,7 +73,8 @@ const DUELIST_BAND = { t1: [95, 100], tiro: [85, 100], gregarius: [70, 100], vet
 const NOVICE_BAND = { t1: [95, 100], tiro: [40, 100], gregarius: [25, 40], veteranus: [10, 25] };
 const PROBES = ["combat", "match", "joust", "attributes", "inventory", "blacksmith", "duel"];
 // SHIP PASS (2026-12-01): the beginner under the two safety nets (S3a), on the whole ladder
-const SHIP_FAMILIES = ["novice@m3", "novice@easy", "novice@easy+m3"];
+// (new-fight lane: + the skilled reference on the default difficulty, 'easy')
+const SHIP_FAMILIES = ["novice@m3", "novice@easy", "novice@easy+m3", "duelist@easy"];
 const CHUNK = 25;
 const SET_B = 100;   // set B seeds start after this
 
@@ -147,7 +148,8 @@ if (!isMainThread) {
     await new Promise((resolve, reject) => {
       let next = 0, done = 0;
       // the machine is shared (round 4 brief): never more than 8 worker threads
-      const n = Math.max(1, Math.min(os.cpus().length - 1, 8, +arg("workers", 8), tasks.length));
+      // (new-fight lane: the lead allows up to 12)
+      const n = Math.max(1, Math.min(os.cpus().length - 1, 12, +arg("workers", 8), tasks.length));
       const feed = (w) => { if (next < tasks.length) { const i = next++; w.postMessage({ ...tasks[i], i }); } else w.terminate(); };
       for (let i = 0; i < n; i++) {
         const w = new Worker(fileURLToPath(import.meta.url), { workerData: { root } });
@@ -687,7 +689,7 @@ if (!isMainThread) {
     // tables of the new families
     out.push(`-- wins of ${C.seeds * setNames.length} (both sets) on every bout`);
     out.push("              " + L.map((d) => d.id.padStart(5)).join(""));
-    for (const p of ["duelist", "novice", "novice@m3", "novice@easy", "novice@easy+m3"]) out.push(`  ${p.padEnd(14)}` + L.map((d) => String(W(recs(`${p}|${d.id}`))).padStart(5)).join(""));
+    for (const p of ["duelist", "duelist@easy", "novice", "novice@m3", "novice@easy", "novice@easy+m3"]) out.push(`  ${p.padEnd(14)}` + L.map((d) => String(W(recs(`${p}|${d.id}`))).padStart(5)).join(""));
     // ---- A ----
     {
       const parts = []; let ok = true;
@@ -805,6 +807,24 @@ if (!isMainThread) {
       const bl = BEASTS.map((b) => `${b} ${W(C.beasts[b] || [])}/${(C.beasts[b] || []).length}`).join(", ");
       parts.push(`beasts (Brain-driven kitted man): ${bl}; as the personas meet them: ` + BEASTS.map((b) => `${b} duelist ${W(recs(`duelist|${b}`))} novice ${W(recs(`novice|${b}`))}`).join(", "));
       put("G", null, parts.join("\n        "));
+    }
+    // ---- DEF (new-fight lane, 2026-12-01): THE DEFAULT PROFILE. The default difficulty is now 'easy'
+    // (Tiro - forgiving): a player with no stored choice gets it. The lead's bars for it: the beginner
+    // t1 >= 95, tiro >= 80, gregarius >= 60, veteranus >= 35, primus >= 20; at mercy 3 no bout under 8%;
+    // the skilled reference >= 20% on every bout (jousts out, the Pit judged in B). On BOTH sets.
+    {
+      let ok = true; const parts = [];
+      for (const s of setNames) {
+        const r = byRank("novice@easy", s); const bars = { t1: 95, tiro: 80, gregarius: 60, veteranus: 35, primus: 20 };
+        for (const k of Object.keys(bars)) if (!(r[k] >= bars[k])) ok = false;
+        parts.push(`beginner easy set ${s}: ` + Object.keys(bars).map((k) => `${k} ${f0(r[k])}${r[k] >= bars[k] ? "" : "!"}`).join(" ") + ` (champion ${f0(r.champion)} legend ${f0(r.legend)})`);
+      }
+      const low = []; for (const s of setNames) for (const b of judged) { if (b === "pit") continue; const v = pct(recs(`novice@easy+m3|${b}`, s)); if (!(v >= 8)) { ok = false; low.push(`${s}:${b} ${f0(v)}%`); } }
+      parts.push(`beginner easy at mercy 3, every bout >= 8%: ${low.length ? "under: " + low.join(", ") : "met"}`);
+      const lowD = []; for (const s of setNames) for (const b of judged) { if (b === "pit") continue; const v = pct(recs(`duelist@easy|${b}`, s)); if (!(v >= 20)) { ok = false; lowD.push(`${s}:${b} ${f0(v)}%`); } }
+      for (const s of setNames) { const r = byRank("duelist@easy", s); parts.push(`skilled reference easy set ${s}: t1 ${f0(r.t1)} ` + RANKS.map((k) => `${k} ${f0(r[k])}`).join(" ")); }
+      parts.push(`skilled reference easy, every bout >= 20%: ${lowD.length ? "under: " + lowD.join(", ") : "met"}`);
+      put("DEF", ok, "THE DEFAULT PROFILE ('easy'): " + parts.join("; "));
     }
     out.push("");
     const bad = rows.filter((r) => r.ok === false).map((r) => r.id);

@@ -14,7 +14,7 @@
 import {
   WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier,
   MEASURE, FOOTWORK, STAMINA, resolveMove, strikeRange, lungeCap, lungeCurve,
-  DUEL, MOVE_CLASSES, moveTiming, moveStamina, hafted, ARMATURAE,
+  DUEL, MOVE_CLASSES, moveTiming, moveStamina, hafted, ARMATURAE, ROLL, rollPlanFor, rollAt,
 } from "../data/weapons.js";
 import { clamp, mulberry32, angleDelta, ellipseNorm, clampToEllipse } from "../core/util.js";
 import { ARENA } from "../data/arena_spec.js";
@@ -81,10 +81,10 @@ export const FEEL = {
   clashStamina: 6,
   clashCooldown: 1.2,   // a pair that just bound resolves its next exchange
   dodgeIFrames: 0.28,
-  // The quick-step lasts FOOTWORK.stepDuration (0.36 s; the roll was 0.42).
-  // Kept under this name because the view reads it to time the step clip.
+  // A man's dodge is THE ROLL (owner, 2026-12-01; data/weapons.js ROLL): ROLL.duration (0.62 s;
+  // the quick-step was 0.36). Kept under this name because the view reads it to time the clip.
   // A beast's sidestep keeps the older 3.6 m / 0.42 s leap (W13 owns beasts).
-  dodgeDuration: FOOTWORK.stepDuration,
+  dodgeDuration: ROLL.duration,
   beastDodgeDuration: 0.42,
   beastDodgeDistance: 3.6,
   // The quick-step's price (W05, spec 4.5): 18, and 26 for a second step
@@ -173,6 +173,21 @@ let _uid = 1;
 /**
  * A combatant. Pure data plus behaviour — no rendering.
  */
+/**
+ * Where a man in a dodge will have got to in T s (x, z offsets from where he is): the roll on its
+ * own curve (front-loaded: the dive covers most of it), a beast's leap at its steady speed.
+ */
+export function dodgeAhead(f, T) {
+  if (f.phase !== PHASE.DODGE || f._dodgeLeft === undefined) return [0, 0];
+  if (f._roll) {
+    const D = FEEL.dodgeDuration;
+    const d = Math.min(f._dodgeLeft, f._rollDist * Math.max(0, rollAt(f._roll, Math.min(1, (f.phaseT + T) / D)) - rollAt(f._roll, f.phaseT / D)));
+    return [f._dodgeDX * d, f._dodgeDZ * d];
+  }
+  const sp = Math.hypot(f._dodgeVX || 0, f._dodgeVZ || 0) || 1, k = Math.min(f._dodgeLeft, sp * T) / sp;
+  return [(f._dodgeVX || 0) * k, (f._dodgeVZ || 0) * k];
+}
+
 export class Fighter {
   constructor({
     id = null, name = "fighter", team = 0,
@@ -612,6 +627,13 @@ export class Combat {
         if (f._delayT > 0 && !f._delayShown && f.phaseT >= (this._windup(f)) * DUEL.holdAt) {
           f._delayShown = true;
           this.emit("swing_hold", { id: f.id, extra: +f._delayT.toFixed(3), at: +f.phaseT.toFixed(3), windupT: +this._windup(f).toFixed(3) });
+          // (new-fight lane) the cut after his kick may be a delayed one: the man the kick caught
+          // stays unable to parry (or to guard, if it opened him) until THAT blow has struck
+          const kt = f._kickFollow && f._kickFollow.seq === f.swingSeq ? this.get(f._kickFollow.id) : null;
+          if (kt && kt.alive) {
+            if ((kt._noParryT || 0) > 0) kt._noParryT += f._delayT;
+            if ((kt._noGuardT || 0) > 0) kt._noGuardT += f._delayT;
+          }
         }
         if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; }
         break;
@@ -648,7 +670,7 @@ export class Combat {
         if (f.phaseT >= f.staggerT) { f.phase = PHASE.IDLE; f.phaseT = 0; f.react = null; }
         break;
       case PHASE.DODGE:
-        if (f.phaseT >= (f.isBeast ? FEEL.beastDodgeDuration : FEEL.dodgeDuration)) { f.phase = PHASE.IDLE; f.phaseT = 0; }
+        if (f.phaseT >= (f.isBeast ? FEEL.beastDodgeDuration : FEEL.dodgeDuration)) { f.phase = PHASE.IDLE; f.phaseT = 0; f._roll = null; }
         break;
       default: break;
     }
@@ -690,8 +712,7 @@ export class Combat {
         const T = Math.max(0, this._windup(f) - f.phaseT);
         let px = lt.x, pz = lt.z;
         if (lt.phase === PHASE.DODGE && lt._dodgeLeft !== undefined) {
-          const sp = Math.hypot(lt._dodgeVX || 0, lt._dodgeVZ || 0) || 1, k = Math.min(lt._dodgeLeft, sp * T) / sp;
-          px += (lt._dodgeVX || 0) * k; pz += (lt._dodgeVZ || 0) * k;
+          const [ax, az] = dodgeAhead(lt, T); px += ax; pz += az;
         } else { px += (lt.vx || 0) * T; pz += (lt.vz || 0) * T; }
         beyondAtImpact = +(Math.hypot(px - f.x, pz - f.z) - f._strike - Math.max(0, f._lungeCap - f._lungeDone)).toFixed(3);
       }
@@ -774,7 +795,8 @@ export class Combat {
     if (cmd.dodge && f.canAct() && !f.committed() && f.stamina >= stepCost && !(f._flinchT > 0)) {
       f.phase = PHASE.DODGE; f.phaseT = 0;
       this._endChain(f);
-      f.iframes = f.isBeast ? FEEL.dodgeIFrames : DUEL.stepIFrames;
+      // (the roll: ROLL.iframes over the dive, the step's 0.12 s scaled with its length)
+      f.iframes = f.isBeast ? FEEL.dodgeIFrames : ROLL.iframes;
       f._lastDodgeT = this.time;      // beasts honour the whole sidestep
       if (!f.isBeast) f._lastStepT = this.time;
       this._spend(f, stepCost);
@@ -801,19 +823,25 @@ export class Combat {
         const base = c >= 0
           ? FOOTWORK.stepSide + (FOOTWORK.stepIn - FOOTWORK.stepSide) * c
           : FOOTWORK.stepSide + (FOOTWORK.stepBack - FOOTWORK.stepSide) * -c;
-        stepDist = base * (f.mob.dodgeDistance / FOOTWORK.stepSide);
+        // THE ROLL: never longer than ROLL.maxDist (about 1.2 x the clip's own travel)
+        stepDist = Math.min(ROLL.maxDist, base * (f.mob.dodgeDistance / FOOTWORK.stepSide));
         stepT = FEEL.dodgeDuration;
         kind = c > 0.5 ? "in" : c < -0.5 ? "back" : "side";
       }
+      // (the mean velocity; a man's roll moves on its own curve: f._roll, the movement block)
       f._dodgeVX = (dx / len) * (stepDist / stepT);
       f._dodgeVZ = (dz / len) * (stepDist / stepT);
+      f._dodgeDX = dx / len; f._dodgeDZ = dz / len;
+      f._roll = f.isBeast ? null : rollPlanFor(stepDist);
+      f._rollDist = stepDist;
       // The ground still to cover: the step ends ON its distance, whatever
       // the tick size (0.36 s is not a whole number of 60 Hz ticks, and at
       // constant velocity the last tick overshot by 2%).
       f._dodgeLeft = stepDist;
       // `step`, `dist` and `duration` let the view pick and time the step clip.
       f._lastStepKind = kind;
-      this.emit("dodge", { id: f.id, step: kind, dist: +stepDist.toFixed(3), duration: stepT });
+      // (roll: the view plays roll_fwd from ROLL.s0 to ROLL.s1 over `duration`, on the same plan)
+      this.emit("dodge", { id: f.id, step: kind, dist: +stepDist.toFixed(3), duration: stepT, roll: !f.isBeast, s0: ROLL.s0, s1: ROLL.s1 });
     }
 
     // REFUSED-ACTION FEEDBACK. A press the stamina gate swallows must not be
@@ -960,12 +988,20 @@ export class Combat {
         const tg = this.get(kickLanded);
         if (tg && tg.alive && (tg._noParryT || 0) > 0) tg._noParryT = Math.max(tg._noParryT, this._windup(f) + this._active(f) + 0.05);
       }
+      f._kickFollow = kickOpened || kickLanded ? { id: kickOpened || kickLanded, seq: f.swingSeq } : null;
       this._emitSwing(f, false);
     }
 
     // --- movement --------------------------------------------------------
     let vx = 0, vz = 0;
-    if (f.phase === PHASE.DODGE) {
+    if (f.phase === PHASE.DODGE && f._roll) {
+      // THE ROLL: this tick covers the plan's share between phaseT and phaseT + dt (the clip's own
+      // ground speed); it ends exactly on its distance
+      const D = FEEL.dodgeDuration, a = rollAt(f._roll, f.phaseT / D), b = rollAt(f._roll, Math.min(1, (f.phaseT + dt) / D));
+      const step = Math.max(0, b - a) * f._rollDist;
+      if (dt > 0) { vx = f._dodgeDX * step / dt; vz = f._dodgeDZ * step / dt; }
+      f._dodgeLeft = f._rollDist * (1 - b);
+    } else if (f.phase === PHASE.DODGE) {
       const sp = Math.hypot(f._dodgeVX, f._dodgeVZ);
       const k = sp > 1e-6 && dt > 0 ? Math.min(1, (f._dodgeLeft ?? Infinity) / (sp * dt)) : 0;
       vx = f._dodgeVX * k; vz = f._dodgeVZ * k;

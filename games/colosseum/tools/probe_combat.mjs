@@ -9,6 +9,7 @@ import { Brain, BEAST_PROFILES, SKILL, RANK, RHYTHM } from "../runtime/sim/ai.js
 import {
   ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight,
   MEASURE, FOOTWORK, STAMINA, MOVE_CLASSES, movesOf, moveTiming, resolveMove, strikeRange, lungeCap, threatRange, restDistance, DUEL,
+  ROLL, rollPlanFor, rollAt,
 } from "../runtime/data/weapons.js";
 
 let checks = 0, fails = 0;
@@ -625,11 +626,13 @@ console.log("\n-- the quick-step (spec 4.2) --");
     let ev = null, top = 0, ticks = 0;
     c.onEvent = (e) => { if (e.type === "dodge") ev = e; };
     const st0 = f.stamina;
+    // (the roll: the ground covered on every tick, to hold against the clip's own travel)
+    const path = [0];
     c.command(f, { dodge: true, moveX: move ? move[0] : 0, moveZ: move ? move[1] : 0, face: 0 });
-    c.update(DT);
+    c.update(DT); path.push(Math.hypot(f.x, f.z));
     c.command(f, { face: 0 });
-    while (f.phase === PHASE.DODGE && ticks < 120) { top = Math.max(top, f.speed); ticks++; c.update(DT); }
-    return { d: Math.hypot(f.x, f.z), x: f.x, z: f.z, t: ticks * DT, top, ev, cost: st0 - f.stamina + 0, f };
+    while (f.phase === PHASE.DODGE && ticks < 120) { top = Math.max(top, f.speed); ticks++; c.update(DT); path.push(Math.hypot(f.x, f.z)); }
+    return { d: Math.hypot(f.x, f.z), x: f.x, z: f.z, t: ticks * DT, top, ev, cost: st0 - f.stamina + 0, f, path };
   };
   const k = mobility({ weapon: "gladius", shield: "none", armour: [] }).dodgeDistance / FOOTWORK.stepSide;   // this loadout's factor
   const side = stepOf({ move: [1, 0] }), left = stepOf({ move: [-1, 0] }), back = stepOf({ move: [0, -1] }), inn = stepOf({ move: [0, 1] }), neutral = stepOf({ move: null });
@@ -639,15 +642,37 @@ console.log("\n-- the quick-step (spec 4.2) --");
   const near = (x, y) => Math.abs(x - y) < 0.03;
   ok(near(side.d, FOOTWORK.stepSide * k) && near(left.d, FOOTWORK.stepSide * k) && near(back.d, FOOTWORK.stepBack * k) && near(inn.d, FOOTWORK.stepIn * k),
     "the quick-step covers 1.9 m to the side, 1.6 m back and 1.4 m in, times the loadout's factor");
-  ok(Math.abs(FOOTWORK.stepSide - 1.9) < 1e-9 && Math.abs(FOOTWORK.stepBack - 1.6) < 1e-9 && Math.abs(FOOTWORK.stepIn - 1.4) < 1e-9 && Math.abs(FOOTWORK.stepDuration - 0.36) < 1e-9,
-    "the step table is the spec's (1.9 / 1.6 / 1.4 m in 0.36 s)");
-  ok(Math.abs(side.t - FOOTWORK.stepDuration) <= DT + 1e-9 && Math.abs(back.t - FOOTWORK.stepDuration) <= DT + 1e-9, `a step takes 0.36 s (${side.t.toFixed(3)} s)`);
+  // RESTATED (new-fight lane, owner 2026-12-01: SPACE is a ROLL): the distances stay the spec's step
+  // table; the time is the roll's (0.55-0.65 s, the length that reads as roll_fwd at that distance)
+  ok(Math.abs(FOOTWORK.stepSide - 1.9) < 1e-9 && Math.abs(FOOTWORK.stepBack - 1.6) < 1e-9 && Math.abs(FOOTWORK.stepIn - 1.4) < 1e-9 && FEEL.dodgeDuration === ROLL.duration && ROLL.duration >= 0.55 && ROLL.duration <= 0.65,
+    `the roll table is the spec's step table (1.9 / 1.6 / 1.4 m) in ${ROLL.duration} s (0.55-0.65)`);
+  ok(Math.abs(side.t - FEEL.dodgeDuration) <= DT + 1e-9 && Math.abs(back.t - FEEL.dodgeDuration) <= DT + 1e-9, `a roll takes ${FEEL.dodgeDuration} s (${side.t.toFixed(3)} s), and nothing else can be done inside it`);
+  // THE ROLL'S SPEED IS THE CLIP'S: on every tick the ground covered is the plan's (the clip's own
+  // travel, the difference to the clip put in the dive only), and from the clip's touch-down to the
+  // end of the roll, where a foot is on the sand, the speed is the clip's own (x the play rate)
+  {
+    const P = rollPlanFor(side.d), D = FEEL.dodgeDuration, rate = (ROLL.s1 - ROLL.s0) / D;
+    let err = 0, cErr = 0, cN = 0;
+    for (let i = 1; i < side.path.length; i++) {
+      const want = rollAt(P, Math.min(1, i * DT / D)) * side.d;
+      err = Math.max(err, Math.abs(side.path[i] - want));
+      const t0 = ROLL.s0 + (i - 1) * DT * rate, t1 = ROLL.s0 + i * DT * rate;
+      if (t0 >= ROLL.touch && t1 <= ROLL.s1) { const own = P.T(t1) - P.T(t0), drawn = side.path[i] - side.path[i - 1]; cErr = Math.max(cErr, Math.abs(drawn - own) / Math.max(1e-4, own)); cN++; }
+    }
+    ok(err < 0.002 && cN >= 8 && cErr < 0.02, `the roll moves on the clip's own ground travel (worst ${(1000 * err).toFixed(2)} mm off its plan; feet-down part ${cN} ticks at ${(100 * cErr).toFixed(2)}% of the clip's own speed)`);
+    // ... never longer than ROLL.maxDist (about 1.2 x the clip's own 2.2 m), whatever the Agility
+    const agile = stepOf({ move: [1, 0], mods: { dodgeDistance: 1.5 } });
+    ok(agile.d <= ROLL.maxDist + 0.01 && ROLL.maxDist <= 2.2 * 1.2 + 1e-9, `the roll is never longer than ${ROLL.maxDist} m (Agility 25: ${agile.d.toFixed(2)} m)`);
+  }
   ok(Math.abs(side.x) > 1.7 && Math.abs(side.z) < 0.02 && left.x < -1.7, "a sideways step goes sideways (not diagonally back)");
   ok(neutral.z < -1.4 && Math.abs(neutral.x) < 0.02 && near(neutral.d, FOOTWORK.stepBack * k), "with no direction held it is a step straight back");
-  ok(side.top < 6 && side.top < 8.6 * 0.7, `nobody rolls: the step tops out at ${side.top.toFixed(2)} m/s (the roll was 8.6)`);
+  // RESTATED (new-fight lane): "nobody rolls" was the quick-step's rule; the roll's speed is the
+  // clip's (above). What stays: no 8.6 m/s dash across the sand (the old 3.6 m roll's).
+  ok(side.top < 8.6 * 0.7, `the roll is no dash: it tops out at ${side.top.toFixed(2)} m/s (the old 3.6 m roll was 8.6)`);
   ok(sec.d < side.d * 0.75 && sec.d > 1.0, `load shortens it as it shortened the roll (secutor ${sec.d.toFixed(2)} m)`);
-  ok(side.ev && side.ev.step === "side" && back.ev.step === "back" && inn.ev.step === "in" && near(side.ev.dist, side.d) && side.ev.duration === FOOTWORK.stepDuration,
-    "the dodge event carries the step's direction, distance and duration for the view");
+  ok(side.ev && side.ev.step === "side" && back.ev.step === "back" && inn.ev.step === "in" && near(side.ev.dist, side.d) && side.ev.duration === FEEL.dodgeDuration &&
+     side.ev.roll === true && side.ev.s0 === ROLL.s0 && side.ev.s1 === ROLL.s1,
+    "the dodge event carries the roll's direction, distance, duration and clip span for the view");
   ok(near(side.cost, FEEL.dodgeStamina), "it still costs what the dodge cost (22 stamina; the 18 / 26 of spec 4.5 is W05)");
 
   // WHAT LEANED ON THE OLD 3.6 m.

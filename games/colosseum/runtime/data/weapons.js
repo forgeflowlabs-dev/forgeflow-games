@@ -407,6 +407,82 @@ export const FOOTWORK = {
   stepDuration: 0.36,
 };
 
+/**
+ * THE ROLL (owner, 2026-12-01: "when a player hits SPACE, it lunges, I'd rather it ROLL - we have
+ * good rolling animations we can reuse"). The dodge keeps its direction, its distance by direction
+ * (FOOTWORK.stepSide / stepBack / stepIn, x the loadout's factor), its price and its evade rules,
+ * but it is the forward roll of assets/cast/clips/roll_fwd.glb played along the line of travel:
+ *  - it runs the clip from the push-off (`s0`: both feet have left the sand) to `s1` (he is up on
+ *    his feet again) in `duration` s; he cannot act until it ends;
+ *  - his ground speed over those seconds is the clip's OWN ground travel (`travel`, the manifest's
+ *    root_motion.xz_m baked here at 30 Hz, metres from the clip's start for a body of the X Bot's
+ *    hips height), so a foot that is on the sand in the clip stands still on the sand in the arena.
+ *    A roll longer or shorter than the clip's own travel takes the difference in the dive and the
+ *    tumble only (from s0 to `touch` - `warpEnd`, where no foot is down), eased in and out (rollPlan);
+ *  - `iframes` s of untouchable from the start, over the dive and the tumble, so a roll begun on
+ *    the read of a light (up to 0.25 s before its impact; DUEL.stepReadWindow) clears it. Measured
+ *    (tools/rig/nf_rollstats.mjs, 40 AI duels): at 0.20 the AI's own read rolls were caught just
+ *    after the window by the light that tracks them (24 blows landed mid-roll, against 3 with the
+ *    quick-step); at 0.25, 22 of the early ones remain; at 0.30 fights ran 3 s longer than the
+ *    veteranus band's 90 s mean. A thrust, heavy or kick is still cleared by a roll begun in the last
+ *    DUEL.stepReadWindow of its wind-up, the giant's sweeps only by one straight back;
+ *  - its length never exceeds `maxDist` (about 1.2 x what the clip itself travels) whatever the
+ *    Agility, so the tumble never has to be stretched into a glide.
+ * The view (view/cast.js) plays the same clip on the same plan (rollPlan with its own body scale).
+ */
+export const ROLL = {
+  duration: 0.62,
+  s0: 0.10, s1: 1.00, touch: 0.733, warpEnd: 0.10, warpG: [0, 4],
+  iframes: 0.25,
+  maxDist: 2.6,
+  hz: 30,
+  travel: [0.0, 0.0852, 0.1846, 0.2958, 0.4151, 0.5383, 0.6615, 0.7814, 0.8953, 1.002, 1.1007, 1.1918, 1.2761, 1.3548,
+    1.4295, 1.5019, 1.573, 1.644, 1.7151, 1.786, 1.8563, 1.9247, 1.9902, 2.052, 2.1091, 2.1615, 2.2091, 2.2523, 2.2914,
+    2.327, 2.3592, 2.3882, 2.4141, 2.4368, 2.4566, 2.4735],
+};
+
+/**
+ * The roll's travel plan: for a roll of `dist` metres of clip travel (the sim: metres; the view:
+ * metres / its body's hips scale), the fraction of the whole distance covered at each 1/hz of clip
+ * time from `s0` to `s1` ({ cum, n, h, G }). The clip's own travel is followed exactly where a foot
+ * can be down; the difference is put into the dive and the tumble (a bump, flat in the middle,
+ * smooth at both ends). `travel` and the timing are ROLL's unless given (the view passes the
+ * manifest's own samples).
+ */
+export function rollPlan(dist, o = ROLL) {
+  const tr = o.travel, hz = o.hz || 30, s0 = o.s0, s1 = o.s1;
+  const T = (t) => { const x = Math.max(0, Math.min(tr.length - 1, t * hz)), i = Math.min(tr.length - 2, Math.floor(x)), f = x - i; return tr[i] * (1 - f) + tr[i + 1] * f; };
+  const wEnd = o.touch - o.warpEnd;
+  const ss = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+  const bump = (t) => { const x = (t - s0) / (wEnd - s0); return x <= 0 || x >= 1 ? 0 : ss(x / 0.2) * ss((1 - x) / 0.2); };
+  const n = Math.max(2, Math.ceil((s1 - s0) * hz)), h = (s1 - s0) / n;
+  let A = 0, B = 0;
+  const dT = [], bw = [];
+  for (let i = 0; i < n; i++) {
+    const a = s0 + i * h, d = Math.max(0, T(a + h) - T(a)), b = bump(a + h / 2);
+    dT.push(d); bw.push(b); A += d; B += d * b;
+  }
+  const G = Math.max(o.warpG[0], Math.min(o.warpG[1], 1 + (dist - A) / Math.max(1e-4, B)));
+  const cum = [0];
+  for (let i = 0; i < n; i++) cum.push(cum[i] + dT[i] * (1 + (G - 1) * bw[i]));
+  const tot = cum[n] || 1;
+  for (let i = 0; i <= n; i++) cum[i] /= tot;
+  return { cum, n, h, G, s0, s1, clipTravel: A, T };
+}
+/** Fraction of a roll plan's distance covered at u (0..1 of the roll's time). */
+export function rollAt(P, u) {
+  const x = Math.max(0, Math.min(P.n, u * P.n)), i = Math.min(P.n - 1, Math.floor(x)), f = x - i;
+  return P.cum[i] * (1 - f) + P.cum[i + 1] * f;
+}
+const _rollPlans = new Map();
+/** The sim's plan for a roll of `dist` m (cached by the centimetre: deterministic, cheap). */
+export function rollPlanFor(dist) {
+  const k = Math.round(dist * 100);
+  let P = _rollPlans.get(k);
+  if (!P) { P = rollPlan(k / 100); _rollPlans.set(k, P); }
+  return P;
+}
+
 /** Stamina economy (4.6). The pool and its load scaling live in mobility(). */
 export const STAMINA = {
   regen: 14,              // per second, naked; mobility() applies the load scaling
