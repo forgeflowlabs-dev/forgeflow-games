@@ -1,0 +1,271 @@
+{
+ "integrate": {
+  "summary": "The new fight is built as one piece, and the bars for the default profile pass on both 100-seed sets, but the ship check as a whole does not. One check in probe_combat still fails: the worst 3-second health loss is 35.3% against a 35% limit. I traced this to a rule that was already there, not to the roll: under the old quick-step rules, a single heavy blow to the bare head of the 92-hp dimachaerus already reaches 34.5-39.2% (12 such blows in 200 AI duels). The probe used to pass only because its fixed seeds avoided those blows. The normal-difficulty rows B, C, D, F and S7 still fail; the brief counts them as information.\n\n**SPACE is now a roll, in the sim as well as on screen.**\n- It runs roll_fwd's own ground travel (clip 0.10 s to 1.00 s) over 0.62 s. You cannot act until it ends, and it is never longer than 2.6 m.\n- You are untouchable for the first 0.25 s, so a roll started on the read clears the blow. All other dodge rules are unchanged.\n- The view builds the same travel plan for each body's size, so a foot on the sand stays put (1-4 cm of slide in most rolls, 8.7 cm at most).\n- The body turns onto its line of travel more slowly than in the hotfix: at most 833 degrees per second for the player and 935 for an AI, against about 1,700 in the hotfix.\n- The scutum and the blade stay out of the sand (lowest points +2 cm and +8 cm), and the camera dips while you roll so a back roll no longer drops under the health panel.\n- Words on the controls page, the HUD and the tutorial say \"roll\", and the touch button reads ROLL.\n\n**The opening shot** is ported from the hotfix's latest bout.js. Without the joust swoop, 5.0 s card. The lens reaches the fight camera without a jump: at most 1.5 degrees of field-of-view change per frame on desktop, at most 3.2 in the phone joust. On the duel, team, beast and joust bouts, at 1536x798 and 844x390, the player was never off screen and no man was under the card. Half of the brief's \"lens jump\" fix was already in the copy I ported. The joust drop was slowed: the hotfix let the lens fall in its last quarter, about 0.3 s; it now falls over the last half, about 0.5 s.\n\n**Defaults.** A new or old save with no stored choice plays \"Tiro — forgiving\"; the other choice reads \"Gladiator — harder\". A new \"Blow markers: On/Off\" row (default On) is stored in the save. With it off, a bout drew 0 fans for 2 enemy blows; with it on, 2 of 2.\n\n**Fixed along the way:**\n- The cut after a kick could be parried when it was a delayed blow; it no longer can.\n- Mercy is now ignored in the training bout, the Pit and the joust, and a forfeit no longer adds mercy.\n- The kick lesson passed on the kick's swing, before the foot landed. The tutor then dropped his guard, so the kick met no guard to open. It now passes when the kick lands.\n- The first \"cannot be parried\" hint of a bout was sometimes silenced by the previous bout's clock.\n- The sword-controls line no longer shows in the joust.\n- The view now uses the react event's own duration.\n\n**What the roll moved, compared with the ship-pass result** (the roll plus the kick fix were the only rule changes; the only number tuned was the roll's untouchable window, tried at 0.20, 0.22, 0.25, 0.27 and 0.30 s):\n- Skilled reference on normal: veteranus 74 to 64, primus 34 to 41, champion 45 to 34 (two-set averages).\n- Champion bouts going to the referee: 13 to 22%.\n- Median fight length: veteranus 103 to 109 s, champion 132 to 148 s.\n- p4 for the skilled reference: 21 to 15%.\n- g4 walk-in-and-click: 12 to 17%.\n- 10-second quiet stretches: 21 to 30.\n- The beginner's numbers barely changed.\n\nEverything passed the \"nothing broken\" checks with no errors: cold boot; all 33 bouts start; 60 s of bot play on 12 bouts; `?cast=old`; an old save with old key binds; armoury, smith and training; desktop and phone interface tours. The rig Chrome on port 9334 is closed. I ran no git write commands.",
+  "done": [
+   {
+    "item": "1a. Every kick and every minotaur blow is unparryable, with the violet fan and the first-times hint",
+    "state": "done_and_seen",
+    "evidence": "Real play on v1 and m1 (runs/seam_v1_wait.json, seam_m1.json): every kick swing has unparryable:true and fan colour 0x9a6cff. All minotaur light, heavy, thrust and kick swings are flagged, and the hints appeared. Bug fixed: the hint's 4-second spacing kept the previous bout's clock, which silenced the first kick of the next bout (boot.js resets it per bout). Proof: unparryable_sweep_roll.jpg."
+   },
+   {
+    "item": "1b. A kick lands on a man who waits, he cannot parry the cut that follows, and the AI does it to a player who stands",
+    "state": "done_and_seen",
+    "evidence": "v1 with the player waiting (seam_v1_wait.json): 4 kicks in 36 s, each kicked guarded:false with 4 damage and a flinch, followed by a light that landed. With timed parry presses (seam_v1_waitparry.json), the cut after a kick came out as block or hit 6 of 6 times. One exception had appeared: a delayed follow-up cut (swing_hold) was parried, because the no-parry time did not include the hold. Fixed in combat.js (_kickFollow). Proof: kick_on_waiting_player.jpg."
+   },
+   {
+    "item": "1c. The tutorial by real key presses: all eight lessons with match.tutorLesson, no stall, no 'lanista sends water'",
+    "state": "done_and_seen",
+    "evidence": "tut_tutor.json: all 8 lessons passed by doing them, in 30 s. tutorLesson calls were heavy, then guard, then thrust; no hints were shown, so no water line. The kick now lands on the tutor's held guard (kicked:g1), after fixing the lesson moving on at the kick's swing. tut_tutorhurt.json (STAGED: the student held at 38 hp, under the tutor's 45% mercy line): all 8 passed in 31.8 s, the tutor kept throwing pulled blows (2-3 damage), no water. Proof: tutorial_lessons.jpg."
+   },
+   {
+    "item": "1d. Difficulty and mercy reach the match; mercy is ignored where it must not apply; a forfeit gives no mercy",
+    "state": "done_and_seen",
+    "evidence": "In play (seam_v1_spent.json, easy, mercy 3): enemy hp 104 to 64 (x0.85^3), enemy damage x0.409 (0.60 x 0.88^3), enemy wind-ups x1.15, decisions 2 ranks lower, player damage x1.4. Mercy is now ignored for t1, endless bouts and the joust (match.js mercyApplies), and a forfeit settles with mercy:false. probe_match +7 checks and probe_inventory +6 checks pass (33/33 and 51/51)."
+   },
+   {
+    "item": "1e. 'refused' names the blow; react 'dur' is used",
+    "state": "done_and_seen",
+    "evidence": "refused {move:'light'} and {move:'kick'} in play, and the HUD said 'no breath for a cut' / 'no breath for a kick'. react events carry dur. cast.js now uses the event's dur first, then the sim's staggerT."
+   },
+   {
+    "item": "1f. The changed bout cards read correctly (c3, p2, p3, l1)",
+    "state": "partly",
+    "evidence": "c3's description reads 'Three against three'; p3 and l1 descriptions are fine. The p2 description does not say 'one at a time'. I left roster.js unedited so the ruler's roster hash stays valid."
+   },
+   {
+    "item": "2. SPACE is a ROLL in the sim and the view, for the player and AI",
+    "state": "done_and_seen",
+    "evidence": "Sim (weapons.js ROLL / rollPlan, combat.js): 0.62 s, the clip's own travel, 0.25 s untouchable, cap 2.6 m. probe_combat restated checks pass: 0.00 mm off the plan, foot-down part at the clip's own speed. View (cast.js, ported from the hotfix and adapted): measured in measurements.json; slide on the clip's foot-down frames 0.9-4.6 cm (8.7 cm at most), drawn turn at most 833 deg/s for the player and 935 deg/s for the AI, shield and blade lowest points +2 cm and +8 cm. The rules that leaned on the short quick-step were re-checked: a back roll cleared 6 of 6 minotaur blows; AI pairs had 3 hits on a man mid-dodge with the old step and 22 with the roll at a 0.25 s window. Proof: roll_player_*.jpg, roll_scutum_*.jpg, roll_ai_v1_back.jpg, roll_side_back.jpg."
+   },
+   {
+    "item": "3. The opening shot: both sides framed, centred, above the card, then a smooth travel to the fight camera; every bout type; 844x390",
+    "state": "done_and_seen",
+    "evidence": "intro.json for v1, c3, t3 and j1 at 1536x798 and 844x390: centred at 0.46-0.55 of the width; 0 frames with the player off screen; 0 men under the card. Largest lens change per frame (2 ticks): field of view 0.45-1.5 deg on desktop, up to 3.2 deg in the phone joust; turn up to 7.3 deg. Joust: the lens drop now spreads over about 0.5 s instead of about 0.3 s. Proof: opening_*_desk.jpg and opening_*_phone.jpg."
+   },
+   {
+    "item": "4a. Default difficulty is 'easy'; labels 'Tiro — forgiving' / 'Gladiator — harder'",
+    "state": "done_and_seen",
+    "evidence": "settings_desk and settings_phone settings.json: a new save shows Tiro selected and its bout gets 'easy'. The old-save fixture gives difficulty 'easy' and markers true. Picking Gladiator saves 'normal'. No buttons clipped."
+   },
+   {
+    "item": "4b. Blow markers On/Off row, default On, stored in the save",
+    "state": "done_and_seen",
+    "evidence": "Markers off: a bout drew 0 fans for 2 enemy swings. On: 2 of 2. Stored as settings.markers. Proof: settings_desk/02_settings_gladiator_markers_off.jpg."
+   },
+   {
+    "item": "5. Final numbers with the ruler in this tree",
+    "state": "done_and_seen",
+    "evidence": "runs/nf_final_run.log and runs/nf_final_gate.txt: 10,281 tasks in 6,511 s, 12 workers, hash be0e53d04a989b01. DEF (the default profile) passes on both sets. A, B, C, D, F and S7 fail; E passes; G is information."
+   },
+   {
+    "item": "6. Nothing broken",
+    "state": "done_and_seen",
+    "evidence": "Cold boot: no exceptions. 33/33 bouts start with 0 errors. 60 s of bot play on t1, t2, g1, v1, p4, c1, l2, c3, t3, g4, m1 and j1 with 0 errors. ?cast=old: t2 and v1 fought about 30 s each, 0 errors. Old save and old binds load (difficulty easy, mercy {}, markers on, kick on E); armoury, smith and training open. Desktop and 844x390 tours (title, settings, hub, armoury, smith, training, results, duel): 0 errors."
+   }
+  ],
+  "final_numbers": [
+   {
+    "row": "DEF default profile (easy): beginner bars",
+    "met": "yes",
+    "numbers": "Set A: t1 100, tiro 95, gregarius 86, veteranus 51, primus 38. Set B: 100, 94, 89, 55, 35 (bars 95, 80, 60, 35, 20). For information: champion 23/15, legend 19/14."
+   },
+   {
+    "row": "DEF default profile: beginner easy at mercy 3, no bout under 8%",
+    "met": "yes",
+    "numbers": "Met on both sets. Lowest non-joust bouts: l1 135/200, k2 139/200."
+   },
+   {
+    "row": "DEF default profile: skilled reference (duelist@easy) at least 20% on every bout",
+    "met": "yes",
+    "numbers": "Set A by rank: 100, 99, 94, 99, 97, 90, 99. Set B: 100, 99, 97, 98, 97, 94, 95. Lowest bout: l1 120/200 (60%)."
+   },
+   {
+    "row": "A probes + determinism + all bouts resolve",
+    "met": "no",
+    "numbers": "combat 1 fail of 106: worst 3 s 35.3% (ship pass 34.4%). match, joust, attributes, inventory, blacksmith and duel all 0. Determinism 16/16 replays and 16/16 same-process repeats; all 33 resolve. The probe failure was already possible: the old step rules produce single heavies to the head of 34.5-39.2% in 200 duels."
+   },
+   {
+    "row": "B skilled reference, normal (information)",
+    "met": "no",
+    "numbers": "Set A: 100/93/82/64/41/36/42. Set B: 100/91/83/64/41/31/35 (ship pass: 100/96/80/74/35/42/41 and 100/91/82/73/33/48/38). Under 20%: p4 14/16 (was 23/19), c2 18/18 (unchanged). Pit median survival 156 s."
+   },
+   {
+    "row": "C beginner, normal, mercy 0 and 3 (information)",
+    "met": "no",
+    "numbers": "Normal set A: t1 100, tiro 59, gregarius 28, veteranus 1. Set B: 100/55/27/0 (ship pass 57-60, 28-29, 0). Mercy 3 veteranus 50/46 (was 47/48). Easy: tiro 95/94, gregarius 86/89, veteranus 51/55, primus 38/35 (was 92/94, 89/87, 54/53, 37/39)."
+   },
+   {
+    "row": "D waiters (information)",
+    "met": "no",
+    "numbers": "Over the skilled reference +10: turtle g4 set B 70% against 52% (was 59 against 47). Clock wins up to fanstep c1 23+18 of 200 (was 23+16)."
+   },
+   {
+    "row": "E g4 walk-in-and-click / masher",
+    "met": "yes",
+    "numbers": "Walk-in 18/16% (was 10/14), masher 3/1% (was 1/0)."
+   },
+   {
+    "row": "F quiet stretches and referee endings (information)",
+    "met": "no",
+    "numbers": "10-s quiet stretches: 30 in skilled-reference and beginner bouts, 1 in AI pairs (was 21 and 0). Skilled-reference referee endings: champion 20.0/24.0% (was 13.5/12.5), legend 11.5/12.0% (unchanged); others 0.3-4.7%. Beginner at most 0.5%."
+   },
+   {
+    "row": "S7 fight length (information)",
+    "met": "no",
+    "numbers": "Skilled-reference median by rank: tiro 57, gregarius 64, veteranus 109 (was 103), primus 105 (was 110), champion 148 (was 132), legend 138 s (was 126)."
+   },
+   {
+    "row": "G information",
+    "met": "info",
+    "numbers": "Verb removed, win rate (z): full kit 60.6%; no parry 47.9 (-9.5), no thrust 68.5 (+6.2), no chain 64.6 (+3.1), no step 62.7 (+1.6). Bursts over 35% in 3 s: beginner 3.6% raw / 3.1% after the rule; skilled 0.5/0.4%. AI pairs: 13 of 21 have the weaker side under 20%. Beasts: t3 61, g2 34, v3 26, c2 1 of 200."
+   },
+   {
+    "row": "Roll measurements (measurements.json)",
+    "met": "info",
+    "numbers": "Lowest hips 0.15 m bare / 0.18-0.20 m armoured. Slide on the clip's foot-down frames 0.9-4.6 cm, 8.7 cm at most. Turn rate: side rolls 492-700 deg/s, back rolls 811-833 deg/s (player) and 935 (AI), forward rolls 111-170. Facing off the foe 0.35 s after the roll: 1-4 deg after side and forward rolls, 14-16 deg after back rolls. Shield lowest +0.02 to +0.045 m; weapon lowest +0.079 to +0.109 m."
+   },
+   {
+    "row": "Blade to body at the hit (information)",
+    "met": "info",
+    "numbers": "Median distance from weapon tip to the target's body axis: riposte 0.17 m (n=3), light 0.20 m (n=17, p90 0.53), thrust 0.26 m (n=6), light3 0.33 m (n=3). Kick 0.97 m, but the foot is the contact, not the blade."
+   }
+  ],
+  "changes": [
+   {
+    "file": "games/colosseum/runtime/data/weapons.js",
+    "what": "ROLL table (0.62 s, clip 0.10-1.00 s, untouchable 0.25 s, cap 2.6 m, travel baked from the clip, minimum stretch 0) and the shared functions rollPlan, rollAt and rollPlanFor."
+   },
+   {
+    "file": "games/colosseum/runtime/sim/combat.js",
+    "what": "A man's dodge is the roll: it moves on the plan, carries roll/s0/s1 on the dodge event, and gets ROLL.iframes; beasts unchanged. New exported dodgeAhead(f, T), now used by the abort predictor. A delayed follow-up after a kick extends the kicked man's no-parry and no-guard time (_kickFollow)."
+   },
+   {
+    "file": "games/colosseum/runtime/sim/ai.js",
+    "what": "The brain's gap prediction (_gapAt) uses dodgeAhead, so it knows where a rolling man will be."
+   },
+   {
+    "file": "games/colosseum/runtime/sim/match.js",
+    "what": "mercyApplies(def): no mercy in the training bout, endless bouts or the joust. Match.forfeit(). settle gets mercy:false for those and for a forfeit."
+   },
+   {
+    "file": "games/colosseum/runtime/sim/inventory.js",
+    "what": "difficulty() defaults to 'easy'; new blowMarkers() (absent means on); settle({mercy}) leaves mercy unchanged when false."
+   },
+   {
+    "file": "games/colosseum/runtime/view/cast.js",
+    "what": "The hotfix's roll merged in (three-way merge) and adapted: the view plan is the sim's own (rollPlan with the body's scale), timed by the dodge event. Turn-in 0.08 + 0.07/rad. Get-up blend 0.22 s. The shield gets its own lift, applied the same frame, up to 0.10 m, with a faster forearm turn. A beast never rolls. The react event's dur is used first."
+   },
+   {
+    "file": "games/colosseum/runtime/view/bout.js",
+    "what": "The hotfix's opening shot merged in (from its latest bout.js). The stands height limit now lets go over the last half of the glide, eased (no joust drop in 0.3 s). The camera pivot dips 0.5 m while the player rolls. Fans are skipped when markers are off. The hotfix's no-dust-puff-for-rollers change is included."
+   },
+   {
+    "file": "games/colosseum/runtime/boot.js",
+    "what": "Intro card 5.0 s. bout.markers set from the save. The unparryable-hint spacing resets per bout. No sword-controls line in the joust. The kick lesson counts a kick that lands. Forfeit goes through match.forfeit(). Wording changed to 'roll' in the controls line, minotaur hint, unparryable hint, tutorial roll lesson and refused names."
+   },
+   {
+    "file": "games/colosseum/runtime/ui/menu.js",
+    "what": "Difficulty row reads 'Tiro — forgiving' (the default) / 'Gladiator — harder'. New 'Blow markers' On/Off row. Controls page says roll (row, gamepad B roll, touch ROLL)."
+   },
+   {
+    "file": "games/colosseum/runtime/ui/hud.js",
+    "what": "The touch key-cap for SPACE reads ROLL."
+   },
+   {
+    "file": "games/colosseum/runtime/core/input.js",
+    "what": "The touch button is labelled ROLL; its internal key stays 'step'."
+   },
+   {
+    "file": "games/colosseum/tools/probe_combat.mjs",
+    "what": "Roll assertions restated, plus new ones on the roll's travel and length cap."
+   },
+   {
+    "file": "games/colosseum/tools/probe_inventory.mjs",
+    "what": "6 new checks: default difficulty, markers default and round-trip, old save, mercy not added when it does not apply, a win clears it."
+   },
+   {
+    "file": "games/colosseum/tools/probe_match.mjs",
+    "what": "7 new checks: where mercy applies, mercy 3 weakens the opponent, the tutor is not weakened, a forfeit gives no mercy, a training loss gives none, an ordinary loss still does."
+   },
+   {
+    "file": "games/colosseum/tools/rig/sim_targets.mjs",
+    "what": "New family duelist@easy, new DEF row for the default profile, worker cap 12. Existing rows unchanged."
+   },
+   {
+    "file": "games/colosseum/_spec/SIM_EVENT_CONTRACT.md",
+    "what": "New section: the roll as built, the kick follow-up, mercy scope and forfeit, the new save settings."
+   },
+   {
+    "file": "games/colosseum/tools/rig/nf_*.mjs / nf_*.js / nf_*.py (new)",
+    "what": "New rig tools for this pass: nf_run, nf_strip, nf_director (duel, tutor, tutorhurt, waitparry, roll and read-roll modes), nf_rec_ext, nf_kit, nf_intro, nf_settings, nf_oldsave, nf_roll_measure, nf_rollstats, nf_burst, nf_sheet, nf_proof, nf_measurements."
+   },
+   {
+    "file": "games/colosseum/tools/rig/runs/tgt_nf_final.json.gz, nf_final_run.log, nf_final_gate.txt (new)",
+    "what": "The final ruler card, its log and the ship-check output."
+   }
+  ],
+  "assertions_changed": [
+   "probe_combat 'the step table is the spec's (1.9 / 1.6 / 1.4 m in 0.36 s)' RESTATED: 'the roll table is the spec's step table (1.9 / 1.6 / 1.4 m) in ROLL.duration (0.55-0.65 s)'. The distances are still asserted exactly, and FEEL.dodgeDuration must equal ROLL.duration.",
+   "probe_combat 'a step takes 0.36 s' RESTATED: 'a roll takes FEEL.dodgeDuration (within one tick)'.",
+   "probe_combat 'nobody rolls: the step tops out under 6 m/s' RESTATED, because 'nobody rolls' was the rule the owner overrode. Kept: 'the roll is no dash' (top speed under 0.7 x the old 8.6 m/s roll). Added a stricter replacement: the roll's ground covered stays within 2 mm of its plan on every tick, and on the feet-down part runs within 2% of the clip's own speed. Also added: the roll is never longer than 2.6 m even at Agility 25.",
+   "probe_combat 'the dodge event carries the step's direction, distance and duration' RESTATED, stricter: it must also carry roll:true, s0 and s1.",
+   "probe_inventory: 6 new checks (no existing check changed).",
+   "probe_match: 7 new checks (no existing check changed).",
+   "sim_targets: new ship row DEF and family duelist@easy; worker cap raised from 8 to 12. The A-G rows and their bars are unchanged.",
+   "No other check was edited. The probe_combat 'worst 3 s' check still FAILS and was left as it is, not loosened."
+  ],
+  "proof_files": [
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_player_left.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_player_right.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_player_back.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_player_in.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_scutum_left.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_scutum_right.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_scutum_back.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_scutum_in.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_ai_v1_back.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\roll_side_back.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_v1_desk.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_v1_phone.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_c3_desk.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_c3_phone.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_t3_desk.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_t3_phone.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_j1_desk.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\opening_j1_phone.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\kick_on_waiting_player.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\unparryable_sweep_roll.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\tutorial_lessons.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\settings_desk\\01_settings_new_save.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\settings_desk\\02_settings_gladiator_markers_off.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\settings_phone\\02_settings_gladiator_markers_off.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\settings_desk\\settings.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\veteran_duel_v1.gif",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\measurements.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\nf_final_gate.txt",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\nf_final_run.log",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\runs\\tut_tutor.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\runs\\tut_tutorhurt.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\runs\\seam_v1_waitparry.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\checks\\start33.log",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\checks\\play60.log",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\checks\\castold.log",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\new_fight\\checks\\oldsave.log",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\ui_nf_desk_1536x798",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\ui_nf_phone_844x390"
+  ],
+  "not_done_or_unverified": [
+   "Ship row A fails. probe_combat's 'worst 3 s' check reads 35.3% against 35%. The cause is the existing heavy blow to the head (a single blow on the 92-hp dimachaerus averages 34.3% and reaches 37.8% at the top of the damage roll). The old step rules also produce such blows: 12 over 33% in 200 AI duels, up to 39.2%. Five roll timings were tried (durations 0.56-0.64 s, untouchable 0.12-0.30 s); all read 35.0-36.4%. Curing it means changing the heavy or head damage, which is a design call for the lead.",
+   "The normal-difficulty rows B, C, D, F and S7 fail (information only per the brief). The roll made the top ranks longer and more referee-decided: champion referee endings 22% average (was 13%), champion median 148 s, p4 for the skilled reference 15% (was 21%). I tuned nothing but the roll's untouchable window.",
+   "Item 1f is partly done: p2's card text does not say 'one at a time'. I left roster.js alone so the ruler's roster hash stays valid.",
+   "The opening shot frames everyone, but at the gates the men are small: about 24 px tall at 1536x798 and 13 px at 844x390 for the first 2 s, growing to 90 px and 51 px by the salute. This follows from framing both gates at once. The joust glide still drops the lens about 14 m onto the rider, now over 0.5 s; nobody leaves the frame.",
+   "Back rolls still turn about 160-170 degrees into the dive. The peak drawn turn is 833 deg/s (player) and 935 (AI) against about 1,700 in the hotfix. It reads as a roll in the strips, but it is still a quick turn.",
+   "When the roll ends, the feet can slide up to about 9 cm during the 0.22 s blend into guard (measured 0.087 m once). In the secutor's shield-bash kick the two bodies overlap; that kick visual was already like this.",
+   "react 'why' is null on a flinch from an ordinary hit (the contract says every react carries why). The view does not use it.",
+   "The hurt-student tutorial run was STAGED: the student's hp was held at 38 by the rig.",
+   "The ruler ran on the final rules. View, boot, UI and inventory changes made after it started have no sim effect; the probe additions were run separately and pass.",
+   "Not measured, as the brief allows: frame timings, audio by ear, a real phone. On a phone-sized screen without touch emulation the controls line still names keyboard keys; this was already listed as known.",
+   "In the desktop tour picture 16_duel_intro.jpg, the intro card is half faded under the HUD and the controls line, so text overlaps for that moment."
+  ]
+ }
+}
