@@ -1,13 +1,14 @@
 {
   "title": "Backgammon",
   "short_description": "3D backgammon with real dice, a doubling cube, four computer levels, a chess clock, Ebony/Ivory sides, board themes and online play.",
-  "description": "Full-rules 3D backgammon: roll real 3D dice, hit blots to the bar, bear off, and score single, gammon and backgammon wins. Optional doubling cube (computer doubles and takes/passes), four computer levels from Gentle to Expert, optional clock, hints, take-back, move list, eight board themes, and online matches against a friend. Click a checker, then a highlighted point.",
+  "description": "Full-rules 3D backgammon: press your leather dice cup and the real 3D dice pour out onto the board, hit blots to the bar, bear off, and score single, gammon and backgammon wins. Optional doubling cube (computer doubles and takes/passes), four computer levels from Gentle to Expert, optional clock, hints, take-back, move list, eight board themes, online matches against a friend, and 17 achievements for signed-in players. Nothing ever rolls for you: tap your dice cup when it glows, then click a checker and a highlighted point.",
   "genre": "board_game",
   "sub_genre": "backgammon",
   "difficulty": "medium",
   "status": "published",
-  "controls_keyboard": "Click a checker, then a highlighted point · Space/click dice to roll · D double · U take back · H hint · Right-drag rotate · scroll zoom · Esc pause · F3 debug",
+  "controls_keyboard": "Click a checker, then a highlighted point · Press your dice cup (or Space) to roll · D double · Z take back · H hint · Right-drag rotate · scroll zoom · Esc pause · F3 debug",
   "tags": [
+    "achievements",
     "board-game",
     "backgammon",
     "dice",

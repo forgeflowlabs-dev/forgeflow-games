@@ -23,6 +23,7 @@ const ICON = {
   draw:   '<circle cx="12" cy="12" r="9"/><path d="M8 10h8"/><path d="M8 14h8"/>',
   dice:   '<rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1"/><circle cx="15.5" cy="15.5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="15.5" cy="8.5" r="1"/><circle cx="8.5" cy="15.5" r="1"/>',
   cube:   '<path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="m3 7 9 5 9-5"/><path d="M12 12v10"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   top:    '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
 };
 const svg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name]}</svg>`;
@@ -104,6 +105,11 @@ const CSS = `
 .cg-roll.sec:hover{background:rgba(255,255,255,.18)}
 @keyframes cgbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
 .cg-cubeline{font-size:11px;opacity:.8;padding:3px 11px 6px;letter-spacing:.4px}
+/* dice-cup hint: floats above the player's cup (positioned from the 3D scene every frame) */
+.cg-cuphint{position:absolute;left:0;top:0;z-index:3;pointer-events:none;will-change:transform}
+.cg-cuphint button{pointer-events:auto;cursor:pointer;position:relative;display:flex;align-items:center;gap:8px;min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid #e6c565;background:linear-gradient(#e6c565,#c79a2c);color:#201605;font-weight:800;font-size:14px;letter-spacing:.6px;white-space:nowrap;box-shadow:0 6px 22px rgba(216,179,72,.42);animation:cgbob 1.6s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+.cg-cuphint button:after{content:"";position:absolute;left:50%;bottom:-6px;width:12px;height:12px;margin-left:-6px;background:#c79a2c;border-right:1px solid #e6c565;border-bottom:1px solid #e6c565;transform:rotate(45deg)}
+.cg-cuphint button:hover{background:linear-gradient(#f0d27a,#d6a931)}
 /* popover */
 .cg-pop{position:absolute;top:12px;right:256px;width:262px;padding:12px 13px 11px;z-index:4}
 .cg-pop h4{margin:0 0 8px;font-size:10.5px;letter-spacing:1.6px;opacity:.65;font-weight:700;text-transform:uppercase}
@@ -144,7 +150,7 @@ const CSS = `
   .cg-moves{display:none}.cg-mhead{display:none}.cg-sep.m{display:none}
   .cg-pop{top:auto;bottom:62px;right:auto;left:8px;width:min(262px,calc(100% - 16px))}
   .cg-help{display:none}
-  .cg-center{bottom:62px;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}
+  .cg-center{top:58px;bottom:auto;left:auto;right:8px;transform:none;flex-direction:column;align-items:flex-end;gap:8px;max-width:calc(100% - 16px)}
   .cg-toast{bottom:112px}
 }
 @media (min-width:821px) and (max-width:1199px){.cg-moves,.cg-mhead,.cg-sep.m{display:none}.cg-side{width:236px}}
@@ -189,7 +195,8 @@ export function createBackgammonUI(opts) {
         <button class="cg-btn danger" data-act="resign" aria-label="Resign (forfeit)" data-tip="Resign (forfeit)">${svg("flag")}</button>
         <button class="cg-btn" data-act="new" aria-label="New game" data-tip="New game">${svg("plus")}</button></div></div>
       <div class="cg-grp cg-panel"><div class="cg-row">
-        <button class="cg-btn" data-act="style" aria-label="Board style and options" data-tip="Board style &amp; options">${svg("palette")}</button></div></div>
+        <button class="cg-btn" data-act="style" aria-label="Board style and options" data-tip="Board style &amp; options">${svg("palette")}</button>
+        <button class="cg-btn" data-act="ach" aria-label="Achievements" data-tip="Achievements">${svg("trophy")}</button></div></div>
     </div>
 
     <div class="cg-pop cg-panel cg-hidden" data-r="pop">
@@ -197,14 +204,13 @@ export function createBackgammonUI(opts) {
       <hr>
       <label class="cg-tog"><span>Show point numbers</span><input type="checkbox" data-pref="coords"></label>
       <label class="cg-tog"><span>Show legal moves</span><input type="checkbox" data-pref="hints"></label>
-      <label class="cg-tog"><span>Roll my dice automatically</span><input type="checkbox" data-pref="autoRoll"></label>
-      <label class="cg-tog"><span>Play a forced move for me</span><input type="checkbox" data-pref="auto1"></label>
       <label class="cg-tog"><span>Show the last move</span><input type="checkbox" data-pref="lastMove"></label>
     </div>
 
-    <div class="cg-center" data-r="center"><div class="cg-dice cg-panel cg-hidden" data-r="dice"></div><button class="cg-roll cg-hidden" data-act="roll" data-r="rollBtn">ROLL DICE</button><button class="cg-roll sec cg-hidden" data-act="double" data-r="dblBtn">DOUBLE</button></div>
+    <div class="cg-center" data-r="center"><div class="cg-dice cg-panel cg-hidden" data-r="dice"></div><button class="cg-roll sec cg-hidden" data-act="double" data-r="dblBtn">DOUBLE</button></div>
+    <div class="cg-cuphint cg-hidden" data-r="cupHint"><button data-act="cup" aria-label="Roll the dice from your cup" data-r="cupHintBtn"><span data-r="cupHintText">Tap the cup to roll</span></button></div>
     <div class="cg-toast cg-panel" data-r="toast"></div>
-    <div class="cg-help" data-r="help">Space rolls · click a checker, then a lit point · Right-drag orbit · Scroll zoom · Q / E rotate · R flip · T top view · Z take back · H hint · D double</div>
+    <div class="cg-help" data-r="help">Tap your dice cup (or press Space) to roll · click a checker, then a lit point · Right-drag orbit · Scroll zoom · Q / E rotate · R flip · T top view · Z take back · H hint · D double</div>
     <div data-r="modalHost"></div>`;
   parent.appendChild(root);
   const R = {};
@@ -275,11 +281,23 @@ export function createBackgammonUI(opts) {
       R.dice.classList.remove("cg-hidden");
       R.dice.innerHTML = list.map((d) => `<div class="cg-die ${side === "b" ? "b" : ""}${d.used ? " used" : ""}">${(PIPS[d.v] || []).map((q) => `<i style="left:${q[0]}%;top:${q[1]}%"></i>`).join("")}</div>`).join("");
     },
-    /** o: {roll:bool, double:bool, rollText?} — the buttons under the status pill */
+    /** o: {double:bool} — the DOUBLE button under the status pill (rolling is done by pressing the 3D dice cup) */
     setRollBar(o) {
       o = o || {};
-      R.rollBtn.classList.toggle("cg-hidden", !o.roll); R.dblBtn.classList.toggle("cg-hidden", !o.double);
-      if (o.rollText) R.rollBtn.textContent = o.rollText;
+      R.dblBtn.classList.toggle("cg-hidden", !o.double);
+    },
+    /** o: {show, text, x, y} — the "Tap the cup to roll" pill; x/y are client pixels of the point just above the cup */
+    setCupHint(o) {
+      o = o || {};
+      const show = !!o.show;
+      R.cupHint.classList.toggle("cg-hidden", !show);
+      if (!show) return;
+      if (o.text != null && R.cupHintText.textContent !== o.text) R.cupHintText.textContent = o.text;
+      if (o.x != null) {
+        const w = root.clientWidth || innerWidth, h = root.clientHeight || innerHeight, bw = R.cupHint.offsetWidth || 190, bh = R.cupHint.offsetHeight || 44;
+        const x = Math.max(bw / 2 + 8, Math.min(w - bw / 2 - 8, o.x)), y = Math.max(bh + 70, Math.min(h - 70, o.y));
+        R.cupHint.style.transform = "translate(" + Math.round(x - bw / 2) + "px," + Math.round(y - bh) + "px)";
+      }
     },
     setCubeLine(text) { R.cubeLine.classList.toggle("cg-hidden", !text); R.cubeLine.textContent = text || ""; },
     /** moves: [{side,san}] */

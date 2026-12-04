@@ -2,15 +2,15 @@
  * FFG runtime — 3d/ffg_backgammon3d.js  (ES module)
  * BACKGAMMON in 3D on the ffg_kernel_3d substrate — rebuilt in the chess game's image:
  *   · rules + AI live in sim/backgammon_engine.js (tested; 2-ply expectimax in a Web Worker, 4 levels)
- *   · lacquered ivory & ebony checkers, tumbling 3D dice, a doubling cube, bear-off trays
+ *   · lacquered ivory & ebony checkers, leather dice cups (press your cup to roll — nothing ever rolls for you), tumbling 3D dice, a doubling cube, bear-off trays
  *   · themed board (8 styles), point numbers from your side, last-move / legal-move / hint highlighting
  *   · side panel (players, pips, borne off, move list), take-back, hint, doubling cube, resign, optional clock
- *   · hits, bar entry, bearing off, gammon / backgammon scoring
+ *   · hits, bar entry, bearing off, gammon / backgammon scoring, achievements for signed-in players
  *   · online play over the shared ffg_online relay (the mover rolls and sends {dice, steps})
  * Registers genre "backgammon3d".
  */
 import * as THREE from "three";
-import { createClassicalMusic } from "./ffg_boardmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
 const Themes = await import("./backgammon_themes.js" + _V);
@@ -18,6 +18,8 @@ const { createBackgammonUI } = await import("./backgammon_ui.js" + _V);
 const { createBackgammonSfx } = await import("./backgammon_sfx.js" + _V);
 const { createBackgammonClock } = await import("./backgammon_clock.js" + _V);
 const { createEngineClient } = await import("./backgammon_engine_client.js" + _V);
+const { createAchievements } = await import("./ffg_achievements.js" + _V);
+const { ACH_DEFS } = await import("./backgammon_achievements.js" + _V);
 const { BOARD_THEMES, BOARD_THEME_ORDER, DEFAULT_BOARD_THEME } = Themes;
 
 // the rules engine is a classic script (also used by the worker) — load it once and read it off FFG.sim
@@ -68,7 +70,7 @@ const ENV = {
   fog: 0x120c07, fogD: 0.0042, ibl: 0.4, exposure: 1.06,
 };
 function loadPrefs() {
-  const d = { boardTheme: DEFAULT_BOARD_THEME, side: "w", level: "casual", minutes: 0, cube: false, coords: true, hints: true, autoRoll: true, auto1: true, lastMove: true };
+  const d = { boardTheme: DEFAULT_BOARD_THEME, side: "w", level: "casual", minutes: 0, cube: false, coords: true, hints: true, lastMove: true };
   try { return Object.assign(d, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (e) { return d; }
 }
 const ease = {
@@ -80,9 +82,15 @@ register3d("backgammon3d", async (kernel, content) => {
   const E = window.FFG && window.FFG.sim && window.FFG.sim.BackgammonEngine;
   if (!E) throw new Error("backgammon engine failed to load");
   const W = E.W, B = E.B, BAR = E.BAR, OFF = E.OFF;
-  const music = createClassicalMusic(0.15);
+  const music = createGameMusic("backgammon", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // this game's own music: menu + play moods
+  music.setMode("menu"); try { music.armOnGesture(); } catch (e) {}
   const S = createBackgammonSfx();
   const prefs = loadPrefs();
+  // achievements (signed-in players; guests keep them on this device until they sign in). Test hooks never award unless a test enables it.
+  const ach = createAchievements({ game: "backgammon", defs: ACH_DEFS });
+  let testDriven = false, achTest = false;
+  const award = (slug) => { if (testDriven && !achTest) return false; return ach.unlock(slug); };
+  let gstats = { hitsTaken: 0, assist: false };   // per-game facts the achievements need
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
   if (!BOARD_THEMES[prefs.boardTheme]) prefs.boardTheme = DEFAULT_BOARD_THEME;
   if (!LEVELS_UI.some((l) => l.key === prefs.level)) prefs.level = "casual";
@@ -130,7 +138,7 @@ register3d("backgammon3d", async (kernel, content) => {
   scene.fog = new THREE.FogExp2(theme.fog, theme.fogD);
   if (kernel.sun) {
     kernel.sun.color = new THREE.Color(theme.light.key); kernel.sun.intensity = theme.light.keyI * 0.72; kernel.sun.position.set(-BWH * 0.5, ZEDGE * 3.6, ZEDGE * 1.2);
-    const sc = kernel.sun.shadow.camera; sc.left = -(BWH + 9); sc.right = BWH + 9; sc.top = ZEDGE + 8; sc.bottom = -(ZEDGE + 8); sc.near = 1; sc.far = 140; sc.updateProjectionMatrix();
+    const sc = kernel.sun.shadow.camera; sc.left = -(BWH + 15); sc.right = BWH + 15; sc.top = ZEDGE + 12; sc.bottom = -(ZEDGE + 12); sc.near = 1; sc.far = 140; sc.updateProjectionMatrix();
     kernel.sun.shadow.mapSize.set(2048, 2048); kernel.sun.shadow.bias = -0.0006; kernel.sun.shadow.normalBias = 0.03;
   }
   scene.add(new THREE.HemisphereLight(theme.light.hemiSky, theme.light.hemiGround, theme.light.hemiI * 0.72));
@@ -237,6 +245,7 @@ register3d("backgammon3d", async (kernel, content) => {
     boardMats.plinth.color.setHex(shade(bt.frame, -0.25)); boardMats.frame.color.setHex(bt.frame); boardMats.felt.color.setHex(bt.felt);
     boardMats.bay.color.setHex(shade(bt.field, -0.35)); boardMats.trim.color.setHex(bt.trim);
     for (const l of labelMeshes) l.material.color.setHex(bt.label);
+    updateCupTheme();
     if (ui) { ui.setAccent(bt.trim); ui.selectTheme(key); }
     if (persist) { prefs.boardTheme = key; savePrefs(); }
   }
@@ -329,30 +338,158 @@ register3d("backgammon3d", async (kernel, content) => {
     if (doubles) { if (played === 2) setDieUsed(0); if (played === 4) setDieUsed(1); return; }
     for (let i = 0; i < 2; i++) { const d = diceNodes[i]; if (d && d.mesh.visible && !d.used && d.value === dieValue) { setDieUsed(i); return; } }
   }
-  function diceSpot(side, n, total) { return new THREE.Vector3(8.2 + n * 4.4 + (total === 1 ? 2 : 0), DIE / 2, side * 4.0); }
-  async function throwDice(values, side, spots) {   // values:[a,b]; resolves when both have landed
-    S.roll();
+  // Where the dice land depends on the view: each side's cup pours into its own half (landscape: the right half, as always;
+  // portrait: the half at that cup's end of the board), on that side's own z.
+  let diceBase = 8.2;
+  const cupEnd = [1, 1];   // per side index: +1 / -1 = which board half (x sign) the side's dice land in
+  function diceSpot(side, n, total) { return new THREE.Vector3(cupEnd[sIdx(side)] * (diceBase + n * 4.4 + (total === 1 ? 2 : 0)), DIE / 2, side * 4.0); }
+  // values:[a,b]; resolves when every die has landed. o: {from: Vector3 (the cup's mouth), spots:[Vector3], nodes:[die slot per value]}
+  async function throwDice(values, side, o) {
+    o = o || {};
+    if (!o.from) S.roll();
     const sk = sideKey(side), tasks = [];
     values.forEach((val, n) => {
-      const d = getDie(n); d.value = val; d.used = false; d.mesh.material = diceMats(sk).map((m) => { const c = m.clone(); c.opacity = 1; return c; });
+      const d = getDie(o.nodes ? o.nodes[n] : n); d.value = val; d.used = false; d.mesh.material = diceMats(sk).map((m) => { const c = m.clone(); c.opacity = 1; return c; });
       d.mesh.scale.setScalar(DIE); d.mesh.visible = true;
-      const spot = spots ? spots[n] : diceSpot(side, n, values.length); spot.z += (Math.random() - 0.5) * 1.6; spot.x += (Math.random() - 0.5) * 1.2;
-      const start = new THREE.Vector3(spot.x + 7 + Math.random() * 3, 8 + Math.random() * 2.5, spot.z + side * 8.5);
+      const spot = (o.spots ? o.spots[n] : diceSpot(side, n, values.length)).clone(); spot.z += (Math.random() - 0.5) * 1.6; spot.x += (Math.random() - 0.5) * 1.2;
+      const start = o.from ? o.from.clone().add(new THREE.Vector3((Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 0.9))
+        : new THREE.Vector3(spot.x + 7 + Math.random() * 3, 8 + Math.random() * 2.5, spot.z + side * 8.5);
+      const arc = o.from ? 2.6 : 0;
       const yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * Math.PI * 2);
       const qEnd = yaw.multiply(upQuat(val)), qStart = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6));
-      const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), spin = 5.5 + Math.random() * 3, dur = 0.85 + n * 0.12, p = { t: 0 };
+      const axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), spin = 5.5 + Math.random() * 3, dur = (o.from ? 1.0 : 0.85) + n * 0.12, p = { t: 0 };
       d.mesh.position.copy(start); d.mesh.quaternion.copy(qStart);
       const tmpQ = new THREE.Quaternion(), spinQ = new THREE.Quaternion();
       tasks.push(tw({ target: p, to: { t: 1 }, duration: dur, ease: ease.out, onUpdate: () => {
         const t = p.t, e = ease.outCubic(t);
         d.mesh.position.x = start.x + (spot.x - start.x) * e; d.mesh.position.z = start.z + (spot.z - start.z) * e;
         const bounce = Math.abs(Math.sin(t * Math.PI * 2.6)) * (1 - t) * 3.2, fall = (1 - e) * (start.y - spot.y);
-        d.mesh.position.y = spot.y + fall + bounce;
+        d.mesh.position.y = spot.y + fall + bounce + arc * Math.sin(e * Math.PI);
         tmpQ.copy(qStart).slerp(qEnd, ease.smooth(Math.min(1, t * 1.25))); spinQ.setFromAxisAngle(axis, (1 - t) * spin);
         d.mesh.quaternion.copy(spinQ).multiply(tmpQ);
       } }).then(() => { d.mesh.position.copy(spot); d.mesh.quaternion.copy(qEnd); S.land(); }));
     });
     await Promise.all(tasks);
+  }
+
+  // ── dice cups: tapered leather cups with a brass rim, one for each side ─────────────────────────────────────
+  // The player presses THEIR cup to roll (it glows and a hint floats over it while a roll is wanted); the computer's cup shakes
+  // and pours by itself on its turn. Landscape: on the table beside the near / far long edge. Portrait: beyond the near / far end.
+  const CUPS = 1.35, CUP_H = 4.8 * CUPS, FELT_Y = -1.45, CUP_BASE_Y = FELT_Y + 0.1;
+  const cupR = (y) => 1.30 + 0.58 * Math.pow(Math.max(0, y) / 4.6, 0.85);   // outer radius of the cup wall at height y (unscaled)
+  const cups = [];
+  const cupTex = (() => {
+    const grain = (() => {
+      const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"), im = g.createImageData(128, 128);
+      for (let i = 0; i < 128 * 128; i++) { const v = 205 + Math.floor(Math.random() * 50) - ((i % 17 === 0) ? 14 : 0); im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = v; im.data[i * 4 + 3] = 255; }
+      g.putImageData(im, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 3); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    const stitch = (() => {
+      const c = document.createElement("canvas"); c.width = 256; c.height = 16; const g = c.getContext("2d"); g.fillStyle = "#f1e2b4";
+      for (let x = 0; x < 256; x += 16) g.fillRect(x + 3, 6, 10, 4);
+      const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.repeat.set(4, 1); if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
+    return { grain, stitch };
+  })();
+  const cupGeo = (() => {
+    const outer = [[0, 0.03], [1.0, 0.0], [1.2, 0.05], [1.29, 0.2]];
+    for (let k = 1; k <= 12; k++) { const y = 0.3 + (4.5 - 0.3) * k / 12; outer.push([cupR(y), y]); }
+    outer.push([1.9, 4.56], [1.93, 4.66], [1.86, 4.75], [1.76, 4.76]);
+    const inner = [[0, 0.34], [1.0, 0.36], [1.42, 0.7]];
+    for (let k = 1; k <= 8; k++) { const y = 0.7 + (4.74 - 0.7) * k / 8; inner.push([cupR(y) - 0.14, y]); }
+    const lathe = (pts) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 48);
+    const band = (y, h) => new THREE.CylinderGeometry(cupR(y + h / 2) + 0.02, cupR(y - h / 2) + 0.02, h, 48, 1, true);
+    return { outer: lathe(outer), inner: lathe(inner), rim: new THREE.TorusGeometry(1.83, 0.12, 8, 48), foot: new THREE.TorusGeometry(1.24, 0.07, 8, 40), stripe: band(2.5, 0.62), stitchHi: band(4.05, 0.26), stitchLo: band(1.05, 0.26), pad: new THREE.CylinderGeometry(3.4, 3.55, 0.12, 56), glow: new THREE.RingGeometry(3.3, 4.1, 56) };
+  })();
+  function makeCup(side) {
+    const sk = sideKey(side), bt = BOARD_THEMES[boardThemeKey];
+    const mats = {
+      leather: new THREE.MeshStandardMaterial({ color: shade(bt.frame, 0.34), map: cupTex.grain, roughness: 0.6, metalness: 0.05, envMapIntensity: 0.7 }),
+      inner: new THREE.MeshStandardMaterial({ color: 0x7a2432, roughness: 0.95, side: THREE.DoubleSide, envMapIntensity: 0.15, emissive: 0x2a0a10, emissiveIntensity: 0.6 }),
+      trim: new THREE.MeshStandardMaterial({ color: bt.trim, roughness: 0.26, metalness: 0.92, envMapIntensity: 1.1, emissive: 0xffc34a, emissiveIntensity: 0 }),
+      stripe: new THREE.MeshStandardMaterial({ color: sk === "w" ? 0xe8dfc4 : 0x1d1b22, roughness: 0.4, metalness: 0.1, envMapIntensity: 0.7 }),
+      stitch: new THREE.MeshBasicMaterial({ map: cupTex.stitch, transparent: true, alphaTest: 0.4, color: 0xf1e2b4, side: THREE.DoubleSide }),
+      pad: new THREE.MeshStandardMaterial({ color: shade(bt.frame, -0.3), map: cupTex.grain, roughness: 0.8, envMapIntensity: 0.3 }),
+      glow: new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
+    };
+    const root = new THREE.Group(), tilt = new THREE.Group(), body = new THREE.Group(), base = new THREE.Group();
+    const add = (geo, mat, y, shadow) => { const m = new THREE.Mesh(geo, mat); m.position.y = y || 0; if (shadow) { m.castShadow = true; m.receiveShadow = true; } body.add(m); return m; };
+    add(cupGeo.outer, mats.leather, 0, true); add(cupGeo.inner, mats.inner, 0, false);
+    const rim = add(cupGeo.rim, mats.trim, 4.7, true); rim.rotation.x = Math.PI / 2;
+    const foot = add(cupGeo.foot, mats.trim, 0.12, true); foot.rotation.x = Math.PI / 2;
+    add(cupGeo.stripe, mats.stripe, 2.5, true); add(cupGeo.stitchHi, mats.stitch, 4.05); add(cupGeo.stitchLo, mats.stitch, 1.05);
+    body.scale.setScalar(CUPS); body.position.y = -CUP_H / 2; tilt.position.y = CUP_H / 2; tilt.add(body); root.add(tilt);
+    const pad = new THREE.Mesh(cupGeo.pad, mats.pad); pad.scale.setScalar(CUPS * 0.92); pad.position.y = FELT_Y + 0.06; pad.receiveShadow = true; base.add(pad);
+    const glow = new THREE.Mesh(cupGeo.glow, mats.glow); glow.rotation.x = -Math.PI / 2; glow.scale.setScalar(CUPS * 0.92); glow.position.y = FELT_Y + 0.16; glow.renderOrder = 3; base.add(glow);
+    root.visible = base.visible = false; scene.add(root); scene.add(base);
+    return { side, root, tilt, base, glow, mats, x: 0, z: 0, dir: new THREE.Vector3(0, 0, -side), active: false, hover: false };
+  }
+  cups[0] = makeCup(W); cups[1] = makeCup(B);
+  const cupOf = (s) => cups[sIdx(s)];
+  function updateCupTheme() {
+    const bt = BOARD_THEMES[boardThemeKey]; if (!bt) return;
+    for (const c of cups) { c.mats.leather.color.setHex(shade(bt.frame, 0.34)); c.mats.trim.color.setHex(bt.trim); c.mats.pad.color.setHex(shade(bt.frame, -0.3)); }
+  }
+  function setCupsVisible(on) { for (const c of cups) { c.root.visible = c.base.visible = !!on; } }
+  const cupRest = (c) => { c.root.position.set(c.x, CUP_BASE_Y, c.z); c.base.position.set(c.x, 0, c.z); c.root.rotation.y = Math.atan2(-c.dir.z, c.dir.x); c.base.rotation.y = 0; c.tilt.rotation.set(0, 0, 0); c.tilt.position.set(0, CUP_H / 2, 0); c.active = false; };
+  function layoutCups() {
+    const portrait = portraitMode(), P = playerSide;
+    diceBase = portrait ? 12.5 : 8.2;
+    for (const s of [W, B]) {
+      const c = cupOf(s);
+      if (!portrait) { cupEnd[sIdx(s)] = 1; c.x = 10.5; c.z = s * (ZEDGE + 6.6); }
+      else { const near = P === W ? -1 : 1, es = s === P ? near : -near; cupEnd[sIdx(s)] = es; c.x = es * (BWH + 11.2); c.z = P * (s === P ? 6.2 : 8.8); }   // the far cup stays clear of the player panel at the top-left
+
+    }
+    for (const s of [W, B]) {
+      const c = cupOf(s), t = diceSpot(s, 0, 2);
+      c.dir.set(t.x - c.x, 0, t.z - c.z).normalize(); cupRest(c);
+    }
+  }
+  function cupMouth(c) { c.root.updateMatrixWorld(true); return c.tilt.localToWorld(new THREE.Vector3(0, CUP_H * 0.5, 0)); }
+  const reduceMotionNow = () => (window.FFG && window.FFG.reducedMotion) ? 0.35 : 1;
+  async function cupShake(c) {   // lift, tip back a little and rattle
+    const p = { t: 0 }, red = reduceMotionNow();
+    S.rattle(0.8);
+    await tw({ target: p, to: { t: 1 }, duration: 1.0, ease: (x) => x, onUpdate: () => {
+      const t = p.t, lift = ease.smooth(Math.min(1, t / 0.2)), drop = t > 0.93 ? (1 - t) / 0.07 : 1, env = (t < 0.2 ? 0 : Math.min(1, (t - 0.2) / 0.08)) * drop * red;
+      c.root.position.y = CUP_BASE_Y + 2.6 * lift + Math.abs(Math.sin(t * 90)) * 0.35 * env;
+      c.tilt.rotation.z = 0.55 * lift + Math.sin(t * 58) * 0.14 * env;
+      c.tilt.position.x = Math.sin(t * 92 + 1) * 0.45 * env; c.tilt.position.z = Math.cos(t * 77) * 0.35 * env;
+    } });
+  }
+  async function cupTip(c, onPour) {   // tip the mouth over the board; the dice leave at the half-way point
+    const p = { t: 0 }, r0 = c.tilt.rotation.z, y0 = c.root.position.y, tx = c.tilt.position.x, tz = c.tilt.position.z; let fired = false;
+    await tw({ target: p, to: { t: 1 }, duration: 0.5, ease: ease.smooth, onUpdate: () => {
+      const e = p.t;
+      c.tilt.rotation.z = r0 + (-1.95 - r0) * e; c.tilt.position.x = tx * (1 - e); c.tilt.position.z = tz * (1 - e);
+      c.root.position.y = y0 + 0.9 * Math.sin(e * Math.PI * 0.5);
+      c.root.position.x = c.x + c.dir.x * 2.4 * e; c.root.position.z = c.z + c.dir.z * 2.4 * e;
+      if (!fired && e > 0.5) { fired = true; onPour(); }
+    } });
+    if (!fired) onPour();
+  }
+  async function cupReturn(c) {
+    const p = { t: 0 }, r0 = c.tilt.rotation.z, x0 = c.root.position.x, y0 = c.root.position.y, z0 = c.root.position.z;
+    await tw({ target: p, to: { t: 1 }, duration: 0.6, ease: ease.smooth, onUpdate: () => {
+      const e = p.t;
+      c.tilt.rotation.z = r0 * (1 - e); c.root.position.x = x0 + (c.x - x0) * e; c.root.position.z = z0 + (c.z - z0) * e;
+      c.root.position.y = CUP_BASE_Y + (y0 - CUP_BASE_Y) * (1 - e) * (1 - e);
+    } });
+    cupRest(c); S.cupDown();
+  }
+  // the whole roll: shake, tip, pour, settle. Resolves once the dice have landed and the cup is back down.
+  async function rollWithCup(side, values, o) {
+    o = o || {};
+    const c = cupOf(side); c.active = true;
+    try {
+      await cupShake(c);
+      let poured = null;
+      await cupTip(c, () => { S.pour(); poured = throwDice(values, side, { from: cupMouth(c), spots: o.spots, nodes: o.nodes }); });
+      await poured;
+    } finally { /* never leave the cup stuck mid-air */ }
+    await cupReturn(c);
   }
 
   // cube: faces 2,4,8,16,32,64; the top face shows the value
@@ -587,21 +724,23 @@ register3d("backgammon3d", async (kernel, content) => {
   const hTanFor = (asp) => (asp >= 16 / 9 ? Math.tan(21 * Math.PI / 180) * asp : Math.min(Math.tan(21 * Math.PI / 180) * 16 / 9, Math.tan(42.5 * Math.PI / 180) * asp));
   function viewMetrics() {   // on wide screens the side panel and toolbar cover the edges: centre the board in what is left
     const el = kernel.renderer.domElement, w = el.clientWidth || innerWidth, h = el.clientHeight || innerHeight, wide = w >= 1200, panel = wide ? 284 : 0, tool = wide ? 66 : 0;
-    return { w, h, wide, shift: (panel - tool) / 2, asp: Math.max(0.2, (w - panel - tool) / h), portrait: w / h < 0.95 };
+    const portrait = w / h < 0.95;   // on a tall phone screen the near-end cup sits below the board: slide the picture up so board, both cups and the toolbar all fit
+    return { w, h, wide, shift: (panel - tool) / 2, shiftY: portrait ? Math.round(h * 0.10) : 0, asp: Math.max(0.2, (w - panel - tool) / h), portrait };
   }
+  const portraitMode0 = () => viewMetrics().portrait;
   function baseRadius() {
     const m = viewMetrics(), hT = hTanFor(m.asp), tanV = Math.tan(21 * Math.PI / 180);
     const need = m.portrait ? Math.max((FIT_D / 2 * 1.25) / hT, (FIT_W / 2 * 1.12) / Math.tan(42.5 * Math.PI / 180)) : Math.max((FIT_W / 2 * 1.2) / hT, (FIT_D / 2 * 1.45) / tanV);
-    return Math.max(34, need);
+    return Math.max(34, need) * (m.portrait ? 1.12 : 1);   // portrait: a little further back, so the near-end cup is not right under the lens
   }
   let _vo = "";
   function applyViewOffset() {
-    const m = viewMetrics(), key = m.w + "x" + m.h + ":" + m.shift;
+    const m = viewMetrics(), key = m.w + "x" + m.h + ":" + m.shift + ":" + m.shiftY;
     if (key === _vo) return; _vo = key;
-    if (m.shift) kernel.camera.setViewOffset(m.w, m.h, -m.shift, 0, m.w, m.h); else kernel.camera.clearViewOffset();
+    if (m.shift || m.shiftY) kernel.camera.setViewOffset(m.w, m.h, -m.shift, m.shiftY, m.w, m.h); else kernel.camera.clearViewOffset();
     kernel.camera.updateProjectionMatrix();
   }
-  let CAM_POLAR = 0.66, CAM_R = baseRadius();
+  let CAM_POLAR = portraitMode0() ? 0.42 : 0.66, CAM_R = baseRadius();
   const camAt = (az, polar, r) => new THREE.Vector3(Math.sin(polar) * r * Math.sin(az), Math.cos(polar) * r, Math.sin(polar) * r * Math.cos(az));
   const portraitMode = () => viewMetrics().portrait;
   const seatAz = (s) => (portraitMode() ? (s === W ? -Math.PI / 2 : Math.PI / 2) : (s === W ? 0 : Math.PI));
@@ -615,7 +754,8 @@ register3d("backgammon3d", async (kernel, content) => {
   function toggleTopView() { topView = !topView; polarGoal = topView ? 0.12 : CAM_POLAR; if (orbit) orbit.autoRotate = false; if (ui) ui.setActive("top", topView); }
   orbit.addEventListener("start", () => { viewRemain = 0; polarGoal = null; });
   function setViewSide(s, intro) {
-    CAM_R = baseRadius();
+    CAM_POLAR = portraitMode() ? 0.42 : 0.66;   // portrait looks down more steeply, so both end cups stay in frame without perspective blow-up
+    CAM_R = baseRadius(); layoutCups();
     viewRemain = 0; polarGoal = null; topView = false; if (ui) ui.setActive("top", false); orbit.target.set(0, 0, 0);
     if (_introTween) { _introTween.t = 1; _introTween = null; }
     const az = seatAz(s);
@@ -631,7 +771,7 @@ register3d("backgammon3d", async (kernel, content) => {
     };
     _introTween = kernel.tween({ target: p, to: { k: 1 }, duration: 1.5, ease: ease.outCubic, onUpdate: place });
   }
-  window.addEventListener("resize", () => { if (phase === "menu") setViewSide(playerSide, false); });
+  window.addEventListener("resize", () => { if (phase === "menu") setViewSide(playerSide, false); else if (!cups.some((c) => c.active)) layoutCups(); });
   kernel.onUpdate((dt, time) => {
     applyViewOffset();
     if (Math.abs(viewRemain) > 1e-4) { const step = Math.abs(viewRemain) < 0.004 ? viewRemain : viewRemain * (1 - Math.exp(-dt * 8.5)); rotateAboutTarget(step); viewRemain -= step; }
@@ -649,6 +789,7 @@ register3d("backgammon3d", async (kernel, content) => {
       v.body.position.y = v.liftY + (v.sel ? Math.sin(time * 3.2) * 0.05 * T : 0);
       if (v.ring.visible) v.ring.material.opacity = v.sel ? 0.95 : 0.5 + 0.35 * Math.sin(time * 4.4 + v.id);
     }
+    updateCups(time);
     for (const o of pointOverlays) if (o.visible) o.material.opacity = (o.userData.base || 0.4) * (0.78 + 0.22 * Math.sin(time * 4.4));
     for (let i = 0; i < _hints.length; i++) _hints[i].material.opacity = 0.62 + 0.33 * Math.sin(time * 4.2 + i);
     for (const o of trayOverlays) if (o.visible) o.material.opacity = (o.userData.base || 0.4) * (0.78 + 0.22 * Math.sin(time * 4.4));
@@ -659,10 +800,10 @@ register3d("backgammon3d", async (kernel, content) => {
   });
 
   // ── snapshots (take-back) ───────────────────────────────────────────────────
-  const snapNow = () => ({ st: E.clone(st), side, turn: { side: turn.side, dice: turn.dice && turn.dice.slice(), rem: turn.rem.slice(), moves: turn.moves.slice(), rolled: turn.rolled, opening: turn.opening }, cube: { value: cube.value, owner: cube.owner }, logLen: moveLog.length, last: fx.last.slice() });
+  const snapNow = () => ({ st: E.clone(st), side, turn: { side: turn.side, dice: turn.dice && turn.dice.slice(), rem: turn.rem.slice(), moves: turn.moves.slice(), rolled: turn.rolled, opening: turn.opening }, cube: { value: cube.value, owner: cube.owner }, logLen: moveLog.length, last: fx.last.slice(), hits: gstats.hitsTaken });
   function restoreSnap(sn) {
     st = E.clone(sn.st); side = sn.side; turn = { side: sn.turn.side, dice: sn.turn.dice && sn.turn.dice.slice(), rem: sn.turn.rem.slice(), moves: sn.turn.moves.slice(), rolled: sn.turn.rolled, opening: sn.turn.opening };
-    cube.value = sn.cube.value; cube.owner = sn.cube.owner; moveLog.length = sn.logLen; fx.last = sn.last.slice();
+    cube.value = sn.cube.value; cube.owner = sn.cube.owner; moveLog.length = sn.logLen; fx.last = sn.last.slice(); gstats.hitsTaken = sn.hits || 0;
   }
 
   // ── the turn machine ────────────────────────────────────────────────────────
@@ -673,6 +814,11 @@ register3d("backgammon3d", async (kernel, content) => {
     snaps.push(snapNow());
     const useIndex = turn.moves.length;
     E.apply(st, mover, m); turn.rem = without(turn.rem, m.die); turn.moves.push(m);
+    if (mover === playerSide) {   // achievements are the human's only
+      if (m.hit) { award("first_hit"); if (turn.moves.filter((x) => x.hit).length >= 2) award("double_hit"); }
+      if (m.from === BAR) award("back_in_play");
+      if (m.to === OFF) award("first_off");
+    } else if (m.hit) gstats.hitsTaken++;
     const pts = []; if (typeof m.from === "number" && m.from >= 0) pts.push(m.from); if (typeof m.to === "number" && m.to >= 0) pts.push(m.to);
     if (useIndex === 0) fx.last = []; fx.last = fx.last.concat(pts);
     markDieUsed(m.die, turn.dice[0] === turn.dice[1], useIndex + 1);
@@ -680,8 +826,16 @@ register3d("backgammon3d", async (kernel, content) => {
     try { await animateStep(m, mover); } catch (e) { try { console.warn("[backgammon] animation error", e); } catch (x) {} }
     if (!viewsMatchState()) spawnViewsFromState();   // never let the picture drift from the rules
     busy = false;
+    if (mover === playerSide) checkFormations();
     refreshFX(); refreshUI();
     return true;
+  }
+  function checkFormations() {   // five points in a row / a closed home board, judged on the position as it now stands
+    const me = playerSide; let run = 0, best = 0;
+    for (let i = 0; i < 24; i++) { if (st.p[i] * me >= 2) { run++; if (run > best) best = run; } else run = 0; }
+    if (best >= 5) award("prime_five");
+    const lo = me === W ? 0 : 18; let held = 0; for (let i = lo; i < lo + 6; i++) if (st.p[i] * me >= 2) held++;
+    if (held === 6) award("closed_board");
   }
   async function playChain(chain) { for (const m of chain) { if (phase !== "playing") return; await playStep(m); } afterStep(); }
   function afterStep() {
@@ -690,7 +844,7 @@ register3d("backgammon3d", async (kernel, content) => {
     if (res) { endTurn(); return; }
     if (!nextMovesNow().length) { setTimeout(() => { if (phase === "playing" && !busy) endTurn(); }, 450); return; }
     // only one thing left to play: do it for the player
-    if (turn.side === playerSide && !netMode && prefs.auto1) autoIfForced();
+    if (turn.side === playerSide && !netMode) autoIfForced();
     else if (turn.side !== playerSide && !netMode) { /* the AI drives itself */ }
     refreshFX(); refreshUI();
   }
@@ -727,10 +881,10 @@ register3d("backgammon3d", async (kernel, content) => {
     if (phase !== "playing") return;
     refreshUI();
     if (turn.side === playerSide) {
-      if (netMode) { humanStarts.length = 0; if (prefs.autoRoll) setTimeout(() => { if (phase === "playing" && !busy && turn.side === playerSide && !turn.rolled) rollForSide(playerSide); }, 400); return; }
+      if (netMode) { humanStarts.length = 0; return; }   // the dice cup waits for the player to press it
       humanStarts.push(snapNow());
       if (turn.rolled) return afterRoll();
-      if (prefs.autoRoll && !canDouble(playerSide)) setTimeout(() => { if (phase === "playing" && !busy && !thinking && turn.side === playerSide && !turn.rolled) rollForSide(playerSide); }, 380);
+      // cup ready: it glows and the hint floats over it; the roll only starts when the player presses it
     } else if (!netMode) {
       setTimeout(aiTurn, 300);
     }
@@ -738,10 +892,11 @@ register3d("backgammon3d", async (kernel, content) => {
   async function rollForSide(s, forcedDice) {
     if (phase !== "playing" || busy || turn.rolled) return;
     busy = true; hideDice(); refreshUI();
-    const vals = forcedDice || E.rollDice(), serial = gameSerial;
-    await throwDice(vals, s);
+    const vals = forcedDice || E.rollDice(), serial = gameSerial;   // the roll is decided here, at the moment of the press
+    await rollWithCup(s, vals);
     if (serial !== gameSerial || phase !== "playing") return;
     turn.dice = vals; turn.rem = E.diceList(vals); turn.rolled = true; busy = false;
+    if (s === playerSide && vals[0] === vals[1]) award("double_trouble");
     afterRoll();
   }
   function afterRoll() {
@@ -753,7 +908,7 @@ register3d("backgammon3d", async (kernel, content) => {
       setTimeout(() => { if (serial === gameSerial && phase === "playing" && !busy) endTurn(); }, 1500);
       return;
     }
-    if (turn.side === playerSide) { if (!netMode && humanStarts.length) humanStarts[humanStarts.length - 1] = snapNow(); if (!netMode && prefs.auto1) autoIfForced(); return; }
+    if (turn.side === playerSide) { if (!netMode && humanStarts.length) humanStarts[humanStarts.length - 1] = snapNow(); if (!netMode) autoIfForced(); return; }
     if (!netMode && turn.side === aiSide) aiPlay();
   }
   async function aiTurn() {
@@ -797,6 +952,7 @@ register3d("backgammon3d", async (kernel, content) => {
     const win = res.winner === playerSide, pts = res.points || 1;
     if (!netMode) { if (win) session.you += pts; else session.cpu += pts; }
     try { S.end(win); } catch (e) {}
+    if (win && !netMode) awardWin(res);
     banner(win ? "YOU WIN" : "YOU LOSE", win ? 0x58d68d : 0xff6b57, 1000);
     refreshFX(); refreshUI();
     const kindTxt = res.kind === 3 ? "backgammon" : (res.kind === 2 ? "gammon" : "single game");
@@ -804,6 +960,20 @@ register3d("backgammon3d", async (kernel, content) => {
     const text = (win ? "You won — " : "You lost — ") + res.reason + ".<br>" + (res.kind > 1 ? kindTxt.charAt(0).toUpperCase() + kindTxt.slice(1) + " · " : "") + pts + " point" + (pts === 1 ? "" : "s") + (cube.enabled && cube.value > 1 ? " (cube " + cube.value + ")" : "") + (netMode ? "" : "<br>Session score: you " + session.you + " – computer " + session.cpu);
     const serial = gameSerial;
     setTimeout(() => { if (serial === gameSerial) endScreen(win ? "win" : "loss", title, text); }, 1100);
+  }
+  function awardWin(res) {   // the human beat the computer; every award is judged on how this game actually went
+    const rank = LEVELS_UI.findIndex((l) => l.key === aiLevelKey);   // gentle 0 · casual 1 · sharp 2 · expert 3
+    award("first_win");
+    const live = !(testDriven && !achTest), w = live ? ach.bump("wins") : 0;
+    if (w >= 10) award("wins_10");
+    if (rank >= 1) award("win_casual");
+    if (rank >= 2) award("win_sharp");
+    if (rank >= 3) award("win_expert");
+    if (res.kind >= 2) award("win_gammon");
+    if (res.kind === 3) award("win_backgammon");
+    if (gstats.hitsTaken >= 3) award("comeback_win");
+    if (cube.value >= 4) award("cube_four");
+    if (rank >= 1 && !gstats.assist) award("pure_win");
   }
   function endScreen(kind, title, text) {
     if (phase !== "ended" || !ui) return;
@@ -831,10 +1001,43 @@ register3d("backgammon3d", async (kernel, content) => {
     const hg = kernel.raycast(clientX, clientY, [groundPlane]);
     return hg.length ? pointAtXZ(hg[0].point.x, hg[0].point.z) : -9;
   }
-  function handleClick(clientX, clientY) {
-    if (phase !== "playing" || busy || thinking || turn.side !== playerSide || (ui && ui.hasModal())) return;
+  // ── the dice cup: hit-testing, "can it be pressed now?", and the press itself ─────────────────
+  const _pv = new THREE.Vector3(), _pr = new THREE.Vector3(), _pt = new THREE.Vector3();
+  function toScreen(v) { _pv.copy(v).project(kernel.camera); const r = kernel.renderer.domElement.getBoundingClientRect(); return { x: r.left + (_pv.x * 0.5 + 0.5) * r.width, y: r.top + (1 - (_pv.y * 0.5 + 0.5)) * r.height }; }
+  function cupScreenCircle() {   // the player's cup on screen: centre + a generous radius (never under 30px, i.e. a 60px circle)
+    const c = cupOf(playerSide), ctr = new THREE.Vector3(c.x, CUP_BASE_Y + CUP_H * 0.5, c.z), a = toScreen(ctr);
+    kernel.camera.updateMatrixWorld(); const b = toScreen(_pr.setFromMatrixColumn(kernel.camera.matrixWorld, 0).multiplyScalar(4.4).add(ctr));
+    return { x: a.x, y: a.y, r: Math.max(30, Math.hypot(b.x - a.x, b.y - a.y)) };
+  }
+  function cupHit(cx, cy) { const k = cupScreenCircle(); return Math.hypot(cx - k.x, cy - k.y) <= k.r; }
+  const canPressCup = () => phase === "playing" && !busy && !thinking && !(ui && ui.hasModal()) && !(shell && shell.phase === "paused")
+    && ((openingWait != null && turn.opening) || (!turn.opening && turn.side === playerSide && !turn.rolled));
+  function pressCup() {   // what a real press does: nothing happens until the player asks for it
+    if (!canPressCup()) return false;
     S.unlock();
-    if (!turn.rolled) { humanRollClick(); return; }
+    if (openingWait) { const w = openingWait; openingWait = null; w.resolve(true); return true; }
+    rollForSide(playerSide); return true;
+  }
+  function updateCups(time) {   // glow + bob while a roll is wanted, and keep the hint pill over the player's cup
+    const can = canPressCup(), mine = cupOf(playerSide), pulse = 0.5 + 0.5 * Math.sin(time * 4.2);
+    if (!can) mine.hover = false;
+    for (const c of cups) {
+      const hot = can && c === mine;
+      c.glow.material.opacity = hot ? (0.28 + 0.34 * pulse) * (c.hover ? 1.35 : 1) : 0;
+      c.glow.scale.setScalar(CUPS * 0.92 * (1 + (hot ? 0.07 * pulse : 0)));
+      c.mats.trim.emissiveIntensity = hot ? 0.25 + 0.7 * pulse : 0;
+      if (!c.active) c.root.position.y = CUP_BASE_Y + (hot ? 0.2 + 0.22 * pulse + (c.hover ? 0.5 : 0) : 0);
+    }
+    if (ui) {
+      if (can) { const k = cupScreenCircle(), sp = { x: k.x, y: k.y - k.r * 0.85 - 4 }, r = ui.root.getBoundingClientRect(); ui.setCupHint({ show: true, text: r.width < 560 ? "Tap to roll" : (turn.opening ? "Tap your cup to roll \u00b7 high die starts" : "Tap the cup to roll"), x: sp.x - r.left, y: sp.y - r.top }); }
+      else ui.setCupHint({ show: false });
+    }
+  }
+  function handleClick(clientX, clientY) {
+    if (phase !== "playing" || busy || thinking || (ui && ui.hasModal())) return;
+    S.unlock();
+    if (canPressCup()) { if (cupHit(clientX, clientY)) pressCup(); else ui.toast("Tap your dice cup to roll", 1400); return; }
+    if (turn.side !== playerSide || !turn.rolled) return;
     const loc = pickLoc(clientX, clientY), mySi = sIdx(turn.side);
     if (selected != null) {
       let dest = loc;
@@ -857,23 +1060,24 @@ register3d("backgammon3d", async (kernel, content) => {
   canvas.addEventListener("pointercancel", () => { _down = null; });
   let _hoverQ = false;
   canvas.addEventListener("pointermove", (ev) => {
-    if (ev.pointerType !== "mouse" || _hoverQ || phase !== "playing" || busy || turn.side !== playerSide) return;
+    if (ev.pointerType !== "mouse" || _hoverQ || phase !== "playing" || busy) return;
     _hoverQ = true;
     requestAnimationFrame(() => {
       _hoverQ = false;
       try {
+        if (canPressCup()) { const h = cupHit(ev.clientX, ev.clientY); cupOf(playerSide).hover = h; canvas.style.cursor = h ? "pointer" : ""; return; }
+        if (turn.side !== playerSide) return;
         const loc = pickLoc(ev.clientX, ev.clientY); let hand = false;
         if (turn.rolled) {
           if (selected != null) hand = options.some((o) => o.to === loc || (o.to === OFF && loc === "off" + sIdx(turn.side))) || (typeof loc === "number" && nextMovesNow().some((m) => m.from === loc));
           else hand = typeof loc === "number" && nextMovesNow().some((m) => m.from === loc);
-        } else hand = true;
+        }
         canvas.style.cursor = hand ? "pointer" : "";
       } catch (e) {}
     });
   });
 
   // ── roll / double / hint / take-back / resign ───────────────────────────────
-  function humanRollClick() { if (phase === "playing" && !busy && !thinking && turn.side === playerSide && !turn.rolled && !(ui && ui.hasModal())) rollForSide(playerSide); }
   async function offerDouble() {
     if (!canDouble(playerSide) || busy || thinking) return;
     const next = cube.value * 2;
@@ -894,7 +1098,7 @@ register3d("backgammon3d", async (kernel, content) => {
     const token = aiToken, serial = gameSerial, side0 = turn.side;
     const res = await engine.turn(Object.assign({ side: side0, dice: turn.dice, dl: turn.moves.length ? turn.rem : undefined, level: "expert" }, arrays()));
     if (!res || !res.moves || !res.moves.length || token !== aiToken || serial !== gameSerial || phase !== "playing" || turn.side !== side0) return;
-    deselect(true); fx.hint = res.moves; refreshFX();
+    deselect(true); fx.hint = res.moves; gstats.assist = true; refreshFX();
     ui.toast("Try " + E.notate(side0, res.moves), 3200);
   }
   function takeBack() {
@@ -907,6 +1111,7 @@ register3d("backgammon3d", async (kernel, content) => {
     else if (myTurn) { if (humanStarts.length >= 2) { humanStarts.pop(); target = humanStarts[humanStarts.length - 1]; } }   // back to the start of my previous turn (same dice)
     else if (humanStarts.length) target = humanStarts[humanStarts.length - 1];
     if (!target) { ui.toast("Nothing to take back"); startTurnClock(); return; }
+    gstats.assist = true;
     ui.closeModal(); fx.hint = null; busy = true;
     if (phase === "ended" && gameResult && !netMode) { if (gameResult.winner === playerSide) session.you -= gameResult.points || 1; else session.cpu -= gameResult.points || 1; }
     phase = "playing"; gameResult = null;
@@ -942,7 +1147,8 @@ register3d("backgammon3d", async (kernel, content) => {
       case "undo": takeBack(); break;
       case "hint": showHint(); break;
       case "copy": copyMoves(); break;
-      case "roll": humanRollClick(); break;
+      case "cup": case "roll": pressCup(); break;
+      case "ach": ach.openPanel(); break;
       case "double": offerDouble(); break;
       case "resign":
         if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
@@ -961,7 +1167,7 @@ register3d("backgammon3d", async (kernel, content) => {
     if (k === "q") rotateView(-Math.PI / 2); else if (k === "e") rotateView(Math.PI / 2); else if (k === "r") rotateView(Math.PI); else if (k === "t") toggleTopView();
     else if (k === "z" && !netMode) takeBack(); else if (k === "h" && !netMode) showHint();
     else if (k === "d" && !netMode) offerDouble();
-    else if (k === " " || k === "enter") { if (phase === "playing" && turn.side === playerSide && !turn.rolled) { e.preventDefault(); humanRollClick(); } }
+    else if (k === " " || k === "enter") { if (canPressCup()) { e.preventDefault(); pressCup(); } }
   });
 
   // ── UI refresh ──────────────────────────────────────────────────────────────
@@ -978,7 +1184,8 @@ register3d("backgammon3d", async (kernel, content) => {
     if (phase === "ended") { tone = "over"; const r = gameResult; text = !r ? "Game over" : (r.winner === playerSide ? "You win" : "You lose"); sub = r ? r.reason : sub; }
     else if (thinking) { tone = "think"; text = "Computer is thinking…"; }
     else if (busy) { tone = "opp"; text = turn.rolled ? "Moving…" : "Rolling…"; }
-    else if (myTurn && !turn.rolled) { text = "Your roll"; sub = netMode ? "Press Space or click Roll dice" : (canDouble(playerSide) ? "Roll the dice — or double first" : "Press Space or click Roll dice"); }
+    else if (turn.opening && openingWait) { text = "Opening roll"; sub = "Tap your dice cup to roll"; }
+    else if (myTurn && !turn.rolled) { text = "Your roll"; sub = canDouble(playerSide) ? "Tap your cup \u2014 or double first" : "Tap your dice cup to roll"; }
     else if (myTurn) { text = "Your move"; sub = turn.rem.length ? turn.rem.length + " move" + (turn.rem.length === 1 ? "" : "s") + " left · " + turn.rem.join(" · ") : sub; if (st.bar[mySi] > 0) sub = "You're on the bar — enter first · " + sub; }
     else { tone = "opp"; text = netMode ? "Opponent's turn" : "Computer's move"; }
     ui.setStatus({ tone, text, sub });
@@ -987,7 +1194,7 @@ register3d("backgammon3d", async (kernel, content) => {
     if (turn.dice) { const dbl = turn.dice[0] === turn.dice[1], total = dbl ? 4 : 2, remArr = turn.rem.slice(); const vals = dbl ? [turn.dice[0], turn.dice[0], turn.dice[0], turn.dice[0]] : [turn.dice[0], turn.dice[1]]; vals.forEach((v) => { const i = remArr.indexOf(v); if (i >= 0) { remArr.splice(i, 1); list.push({ v, used: false }); } else list.push({ v, used: true }); }); void total; }
     ui.setDice(list, sideKey(turn.side));
     const canRoll = phase === "playing" && turn.side === playerSide && !turn.rolled && !busy && !thinking;
-    ui.setRollBar({ roll: canRoll, double: canRoll && canDouble(playerSide), rollText: "ROLL DICE" });
+    ui.setRollBar({ double: canRoll && canDouble(playerSide) });
     const idle = phase === "playing" && !busy && !thinking;
     ui.setEnabled({ undo: !netMode && !busy && (phase === "playing" || phase === "ended") && (moveLog.length > 0 || turn.moves.length > 0), hint: !netMode && idle && myTurn && turn.rolled && nextMovesNow().length > 0, double: !netMode && idle && myTurn && canDouble(playerSide), resign: phase === "playing", new: !netMode });
     if (netMode) onlineStatusRefresh();
@@ -1000,25 +1207,27 @@ register3d("backgammon3d", async (kernel, content) => {
     st = E.newState(); side = W; turn = { side: W, dice: null, rem: [], moves: [], rolled: false, opening: false };
     cube.enabled = !netMode && !!prefs.cube; cube.value = 1; cube.owner = null;
     snaps = []; moveLog = []; humanStarts = []; selected = null; options = []; fx.last = []; fx.hint = null; gameResult = null;
+    gstats = { hitsTaken: 0, assist: false }; openingWait = null;
   }
+  let openingWait = null, testAutoPress = false;   // set while the human has to press their cup for the opening roll
+  const waitForCupPress = () => new Promise((resolve) => { openingWait = { resolve }; refreshUI(); if (testAutoPress) setTimeout(pressCup, 60); });
   async function openingRoll(serial) {
-    turn.opening = true; refreshUI();
+    turn.opening = true; busy = false; refreshUI();
     for (let tries = 0; tries < 6; tries++) {
-      const a = E.rollDie(), b = E.rollDie();
-      hideDice(); busy = true;
-      await throwDice([a], W, [new THREE.Vector3(9.5, DIE / 2, 4.6)]);   // each player throws one die on their own half
-      const d0 = diceNodes[0]; d0.mesh.material = diceMats("w").map((m) => m.clone());
-      // second die belongs to Black: throw it on the far half
-      await (async () => {
-        S.roll(); const d = getDie(1); d.value = b; d.mesh.material = diceMats("b").map((m) => m.clone()); d.mesh.scale.setScalar(DIE); d.mesh.visible = true;
-        const spot = new THREE.Vector3(12.8, DIE / 2, -4.6), start = new THREE.Vector3(spot.x + 6, 9, spot.z - 8), yaw = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.random() * 6.28), qEnd = yaw.multiply(upQuat(b)), qStart = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)), axis = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(), p = { t: 0 }, tmpQ = new THREE.Quaternion(), spinQ = new THREE.Quaternion();
-        d.mesh.position.copy(start);
-        await tw({ target: p, to: { t: 1 }, duration: 0.9, ease: ease.out, onUpdate: () => { const t = p.t, e = ease.outCubic(t); d.mesh.position.x = start.x + (spot.x - start.x) * e; d.mesh.position.z = start.z + (spot.z - start.z) * e; d.mesh.position.y = spot.y + (1 - e) * (start.y - spot.y) + Math.abs(Math.sin(t * 8)) * (1 - t) * 3; tmpQ.copy(qStart).slerp(qEnd, ease.smooth(Math.min(1, t * 1.25))); spinQ.setFromAxisAngle(axis, (1 - t) * 6); d.mesh.quaternion.copy(spinQ).multiply(tmpQ); } });
-        d.mesh.position.copy(spot); d.mesh.quaternion.copy(qEnd); S.land();
-      })();
+      hideDice(); busy = false;
+      await waitForCupPress();                                   // the player presses THEIR cup; nothing is rolled before that
       if (serial !== gameSerial || phase !== "playing") return;
+      busy = true; refreshUI();
+      const mine = E.rollDie();                                  // each side throws one die from its own cup, on its own half
+      await rollWithCup(playerSide, [mine], { nodes: [sIdx(playerSide)], spots: [diceSpot(playerSide, 0, 1)] });
+      if (serial !== gameSerial || phase !== "playing") return;
+      await sleep(250);
+      const theirs = E.rollDie();
+      await rollWithCup(aiSide, [theirs], { nodes: [sIdx(aiSide)], spots: [diceSpot(aiSide, 0, 1)] });
+      if (serial !== gameSerial || phase !== "playing") return;
+      const a = playerSide === W ? mine : theirs, b = playerSide === W ? theirs : mine;   // a = Ivory's die, b = Ebony's
       diceNodes[0].value = a; diceNodes[1].value = b;
-      if (a === b) { banner("TIE — ROLL AGAIN", 0xe6c565, 1100); await sleep(1100); continue; }
+      if (a === b) { banner("TIE \u2014 ROLL AGAIN", 0xe6c565, 1100); await sleep(1100); continue; }
       const first = a > b ? W : B;
       banner((first === playerSide ? "YOU OPEN" : (netMode ? "OPPONENT OPENS" : "COMPUTER OPENS")) + " · " + Math.max(a, b) + "-" + Math.min(a, b), first === playerSide ? 0x58d68d : 0xffb089, 1700);
       await sleep(1100);
@@ -1043,8 +1252,8 @@ register3d("backgammon3d", async (kernel, content) => {
     const serial = ++gameSerial; clockPausedByMenu = false;
     clock.configure(netMode ? 0 : (prefs.minutes | 0) * 60000);
     ui.closeModal(); ui.show(); ui.setOnlineMode(netMode);
-    spawnViewsFromState(); setViewSide(playerSide, true); placeCube(false);
-    try { music.start(); } catch (e) {}
+    spawnViewsFromState(); setViewSide(playerSide, true); placeCube(false); setCupsVisible(true);
+    try { music.setMode("play"); music.start(); } catch (e) {}
     try { const _arm = () => { try { music.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); }; window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm); } catch (e) {}
     refreshFX(); refreshUI(); S.unlock();
     const go = () => { if (serial !== gameSerial || phase !== "playing") return; busy = false; if (netMode) { side = W; turn = { side: W, dice: null, rem: [], moves: [], rolled: false, opening: false }; startTurnClock(); beginTurn(); } else openingRoll(serial); };
@@ -1056,10 +1265,10 @@ register3d("backgammon3d", async (kernel, content) => {
     aiToken++; engine.cancel(); thinking = false; busy = false; gameSerial++; clock.stop(); ui.setClocks({ enabled: false });
     phase = "menu"; fx.last = []; fx.hint = null; selected = null; options = [];
     st = E.newState(); moveLog = []; snaps = []; turn = { side: W, dice: null, rem: [], moves: [], rolled: false, opening: false }; cube.enabled = false; hideDice();
-    playerSide = W; updateLabels(); spawnViewsFromState(); refreshFXReset(); placeCube(false);
+    playerSide = W; updateLabels(); spawnViewsFromState(); refreshFXReset(); placeCube(false); openingWait = null; setCupsVisible(false);
     ui.closeModal(); ui.hide();
     setViewSide(W, false); if (orbit) orbit.autoRotate = true;
-    if (shell) { shell.phase = "menu"; shell.menu(); }
+    try { music.setMode("menu"); music.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
   }
 
   // ── build the scene + UI ────────────────────────────────────────────────────
@@ -1078,12 +1287,12 @@ register3d("backgammon3d", async (kernel, content) => {
       parent: kernel.parent,
       title: content.title || "Backgammon",
       tagline: content.tagline || "Calm, classic backgammon in 3D.",
-      music: null,
+      music: null, onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
       difficulties: LEVELS_UI.map((l) => l.label),
       defaultDifficulty: levelByKey(prefs.level).label,
       howTo: [
         { h: "GOAL", p: "Race all fifteen of your checkers around the board into your home board (the bottom-right quarter), then bear them off. The first to bear off all fifteen wins." },
-        { h: "ROLL", p: "Press <b>Space</b> or click <b>Roll dice</b>. Each die is a separate move; <b>doubles</b> give you four moves of that number. You must play as many dice as you legally can, and if only one die can be played it must be the higher one." },
+        { h: "ROLL", p: "Press your <b>dice cup</b> \u2014 the leather cup on the table beside your edge of the board; it glows and a hint floats over it when it is your turn to roll (<b>Space</b> or <b>Enter</b> does the same). The cup shakes and the two dice pour out onto the board; nothing is ever rolled for you. Each die is a separate move; <b>doubles</b> give you four moves of that number. You must play as many dice as you legally can, and if only one die can be played it must be the higher one." },
         { h: "MOVE", p: "Click a checker, then a lit point. Green points are open, orange points <b>hit</b> a lone enemy checker and send it to the bar. A point with two or more enemy checkers is blocked. To use both dice with one checker, click the far point." },
         { h: "BAR", p: "A checker on the bar must come back in on the opponent's home board before you can play anything else. If the point is blocked you lose that die." },
         { h: "BEAR OFF", p: "Once all fifteen are in your home board you can bear off: click the checker again, or click the tray at the right edge. A die larger than your furthest checker takes that checker off." },
@@ -1091,9 +1300,9 @@ register3d("backgammon3d", async (kernel, content) => {
         { h: "CUBE", p: "Before you roll you may <b>double</b> (D): the computer takes or passes. If it takes, the cube doubles and it owns the next double. Passing loses the current stake. The cube is off by default — enable it on the title screen." },
         { h: "TOOLS", p: "<b>Take back</b> (Z) undoes your last checker or, at the start of a turn, your previous turn (you keep the same roll). <b>Hint</b> (H) shows a strong play. Rotate with <b>Q</b>/<b>E</b>, flip with <b>R</b>, top view <b>T</b>; right-drag to orbit." },
       ],
-      onPlay: (d) => { setAIDifficulty(d); beginGame(); },
-      onPause: () => { kernel.stop(); try { music.stop(); } catch (e) {} if (!netMode) { clockPausedByMenu = true; clock.pause(); } },
-      onResume: () => { kernel.start(); try { music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
+      onPlay: (d) => { testDriven = false; setAIDifficulty(d); beginGame(); },
+      onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} if (!netMode) { clockPausedByMenu = true; clock.pause(); } },
+      onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
     });
     const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
     const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 16px;cursor:pointer;min-width:104px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
@@ -1141,10 +1350,23 @@ register3d("backgammon3d", async (kernel, content) => {
             c.onclick = () => { applyBoardTheme(id, true); nameEl.textContent = th.name; markBoard(); }; bRow.appendChild(c);
           });
           markBoard(); sec.appendChild(bRow); sec.appendChild(nameEl);
+          const achBtn = mk("button", CHIP + ";margin-top:10px;min-width:200px", "\u{1F3C6}  ACHIEVEMENTS  " + ach.count + " / " + ach.total);
+          achBtn.setAttribute("aria-label", "Achievements"); achBtn.onclick = () => ach.openPanel(); sec.appendChild(achBtn);
           row.parentNode.insertBefore(sec, row.nextSibling);
         }
         if (ov.lastChild) ov.lastChild.style.marginBottom = "auto";
       } catch (e) { /* additive — never block the menu */ }
+    };
+    const _origPause = shell.pause.bind(shell);
+    shell.pause = function () {
+      _origPause();
+      try {
+        if (shell.phase !== "paused" || !shell.ov) return;
+        const b = shell._smallBtn("ACHIEVEMENTS  " + ach.count + " / " + ach.total, () => ach.openPanel());
+        b.setAttribute("aria-label", "Achievements");
+        const btns = shell.ov.querySelectorAll("button"), settings = Array.prototype.find.call(btns, (x) => /SETTINGS/.test(x.textContent));
+        if (settings && settings.parentNode) settings.parentNode.insertBefore(b, settings.nextSibling); else shell.ov.appendChild(b);
+      } catch (e) { /* additive */ }
     };
     shell.start();
     if (shell.phase === "menu") shell.menu();
@@ -1171,7 +1393,7 @@ register3d("backgammon3d", async (kernel, content) => {
     if (turn.side === playerSide || phase !== "playing") return;
     hideDice(); busy = true; refreshUI();
     const dice = [p.dice[0] | 0, p.dice[1] | 0];
-    await throwDice(dice, turn.side);
+    await rollWithCup(turn.side, dice);   // the opponent's cup shakes and pours the very dice they rolled
     if (serial !== gameSerial || phase !== "playing") return;
     turn.dice = dice; turn.rem = E.diceList(dice); turn.rolled = true; busy = false; refreshUI();
     for (const stp of (p.steps || [])) {
@@ -1241,18 +1463,34 @@ register3d("backgammon3d", async (kernel, content) => {
   // ── test hooks ──────────────────────────────────────────────────────────────
   const controller = {
     __test: {
-      start: () => { if (shell) { shell.hide && shell.hide(); } beginGame(); return true; },
+      music: () => music.state(),
+      // start({autoPress:true}) presses the player's cup for the opening roll by itself (tests only); without it the game waits for pressCup() / a real tap
+      start: (o) => { testDriven = true; testAutoPress = !!(o && o.autoPress); if (shell) { shell.hide && shell.hide(); } beginGame(); return true; },
+      pressCup: () => pressCup(),
+      cupState: () => { const c = cupOf(playerSide), o = cupOf(aiSide); return { canPress: canPressCup(), opening: !!turn.opening, waitingOpening: !!openingWait, mine: { x: +c.x.toFixed(2), z: +c.z.toFixed(2), active: c.active, visible: c.root.visible }, theirs: { x: +o.x.toFixed(2), z: +o.z.toFixed(2), active: o.active }, hint: !!(ui && !ui.root.querySelector('[data-r="cupHint"]').classList.contains("cg-hidden")) }; },
+      cupScreen: () => { const c = cupOf(playerSide), a = toScreen(new THREE.Vector3(c.x, CUP_BASE_Y + CUP_H * 0.5, c.z)); return { x: Math.round(a.x), y: Math.round(a.y) }; },
       state: () => ({ phase, turn: sideKey(turn.side), busy, thinking, rolled: turn.rolled, dice: turn.dice, rem: turn.rem.slice(), cube: { value: cube.value, owner: cube.owner && sideKey(cube.owner), enabled: cube.enabled }, off: st.off.slice(), bar: st.bar.slice(), checkers: Object.keys(views).length, moves: moveLog.length, player: sideKey(playerSide), result: gameResult && { winner: sideKey(gameResult.winner), kind: gameResult.kind, points: gameResult.points, reason: gameResult.reason } }),
       board: () => Array.from(st.p),
-      roll: (a, b) => rollForSide(turn.side, a ? [a, b] : null),
-      setDice: (a, b) => { hideDice(); turn.dice = [a, b]; turn.rem = E.diceList([a, b]); turn.rolled = true; refreshFX(); refreshUI(); return true; },
+      roll: (a, b) => { testDriven = true; return rollForSide(turn.side, a ? [a, b] : null); },
+      setDice: (a, b) => { testDriven = true; hideDice(); turn.dice = [a, b]; turn.rem = E.diceList([a, b]); turn.rolled = true; refreshFX(); refreshUI(); return true; },
       legal: () => nextMovesNow().map((m) => [m.from, m.to, m.die]),
-      move: async (from, to, die) => { while (busy) await sleep(60); const m = nextMovesNow().find((x) => x.from === from && x.to === to && (die == null || x.die === die)); if (!m) return false; await playStep(m); afterStep(); return true; },
-      setBoard: (pts, bar, off, whoseTurn) => { aiToken++; gameSerial++; busy = false; thinking = false; hideDice(); st = E.fromArrays(pts, bar, off); side = whoseTurn === "b" ? B : W; turn = { side, dice: null, rem: [], moves: [], rolled: false, opening: false }; spawnViewsFromState(); refreshFX(); refreshUI(); return true; },
+      move: async (from, to, die) => { testDriven = true; while (busy) await sleep(60); const m = nextMovesNow().find((x) => x.from === from && x.to === to && (die == null || x.die === die)); if (!m) return false; await playStep(m); afterStep(); return true; },
+      setBoard: (pts, bar, off, whoseTurn) => { testDriven = true; aiToken++; openingWait = null; gameSerial++; busy = false; thinking = false; hideDice(); st = E.fromArrays(pts, bar, off); side = whoseTurn === "b" ? B : W; turn = { side, dice: null, rem: [], moves: [], rolled: false, opening: false }; spawnViewsFromState(); refreshFX(); refreshUI(); return true; },
       endTurn: () => endTurn(), takeBack, hint: showHint, double: offerDouble, setCube: (on) => { cube.enabled = !!on; placeCube(false); refreshUI(); },
       engineMode: () => (engine.usingWorker ? "worker" : "other"),
       netInfo: () => ({ netMode, playerSide: sideKey(playerSide), turn: sideKey(turn.side), phase, myTurn: turn.side === playerSide, rolled: turn.rolled }),
       selectSrc: (s) => selectSource(s), options: () => options.map((o) => [o.to, o.chain.length]),
+      ach: {   // nothing here awards a real achievement unless a test switches enable(true) on
+        list: () => ach.list().map((a) => ({ slug: a.slug, tier: a.tier, earned: a.earned })),
+        has: (slug) => ach.has(slug),
+        enable: (on) => { achTest = !!on; return achTest; },
+        unlock: (slug) => { if (!achTest) return false; return ach.unlock(slug); },
+        counters: () => ({ wins: ach.get("wins") }),
+        stats: () => ({ hitsTaken: gstats.hitsTaken, assist: gstats.assist }),
+        finish: (winnerSide, kind, points) => { if (phase !== "playing") return false; finish({ winner: winnerSide === "b" ? B : W, kind: kind || 1, points: points || 1, reason: "test" }); return true; },
+        setLevel: (k) => { aiLevelKey = k; return aiLevelKey; },
+        setCube: (v) => { cube.enabled = true; cube.value = v; return cube.value; },
+      },
       autoResolve: () => { let s = E.newState(), n = 0, sd = W; while (!E.result(s) && n < 1500) { const ts = E.turns(s, sd, E.rollDice()); if (ts.length) s = ts[(Math.random() * ts.length) | 0].state; sd = -sd; n++; } return { ended: !!E.result(s), turns: n }; },
     },
   };

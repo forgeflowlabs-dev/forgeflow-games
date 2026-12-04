@@ -2,7 +2,7 @@
  * FFG runtime — 3d/backgammon_sfx.js  (ES module)
  * Procedural board-game sound effects (Web Audio, no asset files): a wooden "tock"
  * when a piece is set down, a heavier clack + thud for captures, a falling-piece
- * knock, castling double-tap, a rising chime for promotion, a check sting.
+ * knock, castling double-tap, a rising chime for promotion, a check sting, and the dice cup (rattle / pour / set down).
  * Scaled by window.FFG.sfxVolume (the shell's Settings slider / mute). Every call is
  * wrapped so a missing or blocked AudioContext can never throw into the game.
  */
@@ -51,6 +51,12 @@ export function createBackgammonSfx() {
     check() { run((t, v) => { tone(880, t, 0.16, 0.18 * v, "square", 820); tone(660, t + 0.12, 0.2, 0.16 * v, "square", 600); }); },
     select() { run((t, v) => { tone(rnd(1180, 1280), t, 0.04, 0.12 * v, "triangle"); burst(t, 0.015, 3200, 1.4, 0.1 * v); }); },
     roll() { run((t, v) => { for (let i = 0; i < 9; i++) { const tt = t + i * 0.055 + Math.random() * 0.02; burst(tt, 0.03, rnd(1500, 3200), 1.3, (0.22 - i * 0.015) * v); tone(rnd(520, 760), tt, 0.03, (0.09 - i * 0.006) * v, "triangle"); } tone(rnd(140, 170), t + 0.52, 0.12, 0.35 * v, "sine", 85); burst(t + 0.52, 0.04, 2200, 1.1, 0.3 * v); }); },
+    /** dice rattling inside the leather cup: a burst of dry clicks that swells and fades over `dur` seconds */
+    rattle(dur) { run((t, v) => { const d = dur || 0.85, n = Math.max(6, Math.round(d * 24)); for (let i = 0; i < n; i++) { const k = i / n, env = 0.25 + 0.75 * Math.sin(Math.PI * Math.min(1, k * 1.05)), tt = t + k * d + Math.random() * 0.012; burst(tt, 0.026, rnd(1700, 4300), 1.7, 0.2 * env * v); tone(rnd(900, 1800), tt, 0.02, 0.05 * env * v, "triangle"); if (i % 3 === 0) { burst(tt, 0.06, rnd(280, 640), 0.8, 0.16 * env * v, "lowpass"); tone(rnd(110, 150), tt, 0.05, 0.1 * env * v, "sine", 80); } } }); },
+    /** the dice tipping out of the cup: a short rolling slide, then a couple of clacks */
+    pour() { run((t, v) => { burst(t, 0.34, rnd(600, 950), 0.6, 0.2 * v, "lowpass"); burst(t + 0.04, 0.22, 2600, 0.9, 0.07 * v, "highpass"); for (let i = 0; i < 4; i++) { const tt = t + 0.05 + i * 0.07 + Math.random() * 0.02; burst(tt, 0.03, rnd(1900, 3400), 1.4, 0.2 * v); tone(rnd(600, 900), tt, 0.025, 0.07 * v, "triangle"); } }); },
+    /** the cup coming down on the table again */
+    cupDown() { run((t, v) => { tone(rnd(105, 130), t, 0.14, 0.55 * v, "sine", 62); burst(t, 0.07, rnd(700, 1000), 0.8, 0.3 * v, "lowpass"); }); },
     land() { run((t, v) => { tone(rnd(160, 200), t, 0.09, 0.3 * v, "sine", 90); burst(t, 0.03, rnd(2200, 3000), 1.2, 0.22 * v); }); },
     cube() { run((t, v) => { tone(rnd(190, 230), t, 0.14, 0.5 * v, "sine", 95); burst(t, 0.05, 1700, 0.9, 0.34 * v); tone(rnd(880, 990), t + 0.04, 0.2, 0.1 * v, "triangle"); }); },
     end(win) { run((t, v) => { const n = win ? [392, 494, 587, 784] : [392, 349, 311, 262]; n.forEach((f, i) => tone(f, t + i * 0.16, 0.5, 0.17 * v, "triangle")); }); },
