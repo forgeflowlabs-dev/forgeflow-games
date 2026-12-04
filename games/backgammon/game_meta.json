@@ -1,11 +1,19 @@
 {
   "title": "Backgammon",
-  "short_description": "Calm, classic 3D backgammon â€” carved checkers on a warm wooden board, real two-dice rolls, hitting to the bar, and bearing off to win.",
-  "description": "A cozy, unhurried game of backgammon rendered in clean 3D. The full standard ruleset: race your fifteen checkers around the board on real two-dice rolls (doubles give you four moves), leave a lone blot and it can be hit and sent to the bar to re-enter, and once all your checkers are home, bear them off to win. Play a thoughtful AI across four skill levels on a warm walnut-and-ivory board under soft light, with gentle piano. Click a checker, then a highlighted point to move.",
+  "short_description": "3D backgammon with real dice, a doubling cube, four computer levels, a chess clock, Ebony/Ivory sides, board themes and online play.",
+  "description": "Full-rules 3D backgammon: roll real 3D dice, hit blots to the bar, bear off, and score single, gammon and backgammon wins. Optional doubling cube (computer doubles and takes/passes), four computer levels from Gentle to Expert, optional clock, hints, take-back, move list, eight board themes, and online matches against a friend. Click a checker, then a highlighted point.",
   "genre": "board_game",
   "sub_genre": "backgammon",
   "difficulty": "medium",
   "status": "published",
-  "controls_keyboard": "Left-click a checker to select Â· click a highlighted point to move Â· dice roll automatically each turn Â· Right-drag rotate camera Â· scroll zoom Â· Esc pause Â· F3 debug",
-  "tags": ["board-game", "backgammon", "dice", "turn-based", "3d", "calm"]
+  "controls_keyboard": "Click a checker, then a highlighted point · Space/click dice to roll · D double · U take back · H hint · Right-drag rotate · scroll zoom · Esc pause · F3 debug",
+  "tags": [
+    "board-game",
+    "backgammon",
+    "dice",
+    "turn-based",
+    "3d",
+    "multiplayer",
+    "doubling-cube"
+  ]
 }

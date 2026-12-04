@@ -4,7 +4,6 @@
   "genre": "backgammon3d",
   "tagline": "A calm, classic game of backgammon in 3D.",
   "playerSide": "w",
-  "aiDepth": 3,
   "view": { "width": 960, "height": 600, "background": "#20262e" },
   "audio": {
     "music": "assets/audio/music.ogg",
