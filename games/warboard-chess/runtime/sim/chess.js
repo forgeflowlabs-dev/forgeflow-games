@@ -99,6 +99,7 @@
     this.castling = { wK: true, wQ: true, bK: true, bQ: true };
     this.enPassant = -1;
     this.halfmove = 0; this.fullmove = 1; this.history = []; this._undoStack = [];
+    this._posKeys = [this._posKey()];
     return this;
   };
 
@@ -115,7 +116,22 @@
     this.castling = extra.castling || { wK: false, wQ: false, bK: false, bQ: false };
     this.enPassant = extra.enPassant != null ? (typeof extra.enPassant === "string" ? fromAlgebraic(extra.enPassant) : extra.enPassant) : -1;
     this.halfmove = 0; this.fullmove = 1; this.history = []; this._undoStack = [];
+    this._posKeys = [this._posKey()];
     return this;
+  };
+
+  // Identity of a position for repetition: pieces + side to move + castling rights + an en
+  // passant square ONLY when a pawn of the side to move could really capture onto it (FIDE).
+  ChessGame.prototype._posKey = function () {
+    const b = this.board; let k = "";
+    for (let i = 0; i < 64; i++) k += b[i] || "..";
+    let ep = "-";
+    if (this.enPassant >= 0) {
+      const f = fileOf(this.enPassant), r = rankOf(this.enPassant), pr = this.turn === "w" ? r - 1 : r + 1;
+      if ((f > 0 && b[sq(f - 1, pr)] === this.turn + "P") || (f < 7 && b[sq(f + 1, pr)] === this.turn + "P")) ep = String(this.enPassant);
+    }
+    const c = this.castling;
+    return k + this.turn + (c.wK ? "K" : "") + (c.wQ ? "Q" : "") + (c.bK ? "k" : "") + (c.bQ ? "q" : "") + ep;
   };
 
   ChessGame.prototype.get = function (s) { return this.board[s]; };
@@ -361,6 +377,9 @@
     let m = candidates.find((c) => c.to === to && (!c.isPromo || !promo || c.promotion === promo));
     if (!m) m = candidates.find((c) => c.to === to); // any matching dest (default promo = Q)
     if (!m) return { ok: false, illegal: true };
+    // under-promotion: the generator emits one (queen) entry per promoting destination;
+    // honour an explicit R/B/N request by playing a copy of it with that piece
+    if (m.isPromo && promo && "QRBN".indexOf(promo) >= 0 && m.promotion !== promo) m = Object.assign({}, m, { promotion: promo });
 
     // capture identity must be read BEFORE applying (en passant target differs)
     const capturedPieceBefore = m.enPassant
@@ -369,13 +388,14 @@
     const mover = sideOf(m.piece);
     const san = this._san(m, capturedPieceBefore);
     const undo = this._apply(m);
-    this.history.push(m); this._undoStack.push(undo);
+    this.history.push(m); this._undoStack.push(undo); this._posKeys.push(this._posKey());
 
+    const stNow = this.status();
     const result = {
       ok: true,
       from, to,
       piece: m.piece,
-      san,
+      san: san + (stNow.checkmate ? "#" : stNow.inCheck ? "+" : ""),
       captured: capturedPieceBefore || null,
       capturedType: capturedPieceBefore ? typeOf(capturedPieceBefore) : null,
       capturedSquare: m.enPassant ? sq(fileOf(m.to), rankOf(m.to) + (mover === "w" ? -1 : 1)) : (capturedPieceBefore ? m.to : -1),
@@ -405,7 +425,16 @@
     const dest = algebraic(m.to);
     let s;
     if (t === "P") s = (captured || m.enPassant) ? (FILES[fileOf(m.from)] + "x" + dest) : dest;
-    else s = t + (captured ? "x" : "") + dest;
+    else {
+      // disambiguate when another piece of the same kind can also reach the square
+      let dis = "";
+      const rivals = this.allLegalMoves(sideOf(m.piece)).filter((o) => o.piece === m.piece && o.to === m.to && o.from !== m.from);
+      if (rivals.length) {
+        const sameFile = rivals.some((o) => fileOf(o.from) === fileOf(m.from)), sameRank = rivals.some((o) => rankOf(o.from) === rankOf(m.from));
+        if (!sameFile) dis = FILES[fileOf(m.from)]; else if (!sameRank) dis = String(rankOf(m.from) + 1); else dis = FILES[fileOf(m.from)] + (rankOf(m.from) + 1);
+      }
+      s = t + dis + (captured ? "x" : "") + dest;
+    }
     if (m.promotion && m.isPromo) s += "=" + m.promotion;
     return s;
   };
@@ -413,7 +442,7 @@
   ChessGame.prototype.undo = function () {
     if (!this._undoStack.length) return false;
     this._undo(this._undoStack.pop());
-    this.history.pop();
+    this.history.pop(); this._posKeys.pop();
     return true;
   };
 
@@ -426,13 +455,17 @@
     const stalemate = !inCheck && moves.length === 0;
     const fiftyMove = this.halfmove >= 100;
     const insufficient = this._insufficientMaterial();
-    const draw = stalemate || fiftyMove || insufficient;
+    const key = this._posKeys && this._posKeys[this._posKeys.length - 1];
+    let reps = 0;
+    if (key) for (let i = 0; i < this._posKeys.length; i++) if (this._posKeys[i] === key) reps++;
+    const repetition = reps >= 3;                                   // threefold repetition
+    const draw = stalemate || fiftyMove || insufficient || repetition;
     let result = null;
     if (checkmate) result = side === "w" ? "0-1" : "1-0";   // side to move is mated -> other side wins
     else if (draw) result = "1/2-1/2";
     return {
       turn: side, inCheck, checkmate, stalemate, draw,
-      fiftyMove, insufficient, result,
+      fiftyMove, insufficient, repetition, result,
       legalCount: moves.length, fullmove: this.fullmove,
       gameOver: checkmate || draw,
     };
@@ -444,6 +477,11 @@
     const nonKings = pieces.filter((p) => typeOf(p) !== "K");
     if (nonKings.length === 0) return true;                          // K vs K
     if (nonKings.length === 1 && (typeOf(nonKings[0]) === "B" || typeOf(nonKings[0]) === "N")) return true; // K+minor vs K
+    // only bishops left, all on the same colour of square (K+B vs K+B same colour, etc.): cannot mate
+    if (nonKings.every((p) => typeOf(p) === "B")) {
+      const shades = new Set(); for (let s = 0; s < 64; s++) if (this.board[s] && typeOf(this.board[s]) === "B") shades.add((fileOf(s) + rankOf(s)) & 1);
+      if (shades.size === 1) return true;
+    }
     return false;
   };
 

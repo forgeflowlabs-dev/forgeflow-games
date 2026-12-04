@@ -1,11 +1,21 @@
 {
   "title": "Chess",
-  "short_description": "A calm, classic game of 3D chess — hand-turned wooden pieces on a clean board, with a thoughtful AI across four skill levels.",
-  "description": "Classic chess in clean 3D. A full ruleset — legal moves, check, checkmate, castling, en passant and promotion — with a proper Staunton set: turned ivory and ebony pieces (and a sculpted knight) that lift, glide and set down as you play. Face a tactical AI at four strengths (Novice to Grandmaster), orbit the board freely, or play a friend online. Unhurried and quiet — a board game, not a battle.",
+  "short_description": "Classic 3D chess with a full ruleset, six computer levels from Novice to Grandmaster, play as White or Black, eight board themes and a rotatable view.",
+  "description": "Classic chess in clean 3D. A full ruleset — legal moves, check, checkmate, castling, en passant, under-promotion, and draws by stalemate, repetition, the fifty-move rule or insufficient material. Choose to play White, Black or Random, face a computer opponent at six strengths (Novice to Grandmaster), switch between eight board themes (wood, marble, stone and more), rotate the board 90 degrees or flip sides at any time with rank and file coordinates that always face you, take back moves, ask for a hint, and copy your game as PGN. Or play a friend online.",
   "genre": "board_game",
   "sub_genre": "chess",
   "difficulty": "medium",
   "status": "published",
-  "controls_keyboard": "Left-click a piece to select · click a highlighted square to move · Right-drag rotate camera · scroll zoom · Esc pause · F3 debug",
-  "tags": ["board-game", "chess", "strategy", "turn-based", "3d", "classic"]
+  "controls_keyboard": "Click a piece, then a highlighted square · Q / E rotate view 90° · R flip sides · Z take back · H hint · Right-drag orbit · scroll zoom · WASD pan · Esc pause",
+  "tags": [
+    "3d",
+    "board-game",
+    "board-themes",
+    "chess",
+    "classic",
+    "rated-online",
+    "strategy",
+    "turn-based",
+    "vs-computer"
+  ]
 }
