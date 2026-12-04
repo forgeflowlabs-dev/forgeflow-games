@@ -384,6 +384,55 @@ const SCORES = {
       ],
     },
   },
+  // ELYSIUM REALMS — luminous fantasy: harp arpeggios, celesta tune, glowing strings (D Lydian)
+  elysium: {
+    play: {
+      name: "el-play", bpm: 68, bpb: 4, swing: 0, key: 62, scale: [0, 2, 4, 6, 7, 9, 11], gain: 1.0,
+      prog: [N(62, "maj7"), N(57, "maj"), N(59, "min7"), N(67, "maj7"), N(62, "maj7"), N(64, "min7"), N(67, "maj7"), N(57, "maj")],
+      layers: [
+        { role: "pad", inst: "strings", vel: 0.42, base: 50, o: { att: 1.1 } },
+        { role: "bass", inst: "bass", vel: 0.6, pattern: [[0, 0, 3.8, 0.8]] },
+        { role: "arp", inst: "zheng", vel: 0.55, steps: [0, 1, 2, 3, 2, 1, 2, 1], div: 0.5, oct: 1 },
+        { role: "bells", inst: "bell", vel: 0.5, every: 4, base: 78, fifth: true },
+        { role: "melody", inst: "marimba", vel: 0.85, range: [74, 93], cells: C.slow, rest: 0.15, phrase: 4, on: cyc1 },
+        { role: "melody", inst: "flute", vel: 0.55, range: [62, 81], cells: C.slow, rest: 0.4, phrase: 4, on: cyc2 },
+      ],
+    },
+    menu: {
+      name: "el-menu", bpm: 56, bpb: 4, swing: 0, key: 62, scale: [0, 2, 4, 6, 7, 9, 11], gain: 0.95,
+      prog: [N(62, "maj7"), N(57, "maj"), N(59, "min7"), N(67, "maj7")],
+      layers: [
+        { role: "pad", inst: "strings", vel: 0.55, base: 50, o: { att: 1.5 } },
+        { role: "bells", inst: "bell", vel: 0.6, every: 2, base: 78, fifth: true },
+        { role: "arp", inst: "zheng", vel: 0.4, steps: [0, 2, 1, 3], div: 1, oct: 1 },
+        { role: "melody", inst: "vibes", vel: 0.6, range: [72, 91], cells: C.slow, rest: 0.45 },
+      ],
+    },
+  },
+  // AETHER ISLES — airy sky adventure: bright plucks, flute, soft pulse (E major / mixolydian colour)
+  aether: {
+    play: {
+      name: "ae-play", bpm: 98, bpb: 4, swing: 0, key: 64, scale: [0, 2, 4, 5, 7, 9, 10], gain: 1.0,
+      prog: [N(64, "maj"), N(71, "maj"), N(61, "min"), N(69, "maj"), N(64, "maj"), N(62, "min7"), N(69, "maj"), N(71, "dom7")],
+      layers: [
+        { role: "pad", inst: "strings", vel: 0.35, base: 52, o: { att: 0.8, cut: 2600 } },
+        { role: "bass", inst: "bass", vel: 0.75, pattern: [[0, 0, 1.4, 0.9], [2, 2, 1.4, 0.7]] },
+        { role: "arp", inst: "marimba", vel: 0.5, steps: [0, 1, 2, 1, 3, 2, 1, 2], div: 0.5, oct: 1, on: cyc1 },
+        { role: "melody", inst: "flute", vel: 0.85, range: [71, 92], cells: C.flow, rest: 0.15, phrase: 4 },
+        { role: "perc", inst: "shaker", vel: 0.4, grid: "x.xox.xo", div: 0.5, on: cyc1 },
+        { role: "perc", inst: "kick", vel: 0.45, grid: "x...x...", div: 0.5, on: cyc2 },
+      ],
+    },
+    menu: {
+      name: "ae-menu", bpm: 70, bpb: 4, swing: 0, key: 64, scale: [0, 2, 4, 5, 7, 9, 10], gain: 0.95,
+      prog: [N(64, "maj"), N(71, "maj"), N(61, "min"), N(69, "maj")],
+      layers: [
+        { role: "pad", inst: "strings", vel: 0.5, base: 52, o: { att: 1.2, cut: 2200 } },
+        { role: "arp", inst: "marimba", vel: 0.4, steps: [0, 1, 2, 3], div: 1, oct: 1 },
+        { role: "melody", inst: "flute", vel: 0.7, range: [71, 90], cells: C.slow, rest: 0.4 },
+      ],
+    },
+  },
 };
 
 // ── track runner (real time) and offline render ──────────────────────────────
