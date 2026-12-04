@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Checkers achievements harness</title>
+<style>body{font:13px monospace;background:#111;color:#cfe;margin:8px}iframe{width:640px;height:420px;border:1px solid #444}pre{white-space:pre-wrap}</style></head>
+<body>
+<!-- Verification page: embeds the game the way the portal does and plays the portal's role (listens for
+     forgeflow:achievement, answers with forgeflow:identity). Open it from the preview server:
+     /games/checkers/runtime/sim/achievements_harness.html  — the result is in #out and window.__RESULT__. -->
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out"), msgs = [], checks = [];
+const f = document.getElementById("f"), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data && typeof e.data === "object") msgs.push(JSON.parse(JSON.stringify(e.data))); });
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); };
+const achMsgs = () => msgs.filter((m) => m.type === "forgeflow:achievement");
+const slugs = () => achMsgs().map((m) => m.achievementSlug).sort();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b.slice().sort());
+let T;
+async function until(fn, ms) { for (let i = 0; i < (ms || 8000) / 50; i++) { try { if (fn()) return true; } catch (e) {} await sleep(50); } return false; }
+const myTurn = () => { const s = T.state(); return s.turn === "r" && !s.busy && !s.thinking && s.phase === "playing"; };
+const rows = (o) => { const g = Array.from({ length: 8 }, () => Array(8).fill(".")); for (const k in o) for (const [x, y] of o[k]) g[y][x] = k; return g.map((r) => r.join("")); };
+async function game(level, flag) {          // fresh game, then the test position
+  T.setDifficulty(level); T.start(); await sleep(400); T.ach.allowTest(!!flag); await until(() => T.state().phase === "playing");
+}
+(async () => {
+  try { localStorage.removeItem("ffg_ach_checkers"); localStorage.removeItem("ffg_checkers_prefs"); } catch (e) {}
+  f.src = "../../index.html?harness=1";
+  for (let i = 0; i < 300 && !(f.contentWindow && f.contentWindow.__FFG3D__ && f.contentWindow.__FFG3D__.controller); i++) await sleep(100);
+  T = f.contentWindow.__FFG3D__.controller.__test; await sleep(800);
+  check("game asked who is signed in (forgeflow:whoami)", msgs.some((m) => m.type === "forgeflow:whoami"), msgs.map((m) => m.type));
+
+  // A. test-driven play without the allow flag posts nothing
+  await game("Casual", false);
+  T.setRows(rows({ r: [[0, 0]], b: [[1, 1], [3, 3], [5, 5], [0, 6]] }), "r");
+  T.move(0, 0, 6, 6); await until(() => T.counts().b === 1 && !T.state().busy); await sleep(500);
+  check("test-driven triple jump posts nothing without the allow flag", achMsgs().length === 0 && T.ach.trace().some((t) => t.blocked), T.ach.trace());
+  check("a test-hook unlock is still the explicit path (not used here)", T.ach.has("triple_jump") === false, null);
+
+  // B. allowed: the same triple jump through the real playMove path
+  await game("Casual", true);
+  T.setRows(rows({ r: [[0, 0]], b: [[1, 1], [3, 3], [5, 5], [0, 6]] }), "r");
+  T.move(0, 0, 6, 6); await until(() => T.counts().b === 1 && !T.state().busy); await sleep(600);
+  check("a 3-disc jump posts first_capture, double_jump, triple_jump", same(slugs(), ["double_jump", "first_capture", "triple_jump"]), slugs());
+  check("message has the exact shape {type, achievementSlug}", achMsgs().every((m) => Object.keys(m).sort().join() === "achievementSlug,type" && m.type === "forgeflow:achievement"), achMsgs());
+
+  // C. three crownings in one game
+  msgs.length = 0; await game("Casual", true);
+  T.setRows(rows({ r: [[0, 6], [2, 6], [4, 6]], b: [[7, 1], [7, 3], [7, 5], [7, 7]] }), "r");
+  for (const [x, y, tx] of [[0, 6, 1], [2, 6, 3], [4, 6, 5]]) { await until(myTurn, 12000); T.move(x, y, tx, 7); await sleep(250); }
+  await until(() => !T.state().busy && !T.state().thinking, 12000); await sleep(1500);
+  check("crowning three kings posts first_king and three_kings (and nothing else)", same(slugs(), ["first_king", "three_kings"]), slugs());
+
+  // D. blockade win on Sharp: the computer's only disc is boxed in
+  msgs.length = 0; await game("Sharp", true);
+  T.setRows(rows({ r: [[0, 0], [2, 0], [2, 2], [0, 2], [6, 2]], b: [[1, 1]] }), "r");
+  T.move(6, 2, 5, 3); await until(() => T.state().phase === "ended", 6000); await sleep(600);
+  check("blockade win on Sharp posts blockade, first_win, win_casual, win_sharp", same(slugs(), ["blockade", "first_win", "win_casual", "win_sharp"]), slugs());
+
+  // E. Expert, flawless, but with a hint used: no expert_pure
+  msgs.length = 0; await game("Expert", true);
+  const twelve = [[0, 0], [2, 0], [4, 0], [6, 0], [1, 1], [3, 1], [5, 1], [7, 1], [0, 2], [2, 2], [4, 2], [6, 2]];
+  T.setRows(rows({ r: twelve, b: [[1, 3]] }), "r");
+  T.hint(); await until(() => T.ach.state().assisted, 4000);
+  check("using Hint marks the game assisted", T.ach.state().assisted === true, T.ach.state());
+  await until(() => !T.state().thinking && !T.state().busy, 4000);
+  T.move(0, 2, 2, 4); await until(() => T.state().phase === "ended", 6000); await sleep(600);
+  check("flawless Expert win with a hint posts flawless + win_expert but not expert_pure", same(slugs(), ["flawless", "win_expert"]), slugs());
+
+  // F. Expert win with no help
+  msgs.length = 0; await game("Expert", true);
+  T.setRows(rows({ r: [[0, 2]], b: [[1, 3]] }), "r");
+  T.move(0, 2, 2, 4); await until(() => T.state().phase === "ended", 6000); await sleep(600);
+  check("unassisted Expert win posts expert_pure", same(slugs(), ["expert_pure"]), slugs());
+  check("the first-win ladder is not posted twice", !slugs().includes("first_win") && !slugs().includes("win_expert"), slugs());
+  const earned = T.ach.list().filter((a) => a.earned).map((a) => a.slug).sort();
+
+  // G. guest -> signed-in resend
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await until(() => slugs().length >= earned.length, 10000); await sleep(1500);
+  check("identity signedIn:true resends every earned slug once", same(slugs(), earned) && earned.length >= 12, { sent: slugs(), earned });
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(2500);
+  check("a second signedIn:true does not resend", achMsgs().length === 0, achMsgs());
+  // H. UI
+  const doc = f.contentDocument;
+  check("in-game toolbar has an Achievements button", !!doc.querySelector('[data-act="achievements"]'), null);
+  doc.querySelector('[data-act="achievements"]').click(); await sleep(300);
+  check("the Achievements panel opens and lists 16 entries", /ACHIEVEMENTS/.test(doc.body.innerText) && /\/ 16 earned|\d+ \/ 16 earned/.test(doc.body.innerText), doc.body.innerText.slice(0, 200));
+  const ok = checks.every((c) => c.ok);
+  window.__RESULT__ = { ok, checks };
+  out.textContent = (ok ? "ALL PASSED" : "FAILED") + "\n" + checks.map((c) => (c.ok ? "PASS " : "FAIL ") + c.name + (c.ok ? "" : "  -> " + JSON.stringify(c.detail))).join("\n");
+})().catch((e) => { window.__RESULT__ = { ok: false, error: String(e) }; out.textContent = "ERROR " + e + "\n" + (e && e.stack); });
+</script></body></html>

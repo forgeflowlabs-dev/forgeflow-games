@@ -19,6 +19,7 @@ const ICON = {
   flag:   '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
   plus:   '<path d="M5 12h14"/><path d="M12 5v14"/>',
   palette:'<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/><circle cx="13.5" cy="6.5" r=".6"/><circle cx="17.5" cy="10.5" r=".6"/><circle cx="6.5" cy="12.5" r=".6"/><circle cx="8.5" cy="7.5" r=".6"/>',
+  trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-1.97 1.5C7.2 18.8 7 19.4 7 20v2"/><path d="M14 14.66V17c0 .55.47.98 1.97 1.5.83.3 1.03.9 1.03 1.5v2"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
   copy:   '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
   draw:   '<circle cx="12" cy="12" r="9"/><path d="M8 10h8"/><path d="M8 14h8"/>',
   top:    '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/>',
@@ -170,6 +171,7 @@ export function createCheckersUI(opts) {
         <button class="cg-btn danger" data-act="resign" aria-label="Resign (forfeit)" data-tip="Resign (forfeit)">${svg("flag")}</button>
         <button class="cg-btn" data-act="new" aria-label="New game" data-tip="New game">${svg("plus")}</button></div></div>
       <div class="cg-grp cg-panel"><div class="cg-row">
+        <button class="cg-btn" data-act="achievements" aria-label="Achievements" data-tip="Achievements">${svg("trophy")}</button>
         <button class="cg-btn" data-act="style" aria-label="Board style and options" data-tip="Board style &amp; options">${svg("palette")}</button></div></div>
     </div>
 

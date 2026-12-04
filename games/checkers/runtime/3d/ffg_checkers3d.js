@@ -10,7 +10,7 @@
  * Registers genre "checkers3d".
  */
 import * as THREE from "three";
-import { createClassicalMusic } from "./ffg_boardmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
 const Themes = await import("./checkers_themes.js" + _V);
@@ -18,6 +18,8 @@ const { createCheckersUI } = await import("./checkers_ui.js" + _V);
 const { createCheckersSfx } = await import("./checkers_sfx.js" + _V);
 const { createCheckersClock } = await import("./checkers_clock.js" + _V);
 const { createEngineClient } = await import("./checkers_engine_client.js" + _V);
+const { createAchievements } = await import("./ffg_achievements.js" + _V);
+const { ACH_DEFS } = await import("./checkers_achievements.js" + _V);
 const { BOARD_THEMES, BOARD_THEME_ORDER, DEFAULT_BOARD_THEME } = Themes;
 
 // the rules engine is a classic script (also used by the worker) — load it once and read it off FFG.sim
@@ -73,7 +75,8 @@ register3d("checkers3d", async (kernel, content) => {
   const E = window.FFG && window.FFG.sim && window.FFG.sim.CheckersEngine;
   if (!E) throw new Error("checkers engine failed to load");
   const RED = E.RED, BLK = E.BLK;
-  const music = createClassicalMusic(0.15);          // gentle procedural piano
+  const music = createGameMusic("checkers", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // this game's own music: menu + play moods
+  music.setMode("menu"); try { music.armOnGesture(); } catch (e) {}
   const S = createCheckersSfx();                     // procedural wood clack / thud / chime
   const prefs = loadPrefs();
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
@@ -81,6 +84,41 @@ register3d("checkers3d", async (kernel, content) => {
   if (!LEVELS_UI.some((l) => l.key === prefs.level)) prefs.level = "casual";
   let boardThemeKey = prefs.boardTheme;
   const theme = ENV;
+
+  // ── achievements (signed-in players; only the HUMAN's own play counts) ──────
+  const ach = createAchievements({ game: "checkers", defs: ACH_DEFS });
+  const LEVEL_RANK = { gentle: 1, casual: 2, sharp: 3, expert: 4 };
+  const achTrace = [];
+  let allowAchTest = false;                                   // test hooks may only unlock for real when this is set
+  let gs = { test: false, assisted: false, playedCounted: false, winCounted: false, level: "casual", net: false };   // per-game facts
+  function A(slug) {
+    if (gs.test && !allowAchTest) { achTrace.push({ slug, blocked: true }); return false; }
+    const ok = ach.unlock(slug); achTrace.push({ slug, blocked: false, ok }); return ok;
+  }
+  const mySideKey = () => sideKeyOf(playerSide);
+  function awardMove(mv, mover) {                              // after the human's own move has been played
+    if (mover !== playerSide) return;
+    const n = mv.caps.length;
+    if (n >= 1) A("first_capture"); if (n >= 2) A("double_jump"); if (n >= 3) A("triple_jump");
+    if (mv.crown) { A("first_king"); const me = mySideKey(); if (moveLog.filter((m) => m.side === me && m.mv && m.mv.crown).length >= 3) A("three_kings"); }
+  }
+  function awardResult(res) {                                  // when a game ends
+    if (gs.test && !allowAchTest) { achTrace.push({ slug: "(game result)", blocked: true }); return; }
+    const win = res.winner === playerSide;
+    if (gs.net) { if (win) A("online_win"); return; }
+    if (res.reason === "you resigned") return;                 // resigning is not a finished game
+    if (!gs.playedCounted) { gs.playedCounted = true; ach.bump("games_played"); }   // once per game, even after a take-back
+    if (ach.get("games_played") >= 5) A("play_5");
+    if (!win || gs.winCounted) return;
+    gs.winCounted = true;
+    const rk = LEVEL_RANK[gs.level] || 1, cnt = E.countPieces(st), mine = playerSide === RED ? cnt.r : cnt.b;
+    ach.bump("games_won");
+    A("first_win");
+    if (ach.get("games_won") >= 10) A("wins_10"); if (ach.get("games_won") >= 50) A("wins_50");
+    if (rk >= 2) A("win_casual"); if (rk >= 3) A("win_sharp"); if (rk >= 4) { A("win_expert"); if (!gs.assisted) A("expert_pure"); }
+    if (mine === 12) A("flawless");
+    if (res.reason === "no legal moves") A("blockade");
+  }
 
   // ── world <-> square mapping ────────────────────────────────────────────────
   // Red (first mover) starts on rows y=0..2 = the +z side, where the default camera sits, so square (0,0) is
@@ -505,6 +543,7 @@ register3d("checkers3d", async (kernel, content) => {
     let have = 0; for (const id in pieceViews) if (!pieceViews[id].dead) have++;
     const cnt = E.countPieces(st); if (have !== cnt.r + cnt.b) spawnViewsFromState();   // never let the picture drift from the rules
     fx.last = { from: mv.from, to: mv.to }; busy = false;
+    try { awardMove(mv, mover); } catch (e) {}
     const res = currentResult();
     if (res) finish(res);
     else { startTurnClock(); if (!netMode && st.side === aiSide) setTimeout(aiTurn, 250); }
@@ -529,6 +568,7 @@ register3d("checkers3d", async (kernel, content) => {
     if (phase === "ended") return;
     phase = "ended"; busy = false; thinking = false; aiToken++; engine.cancel(); clock.stop(); gameResult = res; deselect(true); fx.hint = null;
     const draw = res.winner === 0, win = res.winner === playerSide;
+    try { awardResult(res); } catch (e) {}
     try { S.end(win && !draw); } catch (e) {}
     banner(draw ? "DRAW" : (win ? "YOU WIN" : "YOU LOSE"), draw ? 0xe6c565 : (win ? 0x58d68d : 0xff6b57), 2000);
     refreshFX(); refreshUI();
@@ -634,6 +674,7 @@ register3d("checkers3d", async (kernel, content) => {
     const token = aiToken, serial = gameSerial;
     const res = await engine.search({ b: st.b, side: st.side, half: st.half, hist: Array.from(repMap), level: "expert", movetime: 900 });
     if (!res || !res.path || token !== aiToken || serial !== gameSerial || phase !== "playing" || st.side !== playerSide) return;
+    gs.assisted = true;
     deselect(true); fx.hint = { from: res.path[0], to: res.path[res.path.length - 1] }; refreshFX();
     const mv = E.findMove(st, res.path);
     ui.toast("Try " + (mv ? E.notation(mv) : E.NUM[res.path[0]] + "-" + E.NUM[res.path[res.path.length - 1]]), 2600);
@@ -644,6 +685,7 @@ register3d("checkers3d", async (kernel, content) => {
     aiToken++; engine.cancel(); thinking = false; clock.stop();
     const n = Math.min(st.side === playerSide ? 2 : 1, moveLog.length);
     if (n === 0) return;
+    gs.assisted = true;
     ui.closeModal(); busy = true; fx.hint = null;
     for (let i = 0; i < n; i++) {
       const s = snaps.pop(); moveLog.pop(); const k = keys.pop();
@@ -696,6 +738,7 @@ register3d("checkers3d", async (kernel, content) => {
       case "undo": takeBack(); break;
       case "hint": showHint(); break;
       case "copy": copyMoves(); break;
+      case "achievements": ach.openPanel(); break;
       case "draw": offerDraw(); break;
       case "resign":
         if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
@@ -751,7 +794,8 @@ register3d("checkers3d", async (kernel, content) => {
   }
   function beginGame() {
     phase = "loading"; busy = true;
-    resetGameState(); clearViews(); clearMoveHints(); for (const k in squareMeshes) resetSquare(squareMeshes[k]);
+    resetGameState(); gs = { test: false, assisted: false, playedCounted: false, winCounted: false, level: aiLevelKey, net: !!netMode };
+    clearViews(); clearMoveHints(); for (const k in squareMeshes) resetSquare(squareMeshes[k]);
     if (!netMode) {
       const pick = prefs.side === "x" ? (Math.random() < 0.5 ? RED : BLK) : (prefs.side === "b" ? BLK : RED);
       playerSide = pick; aiSide = -pick;
@@ -761,7 +805,7 @@ register3d("checkers3d", async (kernel, content) => {
     clock.configure(netMode ? 0 : (prefs.minutes | 0) * 60000);
     ui.closeModal(); ui.show(); ui.setOnlineMode(netMode);
     spawnViewsFromState(); setViewSide(playerSide, true);
-    try { music.start(); } catch (e) {}
+    try { music.setMode("play"); music.start(); } catch (e) {}
     try { const _arm = () => { try { music.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); }; window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm); } catch (e) {}
     busy = false; phase = "playing";
     refreshFX(); refreshUI(); S.unlock();
@@ -775,7 +819,7 @@ register3d("checkers3d", async (kernel, content) => {
     st = E.newState(); snaps = []; moveLog = []; spawnViewsFromState(); for (const k in squareMeshes) resetSquare(squareMeshes[k]);
     ui.closeModal(); ui.hide();
     setViewSide(RED, false); if (orbit) orbit.autoRotate = true;
-    if (shell) { shell.phase = "menu"; shell.menu(); }
+    try { music.setMode("menu"); music.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
   }
 
   // ── build the scene + UI ────────────────────────────────────────────────────
@@ -794,7 +838,7 @@ register3d("checkers3d", async (kernel, content) => {
       parent: kernel.parent,
       title: content.title || "Checkers",
       tagline: content.tagline || "A calm, classic game of draughts in 3D.",
-      music: null,
+      music: null, onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
       difficulties: LEVELS_UI.map((l) => l.label),
       defaultDifficulty: levelByKey(prefs.level).label,
       howTo: [
@@ -808,8 +852,8 @@ register3d("checkers3d", async (kernel, content) => {
         { h: "OPPONENT", p: "Four levels from Gentle to Expert. Higher levels search deeper and make far fewer mistakes; Expert plays at full strength. Pick your colour, an optional clock and a board style on the title screen." },
       ],
       onPlay: (d) => { setAIDifficulty(d); beginGame(); },
-      onPause: () => { kernel.stop(); try { music.stop(); } catch (e) {} if (!netMode) { clockPausedByMenu = true; clock.pause(); } },
-      onResume: () => { kernel.start(); try { music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
+      onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} if (!netMode) { clockPausedByMenu = true; clock.pause(); } },
+      onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
     });
     const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
     const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 16px;cursor:pointer;min-width:104px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
@@ -865,8 +909,14 @@ register3d("checkers3d", async (kernel, content) => {
           markBoard(); sec.appendChild(bRow); sec.appendChild(nameEl);
           row.parentNode.insertBefore(sec, row.nextSibling);
         }
+        const ab = mk("button", CHIP + ";margin-top:6px;min-width:200px", "🏆  ACHIEVEMENTS  (" + ach.count + " / " + ach.total + ")"); ab.onclick = () => ach.openPanel(); ov.appendChild(ab);
         if (ov.lastChild) ov.lastChild.style.marginBottom = "auto";
       } catch (e) { /* additive — never block the menu */ }
+    };
+    const _origPause = shell.pause.bind(shell);
+    shell.pause = function () {
+      _origPause();
+      try { if (shell.phase === "paused" && shell.ov) { const b = shell._smallBtn("🏆  ACHIEVEMENTS", () => ach.openPanel()); const kids = shell.ov.children; shell.ov.insertBefore(b, kids[2] || null); } } catch (e) {}
     };
     shell.start();
     if (shell.phase === "menu") shell.menu();
@@ -912,7 +962,7 @@ register3d("checkers3d", async (kernel, content) => {
       },
       randomMove: () => { const ms = E.legalMoves(st); if (ms.length && st.side === playerSide) playMove(ms[(Math.random() * ms.length) | 0]); },
       setStatus: (s) => onlineStatus(s),
-      end: (victory, sub) => { if (phase === "ended") return; phase = "ended"; deselect(true); onlineStatus(null); banner(victory ? "YOU WIN" : "YOU LOSE", victory ? 0x58d68d : 0xff6b57, 2000); setTimeout(() => { if (shell) shell.end(victory, sub || ""); }, 1200); },
+      end: (victory, sub) => { if (phase === "ended") return; if (victory) { try { awardResult({ winner: playerSide, reason: sub || "online" }); } catch (e) {} } phase = "ended"; deselect(true); onlineStatus(null); banner(victory ? "YOU WIN" : "YOU LOSE", victory ? 0x58d68d : 0xff6b57, 2000); setTimeout(() => { if (shell) shell.end(victory, sub || ""); }, 1200); },
       onError: (msg) => { try { console.warn("[online]", msg); } catch (e) {} },
     };
   }
@@ -944,19 +994,20 @@ register3d("checkers3d", async (kernel, content) => {
   const xyMoves = (ms) => ms.map((m) => [sqx(m.to), sqy(m.to)]);
   const controller = {
     __test: {
-      start: () => { if (shell) { shell.hide && shell.hide(); } kernel._testRand = true; beginGame(); return true; },
+      music: () => music.state(),
+      start: () => { if (shell) { shell.hide && shell.hide(); } kernel._testRand = true; allowAchTest = false; beginGame(); gs.test = true; return true; },
       state: () => { const c = E.countPieces(st); return { phase, turn: sideKeyOf(st.side), busy, thinking, pieces: Object.keys(pieceViews).filter((k) => !pieceViews[k].dead).length, status: (phase === "ended" && gameResult) ? (gameResult.winner === 0 ? "draw" : (gameResult.winner === RED ? "r-win" : "b-win")) : null, counts: { r: c.r, b: c.b }, moves: moveLog.length }; },
       counts: () => { const c = E.countPieces(st); return { r: c.r, b: c.b }; },
       moves: (x, y) => xyMoves(E.legalMoves(st).filter((m) => m.from === sqOf(x, y))),
       allMoves: (side) => { const s2 = Object.assign({}, st, { side: side === "b" ? BLK : (side === "r" ? RED : st.side) }); return E.legalMoves(s2).length; },
-      move: (fx0, fy0, tx, ty) => { const mv = E.legalMoves(st).find((m) => m.from === sqOf(fx0, fy0) && m.to === sqOf(tx, ty)); if (!mv) return false; playMove(mv); return true; },
-      aiMove: () => { const r = E.search(st, { level: aiLevelKey, movetime: 200 }); if (!r.move) return false; playMove(r.move); return true; },
+      move: (fx0, fy0, tx, ty) => { gs.test = true; const mv = E.legalMoves(st).find((m) => m.from === sqOf(fx0, fy0) && m.to === sqOf(tx, ty)); if (!mv) return false; playMove(mv); return true; },
+      aiMove: () => { gs.test = true; const r = E.search(st, { level: aiLevelKey, movetime: 200 }); if (!r.move) return false; playMove(r.move); return true; },
       autoResolve: () => { let g = E.newState(), n = 0; const seen = new Map(); let res = null; while (n < 600) { const k = E.keyOf(g); seen.set(k, (seen.get(k) || 0) + 1); res = E.result(g, seen.get(k)); if (res) break; const ms = E.legalMoves(g); E.make(g, ms[(Math.random() * ms.length) | 0]); n++; } const c = E.countPieces(g); return { ended: !!res, moves: n, r: c.r, b: c.b }; },
       setDifficulty: (d) => setAIDifficulty(d),
       fen: () => { let out = []; for (let y = 0; y < 8; y++) { let r = ""; for (let x = 0; x < 8; x++) { const p = st.b[sqOf(x, y)]; r += p === 0 ? "." : (p > 0 ? "r" : "b") + (Math.abs(p) === 2 ? "K" : ""); } out.push(r); } return out.join("/"); },
-      netMove: () => { const ms = E.legalMoves(st).filter(() => st.side === playerSide); if (!ms.length) return false; playMove(ms[0]); return true; },
+      netMove: () => { gs.test = true; const ms = E.legalMoves(st).filter(() => st.side === playerSide); if (!ms.length) return false; playMove(ms[0]); return true; },
       netInfo: () => ({ netMode, playerSide: sideKeyOf(playerSide), turn: sideKeyOf(st.side), phase, myTurn: st.side === playerSide }),
-      netApplyNow: () => {
+      netApplyNow: () => { gs.test = true;
         if (st.side !== playerSide || phase !== "playing") return false;
         const ms = E.legalMoves(st); if (!ms.length) return false;
         const mv = ms[0]; snaps.push({ b: Int8Array.from(st.b), side: st.side, half: st.half }); E.make(st, mv); const k = E.keyOf(st); keys.push(k); repMap.set(k, (repMap.get(k) || 0) + 1);
@@ -967,8 +1018,15 @@ register3d("checkers3d", async (kernel, content) => {
       },
       // new in the rebuild
       legal: () => E.legalMoves(st).map((m) => E.notation(m)),
-      play: (notation) => { const mv = E.legalMoves(st).find((m) => E.notation(m) === notation); if (!mv) return false; playMove(mv); return true; },
-      setRows: (rows, side) => { st = E.fromRows(rows, side === "b" ? BLK : RED); snaps = []; moveLog = []; keys = []; repMap = new Map(); repMap.set(E.keyOf(st), 1); spawnViewsFromState(); refreshFX(); refreshUI(); return true; },
+      play: (notation) => { gs.test = true; const mv = E.legalMoves(st).find((m) => E.notation(m) === notation); if (!mv) return false; playMove(mv); return true; },
+      setRows: (rows, side) => { gs.test = true; gs.level = aiLevelKey; gs.playedCounted = false; gs.winCounted = false; st = E.fromRows(rows, side === "b" ? BLK : RED); snaps = []; moveLog = []; keys = []; repMap = new Map(); repMap.set(E.keyOf(st), 1); spawnViewsFromState(); refreshFX(); refreshUI(); return true; },
+      ach: {
+        list: () => ach.list(), has: (slug) => ach.has(slug), count: () => ach.count, signedIn: () => ach.signedIn,
+        unlock: (slug) => { const ok = ach.unlock(slug); achTrace.push({ slug, blocked: false, ok, via: "test" }); return ok; },
+        trace: () => achTrace.slice(), allowTest: (b) => { allowAchTest = !!b; return allowAchTest; },
+        counters: () => ({ games_played: ach.get("games_played"), games_won: ach.get("games_won") }), openPanel: () => ach.openPanel(),
+        state: () => Object.assign({}, gs), setLevel: (k) => { gs.level = k; return gs.level; },
+      },
       takeBack, hint: showHint, engineMode: () => (engine.usingWorker ? "worker" : "other"),
     },
   };
