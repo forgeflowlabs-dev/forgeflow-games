@@ -1,11 +1,20 @@
 {
   "title": "Dominoes",
-  "short_description": "Calm, classic 3D dominoes — ivory double-six tiles on a warm felt table. Match the pips, work the line, empty your hand.",
-  "description": "A cozy, unhurried game of draw dominoes rendered in clean 3D. The full double-six set: 28 ivory tiles, seven to a hand. Match a pip end onto either open end of the snaking line; when you can't play, draw from the boneyard until you can. First to empty their hand wins the round — and if the game blocks up, the lightest hand takes it. Play a thoughtful AI across four skill levels on a warm felt table under soft light, with gentle piano. Left-click a tile, then a highlighted open end.",
+  "short_description": "Classic 3D dominoes on six table looks. Play 1 to 3 computers, draw or block, at four skill levels, with hints, take-back and achievements.",
+  "description": "Draw or block dominoes in 3D with the full double-six set. Match a pip end onto either open end of the snaking line; doubles sit crosswise. Play 1, 2 or 3 computer opponents at four levels (Gentle, Casual, Sharp, Expert). Choose a quick round or a match to 50, 100, 150 or 200, add a round clock, ask for a hint, or take back a move. Six table looks, sound effects, a phone-friendly portrait layout, and 17 achievements for signed-in players. Single player only. Tap or click a tile, then a lit end.",
   "genre": "board_game",
   "sub_genre": "dominoes",
-  "difficulty": "easy",
+  "difficulty": "medium",
   "status": "published",
-  "controls_keyboard": "Left-click a tile to select · click a highlighted open end to play · click the boneyard to draw when stuck · Right-drag rotate camera · scroll zoom · Esc pause · F3 debug",
-  "tags": ["board-game", "dominoes", "draw-dominoes", "double-six", "turn-based", "3d", "calm"]
+  "controls_keyboard": "Click a tile, then a lit end to play · click the boneyard or press Space to draw · H hint · Z take back · T top view · R reset camera · Right-drag orbit · scroll zoom · Esc pause",
+  "tags": [
+    "board-game",
+    "dominoes",
+    "draw-dominoes",
+    "double-six",
+    "turn-based",
+    "3d",
+    "single-player",
+    "ai-opponents"
+  ]
 }

@@ -5,7 +5,11 @@
   "tagline": "A calm, classic game of draw dominoes in 3D.",
   "playerSide": "p",
   "aiLevel": "casual",
-  "view": { "width": 960, "height": 600, "background": "#1d2b28" },
+  "view": {
+    "width": 960,
+    "height": 600,
+    "background": "#1d2b28"
+  },
   "audio": {
     "music": "assets/audio/music.ogg",
     "menu_music": "assets/audio/menu_music.ogg"
