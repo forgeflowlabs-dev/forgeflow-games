@@ -13,7 +13,7 @@
  */
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { createClassicalMusic } from "./ffg_boardmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
 const Themes = await import("./mahjong_themes.js" + _V);
@@ -69,7 +69,8 @@ register3d("mahjong3d", async (kernel, content) => {
   const scene = kernel.scene;
   const E = window.FFG && window.FFG.sim && window.FFG.sim.MahjongEngine;
   if (!E) throw new Error("mahjong engine failed to load");
-  const music = createClassicalMusic(0.15);
+  const music = createGameMusic("mahjong", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // this game's own music: menu + play moods
+  music.setMode("menu"); try { music.armOnGesture(); } catch (e) {}
   const S = createMahjongSfx();
   const prefs = loadPrefs();
   const stats = loadStats();
@@ -505,7 +506,7 @@ register3d("mahjong3d", async (kernel, content) => {
     clock.configure((o.limitMin != null ? o.limitMin : prefs.limit) * 60000); clockPausedByMenu = false;
     const my = serial; wait(0.9).then(() => { if (my === serial && phase === "playing") { clock.start(); } });
     ui.setClock({ elapsed: 0, limit: clock.limit, remaining: clock.limit }, prefs.showTimer);
-    try { music.start(); } catch (e) {}
+    try { music.setMode("play"); music.start(); } catch (e) {}
     try { const _arm = () => { try { music.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); }; window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm); } catch (e) {}
     S.unlock(); recomputeFree(); colorDirty = true; refreshUI(); scheduleAnalysis();
   }
@@ -569,7 +570,7 @@ register3d("mahjong3d", async (kernel, content) => {
     ui.closeModal(); ui.hide(); ui.setWarn("");
     g = E.newGame(layoutId, E.randomSeed()); dealVisual(false); recomputeFree(); colorDirty = true;
     setView(false); orbit.autoRotate = true;
-    if (shell) { shell.phase = "menu"; shell.menu(); }
+    try { music.setMode("menu"); music.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
   }
   function applyTable(id, persist) { prefs.table = id; if (persist) savePrefs(); buildTable(); applySky(); if (ui) ui.selectTable(id); }
   function applyTiles(id, persist) { prefs.tileSet = id; if (persist) savePrefs(); applyTileSet(); if (ui) ui.selectTileSet(id); }
@@ -703,9 +704,9 @@ register3d("mahjong3d", async (kernel, content) => {
         { h: "ACHIEVEMENTS", p: "Sign in to ForgeFlow Games and your achievements are saved to your profile. Open the list from the title screen, the pause menu, or the trophy button." },
       ],
       onPlay: (d) => { const k = DIFFS.find((x) => x.label.toLowerCase() === String(d || "").toLowerCase()); if (k) { diffKey = k.key; prefs.difficulty = k.label; savePrefs(); } beginGame({}); },
-      onPause: () => { kernel.stop(); try { music.stop(); } catch (e) {} clockPausedByMenu = true; clock.pause(); },
-      onResume: () => { kernel.start(); try { music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
-      onMusicVolume: (v) => { try { music.setVolume(v * 0.5); } catch (e) {} },
+      onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} clockPausedByMenu = true; clock.pause(); },
+      onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
+      onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
     });
     const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
     const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 14px;cursor:pointer;min-width:84px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
@@ -784,6 +785,7 @@ register3d("mahjong3d", async (kernel, content) => {
   });
   const controller = {
     __test: {
+      music: () => music.state(),
       start: (o) => { o = o || {}; if (shell && shell.hide) shell.hide(); testDriven = !o.real; beginGame({ layout: o.layout, seed: o.seed, difficulty: o.difficulty ? String(o.difficulty).toLowerCase() : "relaxed", limitMin: o.limitMin != null ? o.limitMin : 0, fromTest: !!testDriven }); return true; },
       state, board, screenPos,
       counts: () => ({ total: L.N, remaining: E.remaining(g), removed: L.N - E.remaining(g) }),

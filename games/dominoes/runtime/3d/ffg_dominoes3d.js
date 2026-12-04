@@ -12,7 +12,7 @@
  */
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createClassicalMusic } from "./ffg_boardmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
 const Themes = await import("./dominoes_themes.js" + _V);
@@ -54,7 +54,8 @@ register3d("dominoes3d", async (kernel, content) => {
   const scene = kernel.scene;
   const E = window.FFG && window.FFG.sim && window.FFG.sim.DominoesEngine;
   if (!E) throw new Error("dominoes engine failed to load");
-  const music = createClassicalMusic(0.15);
+  const music = createGameMusic("dominoes", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // this game's own music: menu + play moods
+  music.setMode("menu"); try { music.armOnGesture(); } catch (e) {}
   const S = createDominoesSfx();
   const prefs = loadPrefs();
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
@@ -553,7 +554,7 @@ register3d("dominoes3d", async (kernel, content) => {
     newRoundState(custom); setLayoutClass(); resetCamera();
     mt.testDriven = mt.testDriven || false;
     clock.configure(G.minutes * 60000); refreshUI(); updateLabels(); resetCamera();
-    try { music.start(); } catch (e) {}
+    try { music.setMode("play"); music.start(); } catch (e) {}
     try { const arm = () => { try { music.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", arm); window.removeEventListener("keydown", arm); }; window.addEventListener("pointerdown", arm); window.addEventListener("keydown", arm); } catch (e) {}
     dealAndStart(G.serial);
   }
@@ -636,7 +637,7 @@ register3d("dominoes3d", async (kernel, content) => {
     G.n = 2; G.variant = "draw"; G.s = E.newRound({ n: 2, variant: "draw" }); revealAll = false; moveLog = []; snaps = [];
     clearViews(); for (const id of E.ALL) makeView(id); LAY = computeLayout(pickMode().portrait, 2); buildTable(); resetCamera(); snapAll(); updateLabels(); setLayoutClass();
     if (orbit) { orbit.autoRotate = true; orbit.autoRotateSpeed = 0.35; }
-    if (shell) { shell.phase = "menu"; shell.menu(); }
+    try { music.setMode("menu"); music.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
   }
 
   // ── input ───────────────────────────────────────────────────────────────────
@@ -760,7 +761,7 @@ register3d("dominoes3d", async (kernel, content) => {
   }
   if (window.FFG && window.FFG.Shell) {
     shell = new window.FFG.Shell({
-      parent: kernel.parent, title: content.title || "Dominoes", tagline: content.tagline || "", music: null,
+      parent: kernel.parent, title: content.title || "Dominoes", tagline: content.tagline || "", music: null, onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
       difficulties: LEVELS_UI.map((l) => E.LEVELS[l].label), defaultDifficulty: E.LEVELS[prefs.level].label,
       howTo: [
         { h: "GOAL", p: "Play all of your tiles. Each round is won by the first player to go out (a <b>domino</b>), or — if nobody can move — by the <b>lightest hand</b> (a blocked round). The winner scores the pips left in the other hands." },
@@ -771,8 +772,8 @@ register3d("dominoes3d", async (kernel, content) => {
         { h: "TOOLS", p: "<b>Hint</b> (H) suggests a play. <b>Take back</b> (Z) returns to the start of your last turn. Right-drag to orbit, scroll to zoom, <b>R</b> resets the view, <b>T</b> looks straight down. Play 2, 3 or 4 players, pick a table style and set a round clock on the title screen." },
       ],
       onPlay: (d) => startFromMenu(d),
-      onPause: () => { kernel.stop(); try { music.stop(); } catch (e) {} clockPausedByMenu = true; clock.pause(); },
-      onResume: () => { kernel.start(); try { music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
+      onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} clockPausedByMenu = true; clock.pause(); },
+      onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
     });
     const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
     const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 14px;cursor:pointer;min-width:84px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
@@ -840,6 +841,7 @@ register3d("dominoes3d", async (kernel, content) => {
   const idle = async (maxMs) => { const t0 = performance.now(); while ((busy || thinking || (phase === "playing" && !roundOver && G.s.turn !== 0 && !G.s.over)) && performance.now() - t0 < (maxMs || 20000)) await sleep(40); return !(busy || thinking); };
   const controller = {
     __test: {
+      music: () => music.state(),
       start: (o) => { o = o || {}; if (shell) { shell.hide && shell.hide(); shell.phase = "playing"; } Object.assign(prefs, { n: o.n || prefs.n, variant: o.variant || prefs.variant, target: o.target != null ? o.target : prefs.target, level: o.level || prefs.level, minutes: o.minutes != null ? o.minutes : prefs.minutes });
         G.seed = o.seed != null ? o.seed : null; G.forceTest = !!o.test; G.allowAchTest = false; beginGame(); return true; },
       deal: (o) => { if (shell) { shell.hide && shell.hide(); shell.phase = "playing"; } Object.assign(prefs, { n: o.n || 2, variant: o.variant || "draw", target: o.target != null ? o.target : 0, level: o.level || "casual", minutes: 0 }); G.seed = null; G.forceTest = true; G.allowAchTest = false; beginGame({ hands: o.hands, bone: o.bone || [] }); markTest(); return true; },

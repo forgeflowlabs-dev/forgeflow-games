@@ -11,7 +11,7 @@
  * Registers genre "rummikub3d".
  */
 import * as THREE from "three";
-import { createClassicalMusic } from "./ffg_boardmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
 const Themes = await import("./rummikub_themes.js" + _V);
@@ -61,7 +61,8 @@ register3d("rummikub3d", async (kernel, content) => {
   const E = window.FFG && window.FFG.sim && window.FFG.sim.RummikubEngine;
   if (!E) throw new Error("rummikub engine failed to load");
   const TILES = E.TILES;
-  const music = createClassicalMusic(0.14);
+  const music = createGameMusic("rummikub", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // this game's own music: menu + play moods
+  music.setMode("menu"); try { music.armOnGesture(); } catch (e) {}
   const S = createRummikubSfx();
   const prefs = loadPrefs();
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
@@ -782,7 +783,7 @@ register3d("rummikub3d", async (kernel, content) => {
     stats = { drawsAfterMeld: 0, lastTurnPlayed: 0, turnPlayed: 0 };
     clock.configure(prefs.timer | 0);
     ui.closeModal(); ui.show(); ui.setLog(log); ui.setSortMode(sortMode);
-    try { music.start(); } catch (e) {}
+    try { music.setMode("play"); music.start(); } catch (e) {}
     try { const _arm = () => { try { music.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); }; window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm); } catch (e) {}
     relayout(); refreshUI(); S.shuffle(); S.unlock();
     setTimeout(() => { if (phase === "playing" && G && G.turn === 0 && !W) beginHumanTurn(); }, o.fast ? 0 : 500);
@@ -792,7 +793,7 @@ register3d("rummikub3d", async (kernel, content) => {
     ++gameSerial; aiToken++; engine.cancel(); clock.stop(); busy = false; thinking = false; phase = "menu"; W = null; clearSel(); hintShown = false;
     ui.closeModal(); ui.hide(); ui.setTimer(null);
     menuScene();
-    if (shell) { shell.phase = "menu"; shell.menu(); }
+    try { music.setMode("menu"); music.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
   }
   function menuScene() {
     clearViews(); camInit = false; colsNow = 0;
@@ -897,9 +898,9 @@ register3d("rummikub3d", async (kernel, content) => {
         { h: "TOOLS", p: "<b>Undo</b> (Z), <b>Reset turn</b> (R), <b>Sort</b> (S) by runs or by groups, <b>Hint</b> (H) shows the biggest play it can find, press it again to place it. Enter ends your turn, D draws." },
       ],
       onPlay: (d) => { setAIDifficulty(d); beginGame(); },
-      onPause: () => { kernel.stop(); try { music.stop(); } catch (e) {} clock.pause(); },
-      onResume: () => { kernel.start(); try { music.start(); } catch (e) {} clock.resume(); },
-      onMusicVolume: (v) => { try { music.setVolume(v * 0.5); } catch (e) {} },
+      onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} clock.pause(); },
+      onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clock.resume(); },
+      onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
     });
     const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
     const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 16px;cursor:pointer;min-width:104px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
@@ -987,6 +988,7 @@ register3d("rummikub3d", async (kernel, content) => {
   function px(wx, wz) { const v = new THREE.Vector3(wx, TY, wz).project(kernel.camera), r = canvas.getBoundingClientRect(); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
   const controller = {
     __test: {
+      music: () => music.state(),
       start: (o) => { testDriven = true; if (shell) { shell.hide && shell.hide(); shell.phase = "playing"; } testRand = o && o.seed ? E.mulberry32(o.seed) : null; if (o && o.level) setAIDifficulty(o.level); if (o && o.timer != null) prefs.timer = o.timer; beginGame({ opponents: o && o.opponents != null ? o.opponents : undefined, rng: testRand, fast: true }); return true; },
       state: () => ({ phase, turn: G ? G.turn : -1, busy, thinking, cols: colsNow, tilePx: LAY ? Math.round(LAY.tilePx) : 0, pool: G ? G.pool.length : 0, table: G ? G.table.length : 0,
         racks: G ? G.players.map((p) => p.rack.length) : [], melded: G ? G.players.map((p) => p.melded) : [], sel: [...sel], human: !!W, canEnd: !!(W && evaluate().v.ok), hintShown,
