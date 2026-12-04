@@ -2,7 +2,7 @@
   "title": "Mahjong Solitaire",
   "slug": "mahjong",
   "genre": "mahjong3d",
-  "tagline": "Clear the turtle. Match the free pairs. Empty the board.",
+  "tagline": "Clear the board. Match the free pairs. Empty the table.",
   "view": { "width": 960, "height": 600, "background": "#1d232b" },
   "audio": {
     "music": "assets/audio/music.ogg",
