@@ -1,0 +1,11 @@
+{
+  "title": "Elysium Realms",
+  "short_description": "A tile-laying realm-builder in 3D: lay glowing lands, close roads, cities and temples, and awaken the realm with element bonuses. 2-5 players with computers, shared screen or online rooms.",
+  "description": "Elysium Realms is a tile-laying board game. Draw a land tile, turn it, and place it so the edges match. Put a follower or a Guardian on a road, city, temple or field, then close the feature to score it. The twist is Realm Affinity: every tile carries an element (Ember, Tide, Gale or Stone). A feature whose tiles all share one element Awakens for bonus points, and Guardians rise through four ranks (Guardian, Warden, Sentinel, Ascendant) as they score. Wanderer tiles (the Merchant, Pilgrim, Stormcaller, Cartographer, Warden and Reveler) add a small twist each time they are laid. Play 2 to 5 players with any mix of people on one screen and computers (Gentle, Balanced or Fierce), or open an online room for friends. Five realm looks, painted tiles, a hint, take-back of an unfinished move, a full scoring breakdown, optional draft mode and round clock, a phone-friendly portrait layout, and 16 achievements for signed-in players (single-player games only).",
+  "genre": "board_game",
+  "sub_genre": "tile-laying",
+  "difficulty": "medium",
+  "status": "unpublished",
+  "controls_keyboard": "Click a lit spot, rotate with Q / E, click it again or press Enter to place · click a marker to choose a piece, Enter to confirm · H hint · Z take back · S scores · T top view · R reset camera · Right-drag orbit · scroll zoom · WASD pan · Esc pause",
+  "tags": ["board-game", "tile-laying", "strategy", "3d", "fantasy", "2-5-players", "online-multiplayer", "ai-opponents"]
+}

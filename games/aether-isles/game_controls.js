@@ -787,6 +787,8 @@
     "backgammon": "board",
     "dominoes": "board",
     "rummikub": "board",
+    "elysium-realms": "board",
+    "aether-isles": "board",
     "warboard-chess": "board",
     "mahjong": ["board", { buttons: [B("HINT", "KeyH"), B("MIX", "KeyS")] }],
     "iron-tide": ["board", { buttons: [B("ROT", "KeyR"), B("AUTO", "KeyA")] }],
