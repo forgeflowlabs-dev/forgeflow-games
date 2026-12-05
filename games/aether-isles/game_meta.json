@@ -1,0 +1,11 @@
+{
+  "title": "Aether Isles",
+  "short_description": "Settle floating sky isles: roll for resources, trade with rivals or at skyports, build bridges, outposts and citadels, and outwit the Storm Spirit. 2 to 5 players: you, friends on one device, and computers at three levels.",
+  "description": "Aether Isles is a settle-and-trade board game on a hex board of floating isles. Each roll, the isles that match the number pay their resource to the outposts around them. Trade with the bank, at skyports (3:1 and 2:1) or by offering swaps to the other players, then build bridges, outposts and citadels toward 8 stars. A 7 raises the Storm Spirit: big hands are halved and the spirit blocks an isle until you steal from a neighbour or appease it. Aether Currents change each round (Tailwind, Trade Wind, Surge, Crosswind and more), secret relics add surprises, and the Skyroad and Storm Warden awards add 2 stars each. Play 2 to 5 players in any mix of you, friends sharing one device (hotseat with a hand-hiding screen) and computers at Gentle, Balanced or Fierce. Three sky looks (Twilight, Golden Dawn, Aurora Night), animated dice and card flights, hints, take-back of your last build or trade, a full end-of-game star breakdown, a phone-friendly layout, procedural sound and music, and 16 achievements for signed-in players. Offline play only: there is no online multiplayer.",
+  "genre": "board_game",
+  "sub_genre": "hex-strategy",
+  "difficulty": "medium",
+  "status": "unpublished",
+  "controls_keyboard": "Click a glowing spot to build (then confirm) - Space roll / end turn - H hint - Z take back - R reset camera - T top view - [ ] step through spots, Enter place - F3 performance overlay - Right-drag orbit - scroll zoom - Esc pause",
+  "tags": ["board-game", "strategy", "trading", "hex", "3d", "fantasy", "2-5-players", "hotseat", "ai-opponents", "achievements"]
+}
