@@ -13,7 +13,7 @@ import * as SkeletonUtils from "three/addons/utils/SkeletonUtils.js";
 
 const REL = new URL("../../", import.meta.url).href; // game root
 const _V = new URL(import.meta.url).search;           // inherit the ?v= cache-bust
-const { floorTexture } = await import("./floor_tex.js" + _V);
+const { floorTexture, floorNormal } = await import("./floor_tex.js" + _V);
 const { addFloorPOM } = await import("./ffg_pom.js" + _V);   // parallax-occlusion for textured floors
 
 // Shared once per module: Mixamo party bases are Draco-compressed (mesh only;
@@ -39,12 +39,15 @@ export class Assets {
       this.cache.set(url, new Promise((res, rej) => {
         this.loader.load(url, (g) => {
           stripLights(g.scene);
+          const actor = /^(chars|enemies)\//.test(rel);
           g.scene.traverse((o) => {
             if (o.isMesh) {
               o.castShadow = false; o.receiveShadow = false;
               if (o.material) {
                 o.material.side = THREE.FrontSide;
-                if (o.material.map) o.material.map.anisotropy = 2;
+                if (o.material.map) o.material.map.anisotropy = 4;
+                // 1.16.0: heroes + monsters get a soft rim light so they separate from the dark stone
+                if (actor) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) applyActorRim(m);
               }
             }
           });
@@ -795,13 +798,73 @@ export function makeTorch(theme) {
 }
 
 /**
- * Procedural MASONRY on the kit wall material (2026-12-07). The Kenney wall is a
- * flat-coloured slab (its UVs point into a palette atlas, so a tiling texture
- * can't be mapped). This patches the shader to lay world-space stone blocks on
- * every vertical face: staggered courses, recessed mortar, per-block tint and
- * grit, bevel darkening at block edges, and a contact-shadow gradient where the
- * wall meets the floor. Sci-fi gets aligned hull panels with thin seams and a
- * faint trim line instead. Costs a few ALU ops per wall pixel — no textures.
+ * Shared ENVIRONMENT uniforms (1.16.0). Every patched wall / floor / actor
+ * material references these SAME objects, so a per-delve style change
+ * (env_art.js -> setEnvStyle) retints the whole level with no recompile and no
+ * per-material bookkeeping.
+ *   styleA = (moss, streaks, wetness, grime)   tint = wall colour multiplier
+ *   floorTint = floor colour multiplier         time = seconds (sci-fi trim pulse)
+ *   rimCol/rimAmt = actor rim light             bump = relief depth multiplier
+ */
+export const ENV = {
+  styleA: { value: new THREE.Vector4(0.12, 0.35, 0.10, 0.35) },
+  tint: { value: new THREE.Color(1, 1, 1) },
+  floorTint: { value: new THREE.Color(1, 1, 1) },
+  time: { value: 0 },
+  bump: { value: 1.0 },
+  rimCol: { value: new THREE.Color(0x8f7bff) },
+  rimAmt: { value: 0.32 },
+  // baked contact-AO (cell distance field) of the visible floor — env_art.js swaps it per floor
+  aoTex: { value: (() => { const t = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType); t.needsUpdate = true; return t; })() },
+  aoOrg: { value: new THREE.Vector2(0, 0) },
+  aoSize: { value: new THREE.Vector2(1, 1) },
+  // 1.16.0 vendored CC0 photo PBR sets (ambientCG): colour / normal / (AO,rough) per surface.
+  // texW / texF are blend amounts (0 until the set has loaded, or on Low quality) so the
+  // procedural look is always the fallback.
+  twC: { value: null }, twN: { value: null }, twO: { value: null },
+  tfC: { value: null }, tfN: { value: null }, tfO: { value: null },
+  texW: { value: 0 }, texF: { value: 0 },
+  texScale: { value: new THREE.Vector2(3.0, 3.0) },
+  texGain: { value: new THREE.Vector2(1.3, 1.3) },     // per-style brightness of the photo sets (wall, floor)     // world units per texture tile (wall, floor)
+};
+{ const t1 = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1); t1.needsUpdate = true;
+  for (const k of ["twC", "twN", "twO", "tfC", "tfN", "tfO"]) ENV[k].value = t1; }
+
+// GLSL shared by the wall + floor patches: value-noise, a relief->normal
+// perturbation (the same maths as three's bump map, but fed by procedural
+// height instead of a texture) and file-scope outputs the later chunks read.
+const _RELIEF_GLSL = `
+  float dfH = 0.0; float dfR = 0.0; vec3 dfE = vec3(0.0); float dfRoughTex = -1.0; vec2 dfTuv = vec2(0.0);
+  vec3 dfPerturb(vec3 surfPos, vec3 surfNorm, vec2 dHdxy, float faceDir){
+    vec3 sx = normalize(dFdx(surfPos)); vec3 sy = normalize(dFdy(surfPos));
+    vec3 r1 = cross(sy, surfNorm); vec3 r2 = cross(surfNorm, sx);
+    float det = dot(sx, r1) * faceDir;
+    vec3 grad = sign(det) * (dHdxy.x * r1 + dHdxy.y * r2);
+    return normalize(abs(det) * surfNorm - grad);
+  }`;
+// relief slope from the procedural height field `dfH`, faded with distance
+// (pixel footprint) so far walls never shimmer.
+const _RELIEF_APPLY = `
+  {
+    float dfFw = max(length(fwidth(DFPOS)), 1e-4);
+    float dfK = clamp(0.03 / dfFw, 0.0, 1.0) * uDfBump * (1.0 - DFTEX);
+    vec2 dfG = vec2(dFdx(dfH), dFdy(dfH)) / dfFw * 0.012 * dfK;
+    float dfL = length(dfG); if (dfL > 1.1) dfG *= 1.1 / dfL;
+    normal = dfPerturb(-vViewPosition, normal, dfG, faceDirection);
+  }`;
+
+/**
+ * Procedural MASONRY on the kit wall material (2026-12-07, upgraded 1.16.0).
+ * The Kenney wall is a flat-coloured slab (its UVs point into a palette atlas,
+ * so a tiling texture can't be mapped). This patches the shader to lay
+ * world-space stone blocks on every vertical face: staggered courses, recessed
+ * mortar, per-block tint and grit, bevel darkening at block edges, a contact
+ * shadow at the floor and soot at the top. 1.16.0 adds real RELIEF — the block
+ * / mortar / grit height field perturbs the lighting normal (so torch light
+ * rakes across the stones), a roughness map (mortar rough, wet lower courses
+ * glossy) and per-delve ENV style: moss creeping up from the floor, damp
+ * streaks, grime tint. Sci-fi gets aligned hull panels with grooved seams and a
+ * pulsing emissive trim line. Costs a few ALU ops per wall pixel — no textures.
  */
 export function applyMasonry(mat, theme) {
   // guard on the hook itself: Material.clone() copies userData but NOT
@@ -812,6 +875,9 @@ export function applyMasonry(mat, theme) {
     sh.uniforms.uMas = { value: scifi ? new THREE.Vector4(2.0, 1.1, 0.022, 0.0) : new THREE.Vector4(1.3, 0.62, 0.03, 0.5) };
     sh.uniforms.uMasAmt = { value: scifi ? 0.35 : 1.0 };
     sh.uniforms.uFloorH = { value: 4.4 };
+    sh.uniforms.uStyleA = ENV.styleA; sh.uniforms.uWallTint = ENV.tint;
+    sh.uniforms.uTwC = ENV.twC; sh.uniforms.uTwN = ENV.twN; sh.uniforms.uTwO = ENV.twO; sh.uniforms.uTexW = ENV.texW; sh.uniforms.uTexScale = ENV.texScale; sh.uniforms.uTexGain = ENV.texGain;
+    sh.uniforms.uDfTime = ENV.time; sh.uniforms.uDfBump = ENV.bump;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vMasW; varying vec3 vMasN;")
       .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
@@ -823,6 +889,9 @@ export function applyMasonry(mat, theme) {
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
         varying vec3 vMasW; varying vec3 vMasN; uniform vec4 uMas; uniform float uMasAmt; uniform float uFloorH;
+        uniform vec4 uStyleA; uniform vec3 uWallTint; uniform float uDfTime; uniform float uDfBump;
+        uniform sampler2D uTwC, uTwN, uTwO; uniform float uTexW; uniform vec2 uTexScale, uTexGain;
+        ${_RELIEF_GLSL}
         float masH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
         float masN2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(masH(i), masH(i+vec2(1,0)), f.x), mix(masH(i+vec2(0,1)), masH(i+vec2(1,1)), f.x), f.y); }`)
@@ -849,24 +918,73 @@ export function applyMasonry(mat, theme) {
             m *= 0.5 + 0.5 * smoothstep(0.0, 1.35, ly);                          // contact shadow at the floor
             m *= 1.0 - 0.35 * smoothstep(2.4, 4.2, ly);                          // soot/darkness toward the top
             ${scifi ? "m *= 0.74 * (1.0 + 0.35 * (1.0 - smoothstep(0.0, 0.03, abs(ly - 1.1))));   // near-white kit hull: tone down so lamps don't blow it out" : ""}
-            diffuseColor.rgb *= m;
+            // ── relief + surface response (1.16.0) ──
+            float chip = masN2(vec2(u, vMasW.y) * 3.1 + h * 9.0);
+            dfH = inBlock * (0.62 + 0.38 * smoothstep(0.0, 0.12, edge)) + (grit - 0.5) * 0.30 + (chip - 0.5) * 0.18;
+            dfR = 0.06 + (1.0 - inBlock) * 0.22 + (grit - 0.5) * 0.18;           // mortar + chips are rougher
+            ${scifi ? `
+            dfH = inBlock * 0.9 + (grit - 0.5) * 0.04;                            // clean panels, grooved seams
+            dfR = -0.12 + (1.0 - inBlock) * 0.3;
+            float trim = 1.0 - smoothstep(0.0, 0.045, abs(ly - 1.1));
+            float pulse = 0.65 + 0.35 * sin(uDfTime * 1.6 + u * 0.55);
+            dfE = vec3(0.18, 0.85, 1.0) * trim * pulse * 1.15;
+            ` : `
+            // damp streaks run down from the top; moss + wet sheen creep up from the floor
+            float stk = masN2(vec2(u * 2.7, 3.0)) * masN2(vec2(u * 9.0, vMasW.y * 0.32));
+            m *= 1.0 - uStyleA.y * 0.55 * smoothstep(0.18, 0.55, stk) * smoothstep(0.2, 3.4, ly);
+            float mossN = masN2(vec2(u, vMasW.y) * 2.3) * 0.65 + masN2(vec2(u, vMasW.y) * 7.0) * 0.35;
+            float moss = clamp(uStyleA.x * (1.6 - ly * 0.7) * (0.5 + mossN) * (0.55 + 0.9 * (1.0 - inBlock)), 0.0, 0.9);
+            diffuseColor.rgb = mix(diffuseColor.rgb * m, vec3(0.13, 0.25, 0.07) * (0.7 + 0.6 * grit), moss);
+            m = vec3(1.0);
+            float wet = uStyleA.z * smoothstep(2.1, 0.0, ly) * (0.4 + 0.8 * mossN);
+            dfR -= wet * 0.45; diffuseColor.rgb *= 1.0 - 0.18 * wet;
+            diffuseColor.rgb *= 1.0 - uStyleA.w * 0.30 * (1.0 - smoothstep(0.0, 1.0, grit));   // grime in the pits
+            `}
+            if (uTexW > 0.0) {                                                       // photo PBR set (ambientCG, CC0)
+              vec3 wN = normalize(vMasN); vec3 wT = normalize(cross(vec3(0.0, 1.0, 0.0), wN));
+              dfTuv = vec2(dot(vMasW, wT), vMasW.y) / uTexScale.x;
+              vec3 tcol = texture2D(uTwC, dfTuv).rgb; vec3 torm = texture2D(uTwO, dfTuv).rgb;
+              float shade = (0.5 + 0.5 * smoothstep(0.0, 1.35, ly)) * (1.0 - 0.35 * smoothstep(2.4, 4.2, ly));
+              vec3 tt = tcol * shade * uTexGain.x * mix(1.0, torm.r, 0.85);
+              ${scifi ? "" : "tt = mix(tt, vec3(0.13, 0.25, 0.07) * (0.7 + 0.6 * grit), moss);"}
+              diffuseColor.rgb = mix(diffuseColor.rgb, tt, uTexW); m = mix(m, vec3(1.0), uTexW);
+              dfRoughTex = torm.g;
+            }
+            diffuseColor.rgb *= m * uWallTint;
           }
-        }`);
+        }`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n        roughnessFactor = clamp(roughnessFactor + dfR, 0.1, 1.0);\n        if (dfRoughTex >= 0.0) roughnessFactor = mix(roughnessFactor, clamp(dfRoughTex + dfR * 0.4, 0.1, 1.0), uTexW);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n        totalEmissiveRadiance += dfE;")
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        if (uTexW > 0.0 && dfRoughTex >= 0.0) {
+          vec3 wN2 = normalize(vMasN); vec3 wT2 = normalize(cross(vec3(0.0, 1.0, 0.0), wN2));
+          vec3 nm = texture2D(uTwN, dfTuv).xyz * 2.0 - 1.0; nm.xy *= 1.1;
+          vec3 tw = normalize(wT2 * nm.x + vec3(0.0, 1.0, 0.0) * nm.y + wN2 * nm.z);
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(tw, 0.0)).xyz), uTexW));
+        }
+        ` + _RELIEF_APPLY.replace("DFPOS", "vMasW").replace("DFTEX", "uTexW"));
   };
   hook._dfMasonry = true;
   mat.onBeforeCompile = hook;
-  mat.customProgramCacheKey = () => "df-masonry-" + (scifi ? "s" : "f");
+  mat.customProgramCacheKey = () => "df-masonry2-" + (scifi ? "s" : "f");
+  if (mat.roughness > 0.9) mat.roughness = 0.82;       // let the relief catch a little spec
   mat.needsUpdate = true;
   return mat;
 }
 
 /** World-space FLAGSTONES on the kit floor tile's top face (same approach as
- *  applyMasonry): 2×2 slabs per cell with worn seams, per-slab tone and grit,
- *  so a room floor reads as laid stone instead of one flat sheet. */
+ *  applyMasonry): 2x2 slabs per cell with worn seams, per-slab tone and grit.
+ *  1.16.0: relief normals from the seams + grit, hairline cracks, damp puddles
+ *  that turn glossy (torch glints), moss and grime seeping along the seams per
+ *  delve style; sci-fi plating gets grooved panels and a faint scan pulse. */
 export function applyFloorDetail(mat, theme) {
   if (!mat || (mat.onBeforeCompile && mat.onBeforeCompile._dfFloor)) return mat;
   const scifi = theme === "scifi";
   const hook = (sh) => {
+    sh.uniforms.uStyleA = ENV.styleA; sh.uniforms.uFloorTint = ENV.floorTint;
+    sh.uniforms.uTfC = ENV.tfC; sh.uniforms.uTfN = ENV.tfN; sh.uniforms.uTfO = ENV.tfO; sh.uniforms.uTexF = ENV.texF; sh.uniforms.uTexScale = ENV.texScale; sh.uniforms.uTexGain = ENV.texGain;
+    sh.uniforms.uAoTex = ENV.aoTex; sh.uniforms.uAoOrg = ENV.aoOrg; sh.uniforms.uAoSize = ENV.aoSize;
+    sh.uniforms.uDfTime = ENV.time; sh.uniforms.uDfBump = ENV.bump;
     sh.vertexShader = sh.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vFlW; varying float vFlUp;")
       .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
@@ -877,7 +995,8 @@ export function applyFloorDetail(mat, theme) {
         vFlW = (modelMatrix * flP).xyz; vFlUp = normalize(mat3(modelMatrix) * flN).y;`);
     sh.fragmentShader = sh.fragmentShader
       .replace("#include <common>", `#include <common>
-        varying vec3 vFlW; varying float vFlUp;
+        varying vec3 vFlW; varying float vFlUp; uniform sampler2D uTfC, uTfN, uTfO; uniform float uTexF; uniform vec2 uTexScale, uTexGain; uniform sampler2D uAoTex; uniform vec2 uAoOrg, uAoSize; uniform vec4 uStyleA; uniform vec3 uFloorTint; uniform float uDfTime; uniform float uDfBump;
+        ${_RELIEF_GLSL}
         float flH(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
         float flN2(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
           return mix(mix(flH(i), flH(i+vec2(1,0)), f.x), mix(flH(i+vec2(0,1)), flH(i+vec2(1,1)), f.x), f.y); }`)
@@ -893,15 +1012,102 @@ export function applyFloorDetail(mat, theme) {
           vec3 m = vec3(${scifi ? "0.9 + 0.12 * h" : "0.68 + 0.42 * h"}) * (0.8 + 0.3 * grit);
           m *= 0.86 + 0.14 * smoothstep(0.05, 0.3, e);                          // worn, darker slab edges
           m = mix(vec3(${scifi ? "0.62" : "0.5"}), m, seam);
-          diffuseColor.rgb *= m;
-        }`);
+          // ── relief + surface response (1.16.0) ──
+          float slabTilt = (h - 0.5) * 0.10;                                    // slabs sit a hair off each other
+          dfH = seam * (0.7 + 0.3 * smoothstep(0.05, 0.4, e)) + (grit - 0.5) * 0.34 + slabTilt;
+          dfR = 0.05 + (1.0 - seam) * 0.25 + (grit - 0.5) * 0.2;
+          ${scifi ? `
+          dfH = seam * 0.9 + (grit - 0.5) * 0.05; dfR = -0.14 + (1.0 - seam) * 0.3;
+          dfE = vec3(0.1, 0.6, 0.8) * (1.0 - smoothstep(0.0, 0.05, e)) * 0.22 * (0.6 + 0.4 * sin(uDfTime * 1.3 + vFlW.x * 0.4));   // glowing seams
+          ` : `
+          float crk = abs(flN2(vFlW.xz * 0.85 + h * 5.0) - 0.5);
+          float crack = (1.0 - smoothstep(0.0, 0.011, crk)) * step(0.55, flH(cell + 3.0));   // hairline cracks on some slabs
+          m *= 1.0 - 0.55 * crack; dfH -= crack * 0.7;
+          float mossN = flN2(vFlW.xz * 0.9) * 0.6 + flN2(vFlW.xz * 3.7) * 0.4;
+          float moss = clamp(uStyleA.x * 1.5 * (0.2 + (1.0 - seam) * 1.2 + (1.0 - smoothstep(0.0, 0.35, e)) * 0.8) * smoothstep(0.35, 0.8, mossN), 0.0, 0.85);
+          vec3 mossCol = vec3(0.13, 0.25, 0.07) * (0.7 + 0.6 * grit);
+          float puddle = uStyleA.z * smoothstep(0.58, 0.72, flN2(vFlW.xz * 0.23 + 4.0)) * (0.5 + 0.5 * seam);
+          dfR -= puddle * 0.62; m *= 1.0 - 0.28 * puddle;
+          diffuseColor.rgb = mix(diffuseColor.rgb * m, mossCol, moss);
+          m = vec3(1.0);
+          diffuseColor.rgb *= 1.0 - uStyleA.w * 0.28 * (1.0 - e) ;
+          `}
+          if (uTexF > 0.0) {                                                         // photo PBR set (ambientCG, CC0)
+            dfTuv = vec2(vFlW.x, -vFlW.z) / uTexScale.y;
+            vec3 tcol = texture2D(uTfC, dfTuv).rgb; vec3 torm = texture2D(uTfO, dfTuv).rgb;
+            vec3 tt = tcol * uTexGain.y * mix(1.0, torm.r, 0.85);
+            ${scifi ? "" : "tt = mix(tt, mossCol, moss); tt *= 1.0 - 0.28 * puddle;"}
+            diffuseColor.rgb = mix(diffuseColor.rgb, tt, uTexF); m = mix(m, vec3(1.0), uTexF);
+            dfRoughTex = torm.g;
+          }
+          diffuseColor.rgb *= m * uFloorTint;
+          diffuseColor.rgb *= texture2D(uAoTex, (vFlW.xz - uAoOrg) / uAoSize).r;   // baked contact AO along walls
+        }`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\n        roughnessFactor = clamp(roughnessFactor + dfR, 0.1, 1.0);\n        if (dfRoughTex >= 0.0) roughnessFactor = mix(roughnessFactor, clamp(dfRoughTex + dfR * 0.4, 0.1, 1.0), uTexF);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n        totalEmissiveRadiance += dfE;")
+      .replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+        if (uTexF > 0.0 && vFlUp > 0.6 && dfRoughTex >= 0.0) {
+          vec3 nm = texture2D(uTfN, dfTuv).xyz * 2.0 - 1.0; nm.xy *= 1.1;
+          vec3 tw = normalize(vec3(nm.x, nm.z, -nm.y));        // T = +x, B = -z, N = +y
+          normal = normalize(mix(normal, normalize((viewMatrix * vec4(tw, 0.0)).xyz), uTexF));
+        }
+        ` + _RELIEF_APPLY.replace("DFPOS", "vFlW").replace("DFTEX", "uTexF"));
   };
   hook._dfFloor = true;
   mat.onBeforeCompile = hook;
-  mat.customProgramCacheKey = () => "df-floor-" + (scifi ? "s" : "f");
+  mat.customProgramCacheKey = () => "df-floor2-" + (scifi ? "s" : "f");
+  if (mat.roughness > 0.9) mat.roughness = 0.84;
   mat.needsUpdate = true;
   return mat;
 }
+
+/** Bake-AO onto any standard floor material (chains after existing hooks, e.g. POM). */
+export function applyFloorAO(mat) {
+  const prev = mat.onBeforeCompile, prevKey = mat.customProgramCacheKey ? mat.customProgramCacheKey() : "";
+  mat.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.uniforms.uAoTex = ENV.aoTex; sh.uniforms.uAoOrg = ENV.aoOrg; sh.uniforms.uAoSize = ENV.aoSize;
+    sh.vertexShader = sh.vertexShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vAoW;`)
+      .replace("#include <worldpos_vertex>", `#include <worldpos_vertex>
+        vec4 aoP = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          aoP = instanceMatrix * aoP;
+        #endif
+        vAoW = (modelMatrix * aoP).xyz;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>
+varying vec3 vAoW; uniform sampler2D uAoTex; uniform vec2 uAoOrg, uAoSize;`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+        diffuseColor.rgb *= texture2D(uAoTex, (vAoW.xz - uAoOrg) / uAoSize).r;`);
+  };
+  mat.customProgramCacheKey = () => prevKey + "|df-floorao";
+  mat.needsUpdate = true;
+  return mat;
+}
+
+/** Actor RIM light: a soft fresnel edge glow (violet / cyan per theme, shared
+ *  ENV.rimCol) so heroes and monsters separate from dark walls and read at a
+ *  glance. One extra fresnel term in the fragment shader; no extra pass. */
+export function applyActorRim(mat) {
+  if (!mat || !mat.isMeshStandardMaterial || (mat.onBeforeCompile && mat.onBeforeCompile._dfRim)) return mat;
+  const hook = (sh) => {
+    sh.uniforms.uRimCol = ENV.rimCol; sh.uniforms.uRimAmt = ENV.rimAmt;
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform vec3 uRimCol; uniform float uRimAmt;")
+      .replace("#include <opaque_fragment>", `
+        { float rimF = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.2);
+          outgoingLight += uRimCol * rimF * uRimAmt * (0.35 + 0.65 * clamp(dot(outgoingLight, vec3(0.33)) * 1.6, 0.0, 1.0)); }
+        #include <opaque_fragment>`);
+  };
+  hook._dfRim = true;
+  mat.onBeforeCompile = hook;
+  mat.customProgramCacheKey = () => "df-rim1";
+  mat.needsUpdate = true;
+  return mat;
+}
+
 
 // One soft radial "contact shadow" texture + geometry shared by every actor.
 // Shadow maps are off for performance; without a ground contact cue characters
@@ -1299,8 +1505,9 @@ export function makeCellSurfaces(D, d, f, kit) {
     for (const [texId, list] of flatTex) {
       const map = floorTexture(texId);
       if (!map) { kitFloorAt(list); continue; }               // unknown id → kit tile
-      const mat = new THREE.MeshStandardMaterial({ map, roughness: 0.94, metalness: 0.0 });
+      const mat = new THREE.MeshStandardMaterial({ map, normalMap: floorNormal(texId), normalScale: new THREE.Vector2(0.9, 0.9), roughness: 0.9, metalness: 0.0 });
       addFloorPOM(mat, { depth: 0.08 });   // subtle view-dependent parallax relief
+      applyFloorAO(mat);                   // 1.16.0: baked contact darkening along walls
       const inst = new THREE.InstancedMesh(planeGeo, mat, list.length);
       inst.frustumCulled = false;
       list.forEach(([x, z], i) => { m4.makeTranslation(x * CELL + CELL / 2, topY + 0.012, z * CELL + CELL / 2); inst.setMatrixAt(i, m4); });

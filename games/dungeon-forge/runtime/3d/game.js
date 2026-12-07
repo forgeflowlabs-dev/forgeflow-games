@@ -7,11 +7,11 @@
 import * as THREE from "three";
 
 const V = new URL(import.meta.url).search;
-const [{ Assets }, { Builder }, { Escape }, { Hud }, { Menu }, { Fx }, { GameAudio }, DModel, { createAchievements }, { ACH_DEFS, DfAchTracker }, { COMMUNITY }] = await Promise.all([
+const [{ Assets }, { Builder }, { Escape }, { Hud }, { Menu }, { Fx }, { GameAudio }, DModel, { createAchievements }, { ACH_DEFS, DfAchTracker }, { COMMUNITY }, { Combat }] = await Promise.all([
   import("./assets.js" + V), import("./builder.js" + V), import("./escape.js" + V),
   import("./hud.js" + V), import("./menu.js" + V), import("./fx.js" + V), import("./audio.js" + V),
   import("../sim/dungeon.js" + V),
-  import("./ffg_achievements.js" + V), import("./df_achievements.js" + V), import("../sim/community.js" + V),
+  import("./ffg_achievements.js" + V), import("./df_achievements.js" + V), import("../sim/community.js" + V), import("./combat.js" + V),
 ]);
 
 export const THEME_LOOK = {
@@ -65,6 +65,7 @@ export class Game {
       music: 0.7, sfx: 0.8, sens: 1.0, invertY: false, quality: "high", fps: false,
       // added 2026-12-07 (new keys only — old saves load with these defaults)
       autoQ: true, shake: true, flashes: true, grain: true,
+      hitstop: true, motes: true,      // added 1.16.0 (Combat/VFX)
     }, safeParse(localStorage.getItem("df_settings")));
     if (!["high", "med", "low"].includes(this.settings.quality)) this.settings.quality = "high";
     this._aq = { step: 0, acc: 0, n: 0, t: 0, peak: 0, lastChange: 0, ups: 0, toasted: false };
@@ -80,6 +81,12 @@ export class Game {
     this.menu = new Menu(this);
     this.builder = new Builder(this);
     this.escape = new Escape(this);
+    // Combat director: sits on the sim's event stream (impact sync, hit-stop, shake, VFX).
+    // Wrapping the instance method keeps escape.js untouched and routes net + local events alike.
+    this.combat = new Combat(this);
+    const esc = this.escape, origHandle = esc._handleEvents.bind(esc);
+    this.combat.dispatch = origHandle;
+    esc._handleEvents = (evs, fromNet) => this.combat.intake(evs, fromNet);
     this.applySettings();
 
     // lights rig (theme-tinted in applyTheme)
@@ -168,6 +175,7 @@ export class Game {
     // phones: their DPR is 2-3, and the ladder caps it — 1.5 at most even on "high"
     this.renderer.setPixelRatio(Math.min(dev, st.dpr));
     if (this.composer && this.composer.setPixelRatio) this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    if (this.fx) this.fx.dens = this._aq.step >= 4 ? 0.4 : this._aq.step >= 2 || s.quality !== "high" || this._touchOn ? 0.65 : 1;   // particle density follows quality
     if (this.bloom) this.bloom.enabled = st.bloom && s.quality !== "low";
     if (this.grade) this.grade.enabled = st.grade && s.quality !== "low";
   }
@@ -223,6 +231,8 @@ export class Game {
       <div class="df-sethead">Comfort</div>
       ${tog("shake", "shake", "Screen shake")}
       ${tog("flashes", "flash", "Hit flashes")}
+      ${tog("hitstop", "hitstop", "Hit-stop (brief freeze on a connecting hit)")}
+      ${tog("motes", "motes", "Floating dust")}
       ${tog("grain", "grain", "Film grain")}
       <div class="df-selrow" style="margin-top:14px"><button data-a="done" class="df-btn accent" style="flex:1">Done</button></div>`,
       (m) => {
@@ -246,6 +256,7 @@ export class Game {
   clearWorld() {
     while (this.world.children.length) this.world.remove(this.world.children[0]);
     this.fx.reset();
+    if (this.combat) this.combat.reset();
   }
 
   /** Phone/tablet pad (the shared game_controls.js overlay) per mode. That file
@@ -362,10 +373,13 @@ export class Game {
         }
       }
       try {
-        if (this.mode === "build") this.builder.update(dt);
-        else if (this.mode === "escape") this.escape.update(dt);
+        // hit-stop slows ONLY this client's frame clock (solo); the sim itself is untouched
+        const ts = this.combat ? this.combat.timeScale() : 1, sdt = dt * ts;
+        if (this.mode === "escape") this.escape.update(sdt);
+        else if (this.mode === "build") this.builder.update(dt);
         else if (this.menu) this.menu.update(dt);
-        this.fx.update(dt);
+        this.fx.update(sdt);
+        if (this.combat) this.combat.update(rawDt > 0.25 ? 0.016 : rawDt);
         if (this.session) this.session.frame(dt);
       } catch (e) { console.error("[DF] update", e); this.audit("ERR:" + e.message); }
       this.renderer.info.reset();

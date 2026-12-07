@@ -1,5 +1,49 @@
 # Dungeon Forge — CHANGELOG
 
+## 1.16.0 (UX) — 2026-12-07
+Write-up and evidence: `_reports/UX_2026-12-07.md`. Boot stamp `boot.js?v=1796681000` (lead: bump again if other lanes land after this).
+
+- **Design system:** warm obsidian + ember palette (accent still follows the theme: amber / cyan), a type scale, spacing and radius tokens, one focus-ring and reduced-motion rule, in `index.html` (`#df-ui-base`). Fonts are vendored in `assets/fonts` (Cinzel for titles, Rajdhani for UI; both SIL OFL), preloaded.
+- **Icons:** new `runtime/3d/ui_icons.js`, an original inline-SVG set (48 icons) replacing emoji in the menu, HUD, builder bar and dialogs.
+- **Main menu:** hero title, animated backdrop with drifting embers, a clear primary action (Play), Build / Friends below it, Achievements / How to play / Settings as chips. Class picker has the live 3D hero, name + role, four stat bars derived from the sim's own `CLASSES` table, and sigil tiles. Profile name moved to a header chip.
+- **Dungeon browser:** the carousel is now a filterable grid (All / Fantasy / Sci-fi) with a generated top-down map thumbnail per dungeon (`thumbs.js dungeonThumb`), difficulty pips, floor count, best time. My Dungeons rows get thumbnails too; deleting a dungeon now takes a second tap ("Delete?").
+- **Dialogs:** Build, Co-op lobby (host cards + big room-code box, Enter to join), Share, Pause (stat tiles), Leave, How to play (key caps, sections), Credits, Settings (restyled sliders / switches). Dialogs take focus and give it back to the button that opened them.
+- **HUD:** class portrait with level badge, HP bar with damage ghost and low-HP pulse, mana and XP bars, icon inventory chips that bump on pickup, objective tracker (enemies left, keys held, portal sealed/open), circular minimap, icon hotbar with a clockwise cooldown sweep and a ready pulse, boss bar (crown, thirds marks), target plate, floor-arrival banner, level-up banner, death screen with a respawn ring, victory/defeat screen with run stats and a ranked leaderboard.
+- **Input:** `UINav` in `hud.js`: arrow keys, d-pad and left stick move focus in the menu and every dialog; A / Enter select; B closes (outside a run; in a run `escape.js` already maps B to Esc). Closes the "menus are mouse/touch only (OPEN)" item from the 12-07 review.
+- **Phones / big screens:** HUD re-laid out for portrait and landscape with the pad up (no overlaps; measured); 44 px touch targets on coarse pointers; menu stacks and scrolls; Play grid becomes two columns. Front end scales up at >=1700 px and >=2400 px wide.
+- Saved data untouched: every `df_*` key is read exactly as before.
+
+## 1.16.0 (Combat/VFX) — 2026-12-07
+Write-up and evidence: `_reports/COMBAT_2026-12-07.md`.
+
+- **Impact sync:** a melee hit/kill is shown when the swing connects (knight 0.10/0.16 s, barbarian 0.15/0.24, rogue 0.06/0.10; bash 0.12, crush 0.20), not on the click. Sim damage is unchanged and still instant.
+- **Hit-stop** (40-120 ms, solo only, budgeted) on your connecting hits/kills; new Comfort toggle "Hit-stop". Camera shake scales with the hit (Comfort -> Screen shake still governs it).
+- **Slash arcs:** additive trail per class and combo stage (rising / returning / overhead finisher).
+- **Enemy feel:** red-white flash on a once-cloned material set (the old code cloned every material on every hit), recoil lean, visual knockback, flinch clip (not on bosses mid-swing), walk/run clip speed follows real ground speed, burning-away death (heat, shrink, rising embers, scorch decal; topple if no death clip).
+- **Enemy wind-up (sim, new event `ewind`/`ewhiff`):** melee enemies now plant for 0.28 s (bosses 0.55 s) before the blow; the strike clip is fitted to it, the body glows, a red danger zone fills on the floor. Step out (> 1.3x reach) and it whiffs; a stun cancels it. The attack cooldown starts at wind-up so enemy DPS cadence is unchanged.
+- **Spells:** cast flash + sparks, scorch / frost / arcane impact decals (pooled), per-element impact sounds.
+- **Polish:** level-up light pillar + spiral, pickup sparkle, landing + sprint dust, ambient dust motes (Comfort toggle "Floating dust"), stun stars.
+- **Audio:** layered procedural SFX (no new files): whoosh, heavy swing, flesh/armour hit, clang, bash, crush, spell casts/impacts, enemy tell growl, level-up, pickups; footsteps by surface (stone / metal / water / lava); voice cap + per-cue throttles; music ducks under big hits.
+- **Particles:** struct-of-arrays pool (zero allocation per spawn/frame), 1400 cap, density follows adaptive quality (phones 0.65); damage-number textures cached + sprites recycled.
+- **HUD hook:** `window` event `df:combat` (hit / kill / hurt / levelup / ewind), documented at the top of `runtime/3d/combat.js`.
+- No save key renamed; settings gained `hitstop` and `motes` (default on).
+
+## 1.16.0 (Graphics) — 2026-12-07 (environment art, relief lighting, set dressing)
+Full write-up: `_reports/GRAPHICS_2026-12-07.md`. Presentation only: no sim, save-key or content changes.
+
+- **Per-delve art style** (new `runtime/3d/env_art.js`): every delve is read as crypt / cavern / fortress / sci-fi from its own data (floor textures, name, lava, seed) and retints the level: moss, damp streaks, grime, wall/floor tint, actor rim colour, void colours, banner colours.
+- **Real relief on walls and floors** (`assets.js`): the masonry / flagstone shaders now perturb the lighting normal from their block/mortar/grit height (torch light rakes across the stones), vary roughness (rough mortar, glossy damp patches and puddles), grow moss up from the floor, add damp streaks, hairline floor cracks and slab tilt. Distance-faded so far walls never shimmer. Sci-fi: grooved panels, pulsing emissive wall trim, glowing floor seams.
+- **Photo PBR textures (CC0, ambientCG):** per-style wall + floor sets (colour, normal, AO/roughness; 1K WebP, mipmapped, anisotropic) blended over the procedural look once loaded; crypt = Bricks 113 A / Paving Stones 138, cavern = Rock 035 / Ground 068, fortress = Bricks 111 A / Paving Stones 036, sci-fi = Tiles 140 / Diamond Plate 009. Skipped on Low (and when auto-quality drops to step 4+); the procedural look is the fallback if a file fails to load.
+- **CC0 props (Poly Pizza):** barrels, crates, cages, bones, mossy rocks and sci-fi barrels/crates, instanced and placed hugging walls in rooms at least 3 cells wide (never in corridors). Sources/authors/licences in `CREDITS.md`. New payload: 3.8 MB textures + 0.3 MB props.
+- **Floor-tool textures** get a derived normal map (`floor_tex.js floorNormal`) and the baked contact AO.
+- **Baked contact AO**: a tiny per-floor distance-field texture darkens floors along walls and in corners (SSAO-lite, one texture sample).
+- **Set dressing** (instanced, 1 draw call per kind per floor): floor decals (cracks, blood, moss, scorch, sci-fi hazard bars), rubble, stalagmites (cavern), bone piles (crypt), swaying banners with rods, hanging chains, cobwebs in corners, sci-fi wall screens. Wall dressing follows the camera cutaway (sinks with its wall).
+- **Light**: additive torch/lantern light pools on the floor + flame halos with flicker, god-ray light shafts in big rooms, lava glow pools + rising embers, drifting dust/spore/ember motes.
+- **Void treatment**: gradient dome with faint stars (colours per style) replaces the flat clear colour beyond the map.
+- **Heroes and monsters**: soft fresnel rim light (violet / cyan / amber per style), applied at GLB load.
+- **Performance**: quality-gated (Low or auto-quality step >= 4 drops motes, shafts, halos, embers; Medium halves motes); decals/props instanced; textures are small canvases generated at load (no new downloads, no licence surface).
+- Hooks added in `escape.js` (3 lines + 1 import): create `Dressing`, `buildFloor`, per-frame `update`.
+
 ## v1.15.0 — 2026-12-07 (full review: soft-locks, co-op, phones, gamepad, graphics, achievements)
 Full write-up with repro steps: `_reports/REVIEW_2026-12-07.md`. Boot stamp `boot.js?v=1796669500`.
 

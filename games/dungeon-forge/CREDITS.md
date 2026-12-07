@@ -49,6 +49,11 @@ A ForgeFlow Games original. Code © ForgeFlow Labs.
   (menu/build/level themes, victory, game over) — CC licenses.
 - SFX: Kenney RPG Audio, Impact Sounds, Interface Sounds (all CC0) +
   procedural WebAudio synthesis.
+- 2026-12-07 (1.16.0): the new combat SFX layers (swing whoosh, hit/clang impacts,
+  spell cast + impact, level-up arpeggio, pickup chimes, footsteps by surface) are
+  generated in code at play time (`runtime/3d/audio.js`) - no new audio files, nothing
+  added to license. Visual effects (slash arcs, decals, motes, embers) are shader/canvas
+  generated in `combat.js` / `fx.js`; no new textures or models.
 
 Full license classes were verified against the library's CREATURES_INDEX.json
 at build time; CC-BY attributions listed above are also shown in the in-game
@@ -64,3 +69,35 @@ Credits screen.
 ## Rendering
 - Image-based reflections use three.js `RoomEnvironment` (MIT, three.js
   examples), prefiltered at load — no image file shipped.
+
+
+## 1.16.0 Graphics
+Everything below is CC0 1.0 (public domain). Vendored files live in `assets/tex/` (WebP) and `assets/props/df16/` (GLB).
+
+### Photo PBR texture sets — ambientCG (CC0 1.0; author: ambientCG / Lennart Demes; licence stated on each asset page, https://docs.ambientcg.com/license/)
+Downloaded as `<ID>_1K-JPG.zip` from `https://ambientcg.com/get?file=<ID>_1K-JPG.zip`, converted to 1024px WebP (Color, NormalGL, and AO(R)+Roughness(G) packed) and only the converted files are vendored (`assets/tex/<style>_<wall|floor>_<c|n|o>.webp`).
+| Used for | Asset | Page |
+|---|---|---|
+| crypt walls | Bricks 113 A | https://ambientcg.com/a/Bricks113A |
+| crypt floor | Paving Stones 138 | https://ambientcg.com/a/PavingStones138 |
+| cavern walls | Rock 035 | https://ambientcg.com/a/Rock035 |
+| cavern floor | Ground 068 | https://ambientcg.com/a/Ground068 |
+| fortress walls | Bricks 111 A | https://ambientcg.com/a/Bricks111A |
+| fortress floor | Paving Stones 036 | https://ambientcg.com/a/PavingStones036 |
+| sci-fi walls | Tiles 140 | https://ambientcg.com/a/Tiles140 |
+| sci-fi floor | Diamond Plate 009 | https://ambientcg.com/a/DiamondPlate009 |
+
+### Props — Poly Pizza (all CC0 1.0, licence https://creativecommons.org/publicdomain/zero/1.0/)
+| File | Title | Author | Source |
+|---|---|---|---|
+| barrel.glb | Barrel | Kenney | https://poly.pizza/m/hTJs1zFzFz |
+| barrel2.glb | Barrel | Quaternius | https://poly.pizza/m/MraIiFnpAY |
+| crate.glb | Crate | Kay Lousberg | https://poly.pizza/m/yCBoU0iyOk |
+| bone.glb | Bone | Kay Lousberg | https://poly.pizza/m/gVLnQi8VrX |
+| cage.glb | Cage | iPoly3D | https://poly.pizza/m/WcrsIHK2A3 |
+| rockmoss.glb | Rock Moss | Quaternius | https://poly.pizza/m/Oar39tFugM |
+| sbarrel.glb | Sci Fi Barrel | Dipper98 | https://poly.pizza/m/KazJcNIpyq |
+| scrate.glb | Low_Poly_Crate | prathm | https://poly.pizza/m/Q9EBJqGtMw |
+
+### Procedural
+Decal, banner, web, shaft, screen and glow textures, wall/floor relief, moss, damp and AO are generated in code at load (no files).

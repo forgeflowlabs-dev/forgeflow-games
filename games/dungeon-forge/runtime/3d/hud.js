@@ -10,6 +10,11 @@ const E = await import("../sim/escape_sim.js" + V);
 const { TOOLS, PROP_TOOLS, PROP_TOOL_IDS, FLOOR_MODES, WALL_MODES } = await import("./builder.js" + V);
 const { fmtTime } = await import("./escape.js" + V);
 const { FLOOR_TEX_DEFS, floorTexSwatch } = await import("./floor_tex.js" + V);
+const { icon, hotbarIcon } = await import("./ui_icons.js" + V);
+
+/** builder tool id -> original SVG icon (falls back to the emoji in builder.js's TOOLS list) */
+const TOOL_ICON = { floor: "floor", walls: "wall", stairs: "stairs", props: "chest", enemy: "skull", npc: "user", select: "cursor", erase: "eraser", spawn: "flag", exit: "portal" };
+const CLASS_ICON = { knight: "shield", barbarian: "axe", sorceress: "orb", rogue: "dagger" };
 
 export class Hud {
   constructor(game) {
@@ -18,7 +23,7 @@ export class Hud {
     injectStyle();
     this.root = el(`<div class="df-hud"></div>`);
     game.container.appendChild(this.root);
-    this.toasts = el(`<div class="df-toasts"></div>`);
+    this.toasts = el(`<div class="df-toasts" aria-live="polite"></div>`);
     this.root.appendChild(this.toasts);
     // Esc closes any dismissable modal (pause → resume, settings, menus). Marks the
     // event so the escape-mode Esc→pause handler doesn't instantly re-open pause.
@@ -28,14 +33,16 @@ export class Hud {
       const x = this._modal.querySelector('[data-a="mclose"]');
       if (x) x.click();
     });
+    this.nav = new UINav(this);          // keyboard / d-pad / gamepad focus movement for menus + dialogs
   }
 
   toast(msg, kind = "info") {
     if (!msg) return;
-    const t = el(`<div class="df-toast df-${kind}">${esc(msg)}</div>`);
+    const ms = kind === "loot" ? 3400 : 2600;
+    const t = el(`<div class="df-toast df-${kind}" role="status" style="--tt:${ms}ms">${esc(msg)}</div>`);
     this.toasts.appendChild(t);
-    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, kind === "loot" ? 3400 : 2600);
-    while (this.toasts.children.length > 5) this.toasts.firstChild.remove();
+    setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, ms);
+    while (this.toasts.children.length > 4) this.toasts.firstChild.remove();
   }
 
   // ═══════════════════════════ BUILDER ═══════════════════════════
@@ -46,21 +53,21 @@ export class Hud {
 
     // top bar
     this.bTop = el(`<div class="df-topbar">
-      <button data-a="back" class="df-btn ghost">‹ MENU</button>
+      <button data-a="back" class="df-btn ghost" aria-label="Back to menu">${icon("chevl")}<span>Menu</span></button>
       <input data-a="name" name="dungeonName" class="df-name" maxlength="40" value="${esc(b.d.name)}" title="Dungeon name">
-      <span class="df-chip" data-a="theme">${b.d.theme === "scifi" ? "🤖 SCI-FI" : "🏰 FANTASY"}</span>
+      <span class="df-chip" data-a="theme">${b.d.theme === "scifi" ? "SCI-FI" : "FANTASY"}</span>
       <select data-a="diff" class="df-diff" title="Difficulty">
         <option value="1">Easy</option><option value="2">Normal</option><option value="3">Deadly</option>
       </select>
       <span class="df-grow"></span>
       <span class="df-chip df-room" data-a="room" style="display:none"></span>
-      <button data-a="undo" class="df-btn ghost" title="Undo (Ctrl+Z)">↶</button>
-      <button data-a="redo" class="df-btn ghost" title="Redo (Ctrl+Y)">↷</button>
-      <button data-a="gear" class="df-btn ghost" title="Settings">⚙</button>
-      <button data-a="validate" class="df-btn">✔ VALIDATE</button>
-      <button data-a="save" class="df-btn">💾 SAVE</button>
-      <button data-a="share" class="df-btn">🔗 SHARE</button>
-      <button data-a="test" class="df-btn accent">▶ PLAYTEST</button>
+      <button data-a="undo" class="df-btn ghost ico" title="Undo (Ctrl+Z)" aria-label="Undo">${icon("undo")}</button>
+      <button data-a="redo" class="df-btn ghost ico" title="Redo (Ctrl+Y)" aria-label="Redo">${icon("redo")}</button>
+      <button data-a="gear" class="df-btn ghost ico" title="Settings" aria-label="Settings">${icon("gear")}</button>
+      <button data-a="validate" class="df-btn">${icon("check")}<span>Validate</span></button>
+      <button data-a="save" class="df-btn">${icon("save")}<span>Save</span></button>
+      <button data-a="share" class="df-btn">${icon("share")}<span>Share</span></button>
+      <button data-a="test" class="df-btn accent">${icon("play")}<span>Playtest</span></button>
     </div>`);
     this.bWrap.appendChild(this.bTop);
     this.bTop.querySelector('[data-a="back"]').onclick = () => { this.g.audio.sfx("ui"); this.g.menu.confirmLeaveBuilder(); };
@@ -72,7 +79,7 @@ export class Hud {
     this.bTop.querySelector('[data-a="redo"]').onclick = () => { this.g.audio.sfx("ui"); b.redo(); };
     this.bTop.querySelector('[data-a="gear"]').onclick = () => { this.g.audio.sfx("ui"); this.g.showSettings(); };
     this.bTop.querySelector('[data-a="validate"]').onclick = () => { this.g.audio.sfx("ui"); this.showValidate(b.validateNow()); };
-    this.bTop.querySelector('[data-a="save"]').onclick = () => { this.g.audio.sfx("confirm"); this.g.menu.saveDungeon(b.d); this.toast("Saved to My Dungeons 💾", "info"); };
+    this.bTop.querySelector('[data-a="save"]').onclick = () => { this.g.audio.sfx("confirm"); this.g.menu.saveDungeon(b.d); this.toast("Saved to My Dungeons", "info"); };
     this.bTop.querySelector('[data-a="share"]').onclick = () => { this.g.audio.sfx("ui"); this.g.menu.shareDialog(b.d); };
     this.bTop.querySelector('[data-a="test"]').onclick = () => { this.g.audio.sfx("confirm"); this.g.menu.testPlay(b.d); };
 
@@ -81,7 +88,7 @@ export class Hud {
     this.bWrap.appendChild(this.bPal);
     TOOLS.forEach((t, i) => {
       const key = i === 9 ? 0 : i + 1;
-      const btn = el(`<button class="df-tool" data-tool="${t.id}" title="${t.label} (${key})"><span class="df-key">${key}</span><span class="ico">${t.icon}</span><span class="lbl">${t.label}</span></button>`);
+      const btn = el(`<button class="df-tool" data-tool="${t.id}" title="${t.label} (${key})" aria-label="${t.label}"><span class="df-key">${key}</span><span class="ico">${TOOL_ICON[t.id] ? icon(TOOL_ICON[t.id]) : t.icon}</span><span class="lbl">${t.label}</span></button>`);
       btn.onclick = () => { this.g.audio.sfx("ui"); b.setTool(t.id); };
       this.bPal.appendChild(btn);
     });
@@ -280,7 +287,7 @@ export class Hud {
     this._vT = setTimeout(() => {
       const v = b.validateNow();
       this.bValid.className = "df-validchip " + (v.ok ? "good" : "bad");
-      this.bValid.innerHTML = v.ok ? "✔ Solvable" : "⚠ " + esc(v.problems[0].msg);
+      this.bValid.innerHTML = v.ok ? `${icon("check")}Solvable` : `${icon("warn")}${esc(v.problems[0].msg)}`;
     }, 150);
   }
 
@@ -396,9 +403,9 @@ export class Hud {
   showValidate(v) {
     if (this.g.achT) this.g.achT.validated(v.ok);
     const list = v.ok
-      ? `<div class="df-vgood">✔ This dungeon is solvable!<br><span class="dim">${v.solvability ? `${v.solvability.totalKeys} key(s) placed · ${v.solvability.keysUsed} needed for locked doors` : ""}</span></div>`
-      : v.problems.map((p) => `<div class="df-vbad">⚠ ${esc(p.msg)}</div>`).join("");
-    const warn = (v.warnings || []).map((w) => `<div class="df-vwarn">⚠ ${esc(w.msg)}</div>`).join("");
+      ? `<div class="df-vgood">${icon("check")} This dungeon is solvable!<br><span class="dim">${v.solvability ? `${v.solvability.totalKeys} key(s) placed · ${v.solvability.keysUsed} needed for locked doors` : ""}</span></div>`
+      : v.problems.map((p) => `<div class="df-vbad">${icon("warn")}${esc(p.msg)}</div>`).join("");
+    const warn = (v.warnings || []).map((w) => `<div class="df-vwarn">${esc(w.msg)}</div>`).join("");
     this.modal(`<h3>Dungeon check</h3>${list}${warn}<div class="df-selrow"><button data-a="ok" class="df-btn accent">OK</button></div>`,
       (m) => { m.querySelector('[data-a="ok"]').onclick = () => this.closeModal(); });
   }
@@ -407,11 +414,13 @@ export class Hud {
    *  their own buttons so the game state they own is cleaned up).
    *  opts.onDismiss: run when the backdrop / ✕ dismisses the modal. */
   modal(html, wire, opts = {}) {
+    const prevFocus = this._modal ? this._prevFocus : document.activeElement;
     if (this._modal) { this._modal.remove(); this._modal = null; }   // swap, without flashing the pad back in
     this.modalOpen = true;
     if (this.g.syncTouch) this.g.syncTouch();            // the pad sits above dialogs — hide it
-    this._modal = el(`<div class="df-modalback"><div class="df-modal" role="dialog" aria-modal="true">${opts.sticky ? "" : `<button class="df-mclose" data-a="mclose" aria-label="Close">✕</button>`}${html}</div></div>`);
+    this._modal = el(`<div class="df-modalback"><div class="df-modal ${opts.cls || ""}" role="dialog" aria-modal="true" tabindex="-1">${opts.sticky ? "" : `<button class="df-mclose" data-a="mclose" aria-label="Close">✕</button>`}${html}</div></div>`);
     if (opts.sticky) this._modal.dataset.sticky = "1";
+    this._prevFocus = prevFocus;
     this.root.appendChild(this._modal);
     this._onDismiss = opts.onDismiss || null;
     const dismiss = () => { const cb = this._onDismiss; this.closeModal(); if (cb) cb(); };
@@ -420,56 +429,77 @@ export class Hud {
       const x = this._modal.querySelector('[data-a="mclose"]');
       if (x) x.onclick = dismiss;
     }
-    if (wire) wire(this._modal.querySelector(".df-modal"));
+    const box = this._modal.querySelector(".df-modal");
+    if (wire) wire(box);
+    // keyboard / gamepad users land inside the dialog (arrows then move between its buttons)
+    try { box.focus({ preventScroll: true }); } catch (e) {}
   }
   closeModal() {
     const was = this.modalOpen;
+    const back = this._prevFocus;
     if (this._modal) { this._modal.remove(); this._modal = null; }
-    this.modalOpen = false; this._onDismiss = null;
+    this.modalOpen = false; this._onDismiss = null; this._prevFocus = null;
     if (was && this.g.syncTouch) this.g.syncTouch();      // bring the phone pad back
+    // hand focus back to what opened the dialog (the menu button the player was on)
+    if (was && back && back.isConnected && back !== document.body && back.focus && back.closest && back.closest('.dfm,.df-topbar')) { try { back.focus({ preventScroll: true }); } catch (e) {} }
   }
 
   // ═══════════════════════════ ESCAPE ═══════════════════════════
   showEscape(esc_) {
     this.e = esc_;
+    const hasLocks = D.findAll(esc_.d, "door").some((h) => h.obj.locked) || (esc_.d.floors || []).some((f) => Object.values(f.walls || {}).some((w) => w && w.locked));
+    const cls0 = (esc_.me && esc_.me() && esc_.me().cls) || "knight";
     this.eWrap = el(`<div class="df-play">
-      <div class="df-vitals">
-        <div class="df-lvlrow"><span class="df-lvl" data-a="lvl">Lv 1</span><span class="df-xptxt" data-a="xptxt"></span></div>
-        <div class="df-bar hp"><div class="fill" data-a="hp"></div><span data-a="hptxt"></span></div>
-        <div class="df-bar mana"><div class="fill" data-a="mana"></div></div>
-        <div class="df-bar xp"><div class="fill" data-a="xp"></div></div>
-        <div class="df-inv">
-          <span class="df-slot" data-a="keys" title="Keys">🗝️ 0</span>
-          <span class="df-slot" data-a="gold" title="Gold">💰 0</span>
-          <span class="df-slot" data-a="potions" title="Q to drink">🧪 1</span>
-          <span class="df-slot" data-a="manapots" title="X to drink">🔷 0</span>
-          <span class="df-slot" data-a="charms" title="Damage charms" style="display:none">✨ 0</span>
-          <span class="df-slot tier" data-a="wt" title="Weapon tier" style="display:none">⚔ I</span>
-          <span class="df-slot tier" data-a="at" title="Armor tier" style="display:none">🛡 I</span>
-        </div>
+      <div class="df-tracker" data-a="tracker" aria-label="Objectives">
+        <div class="df-tr-h">Objectives</div>
+        <div class="df-tr-row foe" data-a="trfoe">${icon("skull")}<span>Defeat all enemies</span><span class="v" data-a="foescount">0</span></div>
+        ${hasLocks ? `<div class="df-tr-row key" data-a="trkey">${icon("key")}<span>Keys held</span><span class="v" data-a="trkeyn">0</span></div>` : ""}
+        <div class="df-tr-row exit" data-a="trexit">${icon("portal")}<span>Reach the portal</span><span class="v" data-a="trexitv">sealed</span></div>
       </div>
-      <div class="df-topcenter"><span class="df-chip df-timer" data-a="timer">0.0s</span></div>
+      <div class="df-topcenter"><span class="df-chip df-timer" data-a="timer">${icon("clock")}<span data-a="timertxt">0.0s</span></span></div>
       <div class="df-topright">
-        <span class="df-chip" data-a="floorN">Floor 1</span>
-        <button class="df-btn ghost" data-a="pause" title="Pause (Esc)" aria-label="Pause">⏸</button>
-        <button class="df-btn ghost" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
-        <button class="df-btn ghost" data-a="quit" aria-label="Quit run">✕</button>
+        <span class="df-chip" data-a="floorN">${icon("stairs")}<span data-a="floortxt">Floor 1</span></span>
+        <button class="df-btn ghost" data-a="pause" title="Pause (Esc)" aria-label="Pause">${icon("pause")}</button>
+        <button class="df-btn ghost" data-a="settings" title="Settings" aria-label="Settings">${icon("gear")}</button>
+        <button class="df-btn ghost" data-a="quit" title="Leave run" aria-label="Leave run">${icon("leave")}</button>
       </div>
-      <div class="df-foespanel" data-a="foespanel">
-        <span class="df-foesicon">👹</span><span class="df-foeslabel">Enemies left</span><span class="df-foescount" data-a="foescount">0</span>
-      </div>
+      <div class="df-bossbar" data-a="boss"><div class="df-bossname">${icon("crown")}<span data-a="bossname"></span>${icon("crown")}</div>
+        <div class="df-bar"><div class="ghost" data-a="bossghost"></div><div class="fill" data-a="bosshp"></div><span data-a="bosstxt"></span></div></div>
       <div class="df-targetplate" data-a="tplate" style="display:none">
         <div class="df-tname" data-a="tname"></div>
         <div class="df-bar thp"><div class="fill" data-a="thp"></div><span data-a="thptxt"></span></div>
       </div>
-      <div class="df-mapframe"><canvas class="df-minimap" data-a="map" width="180" height="180"></canvas></div>
+      <div class="df-mapframe"><canvas class="df-minimap" data-a="map" width="180" height="180"></canvas><span class="df-floorlbl" data-a="maplbl">F1</span></div>
       <div class="df-prompt" data-a="prompt" style="display:none"></div>
       <div class="df-abilities" data-a="abilities"></div>
-      <div class="df-crosshair">·</div>
+      <div class="df-crosshair"></div>
       <div class="df-vignette" data-a="vig"></div>
       <div class="df-objective" data-a="obj"></div>
+      <div class="df-death" data-a="death">${icon("skull")}<div class="t">YOU DIED</div><div class="s">Respawning</div><div class="ring" data-a="ring"><b data-a="ringn">5</b></div></div>
+      <div class="df-vitals">
+        <div class="df-vrow">
+          <div class="df-portrait" data-a="portrait">${icon(CLASS_ICON[cls0] || "shield")}<span class="df-lvl" data-a="lvl">1</span></div>
+          <div class="df-bars">
+            <div class="df-bar hp" data-a="hpbar"><div class="ghost" data-a="hpghost"></div><div class="fill" data-a="hp"></div><span data-a="hptxt"></span></div>
+            <div class="df-bar mana"><div class="fill" data-a="mana"></div></div>
+            <div class="df-xprow"><span>Level <b data-a="lvl2">1</b></span><span data-a="xptxt"></span></div>
+            <div class="df-bar xp"><div class="fill" data-a="xp"></div></div>
+          </div>
+        </div>
+        <div class="df-inv">
+          <span class="df-slot k" data-a="keys" title="Keys">${icon("key")}<b>0</b></span>
+          <span class="df-slot g" data-a="gold" title="Gold">${icon("coin")}<b>0</b></span>
+          <span class="df-slot p" data-a="potions" title="Q to drink">${icon("potion")}<b>1</b></span>
+          <span class="df-slot m" data-a="manapots" title="X to drink">${icon("mana")}<b>0</b></span>
+          <span class="df-slot c" data-a="charms" title="Damage charms" style="display:none">${icon("star")}<b>0</b></span>
+          <span class="df-slot tier" data-a="wt" title="Weapon tier" style="display:none">${icon("sword")}<b>I</b></span>
+          <span class="df-slot tier" data-a="at" title="Armor tier" style="display:none">${icon("shield")}<b>I</b></span>
+        </div>
+      </div>
     </div>`);
     this.root.appendChild(this.eWrap);
+    // HUD buttons must never keep keyboard focus: Space (jump) / Enter would "click" them
+    this.eWrap.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => b.blur()));
     this.eWrap.querySelector('[data-a="quit"]').onclick = () => { this.g.audio.sfx("ui"); this.g.menu.confirmQuitRun(); };
     this.eWrap.querySelector('[data-a="pause"]').onclick = () => {
       if (this.modalOpen || esc_.run.over || esc_._finished) return;
@@ -487,9 +517,9 @@ export class Hud {
     });
     this.mapCtx = this.eWrap.querySelector('[data-a="map"]').getContext("2d");
     this.explored = new Set();
+    this._ui = { gold: null, keys: null, level: null, wasAlive: true, cd: [], boss: null, floor: null };
     const obj = this.eWrap.querySelector('[data-a="obj"]');
-    obj.innerHTML = (esc_.run.enemies.length ? "⚔ Defeat every enemy to unseal the 🌀 exit" : "🌀 Find the exit portal")
-      + (D.findAll(esc_.d, "door").some((h) => h.obj.locked) ? " — locked doors need 🗝️ keys" : "");
+    obj.innerHTML = (esc_.run.enemies.length ? icon("skull") : icon("portal")) + `<span>${esc_.run.enemies.length ? "Defeat every enemy to unseal the exit" : "Find the exit portal"}${hasLocks ? `<span class="dim"> · locked doors need keys</span>` : ""}</span>`;
     setTimeout(() => obj.classList.add("out"), 5200);
     this._mapT = 0;
   }
@@ -497,28 +527,46 @@ export class Hud {
 
   setFloor(n, total) {
     if (!this.eWrap) return;
-    this.eWrap.querySelector('[data-a="floorN"]').textContent = "Floor " + n + (total > 1 ? "/" + total : "");
+    this.eWrap.querySelector('[data-a="floortxt"]').textContent = "Floor " + n + (total > 1 ? "/" + total : "");
+    this.eWrap.querySelector('[data-a="maplbl"]').textContent = "F" + n;
     this.explored = new Set(); // new floor, new fog
+    // arrival banner when the floor really changes (not the initial placement)
+    if (this._ui && this._ui.floor != null && this._ui.floor !== n && total > 1) {
+      const b = el(`<div class="df-banner"><div class="s">Floor ${n} of ${total}</div><div class="t">${n === total ? "THE DEEPEST HALL" : "FLOOR " + n}</div></div>`);
+      this.eWrap.appendChild(b); setTimeout(() => b.remove(), 2700);
+    }
+    if (this._ui) this._ui.floor = n;
   }
 
-  /** D&D-style target plate: the soft-locked enemy's name + health. */
+  /** Target plate: the soft-locked enemy's name + health. Bosses get the big bar. */
   setTarget(e, d) {
     if (!this.eWrap) return;
-    const plate = this.eWrap.querySelector('[data-a="tplate"]');
-    if (!e) { if (plate.style.display !== "none") plate.style.display = "none"; this._tId = null; return; }
-    plate.style.display = "";
+    const plate = this.eWrap.querySelector('[data-a="tplate"]'), boss = this.eWrap.querySelector('[data-a="boss"]');
+    if (!e) { if (plate.style.display !== "none") plate.style.display = "none"; boss.classList.remove("on"); this._tId = null; return; }
     const K = e.K || {};
-    if (this._tId !== e.id) {
-      this._tId = e.id;
-      this.eWrap.querySelector('[data-a="tname"]').innerHTML =
-        `${K.boss ? "👑 " : ""}${esc(K.label || e.etype)}${K.boss ? " 👑" : ""}`;
-    }
     // K.hp is already the per-enemy max (difficulty AND level baked in by newRun);
     // re-applying the difficulty mul made the plate read e.g. "291 / 60" on levelled foes
     const maxHp = Math.max(1, K.hp || e.hp || 1);
     const frac = Math.max(0, e.hp / maxHp);
-    this.eWrap.querySelector('[data-a="thp"]').style.width = (frac * 100) + "%";
-    this.eWrap.querySelector('[data-a="thptxt"]').textContent = Math.max(0, Math.round(e.hp)) + " / " + Math.round(maxHp);
+    const txt = Math.max(0, Math.round(e.hp)) + " / " + Math.round(maxHp);
+    const isBoss = !!K.boss;
+    plate.style.display = isBoss ? "none" : "";
+    boss.classList.toggle("on", isBoss);
+    if (this._tId !== e.id) {
+      this._tId = e.id;
+      const nm = esc(K.label || e.etype);
+      this.eWrap.querySelector('[data-a="tname"]').innerHTML = nm;
+      this.eWrap.querySelector('[data-a="bossname"]').textContent = K.label || e.etype;
+      const g = this.eWrap.querySelector('[data-a="bossghost"]'); if (g) g.style.width = "100%";
+    }
+    if (isBoss) {
+      this.eWrap.querySelector('[data-a="bosshp"]').style.width = (frac * 100) + "%";
+      this.eWrap.querySelector('[data-a="bossghost"]').style.width = (frac * 100) + "%";
+      this.eWrap.querySelector('[data-a="bosstxt"]').textContent = txt;
+    } else {
+      this.eWrap.querySelector('[data-a="thp"]').style.width = (frac * 100) + "%";
+      this.eWrap.querySelector('[data-a="thptxt"]').textContent = txt;
+    }
   }
 
   damageFlash() {
@@ -548,60 +596,108 @@ export class Hud {
   updateEscape(esc_, p) {
     if (!this.eWrap) return;
     const q = (s) => this.eWrap.querySelector(s);
+    const U = this._ui || (this._ui = { gold: null, keys: null, level: null, wasAlive: true, cd: [], boss: null, floor: null });
     // % of the player's REAL max (knight 120, rogue 90, + level/blessing/gear) —
     // the bar used to treat raw hp as a percent and overflowed for tanky classes
     const maxHp = Math.max(1, p.maxHp || E.PLAYER.hp);
-    q('[data-a="hp"]').style.width = Math.max(0, Math.min(100, (p.hp / maxHp) * 100)) + "%";
+    const hpPct = Math.max(0, Math.min(100, (p.hp / maxHp) * 100));
+    q('[data-a="hp"]').style.width = hpPct + "%";
+    // white "ghost" trail under the fill: the fill snaps down on a hit, the ghost follows
+    // after a short delay (CSS transition), so the player sees how much the hit took
+    q('[data-a="hpghost"]').style.width = hpPct + "%";
+    q('[data-a="hpbar"]').classList.toggle("low", p.alive && hpPct < 30);
+    q('[data-a="vig"]').classList.toggle("lowhp", p.alive && hpPct < 25 && this.g.settings.flashes !== false);
     q('[data-a="hptxt"]').textContent = Math.max(0, Math.round(p.hp)) + " / " + Math.round(maxHp);
-    q('[data-a="mana"]').style.width = Math.max(0, (p.mana / E.PLAYER.mana) * 100) + "%";
+    q('[data-a="mana"]').style.width = Math.max(0, Math.min(100, (p.mana / E.PLAYER.mana) * 100)) + "%";
     // level + XP toward next
     const lvl = p.level || 1, maxed = lvl >= E.LEVELING.maxLevel;
     const need = E.xpToNext(lvl);
-    q('[data-a="lvl"]').textContent = "Lv " + lvl;
+    q('[data-a="lvl"]').textContent = lvl;
+    q('[data-a="lvl2"]').textContent = lvl;
     q('[data-a="xp"]').style.width = (maxed ? 100 : Math.max(0, Math.min(100, ((p.xp || 0) / need) * 100))) + "%";
     q('[data-a="xptxt"]').textContent = maxed ? "MAX" : (p.xp || 0) + " / " + need + " XP";
-    q('[data-a="keys"]').textContent = "🗝️ " + p.keys;
-    q('[data-a="gold"]').textContent = "💰 " + p.gold;
-    q('[data-a="potions"]').textContent = "🧪 " + p.potions;
+    if (U.level != null && lvl > U.level) {
+      const b = el(`<div class="df-lvlup">${icon("star")}Level ${lvl}${icon("star")}</div>`);
+      this.eWrap.appendChild(b); setTimeout(() => b.remove(), 2500);
+    }
+    U.level = lvl;
+    // inventory chips: icon + number, with a little bump when a value goes up
+    const setSlot = (sel, v, key) => {
+      const n = q(sel); if (!n) return;
+      const b = n.querySelector("b"); const t = String(v);
+      if (b && b.textContent !== t) { const up = U[key] != null && +v > +U[key]; b.textContent = t; if (up) { n.classList.remove("bump"); void n.offsetWidth; n.classList.add("bump"); } }
+      U[key] = v;
+    };
+    setSlot('[data-a="keys"]', p.keys, "keys");
+    setSlot('[data-a="gold"]', p.gold, "gold");
+    setSlot('[data-a="potions"]', p.potions, "pots");
     const mp = q('[data-a="manapots"]');
-    if (mp) { mp.style.display = (p.manaPots || 0) ? "" : "none"; mp.textContent = "🔷 " + (p.manaPots || 0); }
+    if (mp) { mp.style.display = (p.manaPots || 0) ? "" : "none"; setSlot('[data-a="manapots"]', p.manaPots || 0, "mpots"); }
     const ch = q('[data-a="charms"]');
-    ch.style.display = p.charms ? "" : "none"; ch.textContent = "✨ " + p.charms;
+    ch.style.display = p.charms ? "" : "none"; setSlot('[data-a="charms"]', p.charms || 0, "charms");
     const ROM = ["", "I", "II", "III"];
     const rHex = (it) => it && D.RARITY[it.rarity] ? "#" + D.RARITY[it.rarity].color.toString(16).padStart(6, "0") : "";
     const gearTip = (it) => it ? it.name + (it.affixes.length ? " — " + it.affixes.map((a) => a.label).join(", ") : "") : "";
     const eq = p.equipped || {};
-    const wt = q('[data-a="wt"]'); wt.style.display = p.weaponTier ? "" : "none"; wt.textContent = "⚔ " + ROM[p.weaponTier || 0];
+    const wt = q('[data-a="wt"]'); wt.style.display = p.weaponTier ? "" : "none"; wt.querySelector("b").textContent = ROM[p.weaponTier || 0];
     wt.style.color = rHex(eq.weapon) || ""; wt.title = gearTip(eq.weapon) || "Weapon tier";
-    const at = q('[data-a="at"]'); at.style.display = p.armorTier ? "" : "none"; at.textContent = "🛡 " + ROM[p.armorTier || 0];
+    const at = q('[data-a="at"]'); at.style.display = p.armorTier ? "" : "none"; at.querySelector("b").textContent = ROM[p.armorTier || 0];
     at.style.color = rHex(eq.armor) || ""; at.title = gearTip(eq.armor) || "Armor tier";
-    q('[data-a="timer"]').textContent = fmtTime(esc_.run.time);
-    // remaining enemies — just the COUNT (all alive foes incl. bosses), not a
-    // per-type list. The exit unlocks when this hits 0.
-    const foesCount = q('[data-a="foescount"]'), foesPanel = q('[data-a="foespanel"]');
+    q('[data-a="timertxt"]').textContent = fmtTime(esc_.run.time);
+    // objectives: enemies left (all alive foes incl. bosses), keys held, portal state.
+    // The exit unlocks when the enemy count hits 0.
+    let total = 0;
+    for (const e2 of esc_.run.enemies) if (e2.alive) total++;
+    const foesCount = q('[data-a="foescount"]');
     if (foesCount) {
-      let total = 0;
-      for (const e2 of esc_.run.enemies) if (e2.alive) total++;
-      const txt = total > 0 ? String(total) : "Clear!";
+      const txt = total > 0 ? String(total) : "Clear";
       if (foesCount._t !== txt) {
         foesCount.textContent = txt; foesCount._t = txt;
-        if (foesPanel) foesPanel.classList.toggle("cleared", total === 0);
+        q('[data-a="trfoe"]').classList.toggle("done", total === 0);
+        const ex = q('[data-a="trexit"]'), ev = q('[data-a="trexitv"]');
+        ex.classList.toggle("ready", total === 0); ev.textContent = total === 0 ? "OPEN" : "sealed";
+        ex.classList.toggle("done", false);
       }
     }
-    // action hotbar — real slots with Digit1-N keys, cooldown overlays + counts
+    const kn = q('[data-a="trkeyn"]'); if (kn) { kn.textContent = p.keys; q('[data-a="trkey"]').classList.toggle("done", p.keys > 0); }
+    // death screen with the respawn countdown
+    const dead = !p.alive && !p.escaped;
+    const dEl = q('[data-a="death"]');
+    if (dEl) {
+      dEl.classList.toggle("on", dead && !esc_.run.over);
+      if (dead) {
+        const left = Math.max(0, p.respawnT || 0), tot = E.PLAYER.respawnS || 5;
+        q('[data-a="ringn"]').textContent = Math.ceil(left);
+        dEl.querySelector('[data-a="ring"]').style.setProperty("--p", ((1 - left / tot) * 100).toFixed(0) + "%");
+      }
+    }
+    // action hotbar — icon slots with Digit1-N keys, clockwise cooldown sweep + counts
     const ab = q('[data-a="abilities"]');
     if (ab) {
       const slots = E.hotbar(p);
       const comboOn = (esc_.run.time - (p.comboT || 0)) < 1.4 && p.combo > 1;
-      ab.innerHTML = slots.map((s, i) => {
-        const onCd = (s.cd || 0) > 0.05, cdFrac = s.max ? Math.max(0, (s.cd || 0) / s.max) : 0;
-        const empty = s.count === 0;
-        return `<div class="df-hslot ${onCd ? "cd" : ""} ${empty ? "off" : ""}" data-slot="${i}" title="${esc(s.label)} · ${s.key} or ${i + 1}">
-          <span class="hk">${i + 1}</span><span class="hic">${s.icon}</span>
-          ${s.count != null ? `<span class="hct">${s.count}</span>` : ""}
-          ${onCd ? `<span class="hcd" style="height:${(cdFrac * 100).toFixed(0)}%"></span><span class="hcdt">${s.cd.toFixed(1)}</span>` : ""}
-        </div>`;
-      }).join("") + `<span class="df-combo ${comboOn ? "on" : ""}">${comboOn ? "×" + p.combo : ""}</span>`;
+      // rebuild only when the structure changes; per-frame values are patched in place so
+      // hover/press states survive and tapping a slot on a phone doesn't lose its target
+      const sig = slots.map((s) => s.act + (s.count === 0 ? "0" : "")).join("|");
+      if (ab._sig !== sig) {
+        ab._sig = sig;
+        ab.innerHTML = slots.map((s, i) => `<div class="df-hslot t-${s.act} ${s.count === 0 ? "off" : ""}" data-slot="${i}" title="${esc(s.label)} · ${s.key} or ${i + 1}">
+          <span class="hk">${i + 1}</span><span class="hic">${icon(hotbarIcon(s))}</span>${s.count != null ? `<span class="hct"></span>` : ""}<span class="hcd" style="display:none"></span><span class="hcdt" style="display:none"></span>
+        </div>`).join("") + `<span class="df-combo"></span>`;
+      }
+      slots.forEach((s, i) => {
+        const node = ab.children[i]; if (!node) return;
+        const onCd = (s.cd || 0) > 0.05, frac = s.max ? Math.min(1, Math.max(0, (s.cd || 0) / s.max)) : 0;
+        const wasCd = node.classList.contains("cd");
+        node.classList.toggle("cd", onCd);
+        if (wasCd && !onCd) { node.classList.remove("ready-pop"); void node.offsetWidth; node.classList.add("ready-pop"); }
+        const sw = node.querySelector(".hcd"), tt = node.querySelector(".hcdt");
+        sw.style.display = tt.style.display = onCd ? "" : "none";
+        if (onCd) { sw.style.setProperty("--p", ((1 - frac) * 100).toFixed(1) + "%"); const ts = s.cd.toFixed(1); if (tt.textContent !== ts) tt.textContent = ts; }
+        const ct = node.querySelector(".hct"); if (ct && ct.textContent !== String(s.count)) ct.textContent = s.count;
+      });
+      const cb = ab.lastElementChild;
+      cb.classList.toggle("on", !!comboOn); const ct2 = comboOn ? "×" + p.combo : ""; if (cb.textContent !== ct2) cb.textContent = ct2;
     }
     // interact prompt — merchant takes priority
     const merch = p.alive && !p.escaped ? E.nearestMerchant(esc_.run, p) : null;
@@ -609,17 +705,19 @@ export class Hud {
     const pr = q('[data-a="prompt"]');
     if (merch) {
       const T = D.NPC_TYPES[merch.ntype] || D.NPC_TYPES.merchant;
+      const h = `<b>E</b> ${T.blessing ? "Receive blessing" : esc(T.label)}`;
+      if (pr._h !== h) { pr._h = h; pr.innerHTML = h; }
       pr.style.display = "";
-      pr.innerHTML = `<b>E</b> ${T.icon} ${T.blessing ? "Receive blessing" : T.label}`;
       pr.classList.remove("need");
     } else if (hint) {
+      const h = hint.need ? `${icon("lock")} ${esc(hint.verb)}` : `<b>E</b> ${esc(hint.verb)}`;
+      if (pr._h !== h) { pr._h = h; pr.innerHTML = h; }
       pr.style.display = "";
-      pr.innerHTML = hint.need ? `🔒 ${esc(hint.verb)}` : `<b>E</b> ${esc(hint.verb)}`;
       pr.classList.toggle("need", !!hint.need);
-    } else pr.style.display = "none";
+    } else { pr.style.display = "none"; pr._h = null; }
     // minimap ~8Hz
     this._mapT -= 1;
-    if (this._mapT <= 0) { this._mapT = 8; this._drawMap(esc_, p); }
+    if (this._mapT <= 0) { this._mapT = 8; this._drawMap(esc_, p); const tr = q('[data-a="tracker"]'); if (tr) { const h = tr.offsetHeight; if (h !== this._trkH) { this._trkH = h; this.eWrap.style.setProperty("--trk-h", h + "px"); } } }
   }
 
   _drawMap(esc_, p) {
@@ -683,10 +781,10 @@ export class Hud {
         return `<div class="df-shoprow">
           <span class="df-shopicon">${s.icon}</span>
           <span class="df-shopinfo"><b>${esc(s.label)}${owned != null ? ` <span class="dim">(tier ${["–", "I", "II", "III"][owned]})</span>` : ""}</b><span class="df-shopdesc">${esc(s.desc)}</span></span>
-          <button class="df-btn ${afford ? "accent" : ""}" data-buy="${id}" ${afford ? "" : "disabled"}>${maxed ? "MAX" : "💰 " + pr}</button>
+          <button class="df-btn ${afford ? "accent" : ""}" data-buy="${id}" ${afford ? "" : "disabled"}>${maxed ? "MAX" : `${icon("coin")}${pr}`}</button>
         </div>`;
       }).join("");
-      return `<h3>${T.icon} ${esc(T.label)}${disc < 1 ? ` <span class="dim">· ${Math.round((1 - disc) * 100)}% off</span>` : ""} <span class="dim" style="float:right">💰 ${p.gold} gold</span></h3>
+      return `<h3>${T.icon} ${esc(T.label)}${disc < 1 ? ` <span class="dim">· ${Math.round((1 - disc) * 100)}% off</span>` : ""} <span class="df-gold">${icon("coin")}${p.gold}</span></h3>
         <div class="df-shop">${rows}</div>
         <div class="df-selrow"><button data-a="leave" class="df-btn accent" style="flex:1">Leave (E)</button></div>`;
     };
@@ -710,22 +808,128 @@ export class Hud {
   }
 
   showResults(esc_, res) {
+    const won = res.players.some((p) => p.escaped);
     const rows = res.players
       .slice().sort((a, b) => (b.escaped ? 1 : 0) - (a.escaped ? 1 : 0) || a.deaths - b.deaths)
-      .map((p) => `<tr><td>${p.escaped ? "🏆" : "💀"} ${esc(p.name)}</td><td>${p.deaths} deaths</td><td>💰 ${p.gold}</td></tr>`).join("");
+      .map((p) => `<tr class="${p.escaped ? "win" : "lose"}"><td>${icon(p.escaped ? "trophy" : "skull")}${esc(p.name)}</td><td>${p.deaths} ${p.deaths === 1 ? "death" : "deaths"}</td><td>${icon("coin")}${p.gold}</td></tr>`).join("");
     const t = fmtTime(res.time);
-    this.modal(`<h3>ESCAPED! 🎉</h3>
+    const run = esc_.run, me = esc_.me && esc_.me();
+    const slain = run ? run.enemies.filter((e) => !e.alive).length : 0;
+    const stat = (ic, v, l) => `<div class="df-rstat">${icon(ic)}<b>${v}</b><small>${l}</small></div>`;
+    this.modal(`<div class="df-result">
+      <div class="trophy">${icon(won ? "trophy" : "skull")}</div>
+      <span class="rk">${won ? "Dungeon cleared" : "Run over"}</span>
+      <h3>${won ? "ESCAPED" : "DEFEATED"}</h3>
       <div class="df-bigtime">${t}</div>
+      <div class="df-rstats">
+        ${stat("skull", slain + (run ? "/" + run.enemies.length : ""), "Slain")}
+        ${stat("coin", me ? me.gold : 0, "Gold")}
+        ${stat("star", me && me.level || 1, "Level")}
+        ${stat("heart", me ? me.deaths : 0, "Deaths")}
+      </div>
       <table class="df-restable">${rows}</table>
-      <div class="df-lb" data-a="lb">…</div>
+      <div class="df-lb" data-a="lb"></div>
       <div class="df-selrow">
-        <button data-a="again" class="df-btn">↻ Run it again</button>
-        <button data-a="done" class="df-btn accent">${esc_.returnTo === "build" ? "🔧 Back to builder" : "🏰 Menu"}</button>
-      </div>`, (m) => {
+        <button data-a="again" class="df-btn">${icon("redo")}<span>Run it again</span></button>
+        <button data-a="done" class="df-btn accent">${icon(esc_.returnTo === "build" ? "hammer" : "leave")}<span>${esc_.returnTo === "build" ? "Back to builder" : "Menu"}</span></button>
+      </div></div>`, (m) => {
       m.querySelector('[data-a="again"]').onclick = () => { this.closeModal(); this.g.menu.replayRun(esc_); };
       m.querySelector('[data-a="done"]').onclick = () => { this.closeModal(); this.g.menu.afterRun(esc_); };
+      m.querySelector('[data-a="done"]').focus({ preventScroll: true });
       this.g.menu.reportScore(esc_, res, m.querySelector('[data-a="lb"]'));
-    }, { sticky: true });   // a stray click must not strand the player on a finished run
+    }, { sticky: true, cls: "narrow" });   // a stray click must not strand the player on a finished run
+  }
+}
+
+/**
+ * UINav — keyboard / d-pad / gamepad focus movement for the menu and every dialog.
+ *  - Arrow keys (and the pad's d-pad / left stick) jump focus to the nearest focusable
+ *    element in that direction; Enter / Space / pad A press it; pad B closes the
+ *    dialog (or goes back from a sub-screen). Inputs keep their own arrow keys.
+ *  - Only active while a dialog is open or the main menu is on screen, so it never
+ *    competes with in-run controls. (escape.js already maps pad B / Start to Esc
+ *    during a run, so B is only handled here outside a run.)
+ */
+class UINav {
+  constructor(hud) {
+    this.h = hud; this.prev = {}; this.rep = 0;
+    window.addEventListener("keydown", (e) => this._key(e), true);
+    const tick = () => { requestAnimationFrame(tick); this._pad(); };
+    requestAnimationFrame(tick);
+  }
+  _scope() {
+    if (this.h._modal) return this.h._modal;
+    const m = document.querySelector(".dfm");
+    return m || null;
+  }
+  _items(scope) {
+    const sel = 'button:not([disabled]),[role=switch],input:not([type=hidden]),select,[tabindex="0"]';
+    return [...scope.querySelectorAll(sel)].filter((n) => {
+      if (n.hidden || n.closest("[hidden]")) return false;
+      const r = n.getBoundingClientRect(); const cs = getComputedStyle(n);
+      return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.display !== "none";
+    });
+  }
+  move(dir) {
+    const scope = this._scope(); if (!scope) return false;
+    const items = this._items(scope);
+    if (!items.length) return false;
+    let cur = document.activeElement;
+    if (!cur || !scope.contains(cur) || cur === scope || !items.includes(cur)) {
+      // nothing focused yet: land on the primary action
+      const first = scope.querySelector(".primary:not([disabled]),.accent:not([disabled])") || items[0];
+      first.focus({ preventScroll: false }); first.scrollIntoView && first.scrollIntoView({ block: "nearest" });
+      return true;
+    }
+    const r0 = cur.getBoundingClientRect(); const c0 = { x: r0.left + r0.width / 2, y: r0.top + r0.height / 2 };
+    let best = null, bd = 1e9;
+    for (const n of items) {
+      if (n === cur) continue;
+      const r = n.getBoundingClientRect(); const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+      const dx = c.x - c0.x, dy = c.y - c0.y;
+      const along = dir === "up" ? -dy : dir === "down" ? dy : dir === "left" ? -dx : dx;
+      if (along < 4) continue;
+      const across = dir === "up" || dir === "down" ? Math.abs(dx) : Math.abs(dy);
+      const d = along + across * 2.2;
+      if (d < bd) { bd = d; best = n; }
+    }
+    if (best) { best.focus(); best.scrollIntoView && best.scrollIntoView({ block: "nearest", inline: "nearest" }); if (this.h.g.audio) this.h.g.audio.sfx("ui"); }
+    return true;
+  }
+  _key(e) {
+    const scope = this._scope(); if (!scope || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target, typing = t && (t.tagName === "INPUT" && !/^(range|checkbox|button)$/.test(t.type) || t.tagName === "TEXTAREA" || t.isContentEditable);
+    const map = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+    const dir = map[e.code];
+    if (dir && !typing) {
+      // a focused slider keeps left/right for itself
+      if (t && t.tagName === "INPUT" && t.type === "range" && (dir === "left" || dir === "right")) return;
+      if (t && t.tagName === "SELECT") return;
+      if (this.move(dir)) { e.preventDefault(); e.stopPropagation(); }
+    }
+  }
+  _pad() {
+    const scope = this._scope();
+    const pads = navigator.getGamepads ? navigator.getGamepads() : null;
+    let gp = null; if (pads) for (const q of pads) if (q && q.connected) { gp = q; break; }
+    if (!gp || !scope) { this.prev = {}; return; }
+    const b = (i) => !!(gp.buttons[i] && gp.buttons[i].pressed);
+    const ax = (i) => gp.axes[i] || 0;
+    const now = performance.now();
+    const dirs = { up: b(12) || ax(1) < -0.6, down: b(13) || ax(1) > 0.6, left: b(14) || ax(0) < -0.6, right: b(15) || ax(0) > 0.6 };
+    for (const k of Object.keys(dirs)) {
+      if (dirs[k] && (!this.prev[k] || now - this.rep > 260)) { this.rep = now; this.move(k); }
+      this.prev[k] = dirs[k];
+    }
+    const a = b(0);
+    if (a && !this.prev.a) { const f = document.activeElement; if (f && scope.contains(f) && f !== scope) f.click(); else this.move("down"); }
+    this.prev.a = a;
+    const bb = b(1);
+    if (bb && !this.prev.b && this.h.g.mode !== "escape") {
+      const x = this.h._modal && this.h._modal.querySelector('[data-a="mclose"]');
+      if (x) x.click();
+    }
+    this.prev.b = bb;
   }
 }
 
@@ -737,180 +941,285 @@ let _styled = false;
 function injectStyle() {
   if (_styled) return; _styled = true;
   const css = `
-  .df-hud{position:absolute;inset:0;pointer-events:none;font-family:'Segoe UI',system-ui,sans-serif;color:#e8ecff;--acc:var(--df-accent,#ffb347);--acc2:var(--df-accent2,#7d5fff);z-index:40}
+  .df-hud{position:absolute;inset:0;pointer-events:none;font-family:var(--df-ui);font-size:var(--fs-sm);color:var(--df-ink);--acc:var(--df-accent,#ffb347);--acc2:var(--df-accent2,#7d5fff);z-index:40;letter-spacing:.01em}
   .df-hud *{box-sizing:border-box}
-  .df-hud button{cursor:pointer;pointer-events:auto}
-  .df-btn{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.28);color:#e8ecff;border-radius:10px;padding:8px 14px;font-weight:700;font-size:13px;letter-spacing:.4px;transition:all .15s}
-  .df-btn:hover{border-color:var(--acc);color:var(--acc)}
-  .df-btn.accent{background:var(--acc);color:#0a0c14;border-color:transparent}
-  .df-btn.accent:hover{filter:brightness(1.12);color:#0a0c14}
-  .df-btn.danger{border-color:rgba(255,90,110,.6);color:#ff8296}
-  .df-btn.ghost{background:rgba(10,12,20,.55)}
-  .df-chip{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.22);border-radius:9px;padding:7px 12px;font-size:12px;font-weight:700;letter-spacing:.6px}
-  .df-toasts{position:absolute;top:64px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:60}
-  .df-toast{background:rgba(12,16,28,.92);border:1px solid rgba(150,170,255,.3);border-radius:12px;padding:9px 18px;font-size:14px;font-weight:600;animation:dfIn .25s ease;max-width:70vw;text-align:center}
-  .df-toast.df-warn{border-color:rgba(255,120,90,.55)} .df-toast.df-loot{border-color:rgba(255,215,105,.55)}
-  .df-toast.out{opacity:0;transform:translateY(-8px);transition:all .4s}
-  @keyframes dfIn{from{opacity:0;transform:translateY(8px)}to{opacity:1}}
-  /* builder */
-  .df-topbar{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:10px 12px;background:linear-gradient(rgba(5,7,12,.92),rgba(5,7,12,.5) 80%,transparent);pointer-events:auto}
-  .df-name{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.28);color:#fff;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;width:220px;letter-spacing:.4px}
-  .df-diff{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.28);color:#fff;border-radius:10px;padding:8px;font-weight:700;font-size:12px;pointer-events:auto}
+  .df-hud button{cursor:pointer;pointer-events:auto;font-family:inherit}
+  .ic{display:inline-block;vertical-align:-.14em;flex:0 0 auto}
+  /* ── buttons / chips / inputs ── */
+  .df-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:rgba(30,23,29,.9);border:1px solid var(--df-edge);color:var(--df-ink);border-radius:var(--df-r-sm);padding:9px 16px;min-height:38px;font:700 14px var(--df-ui);letter-spacing:.07em;text-transform:uppercase;transition:transform .15s var(--df-ease),border-color .15s,background .15s,color .15s,box-shadow .2s}
+  .df-btn .ic{font-size:17px}
+  .df-btn:hover:not(:disabled){border-color:var(--acc);color:#fff;background:rgba(48,36,40,.95);transform:translateY(-1px)}
+  .df-btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+  .df-btn:disabled{opacity:.4;cursor:not-allowed}
+  .df-btn.accent{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 94%,#fff 6%),color-mix(in srgb,var(--acc) 76%,#5a2208));color:#1a0d04;border-color:transparent;box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 4px 16px color-mix(in srgb,var(--acc) 25%,transparent)}
+  .df-btn.accent:hover:not(:disabled){filter:brightness(1.1);color:#1a0d04;background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 94%,#fff 6%),color-mix(in srgb,var(--acc) 76%,#5a2208))}
+  .df-btn.danger{border-color:rgba(255,107,125,.5);color:#ff9aa8}.df-btn.danger:hover:not(:disabled){border-color:var(--df-bad);color:#fff;background:rgba(120,30,44,.7)}
+  .df-btn.danger.armed{background:var(--df-bad);color:#2a0710;border-color:transparent;font-size:12px}
+  .df-btn.ghost{background:rgba(12,9,14,.62);backdrop-filter:blur(4px)}
+  .df-btn.ico{padding:0;width:38px}
+  .df-btn.tiny{font-size:11.5px;padding:5px 9px;min-height:28px}
+  .df-chip{display:inline-flex;align-items:center;gap:6px;background:rgba(12,9,14,.78);border:1px solid var(--df-edge);border-radius:var(--df-r-sm);padding:7px 12px;font:700 13px var(--df-ui);letter-spacing:.09em;backdrop-filter:blur(4px)}
+  .df-chip .ic{font-size:16px;color:var(--acc)}
+  .df-name{background:rgba(12,9,14,.85);border:1px solid var(--df-edge);color:#fff;border-radius:var(--df-r-sm);padding:9px 13px;min-height:38px;font:700 15px var(--df-ui);width:230px;letter-spacing:.03em;pointer-events:auto;transition:border-color .15s}
+  .df-name:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+  .df-name::placeholder{color:var(--df-ink-3);font-weight:500}
+  .df-diff{background:rgba(12,9,14,.85);border:1px solid var(--df-edge);color:#fff;border-radius:var(--df-r-sm);padding:8px 10px;min-height:38px;font:700 13.5px var(--df-ui);letter-spacing:.04em;pointer-events:auto}
   .df-grow{flex:1}
-  .df-room{border-color:var(--acc);color:var(--acc);letter-spacing:2px}
-  .df-palette{position:absolute;bottom:14px;left:0;right:0;margin:0 auto;width:fit-content;display:flex;gap:6px;background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.25);border-radius:16px;padding:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw}
-  .df-tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:12px;padding:7px 9px;color:#cfd6f4;min-width:58px}
-  .df-tool .ico{font-size:21px} .df-tool .lbl{font-size:10px;font-weight:700;letter-spacing:.4px;opacity:.8}
-  .df-tool .df-key{position:absolute;top:2px;left:5px;font-size:9px;font-weight:800;opacity:.45;color:#9fb0e8;line-height:1}
-  .df-tool:hover{border-color:rgba(150,170,255,.4)}
-  .df-tool.on{background:rgba(90,110,220,.25);border-color:var(--acc);color:#fff}
-  .df-tool.on .df-key{opacity:.85;color:var(--acc)}
+  .df-room{border-color:var(--acc);color:var(--acc);letter-spacing:.24em}
+  .dim{opacity:.6;font-weight:600;font-size:12.5px}
+  /* ── toasts: icon-less cards with a colour spine + countdown bar ── */
+  .df-toasts{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;z-index:80;width:max-content;max-width:min(92vw,520px)}
+  .df-toast{position:relative;overflow:hidden;display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(30,23,29,.96),rgba(15,12,17,.96));border:1px solid var(--df-edge);border-left:3px solid var(--df-ink-2);border-radius:var(--df-r-sm);padding:10px 18px 11px 14px;font:600 16px var(--df-ui);letter-spacing:.03em;animation:dfToastIn .32s var(--df-ease);text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+  .df-toast:after{content:"";position:absolute;left:0;bottom:0;height:2px;width:100%;background:currentColor;opacity:.55;transform-origin:left;animation:dfToastBar var(--tt,2.6s) linear forwards}
+  .df-toast.df-info{border-left-color:#8fb4ff;color:#dbe6ff}.df-toast.df-warn{border-left-color:var(--df-bad);color:#ffd0d6}.df-toast.df-loot{border-left-color:var(--df-warn);color:#fff1c9;font-size:17px}
+  .df-toast.df-info,.df-toast.df-warn,.df-toast.df-loot{color:var(--df-ink)}
+  .df-toast.df-info:after{color:#8fb4ff}.df-toast.df-warn:after{color:var(--df-bad)}.df-toast.df-loot:after{color:var(--df-warn)}
+  .df-toast.out{opacity:0;transform:translateY(-10px) scale(.97);transition:all .4s var(--df-ease)}
+  @keyframes dfToastIn{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+  @keyframes dfToastBar{to{transform:scaleX(0)}}
+  /* ── builder ── */
+  .df-topbar{position:absolute;top:0;left:0;right:0;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 14px;background:linear-gradient(rgba(8,5,10,.94),rgba(8,5,10,.55) 70%,transparent);pointer-events:auto}
+  .df-palette{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;margin:0 auto;width:fit-content;display:flex;gap:4px;background:linear-gradient(180deg,rgba(24,18,24,.94),rgba(12,9,14,.94));border:1px solid var(--df-edge);border-radius:18px;padding:7px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw;box-shadow:var(--df-shadow);backdrop-filter:blur(8px)}
+  .df-tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:transparent;border:1px solid transparent;border-radius:13px;padding:8px 10px 6px;color:var(--df-ink-2);min-width:62px;transition:background .15s,border-color .15s,color .15s,transform .15s var(--df-ease)}
+  .df-tool .ico{font-size:23px;line-height:1;display:grid;place-items:center;height:26px}.df-tool .ico .ic{font-size:25px}
+  .df-tool .lbl{font:700 11.5px var(--df-ui);letter-spacing:.1em;text-transform:uppercase}
+  .df-tool .df-key{position:absolute;top:3px;left:6px;font:700 10px var(--df-ui);opacity:.5;color:var(--df-ink-2);line-height:1}
+  .df-tool:hover{background:rgba(255,255,255,.07);color:#fff;transform:translateY(-2px)}
+  .df-tool.on{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 26%,transparent),color-mix(in srgb,var(--acc) 8%,transparent));border-color:var(--acc);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--acc) 25%,transparent)}
+  .df-tool.on .df-key{opacity:.95;color:var(--acc)}.df-tool.on .ico{color:var(--acc)}
   .df-subopts{position:absolute;bottom:calc(var(--df-palh,74px) + 22px);left:0;right:0;margin:0 auto;width:fit-content;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:92vw}
-  .df-sub{background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.25);color:#cfd6f4;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700}
-  .df-sub.on{border-color:var(--acc);color:var(--acc)}
-  .df-sub .swatch{display:inline-block;width:22px;height:14px;border-radius:4px}
-  .df-subnote{background:rgba(10,13,22,.8);border-radius:10px;padding:6px 12px;font-size:12px;opacity:.85}
+  .df-sub{background:rgba(18,14,19,.92);border:1px solid var(--df-edge);color:var(--df-ink-2);border-radius:var(--df-r-sm);padding:7px 13px;font:700 13.5px var(--df-ui);letter-spacing:.05em;transition:all .15s}
+  .df-sub:hover{border-color:var(--df-edge-2);color:#fff}
+  .df-sub.on{border-color:var(--acc);color:#fff;background:color-mix(in srgb,var(--acc) 18%,rgba(18,14,19,.92))}
+  .df-sub .swatch{display:inline-block;width:24px;height:14px;border-radius:4px;vertical-align:middle}
+  .df-subnote{background:rgba(18,14,19,.86);border-radius:var(--df-r-sm);padding:7px 13px;font:500 13.5px var(--df-ui);color:var(--df-ink-2);align-self:center}
   .df-subsep{opacity:.35;align-self:center;padding:0 2px;font-weight:800}
   .df-flexbreak{flex-basis:100%;height:0}
-  .df-subopts.thumbs{background:rgba(10,13,22,.9);border:1px solid rgba(150,170,255,.25);border-radius:14px;padding:8px;max-height:52vh;max-width:min(720px,94vw);overflow-y:auto;align-items:flex-start}
-  .df-thumb{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;background:rgba(20,24,38,.55);border:1.5px solid transparent;border-radius:10px;padding:4px 3px;color:#cfd6f4;width:72px}
-  .df-thumb:hover{border-color:rgba(150,170,255,.45);background:rgba(40,48,74,.55)}
-  .df-thumb.on{border-color:var(--acc);background:rgba(90,110,220,.24)}
-  .df-thumbimg{width:60px;height:60px;object-fit:contain;border-radius:7px;background:radial-gradient(circle at 50% 34%,rgba(96,116,196,.28),rgba(10,13,22,.05))}
+  .df-subopts.thumbs{background:linear-gradient(180deg,rgba(24,18,24,.95),rgba(12,9,14,.95));border:1px solid var(--df-edge);border-radius:var(--df-r-md);padding:9px;max-height:52vh;max-width:min(740px,94vw);overflow-y:auto;align-items:flex-start;box-shadow:var(--df-shadow);backdrop-filter:blur(8px)}
+  .df-thumb{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(255,255,255,.04);border:1.5px solid transparent;border-radius:11px;padding:5px 3px;color:var(--df-ink-2);width:76px;transition:all .15s var(--df-ease)}
+  .df-thumb:hover{border-color:var(--df-edge-2);background:rgba(255,255,255,.09);transform:translateY(-2px)}
+  .df-thumb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent);color:#fff}
+  .df-thumbimg{width:62px;height:62px;object-fit:contain;border-radius:8px;background:radial-gradient(circle at 50% 34%,rgba(255,200,140,.16),rgba(10,8,12,.05))}
   .df-thumbemoji{display:flex;align-items:center;justify-content:center;font-size:34px}
   .df-fullrow{flex-basis:100%;text-align:center;margin-top:2px}
   .df-thumbph{display:flex;align-items:center;justify-content:center;font-size:22px;opacity:.5}
-  .df-thumblbl{font-size:9.5px;font-weight:700;line-height:1.12;text-align:center;max-width:68px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .df-thumbstat{font-size:8.5px;opacity:.82;font-weight:700;letter-spacing:.2px} .df-thumbstat b{color:#ff8a9a;font-weight:800}
-  .df-texsw{width:60px}
-  .df-texsw .df-thumbimg{width:52px;height:52px;object-fit:cover;background:none;image-rendering:auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
-  .df-floors{position:absolute;right:14px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-  .df-floor{width:44px;height:40px;background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.3);border-radius:10px;color:#cfd6f4;font-weight:800;font-size:15px}
-  .df-floor.on{border-color:var(--acc);color:var(--acc)} .df-floor.add{opacity:.7}
-  .df-hint{position:absolute;bottom:2px;left:10px;font-size:11px;opacity:.5}
-  .df-validchip{position:absolute;top:60px;left:12px;pointer-events:auto;cursor:pointer;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;border:1px solid}
-  .df-validchip.good{background:rgba(20,60,40,.75);border-color:rgba(90,255,160,.5);color:#7dffb0}
-  .df-validchip.bad{background:rgba(70,25,25,.8);border-color:rgba(255,110,110,.5);color:#ffa0a0}
-  .df-selpanel{position:absolute;bottom:calc(var(--df-palh,74px) + 30px);left:50%;transform:translateX(-50%);width:min(340px,92vw);background:rgba(10,13,22,.96);border:1px solid var(--acc);border-radius:14px;padding:13px 15px;pointer-events:auto;display:flex;flex-direction:column;gap:9px;box-shadow:0 0 22px rgba(90,110,220,.28),0 6px 20px rgba(0,0,0,.5)}
+  .df-thumblbl{font:700 11.5px/1.15 var(--df-ui);text-align:center;max-width:72px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;letter-spacing:.02em}
+  .df-thumbstat{font:600 11px var(--df-ui);opacity:.85;letter-spacing:.02em}.df-thumbstat b{color:#ff8a9a;font-weight:700}
+  .df-texsw{width:62px}
+  .df-texsw .df-thumbimg{width:54px;height:54px;object-fit:cover;background:none;image-rendering:auto;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+  .df-floors{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;pointer-events:auto;padding:6px;border-radius:14px;background:rgba(12,9,14,.7);border:1px solid var(--df-edge);backdrop-filter:blur(6px)}
+  .df-floor{width:44px;height:40px;background:rgba(255,255,255,.05);border:1px solid var(--df-edge);border-radius:10px;color:var(--df-ink-2);font:700 16px var(--df-ui);transition:all .15s}
+  .df-floor:hover{color:#fff;border-color:var(--df-edge-2)}
+  .df-floor.on{border-color:var(--acc);color:#fff;background:color-mix(in srgb,var(--acc) 22%,transparent)}.df-floor.add{opacity:.7}
+  .df-hint{position:absolute;bottom:2px;left:10px;font:500 12px var(--df-ui);opacity:.5;letter-spacing:.03em}
+  .df-validchip{position:absolute;top:62px;left:12px;pointer-events:auto;cursor:pointer;border-radius:var(--df-r-sm);padding:7px 13px;font:700 13px var(--df-ui);letter-spacing:.06em;border:1px solid;display:inline-flex;align-items:center;gap:6px;backdrop-filter:blur(4px);transition:transform .15s}
+  .df-validchip:hover{transform:translateY(-1px)}.df-validchip .ic{font-size:16px}
+  .df-validchip.good{background:rgba(14,48,32,.8);border-color:rgba(123,224,164,.5);color:var(--df-good)}
+  .df-validchip.bad{background:rgba(66,20,26,.84);border-color:rgba(255,107,125,.5);color:#ffa8b3}
+  .df-selpanel{position:absolute;bottom:calc(var(--df-palh,74px) + 30px);left:50%;transform:translateX(-50%);width:min(350px,92vw);background:linear-gradient(180deg,rgba(26,20,26,.97),rgba(12,9,14,.97));border:1px solid var(--acc);border-radius:var(--df-r-md);padding:14px 16px;pointer-events:auto;display:flex;flex-direction:column;gap:10px;box-shadow:0 0 28px color-mix(in srgb,var(--acc) 20%,transparent),var(--df-shadow);animation:dfPop .18s var(--df-ease)}
   .df-selpanel::after{content:"";position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--acc);border-bottom:0}
-  .df-selhead{font-weight:800;font-size:15px} .dim{opacity:.55;font-weight:600;font-size:12px}
-  .df-selrow{display:flex;gap:8px} .df-selrow .df-btn{flex:1}
-  .df-selnote{font-size:11.5px;opacity:.75;line-height:1.45}
+  .df-selhead{font:700 17px var(--df-ui);letter-spacing:.1em;text-transform:uppercase}
+  .df-selrow{display:flex;gap:8px;flex-wrap:wrap}.df-selrow .df-btn{flex:1}.df-selrow>.df-name+.df-btn{flex:0 0 auto;padding-left:22px;padding-right:22px}.df-selrow>.df-name{min-width:0;width:auto}
+  .df-selnote{font:500 13px/1.45 var(--df-ui);color:var(--df-ink-2)}
   .df-statgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
-  .df-stat{display:flex;flex-direction:column;gap:2px;font-size:10px;font-weight:700;opacity:.85}
-  .df-stat>span{letter-spacing:.4px}
-  .df-stat.ov{opacity:1} .df-stat.ov>span{color:var(--acc)}
-  .df-stat input{width:100%;background:rgba(20,24,38,.85);border:1px solid rgba(150,170,255,.3);border-radius:7px;color:#fff;padding:4px 5px;font-size:12.5px;font-weight:700}
-  .df-stat.ov input{border-color:var(--acc);background:rgba(90,110,220,.18)}
-  .df-stat small{opacity:.5;font-size:8.5px;font-weight:600}
-  .df-btn.tiny{font-size:11px;padding:5px 8px}
+  .df-stat{display:flex;flex-direction:column;gap:2px;font:700 11.5px var(--df-ui);color:var(--df-ink-2)}
+  .df-stat>span{letter-spacing:.1em;text-transform:uppercase}
+  .df-stat.ov{color:#fff}.df-stat.ov>span{color:var(--acc)}
+  .df-stat input{width:100%;background:rgba(12,9,14,.9);border:1px solid var(--df-edge);border-radius:7px;color:#fff;padding:5px 6px;font:700 14px var(--df-ui);pointer-events:auto}
+  .df-stat.ov input{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 14%,rgba(12,9,14,.9))}
+  .df-stat small{opacity:.55;font-size:10.5px;font-weight:600}
   .df-shopcfg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-  .df-shoptog{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.25);color:#cfd6f4;border-radius:9px;padding:6px 8px;font-size:12px;font-weight:700;cursor:pointer}
-  .df-shoptog.on{border-color:var(--acc);color:var(--acc);background:rgba(90,110,220,.2)}
-  /* modal */
-  .df-modalback{position:absolute;inset:0;background:rgba(3,5,10,.6);display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:70}
-  .df-modal{position:relative;background:linear-gradient(180deg,rgba(20,22,38,.97),rgba(10,12,22,.97));border:1px solid rgba(150,170,255,.35);border-radius:18px;padding:22px 26px;min-width:min(330px,92vw);max-width:min(560px,94vw);max-height:86vh;max-height:86dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);animation:dfPop .16s ease-out}
-  @keyframes dfPop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
-  .df-mclose{position:sticky;float:right;top:-8px;margin:-10px -12px 0 8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(150,170,255,.3);background:rgba(20,24,40,.9);color:#cfd6f4;font-size:15px;line-height:1;z-index:2}
-  .df-mclose:hover,.df-mclose:focus-visible{border-color:var(--acc);color:#fff;outline:none}
-  .df-vwarn{color:#ffd27a;font-weight:600;margin:6px 0}
-  .df-modal::-webkit-scrollbar{width:8px}.df-modal::-webkit-scrollbar-thumb{background:rgba(150,170,255,.28);border-radius:8px}.df-modal::-webkit-scrollbar-track{background:transparent}
-  .df-modal h3{margin:0 0 14px;font-size:19px;letter-spacing:.5px}
-  .df-vgood{color:#7dffb0;font-weight:700;line-height:1.6;margin-bottom:12px}
-  .df-vbad{color:#ffa0a0;font-weight:600;margin:6px 0}
-  .df-bigtime{font-size:44px;font-weight:900;color:var(--acc);text-align:center;margin:6px 0 14px;text-shadow:0 0 24px var(--acc)}
+  .df-shoptog{background:rgba(255,255,255,.05);border:1px solid var(--df-edge);color:var(--df-ink-2);border-radius:9px;padding:7px 8px;font:700 13.5px var(--df-ui);cursor:pointer;pointer-events:auto}
+  .df-shoptog.on{border-color:var(--acc);color:#fff;background:color-mix(in srgb,var(--acc) 18%,transparent)}
+  /* ── modal ── */
+  .df-modalback{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,rgba(8,5,10,.55),rgba(4,2,6,.82));backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:70;animation:dfFade .2s ease;padding:max(12px,env(safe-area-inset-top,0px)) 12px max(12px,env(safe-area-inset-bottom,0px))}
+  @keyframes dfFade{from{opacity:0}to{opacity:1}}
+  .df-modal{position:relative;background:linear-gradient(180deg,rgba(30,23,29,.98),rgba(13,10,15,.98));border:1px solid var(--df-edge-2);border-radius:var(--df-r-lg);padding:24px 28px 24px;width:min(560px,100%);max-height:92vh;max-height:92dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:var(--df-shadow),0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,235,200,.1);animation:dfPop .24s var(--df-ease);text-align:left;color:var(--df-ink)}
+  .df-modal:before{content:"";position:absolute;left:24px;right:24px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);opacity:.8;border-radius:2px;pointer-events:none}
+  .df-modal.wide{width:min(940px,100%)}.df-modal.narrow{width:min(440px,100%)}
+  .df-modal:focus{outline:none}
+  @keyframes dfPop{from{transform:translateY(14px) scale(.97);opacity:0}to{transform:none;opacity:1}}
+  .df-mclose{position:sticky;float:right;top:-10px;margin:-12px -14px 0 8px;width:38px;height:38px;border-radius:50%;border:1px solid var(--df-edge);background:rgba(30,23,29,.95);color:var(--df-ink-2);font-size:0;line-height:1;z-index:2;display:grid;place-items:center;transition:all .15s}
+  .df-mclose:before{content:"";width:16px;height:16px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M6 6l12 12M18 6 6 18'/%3E%3C/svg%3E") center/contain no-repeat}
+  .df-mclose:hover,.df-mclose:focus-visible{border-color:var(--acc);color:#fff;transform:rotate(90deg)}
+  .df-vwarn{color:var(--df-warn);font-weight:600;margin:6px 0}
+  .df-modal::-webkit-scrollbar{width:9px}.df-modal::-webkit-scrollbar-thumb{background:rgba(255,222,170,.22);border-radius:8px;border:2px solid transparent;background-clip:content-box}.df-modal::-webkit-scrollbar-track{background:transparent}
+  .df-modal h3{margin:0 0 14px;font:800 24px var(--df-display);letter-spacing:.06em;color:#fff;text-transform:none}
+  .df-vgood{color:var(--df-good);font:700 17px/1.6 var(--df-ui);margin-bottom:12px}
+  .df-vbad{display:flex;gap:8px;align-items:center;color:#ffa8b3;font-weight:600;margin:6px 0}.df-vbad .ic{font-size:18px}
+  .df-bigtime{font:800 58px var(--df-display);color:#fff;text-align:center;margin:4px 0 4px;letter-spacing:.05em;font-variant-numeric:tabular-nums;text-shadow:0 0 34px color-mix(in srgb,var(--acc) 70%,transparent)}
   .df-restable{width:100%;border-collapse:collapse;margin-bottom:12px}
-  .df-restable td{padding:6px 8px;border-bottom:1px solid rgba(150,170,255,.12);font-size:14px}
-  .df-lb{font-size:13px;opacity:.9;margin-bottom:14px;line-height:1.7}
+  .df-restable td{padding:8px 10px;border-bottom:1px solid var(--df-edge);font:600 16px var(--df-ui)}
+  .df-lb{font:500 14.5px/1.6 var(--df-ui);color:var(--df-ink-2);margin-bottom:14px}
   .df-lb b{color:var(--acc)}
-  /* escape hud */
-  .df-vitals{position:absolute;left:16px;bottom:16px;display:flex;flex-direction:column;gap:7px;width:270px}
-  .df-bar{position:relative;height:22px;background:rgba(8,10,18,.8);border:1px solid rgba(150,170,255,.3);border-radius:11px;overflow:hidden}
-  .df-bar.mana{height:10px;border-radius:6px}
-  .df-bar.xp{height:8px;border-radius:5px}
-  .df-bar .fill{position:absolute;inset:0;width:100%;transition:width .18s}
-  .df-bar.hp .fill{background:linear-gradient(90deg,#ff4455,#ff7a55)}
-  .df-bar.mana .fill{background:linear-gradient(90deg,#3d7bff,#37e0ff)}
+  /* result / death screens */
+  .df-result{text-align:center}
+  .df-result .rk{display:block;font:700 12px var(--df-ui);letter-spacing:.4em;text-transform:uppercase;color:var(--acc);margin-bottom:2px}
+  .df-result h3{font-size:34px;margin:0 0 2px;letter-spacing:.14em}
+  .df-result .trophy{font-size:54px;color:var(--acc);filter:drop-shadow(0 0 22px color-mix(in srgb,var(--acc) 70%,transparent));animation:dfTrophy 1.1s var(--df-ease)}
+  @keyframes dfTrophy{from{transform:scale(.3) rotate(-14deg);opacity:0}60%{transform:scale(1.15) rotate(3deg);opacity:1}to{transform:none}}
+  .df-rstats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 14px}
+  .df-rstat{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--df-edge);animation:dfRise .5s var(--df-ease) both}
+  .df-rstat:nth-child(2){animation-delay:.08s}.df-rstat:nth-child(3){animation-delay:.16s}.df-rstat:nth-child(4){animation-delay:.24s}
+  @keyframes dfRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .df-rstat .ic{font-size:20px;color:var(--acc)}.df-rstat b{font:700 22px var(--df-ui);font-variant-numeric:tabular-nums}.df-rstat small{font:600 11px var(--df-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--df-ink-3)}
+  .df-restable td:first-child{text-align:left}.df-restable td{text-align:right;color:var(--df-ink-2)}.df-restable td:first-child{color:#fff}
+  .df-restable .ic{font-size:18px;margin-right:6px}.df-restable .win .ic{color:var(--df-warn)}.df-restable .lose .ic{color:var(--df-ink-3)}
+  /* ── escape HUD ── */
+  .df-play{position:absolute;inset:0}
+  .df-vitals{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:7px;width:296px}
+  .df-vrow{display:flex;gap:10px;align-items:stretch}
+  .df-portrait{position:relative;flex:0 0 auto;width:62px;height:62px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 38%,color-mix(in srgb,var(--acc) 34%,#241a1f),#0d090f 75%);border:2px solid var(--acc);box-shadow:0 0 0 3px rgba(8,5,10,.8),0 0 22px color-mix(in srgb,var(--acc) 35%,transparent),inset 0 0 14px rgba(0,0,0,.6);color:var(--acc)}
+  .df-portrait .ic{font-size:30px}
+  .df-lvl{position:absolute;right:-6px;bottom:-4px;min-width:30px;padding:1px 7px;border-radius:99px;background:linear-gradient(180deg,#ffe8a8,#d39a2c);color:#2a1604;font:800 13px var(--df-ui);text-align:center;border:2px solid #120b0e;letter-spacing:.02em}
+  .df-bars{flex:1;display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0}
+  .df-bar{position:relative;height:24px;background:rgba(8,5,10,.84);border:1px solid rgba(255,222,170,.22);border-radius:7px;overflow:hidden;box-shadow:inset 0 2px 5px rgba(0,0,0,.6),0 4px 12px rgba(0,0,0,.35)}
+  .df-bar.mana{height:12px;border-radius:5px}
+  .df-bar.xp{height:7px;border-radius:4px;border-color:rgba(255,222,170,.12)}
+  .df-bar .fill,.df-bar .ghost{position:absolute;inset:0 auto 0 0;width:100%}
+  .df-bar .fill{transition:width .16s ease-out}.df-bar .ghost{background:rgba(255,255,255,.55);transition:width .7s .25s ease-out}
+  .df-bar.hp .fill{background:linear-gradient(180deg,#ff7a7a,#e0283c 55%,#a31226);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+  .df-bar.hp.low .fill{animation:dfLow .7s ease-in-out infinite alternate}
+  @keyframes dfLow{from{filter:brightness(1)}to{filter:brightness(1.55) saturate(1.2)}}
+  .df-bar.mana .fill{background:linear-gradient(180deg,#8fd0ff,#3d7bff 60%,#2447b8);box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
   .df-bar.xp .fill{background:linear-gradient(90deg,#c79a2e,#ffe27a)}
-  .df-lvlrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:1px}
-  .df-lvl{font-size:13px;font-weight:800;color:#ffe27a;text-shadow:0 1px 3px #000;letter-spacing:.3px}
-  .df-xptxt{font-size:10px;font-weight:700;color:#d8dcea;opacity:.85;text-shadow:0 1px 2px #000}
-  .df-bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;text-shadow:0 1px 3px #000}
-  .df-inv{display:flex;gap:7px}
-  .df-slot{background:rgba(8,10,18,.8);border:1px solid rgba(150,170,255,.25);border-radius:9px;padding:5px 10px;font-size:13px;font-weight:800}
-  .df-topright{position:absolute;top:12px;right:12px;display:flex;gap:8px;align-items:center}
-  .df-topcenter{position:absolute;top:12px;left:50%;transform:translateX(-50%);pointer-events:none}
-  .df-timer{font-variant-numeric:tabular-nums;font-size:15px;padding:8px 16px;background:rgba(10,13,22,.9);border-color:rgba(150,170,255,.3)}
-  /* compact enemies-remaining badge — top-left */
-  .df-foespanel{position:absolute;top:12px;left:12px;display:flex;align-items:center;gap:8px;padding:7px 12px;background:rgba(10,13,22,.86);border:1px solid rgba(255,110,90,.32);border-radius:12px;box-shadow:0 6px 18px rgba(0,0,0,.4);font-size:13px;font-weight:800;color:#ffd0c4}
-  .df-foesicon{font-size:15px;line-height:1}
-  .df-foeslabel{letter-spacing:.3px}
-  .df-foescount{min-width:22px;text-align:center;padding:2px 9px;border-radius:8px;background:rgba(255,110,90,.22);color:#ffd0c4;font-variant-numeric:tabular-nums}
-  .df-foespanel.cleared{border-color:rgba(125,255,176,.5);color:#7dffb0}
-  .df-foespanel.cleared .df-foescount{background:rgba(125,255,176,.2);color:#7dffb0}
-  /* framed minimap */
-  .df-mapframe{position:absolute;top:56px;right:12px;padding:5px;background:linear-gradient(160deg,rgba(30,38,64,.92),rgba(12,15,26,.92));border:1px solid rgba(150,170,255,.42);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.05)}
-  .df-minimap{display:block;border-radius:9px;background:rgba(6,8,14,.6)}
-  .df-prompt{position:absolute;left:50%;top:58%;transform:translateX(-50%);background:rgba(10,13,22,.92);border:1px solid var(--acc);border-radius:12px;padding:9px 18px;font-size:15px;font-weight:700}
-  .df-prompt b{color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:1px 7px;margin-right:6px}
-  .df-prompt.need{border-color:#ff5566;color:#ffb0b8}
-  .df-abilities{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:flex-end}
-  .df-hslot{pointer-events:auto;cursor:pointer;touch-action:none;position:relative;width:52px;height:52px;background:rgba(8,10,18,.85);border:1.5px solid rgba(150,170,255,.32);border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
-  .df-hslot .hic{font-size:24px;line-height:1}
-  .df-hslot .hk{position:absolute;top:2px;left:5px;font-size:10px;font-weight:800;color:#9fb0e8;opacity:.85;z-index:3}
-  .df-hslot .hct{position:absolute;bottom:2px;right:5px;font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;z-index:3}
-  .df-hslot .hcd{position:absolute;left:0;bottom:0;width:100%;background:rgba(20,26,44,.78);z-index:2}
-  .df-hslot .hcdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#cfd6f4;z-index:3}
-  .df-hslot.cd .hic{opacity:.4}
-  .df-hslot.off{opacity:.4;filter:grayscale(.7)}
-  .df-combo{font-size:16px;font-weight:900;letter-spacing:1px;color:#ffcf5a;text-shadow:0 0 8px rgba(255,180,70,.6);min-width:34px;opacity:0;transition:opacity .1s;align-self:center}
-  .df-combo.on{opacity:1}
-  .df-crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;opacity:.65;text-shadow:0 0 4px #000}
-  .df-vignette{position:absolute;inset:0;pointer-events:none;opacity:0}
-  .df-vignette.hurt{animation:dfHurt .5s ease}
-  @keyframes dfHurt{0%{opacity:.9}100%{opacity:0}}
-  .df-vignette{box-shadow:inset 0 0 140px 40px rgba(255,30,40,.55)}
-  .df-objective{position:absolute;top:14%;left:50%;transform:translateX(-50%);font-size:17px;font-weight:800;letter-spacing:.4px;background:rgba(10,13,22,.85);border:1px solid rgba(150,170,255,.3);border-radius:12px;padding:10px 20px;transition:opacity .8s}
-  .df-objective.out{opacity:0}
-  .df-targetplate{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:300px;background:rgba(10,13,22,.88);border:1px solid rgba(255,90,110,.5);border-radius:12px;padding:8px 12px}
-  .df-tname{font-size:14px;font-weight:800;letter-spacing:.6px;text-align:center;margin-bottom:5px;color:#ffb8c0}
-  .df-bar.thp{height:14px;border-radius:7px;border-color:rgba(255,90,110,.4)}
-  .df-bar.thp .fill{background:linear-gradient(90deg,#c22,#f55)}
-  .df-bar.thp span{font-size:10.5px}
+  .df-bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 14.5px var(--df-ui);letter-spacing:.06em;text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+  .df-xprow{display:flex;justify-content:space-between;font:600 11.5px var(--df-ui);letter-spacing:.1em;color:var(--df-ink-2);text-transform:uppercase;margin:-1px 2px -2px;text-shadow:0 1px 2px #000}
+  .df-inv{display:flex;gap:6px;flex-wrap:wrap}
+  .df-slot{display:inline-flex;align-items:center;gap:6px;background:rgba(10,7,12,.82);border:1px solid var(--df-edge);border-radius:9px;padding:4px 10px 4px 8px;font:700 15px var(--df-ui);font-variant-numeric:tabular-nums;backdrop-filter:blur(3px);transition:transform .2s var(--df-ease),border-color .2s}
+  .df-slot .ic{font-size:18px}.df-slot.k .ic{color:#ffd45a}.df-slot.g .ic{color:#ffc43d}.df-slot.p .ic{color:#ff6b7d}.df-slot.m .ic{color:#6aa8ff}.df-slot.c .ic{color:#e6a5ff}
+  .df-slot.bump{animation:dfBump .45s var(--df-ease)}
+  @keyframes dfBump{0%{transform:scale(1)}35%{transform:scale(1.22);border-color:var(--df-warn)}100%{transform:scale(1)}}
   .df-slot.tier{border-color:rgba(255,215,105,.5);color:#ffe9b0}
-  .df-setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;font-size:14px;font-weight:600}
-  .df-setrow input[type=range]{flex:1;max-width:200px;accent-color:var(--acc)}
-  .df-setrow .df-toggle{width:46px;height:24px;border-radius:12px;background:rgba(90,100,140,.4);border:1px solid rgba(150,170,255,.3);position:relative;cursor:pointer;pointer-events:auto}
-  .df-setrow .df-toggle.on{background:var(--acc)}
-  .df-setrow .df-toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
-  .df-setrow .df-toggle.on::after{left:24px}
-  .df-setrow .df-toggle{flex:none}
+  .df-topright{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:center}
+  .df-topright .df-btn{width:40px;min-height:40px;padding:0}
+  .df-topcenter{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .df-timer{font:700 22px var(--df-ui);letter-spacing:.1em;font-variant-numeric:tabular-nums;padding:5px 18px;background:linear-gradient(180deg,rgba(24,18,24,.9),rgba(10,7,12,.9));border-color:var(--df-edge-2);border-radius:99px}
+  .df-timer .ic{font-size:18px}
+  /* objective tracker (top-left): what is left to do on this floor, always visible */
+  .df-tracker{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:6px;min-width:178px;padding:9px 12px;background:linear-gradient(180deg,rgba(24,18,24,.84),rgba(10,7,12,.84));border:1px solid var(--df-edge);border-radius:12px;backdrop-filter:blur(5px);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+  .df-tr-h{font:700 11px var(--df-ui);letter-spacing:.26em;text-transform:uppercase;color:var(--acc)}
+  .df-tr-row{display:flex;align-items:center;gap:8px;font:600 15px var(--df-ui);color:var(--df-ink)}
+  .df-tr-row .ic{font-size:17px;color:var(--df-ink-2)}.df-tr-row .v{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;padding:0 8px;border-radius:7px;background:rgba(255,255,255,.08)}
+  .df-tr-row.done{color:var(--df-good)}.df-tr-row.done .ic{color:var(--df-good)}.df-tr-row.done .v{background:rgba(123,224,164,.18)}
+  .df-tr-row.foe .ic{color:#ff8a78}.df-tr-row.exit.ready{animation:dfPulse 1.4s ease-in-out infinite}
+  .df-tr-row.exit .ic{color:#b79bff}
+  @keyframes dfPulse{50%{filter:brightness(1.5)}}
+  /* boss bar */
+  .df-bossbar{position:absolute;top:calc(64px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:min(560px,70vw);display:none;flex-direction:column;align-items:center;gap:4px;animation:dfBoss .5s var(--df-ease)}
+  .df-bossbar.on{display:flex}
+  @keyframes dfBoss{from{opacity:0;transform:translate(-50%,-14px)}to{opacity:1;transform:translate(-50%,0)}}
+  .df-bossname{font:800 19px var(--df-display);letter-spacing:.2em;text-transform:uppercase;color:#ffd8a0;text-shadow:0 2px 8px #000,0 0 18px rgba(255,120,60,.6);display:flex;align-items:center;gap:10px}
+  .df-bossname .ic{font-size:20px;color:#ff8a4a}
+  .df-bossbar .df-bar{width:100%;height:16px;border-radius:4px;border-color:rgba(255,170,110,.5)}
+  .df-bossbar .df-bar .fill{background:linear-gradient(180deg,#ffb26a,#e05a1c 55%,#8c2a08)}
+  .df-bossbar .df-bar:before,.df-bossbar .df-bar:after{content:"";position:absolute;top:0;bottom:0;width:2px;background:rgba(0,0,0,.6);z-index:2}.df-bossbar .df-bar:before{left:33%}.df-bossbar .df-bar:after{left:66%}
+  /* mini target plate */
+  .df-targetplate{position:absolute;top:calc(62px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:280px;background:linear-gradient(180deg,rgba(24,18,24,.88),rgba(10,7,12,.88));border:1px solid rgba(255,107,125,.45);border-radius:11px;padding:7px 12px 9px}
+  .df-tname{font:700 15px var(--df-ui);letter-spacing:.12em;text-align:center;margin-bottom:4px;color:#ffc4cc;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:7px}
+  .df-tname .ic{font-size:16px;color:#ffb35a}
+  .df-bar.thp{height:13px;border-radius:5px;border-color:rgba(255,107,125,.4)}
+  .df-bar.thp .fill{background:linear-gradient(180deg,#ff8a8a,#d82a3e)}
+  .df-bar.thp span{font-size:11.5px}
+  /* framed minimap */
+  .df-mapframe{position:absolute;top:calc(60px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));padding:5px;background:linear-gradient(160deg,rgba(40,30,34,.94),rgba(12,9,14,.94));border:1px solid var(--df-edge-2);border-radius:50%;box-shadow:0 8px 22px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.05);overflow:hidden}
+  .df-mapframe:after{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 22px 4px rgba(6,4,8,.75);pointer-events:none}
+  .df-minimap{display:block;border-radius:50%;background:rgba(6,4,8,.6)}
+  .df-mapn{position:absolute;top:7px;left:50%;transform:translateX(-50%);font:800 11px var(--df-ui);color:var(--acc);text-shadow:0 1px 2px #000;pointer-events:none;z-index:2}
+  .df-floorlbl{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);font:700 11px var(--df-ui);letter-spacing:.14em;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none;z-index:2;white-space:nowrap}
+  /* prompt */
+  .df-prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(26,20,26,.94),rgba(10,7,12,.94));border:1px solid var(--acc);border-radius:99px;padding:8px 20px 8px 10px;font:700 17px var(--df-ui);letter-spacing:.05em;box-shadow:0 0 22px color-mix(in srgb,var(--acc) 25%,transparent);animation:dfPromptIn .22s var(--df-ease)}
+  @keyframes dfPromptIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+  .df-prompt b{display:inline-grid;place-items:center;min-width:28px;height:28px;border-radius:7px;background:var(--acc);color:#1a0d04;font-weight:800;padding:0 7px}
+  .df-prompt.need{border-color:var(--df-bad);color:#ffc0c8;box-shadow:0 0 22px rgba(255,107,125,.2);padding-left:16px}
+  /* hotbar: icon slots with a clockwise cooldown sweep */
+  .df-abilities{position:absolute;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:flex-end}
+  .df-hslot{pointer-events:auto;cursor:pointer;touch-action:none;position:relative;width:60px;height:60px;background:linear-gradient(180deg,rgba(34,26,32,.94),rgba(12,9,14,.94));border:1.5px solid var(--df-edge-2);border-radius:13px;display:flex;align-items:center;justify-content:center;overflow:hidden;color:#fff;transition:transform .14s var(--df-ease),border-color .2s,box-shadow .2s}
+  .df-hslot:hover{transform:translateY(-3px);border-color:var(--acc)}
+  .df-hslot .hic{font-size:30px;line-height:1;display:grid;place-items:center}.df-hslot .hic .ic{font-size:30px}
+  .df-hslot.t-potion .hic{color:#ff7d8c}.df-hslot.t-mana .hic{color:#7ab4ff}.df-hslot.t-special .hic{color:var(--acc)}.df-hslot.t-frost .hic{color:#9fe3ff}.df-hslot.t-chain .hic{color:#ffe36a}
+  .df-hslot .hk{position:absolute;top:3px;left:5px;font:700 11.5px var(--df-ui);color:var(--df-ink-2);z-index:3;text-shadow:0 1px 2px #000}
+  .df-hslot .hct{position:absolute;bottom:2px;right:5px;font:800 15px var(--df-ui);color:#fff;text-shadow:0 1px 3px #000;z-index:3}
+  .df-hslot .hcd{position:absolute;inset:0;z-index:2;background:conic-gradient(rgba(6,4,9,0) var(--p,0%),rgba(6,4,9,.78) 0)}
+  .df-hslot .hcdt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:800 17px var(--df-ui);color:#fff;z-index:3;text-shadow:0 1px 4px #000;font-variant-numeric:tabular-nums}
+  .df-hslot.cd .hic{opacity:.45}
+  .df-hslot.ready-pop{animation:dfReady .5s var(--df-ease)}
+  @keyframes dfReady{0%{box-shadow:0 0 0 0 var(--acc)}100%{box-shadow:0 0 0 14px transparent}}
+  .df-hslot.off{opacity:.38;filter:grayscale(.8)}
+  .df-combo{font:800 28px var(--df-display);letter-spacing:.06em;color:#ffcf5a;text-shadow:0 0 14px rgba(255,160,50,.8),0 2px 3px #000;min-width:48px;opacity:0;transform:scale(.7);transition:opacity .12s,transform .2s var(--df-ease);align-self:center}
+  .df-combo.on{opacity:1;transform:scale(1)}
+  .df-crosshair{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 0 0 1.5px rgba(0,0,0,.65),0 0 8px rgba(255,255,255,.35);font-size:0}
+  .df-vignette{position:absolute;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 160px 50px rgba(255,30,50,.55)}
+  .df-vignette.hurt{animation:dfHurt .5s ease}
+  .df-vignette.lowhp{opacity:.55;animation:dfBeat 1.1s ease-in-out infinite}
+  @keyframes dfHurt{0%{opacity:.95}100%{opacity:0}}
+  @keyframes dfBeat{0%,100%{opacity:.25}50%{opacity:.6}}
+  .df-objective{position:absolute;top:15%;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;font:700 20px var(--df-ui);letter-spacing:.08em;background:linear-gradient(90deg,transparent,rgba(10,7,12,.88) 12%,rgba(10,7,12,.88) 88%,transparent);padding:12px 54px;transition:opacity .9s;text-align:center;white-space:nowrap;text-shadow:0 2px 6px #000}
+  .df-objective .ic{color:var(--acc);font-size:22px}.df-objective.out{opacity:0}
+  /* banners: floor arrival, level up, death */
+  .df-banner{position:absolute;left:0;right:0;top:30%;display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;animation:dfBanner 2.6s var(--df-ease) forwards}
+  .df-banner .t{font:800 44px var(--df-display);letter-spacing:.24em;text-indent:.24em;color:#fff;text-shadow:0 0 30px color-mix(in srgb,var(--acc) 70%,transparent),0 3px 0 rgba(0,0,0,.5)}
+  .df-banner .s{font:700 15px var(--df-ui);letter-spacing:.34em;text-transform:uppercase;color:var(--acc)}
+  .df-banner:before,.df-banner:after{content:"";width:min(380px,60vw);height:1px;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
+  @keyframes dfBanner{0%{opacity:0;transform:scale(1.14);filter:blur(6px)}14%{opacity:1;transform:none;filter:none}78%{opacity:1}100%{opacity:0;transform:translateY(-6px)}}
+  .df-death{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:radial-gradient(ellipse at 50% 50%,rgba(60,4,10,.5),rgba(10,2,4,.86));pointer-events:none;animation:dfFade .6s ease}
+  .df-death.on{display:flex}
+  .df-death .ic{font-size:64px;color:#ff6b7d;filter:drop-shadow(0 0 24px rgba(255,60,80,.7))}
+  .df-death .t{font:800 54px var(--df-display);letter-spacing:.28em;text-indent:.28em;color:#ffd0d6;text-shadow:0 0 36px rgba(255,50,70,.7)}
+  .df-death .s{font:700 18px var(--df-ui);letter-spacing:.2em;text-transform:uppercase;color:#ff9aa8}
+  .df-death .ring{position:relative;width:96px;height:96px;margin-top:6px;border-radius:50%;background:conic-gradient(#ff6b7d var(--p,0%),rgba(255,255,255,.1) 0);display:grid;place-items:center}
+  .df-death .ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#12060a}
+  .df-death .ring b{position:relative;font:800 34px var(--df-ui);font-variant-numeric:tabular-nums}
+  .df-lvlup{position:absolute;left:50%;top:22%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 26px;border-radius:99px;background:linear-gradient(90deg,rgba(80,56,10,.9),rgba(30,20,4,.92));border:1px solid #ffd45a;font:800 22px var(--df-ui);letter-spacing:.14em;text-transform:uppercase;color:#ffe9a8;box-shadow:0 0 40px rgba(255,200,60,.4);animation:dfBanner 2.4s var(--df-ease) forwards;pointer-events:none}
+  .df-lvlup .ic{font-size:24px;color:#ffd45a}
+  /* ── settings (markup lives in game.js — styled here) ── */
+  .df-setrow{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:4px 0;padding:9px 2px;font:600 16px var(--df-ui);border-bottom:1px solid rgba(255,222,170,.07)}
+  .df-setrow input[type=range]{flex:1;max-width:220px;-webkit-appearance:none;appearance:none;height:6px;border-radius:99px;background:rgba(255,255,255,.14);outline:none;pointer-events:auto}
+  .df-setrow input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--acc);border:3px solid #1a0d04;box-shadow:0 0 0 2px var(--acc),0 2px 8px rgba(0,0,0,.6);cursor:pointer}
+  .df-setrow input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--acc);border:3px solid #1a0d04;box-shadow:0 0 0 2px var(--acc);cursor:pointer}
+  .df-setrow .df-toggle{width:50px;height:28px;border-radius:99px;background:rgba(255,255,255,.12);border:1px solid var(--df-edge);position:relative;cursor:pointer;pointer-events:auto;flex:none;transition:background .2s}
+  .df-setrow .df-toggle.on{background:var(--acc);border-color:transparent}
+  .df-setrow .df-toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s var(--df-ease);box-shadow:0 1px 4px rgba(0,0,0,.5)}
+  .df-setrow .df-toggle.on::after{left:25px;background:#1a0d04}
   .df-setrow .df-toggle:focus-visible,.df-setrow input:focus-visible,.df-setrow select:focus-visible,.df-modal button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
-  .df-sethead{margin:14px 0 2px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f9ac4;font-weight:800;border-bottom:1px solid rgba(150,170,255,.14);padding-bottom:4px}
-  .df-fps{position:absolute;bottom:8px;right:10px;font:700 13px monospace;color:#7dffb0;background:rgba(8,10,16,.7);padding:4px 9px;border-radius:8px;z-index:50;pointer-events:none}
+  .df-sethead{margin:20px 0 4px;font:700 12px var(--df-ui);letter-spacing:.26em;text-transform:uppercase;color:var(--acc);display:flex;align-items:center;gap:10px}
+  .df-sethead:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 40%,transparent),transparent)}
+  .df-fps{position:absolute;bottom:8px;right:10px;font:700 13px ui-monospace,Consolas,monospace;color:#7dffb0;background:rgba(8,10,16,.7);padding:4px 9px;border-radius:8px;z-index:50;pointer-events:none}
   .df-dbg{position:absolute;top:10px;left:10px;font:600 12px/1.55 ui-monospace,Consolas,monospace;color:#8effc0;background:rgba(6,10,18,.82);border:1px solid rgba(120,220,180,.32);border-radius:8px;padding:7px 11px;z-index:60;pointer-events:none;white-space:pre;text-align:left}
+  /* shop */
   .df-shop{display:flex;flex-direction:column;gap:8px;margin:6px 0 14px;max-height:52vh;overflow:auto}
-  .df-shoprow{display:flex;align-items:center;gap:12px;background:rgba(16,20,34,.7);border:1px solid rgba(150,170,255,.18);border-radius:12px;padding:9px 12px}
-  .df-shopicon{font-size:26px;flex:0 0 auto}
+  .df-shoprow{display:flex;align-items:center;gap:14px;background:rgba(255,255,255,.04);border:1px solid var(--df-edge);border-radius:12px;padding:10px 14px;transition:border-color .15s}
+  .df-shoprow:hover{border-color:var(--df-edge-2)}
+  .df-shopicon{flex:0 0 auto;width:46px;height:46px;border-radius:11px;display:grid;place-items:center;font-size:25px;background:rgba(255,255,255,.07);border:1px solid var(--df-edge)}
   .df-shopinfo{display:flex;flex-direction:column;gap:1px;flex:1;text-align:left}
-  .df-shopinfo b{font-size:14px}
-  .df-shopdesc{font-size:11.5px;opacity:.7}
-  .df-shoprow .df-btn{min-width:78px;font-weight:800}
-  /* phone pad up (game.syncTouch sets html.df-pad): the shared stick owns the
-     bottom-left and its buttons the bottom-right, so vitals go top-left and the
-     hotbar sits between them (landscape) or above them (portrait) */
-  html.df-pad .df-vitals{bottom:auto;top:58px;left:10px;width:min(210px,46vw);gap:4px}
+  .df-shopinfo b{font:700 17px var(--df-ui);letter-spacing:.03em}
+  .df-shopdesc{font:500 13.5px var(--df-ui);color:var(--df-ink-2)}
+  .df-shoprow .df-btn{min-width:88px}
+  .df-gold{display:inline-flex;align-items:center;gap:6px;float:right;font:700 17px var(--df-ui);color:#ffd45a}.df-gold .ic{font-size:19px}
+  /* ── phone pad up (game.syncTouch sets html.df-pad): the shared stick owns the
+        bottom-left and its buttons the bottom-right, so vitals go top-left under the
+        tracker and the hotbar sits between them (landscape) or above them (portrait) ── */
+  html.df-pad .df-tracker{top:calc(58px + env(safe-area-inset-top,0px));left:10px;min-width:0;max-width:calc(100vw - 142px);padding:6px 9px;gap:3px}
+  html.df-pad .df-tr-row{font-size:13px}html.df-pad .df-tr-h{display:none}
+  html.df-pad .df-vitals{bottom:auto;top:calc(58px + var(--trk-h,76px) + 8px + env(safe-area-inset-top,0px));left:10px;width:min(226px,calc(100vw - 142px));gap:4px}
+  html.df-pad .df-portrait{width:46px;height:46px}html.df-pad .df-portrait .ic{font-size:23px}html.df-pad .df-lvl{font-size:11px;min-width:24px}
+  html.df-pad .df-bar.hp{height:19px}html.df-pad .df-bar span{font-size:12px}html.df-pad .df-bar.mana{height:9px}
+  html.df-pad .df-xprow{display:none}
+  html.df-pad .df-topcenter{left:10px;transform:none;top:calc(10px + env(safe-area-inset-top,0px));align-items:flex-start}
+  html.df-pad .df-timer{font-size:17px;padding:4px 12px;min-height:40px}
+  html.df-pad .df-objective{top:34%;white-space:normal;max-width:84vw;width:max-content;font-size:15px;padding:10px 22px;line-height:1.3}
+  html.df-pad .df-prompt{top:50%}
   html.df-pad .df-abilities{gap:5px}
-  html.df-pad .df-hslot{width:44px;height:44px}
-  html.df-pad .df-hslot .hic{font-size:20px}
+  html.df-pad .df-hslot{width:48px;height:48px;border-radius:11px}html.df-pad .df-hslot .hic,html.df-pad .df-hslot .hic .ic{font-size:23px}
   html.df-pad .df-combo{min-width:0}
+  html.df-pad .df-inv .df-slot{padding:2px 7px;font-size:13px}html.df-pad .df-inv .df-slot .ic{font-size:15px}
+  html.df-pad .df-mapframe{top:calc(58px + env(safe-area-inset-top,0px))}
+  html.df-pad .df-mapframe,html.df-pad .df-minimap{max-width:112px;max-height:112px}
   @media (orientation:portrait){ html.df-pad .df-abilities{bottom:206px} }
   @media (orientation:landscape){ html.df-pad .df-abilities{bottom:10px} }
-  /* narrow (phone portrait): the centred timer collided with the Floor chip + buttons — tuck it under the minimap */
-  /* builder with the pad: mouse/keyboard hint line is meaningless on a phone; the
-     tool palette steps clear of the stick (left) and ROT/DEL (right) corners */
+  /* builder with the pad: the keyboard hint is meaningless; palette steps clear of the stick + ROT/DEL */
   html.df-pad .df-hint{display:none}
-  html.df-pad .df-subopts, html.df-pad .df-subopts.thumbs{max-width:calc(100vw - 136px)}   /* clear of the floor stack */
+  html.df-pad .df-subopts, html.df-pad .df-subopts.thumbs{max-width:calc(100vw - 136px)}
   @media (orientation:landscape){ html.df-pad .df-palette{max-width:calc(100vw - 330px)} }
   @media (orientation:portrait){ html.df-pad .df-palette{bottom:156px}
     html.df-pad .df-subopts{bottom:calc(var(--df-palh,74px) + 178px)} html.df-pad .df-subopts.thumbs{max-height:38vh}
@@ -920,11 +1229,16 @@ function injectStyle() {
   @media (max-width:980px){ .df-topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
     .df-topbar::-webkit-scrollbar{display:none} .df-topbar>*{flex-shrink:0} }
   @media (max-height:430px){ html.df-pad .df-minimap{width:92px;height:92px}
-    /* short landscape phone: the texture/object picker took ~60% of the screen */
     .df-subopts.thumbs{max-height:34vh;padding:6px}
     .df-texsw{width:50px} .df-texsw .df-thumbimg{width:40px;height:40px} }
-  @media (max-width:600px){ .df-topcenter{top:194px;left:auto;right:12px;transform:none} }
-  @media (max-width:820px){ .df-tool .lbl{display:none} .df-tool{min-width:44px} .df-name{width:130px} .df-minimap{width:120px;height:120px} .df-foeslabel{display:none} }
+  @media (max-width:820px){ .df-tool .lbl{display:none} .df-tool{min-width:46px;padding:8px 8px} .df-name{width:140px} .df-minimap{width:124px;height:124px}
+    .df-modal{padding:20px 18px;max-height:94dvh}.df-modal h3{font-size:21px}.df-bigtime{font-size:46px}.df-rstats{grid-template-columns:1fr 1fr}
+    .df-banner .t{font-size:30px}.df-death .t{font-size:34px}.df-objective{font-size:15px;padding:9px 26px;white-space:normal;max-width:92vw}
+    .df-targetplate{top:calc(104px + env(safe-area-inset-top,0px));width:230px}.df-bossbar{top:calc(104px + env(safe-area-inset-top,0px));width:86vw} }
+  @media (max-width:600px){ .df-tracker{min-width:0} .df-vitals{width:min(250px,60vw)} .df-hslot{width:52px;height:52px} .df-abilities{gap:6px} }
+  @media (min-width:1700px) and (min-height:940px){ .df-play,.df-topbar,.df-palette,.df-toasts{zoom:1.2} }
+  @media (min-width:2400px) and (min-height:1300px){ .df-play,.df-topbar,.df-palette,.df-toasts{zoom:1.55} }
+  @media (hover:none) and (pointer:coarse){ .df-btn{min-height:44px} .df-topright .df-btn{width:44px;min-height:44px} .df-floor{height:44px} .df-sub{min-height:40px} .df-tool{min-height:50px} .df-mclose{width:44px;height:44px} }
   `;
   const st = document.createElement("style");
   st.textContent = css;

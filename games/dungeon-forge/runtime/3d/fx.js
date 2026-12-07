@@ -6,13 +6,22 @@
  */
 import * as THREE from "three";
 
-const MAX = 900;
+const MAX = 1400;   // pooled particle ceiling (struct-of-arrays; Quality scales how many are requested)
 const FX_LIGHT_SLOTS = 4;
 
 export class Fx {
   constructor(game) {
     this.g = game;
-    this.parts = [];         // {p:Vector3, v:Vector3, life, maxLife, size, color}
+    // particle pool: struct-of-arrays, swap-remove, ZERO allocations per spawn/frame
+    this.n = 0;
+    this.pp = new Float32Array(MAX * 3);   // position
+    this.pv = new Float32Array(MAX * 3);   // velocity
+    this.pl = new Float32Array(MAX);       // life left
+    this.pm = new Float32Array(MAX);       // max life
+    this.ps = new Float32Array(MAX);       // size
+    this.pg = new Float32Array(MAX);       // gravity
+    this.pc = new Float32Array(MAX * 3);   // colour rgb 0..1
+    this.dens = 1;                         // 0.35..1 particle density (adaptive quality)
     this.flames = [];        // {grp, y, theme}
     this.portals = [];
     this.boltMeshes = new Map();
@@ -71,7 +80,7 @@ export class Fx {
   }
 
   reset() {
-    this.parts.length = 0;
+    this.n = 0;
     this.flames.length = 0;
     this.portals.length = 0;
     for (const m of this.boltMeshes.values()) this.g.world.remove(m);
@@ -90,15 +99,32 @@ export class Fx {
     for (const l of this.fxLights) { l.intensity = 0; this.g.world.add(l); }
   }
 
-  spawn(pos, vel, life, size, color) {
-    if (this.parts.length >= MAX) this.parts.shift();
-    this.parts.push({ p: pos.clone(), v: vel, life, maxLife: life, size, color: new THREE.Color(color) });
+  /** Allocation-free spawn (the hot path). gravity defaults to the world's 4.5. */
+  spawnXYZ(x, y, z, vx, vy, vz, life, size, hex, grav = 4.5) {
+    let k = this.n;
+    if (k >= MAX) k = (Math.random() * MAX) | 0;          // pool full: recycle a random slot (no shifting)
+    else this.n = k + 1;
+    const i3 = k * 3;
+    this.pp[i3] = x; this.pp[i3 + 1] = y; this.pp[i3 + 2] = z;
+    this.pv[i3] = vx; this.pv[i3 + 1] = vy; this.pv[i3 + 2] = vz;
+    this.pl[k] = life; this.pm[k] = life; this.ps[k] = size; this.pg[k] = grav;
+    this.pc[i3] = ((hex >> 16) & 255) / 255; this.pc[i3 + 1] = ((hex >> 8) & 255) / 255; this.pc[i3 + 2] = (hex & 255) / 255;
   }
 
+  /** Back-compat spawn(pos Vector3, vel Vector3, life, size, color). */
+  spawn(pos, vel, life, size, color) {
+    this.spawnXYZ(pos.x, pos.y, pos.z, vel.x, vel.y, vel.z, life, size, color);
+  }
+
+  /** Particle count scaled by the adaptive-quality density (min 1 so something always shows). */
+  cnt(n) { return Math.max(1, Math.round(n * this.dens)); }
+
   burst(pos, color, n = 12, speed = 3.4) {
+    n = this.cnt(n);
     for (let i = 0; i < n; i++) {
-      const v = new THREE.Vector3((Math.random() - 0.5), Math.random() * 0.9, (Math.random() - 0.5)).normalize().multiplyScalar(speed * (0.4 + Math.random() * 0.8));
-      this.spawn(pos, v, 0.4 + Math.random() * 0.35, 1.6 + Math.random() * 1.4, color);
+      let dx = Math.random() - 0.5, dy = Math.random() * 0.9, dz = Math.random() - 0.5;
+      const l = Math.hypot(dx, dy, dz) || 1, sp = speed * (0.4 + Math.random() * 0.8) / l;
+      this.spawnXYZ(pos.x, pos.y, pos.z, dx * sp, dy * sp, dz * sp, 0.4 + Math.random() * 0.35, 1.6 + Math.random() * 1.4, color);
     }
   }
 
@@ -110,21 +136,34 @@ export class Fx {
     }
   }
 
-  /** Floating combat number — D&D-style damage feedback. */
-  damageNumber(pos, n, color = 0xffd769) {
-    const c = document.createElement("canvas"); c.width = 128; c.height = 64;
-    const g = c.getContext("2d");
-    g.font = "900 44px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
-    g.strokeStyle = "rgba(0,0,0,.9)"; g.lineWidth = 7; g.strokeText(String(n), 64, 32);
-    g.fillStyle = "#" + new THREE.Color(color).getHexString(); g.fillText(String(n), 64, 32);
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
-    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-    spr.scale.set(1.5, 0.75, 1);
+  /** Floating combat number — D&D-style damage feedback. Textures are cached per
+   *  (value, colour) and sprites are recycled, so a flurry of hits allocates nothing
+   *  after warm-up. `big` scales the number up (finishers / kills / crits). */
+  damageNumber(pos, n, color = 0xffd769, big = 1) {
+    const key = n + "|" + color;
+    const cache = this._numTex || (this._numTex = new Map());
+    let tex = cache.get(key);
+    if (!tex) {
+      const c = document.createElement("canvas"); c.width = 128; c.height = 64;
+      const g = c.getContext("2d");
+      g.font = "900 44px system-ui"; g.textAlign = "center"; g.textBaseline = "middle";
+      g.strokeStyle = "rgba(0,0,0,.9)"; g.lineWidth = 7; g.strokeText(String(n), 64, 32);
+      g.fillStyle = "#" + new THREE.Color(color).getHexString(); g.fillText(String(n), 64, 32);
+      tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      if (cache.size > 160) { const k0 = cache.keys().next().value; cache.get(k0).dispose(); cache.delete(k0); }
+      cache.set(key, tex);
+    }
+    const free = this._numFree || (this._numFree = []);
+    const spr = free.pop() || new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
+    spr.material.map = tex; spr.material.opacity = 1; spr.material.needsUpdate = true;
+    spr.scale.set(1.5 * big, 0.75 * big, 1);
     spr.position.copy(pos);
     spr.position.x += (Math.random() - 0.5) * 0.5;
+    spr.renderOrder = 12;
     this.g.world.add(spr);
     this.numbers = this.numbers || [];
-    this.numbers.push({ spr, life: 0.9 });
+    this.numbers.push({ spr, life: 0.9, pop: 0 });
+    // HUD hook: window "df:combat" {kind:"number"} is fired by Combat (see combat.js docs)
   }
 
   /** Layered elemental impact burst — fire/frost/poison/arcane each read distinct. */
@@ -155,7 +194,7 @@ export class Fx {
 
   /** Expanding ring shockwave for shield bash / crush. */
   shockwave(pos, color) {
-    const geo = new THREE.RingGeometry(0.2, 0.5, 28).rotateX(-Math.PI / 2);
+    const geo = this._swGeo || (this._swGeo = new THREE.RingGeometry(0.2, 0.5, 28).rotateX(-Math.PI / 2));
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
     const ring = new THREE.Mesh(geo, mat);
     ring.position.copy(pos); ring.position.y = pos.y - 0.4;
@@ -399,21 +438,30 @@ export class Fx {
 
   update(dt) {
     // particles integrate
-    let i = 0;
-    for (let k = this.parts.length - 1; k >= 0; k--) {
-      const pt = this.parts[k];
-      pt.life -= dt;
-      if (pt.life <= 0) { this.parts.splice(k, 1); continue; }
-      pt.v.y -= 4.5 * dt;
-      pt.p.addScaledVector(pt.v, dt);
+    const pp = this.pp, pv = this.pv, pl = this.pl, pm = this.pm, ps = this.ps, pg = this.pg, pc = this.pc;
+    const pos = this.posArr, col = this.colArr, siz = this.sizeArr;
+    for (let k = this.n - 1; k >= 0; k--) {              // swap-remove dead (iterating backwards keeps indices valid)
+      pl[k] -= dt;
+      if (pl[k] <= 0) {
+        const last = --this.n;
+        if (k !== last) {
+          const a = k * 3, b = last * 3;
+          pp[a] = pp[b]; pp[a + 1] = pp[b + 1]; pp[a + 2] = pp[b + 2];
+          pv[a] = pv[b]; pv[a + 1] = pv[b + 1]; pv[a + 2] = pv[b + 2];
+          pc[a] = pc[b]; pc[a + 1] = pc[b + 1]; pc[a + 2] = pc[b + 2];
+          pl[k] = pl[last]; pm[k] = pm[last]; ps[k] = ps[last]; pg[k] = pg[last];
+        }
+      }
     }
-    for (const pt of this.parts) {
-      this.posArr[i * 3] = pt.p.x; this.posArr[i * 3 + 1] = pt.p.y; this.posArr[i * 3 + 2] = pt.p.z;
-      const f = pt.life / pt.maxLife;
-      this.colArr[i * 3] = pt.color.r * f; this.colArr[i * 3 + 1] = pt.color.g * f; this.colArr[i * 3 + 2] = pt.color.b * f;
-      this.sizeArr[i] = pt.size * (0.5 + f * 0.5);
-      i++;
-      if (i >= MAX) break;
+    const i = this.n;
+    for (let k = 0; k < i; k++) {
+      const a = k * 3;
+      pv[a + 1] -= pg[k] * dt;
+      pp[a] += pv[a] * dt; pp[a + 1] += pv[a + 1] * dt; pp[a + 2] += pv[a + 2] * dt;
+      pos[a] = pp[a]; pos[a + 1] = pp[a + 1]; pos[a + 2] = pp[a + 2];
+      const f = pl[k] / pm[k];
+      col[a] = pc[a] * f; col[a + 1] = pc[a + 1] * f; col[a + 2] = pc[a + 2] * f;
+      siz[k] = ps[k] * (0.5 + f * 0.5);
     }
     this.points.geometry.setDrawRange(0, i);
     this.points.geometry.attributes.position.needsUpdate = true;
@@ -428,7 +476,7 @@ export class Fx {
         const g0 = 1 - r.life / r.max;
         r.ring.scale.setScalar(0.4 + g0 * 6);
         r.ring.material.opacity = Math.max(0, r.life / r.max) * 0.85;
-        if (r.life <= 0) { this.g.world.remove(r.ring); r.ring.geometry.dispose(); this.rings.splice(k, 1); }
+        if (r.life <= 0) { this.g.world.remove(r.ring); r.ring.material.dispose(); this.rings.splice(k, 1); }
       }
     }
     // element flash lights decay
@@ -502,9 +550,9 @@ export class Fx {
       for (let k = this.numbers.length - 1; k >= 0; k--) {
         const nm = this.numbers[k];
         nm.life -= dt;
-        nm.spr.position.y += dt * 1.6;
-        nm.spr.material.opacity = Math.max(0, nm.life / 0.9);
-        if (nm.life <= 0) { this.g.world.remove(nm.spr); nm.spr.material.map.dispose(); this.numbers.splice(k, 1); }
+        nm.spr.position.y += dt * (nm.life > 0.7 ? 2.6 : 1.4);          // quick pop-up, then a slow drift
+        nm.spr.material.opacity = Math.max(0, Math.min(1, nm.life / 0.45));
+        if (nm.life <= 0) { this.g.world.remove(nm.spr); nm.spr.material.map = null; this._numFree.push(nm.spr); this.numbers.splice(k, 1); }
       }
     }
 

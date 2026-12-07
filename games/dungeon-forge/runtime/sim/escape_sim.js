@@ -912,7 +912,7 @@ function stepEnemy(st, e, dt, rnd, simEnemies) {
     }
     if (e.status.frost) { e.status.frost.t -= dt; if (e.status.frost.t <= 0) delete e.status.frost; }
   }
-  if (e.stunT > 0) { e.stunT -= dt; return; } // stunned: no thinking, no moving
+  if (e.stunT > 0) { e.stunT -= dt; e.windT = 0; return; } // stunned: no thinking, no moving (a stun also cancels a wind-up)
 
   // pick target: nearest alive player on my floor with LOS or close
   let target = null, tDist = Infinity;
@@ -959,9 +959,28 @@ function stepEnemy(st, e, dt, rnd, simEnemies) {
       return;
     }
 
+    // MELEE WIND-UP (1.16.0): an enemy that reaches you no longer hits on the same tick. It
+    // plants, telegraphs ("ewind" event, visual tell on the client) and the blow lands
+    // `windT` seconds later - if you stepped clear (> 1.3x its reach) it whiffs instead.
+    // The cooldown (atkT) starts at wind-up so the attack cadence / DPS is unchanged; the
+    // aim tracks the target for the first part of the wind-up and then LOCKS (dodge window).
+    if (e.windT > 0) {
+      if (e.windT > (e.windMax || 0.28) * 0.45) e.yaw = Math.atan2(target.x - e.x, target.z - e.z);
+      e.windT -= dt;
+      if (e.windT <= 0) {
+        e.windT = 0;
+        if (tDist <= K.atkR * 1.3) { emit(st, "eattack", { id: e.id }); damagePlayer(st, target, K.dmg * (0.9 + 0.1 * (st.d.difficulty || 1)), e.etype, { x: e.x, z: e.z }); }
+        else emit(st, "ewhiff", { id: e.id });
+      }
+      return;
+    }
     if (tDist <= K.atkR) {
       e.yaw = Math.atan2(target.x - e.x, target.z - e.z);
-      if (e.atkT <= 0) { e.atkT = K.cd; emit(st, "eattack", { id: e.id }); damagePlayer(st, target, K.dmg * (0.9 + 0.1 * (st.d.difficulty || 1)), e.etype, { x: e.x, z: e.z }); }
+      if (e.atkT <= 0) {
+        const W = Math.min(K.boss ? 0.55 : 0.28, K.cd * 0.5);
+        e.atkT = K.cd; e.windT = W; e.windMax = W;
+        emit(st, "ewind", { id: e.id, dur: W, boss: !!K.boss });
+      }
       return;
     }
     // path toward target (repath at 3Hz or on arrival)

@@ -14,6 +14,7 @@ const _kwp = new THREE.Vector3();
 const D = await import("../sim/dungeon.js" + V);
 const E = await import("../sim/escape_sim.js" + V);
 const { makeInstanced, Assets, charClips, makeTorch, makeWallTorch, makeCellSurfaces, makeNpc, findArmBones, relaxArms, makeDoor, makeSpikes, decorMesh, makeChest, makeBlobShadow, applyMasonry } = await import("./assets.js" + V);
+const { Dressing } = await import("./env_art.js" + V);
 const { EnemyPool } = await import("./enemies.js" + V);
 
 const FLOOR_H = 4.4;
@@ -95,6 +96,8 @@ export class Escape {
     this.root = new THREE.Group();
     this.g.world.add(this.root);
     this.floorGroups = [];
+    this.dress = new Dressing(this, D, CELL, FLOOR_H);   // 1.16.0 environment art (env_art.js)
+    await this.dress.ready;                      // CC0 prop GLBs (small); texture sets fade in when loaded
     this.objMeshes = new Map();
     this.doorLeafs = new Map();   // door id → {leaf, bars, mixer, openClip, closeClip, open}
     this.itemMeshes = new Map();  // key id → mesh (floor keys + dropped)
@@ -261,6 +264,7 @@ export class Escape {
       group.add(lm);
       if (lm.userData.ring) this.landingRings.push(lm.userData.ring);
     }
+    this.dress.buildFloor(f, group, segs, segData);
     return { group, count: Object.keys(fl.cells).length };
   }
 
@@ -1574,6 +1578,7 @@ export class Escape {
     const t = performance.now() / 1000;
     for (const m of this.lavaMats) if (m.uniforms) m.uniforms.uTime.value = t;
     for (const m of this.waterMats) if (m.uniforms) m.uniforms.uTime.value = t;
+    if (this.dress) this.dress.update(t, dt);
     // pulse the gold ring under unopened chests
     const pulse = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(t * 3));
     const lidK = 1 - Math.pow(0.0015, dt); // frame-rate independent ease (~0.35s open)
