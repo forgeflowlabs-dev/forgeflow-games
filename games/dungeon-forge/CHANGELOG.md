@@ -1,5 +1,52 @@
 # Dungeon Forge — CHANGELOG
 
+## v1.15.0 — 2026-12-07 (full review: soft-locks, co-op, phones, gamepad, graphics, achievements)
+Full write-up with repro steps: `_reports/REVIEW_2026-12-07.md`. Boot stamp `boot.js?v=1796669500`.
+
+- **Soft-locks fixed:**
+  - Validation now requires every enemy to be reachable (the exit stays sealed until all are dead).
+  - E on a stair end no longer yanks you to the other floor when a chest or door is in reach.
+  - A door can't close on anyone standing in it.
+  - The second run in a session now ends and shows results.
+  - Key-waste risk shows as a builder warning.
+- **Co-op:**
+  - A teammate who leaves is dropped from the run (it used to stay open forever).
+  - Host migration for enemies.
+  - The leaver's builder cursor is removed.
+  - Joiners face the spawn direction and see dropped keys.
+- **Play fixes:**
+  - Solo pause really pauses.
+  - The shop reopens after a backdrop close.
+  - The class you pick is the class you play (profile no longer re-rolls).
+  - Resume doesn't force pointer lock in third-person.
+  - The enemy HP plate and the player HP bar read correctly.
+  - Inputs are released on alt-tab.
+  - The builder texture panel no longer hides the tools.
+- **Phones:**
+  - The pad is per mode: none on the menu; ROT/DEL in the builder; ATK/SPEC/USE/JUMP in a run. It is hidden under dialogs.
+  - Drag the view to turn the camera, tap to attack, tap hotbar slots.
+  - ⏸ pause button.
+  - HUD re-laid out clear of the pad.
+  - The builder top bar swipe-scrolls (Save/Share/Playtest were unreachable).
+  - The picker is compact on short screens.
+- **Gamepad (new):** standard layout in runs; see How to play.
+- **Graphics:**
+  - Colour-grade pass (contrast, saturation, theme tint, vignette, grain).
+  - Room-environment lighting on characters.
+  - Hero lantern and fixed torch/FX light slots (no more shader-recompile stutter on casts).
+  - Masonry walls and flagstone floors (shader).
+  - New procedural torches; soft contact shadows; a subtler spawn rune.
+  - Adaptive quality steps down/up with fps.
+  - Settings regrouped; Comfort toggles (shake, flashes, grain).
+- **Achievements (new):** 25 (10 bronze / 8 silver / 5 gold / 2 diamond) in `achievements.json`, via the shared `ffg_achievements.js`, with a 🏆 menu button.
+- **Assets/credits:**
+  - Unused BitGem props and key moved to `tools/_unused_bitgem/`; the key is the CC0 Kenney key.
+  - CREDITS rewritten (heroes are Meshy + Mixamo; full monster roster).
+  - game_meta now says up to six floors.
+- **Tests:**
+  - New `runtime/sim/review.selftest.cjs` (64 checks, including a bot escaping all 19 built-in delves) and `achievements.selftest.cjs` (30).
+  - `df_bot.cjs` renamed to `df_bot.selftest.cjs` so the deploy filter skips it.
+
 ## v1.14.1 — 2026-07-13 (wall-drag: gap-free runs + clean corners)
 - **Wall tool no longer leaves gaps.** The drag used to place a single edge per
   pointer sample, so a quick drag skipped segments and corners didn't close (you

@@ -20,9 +20,18 @@ export class Hud {
     game.container.appendChild(this.root);
     this.toasts = el(`<div class="df-toasts"></div>`);
     this.root.appendChild(this.toasts);
+    // Esc closes any dismissable modal (pause → resume, settings, menus). Marks the
+    // event so the escape-mode Esc→pause handler doesn't instantly re-open pause.
+    window.addEventListener("keydown", (e) => {
+      if (e.code !== "Escape" || !this._modal || this._modal.dataset.sticky) return;
+      e._dfHandled = true;
+      const x = this._modal.querySelector('[data-a="mclose"]');
+      if (x) x.click();
+    });
   }
 
   toast(msg, kind = "info") {
+    if (!msg) return;
     const t = el(`<div class="df-toast df-${kind}">${esc(msg)}</div>`);
     this.toasts.appendChild(t);
     setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 400); }, kind === "loot" ? 3400 : 2600);
@@ -79,6 +88,12 @@ export class Hud {
     // sub-options row (enemy type / trap type / decor type / light color)
     this.bSub = el(`<div class="df-subopts"></div>`);
     this.bWrap.appendChild(this.bSub);
+    // the sub-panel sits just ABOVE the tool palette, whatever height the palette
+    // wraps to (it was pinned at bottom:96px, so a 2-row palette — any screen
+    // under ~1400px wide — hid tools 1-9 behind the floor-texture panel)
+    const placeSub = () => { if (this.bPal) this.root.style.setProperty("--df-palh", this.bPal.offsetHeight + "px"); };
+    if (window.ResizeObserver) { this._palRO = new ResizeObserver(placeSub); this._palRO.observe(this.bPal); }
+    requestAnimationFrame(placeSub);
 
     // floor switcher + hints
     this.bSide = el(`<div class="df-floors"></div>`);
@@ -101,7 +116,7 @@ export class Hud {
     if (r) { r.disabled = !b.canRedo(); r.style.opacity = b.canRedo() ? "1" : "0.35"; }
   }
 
-  hideBuilder() { if (this.bWrap) { this.bWrap.remove(); this.bWrap = null; } this.hideSelection(); }
+  hideBuilder() { if (this._palRO) { this._palRO.disconnect(); this._palRO = null; } if (this.bWrap) { this.bWrap.remove(); this.bWrap = null; } this.hideSelection(); }
 
   refreshBuilder(b) {
     if (!this.bWrap) return;
@@ -379,22 +394,40 @@ export class Hud {
   hideSelection() { if (this.selPanel) { this.selPanel.remove(); this.selPanel = null; } }
 
   showValidate(v) {
+    if (this.g.achT) this.g.achT.validated(v.ok);
     const list = v.ok
       ? `<div class="df-vgood">✔ This dungeon is solvable!<br><span class="dim">${v.solvability ? `${v.solvability.totalKeys} key(s) placed · ${v.solvability.keysUsed} needed for locked doors` : ""}</span></div>`
       : v.problems.map((p) => `<div class="df-vbad">⚠ ${esc(p.msg)}</div>`).join("");
-    this.modal(`<h3>Dungeon check</h3>${list}<div class="df-selrow"><button data-a="ok" class="df-btn accent">OK</button></div>`,
+    const warn = (v.warnings || []).map((w) => `<div class="df-vwarn">⚠ ${esc(w.msg)}</div>`).join("");
+    this.modal(`<h3>Dungeon check</h3>${list}${warn}<div class="df-selrow"><button data-a="ok" class="df-btn accent">OK</button></div>`,
       (m) => { m.querySelector('[data-a="ok"]').onclick = () => this.closeModal(); });
   }
 
-  modal(html, wire) {
-    this.closeModal();
+  /** opts.sticky: backdrop clicks don't dismiss (results/shop must close through
+   *  their own buttons so the game state they own is cleaned up).
+   *  opts.onDismiss: run when the backdrop / ✕ dismisses the modal. */
+  modal(html, wire, opts = {}) {
+    if (this._modal) { this._modal.remove(); this._modal = null; }   // swap, without flashing the pad back in
     this.modalOpen = true;
-    this._modal = el(`<div class="df-modalback"><div class="df-modal">${html}</div></div>`);
+    if (this.g.syncTouch) this.g.syncTouch();            // the pad sits above dialogs — hide it
+    this._modal = el(`<div class="df-modalback"><div class="df-modal" role="dialog" aria-modal="true">${opts.sticky ? "" : `<button class="df-mclose" data-a="mclose" aria-label="Close">✕</button>`}${html}</div></div>`);
+    if (opts.sticky) this._modal.dataset.sticky = "1";
     this.root.appendChild(this._modal);
-    this._modal.addEventListener("pointerdown", (e) => { if (e.target === this._modal) this.closeModal(); });
+    this._onDismiss = opts.onDismiss || null;
+    const dismiss = () => { const cb = this._onDismiss; this.closeModal(); if (cb) cb(); };
+    if (!opts.sticky) {
+      this._modal.addEventListener("pointerdown", (e) => { if (e.target === this._modal) dismiss(); });
+      const x = this._modal.querySelector('[data-a="mclose"]');
+      if (x) x.onclick = dismiss;
+    }
     if (wire) wire(this._modal.querySelector(".df-modal"));
   }
-  closeModal() { if (this._modal) { this._modal.remove(); this._modal = null; } this.modalOpen = false; }
+  closeModal() {
+    const was = this.modalOpen;
+    if (this._modal) { this._modal.remove(); this._modal = null; }
+    this.modalOpen = false; this._onDismiss = null;
+    if (was && this.g.syncTouch) this.g.syncTouch();      // bring the phone pad back
+  }
 
   // ═══════════════════════════ ESCAPE ═══════════════════════════
   showEscape(esc_) {
@@ -418,8 +451,9 @@ export class Hud {
       <div class="df-topcenter"><span class="df-chip df-timer" data-a="timer">0.0s</span></div>
       <div class="df-topright">
         <span class="df-chip" data-a="floorN">Floor 1</span>
-        <button class="df-btn ghost" data-a="settings" title="Settings">⚙</button>
-        <button class="df-btn ghost" data-a="quit">✕</button>
+        <button class="df-btn ghost" data-a="pause" title="Pause (Esc)" aria-label="Pause">⏸</button>
+        <button class="df-btn ghost" data-a="settings" title="Settings" aria-label="Settings">⚙</button>
+        <button class="df-btn ghost" data-a="quit" aria-label="Quit run">✕</button>
       </div>
       <div class="df-foespanel" data-a="foespanel">
         <span class="df-foesicon">👹</span><span class="df-foeslabel">Enemies left</span><span class="df-foescount" data-a="foescount">0</span>
@@ -437,7 +471,20 @@ export class Hud {
     </div>`);
     this.root.appendChild(this.eWrap);
     this.eWrap.querySelector('[data-a="quit"]').onclick = () => { this.g.audio.sfx("ui"); this.g.menu.confirmQuitRun(); };
+    this.eWrap.querySelector('[data-a="pause"]').onclick = () => {
+      if (this.modalOpen || esc_.run.over || esc_._finished) return;
+      this.g.audio.sfx("ui"); this.g.menu.pauseOverlay(esc_);
+    };
     this.eWrap.querySelector('[data-a="settings"]').onclick = () => { this.g.audio.sfx("ui"); this.g.showSettings(); };
+    // tap / click a hotbar slot = press its number key (phones have no number row)
+    this.eWrap.querySelector('[data-a="abilities"]').addEventListener("pointerdown", (e) => {
+      const slot = e.target.closest && e.target.closest("[data-slot]");
+      if (!slot || this.modalOpen) return;
+      e.preventDefault(); e.stopPropagation();
+      const p = esc_.me && esc_.me();
+      const s = p && E.hotbar(p)[+slot.dataset.slot];
+      if (s && s.count !== 0) esc_._hotkey = s.act;
+    });
     this.mapCtx = this.eWrap.querySelector('[data-a="map"]').getContext("2d");
     this.explored = new Set();
     const obj = this.eWrap.querySelector('[data-a="obj"]');
@@ -466,20 +513,23 @@ export class Hud {
       this.eWrap.querySelector('[data-a="tname"]').innerHTML =
         `${K.boss ? "👑 " : ""}${esc(K.label || e.etype)}${K.boss ? " 👑" : ""}`;
     }
-    const maxHp = K.hp * (0.85 + 0.15 * ((d && d.difficulty) || 1));
+    // K.hp is already the per-enemy max (difficulty AND level baked in by newRun);
+    // re-applying the difficulty mul made the plate read e.g. "291 / 60" on levelled foes
+    const maxHp = Math.max(1, K.hp || e.hp || 1);
     const frac = Math.max(0, e.hp / maxHp);
     this.eWrap.querySelector('[data-a="thp"]').style.width = (frac * 100) + "%";
     this.eWrap.querySelector('[data-a="thptxt"]').textContent = Math.max(0, Math.round(e.hp)) + " / " + Math.round(maxHp);
   }
 
   damageFlash() {
-    if (!this.eWrap) return;
+    if (!this.eWrap || this.g.settings.flashes === false) return;   // Comfort → Hit flashes
     const v = this.eWrap.querySelector('[data-a="vig"]');
     v.classList.remove("hurt"); void v.offsetWidth; v.classList.add("hurt");
   }
 
   /** Brief camera-punch feel via a canvas transform (impact hits). */
   shake(amount) {
+    if (this.g.settings.shake === false) return;                     // Comfort → Screen shake
     const cv = this.g.renderer.domElement;
     this._shakeAmt = Math.min(1, (this._shakeAmt || 0) + (amount || 0.3));
     if (this._shaking) return;
@@ -498,8 +548,11 @@ export class Hud {
   updateEscape(esc_, p) {
     if (!this.eWrap) return;
     const q = (s) => this.eWrap.querySelector(s);
-    q('[data-a="hp"]').style.width = Math.max(0, p.hp) + "%";
-    q('[data-a="hptxt"]').textContent = Math.max(0, Math.round(p.hp)) + " HP";
+    // % of the player's REAL max (knight 120, rogue 90, + level/blessing/gear) —
+    // the bar used to treat raw hp as a percent and overflowed for tanky classes
+    const maxHp = Math.max(1, p.maxHp || E.PLAYER.hp);
+    q('[data-a="hp"]').style.width = Math.max(0, Math.min(100, (p.hp / maxHp) * 100)) + "%";
+    q('[data-a="hptxt"]').textContent = Math.max(0, Math.round(p.hp)) + " / " + Math.round(maxHp);
     q('[data-a="mana"]').style.width = Math.max(0, (p.mana / E.PLAYER.mana) * 100) + "%";
     // level + XP toward next
     const lvl = p.level || 1, maxed = lvl >= E.LEVELING.maxLevel;
@@ -543,7 +596,7 @@ export class Hud {
       ab.innerHTML = slots.map((s, i) => {
         const onCd = (s.cd || 0) > 0.05, cdFrac = s.max ? Math.max(0, (s.cd || 0) / s.max) : 0;
         const empty = s.count === 0;
-        return `<div class="df-hslot ${onCd ? "cd" : ""} ${empty ? "off" : ""}" title="${esc(s.label)} · ${s.key} or ${i + 1}">
+        return `<div class="df-hslot ${onCd ? "cd" : ""} ${empty ? "off" : ""}" data-slot="${i}" title="${esc(s.label)} · ${s.key} or ${i + 1}">
           <span class="hk">${i + 1}</span><span class="hic">${s.icon}</span>
           ${s.count != null ? `<span class="hct">${s.count}</span>` : ""}
           ${onCd ? `<span class="hcd" style="height:${(cdFrac * 100).toFixed(0)}%"></span><span class="hcdt">${s.cd.toFixed(1)}</span>` : ""}
@@ -649,6 +702,10 @@ export class Hud {
       wire();
       this._shopEsc = (e) => { if (e.code === "KeyE" || e.code === "Escape") leave(); };
       window.addEventListener("keydown", this._shopEsc);
+    }, {
+      // a backdrop/✕ close used to skip closeShop(): _shopOpen stayed true (shop
+      // never opened again) and the E/Esc listener leaked, closing later modals
+      onDismiss: () => { window.removeEventListener("keydown", this._shopEsc); esc_.closeShop(); },
     });
   }
 
@@ -668,7 +725,7 @@ export class Hud {
       m.querySelector('[data-a="again"]').onclick = () => { this.closeModal(); this.g.menu.replayRun(esc_); };
       m.querySelector('[data-a="done"]').onclick = () => { this.closeModal(); this.g.menu.afterRun(esc_); };
       this.g.menu.reportScore(esc_, res, m.querySelector('[data-a="lb"]'));
-    });
+    }, { sticky: true });   // a stray click must not strand the player on a finished run
   }
 }
 
@@ -701,14 +758,14 @@ function injectStyle() {
   .df-diff{background:rgba(16,20,34,.85);border:1px solid rgba(150,170,255,.28);color:#fff;border-radius:10px;padding:8px;font-weight:700;font-size:12px;pointer-events:auto}
   .df-grow{flex:1}
   .df-room{border-color:var(--acc);color:var(--acc);letter-spacing:2px}
-  .df-palette{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.25);border-radius:16px;padding:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw}
+  .df-palette{position:absolute;bottom:14px;left:0;right:0;margin:0 auto;width:fit-content;display:flex;gap:6px;background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.25);border-radius:16px;padding:8px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:96vw}
   .df-tool{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:1px solid transparent;border-radius:12px;padding:7px 9px;color:#cfd6f4;min-width:58px}
   .df-tool .ico{font-size:21px} .df-tool .lbl{font-size:10px;font-weight:700;letter-spacing:.4px;opacity:.8}
   .df-tool .df-key{position:absolute;top:2px;left:5px;font-size:9px;font-weight:800;opacity:.45;color:#9fb0e8;line-height:1}
   .df-tool:hover{border-color:rgba(150,170,255,.4)}
   .df-tool.on{background:rgba(90,110,220,.25);border-color:var(--acc);color:#fff}
   .df-tool.on .df-key{opacity:.85;color:var(--acc)}
-  .df-subopts{position:absolute;bottom:96px;left:50%;transform:translateX(-50%);display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:92vw}
+  .df-subopts{position:absolute;bottom:calc(var(--df-palh,74px) + 22px);left:0;right:0;margin:0 auto;width:fit-content;display:flex;gap:6px;pointer-events:auto;flex-wrap:wrap;justify-content:center;max-width:92vw}
   .df-sub{background:rgba(10,13,22,.88);border:1px solid rgba(150,170,255,.25);color:#cfd6f4;border-radius:10px;padding:6px 12px;font-size:12px;font-weight:700}
   .df-sub.on{border-color:var(--acc);color:var(--acc)}
   .df-sub .swatch{display:inline-block;width:22px;height:14px;border-radius:4px}
@@ -734,7 +791,7 @@ function injectStyle() {
   .df-validchip{position:absolute;top:60px;left:12px;pointer-events:auto;cursor:pointer;border-radius:10px;padding:7px 12px;font-size:12px;font-weight:800;border:1px solid}
   .df-validchip.good{background:rgba(20,60,40,.75);border-color:rgba(90,255,160,.5);color:#7dffb0}
   .df-validchip.bad{background:rgba(70,25,25,.8);border-color:rgba(255,110,110,.5);color:#ffa0a0}
-  .df-selpanel{position:absolute;bottom:104px;left:50%;transform:translateX(-50%);width:min(340px,92vw);background:rgba(10,13,22,.96);border:1px solid var(--acc);border-radius:14px;padding:13px 15px;pointer-events:auto;display:flex;flex-direction:column;gap:9px;box-shadow:0 0 22px rgba(90,110,220,.28),0 6px 20px rgba(0,0,0,.5)}
+  .df-selpanel{position:absolute;bottom:calc(var(--df-palh,74px) + 30px);left:50%;transform:translateX(-50%);width:min(340px,92vw);background:rgba(10,13,22,.96);border:1px solid var(--acc);border-radius:14px;padding:13px 15px;pointer-events:auto;display:flex;flex-direction:column;gap:9px;box-shadow:0 0 22px rgba(90,110,220,.28),0 6px 20px rgba(0,0,0,.5)}
   .df-selpanel::after{content:"";position:absolute;bottom:-8px;left:50%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--acc);border-bottom:0}
   .df-selhead{font-weight:800;font-size:15px} .dim{opacity:.55;font-weight:600;font-size:12px}
   .df-selrow{display:flex;gap:8px} .df-selrow .df-btn{flex:1}
@@ -752,7 +809,12 @@ function injectStyle() {
   .df-shoptog.on{border-color:var(--acc);color:var(--acc);background:rgba(90,110,220,.2)}
   /* modal */
   .df-modalback{position:absolute;inset:0;background:rgba(3,5,10,.6);display:flex;align-items:center;justify-content:center;pointer-events:auto;z-index:70}
-  .df-modal{background:rgba(12,15,26,.97);border:1px solid rgba(150,170,255,.35);border-radius:18px;padding:22px 26px;min-width:330px;max-width:520px;max-height:80vh;overflow:auto}
+  .df-modal{position:relative;background:linear-gradient(180deg,rgba(20,22,38,.97),rgba(10,12,22,.97));border:1px solid rgba(150,170,255,.35);border-radius:18px;padding:22px 26px;min-width:min(330px,92vw);max-width:min(560px,94vw);max-height:86vh;max-height:86dvh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06);animation:dfPop .16s ease-out}
+  @keyframes dfPop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .df-mclose{position:sticky;float:right;top:-8px;margin:-10px -12px 0 8px;width:34px;height:34px;border-radius:50%;border:1px solid rgba(150,170,255,.3);background:rgba(20,24,40,.9);color:#cfd6f4;font-size:15px;line-height:1;z-index:2}
+  .df-mclose:hover,.df-mclose:focus-visible{border-color:var(--acc);color:#fff;outline:none}
+  .df-vwarn{color:#ffd27a;font-weight:600;margin:6px 0}
+  .df-modal::-webkit-scrollbar{width:8px}.df-modal::-webkit-scrollbar-thumb{background:rgba(150,170,255,.28);border-radius:8px}.df-modal::-webkit-scrollbar-track{background:transparent}
   .df-modal h3{margin:0 0 14px;font-size:19px;letter-spacing:.5px}
   .df-vgood{color:#7dffb0;font-weight:700;line-height:1.6;margin-bottom:12px}
   .df-vbad{color:#ffa0a0;font-weight:600;margin:6px 0}
@@ -793,7 +855,7 @@ function injectStyle() {
   .df-prompt b{color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:1px 7px;margin-right:6px}
   .df-prompt.need{border-color:#ff5566;color:#ffb0b8}
   .df-abilities{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:7px;align-items:flex-end}
-  .df-hslot{position:relative;width:52px;height:52px;background:rgba(8,10,18,.85);border:1.5px solid rgba(150,170,255,.32);border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .df-hslot{pointer-events:auto;cursor:pointer;touch-action:none;position:relative;width:52px;height:52px;background:rgba(8,10,18,.85);border:1.5px solid rgba(150,170,255,.32);border-radius:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
   .df-hslot .hic{font-size:24px;line-height:1}
   .df-hslot .hk{position:absolute;top:2px;left:5px;font-size:10px;font-weight:800;color:#9fb0e8;opacity:.85;z-index:3}
   .df-hslot .hct{position:absolute;bottom:2px;right:5px;font-size:13px;font-weight:900;color:#fff;text-shadow:0 1px 2px #000;z-index:3}
@@ -822,6 +884,9 @@ function injectStyle() {
   .df-setrow .df-toggle.on{background:var(--acc)}
   .df-setrow .df-toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s}
   .df-setrow .df-toggle.on::after{left:24px}
+  .df-setrow .df-toggle{flex:none}
+  .df-setrow .df-toggle:focus-visible,.df-setrow input:focus-visible,.df-setrow select:focus-visible,.df-modal button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
+  .df-sethead{margin:14px 0 2px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f9ac4;font-weight:800;border-bottom:1px solid rgba(150,170,255,.14);padding-bottom:4px}
   .df-fps{position:absolute;bottom:8px;right:10px;font:700 13px monospace;color:#7dffb0;background:rgba(8,10,16,.7);padding:4px 9px;border-radius:8px;z-index:50;pointer-events:none}
   .df-dbg{position:absolute;top:10px;left:10px;font:600 12px/1.55 ui-monospace,Consolas,monospace;color:#8effc0;background:rgba(6,10,18,.82);border:1px solid rgba(120,220,180,.32);border-radius:8px;padding:7px 11px;z-index:60;pointer-events:none;white-space:pre;text-align:left}
   .df-shop{display:flex;flex-direction:column;gap:8px;margin:6px 0 14px;max-height:52vh;overflow:auto}
@@ -831,6 +896,34 @@ function injectStyle() {
   .df-shopinfo b{font-size:14px}
   .df-shopdesc{font-size:11.5px;opacity:.7}
   .df-shoprow .df-btn{min-width:78px;font-weight:800}
+  /* phone pad up (game.syncTouch sets html.df-pad): the shared stick owns the
+     bottom-left and its buttons the bottom-right, so vitals go top-left and the
+     hotbar sits between them (landscape) or above them (portrait) */
+  html.df-pad .df-vitals{bottom:auto;top:58px;left:10px;width:min(210px,46vw);gap:4px}
+  html.df-pad .df-abilities{gap:5px}
+  html.df-pad .df-hslot{width:44px;height:44px}
+  html.df-pad .df-hslot .hic{font-size:20px}
+  html.df-pad .df-combo{min-width:0}
+  @media (orientation:portrait){ html.df-pad .df-abilities{bottom:206px} }
+  @media (orientation:landscape){ html.df-pad .df-abilities{bottom:10px} }
+  /* narrow (phone portrait): the centred timer collided with the Floor chip + buttons — tuck it under the minimap */
+  /* builder with the pad: mouse/keyboard hint line is meaningless on a phone; the
+     tool palette steps clear of the stick (left) and ROT/DEL (right) corners */
+  html.df-pad .df-hint{display:none}
+  html.df-pad .df-subopts, html.df-pad .df-subopts.thumbs{max-width:calc(100vw - 136px)}   /* clear of the floor stack */
+  @media (orientation:landscape){ html.df-pad .df-palette{max-width:calc(100vw - 330px)} }
+  @media (orientation:portrait){ html.df-pad .df-palette{bottom:156px}
+    html.df-pad .df-subopts{bottom:calc(var(--df-palh,74px) + 178px)} html.df-pad .df-subopts.thumbs{max-height:38vh}
+    html.df-pad .df-selpanel{bottom:calc(var(--df-palh,74px) + 186px)} }
+  /* builder top bar is ~940px of controls: below that, Validate / Save / Share / Test
+     were cut off with no way to reach them — make the bar swipe-scroll instead */
+  @media (max-width:980px){ .df-topbar{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
+    .df-topbar::-webkit-scrollbar{display:none} .df-topbar>*{flex-shrink:0} }
+  @media (max-height:430px){ html.df-pad .df-minimap{width:92px;height:92px}
+    /* short landscape phone: the texture/object picker took ~60% of the screen */
+    .df-subopts.thumbs{max-height:34vh;padding:6px}
+    .df-texsw{width:50px} .df-texsw .df-thumbimg{width:40px;height:40px} }
+  @media (max-width:600px){ .df-topcenter{top:194px;left:auto;right:12px;transform:none} }
   @media (max-width:820px){ .df-tool .lbl{display:none} .df-tool{min-width:44px} .df-name{width:130px} .df-minimap{width:120px;height:120px} .df-foeslabel{display:none} }
   `;
   const st = document.createElement("style");

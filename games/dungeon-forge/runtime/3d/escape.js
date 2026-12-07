@@ -9,9 +9,11 @@
 import * as THREE from "three";
 
 const V = new URL(import.meta.url).search;
+const TORCH_SLOTS = 8;                 // nearest light sources lit per frame (fixed count — no shader recompiles)
+const _kwp = new THREE.Vector3();
 const D = await import("../sim/dungeon.js" + V);
 const E = await import("../sim/escape_sim.js" + V);
-const { makeInstanced, Assets, charClips, makeTorch, makeWallTorch, makeCellSurfaces, makeNpc, findArmBones, relaxArms, makeDoor, makeSpikes, decorMesh, makeChest } = await import("./assets.js" + V);
+const { makeInstanced, Assets, charClips, makeTorch, makeWallTorch, makeCellSurfaces, makeNpc, findArmBones, relaxArms, makeDoor, makeSpikes, decorMesh, makeChest, makeBlobShadow, applyMasonry } = await import("./assets.js" + V);
 const { EnemyPool } = await import("./enemies.js" + V);
 
 const FLOOR_H = 4.4;
@@ -68,6 +70,16 @@ export class Escape {
     this.session = opts.session || null;
     this.returnTo = opts.returnTo || "menu"; // builder test-play returns to builder
     this.fp = false;
+    // per-RUN state must start clean: these used to survive into the next run, so
+    // after one finished run `_finished` stayed true and the second escape never
+    // showed its results (black screen, timer frozen) and Esc-pause stopped working
+    this._finished = false;
+    this.lockedId = null; this.target = null;
+    this._shopOpen = false; this._shopNpc = null;
+    this._melee = false; this._special = false; this._specialOnce = false; this._frost = false;
+    this._touchDrag = null; this._meleeTapUntil = 0;
+    this._chain = false; this._hotkey = null; this._jumpReq = false; this._rmbDrag = null;
+    this.wallSets = []; this.landingRings = [];
 
     const players = opts.players || [{ id: "me", name: opts.playerName || "Adventurer", skin: opts.skin || 0 }];
     this.myId = opts.myId || players[0].id;
@@ -90,6 +102,21 @@ export class Escape {
     this.lavaMats = []; this.waterMats = []; this.lavaSpots = [];
     this.target = null;           // soft-locked enemy
     for (let f = 0; f < dungeon.floors.length; f++) this.floorGroups.push(this._buildFloor(f));
+    // FIXED torch-light slots: the nearest light sources borrow these each tick.
+    // (Toggling per-torch lights on/off changed the scene's light count as the
+    // player walked, and every change recompiled every lit shader = stutter.)
+    this.lightSlots = [];
+    for (let k = 0; k < TORCH_SLOTS; k++) {
+      const l = new THREE.PointLight(0xffffff, 0, 16, 1.4);
+      l.userData.L = null; this.lightSlots.push(l); this.root.add(l);
+    }
+    this._lightT = 0;
+    // the hero carries a soft personal light: characters stay readable between
+    // torch pools and the floor around them gains depth (always present -> the
+    // light count never changes)
+    const scifiL = dungeon.theme === "scifi";
+    this.lantern = new THREE.PointLight(scifiL ? 0xa8ecff : 0xffc48a, scifiL ? 3.0 : 3.4, 8.5, 1.8);
+    this.root.add(this.lantern);
 
     // target highlight ring (one shared mesh, repositioned under the lock)
     this.targetRing = new THREE.Mesh(
@@ -115,6 +142,7 @@ export class Escape {
     this.g.hud.showEscape(this);
     if (this.session) this.session.bindEscape(this);
     this._syncFloorVis(true);
+    if (this.g.achT) this.g.achT.runStart(this);
     this.ready = true;   // now safe for update() to run the sim + read input
     this.g.audit("escape.enter seed=" + this.run.runSeed);
   }
@@ -170,7 +198,7 @@ export class Escape {
     for (const type of Object.keys(styleBatches)) {
       const list = styleBatches[type];
       const inst = makeInstanced(this.kit.wall.scene, list.length * 2);
-      if (WTINT[type]) inst.group.traverse((o) => { if (o.isInstancedMesh) { o.material = o.material.clone(); o.material.color = new THREE.Color(WTINT[type]); } });
+      if (WTINT[type]) inst.group.traverse((o) => { if (o.isInstancedMesh) { o.material = applyMasonry(o.material.clone(), this.d.theme); o.material.color = new THREE.Color(WTINT[type]); } });
       list.forEach((w, i) => {
         const mid = D.edgeMid(w.x, w.z, w.s);
         for (let k = 0; k < 2; k++) {
@@ -301,9 +329,8 @@ export class Escape {
         const bound = D.objsAt(this.d, f, o.x, o.z).some((c) => c.kind === "chest" || c.kind === "enemy");
         if (!bound) {
           const k = add(this.items.key, null, 1.0);
-          if (k) k.position.y = 0.85;
-          const gl = new THREE.PointLight(0xffd769, 5, 6); gl.position.y = 1.2; grp.add(gl);
-          grp.userData.spinKey = true;
+          if (k) { k.position.y = 0.85; this.g.lightActor(k, 1.0); }
+          grp.userData.spinKey = true;          // glow comes from an fx light slot (see update)
           this.itemMeshes.set(o.id, grp);
         } else return null;
         break;
@@ -367,10 +394,8 @@ export class Escape {
       }
       case "torch": {
         grp.add(makeTorch(this.d.theme));
-        const l = new THREE.PointLight(this.g.look.torch, this.g.look.torchI * 0.35, 18, 1.35);
-        l.position.y = 2.7; grp.add(l);
-        this.lightPool.push({ light: l, base: this.g.look.torchI * 0.35, grp, f });
-        this.g.fx.attachFlame(grp, this.d.theme, 2.45);
+        this._poolLight(grp, f, this.g.look.torch, this.g.look.torchI * 0.35, 18, 1.35, 2.9);
+        this.g.fx.attachFlame(grp, this.d.theme, 2.95);
         break;
       }
       case "light": {
@@ -378,8 +403,7 @@ export class Escape {
         const col = new THREE.Color(o.color || (this.d.theme === "scifi" ? "#37e0ff" : "#ff9a3c"));
         const orb = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.1 }));
         orb.position.y = 3.1; grp.add(orb);
-        const l = new THREE.PointLight(col, 4.5, 15, 1.5); l.position.y = 3.0; grp.add(l);
-        this.lightPool.push({ light: l, base: 4.5, grp, f });
+        this._poolLight(grp, f, col, 4.5, 15, 1.5, 3.0);
         break;
       }
       case "decor": {
@@ -392,16 +416,14 @@ export class Escape {
             const wt = makeWallTorch(this.d.theme); wt.position.y = 2.3;
             if (side >= 0) { const dir = D.DIRS[side]; wt.position.x = dir.dx * (CELL * 0.44); wt.position.z = dir.dz * (CELL * 0.44); wt.rotation.y = Math.atan2(-dir.dx, -dir.dz); }
             grp.add(wt); this.g.fx.attachFlame(grp, this.d.theme, 2.75);
-          } else if (o.dtype === "torch") { grp.add(makeTorch(this.d.theme)); this.g.fx.attachFlame(grp, this.d.theme, 2.45); }
+          } else if (o.dtype === "torch") { grp.add(makeTorch(this.d.theme)); this.g.fx.attachFlame(grp, this.d.theme, 2.95); }
           else {
             const m2 = add(this.props[o.dtype], null, D.DECOR_FOOT[o.dtype] || 1.4);
             if (m2) m2.userData.decorId = o.id;
             else { const col = new THREE.Color(this.d.theme === "scifi" ? 0x37e0ff : 0xffd08a); const orb = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.1 })); orb.position.y = 2.2; grp.add(orb); }
           }
           const warm = this.d.theme === "scifi" ? 0x37e0ff : this.g.look.torch;
-          const l = new THREE.PointLight(warm, this.g.look.torchI * 0.32, 16, 1.4);
-          l.position.y = o.dtype === "candles" ? 1.2 : 2.6; grp.add(l);
-          this.lightPool.push({ light: l, base: this.g.look.torchI * 0.32, grp, f });
+          this._poolLight(grp, f, warm, this.g.look.torchI * 0.32, 16, 1.4, o.dtype === "candles" ? 1.2 : 2.6);
           break;
         }
         // procedural for the broken-texture GLBs (barrel/bookshelf), else the GLB
@@ -413,15 +435,14 @@ export class Escape {
         const T = D.NPC_TYPES[o.ntype] || D.NPC_TYPES.merchant;
         grp.add(makeNpc(o.ntype, this.d.theme));
         grp.add(this._sprite(T.icon, 0.8, 3.2));
-        const l = new THREE.PointLight(T.tint || 0xffd769, this.g.look.torchI * 0.3, 12, 1.4);
-        l.position.y = 2.7; grp.add(l);
-        this.lightPool.push({ light: l, base: this.g.look.torchI * 0.3, grp, f });
+        this._poolLight(grp, f, T.tint || 0xffd769, this.g.look.torchI * 0.3, 12, 1.4, 2.7);
         grp.userData.merchant = true;
         break;
       }
       case "spawn": {
-        const ring = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.4, 28).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial({ color: 0x59ff9c, transparent: true, opacity: 0.25 }));
+        // spawn marker: a thin, soft rune circle (was a thick opaque-looking green band)
+        const ring = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.36, 40).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ color: 0x59ff9c, transparent: true, opacity: 0.32, depthWrite: false, blending: THREE.AdditiveBlending }));
         ring.position.y = 0.05; grp.add(ring);
         break;
       }
@@ -440,6 +461,11 @@ export class Escape {
       default: return null;
     }
     return grp;
+  }
+
+  /** Register a light SOURCE (no PointLight of its own) — see lightSlots. */
+  _poolLight(grp, f, color, base, dist, decay, y) {
+    this.lightPool.push({ grp, f, color: new THREE.Color(color), base, dist, decay, y, wp: new THREE.Vector3() });
   }
 
   _sprite(ch, scale, y) {
@@ -464,7 +490,9 @@ export class Escape {
     const bb = new THREE.Box3().setFromObject(obj);
     if (isFinite(bb.min.y)) obj.position.y -= Math.max(-2, Math.min(2, bb.min.y));
     const grp = new THREE.Group();
+    this.g.lightActor(obj, 0.9);
     grp.add(obj);
+    grp.add(makeBlobShadow(0.62, 0.55));
 
     // find rig attachment bones once (hand for weapons, spine/head for armor)
     const bones = { hand: null, handL: null, spine: null, head: null, shoulderL: null, shoulderR: null };
@@ -794,8 +822,16 @@ export class Escape {
     const el = this.g.renderer.domElement;
     const on = (t, fn, tgt) => { (tgt || el).addEventListener(t, fn); this._listeners.push([t, fn, tgt || el]); };
     this.keys = {};
+    el.style.touchAction = "none";     // else the browser pans/zooms and cancels the camera drag
     on("pointerdown", (e) => {
       if (this.g.hud.modalOpen) return;
+      // PHONE: a real finger on the view (the pad's own buttons send synthetic
+      // pointerType "mouse" events) drags the camera like RMB; a quick tap
+      // swings once. Without this a phone had no way to turn the camera.
+      if (e.pointerType === "touch") {
+        if (!this._touchDrag) this._touchDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now() };
+        return;
+      }
       // FIRST-PERSON keeps FPS-style pointer-lock mouse-look; THIRD-PERSON (the
       // default chase cam) uses RMB-drag to orbit — no lock, cursor stays free.
       if (this.fp) { if (document.pointerLockElement !== el) { el.requestPointerLock(); return; } }
@@ -803,7 +839,16 @@ export class Escape {
       if (e.button === 2 && !this.fp) { this._rmbDrag = { x: e.clientX, y: e.clientY, moved: false }; e.preventDefault(); }
       else if (e.button === 2) this._special = true;   // fp: RMB = special
     });
+    const touchEnd = (e, cancelled) => {
+      const d = this._touchDrag;
+      if (!d || d.id !== e.pointerId) return false;
+      this._touchDrag = null;
+      if (!cancelled && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 12 && performance.now() - d.t < 350) this._meleeTapUntil = performance.now() + 160;   // held briefly so a tap during the swing cooldown still lands
+      return true;
+    };
+    on("pointercancel", (e) => { touchEnd(e, true); });
     on("pointerup", (e) => {
+      if (touchEnd(e, false)) return;
       if (e.button === 0) this._melee = false;
       if (e.button === 2) {
         if (this._rmbDrag) { if (!this._rmbDrag.moved) this._specialOnce = true; this._rmbDrag = null; } // a quick RMB tap still fires the special
@@ -812,6 +857,15 @@ export class Escape {
     });
     on("pointermove", (e) => {
       const s = this.g.settings || { sens: 1, invertY: false };
+      const td = this._touchDrag;
+      if (td && e.pointerType === "touch") {
+        if (td.id !== e.pointerId) return;
+        const dx = e.clientX - td.x, dy = e.clientY - td.y;
+        td.x = e.clientX; td.y = e.clientY;
+        this.camYaw -= dx * 0.008 * s.sens;
+        this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + dy * 0.006 * s.sens * (s.invertY ? -1 : 1)));
+        return;
+      }
       if (this._rmbDrag) {                          // RMB-drag orbits the chase cam
         const dx = e.clientX - this._rmbDrag.x, dy = e.clientY - this._rmbDrag.y;
         this._rmbDrag.x = e.clientX; this._rmbDrag.y = e.clientY;
@@ -835,6 +889,7 @@ export class Escape {
     on("contextmenu", (e) => e.preventDefault(), el);
     on("keydown", (e) => {
       if (e.target && /input|textarea|select/i.test(e.target.tagName)) return;
+      if (this.g.hud.modalOpen || e._dfHandled) return;   // menus own the keyboard while open (E in the shop no longer also "interacts")
       this.keys[e.code] = true;
       const p = this.me();
       if (e.code === "KeyE" && p) {
@@ -871,10 +926,58 @@ export class Escape {
       }
     }, window);
     on("keyup", (e) => { this.keys[e.code] = false; if (e.code === "KeyF") this._special = false; if (e.code === "KeyR") this._frost = false; }, window);
+    // alt-tab / focus loss swallows the keyup → the player kept running and
+    // attacking with nothing held. Drop every held input when the window blurs.
+    const release = () => { this.keys = {}; this._melee = false; this._special = false; this._frost = false; this._rmbDrag = null; this._touchDrag = null; };
+    on("blur", release, window);
+    on("visibilitychange", () => { if (document.hidden) release(); }, document);
   }
   _unbindInput() {
     for (const [t, fn, tgt] of this._listeners) tgt.removeEventListener(t, fn);
     this._listeners = [];
+  }
+
+  /** Standard-layout gamepad (there was no gamepad support at all).
+   *  Left stick move · right stick camera · A jump · X / RT attack · Y / LT special
+   *  · B interact · RB frost · LB target lock · d-pad ↑ potion ↓ mana ← chain
+   *  · L3 sprint · Start pause. Edge actions replay the keyboard path (synthetic
+   *  keydown) so E-merchant, Tab-cycle and Esc-pause logic stay in one place;
+   *  held actions feed the same flags the mouse does. */
+  _pollPad(dt) {
+    const pads = navigator.getGamepads ? navigator.getGamepads() : null;
+    let gp = null;
+    if (pads) for (const q of pads) if (q && q.connected && q.mapping === "standard") { gp = q; break; }
+    const prev = this._padPrev || (this._padPrev = []);
+    if (!gp) { if (this._pad) { this._pad = null; this._melee = this._special = this._frost = false; } return; }
+    const btn = (i) => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5));
+    const edge = (i) => btn(i) && !prev[i];
+    const key = (code) => { for (const t of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(t, { code, key: code, bubbles: true })); };
+    const dz = (v) => (Math.abs(v) < 0.2 ? 0 : (v - Math.sign(v) * 0.2) / 0.8);
+    const modal = this.g.hud.modalOpen;
+    if (edge(9) || (modal && edge(1))) {                          // Start: pause / resume · B backs out of a dialog
+      if (modal) key("Escape");
+      else if (!this.run.over && !this._finished) { document.exitPointerLock && document.exitPointerLock(); this.g.menu.pauseOverlay(this); }
+    }
+    const pad = this._pad = { mx: 0, mz: 0, sprint: false };
+    if (!modal && !this.run.over && !this._finished) {
+      pad.mx = dz(gp.axes[0] || 0); pad.mz = -dz(gp.axes[1] || 0); pad.sprint = btn(10);
+      const s = this.g.settings || { sens: 1, invertY: false };
+      this.camYaw -= dz(gp.axes[2] || 0) * 2.6 * dt * s.sens;
+      this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + dz(gp.axes[3] || 0) * 1.8 * dt * s.sens * (s.invertY ? -1 : 1)));
+      if (edge(0)) this._jumpReq = true;
+      if (edge(1)) key("KeyE");
+      if (edge(4)) key("Tab");
+      if (edge(12)) key("KeyQ");
+      if (edge(13)) key("KeyX");
+      if (edge(14)) key("KeyC");
+      // held: only drive a flag while the pad owns it, so mouse buttons still work
+      const atk = btn(2) || btn(7), spc = btn(3) || btn(6), frost = btn(5);
+      if (atk || prev.atk) this._melee = atk;
+      if (spc || prev.spc) this._special = spc;
+      if (frost || prev.frost) this._frost = frost;
+      prev.atk = atk; prev.spc = spc; prev.frost = frost;
+    }
+    for (let i = 0; i < gp.buttons.length; i++) prev[i] = btn(i);
   }
 
   _gatherInput() {
@@ -886,14 +989,17 @@ export class Escape {
     if (this.keys["KeyS"] || this.keys["ArrowDown"]) fz -= 1;
     if (this.keys["KeyA"] || this.keys["ArrowLeft"]) fx -= 1;
     if (this.keys["KeyD"] || this.keys["ArrowRight"]) fx += 1;
+    if (this._pad) { fx += this._pad.mx; fz += this._pad.mz; }
+    const fl = Math.hypot(fx, fz); if (fl > 1) { fx /= fl; fz /= fl; }
     const yaw = this.camYaw;
     p.input.mx = Math.sin(yaw) * fz - Math.cos(yaw) * fx; // fx strafe = camera screen-right (was inverted)
     p.input.mz = Math.cos(yaw) * fz + Math.sin(yaw) * fx;
-    p.input.sprint = !!(this.keys["ShiftLeft"] || this.keys["ShiftRight"]);
+    p.input.sprint = !!(this.keys["ShiftLeft"] || this.keys["ShiftRight"] || (this._pad && this._pad.sprint));
     p.input.yaw = yaw;                    // face where the camera looks
     // aim assist / auto-target when an offensive action is triggered this frame
     const hotOff = this._hotkey && (this._hotkey === "melee" || this._hotkey === "special" || this._hotkey === "frost" || this._hotkey === "chain");
-    const attacking = this._melee || this._special || this._frost || this._chain || hotOff;
+    const tapMelee = performance.now() < (this._meleeTapUntil || 0);
+    const attacking = this._melee || tapMelee || this._special || this._frost || this._chain || hotOff;
     if (this.target && attacking) {
       const ty = Math.atan2(this.target.x - p.x, this.target.z - p.z);
       if (this.lockedId) {
@@ -908,7 +1014,7 @@ export class Escape {
         if (Math.abs(d) < 0.55) p.input.yaw = ty;
       }
     }
-    p.input.melee = !!this._melee;
+    p.input.melee = !!this._melee || tapMelee;
     p.input.special = !!this._special || this._specialOnce; this._specialOnce = false; // RMB-tap one-shot
     p.input.frost = !!this._frost;
     p.input.chain = !!this._chain; this._chain = false; // consume the edge-trigger
@@ -958,6 +1064,7 @@ export class Escape {
   _handleEvents(evs, fromNet) {
     const g = this.g;
     for (const ev of evs) {
+      if (g.achT) g.achT.onEvent(ev, this);
       switch (ev.type) {
         case "door": {
           this._setDoorVisual(ev.id, ev.open);
@@ -972,6 +1079,7 @@ export class Escape {
           break;
         }
         case "denied": g.audio.sfx("error"); g.hud.toast("Locked. Find a key 🗝️", "warn"); break;
+        case "doorBlocked": if (ev.by === this.myId) { g.audio.sfx("error"); g.hud.toast("Something is standing in the doorway", "warn"); } break;
         case "exitSealed":
           if (ev.id === this.myId) { g.audio.sfx("error"); g.hud.toast(`🌀 The portal is sealed — ${ev.left} ${ev.left === 1 ? "enemy" : "enemies"} still alive`, "warn"); }
           break;
@@ -1225,7 +1333,6 @@ export class Escape {
     Assets.normalizeFoot(k, 1.0);
     k.position.y = 0.85;
     grp.add(k);
-    const gl = new THREE.PointLight(0xffd769, 5, 6); gl.position.y = 1.2; grp.add(gl);
     grp.userData = { spinKey: true };
     this.root.add(grp);
     this.itemMeshes.set("drop:" + ev.key, grp);
@@ -1253,6 +1360,14 @@ export class Escape {
   // ── frame ──────────────────────────────────────────────────────────────────
   update(dt) {
     if (!this.run || !this.ready) return;
+    // host migration: the lowest peer id sims enemies; if the host leaves, the
+    // next-lowest takes over instead of every guest's enemies freezing in place
+    if (this.session) this.simEnemies = this.session.isHost();
+    this._pollPad(dt);                    // before the pause gate: Start/B must work in the pause menu
+    // SOLO pause is a real pause: any open modal (pause menu, settings, shop)
+    // freezes the sim + the run clock. It used to keep ticking, so enemies beat
+    // on a player who was reading the settings screen. Co-op keeps running.
+    if (!this.session && this.g.hud.modalOpen && !this.run.over) return;
     this._gatherInput();
     E.tick(this.run, dt, { simEnemies: this.simEnemies, localIds: this.localIds });
     this._handleEvents(E.drainEvents(this.run));
@@ -1499,21 +1614,37 @@ export class Escape {
         this.g.hud.setTarget(null);
       }
     } else { this.targetRing.visible = false; this.g.hud.setTarget(null); }
-    for (const [, m] of this.itemMeshes) if (m.userData.spinKey && m.visible) m.children.forEach((c) => { if (!c.isPointLight) c.rotation.y = t * 1.8; });
+    const meK = this.me();
+    for (const [, m] of this.itemMeshes) {
+      if (!m.userData.spinKey || !m.visible || (m.parent && !m.parent.visible)) continue;
+      m.children.forEach((c) => { if (!c.isPointLight) c.rotation.y = t * 1.8; });
+      if (meK) {
+        m.getWorldPosition(_kwp);
+        if ((_kwp.x - meK.x) ** 2 + (_kwp.z - meK.z) ** 2 < 900) { _kwp.y += 1.2; this.g.fx.lightReq(_kwp, 0xffd769, 5, 6); }
+      }
+    }
     for (const [, m] of this.objMeshes) if (m.userData.portal) m.userData.portal.rotation.z = t;
     // big-map perf: only the ~10 nearest lights burn fragments; the rest sleep
     this._lightT = (this._lightT || 0) - dt;
     const meL = this.me();
     if (meL && this._lightT <= 0) {
       this._lightT = 0.25;
-      const wp = new THREE.Vector3();
       const scored = this.lightPool.map((L) => {
-        L.grp.getWorldPosition(wp);
-        return { L, d2: (wp.x - meL.x) ** 2 + (wp.z - meL.z) ** 2 + (L.f !== meL.f ? 1e6 : 0) };
-      }).sort((a, b) => a.d2 - b.d2);
-      scored.forEach((s, i) => { s.L.light.visible = i < 10 && s.d2 < 3600; });
+        L.grp.getWorldPosition(L.wp); L.wp.y += L.y;
+        return { L, d2: (L.wp.x - meL.x) ** 2 + (L.wp.z - meL.z) ** 2 + (L.f !== meL.f ? 1e6 : 0) };
+      }).filter((s) => s.d2 < 3600).sort((a, b) => a.d2 - b.d2);
+      this.lightSlots.forEach((sl, i) => {
+        const L = scored[i] ? scored[i].L : null;
+        sl.userData.L = L;
+        if (L) { sl.position.copy(L.wp); sl.color.copy(L.color); sl.distance = L.dist; sl.decay = L.decay; }
+      });
     }
-    for (const L of this.lightPool) if (L.light.visible) L.light.intensity = L.base * (1 + Math.sin(t * 8.5 + L.grp.position.x * 2.1) * 0.14);
+    for (const sl of this.lightSlots) {
+      const L = sl.userData.L;
+      sl.intensity = L ? L.base * (1 + Math.sin(t * 8.5 + L.grp.position.x * 2.1) * 0.14) : 0;
+    }
+    const myA = this.actors && this.actors.get(this.myId);
+    if (myA && this.lantern) { this.lantern.position.copy(myA.grp.position); this.lantern.position.y += 2.6; }
 
     // camera
     const p = this.me();
@@ -1588,6 +1719,15 @@ export class Escape {
     if (ev.type === "escape") { const p = st.players.find((x) => x.id === ev.by || x.id === ev.id); if (p) p.escaped = true; }
   }
 
+  /** A teammate left the session: drop their player + actor from this run. */
+  removeRunPlayer(id) {
+    if (!this.run || id === this.myId) return;
+    const a = this.actors.get(id);
+    if (a) { if (a.grp.parent) a.grp.parent.remove(a.grp); this.actors.delete(id); }
+    E.removePlayer(this.run, id);
+    this._handleEvents(E.drainEvents(this.run), true);   // may emit runOver → results
+  }
+
   // enemy state from host (guest side)
   netEnemies(list) {
     for (const row of list) {
@@ -1596,7 +1736,11 @@ export class Escape {
       if (!e) continue;
       e.x = x; e.z = z; e.yaw = yaw; e.hp = hp; e.f = f;
       e.state = state === 1 ? "chase" : "patrol";
-      if (!alive && e.alive) { e.alive = false; if (e.key) { e.droppedKey = e.key; e.key = null; } this.enemies.onDeath({ id: e.id, x: e.x, z: e.z, f: e.f, key: e.droppedKey }); }
+      if (!alive && e.alive) {
+        e.alive = false; if (e.key) { e.droppedKey = e.key; e.key = null; }
+        this.enemies.onDeath({ id: e.id, x: e.x, z: e.z, f: e.f, key: e.droppedKey });
+        if (e.droppedKey && !this.itemMeshes.has("drop:" + e.droppedKey) && !this.run.takenItems.has(e.droppedKey)) this._spawnDroppedKey({ x: e.x, z: e.z, f: e.f, key: e.droppedKey });
+      }
       e.moving = true;
     }
   }

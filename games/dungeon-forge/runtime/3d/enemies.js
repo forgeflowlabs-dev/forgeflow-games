@@ -8,7 +8,7 @@ import * as THREE from "three";
 
 const V = new URL(import.meta.url).search;
 const D = await import("../sim/dungeon.js" + V);
-const { Assets, creatureClips, makeCreature, findArmBones, relaxArms } = await import("./assets.js" + V);
+const { Assets, creatureClips, makeCreature, findArmBones, relaxArms, makeBlobShadow } = await import("./assets.js" + V);
 
 const FLOOR_H = 4.4;
 const _eSwing = new THREE.Vector3(); // scratch: enemy right-vector for gait arm-swing
@@ -49,6 +49,7 @@ export class EnemyPool {
     const h = K.boss ? 2.7 : (H[e.etype] || 1.75);
     const made = makeCreature(this.g.assets, tpl, h, THREE);
     const obj = made.obj;
+    this.g.lightActor(obj, 0.7);
     grp.add(obj);
 
     let mixer = made.mixer, actions = {};
@@ -76,6 +77,8 @@ export class EnemyPool {
       new THREE.MeshBasicMaterial({ color: 0xdfe4ee, transparent: true, opacity: 0.5, side: THREE.DoubleSide, depthWrite: false }));
     threat.rotation.x = -Math.PI / 2; threat.position.y = 0.05; threat.renderOrder = 2;
     grp.add(threat);
+    // soft contact shadow (sized to the creature; flyers get a fainter, wider one)
+    grp.add(makeBlobShadow(Math.max(0.45, Math.min(1.5, h * 0.33)), hover ? 0.3 : 0.5));
 
     this.root.add(grp);
     const view = { e, grp, obj, mixer, actions, cur: null, oneshotT: 0, hover, bar, threat, dead: false, fade: 1 };

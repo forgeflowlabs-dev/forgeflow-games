@@ -7,6 +7,7 @@
 import * as THREE from "three";
 
 const MAX = 900;
+const FX_LIGHT_SLOTS = 4;
 
 export class Fx {
   constructor(game) {
@@ -40,6 +41,33 @@ export class Fx {
     this.points = new THREE.Points(geo, mat);
     this.points.frustumCulled = false;
     this.points.renderOrder = 9;
+
+    // FIXED effect-light slots. Spell bolts, impact flashes, poison glows and key
+    // pickups used to add/remove their own PointLights; three.js rebuilds every
+    // lit shader whenever the scene's light COUNT changes, so combat hitched on
+    // casts and hits (one cast measured +5 shader programs). Effects now REQUEST
+    // light each frame (lightReq) and the brightest few are written into these
+    // always-present slots — the light count never changes.
+    this.lightReqs = [];
+    this.fxLights = [];
+    for (let k = 0; k < FX_LIGHT_SLOTS; k++) { const l = new THREE.PointLight(0xffffff, 0, 6, 2); l.userData.fxSlot = true; this.fxLights.push(l); }
+  }
+
+  /** Ask for a transient point light at pos this frame (see fxLights). */
+  lightReq(pos, color, intensity, dist) {
+    if (intensity <= 0.01) return;
+    this.lightReqs.push({ x: pos.x, y: pos.y, z: pos.z, color, intensity, dist });
+  }
+
+  _resolveLights() {
+    const R = this.lightReqs;
+    if (R.length > FX_LIGHT_SLOTS) R.sort((a, b) => b.intensity - a.intensity);
+    for (let k = 0; k < this.fxLights.length; k++) {
+      const l = this.fxLights[k], q = R[k];
+      if (q) { l.position.set(q.x, q.y, q.z); l.color.setHex(q.color); l.intensity = q.intensity; l.distance = q.dist; }
+      else l.intensity = 0;
+    }
+    R.length = 0;
   }
 
   reset() {
@@ -54,9 +82,12 @@ export class Fx {
     for (const r of this._frostRings) this.g.world.remove(r.ring); this._frostRings.length = 0;
     for (const r of this._fireImpactRings) this.g.world.remove(r.ring); this._fireImpactRings.length = 0;
     for (const a of this.arcs) this.g.world.remove(a.seg); this.arcs.length = 0;
-    for (const pc of this._poisonClouds) { this.g.world.remove(pc.disc); this.g.world.remove(pc.light); } this._poisonClouds.length = 0;
+    for (const pc of this._poisonClouds) { this.g.world.remove(pc.disc); } this._poisonClouds.length = 0;
+    if (this.flashes) this.flashes.length = 0;
     if (this.points.parent) this.points.parent.remove(this.points);
     this.g.world.add(this.points);
+    this.lightReqs.length = 0;
+    for (const l of this.fxLights) { l.intensity = 0; this.g.world.add(l); }
   }
 
   spawn(pos, vel, life, size, color) {
@@ -134,11 +165,9 @@ export class Fx {
   }
 
   _flash(pos, color, intensity, dist) {
-    const l = new THREE.PointLight(color, intensity, dist, 2);
-    l.position.copy(pos);
-    this.g.world.add(l);
+    if (this.g.settings && this.g.settings.flashes === false) intensity *= 0.45;   // Comfort → Hit flashes
     this.flashes = this.flashes || [];
-    this.flashes.push({ l, life: 0.28 });
+    this.flashes.push({ p: pos.clone(), color, i: intensity, dist, life: 0.28 });
   }
 
   attachFlame(grp, theme, y) { this.flames.push({ grp, y, theme }); }
@@ -176,13 +205,14 @@ export class Fx {
           fletch.position.z = -0.66;
           m.add(shaft, head, fletch);
           m.rotation.y = Math.atan2(b.vx, b.vz);   // +Z model → flight dir
-          const jl = new THREE.PointLight(0xffce7a, 1.6, 4.5); m.add(jl);
+          m.userData.light = [0xffce7a, 1.6, 4.5];
         } else m = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), new THREE.MeshBasicMaterial({ color: b.hostile ? 0xff4444 : col }));
-        if (b.elem !== "fire" && b.elem !== "javelin") { const l = new THREE.PointLight(b.hostile ? 0xff4444 : col, 3, 5); m.add(l); }
+        if (b.elem !== "fire" && b.elem !== "javelin") m.userData.light = [b.hostile ? 0xff4444 : col, 3, 5];
         this.g.world.add(m);
         this.boltMeshes.set(b.id, m);
       }
       m.position.set(b.x, b.f * floorH + (b.elem === "javelin" ? 0.95 : 1.15), b.z);
+      if (m.userData.light) this.lightReq(m.position, m.userData.light[0], m.userData.light[1], m.userData.light[2]);
       if (b.elem === "fire") this._fireBoltStep(m, b);
       else if (b.elem === "javelin") { if (Math.random() < 0.8) this.spawn(m.position, new THREE.Vector3((Math.random() - .5) * .3, 0.15, (Math.random() - .5) * .3), 0.14, 0.5, 0xd8c9a0); } // dust streak behind the dart
       else if (Math.random() < 0.5) this.spawn(m.position, new THREE.Vector3(0, 0.3, 0), 0.22, 1.4, b.hostile ? 0xff4444 : col);
@@ -209,13 +239,13 @@ export class Fx {
       const hot = new THREE.Mesh(this._frostGeoCore, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }));
       hot.scale.setScalar(0.5);
       grp.add(glow, crystal, hot);
-      grp.add(new THREE.PointLight(0x8fe6ff, 2.4, 5, 2));
       this.g.world.add(grp);
       e = { grp, spin: Math.random() * 6.28, swirl: Math.random() * 6.28 };
       M.set(b.id, e);
     }
     const y = b.f * floorH + 1.15;
     e.grp.position.set(b.x, y, b.z);
+    this.lightReq(e.grp.position, 0x8fe6ff, 2.4, 5);
     const vx = b.vx || 0, vz = b.vz || 0, sp = Math.hypot(vx, vz);
     if (sp > 1e-4) { S.dir.set(vx / sp, 0, vz / sp); S.q.setFromUnitVectors(S.up, S.dir); }
     e.spin += 0.4; S.spin.setFromAxisAngle(S.axis, e.spin);
@@ -270,9 +300,8 @@ export class Fx {
     const grp = new THREE.Group();
     const outer = mk(0.34, hostile ? 0xff1400 : 0xff2a00, 0.32), mid = mk(0.22, 0xff7a12, 0.70), core = mk(0.13, 0xffe9b0, 1.0);
     grp.add(outer, mid, core);
-    const light = new THREE.PointLight(0xff6a1a, 3.4, 6, 2); grp.add(light);
     grp.renderOrder = 9;
-    grp.userData.fb = { core, mid, outer, light, ph: Math.random() * 6.28 };
+    grp.userData.fb = { core, mid, outer, ph: Math.random() * 6.28 };
     return grp;
   }
 
@@ -285,8 +314,8 @@ export class Fx {
     u.mid.rotation.y = t * 5.5; u.outer.rotation.y = -t * 3.5; u.outer.rotation.x = t * 2.0;
     u.core.material.opacity = 0.9 + Math.sin(t * 33 + ph) * 0.1;
     u.outer.material.opacity = 0.28 + Math.abs(Math.sin(t * 9 + ph)) * 0.12;
-    u.light.intensity = 3.0 + Math.sin(t * 26 + ph) * 0.9;
     m.position.y += Math.sin(t * 20 + ph) * 0.015;
+    this.lightReq(m.position, 0xff6a1a, 3.0 + Math.sin(t * 26 + ph) * 0.9, 6);
     const sp = Math.hypot(b.vx || 0, b.vz || 0) || 1, bx = -(b.vx || 0) / sp, bz = -(b.vz || 0) / sp;
     const tmp = this._fbTmp;
     const emit = 1 + (Math.random() < 0.7 ? 1 : 0);
@@ -365,9 +394,7 @@ export class Fx {
     const disc = new THREE.Mesh(new THREE.PlaneGeometry(radius * 2.6, radius * 2.6), new THREE.MeshBasicMaterial({ map: this._pcDiscTex, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
     disc.rotation.x = -Math.PI / 2; disc.position.set(center.x, center.y - 0.9, center.z); disc.renderOrder = 8;
     this.g.world.add(disc);
-    const light = new THREE.PointLight(0x7fdd3a, 0, radius * 2.8, 2); light.position.set(center.x, center.y + 0.3, center.z);
-    this.g.world.add(light);
-    this._poisonClouds.push({ c: center.clone(), r: radius, life: dur, max: dur, disc, light, acc: 0, ang: Math.random() * 6.28 });
+    this._poisonClouds.push({ c: center.clone(), r: radius, life: dur, max: dur, disc, acc: 0, ang: Math.random() * 6.28, lp: new THREE.Vector3(center.x, center.y + 0.3, center.z) });
   }
 
   update(dt) {
@@ -409,8 +436,9 @@ export class Fx {
       for (let k = this.flashes.length - 1; k >= 0; k--) {
         const f = this.flashes[k];
         f.life -= dt;
-        f.l.intensity = Math.max(0, f.l.intensity - dt * 22);
-        if (f.life <= 0) { this.g.world.remove(f.l); this.flashes.splice(k, 1); }
+        f.i = Math.max(0, f.i - dt * 22);
+        if (f.life <= 0) { this.flashes.splice(k, 1); continue; }
+        this.lightReq(f.p, f.color, f.i, f.dist);
       }
     }
 
@@ -456,7 +484,7 @@ export class Fx {
         pc.life -= dt; pc.ang += dt * 0.9; pc.disc.rotation.z += dt * 0.25;
         const env = Math.max(0, Math.min(1, (pc.max - pc.life) / 0.4) * Math.min(1, pc.life / (pc.max * 0.4)));
         pc.disc.material.opacity = (0.14 + 0.05 * Math.sin(pc.life * 6)) * env;
-        pc.light.intensity = 1.3 * env;
+        this.lightReq(pc.lp, 0x7fdd3a, 1.3 * env, pc.r * 2.8);
         pc.acc += 16 * dt * (0.35 + 0.65 * env);
         while (pc.acc >= 1) {
           pc.acc -= 1;
@@ -465,7 +493,7 @@ export class Fx {
           const swirl = 0.5 + Math.random() * 0.5;
           this.spawn(this._pcTmp, new THREE.Vector3(-Math.sin(a) * swirl + (Math.random() - 0.5) * 0.3, 0.6 + Math.random() * 0.7, Math.cos(a) * swirl + (Math.random() - 0.5) * 0.3), 1.1 + Math.random() * 0.8, 3.4 + Math.random() * 2.2, PC_COLS[(Math.random() * PC_COLS.length) | 0]);
         }
-        if (pc.life <= 0) { this.g.world.remove(pc.disc); pc.disc.geometry.dispose(); pc.disc.material.dispose(); this.g.world.remove(pc.light); this._poisonClouds.splice(k, 1); }
+        if (pc.life <= 0) { this.g.world.remove(pc.disc); pc.disc.geometry.dispose(); pc.disc.material.dispose(); this._poisonClouds.splice(k, 1); }
       }
     }
 
@@ -503,5 +531,6 @@ export class Fx {
           new THREE.Vector3(-Math.cos(a) * .5, 0.35, -Math.sin(a) * .5), 0.8, 1.9, p.color.getHex());
       }
     }
+    this._resolveLights();
   }
 }

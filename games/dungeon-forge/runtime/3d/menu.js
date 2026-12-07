@@ -12,7 +12,7 @@ const { Cloud } = await import("../net/cloud.js" + V);
 const { Session } = await import("../net/forgenet.js" + V);
 const { fmtTime } = await import("./escape.js" + V);
 const { Assets, poseRig, findArmBones, relaxArms } = await import("./assets.js" + V);
-const { COMMUNITY } = await import("../sim/community.js" + V);
+const { COMMUNITY, sampleDungeon } = await import("../sim/community.js" + V);
 
 const LS = "df_";
 
@@ -116,7 +116,14 @@ export class Menu {
   profile() {
     let p = null;
     try { p = JSON.parse(localStorage.getItem(LS + "profile")); } catch (e) {}
-    if (!p) p = { name: "Forger" + Math.floor(Math.random() * 900 + 100), skin: Math.floor(Math.random() * 4) };
+    if (!p || typeof p !== "object") {
+      // first visit: roll a name + class ONCE and persist it. This used to re-roll
+      // on every call, so the menu highlighted one class while the run started
+      // with another (and the name changed between screens).
+      p = { name: "Forger" + Math.floor(Math.random() * 900 + 100), skin: Math.floor(Math.random() * 4) };
+      this.saveProfile(p);
+    }
+    if (!(p.skin >= 0 && p.skin < 4)) p.skin = 0;
     return p;
   }
   saveProfile(p) { localStorage.setItem(LS + "profile", JSON.stringify(p)); }
@@ -167,6 +174,7 @@ export class Menu {
           </div>
           <div class="dfm-foot">
             <button data-a="how" class="dfm-help">📖 How to play</button>
+            <button data-a="ach" class="dfm-help">🏆 Achievements</button>
             <button data-a="credits" class="dfm-link">Credits</button>
           </div>
         </div>
@@ -196,6 +204,7 @@ export class Menu {
     q('[data-a="online"]').onclick = () => { this.g.audio.sfx("confirm"); this.onlineFlow(); };
     q('[data-a="how"]').onclick = () => this.howTo();
     q('[data-a="credits"]').onclick = () => this.credits();
+    q('[data-a="ach"]').onclick = () => { this.g.audio.sfx("ui"); if (this.g.ach) this.g.ach.openPanel(); };
     q('[data-a="gear"]').onclick = () => { this.g.audio.sfx("ui"); this.g.showSettings(); };
 
     if (payload && payload.toast) this.g.hud.toast(payload.toast, "info");
@@ -259,6 +268,7 @@ export class Menu {
           const d = D.sanitize(mine[+b.dataset.code].json);
           if (!d) return;
           const code = await D.encodeShare(d);
+          if (this.g.achT) this.g.achT.shared();
           try { await navigator.clipboard.writeText(code); this.g.hud.toast("📋 Share code copied — send it to a friend!", "info"); }
           catch (e) { prompt("Copy this dungeon's share code:", code); }
         });
@@ -387,6 +397,7 @@ export class Menu {
       return;
     }
     const prof = this.profile();
+    if (this.g.achT) this.g.achT.playtest();
     this.g.setMode("escape", { dungeon: D.sanitize(D.serialize(d)), returnTo: "build", editDungeon: d, playerName: prof.name, skin: prof.skin });
   }
 
@@ -421,7 +432,7 @@ export class Menu {
       </div>` : "";
     this.g.hud.modal(`<div class="dfm-pausehead"><span class="pico">⏸</span><h3>Paused</h3></div>
       ${chips}
-      <div class="dfm-pausetip">The dungeon waits for no one — enemies keep prowling${this.g.session ? " (multiplayer keeps running)" : ""}.</div>
+      <div class="dfm-pausetip">${this.g.session ? "Multiplayer keeps running — the dungeon waits for no one, enemies keep prowling." : "The run clock and every enemy are frozen until you resume."}</div>
       <div class="df-selrow" style="flex-direction:column;gap:9px">
         <button data-a="resume" class="df-btn accent dfm-pbtn">▶ &nbsp;Resume</button>
         <button data-a="set" class="df-btn dfm-pbtn">⚙ &nbsp;Settings</button>
@@ -429,7 +440,9 @@ export class Menu {
       </div>`, (m) => {
       m.querySelector('[data-a="resume"]').onclick = () => {
         this.g.hud.closeModal();
-        this.g.renderer.domElement.requestPointerLock();
+        // only first-person plays under pointer lock; third-person keeps a free
+        // cursor (RMB-drag orbit) — re-locking here silently switched schemes
+        if (escMode && escMode.fp) this.g.renderer.domElement.requestPointerLock();
       };
       m.querySelector('[data-a="set"]').onclick = () => this.g.showSettings(() => this.pauseOverlay(escMode));
       m.querySelector('[data-a="quit"]').onclick = () => { this.g.hud.closeModal(); this.afterRun(escMode); };
@@ -477,6 +490,7 @@ export class Menu {
     this.saveDungeon(d);
     const v = D.validate(d);
     const code = await D.encodeShare(d);
+    if (this.g.achT) this.g.achT.shared();
     const url = location.origin + location.pathname + "#d=" + code;
     this.g.hud.modal(`<h3>🔗 Share “${esc(d.name)}”</h3>
       ${v.ok ? "" : `<div class="df-vbad">⚠ Not solvable yet — friends can open it in the builder but not beat it.</div>`}
@@ -576,8 +590,10 @@ export class Menu {
 
   howTo() {
     this.g.hud.modal(`<h3>How to play</h3><div class="df-lb" style="max-width:440px">
-      <b>⚒ Builder:</b> paint floor tiles (drag), raise <b>🧱 walls</b> on the grid lines (drop a 🚪 door right on a wall), then place chests, keys, enemies, traps, NPCs, lights and decorations. Select an edge door to toggle its <b>🔒 lock</b> — locked doors need a 🗝️ key, so place one on the floor, in a chest, or on an enemy. <b>Stairs</b> go both ways: Up grows a floor above, Down digs a sublevel below (5 floors max), and every landing is marked with a glowing ring. The ✔ chip tells you live whether your dungeon is solvable.<br><br>
+      <b>⚒ Builder:</b> paint floor tiles (drag), raise <b>🧱 walls</b> on the grid lines (drop a 🚪 door right on a wall), then place chests, keys, enemies, traps, NPCs, lights and decorations. Select an edge door to toggle its <b>🔒 lock</b> — locked doors need a 🗝️ key, so place one on the floor, in a chest, or on an enemy. <b>Stairs</b> go both ways: Up grows a floor above, Down digs a sublevel below (6 floors max), and every landing is marked with a glowing ring. The ✔ chip tells you live whether your dungeon is solvable.<br><br>
       <b>▶ Escape:</b> WASD + mouse. <b>LMB</b> combo attack (chain 1→2→3!) · <b>RMB/F</b> class ability · <b>R</b> frost (Sorceress) · <b>Space</b> jump (hop over spikes &amp; pits!) · <b>E</b> interact / <b>open the glowing 💰 chest</b> · <b>Q</b> potion · <b>Shift</b> sprint · <b>V</b> first/third person · <b>Tab</b> target. Walk onto stairs to change floors. Find keys, open the way, survive the guardians, reach the 🌀 portal. Fastest time wins the leaderboard.<br><br>
+      <b>🎮 Gamepad:</b> left stick move · right stick camera · <b>A</b> jump · <b>X</b>/<b>RT</b> attack · <b>Y</b>/<b>LT</b> ability · <b>B</b> interact · <b>RB</b> frost · <b>LB</b> target · d-pad ↑ potion · ↓ mana · ← chain · <b>L3</b> sprint · <b>Start</b> pause.<br>
+      <b>📱 Touch:</b> left stick moves · drag the view to turn the camera · tap to attack · ATK / SPEC / USE / JUMP buttons · tap a hotbar slot to use it · ⏸ pauses. In the builder, tap places and drag paints; ROT and DEL rotate and delete.<br><br>
       <b>⚔ Classes:</b> Knight (sword + shield block + bash) · Barbarian (2-handed axe, crushing blows) · Sorceress (fire burns + frost slows) · Rogue (dual daggers, stacking poison). Pick on the main menu.<br><br>
       <b>🌐 Friends:</b> host shares a 4-letter code. Everyone builds the same dungeon live, and PLAYTEST launches a co-op escape for the whole room.</div>
       <div class="df-selrow"><button data-a="ok" class="df-btn accent">Got it</button></div>`,
@@ -588,9 +604,9 @@ export class Menu {
     this.g.hud.modal(`<h3>Credits</h3><div class="df-lb" style="max-width:430px">
       A ForgeFlow Games original.<br><br>
       <b>3D kits:</b> Kenney (kenney.nl) Modular Dungeon + Space kits, Graveyard, Pirate & Platformer kits — CC0.<br>
-      <b>Creatures:</b> Quaternius Ultimate Monsters (CC0) · Poly Pizza community models — Spider &amp; Rat by Quaternius, Skeleton/Zombie/Slime (CC0), “Animated Robot” &amp; “Mech” (CC0), “Bot Drone” by Luke Sanderson (CC-BY), “Plasma Turret” by Kai Bracher (CC-BY), “Sci Fi Crate” (CC0), “Desktop computer” (CC-BY).<br>
-      <b>Characters:</b> Quaternius Universal Base Characters (CC0).<br>
-      <b>Props:</b> BitGem Cube World & dungeon assets (Unity asset packs).<br>
+      <b>Creatures:</b> Quaternius monsters (CC0) · Poly Pizza community models — Spider &amp; Rat by Quaternius, Skeleton/Zombie/Slime (CC0), “Animated Robot” &amp; “Mech” (CC0), “Bot Drone” by Luke Sanderson (CC-BY), “Plasma Turret” by Kai Bracher (CC-BY), “Sci Fi Crate” (CC0), “Desktop computer” (CC-BY) · Cultist, Ogre, Cyborg &amp; Sentinel are Dungeon Forge originals.<br>
+      <b>Heroes:</b> original Dungeon Forge characters (Meshy AI) with Mixamo animations.<br>
+      <b>Props:</b> Kenney kits (CC0) + procedural torches, barrels, chests, doors and traps.<br>
       <b>Music:</b> OpenGameArt / Jamendo tracks (CC) · SFX: Kenney RPG/Impact/Interface packs (CC0) + procedural WebAudio.<br>
       Full list in CREDITS.md.</div>
       <div class="df-selrow"><button data-a="ok" class="df-btn accent">Close</button></div>`,
@@ -598,70 +614,8 @@ export class Menu {
   }
 }
 
-// ── sample dungeons (featured) ────────────────────────────────────────────────
-export function sampleDungeon(theme) {
-  const d = D.newDungeon({ name: theme === "scifi" ? "Meltdown Facility" : "The Forge Trials", theme, difficulty: 2, author: "ForgeFlow", seed: theme === "scifi" ? 777001 : 777000 });
-  const F = (f, x, z, w, h) => D.stampRoom(d, f, x, z, w, h);
-  const O = (f, kind, x, z, props) => D.applyOp(d, { t: "obj+", f, o: Object.assign({ kind, x, z }, props) });
-  const E1 = theme === "scifi" ? { grunt: "robot", fast: "drone", heavy: "mech", rng: "turret", boss: "alien" } : { grunt: "skeleton", fast: "spider", heavy: "orc", rng: "zombie", boss: "demon" };
-
-  const L = (f, x, z, ct) => D.applyOp(d, { t: "cell+", f, x, z, ct }); // terrain paint
-
-  // floor 0: entry hall → corridor with door → guard room (key on enemy) → locked door → stairs room
-  F(0, 20, 20, 6, 5);                    // entry 20..25 × 20..24
-  O(0, "spawn", 22, 21, { rot: 0 });
-  O(0, "torch", 20, 20); O(0, "torch", 25, 20); O(0, "torch", 20, 24); O(0, "torch", 25, 24);
-  O(0, "npc", 24, 23, { rot: 3, stock: D.SHOP_IDS.slice() }); // starter merchant by the entrance
-  O(0, "decor", 21, 24, { dtype: theme === "scifi" ? "crate" : "barrel" });
-  F(0, 22, 25, 2, 3);                    // corridor north 25..27
-  O(0, "door", 22, 26, { rot: 0 });      // unlocked door mid-corridor (breaks LOS)
-  O(0, "trap", 23, 26, { ttype: "spikes" });
-  F(0, 19, 28, 8, 6);                    // guard room 19..26 × 28..33
-  L(0, 19, 29, 3); L(0, 19, 30, 3); L(0, 20, 29, 3); L(0, 20, 30, 3); // WATER pool (wading slows)
-  O(0, "torch", 19, 28); O(0, "torch", 26, 28); O(0, "torch", 19, 33); O(0, "torch", 26, 33);
-  O(0, "enemy", 21, 30, { etype: E1.grunt });
-  O(0, "enemy", 24, 31, { etype: E1.fast });
-  O(0, "key", 24, 31);                   // fast enemy carries key #1
-  O(0, "chest", 19, 31, { rot: 1 });
-  O(0, "decor", 26, 29, { dtype: theme === "scifi" ? "terminal" : "bookshelf", rot: 3 });
-  F(0, 27, 30, 4, 2);                    // corridor east 27..30 × 30..31
-  O(0, "door", 28, 30, { rot: 1, locked: true }); // LOCKED — needs key #1
-  O(0, "trap", 30, 31, { ttype: "vent" });
-  F(0, 31, 28, 6, 6);                    // stairs room 31..36 × 28..33
-  L(0, 35, 29, 2); L(0, 35, 30, 2); L(0, 35, 31, 2); // LAVA strip — burn or go around
-  L(0, 36, 30, 4); L(0, 36, 31, 4);       // RAISED ledge beside it (auto steps)
-  O(0, "torch", 31, 28); O(0, "torch", 36, 33);
-  O(0, "enemy", 34, 30, { etype: E1.rng });
-  O(0, "chest", 36, 28, { rot: 2 });
-  O(0, "key", 36, 28);                   // key #2 in chest (for floor 2's locked door)
-  O(0, "stairs", 33, 32, { rot: 0 });    // landing at 33,33 on floor 1
-  O(0, "light", 33, 29, { color: theme === "scifi" ? "#ff3d81" : "#8f6bff" });
-
-  // floor 1: landing hall → boss lair behind locked door → exit
-  D.applyOp(d, { t: "floor+" });
-  F(1, 31, 28, 6, 8);                    // hall 31..36 × 28..35 (landing 33,33 inside)
-  L(1, 35, 29, 4); L(1, 36, 29, 4); L(1, 35, 30, 4); L(1, 36, 30, 4); // raised treasure ledge
-  O(1, "chest", 36, 29, { rot: 3 });     // bonus chest up the little steps
-  O(1, "torch", 31, 28); O(1, "torch", 36, 28); O(1, "torch", 31, 35); O(1, "torch", 36, 35);
-  O(1, "enemy", 32, 34, { etype: E1.grunt });
-  O(1, "decor", 36, 34, { dtype: theme === "scifi" ? "barrier" : "pillar" });
-  F(1, 33, 24, 2, 4);                    // corridor south 24..27
-  O(1, "door", 33, 25, { rot: 0, locked: true }); // LOCKED — needs key #2
-  F(1, 30, 17, 8, 7);                    // boss lair 30..37 × 17..23
-  O(1, "torch", 30, 17); O(1, "torch", 37, 17); O(1, "torch", 30, 23); O(1, "torch", 37, 23);
-  O(1, "enemy", 33, 19, { etype: E1.boss, rot: 0 });
-  O(1, "enemy", 31, 21, { etype: E1.fast });
-  O(1, "enemy", 36, 21, { etype: E1.fast });
-  O(1, "chest", 30, 19, { rot: 1 });
-  O(1, "chest", 37, 19, { rot: 3 });
-  O(1, "trap", 34, 22, { ttype: "spikes" });
-  O(1, "exit", 33, 17);
-  O(1, "light", 33, 21, { color: theme === "scifi" ? "#59ff9c" : "#ff5566" });
-
-  const v = D.validate(d);
-  if (!v.ok) console.warn("[DF] sample dungeon invalid!", v.problems);
-  return d;
-}
+// sample dungeons moved to sim/community.js (node-testable); re-exported for compat
+export { sampleDungeon };
 
 function randCode() {
   const A = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";

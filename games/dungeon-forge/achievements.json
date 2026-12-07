@@ -1,0 +1,152 @@
+[
+  {
+    "slug": "first_escape",
+    "name": "First Light",
+    "description": "Escape any dungeon through its exit portal.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "first_blood",
+    "name": "First Blood",
+    "description": "Defeat your first monster.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "key_turner",
+    "name": "Key Turner",
+    "description": "Unlock a locked door with a key.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "treasure_hunter",
+    "name": "Treasure Hunter",
+    "description": "Open a treasure chest.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "stair_walker",
+    "name": "Going Down",
+    "description": "Take the stairs to another floor during a run.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "barrel_boom",
+    "name": "Kaboom",
+    "description": "Blow up an explosive barrel.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "merchant_customer",
+    "name": "Valued Customer",
+    "description": "Buy something from a merchant.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "architect",
+    "name": "Architect",
+    "description": "Build a dungeon that passes the solvability check.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "test_run",
+    "name": "Test Run",
+    "description": "Playtest a dungeon you built.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "share_code",
+    "name": "Show and Tell",
+    "description": "Create a share code for one of your dungeons.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "deathless",
+    "name": "Deathless",
+    "description": "Escape a dungeon without dying once.",
+    "tier": "silver"
+  },
+  {
+    "slug": "speedrunner",
+    "name": "Speedrunner",
+    "description": "Escape a built-in delve in under 2 minutes.",
+    "tier": "silver"
+  },
+  {
+    "slug": "level_5",
+    "name": "Seasoned",
+    "description": "Reach level 5 in a single run.",
+    "tier": "silver"
+  },
+  {
+    "slug": "slayer_100",
+    "name": "Monster Hunter",
+    "description": "Defeat 100 monsters in total.",
+    "tier": "silver"
+  },
+  {
+    "slug": "deep_delver",
+    "name": "Deep Delver",
+    "description": "Escape a dungeon with 4 or more floors.",
+    "tier": "silver"
+  },
+  {
+    "slug": "coop_escape",
+    "name": "Better Together",
+    "description": "Escape a dungeon in a co-op run with a friend.",
+    "tier": "silver"
+  },
+  {
+    "slug": "boss_slayer",
+    "name": "Boss Slayer",
+    "description": "Defeat a boss: a Young Dragon, Demon Lord or Hive Alien.",
+    "tier": "silver"
+  },
+  {
+    "slug": "hoarder",
+    "name": "Hoarder",
+    "description": "Carry 1,000 gold at once.",
+    "tier": "silver"
+  },
+  {
+    "slug": "deadly_escape",
+    "name": "Death Defier",
+    "description": "Escape a dungeon on Deadly difficulty.",
+    "tier": "gold"
+  },
+  {
+    "slug": "slayer_500",
+    "name": "Legendary Slayer",
+    "description": "Defeat 500 monsters in total.",
+    "tier": "gold"
+  },
+  {
+    "slug": "level_10",
+    "name": "Hero of the Deep",
+    "description": "Reach level 10 in a single run.",
+    "tier": "gold"
+  },
+  {
+    "slug": "all_classes",
+    "name": "Jack of All Trades",
+    "description": "Escape a dungeon as the Knight, Barbarian, Sorceress and Rogue.",
+    "tier": "gold"
+  },
+  {
+    "slug": "into_the_abyss",
+    "name": "Into the Abyss",
+    "description": "Escape a dungeon with the full six floors.",
+    "tier": "gold"
+  },
+  {
+    "slug": "forge_master",
+    "name": "Forge Master",
+    "description": "Escape every built-in delve on the Play menu.",
+    "tier": "diamond"
+  },
+  {
+    "slug": "deadly_deathless",
+    "name": "Untouchable",
+    "description": "Escape a Deadly dungeon without dying once.",
+    "tier": "diamond"
+  }
+]

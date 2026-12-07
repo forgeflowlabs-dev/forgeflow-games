@@ -221,17 +221,42 @@ export function addPlayer(st, p) {
     cls: CLASS_ORDER[(p.skin || 0) % CLASS_ORDER.length],
     maxHp: cls.hp, combo: 0, comboT: 0, specialT: 0, frostT: 0, chainT: 0, stunT: 0,
     f: st.spawn.f, x: c2w(st.spawn.x) + (i % 2) * 0.9 - 0.45, z: c2w(st.spawn.z) + Math.floor(i / 2) * 0.9 - 0.45,
-    yaw: 0, hp: cls.hp, mana: PLAYER.mana,
+    yaw: (st.spawn.rot || 0) * Math.PI / 2, hp: cls.hp, mana: PLAYER.mana,
     alive: true, escaped: false, deaths: 0, gold: 40, keys: 0, potions: 1, manaPots: 0, charms: 0,
     level: 1, xp: 0,
     weaponTier: 0, armorTier: 0,
     baseMaxHp: cls.hp, blessHp: 0, equipped: { weapon: null, armor: null }, inventory: [], gearDmg: 0, gearMaxHp: 0,
-    meleeT: 0, boltT: 0, hurtT: 0, respawnT: 0, climb: null,
-    input: { mx: 0, mz: 0, sprint: false, melee: false, bolt: false, interact: false, potion: false, yaw: 0 },
+    meleeT: 0, boltT: 0, hurtT: 0, respawnT: 0, climb: null, stairLock: null, airborne: false,
+    input: { mx: 0, mz: 0, sprint: false, melee: false, bolt: false, interact: false, potion: false, yaw: (st.spawn.rot || 0) * Math.PI / 2 },
     remote: !!p.remote, stepAcc: 0,
   };
   st.players.push(np);
   return np;
+}
+
+/** A player LEFT the session (bye / presence drop): take them out of the run.
+ *  The run ends when every remaining player has escaped, so a teammate who
+ *  closed their tab mid-run used to hold the co-op run open forever. */
+export function removePlayer(st, id) {
+  const i = st.players.findIndex((p) => p.id === id);
+  if (i < 0) return false;
+  st.players.splice(i, 1);
+  for (const e of st.enemies) if (e.target === id) { e.target = null; e.state = "patrol"; e.path = null; }
+  checkRunOver(st);
+  return true;
+}
+
+function checkRunOver(st) {
+  if (st.over) return;
+  const out = st.players.filter((p) => !p.escaped);
+  if (!out.length && st.players.length) {
+    st.over = true;
+    st.result = {
+      time: st.time,
+      players: st.players.map((p) => ({ id: p.id, name: p.name, deaths: p.deaths, gold: p.gold, escaped: p.escaped })),
+    };
+    emit(st, "runOver", { time: st.time });
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -399,6 +424,31 @@ function nearestInteractable(st, p) {
   return best;
 }
 
+/** Does any living player/enemy overlap the doorway a door would close?
+ *  Cell doors: anyone whose collision circle touches the door cell. Edge doors:
+ *  anyone straddling the wall line (within their radius of it). */
+function doorOccupied(st, f, o) {
+  const bodies = [];
+  for (const p of st.players) if (p.alive && !p.escaped && p.f === f) bodies.push([p.x, p.z, PLAYER.radius]);
+  for (const e of st.enemies) if (e.alive && e.f === f) bodies.push([e.x, e.z, 0.42]);
+  if (o.edge) {
+    const mid = edgeMid(o.ex, o.ez, o.es);
+    const half = CELL / 2;
+    for (const [x, z, r] of bodies) {
+      const along = o.es === 0 ? Math.abs(x - mid.x) : Math.abs(z - mid.z);   // s=0 edge runs along X
+      const across = o.es === 0 ? Math.abs(z - mid.z) : Math.abs(x - mid.x);
+      if (along < half && across < r + 0.05) return true;
+    }
+    return false;
+  }
+  const x0 = o.x * CELL, z0 = o.z * CELL;
+  for (const [x, z, r] of bodies) {
+    const cx = Math.max(x0, Math.min(x, x0 + CELL)), cz = Math.max(z0, Math.min(z, z0 + CELL));
+    if ((x - cx) ** 2 + (z - cz) ** 2 < r * r) return true;
+  }
+  return false;
+}
+
 /** Is there a wall edge between two orthogonally-adjacent cells (both may
  *  contain solid objects — only the shared EDGE matters here)? */
 function wallBetween(st, f, ax, az, bx, bz) {
@@ -426,7 +476,12 @@ export function doInteract(st, p) {
   if (!hint || hint.need) { if (hint && hint.need) emit(st, "denied", { id: hint.obj.id, by: p.id }); return false; }
   const o = hint.obj;
   if (o.kind === "door") {
-    if (st.openDoors.has(o.id)) { st.openDoors.delete(o.id); emit(st, "door", { id: o.id, open: false, by: p.id }); return true; }
+    if (st.openDoors.has(o.id)) {
+      // never shut a door on someone: a closed CELL door is solid, so whoever
+      // stood in its doorway (player or enemy) was sealed in for good
+      if (doorOccupied(st, p.f, o)) { emit(st, "doorBlocked", { id: o.id, by: p.id }); return false; }
+      st.openDoors.delete(o.id); emit(st, "door", { id: o.id, open: false, by: p.id }); return true;
+    }
     if (o.locked && !st.unlockedDoors.has(o.id)) {
       p.keys--; st.unlockedDoors.add(o.id);
       emit(st, "unlock", { id: o.id, by: p.id });
@@ -1022,7 +1077,11 @@ export function tick(st, dt, opts = {}) {
     // pressing interact on a stair endpoint always transports, even while the
     // anti-bounce lock is held — the manual escape hatch so a player on a
     // dead-end landing (walled-in alcove) can never be permanently soft-locked.
-    if (!p.stairLock || p.input.interactDown) {
+    // E only means "take the stairs" when nothing else is in reach: a player on a
+    // stair end pressing E to open the chest/door beside it used to be yanked to
+    // the other floor instead (and ping-ponged on every later press).
+    const manualStair = p.stairLock && p.input.interactDown && !interactHint(st, p);
+    if (!p.stairLock || manualStair) {
       for (const L of st.stairs) {
         const onFrom = L.from.f === p.f && L.from.x === cx && L.from.z === cz;
         const onTo = L.to.f === p.f && L.to.x === cx && L.to.z === cz;
@@ -1192,16 +1251,8 @@ export function tick(st, dt, opts = {}) {
     }
   }
 
-  // run end: everyone escaped, or everyone perma-out (co-op respawns, so only escape ends it)
-  const alive = st.players.filter((p) => !p.escaped);
-  if (!alive.length && st.players.length) {
-    st.over = true;
-    st.result = {
-      time: st.time,
-      players: st.players.map((p) => ({ id: p.id, name: p.name, deaths: p.deaths, gold: p.gold, escaped: p.escaped })),
-    };
-    emit(st, "runOver", { time: st.time });
-  }
+  // run end: everyone escaped (co-op respawns, so only escape ends it)
+  checkRunOver(st);
 }
 
 export function drainEvents(st) {

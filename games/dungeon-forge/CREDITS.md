@@ -11,8 +11,13 @@ A ForgeFlow Games original. Code © ForgeFlow Labs.
 
 ## Creatures
 - **Quaternius** (CC0, quaternius.com): Ghost, Orc Enemy, Demon, Alien
-  (Ultimate Monsters); Universal Base Characters (hero/wizard/marauder/crew
-  player rigs, also used in Last Circle).
+  (Ultimate Monsters); Imp, Myconid, Cyclops, Ooze Alien, War Bot, Xeno Brute
+  (v1.4 batch); Cave Bat, Floating Skull, Wisp, Cave Toad, Cactoro, Gargoyle,
+  Shadow Ninja, Spawn of Cthulhu, Tribal Brute, Yeti, Giant, Young Dragon,
+  Xeno Drone, Void Floater, Strike Mech, Warframe (v1.6 batch) — all CC0
+  (Quaternius / Kenney via the ForgeFlow creature library).
+- **Original enemies** — Cultist, Ogre, Cyborg, Sentinel: generated with Meshy
+  AI exclusively for Dungeon Forge (rig + walk/run clips).
 - **Poly Pizza community models**:
   - Skeleton — CC0
   - Zombie — CC0
@@ -29,9 +34,15 @@ A ForgeFlow Games original. Code © ForgeFlow Labs.
   - Barrier — Quaternius (via cc0-city), CC0
 
 ## Props
-- BitGem "Cube World — Proto Series" (Unity Asset Store license): floor torch,
-  stone torch, tavern barrel, bookshelf, spike cube (trap), metal sword,
-  gold key.
+- Kenney Graveyard / Pirate / Platformer kits (CC0) — see the kits list above;
+  the floor **key** is the Kenney Platformer Kit key (CC0).
+- Procedural (code-built, no external asset): standing + wall torches, barrels,
+  bookshelves, chests with hinged lids, spike traps, doors, pots/urns/bones,
+  wall masonry + floor flagstone shading, contact shadows.
+- 2026-12-07: the BitGem "Cube World" GLBs (Unity Asset Store licence — torch,
+  wall-torch, barrel, bookshelf, spike-trap, sword, gold key) are no longer
+  loaded or shipped. They were moved to `tools/_unused_bitgem/` (dev-only,
+  excluded from deploy) pending deletion.
 
 ## Audio
 - Music: OpenGameArt/Jamendo tracks from the ForgeFlow stock music library
@@ -46,3 +57,10 @@ Credits screen.
 ## v1.1 Player characters
 - Knight, Barbarian, Sorceress, Rogue — original characters generated with
   Meshy AI (text-to-3D + auto-rigging) exclusively for Dungeon Forge.
+- Locomotion clips (idle/walk/run) are Mixamo animations retargeted onto the
+  Meshy rigs (Mixamo licence permits use in games); combat clips are Meshy
+  animation-library actions.
+
+## Rendering
+- Image-based reflections use three.js `RoomEnvironment` (MIT, three.js
+  examples), prefiltered at load — no image file shipped.

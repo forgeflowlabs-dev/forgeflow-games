@@ -662,8 +662,14 @@ export function validate(d) {
     }
   });
   const solv = spawns.length === 1 && exits.length === 1 ? solvability(d) : null;
-  if (solv && !solv.solvable) problems.push({ code: "unsolvable", msg: solv.reason });
-  return { ok: problems.length === 0, problems, solvability: solv };
+  if (solv && !solv.solvable) problems.push({ code: solv.code === "enemy" ? "enemy" : "unsolvable", msg: solv.reason, at: solv.enemy || null });
+  // advisory only (never blocks play): a key spent on the wrong door can strand a player
+  const warnings = [];
+  if (solv && solv.solvable) {
+    const kw = keyWasteRisk(d);
+    if (kw.risk) warnings.push({ code: "keywaste", msg: "A player who uses a key on the wrong locked door first can get stuck — add a spare key, or make the order obvious" });
+  }
+  return { ok: problems.length === 0, problems, warnings, solvability: solv };
 }
 
 /**
@@ -741,18 +747,37 @@ export function solvability(d) {
     return false;
   };
 
+  // The escape sim SEALS the exit portal until every enemy is dead, so a dungeon
+  // is only beatable if the exit AND every enemy can be reached. (The old check
+  // stopped at the exit, so an enemy walled into a sealed pocket — or behind a
+  // door with no key left — passed validation yet could never be escaped.)
+  const enemies = [];
+  d.floors.forEach((fl, f) => fl.objects.forEach((o) => { if (o.kind === "enemy") enemies.push({ f, o }); }));
+  const exitKey = exit.f + ":" + ck(exit.obj.x, exit.obj.z);
+  let seen = null, frontierDoors = null;
   for (let iter = 0; iter < 200; iter++) {
-    const { seen, frontierDoors } = flood();
+    ({ seen, frontierDoors } = flood());
     // collect keys inside the reached region
     d.floors.forEach((fl, f) => fl.objects.forEach((o) => {
       if (o.kind === "key" && !collected.has(o.id) && keyReachable(seen, f, o.x, o.z)) { collected.add(o.id); keys++; }
     }));
-    if (seen.has(exit.f + ":" + ck(exit.obj.x, exit.obj.z)))
+    const exitOk = seen.has(exitKey);
+    const unreached = enemies.filter((en) => !seen.has(en.f + ":" + ck(en.o.x, en.o.z)));
+    if (exitOk && !unreached.length)
       return { solvable: true, keysFound: keys, keysUsed: used, totalKeys };
     if (frontierDoors.size && keys - used > 0) {
       const id = frontierDoors.values().next().value;
       opened.add(id); used++;
       continue;
+    }
+    if (exitOk && unreached.length) {
+      const u = unreached[0];
+      return {
+        solvable: false, code: "enemy",
+        reason: `An enemy on floor ${u.f + 1} can't be reached${frontierDoors.size ? " (a locked door with no key left is in the way)" : ""} — the exit portal stays sealed until every enemy is defeated`,
+        enemy: { f: u.f, x: u.o.x, z: u.o.z, id: u.o.id }, unreachableEnemies: unreached.length,
+        keysFound: keys, keysUsed: used, totalKeys,
+      };
     }
     return {
       solvable: false,
@@ -763,6 +788,78 @@ export function solvability(d) {
     };
   }
   return { solvable: false, reason: "solvability check overflow" };
+}
+
+/**
+ * Key-waste soft-lock check (advisory). Keys are generic and consumed, so a
+ * dungeon the greedy check calls solvable can still trap a player who spends a
+ * key on a dead-end door first. Explores every order of opening locked doors
+ * (memoised on the opened-door set; skipped above 10 locked doors) and reports
+ * whether some order leaves the player with no key, no exit and no way on.
+ * Returns { risk: bool, checked: bool }.
+ */
+export function keyWasteRisk(d) {
+  const spawn = findAll(d, "spawn")[0], exit = findAll(d, "exit")[0];
+  if (!spawn || !exit) return { risk: false, checked: false };
+  const locked = [];
+  d.floors.forEach((fl) => {
+    fl.objects.forEach((o) => { if (o.kind === "door" && o.locked) locked.push(o.id); });
+    if (fl.walls) for (const k of Object.keys(fl.walls)) { const w = fl.walls[k]; if (w.door && w.locked) locked.push(w.id); }
+  });
+  if (!locked.length) return { risk: false, checked: true };
+  if (locked.length > 10) return { risk: false, checked: false };
+  const links = stairLinks(d);
+  const base = new Set();
+  d.floors.forEach((fl) => fl.objects.forEach((o) => { if (o.kind === "door" && !o.locked) base.add(o.id); }));
+  d.floors.forEach((fl) => { if (fl.walls) for (const k of Object.keys(fl.walls)) { const w = fl.walls[k]; if (w.door && !w.locked) base.add(w.id); } });
+  const keysAll = [];
+  d.floors.forEach((fl, f) => fl.objects.forEach((o) => { if (o.kind === "key") keysAll.push([f, o.x, o.z]); }));
+  const exitKey = exit.f + ":" + ck(exit.obj.x, exit.obj.z);
+  const memo = new Map();
+  // returns true if this state can dead-end (player stuck without the exit)
+  const stuckFrom = (mask) => {
+    if (memo.has(mask)) return memo.get(mask);
+    memo.set(mask, false);
+    const opened = new Set(base);
+    let used = 0;
+    locked.forEach((id, i) => { if (mask & (1 << i)) { opened.add(id); used++; } });
+    const seen = new Set([spawn.f + ":" + ck(spawn.obj.x, spawn.obj.z)]);
+    const q = [[spawn.f, spawn.obj.x, spawn.obj.z]];
+    const frontier = new Set();
+    while (q.length) {
+      const [f, x, z] = q.shift();
+      for (let s = 0; s < 4; s++) {
+        const nx = x + DIRS[s].dx, nz = z + DIRS[s].dz, k = f + ":" + ck(nx, nz);
+        if (seen.has(k) || !hasCell(d, f, nx, nz)) continue;
+        if (passable(d, f, x, z, nx, nz, opened)) { seen.add(k); q.push([f, nx, nz]); continue; }
+        const dh = objsAt(d, f, nx, nz).find((o) => o.kind === "door") || objsAt(d, f, x, z).find((o) => o.kind === "door");
+        if (dh && dh.locked && !opened.has(dh.id)) frontier.add(dh.id);
+        const ew = edgeWall(d, f, x, z, nx, nz);
+        if (ew && ew.door && ew.locked && !opened.has(ew.id)) frontier.add(ew.id);
+      }
+      for (const L of links) {
+        for (const [a, b] of [[L.from, L.to], [L.to, L.from]]) {
+          if (a.f !== f || a.x !== x || a.z !== z) continue;
+          const k = b.f + ":" + ck(b.x, b.z);
+          if (!seen.has(k)) { seen.add(k); q.push([b.f, b.x, b.z]); }
+        }
+      }
+    }
+    if (seen.has(exitKey)) return false;               // this branch made it out
+    let keys = 0;
+    for (const [f, x, z] of keysAll) {
+      if (seen.has(f + ":" + ck(x, z))) { keys++; continue; }
+      for (let s = 0; s < 4; s++) if (seen.has(f + ":" + ck(x + DIRS[s].dx, z + DIRS[s].dz))) { keys++; break; }
+    }
+    const avail = keys - used;
+    if (avail <= 0 || !frontier.size) { memo.set(mask, true); return true; }
+    for (const id of frontier) {
+      const i = locked.indexOf(id);
+      if (i >= 0 && stuckFrom(mask | (1 << i))) { memo.set(mask, true); return true; }
+    }
+    return false;
+  };
+  return { risk: stuckFrom(0), checked: true };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
