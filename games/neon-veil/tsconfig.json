@@ -19,5 +19,5 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["src-restored/src"]
+  "include": ["src", "tests"]
 }
