@@ -289,6 +289,25 @@ const FUZZ = arg("fuzz", 12);
   ok(mx < 2600, "fierce AI move time stays inside its 2.5 s budget (worst " + mx + " ms over " + mv + " moves)"); console.log("   fierce AI worst move " + mx + " ms, avg " + Math.round((Date.now() - t0) / mv) + " ms");
 }
 
+/* ───────── 9b. round 2: breakdown rows add up; the realm actually gets finished ───────── */
+{
+  let bad = null, comp = 0, games = 0, done = 0;
+  for (let g = 0; g < 10; g++) {
+    const r = playGame(3, 3300 + g, ["balanced"], {}); games++;
+    for (let q = 0; q < 3; q++) { const t = r.s.tally[q], sum = t.road + t.city + t.temple + t.field + t.bonus + t.extra; if (sum !== r.s.scores[q]) bad = bad || "seed " + (3300 + g) + " seat " + q + " rows " + sum + " vs total " + r.s.scores[q]; }
+    for (const e of r.allEv) if (e.k === "done" && !e.empty) comp++;
+    for (const e of r.allEv) if (e.k === "done") done++;
+  }
+  ok(!bad, "score breakdown rows (roads, cities, temples, fields, bonus, wanderers) add up to each seat's total in every finished game" + (bad ? " -> " + bad : ""));
+  ok(comp / games >= 8, "REALM FLOW: balanced 3-player games finish on average >= 8 features that score for a player (got " + (comp / games).toFixed(1) + "; " + (done / games).toFixed(1) + " counting empty ones)");
+  // a resigned/early-finished game also adds up
+  const s = E.newGame({ n: 3, seed: 12 }), rr = E.rng(3); for (let i = 0; i < 6; i++) E.applyPlan(s, E.planTurn(JSON.parse(JSON.stringify(s)), "balanced", { rand: rr, timeMs: 200 }));
+  E.finishGame(s); let rowsOk = true; for (let q = 0; q < 3; q++) { const t = s.tally[q]; if (t.road + t.city + t.temple + t.field + t.bonus + t.extra !== s.scores[q]) rowsOk = false; }
+  ok(rowsOk, "finishing a game early (resign after 6 tiles) still leaves breakdown rows equal to the totals");
+  let fp = 0; for (let g = 0; g < 8; g++) { const r = playGame(3, 4400 + g, ["balanced"], {}); for (const e of r.allEv) if (e.k === "score" && e.src === "field") fp++; }
+  ok(fp >= 8, "Balanced AI does score fields (" + fp + " field payouts over 8 games)");
+}
+
 /* ───────── 10. strength (self-play) ───────── */
 if (process.argv.includes("--strength")) {
   const G = arg("games", 60);

@@ -6,7 +6,7 @@
   "sub_genre": "tile-laying",
   "difficulty": "medium",
   "status": "unpublished",
-  "controls_keyboard": "Click a lit spot, rotate with Q / E, click it again or press Enter to place · click a marker to choose a piece, Enter to confirm · H hint · Z take back · S scores · T top view · R reset camera · Right-drag orbit · scroll zoom · WASD pan · Esc pause",
+  "controls_keyboard": "Drag the top tile from the stack onto a glowing spot (or click a spot, then Place) · rotate with R, Q / E, scroll or a second tap · drag a piece from your supply onto a marker (or click a marker, Enter to confirm) · H hint · Z take back · S scores · T top view · Right-drag orbit · WASD pan · Esc pause",
   "tags": [
     "board-game",
     "tile-laying",

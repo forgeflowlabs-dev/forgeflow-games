@@ -19,4 +19,5 @@ try {
   boot3d(await resolveContent());
 } catch (e) {
   console.error("[FFG3D] elysium boot failed:", e);
+  const L = document.getElementById("ely-loading"); if (L) { L.innerHTML = "<b>Elysium Realms could not start</b><small>Check your connection and reload the page.</small>"; }
 }

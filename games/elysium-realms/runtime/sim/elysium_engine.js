@@ -94,6 +94,15 @@
   const archOf = (tid) => ARCH[TILES[tid].arch];
   const gweight = (s, m) => (m.kind === "guardian" ? GW[s.gtier[m.seat][m.gi]] : 1);
 
+  /** every point goes through here: score, event and the per-seat breakdown (roads/cities/temples/fields/bonus/wanderers) stay in step */
+  function scoreEv(s, ev, e) {
+    s.scores[e.seat] += e.pts;
+    if (!s.tally) { s.tally = []; for (let q = 0; q < s.n; q++) s.tally.push({ road: 0, city: 0, temple: 0, field: 0, bonus: 0, extra: 0 }); }
+    const t = s.tally[e.seat], src = String(e.src || ""), bon = e.bon || 0, base = e.pts - bon;
+    const cat = /^road/.test(src) ? "road" : /^city/.test(src) ? "city" : /^temple/.test(src) ? "temple" : /^field/.test(src) ? "field" : null;
+    if (cat) { t[cat] += base; t.bonus += bon; } else t.extra += e.pts;
+    ev.push(e);
+  }
   function newGame(o) {
     o = o || {};
     const n = Math.max(2, Math.min(5, o.n | 0 || 2)), seed = (o.seed == null ? (Math.random() * 4294967296) : o.seed) >>> 0;
@@ -101,8 +110,8 @@
     const ids = []; for (let i = 1; i < TILES.length; i++) if (opts.wanderers || !TILES[i].wanderer) ids.push(i);
     shuffle(ids, rng(seed));
     const s = { v: 1, n, seed, opts, bag: ids, discard: [], reserved: new Array(n).fill(null), board: {}, order: [], turn: 0, phase: "place", cur: null, offers: null, ev: null,
-      meeples: [], gtier: [], scores: new Array(n).fill(0), stats: [], turnNo: 0, over: false, result: null, last: null, ev0: [] };
-    for (let q = 0; q < n; q++) { s.gtier.push([0, 0]); s.stats.push({ aw: 0, cities: 0 }); for (let i = 0; i < 6; i++) s.meeples.push({ id: "s" + q + "f" + i, seat: q, kind: "follower", gi: i, node: null }); for (let g = 0; g < 2; g++) s.meeples.push({ id: "s" + q + "g" + g, seat: q, kind: "guardian", gi: g, node: null }); }
+      meeples: [], gtier: [], scores: new Array(n).fill(0), tally: [], stats: [], turnNo: 0, over: false, result: null, last: null, ev0: [] };
+    for (let q = 0; q < n; q++) { s.tally.push({ road: 0, city: 0, temple: 0, field: 0, bonus: 0, extra: 0 }); s.gtier.push([0, 0]); s.stats.push({ aw: 0, cities: 0 }); for (let i = 0; i < 6; i++) s.meeples.push({ id: "s" + q + "f" + i, seat: q, kind: "follower", gi: i, node: null }); for (let g = 0; g < 2; g++) s.meeples.push({ id: "s" + q + "g" + g, seat: q, kind: "guardian", gi: g, node: null }); }
     if (o.board) { /* test hook: caller will set up */ }
     putTile(s, 0, 0, 0, 0, TILES[0].aff);
     s.ev0 = beginTurn(s);
@@ -176,17 +185,17 @@
   function startEvent(s, w) {
     const seat = s.turn, ev = [];
     s.phase = "deploy"; s.ev = null;
-    if (w === "reveler") { for (let q = 0; q < s.n; q++) { const p = q === seat ? 2 : 1; s.scores[q] += p; ev.push({ k: "score", seat: q, pts: p, src: "Reveler", why: [] }); } }
+    if (w === "reveler") { for (let q = 0; q < s.n; q++) { const p = q === seat ? 2 : 1; scoreEv(s, ev, { k: "score", seat: q, pts: p, src: "Reveler", why: [] }); } }
     else if (w === "merchant") {
       const an = analyze(s); let c = 0;
       for (const f of an.feats) if (f.type === "road" && !f.complete && f.meeples.some((id) => mById(s, id).seat === seat)) c++;
-      if (c) { s.scores[seat] += 2 * c; ev.push({ k: "score", seat, pts: 2 * c, src: "Merchant", why: [c + " open road" + (c > 1 ? "s" : "")] }); }
+      if (c) { scoreEv(s, ev, { k: "score", seat, pts: 2 * c, src: "Merchant", why: [c + " open road" + (c > 1 ? "s" : "")] }); }
     } else if (w === "stormcaller") {
       if (s.bag.length) {
         const aff = TILES[s.bag[0]].aff, an = analyze(s), got = new Set();
         for (const f of an.feats) { if (!f.meeples.length) continue; if (f.keys.some((k) => s.board[k].aff === aff)) for (const id of f.meeples) got.add(mById(s, id).seat); }
         ev.push({ k: "reveal", seat, tile: s.bag[0], aff });
-        for (const q of [...got].sort((a, b) => a - b)) { s.scores[q] += 1; ev.push({ k: "score", seat: q, pts: 1, src: "Stormcaller", why: [aff] }); }
+        for (const q of [...got].sort((a, b) => a - b)) { scoreEv(s, ev, { k: "score", seat: q, pts: 1, src: "Stormcaller", why: [aff] }); }
       }
     } else if (w === "pilgrim") { if (s.meeples.some((m) => m.seat === seat && m.node)) { s.phase = "event"; s.ev = { w, seat }; ev.push({ k: "askEvent", w }); } }
     else if (w === "cartographer") { if (s.bag.length >= 2) { const two = s.bag.splice(0, 2); s.phase = "event"; s.ev = { w, seat, tiles: two }; ev.push({ k: "askEvent", w, tiles: two.slice() }); } }
@@ -282,7 +291,7 @@
     const near = new Set(); for (const k of scoredKeys) { const [x, y] = parseK(k); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) near.add(K(x + dx, y + dy)); }
     let c = 0;
     for (const f of an.feats) { if (f.complete || exceptIds.has(f.id) || f.type === "field") continue; if (!f.meeples.some((id) => mById(s, id).seat === seat)) continue; if (f.keys.some((k) => near.has(k))) c++; }
-    if (c) { s.scores[seat] += 2 * c; ev.push({ k: "score", seat, pts: 2 * c, src: "Realm Pulse", why: [c + " nearby"], pulse: true }); }
+    if (c) { scoreEv(s, ev, { k: "score", seat, pts: 2 * c, src: "Realm Pulse", why: [c + " nearby"], pulse: true }); }
   }
   function scoreComplete(s, an, f, ev) {
     const v = valueOf(s, f, true), mj = majority(s, f);
@@ -297,8 +306,8 @@
       if (v.aff.pts) why.push((harmony ? "Harmony " : "Resonance ") + v.aff.aff + " +" + v.aff.pts);
       const wd = had.some((m) => m.seat === q && m.kind === "guardian" && s.gtier[q][m.gi] >= 1);
       if (wd) { pts += 1; why.push("Warden +1"); }
-      s.scores[q] += pts; if (harmony) s.stats[q].aw++;
-      ev.push({ k: "score", seat: q, pts, bon: pts - v.base, src: f.type, why, keys: f.keys.slice(), aff: v.aff.kind !== "none" ? v.aff : null, complete: true, guard: had.some((m) => m.seat === q && m.kind === "guardian") });
+      if (harmony) s.stats[q].aw++;
+      scoreEv(s, ev, { k: "score", seat: q, pts, bon: pts - v.base, src: f.type, why, keys: f.keys.slice(), aff: v.aff.kind !== "none" ? v.aff : null, complete: true, guard: had.some((m) => m.seat === q && m.kind === "guardian") });
       if (had.some((m) => m.seat === q && m.kind === "guardian" && s.gtier[q][m.gi] >= 3)) realmPulse(s, an, f.keys, new Set([f.id]), q, ev);
     }
     returnPieces(s, f);
@@ -348,7 +357,7 @@
       if (retrievable(s, seat).indexOf(d.retrieve) < 0) return null;
       const m = mById(s, d.retrieve), an = analyze(s), f = featureOf(an, m.node.x, m.node.y, m.node.seg), v = valueOf(s, f, false);
       let pts = v.total; const why = ["unfinished, " + (f.type === "city" ? "half rate" : "as it stands")];
-      s.scores[seat] += pts; ev.push({ k: "retrieve", seat, id: m.id, keys: f.keys.slice() }); ev.push({ k: "score", seat, pts, bon: v.aff.pts, src: f.type + " (retrieved)", why, keys: f.keys.slice() });
+      ev.push({ k: "retrieve", seat, id: m.id, keys: f.keys.slice() }); scoreEv(s, ev, { k: "score", seat, pts, bon: v.aff.pts, src: f.type + " (retrieved)", why, keys: f.keys.slice() });
       if (s.gtier[seat][m.gi] >= 3) realmPulse(s, an, f.keys, new Set([f.id]), seat, ev);
       m.node = null;
       return finishTurn(s, ev);
@@ -374,7 +383,7 @@
       if (f.type === "field" || f.complete || !f.meeples.length) continue;
       const v = valueOf(s, f, false), mj = majority(s, f);
       ev.push({ k: "endFeature", type: f.type, keys: f.keys.slice(), pts: v.base, aff: v.aff });
-      for (const q of mj.winners) { s.scores[q] += v.total; ev.push({ k: "score", seat: q, pts: v.total, bon: v.aff.pts, src: f.type + " (unfinished)", why: [f.keys.length + " tiles" + (v.aff.pts ? ", " + v.aff.kind + " +" + v.aff.pts : "")], keys: f.keys.slice(), end: true }); }
+      for (const q of mj.winners) { scoreEv(s, ev, { k: "score", seat: q, pts: v.total, bon: v.aff.pts, src: f.type + " (unfinished)", why: [f.keys.length + " tiles" + (v.aff.pts ? ", " + v.aff.kind + " +" + v.aff.pts : "")], keys: f.keys.slice(), end: true }); }
     }
     // 2. fields: 3 per completed city touched
     for (const f of an.feats) {
@@ -392,7 +401,7 @@
       if (cl.length && s.opts.fieldAffinity && cl.every((c) => { const a = affinityOf(s, c); return a.pure && a.top === affinityOf(s, cl[0]).top; })) { pts += 2; why.push("field affinity +2"); }
       ev.push({ k: "endField", keys: f.keys.slice(), cities: cl.map((c) => c.keys.slice()), pts, winners: mj.winners.slice() });
       if (!pts) continue;
-      for (const q of mj.winners) { s.scores[q] += pts; ev.push({ k: "score", seat: q, pts, bon: pts - 3 * cl.length, src: "field", why, keys: f.keys.slice(), cityKeys: cl.map((c) => c.keys.slice()), end: true }); }
+      for (const q of mj.winners) { scoreEv(s, ev, { k: "score", seat: q, pts, bon: pts - 3 * cl.length, src: "field", why, keys: f.keys.slice(), cityKeys: cl.map((c) => c.keys.slice()), end: true }); }
     }
     for (const m of s.meeples) m.node = null;
     // result
@@ -433,7 +442,7 @@
     }
     return P;
   }
-  const LV = { gentle: { opp: 0, liq: 0.2, fieldInc: 0, fieldDone: 0, tier: 0, noise: 4 }, balanced: { opp: 0.3, liq: 0.55, fieldInc: 0, fieldDone: 0.8, tier: 0.4, noise: 0.9 }, fierce: { opp: 0.6, liq: 0.95, fieldInc: 0.2, fieldDone: 1, tier: 0.9, noise: 0 } };
+  const LV = { gentle: { opp: 0, liq: 0.2, fieldInc: 0, fieldDone: 0, tier: 0, noise: 4, shape: 0.8 }, balanced: { opp: 0.3, liq: 0.4, fieldInc: 0.25, fieldDone: 0.9, tier: 0.4, noise: 1.1, shape: 2.3 }, fierce: { opp: 0.6, liq: 0.95, fieldInc: 0.5, fieldDone: 1, tier: 1.1, noise: 0, shape: 3.2 } };
   /** heuristic worth of the position for `me`: points + expected value of everything still on the board */
   function evalPos(s, me, L, ctx) {
     if (typeof L === "string") L = LV[L] || LV.balanced;
@@ -459,7 +468,9 @@
       for (const q of mj.winners) pot[q] += ev;
     }
     const liq = (q) => { let v = supply(s, q, "follower").length * L.liq * Math.min(1, ctx.R / 12); v += s.gtier[q].reduce((a, t) => a + t * L.tier, 0); return v; };
-    const mine = s.scores[me] + pot[me] + liq(me);
+    // board shape: finished features give pieces back and keep the realm tidy; every open end is a promise the bag must keep
+    let shape = 0; if (L.shape) { for (const f of an.feats) { if (f.type === "field") continue; if (f.complete) shape += 1.2; else shape -= 0.35 * f.open; } shape *= L.shape; }
+    const mine = s.scores[me] + pot[me] + liq(me) + shape;
     let sum = 0, mx = -1e9; for (let q = 0; q < n; q++) if (q !== me) { const v = s.scores[q] + pot[q] + liq(q) * 0.5; sum += v; if (v > mx) mx = v; }
     const avg = sum / (n - 1);
     return mine - L.opp * (0.5 * avg + 0.5 * mx) - (1 - L.opp) * 0 * avg + (L.opp ? 0 : 0);

@@ -18,5 +18,7 @@ for (const a of list) {
   const awarded = gameSrc.includes('award("' + a.slug + '")') || (a.slug === "wins_10" || a.slug === "wins_50") && gameSrc.includes('award("' + a.slug + '")');
   ok(awarded, "slug never awarded in game: " + a.slug);
 }
+ok(/if \(resigned < 0\) award\("realm_complete"\)/.test(gameSrc), "realm_complete must be guarded by resigned < 0 (resign must not unlock it)");
+ok(!/award\("realm_sovereign"\)[^;]*;/.test(gameSrc.replace(/youWin && resigned < 0/g, "")) || /youWin && resigned < 0\) \{ award\("realm_sovereign"/.test(gameSrc), "realm_sovereign must require a non-resigned win");
 console.log(fail ? fail + " FAILED" : "ACHIEVEMENTS ALL PASSED (" + list.length + " entries)");
 process.exit(fail ? 1 : 0);

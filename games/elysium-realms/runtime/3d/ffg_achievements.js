@@ -116,5 +116,5 @@ export function createAchievements(opts) {
   function closePanel() { if (panelEl) { panelEl.remove(); panelEl = null; } }
   function dispose() { window.removeEventListener("message", onMessage); closePanel(); }
 
-  return { unlock, has, get, bump, setMax, list, openPanel, closePanel, dispose, get signedIn() { return signedIn; }, get count() { return defs.filter((d) => store.earned[d.slug]).length; }, total: defs.length };
+  return { unlock, has, get, bump, setMax, list, openPanel, closePanel, isOpen: () => !!panelEl, dispose, get signedIn() { return signedIn; }, get count() { return defs.filter((d) => store.earned[d.slug]).length; }, total: defs.length };
 }

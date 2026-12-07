@@ -17,11 +17,13 @@ const Themes = await import("./elysium_themes.js" + _V);
 const Art = await import("./elysium_art.js" + _V);
 const { createWorld, T } = await import("./elysium_world.js" + _V);
 const { createElysiumUI } = await import("./elysium_ui.js" + _V);
+const { createTable } = await import("./elysium_table.js" + _V);
 const { createElysiumSfx } = await import("./elysium_sfx.js" + _V);
 const { createElysiumClock } = await import("./elysium_clock.js" + _V);
 const { createEngineClient } = await import("./elysium_engine_client.js" + _V);
 const { createAchievements } = await import("./ffg_achievements.js" + _V);
 const { ACH_DEFS } = await import("./elysium_achievements.js" + _V);
+const { createMenu, CB_COLORS } = await import("./elysium_menu.js" + _V);
 const { THEMES, THEME_ORDER, DEFAULT_THEME } = Themes;
 
 const SIM_BASE = new URL("../sim/", import.meta.url).href;
@@ -85,6 +87,7 @@ register3d("elysium3d", async (kernel, content) => {
   const G = { n: 2, humans: 1, human: [true, false], level: "balanced", s: null, serial: 0, minutes: 0, online: null, names: [], seed: null };
   let phase = "menu";                    // menu | playing | ended
   let busy = false, thinking = false, aiToken = 0, roundOver = false;
+  let drag = null, handKey = "", trackShown = [], orbsInFlight = 0, viewSeat = 0, pendingDrop = null;
   let valid = [], sel = null, prefRot = 0, selSeg = null, pieceKind = "follower", hintPlan = null, turnSnap = null, evStage = null, retintAff = null;
   let log = [], shown = [], tally = [], autopilot = false, assisted = false, testDriven = false, achTest = false, speed = 1, reviewMode = false, lastTileKey = null;
   let track = { aw: 0 };
@@ -104,6 +107,10 @@ register3d("elysium3d", async (kernel, content) => {
   const POLAR = 0.78;
   const orbit = kernel.enableOrbit({ target: { x: 0, y: 0, z: 0 }, minDistance: 7, maxDistance: 150, minPolarAngle: 0.06, maxPolarAngle: Math.PI * 0.47, rotateButton: "right", wasdPan: true, autoRotate: false });
   orbit.enablePan = true; orbit.screenSpacePanning = false;
+  const canvas = kernel.renderer.domElement;
+  const Table = createTable({ kernel, THREE, W, E, seatColors: SEAT_HEX, parent: kernel.parent, orbitTarget: () => orbit.target });
+  Table.applyTheme(W.theme());
+  let _tm = 0; kernel.onUpdate((dt) => { _tm += dt; Table.update(dt, _tm); });
   let userCam = false, topView = false, polarGoal = null, camGoal = null, viewMargins = { l: 0, r: 0, t: 0, b: 0 }, _vo = "", board = { cx: 0, cz: 0, r: 8, minx: 0, maxx: 0, miny: 0, maxy: 0 };
   function updateBoardBox() {
     const s = G.s; if (!s) return; let a = 1e9, b = -1e9, c = 1e9, d = -1e9;
@@ -111,20 +118,42 @@ register3d("elysium3d", async (kernel, content) => {
     board = { minx: a, maxx: b, miny: c, maxy: d, cx: (a + b) / 2 * T, cz: (c + d) / 2 * T, r: Math.max(b - a, d - c) / 2 * T + T };
     W.setExtent(board.cx, board.cz, board.r);
   }
+  const rackBox = { track: 0, below: 0 };           // extra pixels (top / bottom) the realm must leave free for the score track and the rack
+  function rackLayout() {
+    if (!ui || phase === "menu" || ui.root.classList.contains("cg-hidden")) { Table.layout({ show: false }); rackBox.track = rackBox.below = 0; if (ui) { ui.setTrayBounds(null); ui.quickAt(null); } return; }
+    const m = pickMode(), cvs = canvas.getBoundingClientRect(), Wd = m.w, Ht = m.h, short = Ht < 520, phoneBar = Wd < 700 || Ht < 520;
+    const R = (sel) => { const e = ui.root.querySelector(sel); if (!e || e.classList.contains("cg-hidden")) return null; const r = e.getBoundingClientRect(); return { l: r.left - cvs.left, r: r.right - cvs.left, t: r.top - cvs.top, b: r.bottom - cvs.top }; };
+    const st = R(".cg-status"), sd = R(".cg-side"), tl = R(".cg-tools");
+    const barW = phoneBar ? 176 : 118, tile = Math.round(Math.max(48, Math.min(m.portrait ? 64 : 86, Math.min(Wd, Ht) * (m.portrait ? 0.16 : 0.105)))), trackH = short ? 20 : 30;
+    if (!m.portrait) {
+      const L0 = (short ? tile * 0.4 : (sd ? sd.r : 0)) + 12, R0 = Wd - barW - 8, sw = Math.round(tile * 2.05), by = Ht - 12, R1 = tl ? tl.l - 12 : Wd - 12;
+      const lay = { show: true, stack: { x: L0 + tile * 0.7, y: by - tile * 0.7, w: tile }, supply: { x: R0 - sw / 2, y: by - tile * 0.3, w: sw } };
+      if (!short) lay.track = { x: (L0 + R1) / 2, y: (st ? st.b : 0) + 8 + trackH * 0.5, w: Math.min(520, R1 - L0 - 40) };
+      else { const a = sd ? sd.r : 0, b = tl ? tl.l : Wd; lay.track = { x: (a + b) / 2, y: (st ? st.b : 0) + 4 + trackH * 0.5, w: Math.max(120, Math.min(340, b - a - 30)) }; }
+      Table.layout(lay); ui.setTrayBounds(L0 + tile * 1.4 + 14, Wd - (R0 - sw - 26), 10); ui.quickAt(null);
+      rackBox.below = 0; rackBox.track = trackH + 10;
+    } else {
+      ui.setTrayBounds(null); const tr = R(".cg-tray"), trT = tr ? tr.t : Ht - 130, band = Math.round(tile * 0.85), sw = Math.min(Math.round(Wd * 0.46), 190), cy = trT - 8 - band * 0.5;
+      const top = Math.max(st ? st.b : 0, sd ? sd.b : 0);
+      Table.layout({ show: true, stack: { x: 10 + tile * 0.7, y: cy, w: tile }, supply: { x: Wd - 8 - sw / 2, y: cy + band * 0.04, w: sw }, track: { x: Wd / 2, y: top + 8 + trackH * 0.5, w: Wd - 28 } });
+      ui.quickAt(10 + tile * 1.4 + 12, cy - 22); rackBox.below = band + 14; rackBox.track = trackH + 12;
+    }
+  }
   function margins(m) {
     if (phase === "menu" || !ui || ui.root.classList.contains("cg-hidden")) return { l: 0, r: 0, t: 0, b: 0 };
     const rc = (sel) => { const e = ui.root.querySelector(sel); return e && !e.classList.contains("cg-hidden") ? e.getBoundingClientRect() : null; };
-    const cvs = kernel.renderer.domElement.getBoundingClientRect(), st = rc(".cg-status"), sd = rc(".cg-side"), tl = rc(".cg-tools"), tr = rc(".cg-tray");
+    const cvs = canvas.getBoundingClientRect(), st = rc(".cg-status"), sd = rc(".cg-side"), tl = rc(".cg-tools"), tr = rc(".cg-tray");
     let l = 0, r = 0, t = 8, b = 8;
-    if (m.portrait) { t = Math.max(st ? st.bottom - cvs.top : 0, sd ? sd.bottom - cvs.top : 0) + 8; b = Math.max(tr ? cvs.bottom - tr.top : 0, tl ? cvs.bottom - tl.top : 0) + 8; }
+    if (m.portrait) { t = Math.max(st ? st.bottom - cvs.top : 0, sd ? sd.bottom - cvs.top : 0) + 8; b = (tr ? cvs.bottom - tr.top : 0) + 8; }
     else { l = sd ? sd.right - cvs.left + 10 : 0; r = tl ? cvs.right - tl.left + 10 : 0; t = (st ? st.bottom - cvs.top : 0) + 6; b = (tr ? cvs.bottom - tr.top : 0) + 8; }
-    return { l: Math.min(l, m.w * 0.42), r: Math.min(r, m.w * 0.2), t: Math.min(t, m.h * 0.4), b: Math.min(b, m.h * 0.4) };
+    t += rackBox.track; b += rackBox.below;
+    return { l: Math.min(l, m.w * 0.42), r: Math.min(r, m.w * 0.2), t: Math.min(t, m.h * 0.4), b: Math.min(b, m.h * 0.46) };
   }
   const camAt = (polar, r, yaw) => new THREE.Vector3(Math.sin(yaw) * Math.sin(polar) * r, Math.cos(polar) * r, Math.cos(yaw) * Math.sin(polar) * r);
   function fitRadius(polar, yaw) {
     const m = pickMode(), mg = viewMargins = margins(m), cam = kernel.camera.clone(); cam.clearViewOffset(); cam.aspect = m.w / Math.max(1, m.h); cam.fov = kernel.camera.fov; cam.updateProjectionMatrix();
     const bx = Math.max(0.3, (m.w - mg.l - mg.r) / m.w), by = Math.max(0.3, (m.h - mg.t - mg.b) / m.h);
-    const hx = Math.max((m.portrait ? 2.1 : 3.3) * T, (board.maxx - board.minx + 2.4) / 2 * T + 0.4), hz = Math.max(2.9 * T, (board.maxy - board.miny + 2.4) / 2 * T + 0.4), pts = [];
+    const hx = Math.max((m.portrait ? 1.5 : 2.1) * T, (board.maxx - board.minx + 1.5) / 2 * T + 0.3), hz = Math.max(1.7 * T, (board.maxy - board.miny + 1.5) / 2 * T + 0.3), pts = [];
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (const y of [0, 1.3]) pts.push(new THREE.Vector3(board.cx + sx * hx, y, board.cz + sz * hz));
     const tgt = new THREE.Vector3(board.cx, 0, board.cz), v = new THREE.Vector3();
     const fits = (r) => { cam.position.copy(camAt(polar, r, yaw)).add(tgt); cam.lookAt(tgt); cam.updateMatrixWorld(); cam.updateProjectionMatrix(); for (const p of pts) { v.copy(p).project(cam); if (Math.abs(v.x) > bx * 0.99 || Math.abs(v.y) > by * 0.99) return false; } return true; };
@@ -139,7 +168,7 @@ register3d("elysium3d", async (kernel, content) => {
   }
   const _sph = new THREE.Spherical(), _off = new THREE.Vector3();
   function frame(hard) {   // aim the camera at the realm; the update loop eases toward the goal
-    if (!G.s) return; updateBoardBox();
+    if (!G.s) return; updateBoardBox(); rackLayout();
     _off.copy(kernel.camera.position).sub(orbit.target); _sph.setFromVector3(_off); const yaw = Math.atan2(_off.x, _off.z), polar = topView ? 0.1 : POLAR;
     const r = fitRadius(polar, hard ? 0 : yaw); camGoal = { x: board.cx, z: board.cz, r, polar: hard ? polar : (topView ? 0.1 : null), yaw: hard ? 0 : null };
     if (hard) { _vo = ""; applyViewOffset(); orbit.target.set(board.cx, 0, board.cz); kernel.camera.position.copy(camAt(polar, r, 0)).add(orbit.target); orbit.update(); camGoal = null; }
@@ -172,13 +201,8 @@ register3d("elysium3d", async (kernel, content) => {
   const archLabel = (tid) => (ARCH_NAME[E.TILES[tid].arch] || E.TILES[tid].arch) + (E.TILES[tid].wanderer ? " · " + E.WANDERERS[E.TILES[tid].wanderer] : "") + (E.TILES[tid].pen ? " · pennant" : "");
 
   // ── scores / log / tally ────────────────────────────────────────────────────
-  function resetTrackers() { shown = new Array(G.n).fill(0); tally = []; for (let i = 0; i < G.n; i++) tally.push({ road: 0, city: 0, temple: 0, field: 0, bonus: 0, extra: 0 }); log = []; track = { aw: 0, fieldBest: 0 }; }
+  function resetTrackers() { resigned = -1; shown = new Array(G.n).fill(0); tally = []; for (let i = 0; i < G.n; i++) tally.push({ road: 0, city: 0, temple: 0, field: 0, bonus: 0, extra: 0 }); log = []; track = { aw: 0, fieldBest: 0 }; }
   function addLog(seat, text) { log.push({ seat, text, color: seat >= 0 ? SEAT_COLORS[seat] : "#ccc" }); if (log.length > 80) log.shift(); }
-  function tallyScore(e) {
-    const t = tally[e.seat]; if (!t) return; const src = String(e.src || ""), bon = e.bon || 0, base = e.pts - bon;
-    const cat = /^road/.test(src) ? "road" : /^city/.test(src) ? "city" : /^temple/.test(src) ? "temple" : /^field/.test(src) ? "field" : null;
-    if (cat) { t[cat] += base; t.bonus += bon; } else t.extra += e.pts;
-  }
   function supplyHtml(seat) {
     const s = G.s, col = SEAT_COLORS[seat], f = E.supply(s, seat, "follower").length, gp = s.meeples.filter((m) => m.seat === seat && m.kind === "guardian");
     let h = '<span class="cg-pc" style="--c:' + col + '" title="Followers in supply">'; for (let i = 0; i < 6; i++) h += "<i" + (i < f ? "" : ' class="e"') + "></i>"; h += "</span> ";
@@ -196,10 +220,26 @@ register3d("elysium3d", async (kernel, content) => {
     if (busy) return { tone: "opp", text: "Playing…", sub: "" };
     const nm = G.humans === 1 && !G.online ? "Your turn" : seatName(p) + "'s turn";
     if (s.phase === "draft") return { tone: "you", text: nm, sub: "Choose one of the three tiles" };
-    if (s.phase === "place") return { tone: "you", text: nm, sub: sel ? "Rotate if needed, then press Place" : "Tap a glowing spot for your tile" };
+    if (s.phase === "place") return { tone: "you", text: nm, sub: sel ? (selLegal() ? "Press Place, or drag the tile there" : "That way does not fit — rotate it") : "Drag your tile onto a glowing spot" };
     if (s.phase === "event") return { tone: "you", text: E.WANDERERS[s.ev.w], sub: "Wanderer event" };
-    if (s.phase === "deploy") return { tone: "you", text: "Place a piece?", sub: selSeg != null ? "Press Confirm (or tap it again)" : "Tap a lit spot, or choose No piece" };
+    if (s.phase === "deploy") return { tone: "you", text: "Place a piece?", sub: selSeg != null ? "Press Confirm (or tap it again)" : "Drag a piece onto a lit spot, or choose No piece" };
     return { tone: "you", text: nm, sub: "" };
+  }
+  /** keep the 3D table in step with the game: stack count, the tile in hand, the supply rack, the score track */
+  function syncTable() {
+    const s = G.s; if (!s || phase === "menu") { Table.dropHand(); return; }
+    Table.setCount(s.bag.length + (s.offers ? s.offers.length : 0));
+    const hs = s.over ? null : s.turn; const mineSeat = G.online ? G.online.mySeat : (G.humans === 1 ? 0 : (isHuman(s.turn) ? s.turn : viewSeat));
+    viewSeat = mineSeat;
+    const gds = s.meeples.filter((m) => m.seat === viewSeat && m.kind === "guardian").sort((a, b) => a.gi - b.gi).map((m) => ({ tier: s.gtier[viewSeat][m.gi], out: !!m.node }));
+    Table.setSupply(viewSeat, E.supply(s, viewSeat, "follower").length, gds, "");
+    if (!orbsInFlight || trackShown.length !== G.n) trackShown = shown.slice(); Table.setScores(trackShown);
+    // the tile in hand: a face-down tile flips over on top of the stack at the start of every placing turn
+    if (phase === "playing" && !s.over && s.phase === "place" && s.cur != null && !drag) {
+      const key = s.seed + ":" + s.turnNo + ":" + s.cur + ":" + s.turn;
+      if (handKey !== key || !Table.hasHand()) { handKey = key; const r = isHuman(s.turn) ? prefRot : 0; const keepAnim = !Table.hasHand(); Table.drawTile(s.cur, E.TILES[s.cur].aff, r, true); S.draw && S.draw(); }
+      Table.setGlow(humanActs() && !sel);
+    } else if (!(s.phase === "place") && !busy && !drag) { if (Table.hasHand() && !Table.isHeld()) Table.dropHand(); handKey = ""; }
   }
   function refreshUI() {
     if (!ui || !G.s) return; const s = G.s, p = s.turn, over = s.over || roundOver;
@@ -207,7 +247,7 @@ register3d("elysium3d", async (kernel, content) => {
     ui.setPlayers(list);
     ui.setMatch("Bag <b>" + s.bag.length + "</b>" + (s.reserved.some((r) => r != null) ? " +" + s.reserved.filter((r) => r != null).length : ""), (G.n + " players") + (G.humans > 1 ? " · " + G.humans + " human" : "") + " · " + E.LEVELS[G.level].label);
     ui.setLog(log); ui.setStatus(stageText());
-    ui.setTray(buildTray());
+    ui.setTray(buildTray()); rackLayout(); syncTable();
     const mine = phase === "playing" && !over && !busy && !thinking && isHuman(p) && myLocal(p);
     ui.setEnabled({ undo: mine && !G.online && (!!turnSnap && (s.phase === "deploy" || s.phase === "event" || !!sel)), hint: mine && !G.online && s.phase === "place", resign: phase === "playing" && !over, new: true, scores: phase !== "menu" });
   }
@@ -216,7 +256,7 @@ register3d("elysium3d", async (kernel, content) => {
     if (reviewMode) return { title: "Realm review", sub: "Final score " + s.scores.join(" · "), buttons: [{ id: "results", label: "Results", primary: true, keep: true }, { id: "newgame", label: "New game", keep: true }] };
     if (s.over) return null;
     const p = s.turn; if (busy || thinking || !isHuman(p) || (G.online && G.online.mySeat !== p)) {
-      if (s.phase === "place" && s.cur != null && !isHuman(p)) return { cardKey: "t" + s.cur, card: cardCanvas(s.cur, E.TILES[s.cur].aff, 0), glyph: glyphEl(E.TILES[s.cur].aff), title: seatName(p) + " draws", sub: archLabel(s.cur) + " · " + AFF_NAME[E.TILES[s.cur].aff], buttons: [] };
+      if (s.phase === "place" && s.cur != null && !isHuman(p)) return { cardKey: "t" + s.cur, glyph: glyphEl(E.TILES[s.cur].aff), title: seatName(p) + " draws", sub: archLabel(s.cur) + " · " + AFF_NAME[E.TILES[s.cur].aff], buttons: [] };
       return null;
     }
     if (s.phase === "draft") return { title: "Pick a tile", sub: "Three drawn — the others go to the bottom of the bag.", offers: s.offers.map((t) => ({ canvas: cardCanvas(t, E.TILES[t].aff, 0, 96), label: archLabel(t) })), buttons: [] };
@@ -225,7 +265,7 @@ register3d("elysium3d", async (kernel, content) => {
       let sub = AFF_NAME[aff] + " tile";
       if (E.TILES[s.cur].wanderer) sub += " · " + (WANDERER_TEXT[E.TILES[s.cur].wanderer] || "");
       if (sel && prefs.preview && lastPreview && lastPreview.key === sel.x + "," + sel.y + "," + sel.rot) sub += lastPreview.text ? " · <b>" + lastPreview.text + "</b>" : "";
-      return { cardKey: "t" + s.cur + "r" + r, card: cardCanvas(s.cur, aff, r), glyph: glyphEl(aff), title: archLabel(s.cur), sub, buttons: [{ id: "rotL", icon: "rotL", label: "", aria: "Rotate left (Q)" }, { id: "rotR", icon: "rotR", label: "", aria: "Rotate right (E)" }, { id: "place", icon: "check", label: "Place", primary: true, disabled: !sel, keep: true }] };
+      return { cardKey: "t" + s.cur + "r" + r, glyph: glyphEl(aff), title: archLabel(s.cur), sub, buttons: [{ id: "rotL", icon: "rotL", label: "", aria: "Rotate left (Q)" }, { id: "rotR", icon: "rotR", label: "", aria: "Rotate right (E)" }, { id: "place", icon: "check", label: "Place", primary: true, disabled: !selLegal(), keep: true }] };
     }
     if (s.phase === "deploy") {
       const opts = E.deployOptions(s), ret = E.retrievable(s, p), fol = E.supply(s, p, "follower").length, gd = E.supply(s, p, "guardian").length;
@@ -255,32 +295,45 @@ register3d("elysium3d", async (kernel, content) => {
   const padKey = (p) => p.x + "," + p.y;
   function uniquePads() { const m = new Map(); for (const p of valid) m.set(padKey(p), p); return [...m.values()]; }
   const rotsAt = (x, y) => valid.filter((p) => p.x === x && p.y === y).map((p) => p.rot).sort();
+  const SIDE_NAME = ["north", "east", "south", "west"], TYPE_NAME = { f: "meadow", r: "road", c: "city" };
+  /** why the current tile cannot lie at (x,y) turned to `rot`: {text, sub} or null when it fits */
+  function whyIllegal(x, y, rot) {
+    const s = G.s; if (!s || s.cur == null) return null; if (s.board[x + "," + y]) return { text: "That spot is already taken" };
+    if (E.fits(s.board, s.cur, x, y, rot)) return null;
+    const R = E.ARCH[E.TILES[s.cur].arch].rot[rot]; let touch = false, bad = null;
+    for (let w = 0; w < 4; w++) { const nb = s.board[(x + E.DX[w]) + "," + (y + E.DY[w])]; if (!nb) continue; touch = true; const nt = E.ARCH[E.TILES[nb.t].arch].rot[nb.rot].sideType[(w + 2) % 4], mine = R.sideType[w]; if (nt !== mine && !bad) bad = { text: "The " + SIDE_NAME[w] + " edge doesn't match", sub: "Your " + TYPE_NAME[mine] + " would meet a " + TYPE_NAME[nt] + "." }; }
+    return touch ? bad : { text: "A tile must touch the realm" };
+  }
+  const selLegal = () => !!(sel && G.s && G.s.phase === "place" && G.s.cur != null && E.fits(G.s.board, G.s.cur, sel.x, sel.y, sel.rot));
   function recomputePads() {
     const s = G.s; valid = []; sel = null; selSeg = null; selInfo = null; lastPreview = null; W.hideGhost(); W.clearMarkers(); W.hidePreviewPiece(); W.clearHighlights();
     if (s && s.phase === "place" && s.cur != null && humanActs()) valid = E.legalPlacements(s, s.cur);
     drawPads();
   }
-  function drawPads() { const hp = hintPlan && G.s.phase === "place" ? hintPlan : null; W.setPads(prefs.pads && humanActs() && G.s.phase === "place" ? uniquePads() : (humanActs() && G.s.phase === "place" ? [] : []), sel, hp); }
+  function drawPads() { const hp = hintPlan && G.s.phase === "place" ? hintPlan : null; const on = humanActs() && G.s.phase === "place"; W.setPads(on ? uniquePads() : [], sel, hp, (c) => rotsAt(c.x, c.y).includes(prefRot)); }
   const humanActs = () => { const s = G.s; return phase === "playing" && s && !s.over && !busy && !thinking && isHuman(s.turn) && (!G.online || G.online.mySeat === s.turn); };
+  function setHandRot(r, anim) { const h = Table.handObj(); if (h && h.rot !== r) W.rotateTileObj(h, r, anim); }
   function selectPad(x, y, quiet) {
     const rots = rotsAt(x, y); if (!rots.length) return false;
-    const r = rots.includes(sel ? sel.rot : prefRot) ? (sel ? sel.rot : prefRot) : rots[0];
-    const anim = !!sel; sel = { x, y, rot: r }; prefRot = r;
-    W.showGhost(G.s.cur, E.TILES[G.s.cur].aff, x, y, r, anim); drawPads(); if (!quiet) S.select();
+    const r = rots.includes(prefRot) ? prefRot : rots[0];
+    const anim = !!sel; sel = { x, y, rot: r }; prefRot = r; setHandRot(r, true);
+    W.showGhost(G.s.cur, E.TILES[G.s.cur].aff, x, y, r, anim); W.tintTile(W.getGhost(), null); drawPads(); if (!quiet) S.select();
     updatePreview(); refreshUI(); return true;
   }
   function updatePreview() {
-    if (!sel || !prefs.preview) { lastPreview = null; return; }
+    if (!sel || !prefs.preview || !selLegal()) { lastPreview = null; return; }
     const key = sel.x + "," + sel.y + "," + sel.rot, pv = E.previewPlacement(G.s, sel.x, sel.y, sel.rot); if (!pv) { lastPreview = null; return; }
     const parts = [];
     for (const c of pv.completes) parts.push("closes " + (c.type === "temple" ? "a temple" : "a " + c.type) + (c.mine ? " (+" + c.pts + " for you)" : " (empty)"));
     lastPreview = { key, text: parts.join(", ") || "" };
   }
+  /** turn the tile in your hand a quarter turn — all four ways are always selectable; a way that does not fit shows why */
   function rotate(dir) {
     if (!humanActs() || G.s.phase !== "place") return;
-    if (sel) { const rots = rotsAt(sel.x, sel.y); if (rots.length <= 1) { ui.toast("Only one way fits here", 1100); S.error(); return; } const i = rots.indexOf(sel.rot); sel.rot = rots[(i + dir + rots.length) % rots.length]; prefRot = sel.rot; W.rotateGhost(sel.rot, true); updatePreview(); }
-    else prefRot = (prefRot + dir + 4) % 4;
-    S.rotate(); refreshUI();
+    prefRot = (prefRot + dir + 4) % 4; setHandRot(prefRot, true);
+    if (drag && drag.type === "tile") { if (drag.held) W.rotateTileObj(drag.held, prefRot, true); if (drag.last) updateTileDrag(drag.last); }
+    if (sel) { sel.rot = prefRot; W.rotateGhost(prefRot, true); const bad = whyIllegal(sel.x, sel.y, prefRot); W.tintTile(W.getGhost(), bad ? 0xc02818 : null); if (bad) ui.toast(bad.text + (bad.sub ? " — " + bad.sub : ""), 1700); updatePreview(); }
+    S.rotate(); drawPads(); refreshUI();
   }
 
   // ── events + animation ──────────────────────────────────────────────────────
@@ -296,13 +349,18 @@ register3d("elysium3d", async (kernel, content) => {
   const HL_COL = { city: 0xffd25a, road: 0xffffff, temple: 0x8fe3ff, field: 0xb6ff7a };
   function lightFeature(type, keys, o) { try { const r = E.findFeature(G.s, type, keys); if (!r) return null; return W.highlight(r.parts, G.s, Object.assign({ color: HL_COL[type] || 0xffe27a }, o || {})); } catch (e) { return null; } }
   let pendingReturn = [];
-  async function flushReturns() { if (!pendingReturn.length) return; const ids = pendingReturn; pendingReturn = []; S.recall(); await Promise.all(ids.map((id) => W.removeMeeple(id, true))); }
+  function homeFor(seat) {
+    if (seat === viewSeat) return Table.supplyWorld();
+    try { const row = ui.root.querySelectorAll(".cg-player")[seat]; if (row) { const r = row.getBoundingClientRect(), g = W.groundPoint(r.left + r.width / 2, r.top + r.height / 2, 1.2); if (g) return { x: g.x, y: 1.2, z: g.z, scale: 0.3 }; } } catch (e) {}
+    return null;
+  }
+  async function flushReturns() { if (!pendingReturn.length) return; const ids = pendingReturn; pendingReturn = []; S.recall(); await Promise.all(ids.map((id) => { const m = E.mById(G.s, id); return W.removeMeeple(id, true, m ? homeFor(m.seat) : null); })); refreshUI(); }
   async function playEvents(evs) {
     const s = G.s;
     for (const e of evs) {
       switch (e.k) {
         case "wanderer": banner(E.WANDERERS[e.w], "#bff3ff", 1100); S.wanderer(); addLog(e.seat, seatName(e.seat) + " laid " + E.WANDERERS[e.w]); await sleep(700); break;
-        case "deploy": { const m = E.mById(s, e.id); if (!m || !m.node) { addLog(e.seat, seatName(e.seat) + " placed a piece on the last tile"); break; } if (e.seat === 0 && m.kind === "guardian" && e.type !== "field") award("guardians_watch"); S.piece(m.kind === "guardian"); addLog(e.seat, seatName(e.seat) + " placed a " + (m.kind === "guardian" ? "Guardian" : "follower") + " on a " + e.type); await W.addMeeple(m, s.n, s.gtier[m.seat][m.gi], true, s); break; }
+        case "deploy": { const m = E.mById(s, e.id); if (!m || !m.node) { addLog(e.seat, seatName(e.seat) + " placed a piece on the last tile"); break; } if (e.seat === 0 && m.kind === "guardian" && e.type !== "field") award("guardians_watch"); S.piece(m.kind === "guardian"); addLog(e.seat, seatName(e.seat) + " placed a " + (m.kind === "guardian" ? "Guardian" : "follower") + " on a " + e.type); const from = pendingDrop || (e.seat === viewSeat && Table.supplyWorld ? Table.supplyWorld() : null); pendingDrop = null; await W.addMeeple(m, s.n, s.gtier[m.seat][m.gi], true, s, from); break; }
         case "retrieve": addLog(e.seat, seatName(e.seat) + " called a Sentinel home"); S.recall(); await W.removeMeeple(e.id, true); break;
         case "recall": addLog(e.seat, seatName(e.seat) + " recalled a piece"); S.recall(); await W.removeMeeple(e.id, true); break;
         case "reveal": ui.toast("The Stormcaller reveals a " + AFF_NAME[e.aff] + " tile", 1800); break;
@@ -311,21 +369,22 @@ register3d("elysium3d", async (kernel, content) => {
         case "mulligan": ui.toast(archLabel(e.tile) + " can't be placed anywhere — discarded", 1800); S.mulligan(); addLog(-1, "A tile had nowhere to go and was discarded"); await sleep(600); await flushReturns(); break;
         case "done": {
           await flushReturns();
-          const hl = lightFeature(e.type, e.keys, { dur: 1.5 / 1, max: 0.9 }); const c = W.centroidOf(e.keys); W.burst(c.x, c.z, HL_COL[e.type] || 0xffe27a, 30, 1.1); S.complete(e.keys.length);
+          const hl = lightFeature(e.type, e.keys, { dur: 1.5 / 1, max: 0.9 }); W.hopTiles(e.keys); const c = W.centroidOf(e.keys); W.burst(c.x, c.z, HL_COL[e.type] || 0xffe27a, 30, 1.1); S.complete(e.keys.length);
           if (e.aff && e.aff.kind === "harmony") { banner("AWAKENING · " + AFF_NAME[e.aff.aff].toUpperCase(), "#" + Art.AFF_INFO[e.aff.aff].num.toString(16).padStart(6, "0"), 1100); S.awaken(); }
           // pieces on this feature return after their score shows
           pendingReturn = pendingReturn.concat(W.meepleOn(e.keys).filter((id) => { const m = E.mById(s, id); return m && !m.node; }));
           await sleep(e.empty ? 350 : 650); break;
         }
         case "tier": {
-          const m = E.mById(s, e.id); if (!m || !m.node) { addLog(e.seat, seatName(e.seat) + "'s Guardian rose to " + e.name); break; } W.rebuildMeeple(m, e.tier, boardAtEvent(m)); W.meepleBounce(e.id); S.tierUp(); const mp = W.meeplePos(e.id); if (mp) W.burst(mp.x, mp.z, 0xffe27a, 24);
+          const m = E.mById(s, e.id); if (!m || !m.node) { addLog(e.seat, seatName(e.seat) + "'s Guardian rose to " + e.name); break; } W.rebuildMeeple(m, e.tier, boardAtEvent(m)); W.meepleBounce(e.id); S.tierUp(); const mp = W.meeplePos(e.id); if (mp) W.rankFx(mp.x, mp.z, 0xffe27a);
           ui.toast(seatName(e.seat) + "'s Guardian rises: " + e.name, 1800); addLog(e.seat, seatName(e.seat) + "'s Guardian became a " + e.name);
           if (e.seat === 0) { if (e.tier >= 2) award("sentinel_rises"); if (e.tier >= 3) award("ascendant"); }
           await sleep(500); break;
         }
         case "score": {
-          const why = (e.why || []).join(" · "); tallyScore(e);
-          shown[e.seat] = (shown[e.seat] || 0) + e.pts; S.tick(Math.min(12, e.pts)); popupAt(e.keys, "+" + e.pts, SEAT_COLORS[e.seat], seatName(e.seat) + (why ? " · " + why : "")); addLog(e.seat, seatName(e.seat) + " +" + e.pts + " " + String(e.src) + (why ? " (" + why + ")" : ""));
+          const why = (e.why || []).join(" · ");
+          shown[e.seat] = (shown[e.seat] || 0) + e.pts; S.tick(Math.min(12, e.pts)); popupAt(e.keys, "+" + e.pts, SEAT_COLORS[e.seat], seatName(e.seat) + (why ? " · " + why : ""));
+          try { const cc = e.keys && e.keys.length ? W.centroidOf(e.keys) : (() => { const lp = s.board[s.last]; return { x: lp.x * T, z: lp.y * T }; })(), seat = e.seat, pts = e.pts; if (trackShown.length !== G.n) trackShown = shown.map((v, i) => (i === seat ? v - pts : v)); orbsInFlight++; Table.orbTo(cc, seat, () => { orbsInFlight = Math.max(0, orbsInFlight - 1); trackShown[seat] = (trackShown[seat] || 0) + pts; Table.setScores(trackShown); }); } catch (er) {} addLog(e.seat, seatName(e.seat) + " +" + e.pts + " " + String(e.src) + (why ? " (" + why + ")" : ""));
           scoreAchievements(e); refreshUI(); await sleep(e.end ? 650 : 520); break;
         }
         case "endFeature": await flushReturns(); lightFeature(e.type, e.keys, { dur: 1.1 }); await sleep(250); break;
@@ -358,15 +417,16 @@ register3d("elysium3d", async (kernel, content) => {
   async function actPick(i) {
     const s = G.s; if (s.phase !== "draft") return false; const ev = E.pickOffer(s, i); if (!ev) return false; if (G.online && G.online.rec) G.online.rec('pick', i); S.draw(); recomputePads(); refreshUI(); return true;
   }
-  async function actPlace(x, y, rot, fromGhost) {
+  async function actPlace(x, y, rot, fromGhost, pose) {
     const s = G.s; if (s.phase !== "place") return false; busy = true; const seat = s.turn, tid = s.cur, hadGhost = !!W.getGhost();
     const ev = E.place(s, x, y, rot); if (!ev) { busy = false; return false; }
+    const hp = pose || Table.liftHand(); Table.consumeHand(); handKey = "";
     if (seat === 0) award("first_realm_woven");
     if (G.online && G.online.rec) G.online.rec('place', { x, y, rot });
     W.hideGhost(); W.setPads([]); valid = []; sel = null; lastTileKey = x + "," + y;
     addLog(seat, seatName(seat) + " laid " + archLabel(tid) + " (" + AFF_NAME[E.TILES[tid].aff] + ")");
     updateBoardBox(); refreshUI();
-    S.place(); const land = W.addTile(s.board[x + "," + y], true); follow(); await land; W.dust(x * T, y * T);
+    S.place(); const land = W.addTile(s.board[x + "," + y], true, hp ? { x: hp.x, y: hp.y, z: hp.z, scale: hp.scale, rotY: hp.rotY, arc: pose ? 0.3 : 2.2, dur: pose ? 0.28 : 0.55 } : null); follow(); await land; W.dust(x * T, y * T);
     await playEvents(ev.filter((e) => e.k === "wanderer"));
     busy = false; refreshUI(); return true;
   }
@@ -413,20 +473,24 @@ register3d("elysium3d", async (kernel, content) => {
     if (!opts.length && !ret.length) { ui.toast("No free feature to place a piece on", 1400); refreshUI(); setTimeout(() => { if (G.s === s && s.phase === "deploy" && !busy) actDeploy(null); }, 900 / speed); return; }
     refreshUI();
   }
-  function pickSeg(seg) {
-    const s = G.s, p = s.board[s.last], opts = E.deployOptions(s), o = opts.find((x) => x.seg === seg); if (!o) return;
-    if (selSeg === seg) { confirmDeploy(); return; }
+  /** light up the feature under a piece spot and describe it; `withPiece` also shows the see-through piece standing there */
+  function previewSeg(seg, withPiece) {
+    const s = G.s, p = s.board[s.last], opts = E.deployOptions(s), o = opts.find((x) => x.seg === seg); if (!o) return false;
     if (pieceKind === "follower" && !o.canFollower) pieceKind = "guardian"; if (pieceKind === "guardian" && !o.canGuardian) pieceKind = "follower";
-    selSeg = seg; S.select(); W.showMarkers(p, opts, seg); W.clearHighlights();
-    const A = E.ARCH[E.TILES[p.t].arch];
+    selSeg = seg; W.showMarkers(p, opts, seg); W.clearHighlights();
     if (o.type === "field") { const fi = E.fieldInfo(s, p.x, p.y, seg); selInfo = { type: "field", doneCities: fi.doneCities, openCities: fi.openCities, would: fi.would }; W.highlight(fi.parts, s, { color: HL_COL.field, dur: 99, hold: true, max: 0.65 }); for (const c of fi.cityKeys) if (c.parts) W.highlight(c.parts, s, { color: c.complete ? 0xffd25a : 0xaaaaaa, dur: 99, hold: true, max: c.complete ? 0.8 : 0.35 }); }
     else { const fi = E.featureInfo(s, p.x, p.y, seg); selInfo = { type: fi.type, value: fi.value, open: fi.open, complete: fi.complete, aff: fi.aff }; W.highlight(fi.parts, s, { color: HL_COL[fi.type] || 0xffffff, dur: 99, hold: true, max: 0.65 }); }
-    W.showPreviewPiece(p, seg, s.turn, pieceKind, pieceKind === "guardian" ? s.gtier[s.turn][E.supply(s, s.turn, "guardian")[0].gi] : 0);
-    refreshUI();
+    if (withPiece) W.showPreviewPiece(p, seg, s.turn, pieceKind, pieceKind === "guardian" ? s.gtier[s.turn][E.supply(s, s.turn, "guardian")[0].gi] : 0); else W.hidePreviewPiece();
+    return true;
+  }
+  function pickSeg(seg) {
+    const s = G.s, opts = E.deployOptions(s), o = opts.find((x) => x.seg === seg); if (!o) return;
+    if (selSeg === seg) { confirmDeploy(); return; }
+    S.select(); previewSeg(seg, true); refreshUI();
   }
   function setPiece(kind) { if (G.s.phase !== "deploy") return; pieceKind = kind; S.select(); if (selSeg != null) { const sg = selSeg; selSeg = null; pickSeg(sg); } refreshUI(); }
   function confirmDeploy() { if (!humanActs() || G.s.phase !== "deploy" || selSeg == null) return; const o = E.deployOptions(G.s).find((x) => x.seg === selSeg); if (!o) return; const piece = pieceKind === "guardian" && o.canGuardian ? "guardian" : "follower"; actDeploy({ seg: selSeg, piece }); }
-  async function confirmPlace() { if (!humanActs() || G.s.phase !== "place" || !sel) return; const c = sel; clock.stop(); const ok = await actPlace(c.x, c.y, c.rot, true); if (ok) setTimeout(() => runTurn(G.serial), 80 / speed); }
+  async function confirmPlace() { if (!humanActs() || G.s.phase !== "place" || !sel || !selLegal()) return; const c = sel; clock.stop(); const ok = await actPlace(c.x, c.y, c.rot, true); if (ok) setTimeout(() => runTurn(G.serial), 80 / speed); }
   async function humanEvent(serial) {
     const s = G.s, e = s.ev, seat = s.turn; if (!e || evStage) return; evStage = e.w;
     if (e.w === "cartographer") {
@@ -474,7 +538,7 @@ register3d("elysium3d", async (kernel, content) => {
   }
   function newGameState(o) {
     G.serial++; aiToken++; engine.cancel(); thinking = false; busy = false; roundOver = false; reviewMode = false; autopilot = false; assisted = false; turnSnap = null; hintPlan = null; evStage = null; selSeg = null; sel = null; valid = []; pendingReturn = []; lastTileKey = null;
-    clock.reset(); if (ui) ui.closeModal(); W.clearHighlights(); W.clearMarkers(); W.hidePreviewPiece(); W.hideGhost();
+    clock.reset(); if (ui) { ui.closeModal(); ui.setNote(null); } W.clearHighlights(); W.clearMarkers(); W.hidePreviewPiece(); W.hideGhost(); Table.dropHand(); handKey = ""; trackShown = []; orbsInFlight = 0; if (drag) { drag = null; orbit.enabled = true; }
     const rl = G.online ? G.online.rules : { wanderers: prefs.wanderers, affinityDepth: prefs.affinityDepth, fieldAffinity: prefs.fieldAffinity, draft: prefs.draft || o.draft };
     G.s = E.newGame({ n: G.n, seed: G.seed != null ? G.seed : undefined, wanderers: rl.wanderers, affinityDepth: rl.affinityDepth, fieldAffinity: rl.fieldAffinity, draft: rl.draft });
     if (o.bag != null) { G.s.bag.length = Math.min(G.s.bag.length, o.bag); }
@@ -500,7 +564,7 @@ register3d("elysium3d", async (kernel, content) => {
     const youWin = G.humans === 1 && !G.online ? res.winners.includes(0) : false;
     if (G.humans === 1 && !G.online) {
       if (youWin) session.you++; else session.cpu++;
-      award("realm_complete"); if (youWin) { award("realm_sovereign"); if (G.n === 5 && s.scores[0] >= 60) award("luminous_legend"); if (G.level === "fierce") award("fierce_win"); if (G.level === "fierce" && G.n >= 3 && !assisted) award("realm_unbowed"); }
+      if (resigned < 0) award("realm_complete"); if (youWin && resigned < 0) { award("realm_sovereign"); if (G.n === 5 && s.scores[0] >= 60) award("luminous_legend"); if (G.level === "fierce") award("fierce_win"); if (G.level === "fierce" && G.n >= 3 && !assisted) award("realm_unbowed"); }
     }
     try { S.end(youWin || G.humans > 1); } catch (e) {}
     banner(res.winners.length === 1 ? seatName(res.winners[0]) + " WINS" : "SHARED VICTORY", youWin ? "#58d68d" : "#ffd25a", 1500);
@@ -509,8 +573,8 @@ register3d("elysium3d", async (kernel, content) => {
   }
   function tableData() {
     const s = G.s, cols = []; for (let i = 0; i < G.n; i++) cols.push({ name: seatName(i), color: SEAT_COLORS[i] });
-    const row = (label, f) => ({ label, v: tally.map((t, i) => f(t, i)) }), rows = [row("Roads", (t) => t.road), row("Cities", (t) => t.city), row("Temples", (t) => t.temple), row("Fields (end)", (t) => t.field), row("Affinity & rank bonus", (t) => t.bonus), row("Wanderers & Pulse", (t) => t.extra)];
-    const sc = s.scores, top = Math.max.apply(null, sc); rows.push({ label: "Total", v: sc.slice(), tot: true, win: sc.map((x, i) => (x === top ? i : -1)).filter((i) => i >= 0) });
+    const tl = s.tally || tally, row = (label, f) => ({ label, v: tl.map((t, i) => f(t, i)) }), rows = [row("Roads", (t) => t.road), row("Cities", (t) => t.city), row("Temples", (t) => t.temple), row("Fields (end)", (t) => t.field), row("Affinity & rank bonus", (t) => t.bonus), row("Wanderers & Pulse", (t) => t.extra)];
+    const sc = s.scores, top = Math.max.apply(null, sc); rows.push({ label: "Total", v: sc.slice(), tot: true, win: (s.result ? s.result.winners.slice() : sc.map((x, i) => (x === top ? i : -1)).filter((i) => i >= 0)) });
     return { cols, rows };
   }
   async function showResults(final) {
@@ -518,7 +582,7 @@ register3d("elysium3d", async (kernel, content) => {
     if (final && s.over) {
       const one = res.winners.length === 1, w = res.winners[0], me = G.humans === 1 && !G.online, youWin = me && res.winners.includes(0);
       const how = res.how === "awakened" ? "Tie broken by most Awakenings." : res.how === "cities" ? "Tie broken by most cities." : "";
-      id = await ui.showCard({ kind: me ? (youWin ? "win" : "loss") : "draw", title: me ? (youWin ? "You win the realm!" : seatName(w) + " rules the realm") : (one ? seatName(w) + " wins!" : "A shared crown"), text: (how || "Final scores after " + s.turnNo + " tiles.") + (me ? "<br>Session: you " + session.you + " – computer " + session.cpu : ""), table: tableData(), buttons: G.online ? [{ id: "review", label: "Review realm" }, { id: "new", label: "Back to menu", primary: true }] : [{ id: "rematch", label: "Play again", primary: true }, { id: "review", label: "Review realm" }, { id: "new", label: "New game" }] });
+      id = await ui.showCard({ kind: me ? (youWin ? "win" : "loss") : "draw", title: youWin ? (one ? "You win the realm!" : "You share the crown!") : !one ? "A shared crown" : me ? seatName(w) + " rules the realm" : seatName(w) + " wins!", text: (how || "Final scores after " + s.turnNo + " tiles.") + (me ? "<br>Session: you " + session.you + " – computer " + session.cpu : ""), table: tableData(), buttons: G.online ? [{ id: "review", label: "Review realm" }, { id: "new", label: "Back to menu", primary: true }] : [{ id: "rematch", label: "Play again", primary: true }, { id: "review", label: "Review realm" }, { id: "new", label: "New game" }] });
     } else {
       id = await ui.showCard({ kind: "draw", title: "Scoreboard", text: "Where every point came from. Fields and unfinished features score at the end.", table: tableData(), buttons: [{ id: "close", label: "Close", primary: true }] });
     }
@@ -530,7 +594,7 @@ register3d("elysium3d", async (kernel, content) => {
   function goMenu() {
     if (G.online) { const o = G.online; G.online = null; try { o.leave && o.leave(); } catch (e) {} }
     aiToken++; engine.cancel(); thinking = false; busy = false; G.serial++; clock.stop(); clock.configure(0); roundOver = false; reviewMode = false; phase = "menu"; sel = null; valid = []; turnSnap = null;
-    W.clearMarkers(); W.hidePreviewPiece(); W.hideGhost(); W.setPads([]); W.clearHighlights(); W.clearMeeples(); ui.closeModal(); ui.hide(); ui.setClock({ enabled: false });
+    W.clearMarkers(); W.hidePreviewPiece(); W.hideGhost(); W.setPads([]); W.clearHighlights(); W.clearMeeples(); ui.closeModal(); ui.hide(); ui.setClock({ enabled: false }); ui.setNote(null); Table.dropHand(); handKey = ""; Table.layout({ show: false }); if (drag) { drag = null; orbit.enabled = true; }
     G.n = 2; G.humans = 1; buildNames(); G.s = E.newGame({ n: 2, seed: 20260101 }); for (let i = 0; i < 9; i++) { const p = E.planTurn(G.s, "gentle", { timeMs: 80, rand: E.rng(i + 3) }); if (!p) break; E.applyPlan(G.s, p); if (G.s.over) break; }
     W.rebuildTiles(G.s); W.syncMeeples(G.s); shown = G.s.scores.slice(); updateBoardBox(); setLayoutClass(); resetCamera();
     if (orbit) { orbit.autoRotate = true; orbit.autoRotateSpeed = 0.45; }
@@ -543,7 +607,7 @@ register3d("elysium3d", async (kernel, content) => {
   function resumeGame() {
     const sv = hasSave(); if (!sv) return false; phase = "playing"; G.n = sv.cfg.n; G.humans = sv.cfg.humans; G.level = sv.cfg.level; G.minutes = 0; buildNames();
     G.serial++; aiToken++; engine.cancel(); thinking = false; busy = false; roundOver = false; reviewMode = false; autopilot = false; assisted = true; turnSnap = null; hintPlan = null; evStage = null; pendingReturn = [];
-    G.s = sv.state; resetTrackers(); tally = sv.tally || tally; log = sv.log || []; track = sv.track || track; testDriven = false; clock.configure(0);
+    G.s = sv.state; resetTrackers(); tally = sv.tally || tally; if (!G.s.tally) G.s.tally = tally.map((t) => Object.assign({}, t)); log = sv.log || []; track = sv.track || track; testDriven = false; clock.configure(0);
     W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); shown = G.s.scores.slice(); updateBoardBox(); ui.show(); setLayoutClass(); orbit.autoRotate = false; resetCamera(); refreshUI();
     try { music.setMode("play"); music.start(); } catch (e) {} setTimeout(() => runTurn(G.serial), 400); return true;
   }
@@ -557,7 +621,13 @@ register3d("elysium3d", async (kernel, content) => {
     if (s.phase === "place") {
       const objs = W.padObjs().slice(); const gh = W.getGhost(); if (gh) objs.push(gh.g);
       const hits = kernel.raycast(cx, cy, objs);
-      for (const h of hits) { let o = h.object; while (o) { if (o.userData && o.userData.pad) { const pd = o.userData.pad; if (sel && sel.x === pd.x && sel.y === pd.y) { confirmPlace(); return; } selectPad(pd.x, pd.y); return; } if (o.userData && o.userData.ghost) { confirmPlace(); return; } o = o.parent; } }
+      for (const h of hits) { let o = h.object; while (o) { if (o.userData && o.userData.pad) { const pd = o.userData.pad; if (sel && sel.x === pd.x && sel.y === pd.y) { if (selLegal()) confirmPlace(); else { const w = whyIllegal(sel.x, sel.y, sel.rot); ui.toast(w ? w.text + (w.sub ? " — " + w.sub : "") + " Rotate the tile." : "Rotate the tile to fit.", 2000); S.error(); } return; } selectPad(pd.x, pd.y); return; } if (o.userData && o.userData.ghost) { if (selLegal()) confirmPlace(); else { const w = whyIllegal(sel.x, sel.y, sel.rot); ui.toast(w ? w.text + (w.sub ? " — " + w.sub : "") + " Rotate the tile." : "Rotate the tile to fit.", 2000); S.error(); } return; } o = o.parent; } }
+      // empty ground: say why nothing happened
+      const gp = W.groundPoint(cx, cy, 0);
+      if (gp) { const gx = Math.round(gp.x / T), gy = Math.round(gp.z / T);
+        if (s.board[gx + "," + gy]) { /* a laid tile: nothing to say */ }
+        else if (E.frontier(s.board).some((c) => c[0] === gx && c[1] === gy)) { ui.toast("Your tile does not fit there in any direction — try a glowing spot.", 2200); S.error(); }
+        else { ui.toast("Tiles must touch the realm — try a glowing spot.", 2000); S.error(); } }
       return;
     }
     if (s.phase === "deploy") {
@@ -565,10 +635,94 @@ register3d("elysium3d", async (kernel, content) => {
       for (const h of hits) if (h.object.userData.marker != null) { pickSeg(h.object.userData.marker); return; }
     }
   }
-  let _down = null; const canvas = kernel.renderer.domElement;
-  canvas.addEventListener("pointerdown", (ev) => { if (ui) ui.closePop(); _down = (ev.button === 0 || ev.pointerType === "touch") ? { x: ev.clientX, y: ev.clientY, id: ev.pointerId } : null; });
-  canvas.addEventListener("pointerup", (ev) => { if (!_down || _down.id !== ev.pointerId) return; const moved = Math.hypot(ev.clientX - _down.x, ev.clientY - _down.y); _down = null; if (moved < 9) handleClick(ev.clientX, ev.clientY); });
-  canvas.addEventListener("pointercancel", () => { _down = null; });
+  let _down = null;
+  const DRAG_PX = 8, lift = (ev) => (ev.pointerType === "touch" ? Math.round(Math.min(96, Math.max(48, pickMode().h * 0.1))) : 0);
+  function screenOfObj(g) { const p = W.project(g.position.x, g.position.y, g.position.z), r = canvas.getBoundingClientRect(), par = kernel.parent.getBoundingClientRect(); return { x: p.x + par.left - r.left, y: p.y + par.top - r.top, px: p.x, py: p.y }; }
+  function hitHand(ev) {
+    const o = Table.handObj(); if (!o || Table.isHeld()) return false;
+    if (kernel.raycast(ev.clientX, ev.clientY, [o.g]).length) return true;
+    const wp = o.g.getWorldPosition(new THREE.Vector3()), p = W.project(wp.x, wp.y, wp.z), par = kernel.parent.getBoundingClientRect();
+    return Math.hypot(ev.clientX - (p.x + par.left), ev.clientY - (p.y + par.top)) < Math.max(36, Table.stackPx() * 0.62);
+  }
+  function startTileDrag(ev) { if (!Table.handObj() || Table.handState() === "flip" || !hitHand(ev)) return false; drag = { type: "tile", pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY, moved: false, o: null, target: null, why: null, tint: undefined, padKey: "" }; return true; }
+  function startPieceDrag(ev) {
+    const objs = Table.supplyPickables(); if (!objs.length) return false; const hits = kernel.raycast(ev.clientX, ev.clientY, objs); if (!hits.length) return false;
+    let o = hits[0].object; while (o && !(o.userData && o.userData.pick)) o = o.parent; if (!o) return false;
+    drag = { type: "piece", pid: ev.pointerId, sx: ev.clientX, sy: ev.clientY, moved: false, kind: o.userData.pick.kind, held: null, seg: null }; return true;
+  }
+  function beginLift() {
+    drag.moved = true; orbit.enabled = false; clock.start && 0;
+    if (drag.type === "tile") { const pose = Table.liftHand(); drag.o = Table.handObj(); const g = drag.o.g; S.select(); W.runFx(0.16, (t) => { g.scale.setScalar(pose.scale + (1 - pose.scale) * W.ease.out(t)); }, () => g.scale.setScalar(1)); W.setPads(valid.length ? uniquePads() : [], null, null, (c) => rotsAt(c.x, c.y).includes(prefRot)); }
+    else { const s = G.s, seat = s.turn, tier = drag.kind === "guardian" ? s.gtier[seat][E.supply(s, seat, "guardian")[0].gi] : 0; drag.held = Table.liftPiece(drag.kind, seat, tier); if (!drag.held) { drag = null; orbit.enabled = true; return; } pieceKind = drag.kind; S.select(); }
+  }
+  function noteAt(g, o) { const p = screenOfObj(g); ui.setNote(o ? { text: o.text, sub: o.sub, tone: o.tone, x: Math.max(110, Math.min(canvas.clientWidth - 110, p.x)), y: Math.max(60, p.y - 46) } : null); }
+  function updateTileDrag(ev) {
+    const o = drag.o; if (!o || !G.s) return; drag.last = { clientX: ev.clientX, clientY: ev.clientY, pointerType: ev.pointerType }; const s = G.s, gp = W.groundPoint(ev.clientX, ev.clientY - lift(ev), 1.2); if (!gp) return;
+    let best = null, bd = 1e9; for (const c of E.frontier(s.board)) { const d = Math.hypot(c[0] * T - gp.x, c[1] * T - gp.z); if (d < bd) { bd = d; best = c; } }
+    const near = best && bd < T * 0.74; let msg = null, tone = "info", legal = false;
+    if (near) {
+      legal = E.fits(s.board, s.cur, best[0], best[1], prefRot); drag.target = { x: best[0], y: best[1], legal };
+      if (legal) { msg = { text: "Release to place", tone: "ok" }; const pv = prefs.preview ? E.previewPlacement(s, best[0], best[1], prefRot) : null; if (pv && pv.completes.length) msg.sub = pv.completes.map((c) => "closes a " + c.type + (c.mine ? " (+" + c.pts + ")" : "")).join(", "); }
+      else { const w = whyIllegal(best[0], best[1], prefRot); const any = [0, 1, 2, 3].some((r) => E.fits(s.board, s.cur, best[0], best[1], r)); msg = { text: w ? w.text : "Does not fit", sub: (w && w.sub ? w.sub + " " : "") + (any ? "Rotate the tile (R or scroll)." : "No way of turning it fits here."), tone: "bad" }; }
+    } else { drag.target = null; const cx = Math.round(gp.x / T), cy = Math.round(gp.z / T); msg = s.board[cx + "," + cy] && Math.hypot(cx * T - gp.x, cy * T - gp.z) < T * 0.6 ? { text: "That spot is already taken", tone: "bad" } : { text: "Drop it on a glowing spot", sub: "Tiles go next to the realm.", tone: "info" }; }
+    drag.why = msg && msg.tone === "bad" ? msg : (!near ? msg : null); drag.msg = msg;
+    const tx = near ? best[0] * T : gp.x, ty = near ? 0.6 : 1.4, tz = near ? best[1] * T : gp.z; o.g.position.x += (tx - o.g.position.x) * 0.55; o.g.position.y += (ty - o.g.position.y) * 0.5; o.g.position.z += (tz - o.g.position.z) * 0.55;
+    const tint = near ? (legal ? 0x1f8a40 : 0xc02818) : null; if (tint !== drag.tint) { drag.tint = tint; W.tintTile(o, tint); }
+    const pk = near ? best[0] + "," + best[1] : ""; if (pk !== drag.padKey) { drag.padKey = pk; W.setPads(uniquePads(), near ? { x: best[0], y: best[1] } : null, null, (c) => rotsAt(c.x, c.y).includes(prefRot)); }
+    noteAt(o.g, msg);
+  }
+  function updatePieceDrag(ev) {
+    const h = drag.held; if (!h || !G.s) return; const s = G.s, gp = W.groundPoint(ev.clientX, ev.clientY - lift(ev), 0.9); if (!gp) return;
+    const opts = E.deployOptions(s); let best = null, bd = 1e9;
+    for (const mk of W.markerObjs()) { const o = opts.find((x) => x.seg === mk.userData.seg); if (!o || !(drag.kind === "follower" ? o.canFollower : o.canGuardian)) continue; const d = Math.hypot(mk.position.x - gp.x, mk.position.z - gp.z); if (d < bd) { bd = d; best = mk; } }
+    const near = best && bd < 1.6;
+    if (near) { const sg = best.userData.seg; h.obj.position.x += (best.position.x - h.obj.position.x) * 0.6; h.obj.position.z += (best.position.z - h.obj.position.z) * 0.6; h.obj.position.y += (0.5 - h.obj.position.y) * 0.5; if (drag.seg !== sg) { drag.seg = sg; previewSeg(sg, false); refreshUI(); } noteAt(h.obj, { text: "Release to place here", sub: featureSub().replace(/<[^>]+>/g, ""), tone: "ok" }); }
+    else { h.obj.position.x += (gp.x - h.obj.position.x) * 0.6; h.obj.position.z += (gp.z - h.obj.position.z) * 0.6; h.obj.position.y += (1.2 - h.obj.position.y) * 0.5; if (drag.seg != null) { drag.seg = null; selSeg = null; selInfo = null; W.showMarkers(s.board[s.last], opts, null); W.clearHighlights(); refreshUI(); } noteAt(h.obj, { text: "Drop it on a lit spot", sub: "Only on the tile you just laid.", tone: "info" }); }
+  }
+  async function endDrag(ev, cancelled) {
+    const d = drag; if (!d) return; drag = null; orbit.enabled = true; ui.setNote(null);
+    if (!d.moved) { if (!cancelled) { if (d.type === "tile") rotate(1); else if (d.type === "piece") { setPiece(d.kind); } } return; }
+    if (d.type === "tile") {
+      const o = d.o; W.tintTile(o, null); const t = d.target;
+      if (!cancelled && t && t.legal && humanActs() && G.s.phase === "place") {
+        const pose = { x: o.g.position.x, y: o.g.position.y, z: o.g.position.z, scale: o.g.scale.x, rotY: o.rg.rotation.y }; clock.stop();
+        const ok = await actPlace(t.x, t.y, prefRot, true, pose); if (ok) setTimeout(() => runTurn(G.serial), 80 / speed); else { recomputePads(); }
+      } else {
+        S.error(); const w = d.why; Table.returnHand(); recomputePads(); drawPads();
+        ui.toast(cancelled ? "Tile returned to your hand" : (w ? w.text + (w.sub ? " — " + w.sub : "") + " Back to your hand." : "Back to your hand — drop it on a glowing spot."), 2600);
+      }
+    } else {
+      const h = d.held; if (!h) return; const seg = d.seg;
+      if (!cancelled && seg != null && humanActs() && G.s.phase === "deploy") { const p = { x: h.obj.position.x, y: h.obj.position.y, z: h.obj.position.z, scale: 1 }; pendingDrop = p; Table.discardHeld(h, true); actDeploy({ seg, piece: d.kind }); }
+      else { S.error(); Table.putBackPiece(h); selSeg = null; selInfo = null; if (G.s && G.s.phase === "deploy") { const s = G.s; W.clearHighlights(); W.showMarkers(s.board[s.last], E.deployOptions(s), null); } refreshUI(); ui.toast(cancelled ? "Piece returned to your supply" : "Back to your supply — drop it on a lit spot.", 2400); }
+    }
+  }
+  window.addEventListener("pointerdown", (ev) => {
+    if (ev.target !== canvas) return; if (ui) ui.closePop();
+    if (!(ev.button === 0 || ev.pointerType === "touch" || ev.pointerType === "pen")) { _down = null; return; }
+    if (drag && drag.pid !== ev.pointerId) { if (drag.type === "tile" && drag.moved) { rotate(1); S.rotate(); } ev.stopImmediatePropagation(); return; }
+    if (phase === "playing" && G.s && !(ui && ui.hasModal()) && humanActs()) {
+      const got = G.s.phase === "place" ? startTileDrag(ev) : G.s.phase === "deploy" ? startPieceDrag(ev) : false;
+      if (got) { ev.stopImmediatePropagation(); ev.preventDefault(); _down = null; try { canvas.setPointerCapture(ev.pointerId); } catch (e) {} return; }
+    }
+    _down = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+  }, true);
+  window.addEventListener("pointermove", (ev) => {
+    if (!drag || drag.pid !== ev.pointerId) return;
+    if (!drag.moved) { if (Math.hypot(ev.clientX - drag.sx, ev.clientY - drag.sy) < DRAG_PX) return; beginLift(); if (!drag) return; }
+    ev.preventDefault(); if (drag.type === "tile") updateTileDrag(ev); else updatePieceDrag(ev);
+  }, { passive: false });
+  window.addEventListener("pointerup", (ev) => {
+    if (drag && drag.pid === ev.pointerId) { endDrag(ev, false); return; }
+    if (!_down || _down.id !== ev.pointerId) return; const moved = Math.hypot(ev.clientX - _down.x, ev.clientY - _down.y); _down = null; if (ev.target === canvas && moved < 9) handleClick(ev.clientX, ev.clientY);
+  });
+  window.addEventListener("pointercancel", (ev) => { if (drag && drag.pid === ev.pointerId) endDrag(ev, true); _down = null; });
+  window.addEventListener("wheel", (e) => { if (drag && drag.type === "tile" && drag.moved) { e.preventDefault(); e.stopImmediatePropagation(); const now = performance.now(); if (now - (drag.wt || 0) > 140) { drag.wt = now; rotate(e.deltaY > 0 ? 1 : -1); } } }, { passive: false, capture: true });
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    if (drag) { e.stopImmediatePropagation(); e.preventDefault(); endDrag(null, true); return; }
+    if (ach.isOpen && ach.isOpen()) { e.stopImmediatePropagation(); e.preventDefault(); ach.closePanel(); }
+  }, true);
 
   async function showHint() {
     if (G.online) return;
@@ -631,7 +785,7 @@ register3d("elysium3d", async (kernel, content) => {
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || (phase !== "playing" && phase !== "ended")) return; if (shell && shell.phase === "paused") return; if (ui && ui.hasModal()) return;
     const k = (e.key || "").toLowerCase();
-    if (k === "r") resetCamera(); else if (k === "t") toggleTopView(); else if (k === "z") undo(); else if (k === "h") showHint(); else if (k === "s") { if (G.s && phase !== "menu") showResults(false); }
+    if (k === "r") { if (G.s && G.s.phase === "place" && humanActs()) rotate(e.shiftKey ? -1 : 1); else resetCamera(); } else if (k === "f" || k === "home") resetCamera(); else if (k === "t") toggleTopView(); else if (k === "z") undo(); else if (k === "h") showHint(); else if (k === "s") { if (G.s && phase !== "menu") showResults(false); }
     else if (k === "q") rotate(-1); else if (k === "e") rotate(1); else if (k === "enter") { if (G.s && G.s.phase === "place") confirmPlace(); else if (G.s && G.s.phase === "deploy") confirmDeploy(); }
     else if (k === "1") setPiece("follower"); else if (k === "2") setPiece("guardian"); else if (k === "escape") { if (sel) undo(); }
   });
@@ -647,7 +801,7 @@ register3d("elysium3d", async (kernel, content) => {
       theme: (id) => applyThemeKey(id, true), pref: (k) => { savePrefs(); if (k === "glyphs") W.setGlyphs(prefs.glyphs); if (G.s) { drawPads(); updatePreview(); refreshUI(); } } } });
   ui.setAccent(THEMES[prefs.theme].ring);
   function applyThemeKey(key, persist) {
-    if (!THEMES[key]) return; W.applyTheme(key); if (G.s) { W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); if (G.s.phase === "place" && sel) W.showGhost(G.s.cur, E.TILES[G.s.cur].aff, sel.x, sel.y, sel.rot, false); }
+    if (!THEMES[key]) return; W.applyTheme(key); Table.applyTheme(THEMES[key]); if (G.s) { W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); if (G.s.phase === "place" && sel) W.showGhost(G.s.cur, E.TILES[G.s.cur].aff, sel.x, sel.y, sel.rot, false); }
     ui.setAccent(THEMES[key].ring); ui.selectTheme(key); prefs.theme = key; if (persist) savePrefs(); try { refreshUI(); } catch (e) {}
   }
   ui.selectTheme(prefs.theme);
@@ -660,7 +814,7 @@ register3d("elysium3d", async (kernel, content) => {
     const lv = String(diffLabel || "").toLowerCase(); if (LEVELS_UI.includes(lv)) { prefs.level = lv; savePrefs(); }
     G.seed = null; achTest = false; testDriven = false; beginGame();
   }
-  let onlineCtl = null;
+  let onlineCtl = null, menuCtl = null;
   if (window.FFG && window.FFG.Shell) {
     shell = new window.FFG.Shell({
       parent: kernel.parent, title: content.title || "Elysium Realms", tagline: content.tagline || "", music: null, onMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} },
@@ -669,55 +823,26 @@ register3d("elysium3d", async (kernel, content) => {
       onPause: () => { kernel.stop(); try { music.setMode("menu"); } catch (e) {} clockPausedByMenu = true; clock.pause(); },
       onResume: () => { kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
     });
-    const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
-    const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 14px;cursor:pointer;min-width:84px;min-height:44px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
-    const _origMenu = shell.menu.bind(shell);
-    shell.menu = function () {
-      _origMenu();
+    const ORIG_COLORS = SEAT_COLORS.slice();
+    const setCb = (on) => { const src = on ? CB_COLORS : ORIG_COLORS; src.forEach((c, i) => { SEAT_COLORS[i] = c; SEAT_HEX[i] = parseInt(c.slice(1), 16); }); try { if (G.s) { W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); refreshUI(); } } catch (e) {} };
+    const setCalm = (on) => { const r = document.querySelector(".cg-root"); if (r) r.classList.toggle("cg-calm", !!on); if (on && orbit) orbit.autoRotate = false; else if (!on && orbit && phase === "menu") orbit.autoRotate = true; savePrefs(); };
+    if (prefs.cb) setCb(true); if (prefs.calm) setCalm(true);
+    menuCtl = createMenu({ shell, prefs, savePrefs, E, Themes, THEMES, THEME_ORDER, ach, HOW_WANDERERS: WANDERER_TEXT,
+      hooks: { hasSave: () => !!hasSave(), resume: () => resumeGame(), hasOnline: () => !!onlineCtl, online: () => { if (onlineCtl) onlineCtl.open(); }, applyTheme: (id) => applyThemeKey(id, true), setCb, setCalm,
+        start: () => startFromMenu(E.LEVELS[prefs.level].label), restart: () => { G.rematching = true; G.seed = null; beginGame({ n: G.n, humans: G.humans, level: G.level, minutes: G.minutes }); }, goMenu: () => goMenu() } });
+    // living title scene: the computers keep building a small realm behind the menu
+    let demoSeed = 1;
+    const demoTick = () => {
+      if (phase !== "menu" || prefs.calm || document.hidden || G.online || !G.s || (shell.ov && shell.ov.style.display === "none")) return;
       try {
-        if (shell.phase !== "menu" || !shell.ov) return;
-        const ov = shell.ov; ov.style.overflowY = "auto"; ov.style.justifyContent = "flex-start"; ov.style.padding = "10px 0 60px"; ov.style.gap = "9px";
-        if (ov.firstChild) { ov.firstChild.style.marginTop = "auto"; const tt = ov.firstChild.firstChild; if (tt && tt.style) tt.style.fontSize = "clamp(34px,6vw,62px)"; }
-        const first = ov.querySelector("[data-diff]"), row = first && first.parentNode;
-        if (row) {
-          row.style.flexWrap = "wrap"; row.style.justifyContent = "center"; row.style.maxWidth = "min(640px,94vw)";
-          Array.prototype.forEach.call(row.children, (b) => { const lv = LEVELS_UI.find((l) => E.LEVELS[l].label === b.dataset.diff); if (!lv) return; b.style.minWidth = "150px"; b.style.padding = "8px 12px"; b.innerHTML = E.LEVELS[lv].label.toUpperCase() + `<div style="font:600 10px 'Segoe UI',sans-serif;letter-spacing:.5px;opacity:.62;margin-top:2px">${E.LEVELS[lv].cap}</div>`; });
-          const sec = mk("div", "display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px");
-          const group = (label, items, getter, setter, minW, after) => {
-            sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", label));
-            const r = mk("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw");
-            const mark = () => Array.prototype.forEach.call(r.children, (b) => { b.style.outline = String(b.dataset.v) === String(getter()) ? "2px solid #7CFC9A" : "none"; });
-            items.forEach(([v, text, aria]) => { const b = mk("button", CHIP + (minW ? ";min-width:" + minW + "px" : ""), text); b.dataset.v = v; b.setAttribute("aria-label", aria || text); b.onclick = () => { setter(v); savePrefs(); mark(); if (after) after(); }; r.appendChild(b); });
-            mark(); sec.appendChild(r); return { mark, r };
-          };
-          const humansGroup = () => { const g = []; for (let i = 1; i <= prefs.n; i++) g.push([i, i === 1 ? "You vs computers" : i + " humans", i === 1 ? "One human against computers" : i + " humans pass and play"]); return g; };
-          let hg = null;
-          const rebuildHumans = () => { if (hg) { hg.label.remove(); hg.r.remove(); } prefs.humans = Math.min(prefs.humans, prefs.n); const lbl = mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "HUMANS AT THIS SCREEN"); const r = mk("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw"); const mark = () => Array.prototype.forEach.call(r.children, (b) => { b.style.outline = +b.dataset.v === prefs.humans ? "2px solid #7CFC9A" : "none"; }); humansGroup().forEach(([v, text, aria]) => { const b = mk("button", CHIP + ";min-width:120px", text); b.dataset.v = v; b.setAttribute("aria-label", aria); b.onclick = () => { prefs.humans = v; savePrefs(); mark(); note(); }; r.appendChild(b); }); mark(); hg = { label: lbl, r }; sec.insertBefore(lbl, anchor); sec.insertBefore(r, anchor); };
-          group("PLAYERS", [[2, "2"], [3, "3"], [4, "4"], [5, "5"]], () => prefs.n, (v) => { prefs.n = +v; }, 60, () => { rebuildHumans(); note(); });
-          const anchor = mk("div", "height:0"); sec.appendChild(anchor); rebuildHumans();
-          const noteEl = mk("div", "font-size:11px;opacity:.6;letter-spacing:.5px;min-height:14px;text-align:center;max-width:90vw"); sec.appendChild(noteEl);
-          const note = () => { noteEl.textContent = prefs.humans > 1 ? "Pass and play: the screen shows whose turn it is. Achievements and the clock are for one human only." : (prefs.n === 5 ? "Five players share 60 tiles: consider turning Draft on." : ""); }; note();
-          const onoff = (label, key) => group(label, [[1, "On", label + " on"], [0, "Off", label + " off"]], () => (prefs[key] ? 1 : 0), (v) => { prefs[key] = !!+v; }, 64);
-          onoff("WANDERER TILES", "wanderers"); onoff("ELEMENT BONUSES", "affinityDepth"); onoff("FIELD GLOW (+2 FOR A PURE FIELD)", "fieldAffinity"); onoff("DRAFT (CHOOSE 1 OF 3 TILES)", "draft");
-          group("CLOCK (YOU, WHOLE GAME)", [[0, "None"], [15, "15 min"], [25, "25 min"], [40, "40 min"]], () => prefs.minutes | 0, (v) => { prefs.minutes = +v; }, 72);
-          sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "REALM LOOK"));
-          const tRow = mk("div", "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw"), nameEl = mk("div", "font-size:12px;opacity:.85;letter-spacing:1px;min-height:16px", THEMES[prefs.theme].name);
-          const markT = () => Array.prototype.forEach.call(tRow.children, (c) => { c.style.outline = c.dataset.theme === prefs.theme ? "2px solid #fff" : "none"; });
-          THEME_ORDER.forEach((id) => { const th = THEMES[id], c = mk("button", "width:min(60px,15vw);height:44px;border-radius:9px;cursor:pointer;padding:0;border:2px solid transparent;box-shadow:0 2px 8px rgba(0,0,0,.5);" + Themes.swatchCss(th)); c.title = th.name; c.dataset.theme = id; c.setAttribute("aria-label", th.name + " realm look"); c.onclick = () => { applyThemeKey(id, true); nameEl.textContent = th.name; markT(); }; tRow.appendChild(c); });
-          markT(); sec.appendChild(tRow); sec.appendChild(nameEl);
-          if (hasSave()) { const rb = mk("button", CHIP + ";margin-top:6px;min-width:220px;color:#2a1e06;background:linear-gradient(#ffe6a0,#f0c250);border-color:#f0c250", "↺  RESUME SAVED REALM"); rb.onclick = () => { shell.hide(); shell.phase = "playing"; resumeGame(); }; sec.appendChild(rb); }
-          if (onlineCtl) { const ob = mk("button", CHIP + ";margin-top:6px;min-width:220px;color:#06121f;background:linear-gradient(#9fe0ff,#4fb6e0);border-color:#7fd0ff", "🌐  PLAY ONLINE (2–5)"); ob.onclick = () => { shell.hide(); shell.phase = "playing"; onlineCtl.open(); }; sec.appendChild(ob); sec.appendChild(mk("div", "font-size:11px;opacity:.6;max-width:86vw;text-align:center", "Online rooms use the standard rules (wanderers on, no draft). Achievements are for games against the computer.")); }
-          const ab = mk("button", CHIP + ";margin-top:6px;min-width:220px", "🏆  ACHIEVEMENTS  (" + ach.count + " / " + ach.total + ")"); ab.onclick = () => ach.openPanel(); sec.appendChild(ab);
-          row.parentNode.insertBefore(sec, row.nextSibling);
-        }
-        if (ov.lastChild) ov.lastChild.style.marginBottom = "auto";
-      } catch (e) { /* additive — never block the menu */ }
+        if (G.s.over || G.s.order.length > 30) { G.s = E.newGame({ n: 2, seed: 20260101 + (++demoSeed) }); W.clearMeeples(); W.rebuildTiles(G.s); updateBoardBox(); resetCamera(); return; }
+        const before = new Set(G.s.order), p = E.planTurn(G.s, "gentle", { timeMs: 60, rand: E.rng((Date.now() & 255) + 1) }); if (!p) return; E.applyPlan(G.s, p);
+        const nk = G.s.order.filter((k) => !before.has(k));
+        if (nk.length === 1) W.addTile(G.s.board[nk[0]], true); else W.rebuildTiles(G.s);
+        W.clearMeeples(); W.syncMeeples(G.s); updateBoardBox();
+      } catch (e) {}
     };
-    const _origPause = shell.pause.bind(shell);
-    shell.pause = function () {
-      _origPause();
-      try { if (shell.phase === "paused" && shell.ov) { const b = shell._smallBtn("🏆  ACHIEVEMENTS", () => ach.openPanel()); const kids = shell.ov.children; shell.ov.insertBefore(b, kids[2] || null); } } catch (e) {}
-    };
+    setInterval(demoTick, 2600); window.__ElyDemoTick = demoTick;
     shell.start(); if (shell.phase === "menu") shell.menu();
   } else { beginGame(); }
 
@@ -761,7 +886,7 @@ register3d("elysium3d", async (kernel, content) => {
       idle,
       // real-input helpers (screen coordinates for Playwright mouse clicks)
       padXY: (x, y) => { const q = screenOf(x * T, 0.05, y * T); return q; },
-      pads: () => uniquePads().map((p) => Object.assign({}, p, screenOf(p.x * T, 0.05, p.y * T), { rots: rotsAt(p.x, p.y) })),
+      pads: () => uniquePads().map((p) => Object.assign({}, p, screenOf(p.x * T, 0.05, p.y * T), { gx: p.x, gy: p.y, rots: rotsAt(p.x, p.y) })),
       markers: () => W.markerObjs().map((m) => Object.assign({ seg: m.userData.seg, type: m.userData.type }, screenOf(m.position.x, 0.55, m.position.z))),
       pick: (i) => { if (!humanActs() || G.s.phase !== "draft") return false; actPick(i).then(() => runTurn(G.serial)); return true; },
       place: async (x, y, rot) => { testDriven = true; if (!humanActs()) return false; clock.stop(); const ok = await actPlace(x, y, rot); if (ok) runTurn(G.serial); return ok; },
@@ -775,7 +900,12 @@ register3d("elysium3d", async (kernel, content) => {
       perf: () => { const i = kernel.renderer.info, ss = sceneStats(); return { calls: ss.calls, tris: ss.tris, tiles: G.s ? G.s.order.length : 0, geoms: i.memory.geometries, textures: i.memory.textures }; },
       camera: () => ({ pos: kernel.camera.position.toArray(), target: orbit.target.toArray(), userCam, margins: viewMargins }),
       tileScreen: (x, y) => screenOf(x * T, 0, y * T),
-      session: () => Object.assign({}, session), tally: () => tally.map((t) => Object.assign({}, t)), log: () => log.slice(-12),
+      handXY: () => { const o = Table.handObj(); if (!o) return null; const wp = o.g.getWorldPosition(new THREE.Vector3()); return Object.assign(screenOf(wp.x, wp.y + 0.15, wp.z), { state: Table.handState(), held: Table.isHeld() }); },
+      pieceXY: (kind) => { const it = Table.supplyItems().find((i) => i.have && i.kind === kind); if (!it) return null; const wp = it.g.getWorldPosition(new THREE.Vector3()); return screenOf(wp.x, wp.y + 0.45, wp.z); },
+      supplyXY: (kind) => { const it = Table.supplyItems().find((i) => i.have && i.kind === (kind || "follower")); if (!it) return null; const wp = it.g.getWorldPosition(new THREE.Vector3()); return screenOf(wp.x, wp.y + 0.3, wp.z); },
+      table: () => ({ hand: Table.handState(), held: Table.isHeld(), stack: Table.stackPx(), supply: Table.supplyItems().filter((i) => i.have).length, prefRot, selLegal: selLegal(), drag: drag ? { type: drag.type, moved: drag.moved, target: drag.target } : null, handKey }),
+      stackXY: () => { const w = Table.stackWorld(); return screenOf(w.x, w.y, w.z); },
+      session: () => Object.assign({}, session), tally: () => (G.s.tally || tally).map((t) => Object.assign({}, t)), log: () => log.slice(-12),
       engineMode: () => (engine.usingWorker ? "worker" : "other"),
       ach: {
         list: () => ach.list().map((a) => ({ slug: a.slug, tier: a.tier, earned: a.earned })), has: (slug) => ach.has(slug), count: () => ach.count, signedIn: () => ach.signedIn,
@@ -786,6 +916,8 @@ register3d("elysium3d", async (kernel, content) => {
     },
   };
   // online (ffg_seatplay) is wired by elysium_online.js when available
-  try { const om = await import("./elysium_online.js" + _V).catch(() => null); if (om && om.createOnline) { onlineCtl = om.createOnline({ kernel, E, G, ui, shell: () => shell, hooks: { aiTurn, isThinking: () => thinking, serial: () => G.serial, beginGame, newGameState, goMenu, refreshUI, runTurn, actPlace, actDeploy, actEvent, actPick, humanActs, setOnline: (o) => { G.online = o; }, getState: () => G.s, setState: (s) => { G.s = s; }, rebuild: () => { W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); updateBoardBox(); shown = G.s.scores.slice(); }, buildNames, finishUI, setPhase: (p) => { phase = p; }, prefs, seatName, playEvents, resetCamera, frame, banner, awardOff: () => {}, music, clock, setBusy: (b) => { busy = b; }, isBusy: () => busy, wiping: () => { W.clearMeeples(); }, ach }, controller: null }); if (onlineCtl && shell && shell.phase === "menu") shell.menu(); } } catch (e) { console.warn("[elysium] online unavailable", e); }
+  try { const om = await import("./elysium_online.js" + _V).catch(() => null); if (om && om.createOnline) { onlineCtl = om.createOnline({ kernel, E, G, ui, shell: () => shell, hooks: { aiTurn, isThinking: () => thinking, serial: () => G.serial, beginGame, newGameState, goMenu, refreshUI, runTurn, actPlace, actDeploy, actEvent, actPick, humanActs, setOnline: (o) => { G.online = o; }, getState: () => G.s, setState: (s) => { G.s = s; }, rebuild: () => { W.clearMeeples(); W.rebuildTiles(G.s); W.syncMeeples(G.s); updateBoardBox(); shown = G.s.scores.slice(); }, buildNames, finishUI, setPhase: (p) => { phase = p; }, prefs, seatName, playEvents, resetCamera, frame, banner, awardOff: () => {}, music, clock, setBusy: (b) => { busy = b; }, isBusy: () => busy, wiping: () => { W.clearMeeples(); }, ach }, controller: null }); if (onlineCtl && shell && shell.phase === "menu") { shell.menu(); try { const jc = new URLSearchParams(location.search).get("join"); if (jc && /^[A-Za-z0-9]{4}$/.test(jc)) { shell.hide(); shell.phase = "playing"; onlineCtl.openJoin(jc); } } catch (e) {} } } } catch (e) { console.warn("[elysium] online unavailable", e); }
+  // the page's loading screen has done its job
+  try { const L = document.getElementById("ely-loading"); if (L) { L.style.opacity = "0"; setTimeout(() => L.remove(), 650); } } catch (e) {}
   return controller;
 });

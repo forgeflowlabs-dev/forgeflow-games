@@ -111,6 +111,7 @@ export function createOnline(ctx) {
     async open() {
       try { const o = await ensure(); o.openLobby(); } catch (e) { console.warn("[elysium online] could not start", e); try { ui.toast("Online play could not start", 3000); } catch (_) {} try { const sh = shell(); sh.phase = "menu"; sh.menu(); } catch (_) {} }
     },
+    async openJoin(code) { try { const o = await ensure(); o.openLobby(); o.joinRoom(String(code).toUpperCase().slice(0, 4)); } catch (e) { console.warn("[elysium online] join link failed", e); } },
     state: () => ({ turn: !!turn, hashMismatch, lastEnd }),
   };
 }

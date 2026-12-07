@@ -161,8 +161,15 @@ export function paintTile(archId, pen, th, S) {
     g.strokeStyle = rgba(th.city.wall, 0.6); g.lineWidth = 1.5; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(S / 2 + Math.cos(a) * S * 0.14, S / 2 + Math.sin(a) * S * 0.14); g.lineTo(S / 2 + Math.cos(a) * S * 0.26, S / 2 + Math.sin(a) * S * 0.26); g.stroke(); }
     b.fillStyle = "#b4b4b4"; b.beginPath(); b.arc(S / 2, S / 2, S * 0.27, 0, 7); b.fill();
   }
+  // edge-type readability: a coloured notch at the middle of every side (road / city / meadow) so matching is easy to read
+  { const st = A.rot[0].sideType, cw = S * 0.34, tk = Math.max(7, S * 0.028);
+    for (let w = 0; w < 4; w++) {
+      const t = st[w], fill = t === "r" ? th.road.light : t === "c" ? th.city.wall : mixHex(F.c, "#ffffff", 0.18);
+      g.save(); g.translate(S / 2, S / 2); g.rotate(w * Math.PI / 2); g.translate(0, -S / 2);
+      g.fillStyle = "rgba(0,0,0,0.45)"; g.fillRect(-cw / 2 - 2, 0, cw + 4, tk + 3); g.fillStyle = fill; g.fillRect(-cw / 2, 1, cw, tk); g.restore();
+    } }
   // tile frame (reads as a laid tile)
-  g.strokeStyle = "rgba(0,0,0,0.38)"; g.lineWidth = 4; g.strokeRect(2, 2, S - 4, S - 4); g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 2; g.strokeRect(5, 5, S - 10, S - 10);
+  g.strokeStyle = "rgba(0,0,0,0.55)"; g.lineWidth = 5; g.strokeRect(2.5, 2.5, S - 5, S - 5); g.strokeStyle = "rgba(255,255,255,0.16)"; g.lineWidth = 2; g.strokeRect(5, 5, S - 10, S - 10);
   const out = { color: col, bump };
   _paint[key] = out; return out;
 }

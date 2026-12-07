@@ -97,54 +97,76 @@ export class SeatPlay {
   _newNet() {
     const net = new NetPlay(SUPABASE_URL, SUPABASE_ANON_KEY, this.gameId);
     net.on("msg", (m) => this._onMsg(m));
-    net.on("error", ({ status }) => this._setStatusLine("Connection error (" + status + ")"));
+    net.on("error", ({ status }) => this._setStatusLine("The connection is unstable (" + status + "). It will keep trying."));
     this.net = net; this.myPeerId = net.id; return net;
   }
   async createRoom(code) {
     this.isHost = true; this.roomCode = code || randomCode();
     this._hostPanel();                                            // draw immediately, roster fills in
     try { const net = this._newNet(); await net.connect(); await net.joinRoom(this.roomCode, true); this.phase = "lobby"; this._startHeartbeat(); this._hostPanel(); }
-    catch (e) { this._setStatusLine("Could not create room."); }
+    catch (e) { this._fail("The room could not be created. Check your internet connection, then try again.", () => this.createRoom()); }
   }
   async joinRoom(code) {
     this.isHost = false; this.roomCode = String(code).toUpperCase();
     this._joinWait();
     try { const net = this._newNet(); await net.connect(); await net.joinRoom(this.roomCode, false); this.phase = "lobby"; this._startHeartbeat(); this._joinWait(); }
-    catch (e) { this._setStatusLine("Could not join room " + this.roomCode + "."); }
+    catch (e) { const c = this.roomCode; this._fail("Room " + c + " could not be joined. Check the code, make sure the host has opened the room, and check your connection.", () => this.joinRoom(c)); }
   }
   _rosterHtml() {
     const humans = this.gcfg.total - this.gcfg.ais;
     const peers = [...this._lobbyPeers.keys()].sort();
+    const row = (ok, label, tag, tc) => '<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;opacity:' + (ok ? 1 : .55) + '"><span>' + label + '</span><span style="font-size:11px;font-weight:800;letter-spacing:1px;color:' + tc + '">' + tag + "</span></div>";
     const rows = [];
-    rows.push('<div style="color:#7CFC9A">● Seat 1 — ' + (this.isHost ? "You (host)" : "Host") + "</div>");
-    for (let s = 1; s < humans; s++) { const pid = peers[s - 1]; rows.push('<div style="opacity:' + (pid ? 1 : .4) + '">' + (pid ? "● Seat " + (s + 1) + " — " + (this._lobbyPeers.get(pid).name || "Player") : "○ Seat " + (s + 1) + " — waiting…") + "</div>"); }
-    for (let s = humans; s < this.gcfg.total; s++) rows.push('<div style="color:#9bb8ff">◆ Seat ' + (s + 1) + " — AI</div>");
+    rows.push(row(true, "Seat 1 — " + (this.isHost ? "You (host)" : "Host"), "READY", "#7CFC9A"));
+    for (let s = 1; s < humans; s++) { const pid = peers[s - 1]; const me = pid === this.myPeerId; rows.push(row(!!pid, "Seat " + (s + 1) + " — " + (pid ? ((this._lobbyPeers.get(pid).name || "Player") + (me ? " (you)" : "")) : "open"), pid ? "READY" : "WAITING", pid ? "#7CFC9A" : "#f2d27c")); }
+    for (let s = humans; s < this.gcfg.total; s++) rows.push(row(true, "Seat " + (s + 1) + " — Computer", "AI", "#9bb8ff"));
     return rows.join("");
+  }
+  _copy(text, b, ok) {
+    const done = () => { const o = b.textContent; b.textContent = ok || "Copied"; setTimeout(() => { b.textContent = o; }, 1400); };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text).then(done, () => { this._setStatusLine("Copy was blocked. Select the code and copy it by hand."); }); return; } } catch (e) {}
+    try { const t = el("textarea", "position:fixed;left:-999px"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); done(); } catch (e) { this._setStatusLine("Copy is not available here."); }
+  }
+  _shareUrl() { try { const u = new URL(location.href); u.search = ""; u.hash = ""; u.searchParams.set("join", this.roomCode); return u.toString(); } catch (e) { return location.href; } }
+  _codeBox() {
+    const w = el("div", "display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0");
+    w.appendChild(el("div", "font-size:12px;opacity:.75;letter-spacing:3px", "ROOM CODE"));
+    w.appendChild(el("div", "font-size:clamp(34px,9vw,48px);font-weight:900;letter-spacing:10px;padding-left:10px;font-family:monospace;color:#f2d27c;background:rgba(8,18,32,.75);border:1px solid rgba(242,210,124,.5);border-radius:12px;padding:6px 22px 6px 32px", this.roomCode || "…"));
+    const row = el("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center");
+    const c1 = btn("Copy code", () => this._copy(this.roomCode, c1), false), c2 = btn("Copy share link", () => this._copy(this._shareUrl(), c2, "Link copied"), false);
+    [c1, c2].forEach((b) => { b.style.minWidth = "150px"; b.style.minHeight = "44px"; b.style.padding = "8px 14px"; b.style.fontSize = "13px"; row.appendChild(b); });
+    w.appendChild(row); return w;
   }
   _hostPanel() {
     if (!this.overlay) this._buildOverlay();
-    this._clear(); this._title("HOST ROOM");
-    this.overlay.appendChild(el("div", "font-size:13px;opacity:.8;letter-spacing:2px", "ROOM CODE"));
-    this.overlay.appendChild(el("div", "font-size:44px;font-weight:900;letter-spacing:10px;font-family:monospace;color:#7CFC9A;background:rgba(8,18,32,.7);border:1px solid #2a6;border-radius:10px;padding:8px 24px;margin:2px 0", this.roomCode || "…"));
+    this._clear(); this._title("HOST A ROOM", "Send your friends the code or the link");
+    this.overlay.appendChild(this._codeBox());
     const humans = this.gcfg.total - this.gcfg.ais;
-    const step = (label, val, dec, inc) => { const w = el("div", "display:flex;align-items:center;justify-content:center;gap:10px;margin:4px"); w.appendChild(el("span", "font-size:13px;opacity:.85;min-width:110px;text-align:right", label)); const b1 = btn("–", dec, false); b1.style.minWidth = "40px"; const v = el("span", "font-size:20px;font-weight:800;min-width:26px", String(val)); const b2 = btn("+", inc, false); b2.style.minWidth = "40px"; w.append(b1, v, b2); return w; };
+    const step = (label, val, dec, inc) => { const w = el("div", "display:flex;align-items:center;justify-content:center;gap:10px;margin:2px"); w.appendChild(el("span", "font-size:13px;opacity:.85;min-width:120px;text-align:right", label)); const b1 = btn("–", dec, false); b1.style.minWidth = "46px"; b1.style.minHeight = "44px"; b1.setAttribute("aria-label", "fewer " + label.toLowerCase()); const v = el("span", "font-size:20px;font-weight:800;min-width:26px", String(val)); const b2 = btn("+", inc, false); b2.style.minWidth = "46px"; b2.style.minHeight = "44px"; b2.setAttribute("aria-label", "more " + label.toLowerCase()); w.append(b1, v, b2); return w; };
     this.overlay.appendChild(step("PLAYERS", this.gcfg.total, () => this._setCfg(this.gcfg.total - 1, this.gcfg.ais), () => this._setCfg(this.gcfg.total + 1, this.gcfg.ais)));
     this.overlay.appendChild(step("AI OPPONENTS", this.gcfg.ais, () => this._setCfg(this.gcfg.total, this.gcfg.ais - 1), () => this._setCfg(this.gcfg.total, this.gcfg.ais + 1)));
-    this.overlay.appendChild(el("div", "margin:8px 0 2px;font-size:13px;opacity:.85;text-align:left;min-width:240px", this._rosterHtml()));
+    this.overlay.appendChild(el("div", "margin:8px 0 2px;width:min(340px,90vw);font-size:14px;text-align:left;background:rgba(8,18,32,.6);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px", this._rosterHtml()));
     const needJoin = humans - 1, have = this._lobbyPeers.size;
     const ready = have >= needJoin;
-    const start = btn(ready ? "▶  START GAME" : "Waiting for " + (needJoin - have) + " more…", () => { if (ready) this.hostStart(); }, ready);
-    start.disabled = !ready; start.style.opacity = ready ? 1 : .55; this.overlay.appendChild(start);
-    const back = btn("← LEAVE", () => this._back(), false); back.style.minWidth = "150px"; this.overlay.appendChild(back);
+    const st = el("div", "font-size:12px;opacity:.75;min-height:16px"); st.className = "sp-status"; st.textContent = ready ? "Everyone is here. You can start." : "Waiting for " + (needJoin - have) + " more player" + (needJoin - have > 1 ? "s" : "") + " to join with the code."; this.overlay.appendChild(st);
+    const start = btn(ready ? "▶  START GAME" : "Waiting for players…", () => { if (ready) this.hostStart(); }, ready);
+    start.disabled = !ready; start.style.opacity = ready ? 1 : .55; start.style.minHeight = "48px"; this.overlay.appendChild(start);
+    const back = btn("← LEAVE ROOM", () => this._back(), false); back.style.minWidth = "150px"; back.style.minHeight = "44px"; this.overlay.appendChild(back);
   }
   _setCfg(total, ais) { total = Math.max(2, Math.min(5, total)); ais = Math.max(0, Math.min(total - 1, ais)); this.gcfg = { total, ais }; this._broadcastLobby(); this._hostPanel(); }
   _broadcastLobby() { if (this.isHost) this._enqueue({ t: "lobby", d: { cfg: this.gcfg, code: this.roomCode } }); }
   _joinWait() {
     if (!this.overlay) this._buildOverlay();
-    this._clear(); this._title("JOINED ROOM " + (this.roomCode || ""), "Waiting for the host to start…");
-    this.overlay.appendChild(el("div", "margin:8px 0;font-size:13px;opacity:.85;text-align:left;min-width:240px", this._rosterHtml()));
-    const s = el("div", "font-size:15px;opacity:.9;margin-top:8px;color:#9fe6ff", "Connected — waiting for host ▸"); s.className = "sp-status"; this.overlay.appendChild(s);
-    const back = btn("← LEAVE", () => this._back(), false); back.style.minWidth = "150px"; this.overlay.appendChild(back);
+    this._clear(); this._title("JOINED ROOM " + (this.roomCode || ""), "Waiting for the host to start");
+    this.overlay.appendChild(el("div", "margin:8px 0;width:min(340px,90vw);font-size:14px;text-align:left;background:rgba(8,18,32,.6);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px", this._rosterHtml()));
+    const s = el("div", "font-size:14px;opacity:.9;margin-top:4px;color:#9fe6ff;min-height:18px", "Connected. The game starts when the host presses Start."); s.className = "sp-status"; this.overlay.appendChild(s);
+    const back = btn("← LEAVE ROOM", () => this._back(), false); back.style.minWidth = "150px"; back.style.minHeight = "44px"; this.overlay.appendChild(back);
+  }
+  _fail(msg, retry) {
+    this._clear(); this._title("COULD NOT CONNECT");
+    this.overlay.appendChild(el("div", "max-width:min(420px,90vw);font-size:15px;line-height:1.5;color:#ffb4a8;background:rgba(60,18,14,.6);border:1px solid rgba(255,107,87,.5);border-radius:12px;padding:12px 16px", msg));
+    if (retry) { const r = btn("TRY AGAIN", retry, true); r.style.minHeight = "48px"; this.overlay.appendChild(r); }
+    const back = btn("← BACK", () => { this.teardown(); this._lobbyHome(); }, false); back.style.minWidth = "150px"; back.style.minHeight = "44px"; this.overlay.appendChild(back);
   }
   _setStatusLine(msg) { const s = this.overlay && this.overlay.querySelector(".sp-status"); if (s) s.textContent = msg; }
   _refreshLobby() { if (this.phase !== "lobby") return; if (this.isHost) this._hostPanel(); else this._joinWait(); }

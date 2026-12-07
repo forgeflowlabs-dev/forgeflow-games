@@ -111,7 +111,7 @@ const CSS = `
 .cg-act.bad{background:linear-gradient(#ff8a78,#d9493a);border-color:#ff8a78;color:#2a0a05}
 .cg-toast{position:absolute;left:50%;top:132px;transform:translateX(-50%);padding:8px 16px;font-size:13px;font-weight:600;pointer-events:none;opacity:0;transition:opacity .2s;text-align:center;max-width:calc(100% - 24px)}
 .cg-toast.show{opacity:1}
-.cg-help{position:absolute;left:12px;bottom:10px;font-size:11px;opacity:.55;pointer-events:none;max-width:min(330px,calc(50vw - 330px));line-height:1.5}
+.cg-help{display:none!important;position:absolute;left:12px;bottom:10px;font-size:11px;opacity:.55;pointer-events:none;max-width:min(330px,calc(50vw - 330px));line-height:1.5}
 @keyframes cgfade{from{opacity:0}to{opacity:1}}
 @keyframes cgpop{from{opacity:0;transform:translateY(14px) scale(.94)}to{opacity:1;transform:none}}
 /* the playing-field centre column on wide screens: panel (left) + toolbar (right) are accounted for by the camera offset */
@@ -214,6 +214,39 @@ const CSS = `
 @media (max-height:520px){.cg-tray{bottom:6px}.cg-tray .card{width:56px;height:56px}.cg-tray .ss{display:none}.cg-log{max-height:60px}.cg-tb{height:44px}}
 @media (max-height:520px) and (min-width:560px){.cg-root.mid .cg-tray{max-width:calc(100% - 320px)}}
 @media (prefers-reduced-motion:reduce){.cg-pop2{animation-duration:.01s;opacity:1}.cg-roll{animation:none}}
+
+/* ── round 2: table stack label, drag note, quick buttons, roomier tray ── */
+.cg-stk{position:absolute;transform:translateX(-50%);z-index:12;pointer-events:none;text-align:center;font:800 13px/1.1 'Segoe UI',system-ui,sans-serif;color:#fff;text-shadow:0 2px 8px #000,0 0 3px #000;white-space:nowrap}
+.cg-stk b{display:inline-block;min-width:26px;padding:1px 8px 2px;margin-right:5px;border-radius:10px;background:rgba(13,17,25,.82);border:1px solid rgba(143,227,255,.5);color:#bff3ff;font-size:14px}
+.cg-stk span{opacity:.8;font-weight:700;font-size:11px;letter-spacing:.5px}
+.cg-note{position:absolute;z-index:36;pointer-events:none;max-width:min(300px,86vw);padding:7px 12px;border-radius:10px;font-size:13px;font-weight:700;line-height:1.25;text-align:center;transform:translate(-50%,-100%);background:rgba(13,17,25,.9);border:1px solid rgba(255,255,255,.25);box-shadow:0 6px 20px rgba(0,0,0,.45);transition:opacity .12s}
+.cg-note.ok{border-color:#58d68d;color:#d6ffe6}.cg-note.bad{border-color:#ff6b57;color:#ffd6cf;background:rgba(48,12,8,.92)}.cg-note.info{border-color:#8fe3ff;color:#e8fbff}
+.cg-note small{display:block;font-weight:600;opacity:.8;font-size:11.5px;margin-top:2px}
+.cg-quick{position:absolute;display:none;gap:6px;pointer-events:auto;z-index:11}
+.cg-root.strip .cg-quick{display:flex}
+.cg-tray .gly{flex:none;width:34px;height:34px;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.25);background:#101820}
+.cg-tray .gly canvas{width:100%;height:100%;display:block}
+.cg-tray .tt{-webkit-line-clamp:1}
+.cg-tray .ss{-webkit-line-clamp:3;font-size:12px}
+.cg-root .cg-tray.free{transform:none;max-width:none;min-width:0;width:auto}
+.cg-root .cg-tray.free .txt{max-width:none;min-width:80px}
+.cg-root .cg-tray.free .acts{flex-wrap:wrap;min-width:0;flex:0 1 auto}
+.cg-root .cg-tray.free{overflow:hidden}.cg-root .cg-tray.free .txt{min-width:70px;flex:1 1 90px}
+.cg-menu-btn{display:none}
+.cg-root.strip .cg-menu-btn{display:flex}
+@media (max-height:520px){.cg-tray.free .ss{display:none}.cg-tray.free .gly{display:none}}
+.cg-root .cg-pop{z-index:14}
+.cg-modal{z-index:40}
+.cg-resume-note{opacity:.7;font-size:12px;margin-top:6px}
+
+/* portrait: one menu button top right; undo / hint sit beside the stack */
+.cg-root.strip .cg-tools{top:6px;right:6px;bottom:auto;left:auto;transform:none;flex-direction:column}
+.cg-root.strip .g-view,.cg-root.strip .g-game{display:none}
+.cg-root.strip .cg-pop{top:56px;bottom:auto;right:6px;left:auto;transform:none;width:min(320px,calc(100% - 12px));max-height:calc(100% - 140px)}
+.cg-root.strip .cg-tray{bottom:62px}
+.cg-root.strip .cg-status{max-width:calc(100% - 112px)}
+.cg-root.strip .cg-toast{bottom:170px}
+@media (max-height:520px){.cg-root.mid .cg-tray.free{padding:5px 8px}}
 `;
 
 export function createElysiumUI(opts) {
@@ -230,16 +263,16 @@ export function createElysiumUI(opts) {
       <div class="cg-log" data-r="log"></div>
     </div>
     <div class="cg-tools">
-      <div class="cg-grp cg-panel"><div class="lbl">View</div><div class="cg-row">
+      <div class="cg-grp cg-panel g-view"><div class="lbl">View</div><div class="cg-row">
         <button class="cg-btn pri" data-act="reset" aria-label="Frame the realm" data-tip="Frame the realm (R)">${svg("reset")}</button>
         <button class="cg-btn wideOnly" data-act="top" aria-label="Toggle top-down view" data-tip="Top-down view (T)">${svg("top")}</button></div></div>
-      <div class="cg-grp cg-panel"><div class="lbl">Game</div><div class="cg-row">
+      <div class="cg-grp cg-panel g-game"><div class="lbl">Game</div><div class="cg-row">
         <button class="cg-btn" data-act="undo" aria-label="Undo this turn" data-tip="Undo this turn (Z)">${svg("undo")}</button>
         <button class="cg-btn" data-act="hint" aria-label="Hint" data-tip="Hint (H)">${svg("hint")}</button>
         <button class="cg-btn" data-act="scores" aria-label="Scoreboard" data-tip="Scoreboard (S)">${svg("scores")}</button>
         <button class="cg-btn danger wideOnly" data-act="resign" aria-label="Resign" data-tip="Resign">${svg("flag")}</button>
         <button class="cg-btn wideOnly" data-act="new" aria-label="New game" data-tip="New game">${svg("plus")}</button></div></div>
-      <div class="cg-grp cg-panel"><div class="cg-row">
+      <div class="cg-grp cg-panel g-style"><div class="cg-row">
         <button class="cg-btn wideOnly" data-act="achievements" aria-label="Achievements" data-tip="Achievements">${svg("trophy")}</button>
         <button class="cg-btn" data-act="style" aria-label="Realm look and options" data-tip="Realm look &amp; options">${svg("palette")}</button></div></div>
     </div>
@@ -250,10 +283,12 @@ export function createElysiumUI(opts) {
       <label class="cg-tog"><span>Preview points before placing</span><input type="checkbox" data-pref="preview"></label>
       <label class="cg-tog"><span>Follow the action with the camera</span><input type="checkbox" data-pref="follow"></label>
       <label class="cg-tog"><span>Show element glyph on tiles</span><input type="checkbox" data-pref="glyphs"></label>
-      <div class="grp stripOnly"><button class="cg-tb" data-act="achievements">${svg("trophy", 18)}<span>Achievements</span></button><button class="cg-tb" data-act="top">${svg("top", 18)}<span>Top view</span></button><button class="cg-tb" data-act="resign">${svg("flag", 18)}<span>Resign</span></button><button class="cg-tb" data-act="new">${svg("plus", 18)}<span>New game</span></button></div>
+      <div class="grp stripOnly"><button class="cg-tb" data-act="scores">${svg("scores", 18)}<span>Scoreboard</span></button><button class="cg-tb" data-act="reset">${svg("reset", 18)}<span>Frame realm</span></button><button class="cg-tb" data-act="achievements">${svg("trophy", 18)}<span>Achievements</span></button><button class="cg-tb" data-act="top">${svg("top", 18)}<span>Top view</span></button><button class="cg-tb" data-act="resign">${svg("flag", 18)}<span>Resign</span></button><button class="cg-tb" data-act="new">${svg("plus", 18)}<span>New game</span></button></div>
     </div>
     <div class="cg-tray cg-panel cg-hidden" data-r="tray"></div>
     <div class="cg-toast cg-panel" data-r="toast"></div>
+    <div class="cg-note cg-hidden" data-r="note"></div>
+    <div class="cg-quick" data-r="quick"><button class="cg-btn cg-panel" data-act="undo" aria-label="Undo this turn">${svg("undo")}</button><button class="cg-btn cg-panel" data-act="hint" aria-label="Hint">${svg("hint")}</button></div>
     <div class="cg-help" data-r="help">Click a glowing spot, rotate, then Place · pick a spot for your piece, then Confirm · Right-drag orbit · Scroll zoom · R frame · H hint · Z undo · Esc pause</div>
     <div data-r="modalHost"></div>`;
   parent.appendChild(root);
@@ -307,13 +342,19 @@ export function createElysiumUI(opts) {
       const key = JSON.stringify([t.title, t.sub, (t.buttons || []).map((b) => [b.id, b.label, b.disabled, b.on]), (t.offers || []).length, t.cardKey]);
       if (key === lastTray) return; lastTray = key;
       R.tray.classList.remove("cg-hidden");
-      R.tray.innerHTML = `${t.card || t.offers ? '<div class="card" data-r2="card"></div>' : ""}${t.offers && t.offers.length ? '<div class="cg-offers" data-r2="offers"></div>' : ""}<div class="txt"><div class="tt">${esc(t.title || "")}</div><div class="ss">${t.sub || ""}</div></div><div class="acts">${(t.buttons || []).map((b) => `<button class="cg-tb${b.primary ? " pri" : ""}${b.on ? " on" : ""}${b.keep ? " keep" : ""}" data-tid="${b.id}"${b.disabled ? " disabled" : ""} aria-label="${esc(b.aria || b.label)}">${b.icon ? svg(b.icon, 20) : ""}<span>${esc(b.label || "")}</span></button>`).join("")}</div>`;
+      R.tray.innerHTML = `${t.card || t.offers ? '<div class="card" data-r2="card"></div>' : ""}${t.glyph && !t.card ? '<div class="gly" data-r2="gly"></div>' : ""}${t.offers && t.offers.length ? '<div class="cg-offers" data-r2="offers"></div>' : ""}<div class="txt"><div class="tt">${esc(t.title || "")}</div><div class="ss">${t.sub || ""}</div></div><div class="acts">${(t.buttons || []).map((b) => `<button class="cg-tb${b.primary ? " pri" : ""}${b.on ? " on" : ""}${b.keep ? " keep" : ""}" data-tid="${b.id}"${b.disabled ? " disabled" : ""} aria-label="${esc(b.aria || b.label)}">${b.icon ? svg(b.icon, 20) : ""}<span>${esc(b.label || "")}</span></button>`).join("")}</div>`;
       const cardEl = R.tray.querySelector('[data-r2="card"]');
       if (cardEl) { if (t.offers && t.offers.length) cardEl.remove(); else if (t.card) { t.card.style.cssText = ""; cardEl.appendChild(t.card); if (t.glyph) { t.glyph.className = "gl"; cardEl.appendChild(t.glyph); } } }
+      const gl = R.tray.querySelector('[data-r2="gly"]'); if (gl && t.glyph) { t.glyph.className = ""; gl.appendChild(t.glyph); }
       const of = R.tray.querySelector('[data-r2="offers"]');
       if (of) (t.offers || []).forEach((o, i) => { const b = document.createElement("button"); b.className = "cg-offer"; b.setAttribute("aria-label", "Tile option " + (i + 1) + ": " + (o.label || "")); b.appendChild(o.canvas); b.onclick = () => on.offer && on.offer(i); of.appendChild(b); });
       R.tray.querySelectorAll("[data-tid]").forEach((b) => { b.onclick = (e) => { e.stopPropagation(); if (!b.disabled && on.tray) on.tray(b.getAttribute("data-tid")); }; });
     },
+    /** drag feedback bubble near a screen point: tone ok | bad | info; null hides it */
+    setNote(o) { if (!o) { R.note.classList.add("cg-hidden"); return; } R.note.className = "cg-note " + (o.tone || "info"); R.note.innerHTML = esc(o.text) + (o.sub ? "<small>" + esc(o.sub) + "</small>" : ""); R.note.style.left = o.x + "px"; R.note.style.top = o.y + "px"; },
+    /** fix the tray between the stack and the supply (px from the container edges), or release it to the stylesheet (null) */
+    setTrayBounds(l, r, bottom) { const t = R.tray; if (l == null) { t.classList.remove("free"); t.style.left = t.style.right = t.style.bottom = ""; return; } t.classList.add("free"); t.style.left = l + "px"; t.style.right = r + "px"; if (bottom != null) t.style.bottom = bottom + "px"; },
+    quickAt(x, y) { if (x == null) { R.quick.style.display = ""; return; } R.quick.style.left = x + "px"; R.quick.style.top = y + "px"; },
     setActive(act, v) { root.querySelectorAll(`[data-act="${act}"]`).forEach((b) => b.classList.toggle("on", !!v)); },
     setClock(o) {
       api._lastClock = o; const el = api._clkEl; if (!el) return;
