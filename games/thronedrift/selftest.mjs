@@ -22,11 +22,17 @@ ARENAS.forEach((a, i) => {
 ok(ARENAS[4].clearIsFinal === true && !ARENAS.slice(0, 4).some(a => a.clearIsFinal), "exactly the last arena is final");
 ok(BOARD_RADIUS > 8 && BOARD_RADIUS < 30, "board radius sane");
 
-// ── regulars: 15, exactly 3 per realm ───────────────────────────────────────
+// ── regulars: 15 core (exactly 3 per realm) + 5 v2 behaviour archetypes (TEST CHANGED 2026-12, v2.0:
+//    the original assertions now apply to the 15 core regulars; v2 archetypes are counted separately) ──
 const regs = Object.entries(ENEMY_TYPES);
-ok(regs.length === 15, `15 regular enemies (got ${regs.length})`);
+const core = regs.filter(([, d]) => !d.behavior), v2 = regs.filter(([, d]) => d.behavior);
+ok(core.length === 15, `15 core regular enemies (got ${core.length})`);
+ok(v2.length === 5, `5 v2 behaviour archetypes (got ${v2.length})`);
+ok(regs.length === 20, `20 regular enemies in total (got ${regs.length})`);
 for (let realm = 1; realm <= 5; realm++)
-  ok(regs.filter(([, d]) => d.realm === realm).length === 3, `realm ${realm} has 3 regulars`);
+  ok(core.filter(([, d]) => d.realm === realm).length === 3, `realm ${realm} has 3 core regulars`);
+for (let realm = 1; realm <= 5; realm++)
+  ok((REALM_ROSTERS[realm].extras || []).every((x) => !!(ENEMY_TYPES[x] && ENEMY_TYPES[x].behavior)), `realm ${realm} extras exist`);
 for (const [id, d] of regs) {
   for (const f of ["model", "name", "role", "lore", "height", "hp", "speed", "dmg", "move", "atkRange", "atkCd", "atkWindup", "score", "gold", "knockMult"])
     ok(d[f] !== undefined, `${id} has ${f}`);
@@ -65,7 +71,7 @@ for (let realm = 1; realm <= 5; realm++) {
   ok(!!BOSS_TYPES[r.boss], `roster ${realm} boss ${r.boss} exists`);
   ok(BOSS_TYPES[r.boss].realm === realm, `roster ${realm} boss realm matches`);
 }
-ok(new Set(used).size === 15, "all 15 regulars appear exactly once across rosters");
+ok(new Set(used).size === 15, "all 15 core regulars appear exactly once across rosters");
 
 // ── wave composition (5 levels per realm; boss only on level 5) ────────────
 ok(LEVELS_PER_REALM === 5, "5 levels per realm");

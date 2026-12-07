@@ -1,5 +1,13 @@
 # Thronedrift — Build Status
 
+## v2.0 - AAA upgrade (2026-12-07) - READY FOR LEAD REVIEW
+Online Duel, run depth, UX/accessibility, adaptive audio, achievements. See CHANGELOG v2.0.
+Round 2 (visuals/feel) done: see CHANGELOG v2.0 'VISUALS + FEEL'. Draco GLBs verified safe (11 files; .pre_draco.bak
+backups are untracked and NOT deployed - list for lead: 4 heroes base.glb, 6 enemy GLBs, props/bow.glb).
+Open: seed achievements (26), online verified single-pane only, no real-device/gamepad test, online Teams/FFA not built,
+one unreproduced "computeBoundingSphere NaN" console message, client-authoritative online.
+Not mine in git: game_controls.js, GLB + .pre_draco.bak files show as changed/untracked - check before commit.
+
 ## v1.0 — VERSUS SHIPPED (2026-07-10)
 Champion engine + FFA/Duel/Teams vs intelligent bots + lobby UX + local
 leaderboards. Verified headless: all 3 modes complete matches end-to-end;

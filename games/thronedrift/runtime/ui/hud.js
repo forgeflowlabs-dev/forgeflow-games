@@ -12,6 +12,9 @@ import { ALL_TYPES } from "../data/enemies.js";
 import { formatScore, clamp, save } from "../core/util.js";
 import { SFX } from "../core/audio.js";
 import { Music } from "../core/music.js";
+import { installExtras } from "./extras.js";
+import { installOnlineUI } from "./online_ui.js";
+import { installUX, applyColourblind, CB_MODES } from "./ux.js";
 
 const TITLE = "THRONEDRIFT";
 const TAGLINE = "Five drifting thrones. One champion. Endless waves.";
@@ -22,7 +25,7 @@ const BESTIARY_FACES = {
   zombie: "🧟", skull: "☠️", ghost: "👻",
   orc: "👹", myconid: "🍄", cyclops: "👁️",
   vulkar: "👿", boreas: "🧊", skalvyrn: "🐲",
-  zhymoth: "🐙", aurex: "🥷",
+  zhymoth: "🐙", aurex: "🥷", bomber: "💣", shielder: "🛡️", charger: "🐗", sniper: "👁️", sporeburst: "🍄",
 };
 
 const GOLD = "#e8b83a", PURPLE = "#7a4dcf", DARKPANEL = "rgba(16,8,26,0.92)";
@@ -64,6 +67,12 @@ export class HUD {
       .cf-btn:hover { transform:scale(1.05); box-shadow:0 0 22px rgba(232,184,58,.8) !important; }
       .cf-btn:active { transform:scale(.97); }
       .cf-card { cursor:pointer; transition: transform .15s, box-shadow .15s; }
+      /* touch: every tappable control is at least 44 css px tall (house rule) */
+      html.ffg-touch .cf-btn, html.ffg-touch .lobby-class, html.ffg-touch .lobby-ai { min-height:44px; box-sizing:border-box; align-content:center; }
+      @media (max-width:560px) {
+        #cf-wavetxt { font-size:14px !important; } #cf-arenatxt { font-size:10px !important; }
+      }
+      @media (pointer:coarse) { .cf-btn { min-height:44px; box-sizing:border-box; align-content:center; } }
       .cf-card:hover { transform:translateY(-6px) scale(1.03); box-shadow:0 0 28px rgba(232,184,58,.7) !important; }
     `;
     document.head.appendChild(st);
@@ -87,7 +96,7 @@ export class HUD {
       </div>`;
     }).join("");
     this._menuClear(`
-      <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:100%;width:100%;padding:18px 10px 16px;box-sizing:border-box">
+      <div style="position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:100%;width:100%;padding:18px 10px calc(16px + 40px);box-sizing:border-box"> <!-- bottom room for the fullscreen/mute/pause bar -->
         <div style="text-align:center;animation:cfPop .5s ease-out">
           <div style="font-size:13px;letter-spacing:7px;color:#cdb8ee;text-shadow:0 2px 6px #000">FORGEFLOW GAMES</div>
           <div style="font-size:min(52px,10.5vw);font-weight:900;letter-spacing:4px;line-height:1;
@@ -97,6 +106,8 @@ export class HUD {
           <div style="font-size:14px;color:#e8dcc8;margin-top:6px;text-shadow:0 2px 5px #000">${TAGLINE}</div>
           <div style="display:flex;gap:8px;justify-content:center;margin-top:12px;flex-wrap:wrap;max-width:94vw">
             <div id="cf-versus" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:800;border-color:#ff6a8a;color:#ff9ab0">\u2694\uFE0F VERSUS</div>
+            <div id="cf-daily" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:800;border-color:#7dd8ff;color:#9ae4ff">DAILY</div>
+            <div id="cf-mastery" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:700">MASTERY</div>
             <div id="cf-boards" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:700">📊 STATS</div>
             <div id="cf-bestiary" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:700">\uD83D\uDCD6 BESTIARY</div>
             <div id="cf-howto" class="cf-btn" style="padding:8px 16px;${frameCss}font-size:12.5px;font-weight:700">\uD83C\uDFAE HOW TO PLAY</div>
@@ -110,6 +121,8 @@ export class HUD {
     for (const card of this.layerMenu.querySelectorAll(".cf-card"))
       card.onclick = () => { SFX.unlock(); SFX.play("ui_big"); this.showArenaSelect(card.dataset.cls); };
     this.layerMenu.querySelector("#cf-versus").onclick = () => { SFX.unlock(); SFX.play("ui_big"); this.showVersusModes(); };
+    this.layerMenu.querySelector("#cf-daily").onclick = () => { SFX.unlock(); SFX.play("ui_big"); this.showDaily(); };
+    this.layerMenu.querySelector("#cf-mastery").onclick = () => { SFX.unlock(); SFX.play("ui"); this.showMastery(); };
     this.layerMenu.querySelector("#cf-boards").onclick = () => { SFX.unlock(); SFX.play("ui"); this.showStats(); };
     this.layerMenu.querySelector("#cf-bestiary").onclick = () => { SFX.unlock(); SFX.play("ui"); this.showBestiary(); };
     this.layerMenu.querySelector("#cf-howto").onclick = () => { SFX.unlock(); SFX.play("ui"); this.showHowTo(); };
@@ -124,7 +137,7 @@ export class HUD {
     const tog = (id, label, on) => `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
         <span style="font-size:15px;color:#e8dcc8">${label}</span>
-        <div id="${id}" class="cf-btn" data-on="${on}" style="${frameCss}padding:6px 18px;font-size:13px;font-weight:800;color:${on ? "#7dff9a" : "#8a7aa8"}">${on ? "ON" : "OFF"}</div>
+        <div id="${id}" class="cf-btn" data-on="${on}" style="${frameCss}min-height:44px;min-width:72px;display:inline-flex;align-items:center;justify-content:center;padding:6px 18px;font-size:13px;font-weight:800;color:${on ? "#7dff9a" : "#8a7aa8"}">${on ? "ON" : "OFF"}</div>
       </div>`;
     return `
       <div style="font-size:28px;font-weight:900;color:${GOLD};text-align:center;font-family:Georgia,serif;margin-bottom:8px">SETTINGS</div>
@@ -137,14 +150,26 @@ export class HUD {
         <input id="cf-svol" type="range" min="0" max="100" value="${svol}" style="width:150px;accent-color:#e8b83a">
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
-        <span style="font-size:15px;color:#e8dcc8">Quality</span>
-        <div id="cf-quality" class="cf-btn" data-q="${quality}" style="${frameCss}padding:6px 18px;font-size:13px;font-weight:800;color:#7dff9a">${quality.toUpperCase()}</div>
+        <span style="font-size:15px;color:#e8dcc8">Graphics quality</span>
+        <div id="cf-quality" class="cf-btn" data-q="${quality}" style="${frameCss}min-height:44px;display:inline-flex;align-items:center;padding:6px 18px;font-size:13px;font-weight:800;color:#7dff9a">${quality.toUpperCase()}</div>
+      </div>
+      ${tog("cf-adapt", "Auto-lower quality if slow", save.get("set_adaptive", true))}
+      ${tog("cf-post", "Post-processing (bloom, colour grade)", save.get("set_post", true))}
+      ${tog("cf-focus", "Edge focus blur (High quality)", save.get("set_focus", true))}
+      ${tog("cf-reduce", "Reduce motion (less shake, flashes, kick)", save.get("set_reduce", !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)))}
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">
+        <span style="font-size:15px;color:#e8dcc8">Colour-blind filter</span>
+        <div id="cf-cb" class="cf-btn" data-m="${save.get("set_cb", "off")}" style="${frameCss}min-height:44px;display:inline-flex;align-items:center;padding:6px 18px;font-size:13px;font-weight:800;color:#7dff9a">${save.get("set_cb", "off").toUpperCase()}</div>
       </div>
       ${tog("cf-music", "Music", music)}
       ${tog("cf-shake", "Screen shake", shake)}
       ${tog("cf-dmg", "Damage numbers", dmg)}
       ${tog("cf-invx", "Invert camera X", save.get("set_invx", false))}
       ${tog("cf-invy", "Invert camera Y", save.get("set_invy", false))}
+      <div style="display:flex;gap:8px;margin-top:14px">
+        <div id="cf-ctl" class="cf-btn" style="flex:1;text-align:center;${frameCss}min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">\u2328 CONTROLS</div>
+        <div id="cf-how" class="cf-btn" style="flex:1;text-align:center;${frameCss}min-height:44px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800">\u2753 HOW TO PLAY</div>
+      </div>
       <div id="cf-fs" class="cf-btn" style="margin-top:14px;text-align:center;${frameCss}padding:9px 0;font-size:13px;font-weight:800">⛶ TOGGLE FULLSCREEN</div>
       <div id="cf-reset" class="cf-btn" style="margin-top:22px;text-align:center;${frameCss}padding:9px 0;font-size:13px;font-weight:800;color:#ff8a8a;border-color:#a04040">RESET PROGRESS</div>
       <div id="cf-back" class="cf-btn" style="display:block;margin:16px auto 0;width:130px;text-align:center;padding:9px 0;${frameCss}font-size:14px;font-weight:700">\u2190 BACK</div>`;
@@ -155,7 +180,7 @@ export class HUD {
     M.querySelector("#cf-svol").oninput = (e) => { const v = e.target.value / 100; save.set("set_svol", v); SFX.setVolume(v); SFX.play("ui"); };
     const qb = M.querySelector("#cf-quality");
     if (qb) qb.onclick = () => {
-      const q = qb.dataset.q === "high" ? "low" : "high";
+      const q = qb.dataset.q === "high" ? "medium" : qb.dataset.q === "medium" ? "low" : "high";
       qb.dataset.q = q; qb.textContent = q.toUpperCase();
       save.set("set_quality", q);
       if (window.__TD_QUALITY__) window.__TD_QUALITY__(q);
@@ -173,6 +198,18 @@ export class HUD {
       };
     };
     wireTog("#cf-music", "set_music", null);
+    wireTog("#cf-adapt", "set_adaptive", "adaptive");
+    wireTog("#cf-post", "set_post", "post");
+    wireTog("#cf-focus", "set_focus", "focus");
+    wireTog("#cf-reduce", "set_reduce", "reduce");
+    const cbb = M.querySelector("#cf-cb");
+    if (cbb) cbb.onclick = () => {
+      const m = CB_MODES[(CB_MODES.indexOf(cbb.dataset.m) + 1) % CB_MODES.length];
+      cbb.dataset.m = m; cbb.textContent = m.toUpperCase(); save.set("set_cb", m); applyColourblind(m); SFX.play("ui");
+    };
+    const back2 = () => (M === this.layerMenu ? this.showSettings() : this.settingsPanel(backFn));
+    const ctl = M.querySelector("#cf-ctl"); if (ctl) ctl.onclick = () => { SFX.play("ui"); this.controlsPanel(back2); };
+    const how = M.querySelector("#cf-how"); if (how) how.onclick = () => { SFX.play("ui"); this.showHowTo(back2); };
     wireTog("#cf-shake", "set_shake", "shake");
     wireTog("#cf-dmg", "set_dmgnum", "dmgNum");
     wireTog("#cf-invx", "set_invx", "invertX");
@@ -191,7 +228,7 @@ export class HUD {
 
   showSettings() {
     this._menu(`
-      <div style="${frameCss}width:min(420px,90vw);padding:26px 30px;position:relative;z-index:2">
+      <div style="${frameCss}width:min(420px,90vw);padding:22px 26px;position:relative;z-index:2;max-height:94vh;overflow-y:auto">
         ${this._settingsHTML()}
       </div>`);
     this._wireSettings(this.layerMenu, () => this.showTitle());
@@ -202,7 +239,7 @@ export class HUD {
     this.clearPanel();
     this._panel = document.createElement("div");
     this._panel.style.cssText = `position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);${frameCss}
-      width:min(420px,90vw);padding:26px 30px;pointer-events:auto;animation:cfPanelIn .3s ease-out`;
+      width:min(420px,90vw);padding:22px 26px;pointer-events:auto;animation:cfPanelIn .3s ease-out;max-height:94vh;overflow-y:auto`;
     this._panel.innerHTML = this._settingsHTML();
     this.layerBanner.appendChild(this._panel);
     this._wireSettings(this._panel, backFn);
@@ -239,31 +276,6 @@ export class HUD {
         <div style="font-size:13px;color:#b89ae0;margin-bottom:18px">${discovered.size} / ${Object.keys(ALL_TYPES).length} foes recorded · 3 foes + 1 boss per realm</div>
         <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap;max-height:62vh;overflow-y:auto;padding:4px">${cards}</div>
         <div id="cf-back" class="cf-btn" style="display:inline-block;margin-top:20px;padding:10px 30px;${frameCss}font-size:15px;font-weight:700">← BACK</div>
-      </div>`);
-    this.layerMenu.querySelector("#cf-back").onclick = () => { SFX.play("ui"); this.showTitle(); };
-  }
-
-  showHowTo() {
-    this._menu(`
-      <div style="${frameCss}max-width:560px;padding:26px 34px;position:relative;z-index:2">
-        <div style="font-size:28px;font-weight:900;color:${GOLD};text-align:center;font-family:Georgia,serif;margin-bottom:14px">HOW TO PLAY</div>
-        <div style="font-size:14px;line-height:1.9;color:#e8dcc8">
-          <b style="color:#ffd24a">Move</b> — WASD / arrows, or the left touch joystick<br>
-          <b style="color:#ffd24a">Attack</b> — Left-click / hold (click also aims)<br>
-          <b style="color:#ffd24a">Abilities</b> — 1 · 2 · 3, or the buttons bottom-right<br>
-          <b style="color:#ffd24a">Skill</b> — SHIFT: Lunge (Warrior) · Roll (Archer) · Blink (Mage) — chip bottom-left<br>
-          <b style="color:#ffd24a">Jump</b> — SPACE<br>
-          <b style="color:#ffd24a">Warrior mode swap</b> — TAB: Two-Handed ⇄ Sword & Shield<br>
-          <b style="color:#ffd24a">Block</b> — HOLD 3 in Sword & Shield · perfect timing = stun pulse<br>
-          <b style="color:#ffd24a">Camera</b> — scroll to zoom · right-drag to rotate<br>
-          <b style="color:#ffd24a">Pause</b> — ESC
-          <hr style="border-color:rgba(232,184,58,.25);margin:10px 0">
-          <b style="color:#b0a0ff">SHOCK</b> stuns · <b style="color:#ff8a3a">BURN</b> melts over time · <b style="color:#8ae0ff">FROST</b> slows.
-          Fire and frost linger on the ground — herd enemies through them.
-          Chain hits fast to grow your <b style="color:#ffd24a">combo multiplier</b> up to 32×.
-          Clear every wave, conquer all five thrones, claim the crown.
-        </div>
-        <div id="cf-back" class="cf-btn" style="display:block;margin:18px auto 0;width:140px;text-align:center;padding:10px 0;${frameCss}font-size:15px;font-weight:700">← BACK</div>
       </div>`);
     this.layerMenu.querySelector("#cf-back").onclick = () => { SFX.play("ui"); this.showTitle(); };
   }
@@ -376,8 +388,10 @@ export class HUD {
           <div style="position:absolute;left:9%;right:9%;top:54px;height:3px;border-radius:2px;z-index:1;background:linear-gradient(90deg,${col} 0%,${col} ${prog01}%,rgba(130,110,160,.28) ${prog01}%,rgba(130,110,160,.28) 100%)"></div>
           ${nodes.join("")}
         </div>
-        <div style="text-align:center"><div id="cf-back" class="cf-btn" style="display:inline-block;margin-top:24px;padding:9px 26px;${frameCss}font-size:14px">← Realms</div></div>
+        ${this.runSetupHTML(classId)}
+        <div style="text-align:center"><div id="cf-back" class="cf-btn" style="display:inline-block;margin-top:18px;padding:9px 26px;${frameCss}font-size:14px">← Realms</div></div>
       </div>`);
+    this.wireRunSetup(this.layerMenu, classId, () => this.showLevelSelect(classId, arenaIdx));
     for (const card of this.layerMenu.querySelectorAll(".cf-card")) {
       card.onclick = () => {
         if (card.dataset.locked === "true") { SFX.play("ui"); return; }
@@ -396,13 +410,14 @@ export class HUD {
       { id: "ffa", icon: "\uD83D\uDD25", name: "FREE-FOR-ALL", desc: "5 champions. First to 10 kills. Respawns.", players: "5 players" },
       { id: "duel", icon: "\u2694\uFE0F", name: "DUEL", desc: "1v1 · best of 5 rounds. No respawns.", players: "2 players" },
       { id: "teams", icon: "\uD83D\uDEE1", name: "TEAMS", desc: "2v2 · best of 5 team wipes.", players: "4 players" },
+      { id: "online", icon: "\uD83C\uDF10", name: "ONLINE DUEL", desc: "1v1 against a real player. Quick match or a private room code.", players: "2 real players", online: true },
     ];
     const cards = modes.map((m) => `
       <div class="cf-card" data-mode="${m.id}" style="${frameCss}width:210px;padding:20px 16px;text-align:center">
         <div style="font-size:42px">${m.icon}</div>
         <div style="font-size:20px;font-weight:900;color:#ff9ab0;margin-top:6px">${m.name}</div>
         <div style="font-size:12px;color:#cbbfe0;min-height:40px;margin-top:6px">${m.desc}</div>
-        <div style="font-size:11px;color:#8a7aa8;margin-top:6px">${m.players} · quick match fills with AI champions</div>
+        <div style="font-size:11px;color:#8a7aa8;margin-top:6px">${m.online ? m.players : m.players + " · quick match fills with AI champions"}</div>
       </div>`).join("");
     this._menu(`
       <div style="text-align:center;position:relative;z-index:2">
@@ -411,7 +426,7 @@ export class HUD {
         <div id="cf-back" class="cf-btn" style="display:inline-block;margin-top:24px;padding:9px 26px;${frameCss}font-size:14px">\u2190 Title</div>
       </div>`);
     for (const card of this.layerMenu.querySelectorAll(".cf-card"))
-      card.onclick = () => { SFX.play("ui_big"); this.showLobby(card.dataset.mode); };
+      card.onclick = () => { SFX.play("ui_big"); if (card.dataset.mode === "online") this.showOnline(); else this.showLobby(card.dataset.mode); };
     this.layerMenu.querySelector("#cf-back").onclick = () => { SFX.play("ui"); this.showTitle(); };
   }
 
@@ -427,7 +442,7 @@ export class HUD {
     const L = this._lobby = {
       modeId, slots, classId: "warrior", arenaIdx: Math.floor(Math.random() * 5),
       private: false, code: "TD-" + Math.random().toString(36).slice(2, 6).toUpperCase(),
-      isHost: true,   // room creator; joiners of net rooms will get false
+      ai: save.get("pvp_ai", "normal"), isHost: true,   // room creator; joiners of net rooms will get false
       members: [{ name: "You", classId: "warrior", isLocal: true, ready: false, isBot: false }],
       searchT: 0, nextJoinT: rand(2.5, 4.5), countdown: null,
     };
@@ -479,7 +494,7 @@ export class HUD {
       if (l.modeId === "ffa") team = "T" + i;
       else if (l.modeId === "duel") team = i === 0 ? "A" : "B";
       else team = i < 2 ? "A" : "B";
-      roster.push({ classId: m.isLocal ? l.classId : m.classId, name: m.isLocal ? "You" : m.name, isBot: !m.isLocal, isLocal: !!m.isLocal, team, skill: rand(0.85, 1.15) });
+      roster.push({ classId: m.isLocal ? l.classId : m.classId, name: m.isLocal ? "You" : m.name, isBot: !m.isLocal, isLocal: !!m.isLocal, team, skill: ({ easy: 0.7, normal: 1.0, hard: 1.3, brutal: 1.6 }[l.ai] || 1) * rand(0.95, 1.05) });
     });
     this.cb.onStartVersus && this.cb.onStartVersus(l.modeId, l.classId, l.arenaIdx, roster);
   }
@@ -524,6 +539,8 @@ export class HUD {
         <div style="font-size:28px;font-weight:900;color:#ff9ab0;font-family:Georgia,serif">${modeName}</div>
         <div style="font-size:12px;color:#8a7aa8;margin-top:2px">Searching ${Math.floor(l.searchT)}s \u00B7 quick matches always include AI champions</div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">${classChips}</div>
+        <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap"><span style="font-size:11px;color:#8a7aa8;letter-spacing:1.5px">AI SKILL</span>
+          ${[["easy","EASY"],["normal","NORMAL"],["hard","HARD"],["brutal","BRUTAL"]].map(([id, nm]) => `<div class="cf-btn lobby-ai" data-ai="${id}" style="${frameCss}min-height:44px;display:inline-flex;align-items:center;padding:4px 12px;font-size:12px;font-weight:800;${l.ai === id ? "border-color:#ff9ab0;color:#ff9ab0" : "opacity:.6"}">${nm}</div>`).join("")}</div>
         <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
           <div id="lb-arena" class="cf-btn" style="${frameCss}padding:6px 14px;font-size:12px">\uD83C\uDFDF ${arena.name} \u21BB</div>
           <div id="lb-priv" class="cf-btn" style="${frameCss}padding:6px 14px;font-size:12px;${l.private ? "color:#7dff9a" : ""}">${l.private ? `\uD83D\uDD12 PRIVATE \u00B7 CODE ${l.code}` : "\uD83C\uDF10 QUICK MATCH"}</div>
@@ -534,6 +551,7 @@ export class HUD {
     const M = this.layerMenu;
     for (const chip of M.querySelectorAll(".lobby-class"))
       chip.onclick = () => { l.classId = chip.dataset.cls; SFX.play("ui"); this._renderLobby(); };
+    for (const b of M.querySelectorAll(".lobby-ai")) b.onclick = () => { l.ai = b.dataset.ai; save.set("pvp_ai", l.ai); SFX.play("ui"); this._renderLobby(); };
     const ar = M.querySelector("#lb-arena");
     if (ar) ar.onclick = () => { l.arenaIdx = (l.arenaIdx + 1) % ARENAS.length; SFX.play("ui"); this._renderLobby(); };
     const pv = M.querySelector("#lb-priv");
@@ -588,7 +606,7 @@ export class HUD {
         <div style="font-size:11px;color:#8a7aa8;text-align:center;margin-bottom:12px">Local records — player leaderboards arrive with online play</div>
         <div style="display:flex;gap:10px">${chip("WIN RATE", pct(tWins, tGames), "#ffd24a")}${chip("TOTAL WINS", tWins, "#7dff9a")}${chip("DAMAGE DEALT", formatScore(tDmg), "#ff9ab0")}</div>
         <div style="font-size:13px;font-weight:800;color:#ff9ab0;letter-spacing:2px;margin-top:16px">MODE RECORDS</div>
-        ${modeRow("ffa", "🔥 Free-for-all")}${modeRow("duel", "⚔️ Duel")}${modeRow("teams", "🛡 Teams 2v2")}
+        ${modeRow("ffa", "🔥 Free-for-all")}${modeRow("duel", "⚔️ Duel")}${modeRow("teams", "🛡 Teams 2v2")}${modeRow("online", "🌐 Online Duel")}
         <div style="font-size:13px;font-weight:800;color:#ff9ab0;letter-spacing:2px;margin-top:16px">PER CLASS</div>
         ${clsRows}
         <div style="font-size:13px;font-weight:800;color:#ff9ab0;letter-spacing:2px;margin-top:16px">RECENT MATCHES</div>
@@ -610,7 +628,7 @@ export class HUD {
   /** live K/D board (right side, under the wave/status box) */
   setScoreboard(champions, modeId, roundWins) {
     if (!this._scorePanel) {
-      this._scorePanel = el("div", `position:absolute;top:76px;right:12px;${frameCss}padding:8px 12px;min-width:170px;display:none;font-size:12.5px;`);
+      this._scorePanel = el("div", `position:absolute;top:calc(76px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));${frameCss}padding:8px 12px;min-width:170px;display:none;font-size:12.5px;`);
       this.layerGame.appendChild(this._scorePanel);
     }
     if (!champions) { this._scorePanel.style.display = "none"; return; }
@@ -625,12 +643,18 @@ export class HUD {
     this._scorePanel.innerHTML = pips + rows;
   }
 
+  // Safe centring: margin:auto centres short menus but lets tall ones scroll from the top
+  // (flex align-items:center clipped the top of tall menus on short/landscape-phone screens).
+  _scrollWrap(inner) {
+    return `<div style="position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:flex;-webkit-overflow-scrolling:touch;overscroll-behavior:contain"><div style="margin:auto;max-width:100%;padding:8px 0">${inner}</div></div>`;
+  }
+
   _menuClear(inner) {
     // transparent menu: light vignette only — the live 3D scene shows through
     this.layerMenu.style.display = "flex";
     this.layerMenu.style.cssText += "align-items:center;justify-content:center;";
     this.layerMenu.innerHTML = `
-      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 34%,rgba(8,4,14,.62) 100%)"></div>` + inner;
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,transparent 34%,rgba(8,4,14,.62) 100%)"></div>` + this._scrollWrap(inner);
     this.layerGame.style.display = "none";
   }
 
@@ -642,7 +666,7 @@ export class HUD {
       <div style="position:absolute;inset:0;background:url(menu_bg.png?v=8) center/cover no-repeat,
         radial-gradient(ellipse at 50% 30%,#2a1038,#0b0710 75%)"></div>
       <div style="position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(8,4,14,.28) 0%,rgba(8,4,14,.82) 100%),
-        linear-gradient(rgba(10,6,20,.30),rgba(10,6,20,.72))"></div>` + inner;
+        linear-gradient(rgba(10,6,20,.30),rgba(10,6,20,.72))"></div>` + this._scrollWrap(inner);
     this.layerGame.style.display = "none";
   }
 
@@ -653,7 +677,7 @@ export class HUD {
   _buildGameHud() {
     const L = this.layerGame;
     // top-left: portrait + hearts + gold
-    this.elPortrait = el("div", `position:absolute;top:12px;left:12px;display:flex;gap:10px;align-items:center;`);
+    this.elPortrait = el("div", `position:absolute;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));display:flex;gap:10px;align-items:center;`);
     this.elPortrait.innerHTML = `
       <div id="cf-face" style="width:56px;height:56px;border-radius:50%;${frameCss}display:flex;align-items:center;justify-content:center;font-size:30px">⚔️</div>
       <div><div id="cf-hearts" style="font-size:20px;letter-spacing:2px;text-shadow:0 2px 3px #000"></div>
@@ -664,15 +688,15 @@ export class HUD {
       <div id="cf-score" style="font-size:30px;font-weight:900;color:#fff;text-shadow:0 0 12px rgba(232,184,58,.8),0 2px 4px #000;font-family:Georgia,serif">0</div>
       <div id="cf-combo" style="font-size:22px;font-weight:900;color:#ffd24a;text-shadow:0 0 10px rgba(255,150,40,.9),0 2px 3px #000;opacity:0"></div>`;
     // top-right: wave + arena
-    this.elWave = el("div", `position:absolute;top:12px;right:12px;text-align:right;${frameCss}padding:8px 14px;`);
+    this.elWave = el("div", `position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px));text-align:right;${frameCss}padding:8px 14px;`);
     this.elWave.innerHTML = `<div id="cf-wavetxt" style="font-size:19px;font-weight:900">WAVE 1/5</div>
       <div id="cf-arenatxt" style="font-size:12px;color:#b89ae0"></div>`;
     // bottom-right: ability cluster (industry-standard diamond: big basic in the
     // corner, three specials arced around it — NOT a flat row)
-    this.elAbil = el("div", "position:absolute;bottom:48px;right:14px;width:196px;height:196px;pointer-events:auto;"); // 48px clears the game_controls bar (fullscreen/mute) in the corner
+    this.elAbil = el("div", "position:absolute;bottom:calc(48px + env(safe-area-inset-bottom,0px));right:calc(14px + env(safe-area-inset-right,0px));width:196px;height:196px;pointer-events:auto;"); // 48px clears the game_controls bar (fullscreen/mute) in the corner
     // bottom-left utility column by the movement thumb: TAB swap on top
     // (warrior only), SHIFT movement skill under it (all classes)
-    this.elToggle = el("div", "position:absolute;bottom:96px;left:18px;pointer-events:auto;display:none;flex-direction:column;align-items:center;gap:10px;");
+    this.elToggle = el("div", "position:absolute;bottom:calc(96px + env(safe-area-inset-bottom,0px));left:calc(18px + env(safe-area-inset-left,0px));pointer-events:auto;display:none;flex-direction:column;align-items:center;gap:10px;");
     // toast (bestiary discoveries etc.)
     this.elToast = el("div", "position:absolute;top:74px;left:50%;transform:translateX(-50%);pointer-events:none;");
     // bottom-left joystick zone
@@ -868,7 +892,12 @@ export class HUD {
   // ============ BANNERS / PANELS ==========================================
 
   banner(text, { color = GOLD, sub = "", dur = 1.6, size = 54 } = {}) {
-    const b = el("div", `text-align:center;animation:cfBannerIn .45s ease-out, cfFadeOut .4s ease-in ${dur - 0.4}s forwards;pointer-events:none`);
+    // fit the viewport: ~0.62em per glyph + 3px tracking; never wider than 92% of the screen
+    const plain = String(text).replace(/<[^>]*>/g, "");
+    const per = plain === plain.toUpperCase() ? 0.8 : 0.68;      // bold serif caps run ~0.8em wide; +3px tracking per glyph
+    const fit = Math.floor(((window.innerWidth * 0.92) / Math.max(4, plain.length) - 3) / per);
+    size = Math.max(22, Math.min(size, fit));
+    const b = el("div", `text-align:center;max-width:94vw;animation:cfBannerIn .45s ease-out, cfFadeOut .4s ease-in ${dur - 0.4}s forwards;pointer-events:none`);
     b.innerHTML = `<div style="font-size:${size}px;font-weight:900;color:${color};font-family:Georgia,serif;letter-spacing:3px;
       text-shadow:0 0 24px ${color}88,0 4px 8px #000">${text}</div>` +
       (sub ? `<div style="font-size:18px;color:#e8dcc8;margin-top:6px;text-shadow:0 2px 4px #000">${sub}</div>` : "");
@@ -911,7 +940,7 @@ export class HUD {
     zone.addEventListener("pointerdown", (e) => {
       if (e.pointerType !== "touch" && !this.touch) return;
       active = e.pointerId; baseX = e.clientX; baseY = e.clientY;
-      zone.setPointerCapture(e.pointerId);
+      try { zone.setPointerCapture(e.pointerId); } catch (_) {}
       this.elJoyBase.style.display = this.elJoyKnob.style.display = "block";
       this._joyPlace(baseX, baseY, baseX, baseY);
     });
@@ -939,3 +968,7 @@ export class HUD {
     this.elJoyKnob.style.left = `${kx - r.left - 24}px`; this.elJoyKnob.style.top = `${ky - r.top - 24}px`;
   }
 }
+
+installExtras(HUD);
+installOnlineUI(HUD);
+installUX(HUD);

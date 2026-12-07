@@ -104,6 +104,38 @@ export const ENEMY_TYPES = {
     height: 2.9, hp: 220, speed: 1.9, dmg: 2, move: "lumber",
     atkRange: 2.3, atkCd: 2.2, atkWindup: 0.85, score: 260, gold: [4, 7], knockMult: 0.25,
   },
+
+  // ── v2 archetypes: new BEHAVIOURS (exploder / shielder / charger / sniper) ──
+  bomber: {
+    model: "imp", name: "Cinder Bomber", role: "Exploder", realm: 1, behavior: "exploder", tintOverride: 0xff6a20,
+    lore: "Volunteered. Immediately regretted it. Too late: the fuse is lit.",
+    height: 1.0, hp: 11, speed: 5.0, dmg: 2, move: "walk",
+    atkRange: 2.0, atkCd: 9, atkWindup: 0.7, blast: 2.7, score: 55, gold: [0, 1], knockMult: 1.7,
+  },
+  shielder: {
+    model: "skeleton", name: "Frostward Sentinel", role: "Support", realm: 2, behavior: "shielder", tintOverride: 0x8ae8ff,
+    lore: "Holds the line, and a glowing ward over everyone behind it. Break the ward-bearer first.",
+    height: 1.9, hp: 70, speed: 2.1, dmg: 1, move: "walk",
+    atkRange: 1.6, atkCd: 1.8, atkWindup: 0.6, aura: 4.4, auraDr: 0.5, score: 120, gold: [2, 3], knockMult: 0.5,
+  },
+  charger: {
+    model: "orc", name: "Stormbreak Raider", role: "Charger", realm: 3, behavior: "charger", tintOverride: 0xb090ff,
+    lore: "Believes every problem is a wall. Believes you are a wall.",
+    height: 1.8, hp: 62, speed: 2.9, dmg: 2, move: "walk",
+    atkRange: 1.7, atkCd: 1.6, atkWindup: 0.5, chargeCd: 6, chargeSpeed: 15, score: 110, gold: [2, 3], knockMult: 0.6,
+  },
+  sniper: {
+    model: "skull", name: "Dread Eye", role: "Sniper", realm: 4, behavior: "sniper", tintOverride: 0xff5ad8,
+    lore: "Stares at you for a full second before it fires. The second is a courtesy.",
+    height: 1.0, hp: 26, speed: 2.2, dmg: 2, move: "float", floatH: 1.4,
+    atkRange: 15, atkCd: 3.6, atkWindup: 0.9, ranged: { speed: 19, radius: 0.35 }, keepDist: 11, score: 130, gold: [2, 3], knockMult: 1.2,
+  },
+  sporeburst: {
+    model: "myconid", name: "Sporeburst", role: "Exploder", realm: 5, behavior: "exploder", tintOverride: 0xffd060,
+    lore: "A mushroom with one idea. The idea is you.",
+    height: 1.1, hp: 20, speed: 4.4, dmg: 2, move: "walk",
+    atkRange: 2.2, atkCd: 9, atkWindup: 0.75, blast: 3.1, score: 70, gold: [1, 2], knockMult: 1.2,
+  },
 };
 
 // ── Realm bosses — one per throne, each fights like a CLASS ────────────────
@@ -171,11 +203,11 @@ export const ALL_TYPES = { ...ENEMY_TYPES, ...BOSS_TYPES };
 
 // per-realm spawn pools: [swarm-ish, mid, heavy/ranged] + boss key
 export const REALM_ROSTERS = {
-  1: { units: ["imp", "skeleton", "brute"], boss: "vulkar" },
-  2: { units: ["bat", "slime", "yeti"], boss: "boreas" },
-  3: { units: ["spider", "gargoyle", "wisp"], boss: "skalvyrn" },
-  4: { units: ["skull", "zombie", "ghost"], boss: "zhymoth" },
-  5: { units: ["orc", "myconid", "cyclops"], boss: "aurex" },
+  1: { units: ["imp", "skeleton", "brute"], extras: ["bomber"], boss: "vulkar" },
+  2: { units: ["bat", "slime", "yeti"], extras: ["shielder", "bomber"], boss: "boreas" },
+  3: { units: ["spider", "gargoyle", "wisp"], extras: ["charger", "bomber"], boss: "skalvyrn" },
+  4: { units: ["skull", "zombie", "ghost"], extras: ["sniper", "shielder"], boss: "zhymoth" },
+  5: { units: ["orc", "myconid", "cyclops"], extras: ["sporeburst", "charger", "sniper"], boss: "aurex" },
 };
 
 // ── Campaign structure: 5 LEVELS per realm ────────────────────────────────
@@ -198,10 +230,15 @@ export function waveComp(realmOrder, levelIdx, waveIdx, waveCount) {
   const w = waveIdx;
   if (levelIdx >= 4) {
     // BOSS LEVEL — the champion plus a modest escort; the fight is the level
-    return [[roster.boss, 1], [u0, 2 + Math.round(p * 0.8)], [u1, 1 + Math.round(levelIdx * 0.3)]];
+    return [[roster.boss, 1], [u0, 2 + Math.round(p * 0.8)], [u1, 1 + Math.round(levelIdx * 0.3)], ...(roster.extras && realmOrder >= 2 ? [[roster.extras[0], 1]] : [])];
   }
   const comp = [];
   comp.push([u0, Math.round(3 + w * 1.2 + p * 0.8)]);
+  const ex = roster.extras || [];
+  if (levelIdx >= 1 || w >= 2) ex.forEach((id, k) => {
+    const c = Math.min(4, Math.max(0, Math.round(0.4 + w * 0.5 + levelIdx * 0.45 + (realmOrder - 1) * 0.15 - k * 0.9)));
+    if (c > 0) comp.push([id, c]);
+  });
   if (w >= 1 || levelIdx >= 2) comp.push([u1, Math.round(1 + w * 0.9 + p * 0.5)]);
   if (w >= 2 || levelIdx >= 3) comp.push([u2, Math.min(4, Math.max(1, Math.round((w - 1) * 0.6 + p * 0.4)))]);
   return comp;

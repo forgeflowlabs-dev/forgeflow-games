@@ -9,6 +9,11 @@ import { loadHeroes, loadEnemyModels, loadProps } from "./view/chars.js";
 import { SFX } from "./core/audio.js";
 import { save } from "./core/util.js";
 import { Music } from "./core/music.js";
+import { Post } from "./view/post.js";
+import { Perf } from "./core/perf.js";
+import { applyColourblind } from "./ui/ux.js";
+import { createAchievements } from "./core/ffg_achievements.js";
+import { ACH_DEFS } from "./data/achievements.js";
 
 const container = document.getElementById("game-container");
 const hudRoot = document.getElementById("hud");
@@ -36,10 +41,15 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "hi
 // QUALITY preset from settings: low = 1.0 DPR + no shadows, high = 1.5 + shadows
 const _tdQ = (() => { try { const v = localStorage.getItem("thronedrift_set_quality"); return v ? JSON.parse(v) : "high"; } catch (e) { return "high"; } })();
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, _tdQ === "low" ? 1.0 : 1.5)); // fps budget on mobile
-window.__TD_QUALITY__ = (q) => { renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "low" ? 1.0 : 1.5)); renderer.shadowMap.enabled = q !== "low"; renderer.shadowMap.needsUpdate = true; };
+window.__TD_QUALITY__ = (q) => {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q === "low" ? 1.0 : q === "medium" ? 1.25 : 1.5));
+  renderer.shadowMap.enabled = q !== "low"; renderer.shadowMap.needsUpdate = true;
+  if (window.__TD_POST__) { window.__TD_POST__.setTier(q); window.__TD_POST__.resize(container.clientWidth, container.clientHeight); }
+  renderer.setSize(container.clientWidth, container.clientHeight);
+};
 renderer.setSize(container.clientWidth, container.clientHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -51,6 +61,7 @@ window.addEventListener("resize", () => {
   camera.aspect = container.clientWidth / container.clientHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(container.clientWidth, container.clientHeight);
+  if (window.__TD_POST__) window.__TD_POST__.resize(container.clientWidth, container.clientHeight);
 });
 
 // ---- assets → game ----------------------------------------------------------
@@ -69,14 +80,31 @@ window.addEventListener("resize", () => {
   const hud = new HUD(hudRoot, input);
   const game = new Game({ renderer, camera, hud, input, heroes, enemies, props, container });
 
+  const post = new Post(renderer, game.scene, camera);
+  window.__TD_POST__ = post; game.post = post;
+  post.setTier(_tdQ === "low" ? "low" : _tdQ === "medium" ? "medium" : "high");
+  post.resize(container.clientWidth, container.clientHeight);
+  const perf = new Perf(renderer, post, (q) => window.__TD_QUALITY__(q), () => save.get("set_quality", "high"));
+  game.perf = perf;
+  perf.sampleFn = () => ({
+    enemies: game.enemies ? game.enemies.filter((e) => !e.dead).length : 0,
+    proj: game.projectiles ? game.projectiles.length : 0,
+    parts: game.fx ? game.fx.alive : 0,
+    decals: game.decals ? game.decals.items.length : 0,
+  });
+  game.ach = createAchievements({ game: "thronedrift", defs: ACH_DEFS });
+  perf.adaptive = save.get("set_adaptive", true);
+  post.setUserPost(save.get("set_post", true)); post.setFocus(save.get("set_focus", true));
+  applyColourblind(save.get("set_cb", "off"));
+
   // expose numeric eval hooks for automated verification (ffg preview convention)
   window.__FFG3D__ = {
-    game, renderer, music: Music,
+    game, renderer, music: Music, post, perf,
     stats: () => ({
-      state: game.state, hp: game.hp, score: game.score, wave: game.waveIdx + 1,
+      state: game.state, wave: game.waveIdx + 1,
       enemies: game.enemies ? game.enemies.filter((e) => !e.dead).length : 0,
-      combo: game.combo, mult: game.mult, mode: game.modeKeys ? game.modeKey() : null,
-      drawCalls: renderer.info.render.calls, tris: renderer.info.render.triangles,
+      combo: game.local ? game.local.combo : 0, mult: game.local ? game.local.mult : 1, hp: game.local ? game.local.hp : 0, score: game.local ? game.local.score : 0, mode: game.modeKeys ? game.modeKey() : null,
+      drawCalls: perf.calls, tris: perf.tris, simMs: +perf.simMs.toFixed(2), renderMs: +perf.renderMs.toFixed(2),
     }),
   };
 
@@ -98,8 +126,11 @@ window.addEventListener("resize", () => {
   const clock = new THREE.Clock();
   renderer.setAnimationLoop(() => {
     const dt = clock.getDelta();
+    const t0 = performance.now();
     game.update(dt);
-    renderer.render(game.scene, camera);
+    const t1 = performance.now();
+    post.render(Math.min(dt, 0.05));
+    perf.frame(dt, t1 - t0, performance.now() - t1);
   });
 })().catch((err) => {
   console.error("[thronedrift] boot failed:", err);

@@ -14,11 +14,12 @@ export const PLAYER_R = 0.65;
 const IFRAMES = 0.9;
 
 export class Champion {
-  constructor(game, { id, classId, controller, team, isLocal = false, name = "Champion" }) {
+  constructor(game, { id, classId, controller, team, isLocal = false, name = "Champion", remote = false }) {
     this.game = game;
     this.id = id; this.classId = classId; this.controller = controller;
     this.team = team; this.isLocal = isLocal; this.name = name;
     this.isChampion = true;
+    this.remote = !!remote;     // online ghost: replays the opponent, never takes authoritative damage here
 
     const cls = CLASSES[classId];
     this.cls = cls;
@@ -47,7 +48,9 @@ export class Champion {
     this.statuses = { shock: 0, burn: 0, frost: 0 };
     this.knockX = 0; this.knockZ = 0;
     this.statusFxT = 0;
-    this.kills = 0; this.deaths = 0; this.dmgDealt = 0;
+    this.kills = 0; this.deaths = 0; this.dmgDealt = 0; this.hitsTaken = 0;
+    // v2 relic / mastery / mutator stat sheet (null in PVP => every multiplier neutral)
+    this.mods = null; this.phoenixUsed = false; this.killCount = 0; this.heartsMult = 1;
     this.dashDef = DASHES[classId];
     this.dashCd = 0; this.dashing = null;   // {t, vx, vz, def}
     this.swapCd = 0;                        // TAB weapon-mode cooldown
@@ -61,6 +64,7 @@ export class Champion {
       const kit = cls.kits[k];
       const actor = new Actor(game.heroLib[kit.model], { height: 1.85 });
       this._equip(actor, kit.model);
+      actor.addOutline(0x0d0814, 0.022);
       actor.root.visible = false;
       this.group.add(actor.root);
       this.actors[k] = actor;
@@ -74,6 +78,23 @@ export class Champion {
   }
 
   kit() { return this.cls.kits[this.modeKeys[this.modeIdx]]; }
+
+  /** apply a computed stat sheet (relics + mastery + mutators). keeps the hp fraction sensible. */
+  setMods(mods, { heartsMult = 1 } = {}) {
+    this.mods = mods; this.heartsMult = heartsMult;
+    const base = Math.max(1, Math.round(this.cls.hearts * heartsMult)) + (mods ? mods.hearts : 0);
+    const gain = base - this.maxHp;
+    this.maxHp = base;
+    this.hp = Math.min(this.maxHp, this.hp + Math.max(0, gain));
+  }
+  m(k, d = 0) { return this.mods ? this.mods[k] : d; }
+  /** total outgoing damage multiplier from relics/mastery/berserk/mutators (campaign) */
+  dmgMult() {
+    if (!this.mods) return 1;
+    let v = 1 + this.mods.dmg + (this.game.runMut ? this.game.runMut.playerDmg : 0);
+    if (this.mods.berserk && this.hp / this.maxHp < 0.4) v += 0.45 * this.mods.berserk;
+    return Math.max(0.2, v);
+  }
   modeKey() { return this.modeKeys[this.modeIdx]; }
 
   _equip(actor, model) {
@@ -107,7 +128,7 @@ export class Champion {
     for (const k of this.modeKeys) this.actors[k].root.visible = false;
     const actor = this.actors[this.modeKey()];
     actor.root.visible = true;
-    this.actor = actor;
+    this.actor = actor; try { actor._ensureMats(); } catch (_) {}   // clone + patch (dissolve) up front: no recompile hitch at the first KO
     actor.play("Idle");
     if (!first) {
       SFX.play("mode");
@@ -125,13 +146,14 @@ export class Champion {
 
   registerHit() {
     this.combo++;
-    this.comboT = COMBO_WINDOW;
+    this.comboT = COMBO_WINDOW + this.m("combo");
     let tier = COMBO_TIERS[0];
     for (const t of COMBO_TIERS) if (this.combo >= t.hits) tier = t;
     if (tier.mult > this.mult) {
       this.mult = tier.mult;
       if (this.isLocal) {
         this.game.hud.comboPop(this.mult);
+        if (this.mult >= 32) this.game.A("combo_32");
         this.game.hud.callout(`${this.mult}x COMBO!`, "#ffd24a");
         SFX.play("combo");
       }
@@ -149,13 +171,14 @@ export class Champion {
   fireBasic() {
     const g = this.game;
     const b = this.kit().basic;
-    this.basicT = b.rate;
+    const atkMult = 1 + this.m("atk") + (this.mods && this.mods.berserk && this.hp / this.maxHp < 0.4 ? 0.0 : 0);
+    this.basicT = b.rate / atkMult;
     const tgt = g.nearestHostile(this, b.range ? Math.max(7, b.range) : 8);
     if (tgt) this.facing = Math.atan2(tgt.z - this.z, tgt.x - this.x);
     const anim = Array.isArray(b.anim) ? b.anim[this.basicAlt++ % b.anim.length] : b.anim;
     const action = this.actor.actions["C_" + anim];
     const clipDur = action ? action.getClip().duration : 0.5;
-    const ts = clipDur / Math.max(0.22, b.rate * 0.95);
+    const ts = clipDur / Math.max(0.22, (b.rate / atkMult) * 0.95);
     // moving → play the swing over running legs (move-and-shoot); else full body
     const dur = (this._layerMove && this.actor.canLayer("C_" + anim))
       ? this.actor.playLayered("C_" + anim, this._layerLoco, { timeScale: ts, lowerTS: this._layerTS })
@@ -338,7 +361,7 @@ export class Champion {
   castDash() {
     const g = this.game, d = this.dashDef;
     if (!d || this.dashCd > 0 || this.spin || this.dashing) return;
-    this.dashCd = d.cd;
+    this.dashCd = d.cd * (1 - Math.min(0.6, this.m("dashCd")));
     const dx = Math.cos(this.facing), dz = Math.sin(this.facing);
     if (d.callout && this.isLocal) g.hud.callout(d.callout, this.cls.uiColor);
     if (d.type === "blink") {
@@ -400,6 +423,7 @@ export class Champion {
    *  rawDmg (pre-conversion weapon damage) feeds the stats/scoreboard. */
   takeDamage(dmg, fromX, fromZ, attacker = null, rawDmg = null) {
     const g = this.game;
+    if (this.remote) return false;   // victim authority: the owner's client decides real damage
     if (this.iframeT > 0 || this.dead || g.state !== "playing") return false;
     if (this.wardHp > 0) {
       this.wardHp -= dmg;
@@ -419,6 +443,7 @@ export class Champion {
           { count: perfect ? 22 : 10, color: 0xffd24a, color2: 0xffffff, speed: 3, up: 1.5, life: 0.3 });
         if (perfect) {
           SFX.play("block_perfect");
+          if (this.isLocal && g.ach && g.ach.bump("perfect_blocks") === 10) g.A("parry_master");
           g.text.spawn("PERFECT BLOCK", this.x, 2.4, this.z, { color: "#ffd24a", size: 20 });
           const p = this.block.def.perfectPulse;
           for (const t of g.hostilesInArc(this, p.arc, p.range)) g.applyDamage(t, p.dmg, { status: { shock: p.shock } }, this);
@@ -428,21 +453,32 @@ export class Champion {
         dmg *= (1 - this.block.def.dr);
       }
     }
-    this.hp -= dmg;
+    this.hp -= dmg; this.hitsTaken++;
     if (attacker && attacker.isChampion) attacker.dmgDealt += (rawDmg ?? dmg);
-    this.iframeT = IFRAMES;
+    if (attacker && attacker.remote && g.net) g.net.confirmHit(attacker, rawDmg ?? dmg);
+    this.iframeT = IFRAMES + this.m("iframes");
     this.dropCombo();
-    if (this.isLocal) { g.hud.setHearts(this.hp, this.maxHp); g.addShake(0.5); }
+    if (this.isLocal) { g.hud.setHearts(this.hp, this.maxHp); g.addShake(0.5); g.pulse && g.pulse(0.55 + Math.min(0.4, dmg * 0.15)); }
     SFX.play("hurt");
     g.fx.burst(this.x, 1.2, this.z, { count: 16, color: 0xff4040, speed: 3.5, up: 2, life: 0.4 });
     this.actor.playOnce("C_hit", { timeScale: 1.4 });
     this.attackAnimT = Math.max(this.attackAnimT, 0.2);
+    if (this.hp <= 0 && this.mods && this.mods.phoenix && !this.phoenixUsed) {
+      this.phoenixUsed = true; this.hp = Math.max(1, this.maxHp * 0.5); this.iframeT = 2.2;
+      g.fx.burst(this.x, 1.0, this.z, { count: 70, color: 0xffb030, color2: 0xff3a10, speed: 9, up: 4.5, life: 0.9, spread: 3 });
+      g.decals.spawn("ring", this.x, this.z, 6, 0.7, { grow: true });
+      for (const t of g.hostilesInRadius(this, this.x, this.z, 6)) g.applyDamage(t, 45, { heavy: true, knockback: 9, status: { burn: 3 } }, this);
+      if (this.isLocal) { g.hud.setHearts(this.hp, this.maxHp); g.hud.callout("PHOENIX REBORN!", "#ffb02a"); g.addShake(0.9); g.pulse && g.pulse(0.7, [1, 0.6, 0.1]); }
+      SFX.play("explode");
+      return true;
+    }
     if (this.hp <= 0) g.mode.onDeath(this, attacker);
     return true;
   }
 
   applyStatus(status) {
     const g = this.game;
+    if (this.remote) return;
     const mods = g.arena.modifiers;
     if (status.shock) {
       this.statuses.shock = Math.max(this.statuses.shock, status.shock * (mods.shockDurMult || 1));
@@ -462,6 +498,14 @@ export class Champion {
     this.wardHp = 0; this.wardT = 0; this.wardMesh.visible = false;
     this.actor.playOnce("C_death", { timeScale: 1 });
     SFX.play("death");
+    // KO beat: ring + flash + streaks, brief slow-mo and a lens squeeze (the round modes decide the winner a frame later)
+    const g = this.game, col = this.cls.color;
+    this._disT = 0; this._disOn = false;
+    g.decals.wave(this.x, this.z, 3.4, 0.55, col, 0.85); g.decals.flash(this.x, this.z, 2.2, 0.25, 0xffffff);
+    g.fx.sparks(this.x, 1.1, this.z, 0, 0, 22);
+    g.fx.burst(this.x, 1.1, this.z, { count: 36, color: col, color2: 0xffffff, speed: 5, up: 3.5, life: 0.7, size: 0.26 });
+    if (g.mode && g.mode.roundsToWin) { g.slowmo(0.22, 0.9); g.punchFov(0.8); g.hitstop(0.09); g.addShake(0.7); g.pulse(0.45, [1, 0.85, 0.4]); }
+    else if (this.isLocal) { g.punchFov(0.5); g.pulse(0.5); }
   }
 
   respawn(x, z) {
@@ -475,6 +519,7 @@ export class Champion {
     this.basicT = 0; this.attackAnimT = 0;
     this.actor.play("Idle");
     this.actor.model.visible = true;
+    if (this._disOn) { this._disOn = false; this.actor.setDissolve(0); this.group.traverse((o) => { if (o.userData && o.userData.__tdOutline) o.visible = true; }); }
     this.game.fx.burst(x, 1.2, z, { count: 24, color: this.cls.color, color2: 0xffffff, speed: 3, up: 2.5, life: 0.5 });
     if (this.isLocal) {
       this.game.hud.setHearts(this.hp, this.maxHp);
@@ -490,6 +535,13 @@ export class Champion {
       this.deadT += dt;
       this.actor.update(dt);
       this.group.position.set(this.x, -Math.max(0, this.deadT - 1.2) * 0.8, this.z);
+      if (this.deadT > 1.0) {                       // dissolve after the death clip has played
+        const df = Math.min(1.05, (this.deadT - 1.0) / 0.7);
+        if (!this._disOn) { this._disOn = true; this.group.traverse((o) => { if (o.userData && o.userData.__tdOutline) o.visible = false; }); this.actor.setDissolve(0.001, this.cls.color); }
+        this.actor.setDissolve(df);
+        if (df >= 1) this.actor.model.visible = false;      // weapons ride the bones inside the model
+        if (df < 1 && Math.random() < dt * 40) g.fx.burst(this.x + rand(-0.3, 0.3), rand(0.2, 1.6), this.z + rand(-0.3, 0.3), { count: 1, color: this.cls.color, color2: 0xffffff, speed: 0.4, up: 1.8, life: 0.7, gravity: -1.5, size: 0.14 });
+      }
       return;
     }
 
@@ -566,7 +618,8 @@ export class Champion {
     // melee slows less than before while swinging; ranged barely slows —
     // this was why archers FELT far faster than warriors
     const atkSlow = this.attackAnimT > 0 ? (this.kit().basic.type === "melee" ? 0.7 : 0.85) : 1;
-    const spd = this.cls.speed * frostMult * (this.block.active ? 0.45 : 1) * atkSlow;
+    const berserkSpd = this.mods && this.mods.berserk && this.hp / this.maxHp < 0.4 ? 0.15 : 0;
+    const spd = this.cls.speed * (1 + this.m("spd") + berserkSpd) * frostMult * (this.block.active ? 0.45 : 1) * atkSlow;
     this.x += mv.x * spd * dt + this.knockX * dt;
     this.z += mv.z * spd * dt + this.knockZ * dt;
     this.knockX *= Math.exp(-6 * dt); this.knockZ *= Math.exp(-6 * dt);
@@ -653,7 +706,8 @@ export class Champion {
 
     // cooldowns
     const cds = this.cds[this.modeKey()];
-    for (let i = 0; i < 3; i++) if (cds[i] > 0) cds[i] -= dt;
+    const cdDt = dt * (1 + this.m("cd"));
+    for (let i = 0; i < 3; i++) if (cds[i] > 0) cds[i] -= cdDt;
     if (this.isLocal) {
       const defs = this.kit().abilities;
       const list = defs.map((d, i) => ({ frac: d ? clamp(cds[i] / d.cd, 0, 1) : 0, secs: Math.max(0, cds[i]) }));

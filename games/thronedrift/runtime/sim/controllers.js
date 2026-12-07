@@ -112,11 +112,27 @@ export class BotController extends ControllerBase {
         mz += (c.z - dcl.z) * away * 2.2;
       }
     }
+    // sidestep incoming enemy projectiles (skilled bots only react to what is really heading at them)
+    let incoming = 0;
+    if (this.skill >= 0.9) for (const p of g.projectiles) {
+      if (p.team === c.team || p.ownerId === c.id) continue;
+      const px = p.mesh.position.x, pz = p.mesh.position.z;
+      const rx = c.x - px, rz = c.z - pz, along = rx * p.vx + rz * p.vz;
+      const sp = Math.hypot(p.vx, p.vz) || 1;
+      const tHit = along / (sp * sp);                               // seconds until the bolt reaches us
+      if (along <= 0 || tHit > 1.1) continue;                       // moving away, or still > ~1 s out
+      const across = (-rx * p.vz + rz * p.vx) / sp;                 // signed lateral offset
+      if (Math.abs(across) < 1.4) { const sgn = across >= 0 ? 1 : -1; mx += (-p.vz / sp) * sgn * 2.6 * this.skill; mz += (p.vx / sp) * sgn * 2.6 * this.skill; incoming = tHit; }
+    }
     const m = Math.hypot(mx, mz) || 1;
     this._mv = { x: mx / m, z: mz / m, mag: 1 };
+    // evasive dash when a bolt is about to land (sharp bots)
+    if (incoming > 0 && incoming < 0.45 && this.skill >= 1.15 && c.dashCd <= 0 && Math.random() < 0.6) {
+      this._aim = { x: c.x + this._mv.x * 8, z: c.z + this._mv.z * 8 }; this._dash = true;
+    }
 
     // aim with a little human error
-    const err = (1.4 - this.skill) * 0.12;
+    const err = Math.max(0.015, (1.4 - this.skill) * 0.12);
     const lead = melee ? 0 : d * 0.04;         // rough projectile lead
     this._aim = {
       x: tgt.x + (tgt.knockX || 0) * lead + rand(-err, err) * d,
@@ -169,6 +185,70 @@ export class BotController extends ControllerBase {
       const wantMode = hurt ? "sworboard" : "twohand";
       if (c.modeKey() !== wantMode) this._toggle = true;
     }
+  }
+}
+
+/**
+ * Online: wraps the local PlayerController and reports every EDGE (ability,
+ * dash, weapon swap, jump) to the net session so the opponent's client can
+ * replay the same kit on its ghost of this champion. Held inputs (move, basic,
+ * block) are sampled by the session at 12 Hz from here.
+ */
+export class NetTapController extends ControllerBase {
+  constructor(inner, session) { super(); this.inner = inner; this.session = session; this._c = null; }
+  update(dt, c, g) { this._c = c; this.inner.update && this.inner.update(dt, c, g); }
+  moveVec() {
+    const c = this._c;
+    // what the champion really does: no steering while shocked or dashing
+    this.lastMv = c && (c.statuses.shock > 0 || c.dashing) ? { x: 0, z: 0, mag: 0 } : this.inner.moveVec();
+    return this.inner.moveVec();
+  }
+  get basicHeld() { return this.inner.basicHeld; }
+  abilityPressed(i) { const v = this.inner.abilityPressed(i); if (v) this.session.queue(["a", i]); return v; }
+  get abilityHeld() { return this.inner.abilityHeld; }
+  togglePressed() { const v = this.inner.togglePressed(); if (v) this.session.queue(["t"]); return v; }
+  dashPressed() { const v = this.inner.dashPressed(); if (v) this.session.queue(["d"]); return v; }
+  jumpPressed() { const v = this.inner.jumpPressed(); if (v) this.session.queue(["j"]); return v; }
+  aim() { return this.inner.aim(); }
+}
+
+/** Online: drives the ghost of the opponent from the packets it sends us. */
+export class RemoteController extends ControllerBase {
+  constructor() {
+    super();
+    this._mv = { x: 0, z: 0, mag: 0 }; this._basic = false; this._held = [false, false, false];
+    this._edges = [0, 0, 0]; this._dash = 0; this._toggle = 0; this._jump = 0; this._f = null; this._c = null;
+    this.lastRx = 0;
+  }
+  update(dt, c) {
+    this._c = c;
+    // stale input (lost link): stop steering and attacking rather than running forever
+    if (performance.now() - this.lastRx > 600) { this._mv = { x: 0, z: 0, mag: 0 }; this._basic = false; }
+  }
+  feed(p) {
+    this.lastRx = performance.now();
+    this._mv = { x: p.mx || 0, z: p.mz || 0, mag: p.mg || 0 };
+    this._basic = !!p.b;
+    this._held = [!!(p.h & 1), !!(p.h & 2), !!(p.h & 4)];
+    if (p.f != null) this._f = p.f;
+  }
+  edge(ev) {
+    if (ev[0] === "a") this._edges[ev[1] | 0]++;
+    else if (ev[0] === "d") this._dash++;
+    else if (ev[0] === "t") this._toggle++;
+    else if (ev[0] === "j") this._jump++;
+  }
+  moveVec() { return this._mv; }
+  get basicHeld() { return this._basic; }
+  abilityPressed(i) { if (this._edges[i] > 0) { this._edges[i]--; return true; } return false; }
+  get abilityHeld() { return this._held; }
+  togglePressed() { if (this._toggle > 0) { this._toggle--; return true; } return false; }
+  dashPressed() { if (this._dash > 0) { this._dash--; return true; } return false; }
+  jumpPressed() { if (this._jump > 0) { this._jump--; return true; } return false; }
+  aim() {
+    const c = this._c;
+    if (!c || this._f == null) return null;
+    return { x: c.x + Math.cos(this._f) * 6, z: c.z + Math.sin(this._f) * 6 };
   }
 }
 
