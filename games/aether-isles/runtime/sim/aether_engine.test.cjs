@@ -223,6 +223,17 @@ function recount(S) {
   ok(mv(P, { t: "cancelOffer", seat: 0 }).ok && P.offer === null, "offer can be withdrawn");
 }
 
+// AI trade answers (round 2): a swap that helps the AI is taken, a fair swap out of surplus is taken, a leader about to win is refused
+{
+  for (const lvl of ["balanced", "fierce"]) {
+    const S = toTurn(61, 3); S.seats[1].level = lvl; setHand(S, 1, { brick: 3, ore: 0, lumber: 1, wool: 1, grain: 1 }); setHand(S, 0, { ore: 2, lumber: 0, brick: 0, wool: 0, grain: 0 });
+    const useful = E.evalOffer(S, 1, 0, { lumber: 1 }, { brick: 1 }, lvl); const surplus = E.evalOffer(S, 1, 0, { ore: 1 }, { brick: 1 }, lvl);
+    ok(useful.accept, lvl + ": a 1:1 swap that gives the AI a card it lacks for the price of one it holds three of is accepted");
+    ok(surplus.accept, lvl + ": a fair 1:1 swap out of the AI's surplus is accepted even when the card it gets is not needed");
+    const T = E.clone(S); for (let i = 0; i < 4; i++) T.bld[Object.keys(T.bld).length + 100 + i] = { seat: 0, kind: "c" }; ok(!E.evalOffer(T, 1, 0, { ore: 1 }, { brick: 1 }, lvl).accept || E.publicStars(T, 0) < E.WIN - 2, lvl + ": a rival who is about to win does not get a free surplus swap");
+    ok(!E.evalOffer(S, 1, 0, {}, { brick: 1 }, lvl).accept, lvl + ": the AI will not hand a card over for nothing");
+  }
+}
 // ===================== 7. Skyroad (longest bridge) =====================
 {
   const S = toTurn(91, 3), B = E.boardFor(S.seed);

@@ -517,7 +517,12 @@
     var gain = (goalScore(b) - goalScore(a)) * 3 - 0.08 * bagN(want) + 0.05 * bagN(give), help = (goalScore(g) - goalScore(f)) * 3;
     var lead = Math.max(0, totalStars(S, from) - totalStars(S, me)), nearWin = publicStars(S, from) >= WIN - 2 ? 2.2 : 1;
     var score = gain * P.greed - Math.max(0, help) * P.help * (1 + P.fear * lead * 0.35) * nearWin;
-    return { accept: score >= P.min && gain > -0.2, score: score };
+    var accept = score >= P.min && gain > -0.2;
+    // a plainly good swap is taken unless the proposer is a real threat (about to win, or well ahead of me and the swap helps them at least as much as me)
+    if (!accept && level !== "gentle" && gain >= (level === "fierce" ? 0.3 : 0.15) && publicStars(S, from) < WIN - 2 && !(lead >= 2 && help > gain)) accept = true;
+    // a fair swap out of my own surplus costs me nothing: hand over what I hold plenty of for at least as many cards back
+    if (!accept && level !== "gentle" && bagN(give) >= bagN(want) && gain >= -0.12 && publicStars(S, from) < WIN - 2 && !(lead >= 2)) { var surplus = true; for (k in want) if (a[k] - want[k] < 2) surplus = false; if (surplus) accept = true; }
+    return { accept: accept, score: score, gain: gain, help: help };
   }
 
   function aiDiscard(S, seat) {
@@ -606,13 +611,18 @@
       if (gk) { var tr = planTrades(S, seat, gk); if (tr && tr.length && !can(gk)) return { t: "bankTrade", seat: seat, give: tr[0].give, get: tr[0].get }; }
       if (S.current.type === "crosswind" && !S.swapUsed && gk) { var nv2 = needVec(S, seat, gk); var lk = Object.keys(nv2.need)[0]; if (lk && nv2.missing <= 2 && S.bank[lk] > 0) { var sg2 = RES.filter(function (r) { return r !== lk && h[r] > (COST[gk][r] || 0); }).sort(function (a, b) { return h[b] - h[a]; })[0]; if (sg2) return { t: "swap", seat: seat, give: sg2, get: lk }; } }
     }
+    // 3b. boxed in (no outpost spot reachable): swap spare goods for bridge materials rather than sit on them
+    if ((S.btCount || 0) < 6 && roadCount(S, seat) < LIMIT.road && countOf(S, seat, "s") < LIMIT.settlement && !legalSettleVerts(S, seat, false).length && !can("road") && legalRoadEdges(S, seat).length && (lvl !== "gentle" || rnd() < 0.5)) {
+      var trR = planTrades(S, seat, "road"); if (trR && trR.length) return { t: "bankTrade", seat: seat, give: trR[0].give, get: trR[0].get };
+    }
     // 4. relic purchase / roads
     var wantRelic = can("relic") && relicLeft(S) > 0 && (lvl === "fierce" ? (!bestGoal(S, seat) || bestGoal(S, seat) === "relic" || total(h) >= 7 || S.roadHolder < 0 && false) : lvl === "balanced" ? (total(h) >= 5 || !can("settlement")) : total(h) >= 8);
     if (wantRelic && (lvl === "gentle" ? rnd() < 0.3 : true)) return { t: "buyRelic", seat: seat };
     if (can("road") && roadCount(S, seat) < LIMIT.road) {
       var tgt2 = roadTarget(S, B, seat, null), gp = bestGoal(S, seat), race = lvl === "fierce" && S.roadLen[seat] >= 3 && (S.roadHolder !== seat);
       var keepForCity = gp === "city" && needVec(S, seat, "city").missing <= 2 && (h.lumber + h.brick) < 4;
-      if (!keepForCity && (tgt2.e >= 0 && tgt2.s > 4 || race || (lvl === "gentle" && rnd() < 0.5) || total(h) >= 6)) {
+      var boxedIn = !legalSettleVerts(S, seat, false).length && countOf(S, seat, "s") < LIMIT.settlement;   // no outpost spot is reachable: bridges are how to expand
+      if (!keepForCity && (tgt2.e >= 0 && tgt2.s > 4 || race || boxedIn && tgt2.e >= 0 || (lvl === "gentle" && rnd() < 0.5) || total(h) >= 6)) {
         var re = legalRoadEdges(S, seat), pe = tgt2.e >= 0 && re.indexOf(tgt2.e) >= 0 ? tgt2.e : null;
         if (pe == null) { var bl = -1; re.forEach(function (e) { var tt = Object.assign({}, S.roads); tt[e] = seat; var s2 = Object.assign({}, S, { roads: tt }); var L = longestRoad(s2, seat) + rnd() * 0.5 + (spotAfter(S, B, e, seat) * 0.2); if (L > bl) { bl = L; pe = e; } }); }
         if (pe != null) return { t: "buildRoad", seat: seat, e: pe };

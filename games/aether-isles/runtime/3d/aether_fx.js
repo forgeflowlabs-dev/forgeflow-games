@@ -110,7 +110,8 @@ export function createSpirit(fx) {
   S.setCalm = (calm) => { S.calm = calm; cloudMat.color.set(calm ? 0x8aa6c8 : 0x5a5478); cloudMat.emissive.set(calm ? 0x38507a : 0x2a2450); whirlMat.color.set(calm ? 0x9fe8ff : 0x9fb4ff); };
   S.update = (dt, t, rainOn) => {
     S.t = t; body.rotation.y = Math.sin(t * 0.6) * 0.35; body.position.y = Math.sin(t * 1.4) * 0.16; whirl.rotation.y += dt * 3.2; halo.rotation.z += dt * 0.9;
-    if (S.moving) { const m = S.moving, p = Math.min(1, (performance.now() - m.t0) / m.ms), e = p * p * (3 - 2 * p); g.position.lerpVectors(m.from, m.to, e); g.position.y += Math.sin(p * Math.PI) * 3.2; if (Math.random() < dt * 60) fx.burst(g.position.x, g.position.y - 0.6, g.position.z, { n: 2, color: 0x9fb4ff, speed: 0.6, up: -0.2, life: 0.7, grav: 0 }); if (p >= 1) S.moving = null; }
+    if (S.held) { /* carried by the player's hand: the controller sets the position */ }
+    else if (S.moving) { const m = S.moving, p = Math.min(1, (performance.now() - m.t0) / m.ms), e = p * p * (3 - 2 * p); g.position.lerpVectors(m.from, m.to, e); g.position.y += Math.sin(p * Math.PI) * 3.2; if (Math.random() < dt * 60) fx.burst(g.position.x, g.position.y - 0.6, g.position.z, { n: 2, color: 0x9fb4ff, speed: 0.6, up: -0.2, life: 0.7, grav: 0 }); if (p >= 1) S.moving = null; }
     else g.position.y = TOPY + 3.1 + Math.sin(t * 1.1) * 0.12;
     if (S.flashT > 0) { S.flashT -= dt; light.intensity = Math.max(0, light.intensity * 0.82); if (S.flashT <= 0) { bolt.visible = false; light.intensity = 0; } }
     else if (!S.calm && fx.on) { S.nextFlash -= dt; if (S.nextFlash <= 0) { strike(); S.nextFlash = 1.4 + Math.random() * 2.6; } }

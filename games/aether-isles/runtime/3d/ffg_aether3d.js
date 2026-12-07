@@ -20,9 +20,11 @@ const { createAetherSfx } = await import("./aether_sfx.js" + _V);
 const Props = await import("./aether_props.js" + _V);
 const Pieces = await import("./aether_pieces.js" + _V);
 const FX = await import("./aether_fx.js" + _V);
+const Dice = await import("./aether_dice.js" + _V);
 const { createEngineClient } = await import("./aether_engine_client.js" + _V);
 const { createAchievements } = await import("./ffg_achievements.js" + _V);
 const { ACH_DEFS } = await import("./aether_achievements.js" + _V);
+const { installMenus, showPodium } = await import("./aether_menus.js" + _V);
 const { SKY_THEMES, SKY_ORDER, DEFAULT_SKY } = Themes;
 const { RES_META, RES_LIST, RELIC_META, CURRENT_META, createAetherUI, esc, svg, resButton, stepper, bagHtml } = UIm;
 const { SCALE, TOPY } = Props;
@@ -38,7 +40,7 @@ const PREF_KEY = "ffg_aether_prefs", SAVE_KEY = "ffg_aether_save";
 const SEAT_HEX = [0xffd45a, 0xff6b6b, 0x5fb4ff, 0x62e39b, 0xc78bff];
 const SEAT_CSS = SEAT_HEX.map((h) => Themes.hexCss(h));
 const LEVELS_UI = ["gentle", "balanced", "fierce"];
-const CAM_POLAR = 0.8;
+let CAM_POLAR = 0.8;   // set per layout in pickMode users: landscape screens look down steeper so the board is bigger
 const HEX_NAME = { lumber: "Skywood Grove", brick: "Clay Quarry", wool: "Cloud Pasture", grain: "Sungrain Terrace", ore: "Crystal Mine", aether: "The Aether Rift" };
 const easeOutBack = (x) => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2); };
 const easeSmooth = (x) => x * x * (3 - 2 * x);
@@ -63,7 +65,8 @@ register3d("aether3d", async (kernel, content) => {
   if (![2, 3, 4, 5].includes(prefs.n)) prefs.n = 3;
   prefs.humans = Math.max(1, Math.min(prefs.n, prefs.humans | 0 || 1));
   const ach = createAchievements({ game: "aether-isles", defs: ACH_DEFS });
-  const reduceMotion = (() => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  const osReduceMotion = (() => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+  const rmNow = () => (prefs.reduceMotion == null ? osReduceMotion : !!prefs.reduceMotion);
   const engine = createEngineClient({ simBase: SIM_BASE, query: _V });
   const rendererEl = kernel.renderer.domElement;
 
@@ -79,6 +82,10 @@ register3d("aether3d", async (kernel, content) => {
   const fast = () => FAST || prefs.fast;
   const ctlOf = (s) => G.ctl[s] || "ai";
   const humansLocal = () => G.ctl.map((c, i) => (c === "human" ? i : -1)).filter((i) => i >= 0);
+  const isYou = (s) => humansLocal().length === 1 && ctlOf(s) === "human" && seatName(s) === "You";
+  const vb = (s, base, third) => (isYou(s) ? base : third);          // "You found" / "Mira founds"
+  const be = (s) => (isYou(s) ? "are" : "is");
+  const poss = (s) => (isYou(s) ? "Your" : seatName(s) + "'s");
 
   // ── sky + lighting + clouds ─────────────────────────────────────────────────
   const loader = new THREE.TextureLoader();
@@ -86,10 +93,12 @@ register3d("aether3d", async (kernel, content) => {
   const skyTex = {}; let skyDome = null;
   const world = new THREE.Group(); scene.add(world);
   const hemi = new THREE.HemisphereLight(0x9fc4ff, 0x241a3a, 0.55), amb = new THREE.AmbientLight(0x51608a, 0.34), fill = new THREE.DirectionalLight(0xffcf9a, 0.7);
-  fill.position.set(-14, 10, 8); scene.add(hemi, amb, fill);
-  const sun = kernel.sun; if (sun) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; const sc = sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 110; sc.updateProjectionMatrix(); }
+  fill.position.set(-14, 10, 8); const rim = new THREE.DirectionalLight(0x9fd8ff, 0.5); rim.position.set(12, 7, -18); scene.add(hemi, amb, fill, rim);   // rim: a cool back-light that outlines the pieces against the sky
+  const sun = kernel.sun; if (sun) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04; sun.shadow.radius = 3.5; const sc = sun.shadow.camera; sc.left = -22; sc.right = 22; sc.top = 22; sc.bottom = -22; sc.near = 1; sc.far = 110; sc.updateProjectionMatrix(); }
   const cloudsApi = FX.createClouds(scene, Themes.cloudTexture(), (() => { let a = 424242; return () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; }; })());
   const fx = FX.createFx(scene);
+  const dice3d = Dice.createDice(scene, 1.3);
+  let trayPos = { x: 0, z: 12 }, trayMesh = null, rollable = false, throwCtx = null, diceDrag = null, spiritDrag = null, dragCtx = null, ghostRoad = null;
   let theme = SKY_THEMES[prefs.sky];
   function skyFor(id) {
     if (!skyTex[id]) skyTex[id] = Themes.paintSky(id, skyPlate);
@@ -134,7 +143,7 @@ register3d("aether3d", async (kernel, content) => {
   }
   function clearWorld() {
     for (const c of [...world.children]) { world.remove(c); dispose(c); }
-    boardObj = markers = halos = spirit = riftFx = null; pieces = []; ghost = null;
+    boardObj = markers = halos = spirit = riftFx = null; pieces = []; ghost = null; ghostRoad = null; trayMesh = null;
   }
   function buildWorld(seed) {
     clearWorld(); B = E.boardFor(seed);
@@ -144,6 +153,14 @@ register3d("aether3d", async (kernel, content) => {
     riftFx = Props.buildRiftFx(Props.rngOf(seed ^ 0x77)); riftFx.position.set(boardObj.hexPos[B.rift].x, 0, boardObj.hexPos[B.rift].z); world.add(riftFx);
     spirit = FX.createSpirit(fx); world.add(spirit.group); spirit.place(boardObj.hexPos[B.rift].x, boardObj.hexPos[B.rift].z, true); spirit.setCalm(true);
     ghost = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, opacity: 0.55, depthWrite: false, flatShading: true })); ghost.visible = false; world.add(ghost);
+    ghostRoad = new THREE.Mesh(new THREE.BufferGeometry(), ghost.material); ghostRoad.visible = false; world.add(ghostRoad);
+    { let zMax = -1e9; for (const v of B.verts) zMax = Math.max(zMax, v.z * SCALE); trayPos = { x: 0, z: zMax + 3.9 };
+      const tg = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.8 }), felt = new THREE.MeshStandardMaterial({ color: 0x2d6a52, roughness: 1 }), gold = new THREE.MeshStandardMaterial({ color: 0xe0b552, roughness: 0.4, metalness: 0.5 });
+      const slab = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.42, 3.0), wood); slab.position.y = TOPY - 0.17; slab.castShadow = true; slab.receiveShadow = true; tg.add(slab);
+      const fl = new THREE.Mesh(new THREE.BoxGeometry(5.7, 0.06, 2.4), felt); fl.position.y = TOPY + 0.05; fl.receiveShadow = true; tg.add(fl);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const st = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 6), gold); st.position.set(sx * 3.05, TOPY + 0.07, sz * 1.38); tg.add(st); }
+      tg.position.set(trayPos.x, 0, trayPos.z); world.add(tg); trayMesh = tg;
+      dice3d.setRest(trayPos.x, TOPY + 0.08 + dice3d.size / 2, trayPos.z, dice3d.values); }
     world.userData.seed = seed; shadowDirty = 3;
   }
   function buildPieces(n) {
@@ -161,10 +178,11 @@ register3d("aether3d", async (kernel, content) => {
       const st = [], ct = [], rd = [];
       for (const v in S.bld) { const b = S.bld[v]; if (b.seat !== s) continue; const w = vertWorld(+v), ry = ((+v * 2654435761) % 628) / 100, it = dropItem("v" + v, { x: w.x, y: TOPY + 0.04, z: w.z, ry }); (b.kind === "c" ? ct : st).push(it); }
       for (const e in S.roads) { if (S.roads[e] !== s) continue; const E_ = B.edges[e], a = vertWorld(E_.a), b = vertWorld(E_.b), len = Math.hypot(b.x - a.x, b.z - a.z); rd.push(dropItem("e" + e, { x: (a.x + b.x) / 2, y: TOPY + 0.07, z: (a.z + b.z) / 2, ry: -Math.atan2(b.z - a.z, b.x - a.x), sx: len * 0.8 })); }
-      pieces[s].settle.set(st); pieces[s].city.set(ct); pieces[s].road.set(rd);
+      const big = (arr, k, kz) => arr.map((it) => Object.assign({}, it, { sx: (it.sx == null ? 1 : it.sx) * k, sy: (it.sy == null ? 1 : it.sy) * k, sz: (it.sz == null ? 1 : it.sz) * (kz || k) }));
+      pieces[s].settle.set(big(st, 1.38)); pieces[s].city.set(big(ct, 1.32)); pieces[s].road.set(rd.map((it) => Object.assign({}, it, { sy: (it.sy == null ? 1 : it.sy) * 1.7, sz: (it.sz == null ? 1 : it.sz) * 1.7 })));
     }
   }
-  function setPieceAnim(key, ms) { if (fast() || reduceMotion) return; pieceAnim[key] = { t0: performance.now(), ms: ms || 650 }; }
+  function setPieceAnim(key, ms) { if (fast() || rmNow()) return; pieceAnim[key] = { t0: performance.now(), ms: ms || 650 }; }
 
   // ── camera ──────────────────────────────────────────────────────────────────
   kernel.setCameraFit({ enabled: false });
@@ -178,20 +196,22 @@ register3d("aether3d", async (kernel, content) => {
   }
   function margins(m) {
     if (phase === "menu" || !ui) return { l: 0, r: 0, t: 0, b: 0 };
-    if (m.portrait) { let t = 130; try { t = ui.sideRect.bottom - ui.rootRect.top + 6; } catch (e) {} return { l: 0, r: 0, t: t + 52, b: 196 }; }
-    if (m.short) return { l: 210, r: 50, t: 50, b: 78 };
-    if (m.wide) return { l: 296, r: 72, t: 70, b: 196 };
-    return { l: 252, r: 70, t: 70, b: 190 };
+    let bb = 0; try { bb = ui.rootRect.height - ui.bottomTop + 8; } catch (e) {}
+    if (m.portrait) { let t = 130; try { t = ui.sideRect.bottom - ui.rootRect.top + 4; } catch (e) {} return { l: 0, r: 0, t: t + 6, b: Math.max(186, bb) }; }
+    if (m.short) return { l: 206, r: 58, t: 44, b: Math.max(80, bb + 2) };
+    if (m.wide) return { l: 296, r: 72, t: 66, b: Math.max(214, bb) };
+    return { l: 252, r: 70, t: 66, b: Math.max(214, bb) };
   }
   function boardPoints() {
     const pts = [];
     for (const v of B.verts) { pts.push(new THREE.Vector3(v.x * SCALE, TOPY, v.z * SCALE), new THREE.Vector3(v.x * SCALE, TOPY + 1.5, v.z * SCALE)); }
     if (boardObj) for (const p of boardObj.portInfo) { pts.push(new THREE.Vector3(p.x, TOPY + 3.2, p.z), new THREE.Vector3(p.x, TOPY, p.z)); }
+    if (trayMesh && phase !== "menu") for (const sx of [-1, 1]) pts.push(new THREE.Vector3(trayPos.x + sx * 3.2, TOPY, trayPos.z - 1.5), new THREE.Vector3(trayPos.x + sx * 1.6, TOPY + 1.2, trayPos.z));
     return pts;
   }
   function fitRadius() {
     if (!B) return 46;
-    const m = pickMode(), mg = viewMargins = margins(m), cam = kernel.camera.clone(); cam.clearViewOffset(); cam.aspect = m.w / Math.max(1, m.h); cam.updateProjectionMatrix();
+    const m = pickMode(), mg = viewMargins = margins(m), cam = kernel.camera.clone(); CAM_POLAR = m.portrait ? 0.78 : 0.62; cam.clearViewOffset(); cam.aspect = m.w / Math.max(1, m.h); cam.updateProjectionMatrix();
     const bx = Math.max(0.3, (m.w - mg.l - mg.r) / m.w), by = Math.max(0.3, (m.h - mg.t - mg.b) / m.h), pts = boardPoints(), v = new THREE.Vector3();
     const fits = (r) => { cam.position.copy(camAt(topView ? 0.1 : CAM_POLAR, r)); cam.lookAt(0, 0, 0); cam.updateMatrixWorld(); for (const p of pts) { v.copy(p).project(cam); if (Math.abs(v.x) > bx * 0.985 || Math.abs(v.y) > by * 0.985) return false; } return true; };
     let lo = 16, hi = 190; for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
@@ -217,7 +237,7 @@ register3d("aether3d", async (kernel, content) => {
   // ── animation clock (time-based so a throttled tab still finishes) ──────────
   const anims = [];
   function animate(ms, fn) {
-    if (fast() || reduceMotion) { fn(1); return Promise.resolve(); }
+    if (fast() || rmNow()) { fn(1); return Promise.resolve(); }
     return new Promise((res) => { const a = { t0: performance.now(), ms, fn, done: false }; anims.push(a); setTimeout(() => { if (!a.done) { a.done = true; fn(1); } res(); }, ms + 40); });
   }
   const wait = (ms) => (fast() ? Promise.resolve() : sleep(ms));
@@ -229,7 +249,8 @@ register3d("aether3d", async (kernel, content) => {
     if (polarGoal != null) { _off.copy(kernel.camera.position).sub(orbit.target); _sph.setFromVector3(_off); const d = polarGoal - _sph.phi; if (Math.abs(d) < 0.004) { _sph.phi = polarGoal; polarGoal = null; } else _sph.phi += d * (1 - Math.exp(-dt * 7)); _off.setFromSpherical(_sph); kernel.camera.position.copy(orbit.target).add(_off); }
     const now = performance.now();
     for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; if (a.done) { anims.splice(i, 1); continue; } const p = Math.min(1, (now - a.t0) / a.ms); a.fn(p); if (p >= 1) { a.done = true; anims.splice(i, 1); } }
-    world.position.y = Math.sin(time * 0.55) * 0.1;
+    world.position.y = Math.sin(time * 0.55) * 0.1; dice3d.group.position.y = world.position.y;
+    if (!dice3d.busy && !dice3d.held) dice3d.dice.forEach((m, i) => { const h = dice3d.home[i]; m.position.x = h.x; m.position.z = h.z; m.position.y = rollable ? h.y + 0.1 + Math.abs(Math.sin(time * 3 + i * 1.3)) * 0.2 : h.y; });
     for (const d of decos) { d.position.y = d.userData.y0 + Math.sin(time * 0.4 + d.userData.bob) * 0.45; d.rotation.y += d.userData.spin * dt; }
     cloudsApi.update(dt); fx.on = prefs.fx; fx.ambient(dt, time, new THREE.Color(theme.dust).multiplyScalar(0.7)); fx.update(dt);
     if (riftFx) { riftFx.userData.crystal.rotation.y += dt * 0.5; riftFx.userData.ring.rotation.z += dt * 0.35; riftFx.userData.ring.position.y = TOPY + 0.3 + Math.sin(time * 1.3) * 0.06; }
@@ -255,7 +276,7 @@ register3d("aether3d", async (kernel, content) => {
   const screenOfHex = (i) => { const w = hexWorld(i); return screenOf(w.x, TOPY + 0.6, w.z); };
   function hexAtPoint(cx, cy) { const p = groundPoint(cx, cy); if (!p) return -1; _v3.copy(p); world.worldToLocal(_v3); let best = -1, bd = 1e9; for (let i = 0; i < B.hexes.length; i++) { const h = hexWorld(i), d = Math.hypot(_v3.x - h.x, _v3.z - h.z); if (d < bd) { bd = d; best = i; } } return bd < SCALE * 0.96 ? best : -1; }
   function pickAt(cx, cy, touch) {
-    if (!mode || !B) return null; const R = touch ? 44 : 30;
+    if (!mode || !B) return null; const R = touch ? 54 : 38;
     if (mode.type === "hex") { const h = hexAtPoint(cx, cy); return h >= 0 && mode.ids.indexOf(h) >= 0 ? { type: "hex", id: h } : null; }
     let best = null, bd = R;
     for (const id of mode.ids) { const s = mode.type === "vert" ? screenOfVert(id) : screenOfEdge(id), d = Math.hypot(s.x - cx, s.y - cy); if (d < bd) { bd = d; best = { type: mode.type, id }; } }
@@ -287,14 +308,52 @@ register3d("aether3d", async (kernel, content) => {
     else ui.hideTip();
   }
   let tapDown = null;
-  rendererEl.addEventListener("pointerdown", (e) => { tapDown = { x: e.clientX, y: e.clientY, t: performance.now(), btn: e.button, type: e.pointerType }; });
+  const planeAt = (cx, cy, y) => { const n = px2ndc(cx, cy); _ray.setFromCamera({ x: n.x, y: n.y }, kernel.camera); const hit = new THREE.Vector3(); return _ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), hit) ? hit : null; };
+  const rayHitsDice = (cx, cy) => { const n = px2ndc(cx, cy); _ray.setFromCamera({ x: n.x, y: n.y }, kernel.camera); return !!dice3d.hit(_ray); };
+  function spiritScreen() { const g = spirit.group.position; return screenOf(g.x, g.y, g.z); }
+  rendererEl.addEventListener("pointerdown", (e) => {
+    tapDown = { x: e.clientX, y: e.clientY, t: performance.now(), btn: e.button, type: e.pointerType };
+    if (e.button !== 0 || phase !== "playing" || !B || busy || paused || (ui && (ui.hasModal() || ui.dragging))) return;
+    if (rollable && dice3d.group.visible && rayHitsDice(e.clientX, e.clientY)) { diceDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, pos: null, hist: [] }; orbit.enabled = false; try { rendererEl.setPointerCapture(e.pointerId); } catch (x) {} tapDown = null; e.preventDefault(); return; }
+    if (mode && mode.kind === "spirit" && spirit) { const sp = spiritScreen(), r = e.pointerType === "mouse" ? 62 : 84; if (Math.hypot(sp.x - e.clientX, sp.y - e.clientY) < r) { spiritDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, hex: -1, from: spirit.group.position.clone() }; spirit.held = true; orbit.enabled = false; try { rendererEl.setPointerCapture(e.pointerId); } catch (x) {} tapDown = null; e.preventDefault(); } }
+  });
+  rendererEl.addEventListener("pointermove", (e) => {
+    if (diceDrag && e.pointerId === diceDrag.id) {
+      if (Math.hypot(e.clientX - diceDrag.x0, e.clientY - diceDrag.y0) > 8) diceDrag.moved = true;
+      if (diceDrag.moved) { const p = planeAt(e.clientX, e.clientY, dice3d.restY + 1.9); if (p) { dice3d.carry(p); diceDrag.pos = p.clone(); diceDrag.hist.push({ p: p.clone(), t: performance.now() }); if (diceDrag.hist.length > 6) diceDrag.hist.shift(); rendererEl.style.cursor = "grabbing"; } }
+      return;
+    }
+    if (spiritDrag && e.pointerId === spiritDrag.id) {
+      if (Math.hypot(e.clientX - spiritDrag.x0, e.clientY - spiritDrag.y0) > 8) spiritDrag.moved = true;
+      if (spiritDrag.moved) { const gp = planeAt(e.clientX, e.clientY, TOPY + 3.4); if (gp) { _v3.copy(gp); world.worldToLocal(_v3); spirit.group.position.set(_v3.x, TOPY + 3.6, _v3.z); }
+        const h = hexAtPoint(e.clientX, e.clientY), okHex = h >= 0 && mode && mode.ids.indexOf(h) >= 0 ? h : -1; spiritDrag.hex = okHex; setHover(okHex >= 0 ? { type: "hex", id: okHex } : null, e.clientX, e.clientY); rendererEl.style.cursor = "grabbing"; if (okHex < 0 && h === S.spirit) ui.tip("<h5>Storm Spirit</h5><div class='dim'>Carry it to a different isle</div>", e.clientX, e.clientY); }
+      return;
+    }
+  }, true);
+  function endPointer(e) {
+    if ((diceDrag && e.pointerId === diceDrag.id) || (spiritDrag && e.pointerId === spiritDrag.id)) orbit.enabled = true;
+    if (diceDrag && e.pointerId === diceDrag.id) {
+      const d = diceDrag; diceDrag = null; dice3d.drop(); try { rendererEl.releasePointerCapture(e.pointerId); } catch (x) {} rendererEl.style.cursor = "";
+      if (!d.moved) { humanRoll({}); return; }
+      const from = d.pos ? d.pos.clone() : new THREE.Vector3(trayPos.x, dice3d.restY + 1.5, trayPos.z), h = d.hist, vel = h.length > 1 ? { x: (h[h.length - 1].p.x - h[0].p.x), z: (h[h.length - 1].p.z - h[0].p.z) } : { x: 0, z: 0 };
+      const cz = -2 + Math.max(-1.5, Math.min(2.5, -vel.z * 0.35)), to = { x: Math.max(-2.6, Math.min(2.6, from.x * 0.5 + vel.x * 0.3)), z: cz };
+      humanRoll({ from, to });
+    } else if (spiritDrag && e.pointerId === spiritDrag.id) {
+      const d = spiritDrag; spiritDrag = null; spirit.held = false; try { rendererEl.releasePointerCapture(e.pointerId); } catch (x) {} rendererEl.style.cursor = ""; setHover(null); ui.hideTip();
+      if (!d.moved) { return; }
+      if (d.hex >= 0) { sfx.select(); commitPick({ type: "hex", id: d.hex }); } else { spirit.group.position.copy(d.from); spirit.flyTo(d.from.x, d.from.z, 420); ui.toast("Carry the Storm Spirit onto a different isle and let go.", 2200); sfx.error(); }
+    }
+  }
+  rendererEl.addEventListener("pointerup", endPointer, true); rendererEl.addEventListener("pointercancel", endPointer, true);
   rendererEl.addEventListener("pointerup", (e) => {
     const d = tapDown; tapDown = null; if (!d || d.btn !== 0 || e.button !== 0) return;
     if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 600) return;
     onBoardTap(e.clientX, e.clientY, e.pointerType === "touch" || e.pointerType === "pen");
   });
   rendererEl.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "touch" || !B || phase !== "playing" || (ui && ui.hasModal())) return;
+    if (e.pointerType === "touch" || !B || phase !== "playing" || (ui && ui.hasModal()) || diceDrag || spiritDrag) return;
+    if (rollable && dice3d.group.visible && !busy && rayHitsDice(e.clientX, e.clientY)) { rendererEl.style.cursor = "grab"; ui.tip("<h5>Your dice</h5><div class='dim'>Pick them up and throw them onto the board, or click once. Space also rolls.</div>", e.clientX, e.clientY); return; }
+    if (mode && mode.kind === "spirit" && spirit && Math.hypot(spiritScreen().x - e.clientX, spiritScreen().y - e.clientY) < 62) { rendererEl.style.cursor = "grab"; ui.tip("<h5>Storm Spirit</h5><div class='dim'>Pick it up and carry it to an isle, or click an isle.</div>", e.clientX, e.clientY); return; }
     if (mode) { setHover(pickAt(e.clientX, e.clientY, false), e.clientX, e.clientY); rendererEl.style.cursor = hoverId >= 0 ? "pointer" : "default"; }
     else { const h = hexAtPoint(e.clientX, e.clientY); if (h >= 0) ui.tip(hexTipHtml(h), e.clientX, e.clientY); else ui.hideTip(); rendererEl.style.cursor = "default"; }
   });
@@ -308,9 +367,11 @@ register3d("aether3d", async (kernel, content) => {
     if (touch || prefs.confirm) showBubble(pick, cx, cy); else commitPick(pick);
   }
   let bubblePick = null;
-  function ghostAt(pick, on) {
-    if (!ghost) return; if (!on || !pick || pick.type !== "vert") { ghost.visible = false; return; }
-    const w = vertWorld(pick.id), geo = (mode.kind === "city" ? Pieces.cityGeo : Pieces.settlementGeo)(SEAT_HEX[viewSeat]); ghost.geometry.dispose(); ghost.geometry = geo.solid; ghost.position.set(w.x, TOPY + 0.04, w.z); ghost.visible = true;
+  function ghostAt(pick, on, piece) {
+    if (!ghost) return; ghost.visible = false; if (ghostRoad) ghostRoad.visible = false; if (!on || !pick) return;
+    const kind = piece || (mode ? (mode.kind === "city" ? "city" : mode.kind === "road" || mode.kind === "free" || mode.kind === "setupRoad" ? "road" : "settlement") : "settlement");
+    if (pick.type === "vert") { const w = vertWorld(pick.id), geo = (kind === "city" ? Pieces.cityGeo : Pieces.settlementGeo)(SEAT_HEX[viewSeat]); ghost.geometry.dispose(); ghost.geometry = geo.solid; ghost.scale.setScalar(kind === "city" ? 1.32 : 1.38); ghost.position.set(w.x, TOPY + 0.04, w.z); ghost.visible = true; }
+    else if (pick.type === "edge" && ghostRoad) { const E_ = B.edges[pick.id], a = vertWorld(E_.a), b = vertWorld(E_.b), len = Math.hypot(b.x - a.x, b.z - a.z), geo = Pieces.bridgeGeo(SEAT_HEX[viewSeat]); ghostRoad.geometry.dispose(); ghostRoad.geometry = geo.solid; ghostRoad.position.set((a.x + b.x) / 2, TOPY + 0.07, (a.z + b.z) / 2); ghostRoad.rotation.set(0, -Math.atan2(b.z - a.z, b.x - a.x), 0); ghostRoad.scale.set(len * 0.8, 1.7, 1.7); ghostRoad.visible = true; }
   }
   function showBubble(pick, cx, cy) {
     bubblePick = pick; ghostAt(pick, true);
@@ -339,7 +400,7 @@ register3d("aether3d", async (kernel, content) => {
   // ═══════════════════════════ GAME FLOW ═══════════════════════════
   const nm = (s) => `<b style="color:${SEAT_CSS[s]}">${esc(seatName(s))}</b>`;
   function logLine(html) { logLines.push({ html }); if (logLines.length > 120) logLines.shift(); if (ui) ui.setLog(logLines); }
-  const bankPt = () => { const r = ui.rootRect; return { left: r.left + r.width / 2, top: r.top + 92, width: 0, height: 0 }; };
+  const bankPt = () => ui.bankRect();
   const ptOf = (s) => ({ left: s.x, top: s.y, width: 0, height: 0 });
   const handVisible = () => ctlOf(viewSeat) === "human" && (humansLocal().length <= 1 || curtainFor === viewSeat);
   const seatRect = (seat, res) => (seat === viewSeat && handVisible() ? ui.slotRect(res) : ui.playerRect(seat));
@@ -369,18 +430,18 @@ register3d("aether3d", async (kernel, content) => {
   const canGo = () => humanActs() && !busy && !paused;
   function statusFor() {
     if (!S) return { tone: "think", text: "", sub: "" };
-    if (S.phase === "over") return { tone: "over", text: S.winner >= 0 ? (S.winner === viewSeat && handVisible() ? "You win!" : seatName(S.winner) + " wins") : "Game over", sub: "Final scores" };
+    if (S.phase === "over") return { tone: "over", text: S.winner >= 0 ? (S.winner === viewSeat && handVisible() ? "You win!" : seatName(S.winner) + " " + vb(S.winner, "win", "wins")) : "Game over", sub: "Final scores" };
     const cur = S.cur, mine = humanActs();
     const pend = E.pending(S);
     if (S.sub === "discard") { const need = pend.filter((p) => p.kind === "discard"), me = need.find((p) => p.seat === viewSeat && ctlOf(p.seat) === "human"); return me ? { tone: "you", text: "Discard " + S.disc[me.seat] + " cards", sub: "A 7 was rolled and your hand is over 7 cards" } : { tone: "opp", text: "Storm: hands are halved", sub: need.map((p) => seatName(p.seat)).join(", ") + " must discard" }; }
     if (S.phase === "setup") {
       const round2 = S.setup.idx >= S.n; if (mine) return S.sub === "settle" ? { tone: "you", text: "Place an outpost", sub: (round2 ? "Your second outpost pays one card per touching isle. " : "") + "Click a glowing corner" } : { tone: "you", text: "Lay a sky bridge", sub: "Connect it to the outpost you just placed" };
-      return { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: seatName(cur) + (S.sub === "settle" ? " is choosing an outpost" : " is laying a bridge"), sub: "Setup: two outposts and two bridges each" };
+      return { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: seatName(cur) + (S.sub === "settle" ? " " + be(cur) + " choosing an outpost" : " " + be(cur) + " laying a bridge"), sub: "Setup: two outposts and two bridges each" };
     }
-    if (S.sub === "spirit" || S.sub === "spiritAct") return mine ? (S.sub === "spirit" ? { tone: "you", text: "Move the Storm Spirit", sub: "Click an isle: it will stop producing" } : { tone: "you", text: "Provoke or appease?", sub: "Steal a card, or pay one and calm the storm" }) : { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: seatName(cur) + " commands the storm", sub: "The Storm Spirit is moving" };
-    if (S.sub === "free") return mine ? { tone: "you", text: "Lay free bridges", sub: S.free + " left. Click a glowing bridge spot" } : { tone: "opp", text: seatName(cur) + " lays free bridges", sub: "" };
-    if (mine) return S.sub === "pre" ? { tone: "you", text: "Your turn: roll the dice", sub: S.relics[cur].some((c) => c.bought < S.turn) && !S.usedRelic ? "Or play a relic first" : "Round " + S.round } : { tone: "you", text: "Your turn", sub: "Build, trade, or end your turn" };
-    return { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: seatName(cur) + "'s turn", sub: thinkingSeat === cur ? "Thinking..." : S.sub === "pre" ? "About to roll" : "" };
+    if (S.sub === "spirit" || S.sub === "spiritAct") return mine ? (S.sub === "spirit" ? { tone: "you", text: "Move the Storm Spirit", sub: "Click an isle: it will stop producing" } : { tone: "you", text: "Provoke or appease?", sub: "Steal a card, or pay one and calm the storm" }) : { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: seatName(cur) + " " + vb(cur, "command", "commands") + " the storm", sub: "The Storm Spirit is moving" };
+    if (S.sub === "free") return mine ? { tone: "you", text: "Lay free bridges", sub: S.free + " left. Click a glowing bridge spot" } : { tone: "opp", text: seatName(cur) + " " + vb(cur, "lay", "lays") + " free bridges", sub: "" };
+    if (mine) return S.sub === "pre" ? { tone: "you", text: "Your turn: throw the dice", sub: S.relics[cur].some((c) => c.bought < S.turn) && !S.usedRelic ? "Pick up the dice, or play a relic first" : "Pick up the dice and throw them (or press Space)" } : { tone: "you", text: "Your turn", sub: "Build, trade, or end your turn" };
+    return { tone: ctlOf(cur) === "ai" ? "think" : "opp", text: poss(cur) + " turn", sub: thinkingSeat === cur ? "Thinking..." : S.sub === "pre" ? "About to roll" : "" };
   }
   function computeMode() {
     mode = null;
@@ -402,21 +463,39 @@ register3d("aether3d", async (kernel, content) => {
     if (hintMove) applyHintMarker();
   }
   function applyHintMarker() { const m = hintMove; if (!m || !markers) return; if (m.v != null && markers.verts[m.v]) { markers.verts[m.v].visible = true; markers.verts[m.v].scale.setScalar(1.5); } if (m.e != null && markers.edges[m.e]) { markers.edges[m.e].visible = true; markers.edges[m.e].scale.set(1.1, 1.8, 1.6); } }
+  const costText = (cost) => RES_LIST.filter((r) => cost[r]).map((r) => cost[r] + " " + RES_META[r].short).join(" + ");
+  const lackText = (seat, cost) => RES_LIST.filter((r) => cost[r] > S.hands[seat][r]).map((r) => (cost[r] - S.hands[seat][r]) + " more " + RES_META[r].short).join(", ");
+  const KIND_NAME = { road: "bridge", settlement: "outpost", city: "citadel", relic: "relic" };
+  /** why the player cannot build `kind` right now (null = they can) */
+  function whyCantBuild(kind) {
+    if (!S || !humanActs()) return "Wait for your turn.";
+    if (S.sub === "pre") return "Roll the dice first, then build.";
+    if (S.sub !== "main") return "Finish the storm first.";
+    const s = viewSeat, C = E.COST;
+    if (kind === "relic") { if (!E.relicLeft(S)) return "The relic deck is empty."; if (!E.canPay(S, s, C.relic)) return "A relic needs " + costText(C.relic) + ". You lack " + lackText(s, C.relic) + "."; return null; }
+    const cnt = kind === "road" ? E.roadCount(S, s) : E.countOf(S, s, kind === "city" ? "c" : "s"), lim = E.LIMIT[kind];
+    if (cnt >= lim) return "You have no " + KIND_NAME[kind] + "s left in your supply.";
+    if (!E.canPay(S, s, C[kind])) return "A " + KIND_NAME[kind] + " needs " + costText(C[kind]) + ". You lack " + lackText(s, C[kind]) + ".";
+    if (kind === "road" && !E.legalRoadEdges(S, s).length) return "No open bridge spot next to your bridges or outposts.";
+    if (kind === "settlement" && !E.legalSettleVerts(S, s, false).length) return "No outpost spot is open: it must touch your bridges and sit a bridge away from every other outpost.";
+    if (kind === "city" && !E.legalCityVerts(S, s).length) return "A citadel upgrades one of your outposts, and you have none to upgrade.";
+    return null;
+  }
   function barState() {
-    if (!S || S.phase === "setup" || over) return { roll: false, buttons: [] };
-    const s = viewSeat, mine = humanActs(), main = mine && S.sub === "main", C = E.COST;
-    const can = (k) => main && E.canPay(S, s, C[k]);
-    if (mine && S.sub === "free") return { roll: false, buttons: [{ id: "endFree", label: "Done placing", sub: S.free + " left", cls: "go", enabled: true }] };
-    if (mine && (S.sub === "spirit" || S.sub === "spiritAct")) return { roll: false, buttons: [] };
-    const bs = [
-      { id: "road", label: "Bridge", cost: C.road, enabled: can("road") && E.roadCount(S, s) < E.LIMIT.road && E.legalRoadEdges(S, s).length > 0, active: buildMode === "road", tip: "Build a sky bridge (1 Skywood + 1 Sky Clay)" },
-      { id: "settlement", label: "Outpost", cost: C.settlement, enabled: can("settlement") && E.countOf(S, s, "s") < E.LIMIT.settlement && E.legalSettleVerts(S, s, false).length > 0, active: buildMode === "settlement", tip: "Found an outpost: 1 star" },
-      { id: "city", label: "Citadel", cost: C.city, enabled: can("city") && E.countOf(S, s, "c") < E.LIMIT.city && E.legalCityVerts(S, s).length > 0, active: buildMode === "city", tip: "Upgrade an outpost: 2 stars in all" },
-      { id: "relic", label: "Relic", cost: C.relic, enabled: can("relic") && E.relicLeft(S) > 0, tip: "Buy a secret Aether Relic" },
-      { id: "trade", label: "Trade", sub: "bank / players", enabled: main, sep: true, tip: "Trade with the bank, a skyport or another player" },
-      { id: "end", label: "End turn", sub: "Space", enabled: main, cls: "end", tip: "End your turn" },
-    ];
-    return { roll: mine && S.sub === "pre" && !S.rolled, buttons: bs };
+    if (!S || over) return { buttons: [] };
+    const s = viewSeat, mine = humanActs(), C = E.COST, col = SEAT_CSS[s];
+    if (S.phase === "setup") { if (!mine) return { buttons: [] }; const road = S.sub !== "settle"; return { buttons: [{ id: "setupPiece", piece: road ? "road" : "settlement", color: col, label: road ? "Bridge" : "Outpost", sub: "free: drag it out", cls: "go" }] }; }
+    if (mine && S.sub === "free") return { buttons: [{ id: "freeTray", piece: "road", color: col, label: "Bridge", sub: S.free + " free" }, { id: "endFree", label: "Done placing", icon: "next", sub: S.free + " left", cls: "go", enabled: true }] };
+    if (mine && (S.sub === "spirit" || S.sub === "spiritAct")) return { buttons: [] };
+    const main = mine && S.sub === "main", cnt = { road: E.roadCount(S, s), settlement: E.countOf(S, s, "s"), city: E.countOf(S, s, "c") };
+    const pc = (kind, label, tip) => ({ id: kind, piece: kind, color: col, label, left: Math.max(0, E.LIMIT[kind] - cnt[kind]), cost: C[kind], dim: !main || !!whyCantBuild(kind), active: buildMode === kind, tip });
+    const rolling = mine && S.sub === "pre" && !S.rolled;
+    return { buttons: [
+      pc("road", "Bridge", "Drag a bridge onto a glowing spot (1 Skywood + 1 Sky Clay)"), pc("settlement", "Outpost", "Drag an outpost onto a glowing corner: 1 star"), pc("city", "Citadel", "Drag a citadel onto one of your outposts: 2 stars in all"),
+      { id: "relic", icon: "gem", label: "Relic", left: E.relicLeft(S), cost: C.relic, drop: "deck", dim: !main || !!whyCantBuild("relic"), tip: "Buy a secret Aether Relic (or drop a card on it)" },
+      { id: "trade", icon: "swap", label: "Trade", drop: "bank", dim: !main, sep: true, tip: "Open the trade table, or drop a card on it to trade at the bank" },
+      rolling ? { id: "roll", icon: "dice", label: "Roll", sub: "or throw", cls: "go pulse", enabled: true } : { id: "end", icon: "next", label: "End turn", sub: "Space", enabled: main, cls: "end", tip: "End your turn" },
+    ] };
   }
   function relicList() {
     if (!S || !handVisible()) return { list: [] };
@@ -438,6 +517,8 @@ register3d("aether3d", async (kernel, content) => {
     ui.setHand({ hand: handVisible() ? S.hands[viewSeat] : null, name: seatName(viewSeat) });
     ui.setRelics(relicList());
     ui.setBuild(barState());
+    rollable = canGo() && S.phase === "turn" && S.sub === "pre" && !S.rolled;
+    dice3d.show(phase === "playing" && S.phase !== "setup"); if (trayMesh) trayMesh.visible = S.phase !== "setup";
     ui.setStatus(statusFor());
     ui.setMatch(S.phase === "setup" ? "Setup" : "Round <b>" + S.round + "</b>", "Session <b>" + session.you + " - " + session.cpu + "</b>");
     ui.setEnabled({ undo: !G.net && undoStack.length > 0 && canGo(), hint: canGo() && (S.phase === "setup" || S.sub === "main"), resign: phase === "playing" && !over, new: true });
@@ -449,6 +530,18 @@ register3d("aether3d", async (kernel, content) => {
   }
 
   // ── moves ──────────────────────────────────────────────────────────────────
+  function humanRoll(ctx) { if (!canGo() || S.sub !== "pre" || S.rolled) return; throwCtx = ctx || {}; humanMove({ t: "roll", seat: viewSeat }); }
+  /** the engine has decided the dice; this is the throw that ends on those faces */
+  async function throwDice(d, seat) {
+    dice3d.show(true); const ctx = throwCtx; throwCtx = null; dice3d.values = d.slice();
+    if (fast() || rmNow()) { dice3d.snapHome(); return; }
+    const rest = dice3d.restY, mineThrow = seat === viewSeat && handVisible();
+    const from = ctx && ctx.from ? ctx.from : mineThrow ? new THREE.Vector3(trayPos.x, rest + 0.5, trayPos.z) : new THREE.Vector3(-5 + Math.random() * 10, 9.5, trayPos.z - 24);
+    const to = ctx && ctx.to ? ctx.to : { x: (Math.random() - 0.5) * 3, z: -1.5 + (Math.random() - 0.5) * 2.5 };
+    await dice3d.throwTo(d, from, to, 1300);
+    await wait(520);
+    dice3d.goHome(520);
+  }
   const UNDOABLE = new Set(["setupSettle", "setupRoad", "buildRoad", "buildSettlement", "buildCity", "bankTrade", "swap", "commit"]);
   async function humanMove(mv) { if (!S || busy || paused) return false; mv.seat = mv.seat == null ? viewSeat : mv.seat; hintMove = null; const r = await doMove(mv, { human: true }); return !!(r && r.ok); }
   async function doMove(mv, o) {
@@ -470,7 +563,7 @@ register3d("aether3d", async (kernel, content) => {
     busy = false; refreshAll(); autosave();
     schedule(); return res;
   }
-  function flash(color) { if (fast() || reduceMotion) return; const host = ui.refs.status.parentElement, f = document.createElement("div"); f.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:25;background:" + (color || "rgba(220,235,255,.8)") + ";opacity:.9;transition:opacity .45s"; host.appendChild(f); requestAnimationFrame(() => { f.style.opacity = "0"; }); setTimeout(() => f.remove(), 600); }
+  function flash(color) { if (fast() || rmNow()) return; const host = ui.refs.status.parentElement, f = document.createElement("div"); f.style.cssText = "position:absolute;inset:0;pointer-events:none;z-index:25;background:" + (color || "rgba(220,235,255,.8)") + ";opacity:.9;transition:opacity .45s"; host.appendChild(f); requestAnimationFrame(() => { f.style.opacity = "0"; }); setTimeout(() => f.remove(), 600); }
   function pulseHex(h) {
     if (!halos || !B.hexes[h].res) return; const it = halos.items && halos.items[h]; const w = boardObj.hexPos[h], c = new THREE.Color(RES_META[B.hexes[h].res].color).lerp(new THREE.Color(0xffffff), 0.5);
     fx.column(w.x, TOPY + 0.4, w.z, { color: c, n: 16 });
@@ -478,47 +571,51 @@ register3d("aether3d", async (kernel, content) => {
   }
   let lastGainSfx = 0;
   async function playEvents(mv, evs) {
-    const flights = [], skipFly = fast() || reduceMotion; let produced = [], k = 0;
+    const flights = [], skipFly = fast() || rmNow(); let produced = [], k = 0;
     const flush = async () => { if (flights.length) await Promise.all(flights.splice(0)); };
     const fly = (res, from, to, n, o2) => { for (let i = 0; i < Math.min(n, 3); i++) flights.push(ui.flyCard(res, from, to, i * 110 + (k % 5) * 40, Object.assign({ skip: skipFly }, o2 || {}))); k++; };
     const origin = (res) => { const h = produced.find((x) => B.hexes[x].res === res); return h != null ? ptOf(screenOfHex(h)) : bankPt(); };
+    const spentKind = { buildRoad: "road", buildSettlement: "settlement", buildCity: "city", buyRelic: "relic" }[mv.t]; let spentDone = false;
+    const flySpent = () => { if (!spentKind || spentDone) return; spentDone = true; const cost = E.COST[spentKind]; for (const r of RES_LIST) if (cost[r]) { const rc = seatRect(mv.seat, r); if (mv.seat === viewSeat && handVisible()) ui.hideCards(r, cost[r]); fly(r, rc, bankPt(), cost[r]); } };
     for (const e of evs) {
       switch (e.k) {
-        case "roll": { await flush(); gainsThisRoll = {}; sfx.dice(); ui.setDice(e.d, true, fast()); logLine(`${nm(mv.seat)} rolls <b>${e.d[0]} + ${e.d[1]} = ${e.sum}</b>`); await wait(1150); if (e.sum === 7) { sfx.storm(); ui.banner("The Storm Spirit stirs!", "A 7: big hands are halved, then the storm moves", "storm", 2200); flash(); await wait(500); } break; }
+        case "roll": { await flush(); gainsThisRoll = {}; sfx.dice(); await throwDice(e.d, mv.seat); ui.setDice(e.d, false); logLine(`${nm(mv.seat)} ${vb(mv.seat, "roll", "rolls")} <b>${e.d[0]} + ${e.d[1]} = ${e.sum}</b>`); await wait(260); if (e.sum === 7) { sfx.storm(); ui.banner("The Storm Spirit stirs!", "A 7: big hands are halved, then the storm moves", "storm", 2200); flash(); await wait(500); } break; }
         case "produce": produced = e.hexes; e.hexes.forEach((h) => pulseHex(h)); break;
-        case "gain": { gainsThisRoll[e.seat] = (gainsThisRoll[e.seat] || 0) + e.n; fly(e.res, origin(e.res), seatRect(e.seat, e.res), e.n); if (performance.now() - lastGainSfx > 220) { sfx.gain(); lastGainSfx = performance.now(); } logLine(`${nm(e.seat)} gets <b>${e.n}</b> ${esc(RES_META[e.res].short)}`); break; }
+        case "gain": { gainsThisRoll[e.seat] = (gainsThisRoll[e.seat] || 0) + e.n; fly(e.res, origin(e.res), seatRect(e.seat, e.res), e.n); if (performance.now() - lastGainSfx > 220) { sfx.gain(); lastGainSfx = performance.now(); } logLine(`${nm(e.seat)} ${vb(e.seat, "get", "gets")} <b>${e.n}</b> ${esc(RES_META[e.res].short)}`); break; }
         case "shortage": logLine(`<span style='color:#ffb089'>The bank is short of ${esc(RES_META[e.res].name)}: nobody is paid.</span>`); ui.toast("The bank ran out of " + RES_META[e.res].name, 2000); break;
         case "build": {
-          await flush(); const key = e.what === "road" ? "e" + e.e : "v" + e.v; setPieceAnim(key, 720); syncPieces();
+          flySpent(); await flush(); const key = e.what === "road" ? "e" + e.e : "v" + e.v; setPieceAnim(key, 720); syncPieces();
           const w = e.what === "road" ? (() => { const E_ = B.edges[e.e], a = vertWorld(E_.a), b = vertWorld(E_.b); return { x: (a.x + b.x) / 2, z: (a.z + b.z) / 2 }; })() : vertWorld(e.v);
           const col = SEAT_HEX[e.seat]; if (e.what === "road") sfx.road(); else if (e.what === "city") sfx.city(); else sfx.settle();
           setTimeout(() => { fx.puff(w.x, TOPY + 0.1, w.z, { n: e.what === "road" ? 8 : 16 }); fx.burst(w.x, TOPY + 0.6, w.z, { n: e.what === "city" ? 34 : 18, color: col, speed: 2.4, up: 3 }); if (e.what === "city") fx.column(w.x, TOPY + 0.3, w.z, { color: 0xbff4ff, n: 22 }); }, fast() ? 0 : 420);
-          logLine(`${nm(e.seat)} ${e.what === "road" ? "lays a bridge" : e.what === "city" ? "raises a <b>citadel</b>" : "founds an <b>outpost</b>"}${e.free ? " (free)" : ""}`); await wait(e.what === "road" ? 460 : 700); break;
+          logLine(`${nm(e.seat)} ${e.what === "road" ? vb(e.seat, "lay a bridge", "lays a bridge") : e.what === "city" ? vb(e.seat, "raise a <b>citadel</b>", "raises a <b>citadel</b>") : vb(e.seat, "found an <b>outpost</b>", "founds an <b>outpost</b>")}${e.free ? " (free)" : ""}`); await wait(e.what === "road" ? 460 : 700); break;
         }
-        case "start": logLine(`${nm(e.seat)} takes the first turn`); ui.banner("The game begins", seatName(e.seat) + " goes first", "", 2000); break;
+        case "start": logLine(`${nm(e.seat)} ${vb(e.seat, "take", "takes")} the first turn`); ui.banner("The game begins", seatName(e.seat) + " " + vb(e.seat, "go", "goes") + " first", "", 2000); break;
         case "current": { curVis = e.cur; const c = CURRENT_META[e.cur.type]; if (e.cur.type !== "calm") { sfx.current(); ui.banner("Aether Current: " + c.name, c.text, "", 3000); logLine(`<span style='color:${theme.accent}'>Aether Current: ${esc(c.name)}</span>`); await wait(900); } break; }
         case "discardTurn": logLine("<span style='color:#ffb089'>Hands over 7 cards are halved.</span>"); break;
-        case "discard": { const n = Object.values(e.cards).reduce((a, b) => a + b, 0); sfx.flip(); for (const r of RES_LIST) if (e.cards[r]) fly(r, seatRect(e.seat, r), bankPt(), e.cards[r]); logLine(`${nm(e.seat)} discards <b>${n}</b> cards`); break; }
-        case "spirit": { await flush(); sfx.whoosh(); const p = boardObj.hexPos[e.hex]; spirit.setCalm(e.hex === B.rift); spirit.flyTo(p.x, p.z, fast() ? 1 : 950); logLine(`${nm(e.seat)} sends the Storm Spirit to the ${esc(HEX_NAME[B.hexes[e.hex].res || "aether"] || "isle")}`); await wait(1000); fx.puff(p.x, TOPY + 0.2, p.z, { n: 18, color: 0x8a90b8 }); if (e.hex !== B.rift) sfx.storm(); break; }
-        case "steal": { const vis = e.from === viewSeat || e.to === viewSeat; sfx.steal(); const n = e.n || 1; fly(e.res, vis && e.from === viewSeat ? seatRect(e.from, e.res) : ui.playerRect(e.from), vis && e.to === viewSeat ? seatRect(e.to, e.res) : ui.playerRect(e.to), n, { back: !vis }); logLine(`${nm(e.to)} takes ${vis && e.res ? "<b>" + n + " " + esc(RES_META[e.res].short) + "</b>" : "a card"} from ${nm(e.from)}`); break; }
-        case "appease": sfx.relic(); fly(e.res, seatRect(e.seat, e.res), bankPt(), 1); logLine(`${nm(e.seat)} appeases the Storm Spirit and the storm calms`); break;
+        case "discard": { const n = Object.values(e.cards).reduce((a, b) => a + b, 0); sfx.flip(); for (const r of RES_LIST) if (e.cards[r]) fly(r, seatRect(e.seat, r), bankPt(), e.cards[r]); logLine(`${nm(e.seat)} ${vb(e.seat, "discard", "discards")} <b>${n}</b> cards`); break; }
+        case "spirit": { await flush(); sfx.whoosh(); const p = boardObj.hexPos[e.hex]; spirit.setCalm(e.hex === B.rift); spirit.flyTo(p.x, p.z, fast() ? 1 : 950); logLine(`${nm(e.seat)} ${vb(e.seat, "send", "sends")} the Storm Spirit to the ${esc(HEX_NAME[B.hexes[e.hex].res || "aether"] || "isle")}`); await wait(1000); fx.puff(p.x, TOPY + 0.2, p.z, { n: 18, color: 0x8a90b8 }); if (e.hex !== B.rift) sfx.storm(); break; }
+        case "steal": { const vis = e.from === viewSeat || e.to === viewSeat; sfx.steal(); const n = e.n || 1; fly(e.res, vis && e.from === viewSeat ? seatRect(e.from, e.res) : ui.playerRect(e.from), vis && e.to === viewSeat ? seatRect(e.to, e.res) : ui.playerRect(e.to), n, { back: !vis }); logLine(`${nm(e.to)} ${vb(e.to, "take", "takes")} ${vis && e.res ? "<b>" + n + " " + esc(RES_META[e.res].short) + "</b>" : "a card"} from ${nm(e.from)}`); break; }
+        case "appease": sfx.relic(); fly(e.res, seatRect(e.seat, e.res), bankPt(), 1); logLine(`${nm(e.seat)} ${vb(e.seat, "appease", "appeases")} the Storm Spirit and the storm calms`); break;
         case "noBoon": logLine(`<span style='opacity:.75'>The leader gets no relic boon.</span>`); break;
         case "relic": {
           sfx.flip(); const isMe = e.seat === viewSeat && handVisible(), m = RELIC_META[e.type];
-          logLine(`${nm(e.seat)} ${e.how === "buy" ? "buys" : "is gifted"} a relic${isMe ? ": <b>" + esc(m.name) + "</b>" : ""}`);
-          if (isMe && !fast() && !G.testDriven) { await flush(); await new Promise((res) => ui.modal(`<h3>${e.how === "buy" ? "You bought a relic" : "A relic is your boon"}</h3><img src="${m.img}" alt="" style="width:150px;border-radius:10px;margin:10px 0;box-shadow:0 8px 24px #000a;border:2px solid #b078f0"><h3 style="color:#d9b8ff">${esc(m.name)}</h3><p>${esc(m.text)}</p>${e.type === "sigil" ? "<p style='opacity:.7'>Nobody else can see it. It counts as one extra star.</p>" : "<p style='opacity:.7'>You can play it from your next turn.</p>"}<div class="acts"><button class="cg-act pri" data-ok>Nice</button></div>`, (el, close) => { el.querySelector("[data-ok]").onclick = () => { close(); res(); }; })); }
+          logLine(`${nm(e.seat)} ${e.how === "buy" ? vb(e.seat, "buy", "buys") : be(e.seat) + " gifted"} a relic${isMe ? ": <b>" + esc(m.name) + "</b>" : ""}`);
+          flySpent();
+          if (e.how === "buy" && !fast() && !rmNow()) { flights.push(ui.flyCard("lumber", ui.deckRect(), isMe ? ui.handRect() : ui.playerRect(e.seat), 280, { back: true, dur: 720, skip: skipFly })); }
+          if (isMe && !fast() && !G.testDriven) { await flush(); await ui.revealCard(m.img, e.how === "buy" ? "You bought a relic" : "A relic is your boon", `<b style="color:#d9b8ff">${esc(m.name)}</b><br>${esc(m.text)}<br><span style="opacity:.7">${e.type === "sigil" ? "Nobody else can see it. It counts as one extra star." : "You can play it from your next turn."}</span>`); }
           break;
         }
-        case "playRelic": { sfx.relic(); const m = RELIC_META[e.type]; if (m) { ui.banner(seatName(e.seat) + " plays " + m.name, m.text, "", 2600); logLine(`${nm(e.seat)} plays the relic <b>${esc(m.name)}</b>`); } await wait(700); break; }
-        case "levy": logLine(`${nm(e.seat)} collects <b>${e.n}</b> ${esc(RES_META[e.res].short)} in tithe`); break;
-        case "bankTrade": { sfx.bank(); fly(e.give, seatRect(e.seat, e.give), bankPt(), e.rate); flights.push(ui.flyCard(e.get, bankPt(), seatRect(e.seat, e.get), 520, { skip: skipFly })); logLine(`${nm(e.seat)} trades ${e.rate} ${esc(RES_META[e.give].short)} for 1 ${esc(RES_META[e.get].short)}${e.swap ? " (free swap)" : ""}`); break; }
-        case "trade": { sfx.trade(); for (const r of RES_LIST) { if (e.give[r]) fly(r, seatRect(e.from, r), seatRect(e.to, r), e.give[r]); if (e.want[r]) fly(r, seatRect(e.to, r), seatRect(e.from, r), e.want[r]); } logLine(`${nm(e.from)} trades with ${nm(e.to)}: <b>${bagHtml(e.give)}</b> for <b>${bagHtml(e.want)}</b>`); break; }
-        case "offer": logLine(`${nm(e.seat)} offers a trade`); break;
-        case "respond": logLine(`${nm(e.seat)} ${e.accept ? "<span style='color:#8be7a6'>accepts</span>" : "<span style='color:#ff9a88'>declines</span>"}`); break;
-        case "award": { await flush(); sfx.award(); if (e.seat >= 0) { const nmx = e.what === "road" ? "Skyroad" : "Storm Warden"; ui.banner(nmx + ": " + seatName(e.seat), "+2 stars " + (e.what === "road" ? "for the longest bridge chain (5+)" : "for playing three Storm-Ward relics"), "", 2600); logLine(`<span style='color:#ffe9a8'>${nm(e.seat)} takes the <b>${nmx}</b> (+2 stars)</span>`); await wait(500); } else logLine(`<span style='opacity:.75'>The ${e.what === "road" ? "Skyroad" : "Storm Warden"} award is lost.</span>`); break; }
+        case "playRelic": { sfx.relic(); const m = RELIC_META[e.type]; if (m) { ui.banner(seatName(e.seat) + " " + vb(e.seat, "play", "plays") + " " + m.name, m.text, "", 2600); logLine(`${nm(e.seat)} ${vb(e.seat, "play", "plays")} the relic <b>${esc(m.name)}</b>`); } await wait(700); break; }
+        case "levy": logLine(`${nm(e.seat)} ${vb(e.seat, "collect", "collects")} <b>${e.n}</b> ${esc(RES_META[e.res].short)} in tithe`); break;
+        case "bankTrade": { sfx.bank(); fly(e.give, seatRect(e.seat, e.give), bankPt(), e.rate); flights.push(ui.flyCard(e.get, bankPt(), seatRect(e.seat, e.get), 520, { skip: skipFly })); logLine(`${nm(e.seat)} ${vb(e.seat, "trade", "trades")} ${e.rate} ${esc(RES_META[e.give].short)} for 1 ${esc(RES_META[e.get].short)}${e.swap ? " (free swap)" : ""}`); break; }
+        case "trade": { sfx.trade(); for (const r of RES_LIST) { if (e.give[r]) fly(r, seatRect(e.from, r), seatRect(e.to, r), e.give[r]); if (e.want[r]) fly(r, seatRect(e.to, r), seatRect(e.from, r), e.want[r]); } logLine(`${nm(e.from)} ${vb(e.from, "trade", "trades")} with ${nm(e.to)}: <b>${bagHtml(e.give)}</b> for <b>${bagHtml(e.want)}</b>`); break; }
+        case "offer": logLine(`${nm(e.seat)} ${vb(e.seat, "offer", "offers")} a trade`); break;
+        case "respond": logLine(`${nm(e.seat)} ${e.accept ? "<span style='color:#8be7a6'>" + vb(e.seat, "accept", "accepts") + "</span>" : "<span style='color:#ff9a88'>" + vb(e.seat, "decline", "declines") + "</span>"}`); break;
+        case "award": { await flush(); sfx.award(); if (e.seat >= 0) { const nmx = e.what === "road" ? "Skyroad" : "Storm Warden"; ui.banner(nmx + ": " + seatName(e.seat), "+2 stars " + (e.what === "road" ? "for the longest bridge chain (5+)" : "for playing three Storm-Ward relics"), "", 2600); logLine(`<span style='color:#ffe9a8'>${nm(e.seat)} ${vb(e.seat, "take", "takes")} the <b>${nmx}</b> (+2 stars)</span>`); await wait(500); } else logLine(`<span style='opacity:.75'>The ${e.what === "road" ? "Skyroad" : "Storm Warden"} award is lost.</span>`); break; }
         case "endTurn": if (e.seat === viewSeat && ctlOf(e.seat) === "human") sfx.turn(); break;
-        case "resign": logLine(`${nm(e.seat)} resigns`); break;
-        case "win": { await flush(); sfx.end(e.seat === viewSeat && ctlOf(e.seat) === "human"); for (let i = 0; i < 7; i++) setTimeout(() => { const keys = Object.keys(S.bld).filter((v) => S.bld[v].seat === e.seat), v = keys.length ? +keys[(i * 7) % keys.length] : 0, w = vertWorld(v); fx.burst(w.x, TOPY + 2 + i * 0.5, w.z, { n: 46, color: [SEAT_HEX[e.seat], 0xffffff, 0xffe9a8][i % 3], speed: 5, up: 5 }); }, fast() ? 0 : i * 260); logLine(`<b>${nm(e.seat)} wins the game!</b>`); await wait(900); break; }
+        case "resign": logLine(`${nm(e.seat)} ${vb(e.seat, "resign", "resigns")}`); break;
+        case "win": { await flush(); sfx.end(e.seat === viewSeat && ctlOf(e.seat) === "human"); for (let i = 0; i < 7; i++) setTimeout(() => { const keys = Object.keys(S.bld).filter((v) => S.bld[v].seat === e.seat), v = keys.length ? +keys[(i * 7) % keys.length] : 0, w = vertWorld(v); fx.burst(w.x, TOPY + 2 + i * 0.5, w.z, { n: 46, color: [SEAT_HEX[e.seat], 0xffffff, 0xffe9a8][i % 3], speed: 5, up: 5 }); }, fast() ? 0 : i * 260); logLine(`<b>${nm(e.seat)} ${vb(e.seat, "win", "wins")} the game!</b>`); await wait(900); break; }
       }
     }
     await flush();
@@ -605,7 +702,7 @@ register3d("aether3d", async (kernel, content) => {
     return new Promise((resolve) => {
       const o = S.offer, hand = S.hands[seat], can = E.holds(hand, o.want);
       sfx.trade();
-      ui.modal(`<h3>Trade offer</h3><p>${nm(o.from)} offers you</p><div class="ai-offer"><div class="side"><b>${bagHtml(o.give)}</b></div><div class="arrow">for</div><div class="side"><b>${bagHtml(o.want)}</b></div></div>${can ? "" : "<p style='color:#ff9a88'>You do not have those cards to give.</p>"}<div class="acts"><button class="cg-act" data-v="0">Decline</button><button class="cg-act pri" data-v="1" ${can ? "" : "disabled"}>Accept</button></div>`,
+      ui.modal(`<h3>Trade offer</h3><p>${nm(o.from)} ${vb(o.from, "offer", "offers")} you</p><div class="ai-offer"><div class="side"><b>${bagHtml(o.give)}</b></div><div class="arrow">for</div><div class="side"><b>${bagHtml(o.want)}</b></div></div>${can ? "" : "<p style='color:#ff9a88'>You do not have those cards to give.</p>"}<div class="acts"><button class="cg-act" data-v="0">Decline</button><button class="cg-act pri" data-v="1" ${can ? "" : "disabled"}>Accept</button></div>`,
         (el, close) => el.querySelectorAll("[data-v]").forEach((b) => { b.onclick = () => { close(); resolve(b.dataset.v === "1"); }; }));
     });
   }
@@ -636,49 +733,69 @@ register3d("aether3d", async (kernel, content) => {
     else if (type === "stormWard") humanMove({ t: "playStorm", seat: s, card: id });
   }
 
-  // ── trade dialog ───────────────────────────────────────────────────────────
-  function openTrade() {
-    if (tradeDlg || !canGo() || S.sub !== "main") return;
-    tradeDlg = { tab: "bank", give: {}, want: {}, to: null, bGive: null, bGet: null, h: ui.modal("<div data-t></div>", null, { noFocus: true }) };
-    tradeDlg.h.el.addEventListener("click", onTradeClick); renderTrade(); sfx.select();
+  // ── trade table: a docked panel above the hand, so cards can still be dragged onto it ──
+  const cardImg = (r) => `<img src="${RES_META[r].img}" alt="${esc(RES_META[r].name)}">`;
+  const zoneHtml = (bag, attr) => RES_LIST.map((r) => Array.from({ length: bag[r] || 0 }, () => `<button class="zc" ${attr}="${r}" aria-label="Take one ${esc(RES_META[r].name)} back">${cardImg(r)}</button>`).join("")).join("");
+  const zoneRO = (bag) => RES_LIST.map((r) => Array.from({ length: bag[r] || 0 }, () => `<div class="zc">${cardImg(r)}</div>`).join("")).join("") || `<div class="zempty">nothing</div>`;
+  function openTrade(tab, o) {
+    if (!canGo() || S.sub !== "main") return;
+    if (!tradeDlg) { tradeDlg = { tab: "bank", give: {}, want: {}, to: null, bGive: null, bGet: null, seen: {}, okey: "", h: ui.panel("") }; tradeDlg.h.el.addEventListener("click", onTradeClick); sfx.select(); }
+    const T = tradeDlg; if (tab) T.tab = tab; if (o && o.to != null) T.to = o.to; if (o && o.give) addGive(o.give, 1); if (o && o.bGive) { T.bGive = o.bGive; if (T.bGet === T.bGive) T.bGet = null; }
+    renderTrade();
   }
+  function addGive(res, n) { const T = tradeDlg; if (!T) return; const have = S.hands[viewSeat][res]; T.give[res] = Math.min(have, (T.give[res] || 0) + n); T.want[res] = 0; }
   function closeTradeQuiet() { if (!tradeDlg) return; tradeDlg.h.close(); tradeDlg = null; }
   function closeTrade() { const had = S && S.offer && S.offer.from === viewSeat; closeTradeQuiet(); if (had) humanMove({ t: "cancelOffer", seat: viewSeat }); }
   function renderTrade() {
-    if (!tradeDlg) return; const T = tradeDlg, s = viewSeat, hand = S.hands[s], el = T.h.el.querySelector("[data-t]"), others = S.seats.map((_, i) => i).filter((i) => i !== s);
-    if (!el) return;
-    const tabs = `<div class="ai-tabs"><button class="ai-tab${T.tab === "bank" ? " sel" : ""}" data-tab="bank">Bank &amp; skyports</button><button class="ai-tab${T.tab === "player" ? " sel" : ""}" data-tab="player">Other players</button></div>`;
-    let body = "";
+    if (!tradeDlg) return; const T = tradeDlg, s = viewSeat, hand = S.hands[s], others = S.seats.map((_, i) => i).filter((i) => i !== s), mine = !!(S.offer && S.offer.from === s);
+    if (mine) T.tab = "player";
+    const tabs = `<button class="ai-tab${T.tab === "bank" ? " sel" : ""}" data-tab="bank" ${mine ? "disabled" : ""}>Bank</button><button class="ai-tab${T.tab === "player" ? " sel" : ""}" data-tab="player">Players</button>`;
+    let body = "", foot = "";
     if (T.tab === "bank") {
-      const cw = S.current.type === "crosswind" && !S.swapUsed, gr = T.bGive ? E.tradeRate(S, s, T.bGive) : 4;
-      body = `<div class="ai-lbl">You give</div><div class="ai-res">${RES_LIST.map((r) => { const rate = E.tradeRate(S, s, r); return resButton(r, { sel: T.bGive === r, disabled: hand[r] < (cw ? 1 : rate), q: rate + ":1  (have " + hand[r] + ")" }); }).join("").replace(/data-r="/g, 'data-bg="')}</div>
-        <div class="ai-lbl">You get</div><div class="ai-res">${RES_LIST.map((r) => resButton(r, { sel: T.bGet === r, disabled: r === T.bGive || S.bank[r] < 1, q: "bank " + S.bank[r] })).join("").replace(/data-r="/g, 'data-bt="')}</div>
-        <p class="ai-note">${RES_LIST.some((r) => E.tradeRate(S, s, r) < 4) ? "Your skyports give you better rates on some goods." : "Build an outpost on a skyport dock for a better rate."}${S.current.type === "tradewind" ? " The Trade Wind is blowing: every rate is 1 better." : ""}</p>
-        <div class="acts"><button class="cg-act pri" data-do="bank" ${T.bGive && T.bGet && hand[T.bGive] >= gr ? "" : "disabled"}>${T.bGive && T.bGet ? "Trade " + gr + " " + esc(RES_META[T.bGive].short) + " for 1 " + esc(RES_META[T.bGet].short) : "Pick a card to give and one to get"}</button>${cw ? `<button class="cg-act" data-do="swap" ${T.bGive && T.bGet && hand[T.bGive] >= 1 ? "" : "disabled"}>Free swap 1:1 (Crosswind)</button>` : ""}</div>`;
-    } else if (S.offer && S.offer.from === s) {
+      const cw = S.current.type === "crosswind" && !S.swapUsed, rate = T.bGive ? E.tradeRate(S, s, T.bGive) : 4, have = T.bGive ? hand[T.bGive] : 0;
+      const giveCards = T.bGive ? Array.from({ length: rate }, (_, i) => `<div class="zc"${have > i ? "" : ' style="opacity:.28"'}>${cardImg(T.bGive)}</div>`).join("") : `<div class="zempty">Drag a card here, or tap one below</div>`;
+      body = `<div class="ai-table"><div class="ai-zone" data-drop="bgive"><div class="zh">You give</div>${giveCards}</div><div class="ai-zone"><div class="zh">You get</div>${T.bGet ? `<div class="zc new">${cardImg(T.bGet)}</div>` : `<div class="zempty">Tap a card in the bank row</div>`}</div></div>
+        <div class="ai-lbl" style="text-align:center">Your cards and their rates: tap to give</div><div class="ai-bankrow">${RES_LIST.map((r) => { const rt = E.tradeRate(S, s, r); return `<button data-bg="${r}" class="${T.bGive === r ? "on" : ""}" ${hand[r] < (cw ? 1 : rt) ? "disabled" : ""} aria-label="Give ${esc(RES_META[r].name)}, ${rt} for 1">${cardImg(r)}<span class="q">${rt}:1</span></button>`; }).join("")}</div>
+        <div class="ai-lbl" style="text-align:center">The bank: tap the card you want</div><div class="ai-bankrow">${RES_LIST.map((r) => `<button data-bt="${r}" class="${T.bGet === r ? "on" : ""}" ${r === T.bGive || S.bank[r] < 1 ? "disabled" : ""} aria-label="Take ${esc(RES_META[r].name)} from the bank">${cardImg(r)}<span class="q">${S.bank[r]}</span></button>`).join("")}</div>
+        <p class="ai-note" style="text-align:center">${RES_LIST.some((r) => E.tradeRate(S, s, r) < 4) ? "Your skyports give you better rates on some goods." : "Build an outpost on a skyport dock for a better rate."}${S.current.type === "tradewind" ? " The Trade Wind is blowing: every rate is 1 better." : ""}</p>`;
+      foot = `<button class="cg-act pri" data-do="bank" ${T.bGive && T.bGet && have >= rate ? "" : "disabled"}>${T.bGive && T.bGet ? "Trade " + rate + " " + esc(RES_META[T.bGive].short) + " for 1 " + esc(RES_META[T.bGet].short) : "Pick a card to give and one to get"}</button>${cw ? `<button class="cg-act" data-do="swap" ${T.bGive && T.bGet && hand[T.bGive] >= 1 ? "" : "disabled"}>Free swap 1:1 (Crosswind)</button>` : ""}`;
+    } else if (mine) {
       const o = S.offer, tgt = o.to == null ? others : [o.to];
-      body = `<p>Your offer</p><div class="ai-offer"><div class="side"><span class="ai-lbl" style="margin:0">You give</span><b>${bagHtml(o.give)}</b></div><div class="arrow">for</div><div class="side"><span class="ai-lbl" style="margin:0">You want</span><b>${bagHtml(o.want)}</b></div></div>
-        <div class="ai-resp">${tgt.map((t) => { const r = o.resp[t]; const ok = r === 1 && E.holds(S.hands[t], o.want); return `<div><span>${nm(t)}</span>${r == null ? "<span class='wt'>thinking...</span>" : r === 1 ? `<span class="ok">accepts</span> <button class="cg-act pri" data-commit="${t}" ${ok ? "" : "disabled"} style="min-width:0;padding:6px 12px">Trade</button>` : "<span class='no'>declines</span>"}</div>`; }).join("")}</div>
-        <div class="acts"><button class="cg-act" data-cancel>Cancel offer</button></div>`;
+      body = `<div class="ai-table"><div class="ai-zone"><div class="zh">You offer</div>${zoneRO(o.give)}</div><div class="ai-zone" data-want-zone><div class="zh">You want</div>${zoneRO(o.want)}</div></div>
+        <div class="ai-partner">${tgt.map((t) => { const r = o.resp[t], ok = r === 1 && E.holds(S.hands[t], o.want); return `<div data-partner="${t}" style="display:flex;align-items:center;gap:6px"><button style="pointer-events:none"><span class="av" style="background:${SEAT_CSS[t]}">${esc(seatName(t).charAt(0).toUpperCase())}</span>${esc(seatName(t))}<span class="st ${r === 1 ? "ok" : r == null ? "" : "no"}">${r == null ? "thinking..." : r === 1 ? "accepts" : "declines"}</span></button>${r === 1 ? `<button class="cg-act pri" data-commit="${t}" ${ok ? "" : "disabled"} style="min-width:0;padding:6px 14px">Trade</button>` : ""}</div>`; }).join("")}</div>`;
+      foot = `<button class="cg-act" data-cancel>Cancel offer</button>`;
     } else {
-      const toBtn = (id, label, col) => `<button data-to="${id}" class="${String(T.to == null ? "all" : T.to) === String(id) ? "sel" : ""}"><i class="av" style="background:${col}"></i>${esc(label)}</button>`;
+      const toBtn = (id, label, col) => `<button data-to="${id}" class="${String(T.to == null ? "all" : T.to) === String(id) ? "sel" : ""}"><span class="av" style="background:${col}">${esc(String(label).charAt(0).toUpperCase())}</span>${esc(label)}</button>`;
       const ok = bagTotal(T.give) > 0 && bagTotal(T.want) > 0;
-      body = `<div class="ai-lbl">You give</div><div class="ai-res">${RES_LIST.map((r) => stepper(r, T.give[r] || 0, hand[r]).replace("data-st=", 'data-side="give" data-st=')).join("")}</div>
-        <div class="ai-lbl">You want</div><div class="ai-res">${RES_LIST.map((r) => stepper(r, T.want[r] || 0, T.give[r] ? 0 : 4).replace("data-st=", 'data-side="want" data-st=')).join("")}</div>
-        <div class="ai-lbl">Offer to</div><div class="ai-who">${toBtn("all", "Everyone", "#ccc")}${others.map((o2) => toBtn(o2, seatName(o2), SEAT_CSS[o2])).join("")}</div>
-        <div class="acts"><button class="cg-act pri" data-send ${ok ? "" : "disabled"}>Send offer</button></div>`;
+      body = `<div class="ai-partner">${toBtn("all", "Everyone", "#cfd8e6")}${others.map((o2) => toBtn(o2, seatName(o2), SEAT_CSS[o2])).join("")}</div>
+        <div class="ai-table"><div class="ai-zone" data-drop="offer"><div class="zh">You offer</div>${bagTotal(T.give) ? zoneHtml(T.give, "data-rg") : `<div class="zempty">Drag cards here, or tap cards in your hand</div>`}</div><div class="ai-zone"><div class="zh">You want</div>${bagTotal(T.want) ? zoneHtml(T.want, "data-rw") : `<div class="zempty">Tap what you want below</div>`}</div></div>
+        <div class="ai-lbl" style="text-align:center">Ask for: tap to add</div><div class="ai-bankrow">${RES_LIST.map((r) => `<button data-aw="${r}" ${T.give[r] ? "disabled" : ""} aria-label="Ask for ${esc(RES_META[r].name)}">${cardImg(r)}<span class="q">${T.want[r] || 0}</span></button>`).join("")}</div>`;
+      foot = `<button class="cg-act pri" data-send ${ok ? "" : "disabled"}>Send offer</button>`;
     }
-    el.innerHTML = `<h3>Trade</h3>${tabs}${body}<div class="acts" style="margin-top:6px"><button class="cg-act" data-done>Done</button></div>`;
+    T.h.el.innerHTML = `<div class="th"><h3>Trade</h3><div class="ai-tabs" style="margin:0">${tabs}</div><button class="x" data-done aria-label="Close the trade table">&times;</button></div><div class="tb">${body}</div><div class="tf">${foot}<button class="cg-act" data-done>Done</button></div>`;
+    ui.refs.tradeHost.style.setProperty("--bh", Math.round(ui.bottomHeight + 18) + "px");
+    if (mine) animateResponses();
+  }
+  // a partner answers: accepted cards slide across the table, a refusal shakes the chip
+  function animateResponses() {
+    const T = tradeDlg, o = S.offer; if (!T || !o) return; const key = JSON.stringify([o.give, o.want, o.to]); if (T.okey !== key) { T.okey = key; T.seen = {}; }
+    for (const t in o.resp) { if (o.resp[t] == null || T.seen[t]) continue; T.seen[t] = true; if (fast() || rmNow()) continue;
+      const chip = T.h.el.querySelector(`[data-partner="${t}"]`), zone = T.h.el.querySelector("[data-want-zone]"); if (!chip || !zone) continue;
+      if (o.resp[t] === 1) { sfx.select(); RES_LIST.forEach((r) => { if (o.want[r]) ui.flyCard(r, chip.getBoundingClientRect(), zone.getBoundingClientRect(), 0, { dur: 520 }); }); }
+      else { try { chip.animate([{ transform: "translateX(0)" }, { transform: "translateX(-7px)" }, { transform: "translateX(7px)" }, { transform: "translateX(0)" }], { duration: 280 }); } catch (e) {} sfx.error(); }
+    }
   }
   async function onTradeClick(ev) {
     const T = tradeDlg; if (!T) return; const b = ev.target.closest("button"); if (!b || b.disabled) return; const s = viewSeat;
-    if (b.dataset.tab) { T.tab = b.dataset.tab; renderTrade(); return; }
+    if (b.dataset.tab) { T.tab = b.dataset.tab; sfx.select(); renderTrade(); return; }
     if (b.dataset.bg) { T.bGive = b.dataset.bg; if (T.bGet === T.bGive) T.bGet = null; sfx.select(); renderTrade(); return; }
     if (b.dataset.bt) { T.bGet = b.dataset.bt; sfx.select(); renderTrade(); return; }
     if (b.dataset.do === "bank") { const g = T.bGive, t = T.bGet; T.bGet = null; await humanMove({ t: "bankTrade", seat: s, give: g, get: t }); return; }
     if (b.dataset.do === "swap") { const g = T.bGive, t = T.bGet; T.bGet = null; await humanMove({ t: "swap", seat: s, give: g, get: t }); return; }
-    if (b.dataset.d) { const box = b.closest("[data-st]"), side = box.dataset.side, r = box.dataset.st, d = +b.dataset.d, bag = T[side], max = side === "give" ? S.hands[s][r] : 4; bag[r] = Math.max(0, Math.min(max, (bag[r] || 0) + d)); if (side === "give" && bag[r]) T.want[r] = 0; sfx.select(); renderTrade(); return; }
-    if (b.dataset.to) { T.to = b.dataset.to === "all" ? null : +b.dataset.to; renderTrade(); return; }
+    if (b.dataset.aw) { const r = b.dataset.aw; T.want[r] = Math.min(4, (T.want[r] || 0) + 1); sfx.select(); renderTrade(); return; }
+    if (b.dataset.rg) { const r = b.dataset.rg; T.give[r] = Math.max(0, (T.give[r] || 0) - 1); renderTrade(); return; }
+    if (b.dataset.rw) { const r = b.dataset.rw; T.want[r] = Math.max(0, (T.want[r] || 0) - 1); renderTrade(); return; }
+    if (b.dataset.to) { T.to = b.dataset.to === "all" ? null : +b.dataset.to; sfx.select(); renderTrade(); return; }
     if (b.hasAttribute("data-send")) { const clean = (bag) => { const o = {}; RES_LIST.forEach((r) => { if (bag[r]) o[r] = bag[r]; }); return o; }; const mv = { t: "offer", seat: s, give: clean(T.give), want: clean(T.want), to: T.to }; T.give = {}; T.want = {}; await humanMove(mv); return; }
     if (b.dataset.commit != null && b.dataset.commit !== "") { await humanMove({ t: "commit", seat: s, with: +b.dataset.commit }); return; }
     if (b.hasAttribute("data-cancel")) { await humanMove({ t: "cancelOffer", seat: s }); return; }
@@ -717,12 +834,13 @@ register3d("aether3d", async (kernel, content) => {
   }
   function onBuildButton(id) {
     if (!S || busy || paused) return; sfx.select();
-    if (id === "roll") { humanMove({ t: "roll", seat: viewSeat }); return; }
+    if (id === "roll") { humanRoll({}); return; }
     if (id === "endFree") { humanMove({ t: "endFree", seat: viewSeat }); return; }
     if (id === "end") { if (canGo() && S.sub === "main") humanMove({ t: "endTurn", seat: viewSeat }); return; }
-    if (id === "trade") { openTrade(); return; }
-    if (id === "relic") { humanMove({ t: "buyRelic", seat: viewSeat }); return; }
-    if (id === "road" || id === "settlement" || id === "city") { buildMode = buildMode === id ? null : id; hintMove = null; refreshAll(); if (buildMode && mode) ui.toast(id === "road" ? "Click a glowing bridge spot" : "Click a glowing corner", 1600); }
+    if (id === "trade") { if (!canGo() || S.sub !== "main") { ui.toast(S.sub === "pre" ? "Roll the dice first, then trade." : "Trade on your own turn, after you roll.", 1900); return; } openTrade(); return; }
+    if (id === "relic") { const why = whyCantBuild("relic"); if (why) { ui.toast(why, 2600); sfx.error(); return; } humanMove({ t: "buyRelic", seat: viewSeat }); return; }
+    if (id === "setupPiece" || id === "freeTray") { ui.toast("Drag the piece out of the tray onto a glowing spot, or tap a glowing spot.", 2800); return; }
+    if (id === "road" || id === "settlement" || id === "city") { const why = whyCantBuild(id); if (why) { ui.toast(why, 2800); sfx.error(); return; } buildMode = buildMode === id ? null : id; hintMove = null; refreshAll(); if (buildMode && mode) ui.toast("Tap a glowing spot, or drag the piece out of the tray", 2000); }
   }
   window.addEventListener("keydown", (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || phase !== "playing" || !S) return; if (shell && shell.phase === "paused") return;
@@ -748,10 +866,127 @@ register3d("aether3d", async (kernel, content) => {
   function slotTip(res, ev) { const m = RES_META[res]; if (!m || !S) return; ui.tip(`<h5>${esc(m.name)}</h5><div class="dim">${esc(m.what)}</div><div class="dim">From: ${esc(m.src)}</div><div class="dim">Used for: ${esc(m.used)}</div>`, ev.clientX, ev.clientY); }
   function relicTip(type, ev) { const m = RELIC_META[type]; if (m) ui.tip(`<h5>${esc(m.name)}</h5><div class="dim">${esc(m.text)}</div>`, ev.clientX, ev.clientY); }
   function buildTip(id, ev) { const b = barState().buttons.find((x) => x.id === id); if (b && b.tip) ui.tip(`<h5>${esc(b.label)}</h5><div class="dim">${esc(b.tip)}</div>`, ev.clientX, ev.clientY); }
-  function onSlot(res) { if (!canGo() || S.sub !== "main") return; openTrade(); if (tradeDlg && S.hands[viewSeat][res] > 0) { tradeDlg.bGive = res; renderTrade(); } }
+  function onSlot(res) {
+    if (!canGo() || S.sub !== "main") { ui.toast(S && S.sub === "pre" && canGo() ? "Roll the dice first, then spend your cards." : "Spend your cards on your own turn.", 1800); return; }
+    if (S.hands[viewSeat][res] < 1) return; const hadDlg = !!tradeDlg; openTrade();
+    const T = tradeDlg; if (!T) return; if (T.tab === "bank") { T.bGive = res; if (T.bGet === res) T.bGet = null; } else if (!(S.offer && S.offer.from === viewSeat)) addGive(res, 1);
+    renderTrade();
+  }
+
+
+  // ── picking things up: pieces from the tray, cards from the hand ───────────
+  let dragSt = null;   // {piece, spots:{type,ids,kind}, pick}
+  function spotsFor(piece) {
+    if (!S || !B || !humanActs()) return null; const s = viewSeat;
+    if (S.phase === "setup") {
+      if (S.sub === "settle") return piece === "settlement" ? { type: "vert", kind: "setupSettle", ids: E.legalSettleVerts(S, s, true) } : null;
+      return piece === "road" ? { type: "edge", kind: "setupRoad", ids: B.verts[S.setup.pend].edges.filter((e) => S.roads[e] == null) } : null;
+    }
+    if (S.sub === "free") return piece === "road" ? { type: "edge", kind: "free", ids: E.legalRoadEdges(S, s) } : null;
+    if (S.sub !== "main" || whyCantBuild(piece)) return null;
+    if (piece === "settlement") return { type: "vert", kind: "settle", ids: E.legalSettleVerts(S, s, false) };
+    if (piece === "city") return { type: "vert", kind: "city", ids: E.legalCityVerts(S, s) };
+    if (piece === "road") return { type: "edge", kind: "road", ids: E.legalRoadEdges(S, s) };
+    return null;
+  }
+  /** the reason a corner or bridge spot cannot take this piece */
+  function whyNot(piece, type, id) {
+    const s = viewSeat;
+    if (type === "vert") {
+      const b = S.bld[id];
+      if (piece === "city") return b && b.seat === s ? "That is already a citadel." : b ? "That outpost belongs to someone else." : "A citadel upgrades one of your own outposts.";
+      if (b) return "Another outpost already stands there.";
+      if (B.verts[id].adj.some((n) => S.bld[n])) return "Too close: outposts must be at least one bridge apart.";
+      if (S.phase !== "setup" && !B.verts[id].edges.some((e) => S.roads[e] === s)) return "An outpost must touch one of your bridges.";
+      return "You cannot build an outpost there.";
+    }
+    if (S.roads[id] != null) return "A bridge is already there.";
+    return "A bridge must touch one of your bridges or outposts.";
+  }
+  function setSpotMarkers(spots) {
+    if (!markers) return; const vs = new Set(spots && spots.type === "vert" ? spots.ids : []), es = new Set(spots && spots.type === "edge" ? spots.ids : []);
+    markers.verts.forEach((m, i) => { m.visible = vs.has(i); m.scale.setScalar(1); }); markers.edges.forEach((m, i) => { m.visible = es.has(i); m.scale.set(1, 1, 1); });
+  }
+  const pieceWord = (p) => (p === "road" ? "bridge" : p === "city" ? "citadel" : "outpost");
+  function canDragItem(kind, payload) {
+    if (!S || phase !== "playing" || busy || paused || !canGo()) return false;
+    if (kind === "card") return S.sub === "main" && S.hands[viewSeat][payload] > 0;
+    if (kind === "piece") { const sp = spotsFor(payload); if (!sp) { const why = S.phase === "setup" || S.sub === "free" ? "Place the piece the game asks for first." : whyCantBuild(payload); if (why) { ui.toast(why, 2600); sfx.error(); } return false; } return sp.ids.length > 0; }
+    return false;
+  }
+  function onDragStart(kind, payload) {
+    cancelBubble(); ui.hideTip();
+    if (kind === "piece") { const sp = spotsFor(payload); dragSt = { piece: payload, spots: sp, pick: null }; setSpotMarkers(sp); }
+    else { dragSt = { card: payload }; }
+  }
+  function onDragMove(d) {
+    if (!dragSt || d.kind !== "piece") {
+      if (d.kind === "card" && d.drop) { if (d.drop === "bank") return { hint: "Trade at the bank" }; if (d.drop === "deck") return { hint: "Buy a relic" }; if (d.drop.indexOf("seat:") === 0) return { hint: "Trade with " + seatName(+d.drop.slice(5)) }; if (d.drop === "offer") return { hint: "Offer this card" }; if (d.drop === "bgive") return { hint: "Give this card to the bank" }; }
+      return null;
+    }
+    const sp = dragSt.spots, R = d.touch ? 78 : 58; let best = null, bd = R, anyNear = null, nd = 46;
+    if (sp) for (const id of sp.ids) { const sc = sp.type === "vert" ? screenOfVert(id) : screenOfEdge(id), dist = Math.hypot(sc.x - d.x, sc.y - (d.y - (d.touch ? 26 : 0))); if (dist < bd) { bd = dist; best = { type: sp.type, id }; } }
+    dragSt.pick = best; ghostAt(best, !!best, dragSt.piece);
+    if (markers && sp) { markers.verts.forEach((m) => m.scale.setScalar(1)); markers.edges.forEach((m) => m.scale.set(1, 1, 1)); if (best && best.type === "vert") markers.verts[best.id].scale.setScalar(1.4); if (best && best.type === "edge") markers.edges[best.id].scale.set(1.12, 1.6, 1.5); }
+    if (best) return { hint: "Let go to place the " + pieceWord(dragSt.piece) };
+    // an illegal spot under the finger: say why
+    const ty = dragSt.piece === "road" ? "edge" : "vert", n = ty === "vert" ? B.verts.length : B.edges.length;
+    for (let i = 0; i < n; i++) { if (sp && sp.ids.indexOf(i) >= 0) continue; const sc = ty === "vert" ? screenOfVert(i) : screenOfEdge(i), dist = Math.hypot(sc.x - d.x, sc.y - (d.y - (d.touch ? 26 : 0))); if (dist < nd) { nd = dist; anyNear = i; } }
+    if (anyNear != null) return { hint: whyNot(dragSt.piece, ty, anyNear), bad: true };
+    return { hint: "Drag onto a glowing spot" };
+  }
+  async function onDragDrop(d) {
+    const st = dragSt;
+    if (d.kind === "piece") {
+      ghostAt(null, false); if (!st || !st.pick || !st.spots) { if (st && st.spots && d.y < ui.rootRect.top + ui.bottomTop - 6) { ui.toast("Drop it right on a glowing spot.", 1800); } return false; }
+      ui.hideTip(); const pick = st.pick, kind = st.spots.kind, sc = pick.type === "vert" ? screenOfVert(pick.id) : screenOfEdge(pick.id), s = viewSeat;
+      try { const pr = ui.root.getBoundingClientRect(), a = d.clone.animate([{ transform: d.clone.style.transform }, { transform: `translate(${sc.x - pr.left - d.clone.offsetWidth / 2}px,${sc.y - pr.top - d.clone.offsetHeight / 2}px) scale(.55)`, opacity: 0.2 }], { duration: fast() || rmNow() ? 1 : 170, easing: "ease-in", fill: "forwards" }); await a.finished; } catch (e) {}
+      const mv = kind === "setupSettle" ? { t: "setupSettle", seat: s, v: pick.id } : kind === "setupRoad" ? { t: "setupRoad", seat: s, e: pick.id } : kind === "settle" ? { t: "buildSettlement", seat: s, v: pick.id } : kind === "city" ? { t: "buildCity", seat: s, v: pick.id } : kind === "free" ? { t: "freeRoad", seat: s, e: pick.id } : { t: "buildRoad", seat: s, e: pick.id };
+      buildMode = null; humanMove(mv); return true;
+    }
+    // a card
+    const res = d.payload, z = d.drop; if (!z) return false;
+    if (z === "bank") {
+      const rate = E.tradeRate(S, viewSeat, res), have = S.hands[viewSeat][res];
+      if (have < rate) { ui.toast("The bank takes " + rate + " " + RES_META[res].short + " for 1 card, and you hold " + have + ".", 2800); sfx.error(); return false; }
+      const opts = RES_LIST.map((r) => ({ r, q: S.bank[r] + " left", disabled: r === res || S.bank[r] < 1 }));
+      const got = await ui.pickRes("Trade at the bank", "Hand over <b>" + rate + " " + esc(RES_META[res].name) + "</b>. Which card do you want?", opts);
+      if (got) await humanMove({ t: "bankTrade", seat: viewSeat, give: res, get: got }); return !!got;
+    }
+    if (z === "deck") { const why = whyCantBuild("relic"); if (why) { ui.toast(why, 2800); sfx.error(); return false; } humanMove({ t: "buyRelic", seat: viewSeat }); return true; }
+    if (z.indexOf("seat:") === 0) { openTrade("player", { to: +z.slice(5), give: res }); return true; }
+    if (z === "offer") { if (!tradeDlg) openTrade("player"); if (tradeDlg.tab !== "player" || (S.offer && S.offer.from === viewSeat)) return false; addGive(res, 1); renderTrade(); return true; }
+    if (z === "bgive") { if (!tradeDlg) return false; tradeDlg.bGive = res; if (tradeDlg.bGet === res) tradeDlg.bGet = null; renderTrade(); return true; }
+    return false;
+  }
+  function onDragEnd() { ghostAt(null, false); dragSt = null; computeMode(); }
+  function dropReady(kind, payload, key) {
+    if (kind === "piece") return false;
+    if (!S || S.sub !== "main") return false;
+    if (key === "bank") return S.hands[viewSeat][payload] >= E.tradeRate(S, viewSeat, payload);
+    if (key === "deck") return !whyCantBuild("relic");
+    if (key.indexOf("seat:") === 0) return !(S.offer && S.offer.from === viewSeat);
+    if (key === "offer") return !!tradeDlg && tradeDlg.tab === "player" && !(S.offer && S.offer.from === viewSeat);
+    if (key === "bgive") return !!tradeDlg && tradeDlg.tab === "bank";
+    return false;
+  }
+
+
+  // ── preferences that change how things look ────────────────────────────────
+  const SEAT_STD = SEAT_HEX.slice(), SEAT_CB = [0xf0e442, 0xd55e00, 0x56b4e9, 0x009e73, 0xcc79a7];   // CB = the Okabe-Ito set
+  function applyPalette(rebuild) { const src = prefs.cb ? SEAT_CB : SEAT_STD; for (let i = 0; i < 5; i++) { SEAT_HEX[i] = src[i]; SEAT_CSS[i] = Themes.hexCss(src[i]); } if (rebuild && S && B) { buildPieces(S.n); syncPieces(); refreshAll(); } }
+  function applyCamSens() { const k = prefs.camSens || 1; try { orbit.rotateSpeed = 0.6 * k; orbit.zoomSpeed = 0.8 * k; } catch (e) {} }
+  function onPrefChange(k) {
+    savePrefs();
+    if (k === "bloom") { G.slowGpu = false; slowAcc = 0; slowN = 0; applyBloom(); }
+    if (k === "cb") applyPalette(true);
+    if (k === "camSens") applyCamSens();
+    refreshAll();
+  }
+  applyPalette(false); applyCamSens();
 
   ui = createAetherUI({ parent: kernel.parent, themes: SKY_THEMES, themeOrder: SKY_ORDER, swatchCss: Themes.swatchCss, hexCss: Themes.hexCss, prefs,
-    on: { action: onUIAction, theme: (id) => applyTheme(id, true), pref: (k) => { savePrefs(); if (k === "bloom") { G.slowGpu = false; slowAcc = 0; slowN = 0; applyBloom(); } refreshAll(); }, build: onBuildButton, slot: onSlot, relic: (id, type) => playRelicFlow(id, type), slotTip, relicTip, buildTip } });
+    on: { canDrag: canDragItem, dragStart: onDragStart, dragMove: onDragMove, dragDrop: onDragDrop, dragEnd: onDragEnd, dropReady, action: onUIAction, theme: (id) => applyTheme(id, true), pref: (k) => onPrefChange(k), build: onBuildButton, slot: onSlot, relic: (id, type) => playRelicFlow(id, type), slotTip, relicTip, buildTip } });
   ui.setAccent(theme.accent); ui.selectTheme(prefs.sky); setLayoutClass();
 
   // ── saving: one in-progress offline game ───────────────────────────────────
@@ -830,7 +1065,10 @@ register3d("aether3d", async (kernel, content) => {
     if (won && isHumanOnly()) { const n = ach.count; notes.push("Achievements earned: " + n + " of " + ach.total); }
     if (G.testDriven && G.noResult) { finishing = false; return; }
     try { ui.refs.banner.classList.remove("show"); } catch (e) {}
-    const id = await ui.showResult({ kind: won ? "win" : "loss", title, text: S.winner >= 0 ? "Reached " + E.WIN + " stars on their own turn." : "", head, rows, notes, buttons: [{ id: "again", label: "Play again", primary: true }, { id: "new", label: "New game" }, { id: "review", label: "Look at the board" }] });
+    const standings = S.seats.map((_, s) => ({ seat: s, name: seatName(s), color: SEAT_CSS[s], stars: E.totalStars(S, s), win: s === w }));
+    const prevRot = orbit.autoRotate; if (won && !rmNow()) { orbit.autoRotate = true; orbit.autoRotateSpeed = 1.2; sfx.win && sfx.win(); }
+    const id = await showPodium(kernel.parent, { kind: won ? "win" : "loss", title, text: S.winner >= 0 ? "Reached " + E.WIN + " stars on their own turn." : "", standings, head, rows, notes, buttons: [{ id: "again", label: "Play again", primary: true }, { id: "new", label: "New game" }, { id: "review", label: "Look at the board" }] }, { UI: UIm, reduceMotion: rmNow });
+    orbit.autoRotate = prevRot;
     finishing = false; if (serial !== G.serial) return;
     if (id === "again") beginGame({ n: G.n, humans: G.humans, level: G.level }); else if (id === "new") goMenu();
   }
@@ -856,49 +1094,10 @@ register3d("aether3d", async (kernel, content) => {
       onPause: () => { paused = true; kernel.stop(); try { music.setMode("menu"); } catch (e) {} },
       onResume: () => { paused = false; kernel.start(); try { music.setMode("play"); music.start(); } catch (e) {} schedule(); },
     });
-    const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
-    const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 14px;cursor:pointer;min-width:84px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
-    const _origMenu = shell.menu.bind(shell);
-    shell.menu = function () {
-      _origMenu();
-      try {
-        if (shell.phase !== "menu" || !shell.ov) return;
-        const ov = shell.ov; ov.style.overflowY = "auto"; ov.style.justifyContent = "flex-start"; ov.style.padding = "10px 0 60px"; ov.style.gap = "9px";
-        if (ov.firstChild) { ov.firstChild.style.marginTop = "auto"; const tt = ov.firstChild.firstChild; if (tt && tt.style) tt.style.fontSize = "clamp(38px,6vw,64px)"; }
-        const first = ov.querySelector("[data-diff]"), row = first && first.parentNode;
-        if (row) {
-          row.style.flexWrap = "wrap"; row.style.justifyContent = "center"; row.style.maxWidth = "min(640px,94vw)";
-          Array.prototype.forEach.call(row.children, (b) => { const lv = LEVELS_UI.find((l) => E.LEVELS[l].label === b.dataset.diff); if (!lv) return; b.style.minWidth = "128px"; b.style.padding = "8px 12px"; b.innerHTML = E.LEVELS[lv].label.toUpperCase() + `<div style="font:600 10px 'Segoe UI',sans-serif;letter-spacing:.5px;opacity:.62;margin-top:2px">${esc(E.LEVELS[lv].cap || "")}</div>`; });
-          const sec = mk("div", "display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px");
-          const group = (label, items, getter, setter, minW, after) => {
-            sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", label));
-            const r = mk("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center;max-width:94vw");
-            const mark = () => Array.prototype.forEach.call(r.children, (b) => { b.style.outline = String(b.dataset.v) === String(getter()) ? "2px solid #7CFC9A" : "none"; b.style.display = b.dataset.hide === "1" ? "none" : ""; });
-            items.forEach(([v, text, aria]) => { const b = mk("button", CHIP + (minW ? ";min-width:" + minW + "px" : ""), text); b.dataset.v = v; b.setAttribute("aria-label", aria || text); b.onclick = () => { setter(v); savePrefs(); mark(); if (after) after(); }; r.appendChild(b); });
-            mark(); sec.appendChild(r); return { r, mark };
-          };
-          let humRow = null;
-          const fixHumans = () => { if (!humRow) return; prefs.humans = Math.max(1, Math.min(prefs.n, prefs.humans)); Array.prototype.forEach.call(humRow.r.children, (b) => { b.dataset.hide = +b.dataset.v > prefs.n ? "1" : "0"; }); humRow.mark(); };
-          group("PLAYERS", [[2, "2"], [3, "3"], [4, "4"], [5, "5"]], () => prefs.n, (v) => { prefs.n = +v; }, 56, fixHumans);
-          humRow = group("HUMANS ON THIS DEVICE", [[1, "Just me", "One human, the rest computers"], [2, "2", "Two humans share this device"], [3, "3", "Three humans share this device"], [4, "4", "Four humans share this device"], [5, "5", "Five humans share this device"]], () => prefs.humans, (v) => { prefs.humans = +v; }, 56, null); fixHumans();
-          sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "SKY"));
-          const tRow = mk("div", "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw"), nameEl = mk("div", "font-size:12px;opacity:.85;letter-spacing:1px;min-height:16px", SKY_THEMES[prefs.sky].name + " - " + SKY_THEMES[prefs.sky].blurb);
-          const markT = () => Array.prototype.forEach.call(tRow.children, (c) => { c.style.outline = c.dataset.theme === prefs.sky ? "2px solid #fff" : "none"; });
-          SKY_ORDER.forEach((id) => { const th = SKY_THEMES[id], c = mk("button", "width:min(60px,15vw);height:min(40px,10vw);border-radius:9px;cursor:pointer;padding:0;border:2px solid transparent;box-shadow:0 2px 8px rgba(0,0,0,.5);" + Themes.swatchCss(th)); c.title = th.name; c.dataset.theme = id; c.setAttribute("aria-label", th.name + " sky"); c.onclick = () => { applyTheme(id, true); nameEl.textContent = th.name + " - " + th.blurb; markT(); }; tRow.appendChild(c); });
-          markT(); sec.appendChild(tRow); sec.appendChild(nameEl);
-          const sv = readSave();
-          if (sv) { const cb = mk("button", CHIP + ";margin-top:6px;min-width:200px;border-color:#7CFC9A", "CONTINUE SAVED GAME  (" + sv.cfg.n + " players, round " + Math.max(1, sv.state.round) + ")"); cb.onclick = () => { if (shell.hide) shell.hide(); shell.phase = "playing"; resumeGame(sv); }; sec.appendChild(cb); }
-          const ab = mk("button", CHIP + ";margin-top:6px;min-width:200px", "ACHIEVEMENTS  (" + ach.count + " / " + ach.total + ")"); ab.onclick = () => ach.openPanel(); sec.appendChild(ab);
-          row.parentNode.insertBefore(sec, row.nextSibling);
-        }
-        if (ov.lastChild) ov.lastChild.style.marginBottom = "auto";
-      } catch (e) { /* additive: never block the menu */ }
-    };
-    const _origPause = shell.pause.bind(shell);
-    shell.pause = function () {
-      _origPause();
-      try { if (shell.phase === "paused" && shell.ov) { const b = shell._smallBtn("ACHIEVEMENTS", () => ach.openPanel()); const kids = shell.ov.children; shell.ov.insertBefore(b, kids[2] || null); } } catch (e) {}
-    };
+    installMenus({ UI: UIm, shell, E, prefs, savePrefs, LEVELS: LEVELS_UI, SKY_THEMES, SKY_ORDER, Themes, ach, content, sfx,
+      seatCss: (i) => SEAT_CSS[i], readSave, resumeGame, applyTheme, reduceMotion: rmNow, round: () => Math.max(1, S ? S.round : 1),
+      setMusicVolume: (v) => { try { music.setVolume(v); } catch (e) {} }, onPref: (k) => onPrefChange(k),
+      restart: () => beginGame({ n: G.n, humans: G.humans, level: G.level }), quit: () => { goMenu(); } });
   }
 
   // ── the title-screen backdrop, then start the shell ─────────────────────────
@@ -932,6 +1131,7 @@ register3d("aether3d", async (kernel, content) => {
       act: async (mv) => { G.testDriven = true; mv.seat = mv.seat == null ? (S.cur) : mv.seat; const r = await doMove(mv, { human: true }); return r && (r.ok ? { ok: true } : r); },
       click: (id) => { const b = ui.root.querySelector(id); if (b) { b.click(); return true; } return false; },
       build: (id) => { onBuildButton(id); return true; },
+      diceXY: () => { const r = rendererEl.getBoundingClientRect(), pr = (m) => { const v = m.position.clone().project(kernel.camera); return { x: r.left + (v.x * 0.5 + 0.5) * r.width, y: r.top + (-v.y * 0.5 + 0.5) * r.height }; }, a = pr(dice3d.dice[0]), c = pr(dice3d.dice[1]); return { x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, a, c }; }, dice: () => ({ vals: dice3d.values.slice(), rollable, vis: dice3d.group.visible }), diceHit: (x, y) => ({ mw: dice3d.dice[0].matrixWorld.elements.slice(12, 15), pos: dice3d.dice[0].position.toArray(), grp: dice3d.group.parent === scene, groups: dice3d.dice[0].geometry.groups.length, hit: rayHitsDice(x, y), rollable, vis: dice3d.group.visible, busy, paused, modal: ui.hasModal(), dragging: ui.dragging, phase }), spiritXY: () => spiritScreen(), hexOf: (cx, cy) => hexAtPoint(cx, cy),
       vertXY: (v) => screenOfVert(v), edgeXY: (e) => screenOfEdge(e), hexXY: (h) => screenOfHex(h),
       bubbleOk: () => { const ok = ui.refs.bubble.querySelector(".ok"); if (ok) { ok.click(); return true; } return false; },
       idle, sleep,
@@ -946,7 +1146,7 @@ register3d("aether3d", async (kernel, content) => {
       menu: () => goMenu(), pause: () => { if (shell && shell.pause) shell.pause(); },
       view: (s) => { viewSeat = s; refreshAll(); },
       layoutMode: () => layoutMode,
-      rects: () => { const R = ui.refs, out = {}; for (const k of ["status", "side", "tools", "bottom", "hand", "relics", "bar", "dice", "banner", "toast", "center", "help"]) out[k] = rectOf(R[k]); out.canvas = rectOf(rendererEl); out.vw = innerWidth; out.vh = innerHeight; out.buttons = [...ui.root.querySelectorAll(".ai-bar .ai-b")].map((b) => Object.assign({ id: b.dataset.b }, rectOf(b))); out.slots = [...ui.root.querySelectorAll(".ai-slot")].map((b) => Object.assign({ res: b.dataset.res }, rectOf(b))); out.players = [...ui.root.querySelectorAll(".cg-player")].map((b) => rectOf(b)); const md = ui.root.querySelector(".cg-card"); out.modal = rectOf(md); return out; },
+      rects: () => { const R = ui.refs, out = {}; for (const k of ["status", "side", "tools", "bottom", "hand", "relics", "bar", "dice", "banner", "toast", "center", "help"]) out[k] = rectOf(R[k]); out.canvas = rectOf(rendererEl); out.vw = innerWidth; out.vh = innerHeight; out.buttons = [...ui.root.querySelectorAll(".ai-bar .ai-b")].map((b) => Object.assign({ id: b.dataset.b }, rectOf(b))); out.slots = [...ui.root.querySelectorAll(".ai-card")].map((b) => Object.assign({ res: b.dataset.res }, rectOf(b))); out.players = [...ui.root.querySelectorAll(".cg-player")].map((b) => rectOf(b)); const md = ui.root.querySelector(".cg-card"); out.modal = rectOf(md); return out; },
       boardFit: () => { const m = pickMode(), mg = viewMargins, pts = boardPoints(), v = new THREE.Vector3(), r = rendererEl.getBoundingClientRect(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of pts) { v.copy(p).project(kernel.camera); const px = r.left + (v.x * 0.5 + 0.5) * r.width, py = r.top + (-v.y * 0.5 + 0.5) * r.height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } return { x0, x1, y0, y1, w: r.width, h: r.height, margins: mg, mode: m }; },
       sfxLog: () => (sfx.log || []).slice(), meshes: () => { let n = 0, tris = 0; scene.traverse((o) => { if (o.isMesh || o.isInstancedMesh) n++; }); return { meshes: n, calls: kernel.renderer.info.render.calls, tris: kernel.renderer.info.render.triangles }; },
       fps: () => window.__AETHER_DEBUG__.fps(), engineMode: () => (engine.usingWorker ? "worker" : "other"),

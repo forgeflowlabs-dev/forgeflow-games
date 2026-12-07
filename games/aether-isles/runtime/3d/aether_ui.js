@@ -62,6 +62,12 @@ const ICON = {
 };
 export const svg = (name, size) => `<svg viewBox="0 0 24 24" width="${size || 20}" height="${size || 20}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ""}</svg>`;
 export const esc = (s) => String(s == null ? "" : s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+export const PIECE_SVG = {
+  road: (c) => `<svg viewBox="0 0 48 30" aria-hidden="true"><path d="M3 20 L45 20 L42 26 L6 26Z" fill="#8a6a3e"/><path d="M3 20 L45 20 L44 22 L4 22Z" fill="#b48d57"/><rect x="3" y="12" width="42" height="4" rx="2" fill="${c}"/><rect x="5" y="8" width="4" height="14" rx="1.5" fill="${c}"/><rect x="39" y="8" width="4" height="14" rx="1.5" fill="${c}"/><path d="M12 20v6M20 20v6M28 20v6M36 20v6" stroke="#6a4c28" stroke-width="1.2"/></svg>`,
+  settlement: (c) => `<svg viewBox="0 0 48 34" aria-hidden="true"><rect x="12" y="16" width="24" height="15" rx="1" fill="#efe6cf"/><rect x="12" y="28" width="24" height="3" fill="#b9ad8e"/><path d="M8 17 L24 4 L40 17Z" fill="${c}"/><path d="M24 4 L40 17 L24 17Z" fill="rgba(0,0,0,.22)"/><rect x="21" y="21" width="7" height="10" rx="1" fill="#1a2230"/><rect x="14" y="19" width="5" height="5" fill="#cff6ff"/><rect x="31" y="9" width="4" height="7" fill="#5b4a3a"/></svg>`,
+  city: (c) => `<svg viewBox="0 0 48 34" aria-hidden="true"><rect x="16" y="11" width="16" height="20" fill="#efe6cf"/><path d="M13 12 L24 1 L35 12Z" fill="${c}"/><rect x="5" y="17" width="9" height="14" fill="#e2d9c0"/><path d="M3 18 L9.5 9 L16 18Z" fill="${c}"/><rect x="34" y="17" width="9" height="14" fill="#e2d9c0"/><path d="M32 18 L38.5 9 L45 18Z" fill="${c}"/><rect x="21" y="22" width="6" height="9" rx="1" fill="#1a2230"/><rect x="21" y="14" width="6" height="4" fill="#cff6ff"/><path d="M24 1V-2" stroke="#dff6ff" stroke-width="1.5"/></svg>`,
+};
+export const pieceSvg = (kind, color) => (PIECE_SVG[kind] ? PIECE_SVG[kind](color || "#7fe0f5") : "");
 const dot = (res, n) => `<i class="ai-dot" style="background:${RES_META[res].color}" title="${esc(RES_META[res].name)}">${n && n > 1 ? n : ""}</i>`;
 const costDots = (cost) => RES_LIST.filter((r) => cost[r]).map((r) => dot(r, cost[r])).join("");
 
@@ -159,16 +165,7 @@ const CSS = `
 .ai-dice.hidden{display:none}
 /* ---- bottom: hand, relics, build bar ---- */
 .ai-bottom{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;max-width:calc(100% - 20px);pointer-events:none}
-.ai-handrow{display:flex;align-items:flex-end;gap:16px;pointer-events:none;min-height:96px}
-.ai-hand{display:flex;gap:10px;align-items:flex-end;padding:8px 12px 10px;border-radius:14px;pointer-events:auto;min-height:94px;min-width:120px;justify-content:center}
-.ai-hand .empty{align-self:center;font-size:12px;opacity:.55;padding:0 10px;max-width:190px;text-align:center}
-.ai-slot{position:relative;width:60px;height:84px;border-radius:8px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-.ai-slot img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,.55);box-shadow:0 4px 12px rgba(0,0,0,.55);display:block;pointer-events:none}
-.ai-slot:hover{transform:translateY(-7px)}
-.ai-slot .n{position:absolute;right:-6px;bottom:-6px;min-width:24px;height:24px;padding:0 6px;display:flex;align-items:center;justify-content:center;background:#0c1526;border:1.5px solid var(--cg-accent);border-radius:12px;font:800 13px 'Segoe UI',sans-serif;color:#fff;box-shadow:0 2px 8px #000a}
-.ai-slot .n.bump{animation:aibump .35s ease-out}
 @keyframes aibump{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
-.ai-slot.back img{filter:saturate(.7) brightness(.8)}
 .ai-relics{display:flex;gap:7px;align-items:flex-end;pointer-events:auto;padding:7px 9px;border-radius:12px;min-height:94px}
 .ai-relics .hd{align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:2px;opacity:.5;text-transform:uppercase}
 .ai-relic{position:relative;width:50px;height:74px;border-radius:7px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s}
@@ -191,6 +188,93 @@ const CSS = `
 .ai-roll{pointer-events:auto;padding:12px 30px;border-radius:12px;border:1px solid #8fe9fb;background:linear-gradient(#8fe9fb,#3fb4d2);color:#06222c;font-weight:900;font-size:16px;letter-spacing:1.5px;cursor:pointer;box-shadow:0 6px 24px rgba(63,180,210,.4);animation:aibob2 1.6s ease-in-out infinite;touch-action:manipulation}
 @keyframes aibob2{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .ai-center{position:absolute;left:50%;bottom:216px;transform:translateX(-50%);display:flex;gap:10px;pointer-events:none}
+
+/* ---- round 2: the table. fanned hand, piece tray, drag, trade table ---- */
+.cg-root .ai-bottom{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:6px;max-width:calc(100% - 16px);pointer-events:none}
+.ai-handrow{display:flex;align-items:flex-end;justify-content:center;gap:10px;pointer-events:none;width:100%}
+.ai-hand{position:relative;flex:0 0 auto;width:clamp(300px,calc(100vw - 600px),560px);height:122px;pointer-events:none;--cw:62px;--ch:88px}
+.ai-hand .empty,.ai-hand .ai-hiddenhand{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:12px;opacity:.7;padding:8px 14px;text-align:center;white-space:nowrap;background:var(--cg-panel);border-radius:10px;border:1px solid var(--cg-line);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ai-card{position:absolute;left:var(--lx,0);bottom:8px;width:var(--cw);height:var(--ch);padding:0;border:0;background:none;border-radius:8px;transform:translateY(var(--y,0px)) rotate(var(--r,0deg));transform-origin:50% 140%;transition:transform .16s cubic-bezier(.2,.9,.3,1.2),opacity .12s;pointer-events:auto;touch-action:none;cursor:grab;z-index:var(--z,1);-webkit-tap-highlight-color:transparent;outline:none}
+.ai-card img{width:100%;height:100%;object-fit:cover;border-radius:8px;border:1.5px solid rgba(255,255,255,.6);box-shadow:0 5px 14px rgba(0,0,0,.6);display:block;pointer-events:none;-webkit-user-drag:none;user-select:none}
+.ai-card:hover,.ai-card.up,.ai-card:focus-visible{transform:translateY(calc(var(--y,0px) - 26px)) rotate(0deg) scale(1.13);z-index:70}
+.ai-card:focus-visible img{border-color:var(--cg-accent)}
+.ai-card:active{cursor:grabbing}
+.ai-card.lifted,.ai-card.gone{opacity:0;pointer-events:none}
+.ai-card.arrive{animation:aiarrive .42s cubic-bezier(.2,1.1,.3,1) both}
+@keyframes aiarrive{from{opacity:0;transform:translateY(40px) scale(.7) rotate(var(--r,0deg))}to{opacity:1}}
+.ai-card .cnt{position:absolute;right:-5px;top:-7px;min-width:20px;height:20px;border-radius:10px;background:#0c1526;border:1.5px solid var(--cg-accent);color:#fff;font:800 11px/17px 'Segoe UI',sans-serif;text-align:center;padding:0 4px;display:none;pointer-events:none}
+.ai-card.last .cnt{display:block}
+.ai-dragcard{position:absolute;left:0;top:0;z-index:90;pointer-events:none;will-change:transform;filter:drop-shadow(0 16px 12px rgba(0,0,0,.5))}
+.ai-dragcard img{width:var(--cw,62px);height:var(--ch,88px);object-fit:cover;border-radius:8px;border:2px solid #fff;display:block}
+.ai-dragcard.piece{width:84px;height:64px;line-height:0}.ai-dragcard.piece svg{width:100%;height:100%}
+.ai-draghint{position:absolute;z-index:91;pointer-events:none;transform:translate(-50%,-100%);background:rgba(8,16,30,.96);border:1px solid var(--cg-accent);color:#e6f4ff;border-radius:9px;padding:6px 10px;font:700 12px/1.3 'Segoe UI',sans-serif;max-width:240px;text-align:center;box-shadow:0 6px 18px rgba(0,0,0,.55);display:none}
+.ai-draghint.bad{border-color:#ff8a78;color:#ffd9d1}
+.drop-ready{outline:2px dashed var(--cg-accent);outline-offset:2px}
+.drop-hot{outline:2px solid #fff;outline-offset:2px;background:rgba(127,224,245,.28)!important}
+.ai-relics{display:flex;gap:6px;align-items:flex-end;pointer-events:auto;padding:6px 8px;border-radius:12px;min-height:76px;align-self:flex-end;margin-bottom:8px}
+.ai-relics .hd{align-self:center;writing-mode:vertical-rl;transform:rotate(180deg);font-size:9px;letter-spacing:2px;opacity:.55;text-transform:uppercase}
+.ai-relic{position:relative;width:48px;height:70px;border-radius:7px;padding:0;border:0;background:none;cursor:pointer;transition:transform .15s}
+.ai-relic img{width:100%;height:100%;object-fit:cover;border-radius:7px;border:1.5px solid #b078f0;box-shadow:0 3px 10px rgba(0,0,0,.6);display:block;pointer-events:none}
+.ai-relic:hover{transform:translateY(-6px)}
+.ai-relic.wait img{filter:grayscale(.7) brightness(.65);border-color:#556}
+.ai-relic.ready img{box-shadow:0 0 14px #b078f0,0 3px 10px rgba(0,0,0,.6)}
+.ai-relic .tag{position:absolute;left:0;right:0;bottom:-1px;font-size:8.5px;font-weight:800;letter-spacing:.5px;text-align:center;background:rgba(8,10,20,.82);color:#e9d9ff;border-radius:0 0 6px 6px;padding:1px 0}
+.ai-b.piece{touch-action:none;cursor:grab}
+.ai-b{height:66px;min-width:72px;gap:1px}
+.ai-b .pic{display:block;height:26px;line-height:0;pointer-events:none;color:#cfe6ff}.ai-b .pic svg{height:26px;width:auto;display:block}
+.ai-b .left{position:absolute;top:3px;right:4px;font-size:10.5px;font-weight:800;color:#cfe6ff;background:rgba(0,0,0,.4);border-radius:8px;padding:0 5px;pointer-events:none}
+.ai-b .lb{pointer-events:none}
+.ai-b.dim{opacity:.5}
+.ai-b.go .pic,.ai-b.end .pic{color:inherit}
+.ai-dice .die{display:none}.ai-dice{gap:0}
+.ai-tradehost{position:absolute;left:0;right:0;bottom:var(--bh,200px);top:64px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;z-index:7;padding:0 8px}
+.ai-trade{pointer-events:auto;width:min(640px,100%);max-height:100%;display:flex;flex-direction:column;background:linear-gradient(#18202f,#0f141f);border:1px solid rgba(255,255,255,.16);border-radius:16px;box-shadow:0 14px 44px rgba(0,0,0,.6);animation:cgpop .2s ease-out;overflow:hidden}
+.ai-trade .th{display:flex;align-items:center;gap:10px;padding:8px 12px 4px;flex:none}.ai-trade .th h3{flex:1;text-align:left}
+.ai-trade .th .x{width:36px;height:36px;border-radius:9px;border:1px solid var(--cg-line);background:rgba(255,255,255,.07);color:#fff;font-size:18px;cursor:pointer}
+.ai-trade .tb{overflow:auto;padding:2px 12px 6px;flex:1 1 auto;min-height:0;scrollbar-width:thin}
+.ai-trade .tf{display:flex;gap:8px;justify-content:center;padding:8px 12px 10px;border-top:1px solid var(--cg-line);flex:none;flex-wrap:wrap}
+.ai-trade .tf .cg-act{min-height:44px}
+.ai-table{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.ai-zone{min-height:84px;border:2px dashed rgba(255,255,255,.22);border-radius:12px;padding:5px 6px 6px;display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;justify-content:center;background:rgba(255,255,255,.04);position:relative;transition:background .12s}
+.ai-zone .zh{width:100%;font-size:10px;letter-spacing:1.4px;text-transform:uppercase;opacity:.65;text-align:center}
+.ai-zone .zc{position:relative;width:38px;height:54px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}.ai-zone .zc img{width:100%;height:100%;border-radius:5px;object-fit:cover;border:1px solid rgba(255,255,255,.6);display:block;pointer-events:none}
+.ai-zone .zc.new{animation:aiarrive .4s both}
+.ai-zone .zempty{width:100%;text-align:center;font-size:11.5px;opacity:.5;padding:10px 4px}
+.ai-bankrow{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.ai-bankrow button{position:relative;width:46px;height:64px;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation}.ai-bankrow img{width:100%;height:100%;border-radius:6px;object-fit:cover;border:1.5px solid rgba(255,255,255,.5);display:block;pointer-events:none}
+.ai-bankrow button[disabled]{opacity:.35;pointer-events:none}.ai-bankrow .q{position:absolute;right:-4px;bottom:-5px;min-width:19px;height:19px;border-radius:10px;background:#0c1526;border:1.5px solid var(--cg-accent);font:800 10.5px/16px 'Segoe UI',sans-serif;text-align:center;color:#fff}
+.ai-bankrow button.on img{border-color:#fff;box-shadow:0 0 12px var(--cg-accent)}
+.ai-partner{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:6px 0 2px}
+.ai-partner button{display:flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px 4px 6px;border-radius:20px;border:1.5px solid var(--cg-line);background:rgba(255,255,255,.05);color:inherit;font-weight:700;font-size:12.5px;cursor:pointer;touch-action:manipulation}
+.ai-partner button.sel{border-color:var(--cg-accent);background:rgba(127,224,245,.18)}
+.ai-partner .av{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#0c1018}
+.ai-partner .st{font-size:10.5px;font-weight:700;opacity:.85}.ai-partner .st.ok{color:#8be7a6}.ai-partner .st.no{color:#ff9a88}
+.ai-pick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.ai-pick button{position:relative;width:64px;height:92px;padding:0;border:0;background:none;cursor:pointer}.ai-pick img{width:100%;height:100%;border-radius:8px;object-fit:cover;border:2px solid rgba(255,255,255,.6);display:block;pointer-events:none}.ai-pick button[disabled]{opacity:.3;pointer-events:none}.ai-pick button:hover img{border-color:#fff;box-shadow:0 0 14px var(--cg-accent)}
+.ai-pick .q{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:700 10px 'Segoe UI',sans-serif;background:#0c1526;border:1px solid var(--cg-line);border-radius:8px;padding:0 6px;white-space:nowrap}
+.ai-flip{width:150px;height:216px;margin:12px auto;perspective:700px}.ai-flip .in{position:relative;width:100%;height:100%;transform-style:preserve-3d;animation:aiflip 1s .15s cubic-bezier(.3,.7,.2,1) both}.ai-flip .f,.ai-flip .b{position:absolute;inset:0;backface-visibility:hidden;border-radius:12px;overflow:hidden;border:2px solid #b078f0;box-shadow:0 10px 30px #000a,0 0 24px #b078f088}.ai-flip img{width:100%;height:100%;object-fit:cover;display:block}.ai-flip .f{transform:rotateY(180deg)}
+@keyframes aiflip{from{transform:rotateY(0) translateY(30px) scale(.8)}60%{transform:rotateY(180deg) translateY(-8px) scale(1.06)}to{transform:rotateY(180deg)}}
+.cg-root .ai-center{display:none}
+.cg-root.strip .ai-bottom{bottom:62px;gap:3px;left:0;right:0;transform:none;max-width:none;padding:0 4px;align-items:stretch}
+.cg-root.strip .ai-handrow{gap:6px;justify-content:space-between}
+.cg-root.strip .ai-hand{width:auto;flex:1 1 0;min-width:0;height:88px;--cw:50px;--ch:71px}
+.cg-root.strip .ai-card .cnt{min-width:17px;height:17px;font-size:10px;line-height:14px;right:-3px;top:-6px}
+.cg-root.strip .ai-relics{padding:4px;min-height:60px;gap:4px;margin-bottom:6px}.cg-root.strip .ai-relics .hd{display:none}.cg-root.strip .ai-relic{width:36px;height:54px}
+.cg-root.strip .ai-bar{gap:3px;padding:4px;width:100%}.cg-root.strip .ai-b{min-width:0;flex:1;height:58px;padding:3px 2px;font-size:10.5px}.cg-root.strip .ai-b .pic,.cg-root.strip .ai-b .pic svg{height:22px}.cg-root.strip .ai-b.sep{margin-left:2px}.cg-root.strip .ai-b .left{top:1px;right:2px;font-size:9.5px;padding:0 4px}
+.cg-root.strip .cg-btn{width:44px;height:44px}.cg-root.strip .ai-tradehost{top:150px}
+.cg-root.mid .ai-hand{width:clamp(300px,calc(100vw - 560px),480px)}
+@media (max-height:520px) and (min-width:560px){
+ .cg-root .cg-status{top:6px;padding:3px 12px 4px}.cg-root .cg-status .t{font-size:13px}.cg-root .cg-status .s{font-size:10.5px}
+ .cg-root .cg-tools{top:6px;right:6px}.cg-root .cg-tools .cg-grp{padding:3px}.cg-root .cg-btn{width:44px;height:44px}.cg-root .cg-tools .cg-row{gap:3px}
+ .cg-root .ai-dice{top:50px;transform:translateX(-50%) scale(.75)}
+ .cg-root .ai-bottom{bottom:6px;left:172px;right:8px;transform:none;max-width:none;flex-direction:row;align-items:flex-end;gap:6px;padding:0}
+ .cg-root .ai-handrow{flex:1 1 0;min-width:0;gap:4px;justify-content:flex-start}
+ .cg-root .ai-hand{width:auto;flex:1 1 0;min-width:0;height:74px;--cw:42px;--ch:60px}
+ .cg-root .ai-card{bottom:4px}.cg-root .ai-card .cnt{min-width:16px;height:16px;font-size:9.5px;line-height:13px}
+ .cg-root .ai-relics{min-height:52px;padding:3px 4px;margin-bottom:4px}.cg-root .ai-relic{width:30px;height:44px}.cg-root .ai-relics .hd{display:none}
+ .cg-root .ai-bar{flex:none;padding:3px;gap:3px}.cg-root .ai-b{height:56px;min-width:56px;font-size:10px;padding:2px 4px}.cg-root .ai-b .pic,.cg-root .ai-b .pic svg{height:20px}.cg-root .ai-b .left{top:1px;right:2px;font-size:9px;padding:0 4px}
+ .cg-root .cg-toast{top:92px}.cg-root .ai-tradehost{top:50px;bottom:var(--bh,70px)}
+}
 /* ---- dialogs ---- */
 .ai-res{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}
 .ai-rc{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;padding:5px 3px 6px;border-radius:10px;border:1.5px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;cursor:pointer;font-size:10.5px;font-weight:700;touch-action:manipulation}
@@ -245,22 +329,11 @@ const CSS = `
 .cg-root.strip .cg-help{display:none}.cg-root.strip .cg-toast{top:214px;bottom:auto}
 .cg-root.strip .ai-dice{top:158px;bottom:auto;transform:translateX(-50%) scale(.8);height:56px}
 .cg-root.strip .ai-center{bottom:196px}
-.cg-root.strip .ai-bottom{bottom:44px;gap:4px;left:0;right:0;transform:none;max-width:none;padding:0 4px}
-.cg-root.strip .ai-handrow{gap:6px;min-height:72px;max-width:100%}.cg-root.strip .ai-hand{padding:5px 8px 7px;gap:6px;min-height:70px;min-width:0}
-.cg-root.strip .ai-slot{width:44px;height:62px}.cg-root.strip .ai-slot .n{min-width:20px;height:20px;font-size:11px;right:-5px;bottom:-5px}
-.cg-root.strip .ai-relics{min-height:70px;padding:5px;gap:5px}.cg-root.strip .ai-relics .hd{display:none}.cg-root.strip .ai-relic{width:38px;height:56px}
-.cg-root.strip .ai-bar{gap:3px;padding:4px;max-width:100%}.cg-root.strip .ai-b{min-width:0;flex:1;height:50px;padding:3px 3px;font-size:10.5px}.cg-root.strip .ai-b.sep{margin-left:3px}
 .cg-root.strip .ai-bubble{max-width:260px}
 .cg-root.strip .cg-card{padding:14px 14px}.cg-root.strip .cg-card h2{font-size:22px}
 @media (max-height:520px) and (min-width:560px){
  .cg-root .cg-status{top:6px;padding:3px 12px 4px}.cg-root .cg-status .t{font-size:13px}.cg-root .cg-status .s{font-size:10.5px}
  .cg-root .cg-side{width:200px;top:6px;left:6px}.cg-root .cg-player{min-height:34px;padding:3px 7px}.cg-root .cg-player .sb{display:none}.cg-root .cg-player .av{width:22px;height:22px}
- .cg-root .cg-tools{top:6px;right:6px}.cg-root .cg-tools .cg-grp{padding:3px}.cg-root .cg-btn{width:34px;height:34px}
- .cg-root .ai-dice{top:50px;transform:translateX(-50%) scale(.75)}
- .cg-root .ai-bottom{bottom:4px;flex-direction:row;align-items:flex-end;gap:8px}
- .cg-root .ai-handrow{min-height:60px;gap:6px}.cg-root .ai-hand{min-height:60px;padding:4px 8px 6px;gap:5px}.cg-root .ai-slot{width:36px;height:50px}.cg-root .ai-slot .n{min-width:18px;height:18px;font-size:10px}
- .cg-root .ai-relics{min-height:60px}.cg-root .ai-relic{width:32px;height:46px}.cg-root .ai-relics .hd{display:none}
- .cg-root .ai-b{height:46px;min-width:58px;font-size:10px;padding:2px 5px}.cg-root .ai-center{bottom:78px}
  .cg-root .cg-toast{top:92px}
 }
 `;
@@ -305,14 +378,16 @@ export function createAetherUI(opts) {
     </div>
     <div class="ai-center" data-r="center"></div>
     <div class="ai-bottom" data-r="bottom">
-      <div class="ai-handrow"><div class="ai-hand cg-panel" data-r="hand"></div><div class="ai-relics cg-panel cg-hidden" data-r="relics"></div></div>
+      <div class="ai-handrow"><div class="ai-hand" data-r="hand" role="group" aria-label="Your cards"></div><div class="ai-relics cg-panel cg-hidden" data-r="relics"></div></div>
       <div class="ai-bar cg-panel" data-r="bar"></div>
     </div>
+    <div class="ai-tradehost" data-r="tradeHost"></div>
+    <div class="ai-draghint" data-r="dragHint"></div>
     <div class="cg-toast cg-panel" data-r="toast" role="status"></div>
     <div class="ai-banner cg-panel" data-r="banner"><b></b><span></span></div>
     <div class="ai-tip" data-r="tip"></div>
     <div class="ai-bubble" data-r="bubble"></div>
-    <div class="cg-help" data-r="help">Click a glowing spot to build - Right-drag orbit - Scroll zoom - R reset view - T top view - Z undo - H hint - Space roll / end turn</div>
+    <div class="cg-help" data-r="help">Drag pieces and cards, or tap a glowing spot - Right-drag orbit - Scroll zoom - R reset view - T top view - Z undo - H hint - Space roll / end turn</div>
     <div data-r="modalHost"></div>`;
   parent.appendChild(root);
   const R = {}; root.querySelectorAll("[data-r]").forEach((e) => { R[e.getAttribute("data-r")] = e; });
@@ -351,6 +426,60 @@ export function createAetherUI(opts) {
   const dieEls = [...R.dice.querySelectorAll(".die")], sumEl = R.dice.querySelector('[data-r2="sum"]');
   let dieTurns = [0, 0];
 
+  // ---- the fanned hand ----
+  function layoutFan() {
+    const cards = [...R.hand.querySelectorAll(".ai-card")], N = cards.length; if (!N) return;
+    const W = R.hand.clientWidth || 360, cw = parseFloat(getComputedStyle(R.hand).getPropertyValue("--cw")) || 62;
+    const step = N > 1 ? Math.min(cw * 0.8, (W - cw - 6) / (N - 1)) : 0, total = step * (N - 1), left0 = (W - cw - total) / 2, spread = Math.min(N * 2.4, 22);
+    cards.forEach((c, i) => { const t = N > 1 ? (i / (N - 1)) * 2 - 1 : 0; c.style.setProperty("--lx", (left0 + i * step).toFixed(1) + "px"); c.style.setProperty("--r", ((t * spread) / 2).toFixed(2) + "deg"); c.style.setProperty("--y", (t * t * 12).toFixed(1) + "px"); c.style.setProperty("--z", String(i + 1)); });
+  }
+  window.addEventListener("resize", () => setTimeout(layoutFan, 60));
+  // ---- picking things up: cards from the hand, pieces from the tray ----
+  let pend = null, drag = null, lastDragEnd = 0;
+  const dropKeyAt = (x, y) => { const els = document.elementsFromPoint(x, y); for (const e of els) { if (e.classList && e.classList.contains("ai-dragcard")) continue; const d = e.closest && e.closest("[data-drop]"); if (d && root.contains(d)) return d; } return null; };
+  function clearZones() { root.querySelectorAll(".drop-ready,.drop-hot").forEach((e) => e.classList.remove("drop-ready", "drop-hot")); }
+  function startDrag(ev) {
+    const p = pend; pend = null; if (!p) return;
+    const pr = root.getBoundingClientRect(), clone = document.createElement("div"), cs = getComputedStyle(R.hand);
+    if (p.kind === "card") { clone.className = "ai-dragcard"; clone.style.setProperty("--cw", cs.getPropertyValue("--cw") || "62px"); clone.style.setProperty("--ch", cs.getPropertyValue("--ch") || "88px"); clone.innerHTML = `<img src="${RES_META[p.payload].img}" alt="">`; }
+    else { clone.className = "ai-dragcard piece"; clone.innerHTML = pieceSvg(p.payload, p.color); }
+    root.appendChild(clone); p.el.classList.add("lifted"); p.el.classList.remove("up");
+    drag = Object.assign(p, { clone, pr, hot: null, w: clone.offsetWidth, h: clone.offsetHeight });
+    if (on.dragStart) on.dragStart(drag.kind, drag.payload);
+    root.querySelectorAll("[data-drop]").forEach((z) => { if (on.dropReady && on.dropReady(drag.kind, drag.payload, z.dataset.drop)) z.classList.add("drop-ready"); });
+    moveDrag(ev);
+  }
+  function moveDrag(ev) {
+    if (!drag) return; const x = ev.clientX, y = ev.clientY, pr = drag.pr;
+    drag.clone.style.transform = `translate(${x - pr.left - drag.w / 2}px,${y - pr.top - drag.h * 0.62}px) rotate(${Math.max(-14, Math.min(14, (x - drag.lx || 0) * 0.6))}deg) scale(1.08)`; drag.lx = x;
+    const z = dropKeyAt(x, y); if (z !== drag.hot) { if (drag.hot) drag.hot.classList.remove("drop-hot"); drag.hot = z; if (z && z.classList.contains("drop-ready")) z.classList.add("drop-hot"); }
+    const info = on.dragMove ? on.dragMove({ kind: drag.kind, payload: drag.payload, x, y, drop: z ? z.dataset.drop : null, touch: drag.touch }) : null, h = R.dragHint;
+    if (info && info.hint) { h.textContent = info.hint; h.classList.toggle("bad", !!info.bad); h.style.display = "block"; h.style.left = Math.max(90, Math.min(pr.width - 90, x - pr.left)) + "px"; h.style.top = Math.max(40, y - pr.top - drag.h * 0.7 - 6) + "px"; } else h.style.display = "none";
+  }
+  async function endDrag(ev) {
+    const d = drag; drag = null; if (!d) return; R.dragHint.style.display = "none"; lastDragEnd = performance.now();
+    const x = ev.clientX, y = ev.clientY, z = dropKeyAt(x, y); clearZones();
+    let ok = false; try { ok = on.dragDrop ? await on.dragDrop({ kind: d.kind, payload: d.payload, x, y, drop: z ? z.dataset.drop : null, touch: d.touch, clone: d.clone }) : false; } catch (e) { ok = false; }
+    d.el.classList.remove("lifted");
+    if (on.dragEnd) on.dragEnd();
+    if (ok === "keep") return;
+    if (ok) { d.clone.remove(); return; }
+    // refused: the card goes back to where it came from
+    const r = d.el.getBoundingClientRect(), pr = d.pr, ex = r.left + r.width / 2 - pr.left - d.w / 2, ey = r.top + r.height / 2 - pr.top - d.h / 2;
+    try { const an = d.clone.animate([{ transform: d.clone.style.transform }, { transform: `translate(${ex}px,${ey}px) scale(1)` }], { duration: 240, easing: "cubic-bezier(.3,.8,.3,1)", fill: "forwards" }); an.onfinish = () => d.clone.remove(); } catch (e) { d.clone.remove(); }
+  }
+  function onPMove(ev) { if (ev.pointerId !== (pend ? pend.id : drag && drag.id)) return; if (pend) { const dx = ev.clientX - pend.x, dy = ev.clientY - pend.y; if (Math.hypot(dx, dy) < (pend.touch ? 10 : 6)) return; startDrag(ev); } else if (drag) { ev.preventDefault(); moveDrag(ev); } }
+  function onPUp(ev) { if (ev.pointerId !== (pend ? pend.id : drag && drag.id)) return; window.removeEventListener("pointermove", onPMove); window.removeEventListener("pointerup", onPUp); window.removeEventListener("pointercancel", onPUp); if (pend) { pend.el.classList.remove("up"); pend = null; } else if (drag) endDrag(ev); }
+  function armDrag(kind, el, payload, ev, extra) {
+    if (ev.button > 0 || drag || pend) return; if (on.canDrag && !on.canDrag(kind, payload)) return;
+    pend = Object.assign({ kind, payload, el, x: ev.clientX, y: ev.clientY, id: ev.pointerId, touch: ev.pointerType !== "mouse" }, extra || {}); if (kind === "card") el.classList.add("up");
+    window.addEventListener("pointermove", onPMove, { passive: false }); window.addEventListener("pointerup", onPUp); window.addEventListener("pointercancel", onPUp);
+  }
+  R.hand.addEventListener("pointerdown", (ev) => { const c = ev.target.closest(".ai-card"); if (c) armDrag("card", c, c.dataset.res, ev); });
+  R.hand.addEventListener("keydown", (ev) => { const c = ev.target.closest(".ai-card"); if (c && (ev.key === "Enter" || ev.key === " ")) { ev.preventDefault(); if (on.slot) on.slot(c.dataset.res); } });
+  R.bar.addEventListener("pointerdown", (ev) => { const b = ev.target.closest(".ai-b.piece"); if (b) armDrag("piece", b, b.dataset.piece, ev, { color: b.dataset.color }); });
+  R.bar.addEventListener("contextmenu", (ev) => ev.preventDefault());
+
   const api = {
     root,
     show() { root.classList.remove("cg-hidden"); },
@@ -365,7 +494,7 @@ export function createAetherUI(opts) {
     setPlayers(list) {
       const key = JSON.stringify(list);
       if (key === lastPlayers) return; lastPlayers = key;
-      R.players.innerHTML = list.map((p) => `<div class="cg-player${p.turn ? " turn" : ""}${p.thinking ? " think" : ""}" data-seat="${p.seat}" title="${esc(p.name)}: ${p.stars} stars">
+      R.players.innerHTML = list.map((p) => `<div class="cg-player${p.turn ? " turn" : ""}${p.thinking ? " think" : ""}" data-seat="${p.seat}"${p.you ? "" : ` data-drop="seat:${p.seat}"`} title="${esc(p.name)}: ${p.stars} stars">
         <div class="av" style="background:${p.color}">${esc(p.initial || p.name.charAt(0))}</div>
         <div class="info"><div class="nm">${esc(p.name)}${(p.badges || []).map((b) => `<span class="bdg">${esc(b)}</span>`).join("")}</div>
         <div class="sb"><span title="Cards in hand">${svg("card", 11)}${p.cards}</span><span title="Relics">${svg("gem", 11)}${p.relics}</span><span title="Bridges">${svg("road", 11)}${p.roads}</span><span title="Outposts / citadels">${svg("house", 11)}${p.outposts}${svg("castle", 11)}${p.cities}</span></div></div>
@@ -381,27 +510,30 @@ export function createAetherUI(opts) {
       R.info.innerHTML = `<div class="cg-cur"><div class="ic">${svg(c.icon, 18)}</div><div><b>${esc(c.name)}${extra}</b><span>${esc(c.text)}</span></div></div>
         <div class="cg-bank">${RES_LIST.map((r) => `<span class="bk" title="${esc(RES_META[r].name)} in the bank">${dot(r)}${o.bank[r]}</span>`).join("")}<span class="bk" title="Relics left in the deck">${svg("gem", 11)}${o.relicLeft}</span></div>`;
     },
-    /** o: {hand:{res:n}|null, hidden:true when another human's hand must stay covered, name, relics:[{id,type,ready,why}]} */
+    /** o: {hand:{res:n}|null, hidden:true when another human's hand must stay covered, name} -> a fan of single cards */
     setHand(o) {
       const key = JSON.stringify(o); if (key === lastHand) return; lastHand = key;
-      if (!o.hand) { R.hand.innerHTML = `<div class="ai-hiddenhand">${esc(o.name || "Hand")} is hidden</div>`; Object.keys(handCounts).forEach((k) => delete handCounts[k]); return; }
+      if (!o.hand) { R.hand.innerHTML = `<div class="ai-hiddenhand">${esc(o.name || "Hand")}'s cards are hidden</div>`; Object.keys(handCounts).forEach((k) => delete handCounts[k]); return; }
       const have = RES_LIST.filter((r) => o.hand[r] > 0);
       if (!have.length) { R.hand.innerHTML = `<div class="empty">No cards yet. Roll the dice to collect resources.</div>`; Object.keys(handCounts).forEach((k) => delete handCounts[k]); return; }
-      R.hand.innerHTML = have.map((r) => `<button class="ai-slot" data-res="${r}" aria-label="${esc(RES_META[r].name)}: ${o.hand[r]}"><img src="${RES_META[r].img}" alt="" draggable="false"><span class="n${handCounts[r] != null && o.hand[r] > handCounts[r] ? " bump" : ""}">${o.hand[r]}</span></button>`).join("");
+      let html = "";
+      have.forEach((r) => { for (let i = 0; i < o.hand[r]; i++) { const isNew = handCounts[r] != null && i >= handCounts[r]; html += `<div class="ai-card${i === o.hand[r] - 1 ? " last" : ""}${isNew ? " arrive" : ""}" data-res="${r}" role="button" tabindex="0" aria-label="${esc(RES_META[r].name)}, ${o.hand[r]} in hand. Drag it onto the board, the bank or a rival."><img src="${RES_META[r].img}" alt="" draggable="false"><span class="cnt">${o.hand[r]}</span></div>`; } });
+      R.hand.innerHTML = html; layoutFan();
       RES_LIST.forEach((r) => { handCounts[r] = o.hand[r]; });
     },
+    layoutFan,
+    hideCards(res, n) { const cs = [...R.hand.querySelectorAll(`.ai-card[data-res="${res}"]:not(.gone)`)]; cs.slice(-n).forEach((c) => c.classList.add("gone")); },
     setRelics(o) {
       const key = JSON.stringify(o); if (key === lastRelics) return; lastRelics = key;
       if (!o || !o.list || !o.list.length) { R.relics.classList.add("cg-hidden"); R.relics.innerHTML = ""; return; }
       R.relics.classList.remove("cg-hidden");
       R.relics.innerHTML = `<span class="hd">Relics</span>` + o.list.map((c) => { const m = RELIC_META[c.type]; return `<button class="ai-relic ${c.ready ? "ready" : "wait"}" data-relic="${c.id}" data-type="${c.type}" aria-label="${esc(m.name)} relic${c.ready ? "" : ", not playable yet"}"><img src="${m.img}" alt="" draggable="false"><span class="tag">${c.ready ? "PLAY" : esc(c.why || "WAIT")}</span></button>`; }).join("");
     },
-    /** b: {roll:bool, buttons:[{id,label,icon,cost,enabled,active,tip,cls}]} */
+    /** b: {buttons:[{id,label,icon,piece,color,left,cost,enabled,dim,active,tip,cls,drop}]} - pieces are the tray: drag them out */
     setBuild(b) {
       const key = JSON.stringify(b); if (key === lastBar) return; lastBar = key;
-      R.center.innerHTML = b.roll ? `<button class="ai-roll" data-b="roll" aria-label="Roll the dice">ROLL DICE</button>` : "";
       R.bar.classList.toggle("cg-hidden", !b.buttons || !b.buttons.length);
-      R.bar.innerHTML = (b.buttons || []).map((x) => `<button class="ai-b ${x.cls || ""}${x.active ? " on" : ""}${x.sep ? " sep" : ""}" data-b="${x.id}" ${x.enabled === false ? "disabled" : ""} aria-label="${esc(x.aria || x.label)}" ${x.tip ? `title="${esc(x.tip)}"` : ""}><span>${esc(x.label)}</span><span class="c">${x.cost ? costDots(x.cost) : (x.sub || "")}</span></button>`).join("");
+      R.bar.innerHTML = (b.buttons || []).map((x) => `<button class="ai-b ${x.cls || ""}${x.active ? " on" : ""}${x.sep ? " sep" : ""}${x.piece ? " piece" : ""}${x.dim ? " dim" : ""}" data-b="${x.id}" ${x.piece ? `data-piece="${x.piece}" data-color="${esc(x.color || "")}"` : ""} ${x.drop ? `data-drop="${x.drop}"` : ""} ${x.enabled === false && !x.piece && !x.dim ? "disabled" : ""} aria-label="${esc(x.aria || x.label)}" ${x.tip ? `title="${esc(x.tip)}"` : ""}><span class="pic">${x.piece ? pieceSvg(x.piece, x.color) : x.icon ? svg(x.icon, 24) : ""}</span>${x.left != null ? `<span class="left" title="Left in your supply">${x.left}</span>` : ""}<span class="lb">${esc(x.label)}</span><span class="c">${x.cost ? costDots(x.cost) : (x.sub || "")}</span></button>`).join("");
     },
     setDice(roll, animate, fast) {
       if (!roll) { R.dice.classList.add("hidden"); return; }
@@ -471,9 +603,30 @@ export function createAetherUI(opts) {
       });
     },
     closeModal() { R.modalHost.innerHTML = ""; },
+    /** a docked panel above the hand (does not block the cards): returns {el, close} */
+    panel(html, o) {
+      R.tradeHost.innerHTML = ""; const w = document.createElement("div"); w.className = "ai-trade" + (o && o.cls ? " " + o.cls : ""); w.innerHTML = html; R.tradeHost.appendChild(w);
+      R.tradeHost.style.setProperty("--bh", Math.round(api.bottomHeight + 18) + "px");
+      return { el: w, close() { w.remove(); }, host: R.tradeHost };
+    },
+    closePanel() { R.tradeHost.innerHTML = ""; },
+    hasPanel() { return !!R.tradeHost.firstChild; },
+    /** choose one resource: opts [{r, q, disabled}] -> Promise<res|null> */
+    pickRes(title, text, opts) {
+      return new Promise((resolve) => { api.modal(`<h3>${esc(title)}</h3>${text ? `<p>${text}</p>` : ""}<div class="ai-pick">${opts.map((o) => `<button data-r="${o.r}" ${o.disabled ? "disabled" : ""} aria-label="${esc(RES_META[o.r].name)}"><img src="${RES_META[o.r].img}" alt=""><span class="q">${esc(o.q || RES_META[o.r].short)}</span></button>`).join("")}</div><div class="acts"><button class="cg-act" data-x>Cancel</button></div>`, (el, close) => { el.querySelectorAll("[data-r]").forEach((b) => { b.onclick = () => { close(); resolve(b.dataset.r); }; }); el.querySelector("[data-x]").onclick = () => { close(); resolve(null); }; }, { noFocus: true }); });
+    },
+    /** a relic card turned over: back, then face */
+    revealCard(img, title, text, extra) {
+      return new Promise((resolve) => { api.modal(`<h3>${esc(title)}</h3><div class="ai-flip"><div class="in"><div class="b"><img src="assets/cards/card_back.jpg" alt=""></div><div class="f"><img src="${img}" alt=""></div></div></div><p>${text || ""}</p>${extra || ""}<div class="acts"><button class="cg-act pri" data-ok>Nice</button></div>`, (el, close) => { el.querySelector("[data-ok]").onclick = () => { close(); resolve(); }; }); });
+    },
     hasModal() { return !!R.modalHost.firstChild || !!root.querySelector(".ai-curtain"); },
     /** the screen rect of a hand slot / a player row (for card flights) */
-    slotRect(res) { const e = R.hand.querySelector(`[data-res="${res}"]`) || R.hand; return e.getBoundingClientRect(); },
+    slotRect(res) { const cs = R.hand.querySelectorAll(`.ai-card[data-res="${res}"]`), e = cs.length ? cs[cs.length - 1] : R.hand; return e.getBoundingClientRect(); },
+    bankRect() { const e = R.info.querySelector(".cg-bank"); if (e && e.getBoundingClientRect().width > 0) return e.getBoundingClientRect(); const t = R.bar.querySelector('[data-b="trade"]'); return (t || R.bar).getBoundingClientRect(); },
+    deckRect() { const t = R.bar.querySelector('[data-b="relic"]'); return (t || R.bar).getBoundingClientRect(); },
+    barRect(id) { const t = R.bar.querySelector(`[data-b="${id}"]`); return t ? t.getBoundingClientRect() : null; },
+    get lastDragEnd() { return lastDragEnd; },
+    get dragging() { return !!drag || !!pend; },
     playerRect(seat) { const e = R.players.querySelector(`[data-seat="${seat}"] .av`) || R.players; return e.getBoundingClientRect(); },
     handRect() { return R.hand.getBoundingClientRect(); },
     /** fly a resource card image between two client rects (Web Animations; skipped for reduced motion) */
@@ -494,24 +647,27 @@ export function createAetherUI(opts) {
     },
     get rootRect() { return root.getBoundingClientRect(); },
     get panelHeight() { return R.side.getBoundingClientRect().height; },
-    get bottomHeight() { return R.bottom.getBoundingClientRect().height; },
-    get bottomTop() { return R.bottom.getBoundingClientRect().top - root.getBoundingClientRect().top; },
+    get bottomHeight() { return root.getBoundingClientRect().height - api.bottomTop; },
+    /** top edge of the bottom block INCLUDING the raised middle of the card fan, relative to the root */
+    get bottomTop() { const rr = root.getBoundingClientRect(); let t = R.bottom.getBoundingClientRect().top; R.hand.querySelectorAll(".ai-card:not(.lifted)").forEach((c) => { const r = c.getBoundingClientRect(); if (r.width && r.top < t && r.top > rr.top) t = r.top; }); return t - rr.top; },
     get sideRect() { return R.side.getBoundingClientRect(); },
     get toolsRect() { return R.tools.getBoundingClientRect(); },
     refs: R, root,
   };
   // delegated clicks for hand / relics / build bar are wired by the controller through these events
   root.addEventListener("click", (ev) => {
-    const slot = ev.target.closest && ev.target.closest(".ai-slot"); if (slot && on.slot) on.slot(slot.dataset.res);
+    if (performance.now() - lastDragEnd < 350) return;
+    const slot = ev.target.closest && ev.target.closest(".ai-card"); if (slot && on.slot) on.slot(slot.dataset.res);
     const rel = ev.target.closest && ev.target.closest(".ai-relic"); if (rel && on.relic) on.relic(+rel.dataset.relic, rel.dataset.type);
     const bb = ev.target.closest && ev.target.closest("[data-b]"); if (bb && !bb.disabled && on.build) on.build(bb.dataset.b);
   });
   root.addEventListener("pointerover", (ev) => {
-    const slot = ev.target.closest && ev.target.closest(".ai-slot"); if (slot && on.slotTip) on.slotTip(slot.dataset.res, ev);
+    if (drag) return;
+    const slot = ev.target.closest && ev.target.closest(".ai-card"); if (slot && on.slotTip) on.slotTip(slot.dataset.res, ev);
     const rel = ev.target.closest && ev.target.closest(".ai-relic"); if (rel && on.relicTip) on.relicTip(rel.dataset.type, ev);
     const bb = ev.target.closest && ev.target.closest(".ai-b[data-b]"); if (bb && on.buildTip) on.buildTip(bb.dataset.b, ev);
   });
-  root.addEventListener("pointerout", (ev) => { const t = ev.target.closest && ev.target.closest(".ai-slot,.ai-relic,.ai-b"); if (t) api.hideTip(); });
+  root.addEventListener("pointerout", (ev) => { const t = ev.target.closest && ev.target.closest(".ai-card,.ai-relic,.ai-b"); if (t) api.hideTip(); });
   return api;
 }
 

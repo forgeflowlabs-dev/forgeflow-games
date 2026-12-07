@@ -24,6 +24,11 @@ export function settlementGeo(hex) {
   const win2 = mesh(new THREE.BoxGeometry(0.11, 0.11, 0.04), 0xcff6ff, "glow"); win2.position.set(0.17, 0.29, 0.32); g.add(win2);
   const chim = mesh(new THREE.BoxGeometry(0.1, 0.26, 0.1), c.dark); chim.position.set(0.18, 0.74, 0.1); g.add(chim);
   const step = mesh(new THREE.BoxGeometry(0.78, 0.07, 0.78), 0x8a8478); step.position.y = 0.035; g.add(step);
+  const pole = mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.36, 5), 0xdcd2b8); pole.position.set(-0.14, 1.02, -0.06); g.add(pole);
+  const flag = mesh(new THREE.BoxGeometry(0.2, 0.11, 0.015), c.wall, "glow"); flag.position.set(-0.04, 1.12, -0.06); g.add(flag);
+  const porch = mesh(new THREE.BoxGeometry(0.3, 0.05, 0.16), 0x7a5a34); porch.position.set(0, 0.075, 0.4); g.add(porch);
+  const lamp = mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), 0xffe9a8, "glow"); lamp.position.set(0.18, 0.4, 0.34); g.add(lamp);
+  const rail = mesh(new THREE.BoxGeometry(0.66, 0.03, 0.03), c.dark); rail.position.set(0, 0.5, 0.31); g.add(rail);
   return bakePiece(g);
 }
 export function cityGeo(hex) {
@@ -37,6 +42,9 @@ export function cityGeo(hex) {
     const w = mesh(new THREE.BoxGeometry(0.08, 0.14, 0.04), 0xcff6ff, "glow"); w.position.set(0.38 * s, 0.55, 0.28); g.add(w);
   }
   const spire = mesh(new THREE.CylinderGeometry(0.02, 0.1, 0.6, 6), 0xdff6ff, "glow"); spire.position.y = 1.82; g.add(spire);
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, m = mesh(new THREE.BoxGeometry(0.11, 0.09, 0.11), c.dark); m.position.set(Math.cos(a) * 0.3, 1.07, Math.sin(a) * 0.3); m.rotation.y = -a; g.add(m); }
+  const ban = mesh(new THREE.BoxGeometry(0.22, 0.34, 0.015), c.roof); ban.position.set(0, 0.62, 0.3); g.add(ban);
+  const crest = mesh(new THREE.BoxGeometry(0.08, 0.08, 0.02), 0xffe9a8, "glow"); crest.position.set(0, 0.66, 0.31); g.add(crest);
   const door = mesh(new THREE.BoxGeometry(0.16, 0.28, 0.04), 0x1a2230); door.position.set(0, 0.24, 0.3); g.add(door);
   for (const y of [0.62, 0.86]) { const w = mesh(new THREE.BoxGeometry(0.1, 0.12, 0.04), 0xcff6ff, "glow"); w.position.set(0, y, 0.3); g.add(w); }
   return bakePiece(g);
