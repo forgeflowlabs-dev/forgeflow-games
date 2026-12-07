@@ -38,6 +38,9 @@ export interface SimStats {
 const V = () => new Vector3();
 const _a = new Vector3(), _b = new Vector3(), _c = new Vector3(), _q = new Quaternion();
 const col = { nx: 0, ny: 0, nz: 0, pen: 0 };
+const _p = new Vector3();
+// collision probes in hull-radius units (local space, nose = -z): body, nose, tail, wingtips
+const PROBES = [{ x: 0, z: 0, r: 0.85 }, { x: 0, z: -1.45, r: 0.55 }, { x: 0, z: 1.3, r: 0.55 }, { x: -1.2, z: 0.3, r: 0.5 }, { x: 1.2, z: 0.3, r: 0.5 }];
 
 export class Sim {
   t = 0;
@@ -441,6 +444,10 @@ export class Sim {
           if (this.boundsT > 6) this.damage(s, 12 * dt, null, 'collision', s.f.pos);
         }
       } else if (s === p) this.boundsT = 0;
+      // hard wall just past the city edge: the distant backdrop skyline has no colliders, so never let a ship reach it
+      { const lim = half * 1.08;
+        if (Math.abs(s.f.pos.x) > lim) { s.f.pos.x = Math.sign(s.f.pos.x) * lim; if (s.f.vel.x * Math.sign(s.f.pos.x) > 0) s.f.vel.x *= -0.3; }
+        if (Math.abs(s.f.pos.z) > lim) { s.f.pos.z = Math.sign(s.f.pos.z) * lim; if (s.f.vel.z * Math.sign(s.f.pos.z) > 0) s.f.vel.z *= -0.3; } }
       if (s.f.pos.y > WORLD.ceiling) { s.f.pos.y = WORLD.ceiling; s.f.vel.y = Math.min(0, s.f.vel.y); }
       if (s === p && s.hp < s.maxHp * 0.25 && Math.floor(this.t * 2) !== Math.floor((this.t - dt) * 2)) this.emit({ t: 'warn', ship: s.id, kind: 'lowhp' });
     }
@@ -674,8 +681,14 @@ export class Sim {
   private collide(dt: number) {
     for (const s of this.ships) {
       if (!s.alive || s.kind === 'turret' || s.boss && s.hull.id === 'leviathan') continue;
-      const r = s.hull.radius * 0.85;
-      if (this.city.collideSphere(s.f.pos.x, s.f.pos.y, s.f.pos.z, r, col)) {
+      const R = s.hull.radius;
+      // The visible airframe is ~1.5x the hull radius in span and in length, so test the body
+      // plus nose, tail and both wingtips - otherwise wings and nose sink into walls first.
+      const probes = R < 6 ? PROBES : PROBES.slice(0, 1);
+      let hitOnce = false;
+      for (const pr of probes) {
+        _p.set(pr.x * R, 0, pr.z * R).applyQuaternion(s.f.quat).add(s.f.pos);
+        if (!this.city.collideSphere(_p.x, _p.y, _p.z, R * pr.r, col)) continue;
         const n = _a.set(col.nx, col.ny, col.nz);
         s.f.pos.addScaledVector(n, col.pen + 0.05);
         const vn = s.f.vel.dot(n);
@@ -683,7 +696,8 @@ export class Sim {
           const imp = -vn;
           s.f.vel.addScaledVector(n, -vn * (1 + 0.5));
           s.f.speed = Math.max(s.hull.minSpeed * 0.8, s.f.speed * 0.7);
-          if (imp > 6 && s.invuln <= 0) {
+          if (!hitOnce && imp > 6 && s.invuln <= 0) {
+            hitOnce = true;
             const dmg = s.maxHp * 0.3 * clamp(imp / s.hull.maxSpeed, 0, 1.4) * (s.kind === 'player' ? 1 : 0.8);
             this.damage(s, dmg, null, 'collision', s.f.pos);
             if (s === this.player) this.stats.collisions++;

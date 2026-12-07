@@ -7,7 +7,7 @@ export interface SkyPreset {
   hemiSky: number; hemiGround: number; hemiI: number; sunI: number; exposure: number; bloom: number;
 }
 export const SKY_PRESETS: Record<SkyId, SkyPreset> = {
-  sunset: { top: 0x1c0c44, mid: 0x8a2478, horizon: 0xff6a6a, sunDir: [-0.55, 0.09, -0.83], sunColor: 0xffa05a, sunSize: 1, fog: 0x7a2c70, fogDensity: 0.00075, stars: 0.25, cloud: 0.45, cloudColor: 0xff7a9a, storm: 0, hemiSky: 0x9a63d0, hemiGround: 0x2a1030, hemiI: 1.05, sunI: 2.6, exposure: 1.05, bloom: 0.8 },
+  sunset: { top: 0x1c0c44, mid: 0x8a2478, horizon: 0xc84868, sunDir: [0.62, 0.11, 0.78], sunColor: 0xffa05a, sunSize: 1, fog: 0x7a2c70, fogDensity: 0.00075, stars: 0.25, cloud: 0.45, cloudColor: 0xff7a9a, storm: 0, hemiSky: 0x9a63d0, hemiGround: 0x2a1030, hemiI: 0.9, sunI: 2.0, exposure: 0.9, bloom: 0.6 },
   night: { top: 0x01020a, mid: 0x0a1034, horizon: 0x3a1a70, sunDir: [0.4, 0.55, -0.7], sunColor: 0xa8c4ff, sunSize: 0.55, fog: 0x0c0c2e, fogDensity: 0.00085, stars: 1, cloud: 0.18, cloudColor: 0x303a7a, storm: 0, hemiSky: 0x3a4aa8, hemiGround: 0x120820, hemiI: 0.85, sunI: 1.0, exposure: 1.1, bloom: 0.95 },
   storm: { top: 0x070a12, mid: 0x1a2236, horizon: 0x4a3a62, sunDir: [-0.2, 0.3, -0.9], sunColor: 0x8a7aff, sunSize: 0.3, fog: 0x151c2e, fogDensity: 0.0012, stars: 0, cloud: 1, cloudColor: 0x34405e, storm: 1, hemiSky: 0x4a5a88, hemiGround: 0x0c1020, hemiI: 0.75, sunI: 0.8, exposure: 1.1, bloom: 0.9 },
 };
@@ -45,8 +45,8 @@ void main(){
   // sun / moon
   float sd = max(dot(d, normalize(uSunDir)), 0.0);
   float disk = smoothstep(0.9988 - 0.0006*uSunSize, 0.9994, sd) * uSunSize;
-  float glow = pow(sd, 18.0) * 0.55 + pow(sd, 220.0) * 1.2;
-  col += uSunCol * (disk * 6.0 + glow);
+  float glow = pow(sd, 28.0) * 0.28 + pow(sd, 220.0) * 0.8;
+  col += uSunCol * (disk * 3.2 + glow);
   // stars
   if (uStars > 0.0 && y > 0.0) {
     vec2 sp = d.xz / (y + 0.35) * 90.0; vec2 cid = floor(sp); float s = h21(cid); float tw = 0.6 + 0.4*sin(uTime*2.0 + s*40.0);

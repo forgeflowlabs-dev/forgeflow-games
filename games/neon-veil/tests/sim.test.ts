@@ -156,3 +156,19 @@ test('missions: every campaign mission builds and survives 20s of sim without Na
   }
 });
 void Quaternion; void WEAPONS;
+
+test('collision: wingtips and nose count, not just the hull centre (no sinking into walls)', () => {
+  const sim = mk('normal', 'wraith', 11); const pl = sim.player; const R = pl.hull.radius;
+  const b = sim.city.buildings.filter((q) => q.h > 90 && q.w > 30).sort((x, y) => y.h - x.h)[0];
+  // face the +x side wall with the wings along x: centre is 4.0 m off the wall (outside the old 2.5 m sphere), wingtip is inside it
+  pl.f.quat.identity(); pl.f.vel.set(0, 0, 0); pl.f.speed = pl.hull.minSpeed; pl.invuln = 5;
+  const x0 = b.x - b.w / 2 - 4.0; pl.f.pos.set(x0, Math.min(60, b.h - 20), b.z);
+  assert.ok(!sim.city.collideSphere(x0, pl.f.pos.y, b.z, R * 0.85, { nx: 0, ny: 0, nz: 0, pen: 0 }), 'old body-only test would miss this');
+  sim.step(1 / 60);
+  assert.ok(pl.f.pos.x < x0 - 0.2, `wingtip contact pushed the ship out (x ${pl.f.pos.x.toFixed(2)} < ${(x0 - 0.2).toFixed(2)})`);
+  // nose: fly straight at a wall, the nose probe must stop the ship before the airframe enters the box
+  pl.f.quat.setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 2); pl.f.vel.set(60, 0, 0); pl.f.speed = 60;
+  pl.f.pos.set(b.x - b.w / 2 - 30, Math.min(60, b.h - 20), b.z);
+  for (let i = 0; i < 180; i++) sim.step(1 / 60);
+  assert.ok(pl.f.pos.x < b.x - b.w / 2 - 1.0, 'ship never enters the building footprint');
+});

@@ -178,7 +178,7 @@ export class CityView {
     const list = city.buildings.map((b) => ({ x: b.x, z: b.z, w: b.w, d: b.d, h: b.h, hue: b.hue, kind: b.kind, seed: b.seed }));
     const far = 170;
     for (let i = 0; i < far; i++) {
-      const a = rng.next() * Math.PI * 2, r = city.half * rng.range(1.12, 2.3);
+      const a = rng.next() * Math.PI * 2, r = city.half * rng.range(1.25, 2.3);
       const w = rng.range(30, 90), h = rng.range(80, 430) * (0.6 + r / (city.half * 2.3) * 0.7);
       list.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, w, d: rng.range(30, 90), h, hue: rng.next(), kind: rng.chance(0.2) ? 3 : 0, seed: rng.int(0, 1e5) });
     }

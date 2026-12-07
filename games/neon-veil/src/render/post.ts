@@ -74,9 +74,9 @@ export class Post {
   setTier(t: Tier, bloomScale: number) {
     this.tier = t; this.bloomScale = bloomScale;
     this.bloom.enabled = t >= 1 && bloomScale > 0.01;
-    this.bloom.strength = 0.85 * bloomScale * (t === 1 ? 0.9 : 1);
+    this.bloom.strength = 0.62 * bloomScale * (t === 1 ? 0.9 : 1);
     this.final.uniforms.uSamples.value = t >= 3 ? 16 : t === 2 ? 11 : 6;
-    this.final.uniforms.uRays.value = t >= 2 ? 0.55 : 0;
+    this.final.uniforms.uRays.value = t >= 2 ? 0.28 : 0;
     this.final.uniforms.uChroma.value = t >= 2 ? 0.0016 : 0.0006;
   }
   resize(w: number, h: number, pr: number) {
