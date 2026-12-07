@@ -24,9 +24,9 @@ const GUIDE_TIPS = [
 export const SHOPS = {
   merchant: [['torch', 50], ['woodenArrow', 5], ['lesserHealingPotion', 300], ['lesserManaPotion', 100], ['bottle', 20], ['fishingRod', 500], ['bedroll', 800]],
   demolitionist: [['bomb', 750], ['dynamite', 2500], ['torch', 50]],
-  armsDealer: [['woodenArrow', 5], ['flamingArrow', 15], ['woodenBow', 200], ['silverBow', 4800], ['rangerHood', 12000], ['rangerJerkin', 20000], ['rangerLeggings', 16000]],
+  armsDealer: [['woodenArrow', 5], ['flamingArrow', 15], ['musketBall', 8], ['flintlockPistol', 4000], ['woodenBow', 200], ['silverBow', 4800], ['rangerHood', 12000], ['rangerJerkin', 20000], ['rangerLeggings', 16000]],
   wizard: [['lesserManaPotion', 100], ['manaCrystal', 5000], ['vilethorn', 18000], ['jungleHat', 12000], ['jungleShirt', 20000], ['junglePants', 16000]],
-  dryad: [['acorn', 100], ['vine', 800], ['stinger', 400], ['grass_placeholder', 0]].filter(([id]) => id !== 'grass_placeholder'),
+  dryad: [['acorn', 100], ['daybloom', 200], ['mushroom', 100], ['vine', 800], ['stinger', 400], ['grass_placeholder', 0]].filter(([id]) => id !== 'grass_placeholder'),
   oldMiner: [['torch', 40], ['bomb', 600], ['lanternItemPlaceholder', 0]].filter(([id]) => id !== 'lanternItemPlaceholder').concat([['lantern', 250]]),
   deepTrader: [['demonite', 1600], ['diamond', 8000], ['ruby', 6000], ['silk', 400], ['obsidian', 40], ['hellstoneBarPlaceholder', 0]].filter(([id]) => id !== 'hellstoneBarPlaceholder'),
 };
@@ -392,9 +392,30 @@ export function checkHousing(world, doorTx, doorTy) {
     if (!hasLight) return { valid: false, reason: 'needs a light source' };
     if (!hasChair) return { valid: false, reason: 'needs a chair' };
     if (!hasSurface) return { valid: false, reason: 'needs a table or work bench' };
-    return { valid: true, x: sx, y: sy };
+    return { valid: true, x: sx, y: sy, roomKey: Math.min(...seen) };
   }
   return { valid: false, reason: 'not enclosed' };
+}
+
+// Stable identity of the enclosed room containing tile (tx,ty) = smallest cell index of its flood fill (same value no
+// matter which door/side you start from). null when the tile is not inside a sealed room. A 2-tile-tall door yields TWO
+// door keys, which used to let two NPCs move into one house - rooms are now claimed by this key instead.
+export function roomKeyAt(world, tx, ty) {
+  const seen = new Set(), queue = [[tx, ty]];
+  let cells = 0;
+  while (queue.length && cells <= 800) {
+    const [x, y] = queue.pop();
+    const key = y * world.w + x;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const id = world.tileAt(x, y);
+    const info = TILES[id];
+    if (info.solid || id === T.door || id === T.doorOpen) continue;
+    cells++;
+    if (y < 2 || y > world.h - 2) return null;
+    queue.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+  }
+  return cells > 750 || queue.length ? null : Math.min(...seen);
 }
 
 export class NPCManager {
@@ -421,7 +442,10 @@ export class NPCManager {
       if (this.npcs.some(n => n.doorKey === key)) continue;
       const tx = key % g.world.w, ty = (key / g.world.w) | 0;
       const res = checkHousing(g.world, tx, ty);
-      if (res.valid) return { ...res, key };
+      if (!res.valid) continue;
+      // one NPC per ROOM (npcs restored from a save have no roomKey yet: derive it from where they stand)
+      if (this.npcs.some(n => (n.roomKey ??= roomKeyAt(g.world, Math.floor(n.cx / TILE), Math.floor(n.cy / TILE))) === res.roomKey)) continue;
+      return { ...res, key };
     }
     return null;
   }
@@ -447,6 +471,7 @@ export class NPCManager {
       const m = new NPC(type, house.x * TILE + 8, (house.y + 1) * TILE);
       m.homeX = house.x * TILE;
       m.doorKey = house.key;
+      m.roomKey = house.roomKey;
       this.npcs.push(m);
       g.announce?.(msg);
       g.audio?.play('powerup');

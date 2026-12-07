@@ -22,6 +22,7 @@ export class Player {
     this.iFrames = 0;
     this.breathTimer = 0;
     this.respawnTimer = 0;
+    this.hazardCd = 0;           // hellstone-style contact burn cooldown
     this.respawn();              // sets position, fallStartTy, breath, hp — keep LAST
 
     this.poisonTicks = 0;        // Poisoned debuff (can't drop below 1 HP)
@@ -53,6 +54,8 @@ export class Player {
     this.dead = false;
     this.fallStartTy = (this.py / TILE) | 0;
     this.breath = PHYS.breathMax;
+    this.jump = 0; this.grapple = null; this.bobber = null;   // nothing from the last life carries over (a latched hook would yank the new body)
+    this.miningTile = -1; this.miningDamage = 0; this.swingTimer = 0; this.swinging = 0;
   }
 
   grounded() { return this.vy === 0; }
@@ -83,6 +86,7 @@ export class Player {
 
   die() {
     this.dead = true;
+    this.grapple = null; this.bobber = null;
     this.hp = 0;
     this.respawnTimer = COMBAT.respawnTicks;
   }
@@ -133,7 +137,10 @@ export class Player {
     }
     // space layer: reduced gravity near world top
     const tyNow = this.py / TILE;
-    if (tyNow < WORLD_H * LAYERS.surfaceTop * 0.5) gravity *= 0.5;
+    if (tyNow < WORLD_H * LAYERS.surfaceTop * 0.5) {
+      gravity *= 0.5;
+      this.fallStartTy = (this.py / TILE) | 0;     // research 01 4: a low-gravity zone (multiplier < 0.8) negates fall damage
+    }
 
     // ---- accessory effects (paper-doll bonuses) ------------------------------
     const acc = game.inventory?.accessoryEffects?.() ?? { moveSpeed: 1, regen: 0, extraJumps: 0, noFallDamage: false };
@@ -177,6 +184,12 @@ export class Player {
       this.jump = jumpHold;
       this.releaseJump = false;
       this.airJumpsLeft = acc.extraJumps;   // reset midair jumps on ground jump
+    } else if (jumpHeld && wet && !this.crouching && !this.grapple) {
+      // [T] tread water: holding Jump swims up (Terraria lets you climb out of a lake this way; without it
+      // the bottom-jump alone can't clear a pool deeper than ~5 tiles and you drown). Also gets you out of lava.
+      this.vy = Math.max(-PHYS.swimUp, this.vy - PHYS.swimAccel);
+      this.jump = 0;
+      this.releaseJump = false;
     } else if (jumpHeld && this.releaseJump && !this.grounded() && (this.airJumpsLeft ?? 0) > 0) {
       // Cloud in a Bottle-style extra jump
       this.vy = -jumpSpeed;
@@ -191,6 +204,20 @@ export class Player {
     this.vy += gravity;
     if (this.vy > maxFall) this.vy = maxFall;
 
+    // ---- cobweb (research 01 4 StickyMovement): slows, clamps and kills the jump ------------------
+    this.inWeb = this.touchesTile(T.cobweb);
+    if (this.inWeb && !this.grapple) {
+      this.vx = Math.max(-PHYS.webVx, Math.min(PHYS.webVx, this.vx)) * PHYS.webVxDamp;
+      this.vy = Math.max(PHYS.webVyUp, Math.min(PHYS.webVyDown, this.vy));
+      this.vy *= this.vy < 0 ? PHYS.webRiseDamp : PHYS.webFallDamp;
+      this.jump = 0;
+      this.fallStartTy = (this.py / TILE) | 0;      // webs break falls
+    }
+
+    // ---- doors: walking into a closed door opens it; it closes behind you once you're clear ----
+    if (input !== 0 && this.vx * input >= 0) this.openDoorAhead(input, game);
+    this.updateAutoDoors(game);
+
     // ---- grapple override (research 01 §8: velocity fully replaced by clamped pull) ----
     if (this.grapple) {
       const gp = this.grapple;
@@ -201,6 +228,9 @@ export class Player {
         const tx = Math.floor(gp.x / TILE), ty = Math.floor(gp.y / TILE);
         if (this.world.isSolid(tx, ty)) { gp.latched = true; this.fallStartTy = (this.py / TILE) | 0; }
         else if (gp.range <= 0) this.grapple = null;
+      }
+      if (this.grapple?.latched && !this.world.isSolid(Math.floor(gp.x / TILE), Math.floor(gp.y / TILE))) {
+        this.grapple = null;                       // the anchor block was mined/destroyed: let go (don't be pulled to thin air)
       }
       if (this.grapple?.latched) {
         // pull: velocity = clampLength(anchor - center, 11)
@@ -226,9 +256,17 @@ export class Player {
     // ---- integrate + collide ------------------------------------------------------
     const e = { x: this.px, y: this.py, vx: this.vx, vy: this.vy, w: this.w, h: this.h };
     const wasFalling = this.vy > 0;
+    const wasGrounded = this.groundedLastTick === true;
     const flags = moveEntity(this.world, e, { fallThrough: isDown('down'), moveFactor });
     this.px = e.x; this.py = e.y; this.vx = e.vx; this.vy = e.vy;
     if (flags.up) { this.vy = 0.01; this.jump = 0; }        // head bonk
+    // platform STAIRS (research 01 5.4): a row of platforms stepped one tile per column is walkable —
+    // StepUp lifts you onto the next platform, StepDown glues you to the one below, no jump needed.
+    if (wasGrounded && input !== 0 && this.jump <= 0 && !isDown('down') && !this.grapple) {
+      if (!flags.down && this.vy >= 0) this.stepDownPlatform();
+      if (this.stepUpPlatform()) { this.vy = 0; flags.down = true; }
+    }
+    this.groundedLastTick = flags.down || this.vy === 0;
 
     // ---- fall damage (§4) -----------------------------------------------------------
     const tileY = (this.py / TILE) | 0;
@@ -252,6 +290,18 @@ export class Player {
     } else {
       this.breath = Math.min(PHYS.breathMax, this.breath + PHYS.breathRegenPerTick);
       this.breathTimer = 0;
+    }
+    // hellstone / meteorite style tiles (tile.touchDamage) burn whoever touches them — once a second, not every
+    // frame. The molten armor set is immune (research 04: "immune to On Fire!"). The property existed in the tile
+    // registry since v1 but nothing ever applied it.
+    if (this.hazardCd > 0) this.hazardCd--;
+    if (this.hazardCd <= 0 && !this.dead && this.iFrames <= 0) {
+      const burn = this.touchHazardDamage();
+      if (burn > 0 && !game.inventory?.fullSet?.('molten')) {
+        this.hurtNoKb(burn);
+        this.hazardCd = 60;
+        game.fx?.sparks(this.x, this.py + this.h * 0.5, '#ff8a3a', 5);
+      }
     }
     if (inLava) this.hurtNoKb(PHYS.lavaDamage);   // env hazard: no knockback / no i-frames (matches drowning), so lava can't grant enemy-invuln
 
@@ -297,6 +347,111 @@ export class Player {
     this.world.heldLight = hl ? { x: this.x, y: this.py + this.h * 0.4, rgb: hl } : null;
   }
 
+  // strongest touchDamage among the tiles the hitbox touches (box grown by 1 px so standing ON / beside counts)
+  touchHazardDamage() {
+    const x0 = Math.floor((this.px - 1) / TILE), x1 = Math.floor((this.px + this.w + 0.99) / TILE);
+    const y0 = Math.floor((this.py - 1) / TILE), y1 = Math.floor((this.py + this.h + 0.99) / TILE);
+    let best = 0;
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
+      const d = TILES[this.world.tileAt(tx, ty)].touchDamage;
+      if (d > best) best = d;
+    }
+    return best;
+  }
+
+  // does the hitbox overlap any tile of this id? (non-solid furniture / webs)
+  touchesTile(id) {
+    const x0 = Math.floor(this.px / TILE), x1 = Math.floor((this.px + this.w - 0.01) / TILE);
+    const y0 = Math.floor(this.py / TILE), y1 = Math.floor((this.py + this.h - 0.01) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.world.tileAt(tx, ty) === id) return true;
+    return false;
+  }
+
+  // body at (px, py) would be free of solid tiles
+  bodyClearAt(px, py) {
+    const x0 = Math.floor(px / TILE), x1 = Math.floor((px + this.w - 0.01) / TILE);
+    const y0 = Math.floor(py / TILE), y1 = Math.floor((py + this.h - 0.01) / TILE);
+    for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) if (this.world.isSolid(tx, ty)) return false;
+    return true;
+  }
+
+  // platform tile (not solid) whose top is the highest under the feet columns within [yLo, yHi] px
+  platformTopUnder(yLo, yHi) {
+    const x0 = Math.floor(this.px / TILE), x1 = Math.floor((this.px + this.w - 0.01) / TILE);
+    let best = null;
+    for (let ty = Math.floor(yLo / TILE); ty <= Math.floor(yHi / TILE); ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const info = TILES[this.world.tileAt(tx, ty)];
+        if (!info.platform || info.solid) continue;
+        const top = ty * TILE;
+        if (top >= yLo && top <= yHi && (best === null || top < best)) best = top;
+      }
+    }
+    return best;
+  }
+
+  stepUpPlatform() {
+    const feet = this.py + this.h;
+    const top = this.platformTopUnder(feet - TILE, feet - 0.5);   // a platform whose top is up to ONE tile above the feet
+    if (top === null) return false;
+    const ny = top - this.h;
+    if (!this.bodyClearAt(this.px, ny)) return false;             // headroom check (Terraria verifies the column above the step)
+    this.py = ny;
+    return true;
+  }
+
+  stepDownPlatform() {
+    const feet = this.py + this.h;
+    const top = this.platformTopUnder(feet + 0.5, feet + TILE);   // next stair is one tile lower
+    if (top === null) return;
+    const ny = top - this.h;
+    if (!this.bodyClearAt(this.px, ny)) return;
+    this.py = ny; this.vy = 0;
+    this.groundedLastTick = true;
+  }
+
+  // a vertical run of door tiles (houses use 3-tall doors) opens/closes as one
+  setDoorRun(tx, ty, open, game) {
+    const world = this.world;
+    const isDoor = (y) => { const t = world.tileAt(tx, y); return t === T.door || t === T.doorOpen; };
+    let y0 = ty; while (isDoor(y0 - 1)) y0--;
+    let y1 = ty; while (isDoor(y1 + 1)) y1++;
+    if (!open) for (let y = y0; y <= y1; y++) if (this.overlapsBox(tx * TILE, y * TILE, TILE, TILE)) return false;   // never shut a door on yourself
+    for (let y = y0; y <= y1; y++) world.setTile(tx, y, open ? T.doorOpen : T.door);
+    game.audio?.play(open ? 'doorOpen' : 'doorClose');
+    return true;
+  }
+
+  openDoorAhead(dir, game) {
+    const world = this.world;
+    const tx = Math.floor((dir > 0 ? this.px + this.w + 1.5 : this.px - 1.5) / TILE);
+    const y0 = Math.floor(this.py / TILE), y1 = Math.floor((this.py + this.h - 0.01) / TILE);
+    for (let ty = y0; ty <= y1; ty++) {
+      if (world.tileAt(tx, ty) === T.door) {
+        if (this.setDoorRun(tx, ty, true, game)) {
+          (this.autoDoors ??= []).push({ tx, ty });
+        }
+        return;
+      }
+    }
+  }
+
+  // close doors we opened by walking through once the player has cleared them (and nothing stands in them)
+  updateAutoDoors(game) {
+    const list = this.autoDoors;
+    if (!list || !list.length || (game.tick & 7) !== 0) return;
+    const pcx = this.x / TILE, pcy = this.y / TILE;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const d = list[i];
+      if (this.world.tileAt(d.tx, d.ty) !== T.doorOpen) { list.splice(i, 1); continue; }   // closed/destroyed by hand
+      if (Math.abs(pcx - (d.tx + 0.5)) < 2.6 && Math.abs(pcy - d.ty) < 4) continue;       // still at the doorway
+      const rx = d.tx * TILE;
+      const blocked = (o) => o && !(o.x + o.w <= rx || o.x >= rx + TILE || o.y + o.h <= (d.ty - 3) * TILE || o.y >= (d.ty + 3) * TILE);
+      if (game.enemies?.some(blocked) || game.npcs?.npcs?.some(blocked)) continue;         // someone is walking through
+      if (this.setDoorRun(d.tx, d.ty, false, game)) list.splice(i, 1);
+    }
+  }
+
   // right-click: doors, chests, altar hint
   updateInteract(game) {
     // interact via right-click OR the F key (doors / chests / NPCs / spawn point)
@@ -306,15 +461,8 @@ export class Player {
     const world = this.world;
     const id = world.tileAt(tx, ty);
     if (id === T.door || id === T.doorOpen) {
-      const opening = id === T.door;
-      // a door is a vertical run (houses use 3-tall doors) — open/close the whole run as one
-      let y0 = ty; while (world.tileAt(tx, y0 - 1) === T.door || world.tileAt(tx, y0 - 1) === T.doorOpen) y0--;
-      let y1 = ty; while (world.tileAt(tx, y1 + 1) === T.door || world.tileAt(tx, y1 + 1) === T.doorOpen) y1++;
-      if (!opening) { // don't close a door onto yourself
-        for (let y = y0; y <= y1; y++) if (this.overlapsBox(tx * TILE, y * TILE, TILE, TILE)) return;
-      }
-      for (let y = y0; y <= y1; y++) world.setTile(tx, y, opening ? T.doorOpen : T.door);
-      game.audio?.play(opening ? 'doorOpen' : 'doorClose');
+      this.setDoorRun(tx, ty, id === T.door, game);
+      if (this.autoDoors) this.autoDoors = this.autoDoors.filter(d => d.tx !== tx);   // a hand-opened door stays as the player left it
     } else if (id === T.chest && game.openChest) game.openChest(tx, ty);
     else if (id === T.spawnPoint || id === T.bed) {
       this.world.spawnX = tx;

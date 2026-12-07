@@ -1,5 +1,49 @@
 # Understone — Changelog
 
+## v4.1 (UI/Render) (2026-12-07) - phone play, minimap, settings, inventory UX, render hardening
+UI / render / audio / UX / performance / mobile lane. Full report: `_reports/UX_2026-12-07.md`. Selftest: `selftest_ui.mjs` (wired in as section [7]).
+- **Mobile:** new touch controls (`js/ui/touch.js`: floating stick, JUMP/E/BAG/MAP, touch to mine/place/aim, pinch zoom), DPR-aware zoom, viewport-fit=cover, autosave on page hide.
+- **Gamepad:** `js/ui/gamepad.js` (move, aim, use, interact, hotbar, inventory pointer mode, pause, map).
+- **Minimap + full map (M)** with fog of war, saved under new key `understone.map.v1` (published save keys unchanged).
+- **Settings:** shared title/pause panel (`js/ui/settings.js`): audio, shake, lighting, FPS, particles, minimap, zoom, UI size, touch mode, key rebinding.
+- **Title / new world:** key-art title, world size (Small/Medium/Large) and seed; corrupt save falls back to a new world with a notice.
+- **Inventory:** responsive slot size, panel above hotbar, tabs on narrow screens, click-to-pick, sort / quick stack / loot all, trash slot, buffs strip, breath and boss bars.
+- **Render/audio:** per-biome night/dusk grading with no sky seam, chunk eviction (memory was unbounded), budgeted re-render, particle quality, procedural SFX fallbacks, audio resume on user gesture, new worlds start in daylight, error isolation per system.
+- No new asset files (title uses existing keyart.png; extra SFX are synthesized).
+
+## v4.1 (Combat/Content) (2026-12-07) - guns, potions, buffs, boss fixes, reachability proof
+Combat / content / progression lane. Full report: `_reports/COMBAT_2026-12-07.md`. Selftest: `selftest_combat.mjs` (wired in as section [5]); `reachability.mjs` proves every item is obtainable (180/180).
+- **Bug fixes:** silent despawn no longer uses `hp === -1` (a real kill landing on -1 ate its loot/coins); inventory-open no longer swings weapons; full pack no longer magnets drops or spams callbacks; drops capped at 300; arrows no longer tunnel through small enemies (swept hit test); crit now applies before defense; enemy projectiles get variance + exact half-defense; goblinScout and wanderingEye now actually spawn; 3 unobtainable items (waterBolt, luckyHorseshoe, shackle) now drop; Eater of Worlds splits at 75% HP with a conserved HP pool and one "defeated" announce; servants/bees capped.
+- **New content:** Flintlock Pistol, Musket, Musket Ball (guns + bullets), Unholy Arrow (pierce, falloff), Daybloom, Mushroom, Bottled Water, Ironskin and Regeneration potions (8-min buffs, persisted in `progress.buffs`, no save-format change), Slime Staff (summon minion), natural Eye of Cthulhu night spawn (research conditions), deterministic chest loot tables with accessories.
+- **Research-faithful stats:** shortswords, spear, trident, boomerang, Vilethorn, Water Bolt, Flower of Fire, Demon Scythe, jungle armor, Sunfury, Ball O' Hurt; Shadow set = x1.15 move speed (invented swing bonus removed).
+- **Inventory:** `canFit`, `quickStackInto`, `sortMain`, stack-cap and craft-into-full-pack checks.
+- **Housing:** one NPC per room (a 2-tile door gave two door keys).
+- Published save key `understone.save.v1` unchanged; old saves load.
+
+## v4.1 (World) (2026-12-07) — saves, swimming, caverns, sky islands
+World / physics / player / save lane. Full report: `_reports/WORLD_2026-12-07.md`. Selftest: `selftest_world.mjs` (+66 checks, wired in as section [6]).
+- **Save fix (data loss):** saves made before the 2100 -> 3400 width change were rejected by `loadGame` (size check) and then
+  *deleted* by the fresh-world branch in `main.js`. `loadGame` now re-dimensions the world to the save (`World.resize`, `onResize`
+  hooks for Liquids/Lighting/TileRenderer), validates + decodes BEFORE touching the live world, and stashes any unreadable save under
+  `understone.save.v1.bak`. Published key `understone.save.v1` unchanged; new fields are additive (`savedAt`, `skyIslands`, `player.breath`);
+  a legacy save without them loads (tested, including a real 2100-wide save in the browser). A rollback copy (`.bak`, refreshed every
+  15 min) is kept; mid-air sand is saved as landed sand; a save made while dead wakes at spawn instead of loading a 0-HP ghost.
+- **Swimming:** hold Jump in water/lava to tread upward (before, only the bottom-jump existed, so a pool deeper than ~5 tiles was a trap).
+  [T] rate 3.6 px/t x 0.5 water factor (~6.5 tiles/s).
+- **Platform stairs:** walking into a stair of platforms steps up, walking down glues to the next step (research 01 5.4 StepUp/StepDown).
+- **Cobwebs** now slow and clamp the player (research 01 sec.4 StickyMovement constants in `PHYS.web*`).
+- **Doors:** walking into a closed door opens it and it closes behind you; hand-opened doors stay as left.
+- **Hellstone burns** (`touchDamage` existed in the registry but was never applied): 20 dmg/s on contact, molten set immune.
+- Grapple lets go when its anchor block is mined; respawn clears grapple/bobber/jump; low-gravity (space) zone no longer causes fall damage;
+  mouse buttons released on focus loss.
+- **Falling sand:** sand PLACED in mid-air now falls immediately; sand rests on platforms; in-flight sand survives a save.
+- **Worldgen:** real **caverns** (noise-edged rooms with satellite lobes, lava lakes below 72% depth) and vertical **chasms** (the underground was a
+  mesh of 2-4 tile worm tunnels), thinner tunnel mesh, 20x more **pots** (5-13 -> ~227), **sky islands** (grass/dirt islands with a
+  house and a loot chest: Lucky Horseshoe / Cloud in a Bottle / Hermes Boots + gold, fallen stars, potions), `WORLD_SIZES` presets
+  (small 2100 / medium 3400 / large 5000 wide).
+- **Lighting:** moonlit night floor + cool tint (the surface was near-black all night and for the first ~2 min of a new world, which starts at tick 0 = start
+  of dawn); open air under a floating island/overhang is sunlit.
+
 ## v4.0 (2026-07-02) — UI overhaul, fall-through fix, equipment depth
 - **Fall-through bug fixed** (owner-reported): worldgen surface-safety pass now BRIDGES
   narrow (≤2-wide) deep shafts with real floor (still mineable) — verified **0 traps across

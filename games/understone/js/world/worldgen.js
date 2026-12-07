@@ -40,6 +40,20 @@ function valueNoise1D(rand, n, { octaves = 4, amp = 1, freq = 1 / 96 } = {}) {
   return out;
 }
 
+// 2D value noise (integer-hash lattice, smooth interpolation) -> -1..1. Used for cavern edges.
+function hash2(ix, iy, seed) {
+  let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263) + Math.imul(seed, 2147483647)) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return (((h ^ (h >>> 16)) >>> 0) / 4294967296) * 2 - 1;
+}
+export function vnoise2(x, y, seed) {
+  const ix = Math.floor(x), iy = Math.floor(y);
+  const fx = x - ix, fy = y - iy;
+  const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  const a = hash2(ix, iy, seed), b = hash2(ix + 1, iy, seed), c = hash2(ix, iy + 1, seed), d = hash2(ix + 1, iy + 1, seed);
+  return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+}
+
 // --- TileRunner: Terraria's random-walk carver/placer -----------------------
 // Walks from (x,y) with a blob of `strength` size for `steps` steps, applying fn.
 function tileRunner(world, rand, x, y, strength, steps, fn) {
@@ -131,7 +145,7 @@ export function generateWorld(world, onProgress = () => {}) {
   const carve = (tx, ty) => {
     set(tx, ty, T.air);
   };
-  const caveCount = Math.round(w * h / 9000);
+  const caveCount = Math.round(w * h / 12500);   // thinner tunnel mesh than v4.0 (was /9000) now that real caverns (3b) carry the cave feel
   for (let i = 0; i < caveCount; i++) {
     const x = 10 + rand() * (w - 20);
     const yFrac = LAYERS.underground + rand() * (LAYERS.underworld - LAYERS.underground);
@@ -144,11 +158,61 @@ export function generateWorld(world, onProgress = () => {}) {
     tileRunner(world, rand, x, surface[x] + 2, 3 + rand() * 4, 60 + rand() * 80, carve);
   }
   // small worm tunnels connecting
-  for (let i = 0; i < caveCount * 1.5; i++) {
+  for (let i = 0; i < caveCount * 1.1; i++) {
     const x = 10 + rand() * (w - 20);
     const y = (LAYERS.underground + rand() * (LAYERS.underworld - LAYERS.underground)) * h;
     tileRunner(world, rand, x, y, 2 + rand() * 3, 80 + rand() * 120, carve);
   }
+  // --- 3b. caverns + chasms ---------------------------------------------------------------------
+  // The worm tunnels above are 2-4 tiles wide, so the whole underground read as a mesh of thin
+  // spaghetti with no rooms (verified on a rendered 3400x600 map). Terraria's underground is mostly
+  // open caverns joined by tunnels plus deep vertical chasms. Rooms are noise-edged ellipses (so the
+  // outline is organic, not a circle); lower caverns (below 72% of the world) pool lava like Terraria's
+  // cavern lava lakes. Nothing here can reach the surface: rooms start below underground+0.03 and
+  // chasms start 6+ tiles under the crust, so the surface safety pass (9.5) still guarantees no natural fall.
+  const noiseSeed = (world.seed ^ 0x9e3779b9) | 0;
+  const caveTop = (LAYERS.underground + 0.03) * h, caveBot = (LAYERS.underworld - 0.035) * h;
+  const lavaCaveY = h * 0.72;
+  const carveBlob = (cx, cy, rx, ry, rough, lava) => {
+    const x0 = Math.max(3, Math.floor(cx - rx - 3)), x1 = Math.min(w - 4, Math.ceil(cx + rx + 3));
+    const y0 = Math.max(3, Math.floor(cy - ry - 3)), y1 = Math.min(h - 4, Math.ceil(cy + ry + 3));
+    for (let ty = y0; ty <= y1; ty++) {
+      for (let tx = x0; tx <= x1; tx++) {
+        const nx = (tx - cx) / rx, ny = (ty - cy) / ry;
+        const d = nx * nx + ny * ny + vnoise2(tx / 5.5, ty / 4, noiseSeed) * rough;
+        if (d >= 1) continue;
+        set(tx, ty, T.air);
+        if (lava && ny > 0.25) { world.liquid[ty * w + tx] = 255; world.liquidType[ty * w + tx] = 1; }
+      }
+    }
+  };
+  world.caverns = [];
+  const cavernCount = Math.round(w / 40);
+  for (let i = 0; i < cavernCount; i++) {
+    const cx = 18 + rand() * (w - 36);
+    const cy = caveTop + rand() * (caveBot - caveTop);
+    const rx = 8 + rand() * 20, ry = 5 + rand() * 9, rough = 0.35 + rand() * 0.5;
+    const lava = cy > lavaCaveY && rand() < 0.55;
+    carveBlob(cx, cy, rx, ry, rough, lava);
+    for (let l = 1 + ((rand() * 3) | 0); l > 0; l--) {
+      carveBlob(cx + (rand() - 0.5) * rx * 1.7, cy + (rand() - 0.5) * ry * 1.3, rx * (0.35 + rand() * 0.4), ry * (0.5 + rand() * 0.5), rough, lava);
+    }
+    tileRunner(world, rand, cx, cy, 8 + rand() * 8, 50 + rand() * 90, carve);       // tunnels out to neighbours
+    world.caverns.push([cx | 0, cy | 0, rx | 0, ry | 0]);
+  }
+  const chasmCount = Math.max(2, Math.round(w / 420));
+  for (let i = 0; i < chasmCount; i++) {
+    const cx0 = oceanW + 40 + rand() * (w - 2 * oceanW - 80);
+    if (Math.abs(cx0 - w / 2) < 40) continue;
+    let cxp = cx0, wd = 2 + rand() * 2.5;
+    const top = surface[cx0 | 0] + 6, len = 60 + rand() * 140;
+    for (let y = top; y < top + len && y < h * 0.8; y++) {
+      cxp += (rand() - 0.5) * 0.9;
+      wd = Math.max(1.6, Math.min(5.5, wd + (rand() - 0.5) * 0.6));
+      for (let tx = Math.round(cxp - wd / 2); tx <= Math.round(cxp + wd / 2); tx++) if (tx > 2 && tx < w - 3) set(tx, y, T.air);
+    }
+  }
+
   // underground water pools (fishable caves — Terraria's waterLine band)
   for (let i = 0; i < w / 160; i++) {
     const x = 20 + rand() * (w - 40);
@@ -390,12 +454,15 @@ export function generateWorld(world, onProgress = () => {}) {
     }
   }
 
-  // pots in caves
-  const pots = Math.round(w * h / 14000);
-  for (let i = 0; i < pots; i++) {
-    const x = (5 + rand() * (w - 10)) | 0;
-    const y = ((LAYERS.underground * h) + rand() * (h * LAYERS.underworld - LAYERS.underground * h)) | 0;
-    if (get(x, y) === T.air && get(x, y + 1) !== T.air && world.isSolid(x, y + 1)) set(x, y, T.pot);
+  // pots in caves (rejection-sampled until the target count is met — the old single pass only landed ~5-13 per world)
+  {
+    const target = Math.round(w * h / 9000);
+    let placed = 0;
+    for (let tries = 0; tries < target * 120 && placed < target; tries++) {
+      const x = (5 + rand() * (w - 10)) | 0;
+      const y = ((LAYERS.underground * h) + rand() * (h * LAYERS.underworld - LAYERS.underground * h)) | 0;
+      if (get(x, y) === T.air && world.liquid[y * w + x] === 0 && get(x, y + 1) !== T.air && world.isSolid(x, y + 1)) { set(x, y, T.pot); placed++; }
+    }
   }
 
   // --- 9. life crystals ---------------------------------------------------------------
@@ -555,6 +622,53 @@ export function generateWorld(world, onProgress = () => {}) {
           world.liquid[y * w + x] = 255; world.liquidType[y * w + x] = 0;   // fill with water
         }
       }
+    }
+  }
+
+  // --- 9.7 sky islands: floating dirt islands in the open sky with a small house + loot chest -----------------
+  // (Terraria's floating islands / skyware chest). Placed AFTER the safety pass because that pass reads
+  // 'first solid from the top' as the ground and an island would be mistaken for it.
+  world.skyIslands = [];
+  world.skyLoot = [];
+  {
+    const count = Math.max(2, Math.round(w / 850));
+    const seg = (w - 2 * (oceanW + 60)) / count;
+    for (let i = 0; i < count; i++) {
+      const hw = 15 + ((rand() * 8) | 0);                                   // half width
+      let cx = Math.round(oceanW + 60 + seg * (i + 0.2 + rand() * 0.6));
+      if (Math.abs(cx - mid) < hw + 12) cx += (cx < mid ? -1 : 1) * (hw + 24);   // never directly over spawn
+      if (cx - hw < oceanW + 30 || cx + hw > w - oceanW - 30) continue;
+      // keep clear of the tallest ground below (hills reach up toward the sky layer)
+      let ground = h; for (let x = cx - hw; x <= cx + hw; x++) ground = Math.min(ground, surface[x]);
+      const topY = Math.max(Math.round(h * 0.07), Math.min(Math.round(h * 0.115) + ((rand() * 12) | 0), ground - 34));
+      if (topY < 14) continue;
+      const depthMax = 6 + ((rand() * 4) | 0);
+      for (let dx = -hw; dx <= hw; dx++) {
+        const t = Math.abs(dx) / hw;
+        const thick = Math.max(1, Math.round(depthMax * (1 - t ** 1.6)));
+        const top = topY + (Math.abs(dx) <= 7 ? 0 : Math.round(vnoise2(dx / 4, i * 7.3, noiseSeed) * 1.4));   // flat under the house, ragged at the rim
+        for (let k = 0; k < thick; k++) {
+          const y = top + k, x = cx + dx;
+          if (!world.inBounds(x, y)) continue;
+          set(x, y, k === 0 ? T.grass : (k < 3 || rand() < 0.5 ? T.dirt : T.stone));
+        }
+      }
+      const hx = cx - 4;
+      buildHouse(hx, topY - 1, 9, 6, false);
+      const chx = hx + 6, chy = topY - 2;
+      set(chx, chy, T.chest);
+      set(hx + 2, topY - 2, T.torch);
+      set(hx + 4, topY - 5, T.lantern);
+      // loot — deliberately better than the surface cabins, Terraria-style
+      const prime = ['luckyHorseshoe', 'cloudInABottle', 'hermesBoots'][(rand() * 3) | 0];
+      const items = [[prime, 1], ['goldBar', 3 + ((rand() * 4) | 0)], ['fallenStar', 2 + ((rand() * 3) | 0)],
+        ['torch', 10 + ((rand() * 10) | 0)], ['lesserHealingPotion', 2 + ((rand() * 2) | 0)]];
+      world.skyLoot.push({ tx: chx, ty: chy, items });
+      if (world.chests) {
+        const slots = world.chests.ensure(chx, chy);
+        items.forEach(([id, count], k) => { slots[k] = { id, count }; });
+      }
+      world.skyIslands.push({ x: cx, y: topY, hw });
     }
   }
 

@@ -8,13 +8,13 @@ import { isDay } from '../render/background.js';
 
 // register boss stat blocks
 ENEMIES.kingSlime = { name: 'King Slime', ai: 'boss', hp: 2000, dmg: 40, def: 10, kbResist: 1, coins: 10000,
-  w: 96, h: 72, color: '#4a7ae8', drops: [['gel', 20, 40, 1.0]] };
+  w: 96, h: 72, color: '#4a7ae8', drops: [['gel', 20, 40, 1.0], ['lesserHealingPotion', 5, 15, 1.0], ['slimeStaff', 1, 1, 0.0333]] };   // research 05 §7.1: Lesser Healing Potion 5-15
 ENEMIES.eyeOfCthulhu = { name: 'Eye of Cthulhu', ai: 'boss', hp: 2800, dmg: 15, def: 12, kbResist: 1, coins: 30000,
-  w: 55, h: 55, color: '#c8404e', drops: [['demonite', 30, 90, 1.0], ['flamingArrow', 20, 50, 1.0]] };
+  w: 55, h: 55, color: '#c8404e', drops: [['demonite', 30, 90, 1.0], ['unholyArrow', 20, 50, 1.0]] };   // research 05 §7.2: Unholy Arrows 20-50
 ENEMIES.servant = { name: 'Servant of Cthulhu', ai: 'flyer', hp: 8, dmg: 12, def: 0, kbResist: 0, coins: 0,
   w: 16, h: 16, color: '#a83a48', drops: [] };
 ENEMIES.eaterHead = { name: 'Eater of Worlds', ai: 'worm', hp: 150, dmg: 22, def: 2, kbResist: 1, coins: 500,
-  w: 22, h: 22, color: '#6a5a8a', segments: 0, drops: [['demonite', 2, 5, 0.5], ['shadowScale', 1, 2, 0.5]] };
+  w: 22, h: 22, color: '#6a5a8a', segments: 0, drops: [['demonite', 2, 5, 0.5], ['shadowScale', 1, 2, 0.5], ['musket', 1, 1, 0.35]] };   // Musket = the orb-#1 reward in vanilla (no orbs here)
 ENEMIES.queenBee = { name: 'Queen Bee', ai: 'boss', hp: 3400, dmg: 30, def: 8, kbResist: 1, coins: 50000,
   w: 66, h: 44, color: '#d8a02a', element: 'water', drops: [['stinger', 6, 12, 1.0], ['gel', 5, 10, 1.0], ['abeemination', 1, 1, 0.1]] };
 ENEMIES.bee = { name: 'Bee', ai: 'bat', hp: 13, dmg: 13, def: 0, kbResist: 0, coins: 0,
@@ -88,7 +88,7 @@ export class EyeOfCthulhu extends Enemy {
     // despawn at dawn or on player death: fly away upward
     if (isDay(game.tick) || p.dead) {
       this.y -= 6;
-      if (this.y < -400) this.hp = -1;  // removed silently, no drops
+      if (this.y < -400) this.despawn = true;  // removed silently, no drops (flag, not an hp sentinel)
       return;
     }
     if (this.phase === 1 && this.hp <= this.def.hp / 2) {
@@ -111,7 +111,8 @@ export class EyeOfCthulhu extends Enemy {
       // servants in phase 1
       if (this.phase === 1 && ++this.servantTimer >= 140) {
         this.servantTimer = 0;
-        for (let i = 0; i < 3; i++) {
+        const have = game.enemies.reduce((n, e) => n + (e.type === 'servant' ? 1 : 0), 0);   // cap: they used to pile up forever (26+ alive)
+        for (let i = 0; i < 3 && have + i < 12; i++) {
           game.enemies.push(new Enemy('servant', this.cx + (Math.random() - 0.5) * 40, this.cy + 20));
         }
       }
@@ -205,7 +206,7 @@ export class QueenBee extends Enemy {
     this._tick = game.tick;
     this.px = this.x; this.py = this.y;
     const p = game.player;
-    if (p.dead) { this.y -= 4; if (this.y < -300) this.hp = -1; return; }
+    if (p.dead) { this.y -= 4; if (this.y < -300) this.despawn = true; return; }
     this.stateTimer++;
     if (this.state === 'hover') {
       const tx = p.x, ty = p.py - 9 * TILE;
@@ -227,7 +228,8 @@ export class QueenBee extends Enemy {
       if (this.stateTimer > 35) { this.dashes++; this.state = 'hover'; this.stateTimer = 0; }
     } else if (this.state === 'spawn') {
       if (this.stateTimer === 1) {
-        for (let i = 0; i < 4; i++) {
+        const have = game.enemies.reduce((n, e) => n + (e.type === 'bee' ? 1 : 0), 0);
+        for (let i = 0; i < 4 && have + i < 14; i++) {
           game.enemies.push(new Enemy('bee', this.cx + (Math.random() - 0.5) * 40, this.cy + 20));
         }
         game.audio?.play('swing', { volume: 0.5, rate: 1.4 });
@@ -273,7 +275,7 @@ export class WallOfFlesh extends Enemy {
     }
     // if it sweeps past the world edge, it escapes (fight lost)
     if (this.x < 16 || this.x > (game.world.w - 2) * 16) {
-      this.hp = -1;
+      this.despawn = true;
       game.announce?.('The Wall of Flesh escaped beyond the world…');
     }
   }
@@ -312,8 +314,9 @@ export class WallOfFlesh extends Enemy {
   }
 }
 
-// Eater of Worlds — v1 simplification: one long worm with a shared HP pool
-// (~40 segments × 150 HP ⇒ 6000; true splitting mechanic deferred, flagged deviation).
+// Eater of Worlds — one long worm (40 segments, 6000 HP pool). v4.1: it SPLITS when hurt (Combat.splitWorm: a piece at
+// <=75% of its own max splits in two, pool conserved, down to 8-segment minimum) and the boss dies when every piece is dead.
+// Remaining deviation vs vanilla: HP is per-piece pool, not per-segment (research 05 §7.3: 150 HP x 67 segments).
 export function spawnEaterOfWorlds(game, x, y) {
   const worm = new Enemy('eaterHead', x, y);
   worm.boss = true;

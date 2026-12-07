@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0a0a12">
 <title>Understone</title>
 <style>
-  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0a12; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a0a12; overscroll-behavior: none; touch-action: none; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; touch-action: none; }
   #hud { position: fixed; inset: 0; pointer-events: none; font-family: 'Segoe UI', system-ui, sans-serif; user-select: none; }
   #hud * { pointer-events: none; }
   #hud .interactive { pointer-events: auto; }
@@ -15,12 +16,16 @@
     background: #0a0a12; color: #cfd6e6; font-family: 'Segoe UI', system-ui, sans-serif; z-index: 100;
     transition: opacity .4s ease;
   }
-  #boot h1 { font-size: 42px; letter-spacing: 8px; margin: 0 0 24px; color: #e8d9a0; text-shadow: 0 0 24px rgba(232,217,160,.35); }
-  #boot .bar { width: 320px; height: 10px; background: #1c2030; border: 1px solid #3a415c; border-radius: 5px; overflow: hidden; }
+  #boot h1 { font-size: clamp(28px, 9vw, 42px); letter-spacing: clamp(3px, 2vw, 8px); text-align: center; margin: 0 0 24px; color: #e8d9a0; text-shadow: 0 0 24px rgba(232,217,160,.35); }
+  #boot .bar { width: min(320px, 80vw); height: 10px; background: #1c2030; border: 1px solid #3a415c; border-radius: 5px; overflow: hidden; }
   #boot .bar > div { height: 100%; width: 0%; background: linear-gradient(90deg, #7a5c2e, #e8d9a0); transition: width .15s ease; }
   #boot .msg { margin-top: 12px; font-size: 13px; opacity: .7; }
 </style>
 
+<style>
+/* phones: the shared fullscreen/mute/pause bar sat on top of hotbar slots 8-0 — park it beside the Menu button */
+html.ffg-touch #__ff_controls__, html.us-touch #__ff_controls__ { top: 8px !important; left: 104px !important; bottom: auto !important; right: auto !important; transform: scale(.82); transform-origin: top left; opacity: .8 !important; }
+</style>
 <style id="ffg-guard">/* no text/image highlighting inside the game */
 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
@@ -36,7 +41,18 @@ img{-webkit-user-drag:none}
   <div class="msg" id="boot-msg">Waking the world…</div>
 </div>
 <script type="module" src="js/main.js"></script>
-<script>window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true};</script>
-<script src="game_controls.js"></script>
+<script>
+// touch:false = the shared vendored overlay (game_controls.js "sidescroller" profile) stays OFF: Understone ships its own
+// touch controls (js/ui/touch.js) — the shared look-zone covered the hotbar/inventory and could not tap-to-mine.
+window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true, touch:false};
+// load-failure net: if the game never leaves the loading screen (blocked module, offline CDN, old browser) say so
+setTimeout(function(){
+  var b=document.getElementById('boot'); if(!b||window.__US__) return;
+  var m=document.getElementById('boot-msg');
+  if(m){ m.innerHTML='Still loading… if this stays here your browser may be blocking the game files. <a href="" style="color:#e8d9a0">Reload</a>'; m.style.opacity=1; m.style.textAlign='center'; m.style.padding='0 16px'; }
+},20000);
+window.addEventListener('error',function(e){ var m=document.getElementById('boot-msg'); if(m&&document.getElementById('boot')&&!window.__US__){ m.textContent='Load error: '+(e.message||'unknown')+' — try reloading.'; m.style.opacity=1; } });
+</script>
+<script src="game_controls.js?v=1789530264"></script>
 </body>
 </html>

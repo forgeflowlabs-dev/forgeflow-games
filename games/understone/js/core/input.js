@@ -64,7 +64,11 @@ export function initInput(canvas) {
     down.delete(e.code);
     released.add(e.code);
   });
-  window.addEventListener('blur', () => down.clear());
+  // losing focus (alt-tab, devtools, a browser dialog) must also release the MOUSE buttons — the mouseup
+  // happens outside the page so a held swing/drill would otherwise stay "pressed" until the next click
+  const releaseAll = () => { down.clear(); mouse.left = false; mouse.right = false; mouse.leftPressed = false; mouse.rightPressed = false; };
+  window.addEventListener('blur', releaseAll);
+  if (typeof document !== 'undefined') document.addEventListener?.('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   canvas.addEventListener('mousemove', (e) => {
     const r = canvas.getBoundingClientRect();

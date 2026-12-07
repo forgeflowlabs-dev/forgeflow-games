@@ -27,6 +27,7 @@ export class Lighting {
     this.lastTick = -1;
     this.tilesChanged = true;
     world.onTileChanged.push((tx) => { this.skyTopDirty(tx); this.tilesChanged = true; });
+    world.onResize?.push((wd) => { this.skyTop = new Int16Array(wd.w).fill(-1); this.tilesChanged = true; this.lastTick = -1; });
   }
 
   skyTopDirty(tx) { this.skyTop[tx] = -1; }
@@ -72,8 +73,16 @@ export class Lighting {
     this.rx = x0; this.ry = y0;
     const L = this.light, D = this.decay;
     const sun = sunlight(tick);
-    // warm sky tint at low sun ([T] approximation of the §7 bgColor ramps)
-    const skyR = sun, skyG = sun * (0.92 + 0.08 * sun), skyB = sun * (0.82 + 0.18 * sun);
+    // Sky light seeded into open air. [T] The raw sun value is 0.08 all night and a new world starts at
+    // tick 0 = the START of the dawn ramp (0.08 -> 1 over ~108 s), so the surface and every tree were
+    // near-black for the first two minutes and at every night. Remap to a moonlit floor of 0.22 that rises
+    // to full day, with a cool moon tint that fades as the sun comes up (warm tint kept for low sun).
+    const dayF = Math.max(0, (sun - 0.08) / 0.92);          // 0 night .. 1 full day
+    const sky = 0.22 + 0.78 * dayF;
+    const moon = 1 - Math.min(1, dayF * 3);                 // 1 deep night .. 0 once the sun is a third up
+    const skyR = sky * (1 - 0.32 * moon);
+    const skyG = sky * (0.92 + 0.08 * dayF) * (1 - 0.12 * moon);
+    const skyB = Math.min(1, sky * (0.82 + 0.18 * dayF) + 0.06 * moon);
 
     // ---- seed + decay classification ------------------------------------------
     for (let y = y0; y <= y1; y++) {
@@ -110,7 +119,11 @@ export class Lighting {
 
         // seed
         let r = 0, g = 0, b = 0;
-        if (y < this.skyTopAt(x) && world.walls[wi] === 0) { r = skyR; g = skyG; b = skyB; }
+        // open sky: unwalled air above the first solid block of the column, OR anywhere above the original
+        // ground line (world.surface[x]) — that second clause lights the open air UNDER a floating sky island /
+        // overhang instead of leaving a dark pool below it (Terraria seeds every unwalled air tile above
+        // worldSurface with sunlight regardless of what is overhead).
+        if (world.walls[wi] === 0 && (y < this.skyTopAt(x) || (!info.lightBlock && y < world.surface[x]))) { r = skyR; g = skyG; b = skyB; }
         // surface ambient floor: the near-surface band is never pure black, so a HOLE
         // reads as a distinct dark gap against lit terrain (you can't mistake it for dirt).
         // Fades to 0 by ~34 tiles below the surface so deep caves stay dark (torches matter).
@@ -188,7 +201,7 @@ export class Lighting {
         if (wy < world.h) {
           const wi = wy * world.w + wx;
           // open sky (no tile, no wall, above first solid): keep the drawn sky visible
-          if (world.tiles[wi] === T.air && world.walls[wi] === 0 && wy < this.skyTopAt(wx)) {
+          if (world.tiles[wi] === T.air && world.walls[wi] === 0 && (wy < this.skyTopAt(wx) || wy < world.surface[wx])) {
             data[o] = 255; data[o + 1] = 255; data[o + 2] = 255; data[o + 3] = 255;
             continue;
           }

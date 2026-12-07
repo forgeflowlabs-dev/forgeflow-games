@@ -7,6 +7,7 @@ import { RECIPES } from '../items/recipes.js';
 import { nearbyStations, craft } from '../items/crafting.js';
 import { TILES, T } from '../world/world.js';
 import { character, toolFallbackSprite } from '../core/assets.js';
+import { BUFFS } from '../items/buffs.js';
 
 const CSS = `
 #hud { color: #e8e8f0; font-family: 'Segoe UI', system-ui, sans-serif; }
@@ -22,34 +23,36 @@ const CSS = `
 #us-money .coin i { width: 12px; height: 12px; border-radius: 50%; display: inline-block;
   box-shadow: inset -1px -2px 2px rgba(0,0,0,.4), inset 1px 1px 1px rgba(255,255,255,.55), 0 1px 2px rgba(0,0,0,.5); }
 /* --- bottom-center hotbar --- */
-#us-hotbar { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; }
-#us-held-name { bottom: 68px; left: 50%; transform: translateX(-50%); font: 600 14px 'Segoe UI';
+#us-hotbar { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); display: flex; gap: var(--gap, 5px); }
+#us-held-name { bottom: calc(var(--slot, 54px) + 22px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); font: 600 14px 'Segoe UI';
   color: #e8e8f0; text-shadow: 0 1px 3px #000, 0 0 8px rgba(0,0,0,.7); min-height: 18px; text-align: center; }
 /* --- slots --- */
 .us-slot {
-  width: 54px; height: 54px; background: url('assets/ui/slot.png'); background-size: 100% 100%;
+  width: var(--slot, 54px); height: var(--slot, 54px); touch-action: none; flex: none; background: url('assets/ui/slot.png'); background-size: 100% 100%;
   image-rendering: pixelated; position: relative; display: flex; align-items: center; justify-content: center;
 }
 .us-slot.sel { background-image: url('assets/ui/slotSel.png'); box-shadow: 0 0 12px rgba(232,217,160,.7); transform: translateY(-3px); }
 .us-slot.drop-hi { outline: 2px solid #8fd0ff; outline-offset: -2px; }
-.us-slot .icon { width: 38px; height: 38px; display: flex; align-items: center; justify-content: center;
+.us-slot .icon { width: 70%; height: 70%; display: flex; align-items: center; justify-content: center;
   font-size: 10px; font-weight: 700; color: #101018; text-shadow: 0 0 2px rgba(255,255,255,.35); pointer-events: none; }
 .us-slot .icon img { width: 100%; height: 100%; image-rendering: pixelated; object-fit: contain; pointer-events: none; }
 .us-slot .icon.r-uncommon { filter: drop-shadow(0 0 3px rgba(109,232,109,.85)); }
 .us-slot .icon.r-rare { filter: drop-shadow(0 0 3px rgba(90,180,255,.9)); }
 .us-slot .icon.r-epic { filter: drop-shadow(0 0 4px rgba(185,104,255,.95)); }
 .us-slot .icon.r-legendary { filter: drop-shadow(0 0 5px rgba(255,180,60,1)); }
-.us-slot .cnt { position: absolute; bottom: 2px; right: 4px; font-size: 11px; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+.us-slot .cnt { position: absolute; bottom: 2px; right: 4px; font-size: clamp(9px, calc(var(--slot, 54px) * .21), 12px); color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
 .us-slot .key { position: absolute; top: 1px; left: 4px; font-size: 9px; color: #cdd5ef; text-shadow: 0 1px 1px #000; pointer-events: none; }
 .us-slot .eqlabel { font-size: 8px; color: #7480a0; text-transform: uppercase; letter-spacing: .5px; }
 /* --- inventory / chest / shop modal --- */
 #us-backdrop { position: fixed; inset: 0; background: rgba(4,6,12,0.6); display: none; z-index: 90; }
 #us-backdrop.open { display: block; }
 #hud #us-backdrop { pointer-events: auto; }
-#us-inv { z-index: 100; top: 50%; left: 50%; transform: translate(-50%, -50%); display: none;
+#us-inv { z-index: 100; touch-action: pan-y; overscroll-behavior: contain; top: 50%; left: 50%;
+  /* sit ABOVE the hotbar (never over it): at 768px tall the panel used to cover the hotbar so you could not drag items to/from it */
+  transform: translate(-50%, calc(-50% - (var(--slot, 54px) + 22px) / 2)); display: none;
   background: rgba(10,12,24,0.96) url('assets/ui/panel.png'); background-size: 100% 100%; background-blend-mode: multiply;
   image-rendering: pixelated; border: 2px solid #3a2f22; border-radius: 12px; padding: 16px;
-  max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: auto;
+  max-width: calc(100vw - 24px); max-height: calc(100vh - var(--slot, 54px) - 52px); overflow: auto;
   box-shadow: 0 12px 48px rgba(0,0,0,.6); }
 #us-inv.open { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }   /* inventory grid sits UNDER the top row */
 #us-inv-top { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }         /* equipment · recipe book · shop */
@@ -62,9 +65,9 @@ const CSS = `
 #hud .us-slot { pointer-events: auto; }   /* every slot clickable — incl. the bottom hotbar (was left as pointer-events:none, so items couldn't be dragged out of the toolbar) */
 #hud #us-cursor, #hud #us-tip { pointer-events: none !important; }
 #us-inv h3 { margin: 0 0 8px; font: 700 12px 'Segoe UI'; color: #d9b98a; letter-spacing: 1.5px; text-transform: uppercase; }
-#us-inv .grid { display: grid; grid-template-columns: repeat(10, 54px); gap: 5px; }
+#us-inv .grid { display: grid; grid-template-columns: repeat(10, var(--slot, 54px)); gap: var(--gap, 5px); }
 /* --- equipment paper-doll --- */
-#us-equip-wrap { width: 210px; }
+#us-equip-wrap { width: auto; min-width: 0; }
 .us-doll { display: flex; gap: 12px; }
 .us-doll .col { display: flex; flex-direction: column; gap: 5px; align-items: center; }
 .us-preview { width: 84px; height: 128px; background: rgba(0,0,0,0.35); border: 1px solid #3a415c; border-radius: 8px;
@@ -80,7 +83,7 @@ const CSS = `
 .us-cat { font: 10px 'Segoe UI'; padding: 3px 8px; border-radius: 10px; border: 1px solid #3a415c;
   background: rgba(30,36,56,0.6); cursor: pointer; color: #b8c0d8; }
 .us-cat.on { background: #d9b98a; color: #1a1a22; border-color: #d9b98a; }
-#us-craft { max-height: 340px; overflow-y: auto; }
+#us-craft { max-height: min(340px, 36vh); overflow-y: auto; touch-action: pan-y; }
 .us-recipe { display: flex; align-items: center; gap: 9px; padding: 5px 6px; border-radius: 7px; cursor: pointer; }
 .us-recipe:hover { background: rgba(70,80,120,0.45); }
 .us-recipe.no { opacity: 0.42; }
@@ -102,6 +105,50 @@ const CSS = `
   padding: 7px 10px; border-radius: 7px; font: 12px 'Segoe UI'; pointer-events: none; z-index: 210; max-width: 240px; }
 #us-tip .t-name { font-weight: 700; margin-bottom: 3px; }
 #us-tip .t-line { color: #b8c0d8; font-size: 11px; }
+/* --- v4.1: close / tools / trash --- */
+#us-close { position: sticky; top: -8px; align-self: flex-end; margin: -8px -8px -26px 0; z-index: 3; width: 34px; height: 34px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; background: rgba(40,20,20,.85); border: 1px solid #7a4a4a; color: #f0c0c0; font: 700 16px 'Segoe UI'; cursor: pointer; }
+.us-tools { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: middle; }
+.us-tool { font: 600 10px 'Segoe UI'; letter-spacing: .5px; padding: 4px 9px; border-radius: 10px; border: 1px solid #3a415c; background: rgba(30,36,56,.7); color: #cdd5ef; cursor: pointer; text-transform: none; }
+.us-tool:hover { border-color: #e8d9a0; color: #e8d9a0; }
+.us-slot.trash { background: rgba(60,20,24,.6); border: 1px dashed #8a4a52; }
+.us-slot.trash .eqlabel { color: #b88; }
+html.us-hud-open #us-minimap, html.us-hud-open #us-buffs { opacity: .35; }
+/* --- minimap / buffs / breath / boss bar --- */
+#us-minimap { top: 86px; right: 14px; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.6); cursor: pointer; image-rendering: pixelated; }
+#us-buffs { top: 44px; left: 12px; margin-top: 30px; display: flex; flex-wrap: wrap; gap: 5px; max-width: 46vw; }
+.us-buff { width: 34px; text-align: center; font: 600 9px 'Segoe UI'; color: #fff; text-shadow: 0 1px 2px #000; }
+.us-buff i { display: flex; width: 30px; height: 30px; margin: 0 auto 1px; border-radius: 7px; align-items: center; justify-content: center; font: 700 11px 'Segoe UI'; font-style: normal; color: #14141c; border: 1px solid rgba(255,255,255,.4); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.us-buff.bad i { border-color: #ff7a7a; }
+#us-breath { top: 82px; right: 14px; width: 150px; height: 9px; border-radius: 5px; background: rgba(0,0,0,.55); border: 1px solid #5a7fb0; overflow: hidden; display: none; }
+#us-breath > div { height: 100%; background: linear-gradient(90deg, #4aa8ff, #aee0ff); }
+#us-bossbar { top: 16px; left: 50%; transform: translateX(-50%); width: min(420px, 60vw); display: none; text-align: center; font: 700 12px 'Segoe UI'; color: #f4d0d0; text-shadow: 0 1px 3px #000; letter-spacing: 1px; }
+#us-bossbar .bar { height: 12px; margin-top: 3px; border-radius: 6px; background: rgba(0,0,0,.6); border: 1px solid #8a3a3a; overflow: hidden; }
+#us-bossbar .bar > div { height: 100%; background: linear-gradient(90deg, #b01c2e, #ff5a5a); transition: width .15s; }
+/* phones: keep the vitals compact so they never collide with the minimap / menu button */
+@media (max-width: 640px), (max-height: 520px) {
+  #us-hearts { max-width: 56vw; top: 6px; right: 8px; } .us-heart { width: 15px; height: 15px; } .us-heart svg { width: 15px; height: 15px; }
+  #us-mana { top: 28px; right: 8px; } #us-money { top: 46px; right: 8px; font-size: 11px; }
+  #us-minimap { top: 66px; right: 8px; } #us-breath { top: 62px; right: 8px; width: 110px; }
+  #us-inv { padding: 10px; border-radius: 8px; } #us-inv-top, #us-inv-bottom { gap: 10px; }
+  #us-craft-wrap { flex-basis: 100%; min-width: 0; }
+  #us-cats .us-cat { padding: 6px 10px; font-size: 11px; } .us-recipe { padding: 8px 6px; }
+}
+#us-tabs { display: none; gap: 6px; margin: 0 40px 0 0; }
+.us-tab { flex: 1; text-align: center; padding: 9px 4px; border-radius: 8px; border: 1px solid #3a415c; background: rgba(30,36,56,.7); color: #b8c0d8; font: 700 12px 'Segoe UI'; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.us-tab.on { background: #d9b98a; color: #1a1a22; border-color: #d9b98a; }
+@media (max-width: 640px), (max-height: 520px) {
+  #us-inv[data-mode="inventory"] #us-tabs { display: flex; }
+  #us-inv[data-mode="inventory"][data-tab="items"] #us-equip-wrap, #us-inv[data-mode="inventory"][data-tab="items"] #us-craft-wrap { display: none !important; }
+  #us-inv[data-mode="inventory"][data-tab="equip"] #us-craft-wrap { display: none !important; }
+  #us-inv[data-mode="inventory"][data-tab="craft"] #us-equip-wrap, #us-inv[data-mode="inventory"][data-tab="craft"] #us-inv-bottom { display: none !important; }
+  #us-inv-top { gap: 8px; }
+  .us-doll { gap: 6px; } .us-preview { width: 70px; height: 108px; }
+}
+html.us-hud-open #us-hotbar { z-index: 101; }
+html.us-hud-open #us-held-name { display: none; }
+html.us-hud-open #us-gear, html.us-hud-open #__ff_controls__ { display: none !important; }
+@media (pointer: coarse) { .us-tool { padding: 8px 12px; font-size: 11px; } .us-cat { padding: 7px 11px !important; } }
 `;
 
 const ICON_COLORS = {
@@ -138,7 +185,7 @@ function tileIconUrl(tileName) {
 }
 
 function rarityClass(def) {
-  const v = def.value ?? 0;
+  const v = def?.value ?? 0;
   return v >= 20000 ? 'r-legendary' : v >= 12000 ? 'r-epic' : v >= 5000 ? 'r-rare' : v >= 1500 ? 'r-uncommon' : '';
 }
 
@@ -157,6 +204,7 @@ function toolFallbackUrl(id, def) {
 
 function iconInner(id) {
   const def = ITEMS[id];
+  if (!def) return `<div class="icon" style="background:#5a2a3a;border-radius:4px">?</div>`;   // unknown id (older/newer save): never throw inside the HUD
   const rc = rarityClass(def);
   if (def.type === 'block' && def.placeTile && T[def.placeTile] != null && TILES[T[def.placeTile]].frameStyle === 'blob') {
     const url = tileIconUrl(def.placeTile);
@@ -176,6 +224,7 @@ function iconFor(id) { return iconInner(id); }
 // icon as a bare <img>/<div> src for the cursor element
 function iconImgHTML(id) {
   const def = ITEMS[id];
+  if (!def) return '';
   if (def.type === 'block' && def.placeTile && T[def.placeTile] != null) {
     const url = tileIconUrl(def.placeTile);
     if (url) return `<img src="${url}">`;
@@ -209,12 +258,17 @@ export class HUD {
     document.head.appendChild(style);
     hud.innerHTML = `
       <div id="us-hearts" class="us-panel"></div>
+      <div id="us-breath" class="us-panel"><div></div></div>
+      <div id="us-buffs" class="us-panel"></div>
+      <div id="us-bossbar" class="us-panel"><span id="us-boss-name"></span><div class="bar"><div id="us-boss-fill" style="width:100%"></div></div></div>
       <div id="us-mana" class="us-panel"></div>
       <div id="us-money" class="us-panel"></div>
       <div id="us-held-name" class="us-panel"></div>
       <div id="us-hotbar" class="us-panel"></div>
       <div id="us-backdrop"></div>
       <div id="us-inv" class="us-panel">
+        <div id="us-close" title="Close (Esc)">✕</div>
+        <div id="us-tabs"><div class="us-tab on" data-t="items">Items</div><div class="us-tab" data-t="equip">Equip</div><div class="us-tab" data-t="craft">Craft</div></div>
         <div id="us-inv-top">
           <div id="us-equip-wrap">
             <h3>Equipment</h3>
@@ -236,10 +290,11 @@ export class HUD {
         </div>
         <div id="us-inv-bottom">
           <div>
-            <h3>Inventory</h3>
+            <h3>Inventory<span class="us-tools"><span class="us-tool" id="us-sort">Sort</span><span class="us-tool" id="us-qs" style="display:none">Quick stack</span><span class="us-tool" id="us-lootall" style="display:none">Loot all</span></span></h3>
             <div class="grid" id="us-main"></div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:8px" id="us-trashrow"></div>
           </div>
-          <div id="us-chest-wrap"><h3>Chest</h3><div class="grid" id="us-chest" style="grid-template-columns:repeat(10,54px)"></div></div>
+          <div id="us-chest-wrap"><h3>Chest</h3><div class="grid" id="us-chest" style="grid-template-columns:repeat(10,var(--slot,54px))"></div></div>
         </div>
       </div>
       <div id="us-cursor"></div>
@@ -262,6 +317,7 @@ export class HUD {
     };
     this.buildSlots();
     this.buildCategories();
+    this.initExtras(hud);
     this.els.search.addEventListener('input', (e) => { this.search = e.target.value.toLowerCase(); this.lastCraftKey = ''; this.refreshCrafting(); });
     inventory.onChange.push(() => this.refreshSlots());
     document.addEventListener('us-icons-changed', () => { this.refreshSlots(); this.lastCraftKey = ''; });
@@ -277,6 +333,8 @@ export class HUD {
   // inventory). Chest/shop are NOT mixed with the equipment/crafting panel (industry standard).
   setMode(mode) {
     this.mode = mode;
+    this.els.inv.dataset.mode = mode;
+    if (!this.els.inv.dataset.tab) this.els.inv.dataset.tab = 'items';
     const show = (el, on) => { if (el) el.style.display = on ? 'block' : 'none'; };   // 'block' not '' (which reverts chest/shop to stylesheet display:none)
     show(this.els.equipWrap, mode === 'inventory');
     show(this.els.craftWrap, mode === 'inventory');
@@ -288,6 +346,7 @@ export class HUD {
     this.open = open;
     this.game.audio?.play(open ? 'uiOpen' : 'uiClose', { volume: 0.5 });
     this.els.inv.classList.toggle('open', open);
+    document.documentElement.classList.toggle('us-hud-open', open);
     this.els.backdrop?.classList.toggle('open', open);
     if (open) {
       this.setMode(mode);
@@ -301,6 +360,7 @@ export class HUD {
   }
 
   returnCursorStack() {
+    this.pickOrigin = null;
     if (!this.cursorStack) return;
     const left = this.inv.add(this.cursorStack.id, this.cursorStack.count);
     if (left > 0) this.game.drops.spawn(this.cursorStack.id, left, this.player.x, this.player.y);
@@ -369,7 +429,7 @@ export class HUD {
     if (kind.hand === 'mainhand') return this.inv.held();
     if (kind.hand != null) return this.inv.hands[kind.hand];
     if (kind.chest != null) return this.openChestSlots?.[kind.chest];
-    return null;
+    return null;      // (trash slot is always empty)
   }
   setSlot(kind, val) {
     if (kind.hotbar != null) this.inv.slots[kind.hotbar] = val;
@@ -408,18 +468,25 @@ export class HUD {
     if (this.cursorStack) {
       // placing the held stack into this slot
       this.placeCursorInto(kind);
+      this.dragging = false; this.pickOrigin = null;   // a click-place is complete on press: the release must not place/swap again
     } else if (stack) {
       // pick up → start drag
       if (!this.accepts({}, stack)) return;
       this.cursorStack = stack; this.setSlot(kind, null);
-      this.dragging = true;
+      this.dragging = true; this.pickOrigin = kind; this.pickMoved = false; this._pickXY = [e.clientX, e.clientY];
       this.updateCursorEl(e.clientX, e.clientY);
+      if (e.pointerType === 'touch') this.touchTip(kind, stack, e.clientX, e.clientY);
     }
     this.inv.changed();
   }
 
   placeCursorInto(kind) {
     const cur = this.cursorStack;
+    if (kind.trash) {      // trash slot: destroys the stack (Terraria's trash can)
+      this.cursorStack = null; this.dragging = false; this.pickOrigin = null; this.els.cursor.style.display = 'none';
+      this.game.audio?.play('uiClose', { volume: 0.5, rate: 0.7 });
+      return;
+    }
     if (!this.accepts(kind, cur)) return;   // wrong equip slot: reject silently
     const target = this.getSlot(kind);
     if (!target) {
@@ -453,7 +520,7 @@ export class HUD {
       this.cursorStack = { id: stack.id, count: half };
       stack.count -= half;
       if (stack.count <= 0) this.setSlot(kind, null);
-      this.dragging = true;
+      this.dragging = false;     // right-click pick-up is "sticky": the release must not put it straight back
     }
     this.inv.changed();
   }
@@ -498,6 +565,7 @@ export class HUD {
 
   onPointerMove(e) {
     if (this.cursorStack) this.updateCursorEl(e.clientX, e.clientY);
+    if (this.pickOrigin && this._pickXY && Math.hypot(e.clientX - this._pickXY[0], e.clientY - this._pickXY[1]) > 10) this.pickMoved = true;
     if (this.els.tip.style.display === 'block') { this.els.tip.style.left = `${e.clientX + 16}px`; this.els.tip.style.top = `${e.clientY + 12}px`; }
     // drop-highlight
     if (this.dragging) {
@@ -514,6 +582,15 @@ export class HUD {
     const under = el?.closest('.us-slot');
     if (under) {
       const kind = JSON.parse(under.dataset.kind);
+      // CLICK-to-pick (release on the slot you grabbed from, without dragging): keep the stack on the cursor so the
+      // next tap/click places it — drag-and-drop still works, and phones (where there is no real drag) get Terraria's
+      // pick-up / put-down flow instead of an item that snaps straight back.
+      if (this.pickOrigin && JSON.stringify(this.pickOrigin) === under.dataset.kind && !this.pickMoved) {
+        this.dragging = false; this.pickOrigin = null;
+        this.setSlot(kind, null);   // the slot was emptied on pick-up; leave it empty while the cursor holds the stack
+        this.inv.changed();
+        return;
+      }
       this.placeCursorInto(kind);
       this.inv.changed();
     } else if (el?.closest('#game')) {
@@ -565,8 +642,8 @@ export class HUD {
       const g = Math.floor(price / 10000), s = Math.floor((price % 10000) / 100), c = price % 100;
       const p = [g && `${g}g`, s && `${s}s`, c && `${c}c`].filter(Boolean).join(' ');
       el.innerHTML = `<div class="rc-icon">${iconFor(id)}</div><div><div class="rc-name">${ITEMS[id].name}</div><div class="rc-ing">${p}</div></div>`;
-      el.addEventListener('mousedown', () => {
-        if (this.inv.money < price) { this.game.audio?.play('uiClick', { volume: 0.3, rate: 0.7 }); return; }
+      el.addEventListener('click', () => {
+        if (this.inv.money < price || !this.inv.canFit(id, 1)) { this.game.audio?.play('uiClick', { volume: 0.3, rate: 0.7 }); return; }
         this.inv.money -= price; this.inv.add(id, 1); this.game.audio?.play('coins', { volume: 0.6 });
       });
       list.appendChild(el);
@@ -680,7 +757,7 @@ export class HUD {
       }).join(', ');
       const stationTag = r.station && !stationOk ? ` <span class="miss">(needs ${r.station})</span>` : '';
       el.innerHTML = `<div class="rc-icon">${iconFor(r.out)}</div><div><div class="rc-name">${ITEMS[r.out].name}${r.n > 1 ? ` ×${r.n}` : ''}</div><div class="rc-ing">${ing}${stationTag}</div></div>`;
-      if (canCraft) el.addEventListener('mousedown', () => {
+      if (canCraft) el.addEventListener('click', () => {
         const res = craft(this.inv, r);
         if (res && res.leftover) this.game.drops.spawn(r.out, res.leftover, this.player.x, this.player.y);
         this.game.audio?.play('craft', { volume: 0.6 });
@@ -691,10 +768,11 @@ export class HUD {
   }
 
   // ---- tooltip -----------------------------------------------------------------
-  showTip(kind) {
-    const s = this.getSlot(kind);
+  showTip(kind, explicit = null) {
+    const s = explicit ?? this.getSlot(kind);
     if (!s) return this.hideTip();
     const def = ITEMS[s.id];
+    if (!def) return this.hideTip();
     const rc = rarityClass(def);
     const rcColor = { 'r-uncommon': '#6de86d', 'r-rare': '#5ab4ff', 'r-epic': '#b968ff', 'r-legendary': '#ffb43c' }[rc] ?? '#e8e8f0';
     const lines = [];
@@ -722,6 +800,106 @@ export class HUD {
   }
   hideTip() { this.els.tip.style.display = 'none'; }
 
+
+  // ---- v4.1 extras: responsive slots, tools, trash, buffs, breath, boss bar -----------------------
+  initExtras(hud) {
+    const E = this.els;
+    E.breath = hud.querySelector('#us-breath'); E.breathFill = E.breath.firstElementChild;
+    E.buffs = hud.querySelector('#us-buffs'); E.boss = hud.querySelector('#us-bossbar');
+    E.bossName = hud.querySelector('#us-boss-name'); E.bossFill = hud.querySelector('#us-boss-fill');
+    // trash slot
+    const tr = this.makeSlot({ trash: true });
+    tr.classList.add('trash'); tr.title = 'Trash — drop an item here to destroy it';
+    tr.innerHTML = '<span class="icon" style="background:transparent;font-size:16px">🗑</span>';
+    hud.querySelector('#us-trashrow').append(tr, Object.assign(document.createElement('span'), { textContent: 'Trash', style: 'font:10px Segoe UI;color:#8a93b0' }));
+    hud.querySelector('#us-close').addEventListener('click', () => this.toggle(false));
+    this.els.inv.dataset.tab = 'items';
+    for (const t of hud.querySelectorAll('.us-tab')) t.addEventListener('click', () => {
+      this.els.inv.dataset.tab = t.dataset.t;
+      hud.querySelectorAll('.us-tab').forEach((x) => x.classList.toggle('on', x === t));
+      if (t.dataset.t === 'craft') { this.lastCraftKey = ''; this.refreshCrafting(); }
+      if (t.dataset.t === 'equip') this.drawDoll();
+    });
+    hud.querySelector('#us-sort').addEventListener('click', () => { this.inv.sortMain(); this.game.audio?.play('uiClick', { volume: 0.4 }); });
+    hud.querySelector('#us-qs').addEventListener('click', () => {
+      if (!this.openChestSlots) return;
+      const n = this.inv.quickStackInto(this.openChestSlots);
+      this.game.audio?.play(n ? 'coins' : 'uiClick', { volume: 0.4 });
+      this.inv.changed();
+    });
+    hud.querySelector('#us-lootall').addEventListener('click', () => {
+      if (!this.openChestSlots) return;
+      for (let i = 0; i < this.openChestSlots.length; i++) {
+        const s = this.openChestSlots[i]; if (!s) continue;
+        const left = this.inv.add(s.id, s.count);
+        this.openChestSlots[i] = left > 0 ? { ...s, count: left } : null;
+      }
+      this.game.audio?.play('pickup', { volume: 0.5 }); this.inv.changed();
+    });
+    // tapping the dimmed backdrop closes the panel (or, holding a stack, drops it into the world)
+    E.backdrop.addEventListener('pointerdown', (e) => {
+      if (this.cursorStack) { this.game.drops.spawn(this.cursorStack.id, this.cursorStack.count, this.player.x, this.player.y); this.cursorStack = null; this.dragging = false; this.els.cursor.style.display = 'none'; this.inv.changed(); }
+      else if (e.pointerType === 'touch') this.toggle(false);
+    });
+    this.uiScale = 1;
+    this.applySlotSize();
+    window.addEventListener('resize', () => this.applySlotSize());
+  }
+
+  setUiScale(v) { this.uiScale = Math.max(0.6, Math.min(1.6, v || 1)); this.applySlotSize(); }
+  applySlotSize() {
+    const vw = window.innerWidth;
+    // never wider than the screen: 10 slots + gaps + panel padding must fit
+    const gap = vw < 640 ? 3 : 5;
+    const fit = (vw - 24 - 20 - gap * 9) / 10;      // panel border+padding, then 9 gaps
+    const px = Math.floor(Math.max(26, Math.min(54 * this.uiScale, fit, 84)));
+    document.documentElement.style.setProperty('--slot', px + 'px');
+    document.documentElement.style.setProperty('--gap', gap + 'px');
+  }
+
+  touchTip(kind, stack, x, y) {
+    this.showTip(kind, stack);
+    const t = this.els.tip;
+    t.style.left = Math.max(6, Math.min(innerWidth - 250, x - 60)) + 'px';
+    t.style.top = Math.max(6, y - 90) + 'px';
+    clearTimeout(this._tipT); this._tipT = setTimeout(() => this.hideTip(), 2200);
+  }
+
+  tickExtras() {
+    const g = this.game, p = this.player, E = this.els;
+    // chest-only tool buttons
+    if (this.open && this._toolMode !== (this.openChestSlots ? 'c' : 'n')) {
+      this._toolMode = this.openChestSlots ? 'c' : 'n';
+      document.getElementById('us-qs').style.display = this.openChestSlots ? 'inline-block' : 'none';
+      document.getElementById('us-lootall').style.display = this.openChestSlots ? 'inline-block' : 'none';
+    }
+    // breath bar (only while it is not full)
+    const maxB = 200;
+    const showB = p.breath != null && p.breath < maxB - 1;
+    if (showB !== this._bShown) { this._bShown = showB; E.breath.style.display = showB ? 'block' : 'none'; }
+    if (showB) E.breathFill.style.width = Math.max(0, p.breath / maxB * 100) + '%';
+    // buffs / debuffs (refresh ~4x a second)
+    if (g.tick % 15 === 0) {
+      const items = [];
+      for (const [id, left] of Object.entries(this.inv.buffs ?? {})) {
+        const b = BUFFS[id]; if (!b || !(left > 0)) continue;
+        items.push({ name: b.name, color: b.color, t: left, ab: b.name.slice(0, 2) });
+      }
+      if (p.poisonTicks > 0) items.push({ name: 'Poisoned', color: '#7ad04a', t: p.poisonTicks, ab: 'Po', bad: true });
+      if (p.potionCd > 0) items.push({ name: 'Potion Sickness', color: '#b07ad0', t: p.potionCd, ab: 'Ps', bad: true });
+      const mm = (t) => { const s = Math.ceil(t / 60); return s >= 60 ? Math.floor(s / 60) + 'm' : s + 's'; };
+      const html = items.map((b) => `<div class="us-buff ${b.bad ? 'bad' : ''}" title="${b.name}"><i style="background:${b.color}">${b.ab}</i>${mm(b.t)}</div>`).join('');
+      if (html !== this._buffHtml) { E.buffs.innerHTML = html; this._buffHtml = html; }
+    }
+    // boss health bar
+    const boss = g.enemies?.find((e) => e.boss && e.hp > 0);
+    if (boss) {
+      if (E.boss.style.display !== 'block') E.boss.style.display = 'block';
+      E.bossName.textContent = boss.def?.name ?? 'Boss';
+      E.bossFill.style.width = Math.max(0, Math.min(100, boss.hp / (boss.def?.hp || boss.hp) * 100)) + '%';
+    } else if (E.boss.style.display !== 'none') E.boss.style.display = 'none';
+  }
+
   // ---- vitals tick -------------------------------------------------------------
   heartSvg(frac, i) {
     const gid = `us-hg-${i}`;
@@ -745,5 +923,6 @@ export class HUD {
     }
     if (this._lastMana !== mhtml) { this.els.mana.innerHTML = mhtml; this._lastMana = mhtml; }
     if (this.open) this.refreshCrafting();
+    this.tickExtras();
   }
 }

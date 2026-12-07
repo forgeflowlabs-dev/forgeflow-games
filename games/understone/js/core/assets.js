@@ -387,6 +387,7 @@ export function makeTileDrawer(world, assets) {
 // ---------------------------------------------------------------------------
 const charCache = new Map();  // name → {base, anims:{name:[Image]}} | 'loading' | 'missing'
 export function character(name) {
+  if (!name) return null;       // callers with an unset sprite name used to fetch assets/entities/undefined/meta.json (404 every frame-0)
   const c = charCache.get(name);
   if (c === 'loading' || c === 'missing') return null;
   if (c) return c;

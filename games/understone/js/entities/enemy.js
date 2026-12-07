@@ -40,11 +40,11 @@ const CHAR_NAME = { goblinScout: 'goblin', undeadViking: 'skeleton', bloodZombie
 // registry ---------------------------------------------------------------------
 export const ENEMIES = {
   greenSlime: { name: 'Green Slime', ai: 'slime', hp: 14, dmg: 6, def: 0, kbResist: -0.2, coins: 3,
-    w: 24, h: 18, color: '#7ddc7d', drops: [['gel', 1, 2, 1.0]] },
+    w: 24, h: 18, color: '#7ddc7d', drops: [['gel', 1, 2, 1.0], ['slimeStaff', 1, 1, 0.0001]] },
   blueSlime: { name: 'Blue Slime', ai: 'slime', hp: 25, dmg: 7, def: 2, kbResist: 0, coins: 25,
-    w: 24, h: 18, color: '#6da8e8', drops: [['gel', 1, 2, 1.0]] },
+    w: 24, h: 18, color: '#6da8e8', drops: [['gel', 1, 2, 1.0], ['slimeStaff', 1, 1, 0.0001]] },
   zombie: { name: 'Zombie', ai: 'fighter', hp: 45, dmg: 14, def: 6, kbResist: 0.5, coins: 60,
-    w: 18, h: 40, color: '#6a8a5a', drops: [] },
+    w: 18, h: 40, color: '#6a8a5a', drops: [['shackle', 1, 1, 0.02]] },   // research 05 §4: Shackle 2%
   demonEye: { name: 'Demon Eye', ai: 'flyer', hp: 60, dmg: 18, def: 2, kbResist: 0.2, coins: 75,
     dodge: 0.08, w: 20, h: 20, color: '#c05a5a', drops: [['lens', 1, 1, 0.33]] },
   skeleton: { name: 'Skeleton', ai: 'fighter', hp: 60, dmg: 20, def: 8, kbResist: 0.5, coins: 100,
@@ -74,7 +74,7 @@ export const ENEMIES = {
   undeadViking: { name: 'Undead Viking', ai: 'fighter', hp: 100, dmg: 26, def: 12, kbResist: 0.6, coins: 400,
     element: 'ice', w: 20, h: 40, color: '#8aa0b8', drops: [] },
   harpy: { name: 'Harpy', ai: 'flyer', hp: 100, dmg: 25, def: 8, kbResist: 0.4, coins: 300,
-    dodge: 0.10, w: 24, h: 30, color: '#d8c8e8', drops: [] },
+    dodge: 0.10, w: 24, h: 30, color: '#d8c8e8', drops: [['luckyHorseshoe', 1, 1, 0.03]] },   // sky-island item: harpies guard the heights (rate tuned)
   crab: { name: 'Crab', ai: 'fighter', hp: 50, dmg: 20, def: 6, kbResist: 0.6, coins: 130,
     element: 'water', speed: 0.8, w: 26, h: 18, color: '#e08a6a', drops: [] },
   piranha: { name: 'Piranha', ai: 'swim', hp: 30, dmg: 25, def: 2, kbResist: 0.2, coins: 150,
@@ -110,7 +110,7 @@ export const ENEMIES = {
   blackSlime: { name: 'Black Slime', ai: 'slime', hp: 45, dmg: 15, def: 4, kbResist: 0, coins: 70,
     element: 'shadow', w: 24, h: 18, color: '#3a3a44', drops: [['gel', 1, 2, 1.0]] },
   pinky: { name: 'Pinky', ai: 'slime', hp: 150, dmg: 5, def: 5, kbResist: -0.4, coins: 5000,
-    dodge: 0.10, w: 12, h: 9, color: '#f0a0c8', drops: [['gel', 1, 1, 1.0]] },
+    dodge: 0.10, w: 12, h: 9, color: '#f0a0c8', drops: [['gel', 1, 1, 1.0], ['slimeStaff', 1, 1, 0.01]] },
   giantBat: { name: 'Giant Bat', ai: 'bat', hp: 90, dmg: 30, def: 10, kbResist: 0.35, coins: 400,
     dodge: 0.10, w: 26, h: 20, color: '#6a5a88', drops: [] },
   wanderingEye: { name: 'Wandering Eye', ai: 'flyer', hp: 110, dmg: 23, def: 6, kbResist: 0.3, coins: 350,
@@ -179,8 +179,9 @@ export class Enemy {
     this.justDodged = false;
     const variance = 0.85 + Math.random() * 0.3;
     const eMult = elementMult(element, this.def.element);
-    let dmg = Math.max(1, Math.floor(rawDmg * variance * eMult - Math.ceil(this.def.def / 2)));
-    if (crit) dmg *= ROLLS.critMult;
+    // vanilla order (research 05 §2.1 / StrikeNPC): variance + crit multiply the ATTACK first, THEN defense x 0.5 is
+    // subtracted (min 1). The old code subtracted defense first and doubled after (and rounded odd defense up).
+    let dmg = Math.max(1, Math.floor(rawDmg * variance * eMult * (crit ? ROLLS.critMult : 1) - this.def.def * 0.5));
     this.hp -= dmg;
     if (this.def.ai === 'caster' && !this.def.stationary) this.hpDropped = true;   // casters blink away when hurt
     this.aggro = true; this.aggroTimer = 300;   // getting hit makes a wandering enemy chase
