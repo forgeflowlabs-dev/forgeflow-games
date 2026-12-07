@@ -494,6 +494,7 @@ export class View {
     const P = sim.player, cam = this.cam, A = this.aspect;
     let visH = 640; if (A < 1.15) visH = Math.max(640, 540 / A);      // keep a playable width on portrait phones
     if (A < 0.7) visH = Math.max(visH, 620 / A);
+    visH *= Math.min(2.2, Math.max(0.85, (this.settings && this.settings.zoom) || 1));
     visH *= 1 - this.punch; this.punch *= Math.exp(-4 * dt);
     if (sim.boss && !sim.boss.dead && sim.boss.warp <= 0) visH *= 1.12;
     cam.vis += (visH - cam.vis) * Math.min(1, 3 * dt);

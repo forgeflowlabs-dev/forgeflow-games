@@ -139,6 +139,7 @@ export const DEFAULT_SETTINGS = {
   quality: "auto",          // auto | high | medium | low
   bloom: true, aberration: true, scanlines: true, vignette: true,
   shake: 1,                 // 0..1
+  zoom: 1,                  // camera zoom-out multiplier 0.85..2.2 (wheel, [ ] keys, pinch, or Settings)
   reduceMotion: false, flashSafe: false,
   colorblind: "off",        // off | deut | trit | hc
   aimAssist: -1,            // -1 = automatic (on for touch / gamepad), else 0..1

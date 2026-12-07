@@ -24,7 +24,7 @@ export function bossCycleFor(wave, mode) {
 
 export function waveBudget(wave, diffId) {
   const d = DIFFICULTY[diffId] || DIFFICULTY.normal;
-  return (8 + wave * 3.6 + Math.pow(wave, 1.3)) * d.budget;
+  return (8 + wave * 3.6 + Math.pow(wave, 1.3)) * d.budget * 1.4;   // +40%: owner asked for more enemies per wave
 }
 
 /** Pure plan. Same (seed, wave, mode, difficulty, mutator) -> identical plan. */

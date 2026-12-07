@@ -53,6 +53,15 @@ g.setSetting = (k, v) => {
   if (k === "reduceMotion" || k === "flashSafe") g.view.applySettings(g.settings);
 };
 
+// camera zoom: mouse wheel, [ ] / - = keys, two-finger pinch
+const zoomBy = (f) => g.setSetting("zoom", Math.round(Math.min(2.2, Math.max(0.85, (g.settings.zoom || 1) * f)) * 100) / 100);
+container.addEventListener("wheel", (e) => { if (e.target.closest && e.target.closest(".panel,.menu,.set,[data-sl]")) return; e.preventDefault(); zoomBy(e.deltaY > 0 ? 1.08 : 1 / 1.08); }, { passive: false });
+window.addEventListener("keydown", (e) => { if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return; if (e.key === "[" || e.key === "-") zoomBy(1.1); else if (e.key === "]" || e.key === "=" || e.key === "+") zoomBy(1 / 1.1); });
+{ const pts = new Map(); let d0 = 0;
+  container.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch") pts.set(e.pointerId, e); });
+  container.addEventListener("pointermove", (e) => { if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, e); if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (d0) zoomBy(d0 / d); d0 = d; } });
+  const up = (e) => { pts.delete(e.pointerId); d0 = 0; }; container.addEventListener("pointerup", up); container.addEventListener("pointercancel", up); }
+
 // ------------------------------------------------------------------ attract mode (the title screen is a live demo)
 function newAttract() {
   g.attract = new Sim({ seed: (Math.random() * 4e9) >>> 0, god: true, startWave: 2 + Math.floor(Math.random() * 12), ship: g.save.unlocked.ships[Math.floor(Math.random() * g.save.unlocked.ships.length)] });

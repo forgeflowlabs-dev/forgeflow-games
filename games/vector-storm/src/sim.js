@@ -544,9 +544,23 @@ export class Sim {
     if (P.thrust > 0.15) this.emit({ k: "thrust", x: P.x, y: P.y, vx: P.vx, vy: P.vy, a: P.aim, t: P.thrust });
   }
 
+  // Homing Rounds: only bullets that are already roughly pointing at an enemy bend toward it
+  // (forward cone + short range), so it assists aim instead of replacing it.
+  homingTarget(b) {
+    const L = b.homing, range = 260 + 55 * L, cone = 0.75 + 0.2 * L, cur = Math.atan2(b.vy, b.vx);
+    let best = null, bd = range * range;
+    for (const e of this.enemies) {
+      if (e.dead || e.warp > 0) continue;
+      const dx = e.x - b.x, dy = e.y - b.y, d2 = dx * dx + dy * dy;
+      if (d2 >= bd || Math.abs(angDiff(cur, Math.atan2(dy, dx))) > cone) continue;
+      bd = d2; best = e;
+    }
+    return best;
+  }
+
   mkBullet(x, y, a, spd, dmg, size, o = {}) {
     const st = this.stats;
-    return { x, y, px: x, py: y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, r: 5 * st.bsize * size, dmg, life: 1.25, pierce: o.pierce != null ? o.pierce : st.pierce, homing: st.homing, ric: st.ricochet, hit: [], tg: null, tgT: 0, chain: o.chain !== false };
+    return { x, y, px: x, py: y, vx: Math.cos(a) * spd, vy: Math.sin(a) * spd, a, r: 5 * st.bsize * size, dmg: st.homing ? dmg * (1 - 0.08 * st.homing) : dmg, life: 1.25, pierce: o.pierce != null ? o.pierce : st.pierce, homing: st.homing, ric: st.ricochet, hit: [], tg: null, tgT: 0, chain: o.chain !== false };
   }
   shoot() {
     const P = this.player, st = this.stats;
@@ -589,8 +603,8 @@ export class Sim {
       b.px = b.x; b.py = b.y;
       if (b.homing) {
         b.tgT -= dt;
-        if (!b.tg || b.tg.dead || b.tgT <= 0) { b.tg = this.nearestEnemy(b.x, b.y, 520 + b.homing * 80); b.tgT = 0.15; }
-        if (b.tg) { const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx), want = Math.atan2(b.tg.y - b.y, b.tg.x - b.x), na = cur + clamp(angDiff(cur, want), -dt * (2.2 + 1.8 * b.homing), dt * (2.2 + 1.8 * b.homing)); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
+        if (!b.tg || b.tg.dead || b.tgT <= 0) { b.tg = this.homingTarget(b); b.tgT = 0.2; }
+        if (b.tg) { const sp = Math.hypot(b.vx, b.vy), cur = Math.atan2(b.vy, b.vx), want = Math.atan2(b.tg.y - b.y, b.tg.x - b.x), na = cur + clamp(angDiff(cur, want), -dt * (1.3 + 0.7 * b.homing), dt * (1.3 + 0.7 * b.homing)); b.vx = Math.cos(na) * sp; b.vy = Math.sin(na) * sp; }
       }
       b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt;
       if (b.x < 0 || b.x > this.W) { if (b.ric > 0) { b.ric--; b.vx = -b.vx; b.x = clamp(b.x, 1, this.W - 1); b.hit.length = 0; this.emit({ k: "spark", x: b.x, y: b.y, col: "player", n: 2 }); } else { b.life = 0; this.emit({ k: "wallhit", x: b.x, y: b.y }); } }
