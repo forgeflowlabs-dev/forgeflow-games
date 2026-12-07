@@ -16,9 +16,11 @@
     />
     <link rel="stylesheet" href="./styles/main.css" />
     <script>
-      window.GAME_CONFIG = window.GAME_CONFIG || { hide_bug_button: true, fs_hotkey: false };
+      // touch:false — Grid Rush ships its own analogue touch controls (runtime/input.js),
+      // so the shell's generic stick+buttons overlay must not stack on top of them.
+      window.GAME_CONFIG = window.GAME_CONFIG || { hide_bug_button: true, fs_hotkey: false, touch: false };
     </script>
-    <script src="./game_controls.js"></script>
+    <script src="./game_controls.js?v=1789530264"></script>
     <script type="importmap">
       {
         "imports": {
@@ -157,14 +159,16 @@
               <button id="btn-online" class="mode-btn ghost" type="button">🛰 PLAY ONLINE</button>
 
               <div class="controls-card">
-                <div class="help-title">CONTROLS</div>
+                <div class="help-title">CONTROLS <span class="help-sub">keyboard · mouse · gamepad · touch</span></div>
                 <div class="help-grid menu-help-grid">
-                  <span>W</span><span>Throttle / forward</span>
-                  <span>S</span><span>Brake / reverse</span>
-                  <span>A / D</span><span>Steer left / right</span>
-                  <span>SPACE</span><span>Jump</span>
+                  <span>W / ↑</span><span>Throttle</span>
+                  <span>S / ↓</span><span>Brake / reverse</span>
+                  <span>A D / ← →</span><span>Steer (eased, speed-sensitive)</span>
+                  <span>SPACE</span><span>Tap = jump / hop · hold + steer = drift (release for boost)</span>
                   <span>SHIFT</span><span>Turbine burst</span>
-                  <span>E / LMB</span><span>Use gadget</span>
+                  <span>E / CLICK</span><span>Use gadget</span>
+                  <span>M</span><span>Mouse steering on / off</span>
+                  <span>R</span><span>Reset to track</span>
                   <span>ESC</span><span>Pause</span>
                 </div>
               </div>
@@ -195,17 +199,16 @@
         <div id="race-toast"></div>
         <canvas id="minimap" width="140" height="140"></canvas>
 
-        <div id="help-card">
-          <div class="help-title">CONTROLS</div>
-          <div class="help-grid">
-            <span>W / S</span><span>Throttle / Reverse</span>
-            <span>A / D</span><span>Steer L / R</span>
-            <span>SPACE</span><span>Jump</span>
-            <span>SHIFT</span><span>Turbine burst</span>
-            <span>E / LMB</span><span>Use gadget</span>
-            <span>ESC</span><span>Pause</span>
-          </div>
+        <div id="hud-wrongway">WRONG WAY · TURN AROUND <small>R = reset</small></div>
+        <button id="hud-device" type="button" title="Switch mouse steering (M)">KEYBOARD · M: MOUSE</button>
+
+        <div id="ctrl-hint" class="hidden" role="dialog" aria-label="Controls">
+          <div class="help-title">HOW TO DRIVE</div>
+          <div class="help-grid hint-rows"></div>
+          <div class="hint-foot">Tap to close · full list in Pause</div>
         </div>
+
+        <div id="speed-gauge" style="--v: 0"><i></i></div>
 
         <div id="item-panel">
           <div class="inst-label">GADGET</div>
@@ -249,8 +252,19 @@
       <div id="pause" class="overlay hidden">
         <div class="pause-box">
           <div class="ctp-title">PAUSED</div>
-          <div class="ctp-sub">Esc / Enter to resume</div>
+          <div class="ctp-sub">Esc / Enter / Start to resume</div>
           <button id="btn-resume" class="mode-btn" type="button">RESUME</button>
+          <div class="pause-controls">
+            <div class="help-grid">
+              <span>W A S D</span><span>Drive (arrows too)</span>
+              <span>SPACE</span><span>Jump · hold + steer = drift</span>
+              <span>SHIFT</span><span>Turbine burst</span>
+              <span>E / CLICK</span><span>Gadget</span>
+              <span>M</span><span>Mouse steering on/off</span>
+              <span>R</span><span>Reset to track</span>
+              <span>PAD</span><span>Stick steer · RT/LT gas/brake · A drift · RB boost · X gadget · Y reset</span>
+            </div>
+          </div>
           <button id="btn-quit" class="mode-btn ghost" type="button">QUIT TO MENU</button>
         </div>
       </div>

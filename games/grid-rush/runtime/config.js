@@ -35,6 +35,23 @@ export const PHYSICS = {
   hazardIFrames: 0.95,
   hazardKnock: 28,
   hazardStun: 0.28,
+  // ── 2026-12 smooth-driving model (runtime/drive.js, fixed 120 Hz step) ──
+  // Lateral grip as an exponential rate (1/s): ~6° slip in a fast bend instead
+  // of the old per-frame 0.88 snap (≈127/s, i.e. rail-locked). Drift drops to
+  // driftGripRate so the kart slides predictably on a held drift.
+  gripRate: 14,
+  driftGripRate: 2.6,
+  yawResponse: 12, // yaw-rate inertia (1/s) — steering eases in/out, never snaps
+  lowSpeedSteer: 9, // m/s at which full steering authority is reached (no pivot on the spot)
+  driftMinSpeed: 20, // m/s forward speed needed to start a drift
+  driftTier1: 0.7, // s held drift → short mini-boost on release
+  driftTier2: 1.6, // s held drift → long mini-boost
+  miniBoostShort: 0.55,
+  miniBoostLong: 1.1,
+  dragRate: 0.43, // 1/s — same terminal behaviour as the old drag pair, but dt-exact
+  capRelax: 1.6, // 1/s — boosted speed eases back to top speed after a burst
+  wallRestitution: 0.12, // barrier bounce (of the into-wall speed only)
+  wallFriction: 0.3, // scrape loss per m/s of into-wall speed
 };
 
 /** Original chassis — not Neon Veil ships, not Mario karts */
