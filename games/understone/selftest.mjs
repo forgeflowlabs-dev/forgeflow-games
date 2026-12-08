@@ -128,8 +128,23 @@ console.log('[7] ui/render/audio/ux');
   pass += uiResult.pass; fail += uiResult.fail;
 }
 
+// ---- 8. content: herbs, alchemy, vault/rot bosses, procession, comet, deterministic fight sims (v4.2) - see selftest_content.mjs ----
+console.log('[8] content (v4.2)');
+{
+  const { contentResult } = await import('./selftest_content.mjs');
+  pass += contentResult.pass; fail += contentResult.fail;
+}
+
+// ---- 9. world v4.2: water regression / Cairn Vault / herbs - see selftest_world42.mjs ----------------------------------------
+console.log('[9] world v4.2 (water / vault / herbs)');
+{
+  const { world42Result } = await import('./selftest_world42.mjs');
+  pass += world42Result.pass; fail += world42Result.fail;
+}
+
 console.log(`\nselftest: ${pass} passed, ${fail} failed`);
-process.exit(fail > 0 ? 1 : 0);// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
+process.exit(fail > 0 ? 1 : 0);
+// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
 console.log('[7] ui/render/audio/ux');
 {
   const { uiResult } = await import('./selftest_ui.mjs');

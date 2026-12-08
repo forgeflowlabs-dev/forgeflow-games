@@ -128,7 +128,7 @@ export class Spawner {
   }
 
   activeCount() {
-    return this.enemies.filter(e => !e.boss).length;
+    return this.enemies.filter(e => !e.boss && !e.def.invader && e.ownerId == null).length;
   }
 
   tick(game) {
@@ -144,13 +144,13 @@ export class Spawner {
     const safeW = cam ? Math.ceil(cam.viewW() / TILE / 2) + 5 : SAFE_HALF_W;
     const safeH = cam ? Math.ceil(cam.viewH() / TILE / 2) + 4 : SAFE_HALF_H;
     const spawnW = safeW + 30, spawnH = safeH + 20;
-    if (this.activeCount() < maxSpawns && Math.random() < 1 / rate) {
+    if (this.activeCount() < maxSpawns && Math.random() < 1 / rate && !game.events?.quiet()) {
       this.trySpawn(game, ptx, pty, band, safeW, safeH, spawnW, spawnH);
     }
     // despawn far enemies
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      if (e.boss) continue;
+      if (e.boss || e.def.invader || e.ownerId != null) continue;      // bosses, procession marchers and a boss's minions are never distance-despawned
       const dx = Math.abs(e.cx - p.x), dy = Math.abs(e.cy - p.y);
       if (dx > DESPAWN_DIST_X || dy > DESPAWN_DIST_Y) { this.enemies.splice(i, 1); continue; }
       const offscreen = dx > safeW * TILE || dy > safeH * TILE;

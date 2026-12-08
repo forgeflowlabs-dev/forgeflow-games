@@ -32,6 +32,7 @@ function tile(name, props = {}) {
     merge: props.merge ?? 'soil',        // autotile merge family
     falls: props.falls ?? false,         // sand-style falling tile
     touchDamage: props.touchDamage ?? 0, // hellstone/meteorite style
+    touchKind: props.touchKind ?? 'burn',// 'burn' (fireproof / molten set immune) | 'spike' (nothing negates it)
     station: props.station ?? null,      // crafting station key
     frameStyle: props.frameStyle ?? 'blob', // blob | platform | cross | none
   });
@@ -93,6 +94,14 @@ tile('bed',        { solid: false, mult: 1.5, color: '#b04a5a', frameStyle: 'cro
 tile('plankWall',  { mult: 1, color: '#7c5632', merge: 'wood', drops: 'woodWall' });
 tile('packedDirt', { mult: 2, color: '#6e4a28', drops: 'dirtWall' });
 tile('stoneBrick', { mult: 1, color: '#61616a', merge: 'rock', drops: 'stoneWall' });
+// --- v4.2 World: the Cairn Vault (original underground structure; see worldgen "vault") -----------------------------------
+// vaultBrick: shell + pillars, needs a Gold-class pick (55%) - iron/silver cannot dig into a vault from the side.
+// vaultGate : the intended way in (seal at the bottom of the pilgrim shaft) - an Iron pick (40%) breaks it.
+// vaultSpikes: floor trap, non-solid, 40 dmg on touch that nothing negates. sigilStone: unbreakable floor rune in the arena centre.
+tile('vaultBrick',  { mult: 0.5, pick: 55, drops: 'stone', color: '#4b4a63', merge: 'rock' });
+tile('vaultGate',   { mult: 1, pick: 40, drops: null, color: '#a8884a', merge: 'rock' });
+tile('vaultSpikes', { solid: false, mult: 100, drops: null, touchDamage: 40, touchKind: 'spike', lightBlock: false, color: '#c9ced8', frameStyle: 'cross' });
+tile('sigilStone',  { solid: false, mult: 0, drops: null, lightEmit: [0.35, 0.85, 0.75], lightBlock: false, color: '#7adcc8', frameStyle: 'cross' });
 
 // --- walls ---
 export const W_ = {}; // name → wall id
@@ -114,6 +123,7 @@ wall('stoneNatural',{ natural: true, color: '#3c3c42' });
 wall('dirtWall',   { color: '#553a1e' });
 wall('stoneWall',  { color: '#46464e' });
 wall('woodWall',   { color: '#5e4326' });
+wall('vaultWall',  { natural: true, color: '#2c2b3c' });   // v4.2: Cairn Vault backing (natural: monsters may spawn inside)
 
 // ---------------------------------------------------------------------------
 // World state

@@ -233,6 +233,7 @@ console.log('[W4] worldgen');
     let bad = 0;
     for (let x = 1; x < W; x++) {
       if (nat[x] < w.surface[x] - 25 || nat[x - 1] < w.surface[x - 1] - 25) continue;            // sky island columns
+      const vs = w.vaultShaftCols; if (vs && x >= vs.x0 && x <= vs.x1 + 1) continue;           // v4.2: the Cairn Vault pilgrim shaft is a built, platform-studded descent (selftest_world42 V3 checks no fall > 25)
       const d = nat[x] - nat[x - 1];
       if (Math.abs(d) > 10 && nat[x] <= 216 && nat[x - 1] <= 216) { const lx = d > 0 ? x : x - 1; if (w.liquid[(nat[lx] - 1) * W + lx] === 0) bad++; }
     }

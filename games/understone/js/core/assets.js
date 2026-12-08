@@ -277,7 +277,7 @@ export function makeTileDrawer(world, assets) {
       return;
     }
     // furniture / cross-style sprites
-    const furn = FURN_BY_NAME[info.name];
+    const furn = FURN_BY_NAME[info.name] ?? (assets.furniture[info.name] ? info.name : null);   // v4.2: plants/alchemy table inject their own sprites
     if (furn && assets.furniture[furn]) {
       ctx.drawImage(assets.furniture[furn], px, py, TILE, TILE);
       return;

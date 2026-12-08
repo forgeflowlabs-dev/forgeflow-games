@@ -1,0 +1,98 @@
+{
+ "when": "2026-12-08 06:33:25",
+ "seed": "4242",
+ "size": "small",
+ "results": [
+  {
+   "step": "title screen renders with New World / Continue",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "new world from the title screen (size/seed picker)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'w': 2100, 'seed': 4242, 'tick': 11880, 'inv': {'woodPickaxe': 1, 'woodAxe': 1, 'woodenSword': 1}, 'hp': 100}"
+  },
+  {
+   "step": "starter kit: wood pickaxe + axe + sword, full HP",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "new world starts in daylight",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "player settles on the ground at spawn (drops <=4 tiles, no damage)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "(123, 126)"
+  },
+  {
+   "step": "herb regrowth hook is live (HerbNature registered)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "world has a Cairn Vault registered (rect / entrance / arena)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'x': 1381, 'y': 234, 'w': 51, 'h': 27}"
+  },
+  {
+   "step": "descend the pilgrim stair on foot (walk to the gap, drop one 4-tile step at a time) without fall damage",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "11 steps, y=204.0 hp 100->100, 26s"
+  },
+  {
+   "step": "holding Down in the pilgrim shaft cannot free-fall to the bottom (stops on the first solid ledge, no damage)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "y=161.0 (top 158) hp 100->100"
+  },
+  {
+   "step": "the zig-zag ledges are also a jump-ladder back up (climbed at least 3 ledges by jumping)",
+   "mode": "REAL",
+   "ok": false,
+   "detail": "rose 0.0 tiles in 14 tries"
+  },
+  {
+   "step": "the Iron pickaxe breaks the vault gate seal",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "the Iron pickaxe cannot dig the vault shell (needs Gold-class)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "a Gold pickaxe digs the vault shell",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "standing on vault spikes hurts (about 40 per touch)",
+   "mode": "MIXED",
+   "ok": true,
+   "detail": "60->21"
+  },
+  {
+   "step": "no uncaught page errors / console errors during the whole run",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "console": []
+}

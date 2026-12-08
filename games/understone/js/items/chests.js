@@ -20,7 +20,7 @@ export const CHEST_ACCESSORY = {
 export const CHEST_FILLERS = [  // [id, chance, min, span, deepOnly]
   ['torch', 0.9, 5, 10], ['woodenArrow', 0.8, 15, 20], ['silverBar', 0.6, 2, 4, 'shallowOnly'], ['goldBar', 0.6, 2, 4, 'deepOnly'],
   ['gel', 0.5, 3, 6], ['bomb', 0.35, 2, 4], ['wood', 0.4, 10, 15], ['musketBall', 0.25, 20, 30],
-  ['lesserHealingPotion', 0.3, 1, 3], ['ironskinPotion', 0.15, 1, 2, 'deepOnly'],
+  ['lesserHealingPotion', 0.3, 1, 3], ['ironskinPotion', 0.15, 1, 2, 'deepOnly'], ['swiftnessPotion', 0.1, 1, 2], ['nightsightPotion', 0.1, 1, 2], ['daybloomSeed', 0.12, 2, 3], ['glowrootSeed', 0.1, 2, 3, 'deepOnly'],
   ['flamingArrow', 0.3, 10, 15, 'deepOnly'], ['demonite', 0.2, 3, 6, 'deepOnly'], ['waterBolt', 0.12, 1, 0, 'deepOnly'],
 ];
 export const CHEST_LOOT_IDS = new Set([

@@ -134,7 +134,7 @@ export class Liquids {
           world.liquid[belowI] = belowAmt + move;
           world.liquidType[belowI] = type;
           amt -= move;
-          if (amt > SNAP) amt = FULL;    // surface-tension top-off
+          // (v4.2: the v4.0 'top-off' that rounded 251..254 up to 255 CREATED water on every pour - liquid is now conserved)
           world.liquid[i] = amt;
           this.wake(tx, ty + 1);
           this.wake(tx - 1, ty); this.wake(tx + 1, ty);
@@ -169,9 +169,17 @@ export class Liquids {
         }
         let sum = 0, count = 0;
         for (let x = x0; x <= x1; x++) { sum += world.liquid[ty * w + x]; count++; }
-        const v = Math.max(0, Math.round((sum + evap) / count));
-        for (let x = x0; x <= x1; x++) {
+        // v4.2: CONSERVATIVE share - floor(avg) each, the remainder units go to the cells already holding the most (stable: a settled row
+        // re-computes to itself, so it stops waking). The old round(avg + 0.001) added water on every pass and the volume drifted +13% in 5000 ticks.
+        sum = Math.max(0, sum + evap);
+        const base = Math.floor(sum / count);
+        let rem = sum - base * count;
+        const order = [];
+        for (let x = x0; x <= x1; x++) order.push(x);
+        if (rem > 0) order.sort((p, q) => (world.liquid[ty * w + q] - world.liquid[ty * w + p]) || (p - q));
+        for (const x of order) {
           const ni = ty * w + x;
+          const v = base + (rem > 0 ? 1 : 0); if (rem > 0) rem--;
           if (world.liquid[ni] !== v) {
             world.liquid[ni] = v;
             world.liquidType[ni] = type;
@@ -179,16 +187,18 @@ export class Liquids {
             world.markDirty(x, ty);
           } else { world.liquidType[ni] = type; }
         }
-        amt = v;
+        amt = world.liquid[i];
       } else if (leftOpen || rightOpen) {
         const nx = leftOpen ? tx - 1 : tx + 1;
         const ni = ty * w + nx;
-        const v = Math.max(0, Math.round((amt + world.liquid[ni] + evap) / 2 + 0.001));
-        if (world.liquid[ni] !== v || amt !== v) {
-          world.liquid[ni] = v;
+        const tot = Math.max(0, amt + world.liquid[ni] + evap);
+        const lo = tot >> 1, hi = tot - lo;                       // conservative halves; the odd unit stays on the fuller cell
+        const vi = amt >= world.liquid[ni] ? hi : lo, vn = tot - vi;
+        if (world.liquid[ni] !== vn || amt !== vi) {
+          world.liquid[ni] = vn;
           world.liquidType[ni] = type;
-          world.liquid[i] = v;
-          amt = v;
+          world.liquid[i] = vi;
+          amt = vi;
           this.wake(nx, ty);
           world.markDirty(tx, ty); world.markDirty(nx, ty);
         }
