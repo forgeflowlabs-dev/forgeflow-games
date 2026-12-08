@@ -369,6 +369,8 @@
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none}
 </style>
+<link rel="stylesheet" href="ui/wanderwild_ui.css?v=1">
+<script src="ui/wanderwild_ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app"></div>
@@ -414,7 +416,7 @@ img{-webkit-user-drag:none}
     <p>Pick your class — <b>warrior, mage, or ranger</b> — then wander out from your cozy neighborhood into <b>five living biomes</b>, from sunny meadows to the molten Blight.</p>
     <p><b>Gather & craft</b> weapons, armor and tools, <b>befriend your neighbors</b>, tame mounts and chase quests. By day you explore; by night, <b>monsters come</b> — die and you wake back home. Solo or co-op.</p>
     <div class="ctrls">
-      <span><b>W A S D</b>walk</span><span><b>Shift</b>run</span><span><b>Space</b>jump</span><span><b>🖱️Left</b>attack</span><span><b>E</b>interact</span><span><b>C</b>craft</span><span><b>G</b>dig</span><span><b>🖱️Right-drag</b>camera</span>
+      <span><b>W A S D</b>walk</span><span><b>Shift</b>run</span><span><b>Space</b>jump</span><span><b>🖱️Left</b>target</span><span><b>1</b>auto-attack</span><span><b>E</b>interact</span><span><b>C</b>craft</span><span><b>G</b>dig</span><span><b>🖱️Right-drag</b>camera</span>
     </div>
     <div id="menu">
       <div class="btn dim" id="continueBtn" style="display:none">▶ Continue</div>
@@ -456,6 +458,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';            // r160: tonemap + sRGB at the end of the composer
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';            // cheap final color-grade + vignette (storybook look)
+import { initGfx } from './ww_gfx.js?v=20261208';   // 🎨 graphics pass module (sky/stars/moon, grade, GPU particles/rain, bursts, swing trails, quality tiers)
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, rand=(a,b)=>a+Math.random()*(b-a), TAU=Math.PI*2;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -757,7 +760,7 @@ function makeTree(x,z,h=6,{fruit=null}={}){
   // layered foliage clumps — a full crown + side puffs over the branches (rounder subdivided geo, less faceted)
   for(const [by,br,jx,jz] of [[h*0.94,h*0.3,0,0],[h*0.8,h*0.24,h*0.2,h*0.04],[h*0.8,h*0.23,-h*0.16,h*0.14],[h*0.66,h*0.21,h*0.08,-h*0.2],[h*0.7,h*0.2,-h*0.1,-h*0.06]]){
     const c=base.clone().offsetHSL(rand(-0.03,0.03),rand(-0.05,0.05),rand(-0.06,0.04));
-    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(br,1),new THREE.MeshToonMaterial({color:c,gradientMap:GRAD,flatShading:true}));
+    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(br,1),GFX.swayBlob(new THREE.MeshToonMaterial({color:c,gradientMap:GRAD}),by/h));   /* 🌳 harvest-tree canopy sways (shared program, per-blob height fraction) */   // (removed `flatShading:true` — not a MeshToonMaterial property; it spammed the console once per tree and did nothing)
     m.position.set(jx,by,jz); m.rotation.set(rand(0,TAU),rand(0,TAU),rand(0,TAU)); m.scale.y=rand(0.82,1.02); m.castShadow=true; m.receiveShadow=true; g.add(m);
   }
   if(fruit){ for(let i=0;i<7;i++){ const f=new THREE.Mesh(new THREE.SphereGeometry(h*0.05,8,8),toon(fruit)); f.position.set(rand(-1,1)*h*0.28, h*(0.55+Math.random()*0.32), rand(-1,1)*h*0.28); g.add(f);} }
@@ -775,12 +778,12 @@ function mergeDecorTrees(specs){
     g.traverse(m=>{ if(!m.isMesh)return; const geo=m.geometry.clone(); geo.applyMatrix4(m.matrixWorld);
       if(m.material===barkMat){ if(geo.attributes.color)geo.deleteAttribute('color'); barkGeos.push(geo); }
       else { const col=(m.material&&m.material.color)||new THREE.Color('#5fb24a'); const n=geo.attributes.position.count, carr=new Float32Array(n*3);
-        for(let v=0;v<n;v++){ carr[v*3]=col.r; carr[v*3+1]=col.g; carr[v*3+2]=col.b; } geo.setAttribute('color',new THREE.BufferAttribute(carr,3)); folGeos.push(geo); }
+        const swy=new Float32Array(n), _gy0=g.position.y, _hh=Math.max(1,sp.h||6); for(let v=0;v<n;v++){ carr[v*3]=col.r; carr[v*3+1]=col.g; carr[v*3+2]=col.b; swy[v]=clamp((geo.attributes.position.getY(v)-_gy0)/_hh,0,1.2); } geo.setAttribute('color',new THREE.BufferAttribute(carr,3)); geo.setAttribute('aSway',new THREE.BufferAttribute(swy,1)); folGeos.push(geo); }   // 🌳 aSway = height-above-base 0..1 -> canopy sway (see GFX.patchFoliage)
     });
     g.traverse(m=>{ if(m.isMesh){ m.geometry.dispose(); if(m.material!==barkMat)m.material.dispose(); } });   // free the temp per-tree geos/mats (we cloned what we merge)
   }
   if(barkGeos.length){ const bm=mergeGeometries(barkGeos,false); bm.computeBoundingSphere(); const mesh=new THREE.Mesh(bm,barkMat); mesh.castShadow=true; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of barkGeos)gg.dispose(); }
-  if(folGeos.length){ const fm=mergeGeometries(folGeos,false); fm.computeBoundingSphere(); const fmat=new THREE.MeshToonMaterial({gradientMap:GRAD,vertexColors:true,flatShading:true}); const mesh=new THREE.Mesh(fm,fmat); mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of folGeos)gg.dispose(); }
+  if(folGeos.length){ const fm=mergeGeometries(folGeos,false); fm.computeBoundingSphere(); const fmat=GFX.patchFoliage(new THREE.MeshToonMaterial({gradientMap:GRAD,vertexColors:true}),_grassTime,0.5); const mesh=new THREE.Mesh(fm,fmat); mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of folGeos)gg.dispose(); }
 }
 
 /* PERF: merge many dead trees into ONE mesh (1 draw call, 1 scene object, no per-tree shadow-cull) — like mergeDecorTrees but for the bare dead trees. The biome dead-tree fields were ~500 individual Groups (3500 meshes + shadow casters); this collapses them. castShadow off by default: distant dead trees never enter the tight ±46 shadow box anyway, so testing them every frame was pure waste. */
@@ -821,12 +824,12 @@ const _waterNormals=new THREE.TextureLoader().load('assets/textures/waternormals
    is budget-NEGATIVE vs the old per-disc setup. waters[] holds the MESHES (count = world_expanded gate); WATER_MAT is
    ticked directly. (Probe cleanup splices the MESH, never this shared material.) */
 const WATER_MAT=new THREE.ShaderMaterial({ transparent:true, depthWrite:false,
-  uniforms:{ uTime:{value:0}, uDeep:{value:new THREE.Color('#0c4f6e')}, uShallow:{value:new THREE.Color('#2f9fb8')}, uSky:{value:new THREE.Color('#cfeaf6')}, uFoam:{value:new THREE.Color('#eafcff')}, uSun:{value:new THREE.Vector3(0.4,0.85,0.3).normalize()}, uLava:{value:0} },
+  uniforms:{ uTime:{value:0}, uDeep:{value:new THREE.Color('#0c4f6e')}, uShallow:{value:new THREE.Color('#2f9fb8')}, uSky:{value:new THREE.Color('#cfeaf6')}, uFoam:{value:new THREE.Color('#eafcff')}, uSun:{value:new THREE.Vector3(0.4,0.85,0.3).normalize()}, uLava:{value:0}, uSunCol:{value:new THREE.Color('#fff2d2')}, uSunUp:{value:1}, uNight:{value:0} },
   vertexShader:`uniform float uTime; attribute float aDepth; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
     void main(){ vUv=uv; vDepth=aDepth; vec3 p=position;
       p.z += sin(p.x*2.1+uTime*1.4)*0.02 + sin(p.y*2.5-uTime*1.1)*0.02 + sin((p.x+p.y)*0.9+uTime*0.6)*0.03;   // +3rd low-freq swell
       vec4 wp=modelMatrix*vec4(p,1.0); vWorld=wp.xyz; if(length(cameraPosition.xz)<2000.0){ vec2 wr=wp.xz-cameraPosition.xz; wr=mod(wr+${(WRAP_P*0.5).toFixed(1)},${WRAP_P.toFixed(1)})-${(WRAP_P*0.5).toFixed(1)}; wp.xz=cameraPosition.xz+wr; } vec4 mvp=viewMatrix*wp; mvp.y -= (mvp.x*mvp.x+mvp.z*mvp.z)*${WORLD_CURVE.toFixed(6)}; gl_Position=projectionMatrix*mvp; }`,   // match the world WRAP + curve so water tiles & drapes with the ground
-  fragmentShader:`uniform float uTime, uLava; uniform vec3 uDeep,uShallow,uSky,uFoam,uSun; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
+  fragmentShader:`uniform float uTime, uLava, uSunUp, uNight; uniform vec3 uSunCol; uniform vec3 uDeep,uShallow,uSky,uFoam,uSun; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
     vec3 wnormal(vec2 q,float t){ float hx=1.7*cos(q.x*1.7+t*1.3)+1.15*cos((q.x+q.y)*2.2+t*1.7)+0.7*cos(q.x*0.7-t*0.5); float hy=1.9*cos(q.y*1.9-t*1.05)+1.15*cos((q.x+q.y)*2.2+t*1.7)+0.7*cos(q.y*0.6+t*0.4); return normalize(vec3(-hx*0.09,1.0,-hy*0.09)); }
     void main(){ vec2 q=vWorld.xz*0.9;
       vec3 N=wnormal(q,uTime); vec3 V=normalize(cameraPosition-vWorld); vec3 L=normalize(uSun);
@@ -835,10 +838,10 @@ const WATER_MAT=new THREE.ShaderMaterial({ transparent:true, depthWrite:false,
       float dn=clamp(vDepth*0.6,0.0,1.0); float dr=clamp((1.0-rad)*1.05,0.0,1.0); float d=max(dn,dr*0.8);   // REAL carved depth where the basin is cut; radial fallback for un-carved discs (pond/rivers/wells)
       vec3 base=mix(uShallow,uDeep, d);                                                   // shallow at the shore -> deep in the middle, driven by ACTUAL water depth (was UV-radius -> flat lit disc)
       vec3 col=mix(base,uSky, clamp(fres*0.8,0.0,0.42));
-      float spec=pow(max(dot(reflect(-L,N),V),0.0),120.0); col+=vec3(min(spec*0.4,0.16));
+      float _sa=max(dot(reflect(-V,N),L),0.0); float _spkl=smoothstep(0.78,1.0,sin(q.x*13.0+uTime*3.1)*sin(q.y*11.0-uTime*2.7)*0.5+0.5); col+=uSunCol*(pow(_sa,160.0)*(0.5+0.9*_spkl)*1.3+pow(_sa,22.0)*0.14)*uSunUp; col=mix(col,col+uSunCol*0.10*pow(1.0-clamp(V.y,0.0,1.0),2.0)*uSunUp+vec3(0.02,0.03,0.06)*uNight,clamp(fres,0.0,0.6));   // 🎨 sun/moon glitter path + sky-sheen at grazing angles
       float spk=smoothstep(0.55,1.0, sin(q.x*3.0+uTime*2.0)*sin(q.y*2.6-uTime*1.6)); col+=spk*0.06;
       float caustic=smoothstep(0.45,1.0, sin(q.x*5.0+uTime*1.5)*sin(q.y*4.6+uTime*1.2))*d*0.5; col+=caustic*uShallow*0.4;
-      float foam=(1.0-smoothstep(0.0,0.30,d))*(0.5+0.5*sin(rad*38.0-uTime*3.0)); col=mix(col,uFoam,clamp(foam*0.6,0.0,0.55));   // FOAM at the true SHORELINE (shallow depth) on any rim shape, not a fixed UV ring
+      float foam=(1.0-smoothstep(0.0,0.30,d))*(0.5+0.5*sin(d*34.0-uTime*2.4+sin(q.x*2.3+uTime*0.6)*1.4+sin(q.y*1.9)*1.2)); col=mix(col,uFoam,clamp(foam*0.6,0.0,0.55));   // FOAM at the true SHORELINE (shallow depth) on any rim shape, not a fixed UV ring
       if(uLava>0.5){ float flow=sin(q.x*2.0+uTime*0.5)*sin(q.y*1.8-uTime*0.4); vec3 lav=mix(uDeep,uShallow,clamp(0.45+flow*0.35+(1.0-rad)*0.3,0.0,1.0)); lav=mix(lav,vec3(0.10,0.035,0.02),smoothstep(0.62,1.0,rad)*0.8); lav+=uShallow*0.30*smoothstep(0.62,1.0,sin(q.x*4.0+uTime)*sin(q.y*3.6-uTime*0.8)); gl_FragColor=vec4(lav*1.35,1.0); return; }   // 🌋 LAVA: opaque molten rock — no fresnel/specular, cooled-crust rim, scrolling cracks, self-lit
       float alpha=clamp(0.94*smoothstep(0.02,0.4,d)+fres*0.06,0.0,0.95); gl_FragColor=vec4(col, alpha); }` });   // water DISSOLVES into the bank at the shoreline (transparent where shallow) instead of a hard floating disc edge
 function _setWaterDepth(geo, mx, mz, surfaceY){ const pos=geo.attributes.position, n=pos.count, dep=new Float32Array(n); for(let i=0;i<n;i++){ const g=(typeof terrainH==='function')?terrainH(mx+pos.getX(i), mz-pos.getY(i)):0; dep[i]=Math.max(0, surfaceY-g); } geo.setAttribute('aDepth', new THREE.BufferAttribute(dep,1)); }   // per-vertex water DEPTH (surface - carved terrain) so the shader can tint deep + foam/fade at the true shoreline
@@ -1157,12 +1160,14 @@ function _buildWorldImpl(){
   groundGeo.setAttribute('sandAmt', new THREE.BufferAttribute(_gsand,1)); groundGeo.setAttribute('iceAmt', new THREE.BufferAttribute(_gice,1));   // per-vertex desert/ice factor -> shader branches sand vs snow
   _gp.needsUpdate=true; groundGeo.computeVertexNormals();
   const _gmat=grassMat(); _gmat.vertexColors=true;
-  _gmat.onBeforeCompile=(sh)=>{ _gmat.userData._biomeShader=true; sh.uniforms.uGroundTime=_groundTime;
+  const _detailTex=new THREE.TextureLoader().load('assets/textures/ww_ground_detail.jpg', t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=_maxAniso; t.needsUpdate=true; });   // 🎨 CC0 detail atlas (R=sand pits from ambientCG Ground054, G=snow grain from Snow005, B=sand height) — high-passed + tileable; see ATTRIBUTION.md
+  _gmat.onBeforeCompile=(sh)=>{ _gmat.userData._biomeShader=true; sh.uniforms.uGroundTime=_groundTime; sh.uniforms.uDetail={value:_detailTex};
     sh.vertexShader='attribute float biomeBlend; attribute float sandAmt; attribute float iceAmt;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBiomeBlend=biomeBlend; vSand=sandAmt; vIce=iceAmt; vGPos=position.xy; vVPos=(modelViewMatrix*vec4(transformed,1.0)).xyz;');
-    const _nz='uniform float uGroundTime;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\nfloat _wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat _wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(_wh(i),_wh(i+vec2(1.0,0.0)),f.x),mix(_wh(i+vec2(0.0,1.0)),_wh(i+vec2(1.0,1.0)),f.x),f.y);}\nfloat _fbm(vec2 p){float s=0.0,a=0.5;for(int k=0;k<3;k++){s+=a*_wn(p);p*=2.03;a*=0.5;}return s;}\n';
+    const _nz='uniform sampler2D uDetail; uniform float uGroundTime;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\nfloat _wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat _wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(_wh(i),_wh(i+vec2(1.0,0.0)),f.x),mix(_wh(i+vec2(0.0,1.0)),_wh(i+vec2(1.0,1.0)),f.x),f.y);}\nfloat _fbm(vec2 p){float s=0.0,a=0.5;for(int k=0;k<3;k++){s+=a*_wn(p);p*=2.03;a*=0.5;}return s;}\n';
     const _alb='#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb, vColor.rgb, vBiomeBlend);\n'
-      +' if(vSand>0.001){ float sn=_fbm(vGPos*0.06+vec2(uGroundTime*0.015,0.0)); float rip=sin(vGPos.x*0.10+sin(vGPos.y*0.05)*2.0+uGroundTime*0.6)*0.5+0.5; vec3 sand=mix(vec3(0.74,0.62,0.42),vec3(0.93,0.84,0.63),sn); sand=mix(sand,sand*vec3(0.85,0.81,0.73),rip*0.5); diffuseColor.rgb=mix(diffuseColor.rgb,sand,vSand*0.9); }\n'
-      +' if(vIce>0.001){ float sw=_fbm(vGPos*0.09+vec2(uGroundTime*0.01,uGroundTime*0.006)); vec3 snow=mix(vec3(0.85,0.89,0.96),vec3(0.99,1.0,1.0),sw); diffuseColor.rgb=mix(diffuseColor.rgb,snow,vIce*0.9); }\n';
+      +' { float _gw=1.0-vBiomeBlend; if(_gw>0.01){ float m1=_fbm(vGPos*0.016+3.7); float m2=_fbm(vGPos*0.07+9.1); float m3=_wn(vGPos*0.85); vec3 dry=vec3(1.22,1.02,0.56), lush=vec3(0.60,0.90,0.66); vec3 tn=mix(lush,dry,smoothstep(0.38,0.74,m1)); tn*=(0.80+0.36*m2)*(0.92+0.16*m3); diffuseColor.rgb*=mix(vec3(1.0),tn*vec3(0.90,0.95,0.88),_gw); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.80,0.66,0.48),smoothstep(0.70,0.80,m2*0.55+m1*0.5)*0.4*_gw); } }\n'   // 🎨 meadow macro variation: lush/dry patches, mid-scale mottling, fine speckle + soft mud patches (kills the flat lime sheet)
+      +' if(vSand>0.001){ float sn=_fbm(vGPos*0.06+vec2(uGroundTime*0.015,0.0)); float rip=sin(vGPos.x*0.10+sin(vGPos.y*0.05)*2.0+uGroundTime*0.6)*0.5+0.5; vec3 sand=mix(vec3(0.74,0.62,0.42),vec3(0.93,0.84,0.63),sn); sand=mix(sand,sand*vec3(0.85,0.81,0.73),rip*0.5); { vec3 _d1=texture2D(uDetail,vGPos*0.12).rgb, _d2=texture2D(uDetail,vGPos*0.031+vec2(0.37,0.11)).rgb; sand*=0.62+0.76*mix(_d1.r,_d2.r,0.45); } sand+=(_wn(vGPos*1.7)-0.5)*0.10+(_wn(vGPos*0.45)-0.5)*0.10+sin(vGPos.x*1.3+vGPos.y*0.65+_fbm(vGPos*0.11)*9.0)*0.055; sand=mix(sand,sand*vec3(0.80,0.66,0.52),smoothstep(0.50,0.78,_fbm(vGPos*0.02+7.0))*0.6); sand=mix(sand,sand*vec3(1.08,1.04,0.94),smoothstep(0.5,0.8,_fbm(vGPos*0.013+1.0))*0.5); diffuseColor.rgb=mix(diffuseColor.rgb,sand,vSand*0.9); }\n'
+      +' if(vIce>0.001){ float sw=_fbm(vGPos*0.09+vec2(uGroundTime*0.01,uGroundTime*0.006)); vec3 snow=mix(vec3(0.85,0.89,0.96),vec3(0.99,1.0,1.0),sw); { vec3 _d1=texture2D(uDetail,vGPos*0.15).rgb, _d2=texture2D(uDetail,vGPos*0.037+vec2(0.61,0.23)).rgb; snow*=0.62+0.76*mix(_d1.g,_d2.g,0.4); } snow*=0.95+0.10*_wn(vGPos*1.5); snow+=sin(dot(vGPos,vec2(0.95,0.4))+_fbm(vGPos*0.09)*8.0)*0.03; snow=mix(snow,snow*vec3(0.78,0.88,1.05),smoothstep(0.45,0.75,_fbm(vGPos*0.035+2.0))*0.7); diffuseColor.rgb=mix(diffuseColor.rgb,snow,vIce*0.9); }\n';
     const _spk='#include <lights_fragment_end>\n if(vSand>0.001||vIce>0.001){ vec3 _V=normalize(-vVPos); vec3 _N=normalize(normal); float _fr=pow(1.0-clamp(dot(_N,_V),0.0,1.0),4.0);'
       +' if(vSand>0.001){ float _sc=_wn(vGPos*55.0); float gs=step(0.992,_sc)*pow(clamp(dot(_N,_V),0.0,1.0),40.0)*(0.6+0.4*sin(uGroundTime*1.8+_sc*60.0)); reflectedLight.directDiffuse+=vSand*(_fr*vec3(0.10,0.09,0.07)+gs*vec3(1.0,0.92,0.7)*0.6); }'
       +' if(vIce>0.001){ float _cl=_wn(vGPos*46.0); float gn=step(0.980,_cl)*pow(clamp(dot(_N,_V),0.0,1.0),22.0)*(0.5+0.5*sin(uGroundTime*3.0+_cl*40.0)); reflectedLight.directDiffuse+=vIce*(_fr*vec3(0.12,0.16,0.22)*0.7+gn*vec3(1.0,1.0,1.05)*1.3); } }\n';
@@ -1644,7 +1649,8 @@ function buildInterior(home){
   home.npcModel=home.npcModel||nextNpcModel(); const npc=makeGLBNPC(home.npcModel, home.purpose); npc.position.set(0,0,home.hz-2.4); npc.userData.bob=Math.random()*TAU; g.add(npc); home.npc=npc; _glbStatics.push(npc);   // PROPER villager GLB (was a box doll), deck-dealt so each home has a distinct face
   addInteractable(npc, `Talk to ${home.npcName}`, ()=>{ if(!home.active)return; npc.rotation.y=Math.atan2(player.position.x-(home.cx+npc.position.x), player.position.z-(home.cz+npc.position.z));
     if(home.purpose==='blacksmith'){ if(!chainDone('forge')){ offerChain('forge'); return; }   // marquee storyline: Bram's Ember Blade chain takes priority over the old one-off hunt
-      if(questAvail('smith_hunt')){ offerQuest('smith_hunt','🔨 "A beast called Gnashtooth keeps raiding the outskirts. Hunt it down and I will reward you from the forge — boss-core and coin."'); return; } if(questActive('smith_hunt')&&!Quests.isDone('smith_hunt','slay')){ toast('🔨 '+home.npcName+': "Gnashtooth still draws breath — finish the hunt!"'); SFX.play('interact'); return; } }
+      if(questAvail('smith_hunt')){ offerQuest('smith_hunt','🔨 "A beast called Gnashtooth keeps raiding the outskirts. Hunt it down and I will reward you from the forge — boss-core and coin."'); return; } if(questActive('smith_hunt')&&!Quests.isDone('smith_hunt','slay')){ if(!creatures.some(c=>c._questId==='smith_hunt')){ try{ onQuestAccepted('smith_hunt'); }catch(e){} } else toast('🔨 '+home.npcName+': "Gnashtooth still draws breath — finish the hunt!"');   // the beast is NOT saved: a reload/death despawn used to leave this quest unwinnable -> Bram re-marks it nearby
+ SFX.play('interact'); return; } }
     toast(pick([`💬 ${home.npcName}: "Welcome in!"`,`💬 ${home.npcName}: "Make yourself at home."`,`💬 ${home.npcName}: "Cozy little place, isn't it?"`,`💬 ${home.npcName}: "Help yourself to the chest, neighbor."`])); SFX.play('interact'); }, 2.6);
   const chest=box(1.0,0.7,0.7,'#8a5a31'); chest.position.set(home.hx-1.4,0.55,-home.hz+1.4); g.add(chest);
   const lid=box(1.02,0.22,0.72,'#a9743f'); lid.position.set(0,0.46,-0.34); chest.add(lid); chest.userData.lid=lid; chest.userData.looted=false;
@@ -1927,7 +1933,7 @@ function updateTorchLight(dt){ const isT = state.offhand && TORCHES[state.offhan
   const t=TORCHES[state.offhand]; const wp=new THREE.Vector3();
   if(offhandGroup.children.length){ offhandGroup.getWorldPosition(wp); wp.y+=0.4; } else { wp.copy(player.position); wp.y+=1.4; }
   if(!_torchLight){ _torchLight=addDynLight(t.color, t.intensity*1.5, t.range, wp.x, wp.y, wp.z); }
-  if(_torchLight){ _torchLight.position.copy(wp); try{ _torchLight.color.set(t.color); }catch(e){} _torchLight.intensity=t.intensity*1.5; _torchLight.distance=t.range; }
+  if(_torchLight){ _torchLight.position.copy(wp); try{ _torchLight.color.set(t.color); }catch(e){} _torchLight.intensity=t.intensity*1.5; _torchLight.distance=t.range; try{ GFX.torch(_torchLight,wp,dt||0.016,t.color); }catch(e){} }   // 🎨 flicker + embers/smoke on the held torch
   useDur(state.offhand, (dt||0.016)*3); }   // torch burns ~3 durability/sec -> common torch ≈ 50s, magic ≈ 120s
 /* ARMOR VISUAL (owner: "make armor visually show") — a tier-colored chestplate + shoulder pads worn over the torso */
 const armorGroup=new THREE.Group(); let _armorShown='?';
@@ -2441,7 +2447,8 @@ function load(){ try{ const raw=localStorage.getItem('ww2_save'); if(!raw) retur
   state.unlocked=(s.unlocked&&typeof s.unlocked==='object')?s.unlocked:{}; for(const id in state.unlocked){ const r=RECIPES.find(x=>x.id===id); if(r) r.locked=false; } if(s.houseColor) paintHouse(s.houseColor); if(s.hat) giveHat();
   state.recipePages=num(s.recipePages,0,0,1e6);
   state.level=num(s.level,1,1,50); state.xp=num(s.xp,0,0,1e9); state.hpMax=hpMaxForLevel(state.level);   // XP/level restore; max HP derives from level + equipped-armor bonus ❤️
-  state.weapons=(s.weapons&&typeof s.weapons==='object')?s.weapons:{}; for(const id in state.weapons){ const r=RECIPES.find(x=>x.id===id); if(r&&r.weapon&&r.locked) r.locked=false; } state.weapon=(WEAPONS[s.weapon]?s.weapon:'fist'); if(state.weapon==='fist') equipBest();   // keep a saved dropped weapon equipped; only auto-pick when none state.hasPickaxe=!!s.hasPickaxe; state.hasShovel=!!s.hasShovel; state.hasRod=!!s.hasRod; state.pickTier=num(s.pickTier,0,0,2); state.shovelTier=num(s.shovelTier,0,0,2);
+  state.weapons=(s.weapons&&typeof s.weapons==='object')?s.weapons:{}; for(const id in state.weapons){ const r=RECIPES.find(x=>x.id===id); if(r&&r.weapon&&r.locked) r.locked=false; } state.weapon=(WEAPONS[s.weapon]?s.weapon:'fist'); if(state.weapon==='fist') equipBest();   // keep a saved dropped weapon equipped; only auto-pick when none
+  state.hasPickaxe=!!s.hasPickaxe; state.hasShovel=!!s.hasShovel; state.hasRod=!!s.hasRod; state.pickTier=num(s.pickTier,0,0,2); state.shovelTier=num(s.shovelTier,0,0,2);
   state.armors=(s.armors&&typeof s.armors==='object')?s.armors:{}; for(const id in state.armors){ const r=RECIPES.find(x=>x.id===id+'_armor'); } state.armor=(ARMORS[s.armor]?s.armor:''); if(!state.armor) equipBestArmor();   // keep a saved dropped armor equipped
   state.offhands=(s.offhands&&typeof s.offhands==='object')?s.offhands:{}; state.offhand=offhandItem(s.offhand)?s.offhand:'';   // restore the equipped off-hand (shield/torch/charm/quiver/dual-wield weapon) — offhandItem covers ALL kinds so a reload never drops it
   state.charModel=(s.charModel&&PLAYER_MODELS.includes(s.charModel))?s.charModel:'char_player';   // restore the chosen character look
@@ -2725,7 +2732,7 @@ function onLevelUp(){
   if(!fresh.length){ giggleGain=25; state.giggle=(state.giggle||0)+25; if(state.level%5===0){ potionGain=1; Inv.add('health_potion',1); } }   // past the recipe tree: every level still rewards
   openLevelUp({level:state.level, newRecipes:fresh, hpMax:state.hpMax, hpGain, manaMax:state.manaMax, manaGain, giggleGain, potionGain});
 }
-function openLevelUp(r){ if(!r)return; levelupOpen=true; const el=document.getElementById('levelup'); if(!el)return;
+function openLevelUp(r){ if(!r)return; try{ GFX.levelUp(player.position.x,(player.position.y||0),player.position.z); }catch(e){} levelupOpen=true; const el=document.getElementById('levelup'); if(!el)return;
   let rh='';
   // organized GAINS list (owner: rewards were scattered) — stats first, then bonuses, then unlocks
   rh+=`<div class="reward-row"><span class="icon">❤️</span><span><b>+${r.hpGain}</b> Max Health <span style="opacity:.7">— now ${r.hpMax}, fully healed</span></span></div>`;
@@ -2936,6 +2943,7 @@ function craft(id){ const r=RECIPES.find(x=>x.id===id); if(!r||r.locked||recipeL
     for(let i=_s0;i<solids.length;i++) solids[i].top+=gy;
     if(typeof waterZones!=='undefined') for(let i=_w0;i<waterZones.length;i++) waterZones[i].surfaceY+=gy; }
   SFX.play('success'); shake(0.35); state.giggle+=30; state.built=(state.built||0)+1; state.craftedSet[id]=true; markGoal('craft'); gainXP(3); if(typeof qBump==='function'){ qBump('craft'); if(r.cat==='food')qBump('cook'); if(r.cat==='build')qBump('build'); }
+  try{ GFX.craft(player.position.x,(player.position.y||0),player.position.z); }catch(e){}   // 🎨 craft sparkle burst
   toast(`🔨 Crafted ${r.name}!`); renderCraft(); if(state.won)Quests.render(); save(); }
 
 /* ============================ SHOP / ECONOMY ============================ */
@@ -3010,7 +3018,7 @@ function _wireAudioRows(el){
   el.querySelector('#reduceChk').onchange=ev=>{ state.reduce=ev.target.checked; save(); };
   el.querySelector('#fsChk').onchange=ev=>{ try{ if(ev.target.checked){ const de=document.documentElement; (de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen).call(de); } else { (document.exitFullscreen||document.webkitExitFullscreen||document.msExitFullscreen).call(document); } }catch(e){} };
   el.querySelector('#qualSel').onchange=ev=>{ state.quality=ev.target.value; applyQuality(); save(); }; }
-function applyQuality(){ const q=state.quality||'auto'; if(q==='low')_setDPR(0); else if(q==='high')_setDPR(999); }
+function applyQuality(){ const q=state.quality||'auto'; try{ GFX.setQuality(q); }catch(e){} if(q==='low')_setDPR(0); else if(q==='high')_setDPR(999); }
 function renderPause(){ const el=document.getElementById('pause'); el.innerHTML=`<div class="pcard"><h2>⏸ Paused</h2>
     ${_audioRowsHTML()}
     <button class="btn" id="coopBtn" style="background:#37c06a;border-color:#2a8a4a">👥 Play with Friends</button>
@@ -3096,8 +3104,9 @@ var Silly={ t:0, next:6, first:0,
   tick(dt){ this.t+=dt; if(this.t<this.next)return; this.t=0; this.next=rand(11,17); if(this.first<this.showcase.length){ this.showcase[this.first++](); } else pick(this.evs)(); } };   // a touch rarer (owner: "surprising but not TOO often")
 
 const ephemeral=[];
+const GFX=initGfx({scene,renderer,camera,composer,bloomPass,gradePass,skyMat,skyDome,sun,hemi,fill,state,player,world,terrainH, anyUG:()=>anyUG()||UG.active, masks:{swamp:swampMask,desert:desertMask,ice:iceMask,dark:darkMask}, waterMats:[WATER_MAT,SWAMP_WATER_MAT,ICE_MAT], dynLights:()=>DYN_LIGHTS, windT:_grassTime, inHouse:()=>(Math.abs(player.position.x-HOUSE.cx)<HOUSE.hx+1.2&&Math.abs(player.position.z-HOUSE.cz)<HOUSE.hz+1.2), inWater:(x,z)=>waterZones.some(w=>{const dx=x-w.x,dz=z-w.z,r=(w.vr||w.r);return dx*dx+dz*dz<r*r;}), waterY:(x,z)=>_waterSurfaceY(x,z)}); window.__GFX=GFX;   // 🎨 graphics module — see ww_gfx.js
 function geyser(pos){ if(!pos)return; for(let i=0;i<34;i++){ const d=pBall(0.1,'#7fd7ff'); d.position.copy(pos).add(new THREE.Vector3(0,0.6,0)); world.add(d); ephemeral.push({node:d,life:rand(1,1.8),v:new THREE.Vector3(rand(-1.6,1.6),rand(4,7),rand(-1.6,1.6))}); } }
-function splash(x,y,z){ for(let i=0;i<14;i++){ const d=new THREE.Mesh(_pBallGeo,_rainMat); d.scale.setScalar(0.1); d.position.set(x+rand(-0.5,0.5),(y!=null?y:0.1)+0.06,z+rand(-0.5,0.5)); world.add(d); ephemeral.push({node:d,life:rand(0.45,0.85),v:new THREE.Vector3(rand(-1.8,1.8),rand(2.2,4),rand(-1.8,1.8)),g:1}); } }   // water-entry splash (bright basic droplets)
+function splash(x,y,z){ try{ GFX.splash(x,(y!=null?y:0.1),z); }catch(e){} for(let i=0;i<14;i++){ const d=new THREE.Mesh(_pBallGeo,_rainMat); d.scale.setScalar(0.1); d.position.set(x+rand(-0.5,0.5),(y!=null?y:0.1)+0.06,z+rand(-0.5,0.5)); world.add(d); ephemeral.push({node:d,life:rand(0.45,0.85),v:new THREE.Vector3(rand(-1.8,1.8),rand(2.2,4),rand(-1.8,1.8)),g:1}); } }   // water-entry splash (bright basic droplets)
 /* 💨 ICE GUSTS/STORMS (owner: random gusts/storms that slow + push the player — NON-DAMAGING). Active only in the Frozen Wastes (iceMask>0.25). Telegraphed by a toast + shake + blowing-snow streaks. The push is applied in updatePlayer; particles reuse the ephemeral pool. */
 const _wind={active:false,t:0,next:rand(8,16),dir:rand(0,TAU),force:0,storm:false};
 function tickWind(dt){ const inIce=(typeof iceMask==='function') && iceMask(player.position.x,player.position.z)>0.25;
@@ -3131,6 +3140,7 @@ function startWeather(type,opts){ opts=opts||{}; state.weather={type,t:opts.t!=n
 function _wx(){ const w=state.weather; if(!w)return {rain:0,storm:false,snow:false}; const wet=(w.type==='rain'); return {rain:wet?(w.storm?1:0.6):0, storm:wet&&!!w.storm, snow:w.type==='snow'}; }
 function tickWeather(dt){ const w=state.weather; if(!w)return; w.t-=dt;
   if(w.t<=0){ const was=w.type; state.weather=null; toast(was==='snow'?'🌤️ The snow let up.':'🌤️ The rain cleared up.'); return; }
+  if(GFX.owns)return;   // 🎨 rain/snow are now GPU fields in ww_gfx.js (set GFX.owns=false to fall back to the old per-streak meshes)
   const px=player.position.x,pz=player.position.z, rate=state.reduce?1:(w.rate||(w.type==='snow'?2:3));
   w._a+=dt; if(w._a<0.045)return; w._a=0;
   for(let i=0;i<rate;i++){
@@ -3405,10 +3415,10 @@ function updatePlayer(dt){
     state._ivx=(state._ivx||0)+mvx*_spNow*4*dt; state._ivz=(state._ivz||0)+mvz*_spNow*4*dt;
     const _fr=Math.pow(0.68,dt); state._ivx*=_fr; state._ivz*=_fr;   // weaker friction = longer slide/overshoot (owner: slippery + hard to control)
     const _icv=Math.hypot(state._ivx,state._ivz); if(_icv>10){ state._ivx*=10/_icv; state._ivz*=10/_icv; }
-    if(Math.abs(state._ivx)>0.02||Math.abs(state._ivz)>0.02){ player.position.x+=state._ivx*dt; player.position.z+=state._ivz*dt; resolve(); if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step',{rate:1.3,vol:0.6}); stepT=0.32; } } } }
+    if(Math.abs(state._ivx)>0.02||Math.abs(state._ivz)>0.02){ player.position.x+=state._ivx*dt; player.position.z+=state._ivz*dt; resolve(); if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step',{rate:1.3,vol:0.6}); GFX.step(false); stepT=0.32; } } } }
   else { state._ivx=0; state._ivz=0;
     if(moving){ player.position.x+=mvx*_spNow*dt; player.position.z+=mvz*_spNow*dt; resolve();
-      if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step'); stepT=sprint?0.26:0.4; } } } }
+      if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step'); GFX.step(sprint); stepT=sprint?0.26:0.4; } } } }
   if(_wind.active && _wind.force>0 && !anyUG()){ player.position.x+=Math.cos(_wind.dir)*_wind.force*dt; player.position.z+=Math.sin(_wind.dir)*_wind.force*dt; }   // 💨 the gust/storm PUSHES you (non-damaging) — a drift you have to walk against
   if(!anyUG()){   // TRUE WRAP (surface only — anyUG() covers mine/dungeon/CASTLE/mini-dungeon so the off-map interior pockets at 2000,±2000 are NEVER wrapped out): walk off one edge -> appear on the other, SEAMLESS (shader renders modulo WRAP_P); shift the camera by the same delta so it doesn't lerp across the seam. (B8: this is the loop — dark->ice->desert->swamp->town comes back around.)
     const HW=WRAP_P*0.5; let _wrapped=false;
@@ -3448,7 +3458,7 @@ function updatePlayer(dt){
       else { mo.rotation.x=lerp(mo.rotation.x, _wz?1.15:0, Math.min(1,dt*6)); const _yy=(mo.userData.y0!=null?mo.userData.y0:0); mo.position.y=lerp(mo.position.y,_yy,Math.min(1,dt*8)); mo.position.z=lerp(mo.position.z,0,Math.min(1,dt*8)); } } }   // SWIM: FACE-DOWN prone tilt; also restore model pos after a cannonball
   wasGrounded=grounded;
   // animation state
-  if(charAnim!=='__emote'){ var _rc=charActions['sprint']?'sprint':(charActions['run']?'run':null); var _spr=grounded&&moving&&sprint; setAnim(!grounded?'idle':(moving?(_spr&&_rc?_rc:'walk'):'idle')); if(charActions['walk']) charActions['walk'].timeScale=(_spr&&!_rc)?1.65:1; }   // armed standing now uses plain idle (arm at side) — the old 'holding-right' clip RAISED the arm to head height so the bone-mounted sword towered behind the head (owner: "weapon not in hand"); idle keeps the hand low so the sword sits in it
+  if(charAnim!=='__emote'){ var _rc=charActions['sprint']?'sprint':(charActions['run']?'run':null); var _spr=grounded&&moving&&sprint; setAnim(!grounded?'idle':(moving?(_spr&&_rc?_rc:'walk'):'idle')); if(charActions['walk']) charActions['walk'].timeScale=(moving&&!state.mounted&&_spNow>0.1)?clamp(_spNow/5.2,0.4,1.9):((_spr&&!_rc)?1.65:1); if(_rc&&charActions[_rc]) charActions[_rc].timeScale=(moving&&!state.mounted&&_spNow>0.1)?clamp(_spNow/8,0.5,1.6):1; /* 🎨 foot-slip fix: clip stride (walk chord 1.73m/0.333s=5.2 m/s, sprint 2m/0.25s=8 m/s) matched to real ground speed */ }   // armed standing now uses plain idle (arm at side) — the old 'holding-right' clip RAISED the arm to head height so the bone-mounted sword towered behind the head (owner: "weapon not in hand"); idle keeps the hand low so the sword sits in it
   if(charMixer) charMixer.update(dt); updateLeftSwing(dt);
   // camera — orbit by yaw + pitch, with collision pull-in so it doesn't clip into walls/trees
   if(dt>0&&state.autoCam!==false){ cam.manualT=Math.max(0,cam.manualT-dt); if(cam.manualT<=0){ let want=null; if(_lockFoe&&_lockFoe.mesh) want=Math.atan2(_lockFoe.mesh.position.x-player.position.x,_lockFoe.mesh.position.z-player.position.z); else if(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']||(touchMove&&(touchMove.x||touchMove.z))) want=cam.moveYaw; if(want!=null){ const rate=1-Math.pow(_lockFoe?0.02:0.12,dt); cam.targetYaw=angLerp(cam.targetYaw,want,rate); } } }
@@ -3566,6 +3576,7 @@ function updateWorld(dt){ const tn=performance.now()*0.001; updateCompass();
   cullWrapped();   // hide localized static objects that wrap outside the view frustum (cuts the always-on 360° draw + shadow cost)
   // (the old waterObjs per-frame loop was a dead no-op over an empty array — reflective Water was removed; deleted)
   tickWeather(dt); tickMeadowWeather(dt);
+  try{ GFX.tick(dt); }catch(e){ if(!GFX._err){ GFX._err=1; __report('gfx.tick',e); console.warn('[gfx]',e); } }   // 🎨 sky/grade/particles/trails (never lets a graphics bug stop the sim)
   // AMBIENT LIFE: butterflies drift, birds circle, occasional fish ripples on the beach pond
   for(const b of butterflies){ const u=b.userData; u.ph+=dt*u.sp; b.position.x=u.cx+Math.cos(u.ph)*u.rad; b.position.z=u.cz+Math.sin(u.ph*1.3)*u.rad; b.position.y=1.0+Math.sin(u.ph*3)*0.5; b.rotation.y=u.ph*2.2; const f=0.45+Math.abs(Math.sin(tn*16))*0.8; if(u.wL){ u.wL.rotation.y=f; u.wR.rotation.y=-f; } }   // flap the angled half-disc wings open/closed
   for(const g of birds){ const u=g.userData; u.ang+=dt*u.sp; g.position.set(Math.cos(u.ang)*u.rad,u.y,Math.sin(u.ang)*u.rad); g.rotation.y=-u.ang; if(u.wing)u.wing.scale.y=0.4+Math.abs(Math.sin(tn*8))*0.9; }
@@ -3646,7 +3657,7 @@ let _mmT=0; let _fpsAcc, _fpsT=0;
 const _DPR_STEPS=[...new Set([0.85,1.0,1.25,1.5].map(s=>Math.min(devicePixelRatio||1,s)))];
 let _dprIdx=_DPR_STEPS.length-1, _dprLowT=0, _dprHiT=0, _pauseN=0, _idleN=0;
 setTimeout(()=>{ try{ applyQuality(); }catch(e){} }, 0);  // persisted Low/High applies at boot
-function _setDPR(i){ i=Math.max(0,Math.min(_DPR_STEPS.length-1,i)); if(i===_dprIdx)return; _dprIdx=i; const r=_DPR_STEPS[i]; renderer.setPixelRatio(r); composer.setPixelRatio(r); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); renderer.shadowMap.needsUpdate=true; }
+function _setDPR(i){ i=Math.max(0,Math.min(_DPR_STEPS.length-1,i)); if(i===_dprIdx)return; _dprIdx=i; const r=_DPR_STEPS[i]; renderer.setPixelRatio(r); composer.setPixelRatio(r); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); renderer.shadowMap.needsUpdate=true; try{ if((state.quality||'auto')==='auto') GFX.onAdapt(i); }catch(e){} }   // 🎨 at the lowest resolution step (auto mode only) the graphics module also sheds bloom/shadow-res/particles one tier; restores when the governor climbs back
 // ── FOG OF WAR: the map starts dark; you reveal terrain as you explore, and named landmarks/people appear once discovered ──
 const FOG_CELL=48;
 function fogKey(x,z){ return Math.floor((x+FENCE)/FOG_CELL)+'_'+Math.floor((z+FENCE)/FOG_CELL); }
@@ -4210,7 +4221,7 @@ function updatePatrols(dt){ for(let i=PATROLS.length-1;i>=0;i--){ const pat=PATR
 function updateTrainingGround(dt){ for(const c of creatures){ if(!c.training||!c.trainPath)continue; const p=c.trainPath;   // 🎯 slide moving targets ping-pong along their rail; projectile hit-test reads mesh.position live so leading works for free
     p.t=(p.t||0)+dt*(p.spd||0.3); const f=0.5-0.5*Math.cos(p.t*TAU);   // smooth 0..1..0 sine sweep
     const nx=p.ax+(p.bx-p.ax)*f, nz=p.az+(p.bz-p.az)*f; c.mesh.position.x=nx; c.mesh.position.z=nz; c.mesh.position.y=groundY(nx,nz); } }
-function despawnCreatures(){ for(const c of creatures) world.remove(c.mesh); creatures.length=0;
+function despawnCreatures(){ for(const c of creatures) world.remove(c.mesh); creatures.length=0; try{ _lockFoe=null; }catch(e){}   // a stale target must not survive a despawn (death/zone change)
   for(const d of drops) world.remove(d.mesh); drops.length=0; for(const p of projectiles) world.remove(p.mesh); projectiles.length=0; }
 function damagePlayer(n, D){ if(state._tutorial)return; if(state._invuln>0)return;
   if(state._blocking && state.offhand && SHIELDS[state.offhand]){ const _br=Math.min(0.9,(SHIELDS[state.offhand].block||0)+0.35); n=Math.max(1,n*(1-_br)); state._blocks=(state._blocks||0)+1; useDur(state.offhand,1); if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.4,rate:1.25}); shake(0.1); popDmg(player.position.x,(player.position.y||0)+2.4,player.position.z,'🛡 BLOCK',{color:'#9be8ff'}); }   // 🛡️ ACTIVE block (hold RMB): guaranteed strong mitigation (50%→90% by shield tier) on top of the random full-block below
@@ -4397,10 +4408,11 @@ function playerAttack(){ if(!state.running||state.paused)return; if(state._atkCD
   if(DUNGEON.inDungeon){ for(const sp of DUNGEON.spawners){ if(sp.dead)continue; const dx=sp.x-player.position.x, dz=sp.z-player.position.z, d=Math.hypot(dx,dz)||1; if(d<=w.range+0.6 && (dx*fx+dz*fz)/d>=0.1){ damageSpawner(sp, rollDamage(base, w.crit||0).dmg); hit++; } } }   // F also smashes the spawner (dice damage)
   swingFx(); if(hit){ shake(0.22); if(state.weapon&&state.weapon!=='fist')useDur(state.weapon,1); if(dualWeap)useDur(state.offhand,1); } }   // landing a hit wears the weapon (+ the off-hand weapon on dual-wield)
 function creatureHit(c){ if(state._tutorial&&state.tut&&c===state.tut.dummy){ state.tut.hits=(state.tut.hits||0)+1; } if(!c.training){ c.provoked=true; c.aggro=true; }   // owner: HIT a mob (even a long-range bolt/arrow) -> it notices + hunts you from ANY distance, not just within sight
-  c.flash=0.16; for(const mm of c.mats){ try{ mm.emissive.setHex(0xff4444); mm.emissiveIntensity=0.9; }catch(e){} } if(c.mesh) c.mesh.scale.setScalar(c.boss?(c.bscale||1)*1.08:1.22);
+  c.flash=0.16; for(const mm of c.mats){ try{ mm.emissive.setHex(0xff4444); mm.emissiveIntensity=0.9; }catch(e){} } if(c.mesh) c.mesh.scale.setScalar(c.boss?(c.bscale||1)*1.08:1.22); try{ if(c.mesh&&!c.boss)GFX.react(c.mesh); }catch(e){} /* 🎨 recoil */
   if(c.boss&&c.hpbar){ drawBossBar(c.hpbar, c.hp/c.max); }
   else if(c.mesh){ if(!c.hpbar){ c.hpbar=makeMiniBar(); c.hpbar.position.set(0,((c.type&&c.type.tgtH)||1.2)+0.9,0); c.mesh.add(c.hpbar); } drawMiniBar(c.hpbar, Math.max(0,c.hp)/c.max, c); c.hptimer=2.5; } }   // lazy on-hit HP bar over any mob (the user wanted to see the lion's HP as they hit it)
-function swingFx(){ const arc=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,6,14,Math.PI*1.2), new THREE.MeshBasicMaterial({color:'#eef6ff',transparent:true,opacity:0.85}));
+function swingFx(){ try{ if(GFX.swing(state.weapon==='fist'?'#ffffff':'#ffe3a0',{flip:(state._swingFlip=!state._swingFlip)})) return; }catch(e){}   // 🎨 curved additive slash ribbon (falls back to the old torus arc if it throws)
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,6,14,Math.PI*1.2), new THREE.MeshBasicMaterial({color:'#eef6ff',transparent:true,opacity:0.85}));
   const fwd=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y)); arc.position.copy(player.position).addScaledVector(fwd,1.0); arc.position.y=player.position.y+1.0; arc.rotation.set(Math.PI/2,player.rotation.y,0); world.add(arc);   // arc rides the player's height (was hardcoded y=1.0 -> floated to the top of the screen when the player stood in a valley)
   ephemeral.push({node:arc,life:0.24,ripple:true}); }
 function shieldSlam(){ if(!state.running||state.paused)return;
@@ -4437,6 +4449,7 @@ function rollDamage(base, critBonus, accPen){ const d20=1+Math.floor(Math.random
   let v=base*(0.82+Math.random()*0.36);   // damage dice spread (~±18%)
   if(crit) v*=1.8; return {dmg:Math.max(1,Math.round(v)), crit, d20}; }
 function popDmg(x,y,z,amount,opts){ opts=opts||{}; const crit=!!opts.crit;
+  if(typeof amount==='number' && amount>0 && opts.color!=='#5fe08a'){ try{ GFX.hit(x,Math.max(0.4,y-0.5),z,crit); }catch(e){} }   // 🎨 hit sparks on every damage number (numbers only: not BLOCK/MISS/heals)
   const cv=document.createElement('canvas'); cv.width=148; cv.height=76; const g=cv.getContext('2d');
   g.font='bold '+(crit?56:42)+'px Trebuchet MS, Verdana, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
   const txt=(crit?'✦':'')+amount+(crit?'!':''); g.lineWidth=8; g.strokeStyle='rgba(0,0,0,0.72)'; g.strokeText(txt,74,40);
@@ -4501,7 +4514,7 @@ function unequipGear(kind, slot){ if(kind==='weapon'){ state.weapon='fist'; equi
   else { const sl=slot||'body'; if(state.gear)state.gear[sl]=''; if(sl==='body'){ state.armor=''; equipBestArmor(); try{refreshClassFromGear();}catch(e){} state.hpMax=hpMaxForLevel(state.level); state.hp=Math.min(state.hp,state.hpMax); } if(typeof renderHearts==='function')renderHearts(); if(typeof setArmorVisual==='function')setArmorVisual(); }   // took off body armor → re-derive class (equipBestArmor keeps a mage in their next-best robe; bare = warrior)
   SFX.play('interact',{vol:0.4}); toast('Unequipped.'); syncSel(); Inv.render(); if(invOpen)renderInv(); save(); }
 function unequipOffhand(){ state.offhand=''; if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.4}); toast('Unequipped off-hand.'); if(typeof Inv!=='undefined')Inv.render(); if(invOpen)renderInv(); save(); }   // L-hand shield/torch -> empty
-function makeDrop(x,z,item,n,opts){ const col=DROP_COL[item]||'#ffd23f'; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.22,0),new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,emissive:new THREE.Color(col),emissiveIntensity:0.3})); m.position.set(x+rand(-0.6,0.6),0.6,z+rand(-0.6,0.6)); m.castShadow=true; world.add(m); drops.push({mesh:m,item,n,bob:rand(0,TAU),t:0,noMag:!!(opts&&opts.noMag)}); if(_coopLoot)_coopLoot.push({t:'i',item:item,n:n,x:x,z:z}); }   // noMag = an INTENTIONAL ground-drop: it won't magnetize back to you (walk onto it to re-collect)
+function makeDrop(x,z,item,n,opts){ const col=DROP_COL[item]||'#ffd23f'; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.22,0),new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,emissive:new THREE.Color(col),emissiveIntensity:0.3})); m.position.set(x+rand(-0.6,0.6),0.6,z+rand(-0.6,0.6)); m.castShadow=true; world.add(m); drops.push({mesh:m,item,n,bob:rand(0,TAU),t:0,noMag:!!(opts&&opts.noMag)}); try{ if(!(opts&&opts.noMag)) GFX.harvest(m.position.x,groundY(x,z),m.position.z,col); }catch(e){} /* 🎨 harvest sparkle where loot pops out */ if(_coopLoot)_coopLoot.push({t:'i',item:item,n:n,x:x,z:z}); }   // noMag = an INTENTIONAL ground-drop: it won't magnetize back to you (walk onto it to re-collect)
 function updateDrops(dt){ for(let i=drops.length-1;i>=0;i--){ const d=drops[i],m=d.mesh; d.bob+=dt*3.2; d.t+=dt; m.rotation.y+=dt*2.2; const dx=player.position.x-m.position.x, dz=player.position.z-m.position.z, dd=Math.hypot(dx,dz)||1;
     if(dd<6 && !d.noMag){ const sp=Math.min(11,(6.5-dd)*3)*dt; m.position.x+=dx/dd*sp; m.position.z+=dz/dd*sp; } m.position.y=0.55+Math.sin(d.bob)*0.12;
     if(d.gear) m.rotation.x+=dt*2.6;   // gear items tumble + glow so you can't miss them
@@ -4774,10 +4787,10 @@ function awardKillXP(c, amount){ if(!(amount>0)) return; const me=_whoAmI();
 function killCreature(i){ const c=creatures[i]; if(!c||c.training) return _killCreatureImpl(i); const _coop=(typeof COOP!=='undefined'&&COOP.on&&COOP.amHost()); const _kp=c.mesh?c.mesh.position.clone():null; if(_coop)_coopLoot=[]; _killCreatureImpl(i); if(_coop&&_kp&&typeof COOP._broadcastDeath==='function')COOP._broadcastDeath(_kp,_coopLoot); _coopLoot=null; }
 function _killCreatureImpl(i){ const c=creatures[i];
   if(c.training){ c.hp=c.max; if(c.hpbar)drawMiniBar(c.hpbar,1,c); c.mesh.scale.setScalar(1); toast(c.dummy?'🎯 Dummy reset!':'🎯 Target reset!'); SFX.play('interact',{rate:1.4,vol:0.4}); return; }   // 🎯 TRAINING PROP: never dies, never drops loot — snap back to full HP. All three lethal callers (playerAttack, updatePlayerShots, dungeon) route here, so one guard covers melee + bolt + arrow.
-  recordLore(c); try{ chainOnKill(c); }catch(e){} const p=c.mesh.position.clone(); confetti(p.clone().setY(1.2),16);
+  recordLore(c); try{ chainOnKill(c); }catch(e){} const p=c.mesh.position.clone(); confetti(p.clone().setY(1.2),16); try{ GFX.death(p.x,(p.y||0),p.z,c.boss?'#d9c9ff':null); }catch(e){}   // 🎨 smoke poof + sparkle burst
   const burst=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,8), new THREE.MeshBasicMaterial({color:'#9bffae',transparent:true,opacity:0.75})); burst.position.copy(p).setY(0.8); world.add(burst); ephemeral.push({node:burst,life:0.3,ripple:true});   // death pop
   if(c.hpbar){ c.mesh.remove(c.hpbar); c.hpbar=null; }
-  world.remove(c.mesh); creatures.splice(i,1);
+  if(!(c.mesh&&GFX.dying(c.mesh))) world.remove(c.mesh); creatures.splice(i,1);   /* 🎨 death topple+shrink instead of an instant pop */
   if(c.boss){   // ── BOSS DEATH: a BIG haul incl. 💠 Boss Core (boss-ONLY material) that unlocks the Titan tier you can't craft otherwise ──
     state._bosses=(state._bosses||0)+1; const _isDragon=!!(c.type&&c.type.deep); const coin=140+Math.floor(Math.random()*120)+(_isDragon?140:0);
     // bosses drop BETTER loot now; the 🐉 DRAGON (deep-wilds boss) drops the best haul in the game (extra cores/gold/crystal + a guaranteed tome + an EPIC piece)
@@ -4922,7 +4935,7 @@ function buildTargetCell(){ const fx=Math.sin(player.rotation.y), fz=Math.cos(pl
 function _addBlock(x,y,z,mat){ const col=(BUILD_MATS.find(m=>m[0]===mat)||BUILD_MATS[0])[1]; const b=box(0.98,0.98,0.98,col); b.position.set(x,y+0.5,z); world.add(b);
   const sld=addSolid(b,0,true); const o={mesh:b,solid:sld,mat,key:_bk(x,y,z),x,y,z}; BMODE.blocks.push(o); BMODE.map[o.key]=o; return o; }
 function placeBlock(){ if(!BMODE.on)return; const [mat]=BUILD_MATS[BMODE.mi]; if((state.inv[mat]||0)<1){ toast(`Out of ${ITEMS[mat]?ITEMS[mat].n:mat} — gather or mine more.`); return; }
-  const c=buildTargetCell(); if(BMODE.map[_bk(c.x,c.y,c.z)])return; _addBlock(c.x,c.y,c.z,mat); Inv.take(mat,1); SFX.play('interact',{vol:0.5}); shake(0.06); renderBuildHUD(); save(); }
+  const c=buildTargetCell(); if(BMODE.map[_bk(c.x,c.y,c.z)])return; const _nb=_addBlock(c.x,c.y,c.z,mat); try{ if(_nb&&_nb.mesh)GFX.place(_nb.mesh.position.x,_nb.mesh.position.y-0.4,_nb.mesh.position.z,1.0); }catch(e){} Inv.take(mat,1); SFX.play('interact',{vol:0.5}); shake(0.06); /* 🎨 placement dust ring + sparkles */ renderBuildHUD(); save(); }
 function breakBlock(){ const fx=Math.sin(player.rotation.y), fz=Math.cos(player.rotation.y); let best=null,bd=99;
   for(const o of BMODE.blocks){ const dx=o.mesh.position.x-player.position.x, dz=o.mesh.position.z-player.position.z, d=Math.hypot(dx,dz)||1; if(d>3.4)continue; if((dx*fx+dz*fz)/d<0.1)continue; if(d<bd){bd=d;best=o;} }
   if(!best){ toast('Face a block you built to break it.'); return; }
@@ -5423,6 +5436,9 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
   // gather the nearest node deterministically (find a visible node, tp to it, interact)
   gatherNearest:()=>{ const n=nodes.find(n=>n.mesh.visible); if(!n)return null; const p=new THREE.Vector3(); n.mesh.getWorldPosition(p); player.position.set(p.x,0,p.z+1.5); updateInteract(); if(nearest){ nearest.action(); return n.item; } return null; },
   step:(dt)=>{ if(!ready)return; if(!state.running)state.running=true; updatePlayer(dt); updateCutaway(dt); updateWorld(dt); updateInteract(); Needs.tick(dt); },
+  sim:(n,dt)=>{ if(!ready)return 0; if(!state.running)state.running=true; const d=Math.min(0.05,dt||0.05); for(let i=0;i<(n||1);i++)simTick(d); return n||1; },   // QA: run the FULL sim tick (combat/AI/drops/mounts/pets) N times — headless rAF is 1fps
+  qaPos:()=>({ nodes:nodes.map(n=>{ const p=new THREE.Vector3(); n.mesh.getWorldPosition(p); return {item:n.item,x:+p.x.toFixed(1),z:+p.z.toFixed(1)}; }), neighbors:neighbors.map(g=>({name:g.userData.name,x:+g.position.x.toFixed(1),z:+g.position.z.toFixed(1)})), inter:interactables.map(i=>{ const p=new THREE.Vector3(); try{ i.node.getWorldPosition(p); }catch(e){} return {label:String(i.label||'').slice(0,40),x:+p.x.toFixed(1),z:+p.z.toFixed(1)}; }) }),   // QA: positions of gatherables/neighbors/interactables
+  foes:(n)=>creatures.map(c=>({name:c.type.name,hp:Math.round(c.hp),max:Math.round(c.max),d:+Math.hypot(c.mesh.position.x-player.position.x,c.mesh.position.z-player.position.z).toFixed(1),aggro:!!c.aggro,boss:!!c.boss,vis:c.mesh.visible,locked:c===_lockFoe})).sort((a,b)=>a.d-b.d).slice(0,n||8),   // QA: nearest creatures + lock state
   // FULL AUTOMATED PLAYTHROUGH — drives the REAL interaction handlers to complete every quest line + craft + day.
   selftest:()=>{ const R={}; state.running=true; state.level=99; state._selftesting=true;   // open all level gates so the craft-dependent checks below aren't blocked (the XP/leveling block at the end tests the gate itself)
     const fire=(sub)=>{ const it=interactables.find(i=>i.label&&i.label.toLowerCase().includes(sub.toLowerCase())); if(!it){ R['MISSING_'+sub.replace(/\s+/g,'_')]=true; return false;} it.node.getWorldPosition(_np); player.position.set(_np.x,_np.y,_np.z+0.6); it.action(); return true; };
@@ -5856,6 +5872,14 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
       &&R.mine_pickaxe&&R.mine_enter&&R.mine_dig&&R.mine_exit&&R.armor_craft&&R.armor_reduces&&R.rarity_tiers&&R.rarity_loot&&R.combat_anim&&R.gear_equip&&R.dice_rolls&&R.dmg_popup&&R.menu
       &&R.training_ground
       &&R.hands_default&&R.weapon_2h&&R.dualwield&&R.offhand_persist&&R.charm_quiver;
+    // ---- QA 2026-12-08 checks (added; nothing above was weakened) ----
+    try{ const _t=[state.hasPickaxe,state.hasShovel,state.hasRod,state.pickTier,state.shovelTier];   // Continue must keep your pickaxe/shovel/rod (a comment once swallowed these load lines)
+      state.hasPickaxe=true; state.hasShovel=true; state.hasRod=true; state.pickTier=2; state.shovelTier=1; save();
+      state.hasPickaxe=false; state.hasShovel=false; state.hasRod=false; state.pickTier=0; state.shovelTier=0; load();
+      R.qa_tools_persist=(state.hasPickaxe===true&&state.hasShovel===true&&state.hasRod===true&&state.pickTier===2&&state.shovelTier===1);
+      [state.hasPickaxe,state.hasShovel,state.hasRod,state.pickTier,state.shovelTier]=_t; save(); }catch(e){ R.qa_tools_persist=false; }
+    try{ const _mk=makeCreature(CREATURE_TYPES.raider); world.add(_mk); creatures.push({mesh:_mk,hp:50,max:50,cd:0,bob:0,mats:[],flash:0,type:CREATURE_TYPES.raider,aggro:false,wdir:0,wt:1,dmgMul:1}); _lockFoe=creatures[creatures.length-1]; despawnCreatures();
+      R.qa_despawn_clears_lock=(_lockFoe===null); }catch(e){ R.qa_despawn_clears_lock=false; }
     state._selftesting=false;
     return R; } };
 </script>
