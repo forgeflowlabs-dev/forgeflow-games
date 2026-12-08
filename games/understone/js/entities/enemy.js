@@ -9,7 +9,8 @@ import { character } from '../core/assets.js';
 // enemy types with full PixelLab animated characters (walk/attack frames)
 const ANIMATED = new Set(['zombie', 'skeleton', 'mummy', 'ghost', 'goblinScout', 'demon', 'iceWolf', 'vulture', 'undeadViking', 'bloodZombie',
   'skeletonArcher', 'spider', 'graniteElemental', 'snatcher', 'wraith',
-  'hornet', 'harpy', 'antlion', 'crab', 'piranha']);
+  'hornet', 'harpy', 'antlion', 'crab', 'piranha',
+  'cairnPikeman', 'bellringer', 'standardBearer', 'pallidCaptain', 'lanternWisp', 'cometWisp']);
 
 // Offscreen recolor cache: tint ONLY the sprite's own pixels (source-atop on a canvas that
 // holds just the sprite) so the recolor never bleeds onto the terrain behind the enemy.
@@ -35,7 +36,8 @@ function tintedSprite(spr, tint) {
   _enemyTintCache.set(key, c);
   return c;
 }
-const CHAR_NAME = { goblinScout: 'goblin', undeadViking: 'skeleton', bloodZombie: 'zombie', wraith: 'ghost' };
+const CHAR_NAME = { goblinScout: 'goblin', undeadViking: 'skeleton', bloodZombie: 'zombie', wraith: 'ghost',
+  cairnPikeman: 'skeleton', standardBearer: 'skeleton', pallidCaptain: 'skeleton', bellringer: 'skeletonArcher', lanternWisp: 'ghost', cometWisp: 'ghost' };
 
 // registry ---------------------------------------------------------------------
 export const ENEMIES = {
@@ -127,6 +129,20 @@ export const ENEMIES = {
     dodge: 0.10, element: 'lightning', w: 22, h: 42, color: '#3a4a6a', drops: [['diamond', 1, 1, 0.08]] },
   snatcher: { name: 'Snatcher', ai: 'snatcher', hp: 60, dmg: 24, def: 6, kbResist: 1, coins: 150,
     element: 'water', w: 22, h: 22, color: '#3a8a3a', drops: [['vine', 1, 2, 0.7]] },
+  // ---- v4.2: Lantern Procession (invasion, entities/events.js) + comet crash site. Stats are [T] tuning. `invader` units are
+  //      never despawned by distance and carry event points (pts). -------------------------------------------------------
+  lanternWisp: { name: 'Lantern Wisp', ai: 'flyer', hp: 36, dmg: 15, def: 0, kbResist: 0.3, coins: 90, speed: 2.7, pts: 1, invader: true,
+    element: 'fire', w: 16, h: 20, color: '#ffc866', drops: [['lanternShard', 1, 2, 0.5]] },
+  cairnPikeman: { name: 'Cairn Pikeman', ai: 'fighter', hp: 95, dmg: 26, def: 8, kbResist: 0.5, coins: 220, speed: 1.5, pts: 2, invader: true,
+    w: 20, h: 44, color: '#b8b0a0', drops: [['pallidCloth', 1, 2, 0.6], ['lanternShard', 1, 1, 0.15]] },
+  bellringer: { name: 'Pale Bellringer', ai: 'archer', hp: 70, dmg: 22, def: 3, kbResist: 0.4, coins: 260, pts: 3, invader: true,
+    w: 18, h: 40, color: '#d8d0e0', drops: [['lanternShard', 1, 3, 0.5], ['pallidCloth', 1, 2, 0.3]] },
+  standardBearer: { name: 'Standard-Bearer', ai: 'fighter', hp: 180, dmg: 28, def: 10, kbResist: 0.6, coins: 600, speed: 1.3, pts: 5, invader: true, aura: true,
+    w: 22, h: 46, color: '#e8c050', drops: [['bannerSash', 1, 1, 0.2], ['pallidCloth', 2, 4, 0.9], ['lanternShard', 2, 4, 0.8]] },
+  pallidCaptain: { name: 'Pallid Captain', ai: 'fighter', hp: 620, dmg: 36, def: 12, kbResist: 0.75, coins: 3000, speed: 1.9, pts: 15, invader: true, elite: true,
+    w: 26, h: 52, color: '#f0e8c8', drops: [['captainsCrest', 1, 1, 1.0], ['pallidCloth', 6, 10, 1.0], ['lanternShard', 4, 8, 1.0]] },
+  cometWisp: { name: 'Comet Wisp', ai: 'flyer', hp: 40, dmg: 20, def: 4, kbResist: 0.3, coins: 120, speed: 2.3, element: 'lightning',
+    w: 16, h: 18, color: '#7ad0ff', drops: [['fallenStar', 1, 1, 0.3]] },
 };
 
 let nextId = 1;
@@ -221,6 +237,7 @@ export class Enemy {
   // they chase for a few seconds after losing sight. `this.aggro` gates the chase in each AI.
   updateAggro(game) {
     const p = game.player;
+    if (this.def.invader && p && !p.dead) { this.aggro = true; this.aggroTimer = 240; return; }   // procession marchers always advance on the player
     if (!p || p.dead) { this.aggroTimer = Math.max(0, (this.aggroTimer ?? 0) - 1); this.aggro = this.aggroTimer > 0; return; }
     const dist = Math.hypot(p.x - this.cx, p.y - this.cy);
     const sight = (this.def.sight ?? 18) * TILE;                    // ~18 tiles of vision
@@ -568,6 +585,7 @@ export class Enemy {
       boneSerpent: 'wormSegment',
       motherSlime: 'slime', babySlime: 'slime', sandSlime: 'slime', blackSlime: 'slime',
       pinky: 'slime', jungleSlime: 'slime', giantBat: 'bat', wanderingEye: 'demonEye',
+      cairnPikeman: 'skeleton', standardBearer: 'skeleton', pallidCaptain: 'skeleton', bellringer: 'skeletonArcher', lanternWisp: 'ghost', cometWisp: 'ghost',
       wraith: 'ghost', devourer: 'wormSegment', skeletonArcher: 'skeletonArcher',
       spider: 'spider', graniteElemental: 'graniteElemental', snatcher: 'snatcher',
       hornet: 'hornet',
@@ -585,6 +603,8 @@ export class Enemy {
       sandSlime: 'rgba(216,188,122,0.55)', blackSlime: 'rgba(30,30,40,0.6)',
       pinky: 'rgba(240,150,200,0.6)', jungleSlime: 'rgba(70,200,60,0.5)',
       giantBat: 'rgba(90,70,140,0.45)', wanderingEye: 'rgba(180,90,70,0.4)',
+      cairnPikeman: 'rgba(200,190,160,0.35)', standardBearer: 'rgba(240,190,60,0.5)', pallidCaptain: 'rgba(255,240,200,0.4)',
+      bellringer: 'rgba(200,170,230,0.4)', lanternWisp: 'rgba(255,190,80,0.6)', cometWisp: 'rgba(80,190,255,0.6)',
       wraith: 'rgba(15,15,30,0.55)', devourer: 'rgba(122,90,120,0.5)',
     }[this.type] ?? null;
   }

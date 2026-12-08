@@ -718,6 +718,13 @@ export const DUEL = {
   giantOvercommit: 0.8,
   // FINISH-3: x this on a blow that finds the giant over-committed (the other side of giantHide)
   giantOpen: 1.15,
+  // V71 RULES LANE (2026-12-08): a LEVELLED point the man walked onto keeps its full weight (and impales a
+  // closing man) even if he reached the haft during its wind-up (combat.js _applyDuelHit). 0: never (as
+  // before), 1: when the jab carried the easy setting's floor (DIFFICULTY.easyLevelledWindup: the only case
+  // where a walker can get inside before it lands), 2: always.
+  levelledOnto: 1,
+  // V71: the levelled jab keeps the spearman's rank telegraph (1) or is untelegraphed at every rank (0)
+  levelledTele: 1,
 };
 
 /**

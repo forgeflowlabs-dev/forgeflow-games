@@ -7,6 +7,7 @@ import { mouse } from '../core/input.js';
 import { isDay, segFrac } from '../render/background.js';
 import { moveEntity } from './physics.js';
 import { BUFFS, addBuff, tickBuffs } from '../items/buffs.js';
+import { WorldEvents } from './events.js';
 
 // true if a solid tile sits on the segment a→b (so a melee strike can't reach through a wall).
 // One-tile grace at each end so hits that graze a wall corner still land.
@@ -29,6 +30,7 @@ export class Combat {
     this.swingHit = new Set();    // enemies hit by the current swing
     this.lastSwingId = 0;
     this.lastNightCheck = -1;
+    this.events = game.events = new WorldEvents(game);   // v4.2: herbs, Lantern Procession, comet, potion overlays
     game.floatText = (x, y, txt, color, big) => this.texts.push({ x, y, txt: String(txt), color, big: !!big, life: 45, vy: -1.2 });
   }
 
@@ -282,6 +284,7 @@ export class Combat {
     this.tickBombs(g);
     this.tickBuffs(g, p, atk);
     this.tickEvents(g, p);
+    this.events.tick(g, p);
 
     // ---- blood moon roll at nightfall (1/9 if player > 120 max HP) --------------
     const night = !isDay(g.tick);
@@ -605,6 +608,7 @@ export class Combat {
       // death
       if (e.hp <= 0 || e.despawn) {
         g.enemies.splice(i, 1);
+        for (const m of g.enemies) if (m.ownerId === e.id) m.despawn = true;      // v4.2: a boss's stones/pods leave with it
         if (e.despawn) continue;          // silent despawn (EoC at dawn, WoF escape). A flag, not a magic hp value:
                                           // a real kill that overshoots to exactly -1 used to eat its loot + coins.
         // mother slime splits into babies
@@ -619,6 +623,8 @@ export class Combat {
         const def = e.def;
         g.inventory.money += def.coins;
         if (def.coins > 0) g.audio?.play('coins', { volume: 0.5 });
+        this.events.onEnemyDeath(g, e);
+        if (def.lootPick) g.drops.spawn(def.lootPick[Math.floor(Math.random() * def.lootPick.length)], 1, e.cx, e.cy);   // v4.2: one guaranteed weapon/accessory
         for (const [itemId, lo, hi, chance] of def.drops ?? []) {
           if (Math.random() < chance) {
             const n = lo + Math.floor(Math.random() * (hi - lo + 1));
@@ -635,6 +641,7 @@ export class Combat {
           if (!piecesLeft) {
             (g.progress.defeated = g.progress.defeated ?? {})[e.type] = true;     // natural-spawn gates read this
             g.announce?.(`${def.name} has been defeated!`);
+            this.events.onBossDefeated(g, e.type);
           }
           if (def.name === 'Wall of Flesh' && !g.progress.hardmode) {
             g.progress.hardmode = true;
@@ -748,5 +755,6 @@ export class Combat {
       ctx.fillText(t.txt, (t.x - ox) * z, (t.y - oy) * z);
     }
     ctx.globalAlpha = 1;
+    this.events?.draw(ctx, camera, alpha);
   }
 }

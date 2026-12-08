@@ -47,6 +47,7 @@ export async function analyze() {
 
   // ---- enemy + boss drops (anything that can spawn or be summoned) --------------------------------
   for (const [name, def] of Object.entries(ENEMIES)) for (const [id] of def.drops ?? []) grant(id, `drop ${name}`);
+  for (const [name, def] of Object.entries(ENEMIES)) for (const id of def.lootPick ?? []) grant(id, `boss pick ${name}`);   // v4.2 one-of loot
   // ---- NPC shops ------------------------------------------------------------------------------------
   for (const [npc, list] of Object.entries(SHOPS)) for (const [id] of list) grant(id, `shop ${npc}`);
 
@@ -58,6 +59,8 @@ export async function analyze() {
     ['js/entities/player.js', "['ironBar', 3, 6]", ['ironBar', 'silverBar', 'goldBar', 'bomb', 'lesserHealingPotion', 'torch', 'lifeCrystal'], 'crate'],
     ['js/main.js', "info.name === 'pot'", ['torch', 'woodenArrow', 'bomb'], 'pot'],
     ['js/entities/npc.js', "g2.inventory.add('bomb'", ['bomb'], 'angler quest'],
+    ['js/entities/events.js', 'T.starmetalOre', [], 'comet crash site'],       // proves the event still places the ore the fixpoint grants above
+    ['js/entities/events.js', "startProcession", [], 'procession event'],
   ];
   const manualMissing = [];
   for (const [file, needle, ids, why] of MANUAL) {
@@ -68,6 +71,13 @@ export async function analyze() {
   const { EXTRA_SOURCES } = await imp('js/items/sources.js');
   for (const [id, why] of Object.entries(EXTRA_SOURCES)) grant(id, why);
 
+  // v4.2 herbs: a seed that is obtainable grows into its herb (plant -> ripen -> harvest, js/items/herbs.js + entities/events.js)
+  const { HERBS } = await imp('js/items/herbs.js');
+  const herbGrowable = (h) => {
+    if (!ITEMS[h.seed]) return false;
+    const soilOk = h.soil.some((n) => T[n] !== undefined && (present.has(T[n]) || have.has(TILES[T[n]].drops)));   // soil exists in worldgen or is obtainable
+    return soilOk;
+  };
   // ---- stations ---------------------------------------------------------------------------------------
   const stationReachable = (st) => {
     if (!st) return true;
@@ -83,6 +93,9 @@ export async function analyze() {
   let changed = true;
   while (changed) {
     changed = false;
+    for (const [id, h] of Object.entries(HERBS)) if (have.has(h.seed) && herbGrowable(h) && grant(id, `grow ${h.seed}`)) changed = true;
+    // comet ore: dug from the crash site (events.js landComet) once a boss is down - gated on a reachable boss kill
+    if (have.has('suspiciousEye') && have.has('starmetalOre') === false) { if (grant('starmetalOre', 'comet crash site (events.js landComet)')) changed = true; }
     for (const r of RECIPES) {
       if (have.has(r.out)) continue;
       if (!stationReachable(r.station)) continue;

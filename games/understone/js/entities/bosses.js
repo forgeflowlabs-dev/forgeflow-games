@@ -5,6 +5,8 @@ import { TILE, PHYS } from '../config.js';
 import { moveEntity } from './physics.js';
 import { Enemy, ENEMIES } from './enemy.js';
 import { isDay } from '../render/background.js';
+import { summonCairnwarden, summonSporemother } from './guardians.js';
+export { Cairnwarden, Sporemother } from './guardians.js';
 
 // register boss stat blocks
 ENEMIES.kingSlime = { name: 'King Slime', ai: 'boss', hp: 2000, dmg: 40, def: 10, kbResist: 1, coins: 10000,
@@ -354,8 +356,24 @@ export function summonBossFactory(game) {
       game.announce?.('Queen Bee has awoken!');
       return true;
     }
+    if (bossId === 'cairnwarden') {
+      if (game.enemies.some(e => e.boss)) return false;
+      return !!summonCairnwarden(game);
+    }
+    if (bossId === 'sporemother') {
+      if (game.enemies.some(e => e.boss)) return false;
+      if (!summonSporemother(game)) return false;
+      game.announce?.('Sporemother has awoken!');
+      return true;
+    }
+    if (bossId === 'procession') {
+      if (!game.events) return false;
+      return game.events.startProcession(game, 'lantern');
+    }
     if (bossId === 'wallOfFlesh') {
       if (game.enemies.some(e => e.boss)) return false;
+      // v4.2 progression gate: the way down opens only once the Sporemother's rot is cleared (loot: Sporeheart -> Voodoo Doll recipe)
+      if (!game.progress?.defeated?.sporemother) { game.announce?.('The doll lies dormant - rot still chokes the way down...'); return false; }
       if (p.py / 16 < game.world.h * 0.86) { game.announce?.('The doll thirsts for the fires of the underworld…'); return false; }
       const dir = p.x / 16 < game.world.w / 2 ? 1 : -1;
       game.enemies.push(new WallOfFlesh(p.x - dir * 30 * TILE, p.y, dir));

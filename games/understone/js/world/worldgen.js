@@ -7,7 +7,8 @@
 // Terraria's values for a 4200x1200 small world, we scale to WORLD_W x WORLD_H.
 
 import { LAYERS } from '../config.js';
-import { T, W_ } from './world.js';
+import { T, W_, TILES } from './world.js';
+import { placeVault, placeHerbs } from './structures.js';
 
 // --- deterministic PRNG (mulberry32) ---------------------------------------
 export function rng(seed) {
@@ -77,10 +78,57 @@ function tileRunner(world, rand, x, y, strength, steps, fn) {
   }
 }
 
+
+// --- hydrostatic basin fill ---------------------------------------------------------------------------------------
+// Every liquid in a fresh world is placed by this function so it is AT REST: all pass-through (non-solid) cells that are
+// 4-connected to the seed with y >= `level` get a full cell of liquid. By construction no filled cell has an open,
+// unfilled neighbour (sides/below), so the liquid sim has nothing to move and nothing floats, drains or spills.
+// Returns the filled cell count, or 0 (nothing written) if the basin leaks past `cap` cells, leaves [yMin,yMax], or touches
+// a different liquid. (v4.2: the old code wrote liquid per column / per carve step - on slopes and at overlaps that made
+// floating water, spills, flooded caves and water that the sim then drained for minutes.)
+function fillBasin(world, TILES, seeds, level, type, { cap = 2000, yMax = world.h - 2, yMin = 0, xMin = 0, xMax = world.w - 1, avoid = null, mark } = {}) {
+  const { w, h } = world;
+  const q = [], seen = [];
+  const pass = (x, y) => x >= 0 && y >= 0 && x < w && y < h && !TILES[world.tiles[y * w + x]].solid;
+  for (const [sx, sy] of seeds) {
+    const i = sy * w + sx;
+    if (sy < level || !pass(sx, sy) || mark[i]) continue;
+    mark[i] = 1; q.push(i); seen.push(i);
+  }
+  let ok = true;
+  for (let qi = 0; qi < q.length && ok; qi++) {
+    const i = q[qi], x = i % w, y = (i / w) | 0;
+    if (avoid && avoid(x, y)) { ok = false; world._fillWhy = `avoid at ${x},${y}`; break; }
+    if (q.length > cap || y > yMax || y < yMin || x < xMin || x > xMax) { ok = false; world._fillWhy = `${q.length > cap ? 'cap' : y > yMax ? 'yMax' : x < xMin || x > xMax ? 'box' : 'yMin'} at ${x},${y} n=${q.length}`; break; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {   // never above `level`: the surface row is exactly `level`
+      const nx = x + dx, ny = y + dy, ni = ny * w + nx;
+      if (ny < level || !pass(nx, ny) || mark[ni]) continue;
+      mark[ni] = 1; q.push(ni); seen.push(ni);
+    }
+  }
+  if (ok) {   // never touch another liquid (water+lava would turn to obsidian / lava would vanish)
+    for (const i of seen) {
+      const x = i % w, y = (i / w) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+        const ni = ny * w + nx;
+        if (world.liquid[ni] > 0 && world.liquidType[ni] !== type) { ok = false; world._fillWhy = `foreign liquid at ${nx},${ny}`; break; }
+      }
+      if (!ok) break;
+    }
+  }
+  for (const i of seen) mark[i] = 0;
+  if (!ok) return 0;
+  for (const i of seen) { world.liquid[i] = 255; world.liquidType[i] = type; }
+  return seen.length;
+}
+
 // ----------------------------------------------------------------------------
 export function generateWorld(world, onProgress = () => {}) {
   const rand = rng(world.seed);
   const { w, h } = world;
+  world.structureRects = [];     // man-made rectangles (houses, cabins, mining town, vault): no liquid may exist inside
+  world.structures = {};         // named structures for other lanes: { vault: {...} }
   const set = (tx, ty, id) => { world.tiles[ty * w + tx] = id; };
   const get = (tx, ty) => world.tiles[ty * w + tx];
 
@@ -118,6 +166,16 @@ export function generateWorld(world, onProgress = () => {}) {
     else if (d <= 3 * bandW) surface[x] += Math.round(duneN[x]);        // desert
     else surface[x] += Math.round(rollN[x]);                           // snow
   }
+
+  // ocean beach: the sea is poured to ONE flat level (seaLevel) and must stop at a shore. A 4-wide dune at/above the waterline
+  // closes the basin on both sides (before this the water was poured to the same height over whatever ground followed, so any lowland
+  // beside the ocean was flooded or water hung over slopes and spilled inland for minutes after load).
+  const seaLevel = (surfaceAvg + 2) | 0;
+  const beachX = oceanW + 6;
+  for (let k = 0; k < 4; k++) for (const bx of [beachX + k, w - 1 - beachX - k]) surface[bx] = Math.min(surface[bx], seaLevel - 1);
+  // ...and the ground behind the dune may sink below the waterline only gently (<=0.35 tile per column), so the shore is a beach, not a
+  // 30-tile cliff into a sunken plain (the old ocean flooded such plains through tunnels under a thin dune)
+  for (let k = 4; k <= 120; k++) for (const bx of [beachX + k, w - 1 - beachX - k]) surface[bx] = Math.min(surface[bx], Math.round(seaLevel - 1 + (k - 3) * 0.35));
 
   // --- 2. strata: dirt above stone, with dithered transition ------------------
   onProgress(0.15, 'Laying strata…');
@@ -182,12 +240,12 @@ export function generateWorld(world, onProgress = () => {}) {
         const d = nx * nx + ny * ny + vnoise2(tx / 5.5, ty / 4, noiseSeed) * rough;
         if (d >= 1) continue;
         set(tx, ty, T.air);
-        if (lava && ny > 0.25) { world.liquid[ty * w + tx] = 255; world.liquidType[ty * w + tx] = 1; }
       }
     }
   };
   world.caverns = [];
   const cavernCount = Math.round(w / 40);
+  const lavaCaverns = [];
   for (let i = 0; i < cavernCount; i++) {
     const cx = 18 + rand() * (w - 36);
     const cy = caveTop + rand() * (caveBot - caveTop);
@@ -199,6 +257,7 @@ export function generateWorld(world, onProgress = () => {}) {
     }
     tileRunner(world, rand, cx, cy, 8 + rand() * 8, 50 + rand() * 90, carve);       // tunnels out to neighbours
     world.caverns.push([cx | 0, cy | 0, rx | 0, ry | 0]);
+    if (lava) lavaCaverns.push([cx | 0, cy | 0, rx | 0, ry | 0]);
   }
   const chasmCount = Math.max(2, Math.round(w / 420));
   for (let i = 0; i < chasmCount; i++) {
@@ -213,18 +272,7 @@ export function generateWorld(world, onProgress = () => {}) {
     }
   }
 
-  // underground water pools (fishable caves — Terraria's waterLine band)
-  for (let i = 0; i < w / 160; i++) {
-    const x = 20 + rand() * (w - 40);
-    const y = (LAYERS.underground + 0.02 + rand() * (LAYERS.underworld - LAYERS.underground - 0.2)) * h;
-    tileRunner(world, rand, x, y, 5 + rand() * 8, 30 + rand() * 50, (tx, ty) => {
-      set(tx, ty, T.air);
-      if (ty > y) {  // fill the lower half of the pocket
-        world.liquid[ty * w + tx] = 255;
-        world.liquidType[ty * w + tx] = 0;
-      }
-    });
-  }
+  // (underground water pools and cavern lava lakes are poured by the hydrology pass below, after all carving)
 
   // --- 4. ore veins ------------------------------------------------------------
   onProgress(0.45, 'Seeding ores…');
@@ -346,13 +394,7 @@ export function generateWorld(world, onProgress = () => {}) {
   for (let i = 0; i < w / 90; i++) {
     const x = rand() * w;
     const y = hellY + rand() * (h - hellY) * 0.7;
-    tileRunner(world, rand, x, y, 8 + rand() * 12, 60 + rand() * 90, (tx, ty) => {
-      set(tx, ty, T.air);
-      if (ty > hellY + (h - hellY) * 0.45) {
-        world.liquid[ty * w + tx] = 255;
-        world.liquidType[ty * w + tx] = 1;
-      }
-    });
+    tileRunner(world, rand, x, y, 8 + rand() * 12, 60 + rand() * 90, carve);
   }
   // guaranteed lava sea band (research 02: lava sea near the bottom in every world)
   const seaTop = (hellY + (h - hellY) * 0.62) | 0;
@@ -361,26 +403,79 @@ export function generateWorld(world, onProgress = () => {}) {
     const wobble = Math.round(Math.sin(x * 0.05) * 2 + (rand() - 0.5) * 2);
     for (let y = seaTop + wobble; y < seaBottom; y++) {
       if (!world.inBounds(x, y)) continue;
-      set(x, y, T.air);
-      world.liquid[y * w + x] = 255;
-      world.liquidType[y * w + x] = 1;
+      set(x, y, T.air);       // (the ceiling wobbles; the lava surface itself is one flat level, poured in the hydrology pass)
     }
   }
 
-  // ocean water fill
-  for (let x = 0; x < oceanW + 8; x++) {
+  // --- 5a. the Cairn Vault (js/world/structures.js): placed after ALL carving so no tunnel can cut its shell, before hydrology so no liquid
+  // can find its shaft. Cabins / altars / crystals / the mining town below all avoid its rectangle.
+  placeVault(world, rand, { forestBand, bw });
+  const vaultR = world.structures.vault;
+  const sh0 = world.vaultShaftCols;
+  const avoidVault = (x, y) => (x >= vaultR.x - 3 && x < vaultR.x + vaultR.w + 3 && y >= vaultR.y - 3 && y < vaultR.y + vaultR.h + 3) || (x >= sh0.x0 - 2 && x <= sh0.x1 + 2);   // liquid must never reach the vault or its shaft
+  const hitsVault = (x0, y0, x1, y1, m = 3) => x1 >= vaultR.x - m && x0 <= vaultR.x + vaultR.w + m && y1 >= vaultR.y - m && y0 <= vaultR.y + vaultR.h + m;
+
+  // ocean floor: sand, sealed solid so no cave / tunnel / cave mouth can open into the sea (a sea cave would drain the ocean into the
+  // tunnel network for the whole session). Air under the floor becomes sand (top 12) then stone (next 6).
+  for (const xx of [beachX + 3, w - 1 - beachX - 3]) for (let y = seaLevel; y < h * 0.45; y++) if (!TILES[get(xx, y)].solid) set(xx, y, T.stone);   // the wall column: nothing crosses it
+  for (let x = 0; x < beachX + 4; x++) {
     for (const xx of [x, w - 1 - x]) {
-      const waterTop = surfaceAvg + 2;
-      for (let y = waterTop | 0; y < surface[xx]; y++) {
-        if (get(xx, y) === T.air) {
-          world.liquid[y * w + xx] = 255;
-          world.liquidType[y * w + xx] = 0;
-        }
+      for (let y = surface[xx]; y < surface[xx] + 18 && y < h; y++) {
+        const cur = get(xx, y);
+        if (y < surface[xx] + 12) set(xx, y, T.sand);
+        else if (cur === T.air) set(xx, y, T.stone);
       }
-      // sandy ocean floor
-      for (let y = surface[xx]; y < surface[xx] + 12 && y < h; y++) {
-        if (get(xx, y) !== T.air) set(xx, y, T.sand);
+      for (let y = surface[xx] + 18; y < h * 0.45; y++) if (!TILES[get(xx, y)].solid) set(xx, y, T.stone);   // no tunnel may reach the sea from below either
+    }
+  }
+
+  // --- 5b. HYDROLOGY: every liquid is poured here, last among the carving passes, as an at-rest hydrostatic fill ---------
+  // (see fillBasin). Replaces the per-carve-step liquid writes of v4.0/4.1.
+  onProgress(0.7, 'Filling lakes…');
+  const mark = new Uint8Array(w * h);
+  world.hydrology = { ocean: 0, pools: 0, lavaLakes: 0, hellLava: 0 };
+  // hell: all open air at/below one level is lava (communicating vessels - every connected cave shares the level)
+  {
+    const lvl = (hellY + (h - hellY) * 0.45) | 0;
+    for (let y = lvl; y < h - 1; y++) for (let x = 1; x < w - 1; x++) {
+      if (!TILES[get(x, y)].solid) { world.liquid[y * w + x] = 255; world.liquidType[y * w + x] = 1; world.hydrology.hellLava++; }
+    }
+    world.hellLavaLevel = lvl;
+  }
+  // ocean: one fill per coast, boxed to the sea columns (a leak out of the box is a failure, never a flood)
+  {
+    const sides = [[0, beachX + 2, [...Array(beachX).keys()]], [w - 1 - beachX - 2, w - 1, [...Array(beachX).keys()].map((k) => w - 1 - k)]];
+    for (const [x0, x1, cols] of sides) {
+      const seeds = cols.map((x) => [x, seaLevel]);
+      const n = fillBasin(world, TILES, seeds, seaLevel, 0, { cap: 60000, yMax: (h * 0.4) | 0, xMin: x0, xMax: x1, avoid: avoidVault, mark });
+      world.hydrology.ocean += n;
+      if (!n) (world.hydrology.oceanFail ??= []).push(world._fillWhy);
+    }
+  }
+  // cavern lava lakes (lower caverns) and underground fishable water pools: fill from a floor point of a real cavern
+  {
+    const floorOf = (cx, cy, rx) => {   // first solid cell below a point in the cavern, scanning a few columns for a flat-ish floor
+      for (let tries = 0; tries < 6; tries++) {
+        const x = (cx + (rand() - 0.5) * rx * 1.2) | 0;
+        if (x < 3 || x > w - 4 || TILES[get(x, cy)].solid) continue;
+        let y = cy; while (y < h - 3 && !TILES[get(x, y + 1)].solid) y++;
+        if (y - cy < 40) return [x, y];
       }
+      return null;
+    };
+    for (const [cx, cy, rx] of lavaCaverns) {
+      const f = floorOf(cx, cy, rx); if (!f) continue;
+      const lv = f[1] - 1 - ((rand() * 3) | 0);
+      if (fillBasin(world, TILES, [[f[0], lv]], lv, 1, { cap: 1500, yMin: (h * 0.6) | 0, yMax: (hellY - 2), avoid: avoidVault, mark })) world.hydrology.lavaLakes++;
+    }
+    const poolTarget = Math.round(w / 140);
+    const top = (LAYERS.underground + 0.04) * h, bot = h * 0.66;
+    for (let tries = 0; tries < poolTarget * 40 && world.hydrology.pools < poolTarget; tries++) {
+      const c = world.caverns[(rand() * world.caverns.length) | 0];
+      if (c[1] < top || c[1] > bot) continue;
+      const f = floorOf(c[0], c[1], c[2]); if (!f) continue;
+      const lv = f[1] - ((rand() * 4) | 0);
+      if (fillBasin(world, TILES, [[f[0], lv]], lv, 0, { cap: 900, yMin: top | 0, yMax: bot | 0, avoid: avoidVault, mark })) world.hydrology.pools++;
     }
   }
 
@@ -414,11 +509,13 @@ export function generateWorld(world, onProgress = () => {}) {
   // --- 8. underground cabins + chests ----------------------------------------------
   onProgress(0.85, 'Furnishing lost cabins…');
   const cabins = [];
+  const clearLiquidRect = (r) => { for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (world.inBounds(x, y)) world.liquid[y * w + x] = 0; };
   const cabinCount = Math.round(w / 130);
   for (let i = 0; i < cabinCount; i++) {
     const cx = (30 + rand() * (w - 60)) | 0;
     const cy = ((LAYERS.underground + 0.03 + rand() * (LAYERS.underworld - LAYERS.underground - 0.1)) * h) | 0;
     const cw = 8 + (rand() * 5) | 0, ch = 5 + (rand() * 2) | 0;
+    if (hitsVault(cx - 8, cy - ch - 1, cx + 8, cy + 1)) continue;
     // hollow room with wood shell + wood walls
     for (let y = cy - ch; y <= cy; y++) for (let x = cx - (cw / 2 | 0); x <= cx + (cw / 2 | 0); x++) {
       if (!world.inBounds(x, y)) continue;
@@ -426,6 +523,7 @@ export function generateWorld(world, onProgress = () => {}) {
       set(x, y, isShell ? T.wood : T.air);
       world.walls[y * w + x] = W_.woodWall;
     }
+    world.structureRects.push({ kind: 'cabin', x: cx - (cw / 2 | 0), y: cy - ch, w: (cw / 2 | 0) * 2 + 1, h: ch + 1 });
     // chest + torch inside
     const chestX = cx - (cw / 2 | 0) + 2;
     set(chestX, cy - 1, T.chest);
@@ -433,13 +531,14 @@ export function generateWorld(world, onProgress = () => {}) {
     cabins.push([chestX, cy - 1]);
   }
   world.genChests = cabins; // chests.js seeds loot from these
+  for (const r of world.structureRects) clearLiquidRect(r);
 
   // demon altars in cavern caves + hellforges in the underworld
   let altars = 0;
   for (let tries = 0; tries < 4000 && altars < Math.round(w / 250); tries++) {
     const x = (10 + rand() * (w - 20)) | 0;
     const y = ((LAYERS.cavern + rand() * (LAYERS.underworld - LAYERS.cavern - 0.05)) * h) | 0;
-    if (get(x, y) === T.air && world.isSolid(x, y + 1) && get(x, y - 1) === T.air) {
+    if (get(x, y) === T.air && !hitsVault(x, y, x, y, 1) && world.liquid[y * w + x] === 0 && world.isSolid(x, y + 1) && get(x, y - 1) === T.air) {
       set(x, y, T.demonAltar);
       altars++;
     }
@@ -447,7 +546,7 @@ export function generateWorld(world, onProgress = () => {}) {
   let forges = 0;
   for (let tries = 0; tries < 4000 && forges < Math.round(w / 300); tries++) {
     const x = (10 + rand() * (w - 20)) | 0;
-    const y = (hellY + 5 + rand() * (h - hellY - 10)) | 0;
+    const y = (hellY + 5 + rand() * (world.hellLavaLevel - hellY - 8)) | 0;   // above the lava surface
     if (get(x, y) === T.air && world.isSolid(x, y + 1) && world.liquid[y * w + x] === 0) {
       set(x, y, T.hellforge);
       forges++;
@@ -471,7 +570,7 @@ export function generateWorld(world, onProgress = () => {}) {
     for (let tries = 0; tries < 40; tries++) {
       const x = (10 + rand() * (w - 20)) | 0;
       const y = ((LAYERS.cavern + rand() * (LAYERS.underworld - LAYERS.cavern)) * h) | 0;
-      if (get(x, y) === T.air && world.isSolid(x, y + 1)) { set(x, y, T.lifeCrystal); break; }
+      if (get(x, y) === T.air && !hitsVault(x, y, x, y, 1) && world.liquid[y * w + x] === 0 && world.isSolid(x, y + 1)) { set(x, y, T.lifeCrystal); break; }
     }
   }
 
@@ -503,6 +602,7 @@ export function generateWorld(world, onProgress = () => {}) {
         set(hx + hw - 3, groundY - 1, T.workbench);
       }
     }
+    world.structureRects.push({ kind: 'house', x: hx, y: top, w: hw, h: hh + 1 });
     return [hx, groundY - 1];
   };
 
@@ -542,9 +642,13 @@ export function generateWorld(world, onProgress = () => {}) {
 
   // underground mining town: carved chamber in the cavern with resident traders
   {
-    const mx = (w * (0.3 + rand() * 0.4)) | 0;
-    const my = ((LAYERS.cavern + 0.05 + rand() * 0.15) * h) | 0;
     const roomW = 46, roomH = 13;
+    let mx = 0, my = 0;
+    for (let tries = 0; tries < 40; tries++) {
+      mx = (w * (0.3 + rand() * 0.4)) | 0;
+      my = ((LAYERS.cavern + 0.05 + rand() * 0.15) * h) | 0;
+      if (!hitsVault(mx, my - roomH, mx + roomW, my, 6)) break;
+    }
     for (let x = mx; x < mx + roomW; x++) {
       for (let y = my - roomH; y <= my; y++) {
         if (!world.inBounds(x, y)) continue;
@@ -560,6 +664,7 @@ export function generateWorld(world, onProgress = () => {}) {
     set(mx + 38, my - 1, T.campfire);
     world.townNpcs.push({ type: 'oldMiner', x: (mx + 9) * 16, y: (my - 1) * 16 });
     world.townNpcs.push({ type: 'deepTrader', x: (mx + 27) * 16, y: (my - 1) * 16 });
+    world.structureRects.push({ kind: 'miningTown', x: mx, y: my - roomH, w: roomW, h: roomH + 1 });
     world.miningTown = [mx, my];
   }
 
@@ -584,6 +689,9 @@ export function generateWorld(world, onProgress = () => {}) {
       while (y < h && (!world.isSolid(x, y) || world.walls[y * w + x] === W_.woodWall)) y++;
       orig[x] = y;
     }
+    // the vault's pilgrim shaft is a deliberate 3-wide pit: measure and fill-protect it as if it were still ground
+    const sh = world.vaultShaftCols;
+    if (sh) for (let x = sh.x0; x <= sh.x1; x++) orig[x] = sh.top;
     const surfaceBand = h * (LAYERS.underground + 0.08); // only ramp the near-surface crust
     const safe = new Int16Array(w);
     for (let x = 0; x < w; x++) safe[x] = orig[x];
@@ -592,6 +700,7 @@ export function generateWorld(world, onProgress = () => {}) {
     for (let x = 1; x < w; x++) if (orig[x] <= surfaceBand && safe[x] > safe[x - 1] + STEP) safe[x] = safe[x - 1] + STEP;
     for (let x = w - 2; x >= 0; x--) if (orig[x] <= surfaceBand && safe[x] > safe[x + 1] + STEP) safe[x] = safe[x + 1] + STEP;
     for (let x = 0; x < w; x++) {
+      if (sh && x >= sh.x0 && x <= sh.x1) continue;
       if (safe[x] >= orig[x]) continue;
       for (let y = safe[x]; y < orig[x] && y < h - 1; y++) {
         if (world.walls[y * w + x] === W_.woodWall) continue;   // never bury a built structure
@@ -600,28 +709,65 @@ export function generateWorld(world, onProgress = () => {}) {
     }
   }
 
-  // --- 9.6 surface ponds: fishable water INLAND so you see water without reaching the ocean -----
+  // --- 9.6 surface ponds: fishable water INLAND, FOREST BAND ONLY, one flat waterline ---------------------------------------
+  // A pond is a bowl cut into level ground: the waterline is the HIGHER of the two rim tops, the bowl is carved under it and the
+  // water is poured by fillBasin (hydrostatic - nothing spills, floats on a slope, or fills a cave below). Every candidate is validated
+  // (flat rims, solid floor, no house/outpost/tree trunk base nearby, forest grass only) and simply skipped if it fails.
+  world.ponds = [];
   {
-    const firstSolidY = (x) => { let y = 0; while (y < h && !world.isSolid(x, y)) y++; return y; };
     const hasHouse = (x) => { for (let y = 0; y < h * 0.3; y++) if (world.walls[y * w + x] === W_.woodWall) return true; return false; };
+    const firstSolidY = (x) => { let y = 0; while (y < h && !world.isSolid(x, y)) y++; return y; };
+    const f0 = forestBand[0] + 12, f1 = forestBand[1] - 12;
     const pondCount = 4 + (rand() * 3 | 0);
-    for (let p = 0; p < pondCount; p++) {
-      const pw2 = 9 + (rand() * 12 | 0);
-      let px2 = p === 0 ? mid - 90 : (oceanW + 50 + rand() * (w - 2 * oceanW - 100 - pw2)) | 0;
-      if (Math.abs(px2 - mid) < 22) px2 += 46;         // keep the spawn column clear
-      let blocked = false;                              // never carve through a house
-      for (let x = px2 - 1; x <= px2 + pw2 && !blocked; x++) if (hasHouse(x)) blocked = true;
-      if (blocked) continue;
-      for (let x = px2; x < px2 + pw2; x++) {
+    for (let p = 0, tries = 0; p < pondCount && tries < 160; tries++) {
+      const pw2 = 10 + (rand() * 12 | 0);
+      let px2 = p === 0 && tries === 0 ? mid - 90 : (f0 + rand() * (f1 - f0 - pw2)) | 0;
+      if (Math.abs(px2 + pw2 / 2 - mid) < 30) continue;                      // keep the spawn column clear
+      if (px2 < f0 || px2 + pw2 > f1) continue;
+      let bad = false, lo = 1e9, hi = -1e9;
+      for (let x = px2 - 2; x <= px2 + pw2 + 2 && !bad; x++) {
+        if (hasHouse(x)) bad = true;
+        const fy = firstSolidY(x); lo = Math.min(lo, fy); hi = Math.max(hi, fy);
+        if (get(x, fy) !== T.grass) bad = true;                              // only on forest grass (no sand / snow / ash / corruption)
+      }
+      if (bad || hi - lo > 8 || Math.abs(firstSolidY(px2 - 1) - firstSolidY(px2 + pw2)) > 3) continue;   // near-level ground only (rims within 3, hills inside get carved)
+      if (world.ponds.some((q) => px2 < q.x + q.w + 8 && px2 + pw2 > q.x - 8)) continue;
+      const level = Math.max(firstSolidY(px2 - 1), firstSolidY(px2 + pw2));   // waterline row = lower of the rims
+      // plan the bowl: depth per column, must have solid floor + no cave right under it
+      const plan = []; let ok = true;
+      for (let x = px2; x < px2 + pw2 && ok; x++) {
         const t = (x - px2) / (pw2 - 1);
-        const bowl = Math.max(2, Math.round((3 + (rand() * 4 | 0)) * Math.sin(t * Math.PI)) + 1);
-        const wl = firstSolidY(x);
-        for (let d = 0; d < bowl; d++) {
-          const y = wl + d;
-          set(x, y, T.air);
-          world.liquid[y * w + x] = 255; world.liquidType[y * w + x] = 0;   // fill with water
+        const depth = Math.max(2, Math.round((2 + (rand() * 3 | 0)) * Math.sin(t * Math.PI)) + 1);
+        for (let k = 0; k <= 3; k++) if (!world.isSolid(x, level + depth + k)) ok = false;
+        plan.push(depth);
+      }
+      if (!ok) continue;
+      for (let x = px2 - 1; x <= px2 + pw2; x++) for (let k = 0; k <= 2; k++) if (!world.isSolid(x, level + k)) ok = false;   // rims must be solid beside the water rows
+      if (!ok) continue;
+      const fy0 = []; for (let i = 0; i < pw2; i++) fy0.push(firstSolidY(px2 + i));
+      for (let i = 0; i < pw2; i++) {
+        const x = px2 + i;
+        if (get(x, fy0[i] - 1) === T.treeTrunk) {   // a tree rooted in the bowl: remove trunk and its whole crown (no floating leaves)
+          for (let y = fy0[i] - 1; y > fy0[i] - 24; y--) {
+            if (get(x, y) === T.treeTrunk) set(x, y, T.air);
+            for (let dx = -3; dx <= 3; dx++) if (world.inBounds(x + dx, y) && get(x + dx, y) === T.treeLeaves) set(x + dx, y, T.air);
+          }
         }
       }
+      for (let i = 0; i < pw2; i++) {
+        const x = px2 + i;
+        for (let y = Math.min(fy0[i], level); y < level + plan[i]; y++) {
+          set(x, y, T.air); if (y < level) world.walls[y * w + x] = W_.none;
+        }
+      }
+      // trees whose crown overhangs the bowl but trunk stands outside are fine; trunks whose BASE was removed are cleared above
+      const n = fillBasin(world, TILES, [[px2 + (pw2 >> 1), level]], level, 0, { cap: 900, yMin: 0, avoid: avoidVault, mark });
+      if (!n) { (world.hydrology.pondFail ??= []).push(world._fillWhy);   // should not happen after validation; refill the bowl with dirt rather than leave a dry pit
+        for (let i = 0; i < pw2; i++) for (let y = level; y < level + plan[i]; y++) set(px2 + i, y, y === level ? T.grass : T.dirt);
+        continue;
+      }
+      world.ponds.push({ x: px2, w: pw2, level, depth: Math.max(...plan) });
+      p++;
     }
   }
 
@@ -671,6 +817,13 @@ export function generateWorld(world, onProgress = () => {}) {
       world.skyIslands.push({ x: cx, y: topY, hw });
     }
   }
+
+  // --- 9.8 herbs: ripe blooms on valid soil (species by biome / depth / soil, see structures.js) ---
+  world.herbCounts = placeHerbs(world, rand, { forestBand });
+
+  // --- 9.9 liquid sanity sweep: no liquid inside solid cells or man-made rooms --------------------------------------------
+  for (const r of world.structureRects) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) if (world.inBounds(x, y)) world.liquid[y * w + x] = 0;
+  for (let i = 0; i < world.liquid.length; i++) if (world.liquid[i] && TILES[world.tiles[i]].solid && !TILES[world.tiles[i]].platform) world.liquid[i] = 0;
 
   // --- 10. spawn ------------------------------------------------------------------------
   world.spawnX = mid;

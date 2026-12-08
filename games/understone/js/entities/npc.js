@@ -26,7 +26,7 @@ export const SHOPS = {
   demolitionist: [['bomb', 750], ['dynamite', 2500], ['torch', 50]],
   armsDealer: [['woodenArrow', 5], ['flamingArrow', 15], ['musketBall', 8], ['flintlockPistol', 4000], ['woodenBow', 200], ['silverBow', 4800], ['rangerHood', 12000], ['rangerJerkin', 20000], ['rangerLeggings', 16000]],
   wizard: [['lesserManaPotion', 100], ['manaCrystal', 5000], ['vilethorn', 18000], ['jungleHat', 12000], ['jungleShirt', 20000], ['junglePants', 16000]],
-  dryad: [['acorn', 100], ['daybloom', 200], ['mushroom', 100], ['vine', 800], ['stinger', 400], ['grass_placeholder', 0]].filter(([id]) => id !== 'grass_placeholder'),
+  dryad: [['acorn', 100], ['daybloom', 200], ['mushroom', 100], ['daybloomSeed', 60], ['duskthistleSeed', 80], ['sandsageSeed', 80], ['frostcressSeed', 80], ['emberpetalSeed', 120], ['glowrootSeed', 100], ['sporeSeed', 40], ['vine', 800], ['stinger', 400], ['grass_placeholder', 0]].filter(([id]) => id !== 'grass_placeholder'),
   oldMiner: [['torch', 40], ['bomb', 600], ['lanternItemPlaceholder', 0]].filter(([id]) => id !== 'lanternItemPlaceholder').concat([['lantern', 250]]),
   deepTrader: [['demonite', 1600], ['diamond', 8000], ['ruby', 6000], ['silk', 400], ['obsidian', 40], ['hellstoneBarPlaceholder', 0]].filter(([id]) => id !== 'hellstoneBarPlaceholder'),
 };
@@ -381,7 +381,7 @@ export function checkHousing(world, doorTx, doorTy) {
       if (ty < 2 || ty > world.h - 2) { leaked = true; break; }
       if (id === T.torch || (info.lightEmit && !info.solid)) hasLight = true;
       if (id === T.chair) hasChair = true;
-      if (id === T.workbench || id === T.platform) hasSurface = true;
+      if (id === T.workbench || id === T.platform || id === T.table) hasSurface = true;
       const wallId = world.wallAt(tx, ty);
       if (wallId !== 0 && !WALLS[wallId].natural) walls++;
       queue.push([tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]);
@@ -436,18 +436,23 @@ export class NPCManager {
     this.npcs.push(new NPC('guide', (w.spawnX + 4) * TILE, w.spawnY * TILE + 48));
   }
 
-  // find a valid house whose door isn't already claimed by another NPC
+  // find a valid house whose door isn't already claimed by another NPC.  v4.2: of all free valid houses the one NEAREST THE PLAYER wins
+  // (Terraria-style: a newcomer moves into the house you just built, not a random village house across the map)
   findFreeHouse(g) {
+    let best = null, bestD = Infinity;
+    const px = g.player ? g.player.x / TILE : 0, py = g.player ? g.player.y / TILE : 0;
     for (const key of this.doors) {
       if (this.npcs.some(n => n.doorKey === key)) continue;
       const tx = key % g.world.w, ty = (key / g.world.w) | 0;
+      const d = Math.hypot(tx - px, ty - py);
+      if (d >= bestD) continue;
       const res = checkHousing(g.world, tx, ty);
       if (!res.valid) continue;
       // one NPC per ROOM (npcs restored from a save have no roomKey yet: derive it from where they stand)
       if (this.npcs.some(n => (n.roomKey ??= roomKeyAt(g.world, Math.floor(n.cx / TILE), Math.floor(n.cy / TILE))) === res.roomKey)) continue;
-      return { ...res, key };
+      best = { ...res, key }; bestD = d;
     }
-    return null;
+    return best;
   }
 
   tick() {

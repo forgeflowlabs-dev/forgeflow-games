@@ -1465,7 +1465,19 @@ const ALL_PLANTED = { left: [[-1e9, 1e9]], right: [[-1e9, 1e9]] };
 /** Hips of two enemies / two men of one side are never drawn closer than this (m). */
 const SEP_FOE = 1.0, SEP_ALLY = 0.9, SEP_MAX = 0.26, SEP_BOARDS = 0.42;
 /** (finish lane) the shield arm held toward its guard through a blow: share, ease in / out (1/s) */
-const SHIELD_HOLD = { w: 0.85, inRate: 14, outRate: 7 };
+// (v71 fixer: w 0.85 -> 0.95; settle, walk and near new - see _shieldArmHold)
+const SHIELD_HOLD = { w: 0.95, inRate: 14, outRate: 7, world: 0.9, settle: 0.3, walk: 0.75, near: 2.4 };
+// (v71) _contactClamp: the air kept between a board / a head and the other man (m), and how far the view may give
+const CONTACT = { margin: 0.06, boardMax: 0.22, headMax: 0.2, leanMax: 0.3 };
+const _cc = [0, 1, 2, 3, 4, 5, 6, 7].map(() => new THREE.Vector3());
+let _ccN = 0;
+function segDistP(p, a, b) {
+  const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z, L = abx * abx + aby * aby + abz * abz;
+  const t = L > 1e-9 ? Math.max(0, Math.min(1, ((p.x - a.x) * abx + (p.y - a.y) * aby + (p.z - a.z) * abz) / L)) : 0;
+  return Math.hypot(p.x - a.x - abx * t, p.y - a.y - aby * t, p.z - a.z - abz * t);
+}
+// (v71) where the board was in guard, in the frame of his drawn body (model space): fist position + attitude
+const _shHP = new THREE.Vector3(), _shHT = new THREE.Vector3(), _shHQ = new THREE.Quaternion(), _shMQ = new THREE.Quaternion();
 const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3(), _sbd = new THREE.Vector3();
 const _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
 
@@ -1671,6 +1683,20 @@ export class CastActor {
         const b = this.bones.get(m[1]);
         if (b) this._fist.push({ b, q: new THREE.Quaternion(tr.values[0], tr.values[1], tr.values[2], tr.values[3]) });
       }
+    }
+
+    // (v71 fixer) THE SHIELD ARM'S GUARD, read from the guard idle's first key: what _shieldArmHold eases the
+    // shield arm toward through a blow until the man has shown his own settled guard in the bout (a man who only
+    // walks in and clicks never stands still long enough to show one)
+    this._shSeed = null;
+    const gc = RAW.get(set.slot.guard_idle);
+    if (gc) {
+      const want = ["mixamorigLeftShoulder", "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand"], q = [];
+      for (const n of want) {
+        const tr = gc.tracks.find((t) => t.name === `${n}.quaternion`);
+        q.push(tr ? new THREE.Quaternion(tr.values[0], tr.values[1], tr.values[2], tr.values[3]) : null);
+      }
+      if (q.every(Boolean)) this._shSeed = q;
     }
 
     // THE LEVELLED-POLEARM ARMS, read from the polearm guard's first key: the
@@ -3103,6 +3129,7 @@ export class CastActor {
     } else if (!this._warp) this._toeWOK = false;
     if (!this.dead) {
       this._shieldArmHold(dt);
+      this._contactClamp(dt);
       this._aimLow(dt);
       this._bladeClear(dt);
       this._bladeStop(dt);
@@ -3774,25 +3801,191 @@ export class CastActor {
    * it last had in guard - its own guard, remembered every frame he stood in it.
    */
   _shieldArmHold(dt) {
-    const sh = this.kit.shield;
+    // (v71) the tutor's practice board is carried on the forearm like a shield: it is held the same way
+    const sh = this.kit.shield || (!(typeof window !== "undefined" && window.__V71_OFF__) && this.kit.board);
     if (!sh || this._mode !== "sim") { this._shHoldW = 0; return; }
     const L = this._shArmBones || (this._shArmBones = ["mixamorigLeftShoulder", "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand"].map((n) => this.bones.get(n)));
     if (L.some((b) => !b)) return;
     const o = this._ovr;
     // (his guard: covering, or standing in guard - not walking, where the shield arm hangs at his side)
     const F = this.fighter;
-    if (!o && !this._roll && this._engaged && ((F && F.blocking) || Math.hypot(this._vx || 0, this._vz || 0) < 0.25)) {
+    // (v71 fixer) ... A SETTLED guard. The pose was taken on any frame under 0.25 m/s, and a man who walks in and
+    // clicks is under that only while the walk is still blended in (slowing at the measure): the shield hanging
+    // 0.3 m out to his left, its face 45-55 deg off the other man, was what every later blow was eased toward
+    // (tools/rig/fix71_shield.mjs, t2 scutum walk-and-click: board 0.27-0.38 m to his side through the thrust,
+    // face |cos| 0.53 in the strike vs 0.94 standing). Now: the raised guard (blocking) always; a stance only after
+    // SHIELD_HOLD.settle s standing still, and never over a pose taken from a raised guard in this bout.
+    const still = Math.hypot(this._vx || 0, this._vz || 0) < 0.25;
+    this._shStillT = !o && !this._roll && still ? (this._shStillT || 0) + dt : 0;
+    const blk = !!(F && F.blocking);
+    if (blk && !o && !this._roll && this._engaged) this._shFromBlock = true;
+    if (!this._shGuardOK && this._shSeed && !o && !this._roll && this._engaged && !(typeof window !== "undefined" && window.__V71_FIX_OFF__)) {
+      // no guard of his own yet: the guard idle's arm (this._shSeed), and where it puts his fist in his body's frame
+      // (forward kinematics on this frame's chest, the arm swapped in and put back)
+      const G = this._shGuard || (this._shGuard = L.map(() => new THREE.Quaternion()));
+      const keep = this._shKeep || (this._shKeep = L.map(() => new THREE.Quaternion()));
+      this._fresh();
+      for (let i = 0; i < L.length; i++) { keep[i].copy(L[i].quaternion); G[i].copy(this._shSeed[i]); L[i].quaternion.copy(G[i]); }
+      L[0].updateMatrixWorld(true);
+      const hp = this._shGP || (this._shGP = new THREE.Vector3()), hq = this._shGQ || (this._shGQ = new THREE.Quaternion());
+      hp.setFromMatrixPosition(L[3].matrixWorld); this.model.worldToLocal(hp);
+      this.model.getWorldQuaternion(_shMQ); L[3].getWorldQuaternion(hq); hq.premultiply(_shMQ.invert());
+      for (let i = 0; i < L.length; i++) L[i].quaternion.copy(keep[i]);
+      L[0].updateMatrixWorld(true);
+      this._shGuardOK = true; this._shGPOK = true; this._shFromSeed = true;
+    }
+    const fixOff = typeof window !== "undefined" && window.__V71_FIX_OFF__;   // rig A/B only: the v71 lane's rule
+    if (!o && !this._roll && this._engaged && (blk || (fixOff ? still : (this._shStillT >= SHIELD_HOLD.settle && !this._shFromBlock)))) {
       const G = this._shGuard || (this._shGuard = L.map(() => new THREE.Quaternion()));
       for (let i = 0; i < L.length; i++) G[i].copy(L[i].quaternion);
       this._shGuardOK = true;
+      // (v71) ... and where the fist stood and how it was turned IN HIS BODY'S FRAME (the drawn facing):
+      // the local slerp above keeps the arm's shape, but the arm hangs from a chest that twists through a
+      // horizontal cut (the clip's own twist and the aim's), so the board still swung out wide with the
+      // torso, at arm's length into the other man's face (critic own2 g1_zoom; side view
+      // shots/v71/view/contact/zoom_g1_press_off_side.jpg: board 0.1 m from his face, frames 371/553)
+      this._fresh();
+      const hp = this._shGP || (this._shGP = new THREE.Vector3()), hq = this._shGQ || (this._shGQ = new THREE.Quaternion());
+      hp.setFromMatrixPosition(L[3].matrixWorld); this.model.worldToLocal(hp);
+      this.model.getWorldQuaternion(_shMQ); L[3].getWorldQuaternion(hq); hq.premultiply(_shMQ.invert());
+      this._shGPOK = true;
     }
     const striking = !!o && (o.kind === "attack" || o.kind === "kick") && !/shield_punch|bash/.test(o.name || "");
-    const want = striking && this._shGuardOK ? SHIELD_HOLD.w : 0;
+    // (v71 fixer) ... and CLOSING IN at the measure (engaged, walking, the other man inside SHIELD_HOLD.near m): the walk
+    // clips hang the shield arm at his side (board 0.3 m out to his left, face |cos| ~0.7 to the other man, measured),
+    // so a man walking in and cutting came in with his shield open and wide. Not with a beast, not while blocking.
+    const fn = this._foeNow;
+    const closing = !striking && !o && !this._roll && this._engaged && !(F && F.blocking) && !fixOff &&
+      fn && fn.f && !fn.f.isBeast && fn.d < SHIELD_HOLD.near && Math.hypot(this._vx || 0, this._vz || 0) >= 0.25;
+    const want = this._shGuardOK ? (striking ? (fixOff ? 0.85 : SHIELD_HOLD.w) : closing ? SHIELD_HOLD.walk : 0) : 0;
     const w0 = this._shHoldW || 0;
     this._shHoldW = w0 + (want - w0) * Math.min(1, dt * (want > w0 ? SHIELD_HOLD.inRate : SHIELD_HOLD.outRate));
     if (this._shHoldW < 0.01) return;
     for (let i = 0; i < L.length; i++) L[i].quaternion.slerp(this._shGuard[i], this._shHoldW);
     this._mw = false;
+    // (v71) THE BOARD STAYS IN FRONT OF HIS BODY, NOT OF HIS TWISTING CHEST: the fist is carried (two-bone
+    // IK, shoulder and elbow give) back toward where it stood in guard in the frame of his drawn body, and
+    // turned back to its guard attitude, by SHIELD_HOLD.world of the hold. Off: window.__V71_OFF__ (rig A/B only).
+    if (!this._shGPOK || (typeof window !== "undefined" && window.__V71_OFF__)) return;
+    const k = Math.min(1, this._shHoldW / (fixOff ? 0.85 : SHIELD_HOLD.w)) * SHIELD_HOLD.world;
+    this._fresh();
+    const C = _shHP.setFromMatrixPosition(L[3].matrixWorld);
+    const T = this.model.localToWorld(_shHT.copy(this._shGP));
+    T.lerp(C, 1 - k);
+    ik2(L[1], L[2], L[3], T, 1);
+    this.model.getWorldQuaternion(_shMQ);
+    const wantQ = _shMQ.multiply(this._shGQ);
+    L[3].getWorldQuaternion(_shHQ);
+    _shHQ.slerp(wantQ, k);
+    L[3].parent.getWorldQuaternion(_kp);
+    L[3].quaternion.copy(_kp.invert().multiply(_shHQ));
+    L[3].updateMatrixWorld(true);
+    this._mw = false;
+  }
+
+  /**
+   * (v71) CONTACT READS AS CONTACT, NOT AS ONE MAN INSIDE THE OTHER. The sim lets two men stand 1.05 m apart
+   * (the attack floor); a board held 0.45 m out in front of one chest then stands at the other man's face, and
+   * two men leaning into their cuts bring head to head. From the lens behind the player, a gap of a few cm
+   * between them cannot be seen: his head is drawn ON the board / the other head (critic own2 t1_close3,
+   * g1_zoom). Measured (tools/rig/v71_overlap.js, capsules: torso 0.14-0.15, head 0.11 / 0.14 helmeted, the
+   * board's own spheres): the closest approach in pressed fights is 3-6 cm of air. Here each man keeps
+   * CONTACT.margin of air between
+   *   - his BOARD (shield spheres, or the tutor's board) and the other man's head, chest and hips: the fist is
+   *     drawn back toward his own body (two-bone IK; the board's attitude kept), up to CONTACT.boardMax;
+   *   - his HEAD and the other man's head and board: he leans back from the waist (Spine1, about his own
+   *     left), up to CONTACT.leanMax.
+   * Both eased (in fast, out slow) and taken by each man for himself. Off: window.__V71_OFF__ (rig A/B).
+   */
+  _contactClamp(dt) {
+    const OFF = typeof window !== "undefined" && window.__V71_OFF__;
+    const foe = this._foeNow, fa = foe && foe.actor;
+    let wantB = 0, wantH = 0, bx = 0, bz = 0;
+    const board = this.kit.shield && !(this.fighter && this.fighter.shieldBroken) ? this.kit.shield : this.kit.board;
+    if (!OFF && fa && fa.bones && !foe.f.isBeast && foe.d < 1.9 && !this._roll && !(this._ovr && this._ovr.roll)) {
+      this._fresh(); fa.root.updateMatrixWorld(true);
+      const FB = (n) => { const b = fa.bones.get(n); return b ? _cc[_ccN++].setFromMatrixPosition(b.matrixWorld) : null; };
+      _ccN = 0;
+      const fh = FB("mixamorigHead"), fn = FB("mixamorigNeck"), fs2 = FB("mixamorigSpine2"), fhp = FB("mixamorigHips");
+      if (fh && fn && fs2 && fhp) {
+        fh.y += 0.08;
+        const fhr = fa.kit && fa.kit.helmet ? 0.14 : 0.11, M = CONTACT.margin;
+        const caps = [[fh, fh, fhr], [fs2, fn, 0.15], [fhp, fs2, 0.14]];
+        // (from him toward me, on the ground: the way out)
+        bx = this.root.position.x - foe.f.x; bz = this.root.position.z - foe.f.z;
+        const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl;
+        // my board against his head and body
+        const pts = this._ccBoardPts(board);
+        for (const q of pts) for (const c of caps) { const pen = q.r + c[2] + M - segDistP(q.p, c[0], c[1]); if (pen > wantB) wantB = pen; }
+        // my head against his head and his board
+        const mh = this.bones.get("mixamorigHead");
+        if (mh) {
+          const hp = _cc[_ccN++].setFromMatrixPosition(mh.matrixWorld); hp.y += 0.08;
+          const hr = this.kit.helmet ? 0.14 : 0.11;
+          const fbd = fa.kit && fa.kit.shield && !(foe.f.shieldBroken) ? fa.kit.shield : fa.kit ? fa.kit.board : null;
+          const hs = [[fh, fh, fhr], ...((fa._ccBoardPts ? fa._ccBoardPts(fbd) : []).map((q) => [q.p, q.p, q.r]))];
+          for (const c of hs) { const pen = hr + c[2] + M - segDistP(hp, c[0], c[1]); if (pen > wantH) wantH = pen; }
+        }
+      }
+    }
+    const ease = (cur, want) => cur + (want - cur) * Math.min(1, dt * (want > cur ? 30 : 6));
+    this._ccB = ease(this._ccB || 0, Math.min(CONTACT.boardMax, wantB));
+    this._ccH = ease(this._ccH || 0, Math.min(CONTACT.headMax, wantH));
+    if (bx || bz) { this._ccDX = bx; this._ccDZ = bz; }
+    this._ccLog = this._ccB > 0.005 || this._ccH > 0.005 ? [+this._ccB.toFixed(3), +this._ccH.toFixed(3)] : null;
+    if (this._ccH > 0.005 && this._ccDX !== undefined) {
+      // lean back: about his own left, by the angle that moves the head (0.62 m above the waist) by ccH
+      const sp = this.bones.get("mixamorigSpine1") || this.bones.get("mixamorigSpine");
+      if (sp) {
+        const ang = Math.min(CONTACT.leanMax, Math.atan2(this._ccH, 0.62));
+        _v.set(Math.cos(this.visualFacing), 0, -Math.sin(this.visualFacing));
+        // (the sign that carries the head AWAY from him: measured on the head, not assumed)
+        sp.updateMatrixWorld(true);
+        const mh = this.bones.get("mixamorigHead"); mh.updateMatrixWorld(true);
+        const h0 = _cc[0].setFromMatrixPosition(mh.matrixWorld), d0 = h0.x * this._ccDX + h0.z * this._ccDZ;
+        this._rotWorld(sp, _v, ang); sp.updateMatrixWorld(true);
+        const h1 = _cc[1].setFromMatrixPosition(mh.matrixWorld), d1 = h1.x * this._ccDX + h1.z * this._ccDZ;
+        if (d1 < d0) { this._rotWorld(sp, _v, -2 * ang); sp.updateMatrixWorld(true); }
+        this._mw = false;
+      }
+    }
+    if (this._ccB > 0.005 && board && board.holder && this._ccDX !== undefined) {
+      const L = this._shArmBones || (this._shArmBones = ["mixamorigLeftShoulder", "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand"].map((n) => this.bones.get(n)));
+      if (!L.some((b) => !b)) {
+        this._fresh();
+        const T = _cc[2].setFromMatrixPosition(L[3].matrixWorld);
+        T.x += this._ccDX * this._ccB; T.z += this._ccDZ * this._ccB;
+        ikArm(L[1], L[2], L[3], T);
+        this._mw = false;
+      }
+    }
+  }
+
+  /** (v71) World points + radii of a board (the shield's collision spheres, or 3 points along the tutor's board). */
+  _ccBoardPts(board) {
+    const out = this._ccPts || (this._ccPts = []);
+    out.length = 0;
+    if (!board || !board.holder) return out;
+    const pool = this._ccPool || (this._ccPool = [0, 1, 2, 3, 4, 5].map(() => ({ p: new THREE.Vector3(), r: 0 })));
+    if (board.spheres) {
+      for (let i = 0; i < board.spheres.length && i < pool.length; i++) {
+        const s = board.spheres[i], q = pool[i];
+        q.p.set(s[0], s[1], s[2]).applyMatrix4(board.holder.matrixWorld); q.r = s[3] * 0.85; out.push(q);
+      }
+    } else {
+      let mesh = board._ccMesh;
+      if (mesh === undefined) { mesh = null; board.holder.traverse((o) => { if (!mesh && o.isMesh && o.geometry) mesh = o; }); board._ccMesh = mesh; }
+      if (mesh) {
+        const g = mesh.geometry; if (!g.boundingBox) g.computeBoundingBox();
+        const b = g.boundingBox, ex = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z], big = ex.indexOf(Math.max(...ex));
+        for (let i = 0; i < 3; i++) {
+          const c = [(b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2];
+          c[big] = [b.min.x, b.min.y, b.min.z][big] + ex[big] * (0.2 + 0.3 * i);
+          const q = pool[i]; q.p.set(c[0], c[1], c[2]).applyMatrix4(mesh.matrixWorld); q.r = 0.12; out.push(q);
+        }
+      }
+    }
+    return out;
   }
 
   _aimLow(dt) {

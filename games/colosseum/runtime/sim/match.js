@@ -59,6 +59,12 @@ export const DIFFICULTY = {
   //   easyReadWindow   a roll begun this long before an enemy blow lands is a read (normal: 0.25 s)
   //   easyParriedReel  a parried enemy reels this much longer (a seen-and-pressed riposte lands)
   easyEnemyTrade: 0.80, easyMinWindup: 0.50, easyReadWindow: 0.60, easyParriedReel: 1.30,
+  // V71 RULES LANE (2026-12-08): easyLevelledWindup  the spearman's levelled jab winds up at least this long
+  easyLevelledWindup: 0.45,
+  // V71: easyCoverWindow  the lighter blows are for a man who guarded or rolled within this many seconds (0: off)
+  easyCoverWindow: 8,
+  // V71: easySweepSide  a side roll on the read clears the minotaur's sweep on 'easy' (1) or only a back roll (0)
+  easySweepSide: 1,
   mercyHp: 0.85, mercyDamage: 0.88, mercyDropFrom: 2,
 };
 
@@ -79,6 +85,8 @@ export const STATE = {
 
 /** Beat lengths in seconds. */
 const BEAT = { entry: 4.4, salute: 2.2, verdict: 3.2, exit: 3.0 };
+/** (v71 fixer) while the first bout's lessons are open the tutor keeps at least this share of his health (Match.tutorLesson) */
+export const TUTOR_LESSON_FLOOR = 0.3;
 
 // ---------------------------------------------------------------------------
 // CHAMPION TRAITS — the boss identity, finally consumed. The roster carried a
@@ -387,6 +395,10 @@ export class Match {
       this.player._dmgOut = DIFFICULTY.easyPlayerDamage;   // (ship pass, S3a)
       // (finish lane) a roll begun this long before a blow lands is a read (normal: DUEL.stepReadWindow)
       if (DIFFICULTY.easyReadWindow) this.player._readWindow = DIFFICULTY.easyReadWindow;
+      // (v71) the lighter enemy blows are for a man who covers (combat.js _uncovered)
+      if (DIFFICULTY.easyCoverWindow) this.player._coverWindow = DIFFICULTY.easyCoverWindow;
+      // (v71) a side roll on the read clears the giant's sweep too (combat.js _applyDuelHit)
+      if (DIFFICULTY.easySweepSide) this.player._sweepSide = true;
     }
     this.spawned.push({ fighter: this.player, role: "player" });
 
@@ -469,9 +481,10 @@ export class Match {
     const hpK = Math.pow(DIFFICULTY.mercyHp, m);
     if (hpK !== 1) { f.maxHp = Math.max(1, Math.round(f.maxHp * hpK)); f.hp = f.maxHp; }
     f._dmgOut = (this.difficulty === "easy" ? DIFFICULTY.easyEnemyDamage : 1) * Math.pow(DIFFICULTY.mercyDamage, m);
+    f._dmgOutBare = Math.pow(DIFFICULTY.mercyDamage, m);   // (v71) on a man who has not covered: the mercy steps only
     // (finish lane) a blow that lands on the player in his own swing - a trade - is not forgiven as much
     if (this.difficulty === "easy" && DIFFICULTY.easyEnemyTrade !== undefined) f._dmgOutTrade = DIFFICULTY.easyEnemyTrade * Math.pow(DIFFICULTY.mercyDamage, m);
-    if (this.difficulty === "easy") { f._diffWindup = DIFFICULTY.easyWindup; f._diffMinWU = DIFFICULTY.easyMinWindup || 0; f._parriedReel = DIFFICULTY.easyParriedReel || 1; }
+    if (this.difficulty === "easy") { f._diffWindup = DIFFICULTY.easyWindup; f._diffMinWU = DIFFICULTY.easyMinWindup || 0; f._diffMinWULev = DIFFICULTY.easyLevelledWindup || 0; f._parriedReel = DIFFICULTY.easyParriedReel || 1; }
   }
 
   /**
@@ -480,9 +493,21 @@ export class Match {
    * parry one), "thrust" (he throws thrusts: side-step one), or null to clear. A no-op in any bout
    * without a tutor. boot.js calls it at the start of the kick, parry and side-step lessons.
    */
-  tutorLesson(kind, seconds = 0) {
+  tutorLesson(kind, seconds = 0, opts = null) {
     const k = kind === "guard" || kind === "heavy" || kind === "thrust" ? kind : null;
     for (const b of this.brains.values()) if (b.skillName === "tutor" && b.setLesson) b.setLesson(k, seconds);
+    // (v71 fixer) THE TUTOR STANDS UNTIL THE LESSONS ARE TAUGHT. opts.open true: his health does not go below
+    // TUTOR_LESSON_FLOOR of it (combat.js _lessonFloor, event `lesson_hold`); false: the floor is gone and the
+    // next blow that would end him makes him yield, as before. The cut and chain lessons alone took him to his
+    // yield in 8 cuts at fight time 12.7 s, with the guard lesson on screen at 0/3 (critic v71, d_t1), so the
+    // first bout never taught the guard. Only boot.js's lessons set it; a sim run without them is unchanged.
+    if (opts && typeof opts.open === "boolean") {
+      for (const [id, b] of this.brains) {
+        if (b.skillName !== "tutor") continue;
+        const f = this.combat.fighters.find((x) => x.id === id);
+        if (f) f._lessonFloor = opts.open ? Math.max(1, Math.round(f.maxHp * TUTOR_LESSON_FLOOR)) : 0;
+      }
+    }
     return k;
   }
 
@@ -518,7 +543,7 @@ export class Match {
 
       case STATE.SALUTE:
         // Nothing can hurt anyone yet — a beat to read the opponent.
-        if (this.stateT >= BEAT.salute) { this._cue("horn", { kind: "begin" }); this._setState(STATE.FIGHT); }
+        if (this.stateT >= BEAT.salute) { this._cue("horn", { kind: "begin" }); this._setState(STATE.FIGHT); if (this.player && this.combat) this.player._coverSince = this.combat.time; }
         break;
 
       case STATE.FIGHT:

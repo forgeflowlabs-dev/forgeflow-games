@@ -5,6 +5,8 @@
 // placeTile/placeWall (tile/wall name), bodySlot: head|chest|legs, defense,
 // stack max, value (sell, in copper coins).
 
+import { HERBS, sproutTile } from './herbs.js';
+
 export const ITEMS = {};
 function item(id, def) {
   ITEMS[id] = { id, name: def.name ?? id, stack: def.stack ?? 9999, value: def.value ?? 0, ...def };
@@ -52,9 +54,9 @@ item('silk', { name: 'Silk', type: 'material', value: 200 });
 // --- walls ---------------------------------------------------------------------
 // Wall items place SOLID plank/brick tiles that block movement (players expect a "wall" to be
 // solid). Worldgen house backing still uses the background wall layer directly.
-item('woodWall', { name: 'Wood Wall', type: 'block', useTime: 10, placeTile: 'plankWall' });
-item('dirtWall', { name: 'Dirt Wall', type: 'block', useTime: 10, placeTile: 'packedDirt' });
-item('stoneWall', { name: 'Stone Wall', type: 'block', useTime: 10, placeTile: 'stoneBrick' });
+item('woodWall', { name: 'Wood Wall', type: 'block', useTime: 10, placeWall: 'woodWall' });   // v4.2 e2e fix: wall items place BACKGROUND walls (they used to place solid blocks, so a player could never build a valid NPC house)
+item('dirtWall', { name: 'Dirt Wall', type: 'block', useTime: 10, placeWall: 'dirtWall' });
+item('stoneWall', { name: 'Stone Wall', type: 'block', useTime: 10, placeWall: 'stoneWall' });
 
 // --- materials -------------------------------------------------------------------
 item('gel', { name: 'Gel', type: 'material', value: 5 });
@@ -283,3 +285,61 @@ export const STARTER_ITEMS = [
   ['woodAxe', 1],
   ['woodenSword', 1],
 ];
+
+// =====================================================================================================================
+// v4.2 CONTENT: herbs + full alchemy set, vault guardian, rot boss, procession event, comet ore.
+// Every number marked [T] is OUR tuning (research/terraria has no value for it) - listed in _reports/CONTENT_2026-12-08.md.
+// =====================================================================================================================
+// --- herbs: seeds plant a sprout tile; ripe plants drop the herb (entities/events.js grows them) ---------------------
+for (const [id, h] of Object.entries(HERBS)) {
+  item(h.seed, { name: `${h.name} Seed`, type: 'block', placeTile: sproutTile(id), useTime: 12, stack: 99, value: Math.round(h.value / 4) });
+  if (!ITEMS[id]) item(id, { name: h.name, type: 'material', value: h.value });
+}
+item('alchemyTable', { name: 'Alchemy Table', type: 'block', placeTile: 'alchemyTable', useTime: 15, stack: 99, value: 20000 });   // research 04: 1/3 chance per ingredient is not consumed (crafting.js)
+
+// --- potions [T numbers; durations 8 min like the documented Ironskin/Regeneration unless noted] ------------------
+const potion = (id, name, buff, value = 250) => item(id, { name, type: 'consumable', use: 'buff', buff, useTime: 17, stack: 30, value });
+item('healingPotion', { name: 'Healing Potion', type: 'consumable', use: 'heal', heal: 100, useTime: 30, stack: 30, value: 900 });   // [T] 2x the Lesser (research 04: 50)
+item('manaPotion', { name: 'Mana Potion', type: 'consumable', use: 'mana', mana: 100, useTime: 20, stack: 30, value: 300 });          // [T] 2x the Lesser (50)
+potion('swiftnessPotion', 'Swiftness Potion', 'swiftness');
+potion('nightsightPotion', 'Nightsight Potion', 'nightsight');
+potion('seekerPotion', 'Seeker Potion', 'seeker');
+potion('prospectorPotion', 'Prospector Potion', 'prospector');
+potion('featherfallPotion', 'Featherfall Potion', 'featherfall');
+potion('hawkeyePotion', 'Hawkeye Potion', 'hawkeye');
+potion('gillbreathPotion', 'Gillbreath Potion', 'gillbreath');
+potion('cinderskinPotion', 'Cinderskin Potion', 'cinderskin', 400);
+potion('lodesightPotion', 'Lodesight Potion', 'lodesight', 400);
+
+// --- Cairnwarden (vault guardian) ------------------------------------------------------------------------------------
+item('wardenSigil', { name: 'Warden Sigil', type: 'summon', boss: 'cairnwarden', stack: 20, value: 5000 });
+item('wardenCore', { name: 'Warden Core', type: 'material', value: 8000 });
+item('runeShard', { name: 'Rune Shard', type: 'material', value: 600 });
+item('runeblade', { name: 'Runeblade', type: 'weapon', weapon: 'sword', damage: 26, useTime: 19, knockback: 6, element: 'lightning', stack: 1, value: 30000 });                  // [T]
+bow('runeRepeater', 'Rune Repeater', 18, 20, 30000);                  // [T]
+item('cairnStaff', { name: 'Cairn Staff', type: 'weapon', weapon: 'magic', damage: 32, mana: 12, useTime: 22, knockback: 4, element: 'lightning', bolt: 'bolt', stack: 1, value: 30000 });  // [T]
+accessory('runewardCharm', 'Runeward Charm', 20000, { defense: 3, regen: 1 });       // crafted from the Warden Core
+
+// --- Sporemother (evil-tier rot boss) -----------------------------------------------------------------------------
+item('rotseed', { name: 'Rotseed', type: 'summon', boss: 'sporemother', stack: 20, value: 4000 });
+item('sporeheart', { name: 'Sporeheart', type: 'material', value: 9000 });             // gates the Wall of Flesh (hell passage) - see bosses.js + recipes.js
+item('blightScale', { name: 'Blight Scale', type: 'material', value: 700 });
+item('rotcapStaff', { name: 'Rotcap Staff', type: 'weapon', weapon: 'magic', damage: 27, mana: 9, useTime: 20, knockback: 3, element: 'shadow', bolt: 'thorn', stack: 1, value: 28000 });    // [T]
+accessory('sporeShroud', 'Spore Shroud', 18000, { defense: 2, moveSpeed: 1.1, noFallDamage: true });   // [T]
+
+// --- the Lantern Procession (invasion) -------------------------------------------------------------------------------
+item('processionLantern', { name: 'Procession Lantern', type: 'summon', boss: 'procession', stack: 20, value: 3000 });
+item('lanternShard', { name: 'Lantern Shard', type: 'material', value: 500 });
+item('pallidCloth', { name: 'Pallid Cloth', type: 'material', value: 400 });
+item('marchbreaker', { name: 'Marchbreaker', type: 'weapon', weapon: 'spear', damage: 30, useTime: 24, knockback: 6.5, stack: 1, value: 26000 });                                   // [T]
+accessory('bannerSash', "Bearer's Sash", 15000, { defense: 2, critBonus: 0.04 });                                                                                                    // [T] Standard-Bearer drop
+accessory('captainsCrest', "Captain's Crest", 22000, { defense: 3, moveSpeed: 1.1 });                                                                                                // [T] Captain drop
+
+// --- comet (falling-star event) ore + gear ---------------------------------------------------------------------------
+block('starmetalOre', 'Starmetal Ore', 'starmetalOre', { value: 400 });
+item('starmetalBar', { name: 'Starmetal Bar', type: 'material', value: 1600 });
+pick('starmetalPickaxe', 'Starmetal Pickaxe', 60, 9, 17, 20000);          // [T]
+item('starmetalBlade', { name: 'Starmetal Blade', type: 'weapon', weapon: 'sword', damage: 22, useTime: 20, knockback: 5.5, element: 'lightning', stack: 1, value: 22000 });    // [T]
+armor('starmetalHelmet', 'Starmetal Helmet', 'head', 5, 14000);
+armor('starmetalBreastplate', 'Starmetal Breastplate', 'chest', 6, 22000);
+armor('starmetalGreaves', 'Starmetal Greaves', 'legs', 5, 18000);                  // set bonus (inventory.classBonus): +12% magic damage, -10% mana cost  [T]

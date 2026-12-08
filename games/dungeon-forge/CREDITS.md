@@ -45,11 +45,29 @@ A ForgeFlow Games original. Code © ForgeFlow Labs.
   excluded from deploy) pending deletion.
 
 ## Audio
-- Music: OpenGameArt/Jamendo tracks from the ForgeFlow stock music library
-  (menu/build/level themes, victory, game over) — CC licenses.
-- SFX: Kenney RPG Audio, Impact Sounds, Interface Sounds (all CC0) +
-  procedural WebAudio synthesis.
-- 2026-12-07 (1.16.0): the new combat SFX layers (swing whoosh, hit/clang impacts,
+- **Music (2026-12-08, CC BY 4.0 - Kevin MacLeod, incompetech.com).** Every track below is
+  "Music by Kevin MacLeod (incompetech.com), licensed under Creative Commons: By Attribution 4.0,
+  http://creativecommons.org/licenses/by/4.0/". Licence checked 2026-12-08 on
+  incompetech.com/music/royalty-free/licenses/ (the site's own credit block reads exactly that; no
+  per-track exceptions listed). Source MP3s fetched from incompetech.com/music/royalty-free/mp3-royaltyfree/
+  into a fresh directory, trimmed / loop-crossfaded / loudness-matched / re-encoded to Ogg Vorbis (lossy-to-lossy;
+  edits only: cut, equal-power loop crossfade, gain, limiter). Titles and use:
+  - "Lightless Dawn" - main menu + builder
+  - "Ossuary 1 - A Beginning" (crypt explore), "Ossuary 4 - Animate" (crypt combat)
+  - "Echoes of Time" (cavern explore), "Chase Pulse" (cavern combat)
+  - "Dark Times" (fortress explore), "Volatile Reaction" (fortress combat)
+  - "The Dread" (sci-fi explore), "Nightmare Machine" (sci-fi combat)
+  - "Final Battle of the Dark Wizards" (boss)
+  - "Fanfare for Space" (victory sting), "Mourning Song" (defeat sting)
+  The in-game Credits screen lists the same line.
+- Replaced (no longer shipped; kept dev-only in `tools/_unused_music_2026-12-08/`): the old OpenGameArt/Jamendo
+  menu/build/level/victory/game-over tracks.
+- Ambience beds (drips, distant echoes, torch crackle, cave wind, machinery hum, vents) are generated in code
+  at play time (`runtime/3d/audio.js`) - no files, nothing to license.
+- SFX: Kenney RPG Audio, Impact Sounds, Interface Sounds (all CC0) + procedural WebAudio synthesis.
+  UI cues are now purely procedural (soft sine/triangle tones). Three loud Kenney files (door open/close, chop)
+  were attenuated 5 dB (originals in `tools/_unused_music_2026-12-08/orig_sfx/`).
+- 2026-12-07 (1.16.0): the combat SFX layers (swing whoosh, hit/clang impacts,
   spell cast + impact, level-up arpeggio, pickup chimes, footsteps by surface) are
   generated in code at play time (`runtime/3d/audio.js`) - no new audio files, nothing
   added to license. Visual effects (slash arcs, decals, motes, embers) are shader/canvas
@@ -62,9 +80,14 @@ Credits screen.
 ## v1.1 Player characters
 - Knight, Barbarian, Sorceress, Rogue — original characters generated with
   Meshy AI (text-to-3D + auto-rigging) exclusively for Dungeon Forge.
-- Locomotion clips (idle/walk/run) are Mixamo animations retargeted onto the
-  Meshy rigs (Mixamo licence permits use in games); combat clips are Meshy
-  animation-library actions.
+- 1.16.1: the Rogue is her own Meshy model (the earlier build had accidentally
+  shipped a copy of the Barbarian). Her Meshy mesh was fitted to the Mixamo
+  skeleton and skin weights were transferred in-house (tools, no paid step).
+- Locomotion and combat clips (idle/walk/run/slash/finisher/parry/melee/cast/
+  hit/death/dodge/jump/stun/block) are Mixamo animations (Adobe Mixamo; the
+  Mixamo licence permits use in games), world-space retargeted per hero by
+  `tools/df_retarget_clips.cjs` (in-place root, closed loops, per-hero gait
+  speeds in `assets/chars/meshy/gait.json`).
 
 ## Rendering
 - Image-based reflections use three.js `RoomEnvironment` (MIT, three.js

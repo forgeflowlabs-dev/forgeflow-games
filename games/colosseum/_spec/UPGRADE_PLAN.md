@@ -42,7 +42,31 @@ example".
 - **R3.** W10 wounded/verdict/finisher · W11 archetypes · W12 tutorial · W13 groups + beasts ·
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
-## STATE — 2026-12-01 (read this first; the table below is the history)
+## STATE — 2026-12-08 (read this first; the table below is the history)
+**LIVE: v70 = THE NEW FIGHT** (master commit `cf4753021`, deployed 2026-12-08, 20 files; live index serves
+`boot.js?v=70`; live boot.js / combat.js / bout.js equal the export; live joust + t2 bot play 0 errors).
+ What went in: new duel rules + screen layer + difficulty Tiro/Gladiator + mercy, and the finish lane
+ (`_spec/lane_results/new_fight_finish_2026-12-08.json`: critic -> fix -> critic -> fix): joust freeze
+ (was live in v69), unhorsed rider left on the sand, lances levelled, anti-mash from veteranus up on easy,
+ minotaur over-commit rules, closer opening shot, net man told apart, name field, disarmed-blade marker,
+ phone overlaps, measured audio trims, tutor yields.
+ Lead checks on the clean export: 8 probes pass (combat 106/106); 33/33 bouts start, 0 errors; bot j1/v1/g4
+ 0 frozen; Intel timing with armoured fixture g1 20.8/22.4 (med/p99), c3 20.9/40.5, v1 20.8/21.7 ms
+ (v1 runs 1 and 3 hitched while the GPU index read 63 ms from other sessions' load - void).
+ m1 on easy (cells, set A): novice 26, novice mercy-3 84, walk-and-click 15, mash 5, honest-with-hint 22.
+ STILL OPEN (next round):
+  - 'Gladiator - harder': beginner walls on t4/g4/v1 (veteranus 0-1%), referee endings 12-18% from primus,
+    veteranus median 108 s, c2/l1 17-19% skilled. Full ruler SHIP CHECK still FAIL (B C D F S7; DEF by 1 pt).
+  - easy: first card (tiro/gregarius) still won by walk-and-click (g1 172/200); honest no-hint m1 ~5%.
+  - bodies / shields / panther tail overlap at 1.05 m centre distance; shield swings wide in horizontal cuts.
+  - ~12 s click-to-control; back-roll turn and get-up foot slide not measured on frames.
+  - joust rider's old fingerless body (needs art); probe_moves 16 clip-rate failures (failing before v70).
+  - t2 via the test hook still showed MASINISSA after t1 (ladder flow reported fixed; not re-seen by lead).
+  - the fin3 full ruler died at 4250/10729 tasks; minotaur change judged on cells only.
+  - `colosseum-next/` preview objects still on R2: delete only with the owner's OK.
+  - wip/colosseum-upgrade push: pre-push hook timed out once under machine load (engine test 240 s); retry.
+
+## STATE — 2026-12-01 (history)
 **PAUSED 2026-12-01 at about 89% weekly usage (owner's rule: pause at 90%). NOTHING IS RUNNING.**
  LIVE: v69 (roll on SPACE + opening shot, old rules) - commit `e4d7ccaa7`, verified on the live URL.
  THE NEW FIGHT IS BUILT AS ONE PIECE but is NOT on master and NOT live:

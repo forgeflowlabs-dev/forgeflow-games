@@ -331,7 +331,7 @@ async function boot() {
 
   // dug tiles → world drops
   player.onDig.push((tx, ty, info, extra) => {
-    if (extra?.wall) return;
+    if (extra?.wall) { if (ITEMS[info.name]) drops.spawnFromTile(tx, ty, info.name, 1); return; }   // v4.2: a hammered-off background wall gives its item back
     if (extra?.wood) {
       drops.spawnFromTile(tx, ty, 'wood', extra.wood);
       if (Math.random() < 0.5) drops.spawnFromTile(tx, ty, 'acorn', 1 + (Math.random() < 0.3 ? 1 : 0));
@@ -497,6 +497,7 @@ async function boot() {
   game.updaters.push(() => projectiles.tick(game));
   game.updaters.push(() => drops.tick(player, inventory));
   game.updaters.push(() => liquids.tick());
+  { const { HerbNature } = await import('./world/herbnature.js'); const herbNature = new HerbNature(world); game.herbNature = herbNature; game.updaters.push(() => herbNature.tick(game)); }   // v4.2 World: wild herbs regrow
   game.updaters.push(() => falling.tick());
   game.updaters.push(() => camera.tick());
   // Each chunk is a 512x512 canvas (~1 MB). Without eviction, exploring a whole 3400x600 world kept ~2000 of them (~2 GB) alive —

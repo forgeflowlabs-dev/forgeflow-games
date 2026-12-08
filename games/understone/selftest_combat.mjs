@@ -67,7 +67,9 @@ for (const [id, d] of Object.entries(ENEMIES)) {
         for (const blood of [false, true])
           for (let i = 0; i < 400; i++) seen.add(sp.pickType(band, tick, blood, x));
   const harpy = 'harpy'; seen.add(harpy);                              // sky layer override in trySpawn
-  const NOT_SPAWNED = new Set(['kingSlime', 'eyeOfCthulhu', 'servant', 'eaterHead', 'queenBee', 'bee', 'wallOfFlesh', 'babySlime']);
+  const NOT_SPAWNED = new Set(['kingSlime', 'eyeOfCthulhu', 'servant', 'eaterHead', 'queenBee', 'bee', 'wallOfFlesh', 'babySlime',
+    // v4.2: event/boss-driven types - their spawn paths are proven in selftest_content.mjs (events.js tables + boss factories)
+    'lanternWisp', 'cairnPikeman', 'bellringer', 'standardBearer', 'pallidCaptain', 'cometWisp', 'cairnwarden', 'cairnStone', 'sporemother', 'sporePod']);
   const never = Object.keys(ENEMIES).filter((k) => !seen.has(k) && !NOT_SPAWNED.has(k));
   t(`every enemy type has a spawn path (never spawn: ${never.join(',') || 'none'})`, never.length === 0);
   const bogus = [...seen].filter((k) => !ENEMIES[k]);
@@ -75,7 +77,7 @@ for (const [id, d] of Object.entries(ENEMIES)) {
 }
 // boss summon items point at real bosses with a recipe or drop
 for (const [id, d] of Object.entries(ITEMS)) if (d.type === 'summon') {
-  t(`summon item ${id}: boss ${d.boss} has a stat block`, !!ENEMIES[{ eaterOfWorlds: 'eaterHead' }[d.boss] ?? d.boss]);
+  t(`summon item ${id}: boss ${d.boss} has a stat block`, !!ENEMIES[{ eaterOfWorlds: 'eaterHead', procession: 'pallidCaptain' }[d.boss] ?? d.boss]);   // procession = the Lantern Procession event (its Captain is the stat block)
 }
 t('Wall of Flesh drops Pwnhammer 100% (v1 ending reward)', ENEMIES.wallOfFlesh.drops.some(([i, , , c]) => i === 'pwnhammer' && c === 1));
 t('Eye of Cthulhu 2800hp, King Slime 2000hp, WoF 8000hp (research 05 §7)', ENEMIES.eyeOfCthulhu.hp === 2800 && ENEMIES.kingSlime.hp === 2000 && ENEMIES.wallOfFlesh.hp === 8000);

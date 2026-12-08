@@ -66,6 +66,7 @@ export class Game {
       // added 2026-12-07 (new keys only — old saves load with these defaults)
       autoQ: true, shake: true, flashes: true, grain: true,
       hitstop: true, motes: true,      // added 1.16.0 (Combat/VFX)
+      master: 1, aim: "mouse",         // added 2026-12-08: master volume; Aim = "mouse" (hero faces the cursor) | "move" (faces the camera, the old way)
     }, safeParse(localStorage.getItem("df_settings")));
     if (!["high", "med", "low"].includes(this.settings.quality)) this.settings.quality = "high";
     this._aq = { step: 0, acc: 0, n: 0, t: 0, peak: 0, lastChange: 0, ups: 0, toasted: false };
@@ -136,7 +137,7 @@ export class Game {
   applySettings() {
     const s = this.settings;
     localStorage.setItem("df_settings", JSON.stringify(s));
-    this.audio.setVolumes(s.music, s.sfx);
+    this.audio.setVolumes(s.music, s.sfx, s.master);
     if (!s.autoQ) this._aq.step = 0;
     this._applyQuality();
     if (this.grade) this.grade.uniforms.uGrain.value = s.grain ? 0.035 : 0;
@@ -216,9 +217,13 @@ export class Game {
     const tog = (key, a, label) => row(label, `<div class="df-toggle ${s[key] ? "on" : ""}" data-a="${a}" data-k="${key}" role="switch" tabindex="0" aria-checked="${!!s[key]}" aria-label="${label}"></div>`);
     this.hud.modal(`<h3>⚙ Settings</h3>
       <div class="df-sethead">Audio</div>
+      ${row("Master volume", `<input type="range" min="0" max="100" value="${Math.round((s.master == null ? 1 : s.master) * 100)}" data-a="master" aria-label="Master volume">`)}
       ${row("Music volume", `<input type="range" min="0" max="100" value="${Math.round(s.music * 100)}" data-a="music" aria-label="Music volume">`)}
       ${row("SFX volume", `<input type="range" min="0" max="100" value="${Math.round(s.sfx * 100)}" data-a="sfx" aria-label="Sound effects volume">`)}
       <div class="df-sethead">Controls</div>
+      ${row("Aim", `<select class="df-diff" data-a="aim" aria-label="Aim mode">
+        <option value="mouse" ${s.aim !== "move" ? "selected" : ""}>Mouse (hero faces the cursor)</option>
+        <option value="move" ${s.aim === "move" ? "selected" : ""}>Movement (faces the camera)</option></select>`)}
       ${row("Mouse sensitivity", `<input type="range" min="30" max="220" value="${Math.round(s.sens * 100)}" data-a="sens" aria-label="Mouse sensitivity">`)}
       ${tog("invertY", "invy", "Invert Y")}
       <div class="df-sethead">Graphics</div>
@@ -236,6 +241,8 @@ export class Game {
       ${tog("grain", "grain", "Film grain")}
       <div class="df-selrow" style="margin-top:14px"><button data-a="done" class="df-btn accent" style="flex:1">Done</button></div>`,
       (m) => {
+        m.querySelector('[data-a="master"]').oninput = (e) => { s.master = e.target.value / 100; this.applySettings(); };
+        m.querySelector('[data-a="aim"]').onchange = (e) => { s.aim = e.target.value; this.applySettings(); };
         m.querySelector('[data-a="music"]').oninput = (e) => { s.music = e.target.value / 100; this.applySettings(); };
         m.querySelector('[data-a="sfx"]').oninput = (e) => { s.sfx = e.target.value / 100; this.applySettings(); this.audio.sfx("ui"); };
         m.querySelector('[data-a="sens"]').oninput = (e) => { s.sens = e.target.value / 100; this.applySettings(); };
@@ -312,7 +319,7 @@ export class Game {
       this.applyTheme(payload.dungeon.theme, "escape");
       await this.escape.enter(payload.dungeon, payload);
       window.__DF__._e = this.escape;
-      this.audio.music(payload.dungeon.theme);
+      this.audio.music(payload.dungeon.theme, payload.dungeon);
     }
   }
 
@@ -379,6 +386,7 @@ export class Game {
         else if (this.mode === "build") this.builder.update(dt);
         else if (this.menu) this.menu.update(dt);
         this.fx.update(sdt);
+        if (this.audio) this.audio.update(dt);
         if (this.combat) this.combat.update(rawDt > 0.25 ? 0.016 : rawDt);
         if (this.session) this.session.frame(dt);
       } catch (e) { console.error("[DF] update", e); this.audit("ERR:" + e.message); }

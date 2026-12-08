@@ -282,7 +282,8 @@ export class Player {
     // ---- breath & lava ---------------------------------------------------------------
     const headLiquid = entityLiquid(this.world, { x: this.px, y: this.py, w: this.w, h: 8 });
     if (headLiquid >= 1) {
-      if (++this.breathTimer >= PHYS.breathLossEvery) {
+      if (acc.breathing) { this.breath = PHYS.breathMax; this.breathTimer = 0; }
+      else if (++this.breathTimer >= PHYS.breathLossEvery) {
         this.breathTimer = 0;
         if (this.breath > 0) this.breath--;
         else this.hurtNoKb(PHYS.drownDmg);
@@ -297,13 +298,14 @@ export class Player {
     if (this.hazardCd > 0) this.hazardCd--;
     if (this.hazardCd <= 0 && !this.dead && this.iFrames <= 0) {
       const burn = this.touchHazardDamage();
-      if (burn > 0 && !game.inventory?.fullSet?.('molten')) {
+      const spiked = this.touchHazardKind === 'spike';            // v4.2 vault spikes: not fire, so no armor negates them
+      if (burn > 0 && (spiked || (!game.inventory?.fullSet?.('molten') && !acc.fireproof))) {
         this.hurtNoKb(burn);
         this.hazardCd = 60;
         game.fx?.sparks(this.x, this.py + this.h * 0.5, '#ff8a3a', 5);
       }
     }
-    if (inLava) this.hurtNoKb(PHYS.lavaDamage);   // env hazard: no knockback / no i-frames (matches drowning), so lava can't grant enemy-invuln
+    if (inLava && !acc.fireproof) this.hurtNoKb(PHYS.lavaDamage);   // env hazard: no knockback / no i-frames (matches drowning), so lava can't grant enemy-invuln
 
     // ---- fishing bobber -------------------------------------------------------------------
     if (this.bobber) {
@@ -351,10 +353,10 @@ export class Player {
   touchHazardDamage() {
     const x0 = Math.floor((this.px - 1) / TILE), x1 = Math.floor((this.px + this.w + 0.99) / TILE);
     const y0 = Math.floor((this.py - 1) / TILE), y1 = Math.floor((this.py + this.h + 0.99) / TILE);
-    let best = 0;
+    let best = 0; this.touchHazardKind = null;
     for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) {
-      const d = TILES[this.world.tileAt(tx, ty)].touchDamage;
-      if (d > best) best = d;
+      const info = TILES[this.world.tileAt(tx, ty)];
+      if (info.touchDamage > best) { best = info.touchDamage; this.touchHazardKind = info.touchKind; }
     }
     return best;
   }
@@ -642,7 +644,12 @@ export class Player {
 
     // ---- placeable item (block/wall/torch) -----------------------------------
     if (held.placeTile != null) {
-      if (id !== T.air) return;
+      if (id !== T.air) {
+        // v4.2: placing over a plant (herb sprout / bloom / sapling) uproots it first - it drops its item, like Terraria - instead of silently refusing
+        const nm = TILES[id].name;
+        if (!(/(Sprout|Bloom)$/.test(nm) || nm === 'sapling')) return;
+        this.digTile(tx, ty, TILES[id]);
+      }
       if (!this.canPlaceAt(tx, ty, held.placeTile)) return;
       // never place a solid block inside any entity (self, enemies, or NPCs)
       if (TILES[held.placeTile].solid) {
@@ -702,6 +709,7 @@ export class Player {
     if (info.axe) dmg = Math.floor((held.axePower ?? 0) / 100 * 55);   // copper(35)→19/hit → ~6 hits
     else if ((held.pickPower ?? 0) >= (info.pick ?? 0)) dmg = Math.floor((held.pickPower ?? 0) * info.mult);
     if (dmg <= 0) return;
+    dmg = Math.floor(dmg * (game.inventory?.accessoryEffects?.().mineSpeed ?? 1));   // Prospector potion
 
     const packed = ty * world.w + tx;
     if (this.miningTile !== packed) { this.miningTile = packed; this.miningDamage = 0; }

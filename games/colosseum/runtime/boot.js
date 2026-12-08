@@ -34,7 +34,7 @@ const { Match, STATE } = MATCH;
 // numbers (150 s, 22 stamina).
 const REFEREE_S = MATCH.REFEREE_S ?? 150;
 const DUEL = WEAPONS.DUEL || null;
-import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES, isUnparryable } from "./view/bout.js";
+import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES, isUnparryable, CAM } from "./view/bout.js";
 import { Post } from "./view/post.js";
 import { VFX } from "./view/vfx.js";
 import { HUD } from "./ui/hud.js";
@@ -653,6 +653,13 @@ async function startMatch(matchId) {
         if (s === STATE.ENTRY) { audio.crowdStart(); audio.music("prematch", { fade: 1.0 }); }
         else if (s === STATE.FIGHT) audio.music(def.type === "champion" ? "boss" : "combat", { fade: 1.6 });
         if (s === STATE.ENTRY) {
+          // (v71) THE RETURNING PLAYER'S SHORT ENTRANCE. A bout already fought on this save (won or lost):
+          // the entry starts CAM.intro.quick.skip s in (applied after the sim's first entry tick, so the
+          // gate still opens), the men walk the last stretch, the card is shorter. The first bout ever
+          // keeps the whole entrance. Any key / click / tap skips to the glide (stepSim, _introSkipNow).
+          const quick = ((inventory.wins | 0) + (inventory.losses | 0)) > 0;
+          _intro = { advance: quick ? CAM.intro.quick.skip : 0, skip: false };
+          bout.introQuick = quick ? CAM.intro.quick.skip : 0;
           // The bout's intro card (PRESENTATION 8.3) over the entry and salute:
           // both men, their emblems, the bout's name, type and purse. A named
           // champion gets his own name and trait line — the crowd already
@@ -668,7 +675,7 @@ async function startMatch(matchId) {
           hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
             // (5.0 s, not 6.4: the card is down — its fade done — before the opening
             // shot glides into the fight rig over the salute's last 1.1 s: view/bout.js CAM.intro)
-            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 5.0,
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: _intro.advance ? CAM.intro.quick.card : 5.0,
             // one line when the card owes mercy (the losses in a row to it)
             mercyLine: mercyLine(def, boutMercy && boutMercy.id === def.id ? boutMercy.before : 0) });
         }
@@ -783,6 +790,7 @@ async function startMatch(matchId) {
   match.start();
   lastMatchId = def.id;
   tutor = def.type === "paegniarius" ? makeTutor() : null;
+  _boutTips = {};
   bout.blunted = def.type === "paegniarius";     // wooden swords: no blood
   // Settings "Blow markers" (new fight; save settings.markers, absent = on): the ground fans
   bout.markers = inventory.blowMarkers ? inventory.blowMarkers() : true;
@@ -796,7 +804,11 @@ async function startMatch(matchId) {
       : "CLICK cuts · hold = heavy · E kick · SHIFT guard (tap as he strikes = parry) · SPACE + A/D roll", 6);
     // and the one thing this opponent punishes (contract round 2)
     const foes = match.combat.hostilesTo(match.player ? match.player.team : 0);
-    if (foes.some((f) => f.armaturaId === "minotaur")) hud.hint("Roll BACK out of his sweeps — a roll to the side will not clear them", 7);
+    // (v71 fixer) on 'easy' a side roll on the read clears the sweep too (DIFFICULTY.easySweepSide, player._sweepSide):
+    // the old line told an easy player something the rules no longer do
+    if (foes.some((f) => f.armaturaId === "minotaur")) hud.hint(match.player && match.player._sweepSide
+      ? "Roll out of his sweeps as they come — BACK is best, it takes you out of his reach"
+      : "Roll BACK out of his sweeps — a roll to the side will not clear them", 7);
     else if (foes.some((f) => !f.isBeast && (f.weaponId === "hasta" || f.weaponId === "trident" || f.weaponId === "contus"))) hud.hint("Get inside the spear — but he will shove you out", 7);
   }
   // Fresh bout, fresh hands: nothing pressed in the menus carries in, the
@@ -867,6 +879,8 @@ function aimedAtPlayer(f) {
 }
 /** One-off teaching tips, counted across sessions (a NEW key; nothing renamed). */
 const _tips = (() => { try { return JSON.parse(localStorage.getItem("colosseum_duel_tips") || "{}") || {}; } catch (e) { return {}; } })();
+// (v71 fixer) per-bout tip state (not saved): reset by startMatch
+let _boutTips = {};
 function saveTips() { try { localStorage.setItem("colosseum_duel_tips", JSON.stringify(_tips)); } catch (e) { /* private mode */ } }
 
 /** Fire the whooshes whose blade is arriving (stepSim, after match.update). */
@@ -1015,6 +1029,14 @@ function onCombatSound(e) {
     case "pass_begin":
       audio.horn("begin", 0.5);
       audio.crowdSurge(0.3, 0.15);
+      // (v71 fixer) THE TILT SAYS HOW TO TILT. No device was told how to lower the lance (critic v71 p_j1: no
+      // button and no line on a phone). The first two passes name this device's control; the lance is lowered
+      // by the first press of the pass, and a press in the last half-second before the meeting (sim/joust.js
+      // JOUST.couchWindow) is the clean one.
+      // (one short line: on a phone the three-line version sat over the oncoming rider, the thing being timed)
+      if ((e.pass | 0) <= 2) hud.prompt(input.isTouchUI()
+        ? "Tap LANCE just before you meet"
+        : "CLICK just before you meet — it lowers the lance", 3.6);
       break;
     case "joust_shield":
       audio.play("block", { x: e.x, z: e.z, gain: 0.95 });
@@ -1094,6 +1116,21 @@ function onCombatSound(e) {
       // (finish lane) the training bout's tutor raises his hand: nobody dies on a rudis card
       audio.crowdSurge(0.6, 0.1);
       hud.prompt("HE YIELDS — the bout is yours", 2.2);
+      break;
+    case "uncovered":
+      // (v71 fixer) WHY THAT BLOW HURT MORE. On 'easy' the lighter enemy blows are for a man who covers
+      // (combat.js _uncovered, the rules lane's `uncovered` event): the first full-weight blow on a man who
+      // has not guarded or rolled for the window says so, on this device's own controls. Once per stretch
+      // (the sim re-arms it when he covers again), and not more than once in 20 s of fight.
+      if (e.id === "player" && match && (match.time - (_boutTips.uncoveredAt ?? -99)) >= 20) {
+        _boutTips.uncoveredAt = match.time;
+        hud.hint(input.isTouchUI() ? "GUARD or ROLL — or take full blows"
+          : "Cover up — SHIFT guards, SPACE rolls: an open man takes full blows", 4);
+      }
+      break;
+    case "lesson_hold":
+      // (v71 fixer) the tutor stands until the lessons are taught (combat.js _lessonFloor; Match.tutorLesson)
+      if (e.id !== "player" && !_boutTips.lessonHold) { _boutTips.lessonHold = true; hud.hint("He stands until the lesson is done", 3.5); }
       break;
     default: break;
   }
@@ -1211,8 +1248,33 @@ const _buf = { attack: null, dodge: 0 };
  * 99 -> 89): the click sat in `pressed` (and Space pressed while paused sat
  * there too) because stepSim — the only consumer — does not run while paused.
  */
+/**
+ * (v71) The ceremony clock, moved forward only: the entry and the salute are presentation (nothing can hurt
+ * anyone; the sim reads no state from them but their length), so a returning player's entry is started
+ * `advance` s in, and a skip moves the clock to where the lens starts gliding into the fight rig
+ * (CAM.intro.blend before FIGHT) and takes the card down. Never backwards, never past the glide's start.
+ */
+let _intro = null;
+function _introAdvance() {
+  const B = CAM.intro.beats;
+  if (_intro.advance > 0 && match.state === STATE.ENTRY && match.stateT > 0) {
+    match.stateT = Math.max(match.stateT, Math.min(B.entry - 0.05, _intro.advance));
+    _intro.advance = 0;
+  }
+  if (_intro.skip) {
+    _intro.skip = false; _intro.advance = 0;
+    if (match.state === STATE.ENTRY) { match.stateT = Math.max(match.stateT, B.entry); match.update(0, {}); }
+    if (match.state === STATE.SALUTE) {
+      const glide = B.salute - CAM.intro.blend;
+      if (match.stateT < glide) { match.stateT = glide; _intro.skipped = true; }
+    }
+    hud.clearIntro();
+  }
+}
+
 function clearPlayerInput() {
   input.clear();
+  input.takeAnyPress();
   _buf.attack = null; _buf.dodge = 0;
 }
 
@@ -1371,7 +1433,8 @@ function makeTutor() {
       if (!lesson) {
         hud.prompt(touch() ? "Finish it." : "Finish it.", 4);
         this.done = true;
-        if (typeof m.tutorLesson === "function") { try { m.tutorLesson(null, 0); } catch (err) { /* logged above */ } }
+        // (v71 fixer) the lessons are taught: the tutor's floor goes and the next blow that would end him makes him yield
+        if (typeof m.tutorLesson === "function") { try { m.tutorLesson(null, 0, { open: false }); } catch (err) { /* logged above */ } }
         return;
       }
       let txt = touch() ? lesson.t : lesson.d, ok = false, late = 0;
@@ -1384,7 +1447,8 @@ function makeTutor() {
       if (this._asked !== this.step) {
         this._asked = this.step;
         if (lessonsBySim) {
-          try { m.tutorLesson(lesson.lesson || null, lesson.lesson ? 45 : 0); } catch (err) { console.warn("[tutor] tutorLesson failed:", err && err.message); }
+          // (v71 fixer) open: while a lesson is on, the tutor does not go below his floor (Match.tutorLesson)
+          try { m.tutorLesson(lesson.lesson || null, lesson.lesson ? 45 : 0, { open: true }); } catch (err) { console.warn("[tutor] tutorLesson failed:", err && err.message); }
         }
       }
       // (the sponge also comes mid-lesson, before he reaches his mercy line —
@@ -1677,7 +1741,17 @@ function stepSim(dt) {
       }
     }
     const prevPhase = p ? p.phase : null;
+    // (v71) any key / click / tap during the entry or the salute, before the glide, skips to the glide
+    const inCeremony = match.state === STATE.ENTRY || match.state === STATE.SALUTE;
+    if (input.takeAnyPress() && inCeremony && _intro) _intro.skip = true;
     match.update(dt, cmd);
+    if (_intro && (match.state === STATE.ENTRY || match.state === STATE.SALUTE)) _introAdvance();
+    // (v71 fixer) NOTHING PRESSED BEFORE THE HORN ACTS AFTER IT. The sim reads no command in the entry or the
+    // salute, but the buffer above kept a press made there (a roll for DODGE_BUF 0.8 s, a blow for 0.35 s) and
+    // fired it on the first tick of the fight: J to skip the ceremony, then SPACE, rolled at fight time 0.02 s
+    // (stamina 99 -> 81; critic v71, crit71_entrykey.sh; the same on live v70). A ceremony press is a skip,
+    // never a queued verb: the buffer is emptied on every tick that began before the fight.
+    if (inCeremony) { _buf.attack = null; _buf.dodge = 0; }
     // Accepted? The phase edge is the receipt.
     if (p) {
       if (_buf.attack && p.phase === "windup" && prevPhase !== "windup") _buf.attack = null;
@@ -2168,8 +2242,12 @@ function frame(now) {
   {
     const live = !!(match && match.player && match.player.alive && !match.joust && !paused && combatCam.enabled &&
       match.state === STATE.FIGHT && (!menu.screen || menu.screen === SCREEN.NONE) && !armoury.open);
+    // (v71 fixer) ... and in the joust, the LANCE button alone (input.touchButtons joust)
+    const joustLive = !!(match && match.joust && !match.result && !paused && combatCam.enabled &&
+      match.state === STATE.FIGHT && (!menu.screen || menu.screen === SCREEN.NONE) && !armoury.open);
     input.touchButtons({
-      show: live,
+      show: live || joustLive,
+      joust: joustLive,
       net: live && match.player.weaponId === "trident",
       target: live && match.combat.hostilesTo(match.player.team).length > 1,
     });

@@ -277,6 +277,7 @@ export class BoutView {
     this.deps = deps;
     this.actors = new Map();       // fighterId -> { actor, fighter, equipment }
     this.corpses = [];
+    this.introQuick = 0;           // (v71) s of the entry skipped for a returning player (CAM.intro.quick; boot.js)
     this._lastPhase = new Map();
     this._attackFlip = new Map();
     // fighter id -> { clip, until } — how much real time is left in the swing
@@ -789,10 +790,14 @@ export class BoutView {
         // FINISH LANE (2026-12-07): the walk is joined part of the way in (CAM.intro.walkFrom of the
         // gate -> mark path already behind him): from the gate mouths the two men stood ~50 m apart and the
         // opening shot that holds both drew them ~20 px tall for 4-6 s (critic). Both still walk in.
-        const g0x = gp ? gp.x : f.x, g0z = gp ? gp.z : f.z, wf = CAM.intro.walkFrom;
+        // (v71) THE RETURNING PLAYER'S ENTRANCE (this.introQuick > 0: boot.js starts the entry that many
+        // seconds in): a shorter walk, joined closer to the mark, over CAM.intro.quick.walk s.
+        const Q = this.introQuick > 0 ? CAM.intro.quick : null;
+        const g0x = gp ? gp.x : f.x, g0z = gp ? gp.z : f.z, wf = Q ? Q.walkFrom : CAM.intro.walkFrom;
         rec._entry = { sx: g0x + (f.x - g0x) * wf, sz: g0z + (f.z - g0z) * wf };
       }
-      const p = Math.min(1, Math.max(0, (c.t - CAM.intro.walkAt[0]) / CAM.intro.walkAt[1]));   // settle before the horn
+      const wa = this.introQuick > 0 ? [this.introQuick + CAM.intro.walkAt[0], CAM.intro.quick.walk] : CAM.intro.walkAt;
+      const p = Math.min(1, Math.max(0, (c.t - wa[0]) / wa[1]));   // settle before the horn
       const e = p * p * (3 - 2 * p);
       const dx = f.x - rec._entry.sx, dz = f.z - rec._entry.sz;
       a.pos.set(rec._entry.sx + dx * e, 0, rec._entry.sz + dz * e);
@@ -804,6 +809,18 @@ export class BoutView {
       return true;
     }
     if (c.state === "salute") {
+      // (v71) a skipped entry (any key) can reach the salute with the men still walking: they finish
+      // the last metres quickly instead of popping onto their marks
+      const rx = f.x - a.pos.x, rz = f.z - a.pos.z, rd = Math.hypot(rx, rz);
+      if (rd > 0.04 && rec._entry) {
+        const step = Math.min(rd, Math.max(3.2 * dt, rd * (1 - Math.exp(-6 * dt))));
+        a.pos.set(a.pos.x + rx / rd * step, 0, a.pos.z + rz / rd * step);
+        a.facing = Math.atan2(rx, rz);
+        a.locoDir = 1;
+        a.play("walk");
+        a.update(dt, 1.5);
+        return true;
+      }
       a.pos.set(f.x, 0, f.z);
       a.facing = boxFacing;
       if (!rec._saluted) {
@@ -1635,6 +1652,9 @@ export const CAM = {
   // once the line has been clear for `clear` s. A TALL shield (scutum) holds
   // the wider phi / shoulder all the time. No shield, nothing changes.
   occl: { hold: 0.12, easeIn: 0.35, easeOut: 0.8, clear: 0.6, phi: 12 * DEG, shoulder: 0.35, elev: 7 * DEG },
+  // (v71) the player's own head hides the other man's head when the line to it passes closer than this to
+  // his head's centre (head radius ~0.11-0.14 + the other head's + a little air); counts as `occl` (above)
+  headClear: 0.27,
   // THE OPENING SHOT (owner, v69: "the camera at start isn't centred to watch
   // both players enter the arena"). Through ENTRY and SALUTE the lens frames
   // every man (and beast) on the sand at once — centred between them, all of
@@ -1658,6 +1678,11 @@ export const CAM = {
     // the lens is kept inside the podium wall (`insideMax` of the sand's ellipse): out over the stands it put
     // the near podium box's red roof in the bottom of the shot
     walkFrom: 0.75, walkAt: [0.1, 2.4], insideMax: 0.95,
+    // (v71) A RETURNING PLAYER (a bout already fought on this save) waited ~8.2-8.8 s from the click to
+    // control (measured: 1.3-1.6 s loading + the 6.6-s ceremony). boot.js starts his entry `skip` s in, and
+    // the men walk the last `walkFrom` of the way over `walk` s; the card shows `card` s (down, faded, before
+    // the glide starts at entry + salute - blend). Any key / click / tap skips to the glide (boot.js).
+    quick: { skip: 2.6, walkFrom: 0.9, walk: 1.2, card: 2.3 },
     joust: { back: 12, h: 4.2, footUp: 0.06, side: 2.4, far: 60, maxA: 21 * DEG },
     across: 10 * DEG, pitch: 16 * DEG, pitchMax: 82 * DEG, fov: 60,
     halfW: 0.74, glideHalfW: 0.70, margin: 0.035, minDepth: 4, follow: 7,
@@ -1804,6 +1829,31 @@ export class CombatCamera {
    * shield mesh's box (last frame's lens and pose). Only the player's shield:
    * his body is what the shoulder framing is built around.
    */
+  /** (v71) Does the line from the lens to the target's head pass through the player's own head (with
+   *  CAM.headClear of air)? World bone points of this frame's pose (last frame's draw). */
+  _headBlocks(targetPos) {
+    const v = _liveView;
+    if (!v || !v.actors) return false;
+    const pr = v.actors.get("player");
+    let tr = null, td = Infinity;
+    for (const r of v.actors.values()) {
+      if (r.role === "player" || !r.fighter || !r.fighter.alive) continue;
+      const d = Math.hypot(r.fighter.x - targetPos.x, r.fighter.z - targetPos.z);
+      if (d < td) { td = d; tr = r; }
+    }
+    const pb = pr && pr.actor && pr.actor.bones, tb = tr && tr.actor && tr.actor.bones;
+    const ph = pb && pb.get ? pb.get("mixamorigHead") : null, th = tb && tb.get ? tb.get("mixamorigHead") : null;
+    if (!ph || !th) return false;
+    const P = _occA.setFromMatrixPosition(ph.matrixWorld); P.y += 0.08;
+    const T = _occB.setFromMatrixPosition(th.matrixWorld); T.y += 0.08;
+    const C = this.camera.position;
+    const dx = T.x - C.x, dy = T.y - C.y, dz = T.z - C.z, L = dx * dx + dy * dy + dz * dz;
+    if (L < 1e-6) return false;
+    const t = clamp(((P.x - C.x) * dx + (P.y - C.y) * dy + (P.z - C.z) * dz) / L, 0, 1);
+    const miss = Math.hypot(C.x + dx * t - P.x, C.y + dy * t - P.y, C.z + dz * t - P.z);
+    return t < 0.98 && miss < CAM.headClear;
+  }
+
   _shieldBlocks(targetPos) {
     const v = _liveView;
     if (!v || !v.actors) return false;
@@ -1899,7 +1949,12 @@ export class CombatCamera {
 
     // --- the player's own shield in the way? (CAM.occl) --------------------
     const oc = CAM.occl;
-    const blocked = !snap && targetPos ? this._shieldBlocks(targetPos) : false;
+    // (v71) ... or his own HEAD: chest to chest at 1.05-1.2 m the line from this lens to the other man's head
+    // passes through the player's own head, and the two heads were drawn as one (critic own2 t1_close3,
+    // g1_zoom) with 0.4-0.5 m of air between them in the world (tools/rig/v71_overlap.js, t1 frame 300)
+    const headBlk = !snap && targetPos && !(typeof window !== "undefined" && window.__V71_OFF__) ? this._headBlocks(targetPos) : false;
+    const blocked = !snap && targetPos ? (this._shieldBlocks(targetPos) || headBlk) : false;
+    this.info.headBlocks = headBlk;
     if (blocked) { this._occT += dt; this._clearT = 0; } else { this._clearT += dt; this._occT = 0; }
     if (this._occT >= oc.hold) this._occl = Math.min(1, this._occl + dt / oc.easeIn);
     else if (this._clearT >= oc.clear) this._occl = Math.max(0, this._occl - dt / oc.easeOut);

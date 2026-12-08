@@ -127,6 +127,9 @@ export function saveGame(game) {
     corruption: world.corruption ?? [],
     biomes: world.biomes ?? null,
     skyIslands: world.skyIslands ?? [],
+    structures: world.structures ?? {},               // v4.2: { vault: {...} } (additive - older saves simply have none)
+    structureRects: world.structureRects ?? [],
+    ponds: world.ponds ?? [],
     npcs: (game.npcs?.npcs ?? []).map(n => ({ type: n.type, x: n.x, y: n.y, homeX: n.homeX })),
     progress: game.progress ?? {},
     player: {
@@ -208,6 +211,9 @@ export function loadGame(game) {
   world.corruption = data.corruption ?? [];
   world.biomes = data.biomes ?? null;
   world.skyIslands = data.skyIslands ?? [];
+  world.structures = data.structures ?? {};
+  world.structureRects = data.structureRects ?? [];
+  world.ponds = data.ponds ?? [];
   game._savedNpcs = data.npcs ?? [];
   game.progress = data.progress ?? {};
   game.tick = data.tick ?? 0;

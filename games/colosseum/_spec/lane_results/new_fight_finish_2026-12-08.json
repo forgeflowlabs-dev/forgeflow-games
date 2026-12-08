@@ -1,0 +1,714 @@
+{
+ "lane": "new_fight_finish",
+ "date": "2026-12-08",
+ "stages": {
+  "critic1": {
+   "verdict": "not_yet",
+   "looked_at": [
+    "Frames (>900 in total) as contact sheets under C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\own\\ (all of them read):",
+    "fresh\\sheet_t1_open_a.jpg (24 frames), sheet_t1_open_b.jpg (32), sheet_t1_open_c.jpg (35), t1_open\\f_020.jpg, t1_open\\f_030.jpg: the training-bout opening, fresh profile, reached by real clicks from the title",
+    "fresh\\sh_t2_a.jpg (24), sh_t2_c.jpg (24), sh_t2_d.jpg (30): First Sand fight. Cut, block, PARRY and riposte, heavy and stagger, AI roll, hit and flinch",
+    "fresh\\sh_t3_open.jpg (24), sh_t3_fight.jpg (36): The Hunt Begins, opening and fight",
+    "fresh\\sh_t4_a.jpg (36), sh_t4_b.jpg (36), sh_t4_roll.jpg (16), sh_t4_airoll.jpg (16): spearman. Violet kick marker, my roll, AI roll",
+    "fresh\\sh_g4_a.jpg (36): net man. Netted, net_free, AI roll",
+    "fresh\\sh_v1_open.jpg (30), sh_v1_a.jpg (36), sh_v1_mash.jpg (36): veteranus duel in bought kit (scutum, manica, ocreae), played honestly and by mashing",
+    "fresh\\sh_g3_open.jpg (30), sh_g3_fight.jpg (36), crop_g3_card.jpg: team bout",
+    "fresh\\sh_j1_open.jpg (35), j1_frozen.jpg: the joust",
+    "fresh\\00_title.jpg, 01_after_begin.jpg, 03_t1_result.jpg, 05_armoury.jpg, 07_armoury_kit.jpg, 08_g1_defeat.jpg, 10_g1_mercy_intro.jpg, 11_settings.jpg",
+    "roll\\sh_bare_back.jpg (24), sh_bare_left.jpg (24), sh_bare_fwd.jpg (24), sh_bare_twice.jpg (36), sh_heavy_left.jpg (24), sh_heavy3_wall.jpg (30)",
+    "open\\sh_t2_844x390_m.jpg (30), sh_j1_844x390_m.jpg (28), j1_844x390_m\\f_276.jpg, t2_844x390_m\\f_400.jpg, sh_t2_desk.jpg (24). Opening shots for g3, t3, t1 at phone size and p1 at desktop were captured but their sheets were not read",
+    "oldsave\\02_armoury.jpg, 03_smith.jpg, 04_training.jpg, sh_old_t4.jpg (36), sh_old_t4_shield.jpg (12), 11_castold_fight.jpg",
+    "kick\\sh_kick.jpg (18)",
+    "Real-play logs (events, prompts, hints, result): shots\\own\\live\\*.json",
+    "Headless numbers: shots\\own\\sim_honest.txt, sim_hard.txt, sim_break.txt, sim_break2.txt, sim_honest2.txt, plus the honest3 run printed in this session",
+    "My own tools (prefix own_): tools\\rig\\own_drive.mjs, own_live.mjs (human-like player using real CDP key events), own_players.mjs + own_sim_run.mjs (the same players headless, 8 worker threads), own_guardcheck.mjs, own_roll.mjs, own_open.mjs, own_all.mjs, own_joust.mjs, own_kick.mjs, own_sheet.py, own_evmap.py",
+    "Read: _spec\\UPGRADE_PLAN.md STATE section; lane_results\\new_fight_integration_2026-12-01.json not_done_or_unverified; SIM_EVENT_CONTRACT.md (ship-pass, roll and new-fight sections); tools\\rig\\README.md; runtime\\boot.js stepSim input buffer (lines 1598-1660) and the tutor (lines 1317-1422)"
+   ],
+   "findings": [
+    {
+     "severity": "blocker",
+     "defect": "The joust freezes for good the first time the player couches (presses or holds attack). Every frame afterwards throws 'p.canAttack is not a function'. In the joust, match.player is a rider object with no canAttack. The stepSim input buffer calls p.canAttack() before match.update, so the throw stops the sim, and the buffer can never expire because match.time no longer moves. The joust is 'The Opening Card', the fifth bout on the first card. The bug is already in live v69 and is still in the new fight. probe_joust passes because it never goes through boot.js.",
+     "evidence": "Working tree, j1 reached by real menu clicks, played by own_joust.mjs (real J key): 6,606 exceptions, every one 'Uncaught TypeError: p.canAttack is not a function @ runtime/boot.js?v=62:1640'. match.time stayed at 27.9 and joust.time at 20.8 across 2 s, frozen mid-charge on pass 3 (picture shots/own/fresh/j1_frozen.jpg). Live URL (colosseum/index.html, v69), same script: 5,902 of the same exception at boot.js?v=69:1303, stuck on pass 1 at 0:0. The guilty line is boot.js 1640 in the working tree: `else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack())`. HEAD line 1303 is identical."
+    },
+    {
+     "severity": "blocker",
+     "defect": "On the default difficulty ('Tiro - forgiving'), clicking without ever defending wins the early ladder, and up to champion-card bouts, as often as honest play or more often, and faster. This is the owner's 'walk forward and click wins / bland' complaint, and the plan's own ship gate counts 'a one-button win above gregarius' as a blocker. On 'normal' the same clicking mostly fails (0-8 of 30 on t2, g1, g4, v1; walk-and-click 13 of 30 on t4), but 'normal' is no longer the default.",
+     "evidence": "Headless runs with my own players (own_players.mjs: real input.js keys through the harness pad, bought-kit ladder, 30 seeds each, default difficulty). Mash = J about 8 times a second while walking in, never defending: t2 30/30, g1 30/30, t4 27/30, v1 24/30, g3 29/30, p1 21/30, v5 Spiculus 30/30, m1 minotaur 29/30 (median 29 s). Walk-and-click at 4 per second: v1 27/30, g4 19/30, m1 30/30, v5 30/30, p1 28/30. My honest player on the same bouts, first try: v1 32/40, m1 12/30, v5 27/30. In the real game by real keys: mash on v1 won 2 of 3 (65.8 s, 71.6 s; the loss was at 67.3 s); walk-and-click on the net man won 1 of 2. Picture of what mashing looks like: two men glued shield-in-shield (shots/own/fresh/sh_v1_mash.jpg)."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Guarding on what you see mostly comes too late. A person who presses guard 300-400 ms after he sees the swing is hit far more often than he blocks, because the enemy wind-ups on the default difficulty are about 0.36-0.40 s. So 'guard when he swings' does not pay, and that pushes players toward clicking (finding 2). In the training bout the parry lesson never triggered for a reacting student and ran out its 45 s.",
+     "evidence": "own_guardcheck.mjs, honest player, default difficulty, 20 bouts each. Enemy wind-up (p10 / p50 / p90, seconds): t4 0.31 / 0.36 / 0.86; v1 0.34 / 0.40 / 0.74; t2 0.37 / 0.67 / 1.11. What happened to the blows aimed at the player: t4 hit 216, block 46, parry 20, kicked 12; v1 hit 247, block 103, parry 50, kicked 101. Real training bout (own_live tutorial mode): the parry prompt was shown at 18.32 s and the next lesson at 63.33 s, with 0 parries and 3 parry_miss events."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Bodies, shields and rolls pass through each other. AI rolls go right through the player's body, a forward roll goes under and through the opponent, two scuta sit inside one another for whole exchanges, and in close trades the two men merge into one silhouette.",
+     "evidence": "sh_t4_airoll.jpg frames 9-21: the hoplomachus rolls through the player's pelvis. sh_g4_a.jpg frames 21-30: the retiarius does the same. roll\\sh_bare_fwd.jpg frames 7-13: the player rolls through the thraex's legs. sh_v1_a.jpg frames 145-167 and sh_v1_mash.jpg (almost every frame): the shields interpenetrate. sh_t2_c.jpg frames 180-186: two bodies merged."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Against the net man you cannot tell yourself from him: the player and the retiarius share the same bare-chested body, face, hair and blue loincloth. This was already known.",
+     "evidence": "sh_g4_a.jpg frames 36-105: two near-identical men. Only the camera being behind the player tells them apart."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Opening shot. Both sides are framed, but the men are specks (about 20 px tall at 1536x798) for 4-6 s. The red roof of the near podium cuts into the lower middle of the shot. In the joust the lens passes through the striped awning, which fills the lower 40 % of the screen, and the riders stay specks for about 6 s. It takes about 12 s from the click to control.",
+     "evidence": "t1_open\\f_020.jpg (men about 20 px, podium roof in the foreground). sh_t1_open_c.jpg: control begins at about 12.6 s. sh_j1_open.jpg frame 068 at 6.78 s: the awning fills the bottom of the screen. sh_t2_desk.jpg frames 10-30."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Text overlap. A one-line fight hint is drawn on top of the intro card's title and emblem. During the hand-over, the half-faded intro card also sits under the HUD and the controls line.",
+     "evidence": "crop_g3_card.jpg (from g3_all\\f_060.jpg): 'GET INSIDE THE SPEAR — BUT HE WILL SHOVE YOU OUT' sits over 'GREGATIM' and the crossed-swords emblem. The same hint fired at t=0 in t4, g4 and g3. sh_t2_desk.jpg frame 140 (6.6 s): card, HUD and controls line overlap."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Phone (844x390): the player's own health panel covers his fighter for the whole bout, in the duel and in the joust. With touch emulated, no touch buttons were showing before the first touch.",
+     "evidence": "open\\t2_844x390_m\\f_400.jpg: the player behind the 'UNNAMED' panel. open\\j1_844x390_m\\f_276.jpg: the horse and rider half under the panel. HUD panels take up about 45 % of the screen."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "On 'Gladiator - harder', the tiro spearman (t4) and the net man are walls for honest play, and on t4 guarding does worse than clicking. Mercy makes v1 winnable in the end, but the first try is nearly hopeless.",
+     "evidence": "Normal difficulty, first try: honest t4 1/30, g4 2/30, v1 3/30 and 2/40; walk-and-click t4 13/30; mash t4 8/30. With mercy carried over: honest v1 per try 2/40, 7/38, 19/31, 9/12, 2/3, so 39/40 won within 5 tries. t2 36/40 and g1 34/40 won on the first try."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "A heavily armoured man holds the scutum flat behind his back during his own attacks, then flings it out sideways at arm's length. This reads as 'not holding his weapons properly'.",
+     "evidence": "oldsave\\sh_old_t4_shield.jpg frames 097-099: shield horizontal like a tray; frames 100-103: flung out to the left. Old-save fixture (lorica, galea, manica, ocreae, scutum, spatha; 24.1 kg). In that bout, honest play lost the tiro spearman in 104.9 s, landing 5 blows and taking 20."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "The training-bout card says 'Nobody dies', but the tutor dies: there is a death event, he lies in a blood pool, and the result screen counts KILLS 1.",
+     "evidence": "t1_tutorial.json: 'death' of opp1_paegniarius at 79.1 s. shots/own/fresh/03_t1_result.jpg: 'KILLS 1' with a body and blood on the sand; the intro card reads 'Blunted weapons in the midday interval. Nobody dies.'"
+    },
+    {
+     "severity": "note",
+     "defect": "The roll reads as a roll in every direction tested: dive, tumble, up facing the foe. It lasts 0.62 s and covers a sensible distance. Remaining points: a whip turn into the back roll; a roll toward the camera lands partly under the HUD panel; a roll pressed 60 ms after a cut is silently dropped.",
+     "evidence": "Roll distances, bare: back 1.57, side 1.84 / 1.66, in 1.39 m. Heavy kit: back 0.99, side 1.16, in 0.88 m. Twice in a row accepted (stamina 62 to 31). sh_bare_back.jpg frames 10-11: the turn. sh_bare_twice.jpg frames 24-41: partly under the HUD. Buffered test (J, then Space 60 ms later, then J): two cuts and no dodge event. Rolling into the wall: no clipping through the wall; the sim clamped him at r 24.7 (sh_heavy3_wall.jpg)."
+    },
+    {
+     "severity": "note",
+     "defect": "Mercy works and says so. Small points: the opponent's name changes between tries, so 'he fought yesterday' refers to a different man, and that new name can be 'Flamma', which is also the legend champion's name. There is no naming screen, even though the title button says 'Bought, named'.",
+     "evidence": "Deliberate idle loss on g1: defeat screen 'Your next try at this bout will be a little easier.' and save mercy {g1:1}. The retry's intro card reads 'He is not fresh — he fought yesterday' (10_g1_mercy_intro.jpg), with the opponent now 'Flamma' (before: 'Bicilis'). A win cleared mercy to {}. 01_after_begin.jpg shows 'UNNAMED'."
+    },
+    {
+     "severity": "note",
+     "defect": "The net vanishes in one frame when the player frees himself; nothing falls to the sand.",
+     "evidence": "sh_g4_a.jpg frames 6 and 9: the mesh is draped over the player, then gone (net_free at t=5.95)."
+    },
+    {
+     "severity": "note",
+     "defect": "Nothing else broke. Settings, saves and the old cast all work.",
+     "evidence": "33/33 bouts reached 'fight' with 0 exceptions. Rig-bot play on v1, v3, p1, k1, p3, m1 and g4 (60 s each): 0 exceptions. Fresh profile from the title by real clicks: 0 errors. Difficulty 'Gladiator — harder' and 'Blow markers Off' survived a reload, both in the save and in the UI. Old-save plus old-binds fixture: boots; settings absent means the default 'easy'; armoury, smith and training draw correctly; t4 played with 0 errors. ?cast=old boots; the bot won t2 and played g4 with 0 exceptions. Probes: arena PASS, attributes 36/0, blacksmith 49/0, inventory 51/0, joust 14/0, match 33/0, combat 105/106 (the known 35.3 % against 35 % burst). probe_moves FAIL with 16 failures, the same 16 on a clean export of HEAD, so it was failing before this change."
+    },
+    {
+     "severity": "note",
+     "defect": "Late in the session the machine was busy: 28 Chrome, 10 node and 3 blender-mcp processes. My page stopped drawing (0 frames in 8 s, navigation hung), and after a relaunch it ran at 9-14 fps with 330-440 ms hitches, in the old cast and the new cast alike. I could not tell whether this was the game or the load, so I make no frame-time claim.",
+     "evidence": "Right after the relaunch the same ?cast=old page drew 146 frames in 3 s. Frame timing is the lead's job."
+    },
+    {
+     "severity": "note",
+     "defect": "The honest player can win the early ladder on the default difficulty, and mercy rescues the hard bouts. Some bouts are near-free or very long.",
+     "evidence": "Honest player, default, kit ladder, first-try wins: t2 39/40, t3 34/40, t4 32/40, g1 38/40, g4 28/40, v1 32/40, p4 9/40, c1 23/40, l2 19/40. With mercy: p4, c1 and l2 all 40/40 within 5 tries; v4 goes 4/30, 13/26, 10/13, 3/3. Median fight lengths: t2 32 s, t3 10.6 s, t4 57 s, g1 36 s, g4 57 s, v1 89 s, p4 115 s, c1 144 s, l2 176 s (32 of 73 l2 tries went to the referee). c3 (champion team) 30/30 on the first try. Panther killed in 7.9 s by three blows (one light cut did 71.3). Defence-only players never win: hold guard 0/180, stand and tap guard 0/180, roll away forever 0/180. Real play by my own keys from the title: t1 won in 79 s, t2 29 s, t3 7.9 s, t4 30 s, g4 25 s, v1 81.5 s (37 hp left), g3 31 s."
+    }
+   ],
+   "what_the_owner_would_say": "It finally looks like two gladiators: real swings, a PARRY flash, a roll that's actually a roll. But I beat the veteran and the minotaur just mashing click, and when I blocked like it told me to, his blade was already in me. Then the horse joust froze on my first charge and I had to reload, and the whole time the guys clip through each other and the net man looks exactly like me.",
+   "summary": "I played the first ten minutes in my own Chrome by real input, from a fresh profile and from an old save. The new fight now reads as fighting: wound-up swings, a visible PARRY and riposte, a kick with its violet marker, men who flinch and stagger, and a roll that reads as a roll in every direction tested. All 33 bouts start, bot play throws nothing, ?cast=old, old saves and old binds load, and the settings and mercy work. It is not ready, for two reasons the owner would hit in his first ten minutes. (1) The joust, the fifth bout on the first card, freezes the moment you couch the lance: 'p.canAttack is not a function' in the boot.js input buffer. Live v69 has the same bug. (2) On the default forgiving difficulty, mashing click wins the duels through veteranus and even champion-card bouts (v1 24/30, v5 30/30, minotaur 29/30 headless; 2 of 3 in the real game), while guarding on what you see mostly lands too late against wind-ups of about 0.36-0.40 s. That is the 'walk in and click' blandness the owner complained about. Also open: bodies, shields and AI rolls clip through each other; the net man looks like the player; the opening shot shows specks behind the podium roof; a hint is drawn over the intro card title; on a phone the HUD panel covers your own man; and the training bout says nobody dies but counts a kill. The working tree is unchanged by me except for helper files with the own_ prefix under tools\\rig, plus pictures and logs in tools\\rig\\shots\\own\\, which git ignores. My Chrome is closed."
+  },
+  "fix1": {
+   "summary": "All 13 checks the critic flagged in the first ten minutes are now worked on, but the ship check still FAILS. On the default \"Tiro\" difficulty, clicking no longer wins from veteranus up, except against the minotaur, where it still beats the honest player on one of the two seed sets. The beginner on Tiro also lost ground: primus is 19% on set A against a bar of 20. Most of the \"Gladiator - harder\" (normal) bars are still not met.\n\nFinal ruler (sim_targets, 2 sets x 100 seeds, card 5e9758dcc4cceba0; the sim hashes match the tree): `SHIP CHECK: FAIL (B C D E2 F S7 DEF)`. Row A passes: all seven probes exit 0 (probe_combat 106/106), determinism 16/16 and 16/16, all 33 bouts resolve.\n\n**Fixed and seen:**\n- **Joust freeze:** the input buffer is skipped for the mounted rider. Six or seven passes to a verdict by real J holds, and 56 s of bot play, with no errors.\n- **Training bout:** the tutor yields at 1 hp. The result shows KILLS 0, nobody dies and there is no blood pool.\n- **The net man:** he wears an iron manica and an oxblood loincloth, so he no longer looks like the player.\n- **Opening shot:** the men are 44-49 px tall from the first frame (was about 20), centred at 0.50, never off screen or under the card. The joust looks down the lists from behind the rider, with no awning in the shot.\n- **Text overlap:** hints and the HUD wait until the intro card has faded, and the hint sits above the controls line.\n- **Phone HUD:** without touch, the player panel moves to the top on short screens. With touch, the on-screen buttons and button names show from load.\n- **Shield arm:** it holds its guard through blows, so the scutum is no longer flat behind his back or flung out.\n- **Net:** it falls to the sand instead of vanishing.\n- **Names:** a name field in the ludus. Opponents keep the same name on a retry, and random opponents can no longer be called Flamma or another champion.\n- **Roll:** pressed during a cut, it is no longer dropped.\n- **Sounds:** measured offline. No cue is louder than the hit and nothing clips.\n- **Card text:** p2 and g4 now say what the bout is.\n\n**Rule changes:**\n- On Tiro, an enemy blow that lands while you are in your own swing hits at x0.80 instead of x0.60.\n- Enemy opening blows wind up at least 0.50 s on Tiro.\n- A roll on Tiro clears a blow if begun up to 0.60 s before it lands, and a parried enemy reels x1.3 longer.\n- Anyone out of breath takes x1.3 damage.\n- Enemies read a button-masher at their own rank, whatever the difficulty.\n- Parries now knock the man back a short way, so the riposte reaches (it used to miss 15 of 17 times).\n- The minotaur: tougher hide except when he has over-committed, he answers being struck, and thrusts no longer flinch him.\n- Spacing: 1.45 m between centres while either man rolls, 1.15 m while a beast pounces.\n- Data: dimachaerus 100 hp (this cured the last probe_combat failure, with the AI riposte now respecting the burst rule); Verus x0.9, Priscus x0.85; v4 and k2 opponents lighter.\n\n**Still open:** the normal bars, the Tiro beginner's lower numbers, the minotaur, and the joust rider, which needs new art.",
+   "items": [
+    {
+     "item": "Critic 1 (blocker): joust freezes on the first couch ('p.canAttack is not a function')",
+     "state": "fixed_and_seen",
+     "evidence": "boot.js stepSim skips the duel input buffer when match.joust (the rider has no canAttack/canAct). Real J holds by fin_joust.mjs: 7 passes logged, verdict won 8-6 on points (shots/finish/joust_play.json); frames of the charge and pass in shots/finish/joust/sh_j1_couch.jpg. j1 bot play 56.6 s to a verdict, 0 errors and 0 frozen samples (shots/finish/measurements.json bot_play_60s)."
+    },
+    {
+     "item": "Critic 2 (blocker): on the default 'easy', mashing or walk-and-click wins through veteranus and the champions",
+     "state": "partly",
+     "evidence": "New ruler row E2, both sets, the critic's own players, wins of 200. Mash: v1 0, v4 0, v5 2, p4 0, c1 1, c4 2, l2 1, l3 2, m1 43. Walk-and-click: v1 11, v4 0, v5 7, p4 0, c1 20, c4 15, l2 1, l3 11, m1 73. The critic had mash v1 24/30, v5 30/30, m1 29/30. Honest player (honesthint): v1 156, v5 140, c1 92, l3 96, m1 55. E2 fails only on m1 set A: walk-and-click 42% against 23% for honest plus 10. Gregarius stays clickable (walk-and-click g1 172 of 200); the gate starts above gregarius."
+    },
+    {
+     "item": "Critic 3: a guard raised on sight comes too late (enemy wind-ups 0.36-0.40 s)",
+     "state": "partly",
+     "evidence": "On easy an enemy's OPENING blow now winds up at least 0.50 s; answers (punish, stop-hit, riposte, the spear's levelled jab, the pole shove) stay fast. own_guardcheck on easy, 20 bouts. v1 wind-up p10/p50/p90: 0.34/0.50/0.77 (was 0.34/0.40/0.74). v1 outcomes: hit 211, block 129, parry 38, kicked 60 (was 247/103/50/101). t4 median still 0.31 s, because most of the spearman's blows are answers (shots/finish/guardcheck_easy.txt). The training bout's parry lesson was not re-run with a reacting student."
+    },
+    {
+     "item": "Critic 4: bodies, shields and rolls pass through each other",
+     "state": "partly",
+     "evidence": "Sim: hostile men keep 1.45 m between centres while either rolls (the roller gives the ground) and 1.15 m while a beast pounces. Measured with the honest player (fin_rollgap.mjs): closest gap during a roll 1.45 m on t4, v1, g4 and t2, with 0 roll ticks under 1.2 m; during a pounce 1.15 m on t3 and g2 (shots/finish/rollgap.json). View: shield boss to shield boss kept at least 0.42 m. Pictures: shots/finish/shield/sh_v1_boards.jpg and shots/finish/beast/sh_t3_pounce.jpg. In close exchanges the boards and the cat still come very close on screen; no AI roll was caught on camera."
+    },
+    {
+     "item": "Critic 5 / Known 10: the net man looks exactly like the player",
+     "state": "fixed_and_seen",
+     "evidence": "cast.js: the opposing retiarius (same base body as the player) wears the view/armour.js iron manica and an oxblood loincloth (a re-dyed copy of the material); the player keeps blue. shots/finish/netman/g4_fight_c.jpg and g4_fight_c_crop.jpg."
+    },
+    {
+     "item": "Critic 6 / Known 3: opening shot (men are specks, podium roof in front, the joust awning, about 12 s to control)",
+     "state": "fixed_and_seen",
+     "evidence": "fin_intro_px.mjs, men's drawn height in px at t=0 / 0.7 s. t2 at 1536x798: 49/44 then 54/47, centre 0.50, 0 frames off screen, 0 under the card. c3: 37-43 px at t=0, all at least 40 px from 1.26 s. j1 desktop: rider 319 px, far rider 29 px. Phone 844x390 with touch: t2 25/22 then 41/32 by 3 s (critic 13 px); joust rider 156 px. The lens stays inside the podium wall (no roof in shot). The joust lens rides behind the rider (shots/finish/open/j1_1536x798/f_070.jpg, j1_phone_touch_intro.jpg). FIGHT about 6.5-6.9 s after the bout starts; the 5 s card is unchanged. Sheets in shots/finish/open/."
+    },
+    {
+     "item": "Critic 7 / Known 6: a hint drawn over the intro card; the fading card under the HUD",
+     "state": "fixed_and_seen",
+     "evidence": "hud.js: a hint fired while the card is up is held until 0.5 s after it is cleared. A post-intro class keeps the plates, controls line and hints hidden while the card fades. _placeHint puts the hint above a visible controls line. shots/finish/open/sh_g3_hint.jpg (the card fades with nothing on top; hint and controls line stacked) and g3_hint_after.jpg."
+    },
+    {
+     "item": "Critic 8: phone - the HUD panel covers your own man; no touch buttons before the first touch",
+     "state": "fixed_and_seen",
+     "evidence": "Short screens without touch: the player panel moves to the top left, as on touch; the BEGIN banner moved up. The intro tilt no longer reads a top panel as a bottom one (it tilted onto bare sand on touch). Touch emulated from load: ffg-touch is set, the KICK/ROLL/GUARD/ATTACK buttons show and the controls line names on-screen buttons. shots/finish/tour/sh_phone_touch.jpg, sh_phone_kbd.jpg, shots/finish/open/sh_t2_phone_touch_glide.jpg. A real phone was not used."
+    },
+    {
+     "item": "Critic 9 / Known 2: 'Gladiator - harder' - walls for honest play (t4, g4, v1) and the normal bars",
+     "state": "not_fixed",
+     "evidence": "Ruler, both sets. Beginner on normal: tiro 59/59, gregarius 26/27, veteranus 1/0 (bar 10). Duelist referee endings: primus 12/12, champion 16/16, legend 17/18 (bar 10). Medians: veteranus 108 s (bar 100); champion 133 s (bar 135, met; was 148). Every bout at least 20% for the skilled reference: c2 17/19 and l1 17 still under; p4 now 28/37 (was 14/16). A wind-up floor on normal was tried and did not move the beginner (v1 0-1/30), so it was reverted."
+    },
+    {
+     "item": "Critic 10: armoured man holds the scutum flat behind his back during attacks, then flings it",
+     "state": "partly",
+     "evidence": "cast.js _shieldArmHold: through a blow (not the shield punch) the shield arm is held toward its remembered guard pose (85%). Heavy and chain by real keys with the armoured old-save fixture: the board stays upright at his front-left, no longer flat or flung (shots/finish/shield/sh_t4_after_crop.jpg). In wide cuts it still swings out to the side with the torso (shots/finish/shield/v1_crop_009.jpg)."
+    },
+    {
+     "item": "Critic 11: the training bout says 'Nobody dies', but the tutor dies and counts a kill",
+     "state": "fixed_and_seen",
+     "evidence": "On a non-lethal card the blow that would kill leaves the tutor at 1 hp; he yields (new 'yield' event), the bout is won, and there is no death or kill. Headless: 10 of 10 won by yield, 0 deaths (shots/finish/t1_yield_headless.json). Real keys: HUD 'HE YIELDS', result card KILLS 0 (shots/finish/live/t1_result.jpg); he stands in the injured pose, not dead (shots/finish/yield/t1_yield_crop.jpg)."
+    },
+    {
+     "item": "Critic note: roll (whip turn into the back roll; roll toward the camera under the HUD; a roll pressed 60 ms after a cut dropped)",
+     "state": "partly",
+     "evidence": "Turn-in 0.08+0.07/rad changed to 0.10+0.10/rad: about 650 deg/s at the peak for a back roll, against about 900 (computed from the formula, not measured on frames). Input buffer in boot.js and the harness: a roll press is held 0.8 s and a blow pressed after it waits for it. The roll toward the camera under the HUD is not addressed. shots/finish/roll/sh_bare_back.jpg."
+    },
+    {
+     "item": "Critic note: mercy (a different man on the retry, can be named 'Flamma'); no naming screen",
+     "state": "fixed_and_seen",
+     "evidence": "Opponent names and origins come from a stream keyed on the card. fin_names.mjs, 5 tries with different seeds and mercy: t2 Masinissa x5, g1 Zabdas x5, g4 Columbus x5, v1 Zeuxis x5, p1 the same three x5 (shots/finish/names.json). The Roman origin no longer uses Flamma, Priscus, Verus or Tetraites. Name: see Known 9."
+    },
+    {
+     "item": "Critic note: the net vanishes in one frame when you free yourself",
+     "state": "fixed_and_seen",
+     "evidence": "cast.js _dropNet: the drape is re-parented to the arena and slumps onto the sand over 0.6 s as a heap, then stays there. shots/finish/net/sh_net_free.jpg (net_free at 6.65 s; heap visible after)."
+    },
+    {
+     "item": "Critic note: nothing else broke (settings, saves, old cast, 33 bouts)",
+     "state": "fixed_and_seen",
+     "evidence": "33 of 33 bouts reach fight with 0 errors. Bot play on v1, v3, p1, k1, m1, g4 and j1: 0 errors, 0 frozen. ?cast=old boots; bot on t2 and g4 for 40 s, 0 errors (shots/finish/castold_bot.json, castold_fight.jpg). Old save plus old binds: difficulty easy, markers on, mercy {}, kick on E; armoury, smith and training open; 0 errors (fin_oldsave.mjs output). Final cold boot plus v1: 0 errors."
+    },
+    {
+     "item": "Known 1: probe_combat 105/106 (worst 3 s 35.3%)",
+     "state": "fixed_and_seen",
+     "evidence": "Cured at cause. Dimachaerus hp 92 to 100: two clean blows, a light to his bare head (x1.4) plus a torso light, gave 35.3%; now 32.5%. The AI's riposte is no longer exempt from the 'one exchange, then his turn' rule: once the riposte reached, a chain plus riposte took a murmillo to 42% (fin_burst.mjs). The 'ridden' cap was not touched. probe_combat 106/106 checks, all 7 probes exit 0 (ruler row A)."
+    },
+    {
+     "item": "Known 4: back roll starts with a whip turn; feet must not slide more than 5 cm in the blend to guard",
+     "state": "partly",
+     "evidence": "Turn-in lengthened (about 650 deg/s at the peak, computed). The foot slide in the get-up blend was not re-measured (the integrator measured up to 8.7 cm once). The roll is not mirrored or reversed."
+    },
+    {
+     "item": "Known 5: card text against what the bout is",
+     "state": "fixed_and_seen",
+     "evidence": "roster.js: p2 now reads 'Two secutores come up the bridge for you, one at a time...' (no retiarius or stones in the bout). g4: 'a net he throws when you walk in on him. Step aside as it flies, then corner him' (he casts repeatedly). Every other card was read against its definition: t1 (true now), k1/k2/k3/c3/p1 counts correct, v4 and m1 match."
+    },
+    {
+     "item": "Known 7: with touch present every prompt names the on-screen buttons",
+     "state": "fixed_and_seen",
+     "evidence": "With touch at load (a real phone), the controls line reads 'ATTACK ... HOLD IT HEAVY · GUARD ... · KICK · ROLL · STICK'; the tutorial uses its touch texts (input.isTouchUI). A small screen without touch still names keys, by design. shots/finish/open/sh_t2_phone_touch.jpg."
+    },
+    {
+     "item": "Known 8: react 'why' is null on an ordinary-hit flinch",
+     "state": "fixed_and_seen",
+     "evidence": "combat.js _flinch(f, by, side, why): 'hit' for a landed blow, 'kicked' for the boot. The real-play event log shows {type:'react', kind:'flinch', why:'hit'} (shots/finish/live/t1_tutorial.json)."
+    },
+    {
+     "item": "Known 9: the player has no name",
+     "state": "fixed_and_seen",
+     "evidence": "The ludus has an inline name field (placeholder 'Name your gladiator', Suggest/Rename), saved to the existing save field `name`. A named career counts as a save, so Begin cannot wipe it. Typed by real keys 'Maximus Felix': inventory and localStorage both read it (shots/finish/name/03_hub_typed.jpg); phone tours shots/finish/tour/*/02-03. There is no separate screen, so the rig's click paths are unchanged."
+    },
+    {
+     "item": "Known 11: leopard pounce overlap; joust rider is the old fingerless body; secutor shield-bash overlap",
+     "state": "partly",
+     "evidence": "Pounce: sim spacing of 1.15 m while a beast winds up or strikes (measured, shots/finish/rollgap.json); probe_combat's at-rest radii check still passes. Bash: covered only by the view's shield-boss separation, not measured. The joust rider's fingerless old body needs new art and is not done."
+    },
+    {
+     "item": "Known 12: sounds checked only from the cue log",
+     "state": "fixed_and_seen",
+     "evidence": "fin_audio.js renders every combat cue offline, as boot.js fires it, at 1.2 m with bus volumes, pre-limiter. Before: heavy block -1.4 dBFS, shield break -0.9, parry ring -3.6, death -4.5, clash -4.7, thud -5.5, all louder than the heavy hit at -6.2; a heavy-hit bundle reached +0.9 dBFS (that bundle counted the thud twice). audio.js trims: block x0.55, shield_break x0.5, death x0.72, thud x0.78, ring x0.6. After: no cue above the hit; heavy-hit bundle -2.9 dBFS; worst case (two hits plus a clash) -0.2 dBFS; nothing at or over 0 (shots/finish/audio_measure*.json). Not listened to."
+    }
+   ],
+   "numbers": [
+    {
+     "row": "A probes + determinism + resolve",
+     "numbers": "PASS: combat 0, match 0, joust 0, attributes 0, inventory 0, blacksmith 0, duel 0 (combat 106/106). Determinism 16/16 main-thread, 16/16 same-process. All 33 bouts resolve. probe_moves still fails 16, as on HEAD (failing before)."
+    },
+    {
+     "row": "DEF default profile 'easy': beginner by rank",
+     "numbers": "FAIL by one point. Set A: t1 100, tiro 87, gregarius 80, veteranus 35, primus 19 (bar 20), champion 20, legend 27. Set B: 100, 87, 84, 39, 25 (21, 26). Bars 95/80/60/35/20. Before (integrator): 100/95/86/51/38."
+    },
+    {
+     "row": "DEF easy: beginner at mercy 3, every bout at least 8%",
+     "numbers": "Met on both sets."
+    },
+    {
+     "row": "DEF easy: skilled reference",
+     "numbers": "Set A 100/100/96/99/98/90/94; set B 100/99/96/99/99/91/92. Every bout at least 20%: met."
+    },
+    {
+     "row": "E2 (new) the critic's players on easy, wins of 200 (both sets)",
+     "numbers": "FAIL only on m1 set A. Mash: t2 152, t4 150, g1 111, g4 24, g5 7, v1 0, v4 0, v5 2, p4 0, m1 43, c1 1, c4 2, l2 1, l3 2. Walk-and-click: 193, 186, 172, 98, 29, 11, 0, 7, 0, 73, 20, 15, 1, 11. Honest: 190, 155, 194, 162, 177, 156, 53, 140, 46, 29, 92, 61, 85, 96 (honesthint m1 55). Over: A:walkclick m1 42% (>35) and v honest 23%."
+    },
+    {
+     "row": "B skilled reference, normal",
+     "numbers": "FAIL. Set A 100/88/86/66/42/41/33; set B 100/89/83/69/45/37/28, monotonic. Under 20%: A:c2 17, A:l1 17, B:c2 19. p4 28/37 (was 14/16). Champions and bosses: g5 95/95 (over 85), v5 74/68, p4 28/37, m1 55/52, c1 50/40, c4 32/33, l2 29/25, l3 36/30. Pit median survival 150 s (round-4 reference 173)."
+    },
+    {
+     "row": "C beginner, normal (known 2: veteranus at least 10%)",
+     "numbers": "FAIL. Set A: tiro 59, gregarius 26, veteranus 1; set B: 59, 27, 0. Mercy 3 veteranus 37/37 (ruler bar 40)."
+    },
+    {
+     "row": "F referee endings and quiet stretches (known 2: at most 10% per rank)",
+     "numbers": "FAIL. Duelist by rank (A/B): tiro 0/0, gregarius 0.3/0.3, veteranus 4.7/3.7, primus 12/12, champion 16/16, legend 17/18. Novice at most 1%. 10-s quiet stretches: duelist plus novice 42, AI pairs 1."
+    },
+    {
+     "row": "S7 fight length (known 2: veteranus at most 100 s, champion at most 135 s)",
+     "numbers": "Duelist duel medians: tiro 53, gregarius 62, veteranus 108 (FAIL), primus 121, champion 133 (met; was 148), legend 131 s."
+    },
+    {
+     "row": "D waiters / E g4",
+     "numbers": "D FAIL (clock wins: delayparry v1 2+6, fanstep c1 7+3, among others). E PASS: g4 walk-in 16/22%, masher 1/0%."
+    },
+    {
+     "row": "Opening shot (px tall at t=0 / 0.7 s)",
+     "numbers": "t2 1536x798: 49/44 then 54/47, centre 0.50. c3: 37-43, all at least 40 px at 1.26 s. j1: rider 319, far rider 29. Phone touch t2: 25/22 then 27/23 (41/32 by 3 s). Phone touch j1: rider 156. 0 off-screen frames; 0 under-card frames for duels."
+    },
+    {
+     "row": "Spacing (sim, honest player)",
+     "numbers": "Closest centre gap while rolling: 1.45 m on t4, v1, g4 and t2, 0 ticks under 1.2 m. Pounce: 1.15 m on t3 and g2."
+    },
+    {
+     "row": "Audio (pre-limiter dBFS)",
+     "numbers": "Heavy hit -6.2 peak. After trims: heavy block -6.6, shield break -6.9, death -7.4, thud -7.8, parry ring -10, clash -9.6. Bundles: light hit -4.2, heavy hit -2.9, kill -3.5, worst -0.2. 0 clipping."
+    },
+    {
+     "row": "Enemy wind-up on easy, honest player (p10/p50/p90 s)",
+     "numbers": "t4 0.31/0.31/0.86; v1 0.34/0.50/0.77; t2 0.37/0.61/0.79 (critic: 0.31/0.36/0.86, 0.34/0.40/0.74, 0.37/0.67/1.11)."
+    }
+   ],
+   "changes": [
+    {
+     "file": "games/colosseum/runtime/boot.js",
+     "what": "Joust: the input buffer is skipped for the rider (cures the freeze). The roll buffer keeps press order (DODGE_BUF 0.8 s; a blow pressed after a pending roll waits for it). 'yield' event: crowd surge and the 'HE YIELDS' prompt."
+    },
+    {
+     "file": "games/colosseum/runtime/sim/combat.js",
+     "what": "Easy trade damage (_dmgOutTrade). Easy opener wind-up floor (_wuFloor, committed like the telegraph). Player read window (_readWindow). Parried reel multiplier (_parriedReel). spentTaken. giantHide. The minotaur does not flinch from thrusts. Parry knock over parryStumbleT. Flinch 'why'. Non-lethal yield (_yieldsAt1, 'yield' event). Roll floor (the roller gives the ground) and beast pounce floor in _pairFloor and _separate."
+    },
+    {
+     "file": "games/colosseum/runtime/sim/ai.js",
+     "what": "Spammer read at the fighter's own rank (guard, parry, read, sidestep); spamWindow 6. Minotaur wrath (kick or sweep when struck) and softShare 1.6. AI riposte respects burstEase."
+    },
+    {
+     "file": "games/colosseum/runtime/sim/match.js",
+     "what": "DIFFICULTY easyEnemyTrade 0.80, easyMinWindup 0.50, easyReadWindow 0.60, easyParriedReel 1.30, applied to enemies and the player. Non-lethal cards: opponents yield and the bout is decided on a yield. Opponent names drawn from a card-keyed stream."
+    },
+    {
+     "file": "games/colosseum/runtime/data/weapons.js",
+     "what": "DUEL.spentTaken 1.30, giantHide 0.75, parryStumble 0.35 over parryStumbleT 0.18; riposte lunge 0.80; MEASURE.rollFloor 1.45, beastFloor 1.15; dimachaerus hp 100."
+    },
+    {
+     "file": "games/colosseum/runtime/data/roster.js",
+     "what": "p2 and g4 descriptions; v4 murmillo x0.85, substitute x0.80; k2 four men x0.75; Verus hpMult 0.9; Priscus 0.85; Roman origin names without champion names."
+    },
+    {
+     "file": "games/colosseum/runtime/core/audio.js",
+     "what": "Measured level trims at play()/foley(): CUE_TRIM block/parry 0.55, shield_break 0.5, death 0.72; FOLEY_TRIM thud 0.78, ring 0.6."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/hud.js",
+     "what": "Hints held while the intro card is up; post-intro hold of plates, controls line and hints; hint placed above the controls line; small non-touch screens put the player plate at the top left; banner moved up on short screens."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/menu.js",
+     "what": "Inline name field in the ludus (Suggest/Rename, NAME_POOL), saved to the existing save field 'name'; a named career counts as a save on the title screen."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/theme.js",
+     "what": "Left/right arrows move the caret in a text field instead of menu focus."
+    },
+    {
+     "file": "games/colosseum/runtime/view/bout.js",
+     "what": "Opening shot: walk-in joined 75% of the way in, lens kept inside the podium wall (insideMax), across 10 deg, pitch 16 deg. Joust opening behind the rider (_introJoust), no wall guard in the joust. A top HUD plate is ignored by the tilt. The yielded man skips the victory ceremony."
+    },
+    {
+     "file": "games/colosseum/runtime/view/cast.js",
+     "what": "Net man: manica plus re-dyed oxblood cloth (redyedCloth). Shield arm held to guard through blows (_shieldArmHold). Board-to-board separation (SEP_BOARDS). Yield pose (slot.yieldPose). Net falls to the sand when freed (_dropNet/_stepNetDrops). Roll turn-in slowed to 0.10 + 0.10/rad."
+    },
+    {
+     "file": "games/colosseum/_spec/SIM_EVENT_CONTRACT.md",
+     "what": "New section 'FINISH LANE (2026-12-07)' naming every event and rule above."
+    },
+    {
+     "file": "games/colosseum/tools/rig/sim_harness.mjs",
+     "what": "Input buffer mirrors boot.js (roll press order, DODGE_BUF 0.8)."
+    },
+    {
+     "file": "games/colosseum/tools/rig/sim_targets.mjs",
+     "what": "New task kind 'crit' (the critic's players on easy) and new ship row E2; card hash includes crit."
+    },
+    {
+     "file": "games/colosseum/tools/rig/fin_*.mjs, fin_*.py, fin_audio.js (new)",
+     "what": "This lane's tools: fin_players (critic players plus honesthint), fin_sweep, fin_diag, fin_paths, fin_ripo, fin_rolls, fin_burst, fin_t1check, fin_rollgap, fin_names, fin_drive/fin_open/fin_roll/fin_live/fin_joust/fin_all/fin_oldsave (port-9334 copies of critic/integrator tools), fin_strike, fin_net, fin_tour, fin_intro_px, fin_gif(.mjs/.py), fin_type, fin_sheet.py, fin_audio.js, fin_measurements.py."
+    }
+   ],
+   "assertions_changed": [
+    "No probe file was edited. probe_combat's 'worst 3 s <= 35%' now passes through two rule changes, not a clamp: the dimachaerus has 100 hp (was 92, the 'that body's hp' cure the brief allows), and the AI's riposte now respects DUELAI.burstEase. The burst cap (DUEL.burstCap 0.42) is unchanged.",
+    "sim_targets.mjs: ADDED ship row E2. On the default difficulty the critic's mash and walk-and-click must win at most 35% of every duel bout from veteranus up, and no more than his honest player plus 10 points from gregarius up. Its honest reference is 'honesthint': the critic's honest player, who also rolls BACK from the minotaur's blows as the bout's hint says. The critic's own code meant to (it tests e.move === 'sweep', a name the swing event never carries); on every other bout it is identical to 'honest'. No existing row or bar was changed.",
+    "sim_harness.mjs: the measured input buffer was changed to match boot.js's new roll ordering (DODGE_BUF 0.8 s; a blow pressed after a pending roll waits). Every persona's input path now follows the shipped one, so the ruler numbers include this change.",
+    "probe_combat's 'a man and a beast still separate at their body radii' was NOT changed. The beast floor applies only while the beast winds up or strikes, so the at-rest check still holds."
+   ],
+   "proof_files": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\ruler_final_gate.txt",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\fin2_run.log",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\tgt_fin2.json.gz",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\measurements.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\veteran_duel_v1.gif",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\joust_play.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\joust\\sh_j1_couch.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\live\\t1_result.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\yield\\t1_yield_crop.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\netman\\g4_fight_c_crop.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\t2_1536x798\\f_028.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\j1_1536x798\\f_070.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\j1_phone_touch_intro.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\sh_c3_desk.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\intro_px.jsonl",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\sh_g3_hint.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\open\\sh_t2_phone_touch_glide.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\tour\\sh_phone_touch.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\tour\\sh_phone_kbd.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\name\\03_hub_typed.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\shield\\sh_t4_after_crop.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\shield\\sh_v1_boards.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\net\\sh_net_free.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\beast\\sh_t3_pounce.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\roll\\sh_bare_back.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\rollgap.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\names.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\audio_measure.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\audio_measure_before.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\guardcheck_easy.txt",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\all_1796693771916.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\castold_bot.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md"
+   ],
+   "not_done_or_unverified": [
+    "The ship check still FAILS (B C D E2 F S7 DEF). E2 fails only on the minotaur, set A: walk-and-click wins 42% against 23% for the honest player. The honest players do badly on m1 (15-28%), so the minotaur fight on easy is still more of a slugging match than a reading fight.",
+    "DEF: the beginner on easy is primus 19% on set A (bar 20; set B 25). Making clicking lose cost the beginner on easy: tiro 95 to 87, gregarius 86 to 80-84, veteranus 51-55 to 35-39, primus 35-38 to 19-25. Most bars are still met, but with thin margins.",
+    "Known 2 (normal) not met: beginner veteranus 1/0% (bar 10; a wind-up floor on normal was tried and did not help, so it was reverted); referee endings primus 12%, champion 16%, legend 17-18% (bar 10); veteranus median 108 s (bar 100); c2 17/19% and l1 17% for the skilled reference (bar 20); g5 at 95% (B wants champions 15-85%). The t4, g4 and v1 walls on normal remain (mercy 3 gives veteranus 37%).",
+    "The shield still swings out to the side with the torso in wide horizontal cuts; the shield bash overlap is only covered by the view's board separation and was not measured; AI rolls were not caught on camera (the sim's 1.45 m floor is measured).",
+    "Back roll: the turn rate (about 650 deg/s) is computed, not measured on frames; the foot slide in the get-up blend was not re-measured; a roll toward the camera ending under the HUD was not addressed; the roll is not mirrored or reversed.",
+    "The joust rider's fingerless old body needs new art (not done). No new assets were downloaded.",
+    "The critic's ten-minute real-input session was not replayed in full. Real-key checks: training bout, joust, opening shots, tours, armoured strikes, net, all 33 starts and bot play. The parry lesson with a reacting student was not re-run.",
+    "Frame timings were not measured (the lead's job). Captures were taken while the ruler used 10 threads, so screencasts ran at about 15-17 fps. Audio was not judged by ear, only measured offline. A real phone was not used (CDP emulation only).",
+    "The first 'before' audio bundle for a heavy hit counted the thud twice. The single-cue before numbers are valid; the +0.9 dBFS before-bundle figure overstates.",
+    "Gregarius is still clickable on easy: walk-and-click wins g1 172 of 200. The gate starts above gregarius.",
+    "The rig Chrome on port 9334 is closed. I ran no git write commands, and did not touch index.html, game_controls.js or assets."
+   ]
+  },
+  "critic2": {
+   "verdict": "not_yet",
+   "looked_at": [
+    "Title, ludus with the name field, bout card: shots/own2/fresh/00_title.jpg, 01_after_begin.jpg (2560x1330, the owner's 2048x1064 at 1.25 dpr)",
+    "Training-bout opening, 48 frames: shots/own2/fresh/t1_open_sheetA.jpg and t1_open_sheetB.jpg, plus the full frame t1_open/o_012.jpg",
+    "Training-bout fight, 30 consecutive frames and close crops: t1_fight_A.jpg, t1_fight_cropA.jpg, t1_close3.jpg. Training result card: t1_result.jpg (KILLS 0)",
+    "Hunt opening and fight, 30 + 40 + 20 frames: t3_open_sheet.jpg, t3_open/o_030.jpg, t3_fight_sheet.jpg, t3_fight_crop.jpg. Loss card with the mercy line: t3_loss_result.jpg",
+    "Small Shield fight, 40 frames: t4_sheetA.jpg",
+    "Joust, about 40 + 12 frames: j1_lineup.jpg, j1_passB.jpg, j1_zoom.jpg, j1_hit_sheet.jpg (the passes), j1_result2.jpg",
+    "Scutum and Sica opening, 30 frames: g1_open_sheet.jpg (the rider's body lies on the sand between the two men). Fight, 40 + 40 frames: g1_fight_A.jpg, g1_fight_B.jpg, g1_zoom.jpg",
+    "Armoury, smith, training: armoury.jpg, armoury_kit.jpg, smith_training.jpg",
+    "Veteranus duel in bought kit, 50 frames: v1_fight_A.jpg (the rider's body is on the sand again)",
+    "Team bout Gregatim, 20 + 40 frames: g3_open_sheet.jpg, g3_fight_sheet.jpg",
+    "Net man, 30 frames over 27 s: g4b_sheet.jpg (net cast, entangled, PARRY tag, kick knockdown, net heap on the sand)",
+    "Rolls in heavy kit, 20 + 16 + 18 frames: shots/own2/roll/heavy_back_sheet.jpg, heavy_left_sheet.jpg, heavy_fwd_sheet.jpg. Event logs for the right, twice, buffered and wall rolls in shots/own2/roll/*/ev.json",
+    "Phone 844x390 with touch, 20 screens: shots/own2/phone_sheet1.jpg, phone_sheet2.jpg (title, ludus, training/duel/hunt/team/joust openings and first fight seconds)",
+    "Old save plus old binds: shots/own2/oldsave/o_armoury.jpg and the loader output",
+    "?cast=old: shots/own2/castold.jpg (black 3D view while stalled) and castold2.jpg",
+    "Repro of the leftover rider: shots/own2/j1_repro_t2.jpg plus a scene listing",
+    "Live real-key logs: shots/own2/live/*.json (t1, t2, t3 x2, t4, g1 x2, v1 x2, g4 x3, g3, plus t2 and v1 on harder, t4 mash, g4 walk-and-click)",
+    "Headless rulers: shots/own2/sim_all.txt (critic 1's players, 20 seeds), sim_human.txt and sim_human2.txt (my human player, 30 seeds), sim_kit.json (kit comparison)",
+    "Probes: shots/own2/probes.txt plus real exit codes; all-33 start and bot play: shots/own2/all33.txt"
+   ],
+   "findings": [
+    {
+     "severity": "blocker",
+     "defect": "After a joust won by unhorsing, the fallen rider stays on the sand in every later bout. He lies dead with his lance and round shield between the two fighters, in the middle of the opening shot and in the fight. The joust is bout 5 of the first card, so the owner sees a dead horseman in bout 6. 'FIGHT IT AGAIN — same card, fresh sand' on the joust keeps the body as well.",
+     "evidence": "My first joust was won by unhorsing on pass 5 (real J holds). The body is then visible in the Scutum and Sica opening (shots/own2/fresh/g1_open_sheet.jpg, every frame), in the veteranus duel (v1_fight_A.jpg, frames 0-220) and in the joust replay (j1_hit_sheet.jpg, j1_result2.jpg: won 10-6 on points with the opponent still mounted, yet a rider lies on the sand). During the v1 duel the scene has a root named 'opponent' at (1.6, 0, 1.1) with a skinned mesh; that bout's fighters are only player and opp1_secutor. Repro: test-hook j1, fin_joust won by unhorse on pass 2, then startMatch('t2'). The scene again holds a visible 'opponent' at (-1.6, -1.1) and the body is in the picture (shots/own2/j1_repro_t2.jpg). After a joust the bot lost (no unhorse) there was no leftover. Likely cause: the joust's opponent-rider actor is never removed or hidden after an unhorse."
+    },
+    {
+     "severity": "blocker",
+     "defect": "In the joust neither rider levels his lance. Through the charge and the pass the player's rider keeps his right arm raised, with the lance up and pointing back over his shoulder. The opponent rides past with his lance pointing backward like a javelin. This is the owner's own complaint, 'fighters dont hold weapons properly', and it is on bout 5 of the first ten minutes. The fix round lists it as open ('needs new art').",
+     "evidence": "j1_zoom.jpg (charge and pass frames 50, 140, 145), j1_hit_sheet.jpg (12 frames at gaps of 6.1, 2.8, 0.64 and 3.8 m over three passes: no lance points at the other rider at contact), j1_lineup.jpg, phone_sheet2.jpg (The_Opening_Card_o11 and fight). The joust itself works: two jousts by real J holds, won by unhorse and 10-6 on points, 0 errors, no freeze."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Against the minotaur (m1, primus) on the default difficulty, honest play does worse than mashing. Guarding and rolling from the violet marker win about 17% on the first try; walk-and-click or mash win 30-35%. Mercy carries it to 100% within 5 tries.",
+     "evidence": "Headless, my human player (reaction 300-400 ms, guard held until the blow lands, 35% timed parry tries, roll on violet): m1 first try 5/30, per try 5/30, 8/25, 15/17, 2/2 (sim_human2.txt). Critic 1's players on 20 seeds: mash m1 7/20, walkclick m1 6/20 (sim_all.txt). The fix round's ruler row E2 says the same: walkclick m1 42% against 23% for honest play."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "On the default difficulty the first card needs no defence. Walking in and clicking wins the early bouts about as often as careful play, and on the spearman more often. The owner could play the first ten minutes on the attack button alone.",
+     "evidence": "Headless, 20 seeds, easy, first try. Walk-and-click: t2 18/20, t4 17/20, g1 17/20, g4 10/20, v1 1/20. Mash: t2 15/20, t4 14/20, g1 9/20, v1 0/20. Critic 1's honest player: t4 14/20. My human player: t4 24/30 with pickup (20/30 without), t2 30/30, g1 30/30. From veteranus up, clicking no longer wins (v1 walk-and-click 1/20, mash 0/20; c1 and l2 mash 0/20). Live, mashing the spearman in bought 16 kg kit lost 0-9 hits (live/t4_mash.json). Walk-and-click against the net man lost live (g4_walkclick.json)."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "'Gladiator — harder' is a wall on first-card bouts for an ordinary player: the spearman, the net man and the first veteranus duel are rarely won on the first try. Only mercy over 3-4 tries gets him through.",
+     "evidence": "Headless, my human player on normal, first try: t2 29/30, g1 22/30, t4 7/30, g4 3/30, v1 1/30. Wins by try 2-5 for v1: 6/29, 19/23, 3/4, 1/1 (sim_human2.txt). Live on harder with bought kit: First Sand won in 48 s, The Pursuer lost in 45 s (live/t2_normal1.json, v1_normal1.json)."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "The men still fight chest to chest. Shields and arms pass into the other man's body, and the panther's tail sweeps through the man's sword arm.",
+     "evidence": "Live centre distance has a minimum of exactly 1.05 m and p05 of 1.07-1.16 m in every duel (live/*.json closeDist). In frames: t1_close3.jpg (the tutor's head buried in the player's, the shield board between their chests), g1_zoom.jpg, g4b_sheet.jpg frames 150-240 (the scutum pressed into the net man's torso), t3_fight_crop.jpg frames 26-30 and 36-39 (the tail through the forearm and blade)."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Once disarmed, a player who does not walk onto his blade fights on with nothing. Attack does nothing while disarmed, and after the 3-second prompt nothing on screen points at the sword.",
+     "evidence": "Live g1 try 1 (live/g1_try1.json): guard_break and weapon_drop at 20.7 s, prompt 'DISARMED — your blade is on the sand!' for 3 s. My scripted player (no pickup logic yet) parried 4 times, but the 4 ripostes produced no swing. 74 s later: lost, 3 hits landed against 17 taken. With pickup added, my headless player won g1 30/30. A real player may or may not find the blade."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "On a phone (844x390, touch), text and markers overlap.",
+     "evidence": "phone_sheet1.jpg: the 'BEGIN' banner is drawn across the opponent's name plate and HP bar, and the joust HUD's player portrait is an empty circle. phone_sheet2.jpg: in Gregatim the target reticle and enemy markers sit on top of the '1 BESIDE YOU · 2 AGAINST YOU' line; the ludus bottom row (Training, Settings, Abandon) is cut off and has to be scrolled. A real phone was not used."
+    },
+    {
+     "severity": "note",
+     "defect": "Small text and naming slips.",
+     "evidence": "Two different opponents in a row are both called Masinissa: the training tutor (Numidian · Paegniarius) and the First Sand thraex (Numidian · Thraex). The Gregatim card says '2 AT YOUR SIDE' while the HUD says '1 beside you'. The hunt result card shows TIME 27s for a 13.1 s fight (the clock includes the entry). In the old-save binds E is both kick and interact, and Q both net and swap."
+    },
+    {
+     "severity": "note",
+     "defect": "From click to control is about 8.2 s at 50 fps (12.5 s while the page ran slowly). The fix round said 6.5-6.9 s. The card and glide read well.",
+     "evidence": "all33.txt: 8.1-9.6 s from startMatch to 'fight' at a 20 ms median frame. First Sand by real clicks: entry 0.65 s, salute 9.48 s, fight 12.47 s while the page ran at 7-10 fps."
+    },
+    {
+     "severity": "note",
+     "defect": "probe_moves fails 16 checks (clip playback rates). This was already so before the change: a clean export of HEAD fails the same 16. The seven ship probes pass.",
+     "evidence": "Real exit codes: combat, match, joust, inventory, attributes, duel, blacksmith and arena 0 (combat 106 checks, 0 failed); moves 1 ('FAILURES (16)') on both the working tree and the HEAD export."
+    },
+    {
+     "severity": "note",
+     "defect": "Not verified: my live fights ran under heavy GPU contention, so live win numbers are rough. Another session's Playwright Chrome held the NVIDIA at 61-94% for long stretches; the game ran at 0.7-15 fps and the sim at 0.1-0.6 of real time. My live player scales its reactions to game time. During one contended window, ?cast=old g4 showed a black 3D view and 28 one-second samples with no sim progress; repeats under contention gave 9 and 12; it was not tested on a quiet GPU. In the roll bursts the body seemed to start rolling 0.2-0.3 s after the sim's dodge event, but at that frame rate this cannot be told apart from capture lag.",
+     "evidence": "gpu_sample.ps1: the processes at 90-94% were playwright_chromiumdev_profile-* (not mine, not touched). Frame-rate probes gave medians of 1420, 200, 100, 60 and 20 ms at different times. Live honest record on easy: t1 W; t2 W; t3 L then W; t4 W; g1 L then W; v1 L then W (bought kit); g3 W; g4 L, L (one cut off by the time limit). Headless with the same kit: g4 26/30, v1 28/30 (sim_kit.json)."
+    }
+   ],
+   "what_the_owner_would_say": "The swordfights finally look like real fighting: they wind up, parry, kick and roll, and the net guy is great. But after I knocked a guy off his horse, his body was still lying in the middle of every arena after that, and in the joust nobody even points his lance. Up to the veteran fights I can mostly win just by clicking, the bull is harder if I fight him properly than if I mash, and on 'harder' I lose the spearman and the net guy nearly every time.",
+   "summary": "The new fight is not ready to replace v69. It is not ready because of 2 problems the owner would hit in his first ten minutes: (1) after a joust won by unhorsing, the fallen rider stays on the sand in every later bout. I saw it with my own eyes in g1, v1 and the joust replay, and reproduced it with a scene listing. (2) In the joust neither rider levels his lance at the pass, which is his own 'weapons not held properly' complaint.\n\nWhat works, checked by real input:\n- The duels read as fighting: wind-ups, PARRY tag and riposte, the kick with its knockdown, flinches, a net cast that entangles and then lies on the sand, and rolls that read as rolls in heavy kit.\n- No joust freeze: two jousts by real J holds, 0 errors.\n- The training bout ends with the tutor yielding and KILLS 0.\n- The net man is told apart by his oxblood loincloth.\n- Mercy says so on the result card and on the next intro card.\n- Difficulty, blow markers and the name survive a reload.\n- An old save with old binds loads (easy, no errors).\n- All 33 bouts reach the fight with 0 errors.\n- 60 s of bot play on v1, g3, t3, j1, g4 and m1: 0 errors, 0 frozen.\n- The seven probes exit 0. probe_moves fails, but it fails the same on HEAD.\n\nBalance, from my own human-like player (headless, 30 seeds):\n- On the default difficulty an honest player wins most bouts on the first try; m1 17% and p4 43% are the low ones. Mercy carries every bout within 5 tries.\n- Walk-and-click still wins the first card 85-90%.\n- Against the minotaur, mashing beats honest play.\n- On 'harder', t4, g4 and v1 are walls on the first try (7/30, 3/30, 1/30).\n\nStill open:\n- Bodies and shields interpenetrate at the 1.05 m spacing.\n- Phone overlaps: BEGIN over the opponent's plate, the reticle over the Gregatim count, an empty portrait in the joust HUD.\n- Small text slips.\n\nLive win numbers are rough: another session's Playwright Chrome held the NVIDIA at up to 94%. The runtime is unchanged by me. The helpers are tools/rig/own2_*.mjs; pictures and logs are in tools/rig/shots/own2/. I overwrote critic 1's shots/own/sim_*.json by rerunning own_sim_run. My Chrome is closed."
+  },
+  "fix2": {
+   "summary": "Both blockers are fixed and I watched the fixes work in the game. (1) The fallen joust rider no longer stays on the sand. The cause: when a bout was cleared, only the horse was removed. An unhorsed rider had been moved off the horse into the arena, so nothing removed him. He is now removed with the horse. I checked this with the new cast and with ?cast=old: no rider is left in the next bout, and the picture is clean. (2) Both riders now level their lances. The cause: the rider body has no riding animation, so its idle pose held the fist above the shoulder and the lance was carried overhead like a javelin. The lance arm is now posed each frame, upper arm by the ribs and forearm forward at hip height. In close-ups and in the chase-camera shots of a real joust (J held by the rig, won 8-6 on points, 0 errors) both lances point at the other rider.\n\nShould-fix items: the minotaur rule change (below), a marker on the disarmed player's sword, the phone overlaps, the repeated names, the Gregatim count wording, the hunt's TIME, and the old-save double binds.\n\nThe minotaur change cures clicking beating honest play at its cause. Measured headless, m1 on 'easy', 100 seeds: walk-and-click 42 -> 15, mash 23 -> 5, honest player reading the hint 23 -> 22. But the critic's own honest player (no hint) went DOWN, 18 -> about 5, and the skilled duelist on normal went UP, 55 -> about 83 (the cap is 85).\n\nThe full ruler (both seed sets, both profiles) was started for this rule change and had NOT finished when I had to return: 4000 of 10729 tasks after 6656 s. So the ship check for this change is unverified. All seven ship probes exit 0. The nothing-broken sweep passed with 0 errors. One 60-s bot run on g4 showed 5 stalled seconds; my check shows the browser drew no frames at all then, which points to machine load, not the game. The rig Chrome on port 9334 is closed.\n\nNot done: the bodies that still pass into each other at 1.05 m, the first-card walk-and-click wins, the walls on 'harder', and the time from click to control.",
+   "items": [
+    {
+     "item": "Blocker 1: the unhorsed joust rider stays on the sand in every later bout and in the joust replay",
+     "state": "fixed_and_seen",
+     "evidence": "view/bout.js despawn() disposed only rec.actor (the horse). _driveMounted moves an unhorsed rider's root from the horse to the scene, so he was never removed. despawn now also disposes rec.rider. Check (fin3_unhorse.mjs, the critic's repro): j1, opponent unhorsed in the sim state the view reads, then startMatch('t2'). Scene roots after 4 s and 12 s: no 'opponent' and no 'opponent_mount' (new cast). The same with ?cast=old. In the t2 opening frame the sand is empty except the two fighters. Fighters listed: player and opp1_thraex. Proof: shots/finish/fin3/unhorse/roots.json, c_next_bout_12s.jpg; shots/finish/fin3/fin3_unhorse_castold/roots.json."
+    },
+    {
+     "item": "Blocker 2: neither joust rider levels his lance (arm raised, lance up and back)",
+     "state": "fixed_and_seen",
+     "evidence": "Measured before the fix: the lance was already aimed 10.7 deg off the horse's line, but the right hand sat 0.13-0.15 m ABOVE the shoulder (handY 1.91, shoulderY 1.77). So the lance was held overhead (lance_before/lance.json, cu_player_right.jpg). New _couchArm() in view/bout.js turns the upper arm down by the ribs and the forearm forward at hip height, across the neck toward the passing side. The lance now rises 2 deg toward the other rider (it used to drop 6 deg from the overhead fist). Side close-ups (lance_after/cu_player_r.jpg, cu_player_l.jpg): lance couched under the arm, point ahead. Chase camera during a real joust by J holds (fin_joust.mjs: 6 passes, won 8-6 on points, errs []): player and opponent lances both levelled at the pass (joust_pass/p1_10.jpg, p3_12.jpg). Also boots under ?cast=old (j1 ran to its end with 0 errors)."
+    },
+    {
+     "item": "Should-fix: against the minotaur, mashing and walk-and-click beat honest play",
+     "state": "partly",
+     "evidence": "Diagnosis (fin3_m1diag.mjs, 40 seeds, easy): the clicker took the giant's landed sweep, then thrust him through his x1.4 recovery (about 55 damage a bout on 'recover after a landed blow'). The honest back-roll carried the man out of reach before the 0.5 s over-commit ended. Three changes: (a) x giantRecover only after a blow that did NOT land (giantSlow); (b) an evaded giant blow over-commits 0.8 s (DUEL.giantOvercommit, a man's is 0.5); (c) a blow that finds him over-committed does x1.15 (DUEL.giantOpen; giantHide 0.75 unchanged). Cells, 100 seeds, m1, critic players on easy, before -> after: walkclick 42 -> 15, mash 23 -> 5, honesthint 23 -> 22, honest (critic's own, side-rolls half the time) 18 -> about 4-12. Duelist on normal 55 -> about 83 (cap 85). Novice on normal 1 -> 0. The full ruler, judged on both sets, had not finished (see not_done)."
+    },
+    {
+     "item": "Should-fix: once disarmed, nothing on screen points at the sword after the 3-s prompt",
+     "state": "fixed_and_seen",
+     "evidence": "match.hudState player.blade = the player's own ground item while disarmed. The HUD draws a bobbing sword with 'YOUR BLADE' over it. When the blade is off screen, a larger arrow at the screen edge points toward it. The prompt now reads 'DISARMED — walk onto your blade to take it up!'. Seen live on g1 with a forced disarm: marker over the sword 3.5 s after the prompt (shots/finish/fin3/disarm/b_after_prompt.jpg). Edge arrow (class is-edge, rotated toward the blade) when the blade was behind the camera (e_behind_cam.jpg)."
+    },
+    {
+     "item": "Should-fix: phone, BEGIN banner across the opponent's plate",
+     "state": "fixed_and_seen",
+     "evidence": "Short screens (max-height 560): banner top 22% -> 50%. 844x390 touch: banner box y 195-263, foe plate bottom 162-189 (it overlapped at 152 before). Frames: shots/finish/fin3/phone_touch/sheet.jpg (g3 and j1 BEGIN frames)."
+    },
+    {
+     "item": "Should-fix: phone, the joust HUD's player portrait is an empty circle",
+     "state": "fixed_and_seen",
+     "evidence": "The joust has no combat roster, so the medal was never set on a fresh page. It now shows the eques bust (the body he rides as). Measured: --bust url('assets/ui/busts/eques.webp') in j1 at 844x390; the frame shows the portrait (phone_touch/sheet.jpg, j1)."
+    },
+    {
+     "item": "Should-fix: phone, Gregatim reticle and markers over the '1 BESIDE YOU · 2 AGAINST YOU' line; ludus bottom row cut off",
+     "state": "fixed_and_seen",
+     "evidence": "#hd-foe z-index:2, so the markers pass under the plate and its line. On touch short screens the pips are hidden and the line is smaller, so it no longer reaches the ROLL button (foesleft y 149-167). Crop: shots/finish/fin3/phone_touch3/g3_fight_crop.jpg (line clear and whole). Ludus: on short screens the icons sit beside the label. Buttons 81 px -> 59 px tall, both rows fit (234-293 and 298-357 in a 390-px screen); no scrolling box left (phone_touch/ludus.jpg). Also on touch: hint and prompt are now centred left of the button cluster (they ran under TARGET) (phone_touch2/sheet.jpg)."
+    },
+    {
+     "item": "Note: two opponents in a row named Masinissa (t1 tutor, t2 thraex); a random ally named after a champion",
+     "state": "fixed_and_seen",
+     "evidence": "Names now reserve every champion's name and the names the previous card's men draw (prevCardNames in sim/match.js; separate name stream, nothing a fight uses). Headless listing of all 33 bouts: before, adjacent clashes t1/t2 Masinissa, p1/p2 Hermes, c3/k1 Demetrios, and p1 ally 'Spiculus' (the v5 champion). After: no adjacent clash; t2 is Gulussa, p1 ally is Zeuxis. Seen live: t1 MASINISSA, t2 GULUSSA (unhorse/c_next_bout_12s.jpg)."
+    },
+    {
+     "item": "Note: Gregatim card '2 AT YOUR SIDE' vs HUD '1 beside you'",
+     "state": "fixed_and_seen",
+     "evidence": "hud.js intro line now `${allies} beside you`. Live g3 card text: 'GREGATIM · 1 BESIDE YOU · 160 AUREI' (shots/finish/fin3/fin3_g3_card.jpg)."
+    },
+    {
+     "item": "Note: hunt result card TIME 27s for a 13.1-s fight",
+     "state": "fixed_and_seen",
+     "evidence": "match.fightTime counts only the FIGHT state. The result card shows fightTime (duration kept for tools). Live t3 by the rig bot: sim duration 33.3 s, fightTime 20.5 s, card TIME '21' (fin3_result.mjs; shots/finish/fin3/fin3_result_t3.jpg)."
+    },
+    {
+     "item": "Note: in the old-save binds, E is both kick and interact and Q both net and swap",
+     "state": "fixed_and_seen",
+     "evidence": "core/input.js sets aside the retired swap/interact actions when binds load. saveBinds writes them back unchanged, so the save keeps its shape. fin_oldsave.mjs (old save + old binds fixture): loads, 0 errors, difficulty easy, armoury/smith/training open. In memory: E -> [kick] only, Q -> [net] only. The stored colosseum_binds still holds swap/interact."
+    },
+    {
+     "item": "Should-fix: bodies and shields pass into each other at the 1.05 m spacing",
+     "state": "not_fixed",
+     "evidence": "Not attempted: it is a sim spacing rule that changes reach and balance on every duel, and it would need its own full ruler run."
+    },
+    {
+     "item": "Should-fix: on the default difficulty the first card needs no defence (walk-and-click wins t2/t4/g1)",
+     "state": "not_fixed",
+     "evidence": "Not attempted this round (a rule change needing its own ruler run). Ruler row E2 accepts this on gregarius by design (the gate starts above gregarius)."
+    },
+    {
+     "item": "Should-fix: 'Gladiator — harder' is a wall on t4/g4/v1 on the first try",
+     "state": "not_fixed",
+     "evidence": "Not attempted this round. Mercy still carries these bouts per the critic."
+    },
+    {
+     "item": "Note: about 8.2 s from click to control",
+     "state": "not_fixed",
+     "evidence": "Not touched (the card length was untouched by the fix round; frame timing is the lead's job)."
+    },
+    {
+     "item": "Note: probe_moves fails 16 clip-rate checks",
+     "state": "not_real",
+     "evidence": "Not a fault from this change: the 16 failures are clip playback rates. My run gives the same 16 (FAILURES (16), exit 1). The critic found the same 16 on HEAD. My changes touch no clip."
+    }
+   ],
+   "numbers": [
+    {
+     "row": "m1 critic players on easy, wins of 100 (cells, set A), before -> after",
+     "numbers": "walkclick 42 -> 15; mash 23 -> 5; honesthint 23 -> 22; honest 18 -> 4-12 over 3 runs (5 at the final knobs 0.8 / 1.15)"
+    },
+    {
+     "row": "m1 personas on normal, wins of 100 (cells), before -> after",
+     "numbers": "duelist 55 (ref 15, median 137 s) -> 83 (ref 4, about 111 s); novice 1 -> 0"
+    },
+    {
+     "row": "Knob sweep m1 (oc / open): duelist, honesthint, walkclick, honest",
+     "numbers": "1.0/1.3: 90,24,15,12; 0.8/1.15: 83,22,15,4; 1.0/1.0: 81,19,15,5; 0.7/1.3: 83,24,15,6; 0.8/1.3: 89,24,15,5. Chosen: 0.8 / 1.15"
+    },
+    {
+     "row": "Probes (final values)",
+     "numbers": "combat 0 (106 checks, 0 failed), match 0 (33 checks), joust 0, inventory 0, attributes 0, blacksmith 0, arena 0, duel 0; moves 1 (16 clip-rate failures)"
+    },
+    {
+     "row": "Joust lance before fix (j1 charge)",
+     "numbers": "lance 10.7 deg off the horse's line, pitch -5.9 deg, hand Y 1.91 m vs shoulder Y 1.77 m (fist above shoulder)"
+    },
+    {
+     "row": "Joust by real J holds after fix",
+     "numbers": "6 passes, verdict won 8-6 on points, errs []"
+    },
+    {
+     "row": "All 33 bouts start + 60 s bot (fin_all)",
+     "numbers": "33/33 reach the fight, 0 errors. Bot: v1 0 frozen; g3 won; t3 won; j1 lost on points; m1 lost; g4 had 5 frozen samples. A repeat g4 run x4 showed 0 frames drawn by requestAnimationFrame during the stalls (machine load), no errors."
+    },
+    {
+     "row": "Phone 844x390 touch layout",
+     "numbers": "banner y 195-263 vs foe plate bottom 162-189; ludus buttons 59 px tall, second row bottom 357 of 390, no scrolling box; foesleft line y 149-167"
+    },
+    {
+     "row": "Hunt TIME",
+     "numbers": "t3: duration 33.3 s, fightTime 20.5 s, card shows 21"
+    },
+    {
+     "row": "Full ruler fin3 (both sets)",
+     "numbers": "NOT FINISHED at return: 4000/10729 tasks after 6656 s"
+    }
+   ],
+   "changes": [
+    {
+     "file": "games/colosseum/runtime/view/bout.js",
+     "what": "despawn() also disposes a mounted rec's rider (the unhorsed rider was left in the scene). New _couchArm() poses the lance arm each frame (upper arm down by the ribs, forearm forward at hip height across the neck). The lance pitch is now 2 deg up (was 6 deg down). New temps _tmpQ2 and _couchWant."
+    },
+    {
+     "file": "games/colosseum/runtime/sim/combat.js",
+     "what": "giantSlow(f): the minotaur's x giantRecover applies only after a blow that did not land (3 sites: the recover phase, _beginSwingRecover, the event recoverT). An evaded giant blow over-commits DUEL.giantOvercommit. A blow on the over-committed giant does x DUEL.giantOpen."
+    },
+    {
+     "file": "games/colosseum/runtime/data/weapons.js",
+     "what": "DUEL.giantOvercommit 0.8, DUEL.giantOpen 1.15 (new knobs)."
+    },
+    {
+     "file": "games/colosseum/runtime/sim/match.js",
+     "what": "Reserved names: champions and the previous ladder card's men (prevCardNames; imports LADDER). fightTime counted in FIGHT and added to the result. hudState player.blade while disarmed."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/hud.js",
+     "what": "Disarmed-blade marker (on screen, or an arrow at the edge) and its CSS. Joust player medal = eques bust. Intro line 'N beside you'. #hd-foe z-index 2. Short screens: banner at 50%; on touch, pips hidden and the count line smaller. On touch, hint and prompt centred left of the button cluster."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/menu.js",
+     "what": "Result card TIME shows fightTime (falls back to duration)."
+    },
+    {
+     "file": "games/colosseum/runtime/ui/theme.js",
+     "what": "Short screens: ludus choices with the icon beside the label (both rows fit 390 px)."
+    },
+    {
+     "file": "games/colosseum/runtime/core/input.js",
+     "what": "RETIRED_ACTIONS swap/interact set aside on load (no double E/Q binds) and written back unchanged on save."
+    },
+    {
+     "file": "games/colosseum/runtime/boot.js",
+     "what": "Disarm prompt text: 'DISARMED — walk onto your blade to take it up!'"
+    },
+    {
+     "file": "games/colosseum/tools/rig/sim_harness.mjs",
+     "what": "Optional read-only opts.onEvent tap in runPersonaBout (diagnosis only; changes nothing it measures)."
+    },
+    {
+     "file": "games/colosseum/tools/rig/sim_targets.mjs",
+     "what": "The cells mode accepts 'crit:<player>|<bout>' (the critic players on easy) for tuning. Judge, gate and ship rows untouched."
+    },
+    {
+     "file": "games/colosseum/tools/rig/fin3_*.mjs",
+     "what": "New helper tools: fin3_lance (lance angles), fin3_closeup (in-page side close-up), fin3_unhorse (fallen-rider repro), fin3_phone (phone layout checks), fin3_m1diag (minotaur damage sources), fin3_g4frz (stall check), fin3_result (result-card time)."
+    }
+   ],
+   "assertions_changed": [
+    "No check or probe threshold changed. sim_targets.mjs only gained a 'crit:' kind in its tuning-only cells mode; the judge, gate and ship rows are untouched. sim_harness.mjs gained a read-only event tap that alters no fight."
+   ],
+   "proof_files": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\lance_before\\cu_player_right.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\lance_after\\cu_player_r.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\lance_after\\cu_player_l.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\joust_pass\\p1_10.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\joust_pass\\p3_12.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\joust_play.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\unhorse\\roots.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\unhorse\\c_next_bout_12s.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\fin3_unhorse_castold\\roots.json",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\disarm\\b_after_prompt.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\disarm\\e_behind_cam.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\phone_touch\\sheet.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\phone_touch2\\sheet.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\phone_touch3\\g3_fight_crop.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\fin3_result_t3.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\fin3_g3_card.jpg",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\fin3\\fin3_all.txt",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\finish\\oldsave",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\fin3_run.log"
+   ],
+   "not_done_or_unverified": [
+    "The full ruler (sim_targets run --tag=fin3, both seed sets, both profiles) for the minotaur rule change had NOT finished when I returned: 4000/10729 tasks after 6656 s, still running in the background and writing tools/rig/runs/tgt_fin3.json.gz. When it ends, run `node tools/rig/sim_targets.mjs judge --now=tools/rig/runs/tgt_fin3.json.gz` to get the ship check. The minotaur numbers above are from the tuning cells (set A, 100 seeds), not the judged card.",
+    "The minotaur change has a cost: the critic's own 'honest' player (who side-rolls half the time) fell from 18% to about 5% on m1 on easy. Only the hint-reading honest player held (23 -> 22). The skilled duelist on normal rose to about 83% (cap 85). The critic's human-like player (sim_human2) was not re-run.",
+    "Not done: bodies and shields interpenetrating at 1.05 m; walk-and-click winning the first card on easy; the 'harder' walls on t4/g4/v1; time from click to control.",
+    "g4 60-s bot run: 5 stalled seconds. A repeat x4 showed the browser drew no frames during the stalls while the ruler's 10 workers loaded the machine. Not re-checked on a quiet machine.",
+    "The lance and arm fix was seen on desktop and in close-ups; the joust on a phone with touch was not re-photographed after the arm fix (only the portrait check).",
+    "The edge arrow for an off-screen blade was seen once (blade behind the camera); there was no real disarm by a human in a full fight.",
+    "No frame timings (the lead's job). The rig Chrome on 9334 is closed."
+   ]
+  }
+ }
+}

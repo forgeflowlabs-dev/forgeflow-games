@@ -895,7 +895,9 @@ export class HUD {
     const boss = g.enemies?.find((e) => e.boss && e.hp > 0);
     if (boss) {
       if (E.boss.style.display !== 'block') E.boss.style.display = 'block';
-      E.bossName.textContent = boss.def?.name ?? 'Boss';
+      const hint = boss.hint ? boss.hint(g) : null;   // v4.2: a shielded boss says so and how to break it
+      E.bossName.textContent = (boss.def?.name ?? 'Boss') + (hint ? '  -  ' + hint : '');
+      E.bossFill.style.background = hint ? 'linear-gradient(90deg, #2a6f9e, #7affd8)' : '';
       E.bossFill.style.width = Math.max(0, Math.min(100, boss.hp / (boss.def?.hp || boss.hp) * 100)) + '%';
     } else if (E.boss.style.display !== 'none') E.boss.style.display = 'none';
   }

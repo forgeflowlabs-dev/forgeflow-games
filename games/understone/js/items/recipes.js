@@ -158,4 +158,36 @@ export const RECIPES = [
   { out: 'suspiciousEye', n: 1, station: 'altar', ing: { lens: 6 } },
   { out: 'slimeCrown', n: 1, station: 'altar', ing: { gel: 20, goldCrown: 1 } },
   { out: 'wormFood', n: 1, station: 'altar', ing: { rottenChunk: 20 } }, // vile powder omitted in v1 (Eaters of Souls drop the chunks)
+
+  // --- v4.2 alchemy (Placed Bottle OR Alchemy Table; the table saves each ingredient 1 time in 3 - crafting.js) -----------
+  // bottledWater comes from a Bottle at water (above). Herb quantities are [T] tuning; Healing/Mana are 2x the Lesser tier.
+  { out: 'healingPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, glowroot: 2, daybloom: 2 } },
+  { out: 'manaPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, fallenStar: 2, duskthistle: 2 } },
+  { out: 'swiftnessPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, daybloom: 1, sandsage: 1 } },
+  { out: 'nightsightPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, duskthistle: 2, glowroot: 1 } },
+  { out: 'seekerPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, duskthistle: 1, emberpetal: 1, mushroom: 1 } },
+  { out: 'prospectorPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, glowroot: 2, sandsage: 1 } },
+  { out: 'featherfallPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, daybloom: 1, frostcress: 1, cobweb: 1 } },
+  { out: 'hawkeyePotion', n: 1, station: 'bottle', ing: { bottledWater: 1, sandsage: 2, frostcress: 1 } },
+  { out: 'gillbreathPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, frostcress: 2, fish: 1 } },
+  { out: 'cinderskinPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, emberpetal: 2, obsidian: 1 } },
+  { out: 'lodesightPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, glowroot: 2, emberpetal: 1 } },
+
+  // --- v4.2 boss + event summons / loot crafting --------------------------------------------------------------------------
+  { out: 'wardenSigil', n: 1, station: 'anvil', ing: { ironBar: 6, silverBar: 4, stone: 30 } },                  // a vault-key rune: iron age
+  { out: 'rotseed', n: 1, station: 'altar', ing: { duskthistle: 6, mushroom: 4, shadowScale: 4 } },             // herbs + EoW scales
+  { out: 'processionLantern', n: 1, station: 'anvil', ing: { lantern: 1, cobweb: 10, fallenStar: 3 } },
+  { out: 'guideVoodooDoll', n: 1, station: 'altar', ing: { sporeheart: 1, demoniteBar: 4 } },                   // Sporemother loot opens the way down
+  { out: 'runewardCharm', n: 1, station: 'anvil', ing: { wardenCore: 1, goldBar: 6 } },
+  { out: 'marchbreaker', n: 1, station: 'anvil', ing: { pallidCloth: 12, lanternShard: 8, ironBar: 8 } },
+  { out: 'sporeShroud', n: 1, station: 'anvil', ing: { sporeheart: 1, blightScale: 6 } },
+  { out: 'rotcapStaff', n: 1, station: 'anvil', ing: { sporeheart: 1, blightScale: 10, demoniteBar: 6 } },
+  { out: 'alchemyTable', n: 1, station: 'anvil', ing: { wardenCore: 1, glass: 10, wood: 8 } },                  // also a guaranteed Cairnwarden drop
+  // --- comet ore ---------------------------------------------------------------------------------------------------------
+  { out: 'starmetalBar', n: 1, station: 'furnace', ing: { starmetalOre: 4 } },
+  { out: 'starmetalPickaxe', n: 1, station: 'anvil', ing: { starmetalBar: 10, wood: 4 } },
+  { out: 'starmetalBlade', n: 1, station: 'anvil', ing: { starmetalBar: 9 } },
+  { out: 'starmetalHelmet', n: 1, station: 'anvil', ing: { starmetalBar: 12 } },
+  { out: 'starmetalBreastplate', n: 1, station: 'anvil', ing: { starmetalBar: 20 } },
+  { out: 'starmetalGreaves', n: 1, station: 'anvil', ing: { starmetalBar: 16 } },
 ];

@@ -964,7 +964,13 @@ export class Combat {
         // (ship pass, S2: the point is levelled at a man still out at the point — not inside 55% of the
         // reach, even for the trident, whose fork now strikes there at full weight but at its own speed)
         if (closing >= DUEL.impaleClosing && dd <= f._strike + DUEL.levelledSlack && dd >= w.reach * MEASURE.polearmCloseFraction) {
-          f._levelled = true; f._rankWU = 1; f._tempoT = 0; f._teleRatio = 1;
+          f._levelled = true; f._tempoT = 0;
+          // V71 RULES LANE (2026-12-08): A LOW RANK LEVELS HIS POINT SLOWLY. With DUEL.levelledTele the jab keeps
+          // his rank's telegraph (tiro x1.9, gregarius x1.75, at most +telegraphMax s: about 0.5 s instead of
+          // 0.26 s with the hasta), so a man who sees it can guard it; from veteranus up it is nearly unchanged.
+          // It was the 'normal' first card's wall: no 300-400 ms guard could meet a 0.26 s point (t4, g4).
+          if (DUEL.levelledTele && f._rankWU > 1) f._levelledSlow = true;
+          else { f._rankWU = 1; f._teleRatio = 1; f._levelledSlow = false; }
           f._lungeCap = Math.min(f._lungeCap, DUEL.levelledLunge);
         }
       }
@@ -975,7 +981,14 @@ export class Combat {
       // The added time is readable, committed time like the rank telegraph (counted in _teleRatio:
       // a blow into it does not interrupt him, and his step stretches with it).
       f._wuFloor = !f.isBeast && !cmd.fast && !f._levelled && mv.id !== "riposte" && (f._diffMinWU || 0) > 0 ? f._diffMinWU : 0;
-      if (f._wuFloor > 0) { const save = f._wuFloor; f._wuFloor = 0; const w1 = this._windup(f); f._wuFloor = save; const r = this._windup(f) / Math.max(1e-6, w1); f._teleRatio *= r; f._lungeCap *= r; }
+      // V71 RULES LANE (2026-12-08): ... AND THE LEVELLED POINT TOO. On the easy setting the spearman's levelled
+      // jab (an answer, 0.26 s with the hasta) winds up at least Match's DIFFICULTY.easyLevelledWindup s. It was
+      // the first card's main source of damage for every player who walks in to cut and then GUARDS what he
+      // sees (t4, easy, per bout: 57 of the honest player's 70 damage taken, 35 of the clicker's 54; v71_diag):
+      // a guard on sight could never meet it, so on the spear defence paid less than clicking. The floor is
+      // readable, committed time; the point is already levelled, so the jab's short lunge is not stretched.
+      if (f._levelled && (f._diffMinWULev || 0) > 0) f._wuFloor = f._diffMinWULev;
+      if (f._wuFloor > 0) { const save = f._wuFloor; f._wuFloor = 0; const w1 = this._windup(f); f._wuFloor = save; const r = this._windup(f) / Math.max(1e-6, w1); f._teleRatio *= r; if (!f._levelled) f._lungeCap *= r; }
       // the delayed blow (an AI-only command field; input.js never sets it)
       f._delayT = !f.isBeast && cmd.delay > 0 && mv.id !== "kick" && mv.id !== "riposte" ? Math.min(0.3, cmd.delay) : 0;
       f._delayShown = false;
@@ -1180,6 +1193,16 @@ export class Combat {
   }
 
   /** Windup, lengthened by arm wounds — a cut arm is a slower arm. */
+  /** V71: has this man (the player on 'easy': Match sets _coverWindow) gone without guarding or rolling for
+   *  longer than his cover window? Holding the guard key counts as covering the whole time it is held. */
+  _uncovered(f) {
+    if (!(f._coverWindow > 0) || f._guardCmd) return false;
+    const last = Math.max(f._guardPressAt ?? -99, f._lastDodgeT ?? -99, f._coverSince ?? -99);
+    const out = this.time - last > f._coverWindow;
+    if (!out) f._uncoveredShown = false;
+    return out;
+  }
+
   _windup(f) {
     // Skill shortens the wind; a cut arm lengthens it.
     const skill = f.mods ? f.mods.windup : 1;
@@ -1842,7 +1865,11 @@ export class Combat {
   _applyDuelHit(attacker, target, dist, damageScale = 1) {
     const w = attacker.weapon;
     const mv = attacker._move;
-    const insidePolearm = hafted(w) && dist < w.reach * MEASURE.polearmCloseFraction;
+    // V71 RULES LANE (2026-12-08): a LEVELLED point the man walked onto is not "inside the haft" even if he got
+    // there during its wind-up: he walked onto the point (full weight, and it impales a closing man). Before the
+    // easy setting's floor (easyLevelledWindup) the 0.26 s jab landed before anyone got inside; with it, a man
+    // who kept walking got under the point and took half of it while a man who guarded blocked it.
+    const insidePolearm = hafted(w) && dist < w.reach * MEASURE.polearmCloseFraction && !(attacker._levelled && ((DUEL.levelledOnto || 0) >= 2 || ((DUEL.levelledOnto || 0) >= 1 && (attacker._wuFloor > 0 || attacker._levelledSlow))));
     if (insidePolearm) damageScale *= MEASURE.polearmCloseDamage;
 
     // --- the quick-step ------------------------------------------------------
@@ -1850,7 +1877,12 @@ export class Combat {
     // THE GIANT'S SWEEP (spec 5.4 minotaur: "back-step the sweeps — side-steps
     // do not clear them"; target-mode fix-up): a 132 deg sweep takes a man who
     // stepped sideways or in; only a step BACK out of it evades it.
-    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && mv.id !== "jump" && target._lastStepKind !== "back";
+    // (v71) ... and on the easy setting (Match sets target._sweepSide) a SIDE roll on the read clears it too: a
+    // man who rolls aside from the giant's blow, as he would from any other, is not punished for not having
+    // read the card (the critic's honest player side-rolled half the time and won m1 ~5%). The back roll stays
+    // the better answer (it also takes him out of the follow-up's reach); on 'normal' only the back roll.
+    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && mv.id !== "jump" && target._lastStepKind !== "back" &&
+      !(target._sweepSide && target._lastStepKind === "side");
     // ROUND 4 (D4a): only a step begun in the LAST DUEL.stepReadWindow s of the wind-up is a read
     // ... and the giant's JUMP is cleared only by a step to the SIDE (he lands where a man stepped back to)
     const jumpBack = mv.id === "jump" && target._lastStepKind !== "side";
@@ -2033,7 +2065,20 @@ export class Combat {
       // weighs _dmgOutTrade (Match: DIFFICULTY.easyEnemyTrade x the mercy steps). With x0.60 on every
       // blow, trading paid and clicking won the default difficulty up to the champions (critic).
       const traded = target.phase === PHASE.WINDUP || target.phase === PHASE.ACTIVE || (target.phase === PHASE.RECOVER && target._swingRec);
-      dmg *= attacker._dmgOutTrade !== undefined && traded ? attacker._dmgOutTrade : (attacker._dmgOut || 1);
+      // V71 RULES LANE (2026-12-08): EASY FORGIVES A MAN WHO COVERS. The easy setting's lighter enemy blows are
+      // for a man who has raised his guard or rolled in the last DIFFICULTY.easyCoverWindow s (Match sets
+      // target._coverWindow and the fight's start in _coverSince). A man who only walks in and clicks never
+      // covers: he takes the enemy's blows as on 'normal' (x the mercy steps only: attacker._dmgOutBare).
+      // Only from an enemy whose rank cannot read a clicker by parrying (ai.js: attacker._coverRule, tiro and
+      // gregarius minds): from veteranus up the spammer read already makes clicking lose, and the beginner
+      // there (he guards about half of what he sees) keeps the full forgiveness.
+      // Measured cause (tools/rig/v71_diag.mjs, easy, first card): the clicker and the careful player dealt the
+      // same damage (~100 a bout); defending cut what the careful one took from ~70-87 to ~22-35, but at x0.6/0.8
+      // 87 of 105 hp was still a win, so on the first card walking in and clicking won as often as defending.
+      if (attacker._coverRule && this._uncovered(target)) {
+        dmg *= attacker._dmgOutBare ?? 1;
+        if (!target._uncoveredShown) { target._uncoveredShown = true; this.emit("uncovered", { id: target.id, by: attacker.id, window: target._coverWindow }); }
+      } else dmg *= attacker._dmgOutTrade !== undefined && traded ? attacker._dmgOutTrade : (attacker._dmgOut || 1);
       dmg *= damageScale;
       if (fromBehind) dmg *= DUEL.backstab;
       else if (fromFlank) dmg *= DUEL.flank;
@@ -2086,6 +2131,12 @@ export class Combat {
     // FINISH LANE (2026-12-07): a man on a non-lethal card (Match sets _yieldsAt1) is not killed: the blow
     // that would end him leaves him at 1 hp and he YIELDS - the bout is won, nobody dies, no kill counts
     let yielded = false;
+    // (v71 fixer) the training bout's tutor stands while the lessons are open (Match.tutorLesson opts.open sets
+    // _lessonFloor): the blow lands (flinch, stagger, sound) but takes him no lower than the floor
+    if (target._lessonFloor > 0 && target.hp - dmg < target._lessonFloor) {
+      dmg = Math.max(0, target.hp - target._lessonFloor);
+      if (!target._lessonHeld) { target._lessonHeld = true; this.emit("lesson_hold", { id: target.id, by: attacker.id, floor: target._lessonFloor }); }
+    }
     if (target._yieldsAt1 && !target._yielded && target.hp - dmg < 1) { dmg = Math.max(0, target.hp - 1); yielded = true; }
     target.hp -= dmg;
     attacker._lastHitT = this.time; target._lastHitT = this.time;

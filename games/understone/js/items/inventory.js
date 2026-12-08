@@ -110,6 +110,7 @@ export class Inventory {
     // -15% swing time was invented; removed.
     else if (p === 'jungle') { b.manaCost = 0.84; b.magicDmg = 1.08; } // mage
     else if (p === 'ranger') b.rangedDmg = 1.15; // archer
+    else if (p === 'starmetal') { b.magicDmg = 1.12; b.manaCost = 0.9; } // v4.2 comet set [T]
     return b;
   }
 

@@ -65,6 +65,10 @@ export class Input {
     this.pointerLocked = false;
     this.gamepadIndex = null;
     this.enabled = true;
+    // (v71) ANY PRESS, for "any key or click skips the intro" (boot.js): every key, every click or tap on
+    // the game (the click that asks for the mouse included - it is swallowed as an attack, not as a skip)
+    // and every duel touch button counts. Read and reset by takeAnyPress(); not a command.
+    this._anyPress = 0;
 
     // Camera-relative movement needs the camera's yaw; the owner writes it.
     this.cameraYaw = 0;
@@ -78,6 +82,7 @@ export class Input {
     this._onKeyDown = (e) => {
       if (!this.enabled) return;
       if (e.code === "Tab") e.preventDefault();
+      if (!this.down.has(e.code) && e.code !== "Escape" && e.code !== "Tab") this._anyPress++;
       if (!this.down.has(e.code)) this.pressed.add(e.code);
       this.down.add(e.code);
     };
@@ -122,6 +127,7 @@ export class Input {
       // shell's overlay used to land in `pressed` as Mouse0 and swing the
       // moment the sim resumed (audit T3: idle -> wind-up, stamina 99 -> 89).
       if (!this._isGameClick(e)) return;
+      this._anyPress++;
       // The first click on the canvas in a bout asks for the mouse. That
       // click is the REQUEST, not an attack.
       if (this._wantsLock(e)) {
@@ -177,6 +183,7 @@ export class Input {
       // attack tap; leave it to the button. Same rule as the mouse. The duel
       // buttons have their own handlers (_touchButtons).
       if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a, #menu, .clt-btn")) return;
+      this._anyPress++;
       for (const t of e.changedTouches) {
         const half = t.clientX < window.innerWidth / 2;
         const T = this._touch;
@@ -306,6 +313,9 @@ export class Input {
     for (const c of codes) if (this.pressed.has(c)) return true;
     return false;
   }
+
+  /** (v71) Was anything pressed since the last call (see _anyPress)? Resets the count. */
+  takeAnyPress() { const n = this._anyPress; this._anyPress = 0; return n > 0; }
 
   /** How long LMB has been held, ms (0 when up). For the later hold-to-heavy. */
   attackHeldMs() { return this._m0DownAt ? performance.now() - this._m0DownAt : 0; }
@@ -504,7 +514,7 @@ export class Input {
    * fullscreen / sound / pause bar in the bottom-right corner (its top edge
    * is ~44 px up), inside the safe area.
    */
-  touchButtons({ show = false, net = false, target = false } = {}) {
+  touchButtons({ show = false, net = false, target = false, joust = false } = {}) {
     const want = !!show && this.isTouchUI();
     if (!want && !this._tbEl) return;
     if (!this._tbEl) this._buildTouchButtons();
@@ -515,6 +525,17 @@ export class Input {
     }
     if (!want) return;
     const B = this._tb;
+    // (v71 fixer) THE JOUST'S ONE BUTTON. On a phone the tilt had no button and no line at all (critic v71 p_j1:
+    // the duel buttons were off whenever match.joust was set). In the joust the ATTACK button is the LANCE -
+    // hold it to lower the lance (Match: couch = attack or guard held) - and the duel's other verbs are hidden.
+    if (this._tbJoust !== !!joust) {
+      this._tbJoust = !!joust;
+      for (const k of ["guard", "step", "kick"]) { B[k].el.style.display = joust ? "none" : "flex"; if (joust) this._tbUp(B[k]); }
+      const lab = B.attack.el.querySelector("span"); if (lab) lab.textContent = joust ? "LANCE" : "ATTACK";
+      B.attack.el.classList.toggle("clt-lance", !!joust);
+      if (joust) { net = false; target = false; }
+    }
+    if (joust) { net = false; target = false; }
     if (B.net.on !== net) { B.net.on = net; B.net.el.style.display = net ? "flex" : "none"; if (!net) this._tbUp(B.net); }
     if (B.target.on !== target) { B.target.on = target; B.target.el.style.display = target ? "flex" : "none"; if (!target) this._tbUp(B.target); }
   }
@@ -565,6 +586,7 @@ export class Input {
         b.id = e.changedTouches[0].identifier; b.down = true; b.at = performance.now();
         el.classList.add("is-on");
         this._touch.edge[k] = true;            // one-shot, read once by command()
+        this._anyPress++;
         if (k === "attack") this._touch.btn.attack = true;
         if (k === "guard") this._touch.btn.guard = true;
       }, { passive: false });

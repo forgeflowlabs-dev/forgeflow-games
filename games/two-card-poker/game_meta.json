@@ -1,0 +1,11 @@
+{
+  "title": "Two Card Poker",
+  "short_description": "Two cards, one decision: beat the dealer at the Two Card Poker table, duel the computer with a bluffing and swap round, or play a friend online. Free play chips only.",
+  "description": "Two Card Poker is a fast casino-style card game in 3D, played with free play chips only (no real money, no purchases, no ads). At the Dealer Table you ante, look at your two cards, then Play or Fold against a dealer who must hold Queen-high or better to qualify, with an optional Pair Plus side bet and an advisor that shows the exact odds. In the Heads-Up Duel you bet, swap one card, bet again and show down against Easy, Medium or Hard computer opponents, or on one screen with a friend (hands hidden behind a pass-the-device screen), or online with a room code where the deck is locked by both players so nobody can see a hidden card. Hand-ranking cheat sheet with exact odds, tutorial, statistics, 17 achievements for signed-in players (computer games only), a four-colour deck, reduced-motion mode, keyboard, gamepad and touch controls, and a phone layout. Every chip is free: a top-up to 1,000 each day and a free rescue if you run dry.",
+  "genre": "board_game",
+  "sub_genre": "card-game",
+  "difficulty": "easy",
+  "status": "unpublished",
+  "controls_keyboard": "Arrow keys / d-pad move between buttons · Enter / Space / A select · F fold · P play · C check or call · 1-4 bet sizes · S stand pat · 1 / 2 swap left / right card · H how to play · R hand rankings · Esc menu",
+  "tags": ["board-game", "card-game", "poker", "2-players", "online-multiplayer", "ai-opponents", "3d", "play-chips-only"]
+}

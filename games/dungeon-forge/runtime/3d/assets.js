@@ -166,6 +166,8 @@ export class Assets {
       rogue: ["slash1", "slash2", "finisher", "hit", "death"],
     };
     const out = {};
+    // planted-foot ground speed of each rig's in-place walk/run clip (tools/df_retarget_clips.cjs)
+    const gaitJ = await fetch(REL + "assets/chars/meshy/gait.json" + _V).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     await Promise.all(names.map(async (n) => {
       try {
         const base = await this.load(`chars/meshy/${n}/base.glb`);
@@ -209,7 +211,7 @@ export class Assets {
         await addClip(`chars/meshy/${n}/walk_arm.glb`, "Walk");
         await addClip(`chars/meshy/${n}/run_arm.glb`, "Run");
         await Promise.all((CLIPS[n] || []).map((cn) => addClip(`chars/meshy/${n}/anim_${cn}.glb`, "C_" + cn)));
-        out[n] = { scene: base.scene, animations: anims, mixamo: true };
+        out[n] = { scene: base.scene, animations: anims, mixamo: true, gait: (gaitJ && gaitJ.heroes && gaitJ.heroes[n]) || null };
       } catch (e) { console.warn("[assets] char failed:", n, e); }
     }));
     return out;

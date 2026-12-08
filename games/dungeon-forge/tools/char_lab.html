@@ -1,0 +1,169 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dungeon Forge character lab (dev tool, not shipped in the game)</title>
+<!-- Serve the game root (e.g. serve_nocache.py 8788) and open
+     /games/dungeon-forge/tools/char_lab.html . Driven by tools/char_lab_run.py.
+     Uses the game's REAL Assets/poseRig/charClips so what is measured is what ships. -->
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/" } }
+</script>
+<body style="margin:0;background:#222"><canvas id="c" width="480" height="640"></canvas>
+<script type="module">
+import * as THREE from "three";
+const V = "?v=lab" + Date.now();
+const { Assets, poseRig, charClips } = await import("../runtime/3d/assets.js" + V);
+
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(480, 640, false);
+renderer.setClearColor(0x2a2a30);
+const scene = new THREE.Scene();
+scene.add(new THREE.HemisphereLight(0xffffff, 0x555560, 1.6));
+const dl = new THREE.DirectionalLight(0xffffff, 2.2); dl.position.set(3, 6, 4); scene.add(dl);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x45454c }));
+floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const grid = new THREE.GridHelper(40, 80, 0x888890, 0x55555c); grid.position.y = 0.002; scene.add(grid);
+const cam = new THREE.PerspectiveCamera(30, 480 / 640, 0.1, 100);
+
+const assets = new Assets();
+let tpls = null;
+const lab = window.lab = { THREE, scene, cam, renderer, assets, ready: false };
+
+/** Dev override: swap a hero's mesh for an alternative GLB (rel path from assets/, e.g. ../tools/_work/x.glb) keeping its clips. */
+lab.useBase = async (name, rel) => { const t = await assets.load(rel); tpls[name] = { ...tpls[name], scene: t.scene }; return true; };
+lab.init = async () => { tpls = await assets.chars(); lab.tpls = tpls; lab.ready = true; return Object.keys(tpls); };
+
+/** Same construction as escape.js _makeActor (scale 1.72/posed.height, ground on lowest bone). */
+lab.make = async (name, opts = {}) => {
+  const tpl = tpls[name];
+  const obj = assets.clone(tpl);
+  const posed = poseRig(obj, tpl.animations, THREE);
+  obj.scale.multiplyScalar(1.72 / posed.height);
+  obj.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(obj);
+  if (isFinite(bb.min.y)) obj.position.y -= Math.max(-2, Math.min(2, bb.min.y));
+  const grp = new THREE.Group(); grp.add(obj); scene.add(grp);
+  const mixer = posed.mixer || new THREE.AnimationMixer(obj);
+  const clips = charClips(tpl.animations);
+  const actions = {};
+  for (const k of Object.keys(clips)) if (clips[k]) actions[k] = mixer.clipAction(clips[k]);
+  for (const clip of tpl.animations) if (/^C_/.test(clip.name) && !actions[clip.name]) actions[clip.name] = mixer.clipAction(clip);
+  mixer.stopAllAction();   // poseRig leaves the idle action running; a second playing action would BLEND with the one under test
+  const bones = {};
+  obj.traverse((b) => { if (b.isBone) bones[b.name.replace(/^mixamorig:?/, "")] = b; });
+  return { name, tpl, obj, grp, mixer, actions, bones, scale: obj.scale.x, posedHeight: posed.height };
+};
+lab.dispose = (a) => { scene.remove(a.grp); };
+
+const _v = new THREE.Vector3();
+const wp = (b) => { b.getWorldPosition(_v); return [_v.x, _v.y, _v.z]; };
+lab.names = () => Object.keys(tpls);
+lab.clipInfo = (name) => tpls[name].animations.map((c) => ({ n: c.name, d: +c.duration.toFixed(3), tracks: c.tracks.length }));
+
+/** Game locomotion model. mode: 'orig' = escape.js 1.16.0 (ts = gs/2.3 clamped .8..2.8, walk/run by sprint).
+ *  Otherwise {clip, ts}. Returns per-frame world foot data for slip analysis. */
+lab.walkTest = async (name, { clip = "walk", speed = 4.5, ts = null, secs = 6, dt = 1 / 60, startT = 0 } = {}) => {
+  const a = await lab.make(name);
+  const act = a.actions[clip];
+  act.reset().play(); act.setLoop(THREE.LoopRepeat); act.time = startT;
+  act.timeScale = ts == null ? Math.max(0.8, Math.min(2.8, speed / 2.3)) : ts;
+  const frames = [];
+  let z = 0;
+  const N = Math.round(secs / dt);
+  for (let i = 0; i < N; i++) {
+    z += speed * dt; a.grp.position.z = z;
+    a.mixer.update(dt); a.grp.updateMatrixWorld(true);
+    const L = wp(a.bones.LeftFoot), R = wp(a.bones.RightFoot), LT = wp(a.bones.LeftToeBase), RT = wp(a.bones.RightToeBase), H = wp(a.bones.Hips);
+    frames.push({ L, R, LT, RT, H, z });
+  }
+  const res = { name, clip, speed, ts: act.timeScale, scale: a.scale, frames: undefined };
+  // stance foot slip: lowest of the two toe/ankle points each frame; slip = horizontal speed of that point while it is near the floor
+  const minY = Math.min(...frames.map((f) => Math.min(f.L[1], f.R[1])));
+  // planted foot only: the lower ankle each frame, while it is within 3 cm of the floor and not lifting/dropping (|vy| < 0.35 u/s)
+  const thr = minY + 0.03;
+  const slips = [];
+  for (let i = 1; i < frames.length; i++) {
+    const a0 = frames[i - 1], a1 = frames[i];
+    const key = a1.L[1] <= a1.R[1] ? "L" : "R";
+    const f0 = a0[key], f1 = a1[key];
+    if (f0[1] < thr && f1[1] < thr && Math.abs(f1[1] - f0[1]) / dt < 0.35) {
+      slips.push(Math.hypot((f1[0] - f0[0]) / dt, (f1[2] - f0[2]) / dt));
+    }
+  }
+  slips.sort((p, q) => p - q);
+  const mean = slips.reduce((s, x) => s + x, 0) / Math.max(1, slips.length);
+  res.contactSamples = slips.length; res.slipMean = +mean.toFixed(3); res.slipP95 = +(slips[Math.floor(slips.length * 0.95)] || 0).toFixed(3);
+  res.slipMeanPct = +(100 * mean / speed).toFixed(1);
+  // hips: max frame-to-frame jump in the local frame (pop/skip detector) and net drift
+  let maxJump = 0, maxJumpAt = 0;
+  for (let i = 1; i < frames.length; i++) {
+    const dx = frames[i].H[0] - frames[i - 1].H[0], dz = (frames[i].H[2] - frames[i - 1].H[2]) - speed * dt, dy = frames[i].H[1] - frames[i - 1].H[1];
+    const j = Math.hypot(dx, dy, dz); if (j > maxJump) { maxJump = j; maxJumpAt = i * dt; }
+  }
+  res.hipsMaxJumpPerFrame = +maxJump.toFixed(4); res.hipsMaxJumpAt = +maxJumpAt.toFixed(2);
+  // feet separation (stuck-together detector): lateral gap between ankles, min/mean over run
+  const gaps = frames.map((f) => Math.abs(f.L[0] - f.R[0]));
+  res.footGapMin = +Math.min(...gaps).toFixed(3); res.footGapMean = +(gaps.reduce((s, x) => s + x, 0) / gaps.length).toFixed(3);
+  // cycle consistency: pose of hips relative to the group, y range
+  res.hipsLocalYRange = [+Math.min(...frames.map((f) => f.H[1])).toFixed(3), +Math.max(...frames.map((f) => f.H[1])).toFixed(3)];
+  lab.dispose(a);
+  return res;
+};
+
+/** Sweep timeScale to find the one that minimises stance-foot slip for a clip at a given ground speed. */
+lab.bestTs = async (name, clip, speed) => {
+  let best = null;
+  for (let ts = 0.3; ts <= 3.6; ts += 0.05) {
+    const r = await lab.walkTest(name, { clip, speed, ts, secs: 4 });
+    if (!best || r.slipMean < best.slipMean) best = { ts: +ts.toFixed(2), slipMean: r.slipMean, slipMeanPct: r.slipMeanPct };
+  }
+  return best;
+};
+
+/** Contact sheet: frames of a clip (looping) from a given view, returned as a PNG data URL. */
+lab.sheet = async (name, clip, { n = 8, view = "side", ts = 1, span = null, cols = 8, cellW = 150, cellH = 200, speed = 0, label = true } = {}) => {
+  const a = await lab.make(name);
+  const act = a.actions[clip]; if (!act) { lab.dispose(a); return null; }
+  act.reset().play(); act.setLoop(THREE.LoopRepeat); act.timeScale = 1;
+  const dur = act.getClip().duration; const T = span || dur;
+  const out = document.createElement("canvas"); const rows = Math.ceil(n / cols);
+  out.width = cols * cellW; out.height = rows * cellH; const g = out.getContext("2d");
+  for (let i = 0; i < n; i++) {
+    const t = (T * i) / n;
+    act.time = t; a.mixer.update(0); a.grp.position.set(0, 0, speed * t); a.grp.updateMatrixWorld(true);
+    const H = 1.72;
+    if (view === "side") { cam.position.set(4.2, H * 0.55, a.grp.position.z); cam.lookAt(0, H * 0.5, a.grp.position.z); }
+    else if (view === "front") { cam.position.set(0, H * 0.55, a.grp.position.z + 4.4); cam.lookAt(0, H * 0.5, a.grp.position.z); }
+    else if (view === "feet") { cam.position.set(1.5, 0.45, a.grp.position.z + 1.9); cam.lookAt(0, 0.35, a.grp.position.z); }
+    else if (view === "feetfront") { cam.position.set(0, 0.5, a.grp.position.z + 2.2); cam.lookAt(0, 0.4, a.grp.position.z); }
+    else if (view === "three") { cam.position.set(2.6, H * 0.65, a.grp.position.z + 3.4); cam.lookAt(0, H * 0.5, a.grp.position.z); }
+    cam.updateProjectionMatrix();
+    renderer.render(scene, cam);
+    g.drawImage(renderer.domElement, 0, 0, 480, 640, (i % cols) * cellW, Math.floor(i / cols) * cellH, cellW, cellH);
+    if (label) { g.fillStyle = "#ff0"; g.font = "11px sans-serif"; g.fillText(`${name} ${clip} t=${t.toFixed(2)}`, (i % cols) * cellW + 3, Math.floor(i / cols) * cellH + 12); }
+  }
+  lab.dispose(a);
+  return out.toDataURL("image/png");
+};
+/** In-place stance sweep: speed (world u/s at timeScale 1) at which the planted foot moves backward relative to the body.
+ *  The clip's no-skate ground speed is this number: ground speed == sweep * timeScale. Lower foot (ankle) each frame,
+ *  taken while it is not lifting/dropping fast. */
+lab.stanceSweep = async (name, clip, steps = 240) => {
+  const a = await lab.make(name); const act = a.actions[clip]; act.reset().play(); act.timeScale = 1;
+  const dur = act.getClip().duration; const dt = dur / steps; const vs = []; let prev = null; const rng = [1e9, -1e9];
+  for (let i = 0; i <= steps; i++) {
+    act.time = Math.min(dur - 1e-6, i * dt); a.mixer.update(0); a.grp.updateMatrixWorld(true);
+    const L = wp(a.bones.LeftFoot), R = wp(a.bones.RightFoot);
+    const lowIsL = L[1] < R[1]; const f = lowIsL ? L : R;
+    if (prev && prev.lowIsL === lowIsL) { const vy = (f[1] - prev.f[1]) / dt, vz = -(f[2] - prev.f[2]) / dt; if (Math.abs(vy) < 0.35) vs.push(vz); }
+    rng[0] = Math.min(rng[0], L[2]); rng[1] = Math.max(rng[1], L[2]);
+    prev = { lowIsL, f: [...f] };
+  }
+  vs.sort((p, q) => p - q); const med = vs[Math.floor(vs.length / 2)] || 0;
+  const mean = vs.reduce((s, x) => s + x, 0) / Math.max(1, vs.length);
+  lab.dispose(a);
+  return { name, clip, samples: vs.length, sweepMedian: +med.toFixed(3), sweepMean: +mean.toFixed(3), sweepP25: +(vs[Math.floor(vs.length * .25)] || 0).toFixed(3), sweepP75: +(vs[Math.floor(vs.length * .75)] || 0).toFixed(3), footRangeZ: +(rng[1] - rng[0]).toFixed(3), scale: a.scale };
+};
+lab.bonesOf = async (name) => { const a = await lab.make(name); const r = Object.keys(a.bones); lab.dispose(a); return r; };
+window.labReady = lab.init();
+</script>
+</body>
