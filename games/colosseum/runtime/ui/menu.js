@@ -25,6 +25,11 @@ import { icon } from "./icons.js";
 import { CHAMPIONS } from "../data/roster.js";
 import { RANKS } from "../sim/inventory.js";
 
+/** (finish lane) the lanista's suggestions: names attested for gladiators or common in the ludi - none
+ *  a champion of the card (Flamma, Spiculus, Verus, Priscus, Tetraites are men you will meet). */
+const NAME_POOL = ["Antigonus", "Crescens", "Marcus Attilius", "Carpophorus", "Hermes", "Triumphus", "Severinus", "Pugnus",
+  "Felix", "Urbicus", "Cassius", "Aulus", "Rufus", "Victor", "Ursus", "Severus", "Tigris", "Ferox", "Hilarus", "Decimus"];
+
 export const SCREEN = {
   TITLE: "title", HUB: "hub", MATCHES: "matches",
   SETTINGS: "settings", RESULTS: "results", CREDITS: "credits",
@@ -43,12 +48,23 @@ const MENU_CSS = String.raw`
 .cl-toggle .st{font-family:var(--f-cap);font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:calc(var(--u)*1);color:var(--gold)}
 .cl-toggle .ds{flex:1;font-style:italic;color:var(--dim);font-size:calc(var(--u)*.98)}
 .cl-toggle:hover .lab{color:var(--marble)}
+.cl-verdict .cl-mercy{display:flex;align-items:center;justify-content:center;gap:.45em;color:#cfe8b8;margin-top:calc(var(--u)*.5)}
+.cl-verdict .cl-mercy .cl-ico{width:1.2em;height:1.2em;flex:none}
 .cl-kb .cl-toggle:focus .sw{box-shadow:0 0 0 2px var(--gold)}
 .cl-hubgold{display:flex;flex-direction:column;align-items:flex-end;gap:.2em}
 .cl-hubgold .cl-coin{font-size:calc(var(--u)*2.2)}
 .cl-hubgold small{font-size:calc(var(--u)*.95);color:var(--faint);font-family:var(--f-cap);letter-spacing:.24em;font-weight:700}
 .cl-hubname{font-family:var(--f-cap);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:calc(var(--u)*1.55);color:var(--marble);display:flex;align-items:center;gap:.5em}
 .cl-hubname .cl-emb{width:1.2em;height:1.2em}
+/* (finish lane, 2026-12-07) THE NAME ON THE BOARD: the player names his man in the ludus (the save's own name field) */
+.cl-namebox{display:flex;align-items:center;gap:.45em;min-width:0}
+.cl-nameinput{font:inherit;letter-spacing:inherit;text-transform:uppercase;color:var(--marble);background:rgba(10,6,3,.35);border:0;border-bottom:2px solid rgba(233,194,114,.45);
+  padding:.05em .25em;width:min(calc(var(--u)*24),50vw);min-width:0;outline:none;border-radius:2px}
+.cl-nameinput:focus{border-bottom-color:var(--gold);background:rgba(10,6,3,.55)}
+.cl-nameinput::placeholder{color:rgba(233,194,114,.75);font-family:var(--f-body);font-style:italic;text-transform:none;letter-spacing:.02em;font-weight:400}
+.cl-namebtn{font-family:var(--f-cap);font-size:calc(var(--u)*.78);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:none;border:1px solid rgba(233,194,114,.45);
+  border-radius:2px;padding:.25em .6em;cursor:pointer;white-space:nowrap;min-height:max(30px,calc(var(--u)*1.8))}
+.cl-namebtn:hover,.cl-namebtn:focus{border-color:var(--gold);outline:none}
 .cl-hubrank{font-size:calc(var(--u)*1.15);color:var(--gold);font-family:var(--f-cap);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .cl-hubrank span{color:var(--dim);font-family:var(--f-body);font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
 .cl-keyhint{font-size:calc(var(--u)*1.0);color:rgba(239,230,210,.75);text-shadow:0 1px 3px #000;margin-top:calc(var(--u)*1.3);display:flex;gap:1.2em;align-items:center;justify-content:center}
@@ -62,6 +78,12 @@ html.ffg-touch .cl-keyhint{display:none}
   .cl-title-menu .cl-btn--accent{flex-basis:100%}
   .cl-title-menu .cl-btn:not(.cl-btn--accent) .cl-sub{display:none}
   .cl-toggle .ds{display:none}
+  /* settings on a phone: a segmented row fits its column (Quality's ULTRA ran
+     over the next column's note, Assist's STRONG was cut off) */
+  .cl-set .cl-field{min-width:0}
+  .cl-set .cl-field:has(> .cl-seg){flex-wrap:wrap;row-gap:4px}
+  .cl-set .cl-field > .cl-seg{min-width:0;flex:1 1 100%}
+  .cl-set .cl-seg > button{min-width:0;letter-spacing:0 !important;padding:0 .1em;font-size:calc(var(--u)*.7) !important;line-height:1.15;overflow:hidden}
   .cl-hubtop .cl-medal{width:calc(var(--u)*5);height:calc(var(--u)*5)}
   .cl-hubtop .cl-sub{display:none}
 }
@@ -243,7 +265,8 @@ export class Menu {
     const menu = document.createElement("div");
     menu.className = "cl-title-menu";
 
-    const hasSave = this.inv.matchesPlayed > 0 || this.inv.gold !== 150;
+    // (finish lane: a man who has been named is a career too - Begin would reset him and lose the name)
+    const hasSave = this.inv.matchesPlayed > 0 || this.inv.gold !== 150 || (!!this.inv.name && this.inv.name !== "Unnamed");
     if (hasSave) {
       menu.appendChild(this._btn("Continue",
         `${this.inv.rank().name} · ${this.inv.wins}W ${this.inv.losses}L · ${this.inv.gold} aurei`,
@@ -298,11 +321,13 @@ export class Menu {
         <div style="text-align:right"><span class="cl-lv">${lv}</span><span class="cl-cap"> / ${cap}</span></div></div>`;
     };
     const tired = a.fatigue > 40;
+    const named = !!inv.name && inv.name !== "Unnamed";
     body.innerHTML = `
       <div class="cl-hubtop">
         <div class="cl-medal" style="--bust:url('${playerBustUrl(!bare)}')"></div>
         <div style="min-width:0">
-          <div class="cl-hubname">${emblem(armId)}<span>${esc(inv.name || "Unnamed")}</span></div>
+          <div class="cl-hubname cl-namebox">${emblem(armId)}<input class="cl-nameinput" type="text" maxlength="20" spellcheck="false" autocomplete="off"
+            aria-label="Your gladiator's name" placeholder="Name your gladiator" value="${esc(named ? inv.name : "")}"><button type="button" class="cl-namebtn" title="The lanista suggests a name">${named ? "Rename" : "Suggest"}</button></div>
           <div class="cl-hubrank">${esc(rank.name)} <span>— ${esc(rank.title)}${arm ? ` · fights as a ${esc(arm.name)}` : ""}</span></div>
           <div class="cl-sub">${esc(rank.desc)}</div>
           <div class="cl-statline">
@@ -340,6 +365,33 @@ export class Menu {
     body.appendChild(dest);
 
     this._shell("The Ludus", "Between bouts", body, { wide: true });
+    this._wireName(body);
+  }
+
+  /** (finish lane, 2026-12-07) THE NAME. Typed onto the board in the ludus, kept in the save's own
+   *  `name` field (it was "Unnamed" for everyone: the title promised "Bought, named"). Saved on Enter,
+   *  on leaving the field, and by the lanista's suggestion. */
+  _wireName(body) {
+    const inp = body.querySelector(".cl-nameinput"), btn = body.querySelector(".cl-namebtn");
+    if (!inp || !btn) return;
+    const commit = () => {
+      const v = String(inp.value || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const next = v || "Unnamed";
+      if (next !== this.inv.name) { this.inv.name = next; this.inv.save(); }
+      btn.textContent = v ? "Rename" : "Suggest";
+    };
+    inp.addEventListener("keydown", (e) => {
+      if (e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); e.stopPropagation(); commit(); inp.blur(); }
+      else if (e.code === "Escape") { e.stopPropagation(); inp.value = this.inv.name !== "Unnamed" ? this.inv.name : ""; inp.blur(); }
+    });
+    inp.addEventListener("blur", commit);
+    btn.addEventListener("click", () => {
+      if (inp.value.trim() && btn.textContent === "Rename") { inp.focus(); inp.select(); return; }
+      this._nameIx = ((this._nameIx ?? Math.floor(Math.random() * NAME_POOL.length)) + 1) % NAME_POOL.length;
+      inp.value = NAME_POOL[this._nameIx];
+      commit();
+      this._sound("confirm", 0.4);
+    });
   }
 
   _rankOk(m) {
@@ -511,6 +563,29 @@ export class Menu {
         (lvl) => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); }, "Assist"));
       note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
     }
+    // THE FIGHT — difficulty (ship pass 2026-12-01). Stored in the save's
+    // settings (an addition) and read by the next bout. THE DEFAULT IS TIRO
+    // (new fight): a save with no stored choice — new, or an old one — plays
+    // the forgiving fight; the stored values stay "easy" / "normal".
+    head(colB, "The Fight", "swords");
+    const diff = this.inv.difficulty ? this.inv.difficulty() : (this.inv.settings && this.inv.settings.difficulty === "normal" ? "normal" : "easy");
+    colB.appendChild(seg("Difficulty", [["easy", "Tiro — forgiving"], ["normal", "Gladiator — harder"]], diff, (val) => {
+      this.inv.settings.difficulty = val;
+      this.inv.save();
+      this.show(SCREEN.SETTINGS);
+    }, "Difficulty"));
+    note(colB, diff === "easy"
+      ? "Tiro (the default): your foes are slower to strike, hit softer and fall sooner. Takes effect on the next bout."
+      : "Gladiator: the fight as the lanista made it — harder. Takes effect on the next bout.");
+    // BLOW MARKERS (new fight): the fan on the sand under a hostile blow,
+    // filling as it comes. Stored in the save's settings (absent = on).
+    const marks = this.inv.blowMarkers ? this.inv.blowMarkers() : true;
+    colB.appendChild(seg("Blow markers", [["on", "On"], ["off", "Off"]], marks ? "on" : "off", (val) => {
+      this.inv.settings.markers = val === "on";
+      this.inv.save();
+      this.show(SCREEN.SETTINGS);
+    }, "Blow markers"));
+    note(colB, "The fan on the sand under his blow, filling as it comes: tap guard when it is almost full to parry.");
     // MOVEMENT — strafe handedness, a genuine preference.
     head(colB, "Movement", "wing");
     colB.appendChild(toggle("Strafe", !!(inp && inp.invertStrafe), inp && inp.invertStrafe ? "Inverted" : "Normal",
@@ -535,14 +610,15 @@ export class Menu {
     c.innerHTML =
       row((move.length ? move : ["W", "A", "S", "D"]).map((k) => `<span class="cl-key">${esc(k)}</span>`).join(""), "move, relative to the camera") +
       row(`<span class="cl-key">${icon("mouse")}</span>`, "look around — click the arena to capture the mouse; Esc frees it and pauses") +
-      row(caps("attack"), "attack — starts on the press. Push toward him as you strike to THRUST, sideways for a side cut") +
-      row(caps("heavy"), "heavy overhead") +
-      row(`hold ${caps("block")}`, "guard — lean with the movement keys to cover that side") +
-      row(caps("dodge"), "dodge") +
+      row(caps("attack"), "attack — a cut on the press; press again as it ends for the next cut of the chain (up to three). Push toward him as you strike to THRUST") +
+      row(`hold ${caps("attack")} · ${caps("heavy")}`, "heavy — hold the attack, or press the heavy key: a slow, big overhead that breaks guards") +
+      row(caps("kick"), "kick — knocks a raised guard open (a shield man bashes); it cannot be parried — answer it with a blow or a roll") +
+      row(`hold ${caps("block")}`, "guard — covers your front. Tapped when the fan of his blow is almost full it is a PARRY; strike at once for the riposte") +
+      row(caps("dodge"), "roll (with a direction: side / back / in) — roll clear as a thrust or a heavy comes; you cannot act until you are up") +
       row(caps("net"), "cast the net (trident only)") +
       row(caps("target"), "switch target when several foes are on the sand") +
       row(`${caps("pause")} ${caps("armoury")}`, "pause · armoury (between bouts)") +
-      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack, Y heavy, B dodge, LT guard, R3 switch target. Touch: left half moves; on the right half tap to attack, hold to guard, flick to dodge.</i>`);
+      row("", `<i>Your fighter always faces the man he is locked on to. Gamepad: left stick move, right stick look, X attack (hold for the heavy), Y heavy, RB kick, B roll, LT guard, R3 switch target. Touch: the left half is the stick; on the right, ATTACK (hold for the heavy), GUARD, ROLL and KICK, and a drag anywhere else turns the camera.</i>`);
     body.appendChild(c);
 
     this._shell("Settings", "Preferences", body, {
@@ -572,11 +648,12 @@ export class Menu {
         <div class="cl-crest"><svg class="cl-ico cl-wreath"><use href="#cli-${wreath}"/></svg>${kind === "mis" ? `<svg class="cl-ico cl-thumb"><use href="#cli-thumb_side"/></svg>` : ""}</div>
         <div class="cl-word ${kind === "def" ? "is-def" : kind === "mis" ? "is-mis" : "cl-gilt"}">${word}</div>
         <div class="cl-sub">${esc(line)}</div>
+        ${r.easierNext ? `<div class="cl-sub cl-mercy">${icon("laurel")}<span>${esc(r.easierNext)}</span></div>` : ""}
       </div>
       <div class="cl-stats">
         <div class="cl-tile cl-tile--purse">${icon("coin")}<div><div class="k">Purse</div><div class="v" id="cl-purse">0</div></div></div>
         <div class="cl-tile">${icon("skull")}<div><div class="k">Kills</div><div class="v">${r.kills || 0}</div></div></div>
-        <div class="cl-tile">${icon("hourglass")}<div><div class="k">Time</div><div class="v">${fmtTime(r.duration || 0)}</div></div></div>
+        <div class="cl-tile">${icon("hourglass")}<div><div class="k">Time</div><div class="v">${fmtTime(r.fightTime || r.duration || 0)}</div></div></div>
         <div class="cl-tile">${icon(r.flawless ? "laurel" : "health")}<div><div class="k">${r.flawless ? "Flawless" : "Wounded"}</div><div class="v">${r.flawless ? "untouched" : "blooded"}</div></div></div>
         <div class="cl-tile">${icon("coin")}<div><div class="k">Purse total</div><div class="v">${r.gold || 0}</div></div></div>
       </div>

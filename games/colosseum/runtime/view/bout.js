@@ -75,7 +75,8 @@ const STRIKE_FRAC = {
 // side and is held there); the panther bout's animal is the leopard repaint of
 // the old blue panther, the lion bout's is the lion (it showed a tiger), the
 // aurochs is the rebuilt cow of the horse's pack. The roster's beast ids stay.
-export const BEAST_FILES = Object.fromEntries(BEAST_ROSTER.filter((b) => b.asset).map((b) => [b.id, `assets/beasts/${b.asset}.glb`]));
+const _fa = new THREE.Vector3(), _fb = new THREE.Vector3(), _fc = new THREE.Vector3();
+export const BEAST_FILES =Object.fromEntries(BEAST_ROSTER.filter((b) => b.asset).map((b) => [b.id, `assets/beasts/${b.asset}.glb`]));
 /** The mount of every joust (tacked warhorse, bronze fittings kept metal). */
 export const MOUNT_FILES = { warhorse: "assets/mounts/warhorse_tex.glb" };
 const CAT = { idle: "stand_idle", walk: "Walk", run: "Run", attack: "Attack", hit: "flinch", death: "death_side" };
@@ -252,6 +253,7 @@ const _tmpRight = new THREE.Vector3();
 const _tmpFwd = new THREE.Vector3();
 const _tmpQ = new THREE.Quaternion();
 const _tmpPQ = new THREE.Quaternion();
+const _tmpQ2 = new THREE.Quaternion(), _couchWant = new THREE.Vector3();   // the couched lance arm (_couchArm)
 
 /** Which procedural weapon mesh a weapon id gets. */
 const WEAPON_MESH = {
@@ -405,6 +407,11 @@ export class BoutView {
     const rec = this.actors.get(id);
     if (!rec) return;
     rec.actor.dispose();
+    // A mounted rec is TWO actors: the horse (rec.actor) and the rider. While seated the rider's
+    // root is a child of the horse and leaves with it, but an UNHORSED rider was re-parented to
+    // the scene (_driveMounted) - disposing only the horse left the fallen rider lying on the sand
+    // in every later bout (critic 2, blocker: g1/v1 openings and the joust replay).
+    if (rec.rider) rec.rider.dispose();
     this.actors.delete(id);
   }
 
@@ -488,7 +495,13 @@ export class BoutView {
       // Telegraphs ride their attacker (the lunge moves him during windup)
       // and die the moment the swing does.
       if (this.deps.vfx) {
-        if (f.phase === PHASE.WINDUP) this.deps.vfx.moveTelegraph(f.id, f.x, f.z, f.facing);
+        if (f.phase === PHASE.WINDUP) {
+          this.deps.vfx.moveTelegraph(f.id, f.x, f.z, f.facing);
+          // the fill is the sim's own progress through THIS blow (its tempo,
+          // its delayed hold, its hit-stop): full on the impact tick
+          const sw = rec._swingRec;
+          if (sw && sw.seq === (f.swingSeq || 0)) this.deps.vfx.teleSync(f.id, windupProgress(sw, f.phaseT));
+        }
         else if (f.phase === PHASE.ACTIVE) this.deps.vfx.resolveTelegraph(f.id);
         else if (f.phase === PHASE.STAGGER || f.phase === PHASE.IDLE) this.deps.vfx.killTelegraph(f.id);
         // The net cast's cone rides its caster the same way a swing's does.
@@ -525,6 +538,77 @@ export class BoutView {
       // the mixer has written this frame's pose.
       this._syncWounds(rec);
       this._exhaustLean(rec, dt);
+      // the blade's wake (PD-07): late wind-up through the strike
+      if (a.isCast && this.deps.vfx && this.deps.vfx.trail && f.alive) {
+        const w = a.trailWeight();
+        if (w > 0.01 && a.bladeWorld(_fa, _fb)) this.deps.vfx.trail(f.id, _fa, _fb, w, a._ovr && a._ovr.move === "heavy");
+      }
+    }
+    this._contactFx();
+  }
+
+  /** Queue a contact effect: resolved after this frame's poses (_contactFx). */
+  _fx(q) { (this._fxq || (this._fxq = [])).push(q); }
+
+  /**
+   * THE CONTACT IS WHERE THE STEEL IS (PD-07 "Block clang": "at the real
+   * contact point ... not the midpoint between the two men"). Run after every
+   * body has its pose for this frame: the attacker's blade tip against the
+   * defender's guard (shield boss or blade) for a block / parry / clash, the
+   * hit zone of the body for a hit, the blood leaving along the cut.
+   */
+  _contactFx() {
+    const Q = this._fxq;
+    if (!Q || !Q.length) return;
+    const vfx = this.deps.vfx;
+    this._fxq = [];
+    if (!vfx) return;
+    const L = this.fxLog || (this.fxLog = []);
+    for (const q of Q) {
+      L.push({ kind: q.kind, att: q.att, tgt: q.tgt, at: +performance.now().toFixed(1) });
+      if (L.length > 120) L.shift();
+      const A = q.att ? this.actors.get(q.att) : null, D = q.tgt ? this.actors.get(q.tgt) : null;
+      const a = A && A.actor && A.actor.isCast ? A.actor : null, d = D && D.actor && D.actor.isCast ? D.actor : null;
+      const hasTip = a && a.bladeWorld(_fa, _fb);
+      // direction of the blow (attacker -> defender)
+      let dx = 0, dz = 1;
+      if (A && D) { dx = D.fighter.x - A.fighter.x; dz = D.fighter.z - A.fighter.z; }
+      else if (q.e && q.e.castDir != null) { dx = Math.sin(q.e.castDir); dz = Math.cos(q.e.castDir); }
+      const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+      if (q.kind === "block" || q.kind === "parry" || q.kind === "clash") {
+        if (d) d.guardWorld(_fc); else _fc.set(D ? D.fighter.x : 0, 1.15, D ? D.fighter.z : 0);
+        // the point on the guard the blade met: between the tip and the guard
+        if (hasTip) _fc.lerp(_fb, q.kind === "parry" || q.kind === "clash" ? 0.5 : 0.35);
+        const parry = q.kind !== "block";
+        // sparks reflect back off the guard toward the attacker, spread wide
+        vfx.sparksDir(_fc, -dx, -dz, parry ? 22 : 14, parry ? 1.1 : 0.8);
+        vfx.flash(_fc, parry ? 0.42 : 0.3, parry ? 0.14 : 0.08, parry ? 0xfff6dc : 0xffe2b0);
+        this.lastContact = { kind: q.kind, x: +_fc.x.toFixed(3), y: +_fc.y.toFixed(3), z: +_fc.z.toFixed(3) };
+      } else if (q.kind === "hit") {
+        // the zone the blade reached: the tip, pulled onto the body
+        if (d) {
+          const zone = q.e.zone === "head" ? "mixamorigHead" : q.e.zone === "legs" ? "mixamorigLeftUpLeg" : q.e.zone === "arms" ? "mixamorigRightForeArm" : "mixamorigSpine2";
+          d.bonePoint(zone, _fc);
+          if (hasTip && _fb.distanceTo(_fc) < 0.6) _fc.lerp(_fb, 0.35);
+        } else _fc.set(q.e.x, 1.1, q.e.z);
+        // the blood leaves along the cut: across the body for a side cut,
+        // straight through for a thrust or an overhead
+        const side = q.e.side === "r2l" ? 1 : q.e.side === "l2r" ? -1 : 0;
+        const bx = dx * 0.7 + (-dz) * side * 0.7, bz = dz * 0.7 + dx * side * 0.7;
+        if (q.blunt) vfx.flash(_fc, 0.18, 0.06, 0xfff0dc);         // a wooden blade: a knock, no blood
+        else vfx.bloodDir(_fc, bx, bz, q.weight || 1);
+        if (q.weight >= 1.1 && !q.blunt) vfx.flash(_fc, 0.22, 0.06, 0xffd0b0);
+        this.lastContact = { kind: "hit", x: +_fc.x.toFixed(3), y: +_fc.y.toFixed(3), z: +_fc.z.toFixed(3) };
+      } else if (q.kind === "kick") {
+        if (d) d.bonePoint(q.e.guarded ? "mixamorigLeftForeArm" : "mixamorigSpine1", _fc); else _fc.set(q.e.x, 1.0, q.e.z);
+        vfx.dust(_fc.clone().setY(0.6), 0.5);
+        if (q.e.guarded) vfx.sparksDir(_fc, -dx, -dz, 8, 0.6);
+      } else if (q.kind === "guard_break") {
+        if (d) d.guardWorld(_fc); else _fc.set(0, 1.1, 0);
+        vfx.sparksDir(_fc, -dx, -dz, 30, 1.2);
+        vfx.flash(_fc, 0.5, 0.16, 0xfff0d0);
+        vfx.dust(_fc.clone().setY(0.3), 0.8);
+      }
     }
   }
 
@@ -702,9 +786,13 @@ export class BoutView {
       if (!rec._entry) {
         const gate = f.team === 0 ? "triumphalis" : "libitinaria";
         const gp = this.deps.gates ? this.deps.gates.entryPoint(gate, 2.2) : null;
-        rec._entry = { sx: gp ? gp.x : f.x, sz: gp ? gp.z : f.z };
+        // FINISH LANE (2026-12-07): the walk is joined part of the way in (CAM.intro.walkFrom of the
+        // gate -> mark path already behind him): from the gate mouths the two men stood ~50 m apart and the
+        // opening shot that holds both drew them ~20 px tall for 4-6 s (critic). Both still walk in.
+        const g0x = gp ? gp.x : f.x, g0z = gp ? gp.z : f.z, wf = CAM.intro.walkFrom;
+        rec._entry = { sx: g0x + (f.x - g0x) * wf, sz: g0z + (f.z - g0z) * wf };
       }
-      const p = Math.min(1, Math.max(0, (c.t - 0.35) / 3.4));   // settle before the horn
+      const p = Math.min(1, Math.max(0, (c.t - CAM.intro.walkAt[0]) / CAM.intro.walkAt[1]));   // settle before the horn
       const e = p * p * (3 - 2 * p);
       const dx = f.x - rec._entry.sx, dz = f.z - rec._entry.sz;
       a.pos.set(rec._entry.sx + dx * e, 0, rec._entry.sz + dz * e);
@@ -742,6 +830,8 @@ export class BoutView {
       //      (Actor._triumphPose over the idle) and holds it through the
       //      exit beat and the result card, until the bout is torn down.
       // Beasts, riders and the dead never come through here.
+      // (finish lane: nor the man who YIELDED on a non-lethal card - he keeps his yield stand, cast.js drive)
+      if (f._yielded) return false;
       a.pos.set(f.x, 0, f.z);
       this._clearOfCorpses(rec, dt);
       const ts = (f.hitStop > 0 ? 0.04 : 1) * (this._timeScale || 1);
@@ -1067,6 +1157,47 @@ export class BoutView {
   }
 
   /**
+   * THE LANCE ARM IS COUCHED. The rider body has no riding clip; its idle carries the right fist
+   * ABOVE the shoulder, so the (correctly aimed) contus was held overhead like a javelin, and from
+   * the chase camera read as "arm raised, lance up and back over his shoulder" (critic 2, blocker).
+   * Each frame, after the seat, the upper arm is turned to hang close by the ribs (elbow a little
+   * behind the shoulder) and the forearm to run forward at hip height across the horse's neck, so
+   * the fist sits in front of the hip and the butt of the lance passes back under the armpit.
+   * Aimed in the WORLD (minimal swing from the clip's own direction), like the seat.
+   */
+  _couchArm(rec) {
+    const rider = rec.rider, horse = rec.actor;
+    let B = rec._armBones;
+    if (B === undefined) {
+      const find = (n) => { let b = null; rider.model.traverse((o) => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
+      B = rec._armBones = { ua: find("RightArm"), fa: find("RightForeArm"), h: find("RightHand") };
+    }
+    if (!B.ua || !B.fa || !B.h) return;
+    const yaw = horse.visualFacing;
+    _tmpFwd.set(Math.sin(yaw), 0, Math.cos(yaw));
+    _tmpRight.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const side = rec._lanceSide || -1;                 // the side the other rider passes on
+    const aim = (bone, child, want) => {
+      bone.updateMatrixWorld(true);
+      bone.getWorldPosition(_clrV); child.getWorldPosition(_clrW);
+      _clrW.sub(_clrV);
+      if (_clrW.lengthSq() < 1e-8) return;
+      _clrW.normalize();
+      _tmpQ.setFromUnitVectors(_clrW, want);
+      bone.getWorldQuaternion(_tmpQ2);
+      bone.parent.getWorldQuaternion(_tmpPQ);
+      bone.quaternion.copy(_tmpPQ.invert().multiply(_tmpQ).multiply(_tmpQ2));
+      bone.updateMatrixWorld(true);
+    };
+    // upper arm: down, a little back, a hand's breadth out from the ribs
+    _couchWant.set(0, -1, 0).addScaledVector(_tmpFwd, -0.28).addScaledVector(_tmpRight, 0.10).normalize();
+    aim(B.ua, B.fa, _couchWant);
+    // forearm: forward at hip height, angled in across the neck toward the passing side
+    _couchWant.copy(_tmpFwd).addScaledVector(_tmpRight, 0.22 * side).setY(0.12).normalize();
+    aim(B.fa, B.h, _couchWant);
+  }
+
+  /**
    * Drive a horse-and-rider composite. The horse carries the locomotion —
    * Gallop when the sim says run, Idle at the marks — and the rider's mixer
    * ticks so he breathes in the saddle. On an unhorse the rider leaves the
@@ -1093,7 +1224,7 @@ export class BoutView {
     a.update(dt, f.speed);
     if (rec.rider && rec.rider.mixer) {
       rec.rider.mixer.update(dt);
-      if (!rec.dismounted) { this._seatRider(rec); this._couchLance(rec); }
+      if (!rec.dismounted) { this._seatRider(rec); this._couchArm(rec); this._couchLance(rec); }
     }
   }
 
@@ -1120,7 +1251,9 @@ export class BoutView {
       if (Math.abs(lat) > 0.3) side = Math.sign(lat);
     }
     rec._lanceSide = side;
-    const pitch = 6 * DEG, across = 9 * DEG * side;
+    // (finish-3: with the fist couched at the hip (_couchArm) the point rises 2 deg to the other rider's
+    // shield, instead of dropping 6 deg from an overhead fist)
+    const pitch = -2 * DEG, across = 9 * DEG * side;
     _clrV.copy(_tmpFwd).multiplyScalar(Math.cos(pitch)).addScaledVector(_tmpRight, Math.sin(across)).setY(-Math.sin(pitch)).normalize();
     _clrW.crossVectors(_clrV, _tmpRight).normalize();               // the flat faces up/down
     _lanceX.crossVectors(_clrV, _clrW).normalize();
@@ -1164,12 +1297,24 @@ export class BoutView {
         // sim's own reach and half-angle, so a cleave shows its whole 132-deg
         // fan, a thrust its narrow lane, and the player (and the enemy's
         // victim) can read exactly where the blow will land and when.
-        if (vfx) {
+        const srec = this.actors.get(e.id);
+        const unp = isUnparryable(e, srec ? srec.fighter : null);
+        if (srec) {
+          // this blow's wind-up as the sim times it (per-blow tempo; a
+          // swing_hold below adds its pause); the fan and the clip read it
+          srec._swingRec = { seq: srec.fighter ? (srec.fighter.swingSeq || 0) : 0, W: Math.max(0.05, e.windupT || 0.4), hold: null, move: e.move || null, unparryable: unp };
+        }
+        // (new fight) Settings "Blow markers: off" draws no ground fan at all (boot.js sets
+        // this.markers from the save; on by default)
+        if (vfx && this.markers !== false) {
           vfx.telegraph(e.id, {
             x: e.x, z: e.z, facing: e.facing,
             reach: e.reach, arc: e.arc,
             windupT: e.windupT, activeT: e.activeT,
-            mine: e.team === 0,
+            mine: e.team === 0, unparryable: unp && e.team !== 0,
+            // (new cast: a lighter fan — the swing itself is the main tell)
+            opacity: srec && srec.actor && srec.actor.isCast ? 0.62 : 1,
+            front: !!(srec && srec.actor && srec.actor.isCast),
           });
         }
         // The sweeping blade-path flourish stays for cleaving weapons.
@@ -1178,11 +1323,29 @@ export class BoutView {
         }
         break;
       }
+      case "swing_hold": {
+        // THE DELAYED BLOW: the blade stops at `at` for `extra` and the impact
+        // moves to the new total; the fan's fill stops with it (windupProgress)
+        const hr = this.actors.get(e.id);
+        if (hr && hr._swingRec) {
+          const W = Math.max(0.05, e.windupT || hr._swingRec.W);
+          hr._swingRec.hold = { at: Math.max(0, e.at || 0), extra: Math.max(0, e.extra || 0) };
+          hr._swingRec.W = W;
+        }
+        break;
+      }
+      case "kick_whiff": {
+        // the foot finds air: a scuff where it comes down
+        const kr = this.actors.get(e.attacker);
+        if (kr && vfx) vfx.dust(kr.actor.root.position.clone(), 0.45);
+        if (sand && kr) sand.splat(kr.actor.pos.x, kr.actor.pos.z, 0.4, "scuff", 0.3);
+        break;
+      }
       case "net_throw": {
         // The cast telegraphs exactly like a blow: its cone on the sand, red
         // for a hostile netman, sweeping over the real windup. The telegraph
         // rides the caster via the per-frame block below.
-        if (vfx) {
+        if (vfx && this.markers !== false) {
           vfx.telegraph(`net_${e.id}`, {
             x: e.x, z: e.z, facing: e.facing,
             reach: e.reach, arc: e.arc,
@@ -1233,12 +1396,20 @@ export class BoutView {
       case "hit": {
         // Blood goes into the persistent damage layer, so the arena keeps a
         // record of the fight rather than a puff that vanishes.
-        if (sand) {
-          sand.splat(e.x, e.z, e.heavy ? 0.55 : 0.32, "blood", e.heavy ? 0.9 : 0.55, e.castDir ?? null);
+        const weight = e.move === "heavy" || e.heavy ? 1.4 : e.move === "riposte" || e.move === "light3" ? 1.1 : e.move === "kick" ? 0 : e.leak ? 0.5 : 0.8;
+        // (the training bout's wooden blades draw no blood: boot.js sets
+        // `blunted` for the paegniarius; the blow shows as a knock instead)
+        if (sand && weight > 0 && !this.blunted) {
+          sand.splat(e.x, e.z, e.heavy ? 0.55 : 0.32 * (e.leak ? 0.7 : 1), "blood", e.heavy ? 0.9 : (e.leak ? 0.35 : 0.55), e.castDir ?? null);
           sand.splat(e.x, e.z, 0.7, "scuff", 0.3);
         }
-        if (vfx) vfx.blood(new THREE.Vector3(e.x, e.heavy ? 1.25 : 1.05, e.z), e.heavy ? 1.4 : 0.8);
-        if (crowd) crowd.react(e.heavy ? 0.5 : 0.22);
+        // the contact effects come from where the blade really is, after this
+        // frame's poses (see _contactFx); the old cast keeps the old puff
+        if (vfx && weight > 0) {
+          if (rec && rec.actor && rec.actor.isCast) this._fx({ kind: "hit", att: e.attacker, tgt: e.target, e, weight, blunt: !!this.blunted });
+          else if (!this.blunted) vfx.blood(new THREE.Vector3(e.x, e.heavy ? 1.25 : 1.05, e.z), e.heavy ? 1.4 : 0.8);
+        }
+        if (crowd) crowd.react(e.heavy || e.move === "heavy" ? 0.55 : e.move === "riposte" ? 0.5 : e.leak ? 0.1 : 0.22);
         // FLINCH ON THE EVENT, not on the phase.
         //
         // combat.js only writes PHASE.STAGGER when a hit interrupts a WINDUP
@@ -1261,15 +1432,38 @@ export class BoutView {
         // the board.
         const atkRec = e.attacker ? this.actors.get(e.attacker) : null;
         if (at && vfx) {
-          const p = at.root.position.clone();
-          if (atkRec) p.lerp(atkRec.actor.root.position, 0.5);
-          p.y = 1.15;
-          vfx.sparks(p, e.type === "parry" ? 1.3 : 0.8);
+          if (at.isCast && atkRec && atkRec.actor && atkRec.actor.isCast) this._fx({ kind: e.type, att: e.attacker, tgt: e.target, e });
+          else {
+            const p = at.root.position.clone();
+            if (atkRec) p.lerp(atkRec.actor.root.position, 0.5);
+            p.y = 1.15;
+            vfx.sparks(p, e.type === "parry" ? 1.3 : 0.8);
+          }
         }
         // The attacker's blade rebounds off the shield instead of passing
         // through it.
         if (atkRec) this._reboundSwing(atkRec);
-        if (crowd && e.type === "parry") crowd.react(0.4);
+        if (crowd) crowd.react(e.type === "parry" ? 0.45 : 0.12);
+        break;
+      }
+      case "kicked": {
+        // the kick lands: sand kicked up at his feet; a raised guard knocked
+        // open is a laugh and a cheer in the stands
+        if (rec && vfx) vfx.dust(rec.actor.root.position.clone(), e.guarded ? 1.0 : 0.6);
+        if (sand && rec) sand.splat(rec.actor.pos.x, rec.actor.pos.z, 0.5, "scuff", 0.45);
+        if (rec && rec.actor && rec.actor.isCast) this._fx({ kind: "kick", att: e.attacker, tgt: e.target, e });
+        if (crowd) crowd.react(e.guarded ? 0.4 : 0.2);
+        break;
+      }
+      case "dodged": {
+        // the blade passes: dust where the stepper's feet left the sand
+        if (rec && vfx) vfx.dust(rec.actor.root.position.clone(), 0.9);
+        if (crowd) crowd.react(0.25);
+        break;
+      }
+      case "react": {
+        const r = this.actors.get(e.id);
+        if (r && vfx && (e.kind === "reel" || e.kind === "stagger")) vfx.dust(r.actor.root.position.clone(), e.kind === "reel" ? 0.8 : 0.5);
         break;
       }
       case "joust_shield":
@@ -1289,15 +1483,27 @@ export class BoutView {
         // the bind point. This is the sword-on-sword contact the sim now
         // detects in _resolveSwing.
         const ra = this.actors.get(e.a), rb = this.actors.get(e.b);
-        if (vfx) vfx.sparks(new THREE.Vector3(e.x, 1.25, e.z), 1.5);
-        if (ra) this._reboundSwing(ra);
-        if (rb) this._reboundSwing(rb);
+        if (vfx && ra && rb && ra.actor.isCast && rb.actor.isCast) this._fx({ kind: "clash", att: e.a, tgt: e.b, e });
+        else if (vfx) vfx.sparks(new THREE.Vector3(e.x, 1.25, e.z), 1.5);
+        // beatenAside (the giant): only that man's blade rebounds; the giant's
+        // swing carries on through the bind
+        if (e.beatenAside != null) {
+          const rm = this.actors.get(e.beatenAside);
+          if (rm && !(rm.actor && rm.actor.isCast)) this._reboundSwing(rm);
+        } else {
+          if (ra && !(ra.actor && ra.actor.isCast)) this._reboundSwing(ra);
+          if (rb && !(rb.actor && rb.actor.isCast)) this._reboundSwing(rb);
+        }
         if (crowd) crowd.react(0.35);
         break;
       }
       case "shield_break":
       case "guard_break": {
-        if (at && vfx) vfx.sparks(at.root.position.clone().setY(1.1), 1.8);
+        const gr = this.actors.get(e.id);
+        if (gr && vfx) {
+          if (gr.actor.isCast) this._fx({ kind: "guard_break", att: e.by || null, tgt: e.id, e });
+          else vfx.sparks(gr.actor.root.position.clone().setY(1.1), 1.8);
+        }
         if (crowd) crowd.react(0.65);
         break;
       }
@@ -1398,6 +1604,7 @@ const _wrapPi = (d) => Math.atan2(Math.sin(d), Math.cos(d));
  */
 export const CAM = {
   distDuel: 4.6, distGroup: 5.8, pivotY: 1.45, shoulder: 0.70, fov: 50,
+  rollDip: 0.5,   // m the pivot comes down while the player's man rolls (new fight)
   pitchDefault: 8 * DEG, pitchMinOrbit: -5 * DEG, pitchMinLook: -25 * DEG, pitchMax: 55 * DEG,
   minY: 0.6, wallMargin: 0.5, minDist: 0.6,
   aimOffset: 12 * DEG,
@@ -1447,7 +1654,12 @@ export const CAM = {
   // `beats` = match.js BEAT.entry / BEAT.salute (the sim's clock).
   intro: {
     beats: { entry: 4.4, salute: 2.2 }, blend: 1.1,
-    across: 12 * DEG, pitch: 22 * DEG, pitchMax: 82 * DEG, fov: 60,
+    // (finish lane) the entry walk: joined `walkFrom` of the way from the gate, from `walkAt[0]` s over `walkAt[1]` s;
+    // the lens is kept inside the podium wall (`insideMax` of the sand's ellipse): out over the stands it put
+    // the near podium box's red roof in the bottom of the shot
+    walkFrom: 0.75, walkAt: [0.1, 2.4], insideMax: 0.95,
+    joust: { back: 12, h: 4.2, footUp: 0.06, side: 2.4, far: 60, maxA: 21 * DEG },
+    across: 10 * DEG, pitch: 16 * DEG, pitchMax: 82 * DEG, fov: 60,
     halfW: 0.74, glideHalfW: 0.70, margin: 0.035, minDepth: 4, follow: 7,
     podiumH: 4, standsSlope: 0.6, crowdH: 1.4, rimH: 10.8, rimRamp: 8, standsClear: 5,
     riderH: 2.9,
@@ -1518,6 +1730,19 @@ export class CombatCamera {
 
   /** Add camera shake. Impacts call this; it decays on its own. */
   addShake(amount) { this.shake = Math.min(1.4, this.shake + amount); }
+
+  /**
+   * A KICK of the lens along the blow (duel feedback, spec 6: "camera kick
+   * by move weight"): the camera is shoved `amp` m along (dx, dz) and springs
+   * back over ~0.18 s. Heavier blows kick harder; it never leaves the frame.
+   */
+  addKick(dx, dz, amp) {
+    const l = Math.hypot(dx, dz) || 1;
+    this._kick = { x: dx / l * amp, z: dz / l * amp, t: 0 };
+  }
+
+  /** The parry moment (spec 3.4 "Parry: 4% push-in for 0.25 s"). */
+  pushIn(frac = 0.04, dur = 0.25) { this._push = { frac, dur, t: 0 }; }
 
   /**
    * Bout start: sit behind the player with the target framed right of centre.
@@ -1657,11 +1882,19 @@ export class CombatCamera {
     // --- pivot: the player, held tight (a loose pivot reads as camera lag) ---
     const snap = this._snap;
     this._snap = false;
+    // (new fight) THE ROLL DIPS THE LENS: a man tumbling on the sand is a metre
+    // lower than a man in guard, and rolled back toward the lens he went under
+    // the bottom of the frame and the health panel. While the player's man
+    // rolls, the pivot (and the lens with it) comes down by CAM.rollDip.
+    const pr = _liveView && _liveView.actors ? _liveView.actors.get("player") : null;
+    const pa = pr && pr.actor;
+    const rolling = !!(pa && pa.isCast && (pa._roll || (pa._ovr && pa._ovr.roll)));
+    this._dip = snap ? 0 : damp(this._dip || 0, rolling ? CAM.rollDip : 0, rolling ? 9 : 4, dt);
     if (snap) this.pivot.set(playerPos.x, CAM.pivotY, playerPos.z);
     else {
       this.pivot.x = damp(this.pivot.x, playerPos.x, 14, dt);
       this.pivot.z = damp(this.pivot.z, playerPos.z, 14, dt);
-      this.pivot.y = CAM.pivotY;
+      this.pivot.y = CAM.pivotY - this._dip;
     }
 
     // --- the player's own shield in the way? (CAM.occl) --------------------
@@ -1676,7 +1909,15 @@ export class CombatCamera {
     // (measured: head + chest hidden 15-19 % of fight samples with the reaction
     // only, 8-9 % with phi 30 deg / shoulder 1.05 m held)
     this._bigW = (this._bigW || 0) + ((this._bigShield ? 1 : 0) - (this._bigW || 0)) * Math.min(1, dt * 2);
-    const oe = Math.max(oeDyn, this._bigW);
+    // THE EXCHANGE IS SEEN. Inside striking distance the blades meet between
+    // the two men, a little right of the player's own back — the foe's wind-up,
+    // his thrust and the parry spark were behind the player's torso from this
+    // rig (critic, v1 f166-188, f254-272). In close the framing opens part of
+    // the way the shield rule does (lens further right and a touch higher, the
+    // aim further off the line), eased slowly so a circling duel never swims.
+    const engaged = !snap && targetPos && Math.hypot(targetPos.x - playerPos.x, targetPos.z - playerPos.z) < 2.7;
+    this._engW = (this._engW || 0) + ((engaged ? 1 : 0) - (this._engW || 0)) * Math.min(1, dt * (engaged ? 1.6 : 0.8));
+    const oe = Math.max(oeDyn, this._bigW, 0.6 * this._engW);
     this.info.occl = +oe.toFixed(2);
     this.info.shieldBlocks = blocked;
 
@@ -1765,7 +2006,7 @@ export class CombatCamera {
     const L = this.yaw + Math.PI;
     const fx = Math.sin(L), fz = Math.cos(L);
     const rx = -Math.cos(L), rz = Math.sin(L);      // camera right
-    let elev = Math.max(this.pitch, CAM.pitchMinOrbit) + oc.elev * oeDyn;
+    let elev = Math.max(this.pitch, CAM.pitchMinOrbit) + oc.elev * Math.max(oeDyn, 0.5 * (this._engW || 0));
     const lookUp = Math.min(0, this.pitch - CAM.pitchMinOrbit);   // view-only tilt past the floor
     const shoulder = CAM.shoulder + oc.shoulder * oe;
     this.info.shoulder = +shoulder.toFixed(2);
@@ -1805,6 +2046,20 @@ export class CombatCamera {
     // Shake AFTER the solve: translational only, capped at +/-6 cm
     // (PRESENTATION_DIRECTION 7) — at 4.6 m the old 0.3 m jitter shook
     // the whole fight out of frame.
+    // push-in (parry) and kick (a landed blow), after the solve like the shake
+    if (this._push) {
+      const P = this._push; P.t += dt;
+      const k = P.t / P.dur, w = k >= 1 ? 0 : Math.sin(Math.PI * Math.min(1, k)) ;
+      if (k >= 1) this._push = null;
+      const fwd = P.frac * d * w;
+      cx += fx * ce * fwd; cz += fz * ce * fwd; cy -= se * fwd;
+    }
+    if (this._kick) {
+      const K = this._kick; K.t += dt;
+      const w = K.t < 0.03 ? K.t / 0.03 : Math.exp(-(K.t - 0.03) / 0.06);
+      if (K.t > 0.4) this._kick = null;
+      cx += K.x * w; cz += K.z * w;
+    }
     this.shake = Math.max(0, this.shake - dt * 3.2);
     const s = Math.min(0.12, this.shake * this.shake * 0.22);
     this.camera.position.set(
@@ -1850,7 +2105,7 @@ export class CombatCamera {
     if (T < 0 || !v.actors || !v.actors.size) { this._intro = null; this._introFix = null; this.info.intro = null; return; }
     // --- who is in the shot: every living body, feet to crown ---------------
     const pts = [];
-    let px = 0, pz = 0, pn = 0, ox = 0, oz = 0, on = 0;
+    let px = 0, pz = 0, pn = 0, ox = 0, oz = 0, on = 0, mounted = false;
     const pl = v.actors.get("player");
     const myTeam = pl && pl.fighter ? pl.fighter.team : 0;
     for (const r of v.actors.values()) {
@@ -1858,6 +2113,7 @@ export class CombatCamera {
       if (!f || !a || !f.alive) continue;
       const p = a.root ? a.root.position : a.pos;
       const y0 = Math.max(0, p.y || 0);
+      if (r.mounted) mounted = true;
       const h = r.mounted ? I.riderH : f.isBeast ? Math.max(0.9, (a.height || 1.1) * 1.1) : Math.max(1.6, (a.height || 1.8) + 0.15);
       pts.push(p.x, y0, p.z, p.x, y0 + h, p.z);
       // the line between the two parties: their marks (the sim's), not where they walk
@@ -1872,6 +2128,7 @@ export class CombatCamera {
     // the player's right (forward (sin, cos), left (cos, -sin)): the lens sits
     // on that side, looking back across the line and a little toward his foes
     const rx = -uz, rz = ux;
+    // (finish lane: the joust looks DOWN the lists from behind the player's rider - _introJoust)
     let fx = -rx * Math.cos(I.across) + ux * Math.sin(I.across), fz = -rz * Math.cos(I.across) + uz * Math.sin(I.across);
     const fl = Math.hypot(fx, fz); fx /= fl; fz /= fl;
     const psi = Math.atan2(fx, fz);
@@ -1883,8 +2140,8 @@ export class CombatCamera {
     // sand or well clear above the stands --------------------------------
     // (bisected, not stepped: the pitch is then a smooth function of where
     // the men are, and the lens glides instead of ticking from step to step)
-    let best = this._introFit(pts, psi, I.pitch, xl, xr, yb, yt, tx, ty);
-    if (!this._introClear(best.pos, pts)) {
+    let best = mounted && pl && pl.actor ? this._introJoust(pl, ux, uz, yb, ty) : this._introFit(pts, psi, I.pitch, xl, xr, yb, yt, tx, ty);
+    if (!(mounted && pl && pl.actor) && !this._introClear(best.pos, pts)) {
       let lo = I.pitch, hi = I.pitchMax;
       best = this._introFit(pts, psi, hi, xl, xr, yb, yt, tx, ty);
       if (this._introClear(best.pos, pts)) {
@@ -1939,8 +2196,12 @@ export class CombatCamera {
     // eased off over the last quarter, where the lens is the rig's own)
     // (the guard is held as it falls away — crossing the wall at speed it
     // dropped ~2 m in a frame, a kink in the glide; rising, it is met at once)
-    const gate = clamp((1 - e) * 4, 0, 1);
-    const ex = Math.max(0, this._introGuardY(cxp, czp) - hy);
+    // (new fight: let go over the last HALF of the glide, eased — over the last quarter, in the
+    // joust, whose rig sits right at the end wall, the lens fell 14 m in 0.3 s onto the rider)
+    const g2 = clamp((1 - e) * 2, 0, 1), gate = g2 * g2 * (3 - 2 * g2);
+    // (finish lane: not in the joust - its lens and the rig both stand inside the wall, and the guard
+    // near the wall lifted the lens over the rider while it still looked at him: the rider left the frame)
+    const ex = mounted ? 0 : Math.max(0, this._introGuardY(cxp, czp) - hy);
     if (S.ex == null || ex >= S.ex) S.ex = ex;
     else S.ex += (ex - S.ex) * (1 - Math.exp(-6 * Math.max(0, dt)));
     const hyG = hy + S.ex * gate;
@@ -2005,7 +2266,7 @@ export class CombatCamera {
       // near the edge is caught — and scaled down by the let-go, which is
       // itself smooth and exactly zero at FIGHT)
       const k = 1 - Math.exp(-I.fix * Math.max(0, dt)), kUp = Math.min(1, k * 1.8);
-      F.wide += (wideT - F.wide) * (wideT > F.wide ? kUp : k * 0.5);   // (narrowing back gently: no reversal kink)
+      F.wide += (wideT - F.wide) * (wideT > F.wide ? kUp : k);
       F.turn += (turnT - F.turn) * (Math.abs(turnT) > Math.abs(F.turn) ? kUp : k);
       F.tilt += (tiltT - F.tilt) * (Math.abs(tiltT) > Math.abs(F.tilt) ? kUp : k);
       F.T = T;
@@ -2041,13 +2302,6 @@ export class CombatCamera {
           let need = 0;
           if (lo2 < -w && hi2 < w) need = Math.atan(lo2) - Math.atan(-w);
           else if (hi2 > w && lo2 > -w) need = Math.atan(hi2) - Math.atan(w);
-          else if (lo2 < -w && hi2 > w) {
-            // (spread wider than the hard edge — the eased wider lens still
-            // catching up: centre them and open the lens as far as it takes)
-            need = Math.atan((lo2 + hi2) / 2);
-            const txN = Math.min((hi2 - lo2) / (2 * I.hardW), Math.tan(40 * DEG) * asp), fovN = 2 * Math.atan(txN / asp) / DEG;
-            if (fovN > this.camera.fov) { this.camera.fov += (fovN - this.camera.fov) * gg; this.camera.updateProjectionMatrix(); }
-          }
           const tilt = e > 0 ? this._introTilt(pts, tyc, asp, I.hardV, panel, I.hardPanel) : 0;
           if (need) this.camera.rotateOnWorldAxis(_ioUpY, -need * gg);
           if (tilt) this.camera.rotateX(tilt * gtt);
@@ -2067,6 +2321,9 @@ export class CombatCamera {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.top >= innerHeight) return null;
+    // (finish lane: on a touch screen the plate sits at the TOP left; read as a bottom panel, the feet
+    // were asked to clear its top edge - above the frame - and the hand-over tilted onto bare sand)
+    if (r.top + r.height / 2 < innerHeight / 2) return null;
     return { x: (r.right / innerWidth) * 2 - 1, y: 1 - (r.top / innerHeight) * 2 };
   }
 
@@ -2078,25 +2335,47 @@ export class CombatCamera {
     const txc = tyc * asp;
     // after a tilt t every body's bearing a becomes a - t: the feet need
     // t <= a - floor (dn: the least of these), the crowns t >= a - roof (up)
-    // (dnP: the same with the HUD panel kept clear — wanted, but second to
-    // every body being in the frame at all: on a phone the panel is a far
-    // bigger share of the height, and keeping the near rider over it pushed
-    // the far one off the top in the joust)
-    let dn = Infinity, dnP = Infinity, up = -Infinity;
+    let dn = Infinity, up = -Infinity;
     for (let i = 0; i < pts.length; i += 3) {
       _ioU.set(pts[i], pts[i + 1], pts[i + 2]).applyMatrix4(this.camera.matrixWorldInverse);
       if (-_ioU.z < 0.5) continue;
-      const a = Math.atan(_ioU.y / -_ioU.z), ndcX = (_ioU.x / -_ioU.z) / txc;
-      const d0 = a - Math.atan(-band[0] * tyc);
-      dn = Math.min(dn, d0);
-      dnP = Math.min(dnP, panel && ndcX < panel.x + 0.04 ? Math.min(d0, a - Math.atan((panel.y + pm) * tyc)) : d0);
-      up = Math.max(up, a - Math.atan(band[1] * tyc));
+      const tv = _ioU.y / -_ioU.z, ndcX = (_ioU.x / -_ioU.z) / txc;
+      let lim = -band[0];
+      if (panel && ndcX < panel.x + 0.04) lim = Math.max(lim, panel.y + pm);
+      dn = Math.min(dn, Math.atan(tv) - Math.atan(lim * tyc));
+      up = Math.max(up, Math.atan(tv) - Math.atan(band[1] * tyc));
     }
     this._tiltOver = 0;
     if (!(dn < Infinity)) return 0;
     if (up > dn) { this._tiltOver = up - dn; return (up + dn) / 2; }   // (cannot have both: the middle, and say by how much)
-    if (up > dnP) return up;            // (all in; as clear of the panel as that allows — no wider lens for the panel alone)
-    return dnP < 0 ? dnP : up > 0 ? up : 0;   // the least tilt that does
+    return dn < 0 ? dn : up > 0 ? up : 0;   // the least tilt that does
+  }
+
+  /** FINISH LANE (2026-12-07): THE JOUST'S OPENING. The two riders stand at the ends of a ~60 m tilt: any
+   *  lens holding both from the side was so high that they were specks for the whole card, and its glide
+   *  down to the rider ran through the podium's striped awning (critic). The lens rides behind and above
+   *  the player's own rider, looking down the lists at the other (small, ahead, in the middle), inside the
+   *  podium wall, pitched so his horse's hooves sit just above the card. */
+  _introJoust(pl, ux, uz, yb, ty) {
+    const I = CAM.intro, J = I.joust, b = this.bounds;
+    const pr = pl.actor.root ? pl.actor.root.position : pl.actor.pos;
+    // the far rider: along the lists from him (the sim's other end)
+    const fx = pr.x + ux * J.far, fz = pr.z + uz * J.far;
+    let back = J.back;
+    const rx = -uz, rz = ux;   // his right
+    const inside = (x, z) => !b || Math.sqrt((x * x) / (b.a * b.a) + (z * z) / (b.b * b.b)) <= I.insideMax;
+    for (let i = 0; i < 12 && !inside(pr.x - ux * back + rx * J.side, pr.z - uz * back + rz * J.side); i++) back *= 0.85;
+    // low enough that the far rider is not lost over the top of the frame (the wall shortens `back`)
+    const h = Math.min(J.h, Math.max(2.4, back * Math.tan(J.maxA)));
+    const pos = new THREE.Vector3(pr.x - ux * back + rx * J.side, h, pr.z - uz * back + rz * J.side);
+    const psi = Math.atan2(fx - pos.x, fz - pos.z);
+    // his hooves just above the card: pitch from the near rider's ground distance along the view
+    const along = (pr.x - pos.x) * Math.sin(psi) + (pr.z - pos.z) * Math.cos(psi);
+    const alpha = Math.atan2(h - (pr.y || 0), Math.max(1, along));
+    // (it may look a little UP: with the card at the top of a touch screen the band is low, and the far rider
+    // must stay under the card's bottom edge)
+    const th = clamp(alpha - Math.atan(-(yb + J.footUp) * ty), -12 * DEG, 50 * DEG);
+    return { pos, psi, th };
   }
 
   /** The nearest lens of heading `psi`, pitch `th` (down) that holds every
@@ -2154,6 +2433,8 @@ export class CombatCamera {
     const I = CAM.intro, b = this.bounds;
     if (!b) return true;
     if (p.y < 2.2) return false;
+    // (finish lane: over the sand, inside the podium wall)
+    if (Math.sqrt((p.x * p.x) / (b.a * b.a) + (p.z * p.z) / (b.b * b.b)) > I.insideMax) return false;
     if (p.y < this._introGuardY(p.x, p.z)) return false;
     if (!pts) return true;
     for (let i = 0; i < pts.length; i += 6) {             // (feet of each body: the lowest, most hidden point)
@@ -2165,6 +2446,34 @@ export class CombatCamera {
     }
     return true;
   }
+}
+
+/**
+ * 0..1 of a blow's wind-up at the sim's elapsed time `e` (f.phaseT), for the
+ * ground fan. `sw` = { W: the wind-up's total (the swing event's windupT, or
+ * the swing_hold's new total), hold: { at, extra } | null }. A delayed blow's
+ * fill stops at `at` for `extra` and is full exactly at W (the impact).
+ */
+export function windupProgress(sw, e) {
+  const W = Math.max(0.05, sw.W || 0.4);
+  const h = sw.hold;
+  if (!h || !(h.extra > 0)) return Math.min(1, Math.max(0, e / W));
+  const W0 = Math.max(0.05, W - h.extra);
+  const u = e < h.at ? e : e < h.at + h.extra ? h.at : e - h.extra;
+  return Math.min(1, Math.max(0, u / W0));
+}
+
+/**
+ * Can this blow be parried? The sim names it (`unparryable`, ship pass); a sim
+ * without the flag follows the same rule it already plays by (round 4): a kick
+ * opens a guard rather than meeting a parry, and the giant's sweeps beat any
+ * guard. A beast's lunge is not a man's blow: no claim either way.
+ */
+export function isUnparryable(e, f) {
+  if (e && e.unparryable !== undefined) return !!e.unparryable;
+  if (!e || !e.move) return false;
+  if (e.move === "kick") return true;
+  return !!(f && f.armaturaId === "minotaur");
 }
 const _ioF = new THREE.Vector3(), _ioR = new THREE.Vector3(), _ioU = new THREE.Vector3(), _ioZ = new THREE.Vector3();
 const _ioP = new THREE.Vector3(), _ioUpY = new THREE.Vector3(0, 1, 0);

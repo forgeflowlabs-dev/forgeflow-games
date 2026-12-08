@@ -74,10 +74,35 @@ const dPlain = totalDamage(null), dStrong = totalDamage(mStr);
 console.log(`  damage over 10s: plain ${dPlain}  |  strength 20 ${dStrong}`);
 ok(dStrong > dPlain * 1.2, `strength materially raises damage dealt (${dPlain} -> ${dStrong})`);
 
-// skill lets a fighter swing more often in the same window
-const dSkill = totalDamage(mSki);
-console.log(`  damage over 10s: plain ${dPlain}  |  skill 20 ${dSkill}`);
-ok(dSkill > dPlain, "skill's shorter windup yields more swings landed");
+// Skill brings every blow in sooner.
+//
+// This used to read "skill's shorter windup yields more swings landed" over a
+// 10 s window (dSkill > dPlain). Since W04 the number of blows a man can throw
+// in 10 s is set by his stamina (14/s, a 1.0 s delay after each spend, the
+// chain's full recovery), not by his wind-up, by design: both fighters land
+// the same nine blows and the old comparison is an equality. What Skill still
+// buys is TIME on every one of them, so that is what is asserted, and more
+// strictly than before: each of the first nine blows lands sooner, and the
+// lead has grown past half a second by the ninth.
+function hitTimes(mods) {
+  const c = new Combat({ seed: 11 });
+  const atk = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0, hp: 300, mods }));
+  c.add(new Fighter({ team: 1, weapon: "gladius", shield: "none", x: 0, z: 1.0, facing: Math.PI, hp: 100000 }));
+  const ts = [];
+  c.onEvent = (e) => { if (e.type === "hit") ts.push(e.t); };
+  for (let i = 0; i < 600; i++) {
+    c.command(atk, { attack: atk.canAttack(), attackDir: "high", face: 0 });
+    c.update(DT);
+  }
+  return ts;
+}
+const tPlain = hitTimes(null), tSkill = hitTimes(mSki);
+console.log(`  blows landed in 10 s: plain ${tPlain.length}  |  skill 20 ${tSkill.length}`);
+console.log(`  time of blow 1 / 5 / 9: plain ${[0, 4, 8].map((i) => (tPlain[i] ?? NaN).toFixed(2)).join(" / ")} s  |  skill 20 ${[0, 4, 8].map((i) => (tSkill[i] ?? NaN).toFixed(2)).join(" / ")} s`);
+ok(tPlain.length >= 9 && tSkill.length >= 9 && tSkill.slice(0, 9).every((t, i) => t < tPlain[i]),
+   "skill's shorter windup lands each of the first nine blows sooner");
+ok(tSkill.length >= 9 && tPlain.length >= 9 && tPlain[8] - tSkill[8] > 0.5,
+   `and the skilled fighter is more than 0.5 s ahead by the ninth (${(tPlain[8] - tSkill[8]).toFixed(2)} s)`);
 
 // --- 4. training ------------------------------------------------------------
 console.log("\n-- training --");

@@ -606,8 +606,11 @@ const CSS = String.raw`
   .cl-rule{margin:calc(var(--u)*.3) 0 calc(var(--u)*.5)}
   .cl-rule .cl-ico{font-size:calc(var(--u)*2)}
   .cl-dest{gap:5px}
-  .cl-dest > .cl-btn{min-height:max(48px,calc(var(--u)*4.6));gap:2px;padding-top:4px;padding-bottom:4px}
-  .cl-dest > .cl-btn > .cl-ico{font-size:calc(var(--u)*1.8)}
+  /* (finish-3) icon BESIDE the word: stacked, the six ludus choices were 81 px tall and the second row
+     (Training, Settings, Abandon) sat below the fold of a 390-px phone (critic 2) */
+  .cl-dest > .cl-btn{min-height:48px;gap:6px;padding-top:4px;padding-bottom:4px;flex-direction:row}
+  .cl-dest > .cl-btn > .cl-ico{font-size:calc(var(--u)*1.6);flex:none}
+  .cl-dest > .cl-btn > .cl-btxt{align-items:flex-start;text-align:left;flex:0 1 auto;min-width:0}
   .cl-stats .cl-tile--purse{grid-column:span 2}
   .cl-stats .cl-tile:nth-child(4),.cl-stats .cl-tile:nth-child(5){grid-column:span 2}
   .cl-title-plate{padding-top:4px}
@@ -718,6 +721,7 @@ function onKey(e) {
   if (dir) {
     const el = document.activeElement;
     if (el && el.type === "range" && dir[0]) return;     // native slider step
+    if (el && el.tagName === "INPUT" && el.type === "text" && dir[0]) return;   // (finish lane) the caret in the name field
     e.preventDefault(); e.stopPropagation();
     move(n, dir[0], dir[1]);
   } else if (k === "Enter" || k === "NumpadEnter") {

@@ -14,6 +14,8 @@
 import * as THREE from "three";
 
 const MAX = 420;
+const TRAIL_N = 9;        // blade samples per trail (~150 ms at 60 fps)
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
 // --- ground telegraph fan ---------------------------------------------------
 // One geometry for every fan: a strip of SEG angular cells whose vertices hold
@@ -21,6 +23,9 @@ const MAX = 420;
 // the sector for THIS swing from uReach / uInner / uArc, so a fan of any weapon
 // costs no geometry build and no buffer upload.
 const TELE_SEG = 26;
+// The unparryable blow's fan (kicks, the giant's sweeps): a cold violet that
+// neither the hostile red nor the player's gold, nor the sand, is mistaken for.
+const TELE_UNPARRYABLE = 0x9a6cff;
 function makeTeleGeometry() {
   const pos = [];
   for (let i = 0; i < TELE_SEG; i++) {
@@ -47,14 +52,17 @@ const TELE_VERT = /* glsl */ `
     gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
   }`;
 const TELE_FRAG = /* glsl */ `
-  varying vec2 vUv; uniform float uProgress, uFlash, uOpacity; uniform vec3 uColor;
+  varying vec2 vUv; uniform float uProgress, uFlash, uOpacity, uFront; uniform vec3 uColor;
   void main(){
     // border: outer rim + angular edges, always on
     float border = smoothstep(0.955, 0.985, vUv.y)
                  + smoothstep(0.045, 0.015, vUv.x) + smoothstep(0.955, 0.985, vUv.x);
     // fill sweeps outward with the windup, dimmer than the border
     float fill = step(vUv.y, uProgress) * 0.28;
-    float a = clamp(border * 0.85 + fill, 0.0, 1.0) + uFlash * 0.5;
+    // (new cast) the fill's leading edge is a bright band: "almost full" is
+    // that band meeting the rim, readable at a glance
+    float front = uFront * step(vUv.y, uProgress) * smoothstep(uProgress - 0.09, uProgress, vUv.y) * step(0.02, uProgress) * 0.75;
+    float a = clamp(border * 0.85 + fill + front, 0.0, 1.0) + uFlash * 0.5;
     gl_FragColor = vec4(uColor * (1.0 + uFlash), a * uOpacity);
   }`;
 function makeTeleMaterial() {
@@ -68,6 +76,7 @@ function makeTeleMaterial() {
       uFlash: { value: 0 },                 // active-frame pop
       uColor: { value: new THREE.Color(0xd8402a) },
       uOpacity: { value: 1 },
+      uFront: { value: 0 },                 // 1: the fill's leading edge is drawn bright
     },
     vertexShader: TELE_VERT,
     fragmentShader: TELE_FRAG,
@@ -125,6 +134,43 @@ export class VFX {
     this.mesh.count = 0;
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 3), 3);
     scene.add(this.mesh);
+
+    // DUST HAS ITS OWN SOFT MESH. The pool above fades a particle by DARKENING
+    // its colour (blood going dark reads right); a sand puff faded that way
+    // turned into opaque white, grey and finally BLACK discs hanging over the
+    // sunlit sand after every step (critic frames, 2026-12-01). Dust fades by
+    // transparency instead: a very soft disc (no opaque core) whose per-instance
+    // alpha rises, then thins out as it spreads. One more draw call, same pool.
+    {
+      const dg = new THREE.PlaneGeometry(1, 1);
+      const da = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4);
+      da.setUsage(THREE.DynamicDrawUsage);
+      dg.setAttribute("iCol", da);
+      const dm = new THREE.ShaderMaterial({
+        name: "vfx_dust", transparent: true, depthWrite: false, side: THREE.DoubleSide,
+        vertexShader: /* glsl */ `
+          attribute vec4 iCol; varying vec2 vUv; varying vec4 vCol;
+          void main() { vUv = uv; vCol = iCol; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0); }`,
+        fragmentShader: /* glsl */ `
+          varying vec2 vUv; varying vec4 vCol;
+          void main() {
+            float r = length(vUv - 0.5) * 2.0;
+            float a = vCol.a * pow(clamp(1.0 - r, 0.0, 1.0), 1.6);
+            if (a < 0.004) discard;
+            gl_FragColor = vec4(vCol.rgb, a);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+      });
+      this.dustMesh = new THREE.InstancedMesh(dg, dm, MAX);
+      this.dustMesh.name = "vfx_dust";
+      this.dustMesh.frustumCulled = false;
+      this.dustMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      this.dustMesh.count = 0;
+      this.dustMesh.renderOrder = 2;
+      this._dustCol = da;
+      scene.add(this.dustMesh);
+    }
 
     // Pooled particle state. Never allocated during play.
     this.p = Array.from({ length: MAX }, () => ({
@@ -184,7 +230,7 @@ export class VFX {
         size: 0.03 + Math.random() * 0.04,
         grav: -9, drag: 1.2,
         r: 0.42, g: 0.34, b: 0.21,
-        kind: "dust", stain: 0,
+        kind: "fibre", stain: 0,
       });
     }
   }
@@ -210,23 +256,183 @@ export class VFX {
     }
   }
 
+  /**
+   * BLOOD AWAY FROM THE BLADE (PD-07 "Wounding hit"): droplets in a 35 deg
+   * cone along (dx, dz) — the way the cut was travelling — from the hit
+   * zone, plus one mist puff. 10 droplets for a light blow, 22 for a heavy.
+   */
+  bloodDir(origin, dx, dz, strength = 1) {
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    const n = Math.round(10 + clamp01(strength - 0.6) * 18);
+    for (let i = 0; i < n; i++) {
+      const p = this._take();
+      if (!p) return;
+      const a = (Math.random() - 0.5) * 0.61 * 2, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = dx * ca - dz * sa, ez = dx * sa + dz * ca;
+      const sp = 2.5 + Math.random() * 3.5 * Math.min(1.4, strength);
+      Object.assign(p, {
+        alive: true, x: origin.x, y: origin.y, z: origin.z,
+        vx: ex * sp, vy: 0.6 + Math.random() * 1.8, vz: ez * sp,
+        life: 0, maxLife: 0.5 + Math.random() * 0.4,
+        size: 0.02 + Math.random() * 0.03, grav: -14, drag: 0.5,
+        r: 0.36 + Math.random() * 0.12, g: 0.02, b: 0.02,
+        kind: "blood", stain: 0.25 + Math.random() * 0.3,
+      });
+    }
+    // (no mist puff: this pool fades a particle by darkening it, so a soft red
+    // cloud became a dark disc hanging at the wound — seen in the rig frames)
+  }
+
+  /** Steel sparks leaving in a cone around (dx, dz) (PD-07 "Block clang"). */
+  sparksDir(origin, dx, dz, count = 14, speed = 1) {
+    const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
+    for (let i = 0; i < count; i++) {
+      const p = this._take();
+      if (!p) return;
+      const a = (Math.random() - 0.5) * 1.22, ca = Math.cos(a), sa = Math.sin(a);
+      const ex = dx * ca - dz * sa, ez = dx * sa + dz * ca;
+      const sp = (5 + Math.random() * 6) * speed;
+      const up = (Math.random() - 0.25) * 0.9;
+      Object.assign(p, {
+        alive: true, x: origin.x, y: origin.y, z: origin.z,
+        vx: ex * sp, vy: up * sp, vz: ez * sp,
+        life: 0, maxLife: 0.18 + Math.random() * 0.17,
+        size: 0.014 + Math.random() * 0.02, grav: -18, drag: 2.2,
+        r: 1.0, g: 0.75 + Math.random() * 0.2, b: 0.35,
+        kind: "spark", stain: 0,
+      });
+    }
+  }
+
+  /**
+   * One-shot additive flash card at a contact point (PD-07 pool C): a white
+   * hot core for 2-4 frames that opens into a ring and fades. `size` m.
+   * Six cards, built here and compiled at boot (warmupMeshes).
+   */
+  flash(origin, size = 0.3, life = 0.12, tint = 0xfff2d0) {
+    this._ensureFlash();
+    let c = this._flash.find((x) => x.t >= x.life);
+    if (!c) c = this._flash.reduce((a, b) => (a.t > b.t ? a : b));
+    c.t = 0; c.life = life; c.size = size;
+    c.sp.position.set(origin.x, origin.y, origin.z);
+    c.sp.material.color.setHex(tint);
+    c.sp.visible = true;
+  }
+  _ensureFlash() {
+    if (this._flash) return;
+    const S = 64, cv = document.createElement("canvas");
+    cv.width = cv.height = S;
+    const cx = cv.getContext("2d");
+    const g = cx.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
+    g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.18, "rgba(255,250,235,0.95)");
+    g.addColorStop(0.45, "rgba(255,220,150,0.35)"); g.addColorStop(1, "rgba(255,200,120,0)");
+    cx.fillStyle = g; cx.fillRect(0, 0, S, S);
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+    this._flashMat = new THREE.SpriteMaterial({ map: tex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, name: "vfx_flash" });
+    this._flash = [];
+    for (let i = 0; i < 6; i++) {
+      const sp = new THREE.Sprite(this._flashMat.clone());
+      sp.name = "vfx_flash"; sp.frustumCulled = false; sp.visible = false; sp.renderOrder = 6;
+      this.scene.add(sp);
+      this._flash.push({ sp, t: 9, life: 0.1, size: 0.3 });
+    }
+  }
+  _updateFlash(dt) {
+    if (!this._flash) return;
+    for (const c of this._flash) {
+      if (c.t >= c.life) { if (c.sp.visible) c.sp.visible = false; continue; }
+      c.t += dt;
+      const k = Math.min(1, c.t / c.life);
+      const s = c.size * (0.6 + 1.4 * k);
+      c.sp.scale.set(s, s, s);
+      c.sp.material.opacity = (1 - k) * (1 - k) * 1.6;
+    }
+  }
+
+  /**
+   * BLADE TRAILS (PD-07 "Weapon trail"): a pale ribbon between the last
+   * samples of a blade's tip and base, shown from late wind-up through the
+   * strike. One pre-built strip per armed fighter (pool of 8), one shared
+   * additive material. `trail(id, base, tip, w)` each frame while it should
+   * show (w = 0..1 strength), nothing when it should not: it fades by itself.
+   */
+  trail(id, base, tip, w = 1, heavy = false) {
+    this._ensureTrails();
+    let tr = this._trailBy.get(id);
+    if (!tr) {
+      tr = this._trails.find((x) => !x.owner || (x.idle > 0.6));
+      if (!tr) return;
+      if (tr.owner) this._trailBy.delete(tr.owner);
+      tr.owner = id; tr.n = 0; this._trailBy.set(id, tr);
+    }
+    tr.idle = 0; tr.w = w; tr.heavy = heavy;
+    // shift the ring of samples
+    const N = TRAIL_N;
+    for (let i = N - 1; i > 0; i--) { tr.b[i].copy(tr.b[i - 1]); tr.t[i].copy(tr.t[i - 1]); }
+    tr.b[0].copy(base); tr.t[0].copy(tip);
+    tr.n = Math.min(N, tr.n + 1);
+  }
+  _ensureTrails() {
+    if (this._trails) return;
+    this._trailMat = new THREE.MeshBasicMaterial({ color: 0xfff2d8, transparent: true, depthWrite: false, side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending, vertexColors: true, name: "vfx_trail" });
+    this._trails = []; this._trailBy = new Map();
+    for (let k = 0; k < 8; k++) {
+      const g = new THREE.BufferGeometry();
+      const pos = new Float32Array(TRAIL_N * 2 * 3), col = new Float32Array(TRAIL_N * 2 * 3), idx = [];
+      for (let i = 0; i < TRAIL_N - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      g.setIndex(idx);
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+      const m = new THREE.Mesh(g, this._trailMat);
+      m.frustumCulled = false; m.visible = false; m.renderOrder = 5; m.name = "vfx_trail";
+      this.scene.add(m);
+      const mk = () => Array.from({ length: TRAIL_N }, () => new THREE.Vector3());
+      this._trails.push({ m, g, b: mk(), t: mk(), n: 0, owner: null, idle: 9, w: 0, fade: 0, heavy: false });
+    }
+  }
+  _updateTrails(dt) {
+    if (!this._trails) return;
+    for (const tr of this._trails) {
+      const fed = tr.idle === 0;           // trail() ran this frame
+      tr.idle += dt;
+      tr.fade = fed ? Math.min(1, tr.fade + dt * 14) : Math.max(0, tr.fade - dt * 7);
+      if (tr.fade <= 0.01 || tr.n < 2) { if (tr.m.visible) tr.m.visible = false; if (tr.idle > 0.3) tr.n = 0; continue; }
+      const P = tr.g.attributes.position.array, C = tr.g.attributes.color.array;
+      const n = tr.n, op = (tr.heavy ? 0.5 : 0.35) * tr.fade * tr.w;
+      for (let i = 0; i < TRAIL_N; i++) {
+        const j = Math.min(i, n - 1);
+        const b = tr.b[j], t = tr.t[j];
+        // the ribbon hugs the outer two-thirds of the blade
+        const bx = b.x + (t.x - b.x) * 0.3, by = b.y + (t.y - b.y) * 0.3, bz = b.z + (t.z - b.z) * 0.3;
+        P.set([bx, by, bz, t.x, t.y, t.z], i * 6);
+        const a = op * Math.pow(1 - i / (TRAIL_N - 1), 1.6);
+        C.set([a * 0.5, a * 0.48, a * 0.44, a, a * 0.96, a * 0.86], i * 6);
+      }
+      tr.g.attributes.position.needsUpdate = true; tr.g.attributes.color.needsUpdate = true;
+      if (!tr.m.visible) tr.m.visible = true;
+    }
+  }
+
   /** Kicked sand — a dodge, a landing, a lift breaking the surface. */
   dust(origin, strength = 1) {
-    const n = Math.round(6 + strength * 12);
+    // a low cloud of sand round the feet: a few soft puffs that roll out and
+    // thin away (see the dust mesh in the constructor), never confetti
+    const n = Math.round(5 + strength * 6);
+    const y0 = Math.min(origin.y, 0.25);
     for (let i = 0; i < n; i++) {
       const p = this._take();
       if (!p) return;
       const a = Math.random() * Math.PI * 2;
-      const out = 0.6 + Math.random() * 2.0 * strength;
+      const out = 0.35 + Math.random() * 1.1 * strength;
+      const k = 0.9 + Math.random() * 0.2;
       Object.assign(p, {
-        alive: true, x: origin.x, y: origin.y + 0.08, z: origin.z,
-        vx: Math.cos(a) * out, vy: 0.7 + Math.random() * 1.4, vz: Math.sin(a) * out,
-        life: 0, maxLife: 0.9 + Math.random() * 0.8,
-        // Kicked sand, not a smoke bomb — these were 4x this size and read as
-        // pale slabs hanging in the air.
-        size: 0.07 + Math.random() * 0.11 * strength,
-        grav: -1.6, drag: 2.4,
-        r: 0.62, g: 0.54, b: 0.40,
+        alive: true, x: origin.x + Math.cos(a) * 0.12, y: y0 + 0.06 + Math.random() * 0.08, z: origin.z + Math.sin(a) * 0.12,
+        vx: Math.cos(a) * out, vy: 0.25 + Math.random() * 0.55, vz: Math.sin(a) * out,
+        life: 0, maxLife: 0.8 + Math.random() * 0.7,
+        size: 0.22 + Math.random() * 0.22 * Math.min(1.5, strength),
+        grav: -0.6, drag: 2.6,
+        r: 0.60 * k, g: 0.49 * k, b: 0.33 * k, alpha: 0.16 + 0.10 * Math.min(1.5, strength),
         kind: "dust", stain: 0,
       });
     }
@@ -235,8 +441,11 @@ export class VFX {
   update(dt) {
     this._updateTelegraphs(dt);
     this._updateArcs(dt);
-    let n = 0;
+    this._updateFlash(dt);
+    this._updateTrails(dt);
+    let n = 0, nd = 0;
     const col = this.mesh.instanceColor.array;
+    const dcol = this._dustCol.array;
     // Face the camera. One quaternion read, reused for every particle.
     if (this.camera) this.camera.getWorldQuaternion(this._q);
     for (let i = 0; i < MAX; i++) {
@@ -251,8 +460,10 @@ export class VFX {
       p.vy = (p.vy + p.grav * dt) * d;
       p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt;
 
-      // Ground contact. Blood stains and dies; dust settles; sparks wink out.
-      if (p.y <= 0.02) {
+      // Ground contact. Blood stains and dies; dust settles (it hangs just
+      // over the sand and thins out there); sparks wink out.
+      if (p.kind === "dust" && p.y <= 0.05) { p.y = 0.05; p.vy = 0; }
+      else if (p.y <= 0.02) {
         if (p.kind === "blood" && this.sand && p.stain > 0) {
           this.sand.splat(p.x, p.z, 0.06 + p.stain * 0.22, "blood", 0.35 + p.stain * 0.5);
         }
@@ -261,11 +472,22 @@ export class VFX {
       }
 
       const t = p.life / p.maxLife;
-      // Dust puffs out a little; everything else shrinks as it dies.
-      const scale = p.kind === "dust" ? p.size * (1 + t * 0.9) : p.size * (1 - t * 0.55);
+      this._v.set(p.x, p.y, p.z);
+      if (p.kind === "dust") {
+        // a soft cloud: it swells as it spreads and thins out (alpha), never darkens
+        const scale = p.size * (1 + t * 1.6);
+        this._s.set(scale, scale, scale);
+        this._m.compose(this._v, this._q, this._s);
+        this.dustMesh.setMatrixAt(nd, this._m);
+        const a = (p.alpha || 0.3) * Math.min(1, t / 0.08) * (1 - t) * (1 - t);
+        dcol[nd * 4] = p.r; dcol[nd * 4 + 1] = p.g; dcol[nd * 4 + 2] = p.b; dcol[nd * 4 + 3] = a;
+        nd++;
+        continue;
+      }
+      // everything else shrinks as it dies
+      const scale = p.size * (1 - t * 0.55);
       const fade = p.kind === "spark" ? (1 - t) * (1 - t) : 1 - t;
 
-      this._v.set(p.x, p.y, p.z);
       this._s.set(scale, scale, scale);
       this._m.compose(this._v, this._q, this._s);
       this.mesh.setMatrixAt(n, this._m);
@@ -274,11 +496,16 @@ export class VFX {
       col[n * 3 + 2] = p.b * fade;
       n++;
     }
-    this.live = n;
+    this.live = n + nd;
     this.mesh.count = n;
     if (n > 0) {
       this.mesh.instanceMatrix.needsUpdate = true;
       this.mesh.instanceColor.needsUpdate = true;
+    }
+    this.dustMesh.count = nd;
+    if (nd > 0) {
+      this.dustMesh.instanceMatrix.needsUpdate = true;
+      this._dustCol.needsUpdate = true;
     }
   }
 
@@ -306,7 +533,7 @@ export class VFX {
    * Keyed by fighter id; the caller (bout.js) re-anchors it every frame so a
    * lunging attacker carries his zone with him, and kills it on interrupt.
    */
-  telegraph(id, { x, z, facing, reach, arc, windupT = 0.45, activeT = 0.12, mine = false }) {
+  telegraph(id, { x, z, facing, reach, arc, windupT = 0.45, activeT = 0.12, mine = false, unparryable = false, opacity = 1, front = false }) {
     this._tele = this._tele || new Map();
     // HARD removal, not a soft fade — see dropTelegraph. The map entry is
     // about to be replaced, so anything still holding this id is unreachable
@@ -322,12 +549,34 @@ export class VFX {
     u.uArc.value = arc;
     u.uProgress.value = 0;
     u.uFlash.value = 0;
-    u.uOpacity.value = 1;
-    u.uColor.value.setHex(mine ? 0xd8a63a : 0xd8402a);
+    u.uOpacity.value = opacity;
+    u.uFront.value = front ? 1 : 0;
+    // A blow that CANNOT be parried (every kick, the giant's sweeps: the sim's
+    // `unparryable`) has a colour of its own — the guard-tap read the red fan
+    // teaches does not apply to it: attack him or step.
+    u.uColor.value.setHex(unparryable ? TELE_UNPARRYABLE : mine ? 0xd8a63a : 0xd8402a);
     m.position.set(x, 0.03, z);
     m.rotation.y = facing;
     this.scene.add(m);
-    this._tele.set(id, { m, t: 0, windupT: Math.max(0.05, windupT), activeT, state: "windup" });
+    this._tele.set(id, { m, t: 0, windupT: Math.max(0.05, windupT), activeT, state: "windup", op: opacity, simP: null, unparryable: !!unparryable });
+  }
+
+  /**
+   * The fan's fill FROM THE SIM (0..1 of the wind-up), set each frame by the
+   * bout view from the fighter's own clock. A delayed blow (swing_hold) stops
+   * the fill where the blade stops, and the fill is full on the impact tick
+   * whatever the per-blow tempo; hit-stop freezes it with the sim. Without a
+   * sync the fan runs on the view's clock as before.
+   */
+  teleSync(id, p) {
+    const t = this._tele && this._tele.get(id);
+    if (t && t.state === "windup") t.simP = clamp01(p);
+  }
+
+  /** The live fan of `id`, for the rig: { state, progress, unparryable } or null. */
+  teleState(id) {
+    const t = this._tele && this._tele.get(id);
+    return t ? { state: t.state, progress: +t.m.material.uniforms.uProgress.value.toFixed(4), unparryable: t.unparryable, color: t.m.material.uniforms.uColor.value.getHex() } : null;
   }
 
   /**
@@ -368,7 +617,12 @@ export class VFX {
     const arc = this._arcPool.pop() || this._makeArcMesh();
     if (!arc.geometry.attributes.position) arc.geometry.setAttribute("position", new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
     this._arcPool.push(arc);
-    return [m, arc];
+    // the flash cards and the blade trails (already in the scene, hidden):
+    // a visible stand-in of each material for the compile
+    this._ensureFlash(); this._ensureTrails();
+    const fw = new THREE.Sprite(this._flash[0].sp.material); fw.scale.set(0.001, 0.001, 0.001);
+    const tw = new THREE.Mesh(this._trails[0].g, this._trailMat); tw.frustumCulled = false;
+    return [m, arc, fw, tw];
   }
 
   /** Take a telegraph off the sand and back into the pool. Never disposed. */
@@ -392,7 +646,10 @@ export class VFX {
   /** The swing died early (interrupt, cancel, clash) — fade fast, no flash. */
   killTelegraph(id) {
     const t = this._tele && this._tele.get(id);
-    if (t) { t.state = "fade"; t.t = 0; }
+    // (bout.js calls this EVERY frame a man is idle or staggered: a fade that
+    // is already running must not be restarted, or it never ends — a dead fan
+    // stayed on the sand at ~80 % until his next blow)
+    if (t && t.state !== "fade") { t.state = "fade"; t.t = 0; }
   }
 
   /**
@@ -420,8 +677,14 @@ export class VFX {
       t.t += dt;
       const u = t.m.material.uniforms;
       if (t.state === "windup") {
-        u.uProgress.value = Math.min(1, t.t / t.windupT);
-        if (t.t >= t.windupT) { t.state = "flash"; t.t = 0; }
+        if (t.simP != null) {
+          // the sim's clock (teleSync): the flash comes from resolveTelegraph
+          // when the sim's ACTIVE phase begins, never from the view's timer
+          u.uProgress.value = t.simP;
+        } else {
+          u.uProgress.value = Math.min(1, t.t / t.windupT);
+          if (t.t >= t.windupT) { t.state = "flash"; t.t = 0; }
+        }
       } else if (t.state === "flash") {
         u.uProgress.value = 1;
         u.uFlash.value = Math.max(0, 1 - t.t / Math.max(0.05, t.activeT));
@@ -431,7 +694,7 @@ export class VFX {
         // 0.15 -> 0.08 (2026-07-28): with both fighters telegraphing and
         // clash-interrupted swings re-triggering, the slower fade stacked
         // three or four dying fans on the sand at once (player screenshot).
-        u.uOpacity.value = Math.max(0, 1 - t.t / 0.08);
+        u.uOpacity.value = Math.max(0, 1 - t.t / 0.08) * (t.op ?? 1);
         if (t.t >= 0.08) {
           this._releaseTele(t);
           this._tele.delete(id);
@@ -507,6 +770,9 @@ export class VFX {
   }
 
   dispose() {
+    this.dustMesh.geometry.dispose();
+    this.dustMesh.material.dispose();
+    this.scene.remove(this.dustMesh);
     this.mesh.geometry.dispose();
     this.mesh.material.dispose();
     this.scene.remove(this.mesh);

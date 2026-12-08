@@ -178,7 +178,7 @@ export const ORIGINS = {
   syrian:    { id: "syrian",    name: "Syrian",    region: "Syria",             skin: 0xc79a68, hair: 0x241a12, crowd: 0.0,  names: ["Antiochus", "Zabdas", "Odaenathus", "Malichus"] },
   greek:     { id: "greek",     name: "Greek",     region: "Achaea",            skin: 0xd6ac82, hair: 0x2b1e14, crowd: 0.05, names: ["Kallistratos", "Nikanor", "Theron", "Demetrios"] },
   egyptian:  { id: "egyptian",  name: "Egyptian",  region: "Aegyptus",          skin: 0xa9723f, hair: 0x181110, crowd: 0.0,  names: ["Petosiris", "Harmais", "Amenhotep", "Psenamun"] },
-  roman:     { id: "roman",     name: "Roman",     region: "Italia",            skin: 0xdfb68f, hair: 0x33241a, crowd: 0.15, names: ["Flamma", "Priscus", "Verus", "Tetraites", "Columbus", "Hermes"] },
+  roman:     { id: "roman",     name: "Roman",     region: "Italia",            skin: 0xdfb68f, hair: 0x33241a, crowd: 0.15, names: ["Urbicus", "Crescens", "Triumphus", "Pugnax", "Columbus", "Hermes"] },   // (finish lane: Flamma, Priscus, Verus and Tetraites are champions of the card - a nobody of the same name confused the mercy line)
 };
 
 // ---------------------------------------------------------------------------
@@ -193,7 +193,7 @@ export const ORIGINS = {
 export const CHAMPIONS = [
   {
     id: "tetraites", name: "Tetraites", armatura: "murmillo", origin: "gaul",
-    rank: "veteranus", skill: "veteranus", hpMult: 1.15,
+    rank: "veteranus", skill: "gregarius", hpMult: 1.0,   // ship pass (C): skill veteranus -> gregarius, hp 1.15 -> 1.0 — the gregarius champion (g5) was a wall for the beginner (0 of 200)
     title: "The Painted Name",
     blurb: "His victories were painted on cups sold as far as Britain and Gaul. He fights like a man who knows he is already famous.",
     attested: "Named on glass vessels found across the western provinces.",
@@ -201,7 +201,7 @@ export const CHAMPIONS = [
   },
   {
     id: "spiculus", name: "Spiculus", armatura: "thraex", origin: "thracian",
-    rank: "primus", skill: "primus", hpMult: 1.2,
+    rank: "primus", skill: "primus", hpMult: 1.2 /* ship pass (C): 1.4 -> 1.2 (the beginner 0 of 200). round 4 (S10): was 1.2; the skilled player won 100% of v5 */,
     title: "Nero's Favourite",
     blurb: "Nero gave him palaces and estates. He fights with the ease of a man with nothing left to prove.",
     attested: "Suetonius records Nero's lavish gifts to him.",
@@ -209,7 +209,7 @@ export const CHAMPIONS = [
   },
   {
     id: "verus", name: "Verus", armatura: "secutor", origin: "roman",
-    rank: "primus", skill: "primus", hpMult: 1.2,
+    rank: "primus", skill: "primus", hpMult: 0.9 /* finish lane (2026-12-07): 1.05 -> 0.9, the skilled player won 4 of 30 on 'normal' (13%; bar 20%), 8 of 30 at 0.9. round 4: 1.2 -> 1.05 (S10 tuning; NOT the cure of the 0-5% — that was the duelist's reach margin, round4_log L2/L3) */,
     title: "Of the Inaugural Games",
     blurb: "Half of the most famous bout ever fought. He does not tire and he does not yield.",
     attested: "Martial, De Spectaculis 29 — the draw with Priscus at Titus's games.",
@@ -218,7 +218,7 @@ export const CHAMPIONS = [
   },
   {
     id: "priscus", name: "Priscus", armatura: "murmillo", origin: "gaul",
-    rank: "champion", skill: "champion", hpMult: 1.25,
+    rank: "champion", skill: "champion", hpMult: 0.85 /* finish lane (2026-12-07): 1.0 -> 0.85, the skilled player won 5 of 30 on 'normal' (17%), 12 of 30 at 0.85. ship pass (B/S7): 2.0 -> 1.4 -> 1.0 (1-3 of 30 at 1.4): with the riposte and heavy at the spec's own damage, at 2.0 the skilled player won 0 of 40 and every bout ran to 140-180 s. round 4 fourth pass (S10 tuning): was 1.25; the skilled player won 87-88% of c4 at 1.25, 67% at 1.7 */,
     title: "Of the Inaugural Games",
     blurb: "The other half. Titus freed them both rather than choose between them.",
     attested: "Martial, De Spectaculis 29.",
@@ -227,7 +227,7 @@ export const CHAMPIONS = [
   },
   {
     id: "flamma", name: "Flamma", armatura: "secutor", origin: "syrian",
-    rank: "champion", skill: "champion", hpMult: 1.35,
+    rank: "champion", skill: "champion", hpMult: 0.9 /* ship pass (B/S7): 1.25 -> 1.05 -> 0.9 (skilled player 7-18 of 40, fights 150-166 s; then 2-9 of 30). round 4: 1.35 -> 1.1 (S10 tuning, NOT the cure of the 0-5%: that was the duelist's reach margin, round4_log L2/L3); fourth pass 1.1 -> 1.25: the skilled player won 66-67% of l2 at 1.1, 27% at 1.4 */,
     title: "Who Refused the Rudis",
     blurb: "Thirty-four fights. Twenty-one wins, nine draws, four defeats survived. Offered freedom four times and refused it every time.",
     attested: "Funerary inscription at Lilybaeum, Sicily — the best-documented gladiator career we have.",
@@ -235,7 +235,7 @@ export const CHAMPIONS = [
   },
   {
     id: "commodus", name: "Commodus", armatura: "secutor", origin: "roman",
-    rank: "legend", skill: "legend", hpMult: 1.5,
+    rank: "legend", skill: "legend", hpMult: 0.6 /* ship pass (B/S7): 1.15 -> 1.0 -> 0.9 -> 0.75 -> 0.6 (skilled player 3-8 of 40, then 1-3 of 30 twice, 4 of 30 at 0.75). round 4: 1.5 -> 1.15 (S10 tuning; NOT the cure of the 0% — that was the duelist's reach margin, round4_log L2/L3) */,
     title: "The Emperor on the Sand",
     blurb: "An emperor who fought in his own arena and was never permitted to lose. The crowd cheers because it must.",
     attested: "Cassius Dio and the Historia Augusta record his arena appearances.",
@@ -347,7 +347,7 @@ export function buildLadder() {
   add({ id: "g3", rank: "gregarius", type: "duo", name: "Gregatim", opponents: [{ armatura: "thraex", skill: "gregarius" }, { armatura: "hoplomachus", skill: "tiro" }], ally: { armatura: "murmillo", skill: "gregarius" }, purse: 160,
         desc: "Two pairs on the sand at once. Your partner is not your friend, only your side." });
   add({ id: "g4", rank: "gregarius", type: "single", name: "The Net", opponents: [{ armatura: "retiarius", skill: "gregarius" }], purse: 150,
-        desc: "Reach, evasion and one throw that ends it. Corner him." });
+        desc: "Reach, evasion and a net he throws when you walk in on him. Step aside as it flies, then corner him." });
   add({ id: "g5", rank: "gregarius", type: "champion", name: "Tetraites", champion: "tetraites", purse: 240,
         desc: "His name is painted on cups sold as far as Britain." });
 
@@ -359,7 +359,7 @@ export function buildLadder() {
         desc: "The equites open the day. Six passes down the tilt; keep the lance couched late." });
 
   // --- Veteranus: pressure ----------------------------------------------
-  add({ id: "v1", rank: "veteranus", type: "single", name: "The Pursuer", opponents: [{ armatura: "secutor", skill: "veteranus" }], purse: 190,
+  add({ id: "v1", rank: "veteranus", type: "single", name: "The Pursuer", opponents: [{ armatura: "secutor", skill: "veteranus", hpMult: 0.8 /* ship pass (C): the beginner took 122 and dealt 45 to 130 hp of lorica */ }], purse: 190,
         desc: "Smooth helm, two eye-holes, no intention of letting you breathe." });
   add({ id: "v2", rank: "veteranus", type: "handicap", name: "Two Against One", opponents: [{ armatura: "thraex", skill: "gregarius" }, { armatura: "dimachaerus", skill: "gregarius" }], purse: 260,
         desc: "A punishment card. Survive it and the crowd will remember." });
@@ -368,7 +368,9 @@ export function buildLadder() {
   // The substitute is now the SCISSOR — the generated body sat shipped and
   // unfielded (AAA audit #8). "A fresh man you were never told about" being
   // the arena's strangest specialist is exactly the card's promise.
-  add({ id: "v4", rank: "veteranus", type: "tertiarius", name: "The Substitute", opponents: [{ armatura: "murmillo", skill: "veteranus" }], tertiarius: { armatura: "scissor", skill: "veteranus" }, purse: 300,
+  // (finish lane, 2026-12-07: two veterans back to back at full weight ran 163 s and the skilled player
+  // won 9 of 30 on 'normal'; both men lighter - murmillo x0.85, the substitute x0.80)
+  add({ id: "v4", rank: "veteranus", type: "tertiarius", name: "The Substitute", opponents: [{ armatura: "murmillo", skill: "veteranus", hpMult: 0.85 }], tertiarius: { armatura: "scissor", skill: "veteranus", hpMult: 0.8 }, purse: 300,
         desc: "Win, and a fresh man you were never told about walks out of the gate — carrying a blade you have never seen." });
   add({ id: "v5", rank: "veteranus", type: "champion", name: "Spiculus", champion: "spiculus", purse: 380,
         desc: "Nero gave him palaces. He fights like a man with nothing to prove." });
@@ -379,9 +381,18 @@ export function buildLadder() {
   // --- Primus Palus: spectacle ------------------------------------------
   add({ id: "p1", rank: "primus", type: "team", name: "Troupe Against Troupe", opponents: [{ armatura: "murmillo", skill: "primus" }, { armatura: "thraex", skill: "veteranus" }, { armatura: "hoplomachus", skill: "veteranus" }], allies: [{ armatura: "secutor", skill: "veteranus" }, { armatura: "dimachaerus", skill: "veteranus" }], purse: 420,
         desc: "The editor did not buy a duel. He bought a battle." });
-  add({ id: "p2", rank: "primus", type: "pons", name: "The Bridge", opponents: [{ armatura: "secutor", skill: "primus" }, { armatura: "secutor", skill: "veteranus" }], purse: 460,
-        desc: "A retiarius on a raised bridge with a pile of stones, and two secutores climbing toward him." });
-  add({ id: "p3", rank: "primus", type: "survival", name: "Sine Missione", waves: 5, purse: 520,
+  add({ id: "p2", rank: "primus", type: "pons", name: "The Bridge",
+        // SHIP PASS (S3c, B): one man at a time climbs the bridge (tokenCap 1), and the two lorica secutores
+        // are lighter (hpMult 0.5; were a primus and a veteranus at full health): two 130-hp armoured men
+        // could not be cut down inside the 180-s clock — the skilled player 0 of 40 at every setting tried
+        tokenCap: 1, opponents: [{ armatura: "secutor", skill: "veteranus", hpMult: 0.5 }, { armatura: "secutor", skill: "gregarius", hpMult: 0.5 }], purse: 460,
+        // (finish lane, 2026-12-07: the old line - a retiarius on a raised bridge with stones - described a
+        // bout that is not built; this is what the card is: two secutores, one at a time)
+        desc: "Two secutores come up the bridge for you, one at a time. Finish the first before the second steps up." });
+  add({ id: "p3", rank: "primus", type: "survival", name: "Sine Missione",
+        // SHIP PASS (S3c, B): three waves of tiro men, one attacking at a time (was five gregarius waves, two
+        // at once: the skilled player reached the third wave and died there, 0 of 40)
+        waves: 3, waveSkill: "tiro", tokenCap: 1, purse: 520,
         desc: "No reprieve. Augustus banned this. The crowd never forgave him." });
   add({ id: "p4", rank: "primus", type: "champion", name: "Verus", champion: "verus", purse: 560,
         desc: "Half of the most famous bout ever fought." });
@@ -393,12 +404,12 @@ export function buildLadder() {
         desc: "A myth staged in sand and blood: a giant in the bull mask, billed as the Minotaur. The crowd knows it is theatre. The blade is not." });
 
   // --- Champion ----------------------------------------------------------
-  add({ id: "c1", rank: "champion", type: "single", name: "Iron Gaul", opponents: [{ armatura: "crupellarius", skill: "champion" }], purse: 600,
+  add({ id: "c1", rank: "champion", type: "single", name: "Iron Gaul", opponents: [{ armatura: "crupellarius", skill: "champion", hpMult: 1.2 /* ship pass (B/S7): 1.35 -> 1.2 (skilled player 18 of 40, 130-145 s). round 4 fourth pass (S10): the skilled player won 90% at 1.0, 70% at 1.25, 30% at 1.5 */ }], purse: 600,
         desc: "Encased head to foot in iron. You cannot hurt him quickly. Make him carry it." });
   add({ id: "c2", rank: "champion", type: "venatio", name: "The Aurochs", beasts: ["bison"], purse: 620,
         desc: "Germania sent something that does not circle and does not stop." });
-  add({ id: "c3", rank: "champion", type: "team", name: "The Great Munus", opponents: [{ armatura: "secutor", skill: "champion" }, { armatura: "murmillo", skill: "primus" }, { armatura: "retiarius", skill: "primus" }, { armatura: "thraex", skill: "primus" }], allies: [{ armatura: "murmillo", skill: "primus" }, { armatura: "hoplomachus", skill: "primus" }], purse: 750,
-        desc: "Four against three. The editor is spending a fortune and expects blood for it." });
+  add({ id: "c3", rank: "champion", type: "team", name: "The Great Munus", opponents: [{ armatura: "secutor", skill: "primus" }, { armatura: "murmillo", skill: "veteranus" }, { armatura: "thraex", skill: "veteranus" }], /* SHIP PASS (S3c, B): three against three (was four, champion secutor + primus: 0-3 of 40) */ allies: [{ armatura: "murmillo", skill: "primus" }, { armatura: "hoplomachus", skill: "primus" }], purse: 750,
+        desc: "Three against three. The editor is spending a fortune and expects blood for it." });
   // --- Catervarii: the free-for-all -------------------------------------
   // Two rival parties AND the player, all mutually hostile. Nobody is anyone's
   // ally: the two AI factions fight each other as readily as they fight you,
@@ -410,8 +421,9 @@ export function buildLadder() {
         purse: 200,
         desc: "Three on the sand and no pairing. Let them find each other first." });
   add({ id: "k2", rank: "veteranus", type: "catervarii", name: "The Scattered School",
-        factions: [[{ armatura: "hoplomachus", skill: "gregarius" }, { armatura: "thraex", skill: "tiro" }],
-                   [{ armatura: "dimachaerus", skill: "gregarius" }, { armatura: "retiarius", skill: "tiro" }]],
+        // (finish lane, 2026-12-07: four men at x0.75 - the skilled player won 4 of 30 on 'normal' at full weight)
+        factions: [[{ armatura: "hoplomachus", skill: "gregarius", hpMult: 0.75 }, { armatura: "thraex", skill: "tiro", hpMult: 0.75 }],
+                   [{ armatura: "dimachaerus", skill: "gregarius", hpMult: 0.75 }, { armatura: "retiarius", skill: "tiro", hpMult: 0.75 }]],
         purse: 420,
         desc: "Two troupes turned loose at once. Five men, three sides, one door out." });
   // 3-vs-3. Not a scatter of four parties — two troupes and a line, which is
@@ -429,7 +441,9 @@ export function buildLadder() {
         desc: "The other half of the draw that Titus refused to break." });
 
   // --- Legend -------------------------------------------------------------
-  add({ id: "l1", rank: "legend", type: "survival", name: "Thirty-Four Fights", waves: 8, purse: 1000,
+  add({ id: "l1", rank: "legend", type: "survival", name: "Thirty-Four Fights",
+        // SHIP PASS (S3c, B): four waves of tiro men, one attacking at a time (was eight gregarius waves: 1 of 40)
+        waves: 4, waveSkill: "tiro", tokenCap: 1, purse: 1000,
         desc: "Flamma's record, compressed into one afternoon." });
   add({ id: "l2", rank: "legend", type: "champion", name: "Flamma", champion: "flamma", purse: 1200,
         desc: "Offered the rudis four times. Refused it four times. He does not understand surrender." });

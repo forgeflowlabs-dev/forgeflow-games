@@ -72,6 +72,8 @@ const S = {
   cut: `<path d="M6 50C14 22 34 8 58 10l-4 7C36 17 22 28 14 52z"/><path d="M52 4l8 6-9 3z"/><path d="M8 58l6-4" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
   thrust: `<path d="M3 29h34v-8l24 11-24 11v-8H3z"/><path d="M6 20h18M10 44h16" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".6"/>`,
   heavy: `<path d="M10 14C26 4 48 8 54 30l6-1-9 17-11-15 6-1C42 17 28 14 16 20z"/><rect x="18" y="50" width="34" height="5" rx="2.5"/><path d="M14 47l-4-5M58 47l4-5M35 46v-5" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>`,
+  // the guard knocked open / broken: the shield split by a crack, the halves apart
+  shield_broken: `<path d="M14 7Q23 4 30 3.6L27 17l6 7-5 9 4 9-3 17.6Q20 61 14 57Z"/><path d="M36 3.6Q43 4 50 7V57Q43 60 37 61l3-15-5-8 5-9-6-8z" transform="rotate(9 50 57) translate(3 0)"/>`,
   kick: `<path d="M22 3h11l2 27 19 8c5 2 7 6 6 10l-1 4H24c-4 0-7-3-6-7l2-8z"/><path d="M18 56h40" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>`,
   thumb_up: `<path fill-rule="evenodd" d="M24 26h18c5 0 8 3 8 7v15c0 6-4 10-10 10H27c-5 0-8-3-8-8V31c0-3 2-5 5-5Zm12 9.5v2.6h12v-2.6Zm0 7.5v2.6h12V43Zm0 7.5v2.4h11v-2.4Z"/><path d="M21 28V11c0-3.5 2.4-6 5.5-6S32 7.5 32 11v15z"/><rect x="8" y="29" width="9" height="27" rx="2.5"/>`,
   thumb_down: `<g transform="rotate(180 32 32)"><path fill-rule="evenodd" d="M24 26h18c5 0 8 3 8 7v15c0 6-4 10-10 10H27c-5 0-8-3-8-8V31c0-3 2-5 5-5Zm12 9.5v2.6h12v-2.6Zm0 7.5v2.6h12V43Zm0 7.5v2.4h11v-2.4Z"/><path d="M21 28V11c0-3.5 2.4-6 5.5-6S32 7.5 32 11v15z"/><rect x="8" y="29" width="9" height="27" rx="2.5"/></g>`,

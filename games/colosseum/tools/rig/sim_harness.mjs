@@ -24,7 +24,7 @@ import { pathToFileURL } from "node:url";
 export const DT = 1 / 60;               // boot.js FIXED_DT
 const DECIDE_EVERY = 3;                  // 50 ms: tools/rig/bot.js's cadence
 const TAP_MS = 70;
-const HARNESS_CAP_S = 260;
+const HARNESS_CAP_S = 400;   // round 4: 260 cut off v4 (two 180-s engagements in one tertiarius bout)
 const REFEREE_S = 150;
 
 export async function loadRoot(root) {
@@ -76,11 +76,22 @@ function makePad(input) {
       if (on && !held.has(code)) { held.add(code); down(code); }
       else if (!on && held.has(code)) { held.delete(code); up(code); }
     },
-    tap(code) { down(code); pending.push({ at: pad.now + TAP_MS, code }); },
+    // tap = keydown now, keyup `ms` later (default 70 ms; round 4: personas pass a
+    // seeded 70-200 ms press so hold-to-heavy is met the way a person's finger meets it)
+    tap(code, ms = TAP_MS) {
+      down(code); pending.push({ at: pad.now + ms, code });
+      pending.sort((a, b) => a.at - b.at);
+    },
     flush(now) { pad.now = now; while (pending.length && pending[0].at <= now) up(pending.shift().code); },
     releaseAll() { for (const c of [...held]) pad.hold(c, false); },
   };
   return pad;
+}
+/** What a quick-step costs this man right now (boot.js stepSim's gate; ship pass S6). */
+function stepPrice(M, p, now) {
+  const D = M.weapons && M.weapons.DUEL;
+  if (!D || D.stepStamina === undefined) return M.FEEL.dodgeStamina ?? 22;
+  return now - (p._lastStepT ?? -99) < D.stepRepeatWindow ? D.stepStaminaRepeat : D.stepStamina;
 }
 const nearest = (p, foes) => foes.reduce((a, b) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? a : b));
 
@@ -108,7 +119,114 @@ class Meter {
     this.firstExhaust = null;
     this.ticks = 0;
     this.landed = 0; this.taken = 0;
+    // --- section 8.2 measurements (duel_rules lane, 2026-12-01; additive) ---
+    this.t0 = C.time;
+    this.firstHit = null;          // s from the start of the fight to the first landed blow
+    this.exchanges = 0;            // clusters of attacks separated by >= 1.2 s without one
+    this._lastSwingT = -1e9;
+    this.leadChanges = 0; this._lead = 0;
+    // per side: "me" = the main man's team, "foe" = everyone hostile to it
+    this.side = { me: { swings: 0, hit: 0, block: 0, parry: 0, evaded: 0, clash: 0, kickOpen: 0 }, foe: { swings: 0, hit: 0, block: 0, parry: 0, evaded: 0, clash: 0, kickOpen: 0 } };
+    this.moves = { me: {}, foe: {} };   // swing events by move id (the player's own: mainMoves)
+    this.mainMoves = {};
+    this.mainVerbs = { parry: 0, dodge: 0, kick: 0, riposte: 0, heavy: 0, thrust: 0, chain2: 0, chain3: 0, feint: 0 };
+    this.dmgMain = 0; this.dmgAllies = 0; this.dmgTaken = 0;
+    // --- round 4 (2026-12-01): raw v clamped bursts, stalls, the net, AI steps ---
+    this.rawTaken = 0; this.rawCum = [];      // damage the main man took BEFORE the 3-s rule rode it
+    this.riddenMain = 0; this.riddenAny = 0;  // 'ridden' events (the clamp fired): on him / anyone
+    this.quietT = 0; this.maxQuiet = 0;       // s with no blow thrown by anyone while two hostile men stand within 4 m
+    this.netThrows = 0; this.netHits = 0;     // net casts in the bout (anyone) and catches
+    this.netThrowsFoe = 0;
+    this._mainSw = null;                      // the main man's blow in flight: {move, th}
+    this.mainTH = 0; this.foeStepTH = 0;      // his thrusts + heavies, and foe quick-steps begun inside their wind-up
+    this.mainTHevaded = 0;
+    this.foeFeints = 0; this.foeParryMiss = 0; this.mainParryMiss = 0; this.foeHolds = 0;
+    this.kickOpenFoe = 0; this.kickWhiffFoe = 0;
     C._probe = (c, before) => this._afterSeparate(c, before);
+  }
+  _teamOf(id) { const f = this.C.fighters.find((x) => x.id === id); return f ? f.team : null; }
+  _sideOf(id) {
+    const main = this.C.fighters.find((x) => x.id === this.mainId);
+    const t = this._teamOf(id);
+    if (!main || t === null) return null;
+    return t === main.team ? "me" : "foe";
+  }
+  _inReach(e) {
+    const me = this.C.fighters.find((x) => x.id === e.id);
+    if (!me) return true;
+    const r = (e.reach || 0) + (e.type === "swing" ? (e.lunge || 0) : 0) + 0.3;
+    for (const o of this.C.fighters) if (o.alive && o.team !== me.team && Math.hypot(o.x - e.x, o.z - e.z) <= r) return true;
+    return false;
+  }
+  event(e) {
+    const t = this.C.time - this.t0;
+    // round 4, fourth pass (STRICTER): a blow counts as activity only if it was started within its
+    // reach of a hostile (strike range + lunge + 0.3 m; a net cast within its range + 0.3 m). Heavies
+    // thrown at the air from 3 m used to reset the clock (third checker, 'nethover' v1).
+    if ((e.type === "swing" || e.type === "net_throw") && this._inReach(e)) this.quietT = 0;
+    if (e.type === "net_throw") { this.netThrows++; if (this._sideOf(e.id) === "foe") this.netThrowsFoe++; }
+    if (e.type === "net_hit") this.netHits++;
+    if (e.type === "ridden") { this.riddenAny++; if (e.target === this.mainId) this.riddenMain++; }
+    if (e.type === "hit" && e.target === this.mainId) this.rawTaken += (e.raw ?? e.damage) || 0;
+    if (e.type === "swing" && e.id === this.mainId) {
+      if (e.upgrade && e.move === "heavy") { if (!(this._mainSw && this._mainSw.th)) this.mainTH++; this._mainSw = { move: "heavy", th: true }; }
+      else if (!e.upgrade) { const th = e.move === "thrust" || e.move === "heavy"; if (th) this.mainTH++; this._mainSw = { move: e.move, th }; }
+    }
+    if (e.type === "dodge" && this._sideOf(e.id) === "foe") {
+      const me = this.C.fighters.find((x) => x.id === this.mainId);
+      if (me && me.phase === "windup" && this._mainSw && this._mainSw.th) this.foeStepTH++;
+    }
+    if (e.type === "dodged" && e.attacker === this.mainId && (e.move === "thrust" || e.move === "heavy")) this.mainTHevaded++;
+    if (e.type === "cancel" && this._sideOf(e.id) === "foe") this.foeFeints++;
+    if (e.type === "swing_hold" && this._sideOf(e.id) === "foe") this.foeHolds++;
+    if (e.type === "parry_miss") { if (e.id === this.mainId) this.mainParryMiss++; else if (this._sideOf(e.id) === "foe") this.foeParryMiss++; }
+    if (e.type === "kicked" && this._sideOf(e.attacker) === "foe" && e.target === this.mainId) this.kickOpenFoe++;
+    if (e.type === "kick_whiff" && this._sideOf(e.attacker) === "foe") this.kickWhiffFoe++;
+    if (e.type === "swing") {
+      const sd = this._sideOf(e.id); if (!sd) return;
+      const f = this.C.fighters.find((x) => x.id === e.id);
+      if (f && f.isBeast) return;
+      if (e.upgrade) { this.moves[sd][e.move] = (this.moves[sd][e.move] || 0) + 1; if (e.id === this.mainId) { this.mainMoves[e.move] = (this.mainMoves[e.move] || 0) + 1; this.mainVerbs.heavy++; } return; }
+      // the main pair's swings only (allies are not the duel)
+      if (sd === "foe" || e.id === this.mainId) {
+        if (t - this._lastSwingT >= 1.2) this.exchanges++;
+        this._lastSwingT = t;
+      }
+      this.side[sd].swings++;
+      const mv = e.move || "?";
+      this.moves[sd][mv] = (this.moves[sd][mv] || 0) + 1;
+      if (e.id === this.mainId) {
+        this.mainMoves[mv] = (this.mainMoves[mv] || 0) + 1;
+        if (mv === "kick") this.mainVerbs.kick++;
+        if (mv === "riposte") this.mainVerbs.riposte++;
+        if (mv === "heavy") this.mainVerbs.heavy++;
+        if (mv === "thrust") this.mainVerbs.thrust++;
+        if ((e.chain || 0) === 2) this.mainVerbs.chain2++;
+        if ((e.chain || 0) >= 3) this.mainVerbs.chain3++;
+      }
+    } else if (e.type === "hit" || e.type === "block" || e.type === "parry" || e.type === "dodged") {
+      const sd = this._sideOf(e.attacker); if (!sd) return;
+      const k = e.type === "dodged" ? "evaded" : e.type;
+      this.side[sd][k]++;
+      if (e.type === "hit") {
+        const main = this.C.fighters.find((x) => x.id === this.mainId);
+        if (this.firstHit === null && (e.attacker === this.mainId || e.target === this.mainId)) this.firstHit = t;
+        if (e.attacker === this.mainId) this.dmgMain += e.damage || 0;
+        else if (sd === "me") this.dmgAllies += e.damage || 0;
+        if (e.target === this.mainId) this.dmgTaken += e.damage || 0;
+        void main;
+      }
+      if (e.type === "parry" && e.target === this.mainId) this.mainVerbs.parry++;
+    } else if (e.type === "clash") {
+      const sd = this._sideOf(e.a); if (sd) this.side[sd].clash++;
+    } else if (e.type === "kicked") {
+      const sd = this._sideOf(e.attacker); if (sd && e.guarded) this.side[sd].kickOpen++;
+    } else if (e.type === "dodge" && e.id === this.mainId) {
+      this.mainVerbs.dodge++;
+      if (e.step === "side") this.mainVerbs.stepSide = (this.mainVerbs.stepSide || 0) + 1;
+    } else if (e.type === "cancel" && e.id === this.mainId) {
+      this.mainVerbs.feint++;
+    }
   }
   _afterSeparate(C, before) {
     const a = C.arena && C.arena.playable;
@@ -169,8 +287,28 @@ class Meter {
       } else f._vStreak = 0;
       f._lastV = v;
     }
+    // the stall clock: any two hostile men within 4 m, and nobody throws a blow
+    {
+      let near = false;
+      for (let i = 0; i < men.length && !near; i++) for (let j = i + 1; j < men.length; j++) {
+        if (men[i].team === men[j].team) continue;
+        if (Math.hypot(men[i].x - men[j].x, men[i].z - men[j].z) <= 4.0) { near = true; break; }
+      }
+      if (near) { this.quietT += DT; this.maxQuiet = Math.max(this.maxQuiet, this.quietT); } else this.quietT = 0;
+    }
     if (!p) return;
     this.hp.push(Math.max(0, p.hp) / p.maxHp);
+    this.rawCum.push(this.rawTaken / p.maxHp);
+    // lead changes: sign changes of (his health share - the hostile side's), 5% hysteresis
+    {
+      let hh = 0, hm = 0;
+      for (const f of C.fighters) if (f.team !== p.team && !f.isBeast) { hh += Math.max(0, f.hp); hm += f.maxHp; }
+      if (hm > 0) {
+        const d = Math.max(0, p.hp) / p.maxHp - hh / hm;
+        if (d > 0.05 && this._lead !== 1) { if (this._lead === -1) this.leadChanges++; this._lead = 1; }
+        else if (d < -0.05 && this._lead !== -1) { if (this._lead === 1) this.leadChanges++; this._lead = -1; }
+      }
+    }
     if (this.firstExhaust === null && p.stamina < this.M.FEEL.exhaustedThreshold) this.firstExhaust = C.time;
     const foes = C.fighters.filter((f) => f.alive && f.team !== p.team && !f.isBeast);
     if (p.alive && foes.length) {
@@ -187,6 +325,12 @@ class Meter {
     for (let i = 0; i < this.hp.length; i++) w = Math.max(w, this.hp[i] - this.hp[Math.min(this.hp.length - 1, i + W)]);
     return w;
   }
+  /** The same on the blows' RAW damage (before the 3-s rule rode any of it; round 4, D5). */
+  worst3sRaw() {
+    const W = Math.round(3 / DT); let w = 0; const c = this.rawCum;
+    for (let i = 0; i < c.length; i++) w = Math.max(w, c[Math.min(c.length - 1, i + W)] - (i ? c[i - 1] : 0));
+    return w;
+  }
   out() {
     const r3 = (x) => (x === null || !isFinite(x) ? null : Math.round(x * 1000) / 1000);
     return {
@@ -196,30 +340,100 @@ class Meter {
       maxEllipse: r3(this.maxEllipse), outsideTicks: this.outside,
       pushReversals: this.reversals, bigReversals: this.bigReversals, maxRevStreak: this.maxRevStreak, velFlips: this.velFlips, maxVelStreak: this.maxVelStreak, pushTicks: this.pushTicks, maxPush: r3(this.maxPush), maxPinnedS: r3(this.maxPinnedS),
       firstExhaust: r3(this.firstExhaust),
+      firstHit: r3(this.firstHit), exchanges: this.exchanges, leadChanges: this.leadChanges,
+      side: this.side, moves: this.moves, mainMoves: this.mainMoves, mainVerbs: this.mainVerbs,
+      dmgMain: r3(this.dmgMain), dmgAllies: r3(this.dmgAllies), dmgTaken: r3(this.dmgTaken),
+      worst3sRaw: r3(this.worst3sRaw()), riddenMain: this.riddenMain, riddenAny: this.riddenAny,
+      maxQuiet: r3(this.maxQuiet), netThrows: this.netThrows, netThrowsFoe: this.netThrowsFoe, netHits: this.netHits,
+      mainTH: this.mainTH, foeStepTH: this.foeStepTH, mainTHevaded: this.mainTHevaded,
+      foeFeints: this.foeFeints, foeHolds: this.foeHolds, foeParryMiss: this.foeParryMiss, mainParryMiss: this.mainParryMiss,
+      kickOpenFoe: this.kickOpenFoe, kickWhiffFoe: this.kickWhiffFoe,
     };
   }
 }
 
-/** A persona (any object with observe/decide) plays a ladder bout. */
-export function runPersonaBout(M, persona, bout, seed) {
+/**
+ * THE KIT LADDER (round 4, S9). The starter kit (gladius, loincloth) at every rank
+ * measured a game nobody plays from veteranus up. A deterministic purchase plan,
+ * paid only from the purses the real settlement would have paid a man who won each
+ * bout before this one at the first attempt (Inventory.settle: rank purse, one kill
+ * per enemy, favour 0.5), bought in the order a player buys protection and never
+ * before the rank named here:
+ *   scutum from gregarius; galea, manica, ocreae from veteranus; lorica from champion.
+ * Weapon stays the gladius; attributes stay at their start (no training modelled).
+ */
+export const KIT_PLAN = [
+  { kind: "shield", id: "scutum", slot: "shield", from: "gregarius" },
+  { kind: "armour", id: "galea", slot: "helmet", from: "veteranus" },
+  { kind: "armour", id: "manica", slot: "arm", from: "veteranus" },
+  { kind: "armour", id: "ocreae", slot: "legs", from: "veteranus" },
+  { kind: "armour", id: "lorica", slot: "torso", from: "champion" },
+];
+const RANK_ORDER = ["tiro", "gregarius", "veteranus", "primus", "champion", "legend"];
+const _kitCache = new WeakMap();
+/** { boutId: { gold, owned[] } } along the ladder in its own order. */
+export function kitLadder(M) {
+  if (_kitCache.has(M)) return _kitCache.get(M);
+  const { Inventory, LADDER } = M;
+  const purse = new Inventory();
+  const out = {};
+  let k = 0; const owned = [];
+  // the ladder in rank order (stable): k1, a gregarius melee listed after c3, is met with a gregarius's kit
+  const byRank = LADDER.map((d, i) => [d, i]).sort((x, y) => RANK_ORDER.indexOf(x[0].rank) - RANK_ORDER.indexOf(y[0].rank) || x[1] - y[1]).map((x) => x[0]);
+  for (const d of byRank) {
+    const r = RANK_ORDER.indexOf(d.rank);
+    while (k < KIT_PLAN.length && RANK_ORDER.indexOf(KIT_PLAN[k].from) <= r && purse.gold >= purse.priceOf(KIT_PLAN[k].kind, KIT_PLAN[k].id)) {
+      purse.gold -= purse.priceOf(KIT_PLAN[k].kind, KIT_PLAN[k].id); owned.push(KIT_PLAN[k]); k++;
+    }
+    out[d.id] = { gold: purse.gold, owned: owned.map((x) => x.id) };
+    const kills = Math.max(1, (d.opponents || []).length + (d.champion ? 1 : 0) + (d.beasts || []).length);
+    purse.settle({ won: true, kills, crowdFavour: 0.5, matchId: d.id });
+  }
+  _kitCache.set(M, out);
+  return out;
+}
+/** A fresh save wearing the kit ladder's kit for this bout (no fatigue, no training). */
+export function kitInventory(M, bout) {
+  const inv = new M.Inventory();
+  const kit = kitLadder(M)[bout];
+  if (!kit) return inv;
+  inv.gold = 1e6;
+  for (const id of kit.owned) {
+    const p = KIT_PLAN.find((x) => x.id === id);
+    inv.buy(p.kind, p.id); inv.equip(p.slot, p.id);
+  }
+  inv.gold = kit.gold;
+  return inv;
+}
+
+/** A persona (any object with observe/decide) plays a ladder bout. opts.kit: "starter" (default) | "ladder".
+ *  (ship pass, S3a) opts.difficulty "easy" | "normal" and opts.mercy 0-3 go to the Match as boot.js passes them. */
+const DODGE_BUF = 0.8;   // (finish lane) boot.js DODGE_BUF
+export function runPersonaBout(M, persona, bout, seed, opts = {}) {
   const { Match, STATE, Inventory, LADDER } = M;
   const def = LADDER.find((d) => d.id === bout);
   if (!def) throw new Error(`no ladder bout "${bout}"`);
-  const inv = new Inventory();
+  const inv = opts.kit === "ladder" ? kitInventory(M, bout) : new Inventory();
   let meter = null, ended = null;
   let evQ = [];
   let swingsP = 0, hitsP = 0, hitsA = 0;
   const m = new Match({
     def, inventory: inv, seed,
+    ...(opts.difficulty ? { difficulty: opts.difficulty } : {}), ...(opts.mercy ? { mercy: opts.mercy } : {}),
     hooks: {
       onEvent: (e) => {
         evQ.push(e);
+        if (opts.onEvent) opts.onEvent(e, m);   // (finish-3: read-only tap for diagnosis tools)
         if (m.state !== STATE.FIGHT) return;
+        if (meter) meter.event(e);
         if (e.type === "death") ended = ended || "kill";
         if (e.type === "swing" && e.id === "player") swingsP++;
         if (e.type === "hit") { if (e.attacker === "player") hitsP++; else if (e.target === "player") hitsA++; }
       },
-      onCue: (n) => { if (n === "summa_rudis" && m.state === STATE.FIGHT) ended = ended || "referee"; },
+      // The referee's clock decides the bout whenever it rings, even after somebody
+      // died earlier (catervarii: a death then the clock was labelled "kill" and the
+      // kiter's clock wins were invisible to the referee counter; checker 2026-12-01).
+      onCue: (n) => { if (n === "summa_rudis" && m.state === STATE.FIGHT) ended = "referee"; },
     },
   });
   m.start();
@@ -238,7 +452,9 @@ export function runPersonaBout(M, persona, bout, seed) {
       if (fightStartT === null) fightStartT = m.time;
       const now = C.time * 1000;
       pad.flush(now);
-      const obs = { now, self: p, foes, windupOf: (f) => C._windup(f), lookYaw: camYaw + Math.PI, invertStrafe: input.invertStrafe, arena: { a: C.arena.playable.a, b: C.arena.playable.b }, events: evQ };
+      // `ground`: blades lying on the sand (what the screen shows). Read only by the
+      // sim_card "bladestand" player; added 2026-11-30 (lane B), changes nothing else.
+      const obs = { now, self: p, foes, windupOf: (f) => C._windup(f), lookYaw: camYaw + Math.PI, invertStrafe: input.invertStrafe, arena: { a: C.arena.playable.a, b: C.arena.playable.b }, events: evQ, ground: C.groundItems || [] };
       persona.observe(obs);
       decideEv.push(...evQ);
       evQ = [];
@@ -254,12 +470,20 @@ export function runPersonaBout(M, persona, bout, seed) {
     const cmd = input.command({ cameraYaw: camYaw + Math.PI, targetAngle });
     const nowS = m.time;
     if (p && p.alive) {
-      if (cmd.attack) buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy };
-      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack()) { cmd.attack = true; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; }
-      else if (buf.attack && nowS - buf.attack.t >= 0.35) buf.attack = null;
+      // The 0.35 s attack buffer (boot.js stepSim). It carries the attack's own
+      // fields: the line, a K heavy, and (duel rules) an E kick — a kick is a
+      // blow like any other and is buffered the same way. `attackHeld` is the
+      // live button state and is never buffered (the sim reads it each tick).
+      // (finish lane, 2026-12-07: boot.js's buffer as it now is - a roll press is held DODGE_BUF s and, while it
+      // waits with the breath to pay for it, a blow pressed after it waits too; see boot.js stepSim)
+      const stepCost = stepPrice(M, p, C.time);
+      if (buf.dodge && (nowS - buf.dodge >= DODGE_BUF || p.stamina < stepCost)) buf.dodge = 0;
+      const rollWaits = !!buf.dodge && !cmd.dodge;
+      if (cmd.attack || cmd.kick) { buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick }; if (rollWaits) { cmd.attack = false; cmd.kick = false; } }
+      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack() && !(rollWaits && buf.dodge < buf.attack.t)) { cmd.attack = !buf.attack.kick; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; cmd.kick = buf.attack.kick; }
+      else if (buf.attack && nowS - buf.attack.t >= 0.35 && !(rollWaits && buf.dodge < buf.attack.t)) buf.attack = null;
       if (cmd.dodge) buf.dodge = nowS;
-      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= 22) cmd.dodge = true;
-      else if (buf.dodge && nowS - buf.dodge >= 0.35) buf.dodge = 0;
+      else if (buf.dodge && p.canAct()) { cmd.dodge = true; if (buf.attack && buf.attack.t > buf.dodge) buf.attack.t = nowS; }
     }
     const prevPhase = p ? p.phase : null;
     const prevState = m.state;
@@ -282,7 +506,7 @@ export function runPersonaBout(M, persona, bout, seed) {
   }
   if (meter) meter.C._probe = null;
   const won = m.verdict ? !!m.verdict.playerWon : false;
-  return { bout, seed, won, end: ended || "cap", fightS: fightS === null ? null : Math.round(fightS * 1000) / 1000, swingsP, hitsP, hitsA, ...(meter ? meter.out() : {}) };
+  return { bout, seed, won, end: ended || "cap", resolved: !!m.verdict, waves: m.wave || 0, fightS: fightS === null ? null : Math.round(fightS * 1000) / 1000, swingsP, hitsP, hitsA, ...(meter ? meter.out() : {}) };
 }
 
 /** Build a man from the armatura table (as probe_duel runAiBout does) or a named champion. */
@@ -296,17 +520,19 @@ export function makeMan(M, who, opts) {
 }
 
 /** The ladder's Brain on both sides (probe_duel runAiBout, plus the Meter). */
-export function runAiBout(M, a, b, seed, skill = "veteranus") {
+export function runAiBout(M, a, b, seed, skill = "veteranus", skillB = null) {
   const { Combat, Brain } = M;
   const C = new Combat({ seed });
   const A = makeMan(M, a, { id: "player", team: 0, x: -14, z: 0, facing: Math.PI / 2 });
   const B = makeMan(M, b, { id: "foe", team: 1, x: 13, z: 0, facing: -Math.PI / 2 });
   C.add(A.f); C.add(B.f);
   const bA = new Brain(A.f, { skill, style: A.style, seed: seed * 7 + 1, combat: C });
-  const bB = new Brain(B.f, { skill, style: B.style, seed: seed * 13 + 2, combat: C });
+  const bB = new Brain(B.f, { skill: skillB || skill, style: B.style, seed: seed * 13 + 2, combat: C });
   const meter = new Meter(C, M, "player");
+  C.onEvent = (e) => meter.event(e);
+  const refS = M.REFEREE_S || REFEREE_S;   // match.js's engagement limit when it exports one
   let t = 0;
-  while (A.f.alive && B.f.alive && t < REFEREE_S) {
+  while (A.f.alive && B.f.alive && t < refS) {
     C.command(A.f, bA.update(DT));
     C.command(B.f, bB.update(DT));
     C.update(DT);

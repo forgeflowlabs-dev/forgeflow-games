@@ -135,6 +135,95 @@ export function playCall(ctx, dest, callId, { root = 98, gain = 0.42, when = 0 }
  * Deliberately driven by the SAME excitement value as the visual crowd, so what
  * you hear and what you see cannot drift apart.
  */
+/**
+ * COMBAT FOLEY THE SAMPLE SET LACKS (duel-onscreen lane, 2026-12-01). The
+ * shipped SFX have sword whooshes, flesh hits and shield thuds, but nothing
+ * for blade meeting blade (the parry used the block sample pitched up — the
+ * spec asks for "a distinct ring, not the block sound pitched up"), nothing
+ * for a kick landing, and one whoosh for every blow. These are synthesised
+ * on the spot: no file, no licence. Each returns its length in seconds.
+ *   ring    steel on steel: four inharmonic partials of a struck bar over a
+ *           bright click — the parry (and a clash)
+ *   thud    a foot or a shield boss into a body: a pitch-dropping low thump
+ *           under a muffled slap — the kick / bash
+ *   whoosh  air past a blade, by weight: a light cut is short and high, a
+ *           heavy is long, low and loud
+ *   scuff   a quick-step's feet in the sand
+ *   tick    a dry tap (a guard pressed on nothing: the missed parry)
+ */
+let _noiseBuf = null;
+function noise(ctx) {
+  if (_noiseBuf && _noiseBuf.sampleRate === ctx.sampleRate) return _noiseBuf;
+  const len = Math.floor(ctx.sampleRate * 1.2);
+  _noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const d = _noiseBuf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  return _noiseBuf;
+}
+function env(ctx, g, t0, a, peak, dec) {
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t0 + a);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + dec);
+}
+export function playFoley(ctx, dest, kind, { weight = 0.5, when = 0, bright = 1 } = {}) {
+  const t0 = ctx.currentTime + when;
+  if (kind === "ring") {
+    const base = 1850 * (0.92 + Math.random() * 0.16) * bright;
+    const parts = [[1, 0.5, 0.9], [2.76, 0.32, 0.65], [5.4, 0.18, 0.4], [8.93, 0.1, 0.22]];
+    for (const [k, amp, dec] of parts) {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = "sine"; o.frequency.value = base * k;
+      env(ctx, g, t0, 0.002, amp * 0.55, dec * (0.8 + weight * 0.5));
+      o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + dec * 1.4 + 0.05);
+    }
+    const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noise(ctx); hp.type = "highpass"; hp.frequency.value = 3500;
+    env(ctx, g, t0, 0.001, 0.5, 0.05);
+    n.connect(hp); hp.connect(g); g.connect(dest); n.start(t0, Math.random() * 0.5, 0.08);
+    return 1.0;
+  }
+  if (kind === "thud") {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sine"; o.frequency.setValueAtTime(95, t0); o.frequency.exponentialRampToValueAtTime(42, t0 + 0.16);
+    env(ctx, g, t0, 0.004, 0.9, 0.2);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + 0.3);
+    const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), gn = ctx.createGain();
+    n.buffer = noise(ctx); lp.type = "lowpass"; lp.frequency.value = 900;
+    env(ctx, gn, t0, 0.002, 0.55, 0.09);
+    n.connect(lp); lp.connect(gn); gn.connect(dest); n.start(t0, Math.random() * 0.5, 0.15);
+    return 0.3;
+  }
+  if (kind === "whoosh") {
+    const w = Math.max(0, Math.min(1, weight));
+    const dur = 0.16 + w * 0.3;
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noise(ctx); bp.type = "bandpass"; bp.Q.value = 1.4 + w;
+    const f0 = 2600 - w * 1500, f1 = 900 - w * 450;
+    bp.frequency.setValueAtTime(f1, t0); bp.frequency.exponentialRampToValueAtTime(f0, t0 + dur * 0.55);
+    bp.frequency.exponentialRampToValueAtTime(f1 * 0.8, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.35 + w * 0.5, t0 + dur * 0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    n.connect(bp); bp.connect(g); g.connect(dest); n.start(t0, Math.random() * 0.4, dur + 0.05);
+    return dur;
+  }
+  if (kind === "scuff") {
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain();
+    n.buffer = noise(ctx); bp.type = "bandpass"; bp.frequency.value = 1400; bp.Q.value = 0.7;
+    env(ctx, g, t0, 0.01, 0.45, 0.22);
+    n.connect(bp); bp.connect(g); g.connect(dest); n.start(t0, Math.random() * 0.5, 0.3);
+    return 0.25;
+  }
+  if (kind === "tick") {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "triangle"; o.frequency.value = 520;
+    env(ctx, g, t0, 0.002, 0.3, 0.05);
+    o.connect(g); g.connect(dest); o.start(t0); o.stop(t0 + 0.08);
+    return 0.08;
+  }
+  return 0;
+}
+
 export class CrowdVoice {
   constructor(ctx, dest) {
     this.ctx = ctx;

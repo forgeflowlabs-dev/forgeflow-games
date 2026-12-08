@@ -25,8 +25,16 @@ import { Grounding } from "./view/ground_shadow.js";
 import { Equipment } from "./view/equipment.js";
 import { Inventory } from "./sim/inventory.js";
 import { Armoury } from "./ui/armoury.js";
-import { Match, STATE } from "./sim/match.js";
-import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES } from "./view/bout.js";
+import * as MATCH from "./sim/match.js";
+import { FEEL } from "./sim/combat.js";
+import * as WEAPONS from "./data/weapons.js";
+const { Match, STATE } = MATCH;
+// Read, never assumed: the referee's limit and the step's price come from the
+// sim (match.js REFEREE_S, weapons.js DUEL); a sim without them keeps the old
+// numbers (150 s, 22 stamina).
+const REFEREE_S = MATCH.REFEREE_S ?? 150;
+const DUEL = WEAPONS.DUEL || null;
+import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES, isUnparryable } from "./view/bout.js";
 import { Post } from "./view/post.js";
 import { VFX } from "./view/vfx.js";
 import { HUD } from "./ui/hud.js";
@@ -514,12 +522,37 @@ const audio = new Audio({ volumes: inventory.settings.volumes || null });
 audio.preload().then((r) => console.log(`[audio] ${r.loaded}/${r.loaded + r.failed} sfx decoded`));
 const hud = new HUD(document.getElementById("hud"));
 const input = new Input();
+// ONE TOUCH LAYER. The shell's universal overlay (game_controls.js) would draw
+// a second stick and a lone "space" button over the game's own touch controls
+// (core/input.js: the stick and the duel buttons). Its public switch turns it
+// off for this page only — the shell's fullscreen / sound / pause bar stays.
+try {
+  if (window.FFG_TOUCH) { window.FFG_TOUCH.config.enabled = false; window.FFG_TOUCH.hide(); }
+} catch (e) { console.warn("[boot] shell touch overlay could not be turned off:", e && e.message); }
 const combatCam = new CombatCamera(camera);
 // The rig stays inside the podium wall (it used to be able to sit in the seats).
 combatCam.bounds = { a: ARENA.floor.a, b: ARENA.floor.b };
 
 let bout = null;        // BoutView
 let match = null;       // Match
+/** The card being fought and the mercy it owed at the start ({ id, before }). */
+let boutMercy = null;
+
+/** The intro card's line when this card owes mercy (0 = none): one line. */
+function mercyLine(def, n) {
+  if (!n) return "";
+  if (def.beasts && def.beasts.length) return n >= 2 ? "The beasts were hunted hard all week — they are slower now" : "The beasts were run yesterday — they are not fresh";
+  if (def.type === "joust") return n >= 2 ? "His horse is tired from the week's passes" : "His horse ran yesterday — it is not fresh";
+  const many = (def.opponents || []).length > 1 || !!def.waves || !!def.endless;
+  if (many) return n >= 2 ? "They have fought all week — they are worn" : "They fought yesterday — they are not fresh";
+  return n >= 3 ? "He has fought all week — he is worn, and he knows it"
+    : n === 2 ? "He fought again yesterday — he is slower now"
+    : "He is not fresh — he fought yesterday";
+}
+/** The defeat screen's line when the loss raised the mercy. */
+function easierLine(def) {
+  return "Your next try at this bout will be a little easier.";
+}
 // Bumped by every startMatch. Deferred callbacks capture it so a timer armed by
 // one bout can never act on a later one — see the guard on the results timeout.
 let matchEpoch = 0;
@@ -539,11 +572,23 @@ async function startMatch(matchId) {
   sandDamage.clear();
   const epoch = ++matchEpoch;
   const def = LADDER.find((m) => m.id === matchId) || LADDER[0];
+  // (the "cannot be parried" line's spacing is per bout: a time kept from the
+  // last bout's clock silenced the first kick of the next one)
+  _unpSaidT = -99;
 
   bout = new BoutView(scene, actorLibs, { sand: sandDamage, crowd, gates, hypogeum, vfx });
 
+  // DIFFICULTY and MERCY (ship pass): the Settings choice (Tiro = "easy",
+  // Gladiator = "normal"; an old save has none: normal) and the losses in a
+  // row to this card (0..3) go to the match; the sim applies what they mean.
+  // A sim that does not read them ignores the two extra fields.
+  const difficulty = inventory.difficulty ? inventory.difficulty() : "normal";
+  const mercy = inventory.mercyFor ? inventory.mercyFor(def.id) : 0;
+  boutMercy = { id: def.id, before: mercy };
+
   match = new Match({
     def, inventory, seed: (Date.now() ^ 0x9e3779b9) >>> 0,
+    difficulty, mercy,
     hooks: {
       onSpawn: (list) => {
         for (const s of list) {
@@ -557,16 +602,48 @@ async function startMatch(matchId) {
         onCombatSound(e);
         // Two layers per impact: the lens moves (CombatCamera) and the image
         // bites (Post). Neither one alone reads as weight.
+        if (e.type === "ridden") _ridden.set(e.target, e);
         if (e.type === "hit") {
-          combatCam.addShake(e.heavy ? 0.55 : 0.28); post.impact(e.heavy ? 1.0 : 0.45);
-          // Floating damage number over the body that took it.
+          // the lens moves by the blow's weight (and harder when it is yours
+          // or on you); a kick is a short shove of the lens
+          const W = MOVE_WEIGHT[e.move] ?? (e.heavy ? 1 : 0.4);
+          const near = e.attacker === "player" || e.target === "player" ? 1 : 0.45;
+          combatCam.addShake((0.16 + W * 0.42) * near * (e.leak ? 0.5 : 1)); post.impact((0.3 + W * 0.7) * near);
+          if (e.castDir != null) combatCam.addKick(Math.sin(e.castDir), Math.cos(e.castDir), (0.015 + W * 0.05) * near);
+          // Floating damage number over the body that took it: a blow ridden
+          // by the 3-second cap, or leaking through a bare-blade block, is a
+          // smaller number (never the full figure)
+          const rd = _ridden.get(e.target);
+          const small = !!e.leak || !!(rd && rd.attacker === e.attacker && match && Math.abs(match.combat.time - (rd.t || 0)) < 0.02);
+          _ridden.delete(e.target);
           hud.damage(new THREE.Vector3(e.x, 1.55, e.z), e.damage || 0,
-            { zone: e.zone, heavy: e.heavy, mine: e.attacker === "player", taken: e.target === "player" });
+            { zone: e.zone, heavy: !small && (e.heavy || e.move === "heavy"), mine: e.attacker === "player", taken: e.target === "player", small });
         }
         else if ((e.type === "block" || e.type === "parry") && (e.target === "player" || e.attacker === "player")) {
           // the third damage class: a blow stopped by the guard, over the guard
           const t = match && match.combat && match.combat.get(e.target);
-          if (t) hud.damage(new THREE.Vector3(t.x, 1.75, t.z), 0, { kind: e.type });
+          // (his parry of YOUR blow is "PARRIED", over you, in the colour of a blow taken)
+          const theirs = e.type === "parry" && e.attacker === "player";
+          const at = theirs ? match.combat.get("player") : t;
+          if (at) hud.damage(new THREE.Vector3(at.x, 1.75, at.z), 0, { kind: theirs ? "parried" : e.type });
+          if (e.type === "parry") {
+            combatCam.pushIn(0.04, 0.25);
+            // the riposte prompt: the first three parries the player ever lands
+            if (e.target === "player" && (_tips.riposte || 0) < 3) {
+              _tips.riposte = (_tips.riposte || 0) + 1; saveTips();
+              hud.hint(input.touchSeen ? "PARRIED — tap ATTACK now: the riposte" : "PARRIED — CLICK now: the riposte", 1.1);
+            }
+          }
+        }
+        else if (e.type === "parry") combatCam.pushIn(0.025, 0.22);
+        else if (e.type === "kicked") {
+          if (e.attacker === "player" || e.target === "player") { combatCam.addShake(e.guarded ? 0.35 : 0.25); post.impact(0.5); }
+          if (e.guarded) { const t = match && match.combat.get(e.target); if (t) hud.damage(new THREE.Vector3(t.x, 1.75, t.z), 0, { kind: "opened" }); }
+        }
+        else if (e.type === "dodged" && (e.target === "player" || e.attacker === "player")) {
+          const t = match && match.combat.get(e.target);
+          // "EVADED" for the first three ever (spec 6)
+          if (t && e.target === "player" && (_tips.evaded || 0) < 3) { _tips.evaded = (_tips.evaded || 0) + 1; saveTips(); hud.damage(new THREE.Vector3(t.x, 1.75, t.z), 0, { kind: "evaded" }); }
         }
         else if (e.type === "death") { combatCam.addShake(0.8); post.impact(1.3, 0.42); }
         else if (e.type === "shield_break" || e.type === "guard_break") { combatCam.addShake(0.5); post.impact(0.85, 0.3); }
@@ -588,11 +665,12 @@ async function startMatch(matchId) {
             unyielding: "Wounded, he only hardens.",
             emperor: "The crowd is his. Your lungs will feel it.",
           };
-          // (5.0 s, not 6.4: the card is down — its 0.45 s fade done — before
-          // the opening shot starts its 1.1 s glide into the fight rig at
-          // 5.5 s, so the two men are never framed under it: CAM.intro, v69)
           hud.introFor(def, m.spawned, { champ, trait: champ ? TRAIT_LINES[champ.trait] || "" : "",
-            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 5.0 });
+            // (5.0 s, not 6.4: the card is down — its fade done — before the opening
+            // shot glides into the fight rig over the salute's last 1.1 s: view/bout.js CAM.intro)
+            playerSub: `${inventory.rank().name} · ${inventory.wins} won`, seconds: 5.0,
+            // one line when the card owes mercy (the losses in a row to it)
+            mercyLine: mercyLine(def, boutMercy && boutMercy.id === def.id ? boutMercy.before : 0) });
         }
         else if (s === STATE.FIGHT) hud.banner("BEGIN", "", 1.1);
         else if (s === STATE.VERDICT) {
@@ -615,15 +693,20 @@ async function startMatch(matchId) {
         // Pursuer, v4 The Substitute and c1 Iron Gaul were simply unplayable —
         // and a player starting their next fight within 3.2 s of a verdict hits
         // exactly the same race.
+        // the defeat screen says so when this loss made the next attempt easier
+        const after = inventory.mercyFor ? inventory.mercyFor(def.id) : 0;
+        const easier = !r.playerWon && boutMercy && boutMercy.id === def.id && after > boutMercy.before;
         setTimeout(() => {
           if (epoch !== matchEpoch) return;      // a newer bout already owns the sand
           endMatch();
-          menu.showResult(r, def.name);
+          menu.showResult({ ...r, easierNext: easier ? easierLine(def) : null }, def.name);
           audio.music("ludus", { fade: 2.0 });
         }, 3200);
       },
     },
   });
+  // (what this bout was given, for the rig and the debug overlay: read-only)
+  boutMercy.difficulty = difficulty;
 
   // Hide the idle showcase actors while a real bout owns the sand.
   if (actors.player) actors.player.root.visible = false;
@@ -700,11 +783,21 @@ async function startMatch(matchId) {
   match.start();
   lastMatchId = def.id;
   tutor = def.type === "paegniarius" ? makeTutor() : null;
+  bout.blunted = def.type === "paegniarius";     // wooden swords: no blood
+  // Settings "Blow markers" (new fight; save settings.markers, absent = on): the ground fans
+  bout.markers = inventory.blowMarkers ? inventory.blowMarkers() : true;
   // Everyone else gets one controls line during the entry ceremony dead time.
-  if (!tutor) {
-    hud.prompt(input.touchSeen
-      ? "SHIFT hold = block · SPACE = dodge · push toward + click = THRUST"
-      : "CLICK the sand to take the mouse · MOUSE looks · R switches target · push toward + click = THRUST", 6);
+  // (new fight: not in the joust — the lance has its own controls, and the sword's line
+  // "CLICK cuts · E kick · SPACE roll" sat over the tilt)
+  if (!tutor && def.type !== "joust") {
+    // the controls line names the real controls of THIS device
+    hud.prompt(input.isTouchUI()
+      ? "ATTACK cuts · hold it = heavy · GUARD (tap as he strikes = parry) · KICK · ROLL + stick"
+      : "CLICK cuts · hold = heavy · E kick · SHIFT guard (tap as he strikes = parry) · SPACE + A/D roll", 6);
+    // and the one thing this opponent punishes (contract round 2)
+    const foes = match.combat.hostilesTo(match.player ? match.player.team : 0);
+    if (foes.some((f) => f.armaturaId === "minotaur")) hud.hint("Roll BACK out of his sweeps — a roll to the side will not clear them", 7);
+    else if (foes.some((f) => !f.isBeast && (f.weaponId === "hasta" || f.weaponId === "trident" || f.weaponId === "contus"))) hud.hint("Get inside the spear — but he will shove you out", 7);
   }
   // Fresh bout, fresh hands: nothing pressed in the menus carries in, the
   // soft lock starts on the nearest hostile, and the rig starts behind the
@@ -736,6 +829,67 @@ function endMatch() {
   if (actors.beast) actors.beast.root.visible = true;
 }
 
+// ---------------------------------------------------------------------------
+// Duel feedback state (duel-onscreen lane, 2026-12-01)
+// ---------------------------------------------------------------------------
+/** How heavy each move reads: whoosh, grunt, camera kick, crowd. */
+const MOVE_WEIGHT = { light: 0.3, light3: 0.55, thrust: 0.4, riposte: 0.6, heavy: 1.0, kick: 0.25 };
+/** fighter id -> the whoosh still owed to his blow in flight (sim time). */
+const _whoosh = new Map();
+// The effort grunt waits two sim ticks: a blow thrown and cancelled on the
+// same tick (a guard pressed with the attack, a feint) never grunts.
+const _effort = new Map();
+// ONE SOUND PER MAN PER BLOW. One blow reaches this bus as several events on
+// the same tick (react + hit; block + leaking hit; hit:kick + kicked): each
+// plays its own cue only once per man within 0.1 s of sim time.
+const _cueAt = new Map();
+function cueOnce(cue, who) {
+  const now = match ? match.combat.time : 0, k = cue + "|" + who, t = _cueAt.get(k);
+  if (t != null && Math.abs(now - t) < 0.1) return false;
+  _cueAt.set(k, now);
+  if (_cueAt.size > 64) for (const [kk, tt] of _cueAt) if (Math.abs(now - tt) > 1) _cueAt.delete(kk);
+  return true;
+}
+/** target id -> the 'ridden' event of this tick (its hit shows a smaller number). */
+const _ridden = new Map();
+/** What the player last pressed, for the refused pulse ("no breath for a thrust"). */
+let _lastPress = null;
+/** The sim's refused `move` (ship pass) in the pulse's words. */
+const REFUSED_NAME = { light: "a cut", light3: "the third cut", thrust: "a thrust", heavy: "a heavy", kick: "a kick", riposte: "the riposte", step: "a roll", dodge: "a roll", attack: null };
+/** When the last "cannot be parried" line was said (sim time): never two at once. */
+let _unpSaidT = -99;
+/** Is this hostile's blow coming at the player (his lunge target, or no other man nearer)? */
+function aimedAtPlayer(f) {
+  const p = match && match.player;
+  if (!p || !p.alive || !f) return false;
+  if (f._lungeTarget) return f._lungeTarget === p;
+  return Math.hypot(f.x - p.x, f.z - p.z) < 4;
+}
+/** One-off teaching tips, counted across sessions (a NEW key; nothing renamed). */
+const _tips = (() => { try { return JSON.parse(localStorage.getItem("colosseum_duel_tips") || "{}") || {}; } catch (e) { return {}; } })();
+function saveTips() { try { localStorage.setItem("colosseum_duel_tips", JSON.stringify(_tips)); } catch (e) { /* private mode */ } }
+
+/** Fire the whooshes whose blade is arriving (stepSim, after match.update). */
+function fireWhooshes() {
+  if (!match) return;
+  const now = match.combat.time;
+  for (const [id, g] of _effort) {
+    const f = match.combat.get(id);
+    if (!f || !f.alive || f.swingSeq !== g.seq || (f.phase !== "windup" && f.phase !== "active")) { _effort.delete(id); continue; }
+    if (now + 1e-6 >= g.at) { _effort.delete(id); audio.play("effort", { x: f.x, z: f.z, gain: g.gain, rate: g.rate }); }
+  }
+  if (!_whoosh.size) return;
+  for (const [id, w] of _whoosh) {
+    const f = match.combat.get(id);
+    if (!f || !f.alive || f.swingSeq !== w.seq || (f.phase !== "windup" && f.phase !== "active")) { _whoosh.delete(id); continue; }
+    if (now + 1e-6 >= w.at) {
+      _whoosh.delete(id);
+      if (w.move === "kick") audio.foley("whoosh", { x: f.x, z: f.z, gain: 0.35, weight: 0.05 });
+      else audio.foley("whoosh", { x: f.x, z: f.z, gain: 0.55 + w.weight * 0.45, weight: w.weight });
+    }
+  }
+}
+
 /**
  * Combat events -> sound. Kept separate from the visual routing in bout.js so
  * neither can silently change the other.
@@ -747,24 +901,116 @@ function onCombatSound(e) {
     return f ? { x: f.x, z: f.z } : {};
   };
   switch (e.type) {
-    case "swing":
-      audio.play("swing", { ...at(e.id), gain: 0.55 });
-      // The grunt of effort is what makes a swing feel like it costs something.
-      if (Math.random() < 0.45) audio.play("effort", { ...at(e.id), gain: 0.5 });
+    case "swing": {
+      if (!e.move) {
+        // the old rules (no move named): as before
+        audio.play("swing", { ...at(e.id), gain: 0.55 });
+        if (Math.random() < 0.45) audio.play("effort", { ...at(e.id), gain: 0.5 });
+        break;
+      }
+      // THE WHOOSH ARRIVES WITH THE BLADE, not with the commit (spec 6): it is
+      // queued against the sim's own clock and fired in stepSim a little
+      // before the damage tick of THIS swing (an upgrade re-queues it; a feint,
+      // a reel or a new swing drops it).
+      const W = MOVE_WEIGHT[e.move] ?? 0.4;
+      const T = (Math.ceil((e.windupT || 0.4) * 60 - 1e-6) + 1) / 60 - (e.elapsed || 0);
+      const f = match && match.combat.get(e.id);
+      _whoosh.set(e.id, { at: match.combat.time + Math.max(0, T - (0.1 + W * 0.12)), seq: f ? f.swingSeq : 0, weight: W, move: e.move });
+      // the effort grunt, by class: a heavy always, a kick or a third cut often
+      const gp = e.move === "heavy" ? 1 : e.move === "light3" || e.move === "riposte" || e.move === "kick" ? 0.6 : 0.3;
+      if (Math.random() < gp) _effort.set(e.id, { at: match.combat.time + 2 / 60 - 1e-6, seq: f ? f.swingSeq : 0, gain: 0.4 + W * 0.3, rate: e.move === "heavy" ? 0.9 : undefined });
+      // A BLOW THAT CANNOT BE PARRIED (every kick, the giant's sweeps): its
+      // fan is violet, and the first few times one comes at the player a
+      // line says what to do instead of the guard tap
+      if (f && f.team !== (match.player ? match.player.team : 0) && aimedAtPlayer(f) && isUnparryable(e, f)) {
+        const k = e.move === "kick" ? "unpKick" : "unpSweep";
+        if ((_tips[k] || 0) < 3 && match.combat.time - (_unpSaidT || -99) > 4) {
+          _tips[k] = (_tips[k] || 0) + 1; saveTips(); _unpSaidT = match.combat.time;
+          hud.hint(e.move === "kick" ? "Attack or roll — a kick cannot be parried" : "Roll BACK — his sweep cannot be parried", 2.4);
+        }
+      }
       break;
-    case "hit":
-      audio.play("hit", { x: e.x, z: e.z, gain: e.heavy ? 1.0 : 0.75 });
-      audio.play("hurt", { x: e.x, z: e.z, gain: e.heavy ? 0.85 : 0.55 });
-      audio.crowdSurge(e.heavy ? 0.55 : 0.25, 0.12);
+    }
+    case "swing_hold": {
+      // THE DELAYED BLOW: the blade arrives `extra` s later, so does its whoosh
+      const w = _whoosh.get(e.id);
+      if (w) w.at += Math.max(0, e.extra || 0);
+      const f = match && match.combat.get(e.id);
+      // the read, said the first times a veteran holds a blow on the player
+      if (f && match.player && f.team !== match.player.team && aimedAtPlayer(f) && (_tips.held || 0) < 2) {
+        _tips.held = (_tips.held || 0) + 1; saveTips();
+        hud.hint("He holds his blow — parry the release, not the start", 2.6);
+      }
+      break;
+    }
+    case "kick_whiff":
+      // the foot finds air: a scuff (the whoosh was already queued)
+      audio.foley("scuff", { ...at(e.attacker), gain: 0.5 });
+      break;
+    case "hit": {
+      const W = MOVE_WEIGHT[e.move] ?? (e.heavy ? 1 : 0.4);
+      if (e.move === "kick") {
+        if (cueOnce("thud", e.target)) audio.foley("thud", { x: e.x, z: e.z, gain: 0.9 });
+        if (cueOnce("hurt", e.target)) audio.play("hurt", { x: e.x, z: e.z, gain: 0.45 });
+        break;
+      }
+      audio.play("hit", { x: e.x, z: e.z, gain: (e.leak ? 0.5 : 0.7) + W * 0.3 });
+      // a heavy lands with a low blow under the flesh; a riposte has a steel tail
+      if (W >= 0.9 && cueOnce("thud", e.target)) audio.foley("thud", { x: e.x, z: e.z, gain: 0.7 });
+      if (e.move === "riposte") audio.foley("ring", { x: e.x, z: e.z, gain: 0.25, weight: 0.2, when: 0.04 });
+      // (a leak's steel-on-steel was already played by its 'block' event)
+      if (e.leak && cueOnce("block", e.target)) audio.play("block", { x: e.x, z: e.z, gain: 0.5 });
+      if (cueOnce("hurt", e.target)) audio.play("hurt", { x: e.x, z: e.z, gain: e.leak ? 0.35 : 0.45 + W * 0.4 });
+      audio.crowdSurge(e.leak ? 0.12 : 0.18 + W * 0.4, 0.12);
       // Being hit had no screen response at all — a bar twitched in a corner.
       if (e.target === "player" && post) post.impact(e.heavy ? 0.9 : 0.55, 0.3);
       break;
-    case "block":
-      audio.play("block", { ...at(e.target), gain: 0.7 });
+    }
+    case "block": {
+      // steel on wood for a shield, steel on steel for a blade guard
+      const t = match && match.combat.get(e.target);
+      const shield = t && t.shieldId && t.shieldId !== "none" && !t.shieldBroken;
+      cueOnce("block", e.target);
+      if (shield) audio.play("block", { ...at(e.target), gain: e.move === "heavy" ? 0.95 : 0.7 });
+      else { audio.foley("ring", { ...at(e.target), gain: 0.45, weight: 0.1, bright: 1.25 }); audio.play("block", { ...at(e.target), gain: 0.35, rate: 1.4 }); }
+      audio.crowdSurge(0.12, 0.2);
+      _whoosh.delete(e.attacker);
       break;
+    }
     case "parry":
-      audio.play("parry", { ...at(e.target), gain: 0.9, rate: 1.15 });
+      // A DISTINCT RING (spec 6), not the block sample pitched up
+      audio.foley("ring", { ...at(e.target), gain: 1.0, weight: e.move === "heavy" ? 1 : 0.6 });
       audio.crowdSurge(0.5, 0.1);
+      _whoosh.delete(e.attacker);
+      break;
+    case "kicked":
+      if (cueOnce("thud", e.target)) audio.foley("thud", { x: e.x, z: e.z, gain: 1.0 });
+      if (e.guarded && cueOnce("block", e.target)) audio.play("block", { x: e.x, z: e.z, gain: 0.55, rate: 0.8 });
+      if (cueOnce("hurt", e.target)) audio.play("hurt", { x: e.x, z: e.z, gain: 0.4 });
+      // a guard kicked open: the stands laugh and cheer
+      audio.crowdSurge(e.guarded ? 0.45 : 0.25, 0.15);
+      break;
+    case "dodged":
+      // the blade passes through air; the attacker strains after it
+      audio.foley("whoosh", { ...at(e.attacker), gain: 0.6, weight: MOVE_WEIGHT[e.move] ?? 0.5 });
+      audio.play("effort", { ...at(e.attacker), gain: 0.55, rate: 0.95 });
+      audio.crowdSurge(0.28, 0.35);           // a slow "ooh"
+      _whoosh.delete(e.attacker);
+      break;
+    case "dodge":
+      audio.foley("scuff", { ...at(e.id), gain: 0.7 });
+      break;
+    case "cancel":
+      _whoosh.delete(e.id); _effort.delete(e.id);
+      break;
+    case "react":
+      if ((e.kind === "reel" || e.kind === "stagger") && cueOnce("hurt", e.id)) audio.play("hurt", { ...at(e.id), gain: e.kind === "reel" ? 0.6 : 0.45 });
+      if (e.kind === "winded" && cueOnce("hurt", e.id)) audio.play("hurt", { ...at(e.id), gain: 0.5, rate: 0.8 });
+      if (e.kind !== "flinch") _whoosh.delete(e.id);
+      break;
+    case "parry_miss":
+      audio.foley("tick", { ...at(e.id), gain: 0.6 });
+      if (e.id === "player") hud.pulseStamina("missed parry");
       break;
     case "pass_begin":
       audio.horn("begin", 0.5);
@@ -786,13 +1032,15 @@ function onCombatSound(e) {
       break;
     case "refused":
       audio.play("click", { gain: 0.5, rate: 0.7 });
-      hud.pulseStamina();
+      // say WHICH blow had no breath behind it: the sim names it (`move`, ship
+      // pass); a sim that does not is answered from the press that was refused
+      if (e.id === "player") hud.pulseStamina(`no breath for ${REFUSED_NAME[e.move] || _lastPress || "a blow"}`);
       break;
     case "clash":
-      // Steel-on-steel bind — the block sample pitched down reads as blade
-      // weight rather than board thud.
-      audio.play("parry", { x: e.x, z: e.z, gain: 1.0, rate: 0.9 });
+      // Steel-on-steel bind: the ring, lower and heavier than a parry's
+      audio.foley("ring", { x: e.x, z: e.z, gain: 0.9, weight: 1, bright: 0.8 });
       audio.crowdSurge(0.35, 0.1);
+      _whoosh.delete(e.a); _whoosh.delete(e.b);
       break;
     case "net_throw":
       audio.play("swing", { ...at(e.id), gain: 0.7, rate: 0.55 });
@@ -806,9 +1054,12 @@ function onCombatSound(e) {
       if (e.id === "player" && hud.clearPrompt) hud.clearPrompt();
       break;
     case "weapon_drop":
-      audio.play("shield_break", { x: e.x, z: e.z, gain: 0.7, rate: 1.3 });
+      // (a disarm on the tick of a guard break: the break's crash is already
+      // playing; the blade landing on the sand is a ring, not a second crash)
+      if (cueOnce("shield_break", e.id)) audio.play("shield_break", { x: e.x, z: e.z, gain: 0.7, rate: 1.3 });
+      else audio.foley("ring", { x: e.x, z: e.z, gain: 0.4, weight: 0.3, bright: 0.7, when: 0.12 });
       audio.crowdSurge(0.5, 0.1);
-      if (e.id === "player" && hud.prompt) hud.prompt("DISARMED — your blade is on the sand!", 3.0);
+      if (e.id === "player" && hud.prompt) hud.prompt("DISARMED — walk onto your blade to take it up!", 3.0);
       break;
     case "weapon_pickup":
       audio.play("click", { gain: 0.7, rate: 1.2 });
@@ -830,12 +1081,19 @@ function onCombatSound(e) {
       break;
     case "shield_break":
     case "guard_break":
+      cueOnce("shield_break", e.id);
       audio.play("shield_break", { ...at(e.id), gain: 1.0 });
       audio.crowdSurge(0.7, 0.1);
+      if (e.id === "player") hud.prompt(e.type === "guard_break" ? "GUARD BROKEN — get out of reach" : "SHIELD BROKEN", 1.4);
       break;
     case "death":
       audio.play("death", { x: e.x, z: e.z, gain: 1.0 });
       audio.crowdSurge(1.0, 0.08);
+      break;
+    case "yield":
+      // (finish lane) the training bout's tutor raises his hand: nobody dies on a rudis card
+      audio.crowdSurge(0.6, 0.1);
+      hud.prompt("HE YIELDS — the bout is yours", 2.2);
       break;
     default: break;
   }
@@ -941,6 +1199,8 @@ if (showcase) showcase.refresh();
 // both silently no-opped.
 let paused = false;
 // Buffered player intents — see the INPUT BUFFER block in stepSim.
+// (finish lane) how long a roll press is held for (s): a cut's commitment is 0.6-0.8 s
+const DODGE_BUF = 0.8;
 const _buf = { attack: null, dodge: 0 };
 
 /**
@@ -1060,41 +1320,109 @@ menu.hooks.onRetry = () => { if (lastMatchId) { menu.hide(); startMatch(lastMatc
 // paegniarius, each step gated on the player actually DOING the thing.
 // ---------------------------------------------------------------------------
 let tutor = null;
+/**
+ * THE LESSONS OF THE FIRST BOUT (COMBAT_DIRECTION 5.3 / W12, duel rules):
+ * measure, cut, chain, guard, parry, kick, the roll aside — each prompt names the
+ * REAL control on this device (keys and mouse on a desktop, the on-screen
+ * buttons on a phone), and each lesson moves on when the player has done the
+ * thing. A lesson that needs the tutor to offer something he may not offer
+ * (a heavy to parry, a thrust to step from) also moves on after a while, with
+ * the lesson said, so nobody is stuck in the first bout.
+ */
 function makeTutor() {
+  const touch = () => input.isTouchUI();
+  // [prompt on a desktop, prompt on a touch screen]
+  const L = [
+    { id: "measure", d: "W A S D — walk to just outside his reach, then step IN", t: "LEFT STICK — walk to just outside his reach, then step in" },
+    { id: "cut", d: "CLICK — a cut, the moment you press", t: "Tap ATTACK — a cut, the moment you press" },
+    { id: "chain", d: "CLICK again as the cut ends — two or three cuts in one chain", t: "Tap ATTACK again as the cut ends — a chain of cuts" },
+    { id: "guard", d: "HOLD SHIFT (or RMB) — take his blows on the guard", t: "HOLD GUARD — take his blows on the guard" },
+    // (round 4 / ship pass: the parry is a read of HIS blow — from veteranus
+    // every blow has its own rhythm — so the lesson names the fan, not a beat)
+    { id: "parry", d: "Tap SHIFT when the fan is almost full — the PARRY. Then CLICK: the riposte", t: "Tap GUARD when the fan is almost full — the PARRY. Then ATTACK: the riposte", lesson: "heavy" },
+    { id: "kick", d: "E — kick his raised guard open, then CLICK at once", t: "KICK his raised guard open, then ATTACK at once", lesson: "guard" },
+    { id: "step", d: "SPACE + A / D — roll aside as the point comes, not when he starts", t: "ROLL with the stick sideways — as the point comes, not when he starts", lesson: "thrust" },
+    { id: "heavy", d: "HOLD CLICK (or K) — the heavy: slow, and it breaks guards", t: "HOLD ATTACK — the heavy: slow, and it breaks guards" },
+  ];
   return {
-    step: 0, moved: 0, blocks: 0, hits: 0, dodged: false, lastX: null, lastZ: null,
+    step: 0, t: 0, moved: 0, hits: 0, chain: 0, blocks: 0, parries: 0, kicks: 0, steps: 0, evaded: 0, heavies: 0,
+    parryMiss: 0, lastX: null, lastZ: null, done: false,
     onEvent(e) {
-      if ((e.type === "block" || e.type === "parry") && e.target === "player") this.blocks++;
       if (e.type === "hit" && e.attacker === "player") this.hits++;
-      if (e.type === "dodge" && e.id === "player") this.dodged = true;
+      if (e.type === "swing" && e.id === "player" && (e.chain || 1) >= 2 && e.move !== "kick") this.chain++;
+      if (e.type === "swing" && e.id === "player" && e.move === "heavy") this.heavies++;
+      if (e.type === "block" && e.target === "player") this.blocks++;
+      if (e.type === "parry" && e.target === "player") this.parries++;
+      if (e.type === "parry_miss" && e.id === "player") this.parryMiss++;
+      // (new fight: the kick lesson is passed by a kick that LANDS — counting the swing moved the lesson on
+      // the tick the foot left the sand, the tutor let his guard go, and the kick met no guard to open)
+      if (e.type === "kicked" && e.attacker === "player") this.kicks++;
+      if (e.type === "dodge" && e.id === "player") this.steps++;
+      if (e.type === "dodged" && e.target === "player") this.evaded++;
     },
     tick(m) {
       const p = m.player;
       if (!p || !p.alive || m.state !== "fight") return;
       if (this.lastX !== null) this.moved += Math.hypot(p.x - this.lastX, p.z - this.lastZ);
       this.lastX = p.x; this.lastZ = p.z;
-      switch (this.step) {
-        case 0:
-          hud.prompt("W A S D — close with him");
-          if (this.moved > 4) this.step = 1;
-          break;
-        case 1:
-          hud.prompt(`HOLD SHIFT to block — take his blows on the guard  (${Math.min(3, this.blocks)}/3)`);
-          if (this.blocks >= 3) this.step = 2;
-          break;
-        case 2:
-          hud.prompt(`Push TOWARD him + CLICK = thrust · sideways = cut  (${Math.min(2, this.hits)}/2 landed)`);
-          if (this.hits >= 2) this.step = 3;
-          break;
-        case 3:
-          hud.prompt("SPACE — roll clear of a swing");
-          if (this.dodged) this.step = 4;
-          break;
-        case 4:
-          hud.prompt("Finish it.", 4);
-          this.step = 5;
-          break;
+      this.t += FIXED_DT;
+      if (this.done) return;
+      const lesson = L[this.step];
+      if (!lesson) {
+        hud.prompt(touch() ? "Finish it." : "Finish it.", 4);
+        this.done = true;
+        if (typeof m.tutorLesson === "function") { try { m.tutorLesson(null, 0); } catch (err) { /* logged above */ } }
+        return;
+      }
+      let txt = touch() ? lesson.t : lesson.d, ok = false, late = 0;
+      // THE TUTOR OFFERS WHAT THE LESSON IS ABOUT (ship pass): his covering
+      // guard for the kick, slow heavies for the parry, thrusts for the step —
+      // match.tutorLesson(kind, seconds), asked once at the lesson's start.
+      // The sim that has it also keeps offering pulled blows to a student
+      // below his mercy line, so the lanista's water is not needed then.
+      const lessonsBySim = typeof m.tutorLesson === "function";
+      if (this._asked !== this.step) {
+        this._asked = this.step;
+        if (lessonsBySim) {
+          try { m.tutorLesson(lesson.lesson || null, lesson.lesson ? 45 : 0); } catch (err) { console.warn("[tutor] tutorLesson failed:", err && err.message); }
+        }
+      }
+      // (the sponge also comes mid-lesson, before he reaches his mercy line —
+      // only for a sim whose tutor stops offering blows below it)
+      if (!lessonsBySim && ["guard", "parry", "kick", "step", "heavy"].includes(lesson.id) && p.hp < p.maxHp * 0.5) {
+        p.hp = Math.round(p.maxHp * 0.7);
+        hud.hint("The lanista sends water — on your feet", 2.2);
+      }
+      switch (lesson.id) {
+        case "measure": ok = this.moved > 4; break;
+        case "cut": ok = this.hits >= 1; break;
+        case "chain": txt += `  (${Math.min(2, this.chain)}/2)`; ok = this.chain >= 2; late = 40; break;
+        case "guard": txt += `  (${Math.min(3, this.blocks)}/3)`; ok = this.blocks >= 3; late = 45; break;
+        case "parry":
+          // the missed tap is explained once, the first time it happens
+          if (this.parryMiss && !this._missSaid) { this._missSaid = true; hud.hint(touch() ? "A tap of GUARD on nothing costs breath — wait for his blow" : "A tap of SHIFT on nothing costs breath — wait for his blow", 3.5); }
+          ok = this.parries >= 1; late = 45; break;
+        case "kick": ok = this.kicks >= 1; late = 35; break;
+        case "step": ok = this.evaded >= 1 || (this.steps >= 2 && this.t > 12); late = 35; break;
+        case "heavy": ok = this.heavies >= 1; late = 35; break;
         default: break;
+      }
+      hud.prompt(txt);
+      if (ok || (late && this.t > late)) {
+        this.step++; this.t = 0;
+        // THE LANISTA'S SPONGE. The tutor stops offering blows to a student he
+        // has beaten below his mercy line (45 %), and the guard, parry and
+        // step lessons are ABOUT his blows: they timed out with nothing to
+        // practise on and the bout ran out on the referee's clock (critic).
+        // Between lessons the student is sent water — back to 70 % — so the
+        // lessons that need the tutor's blows always get them. (Blunted
+        // training bout: nothing is at stake; the sim's mercy rule itself is
+        // the sim lane's.)
+        const next = L[this.step];
+        if (!lessonsBySim && next && ["guard", "parry", "kick", "step", "heavy"].includes(next.id) && p.hp < p.maxHp * 0.7) {
+          p.hp = Math.round(p.maxHp * 0.7);
+          hud.hint("The lanista sends water — on your feet", 2.2);
+        }
       }
     },
   };
@@ -1105,7 +1433,7 @@ menu.hooks.onForfeit = () => {
   // to VERDICT; the normal beat flow then runs EXIT and _finish -> settle.
   setPaused(false);
   menu.hide();
-  if (match && !match.result) match._decide(false);
+  if (match && !match.result) { if (match.forfeit) match.forfeit(); else match._decide(false); }
 };
 
 // The shell contract every sibling FFG game exposes (see aether-isles
@@ -1118,7 +1446,19 @@ window.__PAUSE__ = {
   get paused() { return paused; },
 };
 
+const _fightKeyHeld = new Set();
+window.addEventListener("keyup", (e) => { if (_fightKeyHeld.delete(e.code)) e.preventDefault(); });
 window.addEventListener("keydown", (e) => {
+  // A FIGHT KEY IS NOT A MENU KEY. The pause card focuses its Resume button,
+  // and Space (the quick-step) on a focused button is a click: a player who
+  // tapped the step while paused resumed the bout (critic). While a bout is
+  // paused, the keys bound to fight verbs do nothing to the menu; Enter and
+  // the mouse still work it.
+  if (match && paused && !e.ctrlKey && !e.metaKey && !e.altKey) {
+    const fight = ["dodge", "attack", "heavy", "kick", "block", "net", "target"].some((a) => (input.binds[a] || []).includes(e.code));
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (fight && e.code !== "Enter" && e.code !== "Escape" && e.code !== "Tab" && tag !== "INPUT" && tag !== "SELECT" && tag !== "TEXTAREA") { e.preventDefault(); _fightKeyHeld.add(e.code); }
+  }
   if (e.code === "Tab") {
     e.preventDefault();
     // The armoury is a between-bouts screen. Opening it MID-BOUT left the sim
@@ -1298,15 +1638,43 @@ function stepSim(dt) {
     // for 0.35 s and fires it on the first tick it becomes valid. The buffer
     // clears when the sim ACCEPTS the action (phase edge), watched below.
     const nowS = match.time;
-    if (p && p.alive) {
-      if (cmd.attack) _buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy };
-      else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack()) {
-        cmd.attack = true; cmd.attackDir = _buf.attack.dir; cmd.heavy = _buf.attack.heavy;
-      } else if (_buf.attack && nowS - _buf.attack.t >= 0.35) _buf.attack = null;
+    // The buffer is the DUEL's: in the joust match.player is a rider (sim/joust.js) with no
+    // canAttack/canAct, the couch is read straight from the held button, and calling the
+    // fighter API on him threw every tick and froze the joust on the first couch (critic,
+    // 2026-12-07; the same line froze live v69).
+    if (p && p.alive && !match.joust) {
+      // The buffer carries the blow's own fields — the line, a K heavy and an
+      // E kick (duel rules: a kick is a blow and is buffered the same way;
+      // the model is tools/rig/sim_harness.mjs runPersonaBout). `attackHeld`
+      // is the live button state, read by the sim each tick: never buffered.
+      // the step waits for the breath it really costs (18, or 26 for a second
+      // step inside a second: weapons.js DUEL), not a fixed 22
+      const stepCost = DUEL && DUEL.stepStamina !== undefined
+        ? (match.combat.time - (p._lastStepT ?? -99) < (DUEL.stepRepeatWindow ?? 1) ? (DUEL.stepStaminaRepeat ?? DUEL.stepStamina) : DUEL.stepStamina)
+        : (FEEL.dodgeStamina ?? 22);
+      // (finish lane, 2026-12-07) IN THE ORDER PRESSED. The critic's J, SPACE 60 ms later, J again gave two cuts
+      // and no roll: the roll's 0.35 s ran out inside the first cut's commitment, and the second press fired
+      // as soon as the chain allowed. A roll press is now held DODGE_BUF s (it can only start once the blow's
+      // commitment is over), and while it waits - with the breath to pay for it - a blow pressed after it waits
+      // too (a press is kept, its 0.35 s counted from the roll).
+      if (_buf.dodge && (nowS - _buf.dodge >= DODGE_BUF || p.stamina < stepCost)) _buf.dodge = 0;
+      const rollWaits = !!_buf.dodge && !cmd.dodge;
+      if (cmd.attack || cmd.kick) {
+        _buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
+        if (rollWaits) { cmd.attack = false; cmd.kick = false; }
+      } else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack() && !(rollWaits && _buf.dodge < _buf.attack.t)) {
+        cmd.attack = !_buf.attack.kick; cmd.attackDir = _buf.attack.dir; cmd.heavy = _buf.attack.heavy; cmd.kick = _buf.attack.kick;
+      } else if (_buf.attack && nowS - _buf.attack.t >= 0.35 && !(rollWaits && _buf.dodge < _buf.attack.t)) _buf.attack = null;
       if (cmd.dodge) _buf.dodge = nowS;
-      else if (_buf.dodge && nowS - _buf.dodge < 0.35 && p.canAct() && p.stamina >= 22) {
+      else if (_buf.dodge && p.canAct()) {
         cmd.dodge = true;
-      } else if (_buf.dodge && nowS - _buf.dodge >= 0.35) _buf.dodge = 0;
+        if (_buf.attack && _buf.attack.t > _buf.dodge) _buf.attack.t = nowS;
+      }
+      // what the press was, for the refused pulse ("no breath for a thrust")
+      if (cmd.attack || cmd.kick) {
+        _lastPress = cmd.kick ? "a kick" : cmd.heavy ? "a heavy" : cmd.attackDir === "thrust" ? "a thrust"
+          : (p.phase === "recover" ? "the next cut" : "a cut");
+      }
     }
     const prevPhase = p ? p.phase : null;
     match.update(dt, cmd);
@@ -1315,6 +1683,7 @@ function stepSim(dt) {
       if (_buf.attack && p.phase === "windup" && prevPhase !== "windup") _buf.attack = null;
       if (_buf.dodge && p.phase === "dodge" && prevPhase !== "dodge") _buf.dodge = 0;
     }
+    fireWhooshes();
     input.consume();
 
     // The sim scales its own step during a kill; the view has to move at the
@@ -1328,6 +1697,15 @@ function stepSim(dt) {
     // gives it sides for the pips and the over-head markers
     hud.lockTarget = lockT && lockT.alive ? lockT : null;
     hud.roster = match.combat ? match.combat.fighters : null;
+    hud.exhaustLine = FEEL.exhaustedThreshold || 15;
+    // THE SAND-GLASS: the referee's limit is the sim's (match.js REFEREE_S),
+    // counted from the last engagement (a new wave restarts it)
+    if (match.state === STATE.FIGHT && !match.joust) {
+      const left = match.def.factions ? REFEREE_S - match.stateT : REFEREE_S - (match.stateT - (match._engagementT || 0));
+      const R = MATCH.REFEREE_RETREAT;
+      const ran = R && (match._nearT || 0) > 0 && (match._retreatT || 0) > R.share * match._nearT;
+      hud.clock = { left, note: match.def.endless ? "at the bell, more men" : ran ? "the editor does not reward running" : "the referee calls it on condition" };
+    } else hud.clock = null;
     hud.update(match.hudState(), dt, camera);
     if (tutor) tutor.tick(match);
     // Low health closes the screen in — post.setDanger drives vignette+desat.
@@ -1734,6 +2112,9 @@ function revealTitle() {
 let prevCpuMs = 0;       // main-thread ms of the previous frame, render call excluded
 let revealedAt = 0;      // performance.now() when the title was revealed
 
+/** Rig hook (see frame()): hold the world, advance it by exact sim steps, and
+ *  call onFrame(steps) after each drawn frame. Off unless a rig turns it on. */
+const FRAME_HOLD = { on: false, steps: 0, drawn: 0, onFrame: null, err: null, cam: null };
 function frame(now) {
   requestAnimationFrame(frame);
   const f0 = performance.now();
@@ -1747,16 +2128,26 @@ function frame(now) {
     !(match && match.state === STATE.FIGHT));
 
   // Clamp so a tab-switch stall doesn't fast-forward the simulation.
-  const dt = Math.min(rawMs / 1000, 0.1);
+  let dt = Math.min(rawMs / 1000, 0.1);
   // While paused the accumulator is DISCARDED, not banked — if it kept
   // accumulating, resume would fast-forward up to five sim steps per frame
   // until the debt drained, which reads as the fight lurching to catch up.
-  if (paused) {
+  if (paused || FRAME_HOLD.on) {
     acc = 0;
   } else {
     acc += dt;
   }
   let steps = 0;
+  if (FRAME_HOLD.on) {
+    // RIG ONLY (tools/rig/duel_strip.mjs): the world advances exactly the sim
+    // steps the rig asked for, then this frame draws it through the shipped
+    // pipeline — consecutive real-play frames, one sim tick apart, whatever
+    // the screenshot costs. Never set by the game itself.
+    const n = FRAME_HOLD.steps; FRAME_HOLD.steps = 0;
+    for (let i = 0; i < n; i++) { stepSim(FIXED_DT); steps++; }
+    dt = n * FIXED_DT;
+    if (n > 0) FRAME_HOLD.drawn++;
+  }
   while (acc >= FIXED_DT && steps < 5) {
     stepSim(FIXED_DT);
     acc -= FIXED_DT;
@@ -1769,6 +2160,20 @@ function frame(now) {
   if (acc >= FIXED_DT) acc %= FIXED_DT;
 
   updateCamera(dt);
+  // RIG ONLY: a held frame may be drawn from a second viewpoint (a side view
+  // of the exchange); the next frame's updateCamera puts the lens back.
+  if (FRAME_HOLD.on && FRAME_HOLD.cam) { try { FRAME_HOLD.cam(camera); } catch (e) { FRAME_HOLD.err = String(e && e.message); } }
+  // The duel's touch buttons: up only while a bout is being fought and nothing
+  // covers it (hidden = released, so nothing fires through a pause or a menu)
+  {
+    const live = !!(match && match.player && match.player.alive && !match.joust && !paused && combatCam.enabled &&
+      match.state === STATE.FIGHT && (!menu.screen || menu.screen === SCREEN.NONE) && !armoury.open);
+    input.touchButtons({
+      show: live,
+      net: live && match.player.weaponId === "trident",
+      target: live && match.combat.hostilesTo(match.player.team).length > 1,
+    });
+  }
   // Haze tracks how churned the sand is. A long, bloody bout ends visibly
   // dirtier than it started, and `clear()` between matches takes it back down
   // with the stains. Capped well below 1 — this is atmosphere, not fog.
@@ -1801,6 +2206,7 @@ function frame(now) {
 
   // The frame budget is held by RES.frame() at the top of the frame.
   if (dbgOn && (frames & 7) === 0) updateDebug();
+  if (FRAME_HOLD.onFrame) { try { FRAME_HOLD.onFrame(steps); } catch (e) { FRAME_HOLD.err = String(e && e.message); } }
   prevCpuMs = performance.now() - f0 - renderMs;
 
   // LATCHED, not `frames === 12`. An exact-equality check is skipped forever if
@@ -1854,6 +2260,8 @@ window.__FFG3D__ = {
     frames,
   }),
   __test: {
+    /** Rig: { on, steps, drawn, onFrame } — see frame(). */
+    hold: FRAME_HOLD,
     setTimeOfDay: (k) => {
       sky.setTimeOfDay(k);
       renderer.toneMappingExposure = sky.exposure();
@@ -2000,6 +2408,8 @@ window.__FFG3D__ = {
     },
     loadBodies: (ids) => ensureArmaturaBodies(ids).then(() => Object.keys(actorLibs.armaturae)),
     endMatch: () => { endMatch(); return true; },
+    // the difficulty and mercy the current bout was started with (ship pass)
+    boutOpts: () => (boutMercy ? { ...boutMercy } : null),
     matchState: () => (match ? match.snapshot() : null),
     hudState: () => (match ? match.hudState() : null),
     boutStats: () => (bout ? bout.stats() : null),

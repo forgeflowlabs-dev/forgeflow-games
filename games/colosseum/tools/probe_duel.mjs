@@ -26,6 +26,7 @@
 //   node tools/probe_duel.mjs --ai [--seeds=40] [--skill=veteranus] [--pairs=murmillo:thraex,...]
 //        W04: the ladder's own Brain on BOTH sides (no persona, no keyboard),
 //        kitted from the armatura table, same recorder. Spacing is judged here.
+//   --personas=old   play the personas as written before W04 (default: upgraded to the W04 ranges)
 //   options: --out=<file> writes the JSON there (single fight / one cell / --ai)
 //            --tag=<name> with --baseline writes tools/rig/runs/duel_<name>.json
 //            instead of duel_baseline.json, and --out=<file> writes anywhere
@@ -41,9 +42,23 @@ import { Inventory } from "../runtime/sim/inventory.js";
 import { LADDER } from "../runtime/data/roster.js";
 import { Combat, Fighter, FEEL } from "../runtime/sim/combat.js";
 import { Brain } from "../runtime/sim/ai.js";
-import { ARMATURAE } from "../runtime/data/weapons.js";
+import { ARMATURAE, MOVE_CLASSES, MEASURE } from "../runtime/data/weapons.js";
 import { dampAngle } from "../runtime/core/util.js";
-import { makePersona, PERSONA_NAMES } from "./rig/personas.mjs";
+import { makePersona, PERSONA_NAMES, PERSONA_W04 } from "./rig/personas.mjs";
+
+// The personas carry their own copy of the W04 ranges (that file cannot import
+// the game: it is injected into the page as plain script). A stale copy would
+// silently measure a different game, so refuse to run on one.
+{
+  const want = {
+    lightRange: MOVE_CLASSES.light.range, lightLunge: MOVE_CLASSES.light.lunge,
+    thrustRange: MOVE_CLASSES.thrust.range, thrustLunge: MOVE_CLASSES.thrust.lunge,
+    lungeStop: MEASURE.lungeStop, restMargin: MEASURE.aiRestMargin,
+  };
+  for (const [k, v] of Object.entries(want)) {
+    if (Math.abs(PERSONA_W04[k] - v) > 1e-9) throw new Error(`tools/rig/personas.mjs PERSONA_W04.${k} = ${PERSONA_W04[k]} but the game says ${v}: update the personas`);
+  }
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -52,6 +67,16 @@ const DECIDE_EVERY = 3;                  // 50 ms at 60 Hz: tools/rig/bot.js's s
 const TAP_MS = 70;                       // bot.js tap(): keyup 70 ms after keydown
 const HARNESS_CAP_S = 260;               // fight seconds; the referee calls a duel at 150
 const BASELINE_BOUTS = ["t1", "t2", "g1", "v1", "p4", "c1", "l2"];
+
+// WHICH PERSONAS PLAY (W04 finishing pass). The game's ranges changed in W04:
+// a light now connects from its strike range plus a 0.55 m step, the dodge is
+// a short quick-step, and opponents hold a measure. `w04` (the default) is
+// the personas upgraded to those rules; `--personas=old` plays them exactly
+// as they were written against the old ranges (attack inside reach + 0.15 m,
+// measure = his reach + 0.45 m), so the effect of the upgrade itself can be
+// read off two tables. See tools/rig/personas.mjs for the list of changes.
+const _cliArg = (k) => { const a = process.argv.find((x) => x.startsWith(`--${k}=`)); return a ? a.slice(k.length + 3) : null; };
+export const PERSONA_RULES = _cliArg("personas") === "old" ? "pre_w04" : "w04";
 
 // --- the game's real Input, headless ----------------------------------------------
 // input.js only touches `window` to register listeners in its constructor and
@@ -154,6 +179,17 @@ class Recorder {
         if (old) this._finalize(old, e.t);
         const f = C.get(e.id);
         const r = { id: e.id, side: this.side(e.id), seq: f ? f.swingSeq : 0, t: e.t, line: e.dir, outcome: null, reachedActive: false, guardBreak: false };
+        // W04b: what the OTHER man was doing when this blow started (for
+        // "who gets hit doing what"), how far away he was, and whether the
+        // blow is a riposte (thrown with poise).
+        if (f) {
+          let o = null, od = Infinity;
+          for (const x of C.fighters) { if (!x.alive || x.team === f.team) continue; const d = Math.hypot(x.x - f.x, x.z - f.z); if (d < od) { od = d; o = x; } }
+          r.startD = o ? od : null;
+          r.foeWas = !o ? "none" : o.blocking ? "guard" : (o.phase === "recover" && o.committed && o.committed()) ? "committed" : o.phase;
+          r.riposte = (f._poiseT || 0) > 0;
+          r.chain = e.chain || 1;
+        }
         this.open.set(e.id, r); this.swings.push(r);
         break;
       }
@@ -307,12 +343,38 @@ class Recorder {
       punish,
       intents,
       endHp: { P: r3(Math.max(0, p.hp)), A: a ? r3(Math.max(0, a.hp)) : null },
+      // per side and per outcome (landed / blocked / whiffed / ...): how many,
+      // the summed distance at which those blows STARTED, what the other man
+      // was doing at that moment (idle / windup / active / recover / committed
+      // / stagger / dodge / guard), how many were ripostes, how many were the
+      // second or later blow of a chain
+      swingCtx: (() => {
+        const o = { P: {}, A: {} };
+        for (const s of this.swings) {
+          const k = (o[s.side][s.outcome] = o[s.side][s.outcome] || { n: 0, dSum: 0, riposte: 0, chained: 0, was: {} });
+          k.n++; k.dSum += s.startD || 0; k.was[s.foeWas] = (k.was[s.foeWas] || 0) + 1;
+          if (s.riposte) k.riposte++; if (s.chain > 1) k.chained++;
+        }
+        return o;
+      })(),
+      // lowest health either man reached, as a share of his maximum (W04b:
+      // how close a student came to going down in the training bout)
+      minHpFrac: { P: r3(Math.min(1, ...this.hp.P)), A: r3(Math.min(1, ...this.hp.A)) },
+      // quick-steps taken, by side and direction (in / side / back): how often
+      // the opponent stepped back out after an exchange, among other things
+      steps: (() => {
+        const o = { P: { in: 0, side: 0, back: 0 }, A: { in: 0, side: 0, back: 0 } };
+        for (const e of this.events) if (e.type === "dodge" && e.step && o[this.side(e.id)][e.step] !== undefined) o[this.side(e.id)][e.step]++;
+        return o;
+      })(),
+      // blows the sim softened because a teacher does not finish a student
+      pulled: this.events.filter((e) => e.type === "pulled").length,
     };
   }
 }
 
 // --- one fight -------------------------------------------------------------------
-export function runBout({ persona: pname, bout, seed, timeline = false }) {
+export function runBout({ persona: pname, bout, seed, timeline = false, rules = PERSONA_RULES }) {
   const def = LADDER.find((d) => d.id === bout);
   if (!def) throw new Error(`no ladder bout "${bout}"`);
   const inv = new Inventory();             // fresh save: the starter kit
@@ -331,7 +393,7 @@ export function runBout({ persona: pname, bout, seed, timeline = false }) {
   const input = makeInput();
   const keyLog = timeline ? [] : null;
   const pad = makePad(input, keyLog);
-  const persona = makePersona(pname, { seed });
+  const persona = makePersona(pname, { seed, rules });
   const buf = { attack: null, dodge: 0 };   // boot.js _buf
   let camYaw = 0;                           // CombatCamera.yaw at construction
   let fightTicks = 0, fightStartT = null, fightS = null;
@@ -487,7 +549,7 @@ const q = (arr, p) => {
 };
 const r2 = (x) => (x === null || x === undefined ? null : Math.round(x * 100) / 100);
 
-function aggregate(bouts) {
+export function aggregate(bouts) {
   const n = bouts.length;
   const sumO = (side) => {
     const o = {};
@@ -562,7 +624,7 @@ const realAtk = (o) => (o.n || 0) - (o.cancelled || 0);
 const pad = (s, n) => String(s).padEnd(n);
 const lpad = (s, n) => String(s).padStart(n);
 
-function printTables(aggs) {
+export function printTables(aggs) {
   const L = [];
   L.push("");
   L.push("TABLE 1 - outcome and shape (fight seconds exclude the 6.6 s walk-in; P = persona, AI = ladder opponent)");
@@ -671,6 +733,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       what: "COMBAT_DIRECTION.md W01 baseline: six personas on seven ladder bouts, metrics of section 8.2",
       seeds: `1..${seeds}`, bouts: BASELINE_BOUTS, personas: PERSONA_NAMES,
       kit: "fresh save (gladius, no shield, no armour, 105 hp); t1 issues rudis to both sides",
+      personaRules: PERSONA_RULES,
       sources: sourceHashes(),
       aggregates: aggs,
       boutsRecords: all.map((r) => { const { dist, ...rest } = r; const { hist, ...d } = dist; return { ...rest, dist: d }; }),
