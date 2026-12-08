@@ -1,0 +1,21 @@
+{
+  "title": "Elysium Realms",
+  "slug": "elysium-realms",
+  "genre": "elysium3d",
+  "tagline": "Lay luminous lands. Awaken the realm.",
+  "aiCount": 1,
+  "view": { "width": 960, "height": 600, "background": "#070912" },
+  "audio": {
+    "music": "assets/audio/music.ogg",
+    "menu_music": "assets/audio/menu_music.ogg"
+  },
+  "sfx": {
+    "click": "assets/audio/click.ogg",
+    "select": "assets/audio/select.ogg",
+    "confirm": "assets/audio/confirm.ogg",
+    "hit": "assets/audio/hit.ogg",
+    "victory": "assets/audio/victory.ogg",
+    "defeat": "assets/audio/defeat.ogg"
+  },
+  "assets": {}
+}

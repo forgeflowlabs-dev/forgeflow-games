@@ -178,7 +178,7 @@ export const ORIGINS = {
   syrian:    { id: "syrian",    name: "Syrian",    region: "Syria",             skin: 0xc79a68, hair: 0x241a12, crowd: 0.0,  names: ["Antiochus", "Zabdas", "Odaenathus", "Malichus"] },
   greek:     { id: "greek",     name: "Greek",     region: "Achaea",            skin: 0xd6ac82, hair: 0x2b1e14, crowd: 0.05, names: ["Kallistratos", "Nikanor", "Theron", "Demetrios"] },
   egyptian:  { id: "egyptian",  name: "Egyptian",  region: "Aegyptus",          skin: 0xa9723f, hair: 0x181110, crowd: 0.0,  names: ["Petosiris", "Harmais", "Amenhotep", "Psenamun"] },
-  roman:     { id: "roman",     name: "Roman",     region: "Italia",            skin: 0xdfb68f, hair: 0x33241a, crowd: 0.15, names: ["Flamma", "Priscus", "Verus", "Tetraites", "Columbus", "Hermes"] },
+  roman:     { id: "roman",     name: "Roman",     region: "Italia",            skin: 0xdfb68f, hair: 0x33241a, crowd: 0.15, names: ["Urbicus", "Crescens", "Triumphus", "Pugnax", "Columbus", "Hermes"] },   // (finish lane: Flamma, Priscus, Verus and Tetraites are champions of the card - a nobody of the same name confused the mercy line)
 };
 
 // ---------------------------------------------------------------------------
@@ -209,7 +209,7 @@ export const CHAMPIONS = [
   },
   {
     id: "verus", name: "Verus", armatura: "secutor", origin: "roman",
-    rank: "primus", skill: "primus", hpMult: 1.05 /* round 4: 1.2 -> 1.05 (S10 tuning; NOT the cure of the 0-5% — that was the duelist's reach margin, round4_log L2/L3) */,
+    rank: "primus", skill: "primus", hpMult: 0.9 /* finish lane (2026-12-07): 1.05 -> 0.9, the skilled player won 4 of 30 on 'normal' (13%; bar 20%), 8 of 30 at 0.9. round 4: 1.2 -> 1.05 (S10 tuning; NOT the cure of the 0-5% — that was the duelist's reach margin, round4_log L2/L3) */,
     title: "Of the Inaugural Games",
     blurb: "Half of the most famous bout ever fought. He does not tire and he does not yield.",
     attested: "Martial, De Spectaculis 29 — the draw with Priscus at Titus's games.",
@@ -218,7 +218,7 @@ export const CHAMPIONS = [
   },
   {
     id: "priscus", name: "Priscus", armatura: "murmillo", origin: "gaul",
-    rank: "champion", skill: "champion", hpMult: 1.0 /* ship pass (B/S7): 2.0 -> 1.4 -> 1.0 (1-3 of 30 at 1.4): with the riposte and heavy at the spec's own damage, at 2.0 the skilled player won 0 of 40 and every bout ran to 140-180 s. round 4 fourth pass (S10 tuning): was 1.25; the skilled player won 87-88% of c4 at 1.25, 67% at 1.7 */,
+    rank: "champion", skill: "champion", hpMult: 0.85 /* finish lane (2026-12-07): 1.0 -> 0.85, the skilled player won 5 of 30 on 'normal' (17%), 12 of 30 at 0.85. ship pass (B/S7): 2.0 -> 1.4 -> 1.0 (1-3 of 30 at 1.4): with the riposte and heavy at the spec's own damage, at 2.0 the skilled player won 0 of 40 and every bout ran to 140-180 s. round 4 fourth pass (S10 tuning): was 1.25; the skilled player won 87-88% of c4 at 1.25, 67% at 1.7 */,
     title: "Of the Inaugural Games",
     blurb: "The other half. Titus freed them both rather than choose between them.",
     attested: "Martial, De Spectaculis 29.",
@@ -347,7 +347,7 @@ export function buildLadder() {
   add({ id: "g3", rank: "gregarius", type: "duo", name: "Gregatim", opponents: [{ armatura: "thraex", skill: "gregarius" }, { armatura: "hoplomachus", skill: "tiro" }], ally: { armatura: "murmillo", skill: "gregarius" }, purse: 160,
         desc: "Two pairs on the sand at once. Your partner is not your friend, only your side." });
   add({ id: "g4", rank: "gregarius", type: "single", name: "The Net", opponents: [{ armatura: "retiarius", skill: "gregarius" }], purse: 150,
-        desc: "Reach, evasion and one throw that ends it. Corner him." });
+        desc: "Reach, evasion and a net he throws when you walk in on him. Step aside as it flies, then corner him." });
   add({ id: "g5", rank: "gregarius", type: "champion", name: "Tetraites", champion: "tetraites", purse: 240,
         desc: "His name is painted on cups sold as far as Britain." });
 
@@ -368,7 +368,9 @@ export function buildLadder() {
   // The substitute is now the SCISSOR — the generated body sat shipped and
   // unfielded (AAA audit #8). "A fresh man you were never told about" being
   // the arena's strangest specialist is exactly the card's promise.
-  add({ id: "v4", rank: "veteranus", type: "tertiarius", name: "The Substitute", opponents: [{ armatura: "murmillo", skill: "veteranus" }], tertiarius: { armatura: "scissor", skill: "veteranus" }, purse: 300,
+  // (finish lane, 2026-12-07: two veterans back to back at full weight ran 163 s and the skilled player
+  // won 9 of 30 on 'normal'; both men lighter - murmillo x0.85, the substitute x0.80)
+  add({ id: "v4", rank: "veteranus", type: "tertiarius", name: "The Substitute", opponents: [{ armatura: "murmillo", skill: "veteranus", hpMult: 0.85 }], tertiarius: { armatura: "scissor", skill: "veteranus", hpMult: 0.8 }, purse: 300,
         desc: "Win, and a fresh man you were never told about walks out of the gate — carrying a blade you have never seen." });
   add({ id: "v5", rank: "veteranus", type: "champion", name: "Spiculus", champion: "spiculus", purse: 380,
         desc: "Nero gave him palaces. He fights like a man with nothing to prove." });
@@ -384,7 +386,9 @@ export function buildLadder() {
         // are lighter (hpMult 0.5; were a primus and a veteranus at full health): two 130-hp armoured men
         // could not be cut down inside the 180-s clock — the skilled player 0 of 40 at every setting tried
         tokenCap: 1, opponents: [{ armatura: "secutor", skill: "veteranus", hpMult: 0.5 }, { armatura: "secutor", skill: "gregarius", hpMult: 0.5 }], purse: 460,
-        desc: "A retiarius on a raised bridge with a pile of stones, and two secutores climbing toward him." });
+        // (finish lane, 2026-12-07: the old line - a retiarius on a raised bridge with stones - described a
+        // bout that is not built; this is what the card is: two secutores, one at a time)
+        desc: "Two secutores come up the bridge for you, one at a time. Finish the first before the second steps up." });
   add({ id: "p3", rank: "primus", type: "survival", name: "Sine Missione",
         // SHIP PASS (S3c, B): three waves of tiro men, one attacking at a time (was five gregarius waves, two
         // at once: the skilled player reached the third wave and died there, 0 of 40)
@@ -417,8 +421,9 @@ export function buildLadder() {
         purse: 200,
         desc: "Three on the sand and no pairing. Let them find each other first." });
   add({ id: "k2", rank: "veteranus", type: "catervarii", name: "The Scattered School",
-        factions: [[{ armatura: "hoplomachus", skill: "gregarius" }, { armatura: "thraex", skill: "tiro" }],
-                   [{ armatura: "dimachaerus", skill: "gregarius" }, { armatura: "retiarius", skill: "tiro" }]],
+        // (finish lane, 2026-12-07: four men at x0.75 - the skilled player won 4 of 30 on 'normal' at full weight)
+        factions: [[{ armatura: "hoplomachus", skill: "gregarius", hpMult: 0.75 }, { armatura: "thraex", skill: "tiro", hpMult: 0.75 }],
+                   [{ armatura: "dimachaerus", skill: "gregarius", hpMult: 0.75 }, { armatura: "retiarius", skill: "tiro", hpMult: 0.75 }]],
         purse: 420,
         desc: "Two troupes turned loose at once. Five men, three sides, one door out." });
   // 3-vs-3. Not a scatter of four parties — two troupes and a line, which is

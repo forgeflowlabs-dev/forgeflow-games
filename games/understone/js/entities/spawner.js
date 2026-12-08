@@ -92,9 +92,10 @@ export class Spawner {
       // tier 1 — forest (spawn): EASY. Slimes by day; nights stay gentle (slimes + a few weak eyes /
       // a lone zombie). No ghosts, wraiths, or hornets anywhere near spawn.
       if (day) return roll < 0.5 ? 'greenSlime' : roll < 0.8 ? 'blueSlime' : roll < 0.94 ? 'jungleSlime' : 'pinky';
-      if (roll < 0.42) return 'greenSlime';
-      if (roll < 0.68) return 'blueSlime';
-      if (roll < 0.85) return 'demonEye';
+      if (roll < 0.40) return 'greenSlime';
+      if (roll < 0.64) return 'blueSlime';
+      if (roll < 0.80) return 'demonEye';
+      if (roll < 0.86) return 'goblinScout';    // defined since v3 but never spawned
       return 'zombie';
     }
     if (band === 'underground') {
@@ -105,7 +106,7 @@ export class Spawner {
       if (roll < 0.45) return 'motherSlime';
       if (roll < 0.68) return 'caveBat';
       if (roll < 0.82) return 'spider';
-      return roll < 0.94 ? 'giantWorm' : 'ghost';
+      return roll < 0.92 ? 'giantWorm' : roll < 0.96 ? 'wanderingEye' : 'ghost';   // wanderingEye: defined since v3 but never spawned
     }
     if (band === 'cavern') {
       if (biome === 'jungle') return roll < 0.4 ? 'giantBat' : roll < 0.75 ? 'snatcher' : 'hornet';

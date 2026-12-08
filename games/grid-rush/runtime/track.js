@@ -2,23 +2,49 @@ import * as THREE from 'three';
 import { TRACK_HALF_WIDTH } from './config.js';
 import { mulberry32 } from './math.js';
 import { buildTheme } from './scenery/index.js';
+import { roadTextures, barrierTextures, checkerTexture } from './materials.js';
+
+/** Layout resolution — pads, hazards, gates and themed scenery are placed on
+ *  these 220 points exactly as before, so every circuit keeps its layout. */
+export const TRACK_LAYOUT_N = 220;
+/** Physics + road resolution: 8x finer (≈2.3 m segments instead of ≈18 m), so
+ *  height, lateral and heading are smooth instead of a 220-gon of facets. */
+export const TRACK_SUB = 8;
+/** Kerb/run-off band beyond the drivable half-width; the barrier stands here. */
+export const ROAD_EXTRA = 2.0;
 
 /**
  * Closed ribbon track with sampled centerline, gates, item pads, hazards.
  * Road is TRACK_HALF_WIDTH (widened for roomier racing lines).
+ * opts.headless = true builds only the geometry data (no textures/scenery) so
+ * the driving model can be tested in Node.
  */
 export class Track {
-  constructor(scene, def) {
+  constructor(scene, def, opts = {}) {
     this.scene = scene;
     this.def = def;
+    this.headless = !!opts.headless;
     this.group = new THREE.Group();
     this.scene.add(this.group);
     this.samples = [];
+    this.coarse = [];
     this.totalLength = 0;
     this.checkpoints = [];
     this.itemPads = [];
     this.hazards = [];
     this.roadMeshes = [];
+    this._proj = {
+      sampleIndex: 0,
+      s: 0,
+      lateral: 0,
+      onTrack: true,
+      y: 0,
+      pos: new THREE.Vector3(),
+      side: new THREE.Vector3(),
+      tangent: new THREE.Vector3(),
+      normal: new THREE.Vector3(),
+      sample: null,
+    };
     this.build();
   }
 
@@ -34,164 +60,74 @@ export class Track {
     });
   }
 
+  /** Centre-line curve (2π-periodic: integer harmonics only — no seam cliff). */
+  _curve(t, out) {
+    const def = this.def;
+    const waves = Math.round(def.waves) || 1;
+    const r = def.radius * (0.82 + 0.18 * Math.sin(t * waves + def.seed * 0.01) + 0.06 * Math.sin(t * 5));
+    const x = Math.cos(t) * r + Math.sin(t * 2) * (def.radius * 0.1);
+    const z = Math.sin(t) * r * 0.72 + Math.cos(t * 3) * (def.radius * 0.07);
+    let y = 4 + Math.sin(t * waves) * def.heightAmp + Math.cos(t * 2) * (def.heightAmp * 0.35);
+    if (def.id === 'null_spire') {
+      // NULL SPIRE's towering climbs/dives (integer harmonics keep the seam closed).
+      y += Math.sin(t * 2 * waves) * def.heightAmp * 0.35 + (1 - Math.cos(t * 4)) * def.heightAmp * 0.6;
+    }
+    return out.set(x, y, z);
+  }
+
   build() {
     const def = this.def;
     const rnd = mulberry32(def.seed);
-    const N = 220;
+    const NC = TRACK_LAYOUT_N;
+    const SUB = TRACK_SUB;
+    const N = NC * SUB;
+
     const pts = [];
+    for (let i = 0; i < N; i++) pts.push(this._curve((i / N) * Math.PI * 2, new THREE.Vector3()));
 
-    for (let i = 0; i < N; i++) {
-      const t = (i / N) * Math.PI * 2;
-      // Harmonics MUST be integers or the loop won't close (f(0) !== f(2pi)),
-      // leaving a position/height cliff at the start/finish seam. Round waves and
-      // use an integer height harmonic so the parametric curve is 2pi-periodic.
-      const waves = Math.round(def.waves) || 1;
-      const r =
-        def.radius *
-        (0.82 + 0.18 * Math.sin(t * waves + def.seed * 0.01) + 0.06 * Math.sin(t * 5));
-      const x = Math.cos(t) * r + Math.sin(t * 2) * (def.radius * 0.1);
-      const z = Math.sin(t) * r * 0.72 + Math.cos(t * 3) * (def.radius * 0.07);
-      let y = 4 + Math.sin(t * waves) * def.heightAmp + Math.cos(t * 2) * (def.heightAmp * 0.35);
-      if (def.id === 'null_spire') {
-        // NULL SPIRE finally lives up to its "vertical figure-eight": extra INTEGER
-        // harmonics (2·waves and 4) stack towering climbs and dives onto the base
-        // loop, upward-biased via (1 - cos). Integer harmonics keep f(0) === f(2pi),
-        // so the start/finish seam stays perfectly closed (no height cliff).
-        y +=
-          Math.sin(t * 2 * waves) * def.heightAmp * 0.35 +
-          (1 - Math.cos(t * 4)) * def.heightAmp * 0.6;
-      }
-      pts.push(new THREE.Vector3(x, y, z));
-    }
-
-    // Build arc-length samples
+    // Arc-length samples with central-difference tangents (smooth frames).
+    const up = new THREE.Vector3(0, 1, 0);
     this.samples = [];
     let len = 0;
     for (let i = 0; i < N; i++) {
       const a = pts[i];
       const b = pts[(i + 1) % N];
-      const seg = a.distanceTo(b);
-      const tangent = b.clone().sub(a).normalize();
-      const up = new THREE.Vector3(0, 1, 0);
-      let side = new THREE.Vector3().crossVectors(up, tangent);
+      const p = pts[(i - 1 + N) % N];
+      const tangent = b.clone().sub(p).normalize();
+      const side = new THREE.Vector3().crossVectors(up, tangent);
       if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
       side.normalize();
       const normal = new THREE.Vector3().crossVectors(tangent, side).normalize();
-      this.samples.push({
-        pos: a.clone(),
-        tangent,
-        side,
-        normal,
-        s: len,
-        index: i,
-      });
-      len += seg;
+      this.samples.push({ pos: a.clone(), tangent, side, normal, s: len, index: i });
+      len += a.distanceTo(b);
     }
     this.totalLength = len;
-
-    const half = TRACK_HALF_WIDTH;
-    // Road must read as a clearly SOLID, self-lit neon lane — not a near-black
-    // void between the glowing rails (which made it feel like driving on empty
-    // space). Brighter slate base + strong rail-tinted emissive so the ribbon
-    // glows and is unmistakable against the dark ground.
-    const roadMat = new THREE.MeshStandardMaterial({
-      color: 0x413e78,
-      metalness: 0.2,
-      roughness: 0.5,
-      emissive: def.rail,
-      emissiveIntensity: 0.55,
-    });
-    const edgeMat = new THREE.MeshBasicMaterial({
-      color: def.rail,
-      transparent: true,
-      opacity: 0.85,
-      toneMapped: false,
-    });
-    const stripeMat = new THREE.MeshBasicMaterial({
-      color: def.accent,
-      transparent: true,
-      opacity: 0.85,
-      toneMapped: false,
-    });
-
-    // PERF: build the whole road ribbon as ONE merged BufferGeometry, and merge
-    // every rail beam and centerline stripe into a single mesh each. This collapses
-    // ~730 per-segment draw calls (road quad + 2 rails + 1/3 stripe, per segment)
-    // down to 3 — with pixel-identical geometry: same corner positions, and
-    // computeVertexNormals on the (non-shared-vertex) ribbon yields the same flat
-    // per-quad normals the old per-quad geometries had.
-    const roadPos = new Float32Array(N * 18);
-    const railGeos = [];
-    const stripeGeos = [];
-    const c0 = new THREE.Vector3();
-    const c1 = new THREE.Vector3();
-    const c2 = new THREE.Vector3();
-    const c3 = new THREE.Vector3();
-    for (let i = 0; i < N; i++) {
-      const s0 = this.samples[i];
-      const s1 = this.samples[(i + 1) % N];
-      c0.copy(s0.pos).addScaledVector(s0.side, -half);
-      c1.copy(s0.pos).addScaledVector(s0.side, half);
-      c2.copy(s1.pos).addScaledVector(s1.side, half);
-      c3.copy(s1.pos).addScaledVector(s1.side, -half);
-      c0.y += 0.02;
-      c1.y += 0.02;
-      c2.y += 0.02;
-      c3.y += 0.02;
-      const o = i * 18;
-      roadPos[o] = c0.x; roadPos[o + 1] = c0.y; roadPos[o + 2] = c0.z;
-      roadPos[o + 3] = c1.x; roadPos[o + 4] = c1.y; roadPos[o + 5] = c1.z;
-      roadPos[o + 6] = c2.x; roadPos[o + 7] = c2.y; roadPos[o + 8] = c2.z;
-      roadPos[o + 9] = c0.x; roadPos[o + 10] = c0.y; roadPos[o + 11] = c0.z;
-      roadPos[o + 12] = c2.x; roadPos[o + 13] = c2.y; roadPos[o + 14] = c2.z;
-      roadPos[o + 15] = c3.x; roadPos[o + 16] = c3.y; roadPos[o + 17] = c3.z;
-
-      for (const sign of [-1, 1]) {
-        const a = s0.pos.clone().addScaledVector(s0.side, sign * half);
-        const b = s1.pos.clone().addScaledVector(s1.side, sign * half);
-        a.y += 0.35;
-        b.y += 0.35;
-        railGeos.push(this._beamGeo(a, b, 0.2));
-      }
-      if (i % 3 === 0) {
-        const mid0 = s0.pos.clone();
-        mid0.y += 0.06;
-        const mid1 = s0.pos.clone().addScaledVector(s0.tangent, 2.2);
-        mid1.y += 0.06;
-        stripeGeos.push(this._beamGeo(mid0, mid1, 0.12));
-      }
+    // Layout points = every SUB-th fine sample (identical positions to the old 220).
+    let layoutLen = 0;
+    this.coarse = [];
+    for (let c = 0; c < NC; c++) {
+      this.coarse.push(this.samples[c * SUB]);
+      layoutLen += pts[c * SUB].distanceTo(pts[((c + 1) * SUB) % N]);
     }
 
-    const roadGeo = new THREE.BufferGeometry();
-    roadGeo.setAttribute('position', new THREE.BufferAttribute(roadPos, 3));
-    roadGeo.computeVertexNormals();
-    const roadMesh = new THREE.Mesh(roadGeo, roadMat);
-    this.group.add(roadMesh);
-    this.roadMeshes.push(roadMesh);
+    const half = TRACK_HALF_WIDTH;
+    if (!this.headless) this._buildRoad(def);
 
-    const railMesh = new THREE.Mesh(this._mergePositions(railGeos), edgeMat);
-    this.group.add(railMesh);
-    this.roadMeshes.push(railMesh);
-
-    const stripeMesh = new THREE.Mesh(this._mergePositions(stripeGeos), stripeMat);
-    this.group.add(stripeMesh);
-    this.roadMeshes.push(stripeMesh);
-
-    // Gates scaled to wider road
-    const gateR = half * 0.95;
+    // Gates — posts stand outside the barrier now, arch spans the whole road.
+    const gateR = half + ROAD_EXTRA + 0.9;
     const cpCount = 12;
     for (let c = 0; c < cpCount; c++) {
-      const idx = Math.floor((c / cpCount) * N) % N;
-      const s = this.samples[idx];
+      const idx = Math.floor((c / cpCount) * NC) % NC;
+      const s = this.coarse[idx];
       const gate = this.makeGate(def, c === 0, gateR);
       gate.position.copy(s.pos);
-      gate.position.y += 3.2;
+      gate.position.y += 0.1;
       const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), s.tangent);
       gate.quaternion.copy(q);
       this.group.add(gate);
       this.checkpoints.push({
         index: c,
-        sampleIndex: idx,
+        sampleIndex: idx * SUB,
         s: s.s,
         pos: s.pos.clone(),
         tangent: s.tangent.clone(),
@@ -199,61 +135,37 @@ export class Track {
       });
     }
 
-    // Item pads — wider lane spread
-    // Scale item pads with track length so a 60-90s lap isn't item-starved.
-    const padCount = Math.max(10, Math.round(this.totalLength / 200));
+    // Item pads — scaled with lap length (layout length keeps the old counts).
+    const padCount = Math.max(10, Math.round(layoutLen / 200));
     const laneSpread = half * 0.45;
     for (let i = 0; i < padCount; i++) {
-      const idx = Math.floor(((i + 0.5) / padCount) * N) % N;
-      const s = this.samples[idx];
+      const idx = Math.floor(((i + 0.5) / padCount) * NC) % NC;
+      const s = this.coarse[idx];
       const lane = (i % 3) - 1;
       const p = s.pos.clone().addScaledVector(s.side, lane * laneSpread);
       p.y += 1.4;
       const pad = this.makeItemPad(def.accent);
       pad.position.copy(p);
       this.group.add(pad);
-      this.itemPads.push({
-        mesh: pad,
-        pos: p.clone(),
-        alive: true,
-        respawn: 0,
-        sampleIndex: idx,
-      });
+      this.itemPads.push({ mesh: pad, pos: p.clone(), alive: true, respawn: 0, sampleIndex: idx });
     }
 
     // Hazards: edge pillars + short side spinners — never block the full road
-    const hazardCount = Math.max(14, Math.round(this.totalLength / 180));
+    const hazardCount = Math.max(14, Math.round(layoutLen / 180));
     for (let i = 0; i < hazardCount; i++) {
-      const idx = Math.floor(rnd() * N);
-      const s = this.samples[idx];
+      const idx = Math.floor(rnd() * NC);
+      const s = this.coarse[idx];
       const kind = rnd();
       if (kind < 0.6) {
         const sign = rnd() < 0.5 ? -1 : 1;
-        // Sit just inside edge rail so you can dodge to center
         const lat = sign * (half * 0.72 + rnd() * half * 0.12);
         const p = s.pos.clone().addScaledVector(s.side, lat);
         p.y += 2;
-        const pillar = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.85, 1.1, 5, 8),
-          new THREE.MeshStandardMaterial({
-            color: 0x14081c,
-            metalness: 0.6,
-            roughness: 0.35,
-            emissive: def.accent,
-            emissiveIntensity: 0.25,
-          })
-        );
+        const pillar = this.makePillar(def);
         pillar.position.copy(p);
         this.group.add(pillar);
-        this.hazards.push({
-          type: 'static',
-          mesh: pillar,
-          radius: 1.45,
-          pos: p.clone(),
-          knock: 1,
-        });
+        this.hazards.push({ type: 'static', mesh: pillar, radius: 1.45, pos: p.clone(), knock: 1 });
       } else {
-        // Short bar near one side — not a full-width gate
         const sign = rnd() < 0.5 ? -1 : 1;
         const lat = sign * (half * 0.4 + rnd() * half * 0.15);
         const p = s.pos.clone().addScaledVector(s.side, lat);
@@ -265,12 +177,19 @@ export class Track {
           new THREE.MeshStandardMaterial({
             color: 0x1a1020,
             emissive: def.rail,
-            emissiveIntensity: 0.4,
-            metalness: 0.5,
-            roughness: 0.4,
+            emissiveIntensity: 0.7,
+            metalness: 0.6,
+            roughness: 0.35,
           })
         );
         spin.add(bar);
+        // hub post so the spinner reads as anchored, not floating
+        const hub = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.35, 0.6, 2.2, 10),
+          new THREE.MeshStandardMaterial({ color: 0x15111f, metalness: 0.7, roughness: 0.3 })
+        );
+        hub.position.y = -1.1;
+        spin.add(hub);
         spin.position.copy(p);
         this.group.add(spin);
         this.hazards.push({
@@ -285,9 +204,173 @@ export class Track {
       }
     }
 
-    this.buildScenery(def, rnd);
+    if (!this.headless) this.buildScenery(def, rnd);
   }
 
+  /** Textured road ribbon + kerbs + armoured barriers with a light strip + start line. */
+  _buildRoad(def) {
+    const S = this.samples;
+    const N = S.length;
+    const L = this.totalLength;
+    const half = TRACK_HALF_WIDTH;
+    const RW = half + ROAD_EXTRA;
+    const tiles = Math.max(1, Math.round(L / 46));
+    const vScale = tiles / L;
+
+    // ── road surface ──
+    const pos = new Float32Array((N + 1) * 2 * 3);
+    const nrm = new Float32Array((N + 1) * 2 * 3);
+    const uv = new Float32Array((N + 1) * 2 * 2);
+    for (let i = 0; i <= N; i++) {
+      const s = S[i % N];
+      const v = (i === N ? L : s.s) * vScale;
+      for (let k = 0; k < 2; k++) {
+        const sg = k === 0 ? -1 : 1;
+        const o = (i * 2 + k) * 3;
+        pos[o] = s.pos.x + s.side.x * RW * sg;
+        pos[o + 1] = s.pos.y + 0.02;
+        pos[o + 2] = s.pos.z + s.side.z * RW * sg;
+        nrm[o] = s.normal.x;
+        nrm[o + 1] = s.normal.y;
+        nrm[o + 2] = s.normal.z;
+        uv[(i * 2 + k) * 2] = k;
+        uv[(i * 2 + k) * 2 + 1] = v;
+      }
+    }
+    const idx = [];
+    for (let i = 0; i < N; i++) {
+      const a = i * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+    const roadGeo = new THREE.BufferGeometry();
+    roadGeo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    roadGeo.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
+    roadGeo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    roadGeo.setIndex(idx);
+    const tex = roadTextures(def.rail, def.accent, ROAD_EXTRA / (RW * 2), def.seed);
+    const roadMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: tex.map,
+      emissive: 0xffffff,
+      emissiveMap: tex.emissiveMap,
+      emissiveIntensity: 0.85,
+      roughness: 1.0,
+      roughnessMap: tex.roughnessMap,
+      metalness: 0.18,
+    });
+    const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+    roadMesh.name = 'road';
+    this.group.add(roadMesh);
+    this.roadMeshes.push(roadMesh);
+
+    // ── barriers: inner face + top cap per side, one geometry each ──
+    const WH = 1.3;
+    const TOP = 0.45;
+    const btex = barrierTextures(def.rail);
+    const wallMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: btex.map,
+      emissive: 0xffffff,
+      emissiveMap: btex.emissiveMap,
+      emissiveIntensity: 0.9,
+      metalness: 0.55,
+      roughness: 0.42,
+      side: THREE.DoubleSide,
+    });
+    const stripMat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color(def.rail).multiplyScalar(1.35),
+      toneMapped: false,
+    });
+    for (const sg of [-1, 1]) {
+      const wp = new Float32Array((N + 1) * 3 * 3);
+      const wu = new Float32Array((N + 1) * 3 * 2);
+      const sp = new Float32Array((N + 1) * 2 * 3);
+      for (let i = 0; i <= N; i++) {
+        const s = S[i % N];
+        const u = (i === N ? L : s.s) / 8;
+        const bx = s.pos.x + s.side.x * RW * sg;
+        const bz = s.pos.z + s.side.z * RW * sg;
+        const ox = s.pos.x + s.side.x * (RW + TOP) * sg;
+        const oz = s.pos.z + s.side.z * (RW + TOP) * sg;
+        const y0 = s.pos.y - 0.4;
+        const y1 = s.pos.y + WH;
+        const o = i * 9;
+        wp.set([bx, y0, bz, bx, y1, bz, ox, y1, oz], o);
+        wu.set([u, 0, u, 1, u, 1], i * 6);
+        const so = i * 6;
+        const ix = s.pos.x + s.side.x * (RW + 0.04) * sg;
+        const iz = s.pos.z + s.side.z * (RW + 0.04) * sg;
+        const jx = s.pos.x + s.side.x * (RW + 0.3) * sg;
+        const jz = s.pos.z + s.side.z * (RW + 0.3) * sg;
+        sp.set([ix, y1 + 0.03, iz, jx, y1 + 0.03, jz], so);
+      }
+      const wi = [];
+      const si = [];
+      for (let i = 0; i < N; i++) {
+        const a = i * 3;
+        const b = a + 3;
+        wi.push(a, b, a + 1, a + 1, b, b + 1); // inner face
+        wi.push(a + 1, b + 1, a + 2, a + 2, b + 1, b + 2); // top cap
+        const c = i * 2;
+        si.push(c, c + 2, c + 1, c + 1, c + 2, c + 3);
+      }
+      const wg = new THREE.BufferGeometry();
+      wg.setAttribute('position', new THREE.BufferAttribute(wp, 3));
+      wg.setAttribute('uv', new THREE.BufferAttribute(wu, 2));
+      wg.setIndex(wi);
+      wg.computeVertexNormals();
+      const wall = new THREE.Mesh(wg, wallMat);
+      wall.name = 'barrier';
+      this.group.add(wall);
+      this.roadMeshes.push(wall);
+      const sgeo = new THREE.BufferGeometry();
+      sgeo.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+      sgeo.setIndex(si);
+      const strip = new THREE.Mesh(sgeo, stripMat);
+      strip.material.side = THREE.DoubleSide;
+      this.group.add(strip);
+      this.roadMeshes.push(strip);
+    }
+
+    // ── start / finish checker across the road at s = 0 ──
+    const s0 = S[0];
+    const chk = new THREE.Mesh(
+      new THREE.PlaneGeometry(half * 2, 3.2),
+      new THREE.MeshStandardMaterial({
+        map: checkerTexture(),
+        roughness: 0.6,
+        metalness: 0.1,
+        emissive: 0xffffff,
+        emissiveMap: checkerTexture(),
+        emissiveIntensity: 0.25,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      })
+    );
+    chk.position.copy(s0.pos);
+    chk.position.y += 0.05;
+    const m = new THREE.Matrix4().makeBasis(s0.side, s0.tangent.clone().negate(), s0.normal);
+    chk.quaternion.setFromRotationMatrix(m);
+    // plane is XY: basis maps X→side, Y→-tangent, Z→normal, so it lies flat facing up
+    this.group.add(chk);
+  }
+
+  makePillar(def) {
+    const g = new THREE.Group();
+    const body = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.85, 1.1, 5, 12),
+      new THREE.MeshStandardMaterial({ color: 0x17101f, metalness: 0.75, roughness: 0.3 })
+    );
+    g.add(body);
+    const bandMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(def.accent).multiplyScalar(1.2), toneMapped: false });
+    for (const y of [-1.2, 0.4, 2.0]) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.07, 6, 20), bandMat);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = y;
+      g.add(band);
+    }
+    return g;
+  }
   makeBeam(a, b, radius, mat) {
     const dir = b.clone().sub(a);
     const len = dir.length();
@@ -297,34 +380,38 @@ export class Track {
     return mesh;
   }
 
+  /** Checkpoint gantry: two pylons outside the barriers, a lit crossbar overhead.
+   *  The start gantry is green with a checker banner. Origin = road centre. */
   makeGate(def, isStart, halfW) {
     const g = new THREE.Group();
     const col = isStart ? 0x39ff88 : def.rail;
-    const mat = new THREE.MeshBasicMaterial({
-      color: col,
-      transparent: true,
-      opacity: 0.85,
-      toneMapped: false,
-    });
+    const H = 9.5;
     const R = halfW;
-    const arch = new THREE.Mesh(new THREE.TorusGeometry(R, 0.28, 8, 28, Math.PI), mat);
-    arch.rotation.y = Math.PI / 2;
-    arch.rotation.z = Math.PI;
-    g.add(arch);
+    const frame = new THREE.MeshStandardMaterial({ color: 0x15121f, metalness: 0.8, roughness: 0.32 });
+    // just over the bloom threshold: a crisp lit edge, not a glare band when you
+    // drive right under it
+    const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(0.95), toneMapped: false });
     for (const x of [-R, R]) {
-      const post = new THREE.Mesh(
-        new THREE.BoxGeometry(0.45, R, 0.45),
-        new THREE.MeshStandardMaterial({ color: 0x12081c, emissive: col, emissiveIntensity: 0.35 })
-      );
-      post.position.set(x, -R * 0.5, 0);
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.9, H, 0.9), frame);
+      post.position.set(x, H / 2, 0);
       g.add(post);
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.12, H * 0.8, 0.95), glow);
+      strip.position.set(x - Math.sign(x) * 0.47, H * 0.45, 0);
+      g.add(strip);
     }
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(R * 2 + 0.9, 0.9, 0.9), frame);
+    beam.position.set(0, H, 0);
+    g.add(beam);
+    const lit = new THREE.Mesh(new THREE.BoxGeometry(R * 2 - 0.4, 0.16, 0.95), glow);
+    lit.position.set(0, H - 0.5, 0);
+    g.add(lit);
     if (isStart) {
       const banner = new THREE.Mesh(
-        new THREE.BoxGeometry(Math.min(8, R * 0.7), 0.7, 0.15),
-        new THREE.MeshBasicMaterial({ color: 0x39ff88 })
+        new THREE.PlaneGeometry(R * 1.2, 1.6),
+        // grey-tinted so the white squares sit below the bloom threshold
+        new THREE.MeshBasicMaterial({ map: this.headless ? null : checkerTexture(), color: 0xa8a8b4, side: THREE.DoubleSide })
       );
-      banner.position.set(0, 1.2, 0);
+      banner.position.set(0, H + 1.4, 0);
       g.add(banner);
     }
     return g;
@@ -354,50 +441,6 @@ export class Track {
     g.userData.core = core;
     g.userData.ring = ring;
     return g;
-  }
-
-  /** Baked cylinder beam geometry (transform pre-applied) — ready to be merged. */
-  _beamGeo(a, b, radius) {
-    const dir = b.clone().sub(a);
-    const len = dir.length();
-    const geo = new THREE.CylinderGeometry(radius, radius, len, 6);
-    const q = new THREE.Quaternion().setFromUnitVectors(
-      new THREE.Vector3(0, 1, 0),
-      dir.normalize()
-    );
-    const m = new THREE.Matrix4().compose(
-      a.clone().add(b).multiplyScalar(0.5),
-      q,
-      new THREE.Vector3(1, 1, 1)
-    );
-    geo.applyMatrix4(m);
-    return geo;
-  }
-
-  /**
-   * Merge an array of position-bearing geometries (basic-material beams — no
-   * lighting, so positions are all we need) into one non-indexed BufferGeometry.
-   * Source geometries are disposed as they are consumed. No BufferGeometryUtils
-   * dependency: the import map exposes only "three".
-   */
-  _mergePositions(geos) {
-    let total = 0;
-    const parts = geos.map((g) => {
-      const ng = g.index ? g.toNonIndexed() : g;
-      if (ng !== g) g.dispose();
-      total += ng.attributes.position.count;
-      return ng;
-    });
-    const arr = new Float32Array(total * 3);
-    let off = 0;
-    for (const g of parts) {
-      arr.set(g.attributes.position.array, off);
-      off += g.attributes.position.array.length;
-      g.dispose();
-    }
-    const merged = new THREE.BufferGeometry();
-    merged.setAttribute('position', new THREE.BufferAttribute(arr, 3));
-    return merged;
   }
 
   /** Per-track scenery density + feature flags — makes each circuit read distinct. */
@@ -622,56 +665,164 @@ export class Track {
     }
   }
 
+  /** Allocating sample (kept for callers that keep/mutate the result). */
   sampleAt(s) {
-    const L = this.totalLength;
-    let u = ((s % L) + L) % L;
-    let i = 0;
-    while (i < this.samples.length - 1 && this.samples[i + 1].s <= u) i++;
-    const a = this.samples[i];
-    const b = this.samples[(i + 1) % this.samples.length];
-    const segLen = b.s >= a.s ? b.s - a.s : L - a.s + b.s;
-    const t = segLen > 1e-6 ? (u - a.s) / segLen : 0;
-    const tt = Math.max(0, Math.min(1, t));
-    return {
-      pos: a.pos.clone().lerp(b.pos, tt),
-      tangent: a.tangent.clone().lerp(b.tangent, tt).normalize(),
-      side: a.side.clone().lerp(b.side, tt).normalize(),
-      normal: a.normal.clone().lerp(b.normal, tt).normalize(),
-      s: u,
-      index: i,
-    };
+    return this.sampleInto(s, {
+      pos: new THREE.Vector3(),
+      tangent: new THREE.Vector3(),
+      side: new THREE.Vector3(),
+      normal: new THREE.Vector3(),
+      s: 0,
+      index: 0,
+    });
   }
 
-  project(worldPos) {
-    let bestI = 0;
-    let bestD = Infinity;
-    const step = 4;
-    for (let i = 0; i < this.samples.length; i += step) {
-      const d = this.samples[i].pos.distanceToSquared(worldPos);
-      if (d < bestD) {
-        bestD = d;
-        bestI = i;
+  /** Non-allocating sample at arc length s (any value; wraps), binary search. */
+  sampleInto(s, out) {
+    const S = this.samples;
+    const N = S.length;
+    const L = this.totalLength;
+    const u = ((s % L) + L) % L;
+    let lo = 0;
+    let hi = N - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (S[mid].s <= u) lo = mid;
+      else hi = mid - 1;
+    }
+    const a = S[lo];
+    const b = S[(lo + 1) % N];
+    const segLen = lo === N - 1 ? L - a.s : b.s - a.s;
+    const t = segLen > 1e-6 ? Math.min(1, Math.max(0, (u - a.s) / segLen)) : 0;
+    out.pos.copy(a.pos).lerp(b.pos, t);
+    out.tangent.copy(a.tangent).lerp(b.tangent, t).normalize();
+    out.side.copy(a.side).lerp(b.side, t).normalize();
+    out.normal.copy(a.normal).lerp(b.normal, t).normalize();
+    out.s = u;
+    out.index = lo;
+    return out;
+  }
+
+  /**
+   * Project a world point onto the centre line: continuous (segment-interpolated)
+   * arc length, lateral offset, road height and frame. `hint` = last sample index
+   * for an O(window) local search. Returns a SHARED object — read it before the
+   * next call.
+   */
+  project(worldPos, hint = -1) {
+    const S = this.samples;
+    const N = S.length;
+    let bi = -1;
+    let bd = Infinity;
+    if (hint >= 0 && hint < N) {
+      const W = 24;
+      let bk = 0;
+      for (let k = -W; k <= W; k++) {
+        const i = (hint + k + N) % N;
+        const d = S[i].pos.distanceToSquared(worldPos);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+          bk = k;
+        }
+      }
+      if (Math.abs(bk) === W) bi = -1; // left the window (teleport) → global search
+    }
+    if (bi < 0) {
+      bd = Infinity;
+      for (let i = 0; i < N; i += 8) {
+        const d = S[i].pos.distanceToSquared(worldPos);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
+      }
+      for (let k = -10; k <= 10; k++) {
+        const i = (bi + k + N) % N;
+        const d = S[i].pos.distanceToSquared(worldPos);
+        if (d < bd) {
+          bd = d;
+          bi = i;
+        }
       }
     }
-    for (let k = -6; k <= 6; k++) {
-      const i = (bestI + k + this.samples.length) % this.samples.length;
-      const d = this.samples[i].pos.distanceToSquared(worldPos);
-      if (d < bestD) {
-        bestD = d;
-        bestI = i;
-      }
+    // Pick the adjacent segment the point actually projects onto.
+    const prev = (bi - 1 + N) % N;
+    const next = (bi + 1) % N;
+    const t1 = this._segT(S[bi].pos, S[next].pos, worldPos);
+    const t0 = this._segT(S[prev].pos, S[bi].pos, worldPos);
+    const d1 = this._segD2(S[bi].pos, S[next].pos, t1, worldPos);
+    const d0 = this._segD2(S[prev].pos, S[bi].pos, t0, worldPos);
+    let i0;
+    let t;
+    if (d1 <= d0) {
+      i0 = bi;
+      t = t1;
+    } else {
+      i0 = prev;
+      t = t0;
     }
-    const s = this.samples[bestI];
-    const rel = worldPos.clone().sub(s.pos);
-    const lateral = rel.dot(s.side);
-    const along = rel.dot(s.tangent);
-    return {
-      sampleIndex: bestI,
-      s: s.s + along,
-      lateral,
-      onTrack: Math.abs(lateral) < TRACK_HALF_WIDTH + 1.2,
-      sample: s,
-    };
+    // Refine on the "swept frame": the along-track error f = (P − sample)·tangent
+    // is continuous across sample joints, so solving f(t)=0 between two samples
+    // gives an arc-length that advances smoothly even off the centre line on a
+    // bend (chord projection made s — and so the hover height — jitter there).
+    let fa = 0;
+    let fb = 0;
+    for (let k = 0; k < 4; k++) {
+      const A = S[i0];
+      const B = S[(i0 + 1) % N];
+      fa = (worldPos.x - A.pos.x) * A.tangent.x + (worldPos.z - A.pos.z) * A.tangent.z;
+      fb = (worldPos.x - B.pos.x) * B.tangent.x + (worldPos.z - B.pos.z) * B.tangent.z;
+      if (fa < 0) i0 = (i0 - 1 + N) % N;
+      else if (fb > 0) i0 = (i0 + 1) % N;
+      else break;
+    }
+    t = fa - fb > 1e-9 ? Math.min(1, Math.max(0, fa / (fa - fb))) : t;
+    const a = S[i0];
+    const b = S[(i0 + 1) % N];
+    const L = this.totalLength;
+    const segLen = i0 === N - 1 ? L - a.s : b.s - a.s;
+    const o = this._proj;
+    o.pos.copy(a.pos).lerp(b.pos, t);
+    o.side.copy(a.side).lerp(b.side, t).normalize();
+    o.tangent.copy(a.tangent).lerp(b.tangent, t).normalize();
+    o.normal.copy(a.normal).lerp(b.normal, t).normalize();
+    const rx = worldPos.x - o.pos.x;
+    const rz = worldPos.z - o.pos.z;
+    o.lateral = rx * o.side.x + rz * o.side.z;
+    let s = a.s + t * segLen;
+    if (s >= L) s -= L;
+    o.s = s;
+    // Height: cubic Hermite with the samples' slopes (C1-continuous) instead of
+    // the chord, so the hover follows a smooth surface with no facet "buzz".
+    const t2 = t * t;
+    const t3 = t2 * t;
+    o.y =
+      (2 * t3 - 3 * t2 + 1) * a.pos.y +
+      (t3 - 2 * t2 + t) * segLen * a.tangent.y +
+      (-2 * t3 + 3 * t2) * b.pos.y +
+      (t3 - t2) * segLen * b.tangent.y;
+    o.sampleIndex = t < 0.5 ? i0 : (i0 + 1) % N;
+    o.onTrack = Math.abs(o.lateral) < TRACK_HALF_WIDTH + 1.2;
+    o.sample = a;
+    return o;
+  }
+
+  _segT(a, b, p) {
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const dz = b.z - a.z;
+    const l2 = dx * dx + dy * dy + dz * dz;
+    if (l2 < 1e-9) return 0;
+    const t = ((p.x - a.x) * dx + (p.y - a.y) * dy + (p.z - a.z) * dz) / l2;
+    return t < 0 ? 0 : t > 1 ? 1 : t;
+  }
+
+  _segD2(a, b, t, p) {
+    const x = a.x + (b.x - a.x) * t - p.x;
+    const y = a.y + (b.y - a.y) * t - p.y;
+    const z = a.z + (b.z - a.z) * t - p.z;
+    return x * x + y * y + z * z;
   }
 
   startPose(gridIndex, total) {
@@ -684,7 +835,6 @@ export class Track {
     pos.y += 1.15;
     return { pos, tangent: samp.tangent.clone(), s, lateral: lane };
   }
-
   /** 2D outline samples for menu/minimap previews */
   outline2D(count = 48) {
     const out = [];

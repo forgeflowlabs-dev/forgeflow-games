@@ -21,8 +21,8 @@
 import { Combat, Fighter, PHASE, FEEL } from "./combat.js";
 import { Brain, BEAST_PROFILES } from "./ai.js";
 import { WEAPONS, ARMATURAE } from "../data/weapons.js";
-import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, makeOpponent } from "../data/roster.js";
-import { mulberry32, clamp } from "../core/util.js";
+import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, LADDER, makeOpponent } from "../data/roster.js";
+import { mulberry32, clamp, hashStr } from "../core/util.js";
 import { Joust } from "./joust.js";
 
 /**
@@ -44,7 +44,7 @@ export const REFEREE_BLOW_EVERY = 12;
 /**
  * SHIP PASS (S3a): the numbers behind the two safety nets (the names are the contract's).
  *   easy: the enemy decides one rank lower (never below tiro), deals x easyEnemyDamage, takes the
- *         player's blows at x easyPlayerDamage, and winds up x easyWindup.
+ *         player's blows at x easyPlayerDamage, and winds up x easyWindup (finish lane: see below).
  *   mercy n (0-3, lost this bout n times in a row): enemy hp x mercyHp^n, damage x mercyDamage^n;
  *         from step mercyDropFrom his decisions one rank lower again.
  */
@@ -52,6 +52,13 @@ export const REFEREE_BLOW_EVERY = 12;
 export const SURVIVAL = { maxPerWave: 2, breatherHp: 0.30 };
 export const DIFFICULTY = {
   easyDrop: 1, easyEnemyDamage: 0.60, easyPlayerDamage: 1.40, easyWindup: 1.15,
+  // FINISH LANE (2026-12-07), after the critic found clicking won 'easy' up to the champions and
+  // guarding on sight came too late: easy forgives a man who DEFENDS, not the trade -
+  //   easyEnemyTrade   an enemy blow that lands on the player in his own blow (a trade) x this, not x0.60
+  //   easyMinWindup    an enemy's opening blow winds up at least this long (a guard on sight is in time)
+  //   easyReadWindow   a roll begun this long before an enemy blow lands is a read (normal: 0.25 s)
+  //   easyParriedReel  a parried enemy reels this much longer (a seen-and-pressed riposte lands)
+  easyEnemyTrade: 0.80, easyMinWindup: 0.50, easyReadWindow: 0.60, easyParriedReel: 1.30,
   mercyHp: 0.85, mercyDamage: 0.88, mercyDropFrom: 2,
 };
 
@@ -115,6 +122,23 @@ const TRAITS = {
 };
 function applyTrait(f, trait) {
   if (trait && TRAITS[trait]) { TRAITS[trait](f); f.trait = trait; }
+}
+
+/**
+ * The names the ladder card before `def` gives its men (its own name stream, champions reserved), so two
+ * cards in a row never put the same name on the sand. Pure: the same names every call.
+ */
+function prevCardNames(def, playerName) {
+  const i = LADDER.findIndex((d) => d.id === def.id);
+  const prev = i > 0 ? LADDER[i - 1] : null;
+  if (!prev || prev.waves) return [];
+  const specs = [];
+  if (prev.factions && prev.factions.length) prev.factions.forEach((g) => g.forEach((sp) => specs.push(sp)));
+  else (prev.opponents || []).forEach((sp) => specs.push(sp));
+  (prev.allies || (prev.ally ? [prev.ally] : [])).forEach((sp) => specs.push(sp));
+  const rng = mulberry32(hashStr(`names:${prev.id}`));
+  const taken = new Set([playerName, ...CHAMPIONS.map((c) => c.name)].filter(Boolean));
+  return specs.filter((sp) => sp && !sp.champion && sp.armatura).map((sp) => makeOpponent(sp.armatura, { skill: sp.skill, rng, taken }).name);
 }
 
 export class Match {
@@ -272,8 +296,15 @@ export class Match {
     }
 
     // Names must be unique on the sand — see makeOpponent's `taken`.
-    this._names = this._names || new Set([this.inv?.name].filter(Boolean));
-    const o = makeOpponent(spec.armatura, { skill: spec.skill, rng: this.rng, taken: this._names });
+    // (finish-3) Also reserved: every champion's name (a random man called Spiculus beside you in p1 while
+    // Spiculus is the v5 champion) and the names the PREVIOUS card's men draw (the tutor of t1 and the
+    // thraex of t2 were both Masinissa; p1/p2 and c3/k1 also shared a man). Names only: nothing a fight uses.
+    this._names = this._names || new Set([this.inv?.name, ...CHAMPIONS.map((c) => c.name), ...prevCardNames(this.def, this.inv?.name)].filter(Boolean));
+    // (finish lane, 2026-12-07) THE SAME MAN ON A RETRY. The name and origin were drawn from the bout's
+    // own rng, so the man in "he fought yesterday" (mercy) was a stranger on every try. A card's men are
+    // drawn from a stream of their own, keyed on the card (survival waves keep the bout's rng: new men)
+    const nameRng = this.def.waves ? this.rng : (this._nameRng || (this._nameRng = mulberry32(hashStr(`names:${this.def.id}`))));
+    const o = makeOpponent(spec.armatura, { skill: spec.skill, rng: nameRng, taken: this._names });
     const base = ARMATURAE[spec.armatura] || ARMATURAE.thraex;
     const ang = (index / 3) * Math.PI - Math.PI / 2;
     // The id carries a monotonic sequence, NOT the spawn index.
@@ -352,7 +383,11 @@ export class Match {
     }
 
     this.player = this.combat.add(this._makePlayer());
-    if (this.difficulty === "easy") this.player._dmgOut = DIFFICULTY.easyPlayerDamage;   // (ship pass, S3a)
+    if (this.difficulty === "easy") {
+      this.player._dmgOut = DIFFICULTY.easyPlayerDamage;   // (ship pass, S3a)
+      // (finish lane) a roll begun this long before a blow lands is a read (normal: DUEL.stepReadWindow)
+      if (DIFFICULTY.easyReadWindow) this.player._readWindow = DIFFICULTY.easyReadWindow;
+    }
     this.spawned.push({ fighter: this.player, role: "player" });
 
     const enroll = (made, role) => {
@@ -363,6 +398,9 @@ export class Match {
         decisionDrop: role === "ally" ? 0 : this._decisionDrop(),
       }));
       if (role !== "ally") this._weaken(f);
+      // FINISH LANE (2026-12-07): A NON-LETHAL CARD (t1, "Nobody dies") - a beaten opponent YIELDS at 1 hp
+      // (combat.js 'yield'); he used to die, lie in a blood pool and count as a kill
+      if (role !== "ally" && this.def.lethal === false) f._yieldsAt1 = true;
       this.spawned.push({ fighter: f, role });
       return f;
     };
@@ -431,7 +469,9 @@ export class Match {
     const hpK = Math.pow(DIFFICULTY.mercyHp, m);
     if (hpK !== 1) { f.maxHp = Math.max(1, Math.round(f.maxHp * hpK)); f.hp = f.maxHp; }
     f._dmgOut = (this.difficulty === "easy" ? DIFFICULTY.easyEnemyDamage : 1) * Math.pow(DIFFICULTY.mercyDamage, m);
-    if (this.difficulty === "easy") f._diffWindup = DIFFICULTY.easyWindup;
+    // (finish lane) a blow that lands on the player in his own swing - a trade - is not forgiven as much
+    if (this.difficulty === "easy" && DIFFICULTY.easyEnemyTrade !== undefined) f._dmgOutTrade = DIFFICULTY.easyEnemyTrade * Math.pow(DIFFICULTY.mercyDamage, m);
+    if (this.difficulty === "easy") { f._diffWindup = DIFFICULTY.easyWindup; f._diffMinWU = DIFFICULTY.easyMinWindup || 0; f._parriedReel = DIFFICULTY.easyParriedReel || 1; }
   }
 
   /**
@@ -466,6 +506,9 @@ export class Match {
   update(dt, playerCmd = {}) {
     this.time += dt;
     this.stateT += dt;
+    // (finish-3) the result card's TIME is the fight itself: a 13-s hunt read "27s" with the entry, salute
+    // and verdict counted (critic 2). `duration` keeps the whole bout for the tools that read it.
+    if (this.state === STATE.FIGHT) this.fightTime = (this.fightTime || 0) + dt;
 
     switch (this.state) {
       case STATE.ENTRY:
@@ -568,6 +611,8 @@ export class Match {
     const alliesLeft = this.combat.living(this.player.team).length;
 
     if (!this.player.alive) { this._decide(false); return; }
+    // (finish lane) a non-lethal card is won when its opponent yields (combat.js 'yield')
+    if (this.def.lethal === false && this.combat.fighters.some((f) => f._yielded && f.team !== this.player.team) && foesLeft <= this.combat.fighters.filter((f) => f._yielded && f.alive && f.team !== this.player.team).length) { this._decide(true); return; }
 
     // Stalemate clock, for catervarii only.
     //
@@ -777,6 +822,7 @@ export class Match {
       rankUp: settled.rankUp ? settled.rankUp.name : null,
       rank: settled.rank.name,
       duration: +this.time.toFixed(1),
+      fightTime: +(this.fightTime || 0).toFixed(1),
       wave: this.wave + 1,
     };
     this.inv.save();
@@ -873,6 +919,9 @@ export class Match {
         hasNet: p.weaponId === "trident",
         netCd: p.netCd || 0, netCdMax: FEEL.netCooldown,
         netted: (p.netT || 0) > 0,
+        // (finish-3) where his own blade lies while he is disarmed: the HUD marks it (critic 2: after the
+        // 3-s prompt nothing pointed at the sword, and attack does nothing until it is taken up)
+        blade: p.disarmed ? (() => { const g = (this.combat.groundItems || []).find((it) => it.owner === p.id); return g ? { x: g.x, z: g.z } : null; })() : null,
       } : null,
       foe: foe ? {
         name: foe.name, title: foe.displayTitle || "",

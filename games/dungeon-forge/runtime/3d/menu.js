@@ -12,7 +12,10 @@ const { Cloud } = await import("../net/cloud.js" + V);
 const { Session } = await import("../net/forgenet.js" + V);
 const { fmtTime } = await import("./escape.js" + V);
 const { Assets, poseRig, findArmBones, relaxArms } = await import("./assets.js" + V);
-const { COMMUNITY } = await import("../sim/community.js" + V);
+const { COMMUNITY, sampleDungeon } = await import("../sim/community.js" + V);
+const E = await import("../sim/escape_sim.js" + V);
+const { dungeonThumb } = await import("./thumbs.js" + V);
+const { icon } = await import("./ui_icons.js" + V);
 
 const LS = "df_";
 
@@ -116,7 +119,14 @@ export class Menu {
   profile() {
     let p = null;
     try { p = JSON.parse(localStorage.getItem(LS + "profile")); } catch (e) {}
-    if (!p) p = { name: "Forger" + Math.floor(Math.random() * 900 + 100), skin: Math.floor(Math.random() * 4) };
+    if (!p || typeof p !== "object") {
+      // first visit: roll a name + class ONCE and persist it. This used to re-roll
+      // on every call, so the menu highlighted one class while the run started
+      // with another (and the name changed between screens).
+      p = { name: "Forger" + Math.floor(Math.random() * 900 + 100), skin: Math.floor(Math.random() * 4) };
+      this.saveProfile(p);
+    }
+    if (!(p.skin >= 0 && p.skin < 4)) p.skin = 0;
     return p;
   }
   saveProfile(p) { localStorage.setItem(LS + "profile", JSON.stringify(p)); }
@@ -143,52 +153,67 @@ export class Menu {
   show(payload) {
     this.hide();
     const prof = this.profile();
-    this.classes = [
-      { i: 0, ic: "🛡️", n: "Knight", d: "Sword & shield · block + shield bash" },
-      { i: 1, ic: "🪓", n: "Barbarian", d: "Two-handed axe · heavy crushing combos" },
-      { i: 2, ic: "🔮", n: "Sorceress", d: "Fire & frost bolts · burn / slow" },
-      { i: 3, ic: "🗡️", n: "Rogue", d: "Dual daggers · fast, stacking poison" },
-    ];
-    this.root = el(`<div class="dfm">
+    // class cards: stat bars are DERIVED from the sim's own CLASSES table (never hand-tuned
+    // numbers), so the menu can't drift from what the class really does.
+    this.classes = CLASS_INFO.map((c, i) => Object.assign({ i }, c, { stats: classStats(c.id) }));
+    const cl0 = this.classes[prof.skin % 4];
+    this.root = el(`<div class="dfm" role="main">
       <div class="dfm-bg"></div>
+      <canvas class="dfm-embers" aria-hidden="true"></canvas>
       <div class="dfm-bgshade"></div>
-      <div class="dfm-card">
-        <div class="dfm-left">
-          <div class="dfm-title">DUNGEON<span> FORGE</span></div>
-          <div class="dfm-tag">Build dungeons with friends. Then try to escape them.</div>
-          <div class="dfm-btns">
-            <button class="dfm-big" data-a="build">⚒️ &nbsp;BUILD A DUNGEON</button>
-            <button class="dfm-big alt" data-a="play">▶ &nbsp;PLAY A DUNGEON</button>
-            <button class="dfm-big online" data-a="online">🌐 &nbsp;PLAY WITH FRIENDS</button>
+      <header class="dfm-top">
+        <div class="dfm-brand">${icon("hammer")}<span>FORGEFLOW GAMES</span></div>
+        <label class="dfm-profile" title="Your name">
+          ${icon("user")}
+          <input data-a="name" name="playerName" maxlength="14" value="${esc(prof.name)}" placeholder="Your name" aria-label="Your name" autocomplete="off">
+        </label>
+      </header>
+      <main class="dfm-main">
+        <section class="dfm-left">
+          <div class="dfm-kicker"><i></i>Build &middot; Escape &middot; Conquer<i></i></div>
+          <h1 class="dfm-title"><span class="a">DUNGEON</span><span class="b">FORGE</span></h1>
+          <p class="dfm-tag">Build dungeons with friends. Then try to escape them.</p>
+          <nav class="dfm-nav" aria-label="Main menu">
+            <button class="dfm-big primary" data-a="play"><span class="bi">${icon("play")}</span><span class="bt"><b>Play a Dungeon</b><small>Escape handcrafted and community delves</small></span><span class="bc">${icon("chev")}</span></button>
+            <button class="dfm-big" data-a="build"><span class="bi">${icon("hammer")}</span><span class="bt"><b>Build a Dungeon</b><small>Forge rooms, doors, traps and keys</small></span><span class="bc">${icon("chev")}</span></button>
+            <button class="dfm-big online" data-a="online"><span class="bi">${icon("friends")}</span><span class="bt"><b>Play with Friends</b><small>Co-build or co-op escape with a room code</small></span><span class="bc">${icon("chev")}</span></button>
+          </nav>
+          <div class="dfm-minor">
+            <button data-a="ach" class="dfm-chip">${icon("trophy")}<span>Achievements</span></button>
+            <button data-a="how" class="dfm-chip">${icon("book")}<span>How to play</span></button>
+            <button data-a="gear" class="dfm-chip">${icon("gear")}<span>Settings</span></button>
+            <button data-a="credits" class="dfm-chip quiet"><span>Credits</span></button>
           </div>
-          <div class="dfm-profile">
-            <input data-a="name" name="playerName" maxlength="14" value="${esc(prof.name)}" title="Your name" placeholder="Your name">
-            <button class="dfm-skin" data-a="gear" title="Settings">⚙️</button>
+        </section>
+        <section class="dfm-right" aria-label="Choose your hero">
+          <div class="dfm-classhead"><span>Choose your hero</span><span class="dfm-hintkey">drag to rotate</span></div>
+          <div class="dfm-hero">
+            <canvas data-a="preview"></canvas>
+            <div class="dfm-heroname"><span class="n" data-a="cname">${esc(cl0.n)}</span><span class="role" data-a="crole">${esc(cl0.role)}</span></div>
           </div>
-          <div class="dfm-foot">
-            <button data-a="how" class="dfm-help">📖 How to play</button>
-            <button data-a="credits" class="dfm-link">Credits</button>
-          </div>
-        </div>
-        <div class="dfm-right">
-          <div class="dfm-classhead">CHOOSE YOUR CLASS <span class="dfm-cname" data-a="cname"></span></div>
-          <div class="dfm-hero"><canvas data-a="preview"></canvas><div class="dfm-herohint" data-a="herohint">drag to rotate</div></div>
-          <div class="dfm-classes">${this.classes.map((c) => `<button class="dfm-class ${c.i === prof.skin ? "on" : ""}" data-skin="${c.i}">
-            <span class="ci">${c.ic}</span><span class="ctx"><span class="cn">${c.n}</span><span class="cd">${c.d}</span></span></button>`).join("")}</div>
-        </div>
-      </div>
+          <div class="dfm-stats" data-a="stats">${statBarsHtml(cl0)}</div>
+          <div class="dfm-classes" role="radiogroup" aria-label="Class">${this.classes.map((c) => `<button class="dfm-class ${c.i === prof.skin ? "on" : ""}" data-skin="${c.i}" role="radio" aria-checked="${c.i === prof.skin}" title="${esc(c.d)}">
+            <span class="ci">${icon(c.ic)}</span><span class="cn">${c.n}</span></button>`).join("")}</div>
+          <div class="dfm-abil" data-a="abil">${esc(cl0.d)}</div>
+        </section>
+      </main>
+      <footer class="dfm-foot"><span>Free in your browser</span><span class="dfm-sep"></span><span class="dfm-keys"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> select <kbd>Esc</kbd> back</span></footer>
     </div>`);
     this.g.container.appendChild(this.root);
     const q = (s) => this.root.querySelector(s);
-    q('[data-a="name"]').onchange = (e) => { const p = this.profile(); p.name = e.target.value.slice(0, 14) || p.name; this.saveProfile(p); };
+    q('[data-a="name"]').onchange = (e) => { const p = this.profile(); p.name = e.target.value.slice(0, 14) || p.name; this.saveProfile(p); e.target.value = p.name; };
+    q('[data-a="name"]').onkeydown = (e) => { if (e.key === "Enter") e.target.blur(); };
     // live 3D character preview of the selected class
-    try { this.preview = new CharPreview(this.g, q('[data-a="preview"]')); this.preview.setClass(this.classes[prof.skin % 4].n.toLowerCase()); q('[data-a="cname"]').textContent = "· " + this.classes[prof.skin % 4].n; } catch (e) { console.warn("[menu] preview:", e); const h = q('[data-a="hero"]'); }
+    try { this.preview = new CharPreview(this.g, q('[data-a="preview"]')); this.preview.setClass(cl0.n.toLowerCase()); } catch (e) { console.warn("[menu] preview:", e); }
+    this._embers = startEmbers(q(".dfm-embers"));
     this.root.querySelectorAll(".dfm-class").forEach((b) => b.onclick = () => {
       const p = this.profile(); p.skin = +b.dataset.skin; this.saveProfile(p);
-      this.root.querySelectorAll(".dfm-class").forEach((x) => x.classList.toggle("on", x === b));
+      this.root.querySelectorAll(".dfm-class").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", String(x === b)); });
       const cl = this.classes[p.skin % 4];
       if (this.preview) this.preview.setClass(cl.n.toLowerCase());
-      const cn = q('[data-a="cname"]'); if (cn) cn.textContent = "· " + cl.n;
+      q('[data-a="cname"]').textContent = cl.n; q('[data-a="crole"]').textContent = cl.role;
+      q('[data-a="stats"]').innerHTML = statBarsHtml(cl); q('[data-a="abil"]').textContent = cl.d;
+      const hero = q(".dfm-heroname"); hero.classList.remove("pop"); void hero.offsetWidth; hero.classList.add("pop");
       this.g.audio.sfx("ui");
     });
     q('[data-a="build"]').onclick = () => { this.g.audio.sfx("confirm"); this.buildFlow(); };
@@ -196,13 +221,19 @@ export class Menu {
     q('[data-a="online"]').onclick = () => { this.g.audio.sfx("confirm"); this.onlineFlow(); };
     q('[data-a="how"]').onclick = () => this.howTo();
     q('[data-a="credits"]').onclick = () => this.credits();
+    q('[data-a="ach"]').onclick = () => { this.g.audio.sfx("ui"); if (this.g.ach) this.g.ach.openPanel(); };
     q('[data-a="gear"]').onclick = () => { this.g.audio.sfx("ui"); this.g.showSettings(); };
 
     if (payload && payload.toast) this.g.hud.toast(payload.toast, "info");
     // share links: #d=DF1....
     if (!this._checkedHash) { this._checkedHash = true; this._checkHash(); }
   }
-  hide() { if (this.preview) { this.preview.dispose(); this.preview = null; } if (this.root) { this.root.remove(); this.root = null; } this.g.hud.closeModal(); }
+  hide() {
+    if (this.preview) { this.preview.dispose(); this.preview = null; }
+    if (this._embers) { this._embers(); this._embers = null; }
+    if (this.root) { this.root.remove(); this.root = null; }
+    this.g.hud.closeModal();
+  }
   update() {}
 
   async _checkHash() {
@@ -211,11 +242,13 @@ export class Menu {
     const d = await D.decodeShare(m[1]);
     history.replaceState(null, "", location.pathname + location.search);
     if (d) {
-      this.g.hud.modal(`<h3>Shared dungeon</h3>
-        <div class="df-lb">「<b>${esc(d.name)}</b>」 by ${esc(d.author)} · ${d.theme === "scifi" ? "🤖 sci-fi" : "🏰 fantasy"} · ${d.floors.length} floor(s)</div>
+      const th = dungeonThumb(d);
+      this.g.hud.modal(`<div class="dfm-eyebrow">Shared with you</div><h3>${esc(d.name)}</h3>
+        ${th ? `<img class="dfm-sharethumb" src="${th}" alt="">` : ""}
+        <div class="dfm-meta"><span>by ${esc(d.author)}</span><span>${d.theme === "scifi" ? "Sci-fi" : "Fantasy"}</span><span>${d.floors.length} floor${d.floors.length === 1 ? "" : "s"}</span></div>
         <div class="df-selrow">
-          <button data-a="p" class="df-btn accent">▶ Play it</button>
-          <button data-a="e" class="df-btn">⚒ Open in builder</button>
+          <button data-a="p" class="df-btn accent">${icon("play")} Play it</button>
+          <button data-a="e" class="df-btn">${icon("hammer")} Open in builder</button>
         </div>`, (mm) => {
         mm.querySelector('[data-a="p"]').onclick = () => { this.g.hud.closeModal(); this.startEscape(d, "menu"); };
         mm.querySelector('[data-a="e"]').onclick = () => { this.g.hud.closeModal(); this.g.setMode("build", { dungeon: d }); };
@@ -227,26 +260,29 @@ export class Menu {
   buildFlow() {
     const mine = this.myDungeons();
     const rows = mine.map((m, i) => `
-      <div class="dfm-row">
-        <span>${m.theme === "scifi" ? "🤖" : "🏰"} <b>${esc(m.name)}</b>${m.pinnedFrom ? ` <span class="dim">· by ${esc(m.pinnedFrom)}</span>` : ""}</span>
+      <div class="dfm-mine" data-i="${i}">
+        <span class="mth" data-th="${i}"></span>
+        <span class="mtx"><b>${esc(m.name)}</b><span class="dim">${m.theme === "scifi" ? "Sci-fi" : "Fantasy"}${m.pinnedFrom ? ` · by ${esc(m.pinnedFrom)}` : ""}</span></span>
         <span class="dfm-rowbtns">
-          <button data-code="${i}" class="df-btn" title="Copy this dungeon's share code">📋 Code</button>
-          <button data-edit="${i}" class="df-btn">⚒ Edit</button>
-          <button data-del="${i}" class="df-btn danger">🗑</button>
+          <button data-code="${i}" class="df-btn ico" title="Copy this dungeon's share code" aria-label="Copy share code">${icon("share")}</button>
+          <button data-edit="${i}" class="df-btn">${icon("hammer")}<span>Edit</span></button>
+          <button data-del="${i}" class="df-btn danger ico" title="Delete" aria-label="Delete dungeon">${icon("close")}</button>
         </span>
       </div>`).join("");
     // owner spec: no theme/template grid — just Continue, New Build, My Dungeons
     // (each with its share CODE) and the import row. Theme switches in-builder.
     const last = mine[0];
-    this.g.hud.modal(`<h3>⚒️ Build</h3>
-      <div class="df-selrow" style="flex-direction:column;gap:9px;margin-top:4px">
-        ${last ? `<button data-a="cont" class="df-btn accent dfm-pbtn">▶ &nbsp;Continue — “${esc(last.name)}”</button>` : ""}
-        <button data-a="newb" class="df-btn dfm-pbtn">✨ &nbsp;New Build</button>
+    this.g.hud.modal(`<div class="dfm-eyebrow">Workshop</div><h3>Build a Dungeon</h3>
+      <div class="dfm-actions">
+        ${last ? `<button data-a="cont" class="dfm-act primary"><span class="bi">${icon("play")}</span><span class="bt"><b>Continue</b><small>${esc(last.name)}</small></span></button>` : ""}
+        <button data-a="newb" class="dfm-act ${last ? "" : "primary"}"><span class="bi">${icon("star")}</span><span class="bt"><b>New Build</b><small>Start from a fresh room</small></span></button>
       </div>
-      ${mine.length ? `<div class="dfm-listhead">MY DUNGEONS</div>${rows}` : ""}
-      <div class="dfm-listhead" style="margin-top:6px">HAVE A SHARE CODE FROM A FRIEND?</div>
-      <div class="df-selrow"><input data-a="code" name="shareCode" placeholder="paste a share code to edit their dungeon (DF1.…)" style="flex:1" class="df-name"><button data-a="imp" class="df-btn">Import</button></div>`,
+      ${mine.length ? `<div class="dfm-listhead">My dungeons <span class="n">${mine.length}</span></div><div class="dfm-minelist">${rows}</div>` : ""}
+      <div class="dfm-listhead">Have a share code?</div>
+      <div class="df-selrow"><input data-a="code" name="shareCode" placeholder="Paste a code to edit their dungeon (DF1.…)" style="flex:1" class="df-name" aria-label="Share code"><button data-a="imp" class="df-btn">Import</button></div>`,
       (m) => {
+        // thumbnails fill in right after the dialog paints
+        setTimeout(() => mine.forEach((e, i) => { const t = m.querySelector(`[data-th="${i}"]`); const d = t && D.sanitize(e.json); const u = d && dungeonThumb(d, { w: 160, h: 90 }); if (t && u) t.style.backgroundImage = `url(${u})`; }), 30);
         if (last) m.querySelector('[data-a="cont"]').onclick = () => {
           const d = D.sanitize(last.json);
           if (d) { this.g.audio.sfx("confirm"); this.g.hud.closeModal(); this.g.setMode("build", { dungeon: d }); }
@@ -259,31 +295,40 @@ export class Menu {
           const d = D.sanitize(mine[+b.dataset.code].json);
           if (!d) return;
           const code = await D.encodeShare(d);
-          try { await navigator.clipboard.writeText(code); this.g.hud.toast("📋 Share code copied — send it to a friend!", "info"); }
+          if (this.g.achT) this.g.achT.shared();
+          try { await navigator.clipboard.writeText(code); this.g.hud.toast("Share code copied — send it to a friend!", "info"); }
           catch (e) { prompt("Copy this dungeon's share code:", code); }
         });
         m.querySelectorAll("[data-edit]").forEach((b) => b.onclick = () => {
           const d = D.sanitize(mine[+b.dataset.edit].json);
           if (d) { this.g.hud.closeModal(); this.g.setMode("build", { dungeon: d }); }
         });
+        // deleting is permanent, so it takes two taps (arm → confirm)
         m.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => {
+          if (!b._armed) {
+            b._armed = true; b.classList.add("armed"); b.innerHTML = "Delete?";
+            clearTimeout(b._t); b._t = setTimeout(() => { b._armed = false; b.classList.remove("armed"); b.innerHTML = icon("close"); }, 2600);
+            return;
+          }
           mine.splice(+b.dataset.del, 1);
           localStorage.setItem(LS + "dungeons", JSON.stringify(mine));
           this.g.hud.closeModal(); this.buildFlow();
         });
-        m.querySelector('[data-a="imp"]').onclick = async () => {
+        const doImport = async () => {
           const code = m.querySelector('[data-a="code"]').value.trim();
           const d = code.startsWith("DF1.") ? await D.decodeShare(code) : await this.cloud.fetchDungeon(code);
           if (d) { this.g.hud.closeModal(); this.g.setMode("build", { dungeon: d }); }
           else this.g.hud.toast("Couldn't read that code", "warn");
         };
-      });
+        m.querySelector('[data-a="imp"]').onclick = doImport;
+        m.querySelector('[data-a="code"]').onkeydown = (e) => { if (e.key === "Enter") doImport(); };
+      }, { cls: "wide" });
   }
 
   playFlow() {
     const mine = this.myDungeons();
     const best = this.bestTimes();
-    // ONE carousel of all built-in dungeons (owner spec: no FEATURED/BY PLAYERS split)
+    // ONE browser of all built-in dungeons (owner spec: no FEATURED/BY PLAYERS split)
     const catalog = [
       { key: "sample-f", name: "The Forge Trials", author: "ForgeFlow", theme: "fantasy", difficulty: 2,
         blurb: "Locked doors, lava ledges, two floors of trials.", make: () => sampleDungeon("fantasy"), score: "sample:fantasy" },
@@ -292,55 +337,65 @@ export class Menu {
       ...COMMUNITY.map((c) => ({ key: c.key, name: c.name, author: c.author, theme: c.theme, difficulty: c.difficulty,
         blurb: c.blurb, make: () => c.build(), score: "community:" + c.key })),
     ];
-    const skulls = (n) => "💀".repeat(Math.max(1, Math.min(3, n)));
+    const pips = (n) => [1, 2, 3].map((k) => `<i class="${k <= n ? "on" : ""}"></i>`).join("");
     const cards = catalog.map((c, i) => `
-      <button class="dfm-ccard" data-c="${i}" title="${esc(c.blurb)}">
-        <span class="cth">${c.theme === "scifi" ? "🤖" : "🏰"}</span>
-        <span class="cnm">${esc(c.name)}</span>
-        <span class="cby">by ${esc(c.author)}</span>
-        <span class="cdf">${skulls(c.difficulty)} <span class="cdl">${["", "easy", "tricky", "brutal"][c.difficulty] || ""}</span></span>
-        <span class="cbl">${esc(c.blurb)}</span>
-        ${best[c.score] != null ? `<span class="cbt">best ${fmtTime(best[c.score])}</span>` : ""}
+      <button class="dfm-ccard" data-c="${i}" data-theme="${c.theme}" title="${esc(c.blurb)}">
+        <span class="cthumb" data-cth="${i}"><span class="ctag">${c.theme === "scifi" ? "SCI-FI" : "FANTASY"}</span>${best[c.score] != null ? `<span class="cbt">${icon("trophy")}${fmtTime(best[c.score])}</span>` : ""}</span>
+        <span class="cbody">
+          <span class="cnm">${esc(c.name)}</span>
+          <span class="cby">by ${esc(c.author)}</span>
+          <span class="cbl">${esc(c.blurb)}</span>
+          <span class="cmeta"><span class="cdiff" title="${["", "Easy", "Tricky", "Brutal"][c.difficulty] || ""}">${pips(c.difficulty)}<em>${["", "Easy", "Tricky", "Brutal"][c.difficulty] || ""}</em></span><span class="cfl" data-cfl="${i}"></span></span>
+        </span>
       </button>`).join("");
     // MY DUNGEONS = the player's pins: their own builds + code-loaded imports
-    const row = (label, meta, best_, attrs) => `
-      <div class="dfm-row">
-        <span>${label}<br><span class="dim">${meta}${best_ != null ? ` · best ${fmtTime(best_)}` : ""}</span></span>
-        <span class="dfm-rowbtns"><button ${attrs} class="df-btn accent">▶ Play</button></span>
-      </div>`;
-    const rows = mine.map((m, i) => row(
-      `${m.theme === "scifi" ? "🤖" : "🏰"} <b>${esc(m.name)}</b>${m.pinnedFrom ? ` <span class="dim">· by ${esc(m.pinnedFrom)}</span>` : ""}`,
-      `${m.theme} · diff ${m.difficulty}`, best["local:" + m.name], `data-play="${i}"`)).join("");
-    this.g.hud.modal(`<h3>▶ Escape a dungeon</h3>
-      <div class="dfm-listhead">DUNGEONS</div>
-      <div class="dfm-carwrap">
-        <button class="dfm-cararrow left" data-a="cl">‹</button>
-        <div class="dfm-carousel" data-a="car">${cards}</div>
-        <button class="dfm-cararrow right" data-a="cr">›</button>
+    const rows = mine.map((m, i) => `
+      <div class="dfm-mine">
+        <span class="mth" data-mth="${i}"></span>
+        <span class="mtx"><b>${esc(m.name)}</b><span class="dim">${m.theme === "scifi" ? "Sci-fi" : "Fantasy"} · difficulty ${m.difficulty}${m.pinnedFrom ? ` · by ${esc(m.pinnedFrom)}` : ""}${best["local:" + m.name] != null ? ` · best ${fmtTime(best["local:" + m.name])}` : ""}</span></span>
+        <span class="dfm-rowbtns"><button data-play="${i}" class="df-btn accent">${icon("play")}<span>Play</span></button></span>
+      </div>`).join("");
+    this.g.hud.modal(`<div class="dfm-eyebrow">Delves</div><h3>Choose a dungeon</h3>
+      <div class="dfm-filters" role="tablist" aria-label="Filter by theme">
+        <button class="dfm-fchip on" data-f="all" role="tab">All <span class="n">${catalog.length}</span></button>
+        <button class="dfm-fchip" data-f="fantasy" role="tab">Fantasy <span class="n">${catalog.filter((c) => c.theme === "fantasy").length}</span></button>
+        <button class="dfm-fchip" data-f="scifi" role="tab">Sci-fi <span class="n">${catalog.filter((c) => c.theme === "scifi").length}</span></button>
       </div>
-      <div class="dfm-listhead">MY DUNGEONS</div>
-      ${mine.length ? rows : `<div class="df-lb">Your builds and any dungeon you load with a code get pinned here.</div>`}
-      <div class="df-selrow" style="margin-top:8px"><input data-a="code" name="dungeonCode" placeholder="dungeon code (from a friend) — loads AND pins it here" style="flex:1" class="df-name"><button data-a="go" class="df-btn">Load</button></div>`,
+      <div class="dfm-grid" data-a="grid">${cards}</div>
+      <div class="dfm-listhead">My dungeons${mine.length ? ` <span class="n">${mine.length}</span>` : ""}</div>
+      ${mine.length ? `<div class="dfm-minelist">${rows}</div>` : `<div class="df-lb dfm-empty">Your builds, and any dungeon you load with a code, get pinned here.</div>`}
+      <div class="dfm-listhead">Have a code from a friend?</div>
+      <div class="df-selrow"><input data-a="code" name="dungeonCode" placeholder="Dungeon code — loads and pins it here" style="flex:1" class="df-name" aria-label="Dungeon code"><button data-a="go" class="df-btn">Load</button></div>`,
       (m) => {
-        // drag-to-scroll ("hold scroll"): grab anywhere on the shelf and pull
-        const car = m.querySelector('[data-a="car"]');
-        let drag = null;
-        car.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, s: car.scrollLeft, moved: false }; });
-        car.addEventListener("pointermove", (e) => {
-          if (!drag) return;
-          if (Math.abs(e.clientX - drag.x) > 6 && !drag.moved) { drag.moved = true; try { car.setPointerCapture(e.pointerId); } catch (err) {} }
-          car.scrollLeft = drag.s - (e.clientX - drag.x);
+        const grid = m.querySelector('[data-a="grid"]');
+        // thumbnails: draw the whole catalogue one card per tick so the dialog opens instantly
+        let idx = 0, alive = true;
+        const stopper = new MutationObserver(() => { if (!m.isConnected) { alive = false; stopper.disconnect(); } });
+        stopper.observe(this.g.hud.root, { childList: true });
+        const tick = () => {
+          if (!alive || idx >= catalog.length) return;
+          const i = idx++;
+          try {
+            const d = catalog[i].make();
+            const bossTypes = new Set(Object.entries(D.ENEMIES[d.theme] || {}).filter(([, v]) => v.boss).map(([k]) => k));
+            const url = dungeonThumb(d, { bossTypes });
+            const t = m.querySelector(`[data-cth="${i}"]`); if (t && url) t.style.backgroundImage = `url(${url})`;
+            const fl = m.querySelector(`[data-cfl="${i}"]`); if (fl) fl.textContent = d.floors.length + (d.floors.length === 1 ? " floor" : " floors");
+          } catch (e) { /* a broken catalogue entry must not stop the rest */ }
+          setTimeout(tick, 8);
+        };
+        setTimeout(tick, 40);
+        setTimeout(() => mine.forEach((e, i) => { const t = m.querySelector(`[data-mth="${i}"]`); const d = t && D.sanitize(e.json); const u = d && dungeonThumb(d, { w: 160, h: 90 }); if (t && u) t.style.backgroundImage = `url(${u})`; }), 60);
+        m.querySelectorAll(".dfm-fchip").forEach((b) => b.onclick = () => {
+          this.g.audio.sfx("ui");
+          m.querySelectorAll(".dfm-fchip").forEach((x) => x.classList.toggle("on", x === b));
+          grid.querySelectorAll(".dfm-ccard").forEach((c) => { c.hidden = b.dataset.f !== "all" && c.dataset.theme !== b.dataset.f; });
         });
-        const endDrag = () => { if (drag && drag.moved) car._suppressClick = true; drag = null; setTimeout(() => { car._suppressClick = false; }, 0); };
-        car.addEventListener("pointerup", endDrag); car.addEventListener("pointercancel", endDrag);
         m.querySelectorAll("[data-c]").forEach((b) => b.onclick = () => {
-          if (car._suppressClick) return;                       // it was a drag, not a pick
           const c = catalog[+b.dataset.c];
           this.g.audio.sfx("confirm"); this.g.hud.closeModal();
           this.startEscape(c.make(), "menu", c.score);
         });
-        m.querySelector('[data-a="cl"]').onclick = () => { this.g.audio.sfx("ui"); car.scrollLeft -= 220; };
-        m.querySelector('[data-a="cr"]').onclick = () => { this.g.audio.sfx("ui"); car.scrollLeft += 220; };
         m.querySelectorAll("[data-play]").forEach((b) => b.onclick = () => {
           const entry = mine[+b.dataset.play];
           const d = D.sanitize(entry.json);
@@ -350,7 +405,7 @@ export class Menu {
           this.g.hud.closeModal();
           this.startEscape(d, "menu", entry.cloudId ? "cloud:" + entry.cloudId : "local:" + d.name, entry.cloudId);
         });
-        m.querySelector('[data-a="go"]').onclick = async () => {
+        const doLoad = async () => {
           const code = m.querySelector('[data-a="code"]').value.trim();
           const d = code.startsWith("DF1.") ? await D.decodeShare(code) : await this.cloud.fetchDungeon(code);
           if (!d) { this.g.hud.toast("Couldn't load that code", "warn"); return; }
@@ -360,12 +415,14 @@ export class Menu {
             list.unshift({ name: d.name, theme: d.theme, difficulty: d.difficulty, json: D.serialize(d),
                            savedAt: Date.now(), cloudId: code.startsWith("DF1.") ? null : code.toUpperCase(), pinnedFrom: d.author || "a friend" });
             localStorage.setItem(LS + "dungeons", JSON.stringify(list.slice(0, 40)));
-            this.g.hud.toast("📌 Pinned to My Dungeons", "info");
+            this.g.hud.toast("Pinned to My Dungeons", "info");
           }
           this.g.hud.closeModal();
           this.startEscape(d, "menu", code.startsWith("DF1.") ? "local:" + d.name : "cloud:" + code.toUpperCase(), code.startsWith("DF1.") ? null : code.toUpperCase());
         };
-      });
+        m.querySelector('[data-a="go"]').onclick = doLoad;
+        m.querySelector('[data-a="code"]').onkeydown = (e) => { if (e.key === "Enter") doLoad(); };
+      }, { cls: "wide" });
   }
 
   startEscape(d, returnTo, scoreKey, cloudId) {
@@ -387,6 +444,7 @@ export class Menu {
       return;
     }
     const prof = this.profile();
+    if (this.g.achT) this.g.achT.playtest();
     this.g.setMode("escape", { dungeon: D.sanitize(D.serialize(d)), returnTo: "build", editDungeon: d, playerName: prof.name, skin: prof.skin });
   }
 
@@ -400,40 +458,44 @@ export class Menu {
     else this.g.setMode("menu");
   }
   confirmQuitRun() {
-    this.g.hud.modal(`<h3>Leave the run?</h3><div class="df-selrow">
-      <button data-a="y" class="df-btn danger">Leave</button><button data-a="n" class="df-btn accent">Keep playing</button></div>`, (m) => {
+    this.g.hud.modal(`<h3>Leave the run?</h3><p class="dfm-p">Your progress in this run will be lost.</p><div class="df-selrow">
+      <button data-a="y" class="df-btn danger">${icon("leave")}<span>Leave</span></button><button data-a="n" class="df-btn accent">Keep playing</button></div>`, (m) => {
       m.querySelector('[data-a="y"]').onclick = () => { this.g.hud.closeModal(); this.afterRun(this.g.escape); };
       m.querySelector('[data-a="n"]').onclick = () => this.g.hud.closeModal();
-    });
+      m.querySelector('[data-a="n"]').focus({ preventScroll: true });
+    }, { cls: "narrow" });
   }
 
   /** Esc during a run → pause menu with live run stats. */
   pauseOverlay(escMode) {
     const run = escMode && escMode.run, me = run && run.players.find((p) => p.id === escMode.myId);
     const kills = run ? run.enemies.filter((e) => !e.alive).length : 0;
+    const tile = (ic, v, l) => `<span class="dfm-ptile"><span class="pi">${icon(ic)}</span><b>${v}</b><small>${l}</small></span>`;
     const chips = run ? `
-      <div class="dfm-pchips">
-        <span class="dfm-pchip">⏱ ${fmtTime(run.time)}</span>
-        <span class="dfm-pchip">🗺 Floor ${(me ? me.f : 0) + 1}/${escMode.d.floors.length}</span>
-        <span class="dfm-pchip">💰 ${me ? me.gold : 0}</span>
-        <span class="dfm-pchip">⚔ ${kills} slain</span>
-        <span class="dfm-pchip">⭐ Lv ${me && me.level || 1}</span>
+      <div class="dfm-ptiles">
+        ${tile("clock", fmtTime(run.time), "Time")}
+        ${tile("stairs", `${(me ? me.f : 0) + 1}/${escMode.d.floors.length}`, "Floor")}
+        ${tile("coin", me ? me.gold : 0, "Gold")}
+        ${tile("skull", kills, "Slain")}
+        ${tile("star", me && me.level || 1, "Level")}
       </div>` : "";
-    this.g.hud.modal(`<div class="dfm-pausehead"><span class="pico">⏸</span><h3>Paused</h3></div>
+    this.g.hud.modal(`<div class="dfm-pausehead"><span class="pico">${icon("pause")}</span><h3>Paused</h3></div>
       ${chips}
-      <div class="dfm-pausetip">The dungeon waits for no one — enemies keep prowling${this.g.session ? " (multiplayer keeps running)" : ""}.</div>
-      <div class="df-selrow" style="flex-direction:column;gap:9px">
-        <button data-a="resume" class="df-btn accent dfm-pbtn">▶ &nbsp;Resume</button>
-        <button data-a="set" class="df-btn dfm-pbtn">⚙ &nbsp;Settings</button>
-        <button data-a="quit" class="df-btn danger dfm-pbtn">🚪 &nbsp;Leave run</button>
+      <div class="dfm-pausetip">${this.g.session ? "Multiplayer keeps running — the dungeon waits for no one." : "The run clock and every enemy are frozen until you resume."}</div>
+      <div class="dfm-pstack">
+        <button data-a="resume" class="dfm-act primary"><span class="bi">${icon("play")}</span><span class="bt"><b>Resume</b></span></button>
+        <button data-a="set" class="dfm-act"><span class="bi">${icon("gear")}</span><span class="bt"><b>Settings</b></span></button>
+        <button data-a="quit" class="dfm-act danger"><span class="bi">${icon("leave")}</span><span class="bt"><b>Leave run</b></span></button>
       </div>`, (m) => {
       m.querySelector('[data-a="resume"]').onclick = () => {
         this.g.hud.closeModal();
-        this.g.renderer.domElement.requestPointerLock();
+        // only first-person plays under pointer lock; third-person keeps a free
+        // cursor (RMB-drag orbit) — re-locking here silently switched schemes
+        if (escMode && escMode.fp) this.g.renderer.domElement.requestPointerLock();
       };
       m.querySelector('[data-a="set"]').onclick = () => this.g.showSettings(() => this.pauseOverlay(escMode));
       m.querySelector('[data-a="quit"]').onclick = () => { this.g.hud.closeModal(); this.afterRun(escMode); };
-    });
+    }, { cls: "narrow" });
   }
   confirmLeaveBuilder() {
     const b = this.g.builder;
@@ -443,10 +505,10 @@ export class Menu {
         <button data-a="y" class="df-btn danger">Leave room</button><button data-a="n" class="df-btn accent">Stay</button></div>`, (m) => {
         m.querySelector('[data-a="y"]').onclick = () => { this.g.hud.closeModal(); this.leaveSession(); this.g.setMode("menu"); };
         m.querySelector('[data-a="n"]').onclick = () => this.g.hud.closeModal();
-      });
+      }, { cls: "narrow" });
       return;
     }
-    this.g.setMode("menu", { toast: "Dungeon saved 💾" });
+    this.g.setMode("menu", { toast: "Dungeon saved" });
   }
 
   async reportScore(escMode, res, elLb) {
@@ -456,18 +518,18 @@ export class Menu {
     let html = "";
     if (key) {
       const isNew = this.saveBest(key, t);
-      if (isNew) html += `🏅 <b>New personal best!</b><br>`;
-      else html += `Personal best: <b>${fmtTime(this.bestTimes()[key])}</b><br>`;
+      if (isNew) html += `<div class="dfm-pb new">${icon("trophy")}<b>New personal best!</b></div>`;
+      else html += `<div class="dfm-pb">Personal best <b>${fmtTime(this.bestTimes()[key])}</b></div>`;
     }
-    if (elLb) elLb.innerHTML = html || "…";
+    if (elLb) elLb.innerHTML = html || "";
     // cloud leaderboard
     if (escMode.opts.cloudId) {
       const prof = this.profile();
       await this.cloud.submitScore(escMode.opts.cloudId, prof.name, Math.round(t * 1000), me ? me.deaths : 0);
       const rows = await this.cloud.topScores(escMode.opts.cloudId, 5);
       if (rows && rows.length && elLb) {
-        html += `<div class="dfm-listhead" style="margin-top:8px">FASTEST ESCAPES</div>` +
-          rows.map((r, i) => `${["🥇", "🥈", "🥉", "4.", "5."][i]} ${esc(r.player)} — <b>${fmtTime(r.time_ms / 1000)}</b>`).join("<br>");
+        html += `<div class="dfm-listhead">Fastest escapes</div><ol class="dfm-lb">` +
+          rows.map((r, i) => `<li><span class="rk r${i + 1}">${i + 1}</span><span class="nm">${esc(r.player)}</span><b>${fmtTime(r.time_ms / 1000)}</b></li>`).join("") + `</ol>`;
         elLb.innerHTML = html;
       }
     } else if (elLb && !html) elLb.innerHTML = "";
@@ -477,18 +539,20 @@ export class Menu {
     this.saveDungeon(d);
     const v = D.validate(d);
     const code = await D.encodeShare(d);
+    if (this.g.achT) this.g.achT.shared();
     const url = location.origin + location.pathname + "#d=" + code;
-    this.g.hud.modal(`<h3>🔗 Share “${esc(d.name)}”</h3>
-      ${v.ok ? "" : `<div class="df-vbad">⚠ Not solvable yet — friends can open it in the builder but not beat it.</div>`}
-      <div class="dfm-listhead">LINK (works anywhere)</div>
-      <div class="df-selrow"><input class="df-name" name="shareUrl" style="flex:1" readonly value="${esc(url)}"><button data-a="cp" class="df-btn">Copy</button></div>
-      <div class="dfm-listhead" style="margin-top:10px">CLOUD CODE + LEADERBOARD</div>
+    this.g.hud.modal(`<div class="dfm-eyebrow">Share</div><h3>${esc(d.name)}</h3>
+      ${v.ok ? "" : `<div class="df-vbad">${icon("warn")} Not solvable yet — friends can open it in the builder but not beat it.</div>`}
+      <div class="dfm-listhead">Link (works anywhere)</div>
+      <div class="df-selrow"><input class="df-name" name="shareUrl" style="flex:1" readonly value="${esc(url)}" aria-label="Share link"><button data-a="cp" class="df-btn">Copy</button></div>
+      <div class="dfm-listhead">Cloud code + leaderboard</div>
       <div class="df-lb" data-a="cloud">Publish to get a short code friends can type in, plus a global fastest-escape leaderboard.</div>
-      <div class="df-selrow"><button data-a="pub" class="df-btn accent" ${v.ok ? "" : "disabled"}>☁ Publish</button></div>`,
+      <div class="df-selrow"><button data-a="pub" class="df-btn accent" ${v.ok ? "" : "disabled"}>Publish</button></div>`,
       (m) => {
-        m.querySelector('[data-a="cp"]').onclick = (e) => { navigator.clipboard.writeText(url).catch(() => {}); e.target.textContent = "Copied!"; };
+        m.querySelector('[data-a="cp"]').onclick = (e) => { navigator.clipboard.writeText(url).catch(() => {}); e.currentTarget.textContent = "Copied!"; };
         m.querySelector('[data-a="pub"]').onclick = async (e) => {
-          e.target.disabled = true; e.target.textContent = "Publishing…";
+          const btn = e.currentTarget;
+          btn.disabled = true; btn.textContent = "Publishing…";
           const prof = this.profile();
           d.author = prof.name;
           const r = await this.cloud.publishDungeon(d);
@@ -497,36 +561,41 @@ export class Menu {
             const list = this.myDungeons();
             const i = list.findIndex((x) => x.name === d.name);
             if (i >= 0) { list[i].cloudId = r.code; localStorage.setItem(LS + "dungeons", JSON.stringify(list)); }
-            box.innerHTML = `Code: <b style="font-size:22px;letter-spacing:4px">${r.code}</b><br>Friends: PLAY → enter this code. Fastest times go on its leaderboard.`;
-            e.target.textContent = "Published ✔";
+            box.innerHTML = `<span class="dfm-code">${r.code}</span>Friends: PLAY → enter this code. Fastest times go on its leaderboard.`;
+            btn.textContent = "Published";
           } else {
-            box.innerHTML = "☁ Cloud publish unavailable right now — the share LINK above still works!";
-            e.target.textContent = "☁ Publish";
-            e.target.disabled = false;
+            box.innerHTML = "Cloud publish unavailable right now — the share LINK above still works!";
+            btn.textContent = "Publish";
+            btn.disabled = false;
           }
         };
-      });
+      }, { cls: "narrow" });
   }
 
   // ── multiplayer ─────────────────────────────────────────────────────────────
   onlineFlow() {
     const mine = this.myDungeons();
-    this.g.hud.modal(`<h3>🌐 Play with friends</h3>
-      <div class="df-lb">One of you hosts a room and shares the 4-letter code. Build together in real time, then playtest the dungeon co-op — or straight up co-op an escape.</div>
-      <div class="dfm-listhead">HOST</div>
-      <div class="df-selrow" style="margin-bottom:8px">
-        <button data-a="hbuildf" class="df-btn" style="flex:1">⚒ Co-build 🏰</button>
-        <button data-a="hbuilds" class="df-btn" style="flex:1">⚒ Co-build 🤖</button>
-      </div>
-      ${mine.length ? `<div class="df-selrow" style="margin-bottom:8px">
-        <select data-a="pick" class="df-diff" style="flex:1">${mine.map((m, i) => `<option value="${i}">${esc(m.name)} (${m.theme})</option>`).join("")}</select>
-        <button data-a="hplay" class="df-btn">▶ Co-op escape</button>
-      </div>` : ""}
-      <div class="df-selrow" style="margin-bottom:8px">
-        <button data-a="hsample" class="df-btn" style="flex:1">▶ Co-op the Forge Trials (sample)</button>
-      </div>
-      <div class="dfm-listhead">JOIN</div>
-      <div class="df-selrow"><input data-a="code" name="roomCode" class="df-name" maxlength="4" placeholder="CODE" style="flex:1;text-align:center;letter-spacing:6px;text-transform:uppercase"><button data-a="join" class="df-btn accent">JOIN</button></div>`,
+    this.g.hud.modal(`<div class="dfm-eyebrow">Co-op lobby</div><h3>Play with friends</h3>
+      <p class="dfm-p">One of you hosts a room and shares the 4-letter code. Build together in real time, then playtest the dungeon co-op — or go straight into a co-op escape.</p>
+      <div class="dfm-twocol">
+        <section class="dfm-lobby">
+          <div class="dfm-listhead">Host a room</div>
+          <div class="dfm-hostgrid">
+            <button data-a="hbuildf" class="dfm-act"><span class="bi">${icon("hammer")}</span><span class="bt"><b>Co-build</b><small>Fantasy dungeon</small></span></button>
+            <button data-a="hbuilds" class="dfm-act"><span class="bi">${icon("hammer")}</span><span class="bt"><b>Co-build</b><small>Sci-fi facility</small></span></button>
+            <button data-a="hsample" class="dfm-act"><span class="bi">${icon("sword")}</span><span class="bt"><b>Co-op escape</b><small>The Forge Trials</small></span></button>
+          </div>
+          ${mine.length ? `<div class="df-selrow dfm-pickrow">
+            <select data-a="pick" class="df-diff" style="flex:1" aria-label="Your dungeon">${mine.map((m, i) => `<option value="${i}">${esc(m.name)} (${m.theme})</option>`).join("")}</select>
+            <button data-a="hplay" class="df-btn">${icon("play")}<span>Co-op escape</span></button>
+          </div>` : ""}
+        </section>
+        <section class="dfm-lobby join">
+          <div class="dfm-listhead">Join a room</div>
+          <input data-a="code" name="roomCode" class="df-name dfm-roomcode" maxlength="4" placeholder="CODE" autocomplete="off" aria-label="Room code" spellcheck="false">
+          <button data-a="join" class="df-btn accent dfm-joinbtn">${icon("friends")}<span>Join room</span></button>
+        </section>
+      </div>`,
       (m) => {
         const start = (mode, dungeon) => { this.g.hud.closeModal(); this.hostRoom(mode, dungeon); };
         m.querySelector('[data-a="hbuildf"]').onclick = () => start("build", D.starterDungeon("fantasy"));
@@ -539,11 +608,16 @@ export class Menu {
           start("play", d);
         };
         m.querySelector('[data-a="hsample"]').onclick = () => start("play", sampleDungeon("fantasy"));
-        m.querySelector('[data-a="join"]').onclick = () => {
-          const code = m.querySelector('[data-a="code"]').value.trim().toUpperCase();
+        const codeEl = m.querySelector('[data-a="code"]');
+        const join = () => {
+          const code = codeEl.value.trim().toUpperCase();
           if (code.length >= 3) { this.g.hud.closeModal(); this.joinRoom(code); }
+          else { this.g.hud.toast("Enter the 4-letter room code", "warn"); codeEl.focus(); }
         };
-      });
+        codeEl.oninput = () => { codeEl.value = codeEl.value.toUpperCase().replace(/[^A-Z0-9]/g, ""); };
+        codeEl.onkeydown = (e) => { if (e.key === "Enter") join(); };
+        m.querySelector('[data-a="join"]').onclick = join;
+      }, { cls: "wide" });
   }
 
   async hostRoom(mode, dungeon) {
@@ -575,92 +649,107 @@ export class Menu {
   }
 
   howTo() {
-    this.g.hud.modal(`<h3>How to play</h3><div class="df-lb" style="max-width:440px">
-      <b>⚒ Builder:</b> paint floor tiles (drag), raise <b>🧱 walls</b> on the grid lines (drop a 🚪 door right on a wall), then place chests, keys, enemies, traps, NPCs, lights and decorations. Select an edge door to toggle its <b>🔒 lock</b> — locked doors need a 🗝️ key, so place one on the floor, in a chest, or on an enemy. <b>Stairs</b> go both ways: Up grows a floor above, Down digs a sublevel below (5 floors max), and every landing is marked with a glowing ring. The ✔ chip tells you live whether your dungeon is solvable.<br><br>
-      <b>▶ Escape:</b> WASD + mouse. <b>LMB</b> combo attack (chain 1→2→3!) · <b>RMB/F</b> class ability · <b>R</b> frost (Sorceress) · <b>Space</b> jump (hop over spikes &amp; pits!) · <b>E</b> interact / <b>open the glowing 💰 chest</b> · <b>Q</b> potion · <b>Shift</b> sprint · <b>V</b> first/third person · <b>Tab</b> target. Walk onto stairs to change floors. Find keys, open the way, survive the guardians, reach the 🌀 portal. Fastest time wins the leaderboard.<br><br>
-      <b>⚔ Classes:</b> Knight (sword + shield block + bash) · Barbarian (2-handed axe, crushing blows) · Sorceress (fire burns + frost slows) · Rogue (dual daggers, stacking poison). Pick on the main menu.<br><br>
-      <b>🌐 Friends:</b> host shares a 4-letter code. Everyone builds the same dungeon live, and PLAYTEST launches a co-op escape for the whole room.</div>
+    const key = (k) => `<kbd>${k}</kbd>`;
+    const row = (k, t) => `<div class="dfm-krow"><span class="k">${k}</span><span class="t">${t}</span></div>`;
+    this.g.hud.modal(`<div class="dfm-eyebrow">Guide</div><h3>How to play</h3>
+      <div class="dfm-guide">
+        <section><h4>${icon("hammer")} Builder</h4>
+          <p>Paint floor tiles (drag), raise walls on the grid lines (drop a door right on a wall), then place chests, keys, enemies, traps, NPCs, lights and decorations. Select an edge door to toggle its lock — locked doors need a key, so place one on the floor, in a chest, or on an enemy. Stairs go both ways (6 floors max). The Solvable chip tells you live whether your dungeon can be beaten.</p></section>
+        <section><h4>${icon("sword")} Escape — keyboard + mouse</h4>
+          <div class="dfm-krows">
+            ${row(`${key("W")}${key("A")}${key("S")}${key("D")}`, "Move · <b>Shift</b> sprint")}
+            ${row(key("LMB"), "Combo attack (chain 1 → 2 → 3)")}
+            ${row(`${key("RMB")}${key("F")}`, "Class ability")}
+            ${row(key("R"), "Frost (Sorceress) · <b>C</b> chain lightning")}
+            ${row(key("Space"), "Jump — hop spikes and pits")}
+            ${row(key("E"), "Interact · open chests · shop")}
+            ${row(`${key("Q")}${key("X")}`, "Health potion · Mana potion")}
+            ${row(`${key("V")}${key("Tab")}`, "First / third person · cycle target")}
+          </div>
+          <p>Walk onto stairs to change floors. Find keys, open the way, defeat every guardian, then reach the portal. Fastest time wins the leaderboard.</p></section>
+        <section><h4>${icon("star")} Gamepad</h4>
+          <p>Left stick move · right stick camera · <b>A</b> jump · <b>X</b>/<b>RT</b> attack · <b>Y</b>/<b>LT</b> ability · <b>B</b> interact · <b>RB</b> frost · <b>LB</b> target · d-pad ↑ potion, ↓ mana, ← chain · <b>L3</b> sprint · <b>Start</b> pause. In menus: d-pad / stick to move, <b>A</b> select, <b>B</b> back.</p></section>
+        <section><h4>${icon("user")} Touch</h4>
+          <p>Left stick moves · drag the view to turn the camera · tap to attack · ATK / SPEC / USE / JUMP buttons · tap a hotbar slot to use it. In the builder, tap places and drag paints; ROT and DEL rotate and delete.</p></section>
+        <section><h4>${icon("shield")} Classes</h4>
+          <p><b>Knight</b> sword + shield block + bash · <b>Barbarian</b> two-handed axe, crushing blows · <b>Sorceress</b> fire burns + frost slows · <b>Rogue</b> dual daggers, stacking poison. Pick on the main menu.</p></section>
+        <section><h4>${icon("friends")} Friends</h4>
+          <p>The host shares a 4-letter code. Everyone builds the same dungeon live, and Playtest launches a co-op escape for the whole room.</p></section>
+      </div>
       <div class="df-selrow"><button data-a="ok" class="df-btn accent">Got it</button></div>`,
-      (m) => m.querySelector('[data-a="ok"]').onclick = () => this.g.hud.closeModal());
+      (m) => m.querySelector('[data-a="ok"]').onclick = () => this.g.hud.closeModal(), { cls: "wide" });
   }
 
   credits() {
-    this.g.hud.modal(`<h3>Credits</h3><div class="df-lb" style="max-width:430px">
+    this.g.hud.modal(`<div class="dfm-eyebrow">Thanks</div><h3>Credits</h3><div class="df-lb dfm-credits">
       A ForgeFlow Games original.<br><br>
-      <b>3D kits:</b> Kenney (kenney.nl) Modular Dungeon + Space kits, Graveyard, Pirate & Platformer kits — CC0.<br>
-      <b>Creatures:</b> Quaternius Ultimate Monsters (CC0) · Poly Pizza community models — Spider &amp; Rat by Quaternius, Skeleton/Zombie/Slime (CC0), “Animated Robot” &amp; “Mech” (CC0), “Bot Drone” by Luke Sanderson (CC-BY), “Plasma Turret” by Kai Bracher (CC-BY), “Sci Fi Crate” (CC0), “Desktop computer” (CC-BY).<br>
-      <b>Characters:</b> Quaternius Universal Base Characters (CC0).<br>
-      <b>Props:</b> BitGem Cube World & dungeon assets (Unity asset packs).<br>
+      <b>3D kits:</b> Kenney (kenney.nl) Modular Dungeon + Space kits, Graveyard, Pirate &amp; Platformer kits — CC0.<br>
+      <b>Creatures:</b> Quaternius monsters (CC0) · Poly Pizza community models — Spider &amp; Rat by Quaternius, Skeleton/Zombie/Slime (CC0), “Animated Robot” &amp; “Mech” (CC0), “Bot Drone” by Luke Sanderson (CC-BY), “Plasma Turret” by Kai Bracher (CC-BY), “Sci Fi Crate” (CC0), “Desktop computer” (CC-BY) · Cultist, Ogre, Cyborg &amp; Sentinel are Dungeon Forge originals.<br>
+      <b>Heroes:</b> original Dungeon Forge characters (Meshy AI) with Mixamo animations.<br>
+      <b>Props:</b> Kenney kits (CC0) + procedural torches, barrels, chests, doors and traps.<br>
       <b>Music:</b> OpenGameArt / Jamendo tracks (CC) · SFX: Kenney RPG/Impact/Interface packs (CC0) + procedural WebAudio.<br>
+      <b>Type:</b> Cinzel (Natanael Gama) and Rajdhani (Indian Type Foundry) — SIL Open Font License 1.1. Menu and HUD icons are original to this game.<br>
       Full list in CREDITS.md.</div>
       <div class="df-selrow"><button data-a="ok" class="df-btn accent">Close</button></div>`,
-      (m) => m.querySelector('[data-a="ok"]').onclick = () => this.g.hud.closeModal());
+      (m) => m.querySelector('[data-a="ok"]').onclick = () => this.g.hud.closeModal(), { cls: "narrow" });
   }
 }
 
-// ── sample dungeons (featured) ────────────────────────────────────────────────
-export function sampleDungeon(theme) {
-  const d = D.newDungeon({ name: theme === "scifi" ? "Meltdown Facility" : "The Forge Trials", theme, difficulty: 2, author: "ForgeFlow", seed: theme === "scifi" ? 777001 : 777000 });
-  const F = (f, x, z, w, h) => D.stampRoom(d, f, x, z, w, h);
-  const O = (f, kind, x, z, props) => D.applyOp(d, { t: "obj+", f, o: Object.assign({ kind, x, z }, props) });
-  const E1 = theme === "scifi" ? { grunt: "robot", fast: "drone", heavy: "mech", rng: "turret", boss: "alien" } : { grunt: "skeleton", fast: "spider", heavy: "orc", rng: "zombie", boss: "demon" };
+// sample dungeons moved to sim/community.js (node-testable); re-exported for compat
+export { sampleDungeon };
 
-  const L = (f, x, z, ct) => D.applyOp(d, { t: "cell+", f, x, z, ct }); // terrain paint
+// ── class cards ───────────────────────────────────────────────────────────────
+// ic = icon name, d = ability line. The index i matches profile.skin (0..3) — never reorder.
+const CLASS_INFO = [
+  { id: "knight",    ic: "shield", n: "Knight",    role: "Shield-bearing frontliner", d: "Sword & shield · block 45% from the front · Shield Bash stuns" },
+  { id: "barbarian", ic: "axe",    n: "Barbarian", role: "Heavy two-handed bruiser",  d: "Two-handed axe · wide, heavy combos · Crush smashes everything in reach" },
+  { id: "sorceress", ic: "orb",    n: "Sorceress", role: "Ranged elemental caster",   d: "Fireball burns · Frost Shard slows · Chain Lightning · spends mana" },
+  { id: "rogue",     ic: "dagger", n: "Rogue",     role: "Fast poison assassin",      d: "Dual daggers · fastest swings and speed · stacking poison, thrown knives" },
+];
+/** 0..1 bars derived from the real class table (sim/escape_sim.js CLASSES). */
+function classStats(id) {
+  const C = E.CLASSES[id];
+  if (!C) return { vit: 0.5, pow: 0.5, spd: 0.5, rng: 0.5 };
+  const avg = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const meleeDps = avg(C.melee.dmg) / C.melee.cd;
+  const sp = C.special || {};
+  const spDps = sp.dmg && sp.cd ? (sp.dmg + (sp.burn ? sp.burn.dps * sp.burn.dur : 0)) / sp.cd : 0;
+  const poison = C.melee.poison ? C.melee.poison.dps : 0;
+  const pow = Math.max(meleeDps + poison, spDps);
+  const reach = C.frost ? 0.95 : (sp.speed ? 0.6 : Math.min(1, (C.melee.range + (sp.range || 0)) / 9));
+  const cl = (v) => Math.max(0.08, Math.min(1, v));
+  return { vit: cl(C.hp / 130), pow: cl(pow / 50), spd: cl((C.speed - 3.4) / 2.2), rng: cl(reach) };
+}
+function statBarsHtml(c) {
+  const rows = [["Vitality", "vit", "heart"], ["Power", "pow", "sword"], ["Speed", "spd", "bolt"], ["Reach", "rng", "star"]];
+  return rows.map(([l, k, ic]) => `<div class="dfm-stat"><span class="sl">${icon(ic)}${l}</span><span class="sb"><i style="width:${Math.round(c.stats[k] * 100)}%"></i></span></div>`).join("");
+}
 
-  // floor 0: entry hall → corridor with door → guard room (key on enemy) → locked door → stairs room
-  F(0, 20, 20, 6, 5);                    // entry 20..25 × 20..24
-  O(0, "spawn", 22, 21, { rot: 0 });
-  O(0, "torch", 20, 20); O(0, "torch", 25, 20); O(0, "torch", 20, 24); O(0, "torch", 25, 24);
-  O(0, "npc", 24, 23, { rot: 3, stock: D.SHOP_IDS.slice() }); // starter merchant by the entrance
-  O(0, "decor", 21, 24, { dtype: theme === "scifi" ? "crate" : "barrel" });
-  F(0, 22, 25, 2, 3);                    // corridor north 25..27
-  O(0, "door", 22, 26, { rot: 0 });      // unlocked door mid-corridor (breaks LOS)
-  O(0, "trap", 23, 26, { ttype: "spikes" });
-  F(0, 19, 28, 8, 6);                    // guard room 19..26 × 28..33
-  L(0, 19, 29, 3); L(0, 19, 30, 3); L(0, 20, 29, 3); L(0, 20, 30, 3); // WATER pool (wading slows)
-  O(0, "torch", 19, 28); O(0, "torch", 26, 28); O(0, "torch", 19, 33); O(0, "torch", 26, 33);
-  O(0, "enemy", 21, 30, { etype: E1.grunt });
-  O(0, "enemy", 24, 31, { etype: E1.fast });
-  O(0, "key", 24, 31);                   // fast enemy carries key #1
-  O(0, "chest", 19, 31, { rot: 1 });
-  O(0, "decor", 26, 29, { dtype: theme === "scifi" ? "terminal" : "bookshelf", rot: 3 });
-  F(0, 27, 30, 4, 2);                    // corridor east 27..30 × 30..31
-  O(0, "door", 28, 30, { rot: 1, locked: true }); // LOCKED — needs key #1
-  O(0, "trap", 30, 31, { ttype: "vent" });
-  F(0, 31, 28, 6, 6);                    // stairs room 31..36 × 28..33
-  L(0, 35, 29, 2); L(0, 35, 30, 2); L(0, 35, 31, 2); // LAVA strip — burn or go around
-  L(0, 36, 30, 4); L(0, 36, 31, 4);       // RAISED ledge beside it (auto steps)
-  O(0, "torch", 31, 28); O(0, "torch", 36, 33);
-  O(0, "enemy", 34, 30, { etype: E1.rng });
-  O(0, "chest", 36, 28, { rot: 2 });
-  O(0, "key", 36, 28);                   // key #2 in chest (for floor 2's locked door)
-  O(0, "stairs", 33, 32, { rot: 0 });    // landing at 33,33 on floor 1
-  O(0, "light", 33, 29, { color: theme === "scifi" ? "#ff3d81" : "#8f6bff" });
-
-  // floor 1: landing hall → boss lair behind locked door → exit
-  D.applyOp(d, { t: "floor+" });
-  F(1, 31, 28, 6, 8);                    // hall 31..36 × 28..35 (landing 33,33 inside)
-  L(1, 35, 29, 4); L(1, 36, 29, 4); L(1, 35, 30, 4); L(1, 36, 30, 4); // raised treasure ledge
-  O(1, "chest", 36, 29, { rot: 3 });     // bonus chest up the little steps
-  O(1, "torch", 31, 28); O(1, "torch", 36, 28); O(1, "torch", 31, 35); O(1, "torch", 36, 35);
-  O(1, "enemy", 32, 34, { etype: E1.grunt });
-  O(1, "decor", 36, 34, { dtype: theme === "scifi" ? "barrier" : "pillar" });
-  F(1, 33, 24, 2, 4);                    // corridor south 24..27
-  O(1, "door", 33, 25, { rot: 0, locked: true }); // LOCKED — needs key #2
-  F(1, 30, 17, 8, 7);                    // boss lair 30..37 × 17..23
-  O(1, "torch", 30, 17); O(1, "torch", 37, 17); O(1, "torch", 30, 23); O(1, "torch", 37, 23);
-  O(1, "enemy", 33, 19, { etype: E1.boss, rot: 0 });
-  O(1, "enemy", 31, 21, { etype: E1.fast });
-  O(1, "enemy", 36, 21, { etype: E1.fast });
-  O(1, "chest", 30, 19, { rot: 1 });
-  O(1, "chest", 37, 19, { rot: 3 });
-  O(1, "trap", 34, 22, { ttype: "spikes" });
-  O(1, "exit", 33, 17);
-  O(1, "light", 33, 21, { color: theme === "scifi" ? "#59ff9c" : "#ff5566" });
-
-  const v = D.validate(d);
-  if (!v.ok) console.warn("[DF] sample dungeon invalid!", v.problems);
-  return d;
+/** Drifting embers behind the menu. Returns a stop() function. Skipped entirely under
+ *  prefers-reduced-motion; pauses when the tab is hidden; ~40 dots, 2D canvas, cheap. */
+function startEmbers(cv) {
+  if (!cv || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return () => {};
+  const ctx = cv.getContext("2d"); let W = 0, H = 0, raf = 0, last = 0, on = true;
+  const fit = () => { const r = cv.getBoundingClientRect(); W = cv.width = Math.max(1, r.width | 0); H = cv.height = Math.max(1, r.height | 0); };
+  fit(); window.addEventListener("resize", fit);
+  const mk = (init) => ({ x: Math.random() * W, y: init ? Math.random() * H : H + 10, r: 0.8 + Math.random() * 2.1, v: 14 + Math.random() * 38, w: Math.random() * 6.28, a: 0.25 + Math.random() * 0.6 });
+  const P = Array.from({ length: Math.min(46, Math.max(18, (W * H) / 30000 | 0)) }, () => mk(true));
+  const step = (t) => {
+    if (!on) return; raf = requestAnimationFrame(step);
+    if (document.hidden || t - last < 33) return;
+    const dt = Math.min(0.1, (t - last) / 1000); last = t;
+    ctx.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.y -= p.v * dt; p.w += dt * 1.6; p.x += Math.sin(p.w) * 10 * dt;
+      if (p.y < -10) Object.assign(p, mk(false));
+      const f = Math.min(1, p.y / (H * 0.5 + 1)) * p.a;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r * 4);
+      g.addColorStop(0, `rgba(255,190,100,${f})`); g.addColorStop(0.35, `rgba(255,120,40,${f * 0.45})`); g.addColorStop(1, "rgba(255,90,20,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, p.r * 4, 0, 6.2832); ctx.fill();
+    }
+  };
+  raf = requestAnimationFrame(step);
+  return () => { on = false; cancelAnimationFrame(raf); window.removeEventListener("resize", fit); };
 }
 
 function randCode() {
@@ -674,92 +763,184 @@ function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, (c) => (
 
 // menu styles
 const css = `
-.dfm{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;font-family:'Segoe UI',system-ui,sans-serif;color:#e8ecff}
-.dfm-bg{position:absolute;inset:0;background:url('${new URL("../../thumbnail.png", import.meta.url).href}') center/cover no-repeat;animation:dfmZoom 36s ease-in-out infinite alternate}
-.dfm-bgshade{position:absolute;inset:0;background:radial-gradient(1100px 640px at 50% 42%,rgba(8,6,14,.30),rgba(8,6,14,.86)),linear-gradient(rgba(8,6,14,.25),rgba(8,6,14,.6))}
-@keyframes dfmZoom{from{transform:scale(1)}to{transform:scale(1.07)}}
-/* two-column card: left = title/buttons/profile · right = 3D hero + class picker */
-.dfm-card{position:relative;display:flex;gap:26px;align-items:stretch;background:rgba(8,10,18,.84);border:1px solid rgba(150,170,255,.25);border-radius:24px;padding:26px 30px;backdrop-filter:blur(6px);max-width:94vw;max-height:94vh;overflow:auto}
-.dfm-left{display:flex;flex-direction:column;justify-content:center;text-align:center;min-width:300px}
-.dfm-right{display:flex;flex-direction:column;width:290px;border-left:1px solid rgba(150,170,255,.14);padding-left:24px}
-.dfm-title{font-size:46px;font-weight:900;letter-spacing:3px;text-shadow:0 0 34px var(--df-accent,#ffb347)}
-.dfm-title span{color:var(--df-accent,#ffb347)}
-.dfm-tag{opacity:.78;font-size:13.5px;margin:5px 0 20px;letter-spacing:.4px}
-.dfm-btns{display:flex;flex-direction:column;gap:11px;margin-bottom:16px}
-.dfm-big{font-size:17px;font-weight:800;letter-spacing:1px;padding:14px 26px;border-radius:14px;border:1px solid rgba(150,170,255,.3);background:linear-gradient(180deg,rgba(40,48,80,.9),rgba(24,28,48,.9));color:#fff;cursor:pointer;transition:all .15s}
-.dfm-big:hover{transform:translateY(-2px);border-color:var(--df-accent,#ffb347);box-shadow:0 6px 24px rgba(0,0,0,.4)}
-.dfm-big.alt{background:linear-gradient(180deg,rgba(70,45,25,.9),rgba(40,26,16,.9))}
-.dfm-big.online{background:linear-gradient(180deg,rgba(25,60,55,.9),rgba(14,34,32,.9))}
-.dfm-profile{display:flex;gap:10px;justify-content:center;align-items:center;margin-bottom:14px}
-.dfm-profile input{background:rgba(16,20,34,.9);border:1px solid rgba(150,170,255,.3);color:#fff;border-radius:10px;padding:9px 13px;font-weight:800;text-align:center;width:150px}
-.dfm-skin{width:42px;height:42px;font-size:21px;background:rgba(16,20,34,.9);border:1px solid rgba(150,170,255,.3);border-radius:10px;cursor:pointer;color:#fff}
-.dfm-skin.on{border-color:var(--df-accent,#ffb347);box-shadow:0 0 12px rgba(255,180,70,.35)}
-.dfm-classhead{font-size:11px;font-weight:800;letter-spacing:2px;color:#c3ccf0;margin:0 0 8px;text-align:left}
-.dfm-cname{color:var(--df-accent,#ffb347)}
-.dfm-hero{position:relative;height:210px;border-radius:14px;background:radial-gradient(circle at 50% 35%,rgba(90,80,160,.28),rgba(10,10,22,.5));border:1px solid rgba(150,170,255,.18);margin-bottom:10px;overflow:hidden}
-.dfm-hero canvas{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
-.dfm-herohint{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:10px;letter-spacing:1px;opacity:.45}
-.dfm-classes{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.dfm-class{display:flex;align-items:center;text-align:left;gap:8px;background:rgba(20,24,40,.92);border:1px solid rgba(150,170,255,.25);border-radius:12px;padding:8px 9px;cursor:pointer;transition:all .13s}
-.dfm-class:hover{border-color:rgba(150,170,255,.55);transform:translateY(-1px);background:rgba(30,36,60,.95)}
-.dfm-class.on{border-color:var(--df-accent,#ffb347);box-shadow:0 0 14px rgba(255,180,70,.3);background:rgba(46,42,78,.95)}
-.dfm-class .ci{font-size:22px;flex:0 0 auto}
-.dfm-class .ctx{display:flex;flex-direction:column;gap:1px;min-width:0}
-.dfm-class .cn{font-size:13.5px;font-weight:800;letter-spacing:.3px;color:#f3f6ff}
-.dfm-class .cd{font-size:10px;line-height:1.25;color:#aeb7dd}
-.dfm-class.on .cn{color:#fff} .dfm-class.on .cd{color:#d7ddf5}
-.dfm-foot{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:16px}
-.dfm-help{background:rgba(255,180,70,.14);border:1px solid var(--df-accent,#ffb347);color:#ffd9a0;cursor:pointer;font-size:13px;font-weight:800;padding:8px 16px;border-radius:11px;transition:all .13s}
-.dfm-help:hover{background:rgba(255,180,70,.26);color:#fff}
-.dfm-link{background:none;border:none;color:#aab6e8;cursor:pointer;font-size:12.5px;text-decoration:underline}
-.dfm-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid rgba(150,170,255,.12);font-size:14px;text-align:left;border-radius:8px;transition:background .12s}
-.dfm-row:hover{background:rgba(90,110,220,.10)}
-.dfm-rowbtns{display:flex;gap:6px}
-.dfm-listhead{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--df-accent,#ffb347);opacity:.9;margin:12px 0 5px;text-align:left;display:flex;align-items:center;gap:8px}
-.dfm-listhead:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(255,179,71,.35),transparent)}
-/* ── "by players" carousel ── */
-.dfm-carwrap{position:relative;margin:2px 0 4px}
-.dfm-carwrap:before,.dfm-carwrap:after{content:"";position:absolute;top:0;bottom:10px;width:26px;z-index:1;pointer-events:none}
-.dfm-carwrap:before{left:0;background:linear-gradient(90deg,rgba(16,19,34,.95),transparent)}
-.dfm-carwrap:after{right:0;background:linear-gradient(-90deg,rgba(16,19,34,.95),transparent)}
-.dfm-carousel{display:flex;gap:9px;overflow-x:auto;padding:4px 26px 10px;cursor:grab;user-select:none;
-  scrollbar-width:thin;scrollbar-color:rgba(255,179,71,.55) rgba(150,170,255,.10)}
-.dfm-carousel:active{cursor:grabbing}
-.dfm-carousel::-webkit-scrollbar{height:6px}
-.dfm-carousel::-webkit-scrollbar-track{background:rgba(150,170,255,.10);border-radius:99px;margin:0 26px}
-.dfm-carousel::-webkit-scrollbar-thumb{background:linear-gradient(90deg,#c98a2e,#ffb347);border-radius:99px}
-.dfm-carousel::-webkit-scrollbar-thumb:hover{background:#ffc76a}
-.dfm-ccard{flex:0 0 172px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 12px;border-radius:13px;text-align:left;cursor:pointer;color:#eef;
-  border:1px solid rgba(150,170,255,.26);background:linear-gradient(160deg,rgba(44,52,88,.9),rgba(22,26,44,.92));transition:all .14s}
-.dfm-ccard:hover{border-color:var(--df-accent,#ffb347);transform:translateY(-3px);box-shadow:0 8px 22px rgba(0,0,0,.45)}
-.dfm-ccard .cth{font-size:20px;line-height:1}
-.dfm-ccard .cnm{font-size:13px;font-weight:800;line-height:1.15;color:#f3f6ff}
-.dfm-ccard .cby{font-size:10px;color:#9fb0e8;font-style:italic}
-.dfm-ccard .cdf{font-size:10.5px;margin-top:2px} .dfm-ccard .cdl{opacity:.65;font-weight:700;letter-spacing:.4px}
-.dfm-ccard .cbl{font-size:9.5px;line-height:1.3;color:#aeb7dd;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.dfm-ccard .cbt{font-size:9.5px;color:#7dffb0;font-weight:800;margin-top:2px}
-.dfm-cararrow{position:absolute;top:50%;transform:translateY(-50%);z-index:2;width:24px;height:44px;border-radius:9px;border:1px solid rgba(150,170,255,.3);
-  background:rgba(14,17,30,.88);color:#cfd6f4;font-size:19px;font-weight:800;cursor:pointer;transition:all .12s;display:flex;align-items:center;justify-content:center}
-.dfm-cararrow:hover{border-color:var(--df-accent,#ffb347);color:#fff}
-.dfm-cararrow.left{left:-2px} .dfm-cararrow.right{right:-2px}
-/* ── pause menu ── */
-.dfm-pausehead{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:2px}
-.dfm-pausehead .pico{font-size:22px;filter:drop-shadow(0 0 8px rgba(255,179,71,.6))}
-.dfm-pausehead h3{margin:0}
-.dfm-pchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0 2px}
-.dfm-pchip{font-size:11.5px;font-weight:800;letter-spacing:.3px;color:#e6ebff;background:linear-gradient(160deg,rgba(52,62,104,.85),rgba(26,30,52,.9));border:1px solid rgba(150,170,255,.28);border-radius:999px;padding:5px 11px}
-.dfm-pausetip{font-size:12px;color:#9aa6cf;font-style:italic;margin:8px 0 12px;text-align:center}
-.dfm-pbtn{width:100%;padding:12px 18px;font-size:14.5px;border-radius:12px;transition:all .13s}
-.dfm-pbtn:hover{transform:translateY(-1px)}
-.dfm-tmplhead{font-size:12px;font-weight:800;letter-spacing:1px;opacity:.85;margin:8px 0 5px;text-align:left}
-.dfm-tmplrow{display:flex;gap:7px;margin-bottom:4px}
-.df-tmpl{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 6px;border-radius:11px;border:1px solid rgba(150,170,255,.28);background:linear-gradient(180deg,rgba(40,48,80,.85),rgba(24,28,48,.85));color:#eef;cursor:pointer;transition:all .13s}
-.df-tmpl:hover{border-color:var(--df-accent,#ffb347);transform:translateY(-2px);box-shadow:0 5px 16px rgba(0,0,0,.35)}
-.df-tmpl .ti{font-size:20px;line-height:1}
-.df-tmpl .tl{font-size:12.5px;font-weight:800}
-.df-tmpl .td{font-size:9.5px;opacity:.6}
-@media (max-width:820px){ .dfm-card{flex-direction:column;gap:14px;padding:20px 20px} .dfm-right{width:auto;border-left:none;border-top:1px solid rgba(150,170,255,.14);padding-left:0;padding-top:14px} .dfm-left{min-width:0} .dfm-title{font-size:34px} .dfm-hero{height:150px} }
-@media (max-height:560px){ .dfm-hero{height:120px} .dfm-title{font-size:34px} .dfm-tag{margin-bottom:12px} .dfm-big{padding:11px 22px;font-size:15px} }
+.dfm{--acc:var(--df-accent,#ffb347);position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;font-family:var(--df-ui);color:var(--df-ink);overflow:hidden;font-size:var(--fs-sm);letter-spacing:.01em}
+.dfm *{box-sizing:border-box}
+.dfm button{font-family:inherit;color:inherit}
+.dfm kbd,.df-modal kbd{display:inline-block;min-width:22px;padding:1px 6px;margin:0 2px;border:1px solid var(--df-edge-2);border-bottom-width:2px;border-radius:6px;background:rgba(255,255,255,.06);font:700 11.5px var(--df-ui);color:var(--df-ink);text-align:center}
+.dfm-bg{position:absolute;inset:-3%;background:url('${new URL("../../thumbnail.png", import.meta.url).href}') center/cover no-repeat;filter:saturate(1.1) contrast(1.05);animation:dfmZoom 40s ease-in-out infinite alternate}
+.dfm-embers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+.dfm-bgshade{position:absolute;inset:0;background:
+  radial-gradient(900px 560px at 28% 52%,rgba(8,5,10,.74),rgba(8,5,10,.2) 70%),
+  radial-gradient(1400px 800px at 50% 40%,transparent 35%,rgba(5,3,8,.8) 100%),
+  linear-gradient(rgba(8,5,12,.3),rgba(8,5,12,.82))}
+@keyframes dfmZoom{from{transform:scale(1) translate(0,0)}to{transform:scale(1.08) translate(-1%,-1%)}}
+/* header */
+.dfm-top{position:relative;display:flex;justify-content:space-between;align-items:center;padding:var(--sp-4) clamp(16px,3.2vw,48px);z-index:2}
+.dfm-brand{display:flex;gap:8px;align-items:center;font:700 12px var(--df-ui);letter-spacing:.32em;color:var(--df-ink-2)}
+.dfm-brand .ic{color:var(--acc);font-size:16px}
+.dfm-profile{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 12px;background:var(--df-panel);border:1px solid var(--df-edge);border-radius:999px;transition:border-color .2s}
+.dfm-profile:hover,.dfm-profile:focus-within{border-color:var(--acc)}
+.dfm-profile .ic{font-size:17px;color:var(--acc)}
+.dfm-profile input{background:none;border:none;outline:none;color:var(--df-ink);font:700 15px var(--df-ui);letter-spacing:.04em;width:128px}
+/* body */
+.dfm-main{position:relative;flex:1;min-height:0;display:grid;grid-template-columns:minmax(360px,1fr) minmax(320px,430px);gap:clamp(20px,4vw,72px);align-items:center;padding:0 clamp(16px,5vw,96px) var(--sp-4);z-index:2}
+.dfm-left{display:flex;flex-direction:column;align-items:flex-start;min-width:0}
+.dfm-kicker{display:flex;align-items:center;gap:12px;font:700 12px var(--df-ui);letter-spacing:.34em;text-transform:uppercase;color:var(--acc)}
+.dfm-kicker i{width:34px;height:1px;background:linear-gradient(90deg,transparent,var(--acc))}
+.dfm-kicker i:last-child{transform:scaleX(-1)}
+.dfm-title{margin:10px 0 0;font-family:var(--df-display);font-weight:800;font-size:var(--fs-hero);line-height:.95;letter-spacing:.06em;display:flex;flex-direction:column}
+.dfm-title .a{background:linear-gradient(180deg,#fff7e6 10%,#e9d3a6 55%,#a98a57);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 rgba(0,0,0,.45)) drop-shadow(0 0 26px rgba(255,170,70,.18))}
+.dfm-title .b{background:linear-gradient(180deg,#ffe6a8 0%,var(--acc) 50%,#c0561c);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.16em;filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 30px color-mix(in srgb,var(--acc) 55%,transparent));animation:dfmFlame 4.5s ease-in-out infinite}
+@keyframes dfmFlame{0%,100%{filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 26px color-mix(in srgb,var(--acc) 45%,transparent))}50%{filter:drop-shadow(0 4px 0 rgba(0,0,0,.5)) drop-shadow(0 0 42px color-mix(in srgb,var(--acc) 75%,transparent))}}
+.dfm-tag{margin:14px 0 clamp(16px,3.2vh,30px);font-size:var(--fs-md);font-weight:500;color:var(--df-ink-2);max-width:30em}
+.dfm-nav{display:flex;flex-direction:column;gap:10px;width:min(440px,100%)}
+.dfm-big{position:relative;display:flex;align-items:center;gap:14px;width:100%;padding:12px 16px 12px 12px;border-radius:var(--df-r-md);border:1px solid var(--df-edge);background:linear-gradient(180deg,rgba(32,25,31,.82),rgba(18,14,20,.86));cursor:pointer;text-align:left;overflow:hidden;backdrop-filter:blur(6px);transition:transform .2s var(--df-ease),border-color .2s,box-shadow .25s,background .2s}
+.dfm-big:before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.12) 48%,transparent 66%);transform:translateX(-120%);transition:transform .6s var(--df-ease)}
+.dfm-big:hover:before,.dfm-big:focus-visible:before{transform:translateX(120%)}
+.dfm-big:hover,.dfm-big:focus-visible{transform:translateX(6px);border-color:var(--acc);box-shadow:0 10px 34px rgba(0,0,0,.5),0 0 0 1px color-mix(in srgb,var(--acc) 40%,transparent) inset,0 0 36px color-mix(in srgb,var(--acc) 22%,transparent)}
+.dfm-big:active{transform:translateX(3px) scale(.99)}
+.dfm-big .bi{flex:0 0 auto;width:48px;height:48px;border-radius:11px;display:grid;place-items:center;font-size:25px;background:rgba(255,255,255,.07);border:1px solid var(--df-edge);color:var(--acc)}
+.dfm-big .bt{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1}
+.dfm-big .bt b{font:700 20px var(--df-ui);letter-spacing:.1em;text-transform:uppercase;color:#fff}
+.dfm-big .bt small{font:500 13.5px var(--df-ui);color:var(--df-ink-2);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfm-big .bc{font-size:20px;color:var(--df-ink-3);transition:transform .2s var(--df-ease),color .2s}
+.dfm-big:hover .bc,.dfm-big:focus-visible .bc{transform:translateX(4px);color:var(--acc)}
+.dfm-big.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 92%,#fff 8%),color-mix(in srgb,var(--acc) 72%,#6a2a08));border-color:color-mix(in srgb,var(--acc) 70%,#fff);box-shadow:0 8px 30px color-mix(in srgb,var(--acc) 28%,transparent),inset 0 1px 0 rgba(255,255,255,.4)}
+.dfm-big.primary .bi{background:rgba(0,0,0,.22);border-color:rgba(0,0,0,.25);color:#1a0d04}
+.dfm-big.primary .bt b{color:#1a0d04}.dfm-big.primary .bt small{color:rgba(26,13,4,.78);font-weight:600}.dfm-big.primary .bc{color:#1a0d04}
+.dfm-big.primary:hover,.dfm-big.primary:focus-visible{filter:brightness(1.07)}
+.dfm-minor{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.dfm-chip{display:inline-flex;align-items:center;gap:7px;padding:9px 14px;border-radius:999px;background:rgba(15,12,17,.7);border:1px solid var(--df-edge);font:700 13.5px var(--df-ui);letter-spacing:.05em;color:var(--df-ink-2);cursor:pointer;transition:all .18s var(--df-ease);backdrop-filter:blur(4px)}
+.dfm-chip .ic{font-size:17px;color:var(--acc)}
+.dfm-chip:hover,.dfm-chip:focus-visible{color:#fff;border-color:var(--acc);background:rgba(40,30,28,.85);transform:translateY(-2px)}
+.dfm-chip.quiet{border-color:transparent;background:none;text-decoration:underline;text-underline-offset:3px;color:var(--df-ink-3)}
+/* hero + class picker */
+.dfm-right{display:flex;flex-direction:column;gap:10px;padding:16px;background:linear-gradient(180deg,rgba(20,15,20,.78),rgba(10,8,13,.86));border:1px solid var(--df-edge);border-radius:var(--df-r-lg);backdrop-filter:blur(10px);box-shadow:var(--df-shadow);min-height:0;max-height:100%}
+.dfm-classhead{display:flex;justify-content:space-between;align-items:baseline;font:700 12px var(--df-ui);letter-spacing:.26em;text-transform:uppercase;color:var(--acc)}
+.dfm-hintkey{font-weight:500;letter-spacing:.08em;color:var(--df-ink-3);text-transform:none;font-size:12px}
+.dfm-hero{position:relative;flex:1 1 230px;min-height:150px;max-height:330px;border-radius:var(--df-r-md);overflow:hidden;background:radial-gradient(ellipse 60% 55% at 50% 42%,color-mix(in srgb,var(--acc) 26%,transparent),transparent 70%),radial-gradient(ellipse at 50% 100%,rgba(255,150,60,.18),transparent 60%),linear-gradient(#171119,#0a070d);border:1px solid var(--df-edge)}
+.dfm-hero:after{content:"";position:absolute;left:12%;right:12%;bottom:7%;height:14px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--acc) 55%,transparent),transparent);filter:blur(4px);pointer-events:none}
+.dfm-hero canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+.dfm-hero canvas:active{cursor:grabbing}
+.dfm-heroname{position:absolute;left:14px;top:12px;display:flex;flex-direction:column;pointer-events:none;text-shadow:0 2px 10px #000}
+.dfm-heroname .n{font:800 26px var(--df-display);letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.dfm-heroname .role{font:600 13px var(--df-ui);letter-spacing:.06em;color:var(--acc)}
+.dfm-heroname.pop{animation:dfmPop .42s var(--df-ease)}
+@keyframes dfmPop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.dfm-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px}
+.dfm-stat{display:flex;flex-direction:column;gap:4px}
+.dfm-stat .sl{display:flex;align-items:center;gap:6px;font:700 11.5px var(--df-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--df-ink-2)}
+.dfm-stat .sl .ic{font-size:14px;color:var(--acc)}
+.dfm-stat .sb{height:7px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.dfm-stat .sb i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,color-mix(in srgb,var(--acc) 65%,#7a2a08),var(--acc) 60%,#fff2c8);box-shadow:0 0 10px color-mix(in srgb,var(--acc) 55%,transparent);transition:width .5s var(--df-ease)}
+.dfm-classes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dfm-class{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px 8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--df-edge);cursor:pointer;transition:all .18s var(--df-ease)}
+.dfm-class .ci{font-size:26px;color:var(--df-ink-2);transition:color .18s,transform .25s var(--df-ease)}
+.dfm-class .cn{font:700 12.5px var(--df-ui);letter-spacing:.08em;text-transform:uppercase;color:var(--df-ink-2)}
+.dfm-class:hover,.dfm-class:focus-visible{border-color:var(--df-edge-2);background:rgba(255,255,255,.08);transform:translateY(-2px)}
+.dfm-class:hover .ci{color:#fff;transform:scale(1.08)}
+.dfm-class.on{border-color:var(--acc);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 24%,transparent),color-mix(in srgb,var(--acc) 6%,transparent));box-shadow:0 0 20px color-mix(in srgb,var(--acc) 22%,transparent)}
+.dfm-class.on .ci{color:var(--acc)}.dfm-class.on .cn{color:#fff}
+.dfm-abil{font:500 13.5px/1.4 var(--df-ui);color:var(--df-ink-2);min-height:2.8em}
+.dfm-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:14px;padding:8px 16px 14px;font:500 12.5px var(--df-ui);color:var(--df-ink-3);letter-spacing:.08em}
+.dfm-sep{width:4px;height:4px;border-radius:50%;background:var(--df-ink-3);opacity:.6}
+/* ── dialogs (hud.modal) ── */
+.dfm-eyebrow{font:700 11.5px var(--df-ui);letter-spacing:.3em;text-transform:uppercase;color:var(--df-accent,#ffb347);margin:0 0 2px}
+.dfm-p{margin:0 0 14px;color:var(--df-ink-2);line-height:1.5}
+.dfm-meta{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.dfm-meta span{padding:3px 11px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--df-edge);font:600 13px var(--df-ui);color:var(--df-ink-2)}
+.dfm-sharethumb{display:block;width:100%;border-radius:var(--df-r-md);border:1px solid var(--df-edge);margin:8px 0}
+.dfm-listhead{display:flex;align-items:center;gap:10px;font:700 12px var(--df-ui);letter-spacing:.24em;text-transform:uppercase;color:var(--df-accent,#ffb347);margin:20px 0 10px;text-align:left}
+.dfm-listhead:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,color-mix(in srgb,var(--df-accent,#ffb347) 45%,transparent),transparent)}
+.dfm-listhead .n,.dfm-fchip .n{font:700 11px var(--df-ui);letter-spacing:0;padding:1px 7px;border-radius:99px;background:rgba(255,255,255,.1);color:var(--df-ink-2)}
+.dfm-filters{display:flex;gap:8px;margin:10px 0 14px;flex-wrap:wrap}
+.dfm-fchip{display:inline-flex;gap:7px;align-items:center;padding:7px 15px;border-radius:99px;border:1px solid var(--df-edge);background:rgba(255,255,255,.04);font:700 13.5px var(--df-ui);letter-spacing:.06em;color:var(--df-ink-2);cursor:pointer;transition:all .15s}
+.dfm-fchip:hover{border-color:var(--df-edge-2);color:#fff}
+.dfm-fchip.on{background:var(--df-accent,#ffb347);border-color:transparent;color:#1a0d04}.dfm-fchip.on .n{background:rgba(0,0,0,.18);color:#1a0d04}
+.dfm-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(212px,1fr));gap:12px}
+.dfm-ccard{display:flex;flex-direction:column;text-align:left;padding:0;border-radius:var(--df-r-md);overflow:hidden;border:1px solid var(--df-edge);background:linear-gradient(180deg,rgba(36,28,34,.92),rgba(20,15,21,.95));cursor:pointer;transition:transform .2s var(--df-ease),border-color .2s,box-shadow .25s;color:var(--df-ink)}
+.dfm-ccard[hidden]{display:none}
+.dfm-ccard:hover,.dfm-ccard:focus-visible{transform:translateY(-4px);border-color:var(--df-accent,#ffb347);box-shadow:0 14px 34px rgba(0,0,0,.55),0 0 0 1px color-mix(in srgb,var(--df-accent,#ffb347) 35%,transparent)}
+.cthumb{position:relative;display:block;aspect-ratio:16/8.8;background:#120d12 center/cover no-repeat;border-bottom:1px solid var(--df-edge)}
+.cthumb:empty:before,.cthumb:has(.ctag):not([style*=url]):before{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%);background-size:200% 100%;animation:dfmShim 1.4s linear infinite}
+@keyframes dfmShim{from{background-position:200% 0}to{background-position:-200% 0}}
+.ctag{position:absolute;left:8px;top:8px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.6);font:700 10.5px var(--df-ui);letter-spacing:.16em;color:var(--df-accent,#ffb347);backdrop-filter:blur(3px)}
+.dfm-ccard[data-theme=scifi] .ctag{color:#7be8ff}
+.cbt{position:absolute;right:8px;top:8px;display:flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.62);font:700 12px var(--df-ui);color:var(--df-good)}
+.cbt .ic{font-size:13px}
+.cbody{display:flex;flex-direction:column;gap:3px;padding:10px 12px 12px}
+.cnm{font:700 17px/1.15 var(--df-ui);letter-spacing:.03em;color:#fff}
+.cby{font:500 12.5px var(--df-ui);color:var(--df-ink-3)}
+.cbl{font:500 13px/1.35 var(--df-ui);color:var(--df-ink-2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.cmeta{display:flex;align-items:center;justify-content:space-between;margin-top:5px;font:600 12.5px var(--df-ui);color:var(--df-ink-3)}
+.cdiff{display:inline-flex;align-items:center;gap:3px}.cdiff i{width:9px;height:9px;border-radius:2px;transform:rotate(45deg);background:rgba(255,255,255,.14)}.cdiff i.on{background:#ff6a4a;box-shadow:0 0 6px rgba(255,106,74,.7)}
+.cdiff em{font-style:normal;margin-left:7px;letter-spacing:.06em;text-transform:uppercase;font-size:11.5px;color:var(--df-ink-2)}
+.dfm-minelist{display:flex;flex-direction:column;gap:8px}
+.dfm-mine{display:flex;align-items:center;gap:12px;padding:8px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--df-edge);transition:border-color .15s,background .15s}
+.dfm-mine:hover{border-color:var(--df-edge-2);background:rgba(255,255,255,.07)}
+.dfm-mine .mth{flex:0 0 auto;width:88px;aspect-ratio:16/9;border-radius:8px;background:#120d12 center/cover no-repeat;border:1px solid var(--df-edge)}
+.dfm-mine .mtx{display:flex;flex-direction:column;gap:1px;min-width:0;flex:1;text-align:left}
+.dfm-mine .mtx b{font:700 16px var(--df-ui);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfm-rowbtns{display:flex;gap:6px;flex:0 0 auto}
+.dfm-empty{opacity:1;color:var(--df-ink-3);padding:6px 0}
+.dfm-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 2px}
+.dfm-act{display:flex;align-items:center;gap:12px;padding:11px 14px 11px 11px;border-radius:var(--df-r-md);border:1px solid var(--df-edge);background:rgba(255,255,255,.05);cursor:pointer;text-align:left;font-family:var(--df-ui);color:var(--df-ink);transition:transform .18s var(--df-ease),border-color .18s,background .18s,box-shadow .2s}
+.dfm-actions .dfm-act:only-child{grid-column:1/-1}
+.dfm-act:hover,.dfm-act:focus-visible{transform:translateY(-2px);border-color:var(--df-accent,#ffb347);background:rgba(255,255,255,.09);box-shadow:0 8px 22px rgba(0,0,0,.4)}
+.dfm-act .bi{flex:0 0 auto;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font-size:22px;background:rgba(255,255,255,.07);border:1px solid var(--df-edge);color:var(--df-accent,#ffb347)}
+.dfm-act .bt{display:flex;flex-direction:column;min-width:0}.dfm-act .bt b{font:700 16px var(--df-ui);letter-spacing:.09em;text-transform:uppercase}
+.dfm-act .bt small{font:500 13px var(--df-ui);color:var(--df-ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dfm-act.primary{background:linear-gradient(180deg,color-mix(in srgb,var(--df-accent,#ffb347) 92%,#fff 8%),color-mix(in srgb,var(--df-accent,#ffb347) 72%,#6a2a08));border-color:transparent;color:#1a0d04}
+.dfm-act.primary .bi{background:rgba(0,0,0,.2);border-color:rgba(0,0,0,.22);color:#1a0d04}.dfm-act.primary small{color:rgba(26,13,4,.78)}
+.dfm-act.danger{border-color:rgba(255,107,125,.4)}.dfm-act.danger .bi{color:var(--df-bad)}.dfm-act.danger:hover{border-color:var(--df-bad)}
+.dfm-pstack{display:flex;flex-direction:column;gap:10px}.dfm-pstack .dfm-act{padding:12px 14px}
+.dfm-pausehead{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:6px}.dfm-pausehead h3{margin:0}
+.dfm-pausehead .pico{font-size:24px;color:var(--df-accent,#ffb347)}
+.dfm-ptiles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0 4px}
+.dfm-ptile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 4px 8px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--df-edge)}
+.dfm-ptile .pi{font-size:18px;color:var(--df-accent,#ffb347)}.dfm-ptile b{font:700 18px var(--df-ui);font-variant-numeric:tabular-nums}.dfm-ptile small{font:600 10.5px var(--df-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--df-ink-3)}
+.dfm-pausetip{font:500 13.5px var(--df-ui);color:var(--df-ink-3);margin:10px 0 14px;text-align:center}
+.dfm-twocol{display:grid;grid-template-columns:1.25fr 1fr;gap:20px}
+.dfm-hostgrid{display:flex;flex-direction:column;gap:8px}
+.dfm-pickrow{margin-top:10px}
+.dfm-lobby.join{display:flex;flex-direction:column;gap:12px;padding:0 0 0 20px;border-left:1px solid var(--df-edge)}
+.dfm-lobby.join .dfm-listhead{margin-bottom:0}
+.dfm-roomcode{width:100%;text-align:center;font:800 40px var(--df-display)!important;letter-spacing:.35em!important;text-indent:.35em;padding:12px 8px!important;text-transform:uppercase;border-radius:var(--df-r-md)!important}
+.dfm-joinbtn{width:100%;justify-content:center;padding:13px!important;font-size:15px!important}
+.dfm-code{display:block;font:800 34px var(--df-display);letter-spacing:.3em;text-indent:.3em;text-align:center;color:var(--df-accent,#ffb347);margin:4px 0 8px}
+.dfm-pb{display:flex;align-items:center;justify-content:center;gap:8px;font:600 15px var(--df-ui);color:var(--df-ink-2)}
+.dfm-pb b{color:#fff}.dfm-pb.new{color:var(--df-good);font-size:17px}.dfm-pb .ic{font-size:20px}
+.dfm-lb{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
+.dfm-lb li{display:flex;align-items:center;gap:10px;padding:6px 10px;border-radius:9px;background:rgba(255,255,255,.04);font:600 14.5px var(--df-ui)}
+.dfm-lb .nm{flex:1;text-align:left}.dfm-lb .rk{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--df-ui);background:rgba(255,255,255,.1)}
+.dfm-lb .r1{background:#e7b94b;color:#2a1c04}.dfm-lb .r2{background:#c4cad6;color:#1a1d24}.dfm-lb .r3{background:#c98a5a;color:#2a1404}
+.dfm-guide{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px;margin-bottom:16px;text-align:left}
+.dfm-guide section{padding:12px 14px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--df-edge)}
+.dfm-guide section:nth-child(1),.dfm-guide section:nth-child(2){grid-column:1/-1}
+.dfm-guide h4{margin:0 0 6px;display:flex;align-items:center;gap:8px;font:700 14px var(--df-ui);letter-spacing:.14em;text-transform:uppercase;color:var(--df-accent,#ffb347)}.dfm-guide h4 .ic{font-size:18px}
+.dfm-guide p{margin:6px 0 0;font:500 14px/1.5 var(--df-ui);color:var(--df-ink-2)}.dfm-guide b{color:var(--df-ink)}
+.dfm-krows{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;margin-top:6px}
+.dfm-krow{display:flex;align-items:center;gap:10px;font:500 14px var(--df-ui);color:var(--df-ink-2)}.dfm-krow .k{flex:0 0 auto;min-width:92px;display:flex;gap:1px}
+.dfm-credits{text-align:left;font:500 14px/1.6 var(--df-ui)!important;color:var(--df-ink-2)}
+@media (max-width:980px){.dfm-main{grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:24px}}
+@media (max-width:820px){
+  .dfm{overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+  .dfm-main{display:flex;flex-direction:column;align-items:stretch;gap:20px;padding:0 16px 8px;flex:none}
+  .dfm-left{align-items:center;text-align:center}.dfm-tag{margin:10px 0 18px}
+  .dfm-nav{width:100%}.dfm-minor{justify-content:center}
+  .dfm-hero{flex:none;height:230px}
+  .dfm-title{align-items:center;font-size:clamp(40px,13vw,64px)}
+  .dfm-big .bt small{white-space:normal}
+  .dfm-twocol,.dfm-guide,.dfm-krows,.dfm-actions{grid-template-columns:1fr}.dfm-lobby.join{padding:0;border-left:none}
+  .dfm-ptiles{grid-template-columns:repeat(3,1fr)}
+  .dfm-grid{grid-template-columns:1fr 1fr;gap:9px}.dfm-ccard .cbl{display:none}.dfm-ccard .cnm{font-size:15px}.dfm-ccard .cbody{padding:8px 9px 9px}.cdiff em{display:none}.dfm-profile{min-height:44px}.dfm-mine .mth{width:64px}
+  .dfm-foot{flex:none}.dfm-keys{display:none}.dfm-sep{display:none}
+}
+@media (max-width:820px) and (hover:none){.dfm-big{min-height:64px}.dfm-chip,.dfm-class,.dfm-fchip{min-height:44px}}
+@media (max-height:640px) and (min-width:821px){.dfm-title{font-size:clamp(34px,9vh,60px)}.dfm-tag{margin:8px 0 14px}.dfm-big{padding:8px 14px 8px 10px}.dfm-big .bi{width:40px;height:40px}.dfm-hero{max-height:210px}.dfm-abil{display:none}.dfm-top{padding-top:8px;padding-bottom:4px}}
+/* big screens: scale the whole front end up so it keeps its presence at 1440p / 4K */
+@media (min-width:1700px) and (min-height:940px){.dfm-main,.dfm-top,.dfm-foot{zoom:1.25}}
+@media (min-width:2400px) and (min-height:1300px){.dfm-main,.dfm-top,.dfm-foot{zoom:1.6}}
+@media (max-height:480px) and (orientation:landscape){.dfm{overflow-y:auto}.dfm-main{flex:none;min-height:100%}}
 `;
 const st = document.createElement("style");
 st.textContent = css;

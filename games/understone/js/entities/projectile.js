@@ -12,13 +12,15 @@ export class Projectiles {
   }
 
   // player arrow toward a point
-  spawnArrow(x, y, tx, ty, speed, damage, kb, element = null, proc = null) {
+  // `opts`: { crit (chance), pierce (enemies), falloff (dmg kept per extra pierce), gravity, kind, speedMult }
+  spawnArrow(x, y, tx, ty, speed, damage, kb, element = null, proc = null, opts = {}) {
     const dx = tx - x, dy = ty - y;
     const d = Math.hypot(dx, dy) || 1;
     this.list.push({
-      kind: element === 'fire' ? 'flamingArrow' : 'arrow', owner: 'player', element, proc,
+      kind: opts.kind ?? (element === 'fire' ? 'flamingArrow' : 'arrow'), owner: 'player', element, proc,
       x, y, vx: (dx / d) * speed, vy: (dy / d) * speed,
-      gravity: 0.07, damage, kb, pierce: 1, life: 600,
+      gravity: opts.gravity ?? 0.07, damage, kb, pierce: opts.pierce ?? 1, falloff: opts.falloff ?? 1, life: 600,
+      crit: opts.crit ?? 0.04,
       w: 4, h: 4, key: `arrow${Math.random()}`,
     });
   }
@@ -39,7 +41,7 @@ export class Projectiles {
       kind: b === 'scythe' ? 'demonScythe' : b === 'lob' ? 'fireball' : `magic-${held.element ?? 'arcane'}`,
       owner: 'player', element: held.element, proc: held.proc,
       x, y, vx: (dx / d) * spec.speed, vy: (dy / d) * spec.speed,
-      gravity: spec.gravity, damage: held.damage, kb: held.knockback ?? 3,
+      gravity: spec.gravity, damage: held.damage, kb: held.knockback ?? 3, crit: 0.04 + (held.critBonus ?? 0),
       pierce: spec.pierce, life: spec.life, bounce: spec.bounce,
       accel: spec.accel, accelFor: spec.accelFor,
       w: 8, h: 8, key: `magic${Math.random()}`,
@@ -96,17 +98,25 @@ export class Projectiles {
       }
 
       if (pr.owner === 'player') {
+        // swept test: fast projectiles move up to 9px/tick, enough to hop clean over a 9-12px enemy
+        // (Pinky, babies, bees). Sample the segment travelled this tick, not just the end point.
+        const ox0 = pr.x - pr.vx, oy0 = pr.y - pr.vy;
         for (const e of game.enemies) {
           let hit = false;
           for (const hb of e.hitboxes()) {
-            if (pr.x > hb.x && pr.x < hb.x + hb.w && pr.y > hb.y && pr.y < hb.y + hb.h) { hit = true; break; }
+            for (const f of [1, 0.5, 0]) {
+              const sx = ox0 + (pr.x - ox0) * f, sy = oy0 + (pr.y - oy0) * f;
+              if (sx > hb.x && sx < hb.x + hb.w && sy > hb.y && sy < hb.y + hb.h) { hit = true; break; }
+            }
+            if (hit) break;
           }
           if (hit) {
-            const crit = Math.random() < 0.04;
-            const result = e.strike(pr.damage, pr.kb, pr.x - pr.vx * 3, pr.key, crit, pr.element);
+            const crit = Math.random() < (pr.crit ?? 0.04);
+            const result = e.strike(pr.damage, pr.kb, pr.x - pr.vx * 3, pr.key + (pr.pierce > 1 ? `#${e.id}` : ''), crit, pr.element);
             game.combat?.hitFeedback(game, e, result, crit, pr.element, pr.proc);
             if (result !== 0 && result !== 'dodge') {
               if (--pr.pierce <= 0) { this.list.splice(i, 1); }
+              else if (pr.falloff < 1) pr.damage = Math.max(1, Math.floor(pr.damage * pr.falloff));   // Unholy Arrow: -5%/pierce
             }
             break;
           }
@@ -114,7 +124,7 @@ export class Projectiles {
       } else if (!p.dead) {
         if (pr.x > p.px && pr.x < p.px + p.w && pr.y > p.py && pr.y < p.py + p.h) {
           const def = p.getDefense ? p.getDefense() : 0;
-          if (p.hurt(Math.max(1, pr.damage - Math.ceil(def / 2)), pr.x)) {
+          if (p.hurt(Math.max(1, Math.floor(pr.damage * (0.85 + Math.random() * 0.3) - def * 0.5)), pr.x)) {
             if (pr.kind === 'stinger') p.poisonTicks = Math.max(p.poisonTicks ?? 0, 600); // Poisoned 10s
             this.list.splice(i, 1);
           }
@@ -175,6 +185,13 @@ export class Projectiles {
         ctx.beginPath(); ctx.arc(0, 0, 7 * z, 0.5, Math.PI * 1.3); ctx.stroke();
         ctx.globalCompositeOperation = 'source-over';
         ctx.restore();
+      } else if (pr.kind === 'bullet') {
+        const d = Math.hypot(pr.vx, pr.vy) || 1;
+        ctx.strokeStyle = 'rgba(255,230,150,0.55)';
+        ctx.lineWidth = 1.5 * z;
+        ctx.beginPath(); ctx.moveTo(sx - (pr.vx / d) * 9 * z, sy - (pr.vy / d) * 9 * z); ctx.lineTo(sx, sy); ctx.stroke();
+        ctx.fillStyle = '#fff2b8';
+        ctx.beginPath(); ctx.arc(sx, sy, 1.8 * z, 0, Math.PI * 2); ctx.fill();
       } else if (pr.kind === 'sand') {
         ctx.fillStyle = '#d9c07a';
         ctx.fillRect(sx - 2 * z, sy - 2 * z, 4 * z, 4 * z);
@@ -195,7 +212,7 @@ export class Projectiles {
       } else {
         // arrow: short line along velocity
         const d = Math.hypot(pr.vx, pr.vy) || 1;
-        ctx.strokeStyle = pr.kind === 'flamingArrow' ? '#ffb45a' : '#d8c8a8';
+        ctx.strokeStyle = pr.kind === 'flamingArrow' ? '#ffb45a' : pr.kind === 'unholyArrow' ? '#b57aff' : '#d8c8a8';
         ctx.lineWidth = 2 * z;
         ctx.beginPath();
         ctx.moveTo(sx - (pr.vx / d) * 6 * z, sy - (pr.vy / d) * 6 * z);

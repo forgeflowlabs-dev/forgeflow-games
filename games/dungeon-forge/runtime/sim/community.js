@@ -334,3 +334,69 @@ export const COMMUNITY = [
   proc({ key: "cryo-vault-13", name: "Cryo-Vault 13", author: "Kelvin", theme: "scifi", difficulty: 2, floors: 4, tex: "marble", hazard: "water", hallW: 24, hallH: 18, blurb: "A frozen research vault. Something thawed on the lower decks." }),
   proc({ key: "hive-descent", name: "Hive Descent", author: "Ripley", theme: "scifi", difficulty: 3, floors: 6, tex: "cave", hazard: "lava", hallW: 26, hallH: 20, blurb: "Six levels into the xeno hive. The queen is at the bottom." }),
 ];
+
+// ── sample dungeons (featured) ────────────────────────────────────────────────
+export function sampleDungeon(theme) {
+  const d = D.newDungeon({ name: theme === "scifi" ? "Meltdown Facility" : "The Forge Trials", theme, difficulty: 2, author: "ForgeFlow", seed: theme === "scifi" ? 777001 : 777000 });
+  const F = (f, x, z, w, h) => D.stampRoom(d, f, x, z, w, h);
+  const O = (f, kind, x, z, props) => D.applyOp(d, { t: "obj+", f, o: Object.assign({ kind, x, z }, props) });
+  const E1 = theme === "scifi" ? { grunt: "robot", fast: "drone", heavy: "mech", rng: "turret", boss: "alien" } : { grunt: "skeleton", fast: "spider", heavy: "orc", rng: "zombie", boss: "demon" };
+
+  const L = (f, x, z, ct) => D.applyOp(d, { t: "cell+", f, x, z, ct }); // terrain paint
+
+  // floor 0: entry hall → corridor with door → guard room (key on enemy) → locked door → stairs room
+  F(0, 20, 20, 6, 5);                    // entry 20..25 × 20..24
+  O(0, "spawn", 22, 21, { rot: 0 });
+  O(0, "torch", 20, 20); O(0, "torch", 25, 20); O(0, "torch", 20, 24); O(0, "torch", 25, 24);
+  O(0, "npc", 24, 23, { rot: 3, stock: D.SHOP_IDS.slice() }); // starter merchant by the entrance
+  O(0, "decor", 21, 24, { dtype: theme === "scifi" ? "crate" : "barrel" });
+  F(0, 22, 25, 2, 3);                    // corridor north 25..27
+  O(0, "door", 22, 26, { rot: 0 });      // unlocked door mid-corridor (breaks LOS)
+  O(0, "trap", 23, 26, { ttype: "spikes" });
+  F(0, 19, 28, 8, 6);                    // guard room 19..26 × 28..33
+  L(0, 19, 29, 3); L(0, 19, 30, 3); L(0, 20, 29, 3); L(0, 20, 30, 3); // WATER pool (wading slows)
+  O(0, "torch", 19, 28); O(0, "torch", 26, 28); O(0, "torch", 19, 33); O(0, "torch", 26, 33);
+  O(0, "enemy", 21, 30, { etype: E1.grunt });
+  O(0, "enemy", 24, 31, { etype: E1.fast });
+  O(0, "key", 24, 31);                   // fast enemy carries key #1
+  O(0, "chest", 19, 31, { rot: 1 });
+  O(0, "decor", 26, 29, { dtype: theme === "scifi" ? "terminal" : "bookshelf", rot: 3 });
+  F(0, 27, 30, 4, 2);                    // corridor east 27..30 × 30..31
+  O(0, "door", 28, 30, { rot: 1, locked: true }); // LOCKED — needs key #1
+  O(0, "trap", 30, 31, { ttype: "vent" });
+  F(0, 31, 28, 6, 6);                    // stairs room 31..36 × 28..33
+  L(0, 35, 29, 2); L(0, 35, 30, 2); L(0, 35, 31, 2); // LAVA strip — burn or go around
+  L(0, 36, 30, 4); L(0, 36, 31, 4);       // RAISED ledge beside it (auto steps)
+  O(0, "torch", 31, 28); O(0, "torch", 36, 33);
+  O(0, "enemy", 34, 30, { etype: E1.rng });
+  O(0, "chest", 36, 28, { rot: 2 });
+  O(0, "key", 36, 28);                   // key #2 in chest (for floor 2's locked door)
+  O(0, "stairs", 33, 32, { rot: 0 });    // landing at 33,33 on floor 1
+  O(0, "light", 33, 29, { color: theme === "scifi" ? "#ff3d81" : "#8f6bff" });
+
+  // floor 1: landing hall → boss lair behind locked door → exit
+  D.applyOp(d, { t: "floor+" });
+  F(1, 31, 28, 6, 8);                    // hall 31..36 × 28..35 (landing 33,33 inside)
+  L(1, 35, 29, 4); L(1, 36, 29, 4); L(1, 35, 30, 4); L(1, 36, 30, 4); // raised treasure ledge
+  O(1, "chest", 36, 29, { rot: 3 });     // bonus chest up the little steps
+  O(1, "torch", 31, 28); O(1, "torch", 36, 28); O(1, "torch", 31, 35); O(1, "torch", 36, 35);
+  O(1, "enemy", 32, 34, { etype: E1.grunt });
+  O(1, "decor", 36, 34, { dtype: theme === "scifi" ? "barrier" : "pillar" });
+  F(1, 33, 24, 2, 4);                    // corridor south 24..27
+  O(1, "door", 33, 25, { rot: 0, locked: true }); // LOCKED — needs key #2
+  F(1, 30, 17, 8, 7);                    // boss lair 30..37 × 17..23
+  O(1, "torch", 30, 17); O(1, "torch", 37, 17); O(1, "torch", 30, 23); O(1, "torch", 37, 23);
+  O(1, "enemy", 33, 19, { etype: E1.boss, rot: 0 });
+  O(1, "enemy", 31, 21, { etype: E1.fast });
+  O(1, "enemy", 36, 21, { etype: E1.fast });
+  O(1, "chest", 30, 19, { rot: 1 });
+  O(1, "chest", 37, 19, { rot: 3 });
+  O(1, "trap", 34, 22, { ttype: "spikes" });
+  O(1, "exit", 33, 17);
+  O(1, "light", 33, 21, { color: theme === "scifi" ? "#59ff9c" : "#ff5566" });
+
+  const v = D.validate(d);
+  if (!v.ok) (typeof console !== "undefined") && console.warn("[DF] sample dungeon invalid!", v.problems);
+  return d;
+}
+

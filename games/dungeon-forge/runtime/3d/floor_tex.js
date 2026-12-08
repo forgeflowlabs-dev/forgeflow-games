@@ -194,6 +194,33 @@ export function floorTexture(id) {
   return t;
 }
 
+/** Tangent-space NORMAL map for a floor texture (1.16.0): the albedo's luminance is
+ *  treated as a height field and Sobel-filtered (wrapping at the edges so it still
+ *  tiles). Gives the Floor-tool textures real relief under torch light. */
+const _nrm = new Map();
+export function floorNormal(id, strength = 2.2) {
+  if (!id || id === "stone" || !EVAL[id]) return null;
+  if (_nrm.has(id)) return _nrm.get(id);
+  const src = canvasFor(id).getContext("2d").getImageData(0, 0, SZ, SZ).data;
+  const H = new Float32Array(SZ * SZ);
+  for (let i = 0; i < SZ * SZ; i++) H[i] = (src[i * 4] * 0.299 + src[i * 4 + 1] * 0.587 + src[i * 4 + 2] * 0.114) / 255;
+  const cv = document.createElement("canvas"); cv.width = cv.height = SZ;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(SZ, SZ), o = img.data;
+  const at = (x, y) => H[((y + SZ) % SZ) * SZ + ((x + SZ) % SZ)];
+  for (let y = 0; y < SZ; y++) for (let x = 0; x < SZ; x++) {
+    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+    let nx = -dx * strength, ny = dy * strength, nz = 1; const l = Math.hypot(nx, ny, nz);
+    const k = (y * SZ + x) * 4;
+    o[k] = (nx / l * 0.5 + 0.5) * 255; o[k + 1] = (ny / l * 0.5 + 0.5) * 255; o[k + 2] = (nz / l * 0.5 + 0.5) * 255; o[k + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true;
+  _nrm.set(id, t);
+  return t;
+}
+
 /** Small data-URL swatch of a floor texture for the HUD picker (cached).
  *  "stone" gets a hand-drawn swatch matching the kit's terracotta tile so the
  *  "Original" option is recognizable (it has no procedural EVAL entry). */

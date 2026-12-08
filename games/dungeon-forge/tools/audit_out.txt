@@ -1,0 +1,93 @@
+=== DUNGEON-FORGE party base.glb ===
+MATCH        knight
+             local=646916 582876257d0d
+             cdn  =646916 582876257d0d
+MATCH        barbarian
+             local=691988 06bd3ace8e7d
+             cdn  =691988 06bd3ace8e7d
+MATCH        sorceress
+             local=570056 0c59b191cbed
+             cdn  =570056 0c59b191cbed
+MATCH        rogue
+             local=692256 f68a6a71592a
+             cdn  =692256 f68a6a71592a
+
+=== DUNGEON-FORGE meshy enemies ===
+MATCH        cultist
+             local=262024 fbab967681e0
+             cdn  =262024 fbab967681e0
+MATCH        ogre
+             local=299064 adc3f8f89d91
+             cdn  =299064 adc3f8f89d91
+MATCH        cyborg
+             local=325356 b88546743c25
+             cdn  =325356 b88546743c25
+MATCH        sentinel
+             local=388896 22054d792a67
+             cdn  =388896 22054d792a67
+
+=== PIRATES-COVE meshy ===
+MATCH        captain
+             local=2235280 3cc1b48d106e
+             cdn  =2235280 3cc1b48d106e
+MATCH        gunner
+             local=773736 50a460b39db1
+             cdn  =773736 50a460b39db1
+MATCH        swashbuckler
+             local=774364 bd878bdee539
+             cdn  =774364 bd878bdee539
+MATCH        bosun
+             local=782540 6039b6442721
+             cdn  =782540 6039b6442721
+
+=== WEB MIXAMO PACK vs live PC captain ===
+pack captain  20909072 40cbf3bba7b1
+live captain  2235280 3cc1b48d106e
+installed latest mixamo? False
+
+=== LAST-CIRCLE heroes (flat .glb under chars/meshy) ===
+DIFF         athlete.glb
+             local=1108492 134370333a73
+             cdn  =789888 04a8bf8d9c85
+DIFF         juggernaut.glb
+             local=2856996 565932efb679
+             cdn  =820244 d68f0aa2400f
+DIFF         soldier.glb
+             local=1958836 50f7407cc0ae
+             cdn  =711308 f07782bff2e4
+DIFF         viper.glb
+             local=1520120 c3ca2a84fdf2
+             cdn  =702972 d47867388910
+DIFF         wraith.glb
+             local=1303168 b57f4405a2a7
+             cdn  =766152 1985e74b0021
+
+=== LAST-CIRCLE pack classes vs install ===
+athlete      pack=10412012 2e6f95052fd4  install=1108492 134370333a73  same=False
+juggernaut   pack=26124512 20d0bfbcffdf  install=2856996 565932efb679  same=False
+soldier      pack=17053860 0fe6164dbdfa  install=1958836 50f7407cc0ae  same=False
+viper        pack=13844672 8f45a4cdbbc8  install=1520120 c3ca2a84fdf2  same=False
+wraith       pack=11670488 ac4fdf7f9cfe  install=1303168 b57f4405a2a7  same=False
+
+=== EMBER-SANCTUM party base.glb ===
+DIFF         knight
+             local=325404 2af66b06c794
+             cdn  =858588 c657ac26481b
+DIFF         barbarian
+             local=264684 dad56169dd2c
+             cdn  =734384 067f52b8cfa7
+DIFF         sorceress
+             local=275104 74fc2111f56a
+             cdn  =793356 d2808e208005
+DIFF         rogue
+             local=220204 da11a9400c74
+             cdn  =704648 6a92016ef743
+
+=== DF pack (knight/barb/etc) vs DF install ===
+knight       pack=2889396 ecf12d1befa5  install=646916 582876257d0d  same=False
+barbarian    pack=3042292 23ab82d69098  install=691988 06bd3ace8e7d  same=False
+sorceress    pack=2491132 e3d6d6554314  install=570056 0c59b191cbed  same=False
+rogue        pack=3042348 433efe1d98a2  install=692256 f68a6a71592a  same=False
+
+=== DONE ===
+EXIT=0 

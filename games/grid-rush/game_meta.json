@@ -7,9 +7,9 @@
   "genre": "racing",
   "sub_genre": "hover-kart-racer",
   "difficulty": "medium",
-  "controls_keyboard": "A/D or ←/→ steer · W throttle · S brake/reverse · SPACE jump · E / LMB use item · SHIFT burst · Esc pause",
-  "controls_gamepad": "Not required — full keyboard + mouse.",
-  "has_mobile_support": false,
+  "controls_keyboard": "W/↑ throttle · S/↓ brake/reverse · A D/← → steer (eased) · SPACE tap = jump, hold + steer = drift (release for boost) · SHIFT turbine burst · E / click gadget · M mouse steering on/off (cursor or locked-wheel mode, click or auto throttle) · R reset to track · Esc pause",
+  "controls_gamepad": "Full analogue gamepad: left stick steer · RT/LT throttle/brake · A or LB hop/drift · RB turbine · X/B gadget · Y reset · Start pause",
+  "has_mobile_support": true,
   "tags": [
     "racing",
     "arcade",
@@ -22,5 +22,6 @@
     "threejs",
     "singleplayer"
   ],
-  "art_direction": "Premium synthwave hover-circuit key art: prism sleds on glowing magenta/cyan rails over a night megacity, Data Orb crates, drift sparks, cinematic browser-game poster."
+  "art_direction": "Premium synthwave hover-circuit key art: prism sleds on glowing magenta/cyan rails over a night megacity, Data Orb crates, drift sparks, cinematic browser-game poster.",
+  "controls_touch": "Drag the left pad to steer (optional tilt) · auto-gas or GAS button · BRAKE · HOP/DRIFT · BOOST · ITEM"
 }

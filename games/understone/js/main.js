@@ -1,6 +1,8 @@
 // Understone — boot + fixed-timestep game loop.
 // Physics runs at 60 ticks/sec (Terraria-accurate); rendering is decoupled with interpolation.
 
+import { NEW_WORLD_START_TICK } from './config.js';
+
 export const TPS = 60;
 export const TICK_MS = 1000 / TPS;
 const MAX_CATCHUP_TICKS = 5; // spiral-of-death guard when tab was backgrounded
@@ -70,13 +72,29 @@ function rotateSprite(img, rad) {
 const MAT_TINT = { wood: '#8a5e34', copper: '#d47a30', iron: '#c2c6cf', silver: '#e2e7ef', gold: '#ffd24a', shadow: '#8a6ab0', molten: '#ff7a3c', nightmare: '#b06adf', jungle: '#7aa83a', ranger: '#5a8a4a' };
 function matTint(id) { const m = Object.keys(MAT_TINT).find((k) => (id || '').startsWith(k)); return MAT_TINT[m] ?? '#c9ccd8'; }
 
+// ---- canvas size + zoom ------------------------------------------------------------------------
+// Zoom is stored in CSS pixels per world pixel and multiplied by the device-pixel ratio, so a tile looks the same
+// physical size on a 1x monitor, a 2x laptop and a phone. (It used to be a raw device-pixel zoom of 2, which drew
+// every tile at HALF size on any hi-DPI screen.)
+const ZOOM_KEY = 'understone.zoom.v1';
+const MIN_ZOOM = 1.0, MAX_ZOOM = 6.0;
+const clampZoom = (z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
+let userZoom = (() => { try { const v = parseFloat(localStorage.getItem(ZOOM_KEY)); return v > 0 ? clampZoom(v) : null; } catch (_) { return null; } })();
+const dprNow = () => Math.min(window.devicePixelRatio || 1, 2);
+// phones: pick the zoom that shows ~26 tiles across in landscape / ~15 in portrait, so tiles are finger-sized
+function autoZoom() {
+  const vw = window.innerWidth, vh = window.innerHeight;
+  if (Math.min(vw, vh) >= 600) return 2;
+  return Math.max(1.5, Math.min(2.6, vw / ((vw > vh ? 26 : 15) * 16)));
+}
 function fitCanvas() {
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.floor(window.innerWidth * dpr);
-  canvas.height = Math.floor(window.innerHeight * dpr);
+  const dpr = dprNow();
+  canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
+  canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
+  if (game.camera) game.camera.zoom = (userZoom ?? autoZoom()) * dpr;
 }
 window.addEventListener('resize', fitCanvas);
-fitCanvas();
+window.addEventListener('orientationchange', () => setTimeout(fitCanvas, 120));
 
 const bootFill = document.getElementById('boot-fill');
 const bootMsg = document.getElementById('boot-msg');
@@ -100,6 +118,27 @@ export const game = {
   paused: false,
 };
 
+game.getZoom = () => userZoom ?? autoZoom();
+game.setZoom = (z, persist = true) => {
+  userZoom = clampZoom(z);
+  if (game.camera) game.camera.zoom = userZoom * dprNow();
+  if (persist) { try { localStorage.setItem(ZOOM_KEY, userZoom.toFixed(3)); } catch (_) { /* ignore */ } }
+};
+fitCanvas();
+
+// ---- error containment ----------------------------------------------------------------------------
+// One throwing system must never freeze the whole game (an exception in an updater used to skip the remaining
+// updaters AND consumeTick(), leaving keys stuck; one in a renderer blanked everything drawn after it).
+const errCount = new Map();
+function guarded(fn, label, g, a) {
+  try { fn(g, a); }
+  catch (e) {
+    const n = (errCount.get(label) ?? 0) + 1; errCount.set(label, n);
+    if (n === 1 || n === 100) console.error(`[understone] ${label} threw (x${n})`, e);
+    if (n === 1) game.announce?.('A game system hit an error — your world is safe.');
+  }
+}
+
 let acc = 0;
 let last = performance.now();
 let fpsFrames = 0, fpsLast = last;
@@ -116,7 +155,8 @@ function frame(now) {
       if (game.fx && game.fx.freezeTimer > 0) {
         game.fx.freezeTimer--;            // hit-stop: sim frozen, render continues
       } else {
-        for (const u of game.updaters) u(game);
+        const U = game.updaters;
+        for (let i = 0; i < U.length; i++) guarded(U[i], 'updater#' + i, game);
         game.tick++;
       }
     }
@@ -125,7 +165,8 @@ function frame(now) {
   }
   if (ticks === MAX_CATCHUP_TICKS) acc = 0; // drop backlog rather than freeze
   const alpha = acc / TICK_MS; // interpolation factor for renderers
-  for (const r of game.renderers) r(game, alpha);
+  const R = game.renderers;
+  for (let i = 0; i < R.length; i++) guarded(R[i], 'renderer#' + i, game, alpha);
 }
 
 // paint hint that cannot hang: RAF when visible, timeout fallback when the tab is hidden
@@ -166,6 +207,11 @@ async function boot() {
     import('./core/save.js'),
   ]);
   game.save = saveMod;
+  const { loadSettings, saveSettings, loadBinds, buildSettings } = await import('./ui/settings.js');
+  loadBinds(inputMod.binds);          // player's remapped keys (persisted separately from settings)
+  const SETTINGS = loadSettings();
+  game.settings = game.settings || {};
+  const persistSettings = () => saveSettings(SETTINGS);
 
   initInput(canvas);
   const world = new World();
@@ -177,6 +223,7 @@ async function boot() {
 
   const camera = new Camera(world, canvas);
   game.camera = camera;
+  fitCanvas();                         // applies the saved / device-appropriate zoom now that a camera exists
   const background = new Background(world, camera, assets);
   const tileRenderer = new TileRenderer(world);
   tileRenderer.drawTileHook = makeTileDrawer(world, assets);
@@ -206,7 +253,19 @@ async function boot() {
   // ---- title menu: New World / Continue -------------------------------------------
   bootProgress(1, 'Ready');
   bootDone();
-  const choice = await showTitle(saveMod.hasSave());
+  const { AudioEngine } = await import('./core/audio.js');
+  const audio = new AudioEngine();
+  game.audio = audio;
+  const applyAudio = () => {
+    const m = SETTINGS.master ?? 1;
+    const music = (SETTINGS.music ?? 0.35) * m, sfx = (SETTINGS.sfx ?? 0.7) * m;
+    audio.musicVolume = music; if (audio.musicGain) audio.musicGain.gain.value = music;
+    audio.sfxVolume = sfx; if (audio.sfxGain) audio.sfxGain.gain.value = sfx;
+  };
+  applyAudio();
+  const WS = await import('./world/world.js').then((m) => m.WORLD_SIZES);
+  const pick = await showTitle(saveMod.hasSave(), { audio, SETTINGS, buildSettings, binds: inputMod.binds, applyAudio, sizes: WS, saveSettings: persistSettings });
+  const choice = pick.choice;
   const bootEl2 = document.createElement('div');   // re-show a mini progress line
   bootEl2.id = 'genmsg';
   bootEl2.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,18,0.85);color:#cfd6e6;font:16px Segoe UI;z-index:90;';
@@ -223,7 +282,22 @@ async function boot() {
   game.npcs = npcs;
   game.npcInteract = (tx, ty) => npcs.interactAt(tx, ty);
 
-  if (choice === 'continue' && saveMod.loadGame(game)) {
+  // Continue: a save that cannot be read (corrupt JSON, truncated, a world size from an older build) must NEVER silently
+  // destroy the player's world. Keep the raw text under a backup key and say so; only then start fresh.
+  let loadedFromSave = false, loadNotice = null;
+  if (choice === 'continue') {
+    try { loadedFromSave = !!saveMod.loadGame(game); }
+    catch (e) { console.error('[understone] loadGame threw', e); loadedFromSave = false; }
+    if (!loadedFromSave) {
+      // core/save.js has already stashed the unreadable text as a backup key (best effort); just tell the player
+      loadNotice = 'Your saved world could not be read (a backup copy was kept). Started a new world.';
+      // loadGame may have half-restored state: put the player/inventory back to blank before the fresh start
+      inventory.slots.fill(null); for (const k of Object.keys(inventory.armor)) inventory.armor[k] = null; inventory.accessories.fill(null);
+      inventory.hands = { mainhand: null, offhand: null }; inventory.selected = 0; inventory.money = 0;
+      game.tick = 0;
+    }
+  }
+  if (loadedFromSave) {
     // world restored from save; restore town NPCs
     for (const rec of game._savedNpcs ?? []) {
       const n = new NPC(rec.type, rec.x + 9, rec.y + 40);   // +9/+40 undo the NPC ctor offset so x/y round-trip exactly (no per-save drift)
@@ -233,8 +307,13 @@ async function boot() {
     if (!npcs.npcs.some(n => n.type === 'guide')) npcs.spawnGuide();
   } else {
     // fresh world: clear any prior save so autosave/Continue reflect THIS world, not a stale one
-    saveMod.deleteSave();
-    generateWorld(world, () => {});
+    // world-size / seed picked on the title screen (core/save.js adopts the SAVE's own size on Continue)
+    if (WS && pick.size && WS[pick.size] && (WS[pick.size].w !== world.w)) world.resize(WS[pick.size].w, WS[pick.size].h);
+    if (pick.seed != null) world.seed = pick.seed;
+    saveMod.deleteSave();     // (an unreadable save was already stashed as a backup by core/save.js before it returned false)
+    await new Promise((r) => setTimeout(r, 0));
+    generateWorld(world, (f, msg) => { bootEl2.textContent = `${msg ?? 'Shaping the world…'} ${Math.round(f * 100)}%`; });
+    game.tick = NEW_WORLD_START_TICK;              // start in the morning: tick 0 is pitch-dark dawn (light 0.08) — a black first minute
     chests.seedWorldLoot();
     player.respawn();
     for (const [id, n] of STARTER_ITEMS) inventory.add(id, n);
@@ -353,9 +432,6 @@ async function boot() {
   });
 
   // ---- audio ---------------------------------------------------------------------
-  const { AudioEngine } = await import('./core/audio.js');
-  const audio = new AudioEngine();
-  game.audio = audio;
   player.onDig.push((tx, ty, info, extra) => {
     if (extra?.wood) audio.play('chop', { volume: 0.9 });
     else audio.play(`dig${(Math.random() * 3) | 0}`, { volume: 0.8 });
@@ -423,6 +499,14 @@ async function boot() {
   game.updaters.push(() => liquids.tick());
   game.updaters.push(() => falling.tick());
   game.updaters.push(() => camera.tick());
+  // Each chunk is a 512x512 canvas (~1 MB). Without eviction, exploring a whole 3400x600 world kept ~2000 of them (~2 GB) alive —
+  // phones were killed by the OS long before that. Keep only chunks near the view.
+  game.updaters.push(() => {
+    if (game.tick % 180 !== 0) return;
+    const r = camera.visibleTileRange(1, 0);
+    const cs = 32;
+    tileRenderer.evictOutside((r[0] / cs) | 0, (r[1] / cs) | 0, (r[2] / cs) | 0, (r[3] / cs) | 0, 3);
+  });
   game.updaters.push(() => hud.tick());
   game.updaters.push(() => consumeTick()); // must stay LAST updater
 
@@ -484,130 +568,130 @@ async function boot() {
     }
   });
 
-  // ---- pause menu (Esc) + autosave ------------------------------------------------
+  // ---- v4.1 UI modules: minimap/world map, touch, gamepad ------------------------------------------
+  const { WorldMap } = await import('./ui/minimap.js');
+  const { TouchControls } = await import('./ui/touch.js');
+  const { GamepadControls } = await import('./ui/gamepad.js');
+  const worldMap = new WorldMap(game, document.getElementById('hud'));
+  if (!loadedFromSave) worldMap.reset();            // a new world starts with a blank (unexplored) map
+  game.map = worldMap;
+  game.updaters.push(() => worldMap.tick());
+  const touch = new TouchControls(game);
+  game.touch = touch;
+  const pad = new GamepadControls(game);
+  game.renderers.push(() => pad.poll());
+
+  // ---- pause menu (Esc) + settings + autosave ---------------------------------------------------------
   const pauseEl = document.createElement('div');
   pauseEl.style.cssText = `position:fixed;inset:0;display:none;align-items:center;justify-content:center;
     background:rgba(8,10,18,0.72);z-index:80;font-family:'Segoe UI',sans-serif;`;
-  // load persisted settings
-  const SETTINGS = (() => { try { return JSON.parse(localStorage.getItem('understone.settings.v1')) || {}; } catch (_) { return {}; } })();
-  const saveSettings = () => { try { localStorage.setItem('understone.settings.v1', JSON.stringify(SETTINGS)); } catch (_) { /* ignore */ } };
-  game.settings = game.settings || {};
   // toggleable on-screen FPS counter (separate from the F3 debug panel)
   const fpsEl = document.createElement('div');
   fpsEl.style.cssText = `position:fixed;top:40px;left:12px;z-index:69;pointer-events:none;font:600 12px monospace;color:#8fd0ff;text-shadow:0 1px 2px #000;display:none;`;
   document.body.appendChild(fpsEl);
   game.renderers.push((g) => { if (fpsEl.style.display !== 'none') fpsEl.textContent = 'FPS ' + g.fps; });
-  const applyAudio = () => {
-    const m = SETTINGS.master ?? 1;
-    const music = (SETTINGS.music ?? 0.35) * m, sfx = (SETTINGS.sfx ?? 0.7) * m;
-    audio.musicVolume = music; if (audio.musicGain) audio.musicGain.gain.value = music;
-    audio.sfxVolume = sfx; if (audio.sfxGain) audio.sfxGain.gain.value = sfx;
-  };
   const applyVideo = () => {
     game.settings.screenShake = SETTINGS.screenShake !== false;
     game.settings.smoothLighting = SETTINGS.smoothLighting !== false;
     if (game.lighting) game.lighting.smooth = game.settings.smoothLighting;
     fpsEl.style.display = SETTINGS.showFps ? 'block' : 'none';
+    fx.quality = SETTINGS.particles ?? 'full';
+    worldMap.setMiniVisible(SETTINGS.minimap !== false);
+    hud.setUiScale(SETTINGS.uiScale ?? 1);
+    touch.setPref(SETTINGS.touch ?? 'auto');
   };
-  applyAudio(); applyVideo();
-  // ---- mouse-wheel zoom (replaces the old Video › Zoom slider) --------------------
-  // Scroll over the canvas to zoom in/out; the player stays centered (follow-camera),
-  // and the chosen level is remembered across reloads.
-  const ZOOM_KEY = 'understone.zoom.v1';
-  const MIN_ZOOM = 1.2, MAX_ZOOM = 6.0;
-  const clampZoom = (z) => Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, z));
-  { const saved = parseFloat(localStorage.getItem(ZOOM_KEY)); if (saved > 0) camera.zoom = clampZoom(saved); }
+  const applySetting = (key) => {
+    if (key === 'master' || key === 'music' || key === 'sfx') { applyAudio(); if (key === 'sfx') audio.play('pickup', { volume: 0.4 }); }
+    else if (key === 'zoom') game.setZoom(SETTINGS.zoom ?? 2);
+    else applyVideo();
+  };
+  applyVideo();
+
+  // wheel zoom (also stored); pinch is handled in touch.js via game.setZoom
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    camera.zoom = clampZoom(camera.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
-    try { localStorage.setItem(ZOOM_KEY, camera.zoom.toFixed(3)); } catch (_) { /* ignore */ }
+    game.setZoom(game.getZoom() * (e.deltaY < 0 ? 1.12 : 1 / 1.12));
+    SETTINGS.zoom = game.getZoom(); persistSettings();
   }, { passive: false });
-  const sliderRow = (id, label, min = 0, max = 100) => `<label style="display:flex;align-items:center;gap:10px;color:#c8d0e8;font-size:13px;margin-bottom:8px">${label}<input id="us-s-${id}" type="range" min="${min}" max="${max}" style="flex:1"><span id="us-s-${id}-v" style="width:38px;text-align:right;color:#9aa3c0"></span></label>`;
-  const cat = (t) => `<div style="color:#d9b98a;font:700 10px 'Segoe UI';letter-spacing:1.5px;text-transform:uppercase;margin:12px 0 8px">${t}</div>`;
-  pauseEl.innerHTML = `<div style="text-align:center;min-width:360px;max-height:94vh;overflow:auto;padding:4px">
-    <h2 style="color:#e8d9a0;letter-spacing:6px;margin:6px 0 14px">PAUSED</h2>
+
+  pauseEl.innerHTML = `<div id="us-pause-box" style="text-align:center;width:min(380px,94vw);max-height:94vh;overflow:auto;padding:4px;-webkit-overflow-scrolling:touch">
+    <h2 style="color:#e8d9a0;letter-spacing:6px;margin:6px 0 10px">PAUSED</h2>
     <div id="us-resume" class="us-menu-btn">Resume</div>
-    <div style="margin:14px auto 6px;padding:14px 16px;background:rgba(20,24,40,.6);border:1px solid #3a415c;border-radius:10px;width:334px;text-align:left">
-      ${cat('Audio')}${sliderRow('master', 'Master')}${sliderRow('music', 'Music')}${sliderRow('sfx', 'Sound')}
-      ${cat('Video')}
-      <div id="us-toggles"></div>
-      <div id="us-fullscreen" class="us-menu-btn" style="margin:6px 0 2px;font-size:12px;padding:5px 10px">Toggle Fullscreen</div>
-      ${cat('Controls')}
-      <div style="color:#9aa3c0;font-size:11.5px;line-height:1.85">
-        Move — <b>A</b> / <b>D</b> &nbsp;·&nbsp; Jump — <b>Space</b> (hold = higher)<br>
-        Mine / Use — <b>Left-click</b> &nbsp;·&nbsp; Interact — <b>E</b> / <b>Right-click</b><br>
-        Craft / Inventory — <b>C</b> &nbsp;·&nbsp; Crouch — <b>Shift</b> &nbsp;·&nbsp; Hotbar — <b>1–0</b><br>
-        Zoom — <b>Mouse wheel</b> &nbsp;·&nbsp; Debug (X/Y/FPS) — <b>F3</b> &nbsp;·&nbsp; Pause / Menu — <b>Esc</b>
-      </div>
-      <div id="us-reset" class="us-menu-btn" style="margin-top:10px;font-size:12px;padding:5px 10px;color:#e0a0a0">Reset to Defaults</div>
-    </div>
+    <div id="us-settings-host" style="margin:10px auto 8px;padding:6px 16px 14px;background:rgba(20,24,40,.72);border:1px solid #3a415c;border-radius:10px;width:calc(100% - 34px);max-width:340px;text-align:left"></div>
+    <div id="us-fullscreen" class="us-menu-btn" style="font-size:14px;padding:8px 20px">Toggle Fullscreen</div>
+    <div id="us-reset" class="us-menu-btn" style="font-size:12px;padding:6px 14px;color:#e0a0a0;min-width:0">Reset settings to defaults</div>
     <div id="us-save" class="us-menu-btn">Save World</div>
     <div id="us-savequit" class="us-menu-btn">Save &amp; Quit to Title</div>
-    <div id="us-savemsg" style="color:#8ac88a;font-size:13px;margin-top:10px;height:16px"></div>
+    <div id="us-savemsg" style="color:#8ac88a;font-size:13px;margin:8px 0 14px;min-height:16px"></div>
   </div>`;
   document.body.appendChild(pauseEl);
   pauseEl.style.pointerEvents = 'auto';   // panel is outside #hud, keep it clickable
+  pauseEl.querySelector('#us-settings-host').appendChild(buildSettings(SETTINGS, { apply: applySetting, binds: inputMod.binds, inGame: true }));
   const setPaused = (on) => {
     game.paused = on;
     pauseEl.style.display = on ? 'flex' : 'none';
-    if (on) audio.music('title'); // gentle menu theme; auto-selector restores on resume
+    if (on) {
+      touch.releaseAll(); audio.music('title');
+      SETTINGS.zoom = game.getZoom();     // keep the zoom slider in step with wheel / pinch changes
+      const host = pauseEl.querySelector('#us-settings-host');
+      host.replaceChildren(buildSettings(SETTINGS, { apply: applySetting, binds: inputMod.binds, inGame: true }));
+    } // gentle menu theme; auto-selector restores on resume
   };
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'Escape') return;
+    if (e.code !== 'Escape' || e.defaultPrevented) return;
+    if (game.map?.full) return;                 // the map closes itself
     if (hud.open) { hud.toggle(false); return; }
     setPaused(!game.paused);
   });
-  // ---- wire sliders (value 0-100 -> 0..1, zoom 60-260 -> 0.6..2.6× base) ----
-  const wireSlider = (id, key, def, apply, sound) => {
-    const el = pauseEl.querySelector(`#us-s-${id}`), vEl = pauseEl.querySelector(`#us-s-${id}-v`);
-    el.value = Math.round((SETTINGS[key] ?? def) * 100);
-    const sync = () => { vEl.textContent = `${el.value}%`; };
-    sync();
-    el.addEventListener('input', () => { SETTINGS[key] = +el.value / 100; apply(); saveSettings(); sync(); if (sound) audio.play('pickup', { volume: 0.4 }); });
-  };
-  wireSlider('master', 'master', 1, applyAudio);
-  wireSlider('music', 'music', 0.35, applyAudio);
-  wireSlider('sfx', 'sfx', 0.7, applyAudio, true);
-  // ---- wire on/off toggles ----
-  const tc = pauseEl.querySelector('#us-toggles');
-  for (const [key, label, def] of [['screenShake', 'Screen Shake', true], ['smoothLighting', 'Smooth Lighting', true], ['showFps', 'Show FPS', false]]) {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;color:#c8d0e8;font-size:13px;margin-bottom:8px';
-    const span = document.createElement('span'); span.textContent = label;
-    const btn = document.createElement('div'); btn.className = 'us-menu-btn';
-    btn.style.cssText = 'font-size:12px;padding:3px 14px;margin:0;min-width:46px;text-align:center';
-    const val = () => SETTINGS[key] ?? def;
-    const render = () => { btn.textContent = val() ? 'On' : 'Off'; btn.style.color = val() ? '#8ad48a' : '#9aa3c0'; };
-    render();
-    btn.onclick = () => { SETTINGS[key] = !val(); applyVideo(); saveSettings(); render(); };
-    row.append(span, btn); tc.appendChild(row);
-  }
   pauseEl.querySelector('#us-fullscreen').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen?.();
-    else document.documentElement.requestFullscreen?.();
+    else (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement);
   };
-  pauseEl.querySelector('#us-reset').onclick = () => { for (const k of Object.keys(SETTINGS)) delete SETTINGS[k]; saveSettings(); location.reload(); };
+  pauseEl.querySelector('#us-reset').onclick = () => { for (const k of Object.keys(SETTINGS)) delete SETTINGS[k]; persistSettings(); try { localStorage.removeItem(ZOOM_KEY); } catch (_) { /* ignore */ } location.reload(); };
   pauseEl.querySelector('#us-resume').onclick = () => setPaused(false);
+  const doSave = () => { const ok = saveMod.saveGame(game); worldMap.save(); return ok; };
   pauseEl.querySelector('#us-save').onclick = () => {
-    const ok = saveMod.saveGame(game);
-    pauseEl.querySelector('#us-savemsg').textContent = ok ? 'World saved.' : 'Save failed (storage full?)';
+    const ok = doSave();
+    pauseEl.querySelector('#us-savemsg').textContent = ok ? 'World saved.' : 'Save failed (browser storage full?). Free some space and try again.';
+    pauseEl.querySelector('#us-savemsg').style.color = ok ? '#8ac88a' : '#e08a8a';
   };
   pauseEl.querySelector('#us-savequit').onclick = () => {
-    saveMod.saveGame(game);
+    if (!doSave() && !confirm('Saving failed (browser storage may be full). Quit anyway and lose recent progress?')) return;
     location.reload();
   };
   setInterval(() => {
-    if (!game.paused && !player.dead && game.tick > 600) saveMod.saveGame(game);
+    if (!game.paused && !player.dead && game.tick > 600) doSave();
   }, 120000); // autosave every 2 min
-  window.addEventListener('beforeunload', () => { if (game.tick > 600) saveMod.saveGame(game); });
+  // phones kill background tabs without warning and never fire beforeunload: save whenever the page is hidden
+  document.addEventListener('visibilitychange', () => { if (document.hidden && game.tick > 600 && !player.dead) doSave(); });
+  window.addEventListener('pagehide', () => { if (game.tick > 600 && !player.dead) doSave(); });
+  window.addEventListener('beforeunload', () => { if (game.tick > 600) doSave(); });
   // always-visible settings/menu button (top-left) so the menu is discoverable, not just Esc
   const gear = document.createElement('div');
+  gear.id = 'us-gear';
   gear.textContent = '☰ Menu';
   gear.style.cssText = `position:fixed;top:10px;left:12px;z-index:70;pointer-events:auto;cursor:pointer;
     font:600 13px 'Segoe UI',sans-serif;color:#e8d9a0;background:rgba(12,16,28,.6);border:1px solid #3a415c;
-    border-radius:8px;padding:5px 11px;user-select:none;`;
+    border-radius:8px;padding:8px 12px;user-select:none;touch-action:manipulation;`;
   gear.onclick = () => setPaused(!game.paused);
   document.body.appendChild(gear);
+  if (loadNotice) setTimeout(() => game.announce?.(loadNotice), 800);
+
+  // ---- movement / event sound effects (jump, landing, splash, low health) ------------------------------
+  {
+    let prevVy = 0, prevWet = false, lowHpT = 0;
+    game.updaters.push(() => {
+      if (player.dead || game.paused) { prevVy = 0; return; }
+      const vy = player.vy;
+      if (prevVy === 0 && vy < -1 && !player.grapple) audio.play('jump', { volume: 0.35, throttleMs: 120 });
+      if (prevVy > 3.2 && vy === 0) audio.play('land', { volume: Math.min(1, prevVy / 9), rate: 1, throttleMs: 150 });
+      prevVy = vy;
+      const tx = (player.x / 16) | 0, ty = ((player.py + player.h * 0.5) / 16) | 0;
+      const wet = world.inBounds(tx, ty) && world.liquid[ty * world.w + tx] > 80;
+      if (wet !== prevWet) { audio.play('splash', { volume: 0.7, throttleMs: 200 }); prevWet = wet; }
+      if (player.hp > 0 && player.hp / player.hpMax < 0.25 && ++lowHpT >= 70) { lowHpT = 0; audio.play('lowHp', { volume: 0.8, throttleMs: 0 }); }
+    });
+  }
 
   game.renderers.push((g, alpha) => background.draw(g.ctx, g, alpha));
   game.renderers.push((g, alpha) => tileRenderer.draw(g.ctx, camera, alpha));
@@ -741,7 +825,7 @@ async function boot() {
         const handY = sy + player.h * z * 0.565;
         const rawSpr = itemIcon(heldDef.id)
           ?? toolFallbackSprite(held.type === 'pickaxe' || held.type === 'axe' || held.type === 'hammer' ? held.type
-            : held.weapon === 'bow' ? 'bow' : held.weapon === 'sword' ? 'sword'
+            : (held.weapon === 'bow' || held.weapon === 'gun') ? 'bow' : held.weapon === 'sword' ? 'sword'
             : held.placeTile != null ? 'block' : 'sword', matTint(heldDef.id));
         // the axe icon is drawn blade-on-the-LEFT (opposite the pickaxe); pre-mirror the SPRITE so its
         // blade points forward. Doing it on the sprite (not via scale(-1)) keeps the swing rotating the
@@ -756,7 +840,7 @@ async function boot() {
         // mirror FIRST so "forward" == facing, then rotate. Rest angle 1.2 rad = up-forward "ready"
         // hold: the head/blade reaches up and forward out of the hand. Swing sweeps windup→forward chop.
         // Bows aim forward (roughly horizontal), not swung overhead like melee/tools.
-        const angle = heldDef.weapon === 'bow' ? -0.15 : swinging ? (-2.2 + prog * 3.0) : 1.2;
+        const angle = (heldDef.weapon === 'bow' || heldDef.weapon === 'gun') ? -0.15 : swinging ? (-2.2 + prog * 3.0) : 1.2;
         c.save();
         c.translate(handX, handY);
         c.scale(player.facing > 0 ? 1 : -1, 1);
@@ -887,98 +971,84 @@ async function boot() {
 }
 
 // ---------------------------------------------------------------------------
-// Title screen: New World / Continue. Resolves with the choice.
+// Title screen: New World / Continue / Settings / Credits. Resolves with the choice.
 // ---------------------------------------------------------------------------
-function showTitle(canContinue) {
+function showTitle(canContinue, ctx) {
   return new Promise((resolve) => {
+    const { audio, SETTINGS, buildSettings, binds, applyAudio } = ctx;
     const el = document.createElement('div');
     el.style.cssText = `position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-      justify-content:center;background:linear-gradient(#0e1526,#1c2c22);z-index:95;font-family:'Segoe UI',sans-serif;`;
+      justify-content:center;background:linear-gradient(rgba(8,12,24,.62),rgba(8,14,12,.82)),url('keyart.png') center/cover no-repeat,linear-gradient(#0e1526,#1c2c22);
+      z-index:95;font-family:'Segoe UI',sans-serif;padding:12px;box-sizing:border-box;overflow:auto`;
     el.innerHTML = `
-      <h1 style="font-size:52px;letter-spacing:12px;color:#e8d9a0;margin:0 0 6px;text-shadow:0 0 28px rgba(232,217,160,.4)">UNDERSTONE</h1>
-      <div style="color:#8a93b0;margin-bottom:34px;font-size:14px">dig · build · craft · survive</div>
+      <h1 style="font-size:clamp(30px,10.5vw,56px);letter-spacing:clamp(3px,2.4vw,12px);color:#e8d9a0;margin:0 0 6px;text-shadow:0 0 28px rgba(232,217,160,.4),0 3px 6px #000;text-align:center;max-width:100%">UNDERSTONE</h1>
+      <div style="color:#b4bcd6;margin-bottom:28px;font-size:14px;text-shadow:0 1px 3px #000">dig · build · craft · survive</div>
       <div class="us-menu-btn" id="us-new">New World</div>
       <div class="us-menu-btn ${canContinue ? '' : 'disabled'}" id="us-continue">Continue</div>
-      <div class="us-menu-btn" id="us-title-settings" style="font-size:15px;min-width:220px">Settings</div>
-      <div class="us-menu-btn" id="us-title-credits" style="font-size:15px;min-width:220px">Credits</div>`;
+      <div class="us-menu-btn" id="us-title-settings" style="font-size:15px">Settings</div>
+      <div class="us-menu-btn" id="us-title-credits" style="font-size:15px">Credits</div>
+      <div style="color:#7d86a6;font-size:11px;margin-top:14px;text-align:center;max-width:320px;line-height:1.6" class="desktop-only">A/D move · Space jump · click to mine &amp; fight · C inventory · M map<br>Controller &amp; touch supported</div>`;
     document.body.appendChild(el);
+    // menu music needs a user gesture: start it on the first touch/click anywhere on the title screen
+    el.addEventListener('pointerdown', async () => { try { await audio.init(); audio.music('title'); } catch (_) { /* audio is optional */ } }, { once: true });
     el.querySelector('#us-new').onclick = () => {
-      // no save → just start; save exists → confirm before replacing it (single world slot)
-      if (!canContinue) { el.remove(); resolve('new'); return; }
+      // New World dialog: size + optional seed. A saved world exists → say it will be replaced (single save slot).
       const box = document.createElement('div');
-      box.style.cssText = `position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;
-        justify-content:center;background:rgba(6,9,16,.92);z-index:120;font-family:'Segoe UI',sans-serif`;
-      box.innerHTML = `<div style="color:#e8d9a0;font-size:20px;margin-bottom:8px">Start a new world?</div>
-        <div style="color:#9aa3c0;font-size:13px;max-width:360px;text-align:center;margin-bottom:22px;line-height:1.6">
-          This replaces your current saved world. Choose <b>Continue</b> instead to keep playing the existing one.</div>`;
-      const yes = document.createElement('div'); yes.className = 'us-menu-btn';
-      yes.textContent = 'Replace & Start New'; yes.style.borderColor = '#e0a0a0'; yes.style.color = '#e0a0a0';
-      const no = document.createElement('div'); no.className = 'us-menu-btn'; no.textContent = 'Cancel';
-      box.append(yes, no); el.appendChild(box);
-      no.onclick = () => box.remove();
-      yes.onclick = () => { el.remove(); resolve('new'); };
+      box.style.cssText = `position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,9,16,.9);z-index:120;font-family:'Segoe UI',sans-serif;padding:10px;box-sizing:border-box`;
+      let size = ctx.SETTINGS.worldSize && ctx.sizes?.[ctx.SETTINGS.worldSize] ? ctx.SETTINGS.worldSize : 'medium';
+      const sizeBtns = Object.entries(ctx.sizes ?? { medium: { label: 'Medium', w: 3400 } }).map(([k, v]) =>
+        `<div class="us-menu-btn us-size" data-k="${k}" style="min-width:0;flex:1;margin:0;padding:10px 6px;font-size:14px">${v.label}<div style="font-size:10px;color:#8a93b0;margin-top:2px">${v.w} wide</div></div>`).join('');
+      box.innerHTML = `<div style="width:380px;max-width:100%;padding:20px;background:rgba(18,22,38,.97);border:1px solid #3a415c;border-radius:12px;text-align:center">
+        <div style="color:#e8d9a0;font-size:20px;margin-bottom:6px;letter-spacing:2px">NEW WORLD</div>
+        ${canContinue ? '<div style="color:#e0a0a0;font-size:12.5px;margin-bottom:10px;line-height:1.5">This replaces your saved world. Choose <b>Continue</b> on the title screen to keep it.</div>' : ''}
+        <div style="color:#9aa3c0;font-size:12px;margin:8px 0 6px;text-align:left">World size</div>
+        <div id="us-sizes" style="display:flex;gap:8px">${sizeBtns}</div>
+        <div style="color:#9aa3c0;font-size:12px;margin:12px 0 6px;text-align:left">Seed (optional — same seed, same world)</div>
+        <input id="us-seed" placeholder="random" autocomplete="off" style="width:100%;box-sizing:border-box;padding:9px;border-radius:6px;border:1px solid #3a415c;background:rgba(0,0,0,.4);color:#e8e8f0;font:14px 'Segoe UI'">
+        <div id="us-create" class="us-menu-btn" style="margin:16px auto 4px">Create World</div>
+        <div id="us-cancel" class="us-menu-btn" style="margin:0 auto;font-size:13px;padding:6px 20px">Cancel</div></div>`;
+      el.appendChild(box);
+      const paint = () => box.querySelectorAll('.us-size').forEach((b2) => { const on = b2.dataset.k === size; b2.style.borderColor = on ? '#e8d9a0' : '#3a415c'; b2.style.color = on ? '#e8d9a0' : '#e8e8f0'; });
+      paint();
+      box.querySelectorAll('.us-size').forEach((b2) => { b2.onclick = () => { size = b2.dataset.k; paint(); }; });
+      box.querySelector('#us-cancel').onclick = () => box.remove();
+      box.querySelector('#us-create').onclick = () => {
+        const txt = box.querySelector('#us-seed').value.trim();
+        let seed = null;
+        if (txt) { seed = /^-?\d+$/.test(txt) ? (parseInt(txt, 10) >>> 0) : [...txt].reduce((h, ch) => (Math.imul(h, 31) + ch.charCodeAt(0)) >>> 0, 7); }
+        ctx.SETTINGS.worldSize = size; ctx.saveSettings?.();
+        el.remove(); resolve({ choice: 'new', size, seed });
+      };
     };
-    el.querySelector('#us-continue').onclick = () => { el.remove(); resolve('continue'); };
-    el.querySelector('#us-title-settings').onclick = () => openTitleOverlay('settings');
-    el.querySelector('#us-title-credits').onclick = () => openTitleOverlay('credits');
+    el.querySelector('#us-continue').onclick = () => { el.remove(); resolve({ choice: 'continue' }); };
+    const overlay = (inner) => {
+      const ov = document.createElement('div');
+      ov.style.cssText = `position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(6,9,16,.82);z-index:110;font-family:'Segoe UI',sans-serif;padding:10px;box-sizing:border-box`;
+      const card = document.createElement('div');
+      card.style.cssText = 'width:400px;max-width:100%;max-height:94vh;overflow:auto;padding:20px;background:rgba(18,22,38,.97);border:1px solid #3a415c;border-radius:12px;-webkit-overflow-scrolling:touch';
+      card.appendChild(inner);
+      const back = document.createElement('div'); back.className = 'us-menu-btn'; back.textContent = 'Back';
+      back.style.cssText += ';margin:16px auto 0;min-width:120px;font-size:14px;display:block;width:max-content';
+      back.onclick = () => ov.remove(); card.appendChild(back);
+      ov.appendChild(card); document.body.appendChild(ov);
+    };
+    el.querySelector('#us-title-settings').onclick = () => {
+      const wrap = document.createElement('div');
+      wrap.innerHTML = `<h2 style="color:#e8d9a0;letter-spacing:5px;margin:0 0 4px;text-align:center">SETTINGS</h2>`;
+      wrap.appendChild(buildSettings(SETTINGS, { binds, inGame: false, apply: (k) => { if (k === 'master' || k === 'music' || k === 'sfx') applyAudio(); } }));
+      overlay(wrap);
+    };
+    el.querySelector('#us-title-credits').onclick = () => {
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'text-align:center;color:#c8d0e8';
+      wrap.innerHTML = `<h2 style="color:#e8d9a0;letter-spacing:6px;margin:0 0 16px">UNDERSTONE</h2>
+        <div style="font-size:13px;line-height:1.9">A 2D dig-build-craft-survive sandbox in the Terraria tradition.<br>
+        Built by Forge Flow Labs.<br>Pixel art via PixelLab &amp; Grok Imagine · Music via Suno · Engine: vanilla JS.<br>
+        <span style="color:#7480a0">Mine deep, build tall, beware the night.</span><br>
+        <span style="color:#7480a0;font-size:11.5px">Full asset &amp; licence list: ATTRIBUTION.md</span></div>`;
+      overlay(wrap);
+    };
   });
-}
-
-// Standalone Settings / Credits overlay usable BEFORE the game boots (edits the same persisted
-// settings; audio/video prefs apply when you start playing). Keeps the title screen "complete".
-function openTitleOverlay(kind) {
-  const KEY = 'understone.settings.v1';
-  const S = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (_) { return {}; } })();
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (_) { /* ignore */ } };
-  const ov = document.createElement('div');
-  ov.style.cssText = `position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
-    background:rgba(6,9,16,.82);z-index:110;font-family:'Segoe UI',sans-serif;`;
-  const slider = (id, label, min, max) => `<label style="display:flex;align-items:center;gap:10px;color:#c8d0e8;font-size:13px;margin-bottom:8px">${label}<input id="s-${id}" type="range" min="${min}" max="${max}" style="flex:1"><span id="s-${id}-v" style="width:38px;text-align:right;color:#9aa3c0"></span></label>`;
-  const cat = (t) => `<div style="color:#d9b98a;font:700 10px 'Segoe UI';letter-spacing:1.5px;text-transform:uppercase;margin:12px 0 8px">${t}</div>`;
-  if (kind === 'credits') {
-    ov.innerHTML = `<div style="width:400px;max-width:92vw;padding:24px;background:rgba(18,22,38,.96);border:1px solid #3a415c;border-radius:12px;text-align:center;color:#c8d0e8">
-      <h2 style="color:#e8d9a0;letter-spacing:6px;margin:0 0 16px">UNDERSTONE</h2>
-      <div style="font-size:13px;line-height:1.9">A 2D dig-build-craft-survive sandbox in the Terraria tradition.<br>
-      Built by Forge Flow Labs.<br>Pixel art via PixelLab · Engine: vanilla JS.<br>
-      <span style="color:#7480a0">Mine deep, build tall, beware the night.</span></div>
-      <div class="us-menu-btn" id="ov-close" style="margin:18px auto 0;min-width:120px;font-size:14px">Back</div></div>`;
-  } else {
-    ov.innerHTML = `<div style="width:380px;max-width:94vw;max-height:92vh;overflow:auto;padding:20px;background:rgba(18,22,38,.96);border:1px solid #3a415c;border-radius:12px;text-align:left">
-      <h2 style="color:#e8d9a0;letter-spacing:5px;margin:0 0 4px;text-align:center">SETTINGS</h2>
-      <div style="color:#7480a0;font-size:11px;text-align:center;margin-bottom:12px">applied when you start playing</div>
-      ${cat('Audio')}${slider('master', 'Master', 0, 100)}${slider('music', 'Music', 0, 100)}${slider('sfx', 'Sound', 0, 100)}
-      ${cat('Video')}<div id="ov-toggles"></div>
-      ${cat('Controls')}<div style="color:#9aa3c0;font-size:11.5px;line-height:1.85">
-        Move — <b>A</b>/<b>D</b> · Jump — <b>Space</b> (hold = higher)<br>
-        Mine/Use — <b>Left-click</b> · Interact — <b>E</b>/<b>Right-click</b><br>
-        Craft / Inventory — <b>C</b> · Crouch — <b>Shift</b> · Hotbar — <b>1–0</b><br>
-        Zoom — <b>Mouse wheel</b> · Debug — <b>F3</b> · Pause/Menu — <b>Esc</b></div>
-      <div class="us-menu-btn" id="ov-close" style="margin:16px auto 0;min-width:120px;font-size:14px">Back</div></div>`;
-  }
-  document.body.appendChild(ov);
-  ov.querySelector('#ov-close').onclick = () => ov.remove();
-  if (kind === 'settings') {
-    const wire = (id, key, def) => {
-      const el = ov.querySelector(`#s-${id}`), v = ov.querySelector(`#s-${id}-v`);
-      el.value = Math.round((S[key] ?? def) * 100);
-      const sync = () => { v.textContent = `${el.value}%`; };
-      sync();
-      el.addEventListener('input', () => { S[key] = +el.value / 100; save(); sync(); });
-    };
-    wire('master', 'master', 1); wire('music', 'music', 0.35); wire('sfx', 'sfx', 0.7);
-    const tc = ov.querySelector('#ov-toggles');
-    for (const [key, label, def] of [['screenShake', 'Screen Shake', true], ['smoothLighting', 'Smooth Lighting', true], ['showFps', 'Show FPS', false]]) {
-      const row = document.createElement('div');
-      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;color:#c8d0e8;font-size:13px;margin-bottom:8px';
-      const sp = document.createElement('span'); sp.textContent = label;
-      const b = document.createElement('div'); b.className = 'us-menu-btn';
-      b.style.cssText = 'font-size:12px;padding:3px 14px;margin:0;min-width:46px;text-align:center';
-      const val = () => S[key] ?? def;
-      const r = () => { b.textContent = val() ? 'On' : 'Off'; b.style.color = val() ? '#8ad48a' : '#9aa3c0'; };
-      r(); b.onclick = () => { S[key] = !val(); save(); r(); };
-      row.append(sp, b); tc.appendChild(row);
-    }
-  }
 }
 
 boot();

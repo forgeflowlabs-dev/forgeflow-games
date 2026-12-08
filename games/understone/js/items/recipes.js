@@ -129,6 +129,9 @@ export const RECIPES = [
   { out: 'amuletOfMight', n: 1, station: 'anvil', ing: { goldBar: 8, ruby: 3, diamond: 1 } },
   { out: 'feralRing', n: 1, station: 'anvil', ing: { silverBar: 8, stinger: 6 } },
   { out: 'fishingRod', n: 1, station: 'workbench', ing: { wood: 8 } },
+  { out: 'bottledWater', n: 1, station: 'water', ing: { bottle: 1 } },                      // fill a bottle standing at water
+  { out: 'ironskinPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, daybloom: 1, ironOre: 1 } },        // research 04 §4
+  { out: 'regenerationPotion', n: 1, station: 'bottle', ing: { bottledWater: 1, daybloom: 1, mushroom: 1 } },   // research 04 §4
   { out: 'abeemination', n: 1, station: 'altar', ing: { stinger: 10, vine: 5, gel: 10 } },
 
   // --- anvil: armor -----------------------------------------------------------------

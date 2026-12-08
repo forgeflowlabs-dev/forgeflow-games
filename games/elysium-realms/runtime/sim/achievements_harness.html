@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Elysium Realms achievements harness</title>
+<style>body{font:13px monospace;background:#111;color:#cfe;margin:8px}iframe{width:640px;height:400px;border:1px solid #444}pre{white-space:pre-wrap}</style></head>
+<body>
+<!-- Verification page: embeds the game the way the portal does and plays the portal's role (listens for
+     forgeflow:achievement, answers with forgeflow:identity). Open from the preview server:
+     /games/elysium-realms/runtime/sim/achievements_harness.html  -> result in #out and window.__RESULT__. -->
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out"), msgs = [], checks = [];
+const f = document.getElementById("f"), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data && typeof e.data === "object") msgs.push(JSON.parse(JSON.stringify(e.data))); });
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); };
+const achMsgs = () => msgs.filter((m) => m.type === "forgeflow:achievement");
+(async () => {
+  try { localStorage.removeItem("ffg_ach_elysium-realms"); } catch (e) {}
+  f.src = "../../index.html?harness=1";
+  for (let i = 0; i < 300 && !(f.contentWindow && f.contentWindow.__FFG3D__ && f.contentWindow.__FFG3D__.controller); i++) await sleep(100);
+  const T = f.contentWindow.__FFG3D__.controller.__test; await sleep(500);
+  check("game asked who is signed in (forgeflow:whoami)", msgs.some((m) => m.type === "forgeflow:whoami"), msgs.map((m) => m.type));
+  // 1. without the flag the test hooks must NOT unlock real achievements
+  T.start({ n: 2, seed: 5, bag: 5, speed: 30 }); await sleep(800);
+  check("test hook unlock is ignored without the flag", T.ach.unlock("first_win") === false && !T.ach.has("first_win") && achMsgs().length === 0, achMsgs());
+  // 2. play a short real game to the final score with the flag on: the real finish path awards first_realm
+  T.ach.enable(true);
+  await T.autoHuman(120000, "balanced");
+  const st = T.state();
+  check("game reached the final score", st.over === true, { over: st.over, tiles: st.tiles });
+  await sleep(300);
+  const got = achMsgs().map((m) => m.achievementSlug);
+  check("finishing a game posts realm_complete", got.includes("realm_complete"), got);
+  check("message has the exact shape {type, achievementSlug}", achMsgs().length > 0 && achMsgs().every((m) => Object.keys(m).sort().join() === "achievementSlug,type" && m.type === "forgeflow:achievement"), achMsgs());
+  check("every posted slug is in the achievements list", got.every((s) => T.ach.list().some((a) => a.slug === s)), got);
+  // 3. guest -> signed-in resend
+  const earned = T.ach.list().filter((a) => a.earned).map((a) => a.slug).sort();
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(300);
+  const resent = achMsgs().map((m) => m.achievementSlug).sort();
+  check("identity signedIn:true resends every earned slug once", JSON.stringify(resent) === JSON.stringify(earned) && earned.length > 0, { resent, earned });
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(200);
+  check("a second signedIn:true does not resend", achMsgs().length === 0, achMsgs());
+  check("already-earned unlock does not post again", (T.ach.unlock("realm_complete") === false) && (await sleep(100), achMsgs().length === 0), achMsgs());
+  const ok = checks.every((c) => c.ok);
+  window.__RESULT__ = { ok, checks };
+  out.textContent = (ok ? "ALL PASSED" : "FAILED") + "\n" + checks.map((c) => (c.ok ? "PASS " : "FAIL ") + c.name + (c.ok ? "" : "  -> " + JSON.stringify(c.detail))).join("\n");
+})().catch((e) => { window.__RESULT__ = { ok: false, error: String(e) }; out.textContent = "ERROR " + e; });
+</script></body></html>

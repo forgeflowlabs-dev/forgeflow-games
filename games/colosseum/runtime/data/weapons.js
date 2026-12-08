@@ -265,7 +265,7 @@ export const ARMATURAE = {
   dimachaerus: {
     id: "dimachaerus", name: "Dimachaerus",
     weapon: "dimachaerus", shield: "none", armour: ["manica", "ocreae"],
-    hp: 92, style: "aggressor",
+    hp: 100, style: "aggressor",   // finish lane (2026-12-07): was 92 - a gladius light to his bare head (x1.4) took 22% of him, two clean blows 35.3% in 3 s (probe_combat's last failure)
     desc: "Two blades and no guard. Overwhelms, or is overwhelmed.",
   },
   paegniarius: {
@@ -350,6 +350,12 @@ export const MEASURE = {
   // `attackFloorTail` seconds into his recovery. Nothing is ever closer.
   attackFloor: 1.05,
   attackFloorTail: 0.2,
+  // FINISH LANE (2026-12-07): a man ROLLING is a body laid out along the sand, not a point: while either of
+  // two hostile men is in his roll they keep this much (the roller gives the ground). At the attack floor
+  // the dive went through the other man's legs and pelvis (critic: AI rolls through the player, a forward
+  // roll under the thraex). And a BEAST in its pounce keeps `beastFloor` from the man (it was the two
+  // collision radii, ~0.8 m: the leopard's leap landed inside him).
+  rollFloor: 1.45, beastFloor: 1.15,
   // After that the solver eases the pair back out to the rest floor, at most
   // this fast (m/s). 0.25 m at 1.2 m/s is about 0.2 s: a step back, not a shove.
   easeOutSpeed: 1.2,
@@ -586,7 +592,7 @@ export const MOVE_CLASSES = {
   // SIDE-step begun in its last 0.25 s clears it (a step back is landed on). No clip slot in
   // moves.js yet: the view plays the Great Sword pack's "jump attack" (notes for the view lane).
   jump:   { id: "jump",   slot: "heavy",  windup: 0.90, active: 0.16, recover: 1.40, range: 1.11, lunge: 3.00, stamina: 22, dmg: 1.40, guardDmg: 26, commit: 0.90, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.70, armour: 1.0, feint: 0, evadable: true, side: "overhead", arc: 0.70 },
-  riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.60, stamina: 6,  dmg: 1.15, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
+  riposte:{ id: "riposte",slot: "riposte",windup: 0.22, active: 0.10, recover: 0.80, range: 1.07, lunge: 0.80 /* finish lane: 0.60 fell short of the parried man's knock (combat.js parry) */, stamina: 6,  dmg: 1.15, guardDmg: 10, commit: 0.30, chainGap: 0,    endsChain: true,  react: "stagger", staggerT: 0.45, armour: 1.0, feint: 0, evadable: false, poise: true, side: "r2l" },
   // A beast does not fence. Its charge keeps the older pursuit lunge in
   // combat.js and none of the chain rules; W13 owns beasts.
   beast:  { id: "beast",  range: 1.0,  lunge: 0,    stamina: 1.0,     commit: 0,    chainGap: 0,    endsChain: false, pursuit: true },
@@ -696,12 +702,22 @@ export const DUEL = {
   // ---- SHIP PASS (2026-12-01; tools/rig/runs/ship_log.md) -------------------------------------------
   // S6: a parried man is pushed off his line this far (the parrier is the push's `from`); less than a
   // reel's 1.0 m stumble so the riposte (0.22 s, its 0.60 m lunge) still reaches him
-  parryStumble: 0.50,
+  parryStumble: 0.35, parryStumbleT: 0.18,   // finish lane: was 0.50 over half the reel (0.35 s); with the riposte's 0.60 lunge it whiffed   // (finish lane: the knock's duration; see combat.js parry)
   // S1: an unguarded kick takes this much stamina off the man it lands on (with its 4 damage, the
   // 0.8 m shove and the 0.25 s flinch)
   kickStamina: 15,
   // S3b: no zone of a man takes less than this share of a man's blow, whatever he wears
   armourFloor: 0.60,
+  // FINISH LANE (2026-12-07): a man below the exhausted line takes x this (combat.js _applyDuelHit)
+  spentTaken: 1.30,
+  // FINISH LANE (2026-12-07): the minotaur's hide - x this on a blow that finds him NOT over-committed
+  // (combat.js _applyDuelHit; walk-in-and-click took m1 29 of 30 on the default difficulty)
+  giantHide: 0.75,
+  // FINISH-3 (2026-12-07): s an EVADED blow of the giant adds to his recovery (a man's: overcommit 0.50).
+  // Rolled back out of his sweep, a man needs ~0.6 s to walk the roll's ground back before he can answer.
+  giantOvercommit: 0.8,
+  // FINISH-3: x this on a blow that finds the giant over-committed (the other side of giantHide)
+  giantOpen: 1.15,
 };
 
 /**

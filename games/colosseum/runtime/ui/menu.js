@@ -25,6 +25,11 @@ import { icon } from "./icons.js";
 import { CHAMPIONS } from "../data/roster.js";
 import { RANKS } from "../sim/inventory.js";
 
+/** (finish lane) the lanista's suggestions: names attested for gladiators or common in the ludi - none
+ *  a champion of the card (Flamma, Spiculus, Verus, Priscus, Tetraites are men you will meet). */
+const NAME_POOL = ["Antigonus", "Crescens", "Marcus Attilius", "Carpophorus", "Hermes", "Triumphus", "Severinus", "Pugnus",
+  "Felix", "Urbicus", "Cassius", "Aulus", "Rufus", "Victor", "Ursus", "Severus", "Tigris", "Ferox", "Hilarus", "Decimus"];
+
 export const SCREEN = {
   TITLE: "title", HUB: "hub", MATCHES: "matches",
   SETTINGS: "settings", RESULTS: "results", CREDITS: "credits",
@@ -51,6 +56,15 @@ const MENU_CSS = String.raw`
 .cl-hubgold small{font-size:calc(var(--u)*.95);color:var(--faint);font-family:var(--f-cap);letter-spacing:.24em;font-weight:700}
 .cl-hubname{font-family:var(--f-cap);font-weight:700;text-transform:uppercase;letter-spacing:.14em;font-size:calc(var(--u)*1.55);color:var(--marble);display:flex;align-items:center;gap:.5em}
 .cl-hubname .cl-emb{width:1.2em;height:1.2em}
+/* (finish lane, 2026-12-07) THE NAME ON THE BOARD: the player names his man in the ludus (the save's own name field) */
+.cl-namebox{display:flex;align-items:center;gap:.45em;min-width:0}
+.cl-nameinput{font:inherit;letter-spacing:inherit;text-transform:uppercase;color:var(--marble);background:rgba(10,6,3,.35);border:0;border-bottom:2px solid rgba(233,194,114,.45);
+  padding:.05em .25em;width:min(calc(var(--u)*24),50vw);min-width:0;outline:none;border-radius:2px}
+.cl-nameinput:focus{border-bottom-color:var(--gold);background:rgba(10,6,3,.55)}
+.cl-nameinput::placeholder{color:rgba(233,194,114,.75);font-family:var(--f-body);font-style:italic;text-transform:none;letter-spacing:.02em;font-weight:400}
+.cl-namebtn{font-family:var(--f-cap);font-size:calc(var(--u)*.78);letter-spacing:.12em;text-transform:uppercase;color:var(--gold);background:none;border:1px solid rgba(233,194,114,.45);
+  border-radius:2px;padding:.25em .6em;cursor:pointer;white-space:nowrap;min-height:max(30px,calc(var(--u)*1.8))}
+.cl-namebtn:hover,.cl-namebtn:focus{border-color:var(--gold);outline:none}
 .cl-hubrank{font-size:calc(var(--u)*1.15);color:var(--gold);font-family:var(--f-cap);font-weight:700;letter-spacing:.14em;text-transform:uppercase}
 .cl-hubrank span{color:var(--dim);font-family:var(--f-body);font-style:italic;text-transform:none;letter-spacing:0;font-weight:400}
 .cl-keyhint{font-size:calc(var(--u)*1.0);color:rgba(239,230,210,.75);text-shadow:0 1px 3px #000;margin-top:calc(var(--u)*1.3);display:flex;gap:1.2em;align-items:center;justify-content:center}
@@ -251,7 +265,8 @@ export class Menu {
     const menu = document.createElement("div");
     menu.className = "cl-title-menu";
 
-    const hasSave = this.inv.matchesPlayed > 0 || this.inv.gold !== 150;
+    // (finish lane: a man who has been named is a career too - Begin would reset him and lose the name)
+    const hasSave = this.inv.matchesPlayed > 0 || this.inv.gold !== 150 || (!!this.inv.name && this.inv.name !== "Unnamed");
     if (hasSave) {
       menu.appendChild(this._btn("Continue",
         `${this.inv.rank().name} · ${this.inv.wins}W ${this.inv.losses}L · ${this.inv.gold} aurei`,
@@ -306,11 +321,13 @@ export class Menu {
         <div style="text-align:right"><span class="cl-lv">${lv}</span><span class="cl-cap"> / ${cap}</span></div></div>`;
     };
     const tired = a.fatigue > 40;
+    const named = !!inv.name && inv.name !== "Unnamed";
     body.innerHTML = `
       <div class="cl-hubtop">
         <div class="cl-medal" style="--bust:url('${playerBustUrl(!bare)}')"></div>
         <div style="min-width:0">
-          <div class="cl-hubname">${emblem(armId)}<span>${esc(inv.name || "Unnamed")}</span></div>
+          <div class="cl-hubname cl-namebox">${emblem(armId)}<input class="cl-nameinput" type="text" maxlength="20" spellcheck="false" autocomplete="off"
+            aria-label="Your gladiator's name" placeholder="Name your gladiator" value="${esc(named ? inv.name : "")}"><button type="button" class="cl-namebtn" title="The lanista suggests a name">${named ? "Rename" : "Suggest"}</button></div>
           <div class="cl-hubrank">${esc(rank.name)} <span>— ${esc(rank.title)}${arm ? ` · fights as a ${esc(arm.name)}` : ""}</span></div>
           <div class="cl-sub">${esc(rank.desc)}</div>
           <div class="cl-statline">
@@ -348,6 +365,33 @@ export class Menu {
     body.appendChild(dest);
 
     this._shell("The Ludus", "Between bouts", body, { wide: true });
+    this._wireName(body);
+  }
+
+  /** (finish lane, 2026-12-07) THE NAME. Typed onto the board in the ludus, kept in the save's own
+   *  `name` field (it was "Unnamed" for everyone: the title promised "Bought, named"). Saved on Enter,
+   *  on leaving the field, and by the lanista's suggestion. */
+  _wireName(body) {
+    const inp = body.querySelector(".cl-nameinput"), btn = body.querySelector(".cl-namebtn");
+    if (!inp || !btn) return;
+    const commit = () => {
+      const v = String(inp.value || "").replace(/\s+/g, " ").trim().slice(0, 20);
+      const next = v || "Unnamed";
+      if (next !== this.inv.name) { this.inv.name = next; this.inv.save(); }
+      btn.textContent = v ? "Rename" : "Suggest";
+    };
+    inp.addEventListener("keydown", (e) => {
+      if (e.code === "Enter" || e.code === "NumpadEnter") { e.preventDefault(); e.stopPropagation(); commit(); inp.blur(); }
+      else if (e.code === "Escape") { e.stopPropagation(); inp.value = this.inv.name !== "Unnamed" ? this.inv.name : ""; inp.blur(); }
+    });
+    inp.addEventListener("blur", commit);
+    btn.addEventListener("click", () => {
+      if (inp.value.trim() && btn.textContent === "Rename") { inp.focus(); inp.select(); return; }
+      this._nameIx = ((this._nameIx ?? Math.floor(Math.random() * NAME_POOL.length)) + 1) % NAME_POOL.length;
+      inp.value = NAME_POOL[this._nameIx];
+      commit();
+      this._sound("confirm", 0.4);
+    });
   }
 
   _rankOk(m) {
@@ -609,7 +653,7 @@ export class Menu {
       <div class="cl-stats">
         <div class="cl-tile cl-tile--purse">${icon("coin")}<div><div class="k">Purse</div><div class="v" id="cl-purse">0</div></div></div>
         <div class="cl-tile">${icon("skull")}<div><div class="k">Kills</div><div class="v">${r.kills || 0}</div></div></div>
-        <div class="cl-tile">${icon("hourglass")}<div><div class="k">Time</div><div class="v">${fmtTime(r.duration || 0)}</div></div></div>
+        <div class="cl-tile">${icon("hourglass")}<div><div class="k">Time</div><div class="v">${fmtTime(r.fightTime || r.duration || 0)}</div></div></div>
         <div class="cl-tile">${icon(r.flawless ? "laurel" : "health")}<div><div class="k">${r.flawless ? "Flawless" : "Wounded"}</div><div class="v">${r.flawless ? "untouched" : "blooded"}</div></div></div>
         <div class="cl-tile">${icon("coin")}<div><div class="k">Purse total</div><div class="v">${r.gold || 0}</div></div></div>
       </div>

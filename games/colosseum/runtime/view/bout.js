@@ -253,6 +253,7 @@ const _tmpRight = new THREE.Vector3();
 const _tmpFwd = new THREE.Vector3();
 const _tmpQ = new THREE.Quaternion();
 const _tmpPQ = new THREE.Quaternion();
+const _tmpQ2 = new THREE.Quaternion(), _couchWant = new THREE.Vector3();   // the couched lance arm (_couchArm)
 
 /** Which procedural weapon mesh a weapon id gets. */
 const WEAPON_MESH = {
@@ -406,6 +407,11 @@ export class BoutView {
     const rec = this.actors.get(id);
     if (!rec) return;
     rec.actor.dispose();
+    // A mounted rec is TWO actors: the horse (rec.actor) and the rider. While seated the rider's
+    // root is a child of the horse and leaves with it, but an UNHORSED rider was re-parented to
+    // the scene (_driveMounted) - disposing only the horse left the fallen rider lying on the sand
+    // in every later bout (critic 2, blocker: g1/v1 openings and the joust replay).
+    if (rec.rider) rec.rider.dispose();
     this.actors.delete(id);
   }
 
@@ -780,9 +786,13 @@ export class BoutView {
       if (!rec._entry) {
         const gate = f.team === 0 ? "triumphalis" : "libitinaria";
         const gp = this.deps.gates ? this.deps.gates.entryPoint(gate, 2.2) : null;
-        rec._entry = { sx: gp ? gp.x : f.x, sz: gp ? gp.z : f.z };
+        // FINISH LANE (2026-12-07): the walk is joined part of the way in (CAM.intro.walkFrom of the
+        // gate -> mark path already behind him): from the gate mouths the two men stood ~50 m apart and the
+        // opening shot that holds both drew them ~20 px tall for 4-6 s (critic). Both still walk in.
+        const g0x = gp ? gp.x : f.x, g0z = gp ? gp.z : f.z, wf = CAM.intro.walkFrom;
+        rec._entry = { sx: g0x + (f.x - g0x) * wf, sz: g0z + (f.z - g0z) * wf };
       }
-      const p = Math.min(1, Math.max(0, (c.t - 0.35) / 3.4));   // settle before the horn
+      const p = Math.min(1, Math.max(0, (c.t - CAM.intro.walkAt[0]) / CAM.intro.walkAt[1]));   // settle before the horn
       const e = p * p * (3 - 2 * p);
       const dx = f.x - rec._entry.sx, dz = f.z - rec._entry.sz;
       a.pos.set(rec._entry.sx + dx * e, 0, rec._entry.sz + dz * e);
@@ -820,6 +830,8 @@ export class BoutView {
       //      (Actor._triumphPose over the idle) and holds it through the
       //      exit beat and the result card, until the bout is torn down.
       // Beasts, riders and the dead never come through here.
+      // (finish lane: nor the man who YIELDED on a non-lethal card - he keeps his yield stand, cast.js drive)
+      if (f._yielded) return false;
       a.pos.set(f.x, 0, f.z);
       this._clearOfCorpses(rec, dt);
       const ts = (f.hitStop > 0 ? 0.04 : 1) * (this._timeScale || 1);
@@ -1145,6 +1157,47 @@ export class BoutView {
   }
 
   /**
+   * THE LANCE ARM IS COUCHED. The rider body has no riding clip; its idle carries the right fist
+   * ABOVE the shoulder, so the (correctly aimed) contus was held overhead like a javelin, and from
+   * the chase camera read as "arm raised, lance up and back over his shoulder" (critic 2, blocker).
+   * Each frame, after the seat, the upper arm is turned to hang close by the ribs (elbow a little
+   * behind the shoulder) and the forearm to run forward at hip height across the horse's neck, so
+   * the fist sits in front of the hip and the butt of the lance passes back under the armpit.
+   * Aimed in the WORLD (minimal swing from the clip's own direction), like the seat.
+   */
+  _couchArm(rec) {
+    const rider = rec.rider, horse = rec.actor;
+    let B = rec._armBones;
+    if (B === undefined) {
+      const find = (n) => { let b = null; rider.model.traverse((o) => { if (!b && o.isBone && o.name === n) b = o; }); return b; };
+      B = rec._armBones = { ua: find("RightArm"), fa: find("RightForeArm"), h: find("RightHand") };
+    }
+    if (!B.ua || !B.fa || !B.h) return;
+    const yaw = horse.visualFacing;
+    _tmpFwd.set(Math.sin(yaw), 0, Math.cos(yaw));
+    _tmpRight.set(Math.cos(yaw), 0, -Math.sin(yaw));
+    const side = rec._lanceSide || -1;                 // the side the other rider passes on
+    const aim = (bone, child, want) => {
+      bone.updateMatrixWorld(true);
+      bone.getWorldPosition(_clrV); child.getWorldPosition(_clrW);
+      _clrW.sub(_clrV);
+      if (_clrW.lengthSq() < 1e-8) return;
+      _clrW.normalize();
+      _tmpQ.setFromUnitVectors(_clrW, want);
+      bone.getWorldQuaternion(_tmpQ2);
+      bone.parent.getWorldQuaternion(_tmpPQ);
+      bone.quaternion.copy(_tmpPQ.invert().multiply(_tmpQ).multiply(_tmpQ2));
+      bone.updateMatrixWorld(true);
+    };
+    // upper arm: down, a little back, a hand's breadth out from the ribs
+    _couchWant.set(0, -1, 0).addScaledVector(_tmpFwd, -0.28).addScaledVector(_tmpRight, 0.10).normalize();
+    aim(B.ua, B.fa, _couchWant);
+    // forearm: forward at hip height, angled in across the neck toward the passing side
+    _couchWant.copy(_tmpFwd).addScaledVector(_tmpRight, 0.22 * side).setY(0.12).normalize();
+    aim(B.fa, B.h, _couchWant);
+  }
+
+  /**
    * Drive a horse-and-rider composite. The horse carries the locomotion —
    * Gallop when the sim says run, Idle at the marks — and the rider's mixer
    * ticks so he breathes in the saddle. On an unhorse the rider leaves the
@@ -1171,7 +1224,7 @@ export class BoutView {
     a.update(dt, f.speed);
     if (rec.rider && rec.rider.mixer) {
       rec.rider.mixer.update(dt);
-      if (!rec.dismounted) { this._seatRider(rec); this._couchLance(rec); }
+      if (!rec.dismounted) { this._seatRider(rec); this._couchArm(rec); this._couchLance(rec); }
     }
   }
 
@@ -1198,7 +1251,9 @@ export class BoutView {
       if (Math.abs(lat) > 0.3) side = Math.sign(lat);
     }
     rec._lanceSide = side;
-    const pitch = 6 * DEG, across = 9 * DEG * side;
+    // (finish-3: with the fist couched at the hip (_couchArm) the point rises 2 deg to the other rider's
+    // shield, instead of dropping 6 deg from an overhead fist)
+    const pitch = -2 * DEG, across = 9 * DEG * side;
     _clrV.copy(_tmpFwd).multiplyScalar(Math.cos(pitch)).addScaledVector(_tmpRight, Math.sin(across)).setY(-Math.sin(pitch)).normalize();
     _clrW.crossVectors(_clrV, _tmpRight).normalize();               // the flat faces up/down
     _lanceX.crossVectors(_clrV, _clrW).normalize();
@@ -1599,7 +1654,12 @@ export const CAM = {
   // `beats` = match.js BEAT.entry / BEAT.salute (the sim's clock).
   intro: {
     beats: { entry: 4.4, salute: 2.2 }, blend: 1.1,
-    across: 12 * DEG, pitch: 22 * DEG, pitchMax: 82 * DEG, fov: 60,
+    // (finish lane) the entry walk: joined `walkFrom` of the way from the gate, from `walkAt[0]` s over `walkAt[1]` s;
+    // the lens is kept inside the podium wall (`insideMax` of the sand's ellipse): out over the stands it put
+    // the near podium box's red roof in the bottom of the shot
+    walkFrom: 0.75, walkAt: [0.1, 2.4], insideMax: 0.95,
+    joust: { back: 12, h: 4.2, footUp: 0.06, side: 2.4, far: 60, maxA: 21 * DEG },
+    across: 10 * DEG, pitch: 16 * DEG, pitchMax: 82 * DEG, fov: 60,
     halfW: 0.74, glideHalfW: 0.70, margin: 0.035, minDepth: 4, follow: 7,
     podiumH: 4, standsSlope: 0.6, crowdH: 1.4, rimH: 10.8, rimRamp: 8, standsClear: 5,
     riderH: 2.9,
@@ -2045,7 +2105,7 @@ export class CombatCamera {
     if (T < 0 || !v.actors || !v.actors.size) { this._intro = null; this._introFix = null; this.info.intro = null; return; }
     // --- who is in the shot: every living body, feet to crown ---------------
     const pts = [];
-    let px = 0, pz = 0, pn = 0, ox = 0, oz = 0, on = 0;
+    let px = 0, pz = 0, pn = 0, ox = 0, oz = 0, on = 0, mounted = false;
     const pl = v.actors.get("player");
     const myTeam = pl && pl.fighter ? pl.fighter.team : 0;
     for (const r of v.actors.values()) {
@@ -2053,6 +2113,7 @@ export class CombatCamera {
       if (!f || !a || !f.alive) continue;
       const p = a.root ? a.root.position : a.pos;
       const y0 = Math.max(0, p.y || 0);
+      if (r.mounted) mounted = true;
       const h = r.mounted ? I.riderH : f.isBeast ? Math.max(0.9, (a.height || 1.1) * 1.1) : Math.max(1.6, (a.height || 1.8) + 0.15);
       pts.push(p.x, y0, p.z, p.x, y0 + h, p.z);
       // the line between the two parties: their marks (the sim's), not where they walk
@@ -2067,6 +2128,7 @@ export class CombatCamera {
     // the player's right (forward (sin, cos), left (cos, -sin)): the lens sits
     // on that side, looking back across the line and a little toward his foes
     const rx = -uz, rz = ux;
+    // (finish lane: the joust looks DOWN the lists from behind the player's rider - _introJoust)
     let fx = -rx * Math.cos(I.across) + ux * Math.sin(I.across), fz = -rz * Math.cos(I.across) + uz * Math.sin(I.across);
     const fl = Math.hypot(fx, fz); fx /= fl; fz /= fl;
     const psi = Math.atan2(fx, fz);
@@ -2078,8 +2140,8 @@ export class CombatCamera {
     // sand or well clear above the stands --------------------------------
     // (bisected, not stepped: the pitch is then a smooth function of where
     // the men are, and the lens glides instead of ticking from step to step)
-    let best = this._introFit(pts, psi, I.pitch, xl, xr, yb, yt, tx, ty);
-    if (!this._introClear(best.pos, pts)) {
+    let best = mounted && pl && pl.actor ? this._introJoust(pl, ux, uz, yb, ty) : this._introFit(pts, psi, I.pitch, xl, xr, yb, yt, tx, ty);
+    if (!(mounted && pl && pl.actor) && !this._introClear(best.pos, pts)) {
       let lo = I.pitch, hi = I.pitchMax;
       best = this._introFit(pts, psi, hi, xl, xr, yb, yt, tx, ty);
       if (this._introClear(best.pos, pts)) {
@@ -2137,7 +2199,9 @@ export class CombatCamera {
     // (new fight: let go over the last HALF of the glide, eased — over the last quarter, in the
     // joust, whose rig sits right at the end wall, the lens fell 14 m in 0.3 s onto the rider)
     const g2 = clamp((1 - e) * 2, 0, 1), gate = g2 * g2 * (3 - 2 * g2);
-    const ex = Math.max(0, this._introGuardY(cxp, czp) - hy);
+    // (finish lane: not in the joust - its lens and the rig both stand inside the wall, and the guard
+    // near the wall lifted the lens over the rider while it still looked at him: the rider left the frame)
+    const ex = mounted ? 0 : Math.max(0, this._introGuardY(cxp, czp) - hy);
     if (S.ex == null || ex >= S.ex) S.ex = ex;
     else S.ex += (ex - S.ex) * (1 - Math.exp(-6 * Math.max(0, dt)));
     const hyG = hy + S.ex * gate;
@@ -2257,6 +2321,9 @@ export class CombatCamera {
     if (!el) return null;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4 || r.top >= innerHeight) return null;
+    // (finish lane: on a touch screen the plate sits at the TOP left; read as a bottom panel, the feet
+    // were asked to clear its top edge - above the frame - and the hand-over tilted onto bare sand)
+    if (r.top + r.height / 2 < innerHeight / 2) return null;
     return { x: (r.right / innerWidth) * 2 - 1, y: 1 - (r.top / innerHeight) * 2 };
   }
 
@@ -2282,6 +2349,33 @@ export class CombatCamera {
     if (!(dn < Infinity)) return 0;
     if (up > dn) { this._tiltOver = up - dn; return (up + dn) / 2; }   // (cannot have both: the middle, and say by how much)
     return dn < 0 ? dn : up > 0 ? up : 0;   // the least tilt that does
+  }
+
+  /** FINISH LANE (2026-12-07): THE JOUST'S OPENING. The two riders stand at the ends of a ~60 m tilt: any
+   *  lens holding both from the side was so high that they were specks for the whole card, and its glide
+   *  down to the rider ran through the podium's striped awning (critic). The lens rides behind and above
+   *  the player's own rider, looking down the lists at the other (small, ahead, in the middle), inside the
+   *  podium wall, pitched so his horse's hooves sit just above the card. */
+  _introJoust(pl, ux, uz, yb, ty) {
+    const I = CAM.intro, J = I.joust, b = this.bounds;
+    const pr = pl.actor.root ? pl.actor.root.position : pl.actor.pos;
+    // the far rider: along the lists from him (the sim's other end)
+    const fx = pr.x + ux * J.far, fz = pr.z + uz * J.far;
+    let back = J.back;
+    const rx = -uz, rz = ux;   // his right
+    const inside = (x, z) => !b || Math.sqrt((x * x) / (b.a * b.a) + (z * z) / (b.b * b.b)) <= I.insideMax;
+    for (let i = 0; i < 12 && !inside(pr.x - ux * back + rx * J.side, pr.z - uz * back + rz * J.side); i++) back *= 0.85;
+    // low enough that the far rider is not lost over the top of the frame (the wall shortens `back`)
+    const h = Math.min(J.h, Math.max(2.4, back * Math.tan(J.maxA)));
+    const pos = new THREE.Vector3(pr.x - ux * back + rx * J.side, h, pr.z - uz * back + rz * J.side);
+    const psi = Math.atan2(fx - pos.x, fz - pos.z);
+    // his hooves just above the card: pitch from the near rider's ground distance along the view
+    const along = (pr.x - pos.x) * Math.sin(psi) + (pr.z - pos.z) * Math.cos(psi);
+    const alpha = Math.atan2(h - (pr.y || 0), Math.max(1, along));
+    // (it may look a little UP: with the card at the top of a touch screen the band is low, and the far rider
+    // must stay under the card's bottom edge)
+    const th = clamp(alpha - Math.atan(-(yb + J.footUp) * ty), -12 * DEG, 50 * DEG);
+    return { pos, psi, th };
   }
 
   /** The nearest lens of heading `psi`, pitch `th` (down) that holds every
@@ -2339,6 +2433,8 @@ export class CombatCamera {
     const I = CAM.intro, b = this.bounds;
     if (!b) return true;
     if (p.y < 2.2) return false;
+    // (finish lane: over the sand, inside the podium wall)
+    if (Math.sqrt((p.x * p.x) / (b.a * b.a) + (p.z * p.z) / (b.b * b.b)) > I.insideMax) return false;
     if (p.y < this._introGuardY(p.x, p.z)) return false;
     if (!pts) return true;
     for (let i = 0; i < pts.length; i += 6) {             // (feet of each body: the lowest, most hidden point)

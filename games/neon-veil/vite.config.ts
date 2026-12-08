@@ -8,14 +8,14 @@ import { resolve } from 'node:path';
 //  - input index.dev.html → a dev/build-only HTML that loads src/main.ts.
 //                           The LIVE games/neon-veil/index.html is untouched;
 //                           it still ships the current assets/index-*.js bundle.
-//  - outDir dist-rebuild  → kept SEPARATE from the live assets/. Swapping the
+//  - outDir dist  → kept SEPARATE from the live assets/. Swapping the
 //                           rebuilt bundle into the live game is a later,
 //                           separately-verified step.
 export default defineConfig({
   root: __dirname,
   base: './',
   build: {
-    outDir: 'dist-rebuild',
+    outDir: 'dist',
     emptyOutDir: true,
     target: 'es2020',
     rollupOptions: {

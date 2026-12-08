@@ -107,5 +107,33 @@ console.log('[4] inventory/crafting');
   t('gold set defense 13+3 bonus', inv2.defense() === 16);
 }
 
+// ---- 5. combat / content / progression (v4.1) - see selftest_combat.mjs --------------------------------
+console.log('[5] combat/content');
+{
+  const { combatResult } = await import('./selftest_combat.mjs');
+  pass += combatResult.pass; fail += combatResult.fail;
+}
+
+// ---- 6. world / physics / player / save (v4.1 World lane) - see selftest_world.mjs ------------------------------
+console.log('[6] world/physics/player/save');
+{
+  const { worldResult } = await import('./selftest_world.mjs');
+  pass += worldResult.pass; fail += worldResult.fail;
+}
+
+// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
+console.log('[7] ui/render/audio/ux');
+{
+  const { uiResult } = await import('./selftest_ui.mjs');
+  pass += uiResult.pass; fail += uiResult.fail;
+}
+
 console.log(`\nselftest: ${pass} passed, ${fail} failed`);
-process.exit(fail > 0 ? 1 : 0);
+process.exit(fail > 0 ? 1 : 0);// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
+console.log('[7] ui/render/audio/ux');
+{
+  const { uiResult } = await import('./selftest_ui.mjs');
+  pass += uiResult.pass; fail += uiResult.fail;
+}
+
+

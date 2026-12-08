@@ -43,6 +43,38 @@ example".
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
 ## STATE — 2026-12-01 (read this first; the table below is the history)
+**PAUSED 2026-12-01 at about 89% weekly usage (owner's rule: pause at 90%). NOTHING IS RUNNING.**
+ LIVE: v69 (roll on SPACE + opening shot, old rules) - commit `e4d7ccaa7`, verified on the live URL.
+ THE NEW FIGHT IS BUILT AS ONE PIECE but is NOT on master and NOT live:
+  - where: the shared working tree (uncommitted) = snapshot `wip/colosseum-upgrade` commit `13b1929d6`
+    (pushed? see below); a clean export of that snapshot boots with no exceptions and plays t1, v1, c3.
+  - what it is: ship-pass rules + their whole screen layer + the owner's roll in sim and view (0.62 s, runs
+    the clip's own ground travel, untouchable 0.25 s, at most 2.6 m) + the opening shot + default
+    difficulty "Tiro - forgiving" ('easy'; "Gladiator - harder" = 'normal') + "Blow markers" toggle +
+    mercy + tutorial driven by match.tutorLesson. Result: `_spec/lane_results/new_fight_integration_2026-12-01.json`.
+  - numbers (integrator, two 100-seed sets): DEFAULT profile passes its bars - beginner 100 / 94-95 /
+    86-89 / 51-55 / 35-38 by rank, no bout under 8% at mercy 3, skilled reference 90-100% everywhere.
+    'normal' is still over several bars (beginner veteranus 0-1%, champion bouts to the referee 22%,
+    veteranus median 109 s, p4 15%). probe_combat: 105 of 106 (worst 3-second loss 35.3% vs 35%: one heavy
+    on the bare head of the 92-hp dimachaerus; possible under the old step rules too). Other probes pass.
+  - PREVIEW: uploaded to the unlisted CDN path `colosseum-next/` (no registry row, live untouched):
+    https://forgeflow-games-cdn.isimcha85.workers.dev/colosseum-next/index.html  (same origin as live, so it
+    plays on the same save; the two new save fields are additions the live game ignores).
+  - NOT DONE: the independent owner's-eyes critic (it had just started when the job was stopped for the
+    usage rule - no findings yet); any fix-up; quiet-Intel frame timing of the new fight; committing the new
+    fight to master; the live deploy.
+ TO RESUME (after the weekly reset on 2026-12-07 04:00 UTC, or when the owner raises the ceiling):
+  1. `git status` in games/colosseum: the working tree should equal `wip/colosseum-upgrade` 13b1929d6 for
+     runtime/, tools/, _spec/ (index.html and game_controls.js carry someone else's old changes - not ours).
+  2. Take the owner's reaction to the preview first. Then run ONE critic agent (brief = the Critic stage of
+     workflow script `colosseum-new-fight-integration`), fix what it and the owner name.
+  3. probe_combat's last check: cure the single-blow burst at cause (heavy x1.40 on a bare head) or restate
+     the bar honestly; do not clamp.
+  4. Quiet-Intel timing (g1, c3, v1 with the armoured fixture) on a clean export; commit the new fight to
+     master by explicit paths (never the old 2026-10-12 files); deploy as v70; verify live.
+  5. Remove the `colosseum-next/` preview objects from R2 when the new fight is live (owner's OK first:
+     deleting is destructive).
+
 **HARD STOP (owner, 2026-12-01): "your work must be PAUSED when we hit 90% weekly limit".** Weekly
 all-models usage was 81% when he said it. A 15-minute in-session watchdog (cron 4e9d3eba) stops every
 workflow at 89%. Budget plan for the remaining points: (1) finish and deploy the live hotfix (roll on

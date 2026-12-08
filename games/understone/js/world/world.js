@@ -118,6 +118,15 @@ wall('woodWall',   { color: '#5e4326' });
 // ---------------------------------------------------------------------------
 // World state
 // ---------------------------------------------------------------------------
+// World-size presets (width only — every depth rule keys off WORLD_H = 600, so height stays fixed).
+// `medium` is the shipped default (WORLD_W). A title-screen picker can pass these to `new World(w, h, seed)`;
+// load() adopts whatever size the SAVE holds, so a save never depends on the preset in effect today.
+export const WORLD_SIZES = {
+  small:  { w: 2100, h: WORLD_H, label: 'Small' },
+  medium: { w: WORLD_W, h: WORLD_H, label: 'Medium' },
+  large:  { w: 5000, h: WORLD_H, label: 'Large' },
+};
+
 export class World {
   constructor(w = WORLD_W, h = WORLD_H, seed = (Math.random() * 2 ** 31) | 0) {
     this.w = w; this.h = h; this.seed = seed;
@@ -130,6 +139,23 @@ export class World {
     this.surface = new Int16Array(w);          // surface height per column (worldgen fills)
     this.dirty = new Set();                    // chunk keys needing re-render
     this.onTileChanged = [];                   // fn(tx,ty) subscribers (lighting, liquids, autotile)
+    this.onResize = [];                        // fn(world) subscribers whose per-tile caches depend on w*h
+  }
+
+  // Re-dimension an EMPTY world in place (used by save.loadGame when a save was made at a different
+  // size than the freshly-constructed default — e.g. pre-2026-07-06 saves are 2100 wide). Everything
+  // that holds a per-column / per-tile array registers in `onResize` and rebuilds itself.
+  resize(w, h) {
+    if (w === this.w && h === this.h) return;
+    this.w = w; this.h = h;
+    this.tiles = new Uint16Array(w * h);
+    this.walls = new Uint16Array(w * h);
+    this.liquid = new Uint8Array(w * h);
+    this.liquidType = new Uint8Array(w * h);
+    this.surface = new Int16Array(w);
+    this.spawnX = (w / 2) | 0;
+    this.dirty.clear();
+    for (const fn of this.onResize) fn(this);
   }
   idx(tx, ty) { return ty * this.w + tx; }
   inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }

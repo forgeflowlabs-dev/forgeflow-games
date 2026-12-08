@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Rummikub achievements harness</title>
+<style>body{font:13px monospace;background:#111;color:#cfe;margin:8px}iframe{width:480px;height:320px;border:1px solid #444}pre{white-space:pre-wrap}</style></head>
+<body>
+<!-- Verification page: embeds the game the way the portal does and plays the portal's role (listens for
+     forgeflow:achievement, answers with forgeflow:identity). Open it from the preview server:
+     /games/rummikub/runtime/sim/achievements_harness.html  — the result is in #out and window.__RESULT__. -->
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out"), msgs = [], checks = [];
+window.addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data && typeof e.data === "object") msgs.push(JSON.parse(JSON.stringify(e.data))); });
+const f = document.getElementById("f"), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); };
+const achMsgs = () => msgs.filter((m) => m.type === "forgeflow:achievement");
+(async () => {
+  try { localStorage.removeItem("ffg_ach_rummikub"); } catch (e) {}
+  f.src = "../../index.html?harness=1";
+  for (let i = 0; i < 200 && !(f.contentWindow && f.contentWindow.__FFG3D__ && f.contentWindow.__FFG3D__.controller); i++) await sleep(100);
+  const T = f.contentWindow.__FFG3D__.controller.__test; await sleep(500);
+  check("game asked who is signed in (forgeflow:whoami)", msgs.some((m) => m.type === "forgeflow:whoami"), msgs.map((m) => m.type));
+  // 1. without the flag, hooks must NOT unlock real achievements
+  T.start({ seed: 5 }); await sleep(800);
+  check("test hook unlock is ignored without the flag", T.ach.unlock("first_meld") === false && !T.ach.has("first_meld") && achMsgs().length === 0, achMsgs());
+  // 2. a real turn: lay a run through the real game code path (commit) with the flag on
+  T.ach.enable(true);
+  T.setPosition({ rack: ["R10", "R11", "R12", "B3", "K7", "O9"], table: [], melded: false, opp: [["B1", "B5", "K3", "O4", "O6"]], pool: 30 }); await sleep(600);
+  T.move(["R10", "R11", "R12"], { type: "new" });
+  check("turn is legal", T.eval().ok, T.eval());
+  document.querySelector("#f"); f.contentDocument.querySelector('[data-act="end"]').click(); await sleep(400);
+  const got = achMsgs().map((m) => m.achievementSlug).sort();
+  check("ending a legal opening run posts first_meld and first_run", JSON.stringify(got) === JSON.stringify(["first_meld", "first_run"]), got);
+  check("message has the exact shape {type, achievementSlug}", achMsgs().every((m) => Object.keys(m).sort().join() === "achievementSlug,type" && m.type === "forgeflow:achievement"), achMsgs());
+  // 3. guest -> signed-in resend
+  msgs.length = 0;
+  T.ach.unlock("wild_card"); await sleep(100);
+  check("a guest unlock still posts to the portal", achMsgs().length === 1 && achMsgs()[0].achievementSlug === "wild_card", achMsgs());
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(300);
+  const resent = achMsgs().map((m) => m.achievementSlug).sort();
+  check("identity signedIn:true resends every earned slug once", JSON.stringify(resent) === JSON.stringify(["first_meld", "first_run", "wild_card"]), resent);
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(200);
+  check("a second signedIn:true does not resend", achMsgs().length === 0, achMsgs());
+  check("already-earned unlock does not post again", (T.ach.unlock("wild_card") === false) && (await sleep(100), achMsgs().length === 0), achMsgs());
+  const ok = checks.every((c) => c.ok);
+  window.__RESULT__ = { ok, checks };
+  out.textContent = (ok ? "ALL PASSED" : "FAILED") + "\n" + checks.map((c) => (c.ok ? "PASS " : "FAIL ") + c.name + (c.ok ? "" : "  -> " + JSON.stringify(c.detail))).join("\n");
+})().catch((e) => { window.__RESULT__ = { ok: false, error: String(e) }; out.textContent = "ERROR " + e; });
+</script></body></html>

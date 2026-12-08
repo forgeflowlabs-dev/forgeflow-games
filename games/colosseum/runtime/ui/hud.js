@@ -176,6 +176,11 @@ html.ffg-touch #hd-clock i{text-align:center}
 .hd-lock > .cl-ico{width:100%;height:100%}
 .hd-side{width:calc(var(--u)*2.3);height:calc(var(--u)*2.3);filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 3px rgba(0,0,0,.9))}
 .hd-side > .cl-ico{width:100%;height:100%}
+.hd-blade{display:flex;flex-direction:column;align-items:center;gap:calc(var(--u)*.3);color:#ffe7a6;font:600 calc(var(--u)*1.15)/1 Cinzel,serif;letter-spacing:.12em;white-space:nowrap;filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 4px rgba(0,0,0,.95));animation:hd-blade-bob 1s ease-in-out infinite alternate}
+.hd-blade > .cl-ico{width:calc(var(--u)*2.6);height:calc(var(--u)*2.6);transform:rotate(180deg)}
+.hd-blade.is-edge > span{display:none}
+.hd-blade.is-edge > .cl-ico{width:calc(var(--u)*3.6);height:calc(var(--u)*3.6);color:#fff3c4;filter:drop-shadow(0 0 6px rgba(255,214,120,.9))}
+@keyframes hd-blade-bob{from{margin-top:0}to{margin-top:calc(var(--u)*-.6)}}
 .hd-side.ally{color:#f2cd6e}
 .hd-side.foe{color:#ff6a50;width:calc(var(--u)*1.9);height:calc(var(--u)*1.9)}
 
@@ -191,6 +196,9 @@ html.ffg-touch #hd-clock i{text-align:center}
 #combat-hud.is-intro .hd-lb{transform:scaleY(1)}
 #combat-hud.is-intro #hd-intro{opacity:1;transform:none}
 #combat-hud.is-intro #hd-foe,#combat-hud.is-intro #hd-me,#combat-hud.is-intro #hd-prompt{opacity:0!important}
+/* (finish lane, 2026-12-07) while the card fades (0.45 s) nothing is drawn over it: the plates, the controls
+   line and any hint wait (critic: the half-faded card sat under the HUD and the controls line) */
+#combat-hud.post-intro #hd-foe,#combat-hud.post-intro #hd-me,#combat-hud.post-intro #hd-prompt,#combat-hud.post-intro .hd-hint,#combat-hud.is-intro .hd-hint{opacity:0!important}
 .hd-band{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:calc(var(--u)*1.6);padding:calc(var(--u)*2.2) calc(var(--u)*3) calc(var(--u)*2.4);
   background:var(--cl-cloth) 0 50%/auto 100% repeat-x;box-shadow:0 calc(var(--u)*.5) calc(var(--u)*2) rgba(0,0,0,.7);min-height:calc(var(--u)*11)}
 .hd-band::before,.hd-band::after{content:"";position:absolute;left:0;right:0;height:3px;background:linear-gradient(90deg,#6a4214,#f2d48c 50%,#6a4214)}
@@ -225,10 +233,29 @@ html.ffg-touch #hd-prompt{bottom:calc(var(--u)*1.0);max-width:calc(100vw - 296px
 html.ffg-touch .hd-icons{min-height:0}
 html.ffg-touch #hd-guardwrap{display:none}
 html.ffg-touch .hd-hint{bottom:calc(var(--u)*5);max-width:52vw}
+/* (finish-3) on touch the hint and the prompt are centred in the sand LEFT of the button cluster (its
+   leftmost, TARGET, starts 280 px from the right edge): centred on the screen they ran under TARGET */
+html.ffg-touch #hd-prompt,html.ffg-touch .hd-hint{left:calc((100vw - 290px) / 2);max-width:calc(100vw - 310px);min-width:0}
 html.ffg-touch #hd-wave{top:auto;bottom:calc(var(--u)*4.5);right:50%;transform:translateX(50%)}
 html.ffg-touch #hd-intro{bottom:auto;top:20%}
+/* (finish-3) the over-head markers and the lock reticle pass UNDER the opponent's plate and its
+   "1 beside you · 2 against you" line, never across the words (critic 2, Gregatim at 844x390) */
+#hd-foe{z-index:2}
 @media (max-height:560px){
-  #hd-banner{top:36%}
+  /* (finish-3) on a short screen the foe plate reaches ~36% down the right side: BEGIN / VICTORIA at 22%
+     was written across his name and bars (critic 2, phone). Below the plates, above the man. */
+  #hd-banner{top:50%}
+  /* (finish-3) touch + short: the side pips repeat the "1 beside you · 2 against you" line and pushed it
+     down into the ROLL button (critic 2 / finish-3 phone sheet); the words stay, the pips go */
+  html.ffg-touch #hd-pips{display:none!important}
+  html.ffg-touch #hd-foesleft{font-size:calc(var(--u)*.95);margin-top:2px}
+  /* (finish lane, 2026-12-07) a short screen WITHOUT touch (a small window, a phone-sized laptop view):
+     the player's plate moves up to the top left, as on touch - at the bottom left it covered his own man
+     for the whole bout (critic, 844x390), the fight rig puts him low in the frame */
+  html:not(.ffg-touch) #hd-me{top:calc(var(--u)*.5);bottom:auto;left:calc(var(--u)*.4);margin-left:calc(var(--u)*1.9);padding:2px calc(var(--u)*.6) 2px calc(var(--u)*3.4);border-width:calc(var(--u)*.8);border-image-width:calc(var(--u)*.8)}
+  html:not(.ffg-touch) #hd-me .cl-medal{left:calc(var(--u)*-2.6);width:calc(var(--u)*5.4);height:calc(var(--u)*5.4)}
+  html:not(.ffg-touch) .hd-mecol{width:calc(var(--u)*20)}
+  html:not(.ffg-touch) #hd-foe{left:auto;right:calc(var(--u)*.8);transform:none;width:calc(var(--u)*34)}
   .hd-band{padding:calc(var(--u)*1.7) calc(var(--u)*1.6) calc(var(--u)*1.8);min-height:0;gap:calc(var(--u)*.8)}
   .hd-mid .cl-ico{font-size:calc(var(--u)*2.4)}
   .hd-mid small{font-size:calc(var(--u)*.9);letter-spacing:.2em}
@@ -403,7 +430,7 @@ export class HUD {
   // counting while hidden — so a quick "Fight It Again" walked into the next
   // bout under the last one's verdict. Cleared on both edges.
   show() { this.clearBanner(); this.visible = true; this.el.style.display = "block"; this._c = {}; this._lastHp = null; this._lastFoeHp = null; }
-  hide() { this.clearBanner(); this.clearIntro(); this.clearPrompt(); this.visible = false; this.el.style.display = "none"; this.n["hd-low"].classList.remove("is-on"); }
+  hide() { this.clearBanner(); this.clearIntro(); this._postIntroT = 0; this._pendingHint = null; this.el.classList.remove("post-intro"); this.clearPrompt(); this.visible = false; this.el.style.display = "none"; this.n["hd-low"].classList.remove("is-on"); }
 
   clearBanner() {
     this._bannerT = 0;
@@ -438,6 +465,19 @@ export class HUD {
     }
     p.style.opacity = text ? "1" : "0";
     this._promptT = seconds > 0 ? seconds : Infinity;
+    this._placeHint();
+  }
+
+  /** (finish lane, 2026-12-07) The hint line sits just above the instruction line whenever both are up:
+   *  at a fixed height it was drawn over the two-line controls line (g3: "GET INSIDE THE SPEAR" over it). */
+  _placeHint() {
+    const h = this._hintEl, p = this.n["hd-prompt"];
+    if (!h) return;
+    h.style.bottom = "";
+    if (!this._promptText || !p || typeof innerHeight !== "number") return;
+    const pr = p.getBoundingClientRect(), hr = h.getBoundingClientRect(), host = this.el.getBoundingClientRect();
+    if (!(pr.height > 2) || !(hr.height > 2)) return;
+    if (hr.bottom > pr.top - 4 && hr.top < pr.bottom) h.style.bottom = `${Math.round(host.bottom - pr.top + 6)}px`;
   }
   clearPrompt() { this.prompt(""); }
 
@@ -446,6 +486,10 @@ export class HUD {
    * from prompt(), which the tutorial rewrites every tick and would erase it.
    */
   hint(text, seconds = 6) {
+    // (finish lane, 2026-12-07) never over the intro card: a hint fired while it is up (the bout's own
+    // opening advice fires at t=0) is held and shown once the card is gone (critic: "GET INSIDE THE SPEAR"
+    // was drawn over the card's title and emblem)
+    if (text && (this._introT > 0 || this._postIntroT > 0)) { this._pendingHint = { text, seconds }; return; }
     if (!this._hintEl) {
       this._hintEl = document.createElement("div");
       this._hintEl.className = "hd-hint";
@@ -453,6 +497,7 @@ export class HUD {
     }
     this._hintEl.innerHTML = text ? keycaps(text) : "";
     this._hintEl.style.opacity = text ? "1" : "0";
+    this._placeHint();
     clearTimeout(this._hintTimer);
     if (text) this._hintTimer = setTimeout(() => { this._hintEl.style.opacity = "0"; }, seconds * 1000);
   }
@@ -504,7 +549,12 @@ export class HUD {
     this.el.classList.add("is-intro");
     this._introT = seconds;
   }
-  clearIntro() { this._introT = 0; this.el.classList.remove("is-intro"); }
+  clearIntro() {
+    const was = this._introT > 0 || this.el.classList.contains("is-intro");
+    this._introT = 0; this.el.classList.remove("is-intro");
+    // (finish lane) hold the rest of the HUD back while the card fades out, then show any held hint
+    if (was) { this._postIntroT = 0.5; this.el.classList.add("post-intro"); }
+  }
 
   /**
    * The intro card from a ladder entry and the match's spawned list (boot.js
@@ -526,7 +576,7 @@ export class HUD {
     if (champ) right.forEach((r) => { r.sub = champ.title || r.sub; });
     this.intro({
       title: champ ? champ.name : def.name,
-      line: `${TYPE[def.type] || def.type || ""}${allies ? ` · ${allies + 1} at your side` : ""} · ${def.purse || 0} aurei`.toUpperCase(),
+      line: `${TYPE[def.type] || def.type || ""}${allies ? ` · ${allies} beside you` : ""} · ${def.purse || 0} aurei`.toUpperCase(),
       trait: trait || def.desc || "",
       mercy: mercyLine || "",
       left: { name: pl.name || "You", sub: playerSub, arm: pl.armaturaId || "murmillo", bare: !(pl.armour || []).includes("galea"), player: true },
@@ -641,6 +691,14 @@ export class HUD {
       this._bannerT -= dt;
       if (this._bannerT <= 0) this.n["hd-banner"].style.opacity = "0";
     }
+    if (this._postIntroT > 0) {
+      this._postIntroT -= dt;
+      if (this._postIntroT <= 0) {
+        this._postIntroT = 0; this.el.classList.remove("post-intro");
+        const h = this._pendingHint; this._pendingHint = null;
+        if (h) this.hint(h.text, h.seconds);
+      }
+    }
     if (this._introT > 0) {
       this._introT -= dt;
       if (this._introT <= 0) this.clearIntro();
@@ -667,6 +725,12 @@ export class HUD {
         const bare = !(pf.armour || []).includes("galea");
         this._set("mybust", bare ? "player" : "player_galea", () => {
           this.n["hd-mymedal"].style.setProperty("--bust", `url('${playerBustUrl(!bare)}')`);
+        });
+      } else if (s.joust) {
+        // (finish-3) the joust has no combat roster, so the medal was never set: an empty circle on a
+        // fresh page (critic 2, phone). The player rides as an eques - his medal is the eques's.
+        this._set("mybust", "eques", () => {
+          this.n["hd-mymedal"].style.setProperty("--bust", `url('${bustUrl("eques")}')`);
         });
       }
       const hpF = Math.max(0, me.hp / me.maxHp);
@@ -846,6 +910,31 @@ export class HUD {
         ov.lock.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`;
       } else if (ov.lockOn !== false) { ov.lock.style.display = "none"; ov.lockOn = false; }
     } else if (ov.lockOn !== false) { ov.lock.style.display = "none"; ov.lockOn = false; }
+
+    // --- (finish-3) the player's own blade on the sand while he is disarmed ------------------------
+    // On screen: a bobbing sword over it, "YOUR BLADE"; off screen: the sword held at the nearest edge,
+    // pointing the way. Without it a disarmed man who did not walk onto his blade fought on with nothing.
+    const bl = s.player && s.player.alive ? s.player.blade : null;
+    if (bl && camera) {
+      if (!ov.blade) {
+        ov.blade = document.createElement("div"); ov.blade.className = "hd-blade";
+        ov.blade.innerHTML = `${icon("sword")}<span>YOUR BLADE</span>`; ov.layer.appendChild(ov.blade);
+      }
+      let p = this._proj(camera, bl.x, 0.55, bl.z), edge = false, rot = 180;
+      if (!p.on) {
+        // behind the camera the projection mirrors: flip it, then clamp to an inset frame
+        let dx = p.x - this._w / 2, dy = p.y - this._h / 2;
+        if (p.z > 1) { dx = -dx; dy = -dy; }
+        const m = Math.min(this._w, this._h) * 0.09, hw = this._w / 2 - m, hh = this._h / 2 - m;
+        const k = Math.min(hw / Math.max(1e-3, Math.abs(dx)), hh / Math.max(1e-3, Math.abs(dy)));
+        p = { x: this._w / 2 + dx * k, y: this._h / 2 + dy * k, on: true };
+        edge = true; rot = Math.atan2(dy, dx) * 180 / Math.PI + 90;   // the icon's tip is up (-90 deg)
+      }
+      ov.blade.style.display = "flex";
+      ov.blade.classList.toggle("is-edge", edge);
+      ov.blade.firstChild.style.transform = `rotate(${rot.toFixed(0)}deg)`;
+      ov.blade.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`;
+    } else if (ov.blade && ov.blade.style.display !== "none") ov.blade.style.display = "none";
 
     // --- side markers over every other man (group fights) ----------------
     let si = 0;

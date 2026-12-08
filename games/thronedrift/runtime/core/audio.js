@@ -13,6 +13,14 @@ function ensure() {
   return ctx;
 }
 
+function outNode(c) {
+  if (!_spat) return master;
+  const p = c.createStereoPanner ? c.createStereoPanner() : null, g = c.createGain();
+  g.gain.value = _spat.gain;
+  if (p) { p.pan.value = _spat.pan; g.connect(p); p.connect(master); } else g.connect(master);
+  return g;
+}
+
 function tone({ freq = 440, type = "sine", dur = 0.15, vol = 0.3, slide = 0, delay = 0, attack = 0.005 }) {
   const c = ensure(); const t0 = c.currentTime + delay;
   const o = c.createOscillator(), g = c.createGain();
@@ -21,7 +29,7 @@ function tone({ freq = 440, type = "sine", dur = 0.15, vol = 0.3, slide = 0, del
   g.gain.setValueAtTime(0, t0);
   g.gain.linearRampToValueAtTime(vol, t0 + attack);
   g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  o.connect(g); g.connect(master);
+  o.connect(g); g.connect(outNode(c));
   o.start(t0); o.stop(t0 + dur + 0.05);
 }
 
@@ -36,7 +44,7 @@ function noise({ dur = 0.2, vol = 0.25, freq = 1000, q = 1, slide = 0, delay = 0
   if (slide) f.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), t0 + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
-  src.connect(f); f.connect(g); g.connect(master);
+  src.connect(f); f.connect(g); g.connect(outNode(c));
   src.start(t0); src.stop(t0 + dur + 0.05);
 }
 
@@ -66,6 +74,12 @@ const cues = {
   combo:     () => { tone({ freq: 880, type: "triangle", dur: 0.09, vol: 0.2 }); tone({ freq: 1174, type: "triangle", dur: 0.14, vol: 0.2, delay: 0.07 }); },
   wave_clear: () => [523, 659, 784, 1046].forEach((f, i) => tone({ freq: f, type: "triangle", dur: 0.28, vol: 0.24, delay: i * 0.11 })),
   victory:   () => [523, 659, 784, 1046, 784, 1046, 1318].forEach((f, i) => tone({ freq: f, type: "triangle", dur: 0.34, vol: 0.26, delay: i * 0.15 })),
+  relic:     () => { [660, 880, 1320].forEach((f, i) => tone({ freq: f, type: "triangle", dur: 0.3, vol: 0.2, delay: i * 0.07 })); noise({ dur: 0.3, vol: 0.08, freq: 5000, q: 3, slide: -2500, delay: 0.1 }); },
+  elite:     () => { tone({ freq: 110, type: "sawtooth", dur: 0.5, vol: 0.28, slide: 40 }); tone({ freq: 164, type: "square", dur: 0.4, vol: 0.14, slide: 30, delay: 0.05 }); },
+  boss_roar: () => { tone({ freq: 70, type: "sawtooth", dur: 1.1, vol: 0.4, slide: -25 }); tone({ freq: 140, type: "square", dur: 0.9, vol: 0.18, slide: -60, delay: 0.05 }); noise({ dur: 0.9, vol: 0.3, freq: 260, q: 0.5, slide: -140 }); },
+  wave_start: () => { tone({ freq: 196, type: "triangle", dur: 0.35, vol: 0.22 }); tone({ freq: 294, type: "triangle", dur: 0.5, vol: 0.2, delay: 0.16 }); },
+  found:     () => [523, 784, 1046].forEach((f, i) => tone({ freq: f, type: "triangle", dur: 0.18, vol: 0.22, delay: i * 0.09 })),
+  level_up:  () => [440, 554, 659, 880].forEach((f, i) => tone({ freq: f, type: "triangle", dur: 0.22, vol: 0.22, delay: i * 0.08 })),
   game_over: () => [392, 349, 311, 261].forEach((f, i) => tone({ freq: f, type: "sawtooth", dur: 0.4, vol: 0.2, delay: i * 0.22 })),
 };
 
@@ -99,12 +113,29 @@ function playSample(name) {
   } catch (e) {}
 }
 
+// spatial: set by the game each frame. listener = camera focus on the ground plane, right = camera right vector (x,z)
+export const Spatial = { lx: 0, lz: 0, rx: 1, rz: 0, on: true };
+let _spat = null;   // {pan, gain} applied to the NEXT synthesized cue only
+const _origConnect = null;
+function spatialFor(x, z) {
+  const dx = x - Spatial.lx, dz = z - Spatial.lz;
+  const dist = Math.hypot(dx, dz);
+  const side = (dx * Spatial.rx + dz * Spatial.rz) / Math.max(1, dist);
+  return { pan: Math.max(-0.85, Math.min(0.85, side * Math.min(1, dist / 9))), gain: Math.max(0.28, 1 / (1 + dist * 0.045)) };
+}
+
+/** shared WebAudio graph for the adaptive music layers (same ctx + master => mute / volume apply) */
+export function audioGraph() { try { return { ctx: ensure(), out: master, vol: () => desiredVol }; } catch (e) { return null; } }
+
 export const SFX = {
-  play(name) {
+  /** play(name) or play(name, worldX, worldZ) for positional cues (pan + distance falloff) */
+  play(name, x, z) {
     try {
+      _spat = (x !== undefined && z !== undefined && Spatial.on) ? spatialFor(x, z) : null;
       if (SAMPLES[name]) { playSample(name); return; }
       (cues[name] || (() => {}))();
     } catch (e) { /* audio blocked pre-gesture; ignore */ }
+    finally { _spat = null; }
   },
   unlock() { try { ensure(); } catch (e) {} },
   setVolume(v) { desiredVol = Math.max(0, Math.min(1, v)); if (master) master.gain.value = desiredVol; },

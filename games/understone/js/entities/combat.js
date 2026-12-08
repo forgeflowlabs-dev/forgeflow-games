@@ -2,10 +2,11 @@
 // floating damage numbers, blood moon event.
 // Damage taken by player: floor(atk±15% − defense/2), min 1 (research 05 §2).
 
-import { TILE } from '../config.js';
+import { TILE, PHYS } from '../config.js';
 import { mouse } from '../core/input.js';
 import { isDay, segFrac } from '../render/background.js';
 import { moveEntity } from './physics.js';
+import { BUFFS, addBuff, tickBuffs } from '../items/buffs.js';
 
 // true if a solid tile sits on the segment a→b (so a melee strike can't reach through a wall).
 // One-tile grace at each end so hits that graze a wall corner still land.
@@ -30,6 +31,10 @@ export class Combat {
     this.lastNightCheck = -1;
     game.floatText = (x, y, txt, color, big) => this.texts.push({ x, y, txt: String(txt), color, big: !!big, life: 45, vy: -1.2 });
   }
+
+  // base 4% crit (research 05 §2.1) + the held item's innate/reforge/accessory bonus. Every weapon class
+  // goes through here so Amulet of Might / Keen etc. work for spears, flails, bows and magic, not just swords.
+  critChance(held) { return 0.04 + (held?.critBonus ?? 0) + (this.innateCrit ?? 0); }
 
   // ---- explosives: fused, bouncing, terrain-destroying (Terraria bombs) ------------
   throwBomb(x, y, vx, vy, held) {
@@ -162,9 +167,121 @@ export class Combat {
     if (crit) { g.fx?.hitStop(element === 'lightning' ? 4 : 3); g.fx?.addTrauma(0.12); }
   }
 
+  // Split a worm piece in two: back half of its segments becomes a new head. The HP pool is conserved (A + B = old hp).
+  splitWorm(g, e) {
+    const half = Math.floor(e.segs.length / 2);
+    const tail = e.segs.splice(half);
+    const head = tail.shift();
+    const Cls = e.constructor;
+    const b = new Cls('eaterHead', head.x + e.w / 2, head.y + e.h);
+    b.boss = true; b.segs = tail;
+    const hpA = Math.ceil(e.hp / 2), hpB = Math.floor(e.hp / 2);
+    e.hp = hpA; e.def = { ...e.def, hp: hpA };
+    b.hp = hpB; b.def = { ...b.def, hp: hpB };
+    b.x = head.x; b.y = head.y;
+    b.vx = -e.vx + (Math.random() - 0.5) * 2; b.vy = -e.vy - 1;
+    g.enemies.push(b);
+    g.fx?.addTrauma(0.2);
+    g.audio?.play('hit', { volume: 0.8, rate: 0.6 });
+  }
+
+  // ---- minions (summoner class): hop toward the nearest enemy in range, else follow the player ------------------------
+  tickMinions(g, p) {
+    const list = this.minions;
+    if (!list?.length) return;
+    const held = p.heldItem;
+    for (let i = list.length - 1; i >= 0; i--) {
+      const m = list[i];
+      if (p.dead) { list.splice(i, 1); continue; }
+      m.px = m.x; m.py = m.y;
+      // nearest enemy within 22 tiles that isn't a ghost-wall-phaser we can't reach (keep it simple: any enemy)
+      let tgt = null, bd = 22 * TILE;
+      for (const e of g.enemies) {
+        const d = Math.hypot(e.cx - (m.x + m.w / 2), e.cy - (m.y + m.h / 2));
+        if (d < bd) { bd = d; tgt = e; }
+      }
+      const away = Math.hypot(p.x - (m.x + m.w / 2), p.py - m.y);
+      if (away > 40 * TILE) { m.x = p.x - m.w / 2; m.y = p.py - 20; m.vx = 0; m.vy = 0; }       // lost: snap to the player
+      const goalX = tgt ? tgt.cx : p.x + (((m.id * 37) % 5) - 2) * 10;
+      m.vy = Math.min(m.vy + PHYS.gravity, PHYS.maxFall);
+      if (m.grounded) {
+        m.vx *= 0.8;
+        if (--m.hop <= 0 && (tgt || Math.abs(goalX - (m.x + m.w / 2)) > 60)) {
+          m.hop = tgt ? 30 : 50;
+          m.vy = tgt && tgt.cy < m.y - 40 ? -8 : -6;
+          m.vx = Math.sign(goalX - (m.x + m.w / 2)) * 2.4;
+        }
+      }
+      const b = { x: m.x, y: m.y, vx: m.vx, vy: m.vy, w: m.w, h: m.h };
+      const fl = moveEntity(g.world, b, {});
+      m.x = b.x; m.y = b.y; m.vx = b.vx; m.vy = b.vy; m.grounded = fl.down && m.vy === 0;
+      // contact: bonk (shares the enemy's 10-tick per-source i-frames), bounce off
+      for (const e of g.enemies) {
+        for (const hb of e.hitboxes()) {
+          if (m.x < hb.x + hb.w && m.x + m.w > hb.x && m.y < hb.y + hb.h && m.y + m.h > hb.y) {
+            const cb = g.inventory.classBonus();
+            const crit = Math.random() < this.critChance(null);
+            const r = e.strike(Math.round(m.dmg * (cb.summonDmg ?? 1)), m.kb, m.x, `minion${m.id}`, crit, null);
+            this.hitFeedback(g, e, r, crit, null);
+            if (r !== 0) { m.vy = -4; m.vx = -Math.sign(e.cx - m.x) * 2; }
+            break;
+          }
+        }
+      }
+      // un-summon if the staff leaves the hotbar entirely (Terraria: minions persist; we keep them while ANY staff exists)
+      if (!held && !g.inventory.slots.some((s) => s && g.ITEMS[s.id]?.weapon === 'summon')) list.splice(i, 1);
+    }
+  }
+
+  // ---- potion buffs: persisted in game.progress.buffs, folded into Inventory.accessoryEffects() ---------
+  tickBuffs(g, p, atk) {
+    g.progress = g.progress ?? {};
+    const buffs = g.progress.buffs = g.progress.buffs ?? {};
+    g.inventory.buffs = buffs;                        // re-link every tick: a save load replaces game.progress
+    if (this.itemCd > 0) this.itemCd--;
+    const held = p.heldItem, def = g.inventory.heldDef();
+    if (def?.use === 'buff' && held && atk && !p.dead && !(this.itemCd > 0)) {
+      if (addBuff(buffs, def.buff)) {
+        this.itemCd = held.useTime ?? 17;
+        g.floatText?.(p.x, p.py - 12, BUFFS[def.buff].name, BUFFS[def.buff].color);
+        g.audio?.play('powerup', { volume: 0.6 });
+        g.fx?.sparks(p.x, p.py + 10, BUFFS[def.buff].color, 8);
+        held.consume?.();
+      }
+    }
+    for (const id of tickBuffs(buffs)) g.announce?.(`${BUFFS[id]?.name ?? id} has worn off.`);
+  }
+
+  // ---- world events driven from here (natural Eye of Cthulhu) ---------------------------------------------
+  tickEvents(g, p) {
+    if (!this._fullHooked && g.drops?.onFull) {      // "Inventory full" notice (throttled inside Drops)
+      this._fullHooked = true;
+      g.drops.onFull.push((id) => g.floatText?.(g.player.x, g.player.py - 22, `Inventory full (${g.ITEMS[id]?.name ?? id})`, '#e8a86d'));
+    }
+    if (this.eocAt != null && g.tick >= this.eocAt) {
+      this.eocAt = null;
+      if (!isDay(g.tick) && !p.dead && g.summonBoss) g.summonBoss('eyeOfCthulhu');   // factory refuses if a boss is up
+    }
+  }
+
+  // research 04 §10 gate 5: natural EoC = 1/3 per night if >=200 max HP, >10 defense, >=4 town NPCs, not yet beaten.
+  rollNaturalEye(g, p) {
+    const ok = p.hpMax >= 200 && g.inventory.defense() > 10 && (g.npcs?.npcs?.length ?? 0) >= 4
+      && !g.progress?.defeated?.eyeOfCthulhu && !g.enemies.some((e) => e.boss);
+    if (!ok || Math.random() >= 1 / 3) return;
+    this.eocAt = g.tick + 600 + Math.floor(Math.random() * 3600);        // somewhere in the first part of the night
+    g.announce?.('You feel an evil presence watching you...');
+  }
+
   tick() {
     const g = this.game, p = g.player;
+    // the attack button only counts when the inventory/crafting panel is closed (otherwise a sword swung while you
+    // clicked around your own pack). Same rule player.updateTool applies to mining/placing.
+    const atk = mouse.left && !g.hud?.open;
+    this.innateCrit = g.inventory.heldDef()?.critInnate ?? 0;   // Sunfury/Flintlock/Musket etc. (research 08)
     this.tickBombs(g);
+    this.tickBuffs(g, p, atk);
+    this.tickEvents(g, p);
 
     // ---- blood moon roll at nightfall (1/9 if player > 120 max HP) --------------
     const night = !isDay(g.tick);
@@ -173,12 +290,13 @@ export class Combat {
       this.lastNightCheck = nightIndex;
       g.bloodMoon = p.hpMax > 120 && Math.random() < 1 / 9;
       if (g.bloodMoon) g.announce?.('The Blood Moon is rising…');
+      else this.rollNaturalEye(g, p);
     }
     if (!night) g.bloodMoon = false;
 
     // ---- melee swing --------------------------------------------------------------
     const held = p.heldItem;
-    if (held?.weapon === 'sword' && mouse.left && !p.dead) {
+    if (held?.weapon === 'sword' && atk && !p.dead) {
       if (p.swingTimer <= 0) {
         p.swingTimer = held.useTime;
         p.swinging = held.useTime;
@@ -209,7 +327,7 @@ export class Combat {
         if (wallBetween(g.world, p.x, p.py + p.h * 0.4, e.cx, e.cy)) continue;  // no hitting through walls
         for (const hb of e.hitboxes()) {
           if (box.x < hb.x + hb.w && box.x + box.w > hb.x && box.y < hb.y + hb.h && box.y + box.h > hb.y) {
-            const crit = Math.random() < 0.04 + (held.critBonus ?? 0);
+            const crit = Math.random() < this.critChance(held);
             const result = e.strike(held.damage, held.knockback ?? 4, p.x, `swing${this.lastSwingId}`, crit, held.element);
             this.hitFeedback(g, e, result, crit, held.element, held.proc);
             if (result !== 0) this.swingHit.add(e.id);
@@ -220,7 +338,7 @@ export class Combat {
     }
 
     // ---- spear: extend-and-retract thrust, hits through its arc (research 08) ----------
-    if (held?.weapon === 'spear' && mouse.left && !p.dead && p.swingTimer <= 0) {
+    if (held?.weapon === 'spear' && atk && !p.dead && p.swingTimer <= 0) {
       p.swingTimer = held.useTime;
       p.swinging = held.useTime;
       const [wx, wy] = g.camera.screenToWorld(
@@ -243,7 +361,7 @@ export class Combat {
           if (wallBetween(g.world, p.x, p.py + p.h * 0.4, e.cx, e.cy)) continue;  // no thrusting through walls
           for (const hb of e.hitboxes()) {
             if (tipX > hb.x - 6 && tipX < hb.x + hb.w + 6 && tipY > hb.y - 6 && tipY < hb.y + hb.h + 6) {
-              const crit = Math.random() < 0.04;
+              const crit = Math.random() < this.critChance(s.held);
               const r = e.strike(s.held.damage, s.held.knockback ?? 6, p.x, `spear${s.id}`, crit, s.held.element);
               this.hitFeedback(g, e, r, crit, s.held.element, s.held.proc);
               break;
@@ -254,7 +372,7 @@ export class Combat {
     }
 
     // ---- flail: thrown ball on a chain, out then back, infinite pierce -------------------
-    if (held?.weapon === 'flail' && mouse.left && !p.dead && !this.flail && p.swingTimer <= 0) {
+    if (held?.weapon === 'flail' && atk && !p.dead && !this.flail && p.swingTimer <= 0) {
       p.swingTimer = held.useTime;
       const [wx, wy] = g.camera.screenToWorld(
         mouse.x * (g.canvas.width / g.canvas.clientWidth),
@@ -281,7 +399,7 @@ export class Combat {
         for (const e of g.enemies) {
           for (const hb of e.hitboxes()) {
             if (f.x > hb.x - 8 && f.x < hb.x + hb.w + 8 && f.y > hb.y - 8 && f.y < hb.y + hb.h + 8) {
-              const crit = Math.random() < 0.04;
+              const crit = Math.random() < this.critChance(f.held);
               const r = e.strike(f.held.damage, f.held.knockback ?? 7, f.x, `flail${f.id}-${Math.floor(g.tick / 10)}`, crit, f.held.element);
               this.hitFeedback(g, e, r, crit, f.held.element, f.held.proc);
               break;
@@ -293,7 +411,7 @@ export class Combat {
     }
 
     // ---- magic weapons: mana-gated bolts (gem staves, Vilethorn, Water Bolt…) -----------
-    if (held?.weapon === 'magic' && mouse.left && !p.dead && p.swingTimer <= 0) {
+    if (held?.weapon === 'magic' && atk && !p.dead && p.swingTimer <= 0) {
       if (p.mana < (held.mana ?? 5)) {
         if (g.tick % 30 === 0) g.floatText(p.x, p.py - 12, 'no mana', '#6a8ac8');
       } else {
@@ -327,7 +445,7 @@ export class Combat {
           for (const e of g.enemies) {
             for (const hb of e.hitboxes()) {
               if (tx2 > hb.x - 6 && tx2 < hb.x + hb.w + 6 && ty2 > hb.y - 6 && ty2 < hb.y + hb.h + 6) {
-                const crit = Math.random() < 0.04;
+                const crit = Math.random() < this.critChance(th.held);
                 const r = e.strike(th.held.damage, 2, p.x, `thorn${th.id}`, crit, th.held.element);
                 this.hitFeedback(g, e, r, crit, th.held.element);
                 break;
@@ -340,7 +458,7 @@ export class Combat {
     }
 
     // ---- boomerang: out, spin, return, catch ---------------------------------------------
-    if (held?.weapon === 'boomerang' && mouse.left && !p.dead && !this.boomerang && p.swingTimer <= 0) {
+    if (held?.weapon === 'boomerang' && atk && !p.dead && !this.boomerang && p.swingTimer <= 0) {
       p.swingTimer = held.useTime;
       const [wx, wy] = g.camera.screenToWorld(
         mouse.x * (g.canvas.width / g.canvas.clientWidth),
@@ -368,7 +486,7 @@ export class Combat {
         for (const e of g.enemies) {
           for (const hb of e.hitboxes()) {
             if (bm.x > hb.x - 8 && bm.x < hb.x + hb.w + 8 && bm.y > hb.y - 8 && bm.y < hb.y + hb.h + 8) {
-              const crit = Math.random() < 0.04;
+              const crit = Math.random() < this.critChance(bm.held);
               const r = e.strike(bm.held.damage, bm.held.knockback ?? 8, bm.x, `bmr${bm.id}-${Math.floor(g.tick / 10)}`, crit, bm.held.element);
               this.hitFeedback(g, e, r, crit, bm.held.element);
               if (bm.out) bm.out = false;      // bounce back on hit
@@ -380,7 +498,7 @@ export class Combat {
     }
 
     // ---- shortsword: quick stab (short spear mechanic, research 08 useStyle 13) -----------
-    if (held?.weapon === 'shortsword' && mouse.left && !p.dead && p.swingTimer <= 0) {
+    if (held?.weapon === 'shortsword' && atk && !p.dead && p.swingTimer <= 0) {
       p.swingTimer = held.useTime;
       p.swinging = held.useTime;
       const [wx, wy] = g.camera.screenToWorld(
@@ -392,8 +510,28 @@ export class Combat {
       g.audio?.play('swing', { volume: 0.45, rate: 1.3 });
     }
 
+    // ---- summoner: Slime Staff conjures a hopping slime minion (1 slot) that chases and bonks enemies ----------
+    this.minions = this.minions ?? [];
+    if (held?.weapon === 'summon' && atk && !p.dead && p.swingTimer <= 0) {
+      const slots = 1;
+      if (p.mana < (held.mana ?? 10)) {
+        if (g.tick % 30 === 0) g.floatText(p.x, p.py - 12, 'no mana', '#6a8ac8');
+      } else if (this.minions.length >= slots) {
+        if (g.tick % 30 === 0) g.floatText(p.x, p.py - 12, 'minion limit', '#a8a8b8');
+      } else {
+        p.mana -= held.mana ?? 10; p.manaRegenDelay = 45;
+        p.swingTimer = held.useTime; p.swinging = held.useTime;
+        this.minions.push({ id: ++this.lastSwingId, x: p.x - 6, y: p.py - 10, w: 16, h: 12, vx: 0, vy: 0, px: p.x - 6, py: p.py - 10,
+          dmg: held.damage, kb: held.knockback ?? 3, hop: 0, grounded: false });
+        g.fx?.sparks(p.x, p.py - 6, '#7ddc9a', 10);
+        g.audio?.play('powerup', { volume: 0.5, rate: 1.4 });
+        g.floatText(p.x, p.py - 14, 'Slime minion', '#7ddc9a');
+      }
+    }
+    this.tickMinions(g, p);
+
     // ---- bow firing ------------------------------------------------------------------
-    if (held?.weapon === 'bow' && mouse.left && !p.dead && p.swingTimer <= 0) {
+    if (held?.weapon === 'bow' && atk && !p.dead && p.swingTimer <= 0) {
       const ammo = g.inventory.firstAmmo('arrow');
       if (ammo) {
         p.swingTimer = held.useTime;
@@ -404,9 +542,31 @@ export class Combat {
         const ammoDef = g.ITEMS[ammo.id];
         g.projectiles.spawnArrow(p.x, p.py + 12, wx, wy, 9,
           held.damage + (ammoDef.damage ?? 0), held.knockback ?? 2,
-          held.element ?? (ammoDef.fire ? 'fire' : null), held.proc);
+          held.element ?? (ammoDef.fire ? 'fire' : null), held.proc,
+          { crit: this.critChance(held), pierce: ammoDef.pierce ?? 1, falloff: ammoDef.falloff ?? 1,
+            kind: ammoDef.pierce > 1 ? 'unholyArrow' : undefined });
         g.inventory.consumeAmmo(ammo);
       }
+    }
+
+    // ---- guns: flat, fast bullets; total damage = gun + bullet (research 08 §1.8), innate crit from the item ------
+    if (held?.weapon === 'gun' && atk && !p.dead && p.swingTimer <= 0) {
+      const ammo = g.inventory.firstAmmo('bullet');
+      if (ammo) {
+        const cb = g.inventory.classBonus();
+        const [wx, wy] = g.camera.screenToWorld(
+          mouse.x * (g.canvas.width / g.canvas.clientWidth),
+          mouse.y * (g.canvas.height / g.canvas.clientHeight));
+        p.swingTimer = held.useTime;
+        p.swinging = held.useTime;
+        const dmg = Math.round((held.damage + (g.ITEMS[ammo.id].damage ?? 0)) * cb.rangedDmg);
+        g.projectiles.spawnArrow(p.x, p.py + 12, wx, wy, 12, dmg, held.knockback ?? 3, null, null,
+          { crit: this.critChance(held), gravity: 0.01, kind: 'bullet' });
+        g.inventory.consumeAmmo(ammo);
+        g.audio?.play('swing', { volume: 0.55, rate: 0.6 });
+        g.fx?.sparks(p.x + p.facing * 14, p.py + 12, '#ffd75a', 3);
+        g.fx?.addTrauma(0.04);
+      } else if (g.tick % 45 === 0) g.floatText(p.x, p.py - 12, 'no bullets', '#a8a8b8');
     }
 
     // ---- enemy ticks, contact damage, deaths --------------------------------------------
@@ -431,7 +591,7 @@ export class Combat {
           if (p.px < hb.x + hb.w && p.px + p.w > hb.x && p.py < hb.y + hb.h && p.py + p.h > hb.y) {
             const raw = e.contactDamage ? e.contactDamage() : e.def.dmg;
             const variance = 0.85 + Math.random() * 0.3;
-            const dmg = Math.max(1, Math.floor(raw * variance - Math.ceil(defStat / 2)));
+            const dmg = Math.max(1, Math.floor(raw * variance - defStat * 0.5));
             if (p.hurt(dmg, hb.x + hb.w / 2)) {
               g.floatText(p.x, p.py - 10, dmg, '#e86d6d');
               if (e.def.poison) p.poisonTicks = Math.max(p.poisonTicks ?? 0, 480);
@@ -440,10 +600,13 @@ export class Combat {
           }
         }
       }
+      // Eater of Worlds: splits when hurt (research 05 §7.3) - each piece keeps fighting, boss dies when ALL pieces die
+      if (e.type === 'eaterHead' && e.hp > 0 && e.segs && e.segs.length >= 8 && e.hp <= e.def.hp * 0.75) this.splitWorm(g, e);
       // death
-      if (e.hp <= 0) {
+      if (e.hp <= 0 || e.despawn) {
         g.enemies.splice(i, 1);
-        if (e.hp === -1) continue;        // silent despawn (EoC at dawn)
+        if (e.despawn) continue;          // silent despawn (EoC at dawn, WoF escape). A flag, not a magic hp value:
+                                          // a real kill that overshoots to exactly -1 used to eat its loot + coins.
         // mother slime splits into babies
         if (e.def.splitsInto) {
           const EnemyC = e.constructor;
@@ -463,9 +626,16 @@ export class Combat {
           }
         }
         if (e.boss) {
+          // the boss's minions die with it (Terraria: servants/bees vanish when the boss falls)
+          const minion = e.type === 'eyeOfCthulhu' ? 'servant' : e.type === 'queenBee' ? 'bee' : null;
+          if (minion) for (const m of g.enemies) if (m.type === minion) m.despawn = true;   // flag, never splice mid-loop
           g.progress = g.progress ?? {};
-          g.progress.bossKills = (g.progress.bossKills ?? 0) + 1;
-          g.announce?.(`${def.name} has been defeated!`);
+          const piecesLeft = e.type === 'eaterHead' && g.enemies.some((o) => o.type === 'eaterHead');
+          if (!piecesLeft) g.progress.bossKills = (g.progress.bossKills ?? 0) + 1;
+          if (!piecesLeft) {
+            (g.progress.defeated = g.progress.defeated ?? {})[e.type] = true;     // natural-spawn gates read this
+            g.announce?.(`${def.name} has been defeated!`);
+          }
           if (def.name === 'Wall of Flesh' && !g.progress.hardmode) {
             g.progress.hardmode = true;
             setTimeout(() => g.announce?.('⚔ The ancient spirits of light and dark have been released. You have conquered the underworld! ⚔'), 4000);
@@ -556,6 +726,18 @@ export class Combat {
         const ang = a * Math.PI / 3 + this.game.tick * 0.2;
         ctx.fillRect((f.x - ox) * z + Math.cos(ang) * 7 * z - z, (f.y - oy) * z + Math.sin(ang) * 7 * z - z, 2 * z, 2 * z);
       }
+    }
+    for (const m of this.minions ?? []) {
+      const ix = m.px + (m.x - m.px) * alpha, iy = m.py + (m.y - m.py) * alpha;
+      const sq = Math.max(0.75, Math.min(1.25, 1 - m.vy * 0.04));
+      const w = m.w * (2 - sq) * z, h = m.h * sq * z;
+      ctx.fillStyle = 'rgba(110,230,150,0.85)';
+      ctx.beginPath(); ctx.ellipse((ix + m.w / 2 - ox) * z, (iy + m.h - oy) * z - h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)';
+      ctx.beginPath(); ctx.ellipse((ix + m.w / 2 - ox) * z - w * 0.2, (iy + m.h - oy) * z - h * 0.7, w * 0.12, h * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#1a3a22';
+      ctx.fillRect((ix + m.w / 2 - ox) * z - w * 0.2, (iy + m.h - oy) * z - h * 0.55, 2 * z, 2 * z);
+      ctx.fillRect((ix + m.w / 2 - ox) * z + w * 0.1, (iy + m.h - oy) * z - h * 0.55, 2 * z, 2 * z);
     }
     for (const t of this.texts) {
       ctx.font = `bold ${(t.big ? 16 : 11) * z}px 'Segoe UI', sans-serif`;   // crits render larger

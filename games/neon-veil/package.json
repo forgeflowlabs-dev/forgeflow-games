@@ -1,14 +1,17 @@
 {
   "name": "neon-veil",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "Neon Veil — local rebuild of the restored TypeScript sources (no deploy). Edit src-restored/src/*.ts, then `npm run build`; output lands in dist-rebuild/ (kept separate from the live bundle in assets/).",
+  "description": "Neon Veil - TypeScript + Three.js neon sky dogfighter. `npm run package` produces a clean deploy/ folder.",
   "scripts": {
-    "dev": "vite",
+    "dev": "vite --port 8795",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
-    "preview": "vite preview"
+    "test": "node scripts/run-tests.mjs",
+    "soak": "node scripts/run-tests.mjs soak",
+    "preview": "vite preview",
+    "package": "node scripts/package.mjs"
   },
   "dependencies": {
     "three": "0.170.0"

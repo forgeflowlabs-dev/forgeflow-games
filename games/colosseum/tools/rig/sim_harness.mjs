@@ -408,6 +408,7 @@ export function kitInventory(M, bout) {
 
 /** A persona (any object with observe/decide) plays a ladder bout. opts.kit: "starter" (default) | "ladder".
  *  (ship pass, S3a) opts.difficulty "easy" | "normal" and opts.mercy 0-3 go to the Match as boot.js passes them. */
+const DODGE_BUF = 0.8;   // (finish lane) boot.js DODGE_BUF
 export function runPersonaBout(M, persona, bout, seed, opts = {}) {
   const { Match, STATE, Inventory, LADDER } = M;
   const def = LADDER.find((d) => d.id === bout);
@@ -422,6 +423,7 @@ export function runPersonaBout(M, persona, bout, seed, opts = {}) {
     hooks: {
       onEvent: (e) => {
         evQ.push(e);
+        if (opts.onEvent) opts.onEvent(e, m);   // (finish-3: read-only tap for diagnosis tools)
         if (m.state !== STATE.FIGHT) return;
         if (meter) meter.event(e);
         if (e.type === "death") ended = ended || "kill";
@@ -472,14 +474,16 @@ export function runPersonaBout(M, persona, bout, seed, opts = {}) {
       // fields: the line, a K heavy, and (duel rules) an E kick — a kick is a
       // blow like any other and is buffered the same way. `attackHeld` is the
       // live button state and is never buffered (the sim reads it each tick).
-      if (cmd.attack || cmd.kick) buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
-      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack()) { cmd.attack = !buf.attack.kick; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; cmd.kick = buf.attack.kick; }
-      else if (buf.attack && nowS - buf.attack.t >= 0.35) buf.attack = null;
+      // (finish lane, 2026-12-07: boot.js's buffer as it now is - a roll press is held DODGE_BUF s and, while it
+      // waits with the breath to pay for it, a blow pressed after it waits too; see boot.js stepSim)
+      const stepCost = stepPrice(M, p, C.time);
+      if (buf.dodge && (nowS - buf.dodge >= DODGE_BUF || p.stamina < stepCost)) buf.dodge = 0;
+      const rollWaits = !!buf.dodge && !cmd.dodge;
+      if (cmd.attack || cmd.kick) { buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick }; if (rollWaits) { cmd.attack = false; cmd.kick = false; } }
+      else if (buf.attack && nowS - buf.attack.t < 0.35 && p.canAttack() && !(rollWaits && buf.dodge < buf.attack.t)) { cmd.attack = !buf.attack.kick; cmd.attackDir = buf.attack.dir; cmd.heavy = buf.attack.heavy; cmd.kick = buf.attack.kick; }
+      else if (buf.attack && nowS - buf.attack.t >= 0.35 && !(rollWaits && buf.dodge < buf.attack.t)) buf.attack = null;
       if (cmd.dodge) buf.dodge = nowS;
-      // (ship pass, S6) the buffered step is gated on its REAL price, as boot.js now gates it: the
-      // repeat price inside DUEL.stepRepeatWindow of the last step, else DUEL.stepStamina
-      else if (buf.dodge && nowS - buf.dodge < 0.35 && p.canAct() && p.stamina >= stepPrice(M, p, C.time)) cmd.dodge = true;
-      else if (buf.dodge && nowS - buf.dodge >= 0.35) buf.dodge = 0;
+      else if (buf.dodge && p.canAct()) { cmd.dodge = true; if (buf.attack && buf.attack.t > buf.dodge) buf.attack.t = nowS; }
     }
     const prevPhase = p ? p.phase : null;
     const prevState = m.state;

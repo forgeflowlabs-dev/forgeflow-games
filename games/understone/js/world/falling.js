@@ -12,19 +12,37 @@ export class FallingTiles {
     world.onTileChanged.push((tx, ty) => this.checkAbove(tx, ty));
   }
 
-  checkAbove(tx, ty) {
+  // a tile "holds up" a sand block if it is solid OR a platform (sand rests on platforms)
+  supports(tx, ty) {
+    const id = this.world.tileAt(tx, ty);
+    return id !== T.air && (TILES[id].solid || TILES[id].platform);
+  }
+
+  release(tx, ty) {
     const { world } = this;
-    // if the changed cell is now non-solid, the tile above may fall
     const id = world.tileAt(tx, ty);
-    if (id !== T.air && TILES[id].solid) return;
-    const aboveId = world.tileAt(tx, ty - 1);
-    if (aboveId === T.air || !TILES[aboveId].falls) return;
-    world.setTile(tx, ty - 1, T.air);          // triggers cascade check above it
+    world.setTile(tx, ty, T.air);              // triggers cascade check above it
     this.list.push({
-      tileId: aboveId,
-      x: tx * TILE + 1, y: (ty - 1) * TILE + 1, w: TILE - 2, h: TILE - 2,
+      tileId: id,
+      x: tx * TILE + 1, y: ty * TILE + 1, w: TILE - 2, h: TILE - 2,
       vx: 0, vy: 0.5,
     });
+  }
+
+  checkAbove(tx, ty) {
+    const { world } = this;
+    const id = world.tileAt(tx, ty);
+    // 1) the changed cell itself is a falling-type block with nothing under it (sand PLACED in
+    //    mid-air drops immediately, as in Terraria; before this it hung there until something under it changed)
+    if (id !== T.air && TILES[id].falls && !this.supports(tx, ty + 1) && world.inBounds(tx, ty + 1)) {
+      this.release(tx, ty);
+      return;
+    }
+    // 2) the changed cell is now non-supporting: the falling tile above may drop
+    if (id !== T.air && (TILES[id].solid || TILES[id].platform)) return;
+    const aboveId = world.tileAt(tx, ty - 1);
+    if (aboveId === T.air || !TILES[aboveId].falls) return;
+    this.release(tx, ty - 1);
   }
 
   tick() {

@@ -456,11 +456,6 @@ html, body, #app {
   box-shadow: 0 0 20px #00f0ff18;
 }
 
-#help-card {
-  position: absolute; top: 12px; left: 12px; width: 210px;
-  padding: 0.65rem 0.75rem; background: #060410f0; border: 1px solid var(--stroke); border-radius: 8px;
-  font-size: 0.62rem; line-height: 1.45;
-}
 .help-title {
   font-family: var(--font-display); font-size: 0.65rem; letter-spacing: 0.14em;
   color: var(--cyan); margin-bottom: 0.4rem;
@@ -499,18 +494,40 @@ html, body, #app {
   to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
-/* Responsive stack */
-@media (max-width: 1100px) {
+/* Responsive stack — when the three columns don't fit, the whole menu scrolls as
+   one page (panels grow to their content) instead of each panel getting a tiny
+   internal scroller with the LAUNCH button hidden inside it. */
+@media (max-width: 1100px), (max-height: 600px) {
+  .menu-shell { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
   .menu-grid {
+    flex: none;
     grid-template-columns: 1fr 1fr;
     grid-template-rows: auto auto;
   }
-  .launch-panel { grid-column: 1 / -1; }
+  .panel, .circuit-cards { overflow: visible; }
+  .launch-panel { grid-column: 1 / -1; order: -1; }
+  .launch-panel .controls-card, .launch-panel .menu-help, .launch-panel .gadget-list { display: none; }
+}
+@media (max-height: 600px) {
+  .menu-header { margin-bottom: 0.3rem; }
+  .menu-badge, .tagline { display: none; }
+  .title { font-size: 1.5rem; }
+  .chassis-stage { min-height: 140px; max-height: 180px; }
+  .circuit-card { grid-template-columns: 84px 1fr; }
+  .circuit-card .circuit-map { width: 84px; height: 52px; }
+  .mode-btn { padding: 0.6rem 0.8rem; }
+  .launch-panel { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.6rem; align-items: start; }
+  .launch-panel > .label, .launch-panel > .callsign-input, .launch-panel > .launch-preview-meta { grid-column: 1; }
+  .launch-panel > .mode-btn, .launch-panel > .rules-select { grid-column: 2; }
+  .launch-panel > .launch-preview-meta { grid-row: 3 / span 4; }
 }
 @media (max-width: 720px) {
   .menu-grid { grid-template-columns: 1fr; }
   .chassis-stage { max-height: 200px; }
   .chassis-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 720px) and (max-height: 600px) {
+  .menu-grid { grid-template-columns: 1fr 1fr; }
 }
 
 /* Battle Arena rules toggle (shown under the DATA DUEL button) */
@@ -525,4 +542,128 @@ html, body, #app {
 .rules-pick.active {
   color: #fff; border-color: var(--magenta);
   background: rgba(255, 43, 214, 0.16); box-shadow: 0 0 10px rgba(255, 43, 214, 0.28);
+}
+
+.help-sub { font-family: var(--font-mono); font-size: 0.5rem; letter-spacing: 0.08em; color: #889; margin-left: 0.4rem; }
+
+/* ── HUD additions ─────────────────────────────────────────── */
+#hud-wrongway {
+  position: absolute; top: 30%; left: 50%; transform: translateX(-50%);
+  font-family: var(--font-display); font-weight: 800; font-size: clamp(0.9rem, 3vw, 1.4rem);
+  letter-spacing: 0.16em; color: #ff5a6e; text-shadow: 0 0 18px #ff2b4a99;
+  padding: 0.4rem 1rem; border: 1px solid #ff2b4a88; border-radius: 8px; background: #1a0008aa;
+  opacity: 0; transition: opacity 0.2s; white-space: nowrap;
+}
+#hud-wrongway small { font-size: 0.55em; color: #ffb3bd; margin-left: 0.6rem; letter-spacing: 0.1em; }
+#hud-wrongway.show { opacity: 1; animation: wwpulse 0.9s ease-in-out infinite; }
+@keyframes wwpulse { 50% { opacity: 0.55; } }
+
+#hud-device {
+  position: absolute; top: 160px; right: 12px; pointer-events: auto; cursor: pointer;
+  font-family: var(--font-mono); font-size: 0.55rem; letter-spacing: 0.1em; color: #c8dcffcc;
+  padding: 0.3rem 0.55rem; border-radius: 6px; border: 1px solid rgba(0, 240, 255, 0.3); background: #04020ccc;
+  max-width: 140px; text-align: center;
+}
+#hud-device:hover { border-color: var(--cyan); color: #fff; }
+#hud-device[data-device="mouse"] { border-color: var(--magenta); }
+
+#ctrl-hint {
+  /* left of the kart, below the minimap line — never over the player's kart */
+  position: absolute; left: 18px; top: 18%;
+  pointer-events: auto; cursor: pointer;
+  width: min(360px, 40vw); padding: 0.75rem 0.9rem;
+  background: #060410e6; border: 1px solid var(--stroke); border-radius: 10px;
+  box-shadow: 0 0 30px #00f0ff22; font-size: 0.62rem; line-height: 1.5;
+  animation: hintin 0.35s ease-out;
+}
+#ctrl-hint .help-grid { grid-template-columns: 96px 1fr; }
+.hint-foot { margin-top: 0.4rem; font-size: 0.52rem; color: #889; text-align: right; }
+@keyframes hintin { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* speed arc under the cluster — one CSS var, no per-frame layout */
+#speed-gauge {
+  position: absolute; left: 50%; bottom: 132px; transform: translateX(-50%);
+  width: min(360px, 60vw); height: 4px; border-radius: 3px; background: #ffffff14; overflow: hidden;
+}
+#speed-gauge i {
+  display: block; height: 100%; width: calc(var(--v) * 1%);
+  background: linear-gradient(90deg, var(--cyan), var(--magenta));
+  box-shadow: 0 0 10px #00f0ff88; transition: width 0.08s linear;
+}
+#speed-gauge[data-state="drift"] i { background: linear-gradient(90deg, #39c8ff, #ff2bd6); }
+#speed-gauge[data-state="boost"] i { background: linear-gradient(90deg, var(--yellow), var(--orange)); box-shadow: 0 0 14px #ffb04a; }
+
+.pause-controls {
+  margin: 0.8rem 0 0.2rem; padding: 0.55rem 0.65rem; text-align: left; font-size: 0.6rem; line-height: 1.45;
+  border-radius: 8px; border: 1px solid rgba(0, 240, 255, 0.2); background: #060410cc;
+}
+.pause-controls .help-grid { grid-template-columns: 80px 1fr; }
+.pause-box { max-height: 92vh; overflow-y: auto; }
+.results-panel { max-height: 92vh; overflow-y: auto; }
+
+/* ── touch controls ────────────────────────────────────────── */
+#touch-ui { position: absolute; inset: 0; z-index: 12; pointer-events: none; display: none; touch-action: none; }
+#touch-ui.show { display: block; }
+.t-wheel {
+  position: absolute; left: 0; bottom: 0; width: 46%; height: 62%;
+  pointer-events: auto; touch-action: none; display: flex; flex-direction: column;
+  align-items: flex-start; justify-content: flex-end; padding: 0 0 calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
+}
+.t-wheel span { font-size: 0.5rem; letter-spacing: 0.14em; color: #c8dcff77; margin-top: 4px; }
+.t-wheel-base {
+  width: 132px; height: 56px; border-radius: 30px; border: 1px solid #00f0ff55; background: #04020c88;
+  display: flex; align-items: center; justify-content: center;
+}
+.t-wheel-knob {
+  width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #7ff8ff, #00a8c0);
+  box-shadow: 0 0 16px #00f0ff88; transition: transform 0.05s linear;
+}
+.t-buttons {
+  /* sits above the shell's fullscreen/mute/pause bar (bottom-right, ~48 px) */
+  position: absolute; right: calc(12px + env(safe-area-inset-right)); bottom: calc(60px + env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: repeat(3, 64px); grid-template-rows: 54px 64px; gap: 8px; pointer-events: auto;
+}
+.t-btn {
+  border-radius: 14px; border: 1px solid #ffffff33; background: #04020ccc; color: #e8f7ff;
+  font-family: var(--font-display); font-size: 0.55rem; letter-spacing: 0.08em; line-height: 1.1;
+  touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.t-btn.on { background: #00f0ff44; border-color: var(--cyan); box-shadow: 0 0 14px #00f0ff66; }
+.t-item { border-color: #aa66ff88; }
+.t-boost { border-color: #ffe56688; }
+.t-drift { border-color: #ff2bd688; }
+.t-brake { grid-column: 1; grid-row: 2; border-color: #ff6b2b88; }
+.t-gas { grid-column: 2 / span 2; grid-row: 2; border-color: #39ff8888; font-size: 0.7rem; }
+#touch-ui.auto-gas .t-gas { opacity: 0.45; }
+#touch-ui.auto-gas .t-gas::after { content: " AUTO"; font-size: 0.5rem; }
+
+/* ── compact HUD on phones / short screens ─────────────────── */
+@media (max-width: 760px), (max-height: 500px) {
+  #minimap { width: 92px; height: 92px; top: 8px; right: 8px; }
+  #hud-device { top: 106px; right: 8px; font-size: 0.48rem; max-width: 96px; }
+  #mode-banner { top: 6px; font-size: 0.5rem; max-width: 60vw; text-align: center; }
+  #bottom-cluster { top: 8px; bottom: auto; left: 8px; transform: none; gap: 0.25rem; max-width: 62vw; justify-content: flex-start; }
+  #bottom-cluster .inst { min-width: 0; padding: 0.22rem 0.4rem; }
+  #bottom-cluster .inst-value { font-size: 0.7rem; }
+  #bottom-cluster .inst-label { font-size: 0.42rem; }
+  #bottom-cluster .inst:last-child { display: none; } /* standings: minimap + position cover it */
+  #item-panel { left: auto; right: 8px; bottom: auto; top: 140px; width: 84px; padding: 0.3rem; }
+  #hud-item { font-size: 1.3rem; min-height: 1.5rem; }
+  #hud-item-name, .item-hint { font-size: 0.42rem; }
+  #bars { right: auto; left: 8px; top: 56px; bottom: auto; width: 140px; }
+  #speed-gauge { bottom: auto; top: 76px; left: 8px; transform: none; width: 140px; }
+  #race-toast { top: 26%; font-size: 0.7rem; }
+  #ctrl-hint { top: 26%; left: 50%; transform: translateX(-50%); animation: none; width: min(380px, 70vw); }
+  #mode-banner { display: none; }
+}
+#hud-device[data-device="touch"] { display: none; }
+@media (max-height: 500px) {
+  /* short landscape phone: compact buttons, gadget panel moves to the left column */
+  .t-buttons { grid-template-columns: repeat(3, 54px); grid-template-rows: 44px 52px; gap: 6px; bottom: calc(52px + env(safe-area-inset-bottom)); }
+  .t-wheel-base { width: 116px; height: 50px; }
+  .t-wheel-knob { width: 40px; height: 40px; }
+  #item-panel { right: auto; left: 8px; top: 92px; }
+}
+@media (pointer: coarse) {
+  .item-hint { display: none; }
 }

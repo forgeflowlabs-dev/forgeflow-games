@@ -53,6 +53,13 @@ const SWORD = new Set(["murmillo", "thraex", "dimachaerus", "crupellarius", "min
 const BEASTS = ["t3", "g2", "v3", "c2"];
 const CP = await import(pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), "cheap_players.mjs")).href);
 const CHEAP = CP.CHEAP_ALL;
+// FINISH LANE (2026-12-07): the owner's-eyes critic's own players (tools/rig/own_players.mjs, by way of
+// fin_players.mjs), on the DEFAULT difficulty: walk in and mash J, walk in and click, and his honest player.
+// Row E2 judges them (the critic's blocker: clicking won 'easy' up to the champions).
+// "honesthint" is his honest player reading the minotaur's hint as he meant to (fin_players.mjs: his test for
+// a sweep used a move name the event never carries); it is the honest reference of E2, and the same player
+// as "honest" on every other bout.
+const CRIT = ["mash", "walkclick", "honest", "honesthint"];
 const CHEAP_ATTACKS = CP.CHEAP_ATTACKS;
 const RETREATERS = CP.CHEAP_RETREATERS;
 // spec 8.3's rows for the scripted cheap players, by rank (masher row for every
@@ -98,6 +105,7 @@ function slim(r) {
 if (!isMainThread) {
   const H = await import(pathToFileURL(path.join(HERE, "sim_harness.mjs")).href);
   const M = await H.loadRoot(workerData.root);
+  const FP = await import(pathToFileURL(path.join(HERE, "fin_players.mjs")).href);
   const sets = {
     committed: await import(pathToFileURL(path.join(HERE, "personas_committed.mjs")).href),
     upgraded: await import(pathToFileURL(path.join(HERE, "personas.mjs")).href),
@@ -123,6 +131,8 @@ if (!isMainThread) {
     else if (t.k === "ai") for (const s of seeds) out.push(slim(H.runAiBout(M, t.a, t.b, s)));
     else if (t.k === "beast") for (const s of seeds) out.push(H.runBeastBout(M, t.bout, s));
     else if (t.k === "cheap") for (const s of seeds) out.push(slim(H.runPersonaBout(M, CP.makeCheap(t.script, s, sets.upgraded), t.bout, s, { kit: "ladder" })));
+    // (finish lane) the critic's players, seeded as his own runner seeds them (own_sim_run.mjs: player seed*31, bout seed*1000)
+    else if (t.k === "crit") for (const s of seeds) { const r = slim(H.runPersonaBout(M, FP.PLAYERS[t.script](s * 31), t.bout, s * 1000, { kit: "ladder", difficulty: "easy" })); r.seed = s; out.push(r); }
     else if (t.k === "exhaust") {
       for (const w of Object.values(M.WEAPONS)) {
         if (w.kind === "lance") continue;
@@ -178,6 +188,7 @@ if (!isMainThread) {
     for (const c of String(arg("cells")).split(",")) {
       for (let s = 0; s < seeds; s += CHUNK) {
         const n = Math.min(CHUNK, seeds - s), base = s0 + s;
+        if (c.startsWith("crit:")) { const [script, bout] = c.slice(5).split("|"); tasks.push({ k: "crit", script, bout, s0: base, n, c }); continue; }   // (finish-3: the critic's players on 'easy', for tuning)
         if (c.startsWith("cheap:")) { const [script, bout] = c.slice(6).split("|"); tasks.push({ k: "cheap", script, bout, s0: base, n, c }); }
         else if (c.startsWith("ai:")) { const [a, b] = c.slice(3).split("|"); tasks.push({ k: "ai", a, b, s0: base, n, c }); }
         else if (c.startsWith("beast:")) tasks.push({ k: "beast", bout: c.slice(6), s0: base, n, c });
@@ -232,6 +243,7 @@ if (!isMainThread) {
     for (const [a, b] of pairs) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "ai", a, b, s0, n });
     for (const bout of BEASTS) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "beast", bout, s0, n });
     for (const script of CHEAP) for (const bout of cheapBouts) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "cheap", script, bout, s0, n });
+    for (const script of CRIT) for (const bout of duelBouts) for (const [s0, n] of chunks(seeds)) tasks.push({ k: "crit", script, bout, s0, n });
     tasks.push({ k: "exhaust", s0: 0, n: 0 });
 
     const t0 = Date.now();
@@ -247,7 +259,8 @@ if (!isMainThread) {
       }
     }
     const res = await pool(tasks, root);
-    const card = { what: "sim_targets", round: 4, kit: "ladder", root, seeds, quick, bases, ladder: L, ladderRecs: { upgraded: {}, starter: quick ? null : {} }, abl: {}, ai: [], beasts: {}, cheap: {}, exhaust: null, probes,
+    const card = { what: "sim_targets", round: 4, kit: "ladder", root, seeds, quick, bases, ladder: L, ladderRecs: { upgraded: {}, starter: quick ? null : {} }, abl: {}, ai: [], beasts: {}, cheap: {}, crit: {}, exhaust: null, probes,
+      critHash: sha(path.join(HERE, "own_players.mjs")) + "+" + sha(path.join(HERE, "fin_players.mjs")),
       personaHash: { committed: sha(path.join(HERE, "personas_committed.mjs")), upgraded: sha(path.join(HERE, "personas.mjs")) },
       harnessHash: sha(path.join(HERE, "sim_harness.mjs")), cheapHash: sha(path.join(HERE, "cheap_players.mjs")),
       simHash: Object.fromEntries([["combat", "sim"], ["ai", "sim"], ["match", "sim"], ["weapons", "data"], ["roster", "data"]].map(([m, d]) => [m, sha(path.join(root, "runtime", d, `${m}.js`))])) };
@@ -259,13 +272,14 @@ if (!isMainThread) {
       else if (t.k === "ai") { const k = `${t.a}|${t.b}`; if (!aiMap.has(k)) aiMap.set(k, { a: t.a, b: t.b, recs: [] }); aiMap.get(k).recs.push(...out); }
       else if (t.k === "beast") (card.beasts[t.bout] ||= []).push(...out);
       else if (t.k === "cheap") (card.cheap[`${t.script}|${t.bout}`] ||= []).push(...out);
+      else if (t.k === "crit") (card.crit[`${t.script}|${t.bout}`] ||= []).push(...out);
       else card.exhaust = out;
     });
     const bySeed = (a, b) => a.seed - b.seed;
     for (const set of Object.keys(card.ladderRecs)) if (card.ladderRecs[set]) for (const k of Object.keys(card.ladderRecs[set])) card.ladderRecs[set][k].sort(bySeed);
-    for (const o of [card.abl, card.beasts, card.cheap]) for (const k of Object.keys(o)) o[k].sort(bySeed);
+    for (const o of [card.abl, card.beasts, card.cheap, card.crit]) for (const k of Object.keys(o)) o[k].sort(bySeed);
     card.ai = pairs.map(([a, b]) => { const e = aiMap.get(`${a}|${b}`); e.recs.sort(bySeed); return e; });
-    card.hash = crypto.createHash("sha256").update(JSON.stringify([card.ladderRecs, card.abl, card.ai, card.beasts, card.cheap, card.exhaust])).digest("hex").slice(0, 16);
+    card.hash = crypto.createHash("sha256").update(JSON.stringify([card.ladderRecs, card.abl, card.ai, card.beasts, card.cheap, card.exhaust, card.crit])).digest("hex").slice(0, 16);
     card.wallS = Math.round((Date.now() - t0) / 1000);
     // DETERMINISM: replay a spread of cells on the main thread and compare with the workers' records
     if (!quick) {
@@ -765,6 +779,26 @@ if (!isMainThread) {
       const ic = setNames.map((s) => pct(cheapR("inclick", "g4", s))), ma = setNames.map((s) => pct(recs("masher|g4", s)));
       put("E", ic.every((x) => x <= 50) && ma.every((x) => x <= 40), `g4: walk-in-and-click ${ic.map(f0).join("/")}% (<= 50), masher ${ma.map(f0).join("/")}% (<= 40); info: duelist ${f0(pct(recs("duelist|g4")))}%, novice ${f0(pct(recs("novice|g4")))}%, t4 inclick ${f0(pct(cheapR("inclick", "t4")))}%`);
     }
+    // ---- E2 (finish lane, 2026-12-07): THE CRITIC'S ONE-BUTTON PLAYERS ON THE DEFAULT DIFFICULTY ----
+    // His blocker: on 'easy' (the default) mashing J while walking in, or walking in and clicking, won the
+    // early ladder and the champions as often as honest play or more. Bars: on every duel bout from
+    // veteranus up each wins at most 35%; on every duel bout from gregarius up neither beats his honest
+    // player by more than 10 points (honesthint). Both sets. (Bouts the ruler judges as duels: DUEL_TYPES.)
+    if (C.crit && Object.keys(C.crit).length) {
+      let ok = true; const bad = [];
+      const critR = (sc, b, s) => { const x = C.crit[`${sc}|${b}`] || []; return s ? x.filter(inSet(s)) : x; };
+      for (const s of setNames) for (const b of duelBouts) {
+        const ri = RANKS.indexOf(rankOf[b]); if (ri < 1) continue;
+        const hon = pct(critR("honesthint", b, s));
+        for (const sc of ["mash", "walkclick"]) {
+          const v = pct(critR(sc, b, s));
+          if (ri >= 2 && v > 35) { ok = false; bad.push(`${s}:${sc} ${b} ${f0(v)}% (> 35)`); }
+          if (v > hon + 10) { ok = false; bad.push(`${s}:${sc} ${b} ${f0(v)}% v honest ${f0(hon)}%`); }
+        }
+      }
+      const tab = CRIT.map((sc) => `${sc.padEnd(10)} ` + duelBouts.map((b) => `${b} ${W(critR(sc, b))}`).join(" "));
+      put("E2", ok, `the critic's players on the DEFAULT difficulty ('easy'), wins of ${C.seeds * setNames.length}:\n        ${tab.join("\n        ")}${bad.length ? "\n        over: " + bad.join(", ") : ""}`);
+    } else put("E2", false, "the critic's players were not run (an older card)");
     // ---- F ----
     {
       let ok = true; const parts = [];

@@ -9,6 +9,36 @@
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/" } }
 </script>
 
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/cinzel-800-latin.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="assets/fonts/rajdhani-600-latin.woff2">
+<style id="df-ui-base">/* Dungeon Forge UI foundation (v1.16.0): fonts, design tokens, focus + motion rules shared by menu / HUD / dialogs.
+   Fonts: Cinzel (display) + Rajdhani (UI), both SIL OFL 1.1, vendored in assets/fonts (see CREDITS.md). */
+@font-face{font-family:'DF Cinzel';font-weight:600;font-style:normal;font-display:swap;src:url(assets/fonts/cinzel-600-latin.woff2) format('woff2')}
+@font-face{font-family:'DF Cinzel';font-weight:800;font-style:normal;font-display:swap;src:url(assets/fonts/cinzel-800-latin.woff2) format('woff2')}
+@font-face{font-family:'DF Rajdhani';font-weight:400;font-style:normal;font-display:swap;src:url(assets/fonts/rajdhani-400-latin.woff2) format('woff2')}
+@font-face{font-family:'DF Rajdhani';font-weight:600;font-style:normal;font-display:swap;src:url(assets/fonts/rajdhani-600-latin.woff2) format('woff2')}
+@font-face{font-family:'DF Rajdhani';font-weight:700;font-style:normal;font-display:swap;src:url(assets/fonts/rajdhani-700-latin.woff2) format('woff2')}
+:root{
+  --df-display:'DF Cinzel','Trajan Pro',Georgia,serif;
+  --df-ui:'DF Rajdhani','Segoe UI',system-ui,-apple-system,sans-serif;
+  /* type scale */
+  --fs-2xs:11px;--fs-xs:12.5px;--fs-sm:14.5px;--fs-md:17px;--fs-lg:21px;--fs-xl:28px;--fs-hero:clamp(40px,6.4vw,88px);
+  /* spacing */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:36px;
+  /* surfaces: warm obsidian + ember edge (accent comes from the theme: amber / cyan) */
+  --df-ink:#f3eee4;--df-ink-2:#c9bfae;--df-ink-3:#8d8474;
+  --df-panel:rgba(15,12,17,.90);--df-panel-2:rgba(27,21,26,.92);--df-panel-3:rgba(40,31,36,.94);
+  --df-edge:rgba(255,222,170,.15);--df-edge-2:rgba(255,222,170,.34);
+  --df-good:#7be0a4;--df-bad:#ff6b7d;--df-warn:#ffcf6b;
+  --df-r-sm:9px;--df-r-md:14px;--df-r-lg:20px;
+  --df-ease:cubic-bezier(.2,.8,.2,1);
+  --df-shadow:0 18px 50px rgba(0,0,0,.55);
+}
+/* one focus language for mouse-less play: keyboard + gamepad focus is always visible */
+.df-focusable:focus-visible,.dfm button:focus-visible,.dfm input:focus-visible,.df-modal button:focus-visible,.df-modal input:focus-visible,.df-modal select:focus-visible,.df-hud button:focus-visible,.df-tool:focus-visible{outline:2px solid var(--df-accent,#ffb347);outline-offset:3px;box-shadow:0 0 0 5px rgba(255,179,71,.18)}
+@media (prefers-reduced-motion:reduce){.dfm *,.df-hud *,.df-modal,.df-modal *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+
 <style id="ffg-cursor">/* ForgeFlow themed cursors — injected 2026-07-10 */
 html,body{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2728%27%20height%3D%2728%27%20viewBox%3D%270%200%2028%2028%27%3E%3Cpath%20d%3D%27M4%202%20L24%2013%20L15%2016%20L11%2026%20Z%27%20fill%3D%27%231c1410%27%20stroke%3D%27%23f59e0b%27%20stroke-width%3D%272%27%20stroke-linejoin%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2719%27%20cy%3D%2711%27%20r%3D%272.2%27%20fill%3D%27%23fbbf24%27%2F%3E%3C%2Fsvg%3E") 4 2, auto;}
 canvas{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%2734%27%20height%3D%2734%27%20viewBox%3D%270%200%2034%2034%27%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2717%27%20r%3D%2711%27%20fill%3D%27none%27%20stroke%3D%27%23000%27%20stroke-width%3D%275%27%20opacity%3D%270.55%27%2F%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2717%27%20r%3D%2711%27%20fill%3D%27none%27%20stroke%3D%27%23f59e0b%27%20stroke-width%3D%272.2%27%2F%3E%3Cpath%20d%3D%27M17%202%20v6%20M17%2026%20v6%20M2%2017%20h6%20M26%2017%20h6%27%20stroke%3D%27%23fbbf24%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%2F%3E%3Ccircle%20cx%3D%2717%27%20cy%3D%2717%27%20r%3D%272.4%27%20fill%3D%27%23fbbf24%27%20stroke%3D%27%23000%27%20stroke-width%3D%271%27%2F%3E%3C%2Fsvg%3E") 17 17, crosshair;}
@@ -23,6 +53,6 @@ img{-webkit-user-drag:none}
 </head><body>
 <div id="game-container"></div>
 <script>window.GAME_CONFIG={hide_bug_button:true};</script>
-<script src="game_controls.js?v=1783967067"></script>
-<script type="module" src="runtime/3d/boot.js?v=1783967067"></script>
+<script src="game_controls.js?v=1789530264"></script>
+<script type="module" src="runtime/3d/boot.js?v=1796690000"></script>
 </body></html>

@@ -1,1 +1,4 @@
 dist-rebuild/
+dist/
+.test-build/
+deploy/

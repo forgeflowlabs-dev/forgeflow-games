@@ -19,6 +19,13 @@ export class Liquids {
     this.delay = new Uint8Array(world.w * world.h);
     this.cursor = 0;
     world.onTileChanged.push((tx, ty) => this.wakeArea(tx, ty));
+    // a save made at another world size re-dimensions the world after we were built
+    world.onResize?.push((wd) => {
+      this.inActive = new Uint8Array(wd.w * wd.h);
+      this.kill = new Uint8Array(wd.w * wd.h);
+      this.delay = new Uint8Array(wd.w * wd.h);
+      this.active = []; this.cursor = 0;
+    });
   }
 
   blocksLiquid(tx, ty) {

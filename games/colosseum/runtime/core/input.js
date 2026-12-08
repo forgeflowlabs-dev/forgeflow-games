@@ -52,6 +52,7 @@ const DEFAULT_BINDS = {
 // read by nothing — command() never emitted them and no consumer looked. A
 // loadout has one weapon and the arena has nothing to interact with, so there
 // was no verb behind either key; they only ever appeared in the store page.
+const RETIRED_ACTIONS = ["swap", "interact"];
 
 export class Input {
   constructor({ binds = null, storage = null } = {}) {
@@ -270,12 +271,19 @@ export class Input {
       const raw = s && s.getItem("colosseum_binds");
       if (raw) this.binds = { ...this.binds, ...JSON.parse(raw) };
     } catch (e) { /* defaults are fine */ }
+    // (finish-3) An old save still carries the retired `swap` (Q) and `interact` (E). Nothing reads them,
+    // but merged in they listed E as both kick and interact and Q as both net and swap (critic 2). They are
+    // set aside here, not deleted: saveBinds writes them back unchanged, so the save keeps its shape.
+    this._retiredBinds = {};
+    for (const k of RETIRED_ACTIONS) {
+      if (k in this.binds) { this._retiredBinds[k] = this.binds[k]; delete this.binds[k]; }
+    }
   }
 
   saveBinds(storage) {
     try {
       const s = storage || (typeof localStorage !== "undefined" ? localStorage : null);
-      if (s) s.setItem("colosseum_binds", JSON.stringify(this.binds));
+      if (s) s.setItem("colosseum_binds", JSON.stringify({ ...(this._retiredBinds || {}), ...this.binds }));
       return true;
     } catch (e) { return false; }
   }

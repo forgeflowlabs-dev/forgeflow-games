@@ -1,25 +1,29 @@
 {
   "title": "Neon Veil",
   "slug": "neon-veil",
-  "short_description": "Neon sky dogfighter — thread cyberpunk skylines, lock rockets, grab weapon crates, and hunt outlaws across outlaw sectors.",
-  "description": "Neon Veil is a neon sky combat flight game for the browser. Dogfight modes: thread cyberpunk skylines, lock heat-seeking rockets, grab weapon crates, and fly portal rings between sectors. Pure neon. Zero voice.",
+  "short_description": "Neon sky dogfighter: an 8-mission campaign, ring runs, survival and daily challenges over a rain-soaked cyberpunk megacity. Upgrade five hulls and fly with keyboard, gamepad or touch.",
+  "description": "Neon Veil is a neon sky combat flight game for the browser. Fly through a living megacity of towers, holo-ads and searchlights, lock heat-seeking rockets, drop mines and decoys, and take down a leviathan. Play the 8-mission campaign, Free Dogfight against AI pilots, Ring Run time trials, endless Survival, and a seeded Daily Challenge. Earn XP, unlock five hulls, upgrade engine, weapons and armor, and collect paints and trails. Pure neon. Zero voice.",
   "genre": "action",
   "sub_genre": "3d-dogfighter",
   "difficulty": "medium",
-  "controls_keyboard": "WASD fly · Mouse aim · LMB fire · RMB afterburner · F shield · 1-6 weapons · Esc pause · M mute",
-  "controls_gamepad": "Not required - full mouse + keyboard.",
-  "has_mobile_support": false,
+  "controls_keyboard": "WASD fly (W/S throttle, A/D roll) · Q/E yaw · mouse aim · LMB fire · RMB or Shift afterburner · Ctrl/Space brake · 1-6 or X weapons · F shield · G decoy · C camera · Tab scoreboard · Esc pause · M mute (all rebindable)",
+  "controls_gamepad": "Gamepad supported: sticks to fly, triggers to fire and boost, bumpers to switch weapons, with vibration.",
+  "has_mobile_support": true,
   "tags": [
+    "3d",
     "action",
     "arcade",
-    "3d",
-    "dogfight",
-    "neon",
+    "campaign",
     "cyberpunk",
+    "dogfight",
     "flight",
+    "gamepad",
+    "neon",
     "shooter",
+    "singleplayer",
     "threejs",
-    "singleplayer"
+    "touch"
   ],
-  "art_direction": "Synthwave neon cockpit dogfighter over a magenta cyberpunk skyline at sunset, cyan HUD, premium browser-game key art."
+  "art_direction": "Synthwave neon cockpit dogfighter over a magenta cyberpunk skyline at sunset, cyan HUD, premium browser-game key art.",
+  "controls_touch": "Virtual stick on the left, FIRE / BOOST / BRAKE / weapon / shield / decoy buttons on the right, optional gyro steering."
 }

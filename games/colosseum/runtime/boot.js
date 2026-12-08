@@ -1059,7 +1059,7 @@ function onCombatSound(e) {
       if (cueOnce("shield_break", e.id)) audio.play("shield_break", { x: e.x, z: e.z, gain: 0.7, rate: 1.3 });
       else audio.foley("ring", { x: e.x, z: e.z, gain: 0.4, weight: 0.3, bright: 0.7, when: 0.12 });
       audio.crowdSurge(0.5, 0.1);
-      if (e.id === "player" && hud.prompt) hud.prompt("DISARMED — your blade is on the sand!", 3.0);
+      if (e.id === "player" && hud.prompt) hud.prompt("DISARMED — walk onto your blade to take it up!", 3.0);
       break;
     case "weapon_pickup":
       audio.play("click", { gain: 0.7, rate: 1.2 });
@@ -1089,6 +1089,11 @@ function onCombatSound(e) {
     case "death":
       audio.play("death", { x: e.x, z: e.z, gain: 1.0 });
       audio.crowdSurge(1.0, 0.08);
+      break;
+    case "yield":
+      // (finish lane) the training bout's tutor raises his hand: nobody dies on a rudis card
+      audio.crowdSurge(0.6, 0.1);
+      hud.prompt("HE YIELDS — the bout is yours", 2.2);
       break;
     default: break;
   }
@@ -1194,6 +1199,8 @@ if (showcase) showcase.refresh();
 // both silently no-opped.
 let paused = false;
 // Buffered player intents — see the INPUT BUFFER block in stepSim.
+// (finish lane) how long a roll press is held for (s): a cut's commitment is 0.6-0.8 s
+const DODGE_BUF = 0.8;
 const _buf = { attack: null, dodge: 0 };
 
 /**
@@ -1631,24 +1638,38 @@ function stepSim(dt) {
     // for 0.35 s and fires it on the first tick it becomes valid. The buffer
     // clears when the sim ACCEPTS the action (phase edge), watched below.
     const nowS = match.time;
-    if (p && p.alive) {
+    // The buffer is the DUEL's: in the joust match.player is a rider (sim/joust.js) with no
+    // canAttack/canAct, the couch is read straight from the held button, and calling the
+    // fighter API on him threw every tick and froze the joust on the first couch (critic,
+    // 2026-12-07; the same line froze live v69).
+    if (p && p.alive && !match.joust) {
       // The buffer carries the blow's own fields — the line, a K heavy and an
       // E kick (duel rules: a kick is a blow and is buffered the same way;
       // the model is tools/rig/sim_harness.mjs runPersonaBout). `attackHeld`
       // is the live button state, read by the sim each tick: never buffered.
-      if (cmd.attack || cmd.kick) _buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
-      else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack()) {
-        cmd.attack = !_buf.attack.kick; cmd.attackDir = _buf.attack.dir; cmd.heavy = _buf.attack.heavy; cmd.kick = _buf.attack.kick;
-      } else if (_buf.attack && nowS - _buf.attack.t >= 0.35) _buf.attack = null;
       // the step waits for the breath it really costs (18, or 26 for a second
       // step inside a second: weapons.js DUEL), not a fixed 22
       const stepCost = DUEL && DUEL.stepStamina !== undefined
         ? (match.combat.time - (p._lastStepT ?? -99) < (DUEL.stepRepeatWindow ?? 1) ? (DUEL.stepStaminaRepeat ?? DUEL.stepStamina) : DUEL.stepStamina)
         : (FEEL.dodgeStamina ?? 22);
+      // (finish lane, 2026-12-07) IN THE ORDER PRESSED. The critic's J, SPACE 60 ms later, J again gave two cuts
+      // and no roll: the roll's 0.35 s ran out inside the first cut's commitment, and the second press fired
+      // as soon as the chain allowed. A roll press is now held DODGE_BUF s (it can only start once the blow's
+      // commitment is over), and while it waits - with the breath to pay for it - a blow pressed after it waits
+      // too (a press is kept, its 0.35 s counted from the roll).
+      if (_buf.dodge && (nowS - _buf.dodge >= DODGE_BUF || p.stamina < stepCost)) _buf.dodge = 0;
+      const rollWaits = !!_buf.dodge && !cmd.dodge;
+      if (cmd.attack || cmd.kick) {
+        _buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
+        if (rollWaits) { cmd.attack = false; cmd.kick = false; }
+      } else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack() && !(rollWaits && _buf.dodge < _buf.attack.t)) {
+        cmd.attack = !_buf.attack.kick; cmd.attackDir = _buf.attack.dir; cmd.heavy = _buf.attack.heavy; cmd.kick = _buf.attack.kick;
+      } else if (_buf.attack && nowS - _buf.attack.t >= 0.35 && !(rollWaits && _buf.dodge < _buf.attack.t)) _buf.attack = null;
       if (cmd.dodge) _buf.dodge = nowS;
-      else if (_buf.dodge && nowS - _buf.dodge < 0.35 && p.canAct() && p.stamina >= stepCost) {
+      else if (_buf.dodge && p.canAct()) {
         cmd.dodge = true;
-      } else if (_buf.dodge && nowS - _buf.dodge >= 0.35) _buf.dodge = 0;
+        if (_buf.attack && _buf.attack.t > _buf.dodge) _buf.attack.t = nowS;
+      }
       // what the press was, for the refused pulse ("no breath for a thrust")
       if (cmd.attack || cmd.kick) {
         _lastPress = cmd.kick ? "a kick" : cmd.heavy ? "a heavy" : cmd.attackDir === "thrust" ? "a thrust"

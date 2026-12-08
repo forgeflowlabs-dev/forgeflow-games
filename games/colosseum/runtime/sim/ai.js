@@ -250,7 +250,7 @@ export const ARCHETYPE = {
   // one great sweep at a time, long breaks between them until he roars at half health (round 4, D7)
   // ... and every man who stands in his reach recovering from a blow gets the sweep (softShare 1: a
   // giant who cannot be staggered answers a clicker's every cut)
-  minotaur:     { noGuard: true, sidestepMult: 0.25, chainCap: 1, breakMult: 1.8, softShare: 1.0 },          // no guard at all (and the sim: no flinch from lights or kicks)
+  minotaur:     { noGuard: true, sidestepMult: 0.25, chainCap: 1, breakMult: 1.8, softShare: 1.6, wrath: 0.8 },   // finish lane: wrath (struck, he answers at once), softShare 1.0 -> 1.6 (every soft opening in his reach is taken)          // no guard at all (and the sim: no flinch from lights or kicks)
   dimachaerus:  { guardMult: 0.45, sidestepAdd: 0.25, chain: 4 }, // side-steps instead of guarding
   // round 4 (fourth pass, D4): "reach, evasion and one throw" (spec 5.4): no shield, so a bare trident
   // guard pays x1.5 and lets thrusts through; he steps the point instead of standing under it (as the
@@ -300,7 +300,7 @@ export const DUELAI = {
   // heavy") needs only this share left after it; 0.30 starved it (a secutor at 25-40 of 84 never
   // stepped: 0-1% of thrusts and heavies against the duelist v the table's 13-24%)
   stepReserveDefend: 0.10,
-  spamWindow: 5.0,       // s: a man who has thrown this many blows ...
+  spamWindow: 6.0,       // s: a man who has thrown this many blows ... (finish lane: was 5.0 - a clicker held to his stamina throws one every ~2 s)
   spamBlows: 3,          // ... inside the window is read as a spammer:
   spamParry: 4.0,        // his parry share x this (cap spamParryMax) and his guard share + spamGuard
   spamParryMax: 0.7, spamGuard: 0.15,
@@ -465,6 +465,12 @@ export class Brain {
     this.commitT = 0;           // how long we stay on the current decision
     // The duel brain (W08): rank table and state.
     this.dr = DUEL_RANK[skill] || DUEL_RANK.gregarius;
+    // FINISH LANE (2026-12-07): A MAN WHO NEVER DEFENDS IS READ AT THE FIGHTER'S OWN RANK. The
+    // difficulty and mercy steps lower his JUDGMENT of a man who fences; reading a man who swings
+    // without pause and never covers (the spammer read below) is not judgment, it is what any
+    // gladiator of that rank does to a clicker. Lowered with the rest, it let clicking win the
+    // default difficulty up to the champions (critic, 2026-12-07: mash v5 30/30, m1 29/30).
+    this.drOwn = this.dr;
     if (this.decisionRank) {
       this.dr = { ...this.dr };
       for (const k of DECISION_COLS) this.dr[k] = DUEL_RANK[this.decisionRank][k];
@@ -819,6 +825,20 @@ export class Brain {
     if (t.phase === PHASE.WINDUP && t.swingSeq !== this._foeSeqCounted) { this._foeSeqCounted = t.swingSeq; this._foeUncovered = (this._foeUncovered || 0) + 1; }
     const noGuardFoe = (this._blowsUncovered || 0) >= DUELAI.noGuardBlows && (this._foeUncovered || 0) >= DUELAI.noGuardFoeBlows;
     this._noGuardRead = noGuardFoe;
+    // ---- THE GIANT TURNS ON THE MAN WHO STRUCK HIM (finish lane, 2026-12-07) ----
+    // He has no guard and lights do not stagger him, so a man who stands in his reach poking him
+    // through his long recovery and his breaks traded with him and won (critic: clicking took m1
+    // 29 of 30 on the default difficulty). Struck within archetype.wrath s, he answers with his sweep
+    // the moment he is free - a telegraphed opener (the read is the back roll), not a free answer.
+    if (archOf(s).wrath && D.look && !mercy && s.phase === PHASE.IDLE && now - (s._hurtT ?? -99) <= archOf(s).wrath &&
+        dist <= this._commitFor("light") && s.canAttack() && t.phase !== PHASE.DODGE && this._claimAttackToken(t)) {
+      // (a man pressed against him is booted off first - the kick's follow-up sweep is his chain)
+      const wmv = dist <= this._commitFor("kick") && s.stamina >= moveStamina(s.weapon, MOVE_CLASSES.kick) + moveStamina(s.weapon, MOVE_CLASSES.light) ? "kick" : "light";
+      D.state = "enter"; D.stateT = 0; D.plan = { mv: wmv };
+      this._issue(cmd, wmv, t, false); this._path = "wrath:" + wmv;
+      if (s.phase === PHASE.IDLE && cmd.attack) return cmd;
+    }
+
     // ---- PUNISH: spec 4.5's openings, at the rank's rate -------------------
     const opening = this._opening(t);
     if (opening && D.look) {
@@ -995,7 +1015,7 @@ export class Brain {
       }
       D.breakT -= dt; D.coverT -= dt;
       this._holdMeasure(cmd, dx, dz, dist, restD + DUELAI.breakOut);
-      const armedB = this.dr.parry >= 0.12 && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
+      const armedB = this.drOwn.parry >= 0.12 && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
       // (the tutor leaves the opening his student is learning to take: no cover)
       if (D.coverT > 0 && canGuard && !armedB && !archOf(s).noGuard && this.skillName !== "tutor" && s.stamina > s.maxStamina * DUELAI.coverAbove) cmd.block = true;
       if (D.breakT <= 0) { D.state = "measure"; D.stateT = 0; D.enterAt = now + lat; }
@@ -1053,7 +1073,7 @@ export class Brain {
     this._holdMeasure(cmd, dx, dz, dist, restD + D.distOff);
     // against a man who keeps throwing the same blow, a parrying fighter keeps
     // his guard DOWN between blows (a held guard cannot parry: the re-arm)
-    const armed = this.dr.parry >= 0.12 && this._spamSeen && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
+    const armed = this.drOwn.parry >= 0.12 && this._spamSeen && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
     if (D.guardUp && canGuard && !armed && !archOf(s).noGuard && this.skillName !== "tutor" && s.stamina > s.maxStamina * DUELAI.coverAbove) cmd.block = true;
     // he swings like clockwork and never covers: as he comes inside his own
     // thrust range the guard is waiting for it (spec 5.3 t2: "he blocks")
@@ -1100,11 +1120,13 @@ export class Brain {
     // ... who keeps swinging without ever covering: a fighter who also guards is fencing, not spamming
     const spam = hist.length >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
     const A = archOf(s);
-    const sp = spam ? R.read : 0;
+    // (finish lane: against a spammer his own rank's guard, parry and read, whatever the difficulty)
+    const Rs = spam ? this.drOwn : R;
+    const sp = spam ? Rs.read : 0;
     // Spiculus's trait (spec 5.4 "duelist: parry share x1.6"; round 4 S10: it only widened his window)
-    const parryP = A.noGuard ? 0 : Math.min(spam ? DUELAI.spamParryMax : 1, R.parry * (1 + (DUELAI.spamParry - 1) * sp) * (s.trait === "duelist" ? 1.6 : 1));
-    const guardP = A.noGuard ? 0 : Math.min(0.97, (R.guard + (A.guardAdd || 0)) * (A.guardMult ?? 1) + DUELAI.spamGuard * sp);
-    const sideP = Math.min(0.95, R.sidestep * (A.sidestepMult ?? 1) + (A.sidestepAdd || 0));
+    const parryP = A.noGuard ? 0 : Math.min(spam ? DUELAI.spamParryMax : 1, Rs.parry * (1 + (DUELAI.spamParry - 1) * sp) * (s.trait === "duelist" ? 1.6 : 1));
+    const guardP = A.noGuard ? 0 : Math.min(0.97, (Rs.guard + (A.guardAdd || 0)) * (A.guardMult ?? 1) + DUELAI.spamGuard * sp);
+    const sideP = Math.min(0.95, Rs.sidestep * (A.sidestepMult ?? 1) + (A.sidestepAdd || 0));
     const stepOk = breath && s.stamina - stepCost >= s.maxStamina * DUELAI.stepReserveDefend;
     // A SPENT MAN PARRIES OR TAKES IT: a held guard with nothing in the arms
     // breaks (reel, half the blow, perhaps the blade on the sand); the parry
@@ -1304,7 +1326,10 @@ export class Brain {
     // fourth blow in 3.5 s (probe_combat's worst 3 s: a veteranus murmillo's chain plus the punish,
     // 37% of a thraex). A behaviour of the brain (spec 4.5 "one follow-up, never a lock"), not a damage
     // rule: the blow is not thrown at all.
-    if (t && !((s._riposteT || 0) > 0 && s._duelRiposte) && this._recentLoss(t) >= DUELAI.burstEase * t.maxHp) return;
+    // (finish lane, 2026-12-07: the riposte is no longer excepted. It used to whiff on the parried man's
+    // knock (combat.js parry), so the exception cost nothing; landing, a riposte after a landed chain
+    // took a murmillo 42% in 3 s in probe_combat's duels. He keeps the reel his parry bought.)
+    if (t && this._recentLoss(t) >= DUELAI.burstEase * t.maxHp) return;
     const cls = this._cls(mv);
     if (cls && !((s._riposteT || 0) > 0) && s.stamina < moveStamina(s.weapon, cls)) return;
     // an archetype with a chain cap (the giant: one sweep at a time) does not continue a chain

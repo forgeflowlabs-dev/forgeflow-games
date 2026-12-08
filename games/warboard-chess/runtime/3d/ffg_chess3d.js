@@ -1,30 +1,61 @@
 /**
  * FFG runtime — 3d/ffg_chess3d.js  (ES module)
- * WARBOARD CHESS — a REGULAR 3D chess game on the ffg_kernel_3d substrate. The
- * pieces are a classic Staunton set built procedurally with Three.js/WebGL2:
- * turned LatheGeometry silhouettes for pawn/rook/bishop/queen/king + a sculpted
- * (extruded) knight (see buildChessPiece), ivory vs ebony. A move LIFTS the piece,
- * glides it to the square, and sets it down; a capture SINKS the taken piece away.
- * The board sits in one of several ENVIRONMENT THEMES (mountains /
- * forest / desert / snow) chosen per match — each swaps the sky gradient, the
- * ground tint/material, and the kernel IBL tint (setEnvironment).
+ * WARBOARD CHESS — a regular 3D chess game on the ffg_kernel_3d substrate.
  *
- * Reuses the void-skirmish-3d patterns: T tile size + cell(x,y) world mapping,
- * the verified character GLBs + their real clip names, faceToward / play(once),
- * tween, orbit camera, DOM HUD, the FFG.Shell menu. Registers genre "chess3d".
+ *  - STANDARD orientation: White starts at the bottom, the a-file is on the LEFT of
+ *    White's view and h1 is a light square (see cell()). The board used to be a mirror
+ *    image (a-file on the right) because the camera looked down +z with x pointing left.
+ *  - rank/file COORDINATES on all four edges; the glyphs lie flat on the frame and are
+ *    re-yawed every frame so they always read upright for wherever the camera is.
+ *  - VIEW controls: rotate 90° either way, flip to the other side, free orbit (right-
+ *    drag), keyboard Q / E / R. The camera orbits the board centre and eases to rest.
+ *  - Play as WHITE, BLACK or RANDOM; the view starts behind whichever side you play.
+ *  - BOARD THEMES (chess_themes.js): 8 palettes incl. wood / marble / stone textures,
+ *    switchable live from the menu or the in-game palette button; remembered.
+ *  - Strong AI in a Web Worker (sim/chess_engine*.js) across six levels, with a safe
+ *    in-thread fallback so the computer always moves (chess_engine_client.js).
+ *  - Pieces: ornate Meshy figural set (assets/pieces/*.glb) with the procedural Staunton
+ *    set as fallback. Moves lift/glide/settle, captures charge + strike + topple the
+ *    victim, castling slides both, promotion rises and flashes, mate topples the king.
+ *  - Standard-app features: legal-move dots, last-move + check highlights, promotion
+ *    picker, captured pieces + material, move list + PGN, take back, hint, resign.
  *
- * Single-player vs a simple AI (the sim's negamax). The net layer / PvP is a
- * later add — the sim is already side-agnostic so a remote opponent can drive
- * applyRemoteMove() in place of the AI.
+ * Rules authority is sim/chess.js (ChessGame); this file is view + flow only.
+ * Registers genre "chess3d". Online (move-relay) play is unchanged apart from the view.
  */
 import * as THREE from "three";
-import { createClassicalMusic } from "./ffg_chessmusic.js";
+import { createGameMusic } from "./ffg_boardmusic.js";
 const _V = new URL(import.meta.url).search;
 await import("../sim/chess.js" + _V);                 // sets window.FFG.sim.Chess
 const { register3d } = await import("./ffg_kernel_3d.js" + _V);
+const Themes = await import("./chess_themes.js" + _V);
+const { createChessUI } = await import("./chess_ui.js" + _V);
+const { createEngineClient } = await import("./chess_engine_client.js" + _V);
+const { createChessSfx } = await import("./chess_sfx.js" + _V);
+const { createChessClock } = await import("./chess_clock.js" + _V);
+const { createAchievements } = await import("./ffg_achievements.js" + _V);
+const { ACH_DEFS } = await import("./warboard_chess_achievements.js" + _V);
+const { BOARD_THEMES, BOARD_THEME_ORDER, DEFAULT_BOARD_THEME } = Themes;
 
-const T = 3.0;                 // world units per board square (big so characters read large)
+const T = 3.0;                 // world units per board square
 const BOARD_N = 8;
+
+// Level ladder shown in the menu. `id` is the engine level key (sim/chess_engine.js). `elo` is a ROUGH strength
+// estimate, measured by playing each level against Stockfish's limited-strength mode (10-game brackets, short
+// move times — so treat it as +-150 on Stockfish's scale, not a FIDE rating); Grandmaster is full strength and its
+// bracket was never completed, so it shows no number. `think` is a minimum on-screen think time (ms) so a fast
+// reply doesn't feel instant/robotic.
+const LEVELS_UI = [
+  { id: "novice",       label: "Novice",       elo: 600,  think: 650 },
+  { id: "intermediate", label: "Intermediate", elo: 1000, think: 700 },
+  { id: "advanced",     label: "Advanced",     elo: 1500, think: 800 },
+  { id: "expert",       label: "Expert",       elo: 2100, think: 900 },
+  { id: "master",       label: "Master",       elo: 2400, think: 900 },
+  { id: "grandmaster",  label: "Grandmaster",  elo: null, think: 600 },
+];
+const levelStrength = (lv) => (lv.elo ? "≈ " + lv.elo : "Full strength");
+const PREF_KEY = "ffg_chess_prefs";
+const ONLINE_MINUTES = 10;   // every online game: 10:00 per player for the whole game
 
 // shade a hex colour toward white (f>0) or black (f<0)
 function shade(hex, f) {
@@ -35,53 +66,14 @@ function shade(hex, f) {
   return (c(r) << 16) | (c(g) << 8) | c(b);
 }
 
-// ── Environment THEMES ────────────────────────────────────────────────────────
-// Each theme: a vertical sky gradient (used as scene.background AND the IBL
-// source), light tints, fog, and the two board-square colours + ground ring
-// colour/material. Picked per match (cycled by a match counter or random).
-const THEMES = {
-  mountains: {
-    name: "Mountain Pass",
-    sky: ["#1a2740", "#33547e", "#6f93b8", "#9fb6cc"],
-    light: { key: 0xfff1d8, keyI: 2.0, hemiSky: 0x9fc0e8, hemiGround: 0x3a4250, hemiI: 0.85, ambI: 0.34 },
-    fog: 0x8a9fb4, fogD: 0.0042, ibl: 0.5, exposure: 1.0,
-    light_sq: 0xcfd6dc, dark_sq: 0x5b6b7e, ring: 0x4a5564, ringRough: 0.85,
-    accent: 0x8fd0ff, ground: 0x3e4a3a, groundRough: 0.95, mote: 0xcfe0f0,
-  },
-  forest: {
-    name: "Forest Clearing",
-    sky: ["#13251c", "#1f3d2c", "#3f6b48", "#9fb87f"],
-    light: { key: 0xfff0c0, keyI: 1.8, hemiSky: 0xbfe0a0, hemiGround: 0x2a3320, hemiI: 0.8, ambI: 0.32 },
-    fog: 0x5a7048, fogD: 0.0050, ibl: 0.46, exposure: 0.98,
-    light_sq: 0xd7cfa8, dark_sq: 0x4f6b3c, ring: 0x3a4a28, ringRough: 0.95,
-    accent: 0xbfff8f, ground: 0x2f4a28, groundRough: 1.0, mote: 0xd8ec9a,
-  },
-  desert: {
-    name: "Desert Mesa",
-    sky: ["#3a2b1c", "#8a6a3c", "#d9b06a", "#f0d8a0"],
-    light: { key: 0xfff0c8, keyI: 2.3, hemiSky: 0xffe0a8, hemiGround: 0x6a5230, hemiI: 0.95, ambI: 0.4 },
-    fog: 0xcdb98a, fogD: 0.0040, ibl: 0.6, exposure: 1.02,
-    light_sq: 0xe6d2a0, dark_sq: 0x9c7a48, ring: 0x7a5d34, ringRough: 1.0,
-    accent: 0xffcf6a, ground: 0xb89055, groundRough: 1.0, mote: 0xf0dca8,
-  },
-  snow: {
-    name: "Frozen Tundra",
-    sky: ["#1a2636", "#39506a", "#73879b", "#a7b4c0"],
-    light: { key: 0xdfe8f2, keyI: 1.8, hemiSky: 0xb4cae0, hemiGround: 0x5a6676, hemiI: 0.85, ambI: 0.4 },
-    fog: 0xaab8c6, fogD: 0.0052, ibl: 0.55, exposure: 0.95,
-    light_sq: 0xeef4fa, dark_sq: 0x8fa6bc, ring: 0x7088a0, ringRough: 0.7,
-    accent: 0x9fe6ff, ground: 0xccd8e2, groundRough: 0.7, mote: 0xffffff,
-  },
-  casino: {   // the unified "grand parlour" table look — warm dark room, spotlit board, gold trim
-    name: "Grand Parlour",
-    sky: ["#2a1f15", "#1c140d", "#120c07", "#0c0805"],
-    light: { key: 0xffe9c4, keyI: 2.4, hemiSky: 0x6a5844, hemiGround: 0x241a12, hemiI: 0.7, ambI: 0.34 },
-    fog: 0x120c07, fogD: 0.0042, ibl: 0.4, exposure: 1.06,
-    light_sq: 0xbf9d60, dark_sq: 0x3a2413, ring: 0x2a1c12, ringRough: 0.55,   // deeper tan / walnut — bright ivory pieces pop
-    accent: 0xd8b348, ground: 0x1a7d43, groundRough: 0.85, mote: 0xffe9c4,
-  },
+// ── Room environment: the warm dark "grand parlour" the board sits in ─────────
+const ENV = {
+  name: "Grand Parlour",
+  sky: ["#2a1f15", "#1c140d", "#120c07", "#0c0805"],
+  light: { key: 0xffe9c4, keyI: 2.4, hemiSky: 0x6a5844, hemiGround: 0x241a12, hemiI: 0.7, ambI: 0.34 },
+  fog: 0x120c07, fogD: 0.0042, ibl: 0.4, exposure: 1.06,
+  accent: 0xd8b348,
 };
-const THEME_ORDER = ["casino"];   // unified casino table for all matches
 
 // a tall vertical sky CanvasTexture from a 4-stop gradient (also feeds IBL)
 function makeSkyTexture(stops) {
@@ -97,57 +89,67 @@ function makeSkyTexture(stops) {
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
+function loadPrefs() {
+  const d = { boardTheme: DEFAULT_BOARD_THEME, side: "w", level: "intermediate", minutes: 10, coords: true, hints: true, autoQueen: false };
+  try { return Object.assign(d, JSON.parse(localStorage.getItem(PREF_KEY) || "{}")); } catch (e) { return d; }
+}
+const ease = {
+  smooth: (x) => x * x * (3 - 2 * x),
+  out: (x) => 1 - (1 - x) * (1 - x),
+  outCubic: (x) => 1 - Math.pow(1 - x, 3),
+  in: (x) => x * x,
+};
 
 register3d("chess3d", async (kernel, content) => {
   const scene = kernel.scene;
   const Chess = window.FFG.sim.Chess;
   const H = window.FFG.sim.ChessHelpers;
-  const chessMusic = createClassicalMusic(0.16); // procedural classical piano (no naval track)
+  const chessMusic = createGameMusic("chess", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });   // its own tactical menu + play music
+  chessMusic.setMode("menu"); try { chessMusic.armOnGesture(); } catch (e) {}
+  const S = createChessSfx();                    // procedural wood/clack sound effects
   const { fileOf, rankOf, algebraic } = H;
+  const prefs = loadPrefs();
+  // ── achievements (signed-in players; guests keep them on this device until they sign in) ──
+  // Only the human's own play counts: AI / opponent moves never award, and test-driven or auto-played moves
+  // award nothing unless a test explicitly enables it (__test.ach.enable).
+  const ach = createAchievements({ game: "warboard-chess", defs: ACH_DEFS });
+  let testDriven = false, achTest = false, autoMove = false;
+  const award = (slug) => { if (testDriven && !achTest) return false; return ach.unlock(slug); };
+  let usedHelp = false;         // Take back or Hint used in the current game
+  let wonSerial = -1;           // gameSerial of the game whose win has already been counted
+  const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) {} };
+  if (!BOARD_THEMES[prefs.boardTheme]) prefs.boardTheme = DEFAULT_BOARD_THEME;
+  let boardThemeKey = prefs.boardTheme;
+  const theme = ENV;
 
-  // unified casino table look for every match (was per-match themed environments)
-  let themeKey = "casino";
-  let theme = THEMES[themeKey];
-  matchCounter();   // keep advancing the counter (used elsewhere) without picking a theme from it
-
-  function matchCounter() {
-    try { const k = "warboard_match_n"; const n = (parseInt(localStorage.getItem(k) || "0", 10) || 0); localStorage.setItem(k, String(n + 1)); return n; }
-    catch (e) { return (Math.random() * 4) | 0; }
-  }
-
+  // ── world <-> square mapping ──────────────────────────────────────────────
+  // x = file (a..h left->right), z runs from White's side (+z, near the default camera)
+  // to Black's side (-z). A camera at +z looking toward the origin has +x on its right,
+  // so a1 lands bottom-LEFT and the a-file reads left->right — standard orientation.
   const W = BOARD_N * T, Hd = BOARD_N * T;
-  // world centre of a board square (file x, rank y). Board centred on origin;
-  // white (rank 0) sits at -z ("near" the default camera), black at +z.
-  const cell = (x, y) => new THREE.Vector3((x + 0.5) * T - W / 2, 0, (y + 0.5) * T - Hd / 2);
-  // reverse: world point -> {x:file, y:rank} or null
+  const cell = (x, y) => new THREE.Vector3((x + 0.5) * T - W / 2, 0, Hd / 2 - (y + 0.5) * T);
   function squareAt(px, pz) {
-    const x = Math.floor((px + W / 2) / T), y = Math.floor((pz + Hd / 2) / T);
+    const x = Math.floor((px + W / 2) / T), y = Math.floor((Hd / 2 - pz) / T);
     return (x >= 0 && y >= 0 && x < BOARD_N && y < BOARD_N) ? { x, y } : null;
   }
+  const sqIdx = (x, y) => y * 8 + x;
 
-  // ── sky + lighting + IBL for the chosen theme ───────────────────────────────
+  // ── sky + lighting + IBL ──────────────────────────────────────────────────
   scene.background = makeSkyTexture(theme.sky);
   if (kernel.setEnvironment) kernel.setEnvironment(scene.background, theme.ibl);
   scene.fog = new THREE.FogExp2(theme.fog, theme.fogD);
-  // recolour the kernel's existing sun + add theme fill/hemi/ambient (never ADD a
-  // runtime light per-move — shader recompiles freeze the game; we set these once)
-  // De-washed for a clean, industry-standard chess presentation: a directional key
-  // for crisp piece shadows + restrained fill, so the CHECKER reads with contrast
-  // (the themes were over-lit — keyI 2+, exposure 1+ — flattening the board to grey).
-  if (kernel.sun) { kernel.sun.color = new THREE.Color(theme.light.key); kernel.sun.intensity = theme.light.keyI * 0.72; kernel.sun.position.set(W * 0.45, Hd * 1.1, -Hd * 0.35); }
+  // recolour the kernel's existing sun + add fill/hemi/ambient once (never ADD a runtime
+  // light per-move — shader recompiles freeze the game). Rig sits on White's side.
+  if (kernel.sun) { kernel.sun.color = new THREE.Color(theme.light.key); kernel.sun.intensity = theme.light.keyI * 0.72; kernel.sun.position.set(-W * 0.45, Hd * 1.1, Hd * 0.35); }
   scene.add(new THREE.HemisphereLight(theme.light.hemiSky, theme.light.hemiGround, theme.light.hemiI * 0.72));
-  scene.add(new THREE.AmbientLight(0xffffff, theme.light.ambI * 0.62));   // more FILL so the ivory/ebony pieces read on the darker themes (was 0.44/0.36 → pieces too dark)
-  kernel.renderer.toneMappingExposure = theme.exposure * 0.98;   // brightened for the calm regular-chess look (was 0.74 → pieces read too dark)
-  // SSAO was the main chess choppiness — a heavy full-screen depth pass for little gain
-  // on a clean board. Drop it; keep cinematic bloom + SMAA (cheap) for the glow + edges.
-  if (kernel.enableBloom) kernel.enableBloom({ strength: 0.26, radius: 0.6, threshold: 0.88, ssao: true, ssaoRadius: 0.9, gtao: false, smaa: true });
+  scene.add(new THREE.AmbientLight(0xffffff, theme.light.ambI * 0.62));
+  kernel.renderer.toneMappingExposure = theme.exposure * 0.98;
+  // SSAO was ~2/3 of frame cost — off; keep cinematic bloom + SMAA (cheap).
+  if (kernel.enableBloom) kernel.enableBloom({ strength: 0.26, radius: 0.6, threshold: 0.88, ssao: false, gtao: false, smaa: true });
   // warm overhead spotlight pooling on the board + cool back-rim — the casino-table look
-  { const spot = new THREE.SpotLight(0xfff1d6, 5.0, 0, Math.PI * 0.34, 0.58, 1.0); spot.position.set(0, W * 1.45, 2); spot.target.position.set(0, 0, 0); scene.add(spot.target); scene.add(spot); }
-  { const rim = new THREE.DirectionalLight(0xbfd2ff, 0.5); rim.position.set(-W * 0.4, W * 0.85, -Hd * 0.6); scene.add(rim); }
-
-  // distant horizon ring (a big inverted cone of theme colour) so the board isn't
-  // floating in a void — recedes into the fog. Cheap, single mesh.
-  try {
+  { const spot = new THREE.SpotLight(0xfff1d6, 5.0, 0, Math.PI * 0.34, 0.58, 1.0); spot.position.set(0, W * 1.45, -2); spot.target.position.set(0, 0, 0); scene.add(spot.target); scene.add(spot); }
+  { const rim = new THREE.DirectionalLight(0xbfd2ff, 0.5); rim.position.set(W * 0.4, W * 0.85, Hd * 0.6); scene.add(rim); }
+  try {   // distant horizon ring so the room has a far wall; recedes into the fog
     const horizon = new THREE.Mesh(
       new THREE.CylinderGeometry(W * 5, W * 5, Hd * 2.2, 32, 1, true),
       new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.sky[2]), side: THREE.BackSide, fog: true }));
@@ -155,275 +157,108 @@ register3d("chess3d", async (kernel, content) => {
   } catch (e) {}
 
   // ── board ───────────────────────────────────────────────────────────────────
-  const FT = 0.16; // top of the board surface
+  const FT = 0.16; // top of the plinth
+  const TOP = FT + 0.24;   // top of the playing surface: tiles are 0.36 tall centred at FT+0.06, so everything that must be SEEN sits here or above
+  const PIECE_Y = TOP;
   let groundPlane = null;
-  const squareMeshes = {}; // "x,y" -> mesh (for highlight tinting)
+  const squareMeshes = {}; // "x,y" -> mesh
+  const boardMats = {};    // plinth / frame / felt / trim — recoloured by applyBoardTheme()
+  const labelMeshes = [];
+  const WHITE_TEX = (() => { const t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); t.needsUpdate = true; if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace; return t; })();
+
   function buildBoard() {
-    // a thick plinth under the board
-    const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + T * 0.8, T * 0.5, Hd + T * 0.8),
-      new THREE.MeshStandardMaterial({ color: shade(theme.ring, -0.2), roughness: theme.ringRough, metalness: 0.15, envMapIntensity: 1.0 }));
+    const bt = BOARD_THEMES[boardThemeKey];
+    boardMats.plinth = new THREE.MeshStandardMaterial({ color: shade(bt.frame, -0.2), roughness: 0.7, metalness: 0.15, envMapIntensity: 1.0 });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(W + T * 1.1, T * 0.5, Hd + T * 1.1), boardMats.plinth);
     plinth.position.set(0, -T * 0.25 + FT, 0); plinth.receiveShadow = true; scene.add(plinth);
-    // decorative border frame — MUST sit BELOW the play surface (it was a tall slab
-    // whose top covered the whole checker). Thin + low so it only peeks as a rim.
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + T * 0.4, T * 0.12, Hd + T * 0.4),
-      new THREE.MeshStandardMaterial({ color: theme.ring, roughness: theme.ringRough * 0.8, metalness: 0.2, envMapIntensity: 0.5 }));
+    boardMats.frame = new THREE.MeshStandardMaterial({ color: bt.frame, roughness: 0.6, metalness: 0.2, envMapIntensity: 0.5 });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + T * 0.4, T * 0.12, Hd + T * 0.4), boardMats.frame);
     frame.position.set(0, FT - 0.22, 0); frame.receiveShadow = true; scene.add(frame);
-    // the board sits on a spotlit green felt table over a dark floor (casino look)
-    const felt = new THREE.Mesh(new THREE.BoxGeometry(W * 1.75, 0.5, Hd * 1.75),
-      new THREE.MeshStandardMaterial({ color: theme.ground, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25 }));
+    // the board sits on a spotlit felt table over a dark floor
+    boardMats.felt = new THREE.MeshStandardMaterial({ color: bt.felt, roughness: 0.86, metalness: 0.0, envMapIntensity: 0.25 });
+    const felt = new THREE.Mesh(new THREE.BoxGeometry(W * 1.75, 0.5, Hd * 1.75), boardMats.felt);
     felt.position.set(0, FT - 1.6, 0); felt.receiveShadow = true; scene.add(felt);
-    const cfloor = new THREE.Mesh(new THREE.PlaneGeometry(W * 6, Hd * 6),
-      new THREE.MeshStandardMaterial({ color: 0x241811, roughness: 0.9 }));
+    const cfloor = new THREE.Mesh(new THREE.PlaneGeometry(W * 6, Hd * 6), new THREE.MeshStandardMaterial({ color: 0x241811, roughness: 0.9 }));
     cfloor.rotation.x = -Math.PI / 2; cfloor.position.set(0, FT - 2.0, 0); cfloor.receiveShadow = true; scene.add(cfloor);
-    // gold inlaid trim framing the board — glints under the spotlight
-    const goldMat = new THREE.MeshStandardMaterial({ color: theme.accent, roughness: 0.26, metalness: 0.92, envMapIntensity: 1.1 });
+    // inlaid trim framing the playing surface
+    boardMats.trim = new THREE.MeshStandardMaterial({ color: bt.trim, roughness: 0.26, metalness: 0.92, envMapIntensity: 1.1 });
     const gw = W + 0.5, gd = Hd + 0.5, gt = 0.24;
     for (const [bw, bd, bx, bz] of [[gw, gt, 0, gd / 2], [gw, gt, 0, -gd / 2], [gt, gd + gt, gw / 2, 0], [gt, gd + gt, -gw / 2, 0]]) {
-      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, bd), goldMat); bar.position.set(bx, FT + 0.08, bz); bar.castShadow = true; scene.add(bar);
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(bw, 0.1, bd), boardMats.trim); bar.position.set(bx, FT + 0.08, bz); bar.castShadow = true; scene.add(bar);
     }
 
-    // 64 square tiles (checker pattern). Slight bevel via inset top box.
-    // De-shined + high-contrast so the CHECKER reads (metal/IBL was mirroring the
-    // bright sky and washing the board to a uniform light grey). Matte, low env,
-    // light squares lifted + dark squares pushed well down.
-    // CLASSIC high-contrast chess squares (cream vs deep brown) with a light theme
-    // tint so it still belongs to the environment but unmistakably reads as a board.
-    // The IBL env was flooding the matte board to a uniform sky-grey (proven by
-    // pixel-sampling). Opt the squares OUT of IBL (envMapIntensity 0) and give each
-    // an EMISSIVE tint of its own colour so the cream/dark checker renders no matter
-    // the lighting — guaranteed contrast, the industry-standard board read.
-    const lc = new THREE.Color(theme.light_sq);   // warm tan — bright ivory pieces + their AO shadows read against it
-    const dc = new THREE.Color(theme.dark_sq);
-    const lightMat = new THREE.MeshStandardMaterial({ color: lc, emissive: lc.clone().multiplyScalar(0.1), roughness: 0.66, metalness: 0.0, envMapIntensity: 0.3 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: dc, emissive: dc.clone().multiplyScalar(0.14), roughness: 0.6, metalness: 0.0, envMapIntensity: 0.3 });
+    // 64 square tiles. Colours/textures are applied by applyBoardTheme(); every square
+    // ALWAYS has a map (a 1px white one for flat themes) so switching theme never changes
+    // the shader program (no recompile hitch). a1 (0,0) is DARK, h1 is light — standard.
     const geo = new THREE.BoxGeometry(T * 0.98, T * 0.12, T * 0.98);
     for (let y = 0; y < BOARD_N; y++) {
       for (let x = 0; x < BOARD_N; x++) {
-        const isLight = (x + y) % 2 === 1; // a1 (0,0) dark
-        const m = new THREE.Mesh(geo, (isLight ? lightMat : darkMat).clone());
+        const isLight = (x + y) % 2 === 1;
+        const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: WHITE_TEX, emissive: 0x000000, emissiveMap: WHITE_TEX, roughness: 0.6, metalness: 0.0, envMapIntensity: 0.3 });
+        const m = new THREE.Mesh(geo, mat);
         const w = cell(x, y);
         m.position.set(w.x, FT + 0.06, w.z);
         m.receiveShadow = true;
-        m.userData = { sqx: x, sqy: y, base: m.material.color.getHex(), isLight };
+        m.userData = { sqx: x, sqy: y, isLight, baseColor: new THREE.Color(), baseEm: new THREE.Color(), baseEmI: 1, map: WHITE_TEX };
         scene.add(m); squareMeshes[x + "," + y] = m;
       }
     }
-    // Explicit GRID LINES on the cell boundaries so the 8x8 board reads instantly
-    // in every theme/lighting (the checker fill alone can wash out). Dark, thin.
-    try {
-      const grid = new THREE.GridHelper(T * BOARD_N, BOARD_N, 0x05080d, 0x05080d);
-      grid.position.set(0, FT + 0.14, 0);
-      if (grid.material) { grid.material.transparent = true; grid.material.opacity = 0.78; grid.material.depthWrite = false; }
-      scene.add(grid);
-    } catch (e) {}
     // invisible ground plane for raycasting clicks -> square
     groundPlane = new THREE.Mesh(new THREE.PlaneGeometry(W, Hd), new THREE.MeshBasicMaterial({ visible: false }));
-    groundPlane.rotation.x = -Math.PI / 2; groundPlane.position.set(0, FT + 0.13, 0); scene.add(groundPlane);
+    groundPlane.rotation.x = -Math.PI / 2; groundPlane.position.set(0, TOP, 0); scene.add(groundPlane);
 
-    // rank/file labels as small emissive markers? Keep it clean — skip for now.
-    if (themeKey !== "casino") buildScatterDecor();   // no forest/desert scatter on the casino table
+    buildLabels(bt);
+    applyBoardTheme(boardThemeKey, false);
   }
 
-  // theme-specific scatter beyond the board (rocks / trees / dunes / drifts) so
-  // each environment reads distinctly. Cheap instanced-ish boxes/cones, no lights.
-  function buildScatterDecor() {
-    let seed = 0xC0FFEE ^ (themeKey.charCodeAt(0) * 2654435761);
-    const rnd = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  // rank/file glyphs on all four edges. Flat on the frame; rotation.y is re-set every
+  // frame to the camera azimuth so the text always reads upright for the viewer.
+  function buildLabels(bt) {
+    const files = "abcdefgh", ranks = "12345678", off = W / 2 + 0.98, size = 0.95;
+    const geo = new THREE.PlaneGeometry(size, size), texs = {};
+    const add = (ch, x, z) => {
+      const tex = texs[ch] || (texs[ch] = Themes.labelTexture(ch));
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, fog: false, color: bt.label });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.rotation.order = "YXZ"; mesh.rotation.x = -Math.PI / 2;
+      mesh.position.set(x, FT + 0.04, z); mesh.renderOrder = 2;
+      scene.add(mesh); labelMeshes.push(mesh);
+    };
+    for (let f = 0; f < 8; f++) { const x = cell(f, 0).x; add(files[f], x, off); add(files[f], x, -off); }
+    for (let r = 0; r < 8; r++) { const z = cell(0, r).z; add(ranks[r], off, z); add(ranks[r], -off, z); }
+    setCoords(prefs.coords);
+  }
+  function setCoords(on) { for (const m of labelMeshes) m.visible = !!on; }
 
-    // GROUND — a real grass/sand/snow surface the board sits in (was just a flat
-    // horizon ring + fog). A big disc + scattered tone patches so it isn't one flat colour.
-    const groundCol = theme.ground != null ? theme.ground : 0x35402a;
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(W * 3.2, 64),
-      new THREE.MeshStandardMaterial({ color: groundCol, roughness: theme.groundRough || 1.0, metalness: 0.0 }));
-    ground.rotation.x = -Math.PI / 2; ground.position.y = -0.02; ground.receiveShadow = true; scene.add(ground);
-    for (let i = 0; i < 24; i++) {
-      const pr = W * (0.65 + rnd() * 2.4), pa = rnd() * Math.PI * 2;
-      const patch = new THREE.Mesh(new THREE.CircleGeometry(T * (0.8 + rnd() * 2.4), 14),
-        new THREE.MeshStandardMaterial({ color: shade(groundCol, rnd() * 0.22 - 0.11), roughness: 1.0 }));
-      patch.rotation.x = -Math.PI / 2; patch.position.set(Math.cos(pa) * pr, 0.0, Math.sin(pa) * pr); patch.receiveShadow = true; scene.add(patch);
+  function applyBoardTheme(key, persist) {
+    const bt = BOARD_THEMES[key]; if (!bt) return;
+    boardThemeKey = key;
+    const lightTex = Themes.squareTextures(bt.tex, bt.light, 11), darkTex = Themes.squareTextures(bt.tex, bt.dark, 29);
+    for (const k in squareMeshes) {
+      const m = squareMeshes[k], u = m.userData, mat = m.material;
+      const tex = u.isLight ? lightTex : darkTex, baseHex = u.isLight ? bt.light : bt.dark;
+      // emissive self-tint is proportional to the albedo (emissiveMap = the same map), so
+      // squares keep their contrast under any lighting without washing out to grey
+      if (tex) { u.map = tex[(u.sqx * 7 + u.sqy * 13) % tex.length]; u.baseColor.setHex(0xffffff); u.baseEm.setRGB(u.isLight ? 0.12 : 0.16, u.isLight ? 0.12 : 0.16, u.isLight ? 0.12 : 0.16); }
+      else { u.map = WHITE_TEX; u.baseColor.setHex(baseHex); u.baseEm.setHex(baseHex).multiplyScalar(u.isLight ? 0.10 : 0.14); }
+      u.baseEmI = 1; mat.map = u.map;
+      mat.roughness = bt.rough; mat.envMapIntensity = bt.env;
+      resetSquare(m);
     }
-
-    // SCATTER props in a ring, grounded at y=0. The ring starts WELL OUTSIDE the
-    // board (board corners reach 0.707·W) so peaks/trees never sit on the checker —
-    // each prop is also clamped so its base never reaches inside BOARD_CLEAR.
-    const N = 0, ring0 = W * 1.25, ring1 = W * 3.1;   // scatter props (trees/peaks) REMOVED — battle clutter that read as floating artifacts on the calm chess board; the ground disc + fog + sky stay
-    const BOARD_CLEAR = W * 0.82;   // nothing's footprint may cross this radius
-    function makeTree() {
-      const g = new THREE.Group();
-      const trunkH = T * (0.9 + rnd() * 0.5);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(T * 0.1, T * 0.15, trunkH, 6),
-        new THREE.MeshStandardMaterial({ color: shade(0x4a3526, rnd() * 0.2 - 0.1), roughness: 0.95 }));
-      trunk.position.y = trunkH / 2; g.add(trunk);
-      const base = shade(0x2e4a24, rnd() * 0.18 - 0.06); // varied evergreen
-      for (let t = 0; t < 3; t++) { // stacked tiers = a real conifer silhouette
-        const r = T * (0.9 - t * 0.22) * (0.9 + rnd() * 0.25), ch = T * (1.15 - t * 0.18);
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(r, ch, 8),
-          new THREE.MeshStandardMaterial({ color: shade(base, t * 0.06), roughness: 0.92, flatShading: true }));
-        cone.position.y = trunkH + t * (ch * 0.6); g.add(cone);
-      }
-      g._br = T * 0.9;
-      return g;
-    }
-    // a JAGGED, ridged low-poly mountain (displaced cone) with a snow cap painted via
-    // per-vertex colour (snow above the snowline) — reads as a real rugged peak, not
-    // a smooth ice-cream cone. snowy=true (tundra) => more snow, lower snowline.
-    function makeMountain(snowy) {
-      const h = T * (3.2 + rnd() * 5.5), baseR = T * (1.4 + rnd() * 1.8);
-      const seg = 6 + (rnd() * 3 | 0);
-      const geo = new THREE.ConeGeometry(baseR, h, seg, 4, false);
-      const pos = geo.attributes.position, n = pos.count;
-      const col = new Float32Array(n * 3);
-      const rock = new THREE.Color(0x5b626c), snowC = new THREE.Color(0xeaf2fb);
-      const snowline = snowy ? 0.32 : 0.62;
-      for (let i = 0; i < n; i++) {
-        const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-        const t = (y + h / 2) / h;                       // 0 base .. 1 apex
-        if (t > 0.02 && t < 0.985) {                     // ridge the sides, leave apex sharp
-          const j = 1 + (rnd() - 0.5) * 0.55;
-          pos.setX(i, x * j); pos.setZ(i, z * j);
-          pos.setY(i, y + (rnd() - 0.5) * h * 0.05);
-        }
-        const c = t >= snowline ? snowC : (t >= snowline - 0.12 ? rock.clone().lerp(snowC, (t - (snowline - 0.12)) / 0.12) : rock);
-        col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-      }
-      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-      geo.computeVertexNormals();
-      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96, flatShading: true }));
-      m.position.y = h / 2 - T * 0.12; m._br = baseR * 1.5;
-      return m;
-    }
-    // a low grass tuft = a few thin blades; clusters of these read as real grass.
-    function makeGrassTuft() {
-      const g = new THREE.Group();
-      const base = shade(0x4a7a32, rnd() * 0.22 - 0.08);
-      const blades = 4 + (rnd() * 4 | 0);
-      for (let b = 0; b < blades; b++) {
-        const bh = T * (0.18 + rnd() * 0.28);
-        const blade = new THREE.Mesh(new THREE.ConeGeometry(T * 0.03, bh, 3),
-          new THREE.MeshStandardMaterial({ color: shade(base, rnd() * 0.12 - 0.06), roughness: 1.0, flatShading: true }));
-        blade.position.set((rnd() - 0.5) * T * 0.4, bh / 2, (rnd() - 0.5) * T * 0.4);
-        blade.rotation.z = (rnd() - 0.5) * 0.5; g.add(blade);
-      }
-      g._br = T * 0.3;
-      return g;
-    }
-    function place(mesh, rad, ang) {
-      const br = mesh._br || (mesh.geometry && mesh.geometry.boundingSphere ? mesh.geometry.boundingSphere.radius : T);
-      if (rad - br < BOARD_CLEAR) rad = BOARD_CLEAR + br;     // never let a footprint touch the board
-      mesh.position.x = Math.cos(ang) * rad; mesh.position.z = Math.sin(ang) * rad;
-      mesh.traverse && mesh.traverse((o) => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } });
-      if (mesh.isMesh) { mesh.castShadow = false; mesh.receiveShadow = false; }
-      scene.add(mesh);
-    }
-    for (let i = 0; i < N; i++) {
-      const ang = rnd() * Math.PI * 2, rad = ring0 + rnd() * (ring1 - ring0);
-      let mesh;
-      if (themeKey === "forest") { mesh = makeTree(); mesh.scale.setScalar(0.8 + rnd() * 0.9); mesh.rotation.y = rnd() * Math.PI * 2; }
-      else if (themeKey === "mountains") mesh = makeMountain(false);
-      else if (themeKey === "snow") mesh = makeMountain(true);
-      else { // desert BUTTES — flat-topped, jagged sandstone mesas (not crude boxes)
-        const h = T * (2 + rnd() * 4.5), rT = T * (1.0 + rnd() * 1.3), rB = rT * (1.35 + rnd() * 0.5);
-        const seg = 6 + (rnd() * 3 | 0);
-        const geo = new THREE.CylinderGeometry(rT, rB, h, seg, 3, false);
-        const pos = geo.attributes.position, n = pos.count;
-        const col = new Float32Array(n * 3);
-        const lo = new THREE.Color(0x9a6f3c), hi = new THREE.Color(0xc79a5c); // sandstone strata: darker base -> lighter cap
-        for (let i = 0; i < n; i++) {
-          const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i), t = (y + h / 2) / h;
-          if (t > 0.02 && t < 0.985) { const j = 1 + (rnd() - 0.5) * 0.4; pos.setX(i, x * j); pos.setZ(i, z * j); }
-          const c = lo.clone().lerp(hi, t * 0.85 + (rnd() * 0.1));
-          col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
-        }
-        geo.setAttribute("color", new THREE.BufferAttribute(col, 3)); geo.computeVertexNormals();
-        mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1.0, flatShading: true }));
-        mesh.position.y = h / 2 - T * 0.12; mesh._br = rB * 1.3;
-      }
-      place(mesh, rad, ang);
-    }
-    // GROUND DETAIL ring (closer in, but still clear of the board): grass tufts in the
-    // forest, low snow drifts on the tundra — so the surface reads as real grass / snow.
-    if (themeKey === "forest" || themeKey === "snow") {
-      for (let i = 0; i < 60; i++) {
-        const ang = rnd() * Math.PI * 2, rad = BOARD_CLEAR + rnd() * W * 1.8;
-        let m;
-        if (themeKey === "forest") { m = makeGrassTuft(); m.scale.setScalar(0.8 + rnd() * 1.1); }
-        else { // snow drift: a low, wide, irregular white mound
-          const dr = T * (0.6 + rnd() * 1.6);
-          const dg = new THREE.SphereGeometry(dr, 7, 4, 0, Math.PI * 2, 0, Math.PI / 2);
-          const dp = dg.attributes.position; for (let k = 0; k < dp.count; k++) { dp.setX(k, dp.getX(k) * (1 + (rnd() - 0.5) * 0.4)); dp.setZ(k, dp.getZ(k) * (1 + (rnd() - 0.5) * 0.4)); }
-          dg.computeVertexNormals();
-          m = new THREE.Mesh(dg, new THREE.MeshStandardMaterial({ color: shade(0xe6eef6, rnd() * 0.06 - 0.03), roughness: 0.55, flatShading: true }));
-          m.scale.y = 0.4;
-        }
-        place(m, rad, ang);
-      }
-    }
-
-    buildAmbientParticles();
+    boardMats.plinth.color.setHex(shade(bt.frame, -0.2));
+    boardMats.frame.color.setHex(bt.frame);
+    boardMats.felt.color.setHex(bt.felt);
+    boardMats.trim.color.setHex(bt.trim);
+    for (const l of labelMeshes) l.material.color.setHex(bt.label);
+    if (ui) { ui.setAccent(bt.trim); ui.selectTheme(key); }
+    if (persist) { prefs.boardTheme = key; savePrefs(); }
+    if (sim) refreshFX();
   }
 
-  // drifting ambient motes (pollen / leaves / dust / snow) — gives the weak background
-  // life + depth. Cheap THREE.Points, animated on the kernel update loop.
-  function buildAmbientParticles() {
-    const COUNT = 240, spanXZ = W * 3.0, spanY = Hd * 2.0;
-    const geo = new THREE.BufferGeometry(), pos = new Float32Array(COUNT * 3), vel = new Float32Array(COUNT);
-    for (let i = 0; i < COUNT; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * spanXZ; pos[i * 3 + 1] = Math.random() * spanY; pos[i * 3 + 2] = (Math.random() - 0.5) * spanXZ;
-      vel[i] = 0.25 + Math.random() * 0.8;
-    }
-    geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-    const mat = new THREE.PointsMaterial({ color: theme.mote != null ? theme.mote : 0xffffff, size: T * 0.1, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
-    const motes = new THREE.Points(geo, mat); motes.frustumCulled = false; scene.add(motes);
-    const fall = themeKey === "snow" ? 1.5 : 0.6;
-    kernel.onUpdate((dt) => {
-      const a = geo.attributes.position.array;
-      for (let i = 0; i < COUNT; i++) {
-        a[i * 3 + 1] -= vel[i] * fall * dt * 6;
-        a[i * 3] += Math.sin((a[i * 3 + 1] + i) * 0.4) * dt * 4; // gentle sway
-        if (a[i * 3 + 1] < -1) { a[i * 3 + 1] = spanY; a[i * 3] = (Math.random() - 0.5) * spanXZ; a[i * 3 + 2] = (Math.random() - 0.5) * spanXZ; }
-      }
-      geo.attributes.position.needsUpdate = true;
-    });
-  }
-
-  // ── piece models (verified rigged GLBs + their real clip names) ──────────────
-  // Each chess piece TYPE maps to a character model. The two rich humanoid rigs
-  // (swat, adventurer) carry melee clips (Sword_Slash / Punch / Kick) which sell
-  // the FIGHT; the robot rigs carry an "Attack"/"Shoot" + "Death"/"Dead". `h` is
-  // the model's measured native height (feet at origin) for correct scaling; `th`
-  // is the target world height; clips map our intents -> the model's clip names.
-  const CHAR_BASE = new URL("./characters/", import.meta.url).href;
-  const PIECE_MODELS = {
-    // humanoid soldier — King & Pawn (foot soldiers); melee via Sword_Slash/Punch
-    swat:       { url: "swat.glb",                  h: 1.854, th: T * 0.92, clips: { idle: "Idle_Gun", walk: "Walk", run: "Run", die: "Death", attack: "Sword_Slash", attack2: "Punch_Right", hurt: "HitRecieve" } },
-    adventurer: { url: "adventurer.glb",            h: 1.854, th: T * 0.96, clips: { idle: "Idle",     walk: "Walk", run: "Run", die: "Death", attack: "Sword_Slash", attack2: "Kick_Right", hurt: "HitRecieve" } },
-    // robot foes for the heavy pieces — distinct silhouettes
-    robotLegs:  { url: "robot_enemy_legs_gun.glb",  h: 0.952, th: T * 0.9,  clips: { idle: "Idle", walk: "Walk", run: "Run", die: "Death", attack: "Attack" } },
-    robotBig:   { url: "robot_enemy_large_gun.glb", h: 1.279, th: T * 1.12, clips: { idle: "Idle", walk: "Walk", run: "Run", die: "Death", attack: "Attack" } },
-    robotFly:   { url: "robot_enemy_flying_gun.glb",h: 0.696, th: T * 0.86, clips: { idle: "Idle", walk: "Walk", run: "Run", die: "Dead",  attack: "Attack" }, hover: 0.5 },
-  };
-  // chess type -> model key + relative scale (heavier pieces = bigger/distinct)
-  const TYPE_TO_MODEL = {
-    P: { model: "swat",       scale: 0.86 },  // pawn = small soldier
-    N: { model: "robotFly",   scale: 1.0  },  // knight = flying drone (the "leaper")
-    B: { model: "robotLegs",  scale: 1.0  },  // bishop = walker bot
-    R: { model: "robotBig",   scale: 1.0  },  // rook = heavy gun-platform (a tower)
-    Q: { model: "adventurer", scale: 1.18 },  // queen = elite warrior (melee)
-    K: { model: "swat",       scale: 1.16 },  // king = commander soldier
-  };
-  // CLASSIC chess armies: white = ivory/bone, black = ebony/charcoal. Strongly
-  // override the GLB's tan base so the two sides read unmistakably (not muddy tints).
-  const SIDE_TINT = { w: 0xeae3d2, b: 0x24272f };
-  const SIDE_RING = { w: 0xf0ead8, b: 0x3a3f49 }; // base discs: pale ivory vs dark slate
-
-  function resolveClip(char, name) { return (name && char.actions[name]) ? name : null; }
-
-  // ── PROCEDURAL classic (Staunton) chess set ──────────────────────────────────
-  // A REAL chess set built with Three.js/WebGL2: turned lathe silhouettes for the
-  // pawn/rook/bishop/queen/king + a sculpted (extruded) knight. No character models.
+  // ── PROCEDURAL classic (Staunton) chess set — fallback if a GLB fails to load ──
   const PIECE_MAT = {
-    w: new THREE.MeshStandardMaterial({ color: 0xf1e8d0, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.9, emissive: 0xd0c6a8, emissiveIntensity: 0.52 }),  // ivory — emissive floor so it reads on any theme (AgX crushed the shadowed faces to near-black)
-    b: new THREE.MeshStandardMaterial({ color: 0x2a2932, roughness: 0.38, metalness: 0.14, envMapIntensity: 0.7, emissive: 0x2a2a34, emissiveIntensity: 0.5 }),  // ebony — faint emissive so it's a readable dark, not a void
+    w: new THREE.MeshStandardMaterial({ color: 0xf1e8d0, roughness: 0.42, metalness: 0.06, envMapIntensity: 0.9, emissive: 0xd0c6a8, emissiveIntensity: 0.52 }),
+    b: new THREE.MeshStandardMaterial({ color: 0x2a2932, roughness: 0.38, metalness: 0.14, envMapIntensity: 0.7, emissive: 0x2a2a34, emissiveIntensity: 0.5 }),
   };
   const PIECE_H = { P: 1.06, N: 1.28, B: 1.46, R: 1.12, Q: 1.70, K: 1.86 };   // heights in units of T
   // normalized silhouettes [radiusFrac, heightFrac]; r in base-radius units, y in piece-height units
@@ -450,7 +285,7 @@ register3d("chess3d", async (kernel, content) => {
     geo.translate(0, 0, -depth / 2); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.receiveShadow = true;
     const k = (0.70 * H) / 0.87;                 // shape y-range ~0.87 -> occupy top 0.70 of the piece
-    m.scale.setScalar(k); m.position.set(-0.02 * T, 0.30 * H, 0);   // sit on the base, balanced slightly back
+    m.scale.setScalar(k); m.position.set(-0.02 * T, 0.30 * H, 0);
     return m;
   }
   function buildProceduralPiece(type, side) {
@@ -478,7 +313,7 @@ register3d("chess3d", async (kernel, content) => {
     return grp;
   }
 
-  // ── ornate 3D piece models (Meshy image-to-3d, optimized ~0.5MB each) + procedural fallback ──
+  // ── ornate 3D piece models (Meshy image-to-3d, ~0.5MB each) + procedural fallback ──
   const PIECE_GLB = {};
   let _modelsPromise = null;
   function loadPieceModels() {
@@ -512,251 +347,286 @@ register3d("chess3d", async (kernel, content) => {
   }
 
   // ── piece views ──────────────────────────────────────────────────────────────
-  // pieceViews keyed by a stable piece id (we assign one per starting piece and
-  // carry it through moves). value: { group, char, clips, ring, side, type, dead }
+  // pieceViews keyed by a stable piece id (one per starting piece, carried through moves).
   const pieceViews = {};        // id -> view
   let nextPieceId = 1;
-  const squareToId = {};        // "x,y" -> piece id currently on that square (mirror of sim board for views)
+  const squareToId = {};        // "x,y" -> piece id currently on that square
 
-  async function makePieceView(side, type, x, y) {
+  function makePieceView(side, type, x, y) {
     const id = nextPieceId++;
     const g = new THREE.Group();
     const w = cell(x, y);
     g.position.set(w.x, 0, w.z);
-
-    // base ring (team colour, doubles as selection highlight)
-    const ringMat = new THREE.MeshStandardMaterial({ color: SIDE_RING[side], emissive: SIDE_RING[side], emissiveIntensity: 0.25, roughness: 0.5, metalness: 0.3 });
-    const ring = new THREE.Mesh(new THREE.CylinderGeometry(T * 0.42, T * 0.42, 0.12, 28), ringMat);
-    ring.position.y = FT + 0.13; g.add(ring);
-
-    // the procedural chess piece (turned lathe silhouette / sculpted knight)
+    g.userData.pid = id;
+    // base ring (team colour; also pulses red on a checked king)
+    const ringMat = new THREE.MeshStandardMaterial({ color: COL.sel, emissive: COL.sel, emissiveIntensity: 1.0, roughness: 0.4, transparent: true, opacity: 0.95 });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(T * 0.40, T * 0.03, 10, 40), ringMat);
+    ring.rotation.x = Math.PI / 2; ring.position.y = TOP + 0.04; ring.visible = false; g.add(ring);
     const piece = buildChessPiece(type, side);
-    piece.position.y = FT + 0.14;
+    piece.position.y = PIECE_Y;
     g.add(piece);
-
     scene.add(g);
-    const view = { id, group: g, char: null, piece, clips: {}, ring, side, type, dead: false, x, y };
+    const view = { id, group: g, piece, ring, side, type, dead: false, x, y, sel: false, liftY: 0 };
     pieceViews[id] = view;
     faceForward(view);
     return view;
   }
-
-  // only the KNIGHT visibly faces a direction (its head); the turned pieces are
-  // radially symmetric so their rotation is irrelevant. White knight faces +z (up
-  // the board toward black), black faces -z. Head is modelled with the muzzle at +x,
-  // so +z needs a -90° yaw.
+  // only the KNIGHT visibly faces a direction. White sits on +z and faces -z (toward Black).
+  // GLB knight's native forward is -x; procedural head's muzzle is +x; other GLBs face +z.
   function faceForward(v) {
     if (!v.piece) return;
-    if (v.piece.userData.glb) { v.piece.rotation.y = (v.side === "w" ? 0 : Math.PI) + (v.type === "N" ? Math.PI / 2 : 0); }
-    else { v.piece.rotation.y = (v.type === "N") ? (v.side === "w" ? -Math.PI / 2 : Math.PI / 2) : 0; }
+    if (v.piece.userData.glb) { v.piece.rotation.y = (v.side === "w" ? Math.PI : 0) + (v.type === "N" ? Math.PI / 2 : 0); }
+    else { v.piece.rotation.y = (v.type === "N") ? (v.side === "w" ? Math.PI / 2 : -Math.PI / 2) : 0; }
   }
-  function faceToward(v, tx, ty) { /* pieces glide without turning in regular chess; knight keeps its forward facing */ }
-  function anim(v, intent, opts) { if (v && v.char && v.clips && v.clips[intent]) v.char.play(v.clips[intent], opts); }   // inert now (procedural pieces carry no clips) but kept so callers don't throw
-
-  // ── game state ────────────────────────────────────────────────────────────────
-  let sim = null;
-  let selected = null;          // selected piece id (player turn)
-  let legalForSel = [];         // detailed legal moves for the selected piece
-  let busy = false;             // true while an animation/AI turn is playing
-  let phase = "menu";           // menu | playing | ended
-  let playerSide = (content.playerSide === "b") ? "b" : "w"; // human plays white by default (online flips this)
-  let aiSide = playerSide === "w" ? "b" : "w";
-  // AI strength by CHESS skill. The menu sets this; higher = deeper negamax search =
-  // genuinely stronger play. Novice also blunders sometimes (see chooseAIMove).
-  const SKILL_DEPTH = { novice: 1, intermediate: 2, master: 3, grandmaster: 4 };
-  let aiDepth = content.aiDepth != null ? content.aiDepth : 2;
-  let aiSkill = "intermediate";
-  function setAIDifficulty(d) {
-    aiSkill = String(d || "intermediate").toLowerCase();
-    aiDepth = SKILL_DEPTH[aiSkill] != null ? SKILL_DEPTH[aiSkill] : 2;
+  function swapPieceModel(v, newType) {   // promotion: new model in the same view (id + group stay)
+    v.group.remove(v.piece);
+    v.piece = buildChessPiece(newType, v.side);
+    v.piece.position.y = PIECE_Y + v.liftY;
+    v.group.add(v.piece);
+    v.type = newType; faceForward(v);
   }
-  // ── online play (lazy) ──────────────────────────────────────────────────────
-  let netMode = false;          // true once PLAY ONLINE starts a networked match
-  let online = null;            // OnlineController (move-relay turn machine)
-  let _onlineApi = null;
-  // ── ranking (online-only, vs logged-in players) ─────────────────────────────
-  let myProfile = null;         // {id, username} of the signed-in player (or null)
-  let oppProfile = null;        // opponent's {id, username} (exchanged at match start)
-  let matchNonce = null;        // host-generated; makes a deterministic match_id
-  let _ratings = null;          // lazy ffg_ratings module
-  let moveLog = [];
-
-  function sfx(name, vol) { const u = content.sfx && content.sfx[name]; if (u) kernel.playSound(u, vol == null ? 0.55 : vol); }
-
-  async function buildGame() {
-    sim = new Chess({ allowCastling: true, allowEnPassant: true });
-    await loadPieceModels();
-    // spawn a view for every piece on the board, recording its id by square
-    const tasks = [];
+  function clearViews() {
+    for (const id in pieceViews) scene.remove(pieceViews[id].group);
+    for (const k in pieceViews) delete pieceViews[k];
+    for (const k in squareToId) delete squareToId[k];
+  }
+  function spawnViewsFromSim() {
     for (let s = 0; s < 64; s++) {
       const p = sim.get(s); if (!p) continue;
       const x = fileOf(s), y = rankOf(s);
-      tasks.push(makePieceView(p[0], p[1], x, y).then((v) => { squareToId[x + "," + y] = v.id; }));
+      const v = makePieceView(p[0], p[1], x, y); squareToId[x + "," + y] = v.id;
     }
-    return Promise.all(tasks);
   }
 
-  // ── highlights ────────────────────────────────────────────────────────────────
+  // ── game state ────────────────────────────────────────────────────────────────
+  let sim = null;
+  let ui = null;
+  let selected = null;          // selected piece id
+  let legalForSel = [];         // detailed legal moves for the selected piece
+  let busy = false;             // true while a move animation is playing
+  let thinking = false;         // AI search in flight
+  let aiToken = 0;              // bumps to invalidate an in-flight AI search (take back / new game)
+  let phase = "menu";           // menu | loading | playing | ended
+  let playerSide = (content.playerSide === "b") ? "b" : "w";
+  let aiSide = playerSide === "w" ? "b" : "w";
+  let aiLevel = LEVELS_UI.find((l) => l.id === prefs.level) || LEVELS_UI[1];
+  function setAIDifficulty(d) {
+    const key = String(d || "intermediate").toLowerCase();
+    aiLevel = LEVELS_UI.find((l) => l.id === key) || LEVELS_UI[1];
+    prefs.level = aiLevel.id; savePrefs();
+  }
+  let netMode = false;          // true once PLAY ONLINE starts a networked match
+  let online = null;            // OnlineController
+  let _onlineApi = null;
+  let myProfile = null, oppProfile = null, matchNonce = null, _ratings = null;
+  let moveLog = [];
+  let suppressAI = false;       // test-only: doMove won't auto-fire the AI reply
+
+  // ── chess clock ───────────────────────────────────────────────────────────────
+  // Each player has a bank of time for the WHOLE game (default 10:00; online is always 10:00). Only the
+  // side to move runs. It stops the instant a move is made (a move IS the end of the turn) and the
+  // opponent's clock starts once that move has finished animating. Reaching 0 loses on time.
+  let gameSerial = 0, gameResult = null, clockPausedByMenu = false;
+  const clock = createChessClock({
+    onTick: (s) => { if (ui) ui.setClocks({ enabled: s.enabled, w: s.w, b: s.b, running: s.running, youSide: playerSide }); },
+    onFlag: (side) => onFlag(side),
+  });
+  function startTurnClock() {
+    if (!clock.enabled || phase !== "playing" || !sim) return;
+    clock.start(sim.turn);
+    if (clockPausedByMenu) clock.pause();
+  }
+  // FIDE: if the side that is NOT out of time could never checkmate, the game is a draw, not a win
+  function canMate(side) {
+    let minors = 0;
+    for (let s = 0; s < 64; s++) {
+      const p = sim.get(s); if (!p || p[0] !== side) continue;
+      if (p[1] === "P" || p[1] === "R" || p[1] === "Q") return true;
+      if (p[1] === "N" || p[1] === "B") minors++;
+    }
+    return minors >= 2;
+  }
+  function onFlag(side) {
+    if (phase !== "playing" || !sim) return;
+    if (netMode && side !== playerSide) {
+      // my local copy of THEIR clock hit zero: it can run a little ahead of theirs (network + animation),
+      // so give their own `flag` message a grace period before awarding myself the win
+      const serial = gameSerial;
+      setTimeout(() => { if (serial === gameSerial && phase === "playing" && sim && sim.turn === side) timeForfeit(side); }, 6000);
+      return;
+    }
+    timeForfeit(side);
+  }
+  function timeForfeit(side) {
+    if (phase !== "playing" || !sim) return;
+    phase = "ended"; awaitingPromo = false; clock.stop(); aiToken++; engine.cancel(); thinking = false; clearInteraction(); ui.closeModal();
+    const winner = side === "w" ? "b" : "w", youWon = winner === playerSide, draw = !canMate(winner);
+    if (youWon && !draw) achWin("time");
+    gameResult = draw ? "1/2-1/2" : (winner === "w" ? "1-0" : "0-1");
+    if (netMode && online) {
+      if (side === playerSide) { try { online.sendRaw("flag", { side }); } catch (e) {} }   // tell the opponent (they would otherwise wait out the grace period)
+      try { online.finish(); } catch (e) {}
+      try { reportOnlineResult(draw ? "draw" : (winner === "w" ? "white" : "black")); } catch (e) {}
+    }
+    banner(draw ? "TIME — DRAW" : "OUT OF TIME", draw ? 0xe6c565 : (youWon ? 0x58d68d : 0xff6b57), 2200);
+    S.end(draw || youWon);
+    refreshUI();
+    const who = side === playerSide ? "You ran out of time." : "The " + (netMode ? "opponent" : "computer") + "'s clock ran out.";
+    setTimeout(() => {
+      if (phase !== "ended") return;
+      if (draw) endScreen("draw", "Draw", who + " " + (winner === playerSide ? "You" : "They") + " don't have enough material left to checkmate.");
+      else endScreen(youWon ? "win" : "loss", youWon ? "Time out — you win" : "Time out — you lose", who);
+    }, 1200);
+  }
+
+  const sfx = (name, vol) => { const u = content.sfx && content.sfx[name]; if (u) kernel.playSound(u, vol == null ? 0.55 : vol); };
+
+  // ── AI engine (worker) ──────────────────────────────────────────────────────
+  const engine = createEngineClient({
+    simBase: new URL("../sim/", import.meta.url).href,
+    query: _V,
+    fallback: (o) => inThreadSearch(o),
+  });
+  let _inThread = null;
+  // Fallback #1: the same engine on the main thread (briefly blocks the UI, but still
+  // strong). Fallback #2: the legacy negamax inside sim/chess.js. The AI must always move.
+  async function inThreadSearch(o) {
+    try {
+      if (!_inThread) {
+        if (!(window.FFG.sim && window.FFG.sim.ChessEngine)) {
+          await new Promise((res, rej) => { const s = document.createElement("script"); s.src = new URL("../sim/chess_engine.js", import.meta.url).href + _V; s.onload = res; s.onerror = rej; document.head.appendChild(s); });
+        }
+        _inThread = window.FFG.sim.ChessEngine.createEngine({ hashMB: 8 });
+      }
+      _inThread.setPosition(o.moves);
+      const r = _inThread.search({ level: o.level, movetime: Math.min(o.movetime || 1200, 1200) });
+      if (r && r.from >= 0) return r;
+    } catch (e) { console.warn("[chess] in-thread engine failed, using legacy search:", e && e.message); }
+    return legacySearch();
+  }
+  function legacySearch() {
+    const depthFor = { novice: 1, intermediate: 2, advanced: 2, expert: 3, master: 3, grandmaster: 3 };
+    const depth = depthFor[aiLevel.id] || 2;
+    const side = sim.turn, moves = sim.allLegalMoves(side);
+    if (!moves.length) return { from: -1, to: -1 };
+    if (aiLevel.id === "novice" && Math.random() < 0.3) { const r = moves[(Math.random() * moves.length) | 0]; return { from: r.from, to: r.to, promotion: r.promotion }; }
+    moves.sort((a, b) => sim._moveOrder(b) - sim._moveOrder(a));
+    let bestScore = -Infinity; const best = [];
+    for (const m of moves) {
+      const undo = sim._apply(m);
+      const score = -sim._negamax(depth - 1, -Infinity, Infinity);
+      sim._undo(undo);
+      if (score > bestScore + 0.0001) { bestScore = score; best.length = 0; best.push(m); }
+      else if (Math.abs(score - bestScore) <= 0.0001) best.push(m);
+    }
+    const pick = best[(Math.random() * best.length) | 0] || moves[0];
+    return { from: pick.from, to: pick.to, promotion: pick.promotion };
+  }
+  const historyForEngine = () => sim.history.map((m) => [m.from, m.to, m.isPromo ? m.promotion : null]);
+
+  // ── square highlight FX (selection / legal / last move / check / hint) ───────
+  const COL = { sel: 0x8cff9e, move: 0x4fd06a, capt: 0xff5a3c, last: 0xe5c04b, hint: 0x4aa3ff, check: 0xff2a1a };
+  const fx = { sel: -1, last: null, check: -1, hint: null };
   const _moveHints = [];
+  function sqMesh(idx) { return squareMeshes[(idx & 7) + "," + (idx >> 3)]; }
+  function resetSquare(m) {
+    const u = m.userData, mat = m.material;
+    mat.color.copy(u.baseColor); mat.emissive.copy(u.baseEm); mat.emissiveIntensity = u.baseEmI; mat.emissiveMap = u.map;
+    m.position.y = FT + 0.06;
+  }
+  function tintSquare(idx, hex, intensity, lift) {
+    const m = sqMesh(idx); if (!m) return;
+    m.material.emissiveMap = WHITE_TEX;   // pure tint colour (not multiplied by the wood/marble texture)
+    m.material.emissive.setHex(hex); m.material.emissiveIntensity = intensity;
+    if (lift) m.position.y = FT + 0.1;
+  }
   function clearMoveHints() {
     for (const h of _moveHints) { scene.remove(h); if (h.geometry) h.geometry.dispose(); if (h.material) h.material.dispose(); }
     _moveHints.length = 0;
   }
-  function clearHighlights() {
-    clearMoveHints();
-    for (const k in squareMeshes) {
-      const m = squareMeshes[k];
-      m.material.emissive && m.material.emissive.setHex(0x000000);
-      m.material.emissiveIntensity = 0;
-      m.material.color.setHex(m.userData.base);
-      m.position.y = FT + 0.06;
-    }
-  }
-  function highlightSquare(x, y, colorHex, lift) {
-    const m = squareMeshes[x + "," + y]; if (!m) return;
-    m.material.emissive && m.material.emissive.setHex(colorHex);
-    m.material.emissiveIntensity = 0.6;
-    if (lift) m.position.y = FT + 0.1;
-  }
-  // a bright floating marker on a legal square: a glowing DOT for a quiet move, a
-  // glowing RING for a capture (classic chess-hint language). Bloom makes them pop.
+  // a glowing DOT for a quiet move, a glowing RING for a capture
   function addMoveHint(x, y, isCapture) {
-    const w = cell(x, y), col = isCapture ? 0xff7a3c : 0x4fd06a;
-    const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 1.3, roughness: 0.4, transparent: true, opacity: 0.95 });
+    const w = cell(x, y), col = isCapture ? 0xff6a3c : 0xe4ffea;   // bright mint dot / orange ring — stays visible on top of the green/red square tint
+    const mat = new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: isCapture ? 1.5 : 1.1, roughness: 0.4, transparent: true, opacity: 0.96 });
     let h;
-    if (isCapture) { h = new THREE.Mesh(new THREE.TorusGeometry(T * 0.36, T * 0.05, 10, 26), mat); h.rotation.x = Math.PI / 2; }
-    else { h = new THREE.Mesh(new THREE.CylinderGeometry(T * 0.15, T * 0.15, 0.05, 22), mat); }
-    h.position.set(w.x, FT + 0.17, w.z); h.renderOrder = 5; scene.add(h); _moveHints.push(h);
+    if (isCapture) { h = new THREE.Mesh(new THREE.TorusGeometry(T * 0.38, T * 0.055, 10, 28), mat); h.rotation.x = Math.PI / 2; }
+    else { h = new THREE.Mesh(new THREE.CylinderGeometry(T * 0.17, T * 0.17, 0.06, 24), mat); }
+    h.position.set(w.x, TOP + 0.05, w.z); h.renderOrder = 5; scene.add(h); _moveHints.push(h);
   }
-  function showSelection(id) {
-    clearHighlights();
-    const v = pieceViews[id]; if (!v) return;
-    highlightSquare(v.x, v.y, theme.accent, true);
-    legalForSel = sim.legalMovesDetailed(H.sq(v.x, v.y));
-    for (const m of legalForSel) {
-      const tx = fileOf(m.to), ty = rankOf(m.to);
-      const cap = !!(m.capture || m.enPassant);
-      highlightSquare(tx, ty, cap ? 0xff5a3c : 0x4fd06a, false);
-      addMoveHint(tx, ty, cap); // bright floating dot (move) / ring (capture)
+  function viewAtSquare(idx) { const id = squareToId[(idx & 7) + "," + (idx >> 3)]; return id ? pieceViews[id] : null; }
+  function refreshFX() {
+    clearMoveHints();
+    for (const k in squareMeshes) resetSquare(squareMeshes[k]);
+    for (const id in pieceViews) { const v = pieceViews[id], rm = v.ring.material; v.ring.visible = v.sel; rm.color.setHex(COL.sel); rm.emissive.setHex(COL.sel); rm.emissiveIntensity = 1.0; }
+    if (fx.last) { tintSquare(fx.last.from, COL.last, 0.30); tintSquare(fx.last.to, COL.last, 0.46); }
+    if (fx.hint) { tintSquare(fx.hint.from, COL.hint, 0.7); tintSquare(fx.hint.to, COL.hint, 0.7); }
+    if (fx.sel >= 0) {
+      tintSquare(fx.sel, COL.sel, 0.6, true);
+      if (prefs.hints) for (const m of legalForSel) {
+        const tx = fileOf(m.to), ty = rankOf(m.to), cap = !!(m.capture || m.enPassant);
+        tintSquare(m.to, cap ? COL.capt : COL.move, cap ? 0.5 : 0.32);
+        addMoveHint(tx, ty, cap);
+      }
     }
-    // raise the selected piece's ring glow
-    v.ring.material.emissiveIntensity = 0.9;
+    if (fx.check >= 0) tintSquare(fx.check, COL.check, 0.7);
+  }
+  function setCheckMarker() {
+    fx.check = (sim && sim.inCheck(sim.turn)) ? sim.kingSquare(sim.turn) : -1;
+    refreshFX();
+  }
+  function select(id) {
+    if (selected && pieceViews[selected]) pieceViews[selected].sel = false;
+    selected = id; const v = pieceViews[id]; v.sel = true;
+    legalForSel = sim.legalMovesDetailed(sqIdx(v.x, v.y));
+    fx.sel = sqIdx(v.x, v.y); refreshFX();
   }
   function deselect() {
-    if (selected && pieceViews[selected]) pieceViews[selected].ring.material.emissiveIntensity = 0.25;
-    selected = null; legalForSel = []; clearHighlights();
+    if (selected && pieceViews[selected]) pieceViews[selected].sel = false;
+    selected = null; legalForSel = []; fx.sel = -1; refreshFX();
   }
+  function hideHint() { if (fx.hint) { fx.hint = null; refreshFX(); } }
 
-  // ── applying a move with animation (incl. the FIGHT on capture) ──────────────
-  // Returns a Promise that resolves when the animation completes.
-  function animateMove(result) {
-    return new Promise((resolve) => {
-      const fromX = fileOf(result.from), fromY = rankOf(result.from);
-      const toX = fileOf(result.to), toY = rankOf(result.to);
-      const moverId = squareToId[fromX + "," + fromY];
-      const v = pieceViews[moverId];
-      if (!v) { resolve(); return; }
-
-      // handle castling: the rook also slides (no fight)
-      let rookAnimDone = Promise.resolve();
-      if (result.castle && result.castleRook) {
-        const rfx = fileOf(result.castleRook.from), rfy = rankOf(result.castleRook.from);
-        const rtx = fileOf(result.castleRook.to), rty = rankOf(result.castleRook.to);
-        const rookId = squareToId[rfx + "," + rfy];
-        const rv = pieceViews[rookId];
-        if (rv) {
-          delete squareToId[rfx + "," + rfy];
-          squareToId[rtx + "," + rty] = rookId;
-          rv.x = rtx; rv.y = rty;
-          faceToward(rv, rtx, rty); anim(rv, "walk", { fade: 0.15 });
-          const rw = cell(rtx, rty);
-          rookAnimDone = new Promise((res) => kernel.tween({ target: rv.group.position, to: { x: rw.x, z: rw.z }, duration: 0.5, onComplete: () => { anim(rv, "idle", { fade: 0.2 }); faceForward(rv); res(); } }));
-        }
-      }
-
-      const targetW = cell(toX, toY);
-      const capturedSq = result.capturedSquare; // -1 if none; en-passant differs from `to`
-      const capturedId = (capturedSq != null && capturedSq >= 0) ? squareToId[fileOf(capturedSq) + "," + rankOf(capturedSq)] : null;
-      const defender = capturedId != null ? pieceViews[capturedId] : null;
-
-      // ── clean chess move: LIFT → glide → PLACE (no marching/fighting). A capture
-      // sinks the taken piece as the mover arrives; the knight hops higher. ──
-      const dist = Math.abs(toX - v.x) + Math.abs(toY - v.y);
-      const dur = Math.max(0.34, Math.min(0.72, dist * 0.12));
-      const lift = (v.type === "N" ? 0.95 : 0.5) * T;
-      const baseY = v.group.position.y;
-      if (defender) { defender.dead = true; sfx("hit", 0.5); fadeOutAndRemove(defender); }
-      kernel.tween({
-        target: v.group.position, to: { x: targetW.x, z: targetW.z }, duration: dur, ease: (x) => x * x * (3 - 2 * x),
-        onUpdate: (e) => { v.group.position.y = baseY + Math.sin(Math.min(1, e) * Math.PI) * lift; },   // parabolic lift-and-place arc
-        onComplete: () => {
-          v.group.position.y = baseY;
-          if (defender) { sfx("hit_heavy", 0.45); screenShake(4); clashFx(cell(toX, toY)); floatText(cell(toX, toY), "CAPTURED", 0xff8a5a); }
-          faceForward(v); finalize();
-        },
-      });
-
-      function finalize() {
-        // update the view bookkeeping: mover now on (toX,toY)
-        delete squareToId[fromX + "," + fromY];
-        if (defender && capturedSq >= 0) delete squareToId[fileOf(capturedSq) + "," + rankOf(capturedSq)];
-        squareToId[toX + "," + toY] = moverId;
-        v.x = toX; v.y = toY;
-        // promotion: swap the pawn model out for a queen model in place
-        if (result.promotion) promoteView(v, result.promotion).then(() => Promise.all([rookAnimDone]).then(resolve));
-        else rookAnimDone.then(resolve);
-      }
-    });
+  // ── tweens + particles ──────────────────────────────────────────────────────
+  const tw = (o) => new Promise((res) => kernel.tween(Object.assign({}, o, { onComplete: () => { if (o.onComplete) o.onComplete(); res(); } })));
+  const wait = (s) => tw({ target: { t: 0 }, to: { t: 1 }, duration: Math.max(0.001, s) });
+  let _dot = null;
+  function softDot() {
+    if (_dot) return _dot;
+    const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d");
+    const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(255,255,255,.55)"); r.addColorStop(1, "rgba(255,255,255,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+    _dot = new THREE.CanvasTexture(c); return _dot;
   }
-
-  // swap a promoting pawn's model for the promoted type (default Q) in place
-  async function promoteView(v, promoType) {
-    const x = v.x, y = v.y, side = v.side;
-    // remove old model group contents (keep nothing) and rebuild as the new type
-    scene.remove(v.group);
-    if (v.char) kernel.disposeMixer(v.char.mixer);
-    delete pieceViews[v.id];
-    const nv = await makePieceView(side, promoType, x, y);
-    // preserve the id mapping so squareToId stays correct
-    delete pieceViews[nv.id];
-    nv.id = v.id; pieceViews[v.id] = nv;
-    squareToId[x + "," + y] = v.id;
-    floatText(cell(x, y), "PROMOTED", 0xffd24a);
-  }
-
-  function fadeOutAndRemove(v) {
-    // a captured piece SINKS into the board + shrinks away, then is removed. We
-    // transform the GROUP (per-instance) rather than fade materials — the piece
-    // materials are SHARED across the army, so an opacity fade would dim them all.
-    kernel.tween({ target: v.group.position, to: { y: v.group.position.y - T * 0.7 }, duration: 0.5, ease: (x) => x * x });
-    kernel.tween({ target: v.group.scale, to: { x: 0.02, y: 0.02, z: 0.02 }, duration: 0.5, onComplete: () => { scene.remove(v.group); if (v.char) kernel.disposeMixer(v.char.mixer); delete pieceViews[v.id]; } });
-  }
-
-  // ── small VFX (no runtime lights) ─────────────────────────────────────────────
-  function clashFx(pos) {
-    // an expanding additive ring + spark burst at the strike point
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(T * 0.2, 0.05, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    ring.position.set(pos.x, FT + T * 0.5, pos.z); ring.rotation.x = Math.PI / 2; scene.add(ring);
-    kernel.tween({ target: ring.scale, to: { x: 4, y: 4, z: 4 }, duration: 0.4 });
-    kernel.tween({ target: ring.material, to: { opacity: 0 }, duration: 0.4, onComplete: () => scene.remove(ring) });
-    // sparks
-    const N = 10, geo = new THREE.BufferGeometry(), p = new Float32Array(N * 3), vel = [];
-    for (let i = 0; i < N; i++) { p[i * 3] = pos.x; p[i * 3 + 1] = FT + T * 0.5; p[i * 3 + 2] = pos.z; vel.push([(Math.random() - 0.5) * 6, Math.random() * 6, (Math.random() - 0.5) * 6]); }
+  function burstFx(pos, o) {
+    const N = o.n || 12, geo = new THREE.BufferGeometry(), p = new Float32Array(N * 3), vel = [];
+    for (let i = 0; i < N; i++) {
+      p[i * 3] = pos.x; p[i * 3 + 1] = pos.y; p[i * 3 + 2] = pos.z;
+      const a = Math.random() * Math.PI * 2, sp = (0.4 + Math.random() * 0.6) * (o.speed || 3);
+      vel.push([Math.cos(a) * sp, (0.3 + Math.random()) * (o.up || 2), Math.sin(a) * sp]);
+    }
     geo.setAttribute("position", new THREE.BufferAttribute(p, 3));
-    const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffd27a, size: T * 0.1, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
-    scene.add(pts);
-    let life = 0; const upd = (dt) => {
+    const mat = new THREE.PointsMaterial({ color: o.color || 0xffd27a, size: (o.size || 0.1) * T, map: softDot(), transparent: true, depthWrite: false, blending: o.additive === false ? THREE.NormalBlending : THREE.AdditiveBlending });
+    const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; scene.add(pts);
+    let life = 0; const life1 = o.life || 0.6, g = o.g == null ? 9.8 : o.g;
+    const upd = (dt) => {
       life += dt; const a = geo.attributes.position.array;
-      for (let i = 0; i < N; i++) { a[i * 3] += vel[i][0] * dt; a[i * 3 + 1] += (vel[i][1] - 9.8 * life) * dt; a[i * 3 + 2] += vel[i][2] * dt; }
-      geo.attributes.position.needsUpdate = true; pts.material.opacity = Math.max(0, 1 - life / 0.6);
-      if (life > 0.6) { scene.remove(pts); const i = kernel._updaters.indexOf(upd); if (i >= 0) kernel._updaters.splice(i, 1); }
+      for (let i = 0; i < N; i++) { a[i * 3] += vel[i][0] * dt; a[i * 3 + 1] += (vel[i][1] - g * life) * dt; a[i * 3 + 2] += vel[i][2] * dt; }
+      geo.attributes.position.needsUpdate = true; mat.opacity = Math.max(0, 1 - life / life1);
+      if (life > life1) { scene.remove(pts); geo.dispose(); mat.dispose(); const i = kernel._updaters.indexOf(upd); if (i >= 0) kernel._updaters.splice(i, 1); }
     };
     kernel.onUpdate(upd);
   }
+  function ringFx(pos, color, grow) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(T * 0.2, 0.05, 8, 28), new THREE.MeshBasicMaterial({ color: color || 0xfff0c0, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    ring.position.set(pos.x, TOP + 0.08, pos.z); ring.rotation.x = Math.PI / 2; scene.add(ring);
+    kernel.tween({ target: ring.scale, to: { x: grow || 4, y: grow || 4, z: grow || 4 }, duration: 0.45 });
+    kernel.tween({ target: ring.material, to: { opacity: 0 }, duration: 0.45, onComplete: () => { scene.remove(ring); ring.geometry.dispose(); ring.material.dispose(); } });
+  }
+  const dustAt = (w) => burstFx({ x: w.x, y: TOP + 0.08, z: w.z }, { n: 8, color: 0xd8ccb2, speed: 1.9, up: 0.9, g: 2.2, size: 0.16, life: 0.5, additive: false });
   function screenShake(mag) {
     const el = kernel.renderer && kernel.renderer.domElement; if (!el || !mag) return;
     const reduce = (window.FFG && window.FFG.reducedMotion) ? 0.3 : 1;
-    const start = performance.now(), dur = 240;
+    const start = performance.now(), dur = 260;
     (function frame(now) {
       const pr = (now - start) / dur;
       if (pr >= 1) { el.style.transform = ""; return; }
@@ -774,348 +644,776 @@ register3d("chess3d", async (kernel, content) => {
     ctx.fillStyle = "#" + (colorHex || 0xffffff).toString(16).padStart(6, "0"); ctx.fillText(text, 128, 32);
     const tex = new THREE.CanvasTexture(c);
     const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-    spr.scale.set(T * 1.1, T * 0.28, 1); spr.position.set(pos.x, FT + T * 1.4, pos.z); scene.add(spr);
-    const f = { spr, t: 0 }; _floaters.push(f);
-  }
-  kernel.onUpdate((dt) => {
-    for (let i = _floaters.length - 1; i >= 0; i--) {
-      const f = _floaters[i]; f.t += dt; f.spr.position.y += dt * 0.8; f.spr.material.opacity = Math.max(0, 1 - f.t / 1.3);
-      f.spr.quaternion.copy(kernel.camera.quaternion);
-      if (f.t > 1.3) { scene.remove(f.spr); _floaters.splice(i, 1); }
-    }
-  });
-
-  // ── turn flow ───────────────────────────────────────────────────────────────
-  // Apply a move on the sim + animate it; then check status and either let the
-  // human move (if it's their turn) or fire the AI. `byAI` flags AI-originated.
-  let suppressAI = false; // test-only: when true, doMove won't auto-fire the AI reply
-  async function doMove(from, to, promo, remote) {
-    if (busy) return false;
-    const result = sim.move(from, to, promo);
-    if (!result.ok) return false;
-    busy = true;
-    deselect();
-    moveLog.push({ side: result.mover, san: result.san });
-    setHUD();
-    await animateMove(result);
-    // ONLINE: a LOCAL move (user click or timeout) is broadcast so the opponent's
-    // sim applies the same move. A `remote` move came FROM the opponent — don't echo.
-    if (netMode && !remote && online) {
-      try { online.localMoved({ from, to, promo: (result.promotion || promo) || null }); } catch (e) {}
-    }
-    // status banners
-    if (result.checkmate) { onCheckmate(result); busy = false; return true; }
-    if (result.stalemate || result.draw) { onDraw(result); busy = false; return true; }
-    if (result.check) { banner("CHECK!", theme.accent, 900); sfx("overwatch", 0.5); }
-    busy = false;
-    setHUD();
-    // hand off to the AI if it's now the AI's move (single-player only — never online)
-    if (!suppressAI && !netMode && phase === "playing" && sim.turn === aiSide) { setTimeout(aiTurn, 420); }
-    return true;
-  }
-
-  async function aiTurn() {
-    if (netMode || busy || phase !== "playing" || sim.turn !== aiSide) return;
-    busy = true; setHUD("AI is thinking…");
-    // compute on a microtask so the HUD repaints
-    await new Promise((r) => setTimeout(r, 30));
-    const pick = sim.allLegalMoves(aiSide);
-    if (!pick.length) { busy = false; const st = sim.status(); if (st.checkmate) onCheckmate({ mover: playerSide }); else onDraw(st); return; }
-    // use the sim's negamax to choose, but we apply via doMove for animation.
-    // _chooseAIMove returns {from,to,promotion} without mutating.
-    const choice = chooseAIMove(aiDepth);
-    busy = false; // doMove sets its own busy
-    if (choice) await doMove(choice.from, choice.to, choice.promotion);
-  }
-
-  // choose (don't apply) the AI's best move using a shallow negamax search by
-  // cloning move application through the sim's apply/undo (read-only to caller).
-  function chooseAIMove(depth) {
-    const moves = sim.allLegalMoves(aiSide);
-    if (!moves.length) return null;
-    // Novice blunders ~30% of the time (random legal move) so a beginner can actually
-    // win; deeper tiers never blunder and search deeper. This makes the curve FELT.
-    if (aiSkill === "novice" && Math.random() < 0.3) {
-      const r = moves[(Math.random() * moves.length) | 0];
-      return { from: r.from, to: r.to, promotion: r.promotion };
-    }
-    moves.sort((a, b) => sim._moveOrder(b) - sim._moveOrder(a));
-    let bestScore = -Infinity; const best = [];
-    for (const m of moves) {
-      const undo = sim._apply(m);
-      const score = -sim._negamax(depth - 1, -Infinity, Infinity);
-      sim._undo(undo);
-      if (score > bestScore + 0.0001) { bestScore = score; best.length = 0; best.push(m); }
-      else if (Math.abs(score - bestScore) <= 0.0001) best.push(m);
-    }
-    const pick = best[(Math.random() * best.length) | 0] || moves[0];
-    return { from: pick.from, to: pick.to, promotion: pick.promotion };
-  }
-
-  function onCheckmate(result) {
-    phase = "ended"; clearHighlights();
-    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult(result.mover === "w" ? "white" : "black"); } catch (e) {} }
-    const winner = result.mover; // the side that delivered mate
-    const youWin = winner === playerSide;
-    banner(youWin ? "CHECKMATE — YOU WIN" : "CHECKMATE — YOU LOSE", youWin ? 0x4fd06a : 0xff5a3c, 2600);
-    sfx(youWin ? "victory" : "defeat", 0.8);
-    setTimeout(() => { if (shell) shell.end(youWin, (youWin ? "Checkmate · " : "Defeated · ") + sim.fullmove + " moves · " + theme.name); }, 1700);
-  }
-  function onDraw(result) {
-    phase = "ended"; clearHighlights();
-    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult("draw"); } catch (e) {} }
-    const why = result.stalemate ? "Stalemate" : result.fiftyMove ? "50-move draw" : result.insufficient ? "Insufficient material" : "Draw";
-    banner("DRAW — " + why, theme.accent, 2400);
-    // (per-move confirm blip removed — the move animation + capture hit carry it)
-    setTimeout(() => { if (shell) shell.end(false, why + " · " + sim.fullmove + " moves"); }, 1700);
-  }
-
-  // ── input: click to select / move (player turn only) ─────────────────────────
-  function onPointerDown(ev) {
-    if (phase !== "playing" || busy || sim.turn !== playerSide) return;
-    if (ev.button !== undefined && ev.button !== 0) return; // left-click only (right = camera)
-    // raycast pieces first (so clicking a model selects/targets it), then ground
-    const pieceObjs = [];
-    for (const id in pieceViews) { const v = pieceViews[id]; if (!v.dead) pieceObjs.push(v.group); }
-    let sqHit = null, idHit = null;
-    const hitsP = kernel.raycast(ev.clientX, ev.clientY, pieceObjs);
-    if (hitsP.length) {
-      // find which view owns the hit object
-      let o = hitsP[0].object;
-      outer: for (const id in pieceViews) { const v = pieceViews[id]; if (v.dead) continue; v.group.traverse((c) => { if (c === o) { idHit = +id; } }); if (idHit) break outer; }
-      if (idHit) { const v = pieceViews[idHit]; sqHit = { x: v.x, y: v.y }; }
-    }
-    if (!sqHit) {
-      const hitsG = kernel.raycast(ev.clientX, ev.clientY, [groundPlane]);
-      if (hitsG.length) sqHit = squareAt(hitsG[0].point.x, hitsG[0].point.z);
-    }
-    if (!sqHit) { deselect(); return; }
-
-    const clickedId = squareToId[sqHit.x + "," + sqHit.y];
-    const clickedPiece = clickedId ? pieceViews[clickedId] : null;
-
-    if (selected) {
-      // is the clicked square a legal destination?
-      const dest = H.sq(sqHit.x, sqHit.y);
-      const m = legalForSel.find((mm) => mm.to === dest);
-      if (m) { doMove(H.sq(pieceViews[selected].x, pieceViews[selected].y), dest, m.isPromo ? "Q" : undefined); return; }
-      // clicked another own piece -> reselect; else deselect
-      if (clickedPiece && clickedPiece.side === playerSide) { selected = clickedId; showSelection(selected); sfx("click", 0.3); return; }
-      deselect(); return;
-    }
-    // no selection yet: select an own piece
-    if (clickedPiece && clickedPiece.side === playerSide) { selected = clickedId; showSelection(selected); sfx("click", 0.35); }
-  }
-
-  // ── HUD + banners ────────────────────────────────────────────────────────────
-  function setHUD(note) {
-    if (!sim) return;
-    const turnSide = sim.turn;
-    const toMove = turnSide === playerSide ? "YOUR MOVE" : "OPPONENT";
-    const youColor = playerSide === "w" ? "White" : "Black";
-    const st = sim.status();
-    const checkTag = st.inCheck ? `<span style="color:#ff6a4a;font-weight:700"> · CHECK</span>` : "";
-    const tcol = turnSide === playerSide ? theme.accent : 0xff8a6a;
-    const tHex = "#" + tcol.toString(16).padStart(6, "0");
-    // ── move-history panel: two columns (White left, Black right), paired by move
-    // number. Shows the most recent rows so a long game stays readable. (No bottom
-    // move line — that was the cramped single row the user asked to remove.)
-    const rows = [];
-    for (let i = 0; i < moveLog.length; i++) {
-      const m = moveLog[i]; const isW = m.side === "w";
-      let row = rows.length ? rows[rows.length - 1] : null;
-      if (isW || !row || row.b) { row = { n: rows.length + 1, w: "", b: "" }; rows.push(row); }
-      if (isW) row.w = m.san; else row.b = m.san;
-    }
-    const recent = rows.slice(-12);
-    const rowsHtml = recent.map(r =>
-      `<tr><td style="color:#6f7d92;text-align:right;padding-right:8px;width:22px">${r.n}.</td>` +
-      `<td style="color:#f1f4fa;width:60px">${r.w || ""}</td>` +
-      `<td style="color:#c8d2e2;width:60px">${r.b || "…"}</td></tr>`).join("") ||
-      `<tr><td colspan="3" style="color:#6f7d92;font-style:italic">no moves yet</td></tr>`;
-    const youW = playerSide === "w";
-    const movePanel =
-      `<div style="position:absolute;top:64px;left:14px;background:rgba(8,14,24,0.74);border:1px solid #2a3a52;border-radius:9px;padding:8px 10px;font-family:'Segoe UI Semibold',monospace;font-size:12.5px;min-width:172px">
-        <div style="display:flex;justify-content:space-between;font-size:10px;letter-spacing:1px;color:#8ea2bd;border-bottom:1px solid #2a3a52;padding-bottom:4px;margin-bottom:4px">
-          <span style="margin-left:30px;color:#f1f4fa">WHITE${youW ? " (you)" : ""}</span><span style="color:#c8d2e2">BLACK${!youW ? " (you)" : ""}</span>
-        </div>
-        <table style="border-collapse:collapse;line-height:1.45">${rowsHtml}</table>
-      </div>`;
-    kernel.hud(
-      `<div style="position:absolute;top:14px;left:0;right:0;text-align:center;font-family:'Segoe UI',monospace">
-        <div style="display:inline-block;background:rgba(8,14,24,0.72);border:1px solid ${tHex};border-radius:10px;padding:8px 18px">
-          <span style="font-size:18px;font-weight:800;letter-spacing:1px;color:${tHex}">${note || toMove}</span>${checkTag}
-          <div style="font-size:11px;opacity:0.8;margin-top:2px">You play ${youColor} · ${theme.name} · move ${sim.fullmove}</div>
-        </div>
-      </div>
-      ${movePanel}
-      <div style="position:absolute;bottom:14px;right:14px;font-family:monospace;font-size:11px;opacity:0.6;color:#aab4c8">Left-click select + move · <b>WASD</b> pan · Right-drag rotate · scroll zoom</div>`
-    );
+    spr.scale.set(T * 1.1, T * 0.28, 1); spr.position.set(pos.x, TOP + T * 1.4, pos.z); scene.add(spr);
+    _floaters.push({ spr, t: 0 });
   }
   let _bannerEl = null;
   function banner(text, colorHex, ms) {
     try {
       if (!_bannerEl) {
         _bannerEl = document.createElement("div");
-        Object.assign(_bannerEl.style, { position: "absolute", top: "42%", left: "0", right: "0", textAlign: "center", pointerEvents: "none", zIndex: "40", fontFamily: "'Segoe UI',monospace", fontWeight: "900", textShadow: "0 3px 14px #000", transition: "opacity 0.3s" });
+        Object.assign(_bannerEl.style, { position: "absolute", top: "40%", left: "0", right: "0", textAlign: "center", pointerEvents: "none", zIndex: "35", fontFamily: "'Segoe UI',monospace", fontWeight: "900", textShadow: "0 3px 14px #000", transition: "opacity 0.3s" });
         kernel.parent.appendChild(_bannerEl);
       }
       _bannerEl.style.color = "#" + (colorHex || 0xffffff).toString(16).padStart(6, "0");
-      _bannerEl.style.fontSize = "clamp(28px,5vw,56px)";
+      _bannerEl.style.fontSize = "clamp(26px,5vw,54px)";
       _bannerEl.textContent = text; _bannerEl.style.opacity = "1";
       clearTimeout(_bannerEl._t);
       _bannerEl._t = setTimeout(() => { if (_bannerEl) _bannerEl.style.opacity = "0"; }, ms || 1200);
     } catch (e) {}
   }
 
-  // ── camera (orbit + zoom) ─────────────────────────────────────────────────────
+  // ── move animation ──────────────────────────────────────────────────────────
+  const CAP_POWER = { P: 0.7, N: 1.0, B: 1.0, R: 1.2, Q: 1.5, K: 1.8 };
+  function glide(v, to, o) {
+    const baseY = v.group.position.y;
+    return tw({
+      target: v.group.position, to: { x: to.x, z: to.z }, duration: o.dur, ease: ease.smooth,
+      onUpdate: (e) => { v.group.position.y = baseY + Math.sin(Math.min(1, e) * Math.PI) * o.lift; },
+    }).then(() => { v.group.position.y = baseY; });
+  }
+  async function settle(v, w, power) {   // a little squash as the piece lands, plus dust + tock
+    S.place(power || 1);
+    dustAt(w);
+    await tw({ target: v.group.scale, to: { x: 1.05, y: 0.93, z: 1.05 }, duration: 0.07 });
+    await tw({ target: v.group.scale, to: { x: 1, y: 1, z: 1 }, duration: 0.13, ease: ease.out });
+  }
+  // knock a piece over, away from `dir`; remove=true sinks + fades it out afterwards
+  async function topple(dv, dir, power, remove) {
+    const A = new THREE.Vector3(dir.z, 0, -dir.x), st = { a: 0, s: 0 }, p0 = dv.group.position.clone();
+    await tw({
+      target: st, to: { a: 1.5, s: 0.4 * T }, duration: 0.42, ease: ease.in,
+      onUpdate: () => { dv.group.quaternion.setFromAxisAngle(A, st.a); dv.group.position.set(p0.x + dir.x * st.s, p0.y - st.a * 0.1, p0.z + dir.z * st.s); },
+    });
+    S.fall(power);
+    burstFx({ x: dv.group.position.x, y: TOP + 0.1, z: dv.group.position.z }, { n: 9, color: 0xd8ccb2, speed: 2.2, up: 1.0, g: 2.5, size: 0.16, life: 0.55, additive: false });
+    if (!remove) return;
+    await wait(0.3);
+    kernel.tween({ target: dv.group.position, to: { y: dv.group.position.y - T * 0.5 }, duration: 0.5, ease: ease.in });
+    await tw({ target: dv.group.scale, to: { x: 0.02, y: 0.02, z: 0.02 }, duration: 0.5 });
+    scene.remove(dv.group); delete pieceViews[dv.id];
+  }
+  // the attacker rears back, charges through the victim, and takes the square
+  async function captureSequence(v, defender, targetW) {
+    const sp = v.group.position, dx = targetW.x - sp.x, dz = targetW.z - sp.z, dist = Math.hypot(dx, dz) || 1;
+    const dir = new THREE.Vector3(dx / dist, 0, dz / dist), A = new THREE.Vector3(dir.z, 0, -dir.x);
+    const power = CAP_POWER[defender.type] || 1, stand = 0.78 * T;
+    const ap = { x: targetW.x - dir.x * stand, z: targetW.z - dir.z * stand };
+    const baseY = sp.y;
+    await glide(v, ap, { dur: 0.16 + dist * 0.045, lift: (v.type === "N" ? 0.7 : 0.35) * T });
+    const st = { lean: 0, back: 0, up: 0 };
+    const apply = () => { v.group.quaternion.setFromAxisAngle(A, st.lean); v.group.position.set(ap.x - dir.x * st.back, baseY + st.up, ap.z - dir.z * st.back); };
+    await tw({ target: st, to: { lean: -0.28, back: 0.28 * T, up: 0.16 * T }, duration: 0.17, ease: ease.out, onUpdate: apply });   // wind up
+    await tw({ target: st, to: { lean: 0.46, back: -(stand - 0.28 * T), up: 0.05 * T }, duration: 0.12, ease: ease.in, onUpdate: apply }); // strike
+    // impact
+    defender.dead = true;
+    const ip = { x: targetW.x, y: TOP + T * 0.55, z: targetW.z };
+    S.capture(power); screenShake(3 + power * 3);
+    burstFx(ip, { n: 16, color: 0xffd27a, speed: 4.5, up: 3, size: 0.12, life: 0.55 }); ringFx(targetW, 0xfff0c0, 3.6);
+    floatText(targetW, "CAPTURED", 0xff8a5a);
+    const gone = topple(defender, dir, power, true);
+    await tw({ target: st, to: { lean: 0, back: -stand, up: 0 }, duration: 0.22, ease: ease.out, onUpdate: () => { v.group.quaternion.setFromAxisAngle(A, st.lean); v.group.position.set(ap.x - dir.x * st.back, baseY + st.up + Math.sin(Math.min(1, st.back / -stand) * Math.PI) * 0.12 * T, ap.z - dir.z * st.back); } });
+    v.group.quaternion.set(0, 0, 0, 1); v.group.position.set(targetW.x, baseY, targetW.z);
+    await settle(v, targetW, 1.15);
+    gone.catch(() => {});
+  }
+  async function promotionFx(v, type) {
+    const baseY = v.group.position.y, w = cell(v.x, v.y);
+    S.promote();
+    ringFx(w, 0xffd24a, 3.2);
+    const spin = tw({ target: v.group.rotation, to: { y: Math.PI * 2 }, duration: 0.7, ease: ease.smooth });
+    await tw({ target: v.group.position, to: { y: baseY + 1.0 * T }, duration: 0.34, ease: ease.out });
+    swapPieceModel(v, type);
+    burstFx({ x: w.x, y: TOP + T * 1.2, z: w.z }, { n: 26, color: 0xffd24a, speed: 3.6, up: 3.2, size: 0.13, life: 0.8, g: 4 });
+    floatText(w, "PROMOTED", 0xffd24a);
+    await tw({ target: v.group.position, to: { y: baseY }, duration: 0.36, ease: ease.in });
+    await spin; v.group.rotation.y = 0;
+    await settle(v, w, 1.1);
+  }
+  async function animateMove(result) {
+    const fromX = fileOf(result.from), fromY = rankOf(result.from), toX = fileOf(result.to), toY = rankOf(result.to);
+    const moverId = squareToId[fromX + "," + fromY], v = pieceViews[moverId];
+    if (!v) return;
+    const targetW = cell(toX, toY);
+    const capSq = result.capturedSquare;
+    const defender = (capSq != null && capSq >= 0) ? pieceViews[squareToId[fileOf(capSq) + "," + rankOf(capSq)]] : null;
+    // bookkeeping up front (input is blocked by `busy` for the whole animation)
+    delete squareToId[fromX + "," + fromY];
+    if (defender) delete squareToId[fileOf(capSq) + "," + rankOf(capSq)];
+    squareToId[toX + "," + toY] = moverId; v.x = toX; v.y = toY;
+    let rookDone = Promise.resolve();
+    if (result.castle && result.castleRook) {
+      const rfx = fileOf(result.castleRook.from), rfy = rankOf(result.castleRook.from), rtx = fileOf(result.castleRook.to), rty = rankOf(result.castleRook.to);
+      const rv = pieceViews[squareToId[rfx + "," + rfy]];
+      if (rv) {
+        delete squareToId[rfx + "," + rfy]; squareToId[rtx + "," + rty] = rv.id; rv.x = rtx; rv.y = rty;
+        const rw = cell(rtx, rty);
+        rookDone = glide(rv, rw, { dur: 0.5, lift: 0.3 * T }).then(() => settle(rv, rw, 0.9));
+        S.castle();
+      }
+    }
+    if (defender) { await captureSequence(v, defender, targetW); }
+    else {
+      const dist = Math.hypot(targetW.x - v.group.position.x, targetW.z - v.group.position.z) / T;
+      const dur = Math.max(0.34, Math.min(0.78, 0.2 + dist * 0.1));
+      await glide(v, targetW, { dur, lift: (v.type === "N" ? 0.95 : 0.5) * T });
+      await settle(v, targetW, result.castle ? 0.9 : 1);
+    }
+    faceForward(v);
+    if (result.promotion) await promotionFx(v, result.promotion);
+    await rookDone;
+  }
+
+  // ── view + HUD ──────────────────────────────────────────────────────────────
+  function capturedBy() {
+    const out = { w: [], b: [] };
+    if (!sim) return out;
+    for (const u of sim._undoStack) if (u.capturedPiece) out[H.sideOf(u.m.piece)].push(H.typeOf(u.capturedPiece));
+    return out;
+  }
+  function refreshUI() {
+    if (!ui || !sim) return;
+    const myTurn = sim.turn === playerSide, inChk = sim.inCheck(sim.turn);
+    let tone, text;
+    if (phase === "ended") { tone = "over"; text = "Game over"; }
+    else if (myTurn) { tone = "you"; text = "Your move"; }
+    else if (thinking) { tone = "think"; text = "Thinking…"; }
+    else { tone = "opp"; text = netMode ? "Opponent's move" : "Computer's move"; }
+    const lvl = netMode ? "Online" : aiLevel.label + " · " + levelStrength(aiLevel);
+    ui.setStatus({ tone, text, check: inChk && phase !== "ended", sub: "You play " + (playerSide === "w" ? "White" : "Black") + " · move " + sim.fullmove });
+    ui.setPlayers({ youSide: playerSide, youName: "You", youSub: playerSide === "w" ? "White" : "Black", oppName: netMode ? ((oppProfile && oppProfile.username) || "Opponent") : "Computer", oppSub: lvl });
+    ui.setMoves(moveLog);
+    ui.setCaptured(capturedBy(), playerSide);
+    const live = phase === "playing" || phase === "ended";
+    ui.setEnabled({ undo: !netMode && live && !busy && sim.history.length > 0, hint: !netMode && phase === "playing" && myTurn && !busy, resign: phase === "playing", draw: canOfferDraw() });
+  }
+
+  // ── camera (orbit around the board centre) ──────────────────────────────────
   const span = Math.max(W, Hd);
   kernel.camera.fov = 42; kernel.camera.updateProjectionMatrix();
-  // start behind the player's back rank looking up the board
-  // Proper chess look-DOWN (~58°) so the whole board + grid read — not the old
-  // near-horizontal angle that foreshortened it. Stable (no auto-rotate in play).
-  const startZ = playerSide === "w" ? -span * 1.0 : span * 1.0;   // pulled back so BOTH back ranks fit (ornate pieces are tall)
-  kernel.camera.position.set(0, span * 1.32, startZ);
+  const CAM_R = Math.hypot(span * 1.0, span * 1.32), CAM_POLAR = Math.atan2(span * 1.0, span * 1.32);   // distance + angle-from-vertical of the standard view
+  function camAt(az, polar, r) { return new THREE.Vector3(Math.sin(polar) * r * Math.sin(az), Math.cos(polar) * r, Math.sin(polar) * r * Math.cos(az)); }
+  kernel.camera.position.copy(camAt(0, CAM_POLAR, CAM_R));   // White's seat until a game picks the side
   const orbit = kernel.enableOrbit({
-    target: { x: 0, y: 0, z: playerSide === "w" ? -2.6 : 2.6 },   // aim toward the player's back rank so YOUR pieces sit comfortably in frame
+    target: { x: 0, y: 0, z: 0 },
     minDistance: T * 6, maxDistance: span * 2.4,
     minPolarAngle: 0.12, maxPolarAngle: Math.PI * 0.44,
     rotateButton: "right",
     autoRotate: false,
-    wasdPan: true, panSpeed: span * 0.5, // W/A/S/D glide the camera around the board (was off)
+    wasdPan: true, panSpeed: span * 0.5,
+  });
+  let viewRemain = 0;                           // radians of "rotate view" still to apply (eased out)
+  const camAz = () => Math.atan2(kernel.camera.position.x - orbit.target.x, kernel.camera.position.z - orbit.target.z);
+  function rotateView(delta) { viewRemain += delta; if (orbit) orbit.autoRotate = false; }
+  const _Y = new THREE.Vector3(0, 1, 0), _off = new THREE.Vector3();
+  function rotateAboutTarget(da) {
+    _off.copy(kernel.camera.position).sub(orbit.target).applyAxisAngle(_Y, da);
+    kernel.camera.position.copy(orbit.target).add(_off);
+  }
+  let polarGoal = null, topView = false;         // top-down ("tactical map") toggle: eases the polar angle
+  function toggleTopView() { topView = !topView; polarGoal = topView ? 0.14 : CAM_POLAR; if (orbit) orbit.autoRotate = false; if (ui) ui.setActive("top", topView); }
+  const _sph = new THREE.Spherical();
+  orbit.addEventListener("start", () => { viewRemain = 0; polarGoal = null; });   // a manual drag wins over a pending rotate / tilt
+  let _introTween = null;
+  function setViewSide(side, intro) {
+    viewRemain = 0; polarGoal = null; topView = false; if (ui) ui.setActive("top", false); orbit.target.set(0, 0, 0);
+    if (_introTween) { _introTween.t = 1; _introTween = null; }
+    const az = side === "w" ? 0 : Math.PI;
+    if (!intro) { kernel.camera.position.copy(camAt(az, CAM_POLAR, CAM_R)); orbit.update(); return; }
+    // gentle swoop in from higher + farther, with a quarter turn to unwind. The turn is just a PENDING
+    // ROTATE (viewRemain) and the tween only animates height + distance around the CURRENT azimuth, so a
+    // rotate / flip pressed mid-swoop stacks on top of it instead of being overwritten.
+    const p = { k: 0 };
+    kernel.camera.position.copy(camAt(az + 0.55, CAM_POLAR * 0.58, CAM_R * 1.38)); orbit.update();
+    viewRemain = -0.55;
+    const place = () => {
+      const k = p.k, a = camAz();
+      _off.copy(kernel.camera.position).sub(orbit.target); _sph.setFromVector3(_off);
+      const polar = (polarGoal != null || topView) ? _sph.phi : CAM_POLAR * (1 - 0.42 * (1 - k));   // a top-view toggle takes over the tilt
+      kernel.camera.position.copy(orbit.target).add(camAt(a, polar, CAM_R * (1 + 0.38 * (1 - k))));
+    };
+    _introTween = kernel.tween({ target: p, to: { k: 1 }, duration: 1.5, ease: ease.outCubic, onUpdate: place });
+  }
+  kernel.onUpdate((dt, time) => {
+    // eased view rotation
+    if (Math.abs(viewRemain) > 1e-4) {
+      const step = Math.abs(viewRemain) < 0.004 ? viewRemain : viewRemain * (1 - Math.exp(-dt * 8.5));
+      rotateAboutTarget(step); viewRemain -= step;
+    }
+    if (polarGoal != null) {
+      _off.copy(kernel.camera.position).sub(orbit.target); _sph.setFromVector3(_off);
+      const d = polarGoal - _sph.phi;
+      if (Math.abs(d) < 0.004) { _sph.phi = polarGoal; polarGoal = null; } else _sph.phi += d * (1 - Math.exp(-dt * 7));
+      _off.setFromSpherical(_sph); kernel.camera.position.copy(orbit.target).add(_off);
+    }
+    // coordinate glyphs always upright for the viewer
+    if (labelMeshes.length && labelMeshes[0].visible) { const az = camAz(); for (const l of labelMeshes) l.rotation.y = az; }
+    // selected piece hovers; check pulse
+    const k = Math.min(1, dt * 12);
+    for (const id in pieceViews) {
+      const v = pieceViews[id]; if (v.dead) continue;
+      v.liftY += ((v.sel ? 0.3 * T : 0) - v.liftY) * k;
+      v.piece.position.y = PIECE_Y + v.liftY + (v.sel ? Math.sin(time * 3.2) * 0.05 * T : 0);
+    }
+    if (fx.check >= 0 && phase === "playing") {
+      const pul = 0.5 + 0.35 * Math.sin(time * 5.5), m = sqMesh(fx.check);
+      if (m) m.material.emissiveIntensity = pul + 0.2;
+      const kv = viewAtSquare(fx.check); if (kv) { const rm = kv.ring.material; kv.ring.visible = true; rm.color.setHex(COL.check); rm.emissive.setHex(COL.check); rm.emissiveIntensity = pul + 0.5; }
+    }
+    // floating text
+    for (let i = _floaters.length - 1; i >= 0; i--) {
+      const f = _floaters[i]; f.t += dt; f.spr.position.y += dt * 0.8; f.spr.material.opacity = Math.max(0, 1 - f.t / 1.3);
+      f.spr.quaternion.copy(kernel.camera.quaternion);
+      if (f.t > 1.3) { scene.remove(f.spr); f.spr.material.map.dispose(); f.spr.material.dispose(); _floaters.splice(i, 1); }
+    }
   });
 
-  // ── F3 DEBUG overlay: FPS + DPR + draw calls + triangles + live piece count ──
-  (function setupDebugOverlay() {
-    const el = document.createElement("div");
-    el.style.cssText = "position:fixed;left:10px;top:10px;z-index:9999;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#8effc0;background:rgba(6,12,20,.74);border:1px solid rgba(120,220,180,.35);border-radius:8px;padding:7px 11px;pointer-events:none;white-space:pre;display:none";
-    (kernel.parent || document.body).appendChild(el);
-    let on = false, frames = 0, acc = 0, fps = 0, lo = 999;
-    kernel.onUpdate((dt) => {
-      if (!on) return;
-      frames++; acc += dt; const inst = dt > 0 ? 1 / dt : 0; if (inst < lo) lo = inst;
-      if (acc >= 0.5) { fps = Math.round(frames / acc); frames = 0; acc = 0; const _lo = Math.round(lo); lo = 999;
-        const r = kernel.renderer, info = r && r.info;
-        el.textContent = "FPS " + fps + "  (low " + _lo + ")\nDPR " + (r ? r.getPixelRatio().toFixed(2) : "?") +
-          "\ndraw calls " + (info ? info.render.calls : "?") + "\ntriangles " + (info ? info.render.triangles.toLocaleString() : "?") +
-          "\npieces " + Object.keys(pieceViews).length; }
-    });
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "F3" || e.code === "F3") { e.preventDefault(); on = !on; el.style.display = on ? "block" : "none"; if (on) el.textContent = "FPS …"; }
-    });
-    window.__CHESS_DEBUG__ = { toggle: () => { on = !on; el.style.display = on ? "block" : "none"; return on; }, fps: () => fps };
-  })();
-
-  // ── shell wiring ────────────────────────────────────────────────────────────
-  let shell = null;
-  async function beginGame() {
-    phase = "playing";
-    // (re)build a fresh game; clear any prior views
-    for (const id in pieceViews) { const v = pieceViews[id]; scene.remove(v.group); if (v.char) kernel.disposeMixer(v.char.mixer); }
-    for (const k in pieceViews) delete pieceViews[k];
-    for (const k in squareToId) delete squareToId[k];
-    moveLog = []; selected = null; busy = false;
-    if (orbit) orbit.autoRotate = false; // stop the menu spin once playing
-    // ALWAYS start square-on. The menu slowly auto-rotates the camera, so on Play we
-    // reset to the straight look STRAIGHT up the board — otherwise the board "starts
-    // tilted" at whatever azimuth the menu spin happened to reach.
-    kernel.camera.position.set(0, span * 1.32, startZ);
-    if (orbit) { orbit.target.set(0, 0, 0); orbit.update(); }
-    // gentle classical piano. The ?mode=ai launcher deep-link auto-starts WITHOUT a
-    // user gesture on this page, so the AudioContext is suspended and start() can't
-    // resume — arm a one-shot gesture (any click/key) to resume it. A normal Play
-    // click already carries the gesture, so it begins immediately in that case.
-    try { chessMusic.start(); } catch (e) {}
-    try {
-      const _arm = () => { try { chessMusic.start(); } catch (e) {} window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); };
-      window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm);
-    } catch (e) {}
-    await buildGame();
-    setHUD();
-    sfx("confirm", 0.5);
-    if (content.audio && content.audio.music && shell && shell._playMusic) { /* shell handles music */ }
-    // if the human plays black, the AI (white) moves first (single-player only)
-    if (!netMode && sim.turn === aiSide) setTimeout(aiTurn, 600);
+  // ── turn flow ───────────────────────────────────────────────────────────────
+  async function doMove(from, to, promo, remote, remoteClk) {
+    if (busy || !sim) return false;
+    const moverSide = sim.turn;
+    const result = sim.move(from, to, promo);
+    if (!result.ok) return false;
+    const humanMove = !remote && !autoMove && moverSide === playerSide;   // the human's own move (never the computer's, the opponent's or an auto-played one)
+    autoMove = false;
+    if (humanMove) {
+      if (result.captured) award("first_capture");
+      if (result.enPassant) award("en_passant");
+      if (result.castle) award("castle");
+      if (result.promotion) award("promote");
+      if (result.check) award("give_check");
+    }
+    busy = true;
+    if (drawPending) { if (drawPending.by === "me" && netMode && online) { try { online.sendRaw("draw_withdraw", {}); } catch (e) {} } drawPending = null; ui.closeModal(); }   // a move withdraws an unanswered offer
+    // the move is made: the mover's clock stops NOW (animation time is never charged to anyone).
+    // Online, the mover's own reading of their clock is authoritative, so adopt it (kills drift).
+    if (remote && remoteClk && typeof remoteClk[moverSide] === "number") clock.set(moverSide, remoteClk[moverSide]);
+    clock.stop();
+    const clk = clock.snapshot();
+    hideHint(); deselect();
+    moveLog.push({ side: result.mover, san: result.san });
+    fx.last = { from, to }; fx.check = -1; refreshFX(); refreshUI();
+    await animateMove(result);
+    // ONLINE: a LOCAL move is broadcast so the opponent's sim applies the same move. A `remote` move
+    // came FROM the opponent — don't echo.
+    if (netMode && !remote && online) {
+      try { online.localMoved({ from, to, promo: (result.promotion || promo) || null, clk }); } catch (e) {}
+    }
+    setCheckMarker();
+    if (phase !== "playing") { busy = false; refreshUI(); return true; }   // the game ended during the animation (e.g. resigned)
+    if (result.checkmate) { await onCheckmate(result); busy = false; refreshUI(); return true; }
+    if (result.stalemate || result.draw) { onDraw(); busy = false; refreshUI(); return true; }
+    if (result.check) { banner("CHECK!", 0xff6a4a, 900); S.check(); }
+    busy = false;
+    startTurnClock();            // the next player's clock starts now that the move has landed
+    refreshUI();
+    if (!suppressAI && !netMode && phase === "playing" && sim.turn === aiSide) setTimeout(aiTurn, 380);
+    return true;
   }
 
-  buildBoard();
-  kernel.renderer.domElement.addEventListener("pointerdown", onPointerDown);
+  async function aiTurn() {
+    if (netMode || busy || thinking || phase !== "playing" || !sim || sim.turn !== aiSide) return;
+    const token = ++aiToken;
+    thinking = true; refreshUI();
+    const t0 = performance.now();
+    await new Promise((r) => setTimeout(r, 30));          // let the status repaint first
+    const res = await engine.search({ moves: historyForEngine(), level: aiLevel.id });
+    if (res === undefined || token !== aiToken) { if (token === aiToken) thinking = false; return; }   // cancelled (take back / new game)
+    const left = aiLevel.think - (performance.now() - t0);
+    if (left > 0) await new Promise((r) => setTimeout(r, left));
+    if (token !== aiToken || phase !== "playing") return;
+    thinking = false;
+    let ok = false;
+    if (res && res.from >= 0) ok = await doMove(res.from, res.to, res.promotion || undefined);
+    if (!ok && phase === "playing" && sim.turn === aiSide) {   // engine had no/invalid answer — never stall: play a legal move
+      const lm = sim.allLegalMoves(aiSide);
+      if (lm.length) { const m = lm[(Math.random() * lm.length) | 0]; await doMove(m.from, m.to, m.promotion || undefined); }
+    }
+    refreshUI();
+  }
 
+  // The human has just won (checkmate, the opponent's clock or the opponent resigned). Counted once per game.
+  function achWin(how, mateMove) {
+    if (!sim || wonSerial === gameSerial) return;
+    if (testDriven && !achTest) return;                            // scripted games count nothing (no wins counter either)
+    if (netMode && sim.history.length < 10) return;                // an online game must have been played (5 moves each)
+    wonSerial = gameSerial;
+    const rank = LEVELS_UI.findIndex((l) => l.id === aiLevel.id);
+    if (netMode) award("online_win");
+    else {
+      award("first_win");
+      if (rank >= 2) award("beat_advanced");
+      if (rank >= 3) award("beat_expert");
+      if (rank >= 4) award("beat_master");
+      if (rank >= 5) award("beat_grandmaster");
+      if (rank >= 1 && !capturedBy()[aiSide].includes("Q")) award("keep_queen");   // none of my queens was ever captured
+      if (rank >= 2 && !usedHelp) award("clean_win");
+      if (rank >= 2 && how === "mate" && mateMove <= 20) award("quick_mate");
+    }
+    const w = ach.bump("wins");
+    if (w >= 10) award("wins_10");
+    if (w >= 50) award("wins_50");
+  }
+  async function onCheckmate(result) {
+    phase = "ended"; clock.stop(); clearInteraction();
+    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult(result.mover === "w" ? "white" : "black"); } catch (e) {} }
+    const winner = result.mover, youWin = winner === playerSide;
+    banner("CHECKMATE", youWin ? 0x58d68d : 0xff6b57, 2200);
+    // the mated king topples
+    const lostKing = viewAtSquare(sim.kingSquare(sim.turn));
+    if (lostKing) {   // falls toward the middle of the board (never off the edge), with a little jitter
+      const kp = lostKing.group.position, cl = Math.hypot(kp.x, kp.z);
+      const a = (cl > 1 ? Math.atan2(-kp.z, -kp.x) : Math.random() * Math.PI * 2) + (Math.random() - 0.5) * 0.7;
+      topple(lostKing, new THREE.Vector3(Math.cos(a), 0, Math.sin(a)), 1.5, false); screenShake(7);
+    }
+    S.end(youWin);
+    refreshUI();
+    const moves = sim.fullmove - (sim.turn === "w" ? 1 : 0);
+    if (youWin) achWin("mate", moves);
+    const text = (youWin ? "You checkmated the " + (netMode ? "opponent" : "computer") : "You were checkmated") + " in " + moves + " move" + (moves === 1 ? "" : "s") + ".";
+    await new Promise((r) => setTimeout(r, 1500));
+    endScreen(youWin ? "win" : "loss", youWin ? "Checkmate — you win" : "Checkmate — you lose", text);
+  }
+  function onDraw() {
+    phase = "ended"; clock.stop(); clearInteraction();
+    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult("draw"); } catch (e) {} }
+    const st = sim.status();
+    const why = st.stalemate ? "Stalemate" : st.repetition ? "Threefold repetition" : st.fiftyMove ? "Fifty-move rule" : st.insufficient ? "Insufficient material" : "Draw";
+    banner("DRAW — " + why, 0xe6c565, 2200); S.end(true);
+    refreshUI();
+    setTimeout(() => endScreen("draw", "Draw", why + " after " + sim.fullmove + " moves."), 1500);
+  }
+  // RESIGN / FORFEIT: you lose. Online, the opponent is told and wins.
+  function resignGame() {
+    if (phase !== "playing") return;
+    phase = "ended"; clock.stop(); gameResult = playerSide === "w" ? "0-1" : "1-0"; aiToken++; engine.cancel(); thinking = false; drawPending = null; clearInteraction(); ui.closeModal();
+    if (netMode && online) {
+      try { online.sendRaw("resign", { side: playerSide }); } catch (e) {}
+      try { online.finish(); } catch (e) {}
+      try { reportOnlineResult(playerSide === "w" ? "black" : "white"); } catch (e) {}
+    }
+    refreshUI(); S.end(false);
+    endScreen("loss", "You resigned", netMode ? "Your opponent wins this game." : "The computer wins this one. Rematch?");
+  }
+  // the opponent resigned (online): I win
+  function opponentResigned() {
+    if (phase !== "playing" || !sim) return;
+    phase = "ended"; awaitingPromo = false; clock.stop(); gameResult = playerSide === "w" ? "1-0" : "0-1"; drawPending = null; clearInteraction(); ui.closeModal();
+    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult(playerSide === "w" ? "white" : "black"); } catch (e) {} }
+    achWin("resign");
+    banner("OPPONENT RESIGNED", 0x58d68d, 2200); S.end(true); refreshUI();
+    setTimeout(() => endScreen("win", "Opponent resigned", "Your opponent resigned — you win."), 900);
+  }
+
+  // ── DRAW OFFERS ───────────────────────────────────────────────────────────────
+  // Offers can be made on your own turn. Against the computer it answers from its own evaluation (stricter at
+  // higher levels); online the opponent gets an Accept/Decline prompt. A move withdraws an unanswered offer, and
+  // after a refusal you must wait a few moves before offering again.
+  let drawPending = null;          // online: {by:"me"|"opp"}
+  let lastDrawOfferPly = -99;      // sim.history.length when I last offered
+  let offerBusy = false;           // an offer is being answered right now
+  let drawEvalOverride = null;     // test-only: pretend the engine evaluates the position (centipawns, from the player's side)
+  const DRAW_COOLDOWN_PLIES = 6;
+  function canOfferDraw() {
+    return !!sim && phase === "playing" && !busy && !offerBusy && !awaitingPromo && !thinking && sim.turn === playerSide &&
+      !(drawPending && drawPending.by === "me") && (sim.history.length - lastDrawOfferPly >= DRAW_COOLDOWN_PLIES);
+  }
+  // the computer's answer. `res` is the engine's search of the position with the PLAYER to move.
+  function computerDrawDecision(res) {
+    let mine = 0;   // evaluation from the computer's point of view, centipawns
+    if (drawEvalOverride != null) mine = -drawEvalOverride;
+    else if (res && res.mate != null) mine = res.mate > 0 ? -100000 : 100000;   // res.mate > 0: the side to move (the player) mates
+    else if (res && typeof res.score === "number") mine = -res.score;
+    if (mine <= -150) return { accept: true, why: "The computer is worse and accepts the draw." };
+    if (mine >= 150) return { accept: false, why: "The computer thinks it is winning and declines." };
+    if (sim.history.length < 20) return { accept: false, why: "The computer declines — it is too early for a draw." };
+    if (sim.halfmove >= 40) return { accept: true, why: "No progress for a long time — the computer accepts the draw." };
+    const limit = { novice: 250, intermediate: 120, advanced: 60, expert: 30, master: 10, grandmaster: 0 }[aiLevel.id];
+    return mine <= (limit == null ? 0 : limit) ? { accept: true, why: "The computer accepts the draw." } : { accept: false, why: "The computer declines and wants to play on." };
+  }
+  async function offerDraw() {
+    if (!canOfferDraw()) { if (sim && phase === "playing" && sim.turn === playerSide && !busy && sim.history.length - lastDrawOfferPly < DRAW_COOLDOWN_PLIES) ui.toast("You can offer again after a few more moves"); return; }
+    const okGo = await ui.confirm({ title: "Offer a draw?", text: netMode ? "Your opponent can accept or decline." : "The computer will decide whether to accept.", ok: "Offer draw", cancel: "Cancel", okTone: "pri" });
+    if (!okGo || !canOfferDraw()) return;
+    lastDrawOfferPly = sim.history.length;
+    if (netMode && online) {
+      drawPending = { by: "me" };
+      try { online.sendRaw("draw_offer", {}); } catch (e) {}
+      ui.toast("Draw offer sent — waiting for your opponent…", 5000); refreshUI();
+      return;
+    }
+    // vs the computer
+    offerBusy = true; ui.toast("Draw offered — the computer is considering it…", 4000); refreshUI();
+    const token = aiToken, t0 = performance.now();
+    let res = null;
+    if (drawEvalOverride == null) { try { res = await engine.search({ moves: historyForEngine(), level: "master", movetime: 600 }); } catch (e) { res = null; } }
+    const left = 900 - (performance.now() - t0); if (left > 0) await new Promise((r) => setTimeout(r, left));
+    offerBusy = false;
+    if (token !== aiToken || phase !== "playing") { refreshUI(); return; }   // took a move back / the game ended meanwhile
+    const d = computerDrawDecision(res === undefined ? null : res);
+    if (d.accept) drawAgreed(d.why);
+    else { ui.toast(d.why, 3500); refreshUI(); }
+  }
+  // a draw by agreement ends the game (either side may call this once both have agreed)
+  function drawAgreed(why) {
+    if (phase !== "playing" || !sim) return;
+    phase = "ended"; awaitingPromo = false; clock.stop(); gameResult = "1/2-1/2"; drawPending = null; aiToken++; engine.cancel(); thinking = false; clearInteraction(); ui.closeModal();
+    if (netMode && online) { try { online.finish(); } catch (e) {} try { reportOnlineResult("draw"); } catch (e) {} }
+    banner("DRAW AGREED", 0xe6c565, 2200); S.end(true); refreshUI();
+    setTimeout(() => endScreen("draw", "Draw agreed", (why || "Both players agreed to a draw") + " after " + sim.fullmove + " moves."), 1100);
+  }
+  // online: the opponent's side of the protocol
+  async function onDrawMessage(t) {
+    if (!sim || phase !== "playing") return;
+    if (t === "draw_offer") {
+      if (drawPending && drawPending.by === "me") { try { online.sendRaw("draw_accept", {}); } catch (e) {} drawAgreed("Both players offered a draw"); return; }   // offers crossed: that's an agreement
+      drawPending = { by: "opp" }; S.select(); refreshUI();
+      const serial = gameSerial, plies = sim.history.length;
+      const yes = await ui.confirm({ title: "Draw offered", text: "Your opponent offers a draw.", ok: "Accept draw", cancel: "Decline", okTone: "pri" });
+      if (serial !== gameSerial || phase !== "playing" || !drawPending || drawPending.by !== "opp" || sim.history.length !== plies) return;   // withdrawn / game moved on while the prompt was open
+      drawPending = null;
+      if (yes) { try { online.sendRaw("draw_accept", {}); } catch (e) {} drawAgreed("Your opponent's offer was accepted"); }
+      else { try { online.sendRaw("draw_decline", {}); } catch (e) {} ui.toast("Draw declined"); refreshUI(); }
+    } else if (t === "draw_accept") {
+      if (drawPending && drawPending.by === "me") drawAgreed("Your opponent accepted your offer");
+    } else if (t === "draw_decline") {
+      if (drawPending && drawPending.by === "me") { drawPending = null; ui.toast("Your opponent declined the draw", 3500); refreshUI(); }
+    } else if (t === "draw_withdraw") {
+      if (drawPending && drawPending.by === "opp") { drawPending = null; ui.closeModal(); refreshUI(); }
+    }
+  }
+  // one result card for every mode. Online can't rematch in-page (the shared online controller is one-shot), so it offers a reload to the menu.
+  function endScreen(kind, title, text) {
+    if (phase !== "ended") return;   // the player started a new game / took a move back during the pause — don't show a stale result
+    const buttons = netMode
+      ? [{ id: "menu", label: "Back to menu", primary: true }, { id: "review", label: "Review board" }]
+      : [{ id: "rematch", label: "Rematch", primary: true }, { id: "new", label: "New game" }, { id: "review", label: "Review board" }];
+    ui.showResult({ kind, title, text, buttons }).then((id) => {
+      if (id === "rematch") rematch(); else if (id === "new") goMenu(); else if (id === "menu") { try { location.reload(); } catch (e) {} } /* review: just close */
+    });
+  }
+  function clearInteraction() { deselect(); fx.hint = null; refreshFX(); }
+
+  // ── input: click to select / move (player turn only) ─────────────────────────
+  let awaitingPromo = false;
+  function pickSquare(clientX, clientY) {
+    const pieceObjs = [];
+    for (const id in pieceViews) { const v = pieceViews[id]; if (!v.dead) pieceObjs.push(v.group); }
+    const hitsP = kernel.raycast(clientX, clientY, pieceObjs);
+    if (hitsP.length) {
+      let o = hitsP[0].object; while (o && !(o.userData && o.userData.pid)) o = o.parent;
+      if (o) { const v = pieceViews[o.userData.pid]; if (v) return { x: v.x, y: v.y }; }
+    }
+    const hitsG = kernel.raycast(clientX, clientY, [groundPlane]);
+    return hitsG.length ? squareAt(hitsG[0].point.x, hitsG[0].point.z) : null;
+  }
+  async function handleClick(clientX, clientY) {
+    if (phase !== "playing" || busy || awaitingPromo || sim.turn !== playerSide || (ui && ui.hasModal())) return;
+    S.unlock();
+    const sqHit = pickSquare(clientX, clientY);
+    if (!sqHit) { deselect(); return; }
+    const clickedId = squareToId[sqHit.x + "," + sqHit.y], clickedPiece = clickedId ? pieceViews[clickedId] : null;
+    if (selected) {
+      const dest = sqIdx(sqHit.x, sqHit.y), m = legalForSel.find((mm) => mm.to === dest);
+      if (m) {
+        const from = sqIdx(pieceViews[selected].x, pieceViews[selected].y);
+        let promo;
+        if (m.isPromo) {
+          if (prefs.autoQueen) promo = "Q";
+          else { awaitingPromo = true; promo = await ui.askPromotion(playerSide); awaitingPromo = false; if (!promo) return; }
+        }
+        doMove(from, dest, promo); return;
+      }
+      if (clickedPiece && clickedPiece.side === playerSide) { select(clickedId); S.select(); return; }
+      deselect(); return;
+    }
+    if (clickedPiece && clickedPiece.side === playerSide) { select(clickedId); S.select(); }
+  }
+  // tap/click fires on pointerup if the pointer barely moved (so a drag-to-orbit never selects)
+  let _down = null;
+  const canvas = kernel.renderer.domElement;
+  canvas.addEventListener("pointerdown", (ev) => { if (ui) ui.closePop(); _down = (ev.button === 0 || ev.pointerType === "touch") ? { x: ev.clientX, y: ev.clientY, id: ev.pointerId } : null; });
+  canvas.addEventListener("pointerup", (ev) => {
+    if (!_down || _down.id !== ev.pointerId) return;
+    const moved = Math.hypot(ev.clientX - _down.x, ev.clientY - _down.y); _down = null;
+    if (moved < 8) handleClick(ev.clientX, ev.clientY);
+  });
+  canvas.addEventListener("pointercancel", () => { _down = null; });
+  let _hoverQ = false;
+  canvas.addEventListener("pointermove", (ev) => {   // pointer cursor over your pieces / legal squares
+    if (ev.pointerType !== "mouse" || _hoverQ || phase !== "playing" || busy || !sim || sim.turn !== playerSide) { return; }
+    _hoverQ = true;
+    requestAnimationFrame(() => {
+      _hoverQ = false;
+      try {
+        const sq = pickSquare(ev.clientX, ev.clientY); let hand = false;
+        if (sq) {
+          const id = squareToId[sq.x + "," + sq.y], pv = id ? pieceViews[id] : null;
+          hand = !!(pv && pv.side === playerSide) || !!(selected && legalForSel.some((m) => m.to === sqIdx(sq.x, sq.y)));
+        }
+        canvas.style.cursor = hand ? "pointer" : "";
+      } catch (e) {}
+    });
+  });
+
+  // ── game lifecycle ──────────────────────────────────────────────────────────
+  let shell = null;
+  async function beginGame() {
+    phase = "loading"; busy = true; thinking = false; aiToken++; engine.cancel(); engine.newGame();
+    clearViews(); clearMoveHints(); for (const k in squareMeshes) resetSquare(squareMeshes[k]);
+    usedHelp = false; moveLog = []; selected = null; legalForSel = []; fx.sel = -1; fx.last = null; fx.check = -1; fx.hint = null;
+    if (!netMode) {
+      const pick = prefs.side === "r" ? (Math.random() < 0.5 ? "w" : "b") : (prefs.side === "b" ? "b" : "w");
+      playerSide = pick; aiSide = pick === "w" ? "b" : "w";
+    }
+    if (orbit) orbit.autoRotate = false;
+    const serial = ++gameSerial; gameResult = null; clockPausedByMenu = false;
+    clock.configure((netMode ? ONLINE_MINUTES : (prefs.minutes | 0)) * 60000);   // 0 = no clock
+    drawPending = null; lastDrawOfferPly = -99; offerBusy = false;
+    ui.closeModal(); ui.show(); ui.setOnlineMode(netMode);
+    sim = new Chess({ allowCastling: true, allowEnPassant: true });
+    await loadPieceModels();
+    spawnViewsFromSim();
+    setViewSide(playerSide, true);
+    // gentle classical piano. Resume needs a user gesture — a normal Play click carries it; arm a one-shot for the deep-link case.
+    try { chessMusic.setMode("play"); chessMusic.start(); } catch (e) {}
+    try {
+      const _arm = () => { try { chessMusic.start(); } catch (e) {} S.unlock(); window.removeEventListener("pointerdown", _arm); window.removeEventListener("keydown", _arm); };
+      window.addEventListener("pointerdown", _arm); window.addEventListener("keydown", _arm);
+    } catch (e) {}
+    busy = false; phase = "playing";
+    refreshFX(); refreshUI();
+    sfx("confirm", 0.4); S.unlock();
+    // White's clock starts once the intro camera move has settled (unless a move already beat it to it)
+    setTimeout(() => { if (serial === gameSerial && phase === "playing" && sim && sim.history.length === 0) startTurnClock(); }, 1500);
+    if (!netMode && sim.turn === aiSide) setTimeout(aiTurn, 1700);   // human plays Black: White (AI) opens once the camera has settled
+  }
+  function rematch() { if (shell) shell.phase = "playing"; beginGame(); }
+  function goMenu() {
+    aiToken++; engine.cancel(); thinking = false; busy = false; gameSerial++; clock.stop(); ui.setClocks({ enabled: false });
+    phase = "menu"; clearViews(); clearMoveHints(); for (const k in squareMeshes) resetSquare(squareMeshes[k]);
+    ui.closeModal(); ui.hide(); sim = null;
+    setViewSide("w", false); if (orbit) orbit.autoRotate = true;
+    try { chessMusic.setMode("menu"); chessMusic.start(); } catch (e) {} if (shell) { shell.phase = "menu"; shell.menu(); }
+  }
+  async function takeBack() {
+    if (netMode || !sim || busy || awaitingPromo || (phase !== "playing" && phase !== "ended")) return;
+    if (clock.enabled && (clock.get("w") <= 0 || clock.get("b") <= 0)) { ui.toast("No time left on the clock — a move can't be taken back"); return; }
+    aiToken++; engine.cancel(); thinking = false; hideHint(); clock.stop();
+    const n = Math.min(sim.turn === playerSide ? 2 : 1, sim.history.length);
+    if (n === 0) return;
+    usedHelp = true;
+    ui.closeModal();
+    busy = true;
+    for (let i = 0; i < n; i++) { sim.undo(); moveLog.pop(); }
+    phase = "playing";
+    const last = sim.history[sim.history.length - 1];
+    fx.last = last ? { from: last.from, to: last.to } : null; deselect();
+    clearViews(); spawnViewsFromSim(); setCheckMarker();
+    busy = false; startTurnClock(); refreshUI();   // clocks keep their current readings — taking a move back doesn't hand time back
+    if (sim.turn === aiSide) setTimeout(aiTurn, 450);
+  }
+  async function showHint() {
+    if (netMode || phase !== "playing" || busy || thinking || sim.turn !== playerSide) return;
+    ui.toast("Looking for a good move…", 3000);
+    const token = aiToken;
+    const res = await engine.search({ moves: historyForEngine(), level: "master", movetime: 900 });
+    if (!res || res.from < 0 || token !== aiToken || phase !== "playing" || sim.turn !== playerSide) return;
+    usedHelp = true;
+    deselect(); fx.hint = { from: res.from, to: res.to }; refreshFX();
+    ui.toast("Try " + algebraic(res.from) + " → " + algebraic(res.to), 2600);
+  }
+  function pgnText() {
+    const d = new Date(), pad = (n) => String(n).padStart(2, "0");
+    const youW = playerSide === "w", opp = netMode ? "Opponent" : "Computer (" + aiLevel.label + ")";
+    const st = sim ? sim.status() : null;
+    const res = gameResult || (!st ? "*" : st.result ? st.result : "*");
+    let body = "";
+    for (let i = 0; i < moveLog.length; i++) { if (moveLog[i].side === "w") body += (Math.floor(i / 2) + 1) + ". "; else if (i === 0) body += "1... "; body += moveLog[i].san + " "; }
+    return `[Event "ForgeFlow Games casual game"]\n[Site "forgeflowgames.com"]\n[Date "${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}"]\n[White "${youW ? "Player" : opp}"]\n[Black "${youW ? opp : "Player"}"]\n[Result "${res}"]\n${clock.enabled ? '[TimeControl "' + (clock.total / 1000) + '"]\n' : ""}\n${body}${res}\n`;
+  }
+  async function copyPGN() {
+    const txt = pgnText();
+    try { await navigator.clipboard.writeText(txt); ui.toast("PGN copied to clipboard"); }
+    catch (e) {
+      try { const ta = document.createElement("textarea"); ta.value = txt; ta.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); ui.toast("PGN copied to clipboard"); }
+      catch (e2) { ui.toast("Couldn't copy — select the moves manually"); }
+    }
+  }
+  async function onUIAction(act) {
+    switch (act) {
+      case "rotL": rotateView(-Math.PI / 2); break;
+      case "rotR": rotateView(Math.PI / 2); break;
+      case "flip": rotateView(Math.PI); break;
+      case "top": toggleTopView(); break;
+      case "undo": takeBack(); break;
+      case "hint": showHint(); break;
+      case "pgn": copyPGN(); break;
+      case "resign":
+        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
+        break;
+      case "draw": offerDraw(); break;
+      case "new":
+        if (netMode) break;
+        if (phase !== "playing" || !sim || sim.history.length === 0 || await ui.confirm({ title: "New game?", text: "The current game will be abandoned.", ok: "New game", cancel: "Keep playing" })) goMenu();
+        break;
+    }
+  }
+  window.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || (phase !== "playing" && phase !== "ended")) return;
+    if (shell && shell.phase === "paused") return;
+    if (ui && ui.hasModal()) return;
+    const k = (e.key || "").toLowerCase();
+    if (k === "q") rotateView(-Math.PI / 2); else if (k === "e") rotateView(Math.PI / 2); else if (k === "r") rotateView(Math.PI); else if (k === "t") toggleTopView();
+    else if (k === "z" && !netMode) takeBack(); else if (k === "h" && !netMode) showHint();
+  });
+
+  // ── build the scene + UI ─────────────────────────────────────────────────────
+  ui = createChessUI({
+    parent: kernel.parent, themes: BOARD_THEMES, themeOrder: BOARD_THEME_ORDER,
+    swatchCss: Themes.swatchCss, hexCss: Themes.hexCss, prefs,
+    on: {
+      action: (a) => { if (a === "ach") ach.openPanel(); else onUIAction(a); },
+      theme: (id) => applyBoardTheme(id, true),
+      pref: (k, v) => { savePrefs(); if (k === "coords") setCoords(v); if (k === "hints") refreshFX(); },
+    },
+  });
+  buildBoard();
+  setViewSide("w", false);
+  orbit.autoRotate = true; orbit.autoRotateSpeed = 0.35;   // slow ambient spin behind the menu
+
+  // ── shell wiring ────────────────────────────────────────────────────────────
   if (window.FFG && window.FFG.Shell) {
     shell = new window.FFG.Shell({
       parent: kernel.parent,
       title: content.title || "Chess",
       tagline: content.tagline || "A calm, classic game of chess in 3D.",
-      music: null, // chess uses the procedural CLASSICAL loop (createClassicalMusic), not a file track
+      music: null, onMusicVolume: (v) => { try { chessMusic.setVolume(v); } catch (e) {} },
       menuImage: (content.assets && content.assets.menu_image) || null,
-      // difficulty BY CHESS SKILL — each maps to a real negamax search depth so the
-      // AI genuinely gets stronger (Novice also blunders; Grandmaster searches deepest).
-      difficulties: ["Novice", "Intermediate", "Master", "Grandmaster"],
-      defaultDifficulty: "Intermediate",
+      difficulties: LEVELS_UI.map((l) => l.label),
+      defaultDifficulty: aiLevel.label,
       howTo: [
-        { h: "GOAL", p: "Checkmate the enemy king. Standard chess rules — but your pieces are living warriors who fight when they capture." },
-        { h: "MOVE", p: "Click one of your pieces to select it; legal squares light up (green = move, red = capture). Click a lit square to move there." },
-        { h: "BATTLE", p: "When you capture, your piece advances and strikes; the defender falls before it's removed from the board." },
-        { h: "CAMERA", p: "<b>WASD</b> to pan around the board, <b>right-drag</b> to orbit, scroll to zoom. The match is set in a different environment each time." },
+        { h: "GOAL", p: "Checkmate the enemy king. Full standard rules: castling, en passant, promotion (you choose the piece), and draws by stalemate, repetition, the fifty-move rule or insufficient material." },
+        { h: "MOVE", p: "Click or tap a piece, then a lit square — green dots are moves, red rings are captures. The last move and any check are highlighted. <b>Take back</b> and <b>Hint</b> are in the toolbar." },
+        { h: "YOUR SIDE", p: "Choose White, Black or Random on the title screen. The camera starts behind your pieces." },
+        { h: "VIEW", p: "The rotate buttons (or <b>Q</b> / <b>E</b>) turn the board 90°, <b>R</b> flips to the other side, <b>T</b> toggles a top-down view. Right-drag to orbit, scroll to zoom, <b>WASD</b> to pan. Coordinates always face you." },
+        { h: "BOARD", p: "Pick a board theme on the title screen or from the palette button in-game." },
+        { h: "DRAW / RESIGN", p: "Use the draw button (=) on your turn to offer a draw — the computer judges the position, a human opponent can accept or decline. The flag button resigns (forfeits) the game." },
+        { h: "CLOCK", p: "Each player has 10 minutes for the whole game (vs the computer you can pick 5, 10, 15 minutes or no clock). Your clock runs only on your turn and stops the moment you move; if it reaches zero you lose on time. Online games always use 10 minutes per player." },
+        { h: "OPPONENT", p: "Six levels from Novice to Grandmaster. Higher levels search deeper and make far fewer mistakes; Grandmaster plays at full strength. The numbers are rough strength estimates, not official ratings." },
       ],
       onPlay: (d) => { setAIDifficulty(d); beginGame(); },
-      onPause: () => { kernel.stop(); try { chessMusic.stop(); } catch (e) {} },
-      onResume: () => { kernel.start(); try { chessMusic.start(); } catch (e) {} },
+      onPause: () => { kernel.stop(); try { chessMusic.setMode("menu"); } catch (e) {} if (!netMode) { clockPausedByMenu = true; clock.pause(); } },
+      onResume: () => { kernel.start(); try { chessMusic.setMode("play"); chessMusic.start(); } catch (e) {} clockPausedByMenu = false; clock.resume(); },
     });
     // optional autostart (for the smoke test / uploader)
     let autostart = false;
     try { const k = "ffg_autostart_" + (content.slug || "chess"); autostart = window.sessionStorage.getItem(k) === "1"; if (autostart) window.sessionStorage.removeItem(k); } catch (e) {}
-    if (autostart) { shell.hide(); shell.phase = "playing"; if (shell._playMusic) shell._playMusic(); beginGame(); }
-    else shell.start();
 
-    // ── PLAY ONLINE: inject a button beside the shell's PLAY without editing the
-    // shared shell. The shell rebuilds ov.innerHTML on every menu(), so re-add it
-    // each time the title returns. (Same technique Iron Tide uses.)
+    // ── title-screen extras injected into the shared shell menu (without editing the
+    // shell): PLAY ONLINE, level captions, PLAY AS (White/Random/Black), BOARD theme chips.
+    // The shell rebuilds ov.innerHTML on every menu(), so this re-runs each time.
+    const mk = (tag, css, html) => { const e = document.createElement(tag); if (css) e.style.cssText = css; if (html != null) e.innerHTML = html; return e; };
+    const CHIP = "font:bold 13px 'Segoe UI',system-ui,monospace;padding:9px 16px;cursor:pointer;min-width:104px;letter-spacing:1px;border-radius:7px;color:#dfeaff;background:rgba(28,49,72,.85);border:1px solid #3a6c8c;transition:transform .08s";
     const _origMenu = shell.menu.bind(shell);
     shell.menu = function () {
       _origMenu();
       try {
         if (shell.phase !== "menu" || !shell.ov) return;
-        const ob = document.createElement("button");
-        ob.textContent = "🌐  PLAY ONLINE";
-        ob.style.cssText = "font:bold 15px 'Segoe UI',system-ui,monospace;padding:11px 26px;cursor:pointer;min-width:200px;" +
-          "letter-spacing:1px;border-radius:7px;margin-top:8px;color:#06121f;background:linear-gradient(#9fe0ff,#4fb6e0);" +
-          "border:1px solid #7fd0f0;box-shadow:0 4px 18px rgba(80,180,224,.32);transition:transform .08s";
-        ob.onmouseenter = () => { ob.style.transform = "translateY(-1px)"; };
-        ob.onmouseleave = () => { ob.style.transform = "none"; };
+        const ov = shell.ov;
+        ov.style.overflowY = "auto"; ov.style.justifyContent = "flex-start"; ov.style.padding = "10px 0 60px"; ov.style.gap = "9px";   // bottom room for the page's fullscreen/mute bar; tighter so the whole menu fits at 720p
+        if (ov.firstChild) { ov.firstChild.style.marginTop = "auto"; const tt = ov.firstChild.firstChild; if (tt && tt.style) tt.style.fontSize = "clamp(38px,6vw,64px)"; }
+        // PLAY ONLINE
+        const ob = mk("button", "font:bold 15px 'Segoe UI',system-ui,monospace;padding:11px 26px;cursor:pointer;min-width:200px;letter-spacing:1px;border-radius:7px;margin-top:8px;color:#06121f;background:linear-gradient(#9fe0ff,#4fb6e0);border:1px solid #7fd0f0;box-shadow:0 4px 18px rgba(80,180,224,.32);transition:transform .08s", "🌐  PLAY ONLINE");
+        ob.onmouseenter = () => { ob.style.transform = "translateY(-1px)"; }; ob.onmouseleave = () => { ob.style.transform = "none"; };
         ob.onclick = () => { shell.hide(); shell.phase = "playing"; startOnline(); };
-        const playBtn = Array.prototype.find.call(shell.ov.querySelectorAll("button"), (b) => /PLAY/i.test(b.textContent) && !/ONLINE/i.test(b.textContent));
-        if (playBtn && playBtn.parentNode) playBtn.parentNode.insertBefore(ob, playBtn.nextSibling);
-        else shell.ov.appendChild(ob);
+        const playBtn = Array.prototype.find.call(ov.querySelectorAll("button"), (b) => /PLAY/i.test(b.textContent) && !/ONLINE|HOW/i.test(b.textContent));
+        if (playBtn && playBtn.parentNode) playBtn.parentNode.insertBefore(ob, playBtn.nextSibling); else ov.appendChild(ob);
+        // level row: wrap + a strength caption on each button
+        const first = ov.querySelector("[data-diff]"), row = first && first.parentNode;
+        if (row) {
+          row.style.flexWrap = "wrap"; row.style.justifyContent = "center"; row.style.maxWidth = "min(640px,94vw)";
+          Array.prototype.forEach.call(row.children, (b) => {
+            const lv = LEVELS_UI.find((l) => l.label === b.dataset.diff); if (!lv) return;
+            b.style.minWidth = "112px"; b.style.padding = "8px 12px";
+            b.innerHTML = lv.label.toUpperCase() + `<div style="font:600 10px 'Segoe UI',sans-serif;letter-spacing:.5px;opacity:.62;margin-top:2px">${levelStrength(lv)}</div>`;
+          });
+          // PLAY AS
+          const sec = mk("div", "display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px");
+          sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px", "YOU PLAY AS"));
+          const sideRow = mk("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center");
+          const markSide = () => Array.prototype.forEach.call(sideRow.children, (b) => { b.style.outline = b.dataset.side === prefs.side ? "2px solid #7CFC9A" : "none"; });
+          [["w", "♔ White"], ["r", "⚄ Random"], ["b", "♚ Black"]].forEach(([k, label]) => {
+            const b = mk("button", CHIP, label); b.dataset.side = k; b.setAttribute("aria-label", "Play as " + label);
+            b.onclick = () => { prefs.side = k; savePrefs(); markSide(); };
+            sideRow.appendChild(b);
+          });
+          markSide(); sec.appendChild(sideRow);
+          // TIME PER PLAYER (vs the computer; online games are always 10 minutes each)
+          sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "TIME PER PLAYER"));
+          const timeRow = mk("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center");
+          const markTime = () => Array.prototype.forEach.call(timeRow.children, (b) => { b.style.outline = +b.dataset.min === (prefs.minutes | 0) ? "2px solid #7CFC9A" : "none"; });
+          [[0, "No clock"], [5, "5 min"], [10, "10 min"], [15, "15 min"]].forEach(([m, label]) => {
+            const b = mk("button", CHIP + ";min-width:84px;padding:9px 12px", label); b.dataset.min = m; b.setAttribute("aria-label", m ? m + " minutes per player" : "No clock");
+            b.onclick = () => { prefs.minutes = m; savePrefs(); markTime(); };
+            timeRow.appendChild(b);
+          });
+          markTime(); sec.appendChild(timeRow);
+          sec.appendChild(mk("div", "font-size:11px;opacity:.55;letter-spacing:.5px", "Online games always use 10 minutes per player"));
+          // BOARD
+          sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "BOARD"));
+          const bRow = mk("div", "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw");
+          const nameEl = mk("div", "font-size:12px;opacity:.85;letter-spacing:1px;min-height:16px", BOARD_THEMES[boardThemeKey].name);
+          const markBoard = () => Array.prototype.forEach.call(bRow.children, (c) => { c.style.borderColor = c.dataset.theme === boardThemeKey ? "#fff" : "transparent"; });
+          BOARD_THEME_ORDER.forEach((id) => {
+            const th = BOARD_THEMES[id];
+            const c = mk("button", "width:min(40px,10.4vw);height:min(40px,10.4vw);border-radius:9px;cursor:pointer;padding:0;border:2px solid transparent;box-shadow:0 2px 8px rgba(0,0,0,.5);" + Themes.swatchCss(th));
+            c.title = th.name; c.dataset.theme = id; c.setAttribute("aria-label", th.name + " board");
+            c.onclick = () => { applyBoardTheme(id, true); nameEl.textContent = th.name; markBoard(); };
+            bRow.appendChild(c);
+          });
+          markBoard(); sec.appendChild(bRow); sec.appendChild(nameEl);
+          // ACHIEVEMENTS
+          const achBtn = mk("button", CHIP + ";margin-top:10px;min-width:200px", "\u{1F3C6}  ACHIEVEMENTS  " + ach.count + " / " + ach.total);
+          achBtn.setAttribute("aria-label", "Achievements"); achBtn.onclick = () => ach.openPanel(); sec.appendChild(achBtn);
+          row.parentNode.insertBefore(sec, row.nextSibling);
+        }
+        if (ov.lastChild) ov.lastChild.style.marginBottom = "auto";
       } catch (e) { /* additive — never block the menu */ }
     };
-    // If we're sitting on the title right now, re-render so the button appears.
+    const _origPause = shell.pause.bind(shell);
+    shell.pause = function () {
+      _origPause();
+      try {
+        if (shell.phase !== "paused" || !shell.ov) return;
+        const b = shell._smallBtn("ACHIEVEMENTS  " + ach.count + " / " + ach.total, () => ach.openPanel());
+        b.setAttribute("aria-label", "Achievements");
+        const btns = shell.ov.querySelectorAll("button"), settings = Array.prototype.find.call(btns, (x) => /SETTINGS/.test(x.textContent));
+        if (settings && settings.parentNode) settings.parentNode.insertBefore(b, settings.nextSibling); else shell.ov.appendChild(b);
+      } catch (e) { /* additive */ }
+    };
+    if (autostart) { shell.hide(); shell.phase = "playing"; if (shell._playMusic) shell._playMusic(); beginGame(); }
+    else shell.start();
+    // If we're sitting on the title right now, re-render so the extras appear.
     if (shell.phase === "menu") shell.menu();
-    // Launcher deep-link. ?mode=ai -> just SHOW THE MENU (the owner wants the difficulty
-    // picker + music): the normal PLAY button starts the vs-Computer match with the chosen
-    // skill, and that click is the user gesture that lets the AudioContext play. Auto-
-    // starting here skipped the menu AND left music suspended (no gesture) — the recurring
-    // "no menu / no difficulty / no music" bug when launched from _play.html?mode=ai.
-    // ?mode=online still jumps straight to the online lobby (no difficulty there).
+    // Launcher deep-links: ?mode=ai -> show the menu (difficulty picker + music gesture);
+    // ?mode=online -> straight to the online lobby.
     try {
       const _m = new URLSearchParams(location.search).get("mode");
       if (_m === "online") { shell.hide(); shell.phase = "playing"; startOnline(); }
-      // _m === "ai" (or none): leave shell.start()'s menu up.
     } catch (e) { /* deep-link optional */ }
   } else {
     beginGame();
   }
 
   // ── online play (lazy) ────────────────────────────────────────────────────────
-  // A tiny HUD line for the online turn timer / status + a rank chip (SP ignores it).
   let _onlineHud = null, _rankLine = "", _lastStatus = null;
   function onlineStatus(o) {
     if (!o) { if (_onlineHud) _onlineHud.style.display = "none"; return; }
     _lastStatus = o;
     if (!_onlineHud) {
       _onlineHud = document.createElement("div");
-      _onlineHud.style.cssText = "position:absolute;top:64px;left:0;right:0;text-align:center;z-index:40;" +
-        "font-family:'Segoe UI',monospace;pointer-events:none";
+      _onlineHud.style.cssText = "position:absolute;top:70px;left:0;right:0;text-align:center;z-index:40;font-family:'Segoe UI',monospace;pointer-events:none";
       (kernel.parent || document.body).appendChild(_onlineHud);
     }
     _onlineHud.style.display = "block";
@@ -1125,15 +1423,10 @@ register3d("chess3d", async (kernel, content) => {
     const rank = _rankLine ? `<div style="font-size:11px;opacity:.8;margin-top:3px;color:#bcd">${_rankLine}</div>` : "";
     _onlineHud.innerHTML = `<div style="display:inline-block;background:rgba(8,14,24,.78);border:1px solid ${col};border-radius:9px;padding:6px 16px;color:${col};font-size:14px;font-weight:700;letter-spacing:1px">${o.banner || ""}${clock}${rank}</div>`;
   }
-
-  // ── ranking glue ──────────────────────────────────────────────────────────
   async function loadRatings() {
-    if (!_ratings) _ratings = await import("../net/ffg_ratings.js" + new URL(import.meta.url).search);
+    if (!_ratings) _ratings = await import("../net/ffg_ratings.js" + _V);
     return _ratings;
   }
-  // On match start: learn who I am (if signed in), tell the opponent, learn who they
-  // are. Host coins a nonce so both sides derive the same match_id. All best-effort —
-  // a signed-out player just plays unrated.
   async function setupRatingHandshake(isHost) {
     myProfile = null; oppProfile = null; matchNonce = isHost ? Math.random().toString(36).slice(2, 10) : null;
     try {
@@ -1148,7 +1441,6 @@ register3d("chess3d", async (kernel, content) => {
       _repaintStatus();
     } catch (e) {}
   }
-  // Report the finished online game (online + both signed in only). Shows the delta.
   function reportOnlineResult(outcome /* 'white'|'black'|'draw' */) {
     if (!netMode || !myProfile || !oppProfile || !matchNonce) return;
     const room = (online && online.net) ? online.net.room : "r";
@@ -1173,11 +1465,15 @@ register3d("chess3d", async (kernel, content) => {
       parent: kernel.parent,
       gameId: "warboard-chess",
       onLobbyOpen: () => { if (orbit) orbit.autoRotate = false; },
-      onLobbyBack: () => { netMode = false; phase = "menu"; onlineStatus(null); shell && shell.start(); },
+      onLobbyBack: () => { netMode = false; phase = "menu"; onlineStatus(null); ui.hide(); shell && shell.start(); },
       onPeerMessage: (t, d) => {
+        if (t === "flag" && d && (d.side === "w" || d.side === "b") && d.side !== playerSide) { timeForfeit(d.side); return; }   // the opponent's clock ran out
+        if (t === "resign") { opponentResigned(); return; }
+        if (t === "draw_offer" || t === "draw_accept" || t === "draw_decline" || t === "draw_withdraw") { onDrawMessage(t); return; }
         if (t === "hello" && d) {
           oppProfile = d.id ? { id: d.id, username: d.name || "Opponent" } : null;
           if (d.nonce && !matchNonce) matchNonce = d.nonce; // guest adopts host's nonce
+          refreshUI();
         }
       },
       startGame: (isHost) => {
@@ -1190,49 +1486,92 @@ register3d("chess3d", async (kernel, content) => {
       },
       isMyTurn: () => !!sim && phase === "playing" && sim.turn === playerSide,
       isOver: () => phase === "ended",
-      applyRemoteMove: (p) => { if (!p) return; return doMove(p.from, p.to, p.promo || undefined, true); },
+      applyRemoteMove: (p) => { if (!p) return; return doMove(p.from, p.to, p.promo || undefined, true, p.clk); },
       randomMove: () => {
         if (!sim) return;
         const mv = sim.allLegalMoves(playerSide);
-        if (mv.length) { const m = mv[(Math.random() * mv.length) | 0]; doMove(m.from, m.to, m.promotion || undefined); }
+        if (mv.length) { const m = mv[(Math.random() * mv.length) | 0]; autoMove = true; doMove(m.from, m.to, m.promotion || undefined); autoMove = false; }
       },
       setStatus: (s) => onlineStatus(s),
-      end: (victory, sub) => { phase = "ended"; clearHighlights(); onlineStatus(null); banner(victory ? "YOU WIN" : "YOU LOSE", victory ? 0x4fd06a : 0xff5a3c, 2400); setTimeout(() => { if (shell) shell.end(victory, sub || ""); }, 1400); },
+      end: (victory, sub) => { phase = "ended"; clearInteraction(); onlineStatus(null); banner(victory ? "YOU WIN" : "YOU LOSE", victory ? 0x58d68d : 0xff6b57, 2400); setTimeout(() => { if (shell) shell.end(victory, sub || ""); }, 1400); },
       onError: (msg) => { try { console.warn("[online]", msg); } catch (e) {} },
     };
   }
   async function startOnline() {
     if (!_onlineApi) {
-      const mod = await import("../net/ffg_online.js" + new URL(import.meta.url).search);
+      const mod = await import("../net/ffg_online.js" + _V);
       _onlineApi = mod.installOnline(buildOnlineIface());
       online = _onlineApi.controller;
+      // The shared module ships a 15-second per-TURN TurnClock that plays a RANDOM move when it expires.
+      // Chess uses a proper per-GAME clock (chess_clock.js), so switch that one off for this game.
+      online.clock = { total: 0, left: null, start() { return this; }, stop() {}, running() { return false; } };
+      online._onTimeout = () => {};
     }
     netMode = true;
     _onlineApi.openLobby();
   }
 
+  // ── F3 DEBUG overlay: FPS + DPR + draw calls + triangles + live piece count ──
+  (function setupDebugOverlay() {
+    const el = document.createElement("div");
+    el.style.cssText = "position:fixed;left:10px;bottom:10px;z-index:9999;font:12px/1.55 ui-monospace,Menlo,Consolas,monospace;color:#8effc0;background:rgba(6,12,20,.74);border:1px solid rgba(120,220,180,.35);border-radius:8px;padding:7px 11px;pointer-events:none;white-space:pre;display:none";
+    (kernel.parent || document.body).appendChild(el);
+    let on = false, frames = 0, acc = 0, fps = 0, lo = 999;
+    kernel.onUpdate((dt) => {
+      if (!on) return;
+      frames++; acc += dt; const inst = dt > 0 ? 1 / dt : 0; if (inst < lo) lo = inst;
+      if (acc >= 0.5) { fps = Math.round(frames / acc); frames = 0; acc = 0; const _lo = Math.round(lo); lo = 999;
+        const r = kernel.renderer, info = r && r.info;
+        el.textContent = "FPS " + fps + "  (low " + _lo + ")\nDPR " + (r ? r.getPixelRatio().toFixed(2) : "?") +
+          "\ndraw calls " + (info ? info.render.calls : "?") + "\ntriangles " + (info ? info.render.triangles.toLocaleString() : "?") +
+          "\npieces " + Object.keys(pieceViews).length + "\nengine " + (engine.usingWorker ? "worker" : (engine.broken ? "fallback" : "idle")); }
+    });
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "F3" || e.code === "F3") { e.preventDefault(); on = !on; el.style.display = on ? "block" : "none"; if (on) el.textContent = "FPS …"; }
+    });
+    window.__CHESS_DEBUG__ = { toggle: () => { on = !on; el.style.display = on ? "block" : "none"; return on; }, fps: () => fps };
+  })();
+
   // ── controller + test affordances ────────────────────────────────────────────
   const controller = {
     get sim() { return sim; },
-    theme: () => themeKey,
+    theme: () => boardThemeKey,
     __test: {
+      music: () => chessMusic.state(),
       start: () => { if (shell) { shell.hide(); shell.phase = "playing"; } return beginGame(); },
       state: () => ({
-        phase, turn: sim ? sim.turn : null, busy,
+        phase, turn: sim ? sim.turn : null, busy, thinking, playerSide, level: aiLevel.id,
+        engine: engine.usingWorker ? "worker" : (engine.broken ? "fallback" : "idle"),
+        clock: clock.snapshot(), clockRunning: clock.runningSide(), clockOn: clock.enabled, gameResult,
         check: sim ? sim.inCheck(sim.turn) : false,
         status: sim ? sim.status() : null,
         pieces: Object.keys(pieceViews).length,
         sceneChildren: scene.children.length,
-        theme: themeKey,
+        theme: boardThemeKey,
         moveLog: moveLog.slice(),
       }),
-      // apply a player move by algebraic squares, animated (drives the fight path)
       move: (from, to, promo) => doMove(H.fromAlgebraic(from), H.fromAlgebraic(to), promo),
-      // force the AI to take one move now (animated)
       aiMove: () => aiTurn(),
-      // play a FRESH game out to a resolution (random legal moves, both sides) so the
-      // feel-gate can certify chess reaches an end state. Pure sim — never touches the
-      // live board/views.
+      // normalised screen position (0..1, y down) of a square's centre — for orientation checks
+      screen: (sqAlg) => { const s = H.fromAlgebraic(sqAlg), w = cell(fileOf(s), rankOf(s)); const v = new THREE.Vector3(w.x, TOP + 0.05, w.z).project(kernel.camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; },
+      camAz: () => camAz(),
+      rotate: (rad) => rotateView(rad),
+      setSide: (s) => { prefs.side = s; },
+      setBoardTheme: (k) => { applyBoardTheme(k, false); return boardThemeKey; },
+      setTheme: (k) => (BOARD_THEMES[k] ? (applyBoardTheme(k, false), boardThemeKey) : boardThemeKey),   // legacy hook name
+      setLevel: (id) => setAIDifficulty(id),
+      setMinutes: (n) => { prefs.minutes = n; },
+      offerDraw: () => offerDraw(),
+      setDrawEval: (cp) => { drawEvalOverride = cp; },
+      drawState: () => ({ pending: drawPending, offerBusy, lastDrawOfferPly, can: canOfferDraw() }),
+      setClockMs: (side, ms) => clock.set(side, ms),
+      // simulate an ONLINE opponent without a network: flip netMode, feed a remote move (with the opponent's clock) or a peer message
+      setNet: (v) => { netMode = !!v; suppressAI = !!v; },
+      remoteMove: (from, to, promo, clk) => doMove(H.fromAlgebraic(from), H.fromAlgebraic(to), promo, true, clk),
+      peerMessage: (t, d) => buildOnlineIface().onPeerMessage(t, d),
+      takeBack: () => takeBack(),
+      resign: () => resignGame(),
+      // play a FRESH game out to a resolution (random legal moves) — pure sim, never touches the live board
       autoResolve: () => {
         try {
           const g = new Chess(); let n = 0;
@@ -1243,35 +1582,39 @@ register3d("chess3d", async (kernel, content) => {
             if (!g.move(m.from, m.to, m.promotion).ok) break;
           }
           const st = g.status();
-          // mate/stale/explicit-draw/no-moves OR a 240-ply game (random play rarely
-          // mates — a game this long IS a draw, and real chess draws it by 75-move/
-          // repetition). Either way the engine drove a complete game = resolved.
           const ended = !!(st.checkmate || st.stalemate || st.draw) || g.allLegalMoves(g.turn).length === 0 || n >= 240;
           return { ended, victory: !!st.checkmate && st.turn === "b", result: st.checkmate ? "checkmate" : st.stalemate ? "stalemate" : st.draw ? "draw" : "draw-by-length", moves: g.fullmove };
         } catch (e) { return { ended: false, err: String(e) }; }
       },
-      // TEST-ONLY: play a deterministic move sequence (both sides), animated,
-      // WITHOUT the AI interjecting — so a capture/fight can be forced reliably.
-      // moves = [["e2","e4"],["d7","d5"],["e4","d5"]] etc. Resolves when done.
+      // TEST-ONLY: play a deterministic move sequence (both sides), animated, WITHOUT the AI interjecting
       playLine: async (moves) => {
         suppressAI = true;
         try {
           for (const mv of moves) {
-            // wait for any in-flight animation to settle
-            let guard = 0; while (busy && guard++ < 200) { await new Promise((r) => setTimeout(r, 30)); }
+            let guard = 0; while (busy && guard++ < 300) { await new Promise((r) => setTimeout(r, 30)); }
             await doMove(H.fromAlgebraic(mv[0]), H.fromAlgebraic(mv[1]), mv[2]);
           }
         } finally { suppressAI = false; }
-        let guard = 0; while (busy && guard++ < 200) { await new Promise((r) => setTimeout(r, 30)); }
+        let guard = 0; while (busy && guard++ < 300) { await new Promise((r) => setTimeout(r, 30)); }
         return true;
       },
-      // legal destinations (algebraic) for a square, for assertions
       legal: (sqAlg) => (sim ? sim.legalMoves(H.fromAlgebraic(sqAlg)).map(algebraic) : []),
-      // count live piece views per side
       counts: () => { let w = 0, b = 0; for (const id in pieceViews) { const v = pieceViews[id]; if (v.dead) continue; if (v.side === "w") w++; else b++; } return { w, b }; },
-      setTheme: (k) => { if (THEMES[k]) { themeKey = k; theme = THEMES[k]; } return themeKey; },
       busy: () => busy,
+      // achievements: nothing is awarded by test-driven play unless a test turns this on
+      ach: {
+        list: () => ach.list().map((a) => ({ slug: a.slug, tier: a.tier, earned: a.earned })),
+        has: (slug) => ach.has(slug),
+        enable: (on) => { achTest = !!on; return achTest; },
+        unlock: (slug) => { if (!achTest) return false; return ach.unlock(slug); },
+        counters: () => ({ wins: ach.get("wins") }),
+      },
     },
   };
+  // every hook that plays or changes a game marks the session test-driven, so scripted moves can never award
+  for (const k of ["start", "move", "aiMove", "playLine", "remoteMove", "peerMessage", "setNet", "offerDraw", "takeBack", "resign"]) {
+    const f = controller.__test[k];
+    controller.__test[k] = (...a) => { testDriven = true; return f(...a); };
+  }
   return controller;
 });

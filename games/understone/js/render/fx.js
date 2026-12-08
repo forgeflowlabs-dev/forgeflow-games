@@ -31,12 +31,14 @@ export class FX {
     this.freezeTimer = 0;      // hit-stop: sim pauses, render continues
     this.trauma = 0;           // screenshake
     this.tick = 0;
+    this.quality = 'full';     // 'full' | 'low' (half the particles) | 'off' (none) — Settings › Video › Particles
   }
 
   throttled() { return this.count >= THROTTLE_AT; }
 
   spawn(kind, x, y, vx, vy, life, size = 2, colorOverride = null) {
-    if (this.count >= N) return;
+    if (this.count >= N || this.quality === 'off') return;
+    if (this.quality === 'low' && ((this.tick + this.count) & 1)) return;
     if (this.throttled() && (this.tick & 1)) return;   // halve spawn rate under load
     const i = this.count++;
     this.kind[i] = kind; this.x[i] = x; this.y[i] = y;

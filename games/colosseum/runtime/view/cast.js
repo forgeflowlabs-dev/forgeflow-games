@@ -586,6 +586,8 @@ function classSet(cls) {
   }
   // a reaction for the reel and the winded iron man (Male Injured "stumble")
   if (!slot.reel && has("injured_stumble")) slot.reel = "injured_stumble";
+  // (finish lane) a man who YIELDS on a non-lethal card (sim 'yield'): the injured stand, guard down
+  if (!slot.yieldPose && has("injured_idle")) slot.yieldPose = "injured_idle";
   const set = { cls, fam, slot, attacks, moves, names: null };
   const names = new Set(Object.values(slot));
   for (const a of Object.values(attacks)) for (const x of (a.chain || [a])) names.add(x.name);
@@ -1347,6 +1349,38 @@ function equip(actor, f) {
     CAST.playerArmour = armourInfo(lib);
     CAST.armourDiag = ARMOUR_DIAG;
   }
+  // --- (finish lane, 2026-12-07) THE NET MAN IS NOT THE PLAYER. The player's own body IS the bare
+  // retiarius body, so against the retiarius two identical men fought (critic). Without new art: the
+  // opposing retiarius wears his own iron manica (the player's armour piece, view/armour.js) and an
+  // oxblood loincloth (his body's blue cloth re-dyed on his copy of the material); the player keeps blue.
+  if (!own && lib.slug === PLAYER_BODY && !f.isPlayer && actor.mesh) {
+    try { kit.armour = wearArmour(actor, ["manica"]); } catch (e) { CAST.errors.push(`netman manica ${f.id}: ${e && e.message}`); }
+    actor.mesh.material = redyedCloth(actor.mesh.material);
+  }
+}
+
+/** A copy of a body material whose blue cloth reads oxblood red (the albedo only: skin, hair and the
+ *  belt are not blue-dominant and keep their colours). One copy per source material. */
+const _redyed = new WeakMap();
+function redyedCloth(mat) {
+  if (!mat || Array.isArray(mat)) return mat;
+  if (_redyed.has(mat)) return _redyed.get(mat);
+  const m = mat.clone();
+  const prev = mat.onBeforeCompile;
+  m.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r);
+    sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>", `#include <map_fragment>
+      {
+        vec3 c = diffuseColor.rgb;
+        float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+        float blue = smoothstep(0.008, 0.035, c.b - max(c.r, c.g)) * smoothstep(0.012, 0.035, mx - mn);   // (linear albedo)
+        float l = dot(c, vec3(0.30, 0.45, 0.25));
+        diffuseColor.rgb = mix(c, vec3(l * 1.85, l * 0.42, l * 0.34), blue);
+      }`);
+  };
+  m.customProgramCacheKey = () => (mat.customProgramCacheKey ? mat.customProgramCacheKey() : "") + "|redyed";
+  _redyed.set(mat, m);
+  return m;
 }
 
 /** The body geometry with the scalp / hair triangles under a helmet dropped.
@@ -1429,8 +1463,10 @@ function travelTime(tr, frac) {
 const RESTEP = 0.30, RETURN = 0.6;      // (m of drift / rad the body has turned over the pinned foot)
 const ALL_PLANTED = { left: [[-1e9, 1e9]], right: [[-1e9, 1e9]] };
 /** Hips of two enemies / two men of one side are never drawn closer than this (m). */
-const SEP_FOE = 1.0, SEP_ALLY = 0.9, SEP_MAX = 0.26;
-const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3();
+const SEP_FOE = 1.0, SEP_ALLY = 0.9, SEP_MAX = 0.26, SEP_BOARDS = 0.42;
+/** (finish lane) the shield arm held toward its guard through a blow: share, ease in / out (1/s) */
+const SHIELD_HOLD = { w: 0.85, inRate: 14, outRate: 7 };
+const _sa = new THREE.Vector3(), _sb = new THREE.Vector3(), _sc = new THREE.Vector3(), _sd = new THREE.Vector3(), _se = new THREE.Vector3(), _sbd = new THREE.Vector3();
 const _sq = new THREE.Quaternion(), _sm = new THREE.Matrix4();
 
 /**
@@ -1446,7 +1482,7 @@ const ROLL = {
   fadeIn: 0.1,            // s: guard -> the dive
   // (new fight: 0.05 s per radian, was 0.025 — the hotfix's 180 deg in 0.16 s read as a whip; the
   // roll is 0.62 s long now, so the turn can take the whole dive: 180 deg in 0.30 s, ~900 deg/s at most)
-  turnIn: [0.08, 0.07],   // s: the body turns onto the line of travel as he dives = a + b * |turn| (180 deg: 0.30 s)
+  turnIn: [0.10, 0.10],   // s: the body turns onto the line of travel as he dives = a + b * |turn| (180 deg: 0.41 s; finish lane: was 0.08 + 0.07 = 0.30 s, ~900 deg/s at its peak - a whip; now ~660)
   turnOut: [0.22, 0.07],  // s: back round to his man as he comes up = a + b * |turn| (180 deg: 0.44 s)
   turnOutAttack: 0.28,    // s: ... when he throws a blow out of the roll (square before its damage frame)
   warpOut: 0.08,          // s: any drawn-vs-sim gap left at the landing is taken out over this long
@@ -2573,6 +2609,15 @@ export class CastActor {
     this._engaged = !f.running;
     this._gassed = f.stamina < FEEL.exhaustedThreshold && ph !== PHASE.WINDUP && ph !== PHASE.ACTIVE;
 
+    // (finish lane, 2026-12-07) HE YIELDS (t1, "Nobody dies"): the blow that would have ended him left him at
+    // 1 hp; he drops his guard into the injured stand and stays on his feet - no death clip, no pool
+    if (f._yielded) {
+      if (!this._yieldShown && this.set && this.set.slot && this.set.slot.yieldPose) {
+        this._yieldShown = true;
+        this._start({ kind: "stagger", name: this.set.slot.yieldPose, parts: "UL", rate: 1, start: 0, hold: true, fadeIn: 0.35, react: "yield" });
+      }
+      return;
+    }
     // THE SALUTE ENDS WHEN THE FIGHT BEGINS. Left to play out, the sim walked
     // him a metre toward his man in the frozen chest-thump stance.
     if (this._ovr && this._ovr.kind === "salute") this._release(0.22);
@@ -3057,6 +3102,7 @@ export class CastActor {
       }
     } else if (!this._warp) this._toeWOK = false;
     if (!this.dead) {
+      this._shieldArmHold(dt);
       this._aimLow(dt);
       this._bladeClear(dt);
       this._bladeStop(dt);
@@ -3530,6 +3576,18 @@ export class CastActor {
               ox += sx * (need - sdist) * 0.8; oz += sz * (need - sdist) * 0.8;
               break;
             }
+            // (finish lane, 2026-12-07) ... AND TWO BOARDS DO NOT PASS THROUGH EACH OTHER. Two scuta face to face at
+            // the 1.05 m attack floor sat one inside the other for whole exchanges (critic, v1 mashing): my shield's
+            // boss keeps SEP_BOARDS from his (horizontal), each man giving half.
+            if (this.kit && this.kit.shield && this.kit.shield.holder && !(this.fighter && this.fighter.shieldBroken)) {
+              _sbd.setFromMatrixPosition(this.kit.shield.holder.matrixWorld);
+              let bx = _sbd.x - _sd.x, bz = _sbd.z - _sd.z;
+              const bd = Math.hypot(bx, bz);
+              if (bd < SEP_BOARDS) {
+                if (bd < 1e-3) { bx = -Math.sin(this.facing); bz = -Math.cos(this.facing); } else { bx /= bd; bz /= bd; }
+                ox += bx * (SEP_BOARDS - bd) * 0.5; oz += bz * (SEP_BOARDS - bd) * 0.5;
+              }
+            }
           }
           if (d >= min) continue;
           if (d < 1e-3) { dx = -Math.sin(this.facing); dz = -Math.cos(this.facing); d = 1; }
@@ -3708,6 +3766,35 @@ export class CastActor {
    * back. Through the last of the wind-up the wrist turns the blade onto the
    * animal's body (with the forward lean from _aimFor), and lets go after.
    */
+  /**
+   * (finish lane, 2026-12-07) THE SHIELD STAYS IN FRONT OF HIM WHILE HE STRIKES. The sword-and-shield
+   * takes swing the free arm for momentum: a scutum went flat behind his back through a heavy and was flung
+   * out at arm's length after it (critic, armoured old save: "not holding his weapons properly"). While a
+   * blow is drawn (not the shield punch, which IS the shield arm), the shield arm is eased toward the pose
+   * it last had in guard - its own guard, remembered every frame he stood in it.
+   */
+  _shieldArmHold(dt) {
+    const sh = this.kit.shield;
+    if (!sh || this._mode !== "sim") { this._shHoldW = 0; return; }
+    const L = this._shArmBones || (this._shArmBones = ["mixamorigLeftShoulder", "mixamorigLeftArm", "mixamorigLeftForeArm", "mixamorigLeftHand"].map((n) => this.bones.get(n)));
+    if (L.some((b) => !b)) return;
+    const o = this._ovr;
+    // (his guard: covering, or standing in guard - not walking, where the shield arm hangs at his side)
+    const F = this.fighter;
+    if (!o && !this._roll && this._engaged && ((F && F.blocking) || Math.hypot(this._vx || 0, this._vz || 0) < 0.25)) {
+      const G = this._shGuard || (this._shGuard = L.map(() => new THREE.Quaternion()));
+      for (let i = 0; i < L.length; i++) G[i].copy(L[i].quaternion);
+      this._shGuardOK = true;
+    }
+    const striking = !!o && (o.kind === "attack" || o.kind === "kick") && !/shield_punch|bash/.test(o.name || "");
+    const want = striking && this._shGuardOK ? SHIELD_HOLD.w : 0;
+    const w0 = this._shHoldW || 0;
+    this._shHoldW = w0 + (want - w0) * Math.min(1, dt * (want > w0 ? SHIELD_HOLD.inRate : SHIELD_HOLD.outRate));
+    if (this._shHoldW < 0.01) return;
+    for (let i = 0; i < L.length; i++) L[i].quaternion.slerp(this._shGuard[i], this._shHoldW);
+    this._mw = false;
+  }
+
   _aimLow(dt) {
     const o = this._ovr, k = this.kit.weapon, foe = this._foeNow;
     if (!o || o.kind !== "attack" || !k || !foe || !foe.f.isBeast || o.rebound > 0) return;
@@ -4189,6 +4276,7 @@ export class CastActor {
       }
       return;
     }
+    this._stepNetDrops(dt);
     let on = !!(f && f.netT > 0 && !this.dead);
     // (a net still in the air has not reached him yet: netFlight)
     if (on && this._netArriveT > 0) {
@@ -4200,7 +4288,13 @@ export class CastActor {
         if (dome) dome.visible = false;
       }
     }
-    if (!on) { if (this._drape) this._drape.visible = false; return; }
+    if (!on) {
+      // (finish lane, 2026-12-07) HE WORKED FREE: the mesh falls off him onto the sand (0.35 s) and stays
+      // there as loose kit - it vanished in one frame (critic, g4 net_free)
+      if (this._drape && this._drape.visible && f && f.alive && !this.dead && !(this._netArriveT > 1e-4)) this._dropNet();
+      else if (this._drape) this._drape.visible = false;
+      return;
+    }
     if (!this._drape) {
       const o = kitObject("net_drape", null);
       if (!o) return;                                   // (no kit file: the dome shows, as before)
@@ -4308,6 +4402,37 @@ export class CastActor {
     const p1 = new THREE.Vector3(this.root.position.x + Math.sin(back) * 0.55, this.root.position.y + 0.06 * hem + 0.012, this.root.position.z + Math.cos(back) * 0.55);
     this._looseKit.push(d);
     this._netFall = { d, p0, p1, s, t: 0, dur: 0.35 };
+  }
+
+  /** (finish lane) The net he has just worked out of: re-parented to the arena where it hung, and laid on the
+   *  sand at his feet as it collapses (as _shedNet); a fresh drape is made for the next catch. */
+  _dropNet() {
+    const d = this._drape, sc = this.root.parent;
+    this._drape = null;
+    if (!d || !sc) { if (d) d.visible = false; return; }
+    d.updateWorldMatrix(true, false);
+    const p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
+    d.matrixWorld.decompose(p0, q0, s0);
+    sc.add(d);
+    d.position.copy(p0); d.quaternion.copy(q0); d.scale.copy(s0);
+    const s = s0.x, hem = 1.394 * s;
+    const side = this.visualFacing + Math.PI * 0.75;
+    const p1 = new THREE.Vector3(this.root.position.x + Math.sin(side) * 0.45, this.root.position.y + 0.16 * hem + 0.012, this.root.position.z + Math.cos(side) * 0.45);
+    this._looseKit.push(d);
+    (this._netDrops || (this._netDrops = [])).push({ d, p0, p1, s, t: 0, dur: 0.6, heap: 0.16 });
+  }
+  _stepNetDrops(dt) {
+    const L = this._netDrops;
+    if (!L || !L.length) return;
+    for (const nf of L) {
+      if (nf.t >= nf.dur) continue;
+      nf.t = Math.min(nf.dur, nf.t + (dt || 0));
+      const u = nf.t / nf.dur, e = u * u;
+      nf.d.position.lerpVectors(nf.p0, nf.p1, e);
+      // (it slumps off him over 0.6 s into a loose heap a sixth of its height, wider than it hung)
+      nf.d.scale.set(nf.s * (1 + 0.45 * e), nf.s * (1 - (1 - nf.heap) * e), nf.s * (1 + 0.45 * e));
+    }
+    if (L.every((x) => x.t >= x.dur)) L.length = 0;
   }
 
   /** THE NET HANGS FROM THE FIST. The gathered net is held at its neck; its
