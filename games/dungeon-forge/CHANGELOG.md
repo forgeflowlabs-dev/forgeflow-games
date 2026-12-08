@@ -1,5 +1,25 @@
 # Dungeon Forge — CHANGELOG
 
+## 1.16.0 (Picker / Aim / Audio) - 2026-12-08
+Write-up and evidence: `_reports/PICKER_AIM_AUDIO_2026-12-08.md`. Boot stamp NOT bumped (lead bumps it).
+
+- **Dungeon picker redesigned** (`menu.js playFlow`, `thumbs.js`): maps are now vector SVG (resolution independent, no raster scaling),
+  drawn per art style (crypt / cavern / fortress parchment, sci-fi blueprint): rooms, walls, doors (gold) / locked (red), keys, chests, traps,
+  stairs (with direction), start, portal, enemies, bosses, water / lava, torch glow, compass. Two-pane layout: card grid + big detail panel on
+  hover / focus / select (map with floor tabs, floors / enemies / bosses / keys / chests / traps, difficulty, best time, author, legend,
+  Descend). Search (press `/`), sort (recommended, easiest, hardest, most floors, A-Z, best time), style filter chips, My dungeons live in the
+  same grid ("Yours"), smooth scrolling, arrow / d-pad navigation (Enter / A on a card descends), phone layout (2-column grid, detail opens as a
+  full-screen sheet with a sticky Descend button). Also fixes an old off-by-one-cell in the edge-wall drawing of the previous thumbnail.
+- **Mouse aim** (`escape.js`, `game.js`): the hero faces and attacks toward the cursor (ray cast onto the floor), a floor reticle follows the
+  cursor, the camera leans up to 1.6 u toward it. Settings -> Controls -> Aim: Mouse (default) / Movement (old camera-facing behaviour).
+  Gamepad: right stick aims (R3 switches it back to orbiting the camera). Touch and first person keep camera facing + the existing auto-target
+  (cone widened on touch). No sim change: the sim already reads `input.yaw`, which is what travels over the net with the player state.
+- **Music + ambience** (`audio.js`, `assets/audio/`): Kevin MacLeod CC BY 4.0 loops - per delve style an explore loop and a combat loop that
+  crossfade by live threat (enemies chasing you, being hurt), a boss loop when a boss hunts you, menu loop, victory / defeat stingers, plus
+  procedural ambience beds (drips, echoes, torch crackle, cave wind, machinery hum). Music ducks under big hits. New Settings: Master volume.
+  Soft procedural UI sounds; soft limiter on the mix; harsh square layers softened; three clipping Kenney files attenuated.
+  New audio payload 8.4 MB (old 8.0 MB of music moved to `tools/_unused_music_2026-12-08/`, not shipped).
+
 ## 1.16.0 (UX) — 2026-12-07
 Write-up and evidence: `_reports/UX_2026-12-07.md`. Boot stamp `boot.js?v=1796681000` (lead: bump again if other lanes land after this).
 

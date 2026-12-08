@@ -335,7 +335,7 @@ export class EnemyPool {
       // anim state
       if (v.oneshotT > 0) {
         v.oneshotT -= dt;
-        if (v.oneshotT <= 0 && v.cur) { v.cur.reset().play(); if (v.osAct) v.osAct.crossFadeTo(v.cur, 0.14, false); }
+        if (v.oneshotT <= 0 && v.cur) { const _ph = v.cur.time; v.cur.reset().play(); v.cur.time = _ph; if (v.osAct) v.osAct.crossFadeTo(v.cur, 0.14, false); }
       } else if (v.actions.walk || v.actions.run) {
         const moving = e.state === "chase" || e.moving;
         const running = moving && e.state === "chase" && v.actions.run;

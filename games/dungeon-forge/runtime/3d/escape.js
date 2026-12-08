@@ -11,6 +11,7 @@ import * as THREE from "three";
 const V = new URL(import.meta.url).search;
 const TORCH_SLOTS = 8;                 // nearest light sources lit per frame (fixed count — no shader recompiles)
 const _kwp = new THREE.Vector3();
+const _aimO = new THREE.Vector3(), _aimD = new THREE.Vector3(), _leanW = new THREE.Vector3();
 const D = await import("../sim/dungeon.js" + V);
 const E = await import("../sim/escape_sim.js" + V);
 const { makeInstanced, Assets, charClips, makeTorch, makeWallTorch, makeCellSurfaces, makeNpc, findArmBones, relaxArms, makeDoor, makeSpikes, decorMesh, makeChest, makeBlobShadow, applyMasonry } = await import("./assets.js" + V);
@@ -128,6 +129,19 @@ export class Escape {
     this.targetRing.visible = false;
     this.root.add(this.targetRing);
 
+    // mouse-aim reticle (2026-12-08): ring + centre dot + 4 ticks on the floor under the cursor
+    {
+      const rg = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffd9a0, transparent: true, opacity: 0.85, depthWrite: false, depthTest: false });
+      rg.add(new THREE.Mesh(new THREE.RingGeometry(0.34, 0.42, 32).rotateX(-Math.PI / 2), mat));
+      rg.add(new THREE.Mesh(new THREE.CircleGeometry(0.07, 14).rotateX(-Math.PI / 2), mat));
+      for (let i = 0; i < 4; i++) { const t = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.2).rotateX(-Math.PI / 2), mat); const a = i * Math.PI / 2; t.position.set(Math.sin(a) * 0.62, 0, Math.cos(a) * 0.62); t.rotation.y = a; rg.add(t); }
+      rg.traverse((o) => { o.renderOrder = 998; });
+      rg.visible = false; rg.userData.mat = mat;
+      this.aimReticle = rg; this._lean = new THREE.Vector3();
+      this.root.add(rg);
+    }
+
     // players
     this.actors = new Map();
     for (const p of this.run.players) await this._makeActor(p);
@@ -153,6 +167,7 @@ export class Escape {
   exit() {
     this.ready = false;
     this._unbindInput();
+    try { this.g.renderer.domElement.style.cursor = ""; } catch (e) {}
     document.exitPointerLock && document.exitPointerLock();
     this.g.hud.hideEscape();
     if (this.session) this.session.bindEscape(null);
@@ -527,7 +542,7 @@ export class Escape {
     const tag = p.id === this.myId ? null : this._nameTag(p.name);
     if (tag) { tag.position.y = 2.3; grp.add(tag); }
     this.root.add(grp);
-    const a = { p, grp, obj, mixer, actions, cur: null, oneshotT: 0, bones, armBones: findArmBones(obj), relaxW: 0, rigScale: obj.scale.x, equip: {}, cleanRig: CLEAN_RIGS.has(p.cls) };
+    const a = { p, grp, obj, mixer, actions, cur: null, oneshotT: 0, bones, armBones: findArmBones(obj), relaxW: 0, rigScale: obj.scale.x, equip: {}, cleanRig: CLEAN_RIGS.has(p.cls), gait: tpl.gait || null };
     this._refreshEquip(a);
     this._playAnim(a, "idle");
     this.actors.set(p.id, a);
@@ -839,6 +854,7 @@ export class Escape {
       // FIRST-PERSON keeps FPS-style pointer-lock mouse-look; THIRD-PERSON (the
       // default chase cam) uses RMB-drag to orbit — no lock, cursor stays free.
       if (this.fp) { if (document.pointerLockElement !== el) { el.requestPointerLock(); return; } }
+      if (e.pointerType !== "touch") { this._mouse = { x: e.clientX, y: e.clientY }; this._aimSrc = "mouse"; }
       if (e.button === 0) this._melee = true;
       if (e.button === 2 && !this.fp) { this._rmbDrag = { x: e.clientX, y: e.clientY, moved: false }; e.preventDefault(); }
       else if (e.button === 2) this._special = true;   // fp: RMB = special
@@ -860,6 +876,7 @@ export class Escape {
       }
     });
     on("pointermove", (e) => {
+      if (e.pointerType !== "touch") { this._mouse = { x: e.clientX, y: e.clientY }; this._aimSrc = "mouse"; }   // mouse-aim reads this every frame (_aimYaw)
       const s = this.g.settings || { sens: 1, invertY: false };
       const td = this._touchDrag;
       if (td && e.pointerType === "touch") {
@@ -966,8 +983,17 @@ export class Escape {
     if (!modal && !this.run.over && !this._finished) {
       pad.mx = dz(gp.axes[0] || 0); pad.mz = -dz(gp.axes[1] || 0); pad.sprint = btn(10);
       const s = this.g.settings || { sens: 1, invertY: false };
-      this.camYaw -= dz(gp.axes[2] || 0) * 2.6 * dt * s.sens;
-      this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + dz(gp.axes[3] || 0) * 1.8 * dt * s.sens * (s.invertY ? -1 : 1)));
+      // Aim mode (default): the RIGHT STICK AIMS the hero (twin-stick); R3 toggles it back to orbiting the camera.
+      if (edge(11)) { this._padCam = !this._padCam; this.g.hud.toast(this._padCam ? "Right stick: camera" : "Right stick: aim", "info"); }
+      const rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+      if (s.aim !== "move" && !this.fp && !this._padCam) {
+        this._padAim = { x: rx, y: ry };
+        if (Math.hypot(rx, ry) > 0.3) this._aimSrc = "pad";
+      } else {
+        this._padAim = null;
+        this.camYaw -= rx * 2.6 * dt * s.sens;
+        this.camPitch = Math.max(-0.25, Math.min(1.15, this.camPitch + ry * 1.8 * dt * s.sens * (s.invertY ? -1 : 1)));
+      }
       if (edge(0)) this._jumpReq = true;
       if (edge(1)) key("KeyE");
       if (edge(4)) key("Tab");
@@ -982,6 +1008,45 @@ export class Escape {
       prev.atk = atk; prev.spc = spc; prev.frost = frost;
     }
     for (let i = 0; i < gp.buttons.length; i++) prev[i] = btn(i);
+  }
+
+  /** Mouse aim: cast the cursor onto the floor and face it. Returns a yaw, or null to keep the camera facing
+   *  (Aim: Movement, first person, touch, no mouse yet). Also stores this._aimPt (chest plane, for the camera
+   *  lean) and this._aimGround (floor point under the cursor, for the reticle). */
+  _aimYaw(p) {
+    const s = this.g.settings || {};
+    this._aimPt = null; this._aimGround = null;
+    if (s.aim === "move" || this.fp) return null;
+    if (this._aimSrc === "pad") {
+      const a = this._padAim;
+      if (a && Math.hypot(a.x, a.y) > 0.3) {
+        const fz = -a.y, fx = a.x, y = this.camYaw;
+        this._lastAim = Math.atan2(Math.sin(y) * fz - Math.cos(y) * fx, Math.cos(y) * fz + Math.sin(y) * fx);
+      }
+      if (this._lastAim == null) return null;
+      this._aimPt = { x: p.x + Math.sin(this._lastAim) * 5, z: p.z + Math.cos(this._lastAim) * 5 };
+      return this._lastAim;
+    }
+    const m = this._mouse;
+    if (!m) return null;
+    if (this._rmbDrag || this._touchDrag) return this._lastAim != null ? this._lastAim : null;   // orbiting the camera: hold the facing
+    const cam = this.g.camera, el = this.g.renderer.domElement, r = el.getBoundingClientRect();
+    if (r.width < 2) return null;
+    const nx = ((m.x - r.left) / r.width) * 2 - 1, ny = -((m.y - r.top) / r.height) * 2 + 1;
+    const o = _aimO.setFromMatrixPosition(cam.matrixWorld);
+    const dir = _aimD.set(nx, ny, 0.5).unproject(cam).sub(o).normalize();
+    if (dir.y > -1e-3) return this._lastAim != null ? this._lastAim : null;
+    const a = this.actors && this.actors.get(this.myId);
+    const baseY = a ? a.grp.position.y : p.f * FLOOR_H;
+    const tc = (baseY + 0.9 - o.y) / dir.y, tg = (baseY - o.y) / dir.y;
+    if (tc <= 0) return this._lastAim != null ? this._lastAim : null;
+    const hx = o.x + dir.x * tc, hz = o.z + dir.z * tc;
+    this._aimPt = { x: hx, z: hz };
+    this._aimGround = { x: o.x + dir.x * tg, z: o.z + dir.z * tg, y: baseY };
+    const dx = hx - p.x, dz = hz - p.z;
+    if (dx * dx + dz * dz < 0.16) return this._lastAim != null ? this._lastAim : null;      // cursor on top of the hero: keep facing
+    this._lastAim = Math.atan2(dx, dz);
+    return this._lastAim;
   }
 
   _gatherInput() {
@@ -999,7 +1064,10 @@ export class Escape {
     p.input.mx = Math.sin(yaw) * fz - Math.cos(yaw) * fx; // fx strafe = camera screen-right (was inverted)
     p.input.mz = Math.cos(yaw) * fz + Math.sin(yaw) * fx;
     p.input.sprint = !!(this.keys["ShiftLeft"] || this.keys["ShiftRight"] || (this._pad && this._pad.sprint));
-    p.input.yaw = yaw;                    // face where the camera looks
+    p.input.yaw = yaw;                    // face where the camera looks (Aim: Movement / touch / first person)
+    const aimY = this._aimYaw(p);         // Aim: Mouse - face the cursor (or the right stick); the sim reads input.yaw, so swings, spells and net state follow it
+    const faceYaw = aimY != null ? aimY : yaw;
+    if (aimY != null) p.input.yaw = aimY;
     // aim assist / auto-target when an offensive action is triggered this frame
     const hotOff = this._hotkey && (this._hotkey === "melee" || this._hotkey === "special" || this._hotkey === "frost" || this._hotkey === "chain");
     const tapMelee = performance.now() < (this._meleeTapUntil || 0);
@@ -1012,10 +1080,11 @@ export class Escape {
         p.input.yaw = ty;
       } else {
         // soft assist for the auto-picked target: only snap within a cone
-        let d = ty - yaw;
+        let d = ty - faceYaw;
         while (d > Math.PI) d -= Math.PI * 2;
         while (d < -Math.PI) d += Math.PI * 2;
-        if (Math.abs(d) < 0.55) p.input.yaw = ty;
+        // a precise cursor needs only a light nudge; touch (no cursor) gets a wide cone
+        if (Math.abs(d) < (aimY != null ? 0.26 : this.g._touchOn ? 0.9 : 0.55)) p.input.yaw = ty;
       }
     }
     p.input.melee = !!this._melee || tapMelee;
@@ -1431,22 +1500,32 @@ export class Escape {
       a.mixer.update(dt);
       this._procUpdate(a, dt);
       let relaxTarget = 0, locomote = false, sprinting = false;
-      if (a.oneshotT > 0) { a.oneshotT -= dt; if (a.oneshotT <= 0 && a.cur) { a.cur.reset().play(); if (a.osAct) a.osAct.crossFadeTo(a.cur, 0.15, false); } }
+      if (a.oneshotT > 0) { a.oneshotT -= dt; if (a.oneshotT <= 0 && a.cur) { const _ph = a.cur.time; a.cur.reset().play(); a.cur.time = _ph; if (a.osAct) a.osAct.crossFadeTo(a.cur, 0.15, false); } }
       else {
         locomote = Math.hypot(p.input.mx, p.input.mz) > 0.01 || (p.remote && p.netMoving);
         sprinting = !!p.input.sprint;
-        this._playAnim(a, locomote ? (sprinting ? "run" : "walk") : "idle");
-        // FOOT-SLIDE FIX: the Meshy walk/run clips cycle in place, so if the clip
-        // cadence doesn't match the ground speed the feet skate. Scale the clip's
-        // timeScale by the actor's real horizontal velocity (clip stride ≈ 2.3 u/s).
+        // GAIT (1.16.1 characters): the hero walk/run clips are IN PLACE (root motion stripped by
+        // tools/df_retarget_clips.cjs) and gait.json holds each rig's planted-foot speed. Pick walk or
+        // run from the measured ground speed (not just the sprint key: the sim's 4.4-5.2 u/s is a jog,
+        // far above a walk cycle) and fit timeScale = ground speed / planted-foot speed, so feet plant.
+        // Ground speed is smoothed (fast attack) because net-driven positions arrive in steps.
+        const gsRaw = a._pp && dt > 1e-4 ? Math.hypot(p.x - a._pp.x, p.z - a._pp.z) / dt : (a._gs || 0);
+        a._gs = a._gs == null ? gsRaw : a._gs + (gsRaw - a._gs) * Math.min(1, dt * (gsRaw > a._gs ? 30 : 8));
+        let locoName = locomote ? (sprinting ? "run" : "walk") : "idle", locoV = 0;
+        if (locomote && a.gait && a.actions.walk && a.actions.run) {
+          const wv = a.gait.walk.speed * a.rigScale, rv = a.gait.run.speed * a.rigScale, cross = Math.sqrt(wv * rv);
+          const wasRun = a.cur === a.actions.run;
+          locoName = a._gs > cross * (wasRun ? 0.85 : 1.1) ? "run" : "walk";
+          locoV = locoName === "run" ? rv : wv;
+        }
+        this._playAnim(a, locoName);
         if (locomote) {
-          const gs = a._pp ? Math.hypot(p.x - a._pp.x, p.z - a._pp.z) / Math.max(1e-4, dt) : 0;
-          const act = a.actions[sprinting ? "run" : "walk"];
-          if (act) act.timeScale = Math.max(0.8, Math.min(2.8, gs / 2.3));
+          const act = a.actions[locoName];
+          if (act) act.timeScale = locoV ? Math.max(0.5, Math.min(2.4, a._gs / locoV)) : Math.max(0.8, Math.min(2.8, a._gs / 2.3));
         }
         // Old rigs: relax arms at idle AND locomotion (their clips fling arms out).
         // Clean T-pose rigs: idle stands naturally → relax ONLY during locomotion.
-        relaxTarget = a.cleanRig ? (locomote ? 1 : 0) : 1;
+        relaxTarget = a.cleanRig ? 0 : 1;   // 1.16.1: retargeted Mixamo clips swing the arms themselves (relax + procedural gait swing fought the legs)
       }
       a._pp = { x: p.x, z: p.z };
       // Meshy auto-rigged every clip in an A-pose: idle, walk AND run all fling
@@ -1651,6 +1730,18 @@ export class Escape {
     const myA = this.actors && this.actors.get(this.myId);
     if (myA && this.lantern) { this.lantern.position.copy(myA.grp.position); this.lantern.position.y += 2.6; }
 
+    // aim reticle (Aim: Mouse, pointer devices only)
+    if (this.aimReticle) {
+      const ag = this._aimGround, on = !!(ag && !this.g.hud.modalOpen && this.g.settings.aim !== "move" && this._aimSrc === "mouse");
+      this.aimReticle.visible = on;
+      const el = this.g.renderer.domElement; const want = on ? "crosshair" : ""; if (el.style.cursor !== want) el.style.cursor = want;
+      if (on) {
+        this.aimReticle.position.set(ag.x, ag.y + 0.08, ag.z);
+        const dc = Math.hypot(this.g.camera.position.x - ag.x, this.g.camera.position.z - ag.z), k = (1 + Math.sin(t * 5) * 0.06) * Math.max(1, dc / 8); this.aimReticle.scale.set(k, 1, k);   // keeps a readable size when the cursor is far away
+        this.aimReticle.rotation.y = t * 0.6;
+        this.aimReticle.userData.mat.color.setHex(this.target && this.target.alive && Math.hypot(this.target.x - ag.x, this.target.z - ag.z) < 1.6 ? 0xff7a7a : 0xffd9a0);
+      }
+    }
     // camera
     const p = this.me();
     if (p) {
@@ -1666,6 +1757,11 @@ export class Escape {
       } else {
         const back = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
         const target = new THREE.Vector3(p.x, py + 1.5, p.z);
+        // subtle lean toward the cursor (Aim: Mouse): the rig drifts up to ~1.6 u toward where you point
+        const ap = this._aimPt;
+        if (ap && !this.g.hud.modalOpen) _leanW.set(ap.x - p.x, 0, ap.z - p.z); else _leanW.set(0, 0, 0);
+        const ll = _leanW.length(); if (ll > 0.01) _leanW.multiplyScalar(Math.min(1.6, ll * 0.2) / ll);
+        if (this._lean) { this._lean.lerp(_leanW, Math.min(1, dt * 3.5)); target.add(this._lean); }
         const desired = target.clone()
           .addScaledVector(back, this.camDist * Math.cos(this.camPitch))
           .add(new THREE.Vector3(0, this.camDist * Math.sin(this.camPitch) * 0.9 + 0.4, 0));
