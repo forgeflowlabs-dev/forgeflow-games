@@ -227,7 +227,7 @@ export class UI {
       return `<button class="card ${sel.ship === s.id ? "sel" : ""} ${locked ? "locked" : ""}" data-ship="${s.id}" ${locked || dis ? "aria-disabled=true" : ""} ${sel.ship === s.id ? "data-default" : ""}>
         <div class="row">${shapeSvg("ship_" + s.id, locked ? "#667" : "#19f2ff", 46)}<div class="grow"><div class="nm">${s.name}</div><div class="ds" style="margin:0">${s.role}</div></div>${locked ? icon("lock", 20) : ""}</div>
         <div class="ds">${locked ? esc(u) : esc(s.blurb)}</div>
-        <div class="stat">Speed ${bar(s.speed, 420)}</div><div class="stat">Firepower ${bar(s.fire * s.dmg * s.bsize, 11)}</div><div class="stat">Hull ${bar(s.lives, 4)}</div><div class="stat">Bombs ${bar(s.bombs, 4)}</div></button>`;
+        <div class="stat">Speed ${bar(s.speed, 420)}</div><div class="stat">Firepower ${bar(s.fire * s.dmg * s.bsize, 11)}</div><div class="stat">Hull ${bar(s.lives, 4)}</div><div class="stat">Bombs ${bar(s.bombs, 3)}</div></button>`;
     };
     const html = `<div class="wrap">
       <div class="top"><button class="btn sm" data-back="1" data-act="back">${icon("back", 18)}Back</button><div class="h1 grow">Choose your run</div><div class="chip">Level ${lv}</div></div>
@@ -445,7 +445,7 @@ export class UI {
     set("wv", h.wave, wl + `<small>${esc(sub)}</small>`, "html");
     let lv = ""; const ship = sim.shipId; for (let i = 0; i < (sim.mode === "tutorial" ? 0 : Math.min(P.lives, 9)); i++) lv += `<i>${shapeSvg("ship_" + ship, "#19f2ff", 22, 0.14)}</i>`; if (P.shield) lv += `<i style="color:#28ffe0">${icon("shield", 20)}</i>`;
     set("li", h.lives, lv + (sim.mode === "tutorial" ? "" : ""), "html");
-    let bm = ""; for (let i = 0; i < Math.min(9, Math.max(P.bombs, 3)); i++) bm += `<i class="${i < P.bombs ? "" : "off"}"></i>`; set("bo", h.bombs, bm, "html");
+    let bm = ""; for (let i = 0; i < 3; i++) bm += `<i class="${i < P.bombs ? "" : "off"}"></i>`; set("bo", h.bombs, bm, "html");
     const ab = P.abilityCd; set("ab", h.abil, ab > 0 ? "abil cd" : "abil", "className"); set("abp", h.abp, (ab > 0 ? Math.round((1 - ab / sim.stats.abilityCd) * 100) : 100) + "%", "w"); set("abn", h.abn, ({ dash: "DASH", timeslow: "TIME-SLOW", pulse: "PULSE", blink: "BLINK" })[sim.ship.ability]);
     let bd = ""; if (P.boost > 0) bd += `<span class="badge" style="color:#5dffb0">OVERDRIVE ${Math.ceil(P.boost)}</span>`; if (P.od > 0) bd += `<span class="badge" style="color:#ffd24a">BURST</span>`; if (sim.slowT > 0) bd += `<span class="badge" style="color:#9fe8ff">SLOW</span>`; if (sim.event) bd += `<span class="badge" style="color:#ff4dd2">${EVENTS[sim.event.id].name}</span>`;
     set("bd", h.badges, bd, "html");

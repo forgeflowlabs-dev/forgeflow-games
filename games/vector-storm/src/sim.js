@@ -7,6 +7,8 @@ import { drawCards, pickCard, computeStats, instantEffect } from "./upgrades.js"
 import { planWave, EVENTS, newTypesAt, isBossWave } from "./director.js";
 import { makeEnemy, updateEnemy, hitboxes, onDeath, DEFS } from "./enemies.js";
 import { makeBoss, updateBoss, bossHitboxes } from "./bosses.js";
+export const MAX_BOMBS = 3; // owner rule: never carry more than 3 bombs
+
 
 export const mutatorForSeed = (seed) => MUTATORS[((seed >>> 4) % (MUTATORS.length - 1)) + 1];
 const CELL = 100, COLS = Math.ceil(ARENA.W / CELL) + 1, ROWS = Math.ceil(ARENA.H / CELL) + 1;
@@ -40,7 +42,7 @@ export class Sim {
     this.stats = computeStats(this.shipId, this.picks, { speed: this.mods.speed, dmg: this.mods.dmg });
     const lives = Math.max(1, this.ship.lives + this.diff.lives + (this.mods.lives || 0) + (this.picks.plating || 0));
     this.player = {
-      x: this.W / 2, y: this.H / 2, vx: 0, vy: 0, aim: 0, r: 13, lives, bombs: this.ship.bombs + (this.mods.bombs || 0) + 2 * (this.picks.munitions || 0),
+      x: this.W / 2, y: this.H / 2, vx: 0, vy: 0, aim: 0, r: 13, lives, bombs: Math.min(MAX_BOMBS, this.ship.bombs + (this.mods.bombs || 0) + 2 * (this.picks.munitions || 0)),
       inv: 2.2, fireCd: 0, dashT: 0, dashA: 0, abilityCd: 0, shield: this.stats.shieldCd > 0, shieldCd: 0, od: 0, odCd: this.stats.overdriveCd, boost: 0,
       dead: false, thrust: 0, moving: false, bombCoreCount: 0, hurtT: 0, ax: 1, ay: 0,
     };
@@ -219,7 +221,7 @@ export class Sim {
     if (!pickCard(this.picks, c.id)) return false;
     const inst = instantEffect(c.id);
     const P = this.player;
-    P.lives = Math.min(9, P.lives + inst.lives); P.bombs = Math.min(9, P.bombs + inst.bombs);
+    P.lives = Math.min(9, P.lives + inst.lives); P.bombs = Math.min(MAX_BOMBS, P.bombs + inst.bombs);
     const keepShield = P.shield;
     this.stats = computeStats(this.shipId, this.picks, { speed: this.mods.speed, dmg: this.mods.dmg });
     if (this.stats.shieldCd > 0 && !keepShield) P.shield = true;
@@ -233,7 +235,7 @@ export class Sim {
   }
   skipDraft() {
     if (this.phase !== "draft") return false;
-    this.player.bombs = Math.min(9, this.player.bombs + 1);
+    this.player.bombs = Math.min(MAX_BOMBS, this.player.bombs + 1);
     if (this.mode === "tutorial") { this.tutNext(); return true; }
     this.nextWave(); return true;
   }
@@ -354,7 +356,7 @@ export class Sim {
       if (this.recentKills.length >= 5) this.ach("multikill_5");
       if (o.chainKill) { o.chainKill.n++; }
       // bomb core
-      if (this.stats.bombCoreKills) { this.player.bombCoreCount++; if (this.player.bombCoreCount >= this.stats.bombCoreKills) { this.player.bombCoreCount = 0; this.player.bombs = Math.min(9, this.player.bombs + 1); this.emit({ k: "bombgain", x: this.player.x, y: this.player.y }); } }
+      if (this.stats.bombCoreKills) { this.player.bombCoreCount++; if (this.player.bombCoreCount >= this.stats.bombCoreKills) { this.player.bombCoreCount = 0; this.player.bombs = Math.min(MAX_BOMBS, this.player.bombs + 1); this.emit({ k: "bombgain", x: this.player.x, y: this.player.y }); } }
       this.checkScoreAch();
     }
     let ng = def.geoms || 0;
@@ -407,7 +409,7 @@ export class Sim {
     if (this.sc.multHoldT >= 15) this.ach("long_combo_15s");
     const P = this.player;
     while (s >= this.nextLifeAt) { P.lives = Math.min(9, P.lives + 1); this.lifeStep = (this.lifeStep || 100000) * 1.5; this.nextLifeAt += this.lifeStep; this.emit({ k: "lifegain", x: P.x, y: P.y }); }
-    while (s >= this.nextBombAt) { P.bombs = Math.min(9, P.bombs + 1); this.bombStep = (this.bombStep || 30000) * 1.3; this.nextBombAt += this.bombStep; this.emit({ k: "bombgain", x: P.x, y: P.y }); }
+    while (s >= this.nextBombAt) { P.bombs = Math.min(MAX_BOMBS, P.bombs + 1); this.bombStep = (this.bombStep || 30000) * 1.3; this.nextBombAt += this.bombStep; this.emit({ k: "bombgain", x: P.x, y: P.y }); }
   }
 
   // ------------------------------------------------------------------ player actions
@@ -681,7 +683,7 @@ export class Sim {
       if (d < 28) {
         p.life = 0;
         if (p.kind === "life") { P.lives = Math.min(9, P.lives + 1); this.ach("extra_life"); }
-        else if (p.kind === "bomb") P.bombs = Math.min(9, P.bombs + 1);
+        else if (p.kind === "bomb") P.bombs = Math.min(MAX_BOMBS, P.bombs + 1);
         else { P.boost = 8; this.ach("speed_boost"); }
         this.emit({ k: "pickup", kind: p.kind, x: p.x, y: p.y });
       }

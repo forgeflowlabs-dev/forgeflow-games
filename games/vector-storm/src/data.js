@@ -58,7 +58,7 @@ export const SHIPS = [
     blurb: "Quick and deadly, but one hit from disaster. Ability: time-slow field.",
     shape: [[1.6, 0], [-0.2, 0.35], [-1, 0.8], [-0.7, 0], [-1, -0.8], [-0.2, -0.35]] },
   { id: "bulwark", name: "BULWARK", role: "Heavy tank", unlock: { level: 6 },
-    speed: 285, fire: 6, dmg: 1.45, bspeed: 740, bsize: 1.35, lives: 4, bombs: 4, ability: "pulse", abilityCd: 11, hull: 1.35,
+    speed: 285, fire: 6, dmg: 1.45, bspeed: 740, bsize: 1.35, lives: 4, bombs: 3, ability: "pulse", abilityCd: 11, hull: 1.35,
     blurb: "Slow, tough, heavy rounds. Ability: shockwave that cancels bullets.",
     shape: [[1.0, 0], [0.4, 0.95], [-0.9, 0.95], [-1.05, 0], [-0.9, -0.95], [0.4, -0.95]] },
   { id: "phantom", name: "PHANTOM", role: "Blink striker", unlock: { level: 10, orWave: 10 },
@@ -196,7 +196,7 @@ export const CARDS = [
   { id: "singularity",name: "Singularity Bomb",cat:"bomb",   rarity: "rare",   max: 1, icon: "bombS",   desc: () => "Bombs pull everything in, then detonate." },
   { id: "emp",      name: "EMP Bomb",        cat: "bomb",   rarity: "rare",   max: 1, icon: "bombE",   desc: () => "Bombs wipe bullets and freeze enemies for 3s." },
   { id: "cluster",  name: "Cluster Bomb",    cat: "bomb",   rarity: "rare",   max: 1, icon: "bombC",   desc: () => "Bombs scatter eight mini-blasts." },
-  { id: "munitions",name: "Munitions",       cat: "bomb",   rarity: "common", max: 3, icon: "bomb",    desc: () => "+2 bombs now, and a larger bomb blast." },
+  { id: "munitions",name: "Munitions",       cat: "bomb",   rarity: "common", max: 3, icon: "bomb",    desc: () => "Refills bombs (max 3) and a larger bomb blast." },
   { id: "bombcore", name: "Bomb Core",       cat: "bomb",   rarity: "epic",   max: 2, icon: "core",    desc: (l) => `Every ${Math.max(40, 90 - l * 25)} kills grants a free bomb.` },
   { id: "keeper",   name: "Chain Keeper",    cat: "economy",rarity: "common", max: 3, icon: "keeper",  desc: (l) => `Combo window +${l * 0.6}s and keep ${l * 25}% multiplier on death.` },
   { id: "prospector",name:"Prospector",      cat: "economy",rarity: "common", max: 3, icon: "geom",    desc: (l) => `Enemies drop ${l * 40}% more geoms.` },
@@ -255,7 +255,7 @@ export const MUTATORS = [
   { id: "swarm", name: "Swarm Day", desc: "Swarmlings and drifters everywhere.", mods: { bias: { swarm: 3, drifter: 2 } } },
   { id: "glass", name: "Glass Cannon", desc: "Bullets do double damage, you have one fewer life.", mods: { dmg: 2, lives: -1 } },
   { id: "heavy", name: "Heavy Hitters", desc: "Tougher enemies worth 1.5x.", mods: { hp: 1.5, score: 1.5 } },
-  { id: "bombsquad", name: "Bomb Squad", desc: "Start with 6 bombs. Bombers and mines everywhere.", mods: { bombs: 3, bias: { bomber: 3 } } },
+  { id: "bombsquad", name: "Bomb Squad", desc: "Full bombs from the start. Bombers and mines everywhere.", mods: { bombs: 3, bias: { bomber: 3 } } },
   { id: "storm", name: "Gravity Storm", desc: "More wells, faster enemies.", mods: { bias: { well: 3 }, speed: 1.1 } },
 ];
 
