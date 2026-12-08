@@ -1,0 +1,10 @@
+{
+  "title": "Two Card Poker",
+  "slug": "two-card-poker",
+  "genre": "tcp3d",
+  "tagline": "Two cards. One decision.",
+  "view": { "width": 960, "height": 600, "background": "#07080d" },
+  "audio": { "music": "assets/audio/music.ogg", "menu_music": "assets/audio/menu_music.ogg" },
+  "sfx": { "click": "assets/audio/click.ogg", "select": "assets/audio/select.ogg", "confirm": "assets/audio/confirm.ogg", "hit": "assets/audio/hit.ogg", "victory": "assets/audio/victory.ogg", "defeat": "assets/audio/defeat.ogg" },
+  "assets": {}
+}
