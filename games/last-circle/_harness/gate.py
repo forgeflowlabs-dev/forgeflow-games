@@ -76,7 +76,9 @@ walked by the REAL mover 30 of 30); navtown takes every map's towns + compounds 
 perf_district_themed (the themed maps, three seeds, vs the live build) and perf_district_phone (three maps, triangles <= x1.20); leaktest_maps (six matches cycling the three maps); mobile_deepwood,
 sim_pacing_isla_viva, coldcache_isla_viva / _deepwood, squadguard_live_fallback_full_isla_viva / _deepwood. Every control is pinned to WAVE7C_REV (the Wave-7 completion release 6191b380, frozen) or is a
 planted fault; see README "Wave-7b gates". perf_district VIEWSPEC 3 (2026-10-18): the camera and W._camFocus are pinned to each view while the frames are stepped (until v2 the
-near ring and loot cull followed the PLAYER's landing spot); every perf control still fails under v3. citycheck's detector-parity is could-not-judge when the served tree changes between its Node and Chrome halves.
+near ring and loot cull followed the PLAYER's landing spot); every perf control still fails under v3. VIEWSPEC 4 (r5/world, 2026-12-07): the prop twins
+(trees / rocks / bushes) are re-culled against each view's own camera before its draw (until v3 they were culled for the player camera's orientation on the
+last stepped frame: ashgrid s2026 drop read x1.30 on a car-less build from a stale frustum alone; the re-culled frame is x0.975); bars unchanged. citycheck's detector-parity is could-not-judge when the served tree changes between its Node and Chrome halves.
 
 Wave 7b stage B (lane S3, 2026-10-19): mobile guards its subject after landing (a bot killed the unguarded player on Isla Viva seed 7 -> 35/48; control mobile-plant-no-touch-ui, Isla Viva);
 collisioncheck's container-lean row is PER MAP (LEAN_OPTIONAL: Isla Viva / Deepwood place no prop containers), so Isla Viva joins collisioncheck_seeds (COLSEEDS_MAPS = ALL_MAPS; control
@@ -427,6 +429,10 @@ GATES = [
     #   descending; water / seabed toggles <= 0.1 % of the water pixels) on isla_viva / ashgrid / deepwood + low / ultra / phone, ground-level look
     #   unchanged (vs a 512-seg reference plane)
     ("p23_waterblink", "p23/waterblink.py", [], 7200, False),
+    # owner playtest 2026-12-01 "buildings not great" (audit grade C, lane r5/world): w10_bldlook - contract (the CC0 detail array loaded), stain-indoors (the
+    #   stain photo never reaches the insides / furniture / door leaves), stain-outdoors (its control: the outside weathering is live), detail (the per-surface
+    #   photo detail / relief is drawn), low-path (ashgrid LOW: no building array / request / program / define), programs; desktop medium on 3 maps + ashgrid low
+    ("w10_bldlook", "p23/bldlook.py", [], 3600, False),
     ("perfcheck_igpu", "perfcheck.py", ["--profile", "default", "--label", "perfcheck_igpu"], 7200, True),
 ]
 # planted faults that MUST make a passing gate fail (the gate's own falsifier)
@@ -775,6 +781,10 @@ NEGATIVE = [
     ("w10_waterlook-plant-crushed-toe", "p23/waterlook.py", ["--parts", "light", "--plant", "crushed-toe"], 3600),   # FAILs light: shadowed road + light: interiors darkest view
     ("w10_waterlook-plant-dark-rooms", "p23/waterlook.py", ["--parts", "light", "--plant", "dark-rooms"], 3600),     # FAILs light: interiors darkest view (+ road, + interiors ratio)
     ("w10_waterlook-rev-r2a-merge", "p23/waterlook.py", ["--rev", "3065e2c7a", "--parts", "light"], 3600),          # the R2A merge slip: MUST FAIL light: shadowed road + light: interiors darkest view
+    # ---- r5/world (buildings look): each planted fault must FAIL its own w10_bldlook row
+    ("w10_bldlook-plant-stain-indoors", "p23/bldlook.py", ["--maps", "ashgrid", "--no-low", "--plant", "stain-indoors"], 3600),   # FAILs stain-indoors
+    ("w10_bldlook-plant-no-detail", "p23/bldlook.py", ["--maps", "ashgrid", "--no-low", "--plant", "no-detail"], 3600),           # FAILs contract + detail
+    ("w10_bldlook-plant-bld-on-low", "p23/bldlook.py", ["--maps", "ashgrid", "--plant", "bld-on-low"], 3600),                    # FAILs low-path
     # ---- Wave 10 R3B: each planted fault must FAIL its own row (w10_gunhold parts reload / swim / swap; w10_lootlook loot-shapes)
     ("w10_gunhold-plant-head-reload", "p23/gunhold.py", ["--skins", "soldier", "--plant", "head-reload", "--parts", "reload"], 1800),   # reload-height
     ("w10_gunhold-plant-reload-off", "p23/gunhold.py", ["--skins", "soldier", "--plant", "reload-off", "--parts", "reload"], 1800),   # reload-hand + pistol-reload
@@ -929,6 +939,14 @@ NEGATIVE += [
     ("p23_pause-plant-br-pausable", "p23/pause.py", ["--plant", "br-pausable", "--no-touch"], 3600),   # canPause = any offline match again -> esc / hide / ctx [standard] FAIL
     ("p23_waterblink-plant-one-quad", "p23/waterblink.py", ["--plant", "one-quad", "--no-gpu"], 3600),         # the sea one 5.6 km quad again -> no water blink FAILS
     ("p23_waterblink-plant-ground-near", "p23/waterblink.py", ["--plant", "ground-near", "--no-gpu"], 3600),   # 0.1 m near plane in the glide -> no water blink FAILS
+]
+# ---- R5 cars removed (owner 2026-12-01: "remove toy cars ... if not, no cars should be in the game"). Node only (~1.5 min): maps.js WORLD_CARS off -> 0 car instances,
+# 0 car downloads, 0 car colliders (the collider lists differ from a switch-on build ONLY by the cars and the cover walls), one wall per old cover car, loot identical.
+GATES += [
+    ("carscheck", "carscheck.py", [], 1800, False),
+]
+NEGATIVE += [
+    ("carscheck-plant-cars-on", "carscheck.py", ["--plant", "cars-on"], 1800),      # WORLD_CARS = true in a scratch runtime/ -> switch-off, cars-drawn, car-downloads, car-colliders FAIL
 ]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is

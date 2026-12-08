@@ -90,6 +90,18 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
 ### Textures
 - Facade detail `assets/tex/facade_detail.jpg`: "Painted Plaster Wall" by Poly Haven — CC0 — https://polyhaven.com/a/painted_plaster_wall (file https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/painted_plaster_wall/painted_plaster_wall_diff_1k.jpg); greyscale, 512 px, made seamless. Licence https://polyhaven.com/license
 - Wall grime `assets/tex/wall_grime.jpg`: "Concrete Wall 003" by Poly Haven — CC0 — https://polyhaven.com/a/concrete_wall_003 (file https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/concrete_wall_003/concrete_wall_003_diff_1k.jpg), unmodified
+- Building detail strips `assets/tex/bld_detail.jpg` + `assets/tex/bld_normal.jpg` (lane r5/world, 2026-12-01; desktop medium and up only): 11 CC0 1.0 material sets by ambientCG (Lennart Demes, https://ambientcg.com, licence https://docs.ambientcg.com/license/ - CC0 1.0 Universal), each the 1K-JPG download (https://ambientcg.com/get?file=<id>_1K-JPG.zip), Color + NormalGL + Displacement packed by `_tools/building_tex.py` into 512 px layers (luminance high-pass, joint mask, normal x / y):
+  - Bricks101 (brick): https://ambientcg.com/view?id=Bricks101 - CC0 1.0 - zip 7.8 MB
+  - Plaster001 (outside plaster / stucco): https://ambientcg.com/view?id=Plaster001 - CC0 1.0 - zip 7.4 MB
+  - PaintedPlaster017 (painted inside walls / ceilings): https://ambientcg.com/view?id=PaintedPlaster017 - CC0 1.0 - zip 4.7 MB
+  - WoodSiding009 (board siding): https://ambientcg.com/view?id=WoodSiding009 - CC0 1.0 - zip 4.3 MB
+  - RoofingTiles013A (roof tiles): https://ambientcg.com/view?id=RoofingTiles013A - CC0 1.0 - zip 4.3 MB
+  - Concrete047A (concrete): https://ambientcg.com/view?id=Concrete047A - CC0 1.0 - zip 8.6 MB
+  - WoodFloor051 (wood floors): https://ambientcg.com/view?id=WoodFloor051 - CC0 1.0 - zip 5.1 MB
+  - Tiles107 (tiles): https://ambientcg.com/view?id=Tiles107 - CC0 1.0 - zip 3.2 MB
+  - Fabric030 (upholstery / curtains): https://ambientcg.com/view?id=Fabric030 - CC0 1.0 - zip 11.1 MB
+  - Wood051 (furniture wood / doors): https://ambientcg.com/view?id=Wood051 - CC0 1.0 - zip 6.7 MB
+  - CorrugatedSteel009 (sheet metal): https://ambientcg.com/view?id=CorrugatedSteel009 - CC0 1.0 - zip 3.9 MB
 - Particles `assets/fx/fx_sheet.png` (fireball, smoke puffs, debris), `assets/fx/fx_sheet_p1e.png` (the phones' copy of the P1 sheet) and `assets/fx/fx_smoke_body.png` (the smoke grenade's cloud): original procedural art made for this game (numpy + PIL generators, fixed seeds) — our own work, no third-party pixels
 ### HUD
 - `assets/hud/wpn_frag.png`, `wpn_smoke.png`: rasterised from hud.js's own SVG icons — original to this game

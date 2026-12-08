@@ -64,7 +64,8 @@ IDENTICAL_TRIS = 0.002                  # ... and by at most this share of trian
 DROP_AT = {"ashgrid": "downtown", "isla_viva": "coco_village", "deepwood": "logging"}
 STREET = {"ashgrid": "outpost", "isla_viva": "coco_village", "deepwood": "lakeside"}
 VIEWS = ["drop", "street", "endgame"]
-VIEWSPEC = 3                            # bump when SPEC_JS changes (it names the cached baseline files); 3 = Wave 7b: camera + focus pinned to the view while stepping
+VIEWSPEC = 4                            # bump when SPEC_JS / VIEW_JS change (it names the cached baseline files); 3 = Wave 7b: camera + focus pinned to the view while stepping;
+                                        # 4 = r5/world 2026-12-07: the prop twins re-culled against the view camera before each draw (VIEW_JS)
 PLANT_ROWS = {"extra-calls": {"calls-vs-baseline"}, "extra-tris": {"tris-vs-baseline"},
               # (W10 R1A pass 5, orchestrator ruling 2026-11-15) the like-for-like rows' real-content control: every house inside / furniture chunk mesh
               # (userData.hgChunk) draws 30 % more of its own triangles (a child mesh: drawn exactly where the chunk is) - the pinned drop / street / endgame
@@ -141,6 +142,12 @@ VIEW_JS = r"""([kind, spec, opt]) => { const W = window.__LC__.W, k = W.kernel, 
   const of = cam.fov; cam.fov = fov; cam.updateProjectionMatrix();
   const draw = () => { if (r.shadowMap && r.shadowMap.enabled) r.shadowMap.needsUpdate = true; r.info.reset();
     cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true);
+    // VIEWSPEC 4 (r5/world, 2026-12-07): re-cull the LC-89 prop twins (trees / rocks / bushes / cars / containers) against THIS camera before the draw. The
+    // cull runs in a per-frame updater against W.camera's matrix; the stepped frames above pin the camera's POSITION only, and its ORIENTATION + fov are set
+    // here, so until v3 every view drew the props culled for whatever way the player's camera faced on the last stepped frame (ashgrid s2026 drop:
+    // 397 of 1,860 props drawn on 5db1832f, 746 on the car-less working copy - x1.30 'more triangles' from the stale frustum alone; the true frame,
+    // re-culled, is 927 / 874 props and 1.248 M / 1.217 M triangles). The game re-culls every frame, so the re-culled frame is the one a player sees.
+    if (W.map && typeof W.map.cullNow === 'function') W.map.cullNow();
     if (k.composer) k.composer.render(1 / 60); else r.render(sc, cam);
     return { calls: r.info.render.calls, tris: r.info.render.triangles }; };
   const all = draw();

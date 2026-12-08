@@ -810,8 +810,56 @@ if (uLcDetail > 0.0) {
     return m;
   }
   function boxMaterial() {
-    if (!proxyMat) { proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); proxyMat.name = "citykit:boxes"; }
+    if (!proxyMat) {
+      proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); proxyMat.name = "citykit:boxes";
+      if (env.farLook) installFarLook(proxyMat);
+    }
     return proxyMat;
+  }
+  // r5/world (maps.js env.farLook = desktop medium and up; low and phones draw the plain boxes as before). The far skyline is one merged box per building in its
+  // palette's flat wall colour: from the country a downtown read as flat tan cardboard (owner audit). The proxy now draws, on its walls, each face in its own shade
+  // (a hash of the face's plane), a grid of window bays (3.1 m x 3.4 m storeys: dark panes, a few catching the sky, a light band at each floor line) that fades to
+  // its own mean once a bay is under ~3 px (no shimmer), and roofs in varied shades. Procedural: no texture, no draw call; one program (compiled in the warm frame).
+  const FAR_FOG_D0 = 400, FAR_FOG_K = 0.4;     // the proxies' haze: full fog depth to 400 m, x0.4 of the depth beyond (see the fog chunk below)
+  function installFarLook(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFarW;\nvarying vec3 vFarN;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFarW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvFarN = mat3( modelMatrix ) * objectNormal;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFarW;\nvarying vec3 vFarN;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+{
+  vec3 fn = normalize( vFarN );
+  float fpl = dot( vFarW, fn );
+  float fh1 = fract( sin( floor( fpl * 0.7 ) * 12.9898 + dot( floor( fn.xz * 2.0 + 0.5 ), vec2( 4.1, 7.3 ) ) ) * 43758.5453 );
+  if ( abs( fn.y ) < 0.5 ) {
+    diffuseColor.rgb *= 0.74 + 0.46 * fh1;
+    vec3 ft = normalize( cross( vec3( 0.0, 1.0, 0.0 ), fn ) );
+    vec2 fc = vec2( dot( vFarW, ft ) / 3.1, vFarW.y / 3.4 );
+    vec2 ff = fract( fc ), fid = floor( fc ), fw = fwidth( fc );
+    float fax = 1.0 - smoothstep( 0.18, 0.45, fw.x ), fay = 1.0 - smoothstep( 0.22, 0.6, fw.y );     // (bays and storeys fade to their means apart: storey bands outlive the bays)
+    float frow = smoothstep( 0.32, 0.32 + fw.y * 1.5, ff.y ) * ( 1.0 - smoothstep( 0.86 - fw.y * 1.5, 0.86, ff.y ) );
+    float fcol = smoothstep( 0.2, 0.2 + fw.x * 1.5, ff.x ) * ( 1.0 - smoothstep( 0.8 - fw.x * 1.5, 0.8, ff.x ) );
+    float fwin = mix( 0.54, frow, fay ) * mix( 0.6, fcol, fax );
+    float fr = fract( sin( dot( fid + vec2( fpl * 0.37, fpl * 0.11 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    vec3 fglass = mix( vec3( 0.06, 0.075, 0.09 ), vec3( 0.34, 0.4, 0.48 ), fr * fr * fax );
+    diffuseColor.rgb = mix( diffuseColor.rgb * ( 0.92 + 0.1 * step( 0.86, ff.y ) * fay ), fglass, fwin * 0.85 );
+  } else diffuseColor.rgb *= 0.78 + 0.28 * fh1;
+}`)
+        // (12-07) the haze: the scene's FogExp2 (0.0019) is 74 % at 600 m and ~93 % at 850 m, so the proxies' own tones / bays / face shades reached the screen
+        // as < 7 % of the pixel: the far skyline WAS the fog colour (measured: the far look moved 0.001 % of the 600 m view's pixels). The proxies only draw past
+        // the LOD switch (250 m + the district's radius), so their fog depth runs at full rate to FAR_FOG_D0 and at FAR_FOG_K beyond it: the same fog at the
+        // switch of a district under 150 m in radius (no pop; a bigger one steps < 5 % of fog), ~0.57 at 600 m, ~0.70 at 850 m (was 0.74 / 0.93) - the boxes keep a quarter to a half of their own colour.
+        .replace("#include <fog_fragment>", `#ifdef USE_FOG
+  float fFogD = min( vFogDepth, ${FAR_FOG_D0.toFixed(1)} ) + max( vFogDepth - ${FAR_FOG_D0.toFixed(1)}, 0.0 ) * ${FAR_FOG_K.toFixed(2)};
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fFogD * fFogD );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, fFogD );
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`);
+    };
+    m.customProgramCacheKey = () => "citykit-far-look-v2";
   }
 
   // -- GLBs ----------------------------------------------------------------------------------------------------------------------------------

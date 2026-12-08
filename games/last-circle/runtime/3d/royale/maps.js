@@ -367,6 +367,8 @@ const LCU = {
   uLcSkyH: { value: new THREE.Color() }, uLcSkyZ: { value: new THREE.Color() },   // the dome's horizon / zenith colours (what the water reflects)
   uLcSkyCl: { value: new THREE.Vector4(0, 0, 0.5, 0) },                // high / ultra: the reflected cloud deck (xy = the dome's cloud offset, z = threshold, w = strength)
   uLcWetK: { value: new THREE.Vector4(0.48, 1.1, 0, 0) },              // x = wet-sand darkening within ~1 m above the waterline, y = seabed caustic strength
+  uLcBounce: { value: new THREE.Color(0, 0, 0) },                       // r5/world: the sunlit ground's bounce irradiance on a building's vertical outside faces (LC_BOUNCE)
+  uLcBld: { value: null },                                              // r5/world: the building detail array (desktop medium+; one shared uniform for every building program)
 };
 const GRIME_FILE = { url: "assets/tex/wall_grime.jpg", avg: [0.6339, 0.4989, 0.3582] };   // Poly Haven "Concrete Wall 003" (CC0), 1k diffuse JPG (265 KB); avg = its LINEAR mean (numpy over the decoded sRGB pixels)
 let _grimeLoad = null;
@@ -387,6 +389,270 @@ async function loadGrimeTexture(W) {
   })();
   return _grimeLoad;
 }
+// ── r5/world BUILDINGS LOOK (desktop medium and up only: W10V) ─────────────────────────────────────────────────────────────────────────────────────
+// The audit (owner playtest, grade C): ONE stained-concrete photo was laid over every wall, floor, ceiling and piece of furniture at strength 0.7 - pastel
+// walls went muddy, rooms read as dirty marble, shaded blank walls were dark slabs. Now every SURFACE KIND has its own CC0 photo detail (ambientCG 1k sets,
+// packed by _tools/building_tex.py into 512 px layers: brick, plaster, painted plaster, board siding, roof tiles, concrete, wood floor, tiles, fabric, wood,
+// sheet metal) and its relief, in ONE RGBA 2D-array texture (r = the photo's high-passed luminance ratio, g = its joint mask - mortar / grout / board gaps -,
+// b / a = its OpenGL normal x / y): one texture read per building pixel for both. Mapped world-planar on the face's own plane (the furnished houses' batches
+// have per-material UVs). The stain photo stays as a LIGHT, patchy, streaked weathering on OUTSIDE faces only (LC_GRIME2: never on a BatchedMesh - the
+// houses' insides, furniture and door leaves). Low and phones never load the strips and draw exactly what they drew (LC_GRIME, the canvas textures).
+const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 11 };
+// a surface CODE per vertex (the struct-mix material's `tki` on desktop medium+; 0..3 keep their old meaning): 0 brick / stone, 1 board siding, 2 outside
+// plaster / stucco, 3 a picture (the art atlas), 4 roof tiles, 5 concrete, 6 tiles, 7 sheet metal, 8 inside plaster wall / ceiling, 9 wood floor,
+// 10 fabric, 11 wood (furniture, doors), 12 ceramic, 13 wood shingle roof, 14 inside plank wall, 15 smooth painted / appliance / plastic
+// per code: [layer, tile u (m), tile v (m), detail gain, relief gain, joint gain, joint tone, roughness]
+const BLD_CODES = [
+  [0, 1.4, 1.4, 1.0, 0.9, 0.85, 1.05, 0.86], [3, 2.6, 1.3, 1.0, 1.0, 0.6, 0.55, 0.9], [1, 2.6, 2.6, 1.8, 0.7, 0, 1, 0.93], [0, 1, 1, 0, 0, 0, 1, 0.93],
+  [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.6, 0.8], [5, 3.2, 3.2, 0.8, 0.5, 0, 1, 0.9], [7, 2.4, 2.4, 1.0, 0.5, 0.7, 0.75, 0.55], [10, 2.4, 1.2, 0.8, 1.0, 0, 1, 0.5],
+  [2, 2.4, 1.2, 1.0, 0.4, 0, 1, 0.92], [6, 2.2, 2.2, 1.0, 0.6, 0.6, 0.7, 0.6], [8, 0.7, 0.7, 0.7, 0.6, 0, 1, 0.95], [9, 1.4, 1.4, 0.9, 0.4, 0, 1, 0.7],
+  [2, 1.2, 0.6, 0.5, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.6, 0.2, 0, 1, 0.55],
+];
+/** the surface code of a housegen palette material: `inside` = a face that faces into the house (or a furniture piece), `pe` = the palette entry (a pitched
+ *  roof in a DARK warm brown is a timber shingle roof - the same rule as hgSurf) */
+const _bldC = new THREE.Color();
+function bldCode(mat, inside, pe) {
+  switch (mat) {
+    case "brick": case "stone": return 0;
+    case "plank": return inside ? 14 : 1;
+    case "plank_in": return 14;
+    case "plaster": case "stucco": return inside ? 8 : 2;
+    case "art": return 3;
+    case "roof": { if (pe) { try { _bldC.set(pe.color); if (Math.max(_bldC.r, _bldC.g, _bldC.b) < 0.2 && _bldC.r >= _bldC.g && _bldC.g >= _bldC.b) return 13; } catch (e) { /* not a colour */ } } return 4; }
+    case "roof_flat": case "floor_concrete": case "lamp": return 5;
+    case "floor_tile": return 6;
+    case "sheet": case "metal": return inside ? 15 : 7;
+    case "floor_wood": return 9;
+    case "fabric": return 10;
+    case "wood": return 11;
+    case "ceramic": return 12;
+    case "glass": return 15;
+    default: return inside ? 8 : 2;
+  }
+}
+/** a baked kit GLB part's code from its material name (Kenney furniture kit: wood / woodDark, carpet*, metal*, glass, lamp, plant, _defaultMat) */
+function bldKitCode(name) { const n = String(name || "").toLowerCase(); return /wood/.test(n) ? 11 : /carpet|fabric|cloth|cushion/.test(n) ? 10 : 15; }
+/** (r5/world, desktop medium+, drawn only: no collider, no rng, not in house.tris) THE OUTSIDE DRESSING of a furnished house's blank walls. The audit: a
+ *  windowless side wall in shade was one dark slab. Every OUTSIDE face of a full-height wall piece (housegen box p "wall", >= 2.2 m tall, >= 3 m wide: the
+ *  pieces between windows are narrower) gets, by theme: a plinth (the base 0.55 m, 3 cm proud: concrete, or the resort's darker painted band), a string course at
+ *  each storey line below the top (the trim colour), a downpipe from the eaves on the top storey's pieces, and by a hash of the house seed and the face: a
+ *  utility meter with its conduit (ground storey), a vent (upper storeys), an air-conditioner box (resort), a faded painted panel (a city wall >= 7 m wide
+ *  above the ground storey). Boxes in front of the wall (the face against it dropped): 10 triangles each. Returns flat arrays (position / normal / uv / colour
+ *  / surface code) or null. `col` = hex -> linear [r, g, b] (maps.js hgCol). */
+const BLD_DRESS = {
+  city: { pipe: 0x4a4d50, plinth: [0x7d7a74, 5], meter: true, vent: true, ac: false, panel: true, pilaster: true },
+  resort: { pipe: 0xe6e0d2, plinth: [null, 2], meter: true, vent: true, ac: true, panel: false, pilaster: false },
+  lodge: { pipe: 0x3b3f42, plinth: [0x6f6a62, 5], meter: false, vent: true, ac: false, panel: false, pilaster: false },
+  farm: { pipe: 0x55585a, plinth: [0x77736c, 5], meter: true, vent: false, ac: false, panel: false, pilaster: true },
+  mill: { pipe: 0x55585a, plinth: [0x77736c, 5], meter: false, vent: true, ac: false, panel: false, pilaster: true },
+};
+const BLD_PANELS = [0x8c3b2e, 0xb08a3e, 0x2f5e62, 0xd8cfb4, 0x45506b];
+function bldDress(H, col) {
+  const D = BLD_DRESS[H.theme];
+  if (!D || !H.boxes || !H.boxes.length) return null;
+  const T = 0.24, c = [1, 0, -1, 0][H.turn & 3], sn = [0, 1, 0, -1][H.turn & 3];
+  const hw = H.W / 2 + T / 2 - 0.005, hd = H.D / 2 + T / 2 - 0.005;
+  const cut = H.cut ? [-H.W / 2 + H.cut[0] * H.U - T / 2, -H.D / 2 + H.cut[1] * H.U - T / 2, -H.W / 2 + H.cut[2] * H.U + T / 2, -H.D / 2 + H.cut[3] * H.U + T / 2] : null;
+  const inside = (x, z) => {
+    const dx = x - H.cx, dz = z - H.cz, u = dx * c - dz * sn, v = dx * sn + dz * c;
+    if (u < -hw || u > hw || v < -hd || v > hd) return false;
+    return !(cut && u > cut[0] + 0.01 && u < cut[2] - 0.01 && v > cut[1] + 0.01 && v < cut[3] - 0.01);
+  };
+  const fl0 = H.floors[0].y, flT = H.floors[H.floors.length - 1].y;
+  let ground = 1e9; for (const b of H.boxes) if (b.p === "wall" && b.min[1] < ground) ground = b.min[1];
+  const O = { pos: [], nor: [], uv: [], col: [], tki: [], idx: [] };
+  // a box on a wall: along t [a0, a1], height [y0, y1], from the wall plane w out to w + d along n (the face touching the wall is not drawn)
+  // keep: which faces to draw besides the front - "s" the two ends along the wall, "t" the top, "b" the bottom (default all: a thin band's 3 cm ends or a
+  // plinth's top seen from the street are a few pixels - drawn only where they read)
+  const box = (ax, n, w, a0, a1, y0, y1, d, rgb, code, keep) => {
+    const bx = ax === 0 ? 2 : 0;                                   // the along axis: a face on x (ax 0) runs along z
+    const lo = [0, 0, 0], hi = [0, 0, 0];
+    lo[ax] = n > 0 ? w : w - d; hi[ax] = n > 0 ? w + d : w; lo[bx] = a0; hi[bx] = a1; lo[1] = y0; hi[1] = y1;
+    const FN = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]];
+    const FC = [[[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]], [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]], [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+      [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]], [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]], [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]]];
+    const back = ax === 0 ? (n > 0 ? 1 : 0) : (n > 0 ? 5 : 4);
+    const mm = [lo, hi];
+    const K = keep || "stb";
+    for (let fi = 0; fi < 6; fi++) {
+      if (fi === back) continue;
+      if ((fi === 2 && K.indexOf("t") < 0) || (fi === 3 && K.indexOf("b") < 0) || (fi !== 2 && fi !== 3 && FN[fi][ax] === 0 && K.indexOf("s") < 0)) continue;
+      const base = O.pos.length / 3, nn = FN[fi];
+      for (const cr of FC[fi]) { const x = mm[cr[0]][0], y = mm[cr[1]][1], z = mm[cr[2]][2]; O.pos.push(x, y, z); O.nor.push(nn[0], nn[1], nn[2]); O.uv.push(0, 0); O.col.push(rgb[0], rgb[1], rgb[2]); O.tki.push(code); }
+      O.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+  };
+  let h = (H.seed >>> 0) || 1;
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = (h ^ (h + Math.imul(h ^ (h >>> 7), 0x297a2d39))) >>> 0; return ((h ^ (h >>> 14)) >>> 0) / 4294967296; };
+  const pipe = col(D.pipe), trim = col(H.trim != null ? H.trim : 0xd8d2c4), grey = col(0x8f9399), dark = col(0x5d6165);
+  const pipes = new Set();
+  // the outside faces of the full-height wall pieces, then the touching pieces of one plane and storey band merged into one span (a wall line is cut per cell)
+  const faces = [];
+  for (const b of H.boxes) {
+    if (b.p !== "wall" || b.max[1] - b.min[1] < 2.2) continue;
+    for (const fi of [0, 1, 4, 5]) {
+      if (b.h & (1 << fi)) continue;
+      const ax = fi < 2 ? 0 : 2, n = fi & 1 ? -1 : 1, bx = ax === 0 ? 2 : 0;
+      const w = n > 0 ? b.max[ax] : b.min[ax], a0 = b.min[bx], a1 = b.max[bx], am = (a0 + a1) / 2;
+      if (inside(ax === 0 ? w + n * 0.12 : am, ax === 0 ? am : w + n * 0.12)) continue;   // (an inside face, or a party wall: nothing to dress)
+      faces.push({ ax, n, w, a0, a1, y0: b.min[1], y1: b.max[1], pe: H.palette[b.f[fi]] });
+    }
+  }
+  faces.sort((p, q) => p.ax - q.ax || p.n - q.n || p.w - q.w || p.y0 - q.y0 || p.y1 - q.y1 || p.a0 - q.a0);
+  const spans = [];
+  for (const f of faces) {
+    const l = spans[spans.length - 1];
+    if (l && l.ax === f.ax && l.n === f.n && Math.abs(l.w - f.w) < 0.01 && Math.abs(l.y0 - f.y0) < 0.01 && Math.abs(l.y1 - f.y1) < 0.01 && f.a0 <= l.a1 + 0.05) l.a1 = Math.max(l.a1, f.a1);
+    else spans.push(Object.assign({}, f));
+  }
+  for (const sp of spans) {
+    {
+      const { ax, n, w, a0, a1, pe } = sp, L = a1 - a0;
+      if (L < 3) continue;
+      const am = (a0 + a1) / 2, ym = (sp.y0 + sp.y1) / 2;
+      const wall = pe ? col(pe.color) : grey;
+      const y0 = sp.y0, y1 = sp.y1, isGround = y0 <= fl0 + 0.2, isTop = y1 > flT + 1.0;
+      // the plinth (the ground storey's base course) and the string course (each storey line below the top)
+      if (isGround) box(ax, n, w, a0, a1, y0, Math.max(y0 + 0.3, fl0 + 0.55), 0.03, D.plinth[0] != null ? col(D.plinth[0]) : wall.map((x) => x * 0.68), D.plinth[1], "t");
+      if (!isTop && H.theme !== "lodge") box(ax, n, w, a0 - 0.02, a1 + 0.02, y1 - 0.06, y1 + 0.12, 0.045, trim, 2, "tb");
+      // pilasters (city / farm / mill): a long blank span is split into ~4.2 m bays by piers 0.36 m wide, 7 cm proud, dressed stone (concrete) toward the trim colour
+      if (D.pilaster && L >= 8) {
+        const k = Math.floor(L / 4.2), code = 5, pc = wall.map((x, i) => x * 0.55 + trim[i] * 0.45);     // (dressed-stone piers: the wall's colour toward its trim)
+        for (let i = 1; i < k; i++) { const pa = a0 + L * i / k; box(ax, n, w, pa - 0.18, pa + 0.18, y0, y1, 0.07, pc, code, "s"); }
+      }
+      // a downpipe at one end of a top-storey piece, from the eaves to the ground (one per plane end)
+      if (isTop && L >= 3.5) {
+        const end = rnd() < 0.5 ? a0 + 0.28 : a1 - 0.39, key = ax + ":" + n + ":" + w.toFixed(2) + ":" + Math.round(end);
+        if (!pipes.has(key)) { pipes.add(key); box(ax, n, w + n * 0.07, end, end + 0.11, ground + 0.12, y1 - 0.05, 0.11, pipe, 15, "s"); box(ax, n, w + n * 0.03, end - 0.02, end + 0.13, ground, ground + 0.12, 0.26, pipe, 15, "st"); }
+      }
+      const r1 = rnd(), r2 = rnd(), r3 = rnd();
+      if (isGround && D.meter && L >= 4.5 && r1 < 0.6) {
+        const m0 = a0 + L * (0.25 + 0.3 * r2);
+        box(ax, n, w, m0, m0 + 0.5, y0 + 1.05, y0 + 1.7, 0.18, grey, 15);
+        box(ax, n, w, m0 + 0.21, m0 + 0.27, y0 + 1.7, y1 - 0.1, 0.05, dark, 15, "s");
+      }
+      if (!isGround && D.vent && L >= 3.5 && r1 < 0.55) {
+        const v0 = a0 + L * (0.2 + 0.6 * r2), vy = y0 + 1.7;
+        box(ax, n, w, v0, v0 + 0.46, vy, vy + 0.34, 0.035, dark, 7);
+        for (let k = 0; k < 3; k++) box(ax, n, w + n * 0.035, v0 + 0.03, v0 + 0.43, vy + 0.05 + k * 0.1, vy + 0.08 + k * 0.1, 0.025, grey, 15, "t");
+      }
+      if (!isGround && D.ac && L >= 3.5 && r3 < 0.45) {
+        const c0 = a0 + L * (0.15 + 0.6 * r2), cy = y0 + 0.5;
+        box(ax, n, w, c0, c0 + 0.82, cy, cy + 0.56, 0.3, col(0xdedfdc), 15);
+        box(ax, n, w + n * 0.3, c0 + 0.12, c0 + 0.5, cy + 0.08, cy + 0.48, 0.012, dark, 15, "");
+      }
+      if (!isGround && D.panel && L >= 7 && y1 - y0 >= 2.8 && r3 < 0.4) {
+        const pw = L * (0.45 + 0.2 * r2), p0 = am - pw / 2, ph = (y1 - y0) * 0.62, py = ym - ph / 2 + 0.1;
+        const pc = col(BLD_PANELS[Math.floor(r1 * 1e4) % BLD_PANELS.length]).map((x, i) => x * 0.75 + wall[i] * 0.25);   // (faded into the wall a little)
+        box(ax, n, w, p0, p0 + pw, py, py + ph, 0.012, pc, 2, "");
+      }
+    }
+  }
+  return O.idx.length ? O : null;
+}
+/** (r5/world) is a point inside a furnished house: within its walls' outer faces (minus an L plan's cut), between its ground floor and its top ceiling */
+function bldInside(H) {
+  if (H._bldIn) return H._bldIn;
+  const T = 0.24, c = [1, 0, -1, 0][H.turn & 3], sn = [0, 1, 0, -1][H.turn & 3];
+  const hw = H.W / 2 + T / 2 - 0.005, hd = H.D / 2 + T / 2 - 0.005, y0 = H.floors[0].y - 0.3, y1 = H.floors[H.floors.length - 1].ceil + 0.05;
+  const cut = H.cut ? [-H.W / 2 + H.cut[0] * H.U - T / 2, -H.D / 2 + H.cut[1] * H.U - T / 2, -H.W / 2 + H.cut[2] * H.U + T / 2, -H.D / 2 + H.cut[3] * H.U + T / 2] : null;
+  const f = (x, y, z) => {
+    if (y < y0 || y > y1) return false;
+    const dx = x - H.cx, dz = z - H.cz, u = dx * c - dz * sn, v = dx * sn + dz * c;
+    if (u < -hw || u > hw || v < -hd || v > hd) return false;
+    return !(cut && u > cut[0] + 0.01 && u < cut[2] - 0.01 && v > cut[1] + 0.01 && v < cut[3] - 0.01);
+  };
+  Object.defineProperty(H, "_bldIn", { value: f, enumerable: false });
+  return f;
+}
+/** a map-wide struct kind's code (structMaterial on desktop medium+: towers, piers, landmarks, sheds) */
+const BLD_KIND_CODE = { s: 0, plank: 1, shingle: 4, metal: 7, block: 5, stucco: 2 };
+let _bldLoad = null;
+/** the building detail array (desktop medium and up): the two strips joined into one RGBA DataArrayTexture, mipmapped, repeating; cached for the page
+ *  (_texCache.bld: SHARED, never disposed with a map). A failed load returns the neutral 1-layer stand-in (ratio 1, no joints, flat): plain walls. */
+async function loadBuildingTex(W) {
+  if (_texCache.bld) return _texCache.bld;
+  const r = W.kernel && W.kernel.renderer;
+  if (!_bldLoad) _bldLoad = (async () => {
+    let tex = null, to = 0;
+    try {
+      if (!r || typeof fetch !== "function" || typeof createImageBitmap !== "function" || typeof document === "undefined") throw null;   // (Node / no renderer: the stand-in, quietly)
+      const get = async (url) => {
+        const res = await fetch((W.assetBase || "") + url);
+        if (!res.ok) throw new Error(url + " " + res.status);
+        return createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      };
+      const [bd, bn] = await Promise.race([Promise.all([get(BLD_FILES.detail), get(BLD_FILES.normal)]), new Promise((_, rej) => { to = setTimeout(() => rej(new Error("timeout")), 25000); })]);
+      const S = BLD_FILES.size, n = Math.min(BLD_FILES.layers, Math.floor(bd.height / S), Math.floor(bn.height / S));
+      if (bd.width !== S || bn.width !== S || n < 1) throw new Error("strip size " + bd.width + "x" + bd.height);
+      const px = (bm) => { const cv = document.createElement("canvas"); cv.width = S; cv.height = S * n; const g = cv.getContext("2d", { willReadFrequently: true }); g.drawImage(bm, 0, 0); return g.getImageData(0, 0, S, S * n).data; };
+      const a = px(bd), b = px(bn), data = new Uint8Array(S * S * n * 4);
+      for (let i = 0; i < S * S * n; i++) { const k = i * 4; data[k] = a[k]; data[k + 1] = a[k + 1]; data[k + 2] = b[k]; data[k + 3] = b[k + 1]; }
+      if (bd.close) bd.close(); if (bn.close) bn.close();
+      tex = new THREE.DataArrayTexture(data, S, S, n);
+      tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter;
+    } catch (err) {
+      if (err) console.warn("[maps] building detail strips unavailable, plain walls:", err && err.message || err);
+      tex = new THREE.DataArrayTexture(new Uint8Array([128, 0, 128, 128]), 1, 1, 1);
+      tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    } finally { if (to) clearTimeout(to); }
+    tex.format = THREE.RGBAFormat; tex.type = THREE.UnsignedByteType; tex.colorSpace = THREE.NoColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = THREE.LinearFilter;
+    tex.anisotropy = Math.min(r && r.capabilities && r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 4, Math.max(2, W._texAniso || 4));
+    tex.needsUpdate = true;
+    _texCache.bld = tex; _bldLoad = null;
+    return tex;
+  })();
+  return _bldLoad;
+}
+const _f1 = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
+// GLSL: the code tables, the albedo / normal chunks. `code` = a GLSL int expression (the mix material's vTki, a map-wide kind's constant)
+const BLD_GLSL_HEAD = `
+uniform highp sampler2DArray uLcBld;
+const float BL_LAYER[16] = float[16](${BLD_CODES.map((c) => _f1(c[0])).join(", ")});
+const vec2 BL_TILE[16] = vec2[16](${BLD_CODES.map((c) => "vec2(" + _f1(c[1]) + ", " + _f1(c[2]) + ")").join(", ")});
+const vec4 BL_K[16] = vec4[16](${BLD_CODES.map((c) => "vec4(" + [c[3], c[4], c[5], c[6]].map(_f1).join(", ") + ")").join(", ")});
+const float BL_R[16] = float[16](${BLD_CODES.map((c) => _f1(c[7])).join(", ")});
+#define LC_BLD 1
+int lcBC = 0; float lcBIn = 0.0; vec4 lcBld = vec4( 0.5, 0.0, 0.5, 0.5 ); vec3 lcBT = vec3( 1.0, 0.0, 0.0 ); vec3 lcBB = vec3( 0.0, 1.0, 0.0 );`;
+/** the albedo terms (replaces map_fragment): the face's own world plane (T = up x n, B = n x T: never mirrored), the code's layer at its tile; the detail ratio
+ *  (1 + (ratio - 1) x gain); the joints follow in BLD_JOINT. `art` = the picture branch's GLSL. */
+function bldAlbedo(code, art) {
+  return `
+{
+  lcBC = ${code};
+  if ( lcBC >= 16 ) { lcBIn = 1.0; lcBC -= 16; }          // (+16: an outside-mesh face that looks into the house)
+  lcBC = clamp( lcBC, 0, 15 );
+  vec3 lbn = normalize( vLcN );
+  if ( lbn.y < -0.7 && lcBC != 3 ) lcBC = 8;      // (every face looking DOWN - a ceiling, a soffit, a balcony's underside - is painted plaster, whatever slab / roof it is)
+  vec3 lba = abs( lbn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
+  lcBT = normalize( cross( lba, lbn ) ); lcBB = cross( lbn, lcBT );
+  vec2 lbp = vec2( dot( vLcW, lcBT ), dot( vLcW, lcBB ) ) / BL_TILE[ lcBC ];
+  lcBld = texture( uLcBld, vec3( lbp, BL_LAYER[ lcBC ] ) );
+  ${art ? "if ( lcBC == 3 ) { diffuseColor *= " + art + "; } else" : ""} {
+    diffuseColor.rgb *= clamp( 1.0 + ( lcBld.r * 1.9922 - 1.0 ) * BL_K[ lcBC ].x, 0.3, 1.9 );
+  }
+}`;
+}
+// the joints (after color_fragment: the vertex colour is in diffuseColor by then) - mortar / grout / board gaps toward a neutral grey of the colour's own
+// luminance x the code's joint tone (red brick keeps grey mortar, white tiles grey grout)
+const BLD_JOINT = `
+#ifdef LC_BOUNCE
+// a face looking DOWN drawn with the outside (a top storey's ceiling is the roof slab's underside, a soffit, a balcony's underside) wore the roof's colour:
+// it is painted - toward a light warm neutral (the insides' own ceilings are lifted to white already: HG_CEIL)
+if ( vLcBat < 0.5 && lcBC == 8 && vLcN.y < -0.7 ) diffuseColor.rgb = mix( diffuseColor.rgb, vec3( 0.62, 0.6, 0.56 ), 0.65 );
+#endif
+if ( lcBC != 3 ) {
+  vec4 lbk = BL_K[ lcBC ];
+  vec3 ljc = vec3( dot( diffuseColor.rgb, vec3( 0.2126, 0.7152, 0.0722 ) ) * lbk.w );
+  diffuseColor.rgb = mix( diffuseColor.rgb, ljc, clamp( lcBld.g * lbk.z, 0.0, 1.0 ) );
+}`;
+// the relief (replaces normal_fragment_maps): the layer's normal x / y along the face's own T / B, in world space, then to view space (three's `normal`)
+const BLD_NORMAL = `
+{
+  vec2 lbx = ( lcBld.ba * 2.0 - 1.0 ) * BL_K[ lcBC ].y;
+  normal = normalize( ( viewMatrix * vec4( normalize( normalize( vLcN ) + lcBT * lbx.x + lcBB * lbx.y ), 0.0 ) ).xyz );
+}`;
 // W10 R2A: the water normal map + the foam pattern (desktop medium and up). Linear data (NoColorSpace), repeating, mipmapped; cached for the page session
 // in _texCache (SHARED: the per-match teardown never frees them). A failed load leaves the slot null: the water then has flat normals and no foam pattern.
 const WATER_FILES = { normal: "assets/tex/water_normal.jpg", foam: "assets/tex/water_foam.png" };
@@ -433,6 +699,9 @@ async function loadWaterTextures(W) {
 const LC_VERT_HEAD = `
 varying vec3 vLcW;
 varying vec3 vLcN;
+#if defined( LC_GRIME2 ) || defined( LC_BOUNCE )
+varying float vLcBat;                // r5/world: 1 on a BatchedMesh (the houses' insides, furniture, door leaves) - three defines USE_BATCHING for the vertex stage only
+#endif
 #ifdef LC_WIND
 uniform float uLcT; uniform vec4 uLcWind;
 #endif`;
@@ -479,10 +748,19 @@ const LC_VERT_WORLD = `
     lw = instanceMatrix * lw; ln = mat3( instanceMatrix ) * ln;
   #endif
   lw = modelMatrix * lw; vLcW = lw.xyz; vLcN = normalize( mat3( modelMatrix ) * ln );
+#if defined( LC_GRIME2 ) || defined( LC_BOUNCE )
+  vLcBat = 0.0;
+#ifdef USE_BATCHING
+  vLcBat = 1.0;
+#endif
+#endif
 }`;
 const LC_FRAG_HEAD = `
 varying vec3 vLcW;
 varying vec3 vLcN;
+#if defined( LC_GRIME2 ) || defined( LC_BOUNCE )
+varying float vLcBat;
+#endif
 #ifdef LC_CLOUD
 uniform sampler2D uLcCloud; uniform vec4 uLcCloudK; uniform vec2 uLcCloudOff;
 #endif
@@ -493,7 +771,10 @@ float lcGround( vec2 xz ) { return texture2D( uLcHgt, xz * uLcHgtK.x + uLcHgtK.y
 #ifdef LC_AO
 uniform sampler2D uLcAO; uniform vec4 uLcAOK;
 #endif
-#ifdef LC_GRIME
+#ifdef LC_BOUNCE
+uniform vec3 uLcBounce;
+#endif
+#if defined( LC_GRIME ) || defined( LC_GRIME2 )
 uniform sampler2D uLcGrime; uniform vec4 uLcGrimeK;
 #endif
 #ifdef LC_WEAR
@@ -545,6 +826,27 @@ const LC_FRAG_ALBEDO = `
   vec3 lg1 = texture2D( uLcGrime, lgp ).rgb, lg2 = texture2D( uLcGrime, mat2( 0.8, 0.6, -0.6, 0.8 ) * lgp * 0.53 + 0.29 ).rgb;
   float lgl = dot( ( lg1 + lg2 ) * 0.5 / ${glslV3(GRIME_FILE.avg)}, ${PH_LUM} );
   diffuseColor.rgb *= clamp( 1.0 + ( lgl - 1.0 ) * uLcGrimeK.x, 0.55, 1.35 );
+}
+#endif
+#if defined( LC_GRIME2 )
+#ifndef LC_BLD
+float lcBIn = 0.0;
+#endif
+if ( vLcBat < 0.5 && lcBIn < 0.5 && vLcN.y > -0.7 ) {   // (never on a BatchedMesh or an inside-facing face; nor on a face looking down: a soffit, a balcony's underside, a top storey's ceiling drawn with the outside)
+  // r5/world (desktop medium+): the weathering on OUTSIDE faces only - a BatchedMesh (the houses' insides, their furniture, the door leaves) never takes it.
+  // LIGHT (gain uLcGrimeK.z), PATCHY (a turned sample at ~5x the tile decides where a face is weathered: 35-100 % of the gain) and STREAKED (the photo
+  // stretched ~3.5x down a wall: rain runs, not one blotch stamped everywhere), a little more in the 1.6 m over the ground (splash)
+  vec3 lan = abs( vLcN );
+  bool lfl = lan.y > 0.7;
+  vec2 lgp = ( lfl ? vLcW.xz : ( lan.x > lan.z ? vLcW.zy : vLcW.xy ) ) * uLcGrimeK.y;
+  float lgm = dot( texture2D( uLcGrime, mat2( 0.8, 0.6, -0.6, 0.8 ) * lgp * 0.19 + 0.41 ).rgb / ${glslV3(GRIME_FILE.avg)}, ${PH_LUM} );
+  float lgs = dot( texture2D( uLcGrime, ( lfl ? lgp : vec2( lgp.x, lgp.y * 0.28 ) ) + 0.13 ).rgb / ${glslV3(GRIME_FILE.avg)}, ${PH_LUM} );
+  float lgf = 0.0;
+#ifdef LC_HGT
+  if ( !lfl ) lgf = 1.0 - smoothstep( 0.0, 1.6, vLcW.y - lcGround( vLcW.xz ) );
+#endif
+  float lgk = uLcGrimeK.z * ( 0.35 + 0.65 * smoothstep( 0.8, 1.2, lgm ) + 0.4 * lgf );
+  diffuseColor.rgb *= clamp( 1.0 + ( lgs - 1.0 ) * lgk, 0.72, 1.12 );
 }
 #endif
 #ifdef LC_WATER
@@ -636,6 +938,18 @@ normal = normalize( ( viewMatrix * vec4( lcWN, 0.0 ) ).xyz ) * faceDirection;
 // light terms (after lights_fragment_end): a cloud's shadow takes a share of the SUN only (the sky fill stays: a shadowed field reads as overcast, not night),
 // contact AO darkens the sky fill most and the sun a little
 const LC_FRAG_LIGHT = `
+#if defined( LC_BOUNCE ) && defined( LC_BLD )
+if ( vLcBat < 0.5 && lcBIn < 0.5 ) {
+  // r5/world (desktop medium+): the light the sunlit ground throws back onto a building's walls - a vertical outside face takes uLcBounce (sun x ground albedo x
+  // the wall's half view of the ground, set per map in buildMap), a little less high up (nearby roofs and the horizon see less lit ground). The W10 fill is
+  // x0.72 for contrast and the audit's shaded blank walls read as dark slabs: this lifts a wall in shade, never the insides (a BatchedMesh) or a roof
+  float lbv = 1.0 - abs( normalize( vLcN ).y ), lbh = 1.0;
+#ifdef LC_HGT
+  lbh = 1.0 - 0.4 * smoothstep( 0.0, 14.0, vLcW.y - lcGround( vLcW.xz ) );
+#endif
+  reflectedLight.indirectDiffuse += uLcBounce * BRDF_Lambert( material.diffuseColor ) * ( lbv * lbh );
+}
+#endif
 #ifdef LC_CLOUD
 {
   vec2 lcp = ( vLcW.xz + uLcCloudK.xy * ( 380.0 - vLcW.y ) ) * 0.00105 + uLcCloudOff;
@@ -717,7 +1031,7 @@ if ( lcWB > 0.0 ) {
 }
 #endif`;
 const LC_UNIFORMS = { LC_WIND: ["uLcT", "uLcWind"], LC_CLOUD: ["uLcCloud", "uLcCloudK", "uLcCloudOff"], LC_HGT: ["uLcHgt", "uLcHgtK"], LC_AO: ["uLcAO", "uLcAOK"],
-  LC_GRIME: ["uLcGrime", "uLcGrimeK"], LC_WEAR: ["uLcWear"], LC_WATER: ["uLcWater", "uLcShallow", "uLcDeep"],
+  LC_GRIME: ["uLcGrime", "uLcGrimeK"], LC_GRIME2: ["uLcGrime", "uLcGrimeK"], LC_BOUNCE: ["uLcBounce"], LC_WEAR: ["uLcWear"], LC_WATER: ["uLcWater", "uLcShallow", "uLcDeep"],
   LC_WATER2: ["uLcWN", "uLcFoam", "uLcWaterK", "uLcSun", "uLcSkyH", "uLcSkyZ"], LC_WATER_HI: ["uLcCloud", "uLcSkyCl"], LC_WET: ["uLcWater", "uLcFoam", "uLcWetK"], LC_WET_HI: ["uLcSkyH", "uLcSkyZ"] };
 /** Patch a MeshStandardMaterial (or a MeshDepthMaterial for the wind) with the world-shader layer. `defs` = { LC_CLOUD: "", LC_WEAR: "", LC_WIND_H: "6.5", ... }
  *  (LC_WEAR and LC_WATER need LC_HGT, which is added). Chains any onBeforeCompile the material already had (the terrain photo, the struct mix); the program
@@ -758,6 +1072,8 @@ function lcPatch(mat, defs) {
 function gfxTierOf(W) { const t = W.gfxTier || (W.settings && W.settings.graphics) || (W._gfx && W._gfx.tier) || "medium"; return t === "low" || t === "medium" || t === "high" || t === "ultra" ? t : "medium"; }
 /** C-GFX / D10: the citykit facade-detail strength for a tier (0 = off on low: setDetail(0) needs no recompile) and the wall photograph's gain. */
 const KIT_DETAIL = 0.62, GRIME_GAIN = 0.7;
+const GRIME_W10 = 0.35;
+const BOUNCE_K = 0.8;                                 // r5/world: the share of the physical ground bounce the walls take (LC_BOUNCE; the hemisphere already carries some)                               // r5/world: the outside weathering's gain on desktop medium+ (LC_GRIME2; the stain was GRIME_GAIN on every face)
 function kitDetailFor(tier) { return tier === "low" ? 0 : KIT_DETAIL; }
 /** D10: boot emits W.events 'gfxTier'(tier) whenever the tier changes (and once at start). One listener per W (the emitter has no off()), acting on
  *  whatever map is current: the city kit's facade detail and the wall photograph follow the tier without a recompile (a map BUILT on low never loaded the
@@ -769,7 +1085,7 @@ function hookGfxTier(W) {
     const t = tier || W.gfxTier;
     const kit = W._cityKit;
     if (kit && typeof kit.setDetail === "function") { try { kit.setDetail(kitDetailFor(t)); } catch (e) { /* a disposed kit */ } }
-    if (LCU.uLcGrime.value) LCU.uLcGrimeK.value.x = t === "low" ? 0 : GRIME_GAIN;
+    if (LCU.uLcGrime.value) { LCU.uLcGrimeK.value.x = t === "low" ? 0 : GRIME_GAIN; LCU.uLcGrimeK.value.z = t === "low" ? 0 : GRIME_W10; }
   });
 }
 
@@ -975,6 +1291,18 @@ function mkHeightFn(mapId, seed) {
 //     floor / chest lists, frag and smoke grenade weights on, the medium-ammo / sniper rebalance; and in the match's seeded loot stream supply drops
 //     (crates by storm phase) and death piles (a dead man's whole bag on one spot). A version-6 client builds a different world from the same seed.
 export const MAP_GEN_VERSION = 10;                  // see map.genVersion (10 = Wave 10 round 3 (lane R3A): interiors II - shops' aisle rows by area + a checkout line, store / warehouse racks, stock and pallet stacks, cubicle partitions, sized conference tables, cover in every office / meeting room / lobby / corridor, pitched roofs on the homes outside a downtown core + porches - housegen VERSION 8; 9 = Wave 10 round 1 (lane R1A): homes 10 x 10 m and up, ~45 % two-storey, room programme, furniture x1.15, area quota, kitchens / baths, fewer sheds, loot by home room area - towngen VERSION 5, housegen VERSION 7; 8 = Wave 9 (round 1, lane R1A): door leaves on the furnished houses - new slab colliders, furniture and loot moved off the swings, housegen VERSION 6, the doors' start state; 7 = the parity release P1-P3, above; 6 = Wave 8: every enterable town / compound building on all three maps is a furnished housegen.js house - its walls, floors, roofs, furniture and colliders; 5 = Wave 7b: Isla Viva's resort towns, docks village and crater-rim village, Deepwood's lodge villages and mill-and-bridge compound; Savanna's world is identical to 4; 4 = Wave 7 completion: Savanna's polished city - taller downtown, parcel palettes, richer compounds, landmarks, merged street dressing; 3 = Wave 7: Savanna's towns; 2 = Wave 6 layout; an old client has no export and counts as 1)
+/** WORLD_CARS - THE switch for every car in the world (owner, 2026-12-01: "remove toy cars ... if not [better models], no cars should be in the game").
+ *  false (the shipped value): no car is drawn, collided or downloaded on any map, mode or graphics tier - neither the roadside wrecks (assets/props/car.glb:
+ *  parking lots, compound yards, Savanna's motor pool, the wild scatter, the rotation-cover wrecks) nor the Kenney Car Kit parked in the town streets
+ *  (assets/props/cars/*.glb + palette_car.png, towngen streetProps). The placement code and the asset files stay, so better car models can drop in later:
+ *  set this to true and every car comes back exactly where it was. Each car is still PLACED as data (its anchor is drawn from the same streams, and the loot /
+ *  portal / yard-dressing tests that keep clear of it still see it), so the rest of the world - every other prop, loot point and building - is unchanged;
+ *  the cars are dropped from the lists just before anything is drawn or collided ("cars off", above finalizeProps). A rotation-cover car (the wrecks the cover
+ *  pass put in the open between POIs, gameplay cover) is replaced by a ruined wall of the cover pass's own kind at the same spot (CAR_COVER_WALL). Parked
+ *  street cars and the decorative wrecks are just removed. Harness: _harness/carscheck.py (0 cars, 0 car colliders, 0 car downloads; --plant cars-on FAILS). */
+export const WORLD_CARS = false;
+/** the ruined wall a rotation-cover car becomes with WORLD_CARS off: as long as the car (4.4 m), the cover pass's wall thickness, a car's roof height + a little */
+const CAR_COVER_WALL = Object.freeze({ w: 4.4, h: 1.4, d: 0.5 });
 const FALLBACK_GEN_VERSION = { ashgrid: 2, isla_viva: 4, deepwood: 4 };   // the generator version of the layout a page plays when towngen.js / citykit.js do not load (see prepareCity): Savanna's Wave-6 layout is 2; Isla Viva's and Deepwood's pre-7b worlds are 4 (their maps were identical in 2, 3 and 4, only the loot settled differently from 3)
 /** (W10 R1A) the factor maps.js bakes a house kit piece's GLB vertices by (buildHouseFurniture): the GLB is in the kit's NATIVE units, so a piece is drawn at its
  *  type's scale - citykit's indexed manifest keeps the raw suggested_scale as `.scale` - x the entry's scale (housegen FURN_K): the size of its collider.
@@ -1519,6 +1847,10 @@ export async function buildMap(W, mapId) {
   const artTexW = W10V ? artAtlasTex(W) : null;
   const GRADE = K.grade || { exposure: 1.15, ground: 1, water: 1 };   // LC-04 / OD-2 (see MAPS)
   const grimePromise = LCFX ? loadGrimeTexture(W).catch(() => null) : Promise.resolve(null);   // LC-17: the CC0 wall photograph (medium and up)
+  // r5/world: the building detail array (desktop medium and up: W10V; never requested on low / phones). Its program reads the surface CODE per vertex, so
+  // BLDV decides the codes the house geometry carries (set at build time, before the strips arrive); a failed load gives the neutral stand-in
+  const BLDV = W10V;
+  const bldPromise = BLDV ? loadBuildingTex(W).catch(() => null) : Promise.resolve(null);
   // the world-shader layer's per-match textures (the ground lattice, the contact-AO mask): no material slot holds them (they are uniforms), so the map
   // disposes them itself - the previous match's first (a rebuild without a teardown), the rest in disposeMapResources
   if (W._lcOwned) { for (const t of W._lcOwned) { try { t.dispose(); } catch (e) { /* gone */ } } }
@@ -1526,6 +1858,7 @@ export async function buildMap(W, mapId) {
   const lcOwn = (t) => { W._lcOwned.push(t); return t; };
   LCU.uLcHgt.value = null; LCU.uLcAO.value = null; LCU.uLcAOK.value.set(0, 0, 0, 0);
   W._lcU = LCU;                                       // (read-only handle for the gates: the world-shader layer's live uniforms)
+  W._bldDress = { houses: 0, tris: 0 };              // (r5/world: the blank-wall dressing's stats this match, see bldDress)
   const rng = W.SIM.mulberry32(seed ^ 0xabcdef);
   const baseH = mkHeightFn(mapId, seed);
   const field = new TerrainField(baseH, SIZE);          // C-PAD: the analytic ground + the pads and corridors the generators register (see the section above mkHeightFn's palette)
@@ -1635,6 +1968,10 @@ export async function buildMap(W, mapId) {
     kn.sun.position.set(sunK.pos[0], sunK.pos[1], sunK.pos[2]);
     let hemi = null; W.scene.traverse((o) => { if (o.isHemisphereLight) hemi = o; });
     if (hemi) { hemi.intensity = hemiK.intensity * (lw ? lw.hemi : 1); hemi.color.setHex(hemiK.sky); hemi.groundColor.setHex(hemiK.ground); }
+    // (r5/world, desktop medium+) the ground bounce on the buildings' walls: the sun's irradiance on the ground (colour x intensity x its elevation) x the ground's
+    // albedo (the hemisphere's ground colour stands in for it) x 0.5 (a wall sees half the ground) x BOUNCE_K
+    if (W10V) { const sy = Math.max(0.15, sunK.pos[1] / Math.hypot(sunK.pos[0], sunK.pos[1], sunK.pos[2])); LCU.uLcBounce.value.setHex(hemiK.ground).multiply(kn.sun.color).multiplyScalar(kn.sun.intensity * sy * 0.5 * BOUNCE_K); }
+    else LCU.uLcBounce.value.setRGB(0, 0, 0);
     if (kn.bloom) kn.bloom.strength = 0.14;   // crisp match — minimal bloom haze
   }
 
@@ -2627,6 +2964,7 @@ export async function buildMap(W, mapId) {
   // the draw loop hands each kind's InstancedMeshes and colliders props[kind] followed by coverProps[kind] (same matrices, same collider order and idx,
   // same one draw call per kind part); only M.propInstances no longer lists them (M.coverInstances does).
   const coverProps = { rocks: [], car: [] };
+  const carCoverWalls = [];          // WORLD_CARS off: the ruined walls standing where a rotation-cover car stood (one per cover car; M.cars.coverWalls)
   let yardInfo = null;               // ashgrid's container yard: what the ramp-corridor pass dropped (see the yard block)
 
   // ── prop grounding (Wave 5, lane 5A) ──────────────────────────────────────────────────────────────────────────────
@@ -2998,6 +3336,17 @@ export async function buildMap(W, mapId) {
       if (g < lo) lo = g;
     }
     return lo;
+  }
+  // ...and the highest (the same 5 x 3 samples): the car-cover walls (WORLD_CARS off) stand their full height above it
+  function highGround(cx, cz, w, d, rot) {
+    const c = Math.cos(rot), s = Math.sin(rot);
+    let hi = -Infinity;
+    for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) {
+      const u = (i / 4 - 0.5) * w, v = (j / 2 - 0.5) * d;
+      const g = heightAt0(cx + u * c + v * s, cz - u * s + v * c);
+      if (g > hi) hi = g;
+    }
+    return hi;
   }
   // a house: textured walls + a distinct COLOURED roof (reads as a town from the air)
   // Every wall goes through addBoxR in LOCAL space so `rot` moves the slab as well
@@ -4529,7 +4878,7 @@ export async function buildMap(W, mapId) {
           if (skip & (1 << fi)) return;
           const base = P.length / 3;
           for (const v of q) {
-            P.push(v[0], v[1], v[2]); N.push(n8(n[0]), n8(n[1]), n8(n[2])); CO.push(c8(col[0] * ks), c8(col[1] * ks), c8(col[2] * ks)); TK.push(tk);
+            P.push(v[0], v[1], v[2]); N.push(n8(n[0]), n8(n[1]), n8(n[2])); CO.push(c8(col[0] * ks), c8(col[1] * ks), c8(col[2] * ks)); TK.push(BLDV ? (tk ? 11 : 15) : tk);
             if (n[1]) UV.push(v[0] / 1.6, v[2] / 1.6); else if (n[0]) UV.push(v[2] / 1.6, v[1] / 1.6); else UV.push(v[0] / 1.6, v[1] / 1.6);
           }
           ID.push(base, base + 1, base + 2, base, base + 2, base + 3);
@@ -4629,21 +4978,49 @@ export async function buildMap(W, mapId) {
       if (!a.idx.length) continue;
       const nsK = key.endsWith("#ns"), key0 = nsK ? key.slice(0, -3) : key;
       const bar = key0.indexOf("|"), mat = bar < 0 ? key0 : key0.slice(0, bar), kind = mat === "art" ? "art" : HG_MAT_KIND[mat] || "s";
-      if (bar >= 0) { toChunk(a, mat === "lamp" ? 1 : key0.endsWith("|ceil") ? HG_INDOOR * HG_CEIL : HG_INDOOR, HG_TKI[kind] || 0, true); continue; }     // (W10 R3A: a ceiling reads white)
+      // (r5/world, desktop medium+: BLDV) the face's surface code rides in the tki the struct-mix program reads - finer than the three canvas kinds
+      const pe = H.palette.find((q) => q.mat === mat) || null;
+      if (bar >= 0) { toChunk(a, mat === "lamp" ? 1 : key0.endsWith("|ceil") ? HG_INDOOR * HG_CEIL : HG_INDOOR, BLDV ? bldCode(mat, true, pe) : HG_TKI[kind] || 0, true); continue; }     // (W10 R3A: a ceiling reads white)
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(a.pos, 3));
       geo.setAttribute("normal", new THREE.Float32BufferAttribute(a.nor, 3));
       geo.setAttribute("uv", new THREE.Float32BufferAttribute(a.uv, 2));
       geo.setAttribute("color", new THREE.Float32BufferAttribute(a.col, 3));
+      if (BLDV) {
+        // (r5/world) the surface code; + 16 on a face that looks INTO the house although meshData drew it with the outside (its point behind lies in a roof slab
+        // or past the walls: a top storey's ceiling, a stairwell's head wall) - no weathering, no ground bounce there (w10_bldlook stain-indoors)
+        const code = bldCode(mat, false, pe), tk = new Float32Array(a.pos.length / 3).fill(code), hin = bldInside(H), P = a.pos, Nn = a.nor, I = a.idx;
+        for (let t = 0; t + 2 < I.length; t += 3) {                                    // (per triangle: box quads and roof / gable fans share the arrays)
+          const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2];
+          const cx = (P[i0 * 3] + P[i1 * 3] + P[i2 * 3]) / 3, cy = (P[i0 * 3 + 1] + P[i1 * 3 + 1] + P[i2 * 3 + 1]) / 3, cz = (P[i0 * 3 + 2] + P[i1 * 3 + 2] + P[i2 * 3 + 2]) / 3;
+          if (hin(cx + Nn[i0 * 3] * 0.1, cy + Nn[i0 * 3 + 1] * 0.1, cz + Nn[i0 * 3 + 2] * 0.1)) tk[i0] = tk[i1] = tk[i2] = code + 16;
+        }
+        geo.setAttribute("tki", new THREE.BufferAttribute(tk, 1));
+      }
       geo.setIndex(a.idx);
       pushGeo((nsK ? "vcn|" : "vc|") + kind, geo);
+    }
+    if (BLDV) {                                      // (r5/world, desktop medium+) the blank walls' dressing - drawn only, with the outside faces (the district mesh)
+      const O = bldDress(H, hgCol);
+      const DS = W._bldDress || (W._bldDress = { houses: 0, tris: 0 });       // (read-only stats for the gates: the dressing's houses / triangles)
+      if (O) { DS.houses++; DS.tris += O.idx.length / 3; }
+      if (O) {
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute("position", new THREE.Float32BufferAttribute(O.pos, 3));
+        geo.setAttribute("normal", new THREE.Float32BufferAttribute(O.nor, 3));
+        geo.setAttribute("uv", new THREE.Float32BufferAttribute(O.uv, 2));
+        geo.setAttribute("color", new THREE.Float32BufferAttribute(O.col, 3));
+        geo.setAttribute("tki", new THREE.Float32BufferAttribute(O.tki, 1));
+        geo.setIndex(O.idx);
+        pushGeo("vc|s", geo);
+      }
     }
     for (const [, a] of md.groups.glass) {
       const base = hgGlass.pos.length / 3;
       for (let i = 0; i < a.pos.length; i++) { hgGlass.pos.push(a.pos[i]); hgGlass.nor.push(a.nor[i]); hgGlass.col.push(a.col[i]); }
       for (let i = 0; i < a.idx.length; i++) hgGlass.idx.push(a.idx[i] + base);
     }
-    for (const [key, a] of md.groups.furniture) { const mat = key.split("|")[0]; toChunk(a, HG_INDOOR, mat === "wood" ? 1 : 2); }
+    for (const [key, a] of md.groups.furniture) { const mat = key.split("|")[0]; toChunk(a, HG_INDOOR, BLDV ? bldCode(mat, true, null) : mat === "wood" ? 1 : 2); }
     for (const f of H.furniture) if (f.src === "kit") C.kit.push({ type: f.kit.type, x: f.kit.x, y: f.kit.y, z: f.kit.z, rot: f.kit.rot, scale: f.kit.scale == null ? 1 : f.kit.scale, min: f.min, max: f.max });
     // colliders: structure boxes, ramps (stairs + roof planks), furniture - housegen's order
     const c0 = colliders.length, nBox = H.boxes.reduce((n, q) => n + (q.c ? 1 : 0), 0), roofRamps = [];
@@ -4719,7 +5096,7 @@ export async function buildMap(W, mapId) {
           }
           const idx = gi ? Array.from(gi.array) : Array.from({ length: gp.count }, (_, i) => i);
           const m = Array.isArray(pt.material) ? pt.material[0] : pt.material, c = m && m.color ? [m.color.r, m.color.g, m.color.b] : [0.6, 0.6, 0.6];
-          out.push({ pos, nor, idx, col: c });
+          out.push({ pos, nor, idx, col: c, code: bldKitCode(m && m.name) });
         }
         tpl.set(t, out.length ? out : null);
         tplScale.set(t, kitTypeDrawScale(kit.manifest, t));
@@ -4796,7 +5173,7 @@ export async function buildMap(W, mapId) {
               // a planar uv on the face's dominant axis (the stucco grain at 2 m a tile: the pieces read as painted / upholstered, not as flat plastic)
               const ax = Math.abs(wx), ay = Math.abs(ny), az = Math.abs(wz);
               if (ay >= ax && ay >= az) { UV[v * 2] = px / 2; UV[v * 2 + 1] = pz / 2; } else if (ax >= az) { UV[v * 2] = pz / 2; UV[v * 2 + 1] = py / 2; } else { UV[v * 2] = px / 2; UV[v * 2 + 1] = py / 2; }
-              TK[v] = 2; v++;
+              TK[v] = BLDV ? t.code : 2; v++;
             }
             for (let i = 0; i < t.idx.length; i++) ID[ii++] = t.idx[i] + base;
           }
@@ -4808,7 +5185,7 @@ export async function buildMap(W, mapId) {
             for (const w of [a, b2, c2, d]) {
               P[v * 3] = w[0]; P[v * 3 + 1] = w[1]; P[v * 3 + 2] = w[2]; N[v * 3] = n[0] * 127; N[v * 3 + 1] = n[1] * 127; N[v * 3 + 2] = n[2] * 127;
               CO[v * 3] = c8(cc[0] * HG_INDOOR); CO[v * 3 + 1] = c8(cc[1] * HG_INDOOR); CO[v * 3 + 2] = c8(cc[2] * HG_INDOOR);
-              UV[v * 2] = n[1] ? w[0] / 2 : n[0] ? w[2] / 2 : w[0] / 2; UV[v * 2 + 1] = n[1] ? w[2] / 2 : w[1] / 2; TK[v] = 1; v++;
+              UV[v * 2] = n[1] ? w[0] / 2 : n[0] ? w[2] / 2 : w[0] / 2; UV[v * 2 + 1] = n[1] ? w[2] / 2 : w[1] / 2; TK[v] = BLDV ? 11 : 1; v++;
             }
             ID[ii++] = base; ID[ii++] = base + 1; ID[ii++] = base + 2; ID[ii++] = base; ID[ii++] = base + 2; ID[ii++] = base + 3;
           };
@@ -5385,7 +5762,7 @@ export async function buildMap(W, mapId) {
     const { CK, lay } = city;
     if (!city.kit.length) return;
     const tier = W.settings && W.settings.graphics;
-    const kit = CK.createCityKit({ THREE, kernel: W.kernel, assetBase: W.assetBase || "", detail: kitDetailFor(TIER) });   // (C-GFX / D10: the facade detail is 0 on low)
+    const kit = CK.createCityKit({ THREE, kernel: W.kernel, assetBase: W.assetBase || "", detail: kitDetailFor(TIER), farLook: W10V });   // (C-GFX / D10: the facade detail is 0 on low; r5/world: the far skyline's windows / shades on desktop medium+)
     W._cityKit = kit;
     const districts = {};
     for (const it of city.kit) if (!districts[it.district]) districts[it.district] = { theme: "city" };
@@ -6203,7 +6580,20 @@ export async function buildMap(W, mapId) {
     const cov = city.TG.rotationCover(seed, mapId, { half: HALF, waterY, h: (x, z) => heightAt0(x, z), free, cover: have, roads: cityRoadLog });
     for (const c of cov.pieces) {
       if (c.kind === "rocks") coverProps.rocks.push({ x: c.x, y: heightAt0(c.x, c.z), z: c.z, s: c.s, ry: c.ry, rej: 1, reliefMax: 1.2 });
-      else if (c.kind === "car") coverProps.car.push({ x: c.x, y: heightAt0(c.x, c.z), z: c.z, s: 2.2, ry: c.ry, rej: 1 });
+      else if (c.kind === "car") {
+        // (the anchor is listed whether or not cars are drawn: the loot / portal / dressing tests that ran on it keep the world's other draws where they were;
+        //  with WORLD_CARS off it is dropped before anything is drawn or collided - see "cars off" above finalizeProps - and a ruined wall takes its place)
+        coverProps.car.push({ x: c.x, y: heightAt0(c.x, c.z), z: c.z, s: 2.2, ry: c.ry, rej: 1 });
+        if (!WORLD_CARS) {
+          const w = CAR_COVER_WALL.w, q = Math.abs(Math.sin(c.ry)) > Math.abs(Math.cos(c.ry)) ? 0 : 1, ry = q ? Math.PI / 2 : 0;   // (q 0 = long along X: parallel to the road like the car was)
+          const lo = lowGround(c.x, c.z, w, CAR_COVER_WALL.d, ry), hi = highGround(c.x, c.z, w, CAR_COVER_WALL.d, ry);
+          const h = CAR_COVER_WALL.h + Math.max(0, hi - lo);   // stands h above the HIGHEST ground under it (a car spot may lean up to 0.9 m)
+          const tones = (city.TG.COVER_TONES && city.TG.COVER_TONES[mapId]) || ["#9c8268"];
+          const tone = tones[carCoverWalls.length % tones.length];
+          addBox(c.x, lo + h / 2 - 0.15, c.z, w, h + 0.3, CAR_COVER_WALL.d, tone, { rotY: ry });
+          carCoverWalls.push({ x: c.x, z: c.z, w, h, d: CAR_COVER_WALL.d, quarter: q, ry: c.ry, tone });
+        }
+      }
       else if (c.kind === "wall") {
         const ry = c.quarter ? Math.PI / 2 : 0;
         addBox(c.x, lowGround(c.x, c.z, c.w, c.d, ry) + c.h / 2 - 0.15, c.z, c.w, c.h + 0.3, c.d, c.tone, { rotY: ry });
@@ -6576,8 +6966,27 @@ export async function buildMap(W, mapId) {
   const KIND_PBR = { s: [0.86, 0.03], plank: [0.9, 0.0], shingle: [0.8, 0.02], metal: [0.45, 0.5], block: [0.84, 0.02], stucco: [0.93, 0.0] };
   const STRUCT_LC = { LC_CLOUD: "", LC_WEAR: "" };
   const grimeTex = await grimePromise;
-  if (grimeTex) { LCU.uLcGrime.value = grimeTex; LCU.uLcGrimeK.value.set(GRIME_GAIN, 1 / 6.0, 0, 0); STRUCT_LC.LC_GRIME = ""; }
+  // (r5/world) desktop medium+: the stain is the light outside-only weathering (LC_GRIME2, gain .z); low has no LCFX, phones keep LC_GRIME at .x unchanged
+  if (grimeTex) { LCU.uLcGrime.value = grimeTex; LCU.uLcGrimeK.value.set(GRIME_GAIN, 1 / 6.0, BLDV ? GRIME_W10 : 0, 0); if (BLDV) STRUCT_LC.LC_GRIME2 = ""; else STRUCT_LC.LC_GRIME = ""; }
+  if (BLDV) STRUCT_LC.LC_BOUNCE = "";
   else LCU.uLcGrimeK.value.set(0, 1 / 6.0, 0, 0);
+  const bldTex = BLDV ? await bldPromise : null;     // (r5/world: the building detail array - or its neutral stand-in - on desktop medium+; null on low / phones)
+  W._bldTex = bldTex; LCU.uLcBld.value = bldTex;      // (W._bldTex: a read-only handle for the gates)
+  /** (r5/world) the building program: the face's code -> its detail layer, joints and relief (BLD_*), its roughness. `code` = the GLSL int expression.
+   *  Patches a struct material's onBeforeCompile (the vertex side: `tki` -> vTki when the code is per vertex; `art`: the pictures' atlas branch) */
+  function bldPatch(sh, code, perVertex, art) {
+    sh.uniforms.uLcBld = LCU.uLcBld;
+    let vh = "", fh = "";
+    if (perVertex) { vh += "\nattribute float tki;\nvarying float vTki;"; fh += "\nvarying float vTki;"; }
+    if (art) { vh += "\nvarying vec2 vArtUv;"; fh += "\nuniform sampler2D artMap;\nvarying vec2 vArtUv;"; sh.uniforms.artMap = { value: art }; }
+    sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>" + vh)
+      .replace("#include <begin_vertex>", "#include <begin_vertex>" + (perVertex ? "\nvTki = tki;" : "") + (art ? "\nvArtUv = uv;" : ""));
+    sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>" + fh + BLD_GLSL_HEAD)
+      .replace("#include <map_fragment>", bldAlbedo(code, art ? "texture2D( artMap, vArtUv )" : null))
+      .replace("#include <color_fragment>", "#include <color_fragment>" + BLD_JOINT)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = BL_R[ lcBC ];")
+      .replace("#include <normal_fragment_maps>", BLD_NORMAL);
+  }
   function structMaterial(tkind) {
     let mat = structMats[tkind];
     if (mat) return mat;
@@ -6586,6 +6995,11 @@ export async function buildMap(W, mapId) {
     let tx = null;
     try { tx = KIND_TEX[tkind] ? KIND_TEX[tkind](aniso) : _st; } catch (e) { tx = _st; }
     if (tx) { mat.map = tx.map; mat.normalMap = tx.normal; mat.normalScale = new THREE.Vector2(0.5, 0.5); }
+    if (bldTex && tx) {                              // (r5/world, desktop medium+) one program for every kind: the code is a uniform
+      const code = BLD_KIND_CODE[tkind] != null ? BLD_KIND_CODE[tkind] : 0;
+      mat.customProgramCacheKey = () => "lc-struct-bld-k1";
+      mat.onBeforeCompile = (sh) => { sh.uniforms.uLcBldCode = { value: code }; sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform int uLcBldCode;"); bldPatch(sh, "uLcBldCode", false, null); };
+    }
     if (LCFX) lcPatch(mat, STRUCT_LC);
     return (structMats[tkind] = mat);
   }
@@ -6606,7 +7020,10 @@ export async function buildMap(W, mapId) {
       const art = artTexW;
       const pick3 = (a, b, c, uv) => "( texture2D( " + a + ", " + uv + " ) * ( 1.0 - step( 0.5, vTki ) ) + texture2D( " + b + ", " + uv + " ) * ( step( 0.5, vTki ) - step( 1.5, vTki ) ) + texture2D( " + c + ", " + uv + " ) * step( 1.5, vTki ) )";
       mat.customProgramCacheKey = art ? () => "lc-struct-mix-v3-art" : () => "lc-struct-mix-v3";
-      mat.onBeforeCompile = (sh) => {
+      if (bldTex) {                                  // (r5/world, desktop medium+) the building program REPLACES the W10 one: the code per vertex (tki), the art branch
+        mat.customProgramCacheKey = () => "lc-struct-bld-v1" + (art ? "-art" : "");
+        mat.onBeforeCompile = (sh) => bldPatch(sh, "int( vTki + 0.5 )", true, art);
+      } else mat.onBeforeCompile = (sh) => {
         // LC-17: the per-kind roughness of the three kinds this material mixes (brick / stone, plank, plaster: KIND_PBR)
         sh.fragmentShader = sh.fragmentShader.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = vTki < 0.5 ? " + KIND_PBR.s[0].toFixed(3) + " : ( vTki < 1.5 ? " + KIND_PBR.plank[0].toFixed(3) + " : " + KIND_PBR.stucco[0].toFixed(3) + " );");
         sh.uniforms.map2 = { value: pk.map }; sh.uniforms.normalMap2 = { value: pk.normal }; sh.uniforms.map3 = { value: sc.map }; sh.uniforms.normalMap3 = { value: sc.normal };
@@ -6655,7 +7072,7 @@ export async function buildMap(W, mapId) {
     const DUAL = [["s", 0], ["plank", 1], ["stucco", 2]];
     if (tag && city && (mapId !== "ashgrid" || houses.length) && DUAL.filter(([k]) => kindGroups[k]).length >= 2) {      // (WAVE 8: Savanna's districts too, now that its houses wear brick, plaster and plank in one district)
       const both = [];
-      for (const [k, v] of DUAL) for (const geo of (kindGroups[k] || [])) { geo.setAttribute("tki", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); both.push(geo); }
+      for (const [k, v] of DUAL) for (const geo of (kindGroups[k] || [])) { if (!(BLDV && geo.attributes.tki)) geo.setAttribute("tki", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); both.push(geo); }   // (r5/world: a house face keeps its own surface code)
       const mergedB = BufferGeometryUtils.mergeGeometries(both, false);
       if (mergedB) {
         for (const [k] of DUAL) delete kindGroups[k];
@@ -6666,6 +7083,7 @@ export async function buildMap(W, mapId) {
       }
     }
     for (const tkind in kindGroups) {
+      if (BLDV) for (const geo of kindGroups[tkind]) if (geo.attributes.tki) geo.deleteAttribute("tki");     // (r5/world: one kind, one code - structMaterial's own; every merged geometry the same attributes)
       const merged = BufferGeometryUtils.mergeGeometries(kindGroups[tkind], false);
       const mesh = new THREE.Mesh(merged, structMaterial(tkind));
       mesh.castShadow = true; mesh.receiveShadow = true;
@@ -6677,7 +7095,7 @@ export async function buildMap(W, mapId) {
     // (K1 re-run) the district's NO-SHADOW twin: a ruin's wreckage (housegen ns boxes: rubble, remnants, scorch, burnt roof plates), the mix material and program,
     // receives shadow, never casts (installCityCull leaves it alone: userData.noCast) - the depth pass no longer re-draws ~375 triangles per ruin house
     const nsGeos = [];
-    for (const [k, v] of DUAL) for (const geo of (nsGroups[k] || [])) { geo.setAttribute("tki", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); nsGeos.push(geo); }
+    for (const [k, v] of DUAL) for (const geo of (nsGroups[k] || [])) { if (!(BLDV && geo.attributes.tki)) geo.setAttribute("tki", new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(v), 1)); nsGeos.push(geo); }
     if (nsGeos.length) {
       const mergedN = BufferGeometryUtils.mergeGeometries(nsGeos, false);
       if (mergedN) {
@@ -6819,6 +7237,22 @@ export async function buildMap(W, mapId) {
         for (const H of tall) { const a = H.aabb; const dx = Math.max(a.min[0] - it.x, 0, it.x - a.max[0]), dz = Math.max(a.min[2] - it.z, 0, it.z - a.max[2]); if (dx * dx + dz * dz < r * r) { hgTreesDropped++; return false; } }
         return true;
       });
+    }
+  }
+  // ── cars off (WORLD_CARS, see its export) ────────────────────────────────────────────────────────────────────────────────────────────────
+  // Every placement test that had to see a car (wild loot's onProp / openSpot, the ground portals' kit check, the yard dressing, the rotation-cover gaps) has run;
+  // nothing below draws from the shared stream. With the switch off the car anchors are dropped HERE, before grounding, drawing and colliders: the prop draw
+  // loop skips an empty kind (no car.glb request, no instanced mesh, no collider - the bots' nav grid is built from the colliders), and placeCityKit never sees
+  // a "cars/" entry (no car GLB, no car palette, no kit car collider). M.cars records what was removed (the gates read it).
+  const carsOff = { enabled: WORLD_CARS, wrecks: props.car.length, coverCars: coverProps.car.length, kitCars: city && city.kit ? city.kit.filter((e) => /^cars\//.test(e.type)).length : 0, coverWalls: carCoverWalls, removed: [] };
+  if (!WORLD_CARS) {
+    for (const it of props.car) carsOff.removed.push({ set: "wreck", x: it.x, z: it.z, ry: it.ry || 0 });
+    for (const it of coverProps.car) carsOff.removed.push({ set: "cover", x: it.x, z: it.z, ry: it.ry || 0 });
+    props.car.length = 0; coverProps.car.length = 0;
+    if (city && city.kit) {
+      const keep = [];
+      for (const e of city.kit) { if (/^cars\//.test(e.type)) { carsOff.removed.push({ set: "kit", type: e.type, x: e.x, y: e.y, z: e.z, rot: e.rot }); } else keep.push(e); }
+      city.kit.length = 0; for (const e of keep) city.kit.push(e);
     }
   }
   const propStats = finalizeProps();   // slope rejection + ground fit for every placed prop (see the grounding block above scatterTrees)
@@ -7900,6 +8334,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     // the placed prop lists ({x, y, z, s, ry, ...} per kind: the ANCHOR, the final base y, the seeded scale and yaw) and what the slope
     // limits dropped - read-only, for the placement / collision gates (_harness) and for debugging
     propInstances: props, propStats, coverInstances: coverProps,           // (R2 / world: the rotation cover, drawn and collided after its kind's props)
+    cars: carsOff,                                                          // WORLD_CARS: { enabled, wrecks, coverCars, kitCars (placed), coverWalls, removed [{set, x, z}] } (carscheck)
     lootPoints: lootAll, pois, portals,
     landmark: lookout,                                                          // LC-90: Deepwood's fire lookout { x, z, y, top } (null elsewhere)
     randomGroundPos, losBlocked,
