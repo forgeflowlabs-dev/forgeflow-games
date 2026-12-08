@@ -930,6 +930,14 @@ NEGATIVE += [
     ("p23_waterblink-plant-one-quad", "p23/waterblink.py", ["--plant", "one-quad", "--no-gpu"], 3600),         # the sea one 5.6 km quad again -> no water blink FAILS
     ("p23_waterblink-plant-ground-near", "p23/waterblink.py", ["--plant", "ground-near", "--no-gpu"], 3600),   # 0.1 m near plane in the glide -> no water blink FAILS
 ]
+# ---- r5 bots (round 1, approach A fix 1): every brain's burst counter is a finite number all match, and a bot that has fired the burst rifle
+# still shoots (botburst.py: isla_viva seed 3 + deepwood seed 5, 360 s each, fastForward). Its planted fault MUST FAIL (exit 1).
+GATES += [
+    ("botburst", "botburst.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("botburst-plant-burst-object", "botburst.py", ["--plant", "burst-object"], 3600),   # the burst count = the fire-mode object again -> burst-finite + burst-fires-again FAIL
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.
