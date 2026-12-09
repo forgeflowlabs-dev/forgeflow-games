@@ -15,7 +15,7 @@
 // hear, and the panning is what actually helps the player locate a second
 // attacker.
 
-import { CrowdVoice, playCall, playFoley } from "./synth.js";
+import { CrowdVoice, playCall, playFoley, playCrowdCall } from "./synth.js";
 import { clamp } from "./util.js";
 
 const MUSIC = ["menu", "ludus", "prematch", "combat", "combat2", "boss", "victory", "defeat"];
@@ -73,6 +73,9 @@ const DRY_CUES = new Set(["click", "confirm", "back", "coin", "equip"]);
  */
 const CUE_TRIM = { block: 0.55, parry: 0.55, shield_break: 0.5, death: 0.72 };
 const FOLEY_TRIM = { thud: 0.78, ring: 0.6 };
+/** (v72) The crowd's words (crowdCall), level per call before the call's own gain; set from the offline
+ *  measurement (tools/rig/v72_audio.js): every call's loudest render stays under the heavy hit. */
+export const CROWD_CALL_LEVEL = { ooh: 0.5, murmur: 0.45, boo: 0.5, cheer: 0.5, chant: 0.5 };
 
 
 export class Audio {
@@ -382,6 +385,32 @@ export class Audio {
   crowdExcitement(v) { if (this.unlocked) this.crowd.setExcitement(v); }
   crowdSurge(s, attack) { if (this.unlocked) this.crowd.surge(s, attack); }
   crowdHush(d, hold) { if (this.unlocked) this.crowd.hush(d, hold); }
+  /**
+   * (v72) What the stands SAY (synth.js playCrowdCall: ooh / murmur / boo / cheer / chant), on the crowd bus
+   * (the "The Crowd" volume) with the bowl's reverb, at CROWD_CALL_LEVEL x gain. Logged like every cue.
+   * Returns the call's length in seconds (0 before the first gesture).
+   */
+  crowdCall(kind, { gain = 1, dur, when = 0 } = {}) {
+    this._log(`crowd:${kind}`, { gain });
+    if (!this.unlocked) return 0;
+    const g = this.ctx.createGain();
+    g.gain.value = clamp(gain * (CROWD_CALL_LEVEL[kind] ?? 0.5), 0, 1.5);
+    g.connect(this.bus.crowd);
+    if (this.reverbSend) { const s = this.ctx.createGain(); s.gain.value = 0.45; g.connect(s); s.connect(this.reverbSend); }
+    const calls = this._calls || (this._calls = {});
+    (calls[kind] || (calls[kind] = [])).push(g);
+    if (calls[kind].length > 6) calls[kind].shift();
+    try { return playCrowdCall(this.ctx, g, kind, { dur, when }); } catch (e) { return 0; }
+  }
+
+  /** (v72) Cut every call of this kind still sounding (the boos stop the instant someone attacks): 0.12 s fade. */
+  crowdCallStop(kind) {
+    this._log(`crowd:${kind}:stop`, {});
+    if (!this.unlocked || !this._calls || !this._calls[kind]) return;
+    const t = this.ctx.currentTime;
+    for (const g of this._calls[kind]) { try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.12); } catch (e) { /* gone */ } }
+    this._calls[kind] = [];
+  }
 
   // -- music ---------------------------------------------------------------
 

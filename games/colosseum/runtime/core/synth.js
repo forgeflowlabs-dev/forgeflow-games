@@ -224,6 +224,132 @@ export function playFoley(ctx, dest, kind, { weight = 0.5, when = 0, bright = 1 
   return 0;
 }
 
+/**
+ * THE CROWD'S VOICE (v72, 2026-12-08): what thousands of people SAY, synthesised (no file, no licence).
+ * The bed below is the stands' breath; these are their words: a crowd of `n` detuned voices (sawtooth
+ * glottal sources at the pitch spread of a mixed crowd) through shared vowel formant filters, with a breath
+ * of band-passed noise. Each returns its length in seconds.
+ *   ooh     the gasp of a close call: a quick intake, then a rising-falling "oooh" (vowel u -> o)
+ *   murmur  a grumble: low chatter, the stands turning to each other (a stall begins)
+ *   boo     a long low "boooo" from a staggered crowd (a stall or a runner); `dur` sets its length
+ *   cheer   a bright rising "aaah!" (a riposte, a perfect parry, a guard broken)
+ *   chant   four stamps of thousands of feet with "HEI!" on the off-beats (a great stretch)
+ * Levels are measured offline (tools/rig/v72_audio.js): nothing louder than the heavy hit.
+ */
+function crowdVoices(ctx, dest, { t0, n = 14, f0 = [130, 300], glide = null, vibrato = 5.5, spread = 0.18 }) {
+  const sum = ctx.createGain(); sum.gain.value = 1 / Math.sqrt(n);
+  const oscs = [];
+  for (let i = 0; i < n; i++) {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = "sawtooth";
+    const f = f0[0] + Math.random() * (f0[1] - f0[0]);
+    const on = t0 + Math.random() * spread;
+    o.frequency.setValueAtTime(f, t0);
+    if (glide) for (const [dt, k] of glide) o.frequency.linearRampToValueAtTime(f * k, t0 + dt);
+    // each voice wavers on its own: a crowd, not an organ
+    const lfo = ctx.createOscillator(), la = ctx.createGain();
+    lfo.frequency.value = vibrato * (0.7 + Math.random() * 0.6); la.gain.value = f * 0.012;
+    lfo.connect(la); la.connect(o.frequency);
+    g.gain.setValueAtTime(0, t0); g.gain.setValueAtTime(0, on); g.gain.linearRampToValueAtTime(0.7 + Math.random() * 0.3, on + 0.06);
+    o.connect(g); g.connect(sum);
+    oscs.push(o, lfo);
+  }
+  sum.connect(dest);
+  return { oscs, start: (t1) => { for (const o of oscs) { o.start(t0); o.stop(t1); } } };
+}
+function formants(ctx, src, dest, list) {
+  // list: [[freq Hz, Q, gain, [ [dt, freq], ... ] ]]
+  const out = [];
+  for (const [f, q, g, moves, t0] of list) {
+    const bp = ctx.createBiquadFilter(), gg = ctx.createGain();
+    bp.type = "bandpass"; bp.frequency.value = f; bp.Q.value = q; gg.gain.value = g;
+    if (moves) for (const [dt, fr] of moves) bp.frequency.linearRampToValueAtTime(fr, t0 + dt);
+    src.connect(bp); bp.connect(gg); gg.connect(dest); out.push(bp);
+  }
+  return out;
+}
+export function playCrowdCall(ctx, dest, kind, { when = 0, dur = 1.6, n = 14 } = {}) {
+  const t0 = ctx.currentTime + when;
+  const env = ctx.createGain(); env.gain.value = 0; env.connect(dest);
+  const vox = ctx.createGain(); vox.gain.value = 1;
+  if (kind === "ooh") {
+    // the intake: a short rising breath
+    const nb = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    nb.buffer = noise(ctx); bp.type = "bandpass"; bp.Q.value = 1.1;
+    bp.frequency.setValueAtTime(900, t0); bp.frequency.exponentialRampToValueAtTime(2600, t0 + 0.22);
+    ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.35, t0 + 0.12); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.32);
+    nb.connect(bp); bp.connect(ng); ng.connect(dest); nb.start(t0, Math.random() * 0.5, 0.4);
+    const T = 1.25, v = t0 + 0.14;
+    const c = crowdVoices(ctx, vox, { t0: v, n, f0: [150, 330], glide: [[0.3, 1.12], [T, 0.82]], spread: 0.12 });
+    formants(ctx, vox, env, [[330, 5, 1.0, [[0.4, 420], [T, 380]], v], [760, 6, 0.5, [[0.4, 880], [T, 800]], v], [2400, 4, 0.06, null, v]]);
+    env.gain.setValueAtTime(0, v); env.gain.linearRampToValueAtTime(0.9, v + 0.22); env.gain.setTargetAtTime(0, v + 0.45, 0.28);
+    c.start(v + T + 0.2);
+    return T + 0.35;
+  }
+  if (kind === "boo") {
+    const T = Math.max(0.8, dur);
+    const c = crowdVoices(ctx, vox, { t0, n: n + 4, f0: [95, 190], glide: [[T * 0.3, 1.0], [T, 0.88]], vibrato: 4, spread: 0.45 });
+    formants(ctx, vox, env, [[300, 5, 1.0, null, t0], [640, 6, 0.42, null, t0], [2300, 4, 0.04, null, t0]]);
+    env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.85, t0 + 0.35);
+    env.gain.setValueAtTime(0.85, t0 + T - 0.4); env.gain.linearRampToValueAtTime(0, t0 + T);
+    c.start(t0 + T + 0.05);
+    return T;
+  }
+  if (kind === "murmur") {
+    // chatter: low voiced noise, gated in syllables
+    const T = Math.max(0.8, dur);
+    const nb = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), bp = ctx.createBiquadFilter(), am = ctx.createGain();
+    nb.buffer = noise(ctx); nb.loop = true; lp.type = "lowpass"; lp.frequency.value = 900; bp.type = "bandpass"; bp.frequency.value = 520; bp.Q.value = 0.8;
+    const syl = ctx.createOscillator(), sg = ctx.createGain();
+    syl.frequency.value = 4.6; sg.gain.value = 0.35; am.gain.value = 0.55;
+    syl.connect(sg); sg.connect(am.gain);
+    nb.connect(lp); lp.connect(bp); bp.connect(am); am.connect(env);
+    const c = crowdVoices(ctx, vox, { t0, n: 8, f0: [110, 220], glide: [[T, 0.95]], vibrato: 7, spread: 0.6 });
+    formants(ctx, vox, env, [[480, 4, 0.35, null, t0], [1100, 5, 0.12, null, t0]]);
+    env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.6, t0 + 0.5); env.gain.setValueAtTime(0.6, t0 + T - 0.5); env.gain.linearRampToValueAtTime(0, t0 + T);
+    nb.start(t0); nb.stop(t0 + T + 0.05); syl.start(t0); syl.stop(t0 + T + 0.05); c.start(t0 + T + 0.05);
+    return T;
+  }
+  if (kind === "cheer") {
+    const T = 1.4;
+    const c = crowdVoices(ctx, vox, { t0, n: n + 2, f0: [190, 420], glide: [[0.35, 1.18], [T, 1.05]], vibrato: 6.5, spread: 0.1 });
+    formants(ctx, vox, env, [[760, 5, 1.0, null, t0], [1250, 6, 0.55, null, t0], [2700, 4, 0.12, null, t0]]);
+    const nb = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), ng = ctx.createGain();
+    nb.buffer = noise(ctx); hp.type = "bandpass"; hp.frequency.value = 2200; hp.Q.value = 0.6;
+    ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.3, t0 + 0.15); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + T);
+    nb.connect(hp); hp.connect(ng); ng.connect(env); nb.start(t0, Math.random() * 0.2, T);
+    env.gain.setValueAtTime(0, t0); env.gain.linearRampToValueAtTime(0.85, t0 + 0.12); env.gain.setTargetAtTime(0, t0 + 0.5, 0.35);
+    c.start(t0 + T + 0.05);
+    return T;
+  }
+  if (kind === "chant") {
+    // STAMP, STAMP-HEI, STAMP, STAMP-HEI at 2 beats a second
+    const beat = 0.5, beats = 4;
+    env.gain.value = 1;
+    for (let b = 0; b < beats; b++) {
+      const tb = t0 + b * beat;
+      // thousands of feet: a low thump smeared over 40 ms
+      const o = ctx.createOscillator(), og = ctx.createGain();
+      o.type = "sine"; o.frequency.setValueAtTime(70, tb); o.frequency.exponentialRampToValueAtTime(38, tb + 0.18);
+      og.gain.setValueAtTime(0.0001, tb); og.gain.exponentialRampToValueAtTime(0.6, tb + 0.035); og.gain.exponentialRampToValueAtTime(0.0001, tb + 0.3);
+      o.connect(og); og.connect(env); o.start(tb); o.stop(tb + 0.35);
+      const nb = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      nb.buffer = noise(ctx); lp.type = "lowpass"; lp.frequency.value = 420;
+      ng.gain.setValueAtTime(0.0001, tb); ng.gain.exponentialRampToValueAtTime(0.5, tb + 0.04); ng.gain.exponentialRampToValueAtTime(0.0001, tb + 0.2);
+      nb.connect(lp); lp.connect(ng); ng.connect(env); nb.start(tb, Math.random() * 0.5, 0.25);
+      if (b % 2 === 1) {
+        const tv = tb + 0.25, vb = ctx.createGain(), ve = ctx.createGain();
+        const c = crowdVoices(ctx, vb, { t0: tv, n: 10, f0: [150, 300], glide: [[0.18, 0.9]], spread: 0.04 });
+        formants(ctx, vb, ve, [[560, 5, 1.0, null, tv], [1750, 6, 0.4, null, tv]]);
+        ve.gain.setValueAtTime(0, tv); ve.gain.linearRampToValueAtTime(0.8, tv + 0.03); ve.gain.setTargetAtTime(0, tv + 0.1, 0.06);
+        ve.connect(env); c.start(tv + 0.4);
+      }
+    }
+    return beats * beat + 0.3;
+  }
+  return 0;
+}
+
 export class CrowdVoice {
   constructor(ctx, dest) {
     this.ctx = ctx;

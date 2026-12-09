@@ -168,6 +168,13 @@ export const FEEL = {
   disarmRecoverRadius: 0.85,
 };
 
+/**
+ * (v72) What the sim reports as a NEAR MISS ('near_miss' event, _beginSwingRecover): a whiffed blow whose
+ * man came within `gap` m beyond the strike range, or stood inside it within `arc` rad outside the blow's arc.
+ * Read by the view only (CLOSE CALL, the crowd); no rule depends on it.
+ */
+export const NEAR_MISS = { gap: 0.35, arc: 0.35 };
+
 let _uid = 1;
 
 /**
@@ -647,7 +654,7 @@ export class Combat {
             if ((kt._noGuardT || 0) > 0) kt._noGuardT += f._delayT;
           }
         }
-        if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; }
+        if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; f._missGap = Infinity; f._missArc = Infinity; }
         break;
       case PHASE.ACTIVE:
         this._resolveSwing(f, dt);
@@ -964,7 +971,13 @@ export class Combat {
         // (ship pass, S2: the point is levelled at a man still out at the point — not inside 55% of the
         // reach, even for the trident, whose fork now strikes there at full weight but at its own speed)
         if (closing >= DUEL.impaleClosing && dd <= f._strike + DUEL.levelledSlack && dd >= w.reach * MEASURE.polearmCloseFraction) {
-          f._levelled = true; f._rankWU = 1; f._tempoT = 0; f._teleRatio = 1;
+          f._levelled = true; f._tempoT = 0;
+          // V71 RULES LANE (2026-12-08): A LOW RANK LEVELS HIS POINT SLOWLY. With DUEL.levelledTele the jab keeps
+          // his rank's telegraph (tiro x1.9, gregarius x1.75, at most +telegraphMax s: about 0.5 s instead of
+          // 0.26 s with the hasta), so a man who sees it can guard it; from veteranus up it is nearly unchanged.
+          // It was the 'normal' first card's wall: no 300-400 ms guard could meet a 0.26 s point (t4, g4).
+          if (DUEL.levelledTele && f._rankWU > 1) f._levelledSlow = true;
+          else { f._rankWU = 1; f._teleRatio = 1; f._levelledSlow = false; }
           f._lungeCap = Math.min(f._lungeCap, DUEL.levelledLunge);
         }
       }
@@ -975,7 +988,14 @@ export class Combat {
       // The added time is readable, committed time like the rank telegraph (counted in _teleRatio:
       // a blow into it does not interrupt him, and his step stretches with it).
       f._wuFloor = !f.isBeast && !cmd.fast && !f._levelled && mv.id !== "riposte" && (f._diffMinWU || 0) > 0 ? f._diffMinWU : 0;
-      if (f._wuFloor > 0) { const save = f._wuFloor; f._wuFloor = 0; const w1 = this._windup(f); f._wuFloor = save; const r = this._windup(f) / Math.max(1e-6, w1); f._teleRatio *= r; f._lungeCap *= r; }
+      // V71 RULES LANE (2026-12-08): ... AND THE LEVELLED POINT TOO. On the easy setting the spearman's levelled
+      // jab (an answer, 0.26 s with the hasta) winds up at least Match's DIFFICULTY.easyLevelledWindup s. It was
+      // the first card's main source of damage for every player who walks in to cut and then GUARDS what he
+      // sees (t4, easy, per bout: 57 of the honest player's 70 damage taken, 35 of the clicker's 54; v71_diag):
+      // a guard on sight could never meet it, so on the spear defence paid less than clicking. The floor is
+      // readable, committed time; the point is already levelled, so the jab's short lunge is not stretched.
+      if (f._levelled && (f._diffMinWULev || 0) > 0) f._wuFloor = f._diffMinWULev;
+      if (f._wuFloor > 0) { const save = f._wuFloor; f._wuFloor = 0; const w1 = this._windup(f); f._wuFloor = save; const r = this._windup(f) / Math.max(1e-6, w1); f._teleRatio *= r; if (!f._levelled) f._lungeCap *= r; }
       // the delayed blow (an AI-only command field; input.js never sets it)
       f._delayT = !f.isBeast && cmd.delay > 0 && mv.id !== "kick" && mv.id !== "riposte" ? Math.min(0.3, cmd.delay) : 0;
       f._delayShown = false;
@@ -1180,6 +1200,16 @@ export class Combat {
   }
 
   /** Windup, lengthened by arm wounds — a cut arm is a slower arm. */
+  /** V71: has this man (the player on 'easy': Match sets _coverWindow) gone without guarding or rolling for
+   *  longer than his cover window? Holding the guard key counts as covering the whole time it is held. */
+  _uncovered(f) {
+    if (!(f._coverWindow > 0) || f._guardCmd) return false;
+    const last = Math.max(f._guardPressAt ?? -99, f._lastDodgeT ?? -99, f._coverSince ?? -99);
+    const out = this.time - last > f._coverWindow;
+    if (!out) f._uncoveredShown = false;
+    return out;
+  }
+
   _windup(f) {
     // Skill shortens the wind; a cut arm lengthens it.
     const skill = f.mods ? f.mods.windup : 1;
@@ -1312,6 +1342,21 @@ export class Combat {
       f._outcome = { seq: f.swingSeq, kind: "whiff", move: mv.id, on: null, t: this.time };
       // (ship pass, S1) a kick that reached nobody: the only 'kick_whiff' there is now
       if (mv.id === "kick") this.emit("kick_whiff", { attacker: f.id, target: f._lungeTarget ? f._lungeTarget.id : null });
+      // (v72) A NEAR MISS: the blow touched nothing, but the man it was thrown at was within NEAR_MISS.gap m
+      // beyond its strike range, or inside it and within NEAR_MISS.arc rad outside its arc (he slipped aside).
+      // An event for the view (CLOSE CALL, the crowd); no rule reads it.
+      const lt = f._lungeTarget;
+      if (lt && lt.alive && !lt.isBeast && Number.isFinite(f._missGap ?? Infinity)) {
+        const arcMiss = f._missGap <= 0 && Number.isFinite(f._missArc ?? Infinity);
+        if ((f._missGap > 0 && f._missGap <= NEAR_MISS.gap) || (arcMiss && f._missArc <= NEAR_MISS.arc)) {
+          const rolled = (lt._lastDodgeT ?? -99) >= (f._windupStartT ?? this.time) - 0.05;
+          this.emit("near_miss", { attacker: f.id, target: lt.id, move: mv.id, how: arcMiss ? "arc" : "range",
+            gap: +(arcMiss ? 0 : f._missGap).toFixed(3), arc: arcMiss ? +f._missArc.toFixed(3) : null,
+            rolled, since: rolled ? +(this.time - lt._lastDodgeT).toFixed(3) : null,
+            // lead: s from his roll's start to the blade's arrival (the strike's first tick): small = a late roll
+            lead: rolled ? +((f._activeStartT ?? this.time) - lt._lastDodgeT).toFixed(3) : null });
+        }
+      }
     }
     f._commitT = mv.commit * scale + (f._swingTouched ? 0 : STAMINA.whiffCommit);
     f._chainGapT = mv.chainGap * scale + f._whiffT;
@@ -1494,6 +1539,20 @@ export class Combat {
 
     // Nearest first, so the man you actually aimed at takes the full blow and
     // the cleave carries into whoever else is standing in the arc.
+    // (v72) HOW NEAR THE BLOW CAME to the man it was thrown at (presentation only: _beginSwingRecover turns a
+    // whiff that came this near into a 'near_miss' event for the view; nothing in the sim reads these)
+    {
+      const lt = attacker._lungeTarget;
+      if (mvA && lt && lt.alive && !lt.isBeast && lt.team !== attacker.team) {
+        const ldx = lt.x - attacker.x, ldz = lt.z - attacker.z;
+        const gap = Math.hypot(ldx, ldz) - reach;
+        if (gap < (attacker._missGap ?? Infinity)) attacker._missGap = gap;
+        if (gap <= 0) {
+          const arcOver = Math.abs(angleDelta(attacker.facing, Math.atan2(ldx, ldz))) - halfAngle;
+          if (arcOver < (attacker._missArc ?? Infinity)) attacker._missArc = arcOver;
+        }
+      }
+    }
     const inArc = [];
     for (const target of this.fighters) {
       if (target === attacker || !target.alive) continue;
@@ -1559,7 +1618,11 @@ export class Combat {
       // stretches, and that stretch is the fighter's counter-window. Timed
       // evasion becomes a way to WIN the exchange, not just to not-lose it.
       if (attacker.isBeast) attacker._recoverPenalty = FEEL.beastDodgeRecoverPenalty;
-      this.emit("dodged", { attacker: attacker.id, target: target.id });
+      // (v72 fixer) `since`: seconds from the roll's start to this contact, as on the men's path - how late the
+      // roll through the lunge was (presentation only: the view's CLOSE CALL reads it; nothing in the sim does)
+      const st = target._lastDodgeT;
+      this.emit("dodged", { attacker: attacker.id, target: target.id, move: attacker._move ? attacker._move.id : null, rule: beastGrace && !(target.iframes > 0) ? "windup" : "iframes",
+        beast: !!attacker.isBeast, since: st !== undefined && st !== null && st > -90 ? +(this.time - st).toFixed(3) : null });
       return;
     }
 
@@ -1842,7 +1905,11 @@ export class Combat {
   _applyDuelHit(attacker, target, dist, damageScale = 1) {
     const w = attacker.weapon;
     const mv = attacker._move;
-    const insidePolearm = hafted(w) && dist < w.reach * MEASURE.polearmCloseFraction;
+    // V71 RULES LANE (2026-12-08): a LEVELLED point the man walked onto is not "inside the haft" even if he got
+    // there during its wind-up: he walked onto the point (full weight, and it impales a closing man). Before the
+    // easy setting's floor (easyLevelledWindup) the 0.26 s jab landed before anyone got inside; with it, a man
+    // who kept walking got under the point and took half of it while a man who guarded blocked it.
+    const insidePolearm = hafted(w) && dist < w.reach * MEASURE.polearmCloseFraction && !(attacker._levelled && ((DUEL.levelledOnto || 0) >= 2 || ((DUEL.levelledOnto || 0) >= 1 && (attacker._wuFloor > 0 || attacker._levelledSlow))));
     if (insidePolearm) damageScale *= MEASURE.polearmCloseDamage;
 
     // --- the quick-step ------------------------------------------------------
@@ -1850,7 +1917,12 @@ export class Combat {
     // THE GIANT'S SWEEP (spec 5.4 minotaur: "back-step the sweeps — side-steps
     // do not clear them"; target-mode fix-up): a 132 deg sweep takes a man who
     // stepped sideways or in; only a step BACK out of it evades it.
-    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && mv.id !== "jump" && target._lastStepKind !== "back";
+    // (v71) ... and on the easy setting (Match sets target._sweepSide) a SIDE roll on the read clears it too: a
+    // man who rolls aside from the giant's blow, as he would from any other, is not punished for not having
+    // read the card (the critic's honest player side-rolled half the time and won m1 ~5%). The back roll stays
+    // the better answer (it also takes him out of the follow-up's reach); on 'normal' only the back roll.
+    const sweep = attacker.armaturaId === "minotaur" && mv.id !== "kick" && mv.id !== "jump" && target._lastStepKind !== "back" &&
+      !(target._sweepSide && target._lastStepKind === "side");
     // ROUND 4 (D4a): only a step begun in the LAST DUEL.stepReadWindow s of the wind-up is a read
     // ... and the giant's JUMP is cleared only by a step to the SIDE (he lands where a man stepped back to)
     const jumpBack = mv.id === "jump" && target._lastStepKind !== "side";
@@ -1864,7 +1936,9 @@ export class Combat {
       // the roller could walk back in: the honest player lost m1 to the man who stood and poked (critic 2)
       if (mv.evadable || giantBlow) attacker._recoverPenalty = giantBlow ? (DUEL.giantOvercommit ?? DUEL.overcommit) : DUEL.overcommit;
       attacker._outcome = { seq: attacker.swingSeq, kind: "evaded", move: mv.id, on: target.id, t: this.time };
-      this.emit("dodged", { attacker: attacker.id, target: target.id, move: mv.id, rule: stepInWindup ? "windup" : "iframes" });
+      // (v72) `since`: seconds from the roll's start to this contact - how late the roll was (presentation only:
+      // the view's CLOSE CALL reads it; nothing in the sim does)
+      this.emit("dodged", { attacker: attacker.id, target: target.id, move: mv.id, rule: stepInWindup ? "windup" : "iframes", since: +(this.time - stepT).toFixed(3) });
       return;
     }
 
@@ -1918,7 +1992,9 @@ export class Combat {
         target._riposteGrantT = this.time;
         target._duelRiposte = true;
         attacker._outcome = { seq: attacker.swingSeq, kind: "parried", move: mv.id, on: target.id, t: this.time };
-        this.emit("parry", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id });
+        // (v72) `held`: how long the guard had been up when the blade met it, and `window`: the parry window it
+        // had to fall in (presentation only: the view's PERFECT PARRY reads them)
+        this.emit("parry", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, held: +target.blockHeldT.toFixed(3), window: +parryWin.toFixed(3) });
         return;
       }
       // --- the block ----------------------------------------------------------
@@ -2033,7 +2109,20 @@ export class Combat {
       // weighs _dmgOutTrade (Match: DIFFICULTY.easyEnemyTrade x the mercy steps). With x0.60 on every
       // blow, trading paid and clicking won the default difficulty up to the champions (critic).
       const traded = target.phase === PHASE.WINDUP || target.phase === PHASE.ACTIVE || (target.phase === PHASE.RECOVER && target._swingRec);
-      dmg *= attacker._dmgOutTrade !== undefined && traded ? attacker._dmgOutTrade : (attacker._dmgOut || 1);
+      // V71 RULES LANE (2026-12-08): EASY FORGIVES A MAN WHO COVERS. The easy setting's lighter enemy blows are
+      // for a man who has raised his guard or rolled in the last DIFFICULTY.easyCoverWindow s (Match sets
+      // target._coverWindow and the fight's start in _coverSince). A man who only walks in and clicks never
+      // covers: he takes the enemy's blows as on 'normal' (x the mercy steps only: attacker._dmgOutBare).
+      // Only from an enemy whose rank cannot read a clicker by parrying (ai.js: attacker._coverRule, tiro and
+      // gregarius minds): from veteranus up the spammer read already makes clicking lose, and the beginner
+      // there (he guards about half of what he sees) keeps the full forgiveness.
+      // Measured cause (tools/rig/v71_diag.mjs, easy, first card): the clicker and the careful player dealt the
+      // same damage (~100 a bout); defending cut what the careful one took from ~70-87 to ~22-35, but at x0.6/0.8
+      // 87 of 105 hp was still a win, so on the first card walking in and clicking won as often as defending.
+      if (attacker._coverRule && this._uncovered(target)) {
+        dmg *= attacker._dmgOutBare ?? 1;
+        if (!target._uncoveredShown) { target._uncoveredShown = true; this.emit("uncovered", { id: target.id, by: attacker.id, window: target._coverWindow }); }
+      } else dmg *= attacker._dmgOutTrade !== undefined && traded ? attacker._dmgOutTrade : (attacker._dmgOut || 1);
       dmg *= damageScale;
       if (fromBehind) dmg *= DUEL.backstab;
       else if (fromFlank) dmg *= DUEL.flank;
@@ -2086,6 +2175,12 @@ export class Combat {
     // FINISH LANE (2026-12-07): a man on a non-lethal card (Match sets _yieldsAt1) is not killed: the blow
     // that would end him leaves him at 1 hp and he YIELDS - the bout is won, nobody dies, no kill counts
     let yielded = false;
+    // (v71 fixer) the training bout's tutor stands while the lessons are open (Match.tutorLesson opts.open sets
+    // _lessonFloor): the blow lands (flinch, stagger, sound) but takes him no lower than the floor
+    if (target._lessonFloor > 0 && target.hp - dmg < target._lessonFloor) {
+      dmg = Math.max(0, target.hp - target._lessonFloor);
+      if (!target._lessonHeld) { target._lessonHeld = true; this.emit("lesson_hold", { id: target.id, by: attacker.id, floor: target._lessonFloor }); }
+    }
     if (target._yieldsAt1 && !target._yielded && target.hp - dmg < 1) { dmg = Math.max(0, target.hp - 1); yielded = true; }
     target.hp -= dmg;
     attacker._lastHitT = this.time; target._lastHitT = this.time;

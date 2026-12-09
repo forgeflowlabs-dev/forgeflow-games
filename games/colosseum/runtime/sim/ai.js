@@ -305,6 +305,19 @@ export const DUELAI = {
   spamParry: 4.0,        // his parry share x this (cap spamParryMax) and his guard share + spamGuard
   spamParryMax: 0.7, spamGuard: 0.15,
   spamNoGuard: 3.0,
+  // (v71) a fighter whose own rank parries at least this share reads a spammer by parrying (the 'armed'
+  // read below); one below it (tiro, gregarius) cannot, and on 'easy' he does not pull his blows on a man
+  // who never covers instead (Brain sets self._coverRule; combat.js _uncovered)
+  spamArmParry: 0.12,
+  // (v71 fixer) THE LEVELLED POINT IS FOR A MAN PRESSING IN, NOT FOR A MAN FINISHING HIS OWN BLOW. 0: the point is not
+  // levelled at a man in his own swing's recovery (his lunge carries him toward the spearman, so he read as "closing");
+  // that opening is the PUNISH path's, at the rank's own punish rate (and a tiro's whiff forgiveness). 1: as before.
+  // A man read as never covering (noGuardFoe: the walk-in clicker) still meets the point in his recovery: without that,
+  // clicking won the spear on 'easy' again (cells, set A: crit walkclick t4 44 -> 68, g4 44 -> 69, mash g4 14 -> 39).
+  // Measured (tools/rig/v71_diag.mjs --paths, t4 'normal', 60 seeds): 17.5 of the human player's ~100 damage taken a bout
+  // was "recover|thrust|levelled" - the tiro spearman punishing every recovery at the stop-hit rate, past his punish 0.25.
+  levelledOnRecover: 0,
+  coverNoGuard: 1,
   coverAbove: 0.40,
   noGuardBlows: 2,       // his blows at a man, and ...
   noGuardFoeBlows: 4,    // ... that man's own blows, since that man last raised a guard: "he never covers" (the masher), and ...
@@ -475,6 +488,11 @@ export class Brain {
       this.dr = { ...this.dr };
       for (const k of DECISION_COLS) this.dr[k] = DUEL_RANK[this.decisionRank][k];
     }
+    // V71 RULES LANE (2026-12-08): a man whose own rank cannot read a clicker by parrying (tiro, gregarius;
+    // never the tutor) does not pull his blows on 'easy' for a player who has stopped covering (combat.js
+    // _uncovered: Match gives the player his cover window on 'easy' only, so this is inert on 'normal').
+    // (and the giant, who keeps no guard at all, so he cannot parry whatever his rank: ARCHETYPE.minotaur.noGuard)
+    if (!self.isBeast) self._coverRule = skill !== "tutor" && (!(this.drOwn.parry >= DUELAI.spamArmParry) || (DUELAI.coverNoGuard && !!archOf(self).noGuard));
     // LOW RANKS TELEGRAPH (round 4, D8a): combat.js multiplies this man's wind-ups by it
     if (!self.isBeast) self._rankWindup = this.dr.windup || 1;
     this.D = {
@@ -961,7 +979,7 @@ export class Brain {
       // impales a closing man). The rank's reserve does not hold it back: it is his guard.
       if (pole && D.look && !busy && s.phase === PHASE.IDLE && !mercy && toward >= DUEL.impaleClosing &&
           dist >= s.weapon.reach * MEASURE.polearmCloseFraction && dist <= this._commitFor("light") &&   // (the point is levelled at range: not inside, even for the fork)
-          t.phase !== PHASE.WINDUP && t.phase !== PHASE.ACTIVE && s.canAttack() &&
+          t.phase !== PHASE.WINDUP && t.phase !== PHASE.ACTIVE && (DUELAI.levelledOnRecover || noGuardFoe || !(t.phase === PHASE.RECOVER && t._swingRec)) && s.canAttack() &&
           s.stamina >= moveStamina(s.weapon, MOVE_CLASSES.thrust) * DUEL.levelledStamina && this._recentLoss(t) < DUELAI.burstEase * t.maxHp && this.rng() < poleStop && this._claimAttackToken(t)) {
         D.state = "enter"; D.stateT = 0; D.plan = { mv: "thrust" };
         cmd.attack = true; cmd.attackDir = DIR.THRUST; cmd.fast = true; this._path = "levelled";
@@ -1015,7 +1033,7 @@ export class Brain {
       }
       D.breakT -= dt; D.coverT -= dt;
       this._holdMeasure(cmd, dx, dz, dist, restD + DUELAI.breakOut);
-      const armedB = this.drOwn.parry >= 0.12 && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
+      const armedB = this.drOwn.parry >= DUELAI.spamArmParry && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
       // (the tutor leaves the opening his student is learning to take: no cover)
       if (D.coverT > 0 && canGuard && !armedB && !archOf(s).noGuard && this.skillName !== "tutor" && s.stamina > s.maxStamina * DUELAI.coverAbove) cmd.block = true;
       if (D.breakT <= 0) { D.state = "measure"; D.stateT = 0; D.enterAt = now + lat; }
@@ -1073,7 +1091,7 @@ export class Brain {
     this._holdMeasure(cmd, dx, dz, dist, restD + D.distOff);
     // against a man who keeps throwing the same blow, a parrying fighter keeps
     // his guard DOWN between blows (a held guard cannot parry: the re-arm)
-    const armed = this.drOwn.parry >= 0.12 && this._spamSeen && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
+    const armed = this.drOwn.parry >= DUELAI.spamArmParry && this._spamSeen && this._recentFoeBlows(t) >= DUELAI.spamBlows && now - (this._foeGuardT ?? -99) > DUELAI.spamNoGuard;
     if (D.guardUp && canGuard && !armed && !archOf(s).noGuard && this.skillName !== "tutor" && s.stamina > s.maxStamina * DUELAI.coverAbove) cmd.block = true;
     // he swings like clockwork and never covers: as he comes inside his own
     // thrust range the guard is waiting for it (spec 5.3 t2: "he blocks")

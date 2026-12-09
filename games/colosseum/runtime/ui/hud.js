@@ -164,6 +164,13 @@ html.ffg-touch #hd-clock i{text-align:center}
 .hd-dmg--parry .cl-ico{font-size:1.2em;color:#ffe7a6}
 .hd-dmg--parried{font-size:calc(var(--u)*1.7);color:#ffb9a8;letter-spacing:.14em;text-shadow:0 1px 2px #000,0 0 .45em rgba(0,0,0,.9)}
 .hd-dmg--parried .cl-ico{font-size:1.1em;color:#ff8a70}
+.hd-dmg--closecall,.hd-dmg--perfect,.hd-dmg--riposte{font-size:calc(var(--u)*2.35);letter-spacing:.16em}
+.hd-dmg--closecall{color:#f2f6ff;text-shadow:0 0 .5em rgba(150,190,255,.9),0 1px 2px #000,0 0 .2em #000}
+.hd-dmg--perfect{color:#fff6d8;text-shadow:0 0 .6em rgba(255,214,120,1),0 1px 2px #000}
+.hd-dmg--perfect .cl-ico{font-size:1.2em;color:#ffe7a6}
+.hd-dmg--riposte{color:#ffd78a;text-shadow:0 0 .5em rgba(255,170,60,.9),0 1px 2px #000}
+.hd-dmg--riposte .cl-ico{font-size:1.1em;color:#ffc35c}
+.hd-dmg--nearmiss{font-size:calc(var(--u)*1.35);color:#dde6ee;letter-spacing:.14em;text-shadow:0 1px 2px #000,0 0 .45em rgba(0,0,0,.9);opacity:.9}
 .hd-dmg--other{font-size:calc(var(--u)*1.35);color:#c8bfae;text-shadow:0 1px 2px #000;opacity:.85}
 .hd-threat{display:flex;align-items:center;justify-content:center;width:calc(var(--u)*2.8);height:calc(var(--u)*2.8);color:#1a0d04;font-size:calc(var(--u)*1.7)}
 .hd-threat::before{content:"";position:absolute;inset:12%;transform:rotate(45deg);background:var(--tc,#e8b04a);box-shadow:0 0 0 2px #1a0d04,0 0 calc(var(--u)*.9) var(--tc,#e8b04a)}
@@ -326,6 +333,14 @@ function keycaps(text) {
     return `<span class="cl-key">${nm}</span>`;
   });
 }
+
+/** (v72) The moment tags (hud.damage kind): the PARRY tag's family, held a little longer, rising less. */
+const MOMENT_TAG = {
+  closecall: { text: "CLOSE CALL", ico: null, life: 1.25, rise: 18 },
+  perfect: { text: "PERFECT PARRY", ico: "spark", life: 1.2, rise: 30 },
+  riposte: { text: "RIPOSTE", ico: "sword", life: 1.1, rise: 34 },
+  nearmiss: { text: "NEAR MISS", ico: null, life: 0.9, rise: 26 },
+};
 
 export class HUD {
   constructor(root) {
@@ -602,7 +617,7 @@ export class HUD {
    *        player dealt it; `taken` = the player took it (old callers that pass
    *        only `mine:false` keep their old meaning, "taken").
    */
-  damage(world, amount, { zone = null, heavy = false, mine = true, taken = undefined, kind = null, small = false } = {}) {
+  damage(world, amount, { zone = null, heavy = false, mine = true, taken = undefined, kind = null, small = false, ox = null, oy = null } = {}) {
     if (!this._dmgLayer) {
       this._dmgLayer = document.createElement("div");
       this._dmgLayer.className = "hd-layer";
@@ -610,6 +625,7 @@ export class HUD {
       this._dmg = [];
     }
     const cls = kind === "block" ? "block" : kind === "parry" ? "parry" : kind === "parried" ? "parried" : kind === "evaded" ? "evaded" : kind === "opened" ? "opened"
+      : MOMENT_TAG[kind] ? kind
       : mine ? "dealt" : (taken === undefined || taken) ? "taken" : "other";
     const d = document.createElement("div");
     const n = Math.max(small ? 0 : 1, Math.round(amount));
@@ -620,6 +636,8 @@ export class HUD {
     else if (cls === "parried") d.innerHTML = `${icon("spark")}<span>PARRIED</span>`;
     else if (cls === "evaded") d.innerHTML = `<span>EVADED</span>`;
     else if (cls === "opened") d.innerHTML = `${icon("shield_broken")}<span>GUARD OPEN</span>`;
+    // (v72) THE MOMENTS: a close call, a perfect parry, a riposte that landed, his near miss
+    else if (MOMENT_TAG[cls]) d.innerHTML = `${MOMENT_TAG[cls].ico ? icon(MOMENT_TAG[cls].ico) : ""}<span>${MOMENT_TAG[cls].text}</span>`;
     else if (cls === "dealt") d.innerHTML = `${icon("sword")}<span>${zone === "head" && heavy ? `${n}!` : n}</span>`;
     else d.textContent = cls === "taken" ? `−${n}` : `${n}`;
     d.style.opacity = "0";
@@ -628,9 +646,17 @@ export class HUD {
     // A little lateral drift so stacked hits do not overlap into a smear.
     // "taken" starts off the clash point (down and toward your plate) so the
     // seal never sits on his weapon arm, where the next wind-up shows
-    this._dmg.push({ el: d, x: world.x, y: world.y, z: world.z, t: 0, life: cls === "other" ? 0.8 : 1.05,
-      ox: sink ? -70 : 0, oy: sink ? 46 : 0,
-      drift: sink ? -24 : (Math.random() - 0.5) * 46, rise: sink ? -26 : 46 + Math.random() * 22 });
+    const M = MOMENT_TAG[cls];
+    // (v72 fixer) A RIPOSTE retires the PARRY tag it follows: it drew over the fading PARRY for ~18 frames
+    // (critic d_t2_b). The parry's tag fades out in the next ~0.1 s instead.
+    if (cls === "riposte") for (const o of this._dmg) if (o.cls === "parry" || o.cls === "perfect") o.t = Math.max(o.t, o.life * 0.9);
+    // ... and the riposte's own damage number steps aside (they rose through each other: v72fix_live f_g1_touch_honest)
+    const SIDE = 74;
+    if (cls === "riposte") for (const o of this._dmg) if (o.cls === "dealt" && o.t < 0.2) o.ox += SIDE;
+    if (cls === "dealt" && this._dmg.some((o) => o.cls === "riposte" && o.t < 0.2)) ox = SIDE;
+    this._dmg.push({ el: d, cls, x: world.x, y: world.y, z: world.z, t: 0, life: M ? M.life : cls === "other" ? 0.8 : 1.05,
+      ox: M ? (ox ?? 0) : cls === "dealt" && ox ? ox : sink ? -70 : 0, oy: M ? (oy ?? 0) : sink ? 46 : 0,
+      drift: M ? 0 : sink ? -24 : (Math.random() - 0.5) * 46, rise: M ? M.rise : sink ? -26 : 46 + Math.random() * 22, real: !!M });
   }
 
   /** Advance floating numbers. Needs the camera to project. Transforms only. */
@@ -646,7 +672,12 @@ export class HUD {
       // Behind the camera — hide rather than draw it mirrored on screen.
       if (_v.z > 1) { n.el.style.opacity = "0"; continue; }
       const x = (_v.x * 0.5 + 0.5) * w + (n.ox || 0) + n.drift * k;
-      const y = (-_v.y * 0.5 + 0.5) * h + (n.oy || 0) - n.rise * k;
+      let y = (-_v.y * 0.5 + 0.5) * h + (n.oy || 0) - n.rise * k;
+      // (v72 fixer) a moment tag never rises under the HUD's bars at the top (phone: the riposte tag sat on his
+      // bar and yours for ~40 frames)
+      if (n.real) { if (this._barBot === undefined || this._barAt !== w * 1e5 + h) { this._barAt = w * 1e5 + h; this._barBot = 0;
+        for (const id of ["hd-foe", "hd-me"]) { const e = this.n && this.n[id]; if (!e) continue; const q = e.getBoundingClientRect(); if (q.height && q.top < h * 0.3) this._barBot = Math.max(this._barBot, q.bottom); } }
+        y = Math.max(y, this._barBot + 22); }
       // Pop in, then fade out over the back half.
       const op = k < 0.12 ? k / 0.12 : 1 - Math.max(0, k - 0.45) / 0.55;
       const s = k < 0.12 ? 0.6 + 0.55 * (k / 0.12) : k < 0.22 ? 1.15 - 0.15 * ((k - 0.12) / 0.1) : 1;
