@@ -13,6 +13,14 @@
 - "Low poly Pistol" by TARgamSC — CC-BY 3.0 (https://creativecommons.org/licenses/by/3.0) — https://poly.pizza/m/p5Tax9l7mu
 - Player characters (soldier / athlete / drifter / wraith / juggernaut / viper), all weapons (pistol / SMG / AR / shotgun / sniper / grenade launcher), items (medkit / bandage / shield potions), crystal deco, and all locomotion + armed + emote animations: AI-generated with Meshy on the owner's account — original to this game
 
+## Cars (assets/props/cars_cc/) - r5/cars, owner 2026-12-07 ("yes credit line is fine, bring the cars back")
+Parked cars, service vehicles and wrecks on all three maps. Every model below is CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/), downloaded from Sketchfab on 2026-12-08/09; built into cars.glb (near / far / lowest detail) and cars_low.glb (LOW / phones) by F:/lc_p23/r5/cars/tools. Modified: decimated / atlased / recoloured (merged into one 1024 px texture atlas, 512 px for LOW; per-car muted paint tint; decals and number plates dropped).
+- "Generic passenger car pack" by Comrade1280 - CC-BY 4.0 - https://sketchfab.com/3d-models/generic-passenger-cars-pack-20f9af9b8a404d5cb022ac6fe87f21f5 - modified: decimated / atlased / recoloured (sedan, wagon, hatchback, compact, minivan, offroad, pickup, SUV)
+- "Generic civil service vehicles pack" by Comrade1280 - CC-BY 4.0 - https://sketchfab.com/3d-models/generic-civil-service-vehicles-pack-8ff2a13f30914932a70c7950cfa58465 - modified: decimated / atlased / recoloured (police car, taxi, post van, utility truck)
+- "Abandoned Generic Sedan 1 - Game Ready" by Rashad Ibrahimli - CC-BY 4.0 - https://sketchfab.com/3d-models/abandoned-generic-sedan-1-game-ready-6a2169dafc254f399387a679305bb1bf - modified: decimated / atlased / recoloured
+- "Crashed Abandoned Car - Game Ready" by Rashad Ibrahimli - CC-BY 4.0 - https://sketchfab.com/3d-models/crashed-abandoned-car-game-ready-66ef51a84c9843dda53bf0b4b9020011 - modified: decimated / atlased / recoloured
+(The older "Car" by iloem and the Kenney Car Kit cars above are no longer drawn: maps.js WORLD_CARS draws these models in their place.)
+
 ## Town kit (assets/props/city/, assets/props/cars/) — look + feel wave 4, intake lane ART-B
 Buildings, street props, cars, furniture and wall modules are repacked offline (geometry only, meshopt-compressed, positions snapped to a 0.5 mm grid, tangents dropped; palette PNGs recoloured for the slate / red-brick / sand variants). The models themselves are unchanged third-party CC0 art. Source and licence record: `cc0-city/SOURCES.json` + the `LICENSE-kenney-*.txt` files of each kit.
 - Kenney "City Kit (Suburban)" 20 — CC0 — https://kenney.nl/assets/city-kit-suburban (building-type-*, fence, planter; also its colormap)

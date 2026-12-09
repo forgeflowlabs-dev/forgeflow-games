@@ -3,6 +3,13 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
+## 2026-12-09 - R5 cars return: realistic parked cars and wrecks (LIVE ?v=1796844485)
+
+- Owner 2026-12-07 "yes credit line is fine, bring the cars back". 12 vehicles + 2 wrecks from four CC-BY 4.0 Sketchfab packs (Comrade1280, Rashad Ibrahimli - CREDITS.md), decimated / atlased / recoloured, one instanced mesh (cars.js). cars.glb 4.8 MB on MEDIUM+, cars_low.glb 0.65 MB on LOW / phones. Solid (tight body + cabin boxes), stop bullets, cover cars replace the cover walls, never in a door / gate / fence / loot zone. MAP_GEN_VERSION 11 -> 12.
+- Gates: carscheck cars-on (plants no-collider, doorway), perf_district / themed / phone pass (max +3 calls, x1.096 tris on phone).
+- KNOWN OPEN: no in-game credits screen yet (attribution is in the served CREDITS.md); 3 look runs lost the WebGL context once under load and did not reproduce in 9 reruns (logs F:/lc_p23/r5/cars/ctxloss/).
+- Harness edits made with the code they judge (named): gate.py MAP_GEN_TARGET 11 -> 12; furnlook counts the one props:cars mesh separately (its cost is judged by carscheck + perf_district); carscheck / placementcheck back to cars-on.
+
 ## 2026-12-09 - R5: solid fences, furniture look, building surfaces, toy cars out, bots v15e (LIVE ?v=1796831289)
 
 - Owner bug "missed basic collisions with the walls around some towns": compound / village / paddock fences and tall yard dressing were draw-only. Now solid on every tier (colliders <= 1 m segments, built on the FINAL ground, <= 1.26 m so a jump clears them), paddocks get a 4 m gate, compound gates move off a blocking silo / building, loot keeps >= 0.5 m clearance. Gate wallsolid (36 builds, 9 plants). MAP_GEN_VERSION 10 -> 11.

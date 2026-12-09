@@ -125,7 +125,16 @@ export async function makeEnv({ root, vendor }) {
     const file = path.join(ROOT, rel);
     const kind = path.basename(rel).replace(/\.glb$/, "");
     if (!fs.existsSync(file)) throw new Error("no such GLB " + rel);
-    if (!_parsed[rel]) _parsed[rel] = parseGLB(file, kind === "deco_crystal" ? "crystal" : kind);
+    if (!_parsed[rel]) {
+      const head = fs.readFileSync(file), jl = head.readUInt32LE(12), req = JSON.parse(head.subarray(20, 20 + jl).toString("utf8")).extensionsRequired || [];
+      // (r5/cars: the car set's meshopt / quantized GLBs - assets/props/cars_cc ONLY - are decoded with the game's own meshopt decoder, glb_meshopt.mjs; every other
+    //  meshopt GLB (the kit furniture) still fails here exactly as before, drawn as boxes, so no other gate's Node build changes)
+      if (/^assets\/props\/cars_cc\//.test(rel) && req.length && req.every((e) => e === "EXT_meshopt_compression" || e === "KHR_mesh_quantization")) {
+        const { glbToThree } = await import("./glb_meshopt.mjs");
+        _parsed[rel] = await glbToThree(THREE, head, kind);
+        _parsed[rel].traverse((o) => { if (o.isMesh) geomLocal.set(o.geometry, { kind, meshLocal: o.matrixWorld.clone() }); });
+      } else _parsed[rel] = parseGLB(file, kind === "deco_crystal" ? "crystal" : kind);
+    }
     return _parsed[rel].clone(true);
   }
 

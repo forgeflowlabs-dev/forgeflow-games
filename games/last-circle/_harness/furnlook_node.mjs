@@ -37,9 +37,16 @@ for (const MAP of MAPS) {
   for (const g of Object.values(W._groups || {})) walk(g);
   const found = {};
   for (const o of all) if (o.name && /^houses:(pieces|inside)@/.test(o.name)) found[o.name] = o;
-  const res = { batches: {}, meshes: 0, batched: 0, programs: [] };
+  const res = { batches: {}, meshes: 0, batched: 0, programs: [], cars: { meshes: 0, programs: [] } };
   const progs = new Set();
   for (const o of all) {
+    // (r5/cars, owner 2026-12-07 "bring the cars back") the car set's ONE BatchedMesh is not furniture: it is counted apart (res.cars) and judged by
+    // carscheck (budget) and perf_district (calls / triangles); every other object still counts here exactly as before
+    if (o.name === "props:cars") {
+      res.cars.meshes++;
+      for (const m of (o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [])) if (m && typeof m.customProgramCacheKey === "function") res.cars.programs.push(m.type + ":" + m.customProgramCacheKey());
+      continue;
+    }
     if (o.isMesh || o.isBatchedMesh || o.isInstancedMesh) { res.meshes++; if (o.isBatchedMesh) res.batched++; }
     const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
     for (const m of ms) if (m && typeof m.customProgramCacheKey === "function") { try { const k = m.customProgramCacheKey(); if (k && k !== m.onBeforeCompile?.toString()) progs.add(m.type + ":" + k); } catch (e) { /* */ } }

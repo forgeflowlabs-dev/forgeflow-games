@@ -18,7 +18,8 @@ Rows (per map, desktop medium = the BLDV look; the bars are the audit's, accepte
   low-identical LOW and a phone (medium + touch): both house batches (pieces, inside) byte-identical to the base commit's: a sha256 over every used buffer
                 (position, normal, uv, colour, code, index, ranges) + the material's look state (fixtures/furnlook_ref.json, base b11685157)
   no-new-cost   desktop medium: the same number of meshes / BatchedMeshes as the base commit (draw calls), the same program keys, and the same furniture and
-                inside triangle counts (no contact plate was added)
+                inside triangle counts (no contact plate was added). r5/cars: the car set's one BatchedMesh ("props:cars") is counted apart and printed (its
+                cost is judged by carscheck's budget and perf_district), every other object counts as before
 Exit 0 pass / 1 fail / 2 could-not-judge. In plant mode exit 1 = the fault was detected, exit 0 = the gate is blind to it.
 """
 from __future__ import annotations
@@ -259,9 +260,11 @@ def main_fn(v, args):
                 tr = {bn: N["batches"][bn]["tris"] for bn in N["batches"]}
                 ok = N["meshes"] == R["meshes"] and N["batched"] == R["batched"] and N["programs"] == R["programs"] and tr == R["tris"]
                 okc = okc and ok
-                rows.append("%s: meshes %d (base %d), batched %d (base %d), programs %s, tris %s (base %s)%s" % (
+                cars = N.get("cars") or {}
+                rows.append("%s: meshes %d (base %d), batched %d (base %d), programs %s, tris %s (base %s)%s%s" % (
                     m, N["meshes"], R["meshes"], N["batched"], R["batched"], "same" if N["programs"] == R["programs"] else ("DIFFERENT %s vs %s" % (N["programs"], R["programs"])),
-                    tr, R["tris"], "" if ok else " FAIL"))
+                    tr, R["tris"], (" [the car set counted apart (carscheck budget + perf_district judge it): %d mesh, programs %s]" % (cars.get("meshes", 0), cars.get("programs"))) if cars.get("meshes") else "",
+                    "" if ok else " FAIL"))
             chk("no-new-cost", okc, "; ".join(rows), "same draws, programs, triangles")
 
 
