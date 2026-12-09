@@ -53,7 +53,9 @@ const FINISH_PCT = [25, 40, 60, 80, 92];
 // (LC-96) new-player grace (PLAN: the first 60-90 s after landing; the 90 s end of it, then a 90 s taper so it never ends on a cliff - a 60 s taper
 // measured AFK-human median survival 134-138 s over 9 matches, the deaths inside the taper): full for GRACE_FULL_S after a human touches down, tapering to nothing at GRACE_END_S; scaled by the account's
 // skill (full at <= 0.35, gone at >= 0.75), so a skilled player's match is the match it was. A human who shoots a bot ends the grace for that bot.
-const GRACE_FULL_S = 90, GRACE_END_S = 180, GRACE_ERR = 2.5, GRACE_REACT_S = 0.9;
+// (r5 bots, round 5) the taper 90 -> 120 s (GRACE_END_S 180 -> 210): the same lever as before, for the same row - as the bots got better armed and
+// stopped wasting fight time on gun swaps (round 4), p23_botbatch's AFK-human median fell 179.95 (v9) -> 152.95 (v11) -> 139.45 (v12), under its 150 s
+const GRACE_FULL_S = 90, GRACE_END_S = 210, GRACE_ERR = 2.5, GRACE_REACT_S = 0.9;
 const humanLandT = new Map();     // human actor id -> W.t of its touchdown (this match)
 function graceOf(W, t) {
   if (t.isBot) return 0;
@@ -509,6 +511,8 @@ class Blackboard {
       this.slideX = 0; this.slideZ = 0; this.slideUntil = -99; this.slideFlips = 0; this.routeId = null; this.pinX = 0; this.pinZ = 0; this.pinT = 0; this.pinIntent = 0; this.pinN = 0;
       this.fightTarget = undefined; this.fightT = 0; this.aimHigh = false; this.errPhase = 0; this.closeInUntil = 0;
       this.avoidId = null; this.avoidUntil = 0; this.swapT = -99; this.healBlockedUntil = 0;
+      // (r5 bots, round 4) gun-switch hysteresis: leftId = the gun put away by the last swap; holdId / holdTgt = the gun a FIGHT swap drew, and on whom
+      this.leftId = null; this.holdId = null; this.holdTgt = null;
       this.threatFor = undefined; this.threatT = -99; this.threatAt = null;
       this.coverState = undefined; this.coverPt = null; this.coverGiveUp = 0; this.coverUntil = 0; this.coverFailUntil = 0; this.coverReflexUntil = 0;
       this.noRouteT = -99; this.deckT = -99; this.heldN = 0; this.heldT = -99; this.heldAcc = 0;   // (Wave 7, round 2) the last "no route" answer of a path request / the next time a roof exit may be looked for
@@ -537,7 +541,13 @@ class Blackboard {
       // it (re-noticed once he is inside reach); engLastT: the last ENGAGE frame (the fight-fatigue clock runs per ENGAGEMENT); fatigueUntil: the
       // cool-off after a fatigue break; retFireUntil: the return-fire window before the cover run; camp*: the covered camp spot's hold / cool-down
       this.reachM = 0; this.oorT = 0; this.oorLastT = -99; this.oorTarget = null; this.oorId = null; this.oorUntil = 0; this.noCloseId = null; this.noCloseUntil = 0; this.engLastT = -99; this.fatigueUntil = 0; this.retFireUntil = 0;
-      this.grabId = null; this.grabNearId = null; this.grabNearT = -99; this.campLastHoldT = -99; this.campHoldT0 = -99; this.campHoldS = 0; this.campCoolUntil = 0; this.campFace = 0; this.campNearT = -99; this.campWalkT0 = -99;
+      // (r5 bots, round 4) grabNext: the grab under way is the NEXT gun (bar f: a gun given up -> the next reachable one); ammoGunT: when an
+      // ammo grab was made for an empty gun the bot could not take without it
+      this.grabNext = false; this.ammoGunT = -99;
+      // (r5 bots, round 4) door-first walk to a house item from outside: the item it is for, the stage (0 = to the street door's outside point,
+      // 1 = a metre inside it, 2 = the item's own stand point) and the two points
+      this.doorLoot = null; this.doorStage = 2; this.doorOX = 0; this.doorOY = 0; this.doorOZ = 0; this.doorIX = 0; this.doorIY = 0; this.doorIZ = 0;
+      this.grabId = null; this.grabNearId = null; this.grabNearT = -99; this.handId = null; this.handT = -99; this.campLastHoldT = -99; this.campHoldT0 = -99; this.campHoldS = 0; this.campCoolUntil = 0; this.campFace = 0; this.campNearT = -99; this.campWalkT0 = -99;
       // (r5 bots v7) fireOpenT: the bot's first round at its man since it last (re)acquired him (acquireT) - the ranged cover hold waits for the trade
       this.fireOpenT = -99;
       // (r5 bots v7) campBestD / campBestT: the camp walk's best distance to its spot so far and when it last improved by a metre (actCamp gives up a held walk)
@@ -636,6 +646,19 @@ function doubleFields(o) {
 // inside 60 s, because 55-85% of bots dropped into ~8 POIs holding 1-16 loot
 // points each: a pistol brawl over a handful of guns (audit gap 4).
 const DROP_PTS_PER_BOT = 4;
+const DROP_AT_DOOR = true;
+const FLEE_RING_IN_M = 4, FLEE_RIM_MIN_M = 10, FLEE_RIM_ANG = 1.0;   // (r5 bots, round 5) the FLEE goal inside the safe ring (onEnter FLEE)
+const QUICK_START_SEP_M = 60;     // (r5 bots, round 6) Quick: bots START on their spots (assignDrops), at least this far apart
+const QUICK_HOUSE_DY = 1.6;        // (r5 bots, round 6) Quick: a house gun is a start spot only when its stand point is this close over the ground (ground floor)
+const QUICK_SPAWN_IN_M = 60;       // (r5 bots, round 5) Quick: a spawn spot lies at least this far inside the starting ring (see assignDrops)         // (r5 bots, round 5) a house gun's landing spot is looked for by its street door first (doorDropPoint)
+/** (r5 bots, round 5) the outside point (2 m out) of the street door a bot goes in by to reach house loot spot hs (nearStreetDoor), or null. */
+function doorDropPoint(W, hs) {
+  const p = hs.stand || hs, y = p.y != null ? p.y : hs.y;
+  const gi = roomAt(W, p.x, y, p.z);
+  if (gi < 0) return null;
+  const d = nearStreetDoor(gi, p.x, p.z, p.x, y, p.z);
+  return d ? { x: d.x + d.nx * 2.0, z: d.z + d.nz * 2.0 } : null;
+}
 const LAND_CLEAR_M = 3.5;          // landing spot: no low overhang within this reach - and (R2) no roof or structure top in the glide-drift disc of this radius
 const LAND_STEP_M = 0.55;         // (R2) player.js STEP_UP: a top higher than this over the ground under it is something a glide can touch down ON
 /** (R2 movers) landing-spot census for the probes (debugNav().dropStats): spots kept, loot points / house spots with no clear spot in reach, spot candidates the
@@ -651,7 +674,16 @@ export function assignDrops(W) {
     // (Wave 8) a house's loot point carries w = the items loot.js expects there (it fills only a few of a house's points: lane I3's per-house budget)
     pts[lp.poi] = (pts[lp.poi] || 0) + (lp.kind === "chest" ? 2 : (lp.w != null ? lp.w : 1));
   }
-  const cap = pois.map((p) => Math.max(1, Math.floor((pts[p.id] || 0) / DROP_PTS_PER_BOT)));
+  // (r5 bots, round 5, bar g) QUICK: NO SPAWN THE FIRST WALL MUST CATCH. Quick starts on the ground with the ring at 0.75 of the map half (588 m on a 784 m
+  // map) and closes it to 0.28 in 35 s from t 30 - the wall moves 10.5 m/s, faster than a sprint (8). A bot spawned 600-1100 m from the centre died at
+  // t 56 running straight in (QA r4 q1: s8 / s21 / s47 at 951-990 m; eng r20: s34 / s44 at 950-1135 m; ff19 q4a: s20 / s31 / s37 at ~620 m) - doomed
+  // by the spot, not by a choice. In Quick a spot (a gun / chest spot, a POI, a random ground point) is used only within the first ring's radius less
+  // QUICK_SPAWN_IN_M of its centre (Standard glides from 240 m up and keeps every spot).
+  const st0 = isQuick(W) && W.stormCtl ? W.stormCtl.storm.stateAt(0) : null;
+  const quickStart = !!st0;          // (r5 bots, round 6) Quick: the bots START on their spots (end of this function)
+  const qR2 = st0 && st0.radius > QUICK_SPAWN_IN_M * 2 ? (st0.radius - QUICK_SPAWN_IN_M) * (st0.radius - QUICK_SPAWN_IN_M) : 0;
+  const qIn = (x, z) => !qR2 || (x - st0.center.x) * (x - st0.center.x) + (z - st0.center.z) * (z - st0.center.z) <= qR2;
+  const cap = pois.map((p) => qIn(p.x, p.z) ? Math.max(1, Math.floor((pts[p.id] || 0) / DROP_PTS_PER_BOT)) : 0);
   const used = pois.map(() => 0);
   // LAND ON A GUN. A player in the glide aims at a gun or a chest they can see; the
   // bots aimed at a random point inside the POI radius (or anywhere on the map),
@@ -661,6 +693,7 @@ export function assignDrops(W) {
   // Landing spots are loot points that hold a non-pistol gun (or a chest, which
   // always bursts into one), one bot per spot, in loot-point order (deterministic).
   const spots = { wild: [] };
+  const houseQ = [];                  // (r5 bots, round 6) Quick: ground-floor house gun spots, claimed after the open-ground ones
   const byPoi = Object.create(null);
   // A spot has to be somewhere a glide can actually END: open ground under open sky
   // and dry all round. Aiming straight at loot inside a hut landed the bot on the
@@ -743,6 +776,7 @@ export function assignDrops(W) {
       if (!ok) continue;
       const at = landingFor(lp);
       if (!at) { dropSt.noSpot++; continue; }
+      if (!qIn(at.x, at.z)) continue;
       dropSt.spots++;
       const s = { x: at.x, z: at.z, taken: false };
       // (Wave 7) a Savanna compound's loot points are tagged cmpNN, which names no POI: they used to be filed under a list nothing ever
@@ -751,14 +785,32 @@ export function assignDrops(W) {
       if (lp.poi == null || (typeof lp.poi === "string" && lp.poi.startsWith("cmp"))) spots.wild.push(s);
       else (byPoi[lp.poi] || (byPoi[lp.poi] = [])).push(s);
     }
+    // (r5 bots, round 5, bar f) ...BY THE DOOR. The clear spot nearest the stand point is outside the wall beside the item, and the walk from there to the
+    // door and back in took 9 s+ (probe ff18 q4a s35: landed 7.8 m from an AR through the mall's west wall, 16 m from its only street door; most Quick
+    // "tried, then parked / too slow" house guns are taken in the first 40 s, right after the landing). The spot is now looked for round the outside
+    // point of the street door the bot will go in by (nearStreetDoor: the least walk to the item); none clear there: beside the item as before.
+    // (r5 bots, round 6) Quick STARTS a bot on its spot (below): a house gun's spot starts it outside the wall of an item it then has to find the
+    // door and the stairs for (ff23: 6-9 of a Quick match's "passed a better gun" counts were such starts at t 1, items on floors 2-12). In Quick a
+    // house gun is a start spot only on the GROUND floor, and only after the open-ground spots (houseQ, claimed second by quickSpot).
     if (HSP) for (let i = 0; i < HSP.length; i++) {
       const hs = HSP[i];
       if (!hs.gun) continue;
-      const at = landingFor(hs.stand || hs);
+      let qList = null;
+      if (quickStart) {
+        const sp = hs.stand || hs, sy = sp.y != null ? sp.y : hs.y;
+        if (!(sy != null && sy - W.map.heightAt(sp.x, sp.z) < QUICK_HOUSE_DY)) continue;
+        qList = houseQ;
+      }
+      // (r5 bots, round 5) Quick only: Standard glides in from 240 m and its landings stay as they were (the door drop there reshuffled the lobby's
+      // spots and set isla_viva seed 1's s42 beside the shipwreck tower, whose north wall it paced for 77 s - probe_match / sweep stuck episodes 8)
+      const dp = DROP_AT_DOOR && isQuick(W) ? doorDropPoint(W, hs) : null;
+      const at = (dp && landingFor(dp)) || landingFor(hs.stand || hs);
       if (!at) { dropSt.noSpot++; continue; }
+      if (!qIn(at.x, at.z)) continue;
       dropSt.spots++;
       const s = { x: at.x, z: at.z, taken: false };
-      if (hs.poi == null || (typeof hs.poi === "string" && hs.poi.startsWith("cmp"))) spots.wild.push(s);
+      if (qList) qList.push(s);
+      else if (hs.poi == null || (typeof hs.poi === "string" && hs.poi.startsWith("cmp"))) spots.wild.push(s);
       else (byPoi[hs.poi] || (byPoi[hs.poi] = [])).push(s);
     }
   }
@@ -766,7 +818,9 @@ export function assignDrops(W) {
   // Measured (killdiag, 4 storm-on matches): the first-60-s deaths are landing-zone brawls - the victim
   // dies 1-36 s after touching down, 5-60 m from the man who kills it - so the fix is who lands beside
   // whom, not how well they shoot. 0 = off: the claims below then draw exactly the numbers they always did.
-  const sep = PACE.dropSepM || 0, sep2 = sep * sep;
+  // (r5 bots, round 6) Quick starts each bot ON its spot (below), so the spots are kept QUICK_START_SEP_M apart (Quick's PACE has no dropSepM):
+  // one gun per bot and no pistol brawl of neighbours at second 0
+  const sep = quickStart ? QUICK_START_SEP_M : (PACE.dropSepM || 0), sep2 = sep * sep;
   const placed = [];
   const clear = (x, z) => {
     for (let i = 0; i < placed.length; i++) { const dx = placed[i].x - x, dz = placed[i].z - z; if (dx * dx + dz * dz < sep2) return false; }
@@ -810,7 +864,31 @@ export function assignDrops(W) {
     if (best) best.taken = true;
     return best;
   };
+  // (r5 bots, round 6) QUICK START SPOT: an open-ground gun / chest spot that clears QUICK_START_SEP_M of every start so far (a POI's or a wild one,
+  // either first at random), else a ground-floor house gun's spot, else the random ground point (inside the first ring's reach) farthest from every
+  // start of 32 tried. The POI caps / random POI point below are the glide's: the POI point fallback ignored the separation, and ashgrid seed 2
+  // started 8 pairs of bots 0.5-2 m apart (startprobe, v15c) - a pistol brawl at second 0 beside one gun.
+  const quickSpot = () => {
+    let s = rng() < 0.5 ? (claim(spots.wild) || claimAnyPoi()) : (claimAnyPoi() || claim(spots.wild));
+    if (!s) s = claim(houseQ);
+    if (s) return { x: s.x, z: s.z };
+    let gp = null, bd = -1;
+    for (let k = 0; k < 32; k++) {
+      const g2 = W.map.randomGroundPos(rng);
+      if (!qIn(g2.x, g2.z)) continue;
+      const d2 = placed.length ? nearestPlaced(g2.x, g2.z) : 1e18;
+      if (d2 > bd) { bd = d2; gp = g2; }
+    }
+    if (!gp) gp = W.map.randomGroundPos(rng);
+    return clearFallback(gp.x, gp.z);
+  };
   for (const b of brains) {
+    if (quickStart && !b.actor.gliding) {
+      b.bb.dropTarget = quickSpot();
+      placed.push(b.bb.dropTarget);
+      startOnSpot(W, b);
+      continue;
+    }
     const hot = b.actor.personality === "rusher" || b.actor.personality === "rotator";
     let p;
     let idx = -1;
@@ -834,9 +912,10 @@ export function assignDrops(W) {
       if (s) b.bb.dropTarget = { x: s.x, z: s.z };
       else {
         let gp = W.map.randomGroundPos(rng);
+        for (let q = 0; q < 40 && !qIn(gp.x, gp.z); q++) gp = W.map.randomGroundPos(rng);       // (r5 bots, round 5) Quick: inside the first ring's reach
         if (sep) {       // best of 24 random ground points: the one farthest from every landing placed so far
           let bd = nearestPlaced(gp.x, gp.z);
-          for (let tries = 0; tries < 23 && bd < sep2; tries++) { const g2 = W.map.randomGroundPos(rng), d2 = nearestPlaced(g2.x, g2.z); if (d2 > bd) { bd = d2; gp = g2; } }
+          for (let tries = 0; tries < 23 && bd < sep2; tries++) { const g2 = W.map.randomGroundPos(rng), d2 = nearestPlaced(g2.x, g2.z); if (d2 > bd && qIn(g2.x, g2.z)) { bd = d2; gp = g2; } }
         }
         b.bb.dropTarget = clearFallback(gp.x, gp.z);
       }
@@ -852,12 +931,25 @@ export function assignDrops(W) {
     // 240m up at ~9m/s fall and 13m/s glide, ~150m of drift is comfortable
     const a = b.actor;
     const ang = rng() * Math.PI * 2, off = 60 + rng() * 120;
+    // (r5 bots, round 6, bar f) QUICK STARTS ON THE SPOT. Quick has no glide: the bot starts on the ground where it is put here and never walks to
+    // its dropTarget (that is read only by the glide). It was put 60-180 m off in a random direction (the glide start's drift), so a Quick bot began
+    // with nothing near (QA r5 q1, t 1: 3 of 49 bots with any gun within 9 m, 34 with none within 30 m) and the spot rules (gun spots, door spots,
+    // inside the first ring) did not reach the start at all (4 of 49 began 560-648 m out, one outside the ring). The spot is clear open ground beside a
+    // gun / chest (or a street door's outside point for a house gun): the bot starts there (the draws above are kept: the lobby's other draws stay).
     a.pos.x = W.SIM.clamp(b.bb.dropTarget.x + Math.cos(ang) * off, -W.map.half, W.map.half);
     a.pos.z = W.SIM.clamp(b.bb.dropTarget.z + Math.sin(ang) * off, -W.map.half, W.map.half);
   }
   squadDrops(W);
 }
 
+/** (r5 bots, round 6) a Quick bot starts standing on its spot (assignDrops: quickSpot) */
+function startOnSpot(W, b) {
+  const a = b.actor, t = b.bb.dropTarget;
+  a.pos.x = t.x; a.pos.z = t.z;
+  a.pos.y = W.map.heightAt(a.pos.x, a.pos.z) + 0.1;
+  if (a.vel) a.vel.set(0, 0, 0);
+  if (a.obj) a.obj.position.copy(a.pos);
+}
 /** (P23, C-MODE) DROP WITH THE SQUAD. A squad's bots jump beside their leader (a human squadmate, else the squad's lowest slot) and aim
  *  for his landing spot in a fixed formation (member k: 7 m out at k x 2.1 rad), so a squad lands together, not 440-1019 m apart. A human
  *  leader is followed LIVE through the glide (act: the glide branch): his landing is his to choose. No rng draw: solo lobbies (no teamId)
@@ -1266,16 +1358,34 @@ function think(W, b) {
   const nearHit = W.t - (a.lastDamageT || -99) <= 1.0;
   // (a DRY bot takes it under fire too: it has nothing to answer with, and the gun three steps away is its answer - deepwood quick seed 3, s37 turned
   // away from a burst rifle 2.9 m off when a hit from 20 m landed)
-  if ((pistolOnly || !hasFirepower) && !(bb.target && tDist < GRAB_CLOSE_M) && !(nearHit && hasFirepower) && !enemyWithin(W, a, GRAB_CLOSE_M)) {
+  // (r5 bots, round 5, bar f) ...and a DRY bot gives the pickup up only to a man within GRAB_DRY_CLOSE_M: it has nothing to answer the man at 4-8 m with,
+  // and running from him past the gun or the box at its feet is how it stays unarmed (QA r4 q1: s12 dry, a DMR 6.6 m off, FLEE from a man 8.4 m away)
+  const grabClose = hasFirepower ? GRAB_CLOSE_M : GRAB_DRY_CLOSE_M;
+  // (r5 bots, round 6) ...and only to an ARMED man (isArmed): an unarmed one cannot punish the pickup
+  const tArmed = !!tAct && isArmed(tAct);
+  if ((pistolOnly || !hasFirepower) && !(bb.target && tDist < grabClose && (tArmed || !tAct)) && !enemyWithin(W, a, grabClose, true)) {
     // COMMITTED: a grab already under way keeps going while its item is within GRAB_KEEP_R. A house item's stand point is reached through the
     // door, and the walk round the walls takes the bot past 8 m of the item (isla_viva quick seed 7, s9: 3.5 m -> 8.6 m on the way to the door,
     // then ROTATE took it away and it never got the AR)
+    let next = false;
     if (b.state === "LOOT" && bb.lootId && bb.lootId === bb.grabId) {
       const near = W.nearbyLoot(a.pos, GRAB_KEEP_R);
-      for (let i = 0; i < near.length; i++) if (near[i].id === bb.grabId && !(bb.badLoot && bb.badLoot[near[i].id] > W.t)) { grab = near[i]; break; }
+      for (let i = 0; i < near.length; i++) if (near[i].id === bb.grabId && !(bb.badLoot && bb.badLoot[near[i].id] > W.t)) { grab = near[i]; next = bb.grabNext; break; }
     }
-    if (!grab) grab = nearestGun(W, a, bb, GRAB_R);
+    if (!grab) grab = nearestGun(W, a, bb, GRAB_R, false);
     if (!grab && !hasFirepower) grab = nearestAmmo(W, a, bb, GRAB_R);
+    // (r5 bots, round 4, bar f) THE EMPTY GUN AT ITS FEET: a dead man's gun fired dry is refused while the bot has not one round for it (loot.js
+    // botCannotLoad) - real quick r15 / ff16: 1-2 a Quick match, a pistol-only or dry bot walking past it. With a box of its ammo near, the box is
+    // taken first (then the gun is takeable: the next-gun search below goes back for it).
+    if (!grab) { grab = ammoForEmptyGun(W, a, bb, GRAB_R); if (grab) { bb.ammoGunT = W.t; if (grab.d > GRAB_R) next = true; } }
+    // (r5 bots, round 4, bar f) THE NEXT GUN. A gun within GRAB_R that the bot gave up on (parked: a house / chest item the route never reached -
+    // real quick r15: one AR counted 3 times, the bot left unarmed and came back past it), or the empty gun whose ammo it just took: the nearest
+    // gun the bot can take on OPEN ground (no house stand point) within GRAB_KEEP_R is the grab - LOOT 90 (under a close fight and FLEE's 92).
+    // (r5 bots, round 5) ...after an ammo trip the empty gun can lie AMMO_GUN_R + GRAB_R off (the box was searched round the bot, the gun round the box's side)
+    if (!grab && (W.t - bb.ammoGunT < AMMO_GUN_S || parkedGunNear(W, a, bb, GRAB_R))) { grab = nearestGun(W, a, bb, W.t - bb.ammoGunT < AMMO_GUN_S ? AMMO_GUN_R + GRAB_R : GRAB_KEEP_R, W.t - bb.ammoGunT >= AMMO_GUN_S); next = !!grab; }
+    // (r5 bots, round 6) UNDER FIRE (hit in the last second) a bot with rounds takes only the gun within GRAB_HIT_M - two steps; it used to take
+    // none, and a pistol duel at 10 m went on with an SMG 5.8 m away until one of them died (ff25 deepwood quick s42)
+    if (grab && nearHit && hasFirepower && grab.d > GRAB_HIT_M) grab = null;
     // ...and a grab that stays within LOOT_NEAR_M of its item for GRAB_STUCK_S (5 s: room for the walk round a wall) without taking it is parked for 30 s, like actLoot's own rule. That
     // rule is defeated here: the think re-sets the grab goal (and its timer) each time the arrival hands the bot to another pick (probe_match sweep,
     // ashgrid seed 2: s45 paced a 2.5 m box beside an item it could not take for 17 s, 6 stuck episodes)
@@ -1286,8 +1396,9 @@ function think(W, b) {
         bb.badLoot[grab.id] = W.t + 30; grab = null; bb.grabNearId = null;
       }
     } else if (!grab) bb.grabNearId = null;
-    bb.grabId = grab ? grab.id : null;
-    if (grab) s.LOOT = Math.max(s.LOOT, 100, (s.ENGAGE || 0) + 1, (s.FLEE || 0) + 1);      // (a rusher's ENGAGE reads 103: the two steps still win)
+    bb.grabId = grab ? grab.id : null; bb.grabNext = !!grab && next;
+    if (grab && next) s.LOOT = Math.max(s.LOOT, NEXT_GUN_LOOT);
+    else if (grab) s.LOOT = Math.max(s.LOOT, 100, (s.ENGAGE || 0) + 1, (s.FLEE || 0) + 1);      // (a rusher's ENGAGE reads 103: the two steps still win)
   }
   if (!hasFirepower) {
     /* A dry bot's JOB is to get ammo. The previous pass set LOOT 78 here and
@@ -1301,7 +1412,7 @@ function think(W, b) {
        the match. So it only outranks the ammo hunt while the threat is close
        enough to kill it right now; past that the bot goes and gets a gun. */
     s.LOOT = Math.max(s.LOOT, 88);
-    if (bb.target && tDist < 18) s.FLEE = Math.max(s.FLEE || 0, 92);
+    if (bb.target && tDist < 18 && (tArmed || !tAct)) s.FLEE = Math.max(s.FLEE || 0, 92);     // (r5 bots, round 6) not from an unarmed man
   }
   // BATTLE-ROYALE PRIORITY MODEL (owner: "run from storms but FIGHT once
   // safe"): rotation urgency = how far past safety you are vs time left.
@@ -1325,6 +1436,9 @@ function think(W, b) {
   // zone → actively seek the fight instead of pacing random 50m circles.
   s.HUNT = endgame && !bb.target && !outsideNext && upgraded ? 46 : 0;
   s.WANDER = 12;
+  // (r5 bots, round 5) ...never with nothing to shoot: a closing set while armed (the endgame stalemate breaker, the nade push, unstickFight) outlived the
+  // last round, and a bot with 0 rounds ran AT an armed man for up to 6 s (QA r4 q1: s29 / s34 / s20 in the last circle, 20 samples; eng r20: 9)
+  if (!hasFirepower) bb.closeInUntil = 0;
   s.CLOSEIN = bb.closeInUntil > W.t && tAct && tAct.alive ? 99 : 0;
 
   // ── (P23) SQUAD PLAY: revive, follow, pings, help (all zero without a squad) ──
@@ -1546,14 +1660,25 @@ function grabReachable(W, p) {
 }
 /** (r5 bots, fix 5) a living, standing enemy within r m (horizontal) - the man a pickup would be punished by. Inside 15 m perceive registers
  *  anyone whatever the facing, so this is no wallhack: 8 m is well inside that. */
-function enemyWithin(W, a, r) {
+function enemyWithin(W, a, r, armedOnly) {
   const r2 = r * r;
   for (let i = 0; i < W.actors.length; i++) {
     const t = W.actors[i];
     if (t === a || !t.alive || t.downed || t.gliding || sameTeam(a, t)) continue;
+    if (armedOnly && !isArmed(t)) continue;           // (r5 bots, round 6) an unarmed man punishes no pickup
     const dx = t.pos.x - a.pos.x, dz = t.pos.z - a.pos.z;
     if (dx * dx + dz * dz < r2) return true;
   }
+  return false;
+}
+/** (r5 bots, round 6) the actor has a gun with a round in it or in reserve (the same test as think's hasFirepower). An unarmed man is no reason for an
+ *  unarmed bot to give up the gun at its feet or to run: QA r5 q1, s41 and s25 (both pistol 0/0) stood on one sniper rifle for 40 s, each "fleeing"
+ *  the other unarmed bot 3-8 m away and flipping LOOT <-> FLEE every second, and never took it. */
+function isArmed(t) {
+  const inv = t && t.inventory;
+  if (!inv || !inv.slots) return true;              // unknown: count him as armed (the old rule)
+  const sl = inv.slots;
+  for (let i = 0; i < sl.length; i++) { const s2 = sl[i]; if (s2 && s2.kind === "weapon" && slotAmmo(t, s2) > 0) return true; }
   return false;
 }
 /** Nearest ground ammo box that feeds a carried gun (the inventory would take it), within r. */
@@ -1595,7 +1720,7 @@ const STORM_IN_M = 8;             // (fix pass 2) a bot the storm sent rotating 
 /** Nearest ground gun that is a real upgrade over the starter pistol (a primary:
  *  isUpgraded's definition, so a pistol of any rarity is not one) and that the
  *  inventory would take (same predicate give() enforces). */
-function nearestGun(W, a, bb, r) {
+function nearestGun(W, a, bb, r, openOnly) {
   if (!W.nearbyLoot) return null;
   const near = W.nearbyLoot(a.pos, r);
   const base = K.gunScore("pistol", 0);
@@ -1603,6 +1728,7 @@ function nearestGun(W, a, bb, r) {
   for (let i = 0; i < near.length; i++) {
     const n = near[i];
     if (n.type !== "item" || n.data.kind !== "weapon" || n.data.id === "pistol") continue;
+    if (openOnly && n.stand) continue;              // (r5 bots, round 4) the next gun: not another house item
     if (K.gunScore(n.data.id, n.data.rarity || 0) <= base * 1.001) continue;
     if (bb.badLoot && bb.badLoot[n.id] > W.t) continue;
     if (W.wouldAcceptItem && !W.wouldAcceptItem(a, n.data)) continue;
@@ -1610,6 +1736,51 @@ function nearestGun(W, a, bb, r) {
   }
   return best;
 }
+
+/** (r5 bots, round 4) a gun the bot would take (a real upgrade, wouldAccept) within r that it has parked (badLoot): it gave up reaching it. */
+function parkedGunNear(W, a, bb, r) {
+  if (!W.nearbyLoot || !bb.badLoot) return false;
+  const near = W.nearbyLoot(a.pos, r);
+  const base = K.gunScore("pistol", 0);
+  for (let i = 0; i < near.length; i++) {
+    const n = near[i];
+    if (n.type !== "item" || n.data.kind !== "weapon" || n.data.id === "pistol" || !(bb.badLoot[n.id] > W.t)) continue;
+    if (K.gunScore(n.data.id, n.data.rarity || 0) <= base * 1.001) continue;
+    if (W.wouldAcceptItem && !W.wouldAcceptItem(a, n.data)) continue;
+    return true;
+  }
+  return false;
+}
+/** (r5 bots, round 4) a gun within r the bot cannot take only for want of its ammo (empty magazine: loot.js botCannotLoad) -> the nearest box of
+ *  that ammo it would take within AMMO_GUN_R of the bot, or null. */
+function ammoForEmptyGun(W, a, bb, r) {
+  if (!W.nearbyLoot || !W.wouldAcceptItem) return null;
+  const near = W.nearbyLoot(a.pos, r);
+  const base = K.gunScore("pistol", 0);
+  let want = null;
+  for (let i = 0; i < near.length; i++) {
+    const n = near[i];
+    if (n.type !== "item" || n.data.kind !== "weapon" || n.data.id === "pistol" || !(n.data.mag === 0)) continue;
+    if (K.gunScore(n.data.id, n.data.rarity || 0) <= base * 1.001 || W.wouldAcceptItem(a, n.data)) continue;
+    const d = wdefN(n.data.id);
+    if (d && d.ammo) { if (!want) want = Object.create(null); want[d.ammo] = true; }
+  }
+  if (!want) return null;
+  const am = W.nearbyLoot(a.pos, AMMO_GUN_R);
+  let best = null, bd = 1e9;
+  for (let i = 0; i < am.length; i++) {
+    const n = am[i];
+    if (n.type !== "item" || !n.data || n.data.kind !== "ammo" || !want[n.data.id]) continue;
+    if (bb.badLoot && bb.badLoot[n.id] > W.t) continue;
+    if (!W.wouldAcceptItem(a, n.data)) continue;
+    if (n.d < bd && grabReachable(W, n.pos)) { bd = n.d; best = n; }
+  }
+  return best;
+}
+// (r5 bots, round 5) AMMO_GUN_R 14 -> 22: QA r4 q1, s45 (pistol only) passed a dead man's empty LMG three times with no heavy box within 14 m
+const AMMO_GUN_R = 22, AMMO_GUN_S = 15, NEXT_GUN_LOOT = 90;
+const GRAB_HIT_M = 6;             // (r5 bots, round 6) a bot with rounds that is being hit still takes a gun this near
+const GRAB_DRY_CLOSE_M = 4;       // (r5 bots, round 5) a dry bot's pickup is given up only to a man this near (GRAB_CLOSE_M for a bot with rounds)
 
 let _pcS = new Float64Array(64), _pcN = 0;      // perceive's candidates in reach: sd, actor (release blockers: nearest-first sight lines)
 const _pcT = [];
@@ -1870,6 +2041,24 @@ function onEnter(W, b, state) {
           const ux = dx / d, uz = dz / d, sx = -uz, sz = ux;
           const side = (c.x - a.pos.x) * sx + (c.z - a.pos.z) * sz >= 0 ? 1 : -1;
           fx = a.pos.x + sx * side * 45 + ux * 15; fz = a.pos.z + sz * side * 45 + uz * 15;
+        }
+        // (r5 bots, round 5, bar g) ...and the run ENDS INSIDE THE RING. The blend keeps 33 m of the 60 m escape, which is outside a late ring
+        // (Quick circles 4-5: 31 m and 16 m; Standard 7-8: 31 m and 9 m): real quick r23 v13, four DRY bots (every gun 0/0) FLED an armed man
+        // out of the last circle and died in the storm (s39 / s19 / s38 / s21, t 309-379). The goal is pulled onto the safe disc (the ring this
+        // phase closes to, FLEE_RING_IN_M inside its edge); a goal that then lies under FLEE_RIM_MIN_M from the bot (it is already at that
+        // edge) runs ALONG the rim instead, to the side away from the man - a run, never a goal on the bot's feet (the stuck rule above).
+        const rc = st.nextRadius != null ? (st.nextCenter || st.center) : st.center;
+        const rr = Math.max(2, (st.nextRadius != null ? st.nextRadius : st.radius) - FLEE_RING_IN_M);
+        const gx = fx - rc.x, gz = fz - rc.z, gd = hyp(gx, gz);
+        if (gd > rr) {
+          fx = rc.x + gx / gd * rr; fz = rc.z + gz / gd * rr;
+          if (hyp(fx - a.pos.x, fz - a.pos.z) < FLEE_RIM_MIN_M) {
+            const bx = a.pos.x - rc.x, bz = a.pos.z - rc.z, bd = hyp(bx, bz) || 1, ca = Math.cos(FLEE_RIM_ANG), sa = Math.sin(FLEE_RIM_ANG);
+            const p1x = rc.x + (bx * ca - bz * sa) / bd * rr, p1z = rc.z + (bx * sa + bz * ca) / bd * rr;
+            const p2x = rc.x + (bx * ca + bz * sa) / bd * rr, p2z = rc.z + (-bx * sa + bz * ca) / bd * rr;
+            const far1 = hyp(p1x - t.pos.x, p1z - t.pos.z) >= hyp(p2x - t.pos.x, p2z - t.pos.z);
+            fx = far1 ? p1x : p2x; fz = far1 ? p1z : p2z;
+          }
         }
       }
       bb.moveTo = { x: fx, z: fz };
@@ -2776,7 +2965,7 @@ function underFire(W, b, dt) {
     const wa = a.weapon;
     // swap when the hands are dry, empty-magazined / reloading, or hold a gun that does not reach him
     const actDef = wa ? wdefN(wa.id) : null;
-    if (!wa || wa.magAmmo === 0 || wa.state === "reloading" || !actDef || dist > fireRangeM(actDef)) { W.equipSlot(a, si); bb.swapT = W.t; }
+    if ((!wa || handsEmpty(wa) || !actDef || dist > fireRangeM(actDef)) && !backBlocked(W, a, bb, si) && !reloadNotSwap(a, wa, actDef, si, dist)) fightSwap(W, a, bb, si, att.id);
   }
   // (r5 bots, fix 3) RETURN FIRE BEFORE COVER: a new burst of hits opens a window (the bot's reaction time + 0.5-0.9 s by tier) in which coverStepQ
   // does not send it running: it turns and shoots back first, then takes cover
@@ -4176,6 +4365,61 @@ const LOOT_NEAR_M = 3.0;                    // actLoot: a loot goal this near an
 const LOOT_STAND_M = 0.6;                   // actLoot: a house loot STAND point is reached at this distance (1.8 m from it can be 3 m from the thing: out of the 2.4 m pickup)
 /** (Wave 8 fix round, lane K2) the walk goal for loot n: a house item / chest's STAND point (loot.js: the nearest point of its room's walk area, on the room's
  *  floor) - the bot takes it from inside the room, along a clear line; anything else: the thing itself, as before. */
+/** (r5 bots, round 4) the door-first stage for the bot's loot goal: 0 / 1 = walk to the house's street door (its outside point / a metre inside),
+ *  2 = the goal itself. A house item (a stand point) in a room of a house the bot is not in, with a street door on the room graph's way out of the
+ *  item's room. Set up once per item (bb.doorLoot); a bot that gets into the house by another way is on stage 2 at once. */
+function doorFirst(W, b) {
+  const bb = b.bb, a = b.actor;
+  if (IND.H === null || !bb.lootId || !bb.moveTo || bb.moveTo !== bb.standGoal) return 2;
+  if (bb.doorLoot !== bb.lootId) {
+    bb.doorLoot = bb.lootId; bb.doorStage = 2;
+    const s = bb.moveTo;
+    const gi = roomAt(W, s.x, s.y == null ? W.map.heightAt(s.x, s.z) : s.y, s.z);
+    if (gi < 0) return 2;
+    const mi = myRoom(W, b);
+    if (mi >= 0 && IND.R[mi].h === IND.R[gi].h) return 2;
+    const dd = nearStreetDoor(gi, a.pos.x, a.pos.z, s.x, s.y == null ? IND.R[gi].y : s.y, s.z);
+    if (!dd) return 2;
+    const y0 = IND.R[gi].h.y0;
+    bb.doorOX = dd.x + dd.nx * 2.0; bb.doorOZ = dd.z + dd.nz * 2.0; bb.doorOY = dd.out && y0 != null ? y0 : dd.y;
+    bb.doorIX = dd.x - dd.nx * 1.0; bb.doorIZ = dd.z - dd.nz * 1.0; bb.doorIY = dd.y;
+    // already nearer the door's inside than its outside (a bot round the back reaches the front by the route), or at the door: straight in
+    const ox = bb.doorOX - a.pos.x, oz = bb.doorOZ - a.pos.z;
+    bb.doorStage = ox * ox + oz * oz < DOOR_ARRIVE_M * DOOR_ARRIVE_M ? 1 : 0;
+  }
+  if (bb.doorStage < 2 && myRoom(W, b) >= 0) bb.doorStage = 2;     // inside a house: the room graph / grid take it from here
+  return bb.doorStage;
+}
+const DOOR_ARRIVE_M = 1.5;
+/** (r5 bots, round 5, bar f) the street door of room gi's house to go in by for a goal at (sx, sy, sz), from a bot at (ax, az): of every street door the
+ *  room graph reaches from gi, the one with the least walk - bot to the door's outside point, the door's inside point to the goal, a storey's climb at
+ *  DOOR_DY_COST a metre, DOOR_ROOM_COST a room of the graph. The graph's first door (roomRoute) took a bot round a mall to the far side: probe ff18 q4a
+ *  s35, an AR 7.8 m off through the wall, 9 s to the south door and back (bar f counts it after 8 samples). null: no street door. */
+const DOOR_DY_COST = 3, DOOR_ROOM_COST = 2;
+const _sdQ = [], _sdD = [];
+function nearStreetDoor(gi, ax, az, sx, sy, sz) {
+  const R = IND.R, h = R[gi].h;
+  _sdQ.length = 0; _sdD.length = 0; _sdQ.push(gi); _sdD.push(0);
+  let best = null, bc = 1e18;
+  for (let qi = 0; qi < _sdQ.length && qi < 64; qi++) {
+    const u = _sdQ[qi], dep = _sdD[qi], nb = R[u].nb;
+    for (let k = 0; k < nb.length; k++) {
+      const L = nb[k];
+      if (L.to === -1) {
+        const d = L.d;
+        if (!d) continue;
+        const ox = d.x + d.nx * 2.0 - ax, oz = d.z + d.nz * 2.0 - az, ix = d.x - d.nx * 1.0 - sx, iz = d.z - d.nz * 1.0 - sz;
+        const c = Math.sqrt(ox * ox + oz * oz) + Math.sqrt(ix * ix + iz * iz) + Math.abs((d.y || 0) - sy) * DOOR_DY_COST + dep * DOOR_ROOM_COST;
+        if (c < bc) { bc = c; best = d; }
+        continue;
+      }
+      if (R[L.to].h !== h || _sdQ.indexOf(L.to) >= 0) continue;
+      _sdQ.push(L.to); _sdD.push(dep + 1);
+    }
+  }
+  _sdQ.length = 0; _sdD.length = 0;
+  return best;
+}
 function setLootGoal(bb, n) {
   const s = n.stand;
   bb.moveTo = s ? { x: s.x, z: s.z, y: s.y } : { x: n.pos.x, z: n.pos.z, y: n.pos.y };
@@ -4707,6 +4951,7 @@ function moveTowardQ(W, b, dt, sprint, ty) {
        (measured: ashgrid seed 12, a bot in a hut's west end got a good route out four times in 20 s and threw each one
        away on the next frame; 36 s indoors). A bot that HAD a route and still made no progress is parked as before. */
     const hadRoute = !!(bb.path && bb.path.length);
+    const hadFull = hadRoute && !bb.path.partial && !!bb.path.nav;      // (r5 bots, round 6) the route it had was a full grid route
     bb.nextPathT = 0;
     reqWhy = 1; requestPath(W, b, tx, tz, ty, true);
     // ... ONCE per item: the same item tripping again is parked, whatever the planner says (a route a bot cannot follow must
@@ -4714,7 +4959,11 @@ function moveTowardQ(W, b, dt, sprint, ty) {
     // (W10 R1A fix6) ...and a PARTIAL route counts when the goal lies beyond the window planner's reach (CELL x GRID_R, ~31 m): there a partial route is
     // the only answer the planner can give, and it is real progress (probe_match --sweep ashgrid seed 2: s1 in a hut whose door faces away from its loot,
     // 40-80 m south, slid along the back wall 20 s - every trip found the route out of the door, partial, threw it away and parked the item: 5 episodes)
-    const routed = !hadRoute && bb.path && (!bb.path.partial || (goalD > CELL * GRID_R && !bb.path.hop)) && !(bb.lootId && bb.lootId === bb.routeId);
+    // (r5 bots, round 6, bar f) ...and a bot whose route was only a PARTIAL / window-planner one, that now gets a full one, keeps the item (once per item,
+    // routeId): ff26 ashgrid quick s25 went in at the outpost's street door at t 5 with the town tile not yet baked (Quick has no glide to bake it in),
+    // the window planner read the rooms as a maze and sent it back out and round the wall; at t 9.7 the trip found a FULL grid route (living ->
+    // kitchen -> bedroom, the room graph's own way) and parked the shotgun 7 m away anyway, because it "had a route"
+    const routed = (!hadRoute || !hadFull) && bb.path && (!bb.path.partial || (goalD > CELL * GRID_R && !bb.path.hop)) && !(bb.lootId && bb.lootId === bb.routeId);
     if (routed && bb.lootId) bb.routeId = bb.lootId;
     /* And stop choosing the thing it cannot reach. onEnter('LOOT') re-picked
        the SAME item every time, so the bot escaped the wall and walked straight
@@ -5104,8 +5353,15 @@ function actLoot(W, b, dt) {
   if (bb.moveTo) {
     const far = hyp(bb.moveTo.x - a.pos.x, bb.moveTo.z - a.pos.z) > 12;
     const gy = bb.moveTo.y;     // (moveToward can clear moveTo itself: a parked loot id)
-    MTQ[0] = bb.moveTo.x; MTQ[1] = bb.moveTo.z; moveTowardQ(W, b, dt, far, gy); // sprint the long hauls
-    const d = MTQ[2];
+    // (r5 bots, round 4, bar f) A HOUSE ITEM FROM OUTSIDE: to the street door first, then in, then the item (doorFirst). The straight goal at the
+    // stand point made the window planner hand back a different partial route round the walls at each re-plan (probe q7i s1, an upper-floor
+    // burst rifle 4 m off: 9 s pacing the front wall, then parked; 5 of 10 Quick f cases in ff17 were house items "tried, then parked").
+    const ds = doorFirst(W, b);
+    let d;
+    if (ds === 0) { MTQ[0] = bb.doorOX; MTQ[1] = bb.doorOZ; moveTowardQ(W, b, dt, far, bb.doorOY); if (MTQ[2] < DOOR_ARRIVE_M) bb.doorStage = 1; d = bb.moveTo ? hyp(bb.moveTo.x - a.pos.x, bb.moveTo.z - a.pos.z) : 0; }
+    else if (ds === 1) { MTQ[0] = bb.doorIX; MTQ[1] = bb.doorIZ; moveTowardQ(W, b, dt, false, bb.doorIY); if (MTQ[2] < DOOR_ARRIVE_M || myRoom(W, b) >= 0) bb.doorStage = 2; d = bb.moveTo ? hyp(bb.moveTo.x - a.pos.x, bb.moveTo.z - a.pos.z) : 0; }
+    else { MTQ[0] = bb.moveTo.x; MTQ[1] = bb.moveTo.z; moveTowardQ(W, b, dt, far, gy); d = MTQ[2]; } // sprint the long hauls
+    if (ds < 2 && !bb.moveTo) d = 0;
     // (r5 bots) ...and with no loot to take (lootId null: onEnter's walk to a random point of a nearby POI) a goal 3 m off is reached, as actMove's
     // travelling states take theirs: a POI point beside a wall or a crate was a 1.8 m target the mover could not stand on, and the bot paced a 2.5 m
     // box at 2 m from it for 17 s (probe_match sweep, ashgrid seed 2, s45 at (470, 402): 6 stuck episodes)
@@ -5299,7 +5555,17 @@ function chooseGun(W, a) {
   // fire from here at all (the fight is still to be closed: carry the primary in)
   const primaryOnly = primaryReach || (primaryLoaded && !anyReach);
   g.primaryOnly = primaryOnly;
-  let bestIdx = -1, bs = -1, curScore = -1, fightBest = 0;
+  // (r5 bots, round 4) GUN-SWITCH FIDGET. Measured on v11 (r4work/swapmin.py, QA drygun method): 8.8-11.3 gun switches per fighting minute, 5-7 of
+  // them straight back within 3 s (HEAD 1.4-2.4 / 0.5-0.9). actEngage's fight swap (gun in the hands empty / reloading / short of him -> the loaded
+  // one that reaches) and this choice fought each other: the values here count magazine + RESERVE, so 1.2 s later the preferred gun (a sniper at
+  // 0/17, a launcher, an LMG mid-reload) was drawn back, still empty, its reload started, and the fight swap put it away again - the sniper never
+  // finished a reload. heldLive = a fight is on and the gun in the hands is loaded and reaches him: then (1) a gun with an EMPTY magazine is not a
+  // candidate (drawing it only starts a reload in his sights), (2) the gun just put away is not drawn back within BACK_HOLD_S, (3) the gun a fight
+  // swap drew is kept for that fight unless another is worth FIGHT_HOLD_MARGIN times it.
+  const curDef = !holdingConsumable && cur ? wdefN(cur.id) : null;
+  const heldReach = dist != null && !curDry && !!curDef && dist <= fireRangeM(curDef);     // rounds somewhere (mag or reserve) and it reaches him
+  const heldLive = heldReach && cur.magAmmo > 0;
+  let bestIdx = -1, bs = -1, curScore = -1, fightBest = 0, curRaw = 0;
   for (let i = 0; i < sl.length; i++) {
     const s = sl[i];
     if (!s || s.kind !== "weapon") continue;
@@ -5314,7 +5580,14 @@ function chooseGun(W, a) {
     // exactly 0 now): with nothing in the bag able to fire at this range, the bot
     // holds what the fight will need once it has closed the distance.
     if (dist != null && slotAmmo(a, s) > 0) score += IDLE_TIE * slotValue(a, s, null, ehp, speed, 0, false);
+    if (i === a.inventory.active) curRaw = score;      // (r5 bots, round 4) its own worth, before the pistol sits out (the fight hold below)
     if (primaryOnly && s.id === "pistol") score = 0;   // not a candidate (see above)
+    // (r5 bots, round 4) (1) an empty magazine is not drawn mid-fight while the gun in the hands reaches him and has rounds (in the magazine, or a
+    // reload of its own: swapping one empty magazine for another only throws the running reload away) - nor a gun that cannot fire at him from
+    // here (its value is the next-fight tie only; ff sw12 ashgrid s16: sniper 0/11 <-> SMG at 163 m every 1.3 s on near-zero values)
+    // (r5 bots, round 6) RANGE-BAND HYSTERESIS: while the held gun reaches him, another gun is drawn for him only well inside ITS reach
+    // (DRAW_REACH_K): a man walking about one gun's reach line (shotgun 26 m) flipped pistol <-> shotgun every 3-5 s (QA r5 q1 s21, 45 s)
+    if (heldReach && i !== a.inventory.active && (!((s.mag || 0) > 0) || !(wdefN(s.id) && dist <= fireRangeM(wdefN(s.id)) * DRAW_REACH_K))) score = 0;
     _gcScores.push(i, score);
     if (i === a.inventory.active) curScore = score;
     if (score > bs) { bs = score; bestIdx = i; }
@@ -5327,6 +5600,25 @@ function chooseGun(W, a) {
   // think would cancel reloads and re-clone the mesh forever.
   if (bestIdx === a.inventory.active) { g.why = "holding"; return g; }
   if (holdingConsumable || curDry) { g.swap = true; g.why = "dryOrConsumable"; return g; }
+  // (r5 bots, round 4) (2) - at any time, not only while the gun in the hands reaches him: past every gun's reach the values are ~0 plus the
+  // next-fight tie and flipped AR <-> burst every 1.3 s at 167 m (ff sw13 ashgrid s6), and the moment a man drops out of sight or dies the
+  // preferred gun was drawn straight back (sw14: 6 of 14 non-throw switch-backs). The dry gun and the consumable above still swap at once.
+  if (backBlocked(W, a, bb, bestIdx)) { g.why = "backHold"; return g; }
+  // (r5 bots, round 6) (6) FIGHT LULL: the man was seen less than FIGHT_LULL_S ago (he ducked out of sight; chooseGun's own fight window is 3 s) - no
+  // value swap, and (7) a reload under way is never thrown away for a value swap outside a fight. ff24 isla std s26: the SMG could not reach him at
+  // 90 m -> fight swap to the LMG (0 / 75, 5 s reload); he was out of sight 3 s -> the idle values drew the loaded SMG; he showed again -> the empty
+  // LMG again: ten draws in 90 s and the LMG never finished a reload.
+  if (dist == null && bb && bb.target && W.t - bb.targetSeenT < FIGHT_LULL_S) { g.why = "lull"; return g; }
+  if (dist == null && cur && cur.state === "reloading") { g.why = "calmReload"; return g; }
+  // (r5 bots, round 4) (4) a reload under way on a gun that reaches him is let finish in a fight (part magazine, or the last 0.8 s of an empty one):
+  // drawing another gun throws it away and the gun comes back to be reloaded again (ff16 isla quick: 10 of 112 counted switches)
+  if (heldReach && cur.state === "reloading" && !handsEmpty(cur)) { g.why = "reloadHold"; return g; }
+  // (r5 bots, round 6) (5) HAND TIME: in a fight, a gun in the hands with rounds in its magazine that reaches him is not put away for a "better" one
+  // until it has been out FIGHT_MIN_HAND_S. Exact draws (weaponEquipped, ff ab14 / ff22 v14): 2.6-4.6 per fighting minute, the largest share
+  // value swaps away from a LOADED gun that reaches (18-65 a match: AR <-> SMG / burst / LMG on value noise as the range moves, pistol -> shotgun
+  // 2-4 s after the shotgun's empty-magazine swap); QA r5 q1 s16: glauncher > pistol > SMG > glauncher ... 9 draws in 19 s. A player picks the gun
+  // for the fight and fights with it; the swaps a fight forces (hands empty, out of reach, dry) are not held.
+  if (heldLive && bb && bb.handId === cur.id && W.t - bb.handT < FIGHT_MIN_HAND_S) { g.why = "handHold"; return g; }
   if (bb && W.t - (bb.swapT || -99) <= SWAP_GATE_S) { g.why = "gate"; return g; }   // one range-driven swap per 1.2 s
   // In a fight, charge the swap its real price in the value's own units: the value
   // is target EHP / time-to-kill, and equipSlot holds a fresh gun for 0.4 s
@@ -5343,6 +5635,8 @@ function chooseGun(W, a) {
   const clock = dist != null && fightBest > 0;
   if (clock) eff = ehp / (ehp / Math.max(1e-6, bs) + SWAP_READY_S);
   g.eff = eff; g.clock = clock;
+  // (r5 bots, round 4) (3) the fight swap's gun stays out for that fight unless the other is worth twice as much
+  if (heldLive && bb && bb.holdId === cur.id && bb.holdTgt === bb.target && eff <= Math.max(0, curRaw) * FIGHT_HOLD_MARGIN) { g.why = "fightHold"; return g; }
   g.swap = eff > curScore * (clock ? SWAP_MARGIN : SWAP_MARGIN_IDLE);
   g.why = g.swap ? "better" : "margin";
   return g;
@@ -5356,11 +5650,49 @@ function ensureGunOut(W, a) {
   // trigger while a loaded pistol sat in slot 0.
   const bb0 = a.brain && a.brain.bb;
   if (bb0 && bb0.nadeS) return;                 // (P23) a throw holds the throwable until it is gone (throwRun / endThrow)
+  // (r5 bots, round 6) the hand-time clock (chooseGun (5)): restarted whenever the gun in the hands changes, whoever changed it (a swap, a pickup)
+  if (bb0) { const hid = a.weapon ? a.weapon.id : null; if (bb0.handId !== hid) { bb0.handId = hid; bb0.handT = W.t; } }
   const g = chooseGun(W, a);
   if (!g.swap) return;
+  const left = a.weapon ? a.weapon.id : null;
   W.equipSlot(a, g.bestIdx);
   const bb = a.brain && a.brain.bb;
-  if (bb) bb.swapT = W.t;
+  if (bb) { bb.swapT = W.t; bb.leftId = left; bb.holdId = null; }      // (r5 bots, round 4) leftId: no switch straight back (chooseGun)
+}
+/** (r5 bots, round 4) a swap made by the fight itself (underFire / actEngage: the gun in the hands is empty, reloading or short of him). The drawn
+ *  gun is held for that fight (chooseGun (3)) and the one put away is not drawn straight back (backBlocked). */
+function fightSwap(W, a, bb, si, tgtId) {
+  bb.leftId = a.weapon ? a.weapon.id : null;
+  W.equipSlot(a, si);
+  bb.swapT = W.t; bb.holdId = a.weapon ? a.weapon.id : null; bb.holdTgt = tgtId;
+}
+/** (r5 bots, round 6) the fight swap's hands-empty case near the drawn gun's reach line: the gun in the hands reaches him and has rounds in reserve, and
+ *  he stands past DRAW_REACH_K of the other gun's reach -> it is reloaded, not swapped away. Measured (ff23 ashgrid std s20, quick q8a s42): a sniper
+ *  (1 round, 3 s reload) fired, was swapped for the AR at 140-160 m (the AR's reach is 156 m), the sniper was drawn back empty the moment he stood past
+ *  the AR's reach, reloaded, fired once, swapped again - two draws a round, 12-16 a fight. A player works the bolt; he draws the rifle for a man well
+ *  inside its reach. */
+function reloadNotSwap(a, w, wd, si, dist) {
+  if (!w || !wd || dist > fireRangeM(wd)) return false;                 // the gun in the hands does not reach him: the swap is the answer
+  const cs = a.inventory.slots[a.inventory.active];
+  if (!cs || cs.kind !== "weapon" || !((a.inventory.ammo[wd.ammo] || 0) > 0)) return false;      // nothing to reload it with
+  const s2 = a.inventory.slots[si], d2 = s2 && s2.kind === "weapon" ? wdefN(s2.id) : null;
+  return !!d2 && dist > fireRangeM(d2) * DRAW_REACH_K;
+}
+/** (r5 bots, round 4) the gun in the hands is EMPTY for the fight swap: no round in the magazine and no reload about to finish. A part-magazine
+ *  reload (started in cover, on the cover run, or in the lull) is let finish - the fight swap used to throw it away for the secondary (ff sw15
+ *  ashgrid: 75 of 179 counted switches left a reloading gun with rounds in it), and the preferred gun was drawn back and reloaded again later. */
+function handsEmpty(w) {
+  if (w.magAmmo > 0) return false;
+  return w.state !== "reloading" || w.reloadT > FIGHT_SWAP_RELOAD_S;
+}
+/** (r5 bots, round 4) slot si holds the gun the last swap put away, less than BACK_HOLD_S ago, and the gun in the hands still has rounds (in the
+ *  magazine or in reserve): drawing it now would be a switch straight back. A dry gun in the hands is always allowed out. */
+function backBlocked(W, a, bb, si) {
+  if (!bb || !bb.leftId || si < 0 || W.t - (bb.swapT || -99) >= BACK_HOLD_S) return false;
+  const s = a.inventory.slots[si];
+  if (!s || s.id !== bb.leftId) return false;
+  const cs = a.inventory.slots[a.inventory.active];
+  return !!(cs && cs.kind === "weapon" && slotAmmo(a, cs) > 0);
 }
 /** Test hook (read-only): what ensureGunOut would decide for this bot right now. */
 export function debugGunChoice(W, a) {
@@ -5374,6 +5706,12 @@ const SWAP_READY_S = 0.4;       // weapons.js equipSlot: startCd >= 0.4
 const SWAP_MARGIN = 1.15;
 const SWAP_MARGIN_IDLE = 1.03;
 const SWAP_GATE_S = 1.2;
+const FIGHT_SWAP_RELOAD_S = 0.8;  // (r5 bots, round 4) an empty magazine's reload with less than this left is waited out, not swapped away from
+const BACK_HOLD_S = 3.5;          // (r5 bots, round 4) no switch straight back to the gun just put away (bar i: switch-backs within 3 s)
+const FIGHT_HOLD_MARGIN = 2.0;    // (r5 bots, round 4) the fight swap's gun is kept for that fight unless another is worth twice as much
+const FIGHT_MIN_HAND_S = 4.0;     // (r5 bots, round 6) a loaded gun that reaches him stays out this long in a fight before a value swap (chooseGun (5))
+const FIGHT_LULL_S = 8;           // (r5 bots, round 6) chooseGun (6): no value swap while the man was seen this recently
+const DRAW_REACH_K = 0.85;        // (r5 bots, round 6) another gun is drawn for him only inside this share of its fire range (range-band hysteresis)
 
 function actHeal(W, b, dt) {
   const a = b.actor, bb = b.bb;
@@ -6763,14 +7101,14 @@ function actEngage(W, b, dt) {
   // ensureGunOut, whose own gate holds the new gun.) ...and the same when the gun in the hands does not REACH him while one in the bag does (an SMG
   // held on a man at 60 m with a rifle carried: the fight is in reach of the rifle, so it is fought with the rifle - ENGAGE is scored on carried reach)
   const wdA = a.weapon ? wdefN(a.weapon.id) : null;
-  if (seen && a.weapon && (a.weapon.magAmmo === 0 || a.weapon.state === "reloading" || (wdA && dist > fireRangeM(wdA))) && W.t - bb.swapT > 1 && !bb.nadeS) {
+  if (seen && a.weapon && (handsEmpty(a.weapon) || (wdA && dist > fireRangeM(wdA))) && W.t - bb.swapT > 1 && !bb.nadeS) {
     const si = slotReaching(a, dist);
     const s2 = si >= 0 && si !== a.inventory.active ? a.inventory.slots[si] : null;
     // (r5 bots v7) ...and when the gun in the hands cannot reach him, the reaching gun is drawn even with an EMPTY magazine (rounds in reserve: it
     // is reloaded below, mag 0) - the loaded-magazine test alone left bots holding an SMG on a man at 60-170 m with a rifle at 0/60 in the bag for
     // the whole fight (tuning ff7b: 2-3 % of all ENGAGE samples, isla seed 3: 181 samples). slotReaching hands back such a slot only when no
     // loaded gun reaches, so a loaded one still wins.
-    if (s2 && (s2.mag > 0 || (wdA && dist > fireRangeM(wdA) && slotAmmo(a, s2) > 0))) { W.equipSlot(a, si); bb.swapT = W.t; }
+    if (s2 && (s2.mag > 0 || (wdA && dist > fireRangeM(wdA) && slotAmmo(a, s2) > 0)) && !backBlocked(W, a, bb, si) && !reloadNotSwap(a, a.weapon, wdA, si, dist)) fightSwap(W, a, bb, si, bb.target);
   }
   // (r5 bots v7) the first round at him since he last appeared (weapons.js stamps a.lastShotT): coverStepQ's ranged hold waits for the trade
   if (!(bb.fireOpenT > bb.acquireT) && a.lastShotT > bb.acquireT) bb.fireOpenT = a.lastShotT;
