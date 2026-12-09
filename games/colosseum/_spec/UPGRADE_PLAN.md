@@ -42,7 +42,25 @@ example".
 - **R3.** W10 wounded/verdict/finisher · W11 archetypes · W12 tutorial · W13 groups + beasts ·
   W14 ladder balance · PD-08 arena dressing · PD-10/11 HUD + menus · PD-12 beasts + horse · PD-13 title.
 
-## STATE — 2026-12-08 (read this first; the table below is the history)
+## STATE — 2026-12-09 (read this first)
+**LIVE: v71** (master `22d3b362d`, deployed 2026-12-09, 19 files; live index `boot.js?v=71`; live boot.js /
+drama.js / crowd_mood.js / combat.js equal the export). = v70 + the open-list round
+(`_spec/lane_results/v71_open_list_2026-12-08.json`) + the owner's CLOSE CALL / crowd request
+(`_spec/lane_results/close_call_crowd_2026-12-09.json`: build -> critic -> fix).
+ Lead checks on the clean export: 8 probes pass; 33/33 starts 0 errors; bots j1/v1/g4/t3 0 frozen; Intel
+ timing g1 20.8/40.9 (med/p99), v1 20.8/21.6, c3 20.8/21.7 on the quiet run (two c3 runs hitched while the
+ GPU index read 33-42 ms from other sessions - void).
+ OPEN:
+  - 'Gladiator - harder': v1 / g4 still walls (novice v1 3/200); ruler SHIP CHECK FAIL (B C D F S7 DEF).
+  - easy: walk-and-click g4 56%; slownovice t4 48% (cap 35) after levelledOnRecover=0.
+  - body spacing 1.05 m (1.15 breaks the reach rule: needs a re-balance decision); panther tail; joust rider
+    old body; back-roll foot slide; probe_moves 16 failures (real clip-rate mismatch in data).
+  - crowd gift now ~12-19 aurei per win (was ~3-7 before false boos were removed): economy call for the owner.
+  - booing has no arms-down pose (crowd atlas is baked from static models); CLOSE CALL tag is pale.
+  - new crowd sounds were measured, never heard.
+  - `colosseum-next/` preview objects still on R2: delete only with the owner's OK.
+
+## STATE — 2026-12-08 (history)
 **LIVE: v70 = THE NEW FIGHT** (master commit `cf4753021`, deployed 2026-12-08, 20 files; live index serves
 `boot.js?v=70`; live boot.js / combat.js / bout.js equal the export; live joust + t2 bot play 0 errors).
  What went in: new duel rules + screen layer + difficulty Tiro/Gladiator + mercy, and the finish lane
