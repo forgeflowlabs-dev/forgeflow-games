@@ -25,10 +25,22 @@
 //   lootIn     loot / chest points inside (0.45 m grown) the footprint of a solid fence / decor / landmark piece, at its height
 //   query      the collider hash's cost: colliders the 4 m / 8 m / 16 m hash cells hold that a mover query (r 1.6) scans, and that it returns, over a fixed
 //              point set (every loot point + 3000 seeded map points + a 4 m lattice over every fenced compound of the layout): mean / p95; and the wall time
+// (round 2, after the independent review, 2026-12-09) - every one of these reads M.r5Solid (the colliders this build made solid; absent on the base commit = null):
+//   float      fence pieces: the largest height of the drawn board's BOTTOM edge over the ground under it (the centre line and both faces, every 0.1 m)
+//   stick      every r5 collider: how far it stands out of the drawn boxes (points on its faces above the ground, every <= 0.25 m: the distance to the nearest
+//              drawn box, exact for a rectangular box and an upper bound for a sheared one) - max per build + the worst examples
+//   doors      every r5 collider against every outside door's keep-clear zone (DOOR_KEEP 2.0 m out along the door's outward normal, +-1.0 m across; the
+//              door's body band); every r5 collider against every furnished house's box (> 0.05 m into it on both axes, at a height inside the house)
+//   lootClear  every loot / chest point outside the furnished houses: the horizontal clearance to the nearest r5 collider whose span meets its band (0.3 m under
+//              to 0.5 m over it); and PICKUP REACH for each point within 1.5 m of one: a capsule (r 0.45) stands on open ground within 1.0 m of it (the point
+//              itself first, then 16 headings x 0.5 / 1.0 m) with an open line from its chest (feet + 1.2 m) to the point (the sim's segment test)
+//   bots       every square fence ring (paddocks, fields: outside the towns' nav grid): the REAL bot planner (bots.js debugNav().findPathGame - the window
+//              planner there, as in a match) plans, the real mover walks, re-planning on arrival / a partial route (<= 10 plans): from inside the ring (the side
+//              opposite the gate) to 5 m outside that side, and back in
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { makeEnv } from "./world_env.mjs";
 import { loadPlayer, makeGameW, makeMover, follow, walkLine } from "./mover_env.mjs";
 
@@ -41,7 +53,7 @@ const MAPS = arg("maps", "ashgrid,isla_viva,deepwood").split(",").filter(Boolean
 const SEEDS = arg("seeds", "1,7,1234,2026").split(",").filter(Boolean).map(Number);
 const OUT = arg("out", null);
 const WALK_N = +arg("walk-n", 24);
-const DO_WALK = !has("no-walk"), DO_REACH = !has("no-reach");
+const DO_WALK = !has("no-walk"), DO_REACH = !has("no-reach"), DO_BOTS = !has("no-bots");
 Error.stackTraceLimit = 25;
 
 const E = await makeEnv({ root: ROOT, vendor: arg("vendor", null) });
@@ -50,9 +62,15 @@ const req = createRequire(import.meta.url);
 const NGmod = req(path.join(ROOT, "runtime", "sim", "navgrid.js"));
 const NG = NGmod && NGmod.bakeTown ? NGmod : globalThis.FFG && globalThis.FFG.sim && globalThis.FFG.sim.NavGrid;
 const K = E.SIM;
-const Pmod = DO_WALK || DO_REACH ? await loadPlayer(ROOT) : null;
+const Pmod = DO_WALK || DO_REACH || DO_BOTS ? await loadPlayer(ROOT) : null;
+const BOTS = DO_BOTS ? await import(pathToFileURL(path.join(ROOT, "runtime", "3d", "royale", "bots.js")).href) : null;
+// BoxGeometry's 24 vertices: which ones are the corners (-,-,-), (+,-,-), (-,+,-), (-,-,+) of the unit box (the frame of a recorded box, see boxFrame)
+const SIGN_IX = (() => {
+  const g = new E.THREE.BoxGeometry(2, 2, 2), p = g.attributes.position, want = [[-1, -1, -1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]];
+  return want.map((s) => { for (let k = 0; k < p.count; k++) if (p.getX(k) === s[0] && p.getY(k) === s[1] && p.getZ(k) === s[2]) return k; return -1; });
+})();
 
-const HELPERS = /^(addBox|addBoxR|stoneBox|addFenceBoard|addFence|addFenceSquareGated|fenceColliders|addStilt|boxUT|part|box|addSlabHole|buildMap\.addBox|Object\.addBox|boxColliders|wallBox|seg|slab)$/;
+const HELPERS = /^(addBox|addBoxR|stoneBox|addFenceBoard|addFence|addFenceSquareGated|fenceColliders|fencePanel|fenceFit|buildFences|addStilt|boxUT|part|box|addSlabHole|buildMap\.addBox|Object\.addBox|boxColliders|wallBox|seg|slab)$/;
 const r2 = (v) => Math.round(v * 100) / 100, r3 = (v) => Math.round(v * 1000) / 1000;
 function framesOf(stack) {
   const out = [];
@@ -103,7 +121,8 @@ for (const mapId of MAPS) for (const seed of SEEDS) {
     const siteF = fr.find((f) => !HELPERS.test(f[0])) || fr[0] || ["?", 0];
     const names = fr.map((f) => f[0]);
     const helper = fr.length ? fr[0][0] : "?";
-    const kind = (helper === "addFenceBoard" && names.includes("addFence")) ? "fence" : siteF[0] === "at" && names.includes("buildCompoundDecor") ? "decor" : (siteF[0] === "B" || names.includes("buildLandmark")) ? "landmark" : "other";
+    // (fencePanel: round 2's solid fence board, cut after the bake; addFenceBoard via addFence: the base commit's / round 1's)
+    const kind = (helper === "fencePanel" || (helper === "addFenceBoard" && names.includes("addFence"))) ? "fence" : siteF[0] === "at" && names.includes("buildCompoundDecor") ? "decor" : (siteF[0] === "B" || names.includes("buildLandmark")) ? "landmark" : "other";
     boxes.push({ cx, cz, ux, uz, a0, a1, c0, c1, L, T, minY, maxY, endA, endB, site: siteF[0] + ":" + siteF[1], helper, kind });
   }
   // ---------------- coverage of each standing box ----------------
@@ -127,12 +146,16 @@ for (const mapId of MAPS) for (const seed of SEEDS) {
   };
   for (const b of boxes) {
     const n = Math.max(1, Math.ceil(b.L / 0.1));
-    let nBar = 0, nBlk = 0, run = 0, maxRun = 0, sBody = 0, sTop = 0, runAt = null, tallest = 0, hop = 0, hopAt = null, wideN = 0;
+    let nBar = 0, nBlk = 0, run = 0, maxRun = 0, sBody = 0, sTop = 0, runAt = null, tallest = 0, hop = 0, hopAt = null, wideN = 0, fl = -1e9, flAt = null;
     for (let i = 0; i < n; i++) {
       const u = (i + 0.5) / n, a = b.a0 + (b.a1 - b.a0) * u;
       const x = b.cx + b.ux * a, z = b.cz + b.uz * a;
       const g = H(x, z);
       const yLo = b.endA[0] + (b.endB[0] - b.endA[0]) * u, yHi = b.endA[1] + (b.endB[1] - b.endA[1]) * u;
+      if (b.kind === "fence") {                    // (round 2) float: the board's bottom edge over the ground under it (centre line and both faces)
+        const ht = b.T / 2, gt = Math.min(g, H(x - b.uz * ht, z + b.ux * ht), H(x + b.uz * ht, z - b.ux * ht));
+        if (yLo - gt > fl) { fl = yLo - gt; flAt = [x, z]; }
+      }
       const lo = Math.max(g, yLo), hi = yHi;
       if (hi - lo < 0.6) { run = 0; continue; }
       nBar++;
@@ -166,7 +189,8 @@ for (const mapId of MAPS) for (const seed of SEEDS) {
     }
     if (!nBar) continue;
     b.h = tallest;
-    list.push({ k: b.kind, site: b.site, helper: b.helper, x: r2(b.cx), z: r2(b.cz), L: r2(b.L), T: r2(b.T), h: r2(tallest), yaw: r3(Math.atan2(b.uz, b.ux)), bar: nBar, blk: nBlk, gap: r2(maxRun), gapAt: runAt && runAt.map(r2), sBody: r2(Math.max(0, sBody)), sTop: r2(Math.max(0, sTop)), hop: b.kind === "fence" ? r2(hop) : undefined, hopAt: hopAt && hopAt.map(r2), wide: b.kind === "fence" && wideN ? wideN : undefined });
+    list.push({ k: b.kind, site: b.site, helper: b.helper, x: r2(b.cx), z: r2(b.cz), L: r2(b.L), T: r2(b.T), h: r2(tallest), yaw: r3(Math.atan2(b.uz, b.ux)), bar: nBar, blk: nBlk, gap: r2(maxRun), gapAt: runAt && runAt.map(r2), sBody: r2(Math.max(0, sBody)), sTop: r2(Math.max(0, sTop)), hop: b.kind === "fence" ? r2(hop) : undefined, hopAt: hopAt && hopAt.map(r2), wide: b.kind === "fence" && wideN ? wideN : undefined,
+               fl: b.kind === "fence" ? r3(fl) : undefined, flAt: b.kind === "fence" && flAt ? flAt.map(r2) : undefined });
     b.rec = list[list.length - 1];
   }
   // ---------------- bullets: the sim's segment test across every judged piece ----------------
@@ -331,13 +355,174 @@ for (const mapId of MAPS) for (const seed of SEEDS) {
       if (!walkedOne) reach.walkFails.push({ kind: A.kind, id: A.id || null, why: "no central inside goal planned" }), reach.walks++;
     }
   }
+  // ================= round 2 (after the independent review): stick / doors / houses / loot clearance + pickup reach / bots at the square rings =================
+  const R5 = M.r5Solid || null;
+  let stick = null, doors = null, lootClear = null, bots = null;
+  if (R5) {
+    // ---- stick: how far an r5 collider stands out of the drawn boxes ----
+    const frames = [], FC = 4, fgrid = new Map(), fkey = (i, j) => (i + 8192) * 16384 + (j + 8192);
+    for (const b of raw) {
+      const p = b.geo.attributes.position;
+      if (!p || p.count !== 24 || SIGN_IX.some((k) => k < 0)) continue;
+      const v = (k) => [p.getX(k), p.getY(k), p.getZ(k)];
+      const o = v(SIGN_IX[0]), X = v(SIGN_IX[1]).map((q, i) => q - o[i]), Y = v(SIGN_IX[2]).map((q, i) => q - o[i]), Z = v(SIGN_IX[3]).map((q, i) => q - o[i]);
+      const det = X[0] * (Y[1] * Z[2] - Y[2] * Z[1]) - Y[0] * (X[1] * Z[2] - X[2] * Z[1]) + Z[0] * (X[1] * Y[2] - X[2] * Y[1]);
+      if (Math.abs(det) < 1e-9) continue;
+      // inverse of the column matrix [X Y Z]
+      const inv = [
+        (Y[1] * Z[2] - Z[1] * Y[2]) / det, (Z[0] * Y[2] - Y[0] * Z[2]) / det, (Y[0] * Z[1] - Z[0] * Y[1]) / det,
+        (Z[1] * X[2] - X[1] * Z[2]) / det, (X[0] * Z[2] - Z[0] * X[2]) / det, (Z[0] * X[1] - X[0] * Z[1]) / det,
+        (X[1] * Y[2] - Y[1] * X[2]) / det, (Y[0] * X[2] - X[0] * Y[2]) / det, (X[0] * Y[1] - Y[0] * X[1]) / det];
+      let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+      for (let k = 0; k < 24; k++) { x0 = Math.min(x0, p.getX(k)); x1 = Math.max(x1, p.getX(k)); z0 = Math.min(z0, p.getZ(k)); z1 = Math.max(z1, p.getZ(k)); }
+      const f = { o, X, Y, Z, inv };
+      frames.push(f);
+      for (let i = Math.floor(x0 / FC); i <= Math.floor(x1 / FC); i++) for (let j = Math.floor(z0 / FC); j <= Math.floor(z1 / FC); j++) { const kk = fkey(i, j); if (!fgrid.has(kk)) fgrid.set(kk, []); fgrid.get(kk).push(f); }
+    }
+    const distBox = (f, x, y, z) => {              // distance from (x, y, z) to the parallelepiped (clamped affine coords: exact for a rectangular box, an upper bound otherwise)
+      const dx = x - f.o[0], dy = y - f.o[1], dz = z - f.o[2], I = f.inv;
+      const l = [I[0] * dx + I[1] * dy + I[2] * dz, I[3] * dx + I[4] * dy + I[5] * dz, I[6] * dx + I[7] * dy + I[8] * dz].map((t) => Math.min(1, Math.max(0, t)));
+      const qx = f.o[0] + f.X[0] * l[0] + f.Y[0] * l[1] + f.Z[0] * l[2], qy = f.o[1] + f.X[1] * l[0] + f.Y[1] * l[1] + f.Z[1] * l[2], qz = f.o[2] + f.X[2] * l[0] + f.Y[2] * l[1] + f.Z[2] * l[2];
+      return Math.hypot(x - qx, y - qy, z - qz);
+    };
+    const nearestDrawn = (x, y, z) => {
+      let best = Infinity;
+      for (let i = Math.floor((x - 1) / FC); i <= Math.floor((x + 1) / FC); i++) for (let j = Math.floor((z - 1) / FC); j <= Math.floor((z + 1) / FC); j++) {
+        const l = fgrid.get(fkey(i, j)); if (!l) continue;
+        for (const f of l) { const d = distBox(f, x, y, z); if (d < best) best = d; if (best < 1e-6) return 0; }
+      }
+      return best;
+    };
+    stick = { colliders: R5.length, max: 0, over030: 0, ex: [] };
+    for (const c of R5) {
+      if (c.dead) continue;
+      const nx = Math.max(1, Math.ceil((c.maxX - c.minX) / 0.25)), nz = Math.max(1, Math.ceil((c.maxZ - c.minZ) / 0.25)), ny = Math.max(1, Math.ceil((c.maxY - c.minY) / 0.25));
+      let worst = 0, at = null;
+      const test = (x, y, z) => { if (y < H(x, z) + 0.02) return; const d = nearestDrawn(x, y, z); if (d > worst) { worst = d; at = [x, y, z]; } };
+      for (let i = 0; i <= nx; i++) for (let k = 0; k <= nz; k++) test(c.minX + (c.maxX - c.minX) * i / nx, c.maxY, c.minZ + (c.maxZ - c.minZ) * k / nz);       // the top face
+      for (let j = 0; j < ny; j++) {                                                                                                                     // the four sides
+        const y = c.minY + (c.maxY - c.minY) * j / ny;
+        for (let i = 0; i <= nx; i++) { test(c.minX + (c.maxX - c.minX) * i / nx, y, c.minZ); test(c.minX + (c.maxX - c.minX) * i / nx, y, c.maxZ); }
+        for (let k = 0; k <= nz; k++) { test(c.minX, y, c.minZ + (c.maxZ - c.minZ) * k / nz); test(c.maxX, y, c.minZ + (c.maxZ - c.minZ) * k / nz); }
+      }
+      if (worst > stick.max) stick.max = worst;
+      if (worst > 0.30) { stick.over030++; if (stick.ex.length < 6) stick.ex.push({ c: [c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ].map(r2), d: r3(worst), at: at.map(r2) }); }
+    }
+    stick.max = r3(stick.max);
+    // ---- doors + house boxes ----
+    const R5set = new Set(R5);
+    const DOOR_KEEP = 2.0, DOOR_HALF = 1.0;
+    doors = { doors: 0, zoneHits: 0, zoneEx: [], houseHits: 0, houseEx: [] };
+    const DS = (M.doors || []).filter((d) => d.kind !== "interior" && d.x != null && d.nx != null);
+    doors.doors = DS.length;
+    for (const d of DS) {
+      const ex = d.x + d.nx * DOOR_KEEP, ez = d.z + d.nz * DOOR_KEEP, lx = Math.abs(d.nz) * DOOR_HALF, lz = Math.abs(d.nx) * DOOR_HALF;
+      const zx0 = Math.min(d.x, ex) - lx, zx1 = Math.max(d.x, ex) + lx, zz0 = Math.min(d.z, ez) - lz, zz1 = Math.max(d.z, ez) + lz;
+      const cs = M.queryCollidersY((zx0 + zx1) / 2, (zz0 + zz1) / 2, Math.max(zx1 - zx0, zz1 - zz0) / 2 + 0.1, d.y + 0.3, d.y + 1.7, q);
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        if (!R5set.has(c)) continue;
+        if (c.minX < zx1 && c.maxX > zx0 && c.minZ < zz1 && c.maxZ > zz0) { doors.zoneHits++; if (doors.zoneEx.length < 6) doors.zoneEx.push({ door: [d.kind, r2(d.x), r2(d.y), r2(d.z), d.nx, d.nz], c: [c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ].map(r2) }); }
+      }
+    }
+    doors.houses = 0;
+    for (const Hh of M.houses || []) {
+      const a = Hh.aabb; if (!a) continue;
+      doors.houses++;
+      const cs = M.queryCollidersY((a.min[0] + a.max[0]) / 2, (a.min[2] + a.max[2]) / 2, Math.max(a.max[0] - a.min[0], a.max[2] - a.min[2]) / 2 + 0.5, a.min[1] + 0.3, a.max[1], q);
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        if (!R5set.has(c)) continue;
+        const ox = Math.min(c.maxX, a.max[0]) - Math.max(c.minX, a.min[0]), oz = Math.min(c.maxZ, a.max[2]) - Math.max(c.minZ, a.min[2]);
+        if (ox > 0.05 && oz > 0.05) { doors.houseHits++; if (doors.houseEx.length < 6) doors.houseEx.push({ house: [a.min[0], a.min[2], a.max[0], a.max[2]].map(r2), c: [c.minX, c.maxX, c.minY, c.maxY, c.minZ, c.maxZ].map(r2), ox: r2(ox), oz: r2(oz) }); }
+      }
+    }
+    // ---- loot clearance + pickup reach ----
+    lootClear = { points: 0, minClear: null, under045: 0, ex: [], near15: 0, reachOk: 0, reachFail: [], stats: M.lootClear || null };
+    const LQ = [];
+    const clearOf = (x, y, z, r) => {             // the nearest r5 collider's horizontal distance within r at the band, or Infinity
+      const cs = M.queryCollidersY(x, z, r, y - 0.3, y + 0.5, LQ);
+      let best = Infinity;
+      for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (!R5set.has(c) || c.dead) continue; const d = Math.hypot(Math.max(c.minX - x, 0, x - c.maxX), Math.max(c.minZ - z, 0, z - c.maxZ)); if (d < best) best = d; }
+      return best;
+    };
+    const standOK = (x, z) => { const g = H(x, z); if (!(g > M.waterY + 0.1)) return null; const cs = M.queryCollidersY(x, z, 0.45, g + 0.35, g + 1.75, LQ); for (let i = 0; i < cs.length; i++) if (!cs[i].dead) return null; return g; };
+    for (const p of LP) {
+      if (p.house != null) continue;
+      lootClear.points++;
+      const d = clearOf(p.x, p.y, p.z, 1.6);
+      if (lootClear.minClear === null || d < lootClear.minClear) lootClear.minClear = d;
+      if (d < 0.45) { lootClear.under045++; if (lootClear.ex.length < 8) lootClear.ex.push({ p: [r2(p.x), r2(p.y), r2(p.z)], kind: p.kind, d: r3(d) }); }
+      if (d <= 1.5) {
+        lootClear.near15++;
+        let ok = false;
+        const cands = [[p.x, p.z]];
+        for (const rr of [0.5, 1.0]) for (let k = 0; k < 16; k++) cands.push([p.x + Math.cos(k * Math.PI / 8) * rr, p.z + Math.sin(k * Math.PI / 8) * rr]);
+        for (const [x, z] of cands) {
+          const g = standOK(x, z); if (g == null) continue;
+          const cs = M.queryColliders((x + p.x) / 2, (z + p.z) / 2, Math.hypot(x - p.x, z - p.z) / 2 + 0.6);
+          if (cs && cs.length && K.segmentColliders(x, g + 1.2, z, p.x, p.y, p.z, cs)) continue;
+          ok = true; break;
+        }
+        if (ok) lootClear.reachOk++; else if (lootClear.reachFail.length < 8) lootClear.reachFail.push({ p: [r2(p.x), r2(p.y), r2(p.z)], kind: p.kind, d: r3(d) });
+      }
+    }
+    lootClear.minClear = lootClear.minClear === null ? null : r3(Math.min(99, lootClear.minClear));
+    // ---- bots at the square rings (paddocks, fields): the real planner + the real mover, in and out ----
+    if (BOTS && Pmod && FA) {
+      if (!GW) { GW = await makeGameW(E, Pmod, M, seed); mover = makeMover(GW, E.THREE); }
+      const D = BOTS.debugNav();
+      bots = { rings: 0, trials: 0, ok: 0, fails: [], noStart: 0, plans: 0 };
+      const skyOpen = (x, z) => { const g = H(x, z); const cs = M.queryCollidersY(x, z, 0.6, g + 1.85, g + 12, LQ); for (let i = 0; i < cs.length; i++) if (!cs[i].dead) return false; return true; };
+      const pickNear = (tx, tz, inside, R) => {    // the open, roof-free ground point nearest (tx, tz) on the wanted side of the ring
+        let best = null, bd = Infinity;
+        for (let dx = -6; dx <= 6; dx += 0.75) for (let dz = -6; dz <= 6; dz += 0.75) {
+          const x = tx + dx, z = tz + dz, inR = x > R.x0 + 0.9 && x < R.x1 - 0.9 && z > R.z0 + 0.9 && z < R.z1 - 0.9, outR = x < R.x0 - 0.9 || x > R.x1 + 0.9 || z < R.z0 - 0.9 || z > R.z1 + 0.9;
+          if (inside ? !inR : !outR) continue;
+          const d = Math.hypot(dx, dz); if (d >= bd) continue;
+          if (!openAt(x, z, 0.6) || !skyOpen(x, z) || (M.houseAt && M.houseAt(x, z))) continue;
+          bd = d; best = { x, y: H(x, z), z };
+        }
+        return best;
+      };
+      const botWalk = (st, gl) => {               // plan with the game's planner from where the walker stands, follow, re-plan; <= 10 plans
+        const a = mover.a; mover.place(st.x, st.y, st.z);
+        for (let k = 0; k < 10; k++) {
+          if (Math.hypot(a.pos.x - gl.x, a.pos.z - gl.z) < 1.0 && Math.abs(a.pos.y - gl.y) < 1.5) return { ok: true, plans: k };
+          const p = D.findPathGame(GW, a.pos.x, a.pos.y, a.pos.z, gl.x, gl.z, gl.y);
+          bots.plans++;
+          if (!p || !p.length) return { ok: false, why: "no plan", plans: k + 1, at: [a.pos.x, a.pos.y, a.pos.z].map(r2) };
+          const here = { x: a.pos.x, y: a.pos.y, z: a.pos.z };
+          const f = follow(Pmod, mover, GW, here, p);
+          if (!f.ok && f.why !== "stuck") return { ok: false, why: f.why, plans: k + 1, at: f.at && f.at.map(r2) };
+          if (!f.ok && Math.hypot(a.pos.x - here.x, a.pos.z - here.z) < 0.5) return { ok: false, why: "stuck", plans: k + 1, at: f.at && f.at.map(r2) };
+        }
+        const ok = Math.hypot(a.pos.x - gl.x, a.pos.z - gl.z) < 1.0;
+        return { ok, why: ok ? null : "10 plans", plans: 10, at: [a.pos.x, a.pos.y, a.pos.z].map(r2) };
+      };
+      for (const A of FA) {
+        if (A.kind !== "square") continue;
+        bots.rings++;
+        const R = { x0: A.x - A.F, x1: A.x + A.F, z0: A.z - A.F, z1: A.z + A.F };
+        // the gate is on +Z: inside near the -Z side, outside 5 m past the -Z side (the walker has to go round)
+        const inP = pickNear(A.x, R.z0 + 2.5, true, R), outP = pickNear(A.x, R.z0 - 5, false, R);
+        if (!inP || !outP) { bots.noStart++; bots.fails.push({ ring: [r2(A.x), r2(A.z), A.F], why: "no open start", inP: !!inP, outP: !!outP }); continue; }
+        for (const [st, gl, dir] of [[inP, outP, "out"], [outP, inP, "in"]]) {
+          bots.trials++;
+          const r = botWalk(st, gl);
+          if (r.ok) bots.ok++; else if (bots.fails.length < 10) bots.fails.push({ ring: [r2(A.x), r2(A.z), A.F], dir, why: r.why, plans: r.plans, at: r.at, from: [r2(st.x), r2(st.z)], to: [r2(gl.x), r2(gl.z)] });
+        }
+      }
+    }
+  }
   console.warn = w0; console.log = l0;
   const cnt = {};
   for (const o of list) cnt[o.k] = (cnt[o.k] || 0) + 1;
   results.push({ map: mapId, seed, colliders: M.colliders.length, boxesRecorded: raw.length, standing: list.length, standingByKind: cnt, fencedAreas: FA ? FA.length : null,
                  fencedByKind: FA ? FA.reduce((m, a) => ((m[a.kind] = (m[a.kind] || 0) + 1), m), {}) : null, loot: LP.length,
-                 msBuild: tBuild, ms: Date.now() - t0, list, bullets: bul, lootIn, query, walks, reach });
-  process.stderr.write(`wallsolid_node ${mapId} s${seed}: colliders ${M.colliders.length}, standing ${list.length} (${JSON.stringify(cnt)}), bullets ${bul.through}/${bul.shots} through, lootIn ${lootIn.length}, walks ${walks ? `${walks.fenceBlocked}/${walks.fenceTried} fence blocked, hop ${walks.hopCrossed}/${walks.hopTried}, pieces ${walks.pieceBlocked}/${walks.pieceTried}` : "-"}, reach ${reach ? `${reach.planned}/${reach.plans} planned, ${reach.walked}/${reach.walks} walked` : "-"}, query p95 scanned ${query.scannedP95} returned ${query.returnedP95}, ${Date.now() - t0} ms\n`);
+                 msBuild: tBuild, ms: Date.now() - t0, list, bullets: bul, lootIn, query, walks, reach,
+                 r5: R5 ? R5.length : null, fenceStats: M.fenceStats || null, stick, doors, lootClear, bots });
+  process.stderr.write(`wallsolid_node ${mapId} s${seed}: colliders ${M.colliders.length}, standing ${list.length} (${JSON.stringify(cnt)}), bullets ${bul.through}/${bul.shots} through, lootIn ${lootIn.length}, walks ${walks ? `${walks.fenceBlocked}/${walks.fenceTried} fence blocked, hop ${walks.hopCrossed}/${walks.hopTried}, pieces ${walks.pieceBlocked}/${walks.pieceTried}` : "-"}, reach ${reach ? `${reach.planned}/${reach.plans} planned, ${reach.walked}/${reach.walks} walked` : "-"}, query p95 scanned ${query.scannedP95} returned ${query.returnedP95}${R5 ? `, r5 ${R5.length}, stick max ${stick.max}, door-zone ${doors.zoneHits}, in-house ${doors.houseHits}, loot min clear ${lootClear.minClear} (<0.45: ${lootClear.under045}), reach ${lootClear.reachOk}/${lootClear.near15}, bots ${bots ? bots.ok + "/" + bots.trials : "-"}, fences ${JSON.stringify(M.fenceStats)}` : ""}, ${Date.now() - t0} ms\n`);
   try { M.dispose && M.dispose(); } catch (e) { /* */ }
 }
 const txt = JSON.stringify({ root: ROOT, maps: MAPS, seeds: SEEDS, results });

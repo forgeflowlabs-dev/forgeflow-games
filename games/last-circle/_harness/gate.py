@@ -952,16 +952,26 @@ NEGATIVE += [
 ]
 # ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
 # covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,
-# every fenced ring reachable on the bots' grid, no loot inside a new collider, the hash query p95 <= 1.10 x the base commit. 3 maps x seeds 1, 7, 1234, 2026.
+# every fenced ring reachable on the bots' grid, no loot inside a new collider, the hash query p95 <= 1.10 x the base commit. Round 2 (review): no fence board
+# floats (<= 0.03 m), no new collider sticks out > 0.30 m, none 2 m in front of a door or in a house box, loot >= 0.45 m clear + in pickup reach, the bots'
+# planner + the real mover get into and out of every square ring. 3 maps x seeds 1, 7, 1234, 2026, 3, 11, 12, 13, 14, 99, 555, 4242.
 # ---- R5 furniture (owner 2026-12-08: the furniture "C-", pastel plastic). Node only: the baked furniture albedo on desktop medium (pastel / ceiling / loud /
 # bright / flat, the audit's bars), LOW + phone house batches byte-identical to the base commit, no new draw / program / triangle.
 GATES += [
-    ("wallsolid", "wallsolid.py", [], 7200, False),
+    ("wallsolid", "wallsolid.py", ["--node-timeout", "14000"], 14400, False),   # (round 2: 12 seeds x 3 maps, walks + reach + bots)
     ("furnlook", "furnlook.py", [], 3600, False),
 ]
 NEGATIVE += [
-    ("wallsolid-plant-fence-off", "wallsolid.py", ["--plant", "fence-off", "--seeds", "7"], 3600),    # addFence passes collide=false -> pieces-covered, new-kinds, bullets FAIL
+    ("wallsolid-plant-fence-off", "wallsolid.py", ["--plant", "fence-off", "--seeds", "7"], 3600),    # FENCE_SOLID false (no fence collider) -> pieces-covered, new-kinds, bullets FAIL
     ("wallsolid-plant-decor-off", "wallsolid.py", ["--plant", "decor-off", "--seeds", "7"], 3600),    # the yard dressing never solid -> pieces-covered, new-kinds, bullets FAIL
+    # (r5/walls round 2: each plant breaks ONE new guarantee; only its own row counts)
+    ("wallsolid-plant-fence-float", "wallsolid.py", ["--plant", "fence-float", "--seeds", "7"], 3600),      # the boards 0.3 m off the ground -> fence-float FAILS
+    ("wallsolid-plant-fence-early", "wallsolid.py", ["--plant", "fence-early", "--maps", "deepwood", "--seeds", "4242"], 3600),   # the reviewed bug (panels cut on the generation-time ground) -> fence-hop + fence-float FAIL
+    ("wallsolid-plant-fence-fat", "wallsolid.py", ["--plant", "fence-fat", "--seeds", "7"], 3600),          # fence colliders 1.0 m thick round a 0.2 m board -> stick FAILS
+    ("wallsolid-plant-paddock-sealed", "wallsolid.py", ["--plant", "paddock-sealed", "--seeds", "7"], 3600),   # the square rings' gate closed -> bots-paddock FAILS
+    ("wallsolid-plant-loot-noclear", "wallsolid.py", ["--plant", "loot-noclear", "--seeds", "11"], 3600),  # no loot clearance pass -> loot-clear FAILS (ashgrid s11: 0.135 m)
+    ("wallsolid-plant-door-zone-off", "wallsolid.py", ["--plant", "door-zone-off", "--maps", "isla_viva", "--seeds", "4242"], 3600),   # no door zone -> door-clear FAILS (a crate group 0 m from a front door)
+    ("wallsolid-plant-house-own-only", "wallsolid.py", ["--plant", "house-own-only", "--maps", "deepwood", "--seeds", "4242"], 3600),  # the ruin stub checks no house -> in-house FAILS
     ("furnlook-plant-old-pastel", "furnlook.py", ["--plant", "old-pastel"], 3600),                     # the Kenney C- palette re-applied -> pastel / ceiling / bright FAIL on every map
     ("furnlook-plant-low-palette", "furnlook.py", ["--plant", "low-palette"], 3600),                   # the palette hook on LOW / phones too -> low-identical FAILS
 ]

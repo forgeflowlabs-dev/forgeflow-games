@@ -20,7 +20,19 @@ wallsolid_node.mjs builds every (map, seed) with the UNMODIFIED maps.js and meas
                   not counted, when the piece was solid on the base commit too (fixtures/wallsolid_base.json lootIn)
   query-cost      per build, the collider-hash query (r 1.6) p95 of colliders scanned and of colliders returned <= 1.10 x the base commit's
                   (fixtures/wallsolid_base.json: wallsolid_node.mjs run on the base commit b11685157); the collider count increase is printed
-Plants (a scratch runtime copy; only the coverage rows count): fence-off (addFence passes collide=false) and decor-off (the yard dressing's `at` never solid).
+ round 2 (the independent review of the r5/walls build):
+  fence-float     every fence piece's drawn bottom <= 0.03 m over the FINAL ground under it (the min across its thickness, sampled every 0.25 m): no board floats
+  stick           no collider this build made solid (map.r5Solid) stands more than 0.30 m out of the drawn boxes (the nearest drawn box to every sample of its
+                  top and sides above the ground)
+  door-clear      no r5Solid collider in the zone 2.0 m out in front of any outside door (+-1.0 m wide, the door's body band)
+  in-house        no r5Solid collider overlaps (> 0.05 m both ways) a house box (map.houses aabb) at the house's body band
+  loot-clear      every loot / chest point outside the houses keeps >= 0.45 m (horizontal, its band) from every r5Solid collider, and every point within 1.5 m of one
+                  is in pickup reach: a standing spot (capsule r 0.45 clear, feet on dry ground) within 1.0 m with an open line from eye height (1.2 m) to it
+  bots-paddock    every square ring (paddocks / fields: the gated ones): the bots' own planner (bots.js debugNav().findPathGame, re-planned from where the walker
+                  stands, <= 10 plans) walked by the real mover gets from inside the ring to 5 m outside its far side, and back in
+Plants (a scratch runtime copy; only the plant's own rows count): fence-off (FENCE_SOLID false), decor-off (the yard dressing's `at` never solid), fence-float
+(the boards 0.3 m off the ground), fence-early (the panels cut at once, on the generation-time ground: the reviewed bug), fence-fat (fence colliders 1.0 m thick), paddock-sealed (the square rings' gate closed),
+loot-noclear (no clearance pass), door-zone-off (no door zone), house-own-only (the ruin stub checks no building).
 In plant mode exit 1 = the fault was detected, exit 0 = the gate is blind to it.
 Exit 0 pass / 1 fail / 2 could-not-judge (node missing, a build crashed, a row measured nothing).
 """
@@ -28,6 +40,7 @@ from __future__ import annotations
 
 import _winapi
 import argparse
+import concurrent.futures
 import json
 import os
 import shutil
@@ -42,17 +55,37 @@ GATE = "wallsolid"
 NODE_PROBE = os.path.join(C.HERE, "wallsolid_node.mjs")
 BASE_FIX = os.path.join(C.HERE, "fixtures", "wallsolid_base.json")
 GAP_MAX, SHORT_MAX, HOP_MAX, COST_MAX = 0.3, 0.15, 1.30, 1.10
+FLOAT_MAX, STICK_MAX, LOOT_CLEAR_MIN = 0.03, 0.30, 0.45
 NEW_KINDS = ("fence", "decor", "landmark")
+# plant: (the one maps.js text replaced, its replacement, the rows that must FAIL)
 PLANTS = {
-    "fence-off": ("bz, h, t, color, true);", "bz, h, t, color, false);"),
-    "decor-off": ("const sol = solid != null ? solid : stands && dy + h / 2", "const sol = false && stands && dy + h / 2"),
+    "fence-off": ("  const FENCE_SOLID = true;", "  const FENCE_SOLID = false;", {"pieces-covered", "new-kinds", "bullets"}),
+    "decor-off": ("const sol = solid != null ? solid : stands && dy + h / 2", "const sol = false && stands && dy + h / 2", {"pieces-covered", "new-kinds", "bullets"}),
+    "fence-float": ("FENCE_SINK = 0.05, FENCE_STEP", "FENCE_SINK = -0.3, FENCE_STEP", {"fence-float"}),
+    "fence-early": ("    fenceJobs.push([x0, z0, x1, z1, h, t, color]);\r\n", "    fenceJobs.push([x0, z0, x1, z1, h, t, color]); buildFences();\r\n", {"fence-float", "fence-hop"}),   # the reviewed bug: cut on the generation-time ground
+    "fence-fat": ("const FENCE_COL_T = 0.3, FENCE_HOP", "const FENCE_COL_T = 1.0, FENCE_HOP", {"stick"}),
+    "paddock-sealed": ("    addFence(cx - F, cz + F, cx - g / 2, cz + F, h, t, color);\r\n    addFence(cx + g / 2, cz + F, cx + F, cz + F, h, t, color);\r\n",
+                       "    addFence(cx - F, cz + F, cx + F, cz + F, h, t, color);\r\n", {"bots-paddock"}),
+    "loot-noclear": ("  if (r5Solid.length) {\r\n    const R5 = new Set(r5Solid), lq = [], SIM = W.SIM;", "  if (false) {\r\n    const R5 = new Set(r5Solid), lq = [], SIM = W.SIM;", {"loot-clear"}),
+    "door-zone-off": ("      if (x0 < zx1 && x1 > zx0 && z0 < zz1 && z1 > zz0) return true;\r\n    }\r\n    return false;\r\n  }",
+                      "      if (false && x0 < zx1 && x1 > zx0 && z0 < zz1 && z1 > zz0) return true;\r\n    }\r\n    return false;\r\n  }", {"door-clear"}),
+    "house-own-only": ("      for (const a of bldNear) if (x0 < a[2] + 0.3", "      for (const a of []) if (x0 < a[2] + 0.3", {"in-house"}),
 }
-PLANT_ROWS = {"pieces-covered", "new-kinds", "bullets"}
 NODE_TIMEOUT = [7200]
 
 
-def run_node(root, maps, seeds, extra):
-    out = os.path.join(tempfile.gettempdir(), "lc_wallsolid_%d_%d.json" % (os.getpid(), abs(hash(root)) % 100000))
+def run_node_jobs(root, maps, seeds, extra, jobs):
+    """one node per map (--jobs > 1: the maps in parallel), the results merged"""
+    ms = [m for m in maps.split(",") if m]
+    if jobs <= 1 or len(ms) < 2:
+        return run_node(root, maps, seeds, extra)
+    with concurrent.futures.ThreadPoolExecutor(max_workers=min(jobs, len(ms))) as ex:
+        docs = list(ex.map(lambda m: run_node(root, m, seeds, extra, tag=m), ms))
+    return {"results": [r for d in docs for r in d["results"]]}
+
+
+def run_node(root, maps, seeds, extra, tag=""):
+    out = os.path.join(tempfile.gettempdir(), "lc_wallsolid_%d_%d%s.json" % (os.getpid(), abs(hash(root)) % 100000, ("_" + tag) if tag else ""))
     vendor = os.path.join(C.ROOT, "assets", "vendor", "three")
     cmd = ["node", NODE_PROBE, "--root", root, "--vendor", vendor, "--maps", maps, "--seeds", seeds, "--out", out] + extra
     try:
@@ -74,7 +107,7 @@ def run_node(root, maps, seeds, extra):
 
 def scratch_root(plant):
     """a scratch game root: a COPY of runtime/ with the plant's one edit, assets/ a junction to the working copy's (read only)"""
-    old, new = PLANTS[plant]
+    old, new = PLANTS[plant][:2]
     dst = tempfile.mkdtemp(prefix="lc_wallsolid_%s_" % plant)
     shutil.copytree(os.path.join(C.ROOT, "runtime"), os.path.join(dst, "runtime"))
     _winapi.CreateJunction(os.path.join(C.ROOT, "assets"), os.path.join(dst, "assets"))
@@ -109,8 +142,10 @@ def main_fn(v, args):
     if plant and plant not in PLANTS:
         raise C.HarnessError("unknown --plant %r (known: %s)" % (plant, ", ".join(sorted(PLANTS))))
 
+    plant_rows = PLANTS[plant][2] if plant else set()
+
     def chk(name, ok, detail, expect=None):
-        if plant and name not in PLANT_ROWS:
+        if plant and name not in plant_rows:
             v.info(name + " (not counted in plant mode)", detail)
             return ok
         return v.check(name, ok, detail, expect)
@@ -124,11 +159,11 @@ def main_fn(v, args):
     elif plant:
         root = scratch_root(plant)
         try:
-            doc = run_node(root, maps, seeds, extra)
+            doc = run_node_jobs(root, maps, seeds, extra, args.jobs)
         finally:
             drop_scratch(root)
     else:
-        doc = run_node(C.ROOT, maps, seeds, extra)
+        doc = run_node_jobs(C.ROOT, maps, seeds, extra, args.jobs)
     base = {}
     if os.path.exists(BASE_FIX):
         with open(BASE_FIX, encoding="utf-8") as fh:
@@ -180,6 +215,73 @@ def main_fn(v, args):
         okh = okh and not over
         rows.append("%s: %d fence pieces, tallest %.2f m%s" % (lab(k), len(F), mx, (" OVER: " + json.dumps(over[:3])) if over else ""))
     chk("fence-hop", (okh if nh else None), "; ".join(rows), "<= %.2f m" % HOP_MAX)
+
+    # fence-float
+    rows, okf, nf = [], True, 0
+    for k in keys:
+        F = [o for o in got[k]["list"] if o["k"] == "fence" and o.get("fl") is not None]
+        nf += len(F)
+        mx = max([o["fl"] for o in F] or [-9])
+        over = [o for o in F if o["fl"] > FLOAT_MAX]
+        okf = okf and not over
+        rows.append("%s: %d fence pieces, highest bottom %+.3f m over the ground%s" % (lab(k), len(F), mx,
+                    (" FLOATING %d e.g. " % len(over) + json.dumps([{q: o.get(q) for q in ("x", "z", "h", "fl", "flAt")} for o in over[:3]])) if over else ""))
+    chk("fence-float", (okf if nf else None), "; ".join(rows), "<= %.2f m" % FLOAT_MAX)
+
+    # round 2 rows: stick / door-clear / in-house / loot-clear / bots-paddock (None from a build with no map.r5Solid -> could not judge)
+    def r2row(name, fn, expect):
+        rows, ok, n = [], True, 0
+        for k in keys:
+            r = fn(got[k])
+            if r is None:
+                rows.append("%s: not measured (no map.r5Solid / no data)" % lab(k)); ok = None; continue
+            good, cnt, txt = r
+            n += cnt
+            ok = ok and good if ok is not None else None
+            rows.append("%s: %s" % (lab(k), txt))
+        chk(name, (ok if n else None), "; ".join(rows), expect)
+
+    def f_stick(r):
+        s = r.get("stick")
+        if not s:
+            return None
+        return (s["over030"] == 0 and s["max"] <= STICK_MAX, s["colliders"], "%d colliders, max %.3f m, %d over%s" % (
+            s["colliders"], s["max"], s["over030"], (" e.g. " + json.dumps(s["ex"][:3])) if s["over030"] else ""))
+    r2row("stick", f_stick, "<= %.2f m" % STICK_MAX)
+
+    def f_door(r):
+        d = r.get("doors")
+        if not d:
+            return None
+        return (d["zoneHits"] == 0, d["doors"], "%d outside doors, %d hits%s" % (d["doors"], d["zoneHits"], (" e.g. " + json.dumps(d["zoneEx"][:3])) if d["zoneHits"] else ""))
+    r2row("door-clear", f_door, "0 colliders 2.0 m in front of a door")
+
+    def f_house(r):
+        d = r.get("doors")
+        if not d:
+            return None
+        nh = d.get("houses", 0)
+        return (d["houseHits"] == 0, nh, "%d house boxes, %d hits%s" % (nh, d["houseHits"], (" e.g. " + json.dumps(d["houseEx"][:3])) if d["houseHits"] else ""))
+    r2row("in-house", f_house, "0 colliders in a house box")
+
+    def f_loot(r):
+        L = r.get("lootClear")
+        if not L:
+            return None
+        ok = L["under045"] == 0 and L["reachOk"] == L["near15"]
+        return (ok, L["points"], "%d points, min clearance %s m, %d under %.2f, in reach %d/%d (within 1.5 m), generator %s%s" % (
+            L["points"], L["minClear"], L["under045"], LOOT_CLEAR_MIN, L["reachOk"], L["near15"], json.dumps(L.get("stats")),
+            "" if ok else " FAILS " + json.dumps({"close": L["ex"][:3], "reach": L["reachFail"][:3]})))
+    r2row("loot-clear", f_loot, ">= %.2f m, every near point in reach" % LOOT_CLEAR_MIN)
+
+    def f_bots(r):
+        b = r.get("bots")
+        if not b:
+            return None
+        ok = b["ok"] == b["trials"] and not b["noStart"]
+        return (ok, b["trials"] + b["noStart"], "%d square rings, %d/%d walks out / in arrived (%d plans)%s" % (
+            b["rings"], b["ok"], b["trials"], b["plans"], "" if ok else " FAILS " + json.dumps(b["fails"][:4])))
+    r2row("bots-paddock", f_bots, "every ring: out and back in")
 
     # bullets
     rows, okb, ns = [], True, 0
@@ -249,7 +351,8 @@ def main():
     C.add_common_args(ap)
     ap.add_argument("--plant", default=None, help="negative control: %s" % ", ".join(sorted(PLANTS)))
     ap.add_argument("--maps", default="ashgrid,isla_viva,deepwood")
-    ap.add_argument("--seeds", default="1,7,1234,2026")
+    ap.add_argument("--seeds", default="1,7,1234,2026,3,11,12,13,14,99,555,4242")
+    ap.add_argument("--jobs", type=int, default=1, help="node processes in parallel (one per map); 1 on a loaded box")
     ap.add_argument("--walk-n", type=int, default=24)
     ap.add_argument("--quick", action="store_true", help="no walks / reach (the coverage, bullets, loot and cost rows only)")
     ap.add_argument("--from-json", default=None, help="judge a saved wallsolid_node.mjs result instead of building")

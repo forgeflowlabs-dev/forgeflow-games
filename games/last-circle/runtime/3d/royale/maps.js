@@ -406,10 +406,13 @@ const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld
 // per code: [layer, tile u (m), tile v (m), detail gain, relief gain, joint gain, joint tone, roughness]
 // (round 2: layer 2's painted plaster carries its displacement's grain now - x2.9 the old amplitude: the ceramic / smooth-painted codes that borrow it keep
 //  their old look at 1 / 2.9 of their old gain)
+// (r5 wf_build stage 2, 2026-12-09, live-play look: code 8's relief 0.4 -> 0.2. At the player's camera the inside painted walls - Deepwood's light-blue
+//  kitchens, Isla Viva's pale-green ones - read as rough outside stucco / popcorn at a doorway's grazing angle; half the relief keeps the plaster grain
+//  visible (the albedo detail is untouched) without the lumps)
 const BLD_CODES = [
   [0, 1.4, 1.4, 1.0, 0.9, 0.85, 1.05, 0.86], [3, 2.6, 1.3, 1.0, 1.0, 0.6, 0.55, 0.9], [1, 2.6, 2.6, 2.4, 1.0, 0, 1, 0.93], [0, 1, 1, 0, 0, 0, 1, 0.93],
   [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.6, 0.8], [5, 3.2, 3.2, 0.8, 0.5, 0, 1, 0.9], [7, 2.4, 2.4, 1.0, 0.5, 0.7, 0.75, 0.55], [10, 2.4, 1.2, 0.8, 1.0, 0, 1, 0.5],
-  [2, 2.4, 1.2, 1.0, 0.4, 0, 1, 0.92], [6, 2.2, 2.2, 1.0, 0.6, 0.6, 0.7, 0.6], [8, 0.7, 0.7, 0.7, 0.6, 0, 1, 0.95], [9, 1.4, 1.4, 0.9, 0.4, 0, 1, 0.7],
+  [2, 2.4, 1.2, 1.0, 0.2, 0, 1, 0.92], [6, 2.2, 2.2, 1.0, 0.6, 0.6, 0.7, 0.6], [8, 0.7, 0.7, 0.7, 0.6, 0, 1, 0.95], [9, 1.4, 1.4, 0.9, 0.4, 0, 1, 0.7],
   [2, 1.2, 0.6, 0.17, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.21, 0.2, 0, 1, 0.55],
   [7, 4.8, 4.8, 0.7, 0.6, 0.8, 0.62, 0.95], [0, 1.4, 1.4, 0.3, 0.9, 0.6, 0.9, 0.9],
   // (r5/furniture, 2026-12-08: the owner's "pastel furniture, C-") 18 leather (sofas / armchairs: the grain fine, a soft sheen), 19 brushed metal (appliances,
@@ -2633,7 +2636,10 @@ export async function buildMap(W, mapId) {
     // default "s" = the struct brick) — the merge loop below splits it back out
     const bkey = color + "|" + (opts.tex || "s");
     pushGeo(bkey, geo);
-    if (opts.collide !== false) { const n0 = colliders.length; boxColliders(cx, cy, cz, w, h, d, opts.rotY || 0); tagSurf(n0, opts.tex || "s", color); }
+    if (opts.collide !== false) {
+      const n0 = colliders.length; boxColliders(cx, cy, cz, w, h, d, opts.rotY || 0); tagSurf(n0, opts.tex || "s", color);
+      if (opts.r5) for (let i = n0; i < colliders.length; i++) r5Solid.push(colliders[i]);     // (r5/walls: a piece this build made solid, see r5Solid)
+    }
   }
   // addBox rotates a box about its OWN centre (rotateY then translate on an
   // origin-centred BoxGeometry), so a caller that also wants the box MOVED around
@@ -2722,13 +2728,10 @@ export async function buildMap(W, mapId) {
   // long, at the height of its midpoint: floating at one end and buried at the other on any slope (up to 5.7 m of float at the far end).
   const fencedAreas = [];                       // r5/walls: every solid fence ring as built ({kind, ...}, read-only: the wallsolid gate's reach rows)
   const _fbM = new THREE.Matrix4(), _fbU = new THREE.Vector3(), _fbN = new THREE.Vector3(), _fbS = new THREE.Vector3(), _fbUp = new THREE.Vector3(0, 1, 0);
-  // `collide` (r5/walls, owner 2026-12-08 "you missed basic collisions with the walls around some towns"): a STANDING board (a fence panel) gets colliders too.
-  // Until then every fence panel was drawn only: walk-through, shoot-through and invisible to the bots' grid (all three read map.colliders). The timber
-  // framing of the structures (the diagonal braces and girts) stays cosmetic: it is not on the ground.
-  function addFenceBoard(ax, ay, az, bx, by, bz, h, t, color, collide) {
+  // (the timber framing of the structures - the diagonal braces and girts - is drawn with this: cosmetic, no collider. The SOLID fences are fencePanel below.)
+  function addFenceBoard(ax, ay, az, bx, by, bz, h, t, color) {
     const L = Math.hypot(bx - ax, by - ay, bz - az);
     if (L < 1e-3) return;
-    if (collide) h = fenceHopH(ax, ay, az, bx, by, bz, h);
     _fbU.set((bx - ax) / L, (by - ay) / L, (bz - az) / L);
     _fbN.copy(_fbUp).addScaledVector(_fbU, -_fbU.y).normalize();            // "up", perpendicular to the board's long axis
     _fbS.crossVectors(_fbU, _fbN);
@@ -2737,53 +2740,112 @@ export async function buildMap(W, mapId) {
     geo.applyMatrix4(_fbM.makeBasis(_fbU, _fbN, _fbS));
     geo.translate((ax + bx) / 2 + _fbN.x * h / 2, (ay + by) / 2 + _fbN.y * h / 2, (az + bz) / 2 + _fbN.z * h / 2);
     pushGeo(color + "|s", geo);
-    if (collide) { const n0 = colliders.length; fenceColliders(ax, ay, az, bx, by, bz, h); tagSurf(n0, "s", color); }
   }
-  // A standing board's colliders (r5/walls fix plan): a chain of AABBs, each <= 1 m of the board's run, FENCE_COL_T (0.3 m) thick (the 0.2 m board widened: a
-  // capsule never tunnels it at a sprint tick and a bullet's slab test never slips through a seam), from the board's foot (the lower of the segment's two ends)
-  // to its DRAWN top (the higher end + h: the pitched board's top edge is never above that). A fence of h <= 1.30 m stays hoppable (jump apex 1.38 m).
-  const FENCE_COL_T = 0.3;
-  // a SOLID board never stands more than FENCE_HOP over the lower ground beside it (0.6 m to either side, sampled every 0.25 m of its run): on a steep
-  // cross-slope (a paddock on a hillside) the panel is drawn that much lower, so its collider top = its drawn top and a player on the low side still clears
-  // it with a jump (apex 1.38 m; the gate's fence-hop bar 1.30). Every board on gentler ground keeps its height (no change to its geometry).
-  const FENCE_HOP = 1.26;
-  function fenceHopH(ax, ay, az, bx, by, bz, h) {
+  // ── SOLID FENCES (r5/walls; round 2 after the review, 2026-12-09) ───────────────────────────────────────────────────────────────────────────────────
+  // (owner 2026-12-08 "you missed basic collisions with the walls around some towns": a fence panel collides - walk, bullets, the bots' grid all read map.colliders)
+  // A solid fence is BUILT ON THE FINAL GROUND. Its panels used to be cut while the map was generated, on heightAt0 = field.liveLat (the ground + the pads
+  // registered SO FAR), and the hut / silo / road pads registered after it moved the ground under it by up to 2.6 m (reviewer, deepwood s4242 paddock: boards
+  // 1.4 m in the air on one side, buried on the other, a 2.4-3.1 m collider wall nobody could hop). addFence now only RECORDS the run (fenceJobs) and a provisional
+  // footprint (fenceProv: openSpot keeps a generation-time loot point out of it, as it did); buildFences() cuts the panels right after the bake, on the ground the
+  // players stand on (field.at). Each panel (<= 3 m) is a board SHEARED to the ground: vertical ends, its bottom and top edges follow the slope (no lean, nothing
+  // past its ends), and
+  //   * its bottom never stands above the ground anywhere along it (sampled every FENCE_STEP across its 0.2 m thickness, sunk FENCE_SINK; a dip under the
+  //     straight line between its feet sinks the whole board): a fence never floats;
+  //   * its COLLIDER top never stands more than FENCE_HOP over the LOWER ground 0.6 m to either side (a fence never traps: jump apex 1.38 m, gate bar 1.30);
+  //   * its top stands >= FENCE_VIS over the HIGHER ground 0.3 / 0.6 m to either side at every sample: it still reads as a fence, and from the uphill side it is
+  //     a wall to the mover and the bots' planner, never a step (STEP_UP 0.55: a 0.59 m step-over on a hillside paddock was planned by the bots and not walkable).
+  // A panel that cannot meet all three is halved (stepped panels) down to FENCE_MIN_PANEL; a piece that still cannot is LEFT OUT (a gap in the fence, never a
+  // wall in the air): fenceStats counts both. The colliders: a chain of AABBs FENCE_COL_T (0.3 m) thick (the 0.2 m board widened: a capsule never tunnels it at
+  // a sprint tick, a bullet's slab test never slips through a seam), each <= 1 m of run and <= FENCE_SEG_RISE of rise, from the board's bottom to its top (the
+  // higher end of the segment + H): no collider stands more than FENCE_SEG_RISE over the drawn board.
+  const FENCE_SOLID = true;
+  const FENCE_COL_T = 0.3, FENCE_HOP = 1.24, FENCE_VIS = 0.65, FENCE_MIN_PANEL = 0.75, FENCE_SEG_RISE = 0.1, FENCE_SINK = 0.05, FENCE_STEP = 0.1;
+  const fenceJobs = [], fenceProv = [];         // the solid runs, cut after the bake; the provisional footprints openSpot reads until then
+  const fenceStats = { runs: 0, panels: 0, split: 0, dropped: 0, droppedM: 0, at: [] };       // (at: the first pieces left out, [x, z, length])
+  const r5Solid = [];                           // every collider r5/walls made solid (fences, yard pieces, landmark pieces): the loot clearance pass and the gates read it
+  const _fpM = new THREE.Matrix4(), _fpX = new THREE.Vector3(), _fpY = new THREE.Vector3(0, 1, 0), _fpZ = new THREE.Vector3();
+  /** the panel a -> b fitted to the final ground, or null when no board of this length can meet the three rules */
+  function fencePlan(ax, az, bx, bz, h, t, endA, endB) {
     const Lh = Math.hypot(bx - ax, bz - az);
-    if (Lh < 1e-3) return h;
-    const px = -(bz - az) / Lh, pz = (bx - ax) / Lh, rise = Math.abs(by - ay) / Math.max(1, Math.ceil(Lh - 1e-9)), m = Math.max(2, Math.ceil(Lh / 0.25));
-    let lim = h;
+    if (Lh < 1e-3) return null;
+    const ux = (bx - ax) / Lh, uz = (bz - az) / Lh, px = -uz, pz = ux, m = Math.max(2, Math.ceil(Lh / FENCE_STEP - 1e-9)), ht = t / 2;
+    const GU = new Float64Array(m + 1), GB = new Float64Array(m + 1), GS = new Float64Array(m + 1);
     for (let i = 0; i <= m; i++) {
-      const u = i / m, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = ay + (by - ay) * u;
-      const gs = Math.min(heightAt0(x, z), heightAt0(x + px * 0.6, z + pz * 0.6), heightAt0(x - px * 0.6, z - pz * 0.6));
-      lim = Math.min(lim, gs + FENCE_HOP - y - rise);
+      const u = i / m, x = ax + (bx - ax) * u, z = az + (bz - az) * u, g = heightAt0(x, z);
+      const gt = Math.min(g, heightAt0(x + px * ht, z + pz * ht), heightAt0(x - px * ht, z - pz * ht));                      // under the board's thickness
+      const g1 = heightAt0(x + px * 0.6, z + pz * 0.6), g2 = heightAt0(x - px * 0.6, z - pz * 0.6);
+      GB[i] = gt; GS[i] = Math.min(gt, g1, g2);                                                                                 // the lower ground beside it
+      GU[i] = Math.max(g, g1, g2, heightAt0(x + px * 0.3, z + pz * 0.3), heightAt0(x - px * 0.3, z - pz * 0.3));                // the higher ground beside it
     }
-    return lim < h ? Math.max(0.6, lim) : h;
+    // (an END of the RUN is a corner or a gate post: the lowest ground all round it, 0.6 / 0.85 m out on 16 headings - a player beside the OTHER run of a
+    // corner, or in the gate, stands there)
+    for (const i of [0, m]) {
+      if (!(i ? endB : endA)) continue;
+      const x = i ? bx : ax, z = i ? bz : az;
+      for (let k = 0; k < 16; k++) { const c = Math.cos(k * Math.PI / 8), sn = Math.sin(k * Math.PI / 8); GS[i] = Math.min(GS[i], heightAt0(x + c * 0.6, z + sn * 0.6), heightAt0(x + c * 0.85, z + sn * 0.85)); }
+    }
+    let ya = GB[0] - FENCE_SINK, yb = GB[m] - FENCE_SINK, d = 0;
+    for (let i = 1; i < m; i++) { const over = ya + (yb - ya) * (i / m) - (GB[i] - FENCE_SINK); if (over > d) d = over; }
+    ya -= d; yb -= d;
+    const nSeg = Math.max(1, Math.ceil(Lh - 1e-9), Math.ceil(Math.abs(yb - ya) / FENCE_SEG_RISE - 1e-9));
+    const segTop = (k) => Math.max(ya + (yb - ya) * (k / nSeg), ya + (yb - ya) * ((k + 1) / nSeg));
+    let Hmax = Infinity;
+    for (let i = 0; i <= m; i++) {
+      const s = i * nSeg / m, k0 = Math.max(0, Math.ceil(s - 1e-9) - 1), k1 = Math.min(nSeg - 1, Math.floor(s + 1e-9));     // the segment(s) holding sample i
+      const top = Math.max(segTop(k0), segTop(k1));
+      Hmax = Math.min(Hmax, GS[i] + FENCE_HOP - top);
+    }
+    const H = Math.min(h + d, Hmax);
+    for (let i = 0; i <= m; i++) if (ya + (yb - ya) * (i / m) + H - GU[i] < FENCE_VIS - 1e-9) return null;
+    return { Lh, ux, uz, px, pz, ya, yb, H, nSeg };
   }
-  function fenceColliders(ax, ay, az, bx, by, bz, h) {
+  function fencePanel(ax, az, bx, bz, P, t, color) {
+    const { Lh, ux, uz, px, pz, ya, yb, H, nSeg } = P;
+    const geo = new THREE.BoxGeometry(Lh, H, t);
+    scaleBoxUV(geo, Math.hypot(Lh, yb - ya), H, t, STRUCT_TILE);
+    geo.applyMatrix4(_fpM.makeBasis(_fpX.set(ux, (yb - ya) / Lh, uz), _fpY, _fpZ.set(px, 0, pz)));                       // the shear: x along the run and up the slope, y straight up
+    geo.translate((ax + bx) / 2, (ya + yb) / 2 + H / 2, (az + bz) / 2);
+    pushGeo(color + "|s", geo);
+    fenceStats.panels++;
+    if (!FENCE_SOLID) return;
+    const n0 = colliders.length, ex = Math.abs(uz) * FENCE_COL_T / 2, ez = Math.abs(ux) * FENCE_COL_T / 2;
+    for (let k = 0; k < nSeg; k++) {
+      const u0 = k / nSeg, u1 = (k + 1) / nSeg;
+      const x0 = ax + (bx - ax) * u0, z0 = az + (bz - az) * u0, y0 = ya + (yb - ya) * u0, x1 = ax + (bx - ax) * u1, z1 = az + (bz - az) * u1, y1 = ya + (yb - ya) * u1;
+      const c = mkCollider("box", Math.min(x0, x1) - ex, Math.max(x0, x1) + ex, Math.min(y0, y1), Math.max(y0, y1) + H, Math.min(z0, z1) - ez, Math.max(z0, z1) + ez, -1, null, -1, 0);
+      colliders.push(c); r5Solid.push(c);
+    }
+    tagSurf(n0, "s", color);
+  }
+  function fenceFit(ax, az, bx, bz, h, t, color, depth, endA, endB) {
+    const P = fencePlan(ax, az, bx, bz, h, t, endA, endB);
+    if (P) { fencePanel(ax, az, bx, bz, P, t, color); return; }
     const Lh = Math.hypot(bx - ax, bz - az);
-    if (Lh < 1e-3) return;
-    const n = Math.max(1, Math.ceil(Lh - 1e-9)), ux = (bx - ax) / Lh, uz = (bz - az) / Lh, ht = FENCE_COL_T / 2;
-    const ex = Math.abs(uz) * ht, ez = Math.abs(ux) * ht; const ov = Math.abs(by - ay) / Math.hypot(Lh, by - ay) * h + 0.02;     // (the low end's top-edge overhang, see below)                    // the half thickness, across the run, as x / z extents
-    for (let k = 0; k < n; k++) {
-      const u0 = k / n, u1 = (k + 1) / n;
-      const x0 = ax + (bx - ax) * u0, z0 = az + (bz - az) * u0, y0 = ay + (by - ay) * u0;
-      const x1 = ax + (bx - ax) * u1, z1 = az + (bz - az) * u1, y1 = ay + (by - ay) * u1;
-      colliders.push(mkCollider("box", Math.min(x0, x1) - ex, Math.max(x0, x1) + ex, Math.min(y0, y1), Math.max(y0, y1) + h, Math.min(z0, z1) - ez, Math.max(z0, z1) + ez, -1, null, -1, 0));
+    if (Lh / 2 >= FENCE_MIN_PANEL - 1e-9 && depth < 6) {
+      fenceStats.split++;
+      const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+      fenceFit(ax, az, mx, mz, h, t, color, depth + 1, endA, false); fenceFit(mx, mz, bx, bz, h, t, color, depth + 1, false, endB);
+      return;
     }
-    // a pitched board's top edge leans back past its LOW end by ~ sin(pitch) x h: one more box there, up to that end's own drawn top (lowY + h)
-    if (ov > 0.03) {
-      const lowA = ay <= by, sx = lowA ? ax : bx, sz = lowA ? az : bz, sy = lowA ? ay : by, dx = lowA ? -ux : ux, dz = lowA ? -uz : uz;
-      const tx = sx + dx * ov, tz = sz + dz * ov;
-      colliders.push(mkCollider("box", Math.min(sx, tx) - ex, Math.max(sx, tx) + ex, sy, sy + h, Math.min(sz, tz) - ez, Math.max(sz, tz) + ez, -1, null, -1, 0));
+    fenceStats.dropped++; fenceStats.droppedM += Lh; if (fenceStats.at.length < 24) fenceStats.at.push([Math.round((ax + bx) * 50) / 100, Math.round((az + bz) * 50) / 100, Math.round(Lh * 100) / 100]);
+  }
+  // a fence run in <= 3 m panels; SOLID since r5/walls (every caller leaves a gate: see the call sites). Recorded now, cut on the final ground by buildFences.
+  function addFence(x0, z0, x1, z1, h, t, color) {
+    fenceJobs.push([x0, z0, x1, z1, h, t, color]);
+    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3)), L = Math.hypot(x1 - x0, z1 - z0) || 1, ex = Math.abs(z1 - z0) / L * FENCE_COL_T / 2, ez = Math.abs(x1 - x0) / L * FENCE_COL_T / 2;
+    for (let k = 0; k < n; k++) {                // (provisional, generation time only: where the panel would stand on the ground known so far)
+      const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx = x0 + (x1 - x0) * (k + 1) / n, bz = z0 + (z1 - z0) * (k + 1) / n;
+      const ya = heightAt0(ax, az) - FENCE_SINK, yb = heightAt0(bx, bz) - FENCE_SINK;
+      fenceProv.push({ minX: Math.min(ax, bx) - ex, maxX: Math.max(ax, bx) + ex, minY: Math.min(ya, yb), maxY: Math.max(ya, yb) + h, minZ: Math.min(az, bz) - ez, maxZ: Math.max(az, bz) + ez });
     }
   }
-  // a fence run in <= 3 m panels, each standing 5 cm into the ground at both of its ends; SOLID since r5/walls (every caller leaves a gate: see the call sites)
-  function addFence(x0, z0, x1, z1, h, t, color) {
-    const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3));
-    for (let k = 0; k < n; k++) {
-      const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx = x0 + (x1 - x0) * (k + 1) / n, bz = z0 + (z1 - z0) * (k + 1) / n;
-      addFenceBoard(ax, heightAt0(ax, az) - 0.05, az, bx, heightAt0(bx, bz) - 0.05, bz, h, t, color, true);
+  function buildFences() {
+    for (const [x0, z0, x1, z1, h, t, color] of fenceJobs) {
+      fenceStats.runs++;
+      const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3));
+      for (let k = 0; k < n; k++) fenceFit(x0 + (x1 - x0) * k / n, z0 + (z1 - z0) * k / n, x0 + (x1 - x0) * (k + 1) / n, z0 + (z1 - z0) * (k + 1) / n, h, t, color, 0, k === 0, k === n - 1);
     }
+    fenceJobs.length = 0; fenceProv.length = 0;
   }
   // a square fence of half side F round (cx, cz) with ONE gate of width g in the middle of its +Z side (r5/walls: a solid paddock / field fence must never seal
   // a bot in or out; the hut / barn doors face +Z)
@@ -3782,6 +3844,7 @@ export async function buildMap(W, mapId) {
   const openSpot = (x, y, z) => {
     for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (c.kind !== "ramp" && x > c.minX - 0.05 && x < c.maxX + 0.05 && z > c.minZ - 0.05 && z < c.maxZ + 0.05 && y > c.minY - 0.05 && y < c.maxY + 0.05) return false; }
     for (let i = 0; i < cityKitBoxes.length; i++) { const c = cityKitBoxes[i]; if (x > c.minX - 0.05 && x < c.maxX + 0.05 && z > c.minZ - 0.05 && z < c.maxZ + 0.05 && y > c.minY - 0.05 && y < c.maxY + 0.05) return false; }
+    for (let i = 0; i < fenceProv.length; i++) { const c = fenceProv[i]; if (x > c.minX - 0.05 && x < c.maxX + 0.05 && z > c.minZ - 0.05 && z < c.maxZ + 0.05 && y > c.minY - 0.05 && y < c.maxY + 0.05) return false; }   // (r5/walls: a solid fence not cut yet, see buildFences)
     return true;
   };
   const cityFoot = [];              // [x0, z0, x1, z1]: where the wilderness must not put anything (a town's blocks + roads, a compound's fence)
@@ -3951,11 +4014,25 @@ export async function buildMap(W, mapId) {
   // counters and the goods on them, the clock tower's 2 m base, the court's hoop and light poles; was NC: walk-through and shoot-through). Canopies, awnings,
   // clock faces, caps and lamp heads (overhead, out of reach) and the low pieces (crates, benches, the 0.6 m plaza step) stay walk-through.
   const DECOR_SOLID_H = 0.8;
+  // (r5/walls round 2, reviewer) a yard / landmark piece made SOLID keeps DOOR_KEEP_M clear in front of every outside door built so far (map.doors: its width +
+  // a capsule each side, DOOR_KEEP_M out along its outward normal): a solid piece there turns a doorway into a dead end. doorZoneHit: does the rect meet a zone?
+  const DOOR_KEEP_M = 2.0;
+  function doorZoneHit(x0, z0, x1, z1) {
+    for (let i = 0; i < mapDoors.length; i++) {
+      const D = mapDoors[i];
+      if (D.kind === "interior" || D.x == null || D.nx == null) continue;
+      if (D.x < x0 - 4 || D.x > x1 + 4 || D.z < z0 - 4 || D.z > z1 + 4) continue;
+      const hw = 0.6 + 0.45, ex = D.x + D.nx * DOOR_KEEP_M, ez = D.z + D.nz * DOOR_KEEP_M, lx = Math.abs(D.nz) * hw, lz = Math.abs(D.nx) * hw;
+      const zx0 = Math.min(D.x, ex) - lx, zx1 = Math.max(D.x, ex) + lx, zz0 = Math.min(D.z, ez) - lz, zz1 = Math.max(D.z, ez) + lz;   // (the zone's AABB: exact for the axis-aligned doors, larger for any other)
+      if (x0 < zx1 && x1 > zx0 && z0 < zz1 && z1 > zz0) return true;
+    }
+    return false;
+  }
   function buildLandmark(T, p) {
     const m = LM_MIN[p.lot], r = p.rect, w = r[2] - r[0], d = r[3] - r[1], cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
     const alongX = w >= d, L = alongX ? w : d, Wd = alongX ? d : w;
     if (!m || L < m[0] || Wd < m[1]) return false;
-    const rr = city.TG.subRng(seed, T.id, "lm" + p.id), NC = { collide: false };
+    const rr = city.TG.subRng(seed, T.id, "lm" + p.id), NC = { collide: false }, S5 = { r5: true };      // (S5: a piece r5/walls made solid - listed on r5Solid)
     const fv = alongX ? p.facing[1] : p.facing[0], sv = fv < 0 ? -1 : 1;                   // which way (along the lot's short axis) the street is
     const y0 = heightAt0(cx, cz) + CITY_SW_LIFT;
     // u runs along the lot's long side, v across it toward the street (sv); B places a box by (u, v, height of its centre, size u, size y, size v)
@@ -3968,20 +4045,20 @@ export async function buildMap(W, mapId) {
       for (const su of [-1, 1]) { B(su * 1.9, cv, 0.8, 0.8, 1.6, 0.55, "#e3e0d6"); B(su * 1.9, cv, 1.68, 0.84, 0.16, 0.59, accent, NC); }
       B(0, kv, 1.6, 5.6, 3.2, 3.6, "#e8e2cf"); B(0, kv, 3.35, 6.0, 0.4, 4.0, "#3e4a58", NC); B(0, kv + sv * 1.84, 1.7, 4.4, 1.5, 0.06, "#27384a", NC);
       const su = (rr() < 0.5 ? -1 : 1) * (L / 2 - 1.6);
-      B(su, sv * (Wd / 2 - 1.1), 3.5, 0.3, 7, 0.3, "#4a4d52"); B(su, sv * (Wd / 2 - 1.1), 7.5, 2.2, 1.7, 0.3, "#f1c232", NC); B(su, sv * (Wd / 2 - 1.1), 8.2, 2.3, 0.4, 0.34, accent, NC);
+      B(su, sv * (Wd / 2 - 1.1), 3.5, 0.3, 7, 0.3, "#4a4d52", S5); B(su, sv * (Wd / 2 - 1.1), 7.5, 2.2, 1.7, 0.3, "#f1c232", NC); B(su, sv * (Wd / 2 - 1.1), 8.2, 2.3, 0.4, 0.34, accent, NC);
     } else if (p.lot === "market") {
       const n = Math.max(2, Math.min(4, Math.floor((L - 3) / 5.4))), pitch = 5.4, v0 = -sv * Math.min(2.2, Wd / 2 - 4.5), AW = SAV.awnings, off = Math.floor(rr() * AW.length);
       for (let k = 0; k < n; k++) {
         const u = (k - (n - 1) / 2) * pitch, col = AW[(k + off) % AW.length];
-        for (const su of [-1, 1]) for (const sw of [-1, 1]) B(u + su * 1.7, v0 + sw * 1.15, 1.2, 0.14, 2.4, 0.14, "#8a6a3a");
+        for (const su of [-1, 1]) for (const sw of [-1, 1]) B(u + su * 1.7, v0 + sw * 1.15, 1.2, 0.14, 2.4, 0.14, "#8a6a3a", S5);
         B(u, v0, 2.45, 3.9, 0.18, 2.8, col, NC); B(u, v0 + sv * 1.4, 2.3, 3.9, 0.34, 0.08, shade(col, 0.8), NC);
-        B(u, v0 - sv * 0.5, 0.55, 3.3, 1.1, 0.7, "#a8794f"); B(u - 1.0, v0 - sv * 0.5, 1.3, 0.8, 0.5, 0.6, "#c8a45a"); B(u + 0.9, v0 - sv * 0.5, 1.25, 0.9, 0.4, 0.6, "#b4553c");
+        B(u, v0 - sv * 0.5, 0.55, 3.3, 1.1, 0.7, "#a8794f", S5); B(u - 1.0, v0 - sv * 0.5, 1.3, 0.8, 0.5, 0.6, "#c8a45a", S5); B(u + 0.9, v0 - sv * 0.5, 1.25, 0.9, 0.4, 0.6, "#b4553c", S5);
       }
       for (let k = 0; k < 3; k++) B((rr() - 0.5) * (L - 6), sv * (Wd / 2 - 2.2), 0.3, 0.8, 0.6, 0.8, "#b58a4a", NC);
     } else if (p.lot === "plaza") {
       const h = 15 + rr() * 5, cap = rr() < 0.5 ? "#6a3b30" : "#3e5a52";
       B(0, 0, 0.3, 6.4, 0.6, 6.4, "#b7b3a4", NC);
-      B(0, 0, h / 2, 3.4, h, 3.4, "#cdbb9c"); B(0, 0, 1.0, 4.0, 2.0, 4.0, "#a99e85");
+      B(0, 0, h / 2, 3.4, h, 3.4, "#cdbb9c"); B(0, 0, 1.0, 4.0, 2.0, 4.0, "#a99e85", S5);
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const fy = y0 + h - 3.4;
         addBox(cx + dx * 1.78, fy, cz + dz * 1.78, dx ? 0.22 : 2.7, 2.7, dz ? 0.22 : 2.7, "#efe6cf", NC);                                   // the clock plate
@@ -3995,8 +4072,8 @@ export async function buildMap(W, mapId) {
       for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) B(0, sd * (Wd / 2 - 1.0 - k * 0.8), 0.28 * (3 - k), bl, 0.56 * (3 - k), 0.8, "#aeb0b4");       // (three steps, the highest on the outside)
       for (const su of [-1, 1]) {
         const u = su * (Math.min(L - 8, 28) / 2 - 0.6);
-        B(u, 0, 2.1, 0.2, 4.2, 0.2, "#55585d"); B(u - su * 0.15, 0, 3.7, 0.1, 1.0, 1.7, "#ececec", NC);
-        for (const sd of [-1, 1]) { B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 4.5, 0.25, 9, 0.25, "#4a4d52"); B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 9.2, 1.4, 0.5, 0.9, "#f3efd0", NC); }
+        B(u, 0, 2.1, 0.2, 4.2, 0.2, "#55585d", S5); B(u - su * 0.15, 0, 3.7, 0.1, 1.0, 1.7, "#ececec", NC);
+        for (const sd of [-1, 1]) { B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 4.5, 0.25, 9, 0.25, "#4a4d52", S5); B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 9.2, 1.4, 0.5, 0.9, "#f3efd0", NC); }
       }
     }
     city.landmarks.push({ kind: p.lot, town: T.id, x: cx, z: cz });
@@ -4005,12 +4082,28 @@ export async function buildMap(W, mapId) {
   // a compound's loose dressing (hay, a wood pile, a trough, rubble, crates) in its yard, and a windbreak of acacias round it: collide:false boxes on free spots (clear of cars, props
   // and buildings), so it never snags a player and never hides behind a wall. The dice are the compound's own sub-stream ("dec").
   function buildCompoundDecor(T) {
-    const C = T.compound, y = C.yard, rr = city.TG.subRng(seed, T.id, "dec"), NC = { collide: false }, ruin = T.theme === "ruin", V = C.variant || "homestead";
+    const C = T.compound, y = C.yard, rr = city.TG.subRng(seed, T.id, "dec"), NC = { collide: false }, S5 = { r5: true }, ruin = T.theme === "ruin", V = C.variant || "homestead";
+    // (r5/walls round 2) every building of the layout near this yard - its own AND a neighbour's (reviewer, deepwood s4242: a ruin stub 0.5 m into the house of
+    // the compound next door; the yard knew only its own parcels)
+    const bldNear = [];
+    // the shape built (housegen's box: a porch / eaves reach ~0.9 m past the parcel's footprint) where the house exists, else the parcel's footprint + 1 m
+    const near12 = (a) => a[2] > y[0] - 12 && a[0] < y[2] + 12 && a[3] > y[1] - 12 && a[1] < y[3] + 12, built = new Set();
+    for (const H of houses) { const a = [H.aabb.min[0], H.aabb.min[2], H.aabb.max[0], H.aabb.max[2]]; built.add(H.id); if (near12(a)) bldNear.push(a); }
+    for (const T2 of city.lay.towns.concat(city.lay.compounds)) for (const p of T2.parcels) if (p.building && !built.has(T2.id + "@" + p.id)) { const a = p.building.aabb; if (near12(a)) bldNear.push([a[0] - 1, a[1] - 1, a[2] + 1, a[3] + 1]); }
     const free = (x, z, rad) => {
       for (const c of C.cars) if ((c.x - x) * (c.x - x) + (c.z - z) * (c.z - z) < (rad + 2.8) * (rad + 2.8)) return false;
       for (const q of C.props) { const pr = q.kind === "container" ? 4.4 : q.kind === "watertower" ? 5.2 : 3.6; if ((q.x - x) * (q.x - x) + (q.z - z) * (q.z - z) < (rad + pr) * (rad + pr)) return false; }
-      for (const p of T.parcels) { const a = p.building.aabb; if (x > a[0] - rad && x < a[2] + rad && z > a[1] - rad && z < a[3] + rad) return false; }
+      for (const a of bldNear) if (x > a[0] - rad && x < a[2] + rad && z > a[1] - rad && z < a[3] + rad) return false;
+      if (doorZoneHit(x - rad, z - rad, x + rad, z + rad)) return false;      // (r5/walls round 2: a solid yard piece keeps DOOR_KEEP_M clear in front of every door)
       return x > y[0] + rad && x < y[2] - rad && z > y[1] + rad && z < y[3] - rad;
+    };
+    // (r5/walls round 2, reviewer: a ruin's wall stub stood 1.7 m in front of a front door / 0.5 m into a house) the stub's OWN footprint (3.2 m, offset 1.6 m
+    // from its spot, outside the spot's radius) must miss every building of the compound (+0.3 m) and every door's keep-clear zone: it stands east of its rubble,
+    // else west, else it is not built (no draw from the stream either way)
+    const stubOK = (sx, sz, w, d) => {
+      const x0 = sx - w / 2, x1 = sx + w / 2, z0 = sz - d / 2, z1 = sz + d / 2;
+      for (const a of bldNear) if (x0 < a[2] + 0.3 && x1 > a[0] - 0.3 && z0 < a[3] + 0.3 && z1 > a[1] - 0.3) return false;
+      return !doorZoneHit(x0, z0, x1, z1);
     };
     const spot = (rad) => { for (let k = 0; k < 12; k++) { const x = y[0] + rad + rr() * (y[2] - y[0] - 2 * rad), z = y[1] + rad + rr() * (y[3] - y[1] - 2 * rad); if (free(x, z, rad)) return [x, z]; } return null; };
     // r5/walls (lead ruling 3): a piece that STANDS on the ground and whose top is >= DECOR_SOLID_H (0.8 m) over the paving collides (hay bales, a ruin's
@@ -4021,7 +4114,7 @@ export async function buildMap(W, mapId) {
       if (stands) { const top = dy + h / 2; c = (top - CITY_SW_LIFT) / 2; hh = top + CITY_SW_LIFT; }
       // (r5/walls) solid when its top stands >= DECOR_SOLID_H over the LOWEST ground under its footprint (a 0.7 m piece on a slope shows 0.8 m on its low side)
       const sol = solid != null ? solid : stands && dy + h / 2 + heightAt0(x, z) - Math.min(heightAt0(x - w / 2, z - d / 2), heightAt0(x + w / 2, z - d / 2), heightAt0(x - w / 2, z + d / 2), heightAt0(x + w / 2, z + d / 2), heightAt0(x, z)) >= DECOR_SOLID_H - 0.05;
-      return addBox(x, heightAt0(x, z) + CITY_SW_LIFT + c, z, w, hh, d, col, sol ? undefined : NC);
+      return addBox(x, heightAt0(x, z) + CITY_SW_LIFT + c, z, w, hh, d, col, sol ? S5 : NC);
     };
     const hay = ["#d6b052", "#c9a24a", "#dcbb62"];
     const themedYard = mapId !== "ashgrid" && (T.theme === "resort" || T.theme === "lodge");
@@ -4043,8 +4136,8 @@ export async function buildMap(W, mapId) {
     const wp = spot(1.6);
     if (wp) { at(wp[0], wp[1], 0.35, 2.2, 0.7, 0.9, "#7a5a3a", true); at(wp[0], wp[1] + 0.95, 0.35, 2.2, 0.7, 0.9, "#6c4f33", true); at(wp[0] + 0.1, wp[1] + 0.45, 1.0, 2.0, 0.6, 0.9, "#84633f", true); }
     if (V === "farmstead") { const s = spot(1.6); if (s) { at(s[0], s[1], 0.35, 2.4, 0.7, 0.9, "#6b7f8c", true);     /* (r5/walls: solid - on a slope it stands >= 0.8 m on its low side) */ at(s[0], s[1], 0.68, 2.2, 0.08, 0.7, "#4f7da0"); } }
-    if (ruin) for (let k = 0; k < 4; k++) { const s = spot(1.4); if (!s) continue; const q = 0.9 + rr() * 1.0; at(s[0], s[1], q / 2, q * 1.4, q, q * 1.1, k % 2 ? "#8d877a" : "#77726a"); if (k === 0) at(s[0] + 1.6, s[1], 0.7, 3.2, 1.4, 0.4, "#9a9487"); }
-    if (V === "depot") for (let k = 0; k < 3; k++) { const s = spot(1.2); if (!s) continue; at(s[0], s[1], 0.5, 1.0, 1.0, 1.0, "#b58a4a"); at(s[0] + 1.05, s[1], 0.5, 1.0, 1.0, 1.0, "#a37a3f"); at(s[0] + 0.5, s[1], 1.5, 1.0, 1.0, 1.0, "#c29a56", true); }
+    if (ruin) for (let k = 0; k < 4; k++) { const s = spot(1.4); if (!s) continue; const q = 0.9 + rr() * 1.0; at(s[0], s[1], q / 2, q * 1.4, q, q * 1.1, k % 2 ? "#8d877a" : "#77726a"); if (k === 0) { const sx = stubOK(s[0] + 1.6, s[1], 3.2, 0.4) ? s[0] + 1.6 : stubOK(s[0] - 1.6, s[1], 3.2, 0.4) ? s[0] - 1.6 : null; if (sx != null) at(sx, s[1], 0.7, 3.2, 1.4, 0.4, "#9a9487"); } }
+    if (V === "depot") for (let k = 0; k < 3; k++) { const s = spot(1.2); if (!s) continue; if (!stubOK(s[0] + 0.525, s[1], 2.05, 1.0)) continue; at(s[0], s[1], 0.5, 1.0, 1.0, 1.0, "#b58a4a"); at(s[0] + 1.05, s[1], 0.5, 1.0, 1.0, 1.0, "#a37a3f"); at(s[0] + 0.5, s[1], 1.5, 1.0, 1.0, 1.0, "#c29a56", true); }
     // a windbreak of three to five acacias round the fence (the map's own instanced tree, with its trunk collider): a green clump a pilot can see from the plane
     const b = C.bounds, nT = ruin ? 2 : mapId === "ashgrid" ? 3 + Math.floor(rr() * 3) : 2 + Math.floor(rr() * 2);
     for (let k = 0; k < nT; k++) {
@@ -6810,6 +6903,7 @@ export async function buildMap(W, mapId) {
   field.bake();
   const bakeMs = (typeof performance !== "undefined" ? performance.now() : Date.now()) - _bk0;
   heightAt0 = (x, z) => field.at(x, z);
+  buildFences();                                     // (r5/walls round 2) the solid fences, cut on the final ground (see addFence)
   // the world-shader layer's ground (LCU.uLcHgt): the baked lattice as a 609 x 609 half-float texture, linear-filtered, so the drawn ground height at any
   // fragment is one fetch (the walls' wear band, the water's depth colour and foam). Medium and up; freed with the map.
   if (LCFX) {
@@ -8414,6 +8508,80 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     cullDirty = true;                                // LC-89: the culled twin drops it on its next pass
   }
 
+  // ── r5/walls round 2: LOOT CLEARANCE (reviewer: 6 of 30 extra-seed builds had a loot / chest point 0.08-0.38 m from a new fence collider) ─────────────────
+  // Every loot / chest point outside the furnished houses keeps LOOT_CLEAR_M (0.5 m; the wallsolid gate's bar is 0.45) of horizontal clearance from every collider
+  // this build made solid (r5Solid: the fences, the yard and landmark pieces) whose span meets the point's band (0.3 m under it to 0.5 m over it). A point too
+  // close is NUDGED, deterministically (no draw): straight away from the nearest such collider to the clearance, else to the first clear spot of 16 headings x
+  // 0.25-2.5 m around it (nearest ring first), where the point is clear of every collider at its band, on the same ground (the ground point keeps its height
+  // over the ground), above the waterline, not in a house, and the straight line from where it was is open (never through a wall). A point with no such spot
+  // is dropped (lootClear counts all three). Nothing else moves.
+  const LOOT_CLEAR_M = 0.5;
+  const lootClear = { checked: 0, near: 0, moved: 0, dropped: 0 };
+  if (r5Solid.length) {
+    const R5 = new Set(r5Solid), lq = [], SIM = W.SIM;
+    const r5Near = (x, y, z) => {             // the nearest r5 collider within LOOT_CLEAR_M (horizontal) at the point's band, or null
+      const cs = queryCollidersY(x, z, LOOT_CLEAR_M + 0.05, y - 0.3, y + 0.5, lq);
+      let best = null, bd = LOOT_CLEAR_M * LOOT_CLEAR_M;
+      for (let i = 0; i < cs.length; i++) {
+        const c = cs[i];
+        if (!R5.has(c)) continue;
+        const dx = Math.max(c.minX - x, 0, x - c.maxX), dz = Math.max(c.minZ - z, 0, z - c.maxZ), d2 = dx * dx + dz * dz;
+        if (d2 < bd) { bd = d2; best = c; }
+      }
+      return best;
+    };
+    const blockedAt = (x, y, z) => {          // any live collider within 0.25 m at the point's band (a wall, a crate, a trunk), or a kit box
+      const cs = queryCollidersY(x, z, 0.3, y - 0.3, y + 0.5, lq);
+      for (let i = 0; i < cs.length; i++) { const c = cs[i]; if (c.kind === "ramp") continue; if (x > c.minX - 0.25 && x < c.maxX + 0.25 && z > c.minZ - 0.25 && z < c.maxZ + 0.25) return true; }
+      for (let i = 0; i < cityKitBoxes.length; i++) { const c = cityKitBoxes[i]; if (x > c.minX - 0.25 && x < c.maxX + 0.25 && z > c.minZ - 0.25 && z < c.maxZ + 0.25 && y > c.minY - 0.3 && y < c.maxY + 0.5) return true; }
+      return false;
+    };
+    const losOpen = (ax, ay, az, bx, by, bz) => {
+      const cs = queryColliders((ax + bx) / 2, (az + bz) / 2, Math.hypot(bx - ax, bz - az) / 2 + 0.6, lq);
+      return !(cs.length && SIM.segmentColliders(ax, ay, az, bx, by, bz, cs));
+    };
+    const fix = (p) => {                      // -> true kept (moved or already clear), false = no clear spot
+      const c0 = r5Near(p.x, p.y, p.z);
+      if (!c0) return true;
+      lootClear.near++;
+      const g0 = heightAt0(p.x, p.z), onGround = p.y - g0 > -0.15 && p.y - g0 < 1.25;
+      const ok = (x, z) => {
+        const y = onGround ? p.y + heightAt0(x, z) - g0 : p.y;
+        if (y < waterY + 0.4 || (onGround && heightAt0(x, z) < waterY + 0.1)) return null;
+        if (r5Near(x, y, z) || blockedAt(x, y, z) || houseAt(x, z, y) || !losOpen(p.x, p.y + 0.25, p.z, x, y + 0.25, z)) return null;
+        if (!onGround) { const cs = queryCollidersY(x, z, 0.05, y - 1.0, y - 0.05, lq); let sup = false; for (let i = 0; i < cs.length; i++) if (cs[i].maxY <= y && x >= cs[i].minX && x <= cs[i].maxX && z >= cs[i].minZ && z <= cs[i].maxZ) sup = true; if (!sup) return null; }
+        return y;
+      };
+      // 1. straight away from the nearest one
+      let x = p.x, z = p.z;
+      for (let it = 0; it < 4; it++) {
+        const c = r5Near(x, p.y, z);
+        if (!c) break;
+        let dx = x - Math.max(c.minX, Math.min(c.maxX, x)), dz = z - Math.max(c.minZ, Math.min(c.maxZ, z));
+        let d = Math.hypot(dx, dz);
+        if (d < 1e-6) {                       // inside its footprint: out through the nearest face
+          const f = [x - c.minX, c.maxX - x, z - c.minZ, c.maxZ - z], k = f.indexOf(Math.min(...f));
+          dx = k === 0 ? -1 : k === 1 ? 1 : 0; dz = k === 2 ? -1 : k === 3 ? 1 : 0; d = -f[k];
+        } else { dx /= d; dz /= d; }
+        x += dx * (LOOT_CLEAR_M + 0.02 - d); z += dz * (LOOT_CLEAR_M + 0.02 - d);
+      }
+      let y = Math.hypot(x - p.x, z - p.z) <= 2.5 ? ok(x, z) : null;
+      // 2. the first clear spot round it
+      for (let r = 0.25; y == null && r <= 2.5 + 1e-9; r += 0.25) for (let k = 0; k < 16 && y == null; k++) { x = p.x + Math.cos(k * Math.PI / 8) * r; z = p.z + Math.sin(k * Math.PI / 8) * r; y = ok(x, z); }
+      if (y == null) return false;
+      p.x = x; p.z = z; p.y = y; lootClear.moved++;
+      return true;
+    };
+    for (const L of [lootPoints, chestPoints]) {
+      let w = 0;
+      for (let i = 0; i < L.length; i++) {
+        const p = L[i];
+        if (p.house == null) { lootClear.checked++; if (!fix(p)) { lootClear.dropped++; continue; } }
+        L[w++] = p;
+      }
+      L.length = w;
+    }
+  }
   const lootAll = lootPoints.concat(chestPoints);
   // What is underfoot, for footstep audio. The recorded Kenney steps are per
   // surface, and a boardwalk that sounds like grass is worse than no sample at
@@ -8536,6 +8704,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     cars: carsOff,                                                          // WORLD_CARS: { enabled, wrecks, coverCars, kitCars (placed), coverWalls, removed [{set, x, z}] } (carscheck)
     lootPoints: lootAll, pois, portals,
     fencedAreas,                                                                // r5/walls: the solid fence rings (compound perimeters, paddocks, fields) and their gates
+    r5Solid, fenceStats, lootClear,                                             // r5/walls round 2 (read-only, the gates): the colliders this build made solid; the fences cut / split / left out; the loot points nudged / dropped
     landmark: lookout,                                                         // LC-90: Deepwood's fire lookout { x, z, y, top } (null elsewhere)
     randomGroundPos, losBlocked,
     cullNow: () => { if (cullFn) { cullDirty = true; cullFn(); } },          // LC-89: re-cull the prop twins against W.camera now (after a camera cut)
