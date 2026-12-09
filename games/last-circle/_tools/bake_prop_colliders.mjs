@@ -66,13 +66,18 @@
 import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const GAME = path.resolve(HERE, "..");
 const PROPS = path.join(GAME, "assets", "props");
 const OUT = path.join(PROPS, "prop_colliders.json");
 const MAPS_JS = path.join(GAME, "runtime", "3d", "royale", "maps.js");
+// r5/cars (owner 2026-12-07 "bring the cars back"): the realistic CC-BY car set (runtime/3d/royale/cars.js) is ONE meshopt GLB of 14 models x 3 levels
+// (near_<id> / far_<id> / lod2_<id>, metres, front = +Z, base at y = 0, footprint centred on the origin). Each model gets TWO tight boxes from its NEAR
+// mesh (the level a player can touch): `body` (the whole footprint, up to the hood / trunk line) and `cabin` (the greenhouse over it, up to the roof).
+// See bakeCarModel below. The vertices are read with the game's own meshopt decoder (_harness/glb_meshopt.mjs).
+const CARS_GLB = path.join(PROPS, "cars_cc", "cars.glb");
 
 // ── config: MUST match the `baseH` table in maps.js (this tool checks it) ───────────────────────────────────────────
 // `compact` kinds normalise by their LARGEST dimension, trees by height. The car used to be 1.6 (longest side) = a 3.5 x 1.5 x 1.0 m toy at
@@ -283,18 +288,77 @@ function ser(v, ind) {
   }
   return JSON.stringify(v);
 }
-function build() {
+// r5/cars: body + cabin boxes per car model (see the CARS_GLB note at the top).
+// Frame: model metres, x across, z along (front +Z), y = 0 at the lowest vertex (the tyres' contact). Profile = the highest vertex in every
+// 0.1 m slice along z. `body` covers the whole footprint (every vertex's x / z, mirrors and open wreck doors included) up to the body line hb;
+// `cabin` covers the run of slices whose top is over hb (first to last such slice), across every vertex above hb in that run, up to the highest
+// vertex. hb is the slice height that gives the SMALLEST total volume of the two boxes (tried at every slice top), so every vertex is inside a box
+// whatever hb is, and the pair hugs the drawn car: a sedan's bonnet line + greenhouse, a hatchback's long roof, a van's one block (no cabin when
+// the roof covers more of the length than a split saves).
+const CAR_BIN = 0.1;
+async function readCarModels() {
+  const { readGLBViews, readAccessorF32 } = await import(pathToFileURL(path.join(GAME, "_harness", "glb_meshopt.mjs")).href);
+  const { json, view } = await readGLBViews(fs.readFileSync(CARS_GLB));
+  const out = {};
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const walk = (ni, pm) => {
+    const n = json.nodes[ni], m = mul(pm, trs(n));
+    if (n.mesh !== undefined && /^near_/.test(n.name || "")) {
+      const V = [];
+      for (const pr of json.meshes[n.mesh].primitives) { const P = readAccessorF32(json, view, pr.attributes.POSITION); for (let i = 0; i < P.length; i += 3) V.push(app(m, [P[i], P[i + 1], P[i + 2]])); }
+      out[n.name.slice(5)] = V;
+    }
+    for (const c of n.children || []) walk(c, m);
+  };
+  for (const r of json.scenes[json.scene || 0].nodes) walk(r, I);
+  return out;
+}
+function bakeCarModel(V) {
+  let y0 = Infinity; for (const v of V) if (v[1] < y0) y0 = v[1];
+  const P = V.map((v) => [v[0], v[1] - y0, v[2]]);
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = 0;
+  for (const p of P) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[2] < z0) z0 = p[2]; if (p[2] > z1) z1 = p[2]; if (p[1] > top) top = p[1]; }
+  const nb = Math.max(1, Math.ceil((z1 - z0) / CAR_BIN)), prof = new Array(nb).fill(0), bin = (z) => Math.min(nb - 1, Math.max(0, Math.floor((z - z0) / CAR_BIN)));
+  for (const p of P) { const k = bin(p[2]); if (p[1] > prof[k]) prof[k] = p[1]; }
+  // the cabin box for a body line h: the vertices above h (they all sit in slices whose top is over h, so in the run), their x / z extent
+  const cabinAt = (h) => {
+    let a = Infinity, b = -Infinity, c0 = Infinity, c1 = -Infinity;
+    for (const p of P) if (p[1] > h) { if (p[0] < a) a = p[0]; if (p[0] > b) b = p[0]; if (p[2] < c0) c0 = p[2]; if (p[2] > c1) c1 = p[2]; }
+    return a <= b ? { a, b, c0, c1 } : null;
+  };
+  const cands = [...new Set(prof.map(r4))].sort((u, w) => u - w);
+  let hb = top, best = (x1 - x0) * (z1 - z0) * top, cab = null;
+  for (const h of cands) {
+    if (h >= top) continue;
+    const c = cabinAt(h); if (!c) continue;
+    const vol = (x1 - x0) * (z1 - z0) * h + (c.b - c.a) * (c.c1 - c.c0) * (top - h);
+    if (vol < best - 1e-9) { best = vol; hb = h; cab = c; }
+  }
+  const parts = [{ t: "rect", name: "body", c: [r4((x0 + x1) / 2), r4((z0 + z1) / 2)], h: [r4((x1 - x0) / 2), r4((z1 - z0) / 2)], top: r4(hb) }];
+  if (cab) parts.push({ t: "rect", name: "cabin", c: [r4((cab.a + cab.b) / 2), r4((cab.c0 + cab.c1) / 2)], h: [r4((cab.b - cab.a) / 2), r4((cab.c1 - cab.c0) / 2)], top: r4(top) });
+  // base: where the car touches the ground (the vertices within 6 cm of its lowest point: the tyres' contact patches), as their outline (<= 8 points,
+  // [x, z]): maps.js settleProp grounds and tilts the car on these, the way it does every other prop on its table `base`
+  const touch = P.filter((p) => p[1] < 0.06).map((p) => [p[0], p[2]]);
+  const base = simplify(hull2(touch), 8).map((p) => [r4(p[0]), r4(p[1])]);
+  return { size: [r4(x1 - x0), r4(top), r4(z1 - z0)], hb: r4(hb), base, parts };
+}
+
+async function build() {
   const kinds = {}, src = {};
   for (const k of Object.keys(KINDS)) {
     kinds[k] = bakeKind(k);
     const b = fs.readFileSync(path.join(PROPS, k + ".glb"));
     src[k] = { bytes: b.length, sha1: crypto.createHash("sha1").update(b).digest("hex").slice(0, 16) };
   }
+  const cars = {}, models = await readCarModels();
+  for (const id of Object.keys(models).sort()) cars[id] = bakeCarModel(models[id]);
+  const cb = fs.readFileSync(CARS_GLB);
+  src["cars_cc/cars.glb"] = { bytes: cb.length, sha1: crypto.createHash("sha1").update(cb).digest("hex").slice(0, 16) };
   return ser({
     version: 1,
     generator: "games/last-circle/_tools/bake_prop_colliders.mjs",
-    note: "GENERATED - do not edit. Metres at it.s = 1, x/z relative to the instance anchor, y = 0 at the drawn base. See the tool header.",
-    src, kinds,
+    note: "GENERATED - do not edit. Metres at it.s = 1, x/z relative to the instance anchor, y = 0 at the drawn base. See the tool header. cars: r5/cars body + cabin boxes per car model (metres, front +Z).",
+    src, kinds, cars,
   }, 0) + "\n";
 }
 
@@ -310,7 +374,7 @@ function checkMapsBaseH() {
 }
 
 const arg = process.argv[2];
-const text = build();
+const text = await build();
 const mapsErr = checkMapsBaseH();
 if (arg === "--print") { process.stdout.write(text); process.exit(mapsErr ? 1 : 0); }
 if (arg === "--check") {

@@ -1,61 +1,72 @@
 #!/usr/bin/env python
-"""carscheck - are the cars really gone?  (owner ruling 2026-12-01: "remove toy cars ... if not [better models], no cars should be in the game")
+"""carscheck - are the cars back, solid, out of the way and within budget?  (r5/cars, owner 2026-12-07: "yes credit line is fine, bring the cars back")
 NODE ONLY: no browser, no server, no file in the working copy edited.
 
-    python _harness/carscheck.py --disk                    # the working copy: 3 maps x seeds 1, 7 (~3 min on an idle box)
-    python _harness/carscheck.py --disk --plant cars-on    # negative control: a scratch copy of runtime/ with WORLD_CARS = true -> MUST FAIL
+    python _harness/carscheck.py --disk                        # the working copy: 3 maps x seeds 1, 7 + one LOW build (~2 min on an idle box)
+    python _harness/carscheck.py --disk --plant no-collider    # negative control: car 0's colliders killed -> car-colliders + nav MUST FAIL
+    python _harness/carscheck.py --disk --plant doorway        # negative control: car 0 moved onto a house door -> keep-out MUST FAIL
 
-Both car sets sit behind ONE switch, maps.js `export const WORLD_CARS` (false = shipped): the roadside wrecks (assets/props/car.glb: parking lots, compound
-yards, Savanna's motor pool, the wild scatter, the rotation-cover wrecks) and the Kenney Car Kit parked in the town streets (assets/props/cars/*.glb +
-palette_car.png). cars_node.mjs builds every (map, seed) twice with the UNMODIFIED maps.js: once from the working copy (switch off) and once from a scratch
-copy of runtime/ whose switch is flipped on (the world as it was, with its cars: the reference). Rows (3 maps x the seeds, every build):
+The cars are the CC-BY 4.0 sets in assets/props/cars_cc/ (cars.glb for MEDIUM and up, cars_low.glb for LOW: the far models), drawn by cars.js as one
+BatchedMesh, behind maps.js `export const WORLD_CARS` (true = shipped). cars_node.mjs builds every (map, seed) with the UNMODIFIED maps.js and measures
+every KEPT car (map.cars.items). Rows:
 
-  switch-off       the working copy's WORLD_CARS export is false
-  cars-drawn       0 car instances: props.car + the rotation-cover cars + "cars/*" entries in the town kit list (the reference build has them: the count is printed)
-  car-downloads    0 requests for car.glb, assets/props/cars/* or palette_car (every GLB the build loads, every root-relative fetch)
-  car-colliders    0 colliders tagged "car", 0 of the exact boxes citykit gives a removed kit car; and against the reference build the collider lists differ
-                   ONLY by the car colliders (every one gone) and the cover walls (one box each, nothing else added or lost): no invisible wall where a car
-                   was, no other cover lost. The bots' nav grid is baked from this collider list (bots.js startNav -> NavGrid.bakeTown(W.map.colliders)).
-  cover-replaced   every rotation-cover car of the reference build (the wrecks the cover pass put in the open between POIs, gameplay cover, alive after
-                   grounding) has a ruined wall with a collider within 0.5 m of its spot standing >= 1.3 m over the ground there: the wall count equals
-                   the old cover-car count
-  loot-same        the loot / chest points are identical to the reference build's (the cars' anchors stay in the placement tests), and none within 2.6 m
-                   of a removed car stands more than 0.8 m over the ground outside a house; and of the items loot.js populate() spawns (settled against the
-                   static colliders) none within 2.6 m of a removed car rests more than 0.7 m over the ground / box top under it (nothing floating where a car was)
-  population       every (map, seed) built on both sides
+  switch-on       WORLD_CARS is true in every build
+  counts          per build: >= 30 cars kept, >= 75 % of the candidate spots kept (the rest dropped for overlap / door / gate / portal / house / solid, printed),
+                  >= 6 different models and >= 1 wreck, every model a known id, and the theme rule (Isla Viva: no police / taxi / post van / utility truck;
+                  Deepwood: no police / taxi / post van)
+  car-downloads   a MEDIUM+ build asks for assets/props/cars_cc/cars.glb and nothing else car-like; the LOW build for cars_low.glb only; never the old toys
+                  (car.glb, assets/props/cars/*, palette_car)
+  budget          what a client downloads for the cars: cars.glb + the meshopt decoder <= 6 MB (MEDIUM+ target; hard stop 10 MB), cars_low.glb + decoder <= 1.5 MB
+  car-colliders   every kept car has >= 1 live collider (prop "car", idx = the car), every vertex of its drawn near model (yaw, ground tilt, y) lies within
+                  0.10 m of one of them (solid to players, bullets and bots: the sim's segment test and the nav bake read the same list), and the boxes reach
+                  <= 0.65 m past the drawn footprint (axis-aligned cells of a yawed car: no wide invisible wall)
+  keep-out        no car box within 1.0 m of a door (map.doors + every house door), 0.5 m past a fence gate's opening, 0.5 m of a stair / ramp collider in
+                  its height band, 3.5 m of a ground portal, 0.5 m of a loot / chest point in its band; none overlapping a fence / yard collider (r5Solid);
+                  no two cars' boxes overlapping. Each measured against > 0 doors and > 0 loot points (else could-not-judge)
+  nav             the bots' planner (NavGrid.bakeTown over the live collider list, the grid bots.js bakes) goes AROUND a car: for up to 12 cars per build
+                  (car 0 always) a path from 2.5 m in front of the car to 2.5 m behind it exists and never enters the car's boxes, where the straight line
+                  between the two points crosses them; >= 5 cars judged per build
+  population      every (map, seed) built
 
---plant cars-on   judges the reference build (switch on) as if it were the candidate: switch-off, cars-drawn, car-downloads and car-colliders must FAIL.
-In plant mode only those rows count: exit 1 = the fault was detected, exit 0 = the gate is blind to it.
+--plant no-collider   car 0's colliders are killed after the build: car-colliders and nav must FAIL.
+--plant doorway       car 0 (item and boxes) is moved onto the first house door: keep-out must FAIL.
+In plant mode only the planted rows count: exit 1 = the fault was detected, exit 0 = the gate is blind to it.
 Exit 0 pass / 1 fail / 2 could-not-judge (node missing, a build crashed, a row measured nothing).
 """
 from __future__ import annotations
 
-import _winapi
 import argparse
 import json
 import os
-import re
-import shutil
 import subprocess
 import sys
 import tempfile
-from collections import Counter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import common as C  # noqa: E402
 
 GATE = "carscheck"
 NODE_PROBE = os.path.join(C.HERE, "cars_node.mjs")
-SWITCH_RE = re.compile(r"^export const WORLD_CARS = (true|false);", re.M)
-PLANT_ROWS = {"cars-on": {"switch-off", "cars-drawn", "car-downloads", "car-colliders"}}
+PLANT_ROWS = {"no-collider": {"car-colliders", "nav"}, "doorway": {"keep-out"}}
 NODE_TIMEOUT = [900]
-ITEM_GAP_MAX = 0.7          # a floor item rests 0.5 m and a chest 0.6 m over its support (loot.js); more than 0.7 m over the ground / box top under it = floating
+CAR_IDS = {"sedan", "wagon", "hatchback", "compact", "minivan", "offroad", "pickup", "suv", "police", "taxi", "postvan", "utility", "wreck1", "wreck2"}
+THEME_NO = {"isla_viva": {"police", "taxi", "postvan", "utility"}, "deepwood": {"police", "taxi", "postvan"}}
+TOY_RE = ("/car.glb", "assets/props/cars/", "palette_car")
+MIN_KEPT, MIN_KEPT_FRAC, MIN_MODELS = 30, 0.75, 6
+COVER_TOL, OVERHANG_MAX = 0.10, 0.65
+BUDGET_MED, BUDGET_HARD, BUDGET_LOW = 6_000_000, 10_000_000, 1_500_000
+NAV_MIN = 5
+LOW_BUILD = "ashgrid:7"
 
 
-def run_node(root, maps, seeds):
-    out = os.path.join(tempfile.gettempdir(), "lc_cars_node_%d_%d.json" % (os.getpid(), abs(hash(root)) % 100000))
+def run_node(root, maps, seeds, plant):
+    out = os.path.join(tempfile.gettempdir(), "lc_cars_node_%d.json" % os.getpid())
     vendor = os.path.join(C.ROOT, "assets", "vendor", "three")
     cmd = ["node", NODE_PROBE, "--root", root, "--vendor", vendor, "--maps", maps, "--seeds", seeds, "--out", out]
+    if plant:
+        cmd += ["--plant", plant]
+    else:
+        cmd += ["--low-build", LOW_BUILD]
     try:
         p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=NODE_TIMEOUT[0], cwd=C.ROOT)
     except FileNotFoundError:
@@ -73,30 +84,6 @@ def run_node(root, maps, seeds):
     return doc
 
 
-def scratch_on_root():
-    """A scratch game root: a COPY of runtime/ with WORLD_CARS = true, and assets/ as a directory junction to the working copy's (read only, never written)."""
-    dst = tempfile.mkdtemp(prefix="lc_cars_on_")
-    shutil.copytree(os.path.join(C.ROOT, "runtime"), os.path.join(dst, "runtime"))
-    _winapi.CreateJunction(os.path.join(C.ROOT, "assets"), os.path.join(dst, "assets"))
-    mp = os.path.join(dst, "runtime", "3d", "royale", "maps.js")
-    with open(mp, "rb") as fh:
-        src = fh.read().decode("utf-8")
-    m = SWITCH_RE.findall(src)
-    if len(m) != 1:
-        raise C.EnvFailure("WORLD_CARS export found %d times in maps.js (expected exactly once)" % len(m))
-    src = SWITCH_RE.sub("export const WORLD_CARS = true;", src)
-    with open(mp, "wb") as fh:
-        fh.write(src.encode("utf-8"))
-    return dst
-
-
-def drop_scratch(d):
-    j = os.path.join(d, "assets")
-    if os.path.lexists(j):
-        os.rmdir(j)                 # removes the junction itself, never what it points at
-    shutil.rmtree(d, ignore_errors=True)
-
-
 def main_fn(v, args):
     plant = args.plant
     if plant and plant not in PLANT_ROWS:
@@ -111,104 +98,123 @@ def main_fn(v, args):
 
     maps, seeds = args.maps, args.seeds
     print("%s: working copy%s, maps %s, seeds %s" % (GATE, (" PLANT " + plant) if plant else "", maps, seeds), flush=True)
-    on_root = scratch_on_root()
-    try:
-        ref = run_node(on_root, maps, seeds)
-        cand = ref if plant == "cars-on" else run_node(C.ROOT, maps, seeds)
-    finally:
-        drop_scratch(on_root)
-    R = {(b["map"], b["seed"]): b for b in ref["builds"]}
-    N = {(b["map"], b["seed"]): b for b in cand["builds"]}
+    doc = run_node(C.ROOT, maps, seeds, plant)
+    B = {(b["map"], b["seed"]): b for b in doc["builds"] if b["tier"] != "low"}
+    LOWB = [b for b in doc["builds"] if b["tier"] == "low"]
     want = [(m, int(s)) for m in maps.split(",") if m for s in seeds.split(",") if s]
-    keys = [k for k in want if k in R and k in N]
-    v.data["builds"] = [{"map": k[0], "seed": k[1], "ref": {"drawn": R[k]["drawn"], "colliders": R[k]["colliders"]["total"], "coverCars": len(R[k]["coverCarsOn"])},
-                         "cand": {"drawn": N[k]["drawn"], "colliders": N[k]["colliders"]["total"], "cars": {x: y for x, y in (N[k]["cars"] or {}).items() if x != "walls"}}} for k in keys]
-    if len(keys) != len(want):
-        v.cnj("population", "built %d of %d (map, seed) pairs on both sides: missing %s" % (len(keys), len(want), [k for k in want if k not in keys]))
-        return
-    v.check("population", True, "%d (map, seed) builds on each side: %s" % (len(keys), ", ".join("%s s%d" % k for k in keys)), "every build")
+    keys = [k for k in want if k in B]
     lab = lambda k: "%s s%d" % k  # noqa: E731
+    v.data["files"] = doc["files"]
+    v.data["builds"] = [{"map": b["map"], "seed": b["seed"], "tier": b["tier"], "counts": b["counts"], "planted": b.get("planted"),
+                         "cover": {x: y for x, y in (b.get("cover") or {}).items() if x != "carsWithoutCollider"},
+                         "keepout": b.get("keepout"), "nav": b.get("nav")} for b in doc["builds"]]
+    if len(keys) != len(want):
+        v.cnj("population", "built %d of %d (map, seed) pairs: missing %s" % (len(keys), len(want), [k for k in want if k not in keys]))
+        return
+    v.check("population", True, "%d (map, seed) builds%s: %s" % (len(keys), " + 1 LOW build" if LOWB else "", ", ".join(lab(k) for k in keys)), "every build")
+    if plant:
+        for k in keys:
+            print("  planted %s: %s" % (lab(k), B[k].get("planted")), flush=True)
+        if not all(B[k].get("planted") for k in keys):
+            v.cnj(next(iter(plant_rows)), "the plant %r was not applied in every build: %s" % (plant, [lab(k) for k in keys if not B[k].get("planted")]))
+            return
 
-    # switch-off
-    bad = [lab(k) for k in keys if N[k]["switch"] is not False]
-    chk("switch-off", not bad, ("WORLD_CARS is false in every build" if not bad else "WORLD_CARS is not false in: " + ", ".join(bad)), "false")
+    # switch-on
+    bad = [lab(k) for k in keys if B[k]["switch"] is not True]
+    chk("switch-on", not bad, "WORLD_CARS is true in every build" if not bad else "WORLD_CARS is not true in: " + ", ".join(bad), "true")
 
-    # cars-drawn
-    ref_tot = {k: sum(R[k]["drawn"].values()) for k in keys}
-    if not any(ref_tot.values()):
-        chk("cars-drawn", None, "the reference build (switch on) placed no car at all: the probe cannot see cars, so 0 proves nothing")
-    else:
-        rows = ["%s: %d (wreck %d, cover %d, kit %d; with the switch on %d)" % (lab(k), sum(N[k]["drawn"].values()), N[k]["drawn"]["wreck"], N[k]["drawn"]["cover"], N[k]["drawn"]["kit"], ref_tot[k]) for k in keys]
-        chk("cars-drawn", all(sum(N[k]["drawn"].values()) == 0 for k in keys), "car instances: " + "; ".join(rows), "0 on every map")
-
-    # car-downloads
-    ref_dl = sum(len(R[k]["loads"]["glb"]) + len(R[k]["loads"]["fetch"]) for k in keys)
-    dl = {k: N[k]["loads"]["glb"] + N[k]["loads"]["fetch"] for k in keys}
-    if not ref_dl:
-        chk("car-downloads", None, "the reference build requested no car file: the probe cannot see car downloads")
-    else:
-        chk("car-downloads", all(not dl[k] for k in keys), "car file requests: " + "; ".join("%s: %d%s" % (lab(k), len(dl[k]), (" " + ", ".join(sorted(set(os.path.basename(u.split("?")[0]) for u in dl[k])))[:160]) if dl[k] else "") for k in keys)
-            + " (switch on: %d over all builds)" % ref_dl, "0")
-
-    # car-colliders
+    # counts
     rows, okc = [], True
     for k in keys:
-        n, r = N[k], R[k]
-        cn, cr = Counter(dict((s, c) for s, c in n["colliders"]["sigs"])), Counter(dict((s, c) for s, c in r["colliders"]["sigs"]))
-        car_ref = Counter(s for s in r["colliders"]["kitCarSigs"])
-        for s, c in cr.items():
-            if s.endswith(",car"):
-                car_ref[s] = c
-        lost, added = cr - cn, cn - cr
-        lost_noncar = sum(c for s, c in lost.items() if s not in car_ref)
-        car_left = sum(min(c, cn.get(s, 0)) for s, c in car_ref.items())
-        walls = (n["cars"] or {}).get("walls", []) if n["cars"] else []
-        added_n = sum(added.values())
-        unmatched_added = 0
-        for s, c in added.items():
-            f = s.split(",")
-            cx, cz = (float(f[1]) + float(f[2])) / 2, (float(f[5]) + float(f[6])) / 2
-            if not any(abs(cx - w["x"]) < 0.3 and abs(cz - w["z"]) < 0.3 for w in walls):
-                unmatched_added += c
-        ok = n["colliders"]["carTagged"] == 0 and n["colliders"]["kitCarBoxesLeft"] == 0 and car_left == 0 and lost_noncar == 0 and unmatched_added == 0 and sum(car_ref.values()) > 0
+        c = B[k]["counts"]
+        models = c["byModel"]
+        unknown = sorted(set(models) - CAR_IDS)
+        themed = sorted(set(models) & THEME_NO.get(k[0], set()))
+        wrecks = models.get("wreck1", 0) + models.get("wreck2", 0)
+        frac = c["kept"] / c["candidates"] if c["candidates"] else 0
+        ok = c["kept"] >= MIN_KEPT and frac >= MIN_KEPT_FRAC and len(models) >= MIN_MODELS and wrecks >= 1 and not unknown and not themed and c["drawn"]
         okc = okc and ok
-        rows.append("%s: car-tagged %d, kit-car boxes left %d of %d, car colliders still present %d of %d (switch on), other colliders lost %d, colliders added %d (%d not a cover wall)" % (
-            lab(k), n["colliders"]["carTagged"], n["colliders"]["kitCarBoxesLeft"], n["colliders"]["kitCarBoxes"], car_left, sum(car_ref.values()), lost_noncar, added_n, unmatched_added))
-    chk("car-colliders", okc, "; ".join(rows), "0 car colliders; only the cars lost and only the cover walls added")
+        rows.append("%s: %d kept of %d spots (%.0f %%; dropped %s), %d models, %d wrecks, sets %s%s%s%s" % (
+            lab(k), c["kept"], c["candidates"], frac * 100, json.dumps(c["dropped"]), len(models), wrecks, json.dumps(c["bySet"]),
+            (" UNKNOWN " + str(unknown)) if unknown else "", (" OFF-THEME " + str(themed)) if themed else "", "" if c["drawn"] else " NOT DRAWN (no BatchedMesh)"))
+    chk("counts", okc, "; ".join(rows), ">= %d kept, >= %d %% of spots, >= %d models, >= 1 wreck, themed" % (MIN_KEPT, MIN_KEPT_FRAC * 100, MIN_MODELS))
 
-    if plant:
-        return
-
-    # cover-replaced
-    rows, okw = [], True
-    total_old = 0
-    for k in keys:
-        old = R[k]["coverCarsOn"]
-        total_old += len(old)
-        walls = N[k]["cars"]["walls"] if N[k]["cars"] else []
-        good = [w for w in walls if w["collider"] and w["top"] >= 1.3]
-        miss = [p for p in old if not any(abs(p[0] - w["x"]) < 0.5 and abs(p[1] - w["z"]) < 0.5 for w in good)]
-        ok = len(good) == len(old) == len(walls) and not miss
-        okw = okw and ok
-        rows.append("%s: %d cover cars with the switch on -> %d walls (%d with a collider standing >= 1.3 m), %d spots without one%s" % (
-            lab(k), len(old), len(walls), len(good), len(miss), (" " + str(miss[:3])) if miss else ""))
-    if total_old == 0:
-        chk("cover-replaced", None, "no rotation-cover car in any reference build: nothing to judge (" + "; ".join(rows) + ")")
+    # car-downloads
+    rows, okd = [], True
+    for b in [B[k] for k in keys] + LOWB:
+        got = b["loads"]["glb"] + b["loads"]["fetch"]
+        want_f = "assets/props/cars_cc/cars_low.glb" if b["tier"] == "low" else "assets/props/cars_cc/cars.glb"
+        toys = [u for u in got if any(t in "/" + u for t in TOY_RE)]
+        names = sorted(set(u.split("?")[0] for u in got))
+        ok = names == [want_f] and not toys
+        okd = okd and ok
+        rows.append("%s s%d (%s): %s" % (b["map"], b["seed"], b["tier"], ", ".join(names) or "nothing"))
+    if not LOWB and not plant:
+        chk("car-downloads", None, "no LOW build was made: the LOW file cannot be judged (" + "; ".join(rows) + ")")
     else:
-        chk("cover-replaced", okw, "; ".join(rows), "one wall per old cover car, same spot")
+        chk("car-downloads", okd, "; ".join(rows), "cars.glb (MEDIUM+) / cars_low.glb (LOW) only, no toy files")
 
-    # loot-same
-    rows, okl = [], True
+    # budget
+    F = doc["files"]
+    med, low, dec = F.get("assets/props/cars_cc/cars.glb"), F.get("assets/props/cars_cc/cars_low.glb"), F.get("assets/vendor/three/examples/jsm/libs/meshopt_decoder.module.js")
+    if med is None or low is None or dec is None:
+        chk("budget", None, "a car file is missing on disk: %s" % json.dumps(F))
+    else:
+        chk("budget", med + dec <= BUDGET_MED and low + dec <= BUDGET_LOW,
+            "MEDIUM+ download cars.glb %d + decoder %d = %d bytes (target %d, hard stop %d); LOW cars_low.glb %d + decoder = %d bytes (bar %d)" % (
+                med, dec, med + dec, BUDGET_MED, BUDGET_HARD, low, low + dec, BUDGET_LOW), "<= 6 MB / <= 1.5 MB")
+
+    # car-colliders
+    rows, okk, nomodel = [], True, 0
     for k in keys:
-        same = N[k]["lootSigs"] == R[k]["lootSigs"]
-        fl = [p for p in N[k]["lootNear"] if p["up"] > 0.8 and not p["house"]]
-        itf = [p for p in N[k]["itemsNear"] if p["gap"] > ITEM_GAP_MAX]
-        ierr = N[k].get("itemsError")
-        okl = okl and same and not fl and not itf and not ierr and (N[k].get("itemsN") or 0) > 0
-        rows.append("%s: %d loot points %s the switch-on build's, %d within 2.6 m of a removed car, %d floating%s; populate(): %d items, %d within 2.6 m of a removed car, %d resting more than %.2f m over their support%s%s" % (
-            lab(k), len(N[k]["lootSigs"]), "identical to" if same else "DIFFERENT from", len(N[k]["lootNear"]), len(fl), (" " + json.dumps(fl[:2])) if fl else "",
-            N[k].get("itemsN") or 0, len(N[k]["itemsNear"]), len(itf), ITEM_GAP_MAX, (" " + json.dumps(itf[:2])) if itf else "", (" ERROR " + ierr) if ierr else ""))
-    chk("loot-same", okl, "; ".join(rows), "identical, 0 floating")
+        cv = B[k]["cover"]
+        nomodel += cv.get("noModel", 0) + (0 if cv.get("measured") else 1)
+        wc = cv["carsWithoutCollider"]
+        wxz = cv["worstXZ"]
+        ok = not wc and wxz is not None and wxz <= COVER_TOL and cv.get("overhangMax") is not None and cv["overhangMax"] <= OVERHANG_MAX and cv["measured"] == B[k]["counts"]["kept"]
+        okk = okk and ok
+        rows.append("%s: %d cars measured, %d without a collider%s, worst vertex %s m outside its boxes (%d of %d verts > %.2f m), boxes reach %s m past the drawn body at worst (p50 %s)%s" % (
+            lab(k), cv["measured"], len(wc), (" " + json.dumps(wc[:2])) if wc else "", "INF (no box)" if wxz is None else wxz, cv["vertsOut"], cv["verts"], COVER_TOL,
+            cv.get("overhangMax"), cv.get("overhangP50"), (" worst " + json.dumps(cv.get("overhangWorst"))) if cv.get("overhangMax") and cv["overhangMax"] > OVERHANG_MAX else ""))
+    if nomodel:
+        chk("car-colliders", None, "the drawn car geometry was not decoded in %d build(s): cover cannot be judged (%s)" % (nomodel, "; ".join(rows)))
+    else:
+        chk("car-colliders", okk, "; ".join(rows), "every car boxed, every vertex within %.2f m, reach <= %.2f m" % (COVER_TOL, OVERHANG_MAX))
+
+    # keep-out
+    rows, oko, blind = [], True, []
+    for k in keys:
+        ko = B[k]["keepout"]
+        if not ko["doors"] or not ko["loot"]:
+            blind.append(lab(k))
+        ok = ko["violN"] == 0
+        oko = oko and ok
+        rows.append("%s: %d violations%s (closest: door %s m, gate %s m past the opening, stair/ramp %s m, portal %s m, loot %s m; %d fence hits, %d car overlaps; vs %d doors, %d gates, %d ramps, %d fence/yard boxes, %d loot points)" % (
+            lab(k), ko["violN"], (" " + json.dumps(ko["viol"][:3])) if ko["violN"] else "", ko["minDoor"], ko["minGate"], ko["minRamp"], ko["minPortal"], ko["minLoot"],
+            ko["fenceHits"], ko["carOverlap"], ko["doors"], ko["gates"], ko["ramps"], ko["solid"], ko["loot"]))
+    if blind:
+        chk("keep-out", None, "no doors or no loot points to measure against in %s: %s" % (blind, "; ".join(rows)))
+    else:
+        chk("keep-out", oko, "; ".join(rows), "0 violations")
+
+    # nav
+    rows, okn, few = [], True, []
+    for k in keys:
+        n = B[k]["nav"]
+        if n.get("note"):
+            chk("nav", None, "%s: %s" % (lab(k), n["note"]))
+            return
+        if n["tried"] < NAV_MIN:
+            few.append(lab(k))
+        ok = n["tried"] >= NAV_MIN and n["around"] == n["tried"] and not n["through"] and not n["noPath"] and n["straightOpen"] == 0
+        okn = okn and ok
+        rows.append("%s: %d cars judged, %d paths around, %d through a car%s, %d no path%s, %d where the straight line missed the car" % (
+            lab(k), n["tried"], n["around"], len(n["through"]), (" " + json.dumps(n["through"][:2])) if n["through"] else "", len(n["noPath"]),
+            (" " + json.dumps(n["noPath"][:2])) if n["noPath"] else "", n["straightOpen"]))
+    if few and not plant:
+        chk("nav", None, "fewer than %d cars could be judged in %s: %s" % (NAV_MIN, few, "; ".join(rows)))
+    else:
+        chk("nav", okn, "; ".join(rows), "every judged car walked around")
 
 
 def main():
@@ -217,7 +223,7 @@ def main():
     ap.add_argument("--plant", default=None, help="negative control: %s" % ", ".join(sorted(PLANT_ROWS)))
     ap.add_argument("--maps", default=",".join(C.MAPS))
     ap.add_argument("--seeds", default="1,7")
-    ap.add_argument("--node-timeout", type=int, default=900, help="seconds each cars_node.mjs run may take (a timeout is could-not-judge)")
+    ap.add_argument("--node-timeout", type=int, default=900, help="seconds the cars_node.mjs run may take (a timeout is could-not-judge)")
     args = ap.parse_args()
     NODE_TIMEOUT[0] = max(60, args.node_timeout)
     return C.run_gate(GATE, lambda v: main_fn(v, args), args)

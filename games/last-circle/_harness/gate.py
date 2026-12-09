@@ -145,7 +145,7 @@ WAVE7C_REV = "6191b380"      # the Wave-7 COMPLETION release (live until the Wav
                              # MAP_GEN_VERSION 4). NEVER moves (common.LIVE_REV moves after the next deploy; this does not)
 # ---- Wave 7b (lane B2). Which maps' rows COUNT. Isla Viva and Deepwood get their towns and endgame areas from lane B1 in the same stage; each constant was set at the END of the stage to what B1
 # reported landed (README "Wave-7b gates"). A map left out of a list runs as INFORMATION ("would PASS / would FAIL"), never silently skipped.
-MAP_GEN_TARGET = 11                                    # R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
+MAP_GEN_TARGET = 12                                    # R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
 ALL_MAPS = "isla_viva,ashgrid,deepwood"
 CITY_BLOCK = ALL_MAPS                                  # citycheck --block-maps (all three maps: lane B1 landed the themed towns, compounds and both endgame areas)
 NAVTOWN_BLOCK = ALL_MAPS                               # navtown --block-maps
@@ -950,13 +950,15 @@ GATES += [
 NEGATIVE += [
     ("botburst-plant-burst-object", "botburst.py", ["--plant", "burst-object"], 3600),   # the burst count = the fire-mode object again -> burst-finite + burst-fires-again FAIL
 ]
-# ---- R5 cars removed (owner 2026-12-01: "remove toy cars ... if not, no cars should be in the game"). Node only (~1.5 min): maps.js WORLD_CARS off -> 0 car instances,
-# 0 car downloads, 0 car colliders (the collider lists differ from a switch-on build ONLY by the cars and the cover walls), one wall per old cover car, loot identical.
+# ---- R5 cars back (owner 2026-12-07: "yes credit line is fine, bring the cars back": CC-BY sets in assets/props/cars_cc/). Node only (~2 min): WORLD_CARS on,
+# sane counts per map (themed), only cars.glb / cars_low.glb downloaded within budget, every drawn vertex inside its car's colliders, no car at a door / gate /
+# stair / portal / loot point / in a fence, the bots' planner walks around cars.
 GATES += [
     ("carscheck", "carscheck.py", [], 1800, False),
 ]
 NEGATIVE += [
-    ("carscheck-plant-cars-on", "carscheck.py", ["--plant", "cars-on"], 1800),      # WORLD_CARS = true in a scratch runtime/ -> switch-off, cars-drawn, car-downloads, car-colliders FAIL
+    ("carscheck-plant-no-collider", "carscheck.py", ["--plant", "no-collider"], 1800),   # car 0's colliders killed -> car-colliders + nav FAIL
+    ("carscheck-plant-doorway", "carscheck.py", ["--plant", "doorway"], 1800),           # car 0 moved onto a house door -> keep-out FAIL
 ]
 # ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
 # covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,

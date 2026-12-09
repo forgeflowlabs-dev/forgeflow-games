@@ -1418,7 +1418,7 @@ function mkHeightFn(mapId, seed) {
 //     rocks and braziers (LC-73); in the seeded loot: POI loot tiers and one hot zone per match, the three new guns (DMR, LMG, burst rifle) in the
 //     floor / chest lists, frag and smoke grenade weights on, the medium-ammo / sniper rebalance; and in the match's seeded loot stream supply drops
 //     (crates by storm phase) and death piles (a dead man's whole bag on one spot). A version-6 client builds a different world from the same seed.
-export const MAP_GEN_VERSION = 11;                  // see map.genVersion (11 = R5: toy cars removed (WORLD_CARS off, cover walls), solid fences built on the final ground + paddock gates + solid yard dressing, compound gates moved off blockers, loot clearance pass; 10 = Wave 10 round 3 (lane R3A): interiors II - shops' aisle rows by area + a checkout line, store / warehouse racks, stock and pallet stacks, cubicle partitions, sized conference tables, cover in every office / meeting room / lobby / corridor, pitched roofs on the homes outside a downtown core + porches - housegen VERSION 8; 9 = Wave 10 round 1 (lane R1A): homes 10 x 10 m and up, ~45 % two-storey, room programme, furniture x1.15, area quota, kitchens / baths, fewer sheds, loot by home room area - towngen VERSION 5, housegen VERSION 7; 8 = Wave 9 (round 1, lane R1A): door leaves on the furnished houses - new slab colliders, furniture and loot moved off the swings, housegen VERSION 6, the doors' start state; 7 = the parity release P1-P3, above; 6 = Wave 8: every enterable town / compound building on all three maps is a furnished housegen.js house - its walls, floors, roofs, furniture and colliders; 5 = Wave 7b: Isla Viva's resort towns, docks village and crater-rim village, Deepwood's lodge villages and mill-and-bridge compound; Savanna's world is identical to 4; 4 = Wave 7 completion: Savanna's polished city - taller downtown, parcel palettes, richer compounds, landmarks, merged street dressing; 3 = Wave 7: Savanna's towns; 2 = Wave 6 layout; an old client has no export and counts as 1)
+export const MAP_GEN_VERSION = 12;                  // see map.genVersion (12 = R5 cars return: realistic CC-BY cars at the WORLD_CARS spots (colliders, loot clearance incl. cars, cover cars replace cover walls); 11 = R5: toy cars removed (WORLD_CARS off, cover walls), solid fences built on the final ground + paddock gates + solid yard dressing, compound gates moved off blockers, loot clearance pass; 10 = Wave 10 round 3 (lane R3A): interiors II - shops' aisle rows by area + a checkout line, store / warehouse racks, stock and pallet stacks, cubicle partitions, sized conference tables, cover in every office / meeting room / lobby / corridor, pitched roofs on the homes outside a downtown core + porches - housegen VERSION 8; 9 = Wave 10 round 1 (lane R1A): homes 10 x 10 m and up, ~45 % two-storey, room programme, furniture x1.15, area quota, kitchens / baths, fewer sheds, loot by home room area - towngen VERSION 5, housegen VERSION 7; 8 = Wave 9 (round 1, lane R1A): door leaves on the furnished houses - new slab colliders, furniture and loot moved off the swings, housegen VERSION 6, the doors' start state; 7 = the parity release P1-P3, above; 6 = Wave 8: every enterable town / compound building on all three maps is a furnished housegen.js house - its walls, floors, roofs, furniture and colliders; 5 = Wave 7b: Isla Viva's resort towns, docks village and crater-rim village, Deepwood's lodge villages and mill-and-bridge compound; Savanna's world is identical to 4; 4 = Wave 7 completion: Savanna's polished city - taller downtown, parcel palettes, richer compounds, landmarks, merged street dressing; 3 = Wave 7: Savanna's towns; 2 = Wave 6 layout; an old client has no export and counts as 1)
 /** WORLD_CARS - THE switch for every car in the world (owner, 2026-12-01: "remove toy cars ... if not [better models], no cars should be in the game").
  *  false (the shipped value): no car is drawn, collided or downloaded on any map, mode or graphics tier - neither the roadside wrecks (assets/props/car.glb:
  *  parking lots, compound yards, Savanna's motor pool, the wild scatter, the rotation-cover wrecks) nor the Kenney Car Kit parked in the town streets
@@ -1427,10 +1427,120 @@ export const MAP_GEN_VERSION = 11;                  // see map.genVersion (11 = 
  *  portal / yard-dressing tests that keep clear of it still see it), so the rest of the world - every other prop, loot point and building - is unchanged;
  *  the cars are dropped from the lists just before anything is drawn or collided ("cars off", above finalizeProps). A rotation-cover car (the wrecks the cover
  *  pass put in the open between POIs, gameplay cover) is replaced by a ruined wall of the cover pass's own kind at the same spot (CAR_COVER_WALL). Parked
- *  street cars and the decorative wrecks are just removed. Harness: _harness/carscheck.py (0 cars, 0 car colliders, 0 car downloads; --plant cars-on FAILS). */
-export const WORLD_CARS = false;
+ *  street cars and the decorative wrecks are just removed.
+ *  r5/cars (owner 2026-12-07: "yes credit line is fine, bring the cars back"): TRUE again, with the realistic CC-BY car set (assets/props/cars_cc/, credited in
+ *  CREDITS.md) instead of the toys: every car is placed where it was (the same anchors), but is drawn by runtime/3d/royale/cars.js (one BatchedMesh, near / far
+ *  / lod2 by distance) and collided by its model's baked body + cabin boxes (prop_colliders.json `cars`, carBoxes below). The Kenney kit cars of the streets
+ *  become the matching realistic model (KIT_MODELS), the wild scatter and most rotation-cover cars become wrecks, and a car that would block a door, a gate,
+ *  a stair, a portal or sit in a fence / another solid is left out (the car section above the collider hash). Neither car.glb nor the Kenney car kit is
+ *  downloaded any more. Harness: _harness/carscheck.py (cars on: collider per car, keep-out, nav, budget; --plant no-collider / doorway FAIL). */
+export const WORLD_CARS = true;
 /** the ruined wall a rotation-cover car becomes with WORLD_CARS off: as long as the car (4.4 m), the cover pass's wall thickness, a car's roof height + a little */
 const CAR_COVER_WALL = Object.freeze({ w: 4.4, h: 1.4, d: 0.5 });
+// ── r5/cars: WHAT each car is (model, paint, collider boxes, footprint) - pure functions of the anchor and the baked table, so every client builds the
+// same world whether or not runtime/3d/royale/cars.js (the drawing) or assets/props/cars_cc/cars.glb loaded. See cars.js and the car section above the collider hash.
+export const CAR_IDS = ["sedan", "wagon", "hatchback", "compact", "minivan", "offroad", "pickup", "suv", "police", "taxi", "postvan", "utility", "wreck1", "wreck2"];
+/** the models whose body texels are the paint mask (atlas ORM red): tinted per instance. The rest keep their own colours (black SUV, liveries, rust). */
+export const PAINTABLE = new Set(["sedan", "wagon", "hatchback", "compact", "minivan", "offroad", "pickup"]);
+/** the Kenney kit type towngen parks in a street -> the realistic models that stand in for it (picked by carHash) */
+export const KIT_MODELS = {
+  "cars/sedan": ["sedan", "wagon", "compact"], "cars/suv": ["suv", "offroad"], "cars/hatchback-sports": ["hatchback"], "cars/taxi": ["taxi"],
+  "cars/van": ["minivan", "postvan"], "cars/police": ["police"], "cars/truck": ["pickup", "utility"], "cars/delivery": ["postvan"],
+};
+/** the other sets (maps.js tags each placed car with `cset`) */
+const SET_MODELS = {
+  lot: ["sedan", "sedan", "wagon", "hatchback", "compact", "minivan", "offroad", "pickup", "suv"],     // a parking lot, a compound yard: everyday cars
+  pool: ["pickup", "utility", "offroad", "postvan", "police", "suv"],                                    // Savanna's motor pool: service vehicles
+  wild: ["wreck1", "wreck2"],                                                                            // the wild scatter (ruins, outskirts): wrecks
+  coverIntact: ["sedan", "wagon", "hatchback", "compact", "pickup", "minivan", "offroad"],               // a rotation-cover car that is not a wreck: abandoned
+};
+const THEME_NO = { isla_viva: ["police", "taxi", "postvan", "utility"], deepwood: ["police", "taxi", "postvan"] };
+/** muted paints (sRGB hex, weight): towngen.js CAR_TINTS (the city theme's parked-car paints), used for every paintable car without a kit tint */
+export const CAR_TINTS = [[0xf0f0ee, 3], [0xc7cbd0, 4], [0x8c929a, 3], [0x3a3e44, 4], [0x1e2227, 3], [0x1f3553, 2], [0x5a2029, 2], [0x4b583b, 2], [0xb7a27b, 2], [0x68808f, 2], [0x7c2f26, 1.2], [0x9a6a3c, 1]];
+/** a rotation-cover car that is not a wreck is abandoned: its paint is dulled toward dust */
+const DUST = 0xa39a8a, DUST_K = 0.35;
+/** the share of rotation-cover cars that are wrecks (the rest are abandoned intact cars) */
+const COVER_WRECK = 0.6;
+
+/** a deterministic 0..1 hash of an anchor (cm resolution) and a salt */
+export function carHash(x, z, salt) {
+  let h = (Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(z * 100), 19349663) ^ Math.imul(salt | 0, 83492791)) | 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h = Math.imul(h ^ (h >>> 16), 0x45d9f3b); h ^= h >>> 16;
+  return (h >>> 0) / 4294967296;
+}
+const pick = (list, u) => list[Math.min(list.length - 1, Math.floor(u * list.length))];
+function wpick(list, u) { let t = 0; for (const q of list) t += q[1]; let a = u * t; for (const q of list) { a -= q[1]; if (a < 0) return q[0]; } return list[list.length - 1][0]; }
+function mixHex(a, b, k) {
+  const ch = (v, s) => (v >> s) & 255, m = (s) => Math.round(ch(a, s) * (1 - k) + ch(b, s) * k);
+  return (m(16) << 16) | (m(8) << 8) | m(0);
+}
+/** the model id and paint (sRGB hex or null) of a placed car: set = kit | lot | pool | wild | cover; kitType = the Kenney type of a kit car; tint = a kit car's paint */
+export function assignCar(mapId, set, x, z, kitType, tint) {
+  const no = THEME_NO[mapId] || [];
+  const ok = (l) => { const f = l.filter((m) => no.indexOf(m) < 0); return f.length ? f : l; };
+  let model, dusty = false;
+  if (set === "kit") model = pick(ok(KIT_MODELS[kitType] || SET_MODELS.lot), carHash(x, z, 1));
+  else if (set === "wild") model = pick(SET_MODELS.wild, carHash(x, z, 1));
+  else if (set === "cover") {
+    if (carHash(x, z, 3) < COVER_WRECK) model = pick(SET_MODELS.wild, carHash(x, z, 1));
+    else { model = pick(ok(SET_MODELS.coverIntact), carHash(x, z, 1)); dusty = true; }
+  } else model = pick(ok(set === "pool" ? SET_MODELS.pool : SET_MODELS.lot), carHash(x, z, 1));
+  let paint = null;
+  if (PAINTABLE.has(model)) {
+    paint = tint != null ? tint : wpick(CAR_TINTS, carHash(x, z, 2));
+    if (dusty) paint = mixHex(paint, DUST, DUST_K);
+  }
+  return { model, paint };
+}
+
+/** The collider boxes of one car: [minX, maxX, minY, maxY, minZ, maxZ] each. `parts` = the model's baked rects (prop_colliders.json cars[model].parts: {c, h,
+ *  top} at scale 1, relative to the anchor, y = 0 at the drawn base); it = {x, y, z, ry, tx, tz} (tx / tz = the ground plane maps.js settled it on). A quarter-turned
+ *  rect is ONE exact box; a yawed one a grid of cells (<= CAR_CELL a side, each the axis-aligned box of its cell; maps.js pushPropColliders chains a yawed
+ *  prop the same way along its long side only). Each box spans its part's lowest .. highest point under the ground tilt, and is grown on its downhill side by the tilt's lean at
+ *  the part's top (a car laid on an 8-degree plane leans its roof ~0.25 m over its wheels: the boxes stay axis-aligned and upright, so they take the lean in). */
+const CAR_CELL = 0.9;
+export function carBoxes(parts, it) {
+  const out = [], ry = it.ry || 0;
+  let c = Math.cos(ry), sn = Math.sin(ry);
+  if (Math.abs(sn) < 1e-9) sn = 0;
+  if (Math.abs(c) < 1e-9) c = 0;
+  const tx = it.tx || 0, tz = it.tz || 0;
+  const yLo = (ox, oz, ex, ez) => it.y + tx * ox + tz * oz - Math.abs(tx) * ex - Math.abs(tz) * ez;
+  const yHi = (ox, oz, ex, ez, top) => it.y + top + tx * ox + tz * oz + Math.abs(tx) * ex + Math.abs(tz) * ez;
+  for (const p of parts) {
+    // (the lean: a point h over the base moves by (-tx h, -tz h) when the car is laid on its plane, so the box reaches that way by the lean at its top)
+    const hx = p.h[0], hz = p.h[1], top = p.top, x0 = Math.max(0, tx) * top, x1 = Math.max(0, -tx) * top, z0 = Math.max(0, tz) * top, z1 = Math.max(0, -tz) * top;
+    const wx = it.x + p.c[0] * c + p.c[1] * sn, wz = it.z - p.c[0] * sn + p.c[1] * c;
+    if (sn === 0 || c === 0) {
+      const ex = Math.abs(c) * hx + Math.abs(sn) * hz, ez = Math.abs(sn) * hx + Math.abs(c) * hz, ox = wx - it.x, oz = wz - it.z;
+      out.push([wx - ex - x0, wx + ex + x1, yLo(ox, oz, ex, ez), yHi(ox, oz, ex, ez, top), wz - ez - z0, wz + ez + z1]);
+      continue;
+    }
+    // a yawed rect: a grid of cells <= CAR_CELL on a side (<= 8 along, <= 4 across), each cell the axis-aligned box of that cell - the boxes reach past the
+    // drawn body by a fraction of a cell at most (carscheck: overhang <= 0.5 m), where one box per slice across the whole width reached 1.5 m past a yawed wreck
+    const nx = Math.min(8, Math.max(1, Math.ceil(hx * 2 / CAR_CELL))), nz = Math.min(8, Math.max(1, Math.ceil(hz * 2 / CAR_CELL))), sx = hx / nx, sz = hz / nz;
+    const ax = Math.abs(c) * sx + Math.abs(sn) * sz, az = Math.abs(sn) * sx + Math.abs(c) * sz;
+    for (let a = 0; a < nx; a++) for (let k = 0; k < nz; k++) {
+      const u = -hx + (a + 0.5) * 2 * sx, w = -hz + (k + 0.5) * 2 * sz;
+      // (the cell centre: (u, w) in the part's frame, rotated by ry exactly as the part centre is: local x -> (c, -sn), local z -> (sn, c))
+      const bx = wx + u * c + w * sn, bz = wz - u * sn + w * c;
+      out.push([bx - ax - x0, bx + ax + x1, yLo(bx - it.x, bz - it.z, ax, az), yHi(bx - it.x, bz - it.z, ax, az, top), bz - az - z0, bz + az + z1]);
+    }
+  }
+  return out;
+}
+/** the car's drawn footprint as an oriented rectangle: centre, half extents along its own x / z, yaw (the body part: the whole footprint) */
+export function carFootprint(tab, it) {
+  const b = tab.parts[0], ry = it.ry || 0, c = Math.cos(ry), sn = Math.sin(ry);
+  return { x: it.x + b.c[0] * c + b.c[1] * sn, z: it.z - b.c[0] * sn + b.c[1] * c, hx: b.h[0], hz: b.h[1], c, sn };
+}
+/** distance from (x, z) to an oriented footprint (0 inside) */
+export function footDist(f, x, z) {
+  const dx = x - f.x, dz = z - f.z, u = dx * f.c - dz * f.sn, w = dx * f.sn + dz * f.c;     // (into the car's frame: the inverse of the yaw)
+  const ex = Math.max(Math.abs(u) - f.hx, 0), ez = Math.max(Math.abs(w) - f.hz, 0);
+  return Math.hypot(ex, ez);
+}
+
 const FALLBACK_GEN_VERSION = { ashgrid: 2, isla_viva: 4, deepwood: 4 };   // the generator version of the layout a page plays when towngen.js / citykit.js do not load (see prepareCity): Savanna's Wave-6 layout is 2; Isla Viva's and Deepwood's pre-7b worlds are 4 (their maps were identical in 2, 3 and 4, only the loot settled differently from 3)
 /** (W10 R1A) the factor maps.js bakes a house kit piece's GLB vertices by (buildHouseFurniture): the GLB is in the kit's NATIVE units, so a piece is drawn at its
  *  type's scale - citykit's indexed manifest keeps the raw suggested_scale as `.scale` - x the entry's scale (housegen FURN_K): the size of its collider.
@@ -2554,6 +2664,15 @@ export async function buildMap(W, mapId) {
 
   // ── structures: batched boxes + colliders ─────────────────────────────────
   const PT = await propTablePromise;    // baked prop collider table (null = legacy fixed-radius prop colliders)
+  // r5/cars: a car model's baked table entry (base contact outline + body / cabin rects, metres); a page whose table did not load (or predates the cars) uses one
+  // sedan-sized box, the way a prop without its table falls back to its legacy box
+  const CAR_FALLBACK_TAB = Object.freeze({ base: [[-0.85, -1.45], [0.85, -1.45], [0.85, 1.45], [-0.85, 1.45]], parts: [{ t: "rect", c: [0, 0], h: [1.0, 2.3], top: 1.45 }] });
+  const carTab = (model) => (PT && PT.cars && PT.cars[model]) || CAR_FALLBACK_TAB;
+  /** a town-kit street car ("cars/<type>" entry of city.kit, its y the road it stands on) as a car instance: the realistic model standing in for its kit type */
+  function kitCarItem(e) {
+    const a = assignCar(mapId, "kit", e.x, e.z, e.type, e.tint != null ? e.tint : null);
+    return { x: e.x, y: e.y, z: e.z, s: 1, ry: Number.isInteger(e.rot) ? e.rot * Math.PI / 2 : (e.rot || 0), tx: 0, tz: 0, set: true, cset: "kit", kitType: e.type, model: a.model, paint: a.paint };
+  }
   const colliders = [];             // mkCollider(): {kind:'box'|'ramp', minX..maxZ, dir, prop, idx, hp, dead, _qs}
   const batches = {};               // colorHex -> geometry list
   // WAVE 7: where addBox / addRamp / addFenceBoard put their geometry. The legacy structures (landmarks, huts, props' ramps) go to `batches` - ONE mesh per
@@ -3238,7 +3357,7 @@ export async function buildMap(W, mapId) {
   function settleProp(kind, it) {
     if (it.set) return;
     it.set = true;
-    const tk = PT && PT.kinds[kind];
+    const tk = kind === "car" && it.model ? carTab(it.model) : PT && PT.kinds[kind];      // (r5/cars: a car stands on its model's tyre contact outline)
     if (!tk) { it.y = heightAt0(it.x, it.z); return; }          // legacy: ground at the anchor
     const ry = it.ry || 0, c = Math.cos(ry), sn = Math.sin(ry), sc = it.s, B = tk.base, n = B.length;
     const vx = _sx, vz = _sz, g = _sg;                                       // shared scratch (n <= 36): no allocation per placed prop
@@ -3280,7 +3399,7 @@ export async function buildMap(W, mapId) {
   // How much the ground rises under a prop's base contact points (highest minus lowest). A LEVEL prop (containers) sits on the lowest point, so
   // this is how deep its uphill end sinks (plus the embed): finalizeProps drops an entry that asks for a `reliefMax` smaller than this.
   function groundRelief(kind, it) {
-    const tk = PT && PT.kinds[kind];
+    const tk = kind === "car" && it.model ? carTab(it.model) : PT && PT.kinds[kind];
     if (!tk) return 0;
     const ry = it.ry || 0, c = Math.cos(ry), sn = Math.sin(ry), sc = it.s, B = tk.base;
     let lo = Infinity, hi = -Infinity;
@@ -3516,7 +3635,7 @@ export async function buildMap(W, mapId) {
     lotQueue.push({ cx, cz, w, d });
     for (let i = 0; i < 4; i++) {
       const px = cx - w / 2 + 3 + (i % 2) * (w - 6), pz = cz - d / 2 + 3 + Math.floor(i / 2) * (d - 6);
-      props.car.push({ x: px, y: heightAt0(px, pz), z: pz, s: 2.1, ry: 0 });
+      props.car.push({ x: px, y: heightAt0(px, pz), z: pz, s: 2.1, ry: 0, cset: "lot" });
     }
   }
   // ── C-PAD in the generators ───────────────────────────────────────────────────────────────────────────────────────
@@ -5692,7 +5811,8 @@ export async function buildMap(W, mapId) {
         const fr = TG.subRng(seed, T.id, "fence"), fs = SAV.fences[Math.floor(fr() * SAV.fences.length)];
         for (const f of T.compound.fence) addFence(f[0], f[1], f[2], f[3], fs[1], 0.2, fs[0]);
         if (T.compound.fence.length) fencedAreas.push({ kind: "compound", id: T.id, segs: T.compound.fence, gate: T.compound.gate || null, h: fs[1] });
-        for (const cr2 of T.compound.cars) props.car.push({ x: cr2.x, y: heightAt0(cr2.x, cr2.z), z: cr2.z, s: 2.2, ry: cr2.turn * Math.PI / 2 });
+        // (r5/cars) a ruin compound's yard holds wrecks (the brief: wrecks at ruin and outskirt spots), any other yard everyday cars
+        for (const cr2 of T.compound.cars) props.car.push({ x: cr2.x, y: heightAt0(cr2.x, cr2.z), z: cr2.z, s: 2.2, ry: cr2.turn * Math.PI / 2, cset: T.theme === "ruin" ? "wild" : "lot" });
         for (const q of T.compound.props) {                    // the farmstead's silo, the water tower of a homestead, a depot's shipping containers
           if (q.kind === "silo") {
             const sy = groundPad(q.x, q.z, 2.4, 2.4, { gen: "silo" });
@@ -5737,7 +5857,14 @@ export async function buildMap(W, mapId) {
     }
     sink = batches;
     padReuse = false;
-    for (const it of city.kit) for (const c of city.CK.colliderFor(it.type, it.x, it.y, it.z, it.rot, undefined, it.sy)) cityKitBoxes.push(c);
+    for (const it of city.kit) {
+      if (WORLD_CARS && /^cars\//.test(it.type)) {          // r5/cars: a street car is the realistic model's body + cabin, not the Kenney car's boxes (loot keeps clear of what is there)
+        const ci = kitCarItem(it);
+        for (const q of carBoxes(carTab(ci.model).parts, ci)) cityKitBoxes.push({ minX: q[0], maxX: q[1], minY: q[2], maxY: q[3], minZ: q[4], maxZ: q[5] });
+        continue;
+      }
+      for (const c of city.CK.colliderFor(it.type, it.x, it.y, it.z, it.rot, undefined, it.sy)) cityKitBoxes.push(c);
+    }
   }
   /** (stage B) the roof of a themed tower: a resort's roof terrace (a parasol, two loungers, a white stair head on the -X side, away from the chest in the middle and the ramp on +X); a lodge's
    *  timber water tank on four legs and a stone chimney. Cosmetic; the parcel's style stream. No curtain-wall shaft: that is Savanna's skyline. */
@@ -6727,7 +6854,7 @@ export async function buildMap(W, mapId) {
         const x = p.x + (rng() - 0.5) * p.r * 1.6, z = p.z + (rng() - 0.5) * p.r * 1.6;
         const y = heightAt0(x, z);
         if (inCity(x, z, 3)) continue;
-        props.car.push({ x, y, z, s: 2.2, ry: rng() * Math.PI * 2 });
+        props.car.push({ x, y, z, s: 2.2, ry: rng() * Math.PI * 2, cset: "pool" });
       }
       if (!city) hut(p.x, p.z - 40, 10, 8, 0, C_METAL, p.id);
     }
@@ -6736,7 +6863,7 @@ export async function buildMap(W, mapId) {
       const x = (rng() * 2 - 1) * (HALF - 80), z = (rng() * 2 - 1) * (HALF - 80);
       if (nearPoi(x, z, 10) || inCity(x, z, 3)) continue;
       const y = heightAt0(x, z);
-      props.car.push({ x, y, z, s: 2.2, ry: rng() * Math.PI * 2 });
+      props.car.push({ x, y, z, s: 2.2, ry: rng() * Math.PI * 2, cset: "wild" });
     }
     for (let i = 0; i < 40; i++) {
       const x = (rng() * 2 - 1) * (HALF - 60), z = (rng() * 2 - 1) * (HALF - 60);
@@ -6900,7 +7027,7 @@ export async function buildMap(W, mapId) {
       else if (c.kind === "car") {
         // (the anchor is listed whether or not cars are drawn: the loot / portal / dressing tests that ran on it keep the world's other draws where they were;
         //  with WORLD_CARS off it is dropped before anything is drawn or collided - see "cars off" above finalizeProps - and a ruined wall takes its place)
-        coverProps.car.push({ x: c.x, y: heightAt0(c.x, c.z), z: c.z, s: 2.2, ry: c.ry, rej: 1 });
+        coverProps.car.push({ x: c.x, y: heightAt0(c.x, c.z), z: c.z, s: 2.2, ry: c.ry, rej: 1, cset: "cover" });
         if (!WORLD_CARS) {
           const w = CAR_COVER_WALL.w, q = Math.abs(Math.sin(c.ry)) > Math.abs(Math.cos(c.ry)) ? 0 : 1, ry = q ? Math.PI / 2 : 0;   // (q 0 = long along X: parallel to the road like the car was)
           const lo = lowGround(c.x, c.z, w, CAR_COVER_WALL.d, ry), hi = highGround(c.x, c.z, w, CAR_COVER_WALL.d, ry);
@@ -7564,7 +7691,19 @@ export async function buildMap(W, mapId) {
   // nothing below draws from the shared stream. With the switch off the car anchors are dropped HERE, before grounding, drawing and colliders: the prop draw
   // loop skips an empty kind (no car.glb request, no instanced mesh, no collider - the bots' nav grid is built from the colliders), and placeCityKit never sees
   // a "cars/" entry (no car GLB, no car palette, no kit car collider). M.cars records what was removed (the gates read it).
+  // r5/cars (WORLD_CARS true): every placed car gets its realistic model and paint (assignCar: a hash of its anchor, by its set), scale 1 and so its model's
+  // table (settleProp grounds and tilts it on the model's tyre contact outline); the town's street cars leave the kit list for kitCars (placeCityKit never
+  // draws a Kenney car; their road y stays) - all of them are kept, dropped, collided and drawn in the car section above the collider hash.
+  const kitCars = [];
   const carsOff = { enabled: WORLD_CARS, wrecks: props.car.length, coverCars: coverProps.car.length, kitCars: city && city.kit ? city.kit.filter((e) => /^cars\//.test(e.type)).length : 0, coverWalls: carCoverWalls, removed: [] };
+  if (WORLD_CARS) {
+    for (const [lists, def] of [[props, "wild"], [coverProps, "cover"]]) for (const it of lists.car) { const a = assignCar(mapId, it.cset || def, it.x, it.z, null, null); it.model = a.model; it.paint = a.paint; it.s = 1; }
+    if (city && city.kit) {
+      const keep = [];
+      for (const e of city.kit) { if (/^cars\//.test(e.type)) kitCars.push(kitCarItem(e)); else keep.push(e); }
+      city.kit.length = 0; for (const e of keep) city.kit.push(e);
+    }
+  }
   if (!WORLD_CARS) {
     for (const it of props.car) carsOff.removed.push({ set: "wreck", x: it.x, z: it.z, ry: it.ry || 0 });
     for (const it of coverProps.car) carsOff.removed.push({ set: "cover", x: it.x, z: it.z, ry: it.ry || 0 });
@@ -7610,6 +7749,7 @@ export async function buildMap(W, mapId) {
   // late, and uploads only the live range. Distance: the tier's (low 600, medium 780, high 1,000, ULTRA 1,650 m), x up to 2.1 with height above the ground
   // (the drop sees the map's forests to the horizon); the last 12 % of it shrinks an instance to nothing (no pop). Allocation-free per frame.
   const culls = [];                                   // per kind: { list, parts: [{ draw, src, lod }], cx, cy, cz, cr, hid }
+  let carsDraw = null;                              // r5/cars: cars.js's drawing ({ mesh, models, cull, stats }), built in the car section; the cull pass below runs its LOD / distance cull
   let cullDirty = true, cullFn = null;              // (cullFn: the updater; map.cullNow() runs it at once - a camera CUT (spectate, a probe's pinned view) need not wait a frame)
   function addCulled(kind, list, ref, mat, lodPart) {
     let K2 = null;
@@ -7677,6 +7817,7 @@ export async function buildMap(W, mapId) {
         }
         drawnN += nOut;
       }
+      if (carsDraw) carsDraw.cull(px, py, pz, D);     // r5/cars: visibility by the same draw distance, near / far / lod2 by distance (cars.js)
       const st = W._lcCullStats; st.culls++; st.drawn = drawnN; st.total = totalN; st.D = Math.round(D);
     });
   }
@@ -7814,6 +7955,7 @@ export async function buildMap(W, mapId) {
   }
   const _upV = new THREE.Vector3(0, 1, 0), _qTilt = new THREE.Quaternion(), _vTilt = new THREE.Vector3(), _tAnch = new THREE.Matrix4();
   for (const kind in props) {
+    if (kind === "car" && WORLD_CARS) continue;        // r5/cars: the cars are drawn and collided in the car section (cars.js), never from car.glb
     // (R2 / world) the kind's seeded scatter, then its rotation-cover pieces: ONE instance list for the reference / drawn meshes and the colliders, so a cover
     // piece's index i (its collider idx, its reference instance) is props[kind].length + its index in coverProps[kind]; rocks and cars are never destructible
     const cov = coverProps[kind], list = cov && cov.length ? props[kind].concat(cov) : props[kind];
@@ -8238,6 +8380,77 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     } catch (e) { /* crystal GLB may not exist yet — islands still work */ }
   }
 
+  // ── r5/cars: the car section (WORLD_CARS) ────────────────────────────────────────────────────────────────────────────────────────────────
+  // Every structure, fence, house, door, kit prop, portal and prop collider exists now; the collider hash, the contact AO and the loot clearance are still to come.
+  // Each placed car (the lot / yard / motor-pool / wild cars and the rotation-cover cars that survived grounding, then the town's street cars) is KEPT unless
+  //   - its footprint comes within CAR_GAP of a car kept before it (two cars never interpenetrate),
+  //   - it comes within CAR_DOOR_M of a door of a house (a door you cannot walk through), within the gate's half width + CAR_GATE_M of a fence gate
+  //     (compound, paddock), within CAR_PORTAL_M of a ground portal,
+  //   - one of its boxes meets a solid collider (a wall, a fence, a stair / ramp, a tree, a rock, a crate, a kit prop: anything standing over 0.35 m above
+  //     the car's base) grown by CAR_SOLID_M (CAR_FENCE_M for a fence / yard piece r5/walls made solid, CAR_STAIR_M for a ramp), or its centre is inside a house.
+  // A pure function of the build (the order is the list order; nothing is drawn from the shared stream), so every client keeps the same cars. Loot and chests
+  // keep LOOT_CLEAR_M from a car the way they do from a fence: the car colliders join the loot clearance below (carSolid). Kept cars get their model's
+  // body + cabin boxes (carBoxes; kind "car", indestructible), and are drawn by cars.js (one BatchedMesh; LOW / phones get the light cars_low.glb).
+  const CAR_GAP = 0.3, CAR_DOOR_M = 1.5, CAR_GATE_M = 1.0, CAR_PORTAL_M = 4.0, CAR_SOLID_M = 0.1, CAR_FENCE_M = 0.3, CAR_STAIR_M = 0.5;
+  const carItems = [], carSolid = [], carDropped = { overlap: 0, door: 0, gate: 0, portal: 0, house: 0, solid: 0 };
+  if (WORLD_CARS) {
+    const cand = [];
+    for (const it of props.car) if (!it.drop && !it.dead) cand.push(it);
+    for (const it of coverProps.car) if (!it.drop && !it.dead) cand.push(it);
+    for (const it of kitCars) cand.push(it);
+    const doorPts = [];
+    for (const H of houses) for (const d of H.doors || []) if (Number.isFinite(d.x) && Number.isFinite(d.z)) doorPts.push([d.x, d.z]);
+    for (const D of mapDoors) if (Number.isFinite(D.x) && Number.isFinite(D.z)) doorPts.push([D.x, D.z]);
+    const gates = [];
+    for (const F of fencedAreas) if (F.gate) gates.push([F.gate[0], F.gate[1], (F.gateW || 6) / 2 + CAR_GATE_M]);
+    const R5S = new Set(r5Solid);
+    const houseBox = houses.map((H) => {           // a furnished house's footprint: its structure colliders' extent (H.cols = [first, structure count, all])
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+      if (H.cols) for (let k = H.cols[0]; k < H.cols[0] + H.cols[1]; k++) { const c = colliders[k]; if (!c) continue; x0 = Math.min(x0, c.minX); x1 = Math.max(x1, c.maxX); z0 = Math.min(z0, c.minZ); z1 = Math.max(z1, c.maxZ); }
+      return [x0, z0, x1, z1];
+    });
+    const obbHit = (a, b, m) => {            // two oriented footprints overlap (grown by m)? separating axes: each one's own x / z
+      const ax = [[a.c, -a.sn], [a.sn, a.c]], bx = [[b.c, -b.sn], [b.sn, b.c]], dx = b.x - a.x, dz = b.z - a.z;
+      for (const [u, w] of ax.concat(bx)) {
+        const ra = a.hx * Math.abs(ax[0][0] * u + ax[0][1] * w) + a.hz * Math.abs(ax[1][0] * u + ax[1][1] * w);
+        const rb = b.hx * Math.abs(bx[0][0] * u + bx[0][1] * w) + b.hz * Math.abs(bx[1][0] * u + bx[1][1] * w);
+        if (Math.abs(dx * u + dz * w) > ra + rb + m) return false;
+      }
+      return true;
+    };
+    const kept = [];
+    for (const it of cand) {
+      const tab = carTab(it.model), f = carFootprint(tab, it), R = Math.hypot(f.hx, f.hz);
+      let why = null;
+      for (const k of kept) { if (Math.abs(k.f.x - f.x) < R + k.R + CAR_GAP && Math.abs(k.f.z - f.z) < R + k.R + CAR_GAP && obbHit(f, k.f, CAR_GAP)) { why = "overlap"; break; } }
+      if (!why) for (const d of doorPts) if (Math.abs(d[0] - f.x) < R + CAR_DOOR_M && Math.abs(d[1] - f.z) < R + CAR_DOOR_M && footDist(f, d[0], d[1]) < CAR_DOOR_M) { why = "door"; break; }
+      if (!why) for (const q of gates) if (footDist(f, q[0], q[1]) < q[2]) { why = "gate"; break; }
+      if (!why) for (const p of portals) if (footDist(f, p.x, p.z) < CAR_PORTAL_M) { why = "portal"; break; }
+      if (!why) for (const q of houseBox) if (f.x > q[0] && f.x < q[2] && f.z > q[1] && f.z < q[3]) { why = "house"; break; }
+      const boxes = carBoxes(tab.parts, it);
+      if (!why) {
+        let top = -Infinity; for (const q of boxes) if (q[3] > top) top = q[3];
+        for (let ci = 0; ci < colliders.length && !why; ci++) {
+          const c = colliders[ci];
+          if (c.dead || c.maxY < it.y + 0.35 || c.minY > top || c.minX > f.x + R + 1 || c.maxX < f.x - R - 1 || c.minZ > f.z + R + 1 || c.maxZ < f.z - R - 1) continue;
+          const m = c.kind === "ramp" ? CAR_STAIR_M : R5S.has(c) ? CAR_FENCE_M : CAR_SOLID_M;
+          for (const q of boxes) if (q[0] < c.maxX + m && q[1] > c.minX - m && q[4] < c.maxZ + m && q[5] > c.minZ - m && q[2] < c.maxY && q[3] > c.minY) { why = "solid"; break; }
+        }
+      }
+      if (why) { carDropped[why]++; it.carDropped = why; continue; }
+      kept.push({ f, R });
+      const idx = carItems.length;
+      carItems.push(it);
+      for (const q of boxes) { const c = mkCollider("box", q[0], q[1], q[2], q[3], q[4], q[5], -1, "car", idx, 0); colliders.push(c); carSolid.push(c); }
+    }
+    if (carItems.length) {
+      try {
+        const CM = await import("./cars.js" + _V);
+        carsDraw = await CM.buildCars(W, g, carItems, { url: W.assetBase + "assets/props/cars_cc/" + (TIER === "low" ? "cars_low.glb" : "cars.glb"), tier: TIER });
+      } catch (e) { console.warn("[maps] the car drawing did not load (the cars stay solid):", e && e.message || e); carsDraw = null; }
+    }
+  }
+
   // ── LC-41 baked contact AO (medium and up) ────────────────────────────────────────────────────────────────────────
   // Nothing darkened the ground where a wall, a rock, a car or a container stands on it: every base sat on fully lit ground (GTAO was cut: 268 -> 484
   // calls). Baked once per match instead: every box collider that stands ON the ground (its foot within 0.35 m of the terrain, at least 0.5 m tall) is
@@ -8544,8 +8757,8 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
   // is dropped (lootClear counts all three). Nothing else moves.
   const LOOT_CLEAR_M = 0.5;
   const lootClear = { checked: 0, near: 0, moved: 0, dropped: 0 };
-  if (r5Solid.length) {
-    const R5 = new Set(r5Solid), lq = [], SIM = W.SIM;
+  if (r5Solid.length || carSolid.length) {
+    const R5 = new Set(r5Solid.concat(carSolid)), lq = [], SIM = W.SIM;      // (r5/cars: a car keeps loot / chests LOOT_CLEAR_M away as a fence does)
     const r5Near = (x, y, z) => {             // the nearest r5 collider within LOOT_CLEAR_M (horizontal) at the point's band, or null
       const cs = queryCollidersY(x, z, LOOT_CLEAR_M + 0.05, y - 0.3, y + 0.5, lq);
       let best = null, bd = LOOT_CLEAR_M * LOOT_CLEAR_M;
@@ -8728,7 +8941,9 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     // the placed prop lists ({x, y, z, s, ry, ...} per kind: the ANCHOR, the final base y, the seeded scale and yaw) and what the slope
     // limits dropped - read-only, for the placement / collision gates (_harness) and for debugging
     propInstances: props, propStats, coverInstances: coverProps,           // (R2 / world: the rotation cover, drawn and collided after its kind's props)
-    cars: carsOff,                                                          // WORLD_CARS: { enabled, wrecks, coverCars, kitCars (placed), coverWalls, removed [{set, x, z}] } (carscheck)
+    // WORLD_CARS: { enabled, wrecks, coverCars, kitCars (placed), coverWalls, removed [{set, x, z}] } + r5/cars: items (the kept cars: anchor, y, ry, tx / tz,
+    // model, paint, cset), dropped (by reason), draw (cars.js stats: drawn / near / far / lod2), models (the drawn geometries per model and level), mesh (carscheck, placementcheck)
+    cars: Object.assign(carsOff, { items: carItems, dropped: carDropped, solid: carSolid.length, draw: carsDraw ? carsDraw.stats : null, models: carsDraw ? carsDraw.models : null, mesh: carsDraw ? carsDraw.mesh : null }),
     lootPoints: lootAll, pois, portals,
     fencedAreas,                                                                // r5/walls: the solid fence rings (compound perimeters, paddocks, fields) and their gates
     r5Solid, fenceStats, lootClear,                                             // r5/walls round 2 (read-only, the gates): the colliders this build made solid; the fences cut / split / left out; the loot points nudged / dropped

@@ -158,7 +158,16 @@ async function loadGLTF(url) {
   const file = path.join(ROOT, rel);
   const kind = path.basename(rel).replace(/\.glb$/, "");
   if (!fs.existsSync(file)) throw new Error("no such GLB " + rel);
-  if (!_parsed[rel]) _parsed[rel] = parseGLB(file, kind === "deco_crystal" ? "crystal" : kind);
+  if (!_parsed[rel]) {
+    const head = fs.readFileSync(file), jl = head.readUInt32LE(12), req = JSON.parse(head.subarray(20, 20 + jl).toString("utf8")).extensionsRequired || [];
+    // (r5/cars: the car set's meshopt / quantized GLBs - assets/props/cars_cc ONLY - are decoded with the game's own meshopt decoder, glb_meshopt.mjs; every other
+    //  meshopt GLB (the kit furniture) still fails here exactly as before, drawn as boxes, so no other gate's Node build changes)
+    if (/^assets\/props\/cars_cc\//.test(rel) && req.length && req.every((e) => e === "EXT_meshopt_compression" || e === "KHR_mesh_quantization")) {
+      const { glbToThree } = await import("./glb_meshopt.mjs");
+      _parsed[rel] = await glbToThree(THREE, head, kind);
+      _parsed[rel].traverse((o) => { if (o.isMesh) geomLocal.set(o.geometry, { kind, meshLocal: o.matrixWorld.clone() }); });
+    } else _parsed[rel] = parseGLB(file, kind === "deco_crystal" ? "crystal" : kind);
+  }
   return _parsed[rel].clone(true);
 }
 // the UMD sim is CommonJS in a scratch/rev copy and a "type": "module" file in the repo (it then publishes on globalThis.FFG)
@@ -522,6 +531,47 @@ async function censusOne(mapId, seed, lootMod) {
       });
     }
     rec.props[kind] = out;
+  }
+  // r5/cars: the realistic cars (maps.js WORLD_CARS, drawn by cars.js as ONE BatchedMesh, so not an instanced kind above). The same rows as any prop, for the
+  // cars the census always measured (the lot / yard / motor-pool / wild / rotation-cover cars; the street cars stand on the road ribbon, as the kit cars they
+  // replace did, and are not ground props): the drawn NEAR model (the level a player can touch) at the car's own matrix (yaw, then its ground plane, at y).
+  if (M.cars && M.cars.items && M.cars.items.length && !byKind.car) {
+    const out = [], Q = new THREE.Quaternion(), Qt = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), vt = new THREE.Vector3(), P = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
+    const models = M.cars.models;
+    if (!models) rec.carsNote = "the car GLB did not load in the census (no drawn geometry): car rows not measured";
+    else M.cars.items.forEach((it, i) => {
+      if (it.cset === "kit") return;
+      const geo = models[it.model] && models[it.model].near;
+      if (!geo) return;
+      Q.setFromAxisAngle(up, it.ry || 0);
+      if (it.tx || it.tz) { Qt.setFromUnitVectors(up, vt.set(-it.tx, 1, -it.tz).normalize()); Q.premultiply(Qt); }
+      mT.compose(P.set(it.x, it.y, it.z), Q, S1);
+      const pos = geo.attributes.position, vs = [];
+      let minY = 1e9, maxY = -1e9;
+      for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k).applyMatrix4(mT); vs.push(v.x, v.y, v.z); if (v.y < minY) minY = v.y; if (v.y > maxY) maxY = v.y; }
+      const cols = (propCols.car || {})[i] || [];
+      let cx0 = 1e9, cx1 = -1e9, cz0 = 1e9, cz1 = -1e9, ctop = -1e9, cbot = 1e9;
+      for (const c of cols) { cx0 = Math.min(cx0, c.minX); cx1 = Math.max(cx1, c.maxX); cz0 = Math.min(cz0, c.minZ); cz1 = Math.max(cz1, c.maxZ); ctop = Math.max(ctop, c.maxY); cbot = Math.min(cbot, c.minY); }
+      const hasCol = cols.length > 0, cenX = hasCol ? (cx0 + cx1) / 2 : it.x, cenZ = hasCol ? (cz0 + cz1) / 2 : it.z;
+      let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9, wx0 = 1e9, wx1 = -1e9, wz0 = 1e9, wz1 = -1e9, floatMax = -1e9, sinkMax = -1e9, nc = 0;
+      for (let k = 0; k < vs.length; k += 3) {
+        const x = vs[k], y = vs[k + 1], z = vs[k + 2];
+        if (x < wx0) wx0 = x; if (x > wx1) wx1 = x; if (z < wz0) wz0 = z; if (z > wz1) wz1 = z;
+        if (y < minY + 0.5) { if (x < bx0) bx0 = x; if (x > bx1) bx1 = x; if (z < bz0) bz0 = z; if (z > bz1) bz1 = z; }
+        if (y < minY + 0.05) { const s = nearAt(x, z); if (!Number.isNaN(s)) { nc++; const gap = y - s; if (gap > floatMax) floatMax = gap; if (-gap > sinkMax) sinkMax = -gap; } }
+      }
+      const visX = (bx0 + bx1) / 2, visZ = (bz0 + bz1) / 2, whX = (wx0 + wx1) / 2, whZ = (wz0 + wz1) / 2, physAtAnchor = H0(cenX, cenZ);
+      out.push({
+        x: r3(cenX), z: r3(cenZ), model: it.model, cset: it.cset,
+        offset: r3(hasCol ? Math.min(...cols.flatMap((c) => [dRectXZ(c, visX, visZ), dRectXZ(c, whX, whZ)])) : Math.min(Math.hypot(visX - cenX, visZ - cenZ), Math.hypot(whX - cenX, whZ - cenZ))),
+        offsetCentre: r3(Math.min(Math.hypot(visX - cenX, visZ - cenZ), Math.hypot(whX - cenX, whZ - cenZ))),
+        top: r3(maxY), base: r3(minY), colTop: hasCol ? r3(ctop) : null, colBase: hasCol ? r3(cbot) : null, colN: cols.length,
+        floatMax: nc ? r3(floatMax) : null, sinkMax: nc ? r3(sinkMax) : null, stacked: false, allMin: null, allMax: null,
+        slope: r3(Math.hypot(H0(cenX + 1, cenZ) - H0(cenX - 1, cenZ), H0(cenX, cenZ + 1) - H0(cenX, cenZ - 1)) / 2),
+        over: waterY > -100 && physAtAnchor < waterY - 0.05,
+      });
+    });
+    if (out.length) rec.props.car = out;
   }
 
   // ---- structure boxes (every BoxGeometry maps.js made) -> connected structures -> pieces with no contact ----
