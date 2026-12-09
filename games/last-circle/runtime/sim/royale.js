@@ -100,7 +100,10 @@
     // impact: true (parity P2-D, P1-A check note): a launcher round BURSTS on contact with a wall, the ground or a
     // body, the way every reference launcher does; the 2 s fuse is the air-burst for a round that touches nothing.
     // (It used to bounce off walls like a hand grenade and roll back toward the shooter.)
-    glauncher:{ cls: "launcher", fire: "semi", damage: 95, headMult: 1.0, rpm: 55, mag: 4, reloadS: 3.2, ammo: "grenades", speed: 26, arc: true, impact: true, fuseS: 2.0, splashR: 3.5, spreadDeg: 0.8, adsFov: 45, adsTimeS: 0.30 },
+    // reachM (r5 bots): how far a bot fights with it. A launcher has no falloff (the bots read falloff[1] x 1.3 as a gun's reach and used to fall
+    // back to a flat 30 m for it): the shell flies 26 m/s, and at the bots' 0.7 rad max lob (bots.js arcPitch) it covers ~19.9 m/s x the 2.0 s fuse
+    // = ~40 m before it air-bursts (the value model's LAUNCHER_MAX_M); 38 m leaves the round a margin for a moving target.
+    glauncher:{ cls: "launcher", fire: "semi", damage: 95, headMult: 1.0, rpm: 55, mag: 4, reloadS: 3.2, ammo: "grenades", speed: 26, arc: true, impact: true, fuseS: 2.0, splashR: 3.5, spreadDeg: 0.8, adsFov: 45, adsTimeS: 0.30, reachM: 38 },
     // FRAG GRENADE (parity P1-A, LC-14; built dark until the FIX ROUND, loot weight live since D8). The blast definition explode() and hitDamage() read by
     // id - it is NOT a gun: it is deliberately absent from WEAPON_IDS (loot, bot weapon choice and every
     // per-gun selftest loop iterate that list), it has no magazine or ammo, and nothing ever equips "frag"

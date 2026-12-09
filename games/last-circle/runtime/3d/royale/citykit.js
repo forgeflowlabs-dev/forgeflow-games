@@ -70,6 +70,23 @@
 export const KIT_API = 1;
 export const MANIFEST_PATH = "assets/props/city/manifest.json";
 /** C-GFX / D10: the facade detail strength per graphics tier (createCityKit env.detail / kit.setDetail take a tier name or a number). Off on low. */
+// r5/world: the far haze of EVERY building on desktop medium and up (citykit's full models and far proxies, maps.js's houses and structures: env.farLook / BLDV;
+// low and phones keep three's fog). The scene's FogExp2 (0.0019) is 74 % at 600 m and ~93 % at 850 m: the far skyline WAS the fog colour (12-07: the far look moved
+// 0.001 % of the 600 m view's pixels). A building's fog depth runs at full rate to FAR_FOG_D0 and at FAR_FOG_K beyond it - round 2 (lead ruling 2026-12-08): on
+// every building, not on the proxies alone, so a district that swaps to its proxy at 250 m + its radius steps nothing (round 1 cut the proxies only: a district
+// over 150 m in radius stepped at the switch). 300 m / 0.3: ~0.42 fog at 600 m, ~0.54 at 850 m (three: 0.74 / 0.93).
+export const FAR_FOG_D0 = 300, FAR_FOG_K = 0.3;
+export function farFogFrag() {
+  return `#ifdef USE_FOG
+  float fFogD = min( vFogDepth, ${FAR_FOG_D0.toFixed(1)} ) + max( vFogDepth - ${FAR_FOG_D0.toFixed(1)}, 0.0 ) * ${FAR_FOG_K.toFixed(2)};
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * fFogD * fFogD );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, fFogD );
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );
+#endif`;
+}
 export const DETAIL_BY_TIER = Object.freeze({ low: 0, medium: 0.62, high: 0.62, ultra: 0.62 });
 export const DEFAULTS = Object.freeze({
   farDistance: 250,        // m beyond a district's bounding sphere before it collapses to its one proxy mesh
@@ -769,8 +786,9 @@ if (uLcDetail > 0.0) {
   float lcD = texture2D(tLcDetail, lcUv * 0.3846).r * 1.2 + texture2D(tLcDetail, lcUv * 0.1111 + 0.37).r * 0.8;
   diffuseColor.rgb *= mix(1.0, clamp(lcD, 0.5, 1.55), lcF);
 }`);
+      if (env.farLook) sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", farFogFrag());   // (round 2: the full models wear the proxies' haze - no step at the LOD switch)
     };
-    m.customProgramCacheKey = () => "citykit-facade-detail";
+    m.customProgramCacheKey = () => (env.farLook ? "citykit-facade-detail-ff" : "citykit-facade-detail");
   }
   // Car paint (Wave 7 polish). The Kenney car palette paints every model in ONE saturated swatch (green sedans, red hatchbacks, ...), which in a street of 20 parked cars
   // is a toy shop. Every car InstancedMesh carries an instance colour (white = untouched): where the texel is a saturated body swatch (HSV saturation > ~0.65) it is replaced
@@ -810,8 +828,44 @@ if (uLcDetail > 0.0) {
     return m;
   }
   function boxMaterial() {
-    if (!proxyMat) { proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); proxyMat.name = "citykit:boxes"; }
+    if (!proxyMat) {
+      proxyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 }); proxyMat.name = "citykit:boxes";
+      if (env.farLook) installFarLook(proxyMat);
+    }
     return proxyMat;
+  }
+  // r5/world (maps.js env.farLook = desktop medium and up; low and phones draw the plain boxes as before). The far skyline is one merged box per building in its
+  // palette's flat wall colour: from the country a downtown read as flat tan cardboard (owner audit). The proxy now draws, on its walls, each face in its own shade
+  // (a hash of the face's plane), a grid of window bays (3.1 m x 3.4 m storeys: dark panes, a few catching the sky, a light band at each floor line) that fades to
+  // its own mean once a bay is under ~3 px (no shimmer), and roofs in varied shades. Procedural: no texture, no draw call; one program (compiled in the warm frame).
+  function installFarLook(m) {
+    m.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vFarW;\nvarying vec3 vFarN;")
+        .replace("#include <worldpos_vertex>", "#include <worldpos_vertex>\nvFarW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvFarN = mat3( modelMatrix ) * objectNormal;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vFarW;\nvarying vec3 vFarN;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+{
+  vec3 fn = normalize( vFarN );
+  float fpl = dot( vFarW, fn );
+  float fh1 = fract( sin( floor( fpl * 0.7 ) * 12.9898 + dot( floor( fn.xz * 2.0 + 0.5 ), vec2( 4.1, 7.3 ) ) ) * 43758.5453 );
+  if ( abs( fn.y ) < 0.5 ) {
+    diffuseColor.rgb *= 0.74 + 0.46 * fh1;
+    vec3 ft = normalize( cross( vec3( 0.0, 1.0, 0.0 ), fn ) );
+    vec2 fc = vec2( dot( vFarW, ft ) / 3.1, vFarW.y / 3.4 );
+    vec2 ff = fract( fc ), fid = floor( fc ), fw = fwidth( fc );
+    float fax = 1.0 - smoothstep( 0.18, 0.45, fw.x ), fay = 1.0 - smoothstep( 0.22, 0.6, fw.y );     // (bays and storeys fade to their means apart: storey bands outlive the bays)
+    float frow = smoothstep( 0.32, 0.32 + fw.y * 1.5, ff.y ) * ( 1.0 - smoothstep( 0.86 - fw.y * 1.5, 0.86, ff.y ) );
+    float fcol = smoothstep( 0.2, 0.2 + fw.x * 1.5, ff.x ) * ( 1.0 - smoothstep( 0.8 - fw.x * 1.5, 0.8, ff.x ) );
+    float fwin = mix( 0.54, frow, fay ) * mix( 0.6, fcol, fax );
+    float fr = fract( sin( dot( fid + vec2( fpl * 0.37, fpl * 0.11 ), vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+    vec3 fglass = mix( vec3( 0.035, 0.045, 0.06 ), vec3( 0.3, 0.36, 0.44 ), fr * fr * fax );
+    // (round 2: the bays read through the haze at 600 m - darker panes, the piers and floor bands a little lighter)
+    diffuseColor.rgb = mix( diffuseColor.rgb * ( 1.0 + 0.16 * step( 0.86, ff.y ) * fay ), fglass, fwin * 0.95 );
+  } else diffuseColor.rgb *= 0.78 + 0.28 * fh1;
+}`)
+        .replace("#include <fog_fragment>", farFogFrag());
+    };
+    m.customProgramCacheKey = () => "citykit-far-look-v3";
   }
 
   // -- GLBs ----------------------------------------------------------------------------------------------------------------------------------
