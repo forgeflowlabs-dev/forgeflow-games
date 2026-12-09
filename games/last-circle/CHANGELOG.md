@@ -3,6 +3,16 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
+## 2026-12-09 - R5: solid fences, furniture look, building surfaces, toy cars out, bots v15e (LIVE ?v=1796831289)
+
+- Owner bug "missed basic collisions with the walls around some towns": compound / village / paddock fences and tall yard dressing were draw-only. Now solid on every tier (colliders <= 1 m segments, built on the FINAL ground, <= 1.26 m so a jump clears them), paddocks get a 4 m gate, compound gates move off a blocking silo / building, loot keeps >= 0.5 m clearance. Gate wallsolid (36 builds, 9 plants). MAP_GEN_VERSION 10 -> 11.
+- Owner "furniture pastel ... C-": desktop MEDIUM+ only - natural palette per house (FURN_PAL), 0.80 cap under the indoor lift, upholstery weave (code 20), ambientCG Leather037 + Metal009 (CC0, CREDITS.md), contact darkening, cardboard stock. Gate furnlook (2 plants). Lead grade from play pictures: about B (Ashgrid B-, light-limited). LOW / phones byte-identical.
+- Buildings: per-material ambientCG surfaces replace the single stain photo, tiled ceilings, far-fog cut on distant buildings (skyline C+ / B-). w10_bldlook detail bar at the original 10 %.
+- Toy cars removed (owner 2026-12-01), WORLD_CARS switch, cover walls where cover cars stood. Realistic CC-BY cars come back in a later release. Gate carscheck.
+- Bots v15e: burst-rifle mute bug fixed (gate botburst), reload when calm, range-band + 4 s gun-switch hysteresis, spread Quick starts, dry bots grab guns, house-item routes kept.
+- KNOWN OPEN at release: bots bar f (passing a better gun, < 3 per match) read 3 in 2 of 7 real matches; exact gun draws 3.5-3.9 per fighting minute in Quick; actLoot re-equip loop (pre-existing); frame cost ABAB vs 5db1832f never OVER but no single round had all 18 cells judged (busy machine); bot cost p95 could-not-judge; shield-600, worldlive ramps-walk-fine, p23_waterblink deepwood, w10_waterlook isla interior rows, p23_tierprof rows = pre-existing reds.
+- Harness edits made with the code they judge (named): gate.py MAP_GEN_TARGET 10 -> 11; perf_district VIEWSPEC 3 -> 4 (re-cull for the shot camera + consistency row and stale-cull plant); bldlook contract >= 13 layers.
+
 ## 2026-11-25 — water blink from altitude fixed (LIVE ?v=1795589138)
 
 - Owner bug "water blinks when floating from high above". Cause: the sea was ONE 5.6 km quad (clip float error against the seabed at the shore lip) + a 0.1 m near plane while gliding. Fix (maps.js): WATER_SEG 64 (64 x 64 sea plane) + glide near plane 0.1 m (<= 30 m up) -> 1.0 m (from 120 m). Toggle share of water pixels: isla_viva 5 % -> 0.01-0.04 %, deepwood river 1.5-3.7 % -> 0.04-0.13 %.

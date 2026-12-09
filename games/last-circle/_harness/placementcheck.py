@@ -58,6 +58,7 @@ import argparse
 import io
 import json
 import os
+import re
 import subprocess
 import sys
 import tarfile
@@ -76,6 +77,9 @@ EXPECTED_KINDS = {"isla_viva": ["palm", "tree", "bush", "rocks", "car", "barrel"
 # Wave 7b (lane B2): a kind the world may legitimately NOT place. Isla Viva's old barrels came from Palm Bay's "depot" town() signature; the resort towns of Wave 7b are towngen layouts and carry none.
 # A kind listed here is still judged by every row when >= 5 are present; only its absence is not a could-not-judge (printed as information).
 OPTIONAL_KINDS = {"isla_viva": ("barrel",)}
+# R5 cars removed (owner 2026-12-01): with maps.js `export const WORLD_CARS = false;` no map places a car by design (carscheck.py judges that 0 are drawn / collided /
+# downloaded). The census then treats "car" like an optional kind on every map (its absence is information, not could-not-judge); with the switch on it is required again.
+CARS_OFF_RE = re.compile(r"^export const WORLD_CARS = false;", re.M)
 # thresholds: plan section 4, re-measured on 7f6a9fb2 (see REPORT.md of lane 5D and the README rows)
 OFFSET_MAX = 0.5
 ROCK_HOVER_MAX = 0.05
@@ -183,12 +187,15 @@ def judge(v, doc, args, plant_rows):
 
     # 0. the census itself
     missing, optional_absent = [], []
+    cars_off = bool(doc.get("carsOff"))
     for m, kinds in EXPECTED_KINDS.items():
         if m not in S:
             continue
         for k in kinds:
             if k not in S[m]["props"] or S[m]["props"][k]["n"] < 5:
-                (optional_absent if k in OPTIONAL_KINDS.get(m, ()) else missing).append("%s:%s" % (m, k))
+                (optional_absent if (k in OPTIONAL_KINDS.get(m, ()) or (k == "car" and cars_off)) else missing).append("%s:%s" % (m, k))
+    if cars_off:
+        v.info("census: cars removed (maps.js WORLD_CARS = false)", "car is not an expected kind on any map; carscheck.py judges that none is drawn, collided or downloaded")
     if optional_absent:
         v.info("census: optional prop kinds not placed in this world (Wave 7b)", ", ".join(optional_absent) + " (fewer than 5 instances: no row can judge them; judged when present)")
     if doc.get("lootNote"):
@@ -383,6 +390,8 @@ def main_fn(v, args):
     maps = [m for m in (args.maps or ",".join(C.MAPS)).split(",") if m]
     print("%s: census of %s on %s, seeds %s, plants %s" % (GATE, label, ",".join(maps), seeds, plants or "none"), flush=True)
     doc = run_census(root, vendor, maps, seeds, plants, args.census_timeout)
+    with open(os.path.join(root, "runtime", "3d", "royale", "maps.js"), encoding="utf-8") as fh:
+        doc["carsOff"] = bool(CARS_OFF_RE.search(fh.read()))
     for ln in doc.get("stderr", [])[-len(maps) * len(seeds.split(",")):]:
         print("  " + ln, flush=True)
     v.data["root"] = label

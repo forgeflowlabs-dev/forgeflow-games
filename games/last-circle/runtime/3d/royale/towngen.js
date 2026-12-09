@@ -1461,17 +1461,25 @@ function clusterAttempt(seed, poi, S, waterY, theme, kind, opts) {
   for (const p of L.parcels) { const a = p.building.aabb; x0 = Math.min(x0, a[0]); z0 = Math.min(z0, a[1]); x1 = Math.max(x1, a[2]); z1 = Math.max(z1, a[3]); }
   x0 = Math.min(x0, yard[0]); z0 = Math.min(z0, yard[1]); x1 = Math.max(x1, yard[2]); z1 = Math.max(z1, yard[3]);
   L.compound.bounds = [r3(x0), r3(z0), r3(x1), r3(z1)];
+  let fenceRing = null;                                // (r5/walls) the ring's four sides + the dice's gate side (see the gate check after the props)
   if (spec.fence && L.parcels.length) {
     const f = [x0 - 3, z0 - 3, x1 + 3, z1 + 3].map(r3), gate = rint(subRng(seed, poi.id, "gate"), 0, 3), mid = [(f[0] + f[2]) / 2, (f[1] + f[3]) / 2];
     const segs = [[f[0], f[1], f[2], f[1]], [f[2], f[1], f[2], f[3]], [f[0], f[3], f[2], f[3]], [f[0], f[1], f[0], f[3]]];
-    segs.forEach((s, k) => {
-      if (k !== gate) { L.compound.fence.push(s.map(r3)); return; }
-      if (s[1] === s[3]) { L.compound.fence.push([s[0], s[1], r3(mid[0] - 3), s[3]], [r3(mid[0] + 3), s[1], s[2], s[3]]); L.compound.gate = [r3(mid[0]), s[1]]; }
-      else { L.compound.fence.push([s[0], s[1], s[2], r3(mid[1] - 3)], [s[0], r3(mid[1] + 3), s[2], s[3]]); L.compound.gate = [s[0], r3(mid[1])]; }
-    });
+    fenceRing = { segs, gate, mid };
+    fenceWith(gate);
     L.compound.bounds = f;
   }
   L.compound.variant = spec.variant;
+  // (r5/walls) the compound fence with its one 6 m gate in the middle of side k (the fence is drawn from L.compound.fence)
+  function fenceWith(gk) {
+    const { segs, mid } = fenceRing;
+    L.compound.fence.length = 0;
+    segs.forEach((s, k) => {
+      if (k !== gk) { L.compound.fence.push(s.map(r3)); return; }
+      if (s[1] === s[3]) { L.compound.fence.push([s[0], s[1], r3(mid[0] - 3), s[3]], [r3(mid[0] + 3), s[1], s[2], s[3]]); L.compound.gate = [r3(mid[0]), s[1]]; }
+      else { L.compound.fence.push([s[0], s[1], s[2], r3(mid[1] - 3)], [s[0], r3(mid[1] + 3), s[2], s[3]]); L.compound.gate = [s[0], r3(mid[1])]; }
+    });
+  }
   const keepOut = [];                                  // [x, z, r]: what a car keeps clear of (Wave 7 polish: containers, the water tower)
   if (spec.containers) {
     const cs = [[-spec.yw / 2 + 4, -spec.yd / 2 + 2.6], [spec.yw / 2 - 4, spec.yd / 2 - 2.6], [-spec.yw / 2 + 4, spec.yd / 2 - 2.6]];
@@ -1495,6 +1503,24 @@ function clusterAttempt(seed, poi, S, waterY, theme, kind, opts) {
     if (barn) {
       const a = barn.building.aabb, back = [-barn.building.facing[0], -barn.building.facing[1]];
       L.compound.props.push({ kind: "silo", x: r3((a[0] + a[2]) / 2 + back[0] * (Math.abs(back[0]) ? (a[2] - a[0]) / 2 + 4 : 0)), z: r3((a[1] + a[3]) / 2 + back[1] * (Math.abs(back[1]) ? (a[3] - a[1]) / 2 + 4 : 0)), r: 2.2, h: 10 });
+    }
+  }
+  // (r5/walls, owner 2026-12-08: the fences are SOLID now) the gate must open onto the yard. A barn's silo stands 4 m behind the barn - on the fence line, and
+  // when the dice put the gate on that side, IN the gate (Savanna: whole compounds sealed). If the gate's opening (6 m wide, 2 m outside to 4 m inside the
+  // fence) meets a silo / water tower / container or a building, the gate moves to the next side whose opening is clear (the dice's side first; nothing is
+  // drawn from the stream again, so every other roll is unchanged). A clear first side keeps the layout exactly as before.
+  if (fenceRing) {
+    const blocks = [];                                 // [x0, z0, x1, z1]
+    for (const q of L.compound.props) { const r = q.kind === "silo" ? (q.r || 2.2) + 0.4 : q.kind === "watertower" ? 3.4 : 3.6; blocks.push([q.x - r, q.z - r, q.x + r, q.z + r]); }
+    for (const p of L.parcels) { const a = p.building.aabb; blocks.push([a[0] - 0.4, a[1] - 0.4, a[2] + 0.4, a[3] + 0.4]); }
+    const opening = (k) => {
+      const s = fenceRing.segs[k], m = fenceRing.mid;
+      if (s[1] === s[3]) { const inw = Math.sign(m[1] - s[1]); const za = s[1] - 2 * inw, zb = s[1] + 4 * inw; return [m[0] - 3, Math.min(za, zb), m[0] + 3, Math.max(za, zb)]; }
+      const inw = Math.sign(m[0] - s[0]); const xa = s[0] - 2 * inw, xb = s[0] + 4 * inw; return [Math.min(xa, xb), m[1] - 3, Math.max(xa, xb), m[1] + 3];
+    };
+    const clear = (k) => { const o = opening(k); return !blocks.some((b) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1]); };
+    if (!clear(fenceRing.gate)) {
+      for (let d = 1; d < 4; d++) { const k = (fenceRing.gate + d) % 4; if (clear(k)) { fenceWith(k); L.compound.gateMoved = 1; break; } }
     }
   }
   for (let k = 0; k < spec.fields; k++) {
