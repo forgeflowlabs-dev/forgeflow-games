@@ -6,16 +6,20 @@ export const SETTINGS_KEY = 'understone.settings.v1';
 export const BINDS_KEY = 'understone.binds.v1';
 
 export function loadSettings() { try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch (_) { return {}; } }
+// OS-level "reduce motion": hit-stop, slow-motion and screen shake default to OFF for these players (an explicit choice in Settings wins).
+export function prefersReducedMotion() {
+  try { return !!(typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (_) { return false; }
+}
 export function saveSettings(S) { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(S)); } catch (_) { /* quota: ignore */ } }
 
 // bindings the player may change: [action, label]
 export const REBINDABLE = [
   ['left', 'Move left'], ['right', 'Move right'], ['jump', 'Jump'], ['down', 'Drop through platform'],
-  ['crouch', 'Crouch'], ['interact', 'Interact'], ['crafting', 'Inventory / crafting'],
+  ['crouch', 'Crouch'], ['interact', 'Interact'], ['quickHeal', 'Quick heal'], ['quickMana', 'Quick mana'], ['crafting', 'Inventory / crafting'],
 ];
 export const DEFAULT_BINDS = {
   left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], jump: ['Space'], down: ['KeyS', 'ArrowDown'],
-  crouch: ['ShiftLeft'], interact: ['KeyE'], crafting: ['KeyC'],
+  crouch: ['ShiftLeft'], interact: ['KeyE'], quickHeal: ['KeyH'], quickMana: ['KeyJ'], crafting: ['KeyC'],
 };
 export function loadBinds(binds) {
   try {
@@ -73,9 +77,10 @@ export function buildSettings(S, o) {
     cat('Audio'),
     slider('master', 'Master', 1, 0, 100), slider('music', 'Music', 0.35, 0, 100), slider('sfx', 'Sound', 0.7, 0, 100),
     cat('Video'),
-    toggle('screenShake', 'Screen shake', true), toggle('smoothLighting', 'Smooth lighting', true), toggle('showFps', 'Show FPS', false),
+    toggle('screenShake', 'Screen shake', !prefersReducedMotion()), toggle('hitStop', 'Hit-stop (impact freeze)', !prefersReducedMotion()), toggle('smoothLighting', 'Smooth lighting', true), toggle('showFps', 'Show FPS', false),
     choice('particles', 'Particles', [['full', 'Full'], ['low', 'Reduced'], ['off', 'Minimal']], 'full'),
     toggle('minimap', 'Minimap', true),
+    toggle('dungeonMarkers', 'Map markers for found structures', true),
     slider('zoom', 'Zoom', 2, 12, 40, (v) => `${(v / 10).toFixed(1)}×`, 10),
     slider('uiScale', 'UI size', 1, 70, 150),
     cat('Controls'),

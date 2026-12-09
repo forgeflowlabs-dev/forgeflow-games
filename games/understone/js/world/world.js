@@ -124,6 +124,15 @@ wall('dirtWall',   { color: '#553a1e' });
 wall('stoneWall',  { color: '#46464e' });
 wall('woodWall',   { color: '#5e4326' });
 wall('vaultWall',  { natural: true, color: '#2c2b3c' });   // v4.2: Cairn Vault backing (natural: monsters may spawn inside)
+// v4.3 Dungeons: backing walls for the underground discovery structures (js/world/dungeons.js). All natural: themed monsters may spawn in them.
+wall('cryptWall',  { natural: true, color: '#35303a' });
+wall('mineWall',   { natural: true, color: '#3a2d22' });
+wall('templeWall', { natural: true, color: '#1f3a3c' });
+wall('forgeWall',  { natural: true, color: '#3a2424' });
+wall('nestWall',   { natural: true, color: '#3b3b40' });
+wall('geodeWall',  { natural: true, color: '#2e2442' });
+wall('fossilWall', { natural: true, color: '#3b352a' });
+wall('groveWall',  { natural: true, color: '#1d3140' });
 
 // ---------------------------------------------------------------------------
 // World state

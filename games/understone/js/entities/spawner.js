@@ -79,7 +79,8 @@ export class Spawner {
       // ---- difficulty ring: forest (easy) → graveyard → desert → snow (hardest) ----
       if (biome === 'graveyard') {           // tier 2 — the undead: ghosts, zombies, skeletons (no wraith; that's tier 4)
         if (day) return roll < 0.4 ? 'zombie' : roll < 0.72 ? 'skeleton' : roll < 0.9 ? 'demonEye' : 'ghost';
-        return roll < 0.36 ? 'ghost' : roll < 0.64 ? 'skeleton' : 'zombie';
+        // v4.3 curve: 36% ghosts (def 10, ignore armor) made the first undead night a cliff for iron-tier gear (selftest_curve.mjs); zombies lead now
+        return roll < 0.20 ? 'ghost' : roll < 0.44 ? 'skeleton' : 'zombie';
       }
       if (biome === 'desert') {              // tier 3 — wasps (hornets) + tougher desert mobs
         if (day) return roll < 0.35 ? 'hornet' : roll < 0.6 ? 'antlion' : roll < 0.8 ? 'vulture' : 'sandSlime';
@@ -87,7 +88,7 @@ export class Spawner {
       }
       if (biome === 'snow') {                // tier 4 — the hardest: vikings, ice wolves, archers, wraiths
         if (day) return roll < 0.35 ? 'iceWolf' : roll < 0.6 ? 'undeadViking' : roll < 0.82 ? 'skeletonArcher' : 'iceSlime';
-        return roll < 0.3 ? 'undeadViking' : roll < 0.55 ? 'iceWolf' : roll < 0.8 ? 'wraith' : 'skeletonArcher';
+        return roll < 0.2 ? 'undeadViking' : roll < 0.55 ? 'iceWolf' : roll < 0.75 ? 'wraith' : 'skeletonArcher';   // v4.3 curve: wolves (fast, 55 HP) lead; vikings/wraiths (100/90 HP) are the minority
       }
       // tier 1 — forest (spawn): EASY. Slimes by day; nights stay gentle (slimes + a few weak eyes /
       // a lone zombie). No ghosts, wraiths, or hornets anywhere near spawn.
@@ -173,6 +174,7 @@ export class Spawner {
       // works, and it keeps jungle hornets etc. from leaking into the forest when the player is
       // just outside a biome edge (spawn zone is 84 tiles wide, wider than the buffer between them).
       let type = this.pickType(band, game.tick, game.bloodMoon, ptx);
+      { const th = game.dungeonTheme?.(ptx, pty); if (th && Math.random() < 0.6) type = th; }   // v4.3: inside / beside a discovery structure the roster is themed
       // sky layer: harpies rule the heights
       if (ty < this.world.h * 0.08 && Math.random() < 0.7) type = 'harpy';
       const def = ENEMIES[type] ?? { w: 20, h: 40 };   // single source of truth for hitbox size

@@ -61,9 +61,9 @@ export const ENEMIES = {
     w: 18, h: 36, color: '#e07a3a', element: 'fire', drops: [] },
 
   // ---- biome roster (stats per research/terraria/08-combat-catalog.md) --------
-  ghost: { name: 'Ghost', ai: 'ghost', hp: 60, dmg: 20, def: 10, kbResist: 0.35, coins: 500,
+  ghost: { name: 'Ghost', ai: 'ghost', hp: 60, dmg: 20, def: 5, kbResist: 0.35, coins: 500,
     dodge: 0.08, element: 'shadow', w: 22, h: 32, color: '#cfd8e8', drops: [] },
-  mummy: { name: 'Mummy', ai: 'fighter', hp: 90, dmg: 25, def: 8, kbResist: 0.5, coins: 300,
+  mummy: { name: 'Mummy', ai: 'fighter', hp: 75, dmg: 25, def: 6, kbResist: 0.5, coins: 300,
     w: 18, h: 40, color: '#c8b88a', drops: [] },
   vulture: { name: 'Vulture', ai: 'flyer', hp: 40, dmg: 18, def: 4, kbResist: 0.3, coins: 150,
     dodge: 0.08, w: 22, h: 22, color: '#5a4a3a', drops: [] },
@@ -73,7 +73,7 @@ export const ENEMIES = {
     element: 'ice', w: 24, h: 18, color: '#a8d5e8', drops: [['gel', 1, 2, 1.0], ['ice', 1, 3, 0.5]] },
   iceWolf: { name: 'Ice Wolf', ai: 'fighter', hp: 55, dmg: 22, def: 6, kbResist: 0.4, coins: 250,
     dodge: 0.08, element: 'ice', speed: 2.2, w: 34, h: 24, color: '#d8e8f0', drops: [] },
-  undeadViking: { name: 'Undead Viking', ai: 'fighter', hp: 100, dmg: 26, def: 12, kbResist: 0.6, coins: 400,
+  undeadViking: { name: 'Undead Viking', ai: 'fighter', hp: 100, dmg: 26, def: 8, kbResist: 0.6, coins: 400,
     element: 'ice', w: 20, h: 40, color: '#8aa0b8', drops: [] },
   harpy: { name: 'Harpy', ai: 'flyer', hp: 100, dmg: 25, def: 8, kbResist: 0.4, coins: 300,
     dodge: 0.10, w: 24, h: 30, color: '#d8c8e8', drops: [['luckyHorseshoe', 1, 1, 0.03]] },   // sky-island item: harpies guard the heights (rate tuned)
@@ -117,7 +117,7 @@ export const ENEMIES = {
     dodge: 0.10, w: 26, h: 20, color: '#6a5a88', drops: [] },
   wanderingEye: { name: 'Wandering Eye', ai: 'flyer', hp: 110, dmg: 23, def: 6, kbResist: 0.3, coins: 350,
     dodge: 0.08, w: 28, h: 28, color: '#b06a5a', drops: [['lens', 1, 2, 0.5]] },
-  wraith: { name: 'Wraith', ai: 'ghost', hp: 90, dmg: 30, def: 12, kbResist: 0.5, coins: 700,
+  wraith: { name: 'Wraith', ai: 'ghost', hp: 90, dmg: 30, def: 7, kbResist: 0.5, coins: 700,
     dodge: 0.08, element: 'shadow', speed: 1.9, w: 22, h: 34, color: '#2a2a3a', drops: [['shadowScale', 1, 2, 0.4]] },
   devourer: { name: 'Devourer', ai: 'worm', hp: 60, dmg: 20, def: 4, kbResist: 1, coins: 300,
     w: 16, h: 16, color: '#7a5a78', segments: 9, drops: [['rottenChunk', 1, 2, 0.6], ['demonite', 1, 2, 0.3]] },
@@ -146,6 +146,8 @@ export const ENEMIES = {
 };
 
 let nextId = 1;
+let game_player_ref = null;   // set from tick(); lets drawTell aim the Eye's dash preview
+
 
 export class Enemy {
   constructor(type, x, y) {
@@ -199,6 +201,7 @@ export class Enemy {
     // subtracted (min 1). The old code subtracted defense first and doubled after (and rounded odd defense up).
     let dmg = Math.max(1, Math.floor(rawDmg * variance * eMult * (crit ? ROLLS.critMult : 1) - this.def.def * 0.5));
     this.hp -= dmg;
+    this.flashUntil = now + (crit ? 9 : 6);        // v4.3: white hit flash (main.js draws flashing enemies brightened), held through hit-stop
     if (this.def.ai === 'caster' && !this.def.stationary) this.hpDropped = true;   // casters blink away when hurt
     this.aggro = true; this.aggroTimer = 300;   // getting hit makes a wandering enemy chase
     this.lastElementMult = eMult;    // combat reads this for "weak/resist" feedback color
@@ -208,6 +211,9 @@ export class Enemy {
     if (k > 0 && this.def.ai !== 'worm') {
       this.vx = Math.sign(this.cx - fromX) * k * 0.6;
       this.vy = -k * 0.45;
+      // v4.3 hit-stun: walkers used to re-assert their walking speed the very next tick (the AI speed clamp overwrote the
+      // knockback, so zombies/skeletons were never visibly pushed). Now they are out of control while the push plays out.
+      if (!this.boss) this.stunUntil = now + Math.min(20, Math.round(Math.abs(this.vx) * 6));
     }
     return dmg;
   }
@@ -215,10 +221,15 @@ export class Enemy {
   tick(game) {
     this._tick = game.tick;
     this.px = this.x; this.py = this.y;
-    const pl = game.player;
+    const pl = game.player; game_player_ref = pl;
     this.nearPlayer = pl && !pl.dead && Math.abs(pl.x - this.cx) < 30 && Math.abs(pl.y - this.cy) < 40;
     this.updateAggro(game);   // enemies wander/patrol until they SEE you (LOS), then chase
     const ai = this.def.ai;
+    if (this.stunUntil > game.tick && (ai === 'fighter' || ai === 'archer')) {   // knocked back: skid, no steering
+      this.vx *= this.grounded ? 0.9 : 0.985;
+      this.applyGravityAndMove(game);
+      return;
+    }
     if (ai === 'slime') this.aiSlime(game);
     else if (ai === 'fighter') this.aiFighter(game);
     else if (ai === 'flyer') this.aiFlyer(game);
@@ -338,9 +349,19 @@ export class Enemy {
   }
 
   // ---- Ghost: drifts straight through terrain toward the player, wispy ----------
+  // v4.3: ghosts hit-and-drift. A ghost homes in with no knockback of its own, so once it touched you it kept re-hitting on every
+  // i-frame (177 damage from 20% of a graveyard night in selftest_curve.mjs). After it lands a hit it now drifts away for ~1.2 s
+  // (readable, and a window to strike back). Combat calls this when contact damage lands.
+  onHitPlayer() { if (this.def.ai === 'ghost') this.driftUntil = (this._tick ?? 0) + 72; }
+
   aiGhost(game) {
     const p = game.player;
-    if (this.aggro && !p.dead) {
+    if ((this.driftUntil ?? 0) > (this._tick ?? 0) && !p.dead) {
+      const dx = this.cx - p.x, dy = this.cy - (p.y - 30);
+      const d = Math.hypot(dx, dy) || 1;
+      this.vx += (dx / d) * 0.07;
+      this.vy += (dy / d) * 0.05;
+    } else if (this.aggro && !p.dead) {
       const dx = p.x - this.cx, dy = (p.y - 10) - this.cy;
       const d = Math.hypot(dx, dy) || 1;
       this.vx += (dx / d) * 0.045;
@@ -564,6 +585,40 @@ export class Enemy {
     this.grounded = flags.down && this.vy === 0;
   }
 
+  // v4.3 telegraph: 0..1 how close this enemy is to an attack the player can react to (drawn as a "!" + pulse by drawTell).
+  tellLevel() {
+    const ai = this.def.ai, t = this.aiTimer ?? 0;
+    if (this.stunUntil > (this._tick ?? 0)) return 0;
+    if (ai === 'archer' && this.aggro) { const m = t % 130; return m >= 108 ? (m - 108) / 22 : 0; }
+    if (ai === 'hornet' && this.aggro) { const m = t % 110; return m >= 92 ? (m - 92) / 18 : 0; }
+    if (ai === 'caster' && this.aggro) { const m = t % 90; return m >= 42 && m <= 60 ? (m - 42) / 18 : 0; }
+    if (this.type === 'eyeOfCthulhu' && this.state === 'aim') return Math.min(1, (this.stateTimer ?? 0) / 25);
+    return 0;
+  }
+  // slime wind-up: squat for the last ~25 ticks before a hop (render-only)
+  crouchLevel() {
+    if (this.def.ai !== 'slime' || !this.grounded || !this.aggro) return 0;
+    return this.aiTimer >= 96 ? Math.min(1, (this.aiTimer - 96) / 24) : 0;
+  }
+  drawTell(ctx, camera, alpha) {
+    const lv = this.tellLevel();
+    if (lv <= 0) return;
+    const [ox, oy] = camera.frameOrigin(alpha), z = camera.zoom;
+    const x = (this.x + this.w / 2 - ox) * z, y = (this.y - 10 - oy) * z;
+    const pulse = 0.6 + 0.4 * Math.sin((this._tick ?? 0) * 0.9);
+    ctx.save();
+    ctx.globalAlpha = 0.5 + 0.5 * lv;
+    ctx.font = `bold ${(12 + 6 * lv) * z}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+    ctx.lineWidth = 3 * z; ctx.strokeStyle = '#000'; ctx.strokeText('!', x, y);
+    ctx.fillStyle = `rgb(255,${Math.round(90 + 90 * pulse)},60)`; ctx.fillText('!', x, y);
+    if (this.type === 'eyeOfCthulhu' && game_player_ref) {   // dash line preview toward where it is looking
+      ctx.globalAlpha = 0.25 * lv; ctx.strokeStyle = '#ff5a5a'; ctx.lineWidth = 2 * z; ctx.setLineDash([6 * z, 5 * z]);
+      ctx.beginPath(); ctx.moveTo((this.cx - ox) * z, (this.cy - oy) * z);
+      ctx.lineTo((game_player_ref.x - ox) * z, (game_player_ref.y - oy) * z); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // all AABBs that can hit/be hit (worm = head + segments)
   hitboxes() {
     if (!this.segs) return [{ x: this.x, y: this.y, w: this.w, h: this.h }];
@@ -673,7 +728,7 @@ export class Enemy {
         this.drawSprite(ctx, spr, (ix + this.w / 2 - ox) * z, (iy + this.h / 2 - oy) * z, dw, dh, false, ang, tint);
       } else if (this.def.ai === 'slime' || this.type === 'kingSlime') {
         // squash & stretch by vertical velocity
-        const squash = Math.max(0.7, Math.min(1.3, 1 - this.vy * 0.04));
+        const squash = Math.max(0.6, Math.min(1.3, 1 - this.vy * 0.04 - 0.3 * this.crouchLevel()));
         const dw = this.w * (2 - squash) * z, dh = this.h * squash * z * 1.15;
         this.drawSprite(ctx, spr, (ix + this.w / 2 - ox) * z, (iy + this.h - oy) * z - dh / 2, dw, dh, flip, 0, tint);
       } else if (this.def.ai === 'bat') {

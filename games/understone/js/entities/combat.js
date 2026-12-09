@@ -3,7 +3,7 @@
 // Damage taken by player: floor(atk±15% − defense/2), min 1 (research 05 §2).
 
 import { TILE, PHYS } from '../config.js';
-import { mouse } from '../core/input.js';
+import { mouse, wasPressed } from '../core/input.js';
 import { isDay, segFrac } from '../render/background.js';
 import { moveEntity } from './physics.js';
 import { BUFFS, addBuff, tickBuffs } from '../items/buffs.js';
@@ -31,7 +31,11 @@ export class Combat {
     this.lastSwingId = 0;
     this.lastNightCheck = -1;
     this.events = game.events = new WorldEvents(game);   // v4.2: herbs, Lantern Procession, comet, potion overlays
-    game.floatText = (x, y, txt, color, big) => this.texts.push({ x, y, txt: String(txt), color, big: !!big, life: 45, vy: -1.2 });
+    // damage numbers: `big` = crit; `size` (px) lets heavy hits / kills render larger; each number pops in, drifts sideways and fades
+    game.floatText = (x, y, txt, color, big, size = 0) => {
+      if (this.texts.length > 60) this.texts.shift();
+      this.texts.push({ x, y, txt: String(txt), color, big: !!big, size, life: 45, vy: big ? -1.5 : -1.2, vx: (Math.random() - 0.5) * 0.7, age: 0 });
+    };
   }
 
   // base 4% crit (research 05 §2.1) + the held item's innate/reforge/accessory bonus. Every weapon class
@@ -147,26 +151,58 @@ export class Combat {
     }
   }
 
-  // shared feedback for any player→enemy strike result (melee + projectiles)
-  hitFeedback(g, e, result, crit, element = null, proc = null) {
+  // ---- v4.3 hit-stop sizing ---------------------------------------------------------------------------------------
+  // How long (real ms) the game freezes for one player->enemy hit. Heavier on slow weapons, crits, kills and boss hits; tiny for
+  // rapid weapons (short swords, repeaters) and projectiles so DPS-per-real-second is not hurt; none for minion pokes.
+  // The anti-chain cooldown lives in FX (ordinary hits cannot start a new freeze within HITSTOP_GAP_MS of the last one).
+  hitStopMsFor(held, e, crit, killed, src) {
+    if (src === 'minion') return 0;
+    const ut = held?.useTime ?? 20;
+    let ms = ut >= 26 ? 85 : ut >= 18 ? 62 : ut >= 12 ? 42 : 24;          // heavy / normal / quick / rapid
+    if (src === 'ranged') ms *= 0.6;                                      // arrows, bullets, bolts: a nick, not a thud
+    if (crit) ms += 40;
+    if (e.boss) ms += 18;                                                 // the big ones feel heavier
+    if (killed) ms = Math.max(ms, e.boss ? 120 : 100);                    // killing blow: ~0.1 s
+    return Math.min(ms, 130);
+  }
+
+  // shared feedback for any player→enemy strike result (melee + projectiles). `src`: 'melee' (default) | 'ranged' | 'minion'.
+  hitFeedback(g, e, result, crit, element = null, proc = null, src = null) {
     if (result === 'dodge') {
       g.floatText(e.cx, e.y - 8, 'MISS', '#a8a8b8');
       g.audio?.play('swing', { volume: 0.25, rate: 1.4 });
       return;
     }
     if (result <= 0) return;
+    const held = g.player?.heldItem;
+    src = src ?? (held && (held.weapon === 'bow' || held.weapon === 'gun' || held.weapon === 'magic' || held.weapon === 'boomerang') ? 'ranged' : 'melee');
+    const killed = e.hp <= 0;
     const eMult = e.lastElementMult ?? 1;
     const color = crit ? '#ffe24a' : eMult > 1 ? '#8ae8a0' : eMult < 1 ? '#8a9ab8' : '#e8a86d';
-    g.floatText(e.cx, e.y - 8, result, color, crit);   // crit → bigger + brighter number, no '!' suffix
-    if (crit) g.fx?.addTrauma(0.18);                     // crit screen-shake punch (respects the Screen Shake setting)
-    g.audio?.play(e.def.ai === 'slime' ? 'slimeHit' : 'hit', { volume: 0.7 });
+    // number size scales with how much of the victim's health the hit took (11..15 px), crits are 16 px+
+    const frac = Math.min(1, result / Math.max(1, e.def.hp));
+    g.floatText(e.cx + (Math.random() - 0.5) * 8, e.y - 8, result, color, crit, crit ? 0 : Math.round(11 + frac * 5));
+    const dirX = Math.sign(e.cx - (g.player?.x ?? e.cx)) || 1;
+    const hitCol = e.def.color ?? '#c8c8c8';
+    const heavy = crit || killed || (e.boss && frac > 0.02);
+    // impact sparks (element-coloured) + victim-coloured chips thrown away from the attacker + a bright slash streak on crits
     g.fx?.sparks(e.cx, e.cy, element === 'fire' ? '#ff9a3c' : element === 'ice' ? '#a8e6ff'
       : element === 'lightning' ? '#cfd8ff' : element === 'shadow' ? '#b968ff' : '#ffd75a', crit ? 7 : 4);
+    g.fx?.hitBurst(e.cx, e.cy, dirX, hitCol, crit ? 8 : killed ? 10 : 4, crit || killed ? 1.3 : 1);
+    if (crit) g.fx?.slashStreak(e.cx, e.cy, dirX > 0 ? -0.5 : Math.PI + 0.5);
+    // screen shake: a nudge on every melee hit, more on crits and kills (Screen Shake setting + reduced-motion respected in main.js)
+    g.fx?.addTrauma(crit ? 0.3 : killed ? 0.22 : src === 'melee' ? 0.06 : 0.02);
+    // sound layering: base hit (rate follows weapon weight) + a low thump under crits/kills; boss hits get a deeper layer
+    const rate = src === 'melee' ? ((held?.useTime ?? 20) >= 26 ? 0.82 : 1) : 1.1;
+    g.audio?.play(e.def.ai === 'slime' ? 'slimeHit' : 'hit', { volume: 0.7, rate });
+    if (crit || killed || e.boss) g.audio?.play('thud', { volume: killed ? 0.55 : 0.4, rate: e.boss ? 0.7 : 1, throttleMs: 90 });
     if (element === 'fire') e.burnTicks = Math.max(e.burnTicks ?? 0, 180);        // On Fire! 3s
     if (element === 'ice') e.chillTicks = Math.max(e.chillTicks ?? 0, 120);       // slow 2s
     if (element === 'water') g.fx?.splash(e.cx, e.y, 0, -1, 1);
     if (proc === 'chainLightning' && Math.random() < 0.3) this.chainLightning(g, e, Math.max(4, result));
-    if (crit) { g.fx?.hitStop(element === 'lightning' ? 4 : 3); g.fx?.addTrauma(0.12); }
+    // the freeze itself (FX applies the Hit-stop setting, reduced-motion default, the 180 ms cap and the anti-chain gap)
+    const ms = this.hitStopMsFor(held, e, crit, killed, src);
+    if (ms > 0) g.fx?.hitStopMs(ms * (element === 'lightning' ? 1.1 : 1), { force: killed || crit });
   }
 
   // Split a worm piece in two: back half of its segments becomes a new head. The HP pool is conserved (A + B = old hp).
@@ -209,7 +245,7 @@ export class Combat {
       if (m.grounded) {
         m.vx *= 0.8;
         if (--m.hop <= 0 && (tgt || Math.abs(goalX - (m.x + m.w / 2)) > 60)) {
-          m.hop = tgt ? 30 : 50;
+          m.hop = tgt ? 22 : 50;   // v4.3 feel: was 30 (a hit every 0.5 s: ~5.7 DPS for a 10-mana staff, measured)
           m.vy = tgt && tgt.cy < m.y - 40 ? -8 : -6;
           m.vx = Math.sign(goalX - (m.x + m.w / 2)) * 2.4;
         }
@@ -224,8 +260,8 @@ export class Combat {
             const cb = g.inventory.classBonus();
             const crit = Math.random() < this.critChance(null);
             const r = e.strike(Math.round(m.dmg * (cb.summonDmg ?? 1)), m.kb, m.x, `minion${m.id}`, crit, null);
-            this.hitFeedback(g, e, r, crit, null);
-            if (r !== 0) { m.vy = -4; m.vx = -Math.sign(e.cx - m.x) * 2; }
+            this.hitFeedback(g, e, r, crit, null, null, 'minion');
+            if (r !== 0) { m.vy = -3; m.vx = -Math.sign(e.cx - m.x) * 1.3; m.hop = Math.min(m.hop, 6); }   // v4.3 feel: a short bounce + quick re-hop (was -4/-2: a hit every ~1 s)
             break;
           }
         }
@@ -275,8 +311,61 @@ export class Combat {
     g.announce?.('You feel an evil presence watching you...');
   }
 
+  // ---- v4.3 quick heal (H) / quick mana (J): drink without leaving the weapon in your hand. Same rules as the held potion
+  //      (60 s potion sickness for healing, no-op at full) -------------------------------------------------------------------
+  quickUse(g, p, kind) {
+    if (p.dead || g.hud?.open) return false;
+    const inv = g.inventory;
+    if (kind === 'heal' && (p.potionCd > 0 || p.hp >= p.hpMax)) return false;
+    if (kind === 'mana' && p.mana >= p.manaMax) return false;
+    const key = kind === 'heal' ? 'heal' : 'mana';
+    let best = null;
+    const need = kind === 'heal' ? p.hpMax - p.hp : p.manaMax - p.mana;
+    for (let i = 0; i < inv.slots.length; i++) {
+      const s = inv.slots[i]; const d = s && g.ITEMS[s.id];
+      if (!d || d.use !== kind || d.type !== 'consumable' || s.id === 'fish') continue;
+      const amt = d[key] ?? 50;
+      // smallest potion that covers the missing amount; if none does, the strongest
+      const score = amt >= need ? 1e6 - amt : amt;
+      if (!best || score > best.score) best = { i, id: s.id, amt, score };
+    }
+    if (!best) { if (g.tick % 30 === 0) g.floatText(p.x, p.py - 12, kind === 'heal' ? 'no healing potion' : 'no mana potion', '#a8a8b8'); return false; }
+    if (kind === 'heal') { p.hp = Math.min(p.hpMax, p.hp + best.amt); p.potionCd = 3600; g.floatText(p.x, p.py - 12, `+${best.amt}`, '#6de86d'); }
+    else { p.mana = Math.min(p.manaMax, p.mana + best.amt); g.floatText(p.x, p.py - 12, '+mana', '#6a9ae8'); }
+    g.audio?.play('powerup', { volume: 0.6, rate: kind === 'mana' ? 1.2 : 1 });
+    g.fx?.sparks(p.x, p.py + 10, kind === 'heal' ? '#6de86d' : '#6a9ae8', 8);
+    inv.remove(best.id, 1);
+    return true;
+  }
+
+  // ---- v4.3 fair death penalty: you lose a quarter of your coins, but they spill at the spot as a purse you can walk back to
+  //      (persisted in game.progress.purse, so a reload does not erase it). No item loss, no XP, same 10 s respawn. ------------
+  tickDeath(g, p) {
+    const prog = g.progress = g.progress ?? {};
+    if (p.dead && !this._wasDead) {
+      const lost = Math.floor(g.inventory.money * 0.25);
+      if (lost > 0) {
+        g.inventory.money -= lost;
+        prog.purse = { x: p.x, y: p.py + p.h - 8, coins: (prog.purse?.coins ?? 0) + lost };   // a second death before recovery merges (never duplicates)
+        g.announce?.(`You dropped ${lost} coins where you fell - go get them back.`);
+      }
+    }
+    this._wasDead = p.dead;
+    const pu = prog.purse;
+    if (pu && !p.dead && Math.hypot(p.x - pu.x, p.y - pu.y) < 28) {
+      g.inventory.money += pu.coins;
+      g.floatText(p.x, p.py - 14, `+${pu.coins} coins recovered`, '#ffd24a');
+      g.audio?.play('coins', { volume: 0.7 });
+      g.fx?.sparks(pu.x, pu.y, '#ffd24a', 10);
+      delete prog.purse;
+    }
+  }
+
   tick() {
     const g = this.game, p = g.player;
+    this.tickDeath(g, p);
+    if (wasPressed('quickHeal')) this.quickUse(g, p, 'heal');
+    if (wasPressed('quickMana')) this.quickUse(g, p, 'mana');
     // the attack button only counts when the inventory/crafting panel is closed (otherwise a sword swung while you
     // clicked around your own pack). Same rule player.updateTool applies to mining/placing.
     const atk = mouse.left && !g.hud?.open;
@@ -342,14 +431,14 @@ export class Combat {
 
     // ---- spear: extend-and-retract thrust, hits through its arc (research 08) ----------
     if (held?.weapon === 'spear' && atk && !p.dead && p.swingTimer <= 0) {
-      p.swingTimer = held.useTime;
+      p.swingTimer = Math.round(held.useTime * 0.85);   // v4.3 feel: the next thrust may start while the spear is still retracting (class identity: reach + a quicker poke)
       p.swinging = held.useTime;
       const [wx, wy] = g.camera.screenToWorld(
         mouse.x * (g.canvas.width / g.canvas.clientWidth),
         mouse.y * (g.canvas.height / g.canvas.clientHeight));
       const dx = wx - p.x, dy = wy - p.y;
       const d = Math.hypot(dx, dy) || 1;
-      this.spear = { dirX: dx / d, dirY: dy / d, total: held.useTime, id: ++this.lastSwingId, held };
+      this.spear = { dirX: dx / d, dirY: dy / d, total: held.useTime, id: ++this.lastSwingId, held, hit: new Set() };
       g.audio?.play('swing', { volume: 0.5 });
     }
     if (this.spear) {
@@ -360,16 +449,22 @@ export class Combat {
         const ext = Math.sin(prog * Math.PI) * (s.short ? 42 : 78);  // shortsword stab vs 5-tile spear
         const tipX = p.x + s.dirX * ext, tipY = p.y + s.dirY * ext;
         s.tipX = tipX; s.tipY = tipY; s.ext = ext;
+        // v4.3 feel: the WHOLE shaft hits (tip + two points down it), and each enemy is struck ONCE per thrust. The old tip-only
+        // check re-struck an enemy every 10 ticks while the tip sat inside it: measured 2x (Spear) to 2.3x (Dark Lance) its listed DPS.
+        const pts = [[tipX, tipY], [p.x + s.dirX * ext * 0.7, p.y + s.dirY * ext * 0.7], [p.x + s.dirX * ext * 0.45, p.y + s.dirY * ext * 0.45]];
         for (const e of g.enemies) {
+          if (s.hit?.has(e.id)) continue;
           if (wallBetween(g.world, p.x, p.py + p.h * 0.4, e.cx, e.cy)) continue;  // no thrusting through walls
+          let touched = false;
           for (const hb of e.hitboxes()) {
-            if (tipX > hb.x - 6 && tipX < hb.x + hb.w + 6 && tipY > hb.y - 6 && tipY < hb.y + hb.h + 6) {
-              const crit = Math.random() < this.critChance(s.held);
-              const r = e.strike(s.held.damage, s.held.knockback ?? 6, p.x, `spear${s.id}`, crit, s.held.element);
-              this.hitFeedback(g, e, r, crit, s.held.element, s.held.proc);
-              break;
-            }
+            for (const [qx, qy] of pts) if (qx > hb.x - 6 && qx < hb.x + hb.w + 6 && qy > hb.y - 6 && qy < hb.y + hb.h + 6) { touched = true; break; }
+            if (touched) break;
           }
+          if (!touched) continue;
+          const crit = Math.random() < this.critChance(s.held);
+          const r = e.strike(s.held.damage, s.held.knockback ?? 6, p.x, `spear${s.id}`, crit, s.held.element);
+          this.hitFeedback(g, e, r, crit, s.held.element, s.held.proc);
+          if (r !== 0 && s.hit) s.hit.add(e.id);
         }
       }
     }
@@ -382,7 +477,7 @@ export class Combat {
         mouse.y * (g.canvas.height / g.canvas.clientHeight));
       const dx = wx - p.x, dy = wy - p.y;
       const d = Math.hypot(dx, dy) || 1;
-      this.flail = { x: p.x, y: p.y, vx: (dx / d) * 9, vy: (dy / d) * 9, out: true, id: ++this.lastSwingId, held };
+      this.flail = { x: p.x, y: p.y, vx: (dx / d) * 9, vy: (dy / d) * 9, out: true, id: ++this.lastSwingId, held, hits: new Map() };
       g.audio?.play('swing', { volume: 0.6 });
     }
     if (this.flail) {
@@ -402,6 +497,10 @@ export class Combat {
         for (const e of g.enemies) {
           for (const hb of e.hitboxes()) {
             if (f.x > hb.x - 8 && f.x < hb.x + hb.w + 8 && f.y > hb.y - 8 && f.y < hb.y + hb.h + 8) {
+              // v4.3 feel: one hit on the way out, one on the way back (the ball used to re-strike every 10 ticks while it sat in the target: ~2.3x listed DPS)
+              const n = f.hits?.get(e.id) ?? 0, leg = f.out ? 0 : 1;
+              if (f.hits && ((n >> leg) & 1)) break;
+              if (f.hits) f.hits.set(e.id, n | (1 << leg));
               const crit = Math.random() < this.critChance(f.held);
               const r = e.strike(f.held.damage, f.held.knockback ?? 7, f.x, `flail${f.id}-${Math.floor(g.tick / 10)}`, crit, f.held.element);
               this.hitFeedback(g, e, r, crit, f.held.element, f.held.proc);
@@ -596,6 +695,7 @@ export class Combat {
             const variance = 0.85 + Math.random() * 0.3;
             const dmg = Math.max(1, Math.floor(raw * variance - defStat * 0.5));
             if (p.hurt(dmg, hb.x + hb.w / 2)) {
+              e.onHitPlayer?.(g);
               g.floatText(p.x, p.py - 10, dmg, '#e86d6d');
               if (e.def.poison) p.poisonTicks = Math.max(p.poisonTicks ?? 0, 480);
             }
@@ -621,6 +721,8 @@ export class Combat {
           }
         }
         const def = e.def;
+        g.fx?.hitBurst(e.cx, e.cy, 1, def.color ?? '#c8c8c8', e.boss ? 24 : 12, e.boss ? 1.8 : 1.2);   // v4.3 death burst in the victim's colour
+        g.fx?.hitBurst(e.cx, e.cy, -1, def.color ?? '#c8c8c8', e.boss ? 24 : 8, e.boss ? 1.8 : 1.2);
         g.inventory.money += def.coins;
         if (def.coins > 0) g.audio?.play('coins', { volume: 0.5 });
         this.events.onEnemyDeath(g, e);
@@ -639,6 +741,8 @@ export class Combat {
           const piecesLeft = e.type === 'eaterHead' && g.enemies.some((o) => o.type === 'eaterHead');
           if (!piecesLeft) g.progress.bossKills = (g.progress.bossKills ?? 0) + 1;
           if (!piecesLeft) {
+            g.fx?.slowMo(600, 0.3);                       // v4.3: the killing blow on a boss plays out in slow motion
+            g.fx?.addTrauma(0.6);
             (g.progress.defeated = g.progress.defeated ?? {})[e.type] = true;     // natural-spawn gates read this
             g.announce?.(`${def.name} has been defeated!`);
             this.events.onBossDefeated(g, e.type);
@@ -663,7 +767,7 @@ export class Combat {
     // ---- floating texts ---------------------------------------------------------------------
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const t = this.texts[i];
-      t.y += t.vy; t.life--;
+      t.y += t.vy; t.vy *= 0.96; t.age = (t.age ?? 0) + 1; t.life--;
       if (t.life <= 0) this.texts.splice(i, 1);
     }
   }
@@ -746,14 +850,27 @@ export class Combat {
       ctx.fillRect((ix + m.w / 2 - ox) * z - w * 0.2, (iy + m.h - oy) * z - h * 0.55, 2 * z, 2 * z);
       ctx.fillRect((ix + m.w / 2 - ox) * z + w * 0.1, (iy + m.h - oy) * z - h * 0.55, 2 * z, 2 * z);
     }
-    for (const t of this.texts) {
-      ctx.font = `bold ${(t.big ? 16 : 11) * z}px 'Segoe UI', sans-serif`;   // crits render larger
-      ctx.globalAlpha = Math.min(1, t.life / 20);
-      ctx.fillStyle = '#000';
-      ctx.fillText(t.txt, (t.x - ox) * z + 1, (t.y - oy) * z + 1);
-      ctx.fillStyle = t.color;
-      ctx.fillText(t.txt, (t.x - ox) * z, (t.y - oy) * z);
+    const pu = this.game.progress?.purse;
+    if (pu) {                                         // dropped-coins purse (v4.3 death penalty)
+      const bob = Math.sin(this.game.tick * 0.08) * 2;
+      ctx.fillStyle = '#c9972b'; ctx.beginPath(); ctx.arc((pu.x - ox) * z, (pu.y - 5 + bob - oy) * z, 6 * z, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3a2a08'; ctx.lineWidth = z; ctx.stroke();
+      ctx.fillStyle = '#ffe27a'; ctx.fillRect((pu.x - 1.5 - ox) * z, (pu.y - 8 + bob - oy) * z, 3 * z, 5 * z);
     }
+    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    for (const t of this.texts) {
+      // pop-in (starts 1.5x and settles over 6 ticks), sideways drift, fade-out; crits are gold, larger and outlined harder
+      const pop = 1 + Math.max(0, 6 - t.age) / 6 * (t.big ? 0.7 : 0.4);
+      const px = (t.big ? 17 : (t.size || 11)) * z * pop;
+      ctx.font = `bold ${px}px 'Segoe UI', sans-serif`;
+      ctx.globalAlpha = Math.min(1, t.life / 20);
+      const x = (t.x + (t.vx ?? 0) * t.age - ox) * z, y = (t.y - oy) * z;
+      ctx.lineWidth = Math.max(2, px * 0.2); ctx.strokeStyle = t.big ? '#7a3a00' : 'rgba(0,0,0,0.85)';
+      ctx.strokeText(t.txt, x, y);
+      ctx.fillStyle = t.color;
+      ctx.fillText(t.txt, x, y);
+    }
+    ctx.textAlign = 'left';
     ctx.globalAlpha = 1;
     this.events?.draw(ctx, camera, alpha);
   }

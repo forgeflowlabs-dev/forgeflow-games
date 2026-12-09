@@ -9,6 +9,7 @@
 import { LAYERS } from '../config.js';
 import { T, W_, TILES } from './world.js';
 import { placeVault, placeHerbs } from './structures.js';
+import { placeDungeons, dungeonRects } from './dungeons.js';
 
 // --- deterministic PRNG (mulberry32) ---------------------------------------
 export function rng(seed) {
@@ -412,8 +413,15 @@ export function generateWorld(world, onProgress = () => {}) {
   placeVault(world, rand, { forestBand, bw });
   const vaultR = world.structures.vault;
   const sh0 = world.vaultShaftCols;
-  const avoidVault = (x, y) => (x >= vaultR.x - 3 && x < vaultR.x + vaultR.w + 3 && y >= vaultR.y - 3 && y < vaultR.y + vaultR.h + 3) || (x >= sh0.x0 - 2 && x <= sh0.x1 + 2);   // liquid must never reach the vault or its shaft
-  const hitsVault = (x0, y0, x1, y1, m = 3) => x1 >= vaultR.x - m && x0 <= vaultR.x + vaultR.w + m && y1 >= vaultR.y - m && y0 <= vaultR.y + vaultR.h + m;
+  // v4.3: the underground discovery structures (js/world/dungeons.js) - placed right after the vault, before hydrology so no basin fill can reach them.
+  // Their own lakes / lava moats are poured at rest inside the builder with the same hydrostatic fill (passed in).
+  const mark = new Uint8Array(w * h);
+  const __t0 = performance.now(); placeDungeons(world, rng((world.seed ^ 0x5eed7a11) >>> 0), { fillBasin, mark }); world.__dungeonMs = performance.now() - __t0;
+  const dRects = dungeonRects(world, 0);
+  const avoidVault = (x, y) => (x >= vaultR.x - 3 && x < vaultR.x + vaultR.w + 3 && y >= vaultR.y - 3 && y < vaultR.y + vaultR.h + 3) || (x >= sh0.x0 - 2 && x <= sh0.x1 + 2)   // liquid must never reach the vault or its shaft
+    || dRects.some((r) => x >= r.x - 4 && x < r.x + r.w + 4 && y >= r.y - 4 && y < r.y + r.h + 4);                                                                      // ...nor a dungeon (v4.3)
+  const hitsVault = (x0, y0, x1, y1, m = 3) => (x1 >= vaultR.x - m && x0 <= vaultR.x + vaultR.w + m && y1 >= vaultR.y - m && y0 <= vaultR.y + vaultR.h + m)
+    || dRects.some((r) => x1 >= r.x - m - 3 && x0 <= r.x + r.w + m + 3 && y1 >= r.y - m - 3 && y0 <= r.y + r.h + m + 3);
 
   // ocean floor: sand, sealed solid so no cave / tunnel / cave mouth can open into the sea (a sea cave would drain the ocean into the
   // tunnel network for the whole session). Air under the floor becomes sand (top 12) then stone (next 6).
@@ -432,7 +440,6 @@ export function generateWorld(world, onProgress = () => {}) {
   // --- 5b. HYDROLOGY: every liquid is poured here, last among the carving passes, as an at-rest hydrostatic fill ---------
   // (see fillBasin). Replaces the per-carve-step liquid writes of v4.0/4.1.
   onProgress(0.7, 'Filling lakes…');
-  const mark = new Uint8Array(w * h);
   world.hydrology = { ocean: 0, pools: 0, lavaLakes: 0, hellLava: 0 };
   // hell: all open air at/below one level is lava (communicating vessels - every connected cave shares the level)
   {
