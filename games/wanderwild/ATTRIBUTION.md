@@ -59,3 +59,6 @@ vendor `three.module.js`, `GLTFLoader.js`, `SkeletonUtils.js`, and `RoomEnvironm
 - `assets/audio/ww_bed_water.ogg` - derived from "VistulaShort.mp3" (OpenGameArt "Nature sounds CC0", https://opengameart.org/content/nature-sounds-cc0), CC0 1.0. 32 s excerpt, mono Ogg, normalised, crossfaded loop.
 - Source copies and the original CREDITS.txt: `F:\AssetLibrary\luminascape_pending\nature_audio\`.
 - All other new sound (surface footsteps, swing, hit, death, level-up, splash, craft, place, wind, crickets, swamp/dark drone) is synthesised at runtime in `ww_audio.js` (original, no samples).
+
+## Interior furniture (2026-12-08)
+`assets/models/fur_*.glb` (bedDouble, tableRound, chair, bookcaseOpen, lampRoundTable, sideTable, pottedPlant, rugRectangle, loungeChair; 94 KB total) - **Kenney Furniture Kit 2.0** - **CC0** - https://kenney.nl/assets/furniture-kit (source: `F:\3d-asset-packs\kenney_furniture-kit\Models\GLTF format\`; the kit's License.txt is copied as `assets/models/fur_LICENSE_Kenney_CC0.txt`). They replace the box-primitive bed/table/lamp inside homes (the primitives are kept hidden, so interactables/chests/NPC placement are unchanged).

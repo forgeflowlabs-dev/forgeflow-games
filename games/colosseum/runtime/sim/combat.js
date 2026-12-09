@@ -168,6 +168,13 @@ export const FEEL = {
   disarmRecoverRadius: 0.85,
 };
 
+/**
+ * (v72) What the sim reports as a NEAR MISS ('near_miss' event, _beginSwingRecover): a whiffed blow whose
+ * man came within `gap` m beyond the strike range, or stood inside it within `arc` rad outside the blow's arc.
+ * Read by the view only (CLOSE CALL, the crowd); no rule depends on it.
+ */
+export const NEAR_MISS = { gap: 0.35, arc: 0.35 };
+
 let _uid = 1;
 
 /**
@@ -647,7 +654,7 @@ export class Combat {
             if ((kt._noGuardT || 0) > 0) kt._noGuardT += f._delayT;
           }
         }
-        if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; }
+        if (f.phaseT >= this._windup(f)) { f.phase = PHASE.ACTIVE; f.phaseT = 0; f._hitThisSwing = new Set(); f._activeStartT = this.time; f._missGap = Infinity; f._missArc = Infinity; }
         break;
       case PHASE.ACTIVE:
         this._resolveSwing(f, dt);
@@ -1335,6 +1342,21 @@ export class Combat {
       f._outcome = { seq: f.swingSeq, kind: "whiff", move: mv.id, on: null, t: this.time };
       // (ship pass, S1) a kick that reached nobody: the only 'kick_whiff' there is now
       if (mv.id === "kick") this.emit("kick_whiff", { attacker: f.id, target: f._lungeTarget ? f._lungeTarget.id : null });
+      // (v72) A NEAR MISS: the blow touched nothing, but the man it was thrown at was within NEAR_MISS.gap m
+      // beyond its strike range, or inside it and within NEAR_MISS.arc rad outside its arc (he slipped aside).
+      // An event for the view (CLOSE CALL, the crowd); no rule reads it.
+      const lt = f._lungeTarget;
+      if (lt && lt.alive && !lt.isBeast && Number.isFinite(f._missGap ?? Infinity)) {
+        const arcMiss = f._missGap <= 0 && Number.isFinite(f._missArc ?? Infinity);
+        if ((f._missGap > 0 && f._missGap <= NEAR_MISS.gap) || (arcMiss && f._missArc <= NEAR_MISS.arc)) {
+          const rolled = (lt._lastDodgeT ?? -99) >= (f._windupStartT ?? this.time) - 0.05;
+          this.emit("near_miss", { attacker: f.id, target: lt.id, move: mv.id, how: arcMiss ? "arc" : "range",
+            gap: +(arcMiss ? 0 : f._missGap).toFixed(3), arc: arcMiss ? +f._missArc.toFixed(3) : null,
+            rolled, since: rolled ? +(this.time - lt._lastDodgeT).toFixed(3) : null,
+            // lead: s from his roll's start to the blade's arrival (the strike's first tick): small = a late roll
+            lead: rolled ? +((f._activeStartT ?? this.time) - lt._lastDodgeT).toFixed(3) : null });
+        }
+      }
     }
     f._commitT = mv.commit * scale + (f._swingTouched ? 0 : STAMINA.whiffCommit);
     f._chainGapT = mv.chainGap * scale + f._whiffT;
@@ -1517,6 +1539,20 @@ export class Combat {
 
     // Nearest first, so the man you actually aimed at takes the full blow and
     // the cleave carries into whoever else is standing in the arc.
+    // (v72) HOW NEAR THE BLOW CAME to the man it was thrown at (presentation only: _beginSwingRecover turns a
+    // whiff that came this near into a 'near_miss' event for the view; nothing in the sim reads these)
+    {
+      const lt = attacker._lungeTarget;
+      if (mvA && lt && lt.alive && !lt.isBeast && lt.team !== attacker.team) {
+        const ldx = lt.x - attacker.x, ldz = lt.z - attacker.z;
+        const gap = Math.hypot(ldx, ldz) - reach;
+        if (gap < (attacker._missGap ?? Infinity)) attacker._missGap = gap;
+        if (gap <= 0) {
+          const arcOver = Math.abs(angleDelta(attacker.facing, Math.atan2(ldx, ldz))) - halfAngle;
+          if (arcOver < (attacker._missArc ?? Infinity)) attacker._missArc = arcOver;
+        }
+      }
+    }
     const inArc = [];
     for (const target of this.fighters) {
       if (target === attacker || !target.alive) continue;
@@ -1582,7 +1618,11 @@ export class Combat {
       // stretches, and that stretch is the fighter's counter-window. Timed
       // evasion becomes a way to WIN the exchange, not just to not-lose it.
       if (attacker.isBeast) attacker._recoverPenalty = FEEL.beastDodgeRecoverPenalty;
-      this.emit("dodged", { attacker: attacker.id, target: target.id });
+      // (v72 fixer) `since`: seconds from the roll's start to this contact, as on the men's path - how late the
+      // roll through the lunge was (presentation only: the view's CLOSE CALL reads it; nothing in the sim does)
+      const st = target._lastDodgeT;
+      this.emit("dodged", { attacker: attacker.id, target: target.id, move: attacker._move ? attacker._move.id : null, rule: beastGrace && !(target.iframes > 0) ? "windup" : "iframes",
+        beast: !!attacker.isBeast, since: st !== undefined && st !== null && st > -90 ? +(this.time - st).toFixed(3) : null });
       return;
     }
 
@@ -1896,7 +1936,9 @@ export class Combat {
       // the roller could walk back in: the honest player lost m1 to the man who stood and poked (critic 2)
       if (mv.evadable || giantBlow) attacker._recoverPenalty = giantBlow ? (DUEL.giantOvercommit ?? DUEL.overcommit) : DUEL.overcommit;
       attacker._outcome = { seq: attacker.swingSeq, kind: "evaded", move: mv.id, on: target.id, t: this.time };
-      this.emit("dodged", { attacker: attacker.id, target: target.id, move: mv.id, rule: stepInWindup ? "windup" : "iframes" });
+      // (v72) `since`: seconds from the roll's start to this contact - how late the roll was (presentation only:
+      // the view's CLOSE CALL reads it; nothing in the sim does)
+      this.emit("dodged", { attacker: attacker.id, target: target.id, move: mv.id, rule: stepInWindup ? "windup" : "iframes", since: +(this.time - stepT).toFixed(3) });
       return;
     }
 
@@ -1950,7 +1992,9 @@ export class Combat {
         target._riposteGrantT = this.time;
         target._duelRiposte = true;
         attacker._outcome = { seq: attacker.swingSeq, kind: "parried", move: mv.id, on: target.id, t: this.time };
-        this.emit("parry", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id });
+        // (v72) `held`: how long the guard had been up when the blade met it, and `window`: the parry window it
+        // had to fall in (presentation only: the view's PERFECT PARRY reads them)
+        this.emit("parry", { attacker: attacker.id, target: target.id, dir: attacker.attackDir, move: mv.id, held: +target.blockHeldT.toFixed(3), window: +parryWin.toFixed(3) });
         return;
       }
       // --- the block ----------------------------------------------------------

@@ -1,0 +1,250 @@
+{
+ "lane": "close_call_crowd",
+ "date": "2026-12-09",
+ "stages": {
+  "build": {
+   "summary": "All the moments are in and were checked in real play on desktop (1536x798) and on phone (844x390, touch):\n- CLOSE CALL: tag plus slow-down;\n- PERFECT PARRY and RIPOSTE: tag plus a short freeze;\n- enemy NEAR MISS: small tag and an \"ooh\", no slow-down;\n- crowd mood: murmur, then boos that stop when someone attacks, swell, chant, and a purse gift on wins;\n- Settings toggle \"Dramatic moments\", default on and saved.\n\nThe slow-down works by feeding less real time to the fixed-step loop, so the sim runs exactly the same ticks. Fight records are byte-identical to the pre-lane tree in 60 of 60 bouts, repeat runs are identical in 60 of 60, and the sim_targets cells match the base exactly in all 25 cells.\n\nMeasured lengths:\n- **Close-call slow-down:** 0.37–0.42 s of real time before I cut the hold from 0.23 to 0.20 s; 0.339–0.348 s after (phone run).\n- **Perfect-parry and riposte freezes:** 0.06–0.10 s. One outlier of 0.53 s was a 464 ms stalled frame on a loaded machine, not the freeze itself.\n\nA press made during a slow-down was held and fired as soon as the roll ended. The existing 0.35 s buffer still counts in fight time, so on phone one press made 0.44 s of fight time before the roll ended expired, exactly as it would have before this change.\n\n**One pop found and fixed.** When hit-stop ended, the animation jumped from 0.04x speed straight back to 1x in one frame. On g1, the blade moved 1.5–2.4x farther on that frame than in the frames either side, twice on the player's own swing. It now eases back to full speed over 0.07 s (view only, in runtime/view/bout.js). After the fix: t2 shows 0 of 26 releases jumping and g1 2 of 27. Both g1 leftovers are the foe being knocked out of a wind-up into a stagger, filmed at about 12 fps on the loaded machine.\n\nOther checks:\n- All 8 probes exit 0.\n- fin_all: 33/33 bout starts, 0 errors; bot play on v1, g4, t3 and j1 for 45 s each with 0 frozen and 0 errors.\n- Old save loads and dramatic moments default to on.\n- Offline audio: every new crowd sound peaks at -13.5 dBFS or lower; the heavy hit peaks at -6.2. Nothing clips; the worst stack, a riposte hit plus a cheer, peaks at -2.6.\n\nEvidence is in tools/rig/shots/v72cc/. Nothing was committed and the rig Chrome is closed.",
+   "items": [
+    {
+     "item": "CLOSE CALL: margin from the sim's own numbers, tag near the player in the PARRY style, lens push, crowd ooh, slow-down of about 0.25–0.4 s",
+     "state": "done, measured",
+     "evidence": "The sim now reports how late each dodge was (`dodged.since`, `near_miss.lead`). Thresholds come from measured spreads in shots/v72cc/moments_numbers.json: player dodge-since p25 0.10; rolled near-miss lead p25 0.067 / p50 0.15. Cut-offs: since <= 0.12 or lead <= 0.12. Real-time length from the frame log after the hold trim: 0.339–0.348 s (shots/v72cc/phone_v1_play.json). Before the trim: 0.37–0.42 s on desktop (desk_v1_c.json, desk_t2_b.json). Close calls were at least 9 s apart, and the 6 s cooldown is in code. Frame strips: strip_desk_t2_closecall_sheet.jpg, strip_desk_g1_closecall_sheet.jpg, strip_desk_v1_closecall_sheet.jpg, strip_phone_v1_closecall_sheet.jpg."
+    },
+    {
+     "item": "Presses during a slow-down are buffered exactly as before",
+     "state": "done",
+     "evidence": "In desk_v1_c and desk_t2_b, 5 of 5 J presses made late in a slow-down, during the roll, fired a light swing 1–2 ticks after the roll ended. On phone (touch), 2 of 3 fired. The third was made 0.44 s of fight time before the roll ended; the existing buffer (boot.js:1744, 0.35 s) counts in fight time, so it expired as it always has. The slow-down scales only the real time fed to the accumulator, so this rule is unchanged."
+    },
+    {
+     "item": "PERFECT PARRY and RIPOSTE: tags, slightly longer hit-stop, roar scaled to quality",
+     "state": "done",
+     "evidence": "Perfect means guard pressed <= 0.02 s before the parry (about 1 in 3 parries). Freeze length in real time: 0.06–0.10 s; the one 0.53 s reading was a 464 ms stalled frame. The cheer is scaled to the weight of the blow. Strips: strip_desk_v1_perfect_sheet.jpg, strip_desk_v1_riposte_sheet.jpg, plus phone strips in strip_phone_v1/. The riposte and near-miss tags were lowered to 1.85 m so they no longer sit in the stands."
+    },
+    {
+     "item": "Enemy NEAR MISS (smaller, no slow-down) and crowd reactions to kick knock-downs and guard breaks",
+     "state": "done",
+     "evidence": "Seen in desk_t2_b.json (moment 'nearmiss'). The setup that should have filmed it on v1 and g1 (v72_strip) did not catch one; see not_done. The crowd reacts to guarded kicks and guard/shield breaks (drama.js onEvent). The enemy near miss uses a small 'ooh' rather than a murmur."
+    },
+    {
+     "item": "Crowd mood: raised by action, lowered by stalling, running, turtling and spamming; murmur, then boo, then boo stops on attack; chant and swell",
+     "state": "done",
+     "evidence": "crowd_mood.js. Harness stats in moments_numbers.json: duelist avg mood 0.61, 0.1 chants/min, no boos; novice@easy 1.12 murmurs/min. Real play in desk_t2_a: a run-away boo at 5.0 s of running; the attack ended it (boo_end, crowd:boo:stop logged at the same ms). Visible crowd response: jeer and chant uniforms in crowd.js. The boo frame strip (strip_phone_v1_boo_sheet.jpg) shows no clear visible change at phone size."
+    },
+    {
+     "item": "Mood is presentation only; small purse gift via the existing favour/purse path",
+     "state": "done",
+     "evidence": "Records are byte-identical to base in 60/60 bouts and repeat-deterministic in 60/60 (same_records.txt, hash c6576d8dfdc1a933, exit 0). The gift only adds to the result bonus. Mean gift on wins: 3.2 / 6.6 / 2.1 aurei for novice@easy / duelist / walkclick. It shows on the result card as 'The crowd loved it'."
+    },
+    {
+     "item": "Settings toggle 'Dramatic moments', default on, saved as an extra field",
+     "state": "done",
+     "evidence": "Switched Off in the Settings menu: settings.drama=false was saved. After a reload it read false, and drama.enabled was false in the next bout. It was turned back on afterwards. Screenshot: settings_dramatic_moments.jpg; the row is below the fold, under Blow markers. An old save without the field loads with the setting on: oldsave/ and v72_oldsave.mjs output, errors []."
+    },
+    {
+     "item": "Respect blow markers, reduced motion and screen shake",
+     "state": "partial",
+     "evidence": "Under the OS prefers-reduced-motion setting the lens push is skipped. The game has no screen-shake setting, so there was nothing to wire. Moments never touch the blow markers or telegraphs."
+    },
+    {
+     "item": "Smoothness at the player's camera: wind-up, strike, recover, and no pop when hit-stop ends",
+     "state": "pop found and fixed",
+     "evidence": "v72_pop.mjs tracks the blade tip at the player's camera each frame. The cause: when hit-stop ended, the animation went from 0.04x speed to 1x in a single frame. Before: pop_g1.json, 4 of 29 releases 1.5–2.4x, two on the player's active swing. Fix: bout.js hitStopScale eases back to full speed over 0.07 s. After: pop_t2_after.json 0 of 26; pop_g1_after.json 2 of 27, both the foe's wind-up being interrupted into a stagger, filmed at about 12 fps."
+    },
+    {
+     "item": "Cells win rates on t2, t4, g1, v1, m1 for novice@easy, duelist, duelist@easy, novice and crit:walkclick (12 seeds each)",
+     "state": "done",
+     "evidence": "cells_new.txt and cells_base.txt are line-for-line IDENTICAL; both exit 0."
+    },
+    {
+     "item": "All 8 probes exit 0",
+     "state": "done",
+     "evidence": "probes_exit.txt: combat, match, joust, attributes, inventory, blacksmith, duel and arena all exit=0. Re-run after the last sim edit."
+    },
+    {
+     "item": "fin_all: 33/33 starts plus 45 s of bot play on v1, g4, t3, j1",
+     "state": "done",
+     "evidence": "fin_all.txt: every start errs 0. Bots: v1, g4, t3 and j1 all frozen 0 and errs 0. exit=0."
+    },
+    {
+     "item": "Audio levels measured offline (like fin_audio)",
+     "state": "done",
+     "evidence": "audio_levels.json. Heavy hit peak -6.2 dBFS. Crowd peaks: ooh -14.8, cheer -13.8, boo -15.6, murmur -23.3, chant -13.5. louderThanHeavyHit is empty and clipping is empty, including stacks (riposte hit + cheer -2.6, kill + cheer -3.5). The reverb send is counted as a dry copy, an upper bound."
+    },
+    {
+     "item": "New events and fields documented",
+     "state": "done",
+     "evidence": "_spec/SIM_EVENT_CONTRACT.md has a 'V72 MOMENTS LANE' section covering dodged.since, parry.held/window, near_miss including lead, crowd-mood cues, result crowdGift/crowdMood, settings.drama, the drama thresholds and timings, and the hit-stop release ease."
+    }
+   ],
+   "files_changed": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\combat.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\crowd_mood.js (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\match.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\inventory.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\ui\\menu.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\ui\\hud.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\core\\synth.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\core\\audio.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\crowd.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\drama.js (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\bout.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\boot.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_moments.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_same.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_driver.js (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_play.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_strip.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_audio.js (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_pop.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72_oldsave.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v72cc\\ (evidence)"
+   ],
+   "not_done_or_unverified": [
+    "During a slow-down the characters move in steps of about 24–30 per second, because the game draws whole fight ticks and does not smooth between them. On the strips this reads as slow motion, but nobody has judged it by eye in live play.",
+    "Hold-to-heavy is timed in fight time, so a heavy attack held during a slow-down needs a longer real hold. This is a direct result of keeping the fight deterministic.",
+    "No frame strip was captured of the enemy NEAR MISS: the v72_strip runs on g1 and v1 missed it. It was seen once in real play (desk_t2_b.json), with only 3 screencast frames kept.",
+    "Booing shows in the crowd only as a sideways sway and the standing crowd sitting down, which is hard to see at phone size (strip_phone_v1_boo_sheet.jpg). The crowd art has no thumbs-down or arms-crossed poses.",
+    "No screen-shake setting exists in the game; only the OS reduced-motion setting is respected (it removes the lens push).",
+    "No one has listened to the new crowd sounds; only their levels were measured offline. Their character (ooh, boo, chant) is untested by ear.",
+    "The hit-stop smoothing measurements were taken on a heavily loaded machine (frames often 75–200 ms), so the before/after comparison is noisy. Two remaining flagged cases are stagger crossfades, not hit-stop releases.",
+    "Pre-existing, not fixed: combat.js:502 lets hitStop go slightly negative (e.g. -0.015). It is harmless because the game only ever checks whether it is above 0.",
+    "The 'Dramatic moments' row sits below the fold in Settings; you must scroll to reach it.",
+    "Every number comes from short runs: 6-seed harness stats and 12-seed cells, not the full ruler, as instructed."
+   ]
+  },
+  "critic": {
+   "verdict": "not_yet",
+   "findings": [
+    {
+     "severity": "important",
+     "defect": "The crowd grumbles and boos at the wrong time. The 'stall' clock starts when the fight starts, and its 5.5 s murmur / 7.5 s boo thresholds match the Tiro AI's own gap between attacks. So the stands grumble during the opening walk-in, and at a novice who is standing about 1.7 m from the foe guarding or rolling, usually a beat before the foe swings anyway. The result is a grumble cut off after a fraction of a second, or a boo blip followed by a cheer surge. On a phone, in the first real fight (t2), this happened 7 times in 85 s.",
+     "evidence": "Real touch on t2 at 844x390, my player standing about 1.7 m from the foe and rolling his blows: murmurs at fight time 5.52, 15.68, 33.18, 40.3, 57.08, 64.02 and 81.32 s. The first one came before the bout's first blow, which was at 7.05 s. A 'stall' boo at 42.30 s was cut at 42.42 s. The Tiro thraex's own gaps between swings were 6.1, 5.8, 7.6, 5.7, 6.4 and 6.0 s (tools/rig/shots/v72cc/critic/p_t2_b.json). Over all 17 of my runs: 13 of 31 murmur/boo cues were ended by a blow within 0.5 s of fight time, and 2 bouts murmured at 5.52 s before anyone had swung (p_t2_b, d_g1_lateatk2). The training bout correctly never booed or murmured, including 14 s of standing off (d_t1_tutor.json)."
+    },
+    {
+     "severity": "medium (plausible, not confirmed at normal frame rate)",
+     "defect": "A press made during a CLOSE CALL slow-down seems more likely to be lost. The roll is stretched in real time, but the 0.35 s input buffer counts fight time, so a cut pressed on a normal real-time rhythm after the roll (about 340-540 ms) can expire before the roll ends. The same delay outside a slow-down usually fires.",
+     "evidence": "d_g1_lateatk2.json, real keys, cut pressed 380-700 ms after each late roll. Inside a slow-down, 4 of 7 presses produced no swing (no player swing for 2.9-9.6 s); the other 3 fired after 290-323 ms. Outside a slow-down, 1 of 14 failed, leaving out a run of 6 consecutive failures late in the bout that had nothing to do with slow-downs. Caveat: the machine was loaded during this run (median frame 83 ms), so the timing is coarse. The builder's own phone run also lost 1 of 3 such presses."
+    },
+    {
+     "severity": "minor",
+     "defect": "The crowd-swell cheer chatters. The 'swell' cue has no hysteresis or cooldown, so when the mood hovers around 0.70 the stands cheer again and again.",
+     "evidence": "10 of 27 swells across my runs came within 3 s of the previous one. In the hunt t3, 4 cheers came in 5.5 s at fight times 21.05, 22.82, 24.80 and 26.57 (d_t3_hunt.json); v1 had 3 cheers in 1.7 s (d_v1_a.json). Each swell plays crowdCall('cheer', 0.45) plus crowd.react(0.35)."
+    },
+    {
+     "severity": "minor",
+     "defect": "A CLOSE CALL can never fire in a hunt. The beast dodge path emits 'dodged' without the `since` field, so rolling late through a big cat's lunge gets no moment.",
+     "evidence": "d_t3_hunt.json: 19 'dodged' events from the panther on the player, all with since=null, and 0 close calls. runtime/sim/combat.js:1621 has emit(\"dodged\", { attacker, target }) with no since; only the men's path at line 1937 has it."
+    },
+    {
+     "severity": "nit",
+     "defect": "Tags stack. RIPOSTE draws over the still-fading PARRY tag, and a killing riposte's tag sits directly under the VICTORIA banner. Both stay legible.",
+     "evidence": "In the tag-overlap log (d_t2_b.json, d_t4_a.json), riposte overlapped dmg:parry for 17-18 frames and hd-banner for 18-25 frames on killing ripostes. Frames: d_t2_b_m02_riposte_sheet.jpg and d_t4_a_kill_riposte_zoom.jpg. No moment tag overlapped the player or foe plates, the hints, or the touch buttons on desktop or at 844x390, and none went off screen."
+    },
+    {
+     "severity": "nit",
+     "defect": "The result card says 'The crowd loved it: +1 aurei in the purse' for a 1-aureus gift. That is an overclaim, and the plural is wrong for one coin.",
+     "evidence": "d_oldsave_t2_result2.jpg (t2 won with crowdMood just above 0.5)."
+    },
+    {
+     "severity": "nit",
+     "defect": "For a player who rolls late on purpose, CLOSE CALL is limited only by its 6 s cooldown: about one slow-down every 6-9 s of fight. This is borderline for 'rare'.",
+     "evidence": "d_g1_a.json late phase: 5 slow-downs in 40 s (7 qualifying near misses, 2 suppressed by the cooldown). d_g1_glad.json: 5 in 37 s. Each slow-down measured 0.33-0.43 s of real time (0.44 under load). There was no chaining and no overlap with freezes."
+    },
+    {
+     "severity": "nit",
+     "defect": "runtime/sim/combat.js in the working tree was rewritten with CRLF line endings. A plain diff shows the whole file as changed, though git normalises it.",
+     "evidence": "`file` reports 'with CRLF line terminators' for the working copy, while HEAD and the builder's base copy are LF. `diff --strip-trailing-cr` shows only the v72 hunks."
+    }
+   ],
+   "summary": "Verdict: not ready yet. The new moments work and nothing broke, but the crowd's murmurs and boos misfire on Tiro, worst in the first real fight.\n\n**What I ran.** I played 17 bouts by real input with the rig Chrome on port 9334 (now closed), using my own driver, tools/rig/cc72_live.mjs:\n- Desktop: t1, t2 (x2), t4, g1 (x6: moments on and off, Gladiator difficulty, the press-timing tests, the hunt is separate), v1, the hunt t3, and t2 from an old save.\n- Phone, 844x390 touch: t2 (x2), t4 and the joust j1 (x2).\n- Bouts were reached from the title by real clicks or taps. g1 and v1 are locked on this save, so they were started with the test hook and then played by real input.\n- On each run I provoked late rolls, timed parries, ripostes, standing off, running away and spamming one blow.\n\n**What works.**\n- **The moments fire when they should:**\n  - CLOSE CALL: 0.33-0.43 s of real time, 0.17-0.23 s of fight time.\n  - PERFECT PARRY: only when the guard went up 0.017 s or less before the blow.\n  - RIPOSTE freeze: about 0.077 s.\n  - No moment ever chained into another.\n- **Tags:** none overlapped the HUD plates, the hints or the touch buttons, on desktop or phone.\n- **Dramatic moments off:** switched off by a real click in Settings. There were no slow frames, no tags and no lens push, while the crowd's reactions still ran.\n- **Old saves:** a save written by the live v70 code (no `drama` field) loads with the setting on, plays a bout and pays the crowd's gift. Files: oldsave_v70_save.json, oldsave_v70_load.txt.\n- **v71 work holds:**\n  - The short entrance skip works on keys and touch: the fight starts about 1.2 s after the press.\n  - The 'GUARD or ROLL' uncovered hint shows on phone.\n  - The phone joust shows the LANCE button.\n  - The tutor's guard lesson counts 0/3 to 3/3.\n- **No errors:** 0 exceptions or console errors in all 17 runs.\n- **Probes:** all 8 exit 0 (critic/probes_exit.txt).\n- **Win rates:** 14 cells (t2, t4, g1, v1, m1; novice@easy, duelist, duelist@easy, crit:walkclick), 10 seeds each on a seed range the builder did not use. New tree and base tree are line-for-line identical, and 5 cells re-run came out identical.\n- **Sound:** I tapped the game's own audio graph during real play. The crowd bus peaked at -12.4 dBFS against -2.9 for the sound effects, and the master before the limiter peaked at -1.9, so nothing clipped. I did not re-render the sounds offline (the builder's audio_levels.json covers that); this live tap is my check, and no one could listen to how the new crowd sounds actually sound.\n\n**What is not ready.**\n1. **Murmurs and boos misfire on Tiro.** The quiet clock starts when the fight starts, and the 5.5 s murmur / 7.5 s boo thresholds sit right on the Tiro AI's own 5.5-7.6 s gaps between attacks.\n   - The stands grumble during the opening walk-in.\n   - They grumble and boo at a novice standing about 1.7 m from the foe, guarding and rolling.\n   - 13 of 31 grumbles or boos were cut off by a blow within half a second of fight time.\n   - On phone t2: 7 murmurs in 85 s and a boo that lasted 0.12 s.\n2. **Presses during a slow-down may be lost more often (likely, not confirmed).** In a press-timing test, 4 of 7 cuts pressed during a slow-down did not fire, against about 1 in 14 outside one. The machine was loaded (about 12 fps), so this needs re-measuring at normal frame rate.\n3. **Smaller issues:**\n   - The swell cheer repeats: 10 of 27 came within 3 s of the last.\n   - CLOSE CALL can never fire in hunts, because beast dodges carry no timing.\n   - RIPOSTE tags stack over PARRY and under VICTORIA.\n   - The result card says \"+1 aurei\", and \"loved it\" for a 1-coin gift.\n   - A late-rolling player gets a slow-down every 6-9 s.\n   - combat.js was saved with Windows line endings.\n\n**Not checked independently:** the smoothness of ordinary attacks (the builder's hit-stop ease). My frame strips looked fine, but I did not track the blade frame by frame.\n\nEverything is in C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v72cc\\critic\\ (per-run JSON, frame strips and sheets, cells, probes, the live audio capture, old-save files). My new tools are cc72_live.mjs, cc72_sheet.py, cc72_audiotap.js and cc72_oldsave.mjs in tools/rig. I edited no runtime, index.html, game_controls.js or asset files."
+  },
+  "fix": {
+   "summary": "All five fixes are in, and every finishing check passed. The 8 probes exit 0. fin_all gives 33/33 starts, and the 45 s bots on v1, g4, t3 and j1 had 0 errors and 0 frozen. same_records is byte-identical to the base (60/60, hash c6576d8dfdc1a933, unchanged), and a new hunt-bout check is also identical (32/32). The old v70 save loads with no errors.\n\nBoos now mean a boring fight. They come from two clocks: a stand-off clock and a run-away/far-turtle clock. Neither can fire before 12 s, in t1, or while the men are within measure. Over 1,560 headless honest bouts (6 personas × 13 bouts × 20 seeds) there were 0 boos and 0 murmurs. A deliberate run-away booed in 94/120 bouts at default difficulty and 72/120 at easy. By real input, running away booed on t2 and g1 desktop and on t2 touch, and the honest bouts on g1 desktop, t2 desktop and g1/t2 touch had none.\n\nThe input buffer and hold-to-heavy now count the slow-down's extra real time. In a real-key A/B on the live page, the old code lost every buffered cut (0/8) and every heavy (0/8) at 300-550 ms real delays; the fixed code landed 8/8 of each. The same held on 844x390 touch (6/6 vs 0/6). Without a slow-down nothing changes.\n\nThe rig Chrome on port 9334 was closed at the end, and all edited files are LF.",
+   "items": [
+    {
+     "item": "1. Boos at the wrong time",
+     "state": "done; verified headless and by real input on t2 and g1, desktop and 844x390 touch",
+     "evidence": "**What changed in sim/crowd_mood.js:**\n- The old rule (no blow for 5.5 s / 7.5 s) is gone. Before the fix, the AI's own gap between blows on Tiro reached p99 10-14 s; that data is in fix/before_*.json.\n- Stand-off clock: grows only when no hostile pair is within measure (5 m, or a beast's stalk range) and the gap is not closing. Murmur at 6 s, boo at 9 s.\n- Run-away clock: counts running away beyond the foe's reach, fleeing his blows without striking back, opening the gap, or standing or guarding far off. Murmur at 8 s, boo at 9 s.\n- No cue before 12 s, none in t1, and the shirk clock pauses while two other men fight (team bouts). An approach from far off never counts as running.\n- The foe swinging at a man who is still running no longer ends the boos. Before, the boos were cut and restarted on every swing; in f_t2_run2 they now run as one continuous boo from 21.9 to 33.9 s.\n\n**Headless (tools/rig/v72fix_mood.mjs; shots/v72cc/fix/mood_final/mood_summary.json):** honest personas novice@easy, novice, duelist, duelist@easy, walkclick and walkclick@normal on 13 bouts × 20 seeds = 1,560 bouts:\n- 0 boos, 0 murmurs, 0 cues before 12 s;\n- the highest run-clock peak was 7.67 s (duelist on m1), under the 8 s murmur line.\n\nDeliberate 12 s run-away in the 15-30 s window:\n\n| Persona | Bouts booing | Per bout |\n|---|---|---|\n| run12 | 94/120 | t2 17/20, t4 17/20, g1 16/20, g4 14/20, v1 11/20, m1 19/20 |\n| run12@easy | 72/120 | — |\n| rollaway (whole fight) | 120/120 boo | 89/120 inside the window |\n\n**Real input (shots/v72cc/fix/live/boo_live_summary.json, plus sheets f_*_run*_m*_boo_sheet.jpg):**\n- Running away booed: t2 desktop at 22.5 s, g1 desktop at 22.5 s, t2 touch 844x390 at 31.4 s.\n- Honest fight, parry and guard-off bouts had no boo: t2 desktop, g1 desktop, g1 touch, t2 touch."
+    },
+    {
+     "item": "1a. AI gaps between attacks per rank, both difficulties",
+     "state": "done (measured before the redesign)",
+     "evidence": "From shots/v72cc/fix/before_*.json:\n\n| Rank | Foe gap between blows, p99 |\n|---|---|\n| tiro | 12.5-13.6 s |\n| gregarius | ~10.6-10.8 s |\n| veteranus | 11.9-12.6 s |\n| primus | 6.3 s |\n| champion | 10.2-11.8 s |\n\nThe gap between blows by anyone had p99 5-6 s and max 6.5-8 s, which sat right on the old 5.5 / 7.5 s thresholds. The new clocks do not read blow gaps."
+    },
+    {
+     "item": "2. Input buffer and hold-to-heavy in a CLOSE CALL slow-down",
+     "state": "done; verified by scripted real key and touch presses",
+     "evidence": "**What changed:**\n- boot.js frame() adds up `drama.stretch`, the real seconds the slow-downs have added.\n- stepSim lengthens the attack window (0.35 s) and the roll window (DODGE_BUF) by the stretch from 0.6 s before the press until now.\n- Hold-to-heavy is timed as fight time plus the stretch since the wind-up began, and latches once it reaches DUEL.heavyHold while the button is still held.\n- With no slow-down nearby, both are exactly as before.\n\n**A/B on the live page (tools/rig/v72fix_holdtest.mjs):** the old condition pins drama.stretch to 0, which is exactly the old logic.\n\n| Run | Trial | Fixed | Old | No slow-down |\n|---|---|---|---|---|\n| t2 desktop (hold_t2_desk.json) | Cut pressed 300-550 ms real after the roll press | 8/8 come out | 0/8 | 8/8 |\n| t2 desktop | 300-550 ms hold in a slow-down | 8/8 heavy | 0/8 heavy | 8/8 heavy |\n| g1 touch 844x390 (hold_g1_touch.json) | Cut | 6/6 | 0/6 | 6/6 |\n| g1 touch 844x390 | Heavy | 6/6 | 0/6 | 6/6 |\n\nIn natural late-roll play on g1 and t2 (v72fix_bufcheck.mjs), cuts pressed 300-550 ms after a close call came out 8/9."
+    },
+    {
+     "item": "3. Swell cheer chatter",
+     "state": "done; verified headless",
+     "evidence": "Hysteresis added: the mood must drop 0.06 below warm or roaring before it can swell again. Swells are also limited to one per 12 s. Across the whole validation, 0 swells fired under 12 s apart (mood_summary.json, swellsUnder12sApart = 0 for every persona)."
+    },
+    {
+     "item": "4. CLOSE CALL in hunts",
+     "state": "done; verified by real input",
+     "evidence": "The beast path of combat.js `dodged` now carries `since` and `beast`.\n- Measured with v72fix_beast.mjs on 660 player dodges: since p10 0.083 / p25 0.183 s, so the 0.12 s bar was kept.\n- Real-input late rolls on t3 (f_t3_hunt.json): 3 close calls, including since 0.067 and 0.117, with strips f_t3_hunt_m0*_closecall_sheet.jpg. The critic's d_t3_hunt had none.\n- Hunt determinism (v72fix_same_beast.mjs): 32/32 identical to base, 32/32 repeat."
+    },
+    {
+     "item": "5a. RIPOSTE tag overlap; killing riposte",
+     "state": "done; verified by real input",
+     "evidence": "**Changes:**\n- In hud.damage, a riposte retires the live PARRY or PERFECT PARRY tag.\n- The riposte's damage number steps 74 px aside.\n- Moment tags are kept below the top HUD bars.\n- drama.js draws no tag for a killing riposte.\n\n**Results:**\n- f_g1_touch_honest2: the riposte that ended the bout (kill: true) drew no tag, and 4 ripostes drew 4 tags.\n- Overlap with the top HUD bars on phone: 43 frames before the bar change, 0 after.\n- Overlap with the parry tag: 17-18 frames in the critic's run, now 0-3.\n- Some overlap with the damage number remains (about 9-12 frames); see not_done.\n\nSheet: f_g1_touch_honest2_m01_riposte_sheet.jpg."
+    },
+    {
+     "item": "5b. Result card wording",
+     "state": "done; verified in the live page",
+     "evidence": "menu.js crowdGiftLine words the line by average mood: 0.75 or more \"loved it\", 0.62 or more \"enjoyed it\", otherwise \"A coin / A few coins from the stands\". One coin is \"aureus\".\n- Table check: 1 → \"+1 aureus\", 24 at 0.8 → \"loved it\".\n- Live win on t2 (result_card_desktop.jpg): \"A few coins from the stands: +2 aurei\"."
+    },
+    {
+     "item": "5c. CLOSE CALL cooldown",
+     "state": "done",
+     "evidence": "DRAMA.cooldown raised from 6 s to 12 s. A second close call within 30 s must be tighter (since / lead at most 0.08 s, gap at most 0.06 m) and gets a shorter slow-down (0.5x, hold 0.10 s). In the real-input bouts, close calls came 13-26 s apart."
+    },
+    {
+     "item": "5d. Dramatic moments settings row",
+     "state": "done; verified on desktop and phone",
+     "evidence": "\"The Fight\" now heads the right column, above Camera. Blow markers and Dramatic moments sit side by side with one shared note.\n- Phone 844x390: the row is at y 252-340 inside the panel's 94-366 view, visible without scrolling (settings_phone.jpg).\n- Desktop 2048x1064: y 384-436 (settings_desktop.jpg)."
+    },
+    {
+     "item": "5e. Booing arms-down or thumbs-down gesture",
+     "state": "not drawn: not cheap",
+     "evidence": "The crowd's picture atlas is baked at runtime from static seated and standing civilian models. There is no arm pose to draw, so a gesture would need posed models baked into new cards. The boo stays as sound, the crowd sitting down and the sullen side-to-side rock. This is noted in _spec/SIM_EVENT_CONTRACT.md."
+    },
+    {
+     "item": "Finish checks",
+     "state": "all passed",
+     "evidence": "Outputs are under shots/v72cc/fix/.\n- 8 probes exit 0 (probes/exits.txt): combat 106/0, match 33/0, joust 14/0, attributes 36/0, inventory 51/0, blacksmith 49/0, duel exit 0, arena PASS.\n- fin_all.txt: 33/33 bouts reach the fight with 0 errors. Bots v1, g4, t3 and j1 ran 45 s each with 0 frozen and 0 errors.\n- same_records.txt: 60/60 identical, 60/60 repeat, hash c6576d8dfdc1a933.\n- oldsave_v70_load.txt: errs [], gold 777, wins 3, drama true.\n- Frame sheets for each item: live/*_sheet.jpg.\n- Rig Chrome closed.\n- All edited files are LF."
+    }
+   ],
+   "files_changed": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\crowd_mood.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\combat.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\boot.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\drama.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\ui\\hud.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\ui\\menu.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\crowd.js (line endings only, CRLF to LF)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_mood.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_beast.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_live.mjs (new, copy of the critic's cc72_live.mjs plus runroll/guardoff modes)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_holdtest.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_bufcheck.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v72fix_same_beast.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v72cc\\fix\\ (evidence: mood_final/, live/, probes/, fin_all.txt, same_records*.txt, oldsave_v70_load.txt, beast_since.json)"
+   ],
+   "not_done_or_unverified": [
+    "Crowd gifts went up because honest play is no longer drained by false murmurs and boos. Mean gift per win in the final run: novice@easy 16.2, duelist 18.6, walkclick 12.0, against 6.7, 7.5 and 3.3 in the earlier 'before' sample (that sample was smaller, so the comparison is rough). This is an economy change; I did not retune the gift formula. It is the lead's call.",
+    "The stand-off boo (both men out of reach, neither closing) is implemented, but the AI always closes, so it practically never fires against the AI: stand-off peak ≤ 1.25 s for every persona except rollaway, 7.45 s, below the 9 s boo; farguard12 booed in 7/120. A deliberate 12 s run-away does boo. A deliberate 12 s walk-off (kite12) boos only 5-7/120 because the AI runs the player down into a real fight within reach, which the design treats as fighting.",
+    "The headless honest validation (mood_final) ran before the last crowd_mood change (the foe's blow no longer ends a run-boo). That change only matters when the crowd is already restless or booing, which never happened in honest play. The deliberate-persona counts were not re-run after it; the real-input t2 run (f_t2_run2) confirms one continuous boo.",
+    "The final hud tweak (a riposte also retires the PERFECT PARRY tag) was exercised by fin_all with 0 errors, but I did not re-film it in a riposte strip.",
+    "On phone, the RIPOSTE tag still overlaps its stepped-aside damage number for about 9-12 frames out of ~45. The PARRY and HUD-bar overlaps are fixed.",
+    "In v72fix_live, the two-finger touch roll registered only 3 rolls. The touch run-away was mostly a stick run; it still booed at 31.4 s.",
+    "In natural lateatk play, 22 of 74 presses outside a slow-down did not come out. 10 of those 22 had a hit on the player around the press. Since the buffer is unchanged outside a slow-down, I take these to be the same as before the fix, but I did not A/B that path.",
+    "Nothing was committed (no git writes, per instructions)."
+   ]
+  }
+ }
+}

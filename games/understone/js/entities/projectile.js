@@ -113,7 +113,7 @@ export class Projectiles {
           if (hit) {
             const crit = Math.random() < (pr.crit ?? 0.04);
             const result = e.strike(pr.damage, pr.kb, pr.x - pr.vx * 3, pr.key + (pr.pierce > 1 ? `#${e.id}` : ''), crit, pr.element);
-            game.combat?.hitFeedback(game, e, result, crit, pr.element, pr.proc);
+            game.combat?.hitFeedback(game, e, result, crit, pr.element, pr.proc, 'ranged');
             if (result !== 0 && result !== 'dodge') {
               if (--pr.pierce <= 0) { this.list.splice(i, 1); }
               else if (pr.falloff < 1) pr.damage = Math.max(1, Math.floor(pr.damage * pr.falloff));   // Unholy Arrow: -5%/pierce

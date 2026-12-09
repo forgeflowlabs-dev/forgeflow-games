@@ -24,6 +24,7 @@ import { WEAPONS, ARMATURAE } from "../data/weapons.js";
 import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, LADDER, makeOpponent } from "../data/roster.js";
 import { mulberry32, clamp, hashStr } from "../core/util.js";
 import { Joust } from "./joust.js";
+import { CrowdMood } from "./crowd_mood.js";
 
 /**
  * The summa rudis's limit on one engagement, seconds (W05: 150 -> 180,
@@ -183,6 +184,10 @@ export class Match {
     this.time = 0;
     this.result = null;
     this.crowdFavour = 0.5;
+    // (v72) THE CROWD AS A JUDGE (sim/crowd_mood.js): a pure observer of the fight - no rule, AI or rng reads
+    // it. The view voices it; a won bout's purse gets the crowd's gift from its average. Not for the joust
+    // (its own sim, no blows to count); the training bout's stands never boo.
+    this.mood = def && def.type === "joust" ? null : new CrowdMood({ playerId: "player", booing: !(def && def.type === "paegniarius") });
     this.playerKills = 0;
     this.tookDamage = false;
     this.wave = 0;
@@ -593,6 +598,8 @@ export class Match {
       if (f && f.alive) this.combat.command(f, brain.update(dt));
     }
     this.combat.update(dt);
+    // (v72) the crowd's mood follows the fight (an observer: crowd_mood.js)
+    if (this.mood && this.player) this.mood.tick(dt, this.combat, this.player);
 
     // WHO WAS FIGHTING (the referee's eye; target-mode fix-up 2026-12-01). The
     // clock counts, while a hostile man stands within REFEREE_RETREAT.near m of the
@@ -824,6 +831,9 @@ export class Match {
   _finish() {
     const v = this.verdict || { playerWon: false, spared: true };
     const flawless = v.playerWon && !this.tookDamage;
+    // (v72) THE CROWD'S GIFT: a won bout the stands enjoyed pays up to MOOD.giftShare of the card's purse
+    // on top (crowd_mood.js gift; a dull win, a loss, the joust and a card without a purse: nothing)
+    const crowdGift = v.playerWon && this.mood ? this.mood.gift(this.def.purse || 0) : 0;
     const settled = this.inv.settle({
       won: v.playerWon,
       kills: this.playerKills,
@@ -832,7 +842,7 @@ export class Match {
       matchId: this.def.id,
       // (new-fight lane) a loss raises the card's mercy only where mercy applies, and never by a forfeit
       mercy: mercyApplies(this.def) && !this.forfeited,
-      bonus: this.def.purse ? Math.round(this.def.purse * 0.35) : 0,
+      bonus: (this.def.purse ? Math.round(this.def.purse * 0.35) : 0) + crowdGift,
       // Wear inputs. Tallied from the bout's own hit events so a long, bloody
       // fight costs more at the smith than a quick clean one.
       damageDealt: this._dmgDealt || 0,
@@ -844,6 +854,8 @@ export class Match {
     this.result = {
       ...v, flawless, kills: this.playerKills,
       purse: settled.purse, gold: settled.gold,
+      // (v72) the part of the purse the crowd gave, and how they took the bout (0..1)
+      crowdGift, crowdMood: this.mood ? +this.mood.average().toFixed(3) : null,
       rankUp: settled.rankUp ? settled.rankUp.name : null,
       rank: settled.rank.name,
       duration: +this.time.toFixed(1),
@@ -865,6 +877,7 @@ export class Match {
   }
 
   _onCombatEvent(e) {
+    if (this.mood) this.mood.onEvent(e, this.combat);
     // (ship pass, S4) blows started, by side, for the referee's ruling
     if ((e.type === "swing" && !e.upgrade) || e.type === "net_throw") {
       const b = this._blows || (this._blows = { player: 0, foe: 0 });

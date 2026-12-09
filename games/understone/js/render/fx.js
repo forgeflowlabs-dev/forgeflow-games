@@ -5,6 +5,11 @@
 const N = 512;               // pool cap
 const THROTTLE_AT = 300;     // halve spawns above this
 const MAX_BOLTS = 4;
+export const HITSTOP_MAX_MS = 180;   // hard cap on one freeze (0.18 s); ordinary hits are 25-120 ms, see Combat.hitStopFor
+export const HITSTOP_GAP_MS = 120;   // recovery window after any freeze in which ordinary (non-forced) hits cannot freeze again
+export const HITSTOP_BUDGET_MS = 150;   // leaky bucket: ordinary hits may freeze at most ~14% of play time (refill 0.14 ms/ms, 150 ms deep); kills/crits are forced and only drain it
+export const HITSTOP_REFILL = 0.14;
+export const SLOWMO_MAX_MS = 700;
 
 // particle kinds — update behavior + ramp + blend per kind
 export const K = { FIRE: 0, SMOKE: 1, DROPLET: 2, BUBBLE: 3, FROST: 4, MIST: 5, WISP: 6, EMBER: 7, SPARK: 8, DUST: 9, GLINT: 10 };
@@ -28,7 +33,16 @@ export class FX {
     this.count = 0;
     this.bolts = [];           // {pts, branches, life, maxLife, a, b, tint}
     // juice
-    this.freezeTimer = 0;      // hit-stop: sim pauses, render continues
+    // v4.3 hit-stop engine. Everything is in REAL milliseconds and applied to the loop's time ACCUMULATOR (see timeStep), so the
+    // fixed 60 Hz sim stays deterministic (it simply receives fewer/slower ticks), render keeps running at full rate, the
+    // interpolation alpha stays frozen (no sprite shimmer), and WebAudio is untouched (no stutter).
+    this.hitStopOn = true;     // Settings > Video > Hit-stop (false also when the OS asks for reduced motion and the player never chose)
+    this.freezeMs = 0;         // sim time still to be withheld
+    this.hsBudget = HITSTOP_BUDGET_MS;   // ms of ordinary hit-stop available right now (refills in timeStep)
+    this.freezeCool = 0;       // ms before another ordinary hit-stop may start (so a flurry of rapid hits can never lock the game)
+    this.slowMs = 0;           // brief slow-motion window left
+    this.slowScale = 1;        // sim speed during it (0.25 = quarter speed)
+    this.frozenMs = 0;         // stats (tests / debug): total sim time withheld so far
     this.trauma = 0;           // screenshake
     this.tick = 0;
     this.quality = 'full';     // 'full' | 'low' (half the particles) | 'off' (none) — Settings › Video › Particles
@@ -108,6 +122,21 @@ export class FX {
     }
   }
   glint(x, y) { this.spawn(K.GLINT, x, y, 0, 0, 3, 1); }
+  // v4.3: directional impact chips in the victim's own colour (gel, bone, flesh...) thrown away from the attacker, plus a white flash puff.
+  hitBurst(x, y, dirX, color, n = 5, power = 1) {
+    for (let i = 0; i < n; i++) {
+      const sp = (0.8 + Math.random() * 1.8) * power;
+      const ang = (Math.random() - 0.5) * 1.6;                       // fan of ~90 degrees around the push direction
+      this.spawn(K.DUST, x + (Math.random() - 0.5) * 6, y + (Math.random() - 0.5) * 8,
+        Math.cos(ang) * sp * Math.sign(dirX || 1), Math.sin(ang) * sp - 0.9, 14 + (Math.random() * 12 | 0), Math.random() < 0.3 ? 3 : 2, color);
+    }
+  }
+  // a short bright slash streak at the point of contact (additive); `ang` in radians
+  slashStreak(x, y, ang, color = '#fff6d0', len = 7) {
+    for (let i = 0; i < len; i++) {
+      this.spawn(K.SPARK, x + Math.cos(ang) * (i - len / 2) * 2.2, y + Math.sin(ang) * (i - len / 2) * 2.2, Math.cos(ang) * 0.35, Math.sin(ang) * 0.35 - 0.2, 5 + (i & 1), 2, color);
+    }
+  }
 
   // ---- lightning (doc §2) ------------------------------------------------------
   boltStrike(ax, ay, bx, by, tint = '#cfd8ff') {
@@ -152,7 +181,44 @@ export class FX {
   }
 
   // ---- juice ----------------------------------------------------------------------
-  hitStop(ticks) { this.freezeTimer = Math.max(this.freezeTimer, ticks); }
+  // ticks are 1/60 s; `opts.force` skips the anti-chain cooldown (kills / boss hits). Returns the ms actually queued.
+  hitStop(ticks, opts = null) { return this.hitStopMs(ticks * (1000 / 60), opts); }
+  hitStopMs(ms, opts = null) {
+    if (!this.hitStopOn || !(ms > 0)) return 0;
+    if (this.freezeMs > 0 && !this._fresh) { if (!opts?.force || ms <= this.freezeMs) return 0; }    // a running freeze only upgrades within the frame it started in (or for a forced kill)
+    else if (this.freezeMs <= 0 && this.freezeCool > 0 && !opts?.force) return 0;
+    ms = Math.min(ms, HITSTOP_MAX_MS);
+    if (!opts?.force) { if (this.hsBudget < 28) return 0; ms = Math.min(ms, this.hsBudget); }   // spam on one target can never exceed the budget
+    if (ms <= this.freezeMs) return 0;
+    this.hsBudget = Math.max(0, this.hsBudget - ms);
+    this.freezeMs = ms; this._fresh = true;
+    this.freezeCool = Math.max(this.freezeCool, ms + HITSTOP_GAP_MS);   // freeze + a recovery window in which ordinary hits cannot freeze again
+    return ms;
+  }
+  // Short slow-motion (e.g. the killing blow on a boss). scale<1; refuses to shorten/replace a stronger one already running.
+  slowMo(ms, scale = 0.3) {
+    if (!this.hitStopOn || !(ms > 0)) return;
+    if (this.slowMs > 0 && scale > this.slowScale) return;
+    this.slowMs = Math.max(this.slowMs, Math.min(ms, SLOWMO_MAX_MS)); this.slowScale = scale;
+  }
+  get frozen() { return this.freezeMs > 0; }
+  // The main loop calls this once per frame with the real elapsed ms; the return value is the SIM time to feed the accumulator.
+  timeStep(dt) {
+    this._fresh = false;
+    this.hsBudget = Math.min(HITSTOP_BUDGET_MS, this.hsBudget + dt * HITSTOP_REFILL);
+    if (this.freezeCool > 0) this.freezeCool = Math.max(0, this.freezeCool - dt);
+    let left = dt, sim = 0;
+    if (this.freezeMs > 0) {
+      const used = Math.min(this.freezeMs, left);
+      this.freezeMs -= used; left -= used; this.frozenMs += used;
+    }
+    if (left > 0 && this.slowMs > 0) {
+      const used = Math.min(this.slowMs, left);
+      this.slowMs -= used; left -= used; sim += used * this.slowScale; this.frozenMs += used * (1 - this.slowScale);
+      if (this.slowMs <= 0) this.slowScale = 1;
+    }
+    return sim + left;
+  }
   addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); }
   shakeOffset() {
     const shake = this.trauma * this.trauma;

@@ -116,6 +116,9 @@ export class Inventory {
   /** Settings "Blow markers" (new fight): the ground fans under hostile blows. Absent = on. */
   blowMarkers() { return !(this.settings && this.settings.markers === false); }
 
+  /** Settings "Dramatic moments" (v72; save settings.drama, an addition): close-call slow-downs and moment tags. Absent = on. */
+  dramaticMoments() { return !(this.settings && this.settings.drama === false); }
+
   /** Attribute modifiers for the combat layer, after fatigue. */
   mods() { return modifiers(this.attrs.effectiveAll()); }
 

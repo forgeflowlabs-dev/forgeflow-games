@@ -547,22 +547,7 @@ export class Menu {
     }));
     note(colA, "Crowd density and shadows change with quality. Takes effect on the next bout.");
 
-    // CAMERA (W03). Keys: colosseum_cam_sens, colosseum_cam_invert_y,
-    // colosseum_cam_assist. Input owns the values and persists them.
-    if (inp && inp.setCamSens) {
-      head(colB, "Camera", "reticle");
-      colB.appendChild(range("Mouse look", {
-        min: 30, max: 300, step: 5, value: Math.round(inp.camSens * 100), fmt: (x) => `${(x / 100).toFixed(2)}×`,
-        aria: "Mouse look sensitivity", onInput: (x) => inp.setCamSens(x / 100),
-      }));
-      colB.appendChild(toggle("Look up/down", !!inp.camInvertY, inp.camInvertY ? "Inverted" : "Normal",
-        "which way the mouse tilts the camera", () => { inp.setCamInvertY(!inp.camInvertY); this.show(SCREEN.SETTINGS); }));
-      // Assist: eases your opponent back into frame once the mouse has been
-      // still a moment. It never moves the camera while you are looking.
-      colB.appendChild(seg("Assist", [["off", "Off"], ["normal", "Normal"], ["strong", "Strong"]], inp.camAssist,
-        (lvl) => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); }, "Assist"));
-      note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
-    }
+    // (v72 fixer) The Fight comes first in this column, so "Dramatic moments" shows without scrolling (critic).
     // THE FIGHT — difficulty (ship pass 2026-12-01). Stored in the save's
     // settings (an addition) and read by the next bout. THE DEFAULT IS TIRO
     // (new fight): a save with no stored choice — new, or an old one — plays
@@ -580,12 +565,42 @@ export class Menu {
     // BLOW MARKERS (new fight): the fan on the sand under a hostile blow,
     // filling as it comes. Stored in the save's settings (absent = on).
     const marks = this.inv.blowMarkers ? this.inv.blowMarkers() : true;
-    colB.appendChild(seg("Blow markers", [["on", "On"], ["off", "Off"]], marks ? "on" : "off", (val) => {
+    // (v72 fixer) Blow markers and Dramatic moments side by side, one note under both: on a phone (844x390) the
+    // Dramatic moments row fell below the panel's fold (critic)
+    const pair = document.createElement("div");
+    pair.className = "cl-pair";
+    pair.style.cssText = "display:grid;grid-template-columns:1fr 1fr;column-gap:calc(var(--u)*1.2);align-items:end";
+    colB.appendChild(pair);
+    pair.appendChild(seg("Blow markers", [["on", "On"], ["off", "Off"]], marks ? "on" : "off", (val) => {
       this.inv.settings.markers = val === "on";
       this.inv.save();
       this.show(SCREEN.SETTINGS);
     }, "Blow markers"));
-    note(colB, "The fan on the sand under his blow, filling as it comes: tap guard when it is almost full to parry.");
+    // DRAMATIC MOMENTS (v72): the brief slow-down and tag of a close call, a perfect parry, a riposte. Stored
+    // in the save's settings as an ADDITION (settings.drama; absent = on). The crowd still reacts when off.
+    const drama = this.inv.dramaticMoments ? this.inv.dramaticMoments() : true;
+    pair.appendChild(seg("Dramatic moments", [["on", "On"], ["off", "Off"]], drama ? "on" : "off", (val) => {
+      this.inv.settings.drama = val === "on";
+      this.inv.save();
+      this.show(SCREEN.SETTINGS);
+    }, "Dramatic moments"));
+    note(colB, "Blow markers: the fan on the sand under his blow, filling as it comes - tap guard when it is almost full to parry. Dramatic moments: a close call, a perfect parry or a riposte gets a brief slow-down and a word on screen; the crowd reacts either way.");
+    // CAMERA (W03). Keys: colosseum_cam_sens, colosseum_cam_invert_y,
+    // colosseum_cam_assist. Input owns the values and persists them.
+    if (inp && inp.setCamSens) {
+      head(colB, "Camera", "reticle");
+      colB.appendChild(range("Mouse look", {
+        min: 30, max: 300, step: 5, value: Math.round(inp.camSens * 100), fmt: (x) => `${(x / 100).toFixed(2)}×`,
+        aria: "Mouse look sensitivity", onInput: (x) => inp.setCamSens(x / 100),
+      }));
+      colB.appendChild(toggle("Look up/down", !!inp.camInvertY, inp.camInvertY ? "Inverted" : "Normal",
+        "which way the mouse tilts the camera", () => { inp.setCamInvertY(!inp.camInvertY); this.show(SCREEN.SETTINGS); }));
+      // Assist: eases your opponent back into frame once the mouse has been
+      // still a moment. It never moves the camera while you are looking.
+      colB.appendChild(seg("Assist", [["off", "Off"], ["normal", "Normal"], ["strong", "Strong"]], inp.camAssist,
+        (lvl) => { inp.setCamAssist(lvl); this.show(SCREEN.SETTINGS); }, "Assist"));
+      note(colB, "Assist turns the camera toward your opponent when the mouse is still. It never moves while you look.");
+    }
     // MOVEMENT — strafe handedness, a genuine preference.
     head(colB, "Movement", "wing");
     colB.appendChild(toggle("Strafe", !!(inp && inp.invertStrafe), inp && inp.invertStrafe ? "Inverted" : "Normal",
@@ -649,6 +664,7 @@ export class Menu {
         <div class="cl-word ${kind === "def" ? "is-def" : kind === "mis" ? "is-mis" : "cl-gilt"}">${word}</div>
         <div class="cl-sub">${esc(line)}</div>
         ${r.easierNext ? `<div class="cl-sub cl-mercy">${icon("laurel")}<span>${esc(r.easierNext)}</span></div>` : ""}
+        ${r.crowdGift > 0 ? `<div class="cl-sub cl-mercy">${icon("coin")}<span>${esc(crowdGiftLine(r.crowdGift, r.crowdMood))}</span></div>` : ""}
       </div>
       <div class="cl-stats">
         <div class="cl-tile cl-tile--purse">${icon("coin")}<div><div class="k">Purse</div><div class="v" id="cl-purse">0</div></div></div>
@@ -722,6 +738,19 @@ export class Menu {
   }
 
   dispose() { this.el.remove(); }
+}
+
+/**
+ * (v72 fixer) The result card's line for the crowd's gift (crowd_mood.js gift()), worded by how much the stands
+ * enjoyed the bout (its average mood) - "loved it" only for a fight they really loved - and one aureus is an
+ * aureus (critic: "+1 aurei" and "loved it" for a 1-coin gift).
+ */
+function crowdGiftLine(n, mood) {
+  const coins = `+${n} ${n === 1 ? "aureus" : "aurei"}`;
+  const m = typeof mood === "number" ? mood : 0.6;
+  if (m >= 0.75) return `The crowd loved it: ${coins} in the purse`;
+  if (m >= 0.62) return `The crowd enjoyed it: ${coins} in the purse`;
+  return `${n === 1 ? "A coin" : "A few coins"} from the stands: ${coins}`;
 }
 
 function fmtTime(s) {

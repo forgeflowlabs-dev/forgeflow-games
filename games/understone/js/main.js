@@ -147,18 +147,18 @@ function frame(now) {
   requestAnimationFrame(frame);
   fpsFrames++;
   if (now - fpsLast >= 500) { game.fps = Math.round((fpsFrames * 1000) / (now - fpsLast)); fpsFrames = 0; fpsLast = now; }
-  acc += now - last;
+  const dt = Math.min(now - last, 250);   // a backgrounded tab must not bank seconds of hit-stop/slow-mo bookkeeping
   last = now;
+  // v4.3 hit-stop / slow-mo: the FX engine converts real elapsed time into SIM time (0 while frozen, <1 in slow-mo). The sim
+  // below is still the same fixed 60 Hz stepper, so it stays deterministic; the render (and WebAudio) keep running at full rate
+  // and the interpolation alpha simply holds while frozen (no shimmer).
+  acc += game.paused || !game.fx ? dt : game.fx.timeStep(dt);
   let ticks = 0;
   while (acc >= TICK_MS && ticks < MAX_CATCHUP_TICKS) {
     if (!game.paused) {
-      if (game.fx && game.fx.freezeTimer > 0) {
-        game.fx.freezeTimer--;            // hit-stop: sim frozen, render continues
-      } else {
-        const U = game.updaters;
-        for (let i = 0; i < U.length; i++) guarded(U[i], 'updater#' + i, game);
-        game.tick++;
-      }
+      const U = game.updaters;
+      for (let i = 0; i < U.length; i++) guarded(U[i], 'updater#' + i, game);
+      game.tick++;
     }
     acc -= TICK_MS;
     ticks++;
@@ -207,7 +207,7 @@ async function boot() {
     import('./core/save.js'),
   ]);
   game.save = saveMod;
-  const { loadSettings, saveSettings, loadBinds, buildSettings } = await import('./ui/settings.js');
+  const { loadSettings, saveSettings, loadBinds, buildSettings, prefersReducedMotion } = await import('./ui/settings.js');
   loadBinds(inputMod.binds);          // player's remapped keys (persisted separately from settings)
   const SETTINGS = loadSettings();
   game.settings = game.settings || {};
@@ -427,7 +427,8 @@ async function boot() {
     }
   });
   game.renderers.push((g, alpha) => {
-    const [sx, sy] = game.settings?.screenShake === false ? [0, 0] : fx.shakeOffset();
+    let [sx, sy] = game.settings?.screenShake === false ? [0, 0] : fx.shakeOffset();
+    if (fx.freezeMs > 0 && game.settings?.screenShake !== false) { sx += (Math.random() < 0.5 ? -2 : 2); sy += (Math.random() < 0.5 ? -1 : 0); }   // v4.3: the frozen frame trembles (impact vibration)
     camera.shakeX = sx; camera.shakeY = sy;
   });
 
@@ -437,7 +438,20 @@ async function boot() {
     else audio.play(`dig${(Math.random() * 3) | 0}`, { volume: 0.8 });
     fx.digDust(tx * 16 + 8, ty * 16 + 8, info.color && info.color !== 'transparent' ? info.color : '#9a7a5a');
   });
-  player.onHurt.push(() => fx.addTrauma(0.4));
+  player.onHurt.push((dmg) => {          // v4.3: being hit scales with how hard (fraction of max HP); only BIG hits freeze, and only briefly
+    const frac = dmg / Math.max(1, player.hpMax);
+    fx.addTrauma(Math.min(0.8, 0.25 + frac * 1.8));
+    if (frac >= 0.2 || dmg >= 40) fx.hitStopMs(frac >= 0.35 ? 75 : 45, { force: true });
+    game.hurtFlashUntil = performance.now() + 220;
+  });
+  game.renderers.push((g) => {         // brief red edge flash when hurt
+    const left = (g.hurtFlashUntil ?? 0) - performance.now();
+    if (left <= 0 || g.settings?.hitStop === false) return;
+    const c = g.ctx, W = g.canvas.width, H = g.canvas.height;
+    const gr = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.7);
+    gr.addColorStop(0, 'rgba(200,0,0,0)'); gr.addColorStop(1, `rgba(200,20,20,${(0.45 * left / 220).toFixed(3)})`);
+    c.fillStyle = gr; c.fillRect(0, 0, W, H);
+  });
   player.onHurt.push(() => audio.play('hurt'));
   drops.onPickup.push((itemId, count) => {
     audio.play('pickup', { volume: 0.55, throttleMs: 90 });
@@ -498,6 +512,7 @@ async function boot() {
   game.updaters.push(() => drops.tick(player, inventory));
   game.updaters.push(() => liquids.tick());
   { const { HerbNature } = await import('./world/herbnature.js'); const herbNature = new HerbNature(world); game.herbNature = herbNature; game.updaters.push(() => herbNature.tick(game)); }   // v4.2 World: wild herbs regrow
+  { const { DungeonSystem } = await import('./world/traps.js'); const ds = new DungeonSystem(game); game.updaters.push(() => ds.tick()); }   // v4.3 Dungeons: traps, rosters, hints, QA helper
   game.updaters.push(() => falling.tick());
   game.updaters.push(() => camera.tick());
   // Each chunk is a 512x512 canvas (~1 MB). Without eviction, exploring a whole 3400x600 world kept ~2000 of them (~2 GB) alive —
@@ -592,12 +607,15 @@ async function boot() {
   document.body.appendChild(fpsEl);
   game.renderers.push((g) => { if (fpsEl.style.display !== 'none') fpsEl.textContent = 'FPS ' + g.fps; });
   const applyVideo = () => {
-    game.settings.screenShake = SETTINGS.screenShake !== false;
+    game.settings.screenShake = SETTINGS.screenShake ?? !prefersReducedMotion();
+    game.settings.hitStop = SETTINGS.hitStop ?? !prefersReducedMotion();
+    fx.hitStopOn = game.settings.hitStop;
     game.settings.smoothLighting = SETTINGS.smoothLighting !== false;
     if (game.lighting) game.lighting.smooth = game.settings.smoothLighting;
     fpsEl.style.display = SETTINGS.showFps ? 'block' : 'none';
     fx.quality = SETTINGS.particles ?? 'full';
     worldMap.setMiniVisible(SETTINGS.minimap !== false);
+    game.settings.dungeonMarkers = SETTINGS.dungeonMarkers !== false;
     hud.setUiScale(SETTINGS.uiScale ?? 1);
     touch.setPref(SETTINGS.touch ?? 'auto');
   };
@@ -841,14 +859,26 @@ async function boot() {
         // mirror FIRST so "forward" == facing, then rotate. Rest angle 1.2 rad = up-forward "ready"
         // hold: the head/blade reaches up and forward out of the hand. Swing sweeps windup→forward chop.
         // Bows aim forward (roughly horizontal), not swung overhead like melee/tools.
-        const angle = (heldDef.weapon === 'bow' || heldDef.weapon === 'gun') ? -0.15 : swinging ? (-2.2 + prog * 3.0) : 1.2;
+        // v4.3 feel: bows and guns follow the AIM (they used to sit at a fixed -0.15 rad whatever you pointed at), the bow is centred on the hand
+        // (grip in the fist, limbs above/below), the musket is drawn bigger than the pistol, and a gun kicks back for a few ticks after each shot.
+        const isBow = heldDef.weapon === 'bow', isGun = heldDef.weapon === 'gun', aimed = isBow || isGun;
+        let angle = aimed ? -0.15 : swinging ? (-2.2 + prog * 3.0) : 1.2;
+        if (aimed && game.canvas && game.camera) {
+          const m = inputMod.mouse, [awx, awy] = camera.screenToWorld(m.x * (game.canvas.width / game.canvas.clientWidth), m.y * (game.canvas.height / game.canvas.clientHeight));
+          const handWX = player.x + player.facing * 1, handWY = player.py + player.h * 0.565;
+          angle = Math.max(-1.0, Math.min(1.0, Math.atan2(awy - handWY, Math.max(8, Math.abs(awx - handWX)))));
+        }
+        const gunKick = isGun && swinging ? Math.max(0, 1 - prog * 3) * 3 * z : 0;     // px of recoil in the first third of the use time
+        const sizeMul = heldDef.id === 'musket' ? 1.45 : isGun ? 1.15 : isBow ? 1.25 : 1;
+        const dsz = isz * sizeMul;
         c.save();
         c.translate(handX, handY);
         c.scale(player.facing > 0 ? 1 : -1, 1);
         c.rotate(angle);
         c.imageSmoothingEnabled = false;
-        // grip the icon at its handle end (bottom-centre) so it sits IN the fist, head reaching out
-        c.drawImage(sprIt, -isz * 0.5, -isz * 0.86, isz, isz);
+        if (isBow) c.drawImage(sprIt, -dsz * 0.62, -dsz * 0.5, dsz, dsz);                 // ")" icon: belly toward the target, grip at the hand
+        else if (isGun) c.drawImage(sprIt, -dsz * 0.34 - gunKick, -dsz * 0.5, dsz, dsz);  // grip/stock at the hand, muzzle forward
+        else c.drawImage(sprIt, -isz * 0.5, -isz * 0.86, isz, isz);                       // grip the icon at its handle end (bottom-centre) so it sits IN the fist, head reaching out
         c.restore();
         // white/element arc flash, alpha peaks mid-swing (research 10 §5a)
         if (held.weapon === 'sword') {
@@ -880,8 +910,18 @@ async function boot() {
 
   // NPCs + enemies + projectiles + falling tiles + world item drops
   game.renderers.push((g, alpha) => npcs.draw(g.ctx, camera, alpha, g.assets));
-  game.renderers.push((g, alpha) => { for (const e of g.enemies) e.draw(g.ctx, camera, alpha, g.assets); });
+  game.renderers.push((g, alpha) => {
+    const c = g.ctx, soft = g.settings?.hitStop === false;
+    for (const e of g.enemies) {
+      const flash = e.flashUntil > (e._tick ?? 0);       // v4.3 hit flash (a brightened sprite, not a coloured box)
+      if (flash) c.filter = soft ? 'brightness(1.4)' : 'brightness(2.6) saturate(0.5)';
+      e.draw(c, camera, alpha, g.assets);
+      if (flash) c.filter = 'none';
+      e.drawTell?.(c, camera, alpha);
+    }
+  });
   game.renderers.push((g, alpha) => projectiles.draw(g.ctx, camera, alpha));
+  game.renderers.push((g, alpha) => g.dungeons?.draw(g.ctx, camera, alpha));   // v4.3 trap darts / lava drops / falling boulders
   game.renderers.push((g, alpha) => falling.draw(g.ctx, camera, alpha, g.assets));
   game.renderers.push((g, alpha) => drops.draw(g.ctx, camera, alpha));
 

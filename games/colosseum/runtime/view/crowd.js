@@ -194,24 +194,28 @@ const CROWD_PARS = /* glsl */ `
   uniform float uWaveWidth;
   uniform float uWaveStrength;
   uniform vec3  uFocus;
+  uniform float uJeer;        // (v72) 0..1 the stands boo: sit down, stop bouncing, rock side to side
+  uniform float uChant;       // (v72) 0..1 the stands chant: everyone stamps on one beat
   varying float vStand;
 `;
 
 const CROWD_VERT = /* glsl */ `
   float idle = sin(uTime * 1.7 + aPhase) * 0.018 + sin(uTime * 0.9 + aPhase * 1.7) * 0.012;
   float ex = uExcitement * clamp(aEager, 0.0, 1.0);
-  float bounce = abs(sin(uTime * (3.2 + aEager * 2.4) + aPhase)) * 0.085 * ex;
+  float bounce = abs(sin(uTime * (3.2 + aEager * 2.4) + aPhase)) * 0.085 * ex * (1.0 - uJeer);
+  bounce += abs(sin(uTime * 6.2832)) * 0.07 * uChant * clamp(aEager + 0.3, 0.0, 1.0);
   float stand = 0.0;
   if (uWavePos >= 0.0) {
     float d = aTheta - uWavePos;
     d = atan(sin(d), cos(d));
     stand = exp(-(d * d) / (uWaveWidth * uWaveWidth)) * uWaveStrength;
   }
-  stand = max(stand, smoothstep(0.55, 1.0, ex) * step(0.45, aEager));
+  stand = max(stand, smoothstep(0.55, 1.0, ex) * step(0.45, aEager)) * (1.0 - uJeer);
   vStand = stand;
   transformed.y *= abs(aScale) * (1.0 + stand * 0.55);
   transformed.xz *= abs(aScale);
   transformed.y += idle + bounce + stand * 0.42;
+  transformed.x += sin(uTime * 2.4 + aPhase * 3.1) * 0.06 * uJeer * transformed.y;
 `;
 
 function makeCrowdMaterial() {
@@ -221,6 +225,7 @@ function makeCrowdMaterial() {
     uTime: { value: 0 }, uExcitement: { value: 0.25 },
     uWavePos: { value: -1 }, uWaveWidth: { value: 0.5 }, uWaveStrength: { value: 0 },
     uFocus: { value: new THREE.Vector3() },
+    uJeer: { value: 0 }, uChant: { value: 0 },
   };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, mat.userData.uniforms);
@@ -230,7 +235,7 @@ function makeCrowdMaterial() {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nvarying float vStand;");
   };
-  mat.customProgramCacheKey = () => "colosseum_crowd_v2";
+  mat.customProgramCacheKey = () => "colosseum_crowd_v3";
   return mat;
 }
 
@@ -257,6 +262,7 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
     uWaveStrength: { value: 0 },
     uFocus: { value: new THREE.Vector3() },
     uPulse: { value: new THREE.Vector3(0, -100, 0) },
+    uJeer: { value: 0 }, uChant: { value: 0 },
     uCells: { value: new THREE.Vector4(layout.seatV, layout.standV, layout.S, layout.T) },
     uAtlasPx: { value: new THREE.Vector2(layout.W, layout.H) },
     uNormalAtlas: { value: normalRT.texture },
@@ -281,6 +287,7 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   uniform float uTime, uExcitement, uWavePos, uWaveWidth, uWaveStrength;
   uniform vec3  uFocus;
   uniform vec3  uPulse;       // theta, start time, strength
+  uniform float uJeer, uChant; // (v72) booing / chanting stands
   uniform vec4  uCells;       // seated cell v-height, standing v-height, S, T
   ${SEC_GLSL}
   varying vec2  vAtlasUv;
@@ -304,13 +311,18 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
   float pAge = uTime - uPulse.y;
   float pe = uPulse.z * exp(-(pd * pd) / 0.55) * exp(-max(pAge, 0.0) * 2.0) * step(0.0, pAge);
   stand = max(stand, step(0.6, pe * eager * 1.5));
+  // (v72) BOOING STANDS SIT: nobody is on his feet for this fight (the wave and the always-standing excepted)
+  stand *= 1.0 - step(0.5, uJeer) * step(aEager, 1.5);
   if (aEager > 1.5) stand = 1.0;
   float up = step(0.5, stand);
   float s = abs(aScale);
   // --- life: settle, shuffle, bounce ----------------------------------------
   float idle = sin(uTime * 1.7 + aPhase) * 0.010 + sin(uTime * 0.9 + aPhase * 1.7) * 0.007;
-  float bounce = abs(sin(uTime * (3.4 + eager * 2.6) + aPhase)) * (0.025 + 0.07 * up) * min(1.0, ex + pe);
-  float sway = sin(uTime * 0.55 + aPhase * 2.3) * 0.03;
+  float bounce = abs(sin(uTime * (3.4 + eager * 2.6) + aPhase)) * (0.025 + 0.07 * up) * min(1.0, ex + pe) * (1.0 - uJeer);
+  // (v72) THE CHANT: the whole bowl stamps on one beat (2 a second), the eager ones on their feet
+  bounce += pow(abs(sin(uTime * 6.2832)), 4.0) * 0.06 * uChant * (0.4 + eager);
+  // (v72) THE JEER: a sullen rock side to side, each man in his own time (heads shaking, arms waved off)
+  float sway = sin(uTime * 0.55 + aPhase * 2.3) * 0.03 + sin(uTime * 2.6 + aPhase * 4.1) * 0.075 * uJeer;
   // --- what they look at: half the arena centre, half the fight -------------
   vec2 toC = -seatW.xz / max(length(seatW.xz), 1e-3);
   vec2 toF = uFocus.xz - seatW.xz;
@@ -390,7 +402,7 @@ function makeImpostorMaterial(colorRT, normalRT, layout) {
 `);
     mat.userData.shader = shader;
   };
-  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v3";
+  mat.customProgramCacheKey = () => "colosseum_crowd_impostor_v4";
   return mat;
 }
 
@@ -634,11 +646,20 @@ export class Crowd {
     this.focus.copy(v3);
   }
 
+  /**
+   * (v72) THE STANDS AS A JUDGE: `jeer` 0..1 (booing: they sit, stop bouncing and rock in disgust) and
+   * `chant` 0..1 (a great stretch: the bowl stamps on one beat). Eased toward the target in update().
+   */
+  setMood({ jeer = 0, chant = 0 } = {}) { this._jeerTo = Math.max(0, Math.min(1, jeer)); this._chantTo = Math.max(0, Math.min(1, chant)); }
+
   update(dt) {
     this._t += dt;
+    this.jeer = (this.jeer || 0) + ((this._jeerTo || 0) - (this.jeer || 0)) * Math.min(1, 3.0 * dt);
+    this.chant = (this.chant || 0) + ((this._chantTo || 0) - (this.chant || 0)) * Math.min(1, 4.0 * dt);
     const rate = this.targetExcitement > this.excitement ? 4.5 : 1.1;
     this.excitement += (this.targetExcitement - this.excitement) * Math.min(1, rate * dt);
-    this.targetExcitement += (0.22 - this.targetExcitement) * Math.min(1, 0.35 * dt);
+    // (v72) the resting arousal follows the crowd's mood when a bout sets it (view/drama.js tickMood)
+    this.targetExcitement += ((this.rest ?? 0.22) - this.targetExcitement) * Math.min(1, 0.35 * dt);
 
     if (this.wave.active) {
       this.wave.pos += this.wave.speed * dt;
@@ -659,6 +680,7 @@ export class Crowd {
       u.uWaveStrength.value = this.wave.active ? this.wave.strength : 0;
       u.uFocus.value.copy(this.focus);
       if (u.uPulse) u.uPulse.value.copy(this.pulse);
+      if (u.uJeer) { u.uJeer.value = this.jeer; u.uChant.value = this.chant; }
     }
     if (this._impostorMat) this._syncLight();
   }

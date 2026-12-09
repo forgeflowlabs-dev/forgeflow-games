@@ -179,6 +179,13 @@ export class WorldMap {
     const seen = (wx, wy) => this.explored[(((wy / 16) | 0) * this.w) + ((wx / 16) | 0)] === 1;   // fog of war: never reveal unexplored residents/enemies
     for (const n of g.npcs?.npcs ?? []) if (seen(n.x, n.y)) put(n.x, n.y, '#7be08a', r1);
     for (const e of g.enemies ?? []) { if (this.explored[(((e.cy ?? e.y) / 16) | 0) * this.w + (((e.cx ?? e.x) / 16) | 0)]) put(e.cx ?? e.x, e.cy ?? e.y, e.boss ? '#ff3030' : '#e06060', e.boss ? r1 * 2 : r1 * 0.8); }
+    // v4.3: permanent markers for DISCOVERED underground structures (additive: reads world.structures.dungeons[].found, saved with the world)
+    if (g.settings?.dungeonMarkers !== false) for (const d of g.world.structures?.dungeons ?? []) {
+      if (!d.found) continue;
+      const cx = (d.cx ?? d.x + (d.w >> 1)) * 16 + 8, cy = (d.cy ?? d.y + (d.h >> 1)) * 16 + 8, col = d.hint?.color || '#ffd24a', rr = Math.max(2.5, r1 * 1.5);
+      const sx = (cx / 16 - x0) * scale * tileScale, sy = (cy / 16 - y0) * scale * tileScale;
+      c.save(); c.translate(sx, sy); c.rotate(Math.PI / 4); c.fillStyle = '#05060a'; c.fillRect(-rr - 1, -rr - 1, rr * 2 + 2, rr * 2 + 2); c.fillStyle = col; c.fillRect(-rr, -rr, rr * 2, rr * 2); c.restore();
+    }
     const p = g.player;
     put(p.x, p.y, (g.tick >> 4) & 1 ? '#ffffff' : '#ffe58a', r1 * 1.3);
     const sp = g.world;

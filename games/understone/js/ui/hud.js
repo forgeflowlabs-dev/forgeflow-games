@@ -730,7 +730,9 @@ export class HUD {
     // recipe book shows ALL recipes; craftable-and-in-reach are bright, others dimmed
     let list = RECIPES.filter(r => {
       const def = ITEMS[r.out];
-      if (this.search && !def.name.toLowerCase().includes(this.search)) return false;
+      // v4.3: search matches the product OR any ingredient ("iron bar" lists everything you can make from iron bars)
+      if (this.search && !def.name.toLowerCase().includes(this.search)
+        && !Object.keys(r.ing).some((id) => ITEMS[id]?.name.toLowerCase().includes(this.search))) return false;
       if (this.category !== 'all') {
         if (this.category === 'station') return !!TILES[T[def.placeTile]]?.station;
         if (this.category === 'weapon') return def.type === 'weapon';
@@ -748,7 +750,7 @@ export class HUD {
     if (key === this.lastCraftKey) return;
     this.lastCraftKey = key;
     this.els.craft.innerHTML = list.length ? '' : `<div class="rc-ing" style="padding:8px">No recipes match.</div>`;
-    for (const { r, canCraft, stationOk } of list.slice(0, 120)) {
+    for (const { r, canCraft, stationOk } of list) {      // v4.3: no 120 cap (it hid ~70 recipes behind the search box)
       const el = document.createElement('div');
       el.className = `us-recipe ${canCraft ? '' : 'no'}`;
       const ing = Object.entries(r.ing).map(([id, n]) => {
@@ -757,14 +759,44 @@ export class HUD {
       }).join(', ');
       const stationTag = r.station && !stationOk ? ` <span class="miss">(needs ${r.station})</span>` : '';
       el.innerHTML = `<div class="rc-icon">${iconFor(r.out)}</div><div><div class="rc-name">${ITEMS[r.out].name}${r.n > 1 ? ` ×${r.n}` : ''}</div><div class="rc-ing">${ing}${stationTag}</div></div>`;
-      if (canCraft) el.addEventListener('click', () => {
-        const res = craft(this.inv, r);
-        if (res && res.leftover) this.game.drops.spawn(r.out, res.leftover, this.player.x, this.player.y);
-        this.game.audio?.play('craft', { volume: 0.6 });
-        this.lastCraftKey = ''; this.refreshCrafting();
-      });
+      el.addEventListener('pointerenter', () => this.showTip('recipe', { id: r.out, count: r.n }));
+      el.addEventListener('pointerleave', () => this.hideTip());
+      if (canCraft) {
+        // click = craft once; Shift+click = craft as many as the ingredients allow (max 99 items); hold = repeat (Terraria)
+        let holdT = null, holdI = null;
+        const stop = () => { clearTimeout(holdT); clearInterval(holdI); holdT = holdI = null; };
+        el.addEventListener('pointerdown', (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          if (e.shiftKey) { this.craftMany(r); return; }
+          window.addEventListener('pointerup', stop, { once: true });      // the row is rebuilt after every craft, so release is caught on window
+          window.addEventListener('pointercancel', stop, { once: true });
+          this.craftOnce(r);
+          holdT = setTimeout(() => { holdI = setInterval(() => { if (!this.craftOnce(r)) stop(); }, 90); }, 450);
+        });
+      }
       this.els.craft.appendChild(el);
     }
+  }
+
+  // one craft; false when impossible (missing ingredients / station moved away). The DOM row may be stale, so re-check live.
+  craftOnce(r) {
+    const stations = nearbyStations(this.game.world, this.player);
+    if (r.station && !stations.has(r.station)) { this.refreshCrafting(); return false; }
+    const res = craft(this.inv, r);
+    if (!res) { this.lastCraftKey = ''; this.refreshCrafting(); return false; }
+    if (res.leftover) {            // pack full: the rest spills at your feet (never lost)
+      this.game.drops.spawn(r.out, res.leftover, this.player.x, this.player.y);
+      this.game.floatText?.(this.player.x, this.player.py - 20, 'Pack full - item dropped', '#e8a86d');
+    }
+    this.game.audio?.play('craft', { volume: 0.6, throttleMs: 40 });
+    this.lastCraftKey = ''; this.refreshCrafting();
+    return true;
+  }
+  craftMany(r, cap = 99) {
+    let made = 0, n = 0;
+    while (made < cap && n++ < 99 && this.craftOnce(r)) { made += r.n; if (!this.inv.canFit(r.out, r.n)) break; }   // stop when the pack is full instead of dropping a pile
+    return made;
   }
 
   // ---- tooltip -----------------------------------------------------------------

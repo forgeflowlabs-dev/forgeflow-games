@@ -264,6 +264,22 @@ const WEAPON_MESH = {
   rudis: makeGladius,
 };
 
+/**
+ * (v72) THE HIT-STOP LETS GO OVER 70 ms, not in one frame. A man in hit-stop plays his clip at 0.04x; the
+ * frame it ended jumped straight back to 1x, and the blade (or the flinch) covered up to ~1.5-2.4x the
+ * distance it moved in the frames either side - a visible pop at the player's camera (tools/rig/v72_pop.mjs,
+ * shots/v72cc/pop_*.json). Now the clip's rate eases 0.04 -> 1 (smoothstep) over HIT_STOP_EASE s after
+ * the sim's hit-stop ends. View only: the sim's hit-stop and every timing are unchanged.
+ */
+const HIT_STOP_EASE = 0.07;
+function hitStopScale(rec, f, dt) {
+  if (f.hitStop > 0) { rec._hsK = 0; return 0.04; }
+  if (rec._hsK === undefined || rec._hsK >= 1) { rec._hsK = 1; return 1; }
+  rec._hsK = Math.min(1, rec._hsK + dt / HIT_STOP_EASE);
+  const k = rec._hsK;
+  return 0.04 + 0.96 * k * k * (3 - 2 * k);
+}
+
 export class BoutView {
   /**
    * @param {THREE.Scene} scene
@@ -532,7 +548,7 @@ export class BoutView {
       // kill's slow-motion holds everyone else at 0.35x — it is the one thing
       // the slowed camera is there to watch, and a 3 s clip at 0.35x would
       // leave the man upright through most of the verdict.
-      const ts = !f.alive ? 1 : (f.hitStop > 0 ? 0.04 : 1) * timeScale;
+      const ts = !f.alive ? 1 : hitStopScale(rec, f, dt) * timeScale;
       a.update(dt * ts, f.speed);
 
       // Wounds accumulate on the body; exhaustion bends it. Both run AFTER

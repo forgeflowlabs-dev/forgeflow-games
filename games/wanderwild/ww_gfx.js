@@ -13,7 +13,7 @@ export function initGfx(C){
   // A/B + emergency switch: add ?gfx=0 to the URL to run with the ORIGINAL sky/grade/weather/hit effects (module inert).
   // synchronous render timing (bypasses the hidden-tab rAF throttle; absolute ms are software-GL inflated, RELATIVE A/B is valid)
   const timeRender=(n)=>{ n=n||8; const gl=renderer.getContext(); renderer.shadowMap.needsUpdate=true; composer.render(0.016); gl.finish(); const t0=performance.now(); for(let i=0;i<n;i++){ renderer.shadowMap.needsUpdate=true; composer.render(0.016); } gl.finish(); const ms=(performance.now()-t0)/n; const inf=renderer.info; return { ms:+ms.toFixed(1), calls:inf.render.calls, tris:inf.render.triangles, points:inf.render.points, lines:inf.render.lines }; };
-  try{ if(/[?&]gfx=0\b/.test(location.search)) return new Proxy({owns:false,on:false,fields:[],cfg:null,timeRender},{ get:(t,k)=>(k in t)?t[k]:((k==='patchFoliage'||k==='swayBlob')?((m)=>m):(()=>false)) }); }catch(e){}
+  try{ if(/[?&]gfx=0\b/.test(location.search)) return new Proxy({owns:false,on:false,fields:[],cfg:null,timeRender,stride:{walk:5.0,sprint:10.5}},{ get:(t,k)=>(k in t)?t[k]:((k==='patchFoliage'||k==='swayBlob')?((m)=>m):(()=>false)) }); }catch(e){}
   const masks = C.masks || {};
   const anyUG = C.anyUG || (()=>false);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, TAU=Math.PI*2;
@@ -257,7 +257,8 @@ export function initGfx(C){
 
   /* ------------------------------------------------------------------ fire: torch flicker + embers; wind sway for individual trees */
   const _torchRng=()=>rnd();
-  GFX.torch=function(light,wp,dt,col){ if(!light) return; const T=GFX.time; const f=0.86+0.10*Math.sin(T*17.0)+0.07*Math.sin(T*31.0+1.3)+0.05*(rnd()-0.5); light.intensity*=f; light.userData._gfxSkip=true;
+  GFX.torch=function(light,wp,dt,col){ if(!light) return; const T=GFX.time; const f=0.86+0.10*Math.sin(T*17.0)+0.07*Math.sin(T*31.0+1.3)+0.05*(rnd()-0.5); light.decay=1; light.position.y+=0.45; light.intensity*=f*1.15; light.userData._gfxSkip=true;   // decay 2 at ~1.5 cd was invisible on the ground at night (seen); x6 with decay 2 blew the player out white at point-blank (seen). decay 1 + lifted 0.45 m: reads on the ground, body stays lit normally
+    spawn(bAdd,wp.x,wp.y-0.2,wp.z,0,0.35,0,0.13,0.75,0.25,col||'#ffb35c',0.8,0,0); spawn(bAdd,wp.x,wp.y-0.19,wp.z,0,0.3,0,0.11,0.34,0.1,'#fff0b8',0.9,0,0);   // always-visible flame billboard
     if(rnd()<dt*14) spawn(bAdd,wp.x+rr(-.04,.04),wp.y-0.2,wp.z+rr(-.04,.04),rr(-.25,.25),rr(0.9,1.8),rr(-.25,.25),rr(0.45,0.8),0.07,0.0,col||'#ffb35c',0.9,-0.5,1.2);
     if(rnd()<dt*3.2) spawn(bNorm,wp.x,wp.y-0.05,wp.z,rr(-.1,.1),rr(0.5,0.9),rr(-.1,.1),1.1,0.12,0.5,'#8a8580',0.16,-0.2,0.8); };
   GFX.swayBlob=function(mat,frac){ mat.onBeforeCompile=(sh)=>{ sh.uniforms.uWindT=C.windT||{value:0}; sh.uniforms.uSwF={value:frac};
@@ -270,16 +271,16 @@ export function initGfx(C){
     for(let i=0;i<TR_SEG;i++){ const a=i*2; idx.push(a,a+1,a+2,a+1,a+3,a+2); }
     const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); g.setIndex(idx); g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e9); return g; })();
   const trails=[];
-  function trailMesh(){ const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.AdditiveBlending, fog:false,
+  function trailMesh(){ const m=new THREE.ShaderMaterial({ transparent:true, depthWrite:false, side:THREE.DoubleSide, blending:THREE.NormalBlending, fog:false,
       uniforms:{ uT:{value:0}, uColor:{value:new THREE.Color('#ffffff')} },
       vertexShader:`varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
       fragmentShader:`uniform float uT; uniform vec3 uColor; varying vec2 vUv; void main(){ float head=uT*1.15; float d=head-vUv.x; float tr=(d>=0.0)?exp(-d*3.4):0.0; tr*=smoothstep(0.0,0.04,d+0.02);
         float edge=smoothstep(0.0,0.35,vUv.y)*smoothstep(1.0,0.55,vUv.y); float fade=1.0-uT*uT; float core=smoothstep(0.55,1.0,vUv.y)*0.8;
-        gl_FragColor=vec4(uColor*(1.1+core*2.6),clamp(tr*(edge*1.15+core*0.9)*fade,0.0,1.0)); if(gl_FragColor.a<0.01) discard; }` });
+        gl_FragColor=vec4(min(uColor*(1.0+core*0.6),vec3(1.0)),clamp(tr*(edge*1.25+core*1.0)*fade,0.0,0.92)); if(gl_FragColor.a<0.01) discard; }` });   // NORMAL blending: additive white vanished on bright grass (seen); ribbon now reads on every ground
     const me=new THREE.Mesh(trGeo.clone(),m); me.frustumCulled=false; me.visible=false; me.renderOrder=6; scene.add(me); return { me, m, t:1, dur:0.26 }; }
   for(let i=0;i<3;i++) trails.push(trailMesh());
   GFX.swing=function(color,opts){ opts=opts||{}; if(anyUG()&&false) return false; const tr=trails.find(t=>t.t>=1)||trails[0];
-    const r0=opts.r0||0.6, r1=opts.r1||2.0, sweep=opts.sweep||2.5, tilt=opts.tilt!=null?opts.tilt:0.5, flip=opts.flip?-1:1;
+    const r0=opts.r0||0.6, r1=opts.r1||2.0, sweep=opts.sweep||2.5, tilt=opts.tilt!=null?opts.tilt:1.15, flip=opts.flip?-1:1;
     const ry=player.rotation.y, px=player.position.x, py=(player.position.y||0)+(opts.h||1.05), pz=player.position.z;
     const attr=tr.me.geometry.attributes.position; const fx=Math.sin(ry), fz=Math.cos(ry), rx=Math.cos(ry), rz=-Math.sin(ry);
     for(let i=0;i<=TR_SEG;i++){ const u=i/TR_SEG, a=(u-0.5)*sweep*flip; const sa=Math.sin(a), ca=Math.cos(a);
@@ -410,6 +411,7 @@ export function initGfx(C){
     _w('step',(sprint)=>GFX.audio.step(sprint));
     const _t=GFX.tick; GFX.tick=function(dt){ try{ GFX.audio.tick(dt); }catch(e){ if(!GFX._aerr){ GFX._aerr=1; console.warn('[gfx-audio]',e); } } return _t.call(this,dt); }; }
 
+  GFX.stride={walk:5.0,sprint:10.5};   // ground speed (m/s) at which the clip plants its feet; calibrated by probe: planted-foot world speed -0.1 (walk) / +0.3 (sprint) m/s
   // first tier
   GFX.setQuality(state.quality);
   GFX.applyTier=applyTier;

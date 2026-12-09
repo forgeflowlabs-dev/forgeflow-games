@@ -37,6 +37,7 @@ const DUEL = WEAPONS.DUEL || null;
 import { BoutView, CombatCamera, BEAST_FILES, MOUNT_FILES, isUnparryable, CAM } from "./view/bout.js";
 import { Post } from "./view/post.js";
 import { VFX } from "./view/vfx.js";
+import { Drama } from "./view/drama.js";
 import { HUD } from "./ui/hud.js";
 import { Input } from "./core/input.js";
 import { LADDER, CHAMPIONS } from "./data/roster.js";
@@ -530,6 +531,9 @@ try {
   if (window.FFG_TOUCH) { window.FFG_TOUCH.config.enabled = false; window.FFG_TOUCH.hide(); }
 } catch (e) { console.warn("[boot] shell touch overlay could not be turned off:", e && e.message); }
 const combatCam = new CombatCamera(camera);
+// (v72) THE MOMENTS and the crowd as a judge (view/drama.js): CLOSE CALL, PERFECT PARRY, RIPOSTE, the
+// stands' boos and chants. Its slow-down scales the real time fed to the fixed-step accumulator (frame()).
+const drama = new Drama({ hud, audio, crowd, cam: combatCam });
 // The rig stays inside the podium wall (it used to be able to sit in the seats).
 combatCam.bounds = { a: ARENA.floor.a, b: ARENA.floor.b };
 
@@ -600,6 +604,7 @@ async function startMatch(matchId) {
       onEvent: (e) => {
         bout.onEvent(e);
         onCombatSound(e);
+        drama.onEvent(e, match);
         // Two layers per impact: the lens moves (CombatCamera) and the image
         // bites (Post). Neither one alone reads as weight.
         if (e.type === "ridden") _ridden.set(e.target, e);
@@ -625,7 +630,8 @@ async function startMatch(matchId) {
           // (his parry of YOUR blow is "PARRIED", over you, in the colour of a blow taken)
           const theirs = e.type === "parry" && e.attacker === "player";
           const at = theirs ? match.combat.get("player") : t;
-          if (at) hud.damage(new THREE.Vector3(at.x, 1.75, at.z), 0, { kind: theirs ? "parried" : e.type });
+          // (v72: a PERFECT parry has its own tag - drama.js - instead of the plain one)
+          if (at && !(e.type === "parry" && e.target === "player" && drama.perfectParry(e))) hud.damage(new THREE.Vector3(at.x, 1.75, at.z), 0, { kind: theirs ? "parried" : e.type });
           if (e.type === "parry") {
             combatCam.pushIn(0.04, 0.25);
             // the riposte prompt: the first three parries the player ever lands
@@ -681,6 +687,7 @@ async function startMatch(matchId) {
         }
         else if (s === STATE.FIGHT) hud.banner("BEGIN", "", 1.1);
         else if (s === STATE.VERDICT) {
+          drama.endBout();
           const v = m.verdict || {};
           hud.banner(v.playerWon ? "VICTORIA" : (v.spared ? "MISSIO" : "DEFEAT"),
             v.playerWon ? "" : (v.spared ? "The mob grants you your life" : ""), 3.0);
@@ -794,6 +801,10 @@ async function startMatch(matchId) {
   bout.blunted = def.type === "paegniarius";     // wooden swords: no blood
   // Settings "Blow markers" (new fight; save settings.markers, absent = on): the ground fans
   bout.markers = inventory.blowMarkers ? inventory.blowMarkers() : true;
+  // Settings "Dramatic moments" (v72; save settings.drama, absent = on); the OS's reduced-motion wish drops
+  // the lens push (the slow-down and the tags stay: they move no camera)
+  drama.reset({ enabled: inventory.dramaticMoments ? inventory.dramaticMoments() : true,
+    reducedMotion: !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) });
   // Everyone else gets one controls line during the entry ceremony dead time.
   // (new fight: not in the joust — the lance has its own controls, and the sword's line
   // "CLICK cuts · E kick · SPACE roll" sat over the tilt)
@@ -828,10 +839,11 @@ async function startMatch(matchId) {
 }
 
 function endMatch() {
+  drama.endBout();
   if (bout) { bout.clear(); bout = null; }
   match = null;
   paused = false;          // a dead match must never leave the sim frozen
-  _buf.attack = null; _buf.dodge = 0;
+  _buf.attack = null; _buf.dodge = 0; _stretchLog.length = 0; _hold.on = false;
   combatCam.enabled = false;
   lockOn.id = null;
   input.releaseLock();     // the results card needs a cursor
@@ -1238,7 +1250,21 @@ let paused = false;
 // Buffered player intents — see the INPUT BUFFER block in stepSim.
 // (finish lane) how long a roll press is held for (s): a cut's commitment is 0.6-0.8 s
 const DODGE_BUF = 0.8;
-const _buf = { attack: null, dodge: 0 };
+const _buf = { attack: null, dodge: 0, dodgeS0: 0 };
+// (v72 fixer) THE BUFFER IN A MOMENT'S SLOW-DOWN. The buffer counts fight time, but a CLOSE CALL stretches the
+// roll in real time: a man who presses his cut on a normal rhythm after the roll (0.3-0.55 s real) pressed it,
+// in fight time, EARLIER in the roll than he would have without the slow-down, and 0.35 s of fight time could
+// run out before the roll let him swing (critic d_g1_lateatk2: 4 of 7 such cuts lost). drama.stretch counts
+// the seconds of real time the slow-downs have added (real - fight); a press's window is lengthened by the
+// stretch from BUF_LOOK s before it to now, so it is judged on the rhythm the player saw. With no slow-down
+// near it the window is exactly what it was. (The same for the roll press, and for hold-to-heavy below.)
+const BUF_LOOK = 0.6;
+const _stretchLog = [];      // [{ t: fight time, s: drama.stretch }] per step, the last ~1.5 s
+function stretchAt(t) {
+  for (let i = _stretchLog.length - 1; i >= 0; i--) if (_stretchLog[i].t <= t) return _stretchLog[i].s;
+  return _stretchLog.length ? _stretchLog[0].s : drama.stretch;
+}
+const _hold = { on: false, seq: -1, s0: 0, released: false, latched: false };
 
 /**
  * NO INPUT LEAKS (audit fix 5, test T3). Every pressed edge, mouse button,
@@ -1275,7 +1301,7 @@ function _introAdvance() {
 function clearPlayerInput() {
   input.clear();
   input.takeAnyPress();
-  _buf.attack = null; _buf.dodge = 0;
+  _buf.attack = null; _buf.dodge = 0; _stretchLog.length = 0; _hold.on = false;
 }
 
 // SOFT LOCK (COMBAT_DIRECTION 3.4). The target used to be "nearest hostile,
@@ -1671,7 +1697,10 @@ function stepSim(dt) {
   // harness's step() drives stepSim directly, and a pause that only the
   // requestAnimationFrame path respects is a pause that cannot be tested.
   if (paused) return;
-  crowd.update(dt);
+  // (v72) the real seconds this step stands for: during a moment's slow-down fewer fixed steps run per real
+  // second (frame()), and the stands, the HUD's tags and the crowd's voice keep real time
+  const realDt = dt / Math.max(0.02, drama.lastScale || 1);
+  crowd.update(realDt);
 
   // --- the live bout ------------------------------------------------------
   if (match && bout) {
@@ -1706,6 +1735,9 @@ function stepSim(dt) {
     // canAttack/canAct, the couch is read straight from the held button, and calling the
     // fighter API on him threw every tick and froze the joust on the first couch (critic,
     // 2026-12-07; the same line froze live v69).
+    _stretchLog.push({ t: nowS, s: drama.stretch });
+    if (_stretchLog.length > 90) _stretchLog.shift();
+    const stretchNow = drama.stretch;
     if (p && p.alive && !match.joust) {
       // The buffer carries the blow's own fields — the line, a K heavy and an
       // E kick (duel rules: a kick is a blow and is buffered the same way;
@@ -1721,19 +1753,33 @@ function stepSim(dt) {
       // as soon as the chain allowed. A roll press is now held DODGE_BUF s (it can only start once the blow's
       // commitment is over), and while it waits - with the breath to pay for it - a blow pressed after it waits
       // too (a press is kept, its 0.35 s counted from the roll).
-      if (_buf.dodge && (nowS - _buf.dodge >= DODGE_BUF || p.stamina < stepCost)) _buf.dodge = 0;
+      if (_buf.dodge && (nowS - _buf.dodge >= DODGE_BUF + (stretchNow - _buf.dodgeS0) || p.stamina < stepCost)) _buf.dodge = 0;
       const rollWaits = !!_buf.dodge && !cmd.dodge;
+      // (v72 fixer) a press's window: 0.35 s of fight time, plus the slow-down stretch around it (BUF_LOOK above)
+      const atkWin = _buf.attack ? 0.35 + (stretchNow - _buf.attack.s0) : 0.35;
       if (cmd.attack || cmd.kick) {
-        _buf.attack = { t: nowS, dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
+        _buf.attack = { t: nowS, s0: stretchAt(nowS - BUF_LOOK), dir: cmd.attackDir, heavy: cmd.heavy, kick: cmd.kick };
         if (rollWaits) { cmd.attack = false; cmd.kick = false; }
-      } else if (_buf.attack && nowS - _buf.attack.t < 0.35 && p.canAttack() && !(rollWaits && _buf.dodge < _buf.attack.t)) {
+      } else if (_buf.attack && nowS - _buf.attack.t < atkWin && p.canAttack() && !(rollWaits && _buf.dodge < _buf.attack.t)) {
         cmd.attack = !_buf.attack.kick; cmd.attackDir = _buf.attack.dir; cmd.heavy = _buf.attack.heavy; cmd.kick = _buf.attack.kick;
-      } else if (_buf.attack && nowS - _buf.attack.t >= 0.35 && !(rollWaits && _buf.dodge < _buf.attack.t)) _buf.attack = null;
-      if (cmd.dodge) _buf.dodge = nowS;
+      } else if (_buf.attack && nowS - _buf.attack.t >= atkWin && !(rollWaits && _buf.dodge < _buf.attack.t)) _buf.attack = null;
+      if (cmd.dodge) { _buf.dodge = nowS; _buf.dodgeS0 = stretchAt(nowS - BUF_LOOK); }
       else if (_buf.dodge && p.canAct()) {
         cmd.dodge = true;
-        if (_buf.attack && _buf.attack.t > _buf.dodge) _buf.attack.t = nowS;
+        if (_buf.attack && _buf.attack.t > _buf.dodge) { _buf.attack.t = nowS; _buf.attack.s0 = stretchAt(nowS - BUF_LOOK); }
       }
+      // (v72 fixer) HOLD TO HEAVY IN A SLOW-DOWN. The sim turns a light into the heavy when the press is still
+      // held DUEL.heavyHold s of fight time into its wind-up; in a slow-down that is a longer real hold. The
+      // hold is timed here in fight time PLUS the stretch since the wind-up began (= the real hold the player
+      // made, at normal speed); once that reaches heavyHold while he still holds, the hold is kept down for the
+      // sim until its own check. With no slow-down it latches on the very tick the sim's check sees the live
+      // button down, so nothing changes.
+      if (p.phase === "windup" && p._holdHeavy && p._move && p._move.id === "light") {
+        if (!_hold.on || _hold.seq !== p.swingSeq) { _hold.on = true; _hold.seq = p.swingSeq; _hold.s0 = stretchNow; _hold.released = false; _hold.latched = false; }
+        if (!cmd.attackHeld && !_hold.latched) _hold.released = true;
+        if (!_hold.released && !_hold.latched && (p.phaseT + dt) + (stretchNow - _hold.s0) >= ((DUEL && DUEL.heavyHold) || 0.22) - 1e-9) _hold.latched = true;
+        if (_hold.latched) cmd.attackHeld = true;
+      } else _hold.on = false;
       // what the press was, for the refused pulse ("no breath for a thrust")
       if (cmd.attack || cmd.kick) {
         _lastPress = cmd.kick ? "a kick" : cmd.heavy ? "a heavy" : cmd.attackDir === "thrust" ? "a thrust"
@@ -1746,6 +1792,7 @@ function stepSim(dt) {
     if (input.takeAnyPress() && inCeremony && _intro) _intro.skip = true;
     match.update(dt, cmd);
     if (_intro && (match.state === STATE.ENTRY || match.state === STATE.SALUTE)) _introAdvance();
+    drama.tickMood(match, realDt);
     // (v71 fixer) NOTHING PRESSED BEFORE THE HORN ACTS AFTER IT. The sim reads no command in the entry or the
     // salute, but the buffer above kept a press made there (a roll for DODGE_BUF 0.8 s, a blow for 0.35 s) and
     // fired it on the first tick of the fight: J to skip the ceremony, then SPACE, rolled at fight time 0.02 s
@@ -1780,7 +1827,7 @@ function stepSim(dt) {
       const ran = R && (match._nearT || 0) > 0 && (match._retreatT || 0) > R.share * match._nearT;
       hud.clock = { left, note: match.def.endless ? "at the bell, more men" : ran ? "the editor does not reward running" : "the referee calls it on condition" };
     } else hud.clock = null;
-    hud.update(match.hudState(), dt, camera);
+    hud.update(match.hudState(), realDt, camera);
     if (tutor) tutor.tick(match);
     // Low health closes the screen in — post.setDanger drives vignette+desat.
     if (post && match.player) {
@@ -2206,10 +2253,16 @@ function frame(now) {
   // While paused the accumulator is DISCARDED, not banked — if it kept
   // accumulating, resume would fast-forward up to five sim steps per frame
   // until the debt drained, which reads as the fight lurching to catch up.
+  // (v72) A MOMENT'S SLOW-DOWN (view/drama.js): the real time fed to the fixed-step sim is scaled, so fewer
+  // 1/60 s steps run - every step is the same step, the sim cannot tell (and the rig's held frames ignore it)
+  const momentScale = match && !paused && !FRAME_HOLD.on ? drama.scale(now, match) : 1;
+  drama.lastScale = momentScale;
+  // (v72 fixer) the real seconds the slow-downs have added so far (the input buffer reads it: stepSim)
+  if (momentScale < 1) drama.stretch += dt * (1 - momentScale);
   if (paused || FRAME_HOLD.on) {
     acc = 0;
   } else {
-    acc += dt;
+    acc += dt * momentScale;
   }
   let steps = 0;
   if (FRAME_HOLD.on) {
@@ -2304,7 +2357,7 @@ requestAnimationFrame(frame);
 console.log("[boot] COMPLETE — __FFG3D__ assigned (v47)");
 window.__FFG3D__ = {
   renderer, scene, camera, colosseum, crowd, sky, gates, hypogeum, actors,
-  inventory, armoury, vfx, hud, input, combatCam, audio, post, grounding,
+  inventory, armoury, vfx, hud, input, combatCam, audio, post, grounding, drama,
   get match() { return match; },
   get bout() { return bout; },
   cast: CAST,            // which cast is live: cast.mode is "old" (default) or "new" (?cast=new)

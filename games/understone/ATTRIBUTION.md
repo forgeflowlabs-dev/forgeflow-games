@@ -22,3 +22,5 @@
   marchers and Comet Wisps reuse the game's own PixelLab skeleton / skeleton-archer / ghost characters with tints. Boss, event and item DESIGNS
   are original to ForgeFlow Labs (they emulate the progression ROLE of classic sandbox bosses/events, not their names, art or exact mechanics).
   Herb, boss, invasion, comet and potion numbers are our own tuning (listed in `_reports/CONTENT_2026-12-08.md`).
+- **v4.3 Dungeons (2026-12-09):** no third-party assets. All 32 dungeon tile sprites (bricks, rails, minecart, spikes, traps, runes, mushrooms, crystals, eggs, tent, fossils) are painted procedurally at runtime by `js/world/traps.js`; layouts, loot and trap designs are original to ForgeFlow Labs.
+- **v4.3 Feel (2026-12-09):** no third-party assets. The 10 bow-class item icons (woodenBow, copperBow, ironBow, silverBow, goldBow, demonBow, glacierBow, tempestBow, moltenFury, runeRepeater) are drawn by our own script `gen_bow_icons.py` (original pixel art, nothing to credit); they replace v2 PixelLab files that were not bows (a halberd, a demon mask, a bow-tie...). The in-hand gun/bow aim, recoil and the hit-flash are procedural code.
