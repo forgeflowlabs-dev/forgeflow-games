@@ -5489,8 +5489,11 @@ export function meshData(H, colOf, opts) {
     for (let fi = 0; fi < 6; fi++) {
       if (b.h & (1 << fi)) continue;
       const pe = H.palette[b.f[fi]], inn = split && grp !== "glass" && faceIn(b, fi);
-      const a = acc(grp, pe.mat, inn, nsSplit && grp === "walls" && b.ns === 1, inn && finOn && fi === 3 && pe.mat === "plaster" && (b.p === "slab" || b.p === "roof" || b.p === "shell")), base = a.pos.length / 3;
-      if (!first) first = [grp, pe.mat, base];
+      // (r5 wf_build stage 3) opts.furnMat(color, mat) -> the material a furniture face is GROUPED (and so finished) as - maps.js, desktop medium+ only: a pallet
+      // rack's beams read as wood shelving. Without it every face keeps its palette material (low / phones / buildHouse: unchanged)
+      const gm = grp === "furniture" && opts.furnMat ? opts.furnMat(pe.color, pe.mat) : pe.mat;
+      const a = acc(grp, gm, inn, nsSplit && grp === "walls" && b.ns === 1, inn && finOn && fi === 3 && pe.mat === "plaster" && (b.p === "slab" || b.p === "roof" || b.p === "shell")), base = a.pos.length / 3;
+      if (!first) first = [grp, gm, base];
       // (r5/furniture) opts.furnColOf(color, mat) -> linear rgb: the furniture group's colour (maps.js: desktop medium+ only, the muted furniture palette); opts.furnShade
       // (box, y, ny) -> a factor on that vertex (the contact darkening at a piece's base). Without them meshData draws exactly what it drew before.
       const fcol = grp === "furniture" && opts.furnColOf, fsh = grp === "furniture" && opts.furnShade;

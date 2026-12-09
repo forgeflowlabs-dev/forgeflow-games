@@ -393,11 +393,11 @@ async function loadGrimeTexture(W) {
 // The audit (owner playtest, grade C): ONE stained-concrete photo was laid over every wall, floor, ceiling and piece of furniture at strength 0.7 - pastel
 // walls went muddy, rooms read as dirty marble, shaded blank walls were dark slabs. Now every SURFACE KIND has its own CC0 photo detail (ambientCG 1k sets,
 // packed by _tools/building_tex.py into 512 px layers: brick, plaster, painted plaster, board siding, roof tiles, concrete, wood floor, tiles, fabric, wood,
-// sheet metal) and its relief, in ONE RGBA 2D-array texture (r = the photo's high-passed luminance ratio, g = its joint mask - mortar / grout / board gaps -,
+// sheet metal; stage 3: leather, brushed metal) and its relief, in ONE RGBA 2D-array texture (r = the photo's high-passed luminance ratio, g = its joint mask - mortar / grout / board gaps -,
 // b / a = its OpenGL normal x / y): one texture read per building pixel for both. Mapped world-planar on the face's own plane (the furnished houses' batches
 // have per-material UVs). The stain photo stays as a LIGHT, patchy, streaked weathering on OUTSIDE faces only (LC_GRIME2: never on a BatchedMesh - the
 // houses' insides, furniture and door leaves). Low and phones never load the strips and draw exactly what they drew (LC_GRIME, the canvas textures).
-const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 11 };
+const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 13 };
 // a surface CODE per vertex (the struct-mix material's `tki` on desktop medium+; 0..3 keep their old meaning): 0 brick / stone, 1 board siding, 2 outside
 // plaster / stucco, 3 a picture (the art atlas), 4 roof tiles, 5 concrete, 6 tiles, 7 sheet metal, 8 inside plaster wall / ceiling, 9 wood floor,
 // 10 fabric, 11 wood (furniture, doors), 12 ceramic, 13 wood shingle roof, 14 inside plank wall, 15 smooth painted / appliance / plastic,
@@ -416,14 +416,17 @@ const BLD_CODES = [
   [2, 1.2, 0.6, 0.17, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.21, 0.2, 0, 1, 0.55],
   [7, 4.8, 4.8, 0.7, 0.6, 0.8, 0.62, 0.95], [0, 1.4, 1.4, 0.3, 0.9, 0.6, 0.9, 0.9],
   // (r5/furniture, 2026-12-08: the owner's "pastel furniture, C-") 18 leather (sofas / armchairs: the grain fine, a soft sheen), 19 brushed metal (appliances,
-  // racks, metal furniture frames: a fine streak, low roughness; metalness BLD_METAL). INTERIM LAYERS until the two CC0 sets (ambientCG Leather037, Metal009)
-  // are downloaded and packed as layers 11 / 12 (_tools/building_tex.py; the download is held for the owner's yes): 18 reads the fabric layer (8) at a 0.35 m
-  // tile and a low gain (a pebbled grain), 19 the furniture-wood layer (9) squeezed to 2.0 x 0.06 m (its grain becomes long fine streaks) at a low gain
-  [8, 0.35, 0.35, 0.45, 0.5, 0, 1, 0.5], [9, 2.0, 0.06, 0.26, 0.1, 0, 1, 0.35],
+  // racks, metal furniture frames: a fine streak, low roughness; metalness BLD_METAL).
+  // (r5 wf_build stage 3, 2026-12-09: the lead's look "sofas, armchairs and beds are flat near-black blobs, no visible material") 18 / 19 read their own CC0
+  // layers now (ambientCG Leather037 = layer 11, Metal009 = layer 12, packed by _tools/building_tex.py) in place of the interim fabric / squeezed-wood
+  // stand-ins; 20 = UPHOLSTERY (the Kenney sofas', armchairs' and bed covers' cloth): the fabric photo at a coarser tile and a higher gain than code 10
+  // (curtains / rugs / lamp shades keep 10) so the weave reads at the player's 2-5 m, with a stronger relief
+  [11, 0.55, 0.55, 0.8, 0.9, 0, 1, 0.55], [12, 1.4, 1.4, 1.6, 0.25, 0, 1, 0.38], [8, 1.0, 1.0, 1.05, 1.0, 0, 1, 0.95],
 ];
 // per code: metalness, or -1 = the material's own (r5/furniture: only the brushed metal overrides it; desktop MEDIUM has scene.environment - buildEnvironment
 // runs on every tier - so a metal lobe reflects the map's sky: 0.65)
-const BLD_METAL = BLD_CODES.map((c, i) => (i === 19 ? 0.65 : -1));
+// (stage 3: 0.65 -> 0.45 - a kitchen worktop / a fridge in a dim room reflected the dark room as near-black; more of the colour stays diffuse)
+const BLD_METAL = BLD_CODES.map((c, i) => (i === 19 ? 0.45 : -1));
 /** (r5/furniture, desktop medium+ only: BLDV) THE FURNITURE PALETTE. The Kenney Furniture Kit's flat factors (peach wood #f3cca8, salmon carpet, baby-blue
  *  carpet, mint plants, pale-cyan metal) and housegen's authored Bootstrap-like swatches, x HG_INDOOR (up to 1.44), read as pastel plastic toys (audit r5/furniture:
  *  pastel 29-45 %, clipped 11-49 %). Every colour is replaced by a muted natural one (sRGB targets BEFORE the indoor lift; baked = min(linear x HG_INDOOR, FURN_CAP):
@@ -432,11 +435,14 @@ const BLD_METAL = BLD_CODES.map((c, i) => (i === 19 ? 0.65 : -1));
  *  rug, a stock box) is muted by rule (furnMute). Per house the authored targets vary by +-8 % in value (hash of the house id and the colour). */
 const FURN_CAP = 0.8;
 const FURN_KIT = {
-  wood: { code: 11, v: ["#8a6446", "#5e4232", "#9c7b5a", "#3f332c", "#6f5038"] },
-  woodDark: { code: 11, v: ["#634632", "#432f24", "#705840", "#2d2520", "#503a28"] },
-  carpet: { code: 10, v: ["#55524e", "#8c8172", "#56606a", "#5c5f48", "#6b3f33", "#5a3a26:18"] },
-  carpetDarker: { code: 10, v: ["#3c3a37", "#625a50", "#3c434a", "#404232", "#4b2c24", "#3f2a1b:18"] },
-  carpetBlue: { code: 10, v: ["#3d4856", "#4a5c5e"] },
+  // (stage 3: the two darkest variants lifted - walnut #5e4232 -> #6e4e3a, espresso #3f332c -> #5e4c40 - their grain read as black at the player's camera)
+  wood: { code: 11, v: ["#8a6446", "#6e4e3a", "#9c7b5a", "#5e4c40", "#6f5038"] },
+  woodDark: { code: 11, v: ["#634632", "#523a2c", "#705840", "#463a32", "#503a28"] },
+  // (stage 3: mid-tone natural upholstery - warm grey, oatmeal, slate blue, olive, rust, tan leather - linear luminance 0.15-0.23 before the indoor lift
+  //  (baked x HG_INDOOR: ~0.16-0.33), was 0.05-0.11: the lead's "near-black blobs"; carpetDarker = the same cloth a shade down, index for index)
+  carpet: { code: 20, v: ["#847d74", "#8e826f", "#7a8592", "#7d765c", "#986959", "#8e7052:18"] },
+  carpetDarker: { code: 20, v: ["#77726a", "#7c7362", "#6c7580", "#726c54", "#8b6052", "#82674c:18"] },     // (stage 3b: every cover >= ~0.17 albedo after Isla's 1.056 lift, the darker part >= ~0.15: no near-black slabs)
+  carpetBlue: { code: 20, v: ["#7a8592", "#76868a"] },      // (the blues a step lighter than the rest: Ashgrid's warm light leaves little blue to reflect)
   carpetWhite: { code: 10, v: ["#c9c4b9"], bath: { code: 12, v: ["#d6d6d1"] } },
   _defaultMat: { code: 15, v: ["#cdcac2"], bath: { code: 12, v: ["#d6d6d1"] } },
   metal: { code: 19, v: ["#8b8f93"] },
@@ -455,7 +461,22 @@ const FURN_AUTH = {
   0xc8a850: "#a89048", 0xd8bc62: "#b49c58", 0xc06a2a: "#7a5538", 0xd8d8d8: "#b8b6b0", 0xc9a45a: "#9c7c44", 0xe4e6e8: "#c9cbcb", 0xeceeee: "#cfd0cf",
   0xd8dadc: "#b9bcbd", 0xc8cacc: "#b0b3b5", 0xf6f8f8: "#d9dbda", 0xf4f2ea: "#d6d3ca", 0xb8bcc0: "#9ea2a6", 0xc9ccce: "#aeb1b3", 0xb8bcbf: "#a0a4a7",
   0xb0b6ba: "#9aa0a4", 0x86a2b2: "#6f8796", 0x2f5a8a: "#33506c",
+  0x5e4430: "#5f4b3b",             // (stage 3: the darkest room wood tint - muted by rule it read black)
 };
+// (r5 wf_build stage 3, the lead's look: "Ashgrid shop / warehouse boxes still saturated orange") the STOCK: an authored piece's colour by its material -
+// cartons, packs and rack loads (fabric) in a muted cardboard brown, the storeroom crate (wood) a natural mid wood; FURN_MAT: the pallet racks' orange-painted
+// beams (metal 0xc06a2a) are drawn as wood shelving (grouped as wood: the furniture-wood code, a natural mid wood). Desktop medium+ only (BLDV)
+const FURN_STOCK = {
+  fabric: { 0xb2875a: "#8a7965", 0xc49a62: "#91826c", 0x8a6a48: "#796958", 0xa87a4a: "#837360", 0x8a6f62: "#827368", 0x6a7f8a: "#697880" },     // (+ a gondola's two packed stock faces)
+  wood: { 0x8a6e50: "#846b4d" },
+  metal: { 0xc06a2a: "#846b4d" },
+};
+const FURN_MAT = { metal: { 0xc06a2a: "wood" } };
+// (stage 3) UPHOLSTERY form shading (the kit's cloth / leather: codes 18, 20): the seat / top faces a little lighter, the sides a little darker (x the contact
+// darkening), blended on the vertex normal's y - the vertex colours carry it, no triangle added
+const FURN_UPH = new Set([18, 20]), FURN_UP_TOP = 1.1, FURN_UP_SIDE = 0.9;
+// (stage 3) a bed's cover is cloth: the leather variant of the shared upholstery table is drawn as the same colour in upholstery cloth on a bed
+const FURN_BEDS = new Set(["furniture/bedDouble", "furniture/bedSingle", "furniture/bedBunk"]);
 // contact darkening (desktop medium+): a piece's vertices at its base take FURN_CK of their colour, rising linearly to 1 at FURN_CH over the base (a kit
 // piece: its own model height; an authored box: the vertices of a box that stands on its storey's floor) - the vertex colours carry it: no triangle added
 const FURN_CK = 0.6, FURN_CH = 0.3;
@@ -5241,11 +5262,13 @@ export async function buildMap(W, mapId) {
     if (BLDV) {                                       // (r5/furniture, desktop medium+ only) the muted furniture palette + the contact darkening on the authored pieces
       const fy = new Map(); for (const f of H.furniture) if (!fy.has(f.floor)) fy.set(f.floor, f.y);
       const fc = new Map();
-      mdo.furnColOf = (hex) => {
-        let v = fc.get(hex);
-        if (!v) { const vk = 0.92 + 0.16 * ((furnHash(H.id + "|" + hex) & 1023) / 1023); v = furnLin(FURN_AUTH[hex] || furnMute(hex), vk, HG_INDOOR); fc.set(hex, v); }
+      mdo.furnColOf = (hex, mat) => {
+        const st = FURN_STOCK[mat] && FURN_STOCK[mat][hex], ck = st ? mat + "|" + hex : hex;
+        let v = fc.get(ck);
+        if (!v) { const vk = 0.92 + 0.16 * ((furnHash(H.id + "|" + hex) & 1023) / 1023); v = furnLin(st || FURN_AUTH[hex] || furnMute(hex), vk, HG_INDOOR); fc.set(ck, v); }
         return v;
       };
+      mdo.furnMat = (hex, mat) => (FURN_MAT[mat] && FURN_MAT[mat][hex]) || mat;
       mdo.furnShade = (b, y, ny) => {
         const f0 = fy.get(b.fl);
         if (ny > 0.5 || f0 == null || Math.abs(b.min[1] - f0) > 0.02) return 1;
@@ -5454,6 +5477,7 @@ export async function buildMap(W, mapId) {
               const ent0 = FURN_KIT[t.name] || FURN_KIT._defaultMat, ent = FURN_BATH.has(e.type) && ent0.bath ? ent0.bath : ent0;
               const [hx, cd] = ent.v[hv % ent.v.length].split(":");
               fl = furnLin(hx, 1, HG_INDOOR); tcode = cd ? +cd : ent.code;
+              if (tcode === 18 && FURN_BEDS.has(e.type)) tcode = 20;
             }
             const base = v;
             for (let i = 0; i < t.pos.length; i += 3) {
@@ -5462,7 +5486,10 @@ export async function buildMap(W, mapId) {
               P[v * 3] = px; P[v * 3 + 1] = py; P[v * 3 + 2] = pz;
               N[v * 3] = n8(wx); N[v * 3 + 1] = n8(ny); N[v * 3 + 2] = n8(wz);
               if (fl) {
-                const k = HG_INDOOR * (ny > 0.5 ? 1 : FURN_CK + (1 - FURN_CK) * Math.min(1, Math.max(0, (ly - ymin) / FURN_CH)));
+                const ck = FURN_CK + (1 - FURN_CK) * Math.min(1, Math.max(0, (ly - ymin) / FURN_CH));
+                let k;
+                if (FURN_UPH.has(tcode)) { const t = Math.min(1, Math.max(0, (ny - 0.2) / 0.6)); k = HG_INDOOR * (FURN_UP_SIDE * ck * (1 - t) + FURN_UP_TOP * t); }   // (stage 3: upholstery form shading)
+                else k = HG_INDOOR * (ny > 0.5 ? 1 : ck);
                 CO[v * 3] = c8(fl[0] * k); CO[v * 3 + 1] = c8(fl[1] * k); CO[v * 3 + 2] = c8(fl[2] * k);
               } else { CO[v * 3] = cr; CO[v * 3 + 1] = cg; CO[v * 3 + 2] = cb; }
               // a planar uv on the face's dominant axis (the stucco grain at 2 m a tile: the pieces read as painted / upholstered, not as flat plastic)

@@ -3,6 +3,7 @@
 (maps.js BLD_FILES / loadBuildingTex; lane r5/world "buildings look", 2026-12-01).
 
     python _tools/building_tex.py --src F:/lc_p23/r5/world/dl      # writes assets/tex/bld_detail.jpg + assets/tex/bld_normal.jpg
+    python _tools/building_tex.py --src F:/lc_p23/r5/world/dl,F:/lc_p23/r5/wf_build/s4/dl   # (several roots: each set is looked up in each, in order)
 
 Each strip is 512 px wide and LAYERS x 512 px tall: one 512 x 512 layer per set, in LAYERS order, each layer flipped vertically (row 0 = the
 photo's BOTTOM row, so the shader's planar v = world up reads the photo upright and the OpenGL normal's +y is world up), saved as a 4:4:4 JPEG.
@@ -36,6 +37,10 @@ LAYERS = [
     ("Fabric030", False, 20),         # 8 upholstery / curtains
     ("Wood051", False, 40),           # 9 furniture wood / doors
     ("CorrugatedSteel009", False, 40),  # 10 sheet metal
+    # (r5 wf_build stage 3, 2026-12-09: the two furniture sets the owner's lead downloaded - maps.js codes 18 / 19 read them in place of the interim
+    #  fabric / squeezed-wood stand-ins) the leather's colour photo is nearly flat: its pebbled grain lives in the displacement (cavity term, like the plasters)
+    ("Leather037", False, 20, (6, 1.6)),  # 11 leather (sofas / armchairs)
+    ("Metal009", False, 40),          # 12 brushed metal (appliances, racks, metal frames)
 ]
 N = 512
 
@@ -76,7 +81,9 @@ def main():
     for entry in LAYERS:
         sid, joints, sig = entry[:3]
         cav = entry[3] if len(entry) > 3 else None
-        d = os.path.join(a.src, sid)
+        d = next((os.path.join(r, sid) for r in a.src.split(",") if os.path.isdir(os.path.join(r, sid))), None)
+        if d is None:
+            raise SystemExit("set %s not found under %s" % (sid, a.src))
         col = load(d, "Color", "RGB")
         L = lin(col) @ np.array([0.2126, 0.7152, 0.0722])
         hp = L / np.maximum(blur_wrap(L, float(sig)), 1e-4)

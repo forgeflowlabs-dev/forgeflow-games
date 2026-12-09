@@ -13,7 +13,7 @@ dressing (bldDress), the far skyline's windows (citykit installFarLook).
 Views (seed 7; the same spot search as the lane's before / after shots, F:/lc_p23/r5/world/tools/bshots.py): the player's third-person camera
 (eye 1.6 m, boom 4.2 m back, 0.7 m right; pulled in to a room's doorway indoors), actors / fx / loot beams / portal rings hidden, the map clock
 pinned (t 100). Rows:
-  contract       desktop medium: W._bldTex is the loaded array (>= 11 layers, not the 1-layer stand-in), W._lcU.uLcBld holds it
+  contract       desktop medium: W._bldTex is the loaded array (>= 13 layers, not the 1-layer stand-in), W._lcU.uLcBld holds it
   stain-indoors  per map, the interior (doorway) view: the pixels of the houses' insides / furniture / door leaves (the BatchedMeshes: the pixels that
                  change by > 8 / 255 when they are hidden, both frames drawn without the batches' shadows; the mask eroded by 2 px: an opening's rim pixels blend the inside with the outside seen through it) do NOT change when the stain photo (W._lcU.uLcGrime) is swapped for a black / white checker:
                  <= 0.05 % of that mask (edge AA only); the mask must be >= 5 % of the frame (else could-not-judge)
@@ -56,8 +56,8 @@ PLANTS = {
     # the stain back on the insides, the furniture, the door leaves and the inside-facing faces of the outside mesh (the audit's "dirty marble"): the guards removed
     "stain-indoors": [(RP + "maps.js", [("if ( vLcBat < 0.5 && lcBIn < 0.5 && vLcN.y > -0.7 ) {", "if ( vLcN.y > -0.7 ) {")])],
     # the detail strips never arrive: the loader's 1-layer neutral stand-in
-    "no-detail": [(RP + "maps.js", [('const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 11 };',
-                                     'const BLD_FILES = { detail: "assets/tex/bld_detail_missing.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 11 };')])],
+    "no-detail": [(RP + "maps.js", [('const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 13 };',
+                                     'const BLD_FILES = { detail: "assets/tex/bld_detail_missing.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 13 };')])],
     # the building path on the low tier too (and on phones): the strips loaded, the codes, the building programs (LCFX alone is false on low: a no-op plant, first try)
     "bld-on-low": [(RP + "maps.js", [("  const BLDV = W10V;", "  const BLDV = true;")])],
 }
@@ -248,8 +248,8 @@ def main():
                 low = s.js(LOWPATH_JS)
                 diag.append(s.diagnostics())
         # ---------------- rows
-        ok = all(c.get("tex") and c.get("isArray") and c.get("depth", 0) >= 11 and c.get("shared") for c in contract.values()) and bool(contract)
-        v.check("contract: desktop medium - W._bldTex is the loaded detail array (>= 11 layers, not the 1-layer stand-in), shared as W._lcU.uLcBld", ok, contract, ">= 11 layers")
+        ok = all(c.get("tex") and c.get("isArray") and c.get("depth", 0) >= 13 and c.get("shared") for c in contract.values()) and bool(contract)
+        v.check("contract: desktop medium - W._bldTex is the loaded detail array (>= 13 layers, not the 1-layer stand-in), shared as W._lcU.uLcBld", ok, contract, ">= 13 layers")
         si = {m: R[m].get("interior") for m in maps if m in R}
         if not all(x and x["maskPct"] >= 5 for x in si.values()):
             v.cnj("stain-indoors", "an interior view shows < 5 % of insides / furniture pixels (or no interior spot): %s" % {m: x and x["maskPct"] for m, x in si.items()})
