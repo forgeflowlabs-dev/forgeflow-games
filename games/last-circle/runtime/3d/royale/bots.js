@@ -3059,6 +3059,7 @@ function wallAhead(W, a, yaw, look) {
 const WAQ = new Float64Array(2);
 function wallAheadQ(W, a) {
   const yaw = WAQ[0], look = WAQ[1];
+  _wallPost = false;
   /* (Wave 5) The FLOOR is marched, the wall is tested where it always was. This used to test ONE point `look` m out, at
      max(feet, support there): on a stair that point is far above step reach of the feet, so the band was tested at the wrong
      floor (a false wall on the way UP), and on a descent that passes under the slab it came from the feet-height band caught
@@ -3117,15 +3118,31 @@ function wallAheadQ(W, a) {
     const ramp = c.kind === "ramp", top = ramp ? rampTopAt(c, ex, ez) : c.maxY;
     if (top > s && top <= h + NAV_STEP_UP + (ramp ? NAV_RAMP_EXTRA : 0)) s = top;
   }
+  // (r5 cars, stuck fix) the hit is classified as it is found: a box wider than POST_W on either axis ends the scan (a wall); a probe that met only
+  // narrow posts (a street light's pole, a bollard) leaves _wallPost set. The answer itself is unchanged: true when any box is in the wall band.
+  let hit = false;
   for (let i = 0; i < _mq.length; i++) {
     const c = _mq[i];
     if (c.dead || c.kind === "ramp" || ex < c.minX - 0.3 || ex > c.maxX + 0.3 || ez < c.minZ - 0.3 || ez > c.maxZ + 0.3) continue;
-    if (c.minY < s + 2.0 && c.maxY > s + 0.55) return true;
-    if (s < h && c.minY < h + 2.0 && c.maxY > h + 0.55) return true;
+    if ((c.minY < s + 2.0 && c.maxY > s + 0.55) || (s < h && c.minY < h + 2.0 && c.maxY > h + 0.55)) {
+      if (c.maxX - c.minX > POST_W || c.maxZ - c.minZ > POST_W) { _wallPost = false; return true; }
+      hit = true;
+    }
   }
-  return false;
+  _wallPost = hit;
+  return hit;
 }
 const _mq = [];                   // wallAhead's swept-box subset
+/* (r5 cars, stuck fix) A POST IS NOT A WALL IN THE LEG. moveTowardQ drops a window-planner route when its 3.2 m look-ahead meets a wall ("the plan is
+   wrong"). A street light's 0.45 m pole 0.3 m off the probe's end point read as that wall: probe_match ashgrid seed 11, s1 at the street door of a house
+   in town:motorpool (east door, x -411.2, z 370.9-373.1), its loot 94 m west behind the house. The planner's route out (south along the wall, then west)
+   passes the pole of props/light-curved at (-408.4, 368.4); the bot leaves the door at speed, drifts east, and from there the leg runs 0.2 m off the pole:
+   dropped at t 45.9 / 49.2 / 52.3 / 54.7 / 57.1 (and again at t 221-229), each time the bot walked straight at its goal into the house's east wall,
+   slid into the door, the in-house plan walked it back out of the same door - a 6.3 m loop, 6 of its 8 stuck episodes (the pace box is 6 m).
+   A post is walked round by the mover's own slide; a bot that really is pinned on one still trips the arm's-length probe (stuckT), which drops the plan as before. */
+const POST_W = 0.6;               // a box no wider than this on both axes is a post
+const POST_KEEP = true;           // the look-ahead keeps a window route whose probe met only posts
+let _wallPost = false;            // the last wallAheadQ hit only posts
 
 // ── LOCAL WALL PROBE: fight / heal / reload steering (Wave 5, lane 5B) ───────────────────────────────────────
 // A grid version of Detour's moveAlongSurface (https://recastnav.com/classdtNavMeshQuery.html): before a state writes raw
@@ -5084,7 +5101,8 @@ function moveTowardQ(W, b, dt, sprint, ty) {
   // than the whole queryColliders budget saved by L6.)
   // (Wave 7) a leg of a grid route was replayed through the mover itself: the 3.2 m probe does not second-guess it (a stair leg or a door
   // jamb read as a wall by this probe was the reason a good plan got dropped); a bot that really is pinned still trips the arm's-length probe
-  if ((!(bb.path && (bb.path.nav || bb.path.exit)) && ((WAQ[0] = want), (WAQ[1] = bb.path ? Math.min(3.2, Math.max(0.8, legD)) : 3.2), wallAheadQ(W, a))) ||
+  // (r5 cars, stuck fix) ... and a look-ahead that met only posts (POST_KEEP, see POST_W) leaves a route in place: the mover slides round a pole
+  if ((!(bb.path && (bb.path.nav || bb.path.exit)) && ((WAQ[0] = want), (WAQ[1] = bb.path ? Math.min(3.2, Math.max(0.8, legD)) : 3.2), wallAheadQ(W, a)) && !(POST_KEEP && bb.path && _wallPost)) ||
       (bb.stuckT > 0.3 && ((WAQ[0] = want), (WAQ[1] = 0.9), wallAheadQ(W, a)))) {
     if (bb.path) { bb.path = null; bb.pathGoal = null; }
     reqWhy = 4; if (!((bb.nextPathT || 0) > W.t)) requestPath(W, b, tx, tz, ty);      // (requestPath's own first test, here: a walled bot asked every frame)
