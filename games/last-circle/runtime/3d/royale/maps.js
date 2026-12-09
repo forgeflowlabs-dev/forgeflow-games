@@ -412,7 +412,65 @@ const BLD_CODES = [
   [2, 2.4, 1.2, 1.0, 0.4, 0, 1, 0.92], [6, 2.2, 2.2, 1.0, 0.6, 0.6, 0.7, 0.6], [8, 0.7, 0.7, 0.7, 0.6, 0, 1, 0.95], [9, 1.4, 1.4, 0.9, 0.4, 0, 1, 0.7],
   [2, 1.2, 0.6, 0.17, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.21, 0.2, 0, 1, 0.55],
   [7, 4.8, 4.8, 0.7, 0.6, 0.8, 0.62, 0.95], [0, 1.4, 1.4, 0.3, 0.9, 0.6, 0.9, 0.9],
+  // (r5/furniture, 2026-12-08: the owner's "pastel furniture, C-") 18 leather (sofas / armchairs: the grain fine, a soft sheen), 19 brushed metal (appliances,
+  // racks, metal furniture frames: a fine streak, low roughness; metalness BLD_METAL). INTERIM LAYERS until the two CC0 sets (ambientCG Leather037, Metal009)
+  // are downloaded and packed as layers 11 / 12 (_tools/building_tex.py; the download is held for the owner's yes): 18 reads the fabric layer (8) at a 0.35 m
+  // tile and a low gain (a pebbled grain), 19 the furniture-wood layer (9) squeezed to 2.0 x 0.06 m (its grain becomes long fine streaks) at a low gain
+  [8, 0.35, 0.35, 0.45, 0.5, 0, 1, 0.5], [9, 2.0, 0.06, 0.26, 0.1, 0, 1, 0.35],
 ];
+// per code: metalness, or -1 = the material's own (r5/furniture: only the brushed metal overrides it; desktop MEDIUM has scene.environment - buildEnvironment
+// runs on every tier - so a metal lobe reflects the map's sky: 0.65)
+const BLD_METAL = BLD_CODES.map((c, i) => (i === 19 ? 0.65 : -1));
+/** (r5/furniture, desktop medium+ only: BLDV) THE FURNITURE PALETTE. The Kenney Furniture Kit's flat factors (peach wood #f3cca8, salmon carpet, baby-blue
+ *  carpet, mint plants, pale-cyan metal) and housegen's authored Bootstrap-like swatches, x HG_INDOOR (up to 1.44), read as pastel plastic toys (audit r5/furniture:
+ *  pastel 29-45 %, clipped 11-49 %). Every colour is replaced by a muted natural one (sRGB targets BEFORE the indoor lift; baked = min(linear x HG_INDOOR, FURN_CAP):
+ *  the lift never clips). Kenney: a GLB material name -> { code, v: variants "#rrggbb" or "#rrggbb:code", bath: the variant of the bathroom types }; a house picks
+ *  ONE variant per (house, piece type) - a matched set - by a hash of the house id. Authored: a housegen hex -> its target; any colour in neither table (a tint, a
+ *  rug, a stock box) is muted by rule (furnMute). Per house the authored targets vary by +-8 % in value (hash of the house id and the colour). */
+const FURN_CAP = 0.8;
+const FURN_KIT = {
+  wood: { code: 11, v: ["#8a6446", "#5e4232", "#9c7b5a", "#3f332c", "#6f5038"] },
+  woodDark: { code: 11, v: ["#634632", "#432f24", "#705840", "#2d2520", "#503a28"] },
+  carpet: { code: 10, v: ["#55524e", "#8c8172", "#56606a", "#5c5f48", "#6b3f33", "#5a3a26:18"] },
+  carpetDarker: { code: 10, v: ["#3c3a37", "#625a50", "#3c434a", "#404232", "#4b2c24", "#3f2a1b:18"] },
+  carpetBlue: { code: 10, v: ["#3d4856", "#4a5c5e"] },
+  carpetWhite: { code: 10, v: ["#c9c4b9"], bath: { code: 12, v: ["#d6d6d1"] } },
+  _defaultMat: { code: 15, v: ["#cdcac2"], bath: { code: 12, v: ["#d6d6d1"] } },
+  metal: { code: 19, v: ["#8b8f93"] },
+  metalLight: { code: 15, v: ["#d2d3cf"] },
+  metalMedium: { code: 19, v: ["#6d7277"] },
+  metalDark: { code: 15, v: ["#2f3337"] },
+  glass: { code: 15, v: ["#1f2629"] },
+  plant: { code: 10, v: ["#3e5a2c", "#4b6b35", "#35502f"] },
+  lamp: { code: 10, v: ["#bfb39a"] },
+};
+const FURN_BATH = new Set(["furniture/toilet", "furniture/bathroomSink", "furniture/bathroomSinkSquare", "furniture/bathtub", "furniture/showerRound"]);
+const FURN_AUTH = {
+  0xd9534f: "#7a3a33", 0xf0ad4e: "#a07a3e", 0x5bc0de: "#3f6a78", 0x5cb85c: "#4f6a3e", 0x428bca: "#34506e", 0xe8e1c8: "#b9b09a", 0xf2f0ea: "#cfcabe",
+  0xf4f6f6: "#d8d9d6", 0xdfeef0: "#cdd3d3", 0x9fd4e3: "#6f8f96", 0xa9c7d6: "#7d8f96", 0xe8dcc0: "#a89a80", 0xd8c8a0: "#9a8a6c", 0xb2875a: "#9a7650",
+  0xc49a62: "#a8865c", 0xa87a4a: "#8a6a44", 0xc0a070: "#a08560", 0xa88a5a: "#8a7250", 0xd8cfb4: "#b0a68e", 0xcfc4a6: "#a89c80", 0xd2b45a: "#b09a5a",
+  0xc8a850: "#a89048", 0xd8bc62: "#b49c58", 0xc06a2a: "#7a5538", 0xd8d8d8: "#b8b6b0", 0xc9a45a: "#9c7c44", 0xe4e6e8: "#c9cbcb", 0xeceeee: "#cfd0cf",
+  0xd8dadc: "#b9bcbd", 0xc8cacc: "#b0b3b5", 0xf6f8f8: "#d9dbda", 0xf4f2ea: "#d6d3ca", 0xb8bcc0: "#9ea2a6", 0xc9ccce: "#aeb1b3", 0xb8bcbf: "#a0a4a7",
+  0xb0b6ba: "#9aa0a4", 0x86a2b2: "#6f8796", 0x2f5a8a: "#33506c",
+};
+// contact darkening (desktop medium+): a piece's vertices at its base take FURN_CK of their colour, rising linearly to 1 at FURN_CH over the base (a kit
+// piece: its own model height; an authored box: the vertices of a box that stands on its storey's floor) - the vertex colours carry it: no triangle added
+const FURN_CK = 0.6, FURN_CH = 0.3;
+const _fpC = new THREE.Color();
+function furnHash(s) { let h = 0x811c9dc5; s = String(s); for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } h ^= h >>> 15; return h >>> 0; }
+/** a muted version of any colour (sRGB hex number -> "#rrggbb"): saturation x 0.62 (<= 0.42), value x 0.82 (<= 0.70), hue kept */
+function furnMute(hex) {
+  const r = ((hex >> 16) & 255) / 255, g = ((hex >> 8) & 255) / 255, b = (hex & 255) / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+  const V = mx, S = mx > 0 ? (mx - mn) / mx : 0;
+  const S2 = Math.min(0.42, S * 0.62), V2 = Math.min(0.70, V * 0.82);
+  const f = (c) => { const n = mx > mn ? (c - mn) / (mx - mn) : 0; return Math.round(V2 * (1 - S2 * (1 - n)) * 255); };       // the same hue: each channel's position between min and max kept
+  return "#" + [f(r), f(g), f(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** "#rrggbb" -> linear [r, g, b] x k, capped so that x lift stays <= FURN_CAP */
+function furnLin(hx, k, lift) {
+  _fpC.set(hx); const cap = FURN_CAP / lift;
+  return [Math.min(cap, _fpC.r * k), Math.min(cap, _fpC.g * k), Math.min(cap, _fpC.b * k)];
+}
 const BLD_IN = 32;                                    // (the inside flag on an outside-mesh face's code: see bldInside)
 /** the surface code of a housegen palette material: `inside` = a face that faces into the house (or a furniture piece), `pe` = the palette entry (a pitched
  *  roof in a DARK warm brown is a timber shingle roof - the same rule as hgSurf) */
@@ -652,6 +710,7 @@ const float BL_LAYER[${BLD_CODES.length}] = float[${BLD_CODES.length}](${BLD_COD
 const vec2 BL_TILE[${BLD_CODES.length}] = vec2[${BLD_CODES.length}](${BLD_CODES.map((c) => "vec2(" + _f1(c[1]) + ", " + _f1(c[2]) + ")").join(", ")});
 const vec4 BL_K[${BLD_CODES.length}] = vec4[${BLD_CODES.length}](${BLD_CODES.map((c) => "vec4(" + [c[3], c[4], c[5], c[6]].map(_f1).join(", ") + ")").join(", ")});
 const float BL_R[${BLD_CODES.length}] = float[${BLD_CODES.length}](${BLD_CODES.map((c) => _f1(c[7])).join(", ")});
+const float BL_M[${BLD_CODES.length}] = float[${BLD_CODES.length}](${BLD_METAL.map((m) => _f1(m)).join(", ")});
 #define LC_BLD 1
 int lcBC = 0; float lcBIn = 0.0; vec4 lcBld = vec4( 0.5, 0.0, 0.5, 0.5 ); vec3 lcBT = vec3( 1.0, 0.0, 0.0 ); vec3 lcBB = vec3( 0.0, 1.0, 0.0 );`;
 /** the albedo terms (replaces map_fragment): the face's own world plane (T = up x n, B = n x T: never mirrored), the code's layer at its tile; the detail ratio
@@ -2661,10 +2720,15 @@ export async function buildMap(W, mapId) {
   // A cosmetic board between two world points, standing on the ground at both ends: a box h tall and t thick whose long axis follows the 3D
   // vector a -> b (pitched with the ground, never rolled), no collider. Fences used to be ONE level box per side, 22 m (paddock) to 150 m (farm)
   // long, at the height of its midpoint: floating at one end and buried at the other on any slope (up to 5.7 m of float at the far end).
+  const fencedAreas = [];                       // r5/walls: every solid fence ring as built ({kind, ...}, read-only: the wallsolid gate's reach rows)
   const _fbM = new THREE.Matrix4(), _fbU = new THREE.Vector3(), _fbN = new THREE.Vector3(), _fbS = new THREE.Vector3(), _fbUp = new THREE.Vector3(0, 1, 0);
-  function addFenceBoard(ax, ay, az, bx, by, bz, h, t, color) {
+  // `collide` (r5/walls, owner 2026-12-08 "you missed basic collisions with the walls around some towns"): a STANDING board (a fence panel) gets colliders too.
+  // Until then every fence panel was drawn only: walk-through, shoot-through and invisible to the bots' grid (all three read map.colliders). The timber
+  // framing of the structures (the diagonal braces and girts) stays cosmetic: it is not on the ground.
+  function addFenceBoard(ax, ay, az, bx, by, bz, h, t, color, collide) {
     const L = Math.hypot(bx - ax, by - ay, bz - az);
     if (L < 1e-3) return;
+    if (collide) h = fenceHopH(ax, ay, az, bx, by, bz, h);
     _fbU.set((bx - ax) / L, (by - ay) / L, (bz - az) / L);
     _fbN.copy(_fbUp).addScaledVector(_fbU, -_fbU.y).normalize();            // "up", perpendicular to the board's long axis
     _fbS.crossVectors(_fbU, _fbN);
@@ -2673,14 +2737,63 @@ export async function buildMap(W, mapId) {
     geo.applyMatrix4(_fbM.makeBasis(_fbU, _fbN, _fbS));
     geo.translate((ax + bx) / 2 + _fbN.x * h / 2, (ay + by) / 2 + _fbN.y * h / 2, (az + bz) / 2 + _fbN.z * h / 2);
     pushGeo(color + "|s", geo);
+    if (collide) { const n0 = colliders.length; fenceColliders(ax, ay, az, bx, by, bz, h); tagSurf(n0, "s", color); }
   }
-  // a fence run in <= 3 m panels, each standing 5 cm into the ground at both of its ends
+  // A standing board's colliders (r5/walls fix plan): a chain of AABBs, each <= 1 m of the board's run, FENCE_COL_T (0.3 m) thick (the 0.2 m board widened: a
+  // capsule never tunnels it at a sprint tick and a bullet's slab test never slips through a seam), from the board's foot (the lower of the segment's two ends)
+  // to its DRAWN top (the higher end + h: the pitched board's top edge is never above that). A fence of h <= 1.30 m stays hoppable (jump apex 1.38 m).
+  const FENCE_COL_T = 0.3;
+  // a SOLID board never stands more than FENCE_HOP over the lower ground beside it (0.6 m to either side, sampled every 0.25 m of its run): on a steep
+  // cross-slope (a paddock on a hillside) the panel is drawn that much lower, so its collider top = its drawn top and a player on the low side still clears
+  // it with a jump (apex 1.38 m; the gate's fence-hop bar 1.30). Every board on gentler ground keeps its height (no change to its geometry).
+  const FENCE_HOP = 1.26;
+  function fenceHopH(ax, ay, az, bx, by, bz, h) {
+    const Lh = Math.hypot(bx - ax, bz - az);
+    if (Lh < 1e-3) return h;
+    const px = -(bz - az) / Lh, pz = (bx - ax) / Lh, rise = Math.abs(by - ay) / Math.max(1, Math.ceil(Lh - 1e-9)), m = Math.max(2, Math.ceil(Lh / 0.25));
+    let lim = h;
+    for (let i = 0; i <= m; i++) {
+      const u = i / m, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = ay + (by - ay) * u;
+      const gs = Math.min(heightAt0(x, z), heightAt0(x + px * 0.6, z + pz * 0.6), heightAt0(x - px * 0.6, z - pz * 0.6));
+      lim = Math.min(lim, gs + FENCE_HOP - y - rise);
+    }
+    return lim < h ? Math.max(0.6, lim) : h;
+  }
+  function fenceColliders(ax, ay, az, bx, by, bz, h) {
+    const Lh = Math.hypot(bx - ax, bz - az);
+    if (Lh < 1e-3) return;
+    const n = Math.max(1, Math.ceil(Lh - 1e-9)), ux = (bx - ax) / Lh, uz = (bz - az) / Lh, ht = FENCE_COL_T / 2;
+    const ex = Math.abs(uz) * ht, ez = Math.abs(ux) * ht; const ov = Math.abs(by - ay) / Math.hypot(Lh, by - ay) * h + 0.02;     // (the low end's top-edge overhang, see below)                    // the half thickness, across the run, as x / z extents
+    for (let k = 0; k < n; k++) {
+      const u0 = k / n, u1 = (k + 1) / n;
+      const x0 = ax + (bx - ax) * u0, z0 = az + (bz - az) * u0, y0 = ay + (by - ay) * u0;
+      const x1 = ax + (bx - ax) * u1, z1 = az + (bz - az) * u1, y1 = ay + (by - ay) * u1;
+      colliders.push(mkCollider("box", Math.min(x0, x1) - ex, Math.max(x0, x1) + ex, Math.min(y0, y1), Math.max(y0, y1) + h, Math.min(z0, z1) - ez, Math.max(z0, z1) + ez, -1, null, -1, 0));
+    }
+    // a pitched board's top edge leans back past its LOW end by ~ sin(pitch) x h: one more box there, up to that end's own drawn top (lowY + h)
+    if (ov > 0.03) {
+      const lowA = ay <= by, sx = lowA ? ax : bx, sz = lowA ? az : bz, sy = lowA ? ay : by, dx = lowA ? -ux : ux, dz = lowA ? -uz : uz;
+      const tx = sx + dx * ov, tz = sz + dz * ov;
+      colliders.push(mkCollider("box", Math.min(sx, tx) - ex, Math.max(sx, tx) + ex, sy, sy + h, Math.min(sz, tz) - ez, Math.max(sz, tz) + ez, -1, null, -1, 0));
+    }
+  }
+  // a fence run in <= 3 m panels, each standing 5 cm into the ground at both of its ends; SOLID since r5/walls (every caller leaves a gate: see the call sites)
   function addFence(x0, z0, x1, z1, h, t, color) {
     const n = Math.max(1, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 3));
     for (let k = 0; k < n; k++) {
       const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx = x0 + (x1 - x0) * (k + 1) / n, bz = z0 + (z1 - z0) * (k + 1) / n;
-      addFenceBoard(ax, heightAt0(ax, az) - 0.05, az, bx, heightAt0(bx, bz) - 0.05, bz, h, t, color);
+      addFenceBoard(ax, heightAt0(ax, az) - 0.05, az, bx, heightAt0(bx, bz) - 0.05, bz, h, t, color, true);
     }
+  }
+  // a square fence of half side F round (cx, cz) with ONE gate of width g in the middle of its +Z side (r5/walls: a solid paddock / field fence must never seal
+  // a bot in or out; the hut / barn doors face +Z)
+  function addFenceSquareGated(cx, cz, F, h, t, color, g) {
+    addFence(cx - F, cz - F, cx + F, cz - F, h, t, color);
+    addFence(cx - F, cz + F, cx - g / 2, cz + F, h, t, color);
+    addFence(cx + g / 2, cz + F, cx + F, cz + F, h, t, color);
+    addFence(cx - F, cz - F, cx - F, cz + F, h, t, color);
+    addFence(cx + F, cz - F, cx + F, cz + F, h, t, color);
+    fencedAreas.push({ kind: "square", x: cx, z: cz, F, gate: [cx, cz + F], gateW: g });
   }
 
   // A square floor slab MINUS a rectangular stairwell hole (world coords), built
@@ -3834,6 +3947,10 @@ export async function buildMap(W, mapId) {
   // or shelter behind collides (pillars, pumps, a kiosk, a clock tower's shaft, the court's stands). towngen decides WHICH lot is a gas station / market / plaza / court (a
   // pure function of the seed); the shapes are drawn from the lot's own sub-stream ("lm<parcel>"). A lot too small for its landmark stays an (empty) yard.
   const LM_MIN = { gas: [18, 14], market: [17, 13], plaza: [14, 14], court: [24, 15] };
+  // r5/walls (lead ruling 3, 2026-12-08): every landmark / yard piece that STANDS and reaches >= 0.8 m collides (the gas sign pole, the market's stall posts,
+  // counters and the goods on them, the clock tower's 2 m base, the court's hoop and light poles; was NC: walk-through and shoot-through). Canopies, awnings,
+  // clock faces, caps and lamp heads (overhead, out of reach) and the low pieces (crates, benches, the 0.6 m plaza step) stay walk-through.
+  const DECOR_SOLID_H = 0.8;
   function buildLandmark(T, p) {
     const m = LM_MIN[p.lot], r = p.rect, w = r[2] - r[0], d = r[3] - r[1], cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2;
     const alongX = w >= d, L = alongX ? w : d, Wd = alongX ? d : w;
@@ -3851,20 +3968,20 @@ export async function buildMap(W, mapId) {
       for (const su of [-1, 1]) { B(su * 1.9, cv, 0.8, 0.8, 1.6, 0.55, "#e3e0d6"); B(su * 1.9, cv, 1.68, 0.84, 0.16, 0.59, accent, NC); }
       B(0, kv, 1.6, 5.6, 3.2, 3.6, "#e8e2cf"); B(0, kv, 3.35, 6.0, 0.4, 4.0, "#3e4a58", NC); B(0, kv + sv * 1.84, 1.7, 4.4, 1.5, 0.06, "#27384a", NC);
       const su = (rr() < 0.5 ? -1 : 1) * (L / 2 - 1.6);
-      B(su, sv * (Wd / 2 - 1.1), 3.5, 0.3, 7, 0.3, "#4a4d52", NC); B(su, sv * (Wd / 2 - 1.1), 7.5, 2.2, 1.7, 0.3, "#f1c232", NC); B(su, sv * (Wd / 2 - 1.1), 8.2, 2.3, 0.4, 0.34, accent, NC);
+      B(su, sv * (Wd / 2 - 1.1), 3.5, 0.3, 7, 0.3, "#4a4d52"); B(su, sv * (Wd / 2 - 1.1), 7.5, 2.2, 1.7, 0.3, "#f1c232", NC); B(su, sv * (Wd / 2 - 1.1), 8.2, 2.3, 0.4, 0.34, accent, NC);
     } else if (p.lot === "market") {
       const n = Math.max(2, Math.min(4, Math.floor((L - 3) / 5.4))), pitch = 5.4, v0 = -sv * Math.min(2.2, Wd / 2 - 4.5), AW = SAV.awnings, off = Math.floor(rr() * AW.length);
       for (let k = 0; k < n; k++) {
         const u = (k - (n - 1) / 2) * pitch, col = AW[(k + off) % AW.length];
-        for (const su of [-1, 1]) for (const sw of [-1, 1]) B(u + su * 1.7, v0 + sw * 1.15, 1.2, 0.14, 2.4, 0.14, "#8a6a3a", NC);
+        for (const su of [-1, 1]) for (const sw of [-1, 1]) B(u + su * 1.7, v0 + sw * 1.15, 1.2, 0.14, 2.4, 0.14, "#8a6a3a");
         B(u, v0, 2.45, 3.9, 0.18, 2.8, col, NC); B(u, v0 + sv * 1.4, 2.3, 3.9, 0.34, 0.08, shade(col, 0.8), NC);
-        B(u, v0 - sv * 0.5, 0.55, 3.3, 1.1, 0.7, "#a8794f", NC); B(u - 1.0, v0 - sv * 0.5, 1.3, 0.8, 0.5, 0.6, "#c8a45a", NC); B(u + 0.9, v0 - sv * 0.5, 1.25, 0.9, 0.4, 0.6, "#b4553c", NC);
+        B(u, v0 - sv * 0.5, 0.55, 3.3, 1.1, 0.7, "#a8794f"); B(u - 1.0, v0 - sv * 0.5, 1.3, 0.8, 0.5, 0.6, "#c8a45a"); B(u + 0.9, v0 - sv * 0.5, 1.25, 0.9, 0.4, 0.6, "#b4553c");
       }
       for (let k = 0; k < 3; k++) B((rr() - 0.5) * (L - 6), sv * (Wd / 2 - 2.2), 0.3, 0.8, 0.6, 0.8, "#b58a4a", NC);
     } else if (p.lot === "plaza") {
       const h = 15 + rr() * 5, cap = rr() < 0.5 ? "#6a3b30" : "#3e5a52";
       B(0, 0, 0.3, 6.4, 0.6, 6.4, "#b7b3a4", NC);
-      B(0, 0, h / 2, 3.4, h, 3.4, "#cdbb9c"); B(0, 0, 1.0, 4.0, 2.0, 4.0, "#a99e85", NC);
+      B(0, 0, h / 2, 3.4, h, 3.4, "#cdbb9c"); B(0, 0, 1.0, 4.0, 2.0, 4.0, "#a99e85");
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const fy = y0 + h - 3.4;
         addBox(cx + dx * 1.78, fy, cz + dz * 1.78, dx ? 0.22 : 2.7, 2.7, dz ? 0.22 : 2.7, "#efe6cf", NC);                                   // the clock plate
@@ -3878,8 +3995,8 @@ export async function buildMap(W, mapId) {
       for (const sd of [-1, 1]) for (let k = 0; k < 3; k++) B(0, sd * (Wd / 2 - 1.0 - k * 0.8), 0.28 * (3 - k), bl, 0.56 * (3 - k), 0.8, "#aeb0b4");       // (three steps, the highest on the outside)
       for (const su of [-1, 1]) {
         const u = su * (Math.min(L - 8, 28) / 2 - 0.6);
-        B(u, 0, 2.1, 0.2, 4.2, 0.2, "#55585d", NC); B(u - su * 0.15, 0, 3.7, 0.1, 1.0, 1.7, "#ececec", NC);
-        for (const sd of [-1, 1]) { B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 4.5, 0.25, 9, 0.25, "#4a4d52", NC); B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 9.2, 1.4, 0.5, 0.9, "#f3efd0", NC); }
+        B(u, 0, 2.1, 0.2, 4.2, 0.2, "#55585d"); B(u - su * 0.15, 0, 3.7, 0.1, 1.0, 1.7, "#ececec", NC);
+        for (const sd of [-1, 1]) { B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 4.5, 0.25, 9, 0.25, "#4a4d52"); B(su * (L / 2 - 1.2), sd * (Wd / 2 - 1.2), 9.2, 1.4, 0.5, 0.9, "#f3efd0", NC); }
       }
     }
     city.landmarks.push({ kind: p.lot, town: T.id, x: cx, z: cz });
@@ -3896,7 +4013,16 @@ export async function buildMap(W, mapId) {
       return x > y[0] + rad && x < y[2] - rad && z > y[1] + rad && z < y[3] - rad;
     };
     const spot = (rad) => { for (let k = 0; k < 12; k++) { const x = y[0] + rad + rr() * (y[2] - y[0] - 2 * rad), z = y[1] + rad + rr() * (y[3] - y[1] - 2 * rad); if (free(x, z, rad)) return [x, z]; } return null; };
-    const at = (x, z, dy, w, h, d, col) => { let c = dy, hh = h; if (dy - h / 2 < 0.06) { const top = dy + h / 2; c = (top - CITY_SW_LIFT) / 2; hh = top + CITY_SW_LIFT; } return addBox(x, heightAt0(x, z) + CITY_SW_LIFT + c, z, w, hh, d, col, NC); };
+    // r5/walls (lead ruling 3): a piece that STANDS on the ground and whose top is >= DECOR_SOLID_H (0.8 m) over the paving collides (hay bales, a ruin's
+    // rubble and wall stub, crate stacks); `solid` true = a piece stacked on a solid one (the top bale, the top crate) or one of a pile that is solid as a
+    // whole (the wood pile, 1.3 m); lower clutter (a trough, loungers, a fire ring) and overhead pieces (a parasol's canopy) stay walk-through.
+    const at = (x, z, dy, w, h, d, col, solid) => {
+      let c = dy, hh = h; const stands = dy - h / 2 < 0.06;
+      if (stands) { const top = dy + h / 2; c = (top - CITY_SW_LIFT) / 2; hh = top + CITY_SW_LIFT; }
+      // (r5/walls) solid when its top stands >= DECOR_SOLID_H over the LOWEST ground under its footprint (a 0.7 m piece on a slope shows 0.8 m on its low side)
+      const sol = solid != null ? solid : stands && dy + h / 2 + heightAt0(x, z) - Math.min(heightAt0(x - w / 2, z - d / 2), heightAt0(x + w / 2, z - d / 2), heightAt0(x - w / 2, z + d / 2), heightAt0(x + w / 2, z + d / 2), heightAt0(x, z)) >= DECOR_SOLID_H - 0.05;
+      return addBox(x, heightAt0(x, z) + CITY_SW_LIFT + c, z, w, hh, d, col, sol ? undefined : NC);
+    };
     const hay = ["#d6b052", "#c9a24a", "#dcbb62"];
     const themedYard = mapId !== "ashgrid" && (T.theme === "resort" || T.theme === "lodge");
     if (themedYard && !ruin) {
@@ -3912,13 +4038,13 @@ export async function buildMap(W, mapId) {
     }
     if (!ruin && V !== "depot" && !themedYard) for (let k = 0, n = V === "farmstead" ? 2 : 1; k < n; k++) {
       const s = spot(2.4); if (!s) continue;
-      at(s[0] - 0.9, s[1], 0.6, 1.6, 1.2, 1.2, hay[k % 3]); at(s[0] + 0.9, s[1], 0.6, 1.6, 1.2, 1.2, hay[(k + 1) % 3]); at(s[0], s[1] + 0.1, 1.8, 1.6, 1.2, 1.2, hay[(k + 2) % 3]);
+      at(s[0] - 0.9, s[1], 0.6, 1.6, 1.2, 1.2, hay[k % 3]); at(s[0] + 0.9, s[1], 0.6, 1.6, 1.2, 1.2, hay[(k + 1) % 3]); at(s[0], s[1] + 0.1, 1.8, 1.6, 1.2, 1.2, hay[(k + 2) % 3], true);
     }
     const wp = spot(1.6);
-    if (wp) { at(wp[0], wp[1], 0.35, 2.2, 0.7, 0.9, "#7a5a3a"); at(wp[0], wp[1] + 0.95, 0.35, 2.2, 0.7, 0.9, "#6c4f33"); at(wp[0] + 0.1, wp[1] + 0.45, 1.0, 2.0, 0.6, 0.9, "#84633f"); }
-    if (V === "farmstead") { const s = spot(1.6); if (s) { at(s[0], s[1], 0.35, 2.4, 0.7, 0.9, "#6b7f8c"); at(s[0], s[1], 0.68, 2.2, 0.08, 0.7, "#4f7da0"); } }
+    if (wp) { at(wp[0], wp[1], 0.35, 2.2, 0.7, 0.9, "#7a5a3a", true); at(wp[0], wp[1] + 0.95, 0.35, 2.2, 0.7, 0.9, "#6c4f33", true); at(wp[0] + 0.1, wp[1] + 0.45, 1.0, 2.0, 0.6, 0.9, "#84633f", true); }
+    if (V === "farmstead") { const s = spot(1.6); if (s) { at(s[0], s[1], 0.35, 2.4, 0.7, 0.9, "#6b7f8c", true);     /* (r5/walls: solid - on a slope it stands >= 0.8 m on its low side) */ at(s[0], s[1], 0.68, 2.2, 0.08, 0.7, "#4f7da0"); } }
     if (ruin) for (let k = 0; k < 4; k++) { const s = spot(1.4); if (!s) continue; const q = 0.9 + rr() * 1.0; at(s[0], s[1], q / 2, q * 1.4, q, q * 1.1, k % 2 ? "#8d877a" : "#77726a"); if (k === 0) at(s[0] + 1.6, s[1], 0.7, 3.2, 1.4, 0.4, "#9a9487"); }
-    if (V === "depot") for (let k = 0; k < 3; k++) { const s = spot(1.2); if (!s) continue; at(s[0], s[1], 0.5, 1.0, 1.0, 1.0, "#b58a4a"); at(s[0] + 1.05, s[1], 0.5, 1.0, 1.0, 1.0, "#a37a3f"); at(s[0] + 0.5, s[1], 1.5, 1.0, 1.0, 1.0, "#c29a56"); }
+    if (V === "depot") for (let k = 0; k < 3; k++) { const s = spot(1.2); if (!s) continue; at(s[0], s[1], 0.5, 1.0, 1.0, 1.0, "#b58a4a"); at(s[0] + 1.05, s[1], 0.5, 1.0, 1.0, 1.0, "#a37a3f"); at(s[0] + 0.5, s[1], 1.5, 1.0, 1.0, 1.0, "#c29a56", true); }
     // a windbreak of three to five acacias round the fence (the map's own instanced tree, with its trunk collider): a green clump a pilot can see from the plane
     const b = C.bounds, nT = ruin ? 2 : mapId === "ashgrid" ? 3 + Math.floor(rr() * 3) : 2 + Math.floor(rr() * 2);
     for (let k = 0; k < nT; k++) {
@@ -5018,7 +5144,22 @@ export async function buildMap(W, mapId) {
     // (W10 R3A) finish: the drawn-only interior finish (curtains, pictures, casings, tile bands, baked contact shadows, wall feet / corners, light pools) on desktop
     // medium and up (W10V) - low and touch draw exactly what they drew (no finish quad, no "|ceil" key)
     // (W10 R3A fix5, ruling R3A-6) art: the pictures sample the art atlas (one quad each, keyed "art|in" -> tki 3 -> dualStructMaterial's art variant) - W10V only
-    const md = HG.meshData(H, hgCol, { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW });     // (Wave 9: the door leaves are drawn swinging, in houses:doors@all - see buildDoorLeaves)
+    const mdo = { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW };
+    if (BLDV) {                                       // (r5/furniture, desktop medium+ only) the muted furniture palette + the contact darkening on the authored pieces
+      const fy = new Map(); for (const f of H.furniture) if (!fy.has(f.floor)) fy.set(f.floor, f.y);
+      const fc = new Map();
+      mdo.furnColOf = (hex) => {
+        let v = fc.get(hex);
+        if (!v) { const vk = 0.92 + 0.16 * ((furnHash(H.id + "|" + hex) & 1023) / 1023); v = furnLin(FURN_AUTH[hex] || furnMute(hex), vk, HG_INDOOR); fc.set(hex, v); }
+        return v;
+      };
+      mdo.furnShade = (b, y, ny) => {
+        const f0 = fy.get(b.fl);
+        if (ny > 0.5 || f0 == null || Math.abs(b.min[1] - f0) > 0.02) return 1;
+        return FURN_CK + (1 - FURN_CK) * Math.min(1, Math.max(0, (y - f0) / FURN_CH));
+      };
+    }
+    const md = HG.meshData(H, hgCol, mdo);     // (Wave 9: the door leaves are drawn swinging, in houses:doors@all - see buildDoorLeaves)
     for (const [key, a] of md.groups.walls) {
       if (!a.idx.length) continue;
       const nsK = key.endsWith("#ns"), key0 = nsK ? key.slice(0, -3) : key;
@@ -5066,8 +5207,8 @@ export async function buildMap(W, mapId) {
       for (let i = 0; i < a.pos.length; i++) { hgGlass.pos.push(a.pos[i]); hgGlass.nor.push(a.nor[i]); hgGlass.col.push(a.col[i]); }
       for (let i = 0; i < a.idx.length; i++) hgGlass.idx.push(a.idx[i] + base);
     }
-    for (const [key, a] of md.groups.furniture) { const mat = key.split("|")[0]; toChunk(a, HG_INDOOR, BLDV ? bldCode(mat, true, null) : mat === "wood" ? 1 : 2); }
-    for (const f of H.furniture) if (f.src === "kit") C.kit.push({ type: f.kit.type, x: f.kit.x, y: f.kit.y, z: f.kit.z, rot: f.kit.rot, scale: f.kit.scale == null ? 1 : f.kit.scale, min: f.min, max: f.max });
+    for (const [key, a] of md.groups.furniture) { const mat = key.split("|")[0]; toChunk(a, HG_INDOOR, BLDV ? (mat === "metal" || mat === "sheet" ? 19 : bldCode(mat, true, null)) : mat === "wood" ? 1 : 2); }     // (r5/furniture: an authored metal piece - fridge, rack, locker, shelf - is brushed metal)
+    for (const f of H.furniture) if (f.src === "kit") C.kit.push({ type: f.kit.type, x: f.kit.x, y: f.kit.y, z: f.kit.z, rot: f.kit.rot, scale: f.kit.scale == null ? 1 : f.kit.scale, min: f.min, max: f.max, hid: H.id });
     // colliders: structure boxes, ramps (stairs + roof planks), furniture - housegen's order
     const c0 = colliders.length, nBox = H.boxes.reduce((n, q) => n + (q.c ? 1 : 0), 0), roofRamps = [];
     for (const c of HG.collidersOf(H, mkCollider)) colliders.push(c);
@@ -5142,7 +5283,7 @@ export async function buildMap(W, mapId) {
           }
           const idx = gi ? Array.from(gi.array) : Array.from({ length: gp.count }, (_, i) => i);
           const m = Array.isArray(pt.material) ? pt.material[0] : pt.material, c = m && m.color ? [m.color.r, m.color.g, m.color.b] : [0.6, 0.6, 0.6];
-          out.push({ pos, nor, idx, col: c, code: bldKitCode(m && m.name) });
+          out.push({ pos, nor, idx, col: c, code: bldKitCode(m && m.name), name: (m && m.name) || "" });
         }
         tpl.set(t, out.length ? out : null);
         tplScale.set(t, kitTypeDrawScale(kit.manifest, t));
@@ -5208,18 +5349,33 @@ export async function buildMap(W, mapId) {
         const kp = tpl.get(e.type), c = COSQ[e.rot & 3], sn = SINQ[e.rot & 3], ks = kitDrawScale(tplScale.get(e.type), e.scale);
         const v0 = v;
         if (kp) {
+          // (r5/furniture, desktop medium+ only) the piece's muted palette: one variant per (house, type) - a matched set - and the contact darkening (the base
+          // of the model: its lowest vertex over all its parts)
+          let ymin = 0;
+          if (BLDV) { ymin = Infinity; for (const t of kp) for (let i = 1; i < t.pos.length; i += 3) if (t.pos[i] < ymin) ymin = t.pos[i]; ymin *= ks; }
+          const hv = BLDV ? furnHash(e.hid + "|" + e.type) : 0;
           for (const t of kp) {
-            const base = v, cr = c8(t.col[0] * HG_INDOOR), cg = c8(t.col[1] * HG_INDOOR), cb = c8(t.col[2] * HG_INDOOR);
+            let cr = c8(t.col[0] * HG_INDOOR), cg = c8(t.col[1] * HG_INDOOR), cb = c8(t.col[2] * HG_INDOOR), tcode = t.code;
+            let fl = null;
+            if (BLDV) {
+              const ent0 = FURN_KIT[t.name] || FURN_KIT._defaultMat, ent = FURN_BATH.has(e.type) && ent0.bath ? ent0.bath : ent0;
+              const [hx, cd] = ent.v[hv % ent.v.length].split(":");
+              fl = furnLin(hx, 1, HG_INDOOR); tcode = cd ? +cd : ent.code;
+            }
+            const base = v;
             for (let i = 0; i < t.pos.length; i += 3) {
               const lx = t.pos[i] * ks, ly = t.pos[i + 1] * ks, lz = t.pos[i + 2] * ks, px = e.x + lx * c + lz * sn, py = e.y + ly, pz = e.z - lx * sn + lz * c;
               const nx = t.nor[i], ny = t.nor[i + 1], nz = t.nor[i + 2], wx = nx * c + nz * sn, wz = -nx * sn + nz * c;
               P[v * 3] = px; P[v * 3 + 1] = py; P[v * 3 + 2] = pz;
               N[v * 3] = n8(wx); N[v * 3 + 1] = n8(ny); N[v * 3 + 2] = n8(wz);
-              CO[v * 3] = cr; CO[v * 3 + 1] = cg; CO[v * 3 + 2] = cb;
+              if (fl) {
+                const k = HG_INDOOR * (ny > 0.5 ? 1 : FURN_CK + (1 - FURN_CK) * Math.min(1, Math.max(0, (ly - ymin) / FURN_CH)));
+                CO[v * 3] = c8(fl[0] * k); CO[v * 3 + 1] = c8(fl[1] * k); CO[v * 3 + 2] = c8(fl[2] * k);
+              } else { CO[v * 3] = cr; CO[v * 3 + 1] = cg; CO[v * 3 + 2] = cb; }
               // a planar uv on the face's dominant axis (the stucco grain at 2 m a tile: the pieces read as painted / upholstered, not as flat plastic)
               const ax = Math.abs(wx), ay = Math.abs(ny), az = Math.abs(wz);
               if (ay >= ax && ay >= az) { UV[v * 2] = px / 2; UV[v * 2 + 1] = pz / 2; } else if (ax >= az) { UV[v * 2] = pz / 2; UV[v * 2 + 1] = py / 2; } else { UV[v * 2] = px / 2; UV[v * 2 + 1] = py / 2; }
-              TK[v] = BLDV ? t.code : 2; v++;
+              TK[v] = BLDV ? tcode : 2; v++;
             }
             for (let i = 0; i < t.idx.length; i++) ID[ii++] = t.idx[i] + base;
           }
@@ -5415,6 +5571,7 @@ export async function buildMap(W, mapId) {
       if (clus && !SPECIAL_KINDS[T.kind]) {
         const fr = TG.subRng(seed, T.id, "fence"), fs = SAV.fences[Math.floor(fr() * SAV.fences.length)];
         for (const f of T.compound.fence) addFence(f[0], f[1], f[2], f[3], fs[1], 0.2, fs[0]);
+        if (T.compound.fence.length) fencedAreas.push({ kind: "compound", id: T.id, segs: T.compound.fence, gate: T.compound.gate || null, h: fs[1] });
         for (const cr2 of T.compound.cars) props.car.push({ x: cr2.x, y: heightAt0(cr2.x, cr2.z), z: cr2.z, s: 2.2, ry: cr2.turn * Math.PI / 2 });
         for (const q of T.compound.props) {                    // the farmstead's silo, the water tower of a homestead, a depot's shipping containers
           if (q.kind === "silo") {
@@ -5892,12 +6049,9 @@ export async function buildMap(W, mapId) {
           addBox(rx, Math.min(ry2 + 1.1, lowGround(rx, rz, fw, 0.5, fr) + fh / 2), rz, fw, fh, 0.5, fc, { rotY: fr });
         }
         if (!city || openSpot(x, y + 0.5, z)) loot(x, y + 0.5, z, null);
-      } else {                                              // fenced paddock (cosmetic, never traps)
+      } else {                                              // fenced paddock (solid since r5/walls; a 4 m gate on the +Z side so it never traps)
         const F = 11, fh = 1.0;
-        addFence(x - F, z - F, x + F, z - F, fh, 0.2, "#9a7a4a");
-        addFence(x - F, z + F, x + F, z + F, fh, 0.2, "#9a7a4a");
-        addFence(x - F, z - F, x - F, z + F, fh, 0.2, "#9a7a4a");
-        addFence(x + F, z - F, x + F, z + F, fh, 0.2, "#9a7a4a");
+        addFenceSquareGated(x, z, F, fh, 0.2, "#9a7a4a", 4);
         hut(x, z, 4.5, 4, 0, wallCs[0], null);
       }
       const lx = x + (rng() - 0.5) * 16, lz = z + (rng() - 0.5) * 16;
@@ -6084,11 +6238,8 @@ export async function buildMap(W, mapId) {
       addBox(sx, sy + 5, sz, 4, 10, 4, "#c8b48a");                       // silo
       addBox(sx, sy + 10.4, sz, 4.6, 1.2, 4.6, shade("#c8b48a", 0.72));
     }
-    const F = R * 0.95, fh = 1.0;                                        // cosmetic fence (never traps players); follows the ground in 3 m panels
-    addFence(cx - F, cz - F, cx + F, cz - F, fh, 0.2, "#9a7a4a");
-    addFence(cx - F, cz + F, cx + F, cz + F, fh, 0.2, "#9a7a4a");
-    addFence(cx - F, cz - F, cx - F, cz + F, fh, 0.2, "#9a7a4a");
-    addFence(cx + F, cz - F, cx + F, cz + F, fh, 0.2, "#9a7a4a");
+    const F = R * 0.95, fh = 1.0;                                        // field fence (solid since r5/walls, a 4 m gate on +Z); follows the ground in 3 m panels
+    addFenceSquareGated(cx, cz, F, fh, 0.2, "#9a7a4a", 4);
     // per-chest ground sample — Meadow Farm measured the worst floaters in the game
     // (27% of its chests over 1 m up, worst case 5.3 m) off the POI-centre height
     for (let i = 0; i < 2; i++) {
@@ -7031,6 +7182,7 @@ export async function buildMap(W, mapId) {
       .replace("#include <map_fragment>", bldAlbedo(code, art ? "texture2D( artMap, vArtUv )" : null))
       .replace("#include <color_fragment>", "#include <color_fragment>" + BLD_JOINT)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = BL_R[ lcBC ];")
+      .replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nif ( BL_M[ lcBC ] >= 0.0 ) metalnessFactor = BL_M[ lcBC ];")     // (r5/furniture: the brushed metal; every other code keeps the material's)
       .replace("#include <normal_fragment_maps>", BLD_NORMAL);
     if (city && city.CK && city.CK.farFogFrag) sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", city.CK.farFogFrag());     // (round 2: every building's far haze = the city kit's, citykit FAR_FOG_*)
   }
@@ -8383,7 +8535,8 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     propInstances: props, propStats, coverInstances: coverProps,           // (R2 / world: the rotation cover, drawn and collided after its kind's props)
     cars: carsOff,                                                          // WORLD_CARS: { enabled, wrecks, coverCars, kitCars (placed), coverWalls, removed [{set, x, z}] } (carscheck)
     lootPoints: lootAll, pois, portals,
-    landmark: lookout,                                                          // LC-90: Deepwood's fire lookout { x, z, y, top } (null elsewhere)
+    fencedAreas,                                                                // r5/walls: the solid fence rings (compound perimeters, paddocks, fields) and their gates
+    landmark: lookout,                                                         // LC-90: Deepwood's fire lookout { x, z, y, top } (null elsewhere)
     randomGroundPos, losBlocked,
     cullNow: () => { if (cullFn) { cullDirty = true; cullFn(); } },          // LC-89: re-cull the prop twins against W.camera now (after a camera cut)
     minimap: mm, themeColor: K.themeColor,

@@ -1,0 +1,428 @@
+{
+ "about": "wallsolid_node.mjs on the base commit b11685157 (r5/walls build, 2026-12-09): the collider count, the hash query cost and the loot-in points the gate compares against",
+ "builds": [
+  {
+   "map": "ashgrid",
+   "seed": 1,
+   "colliders": 77037,
+   "query": {
+    "cell": 4,
+    "points": 11929,
+    "scannedMean": 43.26,
+    "scannedP95": 153,
+    "returnedMean": 12.39,
+    "returnedP95": 41,
+    "nsPerQueryBest": 3131
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 188576,
+    "through": 18034,
+    "byKind": {
+     "other": {
+      "shots": 170324,
+      "through": 0
+     },
+     "landmark": {
+      "shots": 358,
+      "through": 216
+     },
+     "decor": {
+      "shots": 1082,
+      "through": 1082
+     },
+     "fence": {
+      "shots": 16812,
+      "through": 16736
+     }
+    }
+   }
+  },
+  {
+   "map": "ashgrid",
+   "seed": 7,
+   "colliders": 75291,
+   "query": {
+    "cell": 4,
+    "points": 10986,
+    "scannedMean": 43.9,
+    "scannedP95": 150,
+    "returnedMean": 12.52,
+    "returnedP95": 40,
+    "nsPerQueryBest": 3728
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 186206,
+    "through": 15826,
+    "byKind": {
+     "other": {
+      "shots": 169988,
+      "through": 0
+     },
+     "landmark": {
+      "shots": 688,
+      "through": 372
+     },
+     "decor": {
+      "shots": 966,
+      "through": 966
+     },
+     "fence": {
+      "shots": 14564,
+      "through": 14488
+     }
+    }
+   }
+  },
+  {
+   "map": "ashgrid",
+   "seed": 1234,
+   "colliders": 78428,
+   "query": {
+    "cell": 4,
+    "points": 11840,
+    "scannedMean": 41.4,
+    "scannedP95": 151,
+    "returnedMean": 11.59,
+    "returnedP95": 40,
+    "nsPerQueryBest": 3628
+   },
+   "lootIn": [
+    {
+     "k": "decor",
+     "site": "at:3899",
+     "p": [
+      146.42,
+      13.4,
+      574.7
+     ],
+     "kind": "floor"
+    }
+   ],
+   "bullets": {
+    "shots": 187144,
+    "through": 18876,
+    "byKind": {
+     "other": {
+      "shots": 168044,
+      "through": 0
+     },
+     "landmark": {
+      "shots": 466,
+      "through": 300
+     },
+     "fence": {
+      "shots": 17412,
+      "through": 17354
+     },
+     "decor": {
+      "shots": 1222,
+      "through": 1222
+     }
+    }
+   }
+  },
+  {
+   "map": "ashgrid",
+   "seed": 2026,
+   "colliders": 76794,
+   "query": {
+    "cell": 4,
+    "points": 11412,
+    "scannedMean": 42.41,
+    "scannedP95": 153,
+    "returnedMean": 12.2,
+    "returnedP95": 40,
+    "nsPerQueryBest": 1733
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 189786,
+    "through": 16402,
+    "byKind": {
+     "other": {
+      "shots": 173158,
+      "through": 0
+     },
+     "landmark": {
+      "shots": 338,
+      "through": 210
+     },
+     "fence": {
+      "shots": 15316,
+      "through": 15218
+     },
+     "decor": {
+      "shots": 974,
+      "through": 974
+     }
+    }
+   }
+  },
+  {
+   "map": "isla_viva",
+   "seed": 1,
+   "colliders": 39009,
+   "query": {
+    "cell": 4,
+    "points": 7176,
+    "scannedMean": 26.01,
+    "scannedP95": 129,
+    "returnedMean": 8.14,
+    "returnedP95": 36,
+    "nsPerQueryBest": 1382
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 100792,
+    "through": 10830,
+    "byKind": {
+     "other": {
+      "shots": 89946,
+      "through": 0
+     },
+     "decor": {
+      "shots": 482,
+      "through": 482
+     },
+     "fence": {
+      "shots": 10364,
+      "through": 10348
+     }
+    }
+   }
+  },
+  {
+   "map": "isla_viva",
+   "seed": 7,
+   "colliders": 33786,
+   "query": {
+    "cell": 4,
+    "points": 6478,
+    "scannedMean": 25.47,
+    "scannedP95": 136,
+    "returnedMean": 8,
+    "returnedP95": 37,
+    "nsPerQueryBest": 1260
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 86650,
+    "through": 8856,
+    "byKind": {
+     "other": {
+      "shots": 77794,
+      "through": 0
+     },
+     "decor": {
+      "shots": 420,
+      "through": 420
+     },
+     "fence": {
+      "shots": 8436,
+      "through": 8436
+     }
+    }
+   }
+  },
+  {
+   "map": "isla_viva",
+   "seed": 1234,
+   "colliders": 36661,
+   "query": {
+    "cell": 4,
+    "points": 6960,
+    "scannedMean": 27.02,
+    "scannedP95": 136,
+    "returnedMean": 8.54,
+    "returnedP95": 38,
+    "nsPerQueryBest": 1233
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 93420,
+    "through": 10236,
+    "byKind": {
+     "other": {
+      "shots": 83184,
+      "through": 0
+     },
+     "decor": {
+      "shots": 436,
+      "through": 436
+     },
+     "fence": {
+      "shots": 9800,
+      "through": 9800
+     }
+    }
+   }
+  },
+  {
+   "map": "isla_viva",
+   "seed": 2026,
+   "colliders": 34381,
+   "query": {
+    "cell": 4,
+    "points": 6801,
+    "scannedMean": 26.64,
+    "scannedP95": 133,
+    "returnedMean": 8.45,
+    "returnedP95": 37,
+    "nsPerQueryBest": 1607
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 90498,
+    "through": 9708,
+    "byKind": {
+     "other": {
+      "shots": 80772,
+      "through": 0
+     },
+     "decor": {
+      "shots": 522,
+      "through": 522
+     },
+     "fence": {
+      "shots": 9204,
+      "through": 9186
+     }
+    }
+   }
+  },
+  {
+   "map": "deepwood",
+   "seed": 1,
+   "colliders": 36670,
+   "query": {
+    "cell": 4,
+    "points": 9552,
+    "scannedMean": 26.76,
+    "scannedP95": 135,
+    "returnedMean": 8.43,
+    "returnedP95": 39,
+    "nsPerQueryBest": 1476
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 112776,
+    "through": 20674,
+    "byKind": {
+     "other": {
+      "shots": 92084,
+      "through": 0
+     },
+     "decor": {
+      "shots": 288,
+      "through": 288
+     },
+     "fence": {
+      "shots": 20404,
+      "through": 20386
+     }
+    }
+   }
+  },
+  {
+   "map": "deepwood",
+   "seed": 7,
+   "colliders": 39343,
+   "query": {
+    "cell": 4,
+    "points": 9806,
+    "scannedMean": 28.34,
+    "scannedP95": 124,
+    "returnedMean": 8.73,
+    "returnedP95": 38,
+    "nsPerQueryBest": 1397
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 123982,
+    "through": 20336,
+    "byKind": {
+     "other": {
+      "shots": 103630,
+      "through": 0
+     },
+     "decor": {
+      "shots": 392,
+      "through": 392
+     },
+     "fence": {
+      "shots": 19960,
+      "through": 19944
+     }
+    }
+   }
+  },
+  {
+   "map": "deepwood",
+   "seed": 1234,
+   "colliders": 38684,
+   "query": {
+    "cell": 4,
+    "points": 9826,
+    "scannedMean": 26.52,
+    "scannedP95": 131,
+    "returnedMean": 8.53,
+    "returnedP95": 38,
+    "nsPerQueryBest": 1150
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 118178,
+    "through": 20410,
+    "byKind": {
+     "other": {
+      "shots": 97750,
+      "through": 0
+     },
+     "decor": {
+      "shots": 412,
+      "through": 412
+     },
+     "fence": {
+      "shots": 20016,
+      "through": 19998
+     }
+    }
+   }
+  },
+  {
+   "map": "deepwood",
+   "seed": 2026,
+   "colliders": 38496,
+   "query": {
+    "cell": 4,
+    "points": 9629,
+    "scannedMean": 26.58,
+    "scannedP95": 127,
+    "returnedMean": 8.55,
+    "returnedP95": 38,
+    "nsPerQueryBest": 1256
+   },
+   "lootIn": [],
+   "bullets": {
+    "shots": 119952,
+    "through": 21554,
+    "byKind": {
+     "other": {
+      "shots": 98382,
+      "through": 0
+     },
+     "decor": {
+      "shots": 402,
+      "through": 402
+     },
+     "fence": {
+      "shots": 21168,
+      "through": 21152
+     }
+    }
+   }
+  }
+ ]
+}

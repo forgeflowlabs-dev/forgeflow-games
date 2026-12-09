@@ -1,0 +1,89 @@
+{
+ "about": "furnlook_node.mjs on the base commit b11685157 (r5/furniture build, 2026-12-09), seed 7: the LOW and phone (medium + touch) house-batch fingerprints, and desktop medium's meshes / BatchedMeshes / program keys / house-batch triangles",
+ "seed": 7,
+ "low": {
+  "isla_viva": {
+   "houses:inside@all": "1f703565467825c1c0b138308c5ed8c5",
+   "houses:pieces@all": "abfb24d8c49ab64c22c25a39fb91b759"
+  },
+  "ashgrid": {
+   "houses:inside@all": "6e7170cd87ecb707c0d18087b72ac75d",
+   "houses:pieces@all": "181e4e281b8da5e35e3d403f727c0a35"
+  },
+  "deepwood": {
+   "houses:inside@all": "1e49e1f7fc4b8a49cf43186616d57244",
+   "houses:pieces@all": "74094cd37004775b67b9a135c7f4d164"
+  }
+ },
+ "phone": {
+  "isla_viva": {
+   "houses:inside@all": "dce196135f27bb678fe8e8e485624c44",
+   "houses:pieces@all": "351efcf9ef5370febe188c3c1314d0a2"
+  },
+  "ashgrid": {
+   "houses:inside@all": "2b927bd24403609c2c26902114d226d8",
+   "houses:pieces@all": "91821c559082a710c01ae3bc2e6d58af"
+  },
+  "deepwood": {
+   "houses:inside@all": "fd40840bf54d4cdb16df1e5fe3d1cdd7",
+   "houses:pieces@all": "e267858da4ab7e0049e369cfab939583"
+  }
+ },
+ "medium": {
+  "isla_viva": {
+   "meshes": 138,
+   "batched": 3,
+   "programs": [
+    "MeshStandardMaterial:citykit-far-look-v3",
+    "MeshStandardMaterial:lc-grass-v3|lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lc-house-glass-v1",
+    "MeshStandardMaterial:lc-struct-bld-k1|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lc-struct-bld-v1-art|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WET=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WIND=;LC_WIND_A=0.120;LC_WIND_FLUT=0.000;LC_WIND_H=0.60",
+    "MeshStandardMaterial:lcw-v1:LC_HGT=;LC_WATER=;LC_WATER2="
+   ],
+   "tris": {
+    "houses:inside@all": 118168,
+    "houses:pieces@all": 760751
+   }
+  },
+  "ashgrid": {
+   "meshes": 176,
+   "batched": 3,
+   "programs": [
+    "MeshStandardMaterial:citykit-far-look-v3",
+    "MeshStandardMaterial:lc-grass-v3|lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lc-house-glass-v1",
+    "MeshStandardMaterial:lc-struct-bld-k1|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lc-struct-bld-v1-art|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WIND=;LC_WIND_A=0.120;LC_WIND_FLUT=0.000;LC_WIND_H=0.60"
+   ],
+   "tris": {
+    "houses:inside@all": 288756,
+    "houses:pieces@all": 1692441
+   }
+  },
+  "deepwood": {
+   "meshes": 157,
+   "batched": 3,
+   "programs": [
+    "MeshStandardMaterial:citykit-far-look-v3",
+    "MeshStandardMaterial:lc-grass-v3|lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lc-house-glass-v1",
+    "MeshStandardMaterial:lc-struct-bld-k1|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lc-struct-bld-v1-art|lcw-v1:LC_BOUNCE=;LC_CLOUD=;LC_HGT=;LC_WEAR=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WET=",
+    "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WIND=;LC_WIND_A=0.120;LC_WIND_FLUT=0.000;LC_WIND_H=0.60",
+    "MeshStandardMaterial:lcw-v1:LC_HGT=;LC_WATER=;LC_WATER2="
+   ],
+   "tris": {
+    "houses:inside@all": 147672,
+    "houses:pieces@all": 1275971
+   }
+  }
+ }
+}

@@ -950,6 +950,21 @@ GATES += [
 NEGATIVE += [
     ("carscheck-plant-cars-on", "carscheck.py", ["--plant", "cars-on"], 1800),      # WORLD_CARS = true in a scratch runtime/ -> switch-off, cars-drawn, car-downloads, car-colliders FAIL
 ]
+# ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
+# covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,
+# every fenced ring reachable on the bots' grid, no loot inside a new collider, the hash query p95 <= 1.10 x the base commit. 3 maps x seeds 1, 7, 1234, 2026.
+# ---- R5 furniture (owner 2026-12-08: the furniture "C-", pastel plastic). Node only: the baked furniture albedo on desktop medium (pastel / ceiling / loud /
+# bright / flat, the audit's bars), LOW + phone house batches byte-identical to the base commit, no new draw / program / triangle.
+GATES += [
+    ("wallsolid", "wallsolid.py", [], 7200, False),
+    ("furnlook", "furnlook.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("wallsolid-plant-fence-off", "wallsolid.py", ["--plant", "fence-off", "--seeds", "7"], 3600),    # addFence passes collide=false -> pieces-covered, new-kinds, bullets FAIL
+    ("wallsolid-plant-decor-off", "wallsolid.py", ["--plant", "decor-off", "--seeds", "7"], 3600),    # the yard dressing never solid -> pieces-covered, new-kinds, bullets FAIL
+    ("furnlook-plant-old-pastel", "furnlook.py", ["--plant", "old-pastel"], 3600),                     # the Kenney C- palette re-applied -> pastel / ceiling / bright FAIL on every map
+    ("furnlook-plant-low-palette", "furnlook.py", ["--plant", "low-palette"], 3600),                   # the palette hook on LOW / phones too -> low-identical FAILS
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.

@@ -5491,10 +5491,14 @@ export function meshData(H, colOf, opts) {
       const pe = H.palette[b.f[fi]], inn = split && grp !== "glass" && faceIn(b, fi);
       const a = acc(grp, pe.mat, inn, nsSplit && grp === "walls" && b.ns === 1, inn && finOn && fi === 3 && pe.mat === "plaster" && (b.p === "slab" || b.p === "roof" || b.p === "shell")), base = a.pos.length / 3;
       if (!first) first = [grp, pe.mat, base];
-      const [n, cs, ax] = FACES[fi], tile = TILE[pe.mat] || 2, rgb = colOf(pe.color);
+      // (r5/furniture) opts.furnColOf(color, mat) -> linear rgb: the furniture group's colour (maps.js: desktop medium+ only, the muted furniture palette); opts.furnShade
+      // (box, y, ny) -> a factor on that vertex (the contact darkening at a piece's base). Without them meshData draws exactly what it drew before.
+      const fcol = grp === "furniture" && opts.furnColOf, fsh = grp === "furniture" && opts.furnShade;
+      const [n, cs, ax] = FACES[fi], tile = TILE[pe.mat] || 2, rgb = fcol ? opts.furnColOf(pe.color, pe.mat) : colOf(pe.color);
       for (const cr of cs) {
         const x = mm[cr[0]][0], y = mm[cr[1]][1], z = mm[cr[2]][2], p = [x, y, z];
-        a.pos.push(x, y, z); a.nor.push(n[0], n[1], n[2]); a.uv.push(p[ax[0]] / tile, p[ax[1]] / tile); a.col.push(rgb[0], rgb[1], rgb[2]);
+        a.pos.push(x, y, z); a.nor.push(n[0], n[1], n[2]); a.uv.push(p[ax[0]] / tile, p[ax[1]] / tile);
+        if (fsh) { const k = opts.furnShade(b, y, n[1]); a.col.push(rgb[0] * k, rgb[1] * k, rgb[2] * k); } else a.col.push(rgb[0], rgb[1], rgb[2]);
       }
       a.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
     }
