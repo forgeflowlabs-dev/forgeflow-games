@@ -19,10 +19,10 @@ pinned (t 100). Rows:
                  <= 0.05 % of that mask (edge AA only); the mask must be >= 5 % of the frame (else could-not-judge)
   stain-outdoors the swap's own control: the street view's pixels change >= 2 % of the frame (the weathering is live on the outside faces -
                  a swap that reached no program would pass stain-indoors for nothing)
-  detail         per map, the street view: >= 2 % of the frame's pixels move > 4 / 255 when the building detail array (W._lcU.uLcBld) is swapped
-                 for the neutral 1-layer stand-in (the photo detail / relief is drawn); the interior view: >= 2 % of the insides mask. (First run
-                 2026-12-01 was judged at 10 %: Isla Viva's street 4.0 % and the Ashgrid / Isla interiors 5.2-5.7 % - the plasters are deliberately
-                 subtle; the no-detail plant reads 0 %. Set to 2 % on that evidence, before the stain fix was re-judged; stated in the lane report)
+  detail         per map, the street view: >= 10 % of the frame's pixels move > 4 / 255 when the building detail array (W._lcU.uLcBld) is swapped
+                 for the neutral 1-layer stand-in (the photo detail / relief is drawn); the interior view: >= 10 % of the insides mask. (The bar was
+                 lowered to 2 % in round 1 on Isla Viva's street 3.77 % / the interiors 5.2-6.0 %; lead ruling 2026-12-08: a bar is never lowered -
+                 restored to the original 10 % and the surfaces brought up to it; the no-detail plant reads 0 %)
   low-path       ashgrid LOW: no building array (W._bldTex null), no request for assets/tex/bld_*.jpg, no material program key with "bld" or
                  "far-look", no material carrying LC_GRIME2 / LC_BOUNCE - the low tier takes today's path (phones: the same W10V switch)
   programs       0 new shader programs after the warm frames (the swaps change uniforms, never a program)
@@ -51,6 +51,7 @@ from PIL import Image  # noqa: E402
 MAPS = ["isla_viva", "ashgrid", "deepwood"]
 PREF = {"ashgrid": "city", "isla_viva": "resort", "deepwood": "lodge"}
 RP = "runtime/3d/royale/"
+DETAIL_BAR = 10.0          # % (the original bar; round 1 lowered it to 2 - restored by lead ruling 2026-12-08)
 PLANTS = {
     # the stain back on the insides, the furniture, the door leaves and the inside-facing faces of the outside mesh (the audit's "dirty marble"): the guards removed
     "stain-indoors": [(RP + "maps.js", [("if ( vLcBat < 0.5 && lcBIn < 0.5 && vLcN.y > -0.7 ) {", "if ( vLcN.y > -0.7 ) {")])],
@@ -258,9 +259,9 @@ def main():
         ss = {m: R[m].get("street") for m in maps if m in R}
         v.check("stain-outdoors: the street view changes >= 2 % of the frame when the stain photo is swapped (the outside weathering is live; the control of stain-indoors)",
                 bool(ss) and all(x and x["grimeChangedPct"] >= 2 for x in ss.values()), {m: x and x["grimeChangedPct"] for m, x in ss.items()}, ">= 2 %")
-        v.check("detail: the street view moves >= 2 % of the frame (> 4 / 255) and the interior view >= 2 % of its insides mask when the detail array is swapped for the neutral stand-in (every map)",
-                bool(ss) and all(x and x["detailChangedPct"] >= 2 for x in ss.values()) and all(x and x["detailChangedInMaskPct"] >= 2 for x in si.values()),
-                {m: {"street": ss[m] and ss[m]["detailChangedPct"], "interiorMask": si.get(m) and si[m]["detailChangedInMaskPct"]} for m in ss}, ">= 2 %")
+        v.check("detail: the street view moves >= %g %% of the frame (> 4 / 255) and the interior view >= %g %% of its insides mask when the detail array is swapped for the neutral stand-in (every map)" % (DETAIL_BAR, DETAIL_BAR),
+                bool(ss) and all(x and x["detailChangedPct"] >= DETAIL_BAR for x in ss.values()) and all(x and x["detailChangedInMaskPct"] >= DETAIL_BAR for x in si.values()),
+                {m: {"street": ss[m] and ss[m]["detailChangedPct"], "interiorMask": si.get(m) and si[m]["detailChangedInMaskPct"]} for m in ss}, ">= %g %%" % DETAIL_BAR)
         if not args.no_low:
             if low is None:
                 v.cnj("low-path", "no low session")

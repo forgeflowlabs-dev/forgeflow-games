@@ -400,14 +400,20 @@ async function loadGrimeTexture(W) {
 const BLD_FILES = { detail: "assets/tex/bld_detail.jpg", normal: "assets/tex/bld_normal.jpg", size: 512, layers: 11 };
 // a surface CODE per vertex (the struct-mix material's `tki` on desktop medium+; 0..3 keep their old meaning): 0 brick / stone, 1 board siding, 2 outside
 // plaster / stucco, 3 a picture (the art atlas), 4 roof tiles, 5 concrete, 6 tiles, 7 sheet metal, 8 inside plaster wall / ceiling, 9 wood floor,
-// 10 fabric, 11 wood (furniture, doors), 12 ceramic, 13 wood shingle roof, 14 inside plank wall, 15 smooth painted / appliance / plastic
+// 10 fabric, 11 wood (furniture, doors), 12 ceramic, 13 wood shingle roof, 14 inside plank wall, 15 smooth painted / appliance / plastic,
+// (round 2, 2026-12-08) 16 a suspended acoustic-tile ceiling (shops / offices / lobbies / meeting rooms: the 0.6 m grid, grey T-bars), 17 painted brick inside
+// (the city's shops / stores / warehouses / offices: the brick under a coat of the room's paint). + 32 = a face of the outside mesh that looks into the house.
 // per code: [layer, tile u (m), tile v (m), detail gain, relief gain, joint gain, joint tone, roughness]
+// (round 2: layer 2's painted plaster carries its displacement's grain now - x2.9 the old amplitude: the ceramic / smooth-painted codes that borrow it keep
+//  their old look at 1 / 2.9 of their old gain)
 const BLD_CODES = [
-  [0, 1.4, 1.4, 1.0, 0.9, 0.85, 1.05, 0.86], [3, 2.6, 1.3, 1.0, 1.0, 0.6, 0.55, 0.9], [1, 2.6, 2.6, 1.8, 0.7, 0, 1, 0.93], [0, 1, 1, 0, 0, 0, 1, 0.93],
+  [0, 1.4, 1.4, 1.0, 0.9, 0.85, 1.05, 0.86], [3, 2.6, 1.3, 1.0, 1.0, 0.6, 0.55, 0.9], [1, 2.6, 2.6, 2.4, 1.0, 0, 1, 0.93], [0, 1, 1, 0, 0, 0, 1, 0.93],
   [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.6, 0.8], [5, 3.2, 3.2, 0.8, 0.5, 0, 1, 0.9], [7, 2.4, 2.4, 1.0, 0.5, 0.7, 0.75, 0.55], [10, 2.4, 1.2, 0.8, 1.0, 0, 1, 0.5],
   [2, 2.4, 1.2, 1.0, 0.4, 0, 1, 0.92], [6, 2.2, 2.2, 1.0, 0.6, 0.6, 0.7, 0.6], [8, 0.7, 0.7, 0.7, 0.6, 0, 1, 0.95], [9, 1.4, 1.4, 0.9, 0.4, 0, 1, 0.7],
-  [2, 1.2, 0.6, 0.5, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.6, 0.2, 0, 1, 0.55],
+  [2, 1.2, 0.6, 0.17, 0.15, 0, 1, 0.25], [4, 2.2, 2.2, 1.0, 1.0, 0.5, 0.55, 0.85], [3, 2.6, 1.3, 0.9, 0.8, 0.5, 0.6, 0.85], [2, 1.2, 0.6, 0.21, 0.2, 0, 1, 0.55],
+  [7, 4.8, 4.8, 0.7, 0.6, 0.8, 0.62, 0.95], [0, 1.4, 1.4, 0.3, 0.9, 0.6, 0.9, 0.9],
 ];
+const BLD_IN = 32;                                    // (the inside flag on an outside-mesh face's code: see bldInside)
 /** the surface code of a housegen palette material: `inside` = a face that faces into the house (or a furniture piece), `pe` = the palette entry (a pitched
  *  roof in a DARK warm brown is a timber shingle roof - the same rule as hgSurf) */
 const _bldC = new THREE.Color();
@@ -565,6 +571,39 @@ function bldInside(H) {
   Object.defineProperty(H, "_bldIn", { value: f, enumerable: false });
   return f;
 }
+/** (round 2, 2026-12-08; desktop medium+ only: BLDV) the inside PLASTER faces of a furnished house split by the room they face: a ceiling over a shop / office /
+ *  lobby / meeting room is a suspended acoustic-tile ceiling (code 16), a wall of a city shop / store / warehouse / office is painted brick (code 17), the rest
+ *  painted plaster (8). The audit graded the rooms C+: one smooth plaster on every wall and ceiling. Per triangle: the point 0.3 m in front of it, in the room
+ *  whose storey holds it and whose cells' rects contain it (no room: plaster). `a` = a meshData group (pos / nor / uv / col / idx). Returns [[group, code]]. */
+const BLD_GRID_ROOMS = new Set(["shop", "office", "lobby", "meeting"]);
+const BLD_BRICK_ROOMS = new Set(["shop", "storage", "warehouse", "office"]);
+function bldRoomSplit(H, a) {
+  const R = H.rooms || [], city = H.theme === "city";
+  const roomAt = (x, y, z) => {
+    for (const r of R) {
+      if (y < r.y - 0.3 || y > r.ceil + 0.3) continue;
+      for (const q of r.rects || []) if (x >= q[0] - 0.05 && x <= q[2] + 0.05 && z >= q[1] - 0.05 && z <= q[3] + 0.05) return r;
+    }
+    return null;
+  };
+  const out = new Map(), P = a.pos, N = a.nor, I = a.idx;
+  for (let t = 0; t + 2 < I.length; t += 3) {
+    const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], ny = N[i0 * 3 + 1];
+    const cx = (P[i0 * 3] + P[i1 * 3] + P[i2 * 3]) / 3 + N[i0 * 3] * 0.3, cy = (P[i0 * 3 + 1] + P[i1 * 3 + 1] + P[i2 * 3 + 1]) / 3 + ny * 0.3, cz = (P[i0 * 3 + 2] + P[i1 * 3 + 2] + P[i2 * 3 + 2]) / 3 + N[i0 * 3 + 2] * 0.3;
+    const r = roomAt(cx, cy, cz);
+    const code = !r ? 8 : ny < -0.7 ? (BLD_GRID_ROOMS.has(r.kind) ? 16 : 8) : Math.abs(ny) < 0.3 && city && BLD_BRICK_ROOMS.has(r.kind) ? 17 : 8;
+    let g = out.get(code);
+    if (!g) { g = { pos: [], nor: [], uv: [], col: [], idx: [], m: new Map() }; out.set(code, g); }
+    for (const i of [i0, i1, i2]) {
+      let j = g.m.get(i);
+      if (j == null) { j = g.pos.length / 3; g.m.set(i, j); g.pos.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); g.nor.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); g.uv.push(a.uv[i * 2], a.uv[i * 2 + 1]); g.col.push(a.col[i * 3], a.col[i * 3 + 1], a.col[i * 3 + 2]); }
+      g.idx.push(j);
+    }
+  }
+  const res = [];
+  for (const [code, g] of out) { delete g.m; res.push([g, code]); }
+  return res;
+}
 /** a map-wide struct kind's code (structMaterial on desktop medium+: towers, piers, landmarks, sheds) */
 const BLD_KIND_CODE = { s: 0, plank: 1, shingle: 4, metal: 7, block: 5, stucco: 2 };
 let _bldLoad = null;
@@ -609,10 +648,10 @@ const _f1 = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 // GLSL: the code tables, the albedo / normal chunks. `code` = a GLSL int expression (the mix material's vTki, a map-wide kind's constant)
 const BLD_GLSL_HEAD = `
 uniform highp sampler2DArray uLcBld;
-const float BL_LAYER[16] = float[16](${BLD_CODES.map((c) => _f1(c[0])).join(", ")});
-const vec2 BL_TILE[16] = vec2[16](${BLD_CODES.map((c) => "vec2(" + _f1(c[1]) + ", " + _f1(c[2]) + ")").join(", ")});
-const vec4 BL_K[16] = vec4[16](${BLD_CODES.map((c) => "vec4(" + [c[3], c[4], c[5], c[6]].map(_f1).join(", ") + ")").join(", ")});
-const float BL_R[16] = float[16](${BLD_CODES.map((c) => _f1(c[7])).join(", ")});
+const float BL_LAYER[${BLD_CODES.length}] = float[${BLD_CODES.length}](${BLD_CODES.map((c) => _f1(c[0])).join(", ")});
+const vec2 BL_TILE[${BLD_CODES.length}] = vec2[${BLD_CODES.length}](${BLD_CODES.map((c) => "vec2(" + _f1(c[1]) + ", " + _f1(c[2]) + ")").join(", ")});
+const vec4 BL_K[${BLD_CODES.length}] = vec4[${BLD_CODES.length}](${BLD_CODES.map((c) => "vec4(" + [c[3], c[4], c[5], c[6]].map(_f1).join(", ") + ")").join(", ")});
+const float BL_R[${BLD_CODES.length}] = float[${BLD_CODES.length}](${BLD_CODES.map((c) => _f1(c[7])).join(", ")});
 #define LC_BLD 1
 int lcBC = 0; float lcBIn = 0.0; vec4 lcBld = vec4( 0.5, 0.0, 0.5, 0.5 ); vec3 lcBT = vec3( 1.0, 0.0, 0.0 ); vec3 lcBB = vec3( 0.0, 1.0, 0.0 );`;
 /** the albedo terms (replaces map_fragment): the face's own world plane (T = up x n, B = n x T: never mirrored), the code's layer at its tile; the detail ratio
@@ -621,10 +660,10 @@ function bldAlbedo(code, art) {
   return `
 {
   lcBC = ${code};
-  if ( lcBC >= 16 ) { lcBIn = 1.0; lcBC -= 16; }          // (+16: an outside-mesh face that looks into the house)
-  lcBC = clamp( lcBC, 0, 15 );
+  if ( lcBC >= ${BLD_IN} ) { lcBIn = 1.0; lcBC -= ${BLD_IN}; }          // (+${BLD_IN}: an outside-mesh face that looks into the house)
+  lcBC = clamp( lcBC, 0, ${BLD_CODES.length - 1} );
   vec3 lbn = normalize( vLcN );
-  if ( lbn.y < -0.7 && lcBC != 3 ) lcBC = 8;      // (every face looking DOWN - a ceiling, a soffit, a balcony's underside - is painted plaster, whatever slab / roof it is)
+  if ( lbn.y < -0.7 && lcBC != 3 && lcBC != 16 ) lcBC = 8;      // (every face looking DOWN - a ceiling, a soffit, a balcony's underside - is painted plaster, whatever slab / roof it is; a tile ceiling stays tiles)
   vec3 lba = abs( lbn.y ) > 0.7 ? vec3( 0.0, 0.0, -1.0 ) : vec3( 0.0, 1.0, 0.0 );
   lcBT = normalize( cross( lba, lbn ) ); lcBB = cross( lbn, lcBT );
   vec2 lbp = vec2( dot( vLcW, lcBT ), dot( vLcW, lcBB ) ) / BL_TILE[ lcBC ];
@@ -948,6 +987,12 @@ if ( vLcBat < 0.5 && lcBIn < 0.5 ) {
   lbh = 1.0 - 0.4 * smoothstep( 0.0, 14.0, vLcW.y - lcGround( vLcW.xz ) );
 #endif
   reflectedLight.indirectDiffuse += uLcBounce * BRDF_Lambert( material.diffuseColor ) * ( lbv * lbh );
+}
+if ( ( vLcBat > 0.5 || lcBIn > 0.5 ) && vLcN.y < -0.7 ) {
+  // round 2 (2026-12-08): an INSIDE ceiling is lit by the room's floor and walls, not by the hemisphere's ground colour (the grass / earth outside): the audit's
+  // "flat brown ceiling" (Ashgrid) / green (Isla Viva) - toward a warm neutral of its own luminance, x1.3 (the room's lit floor / walls throw more up than the earth outside)
+  vec3 lii = reflectedLight.indirectDiffuse; float lil = dot( lii, vec3( 0.2126, 0.7152, 0.0722 ) );
+  reflectedLight.indirectDiffuse = mix( lii, vec3( lil ) * vec3( 1.03, 1.0, 0.95 ), 0.85 ) * 1.3;
 }
 #endif
 #ifdef LC_CLOUD
@@ -4980,6 +5025,7 @@ export async function buildMap(W, mapId) {
       const bar = key0.indexOf("|"), mat = bar < 0 ? key0 : key0.slice(0, bar), kind = mat === "art" ? "art" : HG_MAT_KIND[mat] || "s";
       // (r5/world, desktop medium+: BLDV) the face's surface code rides in the tki the struct-mix program reads - finer than the three canvas kinds
       const pe = H.palette.find((q) => q.mat === mat) || null;
+      if (bar >= 0 && BLDV && mat === "plaster") { for (const [sub, code] of bldRoomSplit(H, a)) toChunk(sub, key0.endsWith("|ceil") ? HG_INDOOR * HG_CEIL : HG_INDOOR, code, true); continue; }   // (round 2: the room decides a plaster face's finish)
       if (bar >= 0) { toChunk(a, mat === "lamp" ? 1 : key0.endsWith("|ceil") ? HG_INDOOR * HG_CEIL : HG_INDOOR, BLDV ? bldCode(mat, true, pe) : HG_TKI[kind] || 0, true); continue; }     // (W10 R3A: a ceiling reads white)
       const geo = new THREE.BufferGeometry();
       geo.setAttribute("position", new THREE.Float32BufferAttribute(a.pos, 3));
@@ -4987,13 +5033,13 @@ export async function buildMap(W, mapId) {
       geo.setAttribute("uv", new THREE.Float32BufferAttribute(a.uv, 2));
       geo.setAttribute("color", new THREE.Float32BufferAttribute(a.col, 3));
       if (BLDV) {
-        // (r5/world) the surface code; + 16 on a face that looks INTO the house although meshData drew it with the outside (its point behind lies in a roof slab
+        // (r5/world) the surface code; + BLD_IN on a face that looks INTO the house although meshData drew it with the outside (its point behind lies in a roof slab
         // or past the walls: a top storey's ceiling, a stairwell's head wall) - no weathering, no ground bounce there (w10_bldlook stain-indoors)
         const code = bldCode(mat, false, pe), tk = new Float32Array(a.pos.length / 3).fill(code), hin = bldInside(H), P = a.pos, Nn = a.nor, I = a.idx;
         for (let t = 0; t + 2 < I.length; t += 3) {                                    // (per triangle: box quads and roof / gable fans share the arrays)
           const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2];
           const cx = (P[i0 * 3] + P[i1 * 3] + P[i2 * 3]) / 3, cy = (P[i0 * 3 + 1] + P[i1 * 3 + 1] + P[i2 * 3 + 1]) / 3, cz = (P[i0 * 3 + 2] + P[i1 * 3 + 2] + P[i2 * 3 + 2]) / 3;
-          if (hin(cx + Nn[i0 * 3] * 0.1, cy + Nn[i0 * 3 + 1] * 0.1, cz + Nn[i0 * 3 + 2] * 0.1)) tk[i0] = tk[i1] = tk[i2] = code + 16;
+          if (hin(cx + Nn[i0 * 3] * 0.1, cy + Nn[i0 * 3 + 1] * 0.1, cz + Nn[i0 * 3 + 2] * 0.1)) tk[i0] = tk[i1] = tk[i2] = code + BLD_IN;
         }
         geo.setAttribute("tki", new THREE.BufferAttribute(tk, 1));
       }
@@ -6986,6 +7032,7 @@ export async function buildMap(W, mapId) {
       .replace("#include <color_fragment>", "#include <color_fragment>" + BLD_JOINT)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = BL_R[ lcBC ];")
       .replace("#include <normal_fragment_maps>", BLD_NORMAL);
+    if (city && city.CK && city.CK.farFogFrag) sh.fragmentShader = sh.fragmentShader.replace("#include <fog_fragment>", city.CK.farFogFrag());     // (round 2: every building's far haze = the city kit's, citykit FAR_FOG_*)
   }
   function structMaterial(tkind) {
     let mat = structMats[tkind];

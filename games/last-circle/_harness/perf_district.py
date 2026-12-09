@@ -36,6 +36,9 @@ W10 R1A pass 5 (orchestrator ruling 2026-11-15, like for like; no bar changed): 
 judged absolutely - tris-landing: its triangles <= x1.25 (phone x1.20) the heaviest baseline view (drop / street / endgame); drop-view-calls reads it.
 Plant furn-tris: every house inside / furniture chunk draws +30 % of its own triangles -> tris-vs-baseline or tris-landing FAILS.
 Plant landing-tris (tris-landing's own control): the extra-tris spheres counted on tris-landing alone -> tris-landing FAILS.
+Round 2 (r5/world, lead ruling 2026-12-08: VIEWSPEC 4's re-cull accepted as a tool fix PROVIDED it is proved): row consistency - every candidate view is drawn a
+second time from the SAME camera after the prop twins were culled for that camera turned 180 degrees; both draws must read the same world calls and triangles.
+Plant stale-cull (the harness's old v3 draw: no re-cull against the view camera) -> consistency FAILS. Bars unchanged.
 Exit 0 pass / 1 fail / 2 could-not-judge (server refused, a match load timed out, a view measured nothing).
 """
 from __future__ import annotations
@@ -73,8 +76,12 @@ PLANT_ROWS = {"extra-calls": {"calls-vs-baseline"}, "extra-tris": {"tris-vs-base
               "furn-tris": {"tris-vs-baseline", "tris-landing"},
               # (W10 R1A pass 6) tris-landing's own control: the extra-tris spheres (1.3 x the heaviest baseline view, every view) counted on tris-landing
               # ALONE - the candidate's landing view must read over x1.25 the heaviest baseline view (furn-tris reads x1.205 there: it fails the pinned rows)
-              "landing-tris": {"tris-landing"}}
+              "landing-tris": {"tris-landing"},
+              # (round 2, lead ruling 2026-12-08: VIEWSPEC 4's re-cull is a tool fix only with a proof) the harness's OLD v3 draw - no re-cull against the view
+              # camera, the props culled for whatever way the camera faced last - must be SEEN: the consistency row FAILS
+              "stale-cull": {"consistency"}}
 PLANT_KIND = {"landing-tris": "extra-tris"}     # the page-side fault a plant plants (default: its own name)
+HARNESS_PLANTS = {"stale-cull"}                 # plants of the HARNESS's own behaviour (nothing planted in the page)
 
 # Everything below runs in the page. One call = one view.
 PLANT_JS = r"""([kind, count]) => { const W = window.__LC__.W, T = W.THREE, sc = W.kernel.scene;
@@ -147,7 +154,7 @@ VIEW_JS = r"""([kind, spec, opt]) => { const W = window.__LC__.W, k = W.kernel, 
     // here, so until v3 every view drew the props culled for whatever way the player's camera faced on the last stepped frame (ashgrid s2026 drop:
     // 397 of 1,860 props drawn on 5db1832f, 746 on the car-less working copy - x1.30 'more triangles' from the stale frustum alone; the true frame,
     // re-culled, is 927 / 874 props and 1.248 M / 1.217 M triangles). The game re-culls every frame, so the re-culled frame is the one a player sees.
-    if (W.map && typeof W.map.cullNow === 'function') W.map.cullNow();
+    if (opt.recull !== false && W.map && typeof W.map.cullNow === 'function') W.map.cullNow();     // (opt.recull false = the v3 draw: the stale-cull plant)
     if (k.composer) k.composer.render(1 / 60); else r.render(sc, cam);
     return { calls: r.info.render.calls, tris: r.info.render.triangles }; };
   const all = draw();
@@ -156,10 +163,18 @@ VIEW_JS = r"""([kind, spec, opt]) => { const W = window.__LC__.W, k = W.kernel, 
   const saved = [];
   for (const a of (W.actors || [])) for (const key of ['obj', 'chute', 'nameTag', 'weaponMesh']) { const o = a[key]; if (o && typeof o.visible === 'boolean') { saved.push([o, o.visible]); o.visible = false; } }
   const world = draw();
+  // (round 2) the consistency proof: the SAME view drawn a second time from the SAME camera, after the prop cull was run for that camera turned 180 degrees (what a
+  // player's camera facing elsewhere leaves behind on the stepped frames) - a draw that re-culls for its own camera reads the same calls / triangles; the v3 draw
+  // (opt.recull false) reads the turned camera's props
+  let again = null;
+  if (opt.twice && W.map && typeof W.map.cullNow === 'function') {
+    cam.position.set(px, py, pz); cam.lookAt(2 * px - tx, ty, 2 * pz - tz); cam.updateMatrixWorld(true); W.map.cullNow();
+    again = draw();
+  }
   for (const [o, v] of saved) o.visible = v;
   cam.fov = of; cam.updateProjectionMatrix();
   const mem = r.info.memory, prog = r.info.programs ? r.info.programs.length : -1;
-  return { view: kind, camera: spec.map((v) => Math.round(v * 10) / 10), calls: world.calls, tris: world.tris, callsAll: all.calls, trisAll: all.tris, hidden: saved.length,
+  return { view: kind, camera: spec.map((v) => Math.round(v * 10) / 10), calls: world.calls, tris: world.tris, callsAll: all.calls, trisAll: all.tris, hidden: saved.length, again,
     programs: prog, geometries: mem.geometries, textures: mem.textures, png }; }"""
 
 
@@ -198,10 +213,11 @@ def measure(args, label, map_id, rev, plant, save_png, seed=None, plant_n=None, 
         res["dpr"] = s.safe_js("() => window.devicePixelRatio")
         res["viewport"] = [sess_kw["viewport"]["width"], sess_kw["viewport"]["height"]] if args.phone else [args.width, args.height]
         print("  [%s %s s%d] loaded in %.0f s, landed %s, tier %s" % (label, map_id, seed, time.time() - t0, res["land"].get("onGround"), res["tier"]), flush=True)
-        if plant:
+        if plant and plant not in HARNESS_PLANTS:
             res["plant"] = s.js(PLANT_JS, [PLANT_KIND.get(plant, plant), plant_n])
             print("  [%s %s] plant %s: %s" % (label, map_id, plant, res["plant"]), flush=True)
-        opt = {"dropAt": DROP_AT[map_id], "streetAt": STREET[map_id], "png": bool(save_png)}
+        opt = {"dropAt": DROP_AT[map_id], "streetAt": STREET[map_id], "png": bool(save_png),
+               "twice": not label.startswith("baseline"), "recull": plant != "stale-cull"}   # (round 2: the candidate's views drawn twice - the consistency row)
         # (W10 R1A pass 5, orchestrator ruling 2026-11-15) pin: {view: camera spec} - the view drawn from THAT world position (the baseline's drop camera),
         # and the build's own default drop view measured as well, as 'landing' (the new landing view: an absolute row)
         for kind in VIEWS + (["landing"] if pin else []):
@@ -349,6 +365,24 @@ def main_fn(v0, args):
                         "x1.000 everywhere: common.LIVE_REV must be the build the working copy was deployed from")
             # (W10 R1A pass 5) the drop rows above compare the SAME world position (the baseline's drop camera); the candidate's own default landing view is
             # judged absolutely: its triangles <= x tris_max the HEAVIEST baseline view (drop / street / endgame), and its calls by the drop-view bar below
+            # (round 2, lead ruling 2026-12-08) consistency: every candidate view drawn twice from the same camera reads the same world calls / triangles (the second
+            # draw after the props were culled for the camera turned 180 degrees). Proves VIEWSPEC 4's re-cull: the stale-cull plant (the v3 draw) FAILS it
+            if bsha == bshas[0]:
+                cons, bad = [], []
+                for kind in VIEWS + ["landing"]:
+                    c = cand["views"].get(kind)
+                    if not c:
+                        continue
+                    a2 = c.get("again")
+                    if not a2:
+                        bad.append("%s: no second draw" % kind)
+                        continue
+                    cons.append("%s %d/%s vs %d/%s" % (kind, c["calls"], f(c["tris"]), a2["calls"], f(a2["tris"])))
+                    if a2["calls"] != c["calls"] or a2["tris"] != c["tris"]:
+                        bad.append("%s %d -> %d calls, %s -> %s tris" % (kind, c["calls"], a2["calls"], f(c["tris"]), f(a2["tris"])))
+                v.check("consistency [%s]" % tag0, bool(cons) and not bad,
+                        ("every view drawn twice from the same camera (the 2nd after a cull for the camera turned 180 deg) reads the same world calls / triangles: " if not bad else "the same view read differently: " + "; ".join(bad) + " | ") + "; ".join(cons),
+                        "identical (calls / triangles)")
             d = cand["views"].get("landing") or cand["views"].get("drop")
             if bsha == bshas[0] and cand["views"].get("landing"):
                 hv = max(((base["views"].get(k) or {}).get("tris") or 0, k) for k in VIEWS)

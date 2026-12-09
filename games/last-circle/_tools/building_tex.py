@@ -22,10 +22,12 @@ from PIL import Image
 
 # (asset id, joint mask?, high-pass blur sigma in px of the 512 layer) - the ORDER is the layer index maps.js BLD_CODES names. The plasters and the concrete
 # keep only their fine grain (a small sigma): their cloudy blotches, laid over a whole pastel wall, read as camouflage / dirty marble
+# A 4th field (round 2, 2026-12-08: the plasters' photos alone move a wall by +-5 % - Isla Viva's stucco streets and the rooms read as flat paint): the
+# set's own DISPLACEMENT, high-passed at that sigma, as a cavity term exp(k x height) on the ratio - the trowel swirls / sand grain the relief carries
 LAYERS = [
     ("Bricks101", True, 40),          # 0 brick
-    ("Plaster001", False, 6),         # 1 outside plaster / stucco
-    ("PaintedPlaster017", False, 6),  # 2 painted inside wall / ceiling
+    ("Plaster001", False, 6, (10, 0.55)),          # 1 outside plaster / stucco (+ the trowel swirls of its displacement)
+    ("PaintedPlaster017", False, 6, (10, 1.1)),    # 2 painted inside wall / ceiling (+ the sand-grain of its displacement)
     ("WoodSiding009", True, 40),      # 3 board siding (outside plank walls, inside plank walls)
     ("RoofingTiles013A", True, 40),   # 4 roof tiles
     ("Concrete047A", False, 10),      # 5 concrete (flat roofs, concrete floors, plinths)
@@ -71,11 +73,16 @@ def main():
     ap.add_argument("--quality", type=int, default=88)
     a = ap.parse_args()
     det, nor = [], []
-    for sid, joints, sig in LAYERS:
+    for entry in LAYERS:
+        sid, joints, sig = entry[:3]
+        cav = entry[3] if len(entry) > 3 else None
         d = os.path.join(a.src, sid)
         col = load(d, "Color", "RGB")
         L = lin(col) @ np.array([0.2126, 0.7152, 0.0722])
         hp = L / np.maximum(blur_wrap(L, float(sig)), 1e-4)
+        if cav:
+            hgt = load(d, "Displacement", "L") / 255.0
+            hp = hp * np.exp(cav[1] * (hgt - blur_wrap(hgt, float(cav[0]))))
         R = np.clip(hp * 128.0, 0, 255)
         G = np.zeros_like(R)
         if joints:

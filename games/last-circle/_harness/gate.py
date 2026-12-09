@@ -521,6 +521,8 @@ NEGATIVE = [
     # perf_district: +60 always-drawn meshes (calls) and +820k always-drawn triangles (the cost rows); the Wave-5 release is itself the baseline, so there is no frozen proof
     ("perf_district-plant-extra-calls", "perf_district.py", ["--plant", "extra-calls"], 1800),
     ("perf_district-plant-extra-tris", "perf_district.py", ["--plant", "extra-tris"], 1800),
+    # (r5/world round 2, lead ruling 2026-12-08) the harness's old v3 draw (props culled for a stale camera, no re-cull for the view): the consistency row must FAIL
+    ("perf_district-plant-stale-cull", "perf_district.py", ["--seeds", "2026", "--plant", "stale-cull"], 1800),
     # (the plants are sized from the baselines' own numbers since the completion round: the candidate is lighter than the live build, a fixed +60 meshes / +820k triangles no longer crossed the bars)
     ("perf_district_phone-plant-extra-tris", "perf_district.py", ["--phone", "--seeds", "7", "--plant", "extra-tris"], 1800),
     ("perf_district_phone-plant-extra-calls", "perf_district.py", ["--phone", "--seeds", "7", "--plant", "extra-calls"], 1800),
