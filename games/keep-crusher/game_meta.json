@@ -1,0 +1,37 @@
+{
+  "title": "Keep Crusher",
+  "slug": "keep-crusher",
+  "short_description": "Aim a trebuchet, cannon or ballista at a real-physics castle, knock out the keystones and watch whole towers domino down. 20-operation campaign, castle builder and 1v1 duels.",
+  "description": "Keep Crusher is a 3D medieval siege game built on real rigid-body physics. Point at any block, guard or banner and the launcher solves the arc; tap to fire or hold to charge, then trigger each payload mid-air: split the cluster shot, dive the drill-ram, drop the colossus anvil or set off the thunder keg. Every castle is load-bearing, so breaking the starred keystones brings whole towers down in chain reactions, and fast chains build a combo for bonus score. Fight through a 20-operation campaign across four regions, from the Greenwood Frontier to the Iron King's Dread Keep, with new launchers, payloads, perks and upgrades unlocking as you go. Spend gold in the Siege Workshop, build and share your own fortress in the Castle Architect, and settle scores in pass-and-play or online room-code duels. Includes a first-battle coach, a how-to-play card, graphics quality presets, reduced-shake and reduced-flash options, key rebinding, separate volume sliders, and touch controls with pinch-zoom for phones and tablets.",
+  "genre": "strategy",
+  "sub_genre": "physics-siege",
+  "difficulty": "medium",
+  "mobile_support": "partial",
+  "controls_keyboard": "Point at the castle to aim - Click to fire, hold to charge power (right-click or Esc cancels) - Click / Space mid-air for the payload ability - 1-6 pick ammo - +/- power - Arrow keys fine aim - Right-drag orbit - Wheel zoom - C/F/M camera views - Z/V/B war powers - Esc pause & settings (keys can be rebound)",
+  "tags": [
+    "3d",
+    "physics",
+    "siege",
+    "medieval",
+    "strategy",
+    "destruction",
+    "campaign",
+    "level-editor",
+    "1v1",
+    "pvp",
+    "touch"
+  ],
+  "version": "1.1.0",
+  "studio": "ForgeFlow Games",
+  "entrypoint": "index.html",
+  "cloudflareWorker": "worker/duel_worker.mjs",
+  "features": [
+    "Real 3D Rigid-Body Structural Physics & Keystone Domino Collapse",
+    "Direct 3D Mouse Tension Aiming with Short Launch Guide & Previous-Shot Ghost Trail",
+    "3 Unlockable Siege Engines & 7 Mid-Air Activable Siege Payloads",
+    "20-Operation Illustrated 4-Region Conquest Campaign & Royal Siege Contracts",
+    "Interactive 3D Siege Workshop Turntable, Upgrades & Perks",
+    "Castle Architect 3D Snap-Grid Sandbox with Share Codes",
+    "Pass-and-Play & WebSocket/Cloudflare Durable Object 1v1 Siege Duels"
+  ]
+}

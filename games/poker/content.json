@@ -1,0 +1,12 @@
+{
+  "title": "Poker",
+  "slug": "poker",
+  "genre": "pk3d",
+  "tagline": "Texas Hold'em, free chips.",
+  "view": {
+    "width": 960,
+    "height": 600,
+    "background": "#07080d"
+  },
+  "assets": {}
+}
