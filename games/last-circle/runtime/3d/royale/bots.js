@@ -506,7 +506,7 @@ class Blackboard {
       // hd*: the heal retreat heading + the heading banned after a pin. unstickT: last pinned-in-a-fight recovery.
       this.progKind = 0; this.wallCols = []; this.wallT = -99; this.wallX = 0; this.wallZ = 0; this.wallY = 0; this.wallLo = 0; this.wallHi = 0; this.wallAny = false;
       // (R2 movers) trap*: the loop breaker's anchor / clock / recent trips; esc*: the committed break-out goal (see trapBreak)
-      this.trapX = 0; this.trapZ = 0; this.trapT = -99; this.trapN = 0; this.trapLastT = -99; this.escX = 0; this.escZ = 0; this.escUntil = -99; this.paceT = -99; this.px0 = 0; this.px1 = 0; this.pz0 = 0; this.pz1 = 0;
+      this.trapX = 0; this.trapZ = 0; this.trapT = -99; this.trapN = 0; this.trapLastT = -99; this.escX = 0; this.escZ = 0; this.escUntil = -99; this.paceT = -99; this.px0 = 0; this.px1 = 0; this.pz0 = 0; this.pz1 = 0; this.pace2T = -99; this.qx0 = 0; this.qx1 = 0; this.qz0 = 0; this.qz1 = 0;
       this.hdX = 0; this.hdZ = 0; this.hdT = -99; this.healSide = 1; this.hdBadX = 0; this.hdBadZ = 0; this.hdBadUntil = 0; this.unstickT = -99; this.hdHold = -1;
       this.slideX = 0; this.slideZ = 0; this.slideUntil = -99; this.slideFlips = 0; this.routeId = null; this.pinX = 0; this.pinZ = 0; this.pinT = 0; this.pinIntent = 0; this.pinN = 0;
       this.fightTarget = undefined; this.fightT = 0; this.aimHigh = false; this.errPhase = 0; this.closeInUntil = 0;
@@ -2530,8 +2530,17 @@ function actTail(W, b, dt) {
     const ex = bb.px1 - bb.px0, ez = bb.pz1 - bb.pz0;
     if (ex * ex + ez * ez > TRAP_PACE_M * TRAP_PACE_M) { bb.paceT = W.t; bb.px0 = bb.px1 = a.pos.x; bb.pz0 = bb.pz1 = a.pos.z; }
     else if (W.t - bb.paceT >= TRAP_PACE_S && tq !== 2) { tp = true; nav.st.trapPace = (nav.st.trapPace || 0) + 1; }
-  } else bb.paceT = -99;
-  if (tq === 2 || tp) { trapBreak(W, b); bb.paceT = -99; }
+    // (r7 bots, B4) ... and a LOOP the pace box is too small for: probe_match --sweep isla_viva seed 2, s12 walked a 4 x 8 m loop (a door, a crate, the house, 9 m across) for
+    // 150 s - every 5 s window left the 6 m box. A walker covers 70 m in 12 s: a travelling bot whose feet stay inside a TRAP_PACE2_M box for TRAP_PACE2_S has met a trap too.
+    if (TRAP_PACE2) {
+      if (bb.pace2T < 0) { bb.pace2T = W.t; bb.qx0 = bb.qx1 = a.pos.x; bb.qz0 = bb.qz1 = a.pos.z; }
+      if (a.pos.x < bb.qx0) bb.qx0 = a.pos.x; if (a.pos.x > bb.qx1) bb.qx1 = a.pos.x; if (a.pos.z < bb.qz0) bb.qz0 = a.pos.z; if (a.pos.z > bb.qz1) bb.qz1 = a.pos.z;
+      const fx = bb.qx1 - bb.qx0, fz = bb.qz1 - bb.qz0;
+      if (fx * fx + fz * fz > TRAP_PACE2_M * TRAP_PACE2_M) { bb.pace2T = W.t; bb.qx0 = bb.qx1 = a.pos.x; bb.qz0 = bb.qz1 = a.pos.z; }
+      else if (W.t - bb.pace2T >= TRAP_PACE2_S && tq !== 2 && !tp) { tp = true; nav.st.trapPace2 = (nav.st.trapPace2 || 0) + 1; }
+    }
+  } else { bb.paceT = -99; bb.pace2T = -99; }
+  if (tq === 2 || tp) { trapBreak(W, b); bb.paceT = -99; bb.pace2T = -99; }
   // (W10 R1A pass 5) a goal re-picked in place (moveTo null for a think: the progress test parked the item) keeps the disc and its clock - probe_match
   // --sweep deepwood seed 2, s8 swimming against a bank at (35.3, 59): parked at 3 s, re-anchored, tripped 3 s later: 2 swim episodes, not 1
   const repick = TRAP_KEEP_ON_REPICK && tq === 0 && !mt && MOVING_STATES[b.state] && !bb.chestId && !a.healing && !a.emoting && W.t >= bb.escUntil &&
@@ -2778,6 +2787,9 @@ const TRAP_KEEP_ON_REPICK = true;   // (W10 R1A pass 5) the loop breaker's disc 
 const TRAP_PACE = true;          // (W10 R1A pass 5) the pace box (see the loop breaker)
 const TRAP_PACE_M = 6.0;         // ... a travelling bot whose feet stay inside a box this big (diagonal) ...
 const TRAP_PACE_S = 5.0;         // ... this long is trapped
+const TRAP_PACE2 = true;         // (r7 bots, B4) the big pace box: a loop 6-14 m across
+const TRAP_PACE2_M = 14.0;       // ... a travelling bot whose feet stay inside a box this big (diagonal) ...
+const TRAP_PACE2_S = 12.0;       // ... this long is trapped
 /** (R2 movers) Break a trapped bot out, deterministically (no rng draw), and COMMIT to it for TRAP_ESC_S (moveTowardQ walks the break-out goal instead of
  *  the state's goal: the state's next think re-picking the same goal used to throw the exit path away on the next frame). The goal, first that exists:
  *    1. on a roof / wall top / ledge (feet DECK_AGL over the ground, no ceiling): off the lowest open edge it may walk off (deckExitPoint: edgeGuard's
@@ -3125,7 +3137,8 @@ function wallAheadQ(W, a) {
     const c = _mq[i];
     if (c.dead || c.kind === "ramp" || ex < c.minX - 0.3 || ex > c.maxX + 0.3 || ez < c.minZ - 0.3 || ez > c.maxZ + 0.3) continue;
     if ((c.minY < s + 2.0 && c.maxY > s + 0.55) || (s < h && c.minY < h + 2.0 && c.maxY > h + 0.55)) {
-      if (c.maxX - c.minX > POST_W || c.maxZ - c.minZ > POST_W) { _wallPost = false; return true; }
+      // (r7 bots, B4) ... and a LOW DECOR box (a crate, a bench, a table: no side over DECOR_W, its top no more than DECOR_H over the floor) counts as a post too
+      if ((c.maxX - c.minX > POST_W || c.maxZ - c.minZ > POST_W) && !(DECOR_KEEP && c.maxX - c.minX <= DECOR_W && c.maxZ - c.minZ <= DECOR_W && c.maxY <= s + DECOR_H)) { _wallPost = false; return true; }
       hit = true;
     }
   }
@@ -3142,6 +3155,15 @@ const _mq = [];                   // wallAhead's swept-box subset
    A post is walked round by the mover's own slide; a bot that really is pinned on one still trips the arm's-length probe (stuckT), which drops the plan as before. */
 const POST_W = 0.6;               // a box no wider than this on both axes is a post
 const POST_KEEP = true;           // the look-ahead keeps a window route whose probe met only posts
+/* (r7 bots, B4) A CRATE IS NOT A WALL IN THE LEG EITHER. probe_match --sweep isla_viva seed 2, s12 (loot 18 m NW, behind a fenced compound): in the ground-floor room of the
+   house at (-246.5, 126), its goal outside; the grid's house-exit route took it out of the south door (x -248.9..-246.6, z 131) and ended 2 m past it; the window planner's
+   next route ran east round the compound (first point (-228.1, 137.1)); the bot, a little off the line (it overshot the last grid point south), had the end of the 3.2 m
+   look-ahead 0.3 m from a 1.9 x 1.5 m decor crate (x -246.5..-244.6, z 135.0..136.5, 1.5 m tall) and dropped the route; with no route (the planner is asked again only after
+   2.5 s) it walked STRAIGHT at the goal, through the open south door, into the house, where the in-house plan sent it out of the same door again: a 4 x 8 m loop, 150 s, 8 stuck
+   episodes (t 301-451). The mover slides round a crate as it does round a pole; a bot that really is pinned on one still trips the arm's-length probe (stuckT). */
+const DECOR_W = 2.2;              // a box with no side over this ...
+const DECOR_H = 1.7;              // ... and a top no more than this over the floor at the probe's end is low decor
+const DECOR_KEEP = true;          // the look-ahead keeps a window route whose probe met only posts / low decor
 let _wallPost = false;            // the last wallAheadQ hit only posts
 
 // ── LOCAL WALL PROBE: fight / heal / reload steering (Wave 5, lane 5B) ───────────────────────────────────────

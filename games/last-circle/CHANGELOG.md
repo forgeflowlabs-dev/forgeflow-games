@@ -3,6 +3,12 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
+## 2026-12-11 - Bots: door-loop fix (LIVE ?v=1797025240)
+
+- A bot leaving a house could loop at the door when a yard crate or other decor sat beside it: the 3.2 m look-ahead treated the decor as a wall and dropped the path to the thing the bot chose. The look-ahead now keeps the path past decor (DECOR_KEEP) and a wider 14 m / 12 s pace check catches loops the 6 m check missed. bots.js only (+26/-4), no map change (MAP_GEN_VERSION stays 12).
+- Gates on this build: probe_match 26/26, probe_match_sweep 14/14 (was red on the previous live build), botburst, bootcheck, carscheck, navtown. Six matched fast-forward Standard matches: muted 0, shots-in-ENGAGE .501-.566, stuck 0, passed-better-gun <= 1, gun switches <= 1.93/min.
+- NOT in this release (branch w10-bots7, verifier HOLD): re-equip loop fix, better-gun pickup priority, route-flag fix. Weapon-animation rebuild (branch w10-anim2) is dormant.
+
 ## 2026-12-09 - R5 cars return: realistic parked cars and wrecks (LIVE ?v=1796844485)
 
 - Owner 2026-12-07 "yes credit line is fine, bring the cars back". 12 vehicles + 2 wrecks from four CC-BY 4.0 Sketchfab packs (Comrade1280, Rashad Ibrahimli - CREDITS.md), decimated / atlased / recoloured, one instanced mesh (cars.js). cars.glb 4.8 MB on MEDIUM+, cars_low.glb 0.65 MB on LOW / phones. Solid (tight body + cabin boxes), stop bullets, cover cars replace the cover walls, never in a door / gate / fence / loot zone. MAP_GEN_VERSION 11 -> 12.
