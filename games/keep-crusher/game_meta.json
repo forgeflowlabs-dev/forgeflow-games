@@ -1,8 +1,8 @@
 {
   "title": "Keep Crusher",
   "slug": "keep-crusher",
-  "short_description": "Aim a trebuchet, cannon or ballista at a real-physics castle, knock out the keystones and watch whole towers domino down. 20-operation campaign, castle builder and 1v1 duels.",
-  "description": "Keep Crusher is a 3D medieval siege game built on real rigid-body physics. Point at any block, guard or banner and the launcher solves the arc; tap to fire or hold to charge, then trigger each payload mid-air: split the cluster shot, dive the drill-ram, drop the colossus anvil or set off the thunder keg. Every castle is load-bearing, so breaking the starred keystones brings whole towers down in chain reactions, and fast chains build a combo for bonus score. Fight through a 20-operation campaign across four regions, from the Greenwood Frontier to the Iron King's Dread Keep, with new launchers, payloads, perks and upgrades unlocking as you go. Spend gold in the Siege Workshop, build and share your own fortress in the Castle Architect, and settle scores in pass-and-play or online room-code duels. Includes a first-battle coach, a how-to-play card, graphics quality presets, reduced-shake and reduced-flash options, key rebinding, separate volume sliders, and touch controls with pinch-zoom for phones and tablets.",
+  "short_description": "Drag to aim a trebuchet, cannon or ballista at a real-physics castle, knock out the keystones and watch whole towers domino down. 20-operation campaign with star-gated progression and a castle builder.",
+  "description": "Keep Crusher is a 3D medieval siege game built on real rigid-body physics. Drag to aim and watch the preview arc; tap to fire or hold still to charge, then lift, then trigger each payload mid-air: split the cluster shot, dive the drill-ram, drop the colossus anvil or set off the thunder keg. Every castle is load-bearing, so breaking the starred keystones brings whole towers down in chain reactions, and fast chains build a combo for bonus score. Fight through a 20-operation campaign across four regions, from the Greenwood Frontier to the Iron King's Dread Keep, with new launchers, payloads, perks and upgrades unlocking as you go. Spend gold in the Siege Workshop, and build and share your own fortress in the Castle Architect. Every level has a shot limit, and later operations need a total of stars to unlock, so replay earlier battles for a better rating. Includes a first-battle coach, a how-to-play card, graphics quality presets, reduced-shake and reduced-flash options, key rebinding, separate volume sliders, and touch controls with pinch-zoom for phones and tablets.",
   "genre": "strategy",
   "sub_genre": "physics-siege",
   "difficulty": "medium",
@@ -17,8 +17,6 @@
     "destruction",
     "campaign",
     "level-editor",
-    "1v1",
-    "pvp",
     "touch"
   ],
   "version": "1.1.0",
@@ -27,11 +25,10 @@
   "cloudflareWorker": "worker/duel_worker.mjs",
   "features": [
     "Real 3D Rigid-Body Structural Physics & Keystone Domino Collapse",
-    "Direct 3D Mouse Tension Aiming with Short Launch Guide & Previous-Shot Ghost Trail",
+    "Drag Aiming with Live Trajectory Preview & Previous-Shot Ghost Trail",
     "3 Unlockable Siege Engines & 7 Mid-Air Activable Siege Payloads",
     "20-Operation Illustrated 4-Region Conquest Campaign & Royal Siege Contracts",
     "Interactive 3D Siege Workshop Turntable, Upgrades & Perks",
-    "Castle Architect 3D Snap-Grid Sandbox with Share Codes",
-    "Pass-and-Play & WebSocket/Cloudflare Durable Object 1v1 Siege Duels"
+    "Castle Architect 3D Snap-Grid Sandbox with Share Codes"
   ]
 }
