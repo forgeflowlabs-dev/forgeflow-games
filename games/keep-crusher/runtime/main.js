@@ -58,6 +58,9 @@ const AIM_EASE_MAX_DEG_PER_SEC = 260;
 import { SiegeDuelClient } from './net/duel_client.js';
 import { normalizeSettings, openSettingsModal, resolveAutoQuality } from './ui/settings_ui.js';
 import { TouchControls } from './ui/touch_controls.js';
+import { createAchievements } from './ui/ffg_achievements.js';
+import { ACH_DEFS } from './data/achievement_defs.js';
+import * as ACHR from './sim/ach_rules.js';
 
 class KeepCrusherApp {
   constructor() {
@@ -67,6 +70,9 @@ class KeepCrusherApp {
     this.sound.setMuted(this.profile.audioMuted);
     this.sound.setMusicMuted(this.profile.musicMuted);
     this.profile.settings = normalizeSettings(this.profile.settings);
+    // Portal achievements (posts forgeflow:achievement to the host page; guests keep local progress and re-send on sign-in)
+    this.ach = createAchievements({ game: 'keep-crusher', defs: ACH_DEFS });
+    this.profile.achStats = ACHR.normalizeStats(this.profile.achStats);
 
     this.sceneRenderer = new SiegeSceneRenderer(this.canvas);
     this.architect = new CastleArchitectEditor(this.sceneRenderer);
@@ -256,6 +262,13 @@ class KeepCrusherApp {
       onCameraAction: (act) => {
         this._handleCameraAction(act);
       },
+      onOpenAchievements: () => {
+        this.sound.playUiClick(560);
+        this.ach.openPanel();
+      },
+      onShareCodeCopied: () => {
+        this._award(ACHR.architectShare());
+      },
       onOpenSettings: (afterClose = null) => {
         this.sound.playUiClick(560);
         this.openSettings(afterClose);
@@ -361,6 +374,7 @@ class KeepCrusherApp {
     this.touch = new TouchControls(this);
     this.applySettings(false);
     this.openScreen('title');
+    this._awardProgress(); // an old save's stars / cleared regions count from the first load
 
     this.lastFrameTime = performance.now();
     requestAnimationFrame((ts) => this._loop(ts));
@@ -527,6 +541,16 @@ class KeepCrusherApp {
     return res;
   }
 
+  /** Unlock each slug the rules module returned (the achievements helper ignores ones already earned). */
+  _award(slugs) {
+    for (const s of slugs || []) this.ach.unlock(s);
+  }
+
+  /** State-based achievements (stars, regions, first win): also credits what an old save already earned. */
+  _awardProgress() {
+    this._award(ACHR.progress(this.profile.campaignStars));
+  }
+
   _handleWorkshopAction(kind, id, previewPayload) {
     let res = { ok: false };
     if (kind === 'engine') res = purchaseEngine(this.profile, id);
@@ -536,6 +560,7 @@ class KeepCrusherApp {
 
     if (res.ok) {
       saveProfile(this.profile);
+      this._award(ACHR.workshop(kind, res));
       this.sound.playCoinBurst();
       this.sceneRenderer.setWorkshopMode(true, this.profile.selectedEngine, previewPayload);
       this.ui.renderWorkshopScreen(this.profile);
@@ -616,6 +641,7 @@ class KeepCrusherApp {
     this.currentLevel = level;
     this.currentContract = ROYAL_CONTRACTS[0];
     this.battleMode = 'architect_test';
+    this._award(ACHR.architectTest(this.battleMode));
     this.architect.active = false;
     this.sceneRenderer.architectGhost.visible = false;
     this.sceneRenderer.architectGrid.visible = false;
@@ -860,6 +886,13 @@ class KeepCrusherApp {
     this.sound.playLaunch(engineId, this.aim.tension);
     this.sound.playMuzzleBlast(engineId, this.aim.tension);
     this._advanceTutorial('fired');
+    {
+      const a = ACHR.shot(this.profile.achStats, this.battleMode, engineId, slot.payloadId);
+      const grew = a.stats.enginesFired.length + a.stats.payloadsFired.length !== this.profile.achStats.enginesFired.length + this.profile.achStats.payloadsFired.length;
+      this.profile.achStats = a.stats;
+      if (grew) saveProfile(this.profile);
+      this._award(a.slugs);
+    }
 
     const proj = this.sim.firePayload({
       payloadId: slot.payloadId,
@@ -949,6 +982,7 @@ class KeepCrusherApp {
     if (res.activated) {
       this.sound.playAbility(res.ability, res.pos);
       this._advanceTutorial('ability');
+      if (this.battleMode !== 'duel_online') this._award(ACHR.ability(true));
       if (this.battleMode === 'duel_online' && snapPos && snapVel) {
         this.duelClient.sendActivateAbility({ pos: snapPos, vel: snapVel });
       }
@@ -1618,6 +1652,7 @@ class KeepCrusherApp {
     c.count += weight;
     c.timer = c.window;
     c.best = Math.max(c.best, c.count);
+    this._award(ACHR.combo(c.count));
     const tiers = [
       [12, 'CATACLYSM!'],
       [8, 'RAMPAGE!'],
@@ -1810,6 +1845,7 @@ class KeepCrusherApp {
         // Impact weight: sound, shake, dust and hit-stop scale with the block's mass (w = 0..1)
         const w = Math.min(1, Math.sqrt(Math.max(0.2, ev.mass || 1)) / 4);
         this._registerComboHit(ev.pos, ev.isKeystone ? 2 : 1);
+        if (this.battleMode !== 'duel_online') this._award(ACHR.keystone(ev.isKeystone));
         this.sound.playImpact(ev.audioType, 0.55 + 0.45 * w, ev.pos);
         this.sceneRenderer.vfx.spawnBlockShatter(ev);
         this.sceneRenderer.cameraRig.addShake(ev.isKeystone ? 0.34 + 0.2 * w : 0.07 + 0.26 * w);
@@ -1832,6 +1868,7 @@ class KeepCrusherApp {
         this.sceneRenderer.vfx.spawnExplosion(ev.pos, ev.radius * 0.75, true);
       } else if (ev.type === 'entity_defeated') {
         this._registerComboHit(ev.pos, ev.isTreasure ? 1 : 2);
+        this._award(ACHR.entityDefeated(this.battleMode, ev.entityType, ev.isBoss));
         if (!ev.isTreasure) {
           // Ragdoll flail: tell the renderer which defender just got launched (limbs flail, then fade)
           this.sceneRenderer.startEntityRagdoll?.(ev.entityId, ev.pos);
@@ -2068,11 +2105,13 @@ class KeepCrusherApp {
           this.ui.setTutorialHint('');
         }
         saveProfile(this.profile);
+        this._awardProgress();
       } else if (this.battleMode === 'skirmish') {
         this.profile.crownGold += res.totalGold;
         this.profile.skirmishWave = (this.profile.skirmishWave || 1) + 1;
         saveProfile(this.profile);
       }
+      this._award(ACHR.victory(this.battleMode));
 
       this.ui.showStageResultModal({
         victory: true,

@@ -132,6 +132,7 @@ export class SiegeUIManager {
           <div class="title-footer-row">
             <button class="btn-ghost btn-sm" id="btn-title-quickplay">${HERALDIC_ICONS.bolt} Quick Siege (Op 1)</button>
             <button class="btn-ghost btn-sm" id="btn-title-howto">? How to Play</button>
+            <button class="btn-ghost btn-sm" id="btn-title-achievements">&#9733; Achievements</button>
             <button class="btn-ghost btn-sm" id="btn-title-settings">${HERALDIC_ICONS.gear} Settings</button>
             <button class="btn-ghost btn-sm" id="btn-title-mute">
               ${profile.audioMuted ? `${HERALDIC_ICONS.speakerOff} Audio Muted` : `${HERALDIC_ICONS.speakerOn} Audio Active`}
@@ -158,6 +159,7 @@ export class SiegeUIManager {
     document.getElementById('btn-title-quickplay')?.addEventListener('click', () => this.callbacks.onQuickPlay());
     document.getElementById('btn-title-settings')?.addEventListener('click', () => this.callbacks.onOpenSettings?.());
     document.getElementById('btn-title-howto')?.addEventListener('click', () => this.openHowToPlay());
+    document.getElementById('btn-title-achievements')?.addEventListener('click', () => this.callbacks.onOpenAchievements?.());
     document.getElementById('btn-title-mute')?.addEventListener('click', () => {
       this.callbacks.onToggleAudio();
       this.renderTitleScreen(profile);
@@ -469,6 +471,7 @@ export class SiegeUIManager {
       const ta = document.getElementById('share-code-textarea');
       navigator.clipboard?.writeText(ta.value).catch(() => {});
       document.getElementById('share-code-msg').textContent = '✓ Share code copied to clipboard!';
+      this.callbacks.onShareCodeCopied?.();
     });
     document.getElementById('btn-import-share')?.addEventListener('click', () => {
       try {

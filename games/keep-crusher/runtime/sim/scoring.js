@@ -38,7 +38,8 @@ export function createDefaultProfile() {
     musicMuted: false,
     pipEnabled: true,
     savedBlueprints: [],
-    claimedMilestones: []
+    claimedMilestones: [],
+    achStats: { enginesFired: [], payloadsFired: [] } // portal achievements: launchers / payloads the player has fired (added later; old saves lack it)
   };
 }
 
