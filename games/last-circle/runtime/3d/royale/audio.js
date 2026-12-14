@@ -2567,6 +2567,9 @@ function wire(W) {
   // wired to the events that mean them — back (Esc), close (big map), ok
   // (level up), error (a squad refusal or a lost host); squad chat ticks.
   on("uiClick", () => { if (!sample("ui_click", null, 0.3, 999)) blip(900, 0.04, 0.12, "square"); });
+  // menu polish: a faint tick when the pointer / focus moves onto a control, and a fuller chime for the control that starts something
+  on("uiHover", () => { if (!sample("ui_click", null, 0.07, 999)) blip(1500, 0.02, 0.04, "sine"); });
+  on("uiConfirm", () => { if (!sample("ui_ok", null, 0.28, 999)) blip(1100, 0.1, 0.12, "triangle"); });
   on("escPressed", () => { if (!sample("ui_back", null, 0.28, 999)) blip(600, 0.05, 0.1, "square"); });
   on("toggleBigMap", () => { if (!sample("ui_close", null, 0.24, 999)) blip(700, 0.05, 0.1, "sine"); });
   on("levelUp", () => { if (!sample("ui_ok", null, 0.32, 999)) blip(1100, 0.12, 0.14, "triangle"); });

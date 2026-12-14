@@ -17,6 +17,23 @@ const SKILL_NEUTRAL = 0.35;
 
 
 let R = {};            // element registry
+// keyboard / controller navigation for the menu-style screens (royale/uinav.js, loaded like audio.js: same ?v= as this module)
+let _navMod = null, _navW = null;
+function getNavScope() {
+  const par = _navW && _navW.kernel && _navW.kernel.parent;
+  const net = par && par.querySelector && par.querySelector('[data-net="lobby"]');
+  if (net && net.isConnected && net.getClientRects().length) return net;
+  for (const n of ["settings", "career", "howto", "pause", "post", "dropsel", "lobby", "menu"]) {
+    const el = R && R[n];
+    if (el && el.isConnected && el.getClientRects().length) return el;
+  }
+  return null;
+}
+function installNav() {
+  if (!_navMod || !_navW) return;
+  _navMod.installUINav({ getScope: getNavScope, emit: (n) => { try { _navW.events.emit(n); } catch (e) {} } });
+}
+import("./uinav.js" + (new URL(import.meta.url).search || "")).then((m) => { _navMod = m; installNav(); }).catch(() => {});
 let K = null;
 let feedTimer = [];
 // Backing-store scale for the 2D canvases (minimap, compass, big map). They used
@@ -134,6 +151,271 @@ const BTN = {
   cursor: "pointer", fontWeight: "800", fontSize: "15px", fontFamily: FONT,
   letterSpacing: "1.2px", textTransform: "uppercase", transition: "transform .12s ease, box-shadow .15s ease, filter .12s",
 };
+// ═══ MENU SKIN (title screen) ═══════════════════════════════════════════════════════════════
+// Static strings only (no data in them), so innerHTML is safe. Stroke icons use currentColor.
+const _ST = 'fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"';
+const MIC = {
+  emblem: '<svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="lcmEmb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#bfe8ff"/><stop offset="1" stop-color="#b46cff"/></linearGradient></defs>' +
+    '<circle cx="32" cy="32" r="27" fill="none" stroke="url(#lcmEmb)" stroke-width="4" stroke-dasharray="128 42" stroke-linecap="round" transform="rotate(-62 32 32)"/>' +
+    '<circle cx="32" cy="32" r="17" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>' +
+    '<path d="M32 3v11M32 50v11M3 32h11M50 32h11" stroke="#fff" stroke-opacity=".7" stroke-width="2.6" stroke-linecap="round"/>' +
+    '<circle cx="32" cy="32" r="4.5" fill="#ffb347"/></svg>',
+  play: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>',
+  career: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M5 20V11M12 20V4M19 20v-6"/></svg>',
+  help: '<svg viewBox="0 0 24 24" ' + _ST + '><circle cx="12" cy="12" r="9"/><path d="M9.4 9.3a2.7 2.7 0 1 1 3.8 2.4c-.8.4-1.2 1-1.2 1.9M12 17h.01"/></svg>',
+  gear: '<svg viewBox="0 0 24 24" ' + _ST + '><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v2.6M12 18.6v2.6M2.8 12h2.6M18.6 12h2.6M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M5.5 18.5l1.9-1.9M16.6 7.4l1.9-1.9"/></svg>',
+  vol: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.6a7.6 7.6 0 0 1 0 10.8"/></svg>',
+  volOff: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>',
+  fs: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>',
+  chute: '<svg viewBox="0 0 32 32" ' + _ST + '><path d="M3.5 14a12.5 12.5 0 0 1 25 0c-2.1-2-4.2-2-6.2 0-2.1-2-4.1-2-6.3 0-2.1-2-4.1-2-6.3 0-2-2-4.1-2-6.2 0zM6.6 14.6L16 27.5l9.4-12.9M16 14.6v12.9"/><circle cx="16" cy="28.4" r="1.4" fill="currentColor"/></svg>',
+  bolt: '<svg viewBox="0 0 32 32" ' + _ST + '><path d="M18.5 3L6.5 18.2h8.3L13 29l12.5-16h-8.4z" fill="currentColor" fill-opacity=".22"/></svg>',
+  target: '<svg viewBox="0 0 32 32" ' + _ST + '><circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="6.6"/><circle cx="16" cy="16" r="1.6" fill="currentColor"/><path d="M16 1.5v5M16 25.5v5M1.5 16h5M25.5 16h5"/></svg>',
+  friends: '<svg viewBox="0 0 32 32" ' + _ST + '><circle cx="12" cy="11" r="4.4"/><circle cx="23" cy="12.5" r="3.5"/><path d="M3.5 26.5c0-5 3.8-8.4 8.5-8.4s8.5 3.4 8.5 8.4M21.2 18.8c4.2-.6 7.6 2 7.6 6.4"/></svg>',
+  chev: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M9 5l7 7-7 7"/></svg>',
+  check: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  star: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M12 3.5l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.8l6-.8z" fill="currentColor" fill-opacity=".25"/></svg>',
+};
+const CHAL_SVG = {
+  clock: '<svg viewBox="0 0 24 24" ' + _ST + '><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5.2l3.2 2"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M12 3c.5 3.4 4.8 5.2 4.8 10a4.8 4.8 0 0 1-9.6 0c0-2 .9-3.3 2-4.3.2 1.3.8 2 1.6 2.3C10.5 7.6 11.2 5.2 12 3z" fill="currentColor" fill-opacity=".25"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" ' + _ST + '><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.5c0 3 1.3 4.6 3.6 5M16 6h3.5c0 3-1.3 4.6-3.6 5M12 13v4M8.5 20h7M10 17h4"/></svg>',
+  target: '<svg viewBox="0 0 24 24" ' + _ST + '><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
+};
+const CHAL_KIND = { survive: "clock", survive5: "clock", survive8: "clock", dmg: "flame", dmg600: "flame", dmg1000: "flame", top10: "trophy", top5: "trophy", hits40: "target", hits80: "target" };
+
+/** Opaque key-art backdrop for a full-screen layer (loading, lobby): the title screen's picture under a dark scrim. */
+function addKeyArt(L, W, dim) {
+  ensureMenuStyles();
+  L.className = "lcm lcm-load";
+  const art = h("div", null, null, L); art.className = "lcm-art";
+  const i = h("i", null, null, art); i.style.backgroundImage = 'url("' + W.assetBase + 'assets/ui/key_menu.jpg")'; i.style.opacity = "1"; i.style.animation = "none";   // static: an animated layer over the busy match world stalls frames
+  h("div", { opacity: String(dim || 1) }, null, L).className = "lcm-vig";
+  h("div", null, null, L).className = "lcm-grain";
+  return art;
+}
+function ensureMenuStyles() {
+  if (document.getElementById("lc-menu-css")) return;
+  const st = document.createElement("style");
+  st.id = "lc-menu-css";
+  const noise = "data:image/svg+xml;utf8," + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .6 0'/></filter><rect width='100%' height='100%' filter='url(#n)'/></svg>");
+  const OR = "Orbitron, " + FONT_DISPLAY, RJ = "Rajdhani, " + FONT;
+  st.textContent = `
+@keyframes lcmKen { 0% { transform: scale(1.02) translate3d(0,0,0) } 100% { transform: scale(1.085) translate3d(-1.2%,.8%,0) } }
+@keyframes lcmIn { 0% { opacity: 0; transform: translate3d(-28px,0,0) } 100% { opacity: 1; transform: none } }
+@keyframes lcmUp { 0% { opacity: 0; transform: translate3d(0,18px,0) } 100% { opacity: 1; transform: none } }
+@keyframes lcmFlash { 0%,84%,100% { opacity: 0 } 86% { opacity: .55 } 88% { opacity: .12 } 90% { opacity: .8 } 94% { opacity: 0 } }
+@keyframes lcmMist { 0% { transform: translate3d(-7%,0,0) } 100% { transform: translate3d(7%,0,0) } }
+.lcm { position: absolute; inset: 0; overflow: hidden; color: #eaf2ff; font-family: ${RJ}; background: #04070d; --acc: #57b0ff; --hot: #ffb347; --storm: #b46cff; -webkit-tap-highlight-color: transparent; }
+.lcm *, .lcm *::before, .lcm *::after { box-sizing: border-box; }
+.lcm-art { position: absolute; inset: -2.5%; transform: translate3d(var(--px,0px), var(--py,0px), 0); will-change: transform; }
+.lcm-art i { position: absolute; inset: 0; background: #04070d center 42% / cover no-repeat; opacity: 0; transition: opacity 1.4s ease; animation: lcmKen 50s ease-in-out infinite alternate; }
+.lcm-art.ready i { opacity: 1; }
+.lcm-mist { position: absolute; left: -10%; right: -10%; bottom: -4%; height: 40%; pointer-events: none; animation: lcmMist 26s ease-in-out infinite alternate;
+  background: radial-gradient(ellipse at 28% 85%, rgba(120,150,210,.20), transparent 60%), radial-gradient(ellipse at 78% 92%, rgba(180,110,255,.16), transparent 55%); }
+.lcm-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; animation: lcmFlash 11s infinite; background: radial-gradient(circle at 66% 31%, rgba(205,165,255,.6) 0, rgba(150,90,255,.2) 13%, transparent 27%); }
+.lcm-fx { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lcm-vig { position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(90deg, rgba(2,5,10,.93) 0%, rgba(2,5,10,.74) 26%, rgba(2,5,10,.28) 52%, transparent 74%),
+    linear-gradient(0deg, rgba(2,5,10,.9) 0%, rgba(2,5,10,.35) 18%, transparent 34%), linear-gradient(180deg, rgba(2,5,10,.75) 0%, transparent 16%); }
+.lcm-grain { position: absolute; inset: 0; pointer-events: none; opacity: .055; background-image: url("${noise}"); }
+
+.lcm-top { position: absolute; top: 0; left: 0; right: 0; height: 68px; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 max(clamp(14px,3vw,48px), env(safe-area-inset-right)) 0 max(clamp(14px,3vw,48px), env(safe-area-inset-left)); }
+.lcm-nav { display: flex; gap: 2px; min-width: 0; }
+.lcm-tab { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 12px 16px; font: 800 13px/1 ${OR}; letter-spacing: .19em;
+  color: rgba(214,230,250,.74); border-bottom: 2px solid transparent; text-shadow: 0 2px 8px #000; white-space: nowrap; transition: color .15s, border-color .15s, background .15s; }
+.lcm-tab .ic { width: 16px; height: 16px; display: inline-flex; }
+.lcm-tab .ic svg, .lcm-ib svg { width: 100%; height: 100%; }
+.lcm-tab:hover { color: #fff; background: rgba(255,255,255,.07); border-bottom-color: rgba(255,255,255,.4); }
+.lcm-tab.on { color: #fff; border-bottom-color: var(--hot); }
+.lcm-topr { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lcm-ib { all: unset; box-sizing: border-box; width: 40px; height: 40px; display: grid; place-items: center; cursor: pointer; color: #dbe9ff; flex: none;
+  background: rgba(8,16,30,.6); border: 1px solid rgba(160,200,255,.24); border-radius: 6px; transition: background .15s, border-color .15s, transform .12s, color .15s; }
+.lcm-ib svg { width: 20px; height: 20px; }
+.lcm-ib:hover { background: rgba(87,176,255,.26); border-color: rgba(170,225,255,.65); transform: translateY(-1px); }
+.lcm-ib:active { transform: translateY(1px) scale(.96); }
+.lcm-ib.off { color: #ff8f80; }
+.lcm-acct { display: flex; align-items: center; gap: 12px; padding: 6px 18px 6px 7px; min-width: 0; max-width: min(430px, 46vw);
+  background: linear-gradient(90deg, rgba(8,16,30,.82), rgba(8,16,30,.5)); border: 1px solid rgba(160,200,255,.2); border-radius: 999px 8px 8px 999px; }
+.lcm-acct .ring { position: relative; width: 50px; height: 50px; flex: none; }
+.lcm-acct .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.lcm-acct .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 900 16px ${OR}; color: #ffd873; }
+.lcm-acct .inf { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.lcm-acct .l1 { display: flex; gap: 10px; align-items: baseline; font: 800 12px ${OR}; letter-spacing: .1em; white-space: nowrap; }
+.lcm-acct .lv { color: #ffd873; } .lcm-acct .rk { color: #9fd7ff; } .lcm-acct .stk { color: #ffb36a; font-size: 11px; }
+.lcm-acct .xpbar { height: 5px; background: rgba(255,255,255,.15); border-radius: 3px; overflow: hidden; }
+.lcm-acct .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #4aa8ff, #ffb347); box-shadow: 0 0 8px rgba(255,179,71,.6); }
+.lcm-acct .l3 { display: flex; gap: 12px; font: 600 12.5px ${RJ}; color: #b8d0ea; white-space: nowrap; min-width: 0; }
+.lcm-acct .nx { color: #9fd7ff; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.lcm-acct .car { font: 600 11.5px ${RJ}; opacity: .7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: .03em; }
+
+.lcm-main { position: absolute; left: 0; right: 0; top: 68px; bottom: 0; z-index: 5; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; scrollbar-width: none;
+  padding: 0 max(clamp(16px,4.2vw,72px), env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(clamp(16px,4.2vw,72px), env(safe-area-inset-left)); }
+.lcm-main::-webkit-scrollbar { display: none; }
+.lcm-row { flex: 1 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.lcm-left { flex: 0 0 clamp(320px, 31vw, 500px); display: flex; flex-direction: column; gap: clamp(8px, 1.7vh, 18px); min-width: 0; }
+.lcm-title { animation: lcmIn .8s cubic-bezier(.2,.8,.2,1) both; }
+.lcm-title .lock { display: flex; align-items: center; gap: clamp(10px, 1.3vw, 18px); }
+.lcm-title .emb { width: clamp(50px, 9.6vh, 86px); height: clamp(50px, 9.6vh, 86px); flex: none; filter: drop-shadow(0 0 18px rgba(160,110,255,.6)); }
+.lcm-title .emb svg { width: 100%; height: 100%; }
+.lcm-title .wm { display: flex; flex-direction: column; font: 900 clamp(30px, 6.6vh, 60px)/.98 ${OR}; letter-spacing: .15em;
+  background: linear-gradient(180deg, #fff 14%, #c4e2ff 54%, #6db3ff 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 4px 10px rgba(0,0,0,.65)) drop-shadow(0 0 24px rgba(90,160,255,.35)); }
+.lcm-title .wm span:last-child { letter-spacing: .11em; }
+.lcm-title .tag { margin-top: clamp(6px, 1.3vh, 12px); font: 700 clamp(11px, 1.55vh, 13.5px) ${RJ}; letter-spacing: .34em; color: var(--hot); text-shadow: 0 2px 10px #000; }
+.lcm-modes { display: flex; flex-direction: column; gap: clamp(6px, 1.1vh, 10px); }
+.lcm-card { position: relative; display: flex; align-items: center; gap: 14px; padding: 0 18px 0 17px; height: clamp(58px, 9.6vh, 88px); cursor: pointer; color: #eaf4ff; outline: none; --cc: var(--acc);
+  animation: lcmIn .6s cubic-bezier(.2,.8,.2,1) both; transition: transform .16s cubic-bezier(.2,.8,.2,1); user-select: none; -webkit-user-select: none; }
+.lcm-card .bg { position: absolute; inset: 0; z-index: 0; transition: background .18s, box-shadow .18s;
+  clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+  background: linear-gradient(100deg, rgba(14,26,46,.92), rgba(10,18,34,.7)); box-shadow: inset 0 0 0 1px rgba(150,200,255,.22); }
+.lcm-card::before { content: ""; position: absolute; left: 0; top: 14px; bottom: 14px; width: 3px; z-index: 2; background: var(--cc); box-shadow: 0 0 12px var(--cc); }
+.lcm-card .ic { position: relative; z-index: 1; width: clamp(30px, 5vh, 42px); height: clamp(30px, 5vh, 42px); flex: none; color: var(--cc); filter: drop-shadow(0 0 8px var(--cc)); }
+.lcm-card .ic svg { width: 100%; height: 100%; }
+.lcm-card .tx { position: relative; z-index: 1; flex: 1; min-width: 0; }
+.lcm-card .t { font: 800 clamp(13px, 2.05vh, 16.5px) ${OR}; letter-spacing: .15em; }
+.lcm-card .s { font: 600 clamp(12.5px, 1.95vh, 15px) ${RJ}; color: #b8d0ea; opacity: .85; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lcm-card .chip { display: inline-block; margin-top: 5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; border-radius: 3px;
+  font: 900 10px ${OR}; letter-spacing: .07em; color: #1a0f00; background: linear-gradient(180deg, #ffd27d, #ffa938); }
+.lcm-card .go { position: relative; z-index: 1; width: 26px; height: 26px; flex: none; color: #9fd0ff; opacity: .6; transition: transform .16s, opacity .16s, color .16s; }
+.lcm-card .go svg { width: 100%; height: 100%; }
+.lcm-card:hover { transform: translate3d(8px,0,0); }
+.lcm-card:hover .bg { background: linear-gradient(100deg, rgba(26,46,82,.96), rgba(14,28,52,.78)); box-shadow: inset 0 0 0 1px rgba(170,215,255,.5); }
+.lcm-card:hover .go { opacity: 1; transform: translateX(4px); color: var(--hot); }
+.lcm-card:active { transform: translate3d(4px,0,0) scale(.985); }
+.lcm-card.sel .bg { background: linear-gradient(100deg, rgba(255,170,60,.34), rgba(18,28,50,.86) 68%); box-shadow: inset 0 0 0 1px rgba(255,192,110,.75); }
+.lcm-card.sel { --cc: var(--hot); transform: translate3d(6px,0,0); }
+.lcm-card.sel .go { opacity: 1; color: var(--hot); }
+.lcm-card.mode-standard { --cc: #57b0ff; } .lcm-card.mode-practice { --cc: #7ee0a8; } .lcm-card.friends { --cc: #4ade80; }
+.lcm-card.sel.mode-standard, .lcm-card.sel.mode-practice { --cc: var(--hot); }
+.lcm-team { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-start; padding: 0 2px; }
+.lcm .lc-teamrow .tl { font: 900 10.5px ${OR}; letter-spacing: .2em; color: #9fd0ff; opacity: .8; margin-right: 6px; }
+.lcm .lc-teamrow button { font: 800 12.5px ${RJ}; letter-spacing: .14em; padding: 7px 12px; border-radius: 3px; cursor: pointer; color: #cfe4ff; background: rgba(8,16,30,.66); border: 1px solid rgba(150,200,255,.25); transition: background .14s, border-color .14s, transform .1s; }
+.lcm .lc-teamrow button:hover { background: rgba(87,176,255,.22); border-color: rgba(170,220,255,.6); }
+.lcm .lc-teamrow button:active { transform: scale(.96); }
+.lcm .lc-teamrow button.on { background: linear-gradient(180deg, #ffc267, #f59a2c); border-color: #ffd89a; color: #1a0f00; box-shadow: 0 0 16px rgba(255,170,60,.4); }
+.lcm-touchline { font: 700 12px ${RJ}; letter-spacing: .22em; color: #9fd0ff; opacity: .75; text-align: center; padding: 2px 0; }
+
+.lcm-bay { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: lcmUp .85s .2s cubic-bezier(.2,.8,.2,1) both; }
+.lcm-bay .halo { position: absolute; left: 50%; top: 40%; width: min(86%, 560px); aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255,150,60,.26), rgba(170,100,255,.12) 46%, transparent 70%); }
+.lcm-stage { position: relative; width: var(--stg); height: var(--stg); --stg: clamp(230px, min(50vh, 33vw), 540px); }
+.lcm-stage canvas { position: absolute; left: -20%; top: -20%; width: 140%; height: 140%; display: block; pointer-events: none; }
+.lcm-plate { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; margin-top: calc(var(--stg) * .13); text-align: center; }
+.lcm-plate { --stg: clamp(230px, min(50vh, 33vw), 540px); }
+.lcm-plate .lab, .lcm-ret .lab { font: 800 10.5px ${OR}; letter-spacing: .3em; color: #9fd0ff; opacity: .75; }
+.lcm-plate .nm { font: 900 clamp(22px, 3.7vh, 32px) ${OR}; letter-spacing: .1em; text-shadow: 0 0 24px rgba(255,160,70,.4), 0 3px 8px #000; }
+.lcm-plate .sb { font: 700 15px ${RJ}; letter-spacing: .22em; color: #ffcf8a; text-shadow: 0 2px 8px #000; }
+.lcm-plate .sb.lockd { color: #ffcc66; }
+.lcm-plate .arrows { display: flex; align-items: center; gap: 12px; margin-top: 2px; }
+.lcm-arrow { all: unset; box-sizing: border-box; cursor: pointer; width: 46px; height: 36px; display: grid; place-items: center; font: 700 22px/1 ${RJ}; color: #dbe9ff;
+  background: rgba(8,16,30,.66); border: 1px solid rgba(160,200,255,.26); border-radius: 4px; transition: background .14s, border-color .14s, transform .1s; }
+.lcm-arrow:hover { background: rgba(255,170,60,.28); border-color: rgba(255,200,120,.7); }
+.lcm-arrow:active { transform: scale(.93); }
+.lcm-plate .dots { display: flex; gap: 7px; align-items: center; }
+.lcm-plate .dots i { width: 9px; height: 9px; transform: rotate(45deg); background: rgba(255,255,255,.24); transition: all .18s; }
+.lcm-plate .dots i.lk { background: rgba(255,204,102,.3); }
+.lcm-plate .dots i.on { background: var(--hot); transform: rotate(45deg) scale(1.3); box-shadow: 0 0 10px rgba(255,179,71,.85); }
+.lcm-ret { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.lcm-ret > div { display: flex; gap: 7px; align-items: center; }
+.lcm-ret button { all: unset; box-sizing: border-box; width: 24px; height: 24px; border-radius: 4px; cursor: pointer; border: 1px solid rgba(255,255,255,.3); transition: transform .12s, box-shadow .12s; }
+.lcm-ret button:hover { transform: scale(1.14); }
+.lcm-ret button.lock { opacity: .28; cursor: not-allowed; }
+.lcm-ret button.on { border: 2px solid #fff; box-shadow: 0 0 10px rgba(255,255,255,.6); }
+
+.lcs { background: rgba(2,5,10,.86) !important; }
+.lcs > div { border-radius: 6px !important; background: linear-gradient(170deg, rgba(15,26,46,.985), rgba(7,12,24,.99)) !important; border: 1px solid rgba(160,200,255,.22) !important; border-top: 2px solid #ffb347 !important;
+  box-shadow: 0 30px 90px rgba(0,0,0,.78) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.lcs > div > div:first-child { font-family: ${OR} !important; letter-spacing: .14em !important; }
+.lcs button { border-radius: 3px !important; font-family: ${RJ} !important; font-weight: 800 !important; letter-spacing: .12em !important; transition: background .14s, transform .1s, filter .14s !important; }
+.lcs button:hover { filter: brightness(1.18); } .lcs button:active { transform: scale(.97); }
+.lcs button[style*="rgb(87, 176, 255)"], .lcs button[style*="#2f7fd6"], .lcs button[style*="rgb(47, 127, 214)"], .lcs .lc-tab.on { background: linear-gradient(180deg, #ffc267, #f59a2c) !important; color: #1a0f00 !important; border-color: #ffd89a !important; }
+.lcs input[type=range] { accent-color: #ffb347; }
+.lcs .lc-tab { border-radius: 3px; font-family: ${OR}; letter-spacing: .14em; }
+.lcs .lc-shead { color: #ffb347; font-family: ${OR}; letter-spacing: .16em; font-size: 12px; }
+html[data-lc-input="kb"] .lcs :focus, html[data-lc-input="pad"] .lcs :focus { outline: 2px solid #fff; outline-offset: 2px; }
+.lc-pm .lc-pm-sum, .lc-pm .lc-pm-st { border-top: 2px solid #ffb347 !important; border-radius: 6px !important; }
+.lc-pm .lc-pm-h { color: #ffb347; font-family: ${OR}; letter-spacing: .16em; }
+.lc-pm .lc-tile { border-radius: 3px !important; border-color: rgba(255,190,110,.22) !important; }
+.lc-pm .lc-pbtn.pri { background: linear-gradient(180deg, #ffc267, #f59a2c) !important; color: #1a0f00 !important; border-radius: 3px !important; }
+.lc-pm .lc-pbtn.sec { border-radius: 3px !important; }
+.lcm-load { z-index: 3; }
+.lcm-lbox { position: absolute; left: max(clamp(20px,5vw,84px), env(safe-area-inset-left)); bottom: max(clamp(20px,8vh,80px), env(safe-area-inset-bottom)); width: min(620px, calc(100vw - 40px)); display: flex; flex-direction: column; gap: 8px; animation: lcmIn .7s cubic-bezier(.2,.8,.2,1) both; }
+.lcm-lbox .lk { display: flex; align-items: center; gap: 12px; font: 900 15px ${OR}; letter-spacing: .3em; color: #bfe0ff; opacity: .9; }
+.lcm-lbox .lk .emb { width: 34px; height: 34px; animation: lcmSpin 9s linear infinite; } .lcm-lbox .lk .emb svg { width: 100%; height: 100%; }
+.lcm-lbox .mp { font: 900 clamp(20px, 4.4vh, 38px)/1.1 ${OR}; letter-spacing: .1em; color: #fff; text-shadow: 0 3px 14px rgba(0,0,0,.8); margin-top: 4px; }
+.lcm-lbox .st { font: 700 clamp(14px, 2.2vh, 18px) ${RJ}; letter-spacing: .18em; color: var(--hot); text-transform: uppercase; }
+.lcm-lbox .bar { height: 6px; background: rgba(255,255,255,.14); overflow: hidden; margin-top: 6px; clip-path: polygon(0 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
+.lcm-lbox .bar > div { width: 100%; height: 100%; transform-origin: 0 50%; background: linear-gradient(90deg, #ff9a3a, #ffd27d, #ff9a3a); background-size: 200% 100%; animation: lcShimmer 1.6s linear infinite; transition: transform .4s; box-shadow: 0 0 14px rgba(255,170,60,.7); will-change: transform; }
+.lcm-lbox .pc { position: absolute; right: 0; top: 0; font: 900 clamp(22px, 4vh, 34px) ${OR}; color: rgba(255,255,255,.9); }
+.lcm-lbox .sb { font: 700 12.5px ${RJ}; letter-spacing: .2em; color: #9fd0ff; }
+.lcm-lbox .tip { margin-top: 12px; padding: 10px 14px; min-height: 52px; font: 600 clamp(14px, 2.1vh, 16px)/1.45 ${RJ}; color: #dce9f8; background: rgba(6,12,24,.7); border-left: 3px solid var(--hot); }
+@keyframes lcmSpin { to { transform: rotate(360deg) } }
+.lcm-bottom { flex: none; display: flex; flex-direction: column; gap: 9px; padding: 10px clamp(0px, 9vw, 150px) 0 0; margin-top: 6px; }
+.lcm-daily { display: flex; flex-direction: column; gap: 6px; animation: lcmUp .7s .45s both; }
+.lcm-daily .hd { font: 900 10.5px ${OR}; letter-spacing: .2em; color: var(--hot); }
+.lcm-daily .ls { display: flex; gap: 8px; flex-wrap: wrap; }
+.lcm-daily .chp { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 9px; max-width: 250px; min-width: 0; font: 600 13px ${RJ}; background: rgba(8,16,30,.7);
+  border: 1px solid rgba(255,190,110,.22); border-left: 3px solid var(--hot); border-radius: 2px 8px 8px 2px; }
+.lcm-daily .chp .ic { width: 15px; height: 15px; flex: none; color: var(--hot); display: inline-flex; }
+.lcm-daily .chp .ic svg { width: 100%; height: 100%; }
+.lcm-daily .chp .lb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lcm-daily .chp b { color: #ffd873; white-space: nowrap; font-weight: 900; margin-left: auto; padding-left: 4px; }
+.lcm-daily .chp.done { opacity: .55; border-left-color: #7cf0a8; } .lcm-daily .chp.done .lb { text-decoration: line-through; } .lcm-daily .chp.done .ic { color: #7cf0a8; }
+.lcm-daily .chp.win { border-left-color: #7ad0ff; } .lcm-daily .chp.win .ic { color: #7ad0ff; display: inline-flex; width: 15px; height: 15px; }
+.lcm-hints, .lcm-hints-t { animation: lcmUp .7s .55s both; }
+.lcm-hints-t { font: 600 12.5px ${RJ}; letter-spacing: .04em; color: #b8d0ea; opacity: .8; line-height: 1.5; }
+.lcm-hints .hint-kb, .lcm-hints .hint-pad { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+html[data-lc-input="pad"] .lcm-hints .hint-kb { display: none; }
+html:not([data-lc-input="pad"]) .lcm-hints .hint-pad { display: none; }
+.lcm .kg { display: inline-flex; align-items: center; gap: 7px; }
+.lcm kbd { text-transform: uppercase; font: 800 11px/1 ${OR}; padding: 4px 7px; border-radius: 4px; color: #fff; background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.3); border-bottom-width: 2px; letter-spacing: .06em; }
+.lcm .kg em { font: 700 11.5px ${RJ}; font-style: normal; letter-spacing: .12em; color: #b8d0ea; text-shadow: 0 1px 6px #000; }
+
+html[data-lc-input="kb"] .lcm :focus, html[data-lc-input="pad"] .lcm :focus { outline: none; }
+html[data-lc-input="kb"] .lcm .lcm-card:focus .bg, html[data-lc-input="pad"] .lcm .lcm-card:focus .bg { box-shadow: inset 0 0 0 2px #fff, inset 0 0 24px rgba(255,255,255,.18); }
+html[data-lc-input="kb"] .lcm .lcm-card:focus, html[data-lc-input="pad"] .lcm .lcm-card:focus { transform: translate3d(8px,0,0); }
+html[data-lc-input="kb"] .lcm button:focus, html[data-lc-input="pad"] .lcm button:focus { outline: 2px solid #fff; outline-offset: 2px; }
+
+@media (max-width: 1180px) { .lcm-hints .kg:nth-child(n+7) { display: none; } }
+@media (max-width: 980px) {
+  .lcm-row { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 14px; }
+  .lcm-left { flex: none; width: 100%; }
+  .lcm-stage { --stg: min(70vw, 300px); }
+  .lcm-tab { padding: 10px 10px; letter-spacing: .12em; font-size: 11.5px; }
+  .lcm-acct .car, .lcm-acct .nx { display: none; }
+  .lcm-bottom { padding-right: 0; }
+  .lcm-hints { display: none; }
+}
+@media (max-width: 700px) {
+  .lcm-top { height: 100px; flex-wrap: wrap; align-content: center; row-gap: 6px; padding-top: 6px; }
+  .lcm-main { top: 100px; }
+  .lcm-tab .ic { display: none; } .lcm-tab { padding: 9px 8px; letter-spacing: .08em; font-size: 11px; }
+  .lcm-topr { flex: 1 1 100%; justify-content: flex-end; } .lcm-acct { flex: 1 1 auto; max-width: none; } .lcm-acct .l1 { overflow: hidden; }
+  .lcm-title .wm { font-size: min(clamp(30px, 6.6vh, 60px), 13vw); } .lcm-title .tag { letter-spacing: .2em; }
+  .lcm-card .t { letter-spacing: .1em; }
+}
+@media (max-height: 520px) {
+  .lcm-top { height: 44px; } .lcm-main { top: 44px; }
+  .lcm-tab { padding: 8px 10px; font-size: 11px; letter-spacing: .12em; } .lcm-tab .ic { display: none; }
+  .lcm-ib { width: 34px; height: 34px; } .lcm-acct { padding: 3px 12px 3px 4px; } .lcm-acct .ring { width: 36px; height: 36px; } .lcm-acct .ring b { font-size: 12px; } .lcm-acct .l3, .lcm-acct .car { display: none; }
+  .lcm-row { flex-direction: row; align-items: center; gap: 12px; }
+  .lcm-left { flex: 0 0 min(52vw, 340px); width: auto; gap: 6px; }
+  .lcm-title .tag { display: none; } .lcm-title .emb { width: 38px; height: 38px; } .lcm-title .wm { font-size: 20px; }
+  .lcm-card { height: 46px; padding: 0 12px; gap: 10px; } .lcm-card .s { display: none; } .lcm-card .ic { width: 26px; height: 26px; } .lcm-card .t { font-size: 12px; } .lcm-card .go { width: 20px; height: 20px; }
+  .lcm-card .chip { margin-top: 2px; font-size: 9px; padding: 2px 6px; } [data-lc=chiptail] { display: none; }
+  .lcm-stage { --stg: min(40vh, 150px); } .lcm-plate .lab, .lcm-plate .sb { display: none; } .lcm-plate .nm { font-size: 17px; }
+  .lcm-bay { flex: 1 1 0; } .lcm-bottom { padding-right: 0; }
+  .lcm-hints { display: none; }
+}
+html.lc-touch .lcm-tab, html.lc-touch .lcm-ib, html.lc-touch .lcm-arrow { min-height: 44px; min-width: 44px; touch-action: manipulation; }
+html.lc-touch .lcm-card { touch-action: manipulation; }
+html.lc-touch .lcm-card:hover { transform: none; }
+@media (prefers-reduced-motion: reduce) { .lcm-art i, .lcm-flash, .lcm-mist, .lcm-card, .lcm-title, .lcm-bay, .lcm-daily, .lcm-hints, .lcm-hints-t { animation: none !important; } }
+`;
+  document.head.appendChild(st);
+}
+
 function ensureAAAStyles() {
   if (document.getElementById("lc-aaa-css")) return;
   if (!document.getElementById("lc-font-link")) {
@@ -372,6 +654,7 @@ html:not(.lc-touch) .lc-rs .hs { flex: 0 0 auto; }
 
 export function init(W) {
   K = W.SIM;
+  _navW = W; installNav();
   W.randomMap = randomMap;   // net.js uses this for online match starts
   const root = h("div", { position: "absolute", inset: "0", pointerEvents: "none", fontFamily: FONT, zIndex: 40, color: "#eaf2ff", userSelect: "none" });
   root.dataset.lc = "hudroot";
@@ -404,6 +687,8 @@ function releaseCursor(W) {
 function layer(name, styles) {
   if (R[name]) { clear(R[name]); R[name].remove(); }
   R[name] = h("div", Object.assign({ position: "absolute", inset: "0", pointerEvents: "none" }, styles || {}), null, R.root);
+  // the boxed screens share one skin (angular dark card, amber accent, Rajdhani / Orbitron buttons): see .lcs in ensureMenuStyles
+  if (name === "settings" || name === "howto" || name === "career" || name === "pause") { ensureMenuStyles(); R[name].classList.add("lcs"); }
   return R[name];
 }
 
@@ -640,29 +925,10 @@ html.lc-touch [data-lc=hudroot] input { min-height: 44px; }
 html.lc-touch [data-lc=hudroot] [role=button] { min-height: 44px; touch-action: manipulation; }
 html.lc-touch [data-lc=swatchrow] { flex-wrap: wrap; justify-content: center; max-width: 290px; gap: 6px !important; }
 html.lc-touch [data-lc=swatch] { width: 44px !important; height: 44px !important; }
-html.lc-touch [data-lc=strip] { flex-wrap: wrap; justify-content: center; row-gap: 4px; max-width: calc(100vw - 32px); box-sizing: border-box; }
 html.lc-touch [data-lc=chutebtn] { display: none !important; }
 html.lc-touch [data-lc=lookhint] { display: none !important; }
-/* MENU on a phone on its side: the PLAY cards come first (title, then the
-   cards + operative side by side), the level strip and the dailies follow,
-   and the column scrolls inside itself (menuwrap overflow-y: auto) */
-@media (max-height: 520px) {
-  html.lc-touch [data-lc=menuwrap] { padding: 50px 12px 12px !important; gap: 10px !important; }
-  html.lc-touch [data-lc=titleblock] { display: contents; }
-  html.lc-touch [data-lc=wordmark] { font-size: 26px !important; letter-spacing: 6px !important; order: 0; }
-  html.lc-touch [data-lc=cols] { order: 1; gap: 12px !important; flex-wrap: nowrap !important; }
-  html.lc-touch [data-lc=strip] { order: 2; margin-top: 0 !important; }
-  html.lc-touch [data-lc=daily] { order: 3; margin-top: 0 !important; }
-  html.lc-touch [data-lc=touchhint], html.lc-touch [data-lc=kbdhint] { order: 4; }
-  html.lc-touch [data-lc=leftcol] { min-width: 0 !important; width: 296px; gap: 8px !important; }
-  html.lc-touch [data-lc=leftcol] .lc-mode-card { min-width: 0 !important; padding: 9px 12px 9px 10px !important; }
-  html.lc-touch [data-lc=leftcol] .lc-mode-card div { letter-spacing: 1px !important; }
-  html.lc-touch [data-lc=chiptail] { display: none; }
-  html.lc-touch [data-lc=bay] { width: 236px !important; padding: 10px 12px !important; gap: 6px !important; }
-  html.lc-touch [data-lc=stage] { width: 132px !important; height: 132px !important; }
-  html.lc-touch [data-lc=stage] canvas { width: 100% !important; height: 100% !important; }
-  html.lc-touch [data-lc=lobbygrid] { display: none !important; }
-}
+/* MENU on a phone: see ensureMenuStyles (the .lcm rules; the column scrolls inside itself) */
+@media (max-height: 520px) { html.lc-touch [data-lc=lobbygrid] { display: none !important; } }
 /* MATCH HUD around touch.js's thumb zones (lane L10's published geometry, CSS
    px x --lct-s, from the safe-area edges): STICK home 34..154 bottom-left;
    cluster bottom-right - RELOAD from W-278, FIRE from W-194 / H-160, USE to
@@ -967,238 +1233,35 @@ function buildMenuWorld(W) {
   teardownMenuWorld(W);
   const g = W.group("menu3d");
   g.clear();
-
-  // golden-hour tropical sky
-  W.scene.background = new THREE.Color(0x6eb8e8);
-  if (W.scene.fog) {
-    W.scene.fog.color = new THREE.Color(0x8ec8e8);
-    W.scene.fog.density = 0.0048;
-  }
+  // The title screen is key art (DOM, see showMenu) + a small character renderer, so the main canvas draws NOTHING behind it:
+  // no island, no ocean, no 420 particles, no composer. The old 3D diorama cost a full scene pass (bloom included) every frame
+  // under a layer that now covers it. W._menuWorld stays an object (the orchestrator and the harness check it exists) and
+  // updateMenuWorld keeps working on its null fields.
+  W.scene.background = new THREE.Color(0x04070d);
+  if (W.scene.fog) { W.scene.fog.color = new THREE.Color(0x04070d); W.scene.fog.density = 0.0; }
   if (W.kernel.sun) {
     W.kernel.sun.position.set(60, 48, 28);
     W.kernel.sun.intensity = 1.85;
     W.kernel.sun.color.set(0xfff0d8);
   }
-  // Restore the HEMISPHERE light too. The kernel builds it at 0.9 / cool blue /
-  // near-black ground and maps.js overwrites it on every match start (1.25 /
-  // 0xdcefff / 0x7c8672) — nothing ever put it back, so the diorama was lit by
-  // whatever the last map wanted, and by a cold blue sky-fill on first boot,
-  // against the golden-hour gradient the sky dome below is authored for.
+  // A match sets NoToneMapping and maps.js rewrites the hemisphere light on every start; put both back for whatever draws next.
   let _hemi = null;
   W.scene.traverse((o) => { if (o.isHemisphereLight) _hemi = o; });
   if (_hemi) { _hemi.intensity = 0.8; _hemi.color.setHex(0xffe0b8); _hemi.groundColor.setHex(0x2e3a30); }
-  // Restore the TONE MAPPER too, not just the exposure: a match sets
-  // NoToneMapping (maps.js) for its bright-daylight look and nothing ever put it
-  // back, so from the second visit onward the cinematic menu rendered unlit.
   W.kernel.renderer.toneMapping = THREE.ACESFilmicToneMapping;
   W.kernel.renderer.toneMappingExposure = 1.12;
-
-  // soft sky dome (gradient-ish via large inverted sphere)
-  const skyGeo = new THREE.SphereGeometry(420, 32, 16);
-  const skyMat = new THREE.ShaderMaterial({
-    side: THREE.BackSide,
-    depthWrite: false,
-    uniforms: {
-      topColor: { value: new THREE.Color(0x3a8fd4) },
-      midColor: { value: new THREE.Color(0x9ed0ef) },
-      botColor: { value: new THREE.Color(0xf0c090) },
-    },
-    vertexShader: `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.); vW=normalize(w.xyz); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `uniform vec3 topColor,midColor,botColor; varying vec3 vW; void main(){ float h=clamp(vW.y*0.5+0.5,0.,1.); vec3 c=mix(botColor,midColor,smoothstep(0.,0.45,h)); c=mix(c,topColor,smoothstep(0.4,1.,h)); gl_FragColor=vec4(c,1.); }`,
-  });
-  g.add(new THREE.Mesh(skyGeo, skyMat));
-
-  // procedural island (vertex-colored)
-  const SEG = 96, ISLE = 160;
-  const terrGeo = new THREE.PlaneGeometry(ISLE, ISLE, SEG, SEG);
-  terrGeo.rotateX(-Math.PI / 2);
-  const pos = terrGeo.attributes.position;
-  const cols = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), z = pos.getZ(i);
-    const d = Math.sqrt(x * x + z * z) / (ISLE * 0.48);
-    const mask = Math.max(0, 1 - Math.pow(Math.min(1.15, d), 2.4));
-    const n = Math.sin(x * 0.09) * Math.cos(z * 0.08) * 2.2 + Math.sin(x * 0.21 + z * 0.17) * 1.1;
-    let hgt = (6 + n * 3.5 + (1 - d) * 9) * mask - 1.2;
-    // central ridge
-    const ridge = Math.exp(-((x - 8) * (x - 8) + (z + 6) * (z + 6)) / 380);
-    hgt += ridge * 14 * mask;
-    pos.setY(i, hgt);
-    let r, gr, b;
-    if (hgt < 0.6) { r = 0.90; gr = 0.84; b = 0.58; }
-    else if (hgt < 4) { r = 0.28 + n * 0.02; gr = 0.52; b = 0.26; }
-    else if (hgt < 12) { r = 0.22; gr = 0.44; b = 0.22; }
-    else { r = 0.48; gr = 0.44; b = 0.40; }
-    cols[i * 3] = r; cols[i * 3 + 1] = gr; cols[i * 3 + 2] = b;
-  }
-  terrGeo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
-  terrGeo.computeVertexNormals();
-  const terrain = new THREE.Mesh(terrGeo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0.02 }));
-  terrain.receiveShadow = true;
-  terrain.castShadow = true;
-  g.add(terrain);
-
-  // ocean
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(900, 900, 1, 1).rotateX(-Math.PI / 2),
-    // no envMapIntensity: nothing in the game ever assigns scene.environment or
-    // an envMap, so it multiplied a reflection that does not exist
-    new THREE.MeshStandardMaterial({ color: 0x1488b0, transparent: true, opacity: 0.88, roughness: 0.18, metalness: 0.22 })
-  );
-  water.position.y = 0;
-  water.receiveShadow = true;
-  g.add(water);
-
-  // storm circle — the brand: purple closing ring around the island
-  const stormRing = new THREE.Mesh(
-    new THREE.TorusGeometry(72, 0.55, 10, 96),
-    new THREE.MeshBasicMaterial({ color: 0xb46cff, transparent: true, opacity: 0.72, toneMapped: false })
-  );
-  stormRing.rotation.x = Math.PI / 2;
-  stormRing.position.y = 3.2;
-  g.add(stormRing);
-  const stormGlow = new THREE.Mesh(
-    new THREE.TorusGeometry(72, 2.4, 8, 64),
-    new THREE.MeshBasicMaterial({ color: 0x7a3cff, transparent: true, opacity: 0.18, toneMapped: false, side: THREE.DoubleSide })
-  );
-  stormGlow.rotation.x = Math.PI / 2;
-  stormGlow.position.y = 3.2;
-  g.add(stormGlow);
-
-  // floating sky islands
-  const floaters = [];
-  for (let i = 0; i < 5; i++) {
-    const ang = (i / 5) * Math.PI * 2 + 0.4;
-    const rad = 55 + (i % 3) * 18;
-    const fi = new THREE.Group();
-    const rock = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(3.2 + i * 0.4, 0),
-      new THREE.MeshStandardMaterial({ color: 0x3a4a3a, roughness: 0.9, flatShading: true })
-    );
-    rock.scale.set(1.6, 0.55, 1.3);
-    rock.castShadow = true;
-    fi.add(rock);
-    const top = new THREE.Mesh(
-      new THREE.CylinderGeometry(2.4, 2.8, 0.5, 8),
-      new THREE.MeshStandardMaterial({ color: 0x3d7a42, roughness: 0.85, flatShading: true })
-    );
-    top.position.y = 0.55;
-    fi.add(top);
-    // simple tree
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.28, 2.2, 6), new THREE.MeshStandardMaterial({ color: 0x4a3020 }));
-    trunk.position.y = 1.5; fi.add(trunk);
-    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.4, 2.6, 7), new THREE.MeshStandardMaterial({ color: 0x2f7a3a, flatShading: true }));
-    canopy.position.y = 3.1; fi.add(canopy);
-    fi.position.set(Math.cos(ang) * rad, 18 + i * 3.5, Math.sin(ang) * rad);
-    fi.userData = { baseY: fi.position.y, phase: i * 1.3, ang, rad };
-    g.add(fi);
-    floaters.push(fi);
-  }
-
-  // island props — procedural palms/rocks (no async wait for menu boot)
-  for (let i = 0; i < 28; i++) {
-    const a = Math.random() * Math.PI * 2;
-    const r = 12 + Math.random() * 48;
-    const x = Math.cos(a) * r, z = Math.sin(a) * r;
-    const d = Math.sqrt(x * x + z * z) / (ISLE * 0.48);
-    if (d > 0.92) continue;
-    const yy = (6 + Math.sin(x * 0.09) * Math.cos(z * 0.08) * 2.2) * Math.max(0, 1 - d * d) + 0.2;
-    if (yy < 1.2) continue;
-    const palm = new THREE.Group();
-    const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.35, 4.2 + Math.random(), 6), new THREE.MeshStandardMaterial({ color: 0x6b4a28 }));
-    tr.position.y = 2.1; tr.castShadow = true; palm.add(tr);
-    for (let k = 0; k < 5; k++) {
-      const leaf = new THREE.Mesh(
-        new THREE.ConeGeometry(0.15, 2.8, 4),
-        new THREE.MeshStandardMaterial({ color: 0x2d8a3e, flatShading: true })
-      );
-      leaf.position.set(0, 4.0, 0);
-      leaf.rotation.z = 0.9;
-      leaf.rotation.y = (k / 5) * Math.PI * 2;
-      palm.add(leaf);
-    }
-    palm.position.set(x, yy, z);
-    palm.rotation.y = Math.random() * Math.PI;
-    palm.scale.setScalar(0.7 + Math.random() * 0.55);
-    g.add(palm);
-  }
-
-  // atmospheric dust / spark particles
-  const N = 420;
-  const pGeo = new THREE.BufferGeometry();
-  const pPos = new Float32Array(N * 3);
-  const pBase = new Float32Array(N * 3);
-  for (let i = 0; i < N; i++) {
-    pBase[i * 3] = (Math.random() - 0.5) * 200;
-    pBase[i * 3 + 1] = Math.random() * 55 + 2;
-    pBase[i * 3 + 2] = (Math.random() - 0.5) * 200;
-    pPos[i * 3] = pBase[i * 3];
-    pPos[i * 3 + 1] = pBase[i * 3 + 1];
-    pPos[i * 3 + 2] = pBase[i * 3 + 2];
-  }
-  pGeo.setAttribute("position", new THREE.BufferAttribute(pPos, 3));
-  const pts = new THREE.Points(pGeo, new THREE.PointsMaterial({
-    color: 0xd8ecff, size: 0.55, transparent: true, opacity: 0.55,
-    depthWrite: false, sizeAttenuation: true, toneMapped: false,
-  }));
-  g.add(pts);
-
-  // volumetric-ish god-ray planes
-  for (let i = 0; i < 4; i++) {
-    const ray = new THREE.Mesh(
-      new THREE.PlaneGeometry(8, 55),
-      new THREE.MeshBasicMaterial({ color: 0xffe6b0, transparent: true, opacity: 0.04 + i * 0.01, side: THREE.DoubleSide, depthWrite: false, toneMapped: false })
-    );
-    ray.position.set(-20 + i * 14, 28, -30 + i * 8);
-    ray.rotation.z = -0.35;
-    ray.rotation.y = 0.4;
-    g.add(ray);
-  }
-
-  // soft ground fill light under island
-  const fill = new THREE.PointLight(0x57b0ff, 0.55, 120);
-  fill.position.set(0, 12, 0);
-  g.add(fill);
-
   W._menuWorld = {
     t0: performance.now() / 1000,
-    water, stormRing, stormGlow, floaters, pts, pBase, pPos,
+    water: null, stormRing: null, stormGlow: null, floaters: [], pts: null, pBase: null, pPos: null,
     camR: 92, camH: 34, lookY: 6, speed: 0.065,
+    lite: true,
   };
-  // initial camera pose
   updateMenuWorld(W, 0);
-  // optional bloom for that AAA glow on emissive storm ring
-  try {
-    if (!W.kernel.composer) W.kernel.enableBloom({ strength: 0.45, radius: 0.55, threshold: 0.72 });
-    else if (W.kernel.bloom) { W.kernel.bloom.strength = 0.45; W.kernel.bloom.threshold = 0.72; }
-  } catch (e) { /* postFX optional */ }
-
-  // decorate with real GLBs if present (async, non-blocking)
-  const propUrls = ["palm.glb", "tree.glb", "rocks.glb", "pine.glb"];
-  propUrls.forEach(async (name, idx) => {
-    try {
-      const root = await W.kernel.loadGLTF(W.assetBase + "assets/props/" + name);
-      if (!W._menuWorld || W.phase !== "menu") return;
-      for (let n = 0; n < 3; n++) {
-        const c = root.clone(true);
-        const a = (idx * 1.7 + n * 2.1) % (Math.PI * 2);
-        const rr = 18 + n * 12 + idx * 4;
-        c.position.set(Math.cos(a) * rr, 1.5, Math.sin(a) * rr);
-        c.scale.setScalar(name === "rocks.glb" ? 2.2 : 1.4);
-        c.rotation.y = a;
-        // lift to terrain approx
-        const d = Math.sqrt(c.position.x ** 2 + c.position.z ** 2) / (ISLE * 0.48);
-        const mask = Math.max(0, 1 - Math.pow(Math.min(1.15, d), 2.4));
-        c.position.y = (6 + Math.sin(c.position.x * 0.09) * 2) * mask;
-        g.add(c);
-      }
-    } catch (e) { /* props optional */ }
-  });
 }
 
 export function updateMenuWorld(W, dt) {
   const M = W._menuWorld;
-  if (!M || W.phase !== "menu") return;
+  if (!M || W.phase !== "menu" || M.lite) return;    // lite: the title screen is DOM key art, nothing in the 3D scene moves
   const t = performance.now() / 1000 - M.t0;
   // cinematic orbit — slight elev bob, slow yaw
   const ang = t * M.speed;
@@ -1333,189 +1396,139 @@ export function showMenu(W, startMatch) {
     }
   }
   buildMenuWorld(W);
+  ensureMenuStyles();
 
-  // Glass UI over the live 3D world — NO opaque fill; vignette only
-  const L = layer("menu", {
-    pointerEvents: "auto", overflow: "hidden",
-    background: "radial-gradient(ellipse at 50% 40%, rgba(4,10,20,0.18) 0%, rgba(2,6,14,0.55) 70%, rgba(1,4,10,0.78) 100%)",
-  });
+  // ═══ MAIN MENU (key-art title screen) ═════════════════════════════════════════════════════════
+  // Layers, back to front: key art (parallax) -> mist -> storm flicker -> embers (2D canvas) -> readability
+  // vignette -> film grain -> the UI. The 3D character (own small renderer, transparent) stands in the UI layer.
+  // Classes live in ensureMenuStyles(); the data-lc hooks the harness and the phone rules use are kept.
+  const L = layer("menu", { pointerEvents: "auto", overflow: "hidden" });
+  L.className = "lcm";
+  L.dataset.lcnavRoot = "menu";
+  const KEY_URL = W.assetBase + "assets/ui/key_menu.jpg";
+  const art = h("div", null, null, L); art.className = "lcm-art";
+  h("i", null, null, art);
+  { const im = new Image(); im.onload = () => { if (art.isConnected) art.classList.add("ready"); }; im.src = KEY_URL; art.firstChild.style.backgroundImage = 'url("' + KEY_URL + '")'; }
+  h("div", null, null, L).className = "lcm-mist";
+  h("div", null, null, L).className = "lcm-flash";
+  const fxCv = h("canvas", null, null, L); fxCv.className = "lcm-fx";
+  h("div", null, null, L).className = "lcm-vig";
+  h("div", null, null, L).className = "lcm-grain";
 
-  // top chrome bar
-  const topBar = h("div", {
-    position: "absolute", top: "0", left: "0", right: "0", height: "52px",
-    display: "flex", alignItems: "center", justifyContent: "space-between",
-    padding: "0 28px",
-    background: "linear-gradient(180deg, rgba(4,10,22,0.72), transparent)",
-    borderBottom: "1px solid rgba(120,180,255,0.08)",
-  }, null, L);
-  h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "13px", fontWeight: "800",
-    letterSpacing: "4px", color: "#8ec8ff", textShadow: "0 0 18px rgba(80,160,255,0.5)",
-  }, "LAST CIRCLE", topBar);   // no studio/site branding inside the game itself
-  // LC-82: the top bar named a season (number one) the game does not have (no season object, no pass, no reset)
-  h("div", { fontSize: "12px", opacity: "0.55", letterSpacing: "2px", fontWeight: "600" }, "FREE TO PLAY", topBar);
+  // ---- top bar: section tabs (left), sound / full screen / level chip (right) ----
+  const topBar = h("div", null, null, L); topBar.className = "lcm-top";
+  const nav = h("nav", null, null, topBar); nav.className = "lcm-nav";
+  const mkTab = (label, icon, on) => {
+    const b = h("button", null, null, nav);
+    b.className = "lcm-tab" + (on ? " on" : "");
+    const ic = h("span", null, null, b); ic.className = "ic"; ic.innerHTML = icon;
+    b.appendChild(document.createTextNode(label));
+    return b;
+  };
+  const tabPlay = mkTab("PLAY", MIC.play, true);
+  const tabCareer = mkTab("CAREER", MIC.career);
+  const howTo = mkTab("HOW TO PLAY", MIC.help);
+  const settings = mkTab("SETTINGS", MIC.gear);
+  const topR = h("div", null, null, topBar); topR.className = "lcm-topr";
+  const ctl = (title, icon, fn) => {
+    const b = h("button", null, null, topR); b.className = "lcm-ib"; b.title = title; b.setAttribute("aria-label", title); b.innerHTML = icon; b.onclick = fn; return b;
+  };
+  const CT = () => window.__CONTROLS__ || {};
+  const sndBtn = ctl("Sound on / off (M)", MIC.vol, () => { W.events.emit("uiClick"); try { CT().toggleMute && CT().toggleMute(); } catch (e) {} paintSnd(); });
+  sndBtn.dataset.lc = "menu-sound";
+  const fsBtn = ctl("Full screen (F)", MIC.fs, () => { W.events.emit("uiClick"); try { CT().toggleFullscreen && CT().toggleFullscreen(); } catch (e) {} });
+  fsBtn.dataset.lc = "menu-fullscreen";
+  function paintSnd() { const m = !!(CT().isMuted && CT().isMuted()); sndBtn.innerHTML = m ? MIC.volOff : MIC.vol; sndBtn.classList.toggle("off", m); }
+  paintSnd();
+  const onMute = () => { if (sndBtn.isConnected) paintSnd(); };
+  window.addEventListener("mutechange", onMute);
 
-  // center stack. A centred column TALLER than the viewport overflows at BOTH
-  // ends, and the top end cannot be scrolled to: at 1280x720 the wordmark's top
-  // sat at -57 px and at 1366x768 at -33 px (feel-juice-ui G6, measured). Now
-  // the column starts at the top and scrolls when it has to; the auto margins on
-  // its first and last children still centre it whenever it fits. Short
-  // viewports also get a compact layout (tighter gaps, smaller preview stage,
-  // no tagline) so the common laptop sizes need little or no scroll.
-  // LC-83 MENU FIT. At 1280x720 the reticle swatches were clipped 9 px and the key-hint line sat 36-80 px below the fold; at 1366x768 and
-  // 1536x864 the hint was under the fold too (parity audit + p1d_menu probe). On a MOUSE desktop the compact layout now starts below 920 px,
-  // and below 800 px a SHORT layout tightens the stack further (smaller wordmark and preview stage, tighter cards and gaps). A touch device
-  // keeps exactly the old rule and sizes (its TOUCH_CSS owns the phone layout; phone support is unchanged).
-  const IH = window.innerHeight || 900;
-  const compact = IH < (touchOn ? 860 : 920);
-  const short = !touchOn && IH < 800;
-  const wrap = h("div", {
-    position: "absolute", inset: "0", display: "flex", flexDirection: "column",
-    alignItems: "center", justifyContent: "flex-start", gap: short ? "8px" : compact ? "12px" : "20px",
-    padding: short ? "56px 24px 8px" : compact ? "58px 24px 16px" : "64px 24px 40px", boxSizing: "border-box",
-    overflowY: "auto", overflowX: "hidden",
-  }, null, L);
-  wrap.dataset.lc = "menuwrap";
-
-  // title block
-  const titleBlock = h("div", { textAlign: "center", marginTop: "auto", animation: "lcTitleIn .9s cubic-bezier(.2,.8,.2,1) both" }, null, wrap);
-  titleBlock.dataset.lc = "titleblock";
-  const wordmark = h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: short ? "min(72px, 7vw, 7vh)" : "min(72px, 7vw, 9vh)", fontWeight: "900", lineHeight: "1.15",
-    letterSpacing: "10px",
-    background: "linear-gradient(180deg, #ffffff 10%, #a8d4ff 55%, #4a9fff 100%)",
-    WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-    filter: "drop-shadow(0 0 32px rgba(80,160,255,0.55)) drop-shadow(0 6px 4px rgba(0,0,0,0.55))",
-  }, "LAST CIRCLE", titleBlock);
-  wordmark.dataset.lc = "wordmark";
-  // Level / XP / career on the MENU. All of it existed already but was only ever
-  // visible on the one post-match screen, so between sessions the game showed
-  // the player no evidence they had ever played it.
+  // level chip: ring + rank + XP + next reward. All values come from the existing progression record.
   if (!W.progress) W.progress = loadProgress();
+  const pr = W.progress, c0 = pr.career || {};
+  const need = xpForLevel(pr.level);
+  const acct = h("div", null, null, topR); acct.className = "lcm-acct"; acct.dataset.lc = "strip";
   {
-    const pr = W.progress, c = pr.career || {};
-    const need = xpForLevel(pr.level);
-    const strip = h("div", {
-      display: "flex", alignItems: "center", gap: "10px", marginTop: short ? "6px" : "10px",
-      padding: "6px 14px", borderRadius: "10px", background: "rgba(4,12,24,0.5)",
-      border: "1px solid rgba(120,180,255,0.18)", fontFamily: "Rajdhani, " + FONT,
-    }, null, titleBlock);
-    strip.dataset.lc = "strip";
-    h("div", { fontSize: "13px", fontWeight: "900", color: "#ffd873", letterSpacing: "1px" }, "LVL " + pr.level, strip);
-    // The rank is what a level MEANS once the skin track has run out at 10.
-    // Deliberately not in the kill feed — that line is already name + weapon at
-    // 12px and a title makes it unreadable.
-    h("div", { fontSize: FS(11), fontWeight: "800", color: "#9fd7ff", letterSpacing: "1.5px", opacity: "0.9" }, rankLabel(pr.level), strip);
-    const barW = h("div", { width: "120px", height: "8px", background: "rgba(0,0,0,0.55)", borderRadius: "4px", overflow: "hidden", border: "1px solid rgba(255,255,255,0.15)" }, null, strip);
-    h("div", { width: Math.min(100, (pr.xp / need) * 100) + "%", height: "100%", background: "linear-gradient(90deg,#4aa8ff,#7ad0ff)" }, null, barW);
-    h("div", { fontSize: FS(11), opacity: "0.75", letterSpacing: "1px" }, pr.xp + " / " + need + " XP", strip);
-    if (c.matches) {
-      // damage and timeAliveS were accumulated every match and read by NOTHING —
-      // two of the seven career fields were write-only. Show them.
-      h("div", {
-        fontSize: FS(11.5), opacity: "0.8", letterSpacing: "1px", borderLeft: "1px solid rgba(255,255,255,0.18)", paddingLeft: "10px",
-      }, c.matches + (c.matches === 1 ? " match · " : " matches · ") + c.wins + (c.wins === 1 ? " win · " : " wins · ") + c.kills + (c.kills === 1 ? " kill" : " kills") + (c.bestPlacement ? " · best #" + c.bestPlacement : "")
-         + (c.damage ? " · " + Math.round(c.damage / 1000) + "k dmg" : "") + (c.timeAliveS ? " · " + (c.timeAliveS / 3600).toFixed(1) + "h" : ""), strip);
-    }
-    // Coming back tomorrow rather than in a month is worth naming.
-    if (pr.dayStreak > 1) {
-      h("div", { fontSize: FS(11.5), color: "#ffb36a", letterSpacing: "1px", borderLeft: "1px solid rgba(255,255,255,0.18)", paddingLeft: "10px" },
-        "🔥 " + pr.dayStreak + "-DAY STREAK", strip);
-    }
-    // Reads the whole reward table, not just MENU_SKINS: the skins are exhausted
-    // at level 10, so a skins-only lookup named no target for anyone past it.
+    const frac = Math.max(0, Math.min(1, pr.xp / need));
+    const C2 = 2 * Math.PI * 21;
+    const ring = h("div", null, null, acct); ring.className = "ring";
+    ring.innerHTML = '<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="21" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="4"/>' +
+      '<circle cx="26" cy="26" r="21" fill="none" stroke="url(#lcmRingG)" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + (C2 * frac).toFixed(1) + " " + C2.toFixed(1) +
+      '" transform="rotate(-90 26 26)"/><defs><linearGradient id="lcmRingG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7ad0ff"/><stop offset="1" stop-color="#ffb347"/></linearGradient></defs></svg>';
+    h("b", null, String(pr.level), ring);
+    const inf = h("div", null, null, acct); inf.className = "inf";
+    const l1 = h("div", null, null, inf); l1.className = "l1";
+    h("span", null, "LVL " + pr.level, l1).className = "lv";
+    h("span", null, rankLabel(pr.level), l1).className = "rk";
+    if (pr.dayStreak > 1) h("span", null, pr.dayStreak + "-DAY STREAK", l1).className = "stk";
+    const bar = h("div", null, null, inf); bar.className = "xpbar";
+    h("i", { width: (frac * 100).toFixed(1) + "%" }, null, bar);
+    const l3 = h("div", null, null, inf); l3.className = "l3";
+    h("span", null, pr.xp + " / " + need + " XP", l3);
     const nextRw = rewardTable().filter((e) => e.lvl > pr.level).sort((a, b) => a.lvl - b.lvl)[0];
-    h("div", { fontSize: FS(11.5), color: "#9fd7ff", letterSpacing: "1px", borderLeft: "1px solid rgba(255,255,255,0.18)", paddingLeft: "10px" },
-      nextRw ? "NEXT: " + nextRw.kind + " " + nextRw.name + " @ LVL " + nextRw.lvl : "MAX RANK · NEXT: " + careerGoal(c), strip);
-  }
-  // DAILIES — the only thing on any screen that is different because it is a new
-  // day. Computed once at render: the menu is rebuilt on every entry, so there
-  // is no interval here to leak.
-  if (W.daily) {
-    const dp = h("div", {
-      display: "flex", flexDirection: "column", gap: short ? "1px" : "3px", marginTop: short ? "6px" : "8px",
-      padding: short ? "6px 14px" : "8px 14px", borderRadius: "10px", background: "rgba(4,12,24,0.5)",
-      border: "1px solid rgba(255,190,110,0.22)", fontFamily: "Rajdhani, " + FONT,
-      // titleBlock runs lcTitleIn, which ENDS on letter-spacing:10px with
-      // fill-mode both — so every descendant inherited 10px tracking and the
-      // challenge lines rendered as "G e t   3   e l i m i n a t i o n s".
-      // Reset it here; the header below re-asserts its own deliberate spacing.
-      letterSpacing: "normal",
-    }, null, titleBlock);
-    dp.dataset.lc = "daily";
-    const mins = Math.max(0, Math.round(msToMidnight() / 60000));
-    h("div", { fontSize: FS(10.5), fontWeight: "900", letterSpacing: "2.5px", color: "#ffb36a" },
-      "DAILY CHALLENGES  ·  RESETS IN " + Math.floor(mins / 60) + "h " + (mins % 60) + "m", dp);
-    for (const c of dailyChallenges(W)) {
-      const row = h("div", { display: "flex", gap: "10px", alignItems: "center", fontSize: "12.5px", letterSpacing: "0.2px" }, null, dp);
-      h("div", { width: "14px", opacity: c.done ? "1" : "0.75" }, c.done ? "✔" : (CHAL_ICON[c.id] || "🎯"), row);
-      h("div", { flex: "1", textAlign: "left", opacity: c.done ? "0.55" : "0.95", textDecoration: c.done ? "line-through" : "none" }, c.label, row);
-      h("div", { fontWeight: "900", color: c.done ? "#8fa4bb" : "#ffd873", whiteSpace: "nowrap", marginLeft: "auto" }, "+" + c.xp + " XP", row);
+    h("span", null, nextRw ? "NEXT: " + nextRw.kind + " " + nextRw.name + " @ LVL " + nextRw.lvl : "MAX RANK · NEXT: " + careerGoal(c0), l3).className = "nx";
+    if (c0.matches) {
+      h("div", null, c0.matches + (c0.matches === 1 ? " match · " : " matches · ") + c0.wins + (c0.wins === 1 ? " win · " : " wins · ") + c0.kills + (c0.kills === 1 ? " kill" : " kills") + (c0.bestPlacement ? " · best #" + c0.bestPlacement : "")
+        + (c0.damage ? " · " + Math.round(c0.damage / 1000) + "k dmg" : "") + (c0.timeAliveS ? " · " + (c0.timeAliveS / 3600).toFixed(1) + "h" : ""), inf).className = "car";
     }
-    if (!W.daily.firstWin) h("div", { fontSize: FS(11), opacity: "0.75", color: "#9fd7ff", textAlign: "left", letterSpacing: "0.2px" }, "First win today  ·  +750 XP", dp);
   }
-  if (!compact) h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "15px", fontWeight: "600",
-    letterSpacing: "6px", color: "#b8d8ff", opacity: "0.85", marginTop: "6px",
-    textShadow: "0 2px 12px rgba(0,0,0,0.8)",
-  }, "50 DROP  ·  ONE STANDS  ·  THE STORM CLOSES", titleBlock);
 
-  const cols = h("div", {
-    display: "flex", gap: "28px", alignItems: "stretch", flexWrap: "wrap",
-    justifyContent: "center", animation: "lcPanelIn .7s .15s cubic-bezier(.2,.8,.2,1) both",
-  }, null, wrap);
-  cols.dataset.lc = "cols";
-  const leftCol = h("div", { display: "flex", flexDirection: "column", gap: "10px", justifyContent: "center", minWidth: "300px" }, null, cols);
-  leftCol.dataset.lc = "leftcol";
+  // ---- main area: scrolls inside itself on a short screen, never clipped ----
+  const wrap = h("div", null, null, L);
+  wrap.className = "lcm-main";
+  wrap.dataset.lc = "menuwrap";
+  const row = h("div", null, null, wrap); row.className = "lcm-row";
+  const leftBox = h("div", null, null, row); leftBox.className = "lcm-left";
 
-  // A first-time visitor clicks the TOP card, and the top card was the 50-player
-  // standard drop: lobby, then a 12 s landing-zone map, then a ~26 s parachute
-  // before the first trigger pull. QUICK MATCH is the same game with the transit
-  // removed (SIM.MODE.quick: ground drop, startRadiusFrac 0.75, lootMult 1.8,
-  // storm phase 1 at 30 s against standard's 80 s). Sort order and a string — no
-  // mode added, none removed, map still random.
+  // title lockup
+  const titleBlock = h("div", null, null, leftBox);
+  titleBlock.className = "lcm-title"; titleBlock.dataset.lc = "titleblock";
+  const lock = h("div", null, null, titleBlock); lock.className = "lock";
+  const emb = h("span", null, null, lock); emb.className = "emb"; emb.innerHTML = MIC.emblem;
+  const wordmark = h("div", null, null, lock);
+  wordmark.className = "wm"; wordmark.dataset.lc = "wordmark";
+  h("span", null, "LAST", wordmark);
+  h("span", null, "CIRCLE", wordmark);
+  h("div", null, "50 DROP  ·  ONE STANDS  ·  THE STORM CLOSES", titleBlock).className = "tag";
+
+  const cols = h("div", null, null, leftBox); cols.className = "lcm-cols"; cols.dataset.lc = "cols";
+  const leftCol = h("div", null, null, cols); leftCol.className = "lcm-modes"; leftCol.dataset.lc = "leftcol";
+
+  // A first-time visitor clicks the TOP card, so the top card is QUICK MATCH for them (the same game with the parachute
+  // transit removed: SIM.MODE.quick). Sort order and a string - no mode added, none removed, map still random.
   const rookie = !(W.progress && W.progress.career && W.progress.career.matches > 0);
   const cards = rookie ? [MODE_CARDS[1], MODE_CARDS[0], MODE_CARDS[2]] : MODE_CARDS;
   let selMode = rookie ? "quick" : (W.mode === "practice" ? "practice" : (W.mode || "standard"));
-  const modeIcons = { standard: "⚔", quick: "⚡", practice: "◎" };
+  const modeIcon = { standard: MIC.chute, quick: MIC.bolt, practice: MIC.target };
+  const mkCard = (cls, ic, title, sub, extra) => {
+    const c = h("div", null, null, leftCol);
+    c.className = "lc-mode-card lcm-card " + cls;
+    const bg = h("i", null, null, c); bg.className = "bg";
+    const icn = h("span", null, null, c); icn.className = "ic"; icn.innerHTML = ic;
+    const txt = h("div", null, null, c); txt.className = "tx";
+    h("div", null, title, txt).className = "t";
+    h("div", null, sub, txt).className = "s";
+    const go = h("span", null, null, c); go.className = "go"; go.innerHTML = MIC.chev;
+    c.tabIndex = 0;
+    c.setAttribute("role", "button");
+    c.dataset.nav = "1";
+    c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
+    c.onmouseenter = () => { W.events.emit("uiHover"); };
+    return { c, txt };
+  };
   const modeEls = cards.map((m, i) => {
-    const c = h("div", Object.assign({
-      padding: short ? "10px 20px 10px 16px" : "14px 20px 14px 16px", cursor: "pointer", minWidth: "300px",
-      position: "relative", overflow: "hidden", animation: `lcPanelIn .55s ${0.2 + i * 0.06}s both`,
-    }, PANEL), null, leftCol);
-    c.className = "lc-mode-card lc-glass-scan";
-    const row = h("div", { display: "flex", gap: "14px", alignItems: "center" }, null, c);
-    h("div", {
-      width: "40px", height: "40px", borderRadius: "10px", display: "flex", alignItems: "center",
-      justifyContent: "center", fontSize: "18px",
-      background: "linear-gradient(145deg, rgba(87,176,255,0.25), rgba(40,90,160,0.15))",
-      border: "1px solid rgba(140,200,255,0.25)",
-    }, modeIcons[m.id] || "●", row);
-    const txt = h("div", { flex: "1" }, null, row);
-    h("div", {
-      fontFamily: "Orbitron, " + FONT_DISPLAY, fontWeight: "800", fontSize: "14px",
-      letterSpacing: "2px", color: "#eaf4ff",
-    }, m.name, txt);
-    h("div", { fontFamily: "Rajdhani, " + FONT, fontSize: "14px", fontWeight: "500", opacity: "0.72", marginTop: "2px", color: "#b8d0ea" }, m.sub, txt).dataset.sub = "1";
+    const { c, txt } = mkCard("mode-" + m.id, modeIcon[m.id], m.name, m.sub);
+    c.style.animationDelay = (0.18 + i * 0.07) + "s";
+    c.querySelector(".s").dataset.sub = "1";
     if (rookie && m.id === "quick") {
-      h("div", {
-        fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: FS(10), fontWeight: "900",
-        letterSpacing: "1.6px", color: "#0a1a2c", background: "linear-gradient(180deg,#8fe0ff,#3fa9e8)",
-        borderRadius: "5px", padding: "3px 7px", marginTop: "5px", display: "inline-block",
-      }, "START HERE", txt).dataset.lc = "rookiechip";
-      // the tail drops on a phone on its side, where the full line wrapped to
-      // three lines inside the card
-      // LC-82: the chip promised a fight ten seconds after the click, against a measured 26-30 s cold; what IS true is the point of the mode
-      h("span", null, " · NO PARACHUTE, STRAIGHT TO THE FIGHT", txt.lastChild).dataset.lc = "chiptail";
+      const chip = h("div", null, "START HERE", txt);
+      chip.className = "chip"; chip.dataset.lc = "rookiechip";
+      // the tail drops on a phone on its side, where the full line wrapped to three lines inside the card
+      h("span", null, " · STRAIGHT TO THE FIGHT", chip).dataset.lc = "chiptail";
     }
-    // the card IS the play button — one click launches this mode (no separate DROP IN)
-    h("div", {
-      fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "16px", fontWeight: "900",
-      color: "#8ec8ff", opacity: "0.85", paddingLeft: "6px",
-      textShadow: "0 0 14px rgba(80,160,255,0.6)",
-    }, "▶", row);
+    // the card IS the play button - one click launches this mode (no separate DROP IN)
     c.onclick = () => {
-      selMode = m.id; W.events.emit("uiClick"); paint();
+      selMode = m.id; W.events.emit("uiConfirm"); paint();
       teardownMenuWorld(W);
       // C-MODE: the team size rides along as `teamMode` (solo / duo / trio / squad; practice is always solo). `mode` keeps
       // meaning the pace (standard / quick / practice) the orchestrator has always read.
@@ -1523,33 +1536,19 @@ export function showMenu(W, startMatch) {
       W.teamMode = team;
       startMatch({ mapId: randomMap(), mode: m.id, teamMode: team, team });   // lane boot reads opts.teamMode (C-MODE)
     };
-    // Tab-reachable. SETTINGS / HOW TO PLAY / CAREER and the locker arrows are
-    // real <button>s, so the keyboard reached everything on this screen EXCEPT
-    // the only three controls that start a match — these cards were plain divs
-    // with a mouse handler. (Map stays random; this is focus, not a picker.)
-    c.tabIndex = 0;
-    c.setAttribute("role", "button");
-    c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
     return { m, c };
   });
   function paint() {
-    modeEls.forEach(({ m, c }) => {
-      const on = m.id === selMode;
-      c.classList.toggle("sel", on);
-      Object.assign(c.style, on ? PANEL_HOT : PANEL);
-      c.style.borderLeft = on ? "3px solid #57b0ff" : "1px solid rgba(140,200,255,0.28)";
-    });
+    modeEls.forEach(({ m, c }) => { const on = m.id === selMode; c.classList.toggle("sel", on); c.dataset.navFirst = on ? "1" : ""; });
   }
   paint();
 
-  // (No separate DROP IN button — each mode card above launches on click.)
   // C-MODE (owner OD-4): SOLO / DUOS / TRIOS / SQUADS - the size of YOUR team in BATTLE ROYALE and QUICK MATCH; bots fill it
-  // (no ranked). It takes the old "choose a mode" line's place on a mouse desktop (same height, so the menu still fits at
-  // 1280x720); a touch device keeps that line (phones unchanged: they play solo).
+  // (no ranked). A touch device keeps the "choose a mode" line (phones play solo).
   let selTeam = TEAM_MODES[W.settings && W.settings.teamMode] ? W.settings.teamMode : "solo";
   ensureTeamStyles();
-  const teamRow = h("div", { marginTop: short ? "0px" : "4px", marginBottom: "0px", animation: "lcPanelIn .55s .38s both" }, null, leftCol);
-  teamRow.className = "lc-teamrow kbd-hint"; teamRow.dataset.lc = "teamrow";
+  const teamRow = h("div", null, null, leftCol);
+  teamRow.className = "lc-teamrow kbd-hint lcm-team"; teamRow.dataset.lc = "teamrow";
   h("span", null, "TEAM", teamRow).className = "tl";
   const teamBtns = TEAM_OPTS.map(([id, lbl]) => {
     const b = h("button", null, lbl, teamRow);
@@ -1559,7 +1558,7 @@ export function showMenu(W, startMatch) {
     return b;
   });
   function paintTeam() {
-    teamBtns.forEach((b) => b.classList.toggle("on", b.dataset.team === selTeam));
+    teamBtns.forEach((b) => { const on = b.dataset.team === selTeam; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
     // the cards' sub-line names the team size (practice stays solo)
     modeEls.forEach(({ m, c }) => {
       const sub = c.querySelector("[data-sub]");
@@ -1567,147 +1566,61 @@ export function showMenu(W, startMatch) {
     });
   }
   paintTeam();
-  h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "12px", fontWeight: "700",
-    letterSpacing: "2.5px", color: "#9fd0ff", opacity: "0.7", textAlign: "center",
-    marginTop: short ? "2px" : "6px", marginBottom: "2px", animation: "lcGlow 3.2s ease-in-out infinite",
-  }, "◂  CHOOSE A MODE TO DEPLOY  ▸", leftCol).className = "lc-touch-only";
+  h("div", null, "◂  CHOOSE A MODE TO DEPLOY  ▸", leftCol).className = "lcm-touchline lc-touch-only";
 
-  // PLAY WITH FRIENDS (friends rooms, 2026-11-22): a card in the mode column (green accent), not the small "SQUAD UP" ghost button that
-  // used to sit in the row below and read as a squad MODE. It opens the friends lobby (royale/net.js): START ROOM gives a 4-character code
-  // + an invite link, JOIN FRIEND takes one. The menu's pace and TEAM pick come along as the room's starting choice (the host can change both).
+  // PLAY WITH FRIENDS (friends rooms): opens the friends lobby (royale/net.js). The menu's pace and TEAM pick come along as the
+  // room's starting choice (the host can change both).
   {
-    const c = h("div", Object.assign({
-      padding: short ? "9px 20px 9px 16px" : "12px 20px 12px 16px", cursor: "pointer", minWidth: "300px",
-      position: "relative", overflow: "hidden", animation: `lcPanelIn .55s ${0.2 + cards.length * 0.06}s both`,
-    }, PANEL, { borderLeft: "3px solid #4ade80" }), null, leftCol);
-    c.className = "lc-mode-card lc-glass-scan";
+    const { c } = mkCard("friends", MIC.friends, "PLAY WITH FRIENDS", "Start a room or join with a code");
     c.dataset.lc = "friends-card";
-    const row = h("div", { display: "flex", gap: "14px", alignItems: "center" }, null, c);
-    h("div", {
-      width: "36px", height: "36px", borderRadius: "10px", display: "flex", alignItems: "center",
-      justifyContent: "center", fontSize: "17px",
-      background: "linear-gradient(145deg, rgba(74,222,128,0.28), rgba(30,110,70,0.15))",
-      border: "1px solid rgba(140,255,190,0.3)",
-    }, "👥", row);
-    const txt = h("div", { flex: "1" }, null, row);
-    h("div", { fontFamily: "Orbitron, " + FONT_DISPLAY, fontWeight: "800", fontSize: "14px", letterSpacing: "2px", color: "#eaf4ff" }, "PLAY WITH FRIENDS", txt);
-    h("div", { fontFamily: "Rajdhani, " + FONT, fontSize: "14px", fontWeight: "500", opacity: "0.72", marginTop: "2px", color: "#b8d0ea" }, "Start a room or join with a code", txt);
-    h("div", {
-      fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "16px", fontWeight: "900",
-      color: "#8ff0b4", opacity: "0.85", paddingLeft: "6px", textShadow: "0 0 14px rgba(80,220,140,0.6)",
-    }, "▶", row);
-    c.onclick = () => { W.events.emit("uiClick"); W.events.emit("openOnline", { mode: selMode === "practice" ? "standard" : selMode, teamMode: selTeam }); };
-    c.tabIndex = 0;
-    c.setAttribute("role", "button");
-    c.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.onclick(); } };
+    c.style.animationDelay = (0.18 + cards.length * 0.07) + "s";
+    c.onclick = () => { W.events.emit("uiConfirm"); W.events.emit("openOnline", { mode: selMode === "practice" ? "standard" : selMode, teamMode: selTeam }); };
   }
 
-  const subRow = h("div", { display: "flex", gap: "10px" }, null, leftCol);
-  const mkGhost = (label, parent) => h("button", Object.assign({}, BTN, {
-    flex: "1", fontSize: "12px", padding: short ? "10px 8px" : "12px 8px",
-    background: "rgba(255,255,255,0.06)", color: "#cfe4ff",
-    border: "1px solid rgba(140,200,255,0.2)",
-    fontFamily: "Rajdhani, " + FONT, fontWeight: "700", letterSpacing: "1.5px",
-  }), label, parent);
-  // (The friends room moved out of this row into its own card, above it.)
-  const settings = mkGhost("⚙  SETTINGS", subRow);
+  tabPlay.onclick = () => { W.events.emit("uiClick"); const t = modeEls.find((x) => x.m.id === selMode); if (t) t.c.focus(); };
   settings.onclick = () => { W.events.emit("uiClick"); showSettings(W); };
-  const howTo = mkGhost("❔  HOW TO PLAY", subRow);
   howTo.onclick = () => { W.events.emit("uiClick"); showHowToPlay(W); };
-  const career = mkGhost("📊  CAREER", subRow);
-  career.onclick = () => { W.events.emit("uiClick"); showCareer(W); };
-  // First run gets it unprompted. A browser BR is opened cold from a link with
-  // no manual and no install — there was no onboarding of ANY kind, and two of
-  // the verbs (the emotes) appeared nowhere at all until ?v=67.
-  // The handle used to be discarded, so nothing could cancel it: click a mode
-  // card inside that 500 ms window and the tutorial opened as a blocking
-  // zIndex-70 modal OVER the drop-select — whose 12 s auto-lock kept counting
-  // behind it, so a first-run player lost their landing zone to a timer.
+  tabCareer.onclick = () => { W.events.emit("uiClick"); showCareer(W); };
+
+  // First run gets HOW TO PLAY unprompted (a browser BR opens cold from a link with no manual). The handle is kept so a mode
+  // click inside the 500 ms window can cancel it (it used to open over the drop select and eat the landing-zone timer).
   try {
     if (!localStorage.getItem("lc_seen_intro")) R._introT = setTimeout(() => { R._introT = null; showHowToPlay(W); }, 500);
   } catch (e) {}
-  // (The "KEYBOARD + MOUSE REQUIRED" first-run card for touch-only visitors is
-  // gone: phones have a native touch layer now — royale/touch.js — and go
-  // straight to this menu like desktop. Wave 3, after mobile.py passed 48/48.)
 
-  // — SKIN BAY: premium 3D turntable —
-  const bay = h("div", Object.assign({
-    width: "320px", padding: short ? "10px 18px 10px" : "16px 18px 14px", display: "flex", flexDirection: "column",
-    alignItems: "center", gap: "8px", position: "relative", overflow: "hidden",
-  }, PANEL), null, cols);
-  bay.className = "lc-glass-scan";
-  bay.dataset.lc = "bay";
-  h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: FS(11), letterSpacing: "3px",
-    opacity: "0.7", fontWeight: "800", color: "#9fd0ff",
-  }, "OPERATIVE", bay);
-  const STG = short ? 168 : compact ? 220 : 280;
-  const stage = h("div", {
-    position: "relative", width: STG + "px", height: STG + "px", borderRadius: "14px",
-    overflow: "hidden",
-    background: "radial-gradient(ellipse at 50% 78%, rgba(87,176,255,0.28) 0%, rgba(8,18,36,0.5) 45%, rgba(4,10,20,0.85) 100%)",
-    border: "1px solid rgba(120,190,255,0.25)",
-    boxShadow: "inset 0 0 40px rgba(40,120,255,0.12), 0 0 24px rgba(40,100,200,0.15)",
-  }, null, bay);
-  stage.dataset.lc = "stage";
-  // chrome corners
-  [["0","0","borderTop","borderLeft"], ["0","auto","borderTop","borderRight"], ["auto","0","borderBottom","borderLeft"], ["auto","auto","borderBottom","borderRight"]]
-    .forEach(([t, r, a, b], i) => {
-      const c = h("div", {
-        position: "absolute", width: "18px", height: "18px", top: t === "0" ? "8px" : "auto",
-        bottom: t === "auto" ? "8px" : "auto", left: r === "0" ? "8px" : "auto",
-        right: r === "auto" ? "8px" : "auto", pointerEvents: "none", zIndex: 2,
-      }, null, stage);
-      c.style[a] = "2px solid rgba(120,200,255,0.7)";
-      c.style[b] = "2px solid rgba(120,200,255,0.7)";
-    });
-  // Hidden until the operative's first menu clip is playing: the three menu
-  // clips are awaited GLB fetches, and until they land the stage showed a
-  // T-posed or empty rig (feel-juice-ui G6: T-pose at ~2.5 s, empty at 1366x768).
-  const pvCv = h("canvas", { width: STG + "px", height: STG + "px", display: "block", opacity: "0", transition: "opacity .3s ease" }, null, stage);
-  pvCv.width = 560; pvCv.height = 560;
+  // ---- operative (locker): the 3D character stands straight on the key art, no box ----
+  const bay = h("div", null, null, row);
+  bay.className = "lcm-bay"; bay.dataset.lc = "bay";
+  h("div", null, null, bay).className = "halo";
+  const stage = h("div", null, null, bay);
+  stage.className = "lcm-stage"; stage.dataset.lc = "stage";
+  // Hidden until the operative's first menu clip is playing: the three menu clips are awaited GLB fetches, and until they land
+  // the stage showed a T-posed or empty rig.
+  const pvCv = h("canvas", { opacity: "0", transition: "opacity .5s ease" }, null, stage);
+  pvCv.width = 720; pvCv.height = 720;
   pvCv.dataset.lc = "preview";
   const pvShow = (on) => { pvCv.style.opacity = on ? "1" : "0"; pvCv.dataset.shown = on ? "1" : "0"; };
   pvShow(false);
-  const nameEl = h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "18px", fontWeight: "800",
-    letterSpacing: "2px", color: "#eef6ff", textShadow: "0 0 16px rgba(100,180,255,0.4)",
-  }, "", bay);
-  const subEl = h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "14px", fontWeight: "600",
-    opacity: "0.7", marginTop: "-2px", color: "#a8c8e8", letterSpacing: "1px",
-  }, "", bay);
-  const nav = h("div", { display: "flex", gap: "10px", alignItems: "center", marginTop: "4px" }, null, bay);
-  const mkArrow = (txt) => h("button", Object.assign({}, BTN, {
-    padding: "8px 18px", fontSize: "18px", background: "rgba(255,255,255,0.08)",
-    color: "#cfe4ff", border: "1px solid rgba(140,200,255,0.25)",
-  }), txt, nav);
-  const prev = mkArrow("‹");
-  const dots = h("div", { display: "flex", gap: "7px" }, null, nav);
-  const dotEls = MENU_SKINS.map(() => h("div", {
-    width: "9px", height: "9px", borderRadius: "50%",
-    background: "rgba(255,255,255,0.22)", transition: "all .18s",
-    boxShadow: "0 0 0 0 rgba(87,176,255,0)",
-  }, null, dots));
-  const next = mkArrow("›");
-
-  // RETICLE swatches — the level 11-30 reward content. Locked ones stay visible
-  // and browsable for the same reason locked skins do: seeing what level 22 buys
-  // you is the point of a locker.
-  h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: FS(10), letterSpacing: "2.5px",
-    opacity: "0.6", fontWeight: "800", color: "#9fd0ff", marginTop: "6px",
-  }, "RETICLE", bay);
-  const swRow = h("div", { display: "flex", gap: "7px", alignItems: "center" }, null, bay);
+  const plate = h("div", null, null, bay); plate.className = "lcm-plate";
+  h("div", null, "OPERATIVE", plate).className = "lab";
+  const nameEl = h("div", null, "", plate); nameEl.className = "nm";
+  const subEl = h("div", null, "", plate); subEl.className = "sb";
+  const nav2 = h("div", null, null, plate); nav2.className = "arrows";
+  const mkArrow = (txt, label) => { const b = h("button", null, txt, nav2); b.className = "lcm-arrow"; b.setAttribute("aria-label", label); return b; };
+  const prev = mkArrow("‹", "Previous outfit");
+  const dots = h("div", null, null, nav2); dots.className = "dots";
+  const dotEls = MENU_SKINS.map(() => h("i", null, null, dots));
+  const next = mkArrow("›", "Next outfit");
+  // RETICLE swatches - the level 11-30 reward content. Locked ones stay visible and browsable (seeing what level 22 buys is the point).
+  const retRow = h("div", null, null, plate); retRow.className = "lcm-ret";
+  h("span", null, "RETICLE", retRow).className = "lab";
+  const swRow = h("div", null, null, retRow);
   swRow.dataset.lc = "swatchrow";
   const swEls = CROSS_COLORS.map((cc, i) => {
-    const b = h("button", {
-      width: "26px", height: "26px", borderRadius: "7px", cursor: "pointer", padding: "0",
-      background: cc.css, border: "1px solid rgba(255,255,255,0.25)",
-    }, null, swRow);
+    const b = h("button", { background: cc.css }, null, swRow);
     b.dataset.lc = "swatch";
     b.title = cc.name + ((cc.unlockLevel || 1) > 1 ? " · LVL " + cc.unlockLevel : "");
+    b.setAttribute("aria-label", "Reticle " + cc.name);
     b.onclick = () => {
       if ((cc.unlockLevel || 1) > ((W.progress && W.progress.level) || 1)) return;
       W.settings.crossColor = i; save(W);
@@ -1722,10 +1635,8 @@ export function showMenu(W, startMatch) {
     const sel = CROSS_COLORS.indexOf(playableColor(CROSS_COLORS, W.settings.crossColor, W));
     swEls.forEach((b, i) => {
       const ok = (CROSS_COLORS[i].unlockLevel || 1) <= lvl;
-      b.style.opacity = ok ? "1" : "0.28";
-      b.style.cursor = ok ? "pointer" : "not-allowed";
-      b.style.border = i === sel ? "2px solid #ffffff" : "1px solid rgba(255,255,255,0.25)";
-      b.style.boxShadow = i === sel ? "0 0 10px rgba(255,255,255,0.55)" : "none";
+      b.classList.toggle("lock", !ok);
+      b.classList.toggle("on", i === sel);
     });
   }
   paintSwatches();
@@ -1734,39 +1645,42 @@ export function showMenu(W, startMatch) {
   let pvRig = null, pvRunning = true, pvBones = null, poseMod = null, pvIdleRelax = false;
   import("./pose.js" + (new URL(import.meta.url).search || "")).then((m) => { poseMod = m; });
   const pvScene = new THREE.Scene();
-  const pvCam = new THREE.PerspectiveCamera(32, 1, 0.1, 30);
-  pvCam.position.set(0, 1.2, 3.4); pvCam.lookAt(0, 0.95, 0);
-  pvScene.add(new THREE.HemisphereLight(0xd8f0ff, 0x1a2838, 1.15));
-  const pvKey = new THREE.DirectionalLight(0xfff2e0, 2.4); pvKey.position.set(2.4, 3.6, 2.8); pvScene.add(pvKey);
-  const pvRim = new THREE.DirectionalLight(0x57b0ff, 1.8); pvRim.position.set(-2.6, 2.4, -2.2); pvScene.add(pvRim);
-  const pvKick = new THREE.DirectionalLight(0xff8866, 0.55); pvKick.position.set(0, 1, -3); pvScene.add(pvKick);
-  // reflective stage floor
-  const disc = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.05, 1.15, 0.08, 48),
-    // metalness 0.65 + envMapIntensity was a claim the renderer could not honour:
-    // with no scene.environment a metal surface loses its diffuse and gains no
-    // reflection back, so the "reflective" stage disc rendered as a black hole.
-    new THREE.MeshStandardMaterial({ color: 0x152a42, roughness: 0.35, metalness: 0.1 })
-  );
-  disc.position.y = -0.04;
-  pvScene.add(disc);
+  const pvCam = new THREE.PerspectiveCamera(30, 1, 0.1, 30);
+  pvCam.position.set(0, 1.3, 4.9); pvCam.lookAt(0, 0.92, 0);
+  pvScene.add(new THREE.HemisphereLight(0xcfe4ff, 0x2a1e30, 1.05));
+  const pvKey = new THREE.DirectionalLight(0xfff0dc, 2.5); pvKey.position.set(2.6, 3.4, 3.0); pvScene.add(pvKey);
+  const pvRim = new THREE.DirectionalLight(0xffa24a, 2.6); pvRim.position.set(-2.8, 2.2, -2.4); pvScene.add(pvRim);     // sunset rim, the key art's light
+  const pvKick = new THREE.DirectionalLight(0xa56cff, 1.5); pvKick.position.set(2.6, 1.2, -2.6); pvScene.add(pvKick);  // storm-violet edge
+  // no podium: a soft contact shadow + two thin rings on the "ground" so the operative stands IN the key art
+  const shTex = (() => { const c = document.createElement("canvas"); c.width = c.height = 64; const g = c.getContext("2d"), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, "rgba(0,0,0,.62)"); gr.addColorStop(0.55, "rgba(0,0,0,.28)"); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); return t; })();
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.8, 32), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false, toneMapped: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = 0.004;
+  pvScene.add(shadow);
   const ring = new THREE.Mesh(
-    new THREE.TorusGeometry(1.08, 0.025, 8, 48),
-    new THREE.MeshBasicMaterial({ color: 0x57b0ff, transparent: true, opacity: 0.55, toneMapped: false })
+    new THREE.TorusGeometry(0.74, 0.02, 8, 72),
+    new THREE.MeshBasicMaterial({ color: 0xffb347, transparent: true, opacity: 0.6, toneMapped: false })
   );
   ring.rotation.x = Math.PI / 2; ring.position.y = 0.02;
   pvScene.add(ring);
-  // soft ground glow
-  const glow = new THREE.Mesh(
-    new THREE.CircleGeometry(1.4, 32),
-    new THREE.MeshBasicMaterial({ color: 0x3a8fff, transparent: true, opacity: 0.12, toneMapped: false })
+  const ring2 = new THREE.Mesh(
+    new THREE.TorusGeometry(0.98, 0.012, 6, 72),
+    new THREE.MeshBasicMaterial({ color: 0xb46cff, transparent: true, opacity: 0.45, toneMapped: false })
   );
-  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.01;
+  ring2.rotation.x = Math.PI / 2; ring2.position.y = 0.01;
+  pvScene.add(ring2);
+  const glow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.0, 40),
+    new THREE.MeshBasicMaterial({ color: 0xff9a3a, transparent: true, opacity: 0.1, toneMapped: false, depthWrite: false })
+  );
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.012;
   pvScene.add(glow);
 
   const pvR = new THREE.WebGLRenderer({ canvas: pvCv, antialias: true, alpha: true, powerPreference: "high-performance" });
-  pvR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  pvR.setSize(560, 560, false);
+  pvR.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  pvR.setSize(720, 720, false);
+  pvR.setClearColor(0x000000, 0);
   pvR.toneMapping = THREE.ACESFilmicToneMapping;
   pvR.toneMappingExposure = 1.15;
   pvR.outputColorSpace = THREE.SRGBColorSpace;
@@ -1775,19 +1689,15 @@ export function showMenu(W, startMatch) {
     skinIdx = (i + MENU_SKINS.length) % MENU_SKINS.length;
     pvShow(false);
     const meta = MENU_SKINS[skinIdx];
-    // Locked skins stay browsable — seeing what level 10 buys you is the point
-    // of a locker — but they are not equipped and not persisted.
+    // Locked skins stay browsable - seeing what level 10 buys you is the point of a locker - but they are not equipped and not persisted.
     const unlocked = skinUnlocked(W, meta);
     nameEl.textContent = meta.name;
     nameEl.style.opacity = unlocked ? "1" : "0.55";
     subEl.textContent = unlocked ? meta.sub.toUpperCase() : "🔒 LOCKED · REACHES LEVEL " + meta.unlockLevel;
-    subEl.style.color = unlocked ? "" : "#ffcc66";
+    subEl.classList.toggle("lockd", !unlocked);
     dotEls.forEach((d, j) => {
-      const on = j === skinIdx;
-      const jUnlocked = skinUnlocked(W, MENU_SKINS[j]);
-      d.style.background = on ? (unlocked ? "#57b0ff" : "#ffcc66") : jUnlocked ? "rgba(255,255,255,0.22)" : "rgba(255,204,102,0.28)";
-      d.style.boxShadow = on ? "0 0 10px " + (unlocked ? "rgba(87,176,255,0.8)" : "rgba(255,204,102,0.8)") : "none";
-      d.style.transform = on ? "scale(1.25)" : "scale(1)";
+      d.classList.toggle("on", j === skinIdx);
+      d.classList.toggle("lk", !skinUnlocked(W, MENU_SKINS[j]));
     });
     if (unlocked) { try { localStorage.setItem("lc_skin", meta.key); } catch (e) {} }
     try {
@@ -1797,16 +1707,10 @@ export function showMenu(W, startMatch) {
       pvShow(false);          // a slower earlier setSkin may have revealed the old rig meanwhile
       rig.scene.position.set(0, 0, 0);
       pvScene.add(rig.scene);
-      // Drive the rig IMMEDIATELY. kernel.loadCharacter() never auto-plays a
-      // clip, and the cheer/dance actions below are two awaited GLB fetches away
-      // — until they land the preview loop was rendering an undriven SkinnedMesh,
-      // which reads as a collapsed ~0.1 m armature (see player.js:231), not a
-      // neutral T-pose. The later play() calls crossfade off this one normally.
+      // Drive the rig IMMEDIATELY: kernel.loadCharacter() never auto-plays a clip, and the menu clips below are awaited GLB fetches.
       if (rig.animations && rig.animations[0]) rig.play(rig.animations[0].name);
       pvBones = poseMod ? poseMod.findArmBones(rig.scene) : null;
-      // OWNER 2026-07-28 ("they should be doing emojis, or standing, or posing
-      // like they are shooting"): locker flow = rifle-ready pose, then cheer,
-      // then dance on loop. All three are Mixamo clips (Mixamo-only directive).
+      // OWNER 2026-07-28: locker flow = rifle-ready pose, then cheer, then dance on loop (Mixamo clips).
       const menuClips = {};
       for (const c of ["rifle_idle", "cheer", "dance"]) {
         try {
@@ -1821,9 +1725,6 @@ export function showMenu(W, startMatch) {
       if (pvRig !== rig) return;
       pvIdleRelax = !menuClips.rifle_idle && !menuClips.cheer && !menuClips.dance;
       if (menuClips.rifle_idle) rig.play("rifle_idle_menu");
-      // first clip resolved (or none exist and the relax pose takes over): the
-      // rig is driven now, so it may be seen. With only cheer/dance the reveal
-      // waits for that clip's timer below.
       if (menuClips.rifle_idle || pvIdleRelax) pvShow(true);
       const tCheer = menuClips.rifle_idle ? 2400 : 0;
       if (menuClips.cheer) {
@@ -1836,65 +1737,126 @@ export function showMenu(W, startMatch) {
       } else if (menuClips.dance) {
         setTimeout(() => { if (pvRig === rig) { rig.play("dance_menu"); pvShow(true); } }, tCheer);
       }
-    } catch (e) { pvShow(true); /* still baking — show whatever the stage has rather than an empty box forever */ }
+    } catch (e) { pvShow(true); /* still baking - show whatever the stage has rather than an empty box forever */ }
   }
   prev.onclick = () => { W.events.emit("uiClick"); setSkin(skinIdx - 1); };
   next.onclick = () => { W.events.emit("uiClick"); setSkin(skinIdx + 1); };
   setSkin(skinIdx);
+  // controller: LB / RB cycle the outfit
+  if (_navMod) _navMod.uiNav.shoulder = (d) => { if (R.menu && R.menu.isConnected && getNavScope() === R.menu) { W.events.emit("uiClick"); setSkin(skinIdx + d); } };
+
+  // pointer state shared by the parallax, the embers and the character's head-turn
+  const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  const onPtr = (e) => { ptr.tx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1; ptr.ty = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1; };
+  window.addEventListener("pointermove", onPtr, { passive: true });
+
+  let yawNow = -0.42;
   (function pvLoop() {
     if (!pvRunning || !R.menu || !R.menu.isConnected) {
+      window.removeEventListener("pointermove", onPtr);
+      window.removeEventListener("mutechange", onMute);
       pvR.dispose();
       if (pvRig) W.kernel.disposeMixer(pvRig.mixer);
       return;
     }
     const t = performance.now() / 1000;
+    ptr.x += (ptr.tx - ptr.x) * 0.06; ptr.y += (ptr.ty - ptr.y) * 0.06;
+    // key art parallax (two layers move at different depths) - transforms only
+    art.style.setProperty("--px", (-ptr.x * 16).toFixed(1) + "px");
+    art.style.setProperty("--py", (-ptr.y * 9).toFixed(1) + "px");
     if (pvRig) {
-      pvRig.scene.rotation.y += 0.01;
+      // the operative turns a little toward the cursor instead of spinning on a turntable
+      yawNow += ((-0.42 + ptr.x * 0.55) - yawNow) * 0.07;
+      pvRig.scene.rotation.y = yawNow;
       if (pvIdleRelax && poseMod) {
         if (!pvBones) pvBones = poseMod.findArmBones(pvRig.scene);
         if (pvBones) poseMod.applyArmPose(pvRig.scene, pvBones, "relax", 1);
       }
     }
-    if (ring) ring.material.opacity = 0.4 + Math.sin(t * 2) * 0.15;
-    if (glow) glow.material.opacity = 0.08 + Math.sin(t * 1.5) * 0.04;
+    ring.material.opacity = 0.45 + Math.sin(t * 2) * 0.15;
+    ring2.rotation.z = t * 0.2;
+    glow.material.opacity = 0.1 + Math.sin(t * 1.5) * 0.04;
     pvR.render(pvScene, pvCam);
     requestAnimationFrame(pvLoop);
   })();
   R._menuStopPv = () => { pvRunning = false; };
 
-  // bottom controls strip — the LIVE bindings, not the defaults. This string was
-  // hardcoded, so after a rebind (and after switching sprint to HOLD in
-  // Settings) the menu confidently taught keys that no longer did anything.
+  // ---- embers: ~70 drifting sparks on a 2D canvas, 30 fps, stops with the menu ----
+  (function embers() {
+    const cx = fxCv.getContext("2d");
+    if (!cx) return;
+    const spr = document.createElement("canvas"); spr.width = spr.height = 32;
+    { const g = spr.getContext("2d"), gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+      gr.addColorStop(0, "rgba(255,226,170,1)"); gr.addColorStop(0.35, "rgba(255,150,60,.55)"); gr.addColorStop(1, "rgba(255,120,40,0)");
+      g.fillStyle = gr; g.fillRect(0, 0, 32, 32); }
+    let vw = 0, vh = 0;
+    const fit = () => { vw = Math.max(1, fxCv.clientWidth); vh = Math.max(1, fxCv.clientHeight); if (fxCv.width !== vw) fxCv.width = vw; if (fxCv.height !== vh) fxCv.height = vh; };
+    fit();
+    const N = touchOn ? 36 : 70;
+    const P = [];
+    for (let i = 0; i < N; i++) P.push({ x: Math.random(), y: Math.random(), z: 0.3 + Math.random() * 0.9, vy: 0.012 + Math.random() * 0.03, vx: (Math.random() - 0.3) * 0.01, ph: Math.random() * 6.28 });
+    let last = 0;
+    const reduce = (() => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } })();
+    const loop = (now) => {
+      if (!pvRunning || !R.menu || !R.menu.isConnected) return;
+      requestAnimationFrame(loop);
+      if (now - last < 33) return;
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      if (fxCv.clientWidth !== vw || fxCv.clientHeight !== vh) fit();
+      cx.clearRect(0, 0, vw, vh);
+      const px = ptr.x * 10, py = ptr.y * 5;
+      for (const p of P) {
+        if (!reduce) { p.y -= p.vy * dt * 3; p.x += (p.vx + Math.sin(now / 1400 + p.ph) * 0.004) * dt * 3; }
+        if (p.y < -0.05) { p.y = 1.05; p.x = Math.random(); }
+        if (p.x < -0.05) p.x = 1.05; else if (p.x > 1.05) p.x = -0.05;
+        const s = (6 + p.z * 14) * (vw > 900 ? 1 : 0.75);
+        cx.globalAlpha = (0.35 + 0.45 * p.z) * (0.6 + 0.4 * Math.sin(now / 500 + p.ph));
+        cx.drawImage(spr, p.x * vw + px * p.z - s / 2, p.y * vh + py * p.z - s / 2, s, s);
+      }
+      cx.globalAlpha = 1;
+    };
+    requestAnimationFrame(loop);
+  })();
+
+  // ---- bottom strip: daily challenges + the control hints (the corner sound / full screen buttons stay clear on the right) ----
+  const bottom = h("div", null, null, wrap); bottom.className = "lcm-bottom";
+  // DAILIES - the only thing on any screen that is different because it is a new day. Computed once at render: the menu is
+  // rebuilt on every entry, so there is no interval here to leak.
+  if (W.daily) {
+    const dp = h("div", null, null, bottom);
+    dp.className = "lcm-daily"; dp.dataset.lc = "daily";
+    const mins = Math.max(0, Math.round(msToMidnight() / 60000));
+    h("div", null, "DAILY CHALLENGES  ·  RESETS IN " + Math.floor(mins / 60) + "h " + (mins % 60) + "m", dp).className = "hd";
+    const list = h("div", null, null, dp); list.className = "ls";
+    for (const c of dailyChallenges(W)) {
+      const chip = h("div", null, null, list); chip.className = "chp" + (c.done ? " done" : "");
+      const ic = h("span", null, null, chip); ic.className = "ic"; ic.innerHTML = c.done ? MIC.check : (CHAL_SVG[CHAL_KIND[c.id] || "star"] || MIC.star);
+      h("span", null, c.label, chip).className = "lb";
+      h("b", null, "+" + c.xp + " XP", chip);
+    }
+    if (!W.daily.firstWin) {
+      const chip = h("div", null, null, list); chip.className = "chp win";
+      h("span", null, null, chip).innerHTML = MIC.star;
+      h("span", null, "First win today", chip).className = "lb";
+      h("b", null, "+750 XP", chip);
+    }
+  }
+  // bottom controls strip - the LIVE bindings, not the defaults (the hardcoded string taught keys that no longer worked after a rebind).
+  // Two twins, one shown: .kbd-hint (keyboard + mouse) and .lc-touch-only (the touch layer); TOUCH_CSS swaps them on html.lc-touch.
   const mk = (canonical) => { const ph = physFor(W, canonical); return ph ? keyLabel(ph) : "—"; };
-  // Two twins, one shown: .kbd-hint (keyboard + mouse) and .lc-touch-only (the
-  // touch layer). TOUCH_CSS swaps them on html.lc-touch, so a phone never reads
-  // "WASD MOVE · MOUSE AIM" and a desktop never reads "LEFT THUMB".
-  const hintStyle = {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "13px", fontWeight: "600",
-    opacity: "0.6", maxWidth: "820px", textAlign: "center",
-    letterSpacing: "0.5px", color: "#c0d4ec", lineHeight: short ? "1.45" : "1.7",
-    textShadow: "0 2px 8px rgba(0,0,0,0.9)",
-    animation: "lcPanelIn .6s .4s both",
-    marginBottom: "auto",       // pairs with the title block's marginTop: auto
-  };
-  const touchHint = h("div", Object.assign({}, hintStyle, { opacity: "0.75" }),
-    "LEFT THUMB MOVE  ·  RIGHT THUMB LOOK  ·  HOLD FIRE  ·  ADS AIMS  ·  JUMP / CHUTE  ·  TAP USE TO LOOT, HOLD FOR CHESTS  ·  TAP A SLOT TO SWITCH  ·  TAP THE MINIMAP FOR THE MAP", null);
-  touchHint.className = "lc-touch-only";
+  const touchHint = h("div", null, "LEFT THUMB MOVE  ·  RIGHT THUMB LOOK  ·  HOLD FIRE  ·  ADS AIMS  ·  JUMP / CHUTE  ·  TAP USE TO LOOT, HOLD FOR CHESTS  ·  TAP A SLOT TO SWITCH  ·  TAP THE MINIMAP FOR THE MAP", bottom);
+  touchHint.className = "lc-touch-only lcm-hints-t";
   touchHint.dataset.lc = "touchhint";
-  const kbdHint = h("div", hintStyle,
-  mk("KeyW") + mk("KeyA") + mk("KeyS") + mk("KeyD") + " MOVE  ·  MOUSE AIM/FIRE  ·  RMB ADS  ·  " +
-  mk("Space") + " JUMP / CHUTE  ·  " + mk("ShiftLeft") + " SPRINT (" + (W.settings && W.settings.sprintToggle ? "TOGGLE" : "HOLD") + ")  ·  " +
-  mk("KeyR") + " RELOAD  ·  " + mk("KeyE") + " LOOT  ·  " + mk("Digit1") + "–" + mk("Digit5") + " WEAPONS  ·  " + mk("KeyM") + " MAP" +
-  "  ·  MMB / " + mk(PING_KEY) + " PING" +          // LC-07: the new verb, named where the others are (kept on one line)
-  // the two new verbs are invisible without this line — a feature nobody can
-  // discover is a feature that doesn't exist
-  "  ·  JUMP AT A LEDGE = CLIMB  ·  " + mk("ShiftLeft") + " WHILE SCOPED = HOLD BREATH",
-  wrap);
-  kbdHint.className = "kbd-hint";
+  const kbdHint = h("div", null, null, bottom);
+  kbdHint.className = "kbd-hint lcm-hints";
   kbdHint.dataset.lc = "kbdhint";
-  // both twins carry the bottom auto-margin that centres the column: the hidden
-  // one is display:none, so only the shown one takes part
-  wrap.insertBefore(touchHint, kbdHint);
+  const kcs = [[mk("KeyW") + mk("KeyA") + mk("KeyS") + mk("KeyD"), "MOVE"], ["MOUSE", "AIM / FIRE"], ["RMB", "ADS"],
+    [mk("Space"), "JUMP / CHUTE"], [mk("ShiftLeft"), "SPRINT"],
+    [mk("KeyE"), "LOOT"], [mk("KeyR"), "RELOAD"], [mk("KeyM"), "MAP"], ["F", "FULL SCREEN"]];
+  const hk = h("div", null, null, kbdHint); hk.className = "hint-kb";
+  for (const [k, lb] of kcs) { const g = h("span", null, null, hk); g.className = "kg"; h("kbd", null, k, g); h("em", null, lb, g); }
+  const hp = h("div", null, null, kbdHint); hp.className = "hint-pad";
+  for (const [k, lb] of [["A", "SELECT"], ["B", "BACK"], ["LB RB", "OUTFIT"], ["D-PAD", "MOVE"]]) { const g = h("span", null, null, hp); g.className = "kg"; h("kbd", null, k, g); h("em", null, lb, g); }
 
   import("./audio.js" + (new URL(import.meta.url).search || "")).then((m) => m.startMenuMusic(W));
 }
@@ -1907,46 +1869,36 @@ export function showLoading(W, text) {
   teardownMenuWorld(W);
   W.paused = false;
   ensureAAAStyles();
-  const L = layer("loading", {
-    pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center",
-    background: "radial-gradient(ellipse at 50% 40%, rgba(20,40,70,0.55) 0%, rgba(4,10,20,0.92) 70%, rgba(2,6,12,0.97) 100%)",
-  });
-  const box = h("div", Object.assign({ textAlign: "center", padding: "36px 48px", minWidth: "360px", maxWidth: "min(520px, calc(100vw - 32px))", boxSizing: "border-box" }, PANEL), null, L);
+  ensureMenuStyles();
+  // Opaque: the key art (the same picture as the title screen) under a dark scrim, so the half-built map behind the layer is never seen.
+  const L = layer("loading", { pointerEvents: "auto", background: "#04070d" });
+  addKeyArt(L, W);
+  const box = h("div", null, null, L);
+  box.className = "lcm-lbox";
   box.dataset.lc = "loadbox";
-  h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "28px", fontWeight: "900", letterSpacing: "6px",
-    background: "linear-gradient(180deg,#fff,#7eb8ff)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent",
-  }, "LAST CIRCLE", box);
+  { const lk = h("div", null, null, box); lk.className = "lk";
+    const em = h("span", null, null, lk); em.className = "emb"; em.innerHTML = MIC.emblem;
+    h("span", null, "LAST CIRCLE", lk); }
   // LC-23: WHERE you are going and HOW, on the screen you stare at for 10-25 s. The orchestrator's text is "Building <map>…"; the map id and
   // mode are on W already (set before showLoading), so the card can name both even when the text is empty (recoverToMenu's blank call).
   const mapLbl = mapLabel(W.mapId);
   if (text && mapLbl) {
     const tmL = W.mode !== "practice" && TEAM_MODES[W.teamMode] > 1 ? "  ·  " + TEAM_WORD[W.teamMode] : "";   // C-MODE
     const modeLbl = (W.mode === "quick" ? "QUICK MATCH" : W.mode === "practice" ? "PRACTICE" : "BATTLE ROYALE") + tmL;
-    const ml = h("div", {
-      fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "13px", fontWeight: "800", letterSpacing: "3px", color: "#8ec8ff", marginTop: "12px",
-    }, mapLbl.toUpperCase() + "  ·  " + modeLbl, box);
+    const ml = h("div", null, mapLbl.toUpperCase() + "  ·  " + modeLbl, box);
+    ml.className = "mp";
     ml.dataset.lc = "loadmap";
   }
-  h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "16px", fontWeight: "600", opacity: "0.85",
-    marginTop: "10px", letterSpacing: "2px", color: "#b8d4f0",
-  }, text || "DEPLOYING…", box);
-  const bar = h("div", {
-    width: "300px", height: "4px", background: "rgba(255,255,255,0.1)", borderRadius: "2px",
-    margin: "22px auto 0", overflow: "hidden", border: "1px solid rgba(120,180,255,0.2)",
-  }, null, box);
+  h("div", null, text || "DEPLOYING…", box).className = "st";
+  const bar = h("div", null, null, box);
+  bar.className = "bar";
   // Fill animates with transform: scaleX, not width — a width transition is a
   // layout per frame under the loading screen, the one screen that is already
   // fighting the asset decode for the main thread.
-  const fill = h("div", {
-    width: "100%", height: "100%", transformOrigin: "0 50%", transform: "scaleX(0.3)",
-    background: "linear-gradient(90deg,#2f7fd6,#6ec4ff,#2f7fd6)", backgroundSize: "200% 100%",
-    borderRadius: "2px", transition: "transform .4s", animation: "lcShimmer 1.6s linear infinite",
-    boxShadow: "0 0 12px rgba(87,176,255,0.6)", willChange: "transform",
-  }, null, bar);
+  const fill = h("div", { transform: "scaleX(0.3)" }, null, bar);
   fill.dataset.lc = "loadfill";
-  const setFill = (pct) => { fill.style.transform = "scaleX(" + (pct / 100).toFixed(3) + ")"; };
+  const pctEl = h("div", null, "0%", box); pctEl.className = "pc";
+  const setFill = (pct) => { fill.style.transform = "scaleX(" + (pct / 100).toFixed(3) + ")"; pctEl.textContent = Math.round(pct) + "%"; };
   // The bar was pure animation — seeded at 30% and adding 8% every 300 ms up to a
   // 92% ceiling, tied to nothing — so it always parked at 92% while the real GLB
   // requests were still in flight, which reads as a hang. W.loadProgress is the
@@ -1954,10 +1906,8 @@ export function showLoading(W, text) {
   // fight over fill.style.width, and the creep survives as the fallback for the
   // case where nothing reports at all. The first 12% is the map build, which
   // reports nothing but only costs a few hundred ms.
-  const sub = h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "12px", fontWeight: "600", opacity: "0.6",
-    letterSpacing: "1.5px", marginTop: "10px", color: "#9fd0ff",
-  }, "BUILDING TERRAIN…", box);
+  const sub = h("div", null, "BUILDING TERRAIN…", box);
+  sub.className = "sb";
   // LC-23 MONOTONIC. The creep ran to 92 % while the map built, then the first real report reset the fill to 12 + 86 x (1/32) = 15 % - the
   // bar went BACKWARDS (measured: 92 % -> 15 % at 12 s, cold Quick). Now the fill only ever grows: the creep (map build, which reports
   // nothing) eases toward a 55 % ceiling instead of racing to 92, and the real report (operatives loaded / total) fills the rest of the bar
@@ -1977,10 +1927,8 @@ export function showLoading(W, text) {
     sub.textContent = f >= 1 ? "GETTING READY TO DROP…" : "LOADING OPERATIVES  " + Math.min(loaded, total) + "/" + total;
   };
   // TIPS: one true line at a time, rotated every 4.5 s while the card is up (the interval dies with the layer)
-  const tipEl = h("div", {
-    fontFamily: "Rajdhani, " + FONT, fontSize: "14px", fontWeight: "600", lineHeight: "1.45", color: "#cfe2f7", opacity: "0.9",
-    marginTop: "18px", paddingTop: "12px", borderTop: "1px solid rgba(140,200,255,0.16)", minHeight: "40px", transition: "opacity .25s",
-  }, "", box);
+  const tipEl = h("div", { transition: "opacity .25s" }, "", box);
+  tipEl.className = "tip";
   tipEl.dataset.lc = "loadtip";
   const tips = loadingTips(W);
   let ti = Math.floor(Math.random() * tips.length);
@@ -2044,38 +1992,37 @@ export function showLobby(W, onDone) {
   teardownMenuWorld(W);
   ensureAAAStyles();
   warmIcons(W);                 // the slot thumbnails, one per tick, while the countdown runs (see warmIcons)
-  const L = layer("lobby", {
-    pointerEvents: "auto",
-    background: "radial-gradient(ellipse at 50% 30%, rgba(10,24,48,0.55) 0%, rgba(4,10,20,0.88) 100%)",
-  });
+  const L = layer("lobby", { pointerEvents: "auto", background: "#04070d" });
+  addKeyArt(L, W);
+  L.firstChild.nextSibling.style.background = "rgba(2,5,10,.66)";   // a flat scrim over the art: the roster must read
   const wrap = h("div", {
     position: "absolute", inset: "0", display: "flex", flexDirection: "column",
-    alignItems: "center", justifyContent: "center", gap: "18px",
+    alignItems: "center", justifyContent: "center", gap: "18px", zIndex: "2",
   }, null, L);
   const mapName = (W.map && W.map.K && W.map.K.name) || W.mapId;
   const tmW = teamModeOf(W);
   const modeLabel = (W.mode === "quick" ? "QUICK MATCH" : W.mode === "practice" ? "PRACTICE" : "BATTLE ROYALE") + (W.mode !== "practice" && tmW !== "solo" ? "  ·  " + TEAM_WORD[tmW] : "");
   h("div", {
     fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "13px", fontWeight: "800",
-    letterSpacing: "4px", color: "#8ec8ff", opacity: "0.85",
+    letterSpacing: "6px", color: "#ffb347", opacity: "0.95",
   }, "MATCH LOBBY", wrap);
   h("div", {
-    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "28px", fontWeight: "900", letterSpacing: "3px",
-    textShadow: "0 0 24px rgba(80,160,255,0.4)",
+    fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "clamp(20px, 4.6vh, 36px)", fontWeight: "900", letterSpacing: "4px",
+    textShadow: "0 3px 16px rgba(0,0,0,.8)", textAlign: "center",
   }, mapName.toUpperCase() + "  ·  " + modeLabel, wrap);
   const count = h("div", {
     fontFamily: "Rajdhani, " + FONT, fontSize: "18px", fontWeight: "600", opacity: "0.9", color: "#c8dff8",
   }, "FILLING LOBBY… 1/" + W.actors.length, wrap);
   const grid = h("div", {
     display: "grid", gridTemplateColumns: "repeat(10, 108px)", gap: "6px", maxWidth: "1180px",
-    padding: "16px", borderRadius: "14px",
-    background: "rgba(6,14,28,0.55)", border: "1px solid rgba(120,180,255,0.15)",
-    boxShadow: "0 12px 40px rgba(0,0,0,0.4)",
+    padding: "16px", borderRadius: "4px",
+    background: "rgba(6,12,24,0.72)", border: "1px solid rgba(255,190,110,0.22)", borderTop: "2px solid #ffb347",
+    boxShadow: "0 18px 50px rgba(0,0,0,0.5)",
   }, null, wrap);
   grid.dataset.lc = "lobbygrid";
   const cells = W.actors.map((a) => {
     const c = h("div", {
-      padding: "6px 8px", fontSize: FS(11), borderRadius: "6px",
+      padding: "6px 8px", fontSize: FS(11), borderRadius: "2px",
       background: "rgba(255,255,255,0.04)", color: "transparent",
       overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis",
       border: "1px solid rgba(255,255,255,0.05)", fontFamily: "Rajdhani, " + FONT, fontWeight: "600",
@@ -2084,16 +2031,16 @@ export function showLobby(W, onDone) {
   });
   const cd = h("div", {
     fontFamily: "Orbitron, " + FONT_DISPLAY, fontSize: "56px", fontWeight: "900",
-    color: "#6ec4ff", minHeight: "64px", textShadow: "0 0 32px rgba(87,176,255,0.55)",
+    color: "#ffb347", minHeight: "64px", textShadow: "0 0 32px rgba(255,170,60,0.55)",
   }, "", wrap);
   if (W.mode === "practice") h("div", { fontSize: "13px", opacity: "0.7", letterSpacing: "1px" }, "SANDBOX — NO STORM · FULL LOADOUT · FIVE RANGE DUMMIES AT 12–80M, DUE SOUTH OF SPAWN", wrap);
 
   // fill animation then countdown
   let filled = 1;
-  cells[0].style.color = "#9fd7ff";
-  cells[0].style.background = "rgba(87,176,255,0.22)";
-  cells[0].style.borderColor = "rgba(87,176,255,0.45)";
-  cells[0].style.boxShadow = "0 0 12px rgba(87,176,255,0.25)";
+  cells[0].style.color = "#ffe2b0";
+  cells[0].style.background = "rgba(255,170,60,0.26)";
+  cells[0].style.borderColor = "rgba(255,190,100,0.6)";
+  cells[0].style.boxShadow = "0 0 12px rgba(255,170,60,0.3)";
   // Driven by ELAPSED TIME, not a random 3-7 cells per 140 ms tick. The random
   // step made the lobby's DURATION random (0.98-2.38 s for a 50-slot roster), so
   // online clients left for the drop at different wall-clock times and their
@@ -5471,6 +5418,21 @@ function togglePause(W) {
   resume.onclick = () => togglePause(W);
   const st = h("button", Object.assign({}, BTN, { background: "rgba(255,255,255,0.1)", color: "#cfe4ff" }), "SETTINGS", box);
   st.onclick = () => showSettings(W);
+  // sound + full screen + master volume are reachable from here, mid-match, without opening Settings
+  {
+    const CT = () => window.__CONTROLS__ || {};
+    const qa = h("div", { display: "flex", gap: "8px" }, null, box); qa.dataset.lc = "pause-quick";
+    const mkq = (label) => h("button", Object.assign({}, BTN, { flex: "1", padding: "9px 10px", fontSize: "12px", background: "rgba(255,255,255,0.1)", color: "#cfe4ff" }), label, qa);
+    const snd = mkq(""); const fsb = mkq("");
+    const paintQ = () => { snd.textContent = (CT().isMuted && CT().isMuted()) ? "SOUND: OFF" : "SOUND: ON"; fsb.textContent = (CT().isFullscreen && CT().isFullscreen()) ? "EXIT FULL SCREEN" : "FULL SCREEN"; };
+    paintQ();
+    snd.dataset.lc = "pause-sound"; fsb.dataset.lc = "pause-fullscreen";
+    snd.onclick = () => { try { CT().toggleMute(); } catch (e) {} paintQ(); };
+    fsb.onclick = () => { try { CT().toggleFullscreen(); } catch (e) {} setTimeout(paintQ, 300); };
+    const vr = slider(box, "Volume", W.settings.masterVol, (v) => { W.settings.masterVol = v; applyAudio(W); });
+    vr.firstChild.style.width = "64px";
+    vr.dataset.lc = "pause-volume";
+  }
   const quit = h("button", Object.assign({}, BTN, { background: "rgba(255,80,80,0.2)", color: "#ff9f9f" }), "QUIT TO MENU", box);
   quit.dataset.lc = "quit";
   // LC-44: QUIT TO MENU ended the match on ONE click (no confirmation) - one stray click mid-fight and the match was gone. It now asks first,
@@ -5801,7 +5763,7 @@ export function showPostMatch(W, res) {
   releaseCursor(W);          // the buttons are otherwise unclickable
   hideHUD();
   ["pause", "death"].forEach((n) => { if (R[n]) { R[n].remove(); R[n] = null; } });
-  ensureAAAStyles(); ensureHudStyles();
+  ensureAAAStyles(); ensureHudStyles(); ensureMenuStyles();
   const L = layer("post", {
     pointerEvents: "auto", display: "flex", alignItems: "center", justifyContent: "center",
     background: "radial-gradient(ellipse at 50% 35%, rgba(12,28,52,0.5) 0%, rgba(4,8,16,0.92) 100%)",
@@ -6646,6 +6608,15 @@ function showSettings(W, tab) {
   // ─── VIDEO (C-GFX: every row goes through W.setGfx; LOW / MEDIUM / HIGH / ULTRA presets) ────────────
   {
     const V = P.video;
+    {   // full screen: the same control as the corner button and the F key (game_controls.js owns it)
+      const CT = () => window.__CONTROLS__ || {};
+      const fsNow = !!(CT().isFullscreen && CT().isFullscreen());
+      optRow(V, "Display", [["WINDOWED", false], ["FULL SCREEN", true]], fsNow, (v) => {
+        try { if (v !== !!(CT().isFullscreen && CT().isFullscreen())) CT().toggleFullscreen(); } catch (e) {}
+        setTimeout(rerender, 300);
+      }, "fullscreen");
+      note(V, "Press F at any time to switch.");
+    }
     const tierNow = W.settings.graphics || "medium";
     const pickTier = (t) => {
       if (W.setGfx) {
@@ -6709,6 +6680,13 @@ function showSettings(W, tab) {
   // ─── AUDIO (P1-B's settings engine: setVolumes / setOutput / setMix / setMono) ────────────────────
   {
     const A = P.audio;
+    {   // sound on / off: the same switch as the corner speaker button and the M key
+      const CT = () => window.__CONTROLS__ || {};
+      optRow(A, "Sound", [["ON", false], ["OFF", true]], !!(CT().isMuted && CT().isMuted()), (v) => {
+        try { if (v !== !!(CT().isMuted && CT().isMuted())) CT().toggleMute(); } catch (e) {}
+        rerender();
+      }, "mute");
+    }
     slider(A, "Master volume", W.settings.masterVol, (v) => { W.settings.masterVol = v; applyAudio(W); });
     slider(A, "Music volume", W.settings.musicVol, (v) => { W.settings.musicVol = v; applyAudio(W); });
     slider(A, "SFX volume", W.settings.sfxVol, (v) => { W.settings.sfxVol = v; applyAudio(W); });
