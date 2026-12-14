@@ -34,9 +34,11 @@ async function fetchRows() {
   return r.json();
 }
 
+// ENC = encoder generation, part of the file name so a quality change busts the immutable cache.
+const ENC = "h2";
 const verOf = (url) => {
-  try { const v = new URL(url).searchParams.get("v"); if (v) return v.replace(/[^a-z0-9]/gi, "").slice(0, 12); } catch {}
-  return crypto.createHash("sha1").update(String(url)).digest("hex").slice(0, 8);
+  try { const v = new URL(url).searchParams.get("v"); if (v) return v.replace(/[^a-z0-9]/gi, "").slice(0, 12) + ENC; } catch {}
+  return crypto.createHash("sha1").update(String(url)).digest("hex").slice(0, 8) + ENC;
 };
 
 async function dominant(buf) {
@@ -74,7 +76,7 @@ async function optimise(g) {
   }
   const meta = await sharp(buf).metadata();
   for (const w of WIDTHS) {
-    await sharp(buf).resize({ width: Math.min(w, meta.width || w) }).webp({ quality: w >= 1280 ? 74 : 78, effort: 5 }).toFile(path.join(artDir, `${base}.${w}.webp`));
+    await sharp(buf).resize({ width: Math.min(w, meta.width || w) }).webp({ quality: 90, smartSubsample: true, effort: 5 }).toFile(path.join(artDir, `${base}.${w}.webp`));
   }
   const info = { v, w: meta.width || 1280, h: meta.height || 720, c: await dominant(buf) };
   fs.writeFileSync(metaFile, JSON.stringify(info));
