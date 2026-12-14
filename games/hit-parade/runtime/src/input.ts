@@ -442,6 +442,10 @@ export class Input {
   // ───────────────────────────── mode (M1) ─────────────────────────────
   get mode(): InputMode { return this.curMode; }
 
+  /** is this KeyboardEvent.code bound to any action of either player's live key map? (the always-on dock's F / M hotkeys
+   *  stand aside for a bound key while a bout is live: F is P1's default THROW) */
+  isBound(code: string): boolean { return this.codeMap.has(code); }
+
   onMode(fn: (m: InputMode) => void): () => void {
     this.modeFns.add(fn);
     return () => { this.modeFns.delete(fn); };

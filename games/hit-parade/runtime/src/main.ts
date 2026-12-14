@@ -36,6 +36,7 @@ import { Flow } from './app/flow.ts';
 import { installTestSurface } from './testsurface.ts';
 import { TouchControls } from './touch/controls.ts';
 import { PortraitQueue } from './app/portraits.ts';
+import { SysBar } from './ui/sysbar.ts';
 
 export const VERSION = 'hit-parade-0.5.0';   // CHANGED(integrator) 3D: the 360-degree ring (sidestep / circle-walk, orbit camera); P2: 12 fighters, 5 stages, bonus rounds, training, online. CHANGED(wf7 ship) 0.4.0: wf6/wf7 fixes (wall splat, cutaway, touch char select + tap-to-continue, online result agreement) - first CDN deploy (unpublished). CHANGED(wf8 deploy) 0.5.0: CONTRACT §36 EASY controls (SHIFT block, J/K/L, U/I/O/P specials, H/Y supers, F throw), in-game controls bar (F1), keyboard maps + move notes, first-time-player fixes (§36.7); NET_PROTO 2
 
@@ -220,7 +221,7 @@ async function boot(): Promise<void> {
     const assets = new Assets();
     const au = createAudio();
     audio = au;
-    au.setVolumes(settings.get().volume);
+    au.setVolumes({ ...settings.get().volume, master: settings.get().muted ? 0 : settings.get().volume.master });
     // one gesture unlocks the AudioContext (iOS: touchend / click only)
     const unlock = (): void => { void au.unlock(); };
     for (const t of ['pointerdown', 'keydown', 'touchend', 'click'] as const) window.addEventListener(t, unlock, { capture: true, passive: true });
@@ -254,6 +255,15 @@ async function boot(): Promise<void> {
     // CHANGED(wf6 fixer) VO-D2: the pause card / SETTINGS open EDIT LAYOUT (nothing did: only the lab called editLayout(true))
     menus.setTouchEditor(() => g.editTouchLayout(), touch);
 
+    // the always-on SCREEN + SOUND dock: fullscreen / sound / menu on every screen and in every bout (ui/sysbar.ts)
+    const sys = new SysBar(uiRoot, settings, {
+      live: () => input.live, suspended: () => input.suspended, bound: (c) => input.isBound(c), phase: () => flow.phase,
+      menu: () => g.pause('dock', 0), fullscreenExit: () => g.pauseForFullscreenExit(), unlock: () => { void au.unlock(); },
+    });
+    flow.onChange(() => sys.sync());
+    input.onMode(() => sys.sync());
+    if (DEV) (window as unknown as { __HP_SYS__?: unknown }).__HP_SYS__ = sys;
+
     // the fps chip (SETTINGS show FPS); inline styles: it never depends on a stylesheet
     const fpsEl = document.createElement('div');
     fpsEl.className = 'hp-fps';
@@ -271,7 +281,8 @@ async function boot(): Promise<void> {
         input.setBindings(0, s.controls[0].keys, s.controls[0].pad);
         input.setBindings(1, s.controls[1].keys, s.controls[1].pad);
       }
-      if (has('volume')) au.setVolumes(s.volume);
+      // SOUND OFF (the dock's speaker / M) plays the master as 0; the sliders keep their values
+      if (has('volume') || has('muted')) au.setVolumes({ ...s.volume, master: s.muted ? 0 : s.volume.master });
       if (has('quality') && !all && !qOverride) r.setQuality(s.quality);
       if (has('showFps')) fpsEl.hidden = !s.showFps;
       if (has('touchScale') || has('touchOpacity') || has('touchLeftHanded') || has('haptics') || (has('touchLayout') && !all)) {

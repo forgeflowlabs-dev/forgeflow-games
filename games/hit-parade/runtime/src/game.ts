@@ -694,6 +694,10 @@ export class Game {
     this.pause(why, b.local);
   }
 
+  /** the always-on dock (ui/sysbar.ts): full screen was left mid-fight (Esc / the button / F11) -> the pause card, as the
+   *  ForgeFlow standard bar does. Never online (the session keeps ticking), never outside a live bout. */
+  pauseForFullscreenExit(): void { this.autoPause('fullscreen exit'); }
+
   /** CHANGED(ui): the next pause card opens in its HELP layout (set by pause('help')) */
   private pauseHelp = false;
 
@@ -715,7 +719,7 @@ export class Game {
 
   private async pauseCard(b: Bout, seq: number): Promise<void> {
     const d = this.d;
-    let choice: 'resume' | 'settings' | 'forfeit' | 'movelist';
+    let choice: 'resume' | 'settings' | 'forfeit' | 'movelist' | 'restart';
     try {
       // CHANGED(ui) (CONTRACT §36.3): the card's CONTROLS column draws the pausing player's keys (online: this screen's P1
       // keys) for their fighter + scheme; a local 2P bout can flip to the other player's; `help` = the HELP layout
@@ -725,7 +729,7 @@ export class Game {
       const o = (1 - b.pausedBy) as 0 | 1;
       const other = !b.online && b.cfg.mode !== 'training' && b.cfg.p[o].cpu < 0 && b.cfg.p[b.pausedBy].cpu < 0
         ? { player: o, fighter: b.cfg.p[o].fighter, scheme: b.cfg.p[o].scheme } : null;
-      choice = await d.menus.showPause({ training: b.cfg.mode === 'training', online: !!b.online, fighter: b.cfg.p[b.pausedBy].fighter,
+      choice = await d.menus.showPause({ training: b.cfg.mode === 'training', online: !!b.online, restart: !b.online && !b.season, fighter: b.cfg.p[b.pausedBy].fighter,
         scheme: b.cfg.p[b.pausedBy].scheme, help, player: keySet, other });
     } catch (e) {
       console.error('[hit-parade] pause card', e);
@@ -733,6 +737,8 @@ export class Game {
     }
     if (b !== this.bout || seq !== b.pauseSeq || d.flow.phase !== 'paused') return;   // stale card (resumed / torn down)
     if (choice === 'resume') { this.resume(); return; }
+    // RESTART BOUT (offline, outside THE SEASON): the same fighters / stage / seed from round 1, straight in (no PRESS START)
+    if (choice === 'restart') { void this.startBout({ ...b.cfg }, { autostart: true }); return; }
     // CHANGED(integrator): in TRAINING the button is EXIT TRAINING (UI §22.2, no confirm): straight back to the main menu,
     // no results card for a practice session (the UI lab's flow; before, a "BY FORFEIT" results card appeared)
     if (choice === 'forfeit' && b.cfg.mode === 'training') { this.toMenus('main'); return; }

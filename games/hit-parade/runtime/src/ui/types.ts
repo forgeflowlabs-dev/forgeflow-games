@@ -148,6 +148,8 @@ export type Quality = 'low' | 'med' | 'high';
 /** Settings fields the UI reads and writes (CHANGED(UI), CONTRACT 16.1). Every field optional: the UI fills defaults. */
 export interface UiSettings {
   volume?: { master?: number; music?: number; sfx?: number; crowd?: number; voice?: number };
+  /** the persistent SOUND OFF (the dock's speaker button / M) */
+  muted?: boolean;
   gore?: GoreMode;
   screenShake?: number;          // 0..1
   reduceFlashing?: boolean;
