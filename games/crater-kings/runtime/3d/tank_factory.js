@@ -247,7 +247,7 @@ function buildTrackAssembly(chassis, darkSteelMat, rubberMat, trimMat) {
 
   for (const z of zOffsets) {
     const belt = new THREE.Mesh(beltGeo, rubberMat);
-    belt.position.set(0, 0.02, z);
+    belt.position.set(0, 0.04, z);
     belt.castShadow = true;
     belt.receiveShadow = true;
     grp.add(belt);
@@ -728,6 +728,7 @@ export function createTankRig(spec = {}) {
       alive = true,
       shieldActive = false,
       hitFlash = 0,
+      rust = 0,
     }) {
       root.position.set(x, y, z);
       shieldDome.visible = !!(alive && shieldActive);
@@ -769,9 +770,19 @@ export function createTankRig(spec = {}) {
       if (!alive) {
         hullMat.color.setHex(0x2d292a);
         trimMat.emissiveIntensity = 0.0;
-        bodyPivot.position.y = -0.18;
+        bodyPivot.position.y = -0.02;
       } else {
-        hullMat.color.setHex(0xffffff);
+        // v12 rust build-up: livery tints toward oxidised orange-brown and goes matte as exposure rises.
+        const r = Math.max(0, Math.min(1, Number(rust) || 0));
+        if (r > 0.001) {
+          hullMat.color.setRGB(1 - r * 0.33, 1 - r * 0.58, 1 - r * 0.78);
+          hullMat.roughness = 0.44 + r * 0.42;
+          hullMat.metalness = 0.36 - r * 0.24;
+        } else {
+          hullMat.color.setHex(0xffffff);
+          hullMat.roughness = 0.44;
+          hullMat.metalness = 0.36;
+        }
         trimMat.emissiveIntensity = hitFlash > 0 ? 1.55 : 0.25;
         bodyPivot.position.y = 0;
       }

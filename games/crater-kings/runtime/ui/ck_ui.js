@@ -1,6 +1,8 @@
 /**
  * Crater Kings — Sleek Modern Tactical UI, Live-3D Tank Armory, Conquest Campaign Map & Gold Ledger (`runtime/ui/ck_ui.js`).
  */
+import { FALL } from "../sim/hazards.js";
+import { ECONOMY } from "../sim/economy.js";
 import { WEAPONS, WEAPON_ORDER } from "../data/weapons.js";
 import { ARENAS, ARENA_ORDER } from "../data/arenas.js";
 import { MODES, TEAM_META, modesForCount } from "../data/modes.js";
@@ -66,6 +68,22 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+/** v12 rust HUD meter: grace countdown while in water, then a filling rust bar; decays when dry. */
+function rustMeterHtml(me) {
+  const r = Math.max(0, Math.min(1, me.rust || 0));
+  const grace = me.rustGraceLeft || 0;
+  const wet = !!me.inRustWater;
+  const label = wet
+    ? grace > 0
+      ? "⚠ IN WATER — DRIVE OUT THIS TURN OR YOUR HULL RUSTS"
+      : "🟠 RUSTING — DRIVE ONTO DRY GROUND"
+    : "RUST DRYING OFF";
+  return `<div class="ck-rust-meter ${wet ? (grace > 0 ? "warn" : "danger") : "drying"}" role="status" aria-live="polite">
+    <span>${label}</span>
+    <div class="ck-rust-track"><div class="ck-rust-fill" style="width:${Math.round(r * 100)}%"></div></div>
+  </div>`;
+}
+
 export class CraterUI {
   constructor(rootEl, worldLabelsEl, callbacks) {
     this.root = rootEl;
@@ -98,6 +116,34 @@ export class CraterUI {
     this.crateTagEls.clear();
     this.structTagEls.clear();
     this.impactHudEl = null;
+  }
+
+  /** v12: dismissible notice (economy conversion etc.). Lives outside the screen root so menus can re-render. */
+  showNoticeToast(text, ms = 16000) {
+    const el = document.createElement("div");
+    el.className = "ck-notice-toast";
+    el.setAttribute("role", "status");
+    el.innerHTML = `<span>${esc(text)}</span><button type="button" class="ck-btn" aria-label="Dismiss">OK</button>`;
+    document.body.appendChild(el);
+    const close = () => el.remove();
+    el.querySelector("button").onclick = close;
+    setTimeout(close, ms);
+    return el;
+  }
+
+  /** v12: brief full-screen edge flash for hazard hits on the local tank (fall = dust, rust = orange). */
+  flashHazard(kind = "fall") {
+    let el = document.getElementById("ck-hazard-flash");
+    if (!el) {
+      el = document.createElement("div");
+      el.id = "ck-hazard-flash";
+      el.className = "ck-hazard-flash";
+      document.body.appendChild(el);
+    }
+    el.dataset.kind = kind;
+    el.classList.remove("on");
+    void el.offsetWidth;
+    el.classList.add("on");
   }
 
   spawnMedal(title, icon = "🏅", tone = "") {
@@ -510,7 +556,7 @@ export class CraterUI {
 
           <div class="ck-stage-caption">
             <div style="font-size:11px;font-weight:900;letter-spacing:2px;color:#38bdf8">${esc(curArena.name.toUpperCase())} · LIVE 3D SHOWCASE</div>
-            <div style="font-size:12px;color:#cbd5e1;margin-top:3px">Move Mouse to Aim · Click or Hold-Click to Fire · Scroll Power · WASD Drive</div>
+            <div style="font-size:12px;color:#cbd5e1;margin-top:3px">Move Mouse to Aim · Click or Hold-Click to Fire · Shift+Wheel or X/Z Power · WASD Drive</div>
           </div>
         </div>
       </div>
@@ -639,6 +685,7 @@ export class CraterUI {
                 <span style="font-family:var(--ck-font-mono);font-size:11px;color:#7dd3fc;font-weight:800">${esc(tr.statLabel(lv))}</span>
               </div>
               <div style="font-size:11.5px;color:#94a3b8;margin-top:2px">${esc(tr.desc)}</div>
+              ${isMax ? "" : `<div class="ck-upgrade-next">NEXT Lv.${lv + 1}: ${esc(tr.statLabel(lv + 1))}</div>`}
               <div class="ck-pip-bar">${pips}</div>
             </div>
             <button type="button" class="ck-btn ${isMax ? "" : canAfford ? "primary" : ""}" style="min-width:112px;padding:9px 12px" data-buy-track="${tr.id}" ${isMax || !canAfford ? "disabled" : ""}>
@@ -671,7 +718,7 @@ export class CraterUI {
       })
       .join("");
 
-    const skinButtons = HULL_SKINS.map((sk) => {
+    const skinButtons = HULL_SKINS.filter((sk) => !sk.grantOnly || profile.data.unlockedSkins.includes(sk.id)).map((sk) => {
       const owned = profile.data.unlockedSkins.includes(sk.id);
       const active = profile.data.equippedSkin === sk.id;
       return `
@@ -697,6 +744,21 @@ export class CraterUI {
           </div>
 
           ${notice ? `<div style="padding:7px 12px;border-radius:10px;background:rgba(34,197,94,0.2);border:1px solid #4ade80;color:#bbf7d0;font-size:12px;font-weight:800">${esc(notice)}</div>` : ""}
+
+          ${(() => {
+            const ng = profile.nextGoal ? profile.nextGoal() : null;
+            const pp = profile.powerProgress ? profile.powerProgress() : null;
+            const mods = profile.getPlayerTankMods();
+            return `<div class="ck-power-card">
+              <div class="ck-row" style="justify-content:space-between;font:900 11px/1.2 var(--ck-font-mono,monospace);color:#7dd3fc;letter-spacing:.8px">
+                <span>TANK POWER ×${(mods.powerIndex || 1).toFixed(2)} <span style="color:#94a3b8">(fresh 1.00 · max 1.60)</span></span>
+                <span>${mods.maxHp} HP · +${Math.round(((mods.dmgMult || 1) - 1) * 100)}% DMG</span>
+              </div>
+              ${ng ? `<div class="ck-goal-row"><span>NEXT GOAL: ${esc(ng.label)} — ${gold}/${ng.cost}G</span><div class="ck-goal-track"><div class="ck-goal-fill" style="width:${Math.round(ng.progress * 100)}%"></div></div></div>` : ""}
+              ${pp ? `<div class="ck-goal-row"><span>ARMORY COMPLETE: ${Math.round(pp.frac * 100)}% (${pp.owned}/${pp.total}G of power items)</span><div class="ck-goal-track"><div class="ck-goal-fill" style="width:${Math.round(pp.frac * 100)}%"></div></div></div>` : ""}
+              <div style="font-size:10.5px;color:#94a3b8">Upgrades have diminishing returns and a hard ceiling. Online rooms are fair: every tank fights with the same base stats.</div>
+            </div>`;
+          })()}
 
           <div style="display:flex;flex-direction:column;gap:7px">
             <div style="font-size:11px;font-weight:900;letter-spacing:1.4px;color:#38bdf8">3D PLAYABLE TANK CHASSIS CLASSES</div>
@@ -1243,6 +1305,8 @@ export class CraterUI {
         ? isActing
           ? simState.modeId === "passplay"
             ? `${me.name.toUpperCase()} TURN`
+            : document.documentElement.classList.contains("ffg-touch")
+            ? "DRAG TO AIM · PRESS FIRE"
             : "AIM WITH MOUSE · CLICK TO FIRE"
           : mode.turnType === "alternating"
           ? `${(simState.tanks[simState.activeSeat]?.name || "RIVAL").toUpperCase()} ACTING`
@@ -1255,11 +1319,19 @@ export class CraterUI {
       if (out.status === "hit") {
         adjustHint = `DIRECT TELEMETRY: Previous shot hit for ${out.damage} DMG — Watch 3D wind (${wText}) & Click to fire!`;
       } else {
+        // v11: plain mouse-wheel zooms the camera; power is Shift+Wheel or X / Z. Also report the sideways miss,
+        // which used to be dropped entirely (an 18m-left miss was reported as "4.7m SHORT").
         const absR = Math.abs(out.rangeError || 0);
         const dirR = (out.rangeError || 0) < 0 ? "SHORT" : "LONG";
-        adjustHint = `BALLISTIC FEEDBACK: Landed ${absR.toFixed(1)}m ${dirR} — ${
-          dirR === "SHORT" ? "Aim mouse higher or Scroll Up for more Power" : "Aim mouse lower or Scroll Down for less Power"
-        }`;
+        const lat = out.lateralError || 0;
+        const absL = Math.abs(lat);
+        const latTxt = absL >= 2 ? ` & ${absL.toFixed(1)}m ${lat > 0 ? "RIGHT" : "LEFT"}` : "";
+        const rangeFix =
+          dirR === "SHORT"
+            ? "Add Power (X or Shift+Wheel Up) or aim higher"
+            : "Less Power (Z or Shift+Wheel Down) or aim lower";
+        const latFix = absL >= 2 ? ` · Turn turret ${lat > 0 ? "LEFT" : "RIGHT"}` : "";
+        adjustHint = `BALLISTIC FEEDBACK: Landed ${absR.toFixed(1)}m ${dirR}${latTxt} — ${rangeFix}${latFix}`;
       }
     } else if (isSpectator) {
       adjustHint = "TANK DESTROYED — Spectating battle (Q/E or Right-Drag: Orbit · V: Camera · G: Ping)";
@@ -1291,7 +1363,7 @@ export class CraterUI {
         <div class="ck-center-clock">
           <div>
             <div class="ck-phase-banner">${esc(roundLabel)} · ${esc(phaseText)}</div>
-            <div style="font-size:10px;color:#94a3b8;letter-spacing:0.5px;margin-top:2px">Scroll: Zoom Out Full Map · Mouse: 360° Aim · Click/Hold: Fire · Z/X or Shift+Scroll: Power · WASD: Drive</div>
+            <div class="ck-kbd-hint kbd-hint" style="font-size:10px;color:#94a3b8;letter-spacing:0.5px;margin-top:2px">Scroll: Zoom Out Full Map · Mouse: 360° Aim · Click/Hold: Fire · Z/X or Shift+Scroll: Power · WASD: Drive</div>
           </div>
           ${
             simState.phase === "planning" && secsLeft != null
@@ -1330,6 +1402,7 @@ export class CraterUI {
       }
 
       <div class="ck-dock-stack">
+        ${me && me.alive && (me.inRustWater || (me.rust || 0) > 0.01) && !replayActive ? rustMeterHtml(me) : ""}
         ${adjustHint && !replayActive ? `<div class="ck-adjust-hint">${esc(adjustHint)}</div>` : ""}
 
         ${
@@ -1582,10 +1655,10 @@ export class CraterUI {
 
   showSettings(settings) {
     this.screen = "settings";
-    const qBtns = ["low", "med", "high"]
+    const qBtns = ["auto", "low", "med", "high"]
       .map(
         (q) =>
-          `<button type="button" class="ck-btn ${settings.quality === q ? "active-pill" : ""}" style="flex:1" data-set-q="${q}">${q.toUpperCase()}</button>`
+          `<button type="button" class="ck-btn ${settings.quality === q ? "active-pill" : ""}" style="flex:1" data-set-q="${q}" title="${q === "auto" ? "Adapts graphics to keep the frame rate smooth" : ""}">${q.toUpperCase()}</button>`
       )
       .join("");
 
@@ -1663,8 +1736,23 @@ export class CraterUI {
           <div class="ck-hero-title" style="font-size:30px;text-align:center;margin-bottom:14px">3D CONTROLS &amp; TACTICAL COMBAT GUIDE</div>
           <div class="ck-card" style="gap:11px;margin-bottom:14px">
             <div><strong style="color:#fde047">1. DIRECT 3D MOUSE AIMING + [TAB] SHOOTER MOUSELOOK</strong><br/><span style="font-size:13px;color:#cbd5e1">Move your mouse to aim your 360° turret &amp; barrel elevation directly — OR press <b>[Tab]</b> to lock into full 3D Shooter Mouselook!</span></div>
-            <div><strong style="color:#fde047">2. CLICK TO FIRE · HOLD-CLICK OR SCROLL FOR POWER</strong><br/><span style="font-size:13px;color:#cbd5e1"><b>Tap Left-Click</b> (or <b>Space</b>) to fire immediately, OR <b>Hold Left-Click</b> to charge power up to 100% and release to fire! Roll the <b>Mouse Wheel</b> anytime to dial Power.</span></div>
+            <div><strong style="color:#fde047">2. CLICK TO FIRE · HOLD-CLICK OR SHIFT+WHEEL FOR POWER</strong><br/><span style="font-size:13px;color:#cbd5e1"><b>Tap Left-Click</b> (or <b>Space</b>) to fire immediately, OR <b>Hold Left-Click</b> to charge power and release to fire (<b>Right-Click</b> cancels the charge). Dial power with <b>Shift+Wheel</b> or <b>X / Z</b>. The plain <b>Mouse Wheel</b> zooms the camera.</span></div>
+            <div class="ck-howto-keys" style="display:grid;grid-template-columns:auto 1fr auto 1fr;gap:4px 10px;font-size:12.5px;color:#cbd5e1">
+              <b style="color:#fde68a">W A S D</b><span>Drive (uses this turn's fuel) · <b>R</b> undo move</span>
+              <b style="color:#fde68a">1 – 5</b><span>Weapons (heavy shells have cooldowns)</span>
+              <b style="color:#fde68a">↑ / ↓</b><span>Fine barrel elevation</span>
+              <b style="color:#fde68a">Q / E · ← / →</b><span>Orbit camera · Right-drag too</span>
+              <b style="color:#fde68a">Wheel · − / =</b><span>Zoom · <b>M</b> full map</span>
+              <b style="color:#fde68a">Shift (tap)</b><span>Sniper sight · <b>V</b> camera mode</span>
+              <b style="color:#fde68a">Tab</b><span>Mouselook · <b>C</b> reset camera</span>
+              <b style="color:#fde68a">H · F</b><span>Repair kit · Energy shield</span>
+              <b style="color:#fde68a">G</b><span>Ping at cursor (team modes)</span>
+              <b style="color:#fde68a">Esc</b><span>Pause · settings · forfeit</span>
+            </div>
+            <div style="font-size:12.5px;color:#93c5fd"><b>Phone / tablet:</b> left thumbstick drives, drag on the battlefield to aim, then press <b>FIRE</b>. <b>PWR+ / PWR−</b> set power.</div>
             <div><strong style="color:#fde047">3. DIRECTIONAL ARMOR CRITS · FUEL DEPOTS · 3 TANK CLASSES</strong><br/><span style="font-size:13px;color:#cbd5e1">Angle your hull's glowing green <b>Front Glacis (-18% DMG)</b> toward enemies, flank their <b>Rear Engine Deck (1.4x CRIT!)</b>, detonate <b>⛽ Fuel Depots</b> for chain-reactions, and unlock <b>Specter Recon</b> &amp; <b>Colossus Twin-Gun</b> in the 3D Armory!</span></div>
+            <div><strong style="color:#fde047">4. PITS, FALLS &amp; RUST</strong><br/><span style="font-size:13px;color:#cbd5e1"><b>Bunker Busters</b> dig deep pits: a tank that drops into one takes damage based on how far it fell (small drops and crater rims are free, and no fall can do more than ${FALL.maxDamage}). Dig under an enemy to trap them, then climb out of your own pits by driving up the gentlest side. In <b>Redrock's oasis water</b> your hull starts to <b>rust</b>: you get a warning first, then damage that grows every turn you stay wet. Drive onto dry ground and the rust slowly dries off.</span></div>
+            <div><strong style="color:#fde047">5. GOLD &amp; UPGRADES</strong><br/><span style="font-size:13px;color:#cbd5e1">Matches against bots pay gold: a little for a loss, more for a win and good shooting, up to ${ECONOMY.matchCap}G per match. Your first ${ECONOMY.daily.fullPayMatches} bot matches each day pay in full. Upgrades get gradually weaker the more you stack and stop at a hard limit, so a maxed tank is strong but can still be beaten. <b>Online rooms</b> pay no gold, and every player there uses the same base tank.</span></div>
           </div>
           <div class="ck-row" style="justify-content:center">
             <button type="button" class="ck-btn primary" id="ck-howto-back">GOT IT</button>
@@ -1711,6 +1799,13 @@ export class CraterUI {
         )
         .join("");
       const sign = goldReceipt.delta >= 0 ? "+" : "";
+      const ng = goldReceipt.nextGoal;
+      const goalHtml = ng
+        ? `<div class="ck-goal-row" title="Cheapest power upgrade you do not own yet">
+             <span>NEXT: ${esc(ng.label)} · ${goldReceipt.balance}/${ng.cost}G</span>
+             <div class="ck-goal-track"><div class="ck-goal-fill" style="width:${Math.round((ng.progress || 0) * 100)}%"></div></div>
+           </div>`
+        : `<div class="ck-goal-row"><span>Every power upgrade owned — spend gold on liveries in the Armory.</span></div>`;
       ledgerHtml = `
         <div class="ck-gold-ledger">
           <div class="ck-row" style="justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:6px;margin-bottom:6px">
@@ -1718,6 +1813,7 @@ export class CraterUI {
             <span class="ck-gold-pill" style="padding:2px 10px;font-size:11.5px">${sign}${goldReceipt.delta}G → 💰 ${goldReceipt.balance}G</span>
           </div>
           ${lineHtml}
+          ${goalHtml}
         </div>
       `;
     }

@@ -865,6 +865,68 @@ export class CraterAudio {
     v.srcs.push(src);
   }
 
+  /** v12 fall landing: heavy steel clank (two detuned square partials) over a low thud, louder for bigger falls. */
+  playLandingClank(worldX = 0, strength = 1.0) {
+    const st = Math.max(0.3, Math.min(1.5, strength));
+    const v = this._openVoice(VOICE_TIER.hit, 0.7 * st, 2, 0.55, this._panForWorldX(worldX), true);
+    if (!v) return;
+    const ctx = this.ctx;
+    const t0 = v.start;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, t0);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.5);
+    g.connect(v.out);
+    for (const f of [187, 263]) {
+      const o = ctx.createOscillator();
+      o.type = "square";
+      o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * 0.82, t0 + 0.45);
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1400;
+      o.connect(lp);
+      lp.connect(g);
+      o.start(t0);
+      o.stop(t0 + 0.5);
+      v.srcs.push(o);
+    }
+    const thud = ctx.createOscillator();
+    const tg = ctx.createGain();
+    thud.type = "sine";
+    thud.frequency.setValueAtTime(92, t0);
+    thud.frequency.exponentialRampToValueAtTime(38, t0 + 0.32);
+    tg.gain.setValueAtTime(0.9, t0);
+    tg.gain.exponentialRampToValueAtTime(0.001, t0 + 0.36);
+    thud.connect(tg);
+    tg.connect(v.out);
+    thud.start(t0);
+    thud.stop(t0 + 0.37);
+    v.srcs.push(thud);
+  }
+
+  /** v12 rust: short fizzing hiss (water on hot, corroding steel). */
+  playRustHiss(worldX = 0) {
+    const v = this._openVoice(VOICE_TIER.debris, 0.35, 1, 0.5, this._panForWorldX(worldX), false);
+    if (!v) return;
+    const ctx = this.ctx;
+    const t0 = v.start;
+    const src = ctx.createBufferSource();
+    src.buffer = this.brownBuf;
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 2600;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.4, t0 + 0.06);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.45);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(v.out);
+    src.start(t0);
+    src.stop(t0 + 0.46);
+    v.srcs.push(src);
+  }
+
   playTreadStep(worldX = 0) {
     const now = performance.now();
     if (now - this._lastTreadAt < 88) return;

@@ -3,7 +3,22 @@
  * Mutator Contracts, Gold Economy & 6-Mission Conquest Campaign (`runtime/sim/progression.js`).
  */
 
-const PROFILE_KEY = "crater_kings_commander_v1";
+import {
+  ECONOMY,
+  ECONOMY_VERSION,
+  UPGRADE_COSTS,
+  UPGRADE_STATS,
+  CLASS_COSTS,
+  PERK_COSTS,
+  WEAPON_COSTS,
+  computeTankStats,
+  computeMatchPayout,
+  convertLegacyGold,
+  dayKey,
+  powerIndex,
+} from "./economy.js";
+
+const PROFILE_KEY = "crater_kings_commander_v1"; // unchanged save key (v12 migrates the contents in place)
 
 export const TANK_CLASSES = Object.freeze({
   bastion: Object.freeze({
@@ -22,7 +37,7 @@ export const TANK_CLASSES = Object.freeze({
     id: "specter",
     name: "Specter Recon",
     role: "Agile Flanker · 25m Fuel · +18% Rear Crit",
-    cost: 260,
+    cost: CLASS_COSTS.specter,
     hpMult: 0.88,
     fuelMult: 1.56,
     dmgMult: 1.05,
@@ -35,7 +50,7 @@ export const TANK_CLASSES = Object.freeze({
     id: "colossus",
     name: "Colossus Twin-Gun",
     role: "Heavy Siege · 11m Fuel · +28% HP & Twin Guns",
-    cost: 480,
+    cost: CLASS_COSTS.colossus,
     hpMult: 1.28,
     fuelMult: 0.69,
     dmgMult: 1.14,
@@ -50,22 +65,22 @@ export const COMMANDER_PERKS = Object.freeze({
     id: "vampiric_salvage",
     name: "Vampiric Nano-Salvage",
     icon: "🩸",
-    cost: 180,
-    desc: "Direct hits repair your hull for 22% of the damage dealt.",
+    cost: PERK_COSTS.vampiric_salvage,
+    desc: "Direct hits repair your hull for 12% of the damage dealt.",
   }),
   seismic_shock: Object.freeze({
     id: "seismic_shock",
     name: "Seismic Concussion",
     icon: "🌊",
-    cost: 220,
-    desc: "+55% explosion knockback — blast enemies off ridges or straight into molten lava!",
+    cost: PERK_COSTS.seismic_shock,
+    desc: "+35% explosion knockback — blast enemies off ridges, into pits or straight into molten lava!",
   }),
   bounty_hunter: Object.freeze({
     id: "bounty_hunter",
     name: "Warlord War-Bonds",
     icon: "👑",
-    cost: 200,
-    desc: "+30% bonus Gold earned from all combat salvage, Supply Crates, and victory bounties.",
+    cost: PERK_COSTS.bounty_hunter,
+    desc: "+10% Gold from every match payout (still inside the per-match cap).",
   }),
 });
 
@@ -115,50 +130,51 @@ export const MUTATOR_CONTRACTS = Object.freeze([
   },
 ]);
 
+const pct = (x) => Math.round((x - 1) * 100);
 export const UPGRADE_TRACKS = Object.freeze({
   armor: Object.freeze({
     id: "armor",
     name: "Composite Reactive Armor",
     shortName: "ARMOR PLATING",
     icon: "🛡",
-    desc: "Reinforced ERA glacis blocks & side skirts boost Max HP and reduce splash damage taken.",
-    costs: [0, 140, 260, 420, 650],
-    hpValues: [100, 118, 136, 158, 185],
-    dmgResist: [0.0, 0.04, 0.08, 0.12, 0.17],
-    statLabel: (lv) => `${[100, 118, 136, 158, 185][lv - 1]} BASE HP (-${Math.round([0, 4, 8, 12, 17][lv - 1])}% DMG)`,
+    desc: "More max HP and less splash damage taken.",
+    costs: UPGRADE_COSTS.armor,
+    hpValues: UPGRADE_STATS.armor.hp,
+    dmgResist: UPGRADE_STATS.armor.dmgResist,
+    statLabel: (lv) => `${UPGRADE_STATS.armor.hp[lv - 1]} HP · -${Math.round(UPGRADE_STATS.armor.dmgResist[lv - 1] * 100)}% SPLASH`,
   }),
   cannon: Object.freeze({
     id: "cannon",
     name: "High-Velocity Rifled Cannon",
     shortName: "CANNON BORE",
     icon: "💥",
-    desc: "Chrome-lined thermal barrel & dual muzzle brake increase shell damage & muzzle velocity.",
-    costs: [0, 160, 290, 460, 700],
-    dmgMult: [1.0, 1.09, 1.18, 1.28, 1.4],
-    speedMult: [1.0, 1.03, 1.06, 1.09, 1.12],
-    statLabel: (lv) => `+${Math.round(([1.0, 1.09, 1.18, 1.28, 1.4][lv - 1] - 1) * 100)}% SHELL DMG`,
+    desc: "More shell damage and slightly faster shells.",
+    costs: UPGRADE_COSTS.cannon,
+    dmgMult: UPGRADE_STATS.cannon.dmgMult,
+    speedMult: UPGRADE_STATS.cannon.speedMult,
+    statLabel: (lv) => `+${pct(UPGRADE_STATS.cannon.dmgMult[lv - 1])}% SHELL DMG`,
   }),
   engine: Object.freeze({
     id: "engine",
     name: "Twin-Turbine Drive & Treads",
     shortName: "TURBINE DRIVE",
     icon: "⚡",
-    desc: "Overclocked gas turbine & combat treads improve turn reposition range & hill-climbing torque.",
-    costs: [0, 120, 220, 360, 540],
-    fuelMeters: [16, 18, 21, 24, 27],
-    climbBonus: [0, 0.08, 0.15, 0.22, 0.3],
-    statLabel: (lv) => `${[16, 18, 21, 24, 27][lv - 1]}m BASE FUEL`,
+    desc: "More driving range per turn and better hill climbing.",
+    costs: UPGRADE_COSTS.engine,
+    fuelMeters: UPGRADE_STATS.engine.fuel,
+    climbBonus: UPGRADE_STATS.engine.climbBonus,
+    statLabel: (lv) => `${UPGRADE_STATS.engine.fuel[lv - 1]}m BASE FUEL`,
   }),
   systems: Object.freeze({
     id: "systems",
     name: "Fire-Control & Blast Core",
     shortName: "BLAST & TECH",
     icon: "🎯",
-    desc: "High-yield HE filler & tactical field kit charges (+Splash Radius & +1 Field Repair/Shield use).",
-    costs: [0, 150, 280, 440, 660],
-    splashMult: [1.0, 1.06, 1.12, 1.18, 1.25],
-    kitCharges: [1, 1, 2, 2, 3],
-    statLabel: (lv) => `+${Math.round(([1.0, 1.06, 1.12, 1.18, 1.25][lv - 1] - 1) * 100)}% BLAST · ${[1, 1, 2, 2, 3][lv - 1]}x KITS`,
+    desc: "Bigger blast radius; Lv.4+ gives a 2nd Field Repair / Shield charge.",
+    costs: UPGRADE_COSTS.systems,
+    splashMult: UPGRADE_STATS.systems.splashMult,
+    kitCharges: UPGRADE_STATS.systems.kitCharges,
+    statLabel: (lv) => `+${pct(UPGRADE_STATS.systems.splashMult[lv - 1])}% BLAST · ${UPGRADE_STATS.systems.kitCharges[lv - 1]}x KITS`,
   }),
 });
 
@@ -168,6 +184,12 @@ export const HULL_SKINS = Object.freeze([
   { id: "emerald_viper", name: "Desert Cobra", cost: 200, colorHex: "#10b981", secondaryHex: "#a7f3d0", emblem: "diamond" },
   { id: "obsidian_phantom", name: "Obsidian Phantom", cost: 320, colorHex: "#1e293b", secondaryHex: "#38bdf8", emblem: "hex" },
   { id: "sovereign_crown", name: "Sovereign Royal", cost: 550, colorHex: "#eab308", secondaryHex: "#ffffff", emblem: "star" },
+  // v12 cosmetic gold sinks — looks only, zero combat effect
+  { id: "arctic_ghost", name: "Arctic Ghost", cost: 800, colorHex: "#e2e8f0", secondaryHex: "#38bdf8", emblem: "ring" },
+  { id: "magma_core", name: "Magma Core", cost: 1200, colorHex: "#7f1d1d", secondaryHex: "#fb923c", emblem: "star" },
+  { id: "kings_regalia", name: "King's Regalia", cost: 2000, colorHex: "#4c1d95", secondaryHex: "#fde047", emblem: "chevron" },
+  // granted (not sold) to commanders whose v11 save was converted — thanks for playing early
+  { id: "veteran_brass", name: "Veteran's Brass", cost: 0, grantOnly: true, colorHex: "#a16207", secondaryHex: "#fef3c7", emblem: "hex" },
 ]);
 
 export const CAMPAIGN_MISSIONS = Object.freeze([
@@ -242,7 +264,7 @@ export const CAMPAIGN_MISSIONS = Object.freeze([
   {
     id: "op_5",
     index: 5,
-    title: "OP 5 · CALDERA CRUCIBLE",
+    title: "OP 5 · CALDERA CRUCIBLE", // v12: rivals toned down (was 1.10/1.10/1.05 dmg, one hard bot) — upgrades no longer carry FFA damage races
     arenaId: "basalt_caldera",
     modeId: "ffa",
     briefing: "Enter the volcanic Basalt Caldera in a 4-way Warlord Free-For-All! Knock rivals into the lava & rack up top damage.",
@@ -252,9 +274,9 @@ export const CAMPAIGN_MISSIONS = Object.freeze([
     windFixed: null,
     allies: [],
     enemies: [
-      { name: "Pyro Colossus", difficulty: "normal", hp: 145, dmgMult: 1.1, colorHex: "#f97316", secondaryHex: "#ffedd5", chassis: "colossus", emblem: "star", armorTier: 3 },
-      { name: "Cinder Wolf", difficulty: "hard", hp: 120, dmgMult: 1.1, colorHex: "#ec4899", secondaryHex: "#fce7f3", chassis: "specter", emblem: "diamond", armorTier: 3 },
-      { name: "Ash Baron", difficulty: "normal", hp: 130, dmgMult: 1.05, colorHex: "#14b8a6", secondaryHex: "#ccfbf1", chassis: "bastion", emblem: "hex", armorTier: 2 },
+      { name: "Pyro Colossus", difficulty: "normal", hp: 145, dmgMult: 0.95, colorHex: "#f97316", secondaryHex: "#ffedd5", chassis: "colossus", emblem: "star", armorTier: 3 },
+      { name: "Cinder Wolf", difficulty: "normal", hp: 120, dmgMult: 1.0, colorHex: "#ec4899", secondaryHex: "#fce7f3", chassis: "specter", emblem: "diamond", armorTier: 3 },
+      { name: "Ash Baron", difficulty: "easy", hp: 130, dmgMult: 0.95, colorHex: "#14b8a6", secondaryHex: "#ccfbf1", chassis: "bastion", emblem: "hex", armorTier: 2 },
     ],
   },
   {
@@ -280,7 +302,16 @@ export const CAMPAIGN_MISSIONS = Object.freeze([
 
 function defaultProfile() {
   return {
-    gold: 280,
+    econVersion: ECONOMY_VERSION,
+    gold: ECONOMY.startingGold,
+    tutorialRewardClaimed: false,
+    contractsCleared: [],
+    campaignCleared: [],
+    paidMatchDay: "",
+    paidMatchesToday: 0,
+    lastSettledMatchId: null,
+    migrationNotice: null,
+    totalGoldEarned: 0,
     wins: 0,
     losses: 0,
     winStreak: 0,
@@ -311,6 +342,39 @@ export class CommanderProfile {
     try {
       const raw = JSON.parse(localStorage.getItem(PROFILE_KEY) || "null");
       if (!raw || typeof raw !== "object") return defaultProfile();
+      const merged = this._mergeRaw(raw);
+      if ((raw.econVersion || 1) < ECONOMY_VERSION) this._migrateFromV11(merged, raw);
+      return merged;
+    } catch (e) {
+      return defaultProfile();
+    }
+  }
+
+  /**
+   * v11 → v12 (same save key): keep every owned item, level, skin, campaign star and win; convert banked gold by
+   * match-effort parity (economy.js convertLegacyGold); mark campaign ops already unlocked as cleared so their
+   * one-time first-clear bonus is not paid again; grant the Veteran's Brass livery; show a one-time notice.
+   */
+  _migrateFromV11(d, raw) {
+    const oldGold = Math.max(0, Math.round(Number(raw.gold) || 0));
+    const newGold = convertLegacyGold(oldGold);
+    d.gold = newGold;
+    d.econVersion = ECONOMY_VERSION;
+    d.tutorialRewardClaimed = true;
+    const cleared = CAMPAIGN_MISSIONS.filter((m) => m.index < (d.campaignUnlocked || 1) || (d.campaignStars || {})[m.id]).map((m) => m.id);
+    d.campaignCleared = Array.from(new Set([...(d.campaignCleared || []), ...cleared]));
+    const hadProgress = (d.wins || 0) > 0 || Object.values(d.upgrades || {}).some((v) => v > 1) || oldGold !== 280;
+    if (hadProgress && !d.unlockedSkins.includes("veteran_brass")) d.unlockedSkins.push("veteran_brass");
+    d.migrationNotice = hadProgress
+      ? `Economy update: your upgrades, hulls, perks and liveries are kept (now on the new balanced stat curve). Banked gold converted ${oldGold}G → ${newGold}G. Veteran's Brass livery unlocked.`
+      : null;
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
+
+  _mergeRaw(raw) {
+    {
       const d = defaultProfile();
       return {
         ...d,
@@ -328,10 +392,74 @@ export class CommanderProfile {
           ? Array.from(new Set([...d.unlockedSkins, ...raw.unlockedSkins]))
           : d.unlockedSkins,
         campaignStars: { ...(raw.campaignStars || {}) },
+        contractsCleared: Array.isArray(raw.contractsCleared) ? [...raw.contractsCleared] : [],
+        campaignCleared: Array.isArray(raw.campaignCleared) ? [...raw.campaignCleared] : [],
       };
-    } catch (e) {
-      return defaultProfile();
     }
+  }
+
+  consumeMigrationNotice() {
+    const n = this.data.migrationNotice;
+    if (n) {
+      this.data.migrationNotice = null;
+      this.save();
+    }
+    return n || null;
+  }
+
+  /** Proving Grounds graduation pays once per profile. Returns the gold actually paid (0 on repeats). */
+  claimTutorialReward() {
+    if (this.data.tutorialRewardClaimed) return 0;
+    this.data.tutorialRewardClaimed = true;
+    this.data.gold += ECONOMY.tutorialRewardOnce;
+    this.data.totalGoldEarned = (this.data.totalGoldEarned || 0) + ECONOMY.tutorialRewardOnce;
+    this.save();
+    return ECONOMY.tutorialRewardOnce;
+  }
+
+  /** Cheapest thing still to buy that adds power (for the hangar "next goal" bar). */
+  nextGoal() {
+    const opts = [];
+    for (const tr of Object.values(UPGRADE_TRACKS)) {
+      const lv = this.data.upgrades[tr.id] || 1;
+      if (lv < 5) opts.push({ kind: "upgrade", id: tr.id, label: `${tr.shortName} Lv.${lv + 1}`, cost: tr.costs[lv] });
+    }
+    for (const tc of Object.values(TANK_CLASSES)) {
+      if (!this.data.unlockedClasses.includes(tc.id)) opts.push({ kind: "class", id: tc.id, label: tc.name, cost: tc.cost });
+    }
+    for (const [wid, cost] of Object.entries(WEAPON_COSTS)) {
+      if (!this.isWeaponUnlocked(wid)) opts.push({ kind: "weapon", id: wid, label: wid.toUpperCase(), cost });
+    }
+    if (!opts.length) return null;
+    opts.sort((a, b) => a.cost - b.cost);
+    const g = opts[0];
+    return { ...g, progress: Math.max(0, Math.min(1, this.data.gold / Math.max(1, g.cost))) };
+  }
+
+  /** Fraction of all power purchases (4 tracks to Lv.5, hulls, perks, weapons) owned, by gold value. */
+  powerProgress() {
+    let total = 0;
+    let owned = 0;
+    for (const tr of Object.values(UPGRADE_TRACKS)) {
+      const lv = this.data.upgrades[tr.id] || 1;
+      tr.costs.forEach((c, i) => {
+        total += c;
+        if (i < lv) owned += c;
+      });
+    }
+    for (const tc of Object.values(TANK_CLASSES)) {
+      total += tc.cost;
+      if (this.data.unlockedClasses.includes(tc.id)) owned += tc.cost;
+    }
+    for (const pk of Object.values(COMMANDER_PERKS)) {
+      total += pk.cost;
+      if (this.hasPerk(pk.id)) owned += pk.cost;
+    }
+    for (const [wid, cost] of Object.entries(WEAPON_COSTS)) {
+      total += cost;
+      if (this.isWeaponUnlocked(wid)) owned += cost;
+    }
+    return { owned, total, frac: total ? owned / total : 1 };
   }
 
   save() {
@@ -391,33 +519,28 @@ export class CommanderProfile {
 
   getPlayerTankMods() {
     const u = this.data.upgrades;
-    const lvA = Math.max(1, Math.min(5, u.armor || 1));
-    const lvC = Math.max(1, Math.min(5, u.cannon || 1));
-    const lvE = Math.max(1, Math.min(5, u.engine || 1));
-    const lvS = Math.max(1, Math.min(5, u.systems || 1));
+    const lv = (k) => Math.max(1, Math.min(5, u[k] || 1));
     const skin = this.getSkin();
     const cls = this.getTankClass();
-
-    const baseHp = UPGRADE_TRACKS.armor.hpValues[lvA - 1];
-    const baseFuel = UPGRADE_TRACKS.engine.fuelMeters[lvE - 1];
-
+    const st = computeTankStats(u, cls, this.data.unlockedPerks || []);
     return {
       chassis: cls.id,
-      maxHp: Math.round(baseHp * cls.hpMult),
-      dmgResist: UPGRADE_TRACKS.armor.dmgResist[lvA - 1],
-      dmgMult: UPGRADE_TRACKS.cannon.dmgMult[lvC - 1] * cls.dmgMult,
-      speedMult: UPGRADE_TRACKS.cannon.speedMult[lvC - 1],
-      fuelMax: Math.round(baseFuel * cls.fuelMult),
-      climbBonus: UPGRADE_TRACKS.engine.climbBonus[lvE - 1] + (cls.id === "specter" ? 0.12 : 0),
-      splashMult: UPGRADE_TRACKS.systems.splashMult[lvS - 1] * cls.splashMult,
-      knockbackMult: cls.knockbackMult * (this.hasPerk("seismic_shock") ? 1.55 : 1.0),
-      vampiricPct: this.hasPerk("vampiric_salvage") ? 0.22 : 0,
+      maxHp: st.maxHp,
+      dmgResist: st.dmgResist,
+      dmgMult: st.dmgMult,
+      speedMult: st.speedMult,
+      fuelMax: st.fuelMax,
+      climbBonus: st.climbBonus + (cls.id === "specter" ? 0.12 : 0),
+      splashMult: st.splashMult,
+      knockbackMult: st.knockbackMult,
+      vampiricPct: st.vampiricPct,
       rearCritBonus: cls.rearCritBonus || 0,
-      kitCharges: UPGRADE_TRACKS.systems.kitCharges[lvS - 1],
-      armorTier: lvA,
-      cannonTier: lvC,
-      engineTier: lvE,
-      systemsTier: lvS,
+      kitCharges: st.kitCharges,
+      armorTier: lv("armor"),
+      cannonTier: lv("cannon"),
+      engineTier: lv("engine"),
+      systemsTier: lv("systems"),
+      powerIndex: Math.round(powerIndex(st) * 100) / 100,
       colorHex: skin.colorHex,
       secondaryHex: skin.secondaryHex,
       emblem: skin.emblem,
@@ -442,8 +565,10 @@ export class CommanderProfile {
     return this.data.unlockedWeapons.includes(wid);
   }
 
-  buyWeapon(wid, cost) {
+  buyWeapon(wid, _uiCost) {
     if (this.isWeaponUnlocked(wid)) return { ok: true };
+    const cost = WEAPON_COSTS[wid];
+    if (cost == null) return { ok: false, reason: "Unknown weapon" };
     if (this.data.gold < cost) return { ok: false, reason: `Need ${cost}G` };
     this.data.gold -= cost;
     this.data.unlockedWeapons.push(wid);
@@ -454,6 +579,7 @@ export class CommanderProfile {
   buyOrEquipSkin(skinId) {
     const sk = HULL_SKINS.find((s) => s.id === skinId);
     if (!sk) return { ok: false };
+    if (sk.grantOnly && !this.data.unlockedSkins.includes(skinId)) return { ok: false, reason: "Veteran reward" };
     if (this.data.unlockedSkins.includes(skinId)) {
       this.data.equippedSkin = skinId;
       this.save();
@@ -467,134 +593,96 @@ export class CommanderProfile {
     return { ok: true, bought: true };
   }
 
+  /**
+   * v12 settlement (economy.js computeMatchPayout). Pays at most once per `matchId`; forfeits and matches shorter
+   * than ECONOMY.minVolleysForPay pay 0; losses never cost gold. Campaign / contract first clears add a one-time bonus.
+   */
   settleMatchOutcome({
+    matchId = null,
     won,
     isDraw = false,
+    forfeited = false,
     difficulty = "normal",
     turnsTaken = 4,
-    durationSec = 60,
+    volleysPlayed = null,
     damageDealt = 0,
     directHits = 0,
     kills = 0,
-    cratesCollected = 0,
-    depotsDestroyed = 0,
+    goldCrates = 0,
     campaignMission = null,
     contract = null,
   }) {
-    const lines = [];
-    let delta = 0;
-    const goldPerkMult = this.hasPerk("bounty_hunter") ? 1.3 : 1.0;
-    const contractMult = contract ? contract.goldMult || 2.0 : 1.0;
+    if (matchId != null && this.data.lastSettledMatchId === matchId) {
+      return { won, delta: 0, balance: this.data.gold, streak: this.data.winStreak || 0, stars: 0, lines: [{ label: "Already paid for this match", gold: 0 }], duplicate: true };
+    }
+    if (matchId != null) this.data.lastSettledMatchId = matchId;
 
     if (won) {
       this.data.wins += 1;
       this.data.winStreak = (this.data.winStreak || 0) + 1;
-      if (this.data.winStreak > (this.data.bestStreak || 0)) {
-        this.data.bestStreak = this.data.winStreak;
-      }
-
-      const baseBounty = contract
-        ? contract.rewardGold
-        : campaignMission
-        ? campaignMission.rewardGold
-        : difficulty === "hard"
-        ? 240
-        : difficulty === "normal"
-        ? 165
-        : 115;
-      lines.push({
-        label: contract
-          ? `${contract.title} (${contractMult}x Mutator)`
-          : campaignMission
-          ? `${campaignMission.title} Bounty`
-          : `Victory Bounty (${difficulty.toUpperCase()})`,
-        gold: baseBounty,
-      });
-      delta += baseBounty;
-
-      const par = campaignMission ? campaignMission.parTurns : 4;
-      const speedBonus = Math.max(0, Math.round(Math.max(0, 7 - turnsTaken) * 28 + Math.max(0, 95 - durationSec) * 0.65));
-      if (speedBonus > 0) {
-        lines.push({ label: `⚡ Blitz Speed Bonus (${turnsTaken} Rnds · ${durationSec}s)`, gold: speedBonus });
-        delta += speedBonus;
-      }
-
-      const combatGold = Math.round(
-        (damageDealt * 0.45 + directHits * 20 + kills * 35 + depotsDestroyed * 35) * contractMult
-      );
-      if (combatGold > 0) {
-        lines.push({ label: `🎯 Combat, Crits & Demolition (${damageDealt} DMG)`, gold: combatGold });
-        delta += combatGold;
-      }
-
-      if (cratesCollected > 0) {
-        const crateG = cratesCollected * 55;
-        lines.push({ label: `📦 Supply Crates Secured (${cratesCollected}x)`, gold: crateG });
-        delta += crateG;
-      }
-
-      if (goldPerkMult > 1.0) {
-        const perkG = Math.round(delta * (goldPerkMult - 1.0));
-        lines.push({ label: `👑 Warlord War-Bonds Perk (+30%)`, gold: perkG });
-        delta += perkG;
-      }
-
-      if (this.data.winStreak >= 2) {
-        const mult = Math.min(0.75, (this.data.winStreak - 1) * 0.2);
-        const streakG = Math.round(delta * mult);
-        lines.push({ label: `🔥 ${this.data.winStreak}-Win Streak Bonus (+${Math.round(mult * 100)}%)`, gold: streakG });
-        delta += streakG;
-      }
-
-      let stars = 1;
-      if (campaignMission) {
-        if (turnsTaken <= par + 1) stars = 2;
-        if (turnsTaken <= par) stars = 3;
-        const prevStars = this.data.campaignStars[campaignMission.id] || 0;
-        if (stars > prevStars) this.data.campaignStars[campaignMission.id] = stars;
-        if (campaignMission.index >= this.data.campaignUnlocked && campaignMission.index < CAMPAIGN_MISSIONS.length) {
-          this.data.campaignUnlocked = campaignMission.index + 1;
-        }
-      }
-
-      const before = this.data.gold;
-      this.data.gold = Math.max(0, before + delta);
-      this.save();
-      return { won: true, delta: this.data.gold - before, balance: this.data.gold, streak: this.data.winStreak, stars, lines };
+      if (this.data.winStreak > (this.data.bestStreak || 0)) this.data.bestStreak = this.data.winStreak;
+    } else {
+      this.data.winStreak = 0;
+      if (!isDraw) this.data.losses += 1;
     }
 
-    this.data.winStreak = 0;
-    if (!isDraw) this.data.losses += 1;
-
-    const stake = isDraw
-      ? 25
-      : contract
-      ? contract.repairStake
-      : campaignMission
-      ? campaignMission.repairStake
-      : difficulty === "hard"
-      ? 95
-      : difficulty === "normal"
-      ? 65
-      : 40;
-    lines.push({ label: isDraw ? "Stalemate Field Maintenance" : "Hull Repair & Recovery Cost", gold: -stake });
-    delta -= stake;
-
-    const salvage = Math.round((damageDealt * 0.28 + directHits * 12 + depotsDestroyed * 25) * goldPerkMult);
-    if (salvage > 0) {
-      lines.push({ label: `Battlefield Salvage Recovered (${damageDealt} DMG)`, gold: salvage });
-      delta += salvage;
+    const today = dayKey();
+    if (this.data.paidMatchDay !== today) {
+      this.data.paidMatchDay = today;
+      this.data.paidMatchesToday = 0;
     }
+    const campaignFirstClear = !!(won && campaignMission && !(this.data.campaignCleared || []).includes(campaignMission.id));
+    const contractFirstClear = !!(won && contract && !(this.data.contractsCleared || []).includes(contract.id));
 
-    if (!isDraw && delta > -20) {
-      const adj = -20 - delta;
-      lines.push({ label: "Emergency Tow Deduction", gold: adj });
-      delta = -20;
+    const pay = computeMatchPayout({
+      won,
+      isDraw,
+      forfeited,
+      volleysPlayed: volleysPlayed != null ? volleysPlayed : turnsTaken,
+      difficulty: contract ? "hard" : campaignMission ? "normal" : difficulty,
+      damageDealt,
+      directHits,
+      kills,
+      goldCrates,
+      streakAfter: this.data.winStreak,
+      hasBountyPerk: this.hasPerk("bounty_hunter"),
+      campaignMission,
+      campaignFirstClear,
+      contract,
+      contractFirstClear,
+      paidMatchesToday: this.data.paidMatchesToday,
+    });
+    if (pay.base > 0) this.data.paidMatchesToday += 1;
+    if (campaignFirstClear) this.data.campaignCleared = [...(this.data.campaignCleared || []), campaignMission.id];
+    if (contractFirstClear) this.data.contractsCleared = [...(this.data.contractsCleared || []), contract.id];
+
+    let stars = won ? 1 : 0;
+    if (won && campaignMission) {
+      const par = campaignMission.parTurns;
+      if (turnsTaken <= par + 1) stars = 2;
+      if (turnsTaken <= par) stars = 3;
+      const prevStars = this.data.campaignStars[campaignMission.id] || 0;
+      if (stars > prevStars) this.data.campaignStars[campaignMission.id] = stars;
+      if (campaignMission.index >= this.data.campaignUnlocked && campaignMission.index < CAMPAIGN_MISSIONS.length) {
+        this.data.campaignUnlocked = campaignMission.index + 1;
+      }
     }
 
     const before = this.data.gold;
-    this.data.gold = Math.max(0, before + delta);
+    this.data.gold = Math.max(0, before + pay.total);
+    this.data.totalGoldEarned = (this.data.totalGoldEarned || 0) + pay.total;
     this.save();
-    return { won: false, delta: this.data.gold - before, balance: this.data.gold, streak: 0, stars: 0, lines };
+    return {
+      won: !!won,
+      delta: this.data.gold - before,
+      balance: this.data.gold,
+      streak: this.data.winStreak || 0,
+      stars,
+      lines: pay.lines,
+      capped: pay.capped,
+      dailyFactor: pay.dailyFactor,
+      paidMatchesToday: this.data.paidMatchesToday,
+      nextGoal: this.nextGoal(),
+    };
   }
 }

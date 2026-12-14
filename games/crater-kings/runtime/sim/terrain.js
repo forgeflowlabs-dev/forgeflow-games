@@ -8,7 +8,7 @@
 import { mulberry32, hashSeed, clamp, lerp } from "./prng.js";
 import { getArena } from "../data/arenas.js";
 
-export const MAX_REPOSE_SLOPE = 2.35; // ~67° max stable cliff wall after blast collapse
+export const MAX_REPOSE_SLOPE = 1.75; // Smoothly drivable ~60° max crater wall repose after blast collapse
 
 export class TerrainField {
   constructor(arenaId = "redrock_rift", seed = 1) {
@@ -82,8 +82,12 @@ export class TerrainField {
   }
 
   /** Flatten a smooth circular 3D spawn pad at `(wx, wz)` so tanks sit level on turn 0. */
-  flattenSpawnPad(wx, wz = 0, radius = 3.2) {
-    const centerH = this.sampleHeight(wx, wz);
+  flattenSpawnPad(wx, wz = 0, radius = 3.2, minCenterH = null) {
+    // v12: `minCenterH` lifts a pad that would sit under the oasis water (rust hazard) onto a dry island.
+    // Pads already above it are flattened exactly as before (identical heightfield / terrain hash).
+    let centerH = this.sampleHeight(wx, wz);
+    const lifting = minCenterH != null && centerH < minCenterH;
+    if (lifting) centerH = minCenterH;
     const outer = radius + 3.5;
     const ix0 = Math.max(0, Math.floor((wx - outer - this.xMin) / this.dx));
     const ix1 = Math.min(this.nx - 1, Math.ceil((wx + outer - this.xMin) / this.dx));
@@ -96,7 +100,8 @@ export class TerrainField {
         const x = this.xMin + ix * this.dx;
         const d = Math.hypot(x - wx, z - wz);
         if (d > outer) continue;
-        const w = d <= radius ? 0.88 : clamp(1 - (d - radius) / 3.5, 0, 1) * 0.88;
+        const wMax = lifting ? 1.0 : 0.88;
+        const w = d <= radius ? wMax : clamp(1 - (d - radius) / 3.5, 0, 1) * wMax;
         const p = iz * this.nx + ix;
         const nh = Math.round(Math.max(this.bedrockY, lerp(this.heights[p], centerH, w)) * 1000) / 1000;
         this.heights[p] = nh;
@@ -105,7 +110,12 @@ export class TerrainField {
     }
   }
 
-  /** Exact bilinear terrain height at world `(x, z)` matching the 3D terrain mesh triangles. */
+  /**
+   * Exact piecewise-planar barycentric height at world `(x, z)` matching the 3D terrain mesh triangles!
+   * Quad `(ix0, iz0)` is split along diagonal `(1,0)-(0,1)`:
+   *  - Triangle 1 (`tx + tz <= 1`): `(0,0), (0,1), (1,0)`
+   *  - Triangle 2 (`tx + tz > 1`):  `(1,0), (0,1), (1,1)`
+   */
   sampleHeight(x, z = 0) {
     const cx = clamp(x, this.xMin, this.xMax);
     const cz = clamp(z, this.zMin, this.zMax);
@@ -117,13 +127,15 @@ export class TerrainField {
     const tz = fz - iz0;
 
     const p00 = iz0 * this.nx + ix0;
-    const p10 = p00 + 1;
-    const p01 = p00 + this.nx;
-    const p11 = p01 + 1;
+    const h00 = this.heights[p00];
+    const h10 = this.heights[p00 + 1];
+    const h01 = this.heights[p00 + this.nx];
+    const h11 = this.heights[p00 + this.nx + 1];
 
-    const h0 = this.heights[p00] + (this.heights[p10] - this.heights[p00]) * tx;
-    const h1 = this.heights[p01] + (this.heights[p11] - this.heights[p01]) * tx;
-    return h0 + (h1 - h0) * tz;
+    if (tx + tz <= 1.0) {
+      return h00 + (h10 - h00) * tx + (h01 - h00) * tz;
+    }
+    return h11 + (h01 - h11) * (1.0 - tx) + (h10 - h11) * (1.0 - tz);
   }
 
   /** 2D terrain height gradient `{ gx: ∂h/∂x, gz: ∂h/∂z, mag }` around `(x, z)`. */
@@ -147,6 +159,86 @@ export class TerrainField {
     const { gx, gz } = this.sampleGradient(x, z, 1.0);
     const len = Math.hypot(gx, 1, gz) || 1;
     return { nx: -gx / len, ny: 1 / len, nz: -gz / len };
+  }
+
+  /**
+   * Full 3D 13-point Tracked-Chassis Ground Support Collider (`{ y, normal }`).
+   * Fits pitch & roll across the tank's real world-space tread footprint and lifts `y` so NO corner,
+   * nose, tail, or belly roadwheel ever penetrates a hillside, ridge crest, or blast crater wall.
+   */
+  sampleTankSupport(x, z = 0, hullYaw = 0, chassis = "bastion", scale = 1.0) {
+    const rigScale = 1.42 * (scale || 1.0);
+    const halfLen = (chassis === "colossus" ? 1.88 : chassis === "specter" ? 1.68 : 1.7) * rigScale;
+    const halfWid = (chassis === "colossus" ? 1.56 : chassis === "specter" ? 1.2 : 1.34) * rigScale;
+
+    const fx = Math.cos(hullYaw || 0);
+    const fz = Math.sin(hullYaw || 0);
+    const rx = -fz;
+    const rz = fx;
+
+    const hAt = (uL, uW) => this.sampleHeight(x + uL * fx + uW * rx, z + uL * fz + uW * rz);
+
+    const hFL = hAt(halfLen, -halfWid);
+    const hFM = hAt(halfLen, 0);
+    const hFR = hAt(halfLen, halfWid);
+    const hML = hAt(0, -halfWid);
+    const hMM = this.sampleHeight(x, z);
+    const hMR = hAt(0, halfWid);
+    const hRL = hAt(-halfLen, -halfWid);
+    const hRM = hAt(-halfLen, 0);
+    const hRR = hAt(-halfLen, halfWid);
+
+    let sFwd = ((hFL + hFM + hFR) - (hRL + hRM + hRR)) / (6 * halfLen);
+    let sRight = ((hFR + hMR + hRR) - (hFL + hML + hRL)) / (6 * halfWid);
+    const tiltMag = Math.hypot(sFwd, sRight);
+    const MAX_TILT_TAN = 0.78;
+    if (tiltMag > MAX_TILT_TAN) {
+      const k = MAX_TILT_TAN / tiltMag;
+      sFwd *= k;
+      sRight *= k;
+    }
+
+    const gx = sFwd * fx + sRight * rx;
+    const gz = sFwd * fz + sRight * rz;
+    const nLen = Math.hypot(gx, 1, gz) || 1;
+    const nx = -gx / nLen;
+    const ny = 1 / nLen;
+    const nz = -gz / nLen;
+    const invOnePlusNy = 1 / Math.max(0.2, 1 + ny);
+
+    let reqY = hMM;
+    const samples = [
+      [0, 0],
+      [halfLen, -halfWid],
+      [halfLen, 0],
+      [halfLen, halfWid],
+      [0, -halfWid],
+      [0, halfWid],
+      [-halfLen, -halfWid],
+      [-halfLen, 0],
+      [-halfLen, halfWid],
+      [halfLen * 0.52, -halfWid * 0.55],
+      [halfLen * 0.52, halfWid * 0.55],
+      [-halfLen * 0.52, -halfWid * 0.55],
+      [-halfLen * 0.52, halfWid * 0.55],
+    ];
+
+    for (let i = 0; i < samples.length; i++) {
+      const uL = samples[i][0];
+      const uW = samples[i][1];
+      const px = uL * fx + uW * rx;
+      const pz = uL * fz + uW * rz;
+      const c = -(nx * px + nz * pz);
+      const wx = x + px + nx * c * invOnePlusNy;
+      const wz = z + pz + nz * c * invOnePlusNy;
+      const gh = this.sampleHeight(wx, wz);
+      if (gh - c > reqY) reqY = gh - c;
+    }
+
+    return {
+      y: reqY + 0.04,
+      normal: { nx, ny, nz },
+    };
   }
 
   /**
@@ -213,7 +305,7 @@ export class TerrainField {
 
     // 2D 4-neighbor granular angle-of-repose slumping across affected patch
     const maxDelta = MAX_REPOSE_SLOPE * this.cellSize;
-    for (let pass = 0; pass < 4; pass++) {
+    for (let pass = 0; pass < 6; pass++) {
       for (let iz = Math.max(1, izStart); iz <= Math.min(this.nz - 2, izEnd); iz++) {
         for (let ix = Math.max(1, ixStart); ix <= Math.min(this.nx - 2, ixEnd); ix++) {
           const p = iz * this.nx + ix;

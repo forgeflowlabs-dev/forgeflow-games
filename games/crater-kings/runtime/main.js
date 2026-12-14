@@ -31,11 +31,20 @@ import {
 } from "./sim/progression.js";
 import { TerrainField } from "./sim/terrain.js";
 import { BotBrain } from "./sim/bots.js";
+import { pickDriveStep } from "./sim/drive.js";
 import { getWeapon, WEAPON_ORDER } from "./data/weapons.js";
 import { clamp, lerp } from "./sim/prng.js";
 import { randomHandles, handleRng } from "./ffg_handles.js";
 
 const SETTINGS_KEY = "crater_kings_settings_v4";
+
+function prefersReducedMotion() {
+  try {
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  } catch (e) {
+    return false;
+  }
+}
 
 function loadSavedSettings() {
   try {
@@ -43,9 +52,10 @@ function loadSavedSettings() {
     return {
       sfx: raw.sfx != null ? raw.sfx : 0.88,
       music: raw.music != null ? raw.music : 0.55,
-      quality: raw.quality || "high",
-      reducedShake: !!raw.reducedShake,
-      reducedFlashes: !!raw.reducedFlashes,
+      quality: raw.quality || "auto",
+      // v11: first-run default follows the OS "reduce motion" preference; an explicit choice always wins.
+      reducedShake: raw.reducedShake != null ? !!raw.reducedShake : prefersReducedMotion(),
+      reducedFlashes: raw.reducedFlashes != null ? !!raw.reducedFlashes : prefersReducedMotion(),
       duelFollowCam: raw.duelFollowCam !== false,
       voiceCallouts: raw.voiceCallouts !== false,
       playerName: raw.playerName || "Commander",
@@ -54,7 +64,7 @@ function loadSavedSettings() {
     return {
       sfx: 0.88,
       music: 0.55,
-      quality: "high",
+      quality: "auto",
       reducedShake: false,
       reducedFlashes: false,
       duelFollowCam: true,
@@ -94,7 +104,15 @@ class CraterKingsApp {
     this._lastClockBeepSec = -1;
 
     this.worldView = new WorldView3D(this.container, this.settings);
-    this.worldView.onWheelPowerDelta = (deltaPct) => this._adjustPowerPct(deltaPct);
+    this.worldView.onWheelPowerDelta = (deltaPct) => {
+      // Shift+Wheel is a power chord: the Shift release must NOT also toggle the sniper sight.
+      if (this._shiftDownAt) this._shiftChorded = true;
+      this._adjustPowerPct(deltaPct);
+    };
+    this.worldView.onCameraViewChanged = () => {
+      this._camAimSyncFrames = Math.max(this._camAimSyncFrames || 0, 12);
+      this._syncAimToLastCursor();
+    };
 
     this.ui = new CraterUI(this.uiRoot, this.labelsRoot, this._buildUiCallbacks());
 
@@ -124,10 +142,13 @@ class CraterKingsApp {
 
     // Hold-Left-Click Power Charge state (`tap < 180ms` = instant fire; `hold >= 180ms` = sweep charge & release to fire!)
     this._lmbDown = false;
+    this._lmbPointerId = null;
     this._lmbDownAtMs = 0;
     this._isChargingShot = false;
     this._chargeDir = 1;
     this._pointerNdcX = 0;
+    this._camAimSyncFrames = 0;
+    this._lastFuelEmptyHintAt = 0;
 
     this.tutorialStep = 0;
     this.tutorialBanner = "";
@@ -172,12 +193,18 @@ class CraterKingsApp {
     } else {
       this.ui.showMainMenu(this.menuCfg, this.profile);
     }
+    {
+      // v12 one-time economy conversion notice for existing saves (same save key, converted in place)
+      const mn = this.profile.consumeMigrationNotice();
+      if (mn) this.ui.showNoticeToast(mn);
+    }
 
     this._lastFrameTs = performance.now();
     const tick = (now) => {
       const dt = Math.min(0.05, Math.max(0.001, (now - this._lastFrameTs) / 1000));
       this._lastFrameTs = now;
       this._update(dt);
+      this._syncTouchOverlay();
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -506,6 +533,8 @@ class CraterKingsApp {
   _toggleFullMapZoom() {
     this.worldView.toggleFullMapZoom();
     this.audio.playUiClick();
+    this._camAimSyncFrames = 18;
+    this._syncAimToLastCursor();
     this._refreshPlayingHud();
   }
 
@@ -515,12 +544,16 @@ class CraterKingsApp {
     if (this.localDraft && this.worldView.cameraPresetId === "gunner") {
       this.worldView.steerCameraToYawDeg(this.localDraft.yawDeg, true);
     }
+    this._camAimSyncFrames = 18;
+    this._syncAimToLastCursor();
     this._refreshPlayingHud();
   }
 
   _cycleCameraPreset() {
     this.worldView.cycleCameraPreset();
     this.audio.playUiClick();
+    this._camAimSyncFrames = 18;
+    this._syncAimToLastCursor();
     this._refreshPlayingHud();
   }
 
@@ -1096,15 +1129,17 @@ class CraterKingsApp {
     this._sanitizeDraftWeapon(meTank);
 
     this._droveLiveThisTurn = false;
-    this._lmbDown = false;
-    this._isChargingShot = false;
+    this._releaseLmbState();
     this.lastTrace = null;
     this._hudEnteredAtMs = performance.now();
     this.planTimeLeft = this.sim.planSeconds || 25;
     this._lastClockBeepSec = -1;
+    // Keep turret locked onto mouse cursor while the camera glides back to your tank on turn start!
+    this._camAimSyncFrames = 36;
 
     this.ui.screen = "playing";
     this._refreshPlayingHud({ simState: refreshedState });
+    this._syncAimToLastCursor();
   }
 
   _notifyWeaponCooldown(weaponId, cd, me) {
@@ -1231,9 +1266,12 @@ class CraterKingsApp {
     }
   }
 
-  _settleCareerGold(matchResult) {
+  _settleCareerGold(matchResult, { forfeited = false } = {}) {
     if (this.sessionKind !== "solo" && this.sessionKind !== "campaign" && this.sessionKind !== "contract") return null;
     if (!this.sim || !matchResult) return null;
+    // v12: one payout per match (epoch + seed); a second settle of the same sim (e.g. forfeit after the end) pays 0.
+    if (this.sim._careerSettled) return null;
+    this.sim._careerSettled = true;
     const me = this.sim.tanks[this.mySeat];
     const isDraw = matchResult.outcome === "draw";
     const won =
@@ -1242,16 +1280,17 @@ class CraterKingsApp {
         (matchResult.winnerTeam != null && me && matchResult.winnerTeam === me.team));
 
     return this.profile.settleMatchOutcome({
-      won,
+      matchId: `${this.sessionKind}:${this.matchEpoch}:${this.sim.seed}`,
+      won: won && !forfeited,
       isDraw,
+      forfeited,
       difficulty: this.menuCfg.botDifficulty,
       turnsTaken: Math.max(1, this.sim.volleyIndex || 1),
-      durationSec: Math.max(5, this.lastCompletedMatchDurationS || 45),
+      volleysPlayed: Math.max(0, (this.sim.history || []).length),
       damageDealt: me ? me.damageDealt || 0 : 0,
       directHits: me ? me.directHits || 0 : 0,
       kills: me ? me.kills || 0 : 0,
-      cratesCollected: me ? me.cratesCollected || 0 : 0,
-      depotsDestroyed: me ? me.depotsDestroyed || 0 : 0,
+      goldCrates: me ? me.goldCratesCollected || 0 : 0,
       campaignMission: this.activeCampaignOp,
       contract: this.activeContract,
     });
@@ -1276,12 +1315,14 @@ class CraterKingsApp {
           return;
         } else {
           this.lastCompletedMatchDurationS = Math.round((performance.now() - this.matchStartWallMs) / 1000);
-          this.profile.addGoldImmediate(100);
+          const tutGold = this.profile.claimTutorialReward(); // v12: pays once per profile
           this.audio.playMatchEnd(true);
           this.ui.showMatchEnd(
             {
               title: "PROVING GROUNDS COMPLETE!",
-              subtitle: "Direct 3D aiming, Sniper Sight & cover-breaking mastered! +100G Graduation Bonus!",
+              subtitle: tutGold > 0
+                ? `Direct 3D aiming, Sniper Sight & cover-breaking mastered! +${tutGold}G Graduation Bonus!`
+                : "Direct 3D aiming, Sniper Sight & cover-breaking mastered! (Graduation bonus already claimed.)",
               standings: this.sim.tanks.slice(0, 2).map((t) => ({
                 seat: t.seat,
                 name: t.name,
@@ -1293,7 +1334,7 @@ class CraterKingsApp {
             },
             false,
             true,
-            { won: true, delta: 100, balance: this.profile.gold, lines: [{ label: "Proving Grounds Graduation", gold: 100 }] }
+            { won: true, delta: tutGold, balance: this.profile.gold, lines: [{ label: tutGold > 0 ? "Proving Grounds Graduation (one-time)" : "Graduation bonus already claimed", gold: tutGold }] }
           );
           return;
         }
@@ -1332,9 +1373,16 @@ class CraterKingsApp {
       (report.modeId === "solo" || report.modeId === "passplay" || report.modeId === "duel_classic");
 
     const curState = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
+    const initialTanks = report.tanksBefore || curState?.tanks || [];
     const tanksBySeat = new Map();
-    if (curState && curState.tanks) {
-      for (const t of curState.tanks) tanksBySeat.set(t.seat, { ...t });
+    for (const t of initialTanks) {
+      const copy = { ...t };
+      if (this.visualTerrain) {
+        const sup = this.visualTerrain.sampleTankSupport(copy.x, copy.z || 0, copy.hullYaw || 0, copy.chassis || "bastion", copy.scale || 1.0);
+        copy.y = sup.y;
+        copy.normal = sup.normal;
+      }
+      tanksBySeat.set(copy.seat, copy);
     }
 
     this.worldView.updatePlanningGuides({
@@ -1352,17 +1400,19 @@ class CraterKingsApp {
     }
 
     const movesToAnimate = (report.moves || []).filter((mv) => {
-      if (
-        mv.seat === this.mySeat &&
-        this._droveLiveThisTurn &&
-        (report.modeId === "solo" || report.modeId === "passplay")
-      ) {
+      if (mv.seat === this.mySeat && this._droveLiveThisTurn && this.sessionKind !== "online") {
         const tk = tanksBySeat.get(mv.seat);
         const rig = this.worldView.tankRigs.get(mv.seat);
         if (tk) {
           tk.x = mv.endX;
-          tk.y = mv.endY;
           tk.z = mv.endZ || 0;
+          if (this.visualTerrain) {
+            const sup = this.visualTerrain.sampleTankSupport(tk.x, tk.z, tk.hullYaw || 0, tk.chassis || "bastion", tk.scale || 1.0);
+            tk.y = sup.y;
+            tk.normal = sup.normal;
+          } else {
+            tk.y = mv.endY;
+          }
           if (rig) rig.setState(tk);
         }
         return false;
@@ -1393,10 +1443,16 @@ class CraterKingsApp {
           const kf = sampleKeyframes3D(mv.keyframes, u);
           const dist = Math.hypot(kf.x - tk.x, kf.z - (tk.z || 0));
           tk.x = kf.x;
-          tk.y = kf.y;
           tk.z = kf.z;
           tk.hullYaw = kf.hullYaw;
-          tk.normal = kf.normal;
+          if (this.visualTerrain) {
+            const sup = this.visualTerrain.sampleTankSupport(tk.x, tk.z, tk.hullYaw || 0, tk.chassis || "bastion", tk.scale || 1.0);
+            tk.y = sup.y;
+            tk.normal = sup.normal;
+          } else {
+            tk.y = kf.y;
+            tk.normal = kf.normal;
+          }
           rig.setState(tk);
           rig.spinWheels(dist);
           if (dist > 0.01) this.audio.playTreadStep(tk.x);
@@ -1491,9 +1547,6 @@ class CraterKingsApp {
           this.worldView.spawnCratePickupFX(ev.x, ev.y, ev.z || 0, ev.kind);
           const csp = this.worldView.worldToScreen(ev.x, ev.y + 2.4, ev.z || 0);
           this.ui.spawnFloatingText(csp, ev.label || "CRATE SECURED!", "info");
-          if (ev.seat === this.mySeat && ev.gold) {
-            this.profile.addGoldImmediate(ev.gold);
-          }
           if (this.sim) this.worldView.syncSupplyCrates(this.sim.crates);
         } else if (ev.type === "structure_destroyed") {
           this.worldView.spawnStructureDestroyFX(ev.x, ev.y, ev.z || 0, ev.kind);
@@ -1511,9 +1564,42 @@ class CraterKingsApp {
           }
         } else if (ev.type === "hazard_damage") {
           const hsp = this.worldView.worldToScreen(ev.x, ev.y + 3.2, ev.z || 0);
-          this.ui.spawnFloatingText(hsp, `🌋 -${ev.dmg} MAGMA MELT!`, "hit");
-          if (ev.seat !== this.mySeat) {
-            this.ui.spawnMedal("MAGMA MELTDOWN!", "🌋", "crimson");
+          const htk = tanksBySeat.get(ev.seat);
+          if (htk) {
+            htk.hp = ev.hpAfter;
+            if (ev.rust != null) htk.rust = ev.rust;
+          }
+          if (ev.kind === "fall") {
+            // v12 fall: landing dust + shake + steel clank + damage number (+ HUD flash when it is us)
+            this.worldView.spawnLandingImpactFX(ev.x, ev.y, ev.z || 0, 0.6 + ev.dmg / 18);
+            this.audio.playLandingClank(ev.x, 0.6 + ev.dmg / 22);
+            const fm = ev.effectiveFallMeters != null ? ev.effectiveFallMeters : ev.fallMeters;
+            this.ui.spawnFloatingText(hsp, `⬇ FELL ${fm}m -${ev.dmg}`, "hit");
+            this.ui.pushFeed(`${ev.name} fell ${fm}m into a pit (-${ev.dmg} HP)`, "#d6b48a");
+            if (ev.seat === this.mySeat) this.ui.flashHazard?.("fall");
+            else if (ev.attackerSeat === this.mySeat) this.ui.spawnMedal(`PIT TRAP! -${ev.dmg}`, "🕳", "");
+          } else if (ev.kind === "rust") {
+            this.worldView.spawnRustFX(ev.x, ev.y, ev.z || 0, ev.rust || 0.5);
+            this.audio.playRustHiss(ev.x);
+            this.ui.spawnFloatingText(hsp, `🟠 RUST -${ev.dmg}`, "hit");
+            if (ev.seat === this.mySeat) {
+              this.ui.flashHazard?.("rust");
+              this.ui.pushFeed(`Your hull is rusting in the water (-${ev.dmg} HP) — drive onto dry ground!`, "#fb923c");
+            }
+          } else {
+            this.ui.spawnFloatingText(hsp, `🌋 -${ev.dmg} MAGMA MELT!`, "hit");
+            if (ev.seat !== this.mySeat) {
+              this.ui.spawnMedal("MAGMA MELTDOWN!", "🌋", "crimson");
+            }
+          }
+        } else if (ev.type === "rust_warning") {
+          const wtk = tanksBySeat.get(ev.seat);
+          if (wtk) wtk.rust = ev.rust;
+          if (ev.seat === this.mySeat) {
+            const wsp = this.worldView.worldToScreen(ev.x, ev.y + 3.6, ev.z || 0);
+            this.ui.spawnFloatingText(wsp, "⚠ IN WATER — HULL WILL RUST!", "near");
+            this.ui.pushFeed("⚠ You are in the water. Rust damage starts next turn — drive out!", "#fbbf24");
+            this.ui.flashHazard?.("rust_warn");
           }
         } else if (ev.type === "impact") {
           const w = getWeapon(ev.weaponId === "fuel_explosion" ? "napalm" : ev.weaponId);
@@ -1522,6 +1608,16 @@ class CraterKingsApp {
             const cDep = ev.crater?.carveDepth ?? w.carveDepth;
             this.visualTerrain.carveCrater(ev.x, ev.y, ev.z || 0, cRad, cDep);
             this.worldView.updateTerrainGeometry(this.visualTerrain);
+            const slidingSeats = new Set((ev.slides || []).map((s) => s.seat));
+            for (const item of activeSlides) slidingSeats.add(item.slide.seat);
+            for (const tk of tanksBySeat.values()) {
+              if (slidingSeats.has(tk.seat)) continue;
+              const sup = this.visualTerrain.sampleTankSupport(tk.x, tk.z || 0, tk.hullYaw || 0, tk.chassis || "bastion", tk.scale || 1.0);
+              tk.y = sup.y;
+              tk.normal = sup.normal;
+              const rig = this.worldView.tankRigs.get(tk.seat);
+              if (rig) rig.setState(tk);
+            }
           }
           if (this.sim) {
             this.worldView.syncFireZones(this.sim.fireZones);
@@ -1606,10 +1702,12 @@ class CraterKingsApp {
             const rig = this.worldView.tankRigs.get(ev.seat);
             if (rig) rig.setState(target);
             const dsp = this.worldView.worldToScreen(target.x, target.y + 3.8, target.z || 0);
-            this.ui.spawnFloatingText(dsp, ev.ffaRepairNextVolley ? "HULL BREACHED!" : "💥 TANK DESTROYED!", "hit");
+            const causeTag = ev.cause === "fall" ? "CRUSHED BY FALL" : ev.cause === "rust" ? "RUSTED OUT" : ev.cause === "lava" ? "MELTED IN MAGMA" : null;
+            this.ui.spawnFloatingText(dsp, ev.ffaRepairNextVolley ? "HULL BREACHED!" : causeTag ? `💥 ${causeTag}!` : "💥 TANK DESTROYED!", "hit");
+            if (causeTag) this.ui.pushFeed(`${ev.name} — ${causeTag.toLowerCase()}`, "#f87171");
             if (ev.killerSeat === this.mySeat && ev.seat !== this.mySeat) {
               this._hitStopRemaining = 0.055;
-              this.ui.spawnMedal(ev.lavaKill ? "VOLCANIC KNOCKOUT!" : "ENEMY HULL OBLITERATED!", "💀", "");
+              this.ui.spawnMedal(ev.lavaKill ? "VOLCANIC KNOCKOUT!" : ev.cause === "fall" ? "PIT TRAP KILL — CRUSHED BY FALL!" : "ENEMY HULL OBLITERATED!", "💀", "");
               this.audio.playRadioCallout("Target destroyed!", this.settings.voiceCallouts !== false);
             }
           }
@@ -1628,10 +1726,14 @@ class CraterKingsApp {
         if (tk && rig) {
           tk.x = lerp(item.slide.fromX, item.slide.toX, u);
           tk.z = lerp(item.slide.fromZ || 0, item.slide.toZ || 0, u);
-          tk.y = this.visualTerrain
-            ? this.visualTerrain.sampleHeight(tk.x, tk.z)
-            : lerp(item.slide.fromY, item.slide.toY, u);
-          tk.normal = this.visualTerrain ? this.visualTerrain.sampleNormal(tk.x, tk.z) : item.slide.normal;
+          if (this.visualTerrain) {
+            const sup = this.visualTerrain.sampleTankSupport(tk.x, tk.z, tk.hullYaw || 0, tk.chassis || "bastion", tk.scale || 1.0);
+            tk.y = sup.y;
+            tk.normal = sup.normal;
+          } else {
+            tk.y = lerp(item.slide.fromY, item.slide.toY, u);
+            tk.normal = item.slide.normal;
+          }
           rig.setState(tk);
           rig.spinWheels(item.slide.slidMeters * stepDt * 2.2);
         }
@@ -1643,6 +1745,10 @@ class CraterKingsApp {
     this.worldView.setFollowFocus(null);
     this.worldView.setPipFocus(null);
 
+    if (this.sim && this.visualTerrain && this.sessionKind !== "online") {
+      this.visualTerrain.loadSnapshot(this.sim.terrain.serialize());
+      this.worldView.updateTerrainGeometry(this.visualTerrain);
+    }
     if (report.tanksAfter) {
       this.worldView.syncTanksFromState(report.tanksAfter);
     }
@@ -1853,10 +1959,10 @@ class CraterKingsApp {
     const me = state.tanks && state.tanks[this.mySeat];
     if (isNewWindow || !this.localDraft) {
       this._droveLiveThisTurn = false;
-      this._lmbDown = false;
-      this._isChargingShot = false;
+      this._releaseLmbState();
       this.lastTrace = null;
       this._hudEnteredAtMs = performance.now();
+      this._camAimSyncFrames = 36;
 
       const defaultEnemy = this._findDefaultEnemyTarget(state.tanks, this.mySeat);
       const faceEnemyYaw =
@@ -1943,7 +2049,7 @@ class CraterKingsApp {
     }
     if (this.sim) {
       const res = this.sim.forfeitSeat(this.mySeat);
-      const receipt = this._settleCareerGold(res);
+      const receipt = this._settleCareerGold(res, { forfeited: true });
       this.ui.showMatchEnd(res, false, true, receipt);
     } else {
       this.returnToMainMenu();
@@ -2081,6 +2187,37 @@ class CraterKingsApp {
     }
   }
 
+  /** Phone thumbstick / FIRE buttons only during live play — on menus they covered cards and ate taps. */
+  _syncTouchOverlay() {
+    const t = window.FFG_TOUCH;
+    if (!t || !t.device || !t.device.touch || !t.show || !t.hide) return;
+    const want = this.ui.screen === "playing" && !this.paused;
+    if (want === this._touchOverlayShown) return;
+    this._touchOverlayShown = want;
+    try {
+      if (want) t.show();
+      else t.hide();
+    } catch (e) {}
+  }
+
+  _releaseLmbState() {
+    if (this._lmbPointerId != null && this.worldView?.renderer?.domElement) {
+      const c = this.worldView.renderer.domElement;
+      try {
+        if (c.hasPointerCapture?.(this._lmbPointerId)) c.releasePointerCapture(this._lmbPointerId);
+      } catch (err) {}
+    }
+    this._lmbPointerId = null;
+    this._lmbDown = false;
+    this._isChargingShot = false;
+  }
+
+  _syncAimToLastCursor() {
+    if (this._pointerLocked || !this._lastPointerClient || !this._lastPointerInPlay) return;
+    if (this.paused || this.playingVolley || this.ui.screen !== "playing") return;
+    this._aimFromScreenCursor(this._lastPointerClient.x, this._lastPointerClient.y);
+  }
+
   _aimFromScreenCursor(clientX, clientY) {
     const state = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
     if (!state || state.phase !== "planning" || !this.localDraft || this.localDraft.locked) return;
@@ -2091,34 +2228,31 @@ class CraterKingsApp {
     const originZ = (me.z || 0) + (this.localDraft.moveDeltaZ || 0);
     const originY = this.visualTerrain ? this.visualTerrain.sampleHeight(originX, originZ) : me.y;
 
-    const ray = this.worldView.getScreenAimRay(clientX, clientY);
-    this._pointerNdcX = ray.ndcX;
+    const enemies = state.tanks.filter((t) => t && t.alive && t.seat !== this.mySeat);
+    const hit = this.worldView.sampleCursorAimTarget(clientX, clientY, originX, originY, originZ, enemies);
+    this._pointerNdcX = hit.ndcX;
 
-    // When zoomed back surveying the full platform, aim 1:1 directly at the 3D terrain point under your cursor!
-    if (this.worldView.camZoomScale >= 2.2 || this.worldView.cameraPresetId === "tactical") {
-      const pt = this.worldView.screenToTerrainPoint(clientX, clientY);
-      const dx = pt.x - originX;
-      const dz = pt.z - originZ;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 2.0) {
-        const yawDeg = Math.round(wrapDeg360((Math.atan2(dz, dx) * 180) / Math.PI) * 10) / 10;
-        const elevGain = Math.max(0, (pt.y - originY) * 0.45);
-        const pitchDeg = Math.round(clamp(18 + (dist / 155) * 30 + elevGain, 10, 66) * 10) / 10;
-        this.applyLocalDraftPatch({ yawDeg, pitchDeg }, false, true);
-      }
-      return;
-    }
+    // 1. Zero-Parallax 360° Turret Azimuth (`yawDeg`) locked dead-on the 3D point or sky ray under your cursor!
+    const dx = hit.x - originX;
+    const dz = hit.z - originZ;
+    const dist = Math.hypot(dx, dz);
+    if (dist < 1.2) return;
+    const yawDeg = Math.round(wrapDeg360((Math.atan2(dz, dx) * 180) / Math.PI) * 10) / 10;
 
-    const solved = solveMouseRayAim3D({ x: originX, y: originY, z: originZ }, ray.origin, ray.dir);
+    // 2. Smoothly Blended Barrel Elevation (`pitchDeg`) across all zoom levels (zero jump at 2.2x zoom!)
+    const raySolved = solveMouseRayAim3D({ x: originX, y: originY, z: originZ }, hit.rayOrigin, hit.rayDir);
+    const elevGain = Math.max(-4, (hit.y - originY) * 0.45);
+    const mapPitch = clamp(17 + (Math.min(dist, 170) / 155) * 32 + elevGain, 8, 72);
 
-    this.applyLocalDraftPatch(
-      {
-        yawDeg: solved.yawDeg,
-        pitchDeg: solved.pitchDeg,
-      },
-      false,
-      true
-    );
+    const overviewWeight =
+      this.worldView.cameraPresetId === "tactical"
+        ? 1.0
+        : hit.hitSurface
+        ? clamp((this.worldView.camZoomScale - 1.65) / 1.9, 0, 1)
+        : 0.0;
+    const pitchDeg = Math.round(lerp(raySolved.pitchDeg, mapPitch, overviewWeight) * 10) / 10;
+
+    this.applyLocalDraftPatch({ yawDeg, pitchDeg }, false, true);
   }
 
   _bindGameplayInputs() {
@@ -2132,8 +2266,8 @@ class CraterKingsApp {
       }
     });
 
-    // 1. Direct 3D Mouse Aiming + Optional [Tab] Pointer-Lock Shooter Mouselook!
-    canvas.addEventListener("pointermove", (e) => {
+    // 1. Window-Wide Direct 3D Mouse Aiming (never drops off when cursor crosses HUD or viewport edges!)
+    window.addEventListener("pointermove", (e) => {
       if (this._pointerLocked) {
         if (this.paused || this.playingVolley || this.ui.screen !== "playing") return;
         const mx = e.movementX || 0;
@@ -2149,10 +2283,24 @@ class CraterKingsApp {
         return;
       }
 
+      // Self-heal if Left-Mouse-Button was released while outside window focus
+      if (this._lmbDown && (e.buttons & 1) === 0) {
+        this._releaseLmbState();
+        if (this.localDraft) {
+          const st = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
+          const maxF = st?.tanks?.[this.mySeat]?.fuelMax || MAX_FUEL_MOVE;
+          this.ui.updateDraftControlsInPlace(this.localDraft, maxF, false);
+        }
+      }
+
       const prev = this._lastPointerClient;
       this._lastPointerClient = { x: e.clientX, y: e.clientY };
-      if (prev && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 1.2) return;
-      if (e.buttons === 2 || e.buttons === 4) {
+      // Remember whether this cursor sample was taken during play. A position left over from clicking a menu
+      // button must not steer the turret when the match / turn starts (v11: tutorial and solo started with
+      // the turret aimed ~115° away from the target at the menu button's projected ground point).
+      this._lastPointerInPlay = this.ui.screen === "playing" && !this.paused;
+      if (!this._lmbDown && prev && Math.hypot(e.clientX - prev.x, e.clientY - prev.y) < 0.75) return;
+      if ((e.buttons & 6) !== 0 && !this._lmbDown) {
         this._pointerNdcX = 0;
         return;
       }
@@ -2164,18 +2312,22 @@ class CraterKingsApp {
       this._pointerNdcX = 0;
     });
 
-    // 2. Tap Left-Click = Instant Fire | Hold Left-Click = Charge Power & Release to Fire!
-    canvas.addEventListener("pointerdown", (e) => {
+    // Global right-click cancel while holding Left-Click power charge (works even if cursor moved over HUD!)
+    window.addEventListener("pointerdown", (e) => {
       if (e.button === 2 && this._lmbDown) {
-        // Right-click while holding cancels power charge!
-        this._lmbDown = false;
-        this._isChargingShot = false;
-        this.ui.updateDraftControlsInPlace(this.localDraft, MAX_FUEL_MOVE, false);
-        return;
+        this._releaseLmbState();
+        const st = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
+        const maxF = st?.tanks?.[this.mySeat]?.fuelMax || MAX_FUEL_MOVE;
+        this.ui.updateDraftControlsInPlace(this.localDraft, maxF, false);
       }
+    }, true);
+
+    // 2. Tap Left-Click = Instant Fire | Hold Left-Click = Charge Power & Release to Fire (with PointerCapture)!
+    canvas.addEventListener("pointerdown", (e) => {
+      this._lastPointerClient = { x: e.clientX, y: e.clientY };
       if (e.button !== 0 || this.paused || this.playingVolley) return;
       if (this.ui.screen !== "playing") return;
-      if (performance.now() - this._hudEnteredAtMs < 220) return;
+      if (performance.now() - this._hudEnteredAtMs < 90) return;
       this.audio.unlock();
 
       const state = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
@@ -2193,18 +2345,53 @@ class CraterKingsApp {
         this._aimFromScreenCursor(e.clientX, e.clientY);
       }
       this._lmbDown = true;
+      // Touch: drag on the battlefield only AIMS (no hold-to-charge, no fire on lift-off); fire with the FIRE
+      // button so a finger adjusting the aim never launches a shell by accident.
+      this._lmbIsTouch = e.pointerType === "touch" || e.pointerType === "pen";
+      this._lmbPointerId = e.pointerId;
       this._lmbDownAtMs = performance.now();
       this._isChargingShot = false;
       this._chargeDir = 1;
+      try {
+        canvas.setPointerCapture(e.pointerId);
+      } catch (err) {}
     });
 
     window.addEventListener("pointerup", (e) => {
       if (e.button !== 0 || !this._lmbDown) return;
-      this._lmbDown = false;
-      this._isChargingShot = false;
+      this._lastPointerClient = { x: e.clientX, y: e.clientY };
+      const wasTouch = this._lmbIsTouch;
+      this._lmbIsTouch = false;
+      this._releaseLmbState();
       if (this.paused || this.playingVolley || this.ui.screen !== "playing") return;
       if (!this.localDraft || this.localDraft.locked) return;
+      if (!this._pointerLocked) {
+        this._aimFromScreenCursor(e.clientX, e.clientY);
+      }
+      if (wasTouch) return;
       this.lockInLocalShot();
+    });
+
+    const cancelActiveMouseHold = () => {
+      if (!this._lmbDown) return;
+      this._releaseLmbState();
+      if (this.localDraft) {
+        const st = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
+        const maxF = st?.tanks?.[this.mySeat]?.fuelMax || MAX_FUEL_MOVE;
+        this.ui.updateDraftControlsInPlace(this.localDraft, maxF, false);
+      }
+    };
+    window.addEventListener("pointercancel", cancelActiveMouseHold);
+    window.addEventListener("blur", () => {
+      this._keysDown.clear();
+      this._shiftDownAt = 0;
+      cancelActiveMouseHold();
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this._keysDown.clear();
+        cancelActiveMouseHold();
+      }
     });
 
     window.addEventListener("keydown", (e) => {
@@ -2237,8 +2424,13 @@ class CraterKingsApp {
         return;
       }
 
-      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && !e.repeat) {
-        this._toggleSniperSight();
+      if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
+        // v11: sniper sight toggles on a Shift TAP (released < 450ms, no wheel used). Before, pressing Shift to
+        // do the advertised Shift+Wheel power adjustment also flipped the camera into/out of sniper sight.
+        if (!e.repeat) {
+          this._shiftDownAt = performance.now();
+          this._shiftChorded = false;
+        }
         return;
       }
 
@@ -2322,35 +2514,38 @@ class CraterKingsApp {
 
     window.addEventListener("keyup", (e) => {
       this._keysDown.delete(e.code);
+      if ((e.code === "ShiftLeft" || e.code === "ShiftRight") && this._shiftDownAt) {
+        const held = performance.now() - this._shiftDownAt;
+        const chorded = this._shiftChorded;
+        this._shiftDownAt = 0;
+        this._shiftChorded = false;
+        if (!chorded && held < 450 && this.ui.screen === "playing" && !this.paused) {
+          this._toggleSniperSight();
+        }
+      }
     });
   }
 
   _stepLive3DControls(dt) {
     if (this.ui.screen !== "playing") return;
 
-    // 1. Smooth 360° Camera Orbit with `Q / E`, `← / →`, OR gentle screen-edge cursor turn!
+    // 1. Smooth 360° Camera Orbit ONLY on explicit `Q / E` or `← / →` (ZERO unwanted screen-edge drift!)
     let camYawDelta = 0;
     if (this._keysDown.has("KeyQ") || this._keysDown.has("ArrowLeft")) camYawDelta -= 1.65 * dt;
     if (this._keysDown.has("KeyE") || this._keysDown.has("ArrowRight")) camYawDelta += 1.65 * dt;
-    if (
-      camYawDelta === 0 &&
-      Math.abs(this._pointerNdcX) > 0.78 &&
-      this.worldView.cameraPresetId !== "tactical" &&
-      this.worldView.camZoomScale < 2.2
-    ) {
-      const edgeExcess = (Math.abs(this._pointerNdcX) - 0.78) / 0.22;
-      camYawDelta = Math.sign(this._pointerNdcX) * edgeExcess * 0.95 * dt;
-    }
     if (camYawDelta !== 0) {
       if (this.worldView.cameraPresetId === "tactical") {
         this.worldView.camTacticalYaw += camYawDelta;
       } else {
         this.worldView.camManualOrbit = true;
         this.worldView.camChaseYaw += camYawDelta;
-        if (this._lastPointerClient) {
-          this._aimFromScreenCursor(this._lastPointerClient.x, this._lastPointerClient.y);
-        }
       }
+      this._camAimSyncFrames = Math.max(this._camAimSyncFrames || 0, 6);
+      this._syncAimToLastCursor();
+    } else if (this._camAimSyncFrames > 0) {
+      // Keep aim glued to stationary cursor while camera finishes smooth zoom / turn-entry transitions!
+      this._camAimSyncFrames--;
+      this._syncAimToLastCursor();
     }
 
     if (!this.localDraft || this.localDraft.locked || !this.visualTerrain) return;
@@ -2359,7 +2554,7 @@ class CraterKingsApp {
     if (!me || !me.alive || !state.actingSeats.includes(this.mySeat)) return;
 
     // 2. Hold-Left-Click Power Charge (`>= 180ms` hold smoothly sweeps Power 25%..100%)!
-    if (this._lmbDown && performance.now() - this._lmbDownAtMs >= 180) {
+    if (this._lmbDown && !this._lmbIsTouch && performance.now() - this._lmbDownAtMs >= 180) {
       if (!this._isChargingShot) {
         this._isChargingShot = true;
         this.localDraft.powerPct = 28;
@@ -2399,30 +2594,75 @@ class CraterKingsApp {
       const curX = me.x + (this.localDraft.moveDeltaX || 0);
       const curZ = (me.z || 0) + (this.localDraft.moveDeltaZ || 0);
 
-      let candX = clamp(curX + mvX * driveSpeed, this.visualTerrain.xMin + 5, this.visualTerrain.xMax - 5);
-      let candZ = clamp(curZ + mvZ * driveSpeed, this.visualTerrain.zMin + 5, this.visualTerrain.zMax - 5);
+      const xBoundMin = this.visualTerrain.xMin + 5.0;
+      const xBoundMax = this.visualTerrain.xMax - 5.0;
+      const zBoundMin = this.visualTerrain.zMin + 5.0;
+      const zBoundMax = this.visualTerrain.zMax - 5.0;
 
-      let newDx = candX - me.x;
-      let newDz = candZ - (me.z || 0);
-      const radDist = Math.hypot(newDx, newDz);
-      if (radDist > maxFuel) {
-        const s = maxFuel / radDist;
-        newDx *= s;
-        newDz *= s;
-        candX = me.x + newDx;
-        candZ = (me.z || 0) + newDz;
+      const clampToFuelAndBounds = (tx, tz) => {
+        let cx = clamp(tx, xBoundMin, xBoundMax);
+        let cz = clamp(tz, zBoundMin, zBoundMax);
+        let dx = cx - me.x;
+        let dz = cz - (me.z || 0);
+        const rd = Math.hypot(dx, dz);
+        if (rd > maxFuel) {
+          const s = maxFuel / rd;
+          dx *= s;
+          dz *= s;
+          cx = me.x + dx;
+          cz = (me.z || 0) + dz;
+        }
+        return { x: cx, z: cz, dx, dz };
+      };
+
+      const structs = state.structures || this.sim?.structures || [];
+      const tankRad = 2.35 * (me.scale || 1.0);
+      const curY = this.visualTerrain.sampleHeight(curX, curZ);
+      // Shared with MatchSim movement replay (runtime/sim/drive.js): obstacles only block steps that do not
+      // move the tank further out of them, so a tank knocked next to another tank / bunker can always drive away.
+      const obstacles = [];
+      for (const o of state.tanks) {
+        if (o.seat !== this.mySeat && o.alive) obstacles.push({ x: o.x, z: o.z || 0, r: MIN_TANK_SEP });
+      }
+      for (let i = 0; i < structs.length; i++) {
+        const st = structs[i];
+        if (st.hp > 0) obstacles.push({ x: st.x, z: st.z, r: (st.radius || 2.35) + tankRad * 0.68 });
       }
 
-      const stepDist = Math.hypot(candX - curX, candZ - curZ);
-      if (stepDist > 1e-4) {
-        const curY = this.visualTerrain.sampleHeight(curX, curZ);
-        const candY = this.visualTerrain.sampleHeight(candX, candZ);
-        const grade = (candY - curY) / stepDist;
-        const blockedByTank = state.tanks.some(
-          (o) => o.seat !== this.mySeat && o.alive && Math.hypot(o.x - candX, (o.z || 0) - candZ) < MIN_TANK_SEP
-        );
+      const curFuelUsed = Math.hypot(curX - me.x, curZ - (me.z || 0));
+      const outwardDot =
+        curFuelUsed > 0.2 ? ((curX - me.x) * mvX + (curZ - (me.z || 0)) * mvZ) / curFuelUsed : -1;
 
-        if (grade <= maxClimb && !blockedByTank) {
+      const chosen = pickDriveStep(
+        this.visualTerrain,
+        curX,
+        curZ,
+        mvX,
+        mvZ,
+        driveSpeed,
+        maxClimb,
+        obstacles,
+        clampToFuelAndBounds
+      );
+
+      if (!chosen && curFuelUsed >= maxFuel - 0.08 && outwardDot > 0.65) {
+        const now = performance.now();
+        if (now - (this._lastFuelEmptyHintAt || 0) > 1300) {
+          this._lastFuelEmptyHintAt = now;
+          const sp = this.worldView.worldToScreen(curX, curY + 3.6, curZ);
+          this.ui.spawnFloatingText(sp, "⛽ TURN FUEL SPENT — FIRE OR PRESS [R]", "info");
+        }
+      }
+
+      if (chosen) {
+        const candX = chosen.x;
+        const candZ = chosen.z;
+        const newDx = chosen.dx;
+        const newDz = chosen.dz;
+        const stepDist = Math.hypot(candX - curX, candZ - curZ);
+        const candSup = this.visualTerrain.sampleTankSupport(candX, candZ, Math.atan2(mvZ, mvX), me.chassis || "bastion", me.scale || 1.0);
+        const candY = candSup.y;
+        {
           const targetHullYaw = Math.atan2(mvZ, mvX);
           const curHull = this.localDraft.hullYaw != null ? this.localDraft.hullYaw : me.hullYaw || 0;
           const nextHullYaw = curHull + shortestAngleRad(curHull, targetHullYaw) * Math.min(1, dt * 11);
@@ -2454,7 +2694,6 @@ class CraterKingsApp {
               this.audio.playUiLock(true);
               this.worldView.spawnCratePickupFX(picked.x, picked.y, picked.z, picked.kind);
               this.worldView.syncSupplyCrates(this.sim.crates);
-              if (picked.gold) this.profile.addGoldImmediate(picked.gold);
               const sp = this.worldView.worldToScreen(candX, candY + 3.4, candZ);
               this.ui.spawnFloatingText(sp, picked.label, "info");
               this._refreshPlayingHud();

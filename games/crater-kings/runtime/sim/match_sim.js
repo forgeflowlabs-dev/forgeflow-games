@@ -11,6 +11,9 @@
  */
 import { mulberry32, hashSeed, clamp, lerp } from "./prng.js";
 import { TerrainField } from "./terrain.js";
+import { pickDriveStep } from "./drive.js";
+import { fallDamageFor, stepRust, isTankInRustWater, rustMeter, RUST } from "./hazards.js";
+import { ECONOMY } from "./economy.js";
 import { getWeapon, WEAPON_ORDER } from "../data/weapons.js";
 import { getMode, TEAM_META, FFA_PALETTE } from "../data/modes.js";
 
@@ -19,7 +22,7 @@ export const GRAVITY = 28.0;
 export const V_MIN = 15.0;
 export const V_MAX = 74.0;
 export const MAX_FUEL_MOVE = 16.0; // Tight 16m base tactical reposition per turn (11m Colossus · 16m Bastion · 25m Specter)!
-export const MAX_CLIMB_SLOPE = 1.35;
+export const MAX_CLIMB_SLOPE = 1.88; // Always >= MAX_REPOSE_SLOPE (1.75) so tanks NEVER get trapped in sand craters!
 export const MIN_TANK_SEP = 4.5;
 export const SLIDE_START_SLOPE = 0.50;
 export const SLIDE_STOP_SLOPE = 0.28;
@@ -32,6 +35,7 @@ export const BARREL_PIVOT_Y = 1.42;
 export const BARREL_LENGTH = 2.65;
 export const WORLD_OUT_MARGIN = 22.0;
 export const MAX_VOLLEY_SIM_SECONDS = 14.0;
+export const SPAWN_DRY_MARGIN = 0.45; // spawn pads in rust-water arenas sit at least this far above the water
 
 export function wrapDeg360(deg) {
   let d = Number(deg) || 0;
@@ -259,6 +263,8 @@ export class MatchSim {
     this.stageCap = cfg.stageCap || 3;
     this.enableCrates = !!cfg.enableCrates;
     this.advancedCombat = !!cfg.advancedCombat;
+    // v12: fall damage + rust are on in every authoritative sim (solo, campaign, online rooms) unless disabled.
+    this.terrainHazards = cfg.terrainHazards !== false;
     this.enableStructures = !!cfg.enableStructures;
     this.extraDepots = !!cfg.extraDepots;
     this.globalKnockbackMult = Number(cfg.globalKnockbackMult) || 1.0;
@@ -333,16 +339,17 @@ export class MatchSim {
       if (typeof s.spawnX === "number") spawnX = s.spawnX;
       if (typeof s.spawnZ === "number") spawnZ = s.spawnZ;
 
-      this.terrain.flattenSpawnPad(spawnX, spawnZ, 3.2);
-      const y = this.terrain.sampleHeight(spawnX, spawnZ);
-      const normal = this.terrain.sampleNormal(spawnX, spawnZ);
-      const visual = isTeamMode || n === 2 ? TEAM_META[team % 2] : FFA_PALETTE[idx % FFA_PALETTE.length];
-
-      // Face inward toward arena center `(0, 0)` on spawn!
+      // v12: never spawn a tank in rusting water (Redrock's east spawns sat 1–1.6 m under the oasis).
+      const dryMin = arena.hazardWater === "water" && arena.waterY != null ? arena.waterY + SPAWN_DRY_MARGIN : null;
+      this.terrain.flattenSpawnPad(spawnX, spawnZ, 4.2, dryMin);
       const inwardYawRad = Math.atan2(-spawnZ, -spawnX);
       const defaultYawDeg = wrapDeg360((inwardYawRad * 180) / Math.PI);
-
+      const visual = isTeamMode || n === 2 ? TEAM_META[team % 2] : FFA_PALETTE[idx % FFA_PALETTE.length];
       const resolvedChassis = s.chassis || visual.chassis;
+      const sup = this.terrain.sampleTankSupport(spawnX, spawnZ, inwardYawRad, resolvedChassis, Number(s.scale) || 1.0);
+      const y = sup.y;
+      const normal = sup.normal;
+
       const classDefaultFuel =
         resolvedChassis === "colossus" ? 11.0 : resolvedChassis === "specter" ? 25.0 : MAX_FUEL_MOVE;
 
@@ -402,6 +409,41 @@ export class MatchSim {
         lastShotOutcome: null,
       };
     });
+    for (const t of this.tanks) {
+      this._groundTank(t, t.x, t.z, t.hullYaw);
+    }
+  }
+
+  _groundTank(t, x = t.x, z = t.z || 0, hullYaw = t.hullYaw || 0) {
+    const sup = this.terrain.sampleTankSupport(x, z, hullYaw, t.chassis || "bastion", t.scale || 1.0);
+    t.x = x;
+    t.z = z;
+    t.y = sup.y;
+    t.hullYaw = hullYaw;
+    t.normal = sup.normal;
+    return sup;
+  }
+
+  _structureObstacles(tankScale = 1.0) {
+    const out = [];
+    if (!this.structures) return out;
+    const tankRad = 2.35 * (tankScale || 1.0);
+    for (let i = 0; i < this.structures.length; i++) {
+      const st = this.structures[i];
+      if (st.hp > 0) out.push({ x: st.x, z: st.z, r: (st.radius || 2.35) + tankRad * 0.68 });
+    }
+    return out;
+  }
+
+  isTankBlockedByStructure(x, z, tankScale = 1.0) {
+    if (!this.structures || !this.structures.length) return false;
+    const tankRad = 2.35 * (tankScale || 1.0);
+    for (let i = 0; i < this.structures.length; i++) {
+      const st = this.structures[i];
+      if (st.hp <= 0) continue;
+      if (Math.hypot(st.x - x, st.z - z) < (st.radius || 2.35) + tankRad * 0.68) return true;
+    }
+    return false;
   }
 
   _spawnInitialStructures() {
@@ -495,11 +537,15 @@ export class MatchSim {
         if (!t.alive || t.hp <= 0) {
           t.hp = 75;
           t.alive = true;
-          t.y = this.terrain.sampleHeight(t.x, t.z);
-          t.normal = this.terrain.sampleNormal(t.x, t.z);
+          t.rustExposure = 0; // fresh hull after an FFA field repair
+          t.rustCarry = 0;
+          this._groundTank(t, t.x, t.z, t.hullYaw);
           repairedSeats.push(t.seat);
         }
       }
+    }
+    for (const t of this.tanks) {
+      this._groundTank(t, t.x, t.z, t.hullYaw);
     }
 
     this.windVec = this._rollWind3D();
@@ -698,8 +744,10 @@ export class MatchSim {
       tank.overchargeActive = true;
       return { id: crate.id, seat: tank.seat, name: tank.name, kind: "overcharge", x: crate.x, y: crate.y, z: crate.z, label: `⚡ OVERCHARGE (+35% DMG)!` };
     }
-    tank.bonusGoldEarned = (tank.bonusGoldEarned || 0) + 65;
-    return { id: crate.id, seat: tank.seat, name: tank.name, kind: "gold", gold: 65, x: crate.x, y: crate.y, z: crate.z, label: `💰 +65 GOLD CRATE!` };
+    // v12: gold crates are banked and paid once at match settlement (capped), never on pickup.
+    tank.goldCratesCollected = (tank.goldCratesCollected || 0) + 1;
+    tank.bonusGoldEarned = (tank.bonusGoldEarned || 0) + ECONOMY.crateGold;
+    return { id: crate.id, seat: tank.seat, name: tank.name, kind: "gold", gold: 0, bankedGold: ECONOMY.crateGold, x: crate.x, y: crate.y, z: crate.z, label: `💰 GOLD CRATE (+${ECONOMY.crateGold}G at match end)` };
   }
 
   addTeamPing(fromSeat, x, y, z = 0) {
@@ -748,6 +796,7 @@ export class MatchSim {
     if (this.phase !== "planning") return null;
     this.phase = "resolving";
 
+    const tanksBefore = this.tanks.map((t) => this._publicTank(t));
     const acting = this.actingSeats();
     const committed = [];
     const skippedSeats = [];
@@ -1041,6 +1090,9 @@ export class MatchSim {
     }
 
     this._recordShotFeedback3D(launches, events);
+    // Rust clock advances once per tank per OWN turn (alternating modes: only the tank that acted; simultaneous:
+    // everyone), after its move — so a tank that is warned always gets a full turn to drive out first.
+    this._applyRustHazard(events, round4(simTime + 0.05), acting);
 
     const terrainHash = this.terrain.hash();
     const volleyNum = this.volleyIndex;
@@ -1073,6 +1125,7 @@ export class MatchSim {
       events,
       duration: round3(simTime),
       terrainHash,
+      tanksBefore,
       tanksAfter: this.tanks.map((t) => this._publicTank(t)),
       structuresAfter: this.structures.map((st) => ({ ...st })),
       matchResult: matchEnd,
@@ -1108,7 +1161,7 @@ export class MatchSim {
         desiredDx: cmd ? cmd.moveDeltaX : 0,
         desiredDz: cmd ? cmd.moveDeltaZ : 0,
         endHullYaw: cmd && cmd.hullYaw != null ? cmd.hullYaw : t.hullYaw,
-        waypoints: cmd && Array.isArray(cmd.waypoints) && cmd.waypoints.length >= 2 ? cmd.waypoints : null,
+        waypoints: withFinalWaypoint(t, cmd),
         curX: t.x,
         curZ: t.z,
         curYaw: t.hullYaw,
@@ -1155,16 +1208,31 @@ export class MatchSim {
           yaw = Math.hypot(tr.desiredDx, tr.desiredDz) > 0.25 ? Math.atan2(tr.desiredDz, tr.desiredDx) : tr.endHullYaw;
         }
 
-        const candX = clamp(targetX, xBoundMin, xBoundMax);
-        const candZ = clamp(targetZ, zBoundMin, zBoundMax);
+        const maxClimb = MAX_CLIMB_SLOPE + (tank.climbBonus || 0);
+        let candX = clamp(targetX, xBoundMin, xBoundMax);
+        let candZ = clamp(targetZ, zBoundMin, zBoundMax);
         const stepDist = Math.hypot(candX - tr.curX, candZ - tr.curZ);
         if (stepDist > 1e-4) {
-          const curY = this.terrain.sampleHeight(tr.curX, tr.curZ);
-          const candY = this.terrain.sampleHeight(candX, candZ);
-          const climbGrade = (candY - curY) / Math.max(0.05, stepDist);
-          if (climbGrade > MAX_CLIMB_SLOPE) {
+          // Shared drive rules (runtime/sim/drive.js) — identical to the live WASD preview in main.js.
+          // Structures only block steps that do not move the tank out of them (tank-vs-tank separation is
+          // resolved by the bumper pass below).
+          const obstacles = this._structureObstacles(tank.scale);
+          const step = pickDriveStep(
+            this.terrain,
+            tr.curX,
+            tr.curZ,
+            (candX - tr.curX) / stepDist,
+            (candZ - tr.curZ) / stepDist,
+            stepDist,
+            maxClimb,
+            obstacles,
+            (x, z) => ({ x: clamp(x, xBoundMin, xBoundMax), z: clamp(z, zBoundMin, zBoundMax) })
+          );
+          if (!step) {
             return { x: tr.curX, z: tr.curZ, yaw, moving: false };
           }
+          candX = step.x;
+          candZ = step.z;
         }
         return { x: candX, z: candZ, yaw, moving: true };
       });
@@ -1213,15 +1281,14 @@ export class MatchSim {
         for (const tr of tracks) {
           const tank = this.tanks[tr.seat];
           if (!tank.alive) continue;
-          const y = this.terrain.sampleHeight(tr.curX, tr.curZ);
-          const normal = this.terrain.sampleNormal(tr.curX, tr.curZ);
+          const sup = this.terrain.sampleTankSupport(tr.curX, tr.curZ, tr.curYaw, tank.chassis, tank.scale);
           tr.keyframes.push({
             frac,
             x: round3(tr.curX),
-            y: round3(y),
+            y: round3(sup.y),
             z: round3(tr.curZ),
             hullYaw: round3(tr.curYaw),
-            normal,
+            normal: sup.normal,
           });
         }
       }
@@ -1230,11 +1297,8 @@ export class MatchSim {
     for (const tr of tracks) {
       const tank = this.tanks[tr.seat];
       if (!tank.alive) continue;
-      tank.x = tr.curX;
-      tank.z = tr.curZ;
-      tank.y = this.terrain.sampleHeight(tank.x, tank.z);
-      tank.hullYaw = tr.endHullYaw != null ? tr.endHullYaw : tr.curYaw;
-      tank.normal = this.terrain.sampleNormal(tank.x, tank.z);
+      const finalYaw = tr.endHullYaw != null ? tr.endHullYaw : tr.curYaw;
+      this._groundTank(tank, tr.curX, tr.curZ, finalYaw);
       tr.endX = round3(tank.x);
       tr.endY = round3(tank.y);
       tr.endZ = round3(tank.z);
@@ -1606,17 +1670,26 @@ export class MatchSim {
                   prePushMap.set(target.seat, { x: target.x, y: target.y, z: target.z || 0 });
                   const ux = pushX / pushLen;
                   const uz = pushZ / pushLen;
-                  let candX = clamp(target.x + ux * kbDist, xBoundMin, xBoundMax);
-                  let candZ = clamp((target.z || 0) + uz * kbDist, zBoundMin, zBoundMax);
-                  const blocked = this.tanks.some(
-                    (other) => other.seat !== target.seat && other.alive && Math.hypot(other.x - candX, (other.z || 0) - candZ) < MIN_TANK_SEP * 0.85
-                  );
-                  if (!blocked) {
-                    knockbackMeters = round2(Math.hypot(candX - target.x, candZ - (target.z || 0)));
-                    target.x = candX;
-                    target.z = candZ;
-                    target.y = this.terrain.sampleHeight(candX, candZ);
-                    target.normal = this.terrain.sampleNormal(candX, candZ);
+                  const marchSteps = Math.max(1, Math.ceil(kbDist / 0.75));
+                  const stepLen = kbDist / marchSteps;
+                  let curKbX = target.x;
+                  let curKbZ = target.z || 0;
+                  for (let ms = 0; ms < marchSteps; ms++) {
+                    const nx = clamp(curKbX + ux * stepLen, xBoundMin, xBoundMax);
+                    const nz = clamp(curKbZ + uz * stepLen, zBoundMin, zBoundMax);
+                    const blockedByTank = this.tanks.some(
+                      (other) => other.seat !== target.seat && other.alive && Math.hypot(other.x - nx, (other.z || 0) - nz) < MIN_TANK_SEP * 0.85
+                    );
+                    if (blockedByTank || this.isTankBlockedByStructure(nx, nz, target.scale)) break;
+                    const yNow = this.terrain.sampleHeight(curKbX, curKbZ);
+                    const yNext = this.terrain.sampleHeight(nx, nz);
+                    if ((yNext - yNow) / Math.max(0.1, stepLen) > 1.35) break;
+                    curKbX = nx;
+                    curKbZ = nz;
+                  }
+                  knockbackMeters = round2(Math.hypot(curKbX - target.x, curKbZ - (target.z || 0)));
+                  if (knockbackMeters > 0.02) {
+                    this._groundTank(target, curKbX, curKbZ, target.hullYaw);
                   }
                 }
               }
@@ -1654,6 +1727,46 @@ export class MatchSim {
 
         const slides = this._settleAndSlideTanks3D(imp.t, prePushMap);
 
+        // v12 FALL DAMAGE — dropped into a freshly dug pit / ground collapsed / knocked off a ledge. Scaled by the
+        // real height lost on the deformed heightfield (hazards.js FALL); credited to the shell that caused it.
+        if (this.terrainHazards) {
+          for (const sl of slides) {
+            const tank = this.tanks[sl.seat];
+            if (!tank || !tank.alive || tank.hp <= 0) continue;
+            const fallDmg = fallDamageFor(sl.fallMeters || 0, sl.slidMeters || 0, tank.armorTier || 1);
+            if (fallDmg <= 0) continue;
+            const hpBefore = tank.hp;
+            const lost = Math.min(hpBefore, fallDmg);
+            tank.hp = Math.max(0, tank.hp - fallDmg);
+            tank.fallDamageTaken = (tank.fallDamageTaken || 0) + lost;
+            sl.fallDmg = fallDmg;
+            const isSelf = tank.seat === p.ownerSeat;
+            const isOpponent = !isSelf && (!this.mode.teams || tank.team !== p.ownerTeam);
+            if (isOpponent && shooter) {
+              shooter.damageDealt += lost;
+              shooter.fallDamageDealt = (shooter.fallDamageDealt || 0) + lost;
+            }
+            events.push({
+              type: "hazard_damage",
+              kind: "fall",
+              t: round4(imp.t + 0.42),
+              seat: tank.seat,
+              name: tank.name,
+              attackerSeat: p.ownerSeat,
+              dmg: fallDmg,
+              fallMeters: sl.fallMeters,
+              effectiveFallMeters: round2(Math.max(0, (sl.fallMeters || 0) - 0.75 * (sl.slidMeters || 0))),
+              hpAfter: tank.hp,
+              x: round3(tank.x),
+              y: round3(tank.y),
+              z: round3(tank.z || 0),
+            });
+            if (tank.hp <= 0 && hpBefore > 0) {
+              pendingKills.push({ target: tank, killerSeat: p.ownerSeat, isOpponent, posthumous: shooterWasDestroyed, cause: "fall" });
+            }
+          }
+        }
+
         // Environmental Magma Hazard in Basalt Caldera!
         if (this.advancedCombat && this.arenaId === "basalt_caldera" && this.terrain.arena.waterY != null) {
           const lavaY = this.terrain.arena.waterY + 0.38;
@@ -1680,7 +1793,7 @@ export class MatchSim {
                 z: round3(tank.z || 0),
               });
               if (tank.hp <= 0 && hpBefore > 0) {
-                pendingKills.push({ target: tank, killerSeat: p.ownerSeat, isOpponent, posthumous: shooterWasDestroyed, lavaKill: true });
+                pendingKills.push({ target: tank, killerSeat: p.ownerSeat, isOpponent, posthumous: shooterWasDestroyed, lavaKill: true, cause: "lava" });
               }
             }
           }
@@ -1738,12 +1851,82 @@ export class MatchSim {
             killerSeat: pk.killerSeat,
             posthumous: pk.posthumous,
             lavaKill: !!pk.lavaKill,
+            cause: pk.cause || "shell",
             ffaRepairNextVolley: !!this.mode.keepAllOnField,
           });
         }
       }
 
       idx = end;
+    }
+  }
+
+  /**
+   * v12 RUST — every resolved volley advances the hazard clock by RUST.secondsPerVolley for every tank. Tanks whose
+   * hull sits in the oasis water accumulate exposure (warning during the grace period, then escalating damage);
+   * out of the water the exposure decays. Pure function of positions → identical on every client and the worker.
+   */
+  _applyRustHazard(events, atTime, seats = null) {
+    if (!this.terrainHazards) return;
+    const arena = this.terrain.arena;
+    if (!arena || arena.hazardWater !== "water") return;
+    const dt = RUST.secondsPerVolley;
+    const only = seats ? new Set(seats) : null;
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      if (only && !only.has(tank.seat)) continue;
+      const inWater = isTankInRustWater(arena, tank.y);
+      const prevExposure = tank.rustExposure || 0;
+      const r = stepRust({ exposure: prevExposure, carry: tank.rustCarry || 0 }, inWater, dt);
+      tank.rustExposure = round3(r.exposure);
+      tank.rustCarry = round4(r.carry);
+      if (inWater && r.warning) {
+        events.push({
+          type: "rust_warning",
+          t: atTime,
+          seat: tank.seat,
+          name: tank.name,
+          exposure: tank.rustExposure,
+          graceLeft: round2(Math.max(0, RUST.graceSeconds - r.exposure)),
+          rust: round3(rustMeter(r.exposure)),
+          x: round3(tank.x),
+          y: round3(tank.y),
+          z: round3(tank.z || 0),
+        });
+      }
+      if (r.dmg > 0) {
+        const hpBefore = tank.hp;
+        tank.hp = Math.max(0, tank.hp - r.dmg);
+        tank.rustDamageTaken = (tank.rustDamageTaken || 0) + Math.min(hpBefore, r.dmg);
+        events.push({
+          type: "hazard_damage",
+          kind: "rust",
+          t: atTime,
+          seat: tank.seat,
+          name: tank.name,
+          dmg: r.dmg,
+          hpAfter: tank.hp,
+          rust: round3(rustMeter(r.exposure)),
+          x: round3(tank.x),
+          y: round3(tank.y),
+          z: round3(tank.z || 0),
+        });
+        if (tank.hp <= 0 && hpBefore > 0) {
+          tank.alive = false;
+          tank.hullBreachesSuffered += 1;
+          events.push({
+            type: "destroyed",
+            t: atTime,
+            seat: tank.seat,
+            name: tank.name,
+            killerSeat: null,
+            posthumous: false,
+            lavaKill: false,
+            cause: "rust",
+            ffaRepairNextVolley: !!this.mode.keepAllOnField,
+          });
+        }
+      }
     }
   }
 
@@ -1760,7 +1943,8 @@ export class MatchSim {
       const startY = pre ? pre.y : tank.y;
       const startZ = pre ? pre.z : (tank.z || 0);
       let curX = tank.x, curZ = tank.z || 0;
-      let curY = this.terrain.sampleHeight(curX, curZ);
+      let curSup = this.terrain.sampleTankSupport(curX, curZ, tank.hullYaw || 0, tank.chassis, tank.scale);
+      let curY = curSup.y;
       const path = [{ x: round3(startX), y: round3(startY), z: round3(startZ) }];
       if (pre) {
         path.push({ x: round3(curX), y: round3(curY), z: round3(curZ) });
@@ -1780,30 +1964,33 @@ export class MatchSim {
         const nextZ = clamp(curZ + dz, zBoundMin, zBoundMax);
         if (Math.hypot(nextX - curX, nextZ - curZ) < 1e-4) break;
 
-        const blocked = this.tanks.some(
-          (other) =>
-            other.seat !== tank.seat &&
-            other.alive &&
-            Math.hypot(other.x - nextX, (other.z || 0) - nextZ) < MIN_TANK_SEP * 0.88
-        );
+        const blocked =
+          this.isTankBlockedByStructure(nextX, nextZ, tank.scale) ||
+          this.tanks.some(
+            (other) =>
+              other.seat !== tank.seat &&
+              other.alive &&
+              Math.hypot(other.x - nextX, (other.z || 0) - nextZ) < MIN_TANK_SEP * 0.88
+          );
         if (blocked) break;
 
         curX = nextX;
         curZ = nextZ;
-        curY = this.terrain.sampleHeight(curX, curZ);
+        curSup = this.terrain.sampleTankSupport(curX, curZ, tank.hullYaw || 0, tank.chassis, tank.scale);
+        curY = curSup.y;
         slid += STEP;
         if (Math.round(slid / STEP) % 2 === 0) {
           path.push({ x: round3(curX), y: round3(curY), z: round3(curZ) });
         }
       }
 
+      // ALWAYS re-ground every tank onto the deformed terrain (even for tiny <4cm rim lifts/slumps!)
+      this._groundTank(tank, curX, curZ, tank.hullYaw || 0);
+      curY = tank.y;
+
       const dropY = Math.abs(curY - startY);
       const moveHZ = Math.hypot(curX - startX, curZ - startZ);
-      if (dropY > 0.04 || moveHZ > 0.04) {
-        tank.x = curX;
-        tank.z = curZ;
-        tank.y = curY;
-        tank.normal = this.terrain.sampleNormal(curX, curZ);
+      if (dropY > 0.025 || moveHZ > 0.03) {
         path.push({ x: round3(curX), y: round3(curY), z: round3(curZ) });
         slides.push({
           seat: tank.seat,
@@ -1817,6 +2004,7 @@ export class MatchSim {
           normal: tank.normal,
           slidMeters: round2(moveHZ),
           droppedMeters: round2(dropY),
+          fallMeters: round2(Math.max(0, startY - curY)),
           path,
         });
       }
@@ -2001,10 +2189,21 @@ export class MatchSim {
       });
     }
 
+    // v12: round-cap tiebreaks compare the share of hull remaining (HP / max HP), not absolute HP — before, an
+    // upgraded 237-HP tank "won on health" against a 108-HP bot without landing a shot.
+    const hullShare = (list) => {
+      const max = list.reduce((s, t) => s + Math.max(1, t.maxHp || 100), 0);
+      const hp = list.filter((t) => t.alive).reduce((s, t) => s + Math.max(0, t.hp), 0);
+      return Math.round((hp / Math.max(1, max)) * 10000) / 10000;
+    };
     if (this.mode.teams) {
-      const hp0 = this.tanks.filter((t) => t.team === 0 && t.alive).reduce((s, t) => s + t.hp, 0);
-      const hp1 = this.tanks.filter((t) => t.team === 1 && t.alive).reduce((s, t) => s + t.hp, 0);
-      if (hp0 === hp1) {
+      const team0 = this.tanks.filter((t) => t.team === 0);
+      const team1 = this.tanks.filter((t) => t.team === 1);
+      const hp0 = team0.filter((t) => t.alive).reduce((s, t) => s + t.hp, 0);
+      const hp1 = team1.filter((t) => t.alive).reduce((s, t) => s + t.hp, 0);
+      const sh0 = hullShare(team0);
+      const sh1 = hullShare(team1);
+      if (sh0 === sh1) {
         return this._finalizeResult({
           outcome: "draw",
           winnerTeam: null,
@@ -2014,19 +2213,21 @@ export class MatchSim {
           winningShot,
         });
       }
-      const wTeam = hp0 > hp1 ? 0 : 1;
+      const wTeam = sh0 > sh1 ? 0 : 1;
+      const wSh = Math.max(sh0, sh1), lSh = Math.min(sh0, sh1);
       return this._finalizeResult({
         outcome: "team_win",
         winnerTeam: wTeam,
         winnerSeat: null,
         title: `TEAM ${TEAM_META[wTeam].name.toUpperCase()} WINS ON HULL LEAD!`,
-        subtitle: `${Math.max(hp0, hp1)} HP vs. ${Math.min(hp0, hp1)} HP after 6 volleys.`,
+        subtitle: `${Math.round(wSh * 100)}% vs. ${Math.round(lSh * 100)}% hull remaining (${wTeam === 0 ? hp0 : hp1} HP vs. ${wTeam === 0 ? hp1 : hp0} HP) after 6 volleys.`,
         winningShot,
       });
     }
 
-    const sorted = [...this.tanks].sort((a, b) => b.hp - a.hp);
-    if (sorted[0].hp === sorted[1].hp) {
+    const share = (t) => hullShare([t]);
+    const sorted = [...this.tanks].sort((a, b) => share(b) - share(a) || a.seat - b.seat);
+    if (share(sorted[0]) === share(sorted[1])) {
       return this._finalizeResult({
         outcome: "draw",
         winnerTeam: null,
@@ -2042,7 +2243,7 @@ export class MatchSim {
       winnerTeam: w.team,
       winnerSeat: w.seat,
       title: `${w.name.toUpperCase()} WINS ON HEALTH!`,
-      subtitle: `Led ${sorted[0].hp} HP to ${sorted[1].hp} HP at the round cap.`,
+      subtitle: `Led ${Math.round(share(sorted[0]) * 100)}% to ${Math.round(share(sorted[1]) * 100)}% hull (${sorted[0].hp} HP vs ${sorted[1].hp} HP) at the round cap.`,
       winningShot,
     });
   }
@@ -2157,10 +2358,17 @@ export class MatchSim {
       kills: t.kills,
       directHits: t.directHits || 0,
       cratesCollected: t.cratesCollected || 0,
+      goldCratesCollected: t.goldCratesCollected || 0,
       depotsDestroyed: t.depotsDestroyed || 0,
       bonusGoldEarned: t.bonusGoldEarned || 0,
       hullBreachesSuffered: t.hullBreachesSuffered,
       lastShotOutcome: t.lastShotOutcome,
+      rustExposure: t.rustExposure || 0,
+      rust: round3(rustMeter(t.rustExposure || 0)),
+      inRustWater: this.terrainHazards ? isTankInRustWater(this.terrain.arena, t.y) : false,
+      rustGraceLeft: round2(Math.max(0, RUST.graceSeconds - (t.rustExposure || 0))),
+      fallDamageTaken: t.fallDamageTaken || 0,
+      rustDamageTaken: t.rustDamageTaken || 0,
     };
   }
 
@@ -2220,5 +2428,21 @@ export class MatchSim {
 }
 
 function round2(n) { return Math.round(n * 100) / 100; }
+
+/**
+ * The live driving preview only records a waypoint every ~2.2m, so the player's real end position
+ * (`start + moveDelta`) was usually NOT the last waypoint and the authoritative replay stopped up to 2.2m short
+ * (tank visibly snapped back after firing). Append the true end point as the final waypoint (v11).
+ */
+function withFinalWaypoint(tank, cmd) {
+  if (!cmd || !Array.isArray(cmd.waypoints) || cmd.waypoints.length < 2) return null;
+  const wps = cmd.waypoints;
+  const endX = tank.x + (Number(cmd.moveDeltaX) || 0);
+  const endZ = (tank.z || 0) + (Number(cmd.moveDeltaZ) || 0);
+  const last = wps[wps.length - 1];
+  if (Math.hypot(endX - last.x, endZ - last.z) <= 0.05) return wps;
+  const hullYaw = cmd.hullYaw != null && Number.isFinite(Number(cmd.hullYaw)) ? Number(cmd.hullYaw) : last.hullYaw;
+  return [...wps, { x: endX, z: endZ, hullYaw }];
+}
 function round3(n) { return Math.round(n * 1000) / 1000; }
 function round4(n) { return Math.round(n * 10000) / 10000; }

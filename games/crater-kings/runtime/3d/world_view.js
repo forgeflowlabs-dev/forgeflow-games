@@ -9,6 +9,7 @@ import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
+import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { FrameProf, NOOP_PROF } from "./ffg_frameprof.js";
 import { createTankRig, createProjectileMesh } from "./tank_factory.js";
@@ -29,6 +30,21 @@ export const CAMERA_PRESETS = Object.freeze({
   gunner:   Object.freeze({ id: "gunner",   label: "SNIPER SIGHT", fov: 32 }),
 });
 const PRESET_ORDER = ["chase", "tactical", "gunner"];
+const TACTICAL_MAX_HORIZ_RADIUS = 185;
+// Adaptive quality thresholds (mean frame time over a 4s window): drop a tier above ~40fps-equivalent 25ms,
+// climb back only after three consecutive windows under 14.5ms (~69fps) and at most after two drops.
+const AUTO_QUALITY_DOWN_MS = 25;
+const AUTO_QUALITY_UP_MS = 14.5;
+function initialAutoTier() {
+  try {
+    const coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    const small = Math.min(window.innerWidth, window.innerHeight) < 500;
+    const lowMem = navigator.deviceMemory != null && navigator.deviceMemory <= 4;
+    if (coarse && (small || lowMem)) return "low";
+    if (coarse || lowMem) return "med";
+  } catch (e) {}
+  return "high";
+}
 
 const MAX_ROCK_PARTICLES = 320;
 const MAX_DUST_PARTICLES = 480;
@@ -49,6 +65,109 @@ const _tmpColor = new THREE.Color();
 function smoothstep(edge0, edge1, x) {
   const t = clamp((x - edge0) / Math.max(1e-5, edge1 - edge0), 0, 1);
   return t * t * (3 - 2 * t);
+}
+
+/**
+ * Unit-sized (≈1 wide, 1 tall, centred at origin) eroded rock formation for the distant 360° ring.
+ * Desert/volcanic: stepped mesa with wobbly radius, ledges and a slightly domed cap. Snow: jagged peak.
+ * Vertex colours carry strata (lighter bands, darker base) so instancing still gets visual variety.
+ */
+function buildErodedMesaGeometry(biome, rng) {
+  const isPeak = biome === "snow";
+  const radial = 28;
+  const rows = 14;
+  const geo = isPeak
+    ? new THREE.ConeGeometry(1.05, 1.25, radial, rows, false)
+    : new THREE.CylinderGeometry(0.56, 0.96, 1.0, radial, rows, false);
+  const pos = geo.attributes.position;
+  const height = isPeak ? 1.25 : 1.0;
+  const phases = [rng() * 6.283, rng() * 6.283, rng() * 6.283];
+  const cols = new Float32Array(pos.count * 3);
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const r = Math.hypot(x, z);
+    const v = y / height + 0.5; // 0 bottom .. 1 top
+    if (r > 1e-4) {
+      const a = Math.atan2(z, x);
+      // Low-frequency lobes + higher-frequency gullies, stronger near the base (talus) than at the cap.
+      let wob = 0.09 * Math.sin(a * 3 + phases[0]) + 0.05 * Math.sin(a * 7 + phases[1] + v * 2.0) + 0.025 * Math.sin(a * 17 + phases[2]);
+      if (!isPeak) {
+        // Terraces: pull the wall in a little just under each ledge.
+        const ledge = Math.abs(Math.sin(v * Math.PI * 3.0));
+        wob -= (1 - ledge) * 0.04;
+      }
+      const k = 1 + wob * (isPeak ? 1.4 : 1.0);
+      pos.setX(i, x * k);
+      pos.setZ(i, z * k);
+    } else if (!isPeak && v > 0.99) {
+      pos.setY(i, y + 0.02); // gently domed cap centre
+    }
+    const band = 0.5 + 0.5 * Math.sin(v * 19.0 + Math.sin(Math.atan2(z, x) * 2.0) * 0.6);
+    const base = isPeak ? lerp(0.78, 1.06, v) : lerp(0.62, 1.0, Math.min(1, v * 1.4));
+    const shade = base * (isPeak ? 1.0 : lerp(0.88, 1.1, band));
+    const snowCap = isPeak ? smoothstep(0.62, 0.8, v) * 0.35 : 0;
+    cols[i * 3] = Math.min(1.25, shade + snowCap);
+    cols[i * 3 + 1] = Math.min(1.25, shade + snowCap);
+    cols[i * 3 + 2] = Math.min(1.25, shade + snowCap);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * Sculpted Weathered Natural Stone Arch Geometry (wide buttress piers, craggy eroded span & layered strata vertex colors)
+ * replacing smooth geometric TorusGeometry pipe rings on the outer horizon.
+ */
+function buildWeatheredArchGeometry(biome, rng) {
+  const geo = new THREE.TorusGeometry(26, 4.4, 12, 34, Math.PI);
+  const pos = geo.attributes.position;
+  const cols = new Float32Array(pos.count * 3);
+  const p0 = rng() * 6.283;
+  const p1 = rng() * 6.283;
+  const p2 = rng() * 6.283;
+  const isSnow = biome === "snow";
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const archAng = Math.atan2(Math.max(0, y), x); // 0 .. PI along arch span
+    const cx = Math.cos(archAng) * 26;
+    const cy = Math.sin(archAng) * 26;
+    const rx = x - cx;
+    const ry = y - cy;
+    const rz = z;
+    const tubeAng = Math.atan2(rz, rx * Math.cos(archAng) + ry * Math.sin(archAng));
+
+    // Wide flared sandstone/basalt buttress bases tapering into a chiseled keystone span at the crown
+    const crownT = Math.sin(archAng);
+    const thickness = lerp(1.55, 0.76, Math.pow(crownT, 0.8));
+    const flatTop = ry > 0 ? 0.78 : 1.08;
+    const crag =
+      1.0 +
+      0.14 * Math.sin(archAng * 7.0 + p0) +
+      0.1 * Math.sin(tubeAng * 3.0 + archAng * 5.0 + p1) +
+      0.06 * Math.cos(tubeAng * 5.0 - archAng * 11.0 + p2);
+
+    const nx = cx + rx * thickness * crag;
+    const ny = cy + ry * thickness * flatTop * crag;
+    const nz = rz * lerp(1.45, 0.85, crownT) * crag;
+    pos.setXYZ(i, nx, ny, nz);
+
+    const hNorm = clamp((ny + 4.0) / 31.0, 0, 1);
+    const strata = 0.5 + 0.5 * Math.sin(ny * 0.68 + Math.sin(nx * 0.12) * 1.1);
+    let shade = lerp(0.66, 1.06, hNorm) * lerp(0.86, 1.12, strata);
+    const snowDust = isSnow && ry > 0 ? smoothstep(0.35, 0.85, crownT) * 0.28 : 0;
+    cols[i * 3] = Math.min(1.25, shade + snowDust);
+    cols[i * 3 + 1] = Math.min(1.25, shade + snowDust);
+    cols[i * 3 + 2] = Math.min(1.25, shade + snowDust);
+  }
+  geo.setAttribute("color", new THREE.BufferAttribute(cols, 3));
+  geo.computeVertexNormals();
+  return geo;
 }
 
 /**
@@ -303,12 +422,15 @@ function createFluidMaterial(biome) {
       uSunDir: { value: new THREE.Vector3(0.55, 0.72, 0.42).normalize() },
     },
     vertexShader: `
+      attribute float aDepth;
       varying vec3 vWorldPos;
       varying vec2 vUv;
+      varying float vDepth;
       uniform float uTime;
       uniform float uMode;
       void main() {
         vUv = uv;
+        vDepth = aDepth;
         vec3 p = position;
         float wave = sin(p.x * 0.22 + uTime * 1.8) * cos(p.z * 0.24 - uTime * 1.4) * (uMode > 0.5 && uMode < 1.5 ? 0.02 : 0.09);
         p.y += wave;
@@ -320,6 +442,7 @@ function createFluidMaterial(biome) {
     fragmentShader: `
       varying vec3 vWorldPos;
       varying vec2 vUv;
+      varying float vDepth;
       uniform float uTime;
       uniform float uMode;
       uniform vec3 uSunDir;
@@ -338,14 +461,18 @@ function createFluidMaterial(biome) {
       void main() {
         vec2 p = vWorldPos.xz;
         if (uMode > 1.5) {
-          // Churning volcanic magma with bright molten fissures & dark basalt crust!
-          float n1 = vnoise(p * 0.22 + vec2(uTime * 0.18, -uTime * 0.14));
-          float n2 = vnoise(p * 0.55 - vec2(uTime * 0.26, uTime * 0.21));
-          float crack = smoothstep(0.36, 0.72, n1 * 0.65 + n2 * 0.45);
-          vec3 crust = vec3(0.14, 0.05, 0.04);
-          vec3 lava = mix(vec3(0.95, 0.22, 0.02), vec3(1.0, 0.82, 0.22), crack);
-          vec3 col = mix(crust, lava, smoothstep(0.28, 0.68, crack));
-          gl_FragColor = vec4(col, 0.95);
+          // Cohesive volcanic magma veins with dark cooled obsidian crust on shallow shelves (eliminates noisy centre specks!)
+          float n1 = vnoise(p * 0.11 + vec2(uTime * 0.11, -uTime * 0.08));
+          float n2 = vnoise(p * 0.24 - vec2(uTime * 0.15, uTime * 0.12));
+          float flow = n1 * 0.68 + n2 * 0.32;
+          float deepPool = smoothstep(0.28, 0.85, vDepth);
+          float crack = smoothstep(0.44, 0.74, flow) * deepPool;
+          vec3 crust = vec3(0.11, 0.05, 0.05);
+          vec3 emberRim = vec3(0.72, 0.16, 0.02);
+          vec3 lavaCore = mix(vec3(0.96, 0.26, 0.03), vec3(1.0, 0.84, 0.24), smoothstep(0.35, 0.88, crack));
+          vec3 col = mix(crust, mix(emberRim, lavaCore, smoothstep(0.12, 0.55, crack)), smoothstep(0.08, 0.52, crack + deepPool * 0.28));
+          float edgeM = smoothstep(0.03, 0.26, vDepth);
+          gl_FragColor = vec4(col, 0.94 * edgeM);
           return;
         }
 
@@ -364,14 +491,23 @@ function createFluidMaterial(biome) {
           vec3 iceSurface = vec3(0.76, 0.92, 1.0);
           float frost = smoothstep(0.45, 0.82, w1 * 0.6 + w2 * 0.4);
           vec3 col = mix(iceDeep, iceSurface, clamp(fresnel * 0.7 + frost * 0.45, 0.0, 1.0)) + vec3(1.0) * spec * 0.75;
-          gl_FragColor = vec4(col, 0.88);
+          col = mix(vec3(0.9, 0.96, 1.0), col, smoothstep(0.0, 0.25, vDepth));
+          gl_FragColor = vec4(col, 0.88 * smoothstep(0.0, 0.12, vDepth));
         } else {
-          // Turquoise desert oasis water with golden sun sparkles
-          vec3 deepCol = vec3(0.04, 0.34, 0.46);
-          vec3 skyRefl = vec3(0.38, 0.74, 0.92);
-          float caustic = smoothstep(0.52, 0.78, w1 * 0.55 + w2 * 0.45) * 0.14;
-          vec3 col = mix(deepCol, skyRefl, clamp(fresnel * 0.85, 0.0, 1.0)) + vec3(0.2, 0.55, 0.6) * caustic + vec3(1.0, 0.93, 0.75) * spec * 1.15;
-          gl_FragColor = vec4(col, 0.84);
+          // Turquoise desert oasis water with crisp sun glints & deep pool absorption (no washed-out overhead glare!)
+          float depthT = smoothstep(0.15, 1.65, vDepth);
+          vec3 deepCol = mix(vec3(0.07, 0.50, 0.58), vec3(0.02, 0.28, 0.40), depthT);
+          vec3 skyRefl = vec3(0.32, 0.70, 0.88);
+          float caustic = smoothstep(0.54, 0.80, w1 * 0.55 + w2 * 0.45) * 0.12;
+          float overheadDamp = 1.0 - smoothstep(0.62, 0.92, viewDir.y) * 0.72;
+          float glint = pow(max(0.0, dot(n, halfVec)), 145.0) * 1.1 * overheadDamp;
+          vec3 col = mix(deepCol, skyRefl, clamp(fresnel * 0.78, 0.0, 0.82)) + vec3(0.18, 0.55, 0.60) * caustic + vec3(1.0, 0.94, 0.78) * glint;
+          // Shallow-water turquoise tint + animated shoreline foam + smooth shore alpha
+          float shallow = 1.0 - smoothstep(0.0, 0.65, vDepth);
+          col = mix(col, vec3(0.28, 0.68, 0.68), shallow * 0.34);
+          float foam = (1.0 - smoothstep(0.03, 0.15, vDepth)) * (0.58 + 0.42 * sin(uTime * 2.2 + (w1 + w2) * 6.0));
+          col = mix(col, vec3(0.92, 0.97, 0.95), clamp(foam, 0.0, 1.0) * 0.40);
+          gl_FragColor = vec4(col, mix(0.72, 0.88, smoothstep(0.0, 0.8, vDepth)) * smoothstep(0.0, 0.11, vDepth));
         }
       }
     `,
@@ -381,7 +517,9 @@ function createFluidMaterial(biome) {
 export class WorldView3D {
   constructor(parentEl, settings = {}) {
     this.parent = parentEl;
-    this.quality = QUALITY_TIERS[settings.quality] ? settings.quality : "high";
+    this._startAuto = settings.quality === "auto";
+    this.quality = QUALITY_TIERS[settings.quality] ? settings.quality : this._startAuto ? initialAutoTier() : "high";
+    this.autoQuality = false;
     this.reducedShake = !!settings.reducedShake;
     this.reducedFlashes = !!settings.reducedFlashes;
     this.duelFollowCam = settings.duelFollowCam !== false;
@@ -485,7 +623,7 @@ export class WorldView3D {
     // Wheel adjusts cannon launch power (`±5%` per notch) unless Alt is held for camera zoom!
     this.onWheelPowerDelta = null;
 
-    this.applyQuality(this.quality);
+    this.applyQuality(this._startAuto ? "auto" : this.quality);
     this._bindCameraInput();
     this._resize();
     this._onResize = () => this._resize();
@@ -552,13 +690,15 @@ export class WorldView3D {
     this.sunLight.position.set(84, 118, 66);
     this.sunLight.castShadow = true;
     this.sunLight.shadow.mapSize.set(1024, 1024);
-    this.sunLight.shadow.camera.left = -112;
-    this.sunLight.shadow.camera.right = 112;
-    this.sunLight.shadow.camera.top = 112;
-    this.sunLight.shadow.camera.bottom = -112;
-    this.sunLight.shadow.camera.near = 15;
-    this.sunLight.shadow.camera.far = 295;
-    this.sunLight.shadow.bias = -0.0006;
+    this.sunLight.shadow.camera.left = -168;
+    this.sunLight.shadow.camera.right = 168;
+    this.sunLight.shadow.camera.top = 168;
+    this.sunLight.shadow.camera.bottom = -168;
+    this.sunLight.shadow.camera.near = 12;
+    this.sunLight.shadow.camera.far = 425;
+    this.sunLight.shadow.bias = -0.00045;
+    this.sunLight.shadow.normalBias = 0.045;
+    this.sunLight.shadow.camera.updateProjectionMatrix();
     this.scene.add(this.sunLight);
     this.scene.add(this.sunLight.target);
 
@@ -1010,24 +1150,44 @@ export class WorldView3D {
         }
         const maxZoom = this.cameraPresetId === "tactical" ? 3.2 : 10.8;
         this.camZoomScale = clamp(this.camZoomScale * (dir > 0 ? 1.15 : 1 / 1.15), 0.38, maxZoom);
+        this.onCameraViewChanged?.();
       },
       { passive: false }
     );
+
+    let activeOrbitPointerId = null;
+    const clearOrbitMode = () => {
+      if (activeOrbitPointerId != null) {
+        try {
+          if (dom.hasPointerCapture?.(activeOrbitPointerId)) dom.releasePointerCapture(activeOrbitPointerId);
+        } catch (err) {}
+        activeOrbitPointerId = null;
+      }
+      mode = null;
+    };
 
     dom.addEventListener("pointerdown", (e) => {
       if (e.button === 2) {
         mode = e.shiftKey ? "pan" : "orbit";
         lastX = e.clientX;
         lastY = e.clientY;
+        activeOrbitPointerId = e.pointerId;
+        try { dom.setPointerCapture(e.pointerId); } catch (err) {}
       } else if (e.button === 1) {
         mode = "pan";
         lastX = e.clientX;
         lastY = e.clientY;
+        activeOrbitPointerId = e.pointerId;
+        try { dom.setPointerCapture(e.pointerId); } catch (err) {}
       }
     });
 
     window.addEventListener("pointermove", (e) => {
       if (!mode) return;
+      if ((e.buttons & 6) === 0) {
+        clearOrbitMode();
+        return;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -1048,11 +1208,16 @@ export class WorldView3D {
         this.camUserPan.x = clamp(this.camUserPan.x - (basis.rightX * dx - basis.fwdX * dy) * panSpeed, -110, 110);
         this.camUserPan.z = clamp(this.camUserPan.z - (basis.rightZ * dx - basis.fwdZ * dy) * panSpeed, -95, 95);
       }
+      this.onCameraViewChanged?.();
     });
 
-    window.addEventListener("pointerup", () => {
-      mode = null;
+    window.addEventListener("pointerup", (e) => {
+      if (e.button === 1 || e.button === 2 || activeOrbitPointerId === e.pointerId) {
+        clearOrbitMode();
+      }
     });
+    window.addEventListener("pointercancel", clearOrbitMode);
+    window.addEventListener("blur", clearOrbitMode);
   }
 
   zoomByStep(steps = 1) {
@@ -1087,6 +1252,19 @@ export class WorldView3D {
   }
 
   applyQuality(q) {
+    if (q === "auto") {
+      // Adaptive: start from a device-appropriate tier, then renderFrame steps it down/up from measured frame time.
+      const wasAuto = this.autoQuality;
+      this.autoQuality = true;
+      if (!wasAuto) {
+        this._autoWin = { sum: 0, n: 0, t0: performance.now(), goodStreak: 0, downs: 0 };
+        q = initialAutoTier();
+      } else {
+        q = this.quality;
+      }
+    } else {
+      this.autoQuality = false;
+    }
     if (!QUALITY_TIERS[q]) q = "high";
     this.quality = q;
     const cfg = QUALITY_TIERS[q];
@@ -1107,6 +1285,50 @@ export class WorldView3D {
     this._resize();
     if (this.terrainField && this.sceneryGroup) {
       this._buildBackdropScenery(getArena(this.arenaId), this.terrainField.seed);
+    }
+  }
+
+  /** Adaptive quality governor (only when the player picked AUTO). Called once per rendered frame. */
+  _stepAutoQuality(rawGapMs) {
+    if (!this.autoQuality || this.menuShowcase || document.hidden) return;
+    const w = this._autoWin;
+    if (!w) return;
+    // Throttled / backgrounded frames (>=200ms) say nothing about GPU load: drop the window.
+    if (rawGapMs >= 200) {
+      w.sum = 0;
+      w.n = 0;
+      w.t0 = performance.now();
+      return;
+    }
+    w.sum += rawGapMs;
+    w.n++;
+    const now = performance.now();
+    if (now - w.t0 < 4000 || w.n < 60) return;
+    const mean = w.sum / w.n;
+    w.sum = 0;
+    w.n = 0;
+    w.t0 = now;
+    const order = ["low", "med", "high"];
+    const idx = order.indexOf(this.quality);
+    let next = null;
+    if (mean > AUTO_QUALITY_DOWN_MS && idx > 0) {
+      next = order[idx - 1];
+      w.downs++;
+      w.goodStreak = 0;
+    } else if (mean < AUTO_QUALITY_UP_MS && idx < 2 && w.downs < 2) {
+      w.goodStreak++;
+      if (w.goodStreak >= 3) {
+        next = order[idx + 1];
+        w.goodStreak = 0;
+      }
+    } else {
+      w.goodStreak = 0;
+    }
+    if (next) {
+      this.lastAutoQualityChange = { from: this.quality, to: next, meanMs: Math.round(mean * 10) / 10, at: Date.now() };
+      this.applyQuality(next);
+      this.autoQuality = true; // applyQuality(tier) clears the flag; AUTO stays selected
+      this.frameTimesMs.length = 0;
     }
   }
 
@@ -1143,6 +1365,7 @@ export class WorldView3D {
    * so moving your mouse left/right/up/down aims your tank turret & barrel directly in that 3D direction!
    */
   getScreenAimRay(clientX, clientY) {
+    this.camera.updateMatrixWorld();
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndcX = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     const ndcY = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
@@ -1157,23 +1380,110 @@ export class WorldView3D {
     };
   }
 
+  sampleCursorAimTarget(clientX, clientY, originX, originY, originZ, enemyTanks = null) {
+    const ray = this.getScreenAimRay(clientX, clientY);
+    const ro = ray.origin;
+    const rd = ray.dir;
+
+    let bestT = Infinity;
+    let hitPt = null;
+
+    if (Array.isArray(enemyTanks)) {
+      for (let i = 0; i < enemyTanks.length; i++) {
+        const t = enemyTanks[i];
+        if (!t || !t.alive) continue;
+        const cx = t.x;
+        const cy = (t.y || 14) + 1.35 * (t.scale || 1.0);
+        const cz = t.z || 0;
+        if (Math.hypot(cx - originX, cz - originZ) < 3.2) continue;
+        const rad = 2.65 * (t.scale || 1.0);
+        const ocx = ro.x - cx;
+        const ocy = ro.y - cy;
+        const ocz = ro.z - cz;
+        const b = ocx * rd.x + ocy * rd.y + ocz * rd.z;
+        const c = ocx * ocx + ocy * ocy + ocz * ocz - rad * rad;
+        const disc = b * b - c;
+        if (disc >= 0) {
+          const hitT = -b - Math.sqrt(disc);
+          if (hitT > 1.5 && hitT < bestT) {
+            bestT = hitT;
+            hitPt = { x: ro.x + rd.x * hitT, y: ro.y + rd.y * hitT, z: ro.z + rd.z * hitT };
+          }
+        }
+      }
+    }
+
+    const meshes = [];
+    if (this.terrainMesh) meshes.push(this.terrainMesh);
+    if (this.outerTerrainMesh) meshes.push(this.outerTerrainMesh);
+    if (meshes.length > 0) {
+      const hits = this._raycaster.intersectObjects(meshes, false);
+      if (hits && hits.length > 0) {
+        for (let i = 0; i < hits.length; i++) {
+          const h = hits[i];
+          if (h.distance >= bestT) break;
+          if (Math.hypot(h.point.x - originX, h.point.z - originZ) >= 3.4) {
+            bestT = h.distance;
+            hitPt = { x: h.point.x, y: h.point.y, z: h.point.z };
+            break;
+          }
+        }
+      }
+    }
+
+    if (hitPt) {
+      return {
+        hitSurface: true,
+        x: hitPt.x,
+        y: hitPt.y,
+        z: hitPt.z,
+        rayOrigin: ro,
+        rayDir: rd,
+        ndcX: ray.ndcX,
+        ndcY: ray.ndcY,
+      };
+    }
+
+    const camDist = Math.hypot(originX - ro.x, originY - ro.y, originZ - ro.z);
+    const lookDist = Math.max(96.0, camDist + 72.0);
+    return {
+      hitSurface: false,
+      x: ro.x + rd.x * lookDist,
+      y: ro.y + rd.y * lookDist,
+      z: ro.z + rd.z * lookDist,
+      rayOrigin: ro,
+      rayDir: rd,
+      ndcX: ray.ndcX,
+      ndcY: ray.ndcY,
+    };
+  }
+
   screenToTerrainPoint(clientX, clientY) {
+    this.camera.updateMatrixWorld();
     const rect = this.renderer.domElement.getBoundingClientRect();
     this._ndcVec.x = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     this._ndcVec.y = -((clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     this._raycaster.setFromCamera(this._ndcVec, this.camera);
 
-    if (this.terrainMesh) {
-      const hits = this._raycaster.intersectObject(this.terrainMesh, false);
+    const meshes = [];
+    if (this.terrainMesh) meshes.push(this.terrainMesh);
+    if (this.outerTerrainMesh) meshes.push(this.outerTerrainMesh);
+    if (meshes.length > 0) {
+      const hits = this._raycaster.intersectObjects(meshes, false);
       if (hits && hits.length > 0) {
         const pt = hits[0].point;
-        return { x: pt.x, y: pt.y, z: pt.z, hitTerrain: true };
+        return { x: clamp(pt.x, -94, 94), y: pt.y, z: clamp(pt.z, -82, 82), hitTerrain: true };
       }
     }
 
     const ray = this._raycaster.ray;
-    const fx = clamp(ray.origin.x + ray.direction.x * 95, -94, 94);
-    const fz = clamp(ray.origin.z + ray.direction.z * 95, -82, 82);
+    const rawX = ray.origin.x + ray.direction.x * 95;
+    const rawZ = ray.origin.z + ray.direction.z * 95;
+    const sx = Math.abs(rawX) > 94 ? 94 / Math.abs(rawX) : 1;
+    const sz = Math.abs(rawZ) > 82 ? 82 / Math.abs(rawZ) : 1;
+    const s = Math.min(sx, sz);
+    const fx = rawX * s;
+    const fz = rawZ * s;
     const fy = this.terrainField ? this.terrainField.sampleHeight(fx, fz) : 14;
     return { x: fx, y: fy, z: fz, hitTerrain: false };
   }
@@ -1456,6 +1766,66 @@ export class WorldView3D {
     geo.attributes.position.needsUpdate = true;
     geo.attributes.color.needsUpdate = true;
     geo.computeVertexNormals();
+    if (tf === this.terrainField) this._updateWaterDepth();
+
+    if (this.outerTerrainMesh && this.outerSkirtSeamPairs && this.outerSkirtSeamPairs.length) {
+      const oGeo = this.outerTerrainMesh.geometry;
+      const oPos = oGeo.attributes.position.array;
+      const oCol = oGeo.attributes.color.array;
+      let seamPosChanged = false;
+      let seamColChanged = false;
+      for (let i = 0; i < this.outerSkirtSeamPairs.length; i++) {
+        const pair = this.outerSkirtSeamPairs[i];
+        const ny = tf.heights[pair.tfIdx];
+        if (Math.abs(oPos[pair.outerIdx * 3 + 1] - ny) > 1e-5) {
+          oPos[pair.outerIdx * 3 + 1] = ny;
+          seamPosChanged = true;
+        }
+        const cr = col[pair.tfIdx * 3];
+        const cg = col[pair.tfIdx * 3 + 1];
+        const cb = col[pair.tfIdx * 3 + 2];
+        if (
+          Math.abs(oCol[pair.outerIdx * 3] - cr) > 1e-4 ||
+          Math.abs(oCol[pair.outerIdx * 3 + 1] - cg) > 1e-4 ||
+          Math.abs(oCol[pair.outerIdx * 3 + 2] - cb) > 1e-4
+        ) {
+          oCol[pair.outerIdx * 3] = cr;
+          oCol[pair.outerIdx * 3 + 1] = cg;
+          oCol[pair.outerIdx * 3 + 2] = cb;
+          seamColChanged = true;
+        }
+      }
+      if (seamColChanged) oGeo.attributes.color.needsUpdate = true;
+      if (seamPosChanged) {
+        oGeo.attributes.position.needsUpdate = true;
+        oGeo.computeVertexNormals();
+        const iNorm = geo.attributes.normal.array;
+        const oNorm = oGeo.attributes.normal.array;
+        for (let i = 0; i < this.outerSkirtSeamPairs.length; i++) {
+          const pair = this.outerSkirtSeamPairs[i];
+          oNorm[pair.outerIdx * 3] = iNorm[pair.tfIdx * 3];
+          oNorm[pair.outerIdx * 3 + 1] = iNorm[pair.tfIdx * 3 + 1];
+          oNorm[pair.outerIdx * 3 + 2] = iNorm[pair.tfIdx * 3 + 2];
+        }
+        oGeo.attributes.normal.needsUpdate = true;
+      }
+    }
+  }
+
+  _updateWaterDepth() {
+    const water = this.oasisWater;
+    const tf = this.terrainField;
+    if (!water || !tf) return;
+    const pos = water.geometry.attributes.position;
+    const dep = water.geometry.attributes.aDepth;
+    if (!dep) return;
+    const wy = water.position.y;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i) + water.position.x;
+      const z = pos.getZ(i) + water.position.z;
+      dep.array[i] = wy - tf.sampleHeight(x, z);
+    }
+    dep.needsUpdate = true;
   }
 
   _buildBackdropScenery(arena, seed) {
@@ -1469,52 +1839,276 @@ export class WorldView3D {
     }
     this.motePoints = null;
     this.oasisWater = null;
+    this.outerTerrainMesh = null;
+    this.outerSkirtSeamPairs = null;
 
     const rng = mulberry32(hashSeed(seed, "scenery360v4:" + arena.id));
     const pal = arena.rockPalette;
     const biome = arena.biome || "desert";
     const waterY = arena.waterY ?? 10.15;
     const { albedo, normalMap } = getTerrainTextures();
+    const isSnow = biome === "snow";
+    const tf = this.terrainField;
 
     // 1. Custom GLSL Animated Oasis Water / Glacier Ice / Volcanic Magma Plane!
-    const waterGeo = new THREE.PlaneGeometry(162, 140, 44, 38);
+    // v11: ~1.5m water grid with a per-vertex depth attribute (water level minus terrain) so the shader can
+    // fade / foam the shoreline; refreshed whenever craters reshape the terrain.
+    const waterGeo = new THREE.PlaneGeometry(162, 140, 108, 94);
     waterGeo.rotateX(-Math.PI * 0.5);
+    waterGeo.setAttribute("aDepth", new THREE.BufferAttribute(new Float32Array(waterGeo.attributes.position.count).fill(5), 1));
     this.fluidMat = createFluidMaterial(biome);
     const water = new THREE.Mesh(waterGeo, this.fluidMat);
     water.position.set(0, waterY, 0);
     this.sceneryGroup.add(water);
     this.oasisWater = water;
+    this._updateWaterDepth();
 
-    // 1b. Solid 3D Bedrock Mesa Pedestal beneath the 192m x 168m Platform (grounds full-map zoom views!)
-    const pedestalMat = new THREE.MeshStandardMaterial({
+    // 2. Seamless Full-Screen 1760m x 1760m 3D Outer Sand / Snow / Volcanic Terrain Skirt!
+    // Stitches vertex-for-vertex to `terrainField` along `[xMin..xMax] x [zMin..zMax]` so there is ZERO
+    // square grid cutoff, ZERO pedestal box, and ZERO empty off-grid void anywhere on screen at any zoom!
+    const xMin = tf ? tf.xMin : -96;
+    const xMax = tf ? tf.xMax : 96;
+    const zMin = tf ? tf.zMin : -84;
+    const zMax = tf ? tf.zMax : 84;
+    const OUTER_EXTENT = 880;
+    const RING_STEPS = 26;
+
+    const sampleOuterDuneHeight = (x, z) => {
+      const cx = clamp(x, xMin, xMax);
+      const cz = clamp(z, zMin, zMax);
+      let edgeH = tf ? tf.sampleHeight(cx, cz) : 21.0;
+      const outDist = Math.hypot(x - cx, z - cz);
+      if (outDist <= 1e-4) return edgeH;
+
+      // Smoothly blur clamped perimeter height as distance grows so the 4 outer corner quadrants have zero clamp kinks!
+      if (tf) {
+        const sp = Math.min(26.0, outDist * 0.72);
+        const hA = tf.sampleHeight(clamp(x - sp, xMin, xMax), clamp(z - sp, zMin, zMax));
+        const hB = tf.sampleHeight(clamp(x + sp, xMin, xMax), clamp(z - sp, zMin, zMax));
+        const hC = tf.sampleHeight(clamp(x - sp, xMin, xMax), clamp(z + sp, zMin, zMax));
+        const hD = tf.sampleHeight(clamp(x + sp, xMin, xMax), clamp(z + sp, zMin, zMax));
+        edgeH = edgeH * 0.36 + (hA + hB + hC + hD) * 0.16;
+      }
+
+      // C^1 smooth slope continuation across edges, tapering cleanly at the 4 corners so zero diagonal spoke ridges form!
+      let slopeLift = 0;
+      if (tf) {
+        const cornerDist = (xMax - Math.abs(cx)) + (zMax - Math.abs(cz));
+        const cornerSmooth = smoothstep(0.0, 26.0, cornerDist);
+        if (cornerSmooth > 0.001) {
+          const grad = tf.sampleGradient(cx, cz, 1.5);
+          const tangentSlope = (grad.gx * (x - cx) + grad.gz * (z - cz)) / outDist;
+          slopeLift =
+            cornerSmooth *
+            clamp(tangentSlope, -0.5, 0.5) *
+            16.0 *
+            (1.0 - Math.exp(-outDist / 16.0)) *
+            Math.exp(-outDist / 58.0);
+        }
+      }
+
+      const duneBase =
+        18.6 +
+        4.6 * Math.sin(x * 0.015 + z * 0.011) +
+        3.4 * Math.cos(z * 0.021 - x * 0.013) +
+        1.9 * Math.sin((x + z) * 0.036) +
+        1.1 * Math.cos((x - z) * 0.062);
+      const horizonRise = Math.min(34.0, Math.pow(Math.max(0, outDist - 185) / 290, 1.55) * 26.0);
+      const targetH = duneBase + horizonRise;
+      const t = clamp(outDist / 92.0, 0, 1);
+      const smoothBlend = t * t * (3.0 - 2.0 * t);
+      return lerp(edgeH + slopeLift, targetH, smoothBlend);
+    };
+
+    const xs = [];
+    for (let i = RING_STEPS; i >= 1; i--) {
+      const u = i / RING_STEPS;
+      xs.push(xMin - Math.pow(u, 1.55) * (OUTER_EXTENT - Math.abs(xMin)));
+    }
+    const iX0 = xs.length;
+    if (tf) {
+      for (let ix = 0; ix < tf.nx; ix++) xs.push(tf.xAt(ix));
+    } else {
+      for (let ix = 0; ix <= 64; ix++) xs.push(lerp(xMin, xMax, ix / 64));
+    }
+    const iX1 = xs.length - 1;
+    for (let i = 1; i <= RING_STEPS; i++) {
+      const u = i / RING_STEPS;
+      xs.push(xMax + Math.pow(u, 1.55) * (OUTER_EXTENT - Math.abs(xMax)));
+    }
+
+    const zs = [];
+    for (let i = RING_STEPS; i >= 1; i--) {
+      const u = i / RING_STEPS;
+      zs.push(zMin - Math.pow(u, 1.55) * (OUTER_EXTENT - Math.abs(zMin)));
+    }
+    const iZ0 = zs.length;
+    if (tf) {
+      for (let iz = 0; iz < tf.nz; iz++) zs.push(tf.zAt(iz));
+    } else {
+      for (let iz = 0; iz <= 56; iz++) zs.push(lerp(zMin, zMax, iz / 56));
+    }
+    const iZ1 = zs.length - 1;
+    for (let i = 1; i <= RING_STEPS; i++) {
+      const u = i / RING_STEPS;
+      zs.push(zMax + Math.pow(u, 1.55) * (OUTER_EXTENT - Math.abs(zMax)));
+    }
+
+    const gNx = xs.length;
+    const gNz = zs.length;
+    const oVertCount = gNx * gNz;
+    const oPos = new Float32Array(oVertCount * 3);
+    const oCol = new Float32Array(oVertCount * 3);
+    const oUv = new Float32Array(oVertCount * 2);
+    const seamPairs = [];
+    const vf = pal.valleyFloor || pal.topSand;
+
+    for (let gz = 0; gz < gNz; gz++) {
+      const z = zs[gz];
+      for (let gx = 0; gx < gNx; gx++) {
+        const x = xs[gx];
+        const p = gz * gNx + gx;
+        let y;
+        const onSeam =
+          tf &&
+          gx >= iX0 &&
+          gx <= iX1 &&
+          gz >= iZ0 &&
+          gz <= iZ1 &&
+          (gx === iX0 || gx === iX1 || gz === iZ0 || gz === iZ1);
+        if (onSeam) {
+          const tfIx = gx - iX0;
+          const tfIz = gz - iZ0;
+          const tfIdx = tfIz * tf.nx + tfIx;
+          y = tf.heights[tfIdx];
+          seamPairs.push({ outerIdx: p, tfIdx });
+        } else {
+          y = sampleOuterDuneHeight(x, z);
+        }
+
+        oPos[p * 3] = x;
+        oPos[p * 3 + 1] = y;
+        oPos[p * 3 + 2] = z;
+        oUv[p * 2] = (x * 0.866 - z * 0.5) * 0.055;
+        oUv[p * 2 + 1] = (x * 0.5 + z * 0.866) * 0.055;
+      }
+    }
+
+    // Color outer terrain with the exact same sand / snow / volcanic rock strata shading as `terrainMesh`!
+    for (let gz = 0; gz < gNz; gz++) {
+      for (let gx = 0; gx < gNx; gx++) {
+        const p = gz * gNx + gx;
+        const y = oPos[p * 3 + 1];
+        const gx1 = Math.min(gNx - 1, gx + 1);
+        const gx0 = Math.max(0, gx - 1);
+        const gz1 = Math.min(gNz - 1, gz + 1);
+        const gz0 = Math.max(0, gz - 1);
+        const dxSpan = Math.max(0.5, xs[gx1] - xs[gx0]);
+        const dzSpan = Math.max(0.5, zs[gz1] - zs[gz0]);
+        const hx1 = oPos[(gz * gNx + gx1) * 3 + 1];
+        const hx0 = oPos[(gz * gNx + gx0) * 3 + 1];
+        const hz1 = oPos[(gz1 * gNx + gx) * 3 + 1];
+        const hz0 = oPos[(gz0 * gNx + gx) * 3 + 1];
+        const slope = Math.hypot((hx1 - hx0) / dxSpan, (hz1 - hz0) / dzSpan);
+
+        const elevT = clamp((y - 11.0) / 11.5, 0, 1);
+        const flatR = lerp(vf[0], pal.topSand[0], elevT);
+        const flatG = lerp(vf[1], pal.topSand[1], elevT);
+        const flatB = lerp(vf[2], pal.topSand[2], elevT);
+
+        const band = 0.5 + 0.5 * Math.sin(y * 1.15);
+        const cliffR = lerp(pal.strataWarm[0], pal.strataBand[0], band);
+        const cliffG = lerp(pal.strataWarm[1], pal.strataBand[1], band);
+        const cliffB = lerp(pal.strataWarm[2], pal.strataBand[2], band);
+        const cliffMix = clamp((slope - 0.36) * 0.9, 0, 0.92);
+
+        oCol[p * 3] = lerp(flatR, cliffR, cliffMix);
+        oCol[p * 3 + 1] = lerp(flatG, cliffG, cliffMix);
+        oCol[p * 3 + 2] = lerp(flatB, cliffB, cliffMix);
+      }
+    }
+
+    const oIndices = [];
+    for (let gz = 0; gz < gNz - 1; gz++) {
+      for (let gx = 0; gx < gNx - 1; gx++) {
+        // Cut out exact inner playable slab `[iX0..iX1-1] x [iZ0..iZ1-1]` so zero triangles overlap!
+        if (gx >= iX0 && gx < iX1 && gz >= iZ0 && gz < iZ1) continue;
+        const a = gz * gNx + gx;
+        const b = a + 1;
+        const c0 = (gz + 1) * gNx + gx;
+        const d = c0 + 1;
+        oIndices.push(a, c0, b, b, c0, d);
+      }
+    }
+
+    const oGeo = new THREE.BufferGeometry();
+    oGeo.setAttribute("position", new THREE.BufferAttribute(oPos, 3));
+    oGeo.setAttribute("color", new THREE.BufferAttribute(oCol, 3));
+    oGeo.setAttribute("uv", new THREE.BufferAttribute(oUv, 2));
+    oGeo.setIndex(oIndices);
+    oGeo.computeVertexNormals();
+
+    const oMat = new THREE.MeshStandardMaterial({
       map: albedo,
       normalMap,
-      normalScale: new THREE.Vector2(0.65, 0.65),
-      color: new THREE.Color(pal.strataBand[0] * 0.82, pal.strataBand[1] * 0.8, pal.strataBand[2] * 0.82),
-      roughness: 0.88,
+      normalScale: new THREE.Vector2(0.72, 0.72),
+      vertexColors: true,
+      roughness: isSnow ? 0.65 : 0.8,
+      metalness: 0.05,
     });
-    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(192.4, 12.2, 168.4), pedestalMat);
-    pedestal.position.set(0, 5.9, 0);
-    pedestal.receiveShadow = true;
-    this.sceneryGroup.add(pedestal);
+    oMat.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vTriWPos;\nvarying vec3 vTriWNorm;")
+        .replace(
+          "#include <worldpos_vertex>",
+          "#include <worldpos_vertex>\nvTriWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvTriWNorm = normalize(mat3(modelMatrix) * objectNormal);"
+        );
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vTriWPos;\nvarying vec3 vTriWNorm;")
+        .replace(
+          "#include <map_fragment>",
+          `#ifdef USE_MAP
+            vec3 triW = pow(abs(normalize(vTriWNorm)), vec3(4.0));
+            triW /= max(0.0001, triW.x + triW.y + triW.z);
+            vec4 texXZ = texture2D(map, vMapUv);
+            vec4 texXY = texture2D(map, vTriWPos.xy * 0.065);
+            vec4 texZY = texture2D(map, vTriWPos.zy * 0.065);
+            vec4 sampledDiffuseColor = texZY * triW.x + texXZ * triW.y + texXY * triW.z;
+            diffuseColor *= sampledDiffuseColor;
+          #endif`
+        );
+    };
+    oMat.customProgramCacheKey = () => "ck_triplanar_terrain_v6";
 
-    // 2. Vast Outer Floor
-    const floorGeo = new THREE.PlaneGeometry(1050, 1050);
-    floorGeo.rotateX(-Math.PI * 0.5);
-    const floorMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(pal.deepRock[0] * 1.4, pal.deepRock[1] * 1.35, pal.deepRock[2] * 1.4),
-      roughness: 0.92,
-    });
-    const floor = new THREE.Mesh(floorGeo, floorMat);
-    floor.position.set(0, 2.0, 0);
-    this.sceneryGroup.add(floor);
+    const outerMesh = new THREE.Mesh(oGeo, oMat);
+    outerMesh.receiveShadow = true;
+    outerMesh.frustumCulled = false;
+    this.sceneryGroup.add(outerMesh);
+    this.outerTerrainMesh = outerMesh;
+    this.outerSkirtSeamPairs = seamPairs;
 
-    // 3. Distant 360° Ring of Normal-Mapped Canyon Mesas / Alpine Peaks / Volcanic Spires
+    // Copy exact seam vertex colors & normals from `terrainMesh` so the boundary is 100% optically invisible!
+    if (this.terrainMesh && seamPairs.length) {
+      const iCol = this.terrainMesh.geometry.attributes.color.array;
+      const iNorm = this.terrainMesh.geometry.attributes.normal.array;
+      const oNorm = oGeo.attributes.normal.array;
+      for (let i = 0; i < seamPairs.length; i++) {
+        const pair = seamPairs[i];
+        oCol[pair.outerIdx * 3] = iCol[pair.tfIdx * 3];
+        oCol[pair.outerIdx * 3 + 1] = iCol[pair.tfIdx * 3 + 1];
+        oCol[pair.outerIdx * 3 + 2] = iCol[pair.tfIdx * 3 + 2];
+        oNorm[pair.outerIdx * 3] = iNorm[pair.tfIdx * 3];
+        oNorm[pair.outerIdx * 3 + 1] = iNorm[pair.tfIdx * 3 + 1];
+        oNorm[pair.outerIdx * 3 + 2] = iNorm[pair.tfIdx * 3 + 2];
+      }
+      oGeo.attributes.color.needsUpdate = true;
+      oGeo.attributes.normal.needsUpdate = true;
+    }
+
+    // 3. Distant 360° Ring of Normal-Mapped Canyon Mesas / Alpine Peaks / Volcanic Spires (grounded on outer dunes!)
     const cliffCount = QUALITY_TIERS[this.quality].bgCliffs;
-    const mesaGeo =
-      biome === "snow"
-        ? new THREE.ConeGeometry(1.05, 1.25, 7)
-        : new THREE.CylinderGeometry(0.56, 0.96, 1.0, 10);
+    // v11: eroded, terraced rock silhouettes instead of 7/10-sided flat-shaded prisms.
+    const mesaGeo = buildErodedMesaGeometry(biome, mulberry32(hashSeed(seed, "mesa-geo:" + arena.id)));
     const mesaMat = new THREE.MeshStandardMaterial({
       map: albedo,
       normalMap,
@@ -1524,19 +2118,20 @@ export class WorldView3D {
           ? new THREE.Color(0.76, 0.85, 0.96)
           : new THREE.Color(pal.strataWarm[0] * 1.05, pal.strataWarm[1] * 0.98, pal.strataWarm[2] * 0.95),
       roughness: 0.84,
-      flatShading: true,
+      vertexColors: true,
     });
     const inst = new THREE.InstancedMesh(mesaGeo, mesaMat, cliffCount);
     for (let i = 0; i < cliffCount; i++) {
       const ang = (i / cliffCount) * Math.PI * 2 + (rng() - 0.5) * 0.14;
       const ring = i % 2;
-      const rad = ring === 0 ? 172 + rng() * 28 : 228 + rng() * 65;
+      const rad = ring === 0 ? 245 + rng() * 55 : 335 + rng() * 115;
       const x = Math.cos(ang) * rad * 1.08;
       const z = Math.sin(ang) * rad * 0.98;
-      const sx = 12 + rng() * 18;
-      const sy = (ring === 0 ? 40 : 68) + rng() * 36;
-      const sz = 12 + rng() * 18;
-      this._dummy.position.set(x, 1.5 + sy * 0.5, z);
+      const sx = 16 + rng() * 24;
+      const sy = (ring === 0 ? 46 : 78) + rng() * 42;
+      const sz = 16 + rng() * 24;
+      const baseH = sampleOuterDuneHeight(x, z);
+      this._dummy.position.set(x, baseH - 4.0 + sy * 0.5, z);
       this._dummy.rotation.set(0, rng() * Math.PI * 2, 0);
       this._dummy.scale.set(sx, sy, sz);
       this._dummy.updateMatrix();
@@ -1545,25 +2140,34 @@ export class WorldView3D {
     inst.instanceMatrix.needsUpdate = true;
     this.sceneryGroup.add(inst);
 
-    // 4. Natural Stone Arches / Ruined Bastion Gates on the Distant Horizon
+    // 4. Sculpted Weathered Natural Stone Arches on the Outer Dunes (replaces smooth geometric torus pipes!)
     const archMat = new THREE.MeshStandardMaterial({
       map: albedo,
-      color: new THREE.Color(pal.strataBand[0] * 0.95, pal.strataBand[1] * 0.9, pal.strataBand[2] * 0.9),
-      roughness: 0.85,
-      flatShading: true,
+      normalMap,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      color:
+        biome === "snow"
+          ? new THREE.Color(0.74, 0.83, 0.94)
+          : new THREE.Color(pal.strataBand[0] * 0.96, pal.strataBand[1] * 0.9, pal.strataBand[2] * 0.88),
+      roughness: 0.86,
+      vertexColors: true,
     });
+    const archRng = mulberry32(hashSeed(seed, "arch-geo:" + arena.id));
     for (let a = 0; a < 4; a++) {
       const ang = a * Math.PI * 0.5 + 0.38;
-      const archGeo = new THREE.TorusGeometry(26, 4.0, 7, 22, Math.PI);
+      const ax = Math.cos(ang) * 218;
+      const az = Math.sin(ang) * 198;
+      const ay = sampleOuterDuneHeight(ax, az);
+      const archGeo = buildWeatheredArchGeometry(biome, archRng);
       const arch = new THREE.Mesh(archGeo, archMat);
-      arch.position.set(Math.cos(ang) * 176, 6.0, Math.sin(ang) * 160);
+      arch.position.set(ax, ay - 2.6, az);
       arch.rotation.y = -ang + Math.PI * 0.5;
       this.sceneryGroup.add(arch);
     }
 
-    // 5. Biome-Specific Rim Boulders, Multi-Arm Saguaro Cacti, Snow Pines & Obsidian Spires!
+    // 5. Biome-Specific Boulders, Multi-Arm Saguaro Cacti, Snow Pines & Obsidian Spires spread naturally across dunes!
     if (this.terrainField) {
-      const propCount = QUALITY_TIERS[this.quality].props;
+      const propCount = Math.round(QUALITY_TIERS[this.quality].props * 1.35);
       const boulderGeo = new THREE.DodecahedronGeometry(1.0, 1);
       const boulderMat = new THREE.MeshStandardMaterial({
         map: albedo,
@@ -1576,21 +2180,30 @@ export class WorldView3D {
       bInst.castShadow = true;
       bInst.receiveShadow = true;
 
+      const sampleAnyTerrainHeight = (wx, wz) =>
+        wx >= xMin && wx <= xMax && wz >= zMin && wz <= zMax
+          ? this.terrainField.sampleHeight(wx, wz)
+          : sampleOuterDuneHeight(wx, wz);
+
       for (let i = 0; i < propCount; i++) {
-        const edgeAng = (i / propCount) * Math.PI * 2 + (rng() - 0.5) * 0.25;
-        const onRim = i % 4 !== 0;
-        let bx = onRim ? clamp(Math.cos(edgeAng) * (78 + rng() * 14), -93, 93) : (rng() - 0.5) * 140;
-        let bz = onRim ? clamp(Math.sin(edgeAng) * (66 + rng() * 14), -81, 81) : (rng() - 0.5) * 120;
-        if (!onRim && arena.ffaSpawns) {
-          const nearSpawn = arena.ffaSpawns.some((sp) => Math.hypot(sp[0] - bx, sp[1] - bz) < 11.0);
-          if (nearSpawn) {
-            bx = clamp(Math.cos(edgeAng) * 82, -92, 92);
-            bz = clamp(Math.sin(edgeAng) * 70, -80, 80);
+        const edgeAng = (i / propCount) * Math.PI * 2 + (rng() - 0.5) * 0.35;
+        const inOuterDunes = i % 3 !== 0;
+        let bx, bz;
+        if (inOuterDunes) {
+          const r = 98 + Math.pow(rng(), 0.85) * 165;
+          bx = Math.cos(edgeAng) * r * 1.06;
+          bz = Math.sin(edgeAng) * r * 0.94;
+        } else {
+          bx = (rng() - 0.5) * 155;
+          bz = (rng() - 0.5) * 135;
+          if (arena.ffaSpawns && arena.ffaSpawns.some((sp) => Math.hypot(sp[0] - bx, sp[1] - bz) < 12.0)) {
+            bx = Math.cos(edgeAng) * 125;
+            bz = Math.sin(edgeAng) * 110;
           }
         }
-        const by = this.terrainField.sampleHeight(bx, bz);
-        const s = onRim ? 1.3 + rng() * 2.3 : 0.38 + rng() * 0.45;
-        this._dummy.position.set(bx, by + s * 0.22, bz);
+        const by = sampleAnyTerrainHeight(bx, bz);
+        const s = inOuterDunes ? 1.1 + rng() * 2.6 : 0.35 + rng() * 0.42;
+        this._dummy.position.set(bx, by + s * 0.2, bz);
         this._dummy.rotation.set(rng() * 3, rng() * 3, rng() * 3);
         this._dummy.scale.set(s * 1.3, s * 0.72, s);
         this._dummy.updateMatrix();
@@ -1599,8 +2212,8 @@ export class WorldView3D {
       bInst.instanceMatrix.needsUpdate = true;
       this.sceneryGroup.add(bInst);
 
-      // Multi-part Flora around outer canyon rim (`desert` = Saguaro Cacti w/ arms, `snow` = Alpine Pines, `volcanic` = Glowing Shards)
-      const floraCount = Math.floor(propCount * 0.42);
+      // Multi-part Flora spread across outer canyon dunes (`desert` = Saguaro Cacti, `snow` = Alpine Pines, `volcanic` = Shards)
+      const floraCount = Math.floor(propCount * 0.45);
       const floraMat = new THREE.MeshStandardMaterial({
         color: biome === "volcanic" ? 0x1e1b29 : biome === "snow" ? 0x1e4638 : 0x3b6e3e,
         emissive: biome === "volcanic" ? 0xff4500 : 0x000000,
@@ -1609,11 +2222,14 @@ export class WorldView3D {
         flatShading: true,
       });
 
+      const floraBake = [];
+      const trunkBake = [];
       for (let i = 0; i < floraCount; i++) {
-        const a = (i / floraCount) * Math.PI * 2 + rng() * 0.22;
-        const fx = clamp(Math.cos(a) * (74 + rng() * 18), -92, 92);
-        const fz = clamp(Math.sin(a) * (62 + rng() * 18), -80, 80);
-        const fy = this.terrainField.sampleHeight(fx, fz);
+        const a = (i / floraCount) * Math.PI * 2 + rng() * 0.32;
+        const r = 86 + Math.pow(rng(), 0.85) * 155;
+        const fx = Math.cos(a) * r * 1.06;
+        const fz = Math.sin(a) * r * 0.94;
+        const fy = sampleAnyTerrainHeight(fx, fz);
         const sc = 0.85 + rng() * 0.7;
 
         const treeGrp = new THREE.Group();
@@ -1654,7 +2270,29 @@ export class WorldView3D {
             }
           }
         }
-        this.sceneryGroup.add(treeGrp);
+        // v11 perf: bake each plant into one merged mesh per material instead of ~4 draw calls per plant
+        // (desert maps had ~250 flora draw calls, doubled again by the shadow pass).
+        treeGrp.updateMatrixWorld(true);
+        treeGrp.traverse((ch) => {
+          if (!ch.isMesh) return;
+          const g = ch.geometry.index ? ch.geometry.toNonIndexed() : ch.geometry.clone();
+          g.applyMatrix4(ch.matrixWorld);
+          const bucket = ch.material === floraMat ? floraBake : trunkBake;
+          bucket.push(g);
+        });
+      }
+      for (const [geos, mat] of [
+        [floraBake, floraMat],
+        [trunkBake, boulderMat],
+      ]) {
+        if (!geos.length) continue;
+        const merged = mergeGeometries(geos, false);
+        geos.forEach((g) => g.dispose());
+        if (!merged) continue;
+        const bakedMesh = new THREE.Mesh(merged, mat);
+        bakedMesh.castShadow = true;
+        bakedMesh.receiveShadow = false;
+        this.sceneryGroup.add(bakedMesh);
       }
     }
 
@@ -1691,8 +2329,22 @@ export class WorldView3D {
       depthWrite: false,
       fog: false,
     });
+    // v11: shafts fade toward both ends (vertex colour → black under additive blending) and the whole set fades
+    // out as the camera climbs (renderFrame), so zoomed-out / tactical views never show hard-edged light wedges.
+    this.godRayMat = rayMat;
+    this.godRayBaseOpacity = rayMat.opacity;
+    rayMat.vertexColors = true;
     for (let r = 0; r < 5; r++) {
-      const cone = new THREE.Mesh(new THREE.CylinderGeometry(3.5, 22 + r * 4, 155, 14, 1, true), rayMat);
+      const rayGeo = new THREE.CylinderGeometry(3.5, 22 + r * 4, 155, 14, 6, true);
+      const rp = rayGeo.attributes.position;
+      const rc = new Float32Array(rp.count * 3);
+      for (let i = 0; i < rp.count; i++) {
+        const v = rp.getY(i) / 155 + 0.5; // 0 = wide bottom, 1 = narrow top
+        const fade = Math.sin(Math.PI * clamp(v, 0, 1)) ** 1.6;
+        rc[i * 3] = rc[i * 3 + 1] = rc[i * 3 + 2] = fade;
+      }
+      rayGeo.setAttribute("color", new THREE.BufferAttribute(rc, 3));
+      const cone = new THREE.Mesh(rayGeo, rayMat);
       cone.position.set(52 - r * 24, 68, 42 - r * 18);
       cone.rotation.set(0.32, 0.2, 0.44);
       this.sceneryGroup.add(cone);
@@ -1708,7 +2360,12 @@ export class WorldView3D {
     for (const t of tanks) {
       const rig = createTankRig(t);
       rig.root.scale.setScalar(1.42 * (t.scale || 1.0));
-      rig.setState(t);
+      if (this.terrainField) {
+        const sup = this.terrainField.sampleTankSupport(t.x, t.z || 0, t.hullYaw || 0, t.chassis || "bastion", t.scale || 1.0);
+        rig.setState({ ...t, y: sup.y, normal: sup.normal });
+      } else {
+        rig.setState(t);
+      }
       this.scene.add(rig.root);
       this.tankRigs.set(t.seat, rig);
     }
@@ -1731,7 +2388,12 @@ export class WorldView3D {
         this.tankRigs.set(t.seat, rig);
       }
       rig.root.scale.setScalar(1.42 * (t.scale || 1.0));
-      rig.setState(t);
+      if (this.terrainField) {
+        const sup = this.terrainField.sampleTankSupport(t.x, t.z || 0, t.hullYaw || 0, wantChassis, t.scale || 1.0);
+        rig.setState({ ...t, y: sup.y, normal: sup.normal });
+      } else {
+        rig.setState(t);
+      }
       this._maybeStampTankTread(t.seat, t.x, t.z || 0, t.hullYaw || 0);
     }
   }
@@ -2005,7 +2667,12 @@ export class WorldView3D {
 
   _sampleSafeCamHeight(x, z, minClearance = 3.2) {
     if (!this.terrainField) return 12;
-    return this.terrainField.sampleHeight(x, z) + minClearance;
+    const h0 = this.terrainField.sampleHeight(x, z);
+    const h1 = this.terrainField.sampleHeight(x + 1.1, z);
+    const h2 = this.terrainField.sampleHeight(x - 1.1, z);
+    const h3 = this.terrainField.sampleHeight(x, z + 1.1);
+    const h4 = this.terrainField.sampleHeight(x, z - 1.1);
+    return Math.max(h0, h1, h2, h3, h4) + minClearance;
   }
 
   _computeDesiredCamera(tanks) {
@@ -2069,11 +2736,16 @@ export class WorldView3D {
 
     if (this.cameraPresetId === "tactical") {
       const r = 115 * this.camZoomScale;
-      const cosP = Math.cos(this.camTacticalPitch);
+      // v11: keep the orbit inside the distant mesa ring (inner ring footprint starts ~200m out). Low pitch +
+      // full zoom used to park the camera behind a 60m mesa that hid the whole battlefield.
+      const panR = Math.hypot(this.camUserPan.x, this.camUserPan.z);
+      const maxHoriz = Math.max(60, TACTICAL_MAX_HORIZ_RADIUS - panR);
+      const pitch = Math.max(this.camTacticalPitch, Math.acos(clamp(maxHoriz / r, 0, 1)));
+      const cosP = Math.cos(pitch);
       const target = new THREE.Vector3(this.camUserPan.x, 14.5, this.camUserPan.z);
       const pos = new THREE.Vector3(
         target.x - Math.cos(this.camTacticalYaw) * cosP * r,
-        target.y + Math.sin(this.camTacticalPitch) * r,
+        target.y + Math.sin(pitch) * r,
         target.z - Math.sin(this.camTacticalYaw) * cosP * r
       );
       pos.y = Math.max(pos.y, this._sampleSafeCamHeight(pos.x, pos.z, 5.0));
@@ -2092,10 +2764,12 @@ export class WorldView3D {
     }
 
     // Seamless Zoom Curve: from 9m close over-the-shoulder all the way back to 259m Full-Platform Aerial Survey!
-    const dist = 24.0 * this.camZoomScale;
+    // On narrow portrait phone screens (`aspect < 0.88`), tilt look-target slightly lower so the tank sits cleanly above the bottom dock!
+    const portraitT = clamp((0.88 - (this.camera.aspect || 1.77)) / 0.42, 0, 1);
+    const dist = 24.0 * this.camZoomScale * (1.0 + portraitT * 0.22 * (1.0 - smoothstep(1.8, 4.0, this.camZoomScale)));
     const highBlend = smoothstep(1.45, 6.2, this.camZoomScale);
     const centerBlend = smoothstep(2.4, 7.4, this.camZoomScale);
-    const pitch = lerp(this.camOrbitPitch, Math.max(this.camOrbitPitch, 0.78), highBlend);
+    const pitch = lerp(this.camOrbitPitch + portraitT * 0.08, Math.max(this.camOrbitPitch, 0.78), highBlend);
     const yaw = this.camChaseYaw;
 
     const anchorX = lerp(tx, this.camUserPan.x, centerBlend);
@@ -2108,10 +2782,11 @@ export class WorldView3D {
     const safeY = Math.max(rawY, this._sampleSafeCamHeight(backX, backZ, 3.0));
 
     const pos = new THREE.Vector3(backX, safeY, backZ);
-    const lookAhead = lerp(24.0, 0.0, highBlend);
+    const lookAhead = lerp(lerp(24.0, 11.5, portraitT), 0.0, highBlend);
+    const portraitTargetDrop = portraitT * 7.4 * (1.0 - centerBlend);
     const target = new THREE.Vector3(
       anchorX + Math.cos(yaw) * lookAhead,
-      lerp(anchorY + 2.4, 14.0, centerBlend),
+      lerp(anchorY + 2.4 - portraitTargetDrop, 14.0, centerBlend),
       anchorZ + Math.sin(yaw) * lookAhead
     );
     return { pos, target };
@@ -2154,10 +2829,11 @@ export class WorldView3D {
     if (myTurn && localDraft && !localDraft.locked) {
       const liveX = clamp(me.x + (localDraft.moveDeltaX || 0), terrainField.xMin + 4, terrainField.xMax - 4);
       const liveZ = clamp((me.z || 0) + (localDraft.moveDeltaZ || 0), terrainField.zMin + 4, terrainField.zMax - 4);
-      const liveY = terrainField.sampleHeight(liveX, liveZ);
-      const liveNormal = terrainField.sampleNormal(liveX, liveZ);
-      const maxFuel = me.fuelMax || MAX_FUEL_MOVE;
       const curHullYaw = localDraft.hullYaw != null ? localDraft.hullYaw : me.hullYaw || 0;
+      const liveSup = terrainField.sampleTankSupport(liveX, liveZ, curHullYaw, me.chassis || "bastion", me.scale || 1.0);
+      const liveY = liveSup.y;
+      const liveNormal = liveSup.normal;
+      const maxFuel = me.fuelMax || MAX_FUEL_MOVE;
       const curAimYawDeg = localDraft.yawDeg != null ? localDraft.yawDeg : me.aimYawDeg || 0;
 
       const myRig = this.tankRigs.get(mySeat);
@@ -2372,6 +3048,49 @@ export class WorldView3D {
         size0: 0.75,
         size1: 2.3,
         maxAge: 0.48,
+        mode: "dust",
+      });
+    }
+  }
+
+  /** v12 fall landing: dust burst scaled by the fall damage + camera shake (respects reduced shake). */
+  spawnLandingImpactFX(x, y, z, strength = 1.0) {
+    const s = Math.max(0.4, Math.min(2.0, strength));
+    const n = Math.round(10 + 14 * s);
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + Math.random() * 0.3;
+      const spd = 3.5 + Math.random() * 4.5 * s;
+      this._pushDust({
+        x: x + Math.cos(a) * 1.6,
+        y: y + 0.25,
+        z: z + Math.sin(a) * 1.6,
+        vx: Math.cos(a) * spd,
+        vy: 0.6 + Math.random() * 1.6,
+        vz: Math.sin(a) * spd,
+        size0: 1.0,
+        size1: 3.4 * s,
+        maxAge: 0.75,
+        mode: "dust",
+      });
+    }
+    this._spawnShockRing(x, y + 0.3, z, 4.5 * s, 0.32, 0xd6b48a, true);
+    this.shakeAmp = Math.min(2.4, Math.max(this.shakeAmp, 0.45 * s));
+  }
+
+  /** v12 rust: a few orange flakes + steam wisps off a rusting hull. */
+  spawnRustFX(x, y, z, rust = 0.5) {
+    const n = Math.round(4 + 8 * Math.max(0, Math.min(1, rust)));
+    for (let i = 0; i < n; i++) {
+      this._pushDust({
+        x: x + (Math.random() - 0.5) * 2.4,
+        y: y + 1.0 + Math.random() * 0.6,
+        z: z + (Math.random() - 0.5) * 2.4,
+        vx: (Math.random() - 0.5) * 1.2,
+        vy: 0.9 + Math.random() * 1.2,
+        vz: (Math.random() - 0.5) * 1.2,
+        size0: 0.5,
+        size1: 1.6,
+        maxAge: 0.9,
         mode: "dust",
       });
     }
@@ -2762,13 +3481,16 @@ export class WorldView3D {
       const scan = Math.sin(this._showcaseClock * 0.8 + idx * 2.0) * 28;
       const tx = rig.root.position.x;
       const tz = rig.root.position.z;
-      const ty = this.terrainField ? this.terrainField.sampleHeight(tx, tz) : rig.root.position.y;
+      const hy = idx === 0 ? 0.3 : Math.PI + 0.3;
+      const sup = this.terrainField
+        ? this.terrainField.sampleTankSupport(tx, tz, hy, rig.chassis || "bastion", 1.0)
+        : { y: rig.root.position.y, normal: null };
       rig.setState({
         x: tx,
-        y: ty,
+        y: sup.y,
         z: tz,
-        hullYaw: idx === 0 ? 0.3 : Math.PI + 0.3,
-        normal: this.terrainField ? this.terrainField.sampleNormal(tx, tz) : null,
+        hullYaw: hy,
+        normal: sup.normal,
         aimYawDeg: baseYaw + scan,
         aimPitchDeg: 28 + Math.cos(this._showcaseClock + idx) * 6,
         alive: true,
@@ -2850,6 +3572,7 @@ export class WorldView3D {
     this._lastRafNow = now;
     this.frameTimesMs.push(rawGap);
     if (this.frameTimesMs.length > 360) this.frameTimesMs.shift();
+    this._stepAutoQuality(rawGap);
 
     this.prof.frameBegin();
     this.prof.begin("fx");
@@ -3195,6 +3918,12 @@ export class WorldView3D {
     if (this.skyDome) {
       this.skyDome.position.copy(this.camera.position);
     }
+    if (this.godRayMat) {
+      // Shafts read as atmosphere from ground level only; from high up they look like flat glowing wedges.
+      const camH = this.camera.position.y;
+      this.godRayMat.opacity = this.godRayBaseOpacity * (1 - smoothstep(52, 95, camH)) * (this.reducedFlashes ? 0.6 : 1);
+      this.godRayMat.visible = this.godRayMat.opacity > 0.002;
+    }
     if (this.scene.fog && this._baseFogDensity != null) {
       const camOriginDist = Math.hypot(this.camera.position.x, this.camera.position.y - 14, this.camera.position.z);
       this.scene.fog.density = this._baseFogDensity * lerp(1.0, 0.2, smoothstep(55, 225, camOriginDist));
@@ -3283,6 +4012,8 @@ export class WorldView3D {
     const info = this.renderer.info;
     return {
       quality: this.quality,
+      autoQuality: !!this.autoQuality,
+      lastAutoQualityChange: this.lastAutoQualityChange || null,
       cameraPreset: this.cameraPresetId,
       dpr: this.renderer.getPixelRatio(),
       samples: sorted.length,

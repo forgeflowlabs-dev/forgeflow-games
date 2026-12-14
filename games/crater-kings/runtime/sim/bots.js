@@ -15,6 +15,9 @@
 import { mulberry32, hashSeed, clamp } from "./prng.js";
 import { wrapDeg360, barrelTipForTank, powerToSpeed, GRAVITY, MAX_FUEL_MOVE, MAX_CLIMB_SLOPE, TANK_CENTER_Y_OFFSET } from "./match_sim.js";
 import { getWeapon } from "../data/weapons.js";
+import { isTankInRustWater } from "./hazards.js";
+
+const PIT_EDGE_SLOPE = 0.5; // = SLIDE_START_SLOPE: ending a move on ground this steep makes the tank slide / drop
 
 function probeBallisticArc3D(terrain, startTank, yawDeg, pitchDeg, powerPct, weaponId, windVec, targetTank) {
   const w = getWeapon(weaponId);
@@ -175,6 +178,14 @@ export class BotBrain {
       }
     }
 
+    // v12 hazard awareness (all tiers): never END a move in rusting water or on a crumbling pit edge, and drive
+    // out of water when already in it. Keeps the tier's intended destination when it is already safe.
+    {
+      const safe = this._hazardSafeMove(sim, bot, moveDeltaX, moveDeltaZ, maxFuel);
+      moveDeltaX = safe.dx;
+      moveDeltaZ = safe.dz;
+    }
+
     const planned = this._predictMove3D(sim.terrain, bot.x, bot.z || 0, moveDeltaX, moveDeltaZ, maxFuel);
     const hullYaw = Math.hypot(planned.x - bot.x, planned.z - (bot.z || 0)) > 0.4
       ? Math.atan2(planned.z - (bot.z || 0), planned.x - bot.x)
@@ -287,6 +298,37 @@ export class BotBrain {
       powerPct: Math.round(powerPct * 10) / 10,
       targetSeat: target.seat,
     };
+  }
+
+  _hazardScore(sim, pos) {
+    const arena = sim.terrain.arena;
+    let bad = 0;
+    if (sim.terrainHazards !== false && isTankInRustWater(arena, pos.y)) bad += 10 + Math.max(0, (arena.waterY || 0) - pos.y);
+    const g = sim.terrain.sampleGradient(pos.x, pos.z, 0.9);
+    if (g.mag > PIT_EDGE_SLOPE) bad += 2 + g.mag;
+    return bad;
+  }
+
+  /** Deterministic: same inputs → same move on every client / the worker. */
+  _hazardSafeMove(sim, bot, dx, dz, maxFuel) {
+    const bx = bot.x, bz = bot.z || 0;
+    const want = this._predictMove3D(sim.terrain, bx, bz, dx, dz, maxFuel);
+    if (this._hazardScore(sim, want) === 0) return { dx, dz };
+    let best = { dx, dz, bad: this._hazardScore(sim, want), miss: 0 };
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      for (const f of [0.45, 0.75, 1.0]) {
+        const mx = Math.cos(a) * maxFuel * f;
+        const mz = Math.sin(a) * maxFuel * f;
+        const end = this._predictMove3D(sim.terrain, bx, bz, mx, mz, maxFuel);
+        const bad = this._hazardScore(sim, end);
+        const miss = Math.hypot(end.x - want.x, end.z - want.z);
+        if (bad < best.bad - 1e-9 || (Math.abs(bad - best.bad) <= 1e-9 && miss < best.miss)) {
+          best = { dx: end.x - bx, dz: end.z - bz, bad, miss };
+        }
+      }
+    }
+    return { dx: best.dx, dz: best.dz };
   }
 
   _predictMove3D(terrain, startX, startZ, dx, dz, fuelBudget = MAX_FUEL_MOVE) {

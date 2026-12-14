@@ -8,6 +8,7 @@
  * [4] Napalm Thermite — Ignites a blazing 3D canyon fire zone dealing heavy burn & splash damage
  * [5] Railgun HVAP    — Hyper-velocity electromagnetic slug with flat laser-like arc & minimal wind drift
  */
+import { WEAPON_COSTS } from "../sim/economy.js";
 
 export const WEAPONS = Object.freeze({
   standard: Object.freeze({
@@ -105,7 +106,7 @@ export const WEAPONS = Object.freeze({
     shortName: "NAPALM",
     key: "4",
     stage: 3,
-    unlockCost: 180,
+    unlockCost: WEAPON_COSTS.napalm, // v12 economy (was 180)
     cooldownTurns: 2,
     role: "Incendiary warhead that blankets a 9.5m zone in thermite fire (2-Turn Cooldown)",
     speedScale: 0.99,
@@ -131,7 +132,7 @@ export const WEAPONS = Object.freeze({
     shortName: "RAILGUN",
     key: "5",
     stage: 3,
-    unlockCost: 320,
+    unlockCost: WEAPON_COSTS.railgun, // v12 economy (was 320)
     cooldownTurns: 1,
     role: "Hyper-velocity electromagnetic sabot with flat arc & lethal precision (1-Turn Cooldown)",
     speedScale: 1.42,

@@ -20,6 +20,7 @@ export const ARENAS = Object.freeze({
     cellSize: 1.5,
     bedrockY: -2.0,
     waterY: 10.15,
+    hazardWater: "water", // v12: "water" rusts tanks (runtime/sim/hazards.js); ice is solid; magma has its own hazard
     biome: "desert",
     skyTop: "#0e2f56",
     skyHorizon: "#e87a3d",
@@ -110,6 +111,7 @@ export const ARENAS = Object.freeze({
     cellSize: 1.5,
     bedrockY: -2.0,
     waterY: 10.5,
+    hazardWater: "ice", // v12: "water" rusts tanks (runtime/sim/hazards.js); ice is solid; magma has its own hazard
     biome: "snow",
     skyTop: "#0b2244",
     skyHorizon: "#9bd2f5",
@@ -190,6 +192,7 @@ export const ARENAS = Object.freeze({
     cellSize: 1.5,
     bedrockY: -2.0,
     waterY: 9.85,
+    hazardWater: "magma", // v12: "water" rusts tanks (runtime/sim/hazards.js); ice is solid; magma has its own hazard
     biome: "volcanic",
     skyTop: "#120f24",
     skyHorizon: "#e05328",
@@ -201,12 +204,12 @@ export const ARENAS = Object.freeze({
     hemiGround: "#3b1714",
     hemiIntensity: 0.98,
     rockPalette: Object.freeze({
-      topSand: [0.36, 0.33, 0.39],
-      valleyFloor: [0.25, 0.22, 0.27],
-      strataWarm: [0.22, 0.19, 0.25],
-      strataBand: [0.88, 0.42, 0.16],
-      deepRock: [0.14, 0.12, 0.17],
-      scorch: [0.08, 0.07, 0.09],
+      topSand: [0.46, 0.34, 0.31],
+      valleyFloor: [0.18, 0.14, 0.20],
+      strataWarm: [0.35, 0.18, 0.15],
+      strataBand: [0.94, 0.46, 0.15],
+      deepRock: [0.13, 0.11, 0.16],
+      scorch: [0.07, 0.06, 0.08],
     }),
     teamSpawns: Object.freeze({
       left: Object.freeze([

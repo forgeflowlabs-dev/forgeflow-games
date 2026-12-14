@@ -59,7 +59,9 @@ check("physics: tank perched on 3D crater lip slides downhill and settles on def
   assert.ok(slides.length >= 1, "Bravo should settle/slide into the adjacent 3D crater");
   const moved3D = Math.hypot(sim.tanks[1].x - bBeforeX, sim.tanks[1].z - bBeforeZ);
   assert.ok(moved3D > 0.4, `Bravo slid downhill in 3D (${moved3D}m)`);
-  assert.ok(Math.abs(sim.tanks[1].y - sim.terrain.sampleHeight(sim.tanks[1].x, sim.tanks[1].z)) < 0.02, "settled on 3D surface");
+  const supAfter = sim.terrain.sampleTankSupport(sim.tanks[1].x, sim.tanks[1].z, sim.tanks[1].hullYaw, sim.tanks[1].chassis, sim.tanks[1].scale);
+  assert.ok(Math.abs(sim.tanks[1].y - supAfter.y) < 0.01, "settled cleanly on 3D footprint support plane");
+  assert.ok(sim.tanks[1].y >= sim.terrain.sampleHeight(sim.tanks[1].x, sim.tanks[1].z), "never below crater floor");
 });
 
 // 3. Signature mechanic: Two-shot cover break in a single simultaneous 2v2 3D volley!
@@ -343,6 +345,61 @@ check("balance: Cluster/Buster 1-turn cooldown and per-class fuel caps (Colossus
   assert.equal(sim.tanks[1].weaponCooldowns.buster, 0, "Buster ready on turn 3");
   const ok = sim.updateDraft(0, { weaponId: "cluster" });
   assert.notEqual(ok.reason, "weapon_cooldown");
+});
+
+// 9. Exhaustive 3D Ground-Collider Non-Penetration Sweep (all 3 biomes + blast craters + all 3 tank classes)
+check("collider: 13-point tank tread footprint never penetrates ground triangles across hills, mesas, or craters", () => {
+  for (const arenaId of ["redrock_rift", "frostbite_pass", "basalt_caldera"]) {
+    const tf = new TerrainField(arenaId, 2026);
+    // Carve several deep & overlapping blast craters + raised ejecta rims
+    for (const [cx, cz, rad, dep] of [
+      [-24, -18, 8.5, 1.45],
+      [0, 0, 9.2, 1.5],
+      [18, 12, 7.6, 1.35],
+      [21, 14, 6.8, 1.4],
+    ]) {
+      tf.carveCrater(cx, tf.sampleHeight(cx, cz), cz, rad, dep);
+    }
+
+    for (const chassis of ["colossus", "bastion", "specter"]) {
+      const rigScale = 1.42;
+      const halfLen = (chassis === "colossus" ? 1.88 : chassis === "specter" ? 1.68 : 1.7) * rigScale;
+      const halfWid = (chassis === "colossus" ? 1.56 : chassis === "specter" ? 1.2 : 1.34) * rigScale;
+
+      for (let gx = -72; gx <= 72; gx += 18) {
+        for (let gz = -60; gz <= 60; gz += 20) {
+          const yaw = ((gx * 37 + gz * 19) % 360) * (Math.PI / 180);
+          const sup = tf.sampleTankSupport(gx, gz, yaw, chassis, 1.0);
+          const fx = Math.cos(yaw), fz = Math.sin(yaw);
+          const rx = -fz, rz = fx;
+          const n = sup.normal;
+          const inv = 1 / (1 + n.ny);
+
+          for (const [uL, uW] of [
+            [0, 0],
+            [halfLen, -halfWid],
+            [halfLen, 0],
+            [halfLen, halfWid],
+            [-halfLen, -halfWid],
+            [-halfLen, 0],
+            [-halfLen, halfWid],
+          ]) {
+            const px = uL * fx + uW * rx;
+            const pz = uL * fz + uW * rz;
+            const c = -(n.nx * px + n.nz * pz);
+            const wx = gx + px + n.nx * c * inv;
+            const wz = gz + pz + n.nz * c * inv;
+            const worldTreadY = sup.y + c;
+            const groundY = tf.sampleHeight(wx, wz);
+            assert.ok(
+              worldTreadY >= groundY - 1e-4,
+              `${arenaId}/${chassis} at (${gx},${gz}) tread (${uL.toFixed(1)},${uW.toFixed(1)}) clipped below ground (${worldTreadY} < ${groundY})`
+            );
+          }
+        }
+      }
+    }
+  }
 });
 
 console.log(`\nALL ${passed} SIMULATION PROBES PASSED.`);
