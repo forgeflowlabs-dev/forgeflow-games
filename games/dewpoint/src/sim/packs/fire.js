@@ -190,6 +190,10 @@ export default {
         p.r = c.num(def.r, FIRE.BRAZIER_R); if (!(p.r > 0)) c.pf('r must be > 0');
         p.lit = def.lit === true; p.current = false; p.emit = c.emit(false);
         p.fullGauge = true;            // a respawn here comes back with a full gauge
+        // `checkpoint: false` makes a fuel station: it lights and refuels exactly the same but never takes over the
+        // respawn point (and gives no "Checkpoint" toast). Levels keep few real waypoints (2-5) and many fuel stops.
+        if (def.checkpoint !== undefined && typeof def.checkpoint !== 'boolean') c.pf('checkpoint must be true or false');
+        p.waypoint = def.checkpoint !== false;
         c.grow([p.pos[0], p.pos[1], p.pos[2], p.pos[0], p.pos[1], p.pos[2]]);
         L.braziers.push(p); break;
       }
@@ -414,7 +418,7 @@ export default {
         sim.ev({ type: 'burst', kind: 'ignite', x: q.pos[0], y: q.pos[1] + 0.7, z: q.pos[2], piece: q.index });
       }
       if (near && q.lit) {
-        if (sim.checkpoint !== q) {
+        if (q.waypoint && sim.checkpoint !== q) {
           if (sim.checkpoint) sim.checkpoint.current = false;
           sim.checkpoint = q; q.current = true;
           sim.sfx('checkpoint', 1, q.pos[0], q.pos[1], q.pos[2]);

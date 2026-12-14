@@ -98,7 +98,6 @@ const slipHouse = () => [
   { type: 'block', box: [0, -1, -4, 47, 3, 4], mat: 'tile' },
   ...walls(0, 47, 3, 16),
   { type: 'block', box: [0, 16, -4.4, 47, 16.5, 4.4], mat: 'brick' },
-  { type: 'checkpoint', pos: [2.2, 3, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [1.4, 3, 3.4] },
   { type: 'prop', kind: 'kiln', pos: [4.6, 3, -2.9], rot: 0, scale: 0.8 },
   { type: 'prop', kind: 'pipe', pos: [5.0, 3, 3.5], rot: 0 },
@@ -250,19 +249,6 @@ const kilnGarden = () => [
   ]),
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [21.4, 0, 0],
-  [49.6, 6.6, 0],
-  [63.6, 9.6, 0],
-  [94.1, 3, 0.7],
-  [107.5, 8, -2],
-  [116.1, 3, -0.1],
-  [177.2, 7.6, -0.5],
-  [213.4, 5.6, 0],
-  [218.4, 14.8, 0],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l06',
@@ -300,7 +286,6 @@ export default {
   },
   signals: {},
   pieces: [
-    ...LAMPS,
     ...at(O[0], clayStore()),
     ...at(O[1], slipHouse()),
     ...at(O[2], rainGallery()),

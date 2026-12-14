@@ -40,7 +40,7 @@ function tinderStore(r, stone) {
 }
 
 function rafterHall(r) {
-  r.walkTo(50, 0).expect((s) => s.checkpoint.id === 'b2', 'second brazier')
+  r.walkTo(50, 0)
     .walkTo(55.4, 0);
   be(r, 'ember').walkTo(59.4, 0);                                         // under the first beam
   r.walkTo(66.6, 0);
@@ -62,7 +62,7 @@ function ropeBridge(r, stone) {
   be(r, 'blaze')
     .waitUntil((s) => wood(s, 'rope1').state > 0, { toward: [116.7, 2.1], timeout: 2, label: 'rope alight' })
     .waitUntil((s) => by(s.level.movers, 'bridge1').t >= 1, { timeout: 4, label: 'bridge down' });
-  be(r, 'ember').walkTo(119, 0).walkTo(127.6, 0).walkTo(129.5, 1.5).expect((s) => s.checkpoint.id === 'b3b', 'landing brazier')
+  be(r, 'ember').walkTo(119, 0).walkTo(127.6, 0).walkTo(129.5, 1.5)
     .walkTo(127.8, -2.6).jumpTo(130.2, -2.6, { tol: 0.4 }).walkTo(130.8, -2.6);   // up on the ledge
   be(r, 'blaze')
     .waitUntil((s) => wood(s, 'rope2').state > 0, { toward: [131.1, -2.6], timeout: 2, label: 'second rope alight' })
@@ -85,7 +85,7 @@ function boilBasin(r, stone) {
     r.walkTo(167.3, 0, { slow: false }).jumpTo(168.9, 0);
   }
   r.expect((s, p) => p.x > 168 && s.deaths === 0 && Math.abs(p.y) < 1e-6, 'out of the basin before the water came back')
-    .walkTo(171, 0).expect((s) => s.checkpoint.id === 'b4b', 'fourth brazier, halfway')
+    .walkTo(171, 0)
     .walkTo(174, -2.2).walkTo(176.8, 0);
   be(r, 'blaze')
     .waitUntil((s) => !by(s.level.pools, 'pool2').wet, { mx: 1, timeout: 2, label: 'the wide pool boiled' })
@@ -98,7 +98,7 @@ function flareGap(r) {
   be(r, 'blaze').walkTo(203.2, 0);
   flareJump(r, 205.55);
   r.expect((s, p) => p.x > 211.8 && s.deaths === 0, 'across the gap on a flare')
-    .walkTo(214, 0).expect((s) => s.checkpoint.id === 'b5b', 'sixth brazier');
+    .walkTo(214, 0);
 }
 
 function kiln(r) {

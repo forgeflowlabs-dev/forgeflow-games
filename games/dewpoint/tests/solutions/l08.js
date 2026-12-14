@@ -64,7 +64,7 @@ function electrodeDeck(r, { shard = false } = {}) {
     .walkTo(A2 + 39.0, 0)
     .waitUntil((s) => s.level.doors[0].open >= 1, { toward: [A2 + 39.0, 0], timeout: 3, label: 'door open' })
     .walkTo(A2 + 42.4, 0.9)
-    .expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] > A2 + 36, 'checkpoint beyond the door');
+;
 }
 
 /** Area 3: as film, which the crosswind does not move, ride the two ferries over the pit. */

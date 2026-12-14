@@ -166,7 +166,6 @@ const culletCellar = () => [
   { type: 'crate', id: 'cellarCrate2', pos: [19.4, -8.2, 2.9] },
   { type: 'plate', id: 'shaftPlateB', pos: [26.4, -8.2, 2.9], size: [1.7, 1.7], heavy: true, emit: 'shaftB' },
   { type: 'plate', id: 'shaftPlate', pos: [26.4, -8.2, 0], size: [1.7, 1.7], heavy: true, emit: 'shaftPlate' },
-  { type: 'checkpoint', pos: [17.0, -8.2, -2.6] },
   { type: 'prop', kind: 'lamp', pos: [16.4, -8.2, 3.4] },
   { type: 'prop', kind: 'pots', pos: [23.6, -8.2, -3.3], scale: 0.8 },
   { type: 'prop', kind: 'lamp', pos: [29.0, -8.2, 3.4] },
@@ -182,7 +181,6 @@ const crazedGlass = () => [
   { type: 'block', box: [-6.6, 0, -4.4, 12, 0.7, -4], mat: 'brick' },
   { type: 'block', box: [-6.6, 0, 4, 4, 0.7, 4.4], mat: 'brick' },
   { type: 'block', box: [7, 0, 4, 12, 0.7, 4.4], mat: 'brick' },
-  { type: 'checkpoint', pos: [1.2, 0, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [-0.2, 0, -3.5] },
   { type: 'prop', kind: 'pots', pos: [1.6, 0, -3.0], scale: 0.9 },
   { type: 'prop', kind: 'kiln', pos: [8.2, 0, -2.9], rot: 0 },
@@ -211,7 +209,6 @@ const crazedGlass = () => [
   { type: 'hint', key: 'pit', box: [23.4, 0, -4, 25.4, 3, 4] },
   { type: 'block', box: [22.3, 0, -4.4, 34.8, 0.7, -4], mat: 'brick' },
   { type: 'block', box: [22.3, 0, 4, 34.8, 0.7, 4.4], mat: 'brick' },
-  { type: 'checkpoint', pos: [23.4, 0, 3.0] },
   { type: 'prop', kind: 'lamp', pos: [23.4, 0, -3.5] },
   { type: 'prop', kind: 'pots', pos: [28.2, 0, 2.7], scale: 0.9 },
   { type: 'prop', kind: 'lamp', pos: [32.6, 0, -3.5] },
@@ -238,7 +235,6 @@ const glassRun = () => [
   { type: 'block', box: [13, -1, -4, 28, 12.6, 4], mat: 'tile' },
   { type: 'block', box: [13, -1, -4.4, 130.4, 19.4, -4], mat: 'brick' },
   { type: 'block', box: [13, -1, 4, 130.4, 19.4, 4.4], mat: 'brick' },
-  { type: 'checkpoint', pos: [15.0, 12.6, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [14.2, 12.6, 3.4] },
   { type: 'prop', kind: 'pots', pos: [17.6, 12.6, -2.9], scale: 0.9 },
   { type: 'hint', key: 'run', box: [15.6, 12.6, -4, 21.6, 15.6, 4] },
@@ -273,19 +269,9 @@ const glassRun = () => [
   { type: 'exit', pos: [128.2, 0, 0], face: '-x' },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
+// Lamp post kept from the old extra set (world coordinates). It stands on solid ground, clear of plates, doors and fire.
 const LAMPS = [
-  [20.3, 0, -0.6],
-  [56.4, 0, 0],
-  [117.3, 0, 0],
-  [149.3, -8.2, 0.6],
-  [180.5, 0, 0],
-  [39.5, 0, 0.4],
-  [307.9, 0, 0],
-  [239.0, 8.6, 0.6],
   [263.0, 4.6, 0.6],
-  [292.0, 0, 0.6],
 ].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {

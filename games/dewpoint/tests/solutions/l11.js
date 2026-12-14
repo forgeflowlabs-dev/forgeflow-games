@@ -46,7 +46,7 @@ export function furnaceDash(r, how) {
     .expect((s) => !fire(s, 'flames1').active, 'the flames are out while the plate is down')
     .waitUntil((s, p) => p.form === 'liquid', { toward: [x + 12, 0], timeout: 3, label: 'melted on the hot strip' })
     .waitUntil((s, p) => p.x > x + 25.6, { toward: [x + 27, 0], timeout: 5, label: 'across the flames' })
-    .walkTo(x + 26.4, 0.4).expect((s) => s.checkpoint.pos[0] === x + 26.2, 'middle checkpoint lit')
+    .walkTo(x + 26.4, 0.4)
     .walkTo(x + 26.4, 0).form('ice').walkTo(x + 28.4, 0, { tol: 0.25 }).stop()
     .expectSignal('hp3', true)
     .expectSignal('dash2', true)
@@ -60,7 +60,7 @@ export function furnaceDash(r, how) {
     r.waitUntil((s, p) => p.form === 'liquid', { toward: [x + 37, 0], timeout: 3, label: 'melted on the hot strip' })
       .waitUntil((s, p) => p.x > x + 47.6, { toward: [x + 49, 0], timeout: 6, label: 'into the pen' });
   }
-  r.walkTo(x + 49, 0).expect((s) => s.checkpoint.pos[0] === x + 49, 'pen checkpoint lit')
+  r.walkTo(x + 49, 0)
     .waitUntil((s) => !fire(s, 'flames2d').active, { timeout: 10, label: 'the second field dies when the timer runs out' })
     .expect((s) => fire(s, 'flames2a').active, 'and the first relights behind')
     .walkTo(x + 64.6, 0).walkTo(x + 67, 0);
@@ -91,7 +91,7 @@ export function liftHall(r, shard) {
     .waitUntil((s, p) => p.x > x + 41.9, { toward: [x + 44, 0], timeout: 5, label: 'over the first bed of flame' })
     .form('liquid').waitUntil(landed, { timeout: 5 })
     .expect((s, p) => Math.abs(p.y - 9) < 1e-6 && p.x > x + 41, 'on the resting gallery')
-    .walkTo(x + 43, 0).expect((s) => s.checkpoint.pos[0] === x + 43, 'rest checkpoint lit')
+    .walkTo(x + 43, 0)
     .walkTo(x + 46.4, 0, { tol: 0.3 }).stop().waitUntil(full, { timeout: 4, label: 'the gauge refills on solid ground' })
     .form('steam')
     .waitUntil((s, p) => p.x > x + 57.9, { toward: [x + 60, 0], timeout: 5, label: 'over the second bed of flame' })
@@ -135,7 +135,7 @@ export function controlRoom(r) {
 export function lastFurnace(r) {
   const x = X.last;
   const c4 = () => r.sim.level.crates[4].body;
-  r.walkTo(x + 2.4, 0).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === x + 2.4, 'checkpoint lit')
+  r.walkTo(x + 2.4, 0)
     .walkTo(x + 4.6, -2.8, { tol: 0.25 }).form('ice').stop()
     .waitUntil(() => c4().z >= 2.3, { toward: [x + 4.6, 9], timeout: 8, label: 'crate pushed north' })
     .stop()

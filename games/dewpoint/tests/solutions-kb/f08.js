@@ -47,7 +47,7 @@ function draughtHall(k) {
   // the head wind blows a coal back the moment it stops pushing: keep W held and lean on the planks
   k.hold('W', { until: (s) => wood(s, 'draughtWall').state > 0, timeout: 16, label: 'leans on the planks until the cord reaches them' });
   k.hold('W', { until: (s, p) => wood(s, 'draughtWall').state === 2 && p.x > o + 26.4, timeout: 14, label: 'through the head wind' }).release().settle();
-  go(k, o + 28, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier past the wind');
+  go(k, o + 28, 0);
 }
 
 function chandlery(k) {
@@ -57,7 +57,7 @@ function chandlery(k) {
   form(k, 'blaze');
   k.hold('W', { until: (s, p) => p.x > o + 15.4, timeout: 8, label: 'through the curtain of spray' }).release().settle();
   k.expect((s) => s.deaths === (k.retries || 0), 'across the spray with heat to spare');
-  go(k, o + 16.5, 0).expect((s) => s.checkpoint.id === 'b2b', 'brazier past the curtain');
+  go(k, o + 16.5, 0);
   k.wait(0.4);
   go(k, o + 20.4, 0, 1.0);
   form(k, 'blaze');
@@ -68,7 +68,7 @@ function chandlery(k) {
   go(k, o + 29.4, 2.8, 1.0, { order: 'xz' });
   go(k, o + 30.2, 0.4, 1.0, { order: 'zx' });
   k.until((s) => door(s, 'gateE').open >= 1, { timeout: 4, label: 'the gate lifts' });
-  go(k, o + 35, 0).expect((s) => s.checkpoint.id === 'b2c', 'brazier past the gate');
+  go(k, o + 35, 0);
   k.wait(0.4);
   go(k, o + 42.6, 0, 1.0);
   form(k, 'blaze');
@@ -84,13 +84,13 @@ function valveGallery(k) {
   touch(k, o + 8, 2.5, (s) => by(s.level.fuses, 'valve').state >= 1, { label: 'the valve cord is burning' });
   slide(k, o + 28.4, 0, 16);
   k.expect((s, p) => s.deaths === (k.retries || 0) && p.x > o + 28, 'across the first flume');
-  go(k, o + 31, 0).expect((s) => s.checkpoint.id === 'b4', 'island brazier');
+  go(k, o + 31, 0);
   k.wait(0.4);
   touch(k, o + 33.4, 2.5, (s) => s.signals.get('calm2'), { label: 'the lantern keeps the second wind off' });
   go(k, o + 35, 0, 1.0, { order: 'zx' });
   slide(k, o + 56.4, 0, 16);
   k.expect((s, p) => s.deaths === (k.retries || 0) && p.x > o + 56, 'across the second flume');
-  go(k, o + 60, 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier past the flumes');
+  go(k, o + 60, 0);
 }
 
 function frostGallery(k) {
@@ -108,7 +108,7 @@ function frostGallery(k) {
   k.expect((s) => s.deaths === (k.retries || 0), 'through the curtain');
   go(k, o + 33, 0, 1.0, { order: 'zx' });
   k.until((s) => door(s, 'gateF').open >= 1, { timeout: 14, label: 'the fire reaches the sensor and the gate lifts' });
-  go(k, o + 40, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier past the frost');
+  go(k, o + 40, 0);
 }
 
 function kilnGallery(k) {
@@ -127,7 +127,7 @@ function kilnGallery(k) {
     k.hold('W', { until: (s) => wax(s, 'waxG').t > 0, timeout: 6 }).release();
     k.until((s) => wax(s, 'waxG').t >= 1, { timeout: 14, label: 'the great wax sags' });
   }
-  go(k, o + 16, 0).expect((s) => s.checkpoint.id === 'b7b', 'brazier past the great wax');
+  go(k, o + 16, 0);
   k.wait(0.4);
   form(k, 'blaze');
   attempt(k, () => {
@@ -138,11 +138,11 @@ function kilnGallery(k) {
     if (k.p.form !== 'blaze') form(k, 'blaze');                            // the flare may have cost the flame: light it again
   }, (s) => s.signals.get('hiLamp'), { tries: 3, label: 'the hanging lantern is lit' });
   k.expectSignal('hiLamp', true);
-  go(k, o + 28, 0).expect((s) => s.checkpoint.id === 'b7c', 'brazier before the sensor');
+  go(k, o + 28, 0);
   k.wait(0.4);
   go(k, o + 35.5, 0, 1.0);
   k.until((s) => s.signals.get('hsK'), { timeout: 4, label: 'the sensor sees a flame' });
-  go(k, o + 39, 0).expect((s) => s.checkpoint.id === 'b7d', 'brazier before the third lock');
+  go(k, o + 39, 0);
   k.wait(0.4);
   go(k, o + 40.1, 0, 1.0);
   form(k, 'blaze');

@@ -1,7 +1,7 @@
 // Chapter 1, the EASY tier (l01 "First Drip", l02 "Cold Shoulder", l03 "Head of Steam", l04 "Slip Casting"),
 // expanded to the DESIGN-V2.md level standard. Everything level-specific about these four lives here:
 //   - the standard itself: the scripted route takes 60-120 s, the level is a journey of 4-5 named areas with a
-//     checkpoint at the start of each, and the checkpoints are met in order along the reference route;
+//     few checkpoints (2-5, owner's rule: tests/checkpoints.test.js), all met in order along the reference route;
 //   - "cannot be skipped": every gate needs the form or mechanism the level teaches (a drop cannot jump it, ice cannot
 //     squeeze under it, and steam cannot fly over or round it - the gates are enclosed and the tests prove it);
 //   - nothing can be made unwinnable (R puts every crate back).
@@ -143,7 +143,7 @@ for (const [id, level] of Object.entries(LEVELS)) {
     }
   });
 
-  test(`${id}: 4-5 named areas with sane boxes, a checkpoint at the start of each, every shard and the exit inside one`, () => {
+  test(`${id}: 4-5 named areas with sane boxes, every shard and the exit inside one`, () => {
     const A = level.areas;
     assert(Array.isArray(A) && A.length >= 4 && A.length <= 5, `${id} needs 4-5 areas, has ${A && A.length}`);
     const names = new Set();
@@ -158,18 +158,16 @@ for (const [id, level] of Object.entries(LEVELS)) {
     const inside = (a, x, z) => x >= a.box[0] && x <= a.box[2] && z >= a.box[1] && z <= a.box[3];
     const r = play(level);
     const L = r.sim.level;
-    A.forEach((a, i) => {
-      const cps = L.checkpoints.filter((c) => inside(a, c.pos[0], c.pos[2]));
-      assert(cps.length >= 1, `area "${a.name}" has no checkpoint`);
-      assert(cps.some((c) => c.pos[0] - a.box[0] <= 14), `area "${a.name}": no checkpoint within 14 m of its start`);
-    });
+    // (the old rule "a checkpoint at the start of every area" is gone: the owner wants 2-5 checkpoints per level, so
+    // an area may have none; where they stand is checked by tests/checkpoints.test.js)
+    for (const c of L.checkpoints) assert(A.some((a) => inside(a, c.pos[0], c.pos[2])), `a checkpoint at ${c.pos} is in no area`);
     for (const s of L.shards) assert(A.some((a) => inside(a, s.pos[0], s.pos[2])), `a shard at ${s.pos} is in no area`);
     assert(A.some((a) => inside(a, L.exits[0].pos[0], L.exits[0].pos[2])), 'the exit is in no area');
     assert(inside(A[A.length - 1], L.exits[0].pos[0], L.exits[0].pos[2]), 'the exit belongs to the last area');
     assert(inside(A[0], L.spawn[0], L.spawn[2]), 'the spawn belongs to the first area');
   });
 
-  test(`${id}: the checkpoints are reached in order along the reference route, one or more per area, none skipped`, () => {
+  test(`${id}: the checkpoints are reached in order along the reference route, every one of them, none skipped`, () => {
     const r = play(level);
     solutions[id].solve(r);
     const A = level.areas;
@@ -177,7 +175,8 @@ for (const [id, level] of Object.entries(LEVELS)) {
     const lit = r.events.filter((e) => e.type === 'checkpoint').map((e) => areaOf(e.x, e.z));
     assert(lit.every((a) => a >= 0), `a checkpoint outside every area: ${lit}`);
     for (let i = 1; i < lit.length; i++) assert(lit[i] >= lit[i - 1], `checkpoints lit out of order: areas ${lit}`);
-    eq([...new Set(lit)], A.map((_, i) => i), 'every area\'s checkpoint is lit, in order');
+    eq(lit.length, play(level).sim.level.checkpoints.length, 'the route lights every checkpoint of the level, once each');
+    assert(lit[0] === 0, 'the first checkpoint is in the first area');
   });
 }
 

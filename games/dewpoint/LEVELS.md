@@ -294,7 +294,7 @@ Net speed walking straight into a head wind: strength 2: 3.7 m/s; 4: 2.2; 6: 0.7
 - Everything is tested with real inputs, so design to the "design for" numbers above, not the limits.
 
 House rules enforced by `tests/levels.test.js`: ids are `l01, l02, ...` in play order; the level
-loads with **no warnings**; exactly **3 shards**; at least **one checkpoint**; a `hints.start`
+loads with **no warnings**; exactly **3 shards**; **2 to 5 checkpoints** (`tests/checkpoints.test.js`: owner's rule, see "Checkpoint budget" below); a `hints.start`
 line; every hint is used by a `hint` piece, names no key or button, uses only known {tokens} and is
 <= 118 characters in every input mode (`tests/prompts.test.js`); the spawn point is on solid
 ground and nothing pushes Mote off it; an idle player neither dies nor wins; and the two
@@ -524,7 +524,7 @@ Every state they keep survives a respawn unless the row says otherwise.
 | type | fields | notes |
 |---|---|---|
 | `lantern` | `pos`, `r`, `mount`, `lit`, `emit` | A lamp. `pos` is the flame. Lit for good when an ember, blaze or spark comes within `r` (default 1.0 m, measured from the middle of the hero's body to `pos`). `emit` is true while lit. `mount`: `'post'` (default: stands on the floor below, put `pos` 0.9-1.0 m above the floor), `'hang'` (a chain upward), `'wall'` (a bracket). `lit: true` starts lit. A lantern 0.95 m up is lit by walking within about 0.7 m of its post; one higher than 1.9 m needs a jump. Smoke cannot light it. |
-| `brazier` | `pos`, `r`, `lit`, `emit` | **Fire's checkpoint.** `pos` on the floor. An ember, blaze or spark within `r` (default 1.2 m) lights it; from then on any form that comes within `r` makes it the respawn point and has its heat refilled (30 per second: full in a third of a second). A respawn at a brazier returns with a full gauge. `emit` is true once lit. It is 0.7 m tall and not solid. **Every Fire level needs at least one**; put the first within a few seconds of the spawn and one after every hard section. |
+| `brazier` | `pos`, `r`, `lit`, `emit`, `checkpoint` | **Fire's checkpoint.** `pos` on the floor. An ember, blaze or spark within `r` (default 1.2 m) lights it; from then on any form that comes within `r` makes it the respawn point and has its heat refilled (30 per second: full in a third of a second). A respawn at a brazier returns with a full gauge. `emit` is true once lit. It is 0.7 m tall and not solid. `checkpoint` (default `true`; `false` makes a **fuel station**: it lights and refuels exactly the same, but never takes the respawn and gives no "Checkpoint" toast). **Every Fire level needs 2 to 5 waypoint braziers** (see "Checkpoint budget"); put the first within a few seconds of the spawn; heat-critical stretches get fuel stations (`checkpoint: false`), not more waypoints. |
 | `fuse` | `path`, `rate`, `regrow`, `on`, `emit` (required) | A cord that burns from its first point to its last. `path`: two or more points `[x, y, z]` (lay it 0.05 m above floors and 0.05-0.12 m off walls). It is lit when an ember, blaze or spark comes within about 0.85 m of **the first point only** (or when `on` is true), burns at `rate` m/s (default 1.6), and `emit` becomes true when the flame reaches the end: **delay = length / rate**. Without `regrow` it stays spent and `emit` stays true for good. With `regrow: s` it emits for `s` seconds, then is whole again and can be relit: that makes a timed window that can always be retried. Standing on the first point relights it the moment it has regrown. Not solid; water does not put it out. |
 | `coal` | `pos`, `heat` | A lump of fuel: +`heat` (default 4) when the middle of the hero's body comes within 0.8 m. Left alone if the gauge is already full. **Comes back whenever the hero respawns**, so wasted heat is never a dead end. `pos` 0.5 m above a floor. |
 
@@ -581,7 +581,7 @@ Not allowed (the loader says so): `crate` (use `wood` kind `'crate'`), `ember`, 
 | `heatvent` | no form spends heat inside (it does not force a form and does not refill). |
 | `fire` | **fuel**: +3 heat per second while inside, and it never harms. |
 | `current` | running water: puts out any form that touches it and cannot be boiled. |
-| `checkpoint` | works (a respawn there has `startGauge` heat, not a full gauge). Prefer braziers. |
+| `checkpoint` | works (a respawn there has `startGauge` heat, not a full gauge). Prefer braziers. Counts toward the 2-5 budget. |
 | `sensor` | `forms: ['blaze']` etc. take Fire's form names. |
 | `mover`, `door`, `ramp`, `block`, `exit`, `hint`, `prop` | as for Water. |
 
@@ -626,7 +626,7 @@ Not allowed (the loader says so): `crate` (use `wood` kind `'crate'`), `ember`, 
 
 House rules for Fire levels (`tests/campaigns.test.js`): ids `f01, f02, ...` in play order;
 `element: 'fire'`; a chapter and a theme that exist; no load warnings; exactly 3 glow-stones; at
-least one brazier (or checkpoint); a `hints.start` line; every hint used, written with Fire's
+2 to 5 waypoints (braziers that set the respawn, or checkpoints); a `hints.start` line; every hint used, written with Fire's
 tokens only, <= 118 characters on every input method; a stable spawn; an idle player neither
 dies nor wins for 20 s; and `solve` / `solveAll` in `tests/solutions/fNN.js` reach the exit
 without a death, twice the same.
@@ -727,3 +727,35 @@ Recorded so that later levels and Clay are built on the same rules. Each is enfo
 | Slots and grates | A spark drops through a slot floor; smoke passes grates. | Reuse of the two shared see-through pieces, one per light form. |
 | Body sizes | Ember 0.30 x 0.56, blaze 0.34 x 1.05, smoke 0.34 x 0.60, spark 0.14 x 0.26. | A blaze too tall for a beam and a spark that fits a pinhole are puzzles for free. |
 | Where does Cinder's light come from? | The one existing hero light takes Cinder's colour and power per form, and the mark below Cinder is a warm pool of light instead of a shadow. | No extra light, no extra draw call. |
+
+
+## Checkpoint budget (owner's rule, 2026-12-14)
+
+Every level, Water and Fire, has **2 to 5 waypoints**: `checkpoint` lamp posts, or Fire's `brazier` pieces that set the
+respawn (`checkpoint` not `false`). Owner: "dewpoint has too many waypoints; I would make maybe 2-5 depending on the
+length of the level and difficulty." Enforced by `tests/checkpoints.test.js`.
+
+How to place them: one in the first area (near the spawn); one at the start of a long stretch, about every third of the
+route; and one just before each lethal gauntlet (fire gaps, fire beds, pits, timed puzzles), up to five on the longest
+or hardest levels, never closer than 25 m apart nor more than 120 m of route apart. Pick a spot that is solid ground, clear of plates, doors and fire, and
+reached by the route with every one-way thing behind it already settled (a lit lantern stays lit, a burnt plank stays burnt,
+so the stretch after a post must stay finishable from that post: `tests/checkpoints.test.js` replays the reference route
+from every post to prove it).
+
+Fire heat is a separate budget: a long Fire level still needs places to refuel. Give those braziers `checkpoint: false`
+(a fuel station). They light and refuel like any brazier but are not waypoints, so they do not count toward the 5.
+
+| Level | Waypoints | Level | Waypoints |
+|---|---|---|---|
+| l01 | 4 | f01 | 3 |
+| l02 | 3 | f02 | 4 |
+| l03 | 4 | f03 | 4 |
+| l04 | 4 | f04 | 4 |
+| l05 | 4 | f05 | 4 |
+| l06 | 5 | f06 | 4 |
+| l07 | 5 | f07 | 5 |
+| l08 | 4 | f08 | 5 |
+| l09 | 4 | f09 | 5 |
+| l10 | 5 | f10 | 5 |
+| l11 | 5 | f11 | 5 |
+| l12 | 5 | f12 | 5 |

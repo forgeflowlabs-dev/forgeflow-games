@@ -80,7 +80,6 @@ const dash = [
   prop('lamp', 26.6, 0, -3.3),
   prop('pots', 30.2, 0, 3.0, { scale: 0.9 }),
   { type: 'hint', key: 'dash2', box: [25.4, 0, -4, 28, 3, 4] },
-  { type: 'checkpoint', pos: [26.2, 0, 0.4] },
   { type: 'hotfloor', id: 'hot3', box: [31.6, 0, -4, 34, 0.3, 4] },
   // dash two: flames across the corridor, with a notch in the far corner holding a shard
   { type: 'fire', id: 'flames2a', box: [35.4, 0, -4, 47, 3.4, 2.4], on: '!dash2' },
@@ -88,7 +87,6 @@ const dash = [
   { type: 'fire', id: 'flames2c', box: [43.4, 0, 2.4, 47, 3.4, 4], on: '!dash2' },
   { type: 'shard', pos: [41.7, 0.7, 3.3] },
   // the pen: a safe pocket between the fields. The second field burns only WHILE the timer runs: wait for it to die
-  { type: 'checkpoint', pos: [49, 0, 0] },
   { type: 'hint', key: 'pen', box: [47.4, 0, -4, 50.6, 3, 4] },
   prop('lamp', 48.4, 0, -3.3),
   prop('lamp', 48.4, 0, 3.3),
@@ -128,7 +126,6 @@ const lift = [
   blk(41, 8.7, -4, 47, 9, 4, 'cream'),
   blk(41, 9, -4, 47, 9.7, -3.6, 'brick'),
   blk(41, 9, 3.6, 47, 9.7, 4, 'brick'),
-  { type: 'checkpoint', pos: [43, 9, 0] },
   { type: 'hint', key: 'rest', box: [41.4, 9, -3.6, 46.6, 13, 3.6] },
   prop('lamp', 44, 9, 3.2),
   { type: 'fire', id: 'bed2', box: [47, 6.6, -4, 57, 8.2, 4] },
@@ -175,7 +172,6 @@ const last = [
   blk(0, -1, -4, 58, 0, 4, 'tile'),
   ...flanks(0, 58, 8),
   ...kerbs(4, 26),
-  { type: 'checkpoint', pos: [2.4, 0, 0] },
   prop('lamp', 1.4, 0, -3.3),
   prop('lamp', 1.4, 0, 3.3),
   { type: 'hint', key: 'last', box: [0.6, 0, -4, 3.8, 3, 4] },
@@ -196,13 +192,8 @@ const last = [
   { type: 'exit', pos: [55.6, 0, 0], face: '-x' },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
+// Lamp post kept from the old extra set (world coordinates). It stands on solid ground, clear of plates, doors and fire.
 const LAMPS = [
-  [25.7, 0, -0.1],
-  [125.9, 0, 0.4],
-  [166.4, 9, 0],
-  [208.2, 0, 0],
   [236.8, 0, -1.1],
 ].map((pos) => ({ type: 'checkpoint', pos }));
 

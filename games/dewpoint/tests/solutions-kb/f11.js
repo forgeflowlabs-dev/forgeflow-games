@@ -32,7 +32,7 @@ function matchRoom(k) {
   k.until((s) => gas(s, 'gasA').blasts > 0, { timeout: 8, label: 'the flame arrives' });
   ground(k, 'across the chasm', 8);
   k.expect((s, p) => p.x > 31 && s.deaths === (k.retries || 0), 'over the chasm');
-  go(k, 34, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier on the far side');
+  go(k, 34, 0);
   touch(k, 36.2, -2.6, (s) => fuse(s, 'fuseB').state >= 1, { label: 'the second match is lit' });
   sitOn(k, 46, 0, (s, p) => gas(s, 'gasB').blasts > 0 || (p.x > 45.2 && p.x < 46.8 && Math.abs(p.z) < 0.7), { tries: 5, label: 'in the second pocket' });
   k.until((s) => gas(s, 'gasB').blasts > 0, { timeout: 8, label: 'the second flame arrives' });
@@ -62,7 +62,7 @@ function shutterRun(k) {
 
 // ------------------------------------------------------------------ 3. the Sync Hall
 function syncHall(k) {
-  go(k, Y(3), 0).expect((s) => s.checkpoint.id === 'b3', 'third brazier');
+  go(k, Y(3), 0);
   touch(k, Y(8), -2.8, (s) => fuse(s, 'f1').state >= 1, { label: 'the long fuse is lit' });
   // the middle fuse goes in when the long one has 4.2 s on it, the short one when it has 8.3 s
   go(k, Y(18.6), -0.4, 1.0, { order: 'xz' });
@@ -80,14 +80,14 @@ function syncHall(k) {
 // ------------------------------------------------------------------ 4. the Countdown
 const B = (x) => C(x + 38);                                     // the stretch after the sensor door is shifted 38 m
 function countdown(k) {
-  go(k, C(3), 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier');
+  go(k, C(3), 0);
   // lantern one: a hop onto the ledge
   go(k, C(15.6), 2.6, 1.0, { order: 'zx' });
   hop(k, 'W', { run: 0.15, hold: 0.3 });
   k.expectSignal('lampE', true);
   go(k, C(24), 0, 1.0, { order: 'zx' });
   k.until((s) => door(s, 'doorE').open >= 1, { timeout: 4, label: 'door one' });
-  go(k, C(33), 0).expect((s) => s.checkpoint.id === 'b4a', 'brazier before the alcove');
+  go(k, C(33), 0);
   // lantern two: a spark through the pinhole (0.45 m wide)
   spark(k);
   go(k, C(37.3), 0.7, 0.5, { fine: 0 });
@@ -104,7 +104,7 @@ function countdown(k) {
   ember(k);
   go(k, C(49.4), 0, 1.0, { order: 'zx' });
   k.until((s) => door(s, 'doorS').open >= 1, { timeout: 4, label: 'door two' });
-  go(k, C(56), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier before the planks');
+  go(k, C(56), 0);
   touch(k, C(57.9), -3.1, (s) => fuse(s, 'fuseE').state >= 1, { label: 'the long match is lit' });
   // lantern three: a blaze burns the planks
   go(k, C(64.4), 0, 0.8);
@@ -129,7 +129,7 @@ function countdown(k) {
   }
   go(k, C(111.4), 0, 1.0, { order: 'zx' });
   k.until((s) => door(s, 'doorT').open >= 1, { timeout: 4, label: 'door four' });
-  go(k, C(114), -2.4, 0.6, { order: 'xz' }).expect((s) => s.checkpoint.id === 'b4e', 'brazier before the sensor');
+  go(k, C(114), -2.4, 0.6, { order: 'xz' });
   // the sensor door: a flame on the plate, for good
   blaze(k);
   go(k, C(118.5), 0, 0.8, { order: 'zx' });
@@ -147,7 +147,7 @@ function countdown(k) {
   k.hold('W', { until: (s, p) => p.x > B(105) && p.grounded, timeout: 3, label: 'out of the basin' }).release().settle();
   k.expect((s, p) => p.x > B(104) && s.deaths === (k.retries || 0), 'across the boiled pool');
   ember(k);
-  go(k, B(108), 0).expect((s) => s.checkpoint.id === 'b4d', 'brazier before the rail');
+  go(k, B(108), 0);
   // the rail: a spark rides over the chasm
   spark(k);
   go(k, B(121.4), 0, 0.8, { fine: 0 });

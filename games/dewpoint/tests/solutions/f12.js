@@ -30,23 +30,23 @@ export function stokehole(r, all) {
   if (all) r.walkTo(7, 2.6).expectShards(1);
   form(r, 'blaze').walkTo(11.6, 0)
     .waitUntil((s) => wood(s, 'planks').state === 2, { toward: [12, 0], timeout: 4, label: 'the planks are gone' })
-    .walkTo(17, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier before the beam')
+    .walkTo(17, 0)
     .walkTo(22, 0);
   form(r, 'ember').walkTo(28, 0).expect((s, p) => p.x > 26.5, 'under the beam');
-  r.walkTo(32, 0).expect((s) => s.checkpoint.id === 'b1c', 'brazier before the ice');
+  r.walkTo(32, 0);
   form(r, 'blaze').walkTo(39.6, 0)
     .waitUntil((s) => by(s.level.iceblocks, 'ice').gone, { toward: [40.3, 0], timeout: 4, label: 'the ice is gone' })
-    .walkTo(46, 0).expect((s) => s.checkpoint.id === 'b1d', 'brazier before the pool')
+    .walkTo(46, 0)
     .walkTo(53.4, 0)
     .waitUntil((s) => by(s.level.pools, 'pool').steamT > 0, { mx: 1, timeout: 2, label: 'the pool boils' })
     .walkTo(61.2, 0, { slow: false }).jumpTo(63.6, 0, { tol: 0.5 })
     .expect((s, p) => p.x > 62 && s.deaths === 0, 'across the boiled pool');
-  form(r, 'ember').walkTo(66, 0).expect((s) => s.checkpoint.id === 'b1e', 'brazier past the pool');
+  form(r, 'ember').walkTo(66, 0);
   form(r, 'ember').walkTo(72, 0).walkTo(78, 0).expect((s, p) => p.x > 76.8, 'under the second beam');
-  r.walkTo(80, 0).expect((s) => s.checkpoint.id === 'b1f', 'brazier before the second ice');
+  r.walkTo(80, 0);
   form(r, 'blaze').walkTo(85.6, 0)
     .waitUntil((s) => by(s.level.iceblocks, 'ice2').gone, { toward: [86.3, 0], timeout: 4, label: 'the second ice is gone' })
-    .walkTo(92, 0).expect((s) => s.checkpoint.id === 'b1g', 'brazier before the lantern');
+    .walkTo(92, 0);
   form(r, 'ember').walkTo(99.6, 0).expectSignal('lampA', true);
   r
     .waitUntil((s) => door(s, 'doorA').open >= 1, { toward: [107.6, 0], timeout: 6, label: 'the first burner is lit and the door opens' })
@@ -64,7 +64,7 @@ export function wireGallery(r, all) {
   afterDrop(r, 'd4').walkTo(W(15.25), 0);
   afterDrop(r, 'd5').walkTo(W(20.6), 0)
     .expect((s) => s.deaths === 0, 'across the causeway, dry')
-    .walkTo(W(22), -1.6).expect((s) => s.checkpoint.id === 'b2b', 'brazier on the landing');
+    .walkTo(W(22), -1.6);
   // the valve: light the fuse far from the tunnel, walk to its mouth, go in when the spray stops
   r.walkTo(W(30), -3.0)
     .expect((s) => by(s.level.fuses, 'fuseV').state === 1, 'the valve fuse is lit')
@@ -106,7 +106,7 @@ export function flue(r, all) {
     .waitUntil((s, p) => p.x > F(20.6), { toward: [F(24), 0], timeout: 3, label: 'through the top grate' });
   form(r, 'ember')
     .waitUntil((s, p) => p.grounded, { timeout: 4, label: 'down on the loft floor' })
-    .walkTo(F(24), 0).expect((s) => s.checkpoint.id === 'b3b', 'brazier in the loft')
+    .walkTo(F(24), 0)
     .walkTo(F(22.8), -2.9).expect((s) => by(s.level.fuses, 'fuseL').state === 1, 'the loft fuse is lit')
     .walkTo(F(28.4), 0)
     .waitUntil((s) => !by(s.level.sprinklers, 'curtain').wet, { toward: [F(29), 0], timeout: 8, label: 'the valve shuts' })
@@ -142,7 +142,7 @@ export function coldStretch(r, { coal = true } = {}) {
 }
 
 export function coldStore(r, all) {
-  r.walkTo(C(2), 0).expect((s) => s.checkpoint.id === 'bC', 'the cold store brazier')
+  r.walkTo(C(2), 0)
     .walkTo(C(29), 0).expect((s) => s.signals.get('warm'), 'the boiler fuse has burned out: the room has thawed');
   form(r, 'blaze').walkTo(C(30.6), 0)
     .waitUntil((s) => by(s.level.iceblocks, 'iceC1').gone, { toward: [C(31.3), 0], timeout: 4, label: 'the first wall of ice is gone' });
@@ -154,22 +154,22 @@ export function coldStore(r, all) {
 
 // ------------------------------------------------------------------ 5. the Gas Gallery
 export function gasGallery(r, all) {
-  r.walkTo(G(3), 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier')
+  r.walkTo(G(3), 0)
     .walkTo(G(10), 0, { stuck: 0 });
   r.waitUntil((s) => gas(s, 'gasL').blasts > 0, { timeout: 3, label: 'gasL goes off' });
   flyTo(r, G(18), 0, 'onto rung one')
     .expect((s, p) => Math.abs(p.y - 12.2) < 0.05, 'standing on rung one')
-    .walkTo(G(16), 0).expect((s) => s.checkpoint.id === 'b4a', 'brazier on rung one');
+    .walkTo(G(16), 0);
   form(r, 'spark').walkTo(G(19.4), 0, { stuck: 0 });
   r.waitUntil((s) => gas(s, 'gasS').blasts > 0, { timeout: 3, label: 'gasS goes off' });
   flyTo(r, G(34), 0, 'onto rung two', 6)
     .expect((s, p) => Math.abs(p.y - 16) < 0.05, 'standing on rung two')
-    .walkTo(G(32), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier on rung two');
+    .walkTo(G(32), 0);
   form(r, 'blaze').walkTo(G(42), 0, { stuck: 0 });
   r.waitUntil((s) => gas(s, 'gasV').blasts > 0, { timeout: 4, label: 'gasV goes off' });
   flyTo(r, G(58), 0, 'onto the top rung', 8)
     .expect((s, p) => Math.abs(p.y - 19.8) < 0.05, 'standing on the top rung')
-    .walkTo(G(55), 0).expect((s) => s.checkpoint.id === 'b4c', 'brazier on the top rung');
+    .walkTo(G(55), 0);
   form(r, 'ember').walkTo(G(58.6), -2.4)
     .waitUntil((s) => s.signals.get('liftPlate'), { timeout: 2, label: 'the lift plate' })
     .walkTo(G(63.5), 0, { tol: 0.4 })
@@ -189,7 +189,7 @@ export function chimney(r, all) {
   // the lower draught stops at the ledge: rise up the open (south) half of the throat, then steer north over the ledge and land on it
   r.waitUntil((s, p) => p.y > 58, { toward: [K(9), 1.8], timeout: 12, label: 'up to the ledge' })
     .waitUntil((s, p) => p.grounded && p.y > 59, { toward: [K(9), -2.4], timeout: 12, label: 'on the ledge' })
-    .walkTo(K(11.6), -2.6).expect((s) => s.checkpoint.id === 'b5c', 'the ledge brazier (beside the sensor)')
+    .walkTo(K(11.6), -2.6)
     .waitUntil((s) => s.signals.get('burnD'), { timeout: 3, label: 'the second sensor trips' })
     .waitUntil((s, p) => p.y > 96, { toward: [K(10), 0], timeout: 25, label: 'carried up the throat' })
     .waitUntil((s, p) => p.x > K(15), { mx: 1, timeout: 4, label: 'out onto the rim' })

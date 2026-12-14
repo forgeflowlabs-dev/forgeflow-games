@@ -94,14 +94,14 @@ function rail(k) {
   go(k, R(22.7), 2.0, 0.6, { fine: 0.45 });
   ember(k);
   k.until((s, p) => p.y > 5.9, { timeout: 8, label: 'lift reaches the gantry' });
-  go(k, R(27), 2, 1.0).expect((s) => s.checkpoint.id === 'b2g', 'gantry brazier');
+  go(k, R(27), 2, 1.0);
   k.wait(0.15);
   spark(k);
   sitOn(k, R(37), 2, (s, p) => p.ride || p.x > R(41), { label: 'gantry wire' });
   k.until((s, p) => !p.ride, { timeout: 8, label: 'lands' });
   k.expect((s, p) => p.x > R(41) && Math.abs(p.y) < 0.1 && s.deaths === (k.retries || 0), 'across the second chasm');
   ember(k);
-  go(k, R(43), 0).expect((s) => s.checkpoint.id === 'b2h', 'brazier before the dull rail');
+  go(k, R(43), 0);
   go(k, R(42), -2.9, 1.0, { order: 'zx' });
   hop(k, 'W', { run: 0.15, hold: 0.3 });
   k.expectSignal('lampR', true);
@@ -120,7 +120,6 @@ function cellar(k) {
   spark(k);
   go(k, C(8.6), 0, 1.0, { fine: 0 });
   k.until((s, p) => p.y < -3, { timeout: 4, label: 'drops through the grating' }).until((s, p) => p.grounded, { timeout: 3 });
-  k.expect((s) => s.checkpoint.id === 'b3c', 'the cellar brazier');
   k.wait(0.15);
   // the long window first, then the south one, then the short one (north)
   sit(k, C(6.4), 2.6, 'win0');

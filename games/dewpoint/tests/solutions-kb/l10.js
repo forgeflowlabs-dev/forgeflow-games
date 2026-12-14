@@ -15,7 +15,7 @@ const AREAS = [
       .stopNow()
       .until((s) => s.level.doors[0].open >= 1, { timeout: 3, label: 'door opens' })
       .goTo(33.4, 0)
-      .expect((s) => s.checkpoint.pos[0] === 33.4, 'ferry checkpoint lit')
+
       .goTo(35.2, 0);
     // nudge onto the deck: the ferry leaves the moment Mote touches its sensor, so stop nudging then
     for (let i = 0; i < 8 && !k.sim.signals.get('deck') && ferry(k.sim).t < 0.01; i++) k.tap('+x', 0.15).settle();
@@ -86,7 +86,7 @@ const AREAS = [
       .goTo(x + 20.8, 0)
       .hold('+x', { until: (s, p) => p.form === 'ice', timeout: 3, label: 'frozen again on the gallery' })
       .goTo(x + 21.6, -2.8)
-      .expect((s) => s.checkpoint.pos[0] === x + 21.6, 'gallery checkpoint lit')
+
       .goTo(x + 22.8, 2.4)
       .expectSignal('pT2', true)
       .expectSignal('thaw5', true)

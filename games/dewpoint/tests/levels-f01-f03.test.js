@@ -1,8 +1,8 @@
 // Level tests for the first three Fire levels, expanded to five-area journeys: f01 "First Light",
 // f02 "Mind the Drip", f03 "Kindling". The positive routes (solve / solveAll) live in
 // tests/solutions/ and are run by campaigns.test.js; this file proves
-//   - the shape the level standard asks for (DESIGN-V2.md section 1): five named areas, a brazier
-//     opening each, a route of 60-120 s, every checkpoint reached in order;
+//   - the shape the level standard asks for (DESIGN-V2.md section 1): five named areas, 2-5 waypoint
+//     braziers (not one per area), a route of 60-120 s, every checkpoint reached in order;
 //   - that every gate really needs the thing the level teaches (cannot be skipped);
 //   - that every water hazard really puts Cinder out;
 //   - that the level cannot be made unwinnable (dying at every brazier changes nothing; the only
@@ -58,7 +58,7 @@ const JOURNEYS = [
 
 // ------------------------------------------------------------------------------------ the journey
 for (const { id, data, sol } of JOURNEYS) {
-  test(`${id}: a journey of five named areas, each opened by a brazier`, () => {
+  test(`${id}: a journey of five named areas, with 2-5 waypoint braziers (not one per area)`, () => {
     const a = data.areas;
     assert(Array.isArray(a) && a.length >= 4 && a.length <= 5, `${id} needs 4-5 areas, has ${a && a.length}`);
     eq(new Set(a.map((q) => q.name)).size, a.length, 'area names are unique');
@@ -67,14 +67,15 @@ for (const { id, data, sol } of JOURNEYS) {
       assert(typeof q.name === 'string' && q.name.length > 2 && q.name.length <= 28, `area ${i} name`);
       assert(Array.isArray(q.box) && q.box.length === 4 && q.box[2] > q.box[0] && q.box[3] > q.box[1], `area ${q.name}: box is [x0, z0, x1, z1]`);
       if (i) eq(q.box[0], a[i - 1].box[2], `area ${q.name} starts where ${a[i - 1].name} ends`);
-      const bz = data.pieces.filter((p) => p.type === 'brazier' && p.pos[0] >= q.box[0] && p.pos[0] <= q.box[0] + 12 && p.pos[2] >= q.box[1] && p.pos[2] <= q.box[3]);
-      assert(bz.length >= 1, `area ${q.name} has no brazier in its first 12 m`);
     });
+    const wp = data.pieces.filter((p) => p.type === 'brazier' && p.checkpoint !== false);
+    assert(wp.length >= 2 && wp.length <= 5, `${id} has ${wp.length} waypoint braziers, the rule is 2-5`);
+    assert(a[0].box[0] <= wp[0].pos[0] && wp[0].pos[0] <= a[0].box[2], 'the first waypoint is in the first area');
     assert(a[0].box[0] <= data.spawn[0], 'the first area holds the spawn');
     assert(a[a.length - 1].box[2] >= exit.pos[0], 'the last area holds the exit');
   });
 
-  test(`${id}: every area's checkpoint is reached, in order, on the reference route`, () => {
+  test(`${id}: every waypoint is reached, in order, on the reference route`, () => {
     const r = play(data); sol.solve(r);
     const order = [];
     for (const e of r.events.filter((q) => q.type === 'checkpoint')) {
@@ -82,11 +83,9 @@ for (const { id, data, sol } of JOURNEYS) {
       assert(area >= 0, `checkpoint at x=${e.x} is in no area`);
       order.push(area);
     }
-    for (let i = 0; i < data.areas.length; i++) assert(order.includes(i), `no checkpoint lit in area ${i} (${data.areas[i].name})`);
+    eq(order.length, data.pieces.filter((p) => p.type === 'brazier' && p.checkpoint !== false).length, 'the route lights every waypoint brazier, once each');
+    assert(order[0] === 0, 'the first waypoint is in the first area');
     for (let i = 1; i < order.length; i++) assert(order[i] >= order[i - 1], `area order broke: ${order.join(',')}`);
-    // and each one holds the respawn when the area is entered: the first brazier of an area comes before the next area's
-    const firsts = data.areas.map((q, i) => order.indexOf(i));
-    for (let i = 1; i < firsts.length; i++) assert(firsts[i] > firsts[i - 1], `area ${i} was entered before area ${i - 1}'s brazier`);
   });
 
   test(`${id}: the reference route takes 60-120 s (solveAll too)`, () => {
@@ -99,7 +98,7 @@ for (const { id, data, sol } of JOURNEYS) {
     assert(a.sim.deaths === 0 && b.sim.deaths === 0, 'no deaths on the route');
   });
 
-  test(`${id}: the level cannot be made unwinnable: dying at every brazier changes nothing`, () => {
+  test(`${id}: the level cannot be made unwinnable: dying at every waypoint brazier changes nothing`, () => {
     // Whatever is permanent (lit lanterns, burnt wood, spent fuses) stays as the player left it, and
     // Cinder wakes at the brazier it just lit with a full gauge. Fall off the world at every brazier
     // the reference route reaches, then carry on: the route must still complete.
@@ -120,7 +119,7 @@ for (const { id, data, sol } of JOURNEYS) {
       };
       sol[fn](r);
       assert(r.sim.completed, `${fn} did not complete after dying at every brazier`);
-      assert(falls >= data.areas.length, `only ${falls} brazier checks in ${fn}`);
+      assert(falls >= data.pieces.filter((p) => p.type === 'brazier' && p.checkpoint !== false).length - 1, `only ${falls} brazier checks in ${fn}`);
       eq(r.events.filter((e) => e.type === 'respawn' && e.cause === 'fall').length, falls, 'every fall was a real respawn');
       eq(r.sim.deaths, 0, 'and nothing else killed Cinder');
     }

@@ -36,13 +36,6 @@ const gate = (id, x, y, top, on, zw = 9) => [
   { type: 'door', id, box: [x + 0.03, y, -1.2, x + 0.37, y + 3, 1.2], on },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [51.8, 6, -0.4],
-  [93.6, 6, 0],
-  [81.1, 6, -1.4],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l09',
@@ -77,7 +70,6 @@ export default {
     flue: { latch: 'hh' },                     // the damper plate starts the Great Draught for good (and opens door B)
   },
   pieces: [
-    ...LAMPS,
     // ================================================================ 1. the Flue Foot
     ...hall(-4, 8.4, 0, 2.6),
     blk(-4.5, 0, -4.4, -4, 0.8, 4.4, 'brick'),
@@ -103,7 +95,6 @@ export default {
     // ================================================================ 2. the Damper Room (floor 6)
     ...hall(16.2, 62, 6, 14),
     ...kerbs(16.2, 62, 6),
-    { type: 'checkpoint', pos: [19.6, 6, 0] },
     prop('lamp', 18.8, 6, 3.3),
     prop('pots', 22.6, 6, 3.0, { scale: 0.9 }),
     prop('kiln', 30.5, 6, 2.6, { rot: 180 }),
@@ -175,7 +166,6 @@ export default {
     blk(121.5, -4.6, -4, 137, 8.8, 4, 'brick'),
     blk(121.5, 8.8, -4, 137, 9, 4, 'tile'),
     ...kerbs(121.5, 137, 9),
-    { type: 'checkpoint', pos: [123.4, 9, 0] },
     prop('lamp', 123, 9, -3.2),
     prop('pots', 126, 9, 3.0, { scale: 0.9 }),
     { type: 'hint', key: 'pier', box: [124, 9, -3.6, 127, 12, 3.6] },
@@ -191,7 +181,6 @@ export default {
     blk(152, 9, 5, 180, 24, 5.4, 'brick'),
 
     // ================================================================ 5. the Great Draught (floor 9, crown 28)
-    { type: 'checkpoint', pos: [155, 9, 0] },
     prop('lamp', 154, 9, -4.2),
     prop('lamp', 154, 9, 4.2),
     { type: 'hint', key: 'ember', box: [156, 9, -4.4, 160, 12, 4.4] },

@@ -19,7 +19,7 @@ function stoveRoom(k) {
     (s) => lamp(s, 'lampA4').lit, { label: 'lantern 4 (on the pedestal)' });
   go(k, 32.4, 0);
   k.until((s) => door(s, 'doorA').open >= 1, { timeout: 6, label: 'door A open' });
-  go(k, 37.5, 0).expect((s) => s.checkpoint.id === 'b2', 'second brazier');
+  go(k, 37.5, 0);
 }
 
 function shelves(k) {
@@ -34,7 +34,7 @@ function shelves(k) {
   go(k, 55.0, -0.9, 1.0, { order: 'xz' });                              // back to the west end of the slab for a long run-up
   leap(k, 'W', { run: 0.45, hold: 0.45, extra: 'A', extraFor: 0.3, release: 1.3 }).land();   // to the lower slab: A for the first 0.3 s of the flight
   k.settle();
-  go(k, 61.4, -3.4, 1.0).expect((s) => s.checkpoint.id === 'b2b', 'the waystation');
+  go(k, 61.4, -3.4, 1.0);
   go(k, 62.6, -3.0, 0.8);
   // the rail platform (3.2 m long, it sets off once Cinder is on it): one short step aboard, then stand still while it carries Cinder
   k.tap('W', 0.3);
@@ -67,7 +67,7 @@ function gallery(k) {
   go(k, 110.2, 0, 1.0, { order: 'zx' });
   go(k, 112.2, 0, 1.0);                                                 // onto the lift (3 m: with an open far end)
   k.until((s, p) => p.y > 2.95, { timeout: 8, label: 'the lift carries Cinder up' });
-  go(k, 117.5, 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier, up in the works');
+  go(k, 117.5, 0);
 }
 
 function wickWalk(k) {

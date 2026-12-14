@@ -123,14 +123,14 @@ const rail = shift(X2, [
   { type: 'prop', kind: 'pots', pos: [26.4, 0, 3.2] },
   // the gantry: a catwalk at y 6 with a brazier, and the post of the second wire
   { type: 'block', box: [24, 5.6, 0.7, 38, 6, 3.3], mat: 'metal' },
-  { type: 'brazier', id: 'b2g', pos: [27, 6, 2] },
+  { type: 'brazier', id: 'b2g', checkpoint: false, pos: [27, 6, 2] },
   { type: 'terminal', id: 'gA', pos: [37, 6, 2] },
   { type: 'hint', key: 'gantry', box: [24.4, 6, 0.7, 30, 9, 3.3] },
   // the second chasm (x 28..40) and the landing beyond it
   { type: 'terminal', id: 'gB', pos: [41.4, 0, 2] },
   { type: 'wire', id: 'gantryWire', from: 'gA', to: 'gB', speed: 8, via: [[38, 6.8, 2], [40.4, 3.4, 2]] },
   { type: 'block', box: [40, -1, -4, 52, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2h', pos: [43, 0, 0] },
+  { type: 'brazier', id: 'b2h', checkpoint: false, pos: [43, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [42, 0, 3.5] },
   // a third chasm (x 52..62): its rail is dull until the lantern on the ledge is lit
   { type: 'hint', key: 'dull', box: [40.6, 0, -4, 47, 3, 4] },
@@ -164,7 +164,7 @@ const cellar = shift(X3, [
   { type: 'block', box: [1.6, -3.5, 4, 26.6, -0.4, 4.4], mat: 'dark' },
   { type: 'block', box: [1.6, -3.5, -4, 2, -0.4, 4], mat: 'dark' },
   { type: 'block', box: [26.2, -3.5, -4, 26.6, -0.4, 4], mat: 'dark' },
-  { type: 'brazier', id: 'b3c', pos: [8.6, -3.5, 0] },
+  { type: 'brazier', id: 'b3c', checkpoint: false, pos: [8.6, -3.5, 0] },
   { type: 'terminal', id: 'sockW', pos: [6.4, -3.5, 2.6], emit: 'sockW' },
   { type: 'prop', kind: 'lamp', pos: [3.6, -3.5, -3.4] },
   { type: 'prop', kind: 'pots', pos: [4, -3.5, 3.2] },

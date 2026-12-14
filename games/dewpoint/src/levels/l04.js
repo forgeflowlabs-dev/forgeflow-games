@@ -24,18 +24,6 @@ const doorWall = (x0, x1) => [
   blk(x0, 0, -4.4, x1, WT, -1.2, 'brick'), blk(x0, 0, 1.2, x1, WT, 4.4, 'brick'), blk(x0, 3, -1.2, x1, WT, 1.2, 'brick'),
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [-28.8, 0, 0],
-  [-13.6, 0.9, 0],
-  [15.6, -1.23, 0],
-  [41.3, 0, -0.6],
-  [51.3, 0, 0.7],
-  [83.4, -1.6, 0],
-  [110.5, 0, 0.6],
-  [139.4, 9.8, 0],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l04',
@@ -76,7 +64,6 @@ export default {
     exitOpen: { and: ['hp', { latch: 'e2' }] },
   },
   pieces: [
-    ...LAMPS,
     // ================================================================ 1. The Mould Shelf
     blk(-64, -1, -4, -4.5, 0, 4), blk(-64.5, 0, -4.4, -64, 0.8, 4.4, 'brick'), ...sides(-64, -4.5),
     blk(-4.5, -2.6, -4.4, -4, 0, 4.4, 'brick'),                          // west end of the casting basin, flush with the floor
@@ -146,7 +133,6 @@ export default {
     // ================================================================ 3. The Posts
     // hall B: a low wall hides a pair of posts; lying across them throws the latch on the next door
     blk(20.6, -2.6, -4, 58.6, 0, 4, 'tile'), ...sides(20.6, 58.6),
-    { type: 'checkpoint', pos: [22.4, 0, 0] },
     { type: 'prop', kind: 'kiln', pos: [24.6, 0, 2.9], rot: 180 },
     { type: 'prop', kind: 'lamp', pos: [21.4, 0, -3.5] },
     { type: 'prop', kind: 'pipe', pos: [24.4, 0, -3.5], rot: 0 },
@@ -196,7 +182,6 @@ export default {
 
     // ================================================================ 5. The Casting Hall
     blk(96, -1, -4, 152, 0, 4, 'tile'), ...sides(96, 138), blk(138, -1, -4.4, 152, 14, -4, 'brick'), blk(138, -1, 4, 152, 14, 4.4, 'brick'),
-    { type: 'checkpoint', pos: [99, 0, 0.8] },
     { type: 'prop', kind: 'kiln', pos: [97.8, 0, 2.9], rot: 180 },
     { type: 'prop', kind: 'lamp', pos: [103.6, 0, 3.5], solid: false },
     { type: 'hint', key: 'gate', box: [96.4, 0, -4, 99.4, 3, 1] },

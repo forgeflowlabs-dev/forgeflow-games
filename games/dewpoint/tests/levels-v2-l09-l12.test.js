@@ -1,6 +1,6 @@
 // Level tests for the hard tier (levels 9-12, chapter 3 "The Great Kiln"), after the v2 expansion pass.
-//   - every level: its route time is inside its band, it is a journey of named areas, every area has a checkpoint
-//     at its start and the reference route lights them in order, solveAll is deterministic
+//   - every level: its route time is inside its band, it is a journey of named areas, 2-5 checkpoints
+//     and the reference route lights them in order, solveAll is deterministic
 //   - every gate: "cannot be skipped" (clouds can fly round any wall that does not reach the level edge or a roof, so
 //     every gate is tried with clouds from every side), every hazard really kills
 // The solvability scripts live in tests/solutions/; the house rules for every level are in tests/levels.test.js.
@@ -184,25 +184,21 @@ for (const { id, data, sol, band, areas: nAreas } of SUITE) {
     assert(ex[0] >= last[0] && ex[0] <= last[2], 'the exit is inside the last area');
   });
 
-  test(`${id}: every area has a checkpoint at its start, and the reference route lights them in order`, () => {
+  test(`${id}: the reference route lights every checkpoint, in order (2-5 per level, so not every area has one)`, () => {
     const A = data.areas;
     const cps = data.pieces.filter((p) => p.type === 'checkpoint');
-    A.forEach((a, i) => {
-      const inside = cps.filter((c) => c.pos[0] >= a.box[0] && c.pos[0] <= a.box[2]);
-      assert(inside.length >= 1, `${a.name}: no checkpoint inside the area`);
-      const first = Math.min(...inside.map((c) => c.pos[0]));
-      if (i > 0) assert(first - a.box[0] <= 10, `${a.name}: its first checkpoint is ${(first - a.box[0]).toFixed(1)} m in, not at the start`);
-    });
     const r = play(data);
     sol.solveAll(r);
     const areaOf = (x) => A.findIndex((a) => x >= a.box[0] && x <= a.box[2]);
     const seen = [];
     for (const e of r.events) if (e.type === 'checkpoint') seen.push(areaOf(e.x));
+    eq(seen.length, cps.length, 'the route lights every checkpoint of the level, once each');
+    assert(seen.every((a) => a >= 0), `a checkpoint outside every area: ${seen}`);
     for (let i = 1; i < seen.length; i++) assert(seen[i] >= seen[i - 1], `checkpoints lit out of order: ${seen.join(',')}`);
-    for (let i = 0; i < A.length; i++) assert(seen.includes(i), `the route never lit a checkpoint in "${A[i].name}"`);
-    // and the player is never more than ~60 m from the last lit checkpoint... of the next risky thing: no two lit checkpoints are further apart than 70 m
+    assert(seen[0] === 0, 'the first checkpoint is in the first area');
+    // with 2-5 checkpoints on a 200-340 m level, no two lit checkpoints are further apart than 90 m (was 70 m with 8-17 checkpoints)
     const xs = r.events.filter((e) => e.type === 'checkpoint').map((e) => e.x);
-    for (let i = 1; i < xs.length; i++) assert(Math.abs(xs[i] - xs[i - 1]) <= 70, `checkpoints ${xs[i - 1]} -> ${xs[i]} are too far apart`);
+    for (let i = 1; i < xs.length; i++) assert(Math.abs(xs[i] - xs[i - 1]) <= 90, `checkpoints ${xs[i - 1]} -> ${xs[i]} are too far apart`);
   });
 
   test(`${id}: solveAll is deterministic`, () => {

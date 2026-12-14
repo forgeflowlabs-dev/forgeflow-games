@@ -21,7 +21,7 @@ export function icehouse(r, shard) {
     .expectSignal('h0', true)
     .waitUntil((s) => s.level.doors[0].open >= 1, { timeout: 2, label: 'door opens' })
     .walkTo(33.4, 0, { tol: 0.3 }).stop()
-    .expect((s) => s.checkpoint.pos[0] === 33.4, 'ferry checkpoint lit')
+
     .walkTo(37.4, 0, { tol: 0.3 }).stop()
     .waitUntil((s) => ferry(s).t >= 1, { timeout: 12, label: 'the ferry is across' })
     .waitUntil((s, p) => p.x > 47.6, { mx: 1, timeout: 4, label: 'off the ferry' })
@@ -96,7 +96,7 @@ export function seedCellar(r) {
   r.expect((s, p) => Math.abs(p.y - 0.1) < 1e-6, 'on the top leaf')
     .walkTo(x + 20.8, 0, { y: 0.1, stuck: 0 })
     .waitUntil((s, p) => p.form === 'ice', { mx: 1, timeout: 2, label: 'frozen again on the gallery' })
-    .walkTo(x + 21.6, -2.8, { tol: 0.3 }).expect((s) => s.checkpoint.pos[0] === x + 21.6, 'gallery checkpoint lit')
+    .walkTo(x + 21.6, -2.8, { tol: 0.3 })
     .walkTo(x + 22.8, 2.4, { tol: 0.3 }).stop()
     .expectSignal('pT2', true)
     .expectSignal('thaw5', true)

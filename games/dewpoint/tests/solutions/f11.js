@@ -28,7 +28,7 @@ export function matchRoom(r, all) {
   r.waitUntil((s) => gas(s, 'gasA').blasts > 0, { timeout: 6, label: 'the flame arrives' });
   flyTo(r, 40, 0, 'across the chasm', 6)
     .expect((s, p) => p.x > 31 && s.deaths === 0, 'over the chasm')
-    .walkTo(34, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier on the far side')
+    .walkTo(34, 0)
     .walkTo(36.2, -2.4)
     .expect((s) => fuse(s, 'fuseB').state === 1, 'the second match is lit')
     .walkTo(46, 0, { stuck: 0 });
@@ -60,7 +60,7 @@ export function shutterRun(r, all) {
 
 // ------------------------------------------------------------------ 3. the Sync Hall
 export function syncHall(r, all) {
-  r.walkTo(Y(3), 0).expect((s) => s.checkpoint.id === 'b3', 'third brazier')
+  r.walkTo(Y(3), 0)
     .walkTo(Y(8), -2.8)
     .expect((s) => fuse(s, 'f1').state === 1, 'the long fuse is lit');
   // the middle fuse goes in when the long one has 4.2 s on it, the short one when it has 8.3 s
@@ -89,20 +89,20 @@ export function syncHall(r, all) {
 // ------------------------------------------------------------------ 4. the Countdown
 const B = (x) => C(x + 38);                                     // the stretch after the sensor door is shifted 38 m
 export function countdown(r, all) {
-  r.walkTo(C(3), 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier')
+  r.walkTo(C(3), 0)
     ;
   // lantern one: a jump onto the ledge
   r.walkTo(C(16), 1.2).jumpTo(C(19.5), 2.6).expectSignal('lampE', true)
     .walkTo(C(24), 0).walkTo(C(27.4), 0, { slow: false })
     .waitUntil((s) => door(s, 'doorE').open >= 1, { toward: [C(28.2), 0], timeout: 3, label: 'door one' })
-    .walkTo(C(33), 0).expect((s) => s.checkpoint.id === 'b4a', 'brazier before the alcove');
+    .walkTo(C(33), 0);
   // lantern two: a spark through the pinhole
   form(r, 'spark').walkTo(C(37.2), 0.6, { slow: false }).walkTo(C(38.5), 0.6).walkTo(C(38.5), 2.8, { slow: false })
     .walkTo(C(40.4), 2.8).expectSignal('lampS', true)
     .walkTo(C(38.5), 2.8).walkTo(C(38.5), 0.6, { slow: false });
   form(r, 'ember').walkTo(C(49.4), 0, { slow: false })
     .waitUntil((s) => door(s, 'doorS').open >= 1, { toward: [C(50.2), 0], timeout: 3, label: 'door two' })
-    .walkTo(C(56), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier before the planks')
+    .walkTo(C(56), 0)
     .walkTo(C(57.9), -3.1).expect((s) => fuse(s, 'fuseE').state === 1, 'the long match is lit');
   // lantern three: a blaze burns the planks
   form(r, 'blaze').walkTo(C(65.4), 0)
@@ -117,7 +117,7 @@ export function countdown(r, all) {
     .walkTo(C(94.6), 3.0, { slow: false }).walkTo(C(94.6), 1.0, { slow: false });
   form(r, 'ember').walkTo(C(111.4), 0, { slow: false })
     .waitUntil((s) => door(s, 'doorT').open >= 1, { toward: [C(112.2), 0], timeout: 3, label: 'door four' })
-    .walkTo(C(114), -2.4).expect((s) => s.checkpoint.id === 'b4e', 'brazier before the sensor');
+    .walkTo(C(114), -2.4);
   // the sensor door: a flame on the plate, for good
   form(r, 'blaze').walkTo(C(118.5), 0)
     .waitUntil((s) => s.signals.get('openD'), { timeout: 2, label: 'the sensor latches' })
@@ -129,7 +129,7 @@ export function countdown(r, all) {
     .waitUntil((s) => by(s.level.pools, 'poolB').steamT > 0, { mx: 1, timeout: 2, label: 'the pool boils' })
     .walkTo(B(103), 0, { slow: false }).jumpTo(B(105), 0, { tol: 0.5 })
     .expect((s, p) => p.x > B(104) && s.deaths === 0, 'across the boiled pool');
-  form(r, 'ember').walkTo(B(108), 0).expect((s) => s.checkpoint.id === 'b4d', 'brazier before the rail');
+  form(r, 'ember').walkTo(B(108), 0);
   // the rail: a spark rides over the chasm
   form(r, 'spark').walkTo(B(124.4), 0, { stuck: 0 });
   ride(r, B(124.4), 0, 'the long rail');

@@ -52,7 +52,7 @@ function woodStore(o) {
     // glow-stone one: a ledge by the start
     block(o, 'cream', 8, 0, -4, 10, 1.3, -2.4),
     { type: 'shard', pos: sp(o, [9, 2.0, -3.2]) },
-    { type: 'brazier', id: 'b1b', pos: sp(o, [11, 0, 0]) },
+    { type: 'brazier', id: 'b1b', checkpoint: false, pos: sp(o, [11, 0, 0]) },
     { type: 'hint', key: 'stack', box: sx(o, [11.6, 0, -4, 13.6, 3, 4]) },
     // the stack: six crates, two wide and three high, filling a doorway
     block(o, 'brick', 13.9, 0, -4, 14.7, 4.2, -1.2),
@@ -92,13 +92,13 @@ function plankWalk(o) {
     { type: 'hint', key: 'wall', box: sx(o, [17.6, 0, -4, 20.6, 3, 4]) },
     ...doorway(o, 21, 0.4),
     { type: 'wood', id: 'wall', kind: 'plank', box: sx(o, [21, 0, -1.2, 21.4, 3, 1.2]) },
-    { type: 'brazier', id: 'b2b', pos: sp(o, [20.2, -0.2, 0]) },
+    { type: 'brazier', id: 'b2b', checkpoint: false, pos: sp(o, [20.2, -0.2, 0]) },
     // beyond the wall a plank walkway over a second pit: the wall touches it, so the fire follows you
     { type: 'hint', key: 'race', box: sx(o, [21.6, 0, -4, 24, 3, 4]) },
     block(o, 'dark', 21.4, -1.3, -4, 31.4, -0.5, 4),
     { type: 'pool', id: 'pit', box: sx(o, [21.4, -0.5, -4, 31.4, -0.08, 4]), boil: 4.4 },
     block(o, 'tile', 31.4, -1, -4, 46, 0, 4),
-    { type: 'brazier', id: 'b3', pos: sp(o, [34, 0, 0]) },
+    { type: 'brazier', id: 'b3', checkpoint: false, pos: sp(o, [34, 0, 0]) },
     { type: 'prop', kind: 'pots', pos: sp(o, [37, 0, 3.2]), scale: 0.9 },
     { type: 'prop', kind: 'lamp', pos: sp(o, [40, 0, -3.5]) },
     { type: 'prop', kind: 'shelf', pos: sp(o, [43, 0, 3.5]), rot: 0 },
@@ -116,7 +116,7 @@ function plankWalk(o) {
 function flueMouth(o) {
   return [
     block(o, 'tile', 0, -1, -4, 40, 0, 4),
-    { type: 'brazier', id: 'b4', pos: sp(o, [1.5, 0, 0]) },
+    { type: 'brazier', id: 'b4', checkpoint: false, pos: sp(o, [1.5, 0, 0]) },
     { type: 'hint', key: 'flue', box: sx(o, [2.6, 0, -4, 7, 3, 4]) },
     { type: 'prop', kind: 'chimney', pos: sp(o, [4, 0, -3.4]) },
     { type: 'prop', kind: 'pots', pos: sp(o, [3.4, 0, 3.2]), scale: 0.9 },
@@ -146,13 +146,13 @@ function flueMouth(o) {
 function cooperage(o) {
   return [
     block(o, 'tile', 0, -1, -4, 64, 0, 4),
-    { type: 'brazier', id: 'b6', pos: sp(o, [1.5, 0, 0]) },
+    { type: 'brazier', id: 'b6', checkpoint: false, pos: sp(o, [1.5, 0, 0]) },
     { type: 'hint', key: 'coop', box: sx(o, [2.4, 0, -4, 5.4, 3, 4]) },
     ...doorway(o, 6, 0.4),
     { type: 'wood', id: 'wall1', kind: 'plank', box: sx(o, [6.05, 0, -1.2, 6.35, 3, 1.2]) },
     block(o, 'brick', 9, 0.8, -4, 13, 3.6, 4),
     { type: 'prop', kind: 'shelf', pos: sp(o, [7.6, 0, 3.4]), rot: 0 },
-    { type: 'brazier', id: 'b7', pos: sp(o, [15, 0, 0]) },
+    { type: 'brazier', id: 'b7', checkpoint: false, pos: sp(o, [15, 0, 0]) },
     { type: 'hint', key: 'pillar', box: sx(o, [15.6, 0, -4, 17.6, 3, 4]) },
     // a crate on a wooden pillar, half over a heavy plate
     { type: 'wood', id: 'pillar', kind: 'block', box: sx(o, [18, 0, -0.6, 19.2, 4.2, 0.6]), burn: 0.8 },
@@ -167,7 +167,7 @@ function cooperage(o) {
     { type: 'plate', id: 'weight2', pos: sp(o, [26.8, 0, 0]), size: [2.4, 2.4], heavy: true, emit: 'weight2' },
     ...doorway(o, 31),
     { type: 'door', id: 'coopGate', box: sx(o, [31.05, 0, -1.2, 31.45, 3, 1.2]), on: 'weighed' },
-    { type: 'brazier', id: 'b8', pos: sp(o, [34, 0, 0]) },
+    { type: 'brazier', id: 'b8', checkpoint: false, pos: sp(o, [34, 0, 0]) },
     // the slalom: a cord for a stack of crates that a blaze cannot reach (a long low beam runs right up to it),
     // a plank wall for a blaze, and a beam for an ember. Light the cord first, or you wait for it at the end.
     { type: 'hint', key: 'slalom', box: sx(o, [34.8, 0, -4, 37.6, 3, 4]) },
@@ -178,7 +178,7 @@ function cooperage(o) {
     block(o, 'brick', 52, 0, -4, 52.8, 4.2, -1.2),
     block(o, 'brick', 52, 0, 1.2, 52.8, 4.2, 4),
     block(o, 'brick', 52, 3.6, -1.2, 52.8, 4.2, 1.2),
-    { type: 'brazier', id: 'b8b', pos: sp(o, [55, 0, 0]) },
+    { type: 'brazier', id: 'b8b', checkpoint: false, pos: sp(o, [55, 0, 0]) },
     ...doorway(o, 59, 0.4),
     { type: 'wood', id: 'wall4', kind: 'plank', box: sx(o, [59.05, 0, -1.2, 59.35, 3, 1.2]) },
     { type: 'prop', kind: 'pots', pos: sp(o, [42, 0, -3.2]), scale: 0.9 },
@@ -199,7 +199,7 @@ function longFuse(o) {
     { type: 'pool', id: 'lastPool', box: sx(o, [12, -0.5, -4, 22, -0.08, 4]), boil: 4.8 },
     { type: 'wood', id: 'lastDam', kind: 'plank', box: sx(o, [16.8, -0.5, -4, 17.2, 2.8, 4]) },
     block(o, 'tile', 22, -1, -4, 60, 0, 4),
-    { type: 'brazier', id: 'b10', pos: sp(o, [24, 0, 0]) },
+    { type: 'brazier', id: 'b10', checkpoint: false, pos: sp(o, [24, 0, 0]) },
     { type: 'coal', pos: sp(o, [23.2, 0.5, -1.0]) },
     { type: 'hint', key: 'fuse', box: sx(o, [24.6, 0, -4, 27.2, 3, 4]) },
     ...boards(o, 'line', 28, 56, 2.5, 1.0, 0.2, 0.55),

@@ -60,7 +60,7 @@ const main = [
   { type: 'lantern', id: 'lampA', pos: [18, 3.45, 0], emit: 'lampA' },
   ...gate('door1', 30, 'lampA', 3),
   // a cracked wall, and a pocket next to it
-  { type: 'brazier', id: 'b1b', pos: [32.4, 0, -2.4] },
+  { type: 'brazier', id: 'b1b', checkpoint: false, pos: [32.4, 0, -2.4] },
   { type: 'hint', key: 'crack', box: [31.2, 0, -4, 35, 3, 4] },
   { type: 'gas', id: 'gasB', box: [36, 0, -1, 37.6, 1.5, 1], launch: [0, 5, 0], radius: 2.5, refill: 3 },
   { type: 'weakwall', id: 'wall1', box: [40, 0, -4, 40.4, 3.6, 4] },
@@ -75,14 +75,14 @@ const main = [
   { type: 'prop', kind: 'shelf', pos: [60, 0, 3.55], rot: 0 },
   { type: 'prop', kind: 'lamp', pos: [64, 0, -3.5] },
   // a double throw: a spark is thrown onto a low shelf, walks to the pocket on it, and is thrown again, up to a high shelf with a lantern
-  { type: 'brazier', id: 'b1c', pos: [56.4, 0, -2.4] },
+  { type: 'brazier', id: 'b1c', checkpoint: false, pos: [56.4, 0, -2.4] },
   { type: 'hint', key: 'double', box: [55, 0, -4, 58.6, 3, 4] },
   { type: 'gas', id: 'gasE1', box: [59.2, 0, -1, 60.8, 1.5, 1], launch: [5, 11.5, 0], radius: 0.5, refill: 3 },
   { type: 'block', box: [62.8, 0, -3, 80, 2.5, 3], mat: 'cream' },
   { type: 'gas', id: 'gasE2', box: [76, 2.5, -1, 77.6, 4, 1], launch: [8.5, 15, 0], radius: 0.5, refill: 3 },
   { type: 'coal', pos: [70, 3.0, 1.6] },
   { type: 'block', box: [87.4, 5.9, -3, 103, 6.3, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b1d', pos: [90, 6.3, 0] },
+  { type: 'brazier', id: 'b1d', checkpoint: false, pos: [90, 6.3, 0] },
   { type: 'lantern', id: 'lampX', pos: [97, 7.25, 0], emit: 'lampX' },
   ...gate('doorX', 108, 'lampX', 2.5),
 ];
@@ -98,7 +98,7 @@ const pad = shift(O.pad, [
   { type: 'gas', id: 'padGasA', box: [9, 0, -0.9, 11, 1.4, 0.9], launch: [12, 12, 0], radius: 0.5, refill: 3, on: { delay: 'padA', for: 0.8 } },
   // the chasm (x 12..18) and the landing
   { type: 'block', box: [18, -1, -4, 36, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2b', pos: [21, 0, 0] },
+  { type: 'brazier', id: 'b2b', checkpoint: false, pos: [21, 0, 0] },
   { type: 'prop', kind: 'pipe', pos: [24, 0, -3.6], rot: 0 },
   { type: 'hint', key: 'gantry', box: [22.4, 0, -4, 28, 3, 4] },
   { type: 'plate', id: 'plateB', pos: [26, 0, 0], size: [1.6, 1.6], emit: 'padB' },
@@ -108,7 +108,7 @@ const pad = shift(O.pad, [
   { type: 'lantern', id: 'lampB', pos: [32, 4.95, 0], emit: 'lampB' },
   ...gate('door2', 36, 'lampB', 3),
   { type: 'block', box: [36.4, -1, -4, 43, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2c', pos: [39, 0, 0] },
+  { type: 'brazier', id: 'b2c', checkpoint: false, pos: [39, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [38, 0, -3.5] },
   { type: 'prop', kind: 'pots', pos: [38.4, 0, 3.3] },
   { type: 'hint', key: 'pool2', box: [39.4, 0, -4, 43, 3, 4] },
@@ -127,7 +127,7 @@ const pad = shift(O.pad, [
   { type: 'plate', id: 'plateF', pos: [64, 2.6, 0], size: [1.6, 1.6], emit: 'padF' },
   { type: 'gas', id: 'padGasF', box: [63, 2.6, -0.9, 65, 4.0, 0.9], launch: [13, 12, 0], radius: 0.5, refill: 3, on: { delay: 'padF', for: 0.8 } },
   { type: 'block', box: [72.6, -1, -4, 86, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2d', pos: [75.6, 0, 0] },
+  { type: 'brazier', id: 'b2d', checkpoint: false, pos: [75.6, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [74, 0, -3.5] },
   { type: 'prop', kind: 'pipe', pos: [80, 0, 3.6], rot: 0 },
 ]);
@@ -146,14 +146,14 @@ const tank = shift(O.tank, [
   // the chasm (x 18..29): a glow-stone hangs in the air at the top of the flight
   { type: 'shard', pos: [30.2, 7.2, 0] },                                     // 2: needs the flare
   { type: 'block', box: [29, -1, -4, 54, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b3b', pos: [32, 0, 0] },
+  { type: 'brazier', id: 'b3b', checkpoint: false, pos: [32, 0, 0] },
   { type: 'coal', pos: [34.4, 0.5, 2.8] },
   { type: 'prop', kind: 'kiln', pos: [38, 0, -3.4], rot: 0, solid: false },
   { type: 'hint', key: 'pool', box: [51, 0, -4, 53.6, 3, 4] },
   { type: 'block', box: [54, -1.3, -4, 62, -0.5, 4], mat: 'dark' },
   { type: 'pool', id: 'pool', box: [54, -0.5, -4, 62, -0.08, 4], boil: 3.5 },
   { type: 'block', box: [62, -1, -4, 80, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b3c', pos: [65, 0, 0] },
+  { type: 'brazier', id: 'b3c', checkpoint: false, pos: [65, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [66, 0, 3.5] },
   { type: 'prop', kind: 'pots', pos: [70, 0, -3.3] },
   // a gap of nine metres and a bridge that hangs from a rope: a blaze burns the rope, the bridge comes down
@@ -161,14 +161,14 @@ const tank = shift(O.tank, [
   { type: 'wood', id: 'rope', kind: 'rope', from: [78.2, 0.15, 2.4], to: [79.6, 3.4, 1.4], emit: 'ropeCut' },
   { type: 'mover', id: 'bridge', box: [80, 3, -1.5, 89, 3.4, 1.5], to: [0, -3.4, 0], speed: 4, mode: 'toggle', on: 'ropeCut', mat: 'metal' },
   { type: 'block', box: [89, -1, -4, 114, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b3d', pos: [92, 0, 0] },
+  { type: 'brazier', id: 'b3d', checkpoint: false, pos: [92, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [94, 0, -3.5] },
   // two more blaze tasks, and one coal to carry the gauge through both: planks, then a wall of ice
   { type: 'hint', key: 'budget', box: [92.6, 0, -4, 95.6, 3, 4] },
   { type: 'wood', id: 'planks2', kind: 'plank', box: [96, 0, -4, 96.4, 3, 4] },
   { type: 'coal', pos: [100, 0.5, 2.6] },
   { type: 'iceblock', id: 'ice3', box: [104, 0, -4, 104.6, 3, 4], melt: 1.5 },
-  { type: 'brazier', id: 'b3e', pos: [108, 0, 0] },
+  { type: 'brazier', id: 'b3e', checkpoint: false, pos: [108, 0, 0] },
   { type: 'prop', kind: 'kiln', pos: [110, 0, 3.4], rot: 0, solid: false },
 ]);
 
@@ -183,19 +183,19 @@ const valve = shift(O.valve, [
   { type: 'plate', id: 'plateL', pos: [10, 0, 0], size: [1.6, 1.6], emit: 'padL' },
   { type: 'gas', id: 'gasL', box: [9, 0, -0.9, 11, 1.4, 0.9], launch: [5, 15, 0], radius: 0.5, refill: 3, on: { delay: 'padL', for: 0.8 } },
   { type: 'block', box: [14, 2.8, -3, 22, 3.2, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b4a', pos: [16, 3.2, 0] },
+  { type: 'brazier', id: 'b4a', checkpoint: false, pos: [16, 3.2, 0] },
   { type: 'hint', key: 'socket', box: [14.4, 3.2, -3, 22, 6, 3] },
   // rung 2: a socket in a pocket (spark)
   { type: 'terminal', id: 't1', pos: [19.4, 3.2, 0], emit: 's1' },
   { type: 'gas', id: 'gasS', box: [18.4, 3.2, -1, 20.6, 4.6, 1], launch: [8.5, 15, 0], radius: 0.5, refill: 3, on: { delay: 's1', for: 0.6 } },
   { type: 'block', box: [30, 6.6, -3, 46, 7, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b4b', pos: [32, 7, 0] },
+  { type: 'brazier', id: 'b4b', checkpoint: false, pos: [32, 7, 0] },
   { type: 'hint', key: 'sensor2', box: [36, 7, -3, 40, 10, 3] },
   // rung 3: a heat sensor in a pocket (blaze)
   { type: 'heatsensor', id: 'hsV', box: [41, 7, -1.2, 43, 9.4, 1.2], emit: 'hotV' },
   { type: 'gas', id: 'gasV', box: [41, 7, -1.2, 43, 8.6, 1.2], launch: [6.5, 15, 0], radius: 0.5, refill: 3, on: { delay: 'hotV', for: 0.9 } },
   { type: 'block', box: [52, 10.4, -4, 70, 10.8, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b4c', pos: [55, 10.8, 0] },
+  { type: 'brazier', id: 'b4c', checkpoint: false, pos: [55, 10.8, 0] },
   // the way off the top is boarded up, then walled with ice: a blaze burns the boards and melts the wall
   { type: 'hint', key: 'boards', box: [55.4, 10.8, -4, 60, 14, 4] },
   { type: 'wood', id: 'planks3', kind: 'plank', box: [63, 10.8, -4, 63.4, 13.8, 4] },
@@ -205,7 +205,7 @@ const valve = shift(O.valve, [
 // ==================================================================== 5. the Standpipe (x 308..354)
 const pipe = shift(O.pipe, [
   { type: 'block', box: [0, 10.4, -4, 16, 10.8, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b5', pos: [3, 10.8, 0] },
+  { type: 'brazier', id: 'b5', checkpoint: false, pos: [3, 10.8, 0] },
   { type: 'hint', key: 'relay', box: [3.4, 10.8, -4, 8, 14, 4] },
   // a launch to the first gantry, a rail from there to the pocket on the top gantry, and a last launch
   { type: 'heatsensor', id: 'hsR', box: [8, 10.8, -1.2, 10.4, 13.2, 1.2], emit: 'hotR' },
@@ -218,16 +218,16 @@ const pipe = shift(O.pipe, [
   { type: 'wire', id: 'coaster', from: 'tA', to: 'tR', speed: 4.5, via: [[33.6, 17.2, 0], [37, 20, 0], [45, 23, 0], [55, 24.4, 0], [59.8, 26, 0]] },
   { type: 'shard', pos: [20.5, 21.8, 0] },                                       // 3: high over the first gantry, a blaze's
   { type: 'block', box: [57, 24.6, -3, 66, 25, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b5c', pos: [58, 25, 1.8] },
+  { type: 'brazier', id: 'b5c', checkpoint: false, pos: [58, 25, 1.8] },
   { type: 'hint', key: 'pocket3', box: [57.2, 25, -3, 63, 28, 3] },
   { type: 'gas', id: 'gasR2', box: [59, 25, -1, 62, 26.5, 1], launch: [4, 18, 0], radius: 0.5, refill: 3, on: { delay: 'sR', for: 0.6 } },
   { type: 'block', box: [68, 30.6, -4, 88, 31, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b5d', pos: [70, 31, 0] },
+  { type: 'brazier', id: 'b5d', checkpoint: false, pos: [70, 31, 0] },
   { type: 'hint', key: 'last', box: [70.4, 31, -4, 75, 34, 4] },
   // one more throw: the pocket on the top gantry throws a spark to the last platform, where the exit is
   { type: 'gas', id: 'gasR3', box: [82, 31, -1, 84, 32.5, 1], launch: [8.5, 15, 0], radius: 0.5, refill: 3 },
   { type: 'block', box: [93.6, 34.4, -4, 110, 34.8, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b5e', pos: [96, 34.8, 0] },
+  { type: 'brazier', id: 'b5e', checkpoint: false, pos: [96, 34.8, 0] },
   { type: 'block', box: [109.6, 34.8, -4, 110, 38.4, 4], mat: 'brick' },
   { type: 'exit', pos: [106.4, 34.8, 0], face: '-x' },
 ]);

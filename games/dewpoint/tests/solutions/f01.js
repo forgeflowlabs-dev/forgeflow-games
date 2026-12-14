@@ -19,7 +19,7 @@ function stoveRoom(r) {
     .expectSignal('lampA4', true)
     .walkTo(32.6, 0)
     .waitUntil((s) => door(s, 'doorA').open >= 1, { toward: [33, 0], timeout: 3, label: 'door A open' })
-    .walkTo(37.5, 0).expect((s) => s.checkpoint.id === 'b2', 'second brazier');
+    .walkTo(37.5, 0);
 }
 
 function shelves(r, stone) {
@@ -27,7 +27,7 @@ function shelves(r, stone) {
   if (stone) r.walkTo(49.2, -3.5).expectShards(1).walkTo(50.2, -0.5);
   r.walkTo(50.4, 0.2).jumpTo(55.6, 0, { run: 0.8 })                       // the 3 m gap to the first slab
     .walkTo(56.6, -0.8).jumpTo(61.8, -2.8, { run: 0.6 })                  // to the slab by the south wall
-    .expect((s) => s.checkpoint.id === 'b2b', 'the waystation')
+
     .walkTo(62.8, -3.0)
     // the rail platform: hop on, ride 13.5 m while standing on it, hop off
     .waitUntil((s, p) => p.grounded && p.x > 64.3 && Math.abs(p.y - 1) < 0.1, { toward: [65.6, -3.0], jump: true, timeout: 3, label: 'hops aboard' })
@@ -48,7 +48,7 @@ function gallery(r) {
     .expectSignal('galleryLit', true)
     .walkTo(109.4, 0.5).walkTo(112.5, 0)
     .waitUntil((s, p) => p.y > 2.95, { toward: [112.5, 0], timeout: 6, label: 'the lift carries Cinder up' })
-    .walkTo(116, 0).walkTo(117.5, 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier, up in the works');
+    .walkTo(116, 0).walkTo(117.5, 0);
 }
 
 function wickWalk(r) {

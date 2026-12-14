@@ -78,7 +78,6 @@ const stoke = [
   prop('pots', 20, 0, 3.0, { scale: 0.9 }),
   ...gate('doorW', 27, 0, 9, 'wp'),
   // the stokehole: the wall with an ember bar at its foot
-  { type: 'checkpoint', pos: [30, 0, 0] },
   { type: 'hint', key: 'ember', box: [30.6, 0, -4.4, 34.4, 3, 4.4] },
   blk(36, 0, -4.4, 36.4, 9, -1.2, 'brick'),
   blk(36, 0, 1.2, 36.4, 9, 4.4, 'brick'),
@@ -108,7 +107,6 @@ const culvertA = [
   blk(0, -1, -4, 14, 0, 4, 'tile'),
   blk(0, 0, -5.8, 78, 15, -5.4, 'brick'),
   blk(0, 0, 5.4, 78, 15, 5.8, 'brick'),
-  { type: 'checkpoint', pos: [3, 0, 0] },
   { type: 'hint', key: 'culvert', box: [4, 0, -4.4, 13, 3, 4.4] },
   prop('lamp', 2, 0, -4.2),
   prop('lamp', 2, 0, 4.2),
@@ -148,7 +146,6 @@ const culvertA = [
 const culvertC = [
   // the far bank: burner B on the wall, and the shaft its fan draws up
   blk(40, -5, -5.4, 56, 0, 5.4, 'tile'),
-  { type: 'checkpoint', pos: [42.4, 0, 0] },
   blk(44, 2.2, -5.4, 47.6, 2.6, -4.7, 'metal'),
   { type: 'fire', id: 'burnerB', box: [44.3, 2.6, -5.4, 47.3, 4.0, -4.7], on: 'burnB' },
   prop('lamp', 42, 0, 4.2),
@@ -189,7 +186,6 @@ const wellA = [
   { type: 'sensor', id: 'deck2', box: [7, -0.3, -1.2, 8.4, 0.6, 1.2], emit: 'deck2' },
   { type: 'mover', id: 'ferry2', box: [6, -0.4, -1.5, 9, 0, 1.5], to: [12.5, 0, 0], speed: 3, mode: 'toggle', on: { and: ['burnA', { hold: 'deck2', for: 11 }] }, mat: 'metal' },
   blk(21.5, -1, -4, 38, 0, 4, 'tile'),
-  { type: 'checkpoint', pos: [23.4, 0, 0] },
   prop('lamp', 22.6, 0, -3.4, { solid: false }),
   prop('pots', 28, 0, 3.4, { scale: 0.9, solid: false }),
   // the frost reaches back over the landing: you stay ice here, and ice can shove a crate. The plate holds the door only while it rests there
@@ -205,14 +201,12 @@ const wellA = [
 const wellB = [
   // the well: flooded, with frost over it until the third burner is lit, and a heavy plate at the bottom
   blk(30, -5.2, -5, 37, 0, 5, 'tile'),
-  { type: 'checkpoint', pos: [32.4, 0, 0] },
   { type: 'hint', key: 'well', box: [33.4, 0, -4.4, 36.4, 3, 4.4] },
   blk(37, -5.4, -5, 42.5, -4.2, 5, 'dark'),
   { type: 'current', id: 'wellWater', box: [37, -4.2, -5, 42.5, -0.4, 5], flow: [0, 0] },
   { type: 'frost', id: 'cold', box: [36.6, -4.2, -5, 42.9, 16, 5], on: '!burnC' },   // tall: a cloud that climbs first and floats over would still be frozen
   { type: 'plate', id: 'plateC', pos: [39.75, -4.2, 0], size: [2.4, 2.4], heavy: true, emit: 'plateC' },
   blk(42.5, -5.2, -5, 60, 0, 5, 'tile'),
-  { type: 'checkpoint', pos: [46, 0, 0] },
   blk(48, 2.2, -5.4, 51.6, 2.6, -4.7, 'metal'),
   { type: 'fire', id: 'burnerC', box: [48.3, 2.6, -5.4, 51.3, 4.0, -4.7], on: 'burnC' },
   prop('lamp', 45.4, 0, -4.2),
@@ -237,7 +231,6 @@ const gale = [
   prop('lamp', 1.4, 0, 3.4),
   { type: 'hint', key: 'gale', box: [0.6, 0, -4, 3.8, 3, 4] },
   { type: 'fan', id: 'gale1', box: [4, 0, -4, 16, 12, 4], dir: '-x', strength: 9, on: 'burnC' },
-  { type: 'checkpoint', pos: [18, 0, 0] },
   { type: 'hint', key: 'nook', box: [16.4, 0, -4, 21, 3, 4] },
   prop('lamp', 17.4, 0, -3.4),
   prop('lamp', 17.4, 0, 3.4),
@@ -257,7 +250,6 @@ const throat = [
   blk(0, -5.2, -4.8, 15.8, 0, 4.8, 'tile'),
   blk(0, 0, -5.4, 15.8, 31, -4.8, 'brick'),
   blk(0, 0, 4.8, 15.8, 31, 5.4, 'brick'),
-  { type: 'checkpoint', pos: [6, 0, 0] },       // far enough in that the camera is clear of the glass wall behind
   prop('lamp', 1.4, 0, -3.4),
   prop('lamp', 1.4, 0, 3.4),
   prop('pots', 5.6, 0, -3.8, { scale: 0.9 }),
@@ -332,14 +324,9 @@ const crown = [
   { type: 'exit', pos: [86.4, -14, 0], face: '-x', on: 'lit' },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
+// Lamp post kept from the old extra set (world coordinates). It stands on solid ground, clear of plates, doors and fire.
 const LAMPS = [
   [53.9, 0, 0],
-  [130.3, 6.8, 0],
-  [239.8, 13.4, -0.9],
-  [283.8, 41.4, -2.8],
-  [162.2, 13.4, 0.4],
 ].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {

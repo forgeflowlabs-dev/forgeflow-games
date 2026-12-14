@@ -48,14 +48,14 @@ function gallery(k) {
   afterDrop(k, 'd2'); go(k, o + 10.25, 0, 1.0, { fine: 0 });
   afterDrop(k, 'd3'); go(k, o + 12.75, 0, 1.0, { fine: 0 });
   afterDrop(k, 'd4'); go(k, o + 17.5, 0, 1.0, { fine: 0 });
-  k.expect((s) => s.checkpoint.id === 'b3' && s.deaths === (k.retries || 0), 'island brazier, dry');
+  k.expect((s) => s.deaths === (k.retries || 0), 'island brazier, dry');
   // the ferry: wait for it at this bank, ride across, step off at the far one
   go(k, o + 18.3, 0, 1.0);
   k.until((s) => ferry(s).t < 0.01 && ferry(s).wait > 0.9, { timeout: 14, label: 'ferry waits at this bank' });
   k.tap('W', 0.45);                                                       // one step aboard: the ferry is 3 m long
   k.until((s, p) => p.grounded && p.x > o + 19.4, { timeout: 2, label: 'steps aboard' }).settle();
   k.until((s) => ferry(s).t >= 1, { timeout: 10, label: 'ferry reaches the far bank' });
-  go(k, o + 30.5, 0, 0.8).expect((s) => s.checkpoint.id === 'b3b', 'second island brazier');
+  go(k, o + 30.5, 0, 0.8);
   go(k, o + 31.3, 0, 1.0);
   k.until((s) => ferry2(s).t < 0.01 && ferry2(s).wait > 0.9, { timeout: 16, label: 'second ferry waits at this bank' });
   k.tap('W', 0.45);
@@ -67,7 +67,7 @@ function gallery(k) {
 
 function wicks(k) {
   const o = O3;
-  go(k, o + 1.6, 0).expect((s) => s.checkpoint.id === 'b4' && s.deaths === (k.retries || 0), 'fourth brazier');
+  go(k, o + 1.6, 0).expect((s) => s.deaths === (k.retries || 0), 'fourth brazier');
   touch(k, o + 4, 3.2, (s) => fuse(s, 'wickA').state >= 1, { label: 'the long cord is burning' });
   // out to the island in the bay to light the short cord, while the long flame is well on its way
   go(k, o + 13.5, 0, 1.0, { order: 'zx' });
@@ -91,11 +91,11 @@ function boilingHouse(k) {
   k.hold('W', { until: (s, p) => p.x > o + 12.2 }).jump({ hold: 0.3 });
   k.hold('W', { until: (s, p) => p.x > o + 14 && p.grounded, timeout: 3, label: 'out of the basin' }).release().settle();
   k.expect((s, p) => p.x > o + 13 && s.deaths === (k.retries || 0), 'across the boiled pool');
-  go(k, o + 15, 0).expect((s) => s.checkpoint.id === 'b6', 'sixth brazier');
+  go(k, o + 15, 0);
   form(k, 'ember');
   go(k, o + 17.4, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > o + 21.8, timeout: 4, label: 'under the beam' }).release().settle();
-  go(k, o + 24, 0).expect((s) => s.checkpoint.id === 'b7', 'seventh brazier');
+  go(k, o + 24, 0);
   go(k, o + 27.2, 0, 1.0);
   form(k, 'blaze');
   k.hold('W', { until: (s, p) => wood(s, 'dam').state === 2 || p.x > o + 32.6, timeout: 6, label: 'wades up to the dam' });
@@ -116,7 +116,7 @@ function canalSide(k) {
   k.land();
   k.release().settle();
   k.expect((s, p) => p.x > o + 12 && s.deaths === (k.retries || 0), 'across the canal on a flare');
-  go(k, o + 14.5, 0).expect((s) => s.checkpoint.id === 'b9', 'brazier on the far bank');
+  go(k, o + 14.5, 0);
   form(k, 'ember');                                                        // the ledges are climbed as a coal: a blaze only for the last jump
   go(k, o + 18.2, 0, 1.0);
   hop(k, 'W', { run: 0.15, hold: 0.45 });

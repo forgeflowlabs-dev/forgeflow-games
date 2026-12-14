@@ -10,18 +10,6 @@
 
 const blk = (x0, y0, z0, x1, y1, z1, mat = 'tile') => ({ type: 'block', box: [x0, y0, z0, x1, y1, z1], mat });
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [-2, 0, -0.3],
-  [15.5, 2.2, 0],
-  [47.1, 7.4, 0],
-  [144, 18.4, -0.1],
-  [155.1, 27.6, 0.1],
-  [159.7, 27.6, 3.6],
-  [177.2, 27.6, 0.1],
-].map((pos) => ({ type: 'checkpoint', pos }));
-
 export default {
   id: 'l03',
   name: 'Head of Steam',
@@ -55,14 +43,12 @@ export default {
     galeOn: { latch: 'p4' },
   },
   pieces: [
-    ...LAMPS,
     // ================================================================ 1. The Boiler Floor
     blk(-31, -1, -6, 10, 0, 6), blk(-31.5, 0, -6, -31, 0.8, 6, 'brick'),
     blk(10, -1, -6, 18, 2.2, 6, 'cream'),                 // ledge 1: 2.2 m, too high to jump
     blk(18, -1, -6, 46, 5, 6, 'tile'),                    // ledge 2: 2.8 m above ledge 1
     { type: 'shard', pos: [13.5, 2.95, -4.5] },
     { type: 'checkpoint', pos: [-21, 0, -0.8] },
-    { type: 'checkpoint', pos: [31.5, 5, -0.8] },
     { type: 'prop', kind: 'kiln', pos: [2, 0, -4], rot: 0 },
     { type: 'prop', kind: 'kiln', pos: [-19, 0, -4], rot: 0 },
     { type: 'prop', kind: 'lamp', pos: [-27, 0, 4.8] },
@@ -108,8 +94,7 @@ export default {
     blk(83, -1, -6, 89, 7.4, 6, 'cream'),
     blk(98, -1, -6, 108, 7.4, 6, 'cream'),
     { type: 'hint', key: 'drift', box: [66, 7.4, -6, 73, 11, 6] },
-    { type: 'checkpoint', pos: [86, 7.4, -0.8] },
-    { type: 'checkpoint', pos: [100, 7.4, -0.8] },
+    { type: 'checkpoint', pos: [100, 7.4, -0.8] },      // the last post before the big fan's chasm
     { type: 'prop', kind: 'lamp', pos: [68, 7.4, -5] },
     { type: 'prop', kind: 'pots', pos: [70, 7.4, 4.4] },
     { type: 'prop', kind: 'lamp', pos: [84, 7.4, 5] },
@@ -123,7 +108,6 @@ export default {
     { type: 'hint', key: 'cold', box: [130.6, 7.4, -6, 134, 10, 6] },
 
     // ================================================================ 4. The Condenser
-    { type: 'checkpoint', pos: [132, 7.4, -0.8] },
     // a shelf only film fits under, with a shard beneath it
     blk(135, 7.7, 2.5, 138, 8.8, 4, 'cream'),
     { type: 'shard', pos: [136.5, 7.6, 3.3] },

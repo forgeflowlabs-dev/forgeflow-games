@@ -27,13 +27,13 @@ function sootHall(r, stone) {
       .waitUntil((s, p) => p.x >= o + 15, { mx: 1, timeout: 3 }).form('ember');
   } else glide(r, o + 15);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands past the grate' })
-    .walkTo(o + 19, 0).expect((s) => s.checkpoint.id === 'b1a', 'brazier before the pool').wait(0.4)
+    .walkTo(o + 19, 0).wait(0.4)
     .walkTo(o + 20.4, 0)
     .expect((s, p) => p.gauge > 9.9, 'a full gauge for the crossing');
   glide(r, o + 43.4);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands on the far bank' })
     .expect((s, p) => s.deaths === 0 && p.x > o + 42, 'across the pool on the roof')
-    .walkTo(o + 46, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier on the far bank');
+    .walkTo(o + 46, 0);
 }
 
 function sprinklerRun(r, stone) {
@@ -43,7 +43,7 @@ function sprinklerRun(r, stone) {
   glide(r, o + 25, 0, { rise: 3.4 });
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands on the platform' })
     .expect((s) => s.deaths === 0, 'over the first two curtains')
-    .walkTo(o + 28, 0).expect((s) => s.checkpoint.id === 'b3', 'platform brazier').wait(0.4);
+    .walkTo(o + 28, 0).wait(0.4);
   if (stone) {
     r.form('smoke')
       .waitUntil((s) => s.shardsTaken.length === 2, { timeout: 4, label: 'up through the hole to the stone' });
@@ -55,7 +55,7 @@ function sprinklerRun(r, stone) {
   glide(r, o + 53, 0, { rise: 3.4 });
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands past the last curtain' })
     .expect((s) => s.deaths === 0, 'over the last two curtains')
-    .walkTo(o + 55, 0).expect((s) => s.checkpoint.id === 'b3b', 'brazier past the spray')
+    .walkTo(o + 55, 0)
     .walkTo(o + 64, 0);
 }
 
@@ -70,21 +70,21 @@ function smokehouse(r, stone) {
       .form('ember');
   } else glide(r, o + 10.5);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands in the first chamber' })
-    .walkTo(o + 12, 0).expect((s) => s.checkpoint.id === 'b5', 'brazier in the first chamber').wait(0.4)
+    .walkTo(o + 12, 0).wait(0.4)
     .walkTo(o + 20.5, 0);
   glide(r, o + 26);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands in the second chamber' })
-    .walkTo(o + 28, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier in the second chamber').wait(0.4)
+    .walkTo(o + 28, 0).wait(0.4)
     .walkTo(o + 36.5, 0);
   glide(r, o + 42);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands in the third chamber' })
-    .walkTo(o + 44, 0).expect((s) => s.checkpoint.id === 'b6b', 'brazier in the third chamber').wait(0.4)
+    .walkTo(o + 44, 0).wait(0.4)
     .walkTo(o + 45, 0);
   // rise to the roof first, then slide over the spray
   glide(r, o + 52.5, 0, { rise: 3.2 });
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands past the curtain' })
     .expect((s) => s.deaths === 0, 'over the curtain inside the third chamber')
-    .walkTo(o + 54, 0).expect((s) => s.checkpoint.id === 'b6c', 'brazier past the curtain').wait(0.4)
+    .walkTo(o + 54, 0).wait(0.4)
     .form('blaze').walkTo(o + 57.3, 0)
     .waitUntil((s) => wood(s, 'smokeWall').state > 0, { toward: [o + 58.2, 0], timeout: 4, label: 'the wall catches' })
     .waitUntil((s) => wood(s, 'smokeWall').state === 2, { timeout: 3, label: 'the wall is gone' })
@@ -102,7 +102,7 @@ function lanternDuct(r) {
   glide(r, o + 45.4);
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands on the far bank' })
     .expect((s, p) => s.deaths === 0 && p.x > o + 44, 'carried over the whole pool by the draught')
-    .walkTo(o + 48, 0).expect((s) => s.checkpoint.id === 'b7b', 'brazier past the duct')
+    .walkTo(o + 48, 0)
     .walkTo(o + 64, 0);
 }
 
@@ -114,11 +114,11 @@ function kilnStack(r) {
     .waitUntil((s, p) => p.x >= o + 15, { mx: 1, timeout: 3 }).form('ember')
     .waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands in the first gallery' })
     .expect((s, p) => Math.abs(p.y - 7.8) < 1e-6, 'standing in the first gallery')
-    .walkTo(o + 16, 0).expect((s) => s.checkpoint.id === 'b9', 'gallery brazier').wait(0.4)
+    .walkTo(o + 16, 0).wait(0.4)
     .walkTo(o + 17.5, 0);
   glide(r, o + 28.5, 0, { rise: 10.4 });
   r.waitUntil((s, p) => p.grounded, { timeout: 3, label: 'lands past the curtain' })
-    .walkTo(o + 30, 0).expect((s) => s.checkpoint.id === 'b9b', 'brazier past the curtain').wait(0.4)
+    .walkTo(o + 30, 0).wait(0.4)
     .expect((s) => door(s, 'topHatch').open === 0, 'the roof hatch is shut')
     .walkTo(o + 33.5, 2.0).wait(0.05).expectSignal('lampTop', true)
     .waitUntil((s) => door(s, 'topHatch').open >= 1, { toward: [o + 36, 0], timeout: 3, label: 'the lantern opens the roof hatch' })
@@ -127,7 +127,7 @@ function kilnStack(r) {
     .waitUntil((s, p) => p.x >= o + 43.5, { mx: 1, timeout: 4 }).form('ember')
     .waitUntil((s, p) => p.grounded, { timeout: 4, label: 'lands in the top gallery' })
     .expect((s, p) => Math.abs(p.y - 11.6) < 1e-6, 'standing in the top gallery')
-    .walkTo(o + 45, 0).expect((s) => s.checkpoint.id === 'b10', 'top gallery brazier').wait(0.4)
+    .walkTo(o + 45, 0).wait(0.4)
     .form('blaze').walkTo(o + 48.5, 0)
     .waitUntil((s) => s.signals.get('kilnLit'), { timeout: 2, label: 'the sensor sees a flame' })
     .walkTo(o + 53.2, 0, { stuck: 0 }).expectExit();

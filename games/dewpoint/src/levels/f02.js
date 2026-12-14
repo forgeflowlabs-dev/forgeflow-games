@@ -107,7 +107,6 @@ export default {
     fl(22.4, 28),
     ...pond(28, 30.4, -5, 1.8, 'puddle3'), fl(28, 30.4, 1.8, 5),
     fl(30.4, 36),
-    { type: 'brazier', id: 'b1b', pos: [33, 0, 0] },
     { type: 'prop', kind: 'shelf', pos: [17, 0, 4.6], rot: 0 },
     { type: 'prop', kind: 'pots', pos: [25, 0, -4.0], scale: 0.9 },
     { type: 'prop', kind: 'lamp', pos: [31.5, 0, -4.6] },
@@ -131,7 +130,6 @@ export default {
     stone(72.4, 75.0, -0.7, 2.3, 0.4),
     stone(77, 79.6, -1.5, 1.5, 0),
     fl(81.6, 84),
-    { type: 'brazier', id: 'b2b', pos: [82.8, 0, 0] },
     { type: 'prop', kind: 'lamp', pos: [82.4, 0, -4.6] },
     // the second pond: three pillars that climb like steps
     ...pond(84, 96, -5, 5, 'pool3'),
@@ -161,7 +159,6 @@ export default {
     { type: 'drip', id: 'd4', pos: [102.45, 3, -2.55], period: 1.9, offset: 0.3 },
     // a landing, with a brazier
     fl(107, 112),
-    { type: 'brazier', id: 'b3b', pos: [109.5, 0, 0] },
     { type: 'prop', kind: 'pots', pos: [109, 0, 4.0], scale: 0.9 },
     // causeway two: two slow pipes with a wide pad between them to wait on
     { type: 'hint', key: 'pad', box: [112.2, 0, -2, 115, 3, 2] },
@@ -178,13 +175,11 @@ export default {
     ]),
     // ======================================================== 4. The Sluice Room
     ...at(22, [
-    { type: 'brazier', id: 'b4', pos: [132, 0, 0] },
     { type: 'prop', kind: 'pots', pos: [134, 0, 3.9] },
     { type: 'hint', key: 'pulse', box: [135, 0, -5, 139.6, 3, 5] },
     { type: 'block', box: [140, 3.4, -5, 142.4, 3.8, 5], mat: 'metal' },                 // the spray rail
     { type: 'sprinkler', id: 'pulsed', box: [140, 0, -5, 142.4, 3.4, 5], period: 3, duty: 0.45, offset: 1 },
     fl(136, 174),
-    { type: 'brazier', id: 'b4b', pos: [146.5, 0, 0] },
     { type: 'prop', kind: 'shelf', pos: [145, 0, -4.6], rot: 0 },
     { type: 'hint', key: 'valve', box: [148.2, 0, -5, 150.4, 3, 0.6] },
     { type: 'block', box: [154, 0, -4, 154.8, 1.4, -3.4], mat: 'metal' },

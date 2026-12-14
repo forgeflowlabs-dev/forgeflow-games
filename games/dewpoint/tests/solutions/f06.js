@@ -36,7 +36,7 @@ function coldStore(r, stone) {
     melt(r, 'cube', [o + 17.7, -2.8]);
     r.walkTo(o + 17.7, -2.7).expectShards(1).walkTo(o + 19, 0);
   }
-  r.walkTo(o + 20, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier before the great wall').wait(0.4)
+  r.walkTo(o + 20, 0).wait(0.4)
     .walkTo(o + 33.3, 0);
   meltInBites(r, 'iceB', [o + 34.4, 0], [o + 33.3, 0], [o + 30.6, -2.3]);
   r.walkTo(o + 38, 0);
@@ -60,7 +60,7 @@ function candleWalk(r, stone) {
   }
   r.walkTo(o + 18.4, 0)
     .waitUntil((s) => door(s, 'gateA').open >= 1, { toward: [o + 18.6, 0], timeout: 3, label: 'the gate lifts' })
-    .walkTo(o + 22, 0).expect((s) => s.checkpoint.id === 'b3', 'third brazier').wait(0.3);
+    .walkTo(o + 22, 0).wait(0.3);
   if (r.p.form !== 'blaze') r.form('blaze');
   r.walkTo(o + 29.2, 0)
     .waitUntil((s) => wax(s, 'waxB').t >= 1, { toward: [o + 30.4, 0], timeout: 6, label: 'the wax wall sags to a puddle' })
@@ -70,14 +70,14 @@ function candleWalk(r, stone) {
 function chillGallery(r, stone) {
   const o = O3;
   if (r.p.form !== 'ember') r.form('ember');
-  r.walkTo(o + 1.5, 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier')
+  r.walkTo(o + 1.5, 0)
     .walkTo(o + 4, 0).form('blaze').walkTo(o + 11.3, 0);
   melt(r, 'iceC1', [o + 12.4, 0]);
   r.walkTo(o + 16.4, 2.3).wait(0.05).walkTo(o + 21.3, 0);
   melt(r, 'iceC2', [o + 22.4, 0]);
   r.walkTo(o + 26.4, -2.3).wait(0.05).walkTo(o + 31.3, 0);
   melt(r, 'iceC3', [o + 32.4, 0]);
-  r.walkTo(o + 38, 0).expect((s) => s.checkpoint.id === 'b5', 'fifth brazier').wait(0.4);
+  r.walkTo(o + 38, 0).wait(0.4);
   if (stone) {
     // jump beside the frozen block, over and over: what is melted stays melted
     r.walkTo(o + 40.7, -3.0);
@@ -112,7 +112,7 @@ function mouldingHall(r) {
     .waitUntil((s) => s.signals.get('pD'), { timeout: 3, label: 'the crate settles on plate two' })
     .walkTo(o + 21, 2.7).walkTo(o + 28.4, 0.6)
     .waitUntil((s) => door(s, 'gateM').open >= 1, { toward: [o + 28.8, 0], timeout: 3, label: 'both crates are down: the gate lifts' })
-    .walkTo(o + 33, 0).expect((s) => s.checkpoint.id === 'b7', 'seventh brazier');
+    .walkTo(o + 33, 0);
 }
 
 function kilnCellar(r) {
@@ -124,7 +124,7 @@ function kilnCellar(r) {
   r.walkTo(o + 22, 0)
     .expect((s, p) => p.form === 'ember', 'the frost has turned the flame back into a coal')
     .walkTo(o + 24.4, 0).jumpTo(o + 29.4, 0, { run: 1, tol: 0.4 })
-    .walkTo(o + 39, 0).expect((s) => s.checkpoint.id === 'b9', 'brazier past the frost')
+    .walkTo(o + 39, 0)
     .form('blaze')
     .walkTo(o + 43, 0)
     .waitUntil((s) => s.signals.get('kilnLit'), { timeout: 2, label: 'the sensor sees a flame' })

@@ -88,7 +88,6 @@ const hoistGallery = () => [
   // the lower floor runs under the whole gallery, so a fall from it only costs a walk back
   { type: 'block', box: [0, -1, -4, 52, 0, 4], mat: 'tile' },
   ...kerbs(0, 12),
-  { type: 'checkpoint', pos: [2.2, 0, -0.9], emit: 'a2' },
   { type: 'prop', kind: 'lamp', pos: [1.4, 0, 3.4] },
   { type: 'prop', kind: 'pipe', pos: [5.6, 0, -3.5], rot: 0 },
   { type: 'prop', kind: 'pots', pos: [6.6, 0, 2.7], scale: 0.9 },
@@ -102,7 +101,6 @@ const hoistGallery = () => [
   // the terrace
   { type: 'block', box: [12, 0, -4, 22, 6, 4], mat: 'tile' },
   ...kerbs(12, 22, 6),
-  { type: 'checkpoint', pos: [14.2, 6, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [13.4, 6, 3.4] },
   { type: 'prop', kind: 'pots', pos: [16.6, 6, -3.0], scale: 0.9 },
   { type: 'prop', kind: 'shelf', pos: [18.0, 6, 3.4], rot: 0 },
@@ -177,7 +175,6 @@ const pressingRoom = () => [
 const chimneyStack = () => [
   { type: 'block', box: [0, -1, -4, 12, 0, 4], mat: 'tile' },
   ...kerbs(0, 12),
-  { type: 'checkpoint', pos: [2.2, 0, -0.9], emit: 'a4' },
   { type: 'prop', kind: 'lamp', pos: [1.6, 0, -3.5] },
   { type: 'prop', kind: 'shelf', pos: [8.5, 0, -3.5], rot: 0 },
   { type: 'prop', kind: 'chimney', pos: [6, 0, -9], solid: false, scale: 1.2 },
@@ -246,13 +243,9 @@ const roofGantry = () => [
   { type: 'exit', pos: [36.6, 10.5, 0], face: '-x' },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
+// Lamp post kept from the old extra set (world coordinates). It stands on solid ground, clear of plates, doors and fire.
 const LAMPS = [
-  [21.8, 0, 0],
-  [72.6, 6, 0],
   [135, 0, 2.6],
-  [160.9, 8.4, 0],
 ].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {

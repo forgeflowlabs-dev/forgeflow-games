@@ -28,13 +28,13 @@ function sootHall(k) {
   go(k, o + 3, 0).expect((s) => s.checkpoint && s.checkpoint.id === 'b1', 'first brazier');
   go(k, o + 10.4, 0.3, 1.0);
   glide(k, o + 15);                                                       // through the grate in the doorway
-  go(k, o + 19, 0).expect((s) => s.checkpoint.id === 'b1a', 'brazier before the pool');
+  go(k, o + 19, 0);
   k.wait(0.4);
   go(k, o + 21.1, 0, 0.6);                                                // right at the water's edge: every metre of the pool is gauge
   k.expect((s, p) => p.gauge > 9.9, 'a full gauge for the crossing');
   glide(k, o + 42.9);                                                     // the long slide under the ceiling
   k.expect((s, p) => s.deaths === (k.retries || 0) && p.x > o + 42, 'across the pool on the roof');
-  go(k, o + 46, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier on the far bank');
+  go(k, o + 46, 0);
 }
 
 function sprinklerRun(k) {
@@ -43,12 +43,12 @@ function sprinklerRun(k) {
   go(k, o + 3, 0, 1.0);
   glide(k, o + 25, { early: true });                                        // rise to the roof first, then slide over the spray
   k.expect((s) => s.deaths === (k.retries || 0), 'over the first two curtains');
-  go(k, o + 28, 0).expect((s) => s.checkpoint.id === 'b3', 'platform brazier');
+  go(k, o + 28, 0);
   k.wait(0.4);
   go(k, o + 31.5, 0, 1.0);
   glide(k, o + 53, { early: true });
   k.expect((s) => s.deaths === (k.retries || 0), 'over the last two curtains');
-  go(k, o + 55, 0).expect((s) => s.checkpoint.id === 'b3b', 'brazier past the spray');
+  go(k, o + 55, 0);
   go(k, o + 64, 0, 1.0);
 }
 
@@ -57,20 +57,20 @@ function smokehouse(k) {
   go(k, o + 1.5, 0).expect((s) => s.checkpoint.id === 'b4', 'brazier at the smokehouse');
   go(k, o + 5, 0, 1.0);
   glide(k, o + 10.5);                                                     // in at the window
-  go(k, o + 12, 0).expect((s) => s.checkpoint.id === 'b5', 'brazier in the first chamber');
+  go(k, o + 12, 0);
   k.wait(0.4);
   go(k, o + 20.5, 0, 1.0);
   glide(k, o + 26);
-  go(k, o + 28, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier in the second chamber');
+  go(k, o + 28, 0);
   k.wait(0.4);
   go(k, o + 36.5, 0, 1.0);
   glide(k, o + 42);
-  go(k, o + 44, 0).expect((s) => s.checkpoint.id === 'b6b', 'brazier in the third chamber');
+  go(k, o + 44, 0);
   k.wait(0.4);
   go(k, o + 45, 0, 1.0);
   glide(k, o + 52.5, { rise: 3.2 });                                      // over the curtain inside the third chamber
   k.expect((s) => s.deaths === (k.retries || 0), 'over the curtain');
-  go(k, o + 54, 0).expect((s) => s.checkpoint.id === 'b6c', 'brazier past the curtain');
+  go(k, o + 54, 0);
   k.wait(0.4);
   form(k, 'blaze');
   go(k, o + 57, 0, 1.0);
@@ -94,7 +94,7 @@ function lanternDuct(k) {
   go(k, o + 8.2, 0, 1.0, { order: 'zx' });
   glide(k, o + 45.4);                                                     // carried over the whole pool by the draught
   k.expect((s, p) => s.deaths === (k.retries || 0) && p.x > o + 44, 'carried over the whole pool by the draught');
-  go(k, o + 48, 0).expect((s) => s.checkpoint.id === 'b7b', 'brazier past the duct');
+  go(k, o + 48, 0);
   go(k, o + 64, 0, 1.0);
 }
 
@@ -108,11 +108,11 @@ function kilnStack(k) {
   form(k, 'ember');
   k.until((s, p) => p.grounded, { timeout: 4, label: 'lands in the first gallery' }).settle();
   k.expect((s, p) => Math.abs(p.y - 7.8) < 0.1, 'standing in the first gallery');
-  go(k, o + 16, 0).expect((s) => s.checkpoint.id === 'b9', 'gallery brazier');
+  go(k, o + 16, 0);
   k.wait(0.4);
   go(k, o + 17.5, 0, 1.0);
   glide(k, o + 28.5, { rise: 10.4 });
-  go(k, o + 30, 0).expect((s) => s.checkpoint.id === 'b9b', 'brazier past the curtain');
+  go(k, o + 30, 0);
   k.wait(0.4);
   k.expect((s) => door(s, 'topHatch').open === 0, 'the roof hatch is shut');
   touch(k, o + 33.5, 2.5, (s) => s.signals.get('lampTop'), { label: 'the top lantern is lit' });
@@ -124,7 +124,7 @@ function kilnStack(k) {
   form(k, 'ember');
   k.until((s, p) => p.grounded, { timeout: 4, label: 'lands in the top gallery' }).settle();
   k.expect((s, p) => Math.abs(p.y - 11.6) < 0.1, 'standing in the top gallery');
-  go(k, o + 45, 0).expect((s) => s.checkpoint.id === 'b10', 'top gallery brazier');
+  go(k, o + 45, 0);
   k.wait(0.4);
   form(k, 'blaze');
   go(k, o + 48.5, 0, 1.0);

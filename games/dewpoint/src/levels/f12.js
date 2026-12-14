@@ -57,28 +57,28 @@ const stoke = [
   { type: 'shard', pos: [7, 0.7, 2.8] },                                      // 1: easy
   { type: 'hint', key: 'planks', box: [8, 0, -4, 11.6, 3, 4] },
   { type: 'wood', id: 'planks', kind: 'plank', box: [12, 0, -4, 12.4, 3, 4] },
-  { type: 'brazier', id: 'b1b', pos: [17, 0, 0] },
+  { type: 'brazier', id: 'b1b', checkpoint: false, pos: [17, 0, 0] },
   { type: 'prop', kind: 'pipe', pos: [20, 0, 3.6], rot: 0 },
   { type: 'hint', key: 'beam', box: [20, 0, -4, 23.6, 3, 4] },
   { type: 'block', box: [24, 0.8, -4, 26.4, 3.6, 4], mat: 'brick' },
-  { type: 'brazier', id: 'b1c', pos: [32, 0, 0] },
+  { type: 'brazier', id: 'b1c', checkpoint: false, pos: [32, 0, 0] },
   { type: 'coal', pos: [34, 0.5, 2.6] },
   { type: 'hint', key: 'ice', box: [34, 0, -4, 37.6, 3, 4] },
   { type: 'iceblock', id: 'ice', box: [40, 0, -4, 40.6, 3, 4], melt: 1.5 },
-  { type: 'brazier', id: 'b1d', pos: [46, 0, 0] },
+  { type: 'brazier', id: 'b1d', checkpoint: false, pos: [46, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [48, 0, -3.5] },
   { type: 'hint', key: 'pool', box: [48, 0, -4, 51.6, 3, 4] },
   { type: 'block', box: [54, -1.3, -4, 62, -0.5, 4], mat: 'dark' },
   { type: 'pool', id: 'pool', box: [54, -0.5, -4, 62, -0.08, 4], boil: 3.5 },
-  { type: 'brazier', id: 'b1e', pos: [66, 0, 0] },
+  { type: 'brazier', id: 'b1e', checkpoint: false, pos: [66, 0, 0] },
   { type: 'prop', kind: 'shelf', pos: [70, 0, 3.55], rot: 0 },
   { type: 'prop', kind: 'pots', pos: [72, 0, -3.3] },
   // a second low beam and a second wall of ice: the same two lessons, one after the other
   { type: 'hint', key: 'beam2', box: [70, 0, -4, 73.6, 3, 4] },
   { type: 'block', box: [74, 0.8, -4, 76.4, 3.6, 4], mat: 'brick' },
-  { type: 'brazier', id: 'b1f', pos: [80, 0, 0] },
+  { type: 'brazier', id: 'b1f', checkpoint: false, pos: [80, 0, 0] },
   { type: 'iceblock', id: 'ice2', box: [86, 0, -4, 86.6, 3, 4], melt: 1.5 },
-  { type: 'brazier', id: 'b1g', pos: [92, 0, 0] },
+  { type: 'brazier', id: 'b1g', checkpoint: false, pos: [92, 0, 0] },
   { type: 'prop', kind: 'kiln', pos: [98, 0, -3.8], rot: 0, scale: 1.4, solid: false },
   { type: 'hint', key: 'burner', box: [92, 0, -4, 96, 3, 4] },
   { type: 'lantern', id: 'lampA', pos: [100, 0.95, 0], emit: 'lampA' },
@@ -108,7 +108,7 @@ const wire = shift(O.wire, [
   { type: 'drip', id: 'd5', pos: [16.5, 3, 0], period: 1.6, offset: 0.55 },
   // the landing: a spray tunnel with a lantern (a fuse runs the valve), the shutter fuse, two wires over two pools
   { type: 'block', box: [19, -1, -4, 34, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2b', pos: [22, 0, -1.6] },
+  { type: 'brazier', id: 'b2b', checkpoint: false, pos: [22, 0, -1.6] },
   { type: 'prop', kind: 'lamp', pos: [20, 0, -3.5] },
   { type: 'prop', kind: 'pipe', pos: [30, 0, 3.6], rot: 0 },
   { type: 'hint', key: 'valve2', box: [27.8, 0, -4, 31, 3, 1.4] },
@@ -135,7 +135,7 @@ const wire = shift(O.wire, [
   ...gate('shutter', 56, 'fuseS', 1),
   // behind the shutter: the second burner's socket
   { type: 'block', box: [56.4, -1, -4, 74, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2c', pos: [59, 0, 2.4] },
+  { type: 'brazier', id: 'b2c', checkpoint: false, pos: [59, 0, 2.4] },
   { type: 'terminal', id: 'sockB', pos: [63, 0, 0], emit: 'sockB' },
   { type: 'fire', id: 'burnerB', box: [64, 0, 2.6, 72, 2.4, 4], on: 'burnB' },
   { type: 'hint', key: 'socket', box: [59, 0, -4, 62, 3, 4] },
@@ -181,7 +181,7 @@ const flue = shift(O.flue, [
   // the loft: a floor at y 9, a roof, a brazier, and a lantern that opens the way on
   { type: 'block', box: [20, 8.6, -4, 64, 9, 4], mat: 'metal' },
   { type: 'block', box: [20, 12, -4, 38, 12.4, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b3b', pos: [24, 9, 0] },
+  { type: 'brazier', id: 'b3b', checkpoint: false, pos: [24, 9, 0] },
   { type: 'lantern', id: 'lampC', pos: [33, 9.95, 0], emit: 'lampC' },
   { type: 'fuse', id: 'fuseL', path: [[22.4, 9.06, -3.2], [28.4, 9.06, -3.2], [28.4, 9.06, -1.2]], rate: 2.0, regrow: 4, emit: 'fuseL' },
   { type: 'sprinkler', id: 'curtain', box: [29.6, 9, -4, 31.6, 12, 4], on: '!fuseL' },
@@ -203,7 +203,7 @@ const cold = shift(O.cold, [
   { type: 'block', box: [58, 7.7, -4, 64.4, 8.5, 4], mat: 'dark' },
   { type: 'pool', id: 'poolC2', box: [58, 8.5, -4, 64.4, 8.92, 4], boil: 3.5 },
   { type: 'block', box: [64.4, 8.6, -4, 77, 9, 4], mat: 'metal' },
-  { type: 'brazier', id: 'bC', pos: [2, 9, 0] },
+  { type: 'brazier', id: 'bC', checkpoint: false, pos: [2, 9, 0] },
   { type: 'prop', kind: 'lamp', pos: [1, 9, -3.5] },
   { type: 'prop', kind: 'lamp', pos: [1, 9, 3.5] },
   { type: 'hint', key: 'cold', box: [3, 9, -4, 8, 12, 4] },
@@ -228,19 +228,19 @@ const cold = shift(O.cold, [
 // ==================================================================== 5. the Gas Gallery (x 326..391)
 const gas = shift(O.gas, [
   { type: 'block', box: [-1, 8.6, -4, 40, 9, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b4', pos: [3, 9, 0] },
+  { type: 'brazier', id: 'b4', checkpoint: false, pos: [3, 9, 0] },
   { type: 'hint', key: 'ladder', box: [4.5, 9, -4, 9, 12, 4] },
   // rung 1: a plate in a pocket (ember)
   { type: 'plate', id: 'plateL', pos: [10, 9, 0], size: [1.6, 1.6], emit: 'padL' },
   { type: 'gas', id: 'gasL', box: [9, 9, -0.9, 11, 10.4, 0.9], launch: [5, 15, 0], radius: 0.5, refill: 3, on: { delay: 'padL', for: 0.8 } },
   { type: 'block', box: [14, 11.8, -3, 22, 12.2, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b4a', pos: [16, 12.2, 0] },
+  { type: 'brazier', id: 'b4a', checkpoint: false, pos: [16, 12.2, 0] },
   { type: 'hint', key: 'socket2', box: [14.4, 12.2, -3, 22, 15, 3] },
   // rung 2: a pocket with a socket in it (spark)
   { type: 'terminal', id: 't1', pos: [19.4, 12.2, 0], emit: 's1' },
   { type: 'gas', id: 'gasS', box: [18.4, 12.2, -1, 20.6, 13.6, 1], launch: [8.5, 15, 0], radius: 0.5, refill: 3, on: { delay: 's1', for: 0.6 } },
   { type: 'block', box: [30, 15.6, -3, 46, 16, 3], mat: 'metal' },
-  { type: 'brazier', id: 'b4b', pos: [32, 16, 0] },
+  { type: 'brazier', id: 'b4b', checkpoint: false, pos: [32, 16, 0] },
   { type: 'hint', key: 'sensor2', box: [36, 16, -3, 40, 19, 3] },
   // rung 3: a heat sensor in a pocket (blaze)
   { type: 'heatsensor', id: 'hsV', box: [41, 16, -1.2, 43, 18.4, 1.2], emit: 'hotV' },
@@ -251,7 +251,7 @@ const gas = shift(O.gas, [
   { type: 'block', box: [62, 19.4, -4, 65, 19.8, -1.5], mat: 'metal' },
   { type: 'block', box: [62, 19.4, 1.5, 65, 19.8, 4], mat: 'metal' },
   { type: 'block', box: [62, 18.6, -1.5, 65, 19.0, 1.5], mat: 'dark' },
-  { type: 'brazier', id: 'b4c', pos: [55, 19.8, 0] },
+  { type: 'brazier', id: 'b4c', checkpoint: false, pos: [55, 19.8, 0] },
   { type: 'plate', id: 'plateLift', pos: [58.6, 19.8, -2.4], size: [1.6, 1.6], emit: 'liftPlate' },
   { type: 'hint', key: 'lift', box: [53, 19.8, -4, 61, 23, 4] },
   { type: 'mover', id: 'lift', box: [62, 19.4, -1.5, 65, 19.8, 1.5], to: [0, 11.2, 0], speed: 1.2, mode: 'toggle', on: 'liftUp', mat: 'metal' },
@@ -277,7 +277,7 @@ const chim = shift(O.chim, [
   { type: 'shard', pos: [7.2, 44, 3.0] },                                     // 3: in the throat, against the wall
   // the ledge: half the width of the throat, a brazier, and the SECOND sensor. The draught above only draws once it has lit.
   { type: 'block', box: [6, 59.6, -4, 14, 60, -0.4], mat: 'metal' },
-  { type: 'brazier', id: 'b5c', pos: [11.8, 60, -3.2] },
+  { type: 'brazier', id: 'b5c', checkpoint: false, pos: [11.8, 60, -3.2] },
   { type: 'hint', key: 'ledge', box: [6.4, 60, -4, 13.6, 63, -0.4] },
   { type: 'heatsensor', id: 'hsD', box: [10.4, 60, -4.0, 13.2, 62.4, -0.8], emit: 'hotD' },
   // the upper draught: taller, with two more fires and a spray to cross; it carries the blaze to the rim
@@ -291,7 +291,7 @@ const chim = shift(O.chim, [
   { type: 'fire', id: 'fireTop', box: [6.4, 82, -3.6, 13.6, 88, 3.6], on: 'liftBMid' },
   // the rim: where the draught lets go
   { type: 'block', box: [14, 96.6, -4, 28, 97, 4], mat: 'metal' },
-  { type: 'brazier', id: 'b5b', pos: [17, 97, 0] },
+  { type: 'brazier', id: 'b5b', checkpoint: false, pos: [17, 97, 0] },
   { type: 'block', box: [27.6, 97, -4, 28, 100.6, 4], mat: 'brick' },
   { type: 'exit', pos: [24.4, 97, 0], face: '-x' },
 ]);

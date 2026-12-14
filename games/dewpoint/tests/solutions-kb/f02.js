@@ -19,7 +19,7 @@ function cellar(k) {
   go(k, P(23.6), -3.4, 1.0, { order: 'xz' });
   go(k, P(25), 3.4, 1.0, { order: 'zx' });                                 // the third, by the north again
   go(k, P(31.6), 3.4, 1.0, { order: 'xz' });
-  go(k, P(33), 0, 1.0, { order: 'zx' }).expect((s) => s.checkpoint.id === 'b1b', 'the brazier before the big puddle');
+  go(k, P(33), 0, 1.0, { order: 'zx' });
   go(k, P(34.5), 0, 1.0);
   leap(k, 'W', { run: 0.2, hold: 0.45, release: 1.0 }).land();             // the pool that cannot be walked round
   k.settle();
@@ -49,7 +49,7 @@ const POND2 = [
 
 function stones(k) {
   section(k, 'the long pond', () => { for (const [h, check, label] of POND1) hopFrom(k, h, check, label); });
-  go(k, P(82.8), 0).expect((s) => s.checkpoint.id === 'b2b', 'the waystation');
+  go(k, P(82.8), 0);
   section(k, 'the pillars', () => { for (const [h, check, label] of POND2) hopFrom(k, h, check, label); });
 }
 
@@ -62,13 +62,13 @@ function gallery(k) {
   go(k, Q(102.25), 0, 1.0, { fine: 0 });
   afterDrop(k, 'd3a');
   go(k, Q(106), 0, 1.0, { fine: 0 });
-  go(k, Q(109.5), 0).expect((s) => s.checkpoint.id === 'b3b' && s.deaths === (k.retries || 0), 'the landing brazier, dry');
+  go(k, Q(109.5), 0).expect((s) => s.deaths === (k.retries || 0), 'the landing brazier, dry');
   go(k, Q(114.5), 0, 1.0, { order: 'zx' });
   afterDrop(k, 'e1a');
   go(k, Q(119.5), 0, 1.0, { fine: 0 });
   afterDrop(k, 'e2a');
   go(k, Q(127), 0, 1.0, { fine: 0 });
-  go(k, Q(132), 0).expect((s) => s.checkpoint.id === 'b4' && s.deaths === (k.retries || 0), 'fourth brazier, dry');
+  go(k, Q(132), 0).expect((s) => s.deaths === (k.retries || 0), 'fourth brazier, dry');
 }
 
 function sprays(k) {
@@ -77,7 +77,7 @@ function sprays(k) {
   k.hold('W', { until: (s, p) => p.x > Q(143.6), label: 'through the pulsing spray' });
   k.release().settle();
   k.expect((s) => s.deaths === (k.retries || 0), 'through the pulsing spray');
-  go(k, Q(146.5), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier between the sprays');
+  go(k, Q(146.5), 0);
 }
 
 function valve(k) {

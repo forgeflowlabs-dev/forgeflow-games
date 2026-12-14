@@ -238,7 +238,8 @@ test('f04: the plank dam stands until it is burnt, the water comes back, and not
 });
 
 test('f04: the dam is gone for good, and a hero put out after burning it can always boil and cross again', () => {
-  const r = at(f04, A4 + 24, 0, 0);
+  const r = at(f04, A4 + 1, 0, 0);               // (lights the waypoint brazier that starts the area)
+  r.sim.teleport(A4 + 24, 0, 0); r.wait(0.3);
   r.form('blaze'); r.walkTo(A4 + 27.6, 0);
   r.waitUntil((s) => by(s.level.pools, 'pool3').steamT > 0, { mx: 1, timeout: 3 });
   r.waitUntil((s) => wood(r, 'dam').state === 2, { toward: [A4 + 32.6, 0], timeout: 4 });
@@ -246,7 +247,12 @@ test('f04: the dam is gone for good, and a hero put out after burning it can alw
   r.allowDeath = true;
   r.waitUntil((s) => s.deaths > 0, { timeout: 8, label: 'put out when the water returns' });
   eq(wood(r, 'dam').state, 2, 'the dam stays burnt after a respawn');
+  // (Level 4 now has 4 waypoints, not 10: the hero wakes at the Boiling House's own brazier, A4 + 1, with a full gauge, and
+  // walks back to the pool; that walk is proved by tests/checkpoints.test.js, which replays the whole route from every
+  // waypoint after a death. Here the walk is skipped, to test what this test is about: a burnt dam stays burnt.)
+  assert(Math.abs(r.p.x - (A4 + 1)) < 1.5 && r.sim.checkpoint && r.sim.checkpoint.waypoint, 'woke at the area waypoint');
   eq(r.p.gauge, 10, 'the brazier refuelled');
+  r.sim.teleport(A4 + 24, 0, 0); r.wait(0.3);
   r.allowDeath = false;
   r.walkTo(A4 + 27.6, 0).form('blaze');
   r.waitUntil((s) => by(s.level.pools, 'pool3').steamT > 0, { mx: 1, timeout: 3 });
@@ -415,7 +421,7 @@ test('f05: after the bridge and the walkway have burnt, a blaze from the first b
   r.walkTo(B2 + 5.4, 0);
   r.waitUntil(() => by(r.sim.level.pools, 'moat').steamT > 0, { mx: 1, timeout: 3, label: 'boiled again' });
   r.walkTo(B2 + 18.6, 0, { slow: false }).jumpTo(B2 + 20, 0, { tol: 0.4 });
-  r.walkTo(B2 + 20.2, 0).expect((s, p) => s.checkpoint.id === 'b2b' && p.gauge > 9.9, 'the landing brazier refuels');
+  r.walkTo(B2 + 20.2, 0).expect((s, p) => by(s.level.braziers, 'b2b').lit && p.gauge > 9.9, 'the landing brazier (a fuel station) refuels');
   r.waitUntil(() => by(r.sim.level.pools, 'pit').steamT > 0, { mx: 1, timeout: 3, label: 'the second pit boils' });
   r.walkTo(B2 + 30.6, 0, { slow: false }).jumpTo(B2 + 32, 0, { tol: 0.4 });
   eq(r.sim.deaths, 0);
@@ -957,12 +963,13 @@ test('f07: nothing the route burns or lights is ever needed twice, and a hero pu
   r.waitUntil(() => wood(r, 'smokeWall').state === 2, { toward: [D3 + 58.2, 0], timeout: 4 });
   r.walkTo(D3 + 63, 0);
   eq(r.sim.deaths, 0);
-  // fall into the pool as smoke with no heat: respawn at the brazier before it with a full gauge
-  const q = at(f07, D1 + 19.4, 0, 0);
+  // fall into the pool as smoke with no heat: respawn at the level's first waypoint brazier (the one before the Soot Hall's
+  // pool; the brazier at D1 + 19 is a fuel station now and no longer holds the respawn) with a full gauge
+  const q = at(f07, D1 + 3, 0, 0);
   q.wait(0.5); q.sim.teleport(D1 + 21, 0, 0); q.wait(0.3); q.sim.forceForm('smoke'); q.p.gauge = 2;
   q.allowDeath = true;
   drift(q, 1, 0, 6, false);
-  assert(q.sim.deaths > 0 && Math.abs(q.p.x - (D1 + 19)) < 0.1 && q.p.gauge > 9.9, 'back at the brazier before the pool, refuelled');
+  assert(q.sim.deaths > 0 && Math.abs(q.p.x - (D1 + 3)) < 0.1 && q.p.gauge > 9.9, 'back at the first waypoint brazier, refuelled');
 });
 
 // ------------------------------------------------------------------------------------ f08

@@ -64,7 +64,6 @@ const icehouse = [
   ...gate('door0', 31, 0, 12, 'door0'),
   // the ferry hall: a gap too wide for ice, a platform that shuttles across it
   blk(31.4, -1, -4, 36, 0, 4, 'tile'),
-  { type: 'checkpoint', pos: [33.4, 0, 0] },
   prop('lamp', 32.6, 0, -3.2),
   prop('lamp', 32.6, 0, 3.2),
   { type: 'hint', key: 'ferry', box: [31.6, 0, -4, 35.6, 4, 4] },
@@ -96,7 +95,6 @@ const store = [
   blk(29.6, 2.5, -1.5, 30, 3.5, 1.5, 'brick'),
   { type: 'grate', id: 'vent', box: [29.65, -3, -1.5, 29.95, 2.5, 1.5] },
   { type: 'frost', id: 'cold', box: [0, -3, -5.8, 29.6, 3.5, 5.8], on: '!thaw' },
-  { type: 'checkpoint', pos: [3.4, -3, -4.1] },
   { type: 'hint', key: 'store', box: [2.4, -3, -5.4, 6, 0, 5.4] },
   { type: 'crate', id: 'crate', pos: [8, -3, -2.5] },
   blk(15.8, -3, -5.4, 16.2, 3.5, 0.9, 'brick'),                     // a wall across the south half: the crate has to go round it
@@ -137,7 +135,6 @@ const skate = [
   blk(40.1, -13, -4, 44.6, -12, 4, 'dark'),
   blk(44.6, -13, -4, 53.9, -6.7, 4, 'brick'),
   blk(44.6, -6.7, -4, 53.9, -6.5, 4, 'tile'),
-  { type: 'checkpoint', pos: [46.6, -6.5, 0] },
   prop('lamp', 47, -6.5, -3.4),
   prop('lamp', 51, -6.5, 3.4),
   prop('pots', 49.6, -6.5, -3.0, { scale: 0.9 }),
@@ -173,7 +170,6 @@ const cellar = [
   blk(20.2, 0.1, 4.4, 28, 14, 4.8, 'brick'),
   blk(20.2, -6.5, -4.4, 21, -0.9, 4.4, 'brick'),
   { type: 'frost', id: 'cold5', box: [20.4, 0.1, -4.4, 28.4, 14, 4.4], on: '!thaw5' },
-  { type: 'checkpoint', pos: [21.6, 0.1, -2.8] },
   { type: 'hint', key: 'gallery', box: [20.8, 0.1, -4, 24.6, 3, 4] },
   { type: 'plate', id: 'pT2', pos: [22.8, 0.1, 2.4], size: [1.8, 1.8], emit: 'pT2' },
   prop('lamp', 21.4, 0.1, 3.4),
@@ -228,7 +224,6 @@ const tank = [
   blk(60, -8.9, -5.8, 70, -6.5, 5.8, 'tile'),
   blk(60, -6.5, -5.8, 70, -3.5, -5.4, 'brick'),
   blk(60, -6.5, 5.4, 70, -3.5, 5.8, 'brick'),
-  { type: 'checkpoint', pos: [62, -6.5, 0] },
   prop('lamp', 62, -6.5, -4.4),
   prop('lamp', 62, -6.5, 4.4),
   prop('kiln', 66, -6.5, 3.4, { rot: 180 }),
@@ -236,13 +231,8 @@ const tank = [
   { type: 'exit', pos: [67.8, -6.5, 0], face: '-x' },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
+// Lamp post kept from the old extra set (world coordinates). It stands on solid ground, clear of plates, doors and fire.
 const LAMPS = [
-  [164.1, -6.5, 0],
-  [188.4, 4.9, 0],
-  [68.3, -3, 0],
-  [227.0, -7.9, 0],
   [240.4, -7.9, 0],
 ].map((pos) => ({ type: 'checkpoint', pos }));
 

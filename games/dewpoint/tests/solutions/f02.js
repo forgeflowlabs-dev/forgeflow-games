@@ -29,7 +29,7 @@ function cellar(r) {
   r.walkTo(P(11), 3.4).walkTo(P(15.4), 3.4)                                 // round the first puddle by the north strip
     .walkTo(P(19), -3.4).walkTo(P(23.2), -3.4)                              // the second, by the south
     .walkTo(P(27), 3.4).walkTo(P(31.4), 3.4)                                // the third, by the north again
-    .walkTo(P(33), 0).expect((s) => s.checkpoint.id === 'b1b', 'the brazier before the big puddle')
+    .walkTo(P(33), 0)
     .walkTo(P(34.4), 0).jumpTo(P(40.6), 0, { run: 0.8 })                    // the pool that cannot be walked round
     .expect((s) => s.deaths === 0, 'over the pool')
     .walkTo(P(41.5), 0).expect((s) => s.checkpoint.id === 'b2', 'second brazier');
@@ -48,7 +48,7 @@ function stones(r, stone) {
     .walkTo(P(79.0), 0).jumpTo(P(83), 0, { tol: 0.5 })
     .expect((s, p) => s.deaths === 0 && p.x > P(81.6), 'across the pond')
     // the second pond: pillars that climb like steps
-    .walkTo(P(82.8), 0).expect((s) => s.checkpoint.id === 'b2b', 'the waystation')
+    .walkTo(P(82.8), 0)
     .walkTo(P(83.4), 0).jumpTo(P(86.9), 0, { tol: 0.4 })
     .walkTo(P(87.5), -0.2).jumpTo(P(90.7), -0.5, { tol: 0.4 })
     .walkTo(P(91.3), -0.3).jumpTo(P(94.5), 0.5, { tol: 0.4 })
@@ -66,18 +66,18 @@ function gallery(r, stone) {
     afterDrop(r, 'd4').jumpTo(Q(102.45), -2.55, { tol: 0.25 }).expectShards(2)    // out to the islet and straight back
       .jumpTo(Q(102.45), -0.2, { tol: 0.3 }).walkTo(Q(102.25), 0);
   }
-  afterDrop(r, 'd3a').walkTo(Q(106), 0).walkTo(Q(109.5), 0).expect((s) => s.checkpoint.id === 'b3b' && s.deaths === 0, 'the landing brazier, dry');
+  afterDrop(r, 'd3a').walkTo(Q(106), 0).walkTo(Q(109.5), 0);
   r.walkTo(Q(114.5), 0);
   afterDrop(r, 'e1a').walkTo(Q(119.5), 0);
   afterDrop(r, 'e2a').walkTo(Q(127), 0).walkTo(Q(132), 0)
-    .expect((s) => s.checkpoint.id === 'b4' && s.deaths === 0, 'fourth brazier, dry');
+;
 }
 
 function sprays(r) {
   r.walkTo(Q(138), 0);
   sprayOff(r, 'pulsed', 1.2).walkTo(Q(143.6), 0, { slow: false });
   r.expect((s) => s.deaths === 0, 'through the pulsing spray')
-    .walkTo(Q(146.5), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier between the sprays');
+    .walkTo(Q(146.5), 0);
 }
 
 function lightFuse(r) {

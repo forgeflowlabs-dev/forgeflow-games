@@ -95,7 +95,7 @@ export function boilerHall(r, shard) {
     .form('liquid').waitUntil(landed, { timeout: 4 })
     .expect((s, p) => Math.abs(p.y - 9) < 1e-6 && p.x > 121.6, 'on the pier');
   // the pier: crate east along z = -1.9, then north onto the heavy plate; the bridge slides out and stays
-  r.walkTo(123.4, 0).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === 123.4, 'pier checkpoint lit')
+  r.walkTo(123.4, 0)
     .walkTo(124.6, -1.9, { tol: 0.25 }).stop().form('ice')
     .waitUntil((s) => crate(s, 2).x >= 132.7, { toward: [140, -1.9], timeout: 9, label: 'crate pushed east' })
     .stop()
@@ -111,7 +111,7 @@ export function boilerHall(r, shard) {
 
 /** 5. The Great Draught: douse the embers, rise through the grate lid, land on the crown, ride the ferry over the kiln mouth. */
 export function greatDraught(r) {
-  r.walkTo(155, 0).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === 155, 'checkpoint lit')
+  r.walkTo(155, 0)
     .waitUntil((s) => s.level.embers[0].doused, { toward: [162.2, 0], timeout: 6, label: 'the ember doorway is out' })
     .walkTo(169.4, 0).walkTo(173.6, 0, { stuck: 0 })
     .expect((s, p) => p.form === 'steam', 'the draught boiled Mote')

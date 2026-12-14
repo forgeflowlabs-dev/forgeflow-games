@@ -47,7 +47,7 @@ function gasMain(k) {
   go(k, 27, 0, 1.0);
   k.hold('W', { until: (s, p) => p.grounded && p.y < 0.1 && p.x > 26.6, timeout: 4, label: 'off the shelf' }).release().settle();
   k.until((s) => door(s, 'door1').open >= 1, { timeout: 6, label: 'the first door is open' });
-  go(k, 32.4, -2.4, 1.0).expect((s) => s.checkpoint.id === 'b1b', 'a brazier before the cracked wall');
+  go(k, 32.4, -2.4, 1.0);
   spark(k);
   sparkInto(k, 'gasB', 36);
   k.wait(0.3).expect((s) => by(s.level.weakwalls, 'wall1').broken, 'the cracked wall is gone');
@@ -58,7 +58,7 @@ function gasMain(k) {
   k.until((s, p) => p.grounded, { timeout: 3 }).settle();
   // the double throw: onto the low shelf, then from the pocket on it up to the high shelf and its lantern
   ember(k);
-  go(k, 56.4, -2.4, 1.0).expect((s) => s.checkpoint.id === 'b1c', 'a brazier before the double throw');
+  go(k, 56.4, -2.4, 1.0);
   spark(k);
   sparkInto(k, 'gasE1', 59.2);
   ground(k, 'onto the low shelf');
@@ -72,7 +72,7 @@ function gasMain(k) {
   ember(k);
   go(k, 96.8, 0, 0.8);
   k.expectSignal('lampX', true);
-  go(k, 90, 0, 1.0).expect((s) => s.checkpoint.id === 'b1d', 'brazier on the high shelf');
+  go(k, 90, 0, 1.0);
   ember(k);
   go(k, 100, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > 106 && p.grounded && p.y < 0.1, timeout: 6, label: 'down from the high shelf' }).release().settle();
@@ -86,7 +86,7 @@ function pressurePad(k) {
   padThrow(k, 'padGasA', P(10));
   ground(k, 'across the chasm');
   k.expect((s, p) => p.x > P(18) && s.deaths === (k.retries || 0), 'over the chasm');
-  go(k, P(21), 0).expect((s) => s.checkpoint.id === 'b2b', 'brazier on the landing');
+  go(k, P(21), 0);
   padThrow(k, 'padGasB', P(26));
   ground(k, 'onto the gantry');
   k.expect((s, p) => Math.abs(p.y - 4) < 0.1, 'standing on the gantry');
@@ -95,7 +95,7 @@ function pressurePad(k) {
   k.until((s) => door(s, 'door2').open >= 1, { timeout: 6, label: 'the gantry gate is open' });
   go(k, P(37.2), 0, 0.6, { fine: 0 });                                     // off the end of the gantry and down, stopping short of the pad beyond the gate
   k.until((s, p) => p.grounded && p.y < 0.1, { timeout: 3, label: 'down from the gantry' }).settle();
-  go(k, P(39), 0, 0.8).expect((s) => s.checkpoint.id === 'b2c', 'brazier past the gate');
+  go(k, P(39), 0, 0.8);
   padThrow(k, 'padGasC', P(41));
   ground(k, 'across the pool');
   k.expect((s, p) => p.x > P(49) && s.deaths === (k.retries || 0), 'over the pool');
@@ -106,7 +106,7 @@ function pressurePad(k) {
   padThrow(k, 'padGasF', P(64));
   ground(k, 'over the second chasm');
   k.expect((s, p) => p.x > P(72.6) && Math.abs(p.y) < 0.1 && s.deaths === (k.retries || 0), 'across the second chasm');
-  go(k, P(75.6), 0).expect((s) => s.checkpoint.id === 'b2d', 'brazier on the far side');
+  go(k, P(75.6), 0);
   go(k, O.tank + 0.5, 0, 1.0);
 }
 
@@ -123,7 +123,7 @@ function tankFarm(k) {
   k.until((s) => gas(s, 'gasG').blasts > n, { timeout: 5, label: 'gasG goes off' });
   ground(k, 'over the chasm', 10);
   k.expect((s, p) => p.x > T(29) && s.deaths === (k.retries || 0), 'over the chasm');
-  go(k, T(32), 0).expect((s) => s.checkpoint.id === 'b3b', 'brazier on the far side');
+  go(k, T(32), 0);
   ember(k);                                                               // walk to the water as a coal: the blaze is for the pool
   go(k, T(52.4), 0, 0.8);
   blaze(k);
@@ -132,7 +132,7 @@ function tankFarm(k) {
   k.jump({ hold: 0.3 });
   k.hold('W', { until: (s, p) => p.x > T(63) && p.grounded, timeout: 3, label: 'out of the basin' }).release().settle();
   k.expect((s, p) => p.x > T(62) && s.deaths === (k.retries || 0), 'across the boiled pool');
-  go(k, T(65), 0).expect((s) => s.checkpoint.id === 'b3c', 'brazier before the bridge');
+  go(k, T(65), 0);
   go(k, T(76.4), 2.3, 0.8);
   blaze(k);
   touch(k, T(78.0), 2.3, (s) => wood(s, 'rope').state > 0, { label: 'the rope is alight', tries: 5 });
@@ -140,7 +140,7 @@ function tankFarm(k) {
   ember(k);
   go(k, T(79), 0, 0.8, { order: 'zx' });
   k.hold('W', { until: (s, p) => p.x > T(90.4), timeout: 6, label: 'over the bridge' }).release().settle();
-  go(k, T(92), 0).expect((s) => s.checkpoint.id === 'b3d', 'brazier past the bridge');
+  go(k, T(92), 0);
   // two more blaze tasks with one coal between: planks, then ice
   blaze(k);
   go(k, T(94.8), 0, 0.8);
@@ -151,7 +151,7 @@ function tankFarm(k) {
   k.hold('W', { until: (s) => by(s.level.iceblocks, 'ice3').t > 0 || by(s.level.iceblocks, 'ice3').gone, timeout: 6, label: 'touches the ice' }).release();
   k.until((s) => by(s.level.iceblocks, 'ice3').gone, { timeout: 8, label: 'the ice is gone' });
   ember(k);
-  go(k, T(108), 0).expect((s) => s.checkpoint.id === 'b3e', 'brazier past the ice');
+  go(k, T(108), 0);
   go(k, O.valve + 0.5, 0, 1.0);
 }
 
@@ -161,7 +161,7 @@ function reliefValve(k) {
   padThrow(k, 'gasL', V(10));
   ground(k, 'onto the first rung');
   k.expect((s, p) => Math.abs(p.y - 3.2) < 0.1, 'standing on rung one');
-  go(k, V(16), 0).expect((s) => s.checkpoint.id === 'b4a', 'brazier on rung one');
+  go(k, V(16), 0);
   spark(k);
   const n = gas(k.sim, 'gasS').blasts;
   go(k, V(17.4), 0, 0.8);
@@ -169,14 +169,14 @@ function reliefValve(k) {
   k.until((s) => gas(s, 'gasS').blasts > n, { timeout: 5, label: 'gasS goes off' });
   ground(k, 'onto the second rung', 10);
   k.expect((s, p) => Math.abs(p.y - 7) < 0.1, 'standing on rung two');
-  go(k, V(32), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier on rung two');
+  go(k, V(32), 0);
   blaze(k);
   const m = gas(k.sim, 'gasV').blasts;
   go(k, V(42), 0, 0.8);
   k.until((s) => gas(s, 'gasV').blasts > m, { timeout: 5, label: 'gasV goes off' });
   ground(k, 'onto the top rung', 12);
   k.expect((s, p) => Math.abs(p.y - 10.8) < 0.1, 'standing on the top rung');
-  go(k, V(55), 0).expect((s) => s.checkpoint.id === 'b4c', 'brazier on top');
+  go(k, V(55), 0);
   // boarded up and walled with ice: the brazier fills the gauge, then burn the boards and melt the wall
   blaze(k);
   go(k, V(62.0), 0, 0.8);
@@ -191,7 +191,7 @@ function reliefValve(k) {
 
 // ------------------------------------------------------------------ 5. the Standpipe
 function standpipe(k) {
-  go(k, S(3), 0).expect((s) => s.checkpoint.id === 'b5', 'fifth brazier');
+  go(k, S(3), 0);
   spark(k);
   sparkInto(k, 'gasR1', S(8));
   ground(k, 'onto the first gantry', 12);
@@ -206,7 +206,7 @@ function standpipe(k) {
   flyOn(k, 'onto the top platform', 12);
   k.expect((s, p) => Math.abs(p.y - 31) < 0.1, 'on the top platform');
   ember(k);
-  go(k, S(70), 0).expect((s) => s.checkpoint.id === 'b5d', 'brazier on top');
+  go(k, S(70), 0);
   spark(k);
   sparkInto(k, 'gasR3', S(82));
   flyOn(k, 'onto the last platform', 12);
@@ -214,7 +214,7 @@ function standpipe(k) {
   if (!k.sim.completed) {                                                 // the last throw can carry a spark right onto the door
     ember(k);
     if (!k.sim.completed) {
-      go(k, S(96), 0).expect((s) => s.checkpoint.id === 'b5e', 'brazier on the last platform');
+      go(k, S(96), 0);
       go(k, S(106.4), 0, 0.8, { fine: 0 });
     }
   }

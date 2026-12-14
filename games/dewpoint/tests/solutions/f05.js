@@ -18,7 +18,7 @@ function woodStore(r, stone) {
   r.walkTo(o + 4.2, 2.5)
     .expect((s) => by(s.level.fuses, 'cord0').state === 1, 'the cord down the hall is burning')
     .expect((s) => wood(s, 'wall0').state === 0, 'the plank wall is not alight yet')
-    .walkTo(o + 11, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier before the crates')
+    .walkTo(o + 11, 0)
     .walkTo(o + 12.4, 0).form('blaze')
     .waitUntil((s) => by(s.level.woods, 'crate1n').state > 0 || by(s.level.woods, 'crate0n').state > 0, { toward: [o + 14, 0], timeout: 3, label: 'a crate catches' })
     .waitUntil((s) => stack(s).every((w) => w.state > 0), { timeout: 3, label: 'the whole stack is alight' })
@@ -54,13 +54,13 @@ function plankWalk(r, stone) {
     .waitUntil((s) => wood(s, 'wall').state === 2, { timeout: 3, label: 'the wall is gone' })
     .walkTo(o + 31.9, 0, { slow: false })                       // the walkway beyond the wall is alight too: run
     .expect((s, p) => s.deaths === 0 && p.y === 0, 'across the walkway ahead of the fire')
-    .walkTo(o + 34, 0).expect((s) => s.checkpoint.id === 'b3', 'brazier past the wall')
+    .walkTo(o + 34, 0)
     .expect((s) => wood(s, 'deck11').state > 0, 'the fire is running back along the bridge');
 }
 
 function flueMouth(r, stone) {
   const o = O3;
-  r.walkTo(o + 1.5, 0).expect((s) => s.checkpoint.id === 'b4', 'brazier at the flue mouth')
+  r.walkTo(o + 1.5, 0)
     .walkTo(o + 5.5, 0);
   if (r.p.form !== 'blaze') r.form('blaze');
   r.waitUntil((s) => wood(s, 'chain0').state > 0, { toward: [o + 8.4, 0], timeout: 3, label: 'the first board catches' })
@@ -77,13 +77,13 @@ function flueMouth(r, stone) {
 
 function cooperage(r) {
   const o = O4;
-  r.walkTo(o + 1.5, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier at the cooperage')
+  r.walkTo(o + 1.5, 0)
     .walkTo(o + 3.5, 0).form('blaze')
     .waitUntil((s) => wood(s, 'wall1').state > 0, { toward: [o + 6.2, 0], timeout: 4, label: 'the wall catches' })
     .waitUntil((s) => wood(s, 'wall1').state === 2, { timeout: 3, label: 'the wall is gone' })
     .walkTo(o + 8.2, 0).form('ember')
     .walkTo(o + 14, 0).expect((s, p) => p.x > o + 13.6, 'under the beam')
-    .walkTo(o + 15, 0).expect((s) => s.checkpoint.id === 'b7', 'brazier past the beam')
+    .walkTo(o + 15, 0)
     .walkTo(o + 16.4, 0).form('blaze')
     .waitUntil((s) => wood(s, 'pillar').state > 0, { toward: [o + 18.2, 0], timeout: 3, label: 'the pillar catches' })
     .waitUntil((s) => by(s.level.plates, 'weight').pressed || s.signals.get('weight') || wood(s, 'pillar').state === 2, { timeout: 4, label: 'the crate falls on the first plate' })
@@ -91,7 +91,7 @@ function cooperage(r) {
     .waitUntil((s) => wood(s, 'wall2').state > 0, { toward: [o + 24.1, 0], timeout: 3, label: 'the second wall catches' })
     .expect((s) => wood(s, 'pillar2').state === 0 || wood(s, 'pillar2').state === 1, 'and the pillar behind it follows')
     .waitUntil((s) => door(s, 'coopGate').open >= 1, { timeout: 5, label: 'both crates fall on their plates and the gate lifts' })
-    .walkTo(o + 25.2, 1.4).walkTo(o + 28.6, 1.4).walkTo(o + 31.3, 0).walkTo(o + 34, 0).expect((s) => s.checkpoint.id === 'b8', 'brazier past the gate');
+    .walkTo(o + 25.2, 1.4).walkTo(o + 28.6, 1.4).walkTo(o + 31.3, 0).walkTo(o + 34, 0);
   slalom(r);
 }
 
@@ -106,7 +106,7 @@ function slalom(r) {
     .walkTo(o + 43, 0).form('ember')
     .walkTo(o + 51.5, 0)
     .waitUntil((s) => stack2(s).every((w) => w.state === 2), { toward: [o + 51.6, 0], timeout: 8, label: 'the cord has burnt the crates' })
-    .walkTo(o + 55, 0).expect((s) => s.checkpoint.id === 'b8b', 'brazier past the crates').wait(0.4)
+    .walkTo(o + 55, 0).wait(0.4)
     .form('blaze').walkTo(o + 58.4, 0)
     .waitUntil((s) => wood(s, 'wall4').state === 2, { toward: [o + 59.2, 0], timeout: 4, label: 'the last wall burns' })
     .walkTo(o + 62, 0);
@@ -122,7 +122,7 @@ function longFuse(r) {
     .waitUntil((s) => wood(s, 'lastDam').state === 2, { toward: [o + 16.7, 0], timeout: 3, label: 'the dam is gone' })
     .walkTo(o + 21.2, 0, { slow: false }).jumpTo(o + 22.6, 0, { tol: 0.4 })
     .expect((s, p) => p.x > o + 22 && s.deaths === 0, 'out of the basin before the water came back')
-    .walkTo(o + 24, 0).expect((s) => s.checkpoint.id === 'b10', 'brazier by the long fuse')
+    .walkTo(o + 24, 0)
     .walkTo(o + 28.4, 1.7)
     .waitUntil((s) => wood(s, 'line0').state > 0, { toward: [o + 28.4, 2.4], timeout: 3, label: 'the first board catches' })
     .walkTo(o + 57.2, -0.6)

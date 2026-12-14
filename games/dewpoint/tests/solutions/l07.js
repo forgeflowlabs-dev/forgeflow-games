@@ -102,7 +102,7 @@ function crazedGlass(r) {
 function glassRun(r) {
   r.walkTo(A5 + 2.0, -0.9, { y: 6 }).expect((s) => s.checkpoint !== null, 'checkpoint lit');
   climb(r, 'bud2', A5 + 12.0, 6, 12.6);
-  r.walkTo(A5 + 15.0, -0.9, { y: 12.6 }).expect((s) => s.checkpoint.pos[1] === 12.6, 'checkpoint lit on the high crest')
+  r.walkTo(A5 + 15.0, -0.9, { y: 12.6 })
     .walkTo(A5 + 22.2, 0)
     .expect((s) => !ember(s, 'crestEmbers').doused, 'the crest is stuffed with embers')
     .walkTo(A5 + 23.4, 0, { stuck: 0, timeout: 1.5, tol: 0.5 })

@@ -68,14 +68,14 @@ export function rail(r, pier) {
     .walkTo(R(22), 0.0).walkTo(R(22.7), 2.0);
   ember(r)
     .waitUntil((s, p) => p.y > 5.9, { timeout: 8, label: 'lift reaches the gantry' })
-    .walkTo(R(27), 2).expect((s) => s.checkpoint.id === 'b2g', 'gantry brazier')
+    .walkTo(R(27), 2)
     .wait(0.15);
   spark(r).walkTo(R(37), 2, { stuck: 0 });
   r.waitUntil((s, p) => p.ride, { toward: [R(37), 2], timeout: 3, label: 'gantry wire' })
     .waitUntil((s, p) => !p.ride, { timeout: 6, label: 'lands' })
     .expect((s, p) => p.x > R(41) && Math.abs(p.y) < 0.05 && s.deaths === 0, 'across the second chasm');
   // the third chasm: its rail is dull until the ledge lantern is lit (an ember jumps to it)
-  ember(r).walkTo(R(43), 0).expect((s) => s.checkpoint.id === 'b2h', 'brazier before the dull rail')
+  ember(r).walkTo(R(43), 0)
     .walkTo(R(42), -2.9).jumpTo(R(45.1), -2.9).expectSignal('lampR', true)
     .walkTo(R(46.8), -2.4).walkTo(R(49.6), 0);
   spark(r).walkTo(R(50.4), 0, { stuck: 0 });
@@ -90,7 +90,7 @@ export function cellar(r, cage) {
   spark(r).walkTo(C(8.6), 0, { stuck: 0, tol: 0.3 })
     .waitUntil((s, p) => p.y < -3, { timeout: 3, label: 'drops through the grating' })
     .waitUntil((s, p) => p.grounded, { timeout: 2 })
-    .expect((s) => s.checkpoint.id === 'b3c', 'the cellar brazier')
+
     .wait(0.15);
   // the long window first (the south socket), then the short one (the north socket)
   const sockets = () => {

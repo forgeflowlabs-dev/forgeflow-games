@@ -15,7 +15,7 @@ function woodStore(k) {
   go(k, o + 3, 0).expect((s) => s.checkpoint && s.checkpoint.id === 'b1', 'first brazier');
   touch(k, o + 4.2, 3.0, (s) => by(s.level.fuses, 'cord0').state >= 1, { label: 'the cord down the hall is burning' });
   k.expect((s) => wood(s, 'wall0').state === 0, 'the plank wall is not alight yet');
-  go(k, o + 11, 0, 1.0, { order: 'zx' }).expect((s) => s.checkpoint.id === 'b1b', 'brazier before the crates');
+  go(k, o + 11, 0, 1.0, { order: 'zx' });
   go(k, o + 12.4, 0, 1.0);
   form(k, 'blaze');
   // walk into the stack until one crate has caught, then stand clear of it: a falling crate can throw a flame off the floor
@@ -50,12 +50,12 @@ function plankWalk(k) {
   if (k.p.y < -0.3) k.jump({ hold: 0.3 });                                   // dropped into the boiled pit: hop out at the far bank
   k.hold('W', { until: (s, p) => p.x > o + 31.9 && p.y > -0.1, timeout: 4, label: 'out of the pit' }).release().settle();
   k.expect((s, p) => s.deaths === (k.retries || 0) && p.y === 0, 'across the walkway ahead of the fire');
-  go(k, o + 34, 0).expect((s) => s.checkpoint.id === 'b3', 'brazier past the wall');
+  go(k, o + 34, 0);
 }
 
 function flueMouth(k) {
   const o = O3;
-  go(k, o + 1.5, 0).expect((s) => s.checkpoint.id === 'b4', 'brazier at the flue mouth');
+  go(k, o + 1.5, 0);
   go(k, o + 5.5, 0, 1.0);
   form(k, 'blaze');
   k.hold('W', { until: (s) => wood(s, 'chain0').state > 0, timeout: 8, label: 'the first board catches' }).release();
@@ -68,7 +68,7 @@ function flueMouth(k) {
 
 function cooperage(k) {
   const o = O4;
-  go(k, o + 1.5, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier at the cooperage');
+  go(k, o + 1.5, 0);
   go(k, o + 3.5, 0, 1.0);
   form(k, 'blaze');
   k.hold('W', { until: (s) => wood(s, 'wall1').state > 0, timeout: 6, label: 'the wall catches' }).release();
@@ -76,7 +76,7 @@ function cooperage(k) {
   form(k, 'ember');
   go(k, o + 8.2, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > o + 13.6, timeout: 6, label: 'under the beam' }).release().settle();
-  go(k, o + 15, 0).expect((s) => s.checkpoint.id === 'b7', 'brazier past the beam');
+  go(k, o + 15, 0);
   go(k, o + 16.4, 0, 1.0);
   form(k, 'blaze');
   k.hold('W', { until: (s) => wood(s, 'pillar').state > 0, timeout: 6, label: 'the pillar catches' }).release();
@@ -93,7 +93,7 @@ function cooperage(k) {
   go(k, o + 25.2, 1.4, 1.0, { order: 'zx' });
   go(k, o + 28.6, 1.4, 1.0);
   go(k, o + 31.3, 0, 1.0, { order: 'zx' });
-  go(k, o + 34, 0).expect((s) => s.checkpoint.id === 'b8', 'brazier past the gate');
+  go(k, o + 34, 0);
   slalom(k);
 }
 
@@ -109,7 +109,7 @@ function slalom(k) {
   go(k, o + 43, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > o + 51.5, timeout: 8, label: 'under the long beam' }).release().settle();
   k.until((s) => stack2(s).every((w) => w.state === 2), { timeout: 14, label: 'the cord has burnt the crates' });
-  go(k, o + 55, 0).expect((s) => s.checkpoint.id === 'b8b', 'brazier past the crates');
+  go(k, o + 55, 0);
   k.wait(0.4);
   form(k, 'blaze');
   go(k, o + 58.0, 0, 1.0);
@@ -131,7 +131,7 @@ function longFuse(k) {
   k.jump({ hold: 0.3 });
   k.hold('W', { until: (s, p) => p.x > o + 23 && p.grounded, timeout: 3, label: 'out of the basin' }).release().settle();
   k.expect((s, p) => p.x > o + 22 && s.deaths === (k.retries || 0), 'out of the basin before the water came back');
-  go(k, o + 24, 0).expect((s) => s.checkpoint.id === 'b10', 'brazier by the long fuse');
+  go(k, o + 24, 0);
   form(k, 'ember');
   go(k, o + 26.5, 2.5, 1.0, { order: 'zx' });
   form(k, 'blaze');

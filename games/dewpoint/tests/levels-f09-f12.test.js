@@ -574,7 +574,7 @@ test('f10: the way off the top is boarded up and walled with ice - a blaze burns
   b.walkTo(V10(66), 0).waitUntil((s) => by(s.level.iceblocks, 'ice4').gone, { toward: [V10(66.8), 0], timeout: 4, label: 'the ice melts' });
   eq(b.sim.deaths, 0);
   const i = at(f10, V10(65.2), 10.8, 0); assert(hold(i, 1, 0, 3, { jump: true }).maxX < V10(66.4) - R + 1e-6, 'an ember got through the ice on the top rung');
-  const a = at(f10, V10(52.6), 10.8, 0); a.walkTo(V10(55), 0); eq(a.checkpoint?.id ?? a.sim.checkpoint?.id, 'b4c', 'the brazier is before the boards');
+  const a = at(f10, V10(52.6), 10.8, 0); a.walkTo(V10(55), 0); eq(by(a.sim.level.braziers, 'b4c').lit, true, 'the fuel brazier b4c is before the boards, lit'); eq(a.p.gauge, 10, 'and the walk past it refuels (it is a fuel station, not a waypoint)');
 });
 
 test('f10: the last throw - the standpipe\'s top pocket throws a spark to the last platform, where the exit is; an ember cannot make the jump', () => {

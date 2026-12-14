@@ -107,7 +107,6 @@ const electrodeDeck = () => [
   { type: 'block', box: [40, 3.6, 1.2, 40.4, 13.5, 12], mat: 'brick' },
   { type: 'block', box: [40, 6.6, -1.2, 40.4, 13.5, 1.2], mat: 'brick' },
   { type: 'door', id: 'doorA', box: [40.03, 3.6, -1.2, 40.37, 6.6, 1.2], on: 'doorA' },
-  { type: 'checkpoint', pos: [42.4, 3.6, 0.9] },
   { type: 'prop', kind: 'lamp', pos: [44.6, 3.6, 3.5] },
   { type: 'prop', kind: 'pots', pos: [46.6, 3.6, -3.0], scale: 0.9 },
   { type: 'prop', kind: 'lamp', pos: [49.6, 3.6, -3.5] },
@@ -129,7 +128,6 @@ const ferryGallery = () => [
   // the island: 8 m of calm, and a wall of cracked glass across it - film got you here, but only ice breaks glass
   { type: 'block', box: [18, -5, -4, 26, 3.6, 4], mat: 'tile' },
   ...kerbs(18, 26, 3.6),
-  { type: 'checkpoint', pos: [19.4, 3.6, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [20.2, 3.6, 3.4] },
   { type: 'prop', kind: 'pots', pos: [22.0, 3.6, -3.0], scale: 0.8 },
   { type: 'hint', key: 'island', box: [18.2, 3.6, -4, 23, 6.4, 4] },
@@ -151,7 +149,6 @@ const hatchDeck = () => [
   // a short approach, then the deck proper
   { type: 'block', box: [0, -1, -4, 6, 3.6, 4], mat: 'tile' },
   ...kerbs(0, 6, 3.6),
-  { type: 'checkpoint', pos: [2.0, 3.6, -0.9] },
   { type: 'prop', kind: 'lamp', pos: [1.4, 3.6, -3.5] },
   { type: 'prop', kind: 'pots', pos: [3.4, 3.6, 2.6], scale: 0.9 },
   { type: 'prop', kind: 'shelf', pos: [4.6, 3.6, -3.5], rot: 0 },
@@ -233,18 +230,6 @@ const theLoft = () => [
   { type: 'exit', pos: [67.4, 3.6, 0], face: '-x', on: { and: ['hp', 'hp2'] } },
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [21.3, 0, 0],
-  [41.3, 0, 0],
-  [72.1, 3.6, 0.4],
-  [134.2, 3.6, 0],
-  [160.9, 3.6, -0.1],
-  [215, 3.6, -0.3],
-  [205.7, 7.8, -1.5],
-  [217.7, 3.6, 1],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l08',
@@ -281,7 +266,6 @@ export default {
     doorA: { and: [{ latch: 'arc1' }, { latch: 'arc2' }] },
   },
   pieces: [
-    ...LAMPS,
     ...at(O[0], planterHall()),
     ...at(O[1], electrodeDeck()),
     ...at(O[2], ferryGallery()),

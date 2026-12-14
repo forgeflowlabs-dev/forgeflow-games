@@ -20,12 +20,6 @@ const doorWall = (x0, x1) => [
   blk(x0, 0, -6.4, x1, 3.6, -1.2, 'brick'), blk(x0, 0, 1.2, x1, 3.6, 6.4, 'brick'), blk(x0, 3, -1.2, x1, 3.6, 1.2, 'brick'),
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [100.9, 0, -0.3],
-  [181.1, 3.6, 0],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l01',
@@ -61,7 +55,6 @@ export default {
     kilnOpen: { latch: 'pe' },
   },
   pieces: [
-    ...LAMPS,
     // ================================================================ 1. The Drip Tray
     blk(-38, -1, -6, 25, 0, 6), blk(27.6, -1, -6, 40, 0, 6),
     blk(-38.5, 0, -6.4, -38, 0.8, 6.4, 'brick'), ...rails(-38, 25), ...rails(27.6, 40),
@@ -80,17 +73,8 @@ export default {
     blk(31, 0, -6, 32.6, 1.2, -3, 'cream'),
     { type: 'shard', pos: [31.8, 1.95, -4.4] },
     { type: 'checkpoint', pos: [-27.5, 0, 1] },
-    // (more lamp posts along the way: a fall at a fire gap costs seconds, not a long walk back)
-    { type: 'checkpoint', pos: [-9.2, 0.9, 0] },
-    { type: 'checkpoint', pos: [6.5, 0, 0] },
-    { type: 'checkpoint', pos: [17, 0, 0] },
-    { type: 'checkpoint', pos: [30, 0, 0] },
-    { type: 'checkpoint', pos: [52, 2.4, -4.5] },
-    { type: 'checkpoint', pos: [62.3, 3.6, -4.5] },
-    { type: 'checkpoint', pos: [75, 0, -1.2] },
-    { type: 'checkpoint', pos: [108.8, 0, 0] },
-    { type: 'checkpoint', pos: [151.8, 0, 0] },
-    { type: 'checkpoint', pos: [186.5, 3.6, 0] },
+    // (the second post stands where the Plate Gallery begins, beyond the first door: a third of the way along)
+    { type: 'checkpoint', pos: [42, 0, 0] },
     { type: 'checkpoint', pos: [196, 3.6, 0] },
     // a slalom of kilns to steer round
     { type: 'prop', kind: 'kiln', pos: [-22.5, 0, -0.6], rot: 0 },
@@ -125,7 +109,6 @@ export default {
     { type: 'plate', id: 'p1', pos: [68.6, 3.6, -4.5], size: [1.6, 1.6], emit: 'p1' },
     ...doorWall(78, 78.5),
     { type: 'door', id: 'doorA', box: [78.05, 0, -1.2, 78.45, 3, 1.2], on: 'doorA' },
-    { type: 'checkpoint', pos: [41.8, 0, -0.8] },
     { type: 'prop', kind: 'kiln', pos: [50, 0, 4.3], rot: 180 },
     { type: 'prop', kind: 'pots', pos: [60, 0, 4.2] },
     { type: 'prop', kind: 'lamp', pos: [66, 0, 3.8] },
@@ -150,7 +133,6 @@ export default {
     ...doorWall(112, 112.5),
     { type: 'door', id: 'doorC', box: [112.05, 0, -1.2, 112.45, 3, 1.2], on: 'doorC' },
     blk(116.4, 0, -6, 119, 1.2, 6, 'cream'), blk(119, 0, -6, 121.6, 2.4, 6, 'cream'),
-    { type: 'checkpoint', pos: [82, 0, -0.8] },
     { type: 'prop', kind: 'lamp', pos: [84, 0, -5] },
     { type: 'prop', kind: 'pots', pos: [85.5, 0, 4.5] },
     { type: 'prop', kind: 'kiln', pos: [96.4, 0, -4.2], rot: 0 },
@@ -194,7 +176,6 @@ export default {
     { type: 'shard', pos: [182.5, 5.55, -4.7] },
     { type: 'plate', id: 'pe', pos: [188.6, 3.6, 0], size: [1.8, 1.8], emit: 'pe' },
     blk(218.4, 3.6, -6.4, 219, 7.2, 6.4, 'brick'),
-    { type: 'checkpoint', pos: [164.5, 0, -0.8] },
     { type: 'prop', kind: 'lamp', pos: [174, 1.2, 5.2] },
     { type: 'prop', kind: 'lamp', pos: [178, 2.4, 5.2] },
     { type: 'prop', kind: 'lamp', pos: [182, 3.6, 5.2] },

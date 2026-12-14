@@ -1,5 +1,5 @@
 // DEWPOINT v2 expansion pass, levels 5-8 (the Drying Loft). Everything level-specific lives here:
-//   * the shape of each level (four or five named areas, a checkpoint at the start of each, reached in order,
+//   * the shape of each level (four or five named areas, 2-5 checkpoints reached in order,
 //     props in every area, a scripted route of 60-120 s), and
 //   * the "cannot be skipped" proofs for every gate: each one must really need the form or mechanism it was
 //     built around, a cloud must not be able to fly over or round it, and nothing may be made unwinnable.
@@ -230,20 +230,21 @@ for (const [level, sol] of LEVELS) {
     assert(c.result().timeMs / 1000 <= 150, `${id} solveAll() takes ${(c.result().timeMs / 1000).toFixed(1)} s`);
   });
 
-  test(`${id}: every area has a checkpoint at its start, and the route reaches the areas and their checkpoints in order`, () => {
+  test(`${id}: the route reaches the areas in order and lights every checkpoint in order (not every area has one: 2-5 per level)`, () => {
     const { log } = traced(level, (r) => sol.solve(r));
     const n = level.areas.length;
     const seq = log.areas.filter((e) => e.ai >= 0).map((e) => e.ai);
     eq(seq, Array.from({ length: n }, (_, i) => i), `${id}: the route visits the areas in this order`);
     const o = origins(level);
-    let prev = -1;
-    for (let i = 0; i < n; i++) {
-      const cp = log.cps.find((c) => areaIndex(level, c.x, c.z) === i);
-      assert(cp, `${level.areas[i].name}: no checkpoint lit inside the area on the route`);
-      assert(cp.x - o[i] <= 10, `${level.areas[i].name}: its first checkpoint is ${(cp.x - o[i]).toFixed(1)} m from the start of the area`);
-      assert(cp.t > prev, `${level.areas[i].name}: checkpoint reached out of order`);
-      prev = cp.t;
+    eq(log.cps.length, play(level).sim.level.checkpoints.length, `${id}: the route lights every checkpoint of the level`);
+    let prev = -1, prevArea = -1;
+    for (const cp of log.cps) {
+      const ai = areaIndex(level, cp.x, cp.z);
+      assert(ai >= prevArea, `${id}: checkpoints lit out of area order`);
+      assert(cp.t > prev, `${id}: checkpoint reached out of order`);
+      prev = cp.t; prevArea = ai;
     }
+    assert(areaIndex(level, log.cps[0].x, log.cps[0].z) === 0 && log.cps[0].x - o[0] <= 10, 'the first checkpoint is at the start of the first area');
     assert(log.cps[0].t < 8, 'the first checkpoint should be lit within a few seconds of the spawn');
   });
 

@@ -56,7 +56,7 @@ const AREAS = [
       .goTo(A2 + 39.0, 0)
       .until((s) => s.level.doors[0].open >= 1, { timeout: 4, label: 'door open' })
       .goTo(A2 + 42.4, 0.9)
-      .expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] > A2 + 36, 'checkpoint beyond the door');
+;
   },
   // 3. The Ferry Gallery: film (the crosswind does not move it) over the first pit, ice through the glass, film over the second
   (k) => {

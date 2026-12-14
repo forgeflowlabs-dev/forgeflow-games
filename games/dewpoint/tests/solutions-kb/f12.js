@@ -30,15 +30,15 @@ function stokehole(k) {
   go(k, 11.0, 0, 0.8);
   blaze(k);
   burn(k, 'planks', 'the planks');
-  go(k, 17, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier before the beam');
+  go(k, 17, 0);
   ember(k);
   go(k, 22, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > 27.5, timeout: 5, label: 'under the beam' }).release().settle();
-  go(k, 32, 0).expect((s) => s.checkpoint.id === 'b1c', 'brazier before the ice');
+  go(k, 32, 0);
   blaze(k);
   go(k, 39.0, 0, 0.8);
   melt(k, 'ice', 'the ice');
-  go(k, 46, 0, 0.8).expect((s) => s.checkpoint.id === 'b1d', 'brazier before the pool');
+  go(k, 46, 0, 0.8);
   go(k, 52.6, 0, 0.8);
   k.hold('W', { until: (s) => by(s.level.pools, 'pool').steamT > 0, timeout: 4, label: 'the pool boils' });
   k.hold('W', { until: (s, p) => p.x > 61.0, timeout: 6 });
@@ -46,14 +46,14 @@ function stokehole(k) {
   k.hold('W', { until: (s, p) => p.x > 63 && p.grounded, timeout: 3, label: 'out of the basin' }).release().settle();
   k.expect((s, p) => p.x > 62 && s.deaths === (k.retries || 0), 'across the boiled pool');
   ember(k);
-  go(k, 66, 0).expect((s) => s.checkpoint.id === 'b1e', 'brazier past the pool');
+  go(k, 66, 0);
   go(k, 72, 0, 1.0);
   k.hold('W', { until: (s, p) => p.x > 77.2, timeout: 5, label: 'under the second beam' }).release().settle();
-  go(k, 80, 0).expect((s) => s.checkpoint.id === 'b1f', 'brazier before the second ice');
+  go(k, 80, 0);
   blaze(k);
   go(k, 85.0, 0, 0.8);
   melt(k, 'ice2', 'the second ice');
-  go(k, 92, 0).expect((s) => s.checkpoint.id === 'b1g', 'brazier before the lantern');
+  go(k, 92, 0);
   ember(k);
   go(k, 99.6, 0, 0.8);
   k.expectSignal('lampA', true);
@@ -72,7 +72,7 @@ function wireGallery(k) {
   afterDrop(k, 'd4'); go(k, W(15.25), 0, 1.0, { fine: 0 });
   afterDrop(k, 'd5'); go(k, W(20.6), 0, 1.0, { fine: 0 });
   k.expect((s) => s.deaths === (k.retries || 0), 'across the causeway, dry');
-  go(k, W(22), -1.6, 1.0).expect((s) => s.checkpoint.id === 'b2b', 'brazier on the landing');
+  go(k, W(22), -1.6, 1.0);
   // the valve: light the fuse far from the tunnel, walk to its mouth, go in when the spray stops
   touch(k, W(30), -3.0, (s) => by(s.level.fuses, 'fuseV').state >= 1, { label: 'the valve fuse is lit' });
   go(k, W(19.9), -0.4, 0.5, { order: 'zx' });
@@ -115,7 +115,7 @@ function flue(k) {
   k.hold('W', { until: (s, p) => p.x > F(20.6), timeout: 5, label: 'through the top grate' }).release();
   ember(k);
   k.until((s, p) => p.grounded, { timeout: 5, label: 'down on the loft floor' }).settle();
-  go(k, F(24), 0).expect((s) => s.checkpoint.id === 'b3b', 'brazier in the loft');
+  go(k, F(24), 0);
   touch(k, F(22.8), -2.9, (s) => by(s.level.fuses, 'fuseL').state >= 1, { label: 'the loft fuse is lit' });
   go(k, F(28.4), 0, 1.0, { order: 'zx' });
   k.until((s) => !by(s.level.sprinklers, 'curtain').wet, { timeout: 10, label: 'the valve shuts' });
@@ -150,7 +150,7 @@ function coldStretch(k) {
   meltAt(68, 'iceC3', 'the last wall of ice');
 }
 function coldStore(k) {
-  go(k, C(2), 0).expect((s) => s.checkpoint.id === 'bC', 'the cold store brazier');
+  go(k, C(2), 0);
   go(k, C(29), 0, 1.0).expect((s) => s.signals.get('warm'), 'the boiler fuse has burned out: the room has thawed');
   blaze(k);
   go(k, C(30.2), 0, 0.8);
@@ -170,11 +170,11 @@ function padRung(k, id, x, form_) {
   return k.until((s) => gas(s, id).blasts > n, { timeout: 6, label: `${id} goes off` });
 }
 function gasGallery(k) {
-  go(k, G(3), 0).expect((s) => s.checkpoint.id === 'b4', 'fourth brazier');
+  go(k, G(3), 0);
   padRung(k, 'gasL', G(10));
   k.until((s, p) => p.grounded && p.y > 10, { timeout: 8, label: 'onto rung one' }).settle();
   k.expect((s, p) => Math.abs(p.y - 12.2) < 0.1, 'standing on rung one');
-  go(k, G(16), 0).expect((s) => s.checkpoint.id === 'b4a', 'brazier on rung one');
+  go(k, G(16), 0);
   spark(k);
   const n = gas(k.sim, 'gasS').blasts;
   go(k, G(17.4), 0, 0.8);
@@ -182,14 +182,14 @@ function gasGallery(k) {
   k.until((s) => gas(s, 'gasS').blasts > n, { timeout: 6 });
   k.until((s, p) => p.grounded && p.y > 14, { timeout: 8, label: 'onto rung two' }).settle();
   k.expect((s, p) => Math.abs(p.y - 16) < 0.1, 'standing on rung two');
-  go(k, G(32), 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier on rung two');
+  go(k, G(32), 0);
   blaze(k);
   const m = gas(k.sim, 'gasV').blasts;
   go(k, G(42), 0, 0.8);
   k.until((s) => gas(s, 'gasV').blasts > m, { timeout: 6, label: 'gasV goes off' });
   k.until((s, p) => p.grounded && p.y > 18, { timeout: 12, label: 'onto the top rung' }).settle();
   k.expect((s, p) => Math.abs(p.y - 19.8) < 0.1, 'standing on the top rung');
-  go(k, G(55), 0).expect((s) => s.checkpoint.id === 'b4c', 'brazier on the top rung');
+  go(k, G(55), 0);
   ember(k);
   go(k, G(58.6), -2.4, 1.0);
   k.until((s) => s.signals.get('liftPlate'), { timeout: 3, label: 'the lift plate' });

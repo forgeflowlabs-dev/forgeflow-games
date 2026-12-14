@@ -179,6 +179,22 @@ test('brazier: an ember lights it; it becomes the checkpoint, refuels, and a res
   near(r.p.x, 4, 1e-9, 'respawned at the brazier'); eq(r.p.gauge, HEAT_MAX, 'with a full gauge');
 });
 
+test('brazier: `checkpoint: false` is a fuel station - it lights and refuels, but never takes the respawn and gives no checkpoint', () => {
+  const r = frun([{ type: 'brazier', id: 'fuel', pos: [4, 0, 0], checkpoint: false }, { type: 'brazier', id: 'real', pos: [12, 0, 0] }], { startGauge: 2 });
+  const [fuel, real] = L(r).braziers;
+  eq(fuel.waypoint, false); eq(real.waypoint, true);
+  r.walkTo(4, 0); r.wait(0.5);
+  assert(fuel.lit, 'an ember still lights it'); eq(r.p.gauge, HEAT_MAX, 'and it still refuels');
+  eq(r.sim.checkpoint, null, 'but it is not the respawn point'); assert(!fuel.current);
+  assert(!r.sfx().includes('checkpoint') && !r.events.some((e) => e.type === 'checkpoint'), 'no checkpoint sound or event');
+  r.walkTo(12, 0);
+  assert(r.sim.checkpoint === real && real.current, 'the next real brazier is');
+  r.walkTo(4, 0);
+  assert(r.sim.checkpoint === real, 'walking back through the fuel station does not move the respawn');
+  let threw = null; try { frun([{ type: 'brazier', pos: [4, 0, 0], checkpoint: 'no' }]); } catch (e) { threw = e.message; }
+  assert(threw && /checkpoint must be true or false/.test(threw), 'a non-boolean is a load error');
+});
+
 test('brazier: smoke cannot light one, but a lit one refuels any form', () => {
   const s = as('smoke', [{ type: 'brazier', pos: [3, 0, 0] }, { type: 'block', box: [-2, 0.9, -2, 8, 1.2, 2] }]);
   s.move(1, 0, 1.1); near(s.p.x, 3, 0.8, 'smoke hangs over the brazier');

@@ -33,7 +33,7 @@ export function stokehole(r, shard) {
     .form('liquid')
     .path([[20.6, 1.3], [24.6, 0.6]], { stuck: 0 })
     .waitUntil((s) => s.level.doors[0].open >= 1, { timeout: 2, label: 'the first door is held open' })
-    .walkTo(30, 0).expect((s) => s.checkpoint.pos[0] === 30, 'stokehole checkpoint lit')
+    .walkTo(30, 0)
     .walkTo(34.6, 0)
     .waitUntil((s) => s.level.embers[0].doused, { mx: 1, timeout: 3, label: 'the ember bar is out' })
     .form('film').walkTo(37.6, 0).walkTo(40, 0)
@@ -52,7 +52,7 @@ export function stokehole(r, shard) {
 /** 2. The Culvert: film through the grille, ride the covered channel, surface in the pool, then as ice under the curtains of flame; then steam up the shaft and up the bud. */
 export function culvert(r, shard) {
   const x = X.culvert;
-  r.walkTo(x + 3, 0).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === x + 3, 'checkpoint lit');
+  r.walkTo(x + 3, 0);
   if (shard) {
     // the shelf with the film-high gap: a long crawl in and out
     r.walkTo(x + 3.0, 2.8, { tol: 0.3 }).form('film').walkTo(x + 9.6, 2.8, { tol: 0.3 }).expectShards(2)
@@ -73,7 +73,7 @@ export function culvert(r, shard) {
     .waitUntil((s, p) => p.x > x + 61.2, { toward: [x + 63, 0], timeout: 6, label: 'at the far bank' })
     .jumpTo(x + 64.4, 0)
     .expect((s, p) => Math.abs(p.y) < 1e-6, 'out of the water')
-    .walkTo(x + 64.4, 0).expect((s) => s.checkpoint.pos[0] === x + 64.4, 'bank checkpoint lit')
+    .walkTo(x + 64.4, 0)
     .walkTo(x + 69.4, 0, { tol: 0.3 }).stop().waitUntil(full, { timeout: 3 })
     .form('steam')
     .waitUntil((s, p) => p.x > x + 71.2, { toward: [x + 73, 0], timeout: 3, label: 'into the shaft' })
@@ -95,7 +95,7 @@ export function coldWell(r) {
   r.walkTo(x + 2.4, 0).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === x + 2.4, 'checkpoint lit')
     .walkTo(x + 7.4, 0, { tol: 0.3 })
     .waitUntil((s) => mover(s, 'ferry2').t >= 1, { timeout: 14, label: 'the ferry is across' })
-    .walkTo(x + 23.4, 0).expect((s) => s.checkpoint.pos[0] === x + 23.4, 'far-side checkpoint lit')
+    .walkTo(x + 23.4, 0)
     .expect((s, p) => p.form === 'ice', 'the frost keeps Mote ice on the landing')
     .walkTo(x + 24.4, -2.2, { tol: 0.25 }).stop()
     .waitUntil((s) => s.signals.get('pV'), { toward: [x + 40, -2.2], timeout: 12, label: 'crate pushed onto the first door plate' })
@@ -107,7 +107,7 @@ export function coldWell(r) {
     .expect((s) => plateOf(s, 'pV2').by === 'crate', 'the second crate holds the second plate')
     .path([[x + 30, 0.2], [x + 36.2, 0.2]], { tol: 0.3 })
     .waitUntil((s) => s.level.doors[0].open >= 1, { timeout: 2, label: 'the landing door is held open' })
-    .walkTo(x + 40.4, 0).expect((s) => s.checkpoint.pos[0] === x + 40.4, 'well checkpoint lit')
+    .walkTo(x + 40.4, 0)
     .walkTo(x + 43.6, 0)
     .waitUntil((s, p) => p.x > x + 45.2, { toward: [x + 47.75, 0], timeout: 3, label: 'at the edge of the well' })
     .form('liquid', { expect: false })
@@ -149,7 +149,7 @@ export function galeGallery(r) {
 /** 5. The Throat: the chimney lifts Mote as steam; a tray stops a cloud on the wrong side, so go to the open lane each time. */
 export function throat(r, shard) {
   const x = X.throat, y = Y.throat;
-  r.walkTo(x + 6, 0).wait(0.1).expect((s) => s.checkpoint !== null && s.checkpoint.pos[0] === x + 6, 'checkpoint lit')
+  r.walkTo(x + 6, 0).wait(0.1)
     .walkTo(x + 7.6, 0).walkTo(x + 10.4, 2.4, { stuck: 0 })
     .expect((s, p) => p.form === 'steam', 'the chimney boiled Mote')
     .waitUntil((s, p) => p.y > y + 4.9, { toward: [x + 12.4, 2.4], timeout: 6, label: 'past jet 1, in the open lane' });

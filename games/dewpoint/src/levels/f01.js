@@ -106,7 +106,6 @@ export default {
     ...gate(34, 0, 'doorA', 'roomLit', 2.4),
 
     // ======================================================== 2. The Pot Shelves (x 34.5..82)
-    { type: 'brazier', id: 'b2', pos: [37.5, 0, 0] },
     ...walls(34.5, 82),
     { type: 'prop', kind: 'shelf', pos: [40.6, 0, -4.6], rot: 0 },
     { type: 'prop', kind: 'pots', pos: [38.6, 0, 3.9] },
@@ -118,7 +117,6 @@ export default {
     { type: 'hint', key: 'void', box: [49, 0, -5, 51, 5, 5] },
     { type: 'block', box: [54, -1, -2, 57.5, 1.4, 2], mat: 'tile' },
     { type: 'block', box: [60.3, -1, -5, 63.5, 1.0, -1.2], mat: 'tile' },
-    { type: 'brazier', id: 'b2b', pos: [61.4, 1.0, -3.4] },                          // a waystation before the rail
     { type: 'hint', key: 'ferry', box: [59.5, 1, -5, 63.5, 5, 1] },
     { type: 'sensor', box: [64.2, 0.5, -4.6, 80.3, 4, -1.4], emit: 'onFerry', visible: false },
     { type: 'mover', id: 'ferry', box: [63.8, 0.6, -4.6, 67.0, 1.0, -1.4], to: [13.5, 0, 0], speed: 1.8, mode: 'toggle', on: 'onFerry', mat: 'metal' },
@@ -157,7 +155,6 @@ export default {
     // ======================================================== 4. The Wick Walk (x 114..166, floor y 3)
     floor(114, 166, 3),
     ...walls(114, 166, 3, 8.4),
-    { type: 'brazier', id: 'b4', pos: [117.5, 3, 0] },
     { type: 'hint', key: 'fuse', box: [118.5, 3, -5, 122.5, 6, 0] },
     // the saggar stacks: a hill of stacked firing boxes to climb and drop over. The wick climbs it too.
     ...RIDGE.map(([x0, x1, top]) => ({ type: 'block', box: [x0, 2, -5, x1, top, 5], mat: 'cream' })),

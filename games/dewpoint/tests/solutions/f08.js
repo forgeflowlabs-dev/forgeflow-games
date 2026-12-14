@@ -20,7 +20,7 @@ function draughtHall(r, stone) {
     .walkTo(o + 15.4, 0.4, { stuck: 3, slow: false, tol: 0.35 })
     .waitUntil((s) => wood(s, 'draughtWall').state > 0, { toward: [o + 15.8, 0], timeout: 8, label: 'the cord reaches the wall' })
     .waitUntil((s) => wood(s, 'draughtWall').state === 2, { toward: [o + 15.8, 0], timeout: 3, label: 'the wall is gone' })
-    .walkTo(o + 25, 0, { stuck: 3, slow: false, tol: 0.35 }).walkTo(o + 28, 0).expect((s) => s.checkpoint.id === 'b1b', 'brazier past the wind');
+    .walkTo(o + 25, 0, { stuck: 3, slow: false, tol: 0.35 }).walkTo(o + 28, 0);
 }
 
 function chandlery(r, stone) {
@@ -28,7 +28,7 @@ function chandlery(r, stone) {
   r.walkTo(o + 1.5, 0).expect((s) => s.checkpoint.id === 'b2', 'brazier at the chandlery')
     .walkTo(o + 7, 0).form('blaze')
     .walkTo(o + 16.5, 0).expect((s) => s.deaths === 0, 'across the spray with heat to spare')
-    .expect((s) => s.checkpoint.id === 'b2b', 'brazier past the curtain').wait(0.4);
+.wait(0.4);
   if (stone) {
     r.walkTo(o + 18.7, 2.2)
       .waitUntil((s) => wax(s, 'waxCube2').t >= 1, { toward: [o + 18.7, 3.2], timeout: 6, label: 'the wax cube sags' })
@@ -42,7 +42,7 @@ function chandlery(r, stone) {
     .waitUntil((s) => s.signals.get('pE'), { timeout: 3, label: 'the crate settles on the plate' })
     .walkTo(o + 25, 2.8).walkTo(o + 30.2, 0.4)
     .waitUntil((s) => door(s, 'gateE').open >= 1, { toward: [o + 30.6, 0], timeout: 3, label: 'the gate lifts' })
-    .walkTo(o + 35, 0).expect((s) => s.checkpoint.id === 'b2c', 'brazier past the gate').wait(0.4);
+    .walkTo(o + 35, 0).wait(0.4);
   if (r.p.form !== 'blaze') r.form('blaze');
   r.walkTo(o + 43.3, 0);
   r.waitUntil((s, p) => ice(s, 'iceI').gone || p.form !== 'blaze', { toward: [o + 44.4, 0], timeout: 12, label: 'bite one at the ice' });
@@ -69,7 +69,7 @@ function valveGallery(r, stone) {
   r.form('ember')
     .waitUntil((s, p) => p.grounded, { timeout: 3 })
     .expect((s, p) => s.deaths === 0 && p.x > o + 28, 'across the first flume')
-    .walkTo(o + 31, 0).expect((s) => s.checkpoint.id === 'b4', 'island brazier').wait(0.4)
+    .walkTo(o + 31, 0).wait(0.4)
     .walkTo(o + 33.4, 2.0).wait(0.05).expectSignal('calm2', true)
     .walkTo(o + 35, 0).form('smoke')
     .waitUntil((s, p) => p.y >= 2.3, { timeout: 4, label: 'rise to the roof' })
@@ -77,7 +77,7 @@ function valveGallery(r, stone) {
     .form('ember')
     .waitUntil((s, p) => p.grounded, { timeout: 3 })
     .expect((s, p) => s.deaths === 0 && p.x > o + 56, 'across the second flume')
-    .walkTo(o + 60, 0).expect((s) => s.checkpoint.id === 'b4b', 'brazier past the flumes');
+    .walkTo(o + 60, 0);
 }
 
 function frostGallery(r) {
@@ -93,7 +93,7 @@ function frostGallery(r) {
     .expect((s) => s.deaths === 0, 'through the curtain while the valve is shut')
     .walkTo(o + 33, 0)
     .waitUntil((s) => door(s, 'gateF').open >= 1, { toward: [o + 33.4, 0], timeout: 10, label: 'the fire reaches the sensor and the gate lifts' })
-    .walkTo(o + 40, 0).expect((s) => s.checkpoint.id === 'b6', 'brazier past the frost');
+    .walkTo(o + 40, 0);
 }
 
 function kilnGallery(r) {
@@ -107,17 +107,17 @@ function kilnGallery(r) {
     r.form('blaze');
     r.waitUntil((s) => wax(s, 'waxG').t >= 1, { toward: [o + 12.8, 0], timeout: 12, label: 'the great wax sags' });
   }
-  r.walkTo(o + 16, 0).expect((s) => s.checkpoint.id === 'b7b', 'brazier past the great wax').wait(0.4);
+  r.walkTo(o + 16, 0).wait(0.4);
   if (r.p.form !== 'blaze') r.form('blaze');
   r.walkTo(o + 23.4, 0)
     .waitUntil((s, p) => !p.grounded && p.vy < 0.4, { jump: true, timeout: 2, label: 'top of the jump' })
     .special({ jump: true })
     .waitUntil((s, p) => p.grounded, { timeout: 4, label: 'lands' })
     .expectSignal('hiLamp', true)
-    .walkTo(o + 28, 0).expect((s) => s.checkpoint.id === 'b7c', 'brazier before the sensor').wait(0.4)
+    .walkTo(o + 28, 0).wait(0.4)
     .walkTo(o + 35.5, 0)
     .waitUntil((s) => s.signals.get('hsK'), { timeout: 2, label: 'the sensor sees a flame' })
-    .walkTo(o + 39, 0).expect((s) => s.checkpoint.id === 'b7d', 'brazier before the third lock').wait(0.4)
+    .walkTo(o + 39, 0).wait(0.4)
     .walkTo(o + 40.3, 0)
     .waitUntil((s) => wax(s, 'waxK').t > 0, { toward: [o + 41.5, 0], timeout: 3, label: 'the wax warms' })
     .waitUntil((s) => wax(s, 'waxK').t >= 1, { toward: [o + 41.5, 0], timeout: 6, label: 'the wax has sagged' })

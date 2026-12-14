@@ -22,8 +22,7 @@ no idle waiting beyond what a mechanism forces:
 A test in each level's test file must assert its route time is inside its band.
 
 **Shape** — every level is a journey of 4–5 distinct **areas**, each with its own name
-(`areas: [{ name, ... }]`, shown briefly on entry), its own look/props, a checkpoint at
-its start, and one clear job: teach → practise → twist → combine → payoff. No area is a
+(`areas: [{ name, ... }]`, shown briefly on entry), its own look/props, and one clear job: teach → practise → twist → combine → payoff. No area is a
 corridor walk; every 10–15 seconds the player does something that matters.
 
 **Difficulty curve** — across the twelve levels of a campaign:
@@ -49,6 +48,10 @@ the level cannot be made unwinnable. Never weaken a test to make it pass.
 **Budget** — levels are now ~3× longer, so content must not cost 3× to draw: design in
 areas so only one or two are in view; the renderer culls/merges by area. Target stays at
 or under ~48 draw calls in any view.
+
+**Checkpoints (owner, 2026-12-14)** — 2 to 5 per level, not one per area: one in the first area, roughly one per third of
+the route, one before each lethal gauntlet; Fire's extra refuel braziers are `checkpoint: false` fuel stations. See
+LEVELS.md "Checkpoint budget". (The "5–9 checkpoints" in the benchmark above describes the other game, not ours.)
 
 ## 2. Art direction: "storybook kiln works"
 

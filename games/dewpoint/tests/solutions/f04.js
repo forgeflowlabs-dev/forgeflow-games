@@ -54,13 +54,13 @@ function gallery(r) {
   afterDrop(r, 'd2').walkTo(o + 10.25, 0);
   afterDrop(r, 'd3').walkTo(o + 12.75, 0);
   afterDrop(r, 'd4').walkTo(o + 17.5, 0)
-    .expect((s) => s.checkpoint.id === 'b3' && s.deaths === 0, 'island brazier, dry');
+;
   // the ferry: wait for it at this bank, ride across, step off at the far one
   r.walkTo(o + 18.3, 0)
     .waitUntil((s) => ferry(s).t < 0.01 && ferry(s).wait > 0.5, { timeout: 12, label: 'ferry waits at this bank' })
     .walkTo(o + 20.4, 0)
     .waitUntil((s) => ferry(s).t >= 1, { timeout: 8, label: 'ferry reaches the far bank' })
-    .walkTo(o + 30.5, 0).expect((s) => s.checkpoint.id === 'b3b', 'second island brazier')
+    .walkTo(o + 30.5, 0)
     .walkTo(o + 31.3, 0)
     .waitUntil((s) => ferry2(s).t < 0.01 && ferry2(s).wait > 0.5, { timeout: 14, label: 'second ferry waits at this bank' })
     .walkTo(o + 33.4, 0)
@@ -70,7 +70,7 @@ function gallery(r) {
 
 function wicks(r, stone) {
   const o = O3;
-  r.walkTo(o + 1.6, 0).expect((s) => s.checkpoint.id === 'b4' && s.deaths === 0, 'fourth brazier');
+  r.walkTo(o + 1.6, 0);
   if (stone) {
     r.walkTo(o + 2.4, -3.0).jumpTo(o + 4.1, -3.0).jumpTo(o + 6.1, -3.2).expectShards(2)
       .walkTo(o + 8, -2.4).walkTo(o + 4.5, 0.5);
@@ -94,10 +94,10 @@ function boilingHouse(r) {
     .waitUntil((s) => by(s.level.pools, 'pool2').steamT > 0, { mx: 1, timeout: 3, label: 'the pool boils' })
     .walkTo(o + 12.2, 0, { slow: false }).jumpTo(o + 13.6, 0, { tol: 0.4 })
     .expect((s, p) => p.x > o + 13 && s.deaths === 0, 'across the boiled pool')
-    .walkTo(o + 15, 0).expect((s) => s.checkpoint.id === 'b6', 'sixth brazier')
+    .walkTo(o + 15, 0)
     .walkTo(o + 17, 0).form('ember')
     .walkTo(o + 22, 0).expect((s, p) => p.x > o + 21.6, 'under the beam')
-    .walkTo(o + 24, 0).expect((s) => s.checkpoint.id === 'b7', 'seventh brazier')
+    .walkTo(o + 24, 0)
     .walkTo(o + 27.6, 0).form('blaze')
     .waitUntil((s) => by(s.level.pools, 'pool3').steamT > 0, { mx: 1, timeout: 3, label: 'the second pool boils' })
     .waitUntil((s) => wood(s, 'dam').state > 0, { toward: [o + 32.6, 0], timeout: 4, label: 'the dam catches' })
@@ -114,7 +114,7 @@ function canalSide(r, shelf) {
   r.walkTo(o + 5, 0);
   flareJump(r, o + 5.55);
   r.expect((s, p) => p.x > o + 12 && s.deaths === 0, 'across the canal on a flare')
-    .walkTo(o + 14.5, 0).expect((s) => s.checkpoint.id === 'b9', 'brazier on the far bank')
+    .walkTo(o + 14.5, 0)
     .walkTo(o + 18.4, 0).jumpTo(o + 20, 0).jumpTo(o + 23, 0, { tol: 0.4 })
     .expect((s, p) => Math.abs(p.y - 2.6) < 1e-6, 'top of the stair')
     .walkTo(o + 22.8, 2.4)

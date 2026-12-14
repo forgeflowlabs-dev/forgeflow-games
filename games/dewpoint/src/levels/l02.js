@@ -20,18 +20,6 @@ const doorWall = (x0, x1) => [
   blk(x0, 0, -5.4, x1, 3.6, -1.2, 'brick'), blk(x0, 0, 1.2, x1, 3.6, 5.4, 'brick'), blk(x0, 3, -1.2, x1, 3.6, 1.2, 'brick'),
 ];
 
-// Extra lamp posts (world coordinates), so that a fall or a slip costs a few seconds and not a long walk back: along the reference
-// route no stretch is more than about 20 m (4 s) from the last lit post. Every one stands on solid ground, clear of plates, doors and fire.
-const LAMPS = [
-  [58.5, 0, 1.1],
-  [95.8, 0, 0],
-  [124, 0, 1.2],
-  [149.9, 0, 0],
-  [141.8, 0, -1.8],
-  [11.8, 0, -4.6],
-  [30.9, 0, 0.7],
-  [101.6, 0, 3.4],
-].map((pos) => ({ type: 'checkpoint', pos }));
 
 export default {
   id: 'l02',
@@ -65,7 +53,6 @@ export default {
     exitOpen: { latch: 'hp2' },
   },
   pieces: [
-    ...LAMPS,
     // ================================================================ 1. The Rink
     blk(-8, -1, -5, 40.5, 0, 5), ...kerbs(-8.5, 40.5), blk(-8.5, 0, -5.4, -8, 0.8, 5.4, 'brick'),
     // two kerbs to steer round: a drop hops them, ice cannot
@@ -99,7 +86,6 @@ export default {
     { type: 'shard', pos: [56, 3.05, 2.6] },
     ...doorWall(64, 64.5),
     { type: 'door', id: 'doorA', box: [64.05, 0, -1.2, 64.45, 3, 1.2], on: 'hp1' },
-    { type: 'checkpoint', pos: [42, 0, -0.8] },
     { type: 'prop', kind: 'kiln', pos: [42.4, 0, -3.9], rot: 0 },
     { type: 'prop', kind: 'shelf', pos: [47, 0, 4.6], rot: 0, solid: false },
     { type: 'prop', kind: 'lamp', pos: [51, 0, -4.6] },
@@ -112,7 +98,6 @@ export default {
     { type: 'ramp', box: [68, 0, -3, 74, 3, 3], up: '+x', mat: 'cream' },
     blk(68, -1, -5, 74, 0, 5), ...kerbs(68, 74),
     blk(74, -1, -5, 80, 3, 5, 'tile'), blk(74, 3, -5.4, 80, 3.7, -5, 'brick'), blk(74, 3, 5, 80, 3.7, 5.4, 'brick'),
-    { type: 'checkpoint', pos: [76, 3, 0] },
     { type: 'checkpoint', pos: [66, 0, -0.8] },
     { type: 'prop', kind: 'lamp', pos: [75, 3, 4.3] },
     { type: 'hint', key: 'slide', box: [74.5, 3, -3, 79.5, 6, 3] },
@@ -153,7 +138,6 @@ export default {
 
     // ================================================================ 5. The Locked Kiln
     blk(129, -1, -5, 160, 0, 5), ...kerbs(129, 160),
-    { type: 'checkpoint', pos: [131, 0, -0.8] },
     // the kiln door is right here by the entrance, and shut
     { type: 'exit', pos: [133.4, 0, -3.9], face: '+z', on: 'exitOpen' },
     blk(131.8, 0, -5.4, 135, 3.6, -4.7, 'brick'),

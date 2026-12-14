@@ -55,7 +55,7 @@ const match = [
   // the chasm (x 24..31) and the landing
   { type: 'block', box: [31, -1, -4, 48, 0, 4], mat: 'tile' },
   { type: 'block', box: [55, -1, -4, 64, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b1b', pos: [34, 0, 0] },
+  { type: 'brazier', id: 'b1b', checkpoint: false, pos: [34, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [33, 0, -3.5] },
   { type: 'prop', kind: 'kiln', pos: [40, 0, 3.4], rot: 0, solid: false },
   // the second pocket, and a pool (x 48..55) that the flight must clear
@@ -95,7 +95,7 @@ const shutter = shift(O.shutter, [
   { type: 'coal', pos: [46, 0.5, 0.4] },
   ...gate('shutter', 50, 'fuseC', 1),
   { type: 'block', box: [50.4, -1, -4, 64, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b2b', pos: [54, 0, 0] },
+  { type: 'brazier', id: 'b2b', checkpoint: false, pos: [54, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [52, 0, 3.5] },
   { type: 'prop', kind: 'pots', pos: [58, 0, -3.3] },
 ]);
@@ -103,7 +103,7 @@ const shutter = shift(O.shutter, [
 // ==================================================================== 3. the Sync Hall (x 128..198)
 const sync = shift(O.sync, [
   { type: 'block', box: [0, -1, -4, 70, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b3', pos: [3, 0, 0] },
+  { type: 'brazier', id: 'b3', checkpoint: false, pos: [3, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [1, 0, -3.5] },
   { type: 'prop', kind: 'lamp', pos: [1, 0, 3.5] },
   { type: 'hint', key: 'sync', box: [4, 0, -4, 8, 3, 4] },
@@ -132,7 +132,7 @@ const sync = shift(O.sync, [
 // rail and the cannon. The long fuse starts beside the brazier after the second lantern (the first two are free); it burns for about 91 s, so a slow player on a keyboard still has a fifth in hand; a player who is late finds the cannon harmless and relights a second, short fuse beside the pool.
 const countA = [
   { type: 'block', box: [0, -1, -4, 134, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b4', pos: [3, 0, 0] },
+  { type: 'brazier', id: 'b4', checkpoint: false, pos: [3, 0, 0] },
   { type: 'prop', kind: 'lamp', pos: [1, 0, -3.5] },
   { type: 'prop', kind: 'lamp', pos: [1, 0, 3.5] },
   { type: 'hint', key: 'count', box: [52, 0, -4, 57, 3, 4] },
@@ -157,10 +157,10 @@ const countA = [
   { type: 'coal', pos: [38.5, 0.5, 2.5] },                                       // straight through the pinhole
   { type: 'coal', pos: [39.8, 0.5, 3.5] },                                       // on the way along the far wall to the lantern
   { type: 'coal', pos: [40.2, 0.5, 2.1] },                                       // along the partition on the way back to the pinhole
-  { type: 'brazier', id: 'b4a', pos: [33, 0, 0] },
+  { type: 'brazier', id: 'b4a', checkpoint: false, pos: [33, 0, 0] },
   ...gate('doorS', 50, 'lampS', 1.5),
   // the planks (blaze) with the third lantern behind them
-  { type: 'brazier', id: 'b4b', pos: [56, 0, 0] },
+  { type: 'brazier', id: 'b4b', checkpoint: false, pos: [56, 0, 0] },
   { type: 'wood', id: 'planks', kind: 'plank', box: [66, 0, -4, 66.4, 3, 4] },
   { type: 'prop', kind: 'pots', pos: [62, 0, 3.3] },
   { type: 'lantern', id: 'lampB', pos: [72, 0.95, 1.2], emit: 'lampB' },
@@ -180,7 +180,7 @@ const countA = [
   // a heat sensor in front of the last door: a flame on it, for good
   { type: 'hint', key: 'sensorD', box: [113, 0, -4, 116, 3, 4] },
   { type: 'heatsensor', id: 'hsD', box: [117, 0, -1.4, 120, 2.4, 1.4], emit: 'hotD' },
-  { type: 'brazier', id: 'b4e', pos: [114, 0, -2.6] },
+  { type: 'brazier', id: 'b4e', checkpoint: false, pos: [114, 0, -2.6] },
   ...gate('doorD', 124, 'openD', 1.5),
   { type: 'prop', kind: 'lamp', pos: [128, 0, -3.5] },
   { type: 'coal', pos: [129.4, 0.5, 0.3] },                                        // before the pool: a blaze that has done the sensor door is short of the boil
@@ -192,7 +192,7 @@ const countB = shift(38, [
   { type: 'block', box: [96, -1.3, -4, 104, -0.5, 4], mat: 'dark' },
   { type: 'pool', id: 'poolB', box: [96, -0.5, -4, 104, -0.08, 4], boil: 3.5 },
   { type: 'block', box: [104, -1, -4, 126, 0, 4], mat: 'tile' },
-  { type: 'brazier', id: 'b4d', pos: [108, 0, 0] },
+  { type: 'brazier', id: 'b4d', checkpoint: false, pos: [108, 0, 0] },
   { type: 'hint', key: 'rope', box: [112, 0, -4, 118, 3, 4] },
   { type: 'terminal', id: 'ra', pos: [124.4, 0, 0] },
   { type: 'terminal', id: 'rb', pos: [135.6, 0, 0] },

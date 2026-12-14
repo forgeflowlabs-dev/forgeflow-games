@@ -42,7 +42,7 @@ const AREAS = [
       .hold('+x', { until: (s, p) => p.x > x + 25.6, timeout: 8, label: 'across the flames (melted on the hot strip on the way)' })
       .release().settle()
       .goTo(x + 26.4, 0.4)
-      .expect((s) => s.checkpoint.pos[0] === x + 26.2, 'middle checkpoint lit')
+
       .goTo(x + 26.4, 0).form('ice').goTo(x + 28.4, 0, { tol: 0.45 })
       .expectSignal('hp3', true)
       .expectSignal('dash2', true)
@@ -50,7 +50,7 @@ const AREAS = [
       .hold('+x', { until: (s, p) => p.x > x + 47.6, timeout: 9, label: 'into the pen' })
       .release().settle()
       .goTo(x + 49, 0)
-      .expect((s) => s.checkpoint.pos[0] === x + 49, 'pen checkpoint lit')
+
       .until((s) => !fire(s, 'flames2d').active, { timeout: 12, label: 'the second field dies when the timer runs out' })
       .expect((s) => fire(s, 'flames2a').active, 'and the first relights behind')
       .goTo(x + 64.6, 0).goTo(x + 67, 0);
