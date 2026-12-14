@@ -84,8 +84,7 @@ export function createTable({ kernel, prefs, parent }) {
     const tz = G.portrait ? b * 0.6 : b * 0.6;
     if (!G.portrait) { g.font = "700 0.24px Georgia,serif"; g.fillStyle = "rgba(244,222,160,.42)"; g.fillText("TEXAS HOLD'EM  -  PLAY CHIPS ONLY, NO REAL MONEY", 0, tz); }
     // five community-card outlines + the pot ring
-    g.strokeStyle = "rgba(244,222,160,.26)"; g.lineWidth = 0.035; const L = boardLayout(); for (let i = 0; i < 5; i++) { const p = L.slots[i]; rr(g, p[0] - CARD_W * L.sc / 2, p[1] - CARD_L * L.sc / 2, CARD_W * L.sc, CARD_L * L.sc, 0.1); g.stroke(); }
-    g.setLineDash([0.18, 0.18]); g.beginPath(); g.ellipse(0, potZ(), 1.55, 0.62, 0, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = "rgba(244,222,160,.26)"; g.lineWidth = 0.035;          // (the community-card slots are DOM now: see pk_ui.js)
     g.setTransform(1, 0, 0, 1, 0, 0); if (feltTex) feltTex.needsUpdate = true;
   }
   function buildTable() {
@@ -100,12 +99,13 @@ export function createTable({ kernel, prefs, parent }) {
   }
 
   // ---------- layout maths ----------
-  const potZ = () => (G.portrait ? 1.35 : 1.15);
+  const potZ = () => (G.potZ != null ? G.potZ : G.portrait ? 1.35 : 1.15);
+  const boardZ = () => (G.portrait ? -0.55 : -0.4);
   const deckXZ = () => [0, G.portrait ? -1.75 : -1.6];
   function boardLayout() { const sc = G.portrait ? 0.74 : 0.98, step = CARD_W * sc + 0.14, z = G.portrait ? -0.35 : -0.25; return { sc, slots: [0, 1, 2, 3, 4].map((i) => [(i - 2) * step, z]) }; }
   function seatGeom(k, n) {
     const phi = Math.PI / 2 + (2 * Math.PI * k) / n, ex = Math.cos(phi), ez = Math.sin(phi), a = G.a, b = G.b, P = G.portrait, hero = k === 0;
-    const rc = P ? 0.74 : 0.72, rbx = P ? 0.6 : 0.46, rbz = 0.46, sc = hero ? (P ? 1.12 : 1.0) : P ? 0.62 : 0.74;
+    const rc = P ? 0.74 : 0.72, rbx = P ? 0.62 : 0.62, rbz = 0.46, sc = hero ? (P ? 1.12 : 1.0) : P ? 0.62 : 0.74;
     const cx = a * rc * ex, cz = b * rc * ez, sx = ex > 0.15 ? -1 : ex < -0.15 ? 1 : 0;       // fan toward the table centre
     const half = CARD_W * sc * 0.5 + 0.04, tilt = (hero ? 0 : 0.06);
     const hole = [[cx - half, cz, -tilt], [cx + half, cz, tilt]];
@@ -237,7 +237,7 @@ export function createTable({ kernel, prefs, parent }) {
   const labels = new Map(); const _v = new THREE.Vector3();
   /** label(id, {html, cls, seat:k, dy | spot:"pot" | at:[x,y,z], hidden}) ; label(id) removes */
   function label(id, o) { let L = labels.get(id); if (!o) { if (L) { L.el.remove(); labels.delete(id); } return; } if (!L) { const el = document.createElement("div"); el.className = "pk-lab"; labelLayer.appendChild(el); L = { el, anchor: null }; labels.set(id, L); } if (o.html != null && L.html !== o.html) { L.el.innerHTML = o.html; L.html = o.html; } if (o.cls != null && L.cls !== o.cls) { L.el.className = "pk-lab " + o.cls; L.cls = o.cls; }
-    if (o.seat != null) { const k = o.seat, dy = o.dy || 0.3, dx = o.dx || 0, dz = o.dz || 0; L.anchor = () => { const sg = seatGeom(k, G.n); return [sg.plate[0] + dx, dy, sg.plate[1] + dz]; }; } else if (o.spot) { const sp = o.spot, dy = o.dy == null ? 0.3 : o.dy, dz = o.dz || 0; L.anchor = () => { const p = spotXZ(sp); return [p[0], dy, p[1] + dz]; }; } else if (o.at) L.anchor = () => o.at;
+    if (o.seat != null) { const k = o.seat, dy = o.dy || 0.3, dx = o.dx || 0, dz = o.dz || 0; L.anchor = () => { const sg = seatGeom(k, G.n); return [sg.plate[0] + dx, dy, sg.plate[1] + dz]; }; } else if (o.spot) { const sp = o.spot, dy = o.dy == null ? 0.3 : o.dy, dz = o.dz || 0, dx = o.dx || 0; L.anchor = () => { const p = spotXZ(sp); return [p[0] + dx, dy, p[1] + dz]; }; } else if (o.board) L.anchor = () => [0, 0.05, boardZ()]; else if (o.at) L.anchor = () => o.at;
     if (o.hidden != null) L.el.style.display = o.hidden ? "none" : ""; return L; }
   function updateLabels() { const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight; labels.forEach((L) => { if (L.el.style.display === "none" || !L.anchor) return; const p = L.anchor(); _v.set(p[0], p[1], p[2]).project(camera); L.el.style.transform = "translate(-50%,-50%) translate(" + ((_v.x * 0.5 + 0.5) * w).toFixed(1) + "px," + ((-_v.y * 0.5 + 0.5) * h).toFixed(1) + "px)"; L.el.style.opacity = _v.z < 1 ? "" : "0"; }); }
   const clearLabels = () => { labels.forEach((L) => L.el.remove()); labels.clear(); };
@@ -252,19 +252,24 @@ export function createTable({ kernel, prefs, parent }) {
   }
   /** fit the table into the band of the viewport left free by the HUD (pad.top / pad.bottom pixels); rebuilds the oval if the orientation changed */
   function layout(w, h, pad) {
-    const asp = w / h, portrait = asp < 0.95; camera.aspect = asp; camera.fov = portrait ? 46 : 38; const top = (pad && pad.top) || 0, bottom = (pad && pad.bottom) || 0;
-    if (portrait !== G.portrait || !feltMesh) { G.portrait = portrait; G.a = portrait ? 4.7 : 9.0; G.b = portrait ? 6.6 : 5.6; buildTable(); reposition(); }
+    const asp = w / h, portrait = asp < 0.95; camera.aspect = asp; camera.fov = portrait ? 46 : 38; const top = (pad && pad.top) || 0, bottom = (pad && pad.bottom) || 0, left = (pad && pad.left) || 0, right = (pad && pad.right) || 0;
+    if (portrait !== G.portrait || !feltMesh) { G.portrait = portrait; G.a = portrait ? 4.7 : 11.2; G.b = portrait ? 6.6 : 5.6; buildTable(); reposition(); }
     cam.el = portrait ? 1.42 : 0.93; cam.tz = portrait ? 0.3 : 0.45;
     camera.clearViewOffset(); camera.updateProjectionMatrix();
-    const a = G.a, b = G.b, keys = []; for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; keys.push([Math.cos(t) * (a + 0.5), 0, Math.sin(t) * (b + 0.6)]); } keys.push([0, 1.2, b + 1.0], [0, 1.2, -(b + 0.9)]);
-    const bandH = Math.max(120, h - top - bottom); let d = 8, ext = null;
-    for (; d < 70; d += 0.25) { place(d, cam.el, cam.tz); let mn = 1e9, mx = -1e9, ax = 0; for (const k of keys) { _p.set(k[0], k[1], k[2]).project(camera); const sy = (-_p.y * 0.5 + 0.5) * h; mn = Math.min(mn, sy); mx = Math.max(mx, sy); ax = Math.max(ax, Math.abs(_p.x)); } ext = { mn, mx }; if (ax < 0.97 && mx - mn <= bandH - 6) break; }
+    const a = G.a, b = G.b, keys = []; for (let i = 0; i < 12; i++) { const t = (i / 12) * Math.PI * 2; keys.push([Math.cos(t) * (a + 0.5), 0, Math.sin(t) * (b + 0.6)]); } keys.push([0, 1.2, b + 0.4], [0, 1.2, -(b + 0.9)]);
+    const bandH = Math.max(120, h - top - bottom), availW = Math.max(160, w - left - right); let d = 8, ext = null;
+    for (; d < 70; d += 0.25) { place(d, cam.el, cam.tz); let mn = 1e9, mx = -1e9, ax = 0; for (const k of keys) { _p.set(k[0], k[1], k[2]).project(camera); const sy = (-_p.y * 0.5 + 0.5) * h; mn = Math.min(mn, sy); mx = Math.max(mx, sy); ax = Math.max(ax, Math.abs(_p.x)); } ext = { mn, mx }; if (ax * w / 2 + (portrait ? 46 : w < 900 ? 58 : 66) <= availW / 2 && mx - mn <= bandH - 6) break; }
     // slide the picture so the table sits in the middle of the free band (not the middle of the screen)
-    const dy = (ext.mn + ext.mx) / 2 - (top + bandH / 2); if (Math.abs(dy) > 1) camera.setViewOffset(w, h, 0, Math.round(dy), w, h);
+    const dy = (ext.mn + ext.mx) / 2 - (top + bandH / 2), dx = (right - left) / 2; if (Math.abs(dy) > 1 || Math.abs(dx) > 1) camera.setViewOffset(w, h, Math.round(dx), Math.round(dy), w, h);
     cam.dist = d; place(d, cam.el, cam.tz); cam.baseY = camera.position.y; cam.baseZ = camera.position.z; cam.w = w; cam.h = h; apply(0);
   }
   function apply(t) { const sx = prefs.reducedMotion ? 0 : Math.sin(t * 0.21) * 0.25, sy = prefs.reducedMotion ? 0 : Math.sin(t * 0.17) * 0.08; camera.position.set(sx, cam.baseY + sy, cam.baseZ); camera.lookAt(sx * 0.3, 0, cam.tz); camera.updateMatrixWorld(); }
 
+  /** the DOM community cards are bhPx tall: put the pot pile just under them (world z), whatever the camera */
+  function setBoardAnchor(bhPx) { const z0 = boardZ(), a = toScreen(0, 0, z0), c = toScreen(0, 0, z0 + 1), perZ = Math.max(8, Math.abs(c.y - a.y)); G.potZ = z0 + (bhPx / 2) / perZ + 0.62; repositionPiles(); return perZ; }
+  function showDeck(v) { deckProp.visible = !!v; }
+  function setVisible(card, on) { if (card) card.visible = !!on; }
+  function dim(card, on) { if (card && card.userData.front) { card.userData.front.material.color.setScalar(on ? 0.5 : 1); } }
   function update(dt) {
     clock += dt; for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; const x = Math.min(1, a.t / a.dur); try { a.fn(a.ez(x), x); } catch (e) { console.warn("[pk] anim", e); } if (x >= 1) { anims.splice(i, 1); a.res(); } }
     if (dealerButton.visible) { dealerButton.position.x += (btnTarget.x - dealerButton.position.x) * Math.min(1, dt * 7); dealerButton.position.z += (btnTarget.z - dealerButton.position.z) * Math.min(1, dt * 7); }
@@ -280,5 +285,5 @@ export function createTable({ kernel, prefs, parent }) {
   /** is anything still animating (used by tests to wait for the table to settle) */
   const busy = () => anims.length > 0;
 
-  return { root, anim, sleep, layout, update, makeCard, dealCard, flip, muckCard, removeCard, sweepCards, clearCardsNow, lift, glow, tilt: tiltCard, pickCard, setCardId, setFourColor, setDeck, setBack, cards, faceTex, setPile, pileAmount, clearPiles, flyChips, breakdown, label, clearLabels, cam, setReduced, setSpeed, burnCard, setFelt, setButton, ring, clearRings, setSeatCount, seatPos, spotXZ, boardLayout, slotPose, toScreen, ease, busy, THREE, geom: G };
+  return { root, anim, sleep, layout, update, makeCard, dealCard, flip, muckCard, removeCard, sweepCards, clearCardsNow, lift, glow, tilt: tiltCard, pickCard, setCardId, setFourColor, setDeck, setBack, cards, faceTex, setPile, pileAmount, clearPiles, flyChips, breakdown, label, clearLabels, cam, setReduced, setSpeed, burnCard, setFelt, setButton, ring, clearRings, setSeatCount, seatPos, spotXZ, boardLayout, slotPose, toScreen, ease, busy, THREE, geom: G, setBoardAnchor, setVisible, dim, boardZ, showDeck };
 }

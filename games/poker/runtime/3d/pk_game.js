@@ -11,7 +11,7 @@ const SIM = new URL("../sim/", import.meta.url).href;
 for (const f of ["pk_eval.js", "pk_engine.js", "pk_ai.js", "pk_session.js", "pk_mental.js", "pk_netgame.js", "pk_save.js", "pk_cosmetics.js", "pk_ach_rules.js"]) await new Promise((res) => { const s = document.createElement("script"); s.src = SIM + f + _V; s.onload = res; s.onerror = res; document.head.appendChild(s); });
 const { createTable, FELT_NAMES } = await import("./pk_table.js" + _V);
 const { createUI, fmt, esc } = await import("./pk_ui.js" + _V);
-const { backPreview } = await import("./pk_skins.js" + _V);
+const { backPreview, DECK_STYLE } = await import("./pk_skins.js" + _V);
 const { createSfx } = await import("./pk_sfx.js" + _V);
 const { createAchievements } = await import("./ffg_achievements.js" + _V);
 const { ACH_DEFS } = await import("./pk_achievements.js" + _V);
@@ -69,12 +69,19 @@ register3d("pk3d", async (kernel, content) => {
 
   // ---------- layout ----------
   function relayout() {
-    const w = parent.clientWidth || innerWidth, h = parent.clientHeight || innerHeight, r = parent.getBoundingClientRect(), portrait = w / h < 0.95, coarse = w < 760 || (window.matchMedia && matchMedia("(pointer:coarse)").matches);
+    const w = parent.clientWidth || innerWidth, h = parent.clientHeight || innerHeight, r = parent.getBoundingClientRect(), lay = ui.setLayout(w, h);
     const q = (s) => { const e = ui.root.querySelector(s); return e && e.style.display !== "none" && e.offsetParent !== null ? e.getBoundingClientRect() : null; };
-    const hud = q(".pk-hud"), st = q(".pk-status");
-    let top = 0, bottom = 60;
-    if (G.inGame) { top = Math.max(hud ? hud.bottom - r.top : 0, portrait && st ? st.bottom - r.top : 0) + 4; if (!portrait) top = Math.max(top, 56); bottom = (portrait ? 148 : (h < 520 ? 104 : 128)) + (coarse ? 52 : 0); }
-    table.layout(w, h, { top, bottom });
+    let top = 0, bottom = 60, right = 0;
+    if (G.inGame) {
+      const hud = q(".pk-hud"), st = q(".pk-status"), hr = q(".pk-hero");
+      if (lay.mode === "land") { top = 52; right = 272; }
+      else { top = Math.max(hud ? hud.bottom - r.top : 0, st ? st.bottom - r.top : 0) + 4; if (lay.mode === "wide") top = Math.max(top, 56); }
+      // the hero's cards overlay the lower rim of the table: the table only needs to reach part-way down behind them
+      if (hr) { const crowd = G.N >= 8, frac = lay.mode === "port" ? (crowd ? 0.22 : 0.74) : lay.mode === "land" ? 0.5 : (crowd ? 0.5 : 0.62); bottom = Math.max(60, h - ((hr.top - r.top) + hr.height * frac)); }
+      else bottom = lay.mode === "port" ? 330 : 250;
+    }
+    table.showDeck(!G.inGame); table.layout(w, h, { top, bottom, right });
+    if (G.inGame) table.setBoardAnchor(lay.bw * 1.4);
   }
   addEventListener("resize", () => { clearTimeout(relayout._t); relayout._t = setTimeout(relayout, 60); }); relayout();
 
@@ -82,14 +89,15 @@ register3d("pk3d", async (kernel, content) => {
   const PLATE_DY = 0.28;
   function drawPlate(ts) {
     const P = G.plates[ts]; if (!P) return;
-    if (P.hidden) { table.label("p" + ts, { html: "", hidden: true, seat: vi(ts) }); return; }
+    if (P.hidden) { table.label("p" + ts, { html: "", hidden: true, seat: vi(ts) }); if (vi(ts) === 0) ui.setHeroPlate(""); return; }
     const clsList = [P.me ? "me" : "", P.acting ? "act" : "", P.folded ? "fold" : "", P.out ? "out" : "", P.win ? "win" : ""].filter(Boolean).join(" ");
     const html = ui.plateHtml({ seat: ts, name: P.name, avatar: P.avatar || P.name, stack: P.stack, stackText: P.stackText, cls: clsList, btn: P.btn, sb: P.sb, bb: P.bb, action: P.action, actionCls: P.actionCls, timer: P.timer });
+    if (vi(ts) === 0) { ui.setHeroPlate(html); table.label("p" + ts, { html: "", hidden: true, seat: 0 }); return; }   // the bottom seat lives in the hero panel, next to the big cards
     table.label("p" + ts, { html, cls: "plate", seat: vi(ts), dy: PLATE_DY, hidden: false });
   }
   const drawPlates = () => G.plates.forEach((_, ts) => drawPlate(ts));
   function betLabel(ts, amt) { const v = vi(ts); table.label("b" + v, amt > 0 ? { html: fmt(amt), cls: "amt", spot: "bet" + v, dy: 0.95, hidden: false } : { html: "", hidden: true, spot: "bet" + v }); }
-  function potLabel(amt, sub) { table.label("pot", amt > 0 ? { html: "<small>" + (sub || "Pot") + "</small>" + fmt(amt), cls: "pot", spot: "pot", dy: 1.5, dz: 1.15, hidden: false } : { html: "", hidden: true, spot: "pot" }); }
+  function potLabel(amt, sub) { table.label("pot", amt > 0 ? { html: "<small>" + (sub || "Pot") + "</small>" + fmt(amt), cls: "pot", spot: "pot", dy: 0.5, dx: 2.1, dz: 0, hidden: false } : { html: "", hidden: true, spot: "pot" }); }
   function setInfoText() {
     const S = G.S; if (!S || !G.inGame) { ui.setInfo(""); return; }
     const bl = S.blinds(), a = S.active().length;
@@ -104,7 +112,7 @@ register3d("pk3d", async (kernel, content) => {
   }
 
   // ---------- wiring helpers ----------
-  function clearTable() { table.clearCardsNow(); table.clearLabels(); table.clearPiles(); table.clearRings(); G.cards = []; G.board = []; G.shownBoard = 0; }
+  function clearTable() { table.clearCardsNow(); table.clearLabels(); table.clearPiles(); table.clearRings(); G.cards = []; G.board = []; G.shownBoard = 0; ui.clearHero(); ui.clearBoard(); table.label("board", { html: "", cls: "boardwrap", board: true, hidden: false }).el.appendChild(ui.boardEl); G.heroIds = null; G.lastActText = ""; }
   function showPlateInfo(ts) {
     const s = G.S && G.S.seats[ts]; if (!s) return;
     if (s.kind !== "bot") { ui.showInfo("<h4>" + esc(s.name) + '</h4><div class="tg">' + (ts === G.hero ? "You" : "Player") + "</div>Stack: <b>" + fmt(s.stack) + "</b>"); return; }
@@ -112,6 +120,24 @@ register3d("pk3d", async (kernel, content) => {
     ui.showInfo("<h4>" + esc(s.name) + '</h4><div class="tg">' + esc(P.name) + " - " + esc(P.tag) + "</div>" + esc(P.blurb) + "<br><br>Stack <b>" + fmt(s.stack) + "</b><br>Seen: raises before the flop <b>" + pct(o.pfr, o.hands) + "</b>, plays <b>" + pct(o.vpip, o.hands) + "</b> of hands (" + o.hands + " hands)");
   }
   function logLine(h, e) { return e; }
+
+  // ---------- hero hand (big DOM cards) ----------
+  function strengthText(hole, board) {
+    const R = E.rankOf, S = E.suitOf, NM = E.RANK_NAME, PL = E.RANK_PLURAL;
+    if (!board.length) { const a = R(hole[0]) >= R(hole[1]) ? hole[0] : hole[1], b = a === hole[0] ? hole[1] : hole[0]; if (R(a) === R(b)) return { t: "Pocket " + PL[R(a)], sub: "" }; return { t: NM[R(a)] + "-" + NM[R(b)], sub: S(a) === S(b) ? "suited" : "offsuit" }; }
+    const all = hole.concat(board), sc = E.scoreN(all), d = E.describe(sc); let sub = "";
+    if (d.cat < E.STRAIGHT && board.length < 5) {
+      const bySuit = [0, 0, 0, 0]; all.forEach((c) => { bySuit[S(c)]++; }); const fs = bySuit.findIndex((n) => n === 4);
+      if (fs >= 0 && hole.some((c) => S(c) === fs)) sub = "Flush draw";
+      else { const rs = new Set(all.map(R)); if (rs.has(14)) rs.add(1); const holeR = new Set(hole.map(R)); if (holeR.has(14)) holeR.add(1); for (let lo = 1; lo <= 10 && !sub; lo++) { let n = 0, mine = false; for (let r = lo; r < lo + 5; r++) if (rs.has(r)) { n++; if (holeR.has(r)) mine = true; } if (n === 4 && mine) sub = "Straight draw"; } }
+    }
+    return { t: d.name, sub };
+  }
+  function heroLabelNow(h) { // my current hand, for the label beside my cards (never in pass-and-play: it would leak the hand)
+    const myEI = heroEng(); if (G.mode === "hot" || myEI < 0 || !G.heroIds) return;
+    const sh = h.board.slice(0, G.shownBoard), st = strengthText(G.heroIds, sh); ui.setHeroLabel(st.t, "", st.sub);
+  }
+  function applyLook() { ui.setLook(DECK_STYLE[prefs.deck] || DECK_STYLE.classic, backPreview(prefs.back || "classic", 220)); }
 
   // ---------- card visuals ----------
   const bestCardIds = (hole, board) => (board.length >= 3 ? E.bestFive(hole.concat(board)) : hole);
@@ -124,6 +150,7 @@ register3d("pk3d", async (kernel, content) => {
     }
     await Promise.all(ps);
   }
+  function setBottomCards(ts, on) { (G.cards[ts] || []).forEach((c) => c && table.setVisible(c, on)); }
   async function revealOwn(ts, ids) { const cs = G.cards[ts]; if (!cs) return; await Promise.all(cs.map((c, j) => { if (!c) return null; table.setCardId(c, ids[j]); return table.flip(c, true, { silent: j > 0 }); })); }
   async function hideOwn(ts) { const cs = G.cards[ts]; if (!cs) return; await Promise.all(cs.map((c) => (c ? table.flip(c, false, { silent: true }) : null))); cs.forEach((c) => c && table.setCardId(c, null)); }
   async function foldVisual(ts) { const cs = (G.cards[ts] || []).filter(Boolean); G.cards[ts] = []; sfx.fold(); await Promise.all(cs.map((c, i) => table.sleep(i * 0.05).then(() => table.muckCard(c)))); }
@@ -135,10 +162,11 @@ register3d("pk3d", async (kernel, content) => {
   }
   async function dealBoardTo(h, tok, suspense) {
     while (G.shownBoard < h.board.length) {
-      chk(tok); const st = G.shownBoard === 0 ? 3 : 1, k0 = G.shownBoard; await table.burnCard(); chk(tok);
-      const cs = []; for (let k = 0; k < st; k++) { cs.push(table.dealCard(h.board[k0 + k], { kind: "board", j: k0 + k }, { })); await table.sleep(0.13); }
-      const got = await Promise.all(cs); G.board.push(...got); G.shownBoard += st; await Promise.all(got.map((c, k) => table.sleep(k * 0.1).then(() => table.flip(c, true))));
-      setStatusStreet(h); if (suspense && G.shownBoard < h.board.length) await sleep(G.shownBoard === 3 ? 900 : 1100);
+      chk(tok); const st = G.shownBoard === 0 ? 3 : 1; await table.burnCard(); chk(tok);
+      G.shownBoard += st; G.board = h.board.slice(0, G.shownBoard); sfx.cardDeal && sfx.cardDeal(); ui.setBoard(G.board);
+      await sleep(380 + st * 140); chk(tok);
+      setStatusStreet(h); heroLabelNow(h);
+      if (suspense && G.shownBoard < h.board.length) await sleep(G.shownBoard === 3 ? 900 : 1100);
     }
   }
   const streetName = (h) => ({ preflop: "Preflop", flop: "Flop", turn: "Turn", river: "River" }[h.street] || "");
@@ -174,7 +202,7 @@ register3d("pk3d", async (kernel, content) => {
     chk(tok); blinds.forEach((l) => { G.plates[G.map[l.seat]].action = ""; }); drawPlates();
     // the person at the bottom sees their cards
     const heroKind = S.seats[G.hero].kind;
-    if (heroKind !== "bot" && G.mode !== "hot" && myEI >= 0 && h.P[myEI].hole) { await revealOwn(G.hero, h.P[myEI].hole); G.hist.lines.push("You are dealt <b>" + E.cardName(h.P[myEI].hole[0]) + ", " + E.cardName(h.P[myEI].hole[1]) + "</b>"); awardAll(ACHR.dealt(h.P[myEI].hole)); }
+    if (heroKind !== "bot" && G.mode !== "hot" && myEI >= 0 && h.P[myEI].hole) { const hole = h.P[myEI].hole; G.heroIds = hole.slice(); setBottomCards(G.hero, false); sfx.cardFlip && sfx.cardFlip(); ui.setHero({ ids: hole, down: false }); heroLabelNow(h); G.hist.lines.push("You are dealt <b>" + E.cardName(hole[0]) + ", " + E.cardName(hole[1]) + "</b>"); awardAll(ACHR.dealt(hole)); }
     chk(tok); const flags = { vpip: false, pfr: false, bet: false, allin: false, folded: false, lowStack: myEI >= 0 && h.P[myEI].stack + h.P[myEI].total < 3 * bl.bb };
     G.hflags = flags; let lastStreet = h.street; G.hist.lines.push("<b>Preflop</b>");
     // betting loop
@@ -217,9 +245,10 @@ register3d("pk3d", async (kernel, content) => {
   const histText = (e) => (e.t === "fold" ? "folds" : e.t === "check" ? "checks" : e.t === "call" ? "calls <b>" + fmt(e.amt) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t === "bet" ? "bets <b>" + fmt(e.to) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t === "raise" ? "raises to <b>" + fmt(e.to) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t);
   async function showAction(h, ei, ts, e, tok) {
     const P = G.plates[ts], v = vi(ts), p = h.P[ei]; P.action = actionText(e); P.actionCls = actionCls(e); P.acting = false; P.folded = p.folded; P.stack = p.stack; P.stackText = p.allIn ? "ALL-IN" : null; drawPlate(ts);
-    if (e.t === "fold") { await foldVisual(ts); }
+    if (e.t === "fold") { if (ts === G.hero && G.mode !== "hot" && G.heroIds) { ui.setHeroResult(null, "fold"); ui.setHeroLabel("Folded", "fold"); } await foldVisual(ts); }
     else if (e.t === "check") sfx.check();
     else { if (e.allIn) sfx.allIn(); else sfx.chip(e.t === "raise" || e.t === "bet" ? 3 : 2); table.setPile("bet" + v, p.bet); betLabel(ts, p.bet); table.flyChips("seat" + v, "bet" + v, e.amt, { dur: 0.35, arc: 1.0 }); }
+    G.lastActText = G.S.seats[ts].name + " " + (e.t === "fold" ? "folds" : e.t === "check" ? "checks" : e.t === "call" ? "calls " + fmt(e.amt) : e.t === "bet" ? "bets " + fmt(e.to) : e.t === "raise" ? "raises to " + fmt(e.to) : "") + (e.allIn ? " (all-in)" : "");
     updateBank(); await sleep(e.t === "fold" ? 80 : 260);
     if (e.t !== "fold") { /* leave the action text until the street ends */ }
     // clear old action tags when the street changes (done on collect)
@@ -228,7 +257,7 @@ register3d("pk3d", async (kernel, content) => {
 
   // ---------- who decides ----------
   async function botAct(h, ei, seat, tok) {
-    const ts = G.map[ei]; ui.setStatus(esc(seat.name) + " is thinking...", null); ui.setDock([], null);
+    const ts = G.map[ei]; ui.setStatus(seat.name + " is thinking...", G.lastActText || null); ui.setDock([], null);
     const think = (350 + Math.random() * 650) * (h.legal(ei) && h.legal(ei).check ? 0.6 : 1); const t0 = performance.now();
     const rng = G.S.rng; const act = AI.decide({ hand: h, seat: ei, hole: h.P[ei].hole, profile: { personality: seat.persona, level: seat.level }, rng, obs: G.obs });
     const spent = performance.now() - t0; await sleep(Math.max(80, think - spent)); chk(tok); return act || { t: "fold" };
@@ -246,12 +275,13 @@ register3d("pk3d", async (kernel, content) => {
   function humanAct(h, ei, ts, tok) {
     return new Promise(async (resolve) => {
       const L = h.legal(ei), seat = G.S.seats[ts]; if (!L) return resolve(null);
+      if (G.sitOut && G.mode !== "hot") { ui.setStatus("Sitting out", null); await sleep(450); if (tok !== G.token) return resolve(null); if (G.sitOut) return resolve(L.check ? { t: "check" } : { t: "fold" }); }
       G.curTS = ts; let done = false; const finish = (a) => { if (done) return; done = true; clearInterval(G.turn && G.turn.iv); G.turn = null; G.awaiting = null; G.plates[ts].timer = null; ui.setDock([]); relayout(); resolve(a); };
       // hot-seat: pass the device, then show only this player's cards
       if (G.mode === "hot") {
         ui.setDock([]); ui.setStatus(seat.name + "'s turn", null);
-        await new Promise((r) => { ui.shield({ title: seat.name + ", your turn", text: "Pass the device to " + seat.name + ". Others, look away. Tap when you are ready to see your cards.", button: "Show my cards", cb: r }); });
-        if (tok !== G.token) return resolve(null); await revealOwn(ts, h.P[ei].hole);
+        await new Promise((r) => { ui.shield({ title: seat.name + ", your turn", text: "Pass the device to " + seat.name + ". Others, look away. Your cards stay face down until you tap them to peek.", button: "I am ready", cb: r }); });
+        if (tok !== G.token) return resolve(null); G.heroIds = h.P[ei].hole.slice(); ui.setHero({ ids: G.heroIds, down: true, peekable: true, hint: true, name: seat.name + "'s cards" });
       }
       const mine = ts === G.hero || G.mode === "hot";
       G.turn = { h, ei, L, ts, t0: performance.now(), iv: null };
@@ -268,20 +298,21 @@ register3d("pk3d", async (kernel, content) => {
       const handler = (id) => { sfx.click(); if (id === "fold") { if (G.advice && G.advice.ei === ei && /^fold/i.test(G.advice.text)) G.goodFold = true; return finish({ t: "fold" }); } if (id === "check") return finish({ t: "check" }); if (id === "call") return finish({ t: "call" }); if (id === "allin") return finish({ t: "allin" }); if (id === "raise") { if (!L.raise) return; if (L.raise.allInOnly) return finish({ t: "allin" }); const v = ui.raiseValue(); return finish(v >= L.raise.max ? { t: "allin" } : { t: "raise", to: Math.max(L.raise.min, v) }); } };
       G.awaiting = { ids: buttons.map((b) => b.id), res: handler };
       ui.setDock(buttons, handler, raise, frac0); relayout();
-      ui.setStatus(toCall > 0 ? "Your turn: " + fmt(L.callAmt) + " to call" : "Your turn", "Pot " + fmt(h.pot()) + (secs ? "  -  " + secs + "s" : ""));
+      const stTxt = (G.mode === "hot" ? seat.name + ", your turn" : "Your turn") + (toCall > 0 ? ": " + fmt(L.callAmt) + " to call" : ""), stSub = (left) => (G.lastActText ? G.lastActText + "  -  " : "") + "Pot " + fmt(h.pot()) + (secs ? "  -  " + Math.max(0, Math.ceil(left)) + "s" : "");
+      ui.setStatus(stTxt, stSub(secs));
       sfx.turn(); P_acting(ts);
       G.advice = null; if (prefs.hints && mine) { setTimeout(() => { if (G.turn && G.turn.ei === ei) showAdvice(h, ei); }, 60); }
       // the turn clock
-      if (secs) { const t0 = performance.now(); G.turn.iv = setInterval(() => { const left = Math.max(0, 1 - (performance.now() - t0) / (secs * 1000)); ui.setTimerFrac(left); G.plates[ts].timer = left; drawPlate(ts); if (left <= 0) { ui.showToast(seat.name + (G.mode === "hot" ? "" : "") + " ran out of time: " + (L.check ? "check" : "fold")); finish(L.check ? { t: "check" } : { t: "fold" }); } else if (left < 0.17 && Math.abs(left * secs % 1) < 0.26) sfx.turn(); }, 250); }
+      if (secs) { const t0 = performance.now(); G.turn.iv = setInterval(() => { const left = Math.max(0, 1 - (performance.now() - t0) / (secs * 1000)); ui.setTimerFrac(left); ui.setStatus(stTxt, stSub(left * secs)); G.plates[ts].timer = left; drawPlate(ts); if (left <= 0) { ui.showToast(seat.name + (G.mode === "hot" ? "" : "") + " ran out of time: " + (L.check ? "check" : "fold")); finish(L.check ? { t: "check" } : { t: "fold" }); } else if (left < 0.17 && Math.abs(left * secs % 1) < 0.26) sfx.turn(); }, 250); }
       if (G.mode === "hot") { const og = finish; }
-    }).then(async (a) => { if (a && G.mode === "hot") { const ts2 = ts; await hideOwn(ts2); } return a; });
+    }).then(async (a) => { if (a && G.mode === "hot") { ui.clearHero(); G.heroIds = null; } return a; });
   }
   function showAdvice(h, ei) { const a = AI.advise(h, ei, h.P[ei].hole, G.S.rng); G.advice = { ei, text: a.suggestion || "" }; ui.setAdvisor(a); }
   function P_acting(ts) { G.plates.forEach((p, i) => { p.acting = i === ts; }); drawPlates(); }
 
   // ---------- showdown, payout, results ----------
   async function revealAllLive(h, tok, early) {
-    const jobs = []; h.P.forEach((p, ei) => { if (p.folded || !p.hole) return; const ts = G.map[ei]; if (G.shown[ts]) return; G.shown[ts] = true; const cs = G.cards[ts] || []; cs.forEach((c, j) => { if (!c) return; if (!c.userData.faceUp) { table.setCardId(c, p.hole[j]); jobs.push(table.flip(c, true)); } }); });
+    const jobs = []; h.P.forEach((p, ei) => { if (p.folded || !p.hole) return; const ts = G.map[ei]; if (G.shown[ts]) return; G.shown[ts] = true; const cs = G.cards[ts] || []; const mineBig = ts === G.hero && G.mode !== "hot"; cs.forEach((c, j) => { if (!c) return; if (!mineBig) table.setVisible(c, true); if (!c.userData.faceUp) { table.setCardId(c, p.hole[j]); jobs.push(table.flip(c, true)); } }); });
     if (jobs.length) { await Promise.all(jobs); await sleep(450); }
   }
   async function finishHandVisuals(h, tok, flags) {
@@ -296,9 +327,14 @@ register3d("pk3d", async (kernel, content) => {
     // hand names + winner highlight
     const winnersEI = res.winners, winSet = new Set(winnersEI);
     if (h.showdown) {
-      h.P.forEach((p, ei) => { if (p.folded || !p.hole) return; const d = E.describe(res.scores[ei]); const v = vi(G.map[ei]), sg = table.seatPos(v), won = winSet.has(ei); table.label("hn" + v, { html: esc(d.name), cls: "hand" + (won ? "" : " lose"), spot: "seat" + v, dy: 0.8, dz: (sg.ez > 0 ? -1 : 1) * 1.15 }); });
-      // lift the winning five
-      const w0 = winnersEI[0]; if (w0 != null) { const best = E.bestFive(h.P[w0].hole.concat(h.board)); const set = new Set(best); winnersEI.forEach((we) => { (G.cards[G.map[we]] || []).forEach((c, j) => { if (c && set.has(h.P[we].hole[j])) { table.lift(c, true, 0.35); table.glow(c, 0.5); } }); }); G.board.forEach((c) => { if (set.has(c.userData.id)) { table.lift(c, true, 0.3); table.glow(c, 0.5); } else table.glow(c, 0); }); }
+      h.P.forEach((p, ei) => { if (p.folded || !p.hole) return; if (ei === myEI && G.mode !== "hot") return; const d = E.describe(res.scores[ei]); const v = vi(G.map[ei]), sg = table.seatPos(v), won = winSet.has(ei); table.label("hn" + v, { html: '<span class="hnc">' + ui.miniCards(p.hole) + "</span>" + esc(d.name), cls: "hand" + (won ? "" : " lose"), spot: "seat" + v, dy: 0.8, dz: (sg.ez > 0 ? -1 : 1) * 1.15 }); });
+      // light the winning five: board cards (DOM) + the winner's hole cards (3D at their seat); dim the rest
+      const w0 = winnersEI[0]; if (w0 != null) { const best = E.bestFive(h.P[w0].hole.concat(h.board)); const set = new Set(best); winnersEI.forEach((we) => { (G.cards[G.map[we]] || []).forEach((c, j) => { if (c && set.has(h.P[we].hole[j])) { table.lift(c, true, 0.35); table.glow(c, 0.5); } }); }); ui.setBoardResult(best.filter((c) => h.board.includes(c))); }
+    }
+    if (myEI >= 0 && G.mode !== "hot" && G.heroIds) {   // my own cards: best five lit when I reached the showdown, dimmed when I folded
+      const p = h.P[myEI];
+      if (p.folded) { ui.setHeroResult(null, "fold"); ui.setHeroLabel("Folded", "fold"); }
+      else if (h.showdown) { const best = E.bestFive(p.hole.concat(h.board)); ui.setHeroResult(best); const won = winSet.has(myEI); ui.setHeroLabel(E.describe(res.scores[myEI]).name, won ? "" : "lose", won ? "Winner" : ""); }
     }
     winnersEI.forEach((we) => { const ts = G.map[we]; G.plates[ts].win = true; table.ring(vi(ts), "win", true); });
     drawPlates(); await sleep(500); chk(tok);
@@ -368,7 +404,7 @@ register3d("pk3d", async (kernel, content) => {
       if (canShow) buttons.push({ id: "show", label: "Show cards", key: "s" });
       buttons.push({ id: "next", label: "Next hand", kind: "pri", key: "n" });
       const go = () => { if (done) return; done = true; clearTimeout(timer); G.awaiting = null; ui.setDock([]); relayout(); resolve(); };
-      const handler = (id) => { sfx.click(); if (id === "show") { G.shown[G.hero] = true; (G.cards[G.hero] || []).forEach((c, j) => { if (c) { table.setCardId(c, p.hole[j]); table.flip(c, true); } }); ui.setDock(buttons.filter((b) => b.id !== "show"), handler); return; } go(); };
+      const handler = (id) => { sfx.click(); if (id === "show") { G.shown[G.hero] = true; (G.cards[G.hero] || []).forEach((c, j) => { if (c) { table.setCardId(c, p.hole[j]); table.flip(c, true); } }); ui.setHeroLabel("Shown to the table", ""); ui.setDock(buttons.filter((b) => b.id !== "show"), handler); return; } go(); };
       G.awaiting = { ids: buttons.map((b) => b.id), res: handler };
       ui.setDock(buttons, handler); relayout();
       const wait = (G.fast ? 30 : (G.net ? 5200 : 4200)) * (prefs.speed === "fast" ? 0.6 : 1); const timer = setTimeout(go, wait);
@@ -439,7 +475,7 @@ register3d("pk3d", async (kernel, content) => {
     throw ABORT;
   }
   function beginGame(mode, cfg) {
-    const tok = ++G.token; G.mode = mode; G.inGame = true; G.cfg = cfg; G.watching = false; G.tourneyRecorded = false; G.history = []; G.obs = new AI.Observer(); G.shown = []; G.allRevealed = false; G.hero = 0; G.net = null;
+    G.sitOut = false; ui.setHeroSit(false); const tok = ++G.token; G.mode = mode; G.inGame = true; G.cfg = cfg; G.watching = false; G.tourneyRecorded = false; G.history = []; G.obs = new AI.Observer(); G.shown = []; G.allRevealed = false; G.hero = 0; G.net = null;
     demoTok++; ui.closeLayer(); ui.setDock([]); ui.setAdvisor(null); clearTable(); ui.showHud(true); music.setMode("play"); music.start(); relayout(); return tok;
   }
   function seedRng() { return E.mkRng(newSeed()); }
@@ -503,9 +539,9 @@ register3d("pk3d", async (kernel, content) => {
     while (ok()) {
       try {
         const d = E.newShuffledDeck(E.mkRng((Math.random() * 1e9) | 0)); table.setButton(2, true); const cs = [];
-        for (let j = 0; j < 2; j++) for (let s = 0; s < 6; s++) { cs.push(table.dealCard(null, { kind: "hole", seat: s, j }, {})); await table.sleep(0.09); }
-        const all = await Promise.all(cs); if (!ok()) break; await sleep(300); await Promise.all(all.slice(0, 2).map((c, i) => { table.setCardId(c, d[i]); return table.flip(c, true); }));
-        const bd = []; await table.burnCard(); for (let k = 0; k < 5; k++) { if (k === 3 || k === 4) await table.burnCard(); bd.push(await table.dealCard(d[20 + k], { kind: "board", j: k }, { faceUp: true })); if (!ok()) break; await sleep(260); }
+        for (let j = 0; j < 2; j++) for (let s = 0; s < 6; s++) { if (!ok()) break; cs.push(table.dealCard(null, { kind: "hole", seat: s, j }, {})); await table.sleep(0.09); }
+        if (!ok()) break; const all = await Promise.all(cs); if (!ok()) break; await sleep(300); if (!ok()) break; await Promise.all(all.slice(0, 2).map((c, i) => { table.setCardId(c, d[i]); return table.flip(c, true); }));
+        const bd = []; if (!ok()) break; await table.burnCard(); for (let k = 0; k < 5; k++) { if (!ok()) break; if (k === 3 || k === 4) await table.burnCard(); if (!ok()) break; bd.push(await table.dealCard(d[20 + k], { kind: "board", j: k }, { faceUp: true })); if (!ok()) break; await sleep(260); }
         await sleep(2600); if (!ok()) break; await table.sweepCards(); await sleep(400);
       } catch (err) { break; }
     }
@@ -520,18 +556,18 @@ register3d("pk3d", async (kernel, content) => {
   }
   function pickStyle(kind, id) {
     const it = COS.find(kind, id); if (!it) return; if (!COS.isUnlocked(it, SV.stats)) { ui.showToast("Locked: " + it.need.text, 2200); return; }
-    SV.cos[kind] = id; applyCos(); if (kind === "back") table.setBack(id); else if (kind === "felt") table.setFelt(id); else table.setDeck(id); persist(); savePrefs(); sfx.click();
+    SV.cos[kind] = id; applyCos(); if (kind === "back") table.setBack(id); else if (kind === "felt") table.setFelt(id); else table.setDeck(id); if (kind !== "felt") applyLook(); persist(); savePrefs(); sfx.click();
   }
   function openStyle() { ui.openStyle({ get: styleSections, pick: pickStyle }); }
   function checkUnlocks() { const fresh = COS.takeNew(SV.cos, SV.stats); persist(); if (fresh.length) { ui.showToast("Unlocked: " + fresh.slice(0, 2).map(COS.nameOf).join(", ") + (fresh.length > 2 ? " and " + (fresh.length - 2) + " more" : "") + ". Find it under Table and cards.", 4200); } return fresh; }
   function startSettings() {
     ui.openSettings({ shell,
       onRange: (k, v) => { if (k === "music") { shell.musicVolume = v; music.setVolume(v); shell._persist(); } else { shell.sfxVolume = v; window.FFG.sfxVolume = v; shell._persist(); sfx.click(); } },
-      onToggle: (k) => { prefs[k] = !prefs[k]; savePrefs(); if (k === "reducedMotion") table.setReduced(prefs.reducedMotion); if (k === "hints") ui.setHintOn(prefs.hints); },
+      onToggle: (k) => { if (k === "fourColor") { pickStyle("deck", prefs.deck === "four" ? "classic" : "four"); return; } prefs[k] = !prefs[k]; savePrefs(); if (k === "reducedMotion") table.setReduced(prefs.reducedMotion); if (k === "hints") ui.setHintOn(prefs.hints); },
       onSeg: (k, v) => { if (k === "timer") prefs.timer = +v; else if (k === "speed") { prefs.speed = v; table.setSpeed(v === "fast" ? 2.2 : prefs.reducedMotion ? 6 : 1); } else if (k === "quality") { shell.quality = v; shell._persist(); try { window.FFG.applyQuality && window.FFG.applyQuality(v); } catch (e) { /* */ } } savePrefs(); } });
   }
   function openPause() {
-    ui.openLayer('<div class="sp"></div><div class="pk-h">Paused</div><div class="pk-list"><button class="pk-mb pri" data-act="close">Resume</button><button class="pk-mb" data-act="hist">Hand history</button><button class="pk-mb" data-act="rules">How to play</button><button class="pk-mb" data-act="cheat">Hand rankings and odds</button><button class="pk-mb" data-act="ach">Achievements</button><button class="pk-mb" data-act="settings">Settings</button><button class="pk-mb" data-act="quit">' + (G.mode === "cash" ? "Leave table (keep your chips)" : "Quit to menu") + '</button></div><div class="pk-foot">Play chips only. No real money.</div><div class="sp"></div>', {}); G.paused = true;
+    ui.openLayer('<div class="sp"></div><div class="pk-h">Paused</div><div class="pk-list"><button class="pk-mb pri" data-act="close">Resume</button><button class="pk-mb" data-act="hist">Hand history</button><button class="pk-mb" data-act="rules">How to play</button><button class="pk-mb" data-act="cheat">Hand rankings and odds</button><button class="pk-mb" data-act="sitout">Sit out (auto-fold until you return)</button><button class="pk-mb" data-act="ach">Achievements</button><button class="pk-mb" data-act="settings">Settings</button><button class="pk-mb" data-act="quit">' + (G.mode === "cash" ? "Leave table (keep your chips)" : "Quit to menu") + '</button></div><div class="pk-foot">Play chips only. No real money.</div><div class="sp"></div>', {}); G.paused = true;
   }
   function confirmQuit() {
     const warn = G.mode === "tourney" && G.S && !G.S.over && !G.S.seats[G.hero].out ? "Quitting forfeits your buy-in." : G.mode === "cash" ? "You keep the chips in front of you." : "The game ends.";
@@ -548,6 +584,8 @@ register3d("pk3d", async (kernel, content) => {
     if (a === "stats") { ui.openStats(); return; }
     if (a === "ach") { ach.openPanel(); return; }
     if (a === "settings") { startSettings(); return; }
+    if (a === "sitout") { if (G.mode === "hot") { ui.showToast("Not available in pass and play", 2200); return; } ui.closeLayer(); G.paused = false; G.sitOut = true; ui.setHeroSit(true); ui.showToast("Sitting out: you check or fold each hand. Tap I am back to return.", 3200); return; }
+    if (a === "rejoin") { G.sitOut = false; ui.setHeroSit(false); ui.showToast("Welcome back", 1400); return; }
     if (a === "style") { openStyle(); return; }
     if (a === "hist") { ui.openHistory(G.history); return; }
     if (a === "hint") { prefs.hints = !prefs.hints; savePrefs(); ui.setHintOn(prefs.hints); if (prefs.hints && G.turn) showAdvice(G.turn.h, G.turn.ei); ui.showToast(prefs.hints ? "Learner helper on" : "Learner helper off", 1400); return; }
@@ -569,7 +607,7 @@ register3d("pk3d", async (kernel, content) => {
   window.addEventListener("pointerdown", () => sfx.unlock(), { once: true });
 
   // ---------- boot ----------
-  table.setDeck(prefs.deck); table.setBack(prefs.back); table.setFelt(prefs.felt); SAVE.refill(SV, SAVE.todayStamp()); persist();
+  table.setDeck(prefs.deck); table.setBack(prefs.back); table.setFelt(prefs.felt); applyLook(); SAVE.refill(SV, SAVE.todayStamp()); persist();
   ui.menuMain(); relayout(); demoDeal();
   const view = () => { const h = G.hand; return { mode: G.mode, inGame: G.inGame, chips: SV.chips, escrow: SV.escrow, handNo: G.handNo, street: h ? h.street : null, over: h ? h.over : null, pot: h ? h.pot() : 0, board: h ? h.board.slice() : [], toAct: h ? h.toAct : -1, heroTurn: !!G.turn, awaiting: G.awaiting ? G.awaiting.ids : null, hole: h && heroEng() >= 0 && h.P[heroEng()] ? h.P[heroEng()].hole : null, stacks: G.S ? G.S.seats.map((s) => s.stack) : null, names: G.S ? G.S.seats.map((s) => s.name) : null, level: G.S ? G.S.level : null, over_: G.S ? G.S.over : null, seed: G.lastSeed, busy: table.busy(), layer: ui.layerOpen(), sumNet: G.res ? G.res.net : null, hist: G.history.length, watching: G.watching }; };
   window.__pk = {

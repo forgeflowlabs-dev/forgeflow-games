@@ -49,7 +49,7 @@ const CSS = `
 .pk-lab.pot{background:rgba(10,12,18,.82);border:1px solid rgba(242,210,124,.7);padding:4px 12px;border-radius:13px;color:#f6e3a1;font:800 15px Georgia,serif}
 .pk-lab.pot small{display:block;font:600 10px 'Segoe UI';letter-spacing:.12em;opacity:.7;text-transform:uppercase}
 .pk-lab.hand{background:linear-gradient(#f7e2a0,#cf9d36);color:#2a1a02;padding:3px 10px;border-radius:12px;font-size:12px;text-shadow:none;box-shadow:0 4px 14px rgba(0,0,0,.5)}
-.pk-lab.hand.lose{background:linear-gradient(#e9eef8,#aab6cf);color:#10182a}
+.pk-lab.hand .hnc{display:block;margin-bottom:3px}.pk-lab.hand .mc{height:34px;min-width:27px;font-size:15px;margin:0 2px}.pk-lab.hand{font-size:13px;line-height:1.15}.pk-lab.hand.lose{background:linear-gradient(#e9eef8,#aab6cf);color:#10182a}
 .pk-lab.win{color:#8dffb0;font-size:15px;text-shadow:0 0 14px rgba(70,255,140,.6),0 2px 6px #000}
 .pk-plate{position:relative;display:flex;align-items:center;gap:6px;min-width:96px;max-width:150px;padding:4px 10px 4px 4px;border-radius:30px 14px 14px 30px;background:linear-gradient(rgba(24,28,40,.92),rgba(10,12,18,.92));border:1.5px solid rgba(255,255,255,.22);box-shadow:0 5px 16px rgba(0,0,0,.55);text-align:left;pointer-events:auto;cursor:pointer;transition:border-color .2s,box-shadow .2s,opacity .25s,filter .25s}
 .pk-plate .av{width:36px;height:36px;border-radius:50%;overflow:hidden;flex:none;border:2px solid rgba(255,255,255,.28);background:#222}
@@ -84,8 +84,9 @@ const CSS = `
 .pk-status{position:absolute;left:50%;top:max(58px,calc(env(safe-area-inset-top) + 52px));transform:translateX(-50%);max-width:min(80vw,560px);text-align:center;font:700 clamp(13px,2.2vw,17px)/1.25 'Segoe UI',sans-serif;text-shadow:0 2px 8px #000,0 0 3px #000;z-index:5;padding:0 8px;pointer-events:none}
 .pk-status small{display:block;font:500 12px/1.3 'Segoe UI',sans-serif;opacity:.8;margin-top:2px}
 @media (max-width:700px){.pk-status{top:90px;max-width:92vw}}
-.pk-dock{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 8px;z-index:7;pointer-events:none}
-@media (max-width:760px),(pointer:coarse){.pk-dock{bottom:calc(56px + env(safe-area-inset-bottom))}}
+.pk-stack{position:absolute;left:0;right:0;bottom:calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;z-index:7;pointer-events:none}
+@media (max-width:760px),(pointer:coarse){.pk-stack{bottom:calc(66px + env(safe-area-inset-bottom))}}
+.pk-dock{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px;padding:0 8px;width:100%;min-height:var(--dockh,120px);pointer-events:none}
 .pk-row{display:flex;justify-content:center;align-items:stretch;gap:8px;flex-wrap:wrap;width:100%}
 .pk-rz{display:flex;align-items:center;gap:6px;background:rgba(10,12,18,.84);border:1px solid rgba(242,210,124,.4);border-radius:16px;padding:6px 10px;backdrop-filter:blur(8px);pointer-events:auto;width:min(620px,96vw);flex-wrap:wrap;justify-content:center}
 .pk-rz .pre{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
@@ -163,10 +164,88 @@ table.pk-t{width:100%;border-collapse:collapse;font-size:13px}.pk-t th{font-size
 .pk-lobby{display:flex;flex-direction:column;gap:6px}
 .pk-code{font:900 clamp(36px,9vw,64px) Georgia,serif;letter-spacing:.3em;color:#f6e3a1;text-shadow:0 3px 18px rgba(0,0,0,.7);padding-left:.3em}
 @media(max-width:640px){.pk-sec{padding:10px}.pk-cards{grid-template-columns:1fr 1fr;gap:6px}.pk-card{min-height:60px;padding:8px 10px}.pk-btn{min-width:84px;padding:8px 10px;font-size:13px;min-height:48px}.pk-mb{font-size:14px}.pk-rz{padding:5px 6px}}
-@media(max-height:480px){.pk-logo{font-size:44px}.pk-list{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(880px,96vw);margin-top:8px}.pk-list .pk-mb{flex:1 1 240px;min-height:44px}.pk-foot{display:none}.pk-dock{bottom:4px}.pk-btn{min-height:42px}}
+@media(max-height:480px){.pk-logo{font-size:44px}.pk-list{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(880px,96vw);margin-top:8px}.pk-list .pk-mb{flex:1 1 240px;min-height:44px}.pk-foot{display:none}.pk-btn{min-height:42px}}
 @media (prefers-reduced-motion:reduce){.pk *{transition:none!important}}
 @media (max-width:420px){.pk-hud{gap:4px;padding-left:6px;padding-right:6px}.pk-hudr{gap:4px}.pk-ib{width:36px;height:36px;border-radius:10px}.pk-bank{padding:4px 8px 4px 5px;gap:6px}.pk-bank .n{font-size:17px}.pk-bank .l{display:none}.pk-bank .coin{width:22px;height:22px;font-size:10px}}
 @media (max-width:640px){.pk-row{gap:5px;flex-wrap:nowrap}.pk-btn{min-width:0;flex:1 1 0;padding:6px 3px;min-height:46px;font-size:12px;letter-spacing:.02em}.pk-btn small{font-size:10px}.pk-rz{padding:4px 6px;gap:4px}.pk-rz .pre{gap:3px}.pk-rz .pre button{height:30px;padding:0 7px;font-size:11px}.pk-rz .sl{flex:1 1 100%;min-width:0}.pk-rz .st{width:30px;height:30px}.pk-rz .val{min-width:60px;font-size:16px;padding:2px 4px}.pk-dock{gap:4px}}
+/* ---- hero hand, community cards, layout modes (v2: big DOM cards) ---- */
+.pk{--hw:104px;--bw:84px;--dockh:128px;--cbg1:#fffdf6;--cbg2:#ece6d4;--cedge:rgba(0,0,0,.28);--cback:none}
+.pk-hero{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:end;column-gap:12px;width:min(100%,980px);padding:0 8px;pointer-events:none;min-height:calc(var(--hw)*1.4 + 10px)}
+.pk-hero .hp{justify-self:end;align-self:end;pointer-events:auto;min-width:0;padding-bottom:4px}
+.pk-hero .hl{justify-self:start;align-self:end;min-width:0;padding-bottom:6px;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.pk-hero .hc-row{display:flex;justify-content:center;align-items:flex-end;pointer-events:auto;touch-action:manipulation;position:relative;padding:6px 4px 0;min-width:calc(var(--hw)*1.8)}
+.pk-hero .hc-row.peek{cursor:pointer}
+.pk-hero .hc-row .hc:nth-child(1){transform:rotate(-4deg) translateY(3px);transform-origin:70% 100%}
+.pk-hero .hc-row .hc:nth-child(2){transform:rotate(4deg);margin-left:calc(var(--hw)*-.1);transform-origin:30% 100%}
+.pk-hero .hc-row .hc.best{transform:translateY(-14px) scale(1.04) rotate(0)}
+.pk-hero .hs{font:800 clamp(13px,calc(var(--hw)*.16),19px)/1.15 'Segoe UI',sans-serif;padding:6px 12px;border-radius:12px;background:linear-gradient(#f7e2a0,#cf9d36);color:#2a1a02;box-shadow:0 4px 14px rgba(0,0,0,.5);max-width:calc(var(--hw)*1.5);text-align:left;pointer-events:none}
+.pk-hero .hs.lose{background:linear-gradient(#e9eef8,#aab6cf);color:#10182a}.pk-hero .hs.fold{background:rgba(30,34,46,.9);color:#c9d1e0}
+.pk-hero .hs small{display:block;font:600 .72em 'Segoe UI';opacity:.75;margin-top:1px}
+.pk-hero .hn{font:700 12px/1.2 'Segoe UI';color:#9fe0ff;text-shadow:0 2px 6px #000;max-width:calc(var(--hw)*1.5)}
+.pk-hero .peekhint{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);z-index:3;white-space:nowrap;font:800 15px 'Segoe UI';padding:7px 14px;border-radius:12px;background:rgba(10,12,18,.88);border:1px solid #f2d27c;color:#f6e3a1;pointer-events:none}
+.pk-hero .hp .pk-plate{min-width:92px;max-width:156px;transform:none}
+.hc{position:relative;width:var(--hw);height:calc(var(--hw)*1.4);flex:none;perspective:1000px;transition:transform .28s cubic-bezier(.2,.9,.3,1.2),filter .3s,opacity .3s}
+.hc .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .42s cubic-bezier(.3,.8,.3,1)}
+.hc.down .in{transform:rotateY(180deg)}
+.hc .fc,.hc .bk{position:absolute;inset:0;border-radius:calc(var(--hw)*.095);backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6px 18px rgba(0,0,0,.55),0 1px 3px rgba(0,0,0,.6)}
+.hc .fc{background:linear-gradient(135deg,var(--cbg1),var(--cbg2));border:2px solid var(--cedge);overflow:hidden}
+.hc .bk{transform:rotateY(180deg);background:var(--cback) center/cover no-repeat,#24324a;border:2px solid rgba(255,255,255,.55)}
+.hc .cr{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.92;font:800 calc(var(--hw)*.31) Georgia,'Times New Roman',serif;letter-spacing:-.04em}
+.hc .cr i{font-style:normal;font-size:.78em;letter-spacing:0;line-height:1;font-family:'Segoe UI Symbol','Apple Symbols','DejaVu Sans',sans-serif}
+.hc .cr.tl{left:calc(var(--hw)*.07);top:calc(var(--hw)*.035)}
+.hc .cr.br{right:calc(var(--hw)*.07);bottom:calc(var(--hw)*.035);transform:rotate(180deg)}
+.hc .ct{position:absolute;left:0;right:0;top:46%;transform:translateY(-38%);display:flex;flex-direction:column;align-items:center;line-height:.95;pointer-events:none}
+.hc .ct b{font:800 calc(var(--hw)*.46) Georgia,'Times New Roman',serif;letter-spacing:-.05em}
+.hc .ct i{font-style:normal;font-size:calc(var(--hw)*.46);line-height:1;font-family:'Segoe UI Symbol','Apple Symbols','DejaVu Sans',sans-serif;margin-top:calc(var(--hw)*-.02)}
+.hc.fl .in{animation:pkflip .55s cubic-bezier(.3,.8,.3,1) both}
+@keyframes pkflip{from{transform:rotateY(180deg)}to{transform:rotateY(0)}}
+.hc.dl{animation:pkdeal .5s cubic-bezier(.2,.9,.3,1) both}
+@keyframes pkdeal{from{opacity:0;transform:translateY(70px) scale(.6)}to{opacity:1}}
+.hc.best .fc{box-shadow:0 0 0 3px #ffd36a,0 0 26px 4px rgba(255,211,106,.85),0 6px 18px rgba(0,0,0,.55)}
+.hc.dim{filter:brightness(.55) saturate(.7)}
+.hc.gone{opacity:0;transform:translateY(60px) scale(.8)!important}
+.pk-board{display:flex;align-items:center;justify-content:center;gap:max(4px,calc(var(--bw)*.07));pointer-events:none;padding:0 4px}
+.pk-board .bs{width:var(--bw);height:calc(var(--bw)*1.4);border-radius:calc(var(--bw)*.1);border:2px dashed rgba(244,222,160,.2);flex:none;position:relative}
+.pk-board .hc{--hw:var(--bw);position:absolute;left:-2px;top:-2px;width:var(--bw);height:calc(var(--bw)*1.4)}
+.pk-board .hc.best{transform:translateY(-10px) scale(1.05)}
+.pk-lab.boardwrap{z-index:2}
+.pk-lab.boardwrap .potpill{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap}
+.pk-lab.potpill-h{display:none}
+.m-land .pk-stack{flex-direction:row;align-items:flex-end;justify-content:space-between;bottom:6px;padding:0 6px}
+.m-land .pk-hero{flex:1 1 auto;width:auto;min-width:0;padding:0}
+.m-land .pk-dock{width:262px;flex:none;margin-bottom:60px;padding:0;min-height:0}
+.m-land .pk-status{left:auto;right:6px;top:52px;transform:none;width:262px;max-width:262px;font-size:13px}.m-land .pk-rz .pre button:last-child{display:none}.m-land .pk-rz .pre{flex-wrap:nowrap;width:100%}.m-land .pk-rz .pre button{flex:1 1 0;min-width:0;padding:0 2px}.m-land .pk-rz .sl{min-width:0;flex-wrap:nowrap}.m-land .pk-rz .val{min-width:52px}.m-land .pk-rz .st{flex:none}
+.m-land .pk-rz{width:100%}
+.m-land .pk-row{flex-wrap:wrap}
+.m-land .pk-row .pk-btn{flex:1 1 calc(50% - 4px);min-height:44px;padding:4px 6px;font-size:13px}
+.m-land .pk-hero .hs{font-size:13px;padding:5px 9px}
+.m-land .pk-hero .hp .pk-plate{min-width:86px}
+.m-port .pk-hero .hp .pk-plate,.m-land .pk-hero .hp .pk-plate{padding:3px 8px 3px 3px;gap:4px;min-width:0;max-width:100%}.m-port .pk-hero .hp .av,.m-land .pk-hero .hp .av{width:30px;height:30px}
+.m-port .pk-hero .hp .nm,.m-land .pk-hero .hp .nm{font-size:11.5px;max-width:56px}
+.pk-hud>div:first-child{min-width:0;flex:1 1 auto}.pk-info{white-space:normal;max-width:min(46vw,520px)}@media (min-width:700px){.pk-info{white-space:nowrap;max-width:none}}
+.pk-hero .sitbtn{min-width:0;min-height:44px;padding:6px 10px;pointer-events:auto}
+.pk-rz .pre button{min-height:40px;height:auto}
+.pk-rz .st{width:44px;height:44px}
+.pk-rz .val{min-height:44px;display:grid;place-items:center}
+.pk-rz input[type=range]{height:44px}
+@media (pointer:coarse),(max-width:760px){.pk-rz .pre button{height:44px;min-width:46px;padding:0 9px}.pk-rz .st{width:44px;height:44px}.pk-rz .val{min-height:44px}.pk-btn{min-height:52px}.pk-ib{width:44px;height:44px}}
+.pk-rz input[type=range]::-webkit-slider-thumb{width:26px;height:26px}.pk-rz input[type=range]::-moz-range-thumb{width:26px;height:26px}
+.pk-rz{padding:6px 8px;gap:6px 8px}
+.pk-lab.amt{font-size:13px;padding:2px 9px}
+@media (max-width:420px){.pk-ib{width:44px;height:44px}.pk-hud{gap:2px}.pk-hudr{gap:2px}}
+@media (prefers-reduced-motion:reduce){.hc.fl .in,.hc.dl{animation:none!important}}
+.pk-plate{min-width:calc(96px*var(--k,1));max-width:calc(156px*var(--k,1));padding:calc(4px*var(--k,1)) calc(10px*var(--k,1)) calc(4px*var(--k,1)) calc(4px*var(--k,1));gap:calc(6px*var(--k,1))}
+.pk-plate .av{width:calc(36px*var(--k,1));height:calc(36px*var(--k,1))}
+.pk-plate .nm{font-size:calc(12px*var(--k,1));max-width:calc(84px*var(--k,1))}
+.pk-plate .sk{font-size:calc(14px*var(--k,1))}
+.pk-plate .ac{font-size:calc(11px*var(--k,1));bottom:calc(-17px*var(--k,1))}
+.pk-plate .bd i{font-size:calc(10px*var(--k,1))}
+.pk-lab.amt{font-size:calc(13px*var(--k,1))}.pk-lab.pot{font-size:calc(15px*var(--k,1))}.pk-lab.hand{font-size:calc(13px*var(--k,1))}
+.m-wide .pk-status{font-size:calc(17px*var(--k,1))}.m-wide .pk-status small{font-size:calc(12px*var(--k,1))}
+.m-wide .pk-btn{min-height:calc(52px*var(--k,1));min-width:calc(108px*var(--k,1));font-size:calc(15px*var(--k,1))}.m-wide .pk-btn small{font-size:calc(11px*var(--k,1))}
+.m-wide .pk-rz{width:min(calc(620px*var(--k,1)),96vw)}.m-wide .pk-rz .pre button{height:calc(38px*var(--k,1));font-size:calc(12px*var(--k,1))}.m-wide .pk-rz .val{font-size:calc(18px*var(--k,1));min-width:calc(74px*var(--k,1))}
+.m-wide .pk-hud .pk-bank .n{font-size:calc(20px*var(--k,1))}.m-wide .pk-ib{width:calc(42px*var(--k,1));height:calc(42px*var(--k,1))}
+
 `;
 
 export function createUI({ parent, prefs, save, hooks }) {
@@ -181,7 +260,9 @@ export function createUI({ parent, prefs, save, hooks }) {
   const hud = el("div", "pk-hud", '<div><div class="pk-bank"><div class="coin">$</div><div><div class="n" data-bal>0</div><div class="l" data-ball>play chips</div></div><div class="d" data-delta></div></div><div class="pk-info" data-info></div></div><div class="pk-hudr"><button class="pk-ib" data-act="hint" aria-label="Learner helper" title="Learner helper (T)">' + ic("bulb") + '</button><button class="pk-ib" data-act="hist" aria-label="Hand history" title="Hand history (Y)">' + ic("hist") + '</button><button class="pk-ib" data-act="rules" aria-label="How to play" title="How to play (H)">?</button><button class="pk-ib" data-act="cheat" aria-label="Hand rankings" title="Hand rankings (R)">' + ic("list") + '</button><button class="pk-ib" data-act="pause" aria-label="Menu" title="Menu (Esc)">' + ic("menu") + "</button></div>");
   const status = el("div", "pk-status"), dock = el("div", "pk-dock"), adv = el("div", "pk-adv"), banner = el("div", "pk-banner"), toast = el("div", "pk-toast");
   adv.style.display = "none"; hud.style.display = "none"; status.style.display = "none";
-  root.append(hud, status, dock, adv, banner, toast);
+  const stack = el("div", "pk-stack"), hero = el("div", "pk-hero", '<div class="hp" data-hp></div><div class="hc-row" data-hrow></div><div class="hl" data-hl></div>');
+  stack.append(hero, dock); stack.style.display = "none";
+  root.append(hud, status, stack, adv, banner, toast);
   const balEl = hud.querySelector("[data-bal]"), deltaEl = hud.querySelector("[data-delta]"), infoEl = hud.querySelector("[data-info]"), hintBtn = hud.querySelector('[data-act="hint"]');
   let shownBal = null, balAnim = null;
   function setBalance(n, delta, label) {
@@ -193,7 +274,7 @@ export function createUI({ parent, prefs, save, hooks }) {
   }
   const setInfo = (html) => { infoEl.innerHTML = html || ""; };
   function setStatus(t, sub) { status.style.display = t ? "" : "none"; status.innerHTML = esc(t || "") + (sub ? "<small>" + esc(sub) + "</small>" : ""); }
-  function showHud(on) { hud.style.display = on ? "" : "none"; if (!on) { status.style.display = "none"; dock.innerHTML = ""; adv.style.display = "none"; } }
+  function showHud(on) { hud.style.display = on ? "" : "none"; stack.style.display = on ? "" : "none"; boardEl.style.display = on ? "" : "none"; if (!on) { status.style.display = "none"; dock.innerHTML = ""; adv.style.display = "none"; clearHero(); clearBoard(); } }
   function showBanner(text, kind, sub, ms) { banner.className = "pk-banner" + (kind === "lose" ? " lose" : ""); banner.innerHTML = esc(text) + (sub ? "<small>" + esc(sub) + "</small>" : ""); void banner.offsetWidth; banner.classList.add("on"); clearTimeout(showBanner._t); showBanner._t = setTimeout(() => banner.classList.remove("on"), ms || 2300); }
   function showToast(t, ms) { toast.textContent = t; toast.classList.add("on"); clearTimeout(showToast._t); showToast._t = setTimeout(() => toast.classList.remove("on"), ms || 2600); }
   function setHintOn(on) { hintBtn.classList.toggle("on", !!on); if (!on) { adv.style.display = "none"; } }
@@ -204,6 +285,77 @@ export function createUI({ parent, prefs, save, hooks }) {
     adv.innerHTML = '<span class="sg">Suggestion: ' + esc(a.suggestion) + "</span>" + (a.hand ? "<b>" + esc(a.hand.name) + "</b><br>" : "<b>" + esc(a.label) + "</b> (top " + Math.max(1, Math.round(a.pct * 100)) + "% hand)<br>")
       + (eq != null ? 'Win chance about <b>' + eq + '%</b><div class="bar"><i style="width:' + eq + '%"></i></div>' : "")
       + (a.toCall > 0 ? "Pot odds: you need <b>" + Math.round(a.potOdds * 100) + "%</b> to call<br>" : "") + (a.outs ? "Outs: <b>" + a.outs + "</b><br>" : "") + '<span style="opacity:.8">' + esc(a.reason || "") + "</span>";
+  }
+
+  // ---------- hero hand + community cards (big DOM cards, readable on every viewport) ----------
+  const RKL = { 10: "10", 11: "J", 12: "Q", 13: "K", 14: "A" };
+  let LOOK = { deck: { bg: ["#fffdf6", "#ece6d4"], edge: "rgba(0,0,0,.28)", ink: ["#15171c", "#c4252f", "#c4252f", "#15171c"] }, back: "" };
+  const hrow = hero.querySelector("[data-hrow]"), hpl = hero.querySelector("[data-hp]"), hlab = hero.querySelector("[data-hl]");
+  const boardEl = el("div", "pk-board", [0, 1, 2, 3, 4].map(() => '<div class="bs"></div>').join("")); boardEl.style.display = "none";
+  const H = { sit: false, ids: null, down: false, peekable: false, name: "", label: "", labelCls: "", hint: false, best: null, state: null }, B = { ids: [null, null, null, null, null], best: null };
+  function cardEl(id, cls) {
+    const Ev = E(), r = Ev.rankOf(id), s = Ev.suitOf(id), L = RKL[r] || String(r), g = SUIT_GLYPH[s], col = LOOK.deck.ink[s];
+    const d = el("div", "hc " + (cls || ""), '<div class="in"><div class="fc" style="color:' + col + '"><b class="cr tl">' + L + "<i>" + g + '</i></b><b class="cr br">' + L + "<i>" + g + '</i></b><div class="ct"><b>' + L + "</b><i>" + g + '</i></div></div><div class="bk"></div></div>');
+    d.dataset.id = id; d.setAttribute("role", "img"); d.setAttribute("aria-label", Ev.cardName(id)); return d;
+  }
+  const setVar = (k, v) => { root.style.setProperty(k, v); boardEl.style.setProperty(k, v); parent.style.setProperty(k, v); };   // the board lives in the table label layer, outside .pk
+  function setLook(deckStyle, backUrl) {
+    if (deckStyle) LOOK.deck = deckStyle; if (backUrl != null) LOOK.back = backUrl;
+    setVar("--cbg1", LOOK.deck.bg[0]); setVar("--cbg2", LOOK.deck.bg[1]); setVar("--cedge", LOOK.deck.edge); setVar("--cback", LOOK.back ? "url(" + LOOK.back + ")" : "none");
+    if (H.ids) renderHero(false); renderBoard(false);
+  }
+  function renderHero(animate) {
+    hrow.innerHTML = ""; hrow.classList.toggle("peek", !!H.peekable);
+    if (H.ids) {
+      H.ids.forEach((id, i) => { const c = cardEl(id, (H.down ? "down " : "") + (animate ? "dl " : "") + (H.best && H.best.has(id) ? "best " : H.best ? "dim " : "") + (H.state === "fold" ? "dim " : "")); if (animate) c.style.animationDelay = i * 0.12 + "s"; if (animate && !H.down) { c.classList.add("fl"); c.querySelector(".in").style.animationDelay = (0.25 + i * 0.12) + "s"; } hrow.appendChild(c); });
+      if (H.down && H.hint) hrow.appendChild(el("div", "peekhint", "Tap your cards to peek"));
+    } else { hrow.appendChild(el("div", "hc", "")).style.visibility = "hidden"; }
+    renderHeroLabel();
+  }
+  function renderHeroLabel() {
+    hlab.innerHTML = (H.sit ? '<button class="pk-btn pri sitbtn" data-act="rejoin">I am back<small>Sitting out</small></button>' : "") + (H.name ? '<div class="hn">' + esc(H.name) + "</div>" : "") + (H.label ? '<div class="hs ' + H.labelCls + '">' + H.label + "</div>" : "");
+  }
+  /** show my two hole cards. o: {ids, down (face down, tap to peek), peekable, name, hint} */
+  function setHero(o) {
+    H.ids = o.ids ? o.ids.slice() : null; H.down = !!o.down; H.peekable = !!o.peekable; H.name = o.name || ""; H.hint = !!o.hint; H.best = null; H.state = null; H.labelCls = ""; H.label = o.label || "";
+    renderHero(true);
+  }
+  function clearHero() { H.ids = null; H.down = false; H.peekable = false; H.name = ""; H.label = ""; H.best = null; H.state = null; hrow.innerHTML = ""; hrow.appendChild(el("div", "hc", "")).style.visibility = "hidden"; hrow.classList.remove("peek"); renderHeroLabel(); }
+  function setHeroLabel(text, cls, sub) { H.label = text ? esc(text) + (sub ? "<small>" + esc(sub) + "</small>" : "") : ""; H.labelCls = cls || ""; renderHeroLabel(); }
+  function heroPeek(on) { if (!H.ids) return; H.down = on == null ? !H.down : !on; hrow.querySelectorAll(".hc").forEach((c) => c.classList.toggle("down", H.down)); const ph = hrow.querySelector(".peekhint"); if (ph) ph.style.display = H.down ? "" : "none"; }
+  /** showdown: which of my cards are in the best five (null = no highlight); state "fold" dims them */
+  function setHeroResult(best, state) { H.best = best ? new Set(best) : null; H.state = state || null; hrow.querySelectorAll(".hc").forEach((c) => { const id = +c.dataset.id; c.classList.toggle("best", !!(H.best && H.best.has(id))); c.classList.toggle("dim", !!((H.best && !H.best.has(id)) || state === "fold")); c.classList.remove("down"); }); H.down = false; const ph = hrow.querySelector(".peekhint"); if (ph) ph.remove(); }
+  function setHeroSit(on) { H.sit = !!on; renderHeroLabel(); }
+  function setHeroPlate(html) { hpl.innerHTML = html || ""; }
+  hrow.addEventListener("click", () => { if (H.peekable && H.ids) heroPeek(); });
+  function renderBoard(animate, fromIdx) {
+    const slots = boardEl.querySelectorAll(".bs");
+    slots.forEach((sl, i) => {
+      const id = B.ids[i], cur = sl.firstElementChild;
+      if (id == null) { if (cur) cur.remove(); return; }
+      if (cur && +cur.dataset.id === id && !animate) { cur.classList.toggle("best", !!(B.best && B.best.has(id))); cur.classList.toggle("dim", !!(B.best && !B.best.has(id))); return; }
+      if (cur && +cur.dataset.id === id) return;
+      if (cur) cur.remove();
+      const c = cardEl(id, (animate ? "dl fl " : "") + (B.best ? (B.best.has(id) ? "best " : "dim ") : ""));
+      if (animate) { const d = Math.max(0, i - (fromIdx || 0)) * 0.13; c.style.animationDelay = d + "s"; c.querySelector(".in").style.animationDelay = (d + 0.22) + "s"; }
+      sl.appendChild(c);
+    });
+  }
+  /** community cards: ids = array of 0..5 card ids (shown so far). New ones deal in with a flip. */
+  function setBoard(ids) { const from = B.ids.findIndex((x) => x == null); B.ids = [0, 1, 2, 3, 4].map((i) => (ids[i] != null ? ids[i] : null)); renderBoard(true, from < 0 ? 5 : from); }
+  function setBoardResult(best) { B.best = best ? new Set(best) : null; renderBoard(false); }
+  function clearBoard() { B.ids = [null, null, null, null, null]; B.best = null; renderBoard(false); }
+  /** pick the layout mode and the card sizes from the viewport; returns {mode, hw, bw} */
+  function setLayout(w, h) {
+    const portrait = w / h < 0.95, land = !portrait && h < 520, mode = portrait ? "port" : land ? "land" : "wide";
+    let hw, bw, dockh;
+    if (mode === "wide") { hw = Math.min(w * 0.088, h * 0.15, 156); bw = Math.min(w * 0.07, h * 0.118, 124); dockh = Math.round((h < 640 ? 112 : 126) * Math.max(1, Math.min(1.4, Math.min(w / 1280, h / 720)))); }
+    else if (mode === "port") { hw = Math.min(w * 0.27, h * 0.14, 140); bw = Math.min(w * 0.168, h * 0.085, 96); dockh = w < 480 ? 170 : 134; }
+    else { hw = Math.min(w * 0.09, h * 0.2); bw = Math.min(w * 0.065, h * 0.135); dockh = 0; }
+    hw = Math.max(64, Math.round(hw)); bw = Math.max(46, Math.round(bw)); const k = mode === "wide" ? Math.max(1, Math.min(1.4, Math.min(w / 1280, h / 720))) : mode === "port" ? (w < 480 ? 0.92 : 1.1) : 0.9; setVar("--k", k.toFixed(3));
+    setVar("--hw", hw + "px"); setVar("--bw", bw + "px"); setVar("--dockh", dockh + "px");
+    root.classList.remove("m-wide", "m-port", "m-land"); root.classList.add("m-" + mode);
+    return { mode, hw, bw };
   }
 
   // ---------- seat plates ----------
@@ -357,6 +509,7 @@ export function createUI({ parent, prefs, save, hooks }) {
       + '<div class="pk-r"><div class="n">Music</div><input type="range" min="0" max="1" step="0.05" value="' + shell.musicVolume + '" data-rg="music" aria-label="Music volume"></div>'
       + '<div class="pk-r"><div class="n">Sound effects</div><input type="range" min="0" max="1" step="0.05" value="' + shell.sfxVolume + '" data-rg="sfx" aria-label="Sound effects volume"></div>'
       + '<div class="pk-r"><div><div class="n">Learner helper</div><div class="d">Shows hand strength, win chance, pot odds, outs and a suggestion on your turn.</div></div>' + tg("hints", prefs.hints) + "</div>"
+      + '<div class="pk-r"><div><div class="n">Four-colour cards</div><div class="d">Spades black, hearts red, diamonds blue, clubs green: easier to tell apart.</div></div>' + tg("fourColor", prefs.deck === "four") + "</div>"
       + '<div class="pk-r"><div><div class="n">Show opponent styles</div><div class="d">A small tag under each bot (tight, loose, aggressive...). Turn off for a harder read.</div></div>' + tg("showStyles", prefs.showStyles) + "</div>"
       + '<div class="pk-r"><div><div class="n">Action timer</div><div class="d">Time you have to act. When it runs out you check, or fold if there is a bet.</div></div>' + seg("timer", [[0, "Off"], [20, "20s"], [30, "30s"], [45, "45s"]], prefs.timer) + "</div>"
       + '<div class="pk-r"><div><div class="n">Game speed</div></div>' + seg("speed", [["normal", "Normal"], ["fast", "Fast"]], prefs.speed) + "</div>"
@@ -426,5 +579,5 @@ export function createUI({ parent, prefs, save, hooks }) {
   requestAnimationFrame(padLoop);
   window.addEventListener("gamepadconnected", () => showToast("Controller connected: d-pad / stick to move, A to select, B to go back"));
 
-  return { root, hud, el, setBalance, setInfo, setStatus, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, pickHot, openRules, openCheat, openStats, openSettings, openStyle, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
+  return { root, hud, el, stack, hero, boardEl, setHero, clearHero, setHeroLabel, heroPeek, setHeroResult, setHeroPlate, setHeroSit, setBoard, setBoardResult, clearBoard, setLook, setLayout, cardEl, setBalance, setInfo, setStatus, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, pickHot, openRules, openCheat, openStats, openSettings, openStyle, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
 }

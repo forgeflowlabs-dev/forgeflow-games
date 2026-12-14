@@ -36,3 +36,13 @@ re-sends everything on `forgeflow:identity` signedIn). Rules in `pk_ach_rules.js
 ## Known limits
 - Bots never play online; online needs at least two humans. Online players who bust leave the table (no spectating).
 - No rake, no real-money anything, by design.
+
+## Table layout (v2, 2026-12-14): big DOM cards
+- The hero's two hole cards and the five community cards are **DOM cards** (`pk_ui.js`: `setHero`, `setBoard`), not 3D meshes, so they stay large and sharp on every
+  viewport: corner rank+suit AND a big centre rank+suit, deck colours from `pk_skins.DECK_STYLE` (classic / four-colour / noir / parchment), card back from `backPreview`.
+  3D still draws the table, seats' face-down cards, chips, dealer button and the opponents' showdown cards; the bottom seat's 3D cards are hidden (the DOM cards replace them).
+- Layout modes (`ui.setLayout(w,h)`): `m-wide` (landscape, h >= 520), `m-port` (portrait), `m-land` (landscape phone: action dock in a right-hand column, `table.layout` gets a right pad).
+  Card sizes come from the viewport (`--hw` hero card width, `--bw` board card width, `--k` text scale) so they never fall below 64 px / 46 px wide.
+- The table camera is fitted to the band left free by the HUD and the hero panel (`relayout()` in `pk_game.js`); the hero panel overlays the lower rim of the table.
+- Hero panel = plate (left) + cards + live hand label (right). Pass-and-play: cards stay face down until tapped (tap again to hide). Sit out lives in the pause menu.
+- Showdown: the winner's best five are lit (board cards in DOM, hole cards in 3D / DOM for the hero), the rest dimmed; every revealed hand gets a label with mini cards + its name.
