@@ -1,0 +1,87 @@
+diff -ru --strip-trailing-cr -x tl.ts p20base/games/blocktooth/_harness/probe_balance.ts p20proto/games/blocktooth/_harness/probe_balance.ts
+--- p20base/games/blocktooth/_harness/probe_balance.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/_harness/probe_balance.ts	2026-10-01 00:04:05.578303900 -0500
+@@ -68,7 +68,7 @@
+ };
+ const SETS = (arg('sets', 'P-human,P-bot,Q-human') as string).split(',').filter((s) => s in SET_DEFS);
+ const SEED_OVERRIDE = arg('seeds');
+-const MAX_T = 720 * 30 + 600;          // pa.ts: 12 sim-minutes + 20 s
++const MAX_T = 1500 * 30 + 600;          // pa.ts: 12 sim-minutes + 20 s
+ const POD_FAR_H = 12;                  // B9: pod-time beyond 12 H (the POP-UP PARK reach)
+ const GATES = ['stencil1', 'cordon2', 'switchboard5'];
+ const MAINS = ['caisson4', 'irongully', 'parkade6'];
+diff -ru --strip-trailing-cr -x tl.ts p20base/games/blocktooth/_harness/probe_endless.ts p20proto/games/blocktooth/_harness/probe_endless.ts
+--- p20base/games/blocktooth/_harness/probe_endless.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/_harness/probe_endless.ts	2026-10-01 01:17:30.082022900 -0500
+@@ -139,7 +139,7 @@
+  *  way is dev-killed after its intro), then dev-kill it (the cheat's path) and step through the Size V finale:
+  *  the run files `runEnd clear`. Returns false when no clear happened. */
+ function playToClear(w: World): boolean {
+-  const cap = 600 * SIM_HZ;
++  const cap = 1300 * SIM_HZ;
+   for (let i = 0; i < cap && !w.run.result; i++) {
+     botStep(w);
+     const bb = w.boss;
+diff -ru --strip-trailing-cr -x tl.ts p20base/games/blocktooth/_harness/probe_gatekeepers.ts p20proto/games/blocktooth/_harness/probe_gatekeepers.ts
+--- p20base/games/blocktooth/_harness/probe_gatekeepers.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/_harness/probe_gatekeepers.ts	2026-10-01 00:59:17.796423200 -0500
+@@ -255,7 +255,7 @@
+   // RAMROD bookkeeping (case 14): state at the END of the previous tick (what stepDirector sees)
+   let prevEligibleBase = true;   // !fightAlive && !(pending 1..3) && !bossSpawned
+   let firstEliteT = NaN, firstEligibleT = NaN;
+-  const maxT = 13 * 60;
++  const maxT = 25 * 60;
+   let prevMask = 0;
+   while (!w.run.result && w.t < maxT) {
+     drafts(w);
+diff -ru --strip-trailing-cr -x tl.ts p20base/games/blocktooth/_harness/probe_map.ts p20proto/games/blocktooth/_harness/probe_map.ts
+--- p20base/games/blocktooth/_harness/probe_map.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/_harness/probe_map.ts	2026-10-01 00:43:02.024056500 -0500
+@@ -527,7 +527,7 @@
+   const pendingXp: { tick: number; xp: number }[] = [];
+   const bad = (s: string) => { if (r.bad.length < 8) r.bad.push(s); };
+   const cfgB = S.dobj.OBJECTIVE_BIOME[biome];
+-  while (!w.run.result && w.t < 900) {
++  while (!w.run.result && w.t < 1500) {
+     while (S.draft.hasPendingDraft(w)) {
+       const off = w.upgrades.offer && w.upgrades.offer.length ? w.upgrades.offer : S.draft.rollOffer(w, w.upgrades.chestDrafts > 0);
+       S.draft.pickUpgrade(w, S.bot.botPickUpgrade(w, off));
+diff -ru --strip-trailing-cr -x tl.ts p20base/games/blocktooth/_harness/probe_sim.ts p20proto/games/blocktooth/_harness/probe_sim.ts
+--- p20base/games/blocktooth/_harness/probe_sim.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/_harness/probe_sim.ts	2026-10-01 00:53:05.029123000 -0500
+@@ -75,13 +75,13 @@
+ const GATE_SPAWN_BANDS = GATE2_V3.spawnBand;
+ const BREACH_BANDS = GATE2_V3.breachBand;
+ const MAIN_SPAWN_BAND = GATE2_V3.mainSpawn;
+-const CLEAR_WINDOW_S: readonly [number, number] = [480, 720];
++const CLEAR_WINDOW_S: readonly [number, number] = [1020, 1440];
+ const CLEARS_REQUIRED = 8;          // of 12
+-const DRAFT_EARLY_S = 180;
++const DRAFT_EARLY_S = 360;
+ /** The contract says "~10–25 s": the median must sit in the band ±20 % (hard) — [8, 30] s;
+  *  outside [10, 25] but inside the tolerance prints a note. */
+-const DRAFT_GAP_BAND: readonly [number, number] = [10, 25];
+-const DRAFT_GAP_HARD: readonly [number, number] = [8, 30];
++const DRAFT_GAP_BAND: readonly [number, number] = [16, 40];
++const DRAFT_GAP_HARD: readonly [number, number] = [13, 48];
+ const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
+ 
+ // ─────────────────────────────── args ───────────────────────────────
+@@ -92,7 +92,7 @@
+ }
+ 
+ function parseArgs(argv: string[]): Args {
+-  const a: Args = { titans: [...TITAN_IDS], biomes: [...BIOME_IDS], seed: 1337, minutes: 13, quiet: false, det: 2, json: null, meta: 'fresh' };
++  const a: Args = { titans: [...TITAN_IDS], biomes: [...BIOME_IDS], seed: 1337, minutes: 25, quiet: false, det: 2, json: null, meta: 'fresh' };
+   for (let i = 0; i < argv.length; i++) {
+     const k = argv[i];
+     const v = (): string => {
+@@ -408,7 +408,7 @@
+   for (let k = 1; k <= 4; k++) if (r.gateCapped[k]) v.push(`${id}: the slot ${k} time cap fired (gateLocked capped @${r.gateLockT[k].toFixed(0)} s) — the XP economy did not deliver the level (§2.7)`);
+   const [mlo, mhi] = MAIN_SPAWN_BAND;
+   if (Number.isNaN(r.bossT)) { if (endT > mhi) v.push(`${id}: the city boss never spawned by ${mhi} s${died}`); }
+-  else if (r.bossT < mlo || r.bossT > mhi) v.push(`${id}: the city boss spawned at ${r.bossT.toFixed(0)} s, outside ${mlo}–${mhi} s`);
++  else if (r.bossT < mlo - 1e-6 || r.bossT > mhi) v.push(`${id}: the city boss spawned at ${r.bossT.toFixed(0)} s, outside ${mlo}–${mhi} s`);
+   if (!Number.isNaN(r.rankT[4]) && !(r.rankVOnKillTick === true && Math.abs(r.rankT[4] - r.mainKillT) < 1e-6)) v.push(`${id}: Size V at ${r.rankT[4].toFixed(0)} s is not on the city boss's kill tick (kill ${Number.isNaN(r.mainKillT) ? '—' : r.mainKillT.toFixed(2)})`);
+   if (!Number.isNaN(r.levelAtMainSpawn) && !Number.isNaN(r.levelAtMainKill) && r.levelAtMainKill - r.levelAtMainSpawn > GATE2_V3.mainFightLevels.max) v.push(`${id}: ${r.levelAtMainKill - r.levelAtMainSpawn} levels gained in the city fight (> ${GATE2_V3.mainFightLevels.max})`);
+   const g = earlyDraftGap(r);

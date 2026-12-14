@@ -49,6 +49,7 @@ import { nextSquadId, ringPoint, ringRadius, spawnEnemy } from './enemies.ts';
 import { endlessBudgetMul } from '../meta/endless.ts';
 import { fightAlive, gateSpawnMul } from '../meta/gates.ts';
 import { redLightActive } from '../meta/powerups.ts';
+import { diffOf, surgeLevel } from '../core/difficulty.ts';
 
 // ─────────────────────────────── tuning (lane-local) ───────────────────────────────
 const FIRST_WAVE_S = 2.5;
@@ -97,7 +98,10 @@ const CAP: Record<EnemyKind, readonly number[]> = {
   walker: [0, 0, 0, 6, 8],
   elite: [0, 0, 2, 2, 2],
 };
-const capOf = (w: World, k: EnemyKind) => CAP[k][w.titan.rank];
+const capOf = (w: World, k: EnemyKind) => {
+  const c = CAP[k][w.titan.rank];
+  return c > 0 ? Math.max(1, Math.round(c * Math.sqrt(diffOf(w).spawn))) : 0;   // DIFFICULTY: caps follow sqrt(spawn density)
+};
 
 /** Pick weights while the boss is on the field: the adds are the artillery that paints the ground
  *  around the fight (tank lanes, mortar barrages, dives) — not chaff that soaks the titan's
@@ -197,7 +201,26 @@ export function budgetRate(w: World): number {
   }
   const out = bossRules(w) ? r * BOSS_SPAWN_MUL : r * sizeIvRamp(w);
   return out * endlessBudgetMul(w)    // v2: EXTENDED COVERAGE escalation (1 outside endless)
+    * diffOf(w).spawn * surgeMulNow(w)  // DIFFICULTY: spawn density + the RESPONSE SURGE in force (1 otherwise)
     * gateSpawnMul(w);                // GATEKEEPERS §6.3: GATES.spawnMul × pressure while a home gatekeeper is alive (1 otherwise)
+}
+
+// ─────────────────────────────── DIFFICULTY: RESPONSE SURGES (escalating threat waves) ───────────────────────────────
+/** × spawn budget while a RESPONSE SURGE is in force (1 otherwise, and never during a gatekeeper / city-boss fight). */
+function surgeMulNow(w: World): number {
+  const lv = surgeLevel(w);
+  if (lv <= 0 || w.mode === 'vs' || w.gates.active !== 0 || (w.boss && w.boss.alive)) return 1;
+  const F = diffOf(w);
+  return Math.min(F.surgeMax, F.surgeMul + F.surgeStep * (lv - 1));
+}
+
+/** The heavy a VETERAN escort fields at this Size (alternating by surge level so two surges differ). */
+function escortKind(w: World, lv: number): EnemyKind {
+  const r = w.titan.rank;
+  if (r >= 3) return lv % 2 ? 'tank' : 'walker';
+  if (r === 2) return lv % 2 ? 'tank' : 'apc';
+  if (r === 1) return 'buggy';
+  return 'android';
 }
 
 const P = { x: 0, z: 0 };
@@ -220,7 +243,13 @@ function spawnGroup(w: World, kind: EnemyKind, n: number): number {
     }
     return n;
   }
-  if (n <= 1) { spawnEnemy(w, kind, P.x, P.z); return 1; }
+  if (n <= 1) {
+    // DIFFICULTY: some heavies arrive as VETERANS (marked, 4x HP). veteranP 0 draws nothing (Casual stays on the old stream).
+    const vp = diffOf(w).veteranP;
+    const vet = vp > 0 && (kind === 'apc' || kind === 'tank' || kind === 'walker') && rs() < vp;
+    spawnEnemy(w, kind, P.x, P.z, vet ? { elite: true } : undefined);
+    return 1;
+  }
   // clusters: scatter around the ring point (drones in the air, wardens along the street)
   const spread = kind === 'drone' ? 5 : 3;
   for (let i = 0; i < n; i++) {
@@ -272,6 +301,30 @@ function runWave(w: World): void {
     D.data['spawned_' + kind] = (D.data['spawned_' + kind] ?? 0) + got;
   }
   D.data.lastWaveBodies = bodies;
+}
+
+/** Declare / end a RESPONSE SURGE. Level n = the n-th surge of the run: budget × (surgeMul + surgeStep·(n-1)) for surgeLenS
+ *  and a veteran escort of min(3, 1 + ⌊n/2⌋) heavies rides in. Postponed 5 s at a time while a fight, a gate lock or the finale is on. */
+function stepSurge(w: World): void {
+  const F = diffOf(w), D = w.director, dat = D.data, T = w.titan;
+  if (!(F.surgeEveryS > 0) || w.mode === 'vs') return;
+  if (dat.nextSurgeT === undefined) { dat.nextSurgeT = F.surgeFirstS; dat.surgeN = 0; dat.surgeEndT = 0; }
+  if (w.t < dat.nextSurgeT) return;
+  const busy = w.gates.active !== 0 || w.gates.finaleT > 0 || (w.gates.pending >= 1 && w.gates.pending <= 4) || (w.boss && w.boss.alive) || !T.alive;
+  if (busy) { dat.nextSurgeT = w.t + 5; return; }
+  const lv = (dat.surgeN ?? 0) + 1;
+  dat.surgeN = lv;
+  dat.surgeEndT = w.t + F.surgeLenS;
+  dat.nextSurgeT = w.t + F.surgeEveryS;
+  w.events.push({ type: 'alert', key: 'surge' });
+  const k = Math.min(3, 1 + (lv >> 1));
+  const kind = escortKind(w, lv);
+  for (let i = 0; i < k; i++) {
+    ringPoint(w, kind, P);
+    spawnEnemy(w, kind, P.x, P.z, { elite: true });
+    dat['spawned_' + kind] = (dat['spawned_' + kind] ?? 0) + 1;
+  }
+  D.nextWaveT = Math.min(D.nextWaveT, w.t + 1);   // the first surge wave lands right away
 }
 
 function spawnElite(w: World): void {
@@ -417,6 +470,8 @@ export function stepDirector(w: World): void {
     if (D.spawnBudget > cap) D.spawnBudget = cap;
   }
 
+  stepSurge(w);
+
   // ── boss ── moved to meta/gates.ts stepGates (GATEKEEPERS §4.1 / §7.3)
 
   // ── elite(s) ── (GATEKEEPERS §2.8: never while a gate lock, slot 1–3, is pending or any fight is alive)
@@ -429,7 +484,7 @@ export function stepDirector(w: World): void {
     // p20: the gates.ts float convention (accumulated w.t reads 829.6666666666 against a 829.67 schedule; the
     // 20-minute run exposed the one-tick-late RAMROD, probe_gatekeepers case 14)
     if (D.elitesSpawned === 0 && w.t >= D.eliteT - 1e-9) spawnElite(w);
-    else if (D.elitesSpawned > 0 && D.elitesSpawned < ELITE_MAX) {
+    else if (D.elitesSpawned > 0 && D.elitesSpawned < ELITE_MAX + diffOf(w).elites) {
       let eliteAlive = false;
       for (let i = 0; i < w.enemies.length; i++) { const e = w.enemies[i]; if (e.alive && e.kind === 'elite') { eliteAlive = true; break; } }
       const last = D.data.lastEliteT ?? D.eliteT;

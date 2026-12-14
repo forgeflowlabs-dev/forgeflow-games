@@ -1,0 +1,174 @@
+{
+  "game": "BLOCKTOOTH",
+  "created": "2026-09-29T15:35:17",
+  "base": "http://localhost:5178/",
+  "headless": false,
+  "viewport": [
+    1600,
+    900
+  ],
+  "via": "page",
+  "groups": [
+    "screens"
+  ],
+  "seed": 11,
+  "shots": [
+    {
+      "name": "goals_screen",
+      "file": "_harness/scratch/tp/MERGE/shots_scr/goals_screen.png",
+      "group": "screens",
+      "kind": "screen",
+      "ok": true,
+      "how": "page",
+      "wallT": 8.4,
+      "screen": "goals",
+      "titan": "molo",
+      "biome": "grideast",
+      "seed": 1579691762,
+      "rank": null,
+      "level": null,
+      "simT": null,
+      "height": null,
+      "enemies": null,
+      "boss": null,
+      "drafts": {
+        "pending": 0,
+        "levelUps": 0,
+        "chests": 0,
+        "rerolls": 0,
+        "offer": null
+      },
+      "via": "real G on the title"
+    },
+    {
+      "name": "select_next_unlock",
+      "file": "_harness/scratch/tp/MERGE/shots_scr/select_next_unlock.png",
+      "group": "screens",
+      "kind": "screen",
+      "ok": true,
+      "how": "page",
+      "wallT": 12.1,
+      "screen": "select",
+      "titan": "molo",
+      "biome": "grideast",
+      "seed": 1579691762,
+      "rank": null,
+      "level": null,
+      "simT": null,
+      "height": null,
+      "enemies": null,
+      "boss": null,
+      "drafts": {
+        "pending": 0,
+        "levelUps": 0,
+        "chests": 0,
+        "rerolls": 0,
+        "offer": null
+      },
+      "permit": "NEXT PERMIT PENDINGCARDPUBLIC SERVICE ANNOUNCEMENTLIVE COVERAGE7 / 10PENDING"
+    },
+    {
+      "name": "draft_evo_banish_lock",
+      "file": "_harness/scratch/tp/MERGE/shots_scr/draft_evo_banish_lock.png",
+      "group": "screens",
+      "kind": "screen",
+      "ok": true,
+      "how": "page",
+      "wallT": 29.9,
+      "screen": "draft",
+      "titan": "molo",
+      "biome": "grideast",
+      "seed": 1337,
+      "rank": 0,
+      "level": 40,
+      "simT": 0.03333333333333333,
+      "height": 1.8048913719961397,
+      "enemies": 0,
+      "boss": null,
+      "drafts": {
+        "pending": 37,
+        "levelUps": 37,
+        "chests": 0,
+        "rerolls": 1,
+        "offer": [
+          "wrecking_permit",
+          "storm_cellar",
+          "evo_full_block_bite"
+        ]
+      },
+      "offerBefore": [
+        "restraining_order",
+        "storm_cellar",
+        "evo_full_block_bite"
+      ],
+      "offerAfter": [
+        "wrecking_permit",
+        "storm_cellar",
+        "evo_full_block_bite"
+      ],
+      "draft": {
+        "banishLeft": 1,
+        "lockLeft": 1,
+        "locked": "wrecking_permit",
+        "banished": [
+          "restraining_order"
+        ]
+      }
+    },
+    {
+      "name": "tabloid_endless",
+      "file": "_harness/scratch/tp/MERGE/shots_scr/tabloid_endless.png",
+      "group": "screens",
+      "kind": "screen",
+      "ok": true,
+      "how": "page",
+      "wallT": 79.6,
+      "screen": "end",
+      "titan": "molo",
+      "biome": "grideast",
+      "seed": 1337,
+      "rank": 4,
+      "level": 35,
+      "simT": 13.233333333333297,
+      "height": 60,
+      "enemies": 0,
+      "boss": null,
+      "drafts": {
+        "pending": 0,
+        "levelUps": 0,
+        "chests": 0,
+        "rerolls": 1,
+        "offer": null
+      },
+      "endless": {
+        "startT": 10.46666666666664,
+        "rematches": 0,
+        "nextBossT": 85.46666666666664,
+        "bossIx": 1,
+        "nextEliteT": 40.46666666666664,
+        "killsAt": 0,
+        "tonsAt": 74964,
+        "score": 98
+      }
+    }
+  ],
+  "missing": [],
+  "contactSheets": [
+    "_harness/scratch/tp/MERGE/shots_scr/_contact_screens.png"
+  ],
+  "captured": 4,
+  "planned": 4,
+  "wallS": 81.4,
+  "overlaysCleared": 0,
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": null,
+  "note": "*_close.png files are centre crops of the same gameplay frame (upscaled), not re-renders."
+}

@@ -1,0 +1,263 @@
+  // ─────────────────────────────── ONLINE VS (lane O-LOBBY) ───────────────────────────────
+  //
+  // title [O] → select (titan + city; an invite link `?room=CODE` skips the city) → the menu (QUICK MATCH / CREATE ROOM / JOIN WITH
+  // CODE) → the lobby → START: the world is built from the START (src/online.ts), every view is mounted against it, THEN the links
+  // are waited for → play. The sim is stepped by the session's Worker clock (never by this app's rAF loop); this frame loop samples
+  // input, renders with an interpolation alpha + the cosmetic prediction, and shows the net notices. There is no pause online: Esc
+  // asks LEAVE THE MATCH? and the match keeps running behind it. The end card runs a 15 s REMATCH vote (same cast, new room code).
+
+  /** the display name: the signed-in account name, else GUEST-xxxx (DEV: ?name=) */
+  private onlineName(): string {
+    if (this.params.uname) return this.params.uname;
+    const u = this.portal.identity.username;
+    return (u ? cleanName(u) : '') || guestName();
+  }
+
+  /** ONLINE VS: titan + city, then the menu. `inviteCode` (from ?room=) = the titan only, then JOIN that room. */
+  async goOnlineSelect(inviteCode: string | null, initial?: Partial<SelectResume>): Promise<void> {
+    const ep = ++this.epoch;
+    await this.loadLock;
+    if (ep !== this.epoch) return;
+    await this.closeScreens();
+    if (ep !== this.epoch) return;
+    this.teardownRun();
+    this.setScreen('loading');
+    this.input.mode = 'ui';
+    this.music.play('select');
+    const pending = this.getPortraits();
+    const slow = setTimeout(() => { if (ep === this.epoch) this.splash.show(LOADING.portraits, 0.5); }, 150);
+    let portraits: Record<TitanId, string>;
+    try { portraits = await pending; } finally { clearTimeout(slow); }
+    this.splash.hide();
+    if (ep !== this.epoch) return;
+    let from: Partial<SelectResume> = initial ?? { titan: this._choice.titan, biome: this._choice.biome };
+    for (let guard = 0; guard < 16; guard++) {
+      this.setScreen('select');
+      this.modal = 'select';
+      let res: SelectResultV2 = null;
+      try {
+        res = await this.selectScreen.run({
+          portraits,
+          portraitFor: (t, pal) => this.portraitFor(t, pal),
+          profile: this._profile,
+          bests: loadBest(),
+          initial: from,
+          vs: true,
+          online: true,
+          titanOnly: !!inviteCode,
+        });
+      } finally {
+        if (this.modal === 'select') this.modal = null;
+      }
+      if (ep !== this.epoch) return;
+      if (!res || res.kind !== 'start') { this.sfx.ui('back'); void this.goTitle(); return; }
+      this.sfx.ui('confirm');
+      this._choice = { titan: res.titan, biome: res.biome, seed: this._choice.seed };
+      if (inviteCode) { await this.runOnline({ mode: 'join', code: inviteCode, titan: res.titan, biome: res.biome }); return; }
+      const ch = await this.onlineMenu(ep, res.titan, portraits);
+      if (ep !== this.epoch) return;
+      if (!ch) { from = { titan: res.titan, biome: res.biome, step: 2 }; continue; }   // BACK: the select screen on the city step
+      await this.startOnlineChoice(ch, res.titan, res.biome);
+      return;
+    }
+  }
+
+  /** the 3-way menu over the select backdrop (screen 'lobby' while it is up); null = BACK */
+  private async onlineMenu(ep: number, titan: TitanId, portraits: Record<TitanId, string>): Promise<MenuChoice | null> {
+    this.setScreen('lobby');
+    this.input.mode = 'ui';
+    this.modal = null;
+    const ch = await this.lobbyUi.openMenu({ titan, portraits, code: undefined });
+    if (ep !== this.epoch) return null;
+    if (!ch) this.sfx.ui('back'); else this.sfx.ui('confirm');
+    return ch;
+  }
+
+  private startOnlineChoice(ch: MenuChoice, titan: TitanId, biome: BiomeId): Promise<void> {
+    const code = ch.kind === 'create' ? Room.makeCode() : ch.kind === 'join' ? ch.code : null;
+    return this.runOnline({ mode: ch.kind, code, titan, biome });
+  }
+
+  /** the lobby leave button: back to the menu (same titan + city), or the title for an invite / rematch room */
+  private async backFromLobby(req: { mode: OnlineMode; titan: TitanId; biome: BiomeId }): Promise<void> {
+    if (req.mode === 'rematch' || req.mode === 'join') { void this.goTitle(); return; }
+    const ep = ++this.epoch;
+    await this.loadLock;
+    if (ep !== this.epoch) return;
+    await this.closeScreens();
+    if (ep !== this.epoch) return;
+    this.teardownRun();
+    this.setScreen('loading');
+    const portraits = await this.getPortraits();
+    if (ep !== this.epoch) return;
+    const ch = await this.onlineMenu(ep, req.titan, portraits);
+    if (ep !== this.epoch) return;
+    if (!ch) { void this.goTitle(); return; }
+    await this.startOnlineChoice(ch, req.titan, req.biome);
+  }
+
+  /** start the online flow: open the lobby, open the room, and wait for the START */
+  async runOnline(req: { mode: OnlineMode; code: string | null; titan: TitanId; biome: BiomeId; waitMs?: number; expectHumans?: number }): Promise<void> {
+    const ep = ++this.epoch;
+    await this.loadLock;
+    if (ep !== this.epoch) return;
+    await this.closeScreens();
+    if (ep !== this.epoch) return;
+    this.teardownRun();
+    this.vsReport = null;
+    this.onlineReq = { mode: req.mode, code: req.code, titan: req.titan, biome: req.biome };
+    this._choice = { titan: req.titan, biome: req.biome, seed: this._choice.seed };
+    this.setScreen('lobby');
+    this.input.mode = 'ui';
+    this.music.play('select');
+    const portraits = await this.getPortraits();
+    if (ep !== this.epoch) return;
+    const handle = this.lobbyUi.openLobby(portraits);
+    this.lobbyUi.onStartNow = () => { if (this.online) this.online.startNow(); };
+    const build = this.params.build ?? buildVersionFromUrl(location.search) ?? 'dev';
+    const m = new OnlineMatch({
+      mode: req.mode, code: req.code, titan: req.titan, biome: req.biome, name: this.onlineName(), build,
+      gameId: this.params.ns ? 'blocktooth-' + this.params.ns : undefined, waitMs: req.waitMs, expectHumans: req.expectHumans,
+    }, {
+      lobby: (s: LobbyState) => { if (this.online === m) handle.update(s); },
+      load: (w, info, seat) => this.loadOnlineWorld(ep, m, w, info, seat),
+      started: (info, seat, joined) => { if (this.online === m && ep === this.epoch) { handle.close(); this.enterOnlinePlay(m, info, joined); } },
+      tick: (w) => { if (this.online === m) { const ev = w.events; for (let i = 0; i < ev.length; i++) this.pushEvent(ev[i]); } },
+      notice: (n: Notice) => { if (this.online === m) this.netUi.push(n); },
+      connection: (c: Connection) => { if (this.online === m) this.netUi.setConnection(c); },
+      infoChanged: () => { if (this.online === m) this.vsHud.refreshSeats(); },
+      rebuilt: (w) => { if (this.online === m) void this.rebindOnlineWorld(ep, m, w); },
+      ended: () => { /* every peer holds the same standings; the end card reads the world */ },
+      failed: (why, where) => {
+        console.warn('[blocktooth] online', where, why);
+        if (this.online === m && where === 'match') this.netUi.push({ key: 'failed', text: why.toUpperCase().slice(0, 80), tone: 'bad', ttlMs: 8000 });
+      },
+    });
+    this.online = m;
+    (window as unknown as { __BTONLINE__?: unknown }).__BTONLINE__ = { match: () => this.online, debug: () => (this.online ? this.online.debug() : null), app: this };
+    void handle.done.then(() => {
+      if (this.online === m && !m.live && ep === this.epoch) {            // LEAVE / Esc in the lobby
+        const rq = { mode: req.mode, titan: req.titan, biome: req.biome };
+        m.leave();
+        this.online = null;
+        void this.backFromLobby(rq);
+      }
+    });
+    await m.begin();
+  }
+
+  /** the START arrived: mount every view against the world the session will adopt (its links are not waited for yet) */
+  private async loadOnlineWorld(ep: number, m: OnlineMatch, w: World, info: VsMatchInfo, seat: number): Promise<void> {
+    if (ep !== this.epoch || this.online !== m) throw new Error('cancelled');
+    const prevLock = this.loadLock;
+    let release: () => void = () => {};
+    this.loadLock = new Promise<void>((r) => { release = r; });
+    try {
+      await prevLock;
+      if (ep !== this.epoch || this.online !== m) throw new Error('cancelled');
+      const titan = info.seats[seat] ? info.seats[seat].titan : this._choice.titan;
+      const req: VsRequest = { titan, biome: info.biome, seed: info.seed, bots: 'regular' };
+      this._choice = { titan, biome: info.biome, seed: info.seed };
+      this.vsReq = req;
+      const ok = await this.loadRun(ep, titan, info.biome, info.seed, EMPTY_RUN_META, { seats: [], info, req }, w);
+      if (!ok || ep !== this.epoch || this.online !== m) throw new Error('cancelled');
+    } finally {
+      release();
+    }
+  }
+
+  /** the links are up, the sim runs: leave the lobby behind and play */
+  private enterOnlinePlay(m: OnlineMatch, info: VsMatchInfo, joined: boolean): void {
+    const w = this._world;
+    if (!w || !m.start) return;
+    const book = this.identityBook ?? (this.identityBook = new VsIdentityBook(this.portal));
+    book.attach(m.session.room, m.start.matchId);
+    this.vsReport = {
+      matchId: m.start.matchId,
+      humans: m.humansAtStart,
+      uidsBySlot: () => book.uidsBySlot(m.session.peer ? m.session.peer.roster() : []),
+      skip: () => {
+        const me = this._world ? this._world.players[m.seat] : null;
+        const p = m.session.peer;
+        return !me || me.bot !== null || !!(p && (p.state === 'desynced' || p.state === 'left'));
+      },
+    };
+    this.setScreen('play');
+    this.input.mode = 'game';
+    this.input.clearEdges();
+    this.showHud(true);
+    this.loop.simEnabled = false;                     // the session's Worker clock steps the sim
+    this.musicAcc = MUSIC_PERIOD_S;
+    this.music.play(w.biomeId);
+    this.vsHud.refreshSeats();
+    this.netUi.setConnection(joined ? 'catchup' : 'ok');
+    void info;
+    // the session adopted the world built in beforeStart; a different object means it rebuilt: rebind
+    const sw = m.world;
+    if (sw && sw !== w) void this.rebindOnlineWorld(this.epoch, m, sw);
+  }
+
+  /** a stepped-down host's session rebuilt its world from tick 0: mount the views against the new object */
+  private async rebindOnlineWorld(ep: number, m: OnlineMatch, w: World): Promise<void> {
+    if (ep !== this.epoch || this.online !== m || !this.vsInfo) return;
+    this.live = false;
+    this.splash.show(LOADING.city, 0.4);
+    for (let i = this.mounted.length - 1; i >= 0; i--) { try { this.mounted[i].unmount(); } catch (e) { console.error('[blocktooth] unmount failed', e); } }
+    this.mounted = [];
+    this._world = w;
+    this.evA.length = 0; this.evB.length = 0;
+    for (const v of this.views) {
+      await v.mount(w);
+      this.mounted.push(v);
+      if (ep !== this.epoch || this.online !== m) return;
+    }
+    this.rig.reset(w);
+    const ph = await this.getPortraits();
+    this.vsHud.mount(w, this.vsInfo, ph);
+    this.vsHud.setCityName(BIOMES[this.vsInfo.biome].name);
+    this.railUi.clear();
+    this.live = true;
+    this.splash.hide();
+  }
+
+  /** per rendered frame while an online match runs: the input sample, the notices, the connection overlay */
+  private onlineFrame(dt: number): void {
+    const on = this.online;
+    if (!on) return;
+    if (this.netUi.leaveAsked && this.input.pressed('confirm') && !this.input.pressed('ability')) { void this.leaveOnline(); return; }
+    if (!this.ending) {
+      const raw = this.forcedInput ?? this.input.titanInput();
+      let card = 0;
+      if (this.vsRailReroll) card = CARD.REROLL;
+      else if (this.vsRailPick >= 1 && this.vsRailPick <= 3) card = this.vsRailPick;
+      this.vsRailPick = 0; this.vsRailReroll = false;
+      on.setInput(raw, card);
+    }
+    on.frame(dt);
+    this.netUi.update();
+    if (on.connection === 'catchup' || on.catchingUp) {
+      const p = on.session.peer;
+      if (p) this.netUi.setCatchup(p.confirmed > 0 ? p.simTick / p.confirmed : 0);
+    }
+  }
+
+  /** LEAVE the match / the end card: the seat becomes a bot for the others, this player returns to the title */
+  async leaveOnline(): Promise<void> {
+    const on = this.online;
+    if (on) on.leave();
+    await this.goTitle();
+  }
+
+  /** the end card's REMATCH: the same cast meets again in a new room (code derived from the old one), a fresh seed, the next city */
+  private rematchOnline(titan: TitanId, biome: BiomeId): void {
+    const on = this.online;
+    if (!on) return;
+    const w = this._world;
+    const code = rematchCode(on.roomCode ?? 'ROOM');
+    const humans = w ? w.players.filter((P) => P.bot === null && P.vs.data.left !== 1).length : on.humansAtStart;
+    const next = REMATCH_BIOMES[(Math.max(0, REMATCH_BIOMES.indexOf(biome as typeof REMATCH_BIOMES[number])) + 1) % REMATCH_BIOMES.length];
+    const left = Math.max(0, this.rematchVoteEnd - performance.now());
+    on.leave();
+    this.online = null;
+    void this.runOnline({ mode: 'rematch', code, titan, biome: next, waitMs: left + 1200, expectHumans: humans });
+  }

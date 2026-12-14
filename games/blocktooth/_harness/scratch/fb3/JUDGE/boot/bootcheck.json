@@ -1,0 +1,446 @@
+{
+  "url": "http://localhost:5606/?autostart=1&dev=1&titan=voltkite&biome=lockwater&seed=1",
+  "headless": false,
+  "titan": "voltkite",
+  "biome": "lockwater",
+  "seed": 1,
+  "opening": "cinematic",
+  "cineShots": [
+    "signal",
+    "street"
+  ],
+  "bootS": 5.310049772262573,
+  "stateSlate": {
+    "screen": "slate",
+    "frozen": true,
+    "testFrozen": false,
+    "ending": false,
+    "fps": 18.3,
+    "draws": 161,
+    "tris": 673914,
+    "programs": 158,
+    "views": {
+      "tgDrawn": 0,
+      "tgBossDrawn": 0,
+      "hzDrawn": 0
+    },
+    "renderScale": 1,
+    "dynres": {
+      "intervalMs": 19.9,
+      "lastMissPct": -1,
+      "down": 0,
+      "up": 0
+    },
+    "v2": {
+      "ult": {
+        "charge": 0,
+        "phase": "idle",
+        "fired": 0,
+        "ready": false,
+        "r": 0,
+        "invulnT": 0
+      },
+      "objectives": [],
+      "powerups": [],
+      "power": {
+        "redLightT": 0,
+        "rushHourT": 0
+      },
+      "endless": null,
+      "tally": {
+        "ults": 0,
+        "objectives": {
+          "overloadSite": 0,
+          "reliefDepot": 0,
+          "recordsAnnex": 0
+        },
+        "powerups": {
+          "cleanup": 0,
+          "demolition": 0,
+          "redLight": 0,
+          "rushHour": 0,
+          "backPay": 0
+        },
+        "evolutions": 0,
+        "banishes": 0,
+        "locks": 0,
+        "rerolls": 0
+      },
+      "map": {
+        "overloadsDone": 0,
+        "reliefsDone": 0,
+        "annexesDone": 0
+      },
+      "meta": {
+        "unlocked": [],
+        "perk": null,
+        "palette": 0,
+        "reviveUsed": false
+      },
+      "cine": {
+        "shot": "street",
+        "t": 0.9500000000000001
+      },
+      "draft": {
+        "banishLeft": 2,
+        "lockLeft": 2,
+        "locked": null,
+        "banished": []
+      },
+      "profile": {
+        "done": [],
+        "newUnlocks": []
+      }
+    },
+    "v2dom": {
+      "barSlots": 0,
+      "barBadges": [],
+      "activeCdText": "",
+      "meterPct": 0,
+      "trackerRows": 0,
+      "markers": 0,
+      "toasts": 0
+    },
+    "titan": "voltkite",
+    "biome": "lockwater",
+    "seed": 1,
+    "t": 0,
+    "tick": 0,
+    "rank": 0,
+    "height": 1.2,
+    "level": 1,
+    "xp": 0,
+    "hp": 90,
+    "maxHp": 90,
+    "mass": 0,
+    "x": 135,
+    "z": 0,
+    "heading": 0,
+    "alive": true,
+    "abilityCd": 0,
+    "dashCharges": 2,
+    "enemies": 0,
+    "pickups": 0,
+    "floorsEaten": 0,
+    "buildingsLeveled": 0,
+    "propsEaten": 0,
+    "kills": 0,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {},
+    "boss": null,
+    "run": {
+      "phase": "intro",
+      "endT": -1,
+      "result": null,
+      "tonnage": 0,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "gates": {
+      "unlocked": 0,
+      "pending": 0,
+      "active": 0,
+      "capped": false,
+      "lockT": -1,
+      "dueT": null,
+      "lastBreachT": -1,
+      "spawnT": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "killT": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "fightS": 0,
+      "pressure": 0,
+      "ignoredS": 0,
+      "engagedS": 0,
+      "farS": 0,
+      "dpsWin": 0,
+      "dpsWinT": -1,
+      "liveFightS": 0,
+      "lastAddHitT": null,
+      "breachDue": 0,
+      "mainEarliestT": 995,
+      "rematchN": [
+        0,
+        0,
+        0
+      ],
+      "rematchSeq": 0,
+      "finaleT": 0,
+      "finaleDone": false,
+      "mainKillT": -1,
+      "topUpLevels": 0,
+      "rematchGates": 0,
+      "live": null
+    }
+  },
+  "statePlay": {
+    "screen": "play",
+    "frozen": false,
+    "testFrozen": false,
+    "ending": false,
+    "fps": 50,
+    "draws": 119,
+    "tris": 542716,
+    "programs": 158,
+    "views": {
+      "tgDrawn": 0,
+      "tgBossDrawn": 0,
+      "hzDrawn": 0
+    },
+    "renderScale": 1,
+    "dynres": {
+      "intervalMs": 19.9,
+      "lastMissPct": 0,
+      "down": 0,
+      "up": 0
+    },
+    "v2": {
+      "ult": {
+        "charge": 15.290476190476163,
+        "phase": "idle",
+        "fired": 0,
+        "ready": false,
+        "r": 0,
+        "invulnT": 0
+      },
+      "objectives": [],
+      "powerups": [],
+      "power": {
+        "redLightT": 0,
+        "rushHourT": 0
+      },
+      "endless": null,
+      "tally": {
+        "ults": 0,
+        "objectives": {
+          "overloadSite": 0,
+          "reliefDepot": 0,
+          "recordsAnnex": 0
+        },
+        "powerups": {
+          "cleanup": 0,
+          "demolition": 0,
+          "redLight": 0,
+          "rushHour": 0,
+          "backPay": 0
+        },
+        "evolutions": 0,
+        "banishes": 0,
+        "locks": 0,
+        "rerolls": 0
+      },
+      "map": {
+        "overloadsDone": 0,
+        "reliefsDone": 0,
+        "annexesDone": 0
+      },
+      "meta": {
+        "unlocked": [],
+        "perk": null,
+        "palette": 0,
+        "reviveUsed": false
+      },
+      "cine": null,
+      "draft": {
+        "banishLeft": 2,
+        "lockLeft": 2,
+        "locked": null,
+        "banished": []
+      },
+      "profile": {
+        "done": [],
+        "newUnlocks": []
+      }
+    },
+    "v2dom": {
+      "barSlots": 0,
+      "barBadges": [],
+      "activeCdText": "READY",
+      "meterPct": 15,
+      "trackerRows": 0,
+      "markers": 0,
+      "toasts": 0
+    },
+    "titan": "voltkite",
+    "biome": "lockwater",
+    "seed": 1,
+    "t": 9.933333333333309,
+    "tick": 298,
+    "rank": 0,
+    "height": 1.2,
+    "level": 1,
+    "xp": 0,
+    "hp": 73.92857142857142,
+    "maxHp": 90,
+    "mass": 0,
+    "x": 135,
+    "z": 0,
+    "heading": 0,
+    "alive": true,
+    "abilityCd": 0,
+    "dashCharges": 2,
+    "enemies": 11,
+    "pickups": 0,
+    "floorsEaten": 0,
+    "buildingsLeveled": 0,
+    "propsEaten": 0,
+    "kills": 0,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {},
+    "boss": null,
+    "run": {
+      "phase": "waves",
+      "endT": -1,
+      "result": null,
+      "tonnage": 0,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "gates": {
+      "unlocked": 0,
+      "pending": 0,
+      "active": 0,
+      "capped": false,
+      "lockT": -1,
+      "dueT": null,
+      "lastBreachT": -1,
+      "spawnT": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "killT": [
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "fightS": 0,
+      "pressure": 0,
+      "ignoredS": 0,
+      "engagedS": 0,
+      "farS": 0,
+      "dpsWin": 0,
+      "dpsWinT": -1,
+      "liveFightS": 0,
+      "lastAddHitT": null,
+      "breachDue": 0,
+      "mainEarliestT": 995,
+      "rematchN": [
+        0,
+        0,
+        0
+      ],
+      "rematchSeq": 0,
+      "finaleT": 0,
+      "finaleDone": false,
+      "mainKillT": -1,
+      "topUpLevels": 0,
+      "rematchGates": 0,
+      "live": null
+    }
+  },
+  "crosswalk": {
+    "ok": true,
+    "count": 724,
+    "source": "__BT__.world",
+    "titan": {
+      "x": 135,
+      "z": 0,
+      "heading": 0,
+      "height": 1.2,
+      "radius": 0.504
+    },
+    "spawn": {
+      "x": 135,
+      "z": 0,
+      "heading": 0
+    },
+    "nearest": {
+      "i": 183,
+      "x": 135,
+      "z": 0,
+      "axis": "z",
+      "len": 14,
+      "width": 4,
+      "primary": true,
+      "swapped": true,
+      "dist": 0
+    },
+    "headingAlongCrossing": 1,
+    "foodWithin8m": {
+      "car": 1,
+      "van": 1,
+      "kiosk": 1,
+      "hydrant": 1
+    }
+  },
+  "reachedPlay": true,
+  "framesAdvancing": true,
+  "simAdvancing": true,
+  "render": {
+    "fps": 50,
+    "draws": 159,
+    "tris": 747730,
+    "programs": 158,
+    "perf": {
+      "fps": 50.00104168836852,
+      "p50": 20,
+      "p99": 20.100000000000364,
+      "max": 20.100000000000364,
+      "simMs": 0.5241666668405135,
+      "simTickMs": 0.8736111114008559,
+      "samples": 240
+    },
+    "canvas": [
+      1280,
+      720,
+      1280,
+      720
+    ],
+    "gpu": "ANGLE (NVIDIA, Vulkan 1.4.341 (NVIDIA NVIDIA RTX A2000 Laptop GPU (0x000025B8)), NVIDIA)",
+    "dpr": 1.0000000149011612
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [
+      "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+    ],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": null,
+  "overlays": {},
+  "verdict": "BOOTS CLEAN",
+  "problems": []
+}

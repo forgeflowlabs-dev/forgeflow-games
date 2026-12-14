@@ -1,0 +1,2 @@
+#!/bin/bash
+powershell -NoProfile -Command '$c = Get-NetTCPConnection -LocalPort 5178 -State Listen -ErrorAction SilentlyContinue; if ($c) { $c | ForEach-Object { $p=$_.OwningProcess; Get-CimInstance Win32_Process -Filter "ParentProcessId=$p" | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }; $pp=(Get-CimInstance Win32_Process -Filter "ProcessId=$p").ParentProcessId; Stop-Process -Id $p -Force; "killed $p (parent $pp)" } }'

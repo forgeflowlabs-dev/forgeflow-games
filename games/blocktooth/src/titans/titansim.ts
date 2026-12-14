@@ -42,6 +42,7 @@ import { initKit, kitMassMul, kitOnDash, kitOnHurt, stepKit } from './kits/index
 import { distToBuilding, propRadius } from './kits/common.ts';
 import { ultMoveMul } from '../meta/ultimate.ts';
 import { endlessDmgMul } from '../meta/endless.ts';
+import { diffOf, hpCeiling } from '../core/difficulty.ts';
 import { fightAlive, lockGate } from '../meta/gates.ts';
 import { dashHitRivals } from './rivals.ts';   // B-TITAN (online VS): dash contact vs a rival (VS only; solo never reaches it)
 import { KB_DECAY } from './titanfx.ts';
@@ -149,6 +150,7 @@ export function createTitan(def: TitanDef, spawn: { x: number; z: number; headin
     alive: true,
     kills: 0, crushed: 0, floorsEaten: 0, buildingsLeveled: 0, propsEaten: 0,
     damageTaken: 0,
+    wound: 0,
   };
 }
 
@@ -404,8 +406,8 @@ export function stepTitan(w: World): void {
 
   // ── regen after TITAN.regenDelayS without damage ──
   if (K.sim_sinceHurt >= TITAN.regenDelayS && T.hp < T.maxHp) {
-    const r = Math.max(0, stat(w, 'regen')) * RANKS[rank].hpMul;
-    T.hp = Math.min(T.maxHp, T.hp + r * dt);
+    const r = Math.max(0, stat(w, 'regen')) * RANKS[rank].hpMul * diffOf(w).regen;
+    T.hp = Math.max(T.hp, Math.min(hpCeiling(w), T.hp + r * dt));
   }
 
   // ── kit: cooldowns, auto-attack, passives, hook ──
@@ -663,6 +665,7 @@ function addXp(w: World, amount: number): void {
     T.xpToNext = xpToNextFor(w.mode, T.level);
     if (w.mode !== 'vs' || vsDraftOwed(w, T.level)) w.upgrades.pendingDrafts++;   // VS: the rail cadence decides
     w.events.push({ type: 'levelUp', level: T.level });
+    mendWound(w, diffOf(w).mendLevel);
   }
   if (T.xp >= T.xpToNext) T.xp = T.xpToNext - 1e-6;
   if (T.level !== lv0) grow(w, r0);
@@ -722,7 +725,8 @@ function rankUp(w: World): void {
   T.rank = (T.rank + 1) as TitanState['rank'];
   K.sim_rankT0 = w.t;
   recomputeStats(w);
-  T.hp = Math.min(T.maxHp, ratio * T.maxHp + RANKUP_HEAL_FRAC * T.maxHp);
+  mendWound(w, diffOf(w).mendRank);
+  T.hp = Math.max(Math.min(T.maxHp, ratio * T.maxHp), Math.min(hpCeiling(w), ratio * T.maxHp + RANKUP_HEAL_FRAC * T.maxHp * diffOf(w).heal));
   w.events.push({ type: 'rankUp', rank: T.rank });
 }
 
@@ -740,7 +744,8 @@ export function hurtTitan(w: World, dmg: number, kind: DamageKind, x: number, z:
   if (w.ult.invulnT > 0) return 0;                    // v2: UPROAR roar / perk revive window — covers dot too
   if (dot ? num(T.kit.sim_dashIfrT, 0) > 0 : T.iframeT > 0) return 0;
   const armor = Math.max(-50, stat(w, 'armor'));
-  let d = dmg * endlessDmgMul(w) * (100 / (100 + armor));   // v2: endless escalation (1 outside endless)
+  const DF = diffOf(w);
+  let d = dmg * endlessDmgMul(w) * DF.dmgTaken * (100 / (100 + armor));   // v2: endless escalation (1 outside endless)
   d = kitOnHurt(w, d);
   if (!(d > 0)) return 0;
   const U = w.upgrades;
@@ -754,6 +759,7 @@ export function hurtTitan(w: World, dmg: number, kind: DamageKind, x: number, z:
   if (d <= 0) return 0;
   T.hp -= d;
   T.damageTaken += d;
+  if (DF.wound > 0) T.wound = Math.min(DF.woundMax, T.wound + (d * DF.wound) / Math.max(1, T.maxHp));
   w.events.push({ type: 'titanHurt', dmg: d, x, z, src: kind });
   if (T.hp <= 0) { T.hp = 0; T.alive = false; T.dashT = 0; T.vx = 0; T.vz = 0; T.speed = 0; }
   return d;
@@ -763,7 +769,15 @@ export function healTitan(w: World, amount: number): void {
   const T = w.titan;
   if (!T.alive || !(amount > 0) || !Number.isFinite(amount)) return;
   const before = T.hp;
-  T.hp = Math.min(T.maxHp, T.hp + amount);
+  T.hp = Math.max(before, Math.min(hpCeiling(w), T.hp + amount * diffOf(w).heal));
   const healed = T.hp - before;
   if (healed > 0) w.events.push({ type: 'titanHeal', amount: healed });
+}
+
+/** DIFFICULTY: a level-up / MASS BREACH reknits `frac` of the remaining wound (the only repair there is). */
+export function mendWound(w: World, frac: number): void {
+  const T = w.titan;
+  if (!(T.wound > 0) || !(frac > 0)) return;
+  T.wound = T.wound * (1 - Math.min(1, frac));
+  if (T.wound < 0.002) T.wound = 0;
 }

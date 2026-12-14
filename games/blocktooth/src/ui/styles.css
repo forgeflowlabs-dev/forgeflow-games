@@ -247,6 +247,8 @@
 .bt-bar-hp .bt-bar-track { height: calc(var(--u) * 1.35); }
 .bt-bar-hp .bt-bar-fill { background: linear-gradient(180deg, #ff8f80 0 35%, var(--coral) 35% 100%); }
 .bt-bar-hp .bt-bar-trail { background: var(--cream); }
+/* DIFFICULTY wound: the share of the bar no heal can reach, drawn from the right end */
+.bt-bar-hp .bt-bar-wound { transform-origin: 100% 50%; z-index: 2; background: repeating-linear-gradient(45deg, #2a1020 0 calc(var(--u) * .22), #5b1f33 calc(var(--u) * .22) calc(var(--u) * .44)); border-left: calc(var(--u) * .1) solid #ff3d4f; }
 .bt-bar-hp .bt-bar-shield {
   background: repeating-linear-gradient(-50deg, rgba(255, 209, 102, .95) 0 calc(var(--u) * .28), transparent calc(var(--u) * .28) calc(var(--u) * .56));
   z-index: 3; border-right: calc(var(--u) * .12) solid var(--gold);

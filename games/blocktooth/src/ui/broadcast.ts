@@ -34,6 +34,7 @@ import {
   pickSeeded, pulse, roman, runModal, wrapIndex, flashesReduced,
 } from './dom.ts';
 import { buildBug } from './menus.ts';
+import { DIFFICULTY_STR } from '../data/strings_screens.ts';
 
 type TabloidChoice = TabloidChoiceV2;
 
@@ -45,11 +46,11 @@ const ALERT_QUEUE_MAX = 4;
 const URGENT: ReadonlySet<AlertKey> = new Set<AlertKey>([
   'boss', 'bossPhase2', 'bossPhase3', 'elite',
   // GATEKEEPERS §6.6: the six gate banners are full-width straps
-  'gate1', 'gate2', 'gate3', 'gateEscalate', 'gateRematch', 'finale',
+  'gate1', 'gate2', 'gate3', 'gateEscalate', 'gateRematch', 'finale', 'surge',
 ]);
 const ALERT_TONE: Partial<Record<AlertKey, string>> = {
   boss: 'red', bossPhase2: 'red', bossPhase3: 'red', elite: 'red', lowHp: 'coral', chest: 'teal',
-  gate1: 'red', gate2: 'red', gate3: 'red', gateEscalate: 'red', gateRematch: 'red', finale: 'teal',
+  gate1: 'red', gate2: 'red', gate3: 'red', gateEscalate: 'red', gateRematch: 'red', finale: 'teal', surge: 'red',
 };
 const TABLOID_BASE: readonly TabloidChoice[] = ['retry', 'select', 'title'];
 
@@ -618,6 +619,16 @@ export class Broadcast {
       if (key && rec.fell.has(key)) r.appendChild(el('span', 'bt-np-new', STR.tabloid.record.newTag));
       r.appendChild(el('span', 'dots'));
       r.appendChild(el('span', 'v', v));
+    }
+
+    // DIFFICULTY badge (solo): the setting this front page was earned on
+    if (w.mode !== 'vs') {
+      const dl2 = div('bt-np-diff', nums);
+      dl2.dataset.gate = 'difficulty';
+      const bd = el('span', 'bt2-diffbadge', DIFFICULTY_STR.badge[w.difficulty] ?? '');
+      bd.dataset.diff = w.difficulty;
+      dl2.appendChild(el('span', '', DIFFICULTY_STR.frontPage.replace('{name}', '')));
+      dl2.appendChild(bd);
     }
 
     // record book: the bests on file for this titan + zone, this run's broken ones stamped

@@ -1,0 +1,360 @@
+{
+  "url": "http://localhost:5178/?dev=1&seed=3",
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 3,
+  "menus": {
+    "steps": [
+      "title reached (screen=title)",
+      "title: pressed V on the visible 'VS PRACTICE' chip",
+      "titan card molo + Enter",
+      "biome card grideast + Enter",
+      "VS world exists (screen=loading)"
+    ],
+    "screens": [
+      "select"
+    ]
+  },
+  "finalState": {
+    "screen": "play",
+    "titan": "hearthback",
+    "biome": "grideast",
+    "seed": 1520971766,
+    "t": 623.5,
+    "tick": 18705,
+    "rank": 4,
+    "height": 63.498,
+    "level": 36,
+    "xp": 320.969,
+    "hp": 1466.074,
+    "maxHp": 1530,
+    "mass": 79695,
+    "x": -179.88,
+    "z": -282.42,
+    "heading": 18.362,
+    "enemies": 34,
+    "pickups": 9,
+    "floorsEaten": 796,
+    "buildingsLeveled": 137,
+    "propsEaten": 1108,
+    "kills": 1023,
+    "crushed": 4,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "hb_pressure_relief_valve": 1,
+      "substation_hum": 3,
+      "hb_obsidian_edge": 3,
+      "downspout_suction": 2,
+      "hb_stockpot_dome": 3,
+      "hb_kiln_fired_plating": 1,
+      "scrap_dividend": 3,
+      "hazard_pay": 3,
+      "hb_quick_set_concrete": 1,
+      "evo_all_you_can_eat_zoning": 1
+    },
+    "boss": {
+      "id": "switchboard5",
+      "phase": 3,
+      "hp": 0,
+      "maxHp": 20000,
+      "meter": 0,
+      "attack": null,
+      "alive": false,
+      "introT": 0,
+      "staggerT": 0,
+      "x": -71.37935693329783,
+      "z": -404.9806556053166,
+      "role": "gate",
+      "slot": 3
+    },
+    "run": {
+      "phase": "vsend",
+      "endT": 623.5000000000903,
+      "result": "vs",
+      "tonnage": 5820626,
+      "blocksLeveled": 397,
+      "peakRank": 4
+    },
+    "fps": 50,
+    "draws": 163,
+    "tris": 470930,
+    "programs": 168
+  },
+  "fastForward": false,
+  "pass": true,
+  "fatal": null,
+  "metrics": {
+    "phases": [
+      [
+        "countdown",
+        -5
+      ],
+      [
+        "open",
+        0.1
+      ],
+      [
+        "takeover",
+        240.1
+      ],
+      [
+        "final",
+        420.1
+      ],
+      [
+        "last",
+        600.0
+      ],
+      [
+        "over",
+        618.5
+      ]
+    ],
+    "bannersSeen": {
+      "open": 0.5,
+      "takeover": 240.1,
+      "final": 420.6,
+      "last": 600.0
+    },
+    "moved": 12085.835002228556,
+    "level": 36,
+    "rank": 4,
+    "floors": 796,
+    "props": 1108,
+    "floors0": 0,
+    "props0": 0,
+    "maxOwned": 21,
+    "railKeys": 20,
+    "railPicks": 20,
+    "draftModal": 0,
+    "spacePresses": 69,
+    "shiftPresses": 133,
+    "hookConfirmedByCd": 67,
+    "dashConfirmedByCharges": 128,
+    "pauses": 0,
+    "stuckDetours": 26,
+    "fastForwards": [],
+    "result": {
+      "result": "vs",
+      "winner": 2,
+      "phase": "over",
+      "clock": 618.5,
+      "places": [
+        2,
+        3,
+        1,
+        4
+      ],
+      "order": [
+        3,
+        1,
+        0,
+        2
+      ]
+    },
+    "endCardText": true,
+    "evictions": 8,
+    "koSeen": 3
+  },
+  "events": {
+    "vsPhase": 6,
+    "railOffer": 97,
+    "railPick": 97,
+    "waveStart": 317,
+    "enemySpawn": 5452,
+    "alert": 43,
+    "dash": 532,
+    "propDestroyed": 5653,
+    "vine": 504,
+    "bloomSpawn": 1281,
+    "titanAttack": 2270,
+    "footstep": 4598,
+    "arc": 1678,
+    "ability": 208,
+    "telegraphStart": 933,
+    "enemyHit": 6722,
+    "telegraphFire": 848,
+    "explosion": 2117,
+    "pulse": 313,
+    "enemyFire": 925,
+    "pickup": 27860,
+    "enemyKilled": 5418,
+    "titanHurt": 1030,
+    "projectileHit": 156,
+    "bloomBurst": 1216,
+    "smash": 1177,
+    "levelUp": 147,
+    "titanHeal": 1870,
+    "wireDetonate": 39,
+    "rootSnap": 312,
+    "bump": 249,
+    "objectiveSpawn": 75,
+    "objectiveDone": 15,
+    "powerupSpawn": 13,
+    "powerup": 12,
+    "powerupEnd": 7,
+    "ultCharged": 52,
+    "ultFire": 51,
+    "ultPulse": 147,
+    "ultEnd": 51,
+    "upgradeProc": 1174,
+    "objectiveExpire": 59,
+    "floorBreak": 3789,
+    "rivalHit": 983,
+    "buildingCollapse": 2345,
+    "tenderMarker": 3,
+    "rankUp": 14,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "gateReposition": 1,
+    "bossAttack": 11,
+    "bossHit": 543,
+    "bossPhase": 6,
+    "bossStagger": 5,
+    "gateDefeated": 3,
+    "chest": 4,
+    "tenderPaid": 3,
+    "crown": 5,
+    "evicted": 9,
+    "vent": 36,
+    "respawn": 9,
+    "rebuild": 1979,
+    "rooted": 31,
+    "ringStep": 4,
+    "eliminated": 3,
+    "vsEnd": 1
+  },
+  "checks": [
+    [
+      "VS PRACTICE entered by real keys; a VS world appeared",
+      true
+    ],
+    [
+      "4 seats, 3 of them bots ([[0, \"molo\", false], [1, \"voltkite\", true], [2, \"hearthback\", true], [3, \"briarwick\", true]])",
+      true
+    ],
+    [
+      "phase order COUNTDOWN->OPEN->TAKEOVER->FINAL observed (countdown@-5 -> open@0.1 -> takeover@240.1 -> final@420.1 -> last@600.0 -> over@618.5)",
+      true
+    ],
+    [
+      "banners visible on screen: {\"open\": 0.5, \"takeover\": 240.1, \"final\": 420.6, \"last\": 600.0}",
+      true
+    ],
+    [
+      "moved > 20 m (12085.8 m)",
+      true
+    ],
+    [
+      "ate floors/props (floors 796, props 1108)",
+      true
+    ],
+    [
+      "levelled up (LV 36)",
+      true
+    ],
+    [
+      "CARD RAIL pick with a real 1/2/3 key, owned grew (20 picks / 20 key presses)",
+      true
+    ],
+    [
+      "no modal draft screen opened (0)",
+      true
+    ],
+    [
+      "Space -> hook effect (208 hook events, 67 cd-confirmed)",
+      true
+    ],
+    [
+      "Shift -> dash effect (532 dash events, 128 charge-confirmed)",
+      true
+    ],
+    [
+      "the match ENDED by itself (result vs, winner 2, places [2, 3, 1, 4])",
+      true
+    ],
+    [
+      "an end card was visible",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ]
+  ],
+  "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\menu_title.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_00.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_open.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_01.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_02.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_03.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_04.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_05.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_06.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_07.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_08.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_takeover.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_09.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_10.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_11.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_12.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_13.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_14.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_final.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_15.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_16.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_17.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_18.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_19.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_20.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_last.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\end_card.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[vs/molo/grideast] open http://localhost:5178/?dev=1&seed=3",
+    "[vs/molo/grideast] menus: OK {\"steps\": [\"title reached (screen=title)\", \"title: pressed V on the visible 'VS PRACTICE' chip\", \"titan card molo + Enter\", \"biome card grideast + Enter\", \"VS world exists (screen=loading)\"], \"screens\": [\"select\"]}",
+    "[vs/molo/grideast] phase -> countdown at match clock -5.0 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 0 -> grew (pick #1)",
+    "[vs/molo/grideast] phase -> open at match clock 0.1 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 1 -> grew (pick #2)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 2 -> grew (pick #3)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 3 -> grew (pick #4)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 4 -> grew (pick #5)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 5 -> grew (pick #6)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 6 -> grew (pick #7)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 7 -> grew (pick #8)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 8 -> grew (pick #9)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 9 -> grew (pick #10)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 10 -> grew (pick #11)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 11 -> grew (pick #12)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 12 -> grew (pick #13)",
+    "[vs/molo/grideast] phase -> takeover at match clock 240.1 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 13 -> grew (pick #14)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 14 -> grew (pick #15)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 15 -> grew (pick #16)",
+    "[vs/molo/grideast] phase -> final at match clock 420.1 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 16 -> grew (pick #17)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit3 -> owned 17 -> grew (pick #18)",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 18 -> grew (pick #19)",
+    "[vs/molo/grideast] phase -> last at match clock 600.0 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit2 -> owned 19 -> grew (pick #20)",
+    "[vs/molo/grideast] phase -> over at match clock 618.5 s",
+    "[vs/molo/grideast] match over: {\"result\": \"vs\", \"winner\": 2, \"phase\": \"over\", \"clock\": 618.5, \"places\": [2, 3, 1, 4], \"order\": [3, 1, 0, 2]}"
+  ]
+}

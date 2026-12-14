@@ -1,0 +1,486 @@
+{
+ "storm_cellar": [
+  2,
+  3
+ ],
+ "growth_spurt_memo": [
+  2,
+  3
+ ],
+ "expedited_review": [
+  2,
+  3
+ ],
+ "substation_hum": [
+  2,
+  3
+ ],
+ "falling_facade_advisory": [
+  2,
+  3
+ ],
+ "recall_notice": [
+  2,
+  3
+ ],
+ "eminent_domain": [
+  2,
+  3
+ ],
+ "debris_field_advisory": [
+  2,
+  3
+ ],
+ "emergency_rezoning": [
+  2,
+  3
+ ],
+ "emergency_exit_plan": [
+  2,
+  3
+ ],
+ "peak_commute": [
+  2,
+  3
+ ],
+ "second_opinion": [
+  1,
+  2
+ ],
+ "certificate_of_occupancy": [
+  1,
+  2
+ ],
+ "groundbreaking_ceremony": [
+  1,
+  3
+ ],
+ "molo_gulp_reflex": [
+  2,
+  3
+ ],
+ "molo_septic_burp": [
+  2,
+  3
+ ],
+ "molo_sinkhole_belly": [
+  2,
+  3
+ ],
+ "vk_tripwire_ordinance": [
+  2,
+  3
+ ],
+ "vk_jumper_cables": [
+  2,
+  3
+ ],
+ "vk_transformer_bank": [
+  2,
+  3
+ ],
+ "hb_thermal_vent": [
+  2,
+  3
+ ],
+ "hb_stockpot_dome": [
+  2,
+  3
+ ],
+ "hb_pumice_rain": [
+  2,
+  3
+ ],
+ "hb_seismic_hotspot": [
+  1,
+  3
+ ],
+ "hazard_pay": [
+  3,
+  4
+ ],
+ "grace_period": [
+  3,
+  4
+ ],
+ "insurance_adjuster": [
+  3,
+  4
+ ],
+ "sprinkler_system": [
+  3,
+  4
+ ],
+ "restraining_order": [
+  3,
+  4
+ ],
+ "curbside_compost_bin": [
+  3,
+  4
+ ],
+ "lucky_parking_spot": [
+  3,
+  4
+ ],
+ "sinkhole_stride": [
+  3,
+  4
+ ],
+ "downspout_suction": [
+  3,
+  4
+ ],
+ "bulk_rate_postage": [
+  3,
+  4
+ ],
+ "road_diet": [
+  3,
+  4
+ ],
+ "oversize_load_permit": [
+  3,
+  4
+ ],
+ "double_citation": [
+  3,
+  4
+ ],
+ "daisy_chain_extension_cord": [
+  3,
+  4
+ ],
+ "utility_easement": [
+  3,
+  4
+ ],
+ "spare_parts_bin": [
+  3,
+  4
+ ],
+ "ticket_quota": [
+  3,
+  4
+ ],
+ "mandatory_overtime": [
+  3,
+  4
+ ],
+ "glass_ceiling": [
+  3,
+  4
+ ],
+ "town_hall_rally": [
+  3,
+  4
+ ],
+ "faulty_wiring": [
+  3,
+  4
+ ],
+ "loose_masonry": [
+  3,
+  4
+ ],
+ "gas_main_rupture": [
+  3,
+  4
+ ],
+ "community_garden": [
+  3,
+  4
+ ],
+ "permit_denied": [
+  3,
+  4
+ ],
+ "water_main_break": [
+  3,
+  4
+ ],
+ "jackhammer_hours": [
+  3,
+  4
+ ],
+ "molo_curb_appetite": [
+  3,
+  4
+ ],
+ "molo_bulk_intake_valve": [
+  3,
+  4
+ ],
+ "molo_greasy_spoon": [
+  3,
+  4
+ ],
+ "vk_surge_protector": [
+  3,
+  4
+ ],
+ "vk_power_strip_splitter": [
+  3,
+  4
+ ],
+ "vk_static_cling": [
+  3,
+  4
+ ],
+ "vk_ground_fault": [
+  3,
+  4
+ ],
+ "vk_meter_reader": [
+  3,
+  4
+ ],
+ "vk_mane_static": [
+  3,
+  4
+ ],
+ "hb_pressure_relief_valve": [
+  3,
+  4
+ ],
+ "hb_slow_cooker": [
+  3,
+  4
+ ],
+ "hb_boiler_code": [
+  3,
+  4
+ ],
+ "hb_caldera_tax": [
+  3,
+  4
+ ],
+ "hb_fault_line_survey": [
+  3,
+  4
+ ],
+ "hb_obsidian_edge": [
+  3,
+  4
+ ],
+ "airtime_ledger": [
+  3,
+  4
+ ],
+ "press_conference": [
+  3,
+  4
+ ],
+ "u_rolling_closure": [
+  3,
+  1
+ ],
+ "u_night_market": [
+  3,
+  4
+ ],
+ "u_after_hours_permit": [
+  3,
+  4
+ ],
+ "u_citizen_hotline": [
+  3,
+  4
+ ],
+ "u_rent_control": [
+  3,
+  4
+ ],
+ "u_street_festival": [
+  3,
+  1
+ ],
+ "molo_u_manhole_lid": [
+  3,
+  4
+ ],
+ "vk_u_lineman_gloves": [
+  3,
+  4
+ ],
+ "vk_u_load_shedding_waltz": [
+  3,
+  4
+ ],
+ "hb_u_geothermal_lease": [
+  3,
+  4
+ ],
+ "u_psa": [
+  2,
+  3
+ ],
+ "u_utility_bill": [
+  2,
+  3
+ ],
+ "u_eviction_notice": [
+  2,
+  3
+ ],
+ "molo_u_open_mouth_policy": [
+  2,
+  3
+ ],
+ "hb_u_ash_cloud_advisory": [
+  2,
+  3
+ ],
+ "u_ribbon_cutting": [
+  1,
+  3
+ ],
+ "seismic_retrofit": [
+  4,
+  5
+ ],
+ "long_crosswalk": [
+  4,
+  5
+ ],
+ "speed_bump_waiver": [
+  4,
+  5
+ ],
+ "lost_and_found": [
+  4,
+  5
+ ],
+ "commuter_pass": [
+  4,
+  5
+ ],
+ "long_arm_statute": [
+  4,
+  5
+ ],
+ "zoning_variance": [
+  4,
+  5
+ ],
+ "street_sweeper": [
+  4,
+  5
+ ],
+ "pothole_report": [
+  4,
+  5
+ ],
+ "cease_and_desist": [
+  4,
+  5
+ ],
+ "fast_track_permit": [
+  4,
+  5
+ ],
+ "public_address_system": [
+  4,
+  5
+ ],
+ "wide_load": [
+  4,
+  5
+ ],
+ "scrap_dividend": [
+  4,
+  5
+ ],
+ "cornerstone_ceremony": [
+  4,
+  5
+ ],
+ "load_test_failed": [
+  4,
+  5
+ ],
+ "hairline_crack": [
+  4,
+  5
+ ],
+ "molo_chew_cycle": [
+  4,
+  5
+ ],
+ "molo_belly_plating": [
+  4,
+  5
+ ],
+ "molo_gravel_gizzard": [
+  4,
+  5
+ ],
+ "vk_live_wire_permit": [
+  4,
+  5
+ ],
+ "vk_tripped_breaker": [
+  4,
+  5
+ ],
+ "vk_rolling_blackout": [
+  4,
+  5
+ ],
+ "vk_fuse_box": [
+  4,
+  5
+ ],
+ "hb_hot_asphalt": [
+  4,
+  5
+ ],
+ "hb_heatstroke_advisory": [
+  4,
+  5
+ ],
+ "u_block_captain": [
+  4,
+  5
+ ],
+ "u_bulk_trash_day": [
+  4,
+  5
+ ],
+ "u_parking_validation": [
+  4,
+  5
+ ],
+ "u_detour_signage": [
+  4,
+  5
+ ],
+ "noise_ordinance": [
+  3,
+  4
+ ],
+ "padded_bumpers": [
+  3,
+  4
+ ],
+ "jaywalkers_rhythm": [
+  3,
+  4
+ ],
+ "salvage_rights": [
+  3,
+  4
+ ],
+ "curbside_buffet": [
+  3,
+  4
+ ],
+ "molo_tailgate_sweep": [
+  3,
+  4
+ ],
+ "hb_quick_set_concrete": [
+  3,
+  4
+ ]
+}

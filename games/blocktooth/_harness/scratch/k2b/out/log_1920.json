@@ -1,0 +1,676 @@
+{
+ "shots": [
+  "grow_locked_enroute",
+  "grow_locked_beat",
+  "grow_locked_held",
+  "plate_stagger",
+  "gate_markers",
+  "gate_marker_kinds",
+  "grow_countdown",
+  "grow_countdown_b",
+  "grow_locked_cordon",
+  "tabloid_heldby",
+  "gate_rematch_v"
+ ],
+ "missing": [],
+ "log": [
+  {
+   "name": "grow_locked_enroute",
+   "gates": {
+    "t": 1.03,
+    "level": 1,
+    "rank": 0,
+    "pending": 1,
+    "active": 0,
+    "unlocked": 0,
+    "dueT": 2.533333333333333,
+    "boss": null,
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 STENCIL-1 EN ROUTE",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     243,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": true,
+    "plateVisible": false,
+    "plateGate": false,
+    "kickerVisible": false,
+    "kicker": "",
+    "plateRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "plateName": "",
+    "meterLbl": "",
+    "sub": "",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": []
+   }
+  },
+  {
+   "name": "grow_locked_beat",
+   "gates": {
+    "t": 5.03,
+    "level": 1,
+    "rank": 0,
+    "pending": 0,
+    "active": 1,
+    "unlocked": 0,
+    "dueT": Infinity,
+    "boss": {
+     "id": "stencil1",
+     "role": "gate",
+     "slot": 1,
+     "alive": true,
+     "introT": 0.47,
+     "staggerT": 0
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     214,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": true,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "STENCIL-1",
+    "meterLbl": "SPILL",
+    "sub": "EN ROUTE \u2014 THE HEIGHT LIMIT IS IN FORCE",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": []
+   }
+  },
+  {
+   "name": "grow_locked_held",
+   "gates": {
+    "t": 13.03,
+    "level": 3,
+    "rank": 0,
+    "pending": 0,
+    "active": 1,
+    "unlocked": 0,
+    "dueT": Infinity,
+    "boss": {
+     "id": "stencil1",
+     "role": "gate",
+     "slot": 1,
+     "alive": true,
+     "introT": 0,
+     "staggerT": 0
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     214,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": true,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "STENCIL-1",
+    "meterLbl": "SPILL",
+    "sub": "WAIT FOR THE REFILL \u2014 HIT THE DRUM",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESTENCIL-1 IS ENFORCING THE SIZE I LIMIT"
+    ]
+   }
+  },
+  {
+   "name": "plate_stagger",
+   "gates": {
+    "t": 13.03,
+    "level": 3,
+    "rank": 0,
+    "pending": 0,
+    "active": 1,
+    "unlocked": 0,
+    "dueT": Infinity,
+    "boss": {
+     "id": "stencil1",
+     "role": "gate",
+     "slot": 1,
+     "alive": true,
+     "introT": 0,
+     "staggerT": 4
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     214,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": true,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "STENCIL-1",
+    "meterLbl": "TIPPED OVER \u2014 DOUBLE DAMAGE",
+    "sub": "WAIT FOR THE REFILL \u2014 HIT THE DRUM",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESTENCIL-1 IS ENFORCING THE SIZE I LIMIT"
+    ]
+   }
+  },
+  {
+   "name": "gate_markers",
+   "gates": {
+    "t": 13.07,
+    "level": 3,
+    "rank": 0,
+    "pending": 0,
+    "active": 1,
+    "unlocked": 0,
+    "dueT": Infinity,
+    "boss": {
+     "id": "stencil1",
+     "role": "gate",
+     "slot": 1,
+     "alive": true,
+     "introT": 0,
+     "staggerT": 0
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     214,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": true,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "STENCIL-1",
+    "meterLbl": "SPILL",
+    "sub": "WAIT FOR THE REFILL \u2014 HIT THE DRUM",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESTENCIL-1 IS ENFORCING THE SIZE I LIMIT"
+    ]
+   }
+  },
+  {
+   "name": "gate_marker_kinds",
+   "gates": {
+    "t": 1.03,
+    "level": 1,
+    "rank": 0,
+    "pending": 0,
+    "active": 0,
+    "unlocked": 0,
+    "dueT": Infinity,
+    "boss": null,
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": false,
+    "lockText": "",
+    "lockRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextClipped": false,
+    "growValVisible": true,
+    "growVal": "0/6 LV \u2192 II",
+    "sizeChip": false,
+    "plateVisible": false,
+    "plateGate": false,
+    "kickerVisible": false,
+    "kicker": "",
+    "plateRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "plateName": "",
+    "meterLbl": "",
+    "sub": "",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [
+     "STENCIL-13.4 BLK3.4 BLK",
+     "SWITCHBOARD-511.2 BLK11.2 BLK",
+     "CORDON-21.2 BLK1.2 BLK",
+     "HIT THE DRUM0.6 BLK0.6 BLK",
+     "HIT THE PACK0.8 BLK0.8 BLK",
+     "HIT THE DISH1.4 BLK1.4 BLK"
+    ],
+    "ticker": []
+   }
+  },
+  {
+   "name": "grow_countdown",
+   "gates": {
+    "t": 5.67,
+    "level": 34,
+    "rank": 3,
+    "pending": 4,
+    "active": 0,
+    "unlocked": 3,
+    "dueT": 440,
+    "boss": null,
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 PARKADE-6 EN ROUTE \u00b7 7:15",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     890,
+     226,
+     19
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "7/8 LV \u2192 V",
+    "sizeChip": true,
+    "plateVisible": false,
+    "plateGate": false,
+    "kickerVisible": false,
+    "kicker": "",
+    "plateRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "plateName": "",
+    "meterLbl": "",
+    "sub": "",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZE DESK \u2014 ZONING NO LONGER APPLIES"
+    ]
+   }
+  },
+  {
+   "name": "grow_countdown_b",
+   "gates": {
+    "t": 8.4,
+    "level": 34,
+    "rank": 3,
+    "pending": 4,
+    "active": 0,
+    "unlocked": 3,
+    "dueT": 440,
+    "boss": null,
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 PARKADE-6 EN ROUTE \u00b7 7:12",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     890,
+     226,
+     19
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "7/8 LV \u2192 V",
+    "sizeChip": true,
+    "plateVisible": false,
+    "plateGate": false,
+    "kickerVisible": false,
+    "kicker": "",
+    "plateRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "plateName": "",
+    "meterLbl": "",
+    "sub": "",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZE DESK \u2014 ZONING NO LONGER APPLIES"
+    ]
+   }
+  },
+  {
+   "name": "grow_locked_cordon",
+   "gates": {
+    "t": 6.6,
+    "level": 15,
+    "rank": 1,
+    "pending": 0,
+    "active": 2,
+    "unlocked": 1,
+    "dueT": Infinity,
+    "boss": {
+     "id": "cordon2",
+     "role": "gate",
+     "slot": 2,
+     "alive": true,
+     "introT": 1.4,
+     "staggerT": 0
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": true,
+    "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2",
+    "lockRect": [
+     144,
+     882,
+     313,
+     34
+    ],
+    "lockTextRect": [
+     183,
+     888,
+     217,
+     23
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "8/9 LV \u2192 III",
+    "sizeChip": true,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "CORDON-2",
+    "meterLbl": "STALL",
+    "sub": "EN ROUTE \u2014 THE HEIGHT LIMIT IS IN FORCE",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZE DESK \u2014 ZONING NO LONGER APPLIES"
+    ]
+   }
+  },
+  {
+   "name": "tabloid_heldby",
+   "gates": {
+    "t": 10.27,
+    "level": 15,
+    "rank": 1,
+    "pending": 0,
+    "active": 2,
+    "unlocked": 1,
+    "dueT": Infinity,
+    "boss": {
+     "id": "cordon2",
+     "role": "gate",
+     "slot": 2,
+     "alive": true,
+     "introT": 0,
+     "staggerT": 0
+    },
+    "endless": false,
+    "rematchGates": 0,
+    "result": "dead"
+   },
+   "dom": {
+    "lockVisible": false,
+    "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2",
+    "lockRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextClipped": false,
+    "growValVisible": false,
+    "growVal": "8/9 LV \u2192 III",
+    "sizeChip": false,
+    "plateVisible": false,
+    "plateGate": true,
+    "kickerVisible": false,
+    "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT",
+    "plateRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "plateName": "CORDON-2",
+    "meterLbl": "STALL",
+    "sub": "SAWHORSE TOSS \u2014 MIND THE BARRICADES",
+    "heldBy": "HELD AT SIZE II BY CORDON-2",
+    "subheads": [
+     "HELD AT SIZE II BY CORDON-2"
+    ],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZE DESK \u2014 ZONING NO LONGER APPLIES",
+     "\u25c6LIVECORDON-2 IS ENFORCING THE SIZE II LIMIT"
+    ]
+   }
+  },
+  {
+   "name": "gate_rematch_v",
+   "gates": {
+    "t": 6.9,
+    "level": 35,
+    "rank": 4,
+    "pending": 0,
+    "active": 0,
+    "unlocked": 4,
+    "dueT": Infinity,
+    "boss": {
+     "id": "stencil1",
+     "role": "gate",
+     "slot": 0,
+     "alive": true,
+     "introT": 0.9,
+     "staggerT": 0
+    },
+    "endless": true,
+    "rematchGates": 0,
+    "result": null
+   },
+   "dom": {
+    "lockVisible": false,
+    "lockText": "",
+    "lockRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextRect": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "lockTextClipped": false,
+    "growValVisible": true,
+    "growVal": "CEILING REACHED",
+    "sizeChip": false,
+    "plateVisible": true,
+    "plateGate": true,
+    "kickerVisible": true,
+    "kicker": "REISSUED \u00b7 SIZE V",
+    "plateRect": [
+     622,
+     20,
+     676,
+     173
+    ],
+    "plateName": "STENCIL-1",
+    "meterLbl": "SPILL",
+    "sub": "EN ROUTE \u2014 THE HEIGHT LIMIT HAS BEEN REISSUED",
+    "heldBy": null,
+    "subheads": [],
+    "markers": [],
+    "ticker": [
+     "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZE DESK \u2014 ZONING NO LONGER APPLIES"
+    ]
+   }
+  }
+ ]
+}

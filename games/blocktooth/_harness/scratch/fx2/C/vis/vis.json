@@ -1,0 +1,306 @@
+{
+ "kill2+0.12": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 6.666666666666653
+ },
+ "kill2+0.30": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.133333333333318
+ },
+ "kill2+0.55": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -11,
+   93,
+   1302,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.666666666666649
+ },
+ "kill2+0.90": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 0,
+  "t": 8.233333333333315
+ },
+ "kill2+1.30": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 0,
+  "t": 8.666666666666647
+ },
+ "kill3+0.12": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -3,
+   93,
+   1286,
+   172
+  ],
+  "finaleT": 0,
+  "t": 6.699999999999986
+ },
+ "kill3+0.30": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.066666666666651
+ },
+ "kill3+0.55": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.3999999999999835
+ },
+ "kill3+0.90": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -6,
+   93,
+   1293,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.699999999999982
+ },
+ "kill3+1.30": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -11,
+   93,
+   1303,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.999999999999981
+ },
+ "finale+0.3": {
+  "plate": true,
+  "plateRect": [
+   0,
+   0,
+   1280,
+   720
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 9.200000000000003,
+  "t": 8.166666666666648
+ },
+ "finale+1.0": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 8.266666666666673,
+  "t": 9.099999999999978
+ },
+ "finale+1.7": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 7.800000000000008,
+  "t": 9.566666666666643
+ },
+ "finale+2.0": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 7.400000000000009,
+  "t": 9.966666666666642
+ },
+ "finale+2.6": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 7.000000000000011,
+  "t": 10.36666666666664
+ },
+ "finale+5.0": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "PARKADE-6",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 6.100000000000014,
+  "t": 11.266666666666637
+ }
+}

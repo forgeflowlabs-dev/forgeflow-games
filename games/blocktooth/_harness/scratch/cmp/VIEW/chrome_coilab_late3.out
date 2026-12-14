@@ -1,0 +1,8 @@
+[15:46:36] run up: briarwick/whitestacks seed 91 screen play frames (True, 41, 54)
+[15:50:19] late A/B: snap sim age 1.27 s at freeze
+[15:50:21] COIL A/B #1: 12 coil instances, screen centre (385, 548); pixels changed (>40) by hiding the coil material: 1406 | 001_coil1_ab.png
+[15:51:49] late A/B: snap sim age 1.27 s at freeze
+[15:51:51] COIL A/B #2: 6 coil instances, screen centre (828, 574); pixels changed (>40) by hiding the coil material: 2030 | 003_coil2_ab.png
+[15:54:37] RESULT coilab [{"n": 12, "px": 1406}, {"n": 6, "px": 2030}]
+[15:54:37] diagnostics: page errors 0, console errors []
+rc=0

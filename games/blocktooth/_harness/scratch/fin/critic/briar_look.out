@@ -1,0 +1,8 @@
+[01:39:51] pod unripe [-61.9, -78.8, 0.2] 002_pod_unripe_crop_unripe.png
+[01:39:52] pod ripe [-58.6, -77.3, 1] 003_pod_ripe_crop_ripe.png
+[01:39:57] POP-UP #1 podsR 4 near 3: bursts 9 links [0, 1, 2, 3, 6, 4, 7, 8, 5] span 0.50s; rooted 0; triangle freqs (pok, = 672*2^(link/12)*size) [520, 204, 932, 672, 712, 975, 520, 260, 754, 799, 893, 847, 1007, 1067, 874, 204]; frames 3 (004_popup1.jpg..006_popup1.jpg)
+[01:40:26] POP-UP #2 podsR 7 near 3: bursts 14 links [0, 0, 1, 4, 2, 3, 6, 7, 4, 8, 5, 9, 10, 11] span 0.90s; rooted 0; triangle freqs (pok, = 672*2^(link/12)*size) [520, 647, 948, 260, 647, 685, 815, 948, 769, 969, 204, 1088, 1152, 1221, 520, 260]; frames 2 (007_popup2.jpg..008_popup2.jpg)
+[01:40:43] POP-UP #3 podsR 6 near 3: bursts 12 links [0, 1, 2, 3, 6, 4, 7, 8, 5, 9, 0, 0] span 1.80s; rooted 0; triangle freqs (pok, = 672*2^(link/12)*size) [902, 520, 260, 849, 520, 634, 672, 712, 755, 799, 951, 1067, 634, 520, 260, 204, 634, 520, 260]; frames 8 (009_popup3.jpg..016_popup3.jpg)
+[01:41:07] POP-UP #4 podsR 7 near 3: bursts 13 links [1, 1, 2, 0, 0, 3, 1, 6, 1, 4, 7, 8, 5] span 0.60s; rooted 0; triangle freqs (pok, = 672*2^(link/12)*size) [659, 520, 659, 622, 831, 892, 740, 933, 204, 520, 260]; frames 4 (017_popup4.jpg..020_popup4.jpg)
+[01:41:07] lash at H<=1.35 (LV1): n=7 r=[6.91] hits=7 over 7.999999999999982 s; shooter fire dist (t<40 s): [2.7, 5.2, 6.18, 6.89, 8.38]
+[01:41:07] lash all: n=43 first [(0.06666666666666667, 6.91, 1, 1.2), (1.0666666666666667, 6.91, 1, 1.2), (2.1000000000000023, 6.91, 1, 1.2)] last [(47.19999999999988, 12.89, 1, 2.3), (48.09999999999983, 13.08, 1, 2.27), (49.06666666666644, 13.08, 1, 2.27)]

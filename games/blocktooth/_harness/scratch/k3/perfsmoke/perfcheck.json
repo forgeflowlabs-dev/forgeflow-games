@@ -1,0 +1,517 @@
+{
+  "url": "http://localhost:5178/?autostart=1&dev=1&noslate=1&titan=molo&biome=grideast&seed=5",
+  "zoom": "auto",
+  "zoomInfo": {
+    "end": {
+      "zoom": 1,
+      "d": 559.8076225955177,
+      "auto": 559.8076225955177
+    }
+  },
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 5,
+  "headless": false,
+  "frames": 254,
+  "fps": 48.84521451510546,
+  "p50": 20,
+  "p99": 39.79999999999927,
+  "max": 40,
+  "over": 8,
+  "missedVsyncs": 6,
+  "perfBT": {
+    "fps": 48.78247083214765,
+    "p50": 20,
+    "p99": 39.79999999999927,
+    "max": 40,
+    "simMs": 0.8095833338797093,
+    "simTickMs": 1.3128378387238528,
+    "samples": 240
+  },
+  "drawsMax": 268,
+  "drawsP50": 255,
+  "trisMax": 926435,
+  "programs": [
+    150,
+    150
+  ],
+  "meanEnemies": 149.77777777777777,
+  "samples": [
+    {
+      "t": 0.0,
+      "draws": 180,
+      "tris": 707925,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.8,
+      "rank": 4,
+      "screen": "play",
+      "perf": {
+        "fps": 49.79253112033194,
+        "p50": 20,
+        "p99": 20.700000000000728,
+        "max": 40.19999999999709,
+        "simMs": 1.0095833306511244,
+        "simTickMs": 1.743165462994747,
+        "samples": 240
+      }
+    },
+    {
+      "t": 0.33,
+      "draws": 254,
+      "tris": 906891,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.8,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 0.61,
+      "draws": 180,
+      "tris": 700157,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.8,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 0.91,
+      "draws": 263,
+      "tris": 910643,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.6,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 1.19,
+      "draws": 255,
+      "tris": 906237,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": {
+        "fps": 49.38169996502127,
+        "p50": 20,
+        "p99": 39.60000000000218,
+        "max": 40.19999999999709,
+        "simMs": 1.040416664381822,
+        "simTickMs": 1.7964028737527862,
+        "samples": 240
+      }
+    },
+    {
+      "t": 1.5,
+      "draws": 268,
+      "tris": 844007,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 1.77,
+      "draws": 257,
+      "tris": 834379,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 2.04,
+      "draws": 184,
+      "tris": 648991,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 2.32,
+      "draws": 259,
+      "tris": 839653,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": {
+        "fps": 49.382716049382715,
+        "p50": 20,
+        "p99": 39.60000000000218,
+        "max": 40.19999999999709,
+        "simMs": 0.9933333324889342,
+        "simTickMs": 1.7028571414096014,
+        "samples": 240
+      }
+    },
+    {
+      "t": 2.63,
+      "draws": 264,
+      "tris": 854831,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.4,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 2.91,
+      "draws": 255,
+      "tris": 879701,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.2,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 3.2,
+      "draws": 257,
+      "tris": 926435,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.2,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 3.48,
+      "draws": 251,
+      "tris": 917161,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49,
+      "rank": 4,
+      "screen": "play",
+      "perf": {
+        "fps": 48.97559382907516,
+        "p50": 20,
+        "p99": 39.70000000000073,
+        "max": 40.19999999999709,
+        "simMs": 0.8670833324392636,
+        "simTickMs": 1.4758865233008742,
+        "samples": 240
+      }
+    },
+    {
+      "t": 3.77,
+      "draws": 258,
+      "tris": 900655,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 4.04,
+      "draws": 173,
+      "tris": 685895,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 4.31,
+      "draws": 181,
+      "tris": 756347,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 133,
+      "fps": 48.6,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 4.64,
+      "draws": 256,
+      "tris": 876894,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 149,
+      "fps": 48.8,
+      "rank": 4,
+      "screen": "play",
+      "perf": {
+        "fps": 48.78048780487805,
+        "p50": 20,
+        "p99": 39.79999999999927,
+        "max": 40,
+        "simMs": 0.7858333331843217,
+        "simTickMs": 1.3097222219738696,
+        "samples": 240
+      }
+    },
+    {
+      "t": 4.92,
+      "draws": 252,
+      "tris": 848436,
+      "objs": 0,
+      "pus": 0,
+      "boss": null,
+      "programs": 150,
+      "enemies": 149,
+      "fps": 48.8,
+      "rank": 4,
+      "screen": "play",
+      "perf": null
+    }
+  ],
+  "topUps": 1,
+  "simTicks": 157,
+  "overlays": {},
+  "v2": false,
+  "uproar": null,
+  "gate": "e",
+  "gateInfo": {
+    "boss": "parkade6",
+    "slot": 4,
+    "wantRank": 4,
+    "lockedByCheat": false,
+    "finaleAtStart": 10,
+    "surge": {
+      "surgePlaced": 120,
+      "civLive": 539,
+      "fleeing": 539
+    }
+  },
+  "gateSamples": [
+    {
+      "t": 0.0,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 9.8
+    },
+    {
+      "t": 0.33,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 9.500000000000002
+    },
+    {
+      "t": 0.61,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 9.200000000000003
+    },
+    {
+      "t": 0.91,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 8.933333333333337
+    },
+    {
+      "t": 1.19,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 8.633333333333338
+    },
+    {
+      "t": 1.5,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 8.366666666666672
+    },
+    {
+      "t": 1.77,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 8.066666666666674
+    },
+    {
+      "t": 2.04,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 7.800000000000008
+    },
+    {
+      "t": 2.32,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 7.500000000000009
+    },
+    {
+      "t": 2.63,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 7.20000000000001
+    },
+    {
+      "t": 2.91,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 6.933333333333344
+    },
+    {
+      "t": 3.2,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 6.633333333333345
+    },
+    {
+      "t": 3.48,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 6.333333333333346
+    },
+    {
+      "t": 3.77,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 6.066666666666681
+    },
+    {
+      "t": 4.04,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 5.800000000000015
+    },
+    {
+      "t": 4.31,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 5.533333333333349
+    },
+    {
+      "t": 4.64,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 5.166666666666684
+    },
+    {
+      "t": 4.92,
+      "boss": null,
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 4.933333333333351
+    }
+  ],
+  "problems": [
+    "frame p99 39.80 ms > 22.0 ms"
+  ],
+  "pass": false,
+  "log": [
+    "open http://localhost:5178/?autostart=1&dev=1&noslate=1&titan=molo&biome=grideast&seed=5",
+    "scenario (e): parkade6 fielded by the lock path at rank 3 (LV 35)",
+    "after spawn: Size 3 \u00b7 enemies 151 \u00b7 draws 198",
+    "scenario (e): gateKill True \u2192 finaleT 10 \u00b7 rank 4",
+    "scenario (e): surge {\"surgePlaced\": 120, \"civLive\": 539, \"fleeing\": 539}"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  }
+}

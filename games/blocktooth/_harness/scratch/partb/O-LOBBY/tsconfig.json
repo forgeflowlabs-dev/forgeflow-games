@@ -1,0 +1,5 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["../../../../src/**/*.ts", "../../../../_harness/*.ts", "../../../../_harness/net/*.ts", "../../../../_harness/vs/*.ts", "../../../../vite.config.ts"]
+}

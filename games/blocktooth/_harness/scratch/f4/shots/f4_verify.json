@@ -1,0 +1,193 @@
+{
+ "hp": [
+  {
+   "hp": 140,
+   "maxHp": 140,
+   "vals": [
+    "140 / 140",
+    "0/6 LV \u2192 II"
+   ],
+   "rank": 0
+  },
+  {
+   "hp": 157.4,
+   "maxHp": 157.4,
+   "vals": [
+    "157 / 157",
+    "0/6 LV \u2192 II"
+   ]
+  }
+ ],
+ "hint": {
+  "seen": [
+   0.05,
+   [
+    {
+     "cls": "bt-toast out",
+     "v2": "toast",
+     "txt": "FIELD NOTEUPROAR READY \u2014 PRESS EEVERYTHING IN VIEW GETS THE MESSAGE",
+     "layerHidden": false,
+     "op": "0"
+    }
+   ]
+  ],
+  "afterE": [
+   {
+    "cls": "bt-toast off",
+    "v2": "",
+    "txt": "",
+    "layerHidden": false,
+    "op": "1"
+   },
+   {
+    "cls": "bt-toast out",
+    "v2": "toast",
+    "txt": "FIELD NOTEUPROAR READY \u2014 PRESS EEVERYTHING IN VIEW GETS THE MESSAGE",
+    "layerHidden": false,
+    "op": "0.00830802"
+   }
+  ],
+  "later": [
+   {
+    "cls": "bt-toast off",
+    "v2": "",
+    "txt": "",
+    "layerHidden": false,
+    "op": "1"
+   },
+   {
+    "cls": "bt-toast off",
+    "v2": "",
+    "txt": "FIELD NOTEUPROAR READY \u2014 PRESS EEVERYTHING IN VIEW GETS THE MESSAGE",
+    "layerHidden": false,
+    "op": "1"
+   }
+  ]
+ },
+ "tokens": true,
+ "markers": {
+  "panels": 13,
+  "markers": 8,
+  "hits": [],
+  "marks": [
+   [
+    "OVERLOAD SITE0.1 BLK0.1 BLK",
+    268,
+    430,
+    390,
+    447
+   ],
+   [
+    "RELIEF DEPOT0.3 BLK0.3 BLK",
+    132,
+    474,
+    176,
+    519
+   ],
+   [
+    "OVERLOAD SITE0.4 BLK0.4 BLK",
+    1220,
+    503,
+    1263,
+    548
+   ],
+   [
+    "OVERLOAD SITE0.4 BLK0.4 BLK",
+    17,
+    68,
+    60,
+    113
+   ],
+   [
+    "RELIEF DEPOT0.4 BLK0.4 BLK",
+    311,
+    22,
+    355,
+    67
+   ],
+   [
+    "RELIEF DEPOT0.5 BLK0.5 BLK",
+    950,
+    22,
+    994,
+    67
+   ],
+   [
+    "OVERLOAD SITE0.6 BLK0.6 BLK",
+    807,
+    22,
+    851,
+    67
+   ],
+   [
+    "RELIEF DEPOT0.6 BLK0.6 BLK",
+    1059,
+    523,
+    1102,
+    568
+   ]
+  ]
+ },
+ "bar": [
+  {
+   "t": "Restraining Order",
+   "fill": "#ff6f5e",
+   "d": "M1.5 14.5 A10.5 6.5 0 1 "
+  },
+  {
+   "t": "Sinkhole Stride",
+   "fill": "#4fb3b0",
+   "d": "M7 3 H13 V11.5 L19.5 13."
+  },
+  {
+   "t": "Pothole Report",
+   "fill": "#e63946",
+   "d": "M4.5 9 C4.5 7 5.6 6 7.5 "
+  },
+  {
+   "t": "Wide Load",
+   "fill": "#c9a47a",
+   "d": "M3.5 2 H20.5 V4.4 H3.5 Z"
+  },
+  {
+   "t": "Eminent Domain",
+   "fill": "#c9a47a",
+   "d": "M2.5 5 H14 V10.5 H2.5 Z "
+  },
+  {
+   "t": "Hairline Crack",
+   "fill": "#c9a47a",
+   "d": "M6.5 15.5 A5.5 6.5 0 1 1"
+  },
+  {
+   "t": "Jackhammer Hours",
+   "fill": "#c9a47a",
+   "d": "M3 13 L7 9.5 L11.5 11 L1"
+  },
+  {
+   "t": "Heavy Tread Ordinance",
+   "fill": "#79c097",
+   "d": "M3.5 4 C6.5 9 7.5 14 7.5"
+  },
+  {
+   "t": "Green Wave",
+   "fill": "#4fb3b0",
+   "d": "M2.5 5 H7.5 L14 12 L7.5 "
+  },
+  {
+   "t": "Long Crosswalk",
+   "fill": "#4fb3b0",
+   "d": "M1.5 12.5 L4 10 L7.5 13."
+  }
+ ],
+ "modal": [
+  {
+   "cls": "bt-toast out",
+   "v2": "toast",
+   "txt": "GOAL METCROWD CONTROLUNLOCKED: Rolling Closure \u2014 NEXT RUN",
+   "layerHidden": false,
+   "op": "0"
+  }
+ ],
+ "goals": []
+}

@@ -38,7 +38,8 @@ import { createWorld, setViewSlot, stepWorld, stepWorldN } from './core/world.ts
 import { GameLoop, frameStats } from './core/loop.ts';
 import { Input } from './core/input.ts';
 import { DebugOverlay } from './core/debug.ts';
-import { bestKey, loadBest, loadProfile, loadSettings, saveBest, saveProfile, type Settings } from './core/save.ts';
+import { bestKey, loadBest, loadProfile, loadSettings, saveBest, saveProfile, saveSettings, type Settings } from './core/save.ts';
+import { DIFFICULTY_IDS, type DifficultyId, isDifficultyId } from './core/difficulty.ts';
 
 import { createRenderCore, defaultQuality, type RenderCore, type RenderStats } from './render/renderer.ts';
 import { CameraRig } from './render/camera.ts';
@@ -138,6 +139,8 @@ export interface AppParams {
   dynres: boolean;
   /** frame profiler (perf attribution; `?prof=1`, exposed as window.__BTPROF__) */
   prof: boolean;
+  /** `?diff=casual|normal|hard|nightmare`: session override of the saved DIFFICULTY (null = settings.difficulty; solo only) */
+  diff: DifficultyId | null;
   /** v2 `?cine=0|1|2`: session override of the opening setting (null = settings.cinematic) */
   cine: 0 | 1 | 2 | null;
   /** v2 `?meta=fresh|full` (dev only): in-memory empty profile / everything unlocked; storage untouched */
@@ -284,6 +287,7 @@ export function parseParams(search: string): AppParams {
     noslate: flag('noslate'),
     dynres: q.get('dynres') === null ? true : flag('dynres'),
     prof: flag('prof'),
+    diff: (() => { const d = (q.get('diff') || '').toLowerCase(); return isDifficultyId(d) ? d : null; })(),
     cine: (() => { const c = q.get('cine'); return c === '0' || c === '1' || c === '2' ? (Number(c) as 0 | 1 | 2) : null; })(),
     meta: (() => { const m = (q.get('meta') || '').toLowerCase(); return m === 'fresh' || m === 'full' ? m : null; })(),
     perk: (() => { const k = q.get('perk') || ''; return (PERK_IDS as readonly string[]).includes(k) ? (k as PerkId) : null; })(),
@@ -964,6 +968,7 @@ export class App {
           profile: this._profile,
           bests: loadBest(),
           initial: from,
+          difficulty: this.runDifficulty(),
         });
       } finally {
         if (this.modal === 'select') this.modal = null;
@@ -979,6 +984,10 @@ export class App {
     this.sfx.ui('confirm');
     // v2: the chosen perk + palette are remembered (profile) and used by this and later runs
     this.perkChoice = res.perk;
+    if (res.difficulty && res.difficulty !== this.settings.difficulty) {   // DIFFICULTY: remembered in the settings blob (key unchanged)
+      this.settings = { ...this.settings, difficulty: res.difficulty };
+      saveSettings(this.settings);
+    }
     this.paletteChoice[res.titan] = res.palette;
     this._profile.perk = res.perk;
     this._profile.palette[res.titan] = res.palette;
@@ -1020,6 +1029,11 @@ export class App {
   private persistProfile(): void {
     if (this.params.dev && this.params.meta) return;
     try { saveProfile(this._profile); } catch { /* storage is a nicety */ }
+  }
+
+  /** DIFFICULTY of the next solo run: the URL override, else the saved choice (core/save.ts Settings.difficulty). */
+  runDifficulty(): DifficultyId {
+    return this.params.diff ?? this.settings.difficulty;
   }
 
   /** v2: the run meta for a titan (URL override → profile). */
@@ -1269,7 +1283,7 @@ export class App {
 
     const w = preWorld ?? (vs
       ? createWorld({ mode: 'vs', biome, seed, players: vs.seats, view: vs.info.local })
-      : createWorld({ titan, biome, seed, meta }));
+      : createWorld({ titan, biome, seed, meta, difficulty: this.runDifficulty() }));
     this._world = w;
     this.vsInfo = vs ? vs.info : null;
     this.vsLocal = vs ? vs.info.local : 0;
@@ -1811,6 +1825,9 @@ export class App {
       for (const k in fig) if (k !== 'clearS') higher[bestKey(t, b, k)] = fig[k];
       saveBest(higher);
       if (fig.clearS !== undefined) saveBest(bestKey(t, b, 'clearS'), fig.clearS, true);   // lower wins
+      if (result === 'clear' && w.mode !== 'vs') {      // DIFFICULTY: the hardest setting cleared on this titan x zone (higher wins)
+        saveBest(bestKey(t, b, 'diffClear'), DIFFICULTY_IDS.indexOf(w.difficulty) + 1);
+      }
       if (w.endless) {                                  // v2 EXTENDED COVERAGE records (higher wins)
         const E = w.endless;
         saveBest({

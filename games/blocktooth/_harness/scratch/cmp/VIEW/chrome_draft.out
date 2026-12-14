@@ -1,0 +1,18 @@
+[12:04:19] run up: molo/grideast seed 404 screen play frames (True, 69, 72)
+[12:04:19] cards legal for molo: 144 -> 48 drafts
+[12:04:31] shot 001_draft00.png [('DOGGY BAG', 'full', 0, 0), ('EMERGENCY EXIT PLAN', 'full', 0, 0), ('ARTERIAL BYPASS', 'off', 0, 0)]
+[12:04:39] shot 002_draft01.png [('WATER MAIN BREAK', 'mini', 0, 0), ('DEBRIS FIELD ADVISORY', 'off', 0, 0), ('FALLING FACADE ADVISORY', 'mini', 0, 0)]
+[12:04:47] shot 003_draft02.png [('COMMUNITY GARDEN', 'full', 0, 0), ('CITYWIDE BLACKOUT', 'mini', 0, 0), ('BULLDOZER CLAUSE', 'mini', 0, 0)]
+[12:04:54] shot 004_draft03.png [('GAS MAIN RUPTURE', 'full', 0, 0), ('MUNICIPAL STOMACH', 'mini', 0, 0), ('BULK TRASH DAY', 'full', 0, 0)]
+[12:05:03] shot 005_draft04.png [('UTILITY EASEMENT', 'full', 0, 0), ('JACKHAMMER HOURS', 'full', 0, 0), ('TEARDOWN MANDATE', 'mini', 0, 0)]
+[12:09:42] RESULT draft layout: cards measured 144; photo state {"full": 136, "off": 2, "mini": 6}; cards with text over the photo 0; cards with text past the body 0
+[12:09:42]    {"id": "evo_arterial_bypass", "name": "ARTERIAL BYPASS", "st": "off", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 490, "bodyBottom": 508, "tagsTop": 514, "desc": 142}
+[12:09:42]    {"id": "water_main_break", "name": "WATER MAIN BREAK", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 6, "textBottom": 476, "bodyBottom": 493, "tagsTop": 499, "desc": 160}
+[12:09:42]    {"id": "debris_field_advisory", "name": "DEBRIS FIELD ADVISORY", "st": "off", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 485, "bodyBottom": 504, "tagsTop": 511, "desc": 158}
+[12:09:42]    {"id": "falling_facade_advisory", "name": "FALLING FACADE ADVISORY", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 485, "bodyBottom": 504, "tagsTop": 511, "desc": 147}
+[12:09:42]    {"id": "evo_citywide_blackout", "name": "CITYWIDE BLACKOUT", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 490, "bodyBottom": 508, "tagsTop": 514, "desc": 136}
+[12:09:42]    {"id": "evo_bulldozer_clause", "name": "BULLDOZER CLAUSE", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 490, "bodyBottom": 508, "tagsTop": 514, "desc": 134}
+[12:09:42]    {"id": "evo_municipal_stomach", "name": "MUNICIPAL STOMACH", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 5, "textBottom": 490, "bodyBottom": 508, "tagsTop": 514, "desc": 126}
+[12:09:42]    {"id": "evo_teardown_mandate", "name": "TEARDOWN MANDATE", "st": "mini", "overlapPx": 0, "linesPastBody": 0, "lines": 4, "textBottom": 465, "bodyBottom": 508, "tagsTop": 514, "desc": 117}
+[12:09:43] diagnostics: page errors 0, console errors []
+rc=0

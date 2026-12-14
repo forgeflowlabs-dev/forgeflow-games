@@ -1,0 +1,17 @@
+molo       grideast     fights [100, 121, 139, 142, 143, 160] median 140.5  results cccccc
+molo       whitestacks  fights [76, 121, 131, 143, 148, 156] median 137.0  results cccccc
+molo       lockwater    fights [122, 142, 143, 150, 153, 166] median 146.5  results cccccc
+molo       ALL median 142.5 (n 18)
+voltkite   grideast     fights [76, 86, 120, 124, 131, 142] median 122.0  results cccccc
+voltkite   whitestacks  fights [87, 111, 129, 133, 141, 155] median 131.0  results cccccc
+voltkite   lockwater    fights [131, 135, 138, 147, 156, 165] median 142.5  results cccccc
+voltkite   ALL median 132.0 (n 18)
+hearthback grideast     fights [70, 76, 87, 92, 117, 153] median 89.5  results cccccc
+hearthback whitestacks  fights [53, 71, 81, 89, 114, 120] median 85.0  results cccccc
+hearthback lockwater    fights [51, 76, 114, 120, 130, 130] median 117.0  results cccccc
+hearthback ALL median 90.5 (n 18)
+briarwick  grideast     fights [127, 129, 140, 142, 145, 155] median 141.0  results cccccc
+briarwick  whitestacks  fights [132, 133, 143, 153, 155, 157] median 148.0  results cccccc
+briarwick  lockwater    fights [125, 138, 144, 147, 157, 159] median 145.5  results cccccc
+briarwick  ALL median 143.5 (n 18)
+MATRIX median 132.5 (n 72) deaths 0

@@ -1,0 +1,39 @@
+{
+  "game": "BLOCKTOOTH",
+  "created": "2026-10-01T06:58:33",
+  "base": "http://localhost:5606/",
+  "headless": false,
+  "viewport": [
+    1600,
+    900
+  ],
+  "via": "page",
+  "groups": [
+    "titans"
+  ],
+  "seed": 11,
+  "missing": [],
+  "contactSheets": [
+    "_harness/scratch/fb3/JUDGE/shots/ti/_contact_titans.png"
+  ],
+  "captured": 13,
+  "planned": 13,
+  "wallS": 81.4,
+  "overlaysCleared": 0,
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [
+      "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+      "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+      "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.",
+      "THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported."
+    ],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": null,
+  "note": "*_close.png files are centre crops of the same gameplay frame (upscaled), not re-renders."
+}

@@ -1,0 +1,17 @@
+[16:10:32] run up: molo/whitestacks seed 606 screen play frames (True, 39, 51)
+[16:10:33] rank IV: True 3
+[16:10:37] bossSpawn irongully: True irongully
+[16:10:37] boss irongully P1 None [] got {'pawSlamInner': 0, 'ridgeCharge': 0, 'coneBreath': 0, 'coneBreathFired': 0}
+[16:10:46] crop 001_ig_pawSlamInner_crop.png (516, 260, 816, 560)
+[16:10:46] IG pawSlamInner P1 [["pawSlamInner", "ring", 0.37, 1.19, false, {"k": "ring", "x": -324.46828136730653, "z": 85.91943227507998, "r0": 0, "r1": 35.2}], ["pawSlamOuter", "ring", 0.37, 1.69, false, {"k": "ring", "x": -324.46828136730653, "z": 85.91943227507998, "r0": 35.2, "r1": 64}]] plume null proj(boss, shape origins) [[645.1712412482852, 393.02910149133004], [645.1842885292034, 393.07341386247185], [682.9107082529849, 424.07030029211796], [645.1842885292034, 393.07341386247185], [714.714594934326, 450.201098568251]] 001_ig_pawSlamInner.png
+[16:10:58] crop 002_ig_coneBreath_crop.png (457, 219, 757, 519)
+[16:10:58] IG coneBreath P1 [["coneBreath", "cone", 0.87, 1.61, false, {"k": "cone", "x": -284.1162537950155, "z": 85.93738047114019, "dir": 1.7868198419285812, "half": 0.4886921905584123, "r": 96}]] plume {"visible": true, "op": 0.08, "pos": [-285.2, 33.9, 84.6], "sc": [3.7, 3.7, 12]} proj(boss, shape origins) [[579.8724657692666, 354.80569414040554], [635.6854902241909, 384.62755210736276]] 002_ig_coneBreath.png
+[16:10:58] boss irongully P1 coneBreath [('coneBreath', 1, False)] got {'pawSlamInner': 1, 'ridgeCharge': 0, 'coneBreath': 1, 'coneBreathFired': 0}
+[16:11:02] crop 003_ig_coneBreathFired_crop.png (443, 215, 743, 515)
+[16:11:02] IG coneBreathFired P1 [["coneBreath", "cone", 1.83, 1.61, true, {"k": "cone", "x": -284.1162537950155, "z": 85.93738047114019, "dir": 1.7868198419285812, "half": 0.4886921905584123, "r": 96}]] plume {"visible": true, "op": 0.56, "pos": [-285.1, 37.4, 85.6], "sc": [13.5, 13.5, 47.7]} proj(boss, shape origins) [[565.5260744165697, 350.73046896036493], [622.322725604901, 381.13722829056337]] 003_ig_coneBreathFired.png
+[16:11:02] boss HP -> 0.6 (P2 for PLOUGH RUN): True 103200
+[16:11:13] crop 004_ig_ridgeCharge_crop.png (409, 155, 876, 622)
+[16:11:13] IG ridgeCharge P2 [["ridgeCharge", "lane", 0.7, 2.01, false, {"k": "lane", "x": -322.6289442761901, "z": 96.88338860971636, "dir": 1.7992157434353657, "len": 113.99931539134474, "w": 22.4}]] plume null proj(boss, shape origins) [[576.2436095993321, 355.19460265648235], [576.2286634099802, 355.1449367235039], [767.5556387021081, 452.9850201393975], [650.3987072349307, 393.07374035254577]] 004_ig_ridgeCharge.png
+[16:11:13] RESULT ig captured {"pawSlamInner": 1, "ridgeCharge": 1, "coneBreath": 1, "coneBreathFired": 1}
+[16:11:13] diagnostics: page errors 0, console errors []
+rc=0

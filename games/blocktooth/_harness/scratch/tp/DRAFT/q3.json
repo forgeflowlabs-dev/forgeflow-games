@@ -1,0 +1,580 @@
+[
+ {
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 1337,
+  "result": "clear",
+  "t": 658,
+  "level": 37,
+  "rank": 4,
+  "offers": 42,
+  "withOwned": 18,
+  "cards": 126,
+  "short": 0,
+  "empty": 0,
+  "picks": 42,
+  "repeat": 17,
+  "ovfPicks": 13,
+  "ovfShown": 49,
+  "ovfById": {
+   "ovf_hard_hat": 13
+  },
+  "fullOffers": 29,
+  "violations": 0,
+  "fullAtLv": 13,
+  "fullAtDraft": 14,
+  "slots": 8,
+  "distinct": 10,
+  "nonEvo": 8,
+  "ge2": 6,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "eminent_domain:2/2",
+   "gutted_interior:1/1",
+   "certificate_of_occupancy:1/1"
+  ],
+  "hist": {
+   "1": 4,
+   "2": 1,
+   "3": 4,
+   "5": 1
+  },
+  "evos": 2,
+  "evoAtLv": [
+   9,
+   16
+  ],
+  "tallyEvo": 2
+ },
+ {
+  "titan": "molo",
+  "biome": "whitestacks",
+  "seed": 1337,
+  "result": "clear",
+  "t": 691,
+  "level": 36,
+  "rank": 4,
+  "offers": 40,
+  "withOwned": 14,
+  "cards": 120,
+  "short": 0,
+  "empty": 0,
+  "picks": 40,
+  "repeat": 14,
+  "ovfPicks": 16,
+  "ovfShown": 57,
+  "ovfById": {
+   "ovf_hard_hat": 16
+  },
+  "fullOffers": 27,
+  "violations": 0,
+  "fullAtLv": 13,
+  "fullAtDraft": 14,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 5,
+  "ge3": 4,
+  "maxed": 8,
+  "cap3": 4,
+  "lowMax": [
+   "second_opinion:1/1",
+   "molo_gulp_reflex:2/2",
+   "bottomless_appetite:1/1",
+   "certificate_of_occupancy:1/1"
+  ],
+  "hist": {
+   "1": 4,
+   "2": 1,
+   "3": 2,
+   "4": 1,
+   "5": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   10
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "molo",
+  "biome": "lockwater",
+  "seed": 1337,
+  "result": "clear",
+  "t": 616,
+  "level": 37,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 19,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 16,
+  "ovfPicks": 15,
+  "ovfShown": 53,
+  "ovfById": {
+   "ovf_hard_hat": 14,
+   "ovf_sick_day": 1
+  },
+  "fullOffers": 31,
+  "violations": 0,
+  "fullAtLv": 11,
+  "fullAtDraft": 11,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 6,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "molo_septic_burp:2/2",
+   "unlicensed_growth:1/1",
+   "second_opinion:1/1"
+  ],
+  "hist": {
+   "1": 3,
+   "2": 1,
+   "3": 3,
+   "4": 1,
+   "5": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   18
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "voltkite",
+  "biome": "grideast",
+  "seed": 1337,
+  "result": "dead",
+  "t": 528,
+  "level": 35,
+  "rank": 3,
+  "offers": 39,
+  "withOwned": 17,
+  "cards": 117,
+  "short": 0,
+  "empty": 0,
+  "picks": 39,
+  "repeat": 14,
+  "ovfPicks": 15,
+  "ovfShown": 51,
+  "ovfById": {
+   "ovf_hard_hat": 15
+  },
+  "fullOffers": 28,
+  "violations": 0,
+  "fullAtLv": 12,
+  "fullAtDraft": 12,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 7,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "emergency_exit_plan:2/2",
+   "gutted_interior:1/1",
+   "eminent_domain:2/2"
+  ],
+  "hist": {
+   "1": 2,
+   "2": 2,
+   "3": 5
+  },
+  "evos": 1,
+  "evoAtLv": [
+   12
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "voltkite",
+  "biome": "whitestacks",
+  "seed": 1337,
+  "result": "clear",
+  "t": 598,
+  "level": 37,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 26,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 25,
+  "ovfPicks": 4,
+  "ovfShown": 19,
+  "ovfById": {
+   "ovf_hard_hat": 4
+  },
+  "fullOffers": 27,
+  "violations": 0,
+  "fullAtLv": 15,
+  "fullAtDraft": 15,
+  "slots": 8,
+  "distinct": 10,
+  "nonEvo": 8,
+  "ge2": 8,
+  "ge3": 7,
+  "maxed": 8,
+  "cap3": 1,
+  "lowMax": [
+   "vk_jumper_cables:2/2"
+  ],
+  "hist": {
+   "1": 2,
+   "2": 1,
+   "3": 2,
+   "4": 4,
+   "5": 1
+  },
+  "evos": 2,
+  "evoAtLv": [
+   9,
+   16
+  ],
+  "tallyEvo": 2
+ },
+ {
+  "titan": "voltkite",
+  "biome": "lockwater",
+  "seed": 1337,
+  "result": "clear",
+  "t": 625,
+  "level": 36,
+  "rank": 4,
+  "offers": 40,
+  "withOwned": 20,
+  "cards": 120,
+  "short": 0,
+  "empty": 0,
+  "picks": 40,
+  "repeat": 17,
+  "ovfPicks": 13,
+  "ovfShown": 49,
+  "ovfById": {
+   "ovf_hard_hat": 13
+  },
+  "fullOffers": 32,
+  "violations": 0,
+  "fullAtLv": 9,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 7,
+  "ge3": 6,
+  "maxed": 8,
+  "cap3": 2,
+  "lowMax": [
+   "vk_tripwire_ordinance:2/2",
+   "groundbreaking_ceremony:1/1"
+  ],
+  "hist": {
+   "1": 2,
+   "2": 1,
+   "3": 5,
+   "5": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   17
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "hearthback",
+  "biome": "grideast",
+  "seed": 1337,
+  "result": "clear",
+  "t": 583,
+  "level": 36,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 17,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 16,
+  "ovfPicks": 15,
+  "ovfShown": 51,
+  "ovfById": {
+   "ovf_hard_hat": 15
+  },
+  "fullOffers": 31,
+  "violations": 0,
+  "fullAtLv": 11,
+  "fullAtDraft": 11,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 7,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "substation_hum:2/2",
+   "bottomless_appetite:1/1",
+   "hb_stockpot_dome:2/2"
+  ],
+  "hist": {
+   "1": 2,
+   "2": 2,
+   "3": 4,
+   "4": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   12
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "hearthback",
+  "biome": "whitestacks",
+  "seed": 1337,
+  "result": "clear",
+  "t": 607,
+  "level": 35,
+  "rank": 4,
+  "offers": 39,
+  "withOwned": 18,
+  "cards": 117,
+  "short": 0,
+  "empty": 0,
+  "picks": 39,
+  "repeat": 16,
+  "ovfPicks": 13,
+  "ovfShown": 45,
+  "ovfById": {
+   "ovf_hard_hat": 13
+  },
+  "fullOffers": 30,
+  "violations": 0,
+  "fullAtLv": 10,
+  "fullAtDraft": 10,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 6,
+  "ge3": 6,
+  "maxed": 8,
+  "cap3": 2,
+  "lowMax": [
+   "second_opinion:1/1",
+   "wrecking_ball_diet:1/1"
+  ],
+  "hist": {
+   "1": 3,
+   "3": 5,
+   "4": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   17
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "hearthback",
+  "biome": "lockwater",
+  "seed": 1337,
+  "result": "clear",
+  "t": 610,
+  "level": 37,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 15,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 12,
+  "ovfPicks": 19,
+  "ovfShown": 66,
+  "ovfById": {
+   "ovf_hard_hat": 19
+  },
+  "fullOffers": 33,
+  "violations": 0,
+  "fullAtLv": 9,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 5,
+  "ge3": 3,
+  "maxed": 8,
+  "cap3": 5,
+  "lowMax": [
+   "growth_spurt_memo:2/2",
+   "hb_seismic_hotspot:1/1",
+   "certificate_of_occupancy:1/1",
+   "unlicensed_growth:1/1",
+   "hb_pumice_rain:2/2"
+  ],
+  "hist": {
+   "1": 4,
+   "2": 2,
+   "3": 2,
+   "5": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   17
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "briarwick",
+  "biome": "grideast",
+  "seed": 1337,
+  "result": "clear",
+  "t": 613,
+  "level": 36,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 17,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 14,
+  "ovfPicks": 17,
+  "ovfShown": 57,
+  "ovfById": {
+   "ovf_hard_hat": 17
+  },
+  "fullOffers": 31,
+  "violations": 0,
+  "fullAtLv": 11,
+  "fullAtDraft": 11,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 7,
+  "ge3": 4,
+  "maxed": 8,
+  "cap3": 4,
+  "lowMax": [
+   "certificate_of_occupancy:1/1",
+   "substation_hum:2/2",
+   "bw_pollinator_corridor:2/2",
+   "falling_facade_advisory:2/2"
+  ],
+  "hist": {
+   "1": 2,
+   "2": 3,
+   "3": 3,
+   "4": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   13
+  ],
+  "tallyEvo": 1
+ },
+ {
+  "titan": "briarwick",
+  "biome": "whitestacks",
+  "seed": 1337,
+  "result": "clear",
+  "t": 634,
+  "level": 37,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 14,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 14,
+  "ovfPicks": 19,
+  "ovfShown": 64,
+  "ovfById": {
+   "ovf_hard_hat": 19
+  },
+  "fullOffers": 33,
+  "violations": 0,
+  "fullAtLv": 10,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 8,
+  "nonEvo": 8,
+  "ge2": 8,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "carpool_permit:2/2",
+   "expedited_review:2/2",
+   "emergency_exit_plan:2/2"
+  ],
+  "hist": {
+   "2": 3,
+   "3": 4,
+   "4": 1
+  },
+  "evos": 0,
+  "evoAtLv": [],
+  "tallyEvo": 0
+ },
+ {
+  "titan": "briarwick",
+  "biome": "lockwater",
+  "seed": 1337,
+  "result": "clear",
+  "t": 557,
+  "level": 36,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 11,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 9,
+  "ovfPicks": 22,
+  "ovfShown": 74,
+  "ovfById": {
+   "ovf_hard_hat": 22
+  },
+  "fullOffers": 33,
+  "violations": 0,
+  "fullAtLv": 9,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 3,
+  "ge3": 3,
+  "maxed": 8,
+  "cap3": 5,
+  "lowMax": [
+   "curfew_in_effect:1/1",
+   "void_warranty:1/1",
+   "rush_order:1/1",
+   "condemned_structure:1/1",
+   "bottomless_appetite:1/1"
+  ],
+  "hist": {
+   "1": 6,
+   "3": 2,
+   "4": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   11
+  ],
+  "tallyEvo": 1
+ }
+]

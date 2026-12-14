@@ -1,0 +1,184 @@
+{
+ "bar": {
+  "cap": true,
+  "filled": 8,
+  "emptyVisible": 0,
+  "tag": "SLOTS 8/8",
+  "rect": [
+   380,
+   629,
+   521,
+   49
+  ]
+ },
+ "overflow": {
+  "hurt": [
+   {
+    "lv": 1,
+    "hp": 70,
+    "maxHp": 140,
+    "shield": 0,
+    "ult": 3.2,
+    "ready": false,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [],
+    "toasts": []
+   },
+   {
+    "lv": 2,
+    "hp": 105,
+    "maxHp": 140,
+    "shield": 0,
+    "ult": 3.2,
+    "ready": false,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [
+     "draft",
+     "play"
+    ],
+    "toasts": [
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 SICK DAYPatch yourself up: heal 25% of max HP."
+    ]
+   }
+  ],
+  "full": [
+   {
+    "lv": 2,
+    "hp": 140,
+    "maxHp": 140,
+    "shield": 0,
+    "ult": 0,
+    "ready": false,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [
+     "draft",
+     "play"
+    ],
+    "toasts": [
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 SICK DAYPatch yourself up: heal 25% of max HP."
+    ]
+   },
+   {
+    "lv": 3,
+    "hp": 140,
+    "maxHp": 140,
+    "shield": 0,
+    "ult": 35,
+    "ready": false,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [
+     "draft",
+     "play",
+     "draft",
+     "play"
+    ],
+    "toasts": [
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 SICK DAYPatch yourself up: heal 25% of max HP.",
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 HOT TIPAn anonymous caller feeds the story: UPROAR +35%."
+    ]
+   }
+  ],
+  "x3": [
+   {
+    "lv": 3,
+    "hp": 140,
+    "maxHp": 140,
+    "shield": 0,
+    "ult": 36.5,
+    "ready": false,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [
+     "draft",
+     "play",
+     "draft",
+     "play"
+    ],
+    "toasts": [
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 SICK DAYPatch yourself up: heal 25% of max HP.",
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 HOT TIPAn anonymous caller feeds the story: UPROAR +35%."
+    ]
+   },
+   {
+    "lv": 6,
+    "hp": 140,
+    "maxHp": 140,
+    "shield": 40,
+    "ult": 100,
+    "ready": true,
+    "pend": 0,
+    "offer": null,
+    "screen": "play",
+    "draftShown": 0,
+    "screens": [
+     "draft",
+     "play",
+     "draft",
+     "play",
+     "draft",
+     "play"
+    ],
+    "toasts": [
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 SICK DAYPatch yourself up: heal 25% of max HP.",
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 HOT TIPAn anonymous caller feeds the story: UPROAR +35%.",
+     "FIELD NOTEUPROAR READY \u2014 PRESS EEVERYTHING IN VIEW GETS THE MESSAGE",
+     "NOTHING NEW TO FILEOFF THE RECORD \u2014 HARD HATSite safety comes through: a shield of 30% of max HP."
+    ]
+   }
+  ]
+ },
+ "header": [
+  {
+   "title": {
+    "t": "MUTATION REPORT",
+    "hidden": false
+   },
+   "kicker": {
+    "t": "LEVEL 6 FILING \u00b7 MOLO",
+    "hidden": false
+   },
+   "slots": {
+    "t": "SLOTS FULL \u2014 UPGRADES ONLY",
+    "hidden": false
+   },
+   "cards": [
+    "slow_drip_permit",
+    "ovf_hot_tip",
+    "ovf_hard_hat"
+   ]
+  },
+  {
+   "title": {
+    "t": "MUTATION REPORT",
+    "hidden": false
+   },
+   "kicker": {
+    "t": "LEVEL 6 FILING \u00b7 MOLO",
+    "hidden": false
+   },
+   "slots": {
+    "t": "SLOTS 8/8",
+    "hidden": false
+   },
+   "cards": [
+    "evo_arterial_bypass",
+    "ovf_hot_tip",
+    "ovf_hard_hat"
+   ]
+  }
+ ]
+}

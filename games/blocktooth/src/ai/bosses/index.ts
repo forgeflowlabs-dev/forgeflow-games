@@ -62,6 +62,7 @@ import * as stencil1 from './stencil1.ts';
 import * as cordon2 from './cordon2.ts';
 import * as switchboard5 from './switchboard5.ts';
 import { endlessBossDmgMul } from '../../meta/endless.ts';
+import { diffOf } from '../../core/difficulty.ts';
 import { stat } from '../../upgrades/stats.ts';
 import { gateDmgMul, gateHpFor } from '../../meta/gates.ts';
 import { withPlayer } from '../../core/players.ts';
@@ -484,7 +485,7 @@ export function bossWindupMul(b: BossState): number { return WINDUP_MUL[b.phase]
 /** Hostile damage scaled by the titan's rank HP multiplier (§5.4). */
 export function bossHostile(w: World, base: number): number {
   const ph = w.boss ? w.boss.phase : 1;
-  return base * BOSS_DMG_MUL * (BOSS_PHASE_DMG_MUL[ph] ?? 1) * RANKS[w.titan.rank].hpMul * endlessBossDmgMul(w)   // v2: rematch ramp (1 outside endless)
+  return base * BOSS_DMG_MUL * (BOSS_PHASE_DMG_MUL[ph] ?? 1) * RANKS[w.titan.rank].hpMul * diffOf(w).bossDmg * endlessBossDmgMul(w)   // DIFFICULTY; v2: rematch ramp (1 outside endless)
     * gateDmgMul(w);   // GATEKEEPERS §2.4: containment pressure (1 for the city boss)
 }
 
@@ -890,7 +891,7 @@ export function spawnBoss(w: World, id: MainBossId): void {
   const b = mod.create(w);
   b.role = 'main';
   b.slot = w.endless ? 0 : 4;                // GATEKEEPERS §7.3: the Size V breach it guards (0 = a rematch)
-  const hp = BOSSES[id].hp * BOSS_HP_SCALE[w.titan.rank];
+  const hp = BOSSES[id].hp * BOSS_HP_SCALE[w.titan.rank] * diffOf(w).bossHp;
   b.hp = hp; b.maxHp = hp;
   b.phase = 1; b.meter = 0; b.staggerT = 0; b.attack = null; b.attackT = 0;
   b.introT = INTRO_S;
@@ -1444,7 +1445,7 @@ export function spawnGate(w: World, id: GateId, rematch: number): void {
   b.role = 'gate';
   b.slot = slot;
   const n = Math.max(0, Math.floor(Number.isFinite(rematch) ? rematch : 0));
-  const hp = gateHpFor(id, w.titan.rank, n);
+  const hp = gateHpFor(id, w.titan.rank, n) * diffOf(w).bossHp;
   b.hp = hp; b.maxHp = hp;
   b.phase = 1; b.staggerT = 0; b.attack = null; b.attackT = 0;
   b.meter = w.meta.perk === 'perk_deferred_maintenance' ? 0.25 : 0;

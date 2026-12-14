@@ -1,0 +1,571 @@
+{
+ "ticks": 3000,
+ "vsnet_ticks": 3600,
+ "configs": [
+  [
+   "molo",
+   "grideast",
+   1337,
+   "fresh"
+  ],
+  [
+   "briarwick",
+   "lockwater",
+   7,
+   "full"
+  ],
+  [
+   "molo+voltkite+hearthback+briarwick",
+   "whitestacks",
+   99,
+   "vs"
+  ],
+  [
+   "molo+voltkite+hearthback+briarwick",
+   "grideast",
+   1337,
+   "vsnet"
+  ]
+ ],
+ "results": {
+  "node": {
+   "version": "node v22.20.0",
+   "math": {
+    "det": {
+     "sin": "33878dea",
+     "cos": "8f0e0aec",
+     "tan": "8cc17794",
+     "atan2": "0dab8b2d",
+     "asin": "cdffa5a0",
+     "exp": "2d40d240",
+     "log": "6122633e",
+     "pow": "a90324a8",
+     "hypot": "9d75ba81",
+     "sinBig": "c29d72dd"
+    },
+    "native": {
+     "sin": "57c1b8fc",
+     "cos": "ba5a30ac",
+     "tan": "fe21c35d",
+     "atan2": "ffe73b9f",
+     "asin": "c9c5f86e",
+     "exp": "2d40d240",
+     "log": "7e038b23",
+     "pow": "abc62059",
+     "hypot": "e179f0e2",
+     "sinBig": "488b7bfa"
+    }
+   },
+   "runs": [
+    {
+     "titan": "molo",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "fresh",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "c7bbc9cf",
+      "f4bf25dd",
+      "45900850",
+      "a138bc38",
+      "d00dbee5",
+      "ab6ae52a",
+      "14befde4",
+      "bfd59cb7",
+      "1eaba98d",
+      "f435aabd"
+     ],
+     "final": "f435aabd",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 4,
+     "ms": 1810
+    },
+    {
+     "titan": "briarwick",
+     "biome": "lockwater",
+     "seed": 7,
+     "meta": "full",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "4f17c2f0",
+      "fe2d11d0",
+      "2e9dcf7f",
+      "04348342",
+      "186c368d",
+      "7b63af73",
+      "4889eaaf",
+      "8a86d083",
+      "5f9087f1",
+      "3b8c3f02"
+     ],
+     "final": "3b8c3f02",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 5,
+     "ms": 645
+    },
+    {
+     "titan": "vs:molo+voltkite+hearthback+briarwick",
+     "biome": "whitestacks",
+     "seed": 99,
+     "meta": "vs",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "d65db834",
+      "7b8721cb",
+      "a6ff6f33",
+      "8e57644c",
+      "e2e4919c",
+      "b91e5845",
+      "64ba31be",
+      "3351d231",
+      "01e2d801",
+      "b1e327c8"
+     ],
+     "final": "b1e327c8",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 6,
+     "ms": 1952
+    },
+    {
+     "titan": "vsnet:molo+voltkite+hearthback+briarwick",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "vsnet",
+     "ticks": 3600,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "12f84905",
+      "2159f24f",
+      "0dcd45c7",
+      "39f0180e",
+      "d7376f4d",
+      "e2d81146",
+      "1c08e360",
+      "261c1cfb",
+      "e00e53a8",
+      "6b679dc1",
+      "fcc7fa1f",
+      "3b1f8964"
+     ],
+     "final": "3b1f8964:fa1726ac",
+     "result": null,
+     "endT": 119.99999999999575,
+     "level": 8,
+     "ms": 3438
+    }
+   ],
+   "wall_s": 8.4
+  },
+  "chromium": {
+   "version": "chromium 145.0.7632.6",
+   "math": {
+    "det": {
+     "sin": "33878dea",
+     "cos": "8f0e0aec",
+     "tan": "8cc17794",
+     "atan2": "0dab8b2d",
+     "asin": "cdffa5a0",
+     "exp": "2d40d240",
+     "log": "6122633e",
+     "pow": "a90324a8",
+     "hypot": "9d75ba81",
+     "sinBig": "c29d72dd"
+    },
+    "native": {
+     "sin": "b055772b",
+     "cos": "35c01b15",
+     "tan": "fe21c35d",
+     "atan2": "ffe73b9f",
+     "asin": "c9c5f86e",
+     "exp": "2d40d240",
+     "log": "7e038b23",
+     "pow": "e771d291",
+     "hypot": "e179f0e2",
+     "sinBig": "ebd89fd8"
+    }
+   },
+   "runs": [
+    {
+     "titan": "molo",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "fresh",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "c7bbc9cf",
+      "f4bf25dd",
+      "45900850",
+      "a138bc38",
+      "d00dbee5",
+      "ab6ae52a",
+      "14befde4",
+      "bfd59cb7",
+      "1eaba98d",
+      "f435aabd"
+     ],
+     "final": "f435aabd",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 4,
+     "ms": 1264
+    },
+    {
+     "titan": "briarwick",
+     "biome": "lockwater",
+     "seed": 7,
+     "meta": "full",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "4f17c2f0",
+      "fe2d11d0",
+      "2e9dcf7f",
+      "04348342",
+      "186c368d",
+      "7b63af73",
+      "4889eaaf",
+      "8a86d083",
+      "5f9087f1",
+      "3b8c3f02"
+     ],
+     "final": "3b8c3f02",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 5,
+     "ms": 471
+    },
+    {
+     "titan": "vs:molo+voltkite+hearthback+briarwick",
+     "biome": "whitestacks",
+     "seed": 99,
+     "meta": "vs",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "d65db834",
+      "7b8721cb",
+      "a6ff6f33",
+      "8e57644c",
+      "e2e4919c",
+      "b91e5845",
+      "64ba31be",
+      "3351d231",
+      "01e2d801",
+      "b1e327c8"
+     ],
+     "final": "b1e327c8",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 6,
+     "ms": 1359
+    },
+    {
+     "titan": "vsnet:molo+voltkite+hearthback+briarwick",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "vsnet",
+     "ticks": 3600,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "12f84905",
+      "2159f24f",
+      "0dcd45c7",
+      "39f0180e",
+      "d7376f4d",
+      "e2d81146",
+      "1c08e360",
+      "261c1cfb",
+      "e00e53a8",
+      "6b679dc1",
+      "fcc7fa1f",
+      "3b1f8964"
+     ],
+     "final": "3b1f8964:fa1726ac",
+     "result": null,
+     "endT": 119.99999999999575,
+     "level": 8,
+     "ms": 3063
+    }
+   ],
+   "pageerrors": [],
+   "wall_s": 6.7
+  },
+  "firefox": {
+   "version": "firefox 146.0.1",
+   "math": {
+    "det": {
+     "sin": "33878dea",
+     "cos": "8f0e0aec",
+     "tan": "8cc17794",
+     "atan2": "0dab8b2d",
+     "asin": "cdffa5a0",
+     "exp": "2d40d240",
+     "log": "6122633e",
+     "pow": "a90324a8",
+     "hypot": "9d75ba81",
+     "sinBig": "c29d72dd"
+    },
+    "native": {
+     "sin": "30d2d13f",
+     "cos": "d6ff02cc",
+     "tan": "d38aba86",
+     "atan2": "ffe73b9f",
+     "asin": "c9c5f86e",
+     "exp": "2d40d240",
+     "log": "7e038b23",
+     "pow": "5728e07d",
+     "hypot": "0b983ff5",
+     "sinBig": "a25629be"
+    }
+   },
+   "runs": [
+    {
+     "titan": "molo",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "fresh",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "c7bbc9cf",
+      "f4bf25dd",
+      "45900850",
+      "a138bc38",
+      "d00dbee5",
+      "ab6ae52a",
+      "14befde4",
+      "bfd59cb7",
+      "1eaba98d",
+      "f435aabd"
+     ],
+     "final": "f435aabd",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 4,
+     "ms": 1940
+    },
+    {
+     "titan": "briarwick",
+     "biome": "lockwater",
+     "seed": 7,
+     "meta": "full",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "4f17c2f0",
+      "fe2d11d0",
+      "2e9dcf7f",
+      "04348342",
+      "186c368d",
+      "7b63af73",
+      "4889eaaf",
+      "8a86d083",
+      "5f9087f1",
+      "3b8c3f02"
+     ],
+     "final": "3b8c3f02",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 5,
+     "ms": 646
+    },
+    {
+     "titan": "vs:molo+voltkite+hearthback+briarwick",
+     "biome": "whitestacks",
+     "seed": 99,
+     "meta": "vs",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "d65db834",
+      "7b8721cb",
+      "a6ff6f33",
+      "8e57644c",
+      "e2e4919c",
+      "b91e5845",
+      "64ba31be",
+      "3351d231",
+      "01e2d801",
+      "b1e327c8"
+     ],
+     "final": "b1e327c8",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 6,
+     "ms": 1706
+    },
+    {
+     "titan": "vsnet:molo+voltkite+hearthback+briarwick",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "vsnet",
+     "ticks": 3600,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "12f84905",
+      "2159f24f",
+      "0dcd45c7",
+      "39f0180e",
+      "d7376f4d",
+      "e2d81146",
+      "1c08e360",
+      "261c1cfb",
+      "e00e53a8",
+      "6b679dc1",
+      "fcc7fa1f",
+      "3b1f8964"
+     ],
+     "final": "3b1f8964:fa1726ac",
+     "result": null,
+     "endT": 119.99999999999575,
+     "level": 8,
+     "ms": 3755
+    }
+   ],
+   "pageerrors": [],
+   "wall_s": 11.4
+  },
+  "webkit": {
+   "version": "webkit 26.0",
+   "math": {
+    "det": {
+     "sin": "33878dea",
+     "cos": "8f0e0aec",
+     "tan": "8cc17794",
+     "atan2": "0dab8b2d",
+     "asin": "cdffa5a0",
+     "exp": "2d40d240",
+     "log": "6122633e",
+     "pow": "a90324a8",
+     "hypot": "9d75ba81",
+     "sinBig": "c29d72dd"
+    },
+    "native": {
+     "sin": "30d2d13f",
+     "cos": "d6ff02cc",
+     "tan": "d38aba86",
+     "atan2": "7fbf0242",
+     "asin": "db96164f",
+     "exp": "93d71433",
+     "log": "85874c2e",
+     "pow": "5728e07d",
+     "hypot": "9d75ba81",
+     "sinBig": "a25629be"
+    }
+   },
+   "runs": [
+    {
+     "titan": "molo",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "fresh",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "c7bbc9cf",
+      "f4bf25dd",
+      "45900850",
+      "a138bc38",
+      "d00dbee5",
+      "ab6ae52a",
+      "14befde4",
+      "bfd59cb7",
+      "1eaba98d",
+      "f435aabd"
+     ],
+     "final": "f435aabd",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 4,
+     "ms": 1523
+    },
+    {
+     "titan": "briarwick",
+     "biome": "lockwater",
+     "seed": 7,
+     "meta": "full",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "4f17c2f0",
+      "fe2d11d0",
+      "2e9dcf7f",
+      "04348342",
+      "186c368d",
+      "7b63af73",
+      "4889eaaf",
+      "8a86d083",
+      "5f9087f1",
+      "3b8c3f02"
+     ],
+     "final": "3b8c3f02",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 5,
+     "ms": 622
+    },
+    {
+     "titan": "vs:molo+voltkite+hearthback+briarwick",
+     "biome": "whitestacks",
+     "seed": 99,
+     "meta": "vs",
+     "ticks": 3000,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "d65db834",
+      "7b8721cb",
+      "a6ff6f33",
+      "8e57644c",
+      "e2e4919c",
+      "b91e5845",
+      "64ba31be",
+      "3351d231",
+      "01e2d801",
+      "b1e327c8"
+     ],
+     "final": "b1e327c8",
+     "result": null,
+     "endT": 99.99999999999689,
+     "level": 6,
+     "ms": 1677
+    },
+    {
+     "titan": "vsnet:molo+voltkite+hearthback+briarwick",
+     "biome": "grideast",
+     "seed": 1337,
+     "meta": "vsnet",
+     "ticks": 3600,
+     "checkpointEvery": 300,
+     "checkpoints": [
+      "12f84905",
+      "2159f24f",
+      "0dcd45c7",
+      "39f0180e",
+      "d7376f4d",
+      "e2d81146",
+      "1c08e360",
+      "261c1cfb",
+      "e00e53a8",
+      "6b679dc1",
+      "fcc7fa1f",
+      "3b1f8964"
+     ],
+     "final": "3b1f8964:fa1726ac",
+     "result": null,
+     "endT": 119.99999999999575,
+     "level": 8,
+     "ms": 3021
+    }
+   ],
+   "pageerrors": [],
+   "wall_s": 8.4
+  }
+ }
+}

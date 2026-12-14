@@ -1,0 +1,365 @@
+{
+ "titan": "voltkite",
+ "biome": "whitestacks",
+ "p5": {
+  "recast": [
+   {
+    "trial": 0,
+    "cd_before": 0,
+    "screen": "play",
+    "dashes_before": 0,
+    "wires_before": 1,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 82.74473192933947,
+       "z0": 17.86648577741302,
+       "x1": 82.11250872248753,
+       "z1": 16.30998527413078,
+       "r": 0.3
+      },
+      "t": 0.17,
+      "life": 4
+     }
+    ],
+    "wireDetonate": 1,
+    "det_pts": 2,
+    "wires_after": 0,
+    "ability_ev": 1,
+    "shots": [
+     "001_recast0_f0.png",
+     "002_recast0_f1.png",
+     "003_recast0_f2.png"
+    ]
+   },
+   {
+    "trial": 1,
+    "cd_before": 0,
+    "screen": "play",
+    "dashes_before": 0,
+    "wires_before": 1,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 73.76034974832345,
+       "z0": 8.60444710210144,
+       "x1": 75.40198650218235,
+       "z1": 9.740529578138815,
+       "r": 0.35650186334825634
+      },
+      "t": 0.5,
+      "life": 4
+     }
+    ],
+    "wireDetonate": 1,
+    "det_pts": 2,
+    "wires_after": 1,
+    "ability_ev": 1,
+    "shots": [
+     "005_recast1_f0.png",
+     "006_recast1_f1.png",
+     "007_recast1_f2.png"
+    ]
+   },
+   {
+    "trial": 2,
+    "cd_before": 0,
+    "screen": "play",
+    "dashes_before": 0,
+    "wires_before": 2,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 78.42460966071621,
+       "z0": 6.065134256579146,
+       "x1": 78.08404845455034,
+       "z1": 8.006032118279993,
+       "r": 0.35188388970447126
+      },
+      "t": 2.8,
+      "life": 4
+     },
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 82.56236511278502,
+       "z0": 8.820516925009377,
+       "x1": 80.78148996840115,
+       "z1": 9.664051254373518,
+       "r": 0.35188388970447126
+      },
+      "t": 1,
+      "life": 4
+     }
+    ],
+    "wireDetonate": 1,
+    "det_pts": 4,
+    "wires_after": 0,
+    "ability_ev": 1,
+    "shots": [
+     "008_recast2_f0.png",
+     "009_recast2_f1.png",
+     "010_recast2_f2.png"
+    ]
+   }
+  ],
+  "model_I": [
+   {
+    "face": "away",
+    "shot": "011_model_I_away.png",
+    "crop": "011_model_I_away_crop_titan.png",
+    "h": 1.407535558817885,
+    "rank": 0,
+    "heading": 3.93
+   },
+   {
+    "face": "toward",
+    "shot": "012_model_I_toward.png",
+    "crop": "012_model_I_toward_crop_titan.png",
+    "h": 1.407535558817885,
+    "rank": 0,
+    "heading": 3.93
+   },
+   {
+    "face": "right",
+    "shot": "013_model_I_right.png",
+    "crop": "013_model_I_right_crop_titan.png",
+    "h": 1.407535558817885,
+    "rank": 0,
+    "heading": 3.93
+   }
+  ],
+  "model_III": [
+   {
+    "face": "away",
+    "shot": "015_model_III_away.png",
+    "crop": "015_model_III_away_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 3.78
+   },
+   {
+    "face": "toward",
+    "shot": "016_model_III_toward.png",
+    "crop": "016_model_III_toward_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 7.82
+   },
+   {
+    "face": "right",
+    "shot": "017_model_III_right.png",
+    "crop": "017_model_III_right_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 7.48
+   }
+  ],
+  "model_V": [
+   {
+    "face": "away",
+    "shot": "018_model_V_away.png",
+    "crop": "018_model_V_away_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 10.21
+   },
+   {
+    "face": "toward",
+    "shot": "019_model_V_toward.png",
+    "crop": "019_model_V_toward_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 13.64
+   },
+   {
+    "face": "right",
+    "shot": "020_model_V_right.png",
+    "crop": "020_model_V_right_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 14.12
+   }
+  ],
+  "rings": []
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p5",
+   "t": 10.999999999999972,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "LONG-ARM STATUTE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TRIPPED BREAKER",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LUCKY PARKING SPOT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "long_arm_statute",
+    "vk_tripped_breaker",
+    "lucky_parking_spot"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "004_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "LS",
+     "bc": "",
+     "px": 1267
+    },
+    {
+     "a": "+1 FORK-ARC fork, +4% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "TB",
+     "bc": "",
+     "px": 1203
+    },
+    {
+     "a": "+1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "LS",
+     "bc": "",
+     "px": 1183
+    },
+    {
+     "a": "+10% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+1 FORK-ARC fork, +4% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p5",
+   "t": 22.533333333333612,
+   "lv": 16,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "CARPOOL PERMIT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "INSURANCE ADJUSTER",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "NIGHT-SHIFT NURSE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "carpool_permit",
+    "insurance_adjuster",
+    "night_shift_nurse"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "014_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "NN",
+     "bc": "",
+     "px": 1466
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "IA",
+     "bc": "",
+     "px": 988
+    },
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

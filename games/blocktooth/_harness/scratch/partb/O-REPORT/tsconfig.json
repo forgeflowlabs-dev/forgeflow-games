@@ -1,0 +1,5 @@
+{
+  "extends": "../../../../tsconfig.json",
+  "compilerOptions": { "noEmit": true, "typeRoots": ["../../../../node_modules/@types"] },
+  "include": ["../../../../src/**/*.ts", "../../../portal/*.ts", "../../../vs/*.ts", "../../../net/*.ts"]
+}

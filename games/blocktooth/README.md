@@ -168,6 +168,36 @@ Open **http://localhost:5178**. The port is fixed (`strictPort`) because the tes
 It needs a browser with **WebGL 2**. Without it the page shows a "NO SIGNAL" card instead of a
 blank canvas. If boot fails, a "TECHNICAL DIFFICULTIES" card shows the error.
 
+## Difficulty
+
+Solo runs have four levels, picked on the DROP IN screen (step 2, the DIFFICULTY row under the
+starting perk; Left/Right changes it) and saved in the existing `blocktooth.settings.v1` blob
+(`difficulty`; old saves default to NORMAL). `?diff=` overrides it for one session. ONLINE VS is
+never scaled (`diffOf()` returns the neutral table when `w.mode === 'vs'`). The table lives in
+`src/core/difficulty.ts`; every lever goes through one chokepoint (`hurtTitan`, `healTitan`,
+`spawnEnemy`, `stepEnemies`, `budgetRate`, `bossHostile`, boss spawns, heal-drop rolls), so the
+sim stays deterministic. The first Sizes are eased (`EARLY_EASE`) so Size I is never a coin flip.
+
+| lever | Casual | Normal | Hard | Nightmare |
+|---|---|---|---|---|
+| damage taken | x0.9 | x1.4 | x1.6 | x2.35 |
+| enemy HP / aggression / spawn density | .9 / .92 / .92 | 1.1 / 1.1 / 1.12 | 1.15 / 1.12 / 1.2 | 1.35 / 1.3 / 1.4 |
+| heal / regen / heal-drop chance | 1.25 / 1.3 / 1.3 | .9 / .9 / .8 | .8 / .75 / .65 | .65 / .55 / .5 |
+| WOUND (share of max HP that stops healing) | none | 25% | 35% | 45% |
+| RESPONSE SURGE (escort wave) | none | every 110 s | every 90 s | every 70 s |
+| extra elite repeats | 0 | 0 | +1 | +2 |
+
+WOUND: damage walls off part of the HP bar (hatched red). Healing stops at the lower ceiling; only
+a level-up or a rank-up (MASS BREACH) mends it. RESPONSE SURGE: a timed spawn boost with a
+veteran escort, postponed while a boss, gate or finale is live. The HUD shows a difficulty badge
+and a SURGE tag; the front page and end tabloid show `DIFFICULTY:`. A solo clear records
+`diffClear` (hardest cleared) in the bests.
+
+Measured with the player-like bot (`_harness/probe_balance.ts --sets P-human --difficulty <id>`,
+4 titans x 3 biomes; aggregate with `_harness/difficulty_report.ts`): clears were 100% before,
+now Casual 92%, Normal 39%, Hard 19%, Nightmare 4%. Check: `npm run probe:difficulty`;
+browser check: `python _harness/difficulty_e2e.py`.
+
 ## Controls
 
 | action | keyboard | gamepad (standard mapping) |
@@ -217,6 +247,7 @@ titan on resume; the Space/Enter/digit that closed the screen never leaks into p
 | `?cine=0\|1\|2` | v2: this session's opening: 0 = the legacy freeze-frame slate · 1 = SHORT cinematic · 2 = FULL cinematic (overrides Settings → Opening; `?noslate=1` still skips both) |
 | `?meta=fresh\|full` | v2, with `?dev=1` only: an in-memory profile, nothing unlocked (`fresh`) or everything unlocked (`full`); saved storage is untouched |
 | `?perk=<PerkId>` | v2, with `?dev=1` only: the starting perk for the run (`perk_petty_cash`, `perk_red_tape`, `perk_warm_mic`, `perk_safety_inspection`, `perk_stay_of_demolition`, `perk_tip_line`) |
+| `?diff=casual\|normal\|hard\|nightmare` | DIFFICULTY for this session (overrides the saved choice; solo only; the DROP IN screen's row is the normal way) |
 | `?endless=1` | v2, with `?dev=1` only: the clear front page picks KEEP GOING by itself (harness runs) |
 
 ## Screens

@@ -1,0 +1,13 @@
+  FAIL     median match end 9:00-10:45
+           median   -   over 0/36 ended matches (min   -  , max   -  ) (lane features not landed: 1, see LANE READINESS)
+  FAIL     no match past 10:45
+           36 never ended by 8:00, 0 ended after 10:45 ()
+  FAIL     median LV at 4:00 in 14-19
+           median 10.0 (min 6, max 15, n 144) (lane features not landed: 1, see LANE READINESS)
+  FAIL     median LV at 7:00 in 28-35
+           median 21.0 (min 11, max 38, n 144) (lane features not landed: 1, see LANE READINESS)
+  PASS     floors standing at 7:00 >= 35% (every match)
+           median 94.7%, min 74.6% (lane features not landed: 1, see LANE READINESS)
+           no decided match with a 7:00 snapshot
+  PASS     2+ rank gap 1st-4th at 7:00 in <= 25% of matches
+           7 of 36 matches (19%); gaps 1,2,1,0,1,0,1,1,0,2,2,0,2,0,0,1,0,1,2,1,0,1,0,3,1,1,0,0,2,1,0,0,0,1,1,0 (lane features not landed: 1, see LANE READINESS)

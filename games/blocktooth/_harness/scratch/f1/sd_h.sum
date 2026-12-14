@@ -1,0 +1,6 @@
+--meta fresh seed 1337: runs with >=1 evolution 10/12 · total 15 · per-run count dist [0..5+] 2/5/5/0/0/0 · first evo at Size III,V,II,II,IV,III,III,III,IV,IV · clears 10 deaths 2
+--meta full seed 1337: runs with >=1 evolution 12/12 · total 21 · per-run count dist [0..5+] 0/5/5/2/0/0 · first evo at Size IV,III,III,IV,III,IV,II,II,II,III,IV,III · clears 11 deaths 1
+--meta fresh seed 1338: runs with >=1 evolution 7/12 · total 8 · per-run count dist [0..5+] 5/6/1/0/0/0 · first evo at Size II,III,IV,III,V,V,III · clears 11 deaths 1
+--meta full seed 1338: runs with >=1 evolution 10/12 · total 15 · per-run count dist [0..5+] 2/7/2/0/1/0 · first evo at Size III,II,IV,II,IV,V,III,III,IV,II · clears 12 deaths 0
+--meta fresh seed 1339: runs with >=1 evolution 9/12 · total 12 · per-run count dist [0..5+] 3/6/3/0/0/0 · first evo at Size III,III,III,IV,III,II,IV,III,II · clears 10 deaths 2
+--meta full seed 1339: runs with >=1 evolution 10/12 · total 19 · per-run count dist [0..5+] 2/2/7/1/0/0 · first evo at Size IV,III,III,III,IV,III,II,III,IV,IV · clears 11 deaths 1

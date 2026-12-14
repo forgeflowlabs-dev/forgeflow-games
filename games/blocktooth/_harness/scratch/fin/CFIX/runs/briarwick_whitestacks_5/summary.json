@@ -1,0 +1,454 @@
+{
+ "titan": "briarwick",
+ "biome": "whitestacks",
+ "p5": {
+  "briar": {
+   "H": 1.407535558817885,
+   "lash_len": [
+    13.0,
+    13.75
+   ],
+   "lashes": 7,
+   "lash_hits": 10,
+   "shooter_fire_dist": {
+    "n": 38,
+    "min": 9.09,
+    "med": 11.88,
+    "max": 12.27,
+    "by_kind": {
+     "squad": 11.9,
+     "android": 9.1
+    }
+   },
+   "fires_within_lash": 38,
+   "pod_unripe": {
+    "shot": "002_pod_unripe.png",
+    "pods": [
+     [
+      64.4,
+      2.1,
+      0.35
+     ]
+    ]
+   },
+   "pod_ripe": {
+    "shot": "003_pod_ripe.png",
+    "pods": [
+     [
+      74,
+      -1.5,
+      1
+     ],
+     [
+      71.4,
+      0,
+      1
+     ],
+     [
+      80.4,
+      12.5,
+      1
+     ]
+    ]
+   },
+   "popup0": {
+    "trial": 0,
+    "podsR_before": 6,
+    "bursts": 6,
+    "links": [
+     1,
+     0,
+     1,
+     1,
+     0,
+     0
+    ],
+    "max_link": 1,
+    "burst_t_span": 1.2,
+    "rooted": 0,
+    "frames": [
+     "004_popup0_f0.png",
+     "005_popup0_f1.png",
+     "006_popup0_f2.png",
+     "007_popup0_f3.png",
+     "008_popup0_f4.png",
+     "009_popup0_f5.png"
+    ]
+   },
+   "popup1": {
+    "trial": 1,
+    "podsR_before": 0,
+    "bursts": 0,
+    "links": [],
+    "max_link": 0,
+    "burst_t_span": null,
+    "rooted": 0,
+    "frames": [
+     "012_popup1_f0.png",
+     "013_popup1_f1.png",
+     "014_popup1_f2.png",
+     "015_popup1_f3.png",
+     "016_popup1_f4.png",
+     "017_popup1_f5.png"
+    ]
+   }
+  },
+  "model_I": [
+   {
+    "face": "away",
+    "shot": "018_model_I_away.png",
+    "crop": "018_model_I_away_crop_titan.png",
+    "h": 1.9364916731037085,
+    "rank": 0,
+    "heading": -8.64
+   },
+   {
+    "face": "toward",
+    "shot": "019_model_I_toward.png",
+    "crop": "019_model_I_toward_crop_titan.png",
+    "h": 1.9364916731037085,
+    "rank": 0,
+    "heading": -5.5
+   },
+   {
+    "face": "right",
+    "shot": "020_model_I_right.png",
+    "crop": "020_model_I_right_crop_titan.png",
+    "h": 1.9364916731037085,
+    "rank": 0,
+    "heading": -3.93
+   }
+  ],
+  "model_III": [
+   {
+    "face": "away",
+    "shot": "021_model_III_away.png",
+    "crop": "021_model_III_away_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": -2.36
+   },
+   {
+    "face": "toward",
+    "shot": "022_model_III_toward.png",
+    "crop": "022_model_III_toward_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": -5.5
+   },
+   {
+    "face": "right",
+    "shot": "023_model_III_right.png",
+    "crop": "023_model_III_right_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": -3.48
+   }
+  ],
+  "model_V": [
+   {
+    "face": "away",
+    "shot": "024_model_V_away.png",
+    "crop": "024_model_V_away_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": -2.36
+   },
+   {
+    "face": "toward",
+    "shot": "025_model_V_toward.png",
+    "crop": "025_model_V_toward_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 0.82
+   },
+   {
+    "face": "right",
+    "shot": "026_model_V_right.png",
+    "crop": "026_model_V_right_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 2.36
+   }
+  ],
+  "rings": [
+   {
+    "n": 0,
+    "mode": "blind",
+    "boss": "stencil1",
+    "circle_r": 2.38527802615455,
+    "r0": 11.63,
+    "r1": 14.28,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.1,
+    "d_start": 0.0,
+    "d_land": 11.34,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": true,
+    "hp_lost": 12.2,
+    "shot": "027_ringtrial0_blind.png"
+   }
+  ]
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p5",
+   "t": 6.299999999999987,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "THORN HEDGE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "APPEALS PROCESS",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GLASS CEILING",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "bw_thorn_hedge",
+    "appeals_process",
+    "glass_ceiling"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "001_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+35% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "TH",
+     "bc": "",
+     "px": 1318
+    },
+    {
+     "a": "+3% crit chance, +15% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "GC",
+     "bc": "",
+     "px": 1318
+    },
+    {
+     "a": "+1 reroll per draft.",
+     "ac": "bt-dossier-desc",
+     "b": "AP",
+     "bc": "",
+     "px": 1316
+    },
+    {
+     "a": "+3% crit chance, +15% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+1 reroll per draft.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+35% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p5",
+   "t": 12.599999999999966,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "DOGGY BAG",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERTIME SHIFT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CODE VIOLATION",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "doggy_bag",
+    "overtime_shift",
+    "code_violation"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "010_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1430
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OS",
+     "bc": "",
+     "px": 1302
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "CV",
+     "bc": "",
+     "px": 1297
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p5",
+   "t": 18.466666666666743,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "LONG CROSSWALK",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "NOISE ORDINANCE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EMERGENCY EXIT PLAN",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "long_crosswalk",
+    "noise_ordinance",
+    "emergency_exit_plan"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "011_draft03.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+3 armor; When hurt: 35% chance to sprea",
+     "ac": "bt-dossier-desc",
+     "b": "NO",
+     "bc": "",
+     "px": 1352
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "LC",
+     "bc": "",
+     "px": 1286
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1217
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+3 armor; When hurt: 35% chance to sprea",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

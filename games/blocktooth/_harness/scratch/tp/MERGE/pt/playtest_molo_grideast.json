@@ -1,0 +1,248 @@
+{
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 3,
+  "url": "http://localhost:5178/?dev=1&seed=3",
+  "seconds": 120.0,
+  "menus": {
+    "steps": [
+      "title\u2192select",
+      "titan confirmed",
+      "biome confirmed (DROP IN)"
+    ],
+    "firstScreen": "title",
+    "titanNav": "detected (0 key presses)",
+    "biomeNav": "detected (0 key presses)",
+    "afterDrop": "slate",
+    "titan": "molo",
+    "biome": "grideast"
+  },
+  "eventPolls": 1367,
+  "finalState": {
+    "screen": "play",
+    "titan": "molo",
+    "biome": "grideast",
+    "seed": 1753709164,
+    "t": 118.5,
+    "tick": 3555,
+    "rank": 0,
+    "height": 2.664,
+    "level": 6,
+    "xp": 14.421,
+    "hp": 140,
+    "maxHp": 140,
+    "mass": 72.342,
+    "x": -138.354,
+    "z": -261.446,
+    "heading": -0.785,
+    "enemies": 17,
+    "pickups": 0,
+    "floorsEaten": 1,
+    "buildingsLeveled": 1,
+    "propsEaten": 81,
+    "kills": 25,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "expedited_review": 1,
+      "jaywalkers_rhythm": 1,
+      "jackhammer_hours": 1,
+      "groundbreaking_ceremony": 1,
+      "overtime_shift": 1
+    },
+    "boss": null,
+    "run": {
+      "phase": "waves",
+      "endT": -1,
+      "result": null,
+      "tonnage": 280,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "fps": 30.8,
+    "draws": 125,
+    "tris": 727106,
+    "programs": 154
+  },
+  "opening": "cinematic",
+  "cineShots": [
+    "signal",
+    "street"
+  ],
+  "zebraFirstPlay": {
+    "ok": true,
+    "count": 840,
+    "source": "__BT__.world",
+    "titan": {
+      "x": 72,
+      "z": -207,
+      "heading": 1.5707963267948966,
+      "height": 1.2,
+      "radius": 0.504
+    },
+    "spawn": {
+      "x": 72,
+      "z": -207,
+      "heading": 1.5707963267948966
+    },
+    "nearest": {
+      "i": 652,
+      "x": 72,
+      "z": -207,
+      "axis": "x",
+      "len": 14,
+      "width": 4,
+      "primary": true,
+      "swapped": true,
+      "dist": 0
+    },
+    "headingAlongCrossing": 1,
+    "foodWithin8m": {
+      "taxi": 1,
+      "car": 1,
+      "kiosk": 1,
+      "hydrant": 1
+    }
+  },
+  "pass": true,
+  "fatal": null,
+  "zoom": {
+    "ok": true,
+    "detail": "wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000"
+  },
+  "metrics": {
+    "moved": 648.0801079823422,
+    "propsEaten0": 0,
+    "floorsEaten0": 0,
+    "props": 81,
+    "floors": 1,
+    "level": 6,
+    "rank": 0,
+    "draftsTaken": 5,
+    "draftsFailed": 0,
+    "spacePresses": 13,
+    "shiftPresses": 24,
+    "hookConfirmedByCd": 13,
+    "dashConfirmedByCharges": 24,
+    "hpLost": 3.1832788173646236,
+    "pauses": 0,
+    "end": null,
+    "stuckDetours": 2,
+    "worldExposed": true,
+    "maxEnemies": 17
+  },
+  "events": {
+    "waveStart": 16,
+    "enemySpawn": 42,
+    "alert": 3,
+    "ability": 13,
+    "dash": 24,
+    "footstep": 425,
+    "enemyFire": 137,
+    "propDestroyed": 81,
+    "pulse": 106,
+    "pickup": 142,
+    "titanAttack": 56,
+    "smash": 16,
+    "projectileHit": 35,
+    "bump": 8,
+    "titanHurt": 2,
+    "enemyHit": 79,
+    "enemyKilled": 25,
+    "levelUp": 5,
+    "objectiveSpawn": 3,
+    "objectiveExpire": 2,
+    "upgradeProc": 14,
+    "ultCharged": 1,
+    "floorBreak": 1,
+    "buildingCollapse": 1
+  },
+  "checks": [
+    [
+      "menus navigated by keys to molo + grideast",
+      true
+    ],
+    [
+      "cinematic (signal \u2192 street) dismissed by a real key",
+      true
+    ],
+    [
+      "moved > 20 m (648.1 m)",
+      true
+    ],
+    [
+      "ate props/floors \u2265 3 (props 81, floors 1)",
+      true
+    ],
+    [
+      "levelled up (LV 6)",
+      true
+    ],
+    [
+      "draft taken with 1/2/3, owned grew (5 taken, 0 failed)",
+      true
+    ],
+    [
+      "Space \u2192 hook effect (13 hook events, 13 cd-confirmed, 13 presses)",
+      true
+    ],
+    [
+      "Shift \u2192 dash effect (24 dash events, 24 charge-confirmed, 24 presses)",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ],
+    [
+      "first play frame after the cinematic passes the zebra check",
+      true
+    ],
+    [
+      "camera zoom by real wheel / '=' / Z (wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000)",
+      true
+    ]
+  ],
+  "shots": [
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_title.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_select_titan.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_select_biome.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_slate.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_firstplay.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_00.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_01.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_02.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_03.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_04.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_05.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_06.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\molo_grideast_07.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[molo/grideast] open http://localhost:5178/?dev=1&seed=3",
+    "[molo/grideast] menus: OK {\"steps\": [\"title\\u2192select\", \"titan confirmed\", \"biome confirmed (DROP IN)\"], \"firstScreen\": \"title\", \"titanNav\": \"detected (0 key presses)\", \"biomeNav\": \"detected (0 key presses)\", \"afterDrop\": \"slate\", \"titan\": \"molo\", \"biome\": \"grideast\"}",
+    "[molo/grideast] cinematic dismissed by Enter: True (screen=play)",
+    "[molo/grideast] first play frame zebra check: ON ZEBRA",
+    "[molo/grideast] zoom check: wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000 \u2192 OK",
+    "[molo/grideast] draft #1: pressed Digit1 on offer ['expedited_review', 'load_bearing_gut', 'cease_and_desist'] \u2192 owned 0\u21921 (screen play)",
+    "[molo/grideast] draft #2: pressed Digit2 on offer ['ticket_quota', 'jaywalkers_rhythm', 'press_conference'] \u2192 owned 1\u21922 (screen play)",
+    "[molo/grideast] draft #3: pressed Digit3 on offer ['long_crosswalk', 'second_opinion', 'jackhammer_hours'] \u2192 owned 2\u21923 (screen play)",
+    "[molo/grideast] draft #4: pressed Digit1 on offer ['groundbreaking_ceremony', 'jaywalkers_rhythm', 'lucky_parking_spot'] \u2192 owned 3\u21924 (screen play)",
+    "[molo/grideast] draft #5: pressed Digit2 on offer ['mandatory_overtime', 'overtime_shift', 'expedited_review'] \u2192 owned 4\u21925 (screen play)"
+  ]
+}

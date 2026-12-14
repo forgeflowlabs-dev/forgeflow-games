@@ -1,0 +1,2157 @@
+{
+ "titan": "hearthback",
+ "biome": "lockwater",
+ "p1": {
+  "reason": "done",
+  "t": 180.53,
+  "lv": 9,
+  "rank": 1,
+  "hp": 287.68499999999074,
+  "maxHp": 306,
+  "kills": 242,
+  "drafts": 9,
+  "gate": {
+   "spawn": 103.2,
+   "end": 130.6
+  },
+  "hurt_by_src": {
+   "bullet": 70.0,
+   "plate": 6.0,
+   "ram": 29.8,
+   "rocket": 24
+  },
+  "stats": {
+   "spacePresses": 22,
+   "shiftPresses": 7,
+   "ePresses": 3
+  }
+ },
+ "p2_fightlog_head": [
+  [
+   103.2,
+   170,
+   1000,
+   1,
+   null
+  ],
+  [
+   105.7,
+   170,
+   977,
+   1,
+   "stripeRun"
+  ],
+  [
+   107,
+   170,
+   945,
+   1,
+   "stripeRun"
+  ]
+ ],
+ "p2_fightlog_tail": [
+  [
+   123,
+   168,
+   253,
+   3,
+   null
+  ],
+  [
+   123,
+   168,
+   253,
+   3,
+   null
+  ],
+  [
+   123.9,
+   168,
+   225,
+   3,
+   null
+  ],
+  [
+   126.9,
+   139,
+   136,
+   3,
+   "uTurn"
+  ],
+  [
+   128.7,
+   142,
+   55,
+   3,
+   "refill"
+  ]
+ ],
+ "hud_p1": {
+  "n": 56,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6CRANE OPERATORS' UNION ISSUES STATEMENT",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6CRANE OPERATORS' UNION ISSUES STATEMENT",
+    "r": [
+     -143,
+     698,
+     323,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -140,
+     699,
+     -130,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6BRIDGE INSPECTORS CONFIRM BRIDGE WAS, A",
+    "r": [
+     1100,
+     698,
+     1524,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6HALVARD SPOKESPERSON: \"WE HAVE A PLAN. ",
+    "r": [
+     1524,
+     698,
+     2005,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1527,
+     699,
+     1537,
+     712
+    ]
+   }
+  ]
+ },
+ "p3": {
+  "reason": "done",
+  "boss": {
+   "spawn": 456.13,
+   "end": 591.93,
+   "id": "caisson4"
+  },
+  "lv": 36,
+  "rank": 4,
+  "hp": 1530,
+  "maxHp": 1530,
+  "hurt_by_src": {
+   "rocket": 88,
+   "hook": 882.8,
+   "bullet": 33,
+   "mortar": 660
+  },
+  "fight_head": [
+   [
+    456.13,
+    935,
+    152000,
+    1,
+    null
+   ],
+   [
+    456.33,
+    935,
+    152000,
+    1,
+    null
+   ]
+  ],
+  "fight_tail": [
+   [
+    589,
+    935,
+    2930,
+    3,
+    "winchLeash"
+   ],
+   [
+    589.1,
+    935,
+    2799,
+    3,
+    "winchLeash"
+   ],
+   [
+    589.53,
+    935,
+    2227,
+    3,
+    null
+   ],
+   [
+    589.87,
+    935,
+    1782,
+    3,
+    null
+   ],
+   [
+    590.27,
+    935,
+    1244,
+    3,
+    null
+   ],
+   [
+    590.83,
+    935,
+    472,
+    3,
+    "hookDrop"
+   ]
+  ],
+  "stats": {
+   "spacePresses": 53,
+   "shiftPresses": 19,
+   "ePresses": 7
+  },
+  "attacks": {
+   "stripeRun": 1,
+   "paintBuckets": 1,
+   "uTurn": 1,
+   "doubleLine": 1,
+   "hookDrop": 9,
+   "hookLane": 8,
+   "winchLeash": 5,
+   "boomSweep": 2
+  }
+ },
+ "p4": {
+  "drafts": 22,
+  "full_seen": false,
+  "owned": {
+   "wide_load": 1,
+   "carpool_permit": 1,
+   "wrecking_permit": 3,
+   "load_bearing_gut": 1,
+   "doggy_bag": 1,
+   "rebar_ribcage": 1,
+   "night_shift_nurse": 1,
+   "bulk_rate_postage": 1
+  }
+ },
+ "hud_p4": {
+  "n": 62,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6OPINION: IS THE CREATURE REALLY SO DIFF",
+    "bc": "bt-tk-item",
+    "px": 1161
+   },
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6",
+    "bc": "bt-tk-sep",
+    "px": 139
+   }
+  ],
+  "nOverlaps": 2,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6HALVARD SPOKESPERSON: \"WE HAVE A PLAN. ",
+    "r": [
+     954,
+     698,
+     1435,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6LIVESTENCIL-1 IS ENFORCING THE SIZE I L",
+    "r": [
+     1435,
+     698,
+     1753,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1438,
+     699,
+     1448,
+     712
+    ]
+   },
+   {
+    "t": "LIVE",
+    "r": [
+     1460,
+     698,
+     1495,
+     714
+    ]
+   }
+  ]
+ },
+ "p5": {
+  "err2": "rec() got multiple values for argument 'kind'"
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p1",
+   "t": 10.46666666666664,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "HOT ASPHALT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WIDE LOAD",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CURBSIDE COMPOST BIN",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "hb_hot_asphalt",
+    "wide_load",
+    "curbside_compost_bin"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "008_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1523
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1 s, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "HA",
+     "bc": "",
+     "px": 1449
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "CB",
+     "bc": "",
+     "px": 1309
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1 s, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p1",
+   "t": 22.166666666666927,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "QUICK-SET CONCRETE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SINKHOLE STRIDE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "HOT ASPHALT",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "hb_quick_set_concrete",
+    "sinkhole_stride",
+    "hb_hot_asphalt"
+   ],
+   "pick": 3,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "010_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP erupts 0.08 s sooner.",
+     "ac": "bt-dossier-desc",
+     "b": "QC",
+     "bc": "",
+     "px": 1425
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1 s, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "HA",
+     "bc": "",
+     "px": 1352
+    },
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "MAGMA STOMP erupts 0.08 s sooner.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1 s, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p1",
+   "t": 39.50000000000032,
+   "lv": 4,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "OPEN BURN PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "ROAD DIET",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SPRINKLER SYSTEM",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "hb_open_burn_permit",
+    "road_diet",
+    "sprinkler_system"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "013_draft03.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +1.5 s.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1411
+    },
+    {
+     "a": "+10% move speed, +5% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "RD",
+     "bc": "",
+     "px": 1332
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "ROUTINE",
+     "ac": "bt-dossier-stamp",
+     "b": "TOWARD MOLTEN CORE SAMPLE",
+     "bc": "bt-flag evo",
+     "px": 624
+    },
+    {
+     "a": "+10% move speed, +5% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 4,
+   "why": "p1",
+   "t": 58.29999999999925,
+   "lv": 5,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "RESTRAINING ORDER",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "POTHOLE REPORT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "restraining_order",
+    "cease_and_desist",
+    "pothole_report"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "017_draft04.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "RO",
+     "bc": "",
+     "px": 1417
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "PR",
+     "bc": "",
+     "px": 1304
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 5,
+   "why": "p1",
+   "t": 76.76666666666488,
+   "lv": 6,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 6 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "EMERGENCY EXIT PLAN",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OPEN BURN PERMIT",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "CODE VIOLATION",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "emergency_exit_plan",
+    "hb_open_burn_permit",
+    "code_violation"
+   ],
+   "pick": 2,
+   "owned_before": 4,
+   "owned_after": 5,
+   "screen_after": "play",
+   "shot": "020_draft05.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +1.5 s.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1317
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "CV",
+     "bc": "",
+     "px": 1297
+    },
+    {
+     "a": "ROUTINE",
+     "ac": "bt-dossier-stamp",
+     "b": "TOWARD MOLTEN CORE SAMPLE",
+     "bc": "bt-flag evo",
+     "px": 582
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 6,
+   "why": "p1",
+   "t": 99.33333333333026,
+   "lv": 7,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 7 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "HAIRLINE CRACK",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OPEN BURN PERMIT",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "CONTINUING-ED CREDITS",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "hairline_crack",
+    "hb_open_burn_permit",
+    "continuing_ed_credits"
+   ],
+   "pick": 2,
+   "owned_before": 5,
+   "owned_after": 6,
+   "screen_after": "play",
+   "shot": "025_draft06.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "HC",
+     "bc": "",
+     "px": 1432
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1.5 s.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1317
+    },
+    {
+     "a": "+8% XP gain.",
+     "ac": "bt-dossier-desc",
+     "b": "CC",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "ROUTINE",
+     "ac": "bt-dossier-stamp",
+     "b": "COMPLETES MOLTEN CORE SAMPLE",
+     "bc": "bt-flag evo ready",
+     "px": 821
+    },
+    {
+     "a": "+8% XP gain.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 7,
+   "why": "p1",
+   "t": 132.7666666666617,
+   "lv": 7,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ],
+    [
+     "SPRINKLER SYSTEM",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PEAK COMMUTE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "evo_molten_core_sample",
+    "sprinkler_system",
+    "peak_commute"
+   ],
+   "pick": 2,
+   "owned_before": 6,
+   "owned_after": 7,
+   "screen_after": "play",
+   "shot": "033_draft07.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1778
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 8,
+   "why": "p1",
+   "t": 144.03333333332773,
+   "lv": 8,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 8 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "PROPERTY LINE DISPUTE",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOUBLE CITATION",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "property_line_dispute",
+    "double_citation",
+    "evo_molten_core_sample"
+   ],
+   "pick": 1,
+   "owned_before": 7,
+   "owned_after": 8,
+   "screen_after": "play",
+   "shot": "036_draft08.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1660
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1421
+    },
+    {
+     "a": "+30% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "DC",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+30% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 9,
+   "why": "p1",
+   "t": 173.3666666666594,
+   "lv": 9,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 9 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "COMPLAINT DEPARTMENT",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SEISMIC RETROFIT",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "complaint_department",
+    "seismic_retrofit",
+    "evo_molten_core_sample"
+   ],
+   "pick": 1,
+   "owned_before": 8,
+   "owned_after": 9,
+   "screen_after": "play",
+   "shot": "041_draft09.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1660
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1424
+    },
+    {
+     "a": "+4 armor, +6% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SR",
+     "bc": "",
+     "px": 1289
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+4 armor, +6% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 10,
+   "why": "p3",
+   "t": 454.40000000001066,
+   "lv": 35,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "PUBLIC ADDRESS SYSTEM",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SPRINKLER SYSTEM",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "public_address_system",
+    "sprinkler_system",
+    "evo_molten_core_sample"
+   ],
+   "pick": 2,
+   "owned_before": 9,
+   "owned_after": 10,
+   "screen_after": "play",
+   "shot": "047_draft10.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1660
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1375
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 11,
+   "why": "p3",
+   "t": 494.93333333337625,
+   "lv": 35,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ],
+    [
+     "TOWN HALL RALLY",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GAS MAIN RUPTURE",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "evo_molten_core_sample",
+    "town_hall_rally",
+    "gas_main_rupture"
+   ],
+   "pick": 2,
+   "owned_before": 10,
+   "owned_after": 11,
+   "screen_after": "play",
+   "shot": "061_draft11.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1778
+    },
+    {
+     "a": "When a building collapses: 35% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "GR",
+     "bc": "",
+     "px": 1321
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "TR",
+     "bc": "",
+     "px": 1201
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "When a building collapses: 35% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 12,
+   "why": "p3",
+   "t": 586.2666666666556,
+   "lv": 36,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "STREET SWEEPER",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOUBLE CITATION",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "MOLTEN CORE SAMPLE",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "street_sweeper",
+    "double_citation",
+    "evo_molten_core_sample"
+   ],
+   "pick": 1,
+   "owned_before": 11,
+   "owned_after": 12,
+   "screen_after": "play",
+   "shot": "088_draft12.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "MS",
+     "bc": "",
+     "px": 1660
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1360
+    },
+    {
+     "a": "+30% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "DC",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+30% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +8 s, +20% area",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 13,
+   "why": "p4",
+   "t": 0.03333333333333333,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "WIDE LOAD",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CONDEMNATION NOTICE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OPEN BURN PERMIT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wide_load",
+    "condemnation_notice",
+    "hb_open_burn_permit"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "093_draft13.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1632
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "CN",
+     "bc": "",
+     "px": 1336
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1.5 s.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1317
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "MAGMA STOMP leaves magma +1.5 s.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 14,
+   "why": "p4",
+   "t": 0.3,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "CARPOOL PERMIT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SLOW-DRIP PERMIT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GREEN WAVE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "carpool_permit",
+    "slow_drip_permit",
+    "green_wave"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "094_draft14.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "\u221210% dash recharge time.",
+     "ac": "bt-dossier-desc",
+     "b": "GW",
+     "bc": "",
+     "px": 1645
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1393
+    },
+    {
+     "a": "+0.4 HP/s regen.",
+     "ac": "bt-dossier-desc",
+     "b": "SP",
+     "bc": "",
+     "px": 1283
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+0.4 HP/s regen.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "\u221210% dash recharge time.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 15,
+   "why": "p4",
+   "t": 0.6,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "LOAD TEST FAILED",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "COMPLAINT DEPARTMENT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "load_test_failed",
+    "wrecking_permit",
+    "complaint_department"
+   ],
+   "pick": 2,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "095_draft15.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "LF",
+     "bc": "",
+     "px": 1178
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 16,
+   "why": "p4",
+   "t": 0.9999999999999999,
+   "lv": 5,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "DOGGY BAG",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "GUTTED INTERIOR",
+     "ONE-OFF \u2014 NO SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "doggy_bag",
+    "wrecking_permit",
+    "gutted_interior"
+   ],
+   "pick": 2,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "096_draft16.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1430
+    },
+    {
+     "a": "+25% move speed, +1 dash charge, \u221215% ma",
+     "ac": "bt-dossier-desc",
+     "b": "GI",
+     "bc": "",
+     "px": 987
+    },
+    {
+     "a": "+25% move speed, +1 dash charge, \u221215% ma",
+     "ac": "bt-dossier-desc",
+     "b": "MUTATION",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 17,
+   "why": "p4",
+   "t": 1.9000000000000026,
+   "lv": 6,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 6 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "LOAD-BEARING GUT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PROPERTY LINE DISPUTE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "POTHOLE REPORT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "load_bearing_gut",
+    "property_line_dispute",
+    "pothole_report"
+   ],
+   "pick": 1,
+   "owned_before": 4,
+   "owned_after": 5,
+   "screen_after": "play",
+   "shot": "097_draft17.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "PR",
+     "bc": "",
+     "px": 1304
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "LG",
+     "bc": "",
+     "px": 1301
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 18,
+   "why": "p4",
+   "t": 2.3000000000000016,
+   "lv": 7,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 7 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "DOGGY BAG",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PEAK COMMUTE",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CODE VIOLATION",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "doggy_bag",
+    "peak_commute",
+    "code_violation"
+   ],
+   "pick": 1,
+   "owned_before": 5,
+   "owned_after": 6,
+   "screen_after": "play",
+   "shot": "098_draft18.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1430
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "CV",
+     "bc": "",
+     "px": 1297
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 19,
+   "why": "p4",
+   "t": 3.0666666666666655,
+   "lv": 8,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 8 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "STREET SWEEPER",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "REBAR RIBCAGE",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ]
+   ],
+   "offer": [
+    "street_sweeper",
+    "rebar_ribcage",
+    "wrecking_permit"
+   ],
+   "pick": 3,
+   "owned_before": 6,
+   "owned_after": 7,
+   "screen_after": "play",
+   "shot": "099_draft19.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1360
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "RR",
+     "bc": "",
+     "px": 1310
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 20,
+   "why": "p4",
+   "t": 4.166666666666662,
+   "lv": 9,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 9 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "FAULTY WIRING",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "COMMUTER PASS",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "REBAR RIBCAGE",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "faulty_wiring",
+    "commuter_pass",
+    "rebar_ribcage"
+   ],
+   "pick": 3,
+   "owned_before": 7,
+   "owned_after": 8,
+   "screen_after": "play",
+   "shot": "100_draft20.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "FW",
+     "bc": "",
+     "px": 1634
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "RR",
+     "bc": "",
+     "px": 1310
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 21,
+   "why": "p4",
+   "t": 4.433333333333327,
+   "lv": 10,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 10 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "NIGHT-SHIFT NURSE",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CERTIFICATE OF OCCUPANCY",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TOWN HALL RALLY",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "night_shift_nurse",
+    "certificate_of_occupancy",
+    "town_hall_rally"
+   ],
+   "pick": 1,
+   "owned_before": 8,
+   "owned_after": 9,
+   "screen_after": "play",
+   "shot": "101_draft21.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "NN",
+     "bc": "",
+     "px": 1466
+    },
+    {
+     "a": "On SIZE-UP: heal 40% max HP (+40% per st",
+     "ac": "bt-dossier-desc",
+     "b": "CO",
+     "bc": "",
+     "px": 1320
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "TR",
+     "bc": "",
+     "px": 1201
+    },
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "On SIZE-UP: heal 40% max HP (+40% per st",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 22,
+   "why": "p4",
+   "t": 5.399999999999991,
+   "lv": 11,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 11 FILING \u00b7 HEARTHBACK",
+   "cards": [
+    [
+     "BULK RATE POSTAGE",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CODE VIOLATION",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "BULLDOZER CLAUSE",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "bulk_rate_postage",
+    "code_violation",
+    "evo_bulldozer_clause"
+   ],
+   "pick": 1,
+   "owned_before": 9,
+   "owned_after": 10,
+   "screen_after": "play",
+   "shot": "102_draft22.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On pickup: 5% chance to gain 1 (+1 per s",
+     "ac": "bt-dossier-desc",
+     "b": "BP",
+     "bc": "",
+     "px": 1400
+    },
+    {
+     "a": "+110% contact smash damage, +30% smash r",
+     "ac": "bt-dossier-desc",
+     "b": "BC",
+     "bc": "",
+     "px": 1309
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "CV",
+     "bc": "",
+     "px": 1297
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "On pickup: 5% chance to gain 1 (+1 per s",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    },
+    {
+     "a": "+110% contact smash damage, +30% smash r",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "[.WebGL-0x6a440019be00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

@@ -1,0 +1,389 @@
+{"e": {"_t": 0.1, "type": "telegraphStart", "id": 1, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.1, "type": "titanAttack", "attack": "magmaStomp", "x": -2.953793821548293, "z": 218.82772370707102, "dir": 1.1333327590539328, "r": 1.5179999999999998, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.4666666666666666, "type": "rankUp", "rank": 1}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.4666666666666666, "type": "rankUp", "rank": 2}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.4666666666666666, "type": "rankUp", "rank": 3}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.6666666666666666, "type": "telegraphFire", "id": 1, "owner": "titan", "hit": false, "x": -2.953793821548293, "z": 218.82772370707102}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 0.6666666666666666, "type": "explosion", "x": -2.953793821548293, "z": 218.82772370707102, "r": 1.5179999999999998, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 1.1333333333333335, "type": "telegraphStart", "id": 2, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 1.1333333333333335, "type": "titanAttack", "attack": "magmaStomp", "x": -13.8, "z": 210.25, "dir": -2.4459996767465126, "r": 37.47992174932684, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 1.5333333333333348, "type": "gateSpawn", "gate": "switchboard5", "slot": 3, "rematch": false}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 1.7333333333333354, "type": "telegraphFire", "id": 2, "owner": "titan", "hit": true, "x": -13.8, "z": 210.25}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 1.7333333333333354, "type": "explosion", "x": -13.8, "z": 210.25, "r": 37.47992174932684, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 2.4333333333333345, "type": "telegraphStart", "id": 171, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 2.4333333333333345, "type": "titanAttack", "attack": "magmaStomp", "x": 11.413255125517024, "z": 204.58674487448297, "dir": 1.591636686358918, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 2.999999999999999, "type": "telegraphFire", "id": 171, "owner": "titan", "hit": true, "x": 11.413255125517024, "z": 204.58674487448297}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 2.999999999999999, "type": "explosion", "x": 11.413255125517024, "z": 204.58674487448297, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 3.73333333333333, "type": "telegraphStart", "id": 233, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 3.73333333333333, "type": "titanAttack", "attack": "magmaStomp", "x": 21.061334297578274, "z": 173.0988363908965, "dir": 3.141592653589793, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 4.366666666666661, "type": "telegraphFire", "id": 233, "owner": "titan", "hit": true, "x": 21.061334297578274, "z": 173.0988363908965}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 4.366666666666661, "type": "explosion", "x": 21.061334297578274, "z": 173.0988363908965, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 5.033333333333325, "type": "telegraphStart", "id": 286, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 5.033333333333325, "type": "titanAttack", "attack": "magmaStomp", "x": 33.229346457654614, "z": 168.87391633069151, "dir": -1.5707963267948966, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 5.666666666666656, "type": "telegraphFire", "id": 286, "owner": "titan", "hit": true, "x": 33.229346457654614, "z": 168.87391633069151}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 5.666666666666656, "type": "explosion", "x": 33.229346457654614, "z": 168.87391633069151, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 6.333333333333321, "type": "telegraphStart", "id": 322, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 6.333333333333321, "type": "titanAttack", "attack": "magmaStomp", "x": 50.17301524608937, "z": 72.66171099970025, "dir": 3.1141688701058095, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 6.899999999999985, "type": "telegraphFire", "id": 322, "owner": "titan", "hit": true, "x": 50.17301524608937, "z": 72.66171099970025}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 6.899999999999985, "type": "explosion", "x": 50.17301524608937, "z": 72.66171099970025, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.0999999999999845, "type": "bossAttack", "attack": "callIn", "x": 48.28640182032437, "z": 137.75818744149123}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.0999999999999845, "type": "telegraphStart", "id": 357, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.0999999999999845, "type": "telegraphStart", "id": 359, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.0999999999999845, "type": "telegraphStart", "id": 360, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.0999999999999845, "type": "telegraphStart", "id": 362, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750055.6}
+{"e": {"_t": 7.433333333333317, "type": "dash", "x0": 48.28640182032437, "z0": 137.75818744149123, "x1": -1.4939155752085753, "z1": 87.97787004595827}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 7.633333333333316, "type": "telegraphStart", "id": 379, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 7.633333333333316, "type": "titanAttack", "attack": "magmaStomp", "x": 78.30332519255978, "z": 88.56272975505087, "dir": 1.8327894237700484, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.233333333333315, "type": "telegraphFire", "id": 379, "owner": "titan", "hit": true, "x": 78.30332519255978, "z": 88.56272975505087}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.233333333333315, "type": "explosion", "x": 78.30332519255978, "z": 88.56272975505087, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "telegraphStart", "id": 396, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "titanAttack", "attack": "magmaStomp", "x": 57.468023131591416, "z": 49.308389139558535, "dir": 2.3472472404408684, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "explosion", "x": 48.28640365600586, "z": 137.75819396972656, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "telegraphFire", "id": 357, "owner": "boss", "hit": false, "x": 48.28640365600586, "z": 137.75819396972656}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "titanHurt", "dmg": 130.9275, "x": 48.28640365600586, "z": 137.75819396972656, "src": "shell"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 8.966666666666645, "type": "telegraphFire", "id": 359, "owner": "boss", "hit": true, "x": 48.28640365600586, "z": 137.75819396972656}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.233333333333311, "type": "explosion", "x": -7.674647331237793, "z": 110.73969268798828, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.233333333333311, "type": "telegraphFire", "id": 360, "owner": "boss", "hit": true, "x": -7.674647331237793, "z": 110.73969268798828}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.233333333333311, "type": "explosion", "x": -3.0928263664245605, "z": 172.71263122558594, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.233333333333311, "type": "telegraphFire", "id": 362, "owner": "boss", "hit": false, "x": -3.0928263664245605, "z": 172.71263122558594}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.499999999999977, "type": "telegraphFire", "id": 396, "owner": "titan", "hit": true, "x": 57.468023131591416, "z": 49.308389139558535}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 9.499999999999977, "type": "explosion", "x": 57.468023131591416, "z": 49.308389139558535, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 10.26666666666664, "type": "telegraphStart", "id": 412, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 10.26666666666664, "type": "titanAttack", "attack": "magmaStomp", "x": 56.094333609595026, "z": 55.06538041237486, "dir": 2.3089920275146585, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 10.833333333333306, "type": "telegraphFire", "id": 412, "owner": "titan", "hit": true, "x": 56.094333609595026, "z": 55.06538041237486}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 10.833333333333306, "type": "explosion", "x": 56.094333609595026, "z": 55.06538041237486, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 11.566666666666636, "type": "telegraphStart", "id": 434, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 11.566666666666636, "type": "titanAttack", "attack": "magmaStomp", "x": 55.82431490445916, "z": 58.29605303121515, "dir": 2.2813451867561847, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.033333333333301, "type": "bossAttack", "attack": "callIn", "x": -4.720058337893541, "z": 110.39348526872246}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.033333333333301, "type": "telegraphStart", "id": 435, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.033333333333301, "type": "telegraphStart", "id": 437, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.033333333333301, "type": "telegraphStart", "id": 438, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.033333333333301, "type": "telegraphStart", "id": 440, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.099999999999968, "type": "telegraphFire", "id": 434, "owner": "titan", "hit": true, "x": 55.82431490445916, "z": 58.29605303121515}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.099999999999968, "type": "explosion", "x": 55.82431490445916, "z": 58.29605303121515, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.866666666666632, "type": "telegraphStart", "id": 457, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.6}
+{"e": {"_t": 12.866666666666632, "type": "titanAttack", "attack": "magmaStomp", "x": 58.51453027072189, "z": 71.74257368453388, "dir": 2.1194326777750656, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 13.433333333333296, "type": "telegraphFire", "id": 457, "owner": "titan", "hit": true, "x": 58.51453027072189, "z": 71.74257368453388}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 13.433333333333296, "type": "explosion", "x": 58.51453027072189, "z": 71.74257368453388, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.133333333333294, "type": "telegraphStart", "id": 472, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.133333333333294, "type": "titanAttack", "attack": "magmaStomp", "x": 66.84028497058847, "z": 82.63881088251433, "dir": 1.9407848282893525, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.533333333333292, "type": "explosion", "x": -4.720058441162109, "z": 110.39348602294922, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.533333333333292, "type": "titanHurt", "dmg": 130.9275, "x": -4.720058441162109, "z": 110.39348602294922, "src": "shell"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.533333333333292, "type": "telegraphFire", "id": 435, "owner": "boss", "hit": true, "x": -4.720058441162109, "z": 110.39348602294922}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.533333333333292, "type": "telegraphFire", "id": 437, "owner": "boss", "hit": false, "x": -4.720058441162109, "z": 110.39348602294922}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.633333333333292, "type": "explosion", "x": -58.872440338134766, "z": 140.8755645751953, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.633333333333292, "type": "telegraphFire", "id": 438, "owner": "boss", "hit": false, "x": -58.872440338134766, "z": 140.8755645751953}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.766666666666625, "type": "telegraphFire", "id": 472, "owner": "titan", "hit": true, "x": 66.84028497058847, "z": 82.63881088251433}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.766666666666625, "type": "explosion", "x": 66.84028497058847, "z": 82.63881088251433, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.766666666666625, "type": "explosion", "x": -5.397991180419922, "z": 172.5318603515625, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 14.766666666666625, "type": "telegraphFire", "id": 440, "owner": "boss", "hit": false, "x": -5.397991180419922, "z": 172.5318603515625}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 15.466666666666622, "type": "telegraphStart", "id": 479, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 15.466666666666622, "type": "titanAttack", "attack": "magmaStomp", "x": 79.10747155845502, "z": 88.76762068666639, "dir": 1.823271791643935, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 16.066666666666624, "type": "telegraphFire", "id": 479, "owner": "titan", "hit": true, "x": 79.10747155845502, "z": 88.76762068666639}, "kind": "ev", "wall": 1790750068.61}
+{"e": {"_t": 16.066666666666624, "type": "explosion", "x": 79.10747155845502, "z": 88.76762068666639, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750068.61}
+{"n": 0, "mode": "blind", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 1.86, "d_start": 0.0, "d_land": 59.65, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 254.9, "shot": "001_ringtrial0_blind.png", "kind": "ringtrial", "wall": 1790750068.87}
+{"e": {"_t": 16.76666666666666, "type": "telegraphStart", "id": 486, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 16.76666666666666, "type": "titanAttack", "attack": "magmaStomp", "x": 57.25444194380836, "z": 49.95163145890657, "dir": 2.3432774669548695, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.333333333333353, "type": "telegraphFire", "id": 486, "owner": "titan", "hit": true, "x": 57.25444194380836, "z": 49.95163145890657}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.333333333333353, "type": "explosion", "x": 57.25444194380836, "z": 49.95163145890657, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.466666666666693, "type": "bossAttack", "attack": "callIn", "x": -1.8629146149009452, "z": 89.65920875628525}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.466666666666693, "type": "telegraphStart", "id": 506, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.466666666666693, "type": "telegraphStart", "id": 508, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.466666666666693, "type": "telegraphStart", "id": 509, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 17.466666666666693, "type": "telegraphStart", "id": 511, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750071.22}
+{"e": {"_t": 18.10000000000006, "type": "telegraphStart", "id": 513, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 18.10000000000006, "type": "titanAttack", "attack": "magmaStomp", "x": 55.81944471258955, "z": 59.94237299174371, "dir": 2.1164337648686544, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 18.600000000000083, "type": "telegraphFire", "id": 513, "owner": "titan", "hit": true, "x": 55.81944471258955, "z": 59.94237299174371}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 18.600000000000083, "type": "explosion", "x": 55.81944471258955, "z": 59.94237299174371, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.333333333333453, "type": "telegraphStart", "id": 528, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.333333333333453, "type": "titanAttack", "attack": "magmaStomp", "x": 59.2336511462843, "z": 73.22353901077686, "dir": 2.279129569171006, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.333333333333453, "type": "explosion", "x": -1.8629145622253418, "z": 89.65921020507812, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.333333333333453, "type": "telegraphFire", "id": 506, "owner": "boss", "hit": false, "x": -1.8629145622253418, "z": 89.65921020507812}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.333333333333453, "type": "telegraphFire", "id": 508, "owner": "boss", "hit": false, "x": -1.8629145622253418, "z": 89.65921020507812}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.466666666666793, "type": "explosion", "x": -60.59391403198242, "z": 109.96456909179688, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.466666666666793, "type": "telegraphFire", "id": 509, "owner": "boss", "hit": false, "x": -60.59391403198242, "z": 109.96456909179688}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.633333333333468, "type": "explosion", "x": -13.643453598022461, "z": 150.67442321777344, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.633333333333468, "type": "titanHurt", "dmg": 130.9275, "x": -13.643453598022461, "z": 150.67442321777344, "src": "shell"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.633333333333468, "type": "telegraphFire", "id": 511, "owner": "boss", "hit": true, "x": -13.643453598022461, "z": 150.67442321777344}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.933333333333483, "type": "telegraphFire", "id": 528, "owner": "titan", "hit": true, "x": 59.2336511462843, "z": 73.22353901077686}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 19.933333333333483, "type": "explosion", "x": 59.2336511462843, "z": 73.22353901077686, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 20.233333333333498, "type": "bossAttack", "attack": "putThrough", "x": 86.21060008895583, "z": 59.20910981282186}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 20.633333333333518, "type": "telegraphStart", "id": 537, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 20.633333333333518, "type": "titanAttack", "attack": "magmaStomp", "x": 68.6295330301304, "z": 84.00963563533385, "dir": 2.160707539514572, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 21.200000000000212, "type": "telegraphFire", "id": 537, "owner": "titan", "hit": true, "x": 68.6295330301304, "z": 84.00963563533385}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 21.200000000000212, "type": "explosion", "x": 68.6295330301304, "z": 84.00963563533385, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 21.933333333333582, "type": "telegraphStart", "id": 544, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 21.933333333333582, "type": "titanAttack", "attack": "magmaStomp", "x": -18.66239219158888, "z": 134.6, "dir": -1.378782976302098, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 22.500000000000277, "type": "telegraphFire", "id": 544, "owner": "titan", "hit": true, "x": -18.66239219158888, "z": 134.6}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 22.500000000000277, "type": "explosion", "x": -18.66239219158888, "z": 134.6, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750077.26}
+{"e": {"_t": 23.233333333333647, "type": "telegraphStart", "id": 576, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750078.32}
+{"e": {"_t": 23.233333333333647, "type": "titanAttack", "attack": "magmaStomp", "x": -25.426060039335862, "z": 131.38922932384745, "dir": -1.5707963267948966, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750078.32}
+{"e": {"_t": 23.766666666667007, "type": "bossAttack", "attack": "callIn", "x": -2.1468014778929105, "z": 131.38922932384745}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.766666666667007, "type": "telegraphStart", "id": 577, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.766666666667007, "type": "telegraphStart", "id": 579, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.766666666667007, "type": "telegraphStart", "id": 580, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.766666666667007, "type": "telegraphStart", "id": 582, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.80000000000034, "type": "telegraphFire", "id": 576, "owner": "titan", "hit": true, "x": -25.426060039335862, "z": 131.38922932384745}, "kind": "ev", "wall": 1790750078.33}
+{"e": {"_t": 23.80000000000034, "type": "explosion", "x": -25.426060039335862, "z": 131.38922932384745, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750078.33}
+{"n": 1, "mode": "walk", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 1.91, "d_start": 5.3, "d_land": 41.73, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 127.0, "shot": "002_ringtrial1_walk.png", "kind": "ringtrial", "wall": 1790750078.44}
+{"e": {"_t": 24.566666666667047, "type": "dash", "x0": -2.1468014778929105, "z0": 131.38922932384745, "x1": -2.1468014778929025, "z1": 60.98922932384744}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 24.566666666667047, "type": "telegraphStart", "id": 596, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 24.566666666667047, "type": "titanAttack", "attack": "magmaStomp", "x": 59.58251738950394, "z": 73.87557536356553, "dir": 2.100941784645463, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 25.166666666667076, "type": "bossStagger"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 25.166666666667076, "type": "telegraphFire", "id": 596, "owner": "titan", "hit": true, "x": 59.58251738950394, "z": 73.87557536356553}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 25.166666666667076, "type": "explosion", "x": 59.58251738950394, "z": 73.87557536356553, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 25.833333333333776, "type": "telegraphStart", "id": 609, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 25.833333333333776, "type": "titanAttack", "attack": "magmaStomp", "x": 63.22488194886493, "z": 79.10425398380731, "dir": 1.2754064293962215, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.233333333333796, "type": "explosion", "x": -2.146801471710205, "z": 131.3892364501953, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.233333333333796, "type": "telegraphFire", "id": 577, "owner": "boss", "hit": false, "x": -2.146801471710205, "z": 131.3892364501953}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.366666666667136, "type": "explosion", "x": -50.27207946777344, "z": 170.7032928466797, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.366666666667136, "type": "telegraphFire", "id": 580, "owner": "boss", "hit": false, "x": -50.27207946777344, "z": 170.7032928466797}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.53333333333381, "type": "telegraphFire", "id": 609, "owner": "titan", "hit": true, "x": 63.22488194886493, "z": 79.10425398380731}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.53333333333381, "type": "explosion", "x": 63.22488194886493, "z": 79.10425398380731, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.53333333333381, "type": "explosion", "x": 7.837535858154297, "z": 192.72396850585938, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 26.53333333333381, "type": "telegraphFire", "id": 582, "owner": "boss", "hit": false, "x": 7.837535858154297, "z": 192.72396850585938}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 27.13333333333384, "type": "telegraphStart", "id": 610, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 27.13333333333384, "type": "titanAttack", "attack": "magmaStomp", "x": 63.22488194886493, "z": 79.10425398380731, "dir": 1.2754064293962215, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 27.700000000000536, "type": "telegraphFire", "id": 610, "owner": "titan", "hit": true, "x": 63.22488194886493, "z": 79.10425398380731}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 27.700000000000536, "type": "explosion", "x": 63.22488194886493, "z": 79.10425398380731, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750083.96}
+{"e": {"_t": 28.46666666666724, "type": "telegraphStart", "id": 611, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750084.64}
+{"e": {"_t": 28.46666666666724, "type": "titanAttack", "attack": "magmaStomp", "x": 63.22488194886493, "z": 79.10425398380731, "dir": 1.2754064293962215, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750084.64}
+{"e": {"_t": 29.06666666666727, "type": "telegraphFire", "id": 611, "owner": "titan", "hit": true, "x": 63.22488194886493, "z": 79.10425398380731}, "kind": "ev", "wall": 1790750085.07}
+{"e": {"_t": 29.06666666666727, "type": "explosion", "x": 63.22488194886493, "z": 79.10425398380731, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750085.07}
+{"e": {"_t": 29.73333333333397, "type": "telegraphStart", "id": 612, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750085.74}
+{"e": {"_t": 29.73333333333397, "type": "titanAttack", "attack": "magmaStomp", "x": 62.7347378160526, "z": 78.52345397832948, "dir": 1.2815067822088286, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750085.74}
+{"e": {"_t": 30.333333333334, "type": "telegraphFire", "id": 612, "owner": "titan", "hit": true, "x": 62.7347378160526, "z": 78.52345397832948}, "kind": "ev", "wall": 1790750086.91}
+{"e": {"_t": 30.333333333334, "type": "explosion", "x": 62.7347378160526, "z": 78.52345397832948, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750086.91}
+{"e": {"_t": 30.80000000000069, "type": "bossAttack", "attack": "callIn", "x": -2.1468014778929043, "z": 59.21216265718081}, "kind": "ev", "wall": 1790750087.06}
+{"e": {"_t": 30.80000000000069, "type": "telegraphStart", "id": 613, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750087.06}
+{"e": {"_t": 30.80000000000069, "type": "telegraphStart", "id": 615, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750087.06}
+{"e": {"_t": 30.80000000000069, "type": "telegraphStart", "id": 616, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750087.06}
+{"e": {"_t": 30.80000000000069, "type": "telegraphStart", "id": 618, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750087.06}
+{"e": {"_t": 31.06666666666737, "type": "telegraphStart", "id": 620, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750087.54}
+{"e": {"_t": 31.06666666666737, "type": "titanAttack", "attack": "magmaStomp", "x": 59.80650868554867, "z": 74.27509657640692, "dir": 1.3322904858070899, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750087.54}
+{"e": {"_t": 31.6666666666674, "type": "telegraphFire", "id": 620, "owner": "titan", "hit": true, "x": 59.80650868554867, "z": 74.27509657640692}, "kind": "ev", "wall": 1790750088.33}
+{"e": {"_t": 31.6666666666674, "type": "explosion", "x": 59.80650868554867, "z": 74.27509657640692, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750088.33}
+{"e": {"_t": 32.40000000000072, "type": "telegraphStart", "id": 624, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750089.3}
+{"e": {"_t": 32.40000000000072, "type": "titanAttack", "attack": "magmaStomp", "x": 69.1137671997041, "z": 84.34590167568695, "dir": 1.2317164872022406, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750089.3}
+{"n": 2, "mode": "blind", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 2.47, "d_start": 0.0, "d_land": 72.18, "d_at_fire": 72.18, "in_ring_band_at_fire": true, "ring_hit": null, "hp_lost": 0, "shot": "003_ringtrial2_blind.png", "kind": "ringtrial", "wall": 1790750089.32}
+{"e": {"_t": 32.933333333334026, "type": "telegraphFire", "id": 624, "owner": "titan", "hit": true, "x": 69.1137671997041, "z": 84.34590167568695}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 32.933333333334026, "type": "explosion", "x": 69.1137671997041, "z": 84.34590167568695, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.333333333334004, "type": "explosion", "x": -2.146801471710205, "z": 59.212162017822266, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.333333333334004, "type": "titanHurt", "dmg": 130.9275, "x": -2.146801471710205, "z": 59.212162017822266, "src": "shell"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.333333333334004, "type": "telegraphFire", "id": 613, "owner": "boss", "hit": true, "x": -2.146801471710205, "z": 59.212162017822266}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.333333333334004, "type": "telegraphFire", "id": 615, "owner": "boss", "hit": false, "x": -2.146801471710205, "z": 59.212162017822266}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.46666666666733, "type": "explosion", "x": -2.1489486694335938, "z": -2.929917335510254, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.46666666666733, "type": "telegraphFire", "id": 616, "owner": "boss", "hit": false, "x": -2.1489486694335938, "z": -2.929917335510254}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.566666666667324, "type": "explosion", "x": -55.96449661254883, "z": 28.142982482910156, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.566666666667324, "type": "telegraphFire", "id": 618, "owner": "boss", "hit": false, "x": -55.96449661254883, "z": 28.142982482910156}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.66666666666732, "type": "telegraphStart", "id": 639, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 33.66666666666732, "type": "titanAttack", "attack": "magmaStomp", "x": 62.30483147018283, "z": 40.42948716630181, "dir": 2.093721789569678, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 34.20000000000062, "type": "bossPhase", "phase": 2}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 34.20000000000062, "type": "telegraphFire", "id": 639, "owner": "titan", "hit": true, "x": 62.30483147018283, "z": 40.42948716630181}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 34.20000000000062, "type": "explosion", "x": 62.30483147018283, "z": 40.42948716630181, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 35.000000000000576, "type": "telegraphStart", "id": 644, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 35.000000000000576, "type": "titanAttack", "attack": "magmaStomp", "x": 55.90997584326261, "z": 56.753062109435795, "dir": 2.203414881199047, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 35.50000000000055, "type": "telegraphFire", "id": 644, "owner": "titan", "hit": true, "x": 55.90997584326261, "z": 56.753062109435795}, "kind": "ev", "wall": 1790750094.66}
+{"e": {"_t": 35.50000000000055, "type": "explosion", "x": 55.90997584326261, "z": 56.753062109435795, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750094.66}
+{"n": 3, "mode": "walk", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 2.47, "d_start": 0.0, "d_land": 40.27, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 130.9, "shot": "004_ringtrial3_walk.png", "kind": "ringtrial", "wall": 1790750095.14}
+{"e": {"_t": 36.3000000000005, "type": "telegraphStart", "id": 645, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 36.3000000000005, "type": "titanAttack", "attack": "magmaStomp", "x": 66.62618595112087, "z": 82.46014684082924, "dir": 1.8126682429504308, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 36.866666666667136, "type": "telegraphFire", "id": 645, "owner": "titan", "hit": true, "x": 66.62618595112087, "z": 82.46014684082924}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 36.866666666667136, "type": "explosion", "x": 66.62618595112087, "z": 82.46014684082924, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 37.533333333333765, "type": "telegraphStart", "id": 652, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 37.533333333333765, "type": "titanAttack", "attack": "magmaStomp", "x": 80.77670820847321, "z": 89.11952303349176, "dir": 1.6124199291844372, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 37.90000000000041, "type": "bossAttack", "attack": "putThrough", "x": 86.21060008895583, "z": 59.20910981282186}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 38.13333333333373, "type": "telegraphFire", "id": 652, "owner": "titan", "hit": true, "x": 80.77670820847321, "z": 89.11952303349176}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 38.13333333333373, "type": "explosion", "x": 80.77670820847321, "z": 89.11952303349176, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 38.86666666666702, "type": "telegraphStart", "id": 667, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 38.86666666666702, "type": "titanAttack", "attack": "magmaStomp", "x": 56.02311392956194, "z": 55.62084012167517, "dir": 2.1388016389595146, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "bossAttack", "attack": "callIn", "x": -1.8629146149009455, "z": 92.56126970167797}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "telegraphStart", "id": 668, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "telegraphStart", "id": 670, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "telegraphStart", "id": 671, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "telegraphStart", "id": 673, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.10000000000034, "type": "telegraphStart", "id": 675, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.46666666666699, "type": "telegraphFire", "id": 667, "owner": "titan", "hit": true, "x": 56.02311392956194, "z": 55.62084012167517}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.46666666666699, "type": "explosion", "x": 56.02311392956194, "z": 55.62084012167517, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750100.21}
+{"e": {"_t": 39.66666666666698, "type": "dash", "x0": -1.8629146149009455, "z0": 91.79966970167798, "x1": -1.8629146149009377, "z1": 21.39966970167798}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 39.66666666666698, "type": "telegraphStart", "id": 681, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 39.66666666666698, "type": "telegraphStart", "id": 683, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.13333333333362, "type": "telegraphStart", "id": 716, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.13333333333362, "type": "titanAttack", "attack": "magmaStomp", "x": 59.06148772823606, "z": 72.88703721521044, "dir": 0.8523793983570735, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.66666666666692, "type": "telegraphStart", "id": 717, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.66666666666692, "type": "telegraphStart", "id": 719, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "telegraphFire", "id": 716, "owner": "titan", "hit": true, "x": 59.06148772823606, "z": 72.88703721521044}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "explosion", "x": 59.06148772823606, "z": 72.88703721521044, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "explosion", "x": -1.8629145622253418, "z": 92.56127166748047, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "telegraphFire", "id": 668, "owner": "boss", "hit": false, "x": -1.8629145622253418, "z": 92.56127166748047}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "titanHurt", "dmg": 152.74875000000003, "x": -1.8629145622253418, "z": 92.56127166748047, "src": "shell"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 40.83333333333358, "type": "telegraphFire", "id": 670, "owner": "boss", "hit": true, "x": -1.8629145622253418, "z": 92.56127166748047}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.000000000000234, "type": "explosion", "x": -59.977638244628906, "z": 114.56847381591797, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.000000000000234, "type": "telegraphFire", "id": 671, "owner": "boss", "hit": false, "x": -59.977638244628906, "z": 114.56847381591797}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.13333333333356, "type": "explosion", "x": -11.861481666564941, "z": 153.89369201660156, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.13333333333356, "type": "telegraphFire", "id": 673, "owner": "boss", "hit": false, "x": -11.861481666564941, "z": 153.89369201660156}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "explosion", "x": -49.97907257080078, "z": 53.23604202270508, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "explosion", "x": -1.8629146149009368, "z": 13.047669701677979, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "telegraphFire", "id": 675, "owner": "boss", "hit": false, "x": -49.97907257080078, "z": 53.23604202270508}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "titanHurt", "dmg": 76.37437500000001, "x": -1.8629146149009368, "z": 13.047669701677979, "src": "shell"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "telegraphFire", "id": 681, "owner": "boss", "hit": true, "x": -1.8629146149009368, "z": 13.047669701677979}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "telegraphFire", "id": 683, "owner": "boss", "hit": false, "x": -1.8629146149009368, "z": 13.047669701677979}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "telegraphStart", "id": 720, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 41.43333333333354, "type": "titanAttack", "attack": "magmaStomp", "x": 70.89250675232536, "z": 32.95047282362767, "dir": 1.3896178328336923, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 42.03333333333351, "type": "telegraphFire", "id": 720, "owner": "titan", "hit": true, "x": 70.89250675232536, "z": 32.95047282362767}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 42.03333333333351, "type": "explosion", "x": 70.89250675232536, "z": 32.95047282362767, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750104.48}
+{"e": {"_t": 42.7666666666668, "type": "telegraphStart", "id": 724, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750104.87}
+{"e": {"_t": 42.7666666666668, "type": "titanAttack", "attack": "magmaStomp", "x": 69.21924505440069, "z": 34.00089975955354, "dir": 1.3712121608666403, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750104.87}
+{"n": 4, "mode": "blind", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 1.76, "d_start": 0.0, "d_land": 72.94, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 229.1, "shot": "005_ringtrial4_blind.png", "kind": "ringtrial", "wall": 1790750104.88}
+{"e": {"_t": 42.866666666666795, "type": "explosion", "x": -1.8629146149009377, "z": 11.270603035011309, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 42.866666666666795, "type": "titanHurt", "dmg": 76.37437500000001, "x": -1.8629146149009377, "z": 11.270603035011309, "src": "shell"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 42.866666666666795, "type": "telegraphFire", "id": 717, "owner": "boss", "hit": true, "x": -1.8629146149009377, "z": 11.270603035011309}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 42.866666666666795, "type": "telegraphFire", "id": 719, "owner": "boss", "hit": false, "x": -1.8629146149009377, "z": 11.270603035011309}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.36666666666677, "type": "telegraphFire", "id": 724, "owner": "titan", "hit": true, "x": 69.21924505440069, "z": 34.00089975955354}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.36666666666677, "type": "explosion", "x": 69.21924505440069, "z": 34.00089975955354, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "bossAttack", "attack": "callIn", "x": -1.1987245012872065, "z": 20.286793148625044}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "telegraphStart", "id": 725, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "telegraphStart", "id": 727, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "telegraphStart", "id": 728, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "telegraphStart", "id": 730, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 43.566666666666755, "type": "telegraphStart", "id": 732, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750106.36}
+{"e": {"_t": 44.033333333333395, "type": "telegraphStart", "id": 743, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 44.033333333333395, "type": "titanAttack", "attack": "magmaStomp", "x": 62.07663990878672, "z": 40.72365699115663, "dir": 1.3684751749423183, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 44.60000000000003, "type": "bossStagger"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 44.60000000000003, "type": "telegraphFire", "id": 743, "owner": "titan", "hit": true, "x": 62.07663990878672, "z": 40.72365699115663}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 44.60000000000003, "type": "explosion", "x": 62.07663990878672, "z": 40.72365699115663, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.36666666666665, "type": "telegraphStart", "id": 753, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.36666666666665, "type": "titanAttack", "attack": "magmaStomp", "x": 58.02034026428912, "z": 47.830654249003786, "dir": 1.7505054794661508, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.866666666666625, "type": "explosion", "x": -1.1987245082855225, "z": 20.286792755126953, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.866666666666625, "type": "telegraphFire", "id": 725, "owner": "boss", "hit": false, "x": -1.1987245082855225, "z": 20.286792755126953}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.93333333333329, "type": "telegraphFire", "id": 753, "owner": "titan", "hit": true, "x": 58.02034026428912, "z": 47.830654249003786}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.93333333333329, "type": "explosion", "x": 58.02034026428912, "z": 47.830654249003786, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.93333333333329, "type": "explosion", "x": -57.96709060668945, "z": -4.991474151611328, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 45.93333333333329, "type": "telegraphFire", "id": 728, "owner": "boss", "hit": false, "x": -57.96709060668945, "z": -4.991474151611328}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.16666666666661, "type": "explosion", "x": -51.47452926635742, "z": 56.81050491333008, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.16666666666661, "type": "telegraphFire", "id": 730, "owner": "boss", "hit": false, "x": -51.47452926635742, "z": 56.81050491333008}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.23333333333327, "type": "explosion", "x": -7.691285133361816, "z": -41.51518630981445, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.23333333333327, "type": "telegraphFire", "id": 732, "owner": "boss", "hit": false, "x": -7.691285133361816, "z": -41.51518630981445}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.63333333333325, "type": "telegraphStart", "id": 755, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 46.63333333333325, "type": "titanAttack", "attack": "magmaStomp", "x": 58.02034026428912, "z": 47.830654249003786, "dir": 1.8509243277714333, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750111.09}
+{"e": {"_t": 47.19999999999988, "type": "telegraphFire", "id": 755, "owner": "titan", "hit": true, "x": 58.02034026428912, "z": 47.830654249003786}, "kind": "ev", "wall": 1790750112.04}
+{"e": {"_t": 47.19999999999988, "type": "explosion", "x": 58.02034026428912, "z": 47.830654249003786, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750112.04}
+{"e": {"_t": 47.966666666666505, "type": "telegraphStart", "id": 756, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750113.84}
+{"e": {"_t": 47.966666666666505, "type": "titanAttack", "attack": "magmaStomp", "x": 58.02034026428912, "z": 47.830654249003786, "dir": 1.8509243277714333, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750113.85}
+{"e": {"_t": 48.5999999999998, "type": "telegraphFire", "id": 756, "owner": "titan", "hit": true, "x": 58.02034026428912, "z": 47.830654249003786}, "kind": "ev", "wall": 1790750114.8}
+{"e": {"_t": 48.5999999999998, "type": "explosion", "x": 58.02034026428912, "z": 47.830654249003786, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750114.8}
+{"e": {"_t": 49.2333333333331, "type": "telegraphStart", "id": 757, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750115.9}
+{"e": {"_t": 49.2333333333331, "type": "titanAttack", "attack": "magmaStomp", "x": 56.983052638088004, "z": 50.84786169981445, "dir": 1.8068750769384108, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750115.9}
+{"e": {"_t": 49.833333333333066, "type": "telegraphFire", "id": 757, "owner": "titan", "hit": true, "x": 56.983052638088004, "z": 50.84786169981445}, "kind": "ev", "wall": 1790750116.97}
+{"e": {"_t": 49.833333333333066, "type": "explosion", "x": 56.983052638088004, "z": 50.84786169981445, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750116.97}
+{"n": 5, "mode": "walk", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 2.31, "d_start": 0.0, "d_land": 44.44, "d_at_fire": 44.44, "in_ring_band_at_fire": false, "ring_hit": null, "hp_lost": 0, "shot": "006_ringtrial5_walk.png", "kind": "ringtrial", "wall": 1790750116.99}
+{"e": {"_t": 50.33333333333304, "type": "bossAttack", "attack": "callIn", "x": -0.7059681254762296, "z": 64.72579714969159}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.33333333333304, "type": "telegraphStart", "id": 758, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.33333333333304, "type": "telegraphStart", "id": 760, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.33333333333304, "type": "telegraphStart", "id": 761, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.33333333333304, "type": "telegraphStart", "id": 763, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.33333333333304, "type": "telegraphStart", "id": 765, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750117.6}
+{"e": {"_t": 50.533333333333026, "type": "dash", "x0": -0.7059681254762296, "z0": 64.72579714969159, "x1": -0.7059681254762218, "z1": -5.6742028503084185}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 50.533333333333026, "type": "telegraphStart", "id": 767, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 50.533333333333026, "type": "telegraphStart", "id": 769, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 50.533333333333026, "type": "telegraphStart", "id": 770, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 50.533333333333026, "type": "titanAttack", "attack": "magmaStomp", "x": 63.53060020852055, "z": 79.45207415659958, "dir": 0.9419107222656511, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.16666666666632, "type": "telegraphFire", "id": 770, "owner": "titan", "hit": true, "x": 63.53060020852055, "z": 79.45207415659958}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.16666666666632, "type": "explosion", "x": 63.53060020852055, "z": 79.45207415659958, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.53333333333297, "type": "telegraphStart", "id": 800, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.53333333333297, "type": "telegraphStart", "id": 802, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.86666666666628, "type": "telegraphStart", "id": 803, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 51.86666666666628, "type": "titanAttack", "attack": "magmaStomp", "x": 64.6140779656652, "z": 37.81401149151895, "dir": 0.96479944155302, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.03333333333294, "type": "explosion", "x": -0.7059681415557861, "z": 64.72579956054688, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.03333333333294, "type": "telegraphFire", "id": 758, "owner": "boss", "hit": false, "x": -0.7059681415557861, "z": 64.72579956054688}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.03333333333294, "type": "titanHurt", "dmg": 152.74875000000003, "x": -0.7059681415557861, "z": 64.72579956054688, "src": "shell"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.03333333333294, "type": "telegraphFire", "id": 760, "owner": "boss", "hit": true, "x": -0.7059681415557861, "z": 64.72579956054688}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.166666666666266, "type": "explosion", "x": -0.7059681254762209, "z": -14.026202850308419, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750121.3}
+{"e": {"_t": 52.166666666666266, "type": "telegraphFire", "id": 767, "owner": "boss", "hit": true, "x": -0.7059681254762209, "z": -14.026202850308419}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.166666666666266, "type": "telegraphFire", "id": 769, "owner": "boss", "hit": false, "x": -0.7059681254762209, "z": -14.026202850308419}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.26666666666626, "type": "explosion", "x": -4.642271518707275, "z": 2.708512306213379, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.26666666666626, "type": "telegraphFire", "id": 761, "owner": "boss", "hit": true, "x": -4.642271518707275, "z": 2.708512306213379}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.366666666666255, "type": "explosion", "x": -56.38266372680664, "z": 37.126094818115234, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.366666666666255, "type": "telegraphFire", "id": 763, "owner": "boss", "hit": false, "x": -56.38266372680664, "z": 37.126094818115234}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.46666666666625, "type": "telegraphFire", "id": 803, "owner": "titan", "hit": true, "x": 64.6140779656652, "z": 37.81401149151895}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.46666666666625, "type": "explosion", "x": 64.6140779656652, "z": 37.81401149151895, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.566666666666244, "type": "explosion", "x": 51.034423828125, "z": 30.308216094970703, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750121.31}
+{"e": {"_t": 52.566666666666244, "type": "telegraphFire", "id": 765, "owner": "boss", "hit": false, "x": 51.034423828125, "z": 30.308216094970703}, "kind": "ev", "wall": 1790750121.31}
+{"n": 6, "mode": "blind", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 1.76, "d_start": 0.0, "d_land": 72.18, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 152.7, "shot": "007_ringtrial6_blind.png", "kind": "ringtrial", "wall": 1790750121.57}
+{"e": {"_t": 53.13333333333288, "type": "telegraphStart", "id": 807, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.13333333333288, "type": "titanAttack", "attack": "magmaStomp", "x": 56.651218617498365, "z": 52.109605110037535, "dir": 0.7665522557700877, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.23333333333287, "type": "explosion", "x": -0.7059681254762211, "z": -15.803269516975107, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.23333333333287, "type": "titanHurt", "dmg": 76.37437500000001, "x": -0.7059681254762211, "z": -15.803269516975107, "src": "shell"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.23333333333287, "type": "telegraphFire", "id": 800, "owner": "boss", "hit": true, "x": -0.7059681254762211, "z": -15.803269516975107}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.23333333333287, "type": "telegraphFire", "id": 802, "owner": "boss", "hit": false, "x": -0.7059681254762211, "z": -15.803269516975107}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.33333333333287, "type": "bossAttack", "attack": "putThrough", "x": 86.21060008895583, "z": 59.20910981282186}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.766666666666175, "type": "telegraphFire", "id": 807, "owner": "titan", "hit": true, "x": 56.651218617498365, "z": 52.109605110037535}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 53.766666666666175, "type": "explosion", "x": 56.651218617498365, "z": 52.109605110037535, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 54.09999999999949, "type": "bossPhase", "phase": 3}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 54.433333333332804, "type": "telegraphStart", "id": 829, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 54.433333333332804, "type": "titanAttack", "attack": "magmaStomp", "x": 56.98853204169717, "z": 67.58948802871308, "dir": 0.8590852332591037, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 55.0666666666661, "type": "telegraphFire", "id": 829, "owner": "titan", "hit": true, "x": 56.98853204169717, "z": 67.58948802871308}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 55.0666666666661, "type": "explosion", "x": 56.98853204169717, "z": 67.58948802871308, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 55.73333333333273, "type": "telegraphStart", "id": 830, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 55.73333333333273, "type": "titanAttack", "attack": "magmaStomp", "x": 75.1979876780452, "z": 30.87393083179093, "dir": 1.465881764479014, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 56.333333333332696, "type": "telegraphFire", "id": 830, "owner": "titan", "hit": true, "x": 75.1979876780452, "z": 30.87393083179093}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 56.333333333332696, "type": "explosion", "x": 75.1979876780452, "z": 30.87393083179093, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750128.03}
+{"e": {"_t": 57.06666666666599, "type": "telegraphStart", "id": 835, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750128.89}
+{"e": {"_t": 57.06666666666599, "type": "titanAttack", "attack": "magmaStomp", "x": 63.07547474447202, "z": 39.48790357955553, "dir": 1.3149517256921466, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750128.89}
+{"n": 7, "mode": "walk", "boss": "switchboard5", "circle_r": 14.4, "r0": 60.48, "r1": 84.8, "R": 13.44, "H": 32, "windup": 1.7, "d_start": 8.35, "d_land": 38.74, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 0, "shot": "008_ringtrial7_walk.png", "kind": "ringtrial", "wall": 1790750128.9}
+{"e": {"_t": 57.33333333333264, "type": "bossAttack", "attack": "callIn", "x": -0.21321174966524933, "z": 22.93304115075815}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 836, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 838, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 839, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 841, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 843, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.33333333333264, "type": "telegraphStart", "id": 845, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750129.37}
+{"e": {"_t": 57.53333333333263, "type": "dash", "x0": -0.21321174966524944, "z0": 23.69464115075815, "x1": -0.21321174966525727, "z1": 94.09464115075815}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 57.53333333333263, "type": "telegraphStart", "id": 847, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 57.53333333333263, "type": "telegraphStart", "id": 849, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 57.63333333333262, "type": "telegraphFire", "id": 835, "owner": "titan", "hit": true, "x": 63.07547474447202, "z": 39.48790357955553}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 57.63333333333262, "type": "explosion", "x": 63.07547474447202, "z": 39.48790357955553, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.33333333333258, "type": "telegraphStart", "id": 852, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.33333333333258, "type": "titanAttack", "attack": "magmaStomp", "x": 55.811857021948384, "z": 59.48555139085844, "dir": 2.131594771650787, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.49999999999924, "type": "telegraphStart", "id": 853, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.49999999999924, "type": "telegraphStart", "id": 855, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "telegraphFire", "id": 852, "owner": "titan", "hit": true, "x": 55.811857021948384, "z": 59.48555139085844}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "explosion", "x": 55.811857021948384, "z": 59.48555139085844, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "explosion", "x": -0.21321174502372742, "z": 22.933040618896484, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "telegraphFire", "id": 836, "owner": "boss", "hit": false, "x": -0.21321174502372742, "z": 22.933040618896484}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "titanHurt", "dmg": 196.39125000000004, "x": -0.21321174502372742, "z": 22.933040618896484, "src": "shell"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 58.93333333333255, "type": "telegraphFire", "id": 838, "owner": "boss", "hit": true, "x": -0.21321174502372742, "z": 22.933040618896484}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.13333333333254, "type": "explosion", "x": -57.51228713989258, "z": -1.1180295944213867, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.13333333333254, "type": "telegraphFire", "id": 839, "owner": "boss", "hit": false, "x": -57.51228713989258, "z": -1.1180295944213867}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.23333333333253, "type": "explosion", "x": -0.2132117496652582, "z": 102.44664115075815, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.23333333333253, "type": "telegraphFire", "id": 847, "owner": "boss", "hit": true, "x": -0.2132117496652582, "z": 102.44664115075815}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.23333333333253, "type": "telegraphFire", "id": 849, "owner": "boss", "hit": false, "x": -0.2132117496652582, "z": 102.44664115075815}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.23333333333253, "type": "explosion", "x": -49.69158935546875, "z": 60.52996063232422, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.23333333333253, "type": "telegraphFire", "id": 841, "owner": "boss", "hit": false, "x": -49.69158935546875, "z": 60.52996063232422}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.49999999999918, "type": "explosion", "x": -8.03391170501709, "z": -38.71495056152344, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.49999999999918, "type": "telegraphFire", "id": 843, "owner": "boss", "hit": false, "x": -8.03391170501709, "z": -38.71495056152344}, "kind": "ev", "wall": 1790750132.7}
+{"e": {"_t": 59.63333333333251, "type": "explosion", "x": -123.50919342041016, "z": 38.574440002441406, "r": 16, "kind": "generic"}, "kind": "ev", "wall": 1790750132.95}
+{"e": {"_t": 59.63333333333251, "type": "telegraphFire", "id": 845, "owner": "boss", "hit": false, "x": -123.50919342041016, "z": 38.574440002441406}, "kind": "ev", "wall": 1790750132.95}
+{"e": {"_t": 59.63333333333251, "type": "telegraphStart", "id": 856, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750132.95}
+{"e": {"_t": 59.63333333333251, "type": "titanAttack", "attack": "magmaStomp", "x": 63.43795457099201, "z": 79.34779438041868, "dir": 1.8162922600218467, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750132.95}
+{"n": 8, "mode": "blind", "boss": "switchboard5", "circle_r": 16, "r0": 62.08, "r1": 86.4, "R": 13.44, "H": 32, "windup": 1.65, "d_start": 0.0, "d_land": 72.79, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 196.4, "shot": "009_ringtrial8_blind.png", "kind": "ringtrial", "wall": 1790750132.96}
+{"e": {"_t": 60.233333333332475, "type": "explosion", "x": -1.8629146149009481, "z": 104.06090564564819, "r": 14.4, "kind": "generic"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.233333333332475, "type": "titanHurt", "dmg": 98.19562500000002, "x": -1.8629146149009481, "z": 104.06090564564819, "src": "shell"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.233333333332475, "type": "telegraphFire", "id": 853, "owner": "boss", "hit": true, "x": -1.8629146149009481, "z": 104.06090564564819}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.233333333332475, "type": "telegraphFire", "id": 855, "owner": "boss", "hit": false, "x": -1.8629146149009481, "z": 104.06090564564819}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.233333333332475, "type": "telegraphFire", "id": 856, "owner": "titan", "hit": true, "x": 63.43795457099201, "z": 79.34779438041868}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.233333333332475, "type": "explosion", "x": 63.43795457099201, "z": 79.34779438041868, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.933333333332435, "type": "telegraphStart", "id": 857, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 60.933333333332435, "type": "titanAttack", "attack": "magmaStomp", "x": 56.17646592407209, "z": 54.50689916614048, "dir": 1.8204725755550053, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "bossAttack", "attack": "callIn", "x": -1.8629146149009472, "z": 64.67370564564825}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 858, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 860, "owner": "boss", "style": "ring"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 861, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 863, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 865, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.23333333333242, "type": "telegraphStart", "id": 867, "owner": "boss", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.49999999999907, "type": "telegraphFire", "id": 857, "owner": "titan", "hit": true, "x": 56.17646592407209, "z": 54.50689916614048}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 61.49999999999907, "type": "explosion", "x": 56.17646592407209, "z": 54.50689916614048, "r": 35.2, "kind": "stomp"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 62.23333333333236, "type": "telegraphStart", "id": 869, "owner": "titan", "style": "circle"}, "kind": "ev", "wall": 1790750138.88}
+{"e": {"_t": 62.23333333333236, "type": "titanAttack", "attack": "magmaStomp", "x": 59.814968569841206, "z": 74.28991339575877, "dir": 1.4161313569323155, "r": 35.2, "hits": 0}, "kind": "ev", "wall": 1790750138.88}
+{"n": 9, "mode": "walk", "boss": "switchboard5", "circle_r": 14.4, "r0": 60.48, "r1": 84.8, "R": 13.44, "H": 32, "windup": 1.7, "d_start": 8.35, "d_land": 39.39, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 98.2, "shot": "010_ringtrial9_walk.png", "kind": "ringtrial", "wall": 1790750139.26}

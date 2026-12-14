@@ -280,10 +280,10 @@ function miniWorld(biome: BiomeId, seed: number): World {
     mass: 0, rank: 0, height: 1.2, radius: 0.5, growT: 0,
     dashCharges: 1, dashRecharge: 0, dashT: 0, dashDirX: 0, dashDirZ: 0, iframeT: 0, abilityCd: 0, autoCd: 0,
     stepAcc: 0, slowT: 0, slowMul: 1, leash: null, stats: {} as never, kit: {}, alive: true,
-    kills: 0, crushed: 0, floorsEaten: 0, buildingsLeveled: 0, propsEaten: 0, damageTaken: 0,
+    kills: 0, crushed: 0, floorsEaten: 0, buildingsLeveled: 0, propsEaten: 0, damageTaken: 0, wound: 0,
   };
   return {
-    seed, titanId: 'molo', biomeId: biome, tick: 0, t: 0, dt: SIM_DT, rng, city,
+    difficulty: 'casual', seed, titanId: 'molo', biomeId: biome, tick: 0, t: 0, dt: SIM_DT, rng, city,
     titan: titan as unknown as World['titan'],
     enemies: [], projectiles: [], telegraphs: [], hazards: [], pickups: [], boss: null,
     director: { wave: 0, nextWaveT: 0, spawnBudget: 0, eliteT: Infinity, elitesSpawned: 0, bossT: Infinity, bossSpawned: false, squadSeq: 0, data: {} },

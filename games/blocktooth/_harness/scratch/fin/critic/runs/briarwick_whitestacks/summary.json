@@ -1,0 +1,2226 @@
+{
+ "titan": "briarwick",
+ "biome": "whitestacks",
+ "p1": {
+  "reason": "done",
+  "t": 180.1,
+  "lv": 9,
+  "rank": 1,
+  "hp": 216,
+  "maxHp": 216,
+  "kills": 227,
+  "drafts": 9,
+  "gate": {
+   "spawn": 102.93,
+   "end": 137.2
+  },
+  "hurt_by_src": {
+   "bullet": 58.2,
+   "plate": 6.8,
+   "generic": 48.4,
+   "ram": 34.0
+  },
+  "stats": {
+   "spacePresses": 18,
+   "shiftPresses": 6,
+   "ePresses": 4
+  }
+ },
+ "p2_fightlog_head": [
+  [
+   102.93,
+   120,
+   1000,
+   1,
+   null
+  ],
+  [
+   105.93,
+   120,
+   920,
+   1,
+   null
+  ],
+  [
+   106.8,
+   120,
+   907,
+   1,
+   "paintBuckets"
+  ]
+ ],
+ "p2_fightlog_tail": [
+  [
+   133.4,
+   94,
+   98,
+   3,
+   "refill"
+  ],
+  [
+   133.7,
+   94,
+   98,
+   3,
+   "refill"
+  ],
+  [
+   133.8,
+   94,
+   70,
+   3,
+   "refill"
+  ],
+  [
+   134.63,
+   95,
+   70,
+   3,
+   null
+  ],
+  [
+   135.57,
+   96,
+   38,
+   3,
+   "doubleLine"
+  ]
+ ],
+ "hud_p1": {
+  "n": 56,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6WHITE STACKS PLOW ROUTES SUSPENDED; SNO",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6WHITE STACKS PLOW ROUTES SUSPENDED; SNO",
+    "r": [
+     -22,
+     698,
+     465,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -19,
+     699,
+     -9,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6ELEVATOR CERTIFICATES NOW VALID FOR \"WH",
+    "r": [
+     1233,
+     698,
+     1673,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6PIGEONS EVACUATE IN ORDERLY FASHION, SH",
+    "r": [
+     1673,
+     698,
+     2063,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1676,
+     699,
+     1686,
+     712
+    ]
+   }
+  ]
+ },
+ "p3": {
+  "reason": "done",
+  "boss": {
+   "spawn": 453.3,
+   "end": 592.3,
+   "id": "irongully"
+  },
+  "lv": 37,
+  "rank": 4,
+  "hp": 1080,
+  "maxHp": 1080,
+  "hurt_by_src": {
+   "breath": 654.0,
+   "plate": 585.6,
+   "slam": 327.0
+  },
+  "fight_head": [
+   [
+    453.3,
+    660,
+    172000,
+    1,
+    null
+   ],
+   [
+    453.73,
+    660,
+    172000,
+    1,
+    null
+   ]
+  ],
+  "fight_tail": [
+   [
+    591.23,
+    563,
+    2113,
+    3,
+    null
+   ],
+   [
+    591.43,
+    563,
+    1770,
+    3,
+    "ridgeCharge"
+   ],
+   [
+    591.53,
+    563,
+    1598,
+    3,
+    "ridgeCharge"
+   ],
+   [
+    591.63,
+    563,
+    1426,
+    3,
+    "ridgeCharge"
+   ],
+   [
+    592,
+    564,
+    791,
+    3,
+    "ridgeCharge"
+   ],
+   [
+    592.1,
+    564,
+    617,
+    3,
+    "ridgeCharge"
+   ]
+  ],
+  "stats": {
+   "spacePresses": 37,
+   "shiftPresses": 17,
+   "ePresses": 8
+  },
+  "attacks": {
+   "paintBuckets": 1,
+   "stripeRun": 1,
+   "doubleLine": 3,
+   "uTurn": 1,
+   "coneBreath": 8,
+   "pawSlam": 5,
+   "ridgeCharge": 4,
+   "plateVolley": 2,
+   "breathSlam": 1
+  }
+ },
+ "p4": {
+  "drafts": 18,
+  "full_seen": true,
+  "owned": {
+   "express_lane": 1,
+   "u_eviction_notice": 1,
+   "doggy_bag": 1,
+   "downspout_suction": 1
+  }
+ },
+ "hud_p4": {
+  "n": 50,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6PIGEONS EVACUATE IN ORDERLY FASHION, SH",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6PIGEONS EVACUATE IN ORDERLY FASHION, SH",
+    "r": [
+     -65,
+     698,
+     325,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -63,
+     699,
+     -52,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6BAKERY OFFERS 2-FOR-1 ON ANYTHING NOT Y",
+    "r": [
+     1278,
+     698,
+     1662,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1281,
+     699,
+     1291,
+     712
+    ]
+   }
+  ]
+ },
+ "p5": {
+  "briar": {
+   "H": 1.2,
+   "lash_len": [
+    6.91
+   ],
+   "lashes": 1,
+   "lash_hits": 1,
+   "shooter_fire_dist": {
+    "n": 81,
+    "min": 8.22,
+    "med": 11.9,
+    "max": 13.43,
+    "by_kind": {
+     "android": 9.02,
+     "squad": 11.92
+    }
+   },
+   "fires_within_lash": 0,
+   "pod_unripe": {
+    "shot": "107_pod_unripe.png",
+    "pods": [
+     [
+      66.8,
+      4.5,
+      0.18
+     ]
+    ]
+   },
+   "pod_ripe": {
+    "shot": "108_pod_ripe.png",
+    "pods": [
+     [
+      66.8,
+      4.5,
+      1
+     ]
+    ]
+   },
+   "popup0": {
+    "trial": 0,
+    "podsR_before": 2,
+    "bursts": 8,
+    "links": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7
+    ],
+    "max_link": 7,
+    "burst_t_span": 0.63,
+    "rooted": 0,
+    "frames": [
+     "109_popup0_f0.png",
+     "110_popup0_f1.png",
+     "111_popup0_f2.png",
+     "112_popup0_f3.png",
+     "113_popup0_f4.png",
+     "114_popup0_f5.png"
+    ]
+   },
+   "popup1": {
+    "trial": 1,
+    "podsR_before": 0,
+    "bursts": 2,
+    "links": [
+     0,
+     0
+    ],
+    "max_link": 0,
+    "burst_t_span": 1.83,
+    "rooted": 0,
+    "frames": [
+     "116_popup1_f0.png",
+     "117_popup1_f1.png",
+     "118_popup1_f2.png",
+     "119_popup1_f3.png",
+     "120_popup1_f4.png",
+     "121_popup1_f5.png"
+    ]
+   }
+  },
+  "model_I": [
+   {
+    "face": "away",
+    "shot": "123_model_I_away.png",
+    "crop": "123_model_I_away_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": 3.93
+   },
+   {
+    "face": "toward",
+    "shot": "124_model_I_toward.png",
+    "crop": "124_model_I_toward_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": 7.07
+   },
+   {
+    "face": "right",
+    "shot": "125_model_I_right.png",
+    "crop": "125_model_I_right_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": 8.24
+   }
+  ],
+  "model_III": [
+   {
+    "face": "away",
+    "shot": "127_model_III_away.png",
+    "crop": "127_model_III_away_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 10.21
+   },
+   {
+    "face": "toward",
+    "shot": "128_model_III_toward.png",
+    "crop": "128_model_III_toward_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 13.35
+   },
+   {
+    "face": "right",
+    "shot": "129_model_III_right.png",
+    "crop": "129_model_III_right_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 15.52
+   }
+  ],
+  "model_V": [
+   {
+    "face": "away",
+    "shot": "130_model_V_away.png",
+    "crop": "130_model_V_away_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 10.36
+   },
+   {
+    "face": "toward",
+    "shot": "131_model_V_toward.png",
+    "crop": "131_model_V_toward_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 7.17
+   },
+   {
+    "face": "right",
+    "shot": "132_model_V_right.png",
+    "crop": "132_model_V_right_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 8.96
+   }
+  ],
+  "err2": "rec() got multiple values for argument 'kind'"
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p1",
+   "t": 11.266666666666637,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CONDEMNATION NOTICE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERGROWTH ORDINANCE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "condemnation_notice",
+    "bw_overgrowth_ordinance"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "008_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1743
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "CN",
+     "bc": "",
+     "px": 1336
+    },
+    {
+     "a": "+10% spore healing; On hook: spread a 3-",
+     "ac": "bt-dossier-desc",
+     "b": "OO",
+     "bc": "",
+     "px": 1336
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+10% spore healing; On hook: spread a 3-",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p1",
+   "t": 19.200000000000113,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "HAIRLINE CRACK",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CURFEW IN EFFECT",
+     "ONE-OFF \u2014 NO SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CONDEMNATION NOTICE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "hairline_crack",
+    "curfew_in_effect",
+    "condemnation_notice"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "009_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "HC",
+     "bc": "",
+     "px": 1432
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "CN",
+     "bc": "",
+     "px": 1336
+    },
+    {
+     "a": "\u221212% move speed; Every 6 s: release a 2-",
+     "ac": "bt-dossier-desc",
+     "b": "CE",
+     "bc": "",
+     "px": 1219
+    },
+    {
+     "a": "\u221212% move speed; Every 6 s: release a 2-",
+     "ac": "bt-dossier-desc",
+     "b": "MUTATION",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p1",
+   "t": 39.833333333333634,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "WIDE LOAD",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SECOND OPINION",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wide_load",
+    "cease_and_desist",
+    "second_opinion"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "013_draft03.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1632
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+25% max HP, +0.6 HP/s regen.",
+     "ac": "bt-dossier-desc",
+     "b": "SO",
+     "bc": "",
+     "px": 1302
+    },
+    {
+     "a": "+25% max HP, +0.6 HP/s regen.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 4,
+   "why": "p1",
+   "t": 57.76666666666595,
+   "lv": 5,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "SUBSTATION HUM",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PUBLIC ADDRESS SYSTEM",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "substation_hum",
+    "public_address_system",
+    "cease_and_desist"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "016_draft04.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "SH",
+     "bc": "",
+     "px": 1414
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1283
+    },
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 5,
+   "why": "p1",
+   "t": 72.89999999999843,
+   "lv": 6,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 6 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "POTHOLE REPORT",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "MULCH DELIVERY",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "APPEALS PROCESS",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "pothole_report",
+    "bw_mulch_delivery",
+    "appeals_process"
+   ],
+   "pick": 1,
+   "owned_before": 4,
+   "owned_after": 5,
+   "screen_after": "play",
+   "shot": "019_draft05.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% BURR LASH length, +15% knockback.",
+     "ac": "bt-dossier-desc",
+     "b": "MD",
+     "bc": "",
+     "px": 1704
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "PR",
+     "bc": "",
+     "px": 1397
+    },
+    {
+     "a": "+1 reroll per draft.",
+     "ac": "bt-dossier-desc",
+     "b": "AP",
+     "bc": "",
+     "px": 1316
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+1 reroll per draft.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+6% BURR LASH length, +15% knockback.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 6,
+   "why": "p1",
+   "t": 100.36666666666353,
+   "lv": 7,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 7 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "SUBSTATION HUM",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "PRESS CONFERENCE",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LONG CROSSWALK",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "substation_hum",
+    "press_conference",
+    "long_crosswalk"
+   ],
+   "pick": 1,
+   "owned_before": 5,
+   "owned_after": 6,
+   "screen_after": "play",
+   "shot": "025_draft06.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "SH",
+     "bc": "",
+     "px": 1414
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "LC",
+     "bc": "",
+     "px": 1200
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "ULT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 7,
+   "why": "p1",
+   "t": 138.8999999999947,
+   "lv": 7,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "EMERGENCY EXIT PLAN",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WATER MAIN BREAK",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "JACKHAMMER HOURS",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "emergency_exit_plan",
+    "water_main_break",
+    "jackhammer_hours"
+   ],
+   "pick": 1,
+   "owned_before": 6,
+   "owned_after": 7,
+   "screen_after": "play",
+   "shot": "035_draft07.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "When a building collapses: 40% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "WB",
+     "bc": "",
+     "px": 1636
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "JH",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "When a building collapses: 40% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 8,
+   "why": "p1",
+   "t": 140.96666666666124,
+   "lv": 8,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 8 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "SPEED BUMP WAIVER",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "FAULTY WIRING",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "speed_bump_waiver",
+    "faulty_wiring"
+   ],
+   "pick": 1,
+   "owned_before": 7,
+   "owned_after": 8,
+   "screen_after": "play",
+   "shot": "037_draft08.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "FW",
+     "bc": "",
+     "px": 1634
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "SW",
+     "bc": "",
+     "px": 1612
+    },
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 9,
+   "why": "p1",
+   "t": 160.03333333332682,
+   "lv": 9,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 9 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "GUERRILLA GARDENING",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "JACKHAMMER HOURS",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPEDITED REVIEW",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "bw_guerrilla_gardening",
+    "jackhammer_hours",
+    "expedited_review"
+   ],
+   "pick": 1,
+   "owned_before": 8,
+   "owned_after": 9,
+   "screen_after": "play",
+   "shot": "041_draft09.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5% pod ripening speed; When a floor bre",
+     "ac": "bt-dossier-desc",
+     "b": "GG",
+     "bc": "",
+     "px": 1427
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "JH",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "ER",
+     "bc": "",
+     "px": 1222
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+5% pod ripening speed; When a floor bre",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 10,
+   "why": "p3",
+   "t": 443.10000000000167,
+   "lv": 34,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "PRESS CONFERENCE",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GRACE PERIOD",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOOSE MASONRY",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "press_conference",
+    "grace_period",
+    "loose_masonry"
+   ],
+   "pick": 1,
+   "owned_before": 9,
+   "owned_after": 10,
+   "screen_after": "play",
+   "shot": "045_draft10.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "When a floor breaks: 15% chance to hurl ",
+     "ac": "bt-dossier-desc",
+     "b": "LM",
+     "bc": "",
+     "px": 1571
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1393
+    },
+    {
+     "a": "+0.1 s invulnerability after a hit.",
+     "ac": "bt-dossier-desc",
+     "b": "GP",
+     "bc": "",
+     "px": 1315
+    },
+    {
+     "a": "+0.1 s invulnerability after a hit.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "When a floor breaks: 15% chance to hurl ",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "ULT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 11,
+   "why": "p3",
+   "t": 450.633333333341,
+   "lv": 35,
+   "slots": "SLOTS 7/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "REBAR RIBCAGE",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOST AND FOUND",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TRELLIS PERMIT",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "rebar_ribcage",
+    "lost_and_found",
+    "bw_trellis_permit"
+   ],
+   "pick": 1,
+   "owned_before": 10,
+   "owned_after": 11,
+   "screen_after": "play",
+   "shot": "048_draft11.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "RR",
+     "bc": "",
+     "px": 1403
+    },
+    {
+     "a": "+8% BURR LASH length, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "TP",
+     "bc": "",
+     "px": 1195
+    },
+    {
+     "a": "+4% XP gain; On crush: 25% chance to gai",
+     "ac": "bt-dossier-desc",
+     "b": "LF",
+     "bc": "",
+     "px": 1100
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+4% XP gain; On crush: 25% chance to gai",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+8% BURR LASH length, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 12,
+   "why": "p3",
+   "t": 497.93333333337864,
+   "lv": 35,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "EMERGENCY EXIT PLAN",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "PRESS CONFERENCE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "GUERRILLA GARDENING",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "emergency_exit_plan",
+    "press_conference",
+    "bw_guerrilla_gardening"
+   ],
+   "pick": 1,
+   "owned_before": 11,
+   "owned_after": 12,
+   "screen_after": "play",
+   "shot": "066_draft12.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5% pod ripening speed; When a floor bre",
+     "ac": "bt-dossier-desc",
+     "b": "GG",
+     "bc": "",
+     "px": 1332
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "ULT",
+     "bc": "",
+     "px": 192
+    },
+    {
+     "a": "+5% pod ripening speed; When a floor bre",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 13,
+   "why": "p3",
+   "t": 500.2333333333805,
+   "lv": 36,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "EMERGENCY EXIT PLAN",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "WRECKING PERMIT",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "SUBSTATION HUM",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ]
+   ],
+   "offer": [
+    "emergency_exit_plan",
+    "wrecking_permit",
+    "substation_hum"
+   ],
+   "pick": 1,
+   "owned_before": 12,
+   "owned_after": 13,
+   "screen_after": "play",
+   "shot": "068_draft13.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "SH",
+     "bc": "",
+     "px": 1320
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "Every 3 s: arc to the 2 nearest foes for",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 14,
+   "why": "p3",
+   "t": 581.1666666666603,
+   "lv": 37,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 37 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "LOAD-BEARING GUT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PRESS CONFERENCE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "load_bearing_gut",
+    "press_conference"
+   ],
+   "pick": 1,
+   "owned_before": 13,
+   "owned_after": 14,
+   "screen_after": "play",
+   "shot": "095_draft14.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1743
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "LG",
+     "bc": "",
+     "px": 1215
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+15% UPROAR power.",
+     "ac": "bt-dossier-desc",
+     "b": "ULT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 15,
+   "why": "p4",
+   "t": 0.13333333333333333,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "REBAR RIBCAGE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LONG CROSSWALK",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "express_lane",
+    "rebar_ribcage",
+    "long_crosswalk"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "102_draft15.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "RR",
+     "bc": "",
+     "px": 1310
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "LC",
+     "bc": "",
+     "px": 1200
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1196
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+6 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+15% dash distance.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 16,
+   "why": "p4",
+   "t": 0.49999999999999994,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "EVICTION NOTICE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPEDITED REVIEW",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "MANDATORY OVERTIME",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "u_eviction_notice",
+    "expedited_review",
+    "mandatory_overtime"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "103_draft16.png",
+   "overlaps": 13,
+   "ov_top": [
+    {
+     "a": "On kill: 15% chance to gain +25% (+25% p",
+     "ac": "bt-dossier-desc",
+     "b": "MO",
+     "bc": "",
+     "px": 1694
+    },
+    {
+     "a": "On crush: 25% chance to release a 1-body",
+     "ac": "bt-dossier-desc",
+     "b": "EN",
+     "bc": "",
+     "px": 1340
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "ER",
+     "bc": "",
+     "px": 1222
+    },
+    {
+     "a": "\u2715",
+     "ac": "bt2-corner b",
+     "b": "NEW",
+     "bc": "",
+     "px": 1010
+    },
+    {
+     "a": "CASE 07-347",
+     "ac": "",
+     "b": "NEW",
+     "bc": "",
+     "px": 836
+    },
+    {
+     "a": "\u25a3",
+     "ac": "bt2-corner l",
+     "b": "NEW",
+     "bc": "",
+     "px": 536
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 17,
+   "why": "p4",
+   "t": 1.1,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "DOGGY BAG",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GROUNDBREAKING CEREMONY",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "doggy_bag",
+    "cease_and_desist",
+    "groundbreaking_ceremony"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "104_draft17.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1430
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "On SIZE-UP: release a 3-body-height shoc",
+     "ac": "bt-dossier-desc",
+     "b": "GC",
+     "bc": "",
+     "px": 1318
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    },
+    {
+     "a": "On SIZE-UP: release a 3-body-height shoc",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 18,
+   "why": "p4",
+   "t": 1.3333333333333341,
+   "lv": 5,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "APPEALS PROCESS",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "FRESH COAT",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOWNSPOUT SUCTION",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "appeals_process",
+    "gate_fresh_coat",
+    "downspout_suction"
+   ],
+   "pick": 3,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "105_draft18.png",
+   "overlaps": 12,
+   "ov_top": [
+    {
+     "a": "+1 reroll per draft.",
+     "ac": "bt-dossier-desc",
+     "b": "AP",
+     "bc": "",
+     "px": 1409
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "+5% move speed, +6% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "FC",
+     "bc": "",
+     "px": 1202
+    },
+    {
+     "a": "CASE 07-393",
+     "ac": "",
+     "b": "NEW",
+     "bc": "",
+     "px": 781
+    },
+    {
+     "a": "+5% move speed, +6% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "FRESH COAT",
+     "ac": "bt-dossier-name",
+     "b": "NEW",
+     "bc": "",
+     "px": 406
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 19,
+   "why": "p5",
+   "t": 31.33333333333405,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "STREET SWEEPER",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "JAYWALKER'S RHYTHM",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "street_sweeper",
+    "jaywalkers_rhythm",
+    "express_lane"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "115_draft19.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1360
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "JR",
+     "bc": "",
+     "px": 1296
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 20,
+   "why": "p5",
+   "t": 41.56666666666687,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "NIGHT-SHIFT NURSE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SCRAP DIVIDEND",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERTIME SHIFT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "night_shift_nurse",
+    "scrap_dividend",
+    "overtime_shift"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "122_draft20.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "NN",
+     "bc": "",
+     "px": 1466
+    },
+    {
+     "a": "When a floor breaks: 10% chance to gain ",
+     "ac": "bt-dossier-desc",
+     "b": "SD",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OS",
+     "bc": "",
+     "px": 1302
+    },
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "When a floor breaks: 10% chance to gain ",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 21,
+   "why": "p5",
+   "t": 47.76666666666652,
+   "lv": 16,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "CONDEMNATION NOTICE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOAD TEST FAILED",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "ZONING VARIANCE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "condemnation_notice",
+    "load_test_failed",
+    "zoning_variance"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "126_draft21.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "CN",
+     "bc": "",
+     "px": 1431
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "ZV",
+     "bc": "",
+     "px": 1210
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "LF",
+     "bc": "",
+     "px": 1100
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+12% damage to buildings.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "[.WebGL-0x1fdc001a8200]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

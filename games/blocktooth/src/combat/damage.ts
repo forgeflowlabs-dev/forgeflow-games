@@ -28,6 +28,7 @@
 import { cos, hypot, sin } from '../core/detmath.ts';
 import type { DamageKind, DamageOpts, Enemy, Prop, Shape, SimEvent, World } from '../core/types.ts';
 import { ENEMY_DMG_RANK_MUL, KILL_MASS_RANK_MUL, OVERSIZE_DAMAGE_MUL, RANKS, VS } from '../core/config.ts';
+import { diffOf } from '../core/difficulty.ts';
 import { circleInShape, clamp, rectInShape, shapeBounds } from '../core/math.ts';
 import { withPlayer } from '../core/players.ts';
 import { enemiesInShape, nearestEnemy } from './spatial.ts';
@@ -446,7 +447,7 @@ export function killEnemy(w: World, e: Enemy, crushed: boolean): void {
     spawnPickup(w, 'chest', e.x, e.z, 0, 0);
   } else {
     const heavy = def ? def.cost >= 5 : false;
-    if (w.rng.loot() < (heavy ? HEAL_DROP_CHANCE_HEAVY : HEAL_DROP_CHANCE)) spawnPickup(w, 'heal', e.x, e.z, 0, 0);
+    if (w.rng.loot() < (heavy ? HEAL_DROP_CHANCE_HEAVY : HEAL_DROP_CHANCE) * diffOf(w).healDrop) spawnPickup(w, 'heal', e.x, e.z, 0, 0);
   }
   const T = w.titan;
   T.kills++;

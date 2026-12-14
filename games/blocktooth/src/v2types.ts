@@ -95,9 +95,9 @@ export type RenderPortraitFn = (renderer: WebGLRenderer, id: TitanId, size: numb
 // ── screens (L9). Constructors unchanged: (root: HTMLElement, input: Input). ──
 /** ui/menus.ts TitleScreen.run(): resolves 'goals' on G / pad X or a click on the GOALS & RECORDS chip. */
 export interface TitleScreenApi { run(): Promise<'play' | 'goals' | 'vs'> }   // ONLINE VS (B-VIEW): 'vs' = V / pad Y / the VS PRACTICE chip
-export type SelectRow = 'cards' | 'palette' | 'perk';
+export type SelectRow = 'cards' | 'palette' | 'perk' | 'difficulty';
 /** where the select screen resumes after GOALS & RECORDS closes (same step, choice and focused row) */
-export interface SelectResume { step: 1 | 2; titan: TitanId; biome: BiomeId; perk: PerkId | null; palette: number; row: SelectRow }
+export interface SelectResume { step: 1 | 2; titan: TitanId; biome: BiomeId; perk: PerkId | null; palette: number; row: SelectRow; difficulty?: import('./core/difficulty.ts').DifficultyId }
 export interface SelectRunOpts {
   portraits: Record<TitanId, string>;               // canonical portraits (palette 0), as today
   /** app-provided (game.ts, cached per titan × palette): the select screen calls it when the palette row changes */
@@ -105,6 +105,8 @@ export interface SelectRunOpts {
   profile: Profile;
   bests: Record<string, number>;                    // core/save.ts loadBest()
   initial?: Partial<SelectResume>;
+  /** DIFFICULTY the row opens on (the saved choice; solo only) */
+  difficulty?: import('./core/difficulty.ts').DifficultyId;
   /** ONLINE VS (B-VIEW): VS PRACTICE mode: the screen re-skins (the perk row becomes RIVAL BOTS, no goals chip) and
    *  resolves `bots` with the start result */
   vs?: boolean;
@@ -119,7 +121,7 @@ export interface SelectRunOpts {
   onlineStage?: 'titan' | 'city';
 }
 export type SelectResultV2 =
-  | { kind: 'start'; titan: TitanId; biome: BiomeId; perk: PerkId | null; palette: number; bots?: 'rookie' | 'regular' | 'veteran' }
+  | { kind: 'start'; titan: TitanId; biome: BiomeId; perk: PerkId | null; palette: number; difficulty?: import('./core/difficulty.ts').DifficultyId; bots?: 'rookie' | 'regular' | 'veteran' }
   | { kind: 'goals'; resume: SelectResume }
   | null;                                           // back to the title
 /** ui/select.ts SelectScreen.run — replaces run(portraits, initial). */

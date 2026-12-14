@@ -1,0 +1,14 @@
+[03:27:35] START bootcheck
+[03:27:53] END bootcheck exit 0
+[03:27:53] START bootcheck_vs
+[03:28:16] END bootcheck_vs exit 0
+[03:28:16] START lobbysmoke
+[03:28:34] END lobbysmoke exit 0
+[03:28:34] START nobot_text
+[03:31:06] END nobot_text exit 0
+[03:31:06] START playtest_vs
+[03:41:35] END playtest_vs exit 0
+[03:41:35] START portalcheck
+[03:44:33] END portalcheck exit 0
+[03:44:33] START online4_h4
+[03:50:15] END online4_h4 exit 0

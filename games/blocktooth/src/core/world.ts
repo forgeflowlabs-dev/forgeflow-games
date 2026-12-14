@@ -72,6 +72,7 @@ function createPlayer(slot: number, seat: PlayerSeat, mode: GameMode, spawn: { x
   };
 }
 
+import { difficultyOf } from './difficulty.ts';
 export function createWorld(opts: RunOptions): World {
   const mode: GameMode = opts.mode ?? 'solo';
   const seats: PlayerSeat[] = opts.players && opts.players.length > 0
@@ -90,6 +91,7 @@ export function createWorld(opts: RunOptions): World {
   const p0 = players[0];
   const w: World = {
     seed: opts.seed,
+    difficulty: difficultyOf(opts.difficulty),
     titanId: p0.titanId,
     biomeId: opts.biome,
     tick: 0,

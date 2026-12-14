@@ -1,0 +1,27 @@
+[
+ {
+  "id": 52,
+  "slug": "blocktooth",
+  "status": "unpublished",
+  "game_url": "https://forgeflow-games-cdn.isimcha85.workers.dev/blocktooth/index.html",
+  "build_version": "20261006T021709Z",
+  "updated_at": "2026-10-06T02:17:09.310409+00:00",
+  "tags": [
+   "survivor-like",
+   "kaiju",
+   "roguelite",
+   "isometric",
+   "action",
+   "3d",
+   "arena",
+   "upgrades",
+   "gamepad",
+   "comedy",
+   "multiplayer",
+   "online",
+   "pvp",
+   "bots"
+  ],
+  "mobile_support": "none"
+ }
+]

@@ -1,0 +1,29 @@
+{
+  "url": "http://localhost:5178/?autostart=1&dev=1&titan=molo&biome=lockwater&seed=1",
+  "headless": false,
+  "titan": "molo",
+  "biome": "lockwater",
+  "seed": 1,
+  "opening": null,
+  "cineShots": [],
+  "bootS": 119.39777135848999,
+  "stateSlate": null,
+  "statePlay": null,
+  "crosswalk": null,
+  "reachedPlay": false,
+  "framesAdvancing": false,
+  "simAdvancing": false,
+  "render": null,
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": "never reached the slate (screen='loading' after 90 s)",
+  "overlays": {},
+  "verdict": "NOT CLEAN"
+}

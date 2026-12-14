@@ -1455,7 +1455,7 @@ export class Sfx {
       case 'bossPhase3': if (this.gate('phase', now)) this.phaseSting(3); return;
       case 'lowHp': if (this.gate('lowHp', now)) this.lowHp(); return;
       case 'chest': if (this.gate('chest', now)) this.sparkle(this.camX, this.camZ, 0.9); return;
-      case 'elite': if (this.gate('alert', now)) { this.newsJingle(true); } return;
+      case 'elite': case 'surge': if (this.gate('alert', now)) { this.newsJingle(true); } return;
       default: if (this.gate('alert', now)) this.newsJingle(false);
     }
   }

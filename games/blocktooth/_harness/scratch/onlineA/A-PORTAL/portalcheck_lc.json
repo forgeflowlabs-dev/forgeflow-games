@@ -1,0 +1,88 @@
+{
+ "gate": "portalcheck",
+ "verdict": "PASS",
+ "exit": 0,
+ "started": "2026-10-01 22:58:32",
+ "wall_s": 55.4,
+ "argv": [
+  "--disk",
+  "--out",
+  "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/onlineA/A-PORTAL/portalcheck_lc.json"
+ ],
+ "checks": [
+  {
+   "name": "GamePlayer.tsx iframe sandbox + allow strings found",
+   "ok": true,
+   "kind": "gate",
+   "detail": {
+    "file": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\src\\components\\game\\GamePlayer.tsx",
+    "line": 177,
+    "sandbox": "allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms",
+    "allow": "autoplay; fullscreen; gamepad; pointer-lock"
+   },
+   "expect": null
+  },
+  {
+   "name": "real: the game boots inside the sandboxed cross-origin frame",
+   "ok": true,
+   "kind": "gate",
+   "detail": {
+    "s": 2.6
+   },
+   "expect": null
+  },
+  {
+   "name": "real: localStorage works inside the frame (allow-same-origin)",
+   "ok": true,
+   "kind": "gate",
+   "detail": true,
+   "expect": null
+  },
+  {
+   "name": "real: the game asks the parent for its save (forgeflow:load)",
+   "ok": true,
+   "kind": "gate",
+   "detail": {
+    "loads": 1,
+    "saves": 0,
+    "other": []
+   },
+   "expect": null
+  },
+  {
+   "name": "real: a REAL click locks the pointer inside the frame within 2 s",
+   "ok": true,
+   "kind": "gate",
+   "detail": {
+    "lockedAfterS": 0.01,
+    "blockedConsole": [],
+    "requests": 1,
+    "errors": 0
+   },
+   "expect": null
+  }
+ ],
+ "notes": [],
+ "servedFrom": "working copy via page routing",
+ "otherAutomatedChromes": 2,
+ "variants": [
+  {
+   "label": "real",
+   "sandbox": "allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms",
+   "allow": "autoplay; fullscreen; gamepad; pointer-lock",
+   "game": "http://127.0.0.1:8790/games/last-circle/index.html",
+   "lockedAfter": 0.01,
+   "blocked": [],
+   "lockInfo": {
+    "changes": 0,
+    "errors": 0,
+    "locked": false,
+    "lastOn": null,
+    "losses": [],
+    "requests": 1
+   },
+   "ok": true,
+   "pageErrors": []
+  }
+ ]
+}

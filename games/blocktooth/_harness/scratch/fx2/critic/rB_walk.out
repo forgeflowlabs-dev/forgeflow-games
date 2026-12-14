@@ -1,0 +1,475 @@
+[    2.5] goto http://localhost:5283/?dev=1&seed=99
+[    6.1] shot 001_title.png True
+[    9.7]     ArrowRight → focus VOLT-KITE
+[   10.9]     ArrowRight → focus WHITE STACKS
+[   11.2]     ArrowRight → focus LOCKWATER
+[   18.5] menus_to_slate True {"steps": ["title\u2192select", "titan confirmed", "biome confirmed (DROP IN)"], "firstScreen": "title", "titanNav": "detected (1 key presses)", "biomeNav": "detected (2 key presses)", "afterDrop": "slate", "titan": "voltkite", "biome": "lockwater"}
+[   18.9] shot 002_slate.png True
+[   19.9] slate dismissed True play
+[   19.9] hook hooked
+[   19.9] status scr=play t=0.7 LV1 rank0 H=1.20 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   29.9] status scr=play t=9.6 LV2 rank0 H=1.41 hp=87/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   40.2] status scr=play t=18.1 LV2 rank0 H=1.41 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   50.2] status scr=play t=27.4 LV2 rank0 H=1.41 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   60.2] status scr=play t=36.2 LV3 rank0 H=1.65 hp=88/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   70.2] status scr=play t=46.2 LV3 rank0 H=1.65 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   80.3] status scr=play t=56.3 LV3 rank0 H=1.65 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[   90.3] status scr=play t=65.2 LV4 rank0 H=1.94 hp=84/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  100.4] status scr=play t=75.3 LV4 rank0 H=1.94 hp=89/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  110.4] status scr=play t=85.3 LV4 rank0 H=1.94 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  120.5] status scr=play t=95.3 LV4 rank0 H=1.94 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  130.5] status scr=play t=104.3 LV5 rank0 H=2.27 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  135.5] PRESS E (UPROAR): held 45 s, 14 enemies
+[  135.6] EV ultFire r=25.3 t=109.2 boss=None bDm=None bHp=None
+[  140.5] status scr=play t=114.2 LV5 rank0 H=2.27 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  150.6] status scr=play t=123.0 LV6 rank0 H=2.66 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  160.6] status scr=play t=133.1 LV6 rank0 H=2.66 hp=90/90 gates u0 p0 a0 pr0 boss=None None hp0.000 phNone
+[  165.6] EV gateLocked slot 1 capped False t=138.0 LV7
+[  167.2] shot 003_lock_s1.png True
+[  167.5] shot 004_lock_s1_b.png True
+[  168.3] SUB t=139.5 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=11.84H p0
+[  168.3] EV gateSpawn stencil1 slot 1 t=139.5
+[  170.1] shot 005_arrive_stencil1.png True
+[  170.7] status scr=play t=142.0 LV7 rank0 H=3.13 hp=90/90 gates u0 p0 a1 pr0 boss=stencil1 None hp1.000 ph1
+[  172.2] shot 006_arrive_stencil1_b.png True
+[  172.6] SUB t=143.7 stencil1 'STRIPE RUN — STEP OFF THE LINE' d=2.91H p0
+[  172.6] TELL first stencil1 stripeRun shape lane windup 1.47 dmg 23.805
+[  173.2] shot 007_atk_stencil1_stripeRun.png True
+[  173.7] shot 008_tell_stencil1_stripeRun_r0.png True
+[  174.4] SUB t=145.5 stencil1 'REFILLING — HIT THE DRUM' d=3.84H p0
+[  177.2] SUB t=148.5 stencil1 'TIPPED OVER — HIT THE DRUM NOW' d=2.70H p0
+[  177.2] EV bossStagger stencil1 t=148.5
+[  177.9] shot 009_stagger_stencil1.png True
+[  180.7] status scr=play t=152.0 LV7 rank0 H=3.13 hp=88/90 gates u0 p0 a1 pr0 boss=stencil1 tippedOver hp0.752 ph1
+[  181.1] PRESS E (UPROAR): boss stencil1 at 8.5 m (2.72 H) hp 0.726
+[  181.1] EV ultFire r=84.2 t=152.4 boss=stencil1 bDm=8.5 bHp=0.7261
+[  181.8] shot 010_uproar_vs_stencil1.png True
+[  184.9] SUB t=152.9 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.72H p0
+[  184.9] SUB t=153.6 stencil1 'RECONFIGURING' d=2.78H p0
+[  189.8] SUB t=154.7 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=1.66H p0
+[  190.9] status scr=play t=156.1 LV7 rank0 H=3.13 hp=85/90 gates u0 p0 a1 pr0 boss=stencil1 doubleLine hp0.604 ph2
+[  191.1] SUB t=156.1 stencil1 'DOUBLE LINE — STAY BETWEEN THE LINES' d=2.67H p0
+[  191.1] TELL first stencil1 doubleLine shape lane windup 1.219 dmg 22.218
+[  192.7] shot 011_atk_stencil1_doubleLine.png True
+[  194.8] shot 012_tell_stencil1_doubleLine_r0.png True
+[  195.3] SUB t=157.9 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.71H p0
+[  198.6] SUB t=159.4 stencil1 'DOUBLE LINE — STAY BETWEEN THE LINES' d=2.95H p0
+[  200.7] SUB t=161.4 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.25H p0
+[  200.9] status scr=play t=161.7 LV7 rank0 H=3.13 hp=88/90 gates u0 p0 a1 pr0 boss=stencil1 None hp0.514 ph2
+[  202.3] SUB t=163.1 stencil1 'STRIPE RUN — STEP OFF THE LINE' d=2.46H p0
+[  204.3] SUB t=165.0 stencil1 'REFILLING — HIT THE DRUM' d=3.82H p0
+[  206.7] SUB t=167.5 stencil1 'TIPPED OVER — HIT THE DRUM NOW' d=2.65H p0
+[  206.7] EV bossStagger stencil1 t=167.5
+[  207.5] shot 013_stagger_stencil1.png True
+[  211.0] status scr=play t=171.8 LV7 rank0 H=3.13 hp=90/90 gates u0 p0 a1 pr0 boss=stencil1 tippedOver hp0.219 ph3
+[  211.4] SUB t=172.0 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.66H p0
+[  211.4] SUB t=172.0 stencil1 'RECONFIGURING' d=2.66H p0
+[  212.7] SUB t=173.2 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.38H p0
+[  213.9] SUB t=174.4 stencil1 'U-TURN — IT'S COMING BACK' d=2.48H p0
+[  213.9] TELL first stencil1 uTurn shape lane windup 1.197 dmg 35.7075
+[  214.6] shot 014_atk_stencil1_uTurn.png True
+[  215.1] shot 015_tell_stencil1_uTurn_r0.png True
+[  216.5] SUB t=177.3 stencil1 'REFILLING — HIT THE DRUM' d=4.00H p0
+[  219.0] SUB t=179.5 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.75H p0
+[  219.9] SUB t=180.6 stencil1 'DOUBLE LINE — STAY BETWEEN THE LINES' d=2.65H p0
+[  220.3] PRESS E (UPROAR): boss stencil1 at 5.9 m (1.87 H) hp 0.062
+[  220.5] PRESS E (UPROAR): boss stencil1 at 5.9 m (1.87 H) hp 0.062
+[  220.6] EV ultFire r=51.6 t=181.1 boss=stencil1 bDm=5.9 bHp=0.062
+[  221.1] shot 016_uproar_vs_stencil1.png True
+[  221.6] shot 017_uproar_vs_stencil1.png True
+[  221.7] EV gateDefeated stencil1 slot 1 fightS 42.8 t=182.3 tick 5468 rematch False
+[  221.7] EV rankUp 1 t=182.3 tick 5468
+[  221.7] status scr=play t=182.3 LV7 rank1 H=3.13 hp=162/162 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  222.3] shot 018_kill_stencil1.png True
+[  222.4] DOM dom:kill+0.5 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1", "plateVisible": true, "kickerVisible": true, "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT", "plateName": "STENCIL-1", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  222.9] shot 019_kill_b_stencil1.png True
+[  223.6] shot 020_kill_c_stencil1.png True
+[  223.6] DOM dom:kill+1.6 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT", "plateName": "STENCIL-1", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  225.4] DOM dom:kill+3.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT", "plateName": "STENCIL-1", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  225.8] shot 021_kill_d_stencil1.png True
+[  226.7] DOM dom:kill+5.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT STENCIL-1", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT", "plateName": "STENCIL-1", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  231.3] status scr=play t=190.6 LV7 rank1 H=5.00 hp=162/162 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  241.4] status scr=play t=199.6 LV8 rank1 H=5.44 hp=181/181 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  251.4] status scr=play t=209.6 LV8 rank1 H=5.44 hp=181/181 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  261.5] status scr=play t=218.5 LV9 rank1 H=5.93 hp=181/181 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  271.5] status scr=play t=227.4 LV10 rank1 H=6.46 hp=181/181 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  281.6] status scr=play t=235.4 LV12 rank1 H=7.66 hp=200/200 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  291.6] status scr=play t=245.5 LV12 rank1 H=7.66 hp=200/200 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  302.4] status scr=play t=253.9 LV14 rank1 H=9.11 hp=212/212 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  306.0] PRESS E (UPROAR): held 45 s, 41 enemies
+[  306.1] EV ultFire r=64.0 t=257.5 boss=None bDm=None bHp=None
+[  312.4] status scr=play t=262.7 LV15 rank1 H=9.89 hp=212/212 gates u1 p0 a0 pr0 boss=stencil1 None hp0.000 ph3
+[  317.1] EV gateLocked slot 2 capped False t=265.9 LV16
+[  317.9] shot 022_lock_s2.png True
+[  318.9] shot 023_lock_s2_b.png True
+[  319.0] SUB t=267.4 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=8.07H p0
+[  319.0] EV gateSpawn cordon2 slot 2 t=267.4
+[  319.0] LOOP fight-step s: n 500 median 0.037 p90 0.086
+[  319.9] TELL first cordon2 None shape circle windup 1.1 dmg 0
+[  320.8] shot 024_tell_cordon2_None_r1.png True
+[  321.3] shot 025_arrive_cordon2.png True
+[  322.5] status scr=play t=271.6 LV16 rank1 H=10.77 hp=233/233 gates u1 p0 a2 pr0 boss=cordon2 sawhorseToss hp0.997 ph1
+[  323.3] shot 026_arrive_cordon2_b.png True
+[  323.3] SUB t=271.6 cordon2 'SAWHORSE TOSS — MIND THE BARRICADES' d=1.62H p0
+[  323.3] TELL first cordon2 sawhorseToss shape capsule windup 1.179 dmg 34.2792
+[  324.8] shot 027_atk_cordon2_sawhorseToss.png True
+[  325.3] shot 028_tell_cordon2_sawhorseToss_r1.png True
+[  325.3] SUB t=273.5 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=1.90H p0
+[  329.8] SUB t=276.2 cordon2 'SHIELD SHOVE — GET OUT OF ITS WAY' d=1.62H p0
+[  329.8] TELL first cordon2 shieldShove shape lane windup 2.158 dmg 51.418800000000005
+[  333.9] shot 029_atk_cordon2_shieldShove.png True
+[  335.0] shot 030_tell_cordon2_shieldShove_r1.png True
+[  335.0] status scr=play t=277.8 LV16 rank1 H=10.77 hp=212/233 gates u1 p0 a2 pr0 boss=cordon2 shieldShove hp0.988 ph1
+[  337.2] SUB t=278.7 cordon2 'OVERHEATED — GET BEHIND IT' d=2.16H p0
+[  337.6] TELL first cordon2 overheated shape circle windup 0.85 dmg 7.2
+[  338.5] shot 031_tell_cordon2_overheated_r1.png True
+[  339.2] SUB t=280.7 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.39H p0
+[  342.0] SUB t=283.4 cordon2 'SAWHORSE TOSS — MIND THE BARRICADES' d=1.62H p0
+[  344.1] status scr=play t=285.5 LV16 rank1 H=10.77 hp=216/233 gates u1 p0 a2 pr0 boss=cordon2 None hp0.860 ph1
+[  344.2] SUB t=285.4 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.06H p0
+[  346.6] SUB t=286.9 cordon2 'STALLED — HIT THE PACK NOW' d=1.74H p0
+[  346.6] EV bossStagger cordon2 t=286.9
+[  347.4] shot 032_stagger_cordon2.png True
+[  347.4] TELL first cordon2 stalled shape circle windup 0.85 dmg 7.2
+[  348.3] shot 033_tell_cordon2_stalled_r1.png True
+[  348.5] PRESS E (UPROAR): boss cordon2 at 20.7 m (1.92 H) hp 0.782
+[  348.6] EV ultFire r=215.8 t=288.8 boss=cordon2 bDm=20.7 bHp=0.7817
+[  349.5] shot 034_uproar_vs_cordon2.png True
+[  351.2] SUB t=291.4 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.15H p0
+[  351.5] SUB t=291.4 cordon2 'RECONFIGURING' d=2.13H p0
+[  352.5] SUB t=292.6 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.11H p0
+[  352.5] SUB t=292.6 cordon2 'BACKFIRE — STEP OFF THE EXHAUST' d=2.11H p0
+[  352.5] TELL first cordon2 backfire shape cone windup 1.462 dmg 34.99335000000001
+[  353.2] shot 035_atk_cordon2_backfire.png True
+[  353.7] shot 036_tell_cordon2_backfire_r1.png True
+[  354.2] status scr=play t=294.3 LV17 rank1 H=10.77 hp=233/233 gates u1 p0 a2 pr0 boss=cordon2 backfire hp0.539 ph2
+[  354.5] SUB t=294.6 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=1.73H p0
+[  355.4] SUB t=295.5 cordon2 'SAWHORSE TOSS — MIND THE BARRICADES' d=1.83H p0
+[  357.3] SUB t=297.5 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=1.79H p0
+[  357.7] SUB t=297.6 cordon2 'BACKFIRE — STEP OFF THE EXHAUST' d=1.88H p0
+[  359.6] SUB t=299.6 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.11H p0
+[  360.2] SUB t=300.4 cordon2 'STALLED — HIT THE PACK NOW' d=1.90H p0
+[  360.2] EV bossStagger cordon2 t=300.4
+[  361.0] shot 037_stagger_cordon2.png True
+[  364.2] status scr=play t=304.3 LV17 rank1 H=10.77 hp=220/233 gates u1 p0 a2 pr0 boss=cordon2 stalled hp0.320 ph3
+[  364.8] SUB t=304.9 cordon2 'RECONFIGURING' d=3.05H p0
+[  365.8] TELL first cordon2 reconfiguring shape circle windup 1.1 dmg 0
+[  366.0] SUB t=306.1 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.07H p0
+[  366.7] shot 038_tell_cordon2_reconfiguring_r1.png True
+[  367.1] SUB t=307.1 cordon2 'SAWHORSE TOSS — MIND THE BARRICADES' d=1.62H p0
+[  368.5] shot 039_atk_cordon2_squadBehind.png True
+[  368.5] EV hurt 33.7 (14%) src plate during cordon2 atk sawhorseToss hp 188/234
+[  369.2] SUB t=309.3 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=1.70H p0
+[  369.2] SUB t=309.3 cordon2 'BACKFIRE — STEP OFF THE EXHAUST' d=1.72H p0
+[  371.0] SUB t=311.0 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=1.82H p0
+[  372.2] SUB t=312.2 cordon2 'SHIELD SHOVE — GET OUT OF ITS WAY' d=1.84H p0
+[  374.1] SUB t=314.0 cordon2 'OVERHEATED — GET BEHIND IT' d=2.11H p0
+[  374.2] status scr=play t=314.3 LV17 rank1 H=10.77 hp=195/233 gates u1 p0 a2 pr0 boss=cordon2 overheated hp0.173 ph3
+[  374.9] LOOP fight-step s: n 1000 median 0.037 p90 0.085
+[  375.3] SUB t=315.4 cordon2 'GET BEHIND THE WALL — HIT THE PACK' d=2.23H p0
+[  375.6] SUB t=315.4 cordon2 'BACKFIRE — STEP OFF THE EXHAUST' d=2.24H p0
+[  375.6] SUB t=315.7 cordon2 'STALLED — HIT THE PACK NOW' d=2.11H p0
+[  375.6] EV bossStagger cordon2 t=315.7
+[  377.4] shot 040_stagger_cordon2.png True
+[  377.6] PRESS E (UPROAR): boss cordon2 at 22.7 m (2.11 H) hp 0.104
+[  377.8] EV ultFire r=169.4 t=316.6 boss=cordon2 bDm=22.7 bHp=0.1038
+[  378.4] shot 041_uproar_vs_cordon2.png True
+[  379.1] EV gateDefeated cordon2 slot 2 fightS 50.4 t=317.8 tick 9534 rematch False
+[  379.1] EV rankUp 2 t=317.8 tick 9534
+[  379.7] shot 042_kill_cordon2.png True
+[  379.7] DOM dom:kill+0.5 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2", "plateVisible": true, "kickerVisible": true, "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT", "plateName": "CORDON-2", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  380.1] shot 043_kill_b_cordon2.png True
+[  381.0] shot 044_kill_c_cordon2.png True
+[  381.0] DOM dom:kill+1.6 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT", "plateName": "CORDON-2", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  382.4] shot 045_draft_evo_evo_shear_wall_certificate.png True
+[  383.0] DOM dom:kill+3.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT", "plateName": "CORDON-2", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  383.4] shot 046_kill_d_cordon2.png True
+[  384.2] DOM dom:kill+5.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CORDON-2", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE II HEIGHT LIMIT", "plateName": "CORDON-2", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  384.2] status scr=play t=321.4 LV18 rank2 H=15.62 hp=549/549 gates u2 p0 a0 pr0 boss=cordon2 None hp0.000 ph3
+[  388.2] PHASE assisted: 2 gatekeepers beaten with no cheats; cheats now only SET state
+[  388.2] CHEAT level(26,) -> True 26
+[  388.7] CHEAT xp bar set 2 short of LV 27; the next eat levels up for real
+[  388.8] EV gateLocked slot 3 capped False t=326.0 LV27
+[  390.5] shot 047_lock_s3.png True
+[  391.0] shot 048_lock_s3_b.png True
+[  394.3] status scr=play t=330.4 LV27 rank2 H=25.60 hp=549/549 gates u2 p3 a0 pr0 boss=cordon2 None hp0.000 ph3
+[  401.7] SUB t=337.8 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=6.59H p0
+[  401.7] EV gateSpawn switchboard5 slot 3 t=337.8
+[  403.6] shot 049_arrive_switchboard5.png True
+[  404.4] status scr=play t=340.5 LV27 rank2 H=25.60 hp=549/549 gates u2 p0 a3 pr0 boss=switchboard5 None hp1.000 ph1
+[  405.9] shot 050_arrive_switchboard5_b.png True
+[  406.0] SUB t=342.0 switchboard5 'CALL-IN — CLEAR THE MARKED SPOTS' d=2.51H p0
+[  406.0] TELL first switchboard5 callIn shape circle windup 2.301 dmg 91.41120000000001
+[  406.7] shot 051_atk_switchboard5_callIn.png True
+[  407.2] shot 052_tell_switchboard5_callIn_r2.png True
+[  409.2] SUB t=345.1 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.02H p0
+[  410.4] TELL first switchboard5 None shape circle windup 1.1 dmg 0
+[  410.7] SUB t=346.9 switchboard5 'RELOCATING — CATCH IT' d=1.78H p0
+[  411.5] shot 053_tell_switchboard5_None_r2.png True
+[  412.0] shot 054_atk_switchboard5_relocate.png True
+[  412.1] SUB t=348.2 switchboard5 'CAUGHT — HIT THE DISHES' d=1.95H p0
+[  412.7] SUB t=348.8 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=1.95H p0
+[  415.0] status scr=play t=350.0 LV28 rank2 H=25.60 hp=549/549 gates u2 p0 a3 pr0 boss=switchboard5 None hp0.916 ph1
+[  416.3] SUB t=351.3 switchboard5 'CALL-IN — CLEAR THE MARKED SPOTS' d=1.68H p0
+[  418.8] SUB t=353.8 switchboard5 'PUTTING YOU THROUGH TO A CREW' d=2.22H p0
+[  419.6] shot 055_atk_switchboard5_putThrough.png True
+[  419.9] SUB t=354.8 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=1.84H p0
+[  422.4] SUB t=357.4 switchboard5 'CALL-IN — CLEAR THE MARKED SPOTS' d=1.86H p0
+[  423.1] PRESS E (UPROAR): boss switchboard5 at 50.8 m (1.98 H) hp 0.836
+[  423.1] EV ultFire r=371.3 t=358.1 boss=switchboard5 bDm=50.8 bHp=0.8359
+[  424.2] shot 056_uproar_vs_switchboard5.png True
+[  424.2] SUB t=358.5 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.14H p0
+[  424.2] SUB t=358.5 switchboard5 'LINES DOWN — HIT THE DISHES NOW' d=2.19H p0
+[  424.2] EV bossStagger switchboard5 t=358.5
+[  425.1] shot 057_stagger_switchboard5.png True
+[  425.2] status scr=play t=360.1 LV28 rank2 H=25.60 hp=536/549 gates u2 p0 a3 pr0 boss=switchboard5 linesDown hp0.707 ph1
+[  428.0] SUB t=363.0 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.07H p0
+[  428.3] SUB t=363.0 switchboard5 'RECONFIGURING' d=2.05H p0
+[  429.6] SUB t=364.2 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.03H p0
+[  429.6] SUB t=364.2 switchboard5 'RELOCATING — CATCH IT' d=2.04H p0
+[  430.8] SUB t=365.6 switchboard5 'CAUGHT — HIT THE DISHES' d=1.67H p0
+[  431.4] SUB t=366.2 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=1.67H p0
+[  433.4] SUB t=368.0 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=1.88H p0
+[  433.4] TELL first switchboard5 holdMusic shape ring windup 1.53 dmg 124.42080000000001
+[  434.1] shot 058_atk_switchboard5_holdMusic.png True
+[  434.7] shot 059_tell_switchboard5_holdMusic_r2.png True
+[  435.2] status scr=play t=370.1 LV28 rank2 H=25.60 hp=548/549 gates u2 p0 a3 pr0 boss=switchboard5 None hp0.557 ph2
+[  435.4] SUB t=370.1 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.15H p0
+[  436.7] SUB t=371.3 switchboard5 'PUTTING YOU THROUGH TO A CREW' d=2.08H p0
+[  437.6] SUB t=372.3 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.04H p0
+[  438.6] SUB t=373.2 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=1.89H p0
+[  440.2] SUB t=375.0 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.35H p0
+[  442.3] SUB t=377.0 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=1.67H p0
+[  444.2] SUB t=379.0 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.08H p0
+[  444.2] SUB t=379.0 switchboard5 'RELOCATING — CATCH IT' d=2.06H p0
+[  445.2] status scr=play t=380.1 LV28 rank2 H=25.60 hp=549/549 gates u2 p0 a3 pr0 boss=switchboard5 relocate hp0.445 ph2
+[  445.5] SUB t=380.4 switchboard5 'CAUGHT — HIT THE DISHES' d=1.67H p0
+[  446.1] SUB t=381.0 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=1.67H p0
+[  447.6] SUB t=382.3 switchboard5 'PUTTING YOU THROUGH TO A CREW' d=1.75H p0
+[  447.6] LOOP fight-step s: n 1500 median 0.038 p90 0.084
+[  447.9] SUB t=382.7 switchboard5 'LINES DOWN — HIT THE DISHES NOW' d=1.67H p0
+[  447.9] EV bossStagger switchboard5 t=382.7
+[  448.6] shot 060_stagger_switchboard5.png True
+[  451.9] TELL first switchboard5 linesDown shape circle windup 0.85 dmg 12.8
+[  452.7] shot 061_tell_switchboard5_linesDown_r2.png True
+[  453.4] SUB t=387.1 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.05H p0
+[  453.8] SUB t=387.4 switchboard5 'RECONFIGURING' d=2.14H p0
+[  455.0] SUB t=388.6 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.00H p0
+[  455.3] status scr=play t=389.1 LV29 rank2 H=25.60 hp=549/549 gates u2 p0 a3 pr0 boss=switchboard5 None hp0.306 ph3
+[  456.9] SUB t=390.6 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=1.67H p0
+[  459.0] SUB t=392.8 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.09H p0
+[  459.3] SUB t=393.0 switchboard5 'RELOCATING — CATCH IT' d=1.95H p0
+[  460.6] SUB t=394.3 switchboard5 'CAUGHT — HIT THE DISHES' d=1.67H p0
+[  461.2] SUB t=394.9 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=1.67H p0
+[  465.2] PRESS E (UPROAR): boss switchboard5 at 63.4 m (2.48 H) hp 0.174
+[  465.4] SUB t=396.1 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=2.26H p0
+[  465.4] EV ultFire r=322.8 t=397.4 boss=switchboard5 bDm=64.1 bHp=0.1676
+[  467.4] shot 062_uproar_vs_switchboard5.png True
+[  467.4] SUB t=397.7 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.50H p0
+[  467.4] SUB t=397.9 switchboard5 'PUTTING YOU THROUGH TO A CREW' d=2.44H p0
+[  467.4] status scr=play t=398.6 LV29 rank2 H=25.60 hp=518/549 gates u2 p0 a3 pr0 boss=switchboard5 putThrough hp0.087 ph3
+[  468.5] SUB t=399.0 switchboard5 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=2.17H p0
+[  470.3] SUB t=399.7 switchboard5 'HOLD MUSIC — CLEAR THE RING' d=1.84H p0
+[  470.3] SUB t=399.7 switchboard5 'LINES DOWN — HIT THE DISHES NOW' d=1.82H p0
+[  470.3] EV bossStagger switchboard5 t=399.7
+[  472.5] shot 063_stagger_switchboard5.png True
+[  472.6] EV gateDefeated switchboard5 slot 3 fightS 62.4 t=400.2 tick 12007 rematch False
+[  472.6] EV rankUp 3 t=400.2 tick 12007
+[  473.5] shot 064_kill_switchboard5.png True
+[  473.7] DOM dom:kill+0.5 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT SWITCHBOARD-5", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE III HEIGHT LIMIT", "plateName": "SWITCHBOARD-5", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  474.9] shot 065_kill_b_switchboard5.png True
+[  475.0] DOM dom:kill+1.6 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT SWITCHBOARD-5", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE III HEIGHT LIMIT", "plateName": "SWITCHBOARD-5", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  475.7] shot 066_kill_c_switchboard5.png True
+[  477.2] DOM dom:kill+3.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT SWITCHBOARD-5", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE III HEIGHT LIMIT", "plateName": "SWITCHBOARD-5", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  478.4] shot 067_kill_d_switchboard5.png True
+[  478.4] status scr=draft t=402.8 LV29 rank3 H=35.78 hp=944/944 gates u3 p0 a0 pr0 boss=switchboard5 None hp0.000 ph3
+[  479.8] DOM dom:kill+5.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT SWITCHBOARD-5", "plateVisible": false, "kickerVisible": false, "kicker": "GATEKEEPER \u00b7 SIZE III HEIGHT LIMIT", "plateName": "SWITCHBOARD-5", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  481.7] CHEAT level(34,) -> True 34
+[  482.2] CHEAT xp bar set 2 short of LV 35; the next eat levels up for real
+[  482.5] EV gateLocked slot 4 capped False t=405.8 LV35
+[  484.5] shot 068_lock_s4.png True
+[  485.0] shot 069_lock_s4_b.png True
+[  487.2] status scr=play t=409.4 LV35 rank3 H=50.00 hp=997/997 gates u3 p4 a0 pr0 boss=switchboard5 None hp0.000 ph3
+[  497.2] status scr=play t=419.3 LV35 rank3 H=50.00 hp=997/997 gates u3 p4 a0 pr0 boss=switchboard5 None hp0.000 ph3
+[  507.3] status scr=play t=429.4 LV35 rank3 H=50.00 hp=997/997 gates u3 p4 a0 pr0 boss=switchboard5 None hp0.000 ph3
+[  517.3] status scr=play t=439.5 LV35 rank3 H=50.00 hp=997/997 gates u3 p4 a0 pr0 boss=switchboard5 None hp0.000 ph3
+[  518.0] SUB t=440.0 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=4.70H p0
+[  518.0] EV bossSpawn caisson4 t=440.0 LV35 rank3
+[  518.0] TELL first caisson4 None shape lane windup 1.4 dmg 257.40000000000003
+[  518.9] shot 070_tell_caisson4_None_r3.png True
+[  520.5] shot 071_boss_arrive_caisson4.png True
+[  522.0] PRESS E (UPROAR): boss caisson4 at 155.7 m (3.11 H) hp 1.000
+[  522.1] EV ultFire r=751.9 t=444.1 boss=caisson4 bDm=155.7 bHp=1
+[  522.9] shot 072_uproar_vs_caisson4.png True
+[  523.6] shot 073_boss_arrive_caisson4_b.png True
+[  523.6] SUB t=445.2 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=2.43H p0
+[  523.6] TELL first caisson4 hookLane shape lane windup 1.906 dmg 297
+[  524.3] shot 074_atk_caisson4_hookLane.png True
+[  524.8] shot 075_tell_caisson4_hookLane_r3.png True
+[  525.9] SUB t=447.8 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.53H p0
+[  527.4] status scr=play t=449.4 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.925 ph1
+[  528.8] SUB t=450.6 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  528.8] TELL first caisson4 hookDrop shape circle windup 1.683 dmg 0
+[  529.6] shot 076_atk_caisson4_hookDrop.png True
+[  530.1] shot 077_tell_caisson4_hookDrop_r3.png True
+[  531.2] SUB t=453.0 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.47H p0
+[  533.5] SUB t=455.4 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.70H p0
+[  535.7] SUB t=457.5 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.57H p0
+[  537.4] status scr=play t=459.4 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.913 ph1
+[  537.9] SUB t=459.8 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.57H p0
+[  539.8] SUB t=461.8 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.51H p0
+[  542.6] SUB t=464.4 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  544.8] SUB t=466.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.81H p0
+[  547.3] SUB t=469.2 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.56H p0
+[  547.4] status scr=play t=469.5 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookLane hp0.904 ph1
+[  547.6] LOOP fight-step s: n 2000 median 0.037 p90 0.084
+[  549.4] SUB t=471.3 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.54H p0
+[  552.2] SUB t=474.2 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  554.7] SUB t=476.5 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.65H p0
+[  557.3] SUB t=479.1 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.61H p0
+[  557.5] status scr=play t=479.5 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookDrop hp0.894 ph1
+[  559.5] SUB t=481.4 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.75H p0
+[  562.4] SUB t=484.2 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.57H p0
+[  564.4] SUB t=486.4 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.53H p0
+[  567.4] SUB t=489.3 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  567.5] status scr=play t=489.6 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookDrop hp0.884 ph1
+[  569.6] SUB t=491.5 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.87H p0
+[  571.9] SUB t=493.8 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  574.2] SUB t=496.1 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.50H p0
+[  577.1] SUB t=498.9 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=2.23H p0
+[  577.6] status scr=play t=499.6 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookLane hp0.880 ph1
+[  579.0] SUB t=501.0 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.40H p0
+[  581.5] SUB t=503.5 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.67H p0
+[  583.7] SUB t=505.8 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.03H p0
+[  586.6] SUB t=508.6 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.75H p0
+[  587.6] status scr=play t=509.7 LV35 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookLane hp0.877 ph1
+[  588.2] LOOP fight-step s: n 2500 median 0.035 p90 0.078
+[  588.8] SUB t=510.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.56H p0
+[  592.7] SUB t=513.6 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  594.1] PRESS E (UPROAR): boss caisson4 at 74.0 m (1.48 H) hp 0.874
+[  594.3] EV ultFire r=445.3 t=515.1 boss=caisson4 bDm=74 bHp=0.8741
+[  594.8] shot 078_uproar_vs_caisson4.png True
+[  595.2] SUB t=515.9 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.48H p0
+[  597.6] status scr=play t=517.5 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.782 ph1
+[  598.8] SUB t=518.6 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.56H p0
+[  601.1] SUB t=520.9 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.91H p0
+[  605.2] SUB t=523.5 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.64H p0
+[  607.3] SUB t=525.5 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.59H p0
+[  607.7] status scr=play t=526.1 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.752 ph1
+[  609.6] SUB t=527.8 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=2.18H p0
+[  614.3] SUB t=530.5 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.43H p0
+[  616.5] SUB t=532.7 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.72H p0
+[  617.7] status scr=play t=534.0 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookLane hp0.750 ph1
+[  618.7] SUB t=534.8 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.52H p0
+[  621.5] SUB t=537.5 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.56H p0
+[  623.4] SUB t=539.6 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.48H p0
+[  626.3] SUB t=542.4 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=2.15H p0
+[  627.8] status scr=play t=544.0 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookDrop hp0.728 ph1
+[  628.5] SUB t=544.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.71H p0
+[  631.4] SUB t=547.6 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.70H p0
+[  633.6] SUB t=549.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.91H p0
+[  635.8] LOOP fight-step s: n 3000 median 0.035 p90 0.077
+[  636.4] SUB t=552.6 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.66H p0
+[  637.8] status scr=play t=554.1 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 hookLane hp0.688 ph1
+[  638.6] SUB t=554.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.58H p0
+[  640.9] SUB t=557.1 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.58H p0
+[  643.4] SUB t=559.4 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.37H p0
+[  645.6] SUB t=561.7 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.72H p0
+[  647.5] SUB t=563.7 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.72H p0
+[  647.9] status scr=play t=564.1 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.627 ph2
+[  649.4] SUB t=565.5 caisson4 'WINCH LEASH — DASH OUT WHEN IT LOCKS' d=2.70H p0
+[  649.4] TELL first caisson4 winchLeash shape oval windup 2.2 dmg 0
+[  650.1] shot 079_atk_caisson4_winchLeash.png True
+[  650.5] shot 080_tell_caisson4_winchLeash_r3.png True
+[  652.2] SUB t=568.2 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.48H p0
+[  654.1] SUB t=570.4 caisson4 'HOOK LANE — STEP OUT OF THE PAINT' d=1.67H p0
+[  656.3] SUB t=572.4 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.68H p0
+[  657.9] status scr=play t=574.1 LV36 rank3 H=50.00 hp=997/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.546 ph2
+[  657.9] SUB t=574.2 caisson4 'HOOK DROP — STEP OFF THE SHADOW LINE' d=1.66H p0
+[  660.5] SUB t=576.6 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.80H p0
+[  662.2] SUB t=578.4 caisson4 'BOOM SWEEP — GET BEHIND THE CRANE' d=1.80H p0
+[  662.2] TELL first caisson4 boomSweep shape cone windup 1.821 dmg 392.70000000000005
+[  662.8] shot 081_atk_caisson4_boomSweep.png True
+[  663.2] shot 082_tell_caisson4_boomSweep_r3.png True
+[  664.0] PRESS E (UPROAR): boss caisson4 at 80.9 m (1.62 H) hp 0.484
+[  664.2] EV hurt 221.7 (22%) src slam during caisson4 atk boomSweep hp 776/998
+[  664.2] EV ultFire r=554.4 t=580.3 boss=caisson4 bDm=80.9 bHp=0.4838
+[  664.8] shot 083_uproar_vs_caisson4.png True
+[  664.9] SUB t=580.9 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.50H p0
+[  664.9] EV bossStagger caisson4 t=580.9
+[  665.6] shot 084_stagger_caisson4.png True
+[  667.9] status scr=play t=584.1 LV36 rank3 H=50.00 hp=788/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.333 ph2
+[  671.4] SUB t=587.3 caisson4 'BOOM SWEEP — GET BEHIND THE CRANE' d=1.56H p0
+[  674.0] SUB t=589.9 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.48H p0
+[  675.2] SUB t=591.2 caisson4 'LEG STOMP — CLEAR THE RING' d=1.56H p0
+[  675.2] TELL first caisson4 legStomp shape ring windup 1.272 dmg 548.8560000000002
+[  675.8] shot 085_atk_caisson4_legStomp.png True
+[  676.2] shot 086_tell_caisson4_legStomp_r3.png True
+[  677.0] SUB t=593.0 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=2.33H p0
+[  677.9] status scr=play t=594.1 LV36 rank3 H=50.00 hp=826/997 gates u3 p0 a4 pr0 boss=caisson4 None hp0.195 ph3
+[  678.3] SUB t=594.4 caisson4 'BOOM SWEEP — GET BEHIND THE CRANE' d=1.70H p0
+[  679.1] LOOP fight-step s: n 3500 median 0.033 p90 0.075
+[  680.1] EV hurt 128.9 (13%) src slam during caisson4 atk boomSweep hp 703/998
+[  681.1] SUB t=597.0 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.55H p0
+[  682.1] SUB t=598.1 caisson4 'WINCH LEASH — DASH OUT WHEN IT LOCKS' d=1.56H p0
+[  685.0] SUB t=600.8 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.56H p0
+[  686.2] SUB t=602.4 caisson4 'WINCH LEASH — DASH OUT WHEN IT LOCKS' d=1.56H p0
+[  688.0] status scr=play t=604.2 LV36 rank3 H=50.00 hp=816/997 gates u3 p0 a4 pr0 boss=caisson4 winchLeash hp0.031 ph3
+[  689.1] SUB t=605.1 caisson4 'BREAK THE LEGS — BUILD STRAIN' d=1.56H p0
+[  690.0] EV bossDefeated t=606.0 tick 18181 boss None
+[  690.0] EV rankUp 4 t=606.0 tick 18181
+[  690.0] EV finale True t=606.0 tick 18181
+[  690.7] shot 087_finale_00.3.png True
+[  691.1] DOM dom:finale+1.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CAISSON-4", "plateVisible": true, "kickerVisible": false, "kicker": "", "plateName": "CAISSON-4", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  692.0] shot 088_finale_01.5.png True
+[  692.1] DOM dom:finale+2.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CAISSON-4", "plateVisible": false, "kickerVisible": false, "kicker": "", "plateName": "CAISSON-4", "sizeUpVisible": true, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": null, "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  693.3] shot 089_finale_02.8.png True
+[  693.6] DOM dom:finale+3.5 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CAISSON-4", "plateVisible": false, "kickerVisible": false, "kicker": "", "plateName": "CAISSON-4", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": true, "skipHint": "SKIP [ENTER]", "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  694.5] shot 090_finale_04.0.png True
+[  696.5] shot 091_finale_06.0.png True
+[  697.1] DOM dom:finale+7.0 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CAISSON-4", "plateVisible": false, "kickerVisible": false, "kicker": "", "plateName": "CAISSON-4", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": "SKIP [ENTER]", "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  698.1] status scr=play t=614.0 LV36 rank4 H=63.50 hp=1632/1632 gates u4 p0 a0 pr0 boss=caisson4 None hp0.000 ph3
+[  699.0] shot 092_finale_08.5.png True
+[  699.6] DOM dom:finale+9.5 {"lockVisible": false, "lockText": "SIZE LOCKED \u2014 BEAT CAISSON-4", "plateVisible": false, "kickerVisible": false, "kicker": "", "plateName": "CAISSON-4", "sizeUpVisible": false, "sizeUpTitle": "MASS BREACH", "cityGotSmaller": false, "skipHint": "SKIP [ENTER]", "tabTime": null, "tabHeadline": null, "tabStamp": null}
+[  700.2] EV finale False t=616.0 tick 18481
+[  700.2] EV runEnd clear t=616.0
+[  702.7] END screen: run {"phase": "clear", "endT": 606.0333333334395, "result": "clear", "tonnage": 1450470, "blocksLeveled": 45, "peakRank": 4}
+[  704.3] shot 093_end_1s.png True
+[  707.5] shot 094_end_tabloid.png True
+[  708.2] status scr=end t=616.0 LV36 rank4 H=63.50 hp=1632/1632 gates u4 p0 a0 pr0 boss=caisson4 None hp0.000 ph3
+[  711.2] shot 095_end_tabloid_8s.png True
+[  711.9] tabloid text: EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: DUSTY, THEN DUSTIER "IF IT FELL DOWN, WE WERE THERE" VOL. 77 · NO. 855 TUESDAY, SEPTEMBER 29 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. OFFICIALS CONCEDE THE SKYLINE "WAS ALWAYS MORE OF A DRAFT" SUBJECT PREVAILS ABOVE: VOLT-KITE, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS "NOT ENOUGH." BY THE NUMBERS TIME ON AIR 10:06 PEAK SIZE SIZE V LEVEL 36 TONNAGE 1,450,470 T FLOORS EATEN 1,346 BUILDINGS LEVELED 316 BLOCKS LEVELED 45 UNITS CRUSHED 13 UNITS DECOMMISSIONED 1,169 RECORD BOOK VOLT-KITE · LOCKWATER MOST TONNAGE 1,450,470 T MOST BLOCKS 45 PEAK SIZE SIZE V MOST DECOMMISSIONED 1,169 FASTEST CLEAR 10:06 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT CAISSON-4: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE CAISSON-4 was declared "fully decommissioned" at 10:06 into the broadcast after what Halvard Civil Defense called "a very large disagreement." 1,450,470 tons of municipal property were reported "relocated internally." Ward Seven insurers have stopped answering the phone. The planning department has scheduled a hearing on whether 45 blocks can be listed as "a view." “ON BEHALF OF HALVARD, WE WOULD LIKE TO THANK THE TAXPAYERS FOR THEIR PATIENCE AND THEIR BUILDINGS.” — HALVARD CIVIL DEFENSE INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE — P. 3 MAP: WHERE THE STREETS USED TO GO — P. 6 PUZZLES: CONNECT THE FOOTPRINTS — P. 12 LETTERS: "MY BALCONY WAS A SNACK" — P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) — P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE ↑ ↓ ENTER NEW ON THE RECORD TIPPED OFF ISSUED: FRESH COAT — NEXT RUN LINE CROSSED ISSUED: SAWHORSE STACK — NEXT RUN ZONING CHANGE ISSUED: SIDEWALK SALE — NEXT RUN LIVE COVERAGE ISSUED: PUBLIC SERVICE ANNOUNCEMENT — NEXT RUN SIGNAL BOOST ISSUED: NIGHT MARKET — NEXT RUN +8
+[  714.0] after K: screen play run {"phase": "endless", "endT": -1, "result": null, "tonnage": 1460078, "blocksLeveled": 45, "peakRank": 4}
+[  714.2] shot 096_after_keep_going.png True
+[  718.7] status scr=play t=621.6 LV37 rank4 H=67.45 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  728.7] status scr=play t=631.6 LV37 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  738.7] status scr=play t=640.7 LV37 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  748.8] status scr=play t=650.7 LV37 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  758.9] status scr=play t=658.2 LV38 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  768.8] status scr=play t=666.4 LV38 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  774.4] PRESS E (UPROAR): held 45 s, 60 enemies
+[  774.5] EV ultFire r=314.3 t=672.0 boss=None bDm=None bHp=None
+[  778.9] status scr=play t=675.2 LV39 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  788.9] status scr=play t=685.1 LV39 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=None None hp0.000 phNone
+[  795.0] SUB t=691.1 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=5.61H p0
+[  795.0] EV gateSpawn stencil1 slot 0 t=691.1
+[  797.2] shot 097_arrive_stencil1.png True
+[  799.2] shot 098_arrive_stencil1_b.png True
+[  799.2] SUB t=695.2 stencil1 'PAINT BUCKETS — WATCH THE SPLASH' d=4.55H p0
+[  799.2] TELL first stencil1 paintBuckets shape circle windup 2.343 dmg 128.54700000000003
+[  799.2] status scr=play t=695.5 LV39 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=stencil1 paintBuckets hp0.996 ph1
+[  800.0] shot 099_atk_stencil1_paintBuckets.png True
+[  801.0] shot 100_tell_stencil1_paintBuckets_r4.png True
+[  802.5] SUB t=698.4 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.33H p0
+[  804.7] SUB t=700.7 stencil1 'STRIPE RUN — STEP OFF THE LINE' d=2.50H p0
+[  804.7] TELL first stencil1 stripeRun shape lane windup 2.716 dmg 214.245
+[  805.6] shot 101_tell_stencil1_stripeRun_r4.png True
+[  808.9] SUB t=703.8 stencil1 'REFILLING — HIT THE DRUM' d=2.45H p0
+[  809.3] status scr=play t=704.3 LV40 rank4 H=67.20 hp=1632/1632 gates u4 p0 a0 pr0 boss=stencil1 refill hp0.930 ph1
+[  811.8] SUB t=706.8 stencil1 'WAIT FOR THE REFILL — HIT THE DRUM' d=2.23H p0
+[  812.9] TELL first stencil1 None shape circle windup 1.8 dmg 0
+[  813.8] shot 102_tell_stencil1_None_r4.png True
+[  814.0] keep-going watch done
+[  814.4] shot 103_keep_going_end.png True
+[  814.4] SUB t=709.3 stencil1 'STRIPE RUN — STEP OFF THE LINE' d=3.01H p0
+[  814.4] diag consoleErrors 0 pageErrors 0 windowErrors 0 :: {"consoleErrors": [], "pageErrors": [], "windowErrors": []}

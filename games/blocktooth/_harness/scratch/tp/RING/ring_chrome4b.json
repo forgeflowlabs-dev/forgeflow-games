@@ -1,0 +1,351 @@
+{
+ "rows": [
+  {
+   "name": "grideast_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.833333333333313,
+    "id": 82
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.92,
+      "fired": false,
+      "dCentreH": 2.89,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.8,
+      "fired": false,
+      "dCentreH": 4.02,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.53,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.25
+     },
+     {
+      "tag": "cordon:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.5,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.92,
+      "r1": 2.68
+     }
+    ],
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.1278502856534094,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8499999999999999,
+    "moatWidthH": 1.0693886812718958,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 2.2138799853242817,
+    "centrePx": [
+     632.5047003592625,
+     305.5808697501811
+    ],
+    "frameD": 220.28263462869927,
+    "camDist": 224.54353523618784
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5699999999999996
+   },
+   "ring_diff": {
+    "n": 29,
+    "median": 85.3,
+    "p10": 29.6,
+    "p90": 161.7,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 2.8,
+    "p10": 0.1,
+    "p90": 63.5,
+    "share_gt12": 0.28
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 12.4,
+    "share_gt12": 0.12
+   },
+   "ring_noise": {
+    "n": 29,
+    "median": 1.3,
+    "p10": 0.0,
+    "p90": 99.4,
+    "share_gt12": 0.34
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "cordon2",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.633333333333313,
+    "id": 110
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.95,
+      "fired": false,
+      "dCentreH": 2.94,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.82,
+      "fired": false,
+      "dCentreH": 4.09,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.53,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.25
+     },
+     {
+      "tag": "cordon:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.53,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.92,
+      "r1": 2.68
+     }
+    ],
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.071963239216167,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8500000000000001,
+    "moatWidthH": 1.0693886812718958,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.3313552116321554,
+    "centrePx": [
+     636.302963019679,
+     346.4591258837958
+    ],
+    "frameD": 267.52052815702535,
+    "camDist": 274.55599941048945
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.57
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 38.6,
+    "p10": 11.0,
+    "p90": 115.7,
+    "share_gt12": 0.84
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 21.9,
+    "p10": 0.9,
+    "p90": 93.5,
+    "share_gt12": 0.56
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 1.3,
+    "p10": 0.0,
+    "p90": 65.6,
+    "share_gt12": 0.25
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.3,
+    "p10": 0.0,
+    "p90": 20.8,
+    "share_gt12": 0.26
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "cordon2",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.69999999999998,
+    "id": 66
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.95,
+      "fired": false,
+      "dCentreH": 2.94,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.82,
+      "fired": false,
+      "dCentreH": 4.09,
+      "r": 0.25
+     },
+     {
+      "tag": "lob:sawhorse",
+      "style": "lane",
+      "k": "capsule",
+      "prog": 0.53,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.25
+     },
+     {
+      "tag": "cordon:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.53,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.92,
+      "r1": 2.68
+     }
+    ],
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.071963239216167,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8499999999999995,
+    "moatWidthH": 1.0693886812718962,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.3314341715262187,
+    "centrePx": [
+     693.4813020572318,
+     370.2310886983917
+    ],
+    "frameD": 267.11721306804577,
+    "camDist": 273.127583088431
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5699999999999994
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 179.4,
+    "p10": 132.9,
+    "p90": 204.0,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 5.5,
+    "p10": 0.3,
+    "p90": 43.6,
+    "share_gt12": 0.38
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 1.1,
+    "p10": 0.0,
+    "p90": 18.6,
+    "share_gt12": 0.28
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.2,
+    "p10": 0.0,
+    "p90": 2.9,
+    "share_gt12": 0.1
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "cordon2",
+   "size": "home"
+  }
+ ],
+ "console_errors": [],
+ "page_errors": []
+}

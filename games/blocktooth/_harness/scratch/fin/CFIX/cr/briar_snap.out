@@ -1,0 +1,12 @@
+[02:36:36] pod unripe [-61.7, -79.8, 0.37] 001_pod_unripe_crop_unripe.png
+[02:36:36] pod ripe [-58.2, -77.8, 1] 002_pod_ripe_crop_ripe.png
+[02:36:40]    coil instances over 1.6 s after the press: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | first snap shot: ('006_snap1.png', '006_snap1_crop_snap.png', 1.08, 0)
+[02:36:40] POP-UP #1 podsR 4 near 3: bursts 10 links [0, 3, 1, 2, 6, 3, 4, 7, 8, 5] span 0.44s; rooted 0; rootSnap 3; triangle freqs (pok, = 672*2^(link/12)*size) [520, 883, 260, 672, 799, 712, 754, 950, 857, 847, 1007, 204, 520, 260]; frames 3 (003_popup1.jpg..005_popup1.jpg)
+[02:36:57]    coil instances over 1.6 s after the press: [0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0, 0, 0, 0, 0] | first snap shot: ('010_snap2.png', '010_snap2_crop_snap.png', 0.9, 3)
+[02:36:57] POP-UP #2 podsR 6 near 4: bursts 12 links [0, 1, 2, 3, 5, 8, 6, 7, 11, 9, 10, 10] span 0.83s; rooted 0; rootSnap 3; triangle freqs (pok, = 672*2^(link/12)*size) [520, 204, 647, 685, 726, 961, 769, 861, 520, 260, 863, 1027, 973, 915, 969, 1221, 897, 1088, 1152, 204, 520, 260]; frames 3 (007_popup2.jpg..009_popup2.jpg)
+[02:37:07]    coil instances over 1.6 s after the press: [0, 0, 0, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 0, 0, 0, 0] | first snap shot: ('013_snap3.png', '013_snap3_crop_snap.png', 0.77, 0)
+[02:37:08] POP-UP #3 podsR 6 near 3: bursts 13 links [0, 1, 2, 5, 3, 6, 4, 7, 4, 8, 9, 10, 0] span 1.10s; rooted 0; rootSnap 3; triangle freqs (pok, = 672*2^(link/12)*size) [520, 825, 634, 962, 520, 260, 908, 672, 712, 958, 799, 951, 1007, 1067, 1131, 204, 634, 520, 260]; frames 3 (011_popup3.jpg..014_popup3.jpg)
+[02:37:24]    coil instances over 1.6 s after the press: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | first snap shot: ('016_snap4.png', '016_snap4_crop_snap.png', 0.68, 0)
+[02:37:24] POP-UP #4 podsR 6 near 3: bursts 11 links [0, 1, 0, 2, 1, 4, 3, 6, 7, 5, 8] span 0.87s; rooted 0; rootSnap 6; triangle freqs (pok, = 672*2^(link/12)*size) [672, 825, 634, 712, 672, 755, 897, 951, 849, 847, 956, 1007, 204, 520, 260]; frames 3 (015_popup4.jpg..018_popup4.jpg)
+[02:37:24] lash at H<=1.35 (LV1): n=6 r=[13.0] hits=10 over 4.866666666666658 s; shooter fire dist (t<40 s): [3.71, 5.24, 7.63]
+[02:37:24] lash all: n=40 first [(0.16666666666666666, 13.0, 1, 1.2), (1.0333333333333332, 13.0, 1, 1.2), (2.1333333333333355, 13.0, 2, 1.2)] last [(43.03333333333345, 13.31, 2, 1.94), (44.06666666666673, 13.31, 1, 1.94), (45.03333333333334, 13.31, 1, 1.94)]

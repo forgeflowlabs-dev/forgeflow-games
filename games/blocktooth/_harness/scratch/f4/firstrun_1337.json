@@ -1,0 +1,439 @@
+[
+ {
+  "titan": "molo",
+  "biome": "grideast",
+  "result": "clear",
+  "endT": 574.0000000001353,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_molo_bite_sized",
+   "g_ge_parking_violation"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_signal_boost",
+   "g_ge_rate_hike",
+   "g_skyline_adjusted",
+   "g_ge_curb_appeal",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1491,
+   "g_one_take": 1,
+   "g_live_coverage": 15,
+   "g_urban_renewal": 115,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 9,
+   "g_running_errands": 10,
+   "g_molo_curbside_pickup": 592,
+   "g_molo_speed_bump": 30,
+   "g_ge_curb_appeal": 6526,
+   "g_ge_rate_hike": 8
+  }
+ },
+ {
+  "titan": "molo",
+  "biome": "whitestacks",
+  "result": "clear",
+  "endT": 566.2000000001424,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_molo_bite_sized",
+   "g_ws_thaw"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_signal_boost",
+   "g_skyline_adjusted",
+   "g_molo_curbside_pickup",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1312,
+   "g_one_take": 1,
+   "g_live_coverage": 14,
+   "g_urban_renewal": 81,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 10,
+   "g_running_errands": 12,
+   "g_molo_curbside_pickup": 863,
+   "g_molo_speed_bump": 33,
+   "g_ws_cold_storage": 0.5714285714285714,
+   "g_ws_hairline": 2
+  }
+ },
+ {
+  "titan": "molo",
+  "biome": "lockwater",
+  "result": "clear",
+  "endT": 540.200000000166,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_molo_bite_sized",
+   "g_lw_port_closed"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_crowd_control",
+   "g_live_coverage",
+   "g_skyline_adjusted",
+   "g_signal_boost",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1579,
+   "g_one_take": 1,
+   "g_live_coverage": 14,
+   "g_urban_renewal": 86,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 9,
+   "g_running_errands": 11,
+   "g_molo_curbside_pickup": 333,
+   "g_molo_speed_bump": 29,
+   "g_lw_shipping_delays": 411
+  }
+ },
+ {
+  "titan": "voltkite",
+  "biome": "grideast",
+  "result": "clear",
+  "endT": 558.9333333334823,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_vk_grid_down",
+   "g_ge_parking_violation"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_skyline_adjusted",
+   "g_signal_boost"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1552,
+   "g_one_take": 0,
+   "g_live_coverage": 16,
+   "g_urban_renewal": 124,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 9,
+   "g_running_errands": 12,
+   "g_vk_six_way_splice": 5,
+   "g_vk_power_outage": 41,
+   "g_ge_curb_appeal": 6362,
+   "g_ge_rate_hike": 7
+  }
+ },
+ {
+  "titan": "voltkite",
+  "biome": "whitestacks",
+  "result": "dead",
+  "endT": 579.033333333464,
+  "newly": [
+   "g_first_broadcast",
+   "g_change_order"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_signal_boost",
+   "g_skyline_adjusted",
+   "g_vk_power_outage"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1343,
+   "g_one_take": 0,
+   "g_live_coverage": 15,
+   "g_urban_renewal": 73,
+   "g_still_on_air": 0,
+   "g_double_feature": 0,
+   "g_signal_boost": 11,
+   "g_running_errands": 10,
+   "g_vk_six_way_splice": 4,
+   "g_vk_power_outage": 49,
+   "g_ws_cold_storage": 0.7142857142857143,
+   "g_ws_hairline": 1
+  }
+ },
+ {
+  "titan": "voltkite",
+  "biome": "lockwater",
+  "result": "dead",
+  "endT": 515.8666666668548,
+  "newly": [
+   "g_first_broadcast",
+   "g_change_order"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_vk_power_outage",
+   "g_crowd_control",
+   "g_live_coverage",
+   "g_skyline_adjusted",
+   "g_signal_boost"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1593,
+   "g_one_take": 0,
+   "g_live_coverage": 13,
+   "g_urban_renewal": 83,
+   "g_still_on_air": 0,
+   "g_double_feature": 0,
+   "g_signal_boost": 8,
+   "g_running_errands": 7,
+   "g_vk_six_way_splice": 3,
+   "g_vk_power_outage": 50,
+   "g_lw_shipping_delays": 444
+  }
+ },
+ {
+  "titan": "hearthback",
+  "biome": "grideast",
+  "result": "clear",
+  "endT": 509.73333333352326,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_hb_warm_welcome",
+   "g_ge_parking_violation"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_hb_rolling_boil",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_skyline_adjusted",
+   "g_signal_boost",
+   "g_ge_rate_hike",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1393,
+   "g_one_take": 1,
+   "g_live_coverage": 13,
+   "g_urban_renewal": 120,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 8,
+   "g_running_errands": 12,
+   "g_hb_full_pressure": 0,
+   "g_hb_rolling_boil": 42,
+   "g_ge_curb_appeal": 6498,
+   "g_ge_rate_hike": 8
+  }
+ },
+ {
+  "titan": "hearthback",
+  "biome": "whitestacks",
+  "result": "clear",
+  "endT": 518.9000000001854,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_hb_warm_welcome",
+   "g_ws_thaw"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_crowd_control",
+   "g_live_coverage",
+   "g_signal_boost",
+   "g_skyline_adjusted",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1250,
+   "g_one_take": 1,
+   "g_live_coverage": 13,
+   "g_urban_renewal": 83,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 10,
+   "g_running_errands": 12,
+   "g_hb_full_pressure": 0,
+   "g_hb_rolling_boil": 4,
+   "g_ws_cold_storage": 0.7142857142857143,
+   "g_ws_hairline": 2
+  }
+ },
+ {
+  "titan": "hearthback",
+  "biome": "lockwater",
+  "result": "clear",
+  "endT": 412.73333333344607,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_hb_warm_welcome",
+   "g_lw_port_closed"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_skyline_adjusted",
+   "g_live_coverage",
+   "g_one_take",
+   "g_lw_early_closing"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 996,
+   "g_one_take": 1,
+   "g_live_coverage": 11,
+   "g_urban_renewal": 124,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 6,
+   "g_running_errands": 6,
+   "g_hb_full_pressure": 0,
+   "g_hb_rolling_boil": 9,
+   "g_lw_shipping_delays": 488
+  }
+ },
+ {
+  "titan": "briarwick",
+  "biome": "grideast",
+  "result": "clear",
+  "endT": 537.0000000001689,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_bw_rewilded",
+   "g_ge_parking_violation"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_signal_boost",
+   "g_crowd_control",
+   "g_skyline_adjusted",
+   "g_live_coverage",
+   "g_bw_full_bloom",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1288,
+   "g_one_take": 1,
+   "g_live_coverage": 13,
+   "g_urban_renewal": 67,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 9,
+   "g_running_errands": 10,
+   "g_bw_full_bloom": 8,
+   "g_bw_green_thumb": 310.2478664741427,
+   "g_ge_curb_appeal": 3497,
+   "g_ge_rate_hike": 7
+  }
+ },
+ {
+  "titan": "briarwick",
+  "biome": "whitestacks",
+  "result": "clear",
+  "endT": 637.8666666667439,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_bw_rewilded",
+   "g_ws_thaw"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_bw_full_bloom",
+   "g_signal_boost",
+   "g_live_coverage",
+   "g_crowd_control",
+   "g_skyline_adjusted",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1459,
+   "g_one_take": 1,
+   "g_live_coverage": 15,
+   "g_urban_renewal": 100,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 12,
+   "g_running_errands": 12,
+   "g_bw_full_bloom": 8,
+   "g_bw_green_thumb": 1147.978970864791,
+   "g_ws_cold_storage": 0.7142857142857143,
+   "g_ws_hairline": 1
+  }
+ },
+ {
+  "titan": "briarwick",
+  "biome": "lockwater",
+  "result": "clear",
+  "endT": 576.2000000001333,
+  "newly": [
+   "g_first_broadcast",
+   "g_city_got_smaller",
+   "g_change_order",
+   "g_bw_rewilded",
+   "g_lw_port_closed"
+  ],
+  "live": [
+   "g_zoning_change",
+   "g_live_coverage",
+   "g_signal_boost",
+   "g_crowd_control",
+   "g_skyline_adjusted",
+   "g_one_take"
+  ],
+  "vals": {
+   "g_zoning_change": 4,
+   "g_skyline_adjusted": 4,
+   "g_crowd_control": 1458,
+   "g_one_take": 1,
+   "g_live_coverage": 14,
+   "g_urban_renewal": 84,
+   "g_still_on_air": 0,
+   "g_double_feature": 1,
+   "g_signal_boost": 10,
+   "g_running_errands": 8,
+   "g_bw_full_bloom": 4,
+   "g_bw_green_thumb": 583.2311218435073,
+   "g_lw_shipping_delays": 390
+  }
+ }
+]

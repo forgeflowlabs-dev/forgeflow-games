@@ -1,0 +1,5 @@
+edm22 [BAL_EDM=1,1,1,2.2,2.2] | fresh: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v
+edm26 [BAL_EDM=1,1,1,2.6,2.6] | fresh: clears 11/12 (in 8–12 min: 11) · deaths 1 [] viol=0 GATE 2: PASS | full: clears 11/12 (in 8–12 min: 11) · deaths 1 [] viol=0 GATE 2: PASS
+bsm07 [BAL_BSM=0.7] | fresh: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v
+aim75 [BAL_AIM=0,0,0.35,0.75,0.8] | fresh: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v | full: clears 12/12 (in 8–12 min: 11) · deaths 0 [] viol=2 GATE 2: FAIL — 2 v
+eliteA [BAL_ERS=45 BAL_EMX=5 BAL_EAR=15] | fresh: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v

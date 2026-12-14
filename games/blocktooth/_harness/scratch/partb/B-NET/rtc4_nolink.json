@@ -1,0 +1,204 @@
+{
+  "done": true,
+  "log": [
+    "0.30 blocking the direct link muqjio0m_1foeiuz <-> muqjio0m_cxigi4",
+    "2.32 quick match resolved true,true,true,true in 2.0 s; ids muqjio0m_cxigi4 muqjio0m_1vil9ie muqjio0m_1foeiuz muqjio0m_1sdqorf",
+    "27.31 host muqjio0m_1foeiuz killed at tick 750"
+  ],
+  "ids": [
+    "muqjio0m_cxigi4",
+    "muqjio0m_1vil9ie",
+    "muqjio0m_1foeiuz",
+    "muqjio0m_1sdqorf"
+  ],
+  "matchIds": [
+    "rtc4-1",
+    "rtc4-1",
+    "rtc4-1",
+    "rtc4-1"
+  ],
+  "hostIdx": 2,
+  "seconds": 45,
+  "endTick": 1350,
+  "killedAtTick": 750,
+  "compared": 45,
+  "bad": 0,
+  "peers": [
+    {
+      "id": "muqjio0m_cxigi4",
+      "auth": false,
+      "authority": "muqjio0m_1sdqorf",
+      "epoch": 1,
+      "state": "done",
+      "simTick": 1350,
+      "confirmed": 1350,
+      "lead": 2,
+      "clock": "worker",
+      "clockTicks": 2809,
+      "rttMs": 2,
+      "lateSeen": 16,
+      "lateRepeats": 0,
+      "migrations": 0,
+      "mismatches": 0,
+      "checkpoints": 45,
+      "maxAdvanceGapMs": 1260,
+      "meshOpen": 2,
+      "meshSent": 1613,
+      "forwarded": 0,
+      "meshRecv": 2639,
+      "signals": 7,
+      "stepMsAvg": 1.111
+    },
+    {
+      "id": "muqjio0m_1vil9ie",
+      "auth": false,
+      "authority": "muqjio0m_1sdqorf",
+      "epoch": 1,
+      "state": "done",
+      "simTick": 1350,
+      "confirmed": 1350,
+      "lead": 2,
+      "clock": "worker",
+      "clockTicks": 2810,
+      "rttMs": 1,
+      "lateSeen": 13,
+      "lateRepeats": 0,
+      "migrations": 0,
+      "mismatches": 0,
+      "checkpoints": 45,
+      "maxAdvanceGapMs": 1263,
+      "meshOpen": 2,
+      "meshSent": 5837,
+      "forwarded": 4156,
+      "meshRecv": 6775,
+      "signals": 8,
+      "stepMsAvg": 0.994
+    },
+    {
+      "id": "muqjio0m_1foeiuz",
+      "auth": true,
+      "authority": "muqjio0m_1foeiuz",
+      "epoch": 0,
+      "state": "play",
+      "simTick": 750,
+      "confirmed": 750,
+      "lead": 3,
+      "clock": "stopped",
+      "clockTicks": 1468,
+      "rttMs": -1,
+      "lateSeen": 0,
+      "lateRepeats": 20,
+      "migrations": 0,
+      "mismatches": 0,
+      "checkpoints": 24,
+      "maxAdvanceGapMs": 0,
+      "meshOpen": 0,
+      "meshSent": 3868,
+      "forwarded": 0,
+      "meshRecv": 2346,
+      "signals": 6,
+      "stepMsAvg": 1.07
+    },
+    {
+      "id": "muqjio0m_1sdqorf",
+      "auth": true,
+      "authority": "muqjio0m_1sdqorf",
+      "epoch": 1,
+      "state": "done",
+      "simTick": 1350,
+      "confirmed": 1350,
+      "lead": 1,
+      "clock": "worker",
+      "clockTicks": 2810,
+      "rttMs": 4,
+      "lateSeen": 6,
+      "lateRepeats": 15,
+      "migrations": 1,
+      "mismatches": 0,
+      "checkpoints": 45,
+      "maxAdvanceGapMs": 55,
+      "meshOpen": 2,
+      "meshSent": 3183,
+      "forwarded": 0,
+      "meshRecv": 2741,
+      "signals": 5,
+      "stepMsAvg": 0.985
+    }
+  ],
+  "events": {
+    "s0": [
+      "started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"rtc4\",\"matchId\":\"rtc4-1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"coop1\",\"endTick\":1350,\"lead\":3,\"seats\":[{\"slot\":0,",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1foeiuz\",\"why\":\"authority timeout\"}",
+      "net authority {\"type\":\"authority\",\"id\":\"muqjio0m_1sdqorf\",\"epoch\":1,\"tick\":750}",
+      "net result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",",
+      "result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",\"place\":2,\"score\":78"
+    ],
+    "s1": [
+      "started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"rtc4\",\"matchId\":\"rtc4-1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"coop1\",\"endTick\":1350,\"lead\":3,\"seats\":[{\"slot\":0,",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1foeiuz\",\"why\":\"authority link\"}",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1sdqorf\",\"why\":\"authority timeout\"}",
+      "net authority {\"type\":\"authority\",\"id\":\"muqjio0m_1vil9ie\",\"epoch\":1,\"tick\":750}",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1vil9ie\",\"why\":\"superseded\"}",
+      "net authority {\"type\":\"authority\",\"id\":\"muqjio0m_1sdqorf\",\"epoch\":1,\"tick\":750}",
+      "net result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",",
+      "result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",\"place\":2,\"score\":78"
+    ],
+    "s2": [
+      "started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"rtc4\",\"matchId\":\"rtc4-1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"coop1\",\"endTick\":1350,\"lead\":3,\"seats\":[{\"slot\":0,",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1vil9ie\",\"why\":\"link\"}"
+    ],
+    "s3": [
+      "started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"rtc4\",\"matchId\":\"rtc4-1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"coop1\",\"endTick\":1350,\"lead\":3,\"seats\":[{\"slot\":0,",
+      "net left {\"type\":\"left\",\"peer\":\"muqjio0m_1foeiuz\",\"why\":\"authority timeout\"}",
+      "net authority {\"type\":\"authority\",\"id\":\"muqjio0m_1sdqorf\",\"epoch\":1,\"tick\":750}",
+      "net migrated {\"type\":\"migrated\",\"epoch\":1,\"tick\":750,\"pauseMs\":1208.2999999970198,\"merged\":750}",
+      "net result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",",
+      "result {\"type\":\"result\",\"standings\":{\"endTick\":1350,\"result\":\"time\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":78},{\"slot\":1,\"kind\":\"human\",\"place\":2,\"score\":78"
+    ]
+  },
+  "results": {
+    "muqjio0m_1sdqorf": {
+      "hash": 3801594302,
+      "agreed": true,
+      "endTick": 1350
+    },
+    "muqjio0m_cxigi4": {
+      "hash": 3801594302,
+      "agreed": true,
+      "endTick": 1350
+    },
+    "muqjio0m_1vil9ie": {
+      "hash": 3801594302,
+      "agreed": true,
+      "endTick": 1350
+    }
+  },
+  "candStats": {
+    "muqjio0m_cxigi4": {
+      "local": "host",
+      "remote": "host",
+      "rttMs": 1
+    },
+    "muqjio0m_1sdqorf": {
+      "local": "host",
+      "remote": "host",
+      "rttMs": 1
+    }
+  },
+  "hubBilled": 206,
+  "hubPeak60": 3.433333333333333,
+  "pass": {
+    "allMatched": true,
+    "hashesEqual": true,
+    "migrated": true,
+    "finished": true,
+    "relayed": true,
+    "standingsAgree": true,
+    "workerClock": true,
+    "speeds": [
+      0.9712,
+      0.9711,
+      0.9715
+    ]
+  }
+}

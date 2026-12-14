@@ -1,0 +1,192 @@
+{
+ "molo/grideast": {
+  "cam": [
+   true,
+   [
+    -21.8987,
+    27.9881,
+    239.1013
+   ],
+   [
+    -21.8987,
+    27.9881,
+    239.1013
+   ]
+  ],
+  "q": [
+   true,
+   [
+    -0.41943,
+    0.34097,
+    0.17373,
+    0.82318
+   ],
+   [
+    -0.41943,
+    0.34097,
+    0.17373,
+    0.82318
+   ]
+  ],
+  "fov": [
+   true,
+   30,
+   30
+  ],
+  "near": [
+   true,
+   0.6786,
+   0.6786
+  ],
+  "far": [
+   true,
+   603.57,
+   603.57
+  ],
+  "titan": [
+   true,
+   [
+    -36,
+    225,
+    1.2
+   ],
+   [
+    -36,
+    225,
+    1.2
+   ]
+  ],
+  "hp": [
+   true,
+   140,
+   140
+  ],
+  "tick": [
+   true,
+   90,
+   90
+  ],
+  "ui_equal": false,
+  "ui_only_work": [
+   "bt-act-ring@1051,618,54,54"
+  ],
+  "ui_only_head": [
+   "bt-act-ring@1053,619,51,51"
+  ],
+  "uiText_equal": false,
+  "uiText_only_work": [
+   "SPORTS: HOME TEAM FORFEITS AFTER STADIUM IS BRIEFLY WORN AS A HAT",
+   "SCHOOLS CLOSED. SCHOOL ALSO CLOSED.",
+   "BAKERY OFFERS 2-FOR-1 ON ANYTHING NOT YET STEPPED ON",
+   "FORECAST: CLEAR SKIES WITH A 90% CHANCE OF ROOF"
+  ],
+  "uiText_only_head": [
+   "ELEVATOR CERTIFICATES NOW VALID FOR \"WHATEVER FLOORS REMAIN\"",
+   "HALVARD SPOKESPERSON: \"WE HAVE A PLAN. WE ALSO HAVE A BIGGER PLAN.\"",
+   "HARBORMASTER: LOCKWATER TIDES NOW \"MOSTLY STREET\"",
+   "HARD HATS ISSUED TO ALL RESIDENTS; DEPARTMENT DESCRIBES THEM AS \"MOSTLY SYMBOLIC\""
+  ],
+  "tris": [
+   609864,
+   609724
+  ],
+  "draws": [
+   114,
+   116
+  ]
+ },
+ "hearthback/lockwater": {
+  "cam": [
+   true,
+   [
+    122.1013,
+    27.9881,
+    221.1013
+   ],
+   [
+    122.1013,
+    27.9881,
+    221.1013
+   ]
+  ],
+  "q": [
+   true,
+   [
+    -0.41943,
+    0.34097,
+    0.17373,
+    0.82318
+   ],
+   [
+    -0.41943,
+    0.34097,
+    0.17373,
+    0.82318
+   ]
+  ],
+  "fov": [
+   true,
+   30,
+   30
+  ],
+  "near": [
+   true,
+   0.6786,
+   0.6786
+  ],
+  "far": [
+   true,
+   603.57,
+   603.57
+  ],
+  "titan": [
+   true,
+   [
+    108,
+    207,
+    1.2
+   ],
+   [
+    108,
+    207,
+    1.2
+   ]
+  ],
+  "hp": [
+   true,
+   170,
+   170
+  ],
+  "tick": [
+   true,
+   90,
+   90
+  ],
+  "ui_equal": false,
+  "ui_only_work": [
+   "bt-act-ring@1053,620,50,50"
+  ],
+  "ui_only_head": [
+   "bt-act-ring@1051,617,55,55"
+  ],
+  "uiText_equal": false,
+  "uiText_only_work": [
+   "PARKING ENFORCEMENT ISSUES 14 TICKETS TO CREATURE; CREATURE EATS THE TICKETS",
+   "HARD HATS ISSUED TO ALL RESIDENTS; DEPARTMENT DESCRIBES THEM AS \"MOSTLY SYMBOLIC\"",
+   "TOURISM BOARD UNVEILS NEW SLOGAN: \"STILL MOSTLY HERE\""
+  ],
+  "uiText_only_head": [
+   "PUBLIC WORKS: \"IF IT EATS IT, WE BUILD IT AGAIN.\" BUDGET REQUEST UNDER REVIEW",
+   "COMMUTERS ADVISED TO ALLOW EXTRA TIME AND EXTRA DISTANCE",
+   "CONSTRUCTION CRANES NOW OUTNUMBER PIGEONS FOR THE FIRST TIME SINCE RECORDS BEGAN"
+  ],
+  "tris": [
+   532806,
+   533466
+  ],
+  "draws": [
+   117,
+   117
+  ]
+ }
+}

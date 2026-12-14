@@ -1,0 +1,31 @@
+{"t": 9.099999999999978, "lv": 2, "offer": ["jackhammer_hours", "scrap_dividend", "turn_lane_extension"], "pick": "jackhammer_hours", "why": "first", "hint": []}
+{"t": 31.300000000000715, "lv": 3, "offer": ["storm_cellar", "code_violation", "pothole_report"], "pick": "storm_cellar", "why": "first", "hint": []}
+{"t": 61.76666666666572, "lv": 4, "offer": ["glass_ceiling", "lucky_parking_spot", "code_violation"], "pick": "glass_ceiling", "why": "first", "hint": []}
+{"t": 99.39999999999692, "lv": 5, "offer": ["complaint_department", "loose_masonry", "load_test_failed"], "pick": "complaint_department", "why": "first", "hint": []}
+{"t": 118.6666666666625, "lv": 6, "offer": ["vk_transformer_bank", "zoning_variance", "wrecking_permit"], "pick": "vk_transformer_bank", "why": "first", "hint": []}
+{"t": 137.99999999999474, "lv": 7, "offer": ["street_sweeper", "sinkhole_stride", "long_arm_statute"], "pick": "street_sweeper", "why": "first", "hint": []}
+{"t": 184.43333333332544, "lv": 7, "offer": ["appeals_process", "spare_parts_bin", "sinkhole_stride"], "pick": "appeals_process", "why": "first", "hint": []}
+{"t": 192.73333333332496, "lv": 8, "offer": ["load_bearing_gut", "speed_bump_waiver", "turn_lane_extension"], "pick": "load_bearing_gut", "why": "first", "hint": []}
+{"t": 209.69999999999067, "lv": 9, "offer": ["teardown_bonus", "long_arm_statute", "community_garden"], "pick": "teardown_bonus", "why": "first", "hint": []}
+{"t": 220.3333333333234, "lv": 10, "offer": ["night_shift_nurse", "rebar_ribcage", "hairline_crack"], "pick": "night_shift_nurse", "why": "hint-text present", "hint": ["TOWARD"]}
+{"t": 229.79999999998952, "lv": 11, "offer": ["vk_extra_outlet", "sprinkler_system", "load_bearing_gut"], "pick": "load_bearing_gut", "why": "hint+owned", "hint": ["TOWARD"]}
+{"t": 234.29999999998927, "lv": 12, "offer": ["pothole_report", "town_hall_rally", "eminent_domain"], "pick": "pothole_report", "why": "first", "hint": []}
+{"t": 247.33333333332186, "lv": 13, "offer": ["seismic_retrofit", "rebar_ribcage", "second_helping"], "pick": "seismic_retrofit", "why": "hint-text present", "hint": ["TOWARD"]}
+{"t": 253.56666666665484, "lv": 14, "offer": ["fast_track_permit", "scrap_dividend", "wide_load"], "pick": "fast_track_permit", "why": "first", "hint": []}
+{"t": 258.9999999999904, "lv": 15, "offer": ["complaint_department", "vk_overhead_lines", "rebar_ribcage"], "pick": "complaint_department", "why": "hint+owned", "hint": ["TOWARD"]}
+{"t": 265.8999999999959, "lv": 16, "offer": ["load_test_failed", "load_bearing_gut", "speed_bump_waiver"], "pick": "load_bearing_gut", "why": "hint+owned", "hint": ["TOWARD"]}
+{"t": 285.9000000000118, "lv": 17, "offer": ["rebar_ribcage", "doggy_bag", "code_violation"], "pick": "rebar_ribcage", "why": "hint-text present", "hint": ["COMPLETES"]}
+{"t": 315.7333333333689, "lv": 18, "offer": ["lost_and_found", "emergency_rezoning", "faulty_wiring"], "pick": "lost_and_found", "why": "first", "hint": []}
+{"t": 319.8666666667055, "lv": 18, "offer": ["evo_shear_wall_certificate", "vk_static_cling", "certificate_of_occupancy"], "pick": "evo_shear_wall_certificate", "why": "EVOLUTION", "hint": ["EVOLUTION"]}
+{"t": 326.0000000000437, "lv": 27, "offer": ["pothole_report", "certificate_of_occupancy", "jackhammer_hours"], "pick": "pothole_report", "why": "owned", "hint": []}
+{"t": 349.6666666667292, "lv": 28, "offer": ["complaint_department", "public_address_system", "speed_bump_waiver"], "pick": "complaint_department", "why": "owned", "hint": []}
+{"t": 384.8000000000905, "lv": 29, "offer": ["speed_bump_waiver", "vk_tripwire_ordinance", "oversize_load_permit"], "pick": "speed_bump_waiver", "why": "first", "hint": []}
+{"t": 402.60000000010467, "lv": 29, "offer": ["turn_lane_extension", "growth_spurt_memo", "rush_order"], "pick": "turn_lane_extension", "why": "first", "hint": []}
+{"t": 402.76666666677147, "lv": 29, "offer": ["town_hall_rally", "vk_jumper_cables", "lucky_parking_spot"], "pick": "town_hall_rally", "why": "first", "hint": []}
+{"t": 405.8000000001072, "lv": 35, "offer": ["seismic_retrofit", "groundbreaking_ceremony", "property_line_dispute"], "pick": "seismic_retrofit", "why": "owned", "hint": []}
+{"t": 511.6000000001914, "lv": 36, "offer": ["vk_tripwire_ordinance", "noise_ordinance", "storm_cellar"], "pick": "storm_cellar", "why": "owned", "hint": []}
+{"t": 516.1333333335213, "lv": 36, "offer": ["daisy_chain_extension_cord", "expedited_review", "vk_tripwire_ordinance"], "pick": "daisy_chain_extension_cord", "why": "first", "hint": []}
+{"t": 621.3000000000923, "lv": 37, "offer": ["daisy_chain_extension_cord", "faulty_wiring", "curbside_compost_bin"], "pick": "daisy_chain_extension_cord", "why": "owned", "hint": []}
+{"t": 653.3333333333965, "lv": 38, "offer": ["slow_drip_permit", "ticket_quota", "fast_track_permit"], "pick": "fast_track_permit", "why": "owned", "hint": []}
+{"t": 672.1666666667127, "lv": 39, "offer": ["public_address_system", "vk_jumper_cables", "sinkhole_stride"], "pick": "public_address_system", "why": "first", "hint": []}
+{"t": 703.2666666666844, "lv": 40, "offer": ["jaywalkers_rhythm", "emergency_rezoning", "community_garden"], "pick": "jaywalkers_rhythm", "why": "first", "hint": []}

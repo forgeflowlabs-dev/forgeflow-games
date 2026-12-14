@@ -1,0 +1,325 @@
+{
+  "url": "http://localhost:5197/?dev=1&seed=3&quality=0",
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 3,
+  "menus": {
+    "steps": [
+      "title reached (screen=title)",
+      "title: pressed V on the visible 'VS PRACTICE' chip",
+      "titan card molo + Enter",
+      "titan card molo + Enter",
+      "biome card grideast + Enter",
+      "VS world exists (screen=loading)"
+    ],
+    "screens": [
+      "loading",
+      "select"
+    ]
+  },
+  "finalState": {
+    "screen": "play",
+    "titan": "molo",
+    "biome": "grideast",
+    "seed": 1674811645,
+    "t": 650.033,
+    "tick": 508,
+    "rank": 0,
+    "height": 1.2,
+    "level": 1,
+    "xp": 5.16,
+    "hp": 140,
+    "maxHp": 140,
+    "mass": 0.963,
+    "x": 248.197,
+    "z": 34.079,
+    "heading": -0.785,
+    "enemies": 58,
+    "pickups": 8,
+    "floorsEaten": 0,
+    "buildingsLeveled": 0,
+    "propsEaten": 5,
+    "kills": 0,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "curbside_buffet": 1
+    },
+    "boss": {
+      "id": "stencil1",
+      "phase": 1,
+      "hp": 1000,
+      "maxHp": 1000,
+      "meter": 0,
+      "attack": null,
+      "alive": true,
+      "introT": 0,
+      "staggerT": 0,
+      "x": 255.89247865543908,
+      "z": 31.7383622494785,
+      "role": "gate",
+      "slot": 1
+    },
+    "run": {
+      "phase": "vsend",
+      "endT": 650.0333333333324,
+      "result": "vs",
+      "tonnage": 62,
+      "blocksLeveled": 3,
+      "peakRank": 0
+    },
+    "fps": 3.9,
+    "draws": 222,
+    "tris": 868518,
+    "programs": 160
+  },
+  "fastForward": true,
+  "pass": false,
+  "fatal": null,
+  "metrics": {
+    "phases": [
+      [
+        "countdown",
+        -5
+      ],
+      [
+        "open",
+        0.7
+      ],
+      [
+        "takeover",
+        240.1
+      ],
+      [
+        "final",
+        420.1
+      ],
+      [
+        "last",
+        600.2
+      ],
+      [
+        "over",
+        645.0
+      ]
+    ],
+    "bannersSeen": {
+      "open": 0.7,
+      "takeover": 240.1,
+      "final": 420.1,
+      "last": 600.2
+    },
+    "moved": 49.27578591366573,
+    "level": 1,
+    "rank": 0,
+    "floors": 0,
+    "props": 5,
+    "floors0": 0,
+    "props0": 0,
+    "maxOwned": 1,
+    "railKeys": 7,
+    "railPicks": 1,
+    "draftModal": 0,
+    "spacePresses": 20,
+    "shiftPresses": 11,
+    "hookConfirmedByCd": 1,
+    "dashConfirmedByCharges": 2,
+    "pauses": 0,
+    "stuckDetours": 22,
+    "fastForwards": [
+      [
+        "open",
+        3.0,
+        true
+      ],
+      [
+        "takeover",
+        243.9,
+        true
+      ],
+      [
+        "final",
+        420.7,
+        true
+      ],
+      [
+        "last",
+        600.3,
+        true
+      ]
+    ],
+    "result": {
+      "result": "vs",
+      "winner": 3,
+      "phase": "over",
+      "clock": 645.0,
+      "places": [
+        2,
+        3,
+        4,
+        1
+      ],
+      "order": [
+        2,
+        1,
+        0,
+        3
+      ]
+    },
+    "endCardText": true,
+    "evictions": 0,
+    "koSeen": 0
+  },
+  "events": {
+    "vsPhase": 6,
+    "propDestroyed": 31,
+    "vine": 15,
+    "bloomSpawn": 29,
+    "titanAttack": 46,
+    "railOffer": 6,
+    "telegraphStart": 20,
+    "telegraphFire": 15,
+    "explosion": 34,
+    "waveStart": 20,
+    "enemySpawn": 77,
+    "alert": 11,
+    "arc": 16,
+    "pickup": 51,
+    "enemyHit": 21,
+    "enemyKilled": 19,
+    "dash": 13,
+    "ability": 4,
+    "railPick": 6,
+    "footstep": 194,
+    "bloomBurst": 19,
+    "enemyFire": 53,
+    "rootSnap": 3,
+    "titanHurt": 10,
+    "projectileHit": 19,
+    "pulse": 11,
+    "tenderMarker": 3,
+    "objectiveSpawn": 7,
+    "gateSpawn": 1,
+    "tenderSpawn": 1,
+    "levelUp": 2,
+    "crown": 1,
+    "bump": 2,
+    "bossAttack": 1,
+    "titanHeal": 6,
+    "ringStep": 4,
+    "buildingCollapse": 32,
+    "objectiveExpire": 1,
+    "vsEnd": 1
+  },
+  "checks": [
+    [
+      "VS PRACTICE entered by real keys; a VS world appeared",
+      true
+    ],
+    [
+      "4 seats, 3 of them bots ([[0, \"molo\", false], [1, \"voltkite\", true], [2, \"hearthback\", true], [3, \"briarwick\", true]])",
+      true
+    ],
+    [
+      "phase order COUNTDOWN->OPEN->TAKEOVER->FINAL observed (countdown@-5 -> open@0.7 -> takeover@240.1 -> final@420.1 -> last@600.2 -> over@645.0)",
+      true
+    ],
+    [
+      "banners visible on screen: {\"open\": 0.7, \"takeover\": 240.1, \"final\": 420.1, \"last\": 600.2}",
+      true
+    ],
+    [
+      "moved > 20 m (49.3 m)",
+      true
+    ],
+    [
+      "ate floors/props (floors 0, props 5)",
+      true
+    ],
+    [
+      "levelled up (LV 1)",
+      false
+    ],
+    [
+      "CARD RAIL pick with a real 1/2/3 key, owned grew (1 picks / 7 key presses)",
+      true
+    ],
+    [
+      "no modal draft screen opened (0)",
+      true
+    ],
+    [
+      "Space -> hook effect (4 hook events, 1 cd-confirmed)",
+      true
+    ],
+    [
+      "Shift -> dash effect (13 dash events, 2 charge-confirmed)",
+      true
+    ],
+    [
+      "the match ENDED by itself (result vs, winner 3, places [2, 3, 4, 1])",
+      true
+    ],
+    [
+      "an end card was visible",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ]
+  ],
+  "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\menu_title.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_00.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_02.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_open.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_03.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\banner_takeover.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_04.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_08.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_09.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_vs\\vs_12.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded.",
+      "screenshot failed: Page.screenshot: Timeout 30000ms exceeded."
+    ],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[vs/molo/grideast] open http://localhost:5197/?dev=1&seed=3&quality=0",
+    "[vs/molo/grideast] menus: OK {\"steps\": [\"title reached (screen=title)\", \"title: pressed V on the visible 'VS PRACTICE' chip\", \"titan card molo + Enter\", \"titan card molo + Enter\", \"biome card grideast + Enter\", \"VS world exists (screen=loading)\"], \"screens\": [\"loading\", \"select\"]}",
+    "[vs/molo/grideast] phase -> countdown at match clock -5.0 s",
+    "[vs/molo/grideast] phase -> open at match clock 0.7 s",
+    "[vs/molo/grideast] CARD RAIL: pressed Digit1 -> owned 0 -> grew (pick #1)",
+    "[vs/molo/grideast] FAST-FORWARD (dev cheat.time) from open: match clock 3.0 -> 239.0 (ok)",
+    "[vs/molo/grideast] phase -> takeover at match clock 240.1 s",
+    "[vs/molo/grideast] FAST-FORWARD (dev cheat.time) from takeover: match clock 243.9 -> 419.0 (ok)",
+    "[vs/molo/grideast] phase -> final at match clock 420.1 s",
+    "[vs/molo/grideast] FAST-FORWARD (dev cheat.time) from final: match clock 420.7 -> 599.0 (ok)",
+    "[vs/molo/grideast] phase -> last at match clock 600.2 s",
+    "[vs/molo/grideast] FAST-FORWARD (dev cheat.time) from last: match clock 600.3 -> 644.0 (ok)",
+    "[vs/molo/grideast] phase -> over at match clock 645.0 s",
+    "[vs/molo/grideast] match over: {\"result\": \"vs\", \"winner\": 3, \"phase\": \"over\", \"clock\": 645.0, \"places\": [2, 3, 4, 1], \"order\": [2, 1, 0, 3]}"
+  ]
+}

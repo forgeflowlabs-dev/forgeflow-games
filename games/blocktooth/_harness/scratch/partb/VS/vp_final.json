@@ -1,0 +1,11355 @@
+{
+ "when": "2026-10-05T07:36:44.558Z",
+ "driver": "native",
+ "args": {
+  "seeds": [
+   1337,
+   7,
+   99
+  ],
+  "biomes": [
+   "grideast",
+   "whitestacks",
+   "lockwater"
+  ],
+  "lineup": null,
+  "jobs": 6,
+  "driver": "auto",
+  "level": "regular",
+  "maxS": 660,
+  "det": 3,
+  "ttk": false,
+  "solo": false,
+  "soloFull": false,
+  "ttkOnly": false,
+  "wide": false,
+  "asserts": true,
+  "json": "_harness/scratch/partb/VS/vp_final.json",
+  "outDir": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\partb\\B-QA\\runs",
+  "worker": false,
+  "selftest": false,
+  "job": null,
+  "out": null,
+  "quiet": false
+ },
+ "gates": [
+  {
+   "id": "end-median",
+   "label": "median match end 9:00-10:45",
+   "status": "FAIL",
+   "detail": "median 7:47 over 9/9 ended matches (min 7:12, max 9:20)"
+  },
+  {
+   "id": "end-hard",
+   "label": "no match past 10:45",
+   "status": "PASS",
+   "detail": "latest end 9:20"
+  },
+  {
+   "id": "lv4",
+   "label": "median LV at 4:00 in 14-19",
+   "status": "PASS",
+   "detail": "median 14.0 (min 10, max 32, n 36)"
+  },
+  {
+   "id": "lv7",
+   "label": "median LV at 7:00 in 28-35",
+   "status": "FAIL",
+   "detail": "median 22.0 (min 8, max 55, n 36)"
+  },
+  {
+   "id": "floors7",
+   "label": "floors standing at 7:00 >= 35% (every match)",
+   "status": "FAIL",
+   "detail": "median 82.6%, min 31.4%; below the floor: lockwater/1337 31%"
+  },
+  {
+   "id": "leader",
+   "label": "the 7:00 leader wins <= 50%",
+   "status": "FAIL",
+   "detail": "6 of 9 matches (67%); small sample, run --wide for 36 matches"
+  },
+  {
+   "id": "gap",
+   "label": "2+ rank gap 1st-4th at 7:00 in <= 25% of matches",
+   "status": "FAIL",
+   "detail": "4 of 9 matches (44%); gaps 3,2,3,0,1,1,2,0,0"
+  },
+  {
+   "id": "integrity",
+   "label": "integrity: no throw / NaN, events stamped, per-player tonnage, final places + winner",
+   "status": "PASS",
+   "detail": "9 matches clean"
+  },
+  {
+   "id": "det",
+   "label": "VS determinism: the same seed run again hashes identically at every checkpoint",
+   "status": "PASS",
+   "detail": "grideast/1337: IDENTICAL (18 checkpoints (every 30 s), final ba406e1f, 15253 ticks) || whitestacks/1337: IDENTICAL (17 checkpoints (every 30 s), final 96de2328, 14164 ticks) || lockwater/1337: IDENTICAL (17 checkpoints (every 30 s), final c2e5397e, 13786 ticks)"
+  },
+  {
+   "id": "det-neg",
+   "label": "determinism negative control: a perturbed run must differ",
+   "status": "PASS",
+   "detail": "perturbed final 01eb08ac vs clean ba406e1f"
+  }
+ ],
+ "readiness": [
+  {
+   "lane": "B-VS",
+   "what": "phase machine leaves COUNTDOWN and reaches takeover/final",
+   "landed": true,
+   "detail": "phases seen: countdown,open,takeover,final,over; vsPhase events 45"
+  },
+  {
+   "lane": "B-VS",
+   "what": "native bot brain drives seats",
+   "landed": true,
+   "detail": "min first-minute travel 275.3 m"
+  },
+  {
+   "lane": "B-WORLD",
+   "what": "XP / pickups reach EVERY seat (all 4 titans above LV 3 at 4:00)",
+   "landed": true,
+   "detail": "LV at 4:00 by seat, first match: 16/23/14/19"
+  },
+  {
+   "lane": "B-TITAN",
+   "what": "CARD RAIL offers (railOffer events)",
+   "landed": true,
+   "detail": "714 offers, 720 picks"
+  },
+  {
+   "lane": "B-VS",
+   "what": "PvP damage (rivalHit, not noContest)",
+   "landed": true,
+   "detail": "4636 hits, 1489 noContest shoves"
+  },
+  {
+   "lane": "B-VS",
+   "what": "EVICTED (KO + respawn)",
+   "landed": true,
+   "detail": "77 evictions"
+  },
+  {
+   "lane": "B-VS",
+   "what": "CONDEMNATION ring (ringStep)",
+   "landed": true,
+   "detail": "13 ring steps"
+  },
+  {
+   "lane": "B-VS",
+   "what": "eliminations in FINAL NOTICE",
+   "landed": true,
+   "detail": "27 eliminations"
+  },
+  {
+   "lane": "B-VS/B-WORLD",
+   "what": "PUBLIC TENDER (tenderSpawn / tenderPaid)",
+   "landed": true,
+   "detail": "27 spawned, 27 paid"
+  },
+  {
+   "lane": "B-VS",
+   "what": "FRONT PAGE crown events",
+   "landed": true,
+   "detail": "23 crown events"
+  },
+  {
+   "lane": "B-VS",
+   "what": "match decided (vsEnd, result vs)",
+   "landed": true,
+   "detail": "9/9 matches ended with result vs"
+  }
+ ],
+ "matches": [
+  {
+   "cfg": {
+    "seed": 1337,
+    "biome": "grideast",
+    "lineup": [
+     "molo",
+     "voltkite",
+     "hearthback",
+     "briarwick"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 15253,
+   "result": "vs",
+   "endS": 503.4333333335222,
+   "winner": 1,
+   "placements": [
+    2,
+    1,
+    4,
+    3
+   ],
+   "scores": [
+    890.22,
+    12402.46,
+    515.06,
+    6340.64
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     16,
+     23,
+     14,
+     19
+    ],
+    "rank": [
+     2,
+     2,
+     1,
+     2
+    ],
+    "hpf": [
+     1,
+     1,
+     0.9069571078430917,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     81.03197916666637,
+     381.34122125000613,
+     13.937766493055967,
+     326.75585218749916
+    ],
+    "floorsPct": 92.49394673123487,
+    "crown": 1,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     19,
+     46,
+     8,
+     35
+    ],
+    "rank": [
+     2,
+     4,
+     1,
+     4
+    ],
+    "hpf": [
+     1,
+     0.8007934688695768,
+     0,
+     0.5416783238162226
+    ],
+    "alive": [
+     true,
+     true,
+     false,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     225.266166666668,
+     778.6327098941086,
+     106.999999,
+     425.2653096875102
+    ],
+    "floorsPct": 45.39951573849879,
+    "crown": 1,
+    "kos": [
+     4,
+     0,
+     6,
+     3
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      3,
+      3,
+      4
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9852941176470589,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      33.65,
+      16.719199999999987,
+      22.225999999999992,
+      13.916000000000002
+     ],
+     "floorsPct": 99.97982243744956,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      4,
+      5,
+      4,
+      6
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9884313725490221,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      41.699999999999996,
+      55.159199999999984,
+      43.805999999999955,
+      30.06600000000001
+     ],
+     "floorsPct": 99.95964487489911,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      8,
+      6,
+      8
+     ],
+     "rank": [
+      0,
+      1,
+      0,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      34.28399999999994,
+      19.21275999999999,
+      36.671999999999926,
+      72.78099999999995
+     ],
+     "floorsPct": 99.69733656174334,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      6,
+      9,
+      7,
+      9
+     ],
+     "rank": [
+      0,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9852941176470589,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      58.57799999999994,
+      101.83024000000002,
+      14.923999999999934,
+      73.35599999999995
+     ],
+     "floorsPct": 99.43502824858757,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      8,
+      13,
+      8,
+      11
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      0.9690402476780187
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      82.11546874999995,
+      66.01795875000008,
+      75.91033333333328,
+      76.58260000000007
+     ],
+     "floorsPct": 99.05165456012914,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      10,
+      16,
+      11,
+      13
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9046078431372436,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      141.17863541666657,
+      129.09595874999974,
+      68.7023333333331,
+      106.47890000000025
+     ],
+     "floorsPct": 97.80064568200162,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      14,
+      20,
+      12,
+      15
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9928431372548104,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      108.28413541666652,
+      311.35205875000173,
+      35.50233333333304,
+      116.04679999999978
+     ],
+     "floorsPct": 94.45117029862793,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      16,
+      23,
+      14,
+      19
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9069571078430917,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      81.03197916666637,
+      381.34122125000613,
+      13.937766493055967,
+      326.75585218749916
+     ],
+     "floorsPct": 92.49394673123487,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      17,
+      27,
+      12,
+      22
+     ],
+     "rank": [
+      2,
+      3,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      0.8529508494872614,
+      1,
+      0.6641625234289049
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      258.9950729166666,
+      374.2757066250098,
+      155.53776649305598,
+      263.9041996874983
+     ],
+     "floorsPct": 91.5052461662631,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      21,
+      32,
+      14,
+      23
+     ],
+     "rank": [
+      2,
+      3,
+      1,
+      2
+     ],
+     "hpf": [
+      0.3539667861446195,
+      1,
+      0.04459223920861321,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      152.10133854166693,
+      406.1740883750033,
+      103.61276649305597,
+      271.9306446874994
+     ],
+     "floorsPct": 86.4406779661017,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      1
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      20,
+      37,
+      13,
+      27
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      3
+     ],
+     "hpf": [
+      0.7379425612505196,
+      1,
+      0.27243528221279456,
+      0.8627061918412534
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      172.83380729166709,
+      453.86574455500266,
+      87.60026649305603,
+      480.63983937500205
+     ],
+     "floorsPct": 71.85230024213075,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      2,
+      1
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      20,
+      41,
+      12,
+      29
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      3
+     ],
+     "hpf": [
+      0.4210982509656051,
+      0.551350226940168,
+      0.27132791206950185,
+      0.5168290445055322
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      73.96874479166746,
+      710.7401779753648,
+      38.85634506448461,
+      178.84963218750286
+     ],
+     "floorsPct": 63.579499596448755,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      3,
+      2
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      20,
+      44,
+      8,
+      30
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      3
+     ],
+     "hpf": [
+      0.4625069683849379,
+      1,
+      0,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      85.48851041666764,
+      543.0014538853673,
+      80.96884506448464,
+      362.30318381250873
+     ],
+     "floorsPct": 53.77320419693301,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      5,
+      3
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      19,
+      46,
+      8,
+      35
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      4
+     ],
+     "hpf": [
+      1,
+      0.8007934688695768,
+      0,
+      0.5416783238162226
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      225.266166666668,
+      778.6327098941086,
+      106.999999,
+      425.2653096875102
+     ],
+     "floorsPct": 45.39951573849879,
+     "crown": 1,
+     "kos": [
+      4,
+      0,
+      6,
+      3
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      23,
+      47,
+      9,
+      38
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      4
+     ],
+     "hpf": [
+      1,
+      0.2492509092052964,
+      0.24559126589998906,
+      0.9306491187027968
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      183.69163541666802,
+      974.2643736628594,
+      35.999999,
+      306.3779512812456
+     ],
+     "floorsPct": 17.413236481033092,
+     "crown": 1,
+     "kos": [
+      4,
+      0,
+      6,
+      3
+     ]
+    },
+    {
+     "t": 480.00000000017025,
+     "phase": "final",
+     "lv": [
+      24,
+      49,
+      9,
+      40
+     ],
+     "rank": [
+      2,
+      4,
+      1,
+      4
+     ],
+     "hpf": [
+      0.7348599731909483,
+      0.6354109102607987,
+      0,
+      0.7314572206393765
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      true,
+      false
+     ],
+     "xp": [
+      424.8742916666679,
+      889.7403247728604,
+      37.499999,
+      377.72732497498504
+     ],
+     "floorsPct": 5.851493139628733,
+     "crown": 1,
+     "kos": [
+      4,
+      0,
+      6,
+      3
+     ]
+    }
+   ],
+   "checkpoints": [
+    "525427ba",
+    "37bdd5d3",
+    "7dfcd950",
+    "5ab6b824",
+    "9226c824",
+    "bd1b71f0",
+    "37a3cb6a",
+    "2a12f609",
+    "05ab5b4c",
+    "8a7f5ac0",
+    "877915f4",
+    "e6edc9c7",
+    "9b08805f",
+    "ceca6a28",
+    "56c0164d",
+    "4eac0560",
+    "601a1def",
+    "ba406e1f"
+   ],
+   "hash": "ba406e1f",
+   "leader420": 1,
+   "gap420": 3,
+   "floors240": 92.49394673123487,
+   "floors420": 45.39951573849879,
+   "crown420": 1,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 90,
+    "waveStart": 260,
+    "enemySpawn": 4013,
+    "alert": 40,
+    "dash": 454,
+    "propDestroyed": 8030,
+    "arc": 824,
+    "titanAttack": 1808,
+    "telegraphStart": 630,
+    "vine": 444,
+    "bloomSpawn": 1449,
+    "railPick": 95,
+    "footstep": 4308,
+    "enemyFire": 848,
+    "pickup": 29876,
+    "pulse": 265,
+    "telegraphFire": 564,
+    "explosion": 2104,
+    "enemyHit": 5210,
+    "enemyKilled": 3990,
+    "titanHurt": 1014,
+    "projectileHit": 204,
+    "smash": 1628,
+    "ability": 160,
+    "bloomBurst": 1365,
+    "rootSnap": 516,
+    "levelUp": 146,
+    "upgradeProc": 1535,
+    "titanHeal": 1828,
+    "bump": 177,
+    "floorBreak": 5455,
+    "buildingCollapse": 2062,
+    "objectiveSpawn": 70,
+    "objectiveDone": 27,
+    "powerupSpawn": 24,
+    "powerup": 21,
+    "ultCharged": 62,
+    "powerupEnd": 8,
+    "objectiveExpire": 40,
+    "ultFire": 62,
+    "ultPulse": 159,
+    "wireDetonate": 29,
+    "ultEnd": 61,
+    "rankUp": 11,
+    "tenderMarker": 3,
+    "rivalHit": 1143,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "chest": 7,
+    "bossHit": 875,
+    "bossAttack": 5,
+    "bossStagger": 5,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "tenderPaid": 3,
+    "vent": 18,
+    "rooted": 57,
+    "rebuild": 3816,
+    "crown": 1,
+    "evicted": 13,
+    "respawn": 13,
+    "ringStep": 2,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 503.4333333335222
+   },
+   "firstHitS": 240.33333333332197,
+   "hits": 949,
+   "noContest": 194,
+   "evictions": [
+    {
+     "t": 251.6666666666552,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 278.76666666667677,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 301.0000000000278,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 307.66666666669977,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 333.4000000000536,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 344.7666666667293,
+     "victim": 0,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 344.7666666667293,
+     "victim": 3,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 1
+    },
+    {
+     "t": 362.3000000000766,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 367.80000000008096,
+     "victim": 0,
+     "killer": 3,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 373.0000000000851,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 385.33333333342824,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 397.46666666677123,
+     "victim": 0,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 415.46666666678556,
+     "victim": 2,
+     "killer": 3,
+     "assists": 1,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 450.93333333348045,
+     "victim": 2,
+     "killer": 1,
+     "place": 4
+    },
+    {
+     "t": 489.6666666668446,
+     "victim": 3,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 503.4333333335222,
+     "victim": 0,
+     "killer": 1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 438
+    },
+    {
+     "t": 480.00000000017025,
+     "step": 1,
+     "r": 292
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 122.83333333332864,
+     "top": 1,
+     "shares": [
+      0.31849312500000004,
+      0.6815068749999998,
+      0,
+      0
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 227.36666666665604,
+     "top": 3,
+     "shares": [
+      0,
+      0,
+      0.35672951388889046,
+      0.6432704861111095
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 347.03333333339776,
+     "top": 1,
+     "shares": [
+      0.05999999999999985,
+      0.6029801339285723,
+      0.0023260714285714243,
+      0.3346937946428563
+     ]
+    }
+   ],
+   "crownChanges": 1,
+   "railOffers": 90,
+   "railPicks": 95,
+   "standinDrafts": 0,
+   "travel60": [
+    329.1613840175472,
+    448.34528494680757,
+    320.82850263865504,
+    465.19550275676283
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "molo",
+     "level": 25,
+     "rank": 2,
+     "place": 2,
+     "score": 890.2202757034886,
+     "evictions": 0,
+     "koCount": 4,
+     "assists": 2,
+     "pvpDealt": 146.52016910174433,
+     "tonnage": 83632,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 15
+    },
+    {
+     "slot": 1,
+     "titan": "voltkite",
+     "level": 51,
+     "rank": 4,
+     "place": 1,
+     "score": 12402.460568129723,
+     "evictions": 13,
+     "koCount": 0,
+     "assists": 2,
+     "pvpDealt": 2276.7992327255765,
+     "tonnage": 4913516,
+     "peakRank": 4,
+     "eliminated": false,
+     "drafts": 31
+    },
+    {
+     "slot": 2,
+     "titan": "hearthback",
+     "level": 9,
+     "rank": 1,
+     "place": 4,
+     "score": 515.0553462163939,
+     "evictions": 0,
+     "koCount": 6,
+     "assists": 0,
+     "pvpDealt": 89.32033531057765,
+     "tonnage": 28698,
+     "peakRank": 1,
+     "eliminated": true,
+     "drafts": 11
+    },
+    {
+     "slot": 3,
+     "titan": "briarwick",
+     "level": 40,
+     "rank": 4,
+     "place": 3,
+     "score": 6340.637026262931,
+     "evictions": 3,
+     "koCount": 3,
+     "assists": 2,
+     "pvpDealt": 1032.6828710183709,
+     "tonnage": 2931882,
+     "peakRank": 4,
+     "eliminated": true,
+     "drafts": 21
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 2.0971210253720654,
+    "p99Ms": 98.0648000000001,
+    "maxMs": 164.3487
+   }
+  },
+  {
+   "cfg": {
+    "seed": 1337,
+    "biome": "whitestacks",
+    "lineup": [
+     "molo",
+     "voltkite",
+     "hearthback",
+     "briarwick"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 14164,
+   "result": "vs",
+   "endS": 467.13333333349334,
+   "winner": 1,
+   "placements": [
+    2,
+    1,
+    4,
+    3
+   ],
+   "scores": [
+    771.44,
+    5717.3,
+    2452.39,
+    1690.27
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     13,
+     20,
+     14,
+     16
+    ],
+    "rank": [
+     1,
+     2,
+     1,
+     2
+    ],
+    "hpf": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     193.9681106853335,
+     32.153327799996305,
+     71.07025691466771,
+     116.20748999999869
+    ],
+    "floorsPct": 93.54838709677419,
+    "crown": 1,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     16,
+     35,
+     25,
+     23
+    ],
+    "rank": [
+     2,
+     4,
+     2,
+     2
+    ],
+    "hpf": [
+     0,
+     0.9900098823193911,
+     1,
+     1
+    ],
+    "alive": [
+     false,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     230.03692139999995,
+     335.2786549588742,
+     355.0019182479998,
+     139.75163666853337
+    ],
+    "floorsPct": 69.68245967741935,
+    "crown": 1,
+    "kos": [
+     4,
+     0,
+     0,
+     3
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      3,
+      3,
+      4
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.890475504554433,
+      0.8813565618660005,
+      0.9538117647058902,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      19.599999999999994,
+      24.13279999999999,
+      23.046,
+      15.996000000000015
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9613490196078426,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      9.860000000000001,
+      60.70255999999998,
+      2.845999999999986,
+      1.1539999999999822
+     ],
+     "floorsPct": 99.97479838709677,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      5,
+      8,
+      6,
+      8
+     ],
+     "rank": [
+      0,
+      1,
+      0,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9798745098039102,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      58.999999999999964,
+      98.09948400000002,
+      36.81999999999994,
+      58.168999999999876
+     ],
+     "floorsPct": 99.77318548387096,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      9,
+      7,
+      10
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      61.13349999999991,
+      118.68738400000001,
+      2.7459999999999645,
+      17.34959999999973
+     ],
+     "floorsPct": 99.59677419354838,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      10,
+      13,
+      8,
+      11
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      28.47577735199994,
+      8.176372799999536,
+      47.77052024799994,
+      118.49639999999988
+     ],
+     "floorsPct": 98.86592741935483,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      11,
+      15,
+      9,
+      13
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9913882352940979,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      108.6006106853333,
+      69.92697279999892,
+      105.64052024799985,
+      99.07480000000008
+     ],
+     "floorsPct": 97.63104838709677,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      13,
+      17,
+      11,
+      15
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9882352941176471,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      63.86761068533334,
+      172.75511529999756,
+      43.29585358133301,
+      57.62080000000048
+     ],
+     "floorsPct": 96.06854838709677,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      13,
+      20,
+      14,
+      16
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      193.9681106853335,
+      32.153327799996305,
+      71.07025691466771,
+      116.20748999999869
+     ],
+     "floorsPct": 93.54838709677419,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      12,
+      22,
+      16,
+      16
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      0.7744360197887888,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      150.76811068533357,
+      181.80960029999653,
+      182.74575891466768,
+      0.7946049999983185
+     ],
+     "floorsPct": 94.10282258064517,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      11,
+      24,
+      17,
+      17
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.15898781302647078,
+      0.9282922289391099,
+      0.8140568303224541
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      148.90624900000003,
+      48.70032497412981,
+      151.64608391466749,
+      198.4688436685316
+     ],
+     "floorsPct": 94.60685483870968,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      14,
+      25,
+      18,
+      19
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.6256544796931363,
+      0.5305937333425539,
+      0.5480827477231984
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      44.36874900000009,
+      467.1095849741272,
+      157.4500422480003,
+      162.28244366853156
+     ],
+     "floorsPct": 91.55745967741935,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      16,
+      27,
+      20,
+      19
+     ],
+     "rank": [
+      2,
+      3,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9142107979847112,
+      0.958435965071019,
+      0.38780981981292906,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      63.0256240000001,
+      477.1927221741278,
+      189.47754324800002,
+      190.9870386685319
+     ],
+     "floorsPct": 88.68447580645162,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      2
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      17,
+      31,
+      24,
+      20
+     ],
+     "rank": [
+      2,
+      3,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.12287598429132301,
+      0.996767760989394,
+      0.18693162567474175
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      114.87442139999999,
+      447.52702717412865,
+      7.546605748000113,
+      306.222792918532
+     ],
+     "floorsPct": 80.69556451612904,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      0,
+      2
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      16,
+      35,
+      25,
+      23
+     ],
+     "rank": [
+      2,
+      4,
+      2,
+      2
+     ],
+     "hpf": [
+      0,
+      0.9900098823193911,
+      1,
+      1
+     ],
+     "alive": [
+      false,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      230.03692139999995,
+      335.2786549588742,
+      355.0019182479998,
+      139.75163666853337
+     ],
+     "floorsPct": 69.68245967741935,
+     "crown": 1,
+     "kos": [
+      4,
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      17,
+      37,
+      26,
+      25
+     ],
+     "rank": [
+      2,
+      4,
+      2,
+      2
+     ],
+     "hpf": [
+      0.711015290529116,
+      0.8781378135314808,
+      0,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      true,
+      true
+     ],
+     "xp": [
+      201.96410889999993,
+      67.97125821013456,
+      316.7541057479997,
+      233.14185541853385
+     ],
+     "floorsPct": 33.36693548387097,
+     "crown": 1,
+     "kos": [
+      4,
+      0,
+      0,
+      3
+     ]
+    }
+   ],
+   "checkpoints": [
+    "be0d1825",
+    "aac1907e",
+    "e8e4a559",
+    "7f60a5f0",
+    "6b806dbe",
+    "3ae48bf7",
+    "68105a2f",
+    "72fce24d",
+    "5432b2ac",
+    "2ed16452",
+    "71d7361e",
+    "6af72ea2",
+    "4c3569f9",
+    "eb602840",
+    "f9d8b78a",
+    "60fdcb67",
+    "96de2328"
+   ],
+   "hash": "96de2328",
+   "leader420": 1,
+   "gap420": 2,
+   "floors240": 93.54838709677419,
+   "floors420": 69.68245967741935,
+   "crown420": 1,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 81,
+    "waveStart": 240,
+    "enemySpawn": 3177,
+    "alert": 35,
+    "enemyFire": 934,
+    "dash": 429,
+    "telegraphStart": 764,
+    "titanAttack": 1605,
+    "propDestroyed": 4942,
+    "vine": 412,
+    "bloomSpawn": 1035,
+    "railPick": 81,
+    "footstep": 3916,
+    "pulse": 265,
+    "telegraphFire": 664,
+    "explosion": 1585,
+    "arc": 637,
+    "pickup": 17341,
+    "ability": 153,
+    "enemyHit": 4452,
+    "titanHurt": 610,
+    "projectileHit": 327,
+    "enemyKilled": 3162,
+    "bloomBurst": 990,
+    "rootSnap": 360,
+    "wireDetonate": 40,
+    "levelUp": 115,
+    "smash": 1158,
+    "upgradeProc": 535,
+    "bump": 208,
+    "titanHeal": 944,
+    "objectiveSpawn": 66,
+    "objectiveDone": 28,
+    "powerupSpawn": 22,
+    "powerup": 21,
+    "powerupEnd": 13,
+    "ultCharged": 49,
+    "ultFire": 48,
+    "ultPulse": 125,
+    "ultEnd": 48,
+    "floorBreak": 2749,
+    "buildingCollapse": 1122,
+    "objectiveExpire": 35,
+    "rankUp": 10,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossHit": 508,
+    "bossAttack": 13,
+    "rivalHit": 722,
+    "bossStagger": 5,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "chest": 4,
+    "tenderPaid": 3,
+    "vent": 17,
+    "rebuild": 2121,
+    "crown": 1,
+    "evicted": 7,
+    "respawn": 7,
+    "rooted": 34,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 467.13333333349334
+   },
+   "firstHitS": 242.4666666666552,
+   "hits": 549,
+   "noContest": 173,
+   "evictions": [
+    {
+     "t": 252.3333333333224,
+     "victim": 0,
+     "killer": 2,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 266.06666666666666,
+     "victim": 3,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 278.76666666667677,
+     "victim": 0,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 337.23333333338996,
+     "victim": 3,
+     "killer": 2,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 372.433333333418,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 1
+    },
+    {
+     "t": 391.46666666676646,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 418.30000000012114,
+     "victim": 0,
+     "killer": 2,
+     "assists": 1,
+     "levelsLost": 1
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 444.9333333334757,
+     "victim": 2,
+     "killer": 1,
+     "place": 4
+    },
+    {
+     "t": 449.86666666681293,
+     "victim": 3,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 467.13333333349334,
+     "victim": 0,
+     "killer": 1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 384
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 122.29999999999534,
+     "top": 0,
+     "shares": [
+      0.5250894360000001,
+      0.1964132,
+      0.27849736399999986,
+      0
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 231.99999999998911,
+     "top": 2,
+     "shares": [
+      0,
+      0,
+      0.7490446000000032,
+      0.25095539999999683
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 371.600000000084,
+     "top": 1,
+     "shares": [
+      0.2868127999999999,
+      0.5441792000000002,
+      0,
+      0.1690079999999999
+     ]
+    }
+   ],
+   "crownChanges": 1,
+   "railOffers": 81,
+   "railPicks": 81,
+   "standinDrafts": 0,
+   "travel60": [
+    325.86555981070643,
+    360.11427035574286,
+    322.87872413661734,
+    391.4043471886647
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "molo",
+     "level": 18,
+     "rank": 2,
+     "place": 2,
+     "score": 771.4379591077587,
+     "evictions": 0,
+     "koCount": 4,
+     "assists": 1,
+     "pvpDealt": 76.01064415387933,
+     "tonnage": 25846,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 13
+    },
+    {
+     "slot": 1,
+     "titan": "voltkite",
+     "level": 38,
+     "rank": 4,
+     "place": 1,
+     "score": 5717.30115473393,
+     "evictions": 6,
+     "koCount": 0,
+     "assists": 2,
+     "pvpDealt": 816.0017173669651,
+     "tonnage": 2363120,
+     "peakRank": 4,
+     "eliminated": false,
+     "drafts": 21
+    },
+    {
+     "slot": 2,
+     "titan": "hearthback",
+     "level": 26,
+     "rank": 2,
+     "place": 4,
+     "score": 2452.394479902148,
+     "evictions": 4,
+     "koCount": 0,
+     "assists": 1,
+     "pvpDealt": 493.6669453510735,
+     "tonnage": 206798,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 17
+    },
+    {
+     "slot": 3,
+     "titan": "briarwick",
+     "level": 25,
+     "rank": 2,
+     "place": 3,
+     "score": 1690.2693617566838,
+     "evictions": 0,
+     "koCount": 3,
+     "assists": 2,
+     "pvpDealt": 488.87117087834235,
+     "tonnage": 186538,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 18
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.5686475713075354,
+    "p99Ms": 89.74839999999995,
+    "maxMs": 181.1858000000002
+   }
+  },
+  {
+   "cfg": {
+    "seed": 1337,
+    "biome": "lockwater",
+    "lineup": [
+     "molo",
+     "voltkite",
+     "hearthback",
+     "briarwick"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 13786,
+   "result": "vs",
+   "endS": 454.5333333334833,
+   "winner": 3,
+   "placements": [
+    3,
+    2,
+    4,
+    1
+   ],
+   "scores": [
+    628.99,
+    1741.8,
+    344,
+    15837.66
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     14,
+     19,
+     14,
+     32
+    ],
+    "rank": [
+     1,
+     2,
+     1,
+     3
+    ],
+    "hpf": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     191.8441564000002,
+     190.37499835277512,
+     129.6758194555563,
+     235.57733826540658
+    ],
+    "floorsPct": 80.18228558074316,
+    "crown": 3,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     18,
+     19,
+     8,
+     55
+    ],
+    "rank": [
+     2,
+     2,
+     1,
+     4
+    ],
+    "hpf": [
+     1,
+     1,
+     0.26624608395338145,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     34.79999900000001,
+     117.83624835277385,
+     94.574999,
+     443.4246025018335
+    ],
+    "floorsPct": 31.432577705071278,
+    "crown": 3,
+    "kos": [
+     3,
+     5,
+     6,
+     0
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      3,
+      3,
+      4
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.9513906926407317,
+      1,
+      0.9554901960784662,
+      0.9736842105263157
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      4.5099999999999945,
+      16.26559999999999,
+      21.245999999999995,
+      19.376
+     ],
+     "floorsPct": 99.97663005375088,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      5,
+      5,
+      5,
+      6
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9852941176470589,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      44.00799999999997,
+      33.5216,
+      22.605999999999987,
+      24.954140000000002
+     ],
+     "floorsPct": 99.95326010750175,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      6,
+      6,
+      8
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      30.497999999999927,
+      45.7696,
+      46.855999999999966,
+      62.68697999999997
+     ],
+     "floorsPct": 99.71956064501052,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      9,
+      7,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.8959803921568593,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      77.38199999999992,
+      102.55120000000002,
+      45.125999999999976,
+      86.41167999999992
+     ],
+     "floorsPct": 99.27553166627717,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      11,
+      11,
+      9,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      0.8297549019607571,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      30.867156399999907,
+      80.73004999999989,
+      41.7469999999999,
+      202.0305700000002
+     ],
+     "floorsPct": 98.69128301004908,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      12,
+      13,
+      10,
+      18
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      0.8491666666665955,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      93.06665640000016,
+      129.93405,
+      101.23899999999998,
+      257.52569925000086
+     ],
+     "floorsPct": 96.77494741762094,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      13,
+      15,
+      12,
+      24
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      195.7504064000002,
+      150.02764999999968,
+      171.58899999999994,
+      235.91147825000007
+     ],
+     "floorsPct": 92.21780789904184,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      14,
+      19,
+      14,
+      32
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      3
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      191.8441564000002,
+      190.37499835277512,
+      129.6758194555563,
+      235.57733826540658
+     ],
+     "floorsPct": 80.18228558074316,
+     "crown": 3,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      15,
+      19,
+      13,
+      36
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      0.203459793840307,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      197.80040640000018,
+      148.83349835277502,
+      16.87581945555629,
+      506.2255890220059
+     ],
+     "floorsPct": 70.7174573498481,
+     "crown": 3,
+     "kos": [
+      0,
+      1,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      15,
+      18,
+      11,
+      41
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      0.40687995783069836,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      64.68749899999997,
+      175.4029983527744,
+      135.42581945555628,
+      665.3150456443084
+     ],
+     "floorsPct": 31.736387006309887,
+     "crown": 3,
+     "kos": [
+      1,
+      2,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      14,
+      21,
+      10,
+      43
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      1,
+      0.5287108332386725,
+      0.12627316447806022,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      116.21249899999998,
+      228.81474835277405,
+      11.999999000000003,
+      937.5172384163217
+     ],
+     "floorsPct": 37.345174106099556,
+     "crown": 3,
+     "kos": [
+      2,
+      2,
+      3,
+      0
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      16,
+      20,
+      8,
+      49
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      1,
+      0.10306234748238902,
+      0.5938221257959426,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      56.18749899999998,
+      212.42724835277343,
+      95.999999,
+      323.11046416096656
+     ],
+     "floorsPct": 41.85557373218042,
+     "crown": 3,
+     "kos": [
+      2,
+      3,
+      4,
+      0
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      16,
+      19,
+      8,
+      51
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      0,
+      1,
+      0.8032653767126892,
+      1
+     ],
+     "alive": [
+      false,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      260.999999,
+      254.52124835277368,
+      82.499999,
+      1182.1662720152212
+     ],
+     "floorsPct": 38.81748071979435,
+     "crown": 3,
+     "kos": [
+      3,
+      4,
+      5,
+      0
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      18,
+      19,
+      8,
+      55
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      1,
+      1,
+      0.26624608395338145,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      34.79999900000001,
+      117.83624835277385,
+      94.574999,
+      443.4246025018335
+     ],
+     "floorsPct": 31.432577705071278,
+     "crown": 3,
+     "kos": [
+      3,
+      5,
+      6,
+      0
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      18,
+      21,
+      8,
+      57
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      4
+     ],
+     "hpf": [
+      0,
+      0.7002639245225004,
+      0,
+      0.9477248000979428
+     ],
+     "alive": [
+      false,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      true,
+      false,
+      true,
+      false
+     ],
+     "xp": [
+      115.79999900000001,
+      297.224498352773,
+      94.574999,
+      600.3662783543346
+     ],
+     "floorsPct": 12.456181350782893,
+     "crown": 3,
+     "kos": [
+      3,
+      5,
+      6,
+      0
+     ]
+    }
+   ],
+   "checkpoints": [
+    "708c7d9a",
+    "4b372c44",
+    "d741bc52",
+    "23955703",
+    "cccbfda3",
+    "bd7b1a32",
+    "35efb1ab",
+    "e0876d85",
+    "6f108f87",
+    "3f2aadab",
+    "31a00ef9",
+    "42c64b76",
+    "d0fd814d",
+    "9e847fb4",
+    "751c02c7",
+    "b1d657e6",
+    "c2e5397e"
+   ],
+   "hash": "c2e5397e",
+   "leader420": 3,
+   "gap420": 3,
+   "floors240": 80.18228558074316,
+   "floors420": 31.432577705071278,
+   "crown420": 3,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 83,
+    "waveStart": 232,
+    "enemySpawn": 3282,
+    "alert": 37,
+    "dash": 448,
+    "telegraphStart": 632,
+    "titanAttack": 1396,
+    "propDestroyed": 6190,
+    "vine": 413,
+    "bloomSpawn": 1596,
+    "railPick": 85,
+    "footstep": 4190,
+    "enemyFire": 756,
+    "enemyHit": 3942,
+    "enemyKilled": 3269,
+    "telegraphFire": 518,
+    "explosion": 1991,
+    "pulse": 259,
+    "arc": 711,
+    "titanHurt": 660,
+    "projectileHit": 129,
+    "pickup": 30327,
+    "smash": 851,
+    "ability": 150,
+    "bloomBurst": 1513,
+    "rootSnap": 1070,
+    "levelUp": 125,
+    "wireDetonate": 39,
+    "bump": 159,
+    "titanHeal": 422,
+    "floorBreak": 6905,
+    "upgradeProc": 818,
+    "objectiveSpawn": 57,
+    "objectiveDone": 24,
+    "powerupSpawn": 20,
+    "powerup": 16,
+    "ultCharged": 49,
+    "ultFire": 49,
+    "powerupEnd": 8,
+    "ultPulse": 110,
+    "ultEnd": 49,
+    "objectiveExpire": 32,
+    "rankUp": 9,
+    "buildingCollapse": 2203,
+    "tenderMarker": 3,
+    "vent": 14,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossAttack": 8,
+    "bossHit": 625,
+    "bossStagger": 4,
+    "bossPhase": 6,
+    "rivalHit": 799,
+    "gateDefeated": 3,
+    "chest": 7,
+    "tenderPaid": 3,
+    "rebuild": 6387,
+    "rooted": 77,
+    "crown": 1,
+    "evicted": 14,
+    "respawn": 14,
+    "gateReposition": 1,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 454.5333333334833
+   },
+   "firstHitS": 240.9999999999886,
+   "hits": 607,
+   "noContest": 192,
+   "evictions": [
+    {
+     "t": 254.4999999999908,
+     "victim": 2,
+     "killer": 3,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 257.3999999999931,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 272.3666666666717,
+     "victim": 0,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 290.73333333335296,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 294.90000000002294,
+     "victim": 2,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 301.9000000000285,
+     "victim": 0,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 313.90000000003806,
+     "victim": 2,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 331.36666666671863,
+     "victim": 2,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 337.8666666667238,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 367.3666666667473,
+     "victim": 2,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 1
+    },
+    {
+     "t": 374.8333333334199,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 389.3666666667648,
+     "victim": 0,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 1
+    },
+    {
+     "t": 398.000000000105,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 1
+    },
+    {
+     "t": 410.3000000001148,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 422.13333333345753,
+     "victim": 2,
+     "killer": 3,
+     "place": 4
+    },
+    {
+     "t": 435.1333333334679,
+     "victim": 0,
+     "killer": 3,
+     "place": 3
+    },
+    {
+     "t": 454.5333333334833,
+     "victim": 1,
+     "killer": 3,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 466.875
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 131.39999999999483,
+     "top": 0,
+     "shares": [
+      0.8036526000000002,
+      0.19634739999999987,
+      0,
+      0
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 231.1333333333225,
+     "top": 1,
+     "shares": [
+      0.1451637500000007,
+      0.5186315877777755,
+      0.3362046622222237,
+      0
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 358.2333333334067,
+     "top": 3,
+     "shares": [
+      0,
+      0.09658758768000006,
+      0,
+      0.9034124123199999
+     ]
+    }
+   ],
+   "crownChanges": 1,
+   "railOffers": 83,
+   "railPicks": 85,
+   "standinDrafts": 0,
+   "travel60": [
+    332.79133338378017,
+    415.057979019089,
+    314.5706746305498,
+    371.1512890805956
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "molo",
+     "level": 18,
+     "rank": 2,
+     "place": 3,
+     "score": 628.985952813707,
+     "evictions": 0,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 2.5045239068533562,
+     "tonnage": 39332,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 13
+    },
+    {
+     "slot": 1,
+     "titan": "voltkite",
+     "level": 21,
+     "rank": 2,
+     "place": 2,
+     "score": 1741.8025761307242,
+     "evictions": 1,
+     "koCount": 5,
+     "assists": 1,
+     "pvpDealt": 433.0723017466958,
+     "tonnage": 132188,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 17
+    },
+    {
+     "slot": 2,
+     "titan": "hearthback",
+     "level": 8,
+     "rank": 1,
+     "place": 4,
+     "score": 344.0005556391204,
+     "evictions": 0,
+     "koCount": 6,
+     "assists": 0,
+     "pvpDealt": 16.303578486226648,
+     "tonnage": 10532,
+     "peakRank": 1,
+     "eliminated": true,
+     "drafts": 14
+    },
+    {
+     "slot": 3,
+     "titan": "briarwick",
+     "level": 57,
+     "rank": 4,
+     "place": 1,
+     "score": 15837.663490565303,
+     "evictions": 16,
+     "koCount": 0,
+     "assists": 1,
+     "pvpDealt": 1749.9608834346514,
+     "tonnage": 9116718,
+     "peakRank": 4,
+     "eliminated": false,
+     "drafts": 33
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.5775923400551257,
+    "p99Ms": 78.9076,
+    "maxMs": 146.57510000000002
+   }
+  },
+  {
+   "cfg": {
+    "seed": 7,
+    "biome": "grideast",
+    "lineup": [
+     "voltkite",
+     "hearthback",
+     "briarwick",
+     "molo"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 13101,
+   "result": "vs",
+   "endS": 431.7000000001318,
+   "winner": 1,
+   "placements": [
+    4,
+    1,
+    3,
+    2
+   ],
+   "scores": [
+    2064.42,
+    4330.96,
+    2228.51,
+    470.22
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     14,
+     14,
+     16,
+     14
+    ],
+    "rank": [
+     1,
+     1,
+     2,
+     1
+    ],
+    "hpf": [
+     1,
+     0.9756655882352965,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     2.591802746211592,
+     89.8675559201389,
+     98.0850818181814,
+     129.53324999999987
+    ],
+    "floorsPct": 97.606483226536,
+    "crown": 2,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     22,
+     22,
+     24,
+     18
+    ],
+    "rank": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "hpf": [
+     0.09193081731666523,
+     0.8166666666666668,
+     0.22987107748767321,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     77.54951713530399,
+     256.5117920601418,
+     120.1153147272724,
+     147.64999900000007
+    ],
+    "floorsPct": 93.06445533358462,
+    "crown": 2,
+    "kos": [
+     2,
+     3,
+     4,
+     2
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      0.9612156862745106,
+      1,
+      0.9136484511753727
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      19.759999999999998,
+      33.86299999999999,
+      15.200000000000001,
+      16.519999999999996
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      5,
+      6,
+      5,
+      4
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      0.9901960784313726,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      30.12666666666662,
+      11.385949999999998,
+      58.467000000000006,
+      42.71799999999997
+     ],
+     "floorsPct": 99.98115341123257,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      7,
+      8,
+      6
+     ],
+     "rank": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "hpf": [
+      1,
+      0.9720156862745104,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      60.75666666666655,
+      77.97036199999992,
+      7.499999999999985,
+      24.14799999999993
+     ],
+     "floorsPct": 99.8869204673954,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      8,
+      9,
+      7
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      0.9719941176470589,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      25.02066666666651,
+      67.86076399999989,
+      8.399999999999967,
+      54.86999999999994
+     ],
+     "floorsPct": 99.8303807010931,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      9,
+      9,
+      11,
+      8
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      0.9983843137254816,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      83.07961212121194,
+      42.505799999999844,
+      126.62151515151504,
+      102.15299999999986
+     ],
+     "floorsPct": 99.56652845834904,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      10,
+      11,
+      13,
+      10
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      84.75161212121193,
+      32.43686799999967,
+      71.3571818181818,
+      103.14099999999975
+     ],
+     "floorsPct": 99.09536373916322,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      11,
+      12,
+      14,
+      13
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      91.54761212121166,
+      72.03306999999977,
+      217.74118181818156,
+      52.843999999999625
+     ],
+     "floorsPct": 98.2284206558613,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      14,
+      14,
+      16,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      2,
+      1
+     ],
+     "hpf": [
+      1,
+      0.9756655882352965,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      2.591802746211592,
+      89.8675559201389,
+      98.0850818181814,
+      129.53324999999987
+     ],
+     "floorsPct": 97.606483226536,
+     "crown": 2,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      12,
+      17,
+      16,
+      16
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.49093131146191354,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      161.62780274621167,
+      115.66835975347223,
+      71.8714128181817,
+      42.23502500000005
+     ],
+     "floorsPct": 96.30606860158312,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      14,
+      19,
+      16,
+      17
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9187187969348446,
+      0.2588546659192208,
+      0,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      110.15513607954567,
+      141.53891533680638,
+      39.94055481818064,
+      190.50580833333396
+     ],
+     "floorsPct": 94.34602336977007,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      16,
+      21,
+      16,
+      16
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.5330510741943612,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      110.10380274621254,
+      314.9862975868074,
+      246.87373781818053,
+      190.5084416666677
+     ],
+     "floorsPct": 93.62985299660761,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      3,
+      1
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      19,
+      20,
+      19,
+      17
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.5925045198344154,
+      0.8478775164546672,
+      0.8367673850772631,
+      0.305757808240259
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      191.12213074621243,
+      264.2762938368078,
+      90.64891181818072,
+      232.40939166666752
+     ],
+     "floorsPct": 93.98793818318885,
+     "crown": 1,
+     "kos": [
+      1,
+      1,
+      3,
+      1
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      20,
+      20,
+      23,
+      18
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.9492925054848891,
+      0.45294414573441105,
+      0.3710140247449024
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      22.46991713530357,
+      304.88404252680766,
+      151.2221197272724,
+      227.37939166666752
+     ],
+     "floorsPct": 94.10101771579345,
+     "crown": 2,
+     "kos": [
+      2,
+      2,
+      3,
+      1
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      22,
+      22,
+      24,
+      18
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.09193081731666523,
+      0.8166666666666668,
+      0.22987107748767321,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      77.54951713530399,
+      256.5117920601418,
+      120.1153147272724,
+      147.64999900000007
+     ],
+     "floorsPct": 93.06445533358462,
+     "crown": 2,
+     "kos": [
+      2,
+      3,
+      4,
+      2
+     ]
+    }
+   ],
+   "checkpoints": [
+    "041ded84",
+    "fd9a080f",
+    "78047914",
+    "bfb78656",
+    "66c1fd73",
+    "0e4d42bd",
+    "eabe5350",
+    "3a94e111",
+    "f3b711e6",
+    "6a826b92",
+    "6c76b3ee",
+    "4ec4ff22",
+    "fd271ab9",
+    "64527765",
+    "1dfcb5dd",
+    "6cc16fbf"
+   ],
+   "hash": "6cc16fbf",
+   "leader420": 2,
+   "gap420": 0,
+   "floors240": 97.606483226536,
+   "floors420": 93.06445533358462,
+   "crown420": 2,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 71,
+    "waveStart": 226,
+    "enemySpawn": 3108,
+    "alert": 31,
+    "dash": 417,
+    "telegraphStart": 713,
+    "titanAttack": 1518,
+    "propDestroyed": 2499,
+    "vine": 405,
+    "bloomSpawn": 935,
+    "railPick": 71,
+    "arc": 576,
+    "footstep": 3643,
+    "telegraphFire": 614,
+    "explosion": 1442,
+    "enemyFire": 793,
+    "pulse": 223,
+    "titanHurt": 401,
+    "projectileHit": 209,
+    "pickup": 8062,
+    "enemyHit": 3685,
+    "enemyKilled": 3039,
+    "ability": 160,
+    "bloomBurst": 882,
+    "rootSnap": 359,
+    "bump": 221,
+    "wireDetonate": 39,
+    "smash": 411,
+    "titanHeal": 681,
+    "levelUp": 105,
+    "upgradeProc": 484,
+    "objectiveSpawn": 55,
+    "objectiveDone": 19,
+    "powerupSpawn": 15,
+    "powerup": 13,
+    "ultCharged": 47,
+    "ultFire": 47,
+    "powerupEnd": 8,
+    "ultPulse": 118,
+    "ultEnd": 46,
+    "floorBreak": 684,
+    "objectiveExpire": 34,
+    "rankUp": 8,
+    "buildingCollapse": 295,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossHit": 1405,
+    "bossAttack": 15,
+    "rivalHit": 614,
+    "bossStagger": 6,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "chest": 3,
+    "tenderPaid": 3,
+    "vent": 25,
+    "rooted": 14,
+    "crown": 6,
+    "evicted": 11,
+    "respawn": 11,
+    "rebuild": 619,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 431.7000000001318
+   },
+   "firstHitS": 242.73333333332184,
+   "hits": 338,
+   "noContest": 276,
+   "evictions": [
+    {
+     "t": 253.63333333332343,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 260.8999999999959,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 1
+    },
+    {
+     "t": 295.8666666666904,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 316.16666666670653,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 319.90000000004284,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 336.033333333389,
+     "victim": 1,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 372.1666666667511,
+     "victim": 1,
+     "killer": 2,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 383.0666666667598,
+     "victim": 0,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 392.63333333343405,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 401.10000000010746,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 410.56666666678166,
+     "victim": 1,
+     "killer": 2,
+     "assists": 1,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 421.1000000001234,
+     "victim": 0,
+     "killer": 2,
+     "place": 4
+    },
+    {
+     "t": 425.7333333334604,
+     "victim": 2,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 431.7000000001318,
+     "victim": 3,
+     "killer": 1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 438
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 121.03333333332874,
+     "top": 2,
+     "shares": [
+      0.2922909090909091,
+      0.13197022727272725,
+      0.49187272727272724,
+      0.08386613636363653
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 235.5999999999889,
+     "top": 1,
+     "shares": [
+      0.4901737569444442,
+      0.5098262430555559,
+      0,
+      0
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 371.7666666667508,
+     "top": 0,
+     "shares": [
+      0.5677192012121206,
+      0.26421334424242426,
+      0.16806745454545513,
+      0
+     ]
+    }
+   ],
+   "crownChanges": 6,
+   "railOffers": 71,
+   "railPicks": 71,
+   "standinDrafts": 0,
+   "travel60": [
+    449.19277307676487,
+    275.25503314078077,
+    366.7535794541707,
+    312.3112930070174
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "voltkite",
+     "level": 22,
+     "rank": 2,
+     "place": 4,
+     "score": 2064.416182044388,
+     "evictions": 1,
+     "koCount": 2,
+     "assists": 4,
+     "pvpDealt": 449.1055109350728,
+     "tonnage": 111150,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 15
+    },
+    {
+     "slot": 1,
+     "titan": "hearthback",
+     "level": 23,
+     "rank": 2,
+     "place": 1,
+     "score": 4330.956195334271,
+     "evictions": 9,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 1110.1436254815292,
+     "tonnage": 188866,
+     "peakRank": 2,
+     "eliminated": false,
+     "drafts": 19
+    },
+    {
+     "slot": 2,
+     "titan": "briarwick",
+     "level": 24,
+     "rank": 2,
+     "place": 3,
+     "score": 2228.5125516243224,
+     "evictions": 4,
+     "koCount": 4,
+     "assists": 0,
+     "pvpDealt": 485.02724853943397,
+     "tonnage": 160476,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 19
+    },
+    {
+     "slot": 3,
+     "titan": "molo",
+     "level": 19,
+     "rank": 2,
+     "place": 2,
+     "score": 470.2183838926346,
+     "evictions": 0,
+     "koCount": 2,
+     "assists": 0,
+     "pvpDealt": 50.87927149177183,
+     "tonnage": 43300,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 15
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 2.438821357148314,
+    "p99Ms": 69.41159999999945,
+    "maxMs": 144.79809999999998
+   }
+  },
+  {
+   "cfg": {
+    "seed": 7,
+    "biome": "whitestacks",
+    "lineup": [
+     "voltkite",
+     "hearthback",
+     "briarwick",
+     "molo"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 14813,
+   "result": "vs",
+   "endS": 488.7666666668439,
+   "winner": 1,
+   "placements": [
+    2,
+    1,
+    3,
+    4
+   ],
+   "scores": [
+    3326.79,
+    2904.47,
+    2319.2,
+    1164.11
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     17,
+     15,
+     14,
+     19
+    ],
+    "rank": [
+     2,
+     1,
+     1,
+     2
+    ],
+    "hpf": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     39.2778863464678,
+     218.3775188078243,
+     1.7400646989938866,
+     199.80205703125122
+    ],
+    "floorsPct": 92.03031094852365,
+    "crown": 3,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     29,
+     22,
+     24,
+     24
+    ],
+    "rank": [
+     3,
+     2,
+     2,
+     2
+    ],
+    "hpf": [
+     0.1432040527472527,
+     1,
+     0.9047598350440114,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     473.29471081126826,
+     69.63010489949211,
+     187.0343990000001,
+     129.76896076666637
+    ],
+    "floorsPct": 82.6234648549778,
+    "crown": 0,
+    "kos": [
+     1,
+     3,
+     2,
+     2
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      3,
+      3,
+      3
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      0.9950980392157291,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      4.645999999999987,
+      7.825800000000003,
+      29.080000000000005,
+      5.036999999999998
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      4,
+      4,
+      5,
+      5
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      33.88599999999997,
+      40.307800000000036,
+      45.580000000000005,
+      34.039100000000005
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      6,
+      7,
+      8
+     ],
+     "rank": [
+      0,
+      0,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      1.8059999999999012,
+      41.328400000000066,
+      3.6879999999999935,
+      17.475299999999972
+     ],
+     "floorsPct": 99.94773974392474,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      6,
+      8,
+      8,
+      10
+     ],
+     "rank": [
+      0,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      0.9390196078431124,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      62.64733333333323,
+      18.689800000000112,
+      20.437999999999967,
+      60.70479999999988
+     ],
+     "floorsPct": 99.50352756728508,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      10,
+      9,
+      9,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.959066889734648,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      68.70964999999993,
+      80.57800000000013,
+      80.32199999999993,
+      125.35333124999998
+     ],
+     "floorsPct": 98.43219231774236,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      12,
+      11,
+      11,
+      15
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      110.60270000000017,
+      63.83146666666681,
+      135.21233333333313,
+      31.289581250000467
+     ],
+     "floorsPct": 96.96890514763523,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      14,
+      13,
+      13,
+      16
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      0.9821568627450696,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      81.58450000000065,
+      60.72919999999998,
+      12.508559999999477,
+      215.4972328125007
+     ],
+     "floorsPct": 95.7146590018291,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      17,
+      15,
+      14,
+      19
+     ],
+     "rank": [
+      2,
+      1,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      39.2778863464678,
+      218.3775188078243,
+      1.7400646989938866,
+      199.80205703125122
+     ],
+     "floorsPct": 92.03031094852365,
+     "crown": 3,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      18,
+      17,
+      15,
+      21
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      235.16679926313464,
+      110.2048238078242,
+      193.76102469899388,
+      254.70803906250234
+     ],
+     "floorsPct": 93.20616671021688,
+     "crown": 3,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      20,
+      16,
+      17,
+      23
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.6861570809137825,
+      1,
+      1,
+      0.10255149309680499
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      182.91401842980022,
+      247.8693263078246,
+      190.55092336566057,
+      363.8546640625028
+     ],
+     "floorsPct": 94.35589234387248,
+     "crown": 3,
+     "kos": [
+      0,
+      1,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      23,
+      20,
+      19,
+      22
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.4763566292433141,
+      0.24917496732026154,
+      1,
+      0.9883910192374887
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      343.54402062146784,
+      143.39873026615854,
+      102.93482469899399,
+      388.4082310624998
+     ],
+     "floorsPct": 92.10870133263653,
+     "crown": 0,
+     "kos": [
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      23,
+      21,
+      24,
+      21
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0.399056094771253,
+      0.7156241483532128,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      31.521422288134033,
+      290.0264852661585,
+      125.53522869899382,
+      231.63978106249968
+     ],
+     "floorsPct": 89.67859942513718,
+     "crown": 2,
+     "kos": [
+      1,
+      1,
+      0,
+      2
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      26,
+      21,
+      25,
+      23
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.12425733308934313,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      433.03843471752066,
+      347.5947107328251,
+      123.21196100000006,
+      126.87523501666618
+     ],
+     "floorsPct": 88.13692187091716,
+     "crown": 0,
+     "kos": [
+      1,
+      2,
+      1,
+      2
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      29,
+      22,
+      24,
+      24
+     ],
+     "rank": [
+      3,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.1432040527472527,
+      1,
+      0.9047598350440114,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      473.29471081126826,
+      69.63010489949211,
+      187.0343990000001,
+      129.76896076666637
+     ],
+     "floorsPct": 82.6234648549778,
+     "crown": 0,
+     "kos": [
+      1,
+      3,
+      2,
+      2
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      32,
+      24,
+      25,
+      24
+     ],
+     "rank": [
+      3,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.5932040527472399,
+      0.6604719192306795,
+      0,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      true,
+      true
+     ],
+     "xp": [
+      132.32998253001762,
+      352.5286048994924,
+      135.73281900000003,
+      370.4998407666663
+     ],
+     "floorsPct": 42.984060621897044,
+     "crown": 0,
+     "kos": [
+      1,
+      3,
+      2,
+      2
+     ]
+    },
+    {
+     "t": 480.00000000017025,
+     "phase": "final",
+     "lv": [
+      33,
+      26,
+      25,
+      24
+     ],
+     "rank": [
+      3,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.09302662505410089,
+      0.3211482356288303,
+      0,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      true,
+      true
+     ],
+     "xp": [
+      615.619402842515,
+      462.98253406616016,
+      135.73281900000003,
+      370.4998407666663
+     ],
+     "floorsPct": 29.265743402142668,
+     "crown": 0,
+     "kos": [
+      1,
+      3,
+      2,
+      2
+     ]
+    }
+   ],
+   "checkpoints": [
+    "ee3a0e13",
+    "b14f2ac3",
+    "a993f188",
+    "f37e85e1",
+    "42372f51",
+    "931695d8",
+    "63fb8c1d",
+    "1ae03698",
+    "cd735fd4",
+    "82e80587",
+    "a4d9012b",
+    "dfa3434f",
+    "720fd46a",
+    "92301cef",
+    "663884ad",
+    "8977a9ab",
+    "a07d794d",
+    "ef9d052d"
+   ],
+   "hash": "ef9d052d",
+   "leader420": 0,
+   "gap420": 1,
+   "floors240": 92.03031094852365,
+   "floors420": 82.6234648549778,
+   "crown420": 0,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 87,
+    "waveStart": 244,
+    "enemySpawn": 3031,
+    "alert": 38,
+    "dash": 365,
+    "vine": 368,
+    "bloomSpawn": 876,
+    "titanAttack": 1545,
+    "railPick": 86,
+    "propDestroyed": 4577,
+    "arc": 739,
+    "footstep": 3771,
+    "pulse": 261,
+    "pickup": 16149,
+    "enemyFire": 633,
+    "titanHurt": 486,
+    "projectileHit": 134,
+    "explosion": 1415,
+    "ability": 163,
+    "bloomBurst": 829,
+    "enemyHit": 4662,
+    "enemyKilled": 3000,
+    "rootSnap": 336,
+    "smash": 677,
+    "telegraphStart": 630,
+    "bump": 169,
+    "telegraphFire": 571,
+    "titanHeal": 1161,
+    "upgradeProc": 455,
+    "levelUp": 123,
+    "wireDetonate": 37,
+    "objectiveSpawn": 64,
+    "objectiveDone": 28,
+    "powerupSpawn": 22,
+    "powerup": 20,
+    "objectiveExpire": 36,
+    "powerupEnd": 7,
+    "ultCharged": 50,
+    "ultFire": 50,
+    "ultPulse": 130,
+    "ultEnd": 50,
+    "rankUp": 10,
+    "floorBreak": 1986,
+    "buildingCollapse": 1114,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossHit": 858,
+    "bossAttack": 11,
+    "bossStagger": 5,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "chest": 7,
+    "tenderPaid": 3,
+    "vent": 27,
+    "rivalHit": 472,
+    "rebuild": 1812,
+    "crown": 5,
+    "evicted": 8,
+    "respawn": 8,
+    "rooted": 10,
+    "ringStep": 2,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 488.7666666668439
+   },
+   "firstHitS": 272.56666666667184,
+   "hits": 452,
+   "noContest": 20,
+   "evictions": [
+    {
+     "t": 291.83333333335383,
+     "victim": 1,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 304.43333333336386,
+     "victim": 3,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 349.000000000066,
+     "victim": 0,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 355.5333333334045,
+     "victim": 3,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 366.63333333341336,
+     "victim": 1,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 377.7333333334222,
+     "victim": 2,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 404.4000000001101,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 414.8666666667851,
+     "victim": 1,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 434.16666666680044,
+     "victim": 3,
+     "killer": 2,
+     "place": 4
+    },
+    {
+     "t": 434.16666666680044,
+     "victim": 2,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 488.7666666668439,
+     "victim": 0,
+     "killer": -1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 384
+    },
+    {
+     "t": 480.00000000017025,
+     "step": 1,
+     "r": 256
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 132.56666666666143,
+     "top": 0,
+     "shares": [
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 228.99999999998929,
+     "top": 1,
+     "shares": [
+      0.1734594904385554,
+      0.8028058669504006,
+      0.023734642611044014,
+      0
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 363.0333333334105,
+     "top": 2,
+     "shares": [
+      0.11613473241025564,
+      0.00886297575757576,
+      0.6314505827412594,
+      0.24355170909090917
+     ]
+    }
+   ],
+   "crownChanges": 5,
+   "railOffers": 87,
+   "railPicks": 86,
+   "standinDrafts": 0,
+   "travel60": [
+    415.4125322465279,
+    318.36364451951204,
+    387.47457870482805,
+    341.0872361329951
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "voltkite",
+     "level": 34,
+     "rank": 3,
+     "place": 2,
+     "score": 3326.7880497081796,
+     "evictions": 3,
+     "koCount": 1,
+     "assists": 0,
+     "pvpDealt": 563.1628914267682,
+     "tonnage": 963584,
+     "peakRank": 3,
+     "eliminated": true,
+     "drafts": 21
+    },
+    {
+     "slot": 1,
+     "titan": "hearthback",
+     "level": 28,
+     "rank": 3,
+     "place": 1,
+     "score": 2904.4681659818452,
+     "evictions": 2,
+     "koCount": 3,
+     "assists": 1,
+     "pvpDealt": 713.1087565847263,
+     "tonnage": 484750,
+     "peakRank": 3,
+     "eliminated": false,
+     "drafts": 19
+    },
+    {
+     "slot": 2,
+     "titan": "briarwick",
+     "level": 25,
+     "rank": 2,
+     "place": 3,
+     "score": 2319.2019199519673,
+     "evictions": 4,
+     "koCount": 2,
+     "assists": 0,
+     "pvpDealt": 543.1941761731381,
+     "tonnage": 136258,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 18
+    },
+    {
+     "slot": 3,
+     "titan": "molo",
+     "level": 24,
+     "rank": 2,
+     "place": 4,
+     "score": 1164.1133446120546,
+     "evictions": 1,
+     "koCount": 2,
+     "assists": 1,
+     "pvpDealt": 239.10091594239088,
+     "tonnage": 112846,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 16
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.4168542766488854,
+    "p99Ms": 71.95439999999962,
+    "maxMs": 217.4382999999998
+   }
+  },
+  {
+   "cfg": {
+    "seed": 7,
+    "biome": "lockwater",
+    "lineup": [
+     "voltkite",
+     "hearthback",
+     "briarwick",
+     "molo"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 14119,
+   "result": "vs",
+   "endS": 465.63333333349215,
+   "winner": 1,
+   "placements": [
+    4,
+    1,
+    2,
+    3
+   ],
+   "scores": [
+    1387.41,
+    4762.96,
+    1647.85,
+    798.28
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     14,
+     14,
+     14,
+     13
+    ],
+    "rank": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "hpf": [
+     0.7693080850887128,
+     1,
+     0.9927579365079375,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     172.8685768294271,
+     176.1250630452403,
+     146.1859999999997,
+     56.28335086666663
+    ],
+    "floorsPct": 97.16959598265235,
+    "crown": 1,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     19,
+     25,
+     21,
+     14
+    ],
+    "rank": [
+     2,
+     2,
+     2,
+     1
+    ],
+    "hpf": [
+     0.7306985104302857,
+     0.11957207300213638,
+     0.15940433376613192,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     230.21070631404393,
+     315.2043175144222,
+     61.81428433333358,
+     186.0243739999998
+    ],
+    "floorsPct": 93.51746176671992,
+    "crown": 1,
+    "kos": [
+     3,
+     0,
+     1,
+     3
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      2,
+      3,
+      2
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      0.9852941176470589,
+      1,
+      0.9805194805194806
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      8.167839999999993,
+      21.8869,
+      25.92,
+      20.249999999999996
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      5,
+      4,
+      5,
+      3
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      23.53423999999997,
+      46.628900000000016,
+      14.826666666666664,
+      33.52999999999997
+     ],
+     "floorsPct": 99.97717416115042,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      6,
+      6,
+      5
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.9961269841269843,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      45.99423999999993,
+      33.020900000000005,
+      62.47999999999999,
+      20.571666666666616
+     ],
+     "floorsPct": 99.95434832230085,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      7,
+      8,
+      6
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      23.00463999999989,
+      85.24539999999995,
+      21.729999999999947,
+      38.85566666666661
+     ],
+     "floorsPct": 99.90869664460169,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      9,
+      9,
+      8,
+      8
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9931121127932698,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      100.51733320799995,
+      30.97929999999994,
+      85.59399999999994,
+      97.56869253333335
+     ],
+     "floorsPct": 99.6804382561059,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      11,
+      10,
+      10,
+      11
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      115.91333320800013,
+      82.80905000000001,
+      82.1819999999998,
+      51.96940086666681
+     ],
+     "floorsPct": 98.88153389637068,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      13,
+      11,
+      12,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      89.71333320800056,
+      106.53440000000016,
+      92.96799999999966,
+      92.64490086666673
+     ],
+     "floorsPct": 98.01415202008674,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      14,
+      14,
+      14,
+      13
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.7693080850887128,
+      1,
+      0.9927579365079375,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      172.8685768294271,
+      176.1250630452403,
+      146.1859999999997,
+      56.28335086666663
+     ],
+     "floorsPct": 97.16959598265235,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      13,
+      15,
+      15,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      0.6755021611567791,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      170.05436349609369,
+      224.239230711907,
+      146.29399999999956,
+      92.03457586666693
+     ],
+     "floorsPct": 96.50764665601461,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      13,
+      18,
+      17,
+      11
+     ],
+     "rank": [
+      1,
+      2,
+      2,
+      1
+     ],
+     "hpf": [
+      1,
+      0.9675669831384445,
+      1,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      190.08343016276027,
+      202.43554245857388,
+      140.8061499999993,
+      160.999999
+     ],
+     "floorsPct": 94.3620178041543,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      2
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      16,
+      20,
+      19,
+      13
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      84.40075549609354,
+      270.6187924585754,
+      129.74450000000002,
+      105.14249899999989
+     ],
+     "floorsPct": 91.87400136955033,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      2
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      18,
+      21,
+      20,
+      11
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      1
+     ],
+     "hpf": [
+      0.6423553211733198,
+      1,
+      0.7812704661562008,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      49.41532449609335,
+      276.0018549585769,
+      216.847,
+      133.60499899999988
+     ],
+     "floorsPct": 93.24355170052499,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      0,
+      3
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      18,
+      23,
+      20,
+      13
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      1
+     ],
+     "hpf": [
+      0.632315884392472,
+      0.27005934825113126,
+      0.7694739136330137,
+      0.8754816595751668
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      33.50825031404423,
+      410.80945293108715,
+      105.33083433333381,
+      10.31124899999982
+     ],
+     "floorsPct": 94.08810773795938,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      19,
+      25,
+      21,
+      14
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      1
+     ],
+     "hpf": [
+      0.7306985104302857,
+      0.11957207300213638,
+      0.15940433376613192,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      230.21070631404393,
+      315.2043175144222,
+      61.81428433333358,
+      186.0243739999998
+     ],
+     "floorsPct": 93.51746176671992,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      1,
+      3
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      21,
+      27,
+      22,
+      17
+     ],
+     "rank": [
+      2,
+      3,
+      2,
+      2
+     ],
+     "hpf": [
+      0.8079566389202789,
+      1,
+      0.29615479290851776,
+      0.5397673084994047
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      53.410979647376884,
+      519.6246224102617,
+      185.66531766666657,
+      14.936045874999408
+     ],
+     "floorsPct": 65.00798904359735,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      1,
+      3
+     ]
+    }
+   ],
+   "checkpoints": [
+    "4a86379f",
+    "7cc0ab25",
+    "64227ffe",
+    "1f0da29c",
+    "1a2615ab",
+    "5a5aa947",
+    "6f5f8fb3",
+    "b5d5c07c",
+    "873bbc24",
+    "7c0824a2",
+    "2fef5167",
+    "eb76c817",
+    "f13ea8f0",
+    "8eca20e1",
+    "143f7886",
+    "da10da97",
+    "06f5ae37"
+   ],
+   "hash": "06f5ae37",
+   "leader420": 1,
+   "gap420": 1,
+   "floors240": 97.16959598265235,
+   "floors420": 93.51746176671992,
+   "crown420": 1,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 72,
+    "waveStart": 245,
+    "enemySpawn": 3479,
+    "alert": 34,
+    "dash": 408,
+    "propDestroyed": 3091,
+    "vine": 428,
+    "bloomSpawn": 1008,
+    "titanAttack": 1572,
+    "railPick": 72,
+    "arc": 941,
+    "footstep": 3980,
+    "pulse": 261,
+    "pickup": 10750,
+    "explosion": 1597,
+    "ability": 157,
+    "bloomBurst": 940,
+    "enemyHit": 4586,
+    "enemyKilled": 3449,
+    "rootSnap": 345,
+    "smash": 350,
+    "enemyFire": 796,
+    "telegraphStart": 768,
+    "telegraphFire": 672,
+    "titanHurt": 348,
+    "projectileHit": 162,
+    "levelUp": 101,
+    "upgradeProc": 700,
+    "titanHeal": 1371,
+    "bump": 215,
+    "objectiveSpawn": 59,
+    "objectiveDone": 22,
+    "powerupSpawn": 15,
+    "powerup": 15,
+    "wireDetonate": 32,
+    "objectiveExpire": 36,
+    "ultCharged": 49,
+    "ultFire": 48,
+    "ultPulse": 117,
+    "floorBreak": 1127,
+    "buildingCollapse": 715,
+    "ultEnd": 45,
+    "tenderMarker": 3,
+    "rankUp": 9,
+    "powerupEnd": 9,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossHit": 1119,
+    "bossAttack": 21,
+    "bossStagger": 6,
+    "bossPhase": 6,
+    "rivalHit": 460,
+    "gateDefeated": 3,
+    "chest": 4,
+    "tenderPaid": 3,
+    "vent": 22,
+    "crown": 1,
+    "evicted": 7,
+    "respawn": 7,
+    "rebuild": 912,
+    "rooted": 10,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 465.63333333349215
+   },
+   "firstHitS": 240.033333333322,
+   "hits": 321,
+   "noContest": 139,
+   "evictions": [
+    {
+     "t": 246.0999999999883,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 277.5000000000091,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 281.4000000000122,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 299.30000000002644,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 357.9666666667398,
+     "victim": 3,
+     "killer": 0,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 370.76666666675,
+     "victim": 0,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 378.9666666667565,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 454.93333333348363,
+     "victim": 0,
+     "killer": 1,
+     "place": 4
+    },
+    {
+     "t": 458.7000000001533,
+     "victim": 3,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 465.63333333349215,
+     "victim": 2,
+     "killer": 1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 466.875
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 137.16666666666117,
+     "top": 3,
+     "shares": [
+      0.22599277200000004,
+      0,
+      0,
+      0.774007228
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 235.73333333332224,
+     "top": 1,
+     "shares": [
+      0.34982312285713896,
+      0.6501768771428611,
+      0,
+      0
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 381.9666666667589,
+     "top": 0,
+     "shares": [
+      0.3800381453613679,
+      0.20237685463863267,
+      0.32320124999999966,
+      0.0943837499999999
+     ]
+    }
+   ],
+   "crownChanges": 1,
+   "railOffers": 72,
+   "railPicks": 72,
+   "standinDrafts": 0,
+   "travel60": [
+    423.44521173200366,
+    311.6644318108229,
+    384.6778059884387,
+    334.3821366583955
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "voltkite",
+     "level": 21,
+     "rank": 2,
+     "place": 4,
+     "score": 1387.4107167250647,
+     "evictions": 1,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 294.1882523297563,
+     "tonnage": 62278,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 14
+    },
+    {
+     "slot": 1,
+     "titan": "hearthback",
+     "level": 30,
+     "rank": 3,
+     "place": 1,
+     "score": 4762.959830448599,
+     "evictions": 8,
+     "koCount": 0,
+     "assists": 0,
+     "pvpDealt": 1062.4828554570756,
+     "tonnage": 782228,
+     "peakRank": 3,
+     "eliminated": false,
+     "drafts": 20
+    },
+    {
+     "slot": 2,
+     "titan": "briarwick",
+     "level": 23,
+     "rank": 2,
+     "place": 2,
+     "score": 1647.8464829860538,
+     "evictions": 1,
+     "koCount": 1,
+     "assists": 2,
+     "pvpDealt": 430.397053993027,
+     "tonnage": 140092,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 14
+    },
+    {
+     "slot": 3,
+     "titan": "molo",
+     "level": 17,
+     "rank": 2,
+     "place": 3,
+     "score": 798.2775833689943,
+     "evictions": 0,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 109.2651449844972,
+     "tonnage": 19230,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 15
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.6201123804802036,
+    "p99Ms": 61.743400000000065,
+    "maxMs": 168.37530000000015
+   }
+  },
+  {
+   "cfg": {
+    "seed": 99,
+    "biome": "grideast",
+    "lineup": [
+     "hearthback",
+     "briarwick",
+     "molo",
+     "voltkite"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 13947,
+   "result": "vs",
+   "endS": 459.90000000015425,
+   "winner": 1,
+   "placements": [
+    3,
+    1,
+    2,
+    4
+   ],
+   "scores": [
+    1008.67,
+    5225.99,
+    1083.28,
+    1540.77
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     10,
+     15,
+     14,
+     15
+    ],
+    "rank": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "hpf": [
+     0.9842675202643208,
+     1,
+     1,
+     0.8183482040536716
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     137.28799999999967,
+     221.61666666666613,
+     79.98855165000015,
+     140.5428830166643
+    ],
+    "floorsPct": 95.07104795737122,
+    "crown": 1,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     11,
+     33,
+     19,
+     23
+    ],
+    "rank": [
+     1,
+     3,
+     2,
+     2
+    ],
+    "hpf": [
+     0.9521568627450969,
+     1,
+     1,
+     0.7508048250878026
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     39.32499899999999,
+     303.21419443645846,
+     297.42011314999985,
+     40.92635417499839
+    ],
+    "floorsPct": 79.92895204262878,
+    "crown": 1,
+    "kos": [
+     3,
+     0,
+     2,
+     1
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      4,
+      3,
+      3
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      0.952359307359344,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      10.481999999999992,
+      24.2,
+      9.054000000000002,
+      1.6019999999999914
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      5,
+      5,
+      5,
+      5
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      2.0019999999999527,
+      50.63333333333333,
+      1.5438000000000733,
+      30.281999999999954
+     ],
+     "floorsPct": 99.93339253996447,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      7,
+      5,
+      6
+     ],
+     "rank": [
+      0,
+      1,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      18.455999999999925,
+      55.18333333333332,
+      53.40960000000009,
+      41.121999999999886
+     ],
+     "floorsPct": 99.68916518650089,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      9,
+      7,
+      7
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9803921568627451,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      18.22999999999982,
+      48.833333333333194,
+      34.63394000000007,
+      37.959999999999816
+     ],
+     "floorsPct": 99.20071047957371,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      8,
+      11,
+      9,
+      10
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9923529411764687,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      14.633999999999817,
+      74.9499999999997,
+      123.74763565000016,
+      69.56221634999957
+     ],
+     "floorsPct": 98.29040852575488,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      9,
+      12,
+      11,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9680882352941025,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      25.26799999999977,
+      169.8999999999996,
+      78.6086036500002,
+      42.06888301666582
+     ],
+     "floorsPct": 96.80284191829485,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      10,
+      14,
+      13,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      112.08799999999967,
+      196.94999999999956,
+      87.15123565000017,
+      32.920883016665044
+     ],
+     "floorsPct": 95.69271758436945,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      10,
+      15,
+      14,
+      15
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9842675202643208,
+      1,
+      1,
+      0.8183482040536716
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      137.28799999999967,
+      221.61666666666613,
+      79.98855165000015,
+      140.5428830166643
+     ],
+     "floorsPct": 95.07104795737122,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      13,
+      18,
+      13,
+      17
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      0.24742717081545737,
+      1,
+      1,
+      0.4684467731803726
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      108.50540868486011,
+      136.0887499999986,
+      7.3784116500002,
+      78.31408234166507
+     ],
+     "floorsPct": 93.07282415630551,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      11,
+      19,
+      14,
+      19
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      0.27918627724831596,
+      0.9317060324396489
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      153.30240868486,
+      304.68499999999744,
+      186.01104365000012,
+      106.04003334166487
+     ],
+     "floorsPct": 92.49555950266429,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      12,
+      22,
+      13,
+      20
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      0.65186754504101,
+      0.8913500000000001,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      92.70240868486002,
+      268.7520833333287,
+      144.76647565000016,
+      187.6654333416648
+     ],
+     "floorsPct": 93.69449378330373,
+     "crown": 1,
+     "kos": [
+      1,
+      0,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      10,
+      24,
+      15,
+      22
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      0.8189801587301658,
+      1,
+      0.8723721036658176
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      141.999999,
+      272.145213873937,
+      35.36332565000022,
+      69.80836667499871
+     ],
+     "floorsPct": 93.80550621669627,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      12,
+      31,
+      16,
+      20
+     ],
+     "rank": [
+      1,
+      3,
+      2,
+      2
+     ],
+     "hpf": [
+      0.659,
+      1,
+      1,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      56.149998999999944,
+      191.63789443644418,
+      220.02450064999996,
+      296.1322916749986
+     ],
+     "floorsPct": 86.30106571936057,
+     "crown": 1,
+     "kos": [
+      2,
+      0,
+      2,
+      1
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      11,
+      33,
+      19,
+      23
+     ],
+     "rank": [
+      1,
+      3,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9521568627450969,
+      1,
+      1,
+      0.7508048250878026
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      39.32499899999999,
+      303.21419443645846,
+      297.42011314999985,
+      40.92635417499839
+     ],
+     "floorsPct": 79.92895204262878,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      2,
+      1
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      12,
+      35,
+      21,
+      24
+     ],
+     "rank": [
+      1,
+      4,
+      2,
+      2
+     ],
+     "hpf": [
+      0.6596938686703143,
+      1,
+      0.42001056608706516,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      true
+     ],
+     "xp": [
+      148.99999899999997,
+      433.3908116656369,
+      350.9456131499996,
+      104.43229167499827
+     ],
+     "floorsPct": 58.0595026642984,
+     "crown": 1,
+     "kos": [
+      3,
+      0,
+      2,
+      1
+     ]
+    }
+   ],
+   "checkpoints": [
+    "50bf8c0c",
+    "915819a6",
+    "00907354",
+    "b7f93626",
+    "5d6a4588",
+    "87bfc499",
+    "5a262e66",
+    "0c55a083",
+    "4da897a6",
+    "349a98ae",
+    "5cb48ad7",
+    "b6d10cf5",
+    "b0bf7a67",
+    "9e510aaf",
+    "d7403060",
+    "b09b4d34",
+    "f9b27dd7"
+   ],
+   "hash": "f9b27dd7",
+   "leader420": 1,
+   "gap420": 2,
+   "floors240": 95.07104795737122,
+   "floors420": 79.92895204262878,
+   "crown420": 1,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 76,
+    "waveStart": 240,
+    "enemySpawn": 3528,
+    "alert": 34,
+    "dash": 432,
+    "telegraphStart": 752,
+    "titanAttack": 1590,
+    "propDestroyed": 4764,
+    "vine": 435,
+    "bloomSpawn": 1301,
+    "railPick": 76,
+    "footstep": 4101,
+    "arc": 704,
+    "telegraphFire": 663,
+    "explosion": 1958,
+    "pickup": 16395,
+    "pulse": 251,
+    "ability": 153,
+    "bloomBurst": 1236,
+    "smash": 576,
+    "enemyFire": 834,
+    "titanHurt": 474,
+    "projectileHit": 151,
+    "enemyHit": 4290,
+    "enemyKilled": 3508,
+    "titanHeal": 889,
+    "levelUp": 102,
+    "rootSnap": 639,
+    "bump": 189,
+    "wireDetonate": 31,
+    "upgradeProc": 591,
+    "objectiveSpawn": 63,
+    "objectiveDone": 23,
+    "powerupSpawn": 21,
+    "powerup": 20,
+    "powerupEnd": 12,
+    "ultCharged": 47,
+    "ultFire": 46,
+    "ultPulse": 109,
+    "floorBreak": 2106,
+    "buildingCollapse": 898,
+    "ultEnd": 46,
+    "objectiveExpire": 37,
+    "rankUp": 9,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossAttack": 21,
+    "bossHit": 877,
+    "rivalHit": 485,
+    "bossStagger": 5,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "chest": 5,
+    "tenderPaid": 3,
+    "vent": 19,
+    "crown": 1,
+    "rebuild": 1304,
+    "evicted": 6,
+    "respawn": 6,
+    "rooted": 28,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 459.90000000015425
+   },
+   "firstHitS": 240.033333333322,
+   "hits": 417,
+   "noContest": 68,
+   "evictions": [
+    {
+     "t": 258.19999999999374,
+     "victim": 2,
+     "killer": 0,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 284.9666666666817,
+     "victim": 0,
+     "killer": 3,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 323.53333333337906,
+     "victim": 2,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 353.4000000000695,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 386.06666666676216,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 399.4666666667728,
+     "victim": 0,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 444.9000000001423,
+     "victim": 3,
+     "killer": 2,
+     "place": 4
+    },
+    {
+     "t": 457.6333333334858,
+     "victim": 0,
+     "killer": 1,
+     "place": 3
+    },
+    {
+     "t": 459.90000000015425,
+     "victim": 2,
+     "killer": 1,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 438
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 124.23333333332857,
+     "top": 3,
+     "shares": [
+      0,
+      0,
+      0.4427350750000007,
+      0.5572649249999994
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 252.76666666665608,
+     "top": 0,
+     "shares": [
+      0.505096665055554,
+      0,
+      0.0528964210694445,
+      0.4420069138750016
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 372.8333333334183,
+     "top": 1,
+     "shares": [
+      0.14200996874999994,
+      0.8579900312500001,
+      0,
+      0
+     ]
+    }
+   ],
+   "crownChanges": 1,
+   "railOffers": 76,
+   "railPicks": 76,
+   "standinDrafts": 0,
+   "travel60": [
+    299.7705778353539,
+    404.88585918987684,
+    333.8158568955401,
+    402.63039837598035
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "hearthback",
+     "level": 12,
+     "rank": 1,
+     "place": 3,
+     "score": 1008.6665609291009,
+     "evictions": 1,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 224.67128539371737,
+     "tonnage": 15192,
+     "peakRank": 1,
+     "eliminated": true,
+     "drafts": 10
+    },
+    {
+     "slot": 1,
+     "titan": "briarwick",
+     "level": 36,
+     "rank": 4,
+     "place": 1,
+     "score": 5225.9882103977625,
+     "evictions": 6,
+     "koCount": 0,
+     "assists": 1,
+     "pvpDealt": 783.9996005113811,
+     "tonnage": 1950592,
+     "peakRank": 4,
+     "eliminated": false,
+     "drafts": 23
+    },
+    {
+     "slot": 2,
+     "titan": "molo",
+     "level": 22,
+     "rank": 2,
+     "place": 2,
+     "score": 1083.2760670600794,
+     "evictions": 1,
+     "koCount": 2,
+     "assists": 1,
+     "pvpDealt": 194.43430911962292,
+     "tonnage": 45718,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 15
+    },
+    {
+     "slot": 3,
+     "titan": "voltkite",
+     "level": 24,
+     "rank": 2,
+     "place": 4,
+     "score": 1540.7681397418683,
+     "evictions": 1,
+     "koCount": 1,
+     "assists": 1,
+     "pvpDealt": 294.59129403968404,
+     "tonnage": 151804,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 13
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 2.2236503835950527,
+    "p99Ms": 22.29950000000008,
+    "maxMs": 50.69489999999996
+   }
+  },
+  {
+   "cfg": {
+    "seed": 99,
+    "biome": "whitestacks",
+    "lineup": [
+     "hearthback",
+     "briarwick",
+     "molo",
+     "voltkite"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 14438,
+   "result": "vs",
+   "endS": 476.26666666683394,
+   "winner": 0,
+   "placements": [
+    1,
+    3,
+    2,
+    4
+   ],
+   "scores": [
+    4801.77,
+    1613.73,
+    1608.78,
+    912.73
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     13,
+     13,
+     15,
+     15
+    ],
+    "rank": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "hpf": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     145.705119696973,
+     109.75399999999954,
+     121.6534728888833,
+     92.2207973444459
+    ],
+    "floorsPct": 97.19210453155407,
+    "crown": 2,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     26,
+     24,
+     21,
+     19
+    ],
+    "rank": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "hpf": [
+     0.7809129781750282,
+     0.771619403668596,
+     0,
+     0.345921706798285
+    ],
+    "alive": [
+     true,
+     true,
+     false,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     79.59219439597032,
+     15.933445855553316,
+     373.999999,
+     0.5816056666625968
+    ],
+    "floorsPct": 91.6319154851265,
+    "crown": 0,
+    "kos": [
+     1,
+     2,
+     2,
+     3
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      3,
+      4,
+      3,
+      2
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.9645098039215755,
+      0.9673809523809525,
+      0.9597547240472339,
+      0.8525761155664723
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      24.486000000000004,
+      2.1000000000000014,
+      10.905999999999999,
+      13.02
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      4,
+      5,
+      4,
+      5
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      36.646,
+      6.380000000000003,
+      8.435999999999979,
+      14.900000000000018
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      6,
+      5,
+      7
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      1
+     ],
+     "hpf": [
+      0.909411764705904,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      48.684559999999976,
+      28.819999999999943,
+      44.47849999999994,
+      22.688333333333375
+     ],
+     "floorsPct": 99.94439810953573,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      7,
+      8,
+      6,
+      8
+     ],
+     "rank": [
+      1,
+      1,
+      0,
+      1
+     ],
+     "hpf": [
+      0.9754901960784313,
+      0.9755555555555558,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      23.65344,
+      29.359333333333183,
+      66.23183333333326,
+      81.45333333333342
+     ],
+     "floorsPct": 99.77759243814289,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      8,
+      9,
+      9,
+      11
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9645098039215385,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      71.31050400000005,
+      105.9179999999998,
+      31.70204333333321,
+      42.37033106666668
+     ],
+     "floorsPct": 98.99916597164304,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      10,
+      11,
+      11,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      56.53201066666681,
+      15.087999999999825,
+      136.3588433333333,
+      110.0969977333331
+     ],
+     "floorsPct": 98.22073950514317,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      12,
+      12,
+      13,
+      13
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9798335292758007,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      37.90035466666691,
+      112.86199999999964,
+      182.7905141666667,
+      156.72449773333275
+     ],
+     "floorsPct": 97.55351681957187,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      13,
+      13,
+      15,
+      15
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      145.705119696973,
+      109.75399999999954,
+      121.6534728888833,
+      92.2207973444459
+     ],
+     "floorsPct": 97.19210453155407,
+     "crown": 2,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      15,
+      13,
+      18,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      2,
+      1
+     ],
+     "hpf": [
+      0.6073723859634904,
+      0,
+      0.698008032910151,
+      1
+     ],
+     "alive": [
+      true,
+      false,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      48.03563269697306,
+      67.66233367111103,
+      23.56159888888314,
+      97.06839899999993
+     ],
+     "floorsPct": 96.3302752293578,
+     "crown": 2,
+     "kos": [
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      17,
+      15,
+      19,
+      17
+     ],
+     "rank": [
+      2,
+      1,
+      2,
+      2
+     ],
+     "hpf": [
+      0.37165819963221947,
+      1,
+      0.2693499281390094,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      41.99816829697334,
+      10.96133367111164,
+      244.49189055554976,
+      188.22135233333208
+     ],
+     "floorsPct": 91.82652210175146,
+     "crown": 2,
+     "kos": [
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      19,
+      17,
+      21,
+      19
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.5238358461957401,
+      0.8478952380952415,
+      0.9159635645731043,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      87.26967469697348,
+      168.88786700444484,
+      249.3192030555504,
+      139.9488923333309
+     ],
+     "floorsPct": 89.71365026410898,
+     "crown": 2,
+     "kos": [
+      0,
+      1,
+      0,
+      1
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      18,
+      21,
+      20,
+      21
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.7920791980115635,
+      0.8889058425962769,
+      1,
+      0.1656977848075009
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      146.07606129697314,
+      107.95265233777812,
+      334.4109853055505,
+      23.583032333329093
+     ],
+     "floorsPct": 91.0480956352516,
+     "crown": 1,
+     "kos": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      23,
+      22,
+      22,
+      18
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.26296794210529456,
+      0.7904761904761904,
+      0.2643916538509474,
+      0
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      343.06606276541646,
+      214.39114899999996,
+      164.69930113888392,
+      27.09422066666208
+     ],
+     "floorsPct": 92.02112871837642,
+     "crown": 0,
+     "kos": [
+      1,
+      2,
+      1,
+      3
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      26,
+      24,
+      21,
+      19
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.7809129781750282,
+      0.771619403668596,
+      0,
+      0.345921706798285
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      79.59219439597032,
+      15.933445855553316,
+      373.999999,
+      0.5816056666625968
+     ],
+     "floorsPct": 91.6319154851265,
+     "crown": 0,
+     "kos": [
+      1,
+      2,
+      2,
+      3
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      27,
+      24,
+      24,
+      19
+     ],
+     "rank": [
+      3,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      0,
+      1,
+      0
+     ],
+     "alive": [
+      true,
+      false,
+      true,
+      false
+     ],
+     "elim": [
+      false,
+      true,
+      false,
+      true
+     ],
+     "xp": [
+      425.03074943347053,
+      222.80059585555318,
+      78.22605108333343,
+      45.131605666662594
+     ],
+     "floorsPct": 60.88407005838199,
+     "crown": 0,
+     "kos": [
+      1,
+      2,
+      2,
+      3
+     ]
+    }
+   ],
+   "checkpoints": [
+    "816dfddc",
+    "7ed9975b",
+    "7e2550cf",
+    "34c7857b",
+    "7d8fe565",
+    "c4826a42",
+    "26c48b2c",
+    "46e168c0",
+    "2772681b",
+    "9fe2ed4c",
+    "b03db5cf",
+    "4cf26cc6",
+    "ccea386b",
+    "55881500",
+    "dd4f1b95",
+    "b9646522",
+    "083130a0"
+   ],
+   "hash": "083130a0",
+   "leader420": 0,
+   "gap420": 0,
+   "floors240": 97.19210453155407,
+   "floors420": 91.6319154851265,
+   "crown420": 0,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 79,
+    "waveStart": 238,
+    "enemySpawn": 3270,
+    "alert": 38,
+    "dash": 394,
+    "telegraphStart": 663,
+    "titanAttack": 1525,
+    "propDestroyed": 3735,
+    "vine": 385,
+    "bloomSpawn": 928,
+    "railPick": 79,
+    "footstep": 3853,
+    "pulse": 313,
+    "telegraphFire": 586,
+    "explosion": 1618,
+    "pickup": 11915,
+    "bump": 198,
+    "enemyFire": 841,
+    "ability": 154,
+    "bloomBurst": 886,
+    "arc": 453,
+    "smash": 557,
+    "enemyHit": 4145,
+    "enemyKilled": 3223,
+    "rootSnap": 373,
+    "projectileHit": 268,
+    "levelUp": 108,
+    "titanHurt": 348,
+    "titanHeal": 796,
+    "wireDetonate": 27,
+    "upgradeProc": 479,
+    "objectiveSpawn": 66,
+    "objectiveDone": 27,
+    "powerupSpawn": 20,
+    "powerup": 17,
+    "ultCharged": 50,
+    "powerupEnd": 6,
+    "ultFire": 50,
+    "ultPulse": 125,
+    "ultEnd": 50,
+    "objectiveExpire": 34,
+    "rankUp": 9,
+    "floorBreak": 1175,
+    "buildingCollapse": 821,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossAttack": 12,
+    "bossHit": 1223,
+    "bossPhase": 6,
+    "chest": 7,
+    "bossStagger": 5,
+    "rivalHit": 595,
+    "gateDefeated": 3,
+    "tenderPaid": 3,
+    "vent": 24,
+    "crown": 3,
+    "evicted": 8,
+    "respawn": 8,
+    "rebuild": 1173,
+    "rooted": 18,
+    "ringStep": 1,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 476.26666666683394
+   },
+   "firstHitS": 242.4666666666552,
+   "hits": 284,
+   "noContest": 311,
+   "evictions": [
+    {
+     "t": 258.19999999999374,
+     "victim": 3,
+     "killer": 1,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 267.5333333333345,
+     "victim": 1,
+     "killer": 0,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 334.2000000000542,
+     "victim": 0,
+     "killer": 2,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 354.43333333340365,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 364.46666666674497,
+     "victim": 3,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 376.60000000008796,
+     "victim": 1,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 388.1000000000971,
+     "victim": 3,
+     "killer": 0,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 418.4000000001212,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 424.9666666667931,
+     "victim": 3,
+     "killer": 0,
+     "place": 4
+    },
+    {
+     "t": 432.1000000001321,
+     "victim": 1,
+     "killer": 0,
+     "place": 3
+    },
+    {
+     "t": 476.26666666683394,
+     "victim": 2,
+     "killer": 0,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 384
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 124.96666666666187,
+     "top": 3,
+     "shares": [
+      0,
+      0,
+      0.4185420666666669,
+      0.5814579333333331
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 232.8333333333224,
+     "top": 0,
+     "shares": [
+      0.46233596969697643,
+      0,
+      0.1922019704040299,
+      0.3454620598989937
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 366.1000000000796,
+     "top": 1,
+     "shares": [
+      0.2149039999999999,
+      0.785096,
+      0,
+      0
+     ]
+    }
+   ],
+   "crownChanges": 3,
+   "railOffers": 79,
+   "railPicks": 79,
+   "standinDrafts": 0,
+   "travel60": [
+    297.23433425480255,
+    383.67309181558994,
+    362.5952330339045,
+    365.4246562732643
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "hearthback",
+     "level": 29,
+     "rank": 3,
+     "place": 1,
+     "score": 4801.768637451025,
+     "evictions": 7,
+     "koCount": 1,
+     "assists": 2,
+     "pvpDealt": 1249.880323270966,
+     "tonnage": 548836,
+     "peakRank": 3,
+     "eliminated": false,
+     "drafts": 18
+    },
+    {
+     "slot": 1,
+     "titan": "briarwick",
+     "level": 24,
+     "rank": 2,
+     "place": 3,
+     "score": 1613.7323646263571,
+     "evictions": 3,
+     "koCount": 2,
+     "assists": 0,
+     "pvpDealt": 269.6617823131785,
+     "tonnage": 88880,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 17
+    },
+    {
+     "slot": 2,
+     "titan": "molo",
+     "level": 24,
+     "rank": 2,
+     "place": 2,
+     "score": 1608.7775512910332,
+     "evictions": 1,
+     "koCount": 2,
+     "assists": 2,
+     "pvpDealt": 389.16317008491217,
+     "tonnage": 97228,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 17
+    },
+    {
+     "slot": 3,
+     "titan": "voltkite",
+     "level": 19,
+     "rank": 2,
+     "place": 4,
+     "score": 912.7308098555959,
+     "evictions": 0,
+     "koCount": 3,
+     "assists": 0,
+     "pvpDealt": 116.33440594294895,
+     "tonnage": 101986,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 14
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.455493433993634,
+    "p99Ms": 26.449999999999818,
+    "maxMs": 45.557199999999966
+   }
+  },
+  {
+   "cfg": {
+    "seed": 99,
+    "biome": "lockwater",
+    "lineup": [
+     "hearthback",
+     "briarwick",
+     "molo",
+     "voltkite"
+    ],
+    "level": "regular",
+    "driver": "native",
+    "maxS": 660,
+    "perturb": false,
+    "asserts": true
+   },
+   "error": null,
+   "ticks": 16954,
+   "result": "vs",
+   "endS": 560.1333333334767,
+   "winner": 0,
+   "placements": [
+    1,
+    3,
+    4,
+    2
+   ],
+   "scores": [
+    3273.52,
+    1902.17,
+    960.04,
+    1868.33
+   ],
+   "snap240": {
+    "t": 240.033333333322,
+    "phase": "takeover",
+    "lv": [
+     13,
+     14,
+     12,
+     13
+    ],
+    "rank": [
+     1,
+     1,
+     1,
+     1
+    ],
+    "hpf": [
+     0.9868077561409924,
+     1,
+     1,
+     1
+    ],
+    "alive": [
+     true,
+     true,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     83.76833893333222,
+     59.44712099999993,
+     177.140230333334,
+     51.55226633333253
+    ],
+    "floorsPct": 98.33210694137846,
+    "crown": 1,
+    "kos": [
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "snap420": {
+    "t": 420.0000000001225,
+    "phase": "final",
+    "lv": [
+     22,
+     23,
+     19,
+     20
+    ],
+    "rank": [
+     2,
+     2,
+     2,
+     2
+    ],
+    "hpf": [
+     0.783912309496767,
+     0,
+     1,
+     0.7253433119590096
+    ],
+    "alive": [
+     true,
+     false,
+     true,
+     true
+    ],
+    "elim": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "xp": [
+     200.88908360000025,
+     8.83722821332921,
+     219.7706097483332,
+     119.10342803333171
+    ],
+    "floorsPct": 92.46995339710573,
+    "crown": 1,
+    "kos": [
+     0,
+     1,
+     2,
+     0
+    ]
+   },
+   "series": [
+    {
+     "t": 0.03333333333332522,
+     "phase": "open",
+     "lv": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "floorsPct": 100,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 30.000000000000576,
+     "phase": "open",
+     "lv": [
+      2,
+      3,
+      3,
+      3
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.96313725490199,
+      1,
+      0.9646384392350578,
+      0.9142857142857139
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      14.23,
+      16.849999999999998,
+      5.355999999999998,
+      9.45
+     ],
+     "floorsPct": 99.95094432180525,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 60.03333333333221,
+     "phase": "open",
+     "lv": [
+      4,
+      5,
+      5,
+      4
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.8950980392157264,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      38.329999999999984,
+      18.849999999999994,
+      8.301000000000002,
+      37.076666666666654
+     ],
+     "floorsPct": 99.95094432180525,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 90.0333333333305,
+     "phase": "open",
+     "lv": [
+      6,
+      6,
+      5,
+      5
+     ],
+     "rank": [
+      0,
+      0,
+      0,
+      0
+     ],
+     "hpf": [
+      0.9598039215687307,
+      1,
+      0.985506072157972,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      18.011999999999944,
+      64.1,
+      48.07099999999997,
+      49.94496666666662
+     ],
+     "floorsPct": 99.95094432180525,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 120.0333333333288,
+     "phase": "open",
+     "lv": [
+      6,
+      7,
+      6,
+      6
+     ],
+     "rank": [
+      0,
+      1,
+      0,
+      0
+     ],
+     "hpf": [
+      0.9965686274510013,
+      0.9256753968253966,
+      0.971234335731114,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      68.89199999999994,
+      38.49999999999998,
+      20.459666666666635,
+      27.574386666666623
+     ],
+     "floorsPct": 99.87736080451313,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 150.0333333333271,
+     "phase": "open",
+     "lv": [
+      8,
+      10,
+      8,
+      8
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.8588725490196046,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      3.70799999999997,
+      31.630454333333233,
+      18.69759166666663,
+      72.66130266666659
+     ],
+     "floorsPct": 99.48491537895512,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 180.0333333333254,
+     "phase": "open",
+     "lv": [
+      9,
+      12,
+      9,
+      11
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.924895991435207,
+      0.9578079365079363,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      40.48199999999986,
+      7.797120999999867,
+      105.48659166666648,
+      1.1447753333329809
+     ],
+     "floorsPct": 99.21510914888398,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 210.0333333333237,
+     "phase": "open",
+     "lv": [
+      11,
+      13,
+      11,
+      12
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.8746999130038154,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      46.087999999999695,
+      60.04712099999995,
+      33.07559166666632,
+      55.238544333332705
+     ],
+     "floorsPct": 98.67549668874173,
+     "crown": -1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 240.033333333322,
+     "phase": "takeover",
+     "lv": [
+      13,
+      14,
+      12,
+      13
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9868077561409924,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      83.76833893333222,
+      59.44712099999993,
+      177.140230333334,
+      51.55226633333253
+     ],
+     "floorsPct": 98.33210694137846,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "t": 270.0000000000031,
+     "phase": "takeover",
+     "lv": [
+      14,
+      15,
+      12,
+      14
+     ],
+     "rank": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "hpf": [
+      0.801234844205955,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      121.42633993333217,
+      160.84712099999985,
+      13.075563666667065,
+      121.43197233333211
+     ],
+     "floorsPct": 97.32646553838606,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 300.000000000027,
+     "phase": "takeover",
+     "lv": [
+      15,
+      17,
+      13,
+      15
+     ],
+     "rank": [
+      1,
+      2,
+      1,
+      1
+     ],
+     "hpf": [
+      0.9357639781156905,
+      0.9564047619047619,
+      1,
+      0.8486666666666658
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      235.38633993333198,
+      209.88712099999995,
+      138.2940636666666,
+      184.51424733333192
+     ],
+     "floorsPct": 95.63404464066716,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 330.0000000000509,
+     "phase": "takeover",
+     "lv": [
+      17,
+      19,
+      15,
+      16
+     ],
+     "rank": [
+      2,
+      2,
+      1,
+      2
+     ],
+     "hpf": [
+      1,
+      0.15175873015872368,
+      1,
+      0.6680086803346229
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      115.12533993333254,
+      87.1614959999997,
+      220.84656366666619,
+      196.40307420833184
+     ],
+     "floorsPct": 92.76428746627423,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 360.00000000007475,
+     "phase": "takeover",
+     "lv": [
+      18,
+      20,
+      16,
+      18
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      1,
+      1,
+      1,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      111.9494565999993,
+      337.2777459999987,
+      207.41929491666602,
+      43.50891349999839
+     ],
+     "floorsPct": 92.27373068432672,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      1,
+      0
+     ]
+    },
+    {
+     "t": 390.0000000000986,
+     "phase": "takeover",
+     "lv": [
+      18,
+      23,
+      17,
+      19
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9467239807335548,
+      0.2833850090676913,
+      1,
+      0.2632141440581489
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      264.3044815999993,
+      156.26889487999782,
+      158.1647646441663,
+      43.89244004999797
+     ],
+     "floorsPct": 93.62276183468236,
+     "crown": 1,
+     "kos": [
+      0,
+      0,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 420.0000000001225,
+     "phase": "final",
+     "lv": [
+      22,
+      23,
+      19,
+      20
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.783912309496767,
+      0,
+      1,
+      0.7253433119590096
+     ],
+     "alive": [
+      true,
+      false,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      200.88908360000025,
+      8.83722821332921,
+      219.7706097483332,
+      119.10342803333171
+     ],
+     "floorsPct": 92.46995339710573,
+     "crown": 1,
+     "kos": [
+      0,
+      1,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 450.0000000001464,
+     "phase": "final",
+     "lv": [
+      23,
+      23,
+      21,
+      21
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.7795400610144471,
+      1,
+      0.04571937531183572,
+      0.687127716610787
+     ],
+     "alive": [
+      true,
+      true,
+      true,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      false,
+      false
+     ],
+     "xp": [
+      387.67937526666753,
+      310.78139487999573,
+      227.38623308166683,
+      203.4906241999983
+     ],
+     "floorsPct": 65.21952415992152,
+     "crown": 0,
+     "kos": [
+      0,
+      1,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 480.00000000017025,
+     "phase": "final",
+     "lv": [
+      24,
+      24,
+      21,
+      22
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.6983448211730694,
+      0.9247150793650797,
+      0,
+      1
+     ],
+     "alive": [
+      true,
+      true,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      false,
+      true,
+      false
+     ],
+     "xp": [
+      408.6464586000007,
+      400.5680615466627,
+      364.5873137066669,
+      166.80783453333117
+     ],
+     "floorsPct": 57.86117243070885,
+     "crown": 1,
+     "kos": [
+      0,
+      1,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 510.00000000018895,
+     "phase": "final",
+     "lv": [
+      25,
+      25,
+      21,
+      23
+     ],
+     "rank": [
+      2,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9476607364382841,
+      0,
+      0,
+      1
+     ],
+     "alive": [
+      true,
+      false,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "xp": [
+      289.34520860000015,
+      217.40306154666268,
+      364.5873137066669,
+      363.4517936166649
+     ],
+     "floorsPct": 32.450331125827816,
+     "crown": 0,
+     "kos": [
+      0,
+      1,
+      2,
+      0
+     ]
+    },
+    {
+     "t": 540.0000000001617,
+     "phase": "final",
+     "lv": [
+      27,
+      25,
+      21,
+      25
+     ],
+     "rank": [
+      3,
+      2,
+      2,
+      2
+     ],
+     "hpf": [
+      0.9516708929818343,
+      0,
+      0,
+      1
+     ],
+     "alive": [
+      true,
+      false,
+      false,
+      true
+     ],
+     "elim": [
+      false,
+      true,
+      true,
+      false
+     ],
+     "xp": [
+      280.14458359999696,
+      217.40306154666268,
+      364.5873137066669,
+      98.84673686666545
+     ],
+     "floorsPct": 29.531518273240128,
+     "crown": 0,
+     "kos": [
+      0,
+      1,
+      2,
+      0
+     ]
+    }
+   ],
+   "checkpoints": [
+    "a3c594d3",
+    "3c8d0b70",
+    "82703514",
+    "b4b8c040",
+    "e1c9c432",
+    "b47a443e",
+    "8c8891e0",
+    "49c1e874",
+    "42f34441",
+    "cbfe63c9",
+    "63485ec1",
+    "e2cb7a96",
+    "2007a22e",
+    "8ecd9016",
+    "de4fffa9",
+    "ed6f30a2",
+    "f64d6c9e",
+    "efc9272c",
+    "a192ba97",
+    "3f63e267"
+   ],
+   "hash": "3f63e267",
+   "leader420": 1,
+   "gap420": 0,
+   "floors240": 98.33210694137846,
+   "floors420": 92.46995339710573,
+   "crown420": 1,
+   "events": {
+    "vsPhase": 5,
+    "railOffer": 75,
+    "waveStart": 275,
+    "enemySpawn": 4286,
+    "alert": 34,
+    "dash": 421,
+    "telegraphStart": 1246,
+    "titanAttack": 1822,
+    "propDestroyed": 3373,
+    "vine": 441,
+    "bloomSpawn": 1108,
+    "railPick": 75,
+    "footstep": 4245,
+    "arc": 768,
+    "pulse": 248,
+    "telegraphFire": 1031,
+    "explosion": 1875,
+    "pickup": 12795,
+    "smash": 589,
+    "ability": 163,
+    "bloomBurst": 1037,
+    "bump": 232,
+    "enemyFire": 1390,
+    "titanHurt": 819,
+    "projectileHit": 363,
+    "enemyHit": 5411,
+    "enemyKilled": 4227,
+    "levelUp": 101,
+    "rootSnap": 538,
+    "titanHeal": 3250,
+    "objectiveSpawn": 66,
+    "objectiveDone": 22,
+    "powerupSpawn": 21,
+    "powerup": 16,
+    "floorBreak": 1127,
+    "buildingCollapse": 1013,
+    "upgradeProc": 639,
+    "wireDetonate": 35,
+    "ultCharged": 55,
+    "ultFire": 55,
+    "ultPulse": 141,
+    "ultEnd": 55,
+    "objectiveExpire": 44,
+    "powerupEnd": 8,
+    "tenderMarker": 3,
+    "gateSpawn": 3,
+    "tenderSpawn": 3,
+    "bossAttack": 15,
+    "bossHit": 598,
+    "rankUp": 9,
+    "rivalHit": 835,
+    "bossStagger": 5,
+    "bossPhase": 6,
+    "gateDefeated": 3,
+    "chest": 3,
+    "tenderPaid": 3,
+    "vent": 22,
+    "crown": 4,
+    "evicted": 3,
+    "respawn": 3,
+    "rooted": 16,
+    "rebuild": 866,
+    "ringStep": 3,
+    "eliminated": 3,
+    "vsEnd": 1
+   },
+   "phaseAt": {
+    "countdown": 0,
+    "open": 0.03333333333332522,
+    "takeover": 240.033333333322,
+    "final": 420.0000000001225,
+    "over": 560.1333333334767
+   },
+   "firstHitS": 242.0666666666552,
+   "hits": 719,
+   "noContest": 116,
+   "evictions": [
+    {
+     "t": 253.9999999999904,
+     "victim": 2,
+     "killer": 0,
+     "assists": 0,
+     "levelsLost": 2
+    },
+    {
+     "t": 384.8000000000945,
+     "victim": 2,
+     "killer": 1,
+     "assists": 1,
+     "levelsLost": 2
+    },
+    {
+     "t": 419.9333333334558,
+     "victim": 1,
+     "killer": 0,
+     "assists": 1,
+     "levelsLost": 2
+    }
+   ],
+   "eliminations": [
+    {
+     "t": 457.23333333348546,
+     "victim": 2,
+     "killer": 0,
+     "place": 4
+    },
+    {
+     "t": 494.7333333335153,
+     "victim": 1,
+     "killer": 0,
+     "place": 3
+    },
+    {
+     "t": 560.1333333334767,
+     "victim": 3,
+     "killer": 0,
+     "place": 2
+    }
+   ],
+   "ringSteps": [
+    {
+     "t": 420.0000000001225,
+     "step": 0,
+     "r": 466.875
+    },
+    {
+     "t": 480.00000000017025,
+     "step": 1,
+     "r": 311.25
+    },
+    {
+     "t": 540.0000000001617,
+     "step": 2,
+     "r": 186.75
+    }
+   ],
+   "tenders": [
+    {
+     "gate": "stencil1",
+     "markerS": 90.0333333333305,
+     "spawnS": 104.99999999999632,
+     "paidS": 127.66666666666171,
+     "top": 1,
+     "shares": [
+      0,
+      0.6686654999999998,
+      0.33133450000000014,
+      0
+     ]
+    },
+    {
+     "gate": "cordon2",
+     "markerS": 195.03333333332455,
+     "spawnS": 209.99999999999037,
+     "paidS": 236.4333333333222,
+     "top": 0,
+     "shares": [
+      0.7439478399999978,
+      0,
+      0.25605216000000214,
+      0
+     ]
+    },
+    {
+     "gate": "switchboard5",
+     "markerS": 315.00000000003894,
+     "spawnS": 330.0000000000509,
+     "paidS": 375.70000000008724,
+     "top": 2,
+     "shares": [
+      0,
+      0.25529904,
+      0.7447009600000001,
+      0
+     ]
+    }
+   ],
+   "crownChanges": 4,
+   "railOffers": 75,
+   "railPicks": 75,
+   "standinDrafts": 0,
+   "travel60": [
+    305.8499057599577,
+    384.0244656575548,
+    321.90821309421904,
+    399.49920677725834
+   ],
+   "badP": 0,
+   "unstamped": 0,
+   "seats": [
+    {
+     "slot": 0,
+     "titan": "hearthback",
+     "level": 28,
+     "rank": 3,
+     "place": 1,
+     "score": 3273.5227853977817,
+     "evictions": 5,
+     "koCount": 0,
+     "assists": 0,
+     "pvpDealt": 713.9502166988912,
+     "tonnage": 472438,
+     "peakRank": 3,
+     "eliminated": false,
+     "drafts": 18
+    },
+    {
+     "slot": 1,
+     "titan": "briarwick",
+     "level": 25,
+     "rank": 2,
+     "place": 3,
+     "score": 1902.1747145887748,
+     "evictions": 1,
+     "koCount": 1,
+     "assists": 0,
+     "pvpDealt": 476.0036762943874,
+     "tonnage": 222978,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 16
+    },
+    {
+     "slot": 2,
+     "titan": "molo",
+     "level": 21,
+     "rank": 2,
+     "place": 4,
+     "score": 960.0401138468803,
+     "evictions": 0,
+     "koCount": 2,
+     "assists": 0,
+     "pvpDealt": 105.1929139234398,
+     "tonnage": 50028,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 11
+    },
+    {
+     "slot": 3,
+     "titan": "voltkite",
+     "level": 25,
+     "rank": 2,
+     "place": 2,
+     "score": 1868.3304617146136,
+     "evictions": 0,
+     "koCount": 0,
+     "assists": 2,
+     "pvpDealt": 682.2322308573068,
+     "tonnage": 103866,
+     "peakRank": 2,
+     "eliminated": true,
+     "drafts": 18
+    }
+   ],
+   "integrity": [],
+   "perf": {
+    "avgMs": 1.468369110534379,
+    "p99Ms": 22.644900000000007,
+    "maxMs": 56.53939999999966
+   }
+  }
+ ],
+ "det": [
+  {
+   "name": "grideast/1337",
+   "same": true,
+   "detail": "18 checkpoints (every 30 s), final ba406e1f, 15253 ticks"
+  },
+  {
+   "name": "whitestacks/1337",
+   "same": true,
+   "detail": "17 checkpoints (every 30 s), final 96de2328, 14164 ticks"
+  },
+  {
+   "name": "lockwater/1337",
+   "same": true,
+   "detail": "17 checkpoints (every 30 s), final c2e5397e, 13786 ticks"
+  }
+ ],
+ "negControl": {
+  "differs": true,
+  "detail": "perturbed final 01eb08ac vs clean ba406e1f"
+ },
+ "duels": {
+  "geared": [],
+  "bare": [],
+  "standin": []
+ },
+ "solo": [],
+ "soloFull": []
+}

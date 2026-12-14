@@ -1,0 +1,1434 @@
+{
+  "probe": "probe_net4",
+  "ts": "2026-10-02T05:43:16.673Z",
+  "minutes": 4,
+  "seed": 7,
+  "ok": true,
+  "codec": [
+    {
+      "id": "codec.input",
+      "ok": true,
+      "detail": "[64,129,13,3]"
+    },
+    {
+      "id": "codec.frame",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "codec.inputpkt",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "codec.hash",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "codec.log",
+      "ok": true,
+      "detail": "ok"
+    },
+    {
+      "id": "codec.ctl",
+      "ok": true,
+      "detail": "{\"t\":\"join\",\"seat\":3}"
+    },
+    {
+      "id": "codec.malformed",
+      "ok": true,
+      "detail": "null,null,null,null,null,null"
+    }
+  ],
+  "scenarios": [
+    {
+      "scenario": "jitter",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 85b8d49a/85b8d49a/85b8d49a/85b8d49a; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:99.99% p1:99.94% p2:99.95% p3:99.93%"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "endedAtMs": 240443,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 151,
+          "floors": 4,
+          "tonnage": 1740,
+          "hp": 126.3685981509706,
+          "worldHash": 2999961773
+        },
+        "speeds": "p0:99.99% p1:99.94% p2:99.95% p3:99.93%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 298,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 36,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 10.15,
+            "downKBs": 3.24,
+            "stepMsAvg": 1.357
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 17,
+            "rttMs": 215,
+            "lateRepeats": 0,
+            "lateSeen": 125,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 229,
+            "upKBs": 1.12,
+            "downKBs": 3.99,
+            "stepMsAvg": 1.303
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 7,
+            "rttMs": 113,
+            "lateRepeats": 0,
+            "lateSeen": 88,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 211,
+            "upKBs": 1.13,
+            "downKBs": 2.77,
+            "stepMsAvg": 1.3
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 10,
+            "rttMs": 151,
+            "lateRepeats": 0,
+            "lateSeen": 85,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 184,
+            "upKBs": 1.12,
+            "downKBs": 3.41,
+            "stepMsAvg": 1.375
+          }
+        ],
+        "net": {
+          "sent": 44188,
+          "dropped": 1335,
+          "duplicated": 897,
+          "delivered": 43742
+        },
+        "needTick": 3600
+      },
+      "wallS": 41.9
+    },
+    {
+      "scenario": "late",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash e49409b5/e49409b5/e49409b5/e49409b5; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:100.00% p1:99.96% p2:99.97% p3:99.96%"
+        },
+        {
+          "id": "c.late_repeated",
+          "ok": true,
+          "detail": "authority lateRepeats=363, p2 lateSeen=215"
+        },
+        {
+          "id": "c.never_stalls",
+          "ok": true,
+          "detail": "authority production lag max 5 ticks (own timer stall max 180 ms = 6 ticks)"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "lateGuest": "p2",
+        "endedAtMs": 240270,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 147,
+          "floors": 4,
+          "tonnage": 1734,
+          "hp": 112.10138555615805,
+          "worldHash": 451136237
+        },
+        "speeds": "p0:100.00% p1:99.96% p2:99.97% p3:99.96%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 363,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 11,
+            "migrations": 0,
+            "checkpoints": 238,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 9.23,
+            "downKBs": 3.2,
+            "stepMsAvg": 1.394
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 120,
+            "lateRepeats": 0,
+            "lateSeen": 82,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 185,
+            "upKBs": 1.12,
+            "downKBs": 2.96,
+            "stepMsAvg": 1.398
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 11,
+            "rttMs": 155,
+            "lateRepeats": 0,
+            "lateSeen": 215,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 215,
+            "upKBs": 1.12,
+            "downKBs": 3.29,
+            "stepMsAvg": 1.336
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 125,
+            "lateRepeats": 0,
+            "lateSeen": 66,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 213,
+            "upKBs": 1.13,
+            "downKBs": 2.97,
+            "stepMsAvg": 1.337
+          }
+        ],
+        "net": {
+          "sent": 44086,
+          "dropped": 1641,
+          "duplicated": 842,
+          "delivered": 43280
+        },
+        "needTick": 3825
+      },
+      "wallS": 43
+    },
+    {
+      "scenario": "desync",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 50799f10/50799f10/50799f10; RESULTs received 2/2/2; agree=true"
+        },
+        {
+          "id": "d.desync_caught<=30",
+          "ok": true,
+          "detail": "perturbed p2 after tick 2419; it flagged itself at checkpoint 2430 (+11 ticks); others: p0:verdict@2430 p1:leave(desync) p3:verdict@2430"
+        },
+        {
+          "id": "d.majority_continues",
+          "ok": true,
+          "detail": "others finished=true/true/true, p2 state=desynced, seat 2 botMask at end=1"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "perturbed": 2419,
+        "endedAtMs": 240204,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,bot,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 135,
+          "floors": 2,
+          "tonnage": 630,
+          "hp": 100.02071354951877,
+          "worldHash": 3505953195
+        },
+        "speeds": "p0:99.99% p1:99.94% p3:99.96%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 209,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 1,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 1,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 6.94,
+            "downKBs": 2.52,
+            "stepMsAvg": 1.396
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 116,
+            "lateRepeats": 0,
+            "lateSeen": 99,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 238,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 246,
+            "upKBs": 1.11,
+            "downKBs": 2.95,
+            "stepMsAvg": 1.384
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "desynced",
+            "lead": 9,
+            "rttMs": 126,
+            "lateRepeats": 0,
+            "lateSeen": 42,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 81,
+            "mismatches": 1,
+            "maxAdvanceGapMs": 210,
+            "upKBs": 0.37,
+            "downKBs": 1,
+            "stepMsAvg": 1.514
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 111,
+            "lateRepeats": 0,
+            "lateSeen": 68,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 1,
+            "maxAdvanceGapMs": 221,
+            "upKBs": 1.12,
+            "downKBs": 2.97,
+            "stepMsAvg": 1.322
+          }
+        ],
+        "net": {
+          "sent": 33960,
+          "dropped": 1060,
+          "duplicated": 692,
+          "delivered": 33586
+        },
+        "needTick": 2567
+      },
+      "wallS": 36.5
+    },
+    {
+      "scenario": "hostkill",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash bd44ce3/bd44ce3/bd44ce3; RESULTs received 2/2/2; agree=true"
+        },
+        {
+          "id": "e.host_migration",
+          "ok": true,
+          "detail": "host p0 killed at tick 2124; survivors' authority p1/p1/p1; migration {\"epoch\":1,\"tick\":2122,\"pauseMs\":1379,\"merged\":2122}; survivors finished 7200/7200/7200"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "killTick": 2124,
+        "killedAtMs": 70807,
+        "killedAtTick": 2124,
+        "endedAtMs": 241597,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "bot,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 149,
+          "floors": 4,
+          "tonnage": 2574,
+          "hp": 89.25,
+          "worldHash": 2278616604
+        },
+        "speeds": "p1:99.41% p2:99.38% p3:99.37%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "play",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 118,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 1,
+            "migrations": 0,
+            "checkpoints": 69,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 2.61,
+            "downKBs": 0.94,
+            "stepMsAvg": 1.657
+          },
+          {
+            "id": "p1",
+            "auth": true,
+            "state": "done",
+            "lead": 10,
+            "rttMs": 116,
+            "lateRepeats": 93,
+            "lateSeen": 46,
+            "afkOn": 0,
+            "resends": 1,
+            "migrations": 1,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 218,
+            "upKBs": 4.49,
+            "downKBs": 2.4,
+            "stepMsAvg": 1.422
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 129,
+            "lateRepeats": 0,
+            "lateSeen": 89,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1467,
+            "upKBs": 1.12,
+            "downKBs": 2.93,
+            "stepMsAvg": 1.333
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 7,
+            "rttMs": 119,
+            "lateRepeats": 0,
+            "lateSeen": 76,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1498,
+            "upKBs": 1.12,
+            "downKBs": 2.96,
+            "stepMsAvg": 1.347
+          }
+        ],
+        "net": {
+          "sent": 33337,
+          "dropped": 970,
+          "duplicated": 653,
+          "delivered": 33005
+        },
+        "migration": {
+          "epoch": 1,
+          "tick": 2122,
+          "pauseMs": 1379,
+          "merged": 2122
+        },
+        "needTick": 2724
+      },
+      "wallS": 36.3
+    },
+    {
+      "scenario": "afk",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "106 checkpoints compared, 0 mismatched; final sim ticks 3192/3192/3192/3192"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 8e7cb5f/8e7cb5f/8e7cb5f/8e7cb5f; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:99.98% p1:99.88% p2:99.89% p3:99.91%"
+        },
+        {
+          "id": "f.afk_bot_takes_seat",
+          "ok": true,
+          "detail": "inputs muted ticks 1500..1740; canonical botMask seat3 on at 1591, off at 1742; authority events on@1590,off@1741"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "afkWindowMs": [
+          50000,
+          58000
+        ],
+        "endedAtMs": 106609,
+        "standings": {
+          "endTick": 3192,
+          "result": "dead",
+          "seats": "human,human,human,human",
+          "t": 106.39999999999652,
+          "level": 3,
+          "rank": 0,
+          "kills": 36,
+          "floors": 0,
+          "tonnage": 40,
+          "hp": 0,
+          "worldHash": 1106739483
+        },
+        "speeds": "p0:99.98% p1:99.88% p2:99.89% p3:99.91%",
+        "endedEarly": true,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 232,
+            "lateSeen": 0,
+            "afkOn": 1,
+            "resends": 17,
+            "migrations": 0,
+            "checkpoints": 105,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 9.37,
+            "downKBs": 3.16,
+            "stepMsAvg": 1.527
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 113,
+            "lateRepeats": 0,
+            "lateSeen": 55,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 105,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 210,
+            "upKBs": 1.13,
+            "downKBs": 2.94,
+            "stepMsAvg": 1.542
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 10,
+            "rttMs": 137,
+            "lateRepeats": 0,
+            "lateSeen": 41,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 106,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 185,
+            "upKBs": 1.12,
+            "downKBs": 2.97,
+            "stepMsAvg": 1.461
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 13,
+            "rttMs": 118,
+            "lateRepeats": 0,
+            "lateSeen": 136,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 106,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 229,
+            "upKBs": 1.13,
+            "downKBs": 3.42,
+            "stepMsAvg": 1.472
+          }
+        ],
+        "net": {
+          "sent": 19313,
+          "dropped": 579,
+          "duplicated": 375,
+          "delivered": 19099
+        },
+        "needTick": 1890,
+        "note": "World ended at tick 3192 (dead) after the scenario's last event (tick 1890)"
+      },
+      "wallS": 21.4
+    },
+    {
+      "scenario": "join",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash a6ef83b5/a6ef83b5/a6ef83b5; RESULTs received 2/2/2; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:99.99% p1:99.95% p3:99.96%"
+        },
+        {
+          "id": "g.replay_join",
+          "ok": true,
+          "detail": "join requested at tick 3600; {\"switchTick\":3613,\"replayedFrames\":3601,\"replayMs\":279}; joiner checkpoints vs live peers: 480 compared, 0 mismatched; seat3 botMask before/after switch 1/0"
+        },
+        {
+          "id": "g.join_after_3min_refused",
+          "ok": true,
+          "detail": "join at tick 5430 -> refused: late"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "joinRequestedAtTick": 3600,
+        "lateJoinAtTick": 5430,
+        "endedAtMs": 240188,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,bot,human",
+          "t": 239.99999999998894,
+          "level": 5,
+          "rank": 0,
+          "kills": 61,
+          "floors": 3,
+          "tonnage": 656,
+          "hp": 140,
+          "worldHash": 587767870
+        },
+        "speeds": "p0:99.99% p1:99.95% p3:99.96%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 127,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 3,
+            "migrations": 0,
+            "checkpoints": 237,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 4.73,
+            "downKBs": 1.62,
+            "stepMsAvg": 1.449
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 124,
+            "lateRepeats": 0,
+            "lateSeen": 72,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 236,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 233,
+            "upKBs": 1.11,
+            "downKBs": 2.95,
+            "stepMsAvg": 1.409
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 120,
+            "lateRepeats": 0,
+            "lateSeen": 55,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 120,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 204,
+            "upKBs": 1.1,
+            "downKBs": 3.5,
+            "stepMsAvg": 1.287
+          },
+          {
+            "id": "p4",
+            "auth": false,
+            "state": "left",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 0,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 0,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 0,
+            "downKBs": 0,
+            "stepMsAvg": 0
+          }
+        ],
+        "net": {
+          "sent": 21563,
+          "dropped": 677,
+          "duplicated": 403,
+          "delivered": 21282
+        },
+        "join": {
+          "switchTick": 3613,
+          "replayedFrames": 3601,
+          "replayMs": 279
+        },
+        "needTick": 5490
+      },
+      "wallS": 32.4
+    },
+    {
+      "scenario": "bots",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 77bedd6/77bedd6; RESULTs received 1/1; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:99.99% p1:99.95%"
+        },
+        {
+          "id": "bots.fill",
+          "ok": true,
+          "detail": "final botMask 1100"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "endedAtMs": 240173,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,bot,bot",
+          "t": 239.99999999998894,
+          "level": 7,
+          "rank": 0,
+          "kills": 144,
+          "floors": 2,
+          "tonnage": 362,
+          "hp": 140,
+          "worldHash": 907924006
+        },
+        "speeds": "p0:99.99% p1:99.95%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 131,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 46,
+            "migrations": 0,
+            "checkpoints": 234,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 3.95,
+            "downKBs": 1.08,
+            "stepMsAvg": 1.461
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 12,
+            "rttMs": 188,
+            "lateRepeats": 0,
+            "lateSeen": 131,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 235,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 234,
+            "upKBs": 1.09,
+            "downKBs": 3.89,
+            "stepMsAvg": 1.396
+          }
+        ],
+        "net": {
+          "sent": 14205,
+          "dropped": 443,
+          "duplicated": 287,
+          "delivered": 14044
+        },
+        "needTick": 3600
+      },
+      "wallS": 22.5
+    },
+    {
+      "scenario": "clean",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 3d5223cd/3d5223cd/3d5223cd/3d5223cd; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:100.00% p1:99.98% p2:99.99% p3:99.99%"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "endedAtMs": 240056,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 118,
+          "floors": 3,
+          "tonnage": 1328,
+          "hp": 83.95174231985281,
+          "worldHash": 1282399926
+        },
+        "speeds": "p0:100.00% p1:99.98% p2:99.99% p3:99.99%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 163,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 4.5,
+            "downKBs": 2.97,
+            "stepMsAvg": 1.274
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 5,
+            "rttMs": 28,
+            "lateRepeats": 0,
+            "lateSeen": 56,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 182,
+            "upKBs": 1.01,
+            "downKBs": 1.53,
+            "stepMsAvg": 1.307
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 3,
+            "rttMs": 27,
+            "lateRepeats": 0,
+            "lateSeen": 58,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 180,
+            "upKBs": 1.02,
+            "downKBs": 1.53,
+            "stepMsAvg": 1.24
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 4,
+            "rttMs": 27,
+            "lateRepeats": 0,
+            "lateSeen": 49,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 176,
+            "upKBs": 1.04,
+            "downKBs": 1.53,
+            "stepMsAvg": 1.242
+          }
+        ],
+        "net": {
+          "sent": 43988,
+          "dropped": 0,
+          "duplicated": 0,
+          "delivered": 43988
+        },
+        "needTick": 3600
+      },
+      "wallS": 39.6
+    },
+    {
+      "scenario": "stall",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 5220b4df/5220b4df/5220b4df/5220b4df; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "b.speed>=96%",
+          "ok": true,
+          "detail": "p0:100.00% p1:99.97% p2:99.98% p3:99.97%"
+        },
+        {
+          "id": "stall.no_false_election",
+          "ok": true,
+          "detail": "p2 frozen 2500 ms at 60s (queued packets after its first pump); peers with an election / epoch change / left event: none; p2 maxAdvanceGap 2507 ms"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "stall": {
+          "peer": "p2",
+          "fromMs": 60000,
+          "ms": 2500
+        },
+        "endedAtMs": 240160,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 144,
+          "floors": 7,
+          "tonnage": 2930,
+          "hp": 105,
+          "worldHash": 4250796649
+        },
+        "speeds": "p0:100.00% p1:99.97% p2:99.98% p3:99.97%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 347,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 10,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 8.94,
+            "downKBs": 3.22,
+            "stepMsAvg": 1.277
+          },
+          {
+            "id": "p1",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 124,
+            "lateRepeats": 0,
+            "lateSeen": 101,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 257,
+            "upKBs": 1.12,
+            "downKBs": 2.96,
+            "stepMsAvg": 1.33
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 10,
+            "rttMs": 117,
+            "lateRepeats": 0,
+            "lateSeen": 166,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 2507,
+            "upKBs": 1.11,
+            "downKBs": 2.99,
+            "stepMsAvg": 1.235
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 128,
+            "lateRepeats": 0,
+            "lateSeen": 80,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 214,
+            "upKBs": 1.12,
+            "downKBs": 2.96,
+            "stepMsAvg": 1.237
+          }
+        ],
+        "net": {
+          "sent": 43907,
+          "dropped": 1363,
+          "duplicated": 815,
+          "delivered": 43353
+        },
+        "needTick": 2175
+      },
+      "wallS": 39.8
+    },
+    {
+      "scenario": "hoststall",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash f2f78832/f2f78832/f2f78832/f2f78832; RESULTs received 3/3/3/3; agree=true"
+        },
+        {
+          "id": "e2.rewind_exercised",
+          "ok": true,
+          "detail": "old host rebuilt its world from tick 0 after frames from 1791 were overwritten"
+        },
+        {
+          "id": "e2.host_stall",
+          "ok": true,
+          "detail": "host p0 frozen 2500 ms at 60s (its frames of the last 300 ms before lost); authority per peer p0:p1@1 p1:p1@1 p2:p1@1 p3:p1@1; old host state done, seat 0, finished true; events left,authority,rebuilt,joined,result"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "stall": {
+          "peer": "p0",
+          "fromMs": 60000,
+          "ms": 2500
+        },
+        "endedAtMs": 241886,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "human,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 131,
+          "floors": 6,
+          "tonnage": 2548,
+          "hp": 66.4583676899958,
+          "worldHash": 1447580032
+        },
+        "speeds": "p0:99.24% p1:99.31% p2:99.27% p3:99.27%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p0",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 117,
+            "lateRepeats": 103,
+            "lateSeen": 52,
+            "afkOn": 0,
+            "resends": 1,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 246,
+            "upKBs": 3.05,
+            "downKBs": 3.01,
+            "stepMsAvg": 1.228
+          },
+          {
+            "id": "p1",
+            "auth": true,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 152,
+            "lateRepeats": 174,
+            "lateSeen": 38,
+            "afkOn": 0,
+            "resends": 5,
+            "migrations": 1,
+            "checkpoints": 238,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 286,
+            "upKBs": 6.91,
+            "downKBs": 3.15,
+            "stepMsAvg": 1.292
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 117,
+            "lateRepeats": 0,
+            "lateSeen": 80,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1646,
+            "upKBs": 1.12,
+            "downKBs": 2.96,
+            "stepMsAvg": 1.179
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 9,
+            "rttMs": 135,
+            "lateRepeats": 0,
+            "lateSeen": 107,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1632,
+            "upKBs": 1.12,
+            "downKBs": 2.93,
+            "stepMsAvg": 1.176
+          }
+        ],
+        "net": {
+          "sent": 44017,
+          "dropped": 1331,
+          "duplicated": 861,
+          "delivered": 43539
+        },
+        "needTick": 2475
+      },
+      "wallS": 40.7
+    },
+    {
+      "scenario": "joinkill",
+      "ok": true,
+      "checks": [
+        {
+          "id": "a.hashes_equal",
+          "ok": true,
+          "detail": "240 checkpoints compared, 0 mismatched; final sim ticks 7200/7200/7200"
+        },
+        {
+          "id": "h.standings_agree",
+          "ok": true,
+          "detail": "standings hash 1f059f63/1f059f63/1f059f63; RESULTs received 2/2/2; agree=true"
+        },
+        {
+          "id": "e3.joiner_elected",
+          "ok": true,
+          "detail": "joiner p0 (lowest id) joined at tick 900; host p1 killed at tick 2000; authority per survivor p2:p0@1 p3:p0@1 p0:p0@1; finished 7200/7200/7200"
+        }
+      ],
+      "info": {
+        "traces": 16,
+        "killTick": 2000,
+        "joinRequestedAtTick": 900,
+        "killedAtMs": 66699,
+        "killedAtTick": 2000,
+        "endedAtMs": 241564,
+        "standings": {
+          "endTick": 7200,
+          "result": "time",
+          "seats": "bot,human,human,human",
+          "t": 239.99999999998894,
+          "level": 6,
+          "rank": 0,
+          "kills": 126,
+          "floors": 1,
+          "tonnage": 528,
+          "hp": 140,
+          "worldHash": 1834626521
+        },
+        "speeds": "p2:99.39% p3:99.39% p0:99.41%",
+        "endedEarly": false,
+        "peers": [
+          {
+            "id": "p1",
+            "auth": true,
+            "state": "play",
+            "lead": 4,
+            "rttMs": -1,
+            "lateRepeats": 75,
+            "lateSeen": 0,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 66,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 0,
+            "upKBs": 2.18,
+            "downKBs": 0.75,
+            "stepMsAvg": 1.471
+          },
+          {
+            "id": "p2",
+            "auth": false,
+            "state": "done",
+            "lead": 8,
+            "rttMs": 113,
+            "lateRepeats": 0,
+            "lateSeen": 101,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 240,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1424,
+            "upKBs": 1.11,
+            "downKBs": 2.95,
+            "stepMsAvg": 1.131
+          },
+          {
+            "id": "p3",
+            "auth": false,
+            "state": "done",
+            "lead": 10,
+            "rttMs": 116,
+            "lateRepeats": 0,
+            "lateSeen": 100,
+            "afkOn": 0,
+            "resends": 0,
+            "migrations": 0,
+            "checkpoints": 239,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 1422,
+            "upKBs": 1.1,
+            "downKBs": 2.95,
+            "stepMsAvg": 1.119
+          },
+          {
+            "id": "p0",
+            "auth": true,
+            "state": "done",
+            "lead": 7,
+            "rttMs": 111,
+            "lateRepeats": 134,
+            "lateSeen": 8,
+            "afkOn": 0,
+            "resends": 1,
+            "migrations": 1,
+            "checkpoints": 208,
+            "mismatches": 0,
+            "maxAdvanceGapMs": 228,
+            "upKBs": 5.08,
+            "downKBs": 2.38,
+            "stepMsAvg": 1.151
+          }
+        ],
+        "net": {
+          "sent": 31263,
+          "dropped": 967,
+          "duplicated": 576,
+          "delivered": 30854
+        },
+        "needTick": 2600
+      },
+      "wallS": 30
+    }
+  ]
+}

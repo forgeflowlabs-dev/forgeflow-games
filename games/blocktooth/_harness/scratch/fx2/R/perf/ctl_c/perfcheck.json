@@ -1,0 +1,927 @@
+{
+  "url": "http://localhost:5284/?autostart=1&dev=1&noslate=1&titan=molo&biome=grideast&seed=5",
+  "zoom": "auto",
+  "zoomInfo": {
+    "end": {
+      "zoom": 1,
+      "d": 549.6538321934902,
+      "auto": 549.6538321934902
+    }
+  },
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 5,
+  "headless": false,
+  "frames": 605,
+  "fps": 49.91707989208009,
+  "p50": 20,
+  "p99": 20.5,
+  "max": 40.20000000000073,
+  "over": 1,
+  "missedVsyncs": 1,
+  "perfBT": {
+    "fps": 49.79459728619442,
+    "p50": 20,
+    "p99": 20.599999999998545,
+    "max": 40.20000000000073,
+    "simMs": 0.6033333335071802,
+    "simTickMs": 1.167741935820349,
+    "samples": 240
+  },
+  "drawsMax": 282,
+  "drawsP50": 197,
+  "trisMax": 613739,
+  "programs": [
+    150,
+    150
+  ],
+  "meanEnemies": 144.11428571428573,
+  "samples": [
+    {
+      "t": 0.0,
+      "draws": 282,
+      "tris": 583217,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 151,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 49.99895835503429,
+        "p50": 20,
+        "p99": 21.200000000000728,
+        "max": 24.600000000000364,
+        "simMs": 0.9670833333861083,
+        "simTickMs": 1.6118055556435138,
+        "samples": 240
+      }
+    },
+    {
+      "t": 0.29,
+      "draws": 197,
+      "tris": 459887,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 151,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 0.57,
+      "draws": 194,
+      "tris": 471349,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 148,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 0.85,
+      "draws": 197,
+      "tris": 478119,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 148,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 1.13,
+      "draws": 200,
+      "tris": 506303,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 137,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 50.00104168836852,
+        "p50": 20,
+        "p99": 21.200000000000728,
+        "max": 24.600000000000364,
+        "simMs": 1.0191666666728756,
+        "simTickMs": 1.6986111111214592,
+        "samples": 240
+      }
+    },
+    {
+      "t": 1.41,
+      "draws": 201,
+      "tris": 514073,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 137,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 1.69,
+      "draws": 196,
+      "tris": 516503,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 137,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 1.97,
+      "draws": 196,
+      "tris": 519602,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 138,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 2.26,
+      "draws": 199,
+      "tris": 518796,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 138,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 50.00104168836849,
+        "p50": 20,
+        "p99": 21.799999999999272,
+        "max": 24.600000000000364,
+        "simMs": 1.0216666667101284,
+        "simTickMs": 1.702777777850214,
+        "samples": 240
+      }
+    },
+    {
+      "t": 2.54,
+      "draws": 199,
+      "tris": 513240,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 138,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 2.81,
+      "draws": 196,
+      "tris": 494016,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 133,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 3.15,
+      "draws": 281,
+      "tris": 613739,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 149,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 3.43,
+      "draws": 279,
+      "tris": 608118,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 146,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 50.00208342014251,
+        "p50": 20,
+        "p99": 20.799999999999272,
+        "max": 22,
+        "simMs": 0.9387500000031044,
+        "simTickMs": 1.5645833333385073,
+        "samples": 240
+      }
+    },
+    {
+      "t": 3.72,
+      "draws": 198,
+      "tris": 469932,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 146,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 4.0,
+      "draws": 198,
+      "tris": 473910,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 151,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 6.19,
+      "draws": 269,
+      "tris": 522216,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 2,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 6.55,
+      "draws": 281,
+      "tris": 611481,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 49.99895835503425,
+        "p50": 20,
+        "p99": 20.5,
+        "max": 20.600000000002183,
+        "simMs": 0.7875000000931323,
+        "simTickMs": 1.3500000001596553,
+        "samples": 240
+      }
+    },
+    {
+      "t": 6.85,
+      "draws": 195,
+      "tris": 459275,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 7.13,
+      "draws": 192,
+      "tris": 451397,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 7.42,
+      "draws": 200,
+      "tris": 439681,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 7.68,
+      "draws": 196,
+      "tris": 444947,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 50.00104168836849,
+        "p50": 20,
+        "p99": 20.400000000001455,
+        "max": 21.100000000002183,
+        "simMs": 0.7195833334233612,
+        "simTickMs": 1.233571428725762,
+        "samples": 240
+      }
+    },
+    {
+      "t": 7.97,
+      "draws": 281,
+      "tris": 553319,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "draft",
+      "perf": null
+    },
+    {
+      "t": 8.31,
+      "draws": 281,
+      "tris": 553319,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 50,
+      "rank": 2,
+      "screen": "draft",
+      "perf": null
+    },
+    {
+      "t": 8.66,
+      "draws": 187,
+      "tris": 440629,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 158,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 9.01,
+      "draws": 266,
+      "tris": 573919,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 158,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 50.002083420142476,
+        "p50": 20,
+        "p99": 20.400000000001455,
+        "max": 21.100000000002183,
+        "simMs": 0.597916666790843,
+        "simTickMs": 1.195833333581686,
+        "samples": 240
+      }
+    },
+    {
+      "t": 9.29,
+      "draws": 269,
+      "tris": 568421,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 158,
+      "fps": 50,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 9.61,
+      "draws": 190,
+      "tris": 453213,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 158,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 9.89,
+      "draws": 192,
+      "tris": 455445,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 158,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 10.17,
+      "draws": 187,
+      "tris": 467241,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 157,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 49.79149810169911,
+        "p50": 20,
+        "p99": 20.400000000001455,
+        "max": 40.20000000000073,
+        "simMs": 0.596250000099341,
+        "simTickMs": 1.1540322582567892,
+        "samples": 240
+      }
+    },
+    {
+      "t": 10.45,
+      "draws": 190,
+      "tris": 485663,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 10.73,
+      "draws": 188,
+      "tris": 508881,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 151,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 11.02,
+      "draws": 185,
+      "tris": 503126,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 11.29,
+      "draws": 183,
+      "tris": 498346,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": {
+        "fps": 49.79769685652038,
+        "p50": 20,
+        "p99": 20.599999999998545,
+        "max": 40.20000000000073,
+        "simMs": 0.6266666668001563,
+        "simTickMs": 1.2129032260648185,
+        "samples": 240
+      }
+    },
+    {
+      "t": 11.57,
+      "draws": 189,
+      "tris": 501104,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 150,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    },
+    {
+      "t": 11.85,
+      "draws": 190,
+      "tris": 506240,
+      "objs": 0,
+      "pus": 0,
+      "boss": "switchboard5",
+      "programs": 150,
+      "enemies": 145,
+      "fps": 49.8,
+      "rank": 2,
+      "screen": "play",
+      "perf": null
+    }
+  ],
+  "topUps": 2,
+  "simTicks": 342,
+  "overlays": {
+    "draft": 2
+  },
+  "v2": false,
+  "uproar": {
+    "windowMs": 2226,
+    "frames": 112,
+    "p50": 20.0,
+    "p99": 20.399999999997817,
+    "max": 20.400000000001455,
+    "phasesSeen": [
+      "blast",
+      "idle",
+      "roar"
+    ],
+    "fired0": 0
+  },
+  "gate": "c",
+  "gateInfo": {
+    "boss": "switchboard5",
+    "slot": 3,
+    "wantRank": 2,
+    "lockedByCheat": false
+  },
+  "gateSamples": [
+    {
+      "t": 0.0,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 0.29,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 0.57,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 0.85,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 1.13,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 1.41,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 1.69,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 1.97,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 2.26,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 2.54,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 2.81,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 3.15,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 3.43,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 3.72,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 4.0,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 6.19,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 6.55,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 6.85,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 7.13,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 7.42,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 7.68,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 7.97,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 8.31,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 8.66,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 9.01,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 9.29,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 9.61,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 9.89,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 10.17,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 10.45,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 10.73,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 11.02,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 11.29,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 11.57,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    },
+    {
+      "t": 11.85,
+      "boss": "switchboard5",
+      "phase": 1,
+      "paint": 0,
+      "paintOurs": 0,
+      "finaleT": 0
+    }
+  ],
+  "problems": [],
+  "pass": true,
+  "log": [
+    "open http://localhost:5284/?autostart=1&dev=1&noslate=1&titan=molo&biome=grideast&seed=5",
+    "scenario (c): switchboard5 fielded by the lock path at rank 2 (LV 27)",
+    "after spawn: Size 2 \u00b7 enemies 151 \u00b7 draws 272"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  }
+}

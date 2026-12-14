@@ -205,6 +205,8 @@ export interface TitanState {
   // run counters (HUD + tabloid)
   kills: number; crushed: number; floorsEaten: number; buildingsLeveled: number; propsEaten: number;
   damageTaken: number;
+  /** DIFFICULTY wound: share of max HP walled off (heals / regen cannot lift HP above maxHp x (1 - wound)); 0 = none */
+  wound: number;
 }
 
 /** Latched per-tick command, already in WORLD space (the app converts screen input). */
@@ -611,7 +613,8 @@ export type AlertKey =
   | 'contractors' | 'squads' | 'drones' | 'vehicles' | 'armor' | 'artillery' | 'elite' | 'boss'
   | 'bossPhase2' | 'bossPhase3' | 'lowHp' | 'chest'
   | 'overloadSite' | 'recordsAnnex' | 'endless' | 'rematch'    // v2 (FEATURES_V2 §2.5)
-  | 'gate1' | 'gate2' | 'gate3' | 'gateEscalate' | 'gateRematch' | 'finale';   // GATEKEEPERS §6.6
+  | 'gate1' | 'gate2' | 'gate3' | 'gateEscalate' | 'gateRematch' | 'finale'
+  | 'surge';   // DIFFICULTY: a RESPONSE SURGE (escalating threat wave)   // GATEKEEPERS §6.6
 
 // ─────────────────────────────── world ───────────────────────────────
 export interface RngStreams {
@@ -678,6 +681,8 @@ export interface CardRailState {
 
 export interface World {
   seed: number;
+  /** DIFFICULTY id of this run (fixed at createWorld; ONLINE VS ignores it: core/difficulty.ts diffOf) */
+  difficulty: import('./difficulty.ts').DifficultyId;
   /** ── CURSOR fields (titanId, titan, director, upgrades, input, meta, ult, tally): point at the BOUND player
    *  (players[cur]); see PlayerState / bindPlayer. In solo they always point at players[0]. ── */
   titanId: TitanId;
@@ -727,6 +732,8 @@ export interface World {
 }
 
 export interface RunOptions {
+  /** DIFFICULTY (core/difficulty.ts); solo only, default 'normal' */
+  difficulty?: import('./difficulty.ts').DifficultyId;
   /** solo: the titan (required unless `players` is given; with `players`, slot 0's titan wins and this is ignored) */
   titan?: TitanId; biome: BiomeId; seed: number;
   /** v2: profile-derived run meta (unlocks, perk, palette); EMPTY_RUN_META when absent. Solo only (VS: per seat). */
