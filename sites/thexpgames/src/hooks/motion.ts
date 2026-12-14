@@ -99,3 +99,17 @@ export function useScrollState(threshold = 24) {
   }, [threshold]);
   return state;
 }
+
+/** Count 0 -> `to` once `go` is true (ease-out, ~1.3 s). Reduced motion / off tier: shows the final value immediately. */
+export function useCountUp(to: number, go: boolean, ms = 1300): number {
+  const [v, setV] = useState(0);
+  useEffect(() => {
+    if (!go) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setV(to); return; }
+    let raf = 0; const t0 = performance.now();
+    const step = (t: number) => { const k = Math.min(1, (t - t0) / ms); setV(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(step); };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [to, go, ms]);
+  return go ? v : 0;
+}

@@ -28,6 +28,23 @@ export function useAchievementTeaser() {
     const seen = new Set<number>(); const pick: Ach[] = [];
     const start = cands.length ? day % cands.length : 0;
     for (let k = 0; k < cands.length && pick.length < 3; k++) { const a = cands[(start + k) % cands.length]; if (!seen.has(a.game_id)) { seen.add(a.game_id); pick.push(a); } }
-    return { total: rows.length, games: new Set(rows.map((r) => r.game_id)).size, sample: pick };
+    // preview pool for the interactive card: one great achievement per game first (gold/diamond, rotated daily), then the rest of the strong ones
+    const pool: Ach[] = []; const seenG = new Set<number>();
+    for (let k = 0; k < cands.length; k++) { const a = cands[(start + k) % cands.length]; if (!seenG.has(a.game_id)) { seenG.add(a.game_id); pool.push(a); } }
+    return { total: rows.length, games: new Set(rows.map((r) => r.game_id)).size, sample: pick, pool: pool.slice(0, 12) };
   }, [rowsAll, bySlug]);
+}
+
+/** The signed-in player's earned achievements (most recent first), limited to games published on this site. Same table + columns as the Profile page. */
+export function useMyAchievements(userId: string | undefined) {
+  const { bySlug } = useRegistry();
+  const [rows, setRows] = useState<(Ach & { unlocked_at: string })[] | null>(null);
+  useEffect(() => {
+    if (!userId) { setRows(null); return; }
+    let off = false;
+    supabase.from("user_achievements").select("unlocked_at, achievements(id,name,description,points,tier,secret,game_id,games(title,slug))").eq("user_id", userId).order("unlocked_at", { ascending: false }).limit(500)
+      .then(({ data }) => { if (!off) setRows(((data || []) as any[]).filter((d) => d.achievements).map((d) => ({ ...(d.achievements as Ach), unlocked_at: d.unlocked_at }))); });
+    return () => { off = true; };
+  }, [userId]);
+  return useMemo(() => (rows ? rows.filter((a) => a.games?.slug && bySlug.has(a.games.slug)) : null), [rows, bySlug]);
 }

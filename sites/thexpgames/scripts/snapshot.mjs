@@ -15,7 +15,7 @@ import sharp from "sharp";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SUPABASE_URL = process.env.VITE_SUPABASE_URL || "https://qkidwgyapmitrdxnavmi.supabase.co";
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY || "sb_publishable_OY39hagVV9OObItwE2VYoA_YuAu0FPZ";
-const WIDTHS = [480, 800, 1280];
+const WIDTHS = [240, 480, 800, 1280]; // 240 = marquee thumbnails
 const outJson = path.join(root, "src/data/registry.json");
 const artDir = path.join(root, "public/art");
 const cacheDir = path.join(root, ".cache");
@@ -105,6 +105,7 @@ async function worker() {
     for (const k of LIST_FIELDS) o[k] = g[k] ?? null;
     o.art = art;
     o.has_screens = Array.isArray(g.screenshot_urls) && g.screenshot_urls.length > 0;
+    o.shots = o.has_screens ? g.screenshot_urls.slice(0, 3) : []; // hover preview on cards (pan/zoom crossfade)
     slim.push(o);
     done++;
   }

@@ -1,12 +1,13 @@
 @import "@fontsource-variable/bricolage-grotesque/index.css";
 @import "@fontsource-variable/inter/index.css";
+@import "./fx.css";
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   html { overflow-x: clip; color-scheme: dark; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; background: rgb(var(--c-bg)); scrollbar-color: rgb(var(--c-surface3)) rgb(var(--c-bg)); }
-  body { @apply bg-bg font-body text-ink antialiased; font-size: 16px; line-height: 1.6; overflow-x: clip; min-height: 100vh; }
+  body { @apply font-body text-ink antialiased; font-size: 16px; line-height: 1.6; overflow-x: clip; min-height: 100vh; }
   h1, h2, h3, h4 { @apply font-display; letter-spacing: -0.02em; line-height: 1.05; font-variation-settings: "wdth" 100; }
   ::selection { background: rgb(var(--c-accent) / .85); color: #070914; }
   a, button, input, select, textarea, [tabindex] { -webkit-tap-highlight-color: transparent; }
@@ -86,11 +87,3 @@
 input:focus-visible, select:focus-visible { box-shadow: 0 0 0 3px rgb(var(--c-accent) / .22), 0 0 20px rgb(var(--c-accent) / .35); }
 .neon-underline { box-shadow: 0 0 10px rgb(var(--c-accent4)), 0 0 22px rgb(var(--c-accent4) / .7); background: linear-gradient(90deg, rgb(var(--c-accent4)), rgb(var(--c-accent))); }
 
-/* logo: tube-sign glow + flicker-on */
-.neon-logo svg { display: block; height: 100%; width: auto; overflow: visible; filter: drop-shadow(0 0 5px rgb(255 43 214 / .38)) drop-shadow(0 0 16px rgb(25 227 255 / .22)); transition: filter .4s; }
-.neon-logo:hover svg { filter: drop-shadow(0 0 7px rgb(255 43 214 / .6)) drop-shadow(0 0 24px rgb(25 227 255 / .4)); }
-.neon-logo [filter] { animation: tube 5s ease-in-out infinite; }
-@keyframes tube { 0%, 100% { opacity: .85; } 50% { opacity: 1; } 52% { opacity: .78; } 54% { opacity: 1; } }
-.neon-on svg { animation: signon 1.7s linear both; }
-@keyframes signon { 0% { opacity: 0; } 8% { opacity: .9; } 12% { opacity: .1; } 20% { opacity: .85; } 24% { opacity: .15; } 34% { opacity: 1; } 40% { opacity: .35; } 52% { opacity: 1; } 58% { opacity: .6; } 70%, 100% { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .neon-logo [filter], .neon-on svg { animation: none !important; } }

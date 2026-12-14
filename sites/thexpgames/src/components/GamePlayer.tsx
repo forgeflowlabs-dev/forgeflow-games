@@ -6,6 +6,7 @@ import { getMobileSupport } from "@ffg/lib/mobile";
 import useIsTouch from "@/hooks/useIsTouch";
 import Magnetic from "./Magnetic";
 import { IconPlay, IconExpand } from "./Icons";
+import { flairOnce } from "@/lib/notify";
 
 /**
  * Same embedding contract as forgeflowgames.com's GamePlayer (kept deliberately identical where it matters):
@@ -45,7 +46,7 @@ export default function GamePlayer({ game, theater }: { game: XGame; theater: bo
   // switching games within the same mounted page resets the player
   useEffect(() => { setStarted(false); setLoading(true); nonce.current = String(Date.now()); destroyGameBridge(); }, [game.slug]);
 
-  const start = () => { setStarted(true); initGameBridge(game.slug, game.id); requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); };
+  const start = () => { flairOnce("xp_flair_play", { text: "Level up: first launch", sub: "You are in. Have fun." }); setStarted(true); initGameBridge(game.slug, game.id); requestAnimationFrame(() => boxRef.current?.scrollIntoView({ block: "center", behavior: "smooth" })); };
   const room = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("room") : null;
   const src = `${game.game_url}${game.game_url.includes("?") ? "&" : "?"}v=${encodeURIComponent(game.build_version || game.updated_at || "1")}-${nonce.current}${room ? `&room=${encodeURIComponent(room)}` : ""}`;
 

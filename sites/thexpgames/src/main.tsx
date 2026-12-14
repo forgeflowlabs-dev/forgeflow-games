@@ -2,6 +2,9 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles/index.css";
 import App from "./App";
+import { startFx } from "./lib/fx";
+
+startFx();
 
 // After a deploy, a tab opened earlier may ask for a lazy chunk whose file was replaced (or is still reaching every edge).
 // Reload once to pick up the current build; the sessionStorage flag prevents a reload loop.

@@ -1,9 +1,74 @@
 import { Link } from "react-router-dom";
 import { useAuth } from "@/lib/auth-context";
-import { useAchievementTeaser, TIERS } from "@/lib/achievements";
+import { useAchievementTeaser, useMyAchievements, TIERS, type Ach } from "@/lib/achievements";
+import { useEffect, useState } from "react";
 import { m } from "@/lib/motion";
 import Reveal from "./Reveal";
 import { IconBolt, IconArrowR, IconTrophy } from "./Icons";
+
+/** One achievement at a time; click / tap / Enter / Space flips to the next (wraps). Signed in with earned ones: yours, newest first. Otherwise a preview. */
+function AchFace({ a, back, shown }: { a: Ach; back?: boolean; shown: boolean }) {
+  const tier = TIERS[a.tier] || TIERS.bronze;
+  return (
+    <span className={`ach-face ${back ? "ach-back" : ""}`} data-show={shown ? 1 : 0} aria-hidden={!shown || undefined} style={{ ["--tc" as string]: tier.color }}>
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl" style={{ background: tier.color + "26", color: tier.color, boxShadow: `0 0 22px -4px ${tier.color}` }}><IconBolt className="h-5 w-5 sm:h-7 sm:w-7" /></span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-display text-base font-extrabold leading-tight sm:text-lg">{a.name}</span>
+        <span className="mt-0.5 line-clamp-1 text-xs text-mut">{a.description}</span>
+        <span className="mt-1 block truncate text-xs font-semibold" style={{ color: tier.color }}>{a.games?.title} · {tier.label}</span>
+      </span>
+      <span className="shrink-0 text-right"><span className="font-display text-xl font-extrabold text-accent sm:text-2xl">+{a.points}<span className="ml-0.5 text-[10px]">XP</span></span></span>
+    </span>
+  );
+}
+
+/**
+ * One achievement at a time on a two-sided card. Click / tap / Enter / Space spins it half a turn round its vertical axis (rotateY, ~600 ms,
+ * GPU transform only) and the next achievement is on the other side; wraps around. Signed in with earned ones: yours, newest first.
+ * Otherwise a preview of featured achievements from published games. Reduced motion: crossfade instead of the spin.
+ */
+function AchievementCycler() {
+  const { user, openAuth } = useAuth();
+  const t = useAchievementTeaser();
+  const mine = useMyAchievements(user?.id);
+  const [i, setI] = useState(0);        // index shown (logically)
+  const [rot, setRot] = useState(0);    // cumulative degrees, +180 per click
+  const [faces, setFaces] = useState<[number, number]>([0, 1]); // list indexes on front / back
+  const own = !!user && !!mine && mine.length > 0;
+  const list: Ach[] = own ? mine! : t?.pool || [];
+  const n = list.length;
+  useEffect(() => { setI(0); setRot(0); setFaces([0, n > 1 ? 1 : 0]); }, [own, n]);
+  if (!n) return <div className="mt-5 skeleton h-[112px] rounded-2xl sm:h-[104px]" aria-hidden />;
+  const vis = (rot / 180) % 2 === 0 ? 0 : 1;
+  const cur = list[i % n];
+  const next = () => {
+    if (n < 2) return;
+    const ni = (i + 1) % n;
+    setFaces((f) => (vis === 0 ? [f[0], ni] : [ni, f[1]]));
+    setI(ni); setRot((r) => r + 180);
+  };
+  const fa = list[faces[0] % n], fb = list[faces[1] % n];
+  const tier = TIERS[cur.tier] || TIERS.bronze;
+  return (
+    <div className="mt-5">
+      <button type="button" onClick={next} data-burst aria-label={`${own ? "Your achievements" : "Achievement preview"}: ${cur.name}, ${cur.games?.title || ""}, ${tier.label}, ${cur.points} XP, ${i % n + 1} of ${n}. Activate for the next one.`}
+        className="ach-card group relative block h-[112px] w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:h-[104px]" style={{ ["--tc" as string]: tier.color }}>
+        <span className="ach-persp">
+          <span className="ach-3d" style={{ transform: `rotateY(${rot}deg)` }}>
+            <AchFace a={fa} shown={vis === 0} />
+            <AchFace a={fb} back shown={vis === 1} />
+          </span>
+        </span>
+        <span key={rot} aria-hidden className={`ach-edge ${rot ? "go" : ""}`} />
+      </button>
+      <div className="mt-2.5 flex items-center justify-between gap-3 text-xs text-mut">
+        <span className="tabular-nums">{i % n + 1} of {n}{own ? " earned" : ""} · tap for next</span>
+        {own ? <span>Newest first</span> : user ? <span>Play to earn your first</span> : <button type="button" onClick={() => openAuth("signup")} className="font-bold text-accent hover:underline">Sign in to earn</button>}
+      </div>
+      <p className="sr-only" aria-live="polite">{`${cur.name}, ${cur.games?.title}, ${cur.points} XP. ${i % n + 1} of ${n}.`}</p>
+    </div>
+  );
+}
 
 export default function XpBand() {
   const { user, profile, xp, openAuth } = useAuth();
@@ -47,19 +112,7 @@ export default function XpBand() {
                 <p className="mt-1.5 text-xs text-mut">{user ? `${xp.current} / ${xp.needed} XP to level ${xp.level + 1}` : "Example preview"}</p>
               </div>
             </div>
-            <ul className="mt-5 space-y-2.5" aria-label="Example achievements">
-              {(t?.sample?.length ? t.sample : []).map((a) => (
-                <li key={a.id} className="flex items-center gap-3 rounded-2xl bg-white/5 p-3">
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl" style={{ background: TIERS[a.tier]?.color + "26", color: TIERS[a.tier]?.color }}><IconBolt className="h-5 w-5" /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-bold">{a.name}</span>
-                    <span className="block truncate text-xs text-mut">{a.games?.title} · {TIERS[a.tier]?.label}</span>
-                  </span>
-                  <span className="font-display text-lg font-extrabold text-accent">+{a.points}<span className="ml-0.5 text-[10px]">XP</span></span>
-                </li>
-              ))}
-              {!t && [0, 1, 2].map((i) => <li key={i} className="skeleton h-[62px] rounded-2xl" aria-hidden />)}
-            </ul>
+            <AchievementCycler />
           </div>
         </Reveal>
       </div>

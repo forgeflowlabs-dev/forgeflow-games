@@ -1,5 +1,5 @@
 import { artFallback } from "@/lib/art";
-import { memo } from "react";
+import { memo, useState } from "react";
 import { Link } from "react-router-dom";
 import { getMobileSupport } from "@ffg/lib/mobile";
 import type { XGame } from "@/lib/types";
@@ -18,6 +18,7 @@ type Props = { game: XGame; priority?: boolean; sizes?: string; className?: stri
 
 function GameCardImpl({ game, priority = false, sizes, className = "", resume = false }: Props) {
   const { ref, handlers } = useTilt<HTMLDivElement>(7);
+  const [warm, setWarm] = useState(false); // screenshot preview images are only requested after the first hover/focus
   const art = artProps(game, sizes);
   const glow = glowOf(game, brand.genreColors);
   const mobile = getMobileSupport(game);
@@ -26,6 +27,7 @@ function GameCardImpl({ game, priority = false, sizes, className = "", resume = 
   return (
     <Link
       to={`/games/${game.slug}`}
+      onPointerEnter={() => setWarm(true)} onFocus={() => setWarm(true)}
       className={`group relative block rounded-[22px] outline-offset-4 ${className}`}
       style={{ ["--glow" as string]: glow }}
     >
@@ -41,10 +43,14 @@ function GameCardImpl({ game, priority = false, sizes, className = "", resume = 
           onError={artFallback(game)}
           className="absolute inset-0 h-full w-full object-cover transition-transform duration-[900ms] ease-out group-hover:animate-kenburns"
         />
+        {warm && !!game.shots?.length && (
+          <span className="shots" aria-hidden>{game.shots.slice(0, 3).map((u) => <img key={u} src={u} alt="" decoding="async" />)}</span>
+        )}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
         <div aria-hidden className="absolute inset-0 opacity-0 mix-blend-overlay transition-opacity duration-500 group-hover:opacity-70" style={{ background: `linear-gradient(135deg, ${glow}, transparent 60%)` }} />
         <i className="glare" aria-hidden />
         <i className="spot-border" aria-hidden />
+        <i className="trace-border" aria-hidden />
 
         <div className="absolute left-3 top-3 flex items-center gap-1.5">
           <span className="chip text-ink/95"><span aria-hidden className="h-1.5 w-1.5 rounded-full" style={{ background: glow }} />{genreLabel(game.genre)}</span>

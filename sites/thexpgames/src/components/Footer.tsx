@@ -8,7 +8,7 @@ export default function Footer() {
     <footer className="relative mt-24 border-t border-white/8 bg-surface/60">
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <Logo className="!h-12" />
+          <Logo size="footer" />
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-mut">{brand.tagline}. Play in your browser on desktop, tablet or phone. No downloads and no ads, ever.</p>
         </div>
         <nav aria-label="Play">

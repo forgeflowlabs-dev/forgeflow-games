@@ -2,6 +2,11 @@ import type { XGame } from "./types";
 
 const WIDTHS = [480, 800, 1280] as const;
 
+/** tiny 240w webp for marquee thumbnails (falls back to the 480 / CDN original) */
+export function artThumb(g: Pick<XGame, "slug" | "art" | "thumbnail_url" | "hero_image_url">): string {
+  return g.art ? `/art/${g.slug}.${g.art.v}.240.webp` : g.thumbnail_url || g.hero_image_url || "";
+}
+
 /** Optimised WebP set (built by scripts/snapshot.mjs) with the CDN original as the fallback for games published later. */
 export function artProps(g: Pick<XGame, "slug" | "art" | "thumbnail_url" | "hero_image_url">, sizes = "(min-width:1024px) 33vw, (min-width:640px) 50vw, 100vw") {
   const w = g.art?.w || 1280, h = g.art?.h || 720;

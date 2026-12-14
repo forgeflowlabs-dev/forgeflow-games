@@ -28,8 +28,10 @@ export function RegistryProvider({ children }: { children: ReactNode }) {
       const merged = (data as unknown as XGame[]).map((g) => {
         const s = snapBy.get(g.slug);
         // reuse the optimised art only while the live thumbnail is the one it was made from
-        const sameArt = s?.art && (g.thumbnail_url || "").includes(s.art.v) ? s.art : null;
-        return { ...g, art: sameArt, has_screens: !!g.screenshot_urls?.length };
+        const thumb = g.thumbnail_url || "";
+        // art.v = CDN ?v= hash + encoder tag ("h2"); compare on the hash only (the tag made this always fail -> cards swapped to 1 MB PNGs, LCP 5-8 s)
+        const sameArt = s?.art && (!/[?&]v=/.test(thumb) || thumb.includes(s.art.v.replace(/h\d+$/, ""))) ? s.art : null;
+        return { ...g, art: sameArt, has_screens: !!g.screenshot_urls?.length, shots: (g.screenshot_urls || []).slice(0, 3) };
       });
       setGames(merged);
       setLive(true);

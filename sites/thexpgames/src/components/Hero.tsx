@@ -11,8 +11,19 @@ import { useUI } from "@/lib/ui";
 import Magnetic from "./Magnetic";
 import { IconArrowR, IconPhone, IconPlay, IconUsers, IconCube } from "./Icons";
 import { isNew } from "./GameCard";
+import { useCountUp } from "@/hooks/motion";
 
 const SLIDE_MS = 7000;
+
+function Stat({ v, l, go }: { v: number; l: string; go: boolean }) {
+  const n = useCountUp(v, go);
+  return (
+    <div className="border-l border-white/12 pl-3">
+      <dt className="order-2 text-[11px] font-semibold uppercase tracking-wider text-mut">{l}</dt>
+      <dd className="font-display text-3xl font-extrabold tabular-nums sm:text-4xl"><span aria-hidden>{go ? n : v}</span><span className="sr-only">{v}</span></dd>
+    </div>
+  );
+}
 
 export default function Hero() {
   const { games } = useRegistry();
@@ -24,6 +35,31 @@ export default function Hero() {
   const [dir, setDir] = useState(1);
   const { ref: stageRef, handlers } = useTilt<HTMLDivElement>(6);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const spot = useRef<HTMLDivElement>(null);
+  const secRef = useRef<HTMLElement>(null);
+  const [statsGo, setStatsGo] = useState(false);
+  const statsRef = useRef<HTMLDListElement>(null);
+  useEffect(() => {
+    const el = statsRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setStatsGo(true); io.disconnect(); } }, { threshold: 0.4 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  // light that follows the pointer inside the hero (one rAF-throttled transform on a single element)
+  useEffect(() => {
+    const sec = secRef.current, el = spot.current;
+    if (!sec || !el) return;
+    let raf = 0, x = 0, y = 0;
+    const move = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse") return;
+      const r = sec.getBoundingClientRect(); x = e.clientX - r.left; y = e.clientY - r.top;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; el.style.transform = `translate3d(${x}px, ${y}px, 0)`; el.dataset.on = "1"; });
+    };
+    const out = () => { el.dataset.on = "0"; };
+    sec.addEventListener("pointermove", move, { passive: true }); sec.addEventListener("pointerleave", out);
+    return () => { sec.removeEventListener("pointermove", move); sec.removeEventListener("pointerleave", out); cancelAnimationFrame(raf); };
+  }, []);
 
   const n = featured.length || 1;
   const go = (to: number, d?: number) => { setDir(d ?? (to > idx ? 1 : -1)); setIdx((to + n) % n); };
@@ -43,7 +79,7 @@ export default function Hero() {
   const phone = games.filter((x) => getMobileSupport(x) !== "none").length;
 
   return (
-    <section aria-label="Featured game" className="grain relative isolate -mt-[76px] overflow-hidden pt-[76px]" style={{ ["--hero-glow" as string]: glow }}
+    <section ref={secRef} aria-label="Featured game" className="grain relative isolate -mt-[76px] overflow-hidden pt-[76px]" style={{ ["--hero-glow" as string]: glow }}
       onPointerEnter={() => setPaused(true)} onPointerLeave={() => setPaused(false)} onFocusCapture={() => setPaused(true)} onBlurCapture={() => setPaused(false)}>
       {/* ambient layers */}
       <div aria-hidden className="absolute inset-0 -z-10">
@@ -54,7 +90,8 @@ export default function Hero() {
         <i className="absolute -left-[8%] -top-[12%] h-[48vw] max-h-[720px] w-[48vw] max-w-[720px] animate-drift rounded-full opacity-45 blur-[90px] transition-[background-color] duration-[1400ms]" style={{ background: "var(--hero-glow)" }} />
         <i className="absolute right-[2%] top-[8%] h-[38vw] max-h-[560px] w-[38vw] max-w-[560px] animate-drift rounded-full bg-accent2 opacity-40 blur-[90px] [animation-duration:24s]" />
         <i className="absolute bottom-[-16%] left-[34%] h-[30vw] max-h-[460px] w-[30vw] max-w-[460px] animate-drift rounded-full bg-accent4 opacity-20 blur-[90px] [animation-duration:28s]" />
-        <div className="gridlines absolute inset-0" />
+        <div className="gridlines px-slow absolute inset-0" />
+        <div ref={spot} className="hero-spot" />
         <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
       </div>
 
@@ -76,12 +113,9 @@ export default function Hero() {
             )}
             <Magnetic><Link to="/games" className="btn btn-ghost px-6 py-4 text-base">Browse all {games.length}<IconArrowR className="h-4 w-4" /></Link></Magnetic>
           </div>
-          <dl className="mt-10 grid max-w-[34rem] animate-rise grid-cols-4 gap-2 [animation-delay:320ms] sm:gap-4">
+          <dl ref={statsRef} className="mt-10 grid max-w-[34rem] animate-rise grid-cols-4 gap-2 [animation-delay:320ms] sm:gap-4">
             {[[games.length, "games"], [multi, "multiplayer"], [phone, "on phones"], [0, "ads"]].map(([v, l]) => (
-              <div key={l as string} className="border-l border-white/12 pl-3">
-                <dt className="order-2 text-[11px] font-semibold uppercase tracking-wider text-mut">{l}</dt>
-                <dd className="font-display text-3xl font-extrabold tabular-nums sm:text-4xl">{v}</dd>
-              </div>
+              <Stat key={l as string} v={v as number} l={l as string} go={statsGo} />
             ))}
           </dl>
           <button type="button" onClick={openPalette} className="mt-8 hidden animate-rise items-center gap-2 text-sm text-mut transition-colors hover:text-ink [animation-delay:400ms] lg:inline-flex">

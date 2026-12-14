@@ -18,6 +18,9 @@ function AuthModalGate() {
   return seen ? <Suspense fallback={null}><AuthModal /></Suspense> : null;
 }
 import Toasts from "@/components/Toasts";
+import { Aurora, CursorLight } from "@/components/Ambient";
+import ScrollXp from "@/components/ScrollXp";
+import { NeonDefs } from "@/components/Logo";
 import Home from "@/pages/Home";
 const Games = lazy(() => import("@/pages/Games"));
 const Category = lazy(() => import("@/pages/Category"));
@@ -43,6 +46,13 @@ function ScrollAndFocus() {
   return null;
 }
 
+/** route transition: new pages fade/slide in; the very first paint is never animated (keeps LCP honest) */
+function Page({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
+  const first = useRef(pathname), moved = useRef(false);
+  if (pathname !== first.current) moved.current = true;
+  return <div key={pathname} className={moved.current ? "page-in" : ""}>{children}</div>;
+}
 export default function App() {
   return (
     <MotionRoot>
@@ -51,10 +61,12 @@ export default function App() {
           <AuthProvider>
             <UIProvider>
               <ScrollAndFocus />
+              <NeonDefs /><Aurora /><CursorLight /><ScrollXp />
               <div className="flex min-h-screen flex-col">
                 <Header />
                 <main id="main" tabIndex={-1} className="relative flex-1 outline-none">
                   <Suspense fallback={<div className="wrap min-h-[130vh] py-20"><div className="skeleton h-72 rounded-3xl" /></div>}>
+                    <Page>
                     <Routes>
                       <Route path="/" element={<Home />} />
                       <Route path="/games" element={<Games />} />
@@ -69,6 +81,7 @@ export default function App() {
                       <Route path="/auth/callback" element={<AuthCallback />} />
                       <Route path="*" element={<NotFound />} />
                     </Routes>
+                    </Page>
                   </Suspense>
                 </main>
                 <Footer />
