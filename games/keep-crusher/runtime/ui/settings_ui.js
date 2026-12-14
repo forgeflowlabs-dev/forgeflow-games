@@ -16,7 +16,9 @@ export const DEFAULT_BINDINGS = {
   aimDown: 'ArrowDown',
   camSiege: 'KeyC',
   camKeep: 'KeyF',
-  camMap: 'KeyM'
+  camMap: 'KeyM',
+  fullscreen: 'KeyG',
+  mute: 'KeyN'
 };
 
 export const BINDING_LABELS = {
@@ -30,14 +32,30 @@ export const BINDING_LABELS = {
   aimDown: 'Aim Down (lower arc)',
   camSiege: 'Camera: Behind Launcher',
   camKeep: 'Camera: Frame Keep',
-  camMap: 'Camera: Full Map'
+  camMap: 'Camera: Full Map',
+  fullscreen: 'Fullscreen on / off',
+  mute: 'Sound on / off'
 };
+
+/** Keys that were added after launch: if an older save already uses the default for something else, pick a free one. */
+const NEW_BINDING_FALLBACKS = {
+  fullscreen: ['KeyG', 'KeyH', 'KeyJ', 'KeyK'],
+  mute: ['KeyN', 'KeyU', 'KeyI', 'KeyO']
+};
+
+function prefersReducedMotion() {
+  try {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  } catch (e) {
+    return false;
+  }
+}
 
 export function createDefaultSettings() {
   return {
     quality: 'auto', // 'auto' | 'low' | 'medium' | 'high'
-    reducedShake: false,
-    reducedFlash: false,
+    reducedShake: prefersReducedMotion(), // honours the OS "reduce motion" setting until the player picks
+    reducedFlash: prefersReducedMotion(),
     masterVolume: 1,
     sfxVolume: 1,
     musicVolume: 1,
@@ -51,6 +69,13 @@ export function normalizeSettings(raw) {
   const base = createDefaultSettings();
   const s = { ...base, ...(raw || {}) };
   s.bindings = { ...base.bindings, ...((raw && raw.bindings) || {}) };
+  // New actions on an old save: never let a default collide with a key the player already bound.
+  const savedB = (raw && raw.bindings) || {};
+  for (const k of Object.keys(NEW_BINDING_FALLBACKS)) {
+    if (savedB[k]) continue;
+    const used = new Set(Object.keys(s.bindings).filter((o) => o !== k).map((o) => s.bindings[o]));
+    s.bindings[k] = NEW_BINDING_FALLBACKS[k].find((c) => !used.has(c)) || '';
+  }
   if (!['auto', 'low', 'medium', 'high'].includes(s.quality)) s.quality = 'auto';
   for (const k of ['masterVolume', 'sfxVolume', 'musicVolume']) {
     s[k] = Math.max(0, Math.min(1, Number(s[k])));
@@ -133,6 +158,11 @@ export function openSettingsModal(modalLayer, settings, callbacks) {
             <label class="toggle-row"><input type="checkbox" data-toggle="reducedFlash" ${s.reducedFlash ? 'checked' : ''}/> Reduced flashes &amp; screen distortion</label>
             <label class="toggle-row"><input type="checkbox" data-toggle="tapOnly" ${s.chargeMode === 'tap' ? 'checked' : ''}/> Tap-only firing (no hold-to-charge; set power with +/− or the power bar)</label>
             <label class="toggle-row"><input type="checkbox" data-toggle="showTutorialHints" ${s.showTutorialHints ? 'checked' : ''}/> Show first-battle tutorial hints</label>
+            <h4>Display &amp; Sound</h4>
+            <div class="seg-row sys-row">
+              ${callbacks.fullscreenSupported?.() === false ? '' : `<button class="seg-btn" id="btn-settings-fs">${callbacks.isFullscreen?.() ? 'Exit Fullscreen' : '⛶ Fullscreen'}</button>`}
+              <button class="seg-btn ${callbacks.isMuted?.() ? 'active' : ''}" id="btn-settings-mute">${callbacks.isMuted?.() ? '🔇 Sound OFF — tap to turn on' : '🔊 Sound ON'}</button>
+            </div>
             <h4>Audio</h4>
             ${slider('masterVolume', 'Master')}
             ${slider('sfxVolume', 'Effects')}
@@ -181,6 +211,14 @@ export function openSettingsModal(modalLayer, settings, callbacks) {
     modalLayer.querySelector('#btn-settings-reset-binds')?.addEventListener('click', () => {
       s.bindings = { ...DEFAULT_BINDINGS };
       callbacks.onChange?.(s);
+      render();
+    });
+    modalLayer.querySelector('#btn-settings-fs')?.addEventListener('click', () => {
+      callbacks.onToggleFullscreen?.();
+      setTimeout(render, 250);
+    });
+    modalLayer.querySelector('#btn-settings-mute')?.addEventListener('click', () => {
+      callbacks.onToggleMute?.();
       render();
     });
     modalLayer.querySelector('#btn-settings-close')?.addEventListener('click', close);

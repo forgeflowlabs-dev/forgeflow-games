@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Keep Crusher — 3D Medieval Siege Demolition | ForgeFlow Games</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23181b22'/%3E%3Cpath d='M12 46h40v6H12zm4-24l10 10 6-14 6 14 10-10-4 20H20z' fill='%23fbbf24'/%3E%3C/svg%3E" />
   <script type="importmap">
@@ -14,6 +14,10 @@
       }
     }
   </script>
+  <!-- ForgeFlow standard control layer (pipeline/templates/shared/game_controls.js, same file as every other game):
+       floating Fullscreen / Sound bar, universal mute, ESC lock in fullscreen. This game owns F, M and the touch UI. -->
+  <script>window.GAME_CONFIG = { slug: 'keep-crusher', fs_hotkey: false, mute_hotkey: false, hide_bug_button: true, touch: false };</script>
+  <script src="./game_controls.js?v=3.1"></script>
   <style>
     :root {
       --iron-dark: rgba(15, 17, 22, 0.9);
@@ -1381,6 +1385,60 @@
       .title-hero-card { padding: 12px 18px; }
       .title-controls-callout { display: none; }
       .campaign-body { overflow-y: auto; }
+    }
+
+    /* ==================== SYSTEM BAR (game_controls.js), SAFE AREAS, REDUCED MOTION ==================== */
+    :root {
+      --sa-t: env(safe-area-inset-top, 0px);
+      --sa-r: env(safe-area-inset-right, 0px);
+      --sa-b: env(safe-area-inset-bottom, 0px);
+      --sa-l: env(safe-area-inset-left, 0px);
+    }
+    /* The standard fullscreen / sound bar: bottom-right on every screen, hidden behind the battle HUD (the HUD has its own
+       sound + fullscreen buttons) but shown again whenever a menu or result card is open over the battle. */
+    #__ff_controls__ {
+      bottom: calc(8px + var(--sa-b)) !important;
+      right: calc(8px + var(--sa-r)) !important;
+      opacity: 0.9 !important;
+      z-index: 2147483600 !important;
+    }
+    #__ff_controls__ button { color: #fde68a !important; }
+    html.ffg-touch #__ff_controls__ { gap: 6px !important; padding: 6px 7px !important; }
+    html.ffg-touch #__ff_controls__ button { width: 42px !important; height: 42px !important; }
+    body[data-screen="battle"]:not([data-modal="1"]) #__ff_controls__ { display: none !important; }
+    /* Keep the bar from covering the last row of a scrolling menu on phones. */
+    html.ffg-touch .title-screen-layout, html.ffg-touch .workshop-columns, html.ffg-touch .campaign-body { padding-bottom: calc(64px + var(--sa-b)); }
+
+    /* Notch / home-indicator safe area: the HUD and the menu layer sit inside it (zero on desktop). */
+    #ui-battle-hud, #ui-screen-layer { box-sizing: border-box; padding: var(--sa-t) var(--sa-r) var(--sa-b) var(--sa-l); }
+
+    #btn-battle-sound, #btn-battle-fs, #btn-battle-pause { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; }
+    #btn-battle-sound .h-icon, #btn-battle-fs .h-icon, #btn-battle-pause .h-icon { width: 15px; height: 15px; }
+    .pause-sound-block { background: rgba(12, 14, 19, 0.82); border-radius: 8px; padding: 10px 12px 6px; margin-bottom: 8px; }
+    .pause-sound-block .pause-audio-row { flex-wrap: wrap; }
+    .pause-sound-block .vol-row { grid-template-columns: 64px 1fr 44px; }
+    .pause-btn-row { justify-content: flex-end; }
+    .pause-card { max-height: 94vh; overflow-y: auto; }
+    .sys-row { margin-bottom: 8px; }
+    .sys-row .seg-btn { flex: 1; }
+
+    /* Phone map: the artwork keeps a usable size and scrolls sideways instead of collapsing to a thin strip. */
+    @media (max-width: 600px) {
+      .map-board-frame { justify-content: flex-start; overflow-x: auto; overflow-y: hidden; flex-shrink: 0; min-height: 400px; -webkit-overflow-scrolling: touch; }
+      .map-artwork-stage { flex: 0 0 auto; width: 640px; }
+      .pause-controls-grid { font-size: 11.5px; gap: 5px; padding: 9px 11px; }
+      .pause-btn-row .btn-sm { flex: 1 1 44%; }
+    }
+    @media (max-height: 460px) and (orientation: landscape) {
+      .pause-controls-grid { display: none; }
+      .pause-card { padding: 10px 14px; }
+      /* sound + fullscreen buttons joined the left group: drop the star total chip so the top bar still fits */
+      #hud-stars-chip { display: none; }
+      #btn-battle-sound, #btn-battle-fs, #btn-battle-pause { min-width: 30px; padding-left: 5px; padding-right: 5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
     }
   </style>
 </head>

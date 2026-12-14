@@ -7,7 +7,8 @@
   "sub_genre": "physics-siege",
   "difficulty": "medium",
   "mobile_support": "partial",
-  "controls_keyboard": "Point at the castle to aim - Click to fire, hold to charge power (right-click or Esc cancels) - Click / Space mid-air for the payload ability - 1-6 pick ammo - +/- power - Arrow keys fine aim - Right-drag orbit - Wheel zoom - C/F/M camera views - Z/V/B war powers - Esc pause & settings (keys can be rebound)",
+  "controls_keyboard": "Hold and drag on the battlefield to aim (Shift = fine, arrow keys nudge) · Tap or Enter to fire, hold still to charge power (right-click or Esc cancels) · Click / Space mid-air for the payload ability · 1-6 pick ammo · +/- power · Z/V/B war powers · Right-drag orbit · Wheel zoom · WASD pan · C/F/M camera views · P impact cam · Esc pause menu · G fullscreen · N sound on/off (all keys can be rebound in Settings)",
+    "controls_gamepad": "Left stick aim · A / right trigger fire · Left trigger fine aim · Bumpers power",
   "tags": [
     "3d",
     "physics",

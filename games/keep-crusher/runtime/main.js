@@ -4,7 +4,7 @@
  * Studio: ForgeFlow Games
  */
 
-import { createInputState } from '../game_controls.js';
+import { createInputState } from './input_state.js';
 import {
   CAMPAIGN_LEVELS,
   getCampaignLevel,
@@ -58,6 +58,7 @@ const AIM_EASE_MAX_DEG_PER_SEC = 260;
 import { SiegeDuelClient } from './net/duel_client.js';
 import { normalizeSettings, openSettingsModal, resolveAutoQuality } from './ui/settings_ui.js';
 import { TouchControls } from './ui/touch_controls.js';
+import { SystemControls, fullscreenSupported, isFullscreen } from './ui/system_controls.js';
 import { createAchievements } from './ui/ffg_achievements.js';
 import { ACH_DEFS } from './data/achievement_defs.js';
 import * as ACHR from './sim/ach_rules.js';
@@ -217,6 +218,19 @@ class KeepCrusherApp {
         this.sound.setMusicMuted(this.profile.musicMuted);
         saveProfile(this.profile);
       },
+      // Global sound switch (the same one as the floating bar from game_controls.js) + fullscreen + volumes.
+      isMuted: () => (this.system ? this.system.isMuted() : false),
+      onToggleMute: () => this.system?.toggleMute(),
+      onToggleFullscreen: () => this.system?.toggleFullscreen(),
+      fullscreenSupported: () => fullscreenSupported(),
+      isFullscreen: () => isFullscreen(),
+      onSetVolume: (key, value) => {
+        if (!['masterVolume', 'sfxVolume', 'musicVolume'].includes(key)) return;
+        this.profile.settings[key] = Math.max(0, Math.min(1, value));
+        this.applySettings(true);
+      },
+      exitLabel: () =>
+        this.battleMode === 'architect_test' ? 'Back to Architect' : this.battleMode.startsWith('duel') ? 'Back to Duel Lobby' : 'Back to Map',
       onWorkshopPreview: (engineId, payloadId) => {
         this.sound.playUiClick(580);
         this.sceneRenderer.setWorkshopMode(true, engineId, payloadId);
@@ -372,6 +386,7 @@ class KeepCrusherApp {
 
     this._bindDomEvents();
     this.touch = new TouchControls(this);
+    this.system = new SystemControls(this);
     this.applySettings(false);
     this.openScreen('title');
     this._awardProgress(); // an old save's stars / cleared regions count from the first load
@@ -395,6 +410,11 @@ class KeepCrusherApp {
 
   openSettings(afterClose = null) {
     this._settingsModal = openSettingsModal(this.ui.modalLayer, this.profile.settings, {
+      isMuted: () => this.system.isMuted(),
+      onToggleMute: () => this.system.toggleMute(),
+      fullscreenSupported: () => fullscreenSupported(),
+      isFullscreen: () => isFullscreen(),
+      onToggleFullscreen: () => this.system.toggleFullscreen(),
       onChange: (next) => {
         const qualityChanged = next.quality !== this.profile.settings.quality;
         this.profile.settings = normalizeSettings(next);
@@ -410,6 +430,63 @@ class KeepCrusherApp {
         else if (this.screen === 'title') this.ui.renderTitleScreen(this.profile);
       }
     });
+  }
+
+  /** Open the War Tent if a battle is running and nothing else is on screen. `why` is 'hidden' | 'hook' | 'key'. */
+  pauseBattle(why = 'key') {
+    if (this.screen !== 'battle' || !this.sim || this.turnPhase === 'ENDED') return false;
+    if (!this.ui.modalLayer.classList.contains('hidden')) return false;
+    if (this.chargeState.lmbDown || this.input.isAimDragging) this._cancelCharge();
+    this.ui.openPauseModal(this.profile, this.battleMode === 'duel_online');
+    return true;
+  }
+
+  resumeBattle() {
+    if (this.isBattlePaused()) this.ui.modalLayer.classList.add('hidden');
+  }
+
+  /** How-to card from anywhere (title, bar button, pause menu). Returns to the pause menu if it was open. */
+  openHelp() {
+    this.sound.playUiClick(540);
+    const wasPause = this.isBattlePaused();
+    this.ui.openHowToPlay(wasPause ? () => this.ui.openPauseModal(this.profile, this.battleMode === 'duel_online') : null, this.profile);
+  }
+
+  /** Esc outside a battle: close the open card, otherwise go one step back. Returns true if it did something. */
+  _escapeOutsideBattle() {
+    if (this._settingsModal) {
+      this._settingsModal.close();
+      return true;
+    }
+    const layer = this.ui.modalLayer;
+    if (!layer.classList.contains('hidden')) {
+      layer.classList.add('hidden');
+      layer.dataset.kind = '';
+      return true;
+    }
+    if (this.screen === 'campaign' || this.screen === 'workshop' || this.screen === 'duel') {
+      this.sound.playUiClick();
+      this.openScreen('title');
+      return true;
+    }
+    return false;
+  }
+
+  /** G (fullscreen) and N (sound) work on every screen. F also toggles fullscreen wherever F is not a camera key. */
+  _systemHotkey(e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    const B = (a) => this._bindingFor(a);
+    if (e.code === B('fullscreen') || (e.code === 'KeyF' && this.screen !== 'battle' && this.screen !== 'architect')) {
+      e.preventDefault();
+      this.system.toggleFullscreen();
+      return true;
+    }
+    if (e.code === B('mute')) {
+      e.preventDefault();
+      this.system.toggleMute();
+      return true;
+    }
+    return false;
   }
 
   _bindingFor(action) {
@@ -431,6 +508,7 @@ class KeepCrusherApp {
     }
 
     this.screen = screenName;
+    document.body.dataset.screen = screenName;
     this.architect.active = false;
     this.sceneRenderer.architectGhost.visible = false;
     this.sceneRenderer.architectGrid.visible = false;
@@ -731,6 +809,7 @@ class KeepCrusherApp {
   _enterBattleWithSim(simInstance, stageTitle, modeBadge, teamVariant = 0) {
     this._clearCelebrationTimers();
     this.screen = 'battle';
+    document.body.dataset.screen = 'battle';
     this.sim = simInstance;
     this._duelFinished = false;
     this.turnPhase = 'READY';
@@ -1504,7 +1583,15 @@ class KeepCrusherApp {
     );
 
     window.addEventListener('keydown', (e) => {
-      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
+      if (e.repeat && (e.code === 'Escape' || e.code === this._bindingFor('fullscreen') || e.code === this._bindingFor('mute'))) return;
+      if (e.code === 'Escape' && this.screen !== 'battle' && this.screen !== 'architect') {
+        if (this._escapeOutsideBattle()) {
+          e.preventDefault();
+          return;
+        }
+      }
+      if (this._systemHotkey(e)) return;
       this.input.keysDown.add(e.code);
 
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
@@ -1512,6 +1599,11 @@ class KeepCrusherApp {
       }
 
       if (this.screen === 'architect') {
+        if (e.code === 'Escape') {
+          if (this._escapeOutsideBattle()) return;
+          this.openScreen('title');
+          return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.code === 'KeyZ') {
           e.preventDefault();
           if (this.architect.undo()) this._refreshArchitectPreview();
@@ -1536,7 +1628,7 @@ class KeepCrusherApp {
         if (this.chargeState.lmbDown || this.input.isAimDragging) {
           this._cancelCharge();
         } else if (this.ui.modalLayer.classList.contains('hidden')) {
-          this.ui.openPauseModal(this.profile, this.battleMode === 'duel_online');
+          this.pauseBattle('key');
         } else if (this.turnPhase !== 'ENDED') {
           this.ui.modalLayer.classList.add('hidden');
         }

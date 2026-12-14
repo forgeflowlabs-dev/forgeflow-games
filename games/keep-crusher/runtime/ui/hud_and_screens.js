@@ -20,6 +20,7 @@ import { ARCHITECT_PALETTE } from './architect_editor.js';
 import { FEATURES } from '../data/features.js';
 import { barrelsEnabled } from '../data/balance.js';
 import { HERALDIC_ICONS, renderWindCompassSvg } from './heraldic_icons.js';
+import { DEFAULT_BINDINGS, keyLabel } from './settings_ui.js';
 
 export class SiegeUIManager {
   constructor(callbacks) {
@@ -135,7 +136,7 @@ export class SiegeUIManager {
             <button class="btn-ghost btn-sm" id="btn-title-achievements">&#9733; Achievements</button>
             <button class="btn-ghost btn-sm" id="btn-title-settings">${HERALDIC_ICONS.gear} Settings</button>
             <button class="btn-ghost btn-sm" id="btn-title-mute">
-              ${profile.audioMuted ? `${HERALDIC_ICONS.speakerOff} Audio Muted` : `${HERALDIC_ICONS.speakerOn} Audio Active`}
+              ${this.callbacks.isMuted?.() ? `${HERALDIC_ICONS.speakerOff} Sound OFF` : `${HERALDIC_ICONS.speakerOn} Sound ON`}
             </button>
           </div>
         </div>
@@ -161,7 +162,7 @@ export class SiegeUIManager {
     document.getElementById('btn-title-howto')?.addEventListener('click', () => this.openHowToPlay());
     document.getElementById('btn-title-achievements')?.addEventListener('click', () => this.callbacks.onOpenAchievements?.());
     document.getElementById('btn-title-mute')?.addEventListener('click', () => {
-      this.callbacks.onToggleAudio();
+      this.callbacks.onToggleMute?.();
       this.renderTitleScreen(profile);
     });
   }
@@ -506,7 +507,7 @@ export class SiegeUIManager {
           <li><span class="howto-num">5</span><div><strong>Win</strong> — defeat every target (guards, captains, banners, the King) before your quiver runs dry. Unused shots pay bonus gold.</div></li>
         </ol>
         <div class="howto-cols">
-          <div><h4>Mouse &amp; Keys</h4><p>Right-drag orbit • Wheel zoom • WASD pan • Q/E rotate • C/F/M views • Shift spyglass • 1–6 pick ammo • Z/V/B war powers • Esc pause</p></div>
+          <div><h4>Mouse &amp; Keys</h4><p>Right-drag orbit • Wheel zoom • WASD pan • Q/E rotate • C/F/M views • Shift spyglass • 1–6 pick ammo • Z/V/B war powers • Esc pause • G fullscreen • N sound</p></div>
           <div><h4>Touch</h4><p>Drag on the battlefield to aim, tap or press FIRE to shoot • Long-press to charge • Two fingers: pinch zoom &amp; twist/drag to orbit • ⚡ button for abilities</p></div>
         </div>
         <div class="modal-btn-row"><button class="btn-primary-siege btn-sm" id="btn-howto-close">Got it</button></div>
@@ -523,50 +524,102 @@ export class SiegeUIManager {
     return !this.modalLayer.classList.contains('hidden') && (kind === 'pause' || kind === 'settings');
   }
 
+  /** Re-sync the HUD sound / fullscreen buttons (called on mutechange, fullscreenchange and after a HUD render). */
+  refreshSystemButtons() {
+    const muted = Boolean(this.callbacks.isMuted?.());
+    const snd = document.getElementById('btn-battle-sound');
+    if (snd) {
+      snd.innerHTML = muted ? HERALDIC_ICONS.speakerOff : HERALDIC_ICONS.speakerOn;
+      snd.title = muted ? 'Sound is OFF - click to turn on [N]' : 'Sound is ON - click to mute [N]';
+      snd.setAttribute('aria-pressed', muted ? 'true' : 'false');
+      snd.classList.toggle('active-toggle', muted);
+    }
+    const supported = this.callbacks.fullscreenSupported?.() !== false;
+    const fs = document.getElementById('btn-battle-fs');
+    if (fs) {
+      fs.classList.toggle('hidden', !supported);
+      fs.title = this.callbacks.isFullscreen?.() ? 'Exit fullscreen [G]' : 'Fullscreen [G]';
+    }
+  }
+
   openPauseModal(profile, isOnlineDuel = false) {
     this.modalLayer.dataset.kind = 'pause';
     this.modalLayer.classList.remove('hidden');
+    const st = profile.settings || {};
+    const K = (a) => `<code>${keyLabel(st.bindings?.[a] || DEFAULT_BINDINGS[a])}</code>`;
+    const muted = Boolean(this.callbacks.isMuted?.());
+    const fsOk = this.callbacks.fullscreenSupported?.() !== false;
+    const vol = (key, label) => `
+      <label class="vol-row">
+        <span>${label}</span>
+        <input type="range" min="0" max="100" step="5" value="${Math.round((typeof st[key] === 'number' ? st[key] : 1) * 100)}" data-pause-vol="${key}" aria-label="${label} volume" />
+        <strong>${Math.round((typeof st[key] === 'number' ? st[key] : 1) * 100)}%</strong>
+      </label>`;
     this.modalLayer.innerHTML = `
-      <div class="siege-modal-card" style="max-width:540px;">
+      <div class="siege-modal-card pause-card" role="dialog" aria-label="Paused" style="max-width:560px;">
         <div class="studio-crest">COMMANDER’S WAR TENT</div>
-        <h3>SIEGE PAUSED & FIELD MANUAL</h3>
+        <h3>PAUSED</h3>
         <div class="pause-controls-grid">
-          <div><strong>Direct 3D Aim:</strong> Move <code>Mouse Cursor</code> over Castle / Sky (or <code>Arrow Keys</code>)</div>
-          <div><strong>Tap or Hold Fire:</strong> Tap <code>Left-Click</code> instant fire • Hold still to charge Power • Drag = aim</div>
-          <div><strong>Fine-Tune Power:</strong> <code>[-]/[+]</code>, <code>Wheel while holding Click</code>, or HUD Power Bar</div>
-          <div><strong>Mid-Air Ability:</strong> <code>Left-Click</code> or <code>Spacebar</code> while projectile is airborne</div>
-          <div><strong>360° Orbit & Zoom:</strong> <code>Right-Drag</code> + <code>Scroll Wheel</code> + <code>WASD</code> / <code>Q E</code></div>
-          <div><strong>Tactical Views:</strong> <code>[C]</code> Camp • <code>[F]</code> Keep • <code>[M]</code> Map • <code>[Shift]</code> Spyglass</div>
+          <div><strong>Aim:</strong> hold <code>Left-Click</code> and drag on the battlefield (finger on touch) • <code>Shift</code> = fine • ${K('aimLeft')}${K('aimRight')}${K('aimUp')}${K('aimDown')} nudge</div>
+          <div><strong>Fire:</strong> tap <code>Click</code> / ${K('fire')} / FIRE • hold still to charge • <code>Right-Click</code> or <code>Esc</code> cancels</div>
+          <div><strong>Power:</strong> ${K('powerDown')} / ${K('powerUp')} • <code>Wheel</code> while aiming • power bar</div>
+          <div><strong>Mid-air ability:</strong> <code>Click</code> or ${K('ability')} while airborne (⚡ button on touch)</div>
+          <div><strong>Ammo &amp; powers:</strong> <code>1</code>–<code>6</code> pick ammo • <code>Z</code> <code>V</code> <code>B</code> war powers</div>
+          <div><strong>Camera:</strong> <code>Right-Drag</code> orbit • <code>Wheel</code> zoom • <code>WASD</code> pan • ${K('camSiege')} ${K('camKeep')} ${K('camMap')} views • <code>P</code> impact cam • <code>Shift</code> spyglass</div>
+          <div><strong>Game:</strong> <code>Esc</code> pause • ${K('fullscreen')} fullscreen • ${K('mute')} sound on/off</div>
         </div>
-        <div class="pause-audio-row">
-          <button class="btn-brass btn-sm" id="btn-pause-sfx">
-            ${profile.audioMuted ? 'SFX: Muted' : 'SFX: Active'}
-          </button>
-          <button class="btn-brass btn-sm" id="btn-pause-music">
-            ${profile.musicMuted ? 'Music: Muted' : 'Music: Active'}
-          </button>
+        <div class="pause-sound-block">
+          <div class="pause-audio-row">
+            <button class="btn-brass btn-sm ${muted ? 'danger-active' : ''}" id="btn-pause-sound">${muted ? `${HERALDIC_ICONS.speakerOff} Sound OFF` : `${HERALDIC_ICONS.speakerOn} Sound ON`}</button>
+            <button class="btn-brass btn-sm" id="btn-pause-sfx">${profile.audioMuted ? 'SFX: Muted' : 'SFX: Active'}</button>
+            <button class="btn-brass btn-sm" id="btn-pause-music">${profile.musicMuted ? 'Music: Muted' : 'Music: Active'}</button>
+          </div>
+          ${vol('masterVolume', 'Master')}
+          ${vol('sfxVolume', 'Effects')}
+          ${vol('musicVolume', 'Music')}
         </div>
-        <div class="modal-btn-row">
-          <button class="btn-ghost btn-sm" id="btn-pause-exit">Leave Battlefield</button>
+        <div class="modal-btn-row pause-btn-row">
+          <button class="btn-ghost btn-sm" id="btn-pause-menu">Main Menu</button>
+          <button class="btn-ghost btn-sm" id="btn-pause-exit">${this.callbacks.exitLabel?.() || 'Back to Map'}</button>
+          ${fsOk ? `<button class="btn-brass btn-sm" id="btn-pause-fs">⛶ ${this.callbacks.isFullscreen?.() ? 'Exit Fullscreen' : 'Fullscreen'}</button>` : ''}
+          <button class="btn-brass btn-sm" id="btn-pause-howto">? How to Play</button>
           <button class="btn-brass btn-sm" id="btn-pause-settings">${HERALDIC_ICONS.gear} Settings</button>
-          ${!isOnlineDuel ? `<button class="btn-brass btn-sm" id="btn-pause-retry">↻ Restart Siege</button>` : ''}
-          <button class="btn-primary-siege btn-sm" id="btn-pause-resume">Resume Siege [Esc]</button>
+          ${!isOnlineDuel ? `<button class="btn-brass btn-sm" id="btn-pause-retry">↻ Restart Level</button>` : ''}
+          <button class="btn-primary-siege btn-sm" id="btn-pause-resume">Resume [Esc]</button>
         </div>
       </div>
     `;
+    const again = () => this.openPauseModal(profile, isOnlineDuel);
     document.getElementById('btn-pause-resume')?.addEventListener('click', () => {
       this.modalLayer.classList.add('hidden');
     });
+    document.getElementById('btn-pause-sound')?.addEventListener('click', () => {
+      this.callbacks.onToggleMute?.();
+      again();
+    });
     document.getElementById('btn-pause-sfx')?.addEventListener('click', () => {
       this.callbacks.onToggleAudio();
-      this.openPauseModal(profile, isOnlineDuel);
+      again();
     });
     document.getElementById('btn-pause-music')?.addEventListener('click', () => {
       this.callbacks.onToggleMusic();
-      this.openPauseModal(profile, isOnlineDuel);
+      again();
+    });
+    this.modalLayer.querySelectorAll('[data-pause-vol]').forEach((el) =>
+      el.addEventListener('input', () => {
+        this.callbacks.onSetVolume?.(el.dataset.pauseVol, Number(el.value) / 100);
+        el.nextElementSibling.textContent = `${el.value}%`;
+      })
+    );
+    document.getElementById('btn-pause-fs')?.addEventListener('click', () => {
+      this.callbacks.onToggleFullscreen?.();
+      setTimeout(() => this.modalLayer.dataset.kind === 'pause' && !this.modalLayer.classList.contains('hidden') && again(), 300);
+    });
+    document.getElementById('btn-pause-howto')?.addEventListener('click', () => {
+      this.openHowToPlay(() => this.openPauseModal(profile, isOnlineDuel), profile);
     });
     document.getElementById('btn-pause-settings')?.addEventListener('click', () => {
-      this.callbacks.onOpenSettings?.(() => this.openPauseModal(profile, isOnlineDuel));
+      this.callbacks.onOpenSettings?.(again);
     });
     document.getElementById('btn-pause-retry')?.addEventListener('click', () => {
       this.modalLayer.classList.add('hidden');
@@ -575,6 +628,10 @@ export class SiegeUIManager {
     document.getElementById('btn-pause-exit')?.addEventListener('click', () => {
       this.modalLayer.classList.add('hidden');
       this.callbacks.onExitBattle();
+    });
+    document.getElementById('btn-pause-menu')?.addEventListener('click', () => {
+      this.modalLayer.classList.add('hidden');
+      this.callbacks.onNavigate('title');
     });
   }
 
@@ -638,8 +695,10 @@ export class SiegeUIManager {
       <div class="battle-topbar">
         <div class="battle-left-group">
           <button class="btn-brass btn-xs" id="btn-battle-exit" title="Return to Map">← Exit</button>
-          <button class="btn-ghost btn-xs" id="btn-battle-pause" title="Pause & Controls [Esc]">${HERALDIC_ICONS.gear}</button>
-          ${!initialState.isOnlineDuel ? `<button class="btn-ghost btn-xs" id="btn-battle-retry">↻ Retry</button>` : ''}
+          <button class="btn-ghost btn-xs" id="btn-battle-pause" title="Pause menu: resume, restart, settings, help [Esc]" aria-label="Pause menu"><svg class="h-icon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg></button>
+          ${!initialState.isOnlineDuel ? `<button class="btn-ghost btn-xs" id="btn-battle-retry" title="Restart this level">↻ Retry</button>` : ''}
+          <button class="btn-ghost btn-xs" id="btn-battle-sound" aria-label="Sound on or off"></button>
+          <button class="btn-ghost btn-xs" id="btn-battle-fs" aria-label="Fullscreen"><svg class="h-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5"/></svg></button>
           <div class="battle-title-pill">
             <strong id="hud-stage-name">${initialState.stageName}</strong>
             <span id="hud-mode-badge">${initialState.modeBadge}</span>
@@ -723,6 +782,12 @@ export class SiegeUIManager {
 
     document.getElementById('btn-battle-exit')?.addEventListener('click', () => this.callbacks.onExitBattle());
     document.getElementById('btn-battle-pause')?.addEventListener('click', () => this.callbacks.onOpenPause());
+    document.getElementById('btn-battle-sound')?.addEventListener('click', () => {
+      this.callbacks.onToggleMute?.();
+      this.refreshSystemButtons();
+    });
+    document.getElementById('btn-battle-fs')?.addEventListener('click', () => this.callbacks.onToggleFullscreen?.());
+    this.refreshSystemButtons();
     document.getElementById('btn-battle-retry')?.addEventListener('click', () => this.callbacks.onRetryBattle());
     document.getElementById('btn-cam-siege')?.addEventListener('click', () => this.callbacks.onCameraAction('siege'));
     document.getElementById('btn-cam-fort')?.addEventListener('click', () => this.callbacks.onCameraAction('fortress'));
