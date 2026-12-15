@@ -1,5 +1,4 @@
 import { lazy, Suspense, useMemo } from "react";
-import { getMobileSupport } from "@ffg/lib/mobile";
 import { useDocumentMeta } from "@/lib/useDocumentMeta";
 import { useRegistry, isMultiplayer } from "@/lib/registry";
 import { useRecentSlugs } from "@/lib/recent";
@@ -19,16 +18,12 @@ export default function Home() {
   const { games, bySlug } = useRegistry();
   const recent = useRecentSlugs();
   const continuing = useMemo(() => recent.map((s) => bySlug.get(s)).filter(Boolean).slice(0, 8) as typeof games, [recent, bySlug]);
-  const fresh = useMemo(() => games.slice(0, 8), [games]);
+  const fresh = useMemo(() => games.filter((g) => g.slug !== "poker").slice(0, 8), [games]);
   // each rail has its own purpose and its own games: skip anything already shown in "Just added", then in the rail above
-  const touch = useMemo(() => {
-    const seen = new Set(fresh.map((g) => g.slug));
-    return games.filter((g) => getMobileSupport(g) === "full" && !seen.has(g.slug));
-  }, [games, fresh]);
   const together = useMemo(() => {
-    const seen = new Set([...fresh, ...touch].map((g) => g.slug));
+    const seen = new Set([...fresh].map((g) => g.slug));
     return games.filter((g) => isMultiplayer(g) && !seen.has(g.slug));
-  }, [games, fresh, touch]);
+  }, [games, fresh]);
 
   return (
     <>
@@ -51,13 +46,6 @@ export default function Home() {
           <SectionHead eyebrow="Pick your lane" title={<span id="cats">Browse by genre</span>} />
           <div className="mt-6"><CategoryBento /></div>
         </section>
-
-        {touch.length > 0 && (
-          <section aria-labelledby="touch">
-            <SectionHead eyebrow="On the go" title={<span id="touch">Built for touch</span>} sub="Full on-screen controls. Open this page on your phone and play." to="/games?phone=1" cta="All mobile-ready" />
-            <Rail label="Built for touch">{touch.map((g) => <GameCard key={g.slug} game={g} />)}</Rail>
-          </section>
-        )}
 
         {together.length > 0 && (
           <section aria-labelledby="together">

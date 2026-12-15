@@ -8,7 +8,7 @@ import { useDocumentMeta } from "@/lib/useDocumentMeta";
 import { TIERS, type Ach } from "@/lib/achievements";
 import { artProps } from "@/lib/art";
 import { m } from "@/lib/motion";
-import { IconBolt, IconCheck, IconLock, IconTrophy } from "@/components/Icons";
+import { IconBolt, IconCheck, IconChevronD, IconLock, IconTrophy } from "@/components/Icons";
 import GameCard from "@/components/GameCard";
 
 function SignInGate({ title, text }: { title: string; text: string }) {
@@ -100,51 +100,117 @@ export function Profile() {
 
 export function Achievements() {
   useDocumentMeta({ title: "Achievements", description: "Every achievement across the arcade and the XP it is worth.", path: "/achievements", noindex: true });
-  const { user } = useAuth();
+  const { user, ready, openAuth } = useAuth();
   const { bySlug: published } = useRegistry();
   const [allRaw, setAll] = useState<Ach[]>([]);
   const all = useMemo(() => allRaw.filter((a) => a.games?.slug && published.has(a.games.slug)), [allRaw, published]); // only games live on this site
   const [got, setGot] = useState<Set<number>>(new Set());
+  const [played, setPlayed] = useState<Set<string>>(new Set());
+  const [view, setView] = useState<"all" | "unlocked" | "close" | "locked">("all");
   const [tier, setTier] = useState("all");
+  const [game, setGame] = useState("all");
+  const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => { supabase.from("achievements").select("id,name,description,points,tier,secret,game_id,games(title,slug)").order("tier").limit(3000).then(({ data }) => { setAll(((data || []) as unknown as Ach[])); setLoading(false); }); }, []);
-  useEffect(() => { if (!user) { setGot(new Set()); return; } supabase.from("user_achievements").select("achievement_id").eq("user_id", user.id).then(({ data }) => setGot(new Set((data || []).map((d: any) => d.achievement_id)))); }, [user]);
-  const shown = tier === "all" ? all : all.filter((a) => a.tier === tier);
+  useEffect(() => {
+    if (!user) { setGot(new Set()); setPlayed(new Set()); return; }
+    supabase.from("user_achievements").select("achievement_id").eq("user_id", user.id).then(({ data }) => setGot(new Set((data || []).map((d: any) => d.achievement_id))));
+    supabase.from("user_game_activity").select("games(slug)").eq("user_id", user.id).then(({ data }) => setPlayed(new Set(((data || []) as any[]).map((d) => d.games?.slug).filter(Boolean))));
+  }, [user]);
+
+  // "Close" = not unlocked yet, in a game you already play, and not a secret one: the ones you are most likely to get next (cheapest first)
+  const isClose = (a: Ach) => !got.has(a.id) && !a.secret && !!a.games?.slug && played.has(a.games.slug);
+  const gameList = useMemo(() => {
+    const m = new Map<string, { slug: string; title: string; total: number; done: number }>();
+    for (const a of all) { const k = a.games!.slug; const e = m.get(k) || { slug: k, title: a.games!.title, total: 0, done: 0 }; e.total++; if (got.has(a.id)) e.done++; m.set(k, e); }
+    return [...m.values()].sort((x, y) => x.title.localeCompare(y.title));
+  }, [all, got]);
+  const needle = q.trim().toLowerCase();
+  const shown = useMemo(() => all.filter((a) => {
+    if (tier !== "all" && a.tier !== tier) return false;
+    if (game !== "all" && a.games?.slug !== game) return false;
+    if (view === "unlocked" && !got.has(a.id)) return false;
+    if (view === "locked" && got.has(a.id)) return false;
+    if (view === "close" && !isClose(a)) return false;
+    if (needle && !(`${a.name} ${a.description} ${a.games?.title}`.toLowerCase().includes(needle))) return false;
+    return true;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), [all, tier, game, view, got, played, needle]);
   const groups = useMemo(() => {
     const g = new Map<string, { title: string; slug: string; items: Ach[] }>();
     for (const a of shown) { const k = a.games?.slug || "other"; if (!g.has(k)) g.set(k, { title: a.games?.title || "Other", slug: k, items: [] }); g.get(k)!.items.push(a); }
-    return [...g.values()].sort((x, y) => y.items.filter((a) => got.has(a.id)).length - x.items.filter((a) => got.has(a.id)).length || x.title.localeCompare(y.title));
-  }, [shown, got]);
+    const list = [...g.values()];
+    for (const x of list) x.items.sort((p, r) => (view === "all" ? Number(got.has(r.id)) - Number(got.has(p.id)) : 0) || p.points - r.points);
+    return list.sort((x, y) => (view === "close" ? 0 : y.items.filter((a) => got.has(a.id)).length - x.items.filter((a) => got.has(a.id)).length) || x.title.localeCompare(y.title));
+  }, [shown, got, view]);
   const pts = all.filter((a) => got.has(a.id)).reduce((n, a) => n + a.points, 0);
+  const pct = all.length ? Math.round((got.size / all.length) * 100) : 0;
+  const closeCount = useMemo(() => all.filter(isClose).length, [all, got, played]); // eslint-disable-line react-hooks/exhaustive-deps
+  const filtered = view !== "all" || tier !== "all" || game !== "all" || !!needle;
+  const reset = () => { setView("all"); setTier("all"); setGame("all"); setQ(""); };
+  const chip = (on: boolean) => `rounded-full border px-4 py-2 text-sm font-bold transition-colors ${on ? "border-accent bg-accent text-[#0b0d05]" : "border-white/12 text-mut hover:border-white/30 hover:text-ink"}`;
+  const views: [typeof view, string, number][] = [["all", "All", all.length], ["unlocked", "Unlocked", got.size], ["close", "Close", closeCount], ["locked", "Locked", Math.max(0, all.length - got.size)]];
   return (
     <div className="wrap pb-8 pt-10 sm:pt-14">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
-        <div>
+      <header className="glass mb-6 flex flex-wrap items-center gap-5 rounded-[28px] p-5 sm:gap-6 sm:p-8">
+        <span className="grid h-24 w-24 shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(rgb(var(--c-accent)) ${(user ? pct : 0) * 3.6}deg, rgb(255 255 255 / .12) 0)` }} aria-hidden>
+          <span className="grid h-[82px] w-[82px] place-items-center rounded-full bg-surface font-display text-2xl font-extrabold">{user ? `${pct}%` : "--"}</span>
+        </span>
+        <div className="min-w-[220px] flex-1">
           <p className="eyebrow">Progression</p>
-          <h1 className="mt-3 font-display text-5xl font-extrabold">Achievements</h1>
-          <p className="mt-2 text-mut">{user ? `${got.size} of ${all.length} unlocked · ${pts} XP earned` : `${all.length} achievements across the arcade. Sign in to track yours.`}</p>
-        </div>
-        <div role="group" aria-label="Filter by tier" className="flex flex-wrap gap-2">
-          {["all", "bronze", "silver", "gold", "diamond"].map((t) => (
-            <button key={t} type="button" aria-pressed={tier === t} onClick={() => setTier(t)} className={`rounded-full border px-4 py-2 text-sm font-bold capitalize transition-colors ${tier === t ? "border-accent bg-accent text-[#0b0d05]" : "border-white/12 text-mut hover:text-ink"}`}>{t === "all" ? "All" : TIERS[t].label}</button>
-          ))}
+          <h1 className="mt-2 font-display text-3xl font-extrabold sm:text-5xl">Achievements</h1>
+          <p className="mt-2 text-mut">{user ? <><b className="text-ink">{got.size}</b> of {all.length} unlocked · <b className="text-ink">{pts}</b> XP earned · {closeCount} close in games you play</> : <>{all.length} achievements across {gameList.length} games. {ready && <button type="button" onClick={() => openAuth("signin")} className="font-bold text-accent hover:underline">Sign in</button>} to track yours.</>}</p>
         </div>
       </header>
+
+      <div className="z-20 sm:sticky sm:top-[64px] -mx-1 mb-6 space-y-3 rounded-2xl bg-bg/85 px-1 py-3 backdrop-blur">
+        <div role="group" aria-label="Show" className="flex flex-wrap gap-2">
+          {views.map(([id, label, n]) => (user || id === "all") && <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)} className={chip(view === id)}>{label} <span className="ml-1 opacity-70">{n}</span></button>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="sr-only" htmlFor="ach-game">Game</label>
+          <select id="ach-game" value={game} onChange={(e) => setGame(e.target.value)} className="rounded-full border border-white/12 bg-surface px-4 py-2 text-sm font-bold text-ink">
+            <option value="all">All games</option>
+            {gameList.map((g) => <option key={g.slug} value={g.slug}>{g.title} ({user ? `${g.done}/` : ""}{g.total})</option>)}
+          </select>
+          <div role="group" aria-label="Filter by tier" className="flex flex-wrap gap-2">
+            {["all", "bronze", "silver", "gold", "diamond"].map((t) => <button key={t} type="button" aria-pressed={tier === t} onClick={() => setTier(t)} className={`${chip(tier === t)} capitalize`}>{t}</button>)}
+          </div>
+          <label className="sr-only" htmlFor="ach-q">Search achievements</label>
+          <input id="ach-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search" className="min-w-[140px] flex-1 rounded-full border border-white/12 bg-surface px-4 py-2 text-sm text-ink placeholder:text-mut sm:max-w-[240px]" />
+          {filtered && <button type="button" onClick={reset} className="text-sm font-bold text-accent hover:underline">Clear</button>}
+        </div>
+        <p className="text-xs text-mut" aria-live="polite">{shown.length} shown{view === "close" ? " · locked, in games you have played, not secret" : ""}</p>
+      </div>
+
       {loading && <div className="skeleton h-64 rounded-3xl" />}
-      <div className="space-y-10">
-        {groups.map((g) => (
-          <section key={g.slug} aria-label={g.title}>
-            <div className="mb-3 flex items-baseline justify-between"><h2 className="font-display text-2xl font-extrabold">{g.slug !== "other" && published.has(g.slug) ? <Link className="hover:text-accent" to={`/games/${g.slug}`}>{g.title}</Link> : g.title}</h2><span className="text-sm text-mut">{g.items.filter((a) => got.has(a.id)).length}/{g.items.length}</span></div>
-            <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2 xl:grid-cols-3">
-              {g.items.map((a) => { const has = got.has(a.id), t = TIERS[a.tier] || TIERS.bronze, hide = a.secret && !has; return (
-                <li key={a.id} className={`flex items-center gap-3 rounded-2xl p-3.5 ring-1 ${has ? "bg-accent/8 ring-accent/35" : "bg-white/4 ring-white/10"}`}>
-                  <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: t.color + "26", color: t.color }}>{has ? <IconCheck className="h-5 w-5" /> : hide ? <IconLock className="h-5 w-5" /> : <IconBolt className="h-5 w-5" />}</span>
-                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{hide ? "???" : a.name}</span><span className="block truncate text-xs text-mut">{hide ? "Secret achievement" : a.description}</span></span>
-                  <span className="text-sm font-extrabold" style={{ color: t.color }}>{a.points}</span>
-                </li>); })}
-            </ul>
-          </section>
-        ))}
+      {!loading && groups.length === 0 && <div className="glass rounded-3xl p-10 text-center"><p className="font-display text-2xl font-extrabold">Nothing here</p><p className="mt-1 text-mut">{view === "close" ? "Play a few games and the ones you are nearest to show up here." : "No achievements match these filters."}</p><button type="button" onClick={reset} className="btn btn-ghost mt-5">Show all</button></div>}
+      <div className="space-y-4">
+        {groups.map((g, gi) => {
+          const info = gameList.find((x) => x.slug === g.slug);
+          const done = info?.done || 0, total = info?.total || g.items.length;
+          return (
+            <details key={g.slug + (filtered ? "f" : "")} open={filtered || gi < 3} className="glass group overflow-hidden rounded-3xl">
+              <summary className="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-display text-xl font-extrabold">{g.title}</span>
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full bg-white/10"><span className="block h-full rounded-full bg-gradient-to-r from-accent4 to-accent" style={{ width: `${user ? (done / Math.max(1, total)) * 100 : 0}%` }} /></span>
+                </span>
+                <span className="shrink-0 text-sm font-bold tabular-nums text-mut">{user ? `${done}/${total}` : total}</span>
+                <IconChevronD className="h-4 w-4 shrink-0 text-mut transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="grid grid-cols-[minmax(0,1fr)] gap-3 border-t border-white/10 p-4 md:grid-cols-2 xl:grid-cols-3">
+                {g.items.map((a) => { const has = got.has(a.id), t = TIERS[a.tier] || TIERS.bronze, hide = a.secret && !has; return (
+                  <li key={a.id} className={`flex items-center gap-3 rounded-2xl p-3.5 ring-1 ${has ? "bg-accent/8 ring-accent/35" : "bg-white/4 ring-white/10"}`}>
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl" style={{ background: t.color + "26", color: t.color }}>{has ? <IconCheck className="h-5 w-5" /> : hide ? <IconLock className="h-5 w-5" /> : <IconBolt className="h-5 w-5" />}</span>
+                    <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold">{hide ? "???" : a.name}</span><span className="block truncate text-xs text-mut">{hide ? "Secret achievement" : a.description}</span></span>
+                    <span className="text-sm font-extrabold" style={{ color: t.color }}>{a.points}</span>
+                  </li>); })}
+              </ul>
+              {g.slug !== "other" && published.has(g.slug) && <div className="border-t border-white/10 px-5 py-3 text-sm"><Link className="font-bold text-accent hover:underline" to={`/games/${g.slug}`}>Play {g.title}</Link></div>}
+            </details>
+          );
+        })}
       </div>
     </div>
   );

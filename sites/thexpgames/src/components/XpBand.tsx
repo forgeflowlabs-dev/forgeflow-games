@@ -65,6 +65,16 @@ function AchievementCycler() {
         <span className="tabular-nums">{i % n + 1} of {n}{own ? " earned" : ""} · tap for next</span>
         {own ? <span>Newest first</span> : user ? <span>Play to earn your first</span> : <button type="button" onClick={() => openAuth("signup")} className="font-bold text-accent hover:underline">Sign in to earn</button>}
       </div>
+      {own && (
+        <ul className="mt-4 space-y-2" aria-label="Your 3 latest achievements">
+          {mine!.slice(0, 3).map((a) => { const tc = (TIERS[a.tier] || TIERS.bronze); return (
+            <li key={a.id} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm ring-1 ring-white/10">
+              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: tc.color, boxShadow: `0 0 8px ${tc.color}` }} />
+              <span className="min-w-0 flex-1 truncate"><b>{a.name}</b> <span className="text-mut">· {a.games?.title}</span></span>
+              <span className="font-bold text-accent">+{a.points}</span>
+            </li>); })}
+        </ul>
+      )}
       <p className="sr-only" aria-live="polite">{`${cur.name}, ${cur.games?.title}, ${cur.points} XP. ${i % n + 1} of ${n}.`}</p>
     </div>
   );

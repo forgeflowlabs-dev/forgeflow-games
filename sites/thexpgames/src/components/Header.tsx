@@ -121,7 +121,7 @@ export default function Header() {
       <a href="#main" className="sr-only z-[80] rounded-full bg-accent px-4 py-2 font-bold text-[#0b0d05] focus:not-sr-only focus:fixed focus:left-4 focus:top-4">Skip to content</a>
       <header className={`sticky top-0 z-[60] transition-[background-color,box-shadow,backdrop-filter] duration-300 ${stuck ? "bg-bg/75 shadow-[0_1px_0_rgb(255_255_255/.08)] backdrop-blur-xl backdrop-saturate-150" : "bg-transparent"}`}>
         <div className={`wrap flex items-center gap-3 transition-[height] duration-300 ${stuck ? "h-[62px]" : "h-[76px]"}`}>
-          <Link to="/" aria-label={`${brand.name} home`} className="mr-1 shrink-0 rounded-xl sm:mr-3"><Logo /></Link>
+          <Link to="/" onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label={`${brand.name} home`} className="mr-1 shrink-0 rounded-xl sm:mr-3"><Logo /></Link>
 
           <nav aria-label="Main" className="ml-2 hidden items-center gap-1 lg:flex">
             <LayoutGroup id="nav">
