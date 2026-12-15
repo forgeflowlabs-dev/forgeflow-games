@@ -3,26 +3,32 @@
 cars on it, feet go under it": the compound yards, sidewalks, lots, parcels, crop fields and road ribbons were drawn 0.06-0.6 m over the walk height)
 NODE ONLY: no browser, no server, no file in the working copy edited.
 
-    python _harness/groundlayers.py --disk                        # the working copy: 3 maps x seeds 1, 7, 1234 on desktop MEDIUM (~3 min on an idle box)
-    python _harness/groundlayers.py --disk --plant slab-lift      # negative control: every city:ground vertex +0.08 m -> overlay-walk MUST FAIL
-    python _harness/groundlayers.py --disk --plant car-sink       # negative control: car 0 lowered 0.10 m -> cars-on-ground MUST FAIL
+    python _harness/groundlayers.py --disk                              # the working copy: 3 maps x seeds 1, 7, 1234, 42, 31337 on desktop MEDIUM
+    python _harness/groundlayers.py --disk --plant slab-lift            # every city:ground vertex +0.08 m                         -> overlay-walk MUST FAIL
+    python _harness/groundlayers.py --disk --plant slab-lift-collider   # city:ground vertices 0.5-2 m beside a low collider +0.08 -> overlay-walk MUST FAIL
+    python _harness/groundlayers.py --disk --plant car-sink             # car 0 lowered 0.10 m                                     -> cars-on-ground MUST FAIL
+    python _harness/groundlayers.py --disk --plant car-float            # car 1 raised 0.03 m (tyres hang)                         -> cars-on-ground MUST FAIL
 
-groundlayers_node.mjs builds every (map, seed) with the UNMODIFIED maps.js and measures (see its header for the sampling):
+groundlayers_node.mjs builds every (map, seed) with the UNMODIFIED maps.js and measures (see its header for the sampling: 7 barycentric + the lattice-exact
+extremal points of every town-ground / road triangle, steep ones included, no height window; the support rule over every live collider):
 
-  overlay-walk    per map, seed and LAYER (a city:ground vertex colour; the roads mesh is one layer): diff = the drawn top - the walk height (map.heightAt raised
-                  by the support rule of player.js supportFG). PASS when p99(diff) <= 0.03 m, max(diff) <= 0.06 m, the share of samples with diff < -0.05 m
-                  <= 0.5 %, BURIED (the terrain over the drawn surface) = 0 samples and SAME-MESH (another surface of the same mesh closer than 1 cm) = 0
-  cars-on-ground  every kept car: sink = the top drawn ground (terrain or a town-ground / road surface) under its drawn footprint (3 x 3 samples) - its base
-                  plane; PASS when every sample of every car is in [-0.02, 0.04] m
-  loot-rings      every loot / chest point over a town-ground / road surface: its ground ring (loot.js surfaceUnder: floor + 0.065 m, on a box + 0.035 m) is
-                  ABOVE that surface (a ring under the paving is invisible)
-  population      every (map, seed) built; every layer row measured something
-  (info) tris     triangles of city:ground + roads per build (the fix's budget: +5 % of the build before it)
+  overlay-walk       (a) samples whose walk height is the TERRAIN, per map, seed and LAYER (a city:ground vertex colour; the roads mesh is one layer):
+                     diff = the drawn top - the walk height. PASS when p99(diff) <= 0.03 m, max(diff) <= 0.06 m, the share with diff < -0.05 m <= 0.5 %,
+                     BURIED (the terrain over the drawn surface) = 0 and FAR-OFF (drawn more than 0.6 m off heightAt) = 0 samples
+  overlay-on-collider (b) INFORMATION (lead ruling L2): samples whose walk height is a collider TOP (the player stands on that object - a log bench, a box -
+                     not on the overlay): counts, the share more than 5 cm under the walk, and the worst spots with their collider, per build
+  same-mesh          EXACT pairwise test: 0 pairs of triangles of one mesh that overlap (> 1 cm2) closer than 1 cm (they z-fight: one polygon offset per mesh)
+  cars-on-ground     every kept car, its points computed by the probe (not the generator's): every TYRE contact sinks 0..0.04 m into the drawn ground (no
+                     tyre hangs), every point of the body rect on a 5 x 5 grid is between 0.02 m above and 0.04 m into it. (info: a 9 x 9 grid)
+  cars-ground-drops  the cars the generator did not place because the drawn ground under them cannot meet that band ("ground") <= 6 % of the map's cars
+                     (kept + those) per build (lead ruling L3)
+  loot-rings         every loot / chest point over a town-ground / road surface: its ground ring (loot.js surfaceUnder: floor + 0.065 m, on a box + 0.035 m) is
+                     ABOVE that surface (a ring under the paving is invisible)
+  population         every (map, seed) built; every layer measured something
+  (info) tris        triangles of city:ground + roads per build
 
---plant slab-lift   every city:ground vertex +0.08 m after the build: overlay-walk must FAIL.
---plant car-sink    car 0 lowered 0.10 m after the build: cars-on-ground must FAIL.
 In plant mode only the planted row counts: exit 1 = the fault was detected, exit 0 = the gate is blind to it.
-Exit 0 pass / 1 fail / 2 could-not-judge (node missing, a build crashed, a row measured nothing).
+Exit 0 pass / 1 fail / 2 could-not-judge (node missing, a build crashed, a row measured nothing, a plant not applied).
 """
 from __future__ import annotations
 
@@ -38,10 +44,11 @@ import common as C  # noqa: E402
 
 GATE = "groundlayers"
 NODE_PROBE = os.path.join(C.HERE, "groundlayers_node.mjs")
-PLANT_ROWS = {"slab-lift": {"overlay-walk"}, "car-sink": {"cars-on-ground"}}
-NODE_TIMEOUT = [1800]
+PLANT_ROWS = {"slab-lift": {"overlay-walk"}, "slab-lift-collider": {"overlay-walk"}, "car-sink": {"cars-on-ground"}, "car-float": {"cars-on-ground"}}
+NODE_TIMEOUT = [3600]
 P99_MAX, MAX_MAX, BELOW_SHARE = 0.03, 0.06, 0.005
-SINK_LO, SINK_HI = -0.02, 0.04
+TYRE_LO, TYRE_HI, BODY_LO, BODY_HI = 0.0, 0.04, -0.02, 0.04
+GROUND_DROP_MAX = 0.06
 
 
 def run_node(root, maps, seeds, plant):
@@ -94,7 +101,8 @@ def main_fn(v, args):
     if empty:
         v.cnj("population", "no town-ground / road sample measured in %s" % empty)
         return
-    v.check("population", True, "%d (map, seed) builds: %s" % (len(keys), ", ".join("%s (gv %s)" % (lab(k), B[k]["genVersion"]) for k in keys)), "every build")
+    v.check("population", True, "%d (map, seed) builds: %s" % (len(keys), ", ".join("%s (gv %s, %d sample points)" % (lab(k), B[k]["genVersion"], B[k]["samplePts"]) for k in keys)),
+            "every build")
     if plant:
         for k in keys:
             print("  planted %s: %s" % (lab(k), B[k].get("planted")), flush=True)
@@ -103,26 +111,46 @@ def main_fn(v, args):
             return
 
     # (info) triangles
-    v.info("tris", "; ".join("%s: city:ground %d + roads %d = %d" % (lab(k), B[k]["tris"]["city:ground"], B[k]["tris"]["roads"],
-                                                                     B[k]["tris"]["city:ground"] + B[k]["tris"]["roads"]) for k in keys))
+    v.info("tris", "; ".join("%s: city:ground %d + roads %d = %d (steep %d, down-facing %d)" % (
+        lab(k), B[k]["tris"]["city:ground"], B[k]["tris"]["roads"], B[k]["tris"]["city:ground"] + B[k]["tris"]["roads"], B[k]["steep"], B[k]["downFacing"]) for k in keys))
 
-    # overlay-walk
+    # overlay-walk (a): terrain-supported samples
     rows, bad = [], []
     for k in keys:
         for name, L in sorted(B[k]["layers"].items()):
-            if not L["n"] and not L["buried"] and not L["sameMesh"]:
+            if not L["n"] and not L["buried"] and not L["farOff"]:
                 continue
             ok = (L["n"] > 0 and L["p99"] is not None and L["p99"] <= P99_MAX and L["max"] <= MAX_MAX and L["shareBelow5cm"] <= BELOW_SHARE
-                  and L["buried"] == 0 and L["sameMesh"] == 0)
-            line = "%s %s: n %d, p99 %s, max %s, below -5 cm %.2f %%, buried %d%s, same-mesh %d%s" % (
-                lab(k), name, L["n"], L["p99"], L["max"], 100 * (L["shareBelow5cm"] or 0), L["buried"], (" " + json.dumps(L["buriedEx"][:2])) if L["buried"] else "",
-                L["sameMesh"], (" " + json.dumps(L["sameEx"][:2])) if L["sameMesh"] else "")
+                  and L["buried"] == 0 and L["farOff"] == 0)
+            line = "%s %s: n %d, p99 %s, max %s, min %s, below -5 cm %.2f %%, buried %d%s, far-off %d%s" % (
+                lab(k), name, L["n"], L["p99"], L["max"], L["min"], 100 * (L["shareBelow5cm"] or 0), L["buried"], (" " + json.dumps(L["buriedEx"][:2])) if L["buried"] else "",
+                L["farOff"], (" " + json.dumps(L["farEx"][:2])) if L["farOff"] else "")
             if not ok:
-                bad.append(line + (" worst " + json.dumps(L["worst"][:2]) if L["max"] is not None and L["max"] > MAX_MAX else ""))
+                bad.append(line + (" worst " + json.dumps(L["worst"][:2]) if L["max"] is not None and L["max"] > MAX_MAX else "")
+                           + (" low " + json.dumps(L["belowEx"][:2]) if L["shareBelow5cm"] > BELOW_SHARE else ""))
             rows.append(line)
     v.data["overlayWalkRows"] = rows
     chk("overlay-walk", not bad, ("%d layer rows FAIL: " % len(bad) + "; ".join(bad[:12])) if bad else ("%d layer rows pass (%s)" % (len(rows), "; ".join(rows[:6]) + " ...")),
-        "per layer p99 <= %.2f, max <= %.2f, below -5 cm <= %.1f %%, buried 0, same-mesh (< 1 cm) 0" % (P99_MAX, MAX_MAX, BELOW_SHARE * 100))
+        "(a) terrain-supported samples, per layer: p99 <= %.2f, max <= %.2f, below -5 cm <= %.1f %%, buried 0, far-off 0" % (P99_MAX, MAX_MAX, BELOW_SHARE * 100))
+
+    # overlay-on-collider (b): information, never dropped
+    rows = []
+    for k in keys:
+        Oc = B[k]["onCollider"]
+        rows.append("%s: %d samples on a collider top, %d (%.2f %%) more than 5 cm under the walk, diff %s..%s (median %s); by collider %s; worst %s" % (
+            lab(k), Oc["n"], Oc["below5"], 100.0 * Oc["below5"] / Oc["n"] if Oc["n"] else 0, Oc["min"], Oc["max"], Oc["median"], json.dumps(Oc["byCollider"]),
+            json.dumps(Oc["worst"][:3])))
+    v.data["onColliderRows"] = rows
+    v.info("overlay-on-collider", "; ".join(rows))
+
+    # same-mesh (exact pairs)
+    rows, bad = [], []
+    for k in keys:
+        Sm = B[k]["same"]
+        rows.append("%s: %d pairs (%s m2)%s" % (lab(k), Sm["pairs"], Sm["area"], (" " + json.dumps(Sm["byLab"]) + " e.g. " + json.dumps(Sm["ex"][:3])) if Sm["pairs"] else ""))
+        if Sm["pairs"]:
+            bad.append(rows[-1])
+    chk("same-mesh", not bad, ("FAIL " + "; ".join(bad)) if bad else "; ".join(rows), "0 overlapping triangle pairs of one mesh closer than 1 cm (exact)")
 
     # cars-on-ground
     rows, bad, n, notab = [], [], 0, []
@@ -133,23 +161,44 @@ def main_fn(v, args):
             notab.append("%s: %d cars without a footprint table" % (lab(k), len(nt)))
         cs = [c for c in cs if not c.get("noTable")]
         n += len(cs)
-        out = [c for c in cs if c["sinkMin"] < SINK_LO or c["sinkMax"] > SINK_HI]
-        lo = min((c["sinkMin"] for c in cs), default=None)
-        hi = max((c["sinkMax"] for c in cs), default=None)
+        out = [c for c in cs if c["tyreMin"] < TYRE_LO or c["tyreMax"] > TYRE_HI or c["bodyMin"] < BODY_LO or c["bodyMax"] > BODY_HI]
+        d9 = [c for c in cs if c["dense9Min"] < BODY_LO or c["dense9Max"] > BODY_HI]
+        mn = lambda f: min((c[f] for c in cs), default=None)  # noqa: E731
+        mx = lambda f: max((c[f] for c in cs), default=None)  # noqa: E731
         sets = {}
         for c in cs:
             s = sets.setdefault(c["set"], [0, 0])
             s[0] += 1
             s[1] += 1 if c in out else 0
-        rows.append("%s: %d cars, sink %s..%s m, %d outside [%.2f, %.2f] (by set: %s)%s" % (lab(k), len(cs), lo, hi, len(out), SINK_LO, SINK_HI,
-                    ", ".join("%s %d/%d" % (s, x[1], x[0]) for s, x in sorted(sets.items())),
-                    (" worst " + json.dumps([{x: c[x] for x in ("i", "set", "x", "z", "sinkMin", "sinkMax", "atMax")} for c in sorted(out, key=lambda c: -max(c["sinkMax"] - SINK_HI, SINK_LO - c["sinkMin"]))[:3]])) if out else ""))
+        rows.append("%s: %d cars, tyres %s..%s, body %s..%s m, %d outside (by set: %s)%s; info 9x9 body %s..%s (%d outside)" % (
+            lab(k), len(cs), mn("tyreMin"), mx("tyreMax"), mn("bodyMin"), mx("bodyMax"), len(out), ", ".join("%s %d/%d" % (s, x[1], x[0]) for s, x in sorted(sets.items())),
+            (" worst " + json.dumps([{x: c[x] for x in ("i", "set", "x", "z", "tyreMin", "tyreMax", "bodyMin", "bodyMax")} for c in out[:3]])) if out else "",
+            mn("dense9Min"), mx("dense9Max"), len(d9)))
         if out:
             bad.append(lab(k))
     if notab or not n:
         chk("cars-on-ground", None, "could not judge every car: %s" % ("; ".join(notab) or "no car in any build"))
     else:
-        chk("cars-on-ground", not bad, "; ".join(rows), "every car's 3 x 3 footprint samples in [%.2f, %.2f] m" % (SINK_LO, SINK_HI))
+        chk("cars-on-ground", not bad, "; ".join(rows), "every tyre contact sinks [%.2f, %.2f] m, every 5 x 5 body point [%.2f, %.2f] m into the drawn ground" % (TYRE_LO, TYRE_HI, BODY_LO, BODY_HI))
+
+    # cars-ground-drops
+    rows, bad = [], []
+    for k in keys:
+        dr = B[k].get("carsDropped")
+        if dr is None:
+            rows.append("%s: no drop record" % lab(k))
+            bad.append(None)
+            continue
+        kept = len([c for c in B[k]["cars"] if not c.get("noTable")])
+        g = dr.get("ground", 0)
+        share = g / float(kept + g) if kept + g else 0.0
+        rows.append("%s: %d of %d (%.1f %%) not placed for the ground; all drops %s" % (lab(k), g, kept + g, 100 * share, json.dumps(dr)))
+        if share > GROUND_DROP_MAX:
+            bad.append(lab(k))
+    if None in bad:
+        chk("cars-ground-drops", None, "; ".join(rows))
+    else:
+        chk("cars-ground-drops", not bad, "; ".join(rows), "<= %.0f %% of a build's cars dropped for the ground" % (100 * GROUND_DROP_MAX))
 
     # loot-rings
     rows, bad, n = [], [], 0
@@ -170,8 +219,8 @@ def main():
     C.add_common_args(ap)
     ap.add_argument("--plant", default=None, help="negative control: %s" % ", ".join(sorted(PLANT_ROWS)))
     ap.add_argument("--maps", default="ashgrid,isla_viva,deepwood")
-    ap.add_argument("--seeds", default="1,7,1234")
-    ap.add_argument("--node-timeout", type=int, default=1800, help="seconds the groundlayers_node.mjs run may take (a timeout is could-not-judge)")
+    ap.add_argument("--seeds", default="1,7,1234,42,31337")
+    ap.add_argument("--node-timeout", type=int, default=3600, help="seconds the groundlayers_node.mjs run may take (a timeout is could-not-judge)")
     args = ap.parse_args()
     NODE_TIMEOUT[0] = max(60, args.node_timeout)
     return C.run_gate(GATE, lambda v: main_fn(v, args), args)

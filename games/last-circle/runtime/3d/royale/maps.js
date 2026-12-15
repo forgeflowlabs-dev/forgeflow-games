@@ -3358,7 +3358,10 @@ export async function buildMap(W, mapId) {
   }
   const _cpx = new Float64Array(64), _cpz = new Float64Array(64), _cpg = new Float64Array(64);
   const CAR_FIT_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
-  const CAR_FIT_MAX = 0.05;      // r6 ground: a car whose drawn ground departs more than this from its best base plane (within the tilt cap) is not placed (settleProp: it.fitRange)
+  // r6 ground (round 2, lead ruling L3): the band a car rests in on the DRAWN ground - every tyre contact 0..CAR_SINK_MAX into it, every body point from
+  // CAR_BODY_UP above to CAR_SINK_MAX into it; a car whose best base plane (within the tilt cap) leaves less than CAR_FIT_MARGIN of room is not placed
+  // (settleProp: it.fitSlack; the keep loop's "ground"). The margin keeps the float32 mesh inside the band (groundlayers cars-on-ground).
+  const CAR_SINK_MAX = 0.04, CAR_BODY_UP = 0.02, CAR_FIT_MARGIN = 0.003, _cband = new Float64Array(3);
   function settleProp(kind, it) {
     if (it.set) return;
     it.set = true;
@@ -3393,37 +3396,49 @@ export async function buildMap(W, mapId) {
       if (g[i] - dy < y0) y0 = g[i] - dy;
     }
     if (kind === "car" && it.model) {
-      // (r6 ground) a car's base plane is fitted to the DRAWN ground under its whole footprint - the tyre contact outline plus the body rect at 3 x 3 points
-      // (10 / 50 / 90 %) - so that the ground departs from it as little as possible (minimax: the least-squares tilt refined, within the tilt cap), and it is
-      // set so every one of those points is between 1.5 cm above and 4 cm into the drawn ground (1 cm into it wherever the ground is that flat)
+      // (r6 ground, round 2) a car rests ON the drawn ground (a yard, a lot, a street, the terrain). Its base plane is fitted over every TYRE contact (the
+      // model's base outline) and the body rect on a 5 x 5 grid (10 / 30 / 50 / 70 / 90 %): every tyre must sink 0..CAR_SINK_MAX into what is drawn under it
+      // (no tyre hangs) and every body point lie between CAR_BODY_UP above and CAR_SINK_MAX into it. The tilt (within the cap) that leaves the most room in
+      // that band wins (pattern search from the least-squares plane), and the car is set PROP_EMBED.car (1 cm) into the ground under its highest-standing
+      // tyre wherever the band allows. it.fitSlack = the room left; under CAR_FIT_MARGIN the car cannot rest there and the keep loop drops it ("ground").
       const f = carFootprint(tk, it), px = _cpx, pz = _cpz, pg = _cpg;
       let m = 0;
-      for (let i = 0; i < n; i++) { px[m] = vx[i]; pz[m] = vz[i]; pg[m] = g[i]; m++; }
-      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
-        const u = -f.hx + 2 * f.hx * (0.1 + 0.4 * a), w = -f.hz + 2 * f.hz * (0.1 + 0.4 * b), x = f.x + u * f.c + w * f.sn, z = f.z - u * f.sn + w * f.c;
+      for (let i = 0; i < n; i++) { px[m] = vx[i]; pz[m] = vz[i]; pg[m] = g[i]; m++; }          // [0, n): the tyres
+      for (let a = 0; a < 5; a++) for (let b = 0; b < 5; b++) {
+        const u = -f.hx + 2 * f.hx * (0.1 + 0.2 * a), w = -f.hz + 2 * f.hz * (0.1 + 0.2 * b), x = f.x + u * f.c + w * f.sn, z = f.z - u * f.sn + w * f.c;
         px[m] = x - it.x; pz[m] = z - it.z; pg[m] = gAt(x, z); m++;
       }
-      const range = (ax, az) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < m; i++) { const t = pg[i] - ax * px[i] - az * pz[i]; if (t < lo) lo = t; if (t > hi) hi = t; } return hi - lo; };
+      // at a tilt (ax, az) a point stands at t = pg - ax px - az pz over the base plane's origin height; a tyre needs t - CAR_SINK_MAX <= y <= t, a body point
+      // t - CAR_SINK_MAX <= y <= t + CAR_BODY_UP: _cband = [lowest allowed y, highest allowed y, the highest-standing tyre's t]; returns the room (hi - lo)
+      const band = (ax, az) => {
+        let tMin = Infinity, bMin = Infinity, aMax = -Infinity;
+        for (let i = 0; i < m; i++) { const t = pg[i] - ax * px[i] - az * pz[i]; if (i < n) { if (t < tMin) tMin = t; } else if (t < bMin) bMin = t; if (t > aMax) aMax = t; }
+        _cband[0] = aMax - CAR_SINK_MAX; _cband[1] = Math.min(tMin, bMin + CAR_BODY_UP); _cband[2] = tMin;
+        return _cband[1] - _cband[0];
+      };
       if (tiltDeg && !it.flat) {
         const cap = Math.tan(tiltDeg * Math.PI / 180);
-        let best = range(gx, gz);
-        for (let st = 0.02; st > 2e-4; st *= 0.5) {
-          let moved = true;
-          for (let k = 0; moved && k < 40; k++) {
-            moved = false;
-            for (const [dx, dz] of CAR_FIT_DIRS) {
-              const ax = gx + dx * st, az = gz + dz * st;
-              if (Math.hypot(ax, az) > cap) continue;
-              const r = range(ax, az);
-              if (r < best - 1e-6) { best = r; gx = ax; gz = az; moved = true; }
+        const refine = (sx, sz, st0) => {
+          let bx = sx, bz = sz, best = band(sx, sz);
+          for (let st = st0; st > 2e-4; st *= 0.5) {
+            let moved = true;
+            for (let k = 0; moved && k < 40; k++) {
+              moved = false;
+              for (const [dx, dz] of CAR_FIT_DIRS) {
+                const ax = bx + dx * st, az = bz + dz * st;
+                if (Math.hypot(ax, az) > cap) continue;
+                const r = band(ax, az);
+                if (r > best + 1e-6) { best = r; bx = ax; bz = az; moved = true; }
+              }
             }
           }
-        }
+          return [bx, bz, best];
+        };
+        [gx, gz] = refine(gx, gz, 0.02);
       }
-      let lo = Infinity, hi = -Infinity;
-      for (let i = 0; i < m; i++) { const t = pg[i] - gx * px[i] - gz * pz[i]; if (t < lo) lo = t; if (t > hi) hi = t; }
-      it.y = hi - lo <= 0.03 ? lo - PROP_EMBED.car : lo + Math.min(0.015, hi - lo - 0.035 < 0 ? 0 : hi - lo - 0.035);
-      it.fitRange = hi - lo;
+      const slack = band(gx, gz), mg = Math.min(CAR_FIT_MARGIN / 2, Math.max(0, slack) / 2);
+      it.y = Math.min(_cband[1] - mg, Math.max(_cband[0] + mg, _cband[2] - PROP_EMBED.car));
+      it.fitSlack = slack;
     } else it.y = y0 - (PROP_EMBED[kind] || 0.1);
     if (kind === "container" && it.flat && it.reliefMax === undefined && !it.onTop && city) {
       // WAVE 7 (7A2): a yard STACK BASE stays whatever the slope (it carries its upper container, ramp and loot) and sat on the lowest corner, so its uphill end sank by the whole relief
@@ -6203,6 +6218,21 @@ export async function buildMap(W, mapId) {
     // are greys with a hue drift (blue-grey, warm grey, green-grey), the downtown the coolest
     const RING = GR ? GR.ring : "#d9dad4", PLAZA = GR ? GR.plaza : "#8d9197", WHITE = GR ? GR.white : "#f2f0e6";
     const PARCEL_TONES = GR ? GR.tones : { core: ["#868c94", "#7d848d", "#92979c", "#838a8f", "#8f8f90"], town: ["#999a92", "#8f9189", "#a2a095", "#8a9189", "#9a9890", "#a6a498"], yard: ["#767672", "#82827e", "#6f716f"] };
+    // (r6 ground, round 2: lead ruling L4) every spot of paint is drawn ONCE: a piece of paint is cut where an earlier piece already lies - a centre dash where
+    // it runs into a zebra crossing (the crossings are drawn first), a link's dash over a street's, court lines over each other - so no two paint surfaces of
+    // the mesh lie on each other (they z-fight: one polygon offset per mesh; groundlayers same-mesh). An 8 m cell index finds the earlier pieces.
+    const PCELL = 8, paintCells = new Map();
+    const paintQuad = (x0, z0, x1, z1) => {
+      const R = [Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1)];
+      const i0 = Math.floor(R[0] / PCELL), i1 = Math.floor(R[2] / PCELL), j0 = Math.floor(R[1] / PCELL), j1 = Math.floor(R[3] / PCELL), cut = [], seen = new Set();
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) for (const q of paintCells.get(i + ":" + j) || []) {
+        if (seen.has(q)) continue;
+        seen.add(q);
+        if (q[0] < R[2] && q[2] > R[0] && q[1] < R[3] && q[3] > R[1]) cut.push(rectPoly(q[0], q[1], q[2], q[3]));
+      }
+      quad(paint, R[0], R[1], R[2], R[3], PAINT_BIAS, WHITE, cut);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = i + ":" + j; let a = paintCells.get(k); if (!a) paintCells.set(k, (a = [])); a.push(R); }
+    };
     const cols = [], c0 = -BH;
     { let u = c0; cols.push([u, u + SWW]); u += SWW; for (let k = 0; k < 16; k++) { cols.push([u, u + 2.5]); u += 2.5; } cols.push([u, u + SWW]); }
     for (const T of lay.towns) {
@@ -6220,34 +6250,37 @@ export async function buildMap(W, mapId) {
         }
         // (r6: no curb wall any more - the sidewalk and the road ribbon beside it are both on the ground + OVERLAY_BIAS, so there is no step and no slit to hide)
       }
-      // centre dashes of every street edge, a zebra crossing on every leg of every junction (on the road ribbon: PAINT_BIAS is 1 cm over it)
+      // a zebra crossing on every leg of every junction, then the centre dashes of every street edge (on the road ribbon: PAINT_BIAS is 1 cm over it; r6 round 2:
+      // the crossings first, a dash is cut where it meets one - paintQuad)
       const N = T.roads.nodes, legs = new Map();
+      const edgeDir = (e) => { const A = N[e.a], B = N[e.b]; return [A, B, e.axis === "x" ? Math.sign(B.x - A.x) : 0, e.axis === "z" ? Math.sign(B.z - A.z) : 0]; };
       if (!(GR && GR.noMarkings)) for (const e of T.roads.edges) {
-        const A = N[e.a], B = N[e.b], len = e.len, ux = e.axis === "x" ? Math.sign(B.x - A.x) : 0, uz = e.axis === "z" ? Math.sign(B.z - A.z) : 0;
-        for (let t = 11.5; t + 3 <= len - 11.5 + 1e-6; t += 6) {
-          const ax = A.x + ux * t, az = A.z + uz * t, bx = A.x + ux * (t + 3), bz = A.z + uz * (t + 3);
-          quad(paint, Math.min(ax, bx) - (uz ? 0.1 : 0), Math.min(az, bz) - (ux ? 0.1 : 0), Math.max(ax, bx) + (uz ? 0.1 : 0), Math.max(az, bz) + (ux ? 0.1 : 0), PAINT_BIAS, WHITE);
-        }
-        if (len >= 24) { legs.set(e.a + ":" + ux + ":" + uz, [A, ux, uz]); legs.set(e.b + ":" + -ux + ":" + -uz, [B, -ux, -uz]); }
+        const [A, B, ux, uz] = edgeDir(e);
+        if (e.len >= 24) { legs.set(e.a + ":" + ux + ":" + uz, [A, ux, uz]); legs.set(e.b + ":" + -ux + ":" + -uz, [B, -ux, -uz]); }
       }
       if (!(GR && GR.noMarkings)) for (const [, [n, dx, dz]] of legs) {
         for (let k = -3; k <= 3; k++) {
           const cx = n.x + dx * 7.7 + (-dz) * k * 1.25, cz = n.z + dz * 7.7 + dx * k * 1.25, hl = dx ? 1.5 : 0.28, hw = dx ? 0.28 : 1.5;
-          quad(paint, cx - hl, cz - hw, cx + hl, cz + hw, PAINT_BIAS, WHITE);
+          paintQuad(cx - hl, cz - hw, cx + hl, cz + hw);
+        }
+      }
+      if (!(GR && GR.noMarkings)) for (const e of T.roads.edges) {
+        const [A, , ux, uz] = edgeDir(e), len = e.len;
+        for (let t = 11.5; t + 3 <= len - 11.5 + 1e-6; t += 6) {
+          const ax = A.x + ux * t, az = A.z + uz * t, bx = A.x + ux * (t + 3), bz = A.z + uz * (t + 3);
+          paintQuad(Math.min(ax, bx) - (uz ? 0.1 : 0), Math.min(az, bz) - (ux ? 0.1 : 0), Math.max(ax, bx) + (uz ? 0.1 : 0), Math.max(az, bz) + (ux ? 0.1 : 0));
         }
       }
       // the white lines of a sports court (a landmark lot, see buildLandmark): the outline of the playing area between the two stands, the half-way line and the two keys
-      // (r6: a line is cut where an earlier line already lies - one surface per spot of paint)
+      // (r6: a line is cut where an earlier line already lies - one surface per spot of paint: paintQuad)
       for (const p of T.parcels) {
         if (p.lot !== "court") continue;
         const r = p.rect, w = r[2] - r[0], d = r[3] - r[1], alongX = w >= d, L = alongX ? w : d, Wd = alongX ? d : w;
         if (L < LM_MIN.court[0] || Wd < LM_MIN.court[1]) continue;
-        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, hu = Math.min(L - 8, 28) / 2, hv = Math.max(2.5, Wd / 2 - 4.0), ln = 0.14, drawn = [];
+        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, hu = Math.min(L - 8, 28) / 2, hv = Math.max(2.5, Wd / 2 - 4.0), ln = 0.14;
         const seg = (u0, v0, u1, v1) => {
           const x0 = alongX ? cx + u0 : cx + v0, x1 = alongX ? cx + u1 : cx + v1, z0 = alongX ? cz + v0 : cz + u0, z1 = alongX ? cz + v1 : cz + u1;
-          const R = [Math.min(x0, x1) - ln, Math.min(z0, z1) - ln, Math.max(x0, x1) + ln, Math.max(z0, z1) + ln];
-          quad(paint, R[0], R[1], R[2], R[3], PAINT_BIAS, WHITE, drawn.slice());
-          drawn.push(rectPoly(R[0], R[1], R[2], R[3]));
+          paintQuad(Math.min(x0, x1) - ln, Math.min(z0, z1) - ln, Math.max(x0, x1) + ln, Math.max(z0, z1) + ln);
         };
         seg(-hu, -hv, hu, -hv); seg(-hu, hv, hu, hv); seg(-hu, -hv, -hu, hv); seg(hu, -hv, hu, hv); seg(0, -hv, 0, hv);
         for (const s of [-1, 1]) { seg(s * hu, -hv * 0.45, s * (hu - 5.8), -hv * 0.45); seg(s * hu, hv * 0.45, s * (hu - 5.8), hv * 0.45); seg(s * (hu - 5.8), -hv * 0.45, s * (hu - 5.8), hv * 0.45); }
@@ -6321,7 +6354,7 @@ export async function buildMap(W, mapId) {
       if (Math.abs(ux) < 0.999 && Math.abs(uz) < 0.999) continue;                   // (a diagonal link has no axis-aligned dash)
       for (let t = 12; t + 3 <= len - 12; t += 6) {
         const ax = l.ax + ux * t, az = l.az + uz * t, bx = l.ax + ux * (t + 3), bz = l.az + uz * (t + 3);
-        quad(paint, Math.min(ax, bx) - (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.min(az, bz) - (Math.abs(ux) > 0.5 ? 0.1 : 0), Math.max(ax, bx) + (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.max(az, bz) + (Math.abs(ux) > 0.5 ? 0.1 : 0), PAINT_BIAS, WHITE);
+        paintQuad(Math.min(ax, bx) - (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.min(az, bz) - (Math.abs(ux) > 0.5 ? 0.1 : 0), Math.max(ax, bx) + (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.max(az, bz) + (Math.abs(ux) > 0.5 ? 0.1 : 0));
       }
     }
     // D2: ONE mesh, not two: the paint (dashes, zebra stripes) lies on the road ribbon, the slab on the sidewalks and lots; the widest stripe reaches 4.03 m from a
@@ -8673,7 +8706,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       if (!why) for (const q of gates) if (footDist(f, q[0], q[1]) < q[2]) { why = "gate"; break; }
       if (!why) for (const p of portals) if (footDist(f, p.x, p.z) < CAR_PORTAL_M) { why = "portal"; break; }
       if (!why) for (const q of houseBox) if (f.x > q[0] && f.x < q[2] && f.z > q[1] && f.z < q[3]) { why = "house"; break; }
-      if (!why && it.fitRange > CAR_FIT_MAX) why = "ground";        // (r6 ground: the drawn ground under it bends more than its base can rest on - a bank, a kerb of a pad - so some wheel would hang or sink)
+      if (!why && it.fitSlack < CAR_FIT_MARGIN) why = "ground";   // (r6 ground: the drawn ground under it bends more than its base can rest on - a bank, a kerb of a pad - so some tyre would hang or the body sink)
       const boxes = carBoxes(tab.parts, it);
       if (!why) {
         let top = -Infinity; for (const q of boxes) if (q[3] > top) top = q[3];

@@ -960,15 +960,19 @@ NEGATIVE += [
     ("carscheck-plant-no-collider", "carscheck.py", ["--plant", "no-collider"], 1800),   # car 0's colliders killed -> car-colliders + nav FAIL
     ("carscheck-plant-doorway", "carscheck.py", ["--plant", "doorway"], 1800),           # car 0 moved onto a house door -> keep-out FAIL
 ]
-# ---- r6 ground (lead ruling 2026-12-14: "brown ground with cars on it, feet go under it"). Node only (~3 min): every town-ground / road overlay on 3 maps x seeds
-# 1, 7, 1234 is drawn ON the walk height (per layer p99 <= 0.03 m, max <= 0.06 m, <= 0.5 % more than 5 cm under it, 0 buried by the terrain, 0 same-mesh surfaces
-# closer than 1 cm), every kept car's drawn footprint sinks 0..0.04 m (-0.02 allowed) into the drawn ground, no loot ring under an overlay.
+# ---- r6 ground (lead ruling 2026-12-14: "brown ground with cars on it, feet go under it"; round 2 rulings L1-L4). Node only (~10 min): every town-ground / road
+# overlay on 3 maps x seeds 1, 7, 1234, 42, 31337, sampled at the lattice-exact extremal points + 7 barycentric points of every triangle (steep ones too, no height
+# window), is drawn ON the walk height where the terrain holds the walk up (per layer p99 <= 0.03 m, max <= 0.06 m, <= 0.5 % more than 5 cm under it, 0 buried,
+# 0 far-off; samples standing on a collider top are an information row), 0 same-mesh triangle pairs closer than 1 cm (exact), every kept car's tyres 0..0.04 m
+# and 5 x 5 body points -0.02..0.04 m into the drawn ground, <= 6 % of a build's cars dropped for the ground, no loot ring under an overlay.
 GATES += [
-    ("groundlayers", "groundlayers.py", [], 1800, False),
+    ("groundlayers", "groundlayers.py", [], 3600, False),
 ]
 NEGATIVE += [
     ("groundlayers-plant-slab-lift", "groundlayers.py", ["--plant", "slab-lift", "--seeds", "7"], 1800),   # every city:ground vertex +0.08 m -> overlay-walk FAIL
     ("groundlayers-plant-car-sink", "groundlayers.py", ["--plant", "car-sink", "--seeds", "7"], 1800),     # car 0 lowered 0.10 m -> cars-on-ground FAIL
+    ("groundlayers-plant-slab-lift-collider", "groundlayers.py", ["--plant", "slab-lift-collider", "--seeds", "7"], 1800),   # slab beside a low collider +0.08 m -> overlay-walk FAIL
+    ("groundlayers-plant-car-float", "groundlayers.py", ["--plant", "car-float", "--seeds", "7"], 1800),   # car 1 raised 0.03 m (tyres hang) -> cars-on-ground FAIL
 ]
 # ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
 # covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,
