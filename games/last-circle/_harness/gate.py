@@ -145,7 +145,7 @@ WAVE7C_REV = "6191b380"      # the Wave-7 COMPLETION release (live until the Wav
                              # MAP_GEN_VERSION 4). NEVER moves (common.LIVE_REV moves after the next deploy; this does not)
 # ---- Wave 7b (lane B2). Which maps' rows COUNT. Isla Viva and Deepwood get their towns and endgame areas from lane B1 in the same stage; each constant was set at the END of the stage to what B1
 # reported landed (README "Wave-7b gates"). A map left out of a list runs as INFORMATION ("would PASS / would FAIL"), never silently skipped.
-MAP_GEN_TARGET = 12                                    # R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
+MAP_GEN_TARGET = 13                                    # r6 ground (lead ruling 2026-12-14: overlays drawn on the walk height, cars on the drawn ground -> 13); R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
 ALL_MAPS = "isla_viva,ashgrid,deepwood"
 CITY_BLOCK = ALL_MAPS                                  # citycheck --block-maps (all three maps: lane B1 landed the themed towns, compounds and both endgame areas)
 NAVTOWN_BLOCK = ALL_MAPS                               # navtown --block-maps
@@ -959,6 +959,16 @@ GATES += [
 NEGATIVE += [
     ("carscheck-plant-no-collider", "carscheck.py", ["--plant", "no-collider"], 1800),   # car 0's colliders killed -> car-colliders + nav FAIL
     ("carscheck-plant-doorway", "carscheck.py", ["--plant", "doorway"], 1800),           # car 0 moved onto a house door -> keep-out FAIL
+]
+# ---- r6 ground (lead ruling 2026-12-14: "brown ground with cars on it, feet go under it"). Node only (~3 min): every town-ground / road overlay on 3 maps x seeds
+# 1, 7, 1234 is drawn ON the walk height (per layer p99 <= 0.03 m, max <= 0.06 m, <= 0.5 % more than 5 cm under it, 0 buried by the terrain, 0 same-mesh surfaces
+# closer than 1 cm), every kept car's drawn footprint sinks 0..0.04 m (-0.02 allowed) into the drawn ground, no loot ring under an overlay.
+GATES += [
+    ("groundlayers", "groundlayers.py", [], 1800, False),
+]
+NEGATIVE += [
+    ("groundlayers-plant-slab-lift", "groundlayers.py", ["--plant", "slab-lift", "--seeds", "7"], 1800),   # every city:ground vertex +0.08 m -> overlay-walk FAIL
+    ("groundlayers-plant-car-sink", "groundlayers.py", ["--plant", "car-sink", "--seeds", "7"], 1800),     # car 0 lowered 0.10 m -> cars-on-ground FAIL
 ]
 # ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
 # covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,

@@ -1418,7 +1418,7 @@ function mkHeightFn(mapId, seed) {
 //     rocks and braziers (LC-73); in the seeded loot: POI loot tiers and one hot zone per match, the three new guns (DMR, LMG, burst rifle) in the
 //     floor / chest lists, frag and smoke grenade weights on, the medium-ammo / sniper rebalance; and in the match's seeded loot stream supply drops
 //     (crates by storm phase) and death piles (a dead man's whole bag on one spot). A version-6 client builds a different world from the same seed.
-export const MAP_GEN_VERSION = 12;                  // see map.genVersion (12 = R5 cars return: realistic CC-BY cars at the WORLD_CARS spots (colliders, loot clearance incl. cars, cover cars replace cover walls); 11 = R5: toy cars removed (WORLD_CARS off, cover walls), solid fences built on the final ground + paddock gates + solid yard dressing, compound gates moved off blockers, loot clearance pass; 10 = Wave 10 round 3 (lane R3A): interiors II - shops' aisle rows by area + a checkout line, store / warehouse racks, stock and pallet stacks, cubicle partitions, sized conference tables, cover in every office / meeting room / lobby / corridor, pitched roofs on the homes outside a downtown core + porches - housegen VERSION 8; 9 = Wave 10 round 1 (lane R1A): homes 10 x 10 m and up, ~45 % two-storey, room programme, furniture x1.15, area quota, kitchens / baths, fewer sheds, loot by home room area - towngen VERSION 5, housegen VERSION 7; 8 = Wave 9 (round 1, lane R1A): door leaves on the furnished houses - new slab colliders, furniture and loot moved off the swings, housegen VERSION 6, the doors' start state; 7 = the parity release P1-P3, above; 6 = Wave 8: every enterable town / compound building on all three maps is a furnished housegen.js house - its walls, floors, roofs, furniture and colliders; 5 = Wave 7b: Isla Viva's resort towns, docks village and crater-rim village, Deepwood's lodge villages and mill-and-bridge compound; Savanna's world is identical to 4; 4 = Wave 7 completion: Savanna's polished city - taller downtown, parcel palettes, richer compounds, landmarks, merged street dressing; 3 = Wave 7: Savanna's towns; 2 = Wave 6 layout; an old client has no export and counts as 1)
+export const MAP_GEN_VERSION = 13;                  // see map.genVersion (13 = r6 ground: the town ground, yards, crop fields, pool decks, paint and road ribbons drawn ON the walk height (ground + 2 cm, conformed to the lattice, no stacked surfaces, no curb skirts; crop fields laid on lattice cells), drawnGroundAt for the kit and the cars (cars fitted to the drawn ground, a car that cannot rest on it is not placed); 12 = R5 cars return: realistic CC-BY cars at the WORLD_CARS spots (colliders, loot clearance incl. cars, cover cars replace cover walls); 11 = R5: toy cars removed (WORLD_CARS off, cover walls), solid fences built on the final ground + paddock gates + solid yard dressing, compound gates moved off blockers, loot clearance pass; 10 = Wave 10 round 3 (lane R3A): interiors II - shops' aisle rows by area + a checkout line, store / warehouse racks, stock and pallet stacks, cubicle partitions, sized conference tables, cover in every office / meeting room / lobby / corridor, pitched roofs on the homes outside a downtown core + porches - housegen VERSION 8; 9 = Wave 10 round 1 (lane R1A): homes 10 x 10 m and up, ~45 % two-storey, room programme, furniture x1.15, area quota, kitchens / baths, fewer sheds, loot by home room area - towngen VERSION 5, housegen VERSION 7; 8 = Wave 9 (round 1, lane R1A): door leaves on the furnished houses - new slab colliders, furniture and loot moved off the swings, housegen VERSION 6, the doors' start state; 7 = the parity release P1-P3, above; 6 = Wave 8: every enterable town / compound building on all three maps is a furnished housegen.js house - its walls, floors, roofs, furniture and colliders; 5 = Wave 7b: Isla Viva's resort towns, docks village and crater-rim village, Deepwood's lodge villages and mill-and-bridge compound; Savanna's world is identical to 4; 4 = Wave 7 completion: Savanna's polished city - taller downtown, parcel palettes, richer compounds, landmarks, merged street dressing; 3 = Wave 7: Savanna's towns; 2 = Wave 6 layout; an old client has no export and counts as 1)
 /** WORLD_CARS - THE switch for every car in the world (owner, 2026-12-01: "remove toy cars ... if not [better models], no cars should be in the game").
  *  false (the shipped value): no car is drawn, collided or downloaded on any map, mode or graphics tier - neither the roadside wrecks (assets/props/car.glb:
  *  parking lots, compound yards, Savanna's motor pool, the wild scatter, the rotation-cover wrecks) nor the Kenney Car Kit parked in the town streets
@@ -3339,7 +3339,9 @@ export async function buildMap(W, mapId) {
   //   3. for cars (8 degrees) and rock clusters (35) fits a plane through those points and tilts the mesh to it, about the
   //      anchor. The colliders stay axis-aligned boxes (contract C-COLL), each spanning the lowest and highest point of its part.
   // Everything is a pure function of (kind, x, z, s, ry) and the baked table.
-  const PROP_EMBED = { palm: 0.12, tree: 0.12, pine: 0.12, birch: 0.12, bush: 0.15, rocks: 0.15, car: 0.05, container: 0.05, barrel: 0.05 };
+  // (r6 ground: a car stands on the DRAWN ground - a yard, a lot, a street, the terrain - and 1 cm into it: every point of its drawn footprint ends 0-0.04 m
+  //  inside what is drawn under it (groundlayers cars-on-ground); it was 0.05 under the walk height, 0.15 m under a yard drawn 0.10 m over it)
+  const PROP_EMBED = { palm: 0.12, tree: 0.12, pine: 0.12, birch: 0.12, bush: 0.15, rocks: 0.15, car: 0.01, container: 0.05, barrel: 0.05 };
   const PROP_SLOPE_MAX = { palm: 40, tree: 35, pine: 42, birch: 35, bush: 50, rocks: 55, car: 14, barrel: 22 };   // degrees
   // Max tilt to the ground plane, degrees. Cars are rigid and upright: 8. CONTAINERS ARE LEVEL (no entry): a container's collider is an axis-aligned
   // box, and a container leaned up to 8 degrees onto a slope has its walls 0.14 m off vertical per metre of height, so at body height the drawn
@@ -3354,6 +3356,9 @@ export async function buildMap(W, mapId) {
     const e = 1.5, gx = (heightAt0(x + e, z) - heightAt0(x - e, z)) / (2 * e), gz = (heightAt0(x, z + e) - heightAt0(x, z - e)) / (2 * e);
     return Math.atan(Math.hypot(gx, gz)) * 180 / Math.PI;
   }
+  const _cpx = new Float64Array(64), _cpz = new Float64Array(64), _cpg = new Float64Array(64);
+  const CAR_FIT_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
+  const CAR_FIT_MAX = 0.05;      // r6 ground: a car whose drawn ground departs more than this from its best base plane (within the tilt cap) is not placed (settleProp: it.fitRange)
   function settleProp(kind, it) {
     if (it.set) return;
     it.set = true;
@@ -3361,10 +3366,11 @@ export async function buildMap(W, mapId) {
     if (!tk) { it.y = heightAt0(it.x, it.z); return; }          // legacy: ground at the anchor
     const ry = it.ry || 0, c = Math.cos(ry), sn = Math.sin(ry), sc = it.s, B = tk.base, n = B.length;
     const vx = _sx, vz = _sz, g = _sg;                                       // shared scratch (n <= 36): no allocation per placed prop
+    const gAt = kind === "car" ? drawnGroundAt : heightAt0;                  // (r6 ground: a car rests on what is DRAWN under its tyres - a yard, a lot, a street - not on the terrain under it)
     for (let i = 0; i < n; i++) {
       const u = B[i][0] * sc, w = B[i][1] * sc;
       vx[i] = u * c + w * sn; vz[i] = -u * sn + w * c;                       // rotateY(ry): x' = x c + z s, z' = -x s + z c
-      g[i] = heightAt0(it.x + vx[i], it.z + vz[i]);
+      g[i] = gAt(it.x + vx[i], it.z + vz[i]);
     }
     let gx = 0, gz = 0;
     const tiltDeg = PROP_TILT_DEG[kind];
@@ -3386,7 +3392,39 @@ export async function buildMap(W, mapId) {
       const dy = gx * vx[i] + gz * vz[i];                                      // height of this base point above the instance origin once tilted
       if (g[i] - dy < y0) y0 = g[i] - dy;
     }
-    it.y = y0 - (PROP_EMBED[kind] || 0.1);
+    if (kind === "car" && it.model) {
+      // (r6 ground) a car's base plane is fitted to the DRAWN ground under its whole footprint - the tyre contact outline plus the body rect at 3 x 3 points
+      // (10 / 50 / 90 %) - so that the ground departs from it as little as possible (minimax: the least-squares tilt refined, within the tilt cap), and it is
+      // set so every one of those points is between 1.5 cm above and 4 cm into the drawn ground (1 cm into it wherever the ground is that flat)
+      const f = carFootprint(tk, it), px = _cpx, pz = _cpz, pg = _cpg;
+      let m = 0;
+      for (let i = 0; i < n; i++) { px[m] = vx[i]; pz[m] = vz[i]; pg[m] = g[i]; m++; }
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+        const u = -f.hx + 2 * f.hx * (0.1 + 0.4 * a), w = -f.hz + 2 * f.hz * (0.1 + 0.4 * b), x = f.x + u * f.c + w * f.sn, z = f.z - u * f.sn + w * f.c;
+        px[m] = x - it.x; pz[m] = z - it.z; pg[m] = gAt(x, z); m++;
+      }
+      const range = (ax, az) => { let lo = Infinity, hi = -Infinity; for (let i = 0; i < m; i++) { const t = pg[i] - ax * px[i] - az * pz[i]; if (t < lo) lo = t; if (t > hi) hi = t; } return hi - lo; };
+      if (tiltDeg && !it.flat) {
+        const cap = Math.tan(tiltDeg * Math.PI / 180);
+        let best = range(gx, gz);
+        for (let st = 0.02; st > 2e-4; st *= 0.5) {
+          let moved = true;
+          for (let k = 0; moved && k < 40; k++) {
+            moved = false;
+            for (const [dx, dz] of CAR_FIT_DIRS) {
+              const ax = gx + dx * st, az = gz + dz * st;
+              if (Math.hypot(ax, az) > cap) continue;
+              const r = range(ax, az);
+              if (r < best - 1e-6) { best = r; gx = ax; gz = az; moved = true; }
+            }
+          }
+        }
+      }
+      let lo = Infinity, hi = -Infinity;
+      for (let i = 0; i < m; i++) { const t = pg[i] - gx * px[i] - gz * pz[i]; if (t < lo) lo = t; if (t > hi) hi = t; }
+      it.y = hi - lo <= 0.03 ? lo - PROP_EMBED.car : lo + Math.min(0.015, hi - lo - 0.035 < 0 ? 0 : hi - lo - 0.035);
+      it.fitRange = hi - lo;
+    } else it.y = y0 - (PROP_EMBED[kind] || 0.1);
     if (kind === "container" && it.flat && it.reliefMax === undefined && !it.onTop && city) {
       // WAVE 7 (7A2): a yard STACK BASE stays whatever the slope (it carries its upper container, ramp and loot) and sat on the lowest corner, so its uphill end sank by the whole relief
       // (one base of 41 sank 1.19 m on a slope: placementcheck props-sunk 2.4 % > 2 %). It now rides up to 0.3 m higher, so the uphill end sinks <= ~0.9 m and the low end floats <= 0.2 m.
@@ -3520,11 +3558,210 @@ export async function buildMap(W, mapId) {
     if (mx <= 0 || (mx - mn) / mx < 0.3) return SG_CONCRETE;
     return _sgC.g >= _sgC.r && _sgC.g >= _sgC.b ? SG_GRASS : SG_DIRT;
   }
+  // ── r6 ground (MAP_GEN_VERSION 13): every ground OVERLAY is drawn ON the ground the player walks on ────────────────────────────────────────────────
+  // What a player, a bot, a loot ring and a car stand on is map.heightAt (the triangle-exact lattice) and the colliders. The overlays - the road ribbons and
+  // lots here; the towns' sidewalks, plazas, parcels and lots, the compound yards, crop fields, pool decks and lane / court paint in buildCityGround - have
+  // no collider. They were raised slabs (0.06-0.115 m over the ground plus a guessed valley lift of up to 0.2 m; a crop field's headland was ONE 30 m quad
+  // chording 0.6 m over the dips), so every foot and every tyre on a yard, a sidewalk, a lot or a road sank into what was drawn. Now:
+  //   * every overlay vertex is heightAt0 + OVERLAY_BIAS (paint PAINT_BIAS: 1 cm over what it is painted on), and the polygon offsets (-2 roads, -3 town
+  //     ground) keep that 2 cm winning the depth test;
+  //   * every overlay polygon is CONFORMED (conformPoly): the lattice is piecewise linear, so the worst departure of a plane piece from it is at a lattice node
+  //     inside the piece or where a lattice line crosses its edge (chordErr, exact). A piece that departs by more than CONFORM_EPS anywhere is split along a
+  //     lattice line and each half conformed again (a piece inside one lattice triangle IS the ground); a quad first tries both of its diagonals;
+  //   * no two surfaces of one overlay mesh lie closer than 1 cm (one polygon offset cannot separate them): a ribbon never draws over an earlier ribbon
+  //     (ribbonFoot: the junctions are drawn once), the pool's rim and water are rings round each other on a hole in the deck, a crop field's rows and
+  //     headland are its own lattice cells, court lines never overlap each other;
+  //   * drawnGroundAt(x, z) answers the exact emitted top (a lookup of the emitted triangles, after buildCityGround), and everything that stands on an overlay
+  //     reads it (kit props, cars) or, placed before the bake, overlayTopAt (= heightAt0 + OVERLAY_BIAS: what the conformed overlay emits on the level pads
+  //     the towns, lots and yards stand on).
+  const OVERLAY_BIAS = 0.02, PAINT_BIAS = 0.03, CONFORM_EPS = 0.004, PAINT_EPS = 0.00002;     // (paint is small and sits 1 cm over a conformed piece: it follows the ground closer)
+  const overlayTopAt = (x, z) => heightAt0(x, z) + OVERLAY_BIAS;
+  const LATK = LAT_CELLS / SIZE, latL = (x) => (x + SIZE / 2) * LATK, latW = (f) => f / LATK - SIZE / 2;
+  const LFAM = [[1, 0], [0, 1], [1, 1]];          // the lattice's line families in lattice units: x = k, z = k and the cells' diagonal x + z = k (TerrainField.at)
+  /** the largest |ground - plane| over the triangle a, b, c whose plane passes through heightAt0 at its corners (exact against the lattice ground) */
+  function chordErr(ax, az, bx, bz, cx, cz) {
+    const ha = heightAt0(ax, az), hb = heightAt0(bx, bz), hc = heightAt0(cx, cz);
+    const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (!(Math.abs(d) > 1e-12)) return 0;
+    let e = 0;
+    const test = (x, z) => {
+      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+      const v = Math.abs(heightAt0(x, z) - (l1 * ha + l2 * hb + (1 - l1 - l2) * hc));
+      if (v > e) e = v;
+    };
+    const P0x = latL(ax), P0z = latL(az), P1x = latL(bx), P1z = latL(bz), P2x = latL(cx), P2z = latL(cz), Px = [P0x, P1x, P2x], Pz = [P0z, P1z, P2z];
+    for (let i = 0; i < 3; i++) {
+      const px = Px[i], pz = Pz[i], qx = Px[(i + 1) % 3], qz = Pz[(i + 1) % 3];
+      for (let f = 0; f < 3; f++) {
+        const a = LFAM[f][0], b = LFAM[f][1], vp = a * px + b * pz, vq = a * qx + b * qz, lo = Math.min(vp, vq), hi = Math.max(vp, vq);
+        for (let k = Math.floor(lo) + 1; k < hi; k++) { const t = (k - vp) / (vq - vp); test(latW(px + (qx - px) * t), latW(pz + (qz - pz) * t)); }
+      }
+    }
+    const i0 = Math.ceil(Math.min(P0x, P1x, P2x)), i1 = Math.floor(Math.max(P0x, P1x, P2x)), j0 = Math.ceil(Math.min(P0z, P1z, P2z)), j1 = Math.floor(Math.max(P0z, P1z, P2z));
+    for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
+      const x = latW(i), z = latW(j), l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+      if (l1 >= -1e-9 && l2 >= -1e-9 && 1 - l1 - l2 >= -1e-9) test(x, z);
+    }
+    return e;
+  }
+  /** twice the signed area of a polygon [[x, z], ...] (negative = the winding whose triangles face +Y) */
+  function polyArea2(P) { let s = 0; for (let i = 0; i < P.length; i++) { const p = P[i], q = P[(i + 1) % P.length]; s += p[0] * q[1] - q[0] * p[1]; } return s; }
+  /** a convex polygon split by the line a x + b z = c: [the part on the <= side, the part on the >= side] (null for an empty or degenerate part) */
+  function splitConvex(P, a, b, c) {
+    const L = [], R = [];
+    for (let i = 0; i < P.length; i++) {
+      const p = P[i], q = P[(i + 1) % P.length], dp = a * p[0] + b * p[1] - c, dq = a * q[0] + b * q[1] - c;
+      if (dp <= 0) L.push(p);
+      if (dp >= 0) R.push(p);
+      if ((dp < 0 && dq > 0) || (dp > 0 && dq < 0)) { const t = dp / (dp - dq), m = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; L.push(m); R.push(m); }
+    }
+    const ok = (Q) => Q.length >= 3 && Math.abs(polyArea2(Q)) > 1e-6;
+    return [ok(L) ? L : null, ok(R) ? R : null];
+  }
+  /** convex P minus convex Q: the convex pieces of P outside Q (P itself when they do not overlap) */
+  function subtractConvex(P, Q) {
+    const out = [], sQ = polyArea2(Q) > 0 ? 1 : -1;
+    let rest = P;
+    for (let i = 0; i < Q.length && rest; i++) {
+      const a = Q[i], b = Q[(i + 1) % Q.length], A = -(b[1] - a[1]), B = b[0] - a[0], C = A * a[0] + B * a[1];   // A x + B z - C > 0: left of a -> b
+      const [lo, hi] = splitConvex(rest, A, B, C);
+      const outside = sQ > 0 ? lo : hi, inside = sQ > 0 ? hi : lo;
+      if (outside) out.push(outside);
+      rest = inside;
+    }
+    return out;
+  }
+  /** do two convex polygons overlap with a positive area? (separating axes) */
+  function convexOverlap(P, Q) {
+    for (const S of [P, Q]) for (let i = 0; i < S.length; i++) {
+      const a = S[i], b = S[(i + 1) % S.length], nx = -(b[1] - a[1]), nz = b[0] - a[0];
+      let p0 = Infinity, p1 = -Infinity, q0 = Infinity, q1 = -Infinity;
+      for (const p of P) { const v = nx * p[0] + nz * p[1]; if (v < p0) p0 = v; if (v > p1) p1 = v; }
+      for (const q of Q) { const v = nx * q[0] + nz * q[1]; if (v < q0) q0 = v; if (v > q1) q1 = v; }
+      const tol = 1e-6 * Math.hypot(nx, nz);
+      if (p1 <= q0 + tol || q1 <= p0 + tol) return false;
+    }
+    return true;
+  }
+  const bboxOf = (P) => { let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity; for (const p of P) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < z0) z0 = p[1]; if (p[1] > z1) z1 = p[1]; } return [x0, z0, x1, z1]; };
+  const rectPoly = (x0, z0, x1, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  /** the fan start whose triangles all stay within eps of the lattice ground (a quad: one of its two diagonals), or -1 */
+  function fanWithin(P, eps) {
+    const n = P.length;
+    for (let f = 0; f < (n === 3 ? 1 : n === 4 ? 2 : n); f++) {
+      let ok = true;
+      for (let i = 1; i + 1 < n && ok; i++) { const a = P[f], b = P[(f + i) % n], c = P[(f + i + 1) % n]; if (chordErr(a[0], a[1], b[0], b[1], c[0], c[1]) > eps) ok = false; }
+      if (ok) return f;
+    }
+    return -1;
+  }
+  /** conform a convex polygon: push { P, f } pieces (f = its fan start), each within eps of the ground, split along lattice lines only where needed */
+  function conformPoly(P, eps, out) {
+    const f = fanWithin(P, eps);
+    if (f >= 0) { out.push({ P, f }); return; }
+    let best = null;
+    for (const [a, b] of LFAM) {
+      let lo = Infinity, hi = -Infinity;
+      for (const p of P) { const v = a * latL(p[0]) + b * latL(p[1]); if (v < lo) lo = v; if (v > hi) hi = v; }
+      const k0 = Math.floor(lo + 1e-6) + 1, k1 = Math.ceil(hi - 1e-6) - 1;
+      if (k0 > k1) continue;
+      const span = (hi - lo) / (a && b ? Math.SQRT2 : 1);
+      if (!best || span > best.span) best = { a, b, k: Math.min(k1, Math.max(k0, Math.round((lo + hi) / 2))), span };
+    }
+    if (!best) { out.push({ P, f: 0 }); return; }              // inside one lattice triangle: the piece IS the ground
+    const [L, R] = splitConvex(P, best.a, best.b, best.a && best.b ? best.k / LATK - SIZE : latW(best.k));
+    if (L) conformPoly(L, eps, out);
+    if (R) conformPoly(R, eps, out);
+  }
+  /** an overlay mesh under construction (vertices shared where position, normal and colour agree) */
+  const mkOverlay = (withColor) => ({ pos: [], nor: [], col: withColor ? [] : null, uv: [], idx: [], vmap: new Map() });
+  const _ovC = new THREE.Color();
+  /** draw the convex polygon P (any winding) as conformed pieces in the overlay T, every vertex at heightAt0 + bias, coloured hex (null: T has no colour) */
+  function overlayPoly(T, P, bias, hex, eps) {
+    if (!P || P.length < 3 || Math.abs(polyArea2(P)) < 1e-6) return;
+    if (polyArea2(P) > 0) P = P.slice().reverse();
+    const pieces = [];
+    conformPoly(P, eps == null ? CONFORM_EPS : eps, pieces);
+    let cr = 0, cg = 0, cb = 0;
+    if (T.col) { _ovC.set(hex); cr = _ovC.r; cg = _ovC.g; cb = _ovC.b; }
+    for (const pc of pieces) {
+      const Q = pc.P, n = Q.length, Y = new Array(n);
+      for (let i = 0; i < n; i++) { const y = heightAt0(Q[i][0], Q[i][1]) + bias; Y[i] = y - y === 0 ? y : waterY; }
+      let nx = 0, ny = 0, nz = 0;                                              // Newell's normal of the piece
+      for (let i = 0; i < n; i++) { const a = Q[i], b = Q[(i + 1) % n], ya = Y[i], yb = Y[(i + 1) % n]; nx += (ya - yb) * (a[1] + b[1]); ny += (a[1] - b[1]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (ya + yb); }
+      const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      if (ny < 0.2) { nx = 0; ny = 1; nz = 0; }
+      const vi = new Array(n);
+      for (let i = 0; i < n; i++) {
+        const x = Q[i][0], z = Q[i][1];
+        const key = Math.round(x * 1e4) + ":" + Math.round(z * 1e4) + ":" + bias + ":" + (T.col ? hex : "") + ":" + Math.round(nx * 1e3) + ":" + Math.round(nz * 1e3);
+        let v = T.vmap.get(key);
+        if (v === undefined) {
+          v = T.pos.length / 3;
+          T.vmap.set(key, v);
+          T.pos.push(x, Y[i], z); T.nor.push(nx, ny, nz); T.uv.push(x / ROAD_TILE, z / ROAD_TILE);
+          if (T.col) T.col.push(cr, cg, cb);
+        }
+        vi[i] = v;
+      }
+      const f = pc.f;
+      for (let i = 1; i + 1 < n; i++) {
+        const a = Q[f], b = Q[(f + i) % n], c = Q[(f + i + 1) % n];
+        if (Math.abs((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])) < 1e-9) continue;     // (a sliver of three collinear points)
+        T.idx.push(vi[f], vi[(f + i) % n], vi[(f + i + 1) % n]);
+      }
+    }
+  }
+  /** the finished overlay as an indexed BufferGeometry (position, normal, uv[, color]) */
+  function overlayGeo(T) {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(T.pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(T.nor, 3));
+    if (T.col) geo.setAttribute("color", new THREE.Float32BufferAttribute(T.col, 3));
+    geo.setAttribute("uv", new THREE.Float32BufferAttribute(T.uv, 2));
+    geo.setIndex(T.idx);
+    return geo;
+  }
+  // drawnGroundAt: the emitted overlays' triangles on a 4 m grid, built once after buildCityGround (the overlay builders' own arrays, held until the cars are
+  // settled, then freed: nothing of it lives in the match)
+  let ovIndex = null;
+  function buildOverlayIndex(list) {
+    const CSZ = 4, NCELL = Math.ceil(SIZE / CSZ) + 1, cells = new Map();
+    list.forEach((T, s) => {
+      const P = T.pos, I = T.idx;
+      for (let t = 0; t < I.length; t += 3) {
+        const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+        const i0 = Math.floor((Math.min(P[a], P[b], P[c]) + HALF) / CSZ), i1 = Math.floor((Math.max(P[a], P[b], P[c]) + HALF) / CSZ);
+        const j0 = Math.floor((Math.min(P[a + 2], P[b + 2], P[c + 2]) + HALF) / CSZ), j1 = Math.floor((Math.max(P[a + 2], P[b + 2], P[c + 2]) + HALF) / CSZ);
+        for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = j * NCELL + i; let e = cells.get(k); if (!e) cells.set(k, (e = [])); e.push(t * 4 + s); }
+      }
+    });
+    ovIndex = { CSZ, NCELL, cells, list };
+  }
+  /** the drawn top of the ground at (x, z): the highest emitted overlay surface (town ground, paint, road) within 0.6 m of heightAt0 there, else heightAt0 */
+  function drawnGroundAt(x, z) {
+    const h = heightAt0(x, z);
+    if (!ovIndex) return h;
+    const e = ovIndex.cells.get(Math.floor((z + HALF) / ovIndex.CSZ) * ovIndex.NCELL + Math.floor((x + HALF) / ovIndex.CSZ));
+    if (!e) return h;
+    let top = h;
+    for (let k = 0; k < e.length; k++) {
+      const T = ovIndex.list[e[k] & 3], t = e[k] >> 2, P = T.pos, I = T.idx, a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3;
+      const ax = P[a], az = P[a + 2], bx = P[b], bz = P[b + 2], cx = P[c], cz = P[c + 2];
+      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+      if (!(Math.abs(d) > 1e-12)) continue;
+      const l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, l3 = 1 - l1 - l2;
+      if (l1 < -1e-9 || l2 < -1e-9 || l3 < -1e-9) continue;
+      const y = l1 * P[a + 1] + l2 * P[b + 1] + l3 * P[c + 1];
+      if (y > top && y - h < 0.6) top = y;
+    }
+    return top;
+  }
+
   const roadGeos = [];                                  // merged into one asphalt mesh after structures
   const roadQueue = [];                                 // { x0, z0, x1, z1, width } dry sections waiting for the bake
   const lotQueue = [];                                  // { cx, cz, w, d } parking lots waiting for the bake
   const ROAD_STEP = 2;      // metres between cross-sections (the lattice pitch is 2.63: the ribbon samples the ground at its own resolution)
-  const ROAD_LIFT = 0.06;   // above the mesh; well under STEP_UP (0.55) either way
   const ROAD_XS = [-1, -0.5, 0, 0.5, 1];   // cross-section offsets, x half-width
   const ROAD_DRY = 0.35;    // a road section needs its centreline this far above the waterline
   const themedRoads = mapId !== "ashgrid";   // Wave 7b: see roadRibbon
@@ -3549,7 +3786,13 @@ export async function buildMap(W, mapId) {
     for (const q of prof) { if (q.p >= waterY + ROAD_DRY) run.push(q); else flush(); }
     flush();
   }
-  // the ribbon itself: one conforming strip, the ground sampled at EVERY cross-section vertex of the lattice ground (never at a centre)
+  // the ribbons and lots: ONE overlay (roadOv), every vertex on the baked ground + OVERLAY_BIAS
+  const roadOv = mkOverlay(false);
+  const ribbonFoot = [];    // the footprints of the ribbons drawn so far: a later ribbon is cut where it would lie on an earlier one (r6: a junction is drawn once)
+  const ribbonStats = { ribbons: 0, cells: 0, runs: 0, cutCells: 0, houseCells: 0 };
+  // the ribbon itself: a strip of cross-sections (the ground sampled at EVERY vertex), conformed. Cells whose row touches nothing (no house, no earlier ribbon)
+  // are drawn as runs: consecutive rows merge while every merged cell stays within CONFORM_EPS of the ground (a level street is a handful of long quads; a
+  // curved link keeps its cells, and a cell that departs is split along lattice lines)
   function roadRibbon(x0, z0, x1, z1, width) {
     const dx = x1 - x0, dz = z1 - z0, len = Math.hypot(dx, dz);
     if (len < 1) return;
@@ -3557,61 +3800,59 @@ export async function buildMap(W, mapId) {
     const ux = dx / len, uz = dz / len;      // along
     const px = -uz, pz = ux;                 // perpendicular
     const XS = themedRoads ? ROAD_XS_T : ROAD_XS, hw = width / 2, W2 = XS.length;
-    const posA = new Float32Array((n + 1) * W2 * 3);
-    const uvA = new Float32Array((n + 1) * W2 * 2);
-    const idx = [];
-    let k = 0;
-    for (let i = 0; i <= n; i++) {
-      const t = i / n, cx = x0 + dx * t, cz = z0 + dz * t;
-      for (let j = 0; j < W2; j++) {
-        const vx = cx + px * XS[j] * hw, vz = cz + pz * XS[j] * hw;
-        // The ribbon's triangles span 2 m x 1.75 m, the lattice cells 2.63 m: on a CURVED stretch (a pad's falloff, a road cut into a slope) the
-        // ground half-way between two vertices bulges above the straight chord and pokes through. A vertex is lifted by the largest bulge of
-        // the chords that end at it (the ground at their midpoint minus the mean of their ends): 0 on a plane, so a slope costs nothing.
-        const sa = len / n, sc = hw * (themedRoads ? 0.25 : 0.5), g0 = heightAt0(vx, vz);
-        let lift = 0, b;
-        b = heightAt0(vx + ux * sa * 0.5, vz + uz * sa * 0.5) - 0.5 * (g0 + heightAt0(vx + ux * sa, vz + uz * sa)); if (b > lift) lift = b;
-        b = heightAt0(vx - ux * sa * 0.5, vz - uz * sa * 0.5) - 0.5 * (g0 + heightAt0(vx - ux * sa, vz - uz * sa)); if (b > lift) lift = b;
-        // (Wave 7b, the themed maps: an EDGE vertex does not look outward across the kerb - the ground falls away there on a fill side, and that outward chord alone lifted the whole
-        //  edge 0.06 m: roads-float 1.5 % on Isla Viva's hills. Savanna keeps the rule it was built with: its world must hash identically)
-        if (!(themedRoads && j === W2 - 1)) { b = heightAt0(vx + px * sc * 0.5, vz + pz * sc * 0.5) - 0.5 * (g0 + heightAt0(vx + px * sc, vz + pz * sc)); if (b > lift) lift = b; }
-        if (!(themedRoads && j === 0)) { b = heightAt0(vx - px * sc * 0.5, vz - pz * sc * 0.5) - 0.5 * (g0 + heightAt0(vx - px * sc, vz - pz * sc)); if (b > lift) lift = b; }
-        posA[k * 3] = vx; posA[k * 3 + 1] = g0 + Math.min(0.15, lift * 0.4) + ROAD_LIFT; posA[k * 3 + 2] = vz;
-        uvA[k * 2] = vx / ROAD_TILE; uvA[k * 2 + 1] = vz / ROAD_TILE;   // world-planar, same texel density as before
-        k++;
+    const V = (i, j) => [x0 + dx * (i / n) + px * XS[j] * hw, z0 + dz * (i / n) + pz * XS[j] * hw];
+    const cell = (i, j, i2) => [V(i, j), V(i2, j), V(i2, j + 1), V(i, j + 1)];
+    const foot = [V(0, 0), V(n, 0), V(n, W2 - 1), V(0, W2 - 1)], fb = bboxOf(foot);
+    const prior = ribbonFoot.filter((q) => q.bb[0] < fb[2] && q.bb[2] > fb[0] && q.bb[1] < fb[3] && q.bb[3] > fb[1]);
+    ribbonStats.ribbons++;
+    // a row is PLAIN when none of its cells is under a house (WAVE 8: no piece of ribbon over a house's floor) or on an earlier ribbon
+    const plain = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      let ok = 1;
+      for (let j = 0; j < W2 - 1 && ok; j++) {
+        const P = cell(i, j, i + 1);
+        if (houses.length && P.some((p) => underHouse(p[0], p[1]))) ok = 0;
+        else for (const q of prior) if (convexOverlap(P, q.P)) { ok = 0; break; }
       }
+      plain[i] = ok;
     }
-    for (let i = 0; i < n; i++) for (let j = 0; j < W2 - 1; j++) {
-      const a = i * W2 + j, b = a + 1, c = a + W2, dI = c + 1;
-      if (houses.length && (underHouse(posA[a * 3], posA[a * 3 + 2]) || underHouse(posA[b * 3], posA[b * 3 + 2]) || underHouse(posA[c * 3], posA[c * 3 + 2]) || underHouse(posA[dI * 3], posA[dI * 3 + 2]))) continue;   // (WAVE 8: no piece of ribbon over a house's floor)
-      idx.push(a, b, c, b, dI, c);           // winding gives +Y normals (p x u = +Y)
+    for (let i = 0; i < n;) {
+      if (!plain[i]) {
+        for (let j = 0; j < W2 - 1; j++) {
+          const P = cell(i, j, i + 1);
+          ribbonStats.cells++;
+          if (houses.length && P.some((p) => underHouse(p[0], p[1]))) { ribbonStats.houseCells++; continue; }
+          let parts = [P];
+          for (const q of prior) { if (!parts.length) break; const nx = []; for (const R of parts) { if (convexOverlap(R, q.P)) { nx.push(...subtractConvex(R, q.P)); ribbonStats.cutCells++; } else nx.push(R); } parts = nx; }
+          for (const R of parts) overlayPoly(roadOv, R, OVERLAY_BIAS, null);
+        }
+        i++;
+        continue;
+      }
+      let e = i + 1;                                                           // [i, e): a run of plain rows
+      while (e < n && plain[e]) {
+        let ok = true;
+        for (let j = 0; j < W2 - 1 && ok; j++) if (fanWithin(cell(i, j, e + 1), CONFORM_EPS) < 0) ok = false;
+        if (!ok) break;
+        e++;
+      }
+      for (let j = 0; j < W2 - 1; j++) overlayPoly(roadOv, cell(i, j, e), OVERLAY_BIAS, null);
+      ribbonStats.cells += (e - i) * (W2 - 1); ribbonStats.runs++;
+      i = e;
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute("position", new THREE.BufferAttribute(posA, 3));
-    geo.setAttribute("uv", new THREE.BufferAttribute(uvA, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    roadGeos.push(geo);
+    ribbonFoot.push({ P: foot, bb: fb });
   }
   function lotPlane(cx, cz, w, d) {
-    // A subdivided conforming plane on the (padded, level) ground.
-    const nx = Math.max(2, Math.round(w / 4)), nz = Math.max(2, Math.round(d / 4));
-    const geo = new THREE.PlaneGeometry(w, d, nx, nz);
-    geo.rotateX(-Math.PI / 2);
-    const pp = geo.attributes.position, pu = geo.attributes.uv;
-    for (let i = 0; i < pp.count; i++) {
-      const vx = cx + pp.getX(i), vz = cz + pp.getZ(i);
-      pp.setY(i, heightAt0(vx, vz) + ROAD_LIFT);
-      pu.setXY(i, vx / ROAD_TILE, vz / ROAD_TILE);
-    }
-    geo.translate(cx, 0, cz);
-    geo.computeVertexNormals();
-    roadGeos.push(geo);
+    // the lot's asphalt on its (padded, level) ground: 4 m cells, conformed
+    const nx = Math.max(2, Math.round(w / 4)), nz = Math.max(2, Math.round(d / 4)), x0 = cx - w / 2, z0 = cz - d / 2;
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) overlayPoly(roadOv, rectPoly(x0 + w * i / nx, z0 + d * j / nz, x0 + w * (i + 1) / nx, z0 + d * (j + 1) / nz), OVERLAY_BIAS, null);
   }
   // runs once, after the bake: every queued ribbon and lot on the final ground
   function emitRoads() {
     for (const r of roadQueue) { roadRibbon(r.x0, r.z0, r.x1, r.z1, r.width); roadLog.push(r); surfSeg(r.x0, r.z0, r.x1, r.z1, r.width, SG_CONCRETE); }
     for (const l of lotQueue) { lotPlane(l.cx, l.cz, l.w, l.d); surfRect(l.cx - l.w / 2, l.cz - l.d / 2, l.cx + l.w / 2, l.cz + l.d / 2, SG_CONCRETE); }
+    if (roadOv.idx.length) roadGeos.push(overlayGeo(roadOv));
+    roadOv.vmap.clear();
     roadQueue.length = 0; lotQueue.length = 0;
   }
   // greedy nearest-neighbour tree over the POIs → a connected road network
@@ -3980,6 +4221,7 @@ export async function buildMap(W, mapId) {
   // (their colliders are built later, from these anchors). Both only matter on Savanna (the callers test `city` first), so the other maps' streams are untouched.
   const PROP_CLEAR = { car: 3.2, barrel: 1.4, rocks: 3.6, container: 4.2, tree: 1.0, palm: 1.0, pine: 1.0, birch: 1.0 };
   const onProp = (x, z) => { for (const kind in PROP_CLEAR) for (const l of [props[kind], coverProps[kind]]) { const r = PROP_CLEAR[kind]; if (l) for (let i = 0; i < l.length; i++) { const dx = l[i].x - x, dz = l[i].z - z; if (dx * dx + dz * dz < r * r) return true; } } return false; };   // (the rotation cover too)
+  const overlayKit = new Set();    // r6 ground: the kit entries that stand on a town-ground / road overlay (the street dressing, the yard containers): re-seated on drawnGroundAt after the bake
   const cityKitBoxes = [];          // the colliders citykit WILL add (a pure function of the kit list, computed when the buildings are done): loot keeps clear of them too
   const openSpot = (x, y, z) => {
     for (let i = 0; i < colliders.length; i++) { const c = colliders[i]; if (c.kind !== "ramp" && x > c.minX - 0.05 && x < c.maxX + 0.05 && z > c.minZ - 0.05 && z < c.maxZ + 0.05 && y > c.minY - 0.05 && y < c.maxY + 0.05) return false; }
@@ -4013,7 +4255,7 @@ export async function buildMap(W, mapId) {
   }
   const SAV = CITY_THEME_TABLES[mapId] || CITY_THEME_TABLES.ashgrid;   // the active theme's tables (Savanna / resort / lodge): see CITY_THEME_TABLES above buildMap
   const SHELL_CENTRE = { "suburban/building-type-q": [0, 0.15] };   // the only kit building whose visual box is not centred on its origin (manifest bbox_min_m / bbox_max_m)
-  const CITY_SW_LIFT = 0.10, CITY_MK_LIFT = 0.115;   // sidewalk and paint heights over the ground (the road ribbon is ROAD_LIFT = 0.06 over it)
+  // (r6 ground: the town ground and the ribbons are drawn at the ground + OVERLAY_BIAS, see above the road ribbons; a piece that stands on them reads overlayTopAt / drawnGroundAt)
 
   // WAVE 7 (7A2): the import is tried twice. A browser remembers a FAILED module fetch under its URL, so the retry asks for the same two files under another URL
   // (`&retry=1`: neither file imports anything, so it is the same code; it still carries the boot module's ?v=). If both tries fail the match is still played on
@@ -4174,10 +4416,10 @@ export async function buildMap(W, mapId) {
     if (!m || L < m[0] || Wd < m[1]) return false;
     const rr = city.TG.subRng(seed, T.id, "lm" + p.id), NC = { collide: false }, S5 = { r5: true };      // (S5: a piece r5/walls made solid - listed on r5Solid)
     const fv = alongX ? p.facing[1] : p.facing[0], sv = fv < 0 ? -1 : 1;                   // which way (along the lot's short axis) the street is
-    const y0 = heightAt0(cx, cz) + CITY_SW_LIFT;
+    const y0 = overlayTopAt(cx, cz);
     // u runs along the lot's long side, v across it toward the street (sv); B places a box by (u, v, height of its centre, size u, size y, size v)
     // (a box that stands on the paving reaches down through the 10 cm slab to the ground: a piece hovering 10 cm over the terrain is a floating piece to the placement gates)
-    const B = (u, v, yc, bu, bh, bv, col, o) => { let c = yc, h = bh; if (yc - bh / 2 < 0.06) { const top = yc + bh / 2; c = (top - CITY_SW_LIFT) / 2; h = top + CITY_SW_LIFT; } return addBox(alongX ? cx + u : cx + v, y0 + c, alongX ? cz + v : cz + u, alongX ? bu : bv, h, alongX ? bv : bu, col, o); };
+    const B = (u, v, yc, bu, bh, bv, col, o) => { let c = yc, h = bh; if (yc - bh / 2 < 0.06) { const top = yc + bh / 2; c = (top - OVERLAY_BIAS) / 2; h = top + OVERLAY_BIAS; } return addBox(alongX ? cx + u : cx + v, y0 + c, alongX ? cz + v : cz + u, alongX ? bu : bv, h, alongX ? bv : bu, col, o); };
     if (p.lot === "gas") {
       const cv = sv * (Wd / 2 - 4.9), kv = -sv * (Wd / 2 - 3.6), uu = Math.min(L / 2 - 1.5, 5.4), accent = rr() < 0.5 ? "#c8382e" : "#2f6fb0", cw = Math.min(11, 2 * uu);
       B(0, cv, 4.85, cw, 0.5, 6.4, "#dcdad0", NC); B(0, cv, 4.5, cw + 0.1, 0.34, 6.5, accent, NC);
@@ -4251,10 +4493,10 @@ export async function buildMap(W, mapId) {
     // whole (the wood pile, 1.3 m); lower clutter (a trough, loungers, a fire ring) and overhead pieces (a parasol's canopy) stay walk-through.
     const at = (x, z, dy, w, h, d, col, solid) => {
       let c = dy, hh = h; const stands = dy - h / 2 < 0.06;
-      if (stands) { const top = dy + h / 2; c = (top - CITY_SW_LIFT) / 2; hh = top + CITY_SW_LIFT; }
+      if (stands) { const top = dy + h / 2; c = (top - OVERLAY_BIAS) / 2; hh = top + OVERLAY_BIAS; }
       // (r5/walls) solid when its top stands >= DECOR_SOLID_H over the LOWEST ground under its footprint (a 0.7 m piece on a slope shows 0.8 m on its low side)
       const sol = solid != null ? solid : stands && dy + h / 2 + heightAt0(x, z) - Math.min(heightAt0(x - w / 2, z - d / 2), heightAt0(x + w / 2, z - d / 2), heightAt0(x - w / 2, z + d / 2), heightAt0(x + w / 2, z + d / 2), heightAt0(x, z)) >= DECOR_SOLID_H - 0.05;
-      return addBox(x, heightAt0(x, z) + CITY_SW_LIFT + c, z, w, hh, d, col, sol ? S5 : NC);
+      return addBox(x, overlayTopAt(x, z) + c, z, w, hh, d, col, sol ? S5 : NC);
     };
     const hay = ["#d6b052", "#c9a24a", "#dcbb62"];
     const themedYard = mapId !== "ashgrid" && (T.theme === "resort" || T.theme === "lodge");
@@ -4600,7 +4842,7 @@ export async function buildMap(W, mapId) {
   }
   /** a café / beach umbrella over a little table with two chairs, standing on the ground at (x, z) (cosmetic: a pole you walk round, like the street furniture) */
   function umbrella(x, z, color, rr, table) {
-    const gr = heightAt0(x, z), g0 = gr + CITY_SW_LIFT - 0.02, NC = { collide: false };
+    const gr = heightAt0(x, z), g0 = gr + OVERLAY_BIAS - 0.02, NC = { collide: false };
     addBox(x, (gr - 0.05 + g0 + 2.4) / 2, z, 0.09, g0 + 2.4 - gr + 0.05, 0.09, "#e8e4da", NC);                 // (the pole reaches through the paving into the ground)
     coneAt(x, g0 + 2.0, z, 1.3, 0.55, 8, color, rr() * Math.PI);
     coneAt(x, g0 + 2.55, z, 0.12, 0.18, 6, shade(color, 0.8));
@@ -4609,7 +4851,7 @@ export async function buildMap(W, mapId) {
     for (const [cx, cz] of [[0.75, 0], [-0.75, 0]]) { const a = rr() * 0.6 - 0.3, px = x + cx * Math.cos(a), pz = z + cx * Math.sin(a) + cz, pg = heightAt0(px, pz) - 0.04; addBox(px, (pg + g0 + 0.46) / 2, pz, 0.42, g0 + 0.46 - pg, 0.42, "#d9d2c0", NC); }
   }
   function lounger(x, z, rot, color) {
-    const gr = heightAt0(x, z) - 0.04, g0 = gr + 0.04 + CITY_SW_LIFT - 0.02;
+    const gr = heightAt0(x, z) - 0.04, g0 = gr + 0.04 + OVERLAY_BIAS - 0.02;
     addBox(x, (gr + g0 + 0.36) / 2, z, 0.7, g0 + 0.36 - gr, 1.9, color, { collide: false, rotY: rot });
     const c = Math.cos(rot), s = Math.sin(rot);
     addBox(x + 0.75 * s, g0 + 0.45, z + 0.75 * c, 0.7, 0.5, 0.4, color, { collide: false, rotY: rot });
@@ -4620,7 +4862,7 @@ export async function buildMap(W, mapId) {
     const clearOfKit = (x, z, r) => { for (const q of kitPts) if ((q[0] - x) * (q[0] - x) + (q[1] - z) * (q[1] - z) < r * r) return false; return true; };
     for (const p of T.parcels) {
       const rr = TG_subRng(T.id, "tl" + p.id), r = p.rect, cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, w = r[2] - r[0], d = r[3] - r[1];
-      const [fx, fz] = p.facing, y0 = heightAt0(cx, cz) + CITY_SW_LIFT;
+      const [fx, fz] = p.facing, y0 = overlayTopAt(cx, cz);
       if (p.use === "lot" && w >= 12 && d >= 12) {
         if (resort && (p.lot === "park" || (p.lot === "parking" && (city.TG.hash32(T.id + ":" + p.id) & 1)))) {          // (half the car parks too: a resort has few lots)
           // the beach bar: a kiosk (counter to the street, a back bar, four posts, a thatched pyramid roof), four stools, two umbrellas with tables, two loungers
@@ -4638,7 +4880,7 @@ export async function buildMap(W, mapId) {
           for (const [u, v] of [[-1.9, 1.5], [1.9, 1.5], [-1.9, -1.4], [1.9, -1.4]]) box(u, v, 1.3, 0.16, 2.6, 0.16, "#7a5a3a", NC);
           coneAt(cx, y0 + 2.6, cz, 3.25, 1.5, 4, "#d6b36a", Math.PI / 4);
           for (let k = 0; k < 3; k++) { const ym = (k + 0.5) / 3, sz = 4.4 * (1 - ym); boxColliders(cx, y0 + 2.6 + 0.5 * k + 0.25, cz, sz, 0.5, sz, 0); }   // (the pyramid: three square tiers under it)
-          for (const u of [-1.2, -0.4, 0.4, 1.2]) { const q = P(u, 2.1), g = heightAt0(q[0], q[1]) + CITY_SW_LIFT; _gT.makeTranslation(q[0], g + 0.36, q[1]); cylAt(_gT, 0.2, 0.72, 8, "#c9a46a", "plank"); }
+          for (const u of [-1.2, -0.4, 0.4, 1.2]) { const q = P(u, 2.1), g = overlayTopAt(q[0], q[1]); _gT.makeTranslation(q[0], g + 0.36, q[1]); cylAt(_gT, 0.2, 0.72, 8, "#c9a46a", "plank"); }
           const AW = SAV.awnings;
           for (const [u, v] of [[-4.4, 4.2], [4.4, 4.0]]) { const q = P(u, v); if (Math.abs(u) < w / 2 - 1.5) umbrella(q[0], q[1], AW[Math.floor(rr() * AW.length)], rr, true); }
           for (const u of [-3.2, 3.2]) { const q = P(u, -4.6); lounger(q[0], q[1], Math.atan2(vx, vz) + Math.PI, "#f4f1e8"); }
@@ -4666,7 +4908,7 @@ export async function buildMap(W, mapId) {
           const alongX = w >= d;
           logPile({ x: cx + (alongX ? -3.2 : 0), z: cz + (alongX ? 0 : -3.2), w: 3.6, d: 1.7, rot: alongX ? 0 : Math.PI / 2 }, "#6b4a2e", rr);
           logPile({ x: cx + (alongX ? 2.2 : 2.6), z: cz + (alongX ? 2.6 : 2.2), w: 3.2, d: 1.6, rot: alongX ? Math.PI / 2 : 0 }, "#5e4128", rr);
-          const sx = cx + (alongX ? 2.6 : -2.6), sz = cz + (alongX ? -2.4 : 2.6), sg = heightAt0(sx, sz) + CITY_SW_LIFT - 0.05;
+          const sx = cx + (alongX ? 2.6 : -2.6), sz = cz + (alongX ? -2.4 : 2.6), sg = overlayTopAt(sx, sz) - 0.05;
           _gT.makeTranslation(sx, sg + 0.32, sz); cylAt(_gT, 0.38, 0.64, 10, "#6b4a2e", "plank", "#c9a46a");
           boxColliders(sx, sg + 0.32, sz, 0.6, 0.64, 0.6, 0);
           city.landmarks.push({ kind: "woodyard", town: T.id, x: cx, z: cz });
@@ -5819,7 +6061,7 @@ export async function buildMap(W, mapId) {
             addBox(q.x, sy + 5.5, q.z, 4.4, 11, 4.4, "#cfc4a2"); addBox(q.x, sy + 11.4, q.z, 5, 0.8, 5, "#7a5a44", { collide: false });
             addBox(q.x, sy + 11.9, q.z, 2.4, 0.9, 2.4, "#8a6a50", { collide: false });
           } else if (q.kind === "watertower") waterTower(q.x, q.z, T.id);
-          else if (q.kind === "container") city.kit.push({ type: "props/shipping-container", x: q.x, y: cityKitY("props/shipping-container", q.x, q.z, q.rot, CITY_SW_LIFT - 0.01), z: q.z, rot: q.rot, district: did });
+          else if (q.kind === "container") { const e = { type: "props/shipping-container", x: q.x, y: cityKitY("props/shipping-container", q.x, q.z, q.rot, OVERLAY_BIAS - 0.01), z: q.z, rot: q.rot, district: did }; city.kit.push(e); overlayKit.add(e); }
         }
         buildCompoundDecor(T);
       }
@@ -5848,8 +6090,9 @@ export async function buildMap(W, mapId) {
         }
         // street dressing: kit lights, hydrants, benches, planters, parked cars, lot dressing (towngen's data; y = the ground each one stands on)
         for (const e of TG.streetProps(T, seed)) {
-          const onRoad = e.kind === "car", y = cityKitY(e.type, e.x, e.z, e.rot, onRoad ? ROAD_LIFT - 0.02 : CITY_SW_LIFT - 0.01);
-          city.kit.push({ type: e.type, x: e.x, y, z: e.z, rot: e.rot, district: did, tint: e.tint });
+          const y = cityKitY(e.type, e.x, e.z, e.rot, OVERLAY_BIAS - 0.01);          // (r6: a street, a sidewalk and a parking parcel are all the ground + OVERLAY_BIAS; the street cars are settled again on drawnGroundAt)
+          const ke = { type: e.type, x: e.x, y, z: e.z, rot: e.rot, district: did, tint: e.tint };
+          city.kit.push(ke); overlayKit.add(ke);
           if (e.kind === "light") { const fa = [[0, 1], [1, 0], [0, -1], [-1, 0]][e.rot]; lampPts.push({ x: e.x - fa[0] * 1.6, y: y + (e.type === "props/light-square" ? 5.2 : 5.9), z: e.z - fa[1] * 1.6 }); city.lights++; }
         }
         if (mapId !== "ashgrid") themedLots(T, did);                                                       // (stage B: beach bars, pool decks, café umbrellas / campfires, woodyards)
@@ -5857,6 +6100,11 @@ export async function buildMap(W, mapId) {
     }
     sink = batches;
     padReuse = false;
+    kitPreviewBoxes();
+  }
+  /** the colliders citykit WILL add for the kit list as it stands (cityKitBoxes: loot keeps clear of them) */
+  function kitPreviewBoxes() {
+    cityKitBoxes.length = 0;
     for (const it of city.kit) {
       if (WORLD_CARS && /^cars\//.test(it.type)) {          // r5/cars: a street car is the realistic model's body + cabin, not the Kenney car's boxes (loot keeps clear of what is there)
         const ci = kitCarItem(it);
@@ -5920,60 +6168,32 @@ export async function buildMap(W, mapId) {
     return H;
   }
   // ── the paint: sidewalks, plazas, lots, lane lines, crosswalks (after the bake: every vertex on the ground the player stands on) ──────────────────────
-  // Two merged meshes, vertex-coloured, wearing the same grain texture as the roads so they share ONE program with the structures: "city:ground" (the 3 m
-  // sidewalk ring and the plaza of every block, the parking / park / yard lots) and "city:paint" (centre dashes, zebra crossings). Each quad is lifted
-  // above the ground under its own four corners and centre (a quad that spans a bulge in the 2.63 m lattice is raised by the bulge), and the materials
-  // carry a polygon offset so a pebble of terrain can never win the depth test over a decal.
+  // ONE merged mesh, "city:ground", vertex-coloured, wearing the same grain texture as the roads so it shares ONE program with the structures: the 3 m sidewalk
+  // ring and the plaza of every block, the parcels, the parking / park / yard lots, the compound yards, the crop fields, the pool decks, then the paint (centre
+  // dashes, zebra crossings, court lines). r6 ground (MAP_GEN_VERSION 13): every piece is an OVERLAY (see OVERLAY_BIAS above the road ribbons): its vertices
+  // are on the baked ground + OVERLAY_BIAS (paint PAINT_BIAS), conformed to the lattice, and no two of its surfaces lie closer than 1 cm; the material's
+  // polygon offset keeps the 2 cm bias winning the depth test over the terrain.
   function buildCityGround() {
     const { TG, lay } = city, BH = TG.BLOCK_HALF, SWW = TG.SIDEWALK_W;
-    const mk = () => ({ pos: [], nor: [], col: [], idx: [], uv: [] });
-    const slab = mk(), paint = mk(), _c = new THREE.Color();
-    // A vertex is lifted by `lift` over the ground under IT, plus the amount its four neighbours 1.25 m away rise above it (a valley vertex between two bumps):
-    // a pure function of (x, z), so quads that share a corner share its height exactly (no crack between cells) and a chord across a dip is not pierced.
-    const vlMemo = new Map();                                              // (a sidewalk vertex is shared by four quads: sampled once)
-    const vl = (x, z) => {
-      const k = (Math.round(x * 16) + 16384) * 65536 + (Math.round(z * 16) + 16384);
-      let v = vlMemo.get(k);
-      if (v === undefined) {
-        const h = heightAt0(x, z), m = (heightAt0(x + 1.25, z) + heightAt0(x - 1.25, z) + heightAt0(x, z + 1.25) + heightAt0(x, z - 1.25)) / 4;
-        v = h + Math.min(0.2, Math.max(0, m - h));
-        if (!(v - v === 0)) v = waterY;                                  // (7A2: never a NaN vertex)
-        vlMemo.set(k, v);
-      }
-      return v;
-    };
-    // WAVE 8: a furnished house has its own floor (5 cm over its pad); the block's paving / a yard's earth (10 cm over the ground) drawn inside its walls lay OVER that
-    // floor (lane I3 found it hiding the floor loot's rings in a Palm Bay shop). A slab cell whose centre is inside a house's walls is not drawn.
-    const quad = (T, x0, z0, x1, z1, lift, hex) => {
+    const slab = mkOverlay(true), paint = mkOverlay(true);
+    // (stage B, r6) the pool decks of a resort town's yard lots are a HOLE in the deck's cells: the rim and the water are drawn as rings round each other in it
+    const poolHoles = [];
+    if (mapId === "isla_viva") for (const T of lay.towns) for (const p of T.parcels) {
+      if (p.use !== "lot" || p.lot !== "yard") continue;
+      const r = p.rect; if (r[2] - r[0] < 12 || r[3] - r[1] < 12) continue;
+      const x0 = r[0] + 3.5, x1 = r[2] - 3.5, z0 = r[1] + 3.5, z1 = r[3] - 3.5;
+      poolHoles.push({ x0, z0, x1, z1, P: rectPoly(x0 - 0.6, z0 - 0.6, x1 + 0.6, z1 + 0.6) });
+    }
+    // WAVE 8: a furnished house has its own floor (5 cm over its pad); the block's paving / a yard's earth drawn inside its walls lay OVER that floor (lane I3 found it
+    // hiding the floor loot's rings in a Palm Bay shop). A slab cell whose centre is inside a house's walls is not drawn.
+    const quad = (T, x0, z0, x1, z1, bias, hex, cut) => {
       if (T === slab && houses.length && underHouse((x0 + x1) / 2, (z0 + z1) / 2)) return;
       if (T === slab) surfRect(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1) - 1e-3, Math.max(z0, z1) - 1e-3, surfOfHex(hex));       // LC-52
-      const y00 = vl(x0, z0), y10 = vl(x1, z0), y01 = vl(x0, z1), y11 = vl(x1, z1);
-      const dx = x1 - x0, dz = z1 - z0, gx = ((y10 + y11) - (y00 + y01)) / (2 * dx), gz = ((y01 + y11) - (y00 + y10)) / (2 * dz), il = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
-      _c.set(hex);
-      const b = T.pos.length / 3;
-      const V = [[x0, y00, z0], [x0, y01, z1], [x1, y11, z1], [x1, y10, z0]];
-      for (const v of V) { T.pos.push(v[0], v[1] + lift, v[2]); T.nor.push(-gx * il, il, -gz * il); T.col.push(_c.r, _c.g, _c.b); T.uv.push(v[0] / ROAD_TILE, v[2] / ROAD_TILE); }
-      T.idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
-    };
-    // the curb: a wall under the outer edge of a block's sidewalk, from its top (the slab's own edge vertices) down 0.25 m below the ground, so the step
-    // between the sidewalk and the road ribbon beside it (their lifts differ by a few cm) shows a riser, never a slit of terrain
-    const skirt = (T, ax, az, bx, bz, nx, nz, hex) => {
-      _c.set(hex);
-      const ya = vl(ax, az) + CITY_SW_LIFT, yb = vl(bx, bz) + CITY_SW_LIFT, ga = heightAt0(ax, az) - 0.25, gb = heightAt0(bx, bz) - 0.25;
-      const b = T.pos.length / 3;
-      for (const v of [[ax, ya, az], [ax, ga, az], [bx, gb, bz], [bx, yb, bz]]) { T.pos.push(v[0], v[1], v[2]); T.nor.push(nx, 0, nz); T.col.push(_c.r * 0.8, _c.g * 0.8, _c.b * 0.8); T.uv.push(v[0] / ROAD_TILE, v[2] / ROAD_TILE); }
-      // winding: the face normal (b - a) x (c - a) must point along (nx, nz)
-      const e1 = [bx - ax, 0, bz - az], e2 = [0, ya - ga, 0];
-      const cx = e1[1] * e2[2] - e1[2] * e2[1], cz = e1[0] * e2[1] - e1[1] * e2[0];
-      if (cx * nx + cz * nz >= 0) T.idx.push(b, b + 1, b + 2, b, b + 2, b + 3); else T.idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
-    };
-    // a long thin rectangle, cut into <= 1.5 m pieces along its long axis so it follows the ground
-    const strip = (T, x0, z0, x1, z1, lift, hex) => {
-      const lx = x1 - x0, lz = z1 - z0, n = Math.max(1, Math.ceil(Math.max(lx, lz) / 1.5));
-      for (let k = 0; k < n; k++) {
-        if (lx >= lz) quad(T, x0 + lx * k / n, z0, x0 + lx * (k + 1) / n, z1, lift, hex);
-        else quad(T, x0, z0 + lz * k / n, x1, z0 + lz * (k + 1) / n, lift, hex);
-      }
+      let parts = [rectPoly(Math.min(x0, x1), Math.min(z0, z1), Math.max(x0, x1), Math.max(z0, z1))];
+      const holes = T === slab ? poolHoles.map((q) => q.P) : [];
+      if (cut) holes.push(...cut);
+      for (const Q of holes) { const nx = []; for (const R of parts) { if (convexOverlap(R, Q)) nx.push(...subtractConvex(R, Q)); else nx.push(R); } parts = nx; }
+      for (const R of parts) overlayPoly(T, R, bias, hex, T === paint ? PAINT_EPS : CONFORM_EPS);
     };
     const GR = SAV.ground || null;                                                          // Wave 7b: the resort / lodge ground tones (Savanna: none, the literals below)
     const LOTC = GR ? GR.lot : { parking: "#4a4e54", park: "#5d8b44", yard: "#a9a18c", plaza: "#c9c5b6", market: "#b08a5c", gas: "#5b5f64", court: "#9e4a38" };
@@ -5996,60 +6216,66 @@ export async function buildMap(W, mapId) {
           let hex = PLAZA;
           if (i === 0 || j === 0 || i === cols.length - 1 || j === cols.length - 1) hex = RING;
           else for (const k of ps) { const r = T.parcels[k].rect; if (mx >= r[0] && mx <= r[2] && mz >= r[1] && mz <= r[3]) { hex = pcol[k]; break; } }
-          quad(slab, x0, z0, x1, z1, CITY_SW_LIFT, hex);
+          quad(slab, x0, z0, x1, z1, OVERLAY_BIAS, hex);
         }
-        for (let i = 0; i < cols.length; i++) {                          // the curb walls along the four outer edges (cell by cell, the same vertices as the slab)
-          const u0 = cols[i][0], u1 = cols[i][1];
-          skirt(slab, b.cx + u0, b.cz - BH, b.cx + u1, b.cz - BH, 0, -1, RING);
-          skirt(slab, b.cx + u0, b.cz + BH, b.cx + u1, b.cz + BH, 0, 1, RING);
-          skirt(slab, b.cx - BH, b.cz + u0, b.cx - BH, b.cz + u1, -1, 0, RING);
-          skirt(slab, b.cx + BH, b.cz + u0, b.cx + BH, b.cz + u1, 1, 0, RING);
-        }
+        // (r6: no curb wall any more - the sidewalk and the road ribbon beside it are both on the ground + OVERLAY_BIAS, so there is no step and no slit to hide)
       }
-      // centre dashes of every street edge, a zebra crossing on every leg of every junction
+      // centre dashes of every street edge, a zebra crossing on every leg of every junction (on the road ribbon: PAINT_BIAS is 1 cm over it)
       const N = T.roads.nodes, legs = new Map();
       if (!(GR && GR.noMarkings)) for (const e of T.roads.edges) {
         const A = N[e.a], B = N[e.b], len = e.len, ux = e.axis === "x" ? Math.sign(B.x - A.x) : 0, uz = e.axis === "z" ? Math.sign(B.z - A.z) : 0;
         for (let t = 11.5; t + 3 <= len - 11.5 + 1e-6; t += 6) {
           const ax = A.x + ux * t, az = A.z + uz * t, bx = A.x + ux * (t + 3), bz = A.z + uz * (t + 3);
-          strip(paint, Math.min(ax, bx) - (uz ? 0.1 : 0), Math.min(az, bz) - (ux ? 0.1 : 0), Math.max(ax, bx) + (uz ? 0.1 : 0), Math.max(az, bz) + (ux ? 0.1 : 0), CITY_MK_LIFT, WHITE);
+          quad(paint, Math.min(ax, bx) - (uz ? 0.1 : 0), Math.min(az, bz) - (ux ? 0.1 : 0), Math.max(ax, bx) + (uz ? 0.1 : 0), Math.max(az, bz) + (ux ? 0.1 : 0), PAINT_BIAS, WHITE);
         }
         if (len >= 24) { legs.set(e.a + ":" + ux + ":" + uz, [A, ux, uz]); legs.set(e.b + ":" + -ux + ":" + -uz, [B, -ux, -uz]); }
       }
       if (!(GR && GR.noMarkings)) for (const [, [n, dx, dz]] of legs) {
         for (let k = -3; k <= 3; k++) {
           const cx = n.x + dx * 7.7 + (-dz) * k * 1.25, cz = n.z + dz * 7.7 + dx * k * 1.25, hl = dx ? 1.5 : 0.28, hw = dx ? 0.28 : 1.5;
-          quad(paint, cx - hl, cz - hw, cx + hl, cz + hw, CITY_MK_LIFT, WHITE);
+          quad(paint, cx - hl, cz - hw, cx + hl, cz + hw, PAINT_BIAS, WHITE);
         }
       }
       // the white lines of a sports court (a landmark lot, see buildLandmark): the outline of the playing area between the two stands, the half-way line and the two keys
+      // (r6: a line is cut where an earlier line already lies - one surface per spot of paint)
       for (const p of T.parcels) {
         if (p.lot !== "court") continue;
         const r = p.rect, w = r[2] - r[0], d = r[3] - r[1], alongX = w >= d, L = alongX ? w : d, Wd = alongX ? d : w;
         if (L < LM_MIN.court[0] || Wd < LM_MIN.court[1]) continue;
-        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, hu = Math.min(L - 8, 28) / 2, hv = Math.max(2.5, Wd / 2 - 4.0), ln = 0.14;
-        const seg = (u0, v0, u1, v1) => { const x0 = alongX ? cx + u0 : cx + v0, x1 = alongX ? cx + u1 : cx + v1, z0 = alongX ? cz + v0 : cz + u0, z1 = alongX ? cz + v1 : cz + u1; strip(paint, Math.min(x0, x1) - ln, Math.min(z0, z1) - ln, Math.max(x0, x1) + ln, Math.max(z0, z1) + ln, CITY_MK_LIFT, WHITE); };
+        const cx = (r[0] + r[2]) / 2, cz = (r[1] + r[3]) / 2, hu = Math.min(L - 8, 28) / 2, hv = Math.max(2.5, Wd / 2 - 4.0), ln = 0.14, drawn = [];
+        const seg = (u0, v0, u1, v1) => {
+          const x0 = alongX ? cx + u0 : cx + v0, x1 = alongX ? cx + u1 : cx + v1, z0 = alongX ? cz + v0 : cz + u0, z1 = alongX ? cz + v1 : cz + u1;
+          const R = [Math.min(x0, x1) - ln, Math.min(z0, z1) - ln, Math.max(x0, x1) + ln, Math.max(z0, z1) + ln];
+          quad(paint, R[0], R[1], R[2], R[3], PAINT_BIAS, WHITE, drawn.slice());
+          drawn.push(rectPoly(R[0], R[1], R[2], R[3]));
+        };
         seg(-hu, -hv, hu, -hv); seg(-hu, hv, hu, hv); seg(-hu, -hv, -hu, hv); seg(hu, -hv, hu, hv); seg(0, -hv, 0, hv);
         for (const s of [-1, 1]) { seg(s * hu, -hv * 0.45, s * (hu - 5.8), -hv * 0.45); seg(s * hu, hv * 0.45, s * (hu - 5.8), hv * 0.45); seg(s * (hu - 5.8), -hv * 0.45, s * (hu - 5.8), hv * 0.45); }
       }
     }
-    // (stage B) a resort town's yard lot is a pool deck: a white rim and the pool, 3.5 m in from the lot's edges (decals; the loungers and umbrellas round it are themedLots')
-    if (mapId === "isla_viva") for (const T of lay.towns) for (const p of T.parcels) {
-      if (p.use !== "lot" || p.lot !== "yard") continue;
-      const r = p.rect; if (r[2] - r[0] < 12 || r[3] - r[1] < 12) continue;
-      const x0 = r[0] + 3.5, x1 = r[2] - 3.5, z0 = r[1] + 3.5, z1 = r[3] - 3.5;
-      strip(slab, x0 - 0.6, z0 - 0.6, x1 + 0.6, z1 + 0.6, CITY_SW_LIFT + 0.004, "#f2efe6");
-      strip(slab, x0, z0, x1, z1, CITY_SW_LIFT + 0.008, "#3fa6c4");
-      strip(slab, x0 + 0.5, z0 + 0.5, x1 - 0.5, z1 - 0.5, CITY_SW_LIFT + 0.012, "#58bcd4");
+    // (stage B) a resort town's yard lot is a pool deck: a white rim and the pool, 3.5 m in from the lot's edges (decals; the loungers and umbrellas round it are themedLots').
+    // r6: three rings in the deck's hole (the rim round the water, the shallow water round the deep), never stacked
+    for (const q of poolHoles) {
+      const W0 = rectPoly(q.x0, q.z0, q.x1, q.z1), W1 = rectPoly(q.x0 + 0.5, q.z0 + 0.5, q.x1 - 0.5, q.z1 - 0.5);
+      surfRect(q.x0 - 0.6, q.z0 - 0.6, q.x1 + 0.6 - 1e-3, q.z1 + 0.6 - 1e-3, surfOfHex("#f2efe6"));
+      for (const R of subtractConvex(q.P, W0)) overlayPoly(slab, R, OVERLAY_BIAS, "#f2efe6");
+      for (const R of subtractConvex(W0, W1)) overlayPoly(slab, R, OVERLAY_BIAS, "#3fa6c4");
+      overlayPoly(slab, W1, OVERLAY_BIAS, "#58bcd4");
     }
     // a compound's yard is packed earth: a decal over its rectangle (the fence and the houses stand around it)
     for (const T of lay.compounds.concat(lay.towns.filter((q) => !q.blocks.length && q.compound && q.kind !== "mill"))) {     // (Wave 7b stage B: not the mill - its "yard" is the bridge deck: the decal lay on the banks under both deck ends as two tan wedges)
       const y = T.compound.yard, yc = T.theme === "ruin" ? "#8d8777" : T.compound.variant === "depot" ? "#6d6c68" : "#a98f62";      // (D2: dark packed earth / rubble / a depot's tarmac: the pale "#d9c18f" vanished into the haze)
       const nx = Math.max(1, Math.round((y[2] - y[0]) / 2.5)), nz = Math.max(1, Math.round((y[3] - y[1]) / 2.5));
-      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) quad(slab, y[0] + (y[2] - y[0]) * i / nx, y[1] + (y[3] - y[1]) * j / nz, y[0] + (y[2] - y[0]) * (i + 1) / nx, y[1] + (y[3] - y[1]) * (j + 1) / nz, CITY_SW_LIFT, yc);
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) quad(slab, y[0] + (y[2] - y[0]) * i / nx, y[1] + (y[3] - y[1]) * j / nz, y[0] + (y[2] - y[0]) * (i + 1) / nx, y[1] + (y[3] - y[1]) * (j + 1) / nz, OVERLAY_BIAS, yc);
     }
     // D2: crop fields beside the farmsteads and some homesteads - 24-32 x 14-20 m of alternating green and gold rows lying on the ground (decals: no draw call, no collider), on the side of
-    // the fence where the ground is level and dry and no street, link or other compound is in the way; they are what turns a compound from "two houses on open grass" into a farm
+    // the fence where the ground is level and dry and no street, link or other compound is in the way; they are what turns a compound from "two houses on open grass" into a farm.
+    // r6 ground: a field lies on the natural ground, so it is laid ON THE LATTICE - its rectangle snapped to lattice lines, every row one lattice row of cells
+    // running the field's length, a strip of bare-earth headland across both ends: every cell is two lattice triangles, exactly the ground + OVERLAY_BIAS (the rows
+    // used to be 1.5 m strips over one 30 m headland quad: 0.6 m over the dips, 2.5 cm over each other)
+    const fieldRects = [];
+    const FIELD_BLOCK = { rocks: 1.4, bush: 0.6, car: 3.0, container: 4.0, barrel: 0.6 }, fieldBlockers = [];
+    for (const lists of [props, coverProps]) for (const k in FIELD_BLOCK) for (const it of lists[k] || []) fieldBlockers.push([it.x, it.z, FIELD_BLOCK[k] * (k === "car" || k === "container" ? 1 : it.s || 1) + 0.5]);
     for (const T of lay.compounds) {
       const C = T.compound, V = C.variant || "homestead", fr = city.TG.subRng(seed, T.id, "fld"), nF = T.theme === "ruin" || V === "depot" || V === "hamlet" ? 0 : V === "farmstead" ? 2 : (fr() < 0.5 ? 1 : 0);
       const b = C.bounds, mid = [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2], order = [0, 1, 2, 3].sort(() => 0), pals = [["#86a34a", "#a9a041"], ["#b3a23d", "#8a9a45"], ["#6f9a47", "#b6a845"], ["#9db04e", "#c1ac45"]];
@@ -6058,9 +6284,14 @@ export async function buildMap(W, mapId) {
       for (const side of order) {
         if (made >= nF) break;
         const long = 24 + fr() * 8, short = 14 + fr() * 6, horiz = side < 2, ww = horiz ? long : short, dd = horiz ? short : long, gap = 3.5;
-        const x0 = horiz ? mid[0] - ww / 2 : (side === 2 ? b[0] - gap - ww : b[2] + gap), z0 = horiz ? (side === 0 ? b[1] - gap - dd : b[3] + gap) : mid[1] - dd / 2, x1 = x0 + ww, z1 = z0 + dd;
+        const fx0 = horiz ? mid[0] - ww / 2 : (side === 2 ? b[0] - gap - ww : b[2] + gap), fz0 = horiz ? (side === 0 ? b[1] - gap - dd : b[3] + gap) : mid[1] - dd / 2;
+        // (r6) on the lattice: the corner snapped AWAY from the compound (the 3.5 m gap never shrinks), the size rounded to whole cells
+        const ni = Math.max(4, Math.round(ww * LATK)), nj = Math.max(4, Math.round(dd * LATK));
+        const ci0 = !horiz && side === 2 ? Math.floor(latL(fx0 + ww)) - ni : !horiz ? Math.ceil(latL(fx0)) : Math.round(latL(fx0));
+        const cj0 = horiz && side === 0 ? Math.floor(latL(fz0 + dd)) - nj : horiz ? Math.ceil(latL(fz0)) : Math.round(latL(fz0));
+        const x0 = latW(ci0), z0 = latW(cj0), x1 = latW(ci0 + ni), z1 = latW(cj0 + nj), fw = x1 - x0, fd = z1 - z0;
         let lo = 1e9, hi = -1e9, bad = false;
-        for (let i = 0; i <= 4 && !bad; i++) for (let j = 0; j <= 4; j++) { const h = heightAt0(x0 + ww * i / 4, z0 + dd * j / 4); if (!(h - h === 0)) { bad = true; break; } if (h < lo) lo = h; if (h > hi) hi = h; }
+        for (let i = 0; i <= 4 && !bad; i++) for (let j = 0; j <= 4; j++) { const h = heightAt0(x0 + fw * i / 4, z0 + fd * j / 4); if (!(h - h === 0)) { bad = true; break; } if (h < lo) lo = h; if (h > hi) hi = h; }
         if (bad || lo < waterY + 1.2 || hi - lo > 2.4) continue;
         for (const q of cityRoadLog) { if (x1 > Math.min(q[0], q[2]) - q[4] / 2 - 4 && x0 < Math.max(q[0], q[2]) + q[4] / 2 + 4 && z1 > Math.min(q[1], q[3]) - q[4] / 2 - 4 && z0 < Math.max(q[1], q[3]) + q[4] / 2 + 4) { bad = true; break; } }
         if (bad) continue;
@@ -6068,12 +6299,18 @@ export async function buildMap(W, mapId) {
         if (bad) continue;
         for (const T2 of lay.towns) for (const bk of T2.blocks) if (x1 > bk.cx - 38 && x0 < bk.cx + 38 && z1 > bk.cz - 38 && z0 < bk.cz + 38) { bad = true; }
         if (bad) continue;
-        const pal = pals[Math.floor(fr() * pals.length)], pitch = 2.4, n = Math.max(2, Math.floor((horiz ? dd : ww) / pitch));
-        quad(slab, x0, z0, x1, z1, CITY_SW_LIFT - 0.025, "#9b8660");                                                            // (the headland: a rim of bare earth round the rows)
-        for (let r = 0; r < n; r++) {
-          const a = (horiz ? dd : ww) * r / n, a2 = (horiz ? dd : ww) * (r + 1) / n - 0.35;
-          if (horiz) strip(slab, x0 + 0.8, z0 + a + 0.2, x1 - 0.8, z0 + a2, CITY_SW_LIFT, pal[r % 2]); else strip(slab, x0 + a + 0.2, z0 + 0.8, x0 + a2, z1 - 0.8, CITY_SW_LIFT, pal[r % 2]);
+        for (const q of fieldRects) if (x1 > q[0] - 1 && x0 < q[2] + 1 && z1 > q[1] - 1 && z0 < q[3] + 1) { bad = true; break; }      // (r6: two compounds' fields never overlap)
+        if (bad) continue;
+        // (r6) a field is cleared ground: no rock, bush, car, container or barrel (scattered or rotation cover) on it - a low collider beside the rows held the feet
+        // up to 0.4 m over the drawn field (the walk rule stands on a top <= 0.55 m from 0.3 m away)
+        for (const q of fieldBlockers) if (q[0] + q[2] > x0 && q[0] - q[2] < x1 && q[1] + q[2] > z0 && q[1] - q[2] < z1) { bad = true; break; }
+        if (bad) continue;
+        const pal = pals[Math.floor(fr() * pals.length)];
+        for (let j = 0; j < nj; j++) for (let i = 0; i < ni; i++) {
+          const row = horiz ? j : i, end = horiz ? (i === 0 || i === ni - 1) : (j === 0 || j === nj - 1);
+          quad(slab, latW(ci0 + i), latW(cj0 + j), latW(ci0 + i + 1), latW(cj0 + j + 1), OVERLAY_BIAS, end ? "#9b8660" : pal[row % 2]);      // (the headland: bare earth across both ends of the rows)
         }
+        fieldRects.push([x0, z0, x1, z1]);
         city.landmarks.push({ kind: "field", town: T.id, x: (x0 + x1) / 2, z: (z0 + z1) / 2 });
         made++;
       }
@@ -6084,32 +6321,26 @@ export async function buildMap(W, mapId) {
       if (Math.abs(ux) < 0.999 && Math.abs(uz) < 0.999) continue;                   // (a diagonal link has no axis-aligned dash)
       for (let t = 12; t + 3 <= len - 12; t += 6) {
         const ax = l.ax + ux * t, az = l.az + uz * t, bx = l.ax + ux * (t + 3), bz = l.az + uz * (t + 3);
-        strip(paint, Math.min(ax, bx) - (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.min(az, bz) - (Math.abs(ux) > 0.5 ? 0.1 : 0), Math.max(ax, bx) + (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.max(az, bz) + (Math.abs(ux) > 0.5 ? 0.1 : 0), CITY_MK_LIFT, WHITE);
+        quad(paint, Math.min(ax, bx) - (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.min(az, bz) - (Math.abs(ux) > 0.5 ? 0.1 : 0), Math.max(ax, bx) + (Math.abs(uz) > 0.5 ? 0.1 : 0), Math.max(az, bz) + (Math.abs(ux) > 0.5 ? 0.1 : 0), PAINT_BIAS, WHITE);
       }
     }
-    const emit = (T, name, offset) => {
-      if (!T.idx.length) return;
-      const geo = new THREE.BufferGeometry();
-      geo.setAttribute("position", new THREE.Float32BufferAttribute(T.pos, 3));
-      geo.setAttribute("normal", new THREE.Float32BufferAttribute(T.nor, 3));
-      geo.setAttribute("color", new THREE.Float32BufferAttribute(T.col, 3));
-      geo.setAttribute("uv", new THREE.Float32BufferAttribute(T.uv, 2));
-      geo.setIndex(T.idx);
-      const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0, polygonOffset: true, polygonOffsetFactor: offset, polygonOffsetUnits: offset });
-      mat.color.setScalar(GRADE.ground);                                                   // LC-04 (OD-2 G2): the town ground is ground too
-      try { const gt = groundTex(aniso); mat.map = gt.map; mat.normalMap = gt.normal; mat.normalScale = new THREE.Vector2(0.3, 0.3); } catch (e) { /* flat vertex colour */ }
-      if (LCFX) lcPatch(mat, { LC_CLOUD: "", LC_AO: "" });
-      const mesh = new THREE.Mesh(geo, mat);
-      mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = name;
-      g.add(mesh);
-    };
-    // D2: ONE mesh, not two: the paint (dashes, zebra stripes) lies on the road ribbon (lift 0.115 over a ribbon at 0.06), the slab on the sidewalks and lots (0.10); the
-    // widest stripe reaches 4.03 m from a street's axis and the sidewalk starts at 5.0, so the two never overlap and one polygon offset (the paint's, -3) serves both
-    city.paintStats = { slabQuads: slab.idx.length / 6, paintQuads: paint.idx.length / 6 };
+    // D2: ONE mesh, not two: the paint (dashes, zebra stripes) lies on the road ribbon, the slab on the sidewalks and lots; the widest stripe reaches 4.03 m from a
+    // street's axis and the sidewalk starts at 5.0, so the two never overlap and one polygon offset (-3) serves both (the court lines lie 1 cm over the court's lot)
+    city.paintStats = { slabQuads: slab.idx.length / 6, paintQuads: paint.idx.length / 6, slabTris: slab.idx.length / 3, paintTris: paint.idx.length / 3 };
+    const pb = slab.pos.length / 3;
     for (const k of ["pos", "nor", "col", "uv"]) for (const v of paint[k]) slab[k].push(v);
-    const pb = slab.pos.length / 3 - paint.pos.length / 3;
     for (const i of paint.idx) slab.idx.push(i + pb);
-    emit(slab, "city:ground", -3);
+    slab.vmap.clear(); paint.vmap.clear();
+    if (!slab.idx.length) return slab;
+    const geo = overlayGeo(slab);
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.96, metalness: 0, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
+    mat.color.setScalar(GRADE.ground);                                                   // LC-04 (OD-2 G2): the town ground is ground too
+    try { const gt = groundTex(aniso); mat.map = gt.map; mat.normalMap = gt.normal; mat.normalScale = new THREE.Vector2(0.3, 0.3); } catch (e) { /* flat vertex colour */ }
+    if (LCFX) lcPatch(mat, { LC_CLOUD: "", LC_AO: "" });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = "city:ground";
+    g.add(mesh);
+    return slab;
   }
   // roads, blocks and buildings on the minimap canvas (the HUD draws the town names from map.pois)
   function drawCityOnMinimap(ctx) {
@@ -7081,7 +7312,22 @@ export async function buildMap(W, mapId) {
   }
   buildTerrain();
   emitRoads();
-  if (city) buildCityGround();
+  const cityGroundOv = city ? buildCityGround() : null;
+  // r6 ground: drawnGroundAt answers from here on (the emitted ribbons, lots, town ground and paint); freed once the cars are settled
+  buildOverlayIndex(cityGroundOv ? [roadOv, cityGroundOv] : [roadOv]);
+  // the street dressing and the yard containers were placed before the bake on overlayTopAt (the ground + OVERLAY_BIAS under the lowest of five footprint
+  // points, 1 cm into it); they now stand on what was DRAWN there: the lowest drawnGroundAt of the same five points, 1 cm in
+  if (city && overlayKit.size) {
+    let moved = 0, worst = 0;
+    for (const it of overlayKit) {
+      if (WORLD_CARS && /^cars\//.test(it.type)) continue;                    // (the street cars are settled with every other car: finalizeProps)
+      const fp = city.CK.footprintFor(it.type, it.x, it.z, it.rot), mx = (fp.minX + fp.maxX) / 2, mz = (fp.minZ + fp.maxZ) / 2;
+      const gy = Math.min(drawnGroundAt(fp.minX, fp.minZ), drawnGroundAt(fp.maxX, fp.minZ), drawnGroundAt(fp.minX, fp.maxZ), drawnGroundAt(fp.maxX, fp.maxZ), drawnGroundAt(mx, mz)) - 0.01;
+      if (gy - gy === 0 && Math.abs(gy - it.y) > 1e-4) { worst = Math.max(worst, Math.abs(gy - it.y)); it.y = gy; moved++; }
+    }
+    city.groundStats = { kitOnOverlay: overlayKit.size, kitReseated: moved, kitReseatMax: Math.round(worst * 1e4) / 1e4, ribbons: ribbonStats, slabTris: city.paintStats ? city.paintStats.slabTris : 0, paintTris: city.paintStats ? city.paintStats.paintTris : 0, roadTris: roadOv.idx.length / 3 };
+    if (moved) kitPreviewBoxes();
+  }
   for (let i = 0; i < lootPoints.length; i++) { const p = lootPoints[i], d = p.y - lootG[i]; if (p.house == null && d >= 0 && d <= 1) p.y += heightAt0(p.x, p.z) - lootG[i]; }   // (WAVE 8: a house point lies on its floor / furniture: as given)
   for (let i = 0; i < chestPoints.length; i++) { const p = chestPoints[i], d = p.y - chestG[i]; if (d >= 0 && d <= 1) p.y += heightAt0(p.x, p.z) - chestG[i]; }
   await yieldPhase();                                // phase 1/3 done — let the loader paint
@@ -7700,7 +7946,7 @@ export async function buildMap(W, mapId) {
     for (const [lists, def] of [[props, "wild"], [coverProps, "cover"]]) for (const it of lists.car) { const a = assignCar(mapId, it.cset || def, it.x, it.z, null, null); it.model = a.model; it.paint = a.paint; it.s = 1; }
     if (city && city.kit) {
       const keep = [];
-      for (const e of city.kit) { if (/^cars\//.test(e.type)) kitCars.push(kitCarItem(e)); else keep.push(e); }
+      for (const e of city.kit) { if (/^cars\//.test(e.type)) { const ci = kitCarItem(e); ci.set = false; ci.flat = true; settleProp("car", ci); kitCars.push(ci); } else keep.push(e); }   // (r6: on the drawn street / lot, level)
       city.kit.length = 0; for (const e of keep) city.kit.push(e);
     }
   }
@@ -8392,7 +8638,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
   // keep LOOT_CLEAR_M from a car the way they do from a fence: the car colliders join the loot clearance below (carSolid). Kept cars get their model's
   // body + cabin boxes (carBoxes; kind "car", indestructible), and are drawn by cars.js (one BatchedMesh; LOW / phones get the light cars_low.glb).
   const CAR_GAP = 0.3, CAR_DOOR_M = 1.5, CAR_GATE_M = 1.0, CAR_PORTAL_M = 4.0, CAR_SOLID_M = 0.1, CAR_FENCE_M = 0.3, CAR_STAIR_M = 0.5;
-  const carItems = [], carSolid = [], carDropped = { overlap: 0, door: 0, gate: 0, portal: 0, house: 0, solid: 0 };
+  const carItems = [], carSolid = [], carDropped = { overlap: 0, door: 0, gate: 0, portal: 0, house: 0, solid: 0, ground: 0 };
   if (WORLD_CARS) {
     const cand = [];
     for (const it of props.car) if (!it.drop && !it.dead) cand.push(it);
@@ -8427,6 +8673,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       if (!why) for (const q of gates) if (footDist(f, q[0], q[1]) < q[2]) { why = "gate"; break; }
       if (!why) for (const p of portals) if (footDist(f, p.x, p.z) < CAR_PORTAL_M) { why = "portal"; break; }
       if (!why) for (const q of houseBox) if (f.x > q[0] && f.x < q[2] && f.z > q[1] && f.z < q[3]) { why = "house"; break; }
+      if (!why && it.fitRange > CAR_FIT_MAX) why = "ground";        // (r6 ground: the drawn ground under it bends more than its base can rest on - a bank, a kerb of a pad - so some wheel would hang or sink)
       const boxes = carBoxes(tab.parts, it);
       if (!why) {
         let top = -Infinity; for (const q of boxes) if (q[3] > top) top = q[3];
@@ -8450,6 +8697,10 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       } catch (e) { console.warn("[maps] the car drawing did not load (the cars stay solid):", e && e.message || e); carsDraw = null; }
     }
   }
+
+  // r6 ground: every car is settled - drawnGroundAt's triangle index and the overlay builders' arrays are not needed in the match
+  ovIndex = null;
+  for (const T of [roadOv, cityGroundOv]) if (T) { T.pos.length = 0; T.nor.length = 0; T.uv.length = 0; T.idx.length = 0; if (T.col) T.col.length = 0; }
 
   // ── LC-41 baked contact AO (medium and up) ────────────────────────────────────────────────────────────────────────
   // Nothing darkened the ground where a wall, a rock, a car or a container stands on it: every base sat on fully lit ground (GTAO was cut: 268 -> 484
