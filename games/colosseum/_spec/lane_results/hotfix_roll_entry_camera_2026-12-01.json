@@ -1,0 +1,289 @@
+{
+ "hotfix:build": {
+  "summary": "Both fixes are in the v69 copy, and I checked each one in real frames.\n\nFIX 1 (SPACE rolls): every dodge now plays the shipped forward roll, roll_fwd.glb. The man turns onto his line of travel and rolls along it, whether he dodges back, left, right or forward. The tumble lands on the tick the sim's dodge ends. The get-up is overlapped with the guard while he turns back to his opponent.\n\nFIX 2 (opening shot): through entry and salute a new camera fits every man and beast into the middle of the width and above the red card. It then glides into the normal fight camera by the first fight frame, with no cut.\n\nMeasurements:\n- Roll timing and pose: all 26 sim frames of every dodge play the roll. Lowest hips height is 0.15 m. Once the turn-in is done, the body's yaw stays 2.5 deg off the travel line (that is the clip's own drift, on purpose).\n- Roll landing: in the 0.3 s after the dodge the root moves 0.000 m. Toe skating is at most 0.066 m. The body ends at 0.0 deg from the sim facing.\n- Opening shot: 0 framing failures over 8 bout kinds x 13 instants on desktop, and over every frame of 10 bouts on desktop and 6 at 844x390. At the phone size, one glide instant in the joust (after the card is down) has the opponent's head at 0.906 of the width.\n\nNothing broke: cold boot is clean, all 33 bouts reach the fight, 40 s of bot play on a duel, team, beast, joust and training bout gave no errors, ?cast=old boots and fights, and the three headless probes pass.\n\nOne change outside view code: the card now shows for 5.0 s instead of 6.4 s (runtime/boot.js), so the glide never frames anyone under it.\n\nOpen items:\n- The provocator and scissor bodies never appeared in a bout, so no roll was seen on them.\n- A light man's dodge covers 3.5 m but the clip only travels about 2.2 m, so the tumble partly skids.\n- A scutum still dips up to 8 cm into the sand for about 5 frames.\n- The thraex's curved sica tip dips 5 cm for 2 frames.\n- The faster turn back to the opponent when attacking straight out of the roll (now 0.28 s) was not re-measured after the last change.",
+  "done": [
+   {
+    "item": "FIX 1: SPACE is a roll (roll_fwd) for every dodge direction, turned onto the line of travel, landing as the sim's dodge ends",
+    "state": "done_and_seen",
+    "evidence": "proof/FINAL_roll_player_plain: strip_player_* and strip_side_* for back, left, right and forward, plus report.json. dodgeFrames 26 per roll, all on roll_fwd. Lowest hips height 0.150 m. Once the turn-in is done (0.08 s + 0.025 s per radian of turn, 0.16 s for 180 deg), the yaw stays 2.5 deg off the travel line in every roll: that is the clip's own 2.5 deg drift, set on purpose."
+   },
+   {
+    "item": "Comes up facing the opponent, no pop, no slide after landing, no yaw snap",
+    "state": "done_and_seen",
+    "evidence": "In the 0.3 s after the dodge: root moves 0.000 m in every roll, toe skating is 0.000-0.066 m (summed), the largest yaw step is 9.7 deg per 1/60 s frame (a 180 deg turn-back over 0.44 s, about 590 deg/s at peak), and the body ends at 0.0 deg from the sim facing. Strips show him rising and stepping round into guard."
+   },
+   {
+    "item": "Clip speed: sped up but still reads as a roll; get-up overlapped with idle",
+    "state": "done_and_seen",
+    "evidence": "Rate = landing time / 0.42 s. The landing time is where the clip's own travel (manifest root_motion, scaled to the body) equals mob.dodgeDistance, clamped to 0.70-0.84 s, so the rate is about 1.7-2.0x. The get-up plays on at 1.25x under a 0.3 s cross-fade into the guard. Side strips show dive, shoulder roll and rise."
+   },
+   {
+    "item": "Weapon and shield stay in hand and out of the sand; foot lock does not fight the tumble",
+    "state": "partly",
+    "evidence": "Foot locks are released for the whole roll and re-plant after it (skating figures above). Weapon tip, lowest frame: 0.046-0.062 m above the sand for the player's gladius. The thraex's curved sica tip goes to -0.049 m for 2 frames. A new turn of the board about the forearm, plus the upper arm, keeps a scutum's lowest vertex at -0.078 m (player) or -0.05 m (AI murmillo) for about 5 frames; it was -0.21 m before. A lift of the whole body keeps the skin on the sand: the lowest bone stays between -0.02 and +0.01 m."
+   },
+   {
+    "item": "All weapon classes, AI rolls",
+    "state": "done_and_seen",
+    "evidence": "Forced AI rolls, side strips plus report.json in proof/roll_ai_* (two directions each): curved_shield/thraex, spear_shield/hoplomachus, trident_net/retiarius (net man), dual_swords/dimachaerus, boss_greatblade/minotaur (FINAL), onehand_heavy/crupellarius, sword_shield/secutor and murmillo, rudis/murmillo. Real bot-play AI rolls: c3 had 17 dodges and 17 rolls (proof/play40_final)."
+   },
+   {
+    "item": "Player with bought armour and a shield",
+    "state": "done_and_seen",
+    "evidence": "proof/FINAL_roll_player_scutum_armour: scutum, galea, manica, ocreae and lorica bought through the game's inventory, 4 directions x 2 views. Same measurements as above; travel 2.22 m (armoured)."
+   },
+   {
+    "item": "A blow pressed right after the roll starts cleanly",
+    "state": "done_and_seen",
+    "evidence": "proof/roll_player_attack_after: J pressed on the tick the dodge ends. ss_attack_combo windup starts the next frame and the body is square to the opponent within 10 frames. That turn-out was then lengthened from 0.2 s to 0.28 s; that last value was not re-measured."
+   },
+   {
+    "item": "Fight camera does not lurch with the tumble",
+    "state": "done_and_seen",
+    "evidence": "The camera pivot follows the sim position, not the hips. Largest camera acceleration during player-view rolls: 0.018-0.03 m per frame squared."
+   },
+   {
+    "item": "Sand at the landing",
+    "state": "partly",
+    "evidence": "A sand scuff (sand.splat) is stamped where he lands. The vfx dust puff was left out on purpose: vfx.dust fades its colour to black, and the extra puff showed as dark soot dots in the frames (proof/_iterations/zoom_dust.jpg)."
+   },
+   {
+    "item": "FIX 2: opening shot frames both sides above the card, centred, through entry and salute, for every bout kind",
+    "state": "done_and_seen",
+    "evidence": "proof/intro_desktop/intro.json and sheet_*.jpg cover t2 duel, g3 duo, c3 and p1 team, t3 and c2 beast (hypogeum or gate), j1 joust and t1 training, at 13 instants each from entry 0.05 to fight 0.6: all ok (every man inside 0.1-0.9 of the width; while the card is up, every one above the card's top edge on screen). proof/intro_path_desktop/path.json covers every frame of 10 bouts: 0 frames with a man off the middle 80% or under the card."
+   },
+   {
+    "item": "Smooth move to the fight camera: no cut, no swing through a wall or the crowd",
+    "state": "done_and_seen",
+    "evidence": "The glide is an orbit about the middle of everyone over the last 1.1 s of the salute. Per-frame path: largest turn 2.3-5.2 deg per frame and largest move 0.35-0.57 m per frame, except the joust at 1.6 m per frame. First fight frame: move 0, turn 0. The lens stays at least 5.0 m above the modelled stands and rim; it once passed through the editor's box before the rim height was added (proof/_iterations)."
+   },
+   {
+    "item": "Phone-size screen 844x390",
+    "state": "partly",
+    "evidence": "proof/intro_phone_844x390 covers 5 bouts x 13 instants, all ok except one: j1 at salute 1.8, mid-glide with the card already down, the opponent's head is at x=0.906. proof/intro_path_phone covers every frame of 6 bouts with 0 feet outside the middle 80% (that check is feet only). Touch layout, where the card sits at the top 20%, was not measured; the code picks the larger free band either side of the card."
+   },
+   {
+    "item": "Do not break: cold boot, 33 bouts, 40 s bot play, ?cast=old, probes",
+    "state": "done_and_seen",
+    "evidence": "Cold boot with cleared storage: exceptions 0, bootErrors 0 (rig runs hf69_final_cold, hf69_last). proof/sweep_final: all 33 bouts reach the fight, no errors. proof/play40_final: 40 s of fight each on t2, c3, g2, j1 and t1, errors []. proof/play_castold: ?cast=old boots (mode old), fights 20 s on t2 and c3 with dodges and 0 rolls (the old cast keeps its old dodge), errors []; intro_castold passes. Headless probes in the copy: probe_combat 45/45 PASS, probe_match 26/26 PASS, probe_joust 14/14 PASS."
+   }
+  ],
+  "changed_files": [
+   "runtime/view/cast.js",
+   "runtime/view/bout.js",
+   "runtime/boot.js"
+  ],
+  "proof_files": [
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\FINAL_roll_player_plain (strip_player_back|left|right|fwd.jpg, strip_side_*.jpg, report.json, per-frame frames.json)",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\FINAL_roll_player_scutum_armour",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\FINAL_roll_ai_minotaur",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\FINAL_roll_ai_thraex",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\roll_ai_* (hoplomachus, retiarius net man, dimachaerus, crupellarius, secutor, paegniarius, murmillo_i)",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\roll_player_attack_after",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\study_roll_t1 (the clip posed in steps, side view)",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\intro_desktop (intro.json + sheet_t2|g3|c3|p1|t3|c2|j1|t1.jpg + per-instant screenshots)",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\intro_phone_844x390",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\intro_path_desktop\\path.json",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\intro_path_phone\\path.json",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\intro_castold",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\sweep_final\\sweep.json",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\play40_final\\play40.json",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\play_castold\\play40.json",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\proof\\_iterations (superseded attempts, kept for the record)",
+   "C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\hotfix_v69\\hf_tools (measuring scripts: roll_cap.mjs, roll_report.py, intro_cap.mjs, intro_path.mjs, play40.mjs, bouts_sweep.mjs, page_hf.js)"
+  ],
+  "notes_for_porting": [
+   "ROLL, cast.js, the idea: _startDodge first calls the new _startRoll(f, vx, vz). If the class set has slot 'roll' (added to SLOTS.any as roll: 'roll_fwd', so classSet loads it for every class), it starts an override {kind:'dodge', roll:true, parts:'UL'}. Its rate is land / FEEL.dodgeDuration. land = clipTimeAtTravel(manifest rec, f.mob.dodgeDistance / lib.hipsScale), clamped to ROLL.land [0.70, 0.84]; the result is about 1.7-2.0x. fadeIn is 0.1 and fadeOut (ROLL.getupFade) is 0.3. If there is no roll clip, the old quick-step code still runs.",
+   "ROLL yaw: the drawn yaw is no longer just a damping of the sim facing. update() now keeps this._vfBase (the eased facing, the old dampAngle at rate 12) and adds visualFacing = _vfBase + _rollYaw(dt). It also stores _vfDrawn and treats any external write to visualFacing (spawn, placeActor, showcase) as a reset of the base. _yawRate is computed from _vfBase, so a roll never triggers the turn-in-place steps. Every layer that reads visualFacing (_separate, foot lock, _post, kit) now sees the drawn yaw, which is what root.rotation.y is.",
+   "ROLL yaw numbers: the travel heading is atan2(vx, vz) - clipTravelYaw(rec), the clip's own 2.5 deg drift to his right. Turn-in lasts 0.08 + 0.025*|turn| s. A dead-back roll (within 0.06 rad of pi) goes round by his LEFT (+pi, the shield side). The turn-out starts when the override is no longer the roll: landed, staggered or dead. It lasts 0.22 + 0.07*|offset| s (0.44 s for 180 deg), or 0.28 s when an attack override owns the body. All turns use smoothstep. The offset is unwrapped each frame against the moving base. A roll started during another roll's turn-out starts from that offset (the r.from field).",
+   "ROLL landing: in drive(), the existing 'stagger/dodge ends with its phase' branch calls _landRoll(o) when o.roll is set. That sets the slot rate to 1.25 (the get-up), calls _release(0.3) and stamps a sand.splat scuff through _bout.deps. Do NOT add vfx.dust there: vfx.dust fades colour to black, not opacity, and showed as dark soot dots. That is a pre-existing vfx.js bug, and the dodge-start puff in bout.js shows it too.",
+   "ROLL traps: (1) Foot lock. _footLock returns early with every lock cleared when o.roll is set. Otherwise the planted guard feet get dragged by IK arcs behind a body moving at 5-8 m/s. _startRoll also zeroes the locks. (2) Ground lift. While rolling, the lift follows max(sole need, whole-body need, board need) at rate 40 in both directions. _bodyRawY samples about 240 vertices of the whole skinned mesh, and the cap is ROLL.bodyLiftMax 0.6: the minotaur's hunched back needs 0.49. The old gentle way down (rate 12) floated the man 10-17 cm over the sand. The cross-fade into the dive briefly needs about 0.2 m of lift; it reads as the push-off of a dive roll, so it was kept. (3) Kit ground clamps. While rolling, _kitGround runs AFTER model.position.y is set. In the layer pass it is skipped when this._roll is set, because the lift changes every frame and clamping before it left blades under the sand.",
+   "ROLL, the shield: _shieldGround runs only while rolling, or while its eased angles are still nonzero. It searches upper-arm raise b in 0..1 rad (step 0.25) x board turn about the forearm a in -1.4..1.4 (step 0.35) for the highest lowest board vertex. The board is sampled at 96 vertices (geometry.userData.lowSample). Both angles are eased at rate 18. Whatever is left below the sand feeds the lift, capped at ROLL.shieldLiftMax 0.05: more than that floats the whole man. A swing about the elbow alone does not work, because a 1 m scutum reaches both sides of the elbow and the swing only trades one rim for the other. Also during the roll: _spearAim treats o.roll as 'own' (no levelling); _secondHand lets go (want 0); the gassed lean is off; the offhand blade gets _kitGroundOne. Debug fields: _lastRoll and rolling in debug(), stats.rolls.",
+   "ROLL, what the sim does underneath: the velocity is constant (_dodgeVX/_dodgeVZ) for 0.42 s. f.facing keeps turning toward cmd.face during the dodge, which is why the yaw offset is unwrapped every frame. A light man moves 3.5 m (mob.dodgeDistance 3.53) while the clip only travels 2.2-2.47 m, so part of the tumble skids; this is not fixable in the view without changing the sim.",
+   "OPENING SHOT, bout.js, the idea: CombatCamera.update() solves the fight rig exactly as before, then calls _introShot(dt) at the end. It reads _liveView.ceremony ({state, t}) and only acts in 'entry' and 'salute' (T = entry t, or 4.4 + salute t). Points are every living rec's actor.root.position (y clamped to at least 0, so a beast still in the lift shaft is framed at the lift mouth) and its crown (actor.height + 0.15, beasts height*1.1, riders 2.9 m). Heading: from the player's right side of the line between the two parties' sim marks (fighter.x/z, not where they walk), CAM.intro.across 12 deg toward the foes.",
+   "OPENING SHOT, fit: _introFit solves the nearest camera for a fixed orientation in closed form; each point-in-window constraint is linear in the camera position. The window is x within +-0.74 NDC and y within the free band from _introBand(), which reads the HUD DOM: the '#hd-intro .hd-band' rect and the '.hd-lb' letterbox bars. It takes the larger band above or below the card, so a touch layout with the card at the top 20% is handled but was NOT measured. The fov is 60. Pitch is bisected from 22 deg up to 82 deg (not stepped: stepping made the lens tick and lag) to the lowest pitch where _introClear holds: lens y >= _introGuardY(x,z), plus a clear line to every man's feet. The guard is standsClear 5 m over a stands profile of max(rimH 10.8, 4 + 0.6*m beyond the wall + 1.4), ramped to 0 over 8 m inside the wall. rimH covers dressing.js' striped awning (about 8.5 m) and the emperor's and editor's boxes on the long sides (about 10 m). Without it the lens went through the editor's box. Following rate is 7.",
+   "OPENING SHOT, the glide: it covers the last 1.1 s of the salute, eased by smoothstep. The path is an ORBIT about the centroid of all points: bearing, ground distance and height each lerped, never a straight line, which ran past the player and dropped him out of frame. Height is held above the guard, with the guard faded out over the last quarter. The look target is lerped from the intro centre to the point on the rig's own axis at the centroid's distance. While travelling, the view turns about world Y just enough to keep every bearing inside +-0.66 (glideHalfW), and the fov may widen up to 2*40 deg if they spread wider. The fov lerps 60 -> CAM.fov; the rig resets the fov to CAM.fov on the next fight frame. At blend 1 the lens equals the rig's (first fight frame: 0 move, 0 turn).",
+   "OPENING SHOT trap, needs boot.js: the rig's own framing puts the player's feet at about 82% of the screen height, so it can never be above a card covering the lower ~40%. The card therefore has to be gone (it has a 0.45 s CSS fade) before the glide. hud.introFor seconds changed from 6.4 to 5.0 in boot.js, and the glide starts at 4.4 + 2.2 - 1.1 = 5.5 s. If you port to a build with other BEAT values (match.js BEAT.entry 4.4 / salute 2.2 are hard-copied in CAM.intro.beats) or another card length, keep: card seconds + 0.45 <= total - blend.",
+   "Deploy note: the copy's index.html loads runtime/boot.js?v=68, and the other modules are imported without a stamp. A deploy of this must bust the cache the way the project normally does (see memory 'Cache-Bust: in-place = STALE'). I did not change index.html."
+  ],
+  "not_done_or_unverified": [
+   "Rolls on the provocator and scissor bodies were never seen: no ladder bout spawns them at the start of the fight (all 33 checked in sweep_final). Eques only appears mounted in the joust and never dodges. 8 of the 11 bodies were seen rolling in real frames: retiarius (the player's own body), murmillo, thraex, hoplomachus, secutor, dimachaerus, crupellarius and minotaur.",
+   "The player was tested as onehand_heavy (gladius), as sword_shield with scutum plus full bought armour, and as rudis via t1. The player holding a trident or spear was not tested; those classes were verified on AI men only.",
+   "The turn-back when attacking straight out of a roll was changed from 0.2 s to 0.28 s after the attack-after-roll capture. The final value was not re-measured.",
+   "Shield: a scutum's lowest vertex still goes 5-8 cm under the sand for about 5 frames of each roll (it was -21 cm before). Parmula and thraex boards: -0.014 to +0.023 m.",
+   "Curved sica (thraex): the blade tip goes 4.9 cm under the sand for 2 frames. The existing _kitGround treats every blade as straight along the holder's Y axis.",
+   "A light man moves 3.5 m in a dodge but the clip travels about 2.2-2.47 m, so the tumble partly skids along the sand for light men. Fixing that would need a sim change, which was out of scope.",
+   "The first ~1.5 s of entry is a very wide shot from high over the long side, because the men are up to 83 m apart at the two gates; they are small on screen until they close in.",
+   "Joust glide: the lens moves up to 1.6 m per frame (it starts far out over the stands). It is smooth, but faster than the other bouts' glides (0.35-0.57 m per frame).",
+   "Phone 844x390: one snapshot instant fails the 80% rule. In j1 at salute 1.8, mid-glide with the card already down, the opponent's head is at x=0.906. The per-frame phone path check only tests feet x.",
+   "The touch layout (card at the top 20%) and real touch emulation were not measured.",
+   "The strips were taken with sync stepping: the game's own __test.step at 1/60 s, which is the same stepSim and camera as the rAF loop, but it renders without the post-processing pass. This was because the machine was at 100% CPU and real play ran at 9 fps at times. The 40 s bot-play and cast=old checks ran in real time. No frame timings were measured, as instructed.",
+   "Out of scope, found but not fixed: vfx.js dust fades its colour to black instead of its opacity, so the existing dodge-start puff from bout.js shows as dark soot dots. Recommend changing the dust fade to fade opacity rather than colour, as its own fix.",
+   "Out of scope, found but not fixed: ss_attack_combo's windup lifts both feet off the sand by 5-9 cm for about 0.25 s, so the attack looks like a hop; the lift layer was at 0, so it comes from the clip itself."
+  ]
+ },
+ "hotfix:critic": {
+  "verdict": "ship_with_listed_flaws",
+  "looked_at": [
+   "Cold boot with cleared storage on the v69 copy (rig boot.mjs --clear, port 9337, NVIDIA): exceptions [], bootErrors [], 'COMPLETE'",
+   "Opening shot in real time (the game's own loop; every rendered frame logged from a renderer.render hook, plus screenshots) at 2048x1064 for t2 duel, g3 duo, p1/c3/k2 team, t3/c2 beast, m1 minotaur, v2 handicap, p2 bridge, j1/j3 joust, t1 training: out/desk, out/desk2, out/glide_desk",
+   "Opening shot at 844x390 for t2, g3, t3, j1, t1 and p1: out/phone2",
+   "Glide start captured frame by frame with the game's own step: out/pop/t2_*.jpg (FOV 60 -> 65.83 in one frame)",
+   "Rolls driven by real CDP key events (W/A/S/D plus Space, and Space alone) in real time from the player's camera, default bare player in t2: out/r_t2_plain plus strip out/s_plain_back.jpg",
+   "Clean frame strips with the game's own 1/60 s step and key events between frames, side and player views: bare player (out/st_t2, out/st_t2_full), player with bought scutum, galea, manica, ocreae and lorica (out/st_t2_arm), roll twice, attack pressed during and right after the roll, live AI (out/st_t2_combo), roll into the podium wall (out/wall)",
+   "Forced AI rolls, side view: net man/retiarius g4, thraex v2, spear man/hoplomachus t4, minotaur m1, crupellarius c1, paired blades/dimachaerus v2 (out/ai_*, out/ai_sheet.jpg)",
+   "Tutorial t1 played with real keys through walk, 3 blocks and 2 hits to 'Space - roll clear of a swing'; the roll passed the lesson ('Finish it.'), out/tut_sheet.jpg",
+   "40 s of real-time bot play (rig bot.js) on t2, c3, t3, j1, g4, v2: no errors; AI men rolled (c3: 4, v2: 4)",
+   "All 33 ladder bouts stepped from entry through salute to the fight: 33/33, 0 errors (out/sweep.json)",
+   "?cast=old: boots (mode 'old'), fights c3 and t2 with 0 rolls (old dodge kept), no errors; its opening shot frames g3 fine",
+   "Headless probes in the copy: probe_combat 45/45 PASS, probe_match 26/26 PASS, probe_joust 14/14 PASS",
+   "Source read: cast.js _startDodge/_startRoll/_rollYaw/ROLL, bout.js _introShot/_introBand/_introFit, hud.js intro card, boot.js tutorial and the dodge cue; HEAD's bout.js for the dodge dust puff"
+  ],
+  "findings": [
+   {
+    "severity": "should_fix",
+    "defect": "The roll skids. The sim moves the body at a constant speed from the first frame to the last, but the clip's feet are planted at the take-off and again before the dodge ends. The owner's default bare starter man has a dodge of 3.53 m against the clip's ~2.2 m, so for him it is worst. Every dodge drags the planted left foot 0.6-0.8 m during the first 4 frames (67 ms). After the tumble's feet touch down (around frame 23 of 28), the body slides on its feet for another ~0.5 m (bare) or ~0.24 m (armoured, 2.24 m dodge) before the dodge ends. Then the left foot slides ~0.25 m while he pivots back to his man. The builder's 'toe skating at most 0.066 m' only measured the 0.3 s after the dodge.",
+    "evidence": "out/st_t2_full/side_back/frames.json, per-frame planted-toe slide (toe y < 0.04): frames 3-6 left 0.20/0.19/0.21/0.22 m, frames 24-28 left 0.09 m each, frames 43-44 left 0.15/0.10 m. Armoured out/st_t2_arm/side_back: frames 3-6 0.19/0.14/0.16/0.17 m, frames 24-29 0.04 m each. lToe y reaches 0.011 at frame 23 while the root keeps moving 0.126 m per frame to frame 28. Player info: mob.dodgeDistance 3.53 (bare), 2.24 (scutum plus full armour). Strip out/st_t2_zoom_back.jpg, frames 19-24: he slides along the sand in a sitting pose."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The opening shot pops at the start of the glide. In every bout the lens widens from 60 to 65.8 deg in a single frame at salute 1.083 -> 1.1 s, an instant ~10% zoom-out. Near the end of the glide there is a second fast correction: the view turns about the vertical up to 4.8-6 deg per 1/60 s frame and the FOV narrows 3-4 deg per frame (k2: 71 -> 51 deg in ~0.15 s), so the men jump 3-4% of the width in one frame. The glide therefore has a visible hitch, not a clean move.",
+    "evidence": "Every frames.json in out/desk and out/desk2: fov 60 -> 65.83 at salute 1.083 -> 1.1 in t2, g3, p1, t3, c2, c3, k2, m1, p2, v2, j1, j3 and t1. g3, a smooth 20 ms-per-frame run: salute 1.817 turn 4.8 deg, opp1 x 0.794 -> 0.759; 1.9 turn 5.6 deg. Stepped frames out/pop/t2_2_t1.083_fov60.jpg vs t2_3_t1.1_fov65.83.jpg show the whole arena shrinking between two consecutive frames."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "In the joust (j1, j3) the glide is a big swoop: ~45 m of travel and 16.6 m down to 2.1 m over 1.1 s. Mid-swoop the player's own rider drops to the bottom edge of the screen, behind the player HUD panel. For ~0.3 s the player cannot see his own man.",
+    "evidence": "out/desk/j1/frames.json: player feet y 0.941 (salute 1.8), 0.969, 0.999 (1.867), 0.988, 0.938 (1.95). Camera moves 4-5 m and turns up to 16 deg per logged frame. out/desk2 j3: player feet y = 1.003 at salute 1.867. Sheet out/glide_j1.jpg: in g004 (salute 1.783) the rider is gone from view; he is back in g005."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Every roll leaves a cluster of dark grey to black soot dots on the sand at the take-off point. They darken and stay for about a second, clearly visible from the player's camera next to him. This is the existing 'dodge' cue's vfx.dust puff (bout.js case 'dodge'), and the line is also in HEAD, so it is pre-existing. The builder found that vfx.dust fades to black and dropped only the new landing puff, leaving this one, which is now in every roll shot.",
+    "evidence": "runtime/view/bout.js line 1306 'if (r && vfx) vfx.dust(r.actor.root.position.clone(), 0.7);' (same line in git HEAD). Frames: out/st_t2_full_back.jpg frames 24-84, out/x2.jpg (player camera, after the second roll), out/arm_left.jpg, out/ai_sheet.jpg (every AI class)."
+   },
+   {
+    "severity": "note",
+    "defect": "For the first ~1.5 s of the entry, both men are on screen and centred but tiny: 2.2-3% of the screen height, about 25-35 px on desktop and ~10 px on 844x390. The editor's-box roof fills the lower middle of the frame on desktop. The joust and beast salutes also show the box and awning big in the foreground. The rule is met (inside 0.14-0.87 of the width, above the card), but the owner may say he 'can't see them'.",
+    "evidence": "qa_intro_an.py 'smallest man height' 0.022-0.033 of the screen at entry 0.02-0.75 s in all 13 desktop bouts and 0.025-0.033 on phone. out/desk/t2/s00_entry_0_02.jpg (box roof across the lower middle, men as specks at the gates), out/phone2/t2/s05_entry_1_62.jpg, out/glide_j1.jpg g000."
+   },
+   {
+    "severity": "note",
+    "defect": "Every non-forward dodge starts with a fast whip turn onto the line of travel (straight back or Space alone: ~180 deg in 0.16 s, up to 26-35 deg per 1/60 s frame). It reads as part of the dive in the strips, but it is the sharpest yaw change in the move. A forward roll past the opponent also shows a camera speed step mid-roll (0.224 -> 0.092 m per frame between frames 15 and 16).",
+    "evidence": "qa_roll_an.py on out/st_t2 and out/r_t2_plain: biggest yaw step 26.7-28.4 deg per 1/60 s for back/none, 15-21 for left/right, 4.6 for fwd. out/st_t2_combo/player_fwd frames.json: camera move 0.224 m at frame 15, 0.092 at 16."
+   },
+   {
+    "severity": "note",
+    "defect": "Minor framing misses during the glide, with the card already down: k2's opp2 head at x = 0.901 for 4 frames, and j3 as above. The touch layout (card at the top) was not measured by me or the builder.",
+    "evidence": "qa_intro_an.py on out/desk2: \"BAD ('salute', 'opp2_thraex', 'head') 4 frames, t 1.7..1.75 ['x=0.901']\"."
+   }
+  ],
+  "what_the_owner_would_say": "Good, SPACE is a real tumble now and the intro shows both of us walking in. But he slides into and out of the roll, there are black dots on the sand every time, and the camera jumps a little when it swoops down, losing my horse in the joust.",
+  "summary": "Both fixes are there and do what the owner asked, but four smaller flaws are visible, so the verdict is ship with listed flaws (none is a blocker).\n\n**The roll.** I pressed W/A/S/D + Space and Space alone with real key events. Every dodge plays roll_fwd and plainly reads as a roll, not a lunge. That held for the bare player, the player in a scutum with full bought armour, and AI rolls by the net man, a spear man, the thraex, the minotaur, the crupellarius and paired blades. He turns onto his line of travel, dives, tumbles and comes up facing his opponent: 0.0 deg off the sim facing at the end, no root movement after the dodge, lowest hip height 0.15 m. Sword and shield stay in his hands; the shield dips at most 8 cm into the sand. It also worked rolling into the wall, rolling twice, attacking during and right after a roll, and in the tutorial's dodge lesson, which passed.\n\n**Roll flaws:**\n- **He skids.** The sim moves him at a steady speed while the clip has his foot planted. The left foot drags 0.6-0.8 m at take-off, and the body slides on its feet for about 0.24-0.5 m between the feet touching down and the dodge ending. The owner's default bare man dodges 3.53 m, not 2.2 m, so for him it is worst. The builder's \"no slide\" figure only measured the 0.3 s after the dodge.\n- **Black dots.** Every roll leaves dark soot dots on the sand where he took off. This comes from the existing dodge dust puff (also in HEAD, so it was there before), but it is now in every roll shot.\n\n**The opening shot.** In real play, every one of 13 bout kinds on desktop and 6 at 844x390 showed both sides centred (about 0.14 and 0.86 of the width), above the red card, and arriving at the fight camera with no cut.\n\n**Opening-shot flaws:**\n- **Zoom pop.** The lens jumps from 60 to 65.8 deg in one frame as the glide starts, and there is a quick turn and zoom correction near its end.\n- **Joust swoop.** It drops the player's rider off the bottom of the screen and behind the HUD for about 0.3 s.\n- **Tiny men at the start.** For the first ~1.5 s the men are only 2-3% of the screen height (about 10 px on a phone), with the editor's-box roof large in the foreground.\n\n**Nothing broke.** Cold boot was clean; all 33 bouts reach the fight; real-time bot play on six bouts gave no errors and AI men rolled; ?cast=old boots and fights with its old dodge; the three headless probes pass (45/45, 26/26, 14/14).\n\n**Not measured:** the touch layout (card at the top) and frame timings. The machine was busy (12-35 fps), so the clean strips use the game's own 1/60 s step.\n\nAll my scripts and outputs are in C:\\Users\\TestRun\\AppData\\Local\\Temp\\claude\\22dbc6abd7e65413\\994d0125-51be-4bad-857a-ab94d6387ad5\\scratchpad\\qa69 (outputs in its out folder). I closed my rig Chrome on port 9337 and edited no game files."
+ },
+ "hotfix:fix": {
+  "summary": "I fixed the roll skid and the black dots, and I smoothed the opening-shot glide. The joust swoop is only partly fixed. All work is in the v69 copy and was checked in real frames on rig port 9336.\n\nTHE ROLL (cast.js). The man is now drawn along the clip's own travel curve instead of the sim's steady speed. The extra distance (a light man dodges 3.64 m against about 1.8 m in the clip) is spent only in the dive and the top of the tumble, where no foot is on the sand. The roll starts at push-off (clip 0.1 s), so the clip's planted crouch is skipped. The push-off foot stays where it stood while he turns and pitches over it, and the body catches up over 0.25 s. The roll lands at the first touch-down plus 0.05 s, on the sim's real 26 steps. After landing, the get-up carries him only as far as its own travel. Toes are kept out of the sand.\n\nMeasured on the bare starter (dodge 3.53 m), planted-toe slide during the dodge went from 0.97-1.62 m to 0.016-0.017 m. The worst single-frame step went from 0.16-0.33 m to 0.03-0.06 m. Over the 45 frames after the dodge it went from 0.25-0.44 m to 0.12-0.16 m. Lowest hips height is 0.148 m. He ends 0.0 deg off the sim facing.\n\nSeparately, a foot coming down out of a step now stays where it touches down (generic foot-lock change).\n\nTHE DOTS (bout.js). Bodies that roll no longer get the vfx.dust puff (it fades to black). They keep the sand scuffs at take-off and landing.\n\nTHE OPENING SHOT (bout.js). The lens no longer widens 60 to 65.8 deg in one frame. The allowed width now eases from the shot's to the glide's, and every glide correction (wider lens, turn, a new tilt) is eased in time and let go smoothly before FIGHT. A hard edge catches anyone the easing trails. Height is now held too: feet stay off the bottom and, where possible, above the player's HUD panel, but never at the cost of pushing someone off the frame. The guard height over the wall falls off smoothly.\n\nIn stepped 1/60 s runs of 13 bouts on desktop and 6 at 844x390, the largest FOV change is 0.23-1.34 deg per frame (it was 5.83) and the largest turn is 2.0-3.3 deg per frame. Every man stays inside the middle 80% and on the frame through entry and salute in both stepped and real-time runs, and nobody is under the card. On desktop the joust rider stays visible; on a phone he is still mostly behind the much larger HUD panel for about 0.1-0.15 s.\n\nNothing broke: cold boot is clean, all 33 bouts reach the fight with 0 errors, 40 s of bot play on t2, c3, c2, j1 and t1 gives 0 errors, ?cast=old boots and fights (old dodge), and the probes pass (45/45, 26/26, 14/14). I made no git writes and did not touch the repo working tree; the rig profile and run files are gitignored. I closed my rig Chrome.",
+  "done": [
+   {
+    "item": "Finding 1 (should_fix): the roll skids (take-off drag, slide before landing, slide while pivoting back)",
+    "state": "done_and_seen",
+    "evidence": "Reproduced first: proof/v2_BEFORE_roll_player_bare_v69build shows dodge-phase planted-toe slide of 1.27 m (back), 1.62 m (left) and 0.97 m (fwd), worst 0.22-0.33 m per frame. After, in proof/v2_FINAL_roll_player_bare/report.json and perframe_*.txt (side and player view, 4 directions, dodge 3.53 m, 3.64 m travelled), the dodge-phase slide is 0.016-0.017 m and the 45 frames after are 0.116-0.159 m. The worst single-frame step is 0.034-0.060 m, hips min 0.148 m, and the body ends 0.0 deg off the sim facing. Camera max acceleration in player view is 0.03 m per frame squared, the same as before. Strips show dive, tumble, get-up and turn-back. Armoured (proof/v2_FINAL_roll_player_scutum_armour, 2.31 m): 0.016-0.017 m in the dodge, 0.17-0.68 m after (see the next item). AI rolls (proof/v2_roll_ai_*): 0.000-0.031 m in the dodge, except the net man at 0.13-0.18 m (one frame of the unpinned foot at take-off)."
+   },
+   {
+    "item": "Finding 1, the after-dodge part on armoured or side rolls",
+    "state": "partly",
+    "evidence": "Some after-dodge figures are still large: armoured left roll 0.68 m over 45 frames, AI 0.15-0.56 m, attack straight out of the roll 0.90-1.05 m. The per-frame table (perframe_side_left.txt) shows the armoured case: the right foot is in a foot-lock re-step arc only 2.5-4 cm above the sand while he turns back, so the 'toe under 4 cm' measure counts it, even though the foot is stepping, not dragging. The attack case includes the swing's own lunge steps. I did not raise the re-step arc height, because that is shared foot-lock behaviour used by every turn in the game."
+   },
+   {
+    "item": "Finding 2 (should_fix): the opening shot pops at the start of the glide and corrects fast near its end",
+    "state": "done_and_seen",
+    "evidence": "Reproduced in proof/v2_BEFORE_intro_stepped_v69build: FOV 5.83 deg in one frame at T5.5 in t2, k2 and j1, and k2 turned 12.53 deg into the fight. After, in proof/v2_intro_F_istep_desk/analysis_stepped.txt (13 bouts), the largest FOV change is 0.25-0.60 deg per frame (k2: 1.34, a smooth zoom-in from a 20 deg wider lens), FOV acceleration is 0.02-0.29, the largest turn is 2.0-3.3 deg per frame, and the camera move is 0.36-0.67 m per frame (joust 1.35). At 844x390 (v2_intro_F_istep_phone), FOV is 0.23-0.72 deg per frame and the turn is 2.4-2.9."
+   },
+   {
+    "item": "Finding 3 (should_fix): the joust swoop drops the player's rider behind the HUD panel",
+    "state": "partly",
+    "evidence": "Desktop: v2_intro_joust_glide_with_HUD_desktop.jpg shows the rider visible at every instant. Only the horse's hooves touch the top-right corner of the player panel for about 3-5 frames (feet lowest at y 0.92, x 0.30, T6.48). Before, the rider left the frame (feet y 1.009); the opponent now stays at y of 0.05 or more. Camera move dropped from 1.66 to 1.35 m per frame. Phone (v2_intro_joust_glide_with_HUD_phone.jpg): the HUD panel covers about 57% of the width there, so the rider is mostly behind it for about 0.1-0.15 s around T6.38-6.43. Only his head and lance show above it, and both riders stay in the frame. Widening the lens for the panel alone put a zoom kink back in (FOV acceleration 2.63), so I reverted that."
+   },
+   {
+    "item": "Finding 4 (should_fix): dark dots on the sand after every roll",
+    "state": "done_and_seen",
+    "evidence": "Before: v2_BEFORE_roll_side_back_soot.jpg shows grey and black dots at the take-off spot. After: bout.js no longer spawns vfx.dust on the 'dodge' cue for a cast body whose dodge is the roll; the sand.splat scuffs at take-off and landing remain. No dots appear in v2_roll_bare_side_back_fullframe.jpg, the FINAL strips or v2_roll_sheet_armour_and_ai.jpg. The vfx.dust colour-to-black fade itself is in vfx.js, which is out of scope, so it is not fixed. Beasts, ?cast=old and the other dust uses still go through it."
+   },
+   {
+    "item": "Note 7: k2 opp2 head at x 0.901 during the glide; touch layout",
+    "state": "done_and_seen",
+    "evidence": "In the final stepped and real-time desktop and phone runs, k2 has no frame outside 0.1-0.9 during entry or salute. In an intermediate run the player's head was at 0.097-0.098 for 2 frames before I added the hard-edge widen. The touch layout (card at the top) was not measured."
+   },
+   {
+    "item": "Note 5: men tiny for the first ~1.5 s; editor's box in the foreground",
+    "state": "not_done",
+    "evidence": "Not changed. Smallest man is still 0.022-0.037 of screen height at entry. Framing both parties at gates 60-80 m apart from a lens that has to clear the stands makes them small. The card covers most of the box roof in the lower part of the frame."
+   },
+   {
+    "item": "Note 6: whip turn onto the line of travel; camera speed step on a forward roll",
+    "state": "not_done",
+    "evidence": "The turn is unchanged: the biggest yaw step is 26.7 deg per 1/60 s on a back roll, 20.7 left, 15.2 right and 4.6 fwd. The push-off foot is now pinned while he turns, so the turn no longer drags it (dodge-phase slide 0.017 m). The camera still follows the sim position, with max acceleration 0.03."
+   },
+   {
+    "item": "Do not break: cold boot, 33 bouts, 40 s bot play, ?cast=old, probes",
+    "state": "done_and_seen",
+    "evidence": "boot.mjs reported exceptions [] and bootErrors [] on every reload. proof/sweep_v2_final/sweep.json: 33 of 33 reached FIGHT with 0 errors. proof/play40_v2_final: t2, c3 (19 dodges, 19 rolls), c2 beast, j1 joust and t1 training, 40 s each, 0 errors. proof/play_castold_v2: t2 and c3 with 0 errors and 0 rolls (old dodge). The ?cast=old intro is clean. tools/probe_combat.mjs 45/45 PASS, probe_match.mjs 26/26 PASS, probe_joust.mjs 14/14 PASS."
+   },
+   {
+    "item": "Attack pressed right after the roll",
+    "state": "done_and_seen",
+    "evidence": "proof/v2_roll_player_attack_after_J (armoured, J pressed on the dodge's last tick): ss_attack_combo windup starts 2 frames later, and the body goes from -150/-177 deg to 0 deg off the sim facing within 16-18 frames (0.27-0.30 s), during the windup."
+   }
+  ],
+  "changed_files": [
+   "runtime/view/cast.js",
+   "runtime/view/bout.js",
+   "runtime/boot.js"
+  ],
+  "proof_files": [
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_index.json",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_BEFORE_roll_player_bare_v69build",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_BEFORE_roll_side_back_soot.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_FINAL_roll_player_bare",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_FINAL_roll_player_scutum_armour",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_player_attack_after_J",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_ai_m1_opp1_minotaur",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_ai_g4_opp1_retiarius",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_ai_t4_opp1_hoplomachus",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_ai_v2_opp2_dimachaerus",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_sheet_armour_and_ai.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_bare_side_back_fullframe.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_roll_bare_player_back.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_BEFORE_intro_stepped_v69build",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_F_istep_desk",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_F_istep_phone",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_F_rt_desk",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_F_rt_phone",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_joust_glide_with_HUD_desktop.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/v2_intro_joust_glide_with_HUD_phone.jpg",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/sweep_v2_final/sweep.json",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/play40_v2_final",
+   "C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hotfix_v69/proof/play_castold_v2"
+  ],
+  "notes_for_porting": [
+   "The previous builder's v69 version of each file is saved at C:/Users/TestRun/AppData/Local/Temp/claude/22dbc6abd7e65413/994d0125-51be-4bad-857a-ab94d6387ad5/scratchpad/hf69c/base. Diff with --strip-trailing-cr: cast.js about 232 lines, bout.js about 170 lines. Both files are CRLF. runtime/boot.js was not touched this round; its only v69 change (the builder's) is the intro card shown 5.0 s instead of 6.4 s, which the glide timing depends on: the glide starts at entry 4.4 + salute 1.1 = 5.5 s, after the card's 0.45 s fade.",
+   "ROLL TIMING (cast.js _startRoll, rollPlan, rollPlanAt). The sim really carries a dodge for ceil(0.42*60)/60 = 26 steps = 0.433 s, so the travel is dodgeVelocity * 0.433 (3.64 m for a 3.53 m dodge), not mob.dodgeDistance. The clip starts at the push-off (the later of the two feet's first lift in manifest foot_contacts: 0.1 s for roll_fwd), plus rate * f.phaseT for a dodge that began on an earlier sim step. The landing is the first touch-down after that (0.733) + ROLL.settle 0.05 = 0.783. rate = (land - start) / 0.4333, about 1.58.",
+   "ROLL TRAVEL WARP (_rollWarp, called right after root.position is set from the sim, before root.rotation). The drawn root = the sim position + dir * off, where off = (plan fraction at the clip time drawn this frame) * dist - (the sim's travel along dir from x0). x0 = this._simCur, the last drawn sim position before the dodge. The stretch G = 1 + (distClip - A) / B, where A = the clip's travel from start to land and B = that travel weighted by a flat-topped bump over [start, touch - 0.1], eased in and out over its first and last fifth. G is clamped to 0.3-4 (about 2.9 for a 3.64 m bare dodge on hipsScale 1). off is clamped to |plan - linear| + 0.15 so a wall that stops the sim stops the body. After the sim's dodge ends: off = base (decays over 0.08 s) + slot weight * (clip T(t) - T(land)) * hipsScale, so the get-up's own travel carries him only as far as its blend weight. The warp ends when the slot's weight is under 0.02, and any gap left goes to _wRest and eases out over 0.08 s.",
+   "Mid-roll the drawn body is up to 0.6-0.83 m ahead of or behind the sim position (the camera pivot). That is by design and invisible to the camera, which still follows the sim (camera acceleration 0.03 m per frame squared, unchanged). Opponents read his hips from the sim position (_hipRel is root-relative), not from the drawn body.",
+   "PUSH-OFF PIN (_rollPushOff, called in update() right after model.position.y = this._lift, before the rolling _kitGround pass). The lower toe at the first roll frame stays at the xz it had last frame in guard. Those positions are stored after _footLock only when _mw is already fresh, so no extra matrix pass. The whole root is shifted each frame (not cumulative: the root is re-set from the sim every frame). The pin lets go when the toe is 5 cm above root.y, after 0.2 s, or once the body is 1.2 m off it. The last shift is then handed to W.hold and eased out over ROLL.pushOut 0.25 s.",
+   "LIFT. While rolling and needing more lift, the ground lift is now met in one frame (it was 40/s), which removed 3-4 cm of toe sinking in the first dive frames (lowest bone went from -0.046 to -0.003).",
+   "FOOT LOCK (generic, _footLock arc). Once a re-step arc is past u 0.5 and its foot is within 4 cm of the ground (ball.y - root.y + lift), its target xz is frozen (st.fix), and at done L.p = st.fix. It used to chase the clip's ball while the body turned about 9 deg a frame (the 0.1-0.15 m per frame slides at the end of the turn-back). This changes every re-step in the game, so watch it if your foot lock has changed.",
+   "DOTS (bout.js case 'dodge'). The vfx.dust puff is skipped when r.actor.isCast && r.actor.set.slot.roll. The root cause is vfx.js: dust fades instanceColor to black instead of opacity. It is still live for beasts, ?cast=old and the line ~1282 dust; the fix belongs in vfx.js (out of my scope).",
+   "OPENING SHOT (bout.js _introShot, after the hand-over block). (1) allowW = halfW + (glideHalfW - halfW) * e; glideHalfW is now 0.70 (was 0.66) and halfW 0.74. This removes the one-frame widen at e=0+, the 60 to 65.8 deg pop. (2) Raw targets (wideT deg, turnT rad, tiltT rad) are computed from the base camera every frame and damped in this._introFix at I.fix = 9/s: 1.8x faster while a need grows, 0.5x while the lens narrows. (3) Let-go factors: turn over e 0.75-1 (fixOut), wider lens over e 0.45-1 (fixOutWide), tilt over e 0.88-1 (fixOutTilt), all smoothstep, so everything is exactly 0 at FIGHT with no step. (4) A hard pass after that: past hardW 0.77 of the half-width, or hardV [0.8, 0.9] of the half-height, the least turn or tilt is applied at once (scaled by the let-go). If the spread is wider than 2*hardW, it centres and opens the lens. (5) _introTilt: feet above vBand[0] = 0.72 below centre and crowns under vBand[1] = 0.82. Where a body is over the player's HUD panel (#hd-me rect read live, NDC, +0.04 x margin), its feet are kept panelMargin 0.06 above the panel top, but only while that does not push anyone off the frame: up > dnP returns up. Only a real conflict (up > dn) widens the lens, by 1.3 x the overflow in degrees. Widening for the panel alone brought back a zoom kink. (6) The stands guard height (S.ex) rises at once and falls at 6/s, which removed a 2.2 m one-frame drop crossing the wall (k2 at phone size).",
+   "TRAPS. Python file edits on Windows turned CRLF into LF; I restored CRLF with scratchpad/hf69c/crlf_fix.py. The stepped harness (__test.step) does not move the HTML intro card, which runs on real-time timers, so 'under card' flags in stepped runs are artefacts; check the card only in the real-time runs (qa_intro.mjs). Freezing requestAnimationFrame for HUD screenshots (qa_ihud.mjs) kills the game loop until the page reloads, and key and AI dodges then silently stop working: always reload afterwards. The armour bought by --equip persists in the rig profile's save; unequip with __test.equipItem(slot, null)."
+  ],
+  "not_done_or_unverified": [
+   "Phone (844x390) joust glide: for about 0.1-0.15 s around T6.38-6.43 the rider is mostly behind the phone HUD panel, which covers about 57% of the width. Only his head and lance show. Both riders stay in the frame. On desktop only the hooves touch the panel corner for about 3-5 frames.",
+   "Roll after the dodge: the armoured left roll still shows 0.68 m of 'planted toe' movement over 45 frames, AI rolls 0.15-0.56 m, and attacking straight out of the roll 0.90-1.05 m. These are low re-step arcs (toe 2.5-4 cm above the sand) and the swing's own lunge steps, not drags. I did not raise the re-step arc height, because the foot lock is shared by every turn in the game.",
+   "The net man (g4 retiarius) still shows 0.13-0.18 m of dodge-phase slide: one take-off frame of his unpinned foot at 3 cm.",
+   "The whip turn onto the line of travel is unchanged: up to 26.7 deg per 1/60 s on a straight-back roll.",
+   "Tiny men in the first ~1.5 s of the entry (2.2-3.7% of screen height) are unchanged. It is inherent to framing both gates from a lens that has to clear the stands.",
+   "vfx.dust still fades to black for beasts, ?cast=old and the other dust uses. That fix belongs in vfx.js, which was outside this lane's scope.",
+   "The provocator and scissor bodies were not seen rolling: no ladder bout uses them (only a mapping in runtime/data/moves.js).",
+   "The touch layout (card at the top) and frame timings were not measured; the machine was busy, with real-time runs at 8-48 fps."
+  ]
+ }
+}

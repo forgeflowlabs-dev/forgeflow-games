@@ -1,0 +1,224 @@
+[
+  {
+    "slug": "first_kill",
+    "name": "First Blood",
+    "description": "Destroy your first enemy.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "reach_wave_3",
+    "name": "Geometric Survivor",
+    "description": "Reach Wave 3.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "reach_wave_5",
+    "name": "Halfway to Glory",
+    "description": "Reach Wave 5.",
+    "tier": "silver"
+  },
+  {
+    "slug": "reach_wave_7",
+    "name": "Crystal Storm",
+    "description": "Reach Wave 7.",
+    "tier": "silver"
+  },
+  {
+    "slug": "reach_wave_9",
+    "name": "Endgame",
+    "description": "Reach Wave 9.",
+    "tier": "gold"
+  },
+  {
+    "slug": "boss_world1",
+    "name": "Geometry Down",
+    "description": "Defeat the first boss, HELIX.",
+    "tier": "silver"
+  },
+  {
+    "slug": "boss_world2",
+    "name": "Squid Hunter",
+    "description": "Defeat the second boss, LEVIATHAN.",
+    "tier": "gold"
+  },
+  {
+    "slug": "multiplier_25",
+    "name": "Combo Climber",
+    "description": "Reach a x25 multiplier.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "multiplier_50",
+    "name": "Combo Overload",
+    "description": "Reach a x50 multiplier.",
+    "tier": "silver"
+  },
+  {
+    "slug": "multiplier_max",
+    "name": "Multiplier Master",
+    "description": "Cap the multiplier at x99.",
+    "tier": "gold"
+  },
+  {
+    "slug": "score_50k",
+    "name": "Half-Million Volts",
+    "description": "Score 50,000 points.",
+    "tier": "silver"
+  },
+  {
+    "slug": "score_100k",
+    "name": "Six Figures",
+    "description": "Score 100,000 points.",
+    "tier": "gold"
+  },
+  {
+    "slug": "first_bomb",
+    "name": "Smart Bomb",
+    "description": "Detonate your first bomb.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "no_bomb_run",
+    "name": "Bombless Survivor",
+    "description": "Clear Wave 5 without using a bomb.",
+    "tier": "gold"
+  },
+  {
+    "slug": "multikill_5",
+    "name": "Pentakill",
+    "description": "Destroy 5 enemies within 1 second.",
+    "tier": "silver"
+  },
+  {
+    "slug": "pinwheel_clear",
+    "name": "Pinwheel Slayer",
+    "description": "Destroy 20 pinwheels (counts across runs).",
+    "tier": "silver"
+  },
+  {
+    "slug": "gravity_well_kill",
+    "name": "Singularity",
+    "description": "Destroy a Gravity Well.",
+    "tier": "silver"
+  },
+  {
+    "slug": "extra_life",
+    "name": "Spare Heart",
+    "description": "Pick up an extra life.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "speed_boost",
+    "name": "Lightning Reflexes",
+    "description": "Pick up an Overdrive charge.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "wave_skip",
+    "name": "Wave Warper",
+    "description": "Skip ahead with the N key to a wave you have already reached.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "no_death_world",
+    "name": "Untouched World",
+    "description": "Clear five waves in a row without losing a life.",
+    "tier": "gold"
+  },
+  {
+    "slug": "long_combo_15s",
+    "name": "Sustained Fury",
+    "description": "Hold a x10+ multiplier for 15 seconds.",
+    "tier": "gold"
+  },
+  {
+    "slug": "survive_all",
+    "name": "Vector God",
+    "description": "Survive past Wave 9.",
+    "tier": "gold"
+  },
+  {
+    "slug": "boss_world3",
+    "name": "Crystal Shatterer",
+    "description": "Defeat the third boss, SINGULARITY.",
+    "tier": "gold"
+  },
+  {
+    "slug": "world_3_no_hit",
+    "name": "Crystal Master",
+    "description": "Defeat any boss without taking a hit.",
+    "tier": "gold"
+  },
+  {
+    "slug": "tutorial_done",
+    "name": "Boot Sequence",
+    "description": "Finish the flight school tutorial.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "first_card",
+    "name": "Field Upgrade",
+    "description": "Pick your first upgrade card.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "boss_hivemind",
+    "name": "Hive Cracker",
+    "description": "Defeat the fifth boss, HIVEMIND.",
+    "tier": "gold"
+  },
+  {
+    "slug": "boss_eclipse",
+    "name": "Total Eclipse",
+    "description": "Defeat ECLIPSE, the final boss.",
+    "tier": "diamond"
+  },
+  {
+    "slug": "boss_rush_clear",
+    "name": "Rush Hour",
+    "description": "Clear Boss Rush.",
+    "tier": "gold"
+  },
+  {
+    "slug": "daily_played",
+    "name": "Daily Driver",
+    "description": "Finish a Daily Seed run.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "all_ships",
+    "name": "Hangar Queen",
+    "description": "Unlock all four ships.",
+    "tier": "silver"
+  },
+  {
+    "slug": "chain_lightning_5",
+    "name": "Storm Caller",
+    "description": "Destroy 5 enemies with a single chain-lightning hit.",
+    "tier": "silver"
+  },
+  {
+    "slug": "drone_squad",
+    "name": "Wingmen",
+    "description": "Fly with three orbit drones at once.",
+    "tier": "silver"
+  },
+  {
+    "slug": "wave_15",
+    "name": "Deep Storm",
+    "description": "Reach Wave 15.",
+    "tier": "gold"
+  },
+  {
+    "slug": "wave_25",
+    "name": "Eye of the Storm",
+    "description": "Reach Wave 25.",
+    "tier": "diamond"
+  },
+  {
+    "slug": "score_500k",
+    "name": "Half a Million",
+    "description": "Score 500,000 points in one run.",
+    "tier": "diamond"
+  }
+]

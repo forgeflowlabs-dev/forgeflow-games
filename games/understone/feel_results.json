@@ -1,0 +1,162 @@
+{
+ "when": "2026-12-09 01:39:45",
+ "results": [
+  {
+   "step": "Hit-stop setting exists and defaults to on",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "real sword hits freeze the sim (frozenMs > 0)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "frozen 908 ms over 6251 ms"
+  },
+  {
+   "step": "sim tick does not advance while frozen",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "0 frozen sample pairs, 0 violations"
+  },
+  {
+   "step": "Hit-stop OFF: no freeze at all",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "frozen 0 ms"
+  },
+  {
+   "step": "hit-stop withholds < 30% of real time with the mouse held on three zombies",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "frozen 15% (sim speed on 0.82x vs off 0.97x of real; headless software GL is below 1x either way)"
+  },
+  {
+   "step": "knockback visibly moves a zombie (>= 12 px) and stuns it",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'maxd': 20.549255927835475, 'stun': 10}"
+  },
+  {
+   "step": "fight: greenSlime dies to a real iron-sword fight",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "HP 100 -> 100 "
+  },
+  {
+   "step": "fight: greenSlime damage taken is survivable (< 60% of HP)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "step": "fight: zombie dies to a real iron-sword fight",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "HP 100 -> 85 "
+  },
+  {
+   "step": "fight: zombie damage taken is survivable (< 60% of HP)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "15"
+  },
+  {
+   "step": "fight: demonEye dies to a real iron-sword fight",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "HP 100 -> 100 "
+  },
+  {
+   "step": "fight: demonEye damage taken is survivable (< 60% of HP)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "step": "fight: skeleton dies to a real iron-sword fight",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "HP 100 -> 100 "
+  },
+  {
+   "step": "fight: skeleton damage taken is survivable (< 60% of HP)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "0"
+  },
+  {
+   "step": "H quick-heals without switching weapons",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "70"
+  },
+  {
+   "step": "potion sickness blocks a second quick heal",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "death: a quarter of the coins spill into a purse",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'money': 3000, 'purse': 1000, 'dead': True}"
+  },
+  {
+   "step": "C opens the crafting panel",
+   "mode": "REAL",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "step": "every station type has a placeable tile in the registry",
+   "mode": "ASSIST",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "step": "every recipe crafted by REAL click on its row (156/156)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "step": "Shift+click crafts in bulk (platforms from wood)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'platform': 100, 'wood': 50}"
+  },
+  {
+   "step": "hold repeats crafting and stops on release",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "90->81->81"
+  },
+  {
+   "step": "search by ingredient name lists recipes that use it",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "23"
+  },
+  {
+   "step": "recipe book lists every recipe (no 120 cap)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "156 rows / 156 recipes"
+  },
+  {
+   "step": "full pack: ingredients free a slot and the bar lands in the pack (nothing lost)",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "{'bar': 1, 'ore': 0, 'dropped': 0}"
+  },
+  {
+   "step": "no page errors / console errors during the run",
+   "mode": "REAL",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "console": []
+}

@@ -1,0 +1,318 @@
+{
+  "url": "https://forgeflow-games-cdn.isimcha85.workers.dev/blocktooth/?autostart=1&dev=1&titan=molo&biome=grideast&seed=1337&mode=vs&bots=regular",
+  "viaMenu": false,
+  "headless": true,
+  "loadingS": 2.8,
+  "obsStart": {
+    "world": true,
+    "mode": "vs",
+    "tick": 0,
+    "t": 0,
+    "view": 0,
+    "result": null,
+    "endT": -1,
+    "vs": {
+      "phase": "countdown",
+      "startT": 5,
+      "clock": -5,
+      "crown": -1,
+      "winner": -1,
+      "order": [],
+      "ring": {
+        "cx": 0,
+        "cz": 0,
+        "r": 764,
+        "step": -1
+      },
+      "tenders": [
+        {
+          "gate": "stencil1",
+          "state": "pending"
+        },
+        {
+          "gate": "cordon2",
+          "state": "pending"
+        },
+        {
+          "gate": "switchboard5",
+          "state": "pending"
+        }
+      ]
+    },
+    "players": [
+      {
+        "slot": 0,
+        "titan": "molo",
+        "x": -144,
+        "z": -27,
+        "height": 1.2,
+        "hp": 140,
+        "maxHp": 140,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": false,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 0,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 0
+      },
+      {
+        "slot": 1,
+        "titan": "voltkite",
+        "x": 144,
+        "z": -27,
+        "height": 1.2,
+        "hp": 90,
+        "maxHp": 90,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 0,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 0
+      },
+      {
+        "slot": 2,
+        "titan": "hearthback",
+        "x": -144,
+        "z": 117,
+        "height": 1.2,
+        "hp": 170,
+        "maxHp": 170,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 0,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 0
+      },
+      {
+        "slot": 3,
+        "titan": "briarwick",
+        "x": 144,
+        "z": 117,
+        "height": 1.2,
+        "hp": 120,
+        "maxHp": 120,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 0,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 0
+      }
+    ],
+    "floorsPct": 100
+  },
+  "obsEnd": {
+    "world": true,
+    "mode": "vs",
+    "tick": 373,
+    "t": 12.4333333333333,
+    "view": 0,
+    "result": null,
+    "endT": -1,
+    "vs": {
+      "phase": "open",
+      "startT": 5,
+      "clock": 7.4333333333333,
+      "crown": -1,
+      "winner": -1,
+      "order": [],
+      "ring": {
+        "cx": 57.2970214383165,
+        "cz": -61.237002794876155,
+        "r": 764,
+        "step": -1
+      },
+      "tenders": [
+        {
+          "gate": "stencil1",
+          "state": "pending"
+        },
+        {
+          "gate": "cordon2",
+          "state": "pending"
+        },
+        {
+          "gate": "switchboard5",
+          "state": "pending"
+        }
+      ]
+    },
+    "players": [
+      {
+        "slot": 0,
+        "titan": "molo",
+        "x": -144,
+        "z": -27,
+        "height": 1.2,
+        "hp": 109.99999999999999,
+        "maxHp": 140,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": false,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 100,
+        "railOpen": true,
+        "offer": [
+          "property_line_dispute",
+          "growth_spurt_memo",
+          "lost_and_found"
+        ],
+        "pending": 1,
+        "owned": 0
+      },
+      {
+        "slot": 1,
+        "titan": "voltkite",
+        "x": 147.94701196125254,
+        "z": 3.0589113557599363,
+        "height": 1.2,
+        "hp": 90,
+        "maxHp": 90,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 100.018,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 1
+      },
+      {
+        "slot": 2,
+        "titan": "hearthback",
+        "x": -128.89960814906814,
+        "z": 117.40244754854055,
+        "height": 1.2,
+        "hp": 165,
+        "maxHp": 170,
+        "level": 1,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 100.008,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 1
+      },
+      {
+        "slot": 3,
+        "titan": "briarwick",
+        "x": 161.45561952725126,
+        "z": 117.27080046809262,
+        "height": 1.407535558817885,
+        "hp": 117.52543859649118,
+        "maxHp": 120,
+        "level": 2,
+        "rank": 0,
+        "alive": true,
+        "elim": false,
+        "bot": true,
+        "place": 0,
+        "evictions": 0,
+        "ko": 0,
+        "score": 100.076,
+        "railOpen": false,
+        "offer": null,
+        "pending": 0,
+        "owned": 2
+      }
+    ],
+    "floorsPct": 100
+  },
+  "zebra": {
+    "ok": true,
+    "rows": [
+      {
+        "slot": 0,
+        "x": -144,
+        "z": -27,
+        "inside": true,
+        "dist": 0
+      },
+      {
+        "slot": 1,
+        "x": 144,
+        "z": -27,
+        "inside": true,
+        "dist": 0
+      },
+      {
+        "slot": 2,
+        "x": -144,
+        "z": 117,
+        "inside": true,
+        "dist": 0
+      },
+      {
+        "slot": 3,
+        "x": 144,
+        "z": 117,
+        "inside": true,
+        "dist": 0
+      }
+    ],
+    "minSep": 144,
+    "pitch": 72
+  },
+  "phases": [
+    "countdown",
+    "open"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": null,
+  "notRun": null,
+  "verdict": "BOOTS CLEAN",
+  "problems": []
+}

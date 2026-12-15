@@ -1,0 +1,263 @@
+[16:05:33 +   2s] open http://localhost:5802?dev=1&quality=0 (dev=1 only exposes __BT__ for observation; NO cheat.* / vs.dev.* is called)
+[16:05:37 +   6s]     ArrowRight → focus VOLT-KITE
+[16:05:38 +   7s]     ArrowRight → focus WHITE STACKS
+[16:05:39 +   8s]     ArrowRight → focus LOCKWATER
+[16:05:40 +   9s] menus OK {"steps": ["title reached (screen=title)", "title: pressed V on the visible 'VS PRACTICE' chip", "titan card voltkite + Enter", "biome card lockwater + Enter", "VS world exists (screen=loading)"], "screens": ["select"]}
+[16:05:40 +   9s] PHASE countdown at match clock -5.0 s (wall +0 s)
+[16:05:43 +  12s] TENDER 1 stencil1: None -> pending (clock -5)
+[16:05:44 +  13s] TENDER 2 cordon2: None -> pending (clock -5)
+[16:05:45 +  14s] TENDER 3 switchboard5: None -> pending (clock -5)
+[16:05:45 +  14s] RING step -1 radius 802 (clock -5)
+[16:05:45 +  14s] CROWN (FRONT PAGE) -> seat -1 (clock -5)
+[16:05:45 +  14s] T  -5.0s countdown fps 25 ring 802 | 0:volt LV1 100% ko0 ev0 | 1:molo LV1 100% ko0 ev0 | 2:hear LV1 100% ko0 ev0 | 3:bria LV1 100% ko0 ev0 | feed [] | banner ZONING DISPUTEFOUR APPLICANTS, ONE CITY rail True
+[16:05:45 +  14s] RAIL open for me (offer ['condemned_structure', 'speed_bump_waiver', 'property_line_dispute'], LV 1, clock -4.7)
+[16:05:46 +  15s] RAIL pick key Digit1 -> owned 0 -> 1, match clock -4.67 -> -3.37 (sim kept running: True), screen play
+[16:05:47 +  16s] T  -3.2s countdown fps 30 ring 802 | 0:volt LV1 100% ko0 ev0 | 1:molo LV1 100% ko0 ev0 | 2:hear LV1 100% ko0 ev0 | 3:bria LV1 100% ko0 ev0 | feed [] | banner ZONING DISPUTEFOUR APPLICANTS, ONE CITY rail True
+[16:05:50 +  19s] PHASE open at match clock 0.1 s (wall +10 s)
+[16:05:53 +  22s] T   2.8s open fps 49 ring 802 | 0:volt LV1 100% ko0 ev0 | 1:molo LV1 100% ko0 ev0 | 2:hear LV1 100% ko0 ev0 | 3:bria LV1 99% ko0 ev0 | feed ['OPEN HOUSE'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:05:59 +  28s] T   8.9s open fps 49 ring 802 | 0:volt LV1 96% ko0 ev0 | 1:molo LV1 100% ko0 ev0 | 2:hear LV1 99% ko0 ev0 | 3:bria LV2 100% ko0 ev0 | feed ['OPEN HOUSE'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:05 +  34s] T  14.9s open fps 50 ring 802 | 0:volt LV1 99% ko0 ev0 | 1:molo LV2 98% ko0 ev0 | 2:hear LV2 100% ko0 ev0 | 3:bria LV2 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:07 +  36s] LEVEL me LV 1 -> 2 (clock 17)
+[16:06:07 +  36s] RAIL open for me (offer ['bulk_rate_postage', 'vk_live_wire_permit', 'downspout_suction'], LV 2, clock 17.0)
+[16:06:08 +  37s] RAIL pick key Digit2 -> owned 1 -> 2, match clock 17.00 -> 18.20 (sim kept running: True), screen play
+[16:06:11 +  40s] T  20.9s open fps 48 ring 802 | 0:volt LV2 100% ko0 ev0 | 1:molo LV2 100% ko0 ev0 | 2:hear LV2 100% ko0 ev0 | 3:bria LV3 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:17 +  46s] T  27.0s open fps 50 ring 802 | 0:volt LV2 100% ko0 ev0 | 1:molo LV2 100% ko0 ev0 | 2:hear LV3 99% ko0 ev0 | 3:bria LV3 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:23 +  52s] T  33.0s open fps 50 ring 802 | 0:volt LV2 100% ko0 ev0 | 1:molo LV2 100% ko0 ev0 | 2:hear LV3 100% ko0 ev0 | 3:bria LV3 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:29 +  58s] T  39.0s open fps 50 ring 802 | 0:volt LV2 100% ko0 ev0 | 1:molo LV3 99% ko0 ev0 | 2:hear LV3 100% ko0 ev0 | 3:bria LV3 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:32 +  61s] LEVEL me LV 2 -> 3 (clock 42)
+[16:06:32 +  61s] RAIL open for me (offer ['downspout_suction', 'wide_load', 'vk_live_wire_permit'], LV 3, clock 42.1)
+[16:06:33 +  62s] RAIL pick key Digit3 -> owned 2 -> 3, match clock 42.10 -> 43.30 (sim kept running: True), screen play
+[16:06:35 +  64s] T  45.1s open fps 48 ring 802 | 0:volt LV3 100% ko0 ev0 | 1:molo LV3 100% ko0 ev0 | 2:hear LV4 100% ko0 ev0 | 3:bria LV4 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:41 +  70s] T  51.1s open fps 50 ring 802 | 0:volt LV3 100% ko0 ev0 | 1:molo LV4 100% ko0 ev0 | 2:hear LV4 100% ko0 ev0 | 3:bria LV4 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:06:47 +  76s] LEVEL me LV 3 -> 4 (clock 57)
+[16:06:47 +  76s] RAIL open for me (offer ['curbside_buffet', 'spare_parts_bin', 'jaywalkers_rhythm'], LV 4, clock 56.7)
+[16:06:48 +  77s] RAIL pick key Digit1 -> owned 3 -> 4, match clock 56.67 -> 57.80 (sim kept running: True), screen play
+[16:06:48 +  77s] T  57.9s open fps 48 ring 802 | 0:volt LV4 92% ko0 ev0 | 1:molo LV4 100% ko0 ev0 | 2:hear LV4 99% ko0 ev0 | 3:bria LV5 98% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail True
+[16:06:54 +  83s] T  63.9s open fps 46 ring 802 | 0:volt LV4 94% ko0 ev0 | 1:molo LV4 100% ko0 ev0 | 2:hear LV5 100% ko0 ev0 | 3:bria LV5 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:00 +  89s] T  70.0s open fps 50 ring 802 | 0:volt LV4 99% ko0 ev0 | 1:molo LV4 100% ko0 ev0 | 2:hear LV5 98% ko0 ev0 | 3:bria LV6 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:01 +  90s] LEVEL me LV 4 -> 5 (clock 71)
+[16:07:01 +  90s] RAIL open for me (offer ['vk_tripped_breaker', 'condemnation_notice', 'cease_and_desist'], LV 5, clock 70.9)
+[16:07:02 +  91s] RAIL pick key Digit2 -> owned 4 -> 5, match clock 70.93 -> 72.10 (sim kept running: True), screen play
+[16:07:06 +  95s] T  76.0s open fps 50 ring 802 | 0:volt LV5 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV6 97% ko0 ev0 | 3:bria LV6 98% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:12 + 101s] T  82.1s open fps 50 ring 802 | 0:volt LV5 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV6 96% ko0 ev0 | 3:bria LV6 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:18 + 107s] RANK-UP seat 3 reached LV 7 (clock 88)
+[16:07:18 + 107s] T  88.1s open fps 50 ring 802 | 0:volt LV5 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV6 98% ko0 ev0 | 3:bria LV7 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:19 + 108s] LEVEL me LV 5 -> 6 (clock 89)
+[16:07:19 + 108s] RAIL open for me (offer ['jaywalkers_rhythm', 'night_shift_nurse', 'street_sweeper'], LV 6, clock 88.8)
+[16:07:20 + 109s] RAIL pick key Digit3 -> owned 5 -> 6, match clock 88.80 -> 89.97 (sim kept running: True), screen play
+[16:07:20 + 109s] TENDER 1 stencil1: pending -> marker (clock 90)
+[16:07:22 + 111s] RANK-UP seat 2 reached LV 7 (clock 92)
+[16:07:24 + 113s] T  94.2s open fps 49 ring 802 | 0:volt LV6 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV7 100% ko0 ev0 | 3:bria LV7 100% ko0 ev0 | feed ['PUBLIC TENDER: STENCIL-1 IN 15 S · BIDS BY DAMAGE'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:30 + 119s] T 100.3s open fps 49 ring 802 | 0:volt LV6 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV7 98% ko0 ev0 | 3:bria LV7 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:35 + 124s] TENDER 1 stencil1: marker -> live (clock 105)
+[16:07:36 + 125s] T 106.3s open fps 50 ring 802 | 0:volt LV6 100% ko0 ev0 | 1:molo LV5 100% ko0 ev0 | 2:hear LV8 98% ko0 ev0 | 3:bria LV8 98% ko0 ev0 | feed ['STENCIL-1 IS ON THE STREET'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:42 + 131s] T 112.3s open fps 50 ring 802 | 0:volt LV6 100% ko0 ev0 | 1:molo LV6 100% ko0 ev0 | 2:hear LV8 99% ko0 ev0 | 3:bria LV8 100% ko0 ev0 | feed ['STENCIL-1 IS ON THE STREET'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:48 + 137s] T 118.4s open fps 50 ring 802 | 0:volt LV6 100% ko0 ev0 | 1:molo LV6 100% ko0 ev0 | 2:hear LV8 100% ko0 ev0 | 3:bria LV8 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:50 + 139s] LEVEL me LV 6 -> 7 (clock 120)
+[16:07:50 + 139s] RANK-UP seat 0 reached LV 7 (clock 120)
+[16:07:50 + 139s] RAIL open for me (offer ['commuter_pass', 'long_arm_statute', 'public_address_system'], LV 7, clock 119.9)
+[16:07:51 + 140s] RAIL pick key Digit1 -> owned 6 -> 7, match clock 119.90 -> 120.77 (sim kept running: True), screen play
+[16:07:54 + 143s] T 124.4s open fps 48 ring 802 | 0:volt LV7 100% ko0 ev0 | 1:molo LV6 100% ko0 ev0 | 2:hear LV9 100% ko0 ev0 | 3:bria LV8 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:07:59 + 149s] RANK-UP seat 1 reached LV 7 (clock 130)
+[16:08:00 + 149s] T 130.5s open fps 50 ring 802 | 0:volt LV7 100% ko0 ev0 | 1:molo LV7 100% ko0 ev0 | 2:hear LV9 100% ko0 ev0 | 3:bria LV8 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:06 + 156s] T 136.6s open fps 48 ring 802 | 0:volt LV7 100% ko0 ev0 | 1:molo LV7 100% ko0 ev0 | 2:hear LV9 100% ko0 ev0 | 3:bria LV8 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:07 + 156s] LEVEL me LV 7 -> 8 (clock 137)
+[16:08:07 + 156s] RAIL open for me (offer ['vk_extra_outlet', 'doggy_bag', 'complaint_department'], LV 8, clock 136.7)
+[16:08:07 + 156s] RAIL pick key Digit2 -> owned 7 -> 8, match clock 136.67 -> 137.57 (sim kept running: True), screen play
+[16:08:12 + 161s] TENDER 1 stencil1: live -> paid (clock 142)
+[16:08:13 + 162s] T 142.7s open fps 48 ring 802 | 0:volt LV8 100% ko0 ev0 | 1:molo LV9 93% ko0 ev0 | 2:hear LV9 100% ko0 ev0 | 3:bria LV9 100% ko0 ev0 | feed ['BIDS PAID · MOLO TOP BIDDER ON STENCIL-1'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:17 + 166s] LEVEL me LV 8 -> 9 (clock 147)
+[16:08:17 + 166s] RAIL open for me (offer ['loose_masonry', 'glass_ceiling', 'street_sweeper'], LV 9, clock 147.1)
+[16:08:18 + 167s] RAIL pick key Digit3 -> owned 8 -> 9, match clock 147.10 -> 147.97 (sim kept running: True), screen play
+[16:08:19 + 168s] T 148.7s open fps 50 ring 802 | 0:volt LV9 100% ko0 ev0 | 1:molo LV9 100% ko0 ev0 | 2:hear LV10 100% ko0 ev0 | 3:bria LV9 100% ko0 ev0 | feed ['BIDS PAID · MOLO TOP BIDDER ON STENCIL-1'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:25 + 174s] T 154.7s open fps 50 ring 802 | 0:volt LV9 100% ko0 ev0 | 1:molo LV10 100% ko0 ev0 | 2:hear LV10 100% ko0 ev0 | 3:bria LV9 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:31 + 180s] T 160.8s open fps 49 ring 802 | 0:volt LV9 100% ko0 ev0 | 1:molo LV10 100% ko0 ev0 | 2:hear LV10 100% ko0 ev0 | 3:bria LV10 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:31 + 180s] LEVEL me LV 9 -> 10 (clock 161)
+[16:08:31 + 180s] RAIL open for me (offer ['property_line_dispute', 'brownout', 'substation_hum'], LV 10, clock 161.1)
+[16:08:32 + 181s] RAIL pick key Digit1 -> owned 9 -> 10, match clock 161.07 -> 161.93 (sim kept running: True), screen play
+[16:08:37 + 186s] T 166.8s open fps 50 ring 802 | 0:volt LV10 100% ko0 ev0 | 1:molo LV10 100% ko0 ev0 | 2:hear LV11 100% ko0 ev0 | 3:bria LV10 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:43 + 192s] T 172.8s open fps 50 ring 802 | 0:volt LV10 100% ko0 ev0 | 1:molo LV11 100% ko0 ev0 | 2:hear LV11 100% ko0 ev0 | 3:bria LV10 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:49 + 198s] T 178.8s open fps 50 ring 802 | 0:volt LV10 100% ko0 ev0 | 1:molo LV11 100% ko0 ev0 | 2:hear LV11 96% ko0 ev0 | 3:bria LV11 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:08:52 + 201s] LEVEL me LV 10 -> 11 (clock 182)
+[16:08:52 + 201s] RAIL open for me (offer ['rebar_molars', 'emergency_exit_plan', 'hairline_crack'], LV 11, clock 182.0)
+[16:08:53 + 202s] RAIL pick key Digit2 -> owned 10 -> 11, match clock 182.03 -> 182.90 (sim kept running: True), screen play
+[16:08:55 + 204s] T 184.9s open fps 50 ring 802 | 0:volt LV11 100% ko0 ev0 | 1:molo LV11 100% ko0 ev0 | 2:hear LV11 95% ko0 ev0 | 3:bria LV11 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:01 + 210s] T 190.9s open fps 50 ring 802 | 0:volt LV11 100% ko0 ev0 | 1:molo LV11 100% ko0 ev0 | 2:hear LV11 98% ko0 ev0 | 3:bria LV11 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:05 + 214s] TENDER 2 cordon2: pending -> marker (clock 195)
+[16:09:07 + 216s] LEVEL me LV 11 -> 12 (clock 197)
+[16:09:07 + 216s] T 197.0s open fps 49 ring 802 | 0:volt LV12 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV12 99% ko0 ev0 | 3:bria LV11 100% ko0 ev0 | feed ['PUBLIC TENDER: CORDON-2 IN 15 S · BIDS BY DAMAGE'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail True
+[16:09:07 + 216s] RAIL open for me (offer ['commuter_pass', 'street_sweeper', 'vk_live_wire_permit'], LV 12, clock 197.0)
+[16:09:08 + 217s] RAIL pick key Digit3 -> owned 11 -> 12, match clock 197.00 -> 197.93 (sim kept running: True), screen play
+[16:09:13 + 222s] T 203.1s open fps 50 ring 802 | 0:volt LV12 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV12 100% ko0 ev0 | 3:bria LV12 100% ko0 ev0 | feed ['PUBLIC TENDER: CORDON-2 IN 15 S · BIDS BY DAMAGE'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:19 + 228s] T 209.1s open fps 50 ring 802 | 0:volt LV12 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV12 100% ko0 ev0 | 3:bria LV12 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:20 + 229s] TENDER 2 cordon2: marker -> live (clock 210)
+[16:09:23 + 232s] LEVEL me LV 12 -> 13 (clock 213)
+[16:09:25 + 234s] T 215.2s open fps 49 ring 802 | 0:volt LV13 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV13 100% ko0 ev0 | 3:bria LV12 100% ko0 ev0 | feed ['CORDON-2 IS ON THE STREET'] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:31 + 240s] T 221.3s open fps 49 ring 802 | 0:volt LV13 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV13 100% ko0 ev0 | 3:bria LV12 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:37 + 246s] T 227.4s open fps 50 ring 802 | 0:volt LV13 100% ko0 ev0 | 1:molo LV12 100% ko0 ev0 | 2:hear LV13 100% ko0 ev0 | 3:bria LV13 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:43 + 252s] T 233.4s open fps 50 ring 802 | 0:volt LV13 100% ko0 ev0 | 1:molo LV13 100% ko0 ev0 | 2:hear LV13 100% ko0 ev0 | 3:bria LV13 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:45 + 254s] LEVEL me LV 13 -> 14 (clock 235)
+[16:09:45 + 254s] RAIL open for me (offer ['downspout_suction', 'commuter_pass', 'emergency_exit_plan'], LV 14, clock 235.1)
+[16:09:46 + 255s] RAIL pick key Digit1 -> owned 12 -> 13, match clock 235.13 -> 236.00 (sim kept running: True), screen play
+[16:09:49 + 258s] T 239.5s open fps 50 ring 802 | 0:volt LV14 100% ko0 ev0 | 1:molo LV13 100% ko0 ev0 | 2:hear LV13 100% ko0 ev0 | 3:bria LV13 100% ko0 ev0 | feed [] | banner OPEN HOUSEEAT FIRST, ASK LATER rail False
+[16:09:50 + 259s] PHASE takeover at match clock 240.1 s (wall +250 s)
+[16:09:50 + 259s] CROWN (FRONT PAGE) -> seat 0 (clock 240)
+[16:09:55 + 264s] T 245.5s takeover fps 50 ring 802 | 0:volt LV14 100% ko0 ev0 | 1:molo LV14 100% ko0 ev0 | 2:hear LV14 100% ko0 ev0 | 3:bria LV13 100% ko0 ev0 | feed ['HOSTILE TAKEOVER', 'FRONT PAGE: YOU'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:01 + 271s] T 251.6s takeover fps 50 ring 802 | 0:volt LV14 79% ko0 ev0 | 1:molo LV14 84% ko0 ev0 | 2:hear LV14 100% ko0 ev0 | 3:bria LV14 80% ko0 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:03 + 272s] CROWN (FRONT PAGE) -> seat 2 (clock 253)
+[16:10:08 + 277s] T 257.6s takeover fps 50 ring 802 | 0:volt LV14 50% ko0 ev0 | 1:molo LV14 38% ko0 ev0 | 2:hear LV14 100% ko0 ev0 | 3:bria LV14 84% ko0 ev0 | feed ['FRONT PAGE: HEARTHBACK'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:11 + 280s] LEVEL me LV 14 -> 15 (clock 261)
+[16:10:11 + 280s] TENDER 2 cordon2: live -> paid (clock 261)
+[16:10:11 + 280s] CROWN (FRONT PAGE) -> seat 0 (clock 261)
+[16:10:14 + 283s] T 263.6s takeover fps 49 ring 802 | 0:volt LV15 53% ko0 ev0 | 1:molo LV15 28% ko0 ev0 | 2:hear LV15 100% ko0 ev0 | 3:bria LV14 88% ko0 ev0 | feed ['BIDS PAID · MOLO TOP BIDDER ON CORDON-2', 'FRONT PAGE: YOU'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:15 + 284s] RANK-UP seat 1 reached LV 16 (clock 265)
+[16:10:15 + 284s] CROWN (FRONT PAGE) -> seat 1 (clock 265)
+[16:10:17 + 286s] LEVEL me LV 15 -> 16 (clock 267)
+[16:10:17 + 286s] RANK-UP seat 0 reached LV 16 (clock 267)
+[16:10:17 + 286s] RAIL open for me (offer ['emergency_exit_plan', 'eminent_domain', 'doggy_bag'], LV 16, clock 266.9)
+[16:10:18 + 287s] RAIL pick key Digit2 -> owned 13 -> 14, match clock 266.87 -> 267.77 (sim kept running: True), screen play
+[16:10:20 + 289s] T 269.7s takeover fps 50 ring 802 | 0:volt LV16 73% ko0 ev0 | 1:molo LV16 47% ko0 ev0 | 2:hear LV15 100% ko0 ev0 | 3:bria LV14 96% ko0 ev0 | feed ['BIDS PAID · MOLO TOP BIDDER ON CORDON-2', 'FRONT PAGE: YOU'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:21 + 290s] RANK-UP seat 2 reached LV 16 (clock 272)
+[16:10:26 + 295s] T 275.7s takeover fps 49 ring 802 | 0:volt LV16 80% ko0 ev0 | 1:molo LV17 68% ko0 ev0 | 2:hear LV17 97% ko0 ev0 | 3:bria LV15 48% ko0 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:28 + 297s] CROWN (FRONT PAGE) -> seat 2 (clock 278)
+[16:10:28 + 298s] EVICTED seat 1 (molo) LV 17 -> 17 (clock 279, evictions 1)
+[16:10:29 + 298s] CROWN (FRONT PAGE) -> seat 1 (clock 279)
+[16:10:32 + 301s] T 281.8s takeover fps 49 ring 802 | 0:volt LV16 69% ko0 ev0 | 1:molo LV18 79% ko0 ev1 | 2:hear LV18 100% ko0 ev0 | 3:bria LV14 0% DEAD ko1 ev0 | feed ['FRONT PAGE: HEARTHBACK', 'MOLO EVICTED BRIARWICK · −1 LV'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:35 + 304s] LEVEL me LV 16 -> 17 (clock 285)
+[16:10:36 + 305s] CROWN (FRONT PAGE) -> seat 2 (clock 286)
+[16:10:38 + 307s] T 287.8s takeover fps 50 ring 802 | 0:volt LV17 64% ko0 ev0 | 1:molo LV18 41% ko0 ev1 | 2:hear LV18 100% ko0 ev0 | 3:bria LV15 100% ko1 ev0 | feed ['FRONT PAGE: HEARTHBACK'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:41 + 310s] RANK-UP seat 3 reached LV 16 (clock 291)
+[16:10:44 + 313s] T 293.9s takeover fps 50 ring 802 | 0:volt LV17 42% ko0 ev0 | 1:molo LV18 51% ko0 ev1 | 2:hear LV19 100% ko0 ev0 | 3:bria LV16 100% ko1 ev0 | feed ['FRONT PAGE: HEARTHBACK'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:50 + 319s] T 299.9s takeover fps 49 ring 802 | 0:volt LV17 66% ko0 ev0 | 1:molo LV19 31% ko0 ev1 | 2:hear LV19 100% ko0 ev0 | 3:bria LV16 100% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:10:53 + 322s] LEVEL me LV 17 -> 18 (clock 303)
+[16:10:53 + 322s] RAIL open for me (offer ['condemnation_notice', 'emergency_exit_plan', 'eminent_domain'], LV 18, clock 303.2)
+[16:10:54 + 323s] RAIL pick key Digit3 -> owned 14 -> 15, match clock 303.17 -> 304.03 (sim kept running: True), screen play
+[16:10:55 + 324s] EVICTED seat 0 (voltkite) LV 18 -> 18 (clock 305, evictions 1)
+[16:10:56 + 325s] T 305.9s takeover fps 49 ring 802 | 0:volt LV18 60% ko0 ev1 | 1:molo LV18 0% DEAD ko1 ev1 | 2:hear LV19 100% ko0 ev0 | 3:bria LV17 100% ko1 ev0 | feed ['YOU EVICTED MOLO · −1 LV'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:00 + 329s] LEVEL me LV 18 -> 19 (clock 310)
+[16:11:02 + 331s] T 312.0s takeover fps 50 ring 802 | 0:volt LV19 73% ko0 ev1 | 1:molo LV19 100% ko1 ev1 | 2:hear LV20 100% ko0 ev0 | 3:bria LV18 100% ko1 ev0 | feed ['YOU EVICTED MOLO · −1 LV'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:03 + 332s] RAIL open for me (offer ['emergency_exit_plan', 'eminent_domain', 'downspout_suction'], LV 19, clock 312.6)
+[16:11:03 + 332s] RAIL pick key Digit1 -> owned 15 -> 16, match clock 312.57 -> 313.47 (sim kept running: True), screen play
+[16:11:05 + 334s] TENDER 3 switchboard5: pending -> marker (clock 315)
+[16:11:08 + 337s] T 318.0s takeover fps 49 ring 802 | 0:volt LV19 87% ko0 ev1 | 1:molo LV19 100% ko1 ev1 | 2:hear LV20 100% ko0 ev0 | 3:bria LV19 76% ko1 ev0 | feed ['PUBLIC TENDER: SWITCHBOARD-5 IN 15 S · BIDS BY DAMAGE'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:14 + 343s] T 324.0s takeover fps 49 ring 802 | 0:volt LV19 69% ko0 ev1 | 1:molo LV19 88% ko1 ev1 | 2:hear LV22 93% ko0 ev0 | 3:bria LV19 65% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:16 + 345s] LEVEL me LV 19 -> 20 (clock 326)
+[16:11:16 + 345s] RAIL open for me (offer ['doggy_bag', 'downspout_suction', 'condemnation_notice'], LV 20, clock 326.4)
+[16:11:17 + 346s] RAIL pick key Digit2 -> owned 16 -> 17, match clock 326.40 -> 327.30 (sim kept running: True), screen play
+[16:11:20 + 349s] TENDER 3 switchboard5: marker -> live (clock 330)
+[16:11:20 + 349s] T 330.1s takeover fps 49 ring 802 | 0:volt LV20 47% ko0 ev1 | 1:molo LV20 100% ko1 ev1 | 2:hear LV22 75% ko0 ev0 | 3:bria LV20 41% ko1 ev0 | feed ['SWITCHBOARD-5 IS ON THE STREET'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:26 + 355s] T 336.1s takeover fps 50 ring 802 | 0:volt LV20 38% ko0 ev1 | 1:molo LV20 80% ko1 ev1 | 2:hear LV22 69% ko0 ev0 | 3:bria LV22 12% ko1 ev0 | feed ['SWITCHBOARD-5 IS ON THE STREET'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:31 + 360s] LEVEL me LV 20 -> 21 (clock 341)
+[16:11:32 + 361s] T 342.1s takeover fps 50 ring 802 | 0:volt LV21 20% ko0 ev1 | 1:molo LV21 63% ko1 ev1 | 2:hear LV23 60% ko0 ev0 | 3:bria LV22 25% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:38 + 367s] T 348.1s takeover fps 48 ring 802 | 0:volt LV21 26% ko0 ev1 | 1:molo LV21 64% ko1 ev1 | 2:hear LV24 62% ko0 ev0 | 3:bria LV23 46% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:44 + 373s] LEVEL me LV 21 -> 22 (clock 354)
+[16:11:44 + 373s] RAIL open for me (offer ['downspout_suction', 'doggy_bag', 'condemnation_notice'], LV 22, clock 353.7)
+[16:11:45 + 374s] RAIL pick key Digit3 -> owned 17 -> 18, match clock 353.70 -> 354.60 (sim kept running: True), screen play
+[16:11:45 + 374s] T 354.6s takeover fps 50 ring 802 | 0:volt LV22 42% ko0 ev1 | 1:molo LV21 67% ko1 ev1 | 2:hear LV24 96% ko0 ev0 | 3:bria LV23 35% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail True
+[16:11:51 + 380s] T 360.7s takeover fps 50 ring 802 | 0:volt LV22 66% ko0 ev1 | 1:molo LV22 70% ko1 ev1 | 2:hear LV24 100% ko0 ev0 | 3:bria LV23 9% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:11:57 + 386s] T 366.8s takeover fps 50 ring 802 | 0:volt LV22 81% ko0 ev1 | 1:molo LV22 92% ko1 ev1 | 2:hear LV25 98% ko0 ev0 | 3:bria LV23 14% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:03 + 392s] T 372.7s takeover fps 49 ring 802 | 0:volt LV22 83% ko0 ev1 | 1:molo LV22 100% ko1 ev1 | 2:hear LV25 74% ko0 ev0 | 3:bria LV24 38% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:08 + 397s] LEVEL me LV 22 -> 23 (clock 378)
+[16:12:09 + 398s] T 378.8s takeover fps 50 ring 802 | 0:volt LV23 74% ko0 ev1 | 1:molo LV23 100% ko1 ev1 | 2:hear LV25 75% ko0 ev0 | 3:bria LV24 39% ko1 ev0 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:11 + 400s] RANK-UP seat 3 reached LV 27 (clock 381)
+[16:12:11 + 400s] TENDER 3 switchboard5: live -> paid (clock 381)
+[16:12:12 + 401s] CROWN (FRONT PAGE) -> seat 3 (clock 381)
+[16:12:15 + 404s] T 384.8s takeover fps 48 ring 802 | 0:volt LV23 30% ko0 ev1 | 1:molo LV23 100% ko1 ev1 | 2:hear LV25 23% ko0 ev0 | 3:bria LV27 91% ko1 ev0 | feed ['BIDS PAID · BRIARWICK TOP BIDDER ON SWITCHBOARD-5', 'FRONT PAGE: BRIARWICK'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:21 + 410s] LEVEL me LV 23 -> 22 (clock 390)
+[16:12:21 + 410s] EVICTED seat 2 (hearthback) LV 26 -> 26 (clock 390, evictions 1)
+[16:12:21 + 410s] RAIL open for me (offer ['daisy_chain_extension_cord', 'water_main_break', 'faulty_wiring'], LV 26, clock 390.4)
+[16:12:22 + 411s] RAIL pick key Digit1 -> owned 15 -> 16, match clock 390.40 -> 391.60 (sim kept running: True), screen play
+[16:12:22 + 411s] T 391.6s takeover fps 49 ring 802 | 0:volt LV22 0% DEAD ko1 ev1 | 1:molo LV23 100% ko1 ev1 | 2:hear LV26 10% ko0 ev1 | 3:bria LV28 82% ko1 ev0 | feed ['YOU EVICTED BY HEARTHBACK · −1 LV', 'BRIARWICK ASSISTS'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:22 + 411s] EVICTED seat 3 (briarwick) LV 28 -> 28 (clock 392, evictions 1)
+[16:12:26 + 415s] LEVEL me LV 22 -> 23 (clock 395)
+[16:12:28 + 417s] T 397.6s takeover fps 49 ring 802 | 0:volt LV23 100% ko1 ev1 | 1:molo LV24 93% ko1 ev1 | 2:hear LV26 100% ko1 ev1 | 3:bria LV29 71% ko1 ev1 | feed ['YOU EVICTED BY HEARTHBACK · −1 LV', 'BRIARWICK ASSISTS'] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:30 + 419s] LEVEL me LV 23 -> 24 (clock 400)
+[16:12:30 + 419s] RAIL open for me (offer ['doggy_bag', 'street_sweeper', 'vk_live_wire_permit'], LV 24, clock 399.7)
+[16:12:31 + 420s] RAIL pick key Digit2 -> owned 18 -> 19, match clock 399.70 -> 400.60 (sim kept running: True), screen play
+[16:12:34 + 423s] T 403.7s takeover fps 50 ring 802 | 0:volt LV24 100% ko1 ev1 | 1:molo LV25 71% ko1 ev1 | 2:hear LV26 100% ko1 ev1 | 3:bria LV29 79% ko1 ev1 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:37 + 426s] RANK-UP seat 2 reached LV 27 (clock 406)
+[16:12:37 + 426s] LEVEL me LV 24 -> 25 (clock 406)
+[16:12:40 + 429s] T 409.7s takeover fps 50 ring 802 | 0:volt LV25 100% ko1 ev1 | 1:molo LV25 59% ko1 ev1 | 2:hear LV28 100% ko1 ev1 | 3:bria LV30 99% ko1 ev1 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:45 + 434s] LEVEL me LV 25 -> 26 (clock 414)
+[16:12:45 + 434s] RAIL open for me (offer ['street_sweeper', 'condemnation_notice', 'doggy_bag'], LV 26, clock 414.4)
+[16:12:46 + 435s] RAIL pick key Digit3 -> owned 19 -> 20, match clock 414.37 -> 415.27 (sim kept running: True), screen play
+[16:12:46 + 435s] T 415.8s takeover fps 50 ring 802 | 0:volt LV26 100% ko1 ev1 | 1:molo LV26 59% ko1 ev1 | 2:hear LV29 100% ko1 ev1 | 3:bria LV31 100% ko1 ev1 | feed [] | banner HOSTILE TAKEOVERTHE CLAWS ARE OUT rail False
+[16:12:50 + 439s] PHASE final at match clock 420.1 s (wall +430 s)
+[16:12:51 + 440s] RING step 0 radius 802 (clock 420)
+[16:12:51 + 440s] LEVEL me LV 26 -> 27 (clock 421)
+[16:12:51 + 440s] RANK-UP seat 0 reached LV 27 (clock 421)
+[16:12:52 + 441s] T 421.8s final fps 46 ring 785 | 0:volt LV27 100% ko1 ev1 | 1:molo LV26 56% ko1 ev1 | 2:hear LV30 100% ko1 ev1 | 3:bria LV31 100% ko1 ev1 | feed ['FINAL NOTICE', 'CONDEMNATION ORDER · STEP 1 OF 4'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:12:56 + 445s] RANK-UP seat 1 reached LV 27 (clock 426)
+[16:12:58 + 447s] T 427.8s final fps 49 ring 724 | 0:volt LV27 100% ko1 ev1 | 1:molo LV28 91% ko1 ev1 | 2:hear LV31 100% ko1 ev1 | 3:bria LV32 100% ko1 ev1 | feed ['FINAL NOTICE', 'CONDEMNATION ORDER · STEP 1 OF 4'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:04 + 453s] T 433.8s final fps 50 ring 664 | 0:volt LV27 94% ko1 ev1 | 1:molo LV28 100% ko1 ev1 | 2:hear LV32 90% ko1 ev1 | 3:bria LV33 82% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:10 + 459s] T 439.9s final fps 50 ring 603 | 0:volt LV27 81% ko1 ev1 | 1:molo LV29 100% ko1 ev1 | 2:hear LV32 77% ko1 ev1 | 3:bria LV33 94% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:16 + 465s] T 445.9s final fps 50 ring 602 | 0:volt LV27 71% ko1 ev1 | 1:molo LV29 100% ko1 ev1 | 2:hear LV33 88% ko1 ev1 | 3:bria LV34 93% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:19 + 468s] RANK-UP seat 3 reached LV 35 (clock 449)
+[16:13:22 + 471s] T 451.9s final fps 50 ring 602 | 0:volt LV27 63% ko1 ev1 | 1:molo LV29 100% ko1 ev1 | 2:hear LV34 98% ko1 ev1 | 3:bria LV35 100% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:27 + 476s] RANK-UP seat 2 reached LV 35 (clock 457)
+[16:13:28 + 477s] T 458.0s final fps 50 ring 602 | 0:volt LV27 48% ko1 ev1 | 1:molo LV30 100% ko1 ev1 | 2:hear LV35 95% ko1 ev1 | 3:bria LV35 95% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:29 + 478s] CROWN (FRONT PAGE) -> seat 2 (clock 458)
+[16:13:29 + 478s] CROWN (FRONT PAGE) -> seat 3 (clock 458)
+[16:13:32 + 481s] CROWN (FRONT PAGE) -> seat 2 (clock 461)
+[16:13:34 + 483s] T 464.0s final fps 49 ring 602 | 0:volt LV27 27% ko1 ev1 | 1:molo LV31 100% ko1 ev1 | 2:hear LV36 98% ko1 ev1 | 3:bria LV36 100% ko1 ev1 | feed ['FRONT PAGE: HEARTHBACK', 'FRONT PAGE: BRIARWICK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:39 + 488s] LEVEL me LV 27 -> 28 (clock 468)
+[16:13:39 + 488s] RAIL open for me (offer ['condemnation_notice', 'doggy_bag', 'property_line_dispute'], LV 28, clock 468.3)
+[16:13:40 + 489s] RAIL pick key Digit1 -> owned 20 -> 21, match clock 468.30 -> 469.17 (sim kept running: True), screen play
+[16:13:40 + 489s] T 470.0s final fps 48 ring 602 | 0:volt LV28 16% ko1 ev1 | 1:molo LV31 100% ko1 ev1 | 2:hear LV36 100% ko1 ev1 | 3:bria LV36 100% ko1 ev1 | feed ['FRONT PAGE: HEARTHBACK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:46 + 495s] ELIMINATED seat 0 (voltkite) place 4 (clock 476)
+[16:13:47 + 496s] EVICTED seat 2 (hearthback) LV 37 -> 37 (clock 476, evictions 2)
+[16:13:47 + 496s] CROWN (FRONT PAGE) -> seat 3 (clock 477)
+[16:13:47 + 496s] T 476.5s final fps 47 ring 602 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV32 100% ko1 ev1 | 2:hear LV37 98% ko1 ev2 | 3:bria LV37 100% ko1 ev1 | feed ['YOU ELIMINATED BY HEARTHBACK · 4TH', 'FRONT PAGE: BRIARWICK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:51 + 500s] RING step 1 radius 601 (clock 480)
+[16:13:53 + 502s] T 482.6s final fps 49 ring 576 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV34 100% ko1 ev1 | 2:hear LV37 100% ko1 ev2 | 3:bria LV38 88% ko1 ev1 | feed ['YOU ELIMINATED BY HEARTHBACK · 4TH', 'FRONT PAGE: BRIARWICK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:13:54 + 503s] RANK-UP seat 1 reached LV 35 (clock 484)
+[16:13:59 + 508s] T 488.6s final fps 50 ring 516 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV35 100% ko1 ev1 | 2:hear LV37 95% ko1 ev2 | 3:bria LV38 85% ko1 ev1 | feed ['CONDEMNATION ORDER · STEP 2 OF 4'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:04 + 513s] RAIL open for me (offer ['water_main_break', 'faulty_wiring', 'scrap_dividend'], LV 38, clock 493.8)
+[16:14:07 + 516s] RAIL pick key Digit2 -> owned 21 -> 22, match clock 493.77 -> 496.33 (sim kept running: True), screen play
+[16:14:07 + 516s] T 496.4s final fps 50 ring 437 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV36 100% ko1 ev1 | 2:hear LV38 74% ko1 ev2 | 3:bria LV39 87% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:13 + 522s] T 502.4s final fps 49 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV36 100% ko1 ev1 | 2:hear LV39 98% ko1 ev2 | 3:bria LV39 94% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:19 + 528s] T 508.4s final fps 50 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV36 100% ko1 ev1 | 2:hear LV39 96% ko1 ev2 | 3:bria LV39 67% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:19 + 528s] CROWN (FRONT PAGE) -> seat 2 (clock 509)
+[16:14:19 + 528s] RAIL open for me (offer ['water_main_break', 'faulty_wiring', 'scrap_dividend'], LV 40, clock 508.6)
+[16:14:22 + 531s] RAIL pick key Digit3 -> owned 22 -> 23, match clock 508.63 -> 511.23 (sim kept running: True), screen play
+[16:14:25 + 534s] CROWN (FRONT PAGE) -> seat 3 (clock 514)
+[16:14:25 + 534s] T 514.5s final fps 50 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV36 100% ko1 ev1 | 2:hear LV40 100% ko1 ev2 | 3:bria LV40 100% ko1 ev1 | feed ['FRONT PAGE: HEARTHBACK', 'FRONT PAGE: BRIARWICK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:31 + 540s] T 520.6s final fps 50 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV37 100% ko1 ev1 | 2:hear LV40 92% ko1 ev2 | 3:bria LV40 78% ko1 ev1 | feed ['FRONT PAGE: BRIARWICK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:33 + 542s] CROWN (FRONT PAGE) -> seat 2 (clock 522)
+[16:14:37 + 546s] T 526.5s final fps 48 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV38 100% ko1 ev1 | 2:hear LV41 87% ko1 ev2 | 3:bria LV40 68% ko1 ev1 | feed ['FRONT PAGE: HEARTHBACK'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:41 + 550s] RAIL open for me (offer ['water_main_break', 'faulty_wiring', 'hb_hot_asphalt'], LV 42, clock 530.8)
+[16:14:44 + 553s] RAIL pick key Digit1 -> owned 23 -> 24, match clock 530.77 -> 533.30 (sim kept running: True), screen play
+[16:14:44 + 553s] T 533.4s final fps 50 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV38 100% ko1 ev1 | 2:hear LV42 93% ko1 ev2 | 3:bria LV41 67% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:50 + 559s] T 539.4s final fps 50 ring 401 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV38 100% ko1 ev1 | 2:hear LV42 97% ko1 ev2 | 3:bria LV41 69% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:14:51 + 560s] RING step 2 radius 401 (clock 540)
+[16:14:56 + 565s] T 545.4s final fps 50 ring 358 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV38 100% ko1 ev1 | 2:hear LV43 86% ko1 ev2 | 3:bria LV41 81% ko1 ev1 | feed ['CONDEMNATION ORDER · STEP 3 OF 4'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:02 + 571s] T 551.3s final fps 48 ring 311 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV39 100% ko1 ev1 | 2:hear LV43 97% ko1 ev2 | 3:bria LV42 98% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:03 + 572s] RAIL open for me (offer ['faulty_wiring', 'water_main_break', 'hb_hot_asphalt'], LV 44, clock 552.1)
+[16:15:05 + 574s] RAIL pick key Digit2 -> owned 24 -> 25, match clock 552.13 -> 554.67 (sim kept running: True), screen play
+[16:15:08 + 577s] T 557.3s final fps 50 ring 262 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV39 100% ko1 ev1 | 2:hear LV44 83% ko1 ev2 | 3:bria LV42 82% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:14 + 583s] T 563.4s final fps 49 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV40 100% ko1 ev1 | 2:hear LV44 75% ko1 ev2 | 3:bria LV42 55% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:20 + 589s] T 569.4s final fps 50 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV40 100% ko1 ev1 | 2:hear LV44 61% ko1 ev2 | 3:bria LV42 50% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:26 + 595s] T 575.4s final fps 48 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV41 100% ko1 ev1 | 2:hear LV45 25% ko1 ev2 | 3:bria LV43 49% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:32 + 601s] T 581.5s final fps 50 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV41 100% ko1 ev1 | 2:hear LV45 78% ko1 ev2 | 3:bria LV43 29% ko1 ev1 | feed [] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:37 + 606s] EVICTED seat 2 (hearthback) LV 45 -> 45 (clock 586, evictions 3)
+[16:15:37 + 606s] ELIMINATED seat 3 (briarwick) place 3 (clock 586)
+[16:15:38 + 607s] T 587.4s final fps 47 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV41 100% ko1 ev1 | 2:hear LV45 62% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed ['BRIARWICK ELIMINATED BY HEARTHBACK · 3RD'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:43 + 612s] RAIL open for me (offer ['water_main_break', 'faulty_wiring', 'scrap_dividend'], LV 46, clock 592.4)
+[16:15:46 + 615s] RAIL pick key Digit3 -> owned 25 -> 26, match clock 592.40 -> 594.90 (sim kept running: True), screen play
+[16:15:46 + 615s] T 595.0s final fps 50 ring 241 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV42 100% ko1 ev1 | 2:hear LV46 79% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed ['BRIARWICK ELIMINATED BY HEARTHBACK · 3RD'] | banner FINAL NOTICETHE CITY IS CONDEMNED rail False
+[16:15:51 + 620s] PHASE last at match clock 600.0 s (wall +611 s)
+[16:15:51 + 620s] RING step 3 radius 241 (clock 600)
+[16:15:52 + 621s] T 601.0s last fps 47 ring 235 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV42 100% ko1 ev1 | 2:hear LV46 83% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed ['LAST CALL', 'CONDEMNATION ORDER · STEP 4 OF 4'] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:15:58 + 627s] T 607.0s last fps 50 ring 199 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV42 100% ko1 ev1 | 2:hear LV46 100% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed ['LAST CALL', 'CONDEMNATION ORDER · STEP 4 OF 4'] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:04 + 633s] T 613.0s last fps 50 ring 163 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV43 100% ko1 ev1 | 2:hear LV47 85% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:10 + 639s] T 619.0s last fps 50 ring 126 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV43 100% ko1 ev1 | 2:hear LV47 91% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:16 + 645s] T 625.0s last fps 49 ring 120 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV43 100% ko1 ev1 | 2:hear LV47 100% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:22 + 651s] T 631.1s last fps 50 ring 120 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV44 100% ko1 ev1 | 2:hear LV47 100% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:28 + 657s] T 637.1s last fps 50 ring 120 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV44 100% ko1 ev1 | 2:hear LV47 100% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:30 + 659s] RAIL open for me (offer ['scrap_dividend', 'hb_hot_asphalt', 'water_main_break'], LV 48, clock 638.6)
+[16:16:32 + 661s] RAIL pick key Digit1 -> owned 26 -> 27, match clock 638.60 -> 641.17 (sim kept running: True), screen play
+[16:16:34 + 663s] T 643.2s last fps 50 ring 120 | 0:volt LV28 0% DEAD ELIM ko1 ev1 | 1:molo LV44 100% ko1 ev1 | 2:hear LV48 88% ko1 ev3 | 3:bria LV44 0% DEAD ELIM ko1 ev1 | feed [] | banner LAST CALLTHE CORDON CLOSES FOR GOOD rail False
+[16:16:36 + 665s] PHASE over at match clock 645.0 s (wall +656 s)
+[16:16:36 + 665s] MATCH OVER {"result": "vs", "winner": 1, "clock": 645.0, "phase": "over", "places": [4, 1, 2, 3], "levels": [28, 44, 48, 44], "ko": [1, 1, 1, 1], "ev": [1, 1, 3, 1], "score": [2095.7605741874445, 4414.940276310072, 4831.826697829519, 5934.643353876619]}
+[16:16:42 + 671s] END CARD screen=end text: WARD-7 · THE FRONT PAGE / ZONING DISPUTE · FINAL EDITION / MOLO TAKES ZONING DISPUTE AT THE BELL · 10:45 / CERTIFIED HEADLINE · YOU FINISHED 4TH / 1ST / MOLO · UNIT 7 / BOT / STAY OF DEMOLITION · SIZE V · 1 EV · 0 AST · 528% PVP · 2246.3K T · 2 BIDS / 4,415 / VS SCORE / 2ND / HEARTHBACK · UNIT 2 / BOT / FINE PRINT · SIZE V · 3 EV · 0 AST · 927% PVP · 2021.1K T / 4,832 / VS SCORE / 3RD / BRIARWICK · UNIT 5 / BOT / RED TAPE · SIZE V · 1 EV · 1 AST · 710% PVP · 3549.9K T · 1 BIDS / 5,935 / VS SCORE / 4TH / YOU · VOLT-KITE / SIZE IV · 1 EV · 2 AST · 522% PVP · 236.1K T · 2 BIDS / 2,096 / VS SCORE / YOU FINISHED 4TH / LEAVE / ESC / REMATCH / ENTER
+[16:16:42 + 671s] DIAG problems: []

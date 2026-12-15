@@ -9,7 +9,7 @@ import * as THREE from "three";
 
 const V = new URL(import.meta.url).search;
 const D = await import("../sim/dungeon.js" + V);
-const { makeInstanced, Assets, creatureClips, makeTorch, makeWallTorch, makeCreature, makeCellSurfaces, makeNpc, makeDoor, makeSpikes, decorMesh } = await import("./assets.js" + V);
+const { makeInstanced, Assets, creatureClips, makeTorch, makeWallTorch, makeCreature, makeCellSurfaces, makeNpc, makeDoor, makeSpikes, decorMesh, applyMasonry } = await import("./assets.js" + V);
 const { Thumbnailer } = await import("./thumbs.js" + V);
 const { landingMarker } = await import("./stair_marker.js" + V);
 
@@ -271,7 +271,7 @@ export class Builder {
       const list = styleBatches[type];
       // two back-to-back instances per edge so the wall reads from BOTH rooms
       const inst = makeInstanced(this.kit.wall.scene, list.length * 2);
-      if (WALL_TINTS[type]) inst.group.traverse((o) => { if (o.isInstancedMesh) { o.material = o.material.clone(); o.material.color = new THREE.Color(WALL_TINTS[type]); } });
+      if (WALL_TINTS[type]) inst.group.traverse((o) => { if (o.isInstancedMesh) { o.material = applyMasonry(o.material.clone(), this.d.theme); o.material.color = new THREE.Color(WALL_TINTS[type]); } });
       list.forEach((w, i) => {
         const mid = D.edgeMid(w.x, w.z, w.s);
         for (let k = 0; k < 2; k++) {
@@ -1156,6 +1156,14 @@ export class Builder {
     c.grp.position.set(x * CELL + CELL / 2, f * FLOOR_H + 0.08, z * CELL + CELL / 2);
     c.grp.visible = f === this.floor;
     c.at = performance.now();
+  }
+
+  /** A co-builder left — remove their cursor instead of leaving it frozen in place. */
+  removePeerCursor(peerId) {
+    const c = this.peerCursors && this.peerCursors.get(peerId);
+    if (!c) return;
+    if (c.grp.parent) c.grp.parent.remove(c.grp);
+    this.peerCursors.delete(peerId);
   }
 
   // ── per-frame ───────────────────────────────────────────────────────────────

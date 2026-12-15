@@ -69,6 +69,8 @@ const SET_DEFS: Record<string, { policy: 'human' | 'bot'; seeds: number[] }> = {
 };
 const SETS = (arg('sets', 'P-human,P-bot,Q-human') as string).split(',').filter((s) => s in SET_DEFS);
 const SEED_OVERRIDE = arg('seeds');
+/** DIFFICULTY (core/difficulty.ts): casual | normal | hard | nightmare (default normal = the shipped default) */
+const DIFFICULTY = arg('difficulty', 'normal') as string;
 /** run cap in ticks: GATE2_V3.probeMinutes sim-minutes + 20 s (set after the config loads; pa.ts's 12 min + 20 s on an
  *  older tree that has no probeMinutes) */
 let MAX_T = 720 * 30 + 600;
@@ -155,7 +157,7 @@ function humanInput(w: World): TitanInput {
 // ─────────────────────────────── one run ───────────────────────────────
 interface BossRec { id: string; role: string; spawnT: number; fightT: number | null; endT: number | null; killed: boolean; hpLeft: number; taken: number; rankAt: number }
 interface Row {
-  set: string; titan: string; biome: string; seed: number; policy: string; result: string; t: number; level: number; rank: number;
+  difficulty: string; set: string; titan: string; biome: string; seed: number; policy: string; result: string; t: number; level: number; rank: number;
   hpFrac: number; kills: number; crushed: number; floors: number; xp: number;
   taken: Record<string, number>; takenByRank: number[]; heal: number; shieldAbsorbed: number;
   levelT: number[]; rankT: number[]; tInRank: number[]; hookCasts: number; dashes: number; bosses: BossRec[];
@@ -198,7 +200,7 @@ function runOne(set: string, policy: 'human' | 'bot', titan: string, biome: stri
   bm.BOT_TUNE.threatDash = true;
   hs = seed * 7919 + 17;
   const meta = { ...tm.EMPTY_RUN_META, unlocked: [] };
-  const w = wm.createWorld({ titan, biome, seed, meta } as Parameters<WorldMod['createWorld']>[0]);
+  const w = wm.createWorld({ titan, biome, seed, meta, difficulty: DIFFICULTY } as Parameters<WorldMod['createWorld']>[0]);
   bm.resetBot(w);
   const T = w.titan;
   const taken: Record<string, number> = {};
@@ -282,7 +284,7 @@ function runOne(set: string, policy: 'human' | 'bot', titan: string, biome: stri
   }
   if (curBoss && curBoss.endT === null) curBoss.endT = +w.t.toFixed(1);
   return {
-    set, titan, biome, seed, policy, result: w.run.result ?? 'timeout', t: +w.t.toFixed(1), level: T.level, rank: T.rank,
+    difficulty: DIFFICULTY, set, titan, biome, seed, policy, result: w.run.result ?? 'timeout', t: +w.t.toFixed(1), level: T.level, rank: T.rank,
     hpFrac: +(T.hp / T.maxHp).toFixed(2), kills: T.kills, crushed: T.crushed, floors: T.floorsEaten, xp: Math.round(xpCum),
     taken, takenByRank, heal: Math.round(heal), shieldAbsorbed: Math.round(shAbs), levelT, rankT,
     tInRank: tInRank.map((x) => +x.toFixed(1)), hookCasts, dashes, bosses: bosses.map((x) => ({ ...x })),

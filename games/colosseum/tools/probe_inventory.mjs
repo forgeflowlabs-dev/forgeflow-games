@@ -125,6 +125,24 @@ ok(junk.equipped.weapon === "gladius", "an unknown weapon falls back to the glad
 ok(junk.owned.armour.length === 0, "unknown armour ids are dropped, not kept");
 ok(Inventory.restore({ getItem: () => "{{{not json" , setItem(){} }).gold === 150, "corrupt JSON does not throw");
 
+// --- the new fight's settings and mercy (2026-12-01, additions) ----------------
+console.log("\n-- difficulty default, blow markers, mercy --");
+{
+  const fresh = new Inventory();
+  ok(fresh.difficulty() === "easy" && fresh.blowMarkers() === true, "a new save plays Tiro (easy, the default) with the blow markers on");
+  ok(mig.difficulty() === "easy" && mig.blowMarkers() === true && JSON.stringify(mig.mercy) === "{}", "an old save (no difficulty, no markers, no mercy) plays Tiro with markers on and owes no mercy");
+  const pick = new Inventory({ v: SAVE_VERSION, settings: { difficulty: "normal", markers: false } });
+  ok(pick.difficulty() === "normal" && pick.blowMarkers() === false, "a stored choice (Gladiator, markers off) is kept");
+  const rt = new Inventory(); rt.settings.difficulty = "normal"; rt.settings.markers = false; rt.save(mem);
+  const rtb = Inventory.restore(mem);
+  ok(rtb.difficulty() === "normal" && rtb.blowMarkers() === false, "difficulty and blow markers round-trip through the save");
+  const mc = new Inventory();
+  mc.settle({ won: false, matchId: "v1" }); mc.settle({ won: false, matchId: "v1", mercy: false });
+  ok(mc.mercyFor("v1") === 1, `a loss that does not earn mercy (a forfeit, a training bout, an endless bout, a joust) adds none (${mc.mercyFor("v1")})`);
+  mc.settle({ won: true, matchId: "v1", mercy: false });
+  ok(mc.mercyFor("v1") === 0, "a win clears the mercy whatever");
+}
+
 // --- catalogue integrity ----------------------------------------------------
 console.log("\n-- catalogue --");
 const cat = new Inventory().catalogue();

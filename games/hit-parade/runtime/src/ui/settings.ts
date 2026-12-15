@@ -23,6 +23,7 @@
 //                  (Shift BLOCK, F1). P2 keeps its scheme and keys (+ NumpadDecimal BLOCK where free).
 //   controlsBar    CHANGED(input) (CONTRACT §36.2): the in-game controls bar is shown (default true; the UI lane toggles it)
 //   volume         master / music / sfx / voice / crowd, 0..1 (audio.setVolumes takes this object)
+//   muted          SOUND OFF (the dock's speaker button / M): main.ts plays the master as 0 while true; remembered
 //   gore           'splatter' (comic red, default) | 'sparks' | 'confetti' (owner rule: a settings toggle)
 //   screenShake    0..1 camera-shake scale (0 = off)
 //   reduceFlashing no full-screen flashes (super flash / parry flash are dimmed by the view)
@@ -66,6 +67,9 @@ export interface Settings {
   /** CHANGED(input) (CONTRACT §36.2): the in-game controls bar is on (default true) */
   controlsBar: boolean;
   volume: Volumes;
+  /** the persistent SOUND on / off (M, the always-on screen / sound dock): the master volume plays as 0 while true; the
+   *  volume sliders keep their values. Default false (sound on). */
+  muted: boolean;
   gore: Gore;
   screenShake: number;
   reduceFlashing: boolean;
@@ -124,6 +128,7 @@ export function defaultSettings(): Settings {
     controlsRev: CONTROLS_REV,
     controlsBar: true,
     volume: { ...DEFAULT_VOLUMES },
+    muted: false,
     gore: 'splatter',
     screenShake: osReducedMotion() ? 0.4 : 1,
     reduceFlashing: false,
@@ -280,6 +285,7 @@ export function sanitizeSettings(raw: unknown): Settings {
       voice: clamp(vol.voice, 0, 1, d.volume.voice),
       crowd: clamp(vol.crowd, 0, 1, d.volume.crowd),
     },
+    muted: bool(r.muted, d.muted),
     gore: pick(r.gore, GORE, d.gore),
     screenShake: clamp(typeof r.screenShake === 'boolean' ? (r.screenShake ? 1 : 0) : r.screenShake, 0, 1, d.screenShake),
     reduceFlashing: bool(r.reduceFlashing, d.reduceFlashing),

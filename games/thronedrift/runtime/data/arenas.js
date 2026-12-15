@@ -5,13 +5,13 @@
 
 export const ARENAS = [
   {
-    id: "emberthrone", name: "Emberthrone", order: 1,
+    id: "emberthrone", grade: { tint: [1.06, 0.97, 0.9], lift: [0.012, 0.002, 0], sat: 1.14, contrast: 1.1, vignette: 0.42, bloom: 0.62, bloomRadius: 0.6, bloomThreshold: 0.78 }, name: "Emberthrone", order: 1,
     tagline: "Cracked volcanic seat of the first crown",
     clearWord: "EMBERTHRONE CONQUERED!",
     floor: "ember",            // volcanic stone + lava seams
     sky: { top: 0x1a0908, bottom: 0x4a1608 },
     fog: { color: 0x2a0d06, near: 30, far: 90 },
-    hemi: { sky: 0xff9a55, ground: 0x2a0a06, intensity: 0.75 },
+    hemi: { sky: 0xff9a55, ground: 0x2a0a06, intensity: 0.5 },
     sun: { color: 0xffb066, intensity: 1.6, pos: [14, 24, 8] },
     rimGlow: 0xff5a22, runeGlow: 0xffa030,
     accent: 0xff6a2a, portal: 0xff4d1a,
@@ -21,14 +21,14 @@ export const ARENAS = [
     waves: 5,
   },
   {
-    id: "glaciercourt", name: "Glacier Court", order: 2,
+    id: "glaciercourt", grade: { tint: [0.93, 1.0, 1.09], lift: [0, 0.004, 0.012], sat: 1.06, contrast: 1.06, vignette: 0.34, bloom: 0.34, bloomRadius: 0.5, bloomThreshold: 1.05 }, name: "Glacier Court", order: 2,
     tagline: "Frozen court of the pale sovereigns",
     clearWord: "GLACIER COURT CONQUERED!",
     floor: "ice",
     sky: { top: 0x0a1420, bottom: 0x1e4258 },
     fog: { color: 0x10222e, near: 30, far: 95 },
-    hemi: { sky: 0x9adfff, ground: 0x0c1a24, intensity: 0.8 },
-    sun: { color: 0xbfeaff, intensity: 1.5, pos: [-12, 26, 10] },
+    hemi: { sky: 0x9adfff, ground: 0x0c1a24, intensity: 0.45 },
+    sun: { color: 0xbfeaff, intensity: 0.95, pos: [-12, 26, 10] },
     rimGlow: 0x35c8ff, runeGlow: 0x8ae8ff,
     accent: 0x4fd8ff, portal: 0x2fb8ff,
     particles: "snow",
@@ -37,7 +37,7 @@ export const ARENAS = [
     waves: 6,
   },
   {
-    id: "tempestring", name: "Tempest Ring", order: 3,
+    id: "tempestring", grade: { tint: [0.97, 0.94, 1.08], lift: [0.004, 0, 0.014], sat: 1.1, contrast: 1.12, vignette: 0.44, bloom: 0.62, bloomRadius: 0.6, bloomThreshold: 0.78 }, name: "Tempest Ring", order: 3,
     tagline: "Storm-lashed proving ground in the clouds",
     clearWord: "TEMPEST RING CONQUERED!",
     floor: "storm",
@@ -53,7 +53,7 @@ export const ARENAS = [
     waves: 6,
   },
   {
-    id: "umbrathrone", name: "Umbra Throne", order: 4,
+    id: "umbrathrone", grade: { tint: [1.07, 0.9, 1.08], lift: [0.012, 0, 0.012], sat: 1.18, contrast: 1.14, vignette: 0.52, bloom: 0.66, bloomRadius: 0.65, bloomThreshold: 0.74 }, name: "Umbra Throne", order: 4,
     tagline: "Void-cracked seat of the eclipsed king",
     clearWord: "UMBRA THRONE CONQUERED!",
     floor: "void",
@@ -69,15 +69,15 @@ export const ARENAS = [
     waves: 7,
   },
   {
-    id: "aurelianbastion", name: "Aurelian Bastion", order: 5,
+    id: "aurelianbastion", grade: { tint: [1.07, 1.02, 0.9], lift: [0.008, 0.004, 0], sat: 1.08, contrast: 1.05, vignette: 0.36, bloom: 0.4, bloomRadius: 0.6, bloomThreshold: 1.0 }, name: "Aurelian Bastion", order: 5,
     tagline: "Sun-forged bastion where the crown is claimed",
     clearWord: "THE CROWN IS CLAIMED!",
     clearIsFinal: true,
     floor: "solar",
     sky: { top: 0x1c1206, bottom: 0x6a4a14 },
     fog: { color: 0x33240c, near: 34, far: 100 },
-    hemi: { sky: 0xffe8a8, ground: 0x2a1c08, intensity: 0.95 },
-    sun: { color: 0xffe9b0, intensity: 2.0, pos: [8, 28, 12] },
+    hemi: { sky: 0xffe8a8, ground: 0x2a1c08, intensity: 0.5 },
+    sun: { color: 0xffe9b0, intensity: 1.2, pos: [8, 28, 12] },
     rimGlow: 0xffc63a, runeGlow: 0xffe27a,
     accent: 0xffc21e, portal: 0xffaa00,
     particles: "gold",            // drifting gold dust + god-ray cones

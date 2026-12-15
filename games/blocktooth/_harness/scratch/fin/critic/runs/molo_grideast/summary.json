@@ -1,0 +1,2036 @@
+{
+ "titan": "molo",
+ "biome": "grideast",
+ "p1": {
+  "reason": "done",
+  "t": 234.2,
+  "lv": 13,
+  "rank": 1,
+  "hp": 252,
+  "maxHp": 252,
+  "kills": 133,
+  "drafts": 12,
+  "gate": {
+   "spawn": 129.83,
+   "end": 233
+  },
+  "hurt_by_src": {
+   "bullet": 35.6,
+   "ram": 27.9,
+   "generic": 20.5,
+   "plate": 6.5
+  },
+  "stats": {
+   "spacePresses": 26,
+   "shiftPresses": 11,
+   "ePresses": 2
+  }
+ },
+ "p2_fightlog_head": [
+  [
+   129.83,
+   140,
+   1000,
+   1,
+   null
+  ],
+  [
+   131.4,
+   140,
+   1000,
+   1,
+   null
+  ],
+  [
+   131.5,
+   140,
+   1000,
+   1,
+   null
+  ]
+ ],
+ "p2_fightlog_tail": [
+  [
+   228.93,
+   115,
+   75,
+   3,
+   "uTurn"
+  ],
+  [
+   230.43,
+   108,
+   38,
+   3,
+   "refill"
+  ],
+  [
+   230.63,
+   108,
+   33,
+   3,
+   "refill"
+  ],
+  [
+   230.63,
+   108,
+   33,
+   3,
+   "refill"
+  ],
+  [
+   231.93,
+   106,
+   0,
+   3,
+   null
+  ]
+ ],
+ "hud_p1": {
+  "n": 112,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "bc": "bt-tk-item",
+    "px": 2107
+   },
+   {
+    "a": "On kill: 15% chance to gain +25% (+25% p",
+    "ac": "bt-dossier-desc",
+    "b": "MO",
+    "bc": "",
+    "px": 1694
+   },
+   {
+    "a": "+1 rubble chunk per throw; On hit: 5% ch",
+    "ac": "bt-dossier-desc",
+    "b": "SB",
+    "bc": "",
+    "px": 1384
+   },
+   {
+    "a": "+30% crit damage.",
+    "ac": "bt-dossier-desc",
+    "b": "DC",
+    "bc": "",
+    "px": 1329
+   },
+   {
+    "a": "+1 rubble chunk per throw; On hit: 5% ch",
+    "ac": "bt-dossier-desc",
+    "b": "OFFENSE",
+    "bc": "",
+    "px": 437
+   },
+   {
+    "a": "+30% crit damage.",
+    "ac": "bt-dossier-desc",
+    "b": "OFFENSE",
+    "bc": "",
+    "px": 408
+   },
+   {
+    "a": "On kill: 15% chance to gain +25% (+25% p",
+    "ac": "bt-dossier-desc",
+    "b": "OFFENSE",
+    "bc": "",
+    "px": 408
+   },
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "1/2/3",
+    "bc": "bt-key",
+    "px": 368
+   },
+   {
+    "a": "\u25c6FIRE DEPT. REMINDS PUBLIC THAT HYDRANTS",
+    "ac": "bt-tk-item",
+    "b": "REROLL",
+    "bc": "",
+    "px": 293
+   },
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "PICK",
+    "bc": "bt-hint-txt",
+    "px": 210
+   },
+   {
+    "a": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "ac": "bt-tk-item",
+    "b": "1/2/3",
+    "bc": "bt-key",
+    "px": 111
+   },
+   {
+    "a": "1",
+    "ac": "bt-dossier-key",
+    "b": "NOTABLE",
+    "bc": "bt-dossier-stamp",
+    "px": 63
+   },
+   {
+    "a": "2",
+    "ac": "bt-dossier-key",
+    "b": "NOTABLE",
+    "bc": "bt-dossier-stamp",
+    "px": 59
+   },
+   {
+    "a": "3",
+    "ac": "bt-dossier-key",
+    "b": "NOTABLE",
+    "bc": "bt-dossier-stamp",
+    "px": 59
+   },
+   {
+    "a": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "ac": "bt-tk-item",
+    "b": "R",
+    "bc": "bt-key",
+    "px": 50
+   },
+   {
+    "a": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "ac": "bt-tk-item",
+    "b": "X",
+    "bc": "bt-key",
+    "px": 50
+   },
+   {
+    "a": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "ac": "bt-tk-item",
+    "b": "C",
+    "bc": "bt-key",
+    "px": 50
+   },
+   {
+    "a": "\u25c6FIRE DEPT. REMINDS PUBLIC THAT HYDRANTS",
+    "ac": "bt-tk-item",
+    "b": "R",
+    "bc": "bt-key",
+    "px": 50
+   }
+  ],
+  "nOverlaps": 18,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6PLANNING DEPT. APPROVES NEW PARK WHERE ",
+    "r": [
+     -27,
+     698,
+     363,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -24,
+     699,
+     -14,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6CRANE OPERATORS' UNION ISSUES STATEMENT",
+    "r": [
+     1246,
+     698,
+     1712,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6LIVELIMIT LIFTED \u2014 SIZE II",
+    "r": [
+     1712,
+     698,
+     1920,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1714,
+     699,
+     1725,
+     712
+    ]
+   },
+   {
+    "t": "LIVE",
+    "r": [
+     1736,
+     698,
+     1771,
+     714
+    ]
+   }
+  ]
+ },
+ "p3": {
+  "reason": "done",
+  "boss": {
+   "spawn": 470.53,
+   "end": 642.07,
+   "id": "parkade6"
+  },
+  "lv": 36,
+  "rank": 4,
+  "hp": 1260,
+  "maxHp": 1260,
+  "hurt_by_src": {
+   "shell": 1099.4,
+   "generic": 1015.4,
+   "slam": 406.4,
+   "mortar": 476.0,
+   "bullet": 36
+  },
+  "fight_head": [
+   [
+    470.53,
+    742,
+    144000,
+    1,
+    null
+   ],
+   [
+    470.63,
+    742,
+    144000,
+    1,
+    null
+   ]
+  ],
+  "fight_tail": [
+   [
+    638.2,
+    770,
+    8346,
+    3,
+    null
+   ],
+   [
+    638.5,
+    770,
+    7698,
+    3,
+    null
+   ],
+   [
+    638.6,
+    770,
+    7482,
+    3,
+    null
+   ],
+   [
+    638.7,
+    770,
+    7266,
+    3,
+    null
+   ],
+   [
+    639.43,
+    770,
+    5682,
+    3,
+    "rampLaunch"
+   ],
+   [
+    641.57,
+    554,
+    1074,
+    3,
+    "rampLaunch"
+   ]
+  ],
+  "stats": {
+   "spacePresses": 52,
+   "shiftPresses": 44,
+   "ePresses": 8
+  },
+  "attacks": {
+   "paintBuckets": 7,
+   "stripeRun": 7,
+   "doubleLine": 2,
+   "uTurn": 1,
+   "rampLaunch": 16,
+   "barrierSwing": 13,
+   "towChain": 1,
+   "deckDrop": 1,
+   "levelCollapse": 1
+  }
+ },
+ "p4": {
+  "drafts": 19,
+  "full_seen": true,
+  "owned": {
+   "permit_denied": 1,
+   "faulty_wiring": 1,
+   "load_bearing_gut": 1,
+   "u_block_captain": 1
+  }
+ },
+ "hud_p4": {
+  "n": 53,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6CITY HALL CLOCK TOWER NOW \"MORE OF A CL",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6CITY HALL CLOCK TOWER NOW \"MORE OF A CL",
+    "r": [
+     -236,
+     698,
+     133,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -233,
+     699,
+     -223,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6NOISE COMPLAINTS UP 3,000%; COMPLAINTS ",
+    "r": [
+     923,
+     698,
+     1424,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6PIGEONS EVACUATE IN ORDERLY FASHION, SH",
+    "r": [
+     1424,
+     698,
+     1814,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1426,
+     699,
+     1437,
+     712
+    ]
+   }
+  ]
+ },
+ "p5": {
+  "rings": []
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p1",
+   "t": 20.266666666666833,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "DOWNSPOUT SUCTION",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPEDITED REVIEW",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "JACKHAMMER HOURS",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "downspout_suction",
+    "expedited_review",
+    "jackhammer_hours"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "008_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1405
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "JH",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "ER",
+     "bc": "",
+     "px": 1222
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "When a floor breaks: 12% chance to relea",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p1",
+   "t": 36.166666666667176,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "STORM DRAIN THROAT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOWNSPOUT SUCTION",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "JAYWALKER'S RHYTHM",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "molo_storm_drain_throat",
+    "downspout_suction",
+    "jaywalkers_rhythm"
+   ],
+   "pick": 2,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "011_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "JR",
+     "bc": "",
+     "px": 1296
+    },
+    {
+     "a": "+20% GULLET VACUUM reach.",
+     "ac": "bt-dossier-desc",
+     "b": "ST",
+     "bc": "",
+     "px": 1264
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+20% GULLET VACUUM reach.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p1",
+   "t": 45.56666666666664,
+   "lv": 4,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "BULK INTAKE VALVE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOWNSPOUT SUCTION",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "MANDATORY OVERTIME",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "molo_bulk_intake_valve",
+    "downspout_suction",
+    "mandatory_overtime"
+   ],
+   "pick": 2,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "013_draft03.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On kill: 15% chance to gain +25% (+25% p",
+     "ac": "bt-dossier-desc",
+     "b": "MO",
+     "bc": "",
+     "px": 1694
+    },
+    {
+     "a": "+12% GULLET VACUUM reach, +15% hook powe",
+     "ac": "bt-dossier-desc",
+     "b": "BV",
+     "bc": "",
+     "px": 1395
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "On kill: 15% chance to gain +25% (+25% p",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+12% GULLET VACUUM reach, +15% hook powe",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 4,
+   "why": "p1",
+   "t": 69.06666666666531,
+   "lv": 5,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "CHEW CYCLE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "COMPLAINT DEPARTMENT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "HINGE VARIANCE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "molo_chew_cycle",
+    "complaint_department",
+    "molo_hinge_variance"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "017_draft04.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "CC",
+     "bc": "",
+     "px": 1396
+    },
+    {
+     "a": "+10\u00b0 CURB BITE sweep each side.",
+     "ac": "bt-dossier-desc",
+     "b": "HV",
+     "bc": "",
+     "px": 1330
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+30% of damage taken reflected at the at",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    },
+    {
+     "a": "+10\u00b0 CURB BITE sweep each side.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 5,
+   "why": "p1",
+   "t": 100.83333333333017,
+   "lv": 6,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 6 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "EMERGENCY EXIT PLAN",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOAD-BEARING GUT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERSIZE LOAD PERMIT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "emergency_exit_plan",
+    "load_bearing_gut",
+    "oversize_load_permit"
+   ],
+   "pick": 1,
+   "owned_before": 4,
+   "owned_after": 5,
+   "screen_after": "play",
+   "shot": "023_draft05.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1317
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "LG",
+     "bc": "",
+     "px": 1215
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 6,
+   "why": "p1",
+   "t": 126.79999999999536,
+   "lv": 7,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 7 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "GRAVEL GIZZARD",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "STREET SWEEPER",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SPEED BUMP WAIVER",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "molo_gravel_gizzard",
+    "street_sweeper",
+    "speed_bump_waiver"
+   ],
+   "pick": 1,
+   "owned_before": 5,
+   "owned_after": 6,
+   "screen_after": "play",
+   "shot": "028_draft06.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "SW",
+     "bc": "",
+     "px": 1612
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +0.3 HP p",
+     "ac": "bt-dossier-desc",
+     "b": "GG",
+     "bc": "",
+     "px": 1427
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+20% knockback, +3% damage.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +0.3 HP p",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 7,
+   "why": "p1",
+   "t": 146.1333333333276,
+   "lv": 8,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 8 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "CURBSIDE BUFFET",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PUBLIC ADDRESS SYSTEM",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "COMMUTER PASS",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "curbside_buffet",
+    "public_address_system",
+    "commuter_pass"
+   ],
+   "pick": 1,
+   "owned_before": 6,
+   "owned_after": 7,
+   "screen_after": "draft",
+   "shot": "034_draft07.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1375
+    },
+    {
+     "a": "On smash: 3% chance to heal 0.5% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "CB",
+     "bc": "",
+     "px": 1309
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "On smash: 3% chance to heal 0.5% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 8,
+   "why": "p1",
+   "t": 146.9666666666609,
+   "lv": 9,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 9 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "JAYWALKER'S RHYTHM",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "INSURANCE ADJUSTER",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PEAK COMMUTE",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "jaywalkers_rhythm",
+    "insurance_adjuster",
+    "peak_commute"
+   ],
+   "pick": 1,
+   "owned_before": 7,
+   "owned_after": 8,
+   "screen_after": "play",
+   "shot": "035_draft08.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "JR",
+     "bc": "",
+     "px": 1388
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "PC",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "IA",
+     "bc": "",
+     "px": 988
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "\u22125% dash recharge time; On kill: 10% cha",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 9,
+   "why": "p1",
+   "t": 156.06666666666038,
+   "lv": 11,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 11 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "SINKHOLE STRIDE",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SECOND HELPING",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "sinkhole_stride",
+    "express_lane",
+    "second_helping"
+   ],
+   "pick": 2,
+   "owned_before": 8,
+   "owned_after": 9,
+   "screen_after": "draft",
+   "shot": "038_draft09.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1360
+    },
+    {
+     "a": "+6% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "SH",
+     "bc": "",
+     "px": 1320
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 10,
+   "why": "p1",
+   "t": 156.06666666666038,
+   "lv": 11,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 11 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "CHEW CYCLE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "EXPRESS LANE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "ROAD DIET",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "molo_chew_cycle",
+    "express_lane",
+    "road_diet"
+   ],
+   "pick": 1,
+   "owned_before": 9,
+   "owned_after": 10,
+   "screen_after": "draft",
+   "shot": "039_draft10.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "CC",
+     "bc": "",
+     "px": 1396
+    },
+    {
+     "a": "+10% move speed, +5% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "RD",
+     "bc": "",
+     "px": 1332
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% move speed, +5% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 11,
+   "why": "p1",
+   "t": 156.0999999999937,
+   "lv": 12,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 12 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "EXPRESS LANE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "PROPERTY LINE DISPUTE",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "express_lane",
+    "property_line_dispute",
+    "cease_and_desist"
+   ],
+   "pick": 1,
+   "owned_before": 10,
+   "owned_after": 11,
+   "screen_after": "play",
+   "shot": "040_draft11.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1196
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 12,
+   "why": "p1",
+   "t": 203.86666666665766,
+   "lv": 13,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 13 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "TICKET QUOTA",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERTIME SHIFT",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPEDITED REVIEW",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "ticket_quota",
+    "overtime_shift",
+    "expedited_review"
+   ],
+   "pick": 1,
+   "owned_before": 11,
+   "owned_after": 12,
+   "screen_after": "play",
+   "shot": "051_draft12.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On crit: 30% chance to hurl 2 rubble chu",
+     "ac": "bt-dossier-desc",
+     "b": "TQ",
+     "bc": "",
+     "px": 1311
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OS",
+     "bc": "",
+     "px": 1302
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "ER",
+     "bc": "",
+     "px": 1222
+    },
+    {
+     "a": "On crit: 30% chance to hurl 2 rubble chu",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+15% XP gain, +1 luck.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 13,
+   "why": "p3",
+   "t": 468.1666666666883,
+   "lv": 35,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "EXPRESS LANE",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "CHEW CYCLE",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "DOGGY BAG",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "express_lane",
+    "molo_chew_cycle",
+    "doggy_bag"
+   ],
+   "pick": 1,
+   "owned_before": 13,
+   "owned_after": 14,
+   "screen_after": "play",
+   "shot": "069_draft13.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1335
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "CC",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1196
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+5\u00b0 CURB BITE sweep each side, +5% attac",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 14,
+   "why": "p3",
+   "t": 549.1666666666894,
+   "lv": 35,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "ARTERIAL BYPASS",
+     null,
+     null
+    ],
+    [
+     "EMERGENCY EXIT PLAN",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "SPARE PARTS BIN",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "evo_arterial_bypass",
+    "emergency_exit_plan",
+    "spare_parts_bin"
+   ],
+   "pick": 2,
+   "owned_before": 14,
+   "owned_after": 15,
+   "screen_after": "play",
+   "shot": "095_draft14.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+45% move speed; On dash: gain +30% move",
+     "ac": "bt-dossier-desc",
+     "b": "AB",
+     "bc": "",
+     "px": 1324
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1303
+    },
+    {
+     "a": "+1 rubble chunk per throw; On hit: 5% ch",
+     "ac": "bt-dossier-desc",
+     "b": "SB",
+     "bc": "",
+     "px": 1292
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+45% move speed; On dash: gain +30% move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+1 rubble chunk per throw; On hit: 5% ch",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 15,
+   "why": "p3",
+   "t": 579.0666666666622,
+   "lv": 36,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "DOGGY BAG",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EMERGENCY EXIT PLAN",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "ARTERIAL BYPASS",
+     null,
+     null
+    ]
+   ],
+   "offer": [
+    "doggy_bag",
+    "emergency_exit_plan",
+    "evo_arterial_bypass"
+   ],
+   "pick": 2,
+   "owned_before": 15,
+   "owned_after": 16,
+   "screen_after": "play",
+   "shot": "106_draft15.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "DB",
+     "bc": "",
+     "px": 1430
+    },
+    {
+     "a": "+45% move speed; On dash: gain +30% move",
+     "ac": "bt-dossier-desc",
+     "b": "AB",
+     "bc": "",
+     "px": 1324
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "EP",
+     "bc": "",
+     "px": 1217
+    },
+    {
+     "a": "+0.05 s invulnerability after a hit; Whe",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+45% move speed; On dash: gain +30% move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+20% pickup reach.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 16,
+   "why": "p4",
+   "t": 0.49999999999999994,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "PERMIT DENIED",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CURB APPETITE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "JAYWALKER'S RHYTHM",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "permit_denied",
+    "molo_curb_appetite",
+    "jaywalkers_rhythm"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "133_draft16.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On smash: 6% chance to throw a spark tha",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1421
+    },
+    {
+     "a": "+10\u00b0 CURB BITE sweep each side, +6% dama",
+     "ac": "bt-dossier-desc",
+     "b": "CA",
+     "bc": "",
+     "px": 1319
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "JR",
+     "bc": "",
+     "px": 1296
+    },
+    {
+     "a": "On dash: gain +15% (+15% per stack) move",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "On smash: 6% chance to throw a spark tha",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+10\u00b0 CURB BITE sweep each side, +6% dama",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 17,
+   "why": "p4",
+   "t": 1.0333333333333332,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "FAULTY WIRING",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DOWNSPOUT SUCTION",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SPEED BUMP WAIVER",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "faulty_wiring",
+    "downspout_suction",
+    "speed_bump_waiver"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "134_draft17.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "FW",
+     "bc": "",
+     "px": 1634
+    },
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "SW",
+     "bc": "",
+     "px": 1612
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "+10% dash distance, +4% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 18,
+   "why": "p4",
+   "t": 1.8333333333333357,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "LOAD-BEARING GUT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "RUBBLE BRUNCH",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "load_bearing_gut",
+    "express_lane",
+    "rubble_brunch"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "135_draft18.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+0.3 HP per rubble pickup (\u00d7 SIZE HP mul",
+     "ac": "bt-dossier-desc",
+     "b": "RB",
+     "bc": "",
+     "px": 1313
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "LG",
+     "bc": "",
+     "px": 1301
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "+12% max HP.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+0.3 HP per rubble pickup (\u00d7 SIZE HP mul",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 19,
+   "why": "p4",
+   "t": 2.333333333333335,
+   "lv": 5,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 MOLO",
+   "cards": [
+    [
+     "BLOCK CAPTAIN",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "GLASS CEILING",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TICKET QUOTA",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "u_block_captain",
+    "glass_ceiling",
+    "ticket_quota"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "136_draft19.png",
+   "overlaps": 13,
+   "ov_top": [
+    {
+     "a": "+6% damage, +4% area.",
+     "ac": "bt-dossier-desc",
+     "b": "BC",
+     "bc": "",
+     "px": 1403
+    },
+    {
+     "a": "+3% crit chance, +15% crit damage.",
+     "ac": "bt-dossier-desc",
+     "b": "GC",
+     "bc": "",
+     "px": 1318
+    },
+    {
+     "a": "On crit: 30% chance to hurl 2 rubble chu",
+     "ac": "bt-dossier-desc",
+     "b": "TQ",
+     "bc": "",
+     "px": 1223
+    },
+    {
+     "a": "\u2715",
+     "ac": "bt2-corner b",
+     "b": "NEW",
+     "bc": "",
+     "px": 1010
+    },
+    {
+     "a": "CASE 07-957",
+     "ac": "",
+     "b": "NEW",
+     "bc": "",
+     "px": 836
+    },
+    {
+     "a": "\u25a3",
+     "ac": "bt2-corner l",
+     "b": "NEW",
+     "bc": "",
+     "px": 536
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "[.WebGL-0x191c03ea1a00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

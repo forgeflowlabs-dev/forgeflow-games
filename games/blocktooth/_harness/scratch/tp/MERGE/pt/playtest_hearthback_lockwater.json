@@ -1,0 +1,272 @@
+{
+  "titan": "hearthback",
+  "biome": "lockwater",
+  "seed": 5,
+  "url": "http://localhost:5178/?dev=1&seed=5",
+  "seconds": 120.0,
+  "menus": {
+    "steps": [
+      "title\u2192select",
+      "titan confirmed",
+      "biome confirmed (DROP IN)"
+    ],
+    "firstScreen": "title",
+    "titanNav": "detected (2 key presses)",
+    "biomeNav": "detected (2 key presses)",
+    "afterDrop": "slate",
+    "titan": "hearthback",
+    "biome": "lockwater"
+  },
+  "eventPolls": 1434,
+  "finalState": {
+    "screen": "play",
+    "titan": "hearthback",
+    "biome": "lockwater",
+    "seed": 1952461746,
+    "t": 120.4,
+    "tick": 3612,
+    "rank": 0,
+    "height": 3.125,
+    "level": 7,
+    "xp": 11.564,
+    "hp": 168.842,
+    "maxHp": 170,
+    "mass": 95,
+    "x": -57.467,
+    "z": 234.82,
+    "heading": -33.558,
+    "enemies": 8,
+    "pickups": 4,
+    "floorsEaten": 1,
+    "buildingsLeveled": 1,
+    "propsEaten": 86,
+    "kills": 67,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "rubble_brunch": 1,
+      "fast_track_permit": 1,
+      "certificate_of_occupancy": 1,
+      "long_crosswalk": 1,
+      "commuter_pass": 1,
+      "press_conference": 1
+    },
+    "boss": {
+      "id": "stencil1",
+      "phase": 1,
+      "hp": 1000,
+      "maxHp": 1000,
+      "meter": 0,
+      "attack": null,
+      "alive": true,
+      "introT": 1.1000000000000008,
+      "staggerT": 0,
+      "x": -42.26301910409931,
+      "z": 228.05531386998538,
+      "role": "gate",
+      "slot": 1
+    },
+    "run": {
+      "phase": "waves",
+      "endT": -1,
+      "result": null,
+      "tonnage": 524,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "fps": 49.4,
+    "draws": 163,
+    "tris": 500674,
+    "programs": 160
+  },
+  "opening": "cinematic",
+  "cineShots": [
+    "signal",
+    "street"
+  ],
+  "zebraFirstPlay": {
+    "ok": true,
+    "count": 724,
+    "source": "__BT__.world",
+    "titan": {
+      "x": -81,
+      "z": 216,
+      "heading": -1.9999999999999998,
+      "height": 1.2,
+      "radius": 0.504
+    },
+    "spawn": {
+      "x": -81,
+      "z": 216,
+      "heading": 0
+    },
+    "nearest": {
+      "i": 249,
+      "x": -81,
+      "z": 216,
+      "axis": "z",
+      "len": 14,
+      "width": 4,
+      "primary": true,
+      "swapped": true,
+      "dist": 0
+    },
+    "headingAlongCrossing": 0.4161468365471422,
+    "foodWithin8m": {
+      "car": 1,
+      "kiosk": 1,
+      "hydrant": 1
+    }
+  },
+  "pass": true,
+  "fatal": null,
+  "zoom": {
+    "ok": true,
+    "detail": "wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000"
+  },
+  "metrics": {
+    "moved": 642.9172991863459,
+    "propsEaten0": 2,
+    "floorsEaten0": 0,
+    "props": 84,
+    "floors": 1,
+    "level": 7,
+    "rank": 0,
+    "draftsTaken": 6,
+    "draftsFailed": 0,
+    "spacePresses": 20,
+    "shiftPresses": 24,
+    "hookConfirmedByCd": 20,
+    "dashConfirmedByCharges": 23,
+    "hpLost": 30.358333333333235,
+    "pauses": 0,
+    "end": null,
+    "stuckDetours": 1,
+    "worldExposed": true,
+    "maxEnemies": 17
+  },
+  "events": {
+    "telegraphStart": 100,
+    "titanAttack": 100,
+    "propDestroyed": 87,
+    "telegraphFire": 100,
+    "explosion": 100,
+    "pickup": 186,
+    "waveStart": 16,
+    "enemySpawn": 75,
+    "alert": 4,
+    "enemyFire": 82,
+    "vent": 20,
+    "ability": 20,
+    "dash": 24,
+    "footstep": 379,
+    "smash": 12,
+    "levelUp": 6,
+    "projectileHit": 23,
+    "titanHurt": 14,
+    "titanHeal": 70,
+    "enemyHit": 67,
+    "enemyKilled": 67,
+    "objectiveSpawn": 3,
+    "objectiveExpire": 1,
+    "bump": 6,
+    "ultCharged": 1,
+    "floorBreak": 1,
+    "buildingCollapse": 1,
+    "gateLocked": 1,
+    "gateSpawn": 1
+  },
+  "checks": [
+    [
+      "menus navigated by keys to hearthback + lockwater",
+      true
+    ],
+    [
+      "cinematic (signal \u2192 street) dismissed by a real key",
+      true
+    ],
+    [
+      "moved > 20 m (642.9 m)",
+      true
+    ],
+    [
+      "ate props/floors \u2265 3 (props 84, floors 1)",
+      true
+    ],
+    [
+      "levelled up (LV 7)",
+      true
+    ],
+    [
+      "draft taken with 1/2/3, owned grew (6 taken, 0 failed)",
+      true
+    ],
+    [
+      "Space \u2192 hook effect (20 hook events, 20 cd-confirmed, 20 presses)",
+      true
+    ],
+    [
+      "Shift \u2192 dash effect (24 dash events, 23 charge-confirmed, 24 presses)",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ],
+    [
+      "first play frame after the cinematic passes the zebra check",
+      true
+    ],
+    [
+      "camera zoom by real wheel / '=' / Z (wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000)",
+      true
+    ]
+  ],
+  "shots": [
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_title.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_select_titan.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_select_biome.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_slate.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_firstplay.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_00.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_01.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_02.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_03.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_04.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_05.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_06.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\hearthback_lockwater_07.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[hearthback/lockwater] open http://localhost:5178/?dev=1&seed=5",
+    "[hearthback/lockwater]     ArrowRight \u2192 focus VOLT-KITE",
+    "[hearthback/lockwater]     ArrowRight \u2192 focus HEARTHBACK",
+    "[hearthback/lockwater]     ArrowRight \u2192 focus WHITE STACKS",
+    "[hearthback/lockwater]     ArrowRight \u2192 focus LOCKWATER",
+    "[hearthback/lockwater] menus: OK {\"steps\": [\"title\\u2192select\", \"titan confirmed\", \"biome confirmed (DROP IN)\"], \"firstScreen\": \"title\", \"titanNav\": \"detected (2 key presses)\", \"biomeNav\": \"detected (2 key presses)\", \"afterDrop\": \"slate\", \"titan\": \"hearthback\", \"biome\": \"lockwater\"}",
+    "[hearthback/lockwater] cinematic dismissed by Enter: True (screen=play)",
+    "[hearthback/lockwater] first play frame zebra check: ON ZEBRA",
+    "[hearthback/lockwater] zoom check: wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000 \u2192 OK",
+    "[hearthback/lockwater] draft #1: pressed Digit1 on offer ['rubble_brunch', 'commuter_pass', 'wrecking_permit'] \u2192 owned 0\u21921 (screen play)",
+    "[hearthback/lockwater] draft #2: pressed Digit2 on offer ['hb_open_burn_permit', 'fast_track_permit', 'load_test_failed'] \u2192 owned 1\u21922 (screen play)",
+    "[hearthback/lockwater] draft #3: pressed Digit3 on offer ['hb_thermal_vent', 'daisy_chain_extension_cord', 'certificate_of_occupancy'] \u2192 owned 2\u21923 (screen play)",
+    "[hearthback/lockwater] draft #4: pressed Digit1 on offer ['long_crosswalk', 'groundbreaking_ceremony', 'spare_parts_bin'] \u2192 owned 3\u21924 (screen play)",
+    "[hearthback/lockwater] draft #5: pressed Digit2 on offer ['hb_obsidian_edge', 'commuter_pass', 'long_crosswalk'] \u2192 owned 4\u21925 (screen play)",
+    "[hearthback/lockwater] draft #6: pressed Digit3 on offer ['slow_drip_permit', 'rubble_brunch', 'press_conference'] \u2192 owned 5\u21926 (screen play)"
+  ]
+}

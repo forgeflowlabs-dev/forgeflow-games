@@ -1,0 +1,2 @@
+const j=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));
+for(const m of j.matches){const c=m.cfg;console.log(c.biome,c.seed,'end',m.endS&&m.endS.toFixed(0),'win',m.winner,'lv240',m.snap240.lv.join('/'),'lv420',m.snap420&&m.snap420.lv.join('/'),'kos420',m.snap420&&m.snap420.kos.join('/'),'evict',m.evictions,'elim',JSON.stringify(m.eliminations).slice(0,80),'floors420',m.floors420&&m.floors420.toFixed?m.floors420.toFixed(0):m.floors420, 'tenders',JSON.stringify(m.tenders).slice(0,200));}

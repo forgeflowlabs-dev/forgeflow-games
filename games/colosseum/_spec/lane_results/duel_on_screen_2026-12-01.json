@@ -1,0 +1,427 @@
+{
+ "1_build": {
+  "summary": "I built the new duel's on-screen layer and checked it by photographing real play at the shipped pipeline. Most of it works on screen. Two parts are not met: feet still slide more than 10 cm on a minority of attack contacts, and an AI guard break was never captured. All 33 bouts start with no exceptions or console errors. 12 bouts (a duel at every rank, a team bout, a beast, the net man, the minotaur, the joust) played up to 60 s with the bot, also with none.\n\nThe clip is now chosen by the move the sim reports (move and slot), and its timing comes from the swing event itself. Clip time follows the fighter's own sim clock through the wind-up, so the strike frame lands on the damage tick. A slow wind-up holds a coiled pose at the top with both feet down. A light held into a heavy takes the heavy's clip partway in, and a feint pulls the blade back.\n\nTwo clip substitutions are view-side. The sword-and-shield heavy was a leaping smash (the man was half a second in the air over his opponent), so the grounded overhead chop is used instead. The one-hand thrust's stand-in was a backhand cut, so the authored shield-hand thrust is used instead. Shield carriers bash with shield_punch instead of kicking.\n\nReactions are driven by the new react events and by the sim's stagger state: a flinch moves only the upper body, a reel steps back, the winded clip plays, and a kicked or broken guard throws the shield arm out. Blocks, parries and clashes put sparks and a flash at the real contact point. Blood sprays along the cut, a pale blade trail runs through the strike, the camera kicks by blow weight, and a parry pushes the camera in. Sounds that were missing (steel ring for a parry, kick thud, whoosh by weight, step scuff, tick) are synthesised in synth.js.\n\nOn controls: E and gamepad RB kick, and the stepSim buffer now carries kick and heavy. Touch has its own layer (stick, ATTACK with hold-to-heavy, GUARD, STEP, KICK, NET, TARGET), and boot.js switches the shell's second overlay off through its public API. On the HUD: the guard compass is gone, and there is a labelled stamina pulse, \"no heavy\", a guard-open icon, a riposte prompt, EVADED, and a sand-glass that reads REFEREE_S. The controls page, footnotes, the tutorial's 8 lessons (with the real keys on desktop and the real buttons on a phone) and the bout-start line are rewritten.\n\nThe proof set is 33 strips (light chain through guard break, by the player and by the AI), a 7 s GIF of a real v1 veteran duel, a contact sheet, measurements.json, and desktop and phone interface tours. All of it is under tools/rig/shots/duel_onscreen, which .gitignore excludes, so it exists only on this machine.",
+  "done": [
+   {
+    "item": "A1 the clip is picked by the move (light 1/2/3, thrust, heavy, kick or bash, riposte)",
+    "state": "done_and_seen",
+    "evidence": "CAST.moveLog shows clip per move, e.g. sword_shield light1/light2 = two blows of ss_attack_combo, light3 = ss_attack_lunge, thrust = thrust_1h_shield, heavy = ax_attack_downward (grounded), kick for shield men = shield_punch, riposte = ss_attack_r2l. Strips: light_chain__player/ai, thrust__*, heavy__*, kick__*, parry_riposte__*.jpg."
+   },
+   {
+    "item": "A2 the blade arrives on the damage tick (blade-to-body distance at the tick, 9 runs)",
+    "state": "partly",
+    "evidence": "Measured as the distance from the blade (grip to tip) to the target's body axis (shin to head). About 0.15-0.2 m means on the body. Light hits (n=34): median 0.153 m; closest approach within one drawn frame for 28 of 34, +2 or +3 frames (67-100 ms) for 6. Riposte hits: median 0.137 m. Heavy hits: median 0.209 m. Thrust hits (n=35): median 0.302 m, so the point stops a little short. Light3 hits: median 0.362 m; the lunge cut sweeps through low and past the body. Blocked blows stop at the guard, about 0.3-0.4 m out. Kicks are not measured by the blade, so that row of the table does not apply to them. Each wind-up's T on screen equals the sim's tick in every logged swing, because clip time is computed from the sim's phaseT."
+   },
+   {
+    "item": "A3 upgrade mid wind-up, feint, slow telegraphed wind-up held at the top",
+    "state": "done_and_seen",
+    "evidence": "Strips heavy_by_hold__player.jpg (upgrade event), feint__player.jpg and feint__ai.jpg (cancel event), slow_windup_held_top__player.jpg (heavy with a 1.49 s wind-up) and slow_windup_held_top__ai.jpg (1.38 s, team bout c3). The hold happens with both feet planted, plus a chest coil. All occurred in real play; the slow wind-ups are natural (exhaustion, AI modifiers)."
+   },
+   {
+    "item": "B no foot glide (planted-foot drift under about 10 cm)",
+    "state": "partly",
+    "evidence": "Drift of a foot while it is down, per contact, over 9 runs. Light: median 0.014 m, p95 0.23 m, 42 of 202 contacts over 10 cm. Thrust: median 0.014 m, p95 0.34 m, 43 of 240 over 10 cm. Heavy: median 0.009 m, p95 0.25 m, 11 of 112 over. Light3: median 0.25 m, 7 of 12 over. Quick-step: median 0.076 m, 24 of 66 over. Riposte: 1 of 13 over. Fixed one cause: a slow wind-up held mid-step slid a foot 0.46 m. Not fixed: pops when one clip blends into the next, and light3, whose lunge clip travels 1.28 m against the sim's 0.65 m. The median target is met; the p95 target is not."
+   },
+   {
+    "item": "C1 block: guard up, recoil, sparks at the contact point, steel-on-wood or steel-on-steel sound",
+    "state": "done_and_seen",
+    "evidence": "block__player.jpg, block__ai.jpg. Event, sound and effect fall in the same drawn frame 41 of 41 times."
+   },
+   {
+    "item": "C2 parry: weapons meet, flash and sparks, steel ring, push-in, attacker reels, riposte prompt",
+    "state": "done_and_seen",
+    "evidence": "parry_riposte__player.jpg shows the flash on the guard, the PARRY tag, the riposte prompt, the riposte swing, blood and the damage number. parry_riposte__ai.jpg is from team bout c3. Ring sound in the same frame 9 of 9 times. Attacker reel: hit_reel__player.jpg and hit_reel__ai.jpg (reason: parried)."
+   },
+   {
+    "item": "C3 quick-step: real step side, back or in, and the moment the blow is stepped",
+    "state": "done_and_seen",
+    "evidence": "quick_step__player.jpg (spearman bout t4, a step in, thrust evaded inside its wind-up), quick_step__ai.jpg (side step, evaded). Steps use the authored step clips timed to the dodge event's duration. Dust, scuff sound and EVADED (first three ever) on the evade."
+   },
+   {
+    "item": "C4 missed parry tap and refused blow are shown",
+    "state": "done_and_seen",
+    "evidence": "parry_miss__ai.jpg (tick sound in the same frame 25 of 25). refused_no_breath__player.jpg: the stamina bar flashes with a 'no breath for a thrust / a cut / a kick / a heavy' label, inferred from the last press because the event does not say which. No player missed-parry strip was found; its sound and HUD pulse are wired."
+   },
+   {
+    "item": "D1 reactions: flinch (upper body), stagger, reel (steps back), winded, kicked open, guard break",
+    "state": "partly",
+    "evidence": "Seen: hit_flinch__player/ai, hit_stagger__player/ai, hit_reel__player/ai, hit_winded__ai, kicked_open__player/ai, guard_break__player. Not captured: a guard break suffered by the AI. A staged attempt (AI stamina set to 9, then a heavy into his guard) produced no guard_break event."
+   },
+   {
+    "item": "D2 blood, damage numbers (smaller when ridden or leaking), hit-stop, camera kick by weight, crowd, sounds",
+    "state": "done_and_seen",
+    "evidence": "Blood sprays along the cut from the hit zone, seen in the strips. A dark-disc blood mist showed up in the frames and was removed. Ridden and leak hits get a smaller number. Camera shake and kick are scaled by move weight; the parry push-in is 4% for 0.25 s. Hit sounds in the same frame 94 of 94 times; kick thud 8 of 8; guard break 1 of 1. Crowd surges are scaled per event. Audio was not heard: the rig Chrome is muted and the sounds are only logged."
+   },
+   {
+    "item": "E controls (keys, buffer, gamepad, touch)",
+    "state": "partly",
+    "evidence": "Seen: K = heavy, holding the attack = heavy (upgrade seen), E = kick. The stepSim 0.35 s buffer carries kick and heavy, and attackHeld is read live. The step buffer waits for the real cost (18, or 26 inside 1 s). Phone emulation at 844x390: ATTACK, GUARD, STEP, KICK, plus TARGET in group bouts, clear of the shell's bar; buttons hidden while paused; no second stick (ui_phone/16_tutorial_fight.jpg, 17_pause.jpg, 28_group_hud.jpg). Not verified: gamepad RB, and a real phone (hold-to-heavy and a parry by touch)."
+   },
+   {
+    "item": "F HUD and words",
+    "state": "partly",
+    "evidence": "Seen: controls page (ui_desktop/03_settings_end.jpg) with quick-step, the kick and the heavy by hold. Tutorial prompts with keycaps on desktop (15_tutorial_prompt) and button names on the phone (16_tutorial_fight). Guard compass replaced by a guard/attack-class icon with no direction. Riposte prompt (parry strip), EVADED, GUARD OPEN. Coded but not photographed: the sand-glass (only appears in the last 30 s), the 'no heavy' tag, the foe's guard icon breaking."
+   },
+   {
+    "item": "G nothing broken",
+    "state": "done_and_seen",
+    "evidence": "Cold boot: 0 exceptions. All 33 bouts started: 0 errors (runs/duel_g_start_sweep.json). 12 bouts with bot play: 0 errors (runs/duel_g_play.log). ?cast=old: 4 bouts fought, old actors confirmed, 0 errors. Old armoured save plus an old colosseum_binds (with swap/interact, no kick): loads, kick merges as E, 31-screen desktop tour 0 errors including armoury, smith and training. Phone tour: 0 errors."
+   }
+  ],
+  "changes": [
+   {
+    "file": "runtime/view/cast.js",
+    "what": "Move-driven attack driver: moveSpec/MOVE_ROWS built from moves.js and checked against the manifest on disk. _startMove picks the clip by move and slot (shield bash, grounded heavy and authored one-hand thrust substituted) and computes a wind-up plan from the event's windupT and elapsed: fit, trim the lead-in, or hold the top with both feet planted. Scripted clip time from the sim's phaseT. Feint pull-back, rebound and held blade adapted. onReact (upper-body flinch by side), _startStagger by f.react, quick-step timed by the dodge event, guard-open arm layer, coil during a held top. bladeWorld/guardWorld/bonePoint/trailWeight helpers, moveLog/reactLog, castEvent routes swing/cancel/react/dodge. onHit no longer plays a second reaction when the event carries react."
+   },
+   {
+    "file": "runtime/view/bout.js",
+    "what": "Contact effects queued and resolved after the frame's poses (_contactFx): sparks and flash at the blade/guard contact, directional blood from the hit zone, kick dust, guard break. New event cases: kicked, dodged, react. Fixed: the old guard_break sparks never fired because they read e.target instead of e.id. Blade trails fed per cast actor. CombatCamera.addKick and pushIn. fxLog for the rig."
+   },
+   {
+    "file": "runtime/view/vfx.js",
+    "what": "bloodDir, sparksDir, a pool of flash cards, a pool of blade trails, all included in the boot shader pre-warm."
+   },
+   {
+    "file": "runtime/core/synth.js",
+    "what": "playFoley: ring, thud, whoosh by weight, scuff, tick, all synthesised (no files)."
+   },
+   {
+    "file": "runtime/core/audio.js",
+    "what": "foley() with panning and reverb send; sfxLog of cues for the rig."
+   },
+   {
+    "file": "runtime/core/input.js",
+    "what": "Duel touch layer (stick plus ATTACK with hold ring, GUARD, STEP, KICK, NET, TARGET; drag on the right half = look), isTouchUI, touchButtons(); buttons feed attack/attackHeld/block/dodge/kick/net/switchTarget; clear() releases them. Header comments updated for the duel rules. The sim lane's existing kick/attackHeld lines are kept."
+   },
+   {
+    "file": "runtime/boot.js",
+    "what": "Sounds per event, including a whoosh queued on the sim clock and fired just before the strike. Camera shake/kick by move weight, parry push-in, small numbers for ridden/leak, EVADED/GUARD OPEN/riposte tips (new localStorage key colosseum_duel_tips). stepSim buffer carries kick and heavy, step gated on its real cost, the last press kept for the refused label. HUD clock from REFEREE_S. Touch buttons shown only while fighting; the shell's touch overlay turned off via window.FFG_TOUCH. New tutorial (8 lessons, per-device prompts) and bout-start line, plus minotaur and polearm hints. FRAME_HOLD rig hook (__FFG3D__.__test.hold). Sim constants read via namespace imports (REFEREE_S, DUEL, FEEL)."
+   },
+   {
+    "file": "runtime/ui/hud.js",
+    "what": "Guard compass replaced with a guard/attack-class/guard-open/riposte icon (no direction); 'no heavy' tag; stamina message on pulseStamina(label); foe guard icon (up, or broken for 1.0 s); threat marks by move and only for blows aimed at the player; sand-glass for the last 30 s; damage kinds evaded/opened and small; touch keycaps name the new buttons."
+   },
+   {
+    "file": "runtime/ui/menu.js",
+    "what": "Controls rows and footnote: chain, heavy by hold or K, kick, guard/parry timing, quick-step, gamepad RB kick, the touch buttons."
+   },
+   {
+    "file": "runtime/ui/icons.js",
+    "what": "New shield_broken icon."
+   },
+   {
+    "file": "tools/rig/duel_rec.js, duel_strip.mjs, duel_measure.py, duel_sheet.py, duel_proof.py, duel_events.mjs, duel_sweep.mjs",
+    "what": "New rig tools: recorder plus a scripted player pressing real keys in sync with the sim (one mode is STAGED and logged: it sets the foe's stamina), stepped capture of consecutive frames, blade/foot/event-order measurement, strips and contact sheet, event dump, bout sweep."
+   }
+  ],
+  "proof_files": [
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\_contact_sheet.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\duel.gif",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\proof_index.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\measurements.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\light_chain__player.jpg (and __ai)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\thrust__player.jpg (and __ai)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\heavy__player.jpg (and __ai), heavy_by_hold__player.jpg, slow_windup_held_top__player.jpg (and __ai), feint__player.jpg (and __ai)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\kick__player.jpg (and __ai)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\parry_riposte__player.jpg (and __ai), parry_miss__ai.jpg, refused_no_breath__player.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\block__player.jpg (and __ai), quick_step__player.jpg (and __ai)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\hit_flinch__*.jpg, hit_stagger__*.jpg, hit_reel__*.jpg, hit_winded__ai.jpg, kicked_open__player.jpg, kicked_open__ai.jpg, guard_break__player.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\before_v1\\ (before: v68 view on the new sim)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\ui_desktop\\ (31 screens, old save + old binds)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\ui_phone\\ (31 screens at 844x390 touch)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\run_*\\rows.json (frame-by-frame records; the run_v1 frames are kept as the GIF source)",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\runs\\duel_g_start_sweep.json, duel_g_play_sweep.json, duel_g_play.log, duel_g_oldcast_sweep.json, duel_before_v1_events.json"
+  ],
+  "notes_for_sim_lane": [
+   "The react event's duration field `t` overwrites the event timestamp `t` that emit() sets, so react events carry no time of their own. Rename the payload field (e.g. `dur`). The view reads f.staggerT / f._flinchT first and treats the event's field as optional.",
+   "Add the refused move to 'refused' (e.g. move: 'thrust'). The HUD currently infers it from the player's last press.",
+   "Tutor (t1): he never holds a guard and seldom throws a heavy or a thrust. The 'kick a held guard', 'parry a slow heavy' and 'side-step a thrust' lessons therefore move on by timeout when the tutor does not offer the opening. The tutor needs a scripted guard for the kick lesson, and scripted heavies and thrusts.",
+   "sim_harness.mjs gates the buffered step on FEEL.dodgeStamina (18). boot.js now gates on the real cost: DUEL.stepStamina, or stepStaminaRepeat inside stepRepeatWindow. Align the harness so the measured input path matches the shipped one.",
+   "moves.js (generator): the rows for bash (shield_punch), thrust_spear_overhand and thrust_2h_polearm say missing, but those clips are on disk. Their numbers are the stand-in's, so the view re-measures from the manifest. The sword_shield heavy row picks ss_attack_overhead, a leaping smash (hips 0.44-1.39 m); the view substitutes ax_attack_downward. light3 (ss_attack_lunge) travels 1.28 m in the clip against a 0.65 m lunge: feet slide (median 0.25 m) and the blade overshoots. The one-hand thrust row falls back to a backhand cut; the view uses thrust_1h_shield.",
+   "No AI guard break was seen in about 6 minutes of captured play across 9 bouts, plus 12 bot bouts. Even a staged spent AI (stamina 9) took no guard break from a player heavy. Check whether a spent AI ever keeps its guard up against a heavy.",
+   "The catervarii clock in match.js hard-codes 180 rather than using REFEREE_S. The HUD sand-glass uses REFEREE_S for both clocks.",
+   "The swing event says nothing about the shield bash; the view decides it by the attacker's shield. If the sim ever distinguishes a bash from a kick, put it on the event."
+  ],
+  "missing_clips_or_assets": [
+   "thrust_1h: a one-hand thrust with a free off hand. The shield-hand thrust is used for the one-hand classes and the player.",
+   "A grounded sword-and-shield overhead heavy. ss_attack_overhead is a leap; ax_attack_downward is used instead.",
+   "block_react_large: the guard-case reel; ax_block_hit is used for kicked / guard break / spent.",
+   "ax_react_large_left/right/gut, which the spec names for the stagger. hit_from_left/right and hit_gut are used.",
+   "Knock-down and getting up (spec 4.7, an owner download).",
+   "A dedicated gasping 'winded' clip. injured_stumble is used."
+  ],
+  "not_done_or_unverified": [
+   "B foot glide is not met at p95. Medians are 0.6-1.4 cm on light, thrust and heavy (light3's median is 25 cm), but 42/202 light, 43/240 thrust, 11/112 heavy, 7/12 light3 and 24/66 quick-step contacts drift more than 10 cm. Known causes: pops when one clip blends into the next, light3's long lunge clip, and quick-steps whose direction does not match the clip. No dedicated root step layer was added beyond the existing pin-and-re-step foot lock and the fix for holding the top with feet planted.",
+   "Thrust and light3 points stop about 0.30-0.36 m from the body axis at the damage tick (lights 0.15 m). No reach assist (lean or arm IK) was built.",
+   "A guard break suffered by the AI was never captured, natural or staged. No winded strip for the player is possible (only the crupellarius gets winded). No hold-to-heavy strip for the AI (the AI throws heavies directly).",
+   "In team bouts the proof crop covers every fighter, so 5 strips show small fighters in wide shots: slow_windup AI, parry_riposte AI, block AI, quick_step AI, kicked_open AI. Long strips are sampled every 4-6 sim ticks, so a frame tag can miss the event tick.",
+   "Audio was not heard (the rig Chrome is muted). Only the call order was checked: event, sound and effect fall in the same drawn frame in every case logged.",
+   "Not photographed: the sand-glass (last 30 s only), the 'no heavy' tag, the foe's guard icon breaking. Untested: gamepad RB kick; a real phone, including a touch parry and hold-to-heavy by thumb.",
+   "Frame timings were not taken (the machine was under load). The new effects are trails, a flash pool and more particles. They are pre-warmed but their GPU cost on the Intel chip was not measured.",
+   "The proof set lives only on this machine: tools/rig/shots/ and tools/rig/runs/ are excluded by .gitignore.",
+   "Nothing was committed (the lead commits). The sim files, index.html, game_controls.js, the theme and the armoury were not edited; boot.js turns the shell's touch overlay off through its public window.FFG_TOUCH API.",
+   "The rig Chrome on port 9334 is closed. Its profile (profiles/duel9334) had the armoured save removed for the later runs."
+  ]
+ },
+ "2_critic": {
+  "verdict": "not_yet",
+  "looked_at": [
+   "Own rig Chrome on port 9335 (--force_high_performance_gpu, NVIDIA RTX A2000), working tree at http://localhost:8788/games/colosseum/index.html. Closed afterwards with close.mjs --port=9335.",
+   "Cold boot (boot.mjs --clear): 0 exceptions, 0 boot errors. Title, ludus, arena list and the t1 card photographed after real clicks: 4 screens (shots/qa_duel/00-05).",
+   "Tutorial t1, reached by real clicks (Begin > Enter the Arena > Wooden Swords) and played twice with real CDP key events (qa_tut.mjs): 9 prompt screenshots looked at (tutorial/p01-p09); the event log runs to the 180 s referee clock.",
+   "v1 veteran duel (s_v1, 750 consecutive frames, every 2 sim ticks): strips looked at for parry+riposte by the player f166-200 (18 frames), the player's kick f622-656 (18), the player's heavy into a clash f314-348 (18), the player's thrust blocked f138-172 (18) plus 4 full-size thrust frames, the foe's thrust parried then the riposte f254-288 (18), the foe's light3 and the player's stagger f656-690 (18).",
+   "t2 tiro duel (s_t2, 660 frames): the AI's side-step evading a thrust f120-154 (18), a light upgraded to a heavy and blocked f344-378 (18), the player's thrust glide f300-317 (18 consecutive), the player's step back and the player's block f188-210 and f510-524 (20).",
+   "g1 gregarius duel (s_g1, 660 frames): the player's heavy hit and the thraex's hit_gut stagger f360-394 (18); the AI's heavy, blocked with a leak, f584-618 (18).",
+   "c1 champion duel (s_c1, 660 frames): the AI parries the player's thrust, the player reels, the riposte lands f152-186 (18); the crupellarius winded / injured_stumble f312-346 (18); the player's quick-step back with the AI's feinted heavy f210-232 (12).",
+   "t4 spearman, hoplomachus (s_t4, 660 frames, plus s_t4u turtle 600 frames): the player's step-in and the shield_punch kick f208-242 (18), plus full-size f226; a guard leak by the spear thrust found in the event log.",
+   "g4 net man, retiarius (s_g4, 660 frames): event log of trident thrusts (thrust_2h_polearm), a clash, a parry of the player's heavy and a riposte. No net cast happened in 22 s.",
+   "m1 minotaur (s_m1, 660 frames): the minotaur's gs_attack_r2l and the player's flinch f116-150 (18).",
+   "p1 team bout (s_p1, 660 frames): the player's kick 'kicked' on the hoplomachus f272-306 (18); the hoplomachus heavy with a spear f633-648 (6).",
+   "t3 beast bout, panther (s_t3, 352 frames; the player died at 10.3 s): the thrust into the panther, the panther's bite and the player's death f64-82, f156-168, f300-312 (26).",
+   "j1 joust (s_j1, 660 frames): 10 frames sampled; it plays, with no combat events.",
+   "v1b second veteran capture (660 frames): the AI's heavy cancelled (feint) while the player steps in f222-244 (12).",
+   "g5 Tetraites, champion (s_g5, 720 frames): the event log of a kick landed mid wind-up, a parry and a riposte.",
+   "t1 light chain by the director (s_t1, 420 frames): light1/2/3 f158-226 (18).",
+   "Phone emulation 844x390 with touch (qa_touch.mjs): title > Continue > Enter > Wooden Swords by taps. 4 screenshots (fight HUD, after the buttons, pause, prompt); ATTACK tap/hold, KICK, GUARD tap/hold, STEP, stick+STEP, and taps while paused.",
+   "Desktop controls with real CDP key and mouse events (qa_ctrl.mjs, qa_mouse.mjs): J, K, J held 400 ms, J held 120 ms, E, W+J, Shift tap, Shift held, Space+A/S/W, Space alone, LMB, RMB, Escape pause then every verb, Space in the pause menu.",
+   "G checks: start sweep of all 33 bouts (la_errs, 2 s of fight each). Bot play, ended early by the result: t2 35.5 s, g1 51 s, v1 49 s and 44 s, c1 23 s, p1 25 s, t3 9 s, g4 33 s, m1 47 s, j1 45 s, t4 38 s. ?cast=old t2 and v1, 25 s each. Old armoured save plus old binds fixture loaded at document start; armoury, blacksmith and training screens photographed (5 screenshots).",
+   "Measured over 10 captures (my own qa_feet.py, qa_blade.py, qa_cues.py on rows.json): planted-foot drift per contact (969 contact runs), blade-to-body distance at 105 hit/block/parry ticks, sound cues on the frame of each event.",
+   "Total frames I looked at: about 420 (21 strips plus single frames and screenshots). All are in C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\qa_duel\\ (_qa_contact_sheet.jpg, qa_v1_duel.gif 8 s, strip_*.jpg)."
+  ],
+  "findings": [
+   {
+    "severity": "blocker",
+    "defect": "The player's thrust does not read as a thrust, and he floats while doing it. A shieldless gladius man plays thrust_1h_shield (the builder's substitute). The blade stays upright near his chest with no arm extension, while he slides forward on his toes with both feet off the sand.",
+    "evidence": "strip_s_t2_thrust_glide.jpg f300-317 (t2 10.1 s): sword vertical at the chest from start to block, and both feet lifted with toes pointed in f311-317. z_thrust.jpg (v1 f144-154) and strip_s_v1_thrust_blk.jpg show the same. Planted-foot drift measured during the thrust wind-up: 0.78 m (v1b 10.17 s), 0.71 m (t2 10.10 s), 0.40 m (t2 4.27 s). Wind-up thrust: 7 of 41 contacts over 10 cm, p95 0.28 m. The 0.9 m lunge also drove him into the panther: sim distance 0.78 m, the cat's body inside his legs in t3 f64-72."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The dust and scuff puffs render as clusters of opaque round discs (white, grey, and black where shaded) that sit on and float over the sand after every step, reel and parry. This is the same artefact as the 'dark-disc mist' the builder says was removed.",
+    "evidence": "s_t4 f208-242 and full-size f226 (black discs on sunlit sand). v1b f222-244, c1 f168-186 and f210-232, t2 f134-154 (a trail of about 20 grey balls behind the AI's side-step), v1 f276-288, p1 f272-300, and the phone tutorial screenshot t03."
+   },
+   {
+    "severity": "blocker",
+    "defect": "A kick that lands on a man in his wind-up does nothing visible. The sim emits hit:kick (4 damage) with no react and no 'kicked' event. The view plays no flinch or shove, and he finishes his swing and hits the player. The contract says an unguarded kick is a 0.8 m shove plus a flinch.",
+    "evidence": "v1 21.35 s: hit:mov=kick@player>opp1_secutor, foe still windup/ss_attack_combo, then hit:light@opp1_secutor>player at 21.52 (strip_s_v1_kick.jpg f638-644: '4' appears, he never moves). g5 6.23 s: the same against Tetraites, then he hits at 6.40. The kick itself is mostly hidden behind the player's own back from the shipped camera."
+   },
+   {
+    "severity": "blocker",
+    "defect": "A reel after a parry is played in place. The parried man plays hit_from_right for about 0.6 s with no stumble back, so 'knocked off line / reels about a metre' does not show.",
+    "evidence": "v1 5.95 s, react reel why=parried on the secutor: his sim position moved 0.01 m over the whole stagger (pT 0 to 0.567) and his hips stayed within 0.09 m of it (qa run on s_v1 rows f174-202). The same in-place reel for the player at c1 5.5 s (strip_s_c1_aiparry.jpg f164-186) and at g5 10.47 s."
+   },
+   {
+    "severity": "blocker",
+    "defect": "The tutorial cannot be finished as taught. Once the student is below the tutor's mercy line (45% hp), the paegniarius stops attacking. The guard, parry and side-step lessons then have no blows to practise on, each times out (45/45/35 s), and the bout ends on the 180 s referee clock. He also throws 3-blow chains (light, light, light3) although his row says single blows (chain 1). The sim is frozen to me, so this goes to notes for the sim lane.",
+    "evidence": "Run 1 (real clicks from the title): the tutor beat an idle student to 31/105 by 68 s, and foe phase was idle with phaseT 106 s at the 180 s verdict. No swing events from 74 s to 180 s through the guard and parry prompts. Run 2 (played at once): blocks 3/3 done, then the tutor hit 9 times during the parry lesson down to 44 hp, and never swung again after 47.95 s. Step lesson timed out with no thrust offered; verdict at 180 s. Chains: tutor swing light 26.48, light 27.32, light3 28.05 (tutorial/log.json)."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "The quick-step slides the planted foot well past 10 cm. Light3 lunge wind-ups slide too.",
+    "evidence": "qa_feet.py over 10 captures. Dodge: 28 contacts, median 0.137 m, p95 0.53 m, 20 over 10 cm; worst 0.83 m (step_back_1h, g5 20.73 s and c1 7.23 s). Light3 wind-up: median 0.21 m, 5 of 7 over 10 cm, worst 0.50 m (secutor ss_attack_lunge, v1 22.18 s). Retiarius idle and recover after a thrust: 0.42-0.55 m (g4). Heavy, kick and riposte contacts are fine: medians 0.02-0.06 m, none over."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Bodies pass through shields at close range: a quick-step in brings the hips to about 1 m, inside a scutum.",
+    "evidence": "v1b 7.93 s, step_in_1h against the secutor: hips 0.98 m apart, and the scutum face cuts through the player's torso (strip_s_v1b_aifeint_stepin.jpg f234-238). Also t2 f372-376: the player's sword arm is inside the thraex's shield on a blocked heavy."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Sounds are doubled on one event. 'hurt' plays twice on every stagger, 'block' twice on a leaking block, and '~thud' plus 'hurt' twice on a 'kicked'. Effort grunts also fire for a kick or light cancelled on the same tick.",
+    "evidence": "Stagger: t1 11.6 s ['hurt','hit','hurt'], g1 12.75, m1 12.02, v1 22.52, p1 6.18, g5 7.3. Leak: ['~ring','block','hit','block','hurt'] at g1 20.25, c1 10.53, g4 19.65, t4 19.85, t1 4.3. Kicked: ['~thud','hurt','~thud','hurt'] at p1 9.58. Effort on a cancel: g1 20.62 swing kick + cancel same tick, sfx ['effort']. Everything else checked fires once: parry ring 6/6, block 9/9, hit+flinch 8/8, dodge scuff, dodged whoosh+effort, parry_miss tick. Crowd surges go through audio.crowdSurge and are not in sfxLog, so I could not check them from the log. Audio was not heard."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Spear men use the axe overhead for their heavy. The hoplomachus lifts the spear flat over his head and chops, and at the hit tick the tip is 1.65 m from the man it 'hit'.",
+    "evidence": "p1 21.55 s: hit:mov=heavy@opp3_hoplomachus>opp5_dimachaerus with clip ax_attack_downward; blade-to-body 1.648 m (qa_blade.py); strip_s_p1_hoplo_heavy.jpg f639-645. Elsewhere at the hit tick the blade is on the body: light median 0.17 m (n=40), heavy 0.09 m, riposte 0.17 m, thrust 0.20 m. Light3 is 0.33 m (the lunge cut passes beside the body)."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "From the shipped over-the-shoulder camera, the player's own back and the foe's big shield hide most of the exchange: the foe's wind-up, his thrust and the parry contact. A parry is readable mainly from the gold PARRY text, and the same PARRY tag appears when the foe parries the player.",
+    "evidence": "strip_s_v1_parry_rip.jpg f166-188 and strip_s_v1_foe_thrust_parry.jpg f254-272: the secutor's thrust is invisible behind his scutum and the player's torso, and the parry spark is a few pixels at f176/f270. c1 f164-176: PARRY shown when the crupellarius parried the player."
+   },
+   {
+    "severity": "should_fix",
+    "defect": "Space (the step key) in the pause menu activates the focused Resume button, so a player who taps Space while paused resumes the bout.",
+    "evidence": "qa_mouse.mjs: after Escape, paused=true and focus is on 'ResumeBack to the sand'; a CDP Space press gives paused=false. Verbs pressed while paused (J, K, E) did not fire. On touch, taps on ATTACK/KICK/GUARD/STEP while paused produced 0 events and it stayed paused."
+   },
+   {
+    "severity": "note",
+    "defect": "What works on screen. The light chain is three different cuts (backhand sweep, forehand, two-handed overhead: successive segments of ax_combo_2). The heavy is a big overhead with a held coil at the top, and its upgrade from a light mid wind-up is visible. The riposte is a fast wide backhand. A blocked heavy rebounds. A flinch moves the upper body only. hit_gut stagger and the winded stumble read well. A step reads as a step. The parry has a flash, PARRY, the riposte prompt and the steel ring.",
+    "evidence": "strip_s_t1_chain.jpg, strip_s_t2_upg_heavy.jpg, strip_s_g1_heavyhit.jpg, strip_s_c1_winded.jpg, strip_s_v1_parry_rip.jpg."
+   },
+   {
+    "severity": "note",
+    "defect": "Controls verified with real CDP input. Desktop: J tap = light; K = heavy; J held 400 ms = light then heavy (upgrade); J held 120 ms stays light; E = kick (merged into an old binds save); W+J = thrust; Shift tap = parry_miss; Shift held and RMB block; Space+A/S/W = side/back/in. LMB attacks once pointer lock is refused twice (in the rig the first clicks are swallowed as lock requests; normal). Touch at 844x390: ATTACK tap = light, held 450 ms = heavy upgrade, KICK, GUARD tap = parry_miss, STEP = back, stick left + STEP = side. Prompts say LEFT STICK / Tap ATTACK on the phone and keycaps on desktop. Not verified: gamepad RB, a real phone. ATTACK's lower edge is about 7 px above the shell's pause/sound bar.",
+    "evidence": "qa_ctrl.mjs, qa_mouse.mjs and qa_touch.mjs output; phone_mont.jpg."
+   },
+   {
+    "severity": "note",
+    "defect": "G: nothing broke. Cold boot 0 exceptions. 33/33 bouts reach 'fight' with 0 page errors and 0 cast errors. Bot play gave 0 errors on 10 bouts, all ended by the result before 60 s: t2, g1, v1, c1, p1, t3, g4, m1, j1, t4. ?cast=old t2 and v1 fought 25 s each with 0 errors. The old armoured save and old binds load (spatha, scutum, lorica, 2400 aurei, kick = KeyE). Armoury, blacksmith and training open with 0 errors.",
+    "evidence": "shots/qa_duel/g_start.jsonl, g_play.jsonl, g_play2.jsonl, gcheck_mont.jpg, qa_oldsave.mjs output. The first two bot-play runs overlapped and four bouts reported 0 s; those four were rerun alone, which gave the numbers above."
+   },
+   {
+    "severity": "note",
+    "defect": "Not seen by me in real play: a guard break on either side, a kick on a raised guard (kicked guarded=true, the guard-open icon), the sand-glass, the 'no heavy' tag, the refused stamina pulse, a retiarius net cast, and a minotaur sweep. Minor: holding guard while pressing attack throws and cancels the blow on the same tick and spends 10 stamina with nothing on screen (t2 20.13 s, 92 to 82; feint rule, sim). Blood sprays in the 'blunted, nobody dies' training bout. A tiro was killed by the t3 panther in 9-10 s twice (bot and director; balance, sim). The leak damage number ('-6') is not obviously smaller than full hits.",
+    "evidence": "Event logs of all captures; the director's turtle and kick modes produced no kicked-guarded or guard_break event in g1k, t4u, t2, c1, v1b."
+   }
+  ],
+  "what_the_owner_would_say": "The heavy finally looks heavy and the parry flash is good. But when I thrust, my guy just holds the sword up and floats forward on his toes. What are those grey and black balls all over the sand every time someone steps? And I kicked him in the middle of his swing and he didn't even flinch, he just hit me. That's not a real gladiator game yet.",
+  "summary": "Not ready to show the owner. I watched about 420 frames of real play from the player's camera across 15 captured bouts, plus the tutorial by clicks and a phone run. Five things he would call broken within a minute:\n\n1. **The player's thrust does not read as a thrust.** A shieldless gladius man keeps the blade upright at his chest and glides forward on his toes. Planted-foot slide in the thrust wind-up is up to 0.78 m.\n2. **Dust shows as opaque white, grey and black balls** on and over the sand after every step, reel and parry.\n3. **A kick that lands mid wind-up does nothing.** The sim sends no react, the man doesn't flinch, and he hits back.\n4. **A reel after a parry is played in place.** It is 0.6 s of hit_from_right with 0.01 m of movement, so 'knocked off line' never shows.\n5. **The tutorial stalls.** Once the student drops below 45% hp the tutor stops attacking, so the guard, parry and side-step lessons time out and the bout ends on the 180 s clock. This is a sim matter for the sim lane.\n\nShould fix:\n- The quick-step slides the planted foot: 20 of 28 contacts over 10 cm, worst 0.83 m.\n- Bodies pass through shields when a step-in brings the hips to 0.98 m.\n- Sounds double: 'hurt' on every stagger, 'block' on a leaking block, the thud on a 'kicked'.\n- The spear heavy uses the axe chop, and its tip is 1.65 m from the target at the hit.\n- The camera hides most of the foe's wind-ups and the parry contact.\n- Space in the pause menu resumes the bout.\n\nWhat works:\n- **Moves:** the light chain is three distinct cuts; the heavy is a committed overhead with a held top; the upgrade from a light and the riposte both show. Blade-to-body at the hit tick is 0.17 m median for lights and 0.09 m for heavies. Flinch, hit_gut stagger, winded, block rebound and steps all read.\n- **Controls:** every desktop and touch control works through real input. Nothing fires through pause.\n- **G checks:** clean. All 33 bouts start, 10 bouts played with the bot, ?cast=old, the old save and old binds, and the armoury, smith and training screens all show 0 errors.\n\nNot seen in my runs: a guard break, a kick on a raised guard, the sand-glass, the 'no heavy' tag, a net cast. Audio was checked from the cue log only, not heard.\n\nEverything is in C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\qa_duel\\, including _qa_contact_sheet.jpg and qa_v1_duel.gif. My tools are qa_*.mjs/.py/.sh in tools\\rig. I edited no runtime files."
+ },
+ "3_fix": {
+  "summary": "I reproduced all five blockers and fixed four of them in the view. The fifth, the tutorial stall, is a sim rule, so it has a tutorial-side workaround and a note for the sim lane. Two of the four view fixes, the kick into a wind-up and the parried reel, are only partly cured, because the sim itself gives no push for them.\n\n**Thrust.** It now reads as a thrust: a deep lunge, rear leg straight with the heel down, arm out and the blade level. A side-camera strip confirms the pose. The cause of the old look was the view's foot lock. It pinned the rear foot while the sim carried the body 0.7–0.9 m, so the leg went straight and the foot hung off the sand. On top of that, the lead foot skimmed along at 4 cm through a lifted window.\n\nThe new step layer fixes this:\n- The rear foot now follows with a step once the leg can no longer reach it.\n- Feet in a lifted window are raised for the ground they actually cross.\n- A foot that is on the sand stays pinned whatever the clip's foot windows say.\n- A rear heel is brought down when the leg has room.\n- Quick-steps take their clip time from how far the sim has really moved the man, with the foot lock on.\n\nPlanted-foot drift (ball of the foot) over 2,342 foot contacts in 15 real-play runs:\n\n| Move | Median | p95 | Over 10 cm |\n|---|---|---|---|\n| Thrust wind-up | 0.006 m | 0.097 m | 5 of 105 |\n| Heavy wind-up | 0.007 m | 0.066 m | 1 of 71 |\n| Light wind-up | 0.010 m | 0.044 m | 0 of 49 |\n| Quick-step | 0.003 m | 0.040 m | 0 of 45 (was 20 of 28) |\n\n**Dust.** It no longer shows as balls. The cause was the shared particle pool, which fades a particle by darkening it, so the sand puffs went white, then grey, then black. Dust now has its own soft mesh that fades by transparency. It shows as a faint haze at the feet.\n\n**Kick into a wind-up.** Partly cured. The sim lets the swing carry through, so the view now drives the chest back and knocks the hips 0.16 m off the line. He visibly rocks, then his blow lands.\n\n**Parried reel.** Partly cured. The sim does not push a parried man. The view now moves him back off the line by up to 0.32 m, the feet step back, and he returns as the reel ends. The full 1 m stumble needs the sim.\n\n**Tutorial.** It now gets through all 8 lessons in about 90 s with real keys. Between lessons, and mid-lesson below 50% hp, the student is sent back to 70% so the tutor keeps offering blows. The tutor's mercy rule and his three-blow chains are left for the sim lane.\n\n**Should-fix items:**\n- **Sounds:** no cue plays twice on one frame for hits, staggers, leaking blocks or kicks. One doubled crash on a guard break that coincides with a disarm was found and fixed afterwards; that fix has not been re-captured.\n- **Spear heavy:** the spearman's heavy is now the long driving thrust.\n- **Late hits:** the follow-through holds near the strike until the blow resolves. This cured a heavy whose blade was 1.17 m from the man it hit; heavy hits now measure 0.13 m median.\n- **Shields:** a foe's shield keeps clear of the other man's chest and hips.\n- **Camera:** it opens slightly to the right and up inside 2.7 m.\n- **PARRIED tag:** when the foe parries you it shows PARRIED over you, not PARRY.\n- **Pause:** Space no longer resumes from the pause card; Enter still does.\n\nOther small fixes: no blood in the wooden-sword bout, smaller numbers for ridden and leaking blows, and no foot slide when the winner's battle cry starts.\n\n**Checks (G):** all 33 bouts start with 0 errors. Twelve bouts played up to 60 s with the bot, 0 errors. `?cast=old` fought t2 and v1, 0 errors. The old save and old binds load (kick = E), and the armoury, smith and training screens open with 0 errors.\n\n**Proof:** 33 strips, a contact sheet, a 7 s GIF of a real v1 duel (13.8 MB), and `measurements.json`. Some strips are staged with a fixed foe guard or stamina, and say so. Still missing: a guard break suffered by the player, the player's missed parry, and the player's slow wind-up. Audio was checked from the cue log only, not heard.\n\nMy rig Chrome on port 9334 is closed. I ran no git writes.",
+  "done": [
+   {
+    "item": "BLOCKER 1: the player's thrust does not read as a thrust, he floats on his toes",
+    "state": "done_and_seen",
+    "evidence": "Side-camera strip (tools/rig/shots/fix/_side_thrust2.jpg): a deep lunge, front knee bent, rear leg straight with the heel nearly flat, arm extended, blade level, thrust blocked on the thraex's shield. Player-camera strip thrust__player.jpg (v1 30.07 s, a hit). With the old code the rear foot was pinned 0.6 m+ behind the hips (lock 'P1' while the root went from x -1.11 to -0.36), the leg went straight, and the ankle rose to 0.22 m. Now the rear foot follows with an arc step, and its ankle is 0.12-0.14 m when pinned (was 0.15-0.23). Thrust wind-up drift on the ball of the foot: n=105, median 0.006 m, p95 0.097 m, 5 over 10 cm. On the critic's ankle metric: p95 0.118 m, 7 over. Still true: from the shipped camera directly behind, a thrust is foreshortened. The arm extension reads best when the camera is off the line."
+   },
+   {
+    "item": "BLOCKER 2: dust renders as opaque white, grey and black discs",
+    "state": "done_and_seen",
+    "evidence": "Cause: vfx.js fades every pool particle by multiplying its colour toward black, with alpha left at the sprite's 0.92 core. Dust now has its own InstancedMesh with a soft disc and per-instance alpha that rises, then thins out, with tone mapping and colour space applied. The net's rope bits stay in the old pool as 'fibre'. Zoomed frame (shots/fix/_z146.jpg, t4 step): a faint sandy haze at the foot, no discs. No discs are visible in any of the final strips."
+   },
+   {
+    "item": "BLOCKER 3: a kick that lands in a wind-up does nothing visible",
+    "state": "partly",
+    "evidence": "Reproduced: the sim sends hit:kick with react null and no 'kicked' event, because combat.js takes the WINDUP branch before the kick branch. The view now applies a 0.42 rad chest jolt (decay 0.16 s) and a 0.16 m visual hip shove away from the kicker. kicked_in_windup__ai.jpg (g1 21.08-22.02 s): the kick lands with '4', his chest goes back at 21.48-21.62, then his light lands (-13). kicked_in_windup__player.jpg is from t4. Only partly cured: the swing still carries through and there is no 0.8 m shove, which is the sim's rule (sim note 2)."
+   },
+   {
+    "item": "BLOCKER 4: a reel after a parry is played in place",
+    "state": "partly",
+    "evidence": "Reproduced in the code: combat.js parry calls this._reel(attacker, t, null, 'parried'), so from=null and there is no push. The view now draws a bounded visual off-line step back of up to 0.32 m over the first 40% of the reel, with the foot lock re-stepping at 12 cm while it runs, and a return over 0.45 s. It switches itself off whenever the sim does push (f._pushT > 0). Measured, v1 secutor after a parry: hips 0.26-0.35 m off his sim position, feet stepped back. hit_reel__ai.jpg (t4 hoplomachus, parried) and hit_reel__player.jpg (v1, parried). The reel driven back by the sim's own push after a guard break looks right (guard_break__ai.jpg). The full 1 m stumble on a parry needs the sim (sim note 1)."
+   },
+   {
+    "item": "BLOCKER 5: the tutorial stalls (sim matter)",
+    "state": "partly",
+    "evidence": "Tutorial-side workaround in boot.js: when a lesson that needs the tutor's blows starts (guard, parry, kick, step, heavy), and also mid-lesson when hp drops below 50%, the student is topped up to 70% with the hint 'The lanista sends water'. This keeps him above the tutor's 45% mercy line. Run by real CDP keys (fix_tut.mjs, shots/duel_onscreen/tutorial/log.json): measure 0.7 s, cut 3.0 s, guard 9.9 s (3/3 by 29.4 s), parry 29.4 s (the tutor swung 13 times through it; the scripted tapper never parried and the lesson moved on at about 44 s), kick 73.0 s, step 74.2 s, heavy 87.6 s, 'Finish it' 89.9 s. 0 errors. The tutor still threw light, light, light3 chains, and stopped once the student was below his mercy line after the lessons ended. The proper fix is in the sim (sim notes 3 and 4)."
+   },
+   {
+    "item": "SHOULD-FIX: the quick-step slides the planted foot",
+    "state": "done_and_seen",
+    "evidence": "Authored step clips now take their clip time from the sim's progress (manifest root_motion), and 'dodge' is in LOCK_KINDS. Dodge contacts across 15 runs: n=45, ball median 0.003 m, p95 0.040 m, max 0.074 m, 0 over 10 cm. On the ankle metric: max 0.056 m. The critic measured 20 of 28 over 10 cm. Strips: quick_step__player.jpg, quick_step__ai.jpg (g1, side step, evaded). Light3: wind-up 0 of 9 over 10 cm. Two light3 'active' contacts slid 0.72-0.92 m at a kill, where the lunge blended into the victory taunt. 'victory' was then added to LOCK_KINDS; this was not re-captured."
+   },
+   {
+    "item": "SHOULD-FIX: bodies pass through shields at close range",
+    "state": "partly",
+    "evidence": "_separate now keeps the boss of a foe's shield (last frame) at least 0.36 m from my chest and hips, on top of the hip-to-hip rule. In the staged guard-kick run, hips were 1.07-1.47 m apart and the apparent overlap in the strips is perspective from the raised camera. The critic's exact step-in case (v1b 7.93 s) was not reproduced to confirm."
+   },
+   {
+    "item": "SHOULD-FIX: doubled sounds",
+    "state": "done_and_seen",
+    "evidence": "boot.js: cueOnce(cue, man) plays each cue at most once per man within 0.1 s of sim time (hurt, thud, block, shield_break). The effort grunt is queued 2 sim ticks and dropped on 'cancel' or a new swing. fix_cues.py over 15 runs: hit+react:stagger plays hurt 1, hit and thud; a leaking block plays ring, block, hit and hurt once each; kick+kicked plays thud once and hurt once. One duplicate remains in the logs: 'shield_break' twice on guard_break plus weapon_drop on the same tick (g1_break, captured before that fix). Fixed afterwards (weapon_drop now plays a ring); not re-captured."
+   },
+   {
+    "item": "SHOULD-FIX: the spear heavy uses the axe chop",
+    "state": "done_not_seen",
+    "evidence": "classSet: spear_shield heavy = thrust_1h_shield (the long driving underhand thrust), so the spear is levelled at the foe by _spearAim. In-page check: the hoplomachus move set now lists heavy = thrust_1h_shield. No strip of a hoplomachus heavy turned up in the runs (the AI rarely throws it)."
+   },
+   {
+    "item": "SHOULD-FIX: the camera hides the exchange; PARRY shown when the foe parries the player",
+    "state": "partly",
+    "evidence": "bout.js CombatCamera: inside 2.7 m the framing eases 60% of the way toward the shield-occlusion framing (lens up to +0.21 m right, aim +7 deg, +3.5 deg elevation), in 0.6 s and out 1.2 s. The kick, block and thrust contacts are visible in the strips. The foe's own scutum still hides some of his wind-ups (true by design), and near the arena wall the rig rises and looks down. hud.js and boot.js: the foe parrying the player now shows 'PARRIED' over the player in the colour of a blow taken; your own parry still shows 'PARRY'. Not photographed in a strip."
+   },
+   {
+    "item": "SHOULD-FIX: Space in the pause menu resumes the bout",
+    "state": "done_and_seen",
+    "evidence": "boot.js: while a bout is paused, keydown and keyup of keys bound to fight verbs are default-prevented, so the focused Resume button is not clicked. qa_mouse.mjs (the critic's own test): 'before Space: paused true, focus Resume; after Space: paused true'. Enter still resumes: fix_enter.mjs gives 'paused before true, after Enter false'."
+   },
+   {
+    "item": "Extra: blood in the blunted training bout; ridden and leak numbers too big; heavy hits resolved late in the active window",
+    "state": "done_not_seen",
+    "evidence": "bout.blunted = (paegniarius): no blood splat and no spray, only a pale flash. .hd-dmg.is-small is now 1.2u (was 1.45u). Blade on a resolved blow: the follow-through creeps at 0.3x during ACTIVE until an outcome arrives. Heavy hit blade-to-body is 0.13 m median, max 0.20 m (n=9; was a 1.17 m outlier). Not photographed: the bout with no blood and the smaller numbers."
+   },
+   {
+    "item": "G: nothing broken",
+    "state": "done_and_seen",
+    "evidence": "duel_sweep (shots/fix/g.log): 33/33 bouts reach 'fight' with 0 errors and 0 boot errors. Bot play up to 60 s on t2, g1, v1, c1, c3 (team), p1 (team), t3 (beast), g4 (net man), m1 (minotaur), j1 (joust), t1 and v2: 0 errors. ?cast=old t2 and v1 fought 32 s each with 0 errors. fix_oldsave.mjs: old armoured save (spatha, scutum, lorica, 2400 aurei) and old binds load, kick = KeyE; continue, armoury, blacksmith and training open; errors []."
+   },
+   {
+    "item": "Proof set refreshed under tools/rig/shots/duel_onscreen",
+    "state": "partly",
+    "evidence": "Made: 33 verb strips (player and AI) from 15 real-play runs with the fixed code, _contact_sheet.jpg, duel.gif (v1 30-37 s, 106 frames at 520 px, 13.8 MB), measurements.json, feet_ball.txt, feet_ankle.txt, blade.txt, cues.txt and the tutorial log. Staged runs are named in measurements.json: t2_staged, g1_break, v1_guardkick, v1_turtlespent. Missing: guard break suffered by the PLAYER (in a staged turtle-at-12-stamina run the AI only kicked), the player's missed parry, the player's slow held wind-up, and the winded player (only the crupellarius gets winded). Not applicable: an AI hold-to-heavy (the AI does not hold), and an AI refused blow. The previous lane's runs and strips are kept in duel_onscreen/_old."
+   }
+  ],
+  "changes": [
+   {
+    "file": "games/colosseum/runtime/view/cast.js",
+    "what": "Step layer. Dodge clip time follows the sim's travel (clipTravel and travelTime from the manifest's root_motion), and 'dodge' and 'victory' are added to LOCK_KINDS. A foot on the sand counts as planted whatever the windows say. A reach-based follow step for a pinned rear foot. Feet in a lifted window are raised under a fast root. A pinned rear heel comes down when the leg has room. Long re-step arcs are lifted higher. Kick into a wind-up: chest jolt and a 0.16 m visual shove. Bounded visual reel offset when the sim does not push, plus a lower re-step threshold while it runs. A foe's shield is kept clear in _separate. The spear_shield heavy is thrust_1h_shield. The follow-through creeps during ACTIVE until the blow resolves (o.resolved)."
+   },
+   {
+    "file": "games/colosseum/runtime/view/vfx.js",
+    "what": "Dust has its own soft-alpha InstancedMesh (fades by transparency, tone-mapped), and a new dust spawner. Net bits are now 'fibre'. The dust mesh is disposed with the rest."
+   },
+   {
+    "file": "games/colosseum/runtime/view/bout.js",
+    "what": "The camera's engagement framing inside 2.7 m (shoulder, phi, elevation eased). bout.blunted: no blood in the training bout."
+   },
+   {
+    "file": "games/colosseum/runtime/boot.js",
+    "what": "cueOnce sound de-duplication; deferred effort grunt; weapon_drop and guard_break crash de-duplicated. Fight keys cannot click pause-menu buttons. PARRIED kind when the foe parries the player. The lanista's sponge in the tutorial. bout.blunted is set for the paegniarius. A rig-only FRAME_HOLD.cam hook for side-view diagnostics (never set by the game)."
+   },
+   {
+    "file": "games/colosseum/runtime/ui/hud.js",
+    "what": "New 'parried' floating tag (PARRIED, in the colour of a blow taken). Smaller is-small numbers for ridden and leak blows."
+   },
+   {
+    "file": "games/colosseum/tools/rig/duel_rec.js",
+    "what": "Recorder logs foot-lock state. Director: chain only while standing (a press while walking in is a thrust). Staged modes, each logged in rows.json: breakopen, guardkick, spent, clock, turtlespent."
+   },
+   {
+    "file": "games/colosseum/tools/rig/duel_strip.mjs",
+    "what": "--side option (side-view lens for diagnosis)."
+   },
+   {
+    "file": "games/colosseum/tools/rig/duel_proof.py",
+    "what": "New verb 'kicked_in_windup'."
+   },
+   {
+    "file": "games/colosseum/tools/rig/fix_feet.py, fix_cues.py, fix_batch.sh, fix_batch2.sh, fix_g.sh, cap.sh, fix_enter.mjs, fix_tut.mjs, fix_oldsave.mjs",
+    "what": "New fix-lane tools: foot drift (ball and ankle), sounds per event and duplicates, capture batches, G sweeps, a Pause+Enter check, and the tutorial and old-save checks on port 9334."
+   }
+  ],
+  "proof_files": [
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\_contact_sheet.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\duel.gif",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\measurements.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\proof_index.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\thrust__player.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\kicked_in_windup__ai.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\hit_reel__ai.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\guard_break__ai.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\kicked_open__ai.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\quick_step__player.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\feet_ball.txt",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\feet_ankle.txt",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\blade.txt",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\cues.txt",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\duel_onscreen\\tutorial\\log.json",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\fix\\_side_thrust2.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\fix\\_z146.jpg",
+   "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\fix\\g.log"
+  ],
+  "notes_for_sim_lane": [
+   "1. A parried reel has no stumble. In combat.js, the parry block calls this._reel(attacker, t, null, 'parried'), so from=null and there is no push. The contract says a reel is a 1.0 m stumble back over half the reel, and the design says the attacker is knocked off line. Pass the parrier as `from`. Until then the view draws a bounded 0.32 m visual step back, and it turns itself off whenever the sim pushes (f._pushT > 0).",
+   "2. An unguarded kick that lands in the target's wind-up, past the interrupt window, gives no shove, no flinch and no 'kicked' event. In combat.js the `target.phase === PHASE.WINDUP` branch is taken before the kick branch. The contract says an unguarded kick is 4 damage, a 0.8 m shove and a flinch. The view meanwhile rocks him (chest jolt and a 0.16 m visual shove), and his blow still lands.",
+   "3. Tutor mercy: ai.js _mercy stops the paegniarius offering blows once the student is below 45% hp, which starves the guard, parry and step lessons. boot.js now tops the student up to 70% between lessons and mid-lesson below 50% (a stopgap). Better: mercy should slow and pull his blows during the lessons, not stop them. Also, the tutor still throws light, light, light3 chains (tutorial log at 35.9, 36.75 and 37.5 s) although DUEL_RANK.tutor has chain 1.",
+   "4. The 'kick a held guard' lesson needs the tutor to hold a covering guard on request, for example an AI flag the tutorial can set for about 2 s. Today he never holds one, so the kick lesson only passes on any kick.",
+   "5. The 'refused' event does not say which move was refused; the HUD infers it from the last press. Please add `move`.",
+   "6. Guard held while attack is pressed: the blow is thrown and cancelled on the same tick and costs 10 stamina with nothing on screen. The view now drops the grunt for it, but the stamina cost is the sim's.",
+   "7. In real play the AI's guard is rarely up when the player is close. No natural guard break of an AI happened in about 6 minutes of director play, and kicked-open on an AI only happened with a staged guard override. Check that this is intended (balance and readability of the kick and heavy verbs).",
+   "8. Spearman heavy: the view now plays thrust_1h_shield for spear_shield heavies. If the sim's heavy for polearms should be a different move (side or reach), say so in the swing event's `side`.",
+   "9. Sometimes a blow resolves late in its active window (a heavy 0.17 s into ACTIVE, v1 10.98 s). The view now holds the follow-through until the outcome arrives, but the contract says damage resolves ceil(windupT/dt)+1 ticks after the swing."
+  ],
+  "not_done_or_unverified": [
+   "Not captured in real play: a guard break suffered by the PLAYER (in a staged turtle run with stamina at 12, the AI only kicked), the player's missed parry, the player's slow held wind-up, and the winded player.",
+   "The guard_break + weapon_drop crash de-duplication and the 'victory' foot lock were changed after the runs that showed those cases, and were not re-captured.",
+   "Spear heavy (thrust_1h_shield), the PARRIED tag, the training bout without blood, and the smaller ridden and leak numbers were not photographed in a strip.",
+   "The critic's exact shield pass-through case (v1b 7.93 s, step-in) was not reproduced after the fix.",
+   "Audio was not heard (the rig Chrome is muted); sounds were checked from the per-frame cue log only. Crowd surges are not in that log.",
+   "No phone or touch run was done this round. The touch layer was not changed, apart from fight keys not clicking pause-menu buttons on keyboards.",
+   "The camera engagement framing was judged only from strips. The previous lanes' camera metrics (off-axis share, composition) were not re-measured.",
+   "Run-cycle base locomotion still shows 12-20 cm ankle travel on 4-5 frame contacts (a heel-to-toe roll; ball median 0.009 m). One case from staged runs: the secutor's foot swung 0.7-1.0 m sideways at the arena edge while turning. Not investigated.",
+   "Riposte blade-to-body at the hit tick is 0.41 m median (n=12), worse than the critic's 0.17 m. Not investigated.",
+   "The GIF is 13.8 MB."
+  ]
+ }
+}

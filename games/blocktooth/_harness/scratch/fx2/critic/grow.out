@@ -1,0 +1,8 @@
+[  18.2] cheat level 6 -> True
+[  19.6] 1280x720 locked True
+[  21.2] grow_1280_enroute.png rect {"x": 96.046875, "y": 588.671875, "w": 209.140625, "h": 22.390625, "px": 22.46875, "py": 561.5625, "pw": 290.390625, "ph": 68.890625, "font": "11.008px 400 Anton, Impact, \"Arial Narrow Bold\", sans", "color": "rgb(27, 20, 38)", "text": "SIZE LOCKED \u2014 STENCIL-1 EN ROUTE", "vw": 1280, "vh": 720} dom lock=SIZE LOCKED — STENCIL-1 EN ROUTE kicker=
+[  24.8] grow_1280_beat.png rect {"x": 96.046875, "y": 588.671875, "w": 209.140625, "h": 22.390625, "px": 22.46875, "py": 561.5625, "pw": 290.390625, "ph": 68.890625, "font": "11.008px 400 Anton, Impact, \"Arial Narrow Bold\", sans", "color": "rgb(27, 20, 38)", "text": "SIZE LOCKED \u2014 BEAT STENCIL-1", "vw": 1280, "vh": 720} dom lock=SIZE LOCKED — BEAT STENCIL-1 kicker=GATEKEEPER · SIZE I HEIGHT LIMIT
+[  50.1] cheat level 6 -> True
+[  53.5] 1920x1080 locked True
+[  54.7] grow_1920_enroute.png rect {"x": 144.09375, "y": 881.453125, "w": 313.703125, "h": 33.59375, "px": 33.71875, "py": 840.78125, "pw": 435.59375, "ph": 103.359375, "font": "16.512px 400 Anton, Impact, \"Arial Narrow Bold\", sans", "color": "rgb(27, 20, 38)", "text": "SIZE LOCKED \u2014 STENCIL-1 EN ROUTE", "vw": 1920, "vh": 1080} dom lock=SIZE LOCKED — STENCIL-1 EN ROUTE kicker=
+[  58.6] grow_1920_beat.png rect {"x": 144.09375, "y": 881.453125, "w": 313.703125, "h": 33.59375, "px": 33.71875, "py": 840.78125, "pw": 435.59375, "ph": 103.359375, "font": "16.512px 400 Anton, Impact, \"Arial Narrow Bold\", sans", "color": "rgb(27, 20, 38)", "text": "SIZE LOCKED \u2014 BEAT STENCIL-1", "vw": 1920, "vh": 1080} dom lock=SIZE LOCKED — BEAT STENCIL-1 kicker=GATEKEEPER · SIZE I HEIGHT LIMIT

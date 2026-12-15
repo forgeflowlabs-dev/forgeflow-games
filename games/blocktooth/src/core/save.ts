@@ -8,6 +8,7 @@
 
 import type { Profile } from './types.ts';
 import { sanitizeProfile } from '../meta/profile.ts';
+import { type DifficultyId, DEFAULT_DIFFICULTY, difficultyOf } from './difficulty.ts';
 
 export type Settings = {
   master: number;          // 0..1
@@ -20,6 +21,8 @@ export type Settings = {
   reduceMotion: boolean;
   /** v2: opening — 0 = legacy freeze-frame slate · 1 = short cinematic · 2 = full cinematic */
   cinematic: 0 | 1 | 2;
+  /** DIFFICULTY (core/difficulty.ts): the last choice on the DROP IN screen; older saves have none = Normal */
+  difficulty: DifficultyId;
 };
 
 export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
@@ -31,6 +34,7 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   reduceFlashing: false,
   reduceMotion: false,
   cinematic: 2,
+  difficulty: DEFAULT_DIFFICULTY,
 });
 
 const SETTINGS_KEY = 'blocktooth.settings.v1';
@@ -114,6 +118,7 @@ export function sanitizeSettings(v: unknown): Settings {
     reduceFlashing: bool(o.reduceFlashing, d.reduceFlashing),
     reduceMotion: bool(o.reduceMotion, d.reduceMotion),
     cinematic: qualityOf(o.cinematic, d.cinematic),     // same {0,1,2} rounding as quality
+    difficulty: difficultyOf(o.difficulty),
   };
 }
 

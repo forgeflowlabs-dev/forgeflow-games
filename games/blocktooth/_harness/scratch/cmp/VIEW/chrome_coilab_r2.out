@@ -1,0 +1,7 @@
+[15:28:08] run up: briarwick/whitestacks seed 91 screen play frames (True, 42, 43)
+[15:28:22] COIL A/B #1: 9 coil instances, screen centre (655, 223); pixels changed (>40) by hiding the coil material: 2093 | 001_coil1_ab.png
+[15:29:17] COIL A/B #2: 3 coil instances, screen centre (797, 322); pixels changed (>40) by hiding the coil material: 3740 | 003_coil2_ab.png
+[15:30:58] COIL A/B #3: 3 coil instances, screen centre (982, 37); pixels changed (>40) by hiding the coil material: 1260 | 005_coil3_ab.png
+[15:30:58] RESULT coilab [{"n": 9, "px": 2093}, {"n": 3, "px": 3740}, {"n": 3, "px": 1260}]
+[15:30:58] diagnostics: page errors 0, console errors []
+rc=0

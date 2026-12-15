@@ -1,0 +1,8 @@
+file:///C:/Users/TestRun/Claude%20Claw/forgeflow-games/games/blocktooth/_harness/probe_evolutions.ts:497
+  const o3 = banishCard(w, o2[0]) ;
+                             ^
+
+TypeError: Cannot read properties of null (reading '0')
+    at file:///C:/Users/TestRun/Claude%20Claw/forgeflow-games/games/blocktooth/_harness/probe_evolutions.ts:497:30
+
+Node.js v22.20.0

@@ -1,0 +1,335 @@
+diff --git a/games/colosseum/runtime/data/weapons.js b/games/colosseum/runtime/data/weapons.js
+index 7ad7c5e..d347f4c 100644
+--- a/games/colosseum/runtime/data/weapons.js
++++ b/games/colosseum/runtime/data/weapons.js
+@@ -311,6 +311,24 @@ export const ARMATURAE = {
+   },
+ };
+ 
++/**
++ * FOOTWORK — the quick-step (COMBAT_DIRECTION.md 4.2).
++ *
++ * The dodge was a 3.6 m "roll" in 0.42 s: 8.6 m/s, in a kit too heavy to roll
++ * in, with no roll clip on disk (the new cast's authored clips are short
++ * steps: step_left / step_right / step_back / step_in). It is now a short
++ * step: this far to the side, back or in, in `stepDuration` seconds, for an
++ * unloaded man. mobility().dodgeDistance is the SIDE step of a given loadout
++ * (load and Agility scale it exactly as they scaled the roll); back and in
++ * scale by the same factor. What a step evades is unchanged (combat.js: 0.28 s
++ * of i-frames, the beast timing rule, 22 stamina). A beast keeps its 3.6 m /
++ * 0.42 s leap (mobility().leapDistance, combat.js FEEL.beastDodgeDuration).
++ */
++export const FOOTWORK = {
++  stepSide: 1.9, stepBack: 1.6, stepIn: 1.4,   // m, unloaded
++  stepDuration: 0.36,                           // s
++};
++
+ /** Hit zones, with the vertical band each occupies as a fraction of height. */
+ export const ZONES = {
+   head: { lo: 0.86, hi: 1.00, crit: 2.1 },
+@@ -356,7 +374,12 @@ export function mobility(loadout, mods = null) {
+     weight: w,                                    // TRUE weight, for the UI
+     effectiveWeight: +effW.toFixed(2),
+     moveSpeed: +((4.4 - 1.55 * t) * (m.moveSpeed ?? 1)).toFixed(2),      // m/s
+-    dodgeDistance: +((3.6 - 1.5 * t) * (m.dodgeDistance ?? 1)).toFixed(2),
++    // The quick-step to the SIDE, metres (was the 3.6 m roll). The load
++    // scaling is the roll's own: a maximum load keeps 2.1/3.6 of it.
++    dodgeDistance: +(FOOTWORK.stepSide * (1 - (1.5 / 3.6) * t) * (m.dodgeDistance ?? 1)).toFixed(2),
++    // A BEAST's leap aside is the old roll, unchanged to the centimetre
++    // (combat.js; beasts are W13). Not shown anywhere for a man.
++    leapDistance: +((3.6 - 1.5 * t) * (m.dodgeDistance ?? 1)).toFixed(2),
+     staminaMax: +((100 - 18 * t) * (m.staminaMax ?? 1)).toFixed(1),
+     staminaRegen: +((17 - 8.5 * t) * (m.staminaRegen ?? 1)).toFixed(2),   // per second
+     turnRate: +((9.0 - 3.4 * t) * (m.turnRate ?? 1)).toFixed(2),          // rad/s
+diff --git a/games/colosseum/runtime/sim/ai.js b/games/colosseum/runtime/sim/ai.js
+index 1de5307..2c79faf 100644
+--- a/games/colosseum/runtime/sim/ai.js
++++ b/games/colosseum/runtime/sim/ai.js
+@@ -265,8 +265,25 @@ export class Brain {
+         this._lastBlockDir = cmd.blockDir;      // the line the feint exploits
+         return cmd;
+       }
++      // WHEN TO STEP (the quick-step carry-over). The 3.6 m roll, begun the
++      // moment the wind-up showed, carried a man clean out of a sword's cone
++      // and reach: its 0.28 s of i-frames ran out before the blow arrived
++      // and did not matter. A 1.9 m step cannot outrun the attacker's lunge
++      // (measured: 20 of 20 gladius lights still land when the step starts
++      // with the wind-up, against 0 of 20 with the roll), so against a MAN
++      // the AI now waits and steps as the blow arrives, when the same 0.28 s
++      // of i-frames cover the strike — the evade rule is unchanged, only the
++      // moment the AI chooses. Against a beast nothing changes: a dodge begun
++      // anywhere inside the animal's wind-up evades it (combat.js), and a
++      // beast's own leap is still the 3.6 m one. Until then he holds still
++      // and watches it come.
++      if (r.kind === "dodge" && !r.fired && !t.isBeast && !s.isBeast && this.combat) {
++        const left = this.combat._windup(t) - t.phaseT;
++        const lead = Math.max(1 / 60, FEEL.dodgeIFrames - t.weapon.active - 2 / 60);
++        if (left > lead) return cmd;
++      }
+       if (r.kind === "dodge" && !r.fired && s.stamina > FEEL.dodgeStamina) {
+-        r.fired = true;                         // one-shot: a roll, not a stance
++        r.fired = true;                         // one-shot: a step, not a stance
+         cmd.dodge = true;
+         // Sidestep rather than backpedal — retreating just invites the follow-up.
+         cmd.moveX = Math.cos(face) * this.circleDir;
+diff --git a/games/colosseum/runtime/sim/combat.js b/games/colosseum/runtime/sim/combat.js
+index 01006f2..afba5ca 100644
+--- a/games/colosseum/runtime/sim/combat.js
++++ b/games/colosseum/runtime/sim/combat.js
+@@ -11,7 +11,7 @@
+ // machines fed the same commands produce the same fight, which is what makes
+ // an authoritative server possible later without a rewrite.
+ 
+-import { WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier } from "../data/weapons.js";
++import { WEAPONS, SHIELDS, ZONES, DIR, mobility, zoneMultiplier, FOOTWORK } from "../data/weapons.js";
+ import { clamp, mulberry32, angleDelta, ellipseNorm, clampToEllipse } from "../core/util.js";
+ import { ARENA } from "../data/arena_spec.js";
+ 
+@@ -66,7 +66,12 @@ export const FEEL = {
+   clashStamina: 6,
+   clashCooldown: 1.2,   // a pair that just bound resolves its next exchange
+   dodgeIFrames: 0.28,
+-  dodgeDuration: 0.42,
++  // THE QUICK-STEP (data/weapons.js FOOTWORK): a man's dodge lasts
++  // FOOTWORK.stepDuration (0.36 s; the roll was 0.42). Kept under this name
++  // because the view reads it to time the step clip. A beast's sidestep keeps
++  // the older 3.6 m / 0.42 s leap (mobility().leapDistance; beasts are W13).
++  dodgeDuration: FOOTWORK.stepDuration,
++  beastDodgeDuration: 0.42,
+   dodgeStamina: 22,
+   backstabMultiplier: 1.7,       // hit from behind
+   flankMultiplier: 1.25,
+@@ -475,7 +480,7 @@ export class Combat {
+         if (f.phaseT >= f.staggerT) { f.phase = PHASE.IDLE; f.phaseT = 0; }
+         break;
+       case PHASE.DODGE:
+-        if (f.phaseT >= FEEL.dodgeDuration) { f.phase = PHASE.IDLE; f.phaseT = 0; }
++        if (f.phaseT >= (f.isBeast ? FEEL.beastDodgeDuration : FEEL.dodgeDuration)) { f.phase = PHASE.IDLE; f.phaseT = 0; }
+         break;
+       default: break;
+     }
+@@ -530,12 +535,42 @@ export class Combat {
+       f.iframes = FEEL.dodgeIFrames;
+       f._lastDodgeT = this.time;      // beasts honour the whole sidestep
+       f.stamina -= FEEL.dodgeStamina;
+-      const dx = cmd.moveX || -Math.sin(f.facing);
+-      const dz = cmd.moveZ || -Math.cos(f.facing);
++      // THE QUICK-STEP. Its direction is the movement input, as the roll's
++      // was; no input is a step straight back. (The fallback used to be taken
++      // per AXIS — `moveX || back.x`, `moveZ || back.z` — so a press exactly
++      // along one world axis picked up the other axis from the "straight back"
++      // vector and went diagonal. With the distance now depending on the
++      // direction, the fallback has to be the whole vector.)
++      const hasMove = Math.hypot(cmd.moveX || 0, cmd.moveZ || 0) > 0.01;
++      const dx = hasMove ? (cmd.moveX || 0) : -Math.sin(f.facing);
++      const dz = hasMove ? (cmd.moveZ || 0) : -Math.cos(f.facing);
+       const len = Math.hypot(dx, dz) || 1;
+-      f._dodgeVX = (dx / len) * (f.mob.dodgeDistance / FEEL.dodgeDuration);
+-      f._dodgeVZ = (dz / len) * (f.mob.dodgeDistance / FEEL.dodgeDuration);
+-      this.emit("dodge", { id: f.id });
++      let stepDist, stepT, kind;
++      if (f.isBeast) {
++        // A beast's leap aside is not a man's step: unchanged (W13).
++        stepDist = f.mob.leapDistance;
++        stepT = FEEL.beastDodgeDuration; kind = "leap";
++      } else {
++        // How far, by direction relative to where he faces: 1.9 m to the
++        // side, 1.6 m back, 1.4 m in, blended in between; then the loadout's
++        // own factor (load, Agility).
++        const c = (dx * Math.sin(f.facing) + dz * Math.cos(f.facing)) / len;   // +1 in, -1 back
++        const base = c >= 0
++          ? FOOTWORK.stepSide + (FOOTWORK.stepIn - FOOTWORK.stepSide) * c
++          : FOOTWORK.stepSide + (FOOTWORK.stepBack - FOOTWORK.stepSide) * -c;
++        stepDist = base * (f.mob.dodgeDistance / FOOTWORK.stepSide);
++        stepT = FEEL.dodgeDuration;
++        kind = c > 0.5 ? "in" : c < -0.5 ? "back" : "side";
++      }
++      f._dodgeVX = (dx / len) * (stepDist / stepT);
++      f._dodgeVZ = (dz / len) * (stepDist / stepT);
++      // The ground still to cover: the step ends ON its distance, whatever the
++      // tick size (0.36 s is not a whole number of 60 Hz ticks, and at
++      // constant velocity the last tick overshot by 2%). A beast's leap keeps
++      // its old motion exactly, overshoot and all.
++      f._dodgeLeft = f.isBeast ? undefined : stepDist;
++      // `step`, `dist` and `duration` let the view pick and time the step clip.
++      this.emit("dodge", { id: f.id, step: kind, dist: +stepDist.toFixed(3), duration: stepT });
+     }
+ 
+     // REFUSED-ACTION FEEDBACK. A press the stamina gate swallows must not be
+@@ -596,7 +631,10 @@ export class Combat {
+     // --- movement --------------------------------------------------------
+     let vx = 0, vz = 0;
+     if (f.phase === PHASE.DODGE) {
+-      vx = f._dodgeVX; vz = f._dodgeVZ;
++      const sp = Math.hypot(f._dodgeVX, f._dodgeVZ);
++      const k = sp > 1e-6 && dt > 0 ? Math.min(1, (f._dodgeLeft ?? Infinity) / (sp * dt)) : 0;
++      vx = f._dodgeVX * k; vz = f._dodgeVZ * k;
++      if (f._dodgeLeft !== undefined) f._dodgeLeft = Math.max(0, f._dodgeLeft - sp * k * dt);
+     } else if (f.phase === PHASE.WINDUP || f.phase === PHASE.ACTIVE) {
+       // ATTACK LUNGE — step INTO the blow.
+       //
+diff --git a/games/colosseum/tools/probe_combat.mjs b/games/colosseum/tools/probe_combat.mjs
+index f19d584..ee7eaac 100644
+--- a/games/colosseum/tools/probe_combat.mjs
++++ b/games/colosseum/tools/probe_combat.mjs
+@@ -6,7 +6,7 @@
+ 
+ import { Combat, Fighter, PHASE, FEEL } from "../runtime/sim/combat.js";
+ import { Brain, BEAST_PROFILES, SKILL } from "../runtime/sim/ai.js";
+-import { ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight } from "../runtime/data/weapons.js";
++import { ARMATURAE, WEAPONS, SHIELDS, mobility, loadoutWeight, FOOTWORK } from "../runtime/data/weapons.js";
+ 
+ let checks = 0, fails = 0;
+ const ok = (cond, msg) => {
+@@ -366,6 +366,151 @@ console.log("\n-- the disarm --");
+   }
+ }
+ 
++// --- the quick-step (increment B; COMBAT_DIRECTION 4.2) ----------------------------
++console.log("\n-- the quick-step --");
++{
++  const stepOf = ({ move, armatura = null, mods = null, beast = false }) => {
++    const c = new Combat({ seed: 2 });
++    const f = armatura ? c.add(fromArmatura(armatura, { team: 0, x: 0, z: 0, facing: 0 }))
++      : c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0, mods, isBeast: beast, radius: beast ? 0.36 : null }));
++    c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: 6, facing: Math.PI, hp: 100000 }));
++    let ev = null, top = 0, ticks = 0;
++    c.onEvent = (e) => { if (e.type === "dodge") ev = e; };
++    const st0 = f.stamina;
++    c.command(f, { dodge: true, moveX: move ? move[0] : 0, moveZ: move ? move[1] : 0, face: 0 });
++    c.update(DT);
++    const cost = st0 - f.stamina;
++    c.command(f, { face: 0 });
++    while (f.phase === PHASE.DODGE && ticks < 120) { top = Math.max(top, f.speed); ticks++; c.update(DT); }
++    return { d: Math.hypot(f.x, f.z), x: f.x, z: f.z, t: ticks * DT, top, ev, cost, f };
++  };
++  const k = mobility({ weapon: "gladius", shield: "none", armour: [] }).dodgeDistance / FOOTWORK.stepSide;   // this loadout's factor
++  const side = stepOf({ move: [1, 0] }), left = stepOf({ move: [-1, 0] }), back = stepOf({ move: [0, -1] }), inn = stepOf({ move: [0, 1] }), neutral = stepOf({ move: null });
++  const sec = stepOf({ move: [1, 0], armatura: "secutor" });
++  const cat = stepOf({ move: [1, 0], beast: true });
++  console.log(`  unarmoured (factor ${k.toFixed(3)}): side ${side.d.toFixed(2)} m, back ${back.d.toFixed(2)} m, in ${inn.d.toFixed(2)} m, no direction ${neutral.d.toFixed(2)} m back; ` +
++    `${side.t.toFixed(2)} s, top speed ${side.top.toFixed(2)} m/s; a secutor's side step ${sec.d.toFixed(2)} m; a beast's leap ${cat.d.toFixed(2)} m in ${cat.t.toFixed(2)} s`);
++  const near = (x, y) => Math.abs(x - y) < 0.03;
++  ok(near(side.d, FOOTWORK.stepSide * k) && near(left.d, FOOTWORK.stepSide * k) && near(back.d, FOOTWORK.stepBack * k) && near(inn.d, FOOTWORK.stepIn * k),
++    "the quick-step covers 1.9 m to the side, 1.6 m back and 1.4 m in, times the loadout's factor");
++  ok(Math.abs(FOOTWORK.stepSide - 1.9) < 1e-9 && Math.abs(FOOTWORK.stepBack - 1.6) < 1e-9 && Math.abs(FOOTWORK.stepIn - 1.4) < 1e-9 && Math.abs(FOOTWORK.stepDuration - 0.36) < 1e-9 && FEEL.dodgeDuration === FOOTWORK.stepDuration,
++    "the step table is the spec's (1.9 / 1.6 / 1.4 m in 0.36 s)");
++  ok(Math.abs(side.t - FOOTWORK.stepDuration) <= DT + 1e-9 && Math.abs(back.t - FOOTWORK.stepDuration) <= DT + 1e-9, `a step takes 0.36 s (${side.t.toFixed(3)} s)`);
++  ok(Math.abs(side.x) > 1.7 && Math.abs(side.z) < 0.02 && left.x < -1.7 && Math.abs(left.z) < 0.02, "a sideways step goes sideways (not diagonally back)");
++  ok(neutral.z < -1.4 && Math.abs(neutral.x) < 0.02 && near(neutral.d, FOOTWORK.stepBack * k), "with no direction held it is a step straight back");
++  ok(side.top < 6 && side.top < 8.6 * 0.7, `nobody rolls: the step tops out at ${side.top.toFixed(2)} m/s (the roll was 8.6)`);
++  ok(sec.d < side.d * 0.75 && sec.d > 1.0, `load shortens it as it shortened the roll (secutor ${sec.d.toFixed(2)} m)`);
++  ok(side.ev && side.ev.step === "side" && back.ev.step === "back" && inn.ev.step === "in" && near(side.ev.dist, side.d) && side.ev.duration === FOOTWORK.stepDuration,
++    "the dodge event carries the step's direction, distance and duration for the view");
++  ok(near(side.cost, FEEL.dodgeStamina) && FEEL.dodgeIFrames === 0.28, "it costs what the dodge cost (22 stamina) and keeps its 0.28 s of i-frames");
++  ok(cat.d > 3.3 && Math.abs(cat.t - FEEL.beastDodgeDuration) <= DT + 1e-9 && cat.ev.step === "leap" && cat.f.mob.leapDistance >= 3.5,
++    `a beast keeps its leap (${cat.d.toFixed(2)} m in ${cat.t.toFixed(2)} s)`);
++  // Agility still lengthens it (probe_attributes checks the multiplier itself).
++  const agile = stepOf({ move: [1, 0], mods: { dodgeDistance: 1.4 } });
++  ok(agile.d > side.d * 1.3, `Agility lengthens the step (${agile.d.toFixed(2)} v ${side.d.toFixed(2)} m)`);
++
++  // WHAT LEANED ON THE OLD 3.6 m.
++  // 1. A beast's charge. The rule is timing, not distance: a step begun inside
++  //    the animal's wind-up evades it.
++  const beastCase = (delay) => {
++    const c = new Combat({ seed: 9 });
++    const man = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
++    const p = BEAST_PROFILES.tiger;
++    const cat2 = c.add(new Fighter({ name: p.name, team: 1, weapon: "gladius", hp: p.hp, x: 0, z: 2.6, facing: Math.PI, isBeast: true, beastProfile: p, height: 0.95 }));
++    Object.defineProperty(cat2, "weapon", { value: { ...WEAPONS.gladius, reach: p.reach, damage: p.damage, windup: p.windup, active: p.active, recover: p.recover, dirs: ["high"], armourPierce: { high: 0.35 } } });
++    const evs = [];
++    c.onEvent = (e) => evs.push(e.type);
++    c.command(cat2, { attack: true, attackDir: "high", face: Math.PI });
++    let stepped = false;
++    for (let i = 0; i < 90; i++) {
++      c.update(DT);
++      c.command(cat2, { face: Math.atan2(man.x - cat2.x, man.z - cat2.z) });
++      const go = !stepped && c.time >= delay;
++      c.command(man, { dodge: go, moveX: go ? 1 : 0, moveZ: 0, face: 0 });
++      if (go) stepped = true;
++    }
++    return { dodged: evs.includes("dodged"), hit: evs.includes("hit") };
++  };
++  const early = beastCase(0.05), late = beastCase(BEAST_PROFILES.tiger.windup - 0.1);
++  ok(early.dodged && !early.hit && late.dodged && !late.hit, "a side step begun early or late inside a tiger's wind-up still evades the charge");
++
++  // 2. The net. The roll left the cast's 3.2 m range from almost anywhere; a
++  //    step does not. What still works: i-frames over the catch (asserted in
++  //    "the net" above), and a step BACK out of range.
++  const netCase = (apart, move) => {
++    const c = new Combat({ seed: 6 });
++    const R = c.add(fromArmatura("retiarius", { team: 0, x: 0, z: 0, facing: 0 }));
++    const M = c.add(new Fighter({ team: 1, weapon: "gladius", x: 0, z: apart, facing: Math.PI }));
++    const evs = [];
++    c.onEvent = (e) => evs.push(e.type);
++    c.command(R, { net: true, face: 0 });
++    c.update(DT);
++    c.command(M, { dodge: true, moveX: move[0], moveZ: move[1], face: Math.PI });
++    for (let t = 0; t < FEEL.netWindup + 0.05; t += DT) {
++      c.update(DT);
++      c.command(R, { face: Math.atan2(M.x - R.x, M.z - R.z) });
++      c.command(M, { face: Math.PI });
++    }
++    return { miss: evs.includes("net_miss"), hit: evs.includes("net_hit"), d: Math.hypot(M.x - R.x, M.z - R.z) };
++  };
++  const nb = netCase(2.4, [0, 1]), ns = netCase(2.4, [1, 0]);
++  console.log(`  the net, cast at a man 2.4 m away who steps as the throw starts: a step back leaves him ${nb.d.toFixed(2)} m away (${nb.miss ? "missed" : "caught"}); a step aside ${ns.d.toFixed(2)} m (${ns.miss ? "missed" : "caught"}; the caster turns with him)`);
++  ok(nb.miss && !nb.hit && nb.d > FEEL.netRange, "a step back as the cast starts carries a man at 2.4 m out of the net's range");
++
++  // 3. The AI's evasion. With the 3.6 m roll the AI stepped the moment it saw
++  //    a wind-up and was carried out of the blow by distance. A 1.9 m step
++  //    cannot outrun the attacker's lunge, so it now steps as the blow
++  //    arrives and lets the i-frames take it (the evade rule is unchanged).
++  //    (a) the reason, measured: a step aside begun with the wind-up no
++  //        longer clears a gladius light;
++  let evadedEarly = 0;
++  for (let seed = 1; seed <= 20; seed++) {
++    const c = new Combat({ seed });
++    const A = c.add(new Fighter({ team: 0, weapon: "gladius", x: 0, z: 0, facing: 0 }));
++    const D = c.add(fromArmatura("thraex", { team: 1, x: 0, z: 1.35, facing: Math.PI }));
++    const evs = [];
++    c.onEvent = (e) => evs.push(e.type);
++    c.command(A, { attack: true, attackDir: "high", face: 0 });
++    c.update(DT);
++    c.command(D, { dodge: true, moveX: seed % 2 ? 1 : -1, moveZ: 0, face: Math.PI });
++    for (let i = 0; i < 60; i++) { c.update(DT); c.command(A, { face: Math.atan2(D.x - A.x, D.z - A.z) }); c.command(D, { face: Math.PI }); }
++    if (!evs.includes("hit")) evadedEarly++;
++  }
++  //    (b) the brain, set to answer every blow with a step, against every
++  //        weapon a man carries, from just inside its reach: no blow lands.
++  const aiStep = (weapon, seed) => {
++    const c = new Combat({ seed });
++    const reach = WEAPONS[weapon].reach;
++    const A = c.add(new Fighter({ team: 0, weapon, x: 0, z: 0, facing: 0 }));
++    const D = c.add(fromArmatura("thraex", { team: 1, x: 0, z: Math.max(1.15, reach * 0.9), facing: Math.PI }));
++    const b = new Brain(D, { skill: "veteranus", seed, combat: c });
++    b.skill = { ...b.skill, blockChance: 0, dodgeChance: 1 };
++    const evs = [];
++    c.onEvent = (e) => evs.push(e);
++    c.command(A, { attack: true, attackDir: WEAPONS[weapon].dirs[0], face: 0 });
++    for (let i = 0; i < 90; i++) {
++      c.command(D, b.update(DT));
++      c.update(DT);
++      c.command(A, { face: Math.atan2(D.x - A.x, D.z - A.z) });
++    }
++    const dodge = evs.find((e) => e.type === "dodge" && e.id === D.id);
++    const swing = evs.find((e) => e.type === "swing" && e.id === A.id);
++    return { hit: evs.some((e) => e.type === "hit" && e.attacker === A.id), stepped: !!dodge, lead: dodge && swing ? swing.t + swing.windupT - dodge.t : null };
++  };
++  const aiRows = [];
++  let aiHits = 0, aiSteps = 0, aiN = 0;
++  for (const w of Object.keys(WEAPONS).filter((k) => WEAPONS[k].kind !== "lance")) {
++    let h = 0, st = 0, lead = 0;
++    for (let seed = 1; seed <= 10; seed++) { const r = aiStep(w, seed); aiN++; if (r.hit) h++; if (r.stepped) { st++; lead += r.lead; } }
++    aiHits += h; aiSteps += st;
++    aiRows.push(`${w} ${h}/10 hit, stepped ${(lead / Math.max(1, st)).toFixed(2)} s before the strike`);
++  }
++  console.log(`  a step aside begun with a gladius wind-up, 1.35 m out: ${evadedEarly} of 20 blows miss (the roll: 20 of 20)`);
++  console.log(`  the AI set to step every blow: ${aiRows.join("; ")}`);
++  ok(evadedEarly === 0, "a step taken as the wind-up starts no longer outruns a lunging light (the reason the AI's timing moved)");
++  ok(aiSteps === aiN && aiHits === 0, `the AI's step, taken as the blow arrives, evades every weapon's blow (${aiHits} of ${aiN} landed)`);
++}
++
+ // --- the tutor cannot kill (increment A) ------------------------------------------
+ console.log("\n-- the tutor --");
+ {

@@ -19,7 +19,7 @@ tag = "v1"
 new_sqlite_classes = ["Room", "Meter"]
 
 [vars]
-ALLOWED_ORIGINS = "https://forgeflow-games-cdn.isimcha85.workers.dev,https://forgeflowgames.com,https://www.forgeflowgames.com"
+ALLOWED_ORIGINS = "https://forgeflow-games-cdn.isimcha85.workers.dev,https://forgeflowgames.com,https://www.forgeflowgames.com,https://thexpgames.com,https://www.thexpgames.com"
 # Daily meter (UTC day). New rooms are refused once the active count reaches its cap; running rooms are never cut.
 #   strict    -> incoming WebSocket messages + connections counted 1:1 against RAW_CAP
 #   billing20 -> ceil(messages/20) + connections against UNIT_CAP (Cloudflare bills incoming WS messages 20:1)

@@ -1,0 +1,412 @@
+{
+ "titan": "briarwick",
+ "biome": "whitestacks",
+ "p5": {
+  "briar": {
+   "H": 1.2,
+   "lash_len": [
+    6.91
+   ],
+   "lashes": 3,
+   "lash_hits": 3,
+   "shooter_fire_dist": {
+    "n": 101,
+    "min": 7.97,
+    "med": 11.82,
+    "max": 12.27,
+    "by_kind": {
+     "squad": 11.94,
+     "android": 9.08
+    }
+   },
+   "fires_within_lash": 0,
+   "popup0": {
+    "trial": 0,
+    "podsR_before": 0,
+    "bursts": 4,
+    "links": [
+     0,
+     1,
+     2,
+     3
+    ],
+    "max_link": 3,
+    "burst_t_span": 0.13,
+    "rooted": 0,
+    "frames": [
+     "001_popup0_f0.png",
+     "002_popup0_f1.png",
+     "003_popup0_f2.png",
+     "004_popup0_f3.png",
+     "005_popup0_f4.png",
+     "006_popup0_f5.png"
+    ]
+   },
+   "popup1": {
+    "trial": 1,
+    "podsR_before": 0,
+    "bursts": 1,
+    "links": [
+     0
+    ],
+    "max_link": 0,
+    "burst_t_span": 0.0,
+    "rooted": 0,
+    "frames": [
+     "008_popup1_f0.png",
+     "009_popup1_f1.png",
+     "010_popup1_f2.png",
+     "011_popup1_f3.png",
+     "012_popup1_f4.png",
+     "013_popup1_f5.png"
+    ]
+   }
+  },
+  "model_I": [
+   {
+    "face": "away",
+    "shot": "015_model_I_away.png",
+    "crop": "015_model_I_away_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": -1.76
+   },
+   {
+    "face": "toward",
+    "shot": "016_model_I_toward.png",
+    "crop": "016_model_I_toward_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": 0.79
+   },
+   {
+    "face": "right",
+    "shot": "017_model_I_right.png",
+    "crop": "017_model_I_right_crop_titan.png",
+    "h": 1.6509636244473134,
+    "rank": 0,
+    "heading": 2.36
+   }
+  ],
+  "model_III": [
+   {
+    "face": "away",
+    "shot": "018_model_III_away.png",
+    "crop": "018_model_III_away_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 3.75
+   },
+   {
+    "face": "toward",
+    "shot": "019_model_III_toward.png",
+    "crop": "019_model_III_toward_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": -0.11
+   },
+   {
+    "face": "right",
+    "shot": "020_model_III_right.png",
+    "crop": "020_model_III_right_crop_titan.png",
+    "h": 14,
+    "rank": 2,
+    "heading": 2.36
+   }
+  ],
+  "model_V": [
+   {
+    "face": "away",
+    "shot": "021_model_V_away.png",
+    "crop": "021_model_V_away_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 3.53
+   },
+   {
+    "face": "toward",
+    "shot": "022_model_V_toward.png",
+    "crop": "022_model_V_toward_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 0.79
+   },
+   {
+    "face": "right",
+    "shot": "023_model_V_right.png",
+    "crop": "023_model_V_right_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": 2.86
+   }
+  ],
+  "rings": [
+   {
+    "n": 0,
+    "mode": "blind",
+    "boss": "stencil1",
+    "circle_r": 2.25,
+    "r0": 9.45,
+    "r1": 13.25,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.55,
+    "d_start": 3.44,
+    "d_land": 15.99,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": false,
+    "hp_lost": 0,
+    "shot": "024_ringtrial0_blind.png"
+   },
+   {
+    "n": 1,
+    "mode": "walk",
+    "boss": "stencil1",
+    "circle_r": 2.25,
+    "r0": 9.45,
+    "r1": 13.25,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.08,
+    "d_start": 3.39,
+    "d_land": 11.63,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": true,
+    "hp_lost": 10.5,
+    "shot": "025_ringtrial1_walk.png"
+   },
+   {
+    "n": 2,
+    "mode": "blind",
+    "boss": "stencil1",
+    "circle_r": 2.25,
+    "r0": 9.45,
+    "r1": 13.25,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.08,
+    "d_start": 0.0,
+    "d_land": 12.64,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": true,
+    "hp_lost": 7.3,
+    "shot": "026_ringtrial2_blind.png"
+   },
+   {
+    "n": 3,
+    "mode": "walk",
+    "boss": "stencil1",
+    "circle_r": 2.25,
+    "r0": 9.45,
+    "r1": 13.25,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.08,
+    "d_start": 0.0,
+    "d_land": 7.87,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": true,
+    "hp_lost": 8.7,
+    "shot": "027_ringtrial3_walk.png"
+   },
+   {
+    "n": 4,
+    "mode": "blind",
+    "boss": "stencil1",
+    "circle_r": 2.25,
+    "r0": 9.45,
+    "r1": 13.25,
+    "R": 2.1,
+    "H": 5,
+    "windup": 1.46,
+    "d_start": 3.06,
+    "d_land": 5.34,
+    "d_at_fire": null,
+    "in_ring_band_at_fire": false,
+    "ring_hit": false,
+    "hp_lost": 38.1,
+    "shot": "028_ringtrial4_blind.png"
+   }
+  ]
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p5",
+   "t": 48.83333333333312,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "DOMINO ZONING",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TRELLIS PERMIT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "bw_greenhouse_effect",
+    "bw_trellis_permit",
+    "wrecking_permit"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "007_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+15% chain range, +5% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "DZ",
+     "bc": "",
+     "px": 1331
+    },
+    {
+     "a": "+8% BURR LASH length, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "TP",
+     "bc": "",
+     "px": 1195
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+15% chain range, +5% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    },
+    {
+     "a": "+8% BURR LASH length, +6% area.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p5",
+   "t": 52.23333333333293,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 BRIARWICK",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "RESTRAINING ORDER",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "restraining_order",
+    "express_lane"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "014_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1743
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "RO",
+     "bc": "",
+     "px": 1323
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

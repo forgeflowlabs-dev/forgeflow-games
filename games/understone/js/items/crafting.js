@@ -7,6 +7,7 @@ import { TILES, T } from '../world/world.js';
 import { RECIPES } from './recipes.js';
 import { ITEMS } from './items.js';
 
+let lastStations = new Set();   // set by nearbyStations(); craft() reads it (the HUD always calls nearbyStations first)
 const STATION_RADIUS = 6; // tiles — exact Terraria value unpublished (research 04), tunable
 
 export function nearbyStations(world, player) {
@@ -28,6 +29,8 @@ export function nearbyStations(world, player) {
   }
   // hellforge counts as furnace too (research 04 §3)
   if (set.has('hellforge')) set.add('furnace');
+  if (set.has('alchemy')) set.add('bottle');      // v4.2: the Alchemy Table does everything a Placed Bottle does (+ saves ingredients)
+  lastStations = set;
   return set;
 }
 
@@ -50,10 +53,18 @@ export function craft(inventory, recipe) {
   for (const [id, n] of Object.entries(recipe.ing)) {
     if (inventory.count(id) < n) return false;
   }
-  for (const [id, n] of Object.entries(recipe.ing)) inventory.remove(id, n);
+  // v4.2 Alchemy Table: each ingredient of a potion recipe has a 1/3 chance of not being consumed (research 04). `rnd` is
+  // swappable for tests.
+  const saves = recipe.station === 'bottle' && lastStations.has('alchemy');
+  for (const [id, n] of Object.entries(recipe.ing)) {
+    if (saves && craft.rnd() < 1 / 3) continue;
+    inventory.remove(id, n);
+  }
   const leftover = inventory.add(recipe.out, recipe.n);
   if (leftover > 0) return { leftover };   // caller drops leftover at player feet
   return true;
 }
 
+craft.rnd = Math.random;
+export function setStationsForTest(set) { lastStations = set; }
 export { RECIPES, ITEMS };

@@ -1,0 +1,11 @@
+{
+  "title": "Poker",
+  "short_description": "Texas Hold'em in 3D with free play chips: cash tables, sit-and-go tournaments, pass-and-play and online rooms with hidden cards that nobody can peek at.",
+  "description": "Poker is a real Texas Hold'em table with free play chips only (no real money, no purchases, no ads). Play a quick cash table against 1 to 8 computer opponents, a 6 or 9 player sit-and-go tournament with rising blinds and prizes, pass-and-play on one screen with a private card reveal, or an online room by code with up to 9 players. Full no-limit rules: blinds, check, bet, call, raise, fold and all-in, side pots, split pots, best five of seven cards. Opponents have different styles (tight, loose, aggressive, passive, bluffers) and three difficulty levels. Learner helper shows your hand strength, outs and pot odds, with a tutorial, hand-ranking sheet and hand history. Chip stacks, card dealing and a felt table in 3D, reduced-motion mode, keyboard, gamepad and touch controls, and a phone layout. Every chip is free: a top-up to 1,000 each day and a free rescue if you run dry.",
+  "genre": "board_game",
+  "sub_genre": "card-game",
+  "difficulty": "medium",
+  "status": "unpublished",
+  "controls_keyboard": "Arrow keys / d-pad move between buttons · Enter / Space / A select · F fold · C check or call · R raise (then arrows adjust) · A all-in · H how to play · Esc menu",
+  "tags": ["board-game", "card-game", "poker", "texas-holdem", "multiplayer", "online-multiplayer", "ai-opponents", "3d", "play-chips-only"]
+}

@@ -1,0 +1,382 @@
+{
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 5,
+  "url": "http://localhost:5178/?dev=1&seed=5",
+  "results": {
+    "1": {
+      "status": "PASS",
+      "detail": "title screen up (screen=title); title: real G \u2192 goals (screen=goals); goals: real Esc \u2192 title (screen=title); title: Enter \u2192 select (screen=select); select: real G \u2192 goals (screen=goals); goals: real Esc \u2192 select (screen=select); same step + titan after goals: before VOLT-KITE ([aria-selected=\"true\"]) \u00b7 after VOLT-KITE ([aria-selected=\"true\"])"
+    },
+    "2": {
+      "status": "PASS",
+      "detail": "real E \u2192 v2.ult.fired 0 \u2192 1 (phase roar); sim advanced 62 ticks in 2.1 s after the fire (\u2265 60 within 6 s)"
+    },
+    "3": {
+      "status": "PASS",
+      "detail": "cheat.powerup('rushHour') placed id 13; walked in with real keys: tally.powerups.rushHour 0 \u2192 1 in 0.5 s (limit 6 s)"
+    },
+    "4": {
+      "status": "PASS",
+      "detail": "cheat.objective('reliefDepot', 3 H = 3.6 m) placed id 14; RELIEF DEPOT walked in: map.reliefsDone 0 \u2192 1 in 0.5 s; objectiveDone event for id 14 seen (event ring 1 \u00b7 collector 1); titan still at Size I for the prop OVERLOAD SITE (rank 0); cheat.objective('overloadSite', 2 H = 2.4 m) placed id 15; OVERLOAD SITE walked into with W + Space: map.overloadsDone 0 \u2192 1 in 0.3 s (limit 15 s)"
+    },
+    "5": {
+      "status": "PASS",
+      "detail": "level-up draft opened (screen=draft); real X \u2192 banishLeft 2 \u2192 1; offer ['spare_parts_bin', 'load_bearing_gut', 'express_lane'] \u2192 ['hairline_crack', 'load_bearing_gut', 'express_lane']; real C \u2192 draft.locked = hairline_crack (lockLeft 2 \u2192 1); real 1 picks: owned 0 \u2192 1 (screen play)"
+    },
+    "6": {
+      "status": "PASS",
+      "detail": "run cleared \u2192 tabloid (screen=end, result=clear, endless=None); real K \u2192 v2.endless set, run.phase endless, screen draft; endless play: screen play, sim advanced 60 ticks in 2.0 s (\u2265 60 within 6 s)"
+    },
+    "7": {
+      "status": "PASS",
+      "detail": "after the finished run (fresh context: 0 runs = one short) v2.profile.done has g_first_broadcast (7 goals done); after location.reload(): v2.profile.done has g_first_broadcast (7 goals: g_city_got_smaller,g_first_broadcast,g_ge_parking_violation,g_molo_bite_sized,g_one_take,g_skyline_adjusted,g_zoning_change)"
+    },
+    "8": {
+      "status": "PASS",
+      "detail": "every owned id has a card def (3 ids); v2dom.barSlots 3 == min(10, owned non-perk 3) = 3; v2dom.barBadges ['MAX'] == \u00a74.3 rule ['MAX']; activeCdText matches ceil(abilityCd)+'s' / READY in 8/8 samples (others within 1 frame: True); meterPct == round(v2.ult.charge) \u00b1 1 in 8/8 samples"
+    },
+    "9": {
+      "status": "PASS",
+      "detail": "pad X on the title \u2192 goals (screen=goals); Esc from goals \u2192 title (screen=title); pad Y in play \u2192 ult.fired 1 \u2192 2; draft opened for the pad checks; tap Y \u2192 no banish (banishLeft 1 \u2192 1); hold Y 0.6 s \u2192 banish (banishLeft 1 \u2192 0); LB \u2192 lock toggled (locked None \u2192 appeals_process)"
+    },
+    "10": {
+      "status": "PASS",
+      "detail": "settings: Opening \u2192 OFF by real \u2190 keys (saved cinematic=0); OFF \u2192 legacy slate: screen slate, v2.cine shots none, freeze-frame DOM visible True; settings: Opening \u2192 SHORT by a real \u2192 key (saved cinematic=1); SHORT \u2192 shots closeup \u2192 crane \u2192 handoff over 2.83 s wall (\u2264 3.2 s), then play True with no key; settings: Reduce motion ON + Opening FULL by real keys (saved reduceMotion=True, cinematic=2); Reduce motion \u2192 shots closeup \u2192 handoff (no crane) over 1.67 s, then play True"
+    },
+    "11": {
+      "status": "PASS",
+      "detail": "the opening is the cinematic (v2.cine shots before the key: street); a real Enter dismissed the cinematic \u2192 play (screen play, 1.36 s of shots seen); first play frame passes the zebra check (ON ZEBRA); v2.cine is null in play (camera handed back): None"
+    }
+  },
+  "sub": {
+    "1": [
+      [
+        true,
+        "title screen up (screen=title)"
+      ],
+      [
+        true,
+        "title: real G \u2192 goals (screen=goals)"
+      ],
+      [
+        true,
+        "goals: real Esc \u2192 title (screen=title)"
+      ],
+      [
+        true,
+        "title: Enter \u2192 select (screen=select)"
+      ],
+      [
+        true,
+        "select: real G \u2192 goals (screen=goals)"
+      ],
+      [
+        true,
+        "goals: real Esc \u2192 select (screen=select)"
+      ],
+      [
+        true,
+        "same step + titan after goals: before VOLT-KITE ([aria-selected=\"true\"]) \u00b7 after VOLT-KITE ([aria-selected=\"true\"])"
+      ]
+    ],
+    "9": [
+      [
+        true,
+        "pad X on the title \u2192 goals (screen=goals)"
+      ],
+      [
+        true,
+        "Esc from goals \u2192 title (screen=title)"
+      ],
+      [
+        true,
+        "pad Y in play \u2192 ult.fired 1 \u2192 2"
+      ],
+      [
+        true,
+        "draft opened for the pad checks"
+      ],
+      [
+        true,
+        "tap Y \u2192 no banish (banishLeft 1 \u2192 1)"
+      ],
+      [
+        true,
+        "hold Y 0.6 s \u2192 banish (banishLeft 1 \u2192 0)"
+      ],
+      [
+        true,
+        "LB \u2192 lock toggled (locked None \u2192 appeals_process)"
+      ]
+    ],
+    "2": [
+      [
+        true,
+        "real E \u2192 v2.ult.fired 0 \u2192 1 (phase roar)"
+      ],
+      [
+        true,
+        "sim advanced 62 ticks in 2.1 s after the fire (\u2265 60 within 6 s)"
+      ]
+    ],
+    "3": [
+      [
+        true,
+        "cheat.powerup('rushHour') placed id 13"
+      ],
+      [
+        true,
+        "walked in with real keys: tally.powerups.rushHour 0 \u2192 1 in 0.5 s (limit 6 s)"
+      ]
+    ],
+    "4": [
+      [
+        true,
+        "cheat.objective('reliefDepot', 3 H = 3.6 m) placed id 14"
+      ],
+      [
+        true,
+        "RELIEF DEPOT walked in: map.reliefsDone 0 \u2192 1 in 0.5 s"
+      ],
+      [
+        true,
+        "objectiveDone event for id 14 seen (event ring 1 \u00b7 collector 1)"
+      ],
+      [
+        true,
+        "titan still at Size I for the prop OVERLOAD SITE (rank 0)"
+      ],
+      [
+        true,
+        "cheat.objective('overloadSite', 2 H = 2.4 m) placed id 15"
+      ],
+      [
+        true,
+        "OVERLOAD SITE walked into with W + Space: map.overloadsDone 0 \u2192 1 in 0.3 s (limit 15 s)"
+      ]
+    ],
+    "5": [
+      [
+        true,
+        "level-up draft opened (screen=draft)"
+      ],
+      [
+        true,
+        "real X \u2192 banishLeft 2 \u2192 1; offer ['spare_parts_bin', 'load_bearing_gut', 'express_lane'] \u2192 ['hairline_crack', 'load_bearing_gut', 'express_lane']"
+      ],
+      [
+        true,
+        "real C \u2192 draft.locked = hairline_crack (lockLeft 2 \u2192 1)"
+      ],
+      [
+        true,
+        "real 1 picks: owned 0 \u2192 1 (screen play)"
+      ]
+    ],
+    "8": [
+      [
+        true,
+        "every owned id has a card def (3 ids)"
+      ],
+      [
+        true,
+        "v2dom.barSlots 3 == min(10, owned non-perk 3) = 3"
+      ],
+      [
+        true,
+        "v2dom.barBadges ['MAX'] == \u00a74.3 rule ['MAX']"
+      ],
+      [
+        true,
+        "activeCdText matches ceil(abilityCd)+'s' / READY in 8/8 samples (others within 1 frame: True)"
+      ],
+      [
+        true,
+        "meterPct == round(v2.ult.charge) \u00b1 1 in 8/8 samples"
+      ]
+    ],
+    "6": [
+      [
+        true,
+        "run cleared \u2192 tabloid (screen=end, result=clear, endless=None)"
+      ],
+      [
+        true,
+        "real K \u2192 v2.endless set, run.phase endless, screen draft"
+      ],
+      [
+        true,
+        "endless play: screen play, sim advanced 60 ticks in 2.0 s (\u2265 60 within 6 s)"
+      ]
+    ],
+    "7": [
+      [
+        true,
+        "after the finished run (fresh context: 0 runs = one short) v2.profile.done has g_first_broadcast (7 goals done)"
+      ],
+      [
+        true,
+        "after location.reload(): v2.profile.done has g_first_broadcast (7 goals: g_city_got_smaller,g_first_broadcast,g_ge_parking_violation,g_molo_bite_sized,g_one_take,g_skyline_adjusted,g_zoning_change)"
+      ]
+    ],
+    "11": [
+      [
+        true,
+        "the opening is the cinematic (v2.cine shots before the key: street)"
+      ],
+      [
+        true,
+        "a real Enter dismissed the cinematic \u2192 play (screen play, 1.36 s of shots seen)"
+      ],
+      [
+        true,
+        "first play frame passes the zebra check (ON ZEBRA)"
+      ],
+      [
+        true,
+        "v2.cine is null in play (camera handed back): None"
+      ]
+    ],
+    "10": [
+      [
+        true,
+        "settings: Opening \u2192 OFF by real \u2190 keys (saved cinematic=0)"
+      ],
+      [
+        true,
+        "OFF \u2192 legacy slate: screen slate, v2.cine shots none, freeze-frame DOM visible True"
+      ],
+      [
+        true,
+        "settings: Opening \u2192 SHORT by a real \u2192 key (saved cinematic=1)"
+      ],
+      [
+        true,
+        "SHORT \u2192 shots closeup \u2192 crane \u2192 handoff over 2.83 s wall (\u2264 3.2 s), then play True with no key"
+      ],
+      [
+        true,
+        "settings: Reduce motion ON + Opening FULL by real keys (saved reduceMotion=True, cinematic=2)"
+      ],
+      [
+        true,
+        "Reduce motion \u2192 shots closeup \u2192 handoff (no crane) over 1.67 s, then play True"
+      ]
+    ]
+  },
+  "verdict": "ALL 11 PASS",
+  "fatal": null,
+  "events": {
+    "propDestroyed": 1,
+    "titanAttack": 1
+  },
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\goals_screen.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\draft_banish_lock.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\abilitybar_1280.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\tabloid_clear_keepgoing.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step11_cinematic.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step11_firstplay.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_6.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_off_slate.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_8.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_9.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_reduced.png"
+  ],
+  "log": [
+    "[v2] open http://localhost:5178/?dev=1&seed=5 (pad stub injected before load)",
+    "[v2] pad stub: {'id': 'BLOCKTOOTH harness pad (STANDARD GAMEPAD Vendor: 045e Product: 02ea)', 'mapping': 'standard', 'n': 17}",
+    "[v2] \u2500\u2500 step 1 \u2500\u2500",
+    "[v2]   step 1: [ok] title screen up (screen=title)",
+    "[v2]   step 9: [ok] pad X on the title \u2192 goals (screen=goals)",
+    "[v2]   step 9: [ok] Esc from goals \u2192 title (screen=title)",
+    "[v2]   step 1: [ok] title: real G \u2192 goals (screen=goals)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\goals_screen.png",
+    "[v2]   step 1: [ok] goals: real Esc \u2192 title (screen=title)",
+    "[v2]   step 1: [ok] title: Enter \u2192 select (screen=select)",
+    "[v2]     ArrowRight \u2192 focus VOLT-KITE",
+    "[v2]   step 1: [ok] select: real G \u2192 goals (screen=goals)",
+    "[v2]   step 1: [ok] goals: real Esc \u2192 select (screen=select)",
+    "[v2]   step 1: [ok] same step + titan after goals: before VOLT-KITE ([aria-selected=\"true\"]) \u00b7 after VOLT-KITE ([aria-selected=\"true\"])",
+    "[v2] \u2500\u2500 step setup: menus \u2192 run \u2500\u2500",
+    "[v2]     ArrowLeft \u2192 focus MOLO",
+    "[v2] \u2500\u2500 step 2 \u2500\u2500",
+    "[v2]   ult before E: {\"charge\": 100, \"phase\": \"idle\", \"fired\": 0, \"ready\": true, \"r\": 0, \"invulnT\": 0}",
+    "[v2]   step 2: [ok] real E \u2192 v2.ult.fired 0 \u2192 1 (phase roar)",
+    "[v2]   step 2: [ok] sim advanced 62 ticks in 2.1 s after the fire (\u2265 60 within 6 s)",
+    "[v2] \u2500\u2500 step 3 \u2500\u2500",
+    "[v2]   step 3: [ok] cheat.powerup('rushHour') placed id 13",
+    "[v2]   step 3: [ok] walked in with real keys: tally.powerups.rushHour 0 \u2192 1 in 0.5 s (limit 6 s)",
+    "[v2] \u2500\u2500 step 4 \u2500\u2500",
+    "[v2]   step 4: [ok] cheat.objective('reliefDepot', 3 H = 3.6 m) placed id 14",
+    "[v2]   step 4: [ok] RELIEF DEPOT walked in: map.reliefsDone 0 \u2192 1 in 0.5 s",
+    "[v2]   step 4: [ok] objectiveDone event for id 14 seen (event ring 1 \u00b7 collector 1)",
+    "[v2]   step 4: [ok] titan still at Size I for the prop OVERLOAD SITE (rank 0)",
+    "[v2]   step 4: [ok] cheat.objective('overloadSite', 2 H = 2.4 m) placed id 15",
+    "[v2]   overload site: target prop #920 at 2.7 m",
+    "[v2]   step 4: [ok] OVERLOAD SITE walked into with W + Space: map.overloadsDone 0 \u2192 1 in 0.3 s (limit 15 s)",
+    "[v2] \u2500\u2500 step 5 \u2500\u2500",
+    "[v2]   step 5: draft open=True offer=['spare_parts_bin', 'load_bearing_gut', 'express_lane']",
+    "[v2]   step 5: [ok] level-up draft opened (screen=draft)",
+    "[v2]   step 5: [ok] real X \u2192 banishLeft 2 \u2192 1; offer ['spare_parts_bin', 'load_bearing_gut', 'express_lane'] \u2192 ['hairline_crack', 'load_bearing_gut', 'express_lane']",
+    "[v2]   step 5: [ok] real C \u2192 draft.locked = hairline_crack (lockLeft 2 \u2192 1)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\draft_banish_lock.png",
+    "[v2]   step 5: [ok] real 1 picks: owned 0 \u2192 1 (screen play)",
+    "[v2] \u2500\u2500 step 8 \u2500\u2500",
+    "[v2]   step 8: [ok] every owned id has a card def (3 ids)",
+    "[v2]   step 8: [ok] v2dom.barSlots 3 == min(10, owned non-perk 3) = 3",
+    "[v2]   step 8: [ok] v2dom.barBadges ['MAX'] == \u00a74.3 rule ['MAX']",
+    "[v2]   samples: cd 7.00\u2192'8s'/'8s' \u00b7 charge 0\u21920 | cd 6.63\u2192'7s'/'7s' \u00b7 charge 0\u21920 | cd 6.27\u2192'7s'/'7s' \u00b7 charge 0\u21920 | cd 5.87\u2192'6s'/'6s' \u00b7 charge 0.4\u21920 | cd 5.50\u2192'6s'/'6s' \u00b7 charge 0.8\u21921 | cd 5.17\u2192'6s'/'6s' \u00b7 charge 38.1\u219238 | cd 4.80\u2192'5s'/'5s' \u00b7 charge 38.5\u219238 | cd 4.43\u2192'5s'/'5s' \u00b7 charge 38.8\u219239",
+    "[v2]   step 8: [ok] activeCdText matches ceil(abilityCd)+'s' / READY in 8/8 samples (others within 1 frame: True)",
+    "[v2]   step 8: [ok] meterPct == round(v2.ult.charge) \u00b1 1 in 8/8 samples",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\abilitybar_1280.png",
+    "[v2] \u2500\u2500 step 9 \u2500\u2500",
+    "[v2]   ult before pad Y: {\"charge\": 100, \"phase\": \"idle\", \"fired\": 1, \"ready\": true, \"r\": 17.27272727272727, \"invulnT\": 0}",
+    "[v2]   step 9: [ok] pad Y in play \u2192 ult.fired 1 \u2192 2",
+    "[v2]   step 9: draft open=True offer=['molo_chew_cycle', 'storm_cellar', 'evo_shear_wall_certificate']",
+    "[v2]   step 9: [ok] draft opened for the pad checks",
+    "[v2]   step 9: [ok] tap Y \u2192 no banish (banishLeft 1 \u2192 1)",
+    "[v2]   step 9: [ok] hold Y 0.6 s \u2192 banish (banishLeft 1 \u2192 0)",
+    "[v2]   step 9: [ok] LB \u2192 lock toggled (locked None \u2192 appeals_process)",
+    "[v2]   pad A picks: owned 7 \u2192 8 (not a \u00a715.4 check)",
+    "[v2] \u2500\u2500 step 6 \u2500\u2500",
+    "[v2]   cheat.endless(false) \u2192 boss down: True",
+    "[v2]   step 6: [ok] run cleared \u2192 tabloid (screen=end, result=clear, endless=None)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\tabloid_clear_keepgoing.png",
+    "[v2]   step 6: [ok] real K \u2192 v2.endless set, run.phase endless, screen draft",
+    "[v2]   3 owed draft(s) picked with real 1 after KEEP GOING",
+    "[v2]   step 6: [ok] endless play: screen play, sim advanced 60 ticks in 2.0 s (\u2265 60 within 6 s)",
+    "[v2] \u2500\u2500 step 7 \u2500\u2500",
+    "[v2]   step 7: [ok] after the finished run (fresh context: 0 runs = one short) v2.profile.done has g_first_broadcast (7 goals done)",
+    "[v2]   localStorage keys: ['blocktooth.best.v1', 'blocktooth.profile.v1']",
+    "[v2]   step 7: [ok] after location.reload(): v2.profile.done has g_first_broadcast (7 goals: g_city_got_smaller,g_first_broadcast,g_ge_parking_violation,g_molo_bite_sized,g_one_take,g_skyline_adjusted,g_zoning_change)",
+    "[v2] \u2500\u2500 step 10 \u2500\u2500",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step11_cinematic.png",
+    "[v2]   step 11: [ok] the opening is the cinematic (v2.cine shots before the key: street)",
+    "[v2]   step 11: [ok] a real Enter dismissed the cinematic \u2192 play (screen play, 1.36 s of shots seen)",
+    "[v2]   step 11: [ok] first play frame passes the zebra check (ON ZEBRA)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step11_firstplay.png",
+    "[v2]   step 11: [ok] v2.cine is null in play (camera handed back): None",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_6.png",
+    "[v2]   step 10: [ok] settings: Opening \u2192 OFF by real \u2190 keys (saved cinematic=0)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_off_slate.png",
+    "[v2]   step 10: [ok] OFF \u2192 legacy slate: screen slate, v2.cine shots none, freeze-frame DOM visible True",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_8.png",
+    "[v2]   step 10: [ok] settings: Opening \u2192 SHORT by a real \u2192 key (saved cinematic=1)",
+    "[v2]   step 10: [ok] SHORT \u2192 shots closeup \u2192 crane \u2192 handoff over 2.83 s wall (\u2264 3.2 s), then play True with no key",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_settings_9.png",
+    "[v2]   step 10: [ok] settings: Reduce motion ON + Opening FULL by real keys (saved reduceMotion=True, cinematic=2)",
+    "[v2]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_v2\\step10_reduced.png",
+    "[v2]   step 10: [ok] Reduce motion \u2192 shots closeup \u2192 handoff (no crane) over 1.67 s, then play True"
+  ]
+}

@@ -1,0 +1,207 @@
+diff --git a/games/colosseum/runtime/sim/ai.js b/games/colosseum/runtime/sim/ai.js
+index 507e979..1de5307 100644
+--- a/games/colosseum/runtime/sim/ai.js
++++ b/games/colosseum/runtime/sim/ai.js
+@@ -129,6 +129,15 @@ export class Brain {
+     this.style = STYLE[style || (self.isBeast ? "beast" : "pressure")] || STYLE.pressure;
+     this.rng = mulberry32(seed);
+ 
++    // A TEACHER PULLS HIS BLOWS (t1, "Blunted weapons. Nobody dies.").
++    // combat.js reads this flag: a blow from this man never takes a human
++    // opponent below 1 hp, and his guard-break never tears the student's
++    // blade away. The mercy below (_mercy) is what he DOES about a struggling
++    // student; this flag is the guarantee that whatever path his brain takes
++    // — scored attack, riposte, a blow already in the air — the student
++    // cannot be finished by him.
++    if (skill === "tutor") self._pullsBlows = true;
++
+     this.think = 0;             // time until the next decision
+     this.decision = null;       // the latched decision
+     this.circleDir = this.rng() < 0.5 ? 1 : -1;
+@@ -300,6 +309,14 @@ export class Brain {
+     // punishment they earned. This is what makes a standing guard beat
+     // button-mashing: measured before, 44 blocks + 5 parries produced zero
+     // consecutive return hits and blockers beat the masher 2 bouts in 24.
++    //
++    // TUTOR MERCY COVERS THIS PATH TOO. The mercy in _decide() only scaled
++    // down the scored attack; the riposte bypassed it, so a student on his
++    // last quarter of health who swung into the tutor's guard was hit back at
++    // once, with poise — that is how students lost the training bout
++    // (committed sim, 200 seeds: audit 3, novice 3 of 200). Below the mercy
++    // line the tutor lets a handed opening go.
++    if (this._mercy(t)) s._riposteT = 0;
+     if (!s.isBeast && (s._riposteT || 0) > 0 && dist <= reach * 0.98 && s.canAttack()) {
+       s._riposteT = 0;
+       s._poiseT = 0.9;                       // covers the counter's windup
+@@ -575,7 +592,11 @@ export class Brain {
+       retreat:
+         // Only a real reason retreats — being hurt, being spent, or being
+         // uncomfortably inside your own guard. Never noise alone.
+-        ((hpFrac < 0.3 ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
++        // (The tutor does not run from his student when he is hurt: a hurt
++        // tutor kiting a tired beginner round the sand is what turned 149 of
++        // 200 of the button-masher's t1 wins into the referee's 150 s ruling
++        // on the committed sim. A lesson ends when the student lands it.)
++        ((hpFrac < 0.3 && this.skillName !== "tutor" ? 1.25 : 0) + (stamFrac < 0.2 ? 1.0 : 0) +
+          (dist < reach * 0.55 ? 0.45 : 0)) * st.retreat + noise() * 0.4,
+ 
+       circle:
+@@ -610,7 +631,7 @@ export class Brain {
+     // 17.5-30% t1 wins (tutor out-landing them 6.8 to 3.6 per bout) against
+     // a >=30% acceptance floor; the early-bout lesson keeps its teeth because
+     // mercy only starts once the lesson has visibly landed.
+-    if (this.skillName === "tutor" && t.hp / t.maxHp < 0.45) {
++    if (this._mercy(t)) {
+       scores.attack *= 0.18;
+       scores.circle += 0.5;
+       scores.retreat += 0.4;
+@@ -669,6 +690,14 @@ export class Brain {
+     return dirs[(this.rng() * dirs.length) | 0];
+   }
+ 
++  /**
++   * TUTOR MERCY: the lanista's man eases off a student who is below 45% of
++   * his health. One line, read by every path that can start a blow.
++   */
++  _mercy(t) {
++    return this.skillName === "tutor" && !!t && t.hp / t.maxHp < 0.45;
++  }
++
+   stats() {
+     return {
+       skill: this.skillName,
+diff --git a/games/colosseum/runtime/sim/combat.js b/games/colosseum/runtime/sim/combat.js
+index 8f58e0d..01006f2 100644
+--- a/games/colosseum/runtime/sim/combat.js
++++ b/games/colosseum/runtime/sim/combat.js
+@@ -941,7 +941,10 @@ export class Combat {
+         // THE DISARM: sometimes the breaking blow tears the blade loose. It
+         // lands a stride or two away and the fighter cannot strike until he
+         // stands over it again — the scramble is the drama.
+-        if (!target.isBeast && !target.disarmed && this.rng() < FEEL.disarmChance) {
++        // (Not from a teacher: the man who pulls his blows does not tear a
++        // student's sword away either. A beginner without a blade has no verb
++        // left but walking, in the one bout that exists to teach the others.)
++        if (!target.isBeast && !target.disarmed && !attacker._pullsBlows && this.rng() < FEEL.disarmChance) {
+           const a = this.rng() * Math.PI * 2;
+           const fly = FEEL.disarmFlyMin + this.rng() * (FEEL.disarmFlyMax - FEEL.disarmFlyMin);
+           const c2 = clampToEllipse(target.x + Math.sin(a) * fly, target.z + Math.cos(a) * fly,
+@@ -988,6 +991,17 @@ export class Combat {
+     // has already survived thirty-four fights' worth of them.
+     if (target._traitDieHard && target.hp < target.maxHp * 0.3) dmg *= 0.85;
+     dmg = Math.max(1, dmg);
++    // A TEACHER PULLS HIS BLOWS. In the training bout (t1, "Blunted weapons.
++    // Nobody dies.") the tutor's brain sets _pullsBlows on its fighter, and a
++    // blow of his never takes a man below 1 hp: the stick stops short. The
++    // tutor's mercy (ai.js) keeps a struggling student out of this corner in
++    // the first place; this is the guarantee behind it, so that no path
++    // through the brain — a riposte, a punish, a blow already in the air when
++    // the student's health dropped — can end a first bout in a kill.
++    if (attacker._pullsBlows && !target.isBeast && target.hp - dmg < 1) {
++      dmg = Math.max(0, target.hp - 1);
++      this.emit("pulled", { attacker: attacker.id, target: target.id });
++    }
+ 
+     target.hp -= dmg;
+     target.wounds[zone] = Math.min(3, target.wounds[zone] + (dmg > 18 ? 1 : 0));
+diff --git a/games/colosseum/tools/probe_combat.mjs b/games/colosseum/tools/probe_combat.mjs
+index d159071..f19d584 100644
+--- a/games/colosseum/tools/probe_combat.mjs
++++ b/games/colosseum/tools/probe_combat.mjs
+@@ -366,6 +366,96 @@ console.log("\n-- the disarm --");
+   }
+ }
+ 
++// --- the tutor cannot kill (increment A) ------------------------------------------
++console.log("\n-- the tutor --");
++{
++  // 1. A teacher pulls his blows: whatever his brain does, a tutor's blow never
++  //    takes a man below 1 hp; the same blows from anyone else kill.
++  const finish = (tutor) => {
++    const c = new Combat({ seed: 4 });
++    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
++    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.3, facing: Math.PI, hp: 100 }));
++    if (tutor) new Brain(T, { skill: "tutor", seed: 3, combat: c });     // the brain marks its man
++    S.hp = 6;
++    let pulled = 0, hits = 0;
++    c.onEvent = (e) => { if (e.type === "pulled") pulled++; if (e.type === "hit") hits++; };
++    for (let i = 0; i < 600 && S.alive; i++) { c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 }); c.update(DT); }
++    return { alive: S.alive, hp: S.hp, pulled, hits };
++  };
++  const byTutor = finish(true), byOther = finish(false);
++  console.log(`  a 6-hp man under ten seconds of blows: from the tutor ${byTutor.hits} landed, ${byTutor.pulled} pulled, he stands on ${byTutor.hp.toFixed(1)} hp; from anyone else he is ${byOther.alive ? "alive" : "dead"}`);
++  ok(byTutor.alive && byTutor.hp >= 1 - 1e-9 && byTutor.pulled >= 1 && byTutor.hits >= 3, "a tutor's blow never takes a man below 1 hp, however many land");
++  ok(!byOther.alive, "the same blows from anyone else kill");
++
++  // 2. Tutor mercy covers the riposte: below 45% of the student's health the
++  //    tutor lets a handed opening go; above it he takes it.
++  const ripostes = (studentHp) => {
++    let taken = 0;
++    for (let seed = 1; seed <= 200; seed++) {
++      const c = new Combat({ seed });
++      const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
++      const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.2, facing: Math.PI, hp: 100 }));
++      S.hp = studentHp;
++      const b = new Brain(T, { skill: "tutor", seed, combat: c });
++      T._riposteT = FEEL.riposteWindow; T._riposteGrantT = 0.001;
++      const cmd = b.update(DT);
++      if (cmd.attack) taken++;
++    }
++    return taken;
++  };
++  const merciful = ripostes(40), healthy = ripostes(90);
++  console.log(`  200 riposte openings handed to the tutor: taken ${healthy} against a student on 90% health, ${merciful} against one on 40%`);
++  ok(healthy >= 150 && merciful === 0, "below 45% of the student's health the tutor takes no riposte (above it he does)");
++
++  // 3. A tutor's guard-break does not tear the student's sword away (anyone
++  //    else's does, in the disarm section above).
++  let drops = 0, breaks = 0;
++  for (let seed = 1; seed <= 40; seed++) {
++    const c = new Combat({ seed });
++    const T = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
++    const S = c.add(new Fighter({ team: 1, weapon: "rudis", x: 0, z: 1.2, facing: Math.PI, hp: 100000 }));
++    new Brain(T, { skill: "tutor", seed, combat: c });
++    c.onEvent = (e) => { if (e.type === "weapon_drop") drops++; if (e.type === "guard_break") breaks++; };
++    for (let i = 0; i < 900; i++) {
++      c.command(T, { attack: T.canAttack(), attackDir: "high", face: 0 });
++      c.command(S, { block: true, blockDir: "high", face: Math.PI });
++      c.update(DT);
++    }
++  }
++  ok(breaks >= 20 && drops === 0, `a tutor breaks a held guard (${breaks} times in 40 bouts) but never disarms (${drops})`);
++
++  // 4. A hurt tutor does not run from his student: with the same seed his
++  //    decisions on 25% of his health are the decisions he makes on full health.
++  let differ = 0, retreats = 0, n = 0;
++  for (let seed = 1; seed <= 60; seed++) {
++    const run = (tutorHpFrac) => {
++      const c = new Combat({ seed });
++      const T = c.add(fromArmatura("paegniarius", { team: 1, x: 0, z: 3, facing: Math.PI }));
++      const S = c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0, hp: 100 }));
++      T.hp = T.maxHp * tutorHpFrac;
++      const b = new Brain(T, { skill: "tutor", seed, combat: c });
++      const kinds = [];
++      for (let i = 0; i < 300; i++) { b.update(DT); kinds.push(b.decision ? b.decision.kind : null); }
++      return kinds;
++    };
++    const full = run(1), hurt = run(0.25);
++    for (let i = 0; i < full.length; i++) { n++; if (full[i] !== hurt[i]) differ++; if (hurt[i] === "retreat") retreats++; }
++  }
++  console.log(`  a tutor on 25% health against one on full health, same seeds: ${differ} of ${n} decisions differ (${retreats} retreats)`);
++  ok(differ === 0, "a hurt tutor decides exactly as a healthy one: he does not run from his student");
++  // The same rule for every other rank is unchanged: a hurt veteranus still breaks off.
++  {
++    const c = new Combat({ seed: 1 });
++    const V = c.add(fromArmatura("paegniarius", { team: 1, x: 0, z: 3, facing: Math.PI }));
++    c.add(new Fighter({ team: 0, weapon: "rudis", x: 0, z: 0, facing: 0 }));
++    V.hp = V.maxHp * 0.25;
++    const b = new Brain(V, { skill: "veteranus", style: "spacer", seed: 1, combat: c });
++    let r = 0;
++    for (let i = 0; i < 600; i++) { b.update(DT); if (b.decision && b.decision.kind === "retreat") r++; }
++    ok(r > 0, `a hurt veteranus still retreats (${r} of 600 ticks)`);
++  }
++}
++
+ console.log(`\n-- verdict --`);
+ console.log(`  ${checks} checks, ${fails} failed`);
+ if (fails) { console.log("  COMBAT PROBE: FAIL"); process.exit(1); }

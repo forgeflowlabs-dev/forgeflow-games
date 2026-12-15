@@ -2,14 +2,17 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Aether Isles — ForgeFlow Games</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#0c1526}#game-container{width:100%;height:100%;position:relative}canvas{display:block}</style>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#0c1526}#game-container{width:100%;height:100%;position:relative}canvas{display:block}
+/* the shared control bar (game_controls.js) sets 26px buttons inline: make them real touch targets on phones and small screens */
+@media (pointer:coarse),(max-width:900px),(max-height:520px){#__ff_controls__{gap:6px!important;padding:5px 6px!important;opacity:.9!important}#__ff_controls__ button{width:44px!important;height:44px!important;border-radius:10px!important}#__ff_controls__ svg{width:20px!important;height:20px!important}}
+@media (max-height:520px) and (orientation:landscape){#__ff_controls__{right:auto!important;left:8px!important;bottom:6px!important}}</style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/" } }
 </script>
 </head><body>
 <div id="game-container"></div>
-<script>window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true};</script>
+<script>window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true,touch:false};</script>
 <script src="https://forgeflowgames.com/forgeflow-sdk.js"></script>
-<script src="game_controls.js?v=11"></script>
-<script type="module" src="runtime/3d/ffg_boot3d_aether.js?v=11"></script>
+<script src="game_controls.js?v=1796620899"></script>
+<script type="module" src="runtime/3d/ffg_boot3d_aether.js?v=1796620899"></script>
 </body></html>

@@ -15,7 +15,7 @@
 // hear, and the panning is what actually helps the player locate a second
 // attacker.
 
-import { CrowdVoice, playCall } from "./synth.js";
+import { CrowdVoice, playCall, playFoley, playCrowdCall } from "./synth.js";
 import { clamp } from "./util.js";
 
 const MUSIC = ["menu", "ludus", "prematch", "combat", "combat2", "boss", "victory", "defeat"];
@@ -63,6 +63,19 @@ const CUE = {
  * operated from inside the building.
  */
 const DRY_CUES = new Set(["click", "confirm", "back", "coin", "equip"]);
+
+/**
+ * LEVEL TRIMS (finish lane, 2026-12-07), measured, since nobody can listen: tools/rig/fin_audio.js renders
+ * every combat cue offline exactly as boot.js fires it. Before these, a heavy block peaked at -1.4 dBFS and a
+ * shield break at -0.9 against the heavy HIT's -6.2 (the flesh blow was not the loudest thing in a fight),
+ * and a heavy hit's own bundle (hit + thud + hurt) reached +0.9 dBFS before the limiter. Each trim brings
+ * its cue's loudest variant under the heavy hit; the hit itself is unchanged. Applied at play() / foley().
+ */
+const CUE_TRIM = { block: 0.55, parry: 0.55, shield_break: 0.5, death: 0.72 };
+const FOLEY_TRIM = { thud: 0.78, ring: 0.6 };
+/** (v72) The crowd's words (crowdCall), level per call before the call's own gain; set from the offline
+ *  measurement (tools/rig/v72_audio.js): every call's loudest render stays under the heavy hit. */
+export const CROWD_CALL_LEVEL = { ooh: 0.5, murmur: 0.45, boo: 0.5, cheer: 0.5, chant: 0.5 };
 
 
 export class Audio {
@@ -252,6 +265,7 @@ export class Audio {
    * @param {object} opts { x, z, gain, rate, bus }
    */
   play(cue, opts = {}) {
+    if (cue !== "step") this._log(cue, opts);
     if (!this.unlocked) {
       if (this.pending.length < 40) this.pending.push(() => this.play(cue, opts));
       return null;
@@ -269,7 +283,7 @@ export class Audio {
     src.playbackRate.value = opts.rate ?? (0.92 + Math.random() * 0.16);
 
     const g = this.ctx.createGain();
-    let gain = opts.gain ?? 1;
+    let gain = (opts.gain ?? 1) * (CUE_TRIM[cue] ?? 1);
 
     // Cheap spatialisation: pan + distance rolloff relative to the listener.
     let node = g;
@@ -308,6 +322,41 @@ export class Audio {
     return src;
   }
 
+  /**
+   * A synthesised combat foley cue (synth.js playFoley: ring / thud / whoosh /
+   * scuff / tick), placed and sent to the bowl exactly like a sample.
+   * Every call is logged (sfxLog) so a rig can check event -> sound order.
+   * @param {string} kind
+   * @param {object} opts { x, z, gain, weight, when }
+   */
+  foley(kind, opts = {}) {
+    this._log(`~${kind}`, opts);
+    if (!this.unlocked) return 0;
+    const g = this.ctx.createGain();
+    let gain = (opts.gain ?? 1) * (FOLEY_TRIM[kind] ?? 1), node = g;
+    if (opts.x !== undefined && opts.z !== undefined && this.ctx.createStereoPanner) {
+      const dx = opts.x - this.listener.x, dz = opts.z - this.listener.z, dist = Math.hypot(dx, dz);
+      gain *= 1 / (1 + dist * dist * 0.012);
+      const pan = this.ctx.createStereoPanner();
+      pan.pan.value = clamp(Math.sin(Math.atan2(dx, dz) - this.listener.yaw), -1, 1) * 0.8;
+      g.connect(pan); node = pan;
+    }
+    g.gain.value = clamp(gain, 0, 2);
+    node.connect(this.bus.sfx);
+    if (this.reverbSend) {
+      const s = this.ctx.createGain(); s.gain.value = clamp(gain, 0, 2) * 0.3;
+      node.connect(s); s.connect(this.reverbSend);
+    }
+    try { return playFoley(this.ctx, g, kind, opts); } catch (e) { return 0; }
+  }
+
+  /** Rig: the last cues fired, with the time they fired (performance.now). */
+  _log(cue, opts) {
+    const L = this.sfxLog || (this.sfxLog = []);
+    L.push({ cue, at: +performance.now().toFixed(1), gain: opts && opts.gain != null ? +(+opts.gain).toFixed(2) : null });
+    if (L.length > 200) L.shift();
+  }
+
   /** Footsteps, rate-limited by distance travelled rather than by timer. */
   step(x, z, speed) {
     if (speed < 0.4) return;
@@ -336,6 +385,32 @@ export class Audio {
   crowdExcitement(v) { if (this.unlocked) this.crowd.setExcitement(v); }
   crowdSurge(s, attack) { if (this.unlocked) this.crowd.surge(s, attack); }
   crowdHush(d, hold) { if (this.unlocked) this.crowd.hush(d, hold); }
+  /**
+   * (v72) What the stands SAY (synth.js playCrowdCall: ooh / murmur / boo / cheer / chant), on the crowd bus
+   * (the "The Crowd" volume) with the bowl's reverb, at CROWD_CALL_LEVEL x gain. Logged like every cue.
+   * Returns the call's length in seconds (0 before the first gesture).
+   */
+  crowdCall(kind, { gain = 1, dur, when = 0 } = {}) {
+    this._log(`crowd:${kind}`, { gain });
+    if (!this.unlocked) return 0;
+    const g = this.ctx.createGain();
+    g.gain.value = clamp(gain * (CROWD_CALL_LEVEL[kind] ?? 0.5), 0, 1.5);
+    g.connect(this.bus.crowd);
+    if (this.reverbSend) { const s = this.ctx.createGain(); s.gain.value = 0.45; g.connect(s); s.connect(this.reverbSend); }
+    const calls = this._calls || (this._calls = {});
+    (calls[kind] || (calls[kind] = [])).push(g);
+    if (calls[kind].length > 6) calls[kind].shift();
+    try { return playCrowdCall(this.ctx, g, kind, { dur, when }); } catch (e) { return 0; }
+  }
+
+  /** (v72) Cut every call of this kind still sounding (the boos stop the instant someone attacks): 0.12 s fade. */
+  crowdCallStop(kind) {
+    this._log(`crowd:${kind}:stop`, {});
+    if (!this.unlocked || !this._calls || !this._calls[kind]) return;
+    const t = this.ctx.currentTime;
+    for (const g of this._calls[kind]) { try { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.12); } catch (e) { /* gone */ } }
+    this._calls[kind] = [];
+  }
 
   // -- music ---------------------------------------------------------------
 

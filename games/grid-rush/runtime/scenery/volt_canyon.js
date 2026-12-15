@@ -69,7 +69,7 @@ export function buildScene(ctx) {
     new THREE.CircleGeometry(R * 2.9, 64),
     new THREE.MeshStandardMaterial({
       color: 0x05070c, metalness: 0.55, roughness: 0.8,
-      emissive: railC, emissiveIntensity: 0.05,
+      emissive: railC, emissiveIntensity: 0.015,
     })
   );
   floor.rotation.x = -Math.PI / 2;
@@ -101,7 +101,10 @@ export function buildScene(ctx) {
   const wallStep = 3;
   const WALL_STEEL = new THREE.MeshStandardMaterial({
     color: STEEL, metalness: 0.7, roughness: 0.5,
-    emissive: railC, emissiveIntensity: 0.06,
+    // Emissive is linear: 0.06 of amber became ~27 % sRGB on every wall face and
+    // flattened the gorge into an olive wash; a whisper keeps the steel near-black
+    // so the stripes, vents and rail light carry the scene.
+    emissive: railC, emissiveIntensity: 0.012,
   });
 
   for (const sign of [-1, 1]) {
@@ -198,7 +201,7 @@ export function buildScene(ctx) {
     new THREE.BoxGeometry(1, 1, 1),
     new THREE.MeshStandardMaterial({
       color: 0x0c1119, metalness: 0.75, roughness: 0.4,
-      emissive: accentC, emissiveIntensity: 0.12,
+      emissive: accentC, emissiveIntensity: 0.035,
     }),
     xfmrMats
   );

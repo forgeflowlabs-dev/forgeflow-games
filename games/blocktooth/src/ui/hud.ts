@@ -28,6 +28,8 @@ import { BOSSES } from '../data/bosses.ts';
 import { BIOMES } from '../data/biomes.ts';
 import { STR, TICKER, RANK_SUBS } from '../data/strings.ts';
 import { STR_GATE, gateName } from '../data/strings_gate.ts';
+import { DIFFICULTY_STR } from '../data/strings_screens.ts';
+import { surgeLevel } from '../core/difficulty.ts';
 import { sizeLocked } from '../meta/gates.ts';
 import { glyphSvg } from './icons.ts';
 import {
@@ -131,6 +133,11 @@ export class Hud {
   private readonly hpFill: VarSlot;
   private readonly hpTrail: VarSlot;
   private readonly hpShield: VarSlot;
+  private readonly hpWound: VarSlot;
+  private readonly diffBadge: TextSlot;
+  private readonly diffNode: HTMLElement;
+  private readonly surgeTag: TextSlot;
+  private readonly surgeOn: ClassSlot;
   private readonly hpVal: TextSlot;
   private readonly hpBar: HTMLElement;
   private readonly massFill: VarSlot;
@@ -247,6 +254,7 @@ export class Hud {
     this.hpShield = new VarSlot(div('bt-bar-shield', hp.track), '--p');
     this.hpTrail = new VarSlot(div('bt-bar-trail', hp.track), '--p');
     this.hpFill = new VarSlot(div('bt-bar-fill', hp.track), '--p');
+    this.hpWound = new VarSlot(div('bt-bar-wound', hp.track), '--p');   // DIFFICULTY: the unhealable share, drawn from the right
     div('bt-bar-ticks', hp.track);
     this.hpVal = new TextSlot(hp.val);
     // SIZE progress by LEVEL (growth is level-driven): fill = XP toward the next Size's level,
@@ -280,6 +288,14 @@ export class Hud {
     div('bt-foot-lbl', dl, STR.hud.dash);
     dl.appendChild(keyChip(STR.hud.keyDash));
     this.pipsBox = div('bt-pips', dash);
+
+    // DIFFICULTY badge (+ the RESPONSE SURGE tag while one is in force)
+    const dline = div('bt-foot-line bt2-diffline', foot);
+    this.diffNode = div('bt2-diffbadge', dline);
+    this.diffBadge = new TextSlot(this.diffNode);
+    const st = div('bt2-diffbadge bt2-surgetag', dline);
+    this.surgeTag = new TextSlot(st);
+    this.surgeOn = new ClassSlot(st, 'on');
 
     this.lvFlash = div('bt-lvflash', card, STR.hud.levelUp);
 
@@ -366,7 +382,15 @@ export class Hud {
     this.hpFill.set(hpF);
     this.hpTrail.set(this.trail);
     this.hpShield.set(Math.max(0, Math.min(1, (w.upgrades.shield || 0) / maxHp)));
+    this.hpWound.set(Math.max(0, Math.min(1, T.wound || 0)));
     this.hpVal.set(hpReadout(T.hp, T.maxHp));
+    if (w.mode !== 'vs') {
+      this.diffBadge.set(DIFFICULTY_STR.badge[w.difficulty] ?? '');
+      this.diffNode.dataset.diff = w.difficulty;
+      const sl = surgeLevel(w);
+      this.surgeOn.set(sl > 0);
+      this.surgeTag.set(sl > 0 ? fmt(DIFFICULTY_STR.surge, { n: sl }) : '');
+    }
     this.lowHpOn.set(T.alive && hpF < LOW_HP);
     this.cardLow.set(T.alive && hpF < LOW_HP);
 
@@ -533,9 +557,9 @@ export class Hud {
     this.trail = 1; this.trailHold = 0; this.lastHpFrac = 1;
     this.lastRank = -1; this.lastLevel = -1; this.lastBlocks = -1; this.lastCrushed = -1; this.tickSpan = -1;
     this.tonsShown = Math.max(0, (w.mode === 'vs' ? w.pl.run : w.run).tonnage);
-    for (const s of [this.clock, this.runT, this.tonsVal, this.blocksVal, this.crushVal, this.lvT, this.sizeT, this.hpVal, this.massVal]) s.reset();
-    for (const v of [this.hpFill, this.hpTrail, this.hpShield, this.massFill, this.xpFill]) v.reset();
-    for (const c of [this.lowHpOn, this.cardLow, this.zoomDim]) c.reset();
+    for (const s of [this.clock, this.runT, this.tonsVal, this.blocksVal, this.crushVal, this.lvT, this.sizeT, this.hpVal, this.massVal, this.diffBadge, this.surgeTag]) s.reset();
+    for (const v of [this.hpFill, this.hpTrail, this.hpShield, this.hpWound, this.massFill, this.xpFill]) v.reset();
+    for (const c of [this.lowHpOn, this.cardLow, this.zoomDim, this.surgeOn]) c.reset();
     this.lockKey = -1;
     this.pips = [];
     clearEl(this.pipsBox);

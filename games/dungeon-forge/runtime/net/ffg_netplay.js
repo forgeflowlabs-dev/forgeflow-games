@@ -63,6 +63,7 @@ export class NetPlay {
       const present = ids.length >= 2;
       if (present && this.host == null) this.host = this.id === ids.slice().sort()[0]; // deterministic
       if (present !== this.peerPresent) { this.peerPresent = present; this._emit("peer", { present: present, count: ids.length }); }
+      this._emit("roster", { ids: ids });   // full presence list (lets rooms drop peers who closed the tab without "bye")
     });
     await new Promise((res) => {
       ch.subscribe(async (status) => {

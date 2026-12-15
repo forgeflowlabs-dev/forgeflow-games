@@ -1,0 +1,56 @@
+{
+  "game": "BLOCKTOOTH",
+  "created": "2026-09-30T20:07:36",
+  "base": "http://localhost:5178/",
+  "headless": false,
+  "viewport": [
+    1600,
+    900
+  ],
+  "via": "page",
+  "groups": [
+    "menus",
+    "titans",
+    "hud",
+    "bosses",
+    "tabloid",
+    "v2fx",
+    "v2hud",
+    "cine",
+    "screens",
+    "parkade",
+    "gates",
+    "titanpass"
+  ],
+  "seed": 11,
+  "missing": [],
+  "contactSheets": [
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_menus.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_titans.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_hud.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_bosses.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_tabloid.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_v2fx.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_v2hud.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_cine.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_screens.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_parkade.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_gates.png",
+    "_harness/scratch/cmp/GATE/c2/shots/all/_contact_titanpass.png"
+  ],
+  "captured": 143,
+  "planned": 143,
+  "wallS": 1255.1,
+  "overlaysCleared": 23,
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "fatal": null,
+  "note": "*_close.png files are centre crops of the same gameplay frame (upscaled), not re-renders."
+}

@@ -1,0 +1,10 @@
+/* Bundled interface fonts (owner approved 2026-12-01). Latin subsets, variable weight.
+   Cinzel — Copyright 2020 The Cinzel Project Authors — SIL Open Font License 1.1 (OFL-Cinzel.txt)
+   EB Garamond — Copyright 2017 The EB Garamond Project Authors — SIL Open Font License 1.1 (OFL-EBGaramond.txt)
+   Use: display/titles  font-family: "Cinzel", <serif stack>;   body  font-family: "EB Garamond", <serif stack>. */
+@font-face { font-family: "Cinzel"; font-style: normal; font-weight: 400 900; font-display: swap;
+  src: url("cinzel-latin.woff2") format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: normal; font-weight: 400 800; font-display: swap;
+  src: url("ebgaramond-latin.woff2") format("woff2"); }
+@font-face { font-family: "EB Garamond"; font-style: italic; font-weight: 400 800; font-display: swap;
+  src: url("ebgaramond-italic-latin.woff2") format("woff2"); }

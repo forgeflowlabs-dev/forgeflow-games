@@ -15,6 +15,8 @@ export class TileRenderer {
     this.chunks = new Map();  // key → {canvas, ctx}
     this.cw = Math.ceil(world.w / CHUNK);
     this.ch = Math.ceil(world.h / CHUNK);
+    // title-screen world-size picker re-dimensions the (still empty) world in place: rebuild chunk geometry
+    world.onResize?.push((wd) => { this.cw = Math.ceil(wd.w / CHUNK); this.ch = Math.ceil(wd.h / CHUNK); this.chunks.clear(); });
     this.drawTileHook = null; // (ctx, tx, ty, tileInfo, px, py) — art pass replaces default
     this.drawWallHook = null; // (ctx, tx, ty, wallInfo, px, py)
     this.lightSampler = null; // (tx, ty) → [r,g,b] 0-1 — wired by lighting module
@@ -99,13 +101,22 @@ export class TileRenderer {
     const c1x = Math.min(this.cw - 1, ((ox + camera.viewW()) / (CHUNK * TILE)) | 0);
     const c1y = Math.min(this.ch - 1, ((oy + camera.viewH()) / (CHUNK * TILE)) | 0);
     ctx.imageSmoothingEnabled = false;
+    // Re-render budget: a chunk redraw costs ~2-4 ms, and flowing water / falling sand / a big explosion can dirty a dozen
+    // visible chunks in ONE frame (a 30-50 ms spike). Never-drawn chunks always render at once (no holes); chunks that are
+    // merely STALE share a ~6 ms/frame budget (always at least one) and catch up over the next frames.
+    const t0 = performance.now();
+    let redrawn = 0;
     for (let cy = c0y; cy <= c1y; cy++) {
       for (let cx = c0x; cx <= c1x; cx++) {
         const key = cy * 4096 + cx;
         const c = this.getChunk(cx, cy);
-        if (!c.rendered || world.dirty.has(key)) {
+        if (!c.rendered) {
           this.renderChunk(cx, cy);
           world.dirty.delete(key);
+        } else if (world.dirty.has(key) && (redrawn === 0 || performance.now() - t0 < 6)) {
+          this.renderChunk(cx, cy);
+          world.dirty.delete(key);
+          redrawn++;
         }
         const sx = Math.round((cx * CHUNK * TILE - ox) * zoom);
         const sy = Math.round((cy * CHUNK * TILE - oy) * zoom);

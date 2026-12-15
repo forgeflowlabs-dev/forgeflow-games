@@ -1,0 +1,2210 @@
+{
+ "rows": [
+  {
+   "name": "grideast_stencil1_home_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 465,
+    "t": 20.066666666666823,
+    "id": 33
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 1,
+    "t": 0.5333333333333333,
+    "dmg": 7.141500000000001,
+    "r0H": 1.89,
+    "r1H": 2.6500000000000004,
+    "compTag": "lob:paintCan",
+    "compRH": 0.44999999999999996,
+    "moatWidthH": 1.44,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 1.098366652901342,
+    "centrePx": [
+     594.4934327755051,
+     404.62527096450134
+    ],
+    "frameD": 89.95755010209398,
+    "camDist": 94.07359902552926
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 30,
+    "median": 39.1,
+    "p10": 22.7,
+    "p90": 116.9,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 27,
+    "median": 1.8,
+    "p10": 0.0,
+    "p90": 52.6,
+    "share_gt12": 0.11
+   },
+   "moat_noise": {
+    "n": 27,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 13.6,
+    "share_gt12": 0.11
+   },
+   "ring_noise": {
+    "n": 30,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.5,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "grideast_stencil1_home_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 112,
+    "t": 8.933333333333312,
+    "id": 20
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 0.9,
+    "t": 0.4666666666666666,
+    "dmg": 7.141500000000001,
+    "r0H": 1.8399999999999999,
+    "r1H": 2.6,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4000000000000001,
+    "moatWidthH": 1.4399999999999997,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 0.4356846092007662,
+    "centrePx": [
+     630.5495459376132,
+     333.98331091058566
+    ],
+    "frameD": 104.17445248354268,
+    "camDist": 107.67185764871466
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1199999999999999
+   },
+   "ring_diff": {
+    "n": 27,
+    "median": 69.4,
+    "p10": 50.1,
+    "p90": 137.9,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 15,
+    "median": 1.9,
+    "p10": 0.0,
+    "p90": 73.0,
+    "share_gt12": 0.2
+   },
+   "moat_noise": {
+    "n": 15,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 6.0,
+    "share_gt12": 0.0
+   },
+   "ring_noise": {
+    "n": 27,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.0,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_home_splash-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "grideast_stencil1_V_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 71,
+    "t": 15.699999999999955,
+    "id": 1234
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 2.8998235991168566,
+    "t": 1.466666666666668,
+    "dmg": 64.27350000000001,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:paintCan",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.5088157659237312,
+    "centrePx": [
+     766.9647373827288,
+     414.9617026323087
+    ],
+    "frameD": 1015.4884279756238,
+    "camDist": 1041.3500450217666
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 29,
+    "median": 66.9,
+    "p10": 14.4,
+    "p90": 141.3,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 5.6,
+    "p10": 0.1,
+    "p90": 32.1,
+    "share_gt12": 0.25
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 19.1,
+    "share_gt12": 0.19
+   },
+   "ring_noise": {
+    "n": 29,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 14.7,
+    "share_gt12": 0.14
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "grideast_stencil1_V_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 612,
+    "t": 33.800000000000644,
+    "id": 3858
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 2.304378583036547,
+    "t": 1.166666666666667,
+    "dmg": 64.27350000000001,
+    "r0H": 1.84,
+    "r1H": 2.6,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 0.5929055812421657,
+    "centrePx": [
+     783.5973516979061,
+     390.3956551695938
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1136.9356485448793
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.12
+   },
+   "ring_diff": {
+    "n": 13,
+    "median": 54.3,
+    "p10": 12.3,
+    "p90": 122.9,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 13,
+    "median": 12.3,
+    "p10": 3.7,
+    "p90": 97.4,
+    "share_gt12": 0.54
+   },
+   "moat_noise": {
+    "n": 13,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 22.4,
+    "share_gt12": 0.23
+   },
+   "ring_noise": {
+    "n": 13,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.0,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_stencil1_V_splash-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "grideast_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.966666666666645,
+    "id": 89
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.071963239216167,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8500000000000008,
+    "moatWidthH": 1.069388681271895,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.5540280996415851,
+    "centrePx": [
+     635.7030994791227,
+     317.3579099376574
+    ],
+    "frameD": 212.99877012587743,
+    "camDist": 220.9554351480771
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5700000000000007
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 72.7,
+    "p10": 24.3,
+    "p90": 143.6,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 28.0,
+    "p10": 0.4,
+    "p90": 58.5,
+    "share_gt12": 0.66
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 4.6,
+    "p10": 0.0,
+    "p90": 69.7,
+    "share_gt12": 0.38
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 2.3,
+    "share_gt12": 0.06
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "cordon2",
+   "size": "home"
+  },
+  {
+   "name": "grideast_cordon2_V_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 31,
+    "t": 14.49999999999996,
+    "id": 1005
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 2.031777488339431,
+    "t": 1.0333333333333332,
+    "dmg": 124.97625000000001,
+    "r0H": 1.9193886812718959,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8500000000000002,
+    "moatWidthH": 1.0693886812718956,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.4569039964396669,
+    "centrePx": [
+     730.6384797902574,
+     356.75614286089376
+    ],
+    "frameD": 1041.2766849367988,
+    "camDist": 1087.1425124398506
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5700000000000003
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 100.7,
+    "p10": 23.1,
+    "p90": 142.3,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 16.3,
+    "p10": 1.2,
+    "p90": 60.0,
+    "share_gt12": 0.66
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 35.6,
+    "share_gt12": 0.16
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.9,
+    "share_gt12": 0.09
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_V_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_V_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_cordon2_V_cordon-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "cordon2",
+   "size": "V"
+  },
+  {
+   "name": "grideast_switchboard5_home_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 49,
+    "t": 6.733333333333319,
+    "id": 302
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 1.5968674355814718,
+    "t": 0.7999999999999999,
+    "dmg": 91.41120000000001,
+    "r0H": 1.94,
+    "r1H": 2.6999999999999997,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.12182012423533886,
+    "centrePx": [
+     699.2514604796817,
+     428.2505907441924
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 525.3334022293727
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 28,
+    "median": 72.9,
+    "p10": 44.7,
+    "p90": 142.3,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 10.3,
+    "p10": 2.1,
+    "p90": 35.4,
+    "share_gt12": 0.47
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 17.9,
+    "share_gt12": 0.12
+   },
+   "ring_noise": {
+    "n": 28,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 3.1,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "grideast_switchboard5_home_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 218,
+    "t": 11.999999999999968,
+    "id": 501
+   },
+   "geom": {
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.46533110613623,
+    "t": 0.7333333333333333,
+    "dmg": 45.705600000000004,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.47935798316771777,
+    "centrePx": [
+     774.8295805251005,
+     398.26451821566167
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 535.5579350824056
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 24,
+    "median": 71.6,
+    "p10": 19.5,
+    "p90": 109.4,
+    "share_gt12": 0.92
+   },
+   "moat_diff": {
+    "n": 22,
+    "median": 5.7,
+    "p10": 0.2,
+    "p90": 21.6,
+    "share_gt12": 0.36
+   },
+   "moat_noise": {
+    "n": 22,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 4.9,
+    "share_gt12": 0.05
+   },
+   "ring_noise": {
+    "n": 24,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.9,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_home_ringback-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "grideast_switchboard5_V_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 67,
+    "t": 15.699999999999955,
+    "id": 1366
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 2.653307984248852,
+    "t": 1.3333333333333341,
+    "dmg": 257.09400000000005,
+    "r0H": 1.9400000000000002,
+    "r1H": 2.7,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.3098092674858749,
+    "centrePx": [
+     732.7055857273169,
+     393.5545395702688
+    ],
+    "frameD": 944.6070247746202,
+    "camDist": 972.032777236131
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 28,
+    "median": 108.4,
+    "p10": 39.6,
+    "p90": 161.6,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 6.0,
+    "p10": 0.3,
+    "p90": 22.6,
+    "share_gt12": 0.28
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 21.8,
+    "share_gt12": 0.12
+   },
+   "ring_noise": {
+    "n": 28,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.7,
+    "share_gt12": 0.04
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "switchboard5",
+   "size": "V"
+  },
+  {
+   "name": "grideast_switchboard5_V_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 605,
+    "t": 33.23333333333401,
+    "id": 2141
+   },
+   "geom": {
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.8418653923671067,
+    "t": 0.9333333333333332,
+    "dmg": 128.54700000000003,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.42137878969368087,
+    "centrePx": [
+     777.0806536683592,
+     409.60019366468526
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1134.0590125812232
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 11,
+    "median": 81.4,
+    "p10": 32.4,
+    "p90": 119.9,
+    "share_gt12": 0.91
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 2.4,
+    "p10": 0.0,
+    "p90": 18.9,
+    "share_gt12": 0.16
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 16.1,
+    "share_gt12": 0.12
+   },
+   "ring_noise": {
+    "n": 11,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 10.7,
+    "share_gt12": 0.09
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_switchboard5_V_ringback-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "switchboard5",
+   "size": "V"
+  },
+  {
+   "name": "whitestacks_stencil1_home_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 47,
+    "t": 6.4666666666666535,
+    "id": 15
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 1,
+    "t": 0.5333333333333333,
+    "dmg": 7.141500000000001,
+    "r0H": 1.89,
+    "r1H": 2.6500000000000004,
+    "compTag": "lob:paintCan",
+    "compRH": 0.44999999999999996,
+    "moatWidthH": 1.44,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.4246876543019341,
+    "centrePx": [
+     729.6788843839932,
+     317.11904062186215
+    ],
+    "frameD": 109.70027795878576,
+    "camDist": 114.0417125815292
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 29,
+    "median": 85.3,
+    "p10": 22.6,
+    "p90": 133.0,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 17.7,
+    "p10": 0.0,
+    "p90": 56.1,
+    "share_gt12": 0.56
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 45.5,
+    "share_gt12": 0.28
+   },
+   "ring_noise": {
+    "n": 29,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.0,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_stencil1_home_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 112,
+    "t": 8.666666666666647,
+    "id": 20
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 0.9,
+    "t": 0.4666666666666666,
+    "dmg": 7.141500000000001,
+    "r0H": 1.8399999999999999,
+    "r1H": 2.6,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4000000000000001,
+    "moatWidthH": 1.4399999999999997,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 2.670295048591115,
+    "centrePx": [
+     567.095787757274,
+     358.79538014759487
+    ],
+    "frameD": 104.60959996630774,
+    "camDist": 107.39990047322912
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1199999999999999
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 54.9,
+    "p10": 21.6,
+    "p90": 108.9,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 1.8,
+    "p10": 0.1,
+    "p90": 18.2,
+    "share_gt12": 0.12
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.9,
+    "share_gt12": 0.03
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.9,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_home_splash-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_stencil1_V_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 86,
+    "t": 15.96666666666662,
+    "id": 779
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 3.4235452779336555,
+    "t": 1.7333333333333354,
+    "dmg": 64.27350000000001,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:paintCan",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 1.2558741975959213,
+    "centrePx": [
+     536.1477872795058,
+     325.8876149843819
+    ],
+    "frameD": 1029.2581100628763,
+    "camDist": 1055.2742352521468
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 30,
+    "median": 41.9,
+    "p10": 22.1,
+    "p90": 132.1,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 27,
+    "median": 19.4,
+    "p10": 3.5,
+    "p90": 65.4,
+    "share_gt12": 0.67
+   },
+   "moat_noise": {
+    "n": 27,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 10.0,
+    "share_gt12": 0.07
+   },
+   "ring_noise": {
+    "n": 30,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 38.0,
+    "share_gt12": 0.27
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "whitestacks_stencil1_V_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 35,
+    "t": 14.566666666666626,
+    "id": 468
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 2.304378583036547,
+    "t": 1.166666666666667,
+    "dmg": 64.27350000000001,
+    "r0H": 1.84,
+    "r1H": 2.6,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 0.6036976202738554,
+    "centrePx": [
+     567.2757569652526,
+     340.1436042815418
+    ],
+    "frameD": 1029.2581100628763,
+    "camDist": 1055.82782812524
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.12
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 87.2,
+    "p10": 12.3,
+    "p90": 141.4,
+    "share_gt12": 0.91
+   },
+   "moat_diff": {
+    "n": 30,
+    "median": 16.1,
+    "p10": 1.6,
+    "p90": 68.6,
+    "share_gt12": 0.53
+   },
+   "moat_noise": {
+    "n": 30,
+    "median": 4.1,
+    "p10": 0.0,
+    "p90": 63.8,
+    "share_gt12": 0.33
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 13.3,
+    "share_gt12": 0.16
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_stencil1_V_splash-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "whitestacks_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.933333333333312,
+    "id": 107
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.071963239216167,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8500000000000001,
+    "moatWidthH": 1.0693886812718958,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.3313541330345018,
+    "centrePx": [
+     632.9540557771095,
+     344.578039693388
+    ],
+    "frameD": 267.52052815702535,
+    "camDist": 274.8907116734875
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.57
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 31.7,
+    "p10": 12.3,
+    "p90": 143.7,
+    "share_gt12": 0.9
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 10.4,
+    "p10": 0.0,
+    "p90": 86.8,
+    "share_gt12": 0.41
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 119.0,
+    "share_gt12": 0.22
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 24.8,
+    "share_gt12": 0.19
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "cordon2",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_cordon2_V_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 320,
+    "t": 23.80000000000034,
+    "id": 871
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 2.031777488339431,
+    "t": 1.0333333333333332,
+    "dmg": 124.97625000000001,
+    "r0H": 1.9193886812718959,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8499999999999999,
+    "moatWidthH": 1.0693886812718958,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.36520510522379507,
+    "centrePx": [
+     542.6099343620039,
+     297.79134595625993
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1168.6418486182952
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5699999999999998
+   },
+   "ring_diff": {
+    "n": 14,
+    "median": 74.5,
+    "p10": 26.0,
+    "p90": 104.5,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 25,
+    "median": 14.3,
+    "p10": 2.1,
+    "p90": 48.7,
+    "share_gt12": 0.6
+   },
+   "moat_noise": {
+    "n": 25,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 1.9,
+    "share_gt12": 0.08
+   },
+   "ring_noise": {
+    "n": 14,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 3.7,
+    "share_gt12": 0.07
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_V_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_V_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_cordon2_V_cordon-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "cordon2",
+   "size": "V"
+  },
+  {
+   "name": "whitestacks_switchboard5_home_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 59,
+    "t": 6.899999999999985,
+    "id": 194
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 1.5968674355814718,
+    "t": 0.7999999999999999,
+    "dmg": 91.41120000000001,
+    "r0H": 1.94,
+    "r1H": 2.6999999999999997,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.23887373042621943,
+    "centrePx": [
+     711.4333826569839,
+     425.76060246152645
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 528.296142271524
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 28,
+    "median": 53.9,
+    "p10": 10.7,
+    "p90": 131.6,
+    "share_gt12": 0.86
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 7.0,
+    "p10": 1.1,
+    "p90": 46.3,
+    "share_gt12": 0.44
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 2.9,
+    "p10": 0.0,
+    "p90": 24.3,
+    "share_gt12": 0.25
+   },
+   "ring_noise": {
+    "n": 28,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.6,
+    "share_gt12": 0.04
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_switchboard5_home_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 218,
+    "t": 12.1333333333333,
+    "id": 382
+   },
+   "geom": {
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.46533110613623,
+    "t": 0.7333333333333333,
+    "dmg": 45.705600000000004,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.4792782851829256,
+    "centrePx": [
+     685.3948235426561,
+     356.2143963712864
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 541.1316117876761
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 25,
+    "median": 36.0,
+    "p10": 16.0,
+    "p90": 101.5,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 25,
+    "median": 3.7,
+    "p10": 0.2,
+    "p90": 23.9,
+    "share_gt12": 0.32
+   },
+   "moat_noise": {
+    "n": 25,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 34.8,
+    "share_gt12": 0.24
+   },
+   "ring_noise": {
+    "n": 25,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.1,
+    "share_gt12": 0.04
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_home_ringback-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "whitestacks_switchboard5_V_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 908,
+    "t": 43.90000000000007,
+    "id": 1245
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 2.009605932637397,
+    "t": 1.0333333333333332,
+    "dmg": 257.09400000000005,
+    "r0H": 1.9400000000000002,
+    "r1H": 2.7,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.12624685108609604,
+    "centrePx": [
+     565.5232003240859,
+     451.92411604914196
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1105.7344024801157
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 28,
+    "median": 54.7,
+    "p10": 13.3,
+    "p90": 120.4,
+    "share_gt12": 0.93
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 7.9,
+    "p10": 1.3,
+    "p90": 27.4,
+    "share_gt12": 0.34
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 14.3,
+    "share_gt12": 0.16
+   },
+   "ring_noise": {
+    "n": 28,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.1,
+    "share_gt12": 0.04
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "switchboard5",
+   "size": "V"
+  },
+  {
+   "name": "whitestacks_switchboard5_V_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 1683,
+    "t": 69.46666666666529,
+    "id": 2511
+   },
+   "geom": {
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.8418653923671064,
+    "t": 0.9333333333333332,
+    "dmg": 149.97150000000002,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.46031484530647526,
+    "centrePx": [
+     485.7280396131884,
+     409.29473999802127
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1117.725114282436
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 29.4,
+    "p10": 12.7,
+    "p90": 62.8,
+    "share_gt12": 0.91
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 7.8,
+    "p10": 2.0,
+    "p90": 27.7,
+    "share_gt12": 0.31
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 20.4,
+    "share_gt12": 0.16
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 1.7,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\whitestacks_switchboard5_V_ringback-dash_C_moat.png"
+   ],
+   "road": "whitestacks",
+   "gate": "switchboard5",
+   "size": "V"
+  },
+  {
+   "name": "lockwater_stencil1_home_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 460,
+    "t": 20.400000000000173,
+    "id": 25
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 1,
+    "t": 0.5333333333333333,
+    "dmg": 7.141500000000001,
+    "r0H": 1.89,
+    "r1H": 2.6500000000000004,
+    "compTag": "lob:paintCan",
+    "compRH": 0.44999999999999996,
+    "moatWidthH": 1.44,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.8910347216054572,
+    "centrePx": [
+     670.4525170469794,
+     426.1329027242208
+    ],
+    "frameD": 90.79346938372203,
+    "camDist": 90.15988850235833
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 30,
+    "median": 197.6,
+    "p10": 167.6,
+    "p90": 204.9,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 27,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 6.1,
+    "share_gt12": 0.04
+   },
+   "moat_noise": {
+    "n": 27,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.9,
+    "share_gt12": 0.0
+   },
+   "ring_noise": {
+    "n": 30,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 0.5,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_stencil1_home_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 112,
+    "t": 8.59999999999998,
+    "id": 17
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 0.9,
+    "t": 0.4666666666666666,
+    "dmg": 7.141500000000001,
+    "r0H": 1.8399999999999999,
+    "r1H": 2.6,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4000000000000001,
+    "moatWidthH": 1.4399999999999997,
+    "RH": 0.42,
+    "H": 2.664231092782784,
+    "rank": 0,
+    "level": 6,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 0.435687816201034,
+    "centrePx": [
+     581.4598889614294,
+     421.0080935890974
+    ],
+    "frameD": 92.83871369327976,
+    "camDist": 92.12447346499907
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1199999999999999
+   },
+   "ring_diff": {
+    "n": 27,
+    "median": 202.2,
+    "p10": 196.9,
+    "p90": 205.0,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 9,
+    "median": 1.1,
+    "p10": 0.0,
+    "p90": 29.4,
+    "share_gt12": 0.22
+   },
+   "moat_noise": {
+    "n": 9,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 0.7,
+    "share_gt12": 0.0
+   },
+   "ring_noise": {
+    "n": 27,
+    "median": 0.7,
+    "p10": 0.0,
+    "p90": 9.2,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_home_splash-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "stencil1",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_stencil1_V_splash",
+   "tag": "splash",
+   "hunt": {
+    "ok": true,
+    "ticks": 512,
+    "t": 30.566666666667345,
+    "id": 2113
+   },
+   "geom": {
+    "tag": "splash",
+    "style": "ring",
+    "windup": 2.6025016623266124,
+    "t": 1.3333333333333341,
+    "dmg": 64.27350000000001,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.6500000000000004,
+    "compTag": "lob:paintCan",
+    "compRH": 0.45,
+    "moatWidthH": 1.44,
+    "RH": 0.42,
+    "H": 67.2,
+    "rank": 4,
+    "level": 39,
+    "bossId": "stencil1",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.4660571730536899,
+    "centrePx": [
+     704.2325922022692,
+     384.3115300713332
+    ],
+    "frameD": 1246.2995706830955,
+    "camDist": 1253.1323092333923
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 29,
+    "median": 196.2,
+    "p10": 96.0,
+    "p90": 207.9,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 13.9,
+    "p10": 1.0,
+    "p90": 37.3,
+    "share_gt12": 0.56
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.6,
+    "p10": 0.0,
+    "p90": 8.1,
+    "share_gt12": 0.06
+   },
+   "ring_noise": {
+    "n": 29,
+    "median": 0.3,
+    "p10": 0.0,
+    "p90": 2.5,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "lockwater_stencil1_V_splash-dash",
+   "tag": "splash:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 77,
+    "t": 17.03333333333334,
+    "id": 1103
+   },
+   "geom": {
+    "tag": "splash:dash",
+    "style": "ring",
+    "windup": 1.8037300060516213,
+    "t": 0.9333333333333332,
+    "dmg": 64.27350000000001,
+    "r0H": 1.84,
+    "r1H": 3.04,
+    "compTag": "lob:paintCan",
+    "compRH": 0.4,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "stencil1",
+    "phase": 3,
+    "titan": "molo",
+    "dTitanH": 0.3461199678541075,
+    "centrePx": [
+     615.5563770208848,
+     353.11676021576056
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1148.6784539782718
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.12
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 200.7,
+    "p10": 54.5,
+    "p90": 211.4,
+    "share_gt12": 0.94
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 3.9,
+    "p10": 0.0,
+    "p90": 28.7,
+    "share_gt12": 0.22
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.3,
+    "p10": 0.0,
+    "p90": 15.7,
+    "share_gt12": 0.12
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.0,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_stencil1_V_splash-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "stencil1",
+   "size": "V"
+  },
+  {
+   "name": "lockwater_cordon2_home_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 115,
+    "t": 8.833333333333313,
+    "id": 66
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.071963239216167,
+    "t": 0.5666666666666667,
+    "dmg": 24.995250000000002,
+    "r0H": 1.9193886812718957,
+    "r1H": 2.6793886812718957,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.8499999999999995,
+    "moatWidthH": 1.0693886812718962,
+    "RH": 0.42000000000000004,
+    "H": 9.889192484693702,
+    "rank": 1,
+    "level": 15,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.3314341715262187,
+    "centrePx": [
+     695.1093630527207,
+     368.09387092669317
+    ],
+    "frameD": 267.11721306804577,
+    "camDist": 273.41590089536885
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.5699999999999994
+   },
+   "ring_diff": {
+    "n": 31,
+    "median": 188.0,
+    "p10": 147.1,
+    "p90": 203.1,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 4.4,
+    "p10": 0.3,
+    "p90": 19.6,
+    "share_gt12": 0.31
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.4,
+    "p10": 0.0,
+    "p90": 8.1,
+    "share_gt12": 0.06
+   },
+   "ring_noise": {
+    "n": 31,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 13.8,
+    "share_gt12": 0.16
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_home_cordon-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "cordon2",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_cordon2_V_cordon-dash",
+   "tag": "cordon:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 74,
+    "t": 15.866666666666621,
+    "id": 1550
+   },
+   "geom": {
+    "tag": "cordon:dash",
+    "style": "ring",
+    "windup": 1.6227109681200407,
+    "t": 0.8333333333333333,
+    "dmg": 124.97625000000001,
+    "r0H": 1.9193886812718959,
+    "r1H": 3.1193886812718956,
+    "compTag": "lob:sawhorse",
+    "compRH": 0.85,
+    "moatWidthH": 1.0693886812718958,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "cordon2",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.31330451702206,
+    "centrePx": [
+     609.3025169682878,
+     353.215812455717
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1149.486048413738
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.57
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 196.4,
+    "p10": 60.6,
+    "p90": 211.9,
+    "share_gt12": 0.94
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 0.7,
+    "p10": 0.0,
+    "p90": 8.1,
+    "share_gt12": 0.09
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 1.2,
+    "p10": 0.0,
+    "p90": 8.1,
+    "share_gt12": 0.09
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 15.4,
+    "share_gt12": 0.12
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_V_cordon-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_V_cordon-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_cordon2_V_cordon-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "cordon2",
+   "size": "V"
+  },
+  {
+   "name": "lockwater_switchboard5_home_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 2365,
+    "t": 83.69999999999781,
+    "id": 390
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 1.5116467150958215,
+    "t": 0.7666666666666666,
+    "dmg": 106.64640000000003,
+    "r0H": 1.94,
+    "r1H": 2.6999999999999997,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 2,
+    "titan": "molo",
+    "dTitanH": 0.2051517468423403,
+    "centrePx": [
+     599.6026174519692,
+     500.57852332593274
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 506.5825248710903
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 26,
+    "median": 174.8,
+    "p10": 21.9,
+    "p90": 209.4,
+    "share_gt12": 0.96
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 4.3,
+    "p10": 0.3,
+    "p90": 15.9,
+    "share_gt12": 0.12
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.9,
+    "p10": 0.0,
+    "p90": 10.6,
+    "share_gt12": 0.09
+   },
+   "ring_noise": {
+    "n": 26,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 1.6,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_switchboard5_home_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 796,
+    "t": 31.6666666666674,
+    "id": 437
+   },
+   "geom": {
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.46533110613623,
+    "t": 0.7333333333333333,
+    "dmg": 45.705600000000004,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.44,
+    "RH": 0.42000000000000004,
+    "H": 24.233246952416692,
+    "rank": 2,
+    "level": 26,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.47933480710110976,
+    "centrePx": [
+     759.8855656998576,
+     346.00504112470514
+    ],
+    "frameD": 529.0255133376395,
+    "camDist": 547.437604560515
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.17
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 201.6,
+    "p10": 145.9,
+    "p90": 207.9,
+    "share_gt12": 1.0
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 2.6,
+    "p10": 0.0,
+    "p90": 17.6,
+    "share_gt12": 0.19
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 3.1,
+    "p10": 0.0,
+    "p90": 17.9,
+    "share_gt12": 0.16
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.9,
+    "p10": 0.0,
+    "p90": 12.6,
+    "share_gt12": 0.12
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_home_ringback-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "switchboard5",
+   "size": "home"
+  },
+  {
+   "name": "lockwater_switchboard5_V_ringback",
+   "tag": "ringback",
+   "hunt": {
+    "ok": true,
+    "ticks": 67,
+    "t": 15.633333333333288,
+    "id": 935
+   },
+   "geom": {
+    "tag": "ringback",
+    "style": "ring",
+    "windup": 2.2186256409908047,
+    "t": 1.1333333333333335,
+    "dmg": 257.09400000000005,
+    "r0H": 1.9400000000000002,
+    "r1H": 3.14,
+    "compTag": "lob:callFlare",
+    "compRH": 0.5,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.12324174830770827,
+    "centrePx": [
+     648.8572038678207,
+     319.4667052830435
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1174.867731178581
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.22
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 178.4,
+    "p10": 126.3,
+    "p90": 202.6,
+    "share_gt12": 0.97
+   },
+   "moat_diff": {
+    "n": 32,
+    "median": 3.6,
+    "p10": 0.3,
+    "p90": 13.9,
+    "share_gt12": 0.12
+   },
+   "moat_noise": {
+    "n": 32,
+    "median": 0.6,
+    "p10": 0.0,
+    "p90": 6.1,
+    "share_gt12": 0.03
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.5,
+    "share_gt12": 0.06
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "switchboard5",
+   "size": "V"
+  }
+ ],
+ "console_errors": [],
+ "page_errors": []
+}

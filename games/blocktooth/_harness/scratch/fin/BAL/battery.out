@@ -1,0 +1,17 @@
+== g2_fresh: GATE 2: PASS | exit 0 
+== g2_full: GATE 2: PASS | exit 0 
+== gatekeepers:   - 7. SWITCHBOARD-5: engagedS stays 0 and the fatigue clock is exactly 0.5 × liveFightS (10/12) — voltkite/lockwater: engagedS 3.67 (clock off on 0 ticks) | briarwick/lockwater: engagedS 1.70 (clo | exit 1 
+== boss3: probe_boss3: PASS | exit 0 
+== ai: probe_ai: ALL CHECKS PASSED in 46.6 s | exit 0 
+== city: 344343 checks, 0 failures | exit 0 
+== combat: probe_combat: 97 passed, 0 failed | exit 0 
+== econ:       floor t3: n998 m54890 x11976 · collapse t3: n56 m22028 x4806 · prop t0: n2694 m2694 x2694 · floor t2: n447 m7152 x2682 · collapse t2: n73 m3400 x1275 · floor t4: n38 m6460 x950 · kill tank | exit 0 
+== titan: probe_titan: OK | exit 0 
+== upgrades: RESULT: 3702 checks passed, 0 failed | exit 0 
+== ult: probe_ult: PASS | exit 0 
+== evolutions: RESULT: 2469 checks passed, 1 failed | exit 1 
+== map: PROBE_MAP: PASS | exit 0 
+== meta: probe_meta: PASS | exit 0 
+== endless: probe_endless: PASS | exit 0 
+== icons: probe_icons: 2214 checks, 0 failed → PASS | exit 0 
+== bal: probe_balance: REPORT ONLY (not a gate) | exit 0 

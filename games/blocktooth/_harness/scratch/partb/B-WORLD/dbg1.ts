@@ -1,0 +1,13 @@
+const world = await import('../../../../src/core/world.ts');
+const players = await import('../../../../src/core/players.ts');
+const enemies = await import('../../../../src/ai/enemies.ts');
+const dmg = await import('../../../../src/combat/damage.ts');
+const w: any = world.createWorld({ mode: 'vs', players: [{ titan: 'molo' }, { titan: 'voltkite' }], biome: 'grideast', seed: 1337, view: 0 });
+w.cheats.noSpawns = true;
+for (let i = 0; i < 165; i++) world.stepWorldN(w, []);
+const T = w.players[0].titan;
+const en = players.withPlayer(w, 0, () => enemies.spawnEnemy(w, 'android', T.x + 4, T.z + 4));
+w.events.length = 0;
+players.withPlayer(w, 1, () => dmg.damageArea(w, { k: 'circle', x: en.x, z: en.z, r: 6 }, 1e6, { src: 'titan', kind: 'bite', noCity: true }));
+console.log(Array.from(w.events).map((e: any) => e.type + ':' + e.p).join(' '));
+console.log(w.events.constructor.name, w.cur);

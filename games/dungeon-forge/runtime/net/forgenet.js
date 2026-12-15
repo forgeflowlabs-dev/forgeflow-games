@@ -33,6 +33,7 @@ export class Session {
     this._gotKf = false;
     this.net.on("msg", (m) => { try { this.onMsg(m.from, m.t, m.d); } catch (e) { console.error("[forgenet]", e); } });
     this.net.on("peer", (p) => this._onPeers(p));
+    this.net.on("roster", (r) => this._onRoster(r && r.ids));
   }
 
   id() { return this.net.id; }
@@ -99,7 +100,29 @@ export class Session {
   _onPeers() {
     // presence change → host greets with a keyframe so late joiners sync
     if (this.isHost()) this._sendKeyframe();
-    this.g.hud.toast(this.peers.size ? "" : "", "info");
+
+  }
+
+  /** Presence says who is really connected. A teammate who closed the tab never
+   *  sends "bye"; without this they stayed in the run forever (the co-op run only
+   *  ends when every player has escaped) and the host role never moved on. */
+  _onRoster(ids) {
+    if (!Array.isArray(ids)) return;
+    const live = new Set(ids);
+    const now = performance.now();
+    for (const [pid, p] of [...this.peers]) {
+      if (live.has(pid)) { p.seenAt = now; continue; }
+      if (now - (p.seenAt || p.joinedAt || 0) > 4000) this._peerGone(pid);   // grace: presence can lag a fresh hello
+    }
+  }
+  _peerGone(pid) {
+    const p = this.peers.get(pid);
+    if (!p) return;
+    this.peers.delete(pid);
+    this.g.hud.toast(p.name + " left", "warn");
+    if (this.escape && this.escape.run) this.escape.removeRunPlayer(pid);
+    this._updateRoomChip();
+    if (this.builder && this.builder.removePeerCursor) this.builder.removePeerCursor(pid);
   }
 
   _updateRoomChip(hide) {
@@ -226,7 +249,7 @@ export class Session {
   onMsg(from, t, d) {
     if (t === "hello") {
       if (!this.peers.has(from)) {
-        this.peers.set(from, { name: d.name, skin: d.skin });
+        this.peers.set(from, { name: d.name, skin: d.skin, joinedAt: performance.now() });
         this.g.hud.toast("👋 " + d.name + " joined the room", "info");
         this.g.audio.sfx("confirm");
       }
@@ -244,14 +267,13 @@ export class Session {
       return;
     }
     if (t === "bye") {
-      const p = this.peers.get(from);
-      if (p) { this.g.hud.toast(p.name + " left", "warn"); this.peers.delete(from); }
+      this._peerGone(from);
       this._updateRoomChip();
       return;
     }
     if (t === "kf" && !this._gotKf) {
       this._gotKf = true;
-      for (const r of d.roster || []) if (r.id !== this.net.id) this.peers.set(r.id, { name: r.name, skin: r.skin });
+      for (const r of d.roster || []) if (r.id !== this.net.id) this.peers.set(r.id, { name: r.name, skin: r.skin, joinedAt: performance.now() });
       if (d.phase === "build") {
         const dungeon = D.sanitize(d.d);
         if (dungeon) { this.phase = "build"; this.dungeon = dungeon; this.g.setMode("build", { dungeon, session: this }); }
@@ -333,7 +355,7 @@ export class Session {
     for (const id of w.chests || []) {
       st.openedChests.add(id);
       const m = this.escape.objMeshes.get(id);
-      if (m && m.userData.lid) m.userData.lid.rotation.x = -0.6;
+      if (m && m.userData.lid) m.userData.lidTarget = -1.95;   // ease fully open like a live open (was a half-open -0.6 snap)
     }
     for (const id of w.taken || []) {
       st.takenItems.add(id);
@@ -344,7 +366,12 @@ export class Session {
       const e = st.enemies.find((en) => en.id === id);
       if (!e) continue;
       e.x = x; e.z = z; e.hp = hp;
-      if (!alive && e.alive) { e.alive = false; if (e.key) { e.droppedKey = e.key; e.key = null; } this.escape.enemies.onDeath({ id: e.id, x: e.x, z: e.z, f: e.f, key: e.droppedKey }); }
+      if (!alive && e.alive) {
+        e.alive = false; if (e.key) { e.droppedKey = e.key; e.key = null; }
+        this.escape.enemies.onDeath({ id: e.id, x: e.x, z: e.z, f: e.f, key: e.droppedKey });
+        // a late joiner must SEE a key the dead enemy dropped (it was pick-up-able but invisible)
+        if (e.droppedKey && !st.takenItems.has(e.droppedKey)) this.escape._spawnDroppedKey({ x: e.x, z: e.z, f: e.f, key: e.droppedKey });
+      }
     }
     if (w.time) st.time = w.time;
   }

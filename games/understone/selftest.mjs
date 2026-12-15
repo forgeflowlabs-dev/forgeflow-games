@@ -107,5 +107,73 @@ console.log('[4] inventory/crafting');
   t('gold set defense 13+3 bonus', inv2.defense() === 16);
 }
 
+// ---- 5. combat / content / progression (v4.1) - see selftest_combat.mjs --------------------------------
+console.log('[5] combat/content');
+{
+  const { combatResult } = await import('./selftest_combat.mjs');
+  pass += combatResult.pass; fail += combatResult.fail;
+}
+
+// ---- 6. world / physics / player / save (v4.1 World lane) - see selftest_world.mjs ------------------------------
+console.log('[6] world/physics/player/save');
+{
+  const { worldResult } = await import('./selftest_world.mjs');
+  pass += worldResult.pass; fail += worldResult.fail;
+}
+
+// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
+console.log('[7] ui/render/audio/ux');
+{
+  const { uiResult } = await import('./selftest_ui.mjs');
+  pass += uiResult.pass; fail += uiResult.fail;
+}
+
+// ---- 8. content: herbs, alchemy, vault/rot bosses, procession, comet, deterministic fight sims (v4.2) - see selftest_content.mjs ----
+console.log('[8] content (v4.2)');
+{
+  const { contentResult } = await import('./selftest_content.mjs');
+  pass += contentResult.pass; fail += contentResult.fail;
+}
+
+// ---- 9. world v4.2: water regression / Cairn Vault / herbs - see selftest_world42.mjs ----------------------------------------
+console.log('[9] world v4.2 (water / vault / herbs)');
+{
+  const { world42Result } = await import('./selftest_world42.mjs');
+  pass += world42Result.pass; fail += world42Result.fail;
+}
+
+// ---- 10. dungeons v4.3: underground discovery structures (counts / spacing / reachability / water / loot / traps) - see selftest_dungeons.mjs ----
+console.log('[10] dungeons (v4.3, quick mode; run `node selftest_dungeons.mjs` for the full 40-seed sweep)');
+{
+  process.env.DUNGEON_QUICK = '1';
+  const { dungeonsResult } = await import('./selftest_dungeons.mjs');
+  pass += dungeonsResult.pass; fail += dungeonsResult.fail;
+  const { jumpsResult } = await import('./selftest_dungeon_jumps.mjs');      // jump / movement fairness (kinematic model calibrated against the real Player)
+  pass += jumpsResult.pass; fail += jumpsResult.fail;
+}
+
+// ---- 11. feel v4.3: hit-stop engine / sizing / knockback stun / quick heal+mana / death purse / every recipe craftable - see selftest_feel.mjs ----
+console.log('[11] feel (hit-stop, knockback, quick heal, death purse, recipes)');
+{
+  const { feelResult } = await import('./selftest_feel.mjs');
+  pass += feelResult.pass; fail += feelResult.fail;
+}
+
+// ---- 12. enemy roster + difficulty curve: fair tier-geared player survives, bare player struggles - see selftest_curve.mjs ----
+console.log('[12] enemy roster + difficulty curve (deterministic survival sim)');
+{
+  process.env.CURVE_QUIET = '1';
+  const { curveResult } = await import('./selftest_curve.mjs');
+  pass += curveResult.pass; fail += curveResult.fail;
+}
+
 console.log(`\nselftest: ${pass} passed, ${fail} failed`);
 process.exit(fail > 0 ? 1 : 0);
+// ---- 7. UI / render / audio / UX (v4.1 UI lane) - see selftest_ui.mjs -----------------------------------------------
+console.log('[7] ui/render/audio/ux');
+{
+  const { uiResult } = await import('./selftest_ui.mjs');
+  pass += uiResult.pass; fail += uiResult.fail;
+}
+
+

@@ -1,0 +1,433 @@
+{
+ "titan": "voltkite",
+ "biome": "whitestacks",
+ "p3": {
+  "reason": "done",
+  "boss": {
+   "spawn": 460.87,
+   "end": 614.8,
+   "id": "irongully"
+  },
+  "lv": 37,
+  "rank": 4,
+  "hp": 810,
+  "maxHp": 810,
+  "hurt_by_src": {
+   "plate": 3.7
+  },
+  "fight_head": [
+   [
+    460.87,
+    495,
+    172000,
+    1,
+    null
+   ],
+   [
+    461.2,
+    495,
+    172000,
+    1,
+    null
+   ]
+  ],
+  "fight_tail": [
+   [
+    612.77,
+    495,
+    16283,
+    3,
+    null
+   ],
+   [
+    613.27,
+    495,
+    9603,
+    3,
+    null
+   ],
+   [
+    613.7,
+    495,
+    2890,
+    3,
+    "plateVolley"
+   ],
+   [
+    614.1,
+    495,
+    1527,
+    3,
+    "plateVolley"
+   ],
+   [
+    614.4,
+    495,
+    797,
+    3,
+    "plateVolley"
+   ],
+   [
+    614.63,
+    495,
+    241,
+    3,
+    "plateVolley"
+   ]
+  ],
+  "stats": {
+   "spacePresses": 83,
+   "shiftPresses": 48,
+   "ePresses": 5
+  },
+  "attacks": {
+   "pawSlam": 9,
+   "coneBreath": 11,
+   "ridgeCharge": 2,
+   "plateVolley": 2,
+   "breathSlam": 1
+  }
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p3",
+   "t": 459.0333333333477,
+   "lv": 35,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "EXTRA OUTLET",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "HAZARD PAY",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_extra_outlet",
+    "express_lane",
+    "hazard_pay"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 0,
+   "screen_after": "draft",
+   "shot": "004_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+1% lifesteal.",
+     "ac": "bt-dossier-desc",
+     "b": "HP",
+     "bc": "",
+     "px": 1334
+    },
+    {
+     "a": "+1 FORK-ARC fork.",
+     "ac": "bt-dossier-desc",
+     "b": "EO",
+     "bc": "",
+     "px": 1324
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+1% lifesteal.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+1 FORK-ARC fork.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p3",
+   "t": 461.6666666666831,
+   "lv": 35,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "DOWNSPOUT SUCTION",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "POWER STRIP SPLITTER",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "BULK RATE POSTAGE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "downspout_suction",
+    "vk_power_strip_splitter",
+    "bulk_rate_postage"
+   ],
+   "pick": 2,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "006_draft02.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "+1 FORK-ARC fork, +10% chain range.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1375
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "DS",
+     "bc": "",
+     "px": 1312
+    },
+    {
+     "a": "On pickup: 5% chance to gain 1 (+1 per s",
+     "ac": "bt-dossier-desc",
+     "b": "BP",
+     "bc": "",
+     "px": 1307
+    },
+    {
+     "a": "NOTABLE",
+     "ac": "bt-dossier-stamp",
+     "b": "TOWARD LOAD DISPATCHER",
+     "bc": "bt-flag evo",
+     "px": 361
+    },
+    {
+     "a": "+10% pickup reach; Every 10 s: pull ever",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "On pickup: 5% chance to gain 1 (+1 per s",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p3",
+   "t": 502.23333333338206,
+   "lv": 36,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "EXTRA OUTLET",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ],
+    [
+     "ZONING VARIANCE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "NOISE ORDINANCE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_extra_outlet",
+    "zoning_variance",
+    "noise_ordinance"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "017_draft03.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "+3 armor; When hurt: 35% chance to sprea",
+     "ac": "bt-dossier-desc",
+     "b": "NO",
+     "bc": "",
+     "px": 1352
+    },
+    {
+     "a": "+1 FORK-ARC fork.",
+     "ac": "bt-dossier-desc",
+     "b": "EO",
+     "bc": "",
+     "px": 1324
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "ZV",
+     "bc": "",
+     "px": 1210
+    },
+    {
+     "a": "+3 armor; When hurt: 35% chance to sprea",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "ROUTINE",
+     "ac": "bt-dossier-stamp",
+     "b": "TOWARD LOAD DISPATCHER",
+     "bc": "bt-flag evo",
+     "px": 320
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 4,
+   "why": "p3",
+   "t": 580.4666666666609,
+   "lv": 37,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 37 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "EXTRA OUTLET",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "ROLLING BLACKOUT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "NIGHT-SHIFT NURSE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_extra_outlet",
+    "vk_rolling_blackout",
+    "night_shift_nurse"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "037_draft04.png",
+   "overlaps": 10,
+   "ov_top": [
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "NN",
+     "bc": "",
+     "px": 1368
+    },
+    {
+     "a": "+1 FORK-ARC fork.",
+     "ac": "bt-dossier-desc",
+     "b": "EO",
+     "bc": "",
+     "px": 1324
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "RB",
+     "bc": "",
+     "px": 1313
+    },
+    {
+     "a": "ROUTINE",
+     "ac": "bt-dossier-stamp",
+     "b": "COMPLETES LOAD DISPATCHER",
+     "bc": "bt-flag evo ready",
+     "px": 576
+    },
+    {
+     "a": "On kill: 8% chance to heal 1% max HP (+1",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+1 FORK-ARC fork.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

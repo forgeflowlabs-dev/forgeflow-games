@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Backgammon achievements harness</title>
+<style>body{font:13px monospace;background:#111;color:#cfe;margin:8px}iframe{width:480px;height:320px;border:1px solid #444}pre{white-space:pre-wrap}</style></head>
+<body>
+<!-- Verification page: embeds the game the way the portal does and plays the portal's role (listens for
+     forgeflow:achievement, answers with forgeflow:identity). Open it from the preview server:
+     /games/backgammon/runtime/sim/achievements_harness.html  — the result is in #out and window.__RESULT__.
+     Every slug is earned through the game's real code paths (playStep / rollForSide / finish); the test hooks only set up positions. -->
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out"), msgs = [], checks = [];
+window.addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data && typeof e.data === "object") msgs.push(JSON.parse(JSON.stringify(e.data))); });
+const f = document.getElementById("f"), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); };
+const achMsgs = () => msgs.filter((m) => m.type === "forgeflow:achievement");
+const slugs = () => achMsgs().map((m) => m.achievementSlug);
+(async () => {
+  try { localStorage.removeItem("ffg_ach_backgammon"); } catch (e) {}
+  f.src = "../../index.html?harness=1";
+  for (let i = 0; i < 300 && !(f.contentWindow && f.contentWindow.__FFG3D__ && f.contentWindow.__FFG3D__.controller); i++) await sleep(100);
+  const T = f.contentWindow.__FFG3D__.controller.__test; await sleep(500);
+  const blank = () => new Array(24).fill(0);
+  const board = (o) => { const p = blank(); for (const k in o) p[+k] = o[k]; return p; };
+  const mark = () => msgs.length;
+  const since = (n) => msgs.slice(n).filter((m) => m.type === "forgeflow:achievement").map((m) => m.achievementSlug);
+  const BAR = -1, OFF = -2;
+  check("game asked who is signed in (forgeflow:whoami)", msgs.some((m) => m.type === "forgeflow:whoami"), msgs.map((m) => m.type));
+  // 1. without the flag the hooks must NOT earn anything, even through real game code
+  T.start(); await sleep(300);
+  check("test hook unlock is ignored without the flag", T.ach.unlock("first_hit") === false && !T.ach.has("first_hit") && achMsgs().length === 0, achMsgs());
+  T.setBoard(board({ 10: 2, 8: -1, 20: -14 }), [0, 0], [13, 0], "w"); T.setDice(2, 1); await T.move(10, 8, 2); await sleep(300);
+  check("a real hit by a test-driven game earns nothing while the flag is off", achMsgs().length === 0, achMsgs());
+  T.ach.enable(true);
+  let n;
+  // 2. a hit
+  n = mark(); T.setBoard(board({ 10: 2, 8: -1, 20: -14 }), [0, 0], [13, 0], "w"); T.setDice(2, 1); await T.move(10, 8, 2); await sleep(300);
+  check("hitting a blot earns first_hit", JSON.stringify(since(n)) === JSON.stringify(["first_hit"]), since(n));
+  // 3. two hits in one turn (doubles)
+  n = mark(); T.setBoard(board({ 12: 2, 10: -1, 8: -1, 20: -13 }), [0, 0], [13, 0], "w"); T.setDice(2, 2); await T.move(12, 10, 2); await sleep(400); await T.move(10, 8, 2); await sleep(300);
+  check("two hits in one turn earn double_hit", since(n).includes("double_hit"), since(n));
+  // 4. entering from the bar
+  n = mark(); T.setBoard(board({ 12: 14, 20: 0, 5: -3 }), [1, 0], [0, 0], "w"); T.setDice(4, 1); await T.move(BAR, 20, 4); await sleep(300);
+  check("entering from the bar earns back_in_play", JSON.stringify(since(n)) === JSON.stringify(["back_in_play"]), since(n));
+  // 5. bearing off
+  n = mark(); T.setBoard(board({ 3: 5, 2: 5, 1: 5 }), [0, 0], [0, 0], "w"); T.setDice(3, 1); await T.move(2, OFF, 3); await sleep(300);
+  check("bearing off earns first_off", since(n).includes("first_off"), since(n));
+  // 6. closed board + five-point prime from one real move
+  n = mark(); T.setBoard(board({ 0: 2, 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 3 }), [0, 0], [0, 0], "w"); T.setDice(1, 2); await T.move(6, 5, 1); await sleep(300);
+  check("six held home points earn closed_board and prime_five", since(n).includes("closed_board") && since(n).includes("prime_five"), since(n));
+  // 7. doubles on my own roll (forced dice, through the cup)
+  n = mark(); T.setBoard(board({ 12: 15 }), [0, 0], [0, 0], "w"); T.roll(3, 3); for (let i = 0; i < 80 && !T.state().rolled; i++) await sleep(200);
+  check("rolling doubles earns double_trouble", since(n).includes("double_trouble"), since(n));
+  // 8. a win that used take-back: first_win + win_casual but NOT pure_win
+  n = mark(); T.start(); await sleep(200); T.setBoard(board({ 10: 2, 20: -15 }), [0, 0], [13, 0], "w"); T.setDice(2, 1); await T.move(10, 8, 2); T.takeBack(); await sleep(500);
+  check("take-back is counted as assistance", T.ach.stats().assist === true, T.ach.stats());
+  n = mark(); T.ach.finish("w", 1, 1); await sleep(300);
+  check("a won game on Casual earns first_win + win_casual but not pure_win after a take-back", JSON.stringify(since(n).sort()) === JSON.stringify(["first_win", "win_casual"]), since(n));
+  // 9. a clean win on Sharp
+  n = mark(); T.start(); await sleep(200); T.ach.setLevel("sharp"); T.ach.finish("w", 1, 1); await sleep(300);
+  check("a clean win on Sharp earns win_sharp + pure_win", JSON.stringify(since(n).sort()) === JSON.stringify(["pure_win", "win_sharp"]), since(n));
+  // 10. gammon, backgammon, expert, cube
+  n = mark(); T.start(); await sleep(200); T.ach.setLevel("expert"); T.ach.setCube(4); T.ach.finish("w", 3, 12); await sleep(300);
+  check("a backgammon win on Expert with the cube at 4 earns win_expert, win_backgammon, win_gammon, cube_four", JSON.stringify(since(n).sort()) === JSON.stringify(["cube_four", "win_backgammon", "win_expert", "win_gammon"]), since(n));
+  // 11. comeback: being hit three times then winning (the computer's hits are made through the real move path)
+  T.start(); await sleep(200); T.ach.setLevel("gentle");
+  for (let k = 0; k < 3; k++) { T.setBoard(board({ 2: 1, 12: 14, 0: -2 }), [0, 0], [0, 0], "b"); T.setDice(2, 1); await T.move(0, 2, 2); await sleep(300); }
+  check("the computer's three hits are counted", T.ach.stats().hitsTaken === 3, T.ach.stats());
+  n = mark(); T.ach.finish("w", 1, 1); await sleep(300);
+  check("winning after three hits on Gentle earns comeback_win but no level award", JSON.stringify(since(n).sort()) === JSON.stringify(["comeback_win"]), since(n));
+  // 12. ten wins
+  for (let i = 0; i < 9; i++) { T.start(); await sleep(120); T.ach.finish("w", 1, 1); await sleep(120); }
+  check("the tenth win earns wins_10", T.ach.has("wins_10") && T.ach.counters().wins >= 10, T.ach.counters());
+  n = mark(); T.start(); await sleep(150); T.ach.finish("b", 3, 3); await sleep(300);
+  check("a lost game earns nothing", since(n).length === 0, since(n));
+  // 13. the exact message shape, and every slug in the file got earned
+  check("message has the exact shape {type, achievementSlug}", achMsgs().every((m) => Object.keys(m).sort().join() === "achievementSlug,type" && m.type === "forgeflow:achievement"), achMsgs().slice(0, 3));
+  const all = T.ach.list(), missing = all.filter((a) => !a.earned).map((a) => a.slug);
+  check("all " + all.length + " achievements were earned through real code paths", missing.length === 0, missing);
+  // 14. guest -> signed-in resend
+  const earned = all.map((a) => a.slug).sort();
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(400);
+  check("identity signedIn:true resends every earned slug once", JSON.stringify(slugs().sort()) === JSON.stringify(earned), slugs());
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(200);
+  check("a second signedIn:true does not resend", achMsgs().length === 0, achMsgs());
+  check("already-earned unlock does not post again", (T.ach.unlock("first_win") === false) && (await sleep(100), achMsgs().length === 0), achMsgs());
+  const ok = checks.every((c) => c.ok);
+  window.__RESULT__ = { ok, checks };
+  out.textContent = (ok ? "ALL PASSED" : "FAILED") + "\n" + checks.map((c) => (c.ok ? "PASS " : "FAIL ") + c.name + (c.ok ? "" : "  -> " + JSON.stringify(c.detail))).join("\n");
+})().catch((e) => { window.__RESULT__ = { ok: false, error: String(e) }; out.textContent = "ERROR " + e; });
+</script></body></html>

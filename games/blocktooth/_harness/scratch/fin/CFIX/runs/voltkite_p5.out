@@ -1,0 +1,20 @@
+[02:15:06] == P5 titan checks
+[02:15:13] autostart run voltkite whitestacks 5100 -> play
+[02:15:21]    RECAST trial {"trial": 0, "cd_before": 0, "screen": "play", "dashes_before": 0, "wires_before": 1, "wire_hz": [{"s": {"k": "capsule", "x0": 82.74473192933947, "z0": 17.86648577741302, "x1": 82.11250872248753, "z1": 16.30998527413078, "r": 0.3}, "t": 0.17, "life": 4}], "wireDetonate": 1, "det_pts": 2, "wires_after": 0, "ability_ev": 1, "shots": ["001_recast0_f0.png", "002_recast0_f1.png", "003_recast0_f2.png"]}
+[02:15:28]   DRAFT 1 (lv 2, SLOTS 0/8 | MUTATION REPORT): [('LONG-ARM STATUTE', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1'), ('TRIPPED BREAKER', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1'), ('LUCKY PARKING SPOT', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1')] -> key 1; owned 0->1; overlaps 9 [{'a': '+10% attack range.', 'ac': 'bt-dossier-desc', 'b': 'LS', 'bc': '', 'px': 1267}, {'a': '+1 FORK-ARC fork, +4% damage.', 'ac': 'bt-dossier-desc', 'b': 'TB', 'bc': '', 'px': 1203}, {'a': '+1 luck.', 'ac': 'bt-dossier-desc', 'b': 'LS', 'bc': '', 'px': 1183}]
+[02:15:30]    RECAST trial {"trial": 1, "cd_before": 0, "screen": "play", "dashes_before": 0, "wires_before": 1, "wire_hz": [{"s": {"k": "capsule", "x0": 73.76034974832345, "z0": 8.60444710210144, "x1": 75.40198650218235, "z1": 9.740529578138815, "r": 0.35650186334825634}, "t": 0.5, "life": 4}], "wireDetonate": 1, "det_pts": 2, "wires_after": 1, "ability_ev": 1, "shots": ["005_recast1_f0.png", "006_recast1_f1.png", "007_recast1_f2.png"]}
+[02:15:35]    RECAST trial {"trial": 2, "cd_before": 0, "screen": "play", "dashes_before": 0, "wires_before": 2, "wire_hz": [{"s": {"k": "capsule", "x0": 78.42460966071621, "z0": 6.065134256579146, "x1": 78.08404845455034, "z1": 8.006032118279993, "r": 0.35188388970447126}, "t": 2.8, "life": 4}, {"s": {"k": "capsule", "x0": 82.56236511278502, "z0": 8.820516925009377, "x1": 80.78148996840115, "z1": 9.664051254373518, "r": 0.35188388970447126}, "t": 1, "life": 4}], "wireDetonate": 1, "det_pts": 4, "wires_after": 0, "ability_ev": 1, "shots": ["008_recast2_f0.png", "009_recast2_f1.png", "010_recast2_f2.png"]}
+[02:15:41]     model_I away H 1.4 rank 0 heading 3.93
+[02:15:43]     model_I toward H 1.4 rank 0 heading 3.93
+[02:15:45]     model_I right H 1.4 rank 0 heading 3.93
+[02:15:52]   DRAFT 2 (lv 16, SLOTS 1/8 | MUTATION REPORT): [('CARPOOL PERMIT', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1'), ('INSURANCE ADJUSTER', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1'), ('NIGHT-SHIFT NURSE', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1')] -> key 1; owned 1->2; overlaps 9 [{'a': 'On kill: 8% chance to heal 1% max HP (+1', 'ac': 'bt-dossier-desc', 'b': 'NN', 'bc': '', 'px': 1466}, {'a': '+1 dash charge.', 'ac': 'bt-dossier-desc', 'b': 'CP', 'bc': '', 'px': 1300}, {'a': 'When hurt: gain a shield of 8% max HP (+', 'ac': 'bt-dossier-desc', 'b': 'IA', 'bc': '', 'px': 988}]
+[02:15:57]     model_III away H 14.0 rank 2 heading 3.78
+[02:16:00]     model_III toward H 14.0 rank 2 heading 7.82
+[02:16:02]     model_III right H 14.0 rank 2 heading 7.48
+[02:16:10]     model_V away H 60.0 rank 4 heading 10.21
+[02:16:14]     model_V toward H 60.0 rank 4 heading 13.64
+[02:16:17]     model_V right H 60.0 rank 4 heading 14.12
+[02:16:23] autostart run voltkite whitestacks 5500 -> play
+[02:16:26]    ring trials: bossSpawn cordon2 True cordon2
+[02:21:26] diagnostics: {'consoleErrors': 0, 'shader': 0, 'warnings': 2, 'pageErrors': 0, 'screenshotErrors': 0, 'windowErrors': 0, 'failedRequests': 0}
+[02:21:26] DONE

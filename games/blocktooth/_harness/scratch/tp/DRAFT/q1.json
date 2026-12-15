@@ -1,0 +1,143 @@
+[
+ {
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 1337,
+  "result": "clear",
+  "t": 611,
+  "level": 43,
+  "rank": 4,
+  "offers": 46,
+  "withOwned": 19,
+  "cards": 138,
+  "short": 0,
+  "empty": 0,
+  "picks": 46,
+  "repeat": 18,
+  "ovfPicks": 20,
+  "ovfShown": 69,
+  "ovfById": {
+   "ovf_overtime": 20
+  },
+  "fullOffers": 38,
+  "violations": 0,
+  "fullAtLv": 9,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 8,
+  "nonEvo": 8,
+  "ge2": 8,
+  "ge3": 5,
+  "maxed": 8,
+  "cap3": 3,
+  "lowMax": [
+   "storm_cellar:2/2",
+   "growth_spurt_memo:2/2",
+   "debris_field_advisory:2/2"
+  ],
+  "hist": {
+   "2": 3,
+   "3": 1,
+   "4": 3,
+   "5": 1
+  },
+  "evos": 0,
+  "evoAtLv": [],
+  "tallyEvo": 0
+ },
+ {
+  "titan": "molo",
+  "biome": "whitestacks",
+  "seed": 1337,
+  "result": "clear",
+  "t": 659,
+  "level": 38,
+  "rank": 4,
+  "offers": 41,
+  "withOwned": 10,
+  "cards": 123,
+  "short": 0,
+  "empty": 0,
+  "picks": 41,
+  "repeat": 10,
+  "ovfPicks": 23,
+  "ovfShown": 74,
+  "ovfById": {
+   "ovf_overtime": 22,
+   "ovf_sick_day": 1
+  },
+  "fullOffers": 33,
+  "violations": 0,
+  "fullAtLv": 9,
+  "fullAtDraft": 9,
+  "slots": 8,
+  "distinct": 8,
+  "nonEvo": 8,
+  "ge2": 7,
+  "ge3": 3,
+  "maxed": 8,
+  "cap3": 5,
+  "lowMax": [
+   "storm_cellar:2/2",
+   "wrecking_ball_diet:1/1",
+   "molo_sinkhole_belly:2/2",
+   "emergency_rezoning:2/2",
+   "molo_gulp_reflex:2/2"
+  ],
+  "hist": {
+   "1": 1,
+   "2": 4,
+   "3": 3
+  },
+  "evos": 0,
+  "evoAtLv": [],
+  "tallyEvo": 0
+ },
+ {
+  "titan": "molo",
+  "biome": "lockwater",
+  "seed": 1337,
+  "result": "clear",
+  "t": 652,
+  "level": 40,
+  "rank": 4,
+  "offers": 45,
+  "withOwned": 24,
+  "cards": 135,
+  "short": 0,
+  "empty": 0,
+  "picks": 45,
+  "repeat": 22,
+  "ovfPicks": 13,
+  "ovfShown": 49,
+  "ovfById": {
+   "ovf_overtime": 13
+  },
+  "fullOffers": 35,
+  "violations": 0,
+  "fullAtLv": 10,
+  "fullAtDraft": 11,
+  "slots": 8,
+  "distinct": 9,
+  "nonEvo": 8,
+  "ge2": 8,
+  "ge3": 7,
+  "maxed": 8,
+  "cap3": 1,
+  "lowMax": [
+   "substation_hum:2/2"
+  ],
+  "hist": {
+   "1": 1,
+   "2": 1,
+   "3": 3,
+   "4": 3,
+   "5": 1
+  },
+  "evos": 1,
+  "evoAtLv": [
+   13
+  ],
+  "tallyEvo": 1
+ }
+]

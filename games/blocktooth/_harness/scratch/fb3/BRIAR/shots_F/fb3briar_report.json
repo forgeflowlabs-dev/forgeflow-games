@@ -1,0 +1,221 @@
+{
+ "fb3briar_S1": {
+  "rankOk": true,
+  "rank": 0,
+  "place": {
+   "placed": 10,
+   "H": 1.2,
+   "heading": 0.7853981633974485
+  },
+  "capture": {
+   "ev": {
+    "type": "titanAttack",
+    "attack": "vineLash",
+    "x": -50.2842812192895,
+    "z": -203.2842812192879,
+    "dir": 1.5707963267948966,
+    "r": 13.004,
+    "hits": 1
+   },
+   "out": [
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_0wind.png",
+     "kit": {
+      "lashWind": 0.06666666666666798,
+      "lashDir": 1.36754632653977,
+      "lashSide": 1
+     },
+     "heading": 0.7853981633974485
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_1crack.png",
+     "ms": 185
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_2crack.png",
+     "ms": 301
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_3crack.png",
+     "ms": 441
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_4crack.png",
+     "ms": 620
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_5crack.png",
+     "ms": 741
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S1_6crack.png",
+     "ms": 853
+    }
+   ],
+   "heading": 0.7853981633974485,
+   "hp": 120
+  },
+  "casts": [
+   {
+    "t": 12.7,
+    "dirDeg": 35.1,
+    "offHeadingDeg": -9.9,
+    "hits": 3,
+    "side": -1
+   }
+  ],
+  "crowd": []
+ },
+ "fb3briar_S3": {
+  "rankOk": true,
+  "rank": 2,
+  "place": {
+   "placed": 11,
+   "H": 14,
+   "heading": 0.7853981633974483
+  },
+  "capture": {
+   "ev": {
+    "type": "titanAttack",
+    "attack": "vineLash",
+    "x": -53.35577619862277,
+    "z": -186.5563198940882,
+    "dir": 0.812569598003464,
+    "r": 44.800000000000004,
+    "hits": 5
+   },
+   "out": [
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_0wind.png",
+     "kit": {
+      "lashWind": -1,
+      "lashDir": 1.268587571137902,
+      "lashSide": 1
+     },
+     "heading": 0.7853981633974483
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_1crack.png",
+     "ms": 166
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_2crack.png",
+     "ms": 322
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_3crack.png",
+     "ms": 457
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_4crack.png",
+     "ms": 640
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_5crack.png",
+     "ms": 798
+    },
+    {
+     "shot": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\fb3\\BRIAR\\shots\\fb3briar_S3_6crack.png",
+     "ms": 997
+    }
+   ],
+   "heading": 0.7853981633974483,
+   "hp": 384
+  },
+  "casts": [
+   {
+    "t": 7.03,
+    "dirDeg": 38.6,
+    "offHeadingDeg": -6.4,
+    "hits": 3,
+    "side": -1
+   },
+   {
+    "t": 8.03,
+    "dirDeg": 54.6,
+    "offHeadingDeg": 9.6,
+    "hits": 2,
+    "side": 1
+   },
+   {
+    "t": 11.4,
+    "dirDeg": 82,
+    "offHeadingDeg": 37,
+    "hits": 5,
+    "side": 1
+   }
+  ],
+  "crowd": [
+   {
+    "t": 12.4,
+    "dirDeg": 82,
+    "offHeadingDeg": 37,
+    "hits": 4,
+    "side": 1
+   },
+   {
+    "t": 13.4,
+    "dirDeg": 82,
+    "offHeadingDeg": 37,
+    "hits": 1,
+    "side": 1
+   },
+   {
+    "t": 14.4,
+    "dirDeg": 82,
+    "offHeadingDeg": 37,
+    "hits": 4,
+    "side": 1
+   },
+   {
+    "t": 15.4,
+    "dirDeg": 82,
+    "offHeadingDeg": 37,
+    "hits": 6,
+    "side": 1
+   },
+   {
+    "t": 16.4,
+    "dirDeg": 18.6,
+    "offHeadingDeg": -26.4,
+    "hits": 11,
+    "side": -1
+   },
+   {
+    "t": 19.47,
+    "dirDeg": 59.6,
+    "offHeadingDeg": 14.6,
+    "hits": 5,
+    "side": 1
+   },
+   {
+    "t": 20.47,
+    "dirDeg": 26.4,
+    "offHeadingDeg": -18.6,
+    "hits": 3,
+    "side": -1
+   },
+   {
+    "t": 21.47,
+    "dirDeg": 26.4,
+    "offHeadingDeg": -18.6,
+    "hits": 4,
+    "side": -1
+   },
+   {
+    "t": 22.47,
+    "dirDeg": 40.3,
+    "offHeadingDeg": -4.7,
+    "hits": 9,
+    "side": 1
+   },
+   {
+    "t": 25.1,
+    "dirDeg": 35.4,
+    "offHeadingDeg": -9.6,
+    "hits": 8,
+    "side": -1
+   }
+  ]
+ }
+}

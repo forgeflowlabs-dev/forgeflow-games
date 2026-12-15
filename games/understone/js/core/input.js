@@ -22,6 +22,8 @@ export const binds = {
   crafting: ['KeyC'],              // C = open the inventory/crafting panel with the recipe SEARCH focused
   inventory: [],                   // (no dedicated inventory key — C opens the combined panel)
   crouch: ['ShiftLeft'],           // crouch moved off C (now crafting) → Shift (safe w/ movement; Ctrl+W would close the tab)
+  quickHeal: ['KeyH'],             // v4.3: drink the best-fitting healing potion without leaving your weapon
+  quickMana: ['KeyJ'],
   interact: ['KeyE'],              // E = interact (doors/chests/NPCs), alongside right-click
   pause: ['Escape'],
   hotbar: ['Digit1','Digit2','Digit3','Digit4','Digit5','Digit6','Digit7','Digit8','Digit9','Digit0'],
@@ -64,7 +66,11 @@ export function initInput(canvas) {
     down.delete(e.code);
     released.add(e.code);
   });
-  window.addEventListener('blur', () => down.clear());
+  // losing focus (alt-tab, devtools, a browser dialog) must also release the MOUSE buttons — the mouseup
+  // happens outside the page so a held swing/drill would otherwise stay "pressed" until the next click
+  const releaseAll = () => { down.clear(); mouse.left = false; mouse.right = false; mouse.leftPressed = false; mouse.rightPressed = false; };
+  window.addEventListener('blur', releaseAll);
+  if (typeof document !== 'undefined') document.addEventListener?.('visibilitychange', () => { if (document.hidden) releaseAll(); });
 
   canvas.addEventListener('mousemove', (e) => {
     const r = canvas.getBoundingClientRect();

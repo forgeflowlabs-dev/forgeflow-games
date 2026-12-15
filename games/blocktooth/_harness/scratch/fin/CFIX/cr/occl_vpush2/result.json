@@ -1,0 +1,126 @@
+[
+ {
+  "silo": 302,
+  "arch": "ws_cooling",
+  "h": 96,
+  "floors_broken": 14,
+  "samples": 17,
+  "chewed_samples": 12,
+  "of_them_ghosted": 3,
+  "chewed_and_core_hidden": 3,
+  "of_those_ghosted": 3,
+  "chewed_not_core_solid": 9,
+  "first": {
+   "t": 4.93,
+   "alive": 24,
+   "collapsed": false,
+   "ghostInst": 24,
+   "solidInst": 0,
+   "coreHit": true,
+   "tx": 54.9,
+   "tz": -75.9,
+   "H": 60
+  },
+  "last": {
+   "t": 9.8,
+   "alive": 10,
+   "collapsed": false,
+   "ghostInst": 0,
+   "solidInst": 20,
+   "coreHit": false,
+   "tx": 205.6,
+   "tz": 74.9,
+   "H": 60
+  },
+  "shots": [
+   "001_silo0_01.png",
+   "002_silo0_05.png",
+   "003_silo0_09.png",
+   "004_silo0_13.png",
+   "005_silo0_17.png"
+  ]
+ },
+ {
+  "silo": 507,
+  "arch": "ws_cooling",
+  "h": 96,
+  "floors_broken": 14,
+  "samples": 21,
+  "chewed_samples": 20,
+  "of_them_ghosted": 8,
+  "chewed_and_core_hidden": 8,
+  "of_those_ghosted": 8,
+  "chewed_not_core_solid": 12,
+  "first": {
+   "t": 10.73,
+   "alive": 24,
+   "collapsed": false,
+   "ghostInst": 24,
+   "solidInst": 0,
+   "coreHit": true,
+   "tx": -377.2,
+   "tz": 270.8,
+   "H": 60
+  },
+  "last": {
+   "t": 14.6,
+   "alive": 10,
+   "collapsed": false,
+   "ghostInst": 0,
+   "solidInst": 20,
+   "coreHit": false,
+   "tx": -270.2,
+   "tz": 377.8,
+   "H": 60
+  },
+  "shots": [
+   "006_silo1_01.png",
+   "007_silo1_05.png",
+   "008_silo1_09.png",
+   "009_silo1_13.png",
+   "010_silo1_17.png",
+   "011_silo1_21.png"
+  ]
+ },
+ {
+  "silo": 125,
+  "arch": "ws_cooling",
+  "h": 92,
+  "floors_broken": 14,
+  "samples": 17,
+  "chewed_samples": 16,
+  "of_them_ghosted": 4,
+  "chewed_and_core_hidden": 4,
+  "of_those_ghosted": 4,
+  "chewed_not_core_solid": 12,
+  "first": {
+   "t": 15.4,
+   "alive": 23,
+   "collapsed": false,
+   "ghostInst": 23,
+   "solidInst": 0,
+   "coreHit": true,
+   "tx": -347.1,
+   "tz": -303,
+   "H": 60
+  },
+  "last": {
+   "t": 18.7,
+   "alive": 9,
+   "collapsed": false,
+   "ghostInst": 0,
+   "solidInst": 18,
+   "coreHit": false,
+   "tx": -252.8,
+   "tz": -208.6,
+   "H": 60
+  },
+  "shots": [
+   "012_silo2_01.png",
+   "013_silo2_05.png",
+   "014_silo2_09.png",
+   "015_silo2_13.png",
+   "016_silo2_17.png"
+  ]
+ }
+]

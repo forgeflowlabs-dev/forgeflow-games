@@ -1,0 +1,78 @@
+diff --git a/games/blocktooth/src/render/fx.ts b/games/blocktooth/src/render/fx.ts
+index b473dc60..959bb7e1 100644
+--- a/games/blocktooth/src/render/fx.ts
++++ b/games/blocktooth/src/render/fx.ts
+@@ -55,6 +55,14 @@ const DROP_WORDS = new Set(['smash', 'propDestroyed', 'floorBreak', 'buildingCol
+ const SHRINK_WORDS = new Set([...DROP_WORDS, 'bossHit', 'chest', 'titanHurt', 'levelUp']);
+ /** max blocker rects (titan + boss + hostile telegraphs) per frame */
+ const MAX_BLOCK = 24;
++/** TITAN PASS (UX): the HUD panels burst words keep clear of (DOM, read at most every HUD_RECT_MS, only when a
++ *  word is placed): the titan card, counters, bug, zoom hint, ticker (ui/hud.ts), the UPROAR meter, card bar and
++ *  ACTIVE panel (ui/abilitybar.ts), the goal tracker (ui/tracker.ts) and the boss bar. A panel covering more than
++ *  HUD_RECT_MAX_FRAC of the canvas (vignette, tints) is not a panel. Hidden layers are display:none → 0×0, skipped. */
++const HUD_SEL = '.bt-hud > *, .bt-v2hud > *, .bt-v2track > .bt-trk, .bt-bossbar > *';
++const HUD_RECT_MS = 1000;
++const HUD_RECT_MAX = 16;
++const HUD_RECT_MAX_FRAC = 0.35;
+ /** word placement: side offsets tried, as a fraction of the screen height (world m at the target) */
+ const WORD_OFFSETS = [0.13, 0.24, 0.36] as const;
+ /**
+@@ -611,6 +619,10 @@ export class FxView implements ViewModule {
+   private nBlk = 0;
+   private readonly titanR = new Float32Array(4);
+   private readonly cand = new Float32Array(4);
++  /** HUD panel rects (NDC, x0 y0 x1 y1) and when they were read (performance.now ms) */
++  private readonly hudR = new Float32Array(HUD_RECT_MAX * 4);
++  private nHud = 0;
++  private hudAt = -Infinity;
+   private readonly cellShown = new Float64Array(512);
+   private healAcc = 0;
+   private healCd = 0;
+@@ -1674,6 +1686,29 @@ export class FxView implements ViewModule {
+     return y;
+   }
+ 
++  /** Re-read the HUD panel rects (at most every HUD_RECT_MS; a layout read, so only when a word is being placed). */
++  private refreshHud(): void {
++    const now = typeof performance !== 'undefined' ? performance.now() : 0;
++    if (now - this.hudAt < HUD_RECT_MS) return;
++    this.hudAt = now;
++    this.nHud = 0;
++    if (typeof document === 'undefined') return;
++    const cv = this.ctx.renderer.domElement;
++    const cr = cv.getBoundingClientRect();
++    if (!(cr.width > 0 && cr.height > 0)) return;
++    const els = document.querySelectorAll(HUD_SEL);
++    for (let i = 0; i < els.length && this.nHud < HUD_RECT_MAX; i++) {
++      const r = els[i].getBoundingClientRect();
++      if (!(r.width > 0 && r.height > 0) || r.width * r.height > HUD_RECT_MAX_FRAC * cr.width * cr.height) continue;
++      const o = this.nHud * 4;
++      this.hudR[o] = ((r.left - cr.left) / cr.width) * 2 - 1;
++      this.hudR[o + 2] = ((r.right - cr.left) / cr.width) * 2 - 1;
++      this.hudR[o + 1] = 1 - ((r.bottom - cr.top) / cr.height) * 2;
++      this.hudR[o + 3] = 1 - ((r.top - cr.top) / cr.height) * 2;
++      this.nHud++;
++    }
++  }
++
+   /** overlap area (NDC²) of this.cand with rect (x0,y0)-(x1,y1) */
+   private ov(x0: number, y0: number, x1: number, y1: number): number {
+     const r = this.cand;
+@@ -1692,6 +1727,9 @@ export class FxView implements ViewModule {
+     if (r[2] > 0.97) a += (r[2] - 0.97) * (r[3] - r[1]);
+     if (r[3] > 0.72) a += (r[3] - 0.72) * (r[2] - r[0]);
+     if (r[1] < -0.95) a += (-0.95 - r[1]) * (r[2] - r[0]);
++    // TITAN PASS (UX): a word under a HUD panel (the titan card's nameplate, the UPROAR bar …) is as bad as a covered one
++    const hr = this.hudR;
++    for (let i = 0; i < this.nHud; i++) a += this.ov(hr[i * 4], hr[i * 4 + 1], hr[i * 4 + 2], hr[i * 4 + 3]);
+     const at = this.atlas;
+     for (const o of this.words.items) {
+       if (o === self || o.t >= o.life) continue;
+@@ -1753,6 +1791,7 @@ export class FxView implements ViewModule {
+     const h = size * hScreen * (this.ctx.quality.level === 0 ? 0.9 : 1);
+     const aspect = this.atlas.cells[cell * 5 + 4] || 3.4;
+     if (band) y = this.bandY(x, y, z, h, aspect, band);
++    this.refreshHud();
+     // placement: beside the event, on the screen side AWAY from the boss, stepping further out until
+     // the word clears the boss, every hostile telegraph, live words and (secondary words while busy)
+     // the titan. Env words that find no clear spot while busy are dropped.

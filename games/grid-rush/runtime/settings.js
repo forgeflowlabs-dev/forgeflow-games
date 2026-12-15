@@ -26,6 +26,21 @@ export const SETTINGS_DEFAULTS = Object.freeze({
   sfxVol: 1.0,
   cameraDist: 1.0, // 0.7–1.5  chase-cam distance
   fov: 68, // 60–90
+  // ── added 2026-12 (older saves simply lack these keys → defaults fill in) ──
+  mouseMode: 'position', // 'position' (cursor = wheel) | 'relative' (pointer-lock virtual wheel)
+  mouseDeadzone: 0.04, // 0–0.25 of the half-screen
+  mouseInvert: false,
+  mouseCentre: 1.2, // relative mode: self-centring rate
+  mouseThrottle: 'keys', // 'keys' (W/S) | 'buttons' (LMB gas, RMB brake) | 'auto' (always gas)
+  touchAutoThrottle: true,
+  tiltSteer: false,
+  padDeadzone: 0.15,
+  kbSmoothing: 0.5, // 0 = instant keys … 1 = very smooth
+  cameraShake: 1.0,
+  speedFx: true,
+  bloom: 0.55,
+  adaptiveQuality: true,
+  showHints: true,
 });
 
 // [min, max, step, unit]  unit: '%' | 'x' | 'deg'
@@ -37,12 +52,23 @@ const RANGES = {
   sfxVol: [0, 1, 0.01, '%'],
   cameraDist: [0.7, 1.5, 0.05, 'x'],
   fov: [60, 90, 1, 'deg'],
+  mouseDeadzone: [0, 0.25, 0.01, '%'],
+  mouseCentre: [0, 3, 0.1, 'x'],
+  padDeadzone: [0.05, 0.4, 0.01, '%'],
+  kbSmoothing: [0, 1, 0.05, '%'],
+  cameraShake: [0, 1.5, 0.05, 'x'],
+  bloom: [0, 1.2, 0.05, 'x'],
 };
+const FX_KEYS = new Set(['cameraShake', 'bloom']);
 const AUDIO_KEYS = new Set(['masterVol', 'musicVol', 'sfxVol']);
 const GFX_PRESETS = ['low', 'medium', 'high'];
 
 function load() {
   const v = { ...SETTINGS_DEFAULTS };
+  // phones/tablets with no saved choice start on MEDIUM (adaptive can still drop to LOW)
+  try {
+    if (!localStorage.getItem(LS_KEY) && globalThis.matchMedia?.('(pointer: coarse)').matches) v.graphics = 'medium';
+  } catch (e) {}
   try {
     Object.assign(v, JSON.parse(localStorage.getItem(LS_KEY) || '{}'));
   } catch (e) {}
@@ -118,6 +144,14 @@ export function installSettings(game) {
   function commit(key) {
     save(values);
     if (AUDIO_KEYS.has(key)) game.applyVolume?.();
+    if (FX_KEYS.has(key)) game.applyFxSettings?.();
+    if (key === 'fov' && game.camera && !game.playing) {
+      game.camera.fov = values.fov;
+      game.camera.updateProjectionMatrix();
+    }
+    if (key === 'mouseSteer' || key === 'mouseMode' || key === 'mouseThrottle') game.refreshDeviceChip?.();
+    if (key === 'touchAutoThrottle') game.input?.refreshTouchUI();
+    if (key === 'tiltSteer' && values.tiltSteer) game.input?.requestTilt?.();
   }
 
   function slider(parent, key, label) {
@@ -166,7 +200,7 @@ export function installSettings(game) {
     rerenderers.push(paint);
     paint();
   }
-  function segment(parent, key, label, opts) {
+  function segment(parent, key, label, opts, labels) {
     const row = document.createElement('div');
     row.className = 'gr-row';
     const lab = document.createElement('label');
@@ -176,12 +210,12 @@ export function installSettings(game) {
     const btns = opts.map((o) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = o.toUpperCase();
+      b.textContent = (labels?.[o] || o).toUpperCase();
       b.addEventListener('click', () => {
         values[key] = o;
         paint();
-        save(values);
         if (key === 'graphics') game.applyGraphics?.(o);
+        commit(key);
       });
       seg.appendChild(b);
       return b;
@@ -206,13 +240,26 @@ export function installSettings(game) {
 
   group('Graphics');
   segment(box, 'graphics', 'Quality', GFX_PRESETS);
+  toggle(box, 'adaptiveQuality', 'Auto-lower if slow');
+  slider(box, 'bloom', 'Glow (bloom)');
+  toggle(box, 'speedFx', 'Speed lines');
   group('Steering');
-  slider(box, 'steerSens', 'Keyboard steer');
+  slider(box, 'steerSens', 'Steering strength');
+  slider(box, 'kbSmoothing', 'Keyboard smoothing');
   toggle(box, 'invertSteer', 'Invert steering');
   group('Mouse');
-  toggle(box, 'mouseSteer', 'Mouse steering');
+  toggle(box, 'mouseSteer', 'Mouse steering (M)');
+  segment(box, 'mouseMode', 'Mouse mode', ['position', 'relative'], { position: 'cursor', relative: 'locked' });
+  segment(box, 'mouseThrottle', 'Mouse gas', ['keys', 'buttons', 'auto'], { keys: 'W key', buttons: 'L/R click', auto: 'auto' });
   slider(box, 'mouseSens', 'Mouse sensitivity');
-  toggle(box, 'cruiseSteer', 'Right-click cruise steer');
+  slider(box, 'mouseDeadzone', 'Mouse deadzone');
+  slider(box, 'mouseCentre', 'Locked self-centre');
+  toggle(box, 'mouseInvert', 'Invert mouse');
+  toggle(box, 'cruiseSteer', 'Right-click cruise (mouse off)');
+  group('Gamepad & touch');
+  slider(box, 'padDeadzone', 'Stick deadzone');
+  toggle(box, 'touchAutoThrottle', 'Touch auto-gas');
+  toggle(box, 'tiltSteer', 'Tilt to steer (phone)');
   group('Audio');
   slider(box, 'masterVol', 'Master volume');
   slider(box, 'musicVol', 'Music');
@@ -220,10 +267,13 @@ export function installSettings(game) {
   group('Camera');
   slider(box, 'cameraDist', 'Camera distance');
   slider(box, 'fov', 'Field of view');
+  slider(box, 'cameraShake', 'Camera shake');
+  toggle(box, 'showHints', 'Control hints');
 
   const hint = document.createElement('div');
   hint.className = 'gr-set-hint';
-  hint.textContent = 'Hold RIGHT mouse button and move left/right to cruise-steer like A / D.';
+  hint.textContent =
+    'Press M in a race to switch mouse steering on/off. Cursor mode: the mouse position is the wheel. Locked mode: click the game to capture the mouse; moving it turns a wheel that self-centres. Gamepad and touch work at any time.';
   box.appendChild(hint);
 
   const actions = document.createElement('div');
@@ -236,6 +286,8 @@ export function installSettings(game) {
     save(values);
     game.applyVolume?.();
     game.applyGraphics?.(values.graphics);
+    game.applyFxSettings?.();
+    game.refreshDeviceChip?.();
     game.camera.fov = values.fov;
     game.camera.updateProjectionMatrix();
     rerenderers.forEach((fn) => fn());
@@ -295,6 +347,7 @@ export function installSettings(game) {
     }
   }
 
+  game.saveSettings = () => save(values);
   game.openSettings = open;
   game.closeSettings = close;
   return values;

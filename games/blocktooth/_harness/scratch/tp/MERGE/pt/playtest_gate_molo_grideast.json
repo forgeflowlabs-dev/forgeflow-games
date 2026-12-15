@@ -1,0 +1,629 @@
+{
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 5,
+  "results": {
+    "1": {
+      "status": "PASS",
+      "detail": "title screen up (screen=title); title \u2192 select \u2192 biome \u2192 slate with real keys (ok); real Enter \u2192 play (screen=play); LV 6, XP 74 / 75 (1 point short of LV 7), gates.pending 0; real W ate street props (propsEaten 0 \u2192 1) \u2192 gateLocked [{\"type\": \"gateLocked\", \"slot\": 1, \"capped\": false}] in 2.4 s; GROW bar: [\"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\", \"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\"] (visible True); STENCIL-1 arrived \u2192 GROW bar 'SIZE LOCKED \u2014 BEAT STENCIL-1' (visible True); nameplate 'STENCIL-1' with kicker 'GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT' (visible True)"
+    },
+    "2": {
+      "status": "PASS",
+      "detail": "STENCIL-1 live from step 1 ({\"id\": \"stencil1\", \"role\": \"gate\", \"slot\": 1, \"alive\": true, \"x\": 56.727011017575265, \"z\": -98.96530521161723, \"heading\": 0.15535389304571057, \"hp\": 1000, \"maxH); after 1 STRIPE RUN race(s), behind the cart on the open drum: SPILL 0.000 \u2192 0.107 in 6.7 s game (modes {\"intro\": 28, \"hold\": 32, \"dodge\": 8, \"weak\": 22}); real attack killed STENCIL-1 at 3 % HP in 0.4 s game (spaces 2); one frame's events hold gateDefeated + rankUp 1: [[\"bossHit\", \"gateDefeated\", \"titanAttack\", \"rankUp:1\"]] (same world tick: yes, tick 394); MASS BREACH banner visible (title 'MASS BREACH', visible True); titan.rank 1 \u00b7 gates.unlocked 1"
+    },
+    "2b": {
+      "status": "PASS",
+      "detail": "TIPPED OVER (bossStagger \u00d71, staggerT 4.40) 55.4 s of game time after the spawn (budget 120 s); 2 REFILL window(s), SPILL gains [0.645, 0.381]; races 2; hp 662 / 1000 (no gateHp); SPILL rose inside a REFILL window (drum hit from behind)"
+    },
+    "3": {
+      "status": "PASS",
+      "detail": "45 s of real keys away from CORDON-2 \u2192 gates.pressure 2 (max 2; ignoredS 44.6; gateEscalate \u00d72); out-run \u2192 CUTTING YOU OFF: gateReposition \u00d75 (\u2265 1) \u00b7 runner: 14 dashes, 3 turn-backs, 0 unsticks, modes {\"run\": 372}; CUTTING YOU OFF on the nameplate (DOM) within 1.5 s of each free cut-off re-entry: 5 of 5 (5 re-entries; [[503, \"shown\"], [623, \"shown\"], [802, \"shown\"], [922, \"shown\"], [1402, \"shown\"]]); the gatekeeper stays within 2.2 \u00d7 spawnRing (335.7 m): max 1.46 \u00d7 ring; past 2.2 \u00d7 for never s at a time; gateReposition \u00d75"
+    },
+    "4": {
+      "status": "PASS",
+      "detail": "gatesOpen(3) + LV 35 (LV 34 \u2192 35 by the real grow path) \u2192 the city boss parkade6 spawned; titan at Size IV (rank 3); a real attack killed the city boss at 1 % HP in 6.1 s game (modes {\"chase\": 41, \"dodge\": 15}, spaces 27) \u2192 finale on [{\"type\": \"finale\", \"on\": true}]; same frame holds rankUp 4: True; titan.rank 4 (Size V); the dead boss's nameplate is hidden 2 s after `finale on` ({\"visible\": false, \"name\": \"PARKADE-6\", \"wallS\": 2.07, \"gameS\": 1.9}); `THE CITY GOT SMALLER.` banner visible in the DOM at +2.7 s after the kill (['bt-alert urgent on @-19,158,642,57']); real Enter at +3.3 s ended the finale (finaleT left 6.43 s \u2192 finaleDone True); the tabloid printed, clear variant (screen end, result clear, headline 'THE CITY GOT SMALLER.', stamp 'SUBJECT PREVAILS'); tabloid TIME '0:13' = fmtTime(mainKillT 13.333) '0:13' \u00b7 run.endT 13.333"
+    },
+    "5": {
+      "status": "PASS",
+      "detail": "real K \u2192 EXTENDED COVERAGE (run.phase endless) at Size V; next boss at t 92.0 (now 17.1); gatekeeper rematch stencil1 (slot 0) spawned 75.0 s of game time after KEEP GOING (75 s); nameplate kicker 'REISSUED \u00b7 SIZE V' (visible True), name 'STENCIL-1'; rematch tells DRAWN: 18 of 18 samples with a live boss tell (>= 0.25 s old) had it on screen (TelegraphView boss decals > 0); first {\"t\": 96.46666666666376, \"bossTells\": 1, \"tellAge\": 0.3333333333333333, \"hazards\": 0, \"hazAge\": 0, \"tgDrawn\": 10, \"tgBossDrawn\": 1, \"hzDrawn\": 0, \"dx\": 0.3945056950216883, \"dz\": 0.9188934957847154, \"far\": true}; hazards DRAWN: 8 of 8 samples with a live hazard (>= 0.5 s old) drew it (HazardView > 0)"
+    },
+    "6": {
+      "status": "PASS",
+      "detail": "second city boss live (parkade6); finale on (finaleT 9.97); pad A skipped the finale with 6.73 s of it left (finaleDone True; hint None); \u2192 the tabloid (screen end)"
+    }
+  },
+  "sub": {
+    "1": [
+      [
+        true,
+        "title screen up (screen=title)"
+      ],
+      [
+        true,
+        "title \u2192 select \u2192 biome \u2192 slate with real keys (ok)"
+      ],
+      [
+        true,
+        "real Enter \u2192 play (screen=play)"
+      ],
+      [
+        true,
+        "LV 6, XP 74 / 75 (1 point short of LV 7), gates.pending 0"
+      ],
+      [
+        true,
+        "real W ate street props (propsEaten 0 \u2192 1) \u2192 gateLocked [{\"type\": \"gateLocked\", \"slot\": 1, \"capped\": false}] in 2.4 s"
+      ],
+      [
+        true,
+        "GROW bar: [\"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\", \"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\"] (visible True)"
+      ],
+      [
+        true,
+        "STENCIL-1 arrived \u2192 GROW bar 'SIZE LOCKED \u2014 BEAT STENCIL-1' (visible True)"
+      ],
+      [
+        true,
+        "nameplate 'STENCIL-1' with kicker 'GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT' (visible True)"
+      ]
+    ],
+    "2": [
+      [
+        true,
+        "STENCIL-1 live from step 1 ({\"id\": \"stencil1\", \"role\": \"gate\", \"slot\": 1, \"alive\": true, \"x\": 56.727011017575265, \"z\": -98.96530521161723, \"heading\": 0.15535389304571057, \"hp\": 1000, \"maxH)"
+      ],
+      [
+        true,
+        "after 1 STRIPE RUN race(s), behind the cart on the open drum: SPILL 0.000 \u2192 0.107 in 6.7 s game (modes {\"intro\": 28, \"hold\": 32, \"dodge\": 8, \"weak\": 22})"
+      ],
+      [
+        true,
+        "real attack killed STENCIL-1 at 3 % HP in 0.4 s game (spaces 2)"
+      ],
+      [
+        true,
+        "one frame's events hold gateDefeated + rankUp 1: [[\"bossHit\", \"gateDefeated\", \"titanAttack\", \"rankUp:1\"]] (same world tick: yes, tick 394)"
+      ],
+      [
+        true,
+        "MASS BREACH banner visible (title 'MASS BREACH', visible True)"
+      ],
+      [
+        true,
+        "titan.rank 1 \u00b7 gates.unlocked 1"
+      ]
+    ],
+    "2b": [
+      [
+        true,
+        "TIPPED OVER (bossStagger \u00d71, staggerT 4.40) 55.4 s of game time after the spawn (budget 120 s); 2 REFILL window(s), SPILL gains [0.645, 0.381]; races 2; hp 662 / 1000 (no gateHp)"
+      ],
+      [
+        true,
+        "SPILL rose inside a REFILL window (drum hit from behind)"
+      ]
+    ],
+    "3": [
+      [
+        true,
+        "45 s of real keys away from CORDON-2 \u2192 gates.pressure 2 (max 2; ignoredS 44.6; gateEscalate \u00d72)"
+      ],
+      [
+        true,
+        "out-run \u2192 CUTTING YOU OFF: gateReposition \u00d75 (\u2265 1) \u00b7 runner: 14 dashes, 3 turn-backs, 0 unsticks, modes {\"run\": 372}"
+      ],
+      [
+        true,
+        "CUTTING YOU OFF on the nameplate (DOM) within 1.5 s of each free cut-off re-entry: 5 of 5 (5 re-entries; [[503, \"shown\"], [623, \"shown\"], [802, \"shown\"], [922, \"shown\"], [1402, \"shown\"]])"
+      ],
+      [
+        true,
+        "the gatekeeper stays within 2.2 \u00d7 spawnRing (335.7 m): max 1.46 \u00d7 ring; past 2.2 \u00d7 for never s at a time; gateReposition \u00d75"
+      ]
+    ],
+    "4": [
+      [
+        true,
+        "gatesOpen(3) + LV 35 (LV 34 \u2192 35 by the real grow path) \u2192 the city boss parkade6 spawned; titan at Size IV (rank 3)"
+      ],
+      [
+        true,
+        "a real attack killed the city boss at 1 % HP in 6.1 s game (modes {\"chase\": 41, \"dodge\": 15}, spaces 27) \u2192 finale on [{\"type\": \"finale\", \"on\": true}]; same frame holds rankUp 4: True"
+      ],
+      [
+        true,
+        "titan.rank 4 (Size V)"
+      ],
+      [
+        true,
+        "the dead boss's nameplate is hidden 2 s after `finale on` ({\"visible\": false, \"name\": \"PARKADE-6\", \"wallS\": 2.07, \"gameS\": 1.9})"
+      ],
+      [
+        true,
+        "`THE CITY GOT SMALLER.` banner visible in the DOM at +2.7 s after the kill (['bt-alert urgent on @-19,158,642,57'])"
+      ],
+      [
+        true,
+        "real Enter at +3.3 s ended the finale (finaleT left 6.43 s \u2192 finaleDone True)"
+      ],
+      [
+        true,
+        "the tabloid printed, clear variant (screen end, result clear, headline 'THE CITY GOT SMALLER.', stamp 'SUBJECT PREVAILS')"
+      ],
+      [
+        true,
+        "tabloid TIME '0:13' = fmtTime(mainKillT 13.333) '0:13' \u00b7 run.endT 13.333"
+      ]
+    ],
+    "5": [
+      [
+        true,
+        "real K \u2192 EXTENDED COVERAGE (run.phase endless) at Size V; next boss at t 92.0 (now 17.1)"
+      ],
+      [
+        true,
+        "gatekeeper rematch stencil1 (slot 0) spawned 75.0 s of game time after KEEP GOING (75 s)"
+      ],
+      [
+        true,
+        "nameplate kicker 'REISSUED \u00b7 SIZE V' (visible True), name 'STENCIL-1'"
+      ],
+      [
+        true,
+        "rematch tells DRAWN: 18 of 18 samples with a live boss tell (>= 0.25 s old) had it on screen (TelegraphView boss decals > 0); first {\"t\": 96.46666666666376, \"bossTells\": 1, \"tellAge\": 0.3333333333333333, \"hazards\": 0, \"hazAge\": 0, \"tgDrawn\": 10, \"tgBossDrawn\": 1, \"hzDrawn\": 0, \"dx\": 0.3945056950216883, \"dz\": 0.9188934957847154, \"far\": true}"
+      ],
+      [
+        true,
+        "hazards DRAWN: 8 of 8 samples with a live hazard (>= 0.5 s old) drew it (HazardView > 0)"
+      ]
+    ],
+    "6": [
+      [
+        true,
+        "second city boss live (parkade6)"
+      ],
+      [
+        true,
+        "finale on (finaleT 9.97)"
+      ],
+      [
+        true,
+        "pad A skipped the finale with 6.73 s of it left (finaleDone True; hint None)"
+      ],
+      [
+        true,
+        "\u2192 the tabloid (screen end)"
+      ]
+    ]
+  },
+  "metrics": {
+    "step2_fight": {
+      "refills": [],
+      "races": 1,
+      "modes": {
+        "intro": 28,
+        "hold": 32,
+        "dodge": 8,
+        "weak": 22
+      },
+      "gameS": 6.73333333333331,
+      "wallS": 6.742526292800903,
+      "dashes": 1,
+      "spaces": 11,
+      "open": {
+        "t0": 4.7,
+        "m0": 0,
+        "hits": 0,
+        "m1": 0
+      }
+    },
+    "step2b": {
+      "spillPerRefill": [
+        {
+          "t0": 42.53,
+          "m0": 0,
+          "hits": 0,
+          "m1": 0.645,
+          "t1": 45.6,
+          "gain": 0.645
+        },
+        {
+          "t0": 53.53,
+          "m0": 0.518,
+          "hits": 0,
+          "m1": 0.899,
+          "t1": "open at the stagger",
+          "gain": 0.381
+        }
+      ],
+      "tippedAtS": 55.43,
+      "races": 2,
+      "modes": {
+        "intro": 45,
+        "hold": 529,
+        "dodge": 141,
+        "weak": 46
+      },
+      "dashes": 20,
+      "gameS": 55.36666666666591
+    },
+    "step3": {
+      "pressureSeries": [
+        [
+          1,
+          0,
+          0.39
+        ],
+        [
+          2,
+          0,
+          0.47
+        ],
+        [
+          3,
+          0,
+          0.59
+        ],
+        [
+          4,
+          0,
+          0.75
+        ],
+        [
+          5,
+          0,
+          0.9
+        ],
+        [
+          6,
+          0,
+          0.91
+        ],
+        [
+          7,
+          0,
+          0.91
+        ],
+        [
+          8,
+          0,
+          1.05
+        ],
+        [
+          9,
+          0,
+          1.06
+        ],
+        [
+          10,
+          0,
+          1.06
+        ],
+        [
+          11,
+          0,
+          1.1
+        ],
+        [
+          12,
+          0,
+          1.17
+        ],
+        [
+          13,
+          0,
+          1.17
+        ],
+        [
+          14,
+          0,
+          1.17
+        ],
+        [
+          15,
+          0,
+          0.97
+        ],
+        [
+          16,
+          0,
+          0.86
+        ],
+        [
+          17,
+          0,
+          0.87
+        ],
+        [
+          18,
+          0,
+          1.01
+        ],
+        [
+          19,
+          0,
+          1.01
+        ],
+        [
+          20,
+          0,
+          1.02
+        ],
+        [
+          21,
+          1,
+          1.1
+        ],
+        [
+          22,
+          1,
+          1.23
+        ],
+        [
+          23,
+          1,
+          1.24
+        ],
+        [
+          24,
+          1,
+          1.24
+        ],
+        [
+          25,
+          1,
+          1.11
+        ],
+        [
+          26,
+          1,
+          1.1
+        ],
+        [
+          27,
+          1,
+          1.1
+        ],
+        [
+          28,
+          1,
+          1.23
+        ],
+        [
+          29,
+          1,
+          1.28
+        ],
+        [
+          30,
+          1,
+          1.37
+        ],
+        [
+          31,
+          1,
+          1.44
+        ],
+        [
+          32,
+          1,
+          1.44
+        ],
+        [
+          33,
+          1,
+          1.39
+        ],
+        [
+          34,
+          1,
+          1.39
+        ],
+        [
+          35,
+          1,
+          1.35
+        ],
+        [
+          36,
+          1,
+          1.31
+        ],
+        [
+          37,
+          1,
+          1.29
+        ],
+        [
+          38,
+          1,
+          1.38
+        ],
+        [
+          39,
+          1,
+          1.37
+        ],
+        [
+          40,
+          1,
+          1.38
+        ],
+        [
+          41,
+          2,
+          1.09
+        ],
+        [
+          42,
+          2,
+          1.04
+        ],
+        [
+          43,
+          2,
+          1.04
+        ],
+        [
+          44,
+          2,
+          1.16
+        ],
+        [
+          45,
+          2,
+          1.17
+        ]
+      ],
+      "spawnRing": 152.5818685288379,
+      "maxDistOverRing": 1.46,
+      "farRuns": [],
+      "repositionEvents": 5,
+      "escalateEvents": 2,
+      "gameS": 45.2,
+      "runnerModes": {
+        "run": 372
+      },
+      "dashes": 14,
+      "replans": 3,
+      "unsticks": 0,
+      "engagedS": 0.7,
+      "engaged": [
+        [
+          0.1,
+          "prox"
+        ],
+        [
+          0.3,
+          "prox"
+        ],
+        [
+          0.4,
+          "prox"
+        ],
+        [
+          0.6,
+          "prox"
+        ]
+      ],
+      "rigHits": [],
+      "cutOffSubtitle": [
+        [
+          503,
+          "shown"
+        ],
+        [
+          623,
+          "shown"
+        ],
+        [
+          802,
+          "shown"
+        ],
+        [
+          922,
+          "shown"
+        ],
+        [
+          1402,
+          "shown"
+        ]
+      ]
+    }
+  },
+  "verdict": "ALL 7 PASS",
+  "fatal": null,
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step1_locked_enroute.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step1_beat_stencil.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2_drum_hit.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2_mass_breach.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2b_tipped_over.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step3_avoid_pressure.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step4_finale_banner.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step4_tabloid_clear.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step5_rematch_v.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step5_rematch_tell.png"
+  ],
+  "log": [
+    "[gate] \u2500\u2500 step 1 \u2500\u2500",
+    "[gate]   step 1: [ok] title screen up (screen=title)",
+    "[gate]   step 1: [ok] title \u2192 select \u2192 biome \u2192 slate with real keys (ok)",
+    "[gate]   step 1: [ok] real Enter \u2192 play (screen=play)",
+    "[gate]   step 1: [ok] LV 6, XP 74 / 75 (1 point short of LV 7), gates.pending 0",
+    "[gate]   step 1: [ok] real W ate street props (propsEaten 0 \u2192 1) \u2192 gateLocked [{\"type\": \"gateLocked\", \"slot\": 1, \"capped\": false}] in 2.4 s",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step1_locked_enroute.png",
+    "[gate]   step 1: [ok] GROW bar: [\"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\", \"SIZE LOCKED \\u2014 STENCIL-1 EN ROUTE\"] (visible True)",
+    "[gate]   step 1: [ok] STENCIL-1 arrived \u2192 GROW bar 'SIZE LOCKED \u2014 BEAT STENCIL-1' (visible True)",
+    "[gate]   step 1: [ok] nameplate 'STENCIL-1' with kicker 'GATEKEEPER \u00b7 SIZE I HEIGHT LIMIT' (visible True)",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step1_beat_stencil.png",
+    "[gate]   (step 1: 20 s wall)",
+    "[gate] \u2500\u2500 step 2 \u2500\u2500",
+    "[gate]   step 2: [ok] STENCIL-1 live from step 1 ({\"id\": \"stencil1\", \"role\": \"gate\", \"slot\": 1, \"alive\": true, \"x\": 56.727011017575265, \"z\": -98.96530521161723, \"heading\": 0.15535389304571057, \"hp\": 1000, \"maxH)",
+    "[gate]   step 2: [ok] after 1 STRIPE RUN race(s), behind the cart on the open drum: SPILL 0.000 \u2192 0.107 in 6.7 s game (modes {\"intro\": 28, \"hold\": 32, \"dodge\": 8, \"weak\": 22})",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2_drum_hit.png",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2_mass_breach.png",
+    "[gate]   step 2: [ok] real attack killed STENCIL-1 at 3 % HP in 0.4 s game (spaces 2)",
+    "[gate]   step 2: [ok] one frame's events hold gateDefeated + rankUp 1: [[\"bossHit\", \"gateDefeated\", \"titanAttack\", \"rankUp:1\"]] (same world tick: yes, tick 394)",
+    "[gate]   step 2: [ok] MASS BREACH banner visible (title 'MASS BREACH', visible True)",
+    "[gate]   step 2: [ok] titan.rank 1 \u00b7 gates.unlocked 1",
+    "[gate]   (step 2: 11 s wall)",
+    "[gate] \u2500\u2500 step 2b \u2500\u2500",
+    "[gate]   STENCIL-1 spawned at t 3.07 (no HP cheat from here on)",
+    "[gate]   step 2b: REFILL window 42.5\u201345.6 s: SPILL 0.000 \u2192 0.645 (+0.645)",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step2b_tipped_over.png",
+    "[gate]   SPILL per REFILL window: [[42.53, 45.6, 0, 0.645, 0.645], [53.53, \"open at the stagger\", 0.518, 0.899, 0.381]]",
+    "[gate]   step 2b: [ok] TIPPED OVER (bossStagger \u00d71, staggerT 4.40) 55.4 s of game time after the spawn (budget 120 s); 2 REFILL window(s), SPILL gains [0.645, 0.381]; races 2; hp 662 / 1000 (no gateHp)",
+    "[gate]   step 2b: [ok] SPILL rose inside a REFILL window (drum hit from behind)",
+    "[gate]   (step 2b: 72 s wall)",
+    "[gate] \u2500\u2500 step 3 \u2500\u2500",
+    "[gate]   CORDON-2 live at t 6.2 \u00b7 spawnRing 152.6 m \u00b7 rig H 10.77",
+    "[gate]   titan kit at the start: thorns 0 \u00b7 owned {\"molo_curb_appetite\": 1}",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step3_avoid_pressure.png",
+    "[gate]   pressure / distance\u00f7spawnRing per second: [[1, 0, 0.39], [2, 0, 0.47], [3, 0, 0.59], [4, 0, 0.75], [5, 0, 0.9], [6, 0, 0.91], [7, 0, 0.91], [8, 0, 1.05], [9, 0, 1.06], [10, 0, 1.06], [11, 0, 1.1], [12, 0, 1.17], [13, 0, 1.17], [14, 0, 1.17], [15, 0, 0.97], [16, 0, 0.86], [17, 0, 0.87], [18, 0, 1.01], [19, 0, 1.01], [20, 0, 1.02], [21, 1, 1.1], [22, 1, 1.23], [23, 1, 1.24], [24, 1, 1.24], [25, 1, 1.11], [26, 1, 1.1], [27, 1, 1.1], [28, 1, 1.23], [29, 1, 1.28], [30, 1, 1.37], [31, 1, 1.44], [32, 1, 1.44], [33, 1, 1.39], [34, 1, 1.39], [35, 1, 1.35], [36, 1, 1.31], [37, 1, 1.29], [38, 1, 1.38], [39, 1, 1.37], [40, 1, 1.38], [41, 2, 1.09], [42, 2, 1.04], [43, 2, 1.04], [44, 2, 1.16], [45, 2, 1.17]]",
+    "[gate]   engaged samples (game s since live, why): 4 \u00b7 [[0.1, \"prox\"], [0.3, \"prox\"], [0.4, \"prox\"], [0.6, \"prox\"]] \u00b7 engagedS 0.7333333333333333",
+    "[gate]   titan hits on the rig (game s since live, dist\u00f7ring, dmg by kind, titan hp): []",
+    "[gate]   step 3: [ok] 45 s of real keys away from CORDON-2 \u2192 gates.pressure 2 (max 2; ignoredS 44.6; gateEscalate \u00d72)",
+    "[gate]   step 3: [ok] out-run \u2192 CUTTING YOU OFF: gateReposition \u00d75 (\u2265 1) \u00b7 runner: 14 dashes, 3 turn-backs, 0 unsticks, modes {\"run\": 372}",
+    "[gate]   step 3: [ok] CUTTING YOU OFF on the nameplate (DOM) within 1.5 s of each free cut-off re-entry: 5 of 5 (5 re-entries; [[503, \"shown\"], [623, \"shown\"], [802, \"shown\"], [922, \"shown\"], [1402, \"shown\"]])",
+    "[gate]   step 3: [ok] the gatekeeper stays within 2.2 \u00d7 spawnRing (335.7 m): max 1.46 \u00d7 ring; past 2.2 \u00d7 for never s at a time; gateReposition \u00d75",
+    "[gate]   (step 3: 57 s wall)",
+    "[gate] \u2500\u2500 step 4 \u2500\u2500",
+    "[gate]   step 4: [ok] gatesOpen(3) + LV 35 (LV 34 \u2192 35 by the real grow path) \u2192 the city boss parkade6 spawned; titan at Size IV (rank 3)",
+    "[gate]   step 4: [ok] a real attack killed the city boss at 1 % HP in 6.1 s game (modes {\"chase\": 41, \"dodge\": 15}, spaces 27) \u2192 finale on [{\"type\": \"finale\", \"on\": true}]; same frame holds rankUp 4: True",
+    "[gate]   step 4: [ok] titan.rank 4 (Size V)",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step4_finale_banner.png",
+    "[gate]   skip hint at +3.3 s: 'SKIP [ENTER]'",
+    "[gate]   step 4: [ok] the dead boss's nameplate is hidden 2 s after `finale on` ({\"visible\": false, \"name\": \"PARKADE-6\", \"wallS\": 2.07, \"gameS\": 1.9})",
+    "[gate]   step 4: [ok] `THE CITY GOT SMALLER.` banner visible in the DOM at +2.7 s after the kill (['bt-alert urgent on @-19,158,642,57'])",
+    "[gate]   step 4: [ok] real Enter at +3.3 s ended the finale (finaleT left 6.43 s \u2192 finaleDone True)",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step4_tabloid_clear.png",
+    "[gate]   step 4: [ok] the tabloid printed, clear variant (screen end, result clear, headline 'THE CITY GOT SMALLER.', stamp 'SUBJECT PREVAILS')",
+    "[gate]   step 4: [ok] tabloid TIME '0:13' = fmtTime(mainKillT 13.333) '0:13' \u00b7 run.endT 13.333",
+    "[gate]   (step 4: 27 s wall)",
+    "[gate] \u2500\u2500 step 5 \u2500\u2500",
+    "[gate]   step 5: [ok] real K \u2192 EXTENDED COVERAGE (run.phase endless) at Size V; next boss at t 92.0 (now 17.1)",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step5_rematch_v.png",
+    "[gate]   step 5: [ok] gatekeeper rematch stencil1 (slot 0) spawned 75.0 s of game time after KEEP GOING (75 s)",
+    "[gate]   step 5: [ok] nameplate kicker 'REISSUED \u00b7 SIZE V' (visible True), name 'STENCIL-1'",
+    "[gate]   shot C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_shots\\playtest_gate\\step5_rematch_tell.png",
+    "[gate]   step 5: [ok] rematch tells DRAWN: 18 of 18 samples with a live boss tell (>= 0.25 s old) had it on screen (TelegraphView boss decals > 0); first {\"t\": 96.46666666666376, \"bossTells\": 1, \"tellAge\": 0.3333333333333333, \"hazards\": 0, \"hazAge\": 0, \"tgDrawn\": 10, \"tgBossDrawn\": 1, \"hzDrawn\": 0, \"dx\": 0.3945056950216883, \"dz\": 0.9188934957847154, \"far\": true}",
+    "[gate]   step 5: [ok] hazards DRAWN: 8 of 8 samples with a live hazard (>= 0.5 s old) drew it (HazardView > 0)",
+    "[gate]   (step 5: 95 s wall)",
+    "[gate] \u2500\u2500 step 6 \u2500\u2500",
+    "[gate]   step 6: [ok] second city boss live (parkade6)",
+    "[gate]   step 6: [ok] finale on (finaleT 9.97)",
+    "[gate]   step 6: [ok] pad A skipped the finale with 6.73 s of it left (finaleDone True; hint None)",
+    "[gate]   step 6: [ok] \u2192 the tabloid (screen end)",
+    "[gate]   (step 6: 20 s wall)"
+  ]
+}

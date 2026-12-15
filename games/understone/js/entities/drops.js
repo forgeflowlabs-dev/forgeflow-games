@@ -11,16 +11,20 @@ const GRAB_RANGE = 2.5 * TILE;
 const MAGNET_SPEED = 5;
 const PICKUP_DELAY = 30;     // ticks before it can be grabbed
 const LIFETIME = 60 * 60 * 5; // 5 min despawn
+const MAX_DROPS = 300;        // hard cap: oldest drop evicted (bomb/pot/crate spam must not tank the tick)
 
 export class Drops {
   constructor(world) {
     this.world = world;
     this.items = [];
     this.onPickup = [];       // fn(itemId, count)
+    this.onFull = [];         // fn(itemId) - an item is in reach but the pack has no room (throttled)
+    this._fullAt = -1e9; this.t = 0;
   }
 
   spawn(itemId, count, px, py, burst = true) {
     if (!ITEMS[itemId] || count <= 0) return;
+    if (this.items.length >= MAX_DROPS) this.items.shift();
     this.items.push({
       id: itemId, count,
       x: px - 6, y: py - 6, w: 12, h: 12,
@@ -37,6 +41,7 @@ export class Drops {
 
   tick(player, inventory) {
     const { world } = this;
+    this.t++;
     for (let i = this.items.length - 1; i >= 0; i--) {
       const d = this.items[i];
       d.age++;
@@ -46,17 +51,23 @@ export class Drops {
       const dy = (player.y) - (d.y + d.h / 2);
       const dist = Math.hypot(dx, dy);
 
-      if (!player.dead && d.age > PICKUP_DELAY && dist < GRAB_RANGE) {
+      if (!player.dead && d.age > PICKUP_DELAY && dist < GRAB_RANGE && !inventory.canFitAny(d.id)) {
+        // pack is full for this item: do NOT magnet (it would call add() -> onChange every tick and rubber-band
+        // the item through the player). Terraria leaves it on the ground; tell the player (throttled).
+        if (this.t - this._fullAt > 180) { this._fullAt = this.t; for (const fn of this.onFull) fn(d.id); }
+      }
+      if (!player.dead && d.age > PICKUP_DELAY && dist < GRAB_RANGE && inventory.canFitAny(d.id)) {
         // magnet toward player
-        d.vx = (dx / dist) * MAGNET_SPEED;
-        d.vy = (dy / dist) * MAGNET_SPEED;
+        const dd = dist || 1;                 // dist can be exactly 0 -> NaN position
+        d.vx = (dx / dd) * MAGNET_SPEED;
+        d.vy = (dy / dd) * MAGNET_SPEED;
         d.x += d.vx; d.y += d.vy;             // no tile collision while magneting
         if (dist < 14) {
-          const leftover = inventory.add(d.id, d.count);
-          if (leftover === 0) {
-            for (const fn of this.onPickup) fn(d.id, d.count);
-            this.items.splice(i, 1);
-          } else d.count = leftover;
+          const before = d.count;
+          const leftover = inventory.add(d.id, before);
+          if (leftover < before) for (const fn of this.onPickup) fn(d.id, before - leftover);   // partial pickups notify too
+          if (leftover === 0) this.items.splice(i, 1);
+          else d.count = leftover;
         }
         continue;
       }

@@ -1,0 +1,14 @@
+  PASS     median match end 9:00-10:45
+           median 10:16 over 36/36 ended matches (min 9:12, max 10:45)
+  PASS     no match past 10:45
+           latest end 10:45
+  PASS     median LV at 4:00 in 14-19
+           median 15.0 (min 6, max 20, n 144)
+  PASS     median LV at 7:00 in 28-35
+           median 31.5 (min 19, max 43, n 144)
+  FAIL     floors standing at 7:00 >= 35% (every match)
+           median 71.5%, min 12.1%; below the floor: whitestacks/101 12%
+  PASS     the 7:00 leader wins <= 50%
+           17 of 36 matches (47%); small sample, run --wide for 36 matches
+  PASS     2+ rank gap 1st-4th at 7:00 in <= 25% of matches
+           5 of 36 matches (14%); gaps 1,1,1,1,1,1,1,1,0,1,0,1,2,1,1,1,1,2,0,1,1,1,1,1,1,1,0,0,1,1,1,2,1,2,1,2

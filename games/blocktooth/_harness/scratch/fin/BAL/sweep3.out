@@ -1,0 +1,4 @@
+e26b35 [BAL_EDM=1,1,1,2.6,2.6 BAL_BSM=0.35] | fresh: clears 11/12 (in 8–12 min: 11) · deaths 1 [voltkite/whitestacks@489,] viol=0 GATE 2: PASS | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v
+e30b35 [BAL_EDM=1,1,1,3.0,3.0 BAL_BSM=0.35] | fresh: clears 11/12 (in 8–12 min: 11) · deaths 1 [voltkite/whitestacks@489,] viol=0 GATE 2: PASS | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v
+e30b25 [BAL_EDM=1,1,1,3.0,3.0 BAL_BSM=0.25] | fresh: clears 10/12 (in 8–12 min: 10) · deaths 2 [voltkite/whitestacks@489,briarwick/whitestacks@517,] viol=0 GATE 2: PASS | full: clears 12/12 (in 8–12 min: 12) · deaths 0 [] viol=1 GATE 2: FAIL — 1 v
+e34b30 [BAL_EDM=1,1,1,3.4,3.4 BAL_BSM=0.3] | fresh: clears 11/12 (in 8–12 min: 11) · deaths 1 [voltkite/whitestacks@489,] viol=0 GATE 2: PASS | full: clears 12/12 (in 8–12 min: 11) · deaths 0 [] viol=2 GATE 2: FAIL — 2 v

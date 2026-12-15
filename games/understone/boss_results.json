@@ -1,0 +1,496 @@
+{
+ "when": "2026-12-09 01:33:23",
+ "results": [
+  {
+   "step": "eye: summoned",
+   "ok": true,
+   "detail": "setup=True"
+  },
+  {
+   "step": "eye: fought to a finish with real input (boss really died, not despawned)",
+   "ok": true,
+   "detail": "124.1s wall, 6833 ticks, assisted_kill=True, died=0, potions=1"
+  },
+  {
+   "step": "eye: hit-stop froze real time during the fight",
+   "ok": true,
+   "detail": "frozen 7281 ms = 5.9% of wall, max single freeze 100 ms"
+  },
+  {
+   "step": "eye: single freeze never above the 180 ms cap",
+   "ok": true,
+   "detail": "100"
+  },
+  {
+   "step": "eye: kill slow-mo played (fx.slowMs seen > 0)",
+   "ok": true,
+   "detail": "peak 600 ms left at 0.3x, seen on 21 frames, slowMo calls=[{'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}], last deaths=[{'t': 'demonEye', 'boss': False, 'hp': -5, 'desp': False}, {'t': 'servant', 'boss': False, 'hp': -23, 'desp': False}, {'t': 'servant', 'boss': False, 'hp': -22, 'desp': False}, {'t': 'servant', 'boss': False, 'hp': -22, 'desp': False}, {'t': 'demonEye', 'boss': False, 'hp': -24"
+  },
+  {
+   "step": "eye: boss paid out loot",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "step": "cairnwarden: summoned",
+   "ok": true,
+   "detail": "setup=True"
+  },
+  {
+   "step": "cairnwarden: fought to a finish with real input (boss really died, not despawned)",
+   "ok": true,
+   "detail": "126.9s wall, 6586 ticks, assisted_kill=True, died=1, potions=1"
+  },
+  {
+   "step": "cairnwarden: hit-stop froze real time during the fight",
+   "ok": true,
+   "detail": "frozen 12826 ms = 10.1% of wall, max single freeze 120 ms"
+  },
+  {
+   "step": "cairnwarden: single freeze never above the 180 ms cap",
+   "ok": true,
+   "detail": "120"
+  },
+  {
+   "step": "cairnwarden: kill slow-mo played (fx.slowMs seen > 0)",
+   "ok": true,
+   "detail": "peak 600 ms left at 0.3x, seen on 54 frames, slowMo calls=[{'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}], last deaths=[{'t': 'caveBat', 'boss': False, 'hp': -15, 'desp': False}, {'t': 'caveBat', 'boss': False, 'hp': -15, 'desp': False}, {'t': 'giantWorm', 'boss': False, 'hp': -5, 'desp': False}, {'t': 'giantWorm', 'boss': False, 'hp': -5, 'desp':"
+  },
+  {
+   "step": "cairnwarden: boss paid out loot",
+   "ok": true,
+   "detail": "2"
+  },
+  {
+   "step": "sporemother: summoned",
+   "ok": true,
+   "detail": "setup=True"
+  },
+  {
+   "step": "sporemother: fought to a finish with real input (boss really died, not despawned)",
+   "ok": true,
+   "detail": "156.4s wall, 7357 ticks, assisted_kill=True, died=2, potions=2"
+  },
+  {
+   "step": "sporemother: hit-stop froze real time during the fight",
+   "ok": true,
+   "detail": "frozen 20517 ms = 13.1% of wall, max single freeze 120 ms"
+  },
+  {
+   "step": "sporemother: single freeze never above the 180 ms cap",
+   "ok": true,
+   "detail": "120"
+  },
+  {
+   "step": "sporemother: kill slow-mo played (fx.slowMs seen > 0)",
+   "ok": true,
+   "detail": "peak 600 ms left at 0.3x, seen on 105 frames, slowMo calls=[{'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}], last deaths=[{'t': 'eaterOfSouls', 'boss': False, 'hp': -5, 'desp': False}, {'t': 'eaterOfSouls', 'boss': False, 'hp': -5, 'desp': False}, {'t': 'eaterOfSouls', 'boss': False, 'hp': -5, 'desp'"
+  },
+  {
+   "step": "sporemother: boss paid out loot",
+   "ok": false,
+   "detail": "0"
+  },
+  {
+   "step": "eaterOfWorlds: summoned",
+   "ok": true,
+   "detail": "setup=True"
+  },
+  {
+   "step": "eaterOfWorlds: fought to a finish with real input (boss really died, not despawned)",
+   "ok": true,
+   "detail": "193.7s wall, 7620 ticks, assisted_kill=True, died=2, potions=2"
+  },
+  {
+   "step": "eaterOfWorlds: hit-stop froze real time during the fight",
+   "ok": true,
+   "detail": "frozen 14817 ms = 7.6% of wall, max single freeze 120 ms"
+  },
+  {
+   "step": "eaterOfWorlds: single freeze never above the 180 ms cap",
+   "ok": true,
+   "detail": "120"
+  },
+  {
+   "step": "eaterOfWorlds: kill slow-mo played (fx.slowMs seen > 0)",
+   "ok": true,
+   "detail": "peak 600 ms left at 0.3x, seen on 96 frames, slowMo calls=[{'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}, {'ms': 600, 'sc': 0.3, 'on': True, 'before': 0}], last deaths=[{'t': 'eaterHead', 'boss': True, 'hp': -16, 'desp': False}, {'t': 'eaterHead', 'boss': True, 'hp': -16, 'desp': False}, {'t': 'eate"
+  },
+  {
+   "step": "eaterOfWorlds: boss paid out loot",
+   "ok": true,
+   "detail": "25"
+  },
+  {
+   "step": "no page errors / console errors during the run",
+   "ok": true,
+   "detail": "[]"
+  }
+ ],
+ "fights": {
+  "eye": {
+   "name": "eye",
+   "shots": {
+    "telegraph": 2,
+    "numbers": 2,
+    "hitstop_flash": 2,
+    "slowmo_kill": 1
+   },
+   "files": [
+    "eye_telegraph_1.png",
+    "eye_telegraph_2.png",
+    "eye_numbers_1.png",
+    "eye_hitstop_flash_1.png",
+    "eye_hitstop_flash_2.png",
+    "eye_numbers_2.png",
+    "eye_slowmo_kill_1.png"
+   ],
+   "errors": [],
+   "last_shot": 1796801123.6447988,
+   "assisted_kill": true,
+   "won": true,
+   "died": 0,
+   "potions": 1,
+   "maxFreeze": 100,
+   "maxSlow": 0,
+   "slowSeen": true,
+   "killSlowSeen": false,
+   "secs": 124.1,
+   "ticks": 6833,
+   "frozenMs": 7281,
+   "simPerReal": 0.92,
+   "frozenPct": 5.9,
+   "drops": 5,
+   "slowMax": 600,
+   "slowScale": 0.3,
+   "slowFrames": 21,
+   "slowCalls": [
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    }
+   ],
+   "deaths": [
+    {
+     "t": "demonEye",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "servant",
+     "boss": false,
+     "hp": -23,
+     "desp": false
+    },
+    {
+     "t": "servant",
+     "boss": false,
+     "hp": -22,
+     "desp": false
+    },
+    {
+     "t": "servant",
+     "boss": false,
+     "hp": -22,
+     "desp": false
+    },
+    {
+     "t": "demonEye",
+     "boss": false,
+     "hp": -24,
+     "desp": false
+    },
+    {
+     "t": "eyeOfCthulhu",
+     "boss": true,
+     "hp": -18,
+     "desp": false
+    }
+   ],
+   "bossDied": true
+  },
+  "cairnwarden": {
+   "name": "cairnwarden",
+   "shots": {
+    "hitstop_flash": 2,
+    "numbers": 2,
+    "slowmo_kill": 1
+   },
+   "files": [
+    "cairnwarden_hitstop_flash_1.png",
+    "cairnwarden_hitstop_flash_2.png",
+    "cairnwarden_numbers_1.png",
+    "cairnwarden_numbers_2.png",
+    "cairnwarden_slowmo_kill_1.png"
+   ],
+   "errors": [],
+   "last_shot": 1796801250.9735463,
+   "assisted_kill": true,
+   "won": true,
+   "died": 1,
+   "potions": 1,
+   "maxFreeze": 120,
+   "maxSlow": 0,
+   "slowSeen": true,
+   "killSlowSeen": false,
+   "secs": 126.9,
+   "ticks": 6586,
+   "frozenMs": 12826,
+   "simPerReal": 0.86,
+   "frozenPct": 10.1,
+   "drops": 2,
+   "slowMax": 600,
+   "slowScale": 0.3,
+   "slowFrames": 54,
+   "slowCalls": [
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    }
+   ],
+   "deaths": [
+    {
+     "t": "caveBat",
+     "boss": false,
+     "hp": -15,
+     "desp": false
+    },
+    {
+     "t": "caveBat",
+     "boss": false,
+     "hp": -15,
+     "desp": false
+    },
+    {
+     "t": "giantWorm",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "giantWorm",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "cairnwarden",
+     "boss": true,
+     "hp": -11,
+     "desp": false
+    },
+    {
+     "t": "cairnwarden",
+     "boss": true,
+     "hp": -11,
+     "desp": false
+    }
+   ],
+   "bossDied": true
+  },
+  "sporemother": {
+   "name": "sporemother",
+   "shots": {
+    "hitstop_flash": 2,
+    "numbers": 2,
+    "slowmo_kill": 1
+   },
+   "files": [
+    "sporemother_hitstop_flash_1.png",
+    "sporemother_hitstop_flash_2.png",
+    "sporemother_numbers_1.png",
+    "sporemother_numbers_2.png",
+    "sporemother_slowmo_kill_1.png"
+   ],
+   "errors": [],
+   "last_shot": 1796801408.0580626,
+   "assisted_kill": true,
+   "won": true,
+   "died": 2,
+   "potions": 2,
+   "maxFreeze": 120,
+   "maxSlow": 0,
+   "slowSeen": true,
+   "killSlowSeen": false,
+   "secs": 156.4,
+   "ticks": 7357,
+   "frozenMs": 20517,
+   "simPerReal": 0.78,
+   "frozenPct": 13.1,
+   "drops": 0,
+   "slowMax": 600,
+   "slowScale": 0.3,
+   "slowFrames": 105,
+   "slowCalls": [
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    }
+   ],
+   "deaths": [
+    {
+     "t": "eaterOfSouls",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "eaterOfSouls",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "eaterOfSouls",
+     "boss": false,
+     "hp": -5,
+     "desp": false
+    },
+    {
+     "t": "sporemother",
+     "boss": true,
+     "hp": -1,
+     "desp": false
+    },
+    {
+     "t": "sporemother",
+     "boss": true,
+     "hp": -1,
+     "desp": false
+    },
+    {
+     "t": "sporemother",
+     "boss": true,
+     "hp": -1,
+     "desp": false
+    }
+   ],
+   "bossDied": true
+  },
+  "eaterOfWorlds": {
+   "name": "eaterOfWorlds",
+   "shots": {
+    "hitstop_flash": 2,
+    "numbers": 2,
+    "slowmo_kill": 1
+   },
+   "files": [
+    "eaterOfWorlds_hitstop_flash_1.png",
+    "eaterOfWorlds_numbers_1.png",
+    "eaterOfWorlds_hitstop_flash_2.png",
+    "eaterOfWorlds_numbers_2.png",
+    "eaterOfWorlds_slowmo_kill_1.png"
+   ],
+   "errors": [],
+   "last_shot": 1796801601.982469,
+   "assisted_kill": true,
+   "won": true,
+   "died": 2,
+   "potions": 2,
+   "maxFreeze": 120,
+   "maxSlow": 0,
+   "slowSeen": true,
+   "killSlowSeen": false,
+   "secs": 193.7,
+   "ticks": 7620,
+   "frozenMs": 14817,
+   "simPerReal": 0.66,
+   "frozenPct": 7.6,
+   "drops": 25,
+   "slowMax": 600,
+   "slowScale": 0.3,
+   "slowFrames": 96,
+   "slowCalls": [
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    },
+    {
+     "ms": 600,
+     "sc": 0.3,
+     "on": true,
+     "before": 0
+    }
+   ],
+   "deaths": [
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -16,
+     "desp": false
+    },
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -16,
+     "desp": false
+    },
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -43,
+     "desp": false
+    },
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -43,
+     "desp": false
+    },
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -43,
+     "desp": false
+    },
+    {
+     "t": "eaterHead",
+     "boss": true,
+     "hp": -43,
+     "desp": false
+    }
+   ],
+   "bossDied": true
+  }
+ },
+ "console": []
+}

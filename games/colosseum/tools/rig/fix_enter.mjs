@@ -1,0 +1,11 @@
+import { page, sleep } from "./cdp.mjs";
+const p = await page(9334);
+await p.send("Input.dispatchKeyEvent", { type: "keyDown", code: "Escape", key: "Escape", windowsVirtualKeyCode: 27 });
+await p.send("Input.dispatchKeyEvent", { type: "keyUp", code: "Escape", key: "Escape", windowsVirtualKeyCode: 27 });
+await sleep(600);
+console.log("paused before", await p.eval("__PAUSE__.paused"));
+await p.send("Input.dispatchKeyEvent", { type: "keyDown", code: "Enter", key: "Enter", windowsVirtualKeyCode: 13 });
+await p.send("Input.dispatchKeyEvent", { type: "keyUp", code: "Enter", key: "Enter", windowsVirtualKeyCode: 13 });
+await sleep(300);
+console.log("paused after Enter", await p.eval("__PAUSE__.paused"));
+p.close();

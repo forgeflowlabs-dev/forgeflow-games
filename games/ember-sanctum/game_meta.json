@@ -1,21 +1,23 @@
 {
   "title": "Ember Sanctum",
-  "short_description": "Ember Sanctum: isometric arena wave-survival across five sealed realms. Three champions, five named Wardens with signature attacks and pre-fight confrontations, plus a PVP Arena — Duel of Champions, Ember Rush, and Last Sanctum vs a rival champion.",
-  "description": "Ember Sanctum is a five-realm story told in fire. Fight escalating waves across the volcanic Ember Crucible, the frozen Frostveil Circle, the lightning-inlaid Stormspire Board, the void-cracked Umbral Fen and the white-gold Solar Bastion — each realm ruled by a named Warden who stops to speak before trying to kill you. Cinder Colossus hurls meteor rings and lava bursts, the Icebound Matron locks you in glacial ice, the Volt Sovereign dives on chains of thunder, the Void Herald blinks behind your back, and the Solar Archon ends the path with beams of judgment — fifteen telegraphed signature attacks in all. Choose the Crucible Knight (swap two-handed and sword-&-shield stances mid-fight), the Storm Adept, or the Umbral Ranger. Then take your champion to the PVP Arena: Duel of Champions (best-of-3 1v1), Ember Rush (a 120-second kill-score race), and Last Sanctum (endless waves, last champion standing) against a full-kit rival.",
+  "short_description": "Ember Sanctum: isometric arena wave-survival across five sealed realms. Build your run with relics, climb the Heat oaths, take on a new Daily Challenge, and face five named Wardens - or duel a rival champion in the PVP Arena.",
+  "description": "Ember Sanctum is a five-realm story told in fire. Fight escalating waves across the volcanic Ember Crucible, the frozen Frostveil Circle, the lightning-inlaid Stormspire Board, the void-cracked Umbral Fen and the white-gold Solar Bastion - each realm ruled by a named Warden who stops to speak before trying to kill you, and who now shifts phase and calls reinforcements as the fight turns. Between waves the sanctum offers relics: twenty-one build-defining boons from health charms to Phoenix-ash revivals and wildfire souls, in four rarities, that stack into real builds. Raise the Heat to add oaths (hardier foes, swifter foes, elite surges, a brittle vow, volatile dead) for bigger scores, or take the Daily Challenge - a fresh realm, champion and twist every day. New foes keep waves readable and varied: Gore Chargers telegraph their ram, Brood Mothers split into spawn, Ward Cantors shield their allies, and elites arrive in Swift, Bulwark and Volatile forms. Every enemy swing is telegraphed, and hits, crits and kills land with directional sparks, camera push and slow-motion weight. Choose the Crucible Knight (swap two-handed and sword-&-shield stances mid-fight), the Storm Adept, or the Umbral Ranger and master each class across ten levels. Then take your champion to the PVP Arena: Duel of Champions (best-of-3 1v1, online or against an AI rival), Ember Rush (a 120-second kill-score race), and Last Sanctum (endless waves, last champion standing). Graphics scale from Low to Ultra with an automatic quality governor, and the controls can be rebound or played on a gamepad.",
   "genre": "action",
   "sub_genre": "arena-survival",
   "difficulty": "medium",
-  "controls_keyboard": "WASD move · LMB attack · 1 2 3 skills · Shift dodge · V stance (Knight) · RMB look · Scroll zoom · Space/Click advances boss dialogue · Touch: joystick + ability buttons",
+  "controls_keyboard": "WASD move · LMB attack · 1 2 3 skills · Shift dodge · V stance (Knight) · RMB look · Scroll zoom · rebindable in Settings · Gamepad supported · Touch: joystick + ability buttons",
   "tags": [
+    "3d",
     "action",
     "arena",
-    "wave-survival",
-    "3d",
     "boss-fights",
-    "story",
-    "pvp",
     "hack-and-slash",
-    "mobile-friendly"
+    "mobile-friendly",
+    "pvp",
+    "relics",
+    "roguelite",
+    "story",
+    "wave-survival"
   ],
   "status": "published"
 }

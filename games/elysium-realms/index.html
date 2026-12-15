@@ -2,14 +2,18 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Elysium Realms — ForgeFlow Games</title>
-<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#070912}#game-container{width:100%;height:100%;position:relative}canvas{display:block}</style>
+<style>*{margin:0;padding:0;box-sizing:border-box}html,body{width:100%;height:100%;overflow:hidden;background:#070912}#game-container{width:100%;height:100%;position:relative}canvas{display:block}
+/* phone-sized touch targets for the page's own Fullscreen / Mute / Pause bar */
+@media (pointer:coarse),(max-width:700px){#__ff_controls__{gap:8px!important;padding:6px 8px!important;bottom:6px!important;right:6px!important;opacity:.9!important}#__ff_controls__ button{width:44px!important;height:44px!important;border-radius:10px!important}#__ff_controls__ svg{width:20px!important;height:20px!important}}
+#ely-loading{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(ellipse at 50% 40%,#16213d 0%,#070912 75%);color:#f3e2b3;font:700 18px/1.2 Georgia,'Segoe UI',serif;letter-spacing:6px;transition:opacity .5s}#ely-loading i{width:54px;height:54px;border-radius:50%;border:4px solid rgba(243,226,179,.18);border-top-color:#f3e2b3;animation:elyspin 1s linear infinite}#ely-loading small{font:600 12px 'Segoe UI',sans-serif;letter-spacing:2px;opacity:.65}@keyframes elyspin{to{transform:rotate(360deg)}}</style>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/" } }
 </script>
 </head><body>
 <div id="game-container"></div>
-<script>window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true};</script>
+<div id="ely-loading" role="status"><i></i>ELYSIUM REALMS<small>Laying the first tiles…</small></div>
+<script>window.GAME_CONFIG=window.GAME_CONFIG||{hide_bug_button:true,touch:false};</script>
 <script src="https://forgeflowgames.com/forgeflow-sdk.js"></script>
-<script src="game_controls.js?v=12"></script>
-<script type="module" src="runtime/3d/ffg_boot3d_elysium.js?v=12"></script>
+<script src="game_controls.js?v=1796622634"></script>
+<script type="module" src="runtime/3d/ffg_boot3d_elysium.js?v=1796622634"></script>
 </body></html>

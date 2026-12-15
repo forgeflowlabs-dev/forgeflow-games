@@ -916,3 +916,11 @@ html.hp-noflash .hpm-res-rematch { animation: none; }
 }
 .hpm-confetti.still i { animation: none; top: var(--top, 40%); transform: rotate(var(--rot, 30deg)); }
 @media (prefers-reduced-motion: reduce) { .hpm-confetti i { animation: none; top: var(--top, 40%); transform: rotate(var(--rot, 30deg)); } .hpm-end-beams { animation: none; } }
+
+/* the pause card now carries RESTART BOUT + SOUND too: on a short (landscape phone) viewport the list tightens so FORFEIT stays in reach */
+@media (max-height: 460px) {
+  .hpm-pause-l { gap: 4px; }
+  .hpm-pause .hpm-item.small { min-height: 34px; }
+  .hpm-pause .hpm-item.small .lbl { font-size: 14px; }
+  .hpm-pause-sub { margin-bottom: 2px; }
+}

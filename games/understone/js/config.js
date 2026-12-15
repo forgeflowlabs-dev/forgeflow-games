@@ -37,6 +37,11 @@ export const PHYS = {
   hurtKnockY: -3.5,
   // liquids: velocity computed at full scale, POSITION integrates scaled
   waterMoveFactor: 0.5, honeyMoveFactor: 0.25,
+  // [T] hold Jump while wet = tread water upward (Terraria lets you swim up by holding jump; the research
+  // doc only lists the bottom-jump constants, so the climb rate is tuned: pinned-ish at 3.6 px/t * 0.5 water factor)
+  swimUp: 3.6, swimAccel: 0.6,
+  // cobweb (research 01 4 'StickyMovement'): vx clamp, vx damp, vy clamp up/down, rising/falling damp
+  webVx: 1, webVxDamp: 0.85, webVyUp: -5, webVyDown: 1, webRiseDamp: 0.3, webFallDamp: 0.96,
   waterGravity: 0.2, waterMaxFall: 5, waterJumpSpeed: 6.01, waterJumpHold: 30,
   breathMax: 200, breathLossEvery: 7, drownDmgEvery: 7, drownDmg: 2, breathRegenPerTick: 3,
   lavaDamage: 80,
@@ -86,3 +91,6 @@ export const ROLLS = {
 // --- rendering ---
 export const CHUNK = 32;                // [T] tiles per chunk edge
 export const ZOOM_DEFAULT = 2;          // [T] screen px per world px
+
+// A new world starts mid-morning (22% through the day): tick 0 is dawn at light 0.08, i.e. a near-black first minute.
+export const NEW_WORLD_START_TICK = Math.floor(DAY_TICKS * 0.22);

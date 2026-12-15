@@ -1,0 +1,162 @@
+diff -ru --strip-trailing-cr p20base/games/blocktooth/src/ai/director.ts p20proto/games/blocktooth/src/ai/director.ts
+--- p20base/games/blocktooth/src/ai/director.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/src/ai/director.ts	2026-10-01 00:35:02.157315800 -0500
+@@ -24,7 +24,7 @@
+ 
+ import type { DirectorState, EnemyKind, World } from '../core/types.ts';
+ import {
+-  BOSS_AT_S, BOSS_FRAME, CAMERA, CITY, DIRECTOR_BUDGET_RANK_MUL, ELITE_AT_S, GROW_TWEEN_S, bossFrameFitAt, bossFrameFloorAt,
++  BOSS_AT_S, BOSS_FRAME, PACE_STRETCH, RANK_LEVELS, CAMERA, CITY, DIRECTOR_BUDGET_RANK_MUL, ELITE_AT_S, GROW_TWEEN_S, bossFrameFitAt, bossFrameFloorAt,
+   bossFrameNeed, cameraDistance, frameDistance, stepFrameHold, titanHeightAt,
+ } from '../core/config.ts';
+ import type { FrameHold } from '../core/config.ts';
+@@ -48,6 +48,7 @@
+ const BOSS_AFTER_RANK_V_S = 20;
+ const ELITE_REPEAT_S = 75;
+ const ELITE_MAX = 3;
++const ELITE_CITY_LEVELS = 2;
+ const SQUAD_SIZE = 5;
+ 
+ /** Relative pick weight per kind by titan rank (I..V). Heavy kinds take over as the titan grows;
+@@ -152,7 +153,7 @@
+ 
+ /** Budget points per second at the current time/rank (§9). */
+ export function budgetRate(w: World): number {
+-  const r = (1.2 + (0.9 * Math.min(w.t, 600)) / 60 + 0.6 * w.titan.rank) * (DIRECTOR_BUDGET_RANK_MUL[w.titan.rank] ?? 1);
++  const r = (1.2 + (0.9 * Math.min(w.t / PACE_STRETCH, 600)) / 60 + 0.6 * w.titan.rank) * (DIRECTOR_BUDGET_RANK_MUL[w.titan.rank] ?? 1);
+   const out = bossRules(w) ? r * BOSS_SPAWN_MUL : r;
+   return out * endlessBudgetMul(w)    // v2: EXTENDED COVERAGE escalation (1 outside endless)
+     * gateSpawnMul(w);                // GATEKEEPERS §6.3: GATES.spawnMul × pressure while a home gatekeeper is alive (1 otherwise)
+@@ -385,7 +386,13 @@
+       let eliteAlive = false;
+       for (let i = 0; i < w.enemies.length; i++) { const e = w.enemies[i]; if (e.alive && e.kind === 'elite') { eliteAlive = true; break; } }
+       const last = D.data.lastEliteT ?? D.eliteT;
+-      if (!eliteAlive && w.t >= last + ELITE_REPEAT_S && w.t < D.bossT - 20) spawnElite(w);
++      // p20: the "20 s before the boss" guard reads the city boss's real due time once it is locked (D.bossT is
++      // only the 1250 s cap now), so no RAMROD is fielded right before the city boss arrives
++      const cityDue = w.gates.pending === 4 ? w.gates.dueT : Infinity;
++      // p20: no REPEAT RAMROD within ELITE_CITY_LEVELS levels of the city lock (≈ 70 s of Size IV levels), so the
++      // last one is down before the city boss arrives (the 10-minute run got that from the 520 s cutoff)
++      const nearCity = T.level >= RANK_LEVELS[4] - ELITE_CITY_LEVELS;
++      if (!eliteAlive && !nearCity && w.t >= last + ELITE_REPEAT_S && w.t < Math.min(D.bossT, cityDue) - 20) spawnElite(w);
+     }
+   }
+ 
+diff -ru --strip-trailing-cr p20base/games/blocktooth/src/core/config.ts p20proto/games/blocktooth/src/core/config.ts
+--- p20base/games/blocktooth/src/core/config.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/src/core/config.ts	2026-10-01 00:53:05.027092400 -0500
+@@ -207,8 +207,18 @@
+ 
+ /** XP curve: xpToNext(level) — level starts at 1. Target ≈ LV 28–34 by the boss (~8.5 min). */
+ export function xpToNext(level: number): number {
+-  return Math.round(8 + 6 * Math.pow(level, 1.35));
++  return Math.round((8 + 6 * Math.pow(level, 1.35)) * xpStretch(level));
+ }
++/** p20 (owner 2026-09-30 "go with 20 minutes"): × the 10-minute curve by level. Size I ramps from × 1 (LV 1) toward
++ *  × (1 + early); from Size II on: × sizeII flat, + late per level past lateFrom (later levels need clearly more XP). */
++export const XP_STRETCH = { early: 1.3, earlyK: 1.8, sizeII: 1.85, late: 0.04, lateFrom: 15 };
++export function xpStretch(level: number): number {
++  const L = Math.max(1, level);
++  if (L < RANK_LEVELS[1]) return 1 + XP_STRETCH.early * (1 - Math.exp(-(L - 1) / XP_STRETCH.earlyK));
++  return XP_STRETCH.sizeII + XP_STRETCH.late * Math.max(0, L - XP_STRETCH.lateFrom);
++}
++/** p20: every time-keyed curve reads world time / PACE_STRETCH (the 10-minute tables stretched to ~20 min). */
++export const PACE_STRETCH = 2.1;
+ 
+ /** Total XP banked from LV 1 to the START of `level` (Σ xpToNext over the levels below it). */
+ const CUM_XP: number[] = [0, 0];
+@@ -243,8 +253,8 @@
+ /** Pacing schedule (s since run start) the rubber band targets: when each Size rank is due. Growth
+  *  XP gets a catch-up multiplier while the run is behind the NEXT rank's time:
+  *  mul = 1 + CATCHUP_PER_MIN × minutesBehind (cap CATCHUP_MAX). */
+-export const RANK_SCHEDULE_S: readonly number[] = [0, 90, 210, 360, 480];
+-export const CATCHUP_PER_MIN = 2.0;
++export const RANK_SCHEDULE_S: readonly number[] = [0, 190, 480, 780, 1080];
++export const CATCHUP_PER_MIN = 0.95;
+ export const CATCHUP_MAX = 3;
+ /** The other half of the rubber band (next rank ≥ AHEAD_FROM_RANK, i.e. the Size V breach): a pace
+  *  governor projects the next breach from the average XP rate since entering the current rank; a
+@@ -254,10 +264,14 @@
+  *  RANK_LEVELS tuned the ungoverned Size II–IV times sit inside their bands, and AHEAD_FROM_RANK = 1
+  *  (graces below, each inside its gate band's floor II 60 · III 150 · IV 280 s) changed nothing in the
+  *  36-run sweep. It is the lever if a faster eater ever breaks the II–IV floors. */
+-export const AHEAD_FROM_RANK = 4;
+-export const AHEAD_GRACE_S: readonly number[] = [0, 20, 35, 45, 40];
++export const AHEAD_FROM_RANK = 1;
++export const AHEAD_GRACE_S: readonly number[] = [0, 40, 75, 95, 85];
+ export const AHEAD_PER_MIN = 1.2;
+ export const AHEAD_MIN = 0.35;
++/** p20: × growth XP while the city boss is due or alive at Size IV (GATEKEEPERS §4.2 / owner decision 10). It was
++ *  AHEAD_MIN 0.35 on the 10-minute curve; × xpStretch(35) keeps the same levels per second of climax on the
++ *  20-minute curve (1-2 draft screens in the city fight, not 0). */
++export const CITY_PACE = 0.93;
+ 
+ // ─────────────────────────────── destruction tiers ───────────────────────────────
+ export interface TierDef {
+@@ -845,7 +859,7 @@
+ } as const;
+ 
+ /** Enemy stats scale with elapsed minutes: hp × (1 + ENEMY_HP_PER_MIN · min), dmg × rankHpMul. */
+-export const ENEMY_HP_PER_MIN = 0.18;
++export const ENEMY_HP_PER_MIN = 0.086;
+ /** × enemy HP at spawn by the titan's rank (on top of the per-minute ramp). The titan's damage
+  *  grows ×45 from Size I to V while the minute ramp only gives ×2.5, so without this every heavy
+  *  died before its first shot at Size IV–V (measured: 0–4 hostile paints per 100 s). */
+@@ -908,8 +922,8 @@
+ /** × boss attack damage by boss phase (index = phase 1..3): the rig gets meaner as it breaks down. */
+ export const BOSS_PHASE_DMG_MUL: readonly number[] = [1, 0.9, 1.05, 1.35];
+ /** Elite arrives at min(time, rank IV + 30 s); boss at min(time, rank V + 20 s). */
+-export const ELITE_AT_S = 390;
+-export const BOSS_AT_S = 540;
++export const ELITE_AT_S = 820;
++export const BOSS_AT_S = 1250;
+ 
+ // ═══════════════════════════════ GATEKEEPERS (§7.2 — merged by lane K0) ═══════════════════════════════
+ /** GATEKEEPERS.md §1, §4, §5. Starting points; probe_gatekeepers + GATE 2 tune them. */
+@@ -922,9 +936,9 @@
+   entryRingMul: 1.15,
+   /** time caps (world.t): slot s is locked at this time even below its level (index = slot; 4 = the city boss,
+    *  which also needs unlocked === 3; it reuses BOSS_AT_S) */
+-  capS: [0, 165, 320, 430, 540] as readonly number[],
++  capS: [0, 305, 635, 930, 1250] as readonly number[],
+   /** the city boss (slot 4) never spawns before this world.t (= RANK_SCHEDULE_S[4] − AHEAD_GRACE_S[4]); §4.1 */
+-  mainEarliestS: 440,
++  mainEarliestS: 995,
+   /** minimum seconds between a breach and the next fight's arrival */
+   chainGapS: 20,
+   /** × director budget while a HOME gatekeeper is alive (keyed by id, never by slot); rematches and the
+@@ -968,10 +982,10 @@
+ /** GATE 2 v3 (probe_sim + probe_gatekeepers). World seconds. Lane K1a switches probe_sim to these. */
+ export const GATE2_V3 = {
+   /** gatekeeper spawn (index = slot) and breach (Size r reached = gate r's kill) bands */
+-  spawnBand: [[0, 0], [60, 150], [170, 320], [270, 450]] as readonly (readonly [number, number])[],
+-  breachBand: [[0, 0], [80, 210], [210, 380], [300, 500]] as readonly (readonly [number, number])[],
++  spawnBand: [[0, 0], [115, 290], [330, 620], [545, 915]] as readonly (readonly [number, number])[],
++  breachBand: [[0, 0], [135, 350], [370, 680], [575, 965]] as readonly (readonly [number, number])[],
+   /** the city boss spawns inside this band (LV 35 and ≥ GATES.mainEarliestS, or the cap) */
+-  mainSpawn: [440, 560] as readonly [number, number],
++  mainSpawn: [995, 1265] as readonly [number, number],
+   /** levels gained from the city boss's spawn to its kill: every run ≤ max, matrix median ≤ median */
+   mainFightLevels: { max: 6, median: 4 },
+   /** each gate fight spawn→kill; the per-gate median must sit in the median band */
+diff -ru --strip-trailing-cr p20base/games/blocktooth/src/titans/titansim.ts p20proto/games/blocktooth/src/titans/titansim.ts
+--- p20base/games/blocktooth/src/titans/titansim.ts	2026-09-30 23:47:48.000000000 -0500
++++ p20proto/games/blocktooth/src/titans/titansim.ts	2026-10-01 00:23:38.771211700 -0500
+@@ -21,7 +21,7 @@
+ 
+ import type { DamageKind, DamageOpts, Enemy, RankIndex, TitanDef, TitanState, Tier, World } from '../core/types.ts';
+ import {
+-  AHEAD_FROM_RANK, AHEAD_GRACE_S, AHEAD_MIN, AHEAD_PER_MIN, CATCHUP_MAX, CATCHUP_PER_MIN, CRUSH_RATIO, GROW_TWEEN_S, LEVEL_GROW_S,
++  AHEAD_FROM_RANK, AHEAD_GRACE_S, AHEAD_MIN, AHEAD_PER_MIN, CITY_PACE, CATCHUP_MAX, CATCHUP_PER_MIN, CRUSH_RATIO, GROW_TWEEN_S, LEVEL_GROW_S,
+   RANKS, RANK_LEVELS, RANK_SCHEDULE_S, SMASH_MIN_SPEED_FRAC, SMASH_SLOW, TIERS, TITAN, TITAN_RADIUS_PER_H, cumXpAt, sizeMassMirror,
+   titanHeightAt, titanSpeed, xpToNext,
+ } from '../core/config.ts';
+@@ -515,7 +515,7 @@
+   const T = w.titan;
+   // GATEKEEPERS §2.2 / §4.2: the climax is governed (the city boss due or alive at Size IV); no catch-up
+   // while any fight is alive
+-  if (T.rank === 3 && (w.gates.pending === 4 || w.gates.active === 4)) return AHEAD_MIN;
++  if (T.rank === 3 && (w.gates.pending === 4 || w.gates.active === 4)) return CITY_PACE;
+   if (fightAlive(w)) return 1;
+   const next = T.rank + 1;
+   if (next >= RANK_SCHEDULE_S.length) return 1;

@@ -26,9 +26,14 @@ function elFor(name) {
   return pool[name];
 }
 
+import { MusicLayers } from "./music_layers.js";
+
 export const Music = {
+  /** adaptive layers: intensity 0..1 (how hot the fight is), danger 0..1 (hearts low) */
+  setLevels(i, d) { MusicLayers.start(); MusicLayers.setLevels(i, d); },
   play(name) {
     if (!TRACKS[name]) return;
+    if (name === "menu") MusicLayers.setLevels(0, 0);
     if (!enabled) { currentName = name; return; }   // remember intent; resumes if re-enabled
     if (currentName === name) { this.resume(); return; }
     const next = elFor(name);
@@ -53,11 +58,11 @@ export const Music = {
   resume() { if (current && current.paused) current.play().catch(() => {}); },
   stop() { if (current) { current.pause(); current = null; currentName = null; } },
   setVolume(v) {
-    master = Math.max(0, Math.min(1, v));
+    master = Math.max(0, Math.min(1, v)); MusicLayers.setVolume(master);
     if (current && currentName) current.volume = BASE_VOL[currentName] * master;
   },
   setEnabled(on) {
-    enabled = !!on;
+    enabled = !!on; MusicLayers.setEnabled(on);
     if (!enabled) { if (current) current.pause(); }
     else if (currentName) { const n = currentName; currentName = null; this.play(n); }
   },

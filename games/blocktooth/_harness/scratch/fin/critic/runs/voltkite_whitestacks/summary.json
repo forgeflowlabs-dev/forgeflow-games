@@ -1,0 +1,1861 @@
+{
+ "titan": "voltkite",
+ "biome": "whitestacks",
+ "p1": {
+  "reason": "done",
+  "t": 180.13,
+  "lv": 8,
+  "rank": 1,
+  "hp": 78.6381249999976,
+  "maxHp": 162,
+  "kills": 131,
+  "drafts": 8,
+  "gate": {
+   "spawn": 109.53,
+   "end": 170.73
+  },
+  "hurt_by_src": {
+   "bullet": 49.5,
+   "plate": 34.1,
+   "generic": 19.8,
+   "ram": 24.8
+  },
+  "stats": {
+   "spacePresses": 30,
+   "shiftPresses": 25,
+   "ePresses": 5
+  }
+ },
+ "p2_fightlog_head": [
+  [
+   109.53,
+   84,
+   1000,
+   1,
+   null
+  ],
+  [
+   113.07,
+   86,
+   934,
+   1,
+   null
+  ],
+  [
+   113.47,
+   86,
+   889,
+   1,
+   "paintBuckets"
+  ]
+ ],
+ "p2_fightlog_tail": [
+  [
+   164.9,
+   32,
+   133,
+   3,
+   null
+  ],
+  [
+   165.33,
+   32,
+   112,
+   3,
+   "doubleLine"
+  ],
+  [
+   165.83,
+   32,
+   109,
+   3,
+   "doubleLine"
+  ],
+  [
+   166.5,
+   33,
+   84,
+   3,
+   "doubleLine"
+  ],
+  [
+   168.53,
+   34,
+   25,
+   3,
+   "doubleLine"
+  ]
+ ],
+ "hud_p1": {
+  "n": 60,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6TOURISM BOARD UNVEILS NEW SLOGAN: \"STIL",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6TOURISM BOARD UNVEILS NEW SLOGAN: \"STIL",
+    "r": [
+     -66,
+     698,
+     325,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -64,
+     699,
+     -53,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6LIVELIMIT LIFTED \u2014 SIZE II",
+    "r": [
+     1219,
+     698,
+     1427,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6LIVESIZE II CONFIRMED BY THE WARD-7 SIZ",
+    "r": [
+     1427,
+     698,
+     1941,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     1429,
+     699,
+     1440,
+     712
+    ]
+   },
+   {
+    "t": "LIVE",
+    "r": [
+     1451,
+     698,
+     1486,
+     714
+    ]
+   }
+  ]
+ },
+ "p3": {
+  "reason": "end",
+  "boss": {
+   "spawn": 456.23,
+   "end": null,
+   "id": "irongully"
+  },
+  "lv": 36,
+  "rank": 3,
+  "hp": 0,
+  "maxHp": 495,
+  "hurt_by_src": {
+   "rocket": 94.3,
+   "plate": 70.7,
+   "breath": 364.5,
+   "slam": 243.1
+  },
+  "fight_head": [
+   [
+    456.23,
+    401,
+    172000,
+    1,
+    null
+   ],
+   [
+    456.33,
+    401,
+    172000,
+    1,
+    null
+   ]
+  ],
+  "fight_tail": [
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ],
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ],
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ],
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ],
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ],
+   [
+    551.13,
+    0,
+    109030,
+    2,
+    "pawSlam"
+   ]
+  ],
+  "stats": {
+   "spacePresses": 87,
+   "shiftPresses": 62,
+   "ePresses": 7
+  },
+  "attacks": {
+   "paintBuckets": 3,
+   "stripeRun": 3,
+   "doubleLine": 3,
+   "uTurn": 1,
+   "pawSlam": 7,
+   "coneBreath": 9
+  },
+  "tabloid_overlap": {
+   "n": 73,
+   "overlaps": [
+    {
+     "a": "THE CITY GOT SMALLER.",
+     "ac": "bt-np-headline",
+     "b": "SUBJECT DOWNED AT LAST; CITY CLAIMS VICT",
+     "bc": "bt-np-subhead",
+     "px": 18723
+    },
+    {
+     "a": "THE WARD SEVEN WITNESS",
+     "ac": "bt-np-mast",
+     "b": "\"IF IT FELL DOWN, WE WERE THERE\"",
+     "bc": "bt-np-motto",
+     "px": 9544
+    },
+    {
+     "a": "SUBJECT DOWNED AT LAST; CITY CLAIMS VICT",
+     "ac": "bt-np-subhead",
+     "b": "BY THE WITNESS CITY DESK, FROM A SAFE-IS",
+     "bc": "bt-np-byline",
+     "px": 2831
+    },
+    {
+     "a": "\"IF IT FELL DOWN, WE WERE THERE\"",
+     "ac": "bt-np-motto",
+     "b": "WARD SEVEN'S ONLY SURVIVING NEWSPAPER",
+     "bc": "",
+     "px": 2487
+    },
+    {
+     "a": "SUBJECT DOWNED AT LAST; CITY CLAIMS VICT",
+     "ac": "bt-np-subhead",
+     "b": "BY THE NUMBERS",
+     "bc": "bt-np-numbers-title",
+     "px": 1418
+    },
+    {
+     "a": "CONTAINMENT",
+     "ac": "",
+     "b": "IRON GULLY: STILL STANDING (64% INTACT)",
+     "bc": "",
+     "px": 1111
+    },
+    {
+     "a": "VOL. 77 \u00b7 NO. 364",
+     "ac": "",
+     "b": "THE CITY GOT SMALLER.",
+     "bc": "bt-np-headline",
+     "px": 991
+    },
+    {
+     "a": "ZONING CHANGE",
+     "ac": "",
+     "b": "ISSUED: SIDEWALK SALE \u2014 NEXT RUN",
+     "bc": "",
+     "px": 808
+    },
+    {
+     "a": "FIRST BROADCAST",
+     "ac": "",
+     "b": "ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN",
+     "bc": "",
+     "px": 808
+    },
+    {
+     "a": "LATE CITY EDITION",
+     "ac": "",
+     "b": "\"IF IT FELL DOWN, WE WERE THERE\"",
+     "bc": "bt-np-motto",
+     "px": 780
+    },
+    {
+     "a": "INSIDE TODAY",
+     "ac": "",
+     "b": "HOW TO FILE A CLAIM FOR A FLOOR YOU NO L",
+     "bc": "",
+     "px": 778
+    },
+    {
+     "a": "HOW TO FILE A CLAIM FOR A FLOOR YOU NO L",
+     "ac": "",
+     "b": "MAP: WHERE THE STREETS USED TO GO \u2014 P. 6",
+     "bc": "",
+     "px": 778
+    },
+    {
+     "a": "MAP: WHERE THE STREETS USED TO GO \u2014 P. 6",
+     "ac": "",
+     "b": "PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12",
+     "bc": "",
+     "px": 778
+    },
+    {
+     "a": "\u201cI WENT OUT FOR BREAD. THE BAKERY WAS AL",
+     "ac": "",
+     "b": "\u2014 A RESIDENT OF WHAT WAS 5TH STREET",
+     "bc": "",
+     "px": 687
+    },
+    {
+     "a": "WEDNESDAY, SEPTEMBER 30",
+     "ac": "",
+     "b": "THE CITY GOT SMALLER.",
+     "bc": "bt-np-headline",
+     "px": 357
+    },
+    {
+     "a": "EXTRA!",
+     "ac": "bt-np-extra",
+     "b": "LATE CITY EDITION",
+     "bc": "",
+     "px": 185
+    },
+    {
+     "a": "LONGEST ON AIR",
+     "ac": "k",
+     "b": "FIRST BROADCAST ON FILE. THESE NUMBERS A",
+     "bc": "bt-np-record-note",
+     "px": 160
+    },
+    {
+     "a": "ONE TOKEN",
+     "ac": "",
+     "b": "WEATHER: FOOTSTEPS, CLEARING LATER",
+     "bc": "",
+     "px": 143
+    }
+   ],
+   "nOverlaps": 18,
+   "clipped": [],
+   "offscreen": []
+  }
+ },
+ "p4": {
+  "drafts": 15,
+  "full_seen": true,
+  "owned": {
+   "vk_jumper_cables": 1,
+   "mandatory_overtime": 1,
+   "faulty_wiring": 1,
+   "wide_load": 1
+  }
+ },
+ "hud_p4": {
+  "n": 50,
+  "overlaps": [
+   {
+    "a": "WARD-7 WIRE",
+    "ac": "bt-ticker-label",
+    "b": "\u25c6REAL ESTATE: GROUND-FLOOR UNITS NOW ONL",
+    "bc": "bt-tk-item",
+    "px": 2107
+   }
+  ],
+  "nOverlaps": 1,
+  "clipped": [],
+  "offscreen": [
+   {
+    "t": "\u25c6REAL ESTATE: GROUND-FLOOR UNITS NOW ONL",
+    "r": [
+     -64,
+     698,
+     323,
+     714
+    ]
+   },
+   {
+    "t": "\u25c6",
+    "r": [
+     -61,
+     699,
+     -51,
+     712
+    ]
+   },
+   {
+    "t": "\u25c6FORECAST: CLEAR SKIES WITH A 90% CHANCE",
+    "r": [
+     1175,
+     698,
+     1527,
+     714
+    ]
+   }
+  ]
+ },
+ "p5": {
+  "recast": [
+   {
+    "trial": 0,
+    "dashes_before": 0,
+    "wires_before": 1,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 83.01541173536552,
+       "z0": 6.759709442903558,
+       "x1": 82.24842415082583,
+       "z1": 8.254410096934983,
+       "r": 0.3
+      },
+      "t": 1.43,
+      "life": 2
+     }
+    ],
+    "wireDetonate": 0,
+    "det_pts": 0,
+    "wires_after": 1,
+    "ability_ev": 0,
+    "shots": [
+     "099_recast0_f0.png",
+     "100_recast0_f1.png",
+     "101_recast0_f2.png"
+    ]
+   },
+   {
+    "trial": 1,
+    "dashes_before": 0,
+    "wires_before": 1,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 83.01541173536552,
+       "z0": 6.759709442903558,
+       "x1": 82.24842415082583,
+       "z1": 8.254410096934983,
+       "r": 0.3
+      },
+      "t": 1.43,
+      "life": 2
+     }
+    ],
+    "wireDetonate": 0,
+    "det_pts": 0,
+    "wires_after": 1,
+    "ability_ev": 0,
+    "shots": [
+     "102_recast1_f0.png",
+     "103_recast1_f1.png",
+     "104_recast1_f2.png"
+    ]
+   },
+   {
+    "trial": 2,
+    "dashes_before": 0,
+    "wires_before": 1,
+    "wire_hz": [
+     {
+      "s": {
+       "k": "capsule",
+       "x0": 83.01541173536552,
+       "z0": 6.759709442903558,
+       "x1": 82.24842415082583,
+       "z1": 8.254410096934983,
+       "r": 0.3
+      },
+      "t": 1.43,
+      "life": 2
+     }
+    ],
+    "wireDetonate": 0,
+    "det_pts": 0,
+    "wires_after": 1,
+    "ability_ev": 0,
+    "shots": [
+     "105_recast2_f0.png",
+     "106_recast2_f1.png",
+     "107_recast2_f2.png"
+    ]
+   }
+  ],
+  "model_I": [
+   {
+    "face": "away",
+    "shot": "108_model_I_away.png",
+    "crop": "108_model_I_away_crop_titan.png",
+    "h": 1.2,
+    "rank": 0,
+    "heading": -0.79
+   },
+   {
+    "face": "toward",
+    "shot": "109_model_I_toward.png",
+    "crop": "109_model_I_toward_crop_titan.png",
+    "h": 1.2,
+    "rank": 0,
+    "heading": -0.79
+   },
+   {
+    "face": "right",
+    "shot": "110_model_I_right.png",
+    "crop": "110_model_I_right_crop_titan.png",
+    "h": 1.2,
+    "rank": 0,
+    "heading": -0.79
+   }
+  ],
+  "model_III": [
+   {
+    "face": "away",
+    "shot": "111_model_III_away.png",
+    "crop": "111_model_III_away_crop_titan.png",
+    "h": 1.2,
+    "rank": 2,
+    "heading": -0.79
+   },
+   {
+    "face": "toward",
+    "shot": "112_model_III_toward.png",
+    "crop": "112_model_III_toward_crop_titan.png",
+    "h": 1.2,
+    "rank": 2,
+    "heading": -0.79
+   },
+   {
+    "face": "right",
+    "shot": "113_model_III_right.png",
+    "crop": "113_model_III_right_crop_titan.png",
+    "h": 1.2,
+    "rank": 2,
+    "heading": -0.79
+   }
+  ],
+  "model_V": [
+   {
+    "face": "away",
+    "shot": "114_model_V_away.png",
+    "crop": "114_model_V_away_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": -2.36
+   },
+   {
+    "face": "toward",
+    "shot": "115_model_V_toward.png",
+    "crop": "115_model_V_toward_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": -6.1
+   },
+   {
+    "face": "right",
+    "shot": "116_model_V_right.png",
+    "crop": "116_model_V_right_crop_titan.png",
+    "h": 60,
+    "rank": 4,
+    "heading": -3.7
+   }
+  ],
+  "rings": []
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p1",
+   "t": 16.36666666666664,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "WIDE LOAD",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "RESTRAINING ORDER",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "POWER STRIP SPLITTER",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wide_load",
+    "restraining_order",
+    "vk_power_strip_splitter"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "008_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1632
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "RO",
+     "bc": "",
+     "px": 1323
+    },
+    {
+     "a": "+1 FORK-ARC fork, +10% chain range.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1283
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+1 FORK-ARC fork, +10% chain range.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p1",
+   "t": 24.433333333333707,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "RECALL NOTICE",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERSIZE LOAD PERMIT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "INSURANCE ADJUSTER",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "recall_notice",
+    "oversize_load_permit",
+    "insurance_adjuster"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "009_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On crit: 25% chance to arc to the 3 near",
+     "ac": "bt-dossier-desc",
+     "b": "RN",
+     "bc": "",
+     "px": 1435
+    },
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1317
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "IA",
+     "bc": "",
+     "px": 988
+    },
+    {
+     "a": "When hurt: gain a shield of 8% max HP (+",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "On crit: 25% chance to arc to the 3 near",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p1",
+   "t": 40.63333333333359,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "GRACE PERIOD",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LIVE WIRE PERMIT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SECOND HELPING",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "grace_period",
+    "vk_live_wire_permit",
+    "second_helping"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "012_draft03.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+0.1 s invulnerability after a hit.",
+     "ac": "bt-dossier-desc",
+     "b": "GP",
+     "bc": "",
+     "px": 1409
+    },
+    {
+     "a": "+6% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "SH",
+     "bc": "",
+     "px": 1320
+    },
+    {
+     "a": "+1 s LIVE WIRE life.",
+     "ac": "bt-dossier-desc",
+     "b": "LP",
+     "bc": "",
+     "px": 1197
+    },
+    {
+     "a": "+0.1 s invulnerability after a hit.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+6% growth XP.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 350
+    },
+    {
+     "a": "+1 s LIVE WIRE life.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 4,
+   "why": "p1",
+   "t": 63.66666666666561,
+   "lv": 5,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "ROLLING BLACKOUT",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "POTHOLE REPORT",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CODE VIOLATION",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_rolling_blackout",
+    "pothole_report",
+    "code_violation"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "016_draft04.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "RB",
+     "bc": "",
+     "px": 1406
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "PR",
+     "bc": "",
+     "px": 1304
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "CV",
+     "bc": "",
+     "px": 1297
+    },
+    {
+     "a": "On hit: 5% chance to release a 0.6-body-",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+4% crit chance.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 5,
+   "why": "p1",
+   "t": 94.56666666666386,
+   "lv": 6,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 6 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CARPOOL PERMIT",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "ROLLING BLACKOUT",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "carpool_permit",
+    "vk_rolling_blackout"
+   ],
+   "pick": 3,
+   "owned_before": 4,
+   "owned_after": 5,
+   "screen_after": "play",
+   "shot": "022_draft05.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1393
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "RB",
+     "bc": "",
+     "px": 1313
+    },
+    {
+     "a": "+1 dash charge.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 6,
+   "why": "p1",
+   "t": 107.76666666666311,
+   "lv": 7,
+   "slots": "SLOTS 4/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 7 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "PROPERTY LINE DISPUTE",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SPRINKLER SYSTEM",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "HAIRLINE CRACK",
+     "NEW \u2014 TAKES A SLOT (5/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "property_line_dispute",
+    "sprinkler_system",
+    "hairline_crack"
+   ],
+   "pick": 1,
+   "owned_before": 5,
+   "owned_after": 6,
+   "screen_after": "play",
+   "shot": "025_draft06.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1421
+    },
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "HC",
+     "bc": "",
+     "px": 1337
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "When hurt: 25% chance to heal 3% max HP ",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+6% smash radius, +8% contact smash dama",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 7,
+   "why": "p1",
+   "t": 172.23333333332613,
+   "lv": 7,
+   "slots": "SLOTS 5/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "RESTRAINING ORDER",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SINKHOLE STRIDE",
+     "NEW \u2014 TAKES A SLOT (6/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERHEAD LINES",
+     "ONE-OFF \u2014 NO SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "restraining_order",
+    "sinkhole_stride",
+    "vk_overhead_lines"
+   ],
+   "pick": 1,
+   "owned_before": 6,
+   "owned_after": 7,
+   "screen_after": "play",
+   "shot": "043_draft07.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "RO",
+     "bc": "",
+     "px": 1417
+    },
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "SS",
+     "bc": "",
+     "px": 1269
+    },
+    {
+     "a": "+3 FORK-ARC forks, \u221212% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OL",
+     "bc": "",
+     "px": 1217
+    },
+    {
+     "a": "When hurt: 30% chance to release a 1.2-b",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 502
+    },
+    {
+     "a": "On dash: release a 1-body-height shockwa",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+3 FORK-ARC forks, \u221212% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 8,
+   "why": "p1",
+   "t": 177.26666666665918,
+   "lv": 8,
+   "slots": "SLOTS 6/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 8 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "TRIPWIRE ORDINANCE",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TEARDOWN BONUS",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TOWN HALL RALLY",
+     "NEW \u2014 TAKES A SLOT (7/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_tripwire_ordinance",
+    "teardown_bonus",
+    "town_hall_rally"
+   ],
+   "pick": 1,
+   "owned_before": 7,
+   "owned_after": 8,
+   "screen_after": "play",
+   "shot": "044_draft08.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+1 s LIVE WIRE life; On hook: 50% chance",
+     "ac": "bt-dossier-desc",
+     "b": "TO",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "TB",
+     "bc": "",
+     "px": 1203
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "TR",
+     "bc": "",
+     "px": 1201
+    },
+    {
+     "a": "On hook: gain +15% (+15% per stack) dama",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+1 s LIVE WIRE life; On hook: 50% chance",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 9,
+   "why": "p3",
+   "t": 454.40000000001066,
+   "lv": 35,
+   "slots": "SLOTS 7/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "PUBLIC ADDRESS SYSTEM",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "PROPERTY LINE DISPUTE",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "public_address_system",
+    "wrecking_permit",
+    "property_line_dispute"
+   ],
+   "pick": 3,
+   "owned_before": 8,
+   "owned_after": 9,
+   "screen_after": "play",
+   "shot": "050_draft09.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "PS",
+     "bc": "",
+     "px": 1375
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "PD",
+     "bc": "",
+     "px": 1326
+    },
+    {
+     "a": "+10% hook power.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+5% damage, +5% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 10,
+   "why": "p3",
+   "t": 476.33333333336145,
+   "lv": 35,
+   "slots": "SLOTS 7/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "JUMPER CABLES",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "DEBRIS FIELD ADVISORY",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CURBSIDE COMPOST BIN",
+     "NEW \u2014 TAKES A SLOT (8/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_jumper_cables",
+    "debris_field_advisory",
+    "curbside_compost_bin"
+   ],
+   "pick": 1,
+   "owned_before": 9,
+   "owned_after": 10,
+   "screen_after": "play",
+   "shot": "061_draft10.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "JC",
+     "bc": "",
+     "px": 1385
+    },
+    {
+     "a": "When a floor breaks: 8% chance to drop a",
+     "ac": "bt-dossier-desc",
+     "b": "DA",
+     "bc": "",
+     "px": 1344
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "CB",
+     "bc": "",
+     "px": 1309
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "When a floor breaks: 8% chance to drop a",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 11,
+   "why": "p3",
+   "t": 509.0333333333875,
+   "lv": 36,
+   "slots": "SLOTS FULL \u2014 UPGRADES ONLY",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "WRECKING PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "ROLLING BLACKOUT",
+     "UPGRADE LV 2 \u2192 3",
+     "STACKS2 \u2192 3"
+    ],
+    [
+     "JUMPER CABLES",
+     "UPGRADE LV 1 \u2192 2",
+     "STACKS1 \u2192 2"
+    ]
+   ],
+   "offer": [
+    "wrecking_permit",
+    "vk_rolling_blackout",
+    "vk_jumper_cables"
+   ],
+   "pick": 2,
+   "owned_before": 10,
+   "owned_after": 11,
+   "screen_after": "play",
+   "shot": "074_draft11.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "RB",
+     "bc": "",
+     "px": 1406
+    },
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "JC",
+     "bc": "",
+     "px": 1293
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "\u22128% dash recharge time, +0.5 s LIVE WIRE",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    },
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 12,
+   "why": "p4",
+   "t": 0.03333333333333333,
+   "lv": 2,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 2 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "JUMPER CABLES",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "SURGE PROTECTOR",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOAD TEST FAILED",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "vk_jumper_cables",
+    "vk_surge_protector",
+    "load_test_failed"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "094_draft12.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "JC",
+     "bc": "",
+     "px": 1385
+    },
+    {
+     "a": "+10% LIVE WIRE damage, +4 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "SP",
+     "bc": "",
+     "px": 1283
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "LF",
+     "bc": "",
+     "px": 1100
+    },
+    {
+     "a": "+10% contact smash damage, +6% damage to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "+0.5 s LIVE WIRE life; On dash: 35% chan",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 206
+    },
+    {
+     "a": "+10% LIVE WIRE damage, +4 armor.",
+     "ac": "bt-dossier-desc",
+     "b": "KIT",
+     "bc": "",
+     "px": 192
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 13,
+   "why": "p4",
+   "t": 0.7666666666666666,
+   "lv": 3,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 3 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "MANDATORY OVERTIME",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CEASE AND DESIST",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "COMMUTER PASS",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "mandatory_overtime",
+    "cease_and_desist",
+    "commuter_pass"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "095_draft13.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "On kill: 15% chance to gain +25% (+25% p",
+     "ac": "bt-dossier-desc",
+     "b": "MO",
+     "bc": "",
+     "px": 1815
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "CD",
+     "bc": "",
+     "px": 1329
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "CP",
+     "bc": "",
+     "px": 1300
+    },
+    {
+     "a": "\u22126% dash recharge time, +3% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "On kill: 15% chance to gain +25% (+25% p",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "+4% attack speed, +5% attack range.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 14,
+   "why": "p4",
+   "t": 1.2666666666666673,
+   "lv": 4,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 4 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "FAULTY WIRING",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "EXPRESS LANE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "HAZARD PAY",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "faulty_wiring",
+    "express_lane",
+    "hazard_pay"
+   ],
+   "pick": 1,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "096_draft14.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "FW",
+     "bc": "",
+     "px": 1634
+    },
+    {
+     "a": "+1% lifesteal.",
+     "ac": "bt-dossier-desc",
+     "b": "HP",
+     "bc": "",
+     "px": 1334
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "EL",
+     "bc": "",
+     "px": 1116
+    },
+    {
+     "a": "+7% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "MOBILITY",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+1% lifesteal.",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+6% chance per smash to throw a free spa",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 15,
+   "why": "p4",
+   "t": 1.6000000000000016,
+   "lv": 5,
+   "slots": "SLOTS 3/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 5 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "WIDE LOAD",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "CURBSIDE COMPOST BIN",
+     "NEW \u2014 TAKES A SLOT (4/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wide_load",
+    "wrecking_permit",
+    "curbside_compost_bin"
+   ],
+   "pick": 1,
+   "owned_before": 3,
+   "owned_after": 4,
+   "screen_after": "play",
+   "shot": "097_draft15.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1632
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "CB",
+     "bc": "",
+     "px": 1309
+    },
+    {
+     "a": "On pickup: 4% chance to heal 2% max HP (",
+     "ac": "bt-dossier-desc",
+     "b": "SURVIVAL",
+     "bc": "",
+     "px": 469
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "[.WebGL-0x5314020dca00]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

@@ -1,0 +1,394 @@
+{
+ "titan": "voltkite",
+ "biome": "whitestacks",
+ "p3": {
+  "reason": "done",
+  "boss": {
+   "spawn": 462.2,
+   "end": 615.67,
+   "id": "irongully"
+  },
+  "lv": 36,
+  "rank": 4,
+  "hp": 810,
+  "maxHp": 810,
+  "hurt_by_src": {
+   "shell": 207.5
+  },
+  "fight_head": [
+   [
+    462.2,
+    495,
+    172000,
+    1,
+    null,
+    98.4,
+    0,
+    false,
+    0
+   ],
+   [
+    462.43,
+    495,
+    172000,
+    1,
+    null,
+    97.7,
+    0,
+    false,
+    0
+   ]
+  ],
+  "fight_tail": [
+   [
+    615.1,
+    495,
+    1249,
+    3,
+    "breathSlam",
+    97.6,
+    207.5,
+    false,
+    0
+   ],
+   [
+    615.2,
+    495,
+    1025,
+    3,
+    "breathSlam",
+    97.3,
+    207.5,
+    false,
+    0
+   ],
+   [
+    615.33,
+    495,
+    726,
+    3,
+    "breathSlam",
+    96.9,
+    207.5,
+    false,
+    0
+   ],
+   [
+    615.33,
+    495,
+    726,
+    3,
+    "breathSlam",
+    96.9,
+    207.5,
+    false,
+    0
+   ],
+   [
+    615.43,
+    495,
+    501,
+    3,
+    "breathSlam",
+    96.7,
+    207.5,
+    false,
+    0
+   ],
+   [
+    615.53,
+    495,
+    276,
+    3,
+    "breathSlam",
+    96.4,
+    207.5,
+    false,
+    0
+   ]
+  ],
+  "stats": {
+   "spacePresses": 88,
+   "shiftPresses": 49,
+   "ePresses": 3
+  },
+  "attacks": {
+   "coneBreath": 9,
+   "pawSlam": 7,
+   "plateVolley": 5,
+   "ridgeCharge": 3,
+   "breathSlam": 2
+  },
+  "shield": {
+   "absorbed_est": 557,
+   "gained_est": 555,
+   "hp_dmg": 207.5,
+   "god_values": [
+    "False"
+   ],
+   "sh_max": 98.7,
+   "sh_mean": 86.9,
+   "wires_mean": 0.54,
+   "samples": 841
+  }
+ },
+ "drafts": [
+  {
+   "n": 1,
+   "why": "p3",
+   "t": 460.56666666668224,
+   "lv": 35,
+   "slots": "SLOTS 0/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 35 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "WIDE LOAD",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TEARDOWN BONUS",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "OVERTIME SHIFT",
+     "NEW \u2014 TAKES A SLOT (1/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "wide_load",
+    "teardown_bonus",
+    "overtime_shift"
+   ],
+   "pick": 1,
+   "owned_before": 0,
+   "owned_after": 1,
+   "screen_after": "play",
+   "shot": "004_draft01.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "WL",
+     "bc": "",
+     "px": 1632
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OS",
+     "bc": "",
+     "px": 1302
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "TB",
+     "bc": "",
+     "px": 1203
+    },
+    {
+     "a": "+7% attack speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+10% smash radius.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 316
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 2,
+   "why": "p3",
+   "t": 472.9000000000254,
+   "lv": 35,
+   "slots": "SLOTS 1/8",
+   "title": "MUTATION REPORT",
+   "kicker": "RECOVERED HALVARD CRATE \u2014 NOTABLE OR BETTER",
+   "cards": [
+    [
+     "UTILITY EASEMENT",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "LOOSE MASONRY",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "TEARDOWN BONUS",
+     "NEW \u2014 TAKES A SLOT (2/8)",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "utility_easement",
+    "loose_masonry",
+    "teardown_bonus"
+   ],
+   "pick": 1,
+   "owned_before": 1,
+   "owned_after": 2,
+   "screen_after": "play",
+   "shot": "008_draft02.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "When a floor breaks: 15% chance to hurl ",
+     "ac": "bt-dossier-desc",
+     "b": "LM",
+     "bc": "",
+     "px": 1571
+    },
+    {
+     "a": "+20% chain range; On hit: 4% chance to t",
+     "ac": "bt-dossier-desc",
+     "b": "UE",
+     "bc": "",
+     "px": 1305
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "TB",
+     "bc": "",
+     "px": 1203
+    },
+    {
+     "a": "+20% chain range; On hit: 4% chance to t",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 437
+    },
+    {
+     "a": "When a floor breaks: 15% chance to hurl ",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    },
+    {
+     "a": "When a building collapses: 25% chance to",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  },
+  {
+   "n": 3,
+   "why": "p3",
+   "t": 543.5000000000279,
+   "lv": 36,
+   "slots": "SLOTS 2/8",
+   "title": "MUTATION REPORT",
+   "kicker": "LEVEL 36 FILING \u00b7 VOLT-KITE",
+   "cards": [
+    [
+     "OVERSIZE LOAD PERMIT",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "ZONING VARIANCE",
+     "NEW \u2014 TAKES A SLOT (3/8)",
+     "STACKS0 \u2192 1"
+    ],
+    [
+     "WRECKING PERMIT",
+     "SHARES A SLOT",
+     "STACKS0 \u2192 1"
+    ]
+   ],
+   "offer": [
+    "oversize_load_permit",
+    "zoning_variance",
+    "wrecking_permit"
+   ],
+   "pick": 3,
+   "owned_before": 2,
+   "owned_after": 3,
+   "screen_after": "play",
+   "shot": "028_draft03.png",
+   "overlaps": 9,
+   "ov_top": [
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "WP",
+     "bc": "",
+     "px": 1627
+    },
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "OP",
+     "bc": "",
+     "px": 1411
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "ZV",
+     "bc": "",
+     "px": 1210
+    },
+    {
+     "a": "+10% area.",
+     "ac": "bt-dossier-desc",
+     "b": "OFFENSE",
+     "bc": "",
+     "px": 408
+    },
+    {
+     "a": "+10% growth XP, \u22123% move speed.",
+     "ac": "bt-dossier-desc",
+     "b": "GROWTH",
+     "bc": "",
+     "px": 375
+    },
+    {
+     "a": "+15% contact smash damage.",
+     "ac": "bt-dossier-desc",
+     "b": "SMASH",
+     "bc": "",
+     "px": 295
+    }
+   ],
+   "clipped": [],
+   "offscreen": []
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

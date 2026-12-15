@@ -19,6 +19,10 @@ import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { ARENA } from "../data/arena_spec.js";
 import { clamp, smoothstep } from "../core/util.js";
+import { paintDoor } from "./arena_paint.js";
+
+// Depth of the passage behind each gate (m).
+const TUNNEL_D = 10.0;
 
 export class Gates {
   /**
@@ -34,14 +38,40 @@ export class Gates {
     this.group.name = "gates";
     parent.add(this.group);
 
+    // 2026-11-30 (PD-08): the leaves are painted oak with iron straps and
+    // bronze studs (arena_paint.js), and the passage behind is a TUNNEL —
+    // unlit vertex colour, daylight-brown at the mouth, near black in the
+    // middle, a warm lamp-lit back wall — instead of a flat black box. The
+    // old box also sat in the podium's face plane, so it was drawn in front
+    // of the shut doors: the black rectangle in every fight frame.
+    const doorMap = paintDoor(20261130);
     this.mat = {
       stone: materials?.marble || new THREE.MeshStandardMaterial({ color: 0xd8cfb8, roughness: 0.7, name: "gate_stone" }),
-      wood: materials?.wood || new THREE.MeshStandardMaterial({ color: 0x5a4429, roughness: 0.9, name: "gate_wood" }),
+      wood: new THREE.MeshStandardMaterial({
+        color: doorMap ? 0xffffff : 0x5a4429, map: doorMap, roughness: 0.82, metalness: 0.05, name: "gate_door",
+      }),
       iron: materials?.iron || new THREE.MeshStandardMaterial({ color: 0x33302c, roughness: 0.55, metalness: 0.72, name: "gate_iron" }),
-      // The passage behind a gate is unlit — an open gate must read as a black
-      // mouth, not a hole showing sky through the far side of the building.
-      dark: new THREE.MeshBasicMaterial({ color: 0x080604, name: "gate_void" }),
+      dark: new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, name: "gate_tunnel" }),
     };
+    // Cut-stone courses on the passage (local position: 0.45 m courses,
+    // 0.9 m blocks, staggered, each block a slightly different tone), so the
+    // little light in there falls on masonry, not on a flat colour.
+    this.mat.dark.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vLP;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLP = position;");
+      sh.fragmentShader = sh.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec3 vLP;")
+        .replace("#include <color_fragment>", `#include <color_fragment>
+  float course = vLP.y / 0.45;
+  float along = (vLP.x + vLP.z) / 0.9 + 0.5 * floor(course);
+  vec2 cell = vec2(floor(along), floor(course));
+  float tone = 0.82 + 0.36 * fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+  float joint = smoothstep(0.0, 0.05, fract(course)) * smoothstep(0.0, 0.035, fract(along));
+  // the lamp-lit doorway at the far end (local z ~ -TUNNEL_D) is not masonry
+  if (vLP.z > -${(TUNNEL_D - 0.03).toFixed(2)}) diffuseColor.rgb *= tone * mix(0.45, 1.0, joint);`);
+    };
+    this.mat.dark.customProgramCacheKey = () => "colosseum_gate_tunnel_v2";
 
     this.gates = {};
     for (const def of spec.gates) this.gates[def.id] = this._makeGate(def);
@@ -71,18 +101,84 @@ export class Gates {
 
     const W = def.width;
     // The opening has to live inside the podium: nothing may project above it
-    // or the surround punches through the first tier of seating. The podium's
-    // own cornice then reads as the gate's lintel, which is both cheaper and
-    // more correct than stacking a second entablature on top.
-    const H = Math.min(def.height, podium.height - 0.45);
+    // or the surround punches through the first tier of seating. It stops
+    // ~0.6 m under the cornice so a flat arch of voussoirs fits between the
+    // opening and the cornice (the cornice is the lintel above that). 3.0 m
+    // still clears a mounted eques and the aurochs.
+    const H = Math.min(def.height, podium.height - 1.0);
     const depth = podium.thickness + 1.4;
 
-    // ---- the passage void -------------------------------------------------
-    // A dark box set back into the wall. Without it you see straight through
-    // the building the moment a gate opens.
-    const voidGeo = new THREE.BoxGeometry(W * 0.98, H * 0.98, depth * 2.4);
-    voidGeo.translate(0, H / 2, -depth * 1.2);
-    const voidMesh = new THREE.Mesh(voidGeo, this.mat.dark);
+    // ---- the passage ------------------------------------------------------
+    // A box seen from inside (BackSide), so its arena-facing end is culled
+    // and the floor, walls, vault and back wall show. Unlit vertex colour,
+    // modulated by a cut-stone course pattern in the shader.
+    //
+    // 2026-11-30 critic pass: an open gate read as a flat orange poster on
+    // the wall. The camera sees mostly the BACK wall through the mouth, and
+    // that wall was lit at lamp brightness — the colour test meant for it
+    // (normal +z) actually matched the mouth face, which is culled, so the
+    // back wall took the warm "far" gradient (0.33, 0.17, 0.07) over its whole
+    // face. Now light falls off from the mouth (sand-bounced daylight) to near
+    // black within a few metres, the back wall is dark, and the only warmth is
+    // a small lamp-lit doorway at the far end: a dark passage with depth. The
+    // passage is wider than the opening so the opened leaves lie along its
+    // walls, where they are seen.
+    const TD = TUNNEL_D, TW = W + 0.7;
+    const voidGeo = new THREE.BoxGeometry(TW, H, TD, 4, 3, 14).toNonIndexed();
+    voidGeo.translate(0, H / 2, -TD / 2 - 0.05);
+    let passage;
+    {
+      const p = voidGeo.attributes.position, n = voidGeo.attributes.normal;
+      const c = new Float32Array(p.count * 3);
+      for (let i = 0; i < p.count; i++) {
+        const d = Math.max(0, -p.getZ(i) - 0.05);                    // metres from the mouth
+        // BoxGeometry normals point OUT of the box: the far end wall's is -z
+        // (the mouth's, +z, is the culled face), the floor's is -y.
+        const endWall = n.getZ(i) < -0.5;
+        const floor = n.getY(i) < -0.5;    // outward normal of the floor face points down
+        const ceil = n.getY(i) > 0.5;
+        // daylight bounced in off the sand, falling off with depth
+        let k = 0.20 * Math.exp(-d / 1.7) + 0.014;
+        if (floor) k *= 1.45;
+        if (ceil) k *= 0.55;
+        // a faint lamp half way down, on one wall
+        const lamp = Math.exp(-((d - TD * 0.62) ** 2) / 2.2) * (p.getX(i) * Math.sign(def.theta + 0.1) > 0 ? 0.05 : 0.02);
+        let r = k * 1.0 + lamp * 1.0, gg = k * 0.84 + lamp * 0.55, b = k * 0.66 + lamp * 0.22;
+        // the end wall: dark (its lamp-lit doorway is a separate quad)
+        if (endWall) { r = 0.016; gg = 0.012; b = 0.010; }
+        c[i * 3] = r; c[i * 3 + 1] = gg; c[i * 3 + 2] = b;
+      }
+      voidGeo.setAttribute("color", new THREE.BufferAttribute(c, 3));
+    }
+    // the lit doorway at the far end: an arch-topped glow of lamplight, warm
+    // and brightest low in the middle, falling to the dark of the wall at its
+    // edges (a fan from a point near the threshold). Dim on purpose: a first
+    // version at lamp brightness read as a small yellow poster.
+    {
+      const dw = Math.min(1.7, W * 0.3), dh = Math.min(2.5, H * 0.8), r = dw / 2;
+      const out = [[-r, 0]];
+      for (let k = 0; k <= 4; k++) out.push([-r, ((dh - r) * k) / 4]);
+      for (let k = 1; k < 12; k++) { const a = Math.PI - (Math.PI * k) / 12; out.push([Math.cos(a) * r, dh - r + Math.sin(a) * r]); }
+      for (let k = 4; k >= 0; k--) out.push([r, ((dh - r) * k) / 4]);
+      const C = [0, 0], zD = -TD + 0.01;
+      const hot = [0.13, 0.068, 0.026], rim = [0.03, 0.018, 0.010];
+      const pos = [], col = [], nor = [];
+      for (let k = 0; k < out.length - 1; k++) {
+        let A = out[k], B = out[k + 1];
+        // wound to face the mouth's camera through the BackSide material
+        if ((A[0] - C[0]) * (B[1] - C[1]) - (A[1] - C[1]) * (B[0] - C[0]) > 0) [A, B] = [B, A];
+        for (const [P, c] of [[C, hot], [A, rim], [B, rim]]) { pos.push(P[0], P[1], zD); col.push(...c); nor.push(0, 0, 1); }
+      }
+      const door = new THREE.BufferGeometry();
+      door.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      door.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3));
+      door.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+      voidGeo.deleteAttribute("uv");
+      const merged = mergeGeometries([voidGeo, door], false);
+      voidGeo.dispose(); door.dispose();
+      passage = merged;
+    }
+    const voidMesh = new THREE.Mesh(passage, this.mat.dark);
     voidMesh.name = `${def.id}_void`;
     g.add(voidMesh);
 
@@ -94,7 +190,7 @@ export class Gates {
     sMesh.receiveShadow = true;
     g.add(sMesh);
 
-    const gate = { def, group: g, t: 0, state: "closed", width: W, height: H };
+    const gate = { def, group: g, t: 0, state: "closed", width: W, height: H, tunnel: voidMesh };
 
     if (def.role === "beast") {
       // ---- portcullis -----------------------------------------------------
@@ -122,7 +218,9 @@ export class Gates {
         g.add(hinge);
         gate.leaves.push(hinge);
       }
-      gate.swing = Math.PI * 0.62;
+      // open = flat against the passage walls (90 deg), where the player sees
+      // them; past 90 they cut through the wall and vanished
+      gate.swing = Math.PI * 0.5;
     }
 
     this._apply(gate);
@@ -130,53 +228,62 @@ export class Gates {
   }
 
   /**
-   * Jambs + a flat header, sized to stay entirely within the podium height.
-   * `top` is the hard ceiling the surround must not exceed.
+   * Rusticated jambs and a flat arch of voussoirs (with a projecting
+   * keystone) filling the wall between the opening and the cornice. `top` is
+   * the podium height; the voussoirs stop under its cornice.
    */
   _surround(W, H, depth, top) {
     const parts = [];
-    const jw = 1.0;
-    const headerH = Math.max(0.3, Math.min(0.55, top - H));
+    const jw = 0.8;
+    const zc = -depth / 2 + 0.25;
+    // jambs in three courses, each slightly proud of the one above
+    const courses = 3;
     for (const sx of [-1, 1]) {
-      const j = new THREE.BoxGeometry(jw, H, depth);
-      j.translate(sx * (W / 2 + jw / 2), H / 2, -depth / 2 + 0.3);
-      parts.push(j);
+      for (let k = 0; k < courses; k++) {
+        const h = H / courses, inset = k === 0 ? 0.06 : 0;
+        const j = new THREE.BoxGeometry(jw + inset, h - 0.03, depth + inset);
+        j.translate(sx * (W / 2 + jw / 2), h * k + h / 2, zc + inset / 2);
+        parts.push(j);
+      }
     }
-    const header = new THREE.BoxGeometry(W + jw * 2, headerH, depth * 1.04);
-    header.translate(0, H + headerH / 2, -depth / 2 + 0.3);
-    parts.push(header);
-
-    const m = mergeGeometries(parts, false);
+    // flat arch: wedge blocks radiating from a point well below the opening
+    const archTop = top - 0.38;
+    const span = W + jw * 2, n = 9;
+    const cy = H - span * 0.9;
+    for (let i = 0; i < n; i++) {
+      const x0 = -span / 2 + (span * i) / n, x1 = x0 + span / n;
+      const xm = (x0 + x1) / 2;
+      const key = i === (n - 1) / 2;
+      const b = new THREE.BoxGeometry(span / n - 0.04, archTop - H + (key ? 0.1 : 0), depth + (key ? 0.16 : 0));
+      b.rotateZ(-Math.atan2(xm, H - cy) * 0.35);
+      b.translate(xm, (H + archTop) / 2 + (key ? 0.03 : 0), zc + (key ? 0.08 : 0));
+      parts.push(b);
+    }
+    // A colour per block. The shared marble material is vertex-coloured, and
+    // a geometry with no colour attribute reads (0,0,0) there: the old
+    // surround was drawn BLACK, half of the "black box" at every gate.
+    const flat = parts.map((p, i) => {
+      const g = p.toNonIndexed();
+      const n = g.attributes.position.count, c = new Float32Array(n * 3);
+      const v = 0.86 + ((i * 37) % 11) / 11 * 0.12;
+      for (let k = 0; k < n; k++) { c[k * 3] = v; c[k * 3 + 1] = v * 0.97; c[k * 3 + 2] = v * 0.9; }
+      g.setAttribute("color", new THREE.BufferAttribute(c, 3));
+      return g;
+    });
+    const m = mergeGeometries(flat, false);
     parts.forEach((p) => p.dispose());
     return m;
   }
 
-  /** A planked, iron-banded door leaf built to span 0..w from its hinge. */
+  /**
+   * An oak leaf built to span 0..w from its hinge: one slab carrying the
+   * painted planks, straps and studs, plus a raised frame rail top and
+   * bottom so the edge catches light.
+   */
   _doorLeaf(w, h) {
-    const parts = [];
-    const PLANKS = 6;
-    const pw = w / PLANKS;
-    for (let i = 0; i < PLANKS; i++) {
-      const b = new THREE.BoxGeometry(pw * 0.95, h, 0.22);
-      b.translate(-w / 2 + pw * (i + 0.5), h / 2, 0);
-      parts.push(b);
-    }
-    for (const fy of [0.18, 0.52, 0.86]) {
-      const s = new THREE.BoxGeometry(w * 0.98, h * 0.05, 0.3);
-      s.translate(0, h * fy, 0.02);
-      parts.push(s);
-    }
-    // boss studs
-    for (const fy of [0.18, 0.52, 0.86]) {
-      for (let i = 0; i < 3; i++) {
-        const st = new THREE.BoxGeometry(0.12, 0.12, 0.36);
-        st.translate(-w / 2 + w * (0.2 + 0.3 * i), h * fy, 0.03);
-        parts.push(st);
-      }
-    }
-    const geo = mergeGeometries(parts, false);
-    parts.forEach((p) => p.dispose());
-    const mesh = new THREE.Mesh(geo, this.mat.wood);
+    const slab = new THREE.BoxGeometry(w * 0.99, h, 0.2);
+    slab.translate(0, h / 2, 0);
+    const mesh = new THREE.Mesh(slab, this.mat.wood);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     return mesh;
@@ -278,6 +385,8 @@ export class Gates {
       for (const hinge of g.leaves) {
         hinge.rotation.y = -hinge.userData.side * e * g.swing;
       }
+      // Shut doors hide the passage entirely: do not draw it.
+      if (g.tunnel) g.tunnel.visible = g.t > 0.001;
     }
   }
 

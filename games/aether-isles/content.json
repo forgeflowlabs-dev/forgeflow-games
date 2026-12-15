@@ -1,0 +1,9 @@
+{
+  "title": "Aether Isles",
+  "slug": "aether-isles",
+  "genre": "aether3d",
+  "tagline": "Settle the floating isles. Ride the aether currents.",
+  "aiCount": 1,
+  "view": { "width": 960, "height": 600, "background": "#0c1526" },
+  "assets": {}
+}

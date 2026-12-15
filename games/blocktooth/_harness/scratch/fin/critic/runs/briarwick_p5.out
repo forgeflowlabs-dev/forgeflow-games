@@ -1,0 +1,31 @@
+[01:30:45] == P5 titan checks
+[01:31:00] autostart run briarwick whitestacks 5107 -> play
+[01:31:20]    BRIAR lash {"H": 1.2, "lash_len": [6.91], "lashes": 3, "lash_hits": 3, "shooter_fire_dist": {"n": 101, "min": 7.97, "med": 11.82, "max": 12.27, "by_kind": {"squad": 11.94, "android": 9.08}}, "fires_within_lash": 0}
+[01:32:12]    POP-UP {"trial": 0, "podsR_before": 0, "bursts": 4, "links": [0, 1, 2, 3], "max_link": 3, "burst_t_span": 0.13, "rooted": 0, "frames": ["001_popup0_f0.png", "002_popup0_f1.png", "003_popup0_f2.png", "004_popup0_f3.png", "005_popup0_f4.png", "006_popup0_f5.png"]}
+[01:32:33]   DRAFT 1 (lv 2, SLOTS 0/8 | MUTATION REPORT): [('DOMINO ZONING', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1'), ('TRELLIS PERMIT', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1'), ('WRECKING PERMIT', 'NEW — TAKES A SLOT (1/8)', 'STACKS0 → 1')] -> key 1; owned 0->1; overlaps 9 [{'a': '+15% contact smash damage.', 'ac': 'bt-dossier-desc', 'b': 'WP', 'bc': '', 'px': 1627}, {'a': '+15% chain range, +5% hook power.', 'ac': 'bt-dossier-desc', 'b': 'DZ', 'bc': '', 'px': 1331}, {'a': '+8% BURR LASH length, +6% area.', 'ac': 'bt-dossier-desc', 'b': 'TP', 'bc': '', 'px': 1195}]
+[01:32:46]    POP-UP {"trial": 1, "podsR_before": 0, "bursts": 1, "links": [0], "max_link": 0, "burst_t_span": 0.0, "rooted": 0, "frames": ["008_popup1_f0.png", "009_popup1_f1.png", "010_popup1_f2.png", "011_popup1_f3.png", "012_popup1_f4.png", "013_popup1_f5.png"]}
+[01:32:53]   DRAFT 2 (lv 3, SLOTS 1/8 | MUTATION REPORT): [('WRECKING PERMIT', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1'), ('RESTRAINING ORDER', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1'), ('EXPRESS LANE', 'NEW — TAKES A SLOT (2/8)', 'STACKS0 → 1')] -> key 1; owned 1->2; overlaps 9 [{'a': '+15% contact smash damage.', 'ac': 'bt-dossier-desc', 'b': 'WP', 'bc': '', 'px': 1743}, {'a': 'When hurt: 30% chance to release a 1.2-b', 'ac': 'bt-dossier-desc', 'b': 'RO', 'bc': '', 'px': 1323}, {'a': '+7% move speed.', 'ac': 'bt-dossier-desc', 'b': 'EL', 'bc': '', 'px': 1116}]
+[01:33:01]     model_I away H 1.7 rank 0 heading -1.76
+[01:33:05]     model_I toward H 1.7 rank 0 heading 0.79
+[01:33:09]     model_I right H 1.7 rank 0 heading 2.36
+[01:33:18]     model_III away H 14.0 rank 2 heading 3.75
+[01:33:24]     model_III toward H 14.0 rank 2 heading -0.11
+[01:33:34]     model_III right H 14.0 rank 2 heading 2.36
+[01:33:49]     model_V away H 60.0 rank 4 heading 3.53
+[01:33:54]     model_V toward H 60.0 rank 4 heading 0.79
+[01:34:01]     model_V right H 60.0 rank 4 heading 2.86
+[01:34:14] autostart run briarwick whitestacks 5507 -> play
+[01:34:18]    ring trials: bossSpawn stencil1 True stencil1
+[01:34:24]   EVENT {"_t": 0.8333333333333333, "type": "rankUp", "rank": 1}
+[01:34:24]   EVENT {"_t": 2.0000000000000027, "type": "gateSpawn", "gate": "stencil1", "slot": 1, "rematch": false}
+[01:34:27]    RING {"n": 0, "mode": "blind", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.55, "d_start": 3.44, "d_land": 15.99, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 0, "shot": "024_ringtrial0_blind.png"}
+[01:34:35]    RING {"n": 1, "mode": "walk", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.08, "d_start": 3.39, "d_land": 11.63, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 10.5, "shot": "025_ringtrial1_walk.png"}
+[01:34:39]    RING {"n": 2, "mode": "blind", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.08, "d_start": 0.0, "d_land": 12.64, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 7.3, "shot": "026_ringtrial2_blind.png"}
+[01:34:45]   EVENT {"_t": 22.066666666666922, "type": "bossPhase", "phase": 2}
+[01:34:46]    RING {"n": 3, "mode": "walk", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.08, "d_start": 0.0, "d_land": 7.87, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": true, "hp_lost": 8.7, "shot": "027_ringtrial3_walk.png"}
+[01:35:03]    RING {"n": 4, "mode": "blind", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.46, "d_start": 3.06, "d_land": 5.34, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 38.1, "shot": "028_ringtrial4_blind.png"}
+[01:35:09]   EVENT {"_t": 37.100000000000456, "type": "bossPhase", "phase": 3}
+[01:35:10]    RING {"n": 5, "mode": "outside", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.69, "d_start": 5.79, "d_land": 16.37, "d_at_fire": null, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 0, "shot": "029_ringtrial5_outside.png"}
+[01:35:20]    RING {"n": 5, "mode": "outside", "boss": "stencil1", "circle_r": 2.25, "r0": 9.45, "r1": 13.25, "R": 2.1, "H": 5, "windup": 1.28, "d_start": 6.04, "d_land": 1.06, "d_at_fire": 2.37, "in_ring_band_at_fire": false, "ring_hit": false, "hp_lost": 36.7, "shot": "030_ringtrial5_outside.png"}
+[01:38:19] diagnostics: {'consoleErrors': 0, 'shader': 0, 'warnings': 2, 'pageErrors': 0, 'screenshotErrors': 0, 'windowErrors': 0, 'failedRequests': 0}
+[01:38:19] DONE

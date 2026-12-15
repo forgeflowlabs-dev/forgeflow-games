@@ -79,7 +79,8 @@ export class Spawner {
       // ---- difficulty ring: forest (easy) → graveyard → desert → snow (hardest) ----
       if (biome === 'graveyard') {           // tier 2 — the undead: ghosts, zombies, skeletons (no wraith; that's tier 4)
         if (day) return roll < 0.4 ? 'zombie' : roll < 0.72 ? 'skeleton' : roll < 0.9 ? 'demonEye' : 'ghost';
-        return roll < 0.36 ? 'ghost' : roll < 0.64 ? 'skeleton' : 'zombie';
+        // v4.3 curve: 36% ghosts (def 10, ignore armor) made the first undead night a cliff for iron-tier gear (selftest_curve.mjs); zombies lead now
+        return roll < 0.20 ? 'ghost' : roll < 0.44 ? 'skeleton' : 'zombie';
       }
       if (biome === 'desert') {              // tier 3 — wasps (hornets) + tougher desert mobs
         if (day) return roll < 0.35 ? 'hornet' : roll < 0.6 ? 'antlion' : roll < 0.8 ? 'vulture' : 'sandSlime';
@@ -87,14 +88,15 @@ export class Spawner {
       }
       if (biome === 'snow') {                // tier 4 — the hardest: vikings, ice wolves, archers, wraiths
         if (day) return roll < 0.35 ? 'iceWolf' : roll < 0.6 ? 'undeadViking' : roll < 0.82 ? 'skeletonArcher' : 'iceSlime';
-        return roll < 0.3 ? 'undeadViking' : roll < 0.55 ? 'iceWolf' : roll < 0.8 ? 'wraith' : 'skeletonArcher';
+        return roll < 0.2 ? 'undeadViking' : roll < 0.55 ? 'iceWolf' : roll < 0.75 ? 'wraith' : 'skeletonArcher';   // v4.3 curve: wolves (fast, 55 HP) lead; vikings/wraiths (100/90 HP) are the minority
       }
       // tier 1 — forest (spawn): EASY. Slimes by day; nights stay gentle (slimes + a few weak eyes /
       // a lone zombie). No ghosts, wraiths, or hornets anywhere near spawn.
       if (day) return roll < 0.5 ? 'greenSlime' : roll < 0.8 ? 'blueSlime' : roll < 0.94 ? 'jungleSlime' : 'pinky';
-      if (roll < 0.42) return 'greenSlime';
-      if (roll < 0.68) return 'blueSlime';
-      if (roll < 0.85) return 'demonEye';
+      if (roll < 0.40) return 'greenSlime';
+      if (roll < 0.64) return 'blueSlime';
+      if (roll < 0.80) return 'demonEye';
+      if (roll < 0.86) return 'goblinScout';    // defined since v3 but never spawned
       return 'zombie';
     }
     if (band === 'underground') {
@@ -105,7 +107,7 @@ export class Spawner {
       if (roll < 0.45) return 'motherSlime';
       if (roll < 0.68) return 'caveBat';
       if (roll < 0.82) return 'spider';
-      return roll < 0.94 ? 'giantWorm' : 'ghost';
+      return roll < 0.92 ? 'giantWorm' : roll < 0.96 ? 'wanderingEye' : 'ghost';   // wanderingEye: defined since v3 but never spawned
     }
     if (band === 'cavern') {
       if (biome === 'jungle') return roll < 0.4 ? 'giantBat' : roll < 0.75 ? 'snatcher' : 'hornet';
@@ -127,7 +129,7 @@ export class Spawner {
   }
 
   activeCount() {
-    return this.enemies.filter(e => !e.boss).length;
+    return this.enemies.filter(e => !e.boss && !e.def.invader && e.ownerId == null).length;
   }
 
   tick(game) {
@@ -143,13 +145,13 @@ export class Spawner {
     const safeW = cam ? Math.ceil(cam.viewW() / TILE / 2) + 5 : SAFE_HALF_W;
     const safeH = cam ? Math.ceil(cam.viewH() / TILE / 2) + 4 : SAFE_HALF_H;
     const spawnW = safeW + 30, spawnH = safeH + 20;
-    if (this.activeCount() < maxSpawns && Math.random() < 1 / rate) {
+    if (this.activeCount() < maxSpawns && Math.random() < 1 / rate && !game.events?.quiet()) {
       this.trySpawn(game, ptx, pty, band, safeW, safeH, spawnW, spawnH);
     }
     // despawn far enemies
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const e = this.enemies[i];
-      if (e.boss) continue;
+      if (e.boss || e.def.invader || e.ownerId != null) continue;      // bosses, procession marchers and a boss's minions are never distance-despawned
       const dx = Math.abs(e.cx - p.x), dy = Math.abs(e.cy - p.y);
       if (dx > DESPAWN_DIST_X || dy > DESPAWN_DIST_Y) { this.enemies.splice(i, 1); continue; }
       const offscreen = dx > safeW * TILE || dy > safeH * TILE;
@@ -172,6 +174,7 @@ export class Spawner {
       // works, and it keeps jungle hornets etc. from leaking into the forest when the player is
       // just outside a biome edge (spawn zone is 84 tiles wide, wider than the buffer between them).
       let type = this.pickType(band, game.tick, game.bloodMoon, ptx);
+      { const th = game.dungeonTheme?.(ptx, pty); if (th && Math.random() < 0.6) type = th; }   // v4.3: inside / beside a discovery structure the roster is themed
       // sky layer: harpies rule the heights
       if (ty < this.world.h * 0.08 && Math.random() < 0.7) type = 'harpy';
       const def = ENEMIES[type] ?? { w: 20, h: 40 };   // single source of truth for hitbox size

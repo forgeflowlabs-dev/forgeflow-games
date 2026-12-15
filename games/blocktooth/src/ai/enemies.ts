@@ -39,6 +39,7 @@ import { spawnProjectile } from '../combat/projectiles.ts';
 import { spawnTelegraph } from '../combat/telegraphs.ts';
 import { damageTitanArea } from '../combat/damage.ts';
 import { endlessHpMul } from '../meta/endless.ts';
+import { diffOf } from '../core/difficulty.ts';
 import { redLightActive } from '../meta/powerups.ts';
 import { bindPlayer, unbindPlayer, withPlayer } from '../core/players.ts';
 import { enemyTargetSlot, nearestLiveSlot, redLightFor } from '../combat/targets.ts';
@@ -573,7 +574,7 @@ export function spawnEnemy(w: World, kind: EnemyKind, x: number, z: number, opts
   const def = ENEMIES[kind];
   const T = w.titan, B = w.city.bounds, r = w.rng.ai;
   const elite = kind === 'elite' || opts?.elite === true;
-  let hp = def.hp * (1 + ENEMY_HP_PER_MIN * Math.max(0, w.t) / 60) * (ENEMY_HP_RANK_MUL[T.rank] ?? 1) * endlessHpMul(w);   // v2: endless (1 otherwise)
+  let hp = def.hp * (1 + ENEMY_HP_PER_MIN * Math.max(0, w.t) / 60) * (ENEMY_HP_RANK_MUL[T.rank] ?? 1) * endlessHpMul(w) * diffOf(w).enemyHp;   // v2: endless (1 otherwise); DIFFICULTY
   if (elite && kind !== 'elite') hp *= VETERAN_HP_MUL;
   if (!Number.isFinite(x) || !Number.isFinite(z)) { x = T.x; z = T.z; }
   const P = { x, z };
@@ -1146,6 +1147,7 @@ function integrate(w: World, e: AiEnemy, dt: number): number {
 export function stepEnemies(w: World): void {
   const vs = w.mode === 'vs';
   const dt = w.dt, es = w.enemies;
+  const AGGR = diffOf(w).aggression;
   let T = w.titan;                       // VS: re-pointed at each unit's target below
 
   // cancel pending tells whose owner died (a dead tank does not fire its shell)
@@ -1207,7 +1209,7 @@ export function stepEnemies(w: World): void {
     e.t += dt;
     if (e.flash > 0) e.flash = Math.max(0, e.flash - dt);
     if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) { e.slowT = 0; e.slowMul = 1; } }
-    if (e.cd > 0) e.cd -= dt;
+    if (e.cd > 0) e.cd -= dt * AGGR;
     const spMul = e.slowT > 0 ? clamp(e.slowMul, 0, 1) : 1;
     const sp = ENEMIES[e.kind].speed * spMul;
 

@@ -1,11 +1,20 @@
 {
   "title": "Rummikub",
-  "short_description": "Calm 3D Rummikub — 106 numbered tiles, form runs and groups, race to empty your rack against a thoughtful AI.",
-  "description": "A cozy, unhurried game of Rummikub rendered in clean 3D. Draw from a pool of 106 tiles (1–13 in four colours, twice over, plus two jokers) and build them onto the table as GROUPS (the same number in different colours) and RUNS (consecutive numbers in one colour). Your first play — the initial meld — must total at least 30 points. Lay off spare tiles onto sets already on the table, use jokers as wild, and if you can't play, draw. Empty your rack before the AI empties its own to win. Turned ivory tiles on a warm felt table under soft light, with gentle piano. Click tiles in your rack to select, then Play.",
+  "short_description": "3D Rummikub for 2 to 4 players: build runs and groups, rearrange the table, and empty your rack first against a computer that plays at four real strengths.",
+  "description": "Rummikub in 3D with a tested rules engine. 106 tiles (1-13 in four colours, twice, plus two jokers). Build GROUPS (same number, different colours) and RUNS (consecutive numbers in one colour). Your first play must total at least 30 points from your own rack. After that you can split, merge and rearrange every set on the table, swap out jokers, and lay tiles onto sets, as long as every set is valid when you end your turn. Play against 1 to 3 computer opponents at Gentle, Casual, Sharp or Expert strength. Drag tiles or tap a tile then tap where it goes, on desktop and phone. Sets glow red until valid, with undo, reset turn, sort by runs or groups, a hint, an optional turn timer, six table styles and 17 achievements for signed-in players. Single device only: there is no online play, because a hidden rack cannot be kept hidden on the shared relay.",
   "genre": "board_game",
   "sub_genre": "rummikub",
   "difficulty": "medium",
   "status": "published",
-  "controls_keyboard": "Left-click tiles in your rack to select · Play lays valid sets · Draw takes a tile · Right-drag rotate camera · scroll zoom · Esc pause · F3 debug",
-  "tags": ["board-game", "rummikub", "rummy", "tiles", "turn-based", "3d", "calm"]
+  "controls_keyboard": "Drag or click a tile, then click a set / empty felt / your rack · Enter end turn · D draw · Z undo · R reset turn · S sort · H hint · Esc pause · F3 debug",
+  "tags": [
+    "board-game",
+    "rummikub",
+    "rummy",
+    "tiles",
+    "turn-based",
+    "3d",
+    "ai",
+    "achievements"
+  ]
 }

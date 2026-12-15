@@ -3,6 +3,23 @@
 // YOUR BEST ON FILE, RESTRUCTURED, EXTENDED COVERAGE, IT WOULD NOT LEAVE., KEEP GOING) or is house copy in
 // the WARD-7 voice. None of it repeats the reference's copy (§0.7).
 
+/** DIFFICULTY (core/difficulty.ts): names, one-line blurbs, the HUD / front-page badge text. */
+export const DIFFICULTY_STR = {
+  names: { casual: 'CASUAL', normal: 'NORMAL', hard: 'HARD', nightmare: 'NIGHTMARE' } as Record<string, string>,
+  blurbs: {
+    casual: 'Sturdier titan, faster healing, thinner crowds. Relax and smash.',
+    normal: 'The intended broadcast. Hits land harder, wounds linger, Response Surges come.',
+    hard: 'Heavy hits, deep wounds, scarce street food, veteran escorts and a second RAMROD.',
+    nightmare: 'Everything hunts you. Scars barely mend. Two extra RAMRODs. Good luck.',
+  } as Record<string, string>,
+  badge: { casual: 'CASUAL', normal: 'NORMAL', hard: 'HARD', nightmare: 'NIGHTMARE' } as Record<string, string>,
+  /** front page line under the stats */
+  frontPage: 'DIFFICULTY: {name}',
+  /** HUD wound tag */
+  wound: 'WOUND',
+  surge: 'SURGE {n}',
+} as const;
+
 export const SCREENS = {
   // ── GOALS & RECORDS entry chip (title + select confirm bars) ──
   goalsChip: 'GOALS & RECORDS',
@@ -14,6 +31,7 @@ export const SCREENS = {
     paletteLabel: 'COLOURWAY',
     paletteCanon: 'AS FILMED',
     perkLabel: 'STARTING PERK:',
+    diffLabel: 'DIFFICULTY:',
     perkNone: 'NONE',
     perkNoneDesc: 'No paperwork. Straight to air.',
     lockedBy: 'LOCKED · FILE {goal}',

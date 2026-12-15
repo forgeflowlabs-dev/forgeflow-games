@@ -21,9 +21,58 @@
 import { Combat, Fighter, PHASE, FEEL } from "./combat.js";
 import { Brain, BEAST_PROFILES } from "./ai.js";
 import { WEAPONS, ARMATURAE } from "../data/weapons.js";
-import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, makeOpponent } from "../data/roster.js";
-import { mulberry32, clamp } from "../core/util.js";
+import { ARMATURA_ROSTER, CHAMPIONS, MUNUS, LADDER, makeOpponent } from "../data/roster.js";
+import { mulberry32, clamp, hashStr } from "../core/util.js";
 import { Joust } from "./joust.js";
+import { CrowdMood } from "./crowd_mood.js";
+
+/**
+ * The summa rudis's limit on one engagement, seconds (W05: 150 -> 180,
+ * COMBAT_DIRECTION 4.10 — a duel under the duel rules lasts 40-140 s by rank,
+ * so 150 s stopped legend bouts that were still being fought). The ruling
+ * itself is unchanged: strict advantage, no contact goes against the player.
+ */
+export const REFEREE_S = 180;
+/** The referee does not reward running (see the clock in update()). */
+export const REFEREE_RETREAT = { near: 6.0, speed: 0.5, share: 0.35 };
+/**
+ * SHIP PASS (S4): THE CLOCK DOES NOT REWARD WAITING. A side that started fewer than one blow per
+ * REFEREE_BLOW_EVERY seconds of the engagement cannot be given the referee's ruling; if neither side
+ * fought, the player loses it. (Counter-punching the thraex for three minutes may win the clock; never
+ * attacking may not.) A blow is any swing a man starts (a riposte, a kick and a net cast included).
+ */
+export const REFEREE_BLOW_EVERY = 12;
+/**
+ * SHIP PASS (S3a): the numbers behind the two safety nets (the names are the contract's).
+ *   easy: the enemy decides one rank lower (never below tiro), deals x easyEnemyDamage, takes the
+ *         player's blows at x easyPlayerDamage, and winds up x easyWindup (finish lane: see below).
+ *   mercy n (0-3, lost this bout n times in a row): enemy hp x mercyHp^n, damage x mercyDamage^n;
+ *         from step mercyDropFrom his decisions one rank lower again.
+ */
+/** SHIP PASS (S3c): the survival bouts' waves: men per wave at most, and health back between waves. */
+export const SURVIVAL = { maxPerWave: 2, breatherHp: 0.30 };
+export const DIFFICULTY = {
+  easyDrop: 1, easyEnemyDamage: 0.60, easyPlayerDamage: 1.40, easyWindup: 1.15,
+  // FINISH LANE (2026-12-07), after the critic found clicking won 'easy' up to the champions and
+  // guarding on sight came too late: easy forgives a man who DEFENDS, not the trade -
+  //   easyEnemyTrade   an enemy blow that lands on the player in his own blow (a trade) x this, not x0.60
+  //   easyMinWindup    an enemy's opening blow winds up at least this long (a guard on sight is in time)
+  //   easyReadWindow   a roll begun this long before an enemy blow lands is a read (normal: 0.25 s)
+  //   easyParriedReel  a parried enemy reels this much longer (a seen-and-pressed riposte lands)
+  easyEnemyTrade: 0.80, easyMinWindup: 0.50, easyReadWindow: 0.60, easyParriedReel: 1.30,
+  // V71 RULES LANE (2026-12-08): easyLevelledWindup  the spearman's levelled jab winds up at least this long
+  easyLevelledWindup: 0.45,
+  // V71: easyCoverWindow  the lighter blows are for a man who guarded or rolled within this many seconds (0: off)
+  easyCoverWindow: 8,
+  // V71: easySweepSide  a side roll on the read clears the minotaur's sweep on 'easy' (1) or only a back roll (0)
+  easySweepSide: 1,
+  mercyHp: 0.85, mercyDamage: 0.88, mercyDropFrom: 2,
+};
+
+/** (new-fight lane) Does a loss to this card earn mercy? Not the training bout, an endless bout or a joust. */
+export function mercyApplies(def) {
+  return !!def && def.type !== "paegniarius" && def.type !== "joust" && !def.endless;
+}
 
 export const STATE = {
   IDLE: "idle",
@@ -37,6 +86,8 @@ export const STATE = {
 
 /** Beat lengths in seconds. */
 const BEAT = { entry: 4.4, salute: 2.2, verdict: 3.2, exit: 3.0 };
+/** (v71 fixer) while the first bout's lessons are open the tutor keeps at least this share of his health (Match.tutorLesson) */
+export const TUTOR_LESSON_FLOOR = 0.3;
 
 // ---------------------------------------------------------------------------
 // CHAMPION TRAITS — the boss identity, finally consumed. The roster carried a
@@ -82,6 +133,23 @@ function applyTrait(f, trait) {
   if (trait && TRAITS[trait]) { TRAITS[trait](f); f.trait = trait; }
 }
 
+/**
+ * The names the ladder card before `def` gives its men (its own name stream, champions reserved), so two
+ * cards in a row never put the same name on the sand. Pure: the same names every call.
+ */
+function prevCardNames(def, playerName) {
+  const i = LADDER.findIndex((d) => d.id === def.id);
+  const prev = i > 0 ? LADDER[i - 1] : null;
+  if (!prev || prev.waves) return [];
+  const specs = [];
+  if (prev.factions && prev.factions.length) prev.factions.forEach((g) => g.forEach((sp) => specs.push(sp)));
+  else (prev.opponents || []).forEach((sp) => specs.push(sp));
+  (prev.allies || (prev.ally ? [prev.ally] : [])).forEach((sp) => specs.push(sp));
+  const rng = mulberry32(hashStr(`names:${prev.id}`));
+  const taken = new Set([playerName, ...CHAMPIONS.map((c) => c.name)].filter(Boolean));
+  return specs.filter((sp) => sp && !sp.champion && sp.armatura).map((sp) => makeOpponent(sp.armatura, { skill: sp.skill, rng, taken }).name);
+}
+
 export class Match {
   /**
    * @param {object} opts
@@ -90,20 +158,36 @@ export class Match {
    *   seed      deterministic bout seed
    *   hooks     { onState, onEvent, onSpawn, onDespawn, onCue }
    */
-  constructor({ def, inventory, seed = 1, hooks = {} } = {}) {
+  constructor({ def, inventory, seed = 1, hooks = {}, difficulty = "normal", mercy = 0 } = {}) {
     this.def = def;
     this.inv = inventory;
     this.seed = seed;
     this.hooks = hooks;
+    // SHIP PASS (S3a): THE TWO SAFETY NETS. difficulty "easy" | "normal" (an old save has none: normal);
+    // mercy 0-3 = the player lost this bout that many times in a row (boot.js keeps save.mercy[boutId]).
+    this.difficulty = difficulty === "easy" ? "easy" : "normal";
+    this.mercy = Math.max(0, Math.min(3, Math.floor(+mercy || 0)));
+    // (new-fight lane) MERCY DOES NOT APPLY to the training bout (the tutor already pulls his blows),
+    // the Pit and any other endless bout (depth is its score), or the joust (its own sim, no foe to
+    // weaken): those cards are fought as they are, whatever the save says.
+    if (!mercyApplies(def)) this.mercy = 0;
     this.rng = mulberry32(seed);
 
     this.combat = new Combat({ seed, onEvent: (e) => this._onCombatEvent(e) });
+    // SHIP PASS (S3c): how many enemies may attack the player at once — one in a tiro, gregarius or
+    // veteranus bout, two from primus up (ai.js _claimAttackToken; a holder keeps it for his exchange)
+    // (a card may set its own, lower: the bridge of p2 lets one man at a time climb to the player)
+    this.combat._tokenCap = def && def.tokenCap ? def.tokenCap : def && ["tiro", "gregarius", "veteranus"].includes(def.rank) ? 1 : 2;
     this.brains = new Map();          // fighterId -> Brain
     this.state = STATE.IDLE;
     this.stateT = 0;
     this.time = 0;
     this.result = null;
     this.crowdFavour = 0.5;
+    // (v72) THE CROWD AS A JUDGE (sim/crowd_mood.js): a pure observer of the fight - no rule, AI or rng reads
+    // it. The view voices it; a won bout's purse gets the crowd's gift from its average. Not for the joust
+    // (its own sim, no blows to count); the training bout's stands never boo.
+    this.mood = def && def.type === "joust" ? null : new CrowdMood({ playerId: "player", booing: !(def && def.type === "paegniarius") });
     this.playerKills = 0;
     this.tookDamage = false;
     this.wave = 0;
@@ -225,8 +309,15 @@ export class Match {
     }
 
     // Names must be unique on the sand — see makeOpponent's `taken`.
-    this._names = this._names || new Set([this.inv?.name].filter(Boolean));
-    const o = makeOpponent(spec.armatura, { skill: spec.skill, rng: this.rng, taken: this._names });
+    // (finish-3) Also reserved: every champion's name (a random man called Spiculus beside you in p1 while
+    // Spiculus is the v5 champion) and the names the PREVIOUS card's men draw (the tutor of t1 and the
+    // thraex of t2 were both Masinissa; p1/p2 and c3/k1 also shared a man). Names only: nothing a fight uses.
+    this._names = this._names || new Set([this.inv?.name, ...CHAMPIONS.map((c) => c.name), ...prevCardNames(this.def, this.inv?.name)].filter(Boolean));
+    // (finish lane, 2026-12-07) THE SAME MAN ON A RETRY. The name and origin were drawn from the bout's
+    // own rng, so the man in "he fought yesterday" (mercy) was a stranger on every try. A card's men are
+    // drawn from a stream of their own, keyed on the card (survival waves keep the bout's rng: new men)
+    const nameRng = this.def.waves ? this.rng : (this._nameRng || (this._nameRng = mulberry32(hashStr(`names:${this.def.id}`))));
+    const o = makeOpponent(spec.armatura, { skill: spec.skill, rng: nameRng, taken: this._names });
     const base = ARMATURAE[spec.armatura] || ARMATURAE.thraex;
     const ang = (index / 3) * Math.PI - Math.PI / 2;
     // The id carries a monotonic sequence, NOT the spawn index.
@@ -246,7 +337,8 @@ export class Match {
     const f = new Fighter({
       id: `opp${this._spawnSeq}_${o.armatura}`, name: o.name, team,
       weapon: o.loadout.weapon, shield: o.loadout.shield, armour: o.loadout.armour,
-      hp: base.hp || 100,
+      // round 4 (fourth pass, S10): a ladder card may weigh one opponent (spec.hpMult, as a champion's)
+      hp: Math.round((base.hp || 100) * (spec.hpMult || 1)),
       bulk: base.bulk || 0,
       x: 13 + index * 1.6, z: Math.sin(ang) * 4.5, facing: -Math.PI / 2,
     });
@@ -304,6 +396,15 @@ export class Match {
     }
 
     this.player = this.combat.add(this._makePlayer());
+    if (this.difficulty === "easy") {
+      this.player._dmgOut = DIFFICULTY.easyPlayerDamage;   // (ship pass, S3a)
+      // (finish lane) a roll begun this long before a blow lands is a read (normal: DUEL.stepReadWindow)
+      if (DIFFICULTY.easyReadWindow) this.player._readWindow = DIFFICULTY.easyReadWindow;
+      // (v71) the lighter enemy blows are for a man who covers (combat.js _uncovered)
+      if (DIFFICULTY.easyCoverWindow) this.player._coverWindow = DIFFICULTY.easyCoverWindow;
+      // (v71) a side roll on the read clears the giant's sweep too (combat.js _applyDuelHit)
+      if (DIFFICULTY.easySweepSide) this.player._sweepSide = true;
+    }
     this.spawned.push({ fighter: this.player, role: "player" });
 
     const enroll = (made, role) => {
@@ -311,7 +412,12 @@ export class Match {
       this.brains.set(f.id, new Brain(f, {
         skill: made.skill, style: made.style,
         seed: Math.floor(this.rng() * 1e9), combat: this.combat,
+        decisionDrop: role === "ally" ? 0 : this._decisionDrop(),
       }));
+      if (role !== "ally") this._weaken(f);
+      // FINISH LANE (2026-12-07): A NON-LETHAL CARD (t1, "Nobody dies") - a beaten opponent YIELDS at 1 hp
+      // (combat.js 'yield'); he used to die, lie in a blood pool and count as a kill
+      if (role !== "ally" && this.def.lethal === false) f._yieldsAt1 = true;
       this.spawned.push({ fighter: f, role });
       return f;
     };
@@ -368,6 +474,48 @@ export class Match {
     return this;
   }
 
+  /** SHIP PASS (S3a): how many ranks lower the enemies decide (easy: one; mercy 2+: one more). */
+  _decisionDrop() {
+    return (this.difficulty === "easy" ? DIFFICULTY.easyDrop : 0) + (this.mercy >= DIFFICULTY.mercyDropFrom ? 1 : 0);
+  }
+
+  /** SHIP PASS (S3a): an enemy under the difficulty and the mercy steps (hp, damage, wind-ups). */
+  _weaken(f) {
+    if (!f || f.team === 0) return;
+    const m = this.mercy;
+    const hpK = Math.pow(DIFFICULTY.mercyHp, m);
+    if (hpK !== 1) { f.maxHp = Math.max(1, Math.round(f.maxHp * hpK)); f.hp = f.maxHp; }
+    f._dmgOut = (this.difficulty === "easy" ? DIFFICULTY.easyEnemyDamage : 1) * Math.pow(DIFFICULTY.mercyDamage, m);
+    f._dmgOutBare = Math.pow(DIFFICULTY.mercyDamage, m);   // (v71) on a man who has not covered: the mercy steps only
+    // (finish lane) a blow that lands on the player in his own swing - a trade - is not forgiven as much
+    if (this.difficulty === "easy" && DIFFICULTY.easyEnemyTrade !== undefined) f._dmgOutTrade = DIFFICULTY.easyEnemyTrade * Math.pow(DIFFICULTY.mercyDamage, m);
+    if (this.difficulty === "easy") { f._diffWindup = DIFFICULTY.easyWindup; f._diffMinWU = DIFFICULTY.easyMinWindup || 0; f._diffMinWULev = DIFFICULTY.easyLevelledWindup || 0; f._parriedReel = DIFFICULTY.easyParriedReel || 1; }
+  }
+
+  /**
+   * SHIP PASS (S6): A TUTORIAL LESSON. For `seconds` the tutor (t1's paegniarius) offers the opening
+   * the lesson teaches: "guard" (he holds a covering guard: kick it), "heavy" (he throws slow heavies:
+   * parry one), "thrust" (he throws thrusts: side-step one), or null to clear. A no-op in any bout
+   * without a tutor. boot.js calls it at the start of the kick, parry and side-step lessons.
+   */
+  tutorLesson(kind, seconds = 0, opts = null) {
+    const k = kind === "guard" || kind === "heavy" || kind === "thrust" ? kind : null;
+    for (const b of this.brains.values()) if (b.skillName === "tutor" && b.setLesson) b.setLesson(k, seconds);
+    // (v71 fixer) THE TUTOR STANDS UNTIL THE LESSONS ARE TAUGHT. opts.open true: his health does not go below
+    // TUTOR_LESSON_FLOOR of it (combat.js _lessonFloor, event `lesson_hold`); false: the floor is gone and the
+    // next blow that would end him makes him yield, as before. The cut and chain lessons alone took him to his
+    // yield in 8 cuts at fight time 12.7 s, with the guard lesson on screen at 0/3 (critic v71, d_t1), so the
+    // first bout never taught the guard. Only boot.js's lessons set it; a sim run without them is unchanged.
+    if (opts && typeof opts.open === "boolean") {
+      for (const [id, b] of this.brains) {
+        if (b.skillName !== "tutor") continue;
+        const f = this.combat.fighters.find((x) => x.id === id);
+        if (f) f._lessonFloor = opts.open ? Math.max(1, Math.round(f.maxHp * TUTOR_LESSON_FLOOR)) : 0;
+      }
+    }
+    return k;
+  }
+
   // -- state machine --------------------------------------------------------
 
   _setState(s) {
@@ -388,6 +536,9 @@ export class Match {
   update(dt, playerCmd = {}) {
     this.time += dt;
     this.stateT += dt;
+    // (finish-3) the result card's TIME is the fight itself: a 13-s hunt read "27s" with the entry, salute
+    // and verdict counted (critic 2). `duration` keeps the whole bout for the tools that read it.
+    if (this.state === STATE.FIGHT) this.fightTime = (this.fightTime || 0) + dt;
 
     switch (this.state) {
       case STATE.ENTRY:
@@ -397,7 +548,7 @@ export class Match {
 
       case STATE.SALUTE:
         // Nothing can hurt anyone yet — a beat to read the opponent.
-        if (this.stateT >= BEAT.salute) { this._cue("horn", { kind: "begin" }); this._setState(STATE.FIGHT); }
+        if (this.stateT >= BEAT.salute) { this._cue("horn", { kind: "begin" }); this._setState(STATE.FIGHT); if (this.player && this.combat) this.player._coverSince = this.combat.time; }
         break;
 
       case STATE.FIGHT:
@@ -405,6 +556,9 @@ export class Match {
         break;
 
       case STATE.VERDICT:
+        // The deciding blow's slow-motion and hit-stop run out here; the
+        // fight itself is over (see Combat.settle).
+        this.combat.settle(dt);
         if (this.stateT >= BEAT.verdict) {
           this._cue("gate_open", { gate: "libitinaria" });
           this._setState(STATE.EXIT);
@@ -412,6 +566,7 @@ export class Match {
         break;
 
       case STATE.EXIT:
+        this.combat.settle(dt);
         if (this.stateT >= BEAT.exit) this._finish();
         break;
 
@@ -443,6 +598,34 @@ export class Match {
       if (f && f.alive) this.combat.command(f, brain.update(dt));
     }
     this.combat.update(dt);
+    // (v72) the crowd's mood follows the fight (an observer: crowd_mood.js)
+    if (this.mood && this.player) this.mood.tick(dt, this.combat, this.player);
+
+    // WHO WAS FIGHTING (the referee's eye; target-mode fix-up 2026-12-01). The
+    // clock counts, while a hostile man stands within REFEREE_RETREAT.near m of the
+    // player, the seconds he spends giving ground (moving away from the nearest
+    // hostile faster than REFEREE_RETREAT.speed). The summa rudis below does not
+    // reward running: a man who gave ground for more than REFEREE_RETREAT.share
+    // of that time cannot take the bout on the clock (retreat-and-click took the
+    // minotaur 45 times in 300 on the referee's ruling).
+    if (this.player.alive) {
+      let nf = null, nd = Infinity;
+      for (const f of this.combat.fighters) {
+        if (!f.alive || f.team === this.player.team) continue;
+        const d = Math.hypot(f.x - this.player.x, f.z - this.player.z);
+        if (d < nd) { nd = d; nf = f; }
+      }
+      if (nf && nd <= REFEREE_RETREAT.near) {
+        this._nearT = (this._nearT || 0) + dt;
+        const away = ((this.player.vx || 0) * (this.player.x - nf.x) + (this.player.vz || 0) * (this.player.z - nf.z)) / Math.max(nd, 1e-6);
+        if (away > REFEREE_RETREAT.speed) this._retreatT = (this._retreatT || 0) + dt;
+      } else if (nf) {
+        // keeping out of everyone's reach is running too (a kiter whose allies
+        // did the fighting took g3 and p1 on the clock)
+        this._nearT = (this._nearT || 0) + dt;
+        this._retreatT = (this._retreatT || 0) + dt;
+      }
+    }
 
     // Crowd favour drifts toward how well the player is doing, and spikes on
     // spectacle. It is real money at settlement, so it must move on things the
@@ -460,6 +643,8 @@ export class Match {
     const alliesLeft = this.combat.living(this.player.team).length;
 
     if (!this.player.alive) { this._decide(false); return; }
+    // (finish lane) a non-lethal card is won when its opponent yields (combat.js 'yield')
+    if (this.def.lethal === false && this.combat.fighters.some((f) => f._yielded && f.team !== this.player.team) && foesLeft <= this.combat.fighters.filter((f) => f._yielded && f.alive && f.team !== this.player.team).length) { this._decide(true); return; }
 
     // Stalemate clock, for catervarii only.
     //
@@ -468,12 +653,18 @@ export class Match {
     // in the two-sided resolution ever fires. Measured: 1 stall in 20 seeds of
     // k2 before this existed. The summa rudis could and did stop a bout; the
     // fighter still standing with the most kills takes it.
-    if (this.def.factions && this.stateT > 180) {
+    // (ship pass, S6: the catervarii clock is the same summa rudis, REFEREE_S, that the HUD's sand-glass reads)
+    if (this.def.factions && this.stateT > REFEREE_S) {
       const mine = this.playerKills;
       let best = 0;
       for (const f of this.combat.fighters) if (f.team !== this.player.team) best = Math.max(best, f.kills || 0);
       this._cue("summa_rudis", { reason: "time" });
-      this._decide(mine >= best);
+      // A man who killed nobody does not take a free-for-all on the clock:
+      // "mine >= best" gave 0 >= 0 to a player who only ran (measured: a
+      // never-swinging kiter won k1 193 of 200 this way). No contact goes
+      // against the player, as in every other ruling.
+      const ranK = (this._nearT || 0) > 0 && (this._retreatT || 0) > REFEREE_RETREAT.share * this._nearT;
+      this._decide(mine > 0 && mine >= best && !ranK && this._fought("player"));
       return;
     }
 
@@ -487,14 +678,14 @@ export class Match {
     // dragged went to the editor's decision on the fighters' condition
     // (stantes missi — both sent home standing); here the referee calls it on
     // remaining condition: the side in better shape takes the verdict.
-    if (this.stateT - (this._engagementT || 0) > 150) {
+    if (this.stateT - (this._engagementT || 0) > REFEREE_S) {
       // THE PIT HAS NO VERDICT. An endless bout that stalls (verified: one
       // seed's mutual-passivity treadmill ran the clock and the referee
       // ruled FOR the player — a "no card, no end" mode ending in VICTORIA)
       // is answered the only way the Pit answers anything: the gate opens
       // and more men walk out. The engagement clock resets with the wave.
       if (this.def.endless) {
-        this._engagementT = this.stateT;
+        this._engagementT = this.stateT; this._blows = { player: 0, foe: 0 };
         this.wave++;
         this._spawnWave();
         return;
@@ -521,7 +712,11 @@ export class Match {
       // 0 swings from either side). The referee now rules for the player
       // only on a STRICT advantage, and a bout with no contact at all goes
       // against the man the crowd paid to watch fight.
-      this._decide(this._anyContact ? side(this.player.team) > foesBest + 1e-6 : false);
+      const ran = (this._nearT || 0) > 0 && (this._retreatT || 0) > REFEREE_RETREAT.share * this._nearT;
+      // SHIP PASS (S4): a player who did not fight cannot take it; a foe who did not fight cannot keep it
+      const pFought = this._fought("player"), fFought = this._fought("foe");
+      const ruling = !pFought ? false : !fFought ? !ran : (this._anyContact && !ran ? side(this.player.team) > foesBest + 1e-6 : false);
+      this._decide(ruling);
       return;
     }
 
@@ -532,18 +727,19 @@ export class Match {
         // Fresh opponents restart the summa rudis clock — the verdict rule
         // bounds each ENGAGEMENT, not the whole gauntlet, or a multi-stage
         // bout could be called before its later stages ever walked out.
-        this._engagementT = this.stateT;
+        this._engagementT = this.stateT; this._blows = { player: 0, foe: 0 };
         this._spawnWave();
         return;
       }
       if (this.def.tertiarius && !this._tertiariusSent) {
         this._tertiariusSent = true;
-        this._engagementT = this.stateT;   // same rule as waves
+        this._engagementT = this.stateT; this._blows = { player: 0, foe: 0 };   // same rule as waves
         this._cue("horn", { kind: "tertiarius" });
         const made = this._makeOpponent(this.def.tertiarius, 9, 1);
         made.fighter.x = 16; made.fighter.z = 0;
         const f = this.combat.add(made.fighter);
-        this.brains.set(f.id, new Brain(f, { skill: made.skill, style: made.style, seed: Math.floor(this.rng() * 1e9), combat: this.combat }));
+        this.brains.set(f.id, new Brain(f, { skill: made.skill, style: made.style, seed: Math.floor(this.rng() * 1e9), combat: this.combat, decisionDrop: this._decisionDrop() }));
+        this._weaken(f);
         this.spawned.push({ fighter: f, role: "tertiarius" });
         if (this.hooks.onSpawn) this.hooks.onSpawn([{ fighter: f, role: "tertiarius" }]);
         return;
@@ -571,13 +767,14 @@ export class Match {
     // ends you.
     if (this.player && this.player.alive && this.wave > 0) {
       this.player.stamina = this.player.maxStamina;
-      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * 0.18);
+      this.player.hp = Math.min(this.player.maxHp, this.player.hp + this.player.maxHp * SURVIVAL.breatherHp);
       this._cue("interval", { wave: this.wave + 1 });
     }
     const pool = ["thraex", "murmillo", "hoplomachus", "dimachaerus"];
     // Attacker count is capped by the token system anyway; 3 on the sand is
     // pressure, more is a queue.
-    const n = Math.min(3, 1 + Math.floor(this.wave / 2));
+    // (ship pass, S3c: at most SURVIVAL.maxPerWave men a wave — two attack at once from primus up anyway)
+    const n = Math.min(SURVIVAL.maxPerWave, 1 + Math.floor(this.wave / 2));
     // THE PIT (endless): the sand itself promotes. Skill climbs a band every
     // three cleared waves, so depth — not the clock — is the difficulty curve
     // and the deepest-wave record means something.
@@ -588,11 +785,13 @@ export class Match {
     const fresh = [];
     for (let i = 0; i < n; i++) {
       const made = this._makeOpponent(
-        { armatura: pool[Math.floor(this.rng() * pool.length)], skill: pitSkill || this.def.opponents?.[0]?.skill || "gregarius" },
+        // (ship pass, S3c: a survival card may name its waves' rank, def.waveSkill)
+        { armatura: pool[Math.floor(this.rng() * pool.length)], skill: pitSkill || this.def.waveSkill || this.def.opponents?.[0]?.skill || "gregarius" },
         i, 1
       );
       const f = this.combat.add(made.fighter);
-      this.brains.set(f.id, new Brain(f, { skill: made.skill, style: made.style, seed: Math.floor(this.rng() * 1e9), combat: this.combat }));
+      this.brains.set(f.id, new Brain(f, { skill: made.skill, style: made.style, seed: Math.floor(this.rng() * 1e9), combat: this.combat, decisionDrop: this._decisionDrop() }));
+      this._weaken(f);
       const rec = { fighter: f, role: "opponent" };
       this.spawned.push(rec);
       fresh.push(rec);
@@ -607,6 +806,14 @@ export class Match {
    * norm — trained gladiators were expensive, and roughly 1 bout in 10 ended
    * in a death.
    */
+  /** (new-fight lane) The player lays down his arms: a loss, by the same verdict path; no mercy for it. */
+  forfeit() {
+    if (this.result || this.verdict) return false;
+    this.forfeited = true;
+    this._decide(false);
+    return true;
+  }
+
   _decide(playerWon) {
     const lethal = this.def.lethal !== false;
     let spared = true;
@@ -624,13 +831,18 @@ export class Match {
   _finish() {
     const v = this.verdict || { playerWon: false, spared: true };
     const flawless = v.playerWon && !this.tookDamage;
+    // (v72) THE CROWD'S GIFT: a won bout the stands enjoyed pays up to MOOD.giftShare of the card's purse
+    // on top (crowd_mood.js gift; a dull win, a loss, the joust and a card without a purse: nothing)
+    const crowdGift = v.playerWon && this.mood ? this.mood.gift(this.def.purse || 0) : 0;
     const settled = this.inv.settle({
       won: v.playerWon,
       kills: this.playerKills,
       flawless,
       crowdFavour: this.crowdFavour,
       matchId: this.def.id,
-      bonus: this.def.purse ? Math.round(this.def.purse * 0.35) : 0,
+      // (new-fight lane) a loss raises the card's mercy only where mercy applies, and never by a forfeit
+      mercy: mercyApplies(this.def) && !this.forfeited,
+      bonus: (this.def.purse ? Math.round(this.def.purse * 0.35) : 0) + crowdGift,
       // Wear inputs. Tallied from the bout's own hit events so a long, bloody
       // fight costs more at the smith than a quick clean one.
       damageDealt: this._dmgDealt || 0,
@@ -642,9 +854,12 @@ export class Match {
     this.result = {
       ...v, flawless, kills: this.playerKills,
       purse: settled.purse, gold: settled.gold,
+      // (v72) the part of the purse the crowd gave, and how they took the bout (0..1)
+      crowdGift, crowdMood: this.mood ? +this.mood.average().toFixed(3) : null,
       rankUp: settled.rankUp ? settled.rankUp.name : null,
       rank: settled.rank.name,
       duration: +this.time.toFixed(1),
+      fightTime: +(this.fightTime || 0).toFixed(1),
       wave: this.wave + 1,
     };
     this.inv.save();
@@ -654,7 +869,21 @@ export class Match {
 
   // -- combat event routing --------------------------------------------------
 
+  /** Did this side start at least one blow per REFEREE_BLOW_EVERY s of the engagement (ship pass, S4)? */
+  _fought(who) {
+    const T = Math.max(0, this.stateT - (this._engagementT || 0));
+    const n = (this._blows || {})[who] || 0;
+    return n >= T / REFEREE_BLOW_EVERY;
+  }
+
   _onCombatEvent(e) {
+    if (this.mood) this.mood.onEvent(e, this.combat);
+    // (ship pass, S4) blows started, by side, for the referee's ruling
+    if ((e.type === "swing" && !e.upgrade) || e.type === "net_throw") {
+      const b = this._blows || (this._blows = { player: 0, foe: 0 });
+      if (this.player && e.id === this.player.id) b.player++;
+      else if (this.player) { const f = this.combat.get(e.id); if (f && f.team !== this.player.team) b.foe++; }
+    }
     // Any exchange at all — hit, block, parry or bind — marks the bout as
     // FOUGHT. The 150 s referee decision reads this: a bout with zero contact
     // is ruled against the player (see the summa rudis branch).
@@ -728,6 +957,9 @@ export class Match {
         hasNet: p.weaponId === "trident",
         netCd: p.netCd || 0, netCdMax: FEEL.netCooldown,
         netted: (p.netT || 0) > 0,
+        // (finish-3) where his own blade lies while he is disarmed: the HUD marks it (critic 2: after the
+        // 3-s prompt nothing pointed at the sword, and attack does nothing until it is taken up)
+        blade: p.disarmed ? (() => { const g = (this.combat.groundItems || []).find((it) => it.owner === p.id); return g ? { x: g.x, z: g.z } : null; })() : null,
       } : null,
       foe: foe ? {
         name: foe.name, title: foe.displayTitle || "",

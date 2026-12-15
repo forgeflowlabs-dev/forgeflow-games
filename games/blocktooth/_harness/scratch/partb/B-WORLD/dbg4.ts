@@ -1,0 +1,25 @@
+const world = await import('../../../../src/core/world.ts');
+const players = await import('../../../../src/core/players.ts');
+const tender = await import('../../../../src/meta/tender.ts');
+const boss = await import('../../../../src/ai/bosses/index.ts');
+const cfg = await import('../../../../src/core/config.ts');
+const w: any = world.createWorld({ mode: 'vs', players: [{ titan: 'molo' }, { titan: 'voltkite' }, { titan: 'hearthback' }, { titan: 'briarwick' }], biome: 'grideast', seed: 1337, view: 0 });
+w.cheats.noSpawns = true;
+for (let i = 0; i < 165; i++) world.stepWorldN(w, []);
+const VS = cfg.VS;
+w.players[2].titan.level = 3;
+const t = w.vs.tenders[0];
+w.t = w.vs.startT + VS.tender.gates[0].atS - VS.tender.markerLeadS + 0.1;
+tender.stepTenders(w);
+w.t = w.vs.startT + VS.tender.gates[0].atS + 0.05;
+world.stepWorldN(w, []); tender.stepTenders(w);
+const b = w.boss;
+console.log('state', t.state, 'boss', b && b.alive, b && b.introT);
+for (let i = 0; i < 200; i++) { world.stepWorldN(w, []); tender.stepTenders(w); }
+console.log('intro', b.introT, 'hp', b.hp, b.maxHp);
+b.hp = 1; w.gates.dpsWin = 0; w.gates.dpsWinT = -1;
+players.withPlayer(w, 0, () => boss.damageBoss(w, 0, 1e6, { src: 'titan', kind: 'bite' }));
+console.log('after dmg alive', b.alive, 'hp', b.hp, 'w.boss', w.boss === b);
+world.stepWorldN(w, []); world.stepWorldN(w, []);
+tender.stepTenders(w);
+console.log('state', t.state, Array.from(w.events).map((e: any) => e.type).join(','));

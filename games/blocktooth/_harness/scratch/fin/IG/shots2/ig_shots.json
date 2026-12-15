@@ -1,0 +1,314 @@
+{
+ "shots": [
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_sizeIV.png",
+   "note": "{\"tag\": \"coneBreath\", \"frac\": 0.4521235778361339, \"windup\": 2.65}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_close_hi.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_active_sizeIV.png",
+   "note": "{\"slush\": 4}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_coneBreath_active_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_pawSlam_sizeIV.png",
+   "note": "{\"tag\": \"pawSlamInner\", \"frac\": 0.4685554351402984, \"windup\": 1.71}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_pawSlam_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_pawSlam_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_pawSlam_close_hi.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_sizeIV.png",
+   "note": "{\"tag\": \"lob:plate\", \"frac\": 0.4743552502097252, \"windup\": 1.41}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_close_hi.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_flight_sizeIV.png",
+   "note": "{\"x\": 113.15080985875487, \"y\": 92.49971362735667, \"z\": -21.714166668930915}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_plateVolley_flight_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_sizeIV.png",
+   "note": "{\"tag\": \"ridgeCharge\", \"frac\": 0.4657759014591181, \"windup\": 1.79}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_close_hi.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_running_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_ridgeCharge_running_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_breathSlam_sizeIV.png",
+   "note": "{\"tag\": \"coneBreath\", \"frac\": 0.5277777777777778, \"windup\": 1.2}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_breathSlam_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_breathSlam_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_breathSlam_close_hi.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_meter90_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_meter90_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_stagger_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_stagger_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_0.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_1.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_2.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_3.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_4.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_5.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_6.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_turn_7.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_top.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_0.40s_sizeIV.png",
+   "note": "{\"elapsed\": 0.4, \"bodyY\": 32.56}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_0.80s_sizeIV.png",
+   "note": "{\"elapsed\": 1.14, \"bodyY\": 23.68}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_1.20s_sizeIV.png",
+   "note": "{\"elapsed\": 1.68, \"bodyY\": 18.02}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_1.60s_sizeIV.png",
+   "note": "{\"elapsed\": 2.23, \"bodyY\": 18}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_2.00s_sizeIV.png",
+   "note": "{\"elapsed\": 2.76, \"bodyY\": 18}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_2.50s_sizeIV.png",
+   "note": "{\"elapsed\": 3.21, \"bodyY\": 18}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_4.00s_sizeIV.png",
+   "note": "{\"elapsed\": 4.0, \"bodyY\": 18}"
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_0.40s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_0.80s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_1.20s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_1.60s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_2.00s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_2.50s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "C:/Users/TestRun/Claude Claw/forgeflow-games/games/blocktooth/_harness/scratch/fin/IG/shots2\\ig_defeat_4.00s_close.png",
+   "close": true,
+   "ok": true
+  }
+ ],
+ "draws": [
+  {
+   "name": "cityview#5",
+   "tris": 520692,
+   "draws": 123
+  },
+  {
+   "name": "env#4",
+   "tris": 56142,
+   "draws": 81
+  },
+  {
+   "name": "civilians#6",
+   "tris": 29480,
+   "draws": 3
+  },
+  {
+   "name": "fx#18",
+   "tris": 19044,
+   "draws": 4
+  },
+  {
+   "name": "bosses#14",
+   "tris": 18872,
+   "draws": 18
+  },
+  {
+   "name": "debris:slab#8",
+   "tris": 7040,
+   "draws": 2
+  },
+  {
+   "name": "pickups#7",
+   "tris": 6792,
+   "draws": 6
+  },
+  {
+   "name": "titan:voltkite#10",
+   "tris": 6530,
+   "draws": 7
+  },
+  {
+   "name": "debris:rock#9",
+   "tris": 4400,
+   "draws": 2
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "THREE.WebGLProgram: Program Info Log: (241,1): warning X4000: use of potentially uninitialized variable (f_paint)",
+   "THREE.WebGLProgram: Program Info Log: (280,1): warning X4000: use of potentially uninitialized variable (f_paint)"
+  ],
+  "warnings": [
+   "THREE.WebGLProgram: Program Info Log: (241,1): warning X4000: use of potentially uninitialized variable (f_paint)",
+   "THREE.WebGLProgram: Program Info Log: (280,1): warning X4000: use of potentially uninitialized variable (f_paint)"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

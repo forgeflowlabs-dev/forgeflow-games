@@ -25,7 +25,8 @@ import { ENEMIES } from '../data/enemies.ts';
 import { PERKS_DEF } from '../data/perks.ts';
 import { TITAN_PALETTES } from '../data/palettes.ts';
 import { STR } from '../data/strings.ts';
-import { SCREENS } from '../data/strings_screens.ts';
+import { SCREENS, DIFFICULTY_STR } from '../data/strings_screens.ts';
+import { DIFFICULTY_IDS, type DifficultyId, difficultyOf } from '../core/difficulty.ts';
 import { paletteUnlocked, perkUnlocked } from '../meta/goals.ts';
 import { glyphSvg } from './icons.ts';
 import {
@@ -66,6 +67,9 @@ export class SelectScreen {
   private readonly deskRec: HTMLDivElement;
   private readonly perkRow: HTMLDivElement;
   private readonly perkVal: HTMLElement;
+  private readonly diffRow: HTMLDivElement;
+  private readonly diffVal: HTMLElement;
+  private diffIx = 1;
   private readonly permit: NextUnlockPanel;
   private readonly confirmBtn: HTMLButtonElement;
   private readonly confirmLbl: HTMLElement;
@@ -149,6 +153,21 @@ export class SelectScreen {
     onTap(prev, () => { this.focusRow('perk'); this.changePerk(-1); });
     onTap(next, () => { this.focusRow('perk'); this.changePerk(1); });
     pr.addEventListener('mouseenter', () => { if (this.step === 2) this.focusRow('perk'); });
+
+    // DIFFICULTY row (step 2, solo): ◀ NORMAL ▶ — the choice is remembered in the settings blob
+    const dr = this.diffRow = div('bt2-xrow bt2-diffrow', this.stage);
+    dr.dataset.row = 'difficulty';
+    dr.appendChild(el('span', 'bt2-xrow-lbl', SCREENS.select.diffLabel));
+    const dprev = el('button', 'bt2-arrow', '◀');
+    dprev.type = 'button'; dprev.tabIndex = -1;
+    dr.appendChild(dprev);
+    this.diffVal = div('bt2-perkval bt2-diffval', dr);
+    const dnext = el('button', 'bt2-arrow', '▶');
+    dnext.type = 'button'; dnext.tabIndex = -1;
+    dr.appendChild(dnext);
+    onTap(dprev, () => { this.focusRow('difficulty'); this.changeDifficulty(-1); });
+    onTap(dnext, () => { this.focusRow('difficulty'); this.changeDifficulty(1); });
+    dr.addEventListener('mouseenter', () => { if (this.step === 2 && !this.vs) this.focusRow('difficulty'); });
 
     // lore column; under it a band: v2 COLOURWAY row (step 1) or the zone's DESK RECORD (step 2) on the
     // left, and the NEXT PERMIT PENDING slip clipped to the column's right edge
@@ -242,15 +261,17 @@ export class SelectScreen {
     if (init.palette !== undefined) this.pal[TITAN_IDS[this.ti]] = clampPal(init.palette);
     const perk = init.perk !== undefined ? init.perk : (P ? P.perk : null);
     this.perkIx = Math.max(0, PERK_VALUES.indexOf(perk ?? null));
+    this.diffIx = Math.max(0, DIFFICULTY_IDS.indexOf(difficultyOf(init.difficulty ?? opts.difficulty)));
     this.clock.textContent = wallClock();
     this.layer.classList.remove('bt-hidden');
     const step: Step = this.cityOnly ? 2 : this.titanOnly ? 1 : init.step === 2 && !this.resumeWasEsc(from, init) ? 2 : 1;
     this.row = 'cards';
     this.setStep(step, false);
     const row = init.row;
-    if (row && ((row === 'palette' && step === 1) || (row === 'perk' && step === 2))) this.focusRow(row);
+    if (row && ((row === 'palette' && step === 1) || (row === 'perk' && step === 2) || (row === 'difficulty' && step === 2 && !this.vs))) this.focusRow(row);
     this.renderPalette();
     this.renderPerk();
+    this.renderDifficulty();
     for (const t of TITAN_IDS) if (this.pal[t] > 0) this.swapPortrait(t);
     pulse(this.layer, [{ opacity: 0 }, { opacity: 1 }], 220);
     const { promise, session } = runModal<SelectResultV2>(this.layer, this.input, (p) => this.onPress(p), {
@@ -272,8 +293,14 @@ export class SelectScreen {
     switch (p.act) {
       case 'left': this.horiz(-1); break;
       case 'right': this.horiz(1); break;
-      case 'down': if (this.row === 'cards') this.focusRow(this.step === 1 ? 'palette' : 'perk'); break;
-      case 'up': if (this.row !== 'cards') this.focusRow('cards'); break;
+      case 'down':
+        if (this.row === 'cards') this.focusRow(this.step === 1 ? 'palette' : 'perk');
+        else if (this.row === 'perk' && !this.vs) this.focusRow('difficulty');
+        break;
+      case 'up':
+        if (this.row === 'difficulty') this.focusRow('perk');
+        else if (this.row !== 'cards') this.focusRow('cards');
+        break;
       case 'confirm': case 'alt': this.confirm(); break;
       case 'back': this.back(); break;
       case 'pick1': this.jump(0); break;
@@ -286,6 +313,7 @@ export class SelectScreen {
   private horiz(d: number): void {
     if (this.row === 'palette') { this.setPalette(wrapIndex(this.pal[TITAN_IDS[this.ti]] + d, 3)); return; }
     if (this.row === 'perk') { this.changePerk(d); return; }
+    if (this.row === 'difficulty') { this.changeDifficulty(d); return; }
     this.move(d);
   }
 
@@ -303,16 +331,18 @@ export class SelectScreen {
   private focusRow(r: SelectRow): void {
     if (r === 'palette' && this.step !== 1) r = 'cards';
     if (r === 'perk' && this.step !== 2) r = 'cards';
+    if (r === 'difficulty' && (this.step !== 2 || this.vs || this.online)) r = 'cards';
     this.row = r;
     this.layer.dataset.row = r;
     this.palRow.classList.toggle('is-focus', r === 'palette');
     this.perkRow.classList.toggle('is-focus', r === 'perk');
+    this.diffRow.classList.toggle('is-focus', r === 'difficulty');
     this.rowHint.textContent = r === 'cards' ? SCREENS.select.rowHint : SCREENS.select.rowHintUp;
   }
 
   private resumeState(): SelectResume {
     const titan = TITAN_IDS[this.ti];
-    return { step: this.step, titan, biome: BIOME_IDS[this.bi], perk: PERK_VALUES[this.perkIx] ?? null, palette: this.pal[titan], row: this.row };
+    return { step: this.step, titan, biome: BIOME_IDS[this.bi], perk: PERK_VALUES[this.perkIx] ?? null, palette: this.pal[titan], row: this.row, difficulty: DIFFICULTY_IDS[this.diffIx] };
   }
 
   private openGoals(): void {
@@ -336,7 +366,7 @@ export class SelectScreen {
     s.finish({
       kind: 'start', titan, biome: BIOME_IDS[this.bi],
       perk: this.perkChoice(), palette: !this.online && this.palUnlocked(titan, this.pal[titan]) ? this.pal[titan] : 0,
-      ...(this.vs ? { bots: BOT_LEVELS[this.botIx] ?? 'regular' } : {}),
+      ...(this.vs ? { bots: BOT_LEVELS[this.botIx] ?? 'regular' } : { difficulty: DIFFICULTY_IDS[this.diffIx] }),
     }, flashesReduced() ? 80 : 280);
   }
 
@@ -364,6 +394,7 @@ export class SelectScreen {
     this.palRow.classList.toggle('bt-hidden', step !== 1 || this.online);        // online: the colourway is not sent to the other players
     this.deskRec.classList.toggle('bt-hidden', step !== 2);
     this.perkRow.classList.toggle('bt-hidden', step !== 2 || this.online);
+    this.diffRow.classList.toggle('bt-hidden', step !== 2 || this.vs);
     if (step === 1) this.selectTitan(this.ti); else this.selectBiome(this.bi);
     if (step === 2) this.refreshBiomeBests();
     this.refreshPermit();
@@ -454,6 +485,25 @@ export class SelectScreen {
     this.perkIx = wrapIndex(this.perkIx + d, PERK_VALUES.length);
     this.renderPerk();
     pulse(this.perkVal, [{ transform: `translateX(${d * 6}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], 160);
+  }
+
+  private changeDifficulty(d: number): void {
+    this.diffIx = wrapIndex(this.diffIx + d, DIFFICULTY_IDS.length);
+    this.renderDifficulty();
+    pulse(this.diffVal, [{ transform: `translateX(${d * 6}%)`, opacity: 0.3 }, { transform: 'none', opacity: 1 }], 160);
+  }
+
+  private renderDifficulty(): void {
+    const V = this.diffVal;
+    clearEl(V);
+    const id: DifficultyId = DIFFICULTY_IDS[this.diffIx] ?? 'normal';
+    V.dataset.diff = id;
+    const pips = div('bt2-diffpips', V);
+    for (let k = 0; k < DIFFICULTY_IDS.length; k++) div(k <= this.diffIx ? 'on' : '', pips);
+    const tx = div('bt2-perkval-txt', V);
+    tx.appendChild(el('b', '', DIFFICULTY_STR.names[id]));
+    tx.appendChild(el('span', '', DIFFICULTY_STR.blurbs[id]));
+    V.appendChild(el('small', 'bt2-perkval-n', `${this.diffIx + 1} / ${DIFFICULTY_IDS.length}`));
   }
 
   private renderPerk(): void {

@@ -1,0 +1,327 @@
+{
+ "m3": {
+  "tag": "m3",
+  "phases": [
+   [
+    "countdown",
+    -5,
+    0.0
+   ],
+   [
+    "open",
+    0.1,
+    10.0
+   ],
+   [
+    "takeover",
+    240.1,
+    250.0
+   ],
+   [
+    "final",
+    420.1,
+    439.5
+   ],
+   [
+    "over",
+    455.5,
+    475.1
+   ]
+  ],
+  "kos": [
+   [
+    "evict",
+    3,
+    262.1
+   ],
+   [
+    "evict",
+    3,
+    277.8
+   ],
+   [
+    "evict",
+    1,
+    356.6
+   ],
+   [
+    "evict",
+    3,
+    381.9
+   ],
+   [
+    "evict",
+    2,
+    390.9
+   ],
+   [
+    "evict",
+    2,
+    402.6
+   ],
+   [
+    "evict",
+    2,
+    419.6
+   ],
+   [
+    "elim",
+    1,
+    431.0
+   ],
+   [
+    "evict",
+    2,
+    431.0
+   ],
+   [
+    "evict",
+    2,
+    441.6
+   ],
+   [
+    "elim",
+    3,
+    441.6
+   ],
+   [
+    "elim",
+    0,
+    455.5
+   ],
+   [
+    "evict",
+    2,
+    455.5
+   ]
+  ],
+  "tenders": [
+   [
+    1,
+    "stencil1",
+    null,
+    "pending",
+    -5
+   ],
+   [
+    2,
+    "cordon2",
+    null,
+    "pending",
+    -5
+   ],
+   [
+    3,
+    "switchboard5",
+    null,
+    "pending",
+    -5
+   ],
+   [
+    1,
+    "stencil1",
+    "pending",
+    "marker",
+    90.0
+   ],
+   [
+    1,
+    "stencil1",
+    "marker",
+    "live",
+    105.0
+   ],
+   [
+    1,
+    "stencil1",
+    "live",
+    "paid",
+    142.3
+   ],
+   [
+    2,
+    "cordon2",
+    "pending",
+    "marker",
+    195.1
+   ],
+   [
+    2,
+    "cordon2",
+    "marker",
+    "live",
+    210.0
+   ],
+   [
+    2,
+    "cordon2",
+    "live",
+    "paid",
+    245.6
+   ],
+   [
+    3,
+    "switchboard5",
+    "pending",
+    "marker",
+    315.1
+   ],
+   [
+    3,
+    "switchboard5",
+    "marker",
+    "live",
+    330.1
+   ],
+   [
+    3,
+    "switchboard5",
+    "live",
+    "paid",
+    352.7
+   ]
+  ],
+  "ringSteps": [
+   [
+    -1,
+    802,
+    -5
+   ],
+   [
+    0,
+    802,
+    420.1
+   ]
+  ],
+  "crowns": [
+   [
+    -1,
+    -5
+   ],
+   [
+    1,
+    240.1
+   ],
+   [
+    3,
+    262.1
+   ],
+   [
+    2,
+    318.6
+   ],
+   [
+    3,
+    319.6
+   ],
+   [
+    2,
+    340.5
+   ]
+  ],
+  "railOpens": 20,
+  "railPicks": 20,
+  "railKeys": 20,
+  "railClockStall": 0,
+  "maxLevel": 41,
+  "result": {
+   "result": "vs",
+   "winner": 2,
+   "clock": 455.5,
+   "phase": "over",
+   "places": [
+    2,
+    4,
+    1,
+    3
+   ],
+   "levels": [
+    26,
+    32,
+    41,
+    37
+   ],
+   "ko": [
+    5,
+    1,
+    0,
+    1
+   ],
+   "ev": [
+    0,
+    1,
+    6,
+    3
+   ],
+   "score": [
+    718.6175011492383,
+    2146.616141332258,
+    10791.716236060045,
+    4561.436012031729
+   ]
+  },
+  "pause": 0,
+  "draft": 0,
+  "samples": 78,
+  "fpsMin": 19,
+  "fpsSum": 2921.699999999999,
+  "shots": [
+   "m3_phase_countdown.png",
+   "m3_tender1_pending.png",
+   "m3_tender2_pending.png",
+   "m3_tender3_pending.png",
+   "m3_auto_000.png",
+   "m3_rail_open.png",
+   "m3_phase_open.png",
+   "m3_rail_open.png",
+   "m3_auto_001.png",
+   "m3_rail_open.png",
+   "m3_rail_open.png",
+   "m3_auto_002.png",
+   "m3_rail_open.png",
+   "m3_auto_003.png",
+   "m3_rail_open.png",
+   "m3_tender1_marker.png",
+   "m3_auto_004.png",
+   "m3_tender1_live.png",
+   "m3_auto_005.png",
+   "m3_tender1_paid.png",
+   "m3_auto_006.png",
+   "m3_auto_007.png",
+   "m3_tender2_marker.png",
+   "m3_auto_008.png",
+   "m3_tender2_live.png",
+   "m3_auto_009.png",
+   "m3_phase_takeover.png",
+   "m3_tender2_paid.png",
+   "m3_auto_010.png",
+   "m3_ko_evict_s3.png",
+   "m3_auto_011.png",
+   "m3_ko_evict_s3.png",
+   "m3_auto_012.png",
+   "m3_tender3_marker.png",
+   "m3_auto_013.png",
+   "m3_tender3_live.png",
+   "m3_auto_014.png",
+   "m3_tender3_paid.png",
+   "m3_ko_evict_s1.png",
+   "m3_auto_015.png",
+   "m3_ko_evict_s3.png",
+   "m3_auto_016.png",
+   "m3_ko_evict_s2.png",
+   "m3_ko_evict_s2.png",
+   "m3_auto_017.png",
+   "m3_phase_final.png",
+   "m3_ring_0.png",
+   "m3_ko_elim_s1.png",
+   "m3_auto_018.png",
+   "m3_ko_elim_s3.png",
+   "m3_phase_over.png",
+   "m3_ko_elim_s0.png"
+  ],
+  "endText": "WARD-7 \u00b7 THE FRONT PAGE\nZONING DISPUTE \u00b7 FINAL EDITION\nHEARTHBACK WINS ZONING DISPUTE IN 7:35\nCERTIFIED HEADLINE \u00b7 YOU FINISHED 2ND\n1ST\nHEARTHBACK \u00b7 UNIT 7\nBOT\nGRANDFATHERED \u00b7 SIZE V \u00b7 6 EV \u00b7 1 AST \u00b7 1020% PVP \u00b7 7302.1K T\n10,792\nVS SCORE\n2ND\nYOU \u00b7 VOLT-KITE\nSIZE III \u00b7 0 EV \u00b7 0 AST \u00b7 163% PVP \u00b7 73.4K T \u00b7 1 BIDS\n719\nVS SCORE\n3RD\nBRIARWICK \u00b7 UNIT 2\nBOT\nLAST STOP \u00b7 SIZE V \u00b7 3 EV \u00b7 3 AST \u00b7 949% PVP \u00b7 1346.6K T \u00b7 2 BIDS\n4,561\nVS SCORE\n4TH\nMOLO \u00b7 UNIT 4\nBOT\nLOOSE PERMIT \u00b7 SIZE IV \u00b7 1 EV \u00b7 0 AST \u00b7 373% PVP \u00b7 188.3K T \u00b7 3 BIDS\n2,147\nVS SCORE\nYOU FINISHED 2ND\nLEAVE\nESC\nREMATCH\nENTER",
+  "simRate": 0.969,
+  "fpsAvg": 37.5
+ },
+ "diag_problems": []
+}

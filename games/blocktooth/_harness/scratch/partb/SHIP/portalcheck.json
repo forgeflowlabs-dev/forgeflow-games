@@ -1,0 +1,4399 @@
+{
+  "base": "http://localhost:5178/",
+  "titan": "molo",
+  "biome": "grideast",
+  "seed": 7,
+  "playS": 9.0,
+  "portal": {
+    "sandbox": "allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms",
+    "allow": "autoplay; fullscreen; gamepad; pointer-lock",
+    "line": 177
+  },
+  "portalTsPresent": true,
+  "signed": {
+    "truth": {
+      "screen": "end",
+      "titan": "molo",
+      "biome": "grideast",
+      "result": "clear",
+      "endT": 1150.6333333333332,
+      "t": 1160.6333333333241,
+      "tonnage": 144180,
+      "blocks": 0,
+      "kills": 14,
+      "level": 35,
+      "peakRank": 4,
+      "crushed": 0,
+      "bosses": 1,
+      "gateKills": 0,
+      "endless": false,
+      "clearS": 1150.6,
+      "bestTonnage": 144180,
+      "done": [
+        "g_zoning_change",
+        "g_skyline_adjusted",
+        "g_first_broadcast",
+        "g_city_got_smaller",
+        "g_one_take",
+        "g_molo_bite_sized",
+        "g_ge_parking_violation"
+      ]
+    },
+    "info": {
+      "drafts": 0,
+      "doneBefore": [],
+      "afterNewRun": "play",
+      "simT_beforeCheat": 9.133333333333312,
+      "cheatEndless": true,
+      "accountLine": {
+        "exists": true,
+        "visible": true,
+        "text": "BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD",
+        "tone": "filed"
+      },
+      "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: FOOTSTEPS, CLEARING LATER \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 682 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. CONTAINMENT ASSET \"FULLY DECOMMISSIONED,\" CONFIRMS NOBODY AT HALVARD SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2 BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD"
+    },
+    "messages": {
+      "forgeflow:whoami": 1,
+      "forgeflow:load": 1,
+      "forgeflow:save": 2,
+      "forgeflow:achievement": 7,
+      "forgeflow:run_result": 1,
+      "forgeflow:game_over": 1
+    },
+    "log": [
+      {
+        "i": 0,
+        "t": 1088,
+        "dir": "in",
+        "type": "forgeflow:whoami",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:whoami",
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 1,
+        "t": 1092,
+        "dir": "out",
+        "type": "forgeflow:identity",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:identity",
+          "signedIn": true,
+          "id": "00000000-0000-4000-8000-00000000b7b7",
+          "username": "bt_tester",
+          "avatar_url": null,
+          "level": 3,
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 2,
+        "t": 1147,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 3,
+        "t": 1148,
+        "dir": "out",
+        "type": "forgeflow:save_loaded",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:save_loaded",
+          "data": null,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 4,
+        "t": 1149,
+        "dir": "in",
+        "type": "forgeflow:save",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:save",
+          "slot": 1,
+          "data": {
+            "blocktooth": {
+              "v": 1,
+              "profile": {
+                "v": 1,
+                "done": {},
+                "best": {},
+                "life": {
+                  "runs": 0,
+                  "clears": 0,
+                  "banishes": 0,
+                  "evolutions": 0,
+                  "clearedBy": {
+                    "molo": [],
+                    "voltkite": [],
+                    "hearthback": [],
+                    "briarwick": []
+                  },
+                  "bossKills": {},
+                  "gateRematches": 0
+                },
+                "perk": null,
+                "palette": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "cineSeen": {},
+                "newUnlocks": []
+              },
+              "best": {},
+              "vs": {
+                "v": 1,
+                "matches": 0,
+                "wins": 0,
+                "winsBy": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "done": {}
+              }
+            }
+          }
+        }
+      },
+      {
+        "i": 5,
+        "t": 18514,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_zoning_change"
+        }
+      },
+      {
+        "i": 6,
+        "t": 18516,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_skyline_adjusted"
+        }
+      },
+      {
+        "i": 7,
+        "t": 27742,
+        "dir": "in",
+        "type": "forgeflow:run_result",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:run_result",
+          "_reqId": "btrun3",
+          "payload": {
+            "run_nonce": "bt-muw4a1tl-13bf7iifr4hz",
+            "mode": "solo",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "clear",
+            "duration_s": 1151,
+            "clear_s": 1150.6,
+            "level": 35,
+            "peak_rank": 4,
+            "kills": 14,
+            "crushed": 0,
+            "tonnage": 144180,
+            "blocks": 0,
+            "bosses": 1,
+            "gate_kills": 0,
+            "endless_s": 0,
+            "endless_score": 0,
+            "rematches": 0,
+            "titans_eaten": 0,
+            "vs_match_id": null,
+            "build_version": null,
+            "phase": "run"
+          }
+        }
+      },
+      {
+        "i": 8,
+        "t": 27744,
+        "dir": "out",
+        "type": "forgeflow:run_result_ack",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:run_result_ack",
+          "_reqId": "btrun3",
+          "ok": true,
+          "data": {
+            "new_bests": [
+              "tonnage",
+              "kills"
+            ],
+            "board_rank": {
+              "clear": 7,
+              "tonnage": 7
+            }
+          }
+        }
+      },
+      {
+        "i": 9,
+        "t": 27744,
+        "dir": "in",
+        "type": "forgeflow:game_over",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:game_over",
+          "score": 144180
+        }
+      },
+      {
+        "i": 10,
+        "t": 27745,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_first_broadcast"
+        }
+      },
+      {
+        "i": 11,
+        "t": 27745,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_city_got_smaller"
+        }
+      },
+      {
+        "i": 12,
+        "t": 27745,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_one_take"
+        }
+      },
+      {
+        "i": 13,
+        "t": 27746,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_molo_bite_sized"
+        }
+      },
+      {
+        "i": 14,
+        "t": 27746,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_ge_parking_violation"
+        }
+      },
+      {
+        "i": 15,
+        "t": 27746,
+        "dir": "in",
+        "type": "forgeflow:save",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:save",
+          "slot": 1,
+          "data": {
+            "blocktooth": {
+              "v": 1,
+              "profile": {
+                "v": 1,
+                "done": {
+                  "g_zoning_change": 1791257175980,
+                  "g_skyline_adjusted": 1791257175982,
+                  "g_first_broadcast": 1791257185210,
+                  "g_city_got_smaller": 1791257185210,
+                  "g_one_take": 1791257185210,
+                  "g_molo_bite_sized": 1791257185210,
+                  "g_ge_parking_violation": 1791257185210
+                },
+                "best": {
+                  "g_zoning_change": 4,
+                  "g_skyline_adjusted": 4,
+                  "g_crowd_control": 14,
+                  "g_one_take": 1,
+                  "g_double_feature": 1,
+                  "g_ge_curb_appeal": 72
+                },
+                "life": {
+                  "runs": 1,
+                  "clears": 1,
+                  "banishes": 0,
+                  "evolutions": 0,
+                  "clearedBy": {
+                    "molo": [
+                      "grideast"
+                    ],
+                    "voltkite": [],
+                    "hearthback": [],
+                    "briarwick": []
+                  },
+                  "bossKills": {
+                    "parkade6": 1
+                  },
+                  "gateRematches": 0
+                },
+                "perk": null,
+                "palette": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "cineSeen": {},
+                "newUnlocks": [
+                  "u_sidewalk_sale",
+                  "u_block_captain",
+                  "u_ribbon_cutting",
+                  "evo_municipal_stomach",
+                  "u_after_hours_permit"
+                ]
+              },
+              "best": {
+                "molo.grideast.tonnage": 144180,
+                "molo.grideast.blocks": 0,
+                "molo.grideast.kills": 14,
+                "molo.grideast.level": 35,
+                "molo.grideast.peakRank": 4,
+                "molo.grideast.survivedS": 1150,
+                "molo.grideast.clearS": 1150.6
+              },
+              "vs": {
+                "v": 1,
+                "matches": 0,
+                "wins": 0,
+                "winsBy": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "done": {}
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "guest": {
+    "truth": {
+      "screen": "end",
+      "titan": "molo",
+      "biome": "grideast",
+      "result": "clear",
+      "endT": 1150.6333333333332,
+      "t": 1160.6333333333241,
+      "tonnage": 144180,
+      "blocks": 0,
+      "kills": 14,
+      "level": 35,
+      "peakRank": 4,
+      "crushed": 0,
+      "bosses": 1,
+      "gateKills": 0,
+      "endless": false,
+      "clearS": 1150.6,
+      "bestTonnage": 144180,
+      "done": [
+        "g_zoning_change",
+        "g_skyline_adjusted",
+        "g_first_broadcast",
+        "g_city_got_smaller",
+        "g_one_take",
+        "g_molo_bite_sized",
+        "g_ge_parking_violation"
+      ]
+    },
+    "info": {
+      "drafts": 0,
+      "doneBefore": [],
+      "afterNewRun": "play",
+      "simT_beforeCheat": 9.099999999999978,
+      "cheatEndless": true,
+      "accountLine": {
+        "exists": true,
+        "visible": true,
+        "text": "GUEST \u00b7 SIGN IN TO SAVE YOUR STATS",
+        "tone": "guest"
+      },
+      "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: DUSTY, THEN DUSTIER \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 681 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. OFFICIALS CONCEDE THE SKYLINE \"WAS ALWAYS MORE OF A DRAFT\" SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2 GUEST \u00b7 SIGN IN TO SAVE YOUR STATS"
+    },
+    "messages": {
+      "forgeflow:whoami": 1,
+      "forgeflow:achievement": 7,
+      "forgeflow:load": 1,
+      "forgeflow:save": 1
+    },
+    "afterSignIn": {
+      "forgeflow:achievement": 7,
+      "forgeflow:load": 1,
+      "forgeflow:save": 1
+    },
+    "log": [
+      {
+        "i": 0,
+        "t": 1055,
+        "dir": "in",
+        "type": "forgeflow:whoami",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:whoami",
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 1,
+        "t": 1059,
+        "dir": "out",
+        "type": "forgeflow:identity",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:identity",
+          "signedIn": false,
+          "id": null,
+          "username": null,
+          "avatar_url": null,
+          "level": 0,
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 2,
+        "t": 34104,
+        "dir": "out",
+        "type": "forgeflow:identity",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:identity",
+          "signedIn": true,
+          "id": "00000000-0000-4000-8000-00000000b7b7",
+          "username": "bt_tester",
+          "avatar_url": null,
+          "level": 3
+        }
+      },
+      {
+        "i": 3,
+        "t": 34107,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_city_got_smaller"
+        }
+      },
+      {
+        "i": 4,
+        "t": 34108,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_first_broadcast"
+        }
+      },
+      {
+        "i": 5,
+        "t": 34108,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_ge_parking_violation"
+        }
+      },
+      {
+        "i": 6,
+        "t": 34108,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_molo_bite_sized"
+        }
+      },
+      {
+        "i": 7,
+        "t": 34109,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_one_take"
+        }
+      },
+      {
+        "i": 8,
+        "t": 34109,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_skyline_adjusted"
+        }
+      },
+      {
+        "i": 9,
+        "t": 34109,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_zoning_change"
+        }
+      },
+      {
+        "i": 10,
+        "t": 34110,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 11,
+        "t": 34110,
+        "dir": "out",
+        "type": "forgeflow:save_loaded",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:save_loaded",
+          "data": null,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 12,
+        "t": 34111,
+        "dir": "in",
+        "type": "forgeflow:save",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:save",
+          "slot": 1,
+          "data": {
+            "blocktooth": {
+              "v": 1,
+              "profile": {
+                "v": 1,
+                "done": {
+                  "g_zoning_change": 1791257211529,
+                  "g_skyline_adjusted": 1791257211531,
+                  "g_first_broadcast": 1791257221677,
+                  "g_city_got_smaller": 1791257221677,
+                  "g_one_take": 1791257221677,
+                  "g_molo_bite_sized": 1791257221677,
+                  "g_ge_parking_violation": 1791257221677
+                },
+                "best": {
+                  "g_zoning_change": 4,
+                  "g_skyline_adjusted": 4,
+                  "g_crowd_control": 14,
+                  "g_one_take": 1,
+                  "g_double_feature": 1,
+                  "g_ge_curb_appeal": 72
+                },
+                "life": {
+                  "runs": 1,
+                  "clears": 1,
+                  "banishes": 0,
+                  "evolutions": 0,
+                  "clearedBy": {
+                    "molo": [
+                      "grideast"
+                    ],
+                    "voltkite": [],
+                    "hearthback": [],
+                    "briarwick": []
+                  },
+                  "bossKills": {
+                    "parkade6": 1
+                  },
+                  "gateRematches": 0
+                },
+                "perk": null,
+                "palette": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "cineSeen": {},
+                "newUnlocks": [
+                  "u_sidewalk_sale",
+                  "u_block_captain",
+                  "u_ribbon_cutting",
+                  "evo_municipal_stomach",
+                  "u_after_hours_permit"
+                ]
+              },
+              "best": {
+                "molo.grideast.tonnage": 144180,
+                "molo.grideast.blocks": 0,
+                "molo.grideast.kills": 14,
+                "molo.grideast.level": 35,
+                "molo.grideast.peakRank": 4,
+                "molo.grideast.survivedS": 1150,
+                "molo.grideast.clearS": 1150.6
+              },
+              "vs": {
+                "v": 1,
+                "matches": 0,
+                "wins": 0,
+                "winsBy": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "done": {}
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "cloud": {
+    "local": {
+      "done": [
+        "g_paperwork"
+      ],
+      "best": 987654321
+    },
+    "messages": {
+      "forgeflow:whoami": 1,
+      "forgeflow:load": 1,
+      "forgeflow:save": 1
+    },
+    "log": [
+      {
+        "i": 0,
+        "t": 1169,
+        "dir": "in",
+        "type": "forgeflow:whoami",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:whoami",
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 1,
+        "t": 1172,
+        "dir": "out",
+        "type": "forgeflow:identity",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:identity",
+          "signedIn": true,
+          "id": "00000000-0000-4000-8000-00000000b7b7",
+          "username": "bt_tester",
+          "avatar_url": null,
+          "level": 3,
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 2,
+        "t": 1227,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 3,
+        "t": 1227,
+        "dir": "out",
+        "type": "forgeflow:save_loaded",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:save_loaded",
+          "data": {
+            "blocktooth": {
+              "v": 1,
+              "profile": {
+                "done": {
+                  "g_paperwork": 1700000000000
+                }
+              },
+              "best": {
+                "molo.grideast.tonnage": 987654321
+              }
+            }
+          },
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 4,
+        "t": 1237,
+        "dir": "in",
+        "type": "forgeflow:save",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:save",
+          "slot": 1,
+          "data": {
+            "blocktooth": {
+              "v": 1,
+              "profile": {
+                "v": 1,
+                "done": {
+                  "g_paperwork": 1700000000000
+                },
+                "best": {},
+                "life": {
+                  "runs": 0,
+                  "clears": 0,
+                  "banishes": 0,
+                  "evolutions": 0,
+                  "clearedBy": {
+                    "molo": [],
+                    "voltkite": [],
+                    "hearthback": [],
+                    "briarwick": []
+                  },
+                  "bossKills": {},
+                  "gateRematches": 0
+                },
+                "perk": null,
+                "palette": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "cineSeen": {},
+                "newUnlocks": []
+              },
+              "best": {
+                "molo.grideast.tonnage": 987654321
+              },
+              "vs": {
+                "v": 1,
+                "matches": 0,
+                "wins": 0,
+                "winsBy": {
+                  "molo": 0,
+                  "voltkite": 0,
+                  "hearthback": 0,
+                  "briarwick": 0
+                },
+                "done": {}
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "noload": {
+    "truth": {
+      "screen": "end",
+      "titan": "molo",
+      "biome": "grideast",
+      "result": "clear",
+      "endT": 1150.6333333333332,
+      "t": 1160.6333333333241,
+      "tonnage": 144180,
+      "blocks": 0,
+      "kills": 14,
+      "level": 35,
+      "peakRank": 4,
+      "crushed": 0,
+      "bosses": 1,
+      "gateKills": 0,
+      "endless": false,
+      "clearS": 1150.6,
+      "bestTonnage": 144180,
+      "done": [
+        "g_zoning_change",
+        "g_skyline_adjusted",
+        "g_first_broadcast",
+        "g_city_got_smaller",
+        "g_one_take",
+        "g_molo_bite_sized",
+        "g_ge_parking_violation"
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 1,
+      "forgeflow:load": 3,
+      "forgeflow:achievement": 7,
+      "forgeflow:run_result": 1,
+      "forgeflow:game_over": 1
+    },
+    "log": [
+      {
+        "i": 0,
+        "t": 1031,
+        "dir": "in",
+        "type": "forgeflow:whoami",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:whoami",
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 1,
+        "t": 1035,
+        "dir": "out",
+        "type": "forgeflow:identity",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:identity",
+          "signedIn": true,
+          "id": "00000000-0000-4000-8000-00000000b7b7",
+          "username": "bt_tester",
+          "avatar_url": null,
+          "level": 3,
+          "_reqId": "btwho1"
+        }
+      },
+      {
+        "i": 2,
+        "t": 1088,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload2"
+        }
+      },
+      {
+        "i": 3,
+        "t": 13087,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload3"
+        }
+      },
+      {
+        "i": 4,
+        "t": 18610,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_zoning_change"
+        }
+      },
+      {
+        "i": 5,
+        "t": 18611,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_skyline_adjusted"
+        }
+      },
+      {
+        "i": 6,
+        "t": 25111,
+        "dir": "in",
+        "type": "forgeflow:load",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:load",
+          "slot": 1,
+          "_reqId": "btload4"
+        }
+      },
+      {
+        "i": 7,
+        "t": 27917,
+        "dir": "in",
+        "type": "forgeflow:run_result",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:run_result",
+          "_reqId": "btrun5",
+          "payload": {
+            "run_nonce": "bt-muw4bvyr-k5xu3n157hwt",
+            "mode": "solo",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "clear",
+            "duration_s": 1151,
+            "clear_s": 1150.6,
+            "level": 35,
+            "peak_rank": 4,
+            "kills": 14,
+            "crushed": 0,
+            "tonnage": 144180,
+            "blocks": 0,
+            "bosses": 1,
+            "gate_kills": 0,
+            "endless_s": 0,
+            "endless_score": 0,
+            "rematches": 0,
+            "titans_eaten": 0,
+            "vs_match_id": null,
+            "build_version": null,
+            "phase": "run"
+          }
+        }
+      },
+      {
+        "i": 8,
+        "t": 27917,
+        "dir": "out",
+        "type": "forgeflow:run_result_ack",
+        "fromGame": true,
+        "frame": 0,
+        "origin": null,
+        "msg": {
+          "type": "forgeflow:run_result_ack",
+          "_reqId": "btrun5",
+          "ok": true,
+          "data": {
+            "new_bests": [
+              "tonnage",
+              "kills"
+            ],
+            "board_rank": {
+              "clear": 7,
+              "tonnage": 7
+            }
+          }
+        }
+      },
+      {
+        "i": 9,
+        "t": 27918,
+        "dir": "in",
+        "type": "forgeflow:game_over",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:game_over",
+          "score": 144180
+        }
+      },
+      {
+        "i": 10,
+        "t": 27919,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_first_broadcast"
+        }
+      },
+      {
+        "i": 11,
+        "t": 27920,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_city_got_smaller"
+        }
+      },
+      {
+        "i": 12,
+        "t": 27920,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_one_take"
+        }
+      },
+      {
+        "i": 13,
+        "t": 27920,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_molo_bite_sized"
+        }
+      },
+      {
+        "i": 14,
+        "t": 27921,
+        "dir": "in",
+        "type": "forgeflow:achievement",
+        "fromGame": true,
+        "frame": 0,
+        "origin": "http://localhost:5178",
+        "msg": {
+          "type": "forgeflow:achievement",
+          "achievementSlug": "g_ge_parking_violation"
+        }
+      }
+    ]
+  },
+  "standalone": {
+    "truth": {
+      "screen": "end",
+      "titan": "molo",
+      "biome": "grideast",
+      "result": "clear",
+      "endT": 1150.6333333333332,
+      "t": 1160.6333333333241,
+      "tonnage": 144180,
+      "blocks": 0,
+      "kills": 14,
+      "level": 35,
+      "peakRank": 4,
+      "crushed": 0,
+      "bosses": 1,
+      "gateKills": 0,
+      "endless": false,
+      "clearS": 1150.6,
+      "bestTonnage": 144180,
+      "done": [
+        "g_zoning_change",
+        "g_skyline_adjusted",
+        "g_first_broadcast",
+        "g_city_got_smaller",
+        "g_one_take",
+        "g_molo_bite_sized",
+        "g_ge_parking_violation"
+      ]
+    },
+    "info": {
+      "drafts": 0,
+      "doneBefore": [],
+      "afterNewRun": "play",
+      "simT_beforeCheat": 9.166666666666645,
+      "cheatEndless": true,
+      "accountLine": {
+        "exists": true,
+        "visible": false,
+        "text": "",
+        "tone": ""
+      },
+      "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: OVERCAST WITH SCATTERED ROOFS \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 683 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. SUBJECT BEATS THE BIG MACHINE, THEN EATS A SMALLER MACHINE TO CELEBRATE SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2"
+    },
+    "posts": []
+  },
+  "vr/A 2 humans + 2 bots": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "run_nonce": "vs-lct8vg3r5pas",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": true,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          2,
+          3
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 3
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 1,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      },
+      "1": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "run_nonce": "vs-lct8vg3r5pas",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "voltkite",
+          "finished": true,
+          "won": false,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          2,
+          3
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 2,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-a2humans_2bots:0001": {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "biome": "grideast",
+          "humans": 2,
+          "bots": 2,
+          "winner_id": "00000000-0000-4000-8000-0000000000a1",
+          "reports": 2
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-a2humans_2bots:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_win",
+          "placement": 1,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-a2humans_2bots:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "run_nonce": "vs-blocktooth:vr-a2humans_2bots:0001",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 4,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 60,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-a2humans_2bots:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 1,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      },
+      "titan": {
+        "00000000-0000-4000-8000-0000000000a1|molo": {
+          "vs_wins": 1
+        }
+      },
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 2,
+      "forgeflow:achievement": 4,
+      "forgeflow:vs_result": 2
+    }
+  },
+  "judged": true,
+  "vr/B 2 humans + guest": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "run_nonce": "vs-1n9ccdh16i5tpx",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 3,
+          "bots": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": true,
+          "humans": 3,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 3
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 1,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      },
+      "1": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "run_nonce": "vs-1n9ccdh16i5tpx",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 3,
+          "bots": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "voltkite",
+          "finished": true,
+          "won": false,
+          "humans": 3,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 2,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      },
+      "2": {
+        "done": true,
+        "error": null,
+        "state": "guest",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "run_nonce": "vs-1n9ccdh16i5tpx",
+          "mode": "vs",
+          "titan": "hearthback",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 3,
+          "bots": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 68,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "hearthback",
+          "finished": true,
+          "won": false,
+          "humans": 3,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": null,
+        "stats": {
+          "vsResults": 0,
+          "achievements": 0
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-b2humans_guest:0001": {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "biome": "grideast",
+          "humans": 3,
+          "bots": 1,
+          "winner_id": "00000000-0000-4000-8000-0000000000a1",
+          "reports": 2
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-b2humans_guest:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_win",
+          "placement": 1,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-b2humans_guest:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "run_nonce": "vs-blocktooth:vr-b2humans_guest:0001",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 4,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 60,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-b2humans_guest:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 1,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      },
+      "titan": {
+        "00000000-0000-4000-8000-0000000000a1|molo": {
+          "vs_wins": 1
+        }
+      },
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 3,
+      "forgeflow:achievement": 4,
+      "forgeflow:vs_result": 2
+    }
+  },
+  "vr/C bot wins": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-cbotwins:0001",
+          "run_nonce": "vs-pvi8tt2qd2j9",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": null,
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": false,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 2,
+        "places": [
+          3,
+          4,
+          1,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 2,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      },
+      "1": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-cbotwins:0001",
+          "run_nonce": "vs-pvi8tt2qd2j9",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": null,
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "voltkite",
+          "finished": true,
+          "won": false,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 2,
+        "places": [
+          3,
+          4,
+          1,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-cbotwins:0001": {
+          "match_id": "blocktooth:vr-cbotwins:0001",
+          "biome": "grideast",
+          "humans": 2,
+          "bots": 2,
+          "winner_id": null,
+          "reports": 2
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-cbotwins:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-cbotwins:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 3,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "run_nonce": "vs-blocktooth:vr-cbotwins:0001",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 4,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 60,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-cbotwins:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-cbotwins:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 3,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-cbotwins:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      },
+      "titan": {},
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 2,
+      "forgeflow:achievement": 2,
+      "forgeflow:vs_result": 2
+    }
+  },
+  "vr/D practice shape": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-dpracticeshape:0001",
+          "run_nonce": "vs-1gndcoc1ghwkgo",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 1,
+          "bots": 3,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": true,
+          "humans": 1,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 3
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-dpracticeshape:0001": {
+          "match_id": "blocktooth:vr-dpracticeshape:0001",
+          "biome": "grideast",
+          "humans": 1,
+          "bots": 3,
+          "winner_id": null,
+          "reports": 1
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-dpracticeshape:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-dpracticeshape:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_win",
+          "placement": 1,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-dpracticeshape:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 1
+        }
+      },
+      "titan": {},
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 1,
+      "forgeflow:achievement": 3,
+      "forgeflow:vs_result": 1
+    }
+  },
+  "vr/E deaf loser": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-edeafloser:0001",
+          "run_nonce": "vs-1fxd3hq1ooiwx6",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": true,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          2,
+          3
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 2,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 3
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 1,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      },
+      "1": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-edeafloser:0001",
+          "run_nonce": "vs-1fxd3hq1ooiwx6",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": null,
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "voltkite",
+          "finished": true,
+          "won": false,
+          "humans": 2,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          2,
+          3
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-edeafloser:0001": {
+          "match_id": "blocktooth:vr-edeafloser:0001",
+          "biome": "grideast",
+          "humans": 2,
+          "bots": 2,
+          "winner_id": null,
+          "reports": 2
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-edeafloser:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-edeafloser:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "run_nonce": "vs-blocktooth:vr-edeafloser:0001",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 4,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 60,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-edeafloser:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-edeafloser:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_win",
+          "placement": 1,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-edeafloser:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      },
+      "titan": {},
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 2,
+      "forgeflow:achievement": 4,
+      "forgeflow:vs_result": 2
+    }
+  },
+  "vr/G four humans": {
+    "vr": {
+      "0": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential",
+          "g_vs_network_exclusive"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "run_nonce": "vs-ypdsh11rb6525",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "molo",
+          "finished": true,
+          "won": true,
+          "humans": 4,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 4
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 1,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_network_exclusive",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      },
+      "1": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "run_nonce": "vs-ypdsh11rb6525",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "voltkite",
+          "finished": true,
+          "won": false,
+          "humans": 4,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 2,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      },
+      "2": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "run_nonce": "vs-ypdsh11rb6525",
+          "mode": "vs",
+          "titan": "hearthback",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 1,
+          "crushed": 0,
+          "tonnage": 68,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "hearthback",
+          "finished": true,
+          "won": false,
+          "humans": 4,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 3,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      },
+      "3": {
+        "done": true,
+        "error": null,
+        "state": "signedIn",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "run_nonce": "vs-ypdsh11rb6525",
+          "mode": "vs",
+          "titan": "briarwick",
+          "biome": "grideast",
+          "placement": 2,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 6,
+          "crushed": 0,
+          "tonnage": 14,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "briarwick",
+          "finished": true,
+          "won": false,
+          "humans": 4,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 4,
+          "error": null
+        },
+        "stats": {
+          "vsResults": 1,
+          "achievements": 1
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    "db": {
+      "matches": {
+        "blocktooth:vr-gfourhumans:0001": {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "biome": "grideast",
+          "humans": 4,
+          "bots": 0,
+          "winner_id": "00000000-0000-4000-8000-0000000000a1",
+          "reports": 4
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a3",
+          "titan": "hearthback",
+          "placement": 3,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        },
+        {
+          "match_id": "blocktooth:vr-gfourhumans:0001",
+          "user_id": "00000000-0000-4000-8000-0000000000a4",
+          "titan": "briarwick",
+          "placement": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "titans_eaten": 0,
+          "peak_level": 1,
+          "survived_s": 12
+        }
+      ],
+      "runs": [
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "vs_win",
+          "placement": 1,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 0,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 4,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "tonnage": 60,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a3",
+          "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+          "mode": "vs",
+          "titan": "hearthback",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 3,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 1,
+          "tonnage": 68,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+        },
+        {
+          "user_id": "00000000-0000-4000-8000-0000000000a4",
+          "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+          "mode": "vs",
+          "titan": "briarwick",
+          "biome": "grideast",
+          "result": "vs_place",
+          "placement": 2,
+          "duration_s": 17,
+          "level": 1,
+          "peak_rank": 0,
+          "kills": 6,
+          "tonnage": 14,
+          "titans_eaten": 0,
+          "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 1,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a3": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a4": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      },
+      "titan": {
+        "00000000-0000-4000-8000-0000000000a1|molo": {
+          "vs_wins": 1
+        }
+      },
+      "calls": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a3",
+          "ok": true,
+          "conf": true
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a4",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    "messages": {
+      "forgeflow:whoami": 4,
+      "forgeflow:achievement": 7,
+      "forgeflow:vs_result": 4
+    }
+  },
+  "checks": [
+    {
+      "name": "portal iframe sandbox + allow read from GamePlayer.tsx",
+      "ok": true,
+      "detail": {
+        "file": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\src\\components\\game\\GamePlayer.tsx",
+        "line": 177,
+        "sandbox": "allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms",
+        "allow": "autoplay; fullscreen; gamepad; pointer-lock"
+      }
+    },
+    {
+      "name": "signed: the game frame loads inside the cross-origin sandboxed parent",
+      "ok": true,
+      "detail": {
+        "frames": [
+          "http://127.0.0.1:56902/__bt_portal?mode=signed&game=http%3A%2F%2Flocalhost%3A5178%2F%3Fdev%3D1%26cine%3D0&sandbox=allow-scripts+allow-same-origin+allow-pointer-lock+allow-popups+allow-modals+allow-forms&allow=autoplay%3B+fullscreen%3B+gamepad%3B+pointer-lock",
+          "http://localhost:5178/?dev=1&cine=0"
+        ]
+      }
+    },
+    {
+      "name": "signed: the game boots to the title",
+      "ok": true,
+      "detail": {
+        "screen": "title",
+        "s": 0.0
+      }
+    },
+    {
+      "name": "signed: the scripted run reaches its end (tabloid)",
+      "ok": true,
+      "detail": {
+        "screen": "end",
+        "info": {
+          "drafts": 0,
+          "doneBefore": [],
+          "afterNewRun": "play",
+          "simT_beforeCheat": 9.133333333333312,
+          "cheatEndless": true,
+          "accountLine": {
+            "exists": true,
+            "visible": true,
+            "text": "BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD",
+            "tone": "filed"
+          },
+          "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: FOOTSTEPS, CLEARING LATER \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 682 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. CONTAINMENT ASSET \"FULLY DECOMMISSIONED,\" CONFIRMS NOBODY AT HALVARD SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2 BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD"
+        }
+      }
+    },
+    {
+      "name": "signed: the game asks the portal who is signed in (forgeflow:whoami)",
+      "ok": true,
+      "detail": {
+        "messages": {
+          "forgeflow:whoami": 1,
+          "forgeflow:load": 1,
+          "forgeflow:save": 2,
+          "forgeflow:achievement": 7,
+          "forgeflow:run_result": 1,
+          "forgeflow:game_over": 1
+        }
+      }
+    },
+    {
+      "name": "signed: exactly ONE forgeflow:run_result for the run",
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "messages": {
+          "forgeflow:whoami": 1,
+          "forgeflow:load": 1,
+          "forgeflow:save": 2,
+          "forgeflow:achievement": 7,
+          "forgeflow:run_result": 1,
+          "forgeflow:game_over": 1
+        }
+      }
+    },
+    {
+      "name": "signed: the run_result payload passes the server's bt__validate_run bounds and matches the run",
+      "ok": true,
+      "detail": {
+        "problems": [],
+        "payload": {
+          "run_nonce": "bt-muw4a1tl-13bf7iifr4hz",
+          "mode": "solo",
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "clear",
+          "duration_s": 1151,
+          "clear_s": 1150.6,
+          "level": 35,
+          "peak_rank": 4,
+          "kills": 14,
+          "crushed": 0,
+          "tonnage": 144180,
+          "blocks": 0,
+          "bosses": 1,
+          "gate_kills": 0,
+          "endless_s": 0,
+          "endless_score": 0,
+          "rematches": 0,
+          "titans_eaten": 0,
+          "vs_match_id": null,
+          "build_version": null,
+          "phase": "run"
+        },
+        "truth": {
+          "titan": "molo",
+          "biome": "grideast",
+          "result": "clear",
+          "endT": 1150.6333333333332,
+          "level": 35,
+          "kills": 14,
+          "tonnage": 144180,
+          "peakRank": 4,
+          "blocks": 0,
+          "crushed": 0,
+          "clearS": 1150.6
+        }
+      }
+    },
+    {
+      "name": "signed: run_result carries a _reqId (the ack is routed back to it)",
+      "ok": true,
+      "detail": {
+        "msg_keys": [
+          "_reqId",
+          "payload",
+          "type"
+        ]
+      }
+    },
+    {
+      "name": "signed: one forgeflow:game_over {score == tonnage} (generic /leaderboards, plan A.1.5)",
+      "ok": true,
+      "detail": {
+        "count": 1,
+        "scores": [
+          144180
+        ],
+        "tonnage": 144180
+      }
+    },
+    {
+      "name": "signed: the run met goals locally (ground truth for the achievement check)",
+      "ok": true,
+      "detail": {
+        "newly": [
+          "g_city_got_smaller",
+          "g_first_broadcast",
+          "g_ge_parking_violation",
+          "g_molo_bite_sized",
+          "g_one_take",
+          "g_skyline_adjusted",
+          "g_zoning_change"
+        ]
+      }
+    },
+    {
+      "name": "signed: forgeflow:achievement slugs == the goals newly met this run, each once",
+      "ok": true,
+      "detail": {
+        "sent": [
+          "g_zoning_change",
+          "g_skyline_adjusted",
+          "g_first_broadcast",
+          "g_city_got_smaller",
+          "g_one_take",
+          "g_molo_bite_sized",
+          "g_ge_parking_violation"
+        ],
+        "newlyMet": [
+          "g_city_got_smaller",
+          "g_first_broadcast",
+          "g_ge_parking_violation",
+          "g_molo_bite_sized",
+          "g_one_take",
+          "g_skyline_adjusted",
+          "g_zoning_change"
+        ],
+        "duplicates": [],
+        "notAGoalId": [],
+        "missing": [],
+        "extra": []
+      }
+    },
+    {
+      "name": "signed: completing FIRST BROADCAST sends achievementSlug 'g_first_broadcast'",
+      "ok": true,
+      "detail": {
+        "sent": [
+          "g_zoning_change",
+          "g_skyline_adjusted",
+          "g_first_broadcast",
+          "g_city_got_smaller",
+          "g_one_take",
+          "g_molo_bite_sized",
+          "g_ge_parking_violation"
+        ]
+      }
+    },
+    {
+      "name": "signed: no forgeflow:save before the portal answered a forgeflow:load (write-lock)",
+      "ok": true,
+      "detail": {
+        "firstSaveIdx": 4,
+        "firstSaveLoadedIdx": 3,
+        "saves": 2
+      }
+    },
+    {
+      "name": "signed: the end screen's account line prints the ack's board rank '#7 ON THE GRID-EAST BOARD' (plan A.1.5)",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "visible": true,
+        "text": "BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD",
+        "tone": "filed"
+      }
+    },
+    {
+      "name": "signed: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "guest: the game frame loads inside the cross-origin sandboxed parent",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "guest: the game boots to the title",
+      "ok": true,
+      "detail": {
+        "screen": "title",
+        "s": 0.0
+      }
+    },
+    {
+      "name": "guest: the scripted run reaches its end (tabloid)",
+      "ok": true,
+      "detail": {
+        "screen": "end",
+        "info": {
+          "drafts": 0,
+          "doneBefore": [],
+          "afterNewRun": "play",
+          "simT_beforeCheat": 9.099999999999978,
+          "cheatEndless": true,
+          "accountLine": {
+            "exists": true,
+            "visible": true,
+            "text": "GUEST \u00b7 SIGN IN TO SAVE YOUR STATS",
+            "tone": "guest"
+          },
+          "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: DUSTY, THEN DUSTIER \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 681 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. OFFICIALS CONCEDE THE SKYLINE \"WAS ALWAYS MORE OF A DRAFT\" SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2 GUEST \u00b7 SIGN IN TO SAVE YOUR STATS"
+        }
+      }
+    },
+    {
+      "name": "guest: a guest run sends NOTHING (0 run_result / achievement / save / game_over / score)",
+      "ok": true,
+      "detail": {
+        "writes": [],
+        "messages": {
+          "forgeflow:whoami": 1
+        }
+      }
+    },
+    {
+      "name": "guest: the end screen's account line says 'SIGN IN TO SAVE YOUR STATS' (plan A.1.5)",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "visible": true,
+        "text": "GUEST \u00b7 SIGN IN TO SAVE YOUR STATS",
+        "tone": "guest"
+      }
+    },
+    {
+      "name": "guest (run): 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "guest->sign-in: every goal already earned is sent once after the identity push (backfill)",
+      "ok": true,
+      "detail": {
+        "sent": [
+          "g_city_got_smaller",
+          "g_first_broadcast",
+          "g_ge_parking_violation",
+          "g_molo_bite_sized",
+          "g_one_take",
+          "g_skyline_adjusted",
+          "g_zoning_change"
+        ],
+        "earnedLocally": [
+          "g_city_got_smaller",
+          "g_first_broadcast",
+          "g_ge_parking_violation",
+          "g_molo_bite_sized",
+          "g_one_take",
+          "g_skyline_adjusted",
+          "g_zoning_change"
+        ],
+        "missing": [],
+        "extra": [],
+        "duplicates": []
+      }
+    },
+    {
+      "name": "cloud: the game reads its cloud save after sign-in (forgeflow:load answered)",
+      "ok": true,
+      "detail": {
+        "messages": {
+          "forgeflow:whoami": 1,
+          "forgeflow:load": 1,
+          "forgeflow:save": 1
+        }
+      }
+    },
+    {
+      "name": "cloud: the cloud save's goal + record are merged into this device's profile",
+      "ok": true,
+      "detail": {
+        "local": {
+          "done": [
+            "g_paperwork"
+          ],
+          "best": 987654321
+        },
+        "cloud": {
+          "blocktooth": {
+            "v": 1,
+            "profile": {
+              "done": {
+                "g_paperwork": 1700000000000
+              }
+            },
+            "best": {
+              "molo.grideast.tonnage": 987654321
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "cloud: the save pushed back keeps the cloud's goal + record (union, nothing dropped)",
+      "ok": true,
+      "detail": {
+        "pushedKeys": [
+          "best",
+          "profile",
+          "v",
+          "vs"
+        ]
+      }
+    },
+    {
+      "name": "cloud: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "noload: the game boots to the title",
+      "ok": true,
+      "detail": {
+        "screen": "title",
+        "s": 0.0
+      }
+    },
+    {
+      "name": "noload: the scripted run reaches its end (tabloid)",
+      "ok": true,
+      "detail": {
+        "screen": "end",
+        "info": {
+          "drafts": 0,
+          "doneBefore": [],
+          "afterNewRun": "play",
+          "simT_beforeCheat": 9.166666666666645,
+          "cheatEndless": true,
+          "accountLine": {
+            "exists": true,
+            "visible": true,
+            "text": "BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD",
+            "tone": "filed"
+          },
+          "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: DUSTY, THEN DUSTIER \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 684 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. OFFICIALS CONCEDE THE SKYLINE \"WAS ALWAYS MORE OF A DRAFT\" SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cWE ISSUED IT A PERMIT AT SIZE II. IN HINDSIGHT, THAT WAS ENCOURAGING IT.\u201d \u2014 WARD SEVEN ZONING OFFICE INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2 BT_TESTER \u00b7 #7 ON THE GRID-EAST BOARD"
+        }
+      }
+    },
+    {
+      "name": "noload (negative control): the cloud read never answers -> the game never sends forgeflow:save",
+      "ok": true,
+      "detail": {
+        "messages": {
+          "forgeflow:whoami": 1,
+          "forgeflow:load": 3,
+          "forgeflow:achievement": 7,
+          "forgeflow:run_result": 1,
+          "forgeflow:game_over": 1
+        }
+      }
+    },
+    {
+      "name": "standalone: the game boots to the title",
+      "ok": true,
+      "detail": {
+        "screen": "title",
+        "s": 0.3
+      }
+    },
+    {
+      "name": "standalone: the scripted run reaches its end (tabloid)",
+      "ok": true,
+      "detail": {
+        "screen": "end",
+        "info": {
+          "drafts": 0,
+          "doneBefore": [],
+          "afterNewRun": "play",
+          "simT_beforeCheat": 9.166666666666645,
+          "cheatEndless": true,
+          "accountLine": {
+            "exists": true,
+            "visible": false,
+            "text": "",
+            "tone": ""
+          },
+          "endScreenText": "EXTRA! LATE CITY EDITION THE WARD SEVEN WITNESS ONE TOKEN WEATHER: OVERCAST WITH SCATTERED ROOFS \"IF IT FELL DOWN, WE WERE THERE\" VOL. 77 \u00b7 NO. 683 MONDAY, OCTOBER 5 WARD SEVEN'S ONLY SURVIVING NEWSPAPER THE CITY GOT SMALLER. SUBJECT BEATS THE BIG MACHINE, THEN EATS A SMALLER MACHINE TO CELEBRATE SUBJECT PREVAILS ABOVE: MOLO, SIZE V, PHOTOGRAPHED FROM A DISTANCE THE PHOTOGRAPHER DESCRIBES AS \"NOT ENOUGH.\" BY THE NUMBERS TIME ON AIR 19:10 PEAK SIZE SIZE V LEVEL 35 TONNAGE 144,180 T FLOORS EATEN 71 BUILDINGS LEVELED 5 BLOCKS LEVELED 0 UNITS CRUSHED 0 UNITS DECOMMISSIONED 14 RECORD BOOK MOLO \u00b7 GRID-EAST MOST TONNAGE 144,180 T MOST BLOCKS 0 PEAK SIZE SIZE V MOST DECOMMISSIONED 14 FASTEST CLEAR 19:10 FIRST BROADCAST ON FILE. THESE NUMBERS ARE NOW THE RECORD. CONTAINMENT PARKADE-6: DECOMMISSIONED BY THE WITNESS CITY DESK, FROM A SAFE-ISH DISTANCE PARKADE-6 was declared \"fully decommissioned\" at 19:10 into the broadcast after what Halvard Civil Defense called \"a very large disagreement.\" 144,180 tons of municipal property were reported \"relocated internally.\" Ward Seven insurers have stopped answering the phone. The planning department notes that no block was leveled outright, merely \"substantially edited.\" \u201cI WENT OUT FOR BREAD. THE BAKERY WAS ALSO OUT.\u201d \u2014 A RESIDENT OF WHAT WAS 5TH STREET INSIDE TODAY HOW TO FILE A CLAIM FOR A FLOOR YOU NO LONGER HAVE \u2014 P. 3 MAP: WHERE THE STREETS USED TO GO \u2014 P. 6 PUZZLES: CONNECT THE FOOTPRINTS \u2014 P. 12 LETTERS: \"MY BALCONY WAS A SNACK\" \u2014 P. 4 OBITUARIES: 5TH & WHOLESALE (INTERSECTION) \u2014 P. 9 CLASSIFIEDS: SLIGHTLY CHEWED BUS, OBO K KEEP GOING EXTENDED COVERAGE R RETRY C CHANGE TITAN T TITLE \u2191 \u2193 ENTER NEW ON THE RECORD ZONING CHANGE ISSUED: SIDEWALK SALE \u2014 NEXT RUN SKYLINE ADJUSTED ISSUED: PETTY CASH \u2014 NEXT RUN FIRST BROADCAST ISSUED: BLOCK CAPTAIN \u2014 NEXT RUN THE CITY GOT SMALLER ISSUED: RIBBON CUTTING \u2014 NEXT RUN ONE TAKE ISSUED: STAY OF DEMOLITION \u2014 NEXT RUN +2"
+        }
+      }
+    },
+    {
+      "name": "standalone: posts no forgeflow:* message without a parent",
+      "ok": true,
+      "detail": {
+        "posts": []
+      }
+    },
+    {
+      "name": "standalone: no account line on the end screen without a portal",
+      "ok": true,
+      "detail": {
+        "exists": true,
+        "visible": false,
+        "text": "",
+        "tone": ""
+      }
+    },
+    {
+      "name": "standalone: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: every client finished its match (2 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          },
+          "1": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 2.3
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: no client error",
+      "ok": true,
+      "detail": {
+        "0": null,
+        "1": null
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: exactly ONE forgeflow:vs_result per human frame",
+      "ok": true,
+      "detail": {
+        "counts": [
+          1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: 2 bt_vs_results rows (one per human) + 1 bt_vs_matches row",
+      "ok": true,
+      "detail": {
+        "results": [
+          {
+            "match_id": "blocktooth:vr-a2humans_2bots:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 1,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-a2humans_2bots:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          }
+        ],
+        "matches": {
+          "blocktooth:vr-a2humans_2bots:0001": {
+            "match_id": "blocktooth:vr-a2humans_2bots:0001",
+            "biome": "grideast",
+            "humans": 2,
+            "bots": 2,
+            "winner_id": "00000000-0000-4000-8000-0000000000a1",
+            "reports": 2
+          }
+        }
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: the match row has winner_id = human 1 (the reports agree), humans 2, bots 2, reports 2",
+      "ok": true,
+      "detail": {
+        "match_id": "blocktooth:vr-a2humans_2bots:0001",
+        "biome": "grideast",
+        "humans": 2,
+        "bots": 2,
+        "winner_id": "00000000-0000-4000-8000-0000000000a1",
+        "reports": 2
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: both reports were accepted (no rejection) and exactly one ack confirmed the winner (the later one)",
+      "ok": true,
+      "detail": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: vs_wins credited once, to the winner only; both got vs_matches 1; 2 bt_runs rows (mode vs)",
+      "ok": true,
+      "detail": {
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 1,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        },
+        "runs": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "run_nonce": "vs-blocktooth:vr-a2humans_2bots:0001",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "vs_win",
+            "placement": 1,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 0,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-a2humans_2bots:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "run_nonce": "vs-blocktooth:vr-a2humans_2bots:0001",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 4,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 60,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-a2humans_2bots:0001"
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: payloads: same match_id, placements 1 and 2..4, claimed_winner = human 1 on both, titans = the seats' own",
+      "ok": true,
+      "detail": [
+        {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "run_nonce": "vs-lct8vg3r5pas",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 1,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 0,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        {
+          "match_id": "blocktooth:vr-a2humans_2bots:0001",
+          "run_nonce": "vs-lct8vg3r5pas",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 60,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        }
+      ]
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: VS goals posted once each; SYNDICATED for both, CERTIFIED HEADLINE only for the winner; every slug is a VS goal",
+      "ok": true,
+      "detail": {
+        "winner": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "loser": [
+          "g_vs_syndicated"
+        ]
+      }
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: a VS match files no solo run_result / game_over / score",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: the client parsed the acks (kind ack, no error; reports 1 then 2)",
+      "ok": true,
+      "detail": [
+        {
+          "kind": "ack",
+          "already": false,
+          "confirmed": false,
+          "reports": 1,
+          "error": null
+        },
+        {
+          "kind": "ack",
+          "already": false,
+          "confirmed": true,
+          "reports": 2,
+          "error": null
+        }
+      ]
+    },
+    {
+      "name": "vr/A 2 humans + 2 bots: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/B 2 humans + guest: every client finished its match (3 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          },
+          "1": {
+            "done": true,
+            "error": null
+          },
+          "2": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 2.9
+      }
+    },
+    {
+      "name": "vr/B 2 humans + guest: no client error",
+      "ok": true,
+      "detail": {
+        "0": null,
+        "1": null,
+        "2": null
+      }
+    },
+    {
+      "name": "vr/B 2 humans + guest: the GUEST frame sends NOTHING (no vs_result / achievement / save / game_over)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "name": "vr/B 2 humans + guest: the guest still earned its goals locally (ledger) and built no filing",
+      "ok": true,
+      "detail": {
+        "done": true,
+        "error": null,
+        "state": "guest",
+        "goals": [
+          "g_vs_syndicated"
+        ],
+        "payload": {
+          "match_id": "blocktooth:vr-b2humans_guest:0001",
+          "run_nonce": "vs-1n9ccdh16i5tpx",
+          "mode": "vs",
+          "titan": "hearthback",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 3,
+          "bots": 1,
+          "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+          "duration_s": 17,
+          "survived_s": 12,
+          "level": 1,
+          "peak_level": 1,
+          "peak_rank": 0,
+          "kills": 0,
+          "crushed": 0,
+          "tonnage": 68,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "facts": {
+          "titan": "hearthback",
+          "finished": true,
+          "won": false,
+          "humans": 3,
+          "koCount": 0,
+          "evictions": 0,
+          "crownKos": 0
+        },
+        "winner": 0,
+        "places": [
+          1,
+          4,
+          3,
+          2
+        ],
+        "filing": null,
+        "stats": {
+          "vsResults": 0,
+          "achievements": 0
+        },
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_syndicated"
+          ]
+        }
+      }
+    },
+    {
+      "name": "vr/B 2 humans + guest: 2 rows (the two signed-in humans), 1 match row (humans 3, bots 1, reports 2)",
+      "ok": true,
+      "detail": {
+        "matches": {
+          "blocktooth:vr-b2humans_guest:0001": {
+            "match_id": "blocktooth:vr-b2humans_guest:0001",
+            "biome": "grideast",
+            "humans": 3,
+            "bots": 1,
+            "winner_id": "00000000-0000-4000-8000-0000000000a1",
+            "reports": 2
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:vr-b2humans_guest:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 1,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-b2humans_guest:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          }
+        ],
+        "runs": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "run_nonce": "vs-blocktooth:vr-b2humans_guest:0001",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "vs_win",
+            "placement": 1,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 0,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-b2humans_guest:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "run_nonce": "vs-blocktooth:vr-b2humans_guest:0001",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 4,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 60,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-b2humans_guest:0001"
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 1,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        },
+        "titan": {
+          "00000000-0000-4000-8000-0000000000a1|molo": {
+            "vs_wins": 1
+          }
+        },
+        "calls": [
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a1",
+            "ok": true,
+            "conf": false
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a2",
+            "ok": true,
+            "conf": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/B 2 humans + guest: the guest did not block the others: winner_id = human 1 is CONFIRMED",
+      "ok": true,
+      "detail": {
+        "match_id": "blocktooth:vr-b2humans_guest:0001",
+        "biome": "grideast",
+        "humans": 3,
+        "bots": 1,
+        "winner_id": "00000000-0000-4000-8000-0000000000a1",
+        "reports": 2
+      }
+    },
+    {
+      "name": "vr/B 2 humans + guest: both signed-in reports accepted",
+      "ok": true,
+      "detail": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    {
+      "name": "vr/B 2 humans + guest: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/C bot wins: every client finished its match (2 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          },
+          "1": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 2.1
+      }
+    },
+    {
+      "name": "vr/C bot wins: no client error",
+      "ok": true,
+      "detail": {
+        "0": null,
+        "1": null
+      }
+    },
+    {
+      "name": "vr/C bot wins: a BOT won: both human reports filed (2 rows) and winner_id stays NULL, vs_wins 0",
+      "ok": true,
+      "detail": {
+        "matches": {
+          "blocktooth:vr-cbotwins:0001": {
+            "match_id": "blocktooth:vr-cbotwins:0001",
+            "biome": "grideast",
+            "humans": 2,
+            "bots": 2,
+            "winner_id": null,
+            "reports": 2
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:vr-cbotwins:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-cbotwins:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 3,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          }
+        ],
+        "runs": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "run_nonce": "vs-blocktooth:vr-cbotwins:0001",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 4,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 60,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-cbotwins:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "run_nonce": "vs-blocktooth:vr-cbotwins:0001",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 3,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 0,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-cbotwins:0001"
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        },
+        "titan": {},
+        "calls": [
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a2",
+            "ok": true,
+            "conf": false
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a1",
+            "ok": true,
+            "conf": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/C bot wins: both humans claimed null (a bot won)",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "vr/C bot wins: nobody earned CERTIFIED HEADLINE",
+      "ok": true,
+      "detail": [
+        [
+          "g_vs_syndicated"
+        ],
+        [
+          "g_vs_syndicated"
+        ]
+      ]
+    },
+    {
+      "name": "vr/C bot wins: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/D practice shape: every client finished its match (1 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 1.4
+      }
+    },
+    {
+      "name": "vr/D practice shape: no client error",
+      "ok": true,
+      "detail": {
+        "0": null
+      }
+    },
+    {
+      "name": "vr/D practice shape: 1 human + 3 bots: 1 row, match humans 1 / bots 3, NO board win (winner_id null), vs_solo_wins 1, vs_wins 0",
+      "ok": true,
+      "detail": {
+        "matches": {
+          "blocktooth:vr-dpracticeshape:0001": {
+            "match_id": "blocktooth:vr-dpracticeshape:0001",
+            "biome": "grideast",
+            "humans": 1,
+            "bots": 3,
+            "winner_id": null,
+            "reports": 1
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:vr-dpracticeshape:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 1,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          }
+        ],
+        "runs": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "run_nonce": "vs-blocktooth:vr-dpracticeshape:0001",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "vs_win",
+            "placement": 1,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 0,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-dpracticeshape:0001"
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 1
+          }
+        },
+        "titan": {},
+        "calls": [
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a1",
+            "ok": true,
+            "conf": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/D practice shape: a practice win earns CERTIFIED HEADLINE + SYNDICATED but does not count toward the grind goals (wins 0)",
+      "ok": true,
+      "detail": {
+        "ach": [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential"
+        ],
+        "ledger": {
+          "matches": 1,
+          "wins": 0,
+          "done": [
+            "g_vs_certified_headline",
+            "g_vs_syndicated",
+            "g_vs_zoned_residential"
+          ]
+        }
+      }
+    },
+    {
+      "name": "vr/D practice shape: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/E deaf loser: every client finished its match (2 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          },
+          "1": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 2.1
+      }
+    },
+    {
+      "name": "vr/E deaf loser: no client error",
+      "ok": true,
+      "detail": {
+        "0": null,
+        "1": null
+      }
+    },
+    {
+      "name": "vr/E deaf loser: NEGATIVE CONTROL: a loser that never heard the winner's account id claims null -> both rows filed, winner NOT confirmed",
+      "ok": true,
+      "detail": {
+        "matches": {
+          "blocktooth:vr-edeafloser:0001": {
+            "match_id": "blocktooth:vr-edeafloser:0001",
+            "biome": "grideast",
+            "humans": 2,
+            "bots": 2,
+            "winner_id": null,
+            "reports": 2
+          }
+        },
+        "calls": [
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a2",
+            "ok": true,
+            "conf": false
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a1",
+            "ok": true,
+            "conf": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/E deaf loser: the deaf loser's payload says claimed_winner null, the winner's names itself",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "vr/E deaf loser: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "vr/G four humans: every client finished its match (4 frames)",
+      "ok": true,
+      "detail": {
+        "frames": {
+          "0": {
+            "done": true,
+            "error": null
+          },
+          "1": {
+            "done": true,
+            "error": null
+          },
+          "2": {
+            "done": true,
+            "error": null
+          },
+          "3": {
+            "done": true,
+            "error": null
+          }
+        },
+        "after_s": 3.6
+      }
+    },
+    {
+      "name": "vr/G four humans: no client error",
+      "ok": true,
+      "detail": {
+        "0": null,
+        "1": null,
+        "2": null,
+        "3": null
+      }
+    },
+    {
+      "name": "vr/G four humans: 4 humans + 0 bots: 4 rows, 1 match row (humans 4, bots 0, reports 4), winner_id = human 1 confirmed",
+      "ok": true,
+      "detail": {
+        "matches": {
+          "blocktooth:vr-gfourhumans:0001": {
+            "match_id": "blocktooth:vr-gfourhumans:0001",
+            "biome": "grideast",
+            "humans": 4,
+            "bots": 0,
+            "winner_id": "00000000-0000-4000-8000-0000000000a1",
+            "reports": 4
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:vr-gfourhumans:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 1,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-gfourhumans:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-gfourhumans:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a3",
+            "titan": "hearthback",
+            "placement": 3,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          },
+          {
+            "match_id": "blocktooth:vr-gfourhumans:0001",
+            "user_id": "00000000-0000-4000-8000-0000000000a4",
+            "titan": "briarwick",
+            "placement": 2,
+            "claimed_winner": "00000000-0000-4000-8000-0000000000a1",
+            "titans_eaten": 0,
+            "peak_level": 1,
+            "survived_s": 12
+          }
+        ],
+        "runs": [
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "result": "vs_win",
+            "placement": 1,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 0,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 4,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 0,
+            "tonnage": 60,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a3",
+            "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+            "mode": "vs",
+            "titan": "hearthback",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 3,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 1,
+            "tonnage": 68,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+          },
+          {
+            "user_id": "00000000-0000-4000-8000-0000000000a4",
+            "run_nonce": "vs-blocktooth:vr-gfourhumans:0001",
+            "mode": "vs",
+            "titan": "briarwick",
+            "biome": "grideast",
+            "result": "vs_place",
+            "placement": 2,
+            "duration_s": 17,
+            "level": 1,
+            "peak_rank": 0,
+            "kills": 6,
+            "tonnage": 14,
+            "titans_eaten": 0,
+            "vs_match_id": "blocktooth:vr-gfourhumans:0001"
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 1,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a3": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a4": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        },
+        "titan": {
+          "00000000-0000-4000-8000-0000000000a1|molo": {
+            "vs_wins": 1
+          }
+        },
+        "calls": [
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a1",
+            "ok": true,
+            "conf": false
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a2",
+            "ok": true,
+            "conf": true
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a3",
+            "ok": true,
+            "conf": true
+          },
+          {
+            "uid": "00000000-0000-4000-8000-0000000000a4",
+            "ok": true,
+            "conf": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "vr/G four humans: NETWORK EXCLUSIVE (win against 3 other players) for the winner only",
+      "ok": true,
+      "detail": [
+        [
+          "g_vs_syndicated",
+          "g_vs_certified_headline",
+          "g_vs_zoned_residential",
+          "g_vs_network_exclusive"
+        ],
+        [
+          "g_vs_syndicated"
+        ],
+        [
+          "g_vs_syndicated"
+        ],
+        [
+          "g_vs_syndicated"
+        ]
+      ]
+    },
+    {
+      "name": "vr/G four humans: all four reports accepted; exactly the last ack confirmed",
+      "ok": true,
+      "detail": [
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a1",
+          "ok": true,
+          "conf": false
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a2",
+          "ok": true,
+          "conf": true
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a3",
+          "ok": true,
+          "conf": true
+        },
+        {
+          "uid": "00000000-0000-4000-8000-0000000000a4",
+          "ok": true,
+          "conf": true
+        }
+      ]
+    },
+    {
+      "name": "vr/G four humans: 0 errors (console errors, page errors, window errors, failed requests)",
+      "ok": true,
+      "detail": {}
+    }
+  ],
+  "notes": [
+    "guest: non-write messages sent as a guest: ['forgeflow:whoami']"
+  ],
+  "verdict": "PASS"
+}

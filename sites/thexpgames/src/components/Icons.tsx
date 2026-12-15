@@ -1,0 +1,28 @@
+import type { SVGProps } from "react";
+
+const base = { width: "1em", height: "1em", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true, focusable: false } as const;
+type P = SVGProps<SVGSVGElement>;
+export const IconPlay = (p: P) => <svg {...base} fill="currentColor" stroke="none" {...p}><path d="M8 5.2v13.6a1 1 0 0 0 1.5.86l11-6.8a1 1 0 0 0 0-1.72l-11-6.8A1 1 0 0 0 8 5.2z" /></svg>;
+export const IconSearch = (p: P) => <svg {...base} {...p}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>;
+export const IconBolt = (p: P) => <svg {...base} fill="currentColor" stroke="none" {...p}><path d="M13.2 2 4.5 13.4a.7.7 0 0 0 .55 1.1h5.2l-1 7a.5.5 0 0 0 .9.35L19.5 10.6a.7.7 0 0 0-.55-1.1h-5.1l.9-6.8A.5.5 0 0 0 13.2 2z" /></svg>;
+export const IconPhone = (p: P) => <svg {...base} {...p}><rect x="6.5" y="2.5" width="11" height="19" rx="2.5" /><path d="M11 18.5h2" /></svg>;
+export const IconUsers = (p: P) => <svg {...base} {...p}><circle cx="9" cy="8" r="3.2" /><path d="M2.8 20c.4-3.4 3-5.2 6.2-5.2s5.8 1.8 6.2 5.2" /><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18.5 14.9c1.5.7 2.5 2.2 2.7 4.1" /></svg>;
+export const IconPad = (p: P) => <svg {...base} {...p}><path d="M7.5 7h9a4.5 4.5 0 0 1 4.4 3.6l.8 4.4a2.5 2.5 0 0 1-4.3 2.1L15 15.5H9L6.6 17.1a2.5 2.5 0 0 1-4.3-2.1l.8-4.4A4.5 4.5 0 0 1 7.5 7z" /><path d="M8 10v3M6.5 11.5h3" /><circle cx="15.5" cy="10.5" r=".6" fill="currentColor" /><circle cx="17.5" cy="12.3" r=".6" fill="currentColor" /></svg>;
+export const IconChevronL = (p: P) => <svg {...base} {...p}><path d="m15 5-7 7 7 7" /></svg>;
+export const IconChevronR = (p: P) => <svg {...base} {...p}><path d="m9 5 7 7-7 7" /></svg>;
+export const IconChevronD = (p: P) => <svg {...base} {...p}><path d="m5 9 7 7 7-7" /></svg>;
+export const IconArrowR = (p: P) => <svg {...base} {...p}><path d="M5 12h14M13 6l6 6-6 6" /></svg>;
+export const IconClose = (p: P) => <svg {...base} {...p}><path d="M6 6l12 12M18 6 6 18" /></svg>;
+export const IconMenu = (p: P) => <svg {...base} {...p}><path d="M4 7h16M4 12h16M4 17h16" /></svg>;
+export const IconTrophy = (p: P) => <svg {...base} {...p}><path d="M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H4.5a.5.5 0 0 0-.5.5C4 9 5.5 11 8 11M16 6h3.5a.5.5 0 0 1 .5.5C20 9 18.5 11 16 11M12 13v4M8.5 20h7M10 17h4" /></svg>;
+export const IconHeart = (p: P) => <svg {...base} {...p}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" /></svg>;
+export const IconHeartFill = (p: P) => <svg {...base} fill="currentColor" {...p}><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z" /></svg>;
+export const IconShare = (p: P) => <svg {...base} {...p}><path d="M12 4v12M7.5 8.5 12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13" /></svg>;
+export const IconExpand = (p: P) => <svg {...base} {...p}><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></svg>;
+export const IconUser = (p: P) => <svg {...base} {...p}><circle cx="12" cy="8" r="3.6" /><path d="M4.5 20c.6-3.8 3.5-5.6 7.5-5.6s6.9 1.8 7.5 5.6" /></svg>;
+export const IconLogout = (p: P) => <svg {...base} {...p}><path d="M10 4H6.5A1.5 1.5 0 0 0 5 5.5v13A1.5 1.5 0 0 0 6.5 20H10M15 8l4 4-4 4M19 12H9" /></svg>;
+export const IconCube = (p: P) => <svg {...base} {...p}><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3zM12 12l8-4.5M12 12v9M12 12 4 7.5" /></svg>;
+export const IconCheck = (p: P) => <svg {...base} {...p}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>;
+export const IconLock = (p: P) => <svg {...base} {...p}><rect x="5" y="10.5" width="14" height="10" rx="2" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></svg>;
+export const IconClock = (p: P) => <svg {...base} {...p}><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></svg>;
+export const IconGrid = (p: P) => <svg {...base} {...p}><rect x="4" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" /><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" /><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" /></svg>;

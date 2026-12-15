@@ -1,0 +1,30 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>A-GAME bridge stub</title>
+<style>html,body{margin:0;background:#111;height:100%}iframe{width:1280px;height:720px;border:0}</style></head>
+<body>
+<iframe id="g" allow="autoplay; fullscreen; gamepad"></iframe>
+<script>
+// A-GAME scratch stand-in for the portal bridge (A-QA owns the real one in _harness/portal/).
+// ?mode=signed|guest|silent  &game=<iframe url>
+const q = new URLSearchParams(location.search);
+const mode = q.get('mode') || 'signed';
+const log = window.__LOG__ = [];
+const f = document.getElementById('g');
+f.src = q.get('game');
+window.addEventListener('message', (ev) => {
+  if (ev.source !== f.contentWindow) return;
+  const d = ev.data; if (!d || typeof d.type !== 'string' || !d.type.startsWith('forgeflow:')) return;
+  log.push(JSON.parse(JSON.stringify(d)));
+  const reply = (m) => f.contentWindow.postMessage(m, '*');
+  if (mode === 'silent') return;
+  if (d.type === 'forgeflow:whoami') {
+    reply(mode === 'signed'
+      ? { type: 'forgeflow:identity', _reqId: d._reqId, signedIn: true, id: '00000000-0000-0000-0000-000000000001', username: 'qa_tester', avatar_url: null, level: 2 }
+      : { type: 'forgeflow:identity', _reqId: d._reqId, signedIn: false, id: null, username: null, avatar_url: null, level: null });
+  } else if (d.type === 'forgeflow:run_result' && mode === 'signed') {
+    setTimeout(() => reply({ type: 'forgeflow:run_result_ack', _reqId: d._reqId, data: { new_bests: ['tonnage'], board_rank: { clear: 3, tonnage: 7 } } }), 300);
+  } else if (d.type === 'forgeflow:load' && mode === 'signed') {
+    reply({ type: 'forgeflow:save_loaded', _reqId: d._reqId, data: null });
+  }
+});
+</script></body></html>

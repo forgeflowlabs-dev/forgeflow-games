@@ -1,0 +1,14 @@
+{
+ "extends": "../../../../tsconfig.json",
+ "include": [
+  "../../../../src/**/*.ts",
+  "../../../../_harness/*.ts",
+  "../../../../_harness/net/*.ts",
+  "../../../../_harness/vs/*.ts",
+  "../../../../vite.config.ts",
+  "../../../../_harness/portal/*.ts"
+ ],
+ "exclude": [
+  "../../../../_harness/scratch"
+ ]
+}

@@ -6,9 +6,14 @@
 
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { clone as skClone } from "three/addons/utils/SkeletonUtils.js";
 
+const _tdDraco = new DRACOLoader();
+_tdDraco.setDecoderPath("assets/vendor/three/examples/jsm/libs/draco/");
+_tdDraco.setDecoderConfig({ type: "js" });
 const loader = new GLTFLoader();
+loader.setDRACOLoader(_tdDraco);
 const CACHE = {};
 
 function load(rel) {
@@ -201,7 +206,64 @@ export class Actor {
     return a.getClip().duration / timeScale;
   }
 
-  update(dt) { this.mixer.update(dt); if (this.hasBowRig) this.updateBowRig(); }
+  update(dt) {
+    this.mixer.update(dt); if (this.hasBowRig) this.updateBowRig();
+    if (this._flashT > 0) this._tickFlash(dt);
+  }
+
+  /** hit flash / status tint: emissive pulse over the whole model (lazily clones materials once per actor) */
+  _ensureMats() {
+    if (this._mats) return this._mats;
+    this._mats = [];
+    this.model.traverse((o) => {
+      if (!o.isMesh || !o.material || o.userData.__tdWeapon || o.userData.__tdOutline) return;
+      if (!o.material.__tdOwn) { o.material = o.material.clone(); o.material.__tdOwn = true; this._patchDissolve(o.material); }
+      if (o.material.emissive) this._mats.push({ m: o.material, e: o.material.emissive.clone(), i: o.material.emissiveIntensity });
+    });
+    return this._mats;
+  }
+  /** death dissolve: noise-threshold discard with a glowing burn edge. One shared uniform set per actor, so it
+   *  costs nothing until setDissolve(>0) and every enemy of a kind reuses one compiled program. */
+  _patchDissolve(m) {
+    if (m.__tdDis || !m.isMeshStandardMaterial) return;
+    m.__tdDis = true;
+    const U = this._disU || (this._disU = { uDis: { value: 0 }, uDisCol: { value: new THREE.Color(0xff6a20) } });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.uDis = U.uDis; sh.uniforms.uDisCol = U.uDisCol;
+      sh.vertexShader = "varying vec3 vTdP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vTdP = transformed;");
+      sh.fragmentShader = "varying vec3 vTdP; uniform float uDis; uniform vec3 uDisCol;\n" +
+        "float tdH(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}\n" +
+        "float tdN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(tdH(i),tdH(i+vec3(1,0,0)),f.x),mix(tdH(i+vec3(0,1,0)),tdH(i+vec3(1,1,0)),f.x),f.y),mix(mix(tdH(i+vec3(0,0,1)),tdH(i+vec3(1,0,1)),f.x),mix(tdH(i+vec3(0,1,1)),tdH(i+vec3(1,1,1)),f.x),f.y),f.z);}\n" +
+        sh.fragmentShader
+          .replace("void main() {", "void main() {\n float tdn = tdN(vTdP*5.0)*0.7 + tdN(vTdP*15.0)*0.3; if (uDis > 0.0 && tdn < uDis) discard;")
+          .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n if (uDis > 0.0) totalEmissiveRadiance += uDisCol * smoothstep(uDis + 0.07, uDis, tdn) * 1.7;");
+    };
+    m.customProgramCacheKey = () => "tdDis";
+  }
+  setDissolve(f, color) {
+    this._ensureMats();
+    if (!this._disU) return;
+    this._disU.uDis.value = f;
+    if (color != null) this._disU.uDisCol.value.set(color);
+  }
+  flash(strength = 1, color = 0xffffff, dur = 0.12) {
+    this._flashT = Math.max(this._flashT || 0, dur); this._flashDur = dur; this._flashK = strength;
+    this._flashCol = this._flashCol || new THREE.Color(); this._flashCol.set(color);
+  }
+  /** persistent tint (burn/frost/shock glow) — pass null to clear */
+  setStatusGlow(color, k = 0.5) { this._glowCol = color == null ? null : new THREE.Color(color); this._glowK = k; if (color != null || this._mats) this._applyGlow(0); }
+  _tickFlash(dt) { this._flashT = Math.max(0, this._flashT - dt); this._applyGlow(this._flashT > 0 ? this._flashK * (this._flashT / this._flashDur) : 0); }
+  _applyGlow(f) {
+    const mats = this._ensureMats();
+    const gc = this._glowCol, fc = this._flashCol;
+    for (const r of mats) {
+      r.m.emissive.copy(r.e);
+      let k = 1;
+      if (gc && this._glowK) { r.m.emissive.lerp(gc, Math.min(1, this._glowK)); r.m.emissiveIntensity = Math.max(r.i, 0.6); }
+      if (f > 0 && fc) { r.m.emissive.copy(fc); r.m.emissiveIntensity = 0.36 * f + r.i * (1 - f); }
+      else if (!gc) r.m.emissiveIntensity = r.i;
+    }
+  }
 
   // ---- two-handed bow rig: a live string + nocked arrow spanning the bow
   //      tips and the DRAW hand, so archery clips read as a real bow draw ----
@@ -407,9 +469,56 @@ export class Actor {
     return holder;
   }
 
+  /** inverted-hull silhouette outline (skinned or static meshes; weapons skipped). worldW is in world units. */
+  addOutline(color = 0x0a0610, worldW = 0.028) {
+    if (this._outlines) { for (const o of this._outlines) o.material.color.set(color); return; }
+    this._outlines = [];
+    // The offset is applied in each mesh's OWN object space, so the width must be divided by that mesh's real
+    // world scale (rigs whose meshes sit under a 100x Armature node would otherwise get a 100x-thick black shell
+    // - a huge black blob around the Vulkar boss). One shared material per distinct scale.
+    this.model.updateMatrixWorld(true);
+    const mats = new Map(), _ws = new THREE.Vector3(), _wq = new THREE.Quaternion(), _wp = new THREE.Vector3();
+    const matFor = (w) => {
+      const key = w.toPrecision(4);
+      let mat = mats.get(key);
+      if (mat) return mat;
+      mat = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide, fog: true });
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uOutW = { value: w };
+        sh.vertexShader = sh.vertexShader.replace("void main() {", "uniform float uOutW;" + String.fromCharCode(10) + "void main() {")
+          .replace("#include <skinning_vertex>", `#include <skinning_vertex>
+          #ifdef USE_SKINNING
+            transformed += normalize(objectNormal) * uOutW;
+          #else
+            transformed += normalize(normal) * uOutW;
+          #endif`);
+      };
+      mat.customProgramCacheKey = () => "td-outline";
+      mats.set(key, mat);
+      return mat;
+    };
+    const targets = [];
+    this.model.traverse((o) => { if ((o.isSkinnedMesh || o.isMesh) && !o.userData.__tdOutline && o.geometry && o.geometry.attributes.normal) targets.push(o); });
+    for (const o of targets) {
+      // skip weapon/prop meshes hanging off bones (they are plain Meshes under a Bone)
+      if (!o.isSkinnedMesh && o.parent && o.parent.isBone) continue;
+      o.matrixWorld.decompose(_wp, _wq, _ws);
+      const mat = matFor(worldW / Math.max(1e-4, _ws.x));
+      let om;
+      if (o.isSkinnedMesh) { om = new THREE.SkinnedMesh(o.geometry, mat); om.bind(o.skeleton, o.bindMatrix); }
+      else om = new THREE.Mesh(o.geometry, mat);
+      om.position.copy(o.position); om.quaternion.copy(o.quaternion); om.scale.copy(o.scale);
+      om.userData.__tdOutline = true; om.frustumCulled = false; om.castShadow = false;
+      o.parent.add(om); this._outlines.push(om);
+    }
+    this._outlineMats = [...mats.values()];
+  }
+  removeOutline() { if (!this._outlines) return; for (const o of this._outlines) o.removeFromParent(); this._outlines = null; }
+
   dispose() {
     this.mixer.stopAllAction();
     this.root.removeFromParent();
+    if (this._outlineMats) for (const m of this._outlineMats) m.dispose();
   }
 }
 

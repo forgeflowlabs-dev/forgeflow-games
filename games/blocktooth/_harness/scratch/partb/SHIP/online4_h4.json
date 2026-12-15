@@ -1,0 +1,3537 @@
+{
+  "scenario": "h4",
+  "base": "http://localhost:5178/",
+  "fullLength": false,
+  "quick2": {
+    "run": "hcsqzp",
+    "states": {
+      "p0": {
+        "phase": "done",
+        "error": null,
+        "standings": {
+          "endTick": 4651,
+          "result": "vs",
+          "seats": [
+            {
+              "slot": 0,
+              "kind": "human",
+              "place": 3,
+              "score": 207.212,
+              "titan": "molo",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 7212,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 1,
+              "kind": "human",
+              "place": 4,
+              "score": 100.436,
+              "titan": "voltkite",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 1,
+              "tonnage": 436,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 2,
+              "kind": "bot",
+              "place": 2,
+              "score": 202.592,
+              "titan": "hearthback",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 2592,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 3,
+              "kind": "bot",
+              "place": 1,
+              "score": 532.7613333333309,
+              "titan": "briarwick",
+              "won": true,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 14.426666666665474,
+              "peakSize": 2,
+              "tonnage": 3908,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            }
+          ],
+          "summary": {
+            "result": "vs",
+            "phase": "over",
+            "winner": 3,
+            "clockS": 150.0333333333271,
+            "decided": 1,
+            "tonnage": 14152,
+            "blocks": 63,
+            "worldHash": 4112130309
+          },
+          "hash": 2494189710
+        },
+        "agreed": true,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "run_nonce": "vs-r2h2oumnvvh0",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "placement": 3,
+            "humans": 2,
+            "bots": 2,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 80,
+            "crushed": 0,
+            "tonnage": 7212,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "molo",
+            "finished": true,
+            "won": false,
+            "humans": 2,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null,
+        "ledger": {
+          "v": 1,
+          "matches": 1,
+          "wins": 0,
+          "winsBy": {
+            "molo": 0,
+            "voltkite": 0,
+            "hearthback": 0,
+            "briarwick": 0
+          },
+          "done": {
+            "g_vs_syndicated": 1791257894717
+          }
+        },
+        "matchId": "blocktooth:h4-hcsqzp:Q:1",
+        "seat": 0,
+        "host": true,
+        "humans": 2,
+        "unreachable": [],
+        "id": "muw4lokh_2isodo",
+        "portalState": "signedIn"
+      },
+      "p1": {
+        "phase": "done",
+        "error": null,
+        "standings": {
+          "endTick": 4651,
+          "result": "vs",
+          "seats": [
+            {
+              "slot": 0,
+              "kind": "human",
+              "place": 3,
+              "score": 207.212,
+              "titan": "molo",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 7212,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 1,
+              "kind": "human",
+              "place": 4,
+              "score": 100.436,
+              "titan": "voltkite",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 1,
+              "tonnage": 436,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 2,
+              "kind": "bot",
+              "place": 2,
+              "score": 202.592,
+              "titan": "hearthback",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 2592,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 3,
+              "kind": "bot",
+              "place": 1,
+              "score": 532.7613333333309,
+              "titan": "briarwick",
+              "won": true,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 14.426666666665474,
+              "peakSize": 2,
+              "tonnage": 3908,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            }
+          ],
+          "summary": {
+            "result": "vs",
+            "phase": "over",
+            "winner": 3,
+            "clockS": 150.0333333333271,
+            "decided": 1,
+            "tonnage": 14152,
+            "blocks": 63,
+            "worldHash": 4112130309
+          },
+          "hash": 2494189710
+        },
+        "agreed": true,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "run_nonce": "vs-r2h2oumnvvh0",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "placement": 4,
+            "humans": 2,
+            "bots": 2,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 101,
+            "level": 3,
+            "peak_level": 3,
+            "peak_rank": 0,
+            "kills": 4,
+            "crushed": 0,
+            "tonnage": 436,
+            "blocks": 1,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "voltkite",
+            "finished": true,
+            "won": false,
+            "humans": 2,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null,
+        "ledger": {
+          "v": 1,
+          "matches": 1,
+          "wins": 0,
+          "winsBy": {
+            "molo": 0,
+            "voltkite": 0,
+            "hearthback": 0,
+            "briarwick": 0
+          },
+          "done": {
+            "g_vs_syndicated": 1791257894733
+          }
+        },
+        "matchId": "blocktooth:h4-hcsqzp:Q:1",
+        "seat": 1,
+        "host": false,
+        "humans": 2,
+        "unreachable": [],
+        "id": "muw4lpau_18m8zmt",
+        "portalState": "signedIn"
+      }
+    },
+    "events": {
+      "p0": [
+        "0.2 mode quick build h4-hcsqzp short true id muw4lokh_2isodo",
+        "10.5 started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"h4-hcsqzp\",\"matchId\":\"blocktooth:h4-hcsqzp:Q:1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"peer\":\"muw4lokh_2isodo\",\"nam",
+        "10.5 match resolved true",
+        "165.5 net result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"place\":3,\"score\":207.212,\"",
+        "167.0 result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"place\":3,\"score\":207.212,\"titan\":\"molo\",\"won\":false,\"evictions\":0,\"assists\":0,\"koCount\":1,\"pvpDealt\":0,\"pe"
+      ],
+      "p1": [
+        "0.1 mode quick build h4-hcsqzp short true id muw4lpau_18m8zmt",
+        "9.5 started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"h4-hcsqzp\",\"matchId\":\"blocktooth:h4-hcsqzp:Q:1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"peer\":\"muw4lokh_2isodo\",\"nam",
+        "9.5 match resolved true",
+        "164.5 net result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"place\":3,\"score\":207.212,\"",
+        "166.0 result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"place\":3,\"score\":207.212,\"titan\":\"molo\",\"won\":false,\"evictions\":0,\"assists\":0,\"koCount\":1,\"pvpDealt\":0,\"pe"
+      ]
+    },
+    "errors": {
+      "p0": {
+        "console": [],
+        "page": [],
+        "failed": []
+      },
+      "p1": {
+        "console": [],
+        "page": [],
+        "failed": []
+      }
+    },
+    "consoleTail": {
+      "p0": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ],
+      "p1": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ]
+    },
+    "hashes": {
+      "compared": 155,
+      "bad": 0,
+      "first": null,
+      "peers": {
+        "p0": 155,
+        "p1": 155
+      }
+    },
+    "standings": {
+      "p0": {
+        "hash": 2494189710,
+        "endTick": 4651,
+        "result": "vs",
+        "places": [
+          [
+            0,
+            "human",
+            3,
+            "molo",
+            false
+          ],
+          [
+            1,
+            "human",
+            4,
+            "voltkite",
+            false
+          ],
+          [
+            2,
+            "bot",
+            2,
+            "hearthback",
+            false
+          ],
+          [
+            3,
+            "bot",
+            1,
+            "briarwick",
+            true
+          ]
+        ]
+      },
+      "p1": {
+        "hash": 2494189710,
+        "endTick": 4651,
+        "result": "vs",
+        "places": [
+          [
+            0,
+            "human",
+            3,
+            "molo",
+            false
+          ],
+          [
+            1,
+            "human",
+            4,
+            "voltkite",
+            false
+          ],
+          [
+            2,
+            "bot",
+            2,
+            "hearthback",
+            false
+          ],
+          [
+            3,
+            "bot",
+            1,
+            "briarwick",
+            true
+          ]
+        ]
+      }
+    },
+    "reports": [
+      {
+        "uid": "00000000-0000-4000-8000-0000000000a1",
+        "payload": {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "run_nonce": "vs-r2h2oumnvvh0",
+          "mode": "vs",
+          "titan": "molo",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": null,
+          "duration_s": 155,
+          "survived_s": 150,
+          "level": 8,
+          "peak_level": 8,
+          "peak_rank": 1,
+          "kills": 80,
+          "crushed": 0,
+          "tonnage": 7212,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "peer": "p0"
+      },
+      {
+        "uid": "00000000-0000-4000-8000-0000000000a2",
+        "payload": {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "run_nonce": "vs-r2h2oumnvvh0",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 2,
+          "bots": 2,
+          "claimed_winner": null,
+          "duration_s": 155,
+          "survived_s": 101,
+          "level": 3,
+          "peak_level": 3,
+          "peak_rank": 0,
+          "kills": 4,
+          "crushed": 0,
+          "tonnage": 436,
+          "blocks": 1,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "peer": "p1"
+      }
+    ],
+    "server": {
+      "acks": [
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 1
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 2
+        }
+      ],
+      "matches": {
+        "blocktooth:h4-hcsqzp:Q:1": {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "biome": "grideast",
+          "humans": 2,
+          "bots": 2,
+          "winner_id": null,
+          "reports": 2
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "user_id": "00000000-0000-4000-8000-0000000000a1",
+          "titan": "molo",
+          "placement": 3,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 8,
+          "survived_s": 150
+        },
+        {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 3,
+          "survived_s": 101
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a1": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      }
+    },
+    "timeline": [
+      {
+        "t": 160.3,
+        "snaps": {
+          "p0": 4553,
+          "p1": 4552
+        }
+      },
+      {
+        "t": 161.3,
+        "snaps": {
+          "p0": 4583,
+          "p1": 4582
+        }
+      },
+      {
+        "t": 162.3,
+        "snaps": {
+          "p0": 4613,
+          "p1": 4612
+        }
+      },
+      {
+        "t": 163.3,
+        "snaps": {
+          "p0": 4643,
+          "p1": 4643
+        }
+      },
+      {
+        "t": 164.3,
+        "snaps": {
+          "p0": 4651,
+          "p1": 4651
+        }
+      },
+      {
+        "t": 165.3,
+        "snaps": {
+          "p0": 4651,
+          "p1": 4651
+        }
+      }
+    ],
+    "checks": [
+      {
+        "name": "quick2: every browser got a match (2; 2 still open + 0 closed on purpose after it started)",
+        "ok": true,
+        "detail": {
+          "p0": "done",
+          "p1": "done"
+        }
+      },
+      {
+        "name": "quick2: every peer's START carries the SAME match id",
+        "ok": true,
+        "detail": [
+          "blocktooth:h4-hcsqzp:Q:1"
+        ]
+      },
+      {
+        "name": "quick2: the humans hold distinct seats",
+        "ok": true,
+        "detail": [
+          0,
+          1
+        ]
+      },
+      {
+        "name": "quick2: 2 humans + 2 bots in the START",
+        "ok": true,
+        "detail": [
+          2,
+          2
+        ]
+      },
+      {
+        "name": "quick2: every live peer reached the end of the match",
+        "ok": true,
+        "detail": {
+          "p0": "done",
+          "p1": "done"
+        }
+      },
+      {
+        "name": "quick2: no peer reports an error / desync (mismatches 0, state not desynced)",
+        "ok": true,
+        "detail": {
+          "p0": 0,
+          "p1": 0
+        }
+      },
+      {
+        "name": "quick2: every common checkpoint hash is IDENTICAL across peers (155 compared, 0 mismatched)",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "name": "quick2: (e) the final STANDINGS hash is identical on every surviving client",
+        "ok": true,
+        "detail": {
+          "p0": {
+            "hash": 2494189710,
+            "endTick": 4651,
+            "result": "vs",
+            "places": [
+              [
+                0,
+                "human",
+                3,
+                "molo",
+                false
+              ],
+              [
+                1,
+                "human",
+                4,
+                "voltkite",
+                false
+              ],
+              [
+                2,
+                "bot",
+                2,
+                "hearthback",
+                false
+              ],
+              [
+                3,
+                "bot",
+                1,
+                "briarwick",
+                true
+              ]
+            ]
+          },
+          "p1": {
+            "hash": 2494189710,
+            "endTick": 4651,
+            "result": "vs",
+            "places": [
+              [
+                0,
+                "human",
+                3,
+                "molo",
+                false
+              ],
+              [
+                1,
+                "human",
+                4,
+                "voltkite",
+                false
+              ],
+              [
+                2,
+                "bot",
+                2,
+                "hearthback",
+                false
+              ],
+              [
+                3,
+                "bot",
+                1,
+                "briarwick",
+                true
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "name": "quick2: the places are 1..4 and the match was decided (result vs)",
+        "ok": true,
+        "detail": {
+          "places": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "result": "vs"
+        }
+      },
+      {
+        "name": "quick2: every client saw the other clients' RESULT hashes agree (resultsAgree)",
+        "ok": true,
+        "detail": [
+          true,
+          true
+        ]
+      },
+      {
+        "name": "quick2: peer p0 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+        "ok": true,
+        "detail": {
+          "sent": 1,
+          "report": {
+            "goals": [
+              "g_vs_syndicated"
+            ],
+            "payload": {
+              "match_id": "blocktooth:h4-hcsqzp:Q:1",
+              "run_nonce": "vs-r2h2oumnvvh0",
+              "mode": "vs",
+              "titan": "molo",
+              "biome": "grideast",
+              "placement": 3,
+              "humans": 2,
+              "bots": 2,
+              "claimed_winner": null,
+              "duration_s": 155,
+              "survived_s": 150,
+              "level": 8,
+              "peak_level": 8,
+              "peak_rank": 1,
+              "kills": 80,
+              "crushed": 0,
+              "tonnage": 7212,
+              "blocks": 0,
+              "bosses": 0,
+              "gate_kills": 0,
+              "titans_eaten": 0,
+              "build_version": null
+            },
+            "facts": {
+              "titan": "molo",
+              "finished": true,
+              "won": false,
+              "humans": 2,
+              "koCount": 1,
+              "evictions": 0,
+              "crownKos": 0
+            },
+            "filing": {
+              "kind": "ack",
+              "already": false,
+              "confirmed": false,
+              "reports": 1,
+              "error": null
+            }
+          },
+          "reportError": null
+        }
+      },
+      {
+        "name": "quick2: peer p1 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+        "ok": true,
+        "detail": {
+          "sent": 1,
+          "report": {
+            "goals": [
+              "g_vs_syndicated"
+            ],
+            "payload": {
+              "match_id": "blocktooth:h4-hcsqzp:Q:1",
+              "run_nonce": "vs-r2h2oumnvvh0",
+              "mode": "vs",
+              "titan": "voltkite",
+              "biome": "grideast",
+              "placement": 4,
+              "humans": 2,
+              "bots": 2,
+              "claimed_winner": null,
+              "duration_s": 155,
+              "survived_s": 101,
+              "level": 3,
+              "peak_level": 3,
+              "peak_rank": 0,
+              "kills": 4,
+              "crushed": 0,
+              "tonnage": 436,
+              "blocks": 1,
+              "bosses": 0,
+              "gate_kills": 0,
+              "titans_eaten": 0,
+              "build_version": null
+            },
+            "facts": {
+              "titan": "voltkite",
+              "finished": true,
+              "won": false,
+              "humans": 2,
+              "koCount": 1,
+              "evictions": 0,
+              "crownKos": 0
+            },
+            "filing": {
+              "kind": "ack",
+              "already": false,
+              "confirmed": false,
+              "reports": 1,
+              "error": null
+            }
+          },
+          "reportError": null
+        }
+      },
+      {
+        "name": "quick2: every reporter filed under the SAME match id",
+        "ok": true,
+        "detail": [
+          "blocktooth:h4-hcsqzp:Q:1"
+        ]
+      },
+      {
+        "name": "quick2: reporters' placements are distinct, within 1..4",
+        "ok": true,
+        "detail": [
+          3,
+          4
+        ]
+      },
+      {
+        "name": "quick2: humans in the payloads = the START humans (2), bots = 2",
+        "ok": true,
+        "detail": [
+          [
+            2,
+            2
+          ],
+          [
+            2,
+            2
+          ]
+        ]
+      },
+      {
+        "name": "quick2: every report was ACCEPTED by the server mirror (no rejection)",
+        "ok": true,
+        "detail": [
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 1
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 2
+          }
+        ]
+      },
+      {
+        "name": "quick2: the winner (seat 3) is a bot / a non-reporter / only one human reported: winner_id stays NULL",
+        "ok": true,
+        "detail": {
+          "match": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "biome": "grideast",
+            "humans": 2,
+            "bots": 2,
+            "winner_id": null,
+            "reports": 2
+          }
+        }
+      },
+      {
+        "name": "quick2: one bt_vs_results row per reporter + 1 bt_vs_matches row",
+        "ok": true,
+        "detail": {
+          "acks": [
+            {
+              "ok": true,
+              "already": false,
+              "winner_confirmed": false,
+              "winner_id": null,
+              "reports": 1
+            },
+            {
+              "ok": true,
+              "already": false,
+              "winner_confirmed": false,
+              "winner_id": null,
+              "reports": 2
+            }
+          ],
+          "matches": {
+            "blocktooth:h4-hcsqzp:Q:1": {
+              "match_id": "blocktooth:h4-hcsqzp:Q:1",
+              "biome": "grideast",
+              "humans": 2,
+              "bots": 2,
+              "winner_id": null,
+              "reports": 2
+            }
+          },
+          "results": [
+            {
+              "match_id": "blocktooth:h4-hcsqzp:Q:1",
+              "user_id": "00000000-0000-4000-8000-0000000000a1",
+              "titan": "molo",
+              "placement": 3,
+              "claimed_winner": null,
+              "titans_eaten": 0,
+              "peak_level": 8,
+              "survived_s": 150
+            },
+            {
+              "match_id": "blocktooth:h4-hcsqzp:Q:1",
+              "user_id": "00000000-0000-4000-8000-0000000000a2",
+              "titan": "voltkite",
+              "placement": 4,
+              "claimed_winner": null,
+              "titans_eaten": 0,
+              "peak_level": 3,
+              "survived_s": 101
+            }
+          ],
+          "stats": {
+            "00000000-0000-4000-8000-0000000000a1": {
+              "vs_matches": 1,
+              "vs_wins": 0,
+              "vs_top2": 0,
+              "vs_titans_eaten": 0,
+              "vs_solo_wins": 0
+            },
+            "00000000-0000-4000-8000-0000000000a2": {
+              "vs_matches": 1,
+              "vs_wins": 0,
+              "vs_top2": 0,
+              "vs_titans_eaten": 0,
+              "vs_solo_wins": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "quick2: 0 page errors / console errors in any browser",
+        "ok": true,
+        "detail": {}
+      }
+    ]
+  },
+  "room4": {
+    "run": "x7c05d",
+    "code": "VJSJ",
+    "actions": {
+      "close": {
+        "at_s": 23.5,
+        "confirmed": 603
+      },
+      "freeze": {
+        "at_s": 44.8,
+        "ref": 1204,
+        "mode": "freeze",
+        "ok": true,
+        "peer_tick": 1204
+      },
+      "thaw": {
+        "at_s": 57.0
+      },
+      "cover": null
+    },
+    "states": {
+      "p1": {
+        "phase": "done",
+        "error": null,
+        "standings": {
+          "endTick": 4651,
+          "result": "vs",
+          "seats": [
+            {
+              "slot": 0,
+              "kind": "bot",
+              "place": 1,
+              "score": 264.9512755571706,
+              "titan": "molo",
+              "won": true,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 32.00463777858532,
+              "peakSize": 2,
+              "tonnage": 942,
+              "crownS": 0,
+              "left": true,
+              "tookOver": false
+            },
+            {
+              "slot": 1,
+              "kind": "human",
+              "place": 4,
+              "score": 100.436,
+              "titan": "voltkite",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 1,
+              "tonnage": 436,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 2,
+              "kind": "human",
+              "place": 2,
+              "score": 206.818,
+              "titan": "hearthback",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 6818,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 3,
+              "kind": "human",
+              "place": 3,
+              "score": 274.6632805070868,
+              "titan": "briarwick",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 33.67964025354341,
+              "peakSize": 2,
+              "tonnage": 7304,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            }
+          ],
+          "summary": {
+            "result": "vs",
+            "phase": "over",
+            "winner": 0,
+            "clockS": 150.0333333333271,
+            "decided": 1,
+            "tonnage": 15580,
+            "blocks": 63,
+            "worldHash": 3003461644
+          },
+          "hash": 3085912761
+        },
+        "agreed": true,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "placement": 4,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 102,
+            "level": 3,
+            "peak_level": 3,
+            "peak_rank": 0,
+            "kills": 12,
+            "crushed": 0,
+            "tonnage": 436,
+            "blocks": 1,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "voltkite",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null,
+        "ledger": {
+          "v": 1,
+          "matches": 1,
+          "wins": 0,
+          "winsBy": {
+            "molo": 0,
+            "voltkite": 0,
+            "hearthback": 0,
+            "briarwick": 0
+          },
+          "done": {
+            "g_vs_syndicated": 1791258063583
+          }
+        },
+        "matchId": "blocktooth:h4-x7c05d:VJSJ:1",
+        "seat": 1,
+        "host": false,
+        "humans": 4,
+        "unreachable": [],
+        "id": "muw4pcno_1jpco09",
+        "portalState": "signedIn"
+      },
+      "p2": {
+        "phase": "done",
+        "error": null,
+        "standings": {
+          "endTick": 4651,
+          "result": "vs",
+          "seats": [
+            {
+              "slot": 0,
+              "kind": "bot",
+              "place": 1,
+              "score": 264.9512755571706,
+              "titan": "molo",
+              "won": true,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 32.00463777858532,
+              "peakSize": 2,
+              "tonnage": 942,
+              "crownS": 0,
+              "left": true,
+              "tookOver": false
+            },
+            {
+              "slot": 1,
+              "kind": "human",
+              "place": 4,
+              "score": 100.436,
+              "titan": "voltkite",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 1,
+              "tonnage": 436,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 2,
+              "kind": "human",
+              "place": 2,
+              "score": 206.818,
+              "titan": "hearthback",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 6818,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 3,
+              "kind": "human",
+              "place": 3,
+              "score": 274.6632805070868,
+              "titan": "briarwick",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 33.67964025354341,
+              "peakSize": 2,
+              "tonnage": 7304,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            }
+          ],
+          "summary": {
+            "result": "vs",
+            "phase": "over",
+            "winner": 0,
+            "clockS": 150.0333333333271,
+            "decided": 1,
+            "tonnage": 15580,
+            "blocks": 63,
+            "worldHash": 3003461644
+          },
+          "hash": 3085912761
+        },
+        "agreed": true,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "hearthback",
+            "biome": "grideast",
+            "placement": 2,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 114,
+            "crushed": 0,
+            "tonnage": 6818,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "hearthback",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null,
+        "ledger": {
+          "v": 1,
+          "matches": 1,
+          "wins": 0,
+          "winsBy": {
+            "molo": 0,
+            "voltkite": 0,
+            "hearthback": 0,
+            "briarwick": 0
+          },
+          "done": {
+            "g_vs_syndicated": 1791258063599
+          }
+        },
+        "matchId": "blocktooth:h4-x7c05d:VJSJ:1",
+        "seat": 2,
+        "host": false,
+        "humans": 4,
+        "unreachable": [],
+        "id": "muw4pdjz_1hu0nsv",
+        "portalState": "signedIn"
+      },
+      "p3": {
+        "phase": "done",
+        "error": null,
+        "standings": {
+          "endTick": 4651,
+          "result": "vs",
+          "seats": [
+            {
+              "slot": 0,
+              "kind": "bot",
+              "place": 1,
+              "score": 264.9512755571706,
+              "titan": "molo",
+              "won": true,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 32.00463777858532,
+              "peakSize": 2,
+              "tonnage": 942,
+              "crownS": 0,
+              "left": true,
+              "tookOver": false
+            },
+            {
+              "slot": 1,
+              "kind": "human",
+              "place": 4,
+              "score": 100.436,
+              "titan": "voltkite",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 1,
+              "tonnage": 436,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 2,
+              "kind": "human",
+              "place": 2,
+              "score": 206.818,
+              "titan": "hearthback",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 1,
+              "pvpDealt": 0,
+              "peakSize": 2,
+              "tonnage": 6818,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            },
+            {
+              "slot": 3,
+              "kind": "human",
+              "place": 3,
+              "score": 274.6632805070868,
+              "titan": "briarwick",
+              "won": false,
+              "evictions": 0,
+              "assists": 0,
+              "koCount": 0,
+              "pvpDealt": 33.67964025354341,
+              "peakSize": 2,
+              "tonnage": 7304,
+              "crownS": 0,
+              "left": false,
+              "tookOver": false
+            }
+          ],
+          "summary": {
+            "result": "vs",
+            "phase": "over",
+            "winner": 0,
+            "clockS": 150.0333333333271,
+            "decided": 1,
+            "tonnage": 15580,
+            "blocks": 63,
+            "worldHash": 3003461644
+          },
+          "hash": 3085912761
+        },
+        "agreed": true,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "briarwick",
+            "biome": "grideast",
+            "placement": 3,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 153,
+            "crushed": 0,
+            "tonnage": 7304,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "briarwick",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 0,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null,
+        "ledger": {
+          "v": 1,
+          "matches": 1,
+          "wins": 0,
+          "winsBy": {
+            "molo": 0,
+            "voltkite": 0,
+            "hearthback": 0,
+            "briarwick": 0
+          },
+          "done": {
+            "g_vs_syndicated": 1791258063601
+          }
+        },
+        "matchId": "blocktooth:h4-x7c05d:VJSJ:1",
+        "seat": 3,
+        "host": false,
+        "humans": 4,
+        "unreachable": [],
+        "id": "muw4pefp_h7yvtr",
+        "portalState": "signedIn"
+      }
+    },
+    "events": {
+      "p1": [
+        "0.1 mode join build h4-x7c05d short true id muw4pcno_1jpco09",
+        "5.9 started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"h4-x7c05d\",\"matchId\":\"blocktooth:h4-x7c05d:VJSJ:1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"peer\":\"muw4palx_at212p\",\"",
+        "5.9 match resolved true",
+        "28.2 net left {\"type\":\"left\",\"peer\":\"muw4palx_at212p\",\"why\":\"authority timeout\"}",
+        "28.2 net authority {\"type\":\"authority\",\"id\":\"muw4pcno_1jpco09\",\"epoch\":1,\"tick\":604}",
+        "28.2 net migrated {\"type\":\"migrated\",\"epoch\":1,\"tick\":604,\"pauseMs\":1207.5,\"merged\":604}",
+        "163.1 net result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755",
+        "164.6 result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755571706,\"titan\":\"molo\",\"won\":true,\"evictions\":0,\"assists\":0,\"koCount\":0,\"pvpDealt"
+      ],
+      "p2": [
+        "0.1 mode join build h4-x7c05d short true id muw4pdjz_1hu0nsv",
+        "4.6 started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"h4-x7c05d\",\"matchId\":\"blocktooth:h4-x7c05d:VJSJ:1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"peer\":\"muw4palx_at212p\",\"",
+        "4.6 match resolved true",
+        "27.0 net left {\"type\":\"left\",\"peer\":\"muw4palx_at212p\",\"why\":\"authority timeout\"}",
+        "27.0 net authority {\"type\":\"authority\",\"id\":\"muw4pcno_1jpco09\",\"epoch\":1,\"tick\":604}",
+        "162.0 net result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755",
+        "163.5 result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755571706,\"titan\":\"molo\",\"won\":true,\"evictions\":0,\"assists\":0,\"koCount\":0,\"pvpDealt"
+      ],
+      "p3": [
+        "0.1 mode join build h4-x7c05d short true id muw4pefp_h7yvtr",
+        "3.5 started {\"type\":\"started\",\"start\":{\"proto\":1,\"build\":\"h4-x7c05d\",\"matchId\":\"blocktooth:h4-x7c05d:VJSJ:1\",\"seed\":1337,\"biome\":\"grideast\",\"mode\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"human\",\"peer\":\"muw4palx_at212p\",\"",
+        "3.5 match resolved true",
+        "25.9 net left {\"type\":\"left\",\"peer\":\"muw4palx_at212p\",\"why\":\"authority timeout\"}",
+        "25.9 net authority {\"type\":\"authority\",\"id\":\"muw4pcno_1jpco09\",\"epoch\":1,\"tick\":604}",
+        "160.8 net result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755",
+        "162.3 result {\"type\":\"result\",\"standings\":{\"endTick\":4651,\"result\":\"vs\",\"seats\":[{\"slot\":0,\"kind\":\"bot\",\"place\":1,\"score\":264.9512755571706,\"titan\":\"molo\",\"won\":true,\"evictions\":0,\"assists\":0,\"koCount\":0,\"pvpDealt"
+      ]
+    },
+    "errors": {
+      "p0": {
+        "console": [],
+        "page": [],
+        "failed": []
+      },
+      "p1": {
+        "console": [],
+        "page": [],
+        "failed": []
+      },
+      "p2": {
+        "console": [],
+        "page": [],
+        "failed": []
+      },
+      "p3": {
+        "console": [],
+        "page": [],
+        "failed": []
+      }
+    },
+    "consoleTail": {
+      "p0": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ],
+      "p1": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ],
+      "p2": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ],
+      "p3": [
+        [
+          "debug",
+          "[vite] connecting..."
+        ],
+        [
+          "debug",
+          "[vite] connected."
+        ]
+      ]
+    },
+    "hashes": {
+      "compared": 155,
+      "bad": 0,
+      "first": null,
+      "peers": {
+        "p1": 155,
+        "p2": 155,
+        "p3": 155,
+        "p0(closed)": 20
+      }
+    },
+    "standings": {
+      "p1": {
+        "hash": 3085912761,
+        "endTick": 4651,
+        "result": "vs",
+        "places": [
+          [
+            0,
+            "bot",
+            1,
+            "molo",
+            true
+          ],
+          [
+            1,
+            "human",
+            4,
+            "voltkite",
+            false
+          ],
+          [
+            2,
+            "human",
+            2,
+            "hearthback",
+            false
+          ],
+          [
+            3,
+            "human",
+            3,
+            "briarwick",
+            false
+          ]
+        ]
+      },
+      "p2": {
+        "hash": 3085912761,
+        "endTick": 4651,
+        "result": "vs",
+        "places": [
+          [
+            0,
+            "bot",
+            1,
+            "molo",
+            true
+          ],
+          [
+            1,
+            "human",
+            4,
+            "voltkite",
+            false
+          ],
+          [
+            2,
+            "human",
+            2,
+            "hearthback",
+            false
+          ],
+          [
+            3,
+            "human",
+            3,
+            "briarwick",
+            false
+          ]
+        ]
+      },
+      "p3": {
+        "hash": 3085912761,
+        "endTick": 4651,
+        "result": "vs",
+        "places": [
+          [
+            0,
+            "bot",
+            1,
+            "molo",
+            true
+          ],
+          [
+            1,
+            "human",
+            4,
+            "voltkite",
+            false
+          ],
+          [
+            2,
+            "human",
+            2,
+            "hearthback",
+            false
+          ],
+          [
+            3,
+            "human",
+            3,
+            "briarwick",
+            false
+          ]
+        ]
+      }
+    },
+    "reports": [
+      {
+        "uid": "00000000-0000-4000-8000-0000000000a2",
+        "payload": {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "run_nonce": "vs-9ytxlg1q9q2q0",
+          "mode": "vs",
+          "titan": "voltkite",
+          "biome": "grideast",
+          "placement": 4,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": null,
+          "duration_s": 155,
+          "survived_s": 102,
+          "level": 3,
+          "peak_level": 3,
+          "peak_rank": 0,
+          "kills": 12,
+          "crushed": 0,
+          "tonnage": 436,
+          "blocks": 1,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "peer": "p1"
+      },
+      {
+        "uid": "00000000-0000-4000-8000-0000000000a3",
+        "payload": {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "run_nonce": "vs-9ytxlg1q9q2q0",
+          "mode": "vs",
+          "titan": "hearthback",
+          "biome": "grideast",
+          "placement": 2,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": null,
+          "duration_s": 155,
+          "survived_s": 150,
+          "level": 8,
+          "peak_level": 8,
+          "peak_rank": 1,
+          "kills": 114,
+          "crushed": 0,
+          "tonnage": 6818,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "peer": "p2"
+      },
+      {
+        "uid": "00000000-0000-4000-8000-0000000000a4",
+        "payload": {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "run_nonce": "vs-9ytxlg1q9q2q0",
+          "mode": "vs",
+          "titan": "briarwick",
+          "biome": "grideast",
+          "placement": 3,
+          "humans": 4,
+          "bots": 0,
+          "claimed_winner": null,
+          "duration_s": 155,
+          "survived_s": 150,
+          "level": 8,
+          "peak_level": 8,
+          "peak_rank": 1,
+          "kills": 153,
+          "crushed": 0,
+          "tonnage": 7304,
+          "blocks": 0,
+          "bosses": 0,
+          "gate_kills": 0,
+          "titans_eaten": 0,
+          "build_version": null
+        },
+        "peer": "p3"
+      }
+    ],
+    "server": {
+      "acks": [
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 1
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 2
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 3
+        }
+      ],
+      "matches": {
+        "blocktooth:h4-x7c05d:VJSJ:1": {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "biome": "grideast",
+          "humans": 4,
+          "bots": 0,
+          "winner_id": null,
+          "reports": 3
+        }
+      },
+      "results": [
+        {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "user_id": "00000000-0000-4000-8000-0000000000a2",
+          "titan": "voltkite",
+          "placement": 4,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 3,
+          "survived_s": 102
+        },
+        {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "user_id": "00000000-0000-4000-8000-0000000000a3",
+          "titan": "hearthback",
+          "placement": 2,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 8,
+          "survived_s": 150
+        },
+        {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "user_id": "00000000-0000-4000-8000-0000000000a4",
+          "titan": "briarwick",
+          "placement": 3,
+          "claimed_winner": null,
+          "titans_eaten": 0,
+          "peak_level": 8,
+          "survived_s": 150
+        }
+      ],
+      "stats": {
+        "00000000-0000-4000-8000-0000000000a2": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a3": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 1,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        },
+        "00000000-0000-4000-8000-0000000000a4": {
+          "vs_matches": 1,
+          "vs_wins": 0,
+          "vs_top2": 0,
+          "vs_titans_eaten": 0,
+          "vs_solo_wins": 0
+        }
+      }
+    },
+    "timeline": [
+      {
+        "t": 156.1,
+        "snaps": {
+          "p1": 4545,
+          "p2": 4544,
+          "p3": 4544
+        }
+      },
+      {
+        "t": 157.1,
+        "snaps": {
+          "p1": 4575,
+          "p2": 4574,
+          "p3": 4575
+        }
+      },
+      {
+        "t": 158.2,
+        "snaps": {
+          "p1": 4605,
+          "p2": 4605,
+          "p3": 4605
+        }
+      },
+      {
+        "t": 159.2,
+        "snaps": {
+          "p1": 4635,
+          "p2": 4635,
+          "p3": 4635
+        }
+      },
+      {
+        "t": 160.2,
+        "snaps": {
+          "p1": 4651,
+          "p2": 4651,
+          "p3": 4651
+        }
+      },
+      {
+        "t": 161.2,
+        "snaps": {
+          "p1": 4651,
+          "p2": 4651,
+          "p3": 4651
+        }
+      }
+    ],
+    "frozenPeerAfkEvent": null,
+    "checks": [
+      {
+        "name": "room4: (c) the host's tab WAS closed mid-match (action taken at tick 603)",
+        "ok": true,
+        "detail": {
+          "close": {
+            "at_s": 23.5,
+            "confirmed": 603
+          },
+          "freeze": {
+            "at_s": 44.8,
+            "ref": 1204,
+            "mode": "freeze",
+            "ok": true,
+            "peer_tick": 1204
+          },
+          "thaw": {
+            "at_s": 57.0
+          },
+          "cover": null
+        }
+      },
+      {
+        "name": "room4: (d) a guest tab WAS frozen mid-match and restored (frozen at tick 1204)",
+        "ok": true,
+        "detail": {
+          "close": {
+            "at_s": 23.5,
+            "confirmed": 603
+          },
+          "freeze": {
+            "at_s": 44.8,
+            "ref": 1204,
+            "mode": "freeze",
+            "ok": true,
+            "peer_tick": 1204
+          },
+          "thaw": {
+            "at_s": 57.0
+          },
+          "cover": null
+        }
+      },
+      {
+        "name": "room4: every browser got a match (4; 3 still open + 1 closed on purpose after it started)",
+        "ok": true,
+        "detail": {
+          "p1": "done",
+          "p2": "done",
+          "p3": "done"
+        }
+      },
+      {
+        "name": "room4: every peer's START carries the SAME match id",
+        "ok": true,
+        "detail": [
+          "blocktooth:h4-x7c05d:VJSJ:1"
+        ]
+      },
+      {
+        "name": "room4: the humans hold distinct seats",
+        "ok": true,
+        "detail": [
+          1,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "room4: 4 humans + 0 bots in the START",
+        "ok": true,
+        "detail": [
+          4,
+          4,
+          4
+        ]
+      },
+      {
+        "name": "room4: every live peer reached the end of the match",
+        "ok": true,
+        "detail": {
+          "p1": "done",
+          "p2": "done",
+          "p3": "done"
+        }
+      },
+      {
+        "name": "room4: no peer reports an error / desync (mismatches 0, state not desynced)",
+        "ok": true,
+        "detail": {
+          "p1": 0,
+          "p2": 0,
+          "p3": 0
+        }
+      },
+      {
+        "name": "room4: every common checkpoint hash is IDENTICAL across peers (155 compared, 0 mismatched)",
+        "ok": true,
+        "detail": null
+      },
+      {
+        "name": "room4: (e) the final STANDINGS hash is identical on every surviving client",
+        "ok": true,
+        "detail": {
+          "p1": {
+            "hash": 3085912761,
+            "endTick": 4651,
+            "result": "vs",
+            "places": [
+              [
+                0,
+                "bot",
+                1,
+                "molo",
+                true
+              ],
+              [
+                1,
+                "human",
+                4,
+                "voltkite",
+                false
+              ],
+              [
+                2,
+                "human",
+                2,
+                "hearthback",
+                false
+              ],
+              [
+                3,
+                "human",
+                3,
+                "briarwick",
+                false
+              ]
+            ]
+          },
+          "p2": {
+            "hash": 3085912761,
+            "endTick": 4651,
+            "result": "vs",
+            "places": [
+              [
+                0,
+                "bot",
+                1,
+                "molo",
+                true
+              ],
+              [
+                1,
+                "human",
+                4,
+                "voltkite",
+                false
+              ],
+              [
+                2,
+                "human",
+                2,
+                "hearthback",
+                false
+              ],
+              [
+                3,
+                "human",
+                3,
+                "briarwick",
+                false
+              ]
+            ]
+          },
+          "p3": {
+            "hash": 3085912761,
+            "endTick": 4651,
+            "result": "vs",
+            "places": [
+              [
+                0,
+                "bot",
+                1,
+                "molo",
+                true
+              ],
+              [
+                1,
+                "human",
+                4,
+                "voltkite",
+                false
+              ],
+              [
+                2,
+                "human",
+                2,
+                "hearthback",
+                false
+              ],
+              [
+                3,
+                "human",
+                3,
+                "briarwick",
+                false
+              ]
+            ]
+          }
+        }
+      },
+      {
+        "name": "room4: the places are 1..4 and the match was decided (result vs)",
+        "ok": true,
+        "detail": {
+          "places": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "result": "vs"
+        }
+      },
+      {
+        "name": "room4: every client saw the other clients' RESULT hashes agree (resultsAgree)",
+        "ok": true,
+        "detail": [
+          true,
+          true,
+          true
+        ]
+      },
+      {
+        "name": "room4: peer p1 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+        "ok": true,
+        "detail": {
+          "sent": 1,
+          "report": {
+            "goals": [
+              "g_vs_syndicated"
+            ],
+            "payload": {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "run_nonce": "vs-9ytxlg1q9q2q0",
+              "mode": "vs",
+              "titan": "voltkite",
+              "biome": "grideast",
+              "placement": 4,
+              "humans": 4,
+              "bots": 0,
+              "claimed_winner": null,
+              "duration_s": 155,
+              "survived_s": 102,
+              "level": 3,
+              "peak_level": 3,
+              "peak_rank": 0,
+              "kills": 12,
+              "crushed": 0,
+              "tonnage": 436,
+              "blocks": 1,
+              "bosses": 0,
+              "gate_kills": 0,
+              "titans_eaten": 0,
+              "build_version": null
+            },
+            "facts": {
+              "titan": "voltkite",
+              "finished": true,
+              "won": false,
+              "humans": 4,
+              "koCount": 1,
+              "evictions": 0,
+              "crownKos": 0
+            },
+            "filing": {
+              "kind": "ack",
+              "already": false,
+              "confirmed": false,
+              "reports": 1,
+              "error": null
+            }
+          },
+          "reportError": null
+        }
+      },
+      {
+        "name": "room4: peer p2 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+        "ok": true,
+        "detail": {
+          "sent": 1,
+          "report": {
+            "goals": [
+              "g_vs_syndicated"
+            ],
+            "payload": {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "run_nonce": "vs-9ytxlg1q9q2q0",
+              "mode": "vs",
+              "titan": "hearthback",
+              "biome": "grideast",
+              "placement": 2,
+              "humans": 4,
+              "bots": 0,
+              "claimed_winner": null,
+              "duration_s": 155,
+              "survived_s": 150,
+              "level": 8,
+              "peak_level": 8,
+              "peak_rank": 1,
+              "kills": 114,
+              "crushed": 0,
+              "tonnage": 6818,
+              "blocks": 0,
+              "bosses": 0,
+              "gate_kills": 0,
+              "titans_eaten": 0,
+              "build_version": null
+            },
+            "facts": {
+              "titan": "hearthback",
+              "finished": true,
+              "won": false,
+              "humans": 4,
+              "koCount": 1,
+              "evictions": 0,
+              "crownKos": 0
+            },
+            "filing": {
+              "kind": "ack",
+              "already": false,
+              "confirmed": false,
+              "reports": 1,
+              "error": null
+            }
+          },
+          "reportError": null
+        }
+      },
+      {
+        "name": "room4: peer p3 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+        "ok": true,
+        "detail": {
+          "sent": 1,
+          "report": {
+            "goals": [
+              "g_vs_syndicated"
+            ],
+            "payload": {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "run_nonce": "vs-9ytxlg1q9q2q0",
+              "mode": "vs",
+              "titan": "briarwick",
+              "biome": "grideast",
+              "placement": 3,
+              "humans": 4,
+              "bots": 0,
+              "claimed_winner": null,
+              "duration_s": 155,
+              "survived_s": 150,
+              "level": 8,
+              "peak_level": 8,
+              "peak_rank": 1,
+              "kills": 153,
+              "crushed": 0,
+              "tonnage": 7304,
+              "blocks": 0,
+              "bosses": 0,
+              "gate_kills": 0,
+              "titans_eaten": 0,
+              "build_version": null
+            },
+            "facts": {
+              "titan": "briarwick",
+              "finished": true,
+              "won": false,
+              "humans": 4,
+              "koCount": 0,
+              "evictions": 0,
+              "crownKos": 0
+            },
+            "filing": {
+              "kind": "ack",
+              "already": false,
+              "confirmed": false,
+              "reports": 1,
+              "error": null
+            }
+          },
+          "reportError": null
+        }
+      },
+      {
+        "name": "room4: every reporter filed under the SAME match id",
+        "ok": true,
+        "detail": [
+          "blocktooth:h4-x7c05d:VJSJ:1"
+        ]
+      },
+      {
+        "name": "room4: reporters' placements are distinct, within 1..4",
+        "ok": true,
+        "detail": [
+          4,
+          2,
+          3
+        ]
+      },
+      {
+        "name": "room4: humans in the payloads = the START humans (4), bots = 0",
+        "ok": true,
+        "detail": [
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            0
+          ],
+          [
+            4,
+            0
+          ]
+        ]
+      },
+      {
+        "name": "room4: every report was ACCEPTED by the server mirror (no rejection)",
+        "ok": true,
+        "detail": [
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 1
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 2
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 3
+          }
+        ]
+      },
+      {
+        "name": "room4: the winner (seat 0) is a bot / a non-reporter / only one human reported: winner_id stays NULL",
+        "ok": true,
+        "detail": {
+          "match": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "biome": "grideast",
+            "humans": 4,
+            "bots": 0,
+            "winner_id": null,
+            "reports": 3
+          }
+        }
+      },
+      {
+        "name": "room4: one bt_vs_results row per reporter + 1 bt_vs_matches row",
+        "ok": true,
+        "detail": {
+          "acks": [
+            {
+              "ok": true,
+              "already": false,
+              "winner_confirmed": false,
+              "winner_id": null,
+              "reports": 1
+            },
+            {
+              "ok": true,
+              "already": false,
+              "winner_confirmed": false,
+              "winner_id": null,
+              "reports": 2
+            },
+            {
+              "ok": true,
+              "already": false,
+              "winner_confirmed": false,
+              "winner_id": null,
+              "reports": 3
+            }
+          ],
+          "matches": {
+            "blocktooth:h4-x7c05d:VJSJ:1": {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "biome": "grideast",
+              "humans": 4,
+              "bots": 0,
+              "winner_id": null,
+              "reports": 3
+            }
+          },
+          "results": [
+            {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "user_id": "00000000-0000-4000-8000-0000000000a2",
+              "titan": "voltkite",
+              "placement": 4,
+              "claimed_winner": null,
+              "titans_eaten": 0,
+              "peak_level": 3,
+              "survived_s": 102
+            },
+            {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "user_id": "00000000-0000-4000-8000-0000000000a3",
+              "titan": "hearthback",
+              "placement": 2,
+              "claimed_winner": null,
+              "titans_eaten": 0,
+              "peak_level": 8,
+              "survived_s": 150
+            },
+            {
+              "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+              "user_id": "00000000-0000-4000-8000-0000000000a4",
+              "titan": "briarwick",
+              "placement": 3,
+              "claimed_winner": null,
+              "titans_eaten": 0,
+              "peak_level": 8,
+              "survived_s": 150
+            }
+          ],
+          "stats": {
+            "00000000-0000-4000-8000-0000000000a2": {
+              "vs_matches": 1,
+              "vs_wins": 0,
+              "vs_top2": 0,
+              "vs_titans_eaten": 0,
+              "vs_solo_wins": 0
+            },
+            "00000000-0000-4000-8000-0000000000a3": {
+              "vs_matches": 1,
+              "vs_wins": 0,
+              "vs_top2": 1,
+              "vs_titans_eaten": 0,
+              "vs_solo_wins": 0
+            },
+            "00000000-0000-4000-8000-0000000000a4": {
+              "vs_matches": 1,
+              "vs_wins": 0,
+              "vs_top2": 0,
+              "vs_titans_eaten": 0,
+              "vs_solo_wins": 0
+            }
+          }
+        }
+      },
+      {
+        "name": "room4: 0 page errors / console errors in any browser",
+        "ok": true,
+        "detail": {}
+      },
+      {
+        "name": "room4: (c) the survivors ELECTED a new authority (not the closed host) and agree on it",
+        "ok": true,
+        "detail": {
+          "authority": [
+            "muw4pcno_1jpco09"
+          ],
+          "deadHost": null,
+          "migrations": [
+            1,
+            0,
+            0
+          ]
+        }
+      },
+      {
+        "name": "room4: (d) the frozen/hidden peer CAUGHT UP (its tick is within 60 of the others at the end: {'p1': 4651, 'p2': 4651, 'p3': 4651})",
+        "ok": true,
+        "detail": {
+          "p1": 4651,
+          "p2": 4651,
+          "p3": 4651
+        }
+      },
+      {
+        "name": "room4: (d) hashes AFTER the stall are identical on all survivors (103 compared, 0 mismatched)",
+        "ok": true,
+        "detail": null
+      }
+    ]
+  },
+  "checks": [
+    {
+      "name": "quick2: every browser got a match (2; 2 still open + 0 closed on purpose after it started)",
+      "ok": true,
+      "detail": {
+        "p0": "done",
+        "p1": "done"
+      }
+    },
+    {
+      "name": "quick2: every peer's START carries the SAME match id",
+      "ok": true,
+      "detail": [
+        "blocktooth:h4-hcsqzp:Q:1"
+      ]
+    },
+    {
+      "name": "quick2: the humans hold distinct seats",
+      "ok": true,
+      "detail": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "quick2: 2 humans + 2 bots in the START",
+      "ok": true,
+      "detail": [
+        2,
+        2
+      ]
+    },
+    {
+      "name": "quick2: every live peer reached the end of the match",
+      "ok": true,
+      "detail": {
+        "p0": "done",
+        "p1": "done"
+      }
+    },
+    {
+      "name": "quick2: no peer reports an error / desync (mismatches 0, state not desynced)",
+      "ok": true,
+      "detail": {
+        "p0": 0,
+        "p1": 0
+      }
+    },
+    {
+      "name": "quick2: every common checkpoint hash is IDENTICAL across peers (155 compared, 0 mismatched)",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "quick2: (e) the final STANDINGS hash is identical on every surviving client",
+      "ok": true,
+      "detail": {
+        "p0": {
+          "hash": 2494189710,
+          "endTick": 4651,
+          "result": "vs",
+          "places": [
+            [
+              0,
+              "human",
+              3,
+              "molo",
+              false
+            ],
+            [
+              1,
+              "human",
+              4,
+              "voltkite",
+              false
+            ],
+            [
+              2,
+              "bot",
+              2,
+              "hearthback",
+              false
+            ],
+            [
+              3,
+              "bot",
+              1,
+              "briarwick",
+              true
+            ]
+          ]
+        },
+        "p1": {
+          "hash": 2494189710,
+          "endTick": 4651,
+          "result": "vs",
+          "places": [
+            [
+              0,
+              "human",
+              3,
+              "molo",
+              false
+            ],
+            [
+              1,
+              "human",
+              4,
+              "voltkite",
+              false
+            ],
+            [
+              2,
+              "bot",
+              2,
+              "hearthback",
+              false
+            ],
+            [
+              3,
+              "bot",
+              1,
+              "briarwick",
+              true
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "quick2: the places are 1..4 and the match was decided (result vs)",
+      "ok": true,
+      "detail": {
+        "places": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "result": "vs"
+      }
+    },
+    {
+      "name": "quick2: every client saw the other clients' RESULT hashes agree (resultsAgree)",
+      "ok": true,
+      "detail": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "quick2: peer p0 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+      "ok": true,
+      "detail": {
+        "sent": 1,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "run_nonce": "vs-r2h2oumnvvh0",
+            "mode": "vs",
+            "titan": "molo",
+            "biome": "grideast",
+            "placement": 3,
+            "humans": 2,
+            "bots": 2,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 80,
+            "crushed": 0,
+            "tonnage": 7212,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "molo",
+            "finished": true,
+            "won": false,
+            "humans": 2,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null
+      }
+    },
+    {
+      "name": "quick2: peer p1 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+      "ok": true,
+      "detail": {
+        "sent": 1,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "run_nonce": "vs-r2h2oumnvvh0",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "placement": 4,
+            "humans": 2,
+            "bots": 2,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 101,
+            "level": 3,
+            "peak_level": 3,
+            "peak_rank": 0,
+            "kills": 4,
+            "crushed": 0,
+            "tonnage": 436,
+            "blocks": 1,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "voltkite",
+            "finished": true,
+            "won": false,
+            "humans": 2,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null
+      }
+    },
+    {
+      "name": "quick2: every reporter filed under the SAME match id",
+      "ok": true,
+      "detail": [
+        "blocktooth:h4-hcsqzp:Q:1"
+      ]
+    },
+    {
+      "name": "quick2: reporters' placements are distinct, within 1..4",
+      "ok": true,
+      "detail": [
+        3,
+        4
+      ]
+    },
+    {
+      "name": "quick2: humans in the payloads = the START humans (2), bots = 2",
+      "ok": true,
+      "detail": [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "quick2: every report was ACCEPTED by the server mirror (no rejection)",
+      "ok": true,
+      "detail": [
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 1
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 2
+        }
+      ]
+    },
+    {
+      "name": "quick2: the winner (seat 3) is a bot / a non-reporter / only one human reported: winner_id stays NULL",
+      "ok": true,
+      "detail": {
+        "match": {
+          "match_id": "blocktooth:h4-hcsqzp:Q:1",
+          "biome": "grideast",
+          "humans": 2,
+          "bots": 2,
+          "winner_id": null,
+          "reports": 2
+        }
+      }
+    },
+    {
+      "name": "quick2: one bt_vs_results row per reporter + 1 bt_vs_matches row",
+      "ok": true,
+      "detail": {
+        "acks": [
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 1
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 2
+          }
+        ],
+        "matches": {
+          "blocktooth:h4-hcsqzp:Q:1": {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "biome": "grideast",
+            "humans": 2,
+            "bots": 2,
+            "winner_id": null,
+            "reports": 2
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "user_id": "00000000-0000-4000-8000-0000000000a1",
+            "titan": "molo",
+            "placement": 3,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 8,
+            "survived_s": 150
+          },
+          {
+            "match_id": "blocktooth:h4-hcsqzp:Q:1",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 3,
+            "survived_s": 101
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a1": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "quick2: 0 page errors / console errors in any browser",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "room4: (c) the host's tab WAS closed mid-match (action taken at tick 603)",
+      "ok": true,
+      "detail": {
+        "close": {
+          "at_s": 23.5,
+          "confirmed": 603
+        },
+        "freeze": {
+          "at_s": 44.8,
+          "ref": 1204,
+          "mode": "freeze",
+          "ok": true,
+          "peer_tick": 1204
+        },
+        "thaw": {
+          "at_s": 57.0
+        },
+        "cover": null
+      }
+    },
+    {
+      "name": "room4: (d) a guest tab WAS frozen mid-match and restored (frozen at tick 1204)",
+      "ok": true,
+      "detail": {
+        "close": {
+          "at_s": 23.5,
+          "confirmed": 603
+        },
+        "freeze": {
+          "at_s": 44.8,
+          "ref": 1204,
+          "mode": "freeze",
+          "ok": true,
+          "peer_tick": 1204
+        },
+        "thaw": {
+          "at_s": 57.0
+        },
+        "cover": null
+      }
+    },
+    {
+      "name": "room4: every browser got a match (4; 3 still open + 1 closed on purpose after it started)",
+      "ok": true,
+      "detail": {
+        "p1": "done",
+        "p2": "done",
+        "p3": "done"
+      }
+    },
+    {
+      "name": "room4: every peer's START carries the SAME match id",
+      "ok": true,
+      "detail": [
+        "blocktooth:h4-x7c05d:VJSJ:1"
+      ]
+    },
+    {
+      "name": "room4: the humans hold distinct seats",
+      "ok": true,
+      "detail": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "room4: 4 humans + 0 bots in the START",
+      "ok": true,
+      "detail": [
+        4,
+        4,
+        4
+      ]
+    },
+    {
+      "name": "room4: every live peer reached the end of the match",
+      "ok": true,
+      "detail": {
+        "p1": "done",
+        "p2": "done",
+        "p3": "done"
+      }
+    },
+    {
+      "name": "room4: no peer reports an error / desync (mismatches 0, state not desynced)",
+      "ok": true,
+      "detail": {
+        "p1": 0,
+        "p2": 0,
+        "p3": 0
+      }
+    },
+    {
+      "name": "room4: every common checkpoint hash is IDENTICAL across peers (155 compared, 0 mismatched)",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "name": "room4: (e) the final STANDINGS hash is identical on every surviving client",
+      "ok": true,
+      "detail": {
+        "p1": {
+          "hash": 3085912761,
+          "endTick": 4651,
+          "result": "vs",
+          "places": [
+            [
+              0,
+              "bot",
+              1,
+              "molo",
+              true
+            ],
+            [
+              1,
+              "human",
+              4,
+              "voltkite",
+              false
+            ],
+            [
+              2,
+              "human",
+              2,
+              "hearthback",
+              false
+            ],
+            [
+              3,
+              "human",
+              3,
+              "briarwick",
+              false
+            ]
+          ]
+        },
+        "p2": {
+          "hash": 3085912761,
+          "endTick": 4651,
+          "result": "vs",
+          "places": [
+            [
+              0,
+              "bot",
+              1,
+              "molo",
+              true
+            ],
+            [
+              1,
+              "human",
+              4,
+              "voltkite",
+              false
+            ],
+            [
+              2,
+              "human",
+              2,
+              "hearthback",
+              false
+            ],
+            [
+              3,
+              "human",
+              3,
+              "briarwick",
+              false
+            ]
+          ]
+        },
+        "p3": {
+          "hash": 3085912761,
+          "endTick": 4651,
+          "result": "vs",
+          "places": [
+            [
+              0,
+              "bot",
+              1,
+              "molo",
+              true
+            ],
+            [
+              1,
+              "human",
+              4,
+              "voltkite",
+              false
+            ],
+            [
+              2,
+              "human",
+              2,
+              "hearthback",
+              false
+            ],
+            [
+              3,
+              "human",
+              3,
+              "briarwick",
+              false
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "name": "room4: the places are 1..4 and the match was decided (result vs)",
+      "ok": true,
+      "detail": {
+        "places": [
+          1,
+          2,
+          3,
+          4
+        ],
+        "result": "vs"
+      }
+    },
+    {
+      "name": "room4: every client saw the other clients' RESULT hashes agree (resultsAgree)",
+      "ok": true,
+      "detail": [
+        true,
+        true,
+        true
+      ]
+    },
+    {
+      "name": "room4: peer p1 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+      "ok": true,
+      "detail": {
+        "sent": 1,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "voltkite",
+            "biome": "grideast",
+            "placement": 4,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 102,
+            "level": 3,
+            "peak_level": 3,
+            "peak_rank": 0,
+            "kills": 12,
+            "crushed": 0,
+            "tonnage": 436,
+            "blocks": 1,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "voltkite",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null
+      }
+    },
+    {
+      "name": "room4: peer p2 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+      "ok": true,
+      "detail": {
+        "sent": 1,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "hearthback",
+            "biome": "grideast",
+            "placement": 2,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 114,
+            "crushed": 0,
+            "tonnage": 6818,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "hearthback",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 1,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null
+      }
+    },
+    {
+      "name": "room4: peer p3 (chromium) sent exactly ONE forgeflow:vs_result through the portal frame",
+      "ok": true,
+      "detail": {
+        "sent": 1,
+        "report": {
+          "goals": [
+            "g_vs_syndicated"
+          ],
+          "payload": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "run_nonce": "vs-9ytxlg1q9q2q0",
+            "mode": "vs",
+            "titan": "briarwick",
+            "biome": "grideast",
+            "placement": 3,
+            "humans": 4,
+            "bots": 0,
+            "claimed_winner": null,
+            "duration_s": 155,
+            "survived_s": 150,
+            "level": 8,
+            "peak_level": 8,
+            "peak_rank": 1,
+            "kills": 153,
+            "crushed": 0,
+            "tonnage": 7304,
+            "blocks": 0,
+            "bosses": 0,
+            "gate_kills": 0,
+            "titans_eaten": 0,
+            "build_version": null
+          },
+          "facts": {
+            "titan": "briarwick",
+            "finished": true,
+            "won": false,
+            "humans": 4,
+            "koCount": 0,
+            "evictions": 0,
+            "crownKos": 0
+          },
+          "filing": {
+            "kind": "ack",
+            "already": false,
+            "confirmed": false,
+            "reports": 1,
+            "error": null
+          }
+        },
+        "reportError": null
+      }
+    },
+    {
+      "name": "room4: every reporter filed under the SAME match id",
+      "ok": true,
+      "detail": [
+        "blocktooth:h4-x7c05d:VJSJ:1"
+      ]
+    },
+    {
+      "name": "room4: reporters' placements are distinct, within 1..4",
+      "ok": true,
+      "detail": [
+        4,
+        2,
+        3
+      ]
+    },
+    {
+      "name": "room4: humans in the payloads = the START humans (4), bots = 0",
+      "ok": true,
+      "detail": [
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          0
+        ],
+        [
+          4,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "room4: every report was ACCEPTED by the server mirror (no rejection)",
+      "ok": true,
+      "detail": [
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 1
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 2
+        },
+        {
+          "ok": true,
+          "already": false,
+          "winner_confirmed": false,
+          "winner_id": null,
+          "reports": 3
+        }
+      ]
+    },
+    {
+      "name": "room4: the winner (seat 0) is a bot / a non-reporter / only one human reported: winner_id stays NULL",
+      "ok": true,
+      "detail": {
+        "match": {
+          "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+          "biome": "grideast",
+          "humans": 4,
+          "bots": 0,
+          "winner_id": null,
+          "reports": 3
+        }
+      }
+    },
+    {
+      "name": "room4: one bt_vs_results row per reporter + 1 bt_vs_matches row",
+      "ok": true,
+      "detail": {
+        "acks": [
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 1
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 2
+          },
+          {
+            "ok": true,
+            "already": false,
+            "winner_confirmed": false,
+            "winner_id": null,
+            "reports": 3
+          }
+        ],
+        "matches": {
+          "blocktooth:h4-x7c05d:VJSJ:1": {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "biome": "grideast",
+            "humans": 4,
+            "bots": 0,
+            "winner_id": null,
+            "reports": 3
+          }
+        },
+        "results": [
+          {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "user_id": "00000000-0000-4000-8000-0000000000a2",
+            "titan": "voltkite",
+            "placement": 4,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 3,
+            "survived_s": 102
+          },
+          {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "user_id": "00000000-0000-4000-8000-0000000000a3",
+            "titan": "hearthback",
+            "placement": 2,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 8,
+            "survived_s": 150
+          },
+          {
+            "match_id": "blocktooth:h4-x7c05d:VJSJ:1",
+            "user_id": "00000000-0000-4000-8000-0000000000a4",
+            "titan": "briarwick",
+            "placement": 3,
+            "claimed_winner": null,
+            "titans_eaten": 0,
+            "peak_level": 8,
+            "survived_s": 150
+          }
+        ],
+        "stats": {
+          "00000000-0000-4000-8000-0000000000a2": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a3": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 1,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          },
+          "00000000-0000-4000-8000-0000000000a4": {
+            "vs_matches": 1,
+            "vs_wins": 0,
+            "vs_top2": 0,
+            "vs_titans_eaten": 0,
+            "vs_solo_wins": 0
+          }
+        }
+      }
+    },
+    {
+      "name": "room4: 0 page errors / console errors in any browser",
+      "ok": true,
+      "detail": {}
+    },
+    {
+      "name": "room4: (c) the survivors ELECTED a new authority (not the closed host) and agree on it",
+      "ok": true,
+      "detail": {
+        "authority": [
+          "muw4pcno_1jpco09"
+        ],
+        "deadHost": null,
+        "migrations": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "room4: (d) the frozen/hidden peer CAUGHT UP (its tick is within 60 of the others at the end: {'p1': 4651, 'p2': 4651, 'p3': 4651})",
+      "ok": true,
+      "detail": {
+        "p1": 4651,
+        "p2": 4651,
+        "p3": 4651
+      }
+    },
+    {
+      "name": "room4: (d) hashes AFTER the stall are identical on all survivors (103 compared, 0 mismatched)",
+      "ok": true,
+      "detail": null
+    }
+  ],
+  "verdict": "PASS"
+}

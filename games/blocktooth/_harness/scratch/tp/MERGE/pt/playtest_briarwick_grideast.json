@@ -1,0 +1,278 @@
+{
+  "titan": "briarwick",
+  "biome": "grideast",
+  "seed": 6,
+  "url": "http://localhost:5178/?dev=1&seed=6",
+  "seconds": 120.0,
+  "menus": {
+    "steps": [
+      "title\u2192select",
+      "titan confirmed",
+      "biome confirmed (DROP IN)"
+    ],
+    "firstScreen": "title",
+    "titanNav": "detected (3 key presses)",
+    "biomeNav": "detected (0 key presses)",
+    "afterDrop": "slate",
+    "titan": "briarwick",
+    "biome": "grideast"
+  },
+  "eventPolls": 1366,
+  "finalState": {
+    "screen": "play",
+    "titan": "briarwick",
+    "biome": "grideast",
+    "seed": 1105532553,
+    "t": 119.433,
+    "tick": 3583,
+    "rank": 0,
+    "height": 3.125,
+    "level": 7,
+    "xp": 60.9,
+    "hp": 118.575,
+    "maxHp": 120,
+    "mass": 95,
+    "x": -78.449,
+    "z": -0.977,
+    "heading": 4.712,
+    "enemies": 15,
+    "pickups": 9,
+    "floorsEaten": 2,
+    "buildingsLeveled": 1,
+    "propsEaten": 69,
+    "kills": 120,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "town_hall_rally": 1,
+      "loose_masonry": 1,
+      "lost_and_found": 1,
+      "bw_extra_allotment": 1,
+      "cease_and_desist": 1,
+      "code_violation": 1
+    },
+    "boss": {
+      "id": "stencil1",
+      "phase": 3,
+      "hp": 253.35533333333342,
+      "maxHp": 1000,
+      "meter": 0.012977777777777777,
+      "attack": null,
+      "alive": true,
+      "introT": 0,
+      "staggerT": 0,
+      "x": -82.36463783287945,
+      "z": 6.659718819228375,
+      "role": "gate",
+      "slot": 1
+    },
+    "run": {
+      "phase": "waves",
+      "endT": -1,
+      "result": null,
+      "tonnage": 374,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "fps": 49.4,
+    "draws": 160,
+    "tris": 738850,
+    "programs": 154
+  },
+  "opening": "cinematic",
+  "cineShots": [
+    "signal",
+    "street"
+  ],
+  "zebraFirstPlay": {
+    "ok": true,
+    "count": 840,
+    "source": "__BT__.world",
+    "titan": {
+      "x": 0,
+      "z": 9,
+      "heading": -0.4292036732051033,
+      "height": 1.2,
+      "radius": 0.504
+    },
+    "spawn": {
+      "x": 0,
+      "z": 9,
+      "heading": 1.5707963267948966
+    },
+    "nearest": {
+      "i": 630,
+      "x": 0,
+      "z": 9,
+      "axis": "x",
+      "len": 14,
+      "width": 4,
+      "primary": true,
+      "swapped": true,
+      "dist": 0
+    },
+    "headingAlongCrossing": 0.4161468365471423,
+    "foodWithin8m": {
+      "taxi": 1,
+      "kiosk": 1,
+      "hydrant": 1
+    }
+  },
+  "pass": true,
+  "fatal": null,
+  "zoom": {
+    "ok": true,
+    "detail": "wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000"
+  },
+  "metrics": {
+    "moved": 785.7467347094802,
+    "propsEaten0": 4,
+    "floorsEaten0": 0,
+    "props": 65,
+    "floors": 2,
+    "level": 7,
+    "rank": 0,
+    "draftsTaken": 6,
+    "draftsFailed": 0,
+    "spacePresses": 14,
+    "shiftPresses": 24,
+    "hookConfirmedByCd": 14,
+    "dashConfirmedByCharges": 24,
+    "hpLost": 44.18190476190479,
+    "pauses": 0,
+    "end": null,
+    "stuckDetours": 0,
+    "worldExposed": true,
+    "maxEnemies": 17
+  },
+  "events": {
+    "propDestroyed": 69,
+    "vine": 117,
+    "bloomSpawn": 221,
+    "titanAttack": 117,
+    "pickup": 214,
+    "waveStart": 16,
+    "enemySpawn": 135,
+    "alert": 4,
+    "enemyFire": 71,
+    "explosion": 234,
+    "ability": 14,
+    "titanHurt": 17,
+    "projectileHit": 24,
+    "dash": 24,
+    "footstep": 385,
+    "bloomBurst": 219,
+    "titanHeal": 61,
+    "enemyHit": 120,
+    "enemyKilled": 120,
+    "bump": 3,
+    "levelUp": 6,
+    "upgradeProc": 13,
+    "objectiveSpawn": 3,
+    "smash": 4,
+    "floorBreak": 2,
+    "buildingCollapse": 1,
+    "objectiveExpire": 2,
+    "ultCharged": 1,
+    "gateLocked": 1,
+    "gateSpawn": 1,
+    "bossHit": 60,
+    "bossAttack": 2,
+    "telegraphStart": 3,
+    "telegraphFire": 3,
+    "bossStagger": 2,
+    "bossPhase": 2
+  },
+  "checks": [
+    [
+      "menus navigated by keys to briarwick + grideast",
+      true
+    ],
+    [
+      "cinematic (signal \u2192 street) dismissed by a real key",
+      true
+    ],
+    [
+      "moved > 20 m (785.7 m)",
+      true
+    ],
+    [
+      "ate props/floors \u2265 3 (props 65, floors 2)",
+      true
+    ],
+    [
+      "levelled up (LV 7)",
+      true
+    ],
+    [
+      "draft taken with 1/2/3, owned grew (6 taken, 0 failed)",
+      true
+    ],
+    [
+      "Space \u2192 hook effect (14 hook events, 14 cd-confirmed, 14 presses)",
+      true
+    ],
+    [
+      "Shift \u2192 dash effect (24 dash events, 24 charge-confirmed, 24 presses)",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ],
+    [
+      "first play frame after the cinematic passes the zebra check",
+      true
+    ],
+    [
+      "camera zoom by real wheel / '=' / Z (wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000)",
+      true
+    ]
+  ],
+  "shots": [
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_title.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_select_titan.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_select_biome.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_slate.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_firstplay.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_00.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_01.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_02.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_03.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_04.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_05.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_06.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\briarwick_grideast_07.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[briarwick/grideast] open http://localhost:5178/?dev=1&seed=6",
+    "[briarwick/grideast]     ArrowRight \u2192 focus VOLT-KITE",
+    "[briarwick/grideast]     ArrowRight \u2192 focus HEARTHBACK",
+    "[briarwick/grideast]     ArrowRight \u2192 focus BRIARWICK",
+    "[briarwick/grideast] menus: OK {\"steps\": [\"title\\u2192select\", \"titan confirmed\", \"biome confirmed (DROP IN)\"], \"firstScreen\": \"title\", \"titanNav\": \"detected (3 key presses)\", \"biomeNav\": \"detected (0 key presses)\", \"afterDrop\": \"slate\", \"titan\": \"briarwick\", \"biome\": \"grideast\"}",
+    "[briarwick/grideast] cinematic dismissed by Enter: True (screen=play)",
+    "[briarwick/grideast] first play frame zebra check: ON ZEBRA",
+    "[briarwick/grideast] zoom check: wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000 \u2192 OK",
+    "[briarwick/grideast] draft #1: pressed Digit1 on offer ['town_hall_rally', 'slow_drip_permit', 'bw_fertilizer_runoff'] \u2192 owned 0\u21921 (screen play)",
+    "[briarwick/grideast] draft #2: pressed Digit2 on offer ['night_shift_nurse', 'loose_masonry', 'rebar_ribcage'] \u2192 owned 1\u21922 (screen play)",
+    "[briarwick/grideast] draft #3: pressed Digit3 on offer ['rubble_brunch', 'storm_cellar', 'lost_and_found'] \u2192 owned 2\u21923 (screen play)",
+    "[briarwick/grideast] draft #4: pressed Digit1 on offer ['bw_extra_allotment', 'jaywalkers_rhythm', 'load_test_failed'] \u2192 owned 3\u21924 (screen play)",
+    "[briarwick/grideast] draft #5: pressed Digit2 on offer ['rubble_brunch', 'cease_and_desist', 'seismic_retrofit'] \u2192 owned 4\u21925 (screen play)",
+    "[briarwick/grideast] draft #6: pressed Digit3 on offer ['double_citation', 'lucky_parking_spot', 'code_violation'] \u2192 owned 5\u21926 (screen play)"
+  ]
+}

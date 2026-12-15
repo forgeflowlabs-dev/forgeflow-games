@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Thronedrift — ForgeFlow Games</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -11,7 +11,41 @@ canvas{display:block}
 #hud{position:absolute;inset:0;pointer-events:none;overflow:hidden;user-select:none;-webkit-user-select:none}
 </style>
 <script type="importmap">
-{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/" } }
+{
+ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.172.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.172.0/examples/jsm/",
+  "./runtime/core/audio.js": "./runtime/core/audio.js?v=32",
+  "./runtime/core/bridge.js": "./runtime/core/bridge.js?v=32",
+  "./runtime/core/ffg_achievements.js": "./runtime/core/ffg_achievements.js?v=32",
+  "./runtime/core/input.js": "./runtime/core/input.js?v=32",
+  "./runtime/core/music.js": "./runtime/core/music.js?v=32",
+  "./runtime/core/music_layers.js": "./runtime/core/music_layers.js?v=32",
+  "./runtime/core/perf.js": "./runtime/core/perf.js?v=32",
+  "./runtime/core/util.js": "./runtime/core/util.js?v=32",
+  "./runtime/data/abilities.js": "./runtime/data/abilities.js?v=32",
+  "./runtime/data/achievements.js": "./runtime/data/achievements.js?v=32",
+  "./runtime/data/arenas.js": "./runtime/data/arenas.js?v=32",
+  "./runtime/data/enemies.js": "./runtime/data/enemies.js?v=32",
+  "./runtime/data/progression.js": "./runtime/data/progression.js?v=32",
+  "./runtime/ffg_handles.js": "./runtime/ffg_handles.js?v=32",
+  "./runtime/net/ffg_netplay.js": "./runtime/net/ffg_netplay.js?v=32",
+  "./runtime/net/online.js": "./runtime/net/online.js?v=32",
+  "./runtime/sim/champion.js": "./runtime/sim/champion.js?v=32",
+  "./runtime/sim/controllers.js": "./runtime/sim/controllers.js?v=32",
+  "./runtime/sim/game.js": "./runtime/sim/game.js?v=32",
+  "./runtime/sim/modes.js": "./runtime/sim/modes.js?v=32",
+  "./runtime/ui/extras.js": "./runtime/ui/extras.js?v=32",
+  "./runtime/ui/hud.js": "./runtime/ui/hud.js?v=32",
+  "./runtime/ui/online_ui.js": "./runtime/ui/online_ui.js?v=32",
+  "./runtime/ui/ux.js": "./runtime/ui/ux.js?v=32",
+  "./runtime/view/arena.js": "./runtime/view/arena.js?v=32",
+  "./runtime/view/chars.js": "./runtime/view/chars.js?v=32",
+  "./runtime/view/dressing.js": "./runtime/view/dressing.js?v=32",
+  "./runtime/view/fx.js": "./runtime/view/fx.js?v=32",
+  "./runtime/view/post.js": "./runtime/view/post.js?v=32"
+ }
+}
 </script>
 
 <style id="ffg-guard">/* no text/image highlighting inside the game */
@@ -23,6 +57,6 @@ img{-webkit-user-drag:none}
 <div id="game-container"></div>
 <div id="hud"></div>
 <script>window.GAME_CONFIG={hide_bug_button:true,fs_hotkey:false};</script>
-<script src="game_controls.js?v=19"></script>
-<script type="module" src="runtime/boot.js?v=19"></script>
+<script src="game_controls.js?v=1789530264"></script>
+<script type="module" src="runtime/boot.js?v=32"></script>
 </body></html>

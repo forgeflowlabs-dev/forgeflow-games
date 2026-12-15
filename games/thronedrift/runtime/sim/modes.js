@@ -99,7 +99,8 @@ class VersusMode extends Mode {
     const won = winnerTeam != null ? local.team === winnerTeam : false;
     SFX.play(won ? "victory" : "game_over");
     Music.play("menu");
-    recordMatch(this.modeId, local, won);
+    recordMatch(this.recordId || this.modeId, local, won);
+    this.achievements(local, won);
     const rows = [...g.champions].sort((a, b) => b.kills - a.kills).map((c) =>
       `<div style="display:flex;justify-content:space-between;gap:18px;font-size:14px;${c.isLocal ? "color:#ffd24a;font-weight:800" : "color:#cbbfe0"}">
         <span>${c.isLocal ? "➤ " : ""}${c.name} <span style="opacity:.6">(${c.cls.name})</span></span>
@@ -108,12 +109,36 @@ class VersusMode extends Mode {
       title: won ? "VICTORY!" : `${winnerLabel} WINS`,
       titleColor: won ? "#ffd24a" : "#ff9ab0",
       lines: [rows],
-      buttons: [
-        { label: "REMATCH", fn: () => g.startVersus(this.modeId, local.classId, g.arenaIdx) },
-        { label: "CHANGE MODE", fn: () => { g.toMenu(); g.hud.showVersusModes(local.classId); } },
-        { label: "MENU", fn: () => g.toMenu() },
-      ],
+      buttons: this.endButtons(local),
     });
+  }
+
+  /** achievement hooks for a finished match */
+  achievements(local, won) {
+    const g = this.game, id = this.recordId || this.modeId;
+    if (id === "online") {
+      g.A("first_online");
+      if (won && !(g.net && g.net.peerGone && this.roundNum <= 1 && !Object.keys(this.roundWins).length)) {
+        g.A("online_win");
+        if (g.ach && g.ach.bump("online_wins") >= 5) g.A("online_5");
+        const theirs = Object.entries(this.roundWins).filter(([t]) => t !== local.team).reduce((s, [, v]) => s + v, 0);
+        if (theirs === 0 && (this.roundWins[local.team] || 0) >= this.roundsToWin) g.A("online_sweep");
+      }
+      return;
+    }
+    if (!won) return;
+    if (id === "duel") { g.A("duel_win"); if (save.get("pvp_ai", "normal") === "brutal") g.A("brutal_duel"); }
+    else if (id === "ffa") g.A("ffa_win");
+    else if (id === "teams") g.A("teams_win");
+  }
+
+  endButtons(local) {
+    const g = this.game;
+    return [
+      { label: "REMATCH", fn: () => g.startVersus(this.modeId, local.classId, g.arenaIdx) },
+      { label: "CHANGE MODE", fn: () => { g.toMenu(); g.hud.showVersusModes(local.classId); } },
+      { label: "MENU", fn: () => g.toMenu() },
+    ];
   }
 
   onLeave() { this.over = true; }
@@ -162,7 +187,7 @@ export class FfaMode extends VersusMode {
 }
 
 // ── rounds base (duel + teams) ─────────────────────────────────────────────
-class RoundsMode extends VersusMode {
+export class RoundsMode extends VersusMode {
   roundOver(winnerTeam, label) {
     const g = this.game;
     if (this.over || this.roundResetting) return;
@@ -175,20 +200,34 @@ class RoundsMode extends VersusMode {
       g.after(1.6, () => this.finish(label, winnerTeam));
       return;
     }
-    g.after(2.2, () => {
-      this.roundNum++;
-      // full round reset: transient world state + champions to spawn points
-      g.clearTransient();
-      const n = g.champions.length;
-      g.champions.forEach((c, i) => {
-        const p = this.spawnPoint(i, n);
-        c.respawn(p.x, p.z);
-        c.facing = Math.atan2(-p.z, -p.x);
-        c.kills = c.kills;                     // kills persist across rounds
-      });
-      this.roundResetting = false;
-      this.countdown(3, () => { g.roundLive = true; g.hud.banner("FIGHT!", { color: "#ff6a4a", dur: 1.0, size: 60 }); });
+    g.after(2.2, () => this.resetRound(true));
+  }
+
+  /** full round reset: transient world state + champions to spawn points */
+  resetRound(advance) {
+    const g = this.game;
+    if (this.over) return;
+    if (advance) this.roundNum++;
+    g.clearTransient();
+    const n = g.champions.length;
+    g.champions.forEach((c, i) => {
+      const p = this.spawnPoint(i, n);
+      c.respawn(p.x, p.z);
+      c.facing = Math.atan2(-p.z, -p.x);
     });
+    this.roundResetting = false;
+    this.updateBoards();
+    this.countdown(3, () => { g.roundLive = true; g.hud.banner("FIGHT!", { color: "#ff6a4a", dur: 1.0, size: 60 }); });
+  }
+
+  /** nobody left standing (double KO): replay the round, no point awarded */
+  drawRound() {
+    const g = this.game;
+    if (this.over || this.roundResetting) return;
+    this.roundResetting = true;
+    g.roundLive = false;
+    g.hud.banner("DOUBLE KO - REPLAY", { color: "#ffd24a", dur: 2.0, size: 40 });
+    g.after(2.2, () => this.resetRound(false));
   }
 
   onDeath(victim, attacker) {
@@ -219,6 +258,40 @@ export class DuelMode extends RoundsMode {
     const mine = this.game ? (w[this.game.local.team] || 0) : 0;
     const theirs = Object.entries(w).filter(([t]) => this.game && t !== this.game.local.team).reduce((s, [, v]) => s + v, 0);
     return `You ${mine} — ${theirs} Them`;
+  }
+}
+
+// ── ONLINE DUEL — two real players, victim-authoritative hits ──────────────
+export class OnlineDuelMode extends DuelMode {
+  constructor(roster, net) { super(roster); this.net = net; this.recordId = "online"; this.decideScheduled = false; }
+  statusText() { return `ONLINE DUEL · BEST OF 5 · ROUND ${this.roundNum}`; }
+  onDeath(victim, attacker, fromNet = false) {
+    victim.die();
+    this.killFeed(victim, attacker);
+    this.updateBoards();
+    if (victim.isLocal) this.net.queue(["die", attacker ? attacker.id : -1, this.roundNum]);
+    this.decideRound();
+  }
+  /** only the host calls the round; the guest mirrors it from the "rw" event */
+  decideRound() {
+    if (!this.net.isHost || this.decideScheduled || this.roundResetting || this.over) return;
+    this.decideScheduled = true;
+    const rn = this.roundNum;
+    this.game.after(0.35, () => {
+      this.decideScheduled = false;
+      if (this.over || this.roundResetting || this.roundNum !== rn) return;
+      const alive = this.game.champions.filter((c) => !c.dead);
+      if (alive.length === 1) { this.net.queue(["rw", alive[0].team, rn]); this.roundOver(alive[0].team, this.teamLabel(alive[0].team)); }
+      else if (alive.length === 0) { this.net.queue(["rw", null, rn]); this.drawRound(); }
+    });
+  }
+  endButtons(local) {
+    const g = this.game, net = this.net;
+    if (net.peerGone) return [{ label: "MENU", fn: () => g.toMenu() }];
+    return [
+      { label: net.rematchSent ? "WAITING FOR OPPONENT…" : "REMATCH", fn: () => net.requestRematch() },
+      { label: "MENU", fn: () => g.toMenu() },
+    ];
   }
 }
 

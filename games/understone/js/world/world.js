@@ -32,6 +32,7 @@ function tile(name, props = {}) {
     merge: props.merge ?? 'soil',        // autotile merge family
     falls: props.falls ?? false,         // sand-style falling tile
     touchDamage: props.touchDamage ?? 0, // hellstone/meteorite style
+    touchKind: props.touchKind ?? 'burn',// 'burn' (fireproof / molten set immune) | 'spike' (nothing negates it)
     station: props.station ?? null,      // crafting station key
     frameStyle: props.frameStyle ?? 'blob', // blob | platform | cross | none
   });
@@ -93,6 +94,14 @@ tile('bed',        { solid: false, mult: 1.5, color: '#b04a5a', frameStyle: 'cro
 tile('plankWall',  { mult: 1, color: '#7c5632', merge: 'wood', drops: 'woodWall' });
 tile('packedDirt', { mult: 2, color: '#6e4a28', drops: 'dirtWall' });
 tile('stoneBrick', { mult: 1, color: '#61616a', merge: 'rock', drops: 'stoneWall' });
+// --- v4.2 World: the Cairn Vault (original underground structure; see worldgen "vault") -----------------------------------
+// vaultBrick: shell + pillars, needs a Gold-class pick (55%) - iron/silver cannot dig into a vault from the side.
+// vaultGate : the intended way in (seal at the bottom of the pilgrim shaft) - an Iron pick (40%) breaks it.
+// vaultSpikes: floor trap, non-solid, 40 dmg on touch that nothing negates. sigilStone: unbreakable floor rune in the arena centre.
+tile('vaultBrick',  { mult: 0.5, pick: 55, drops: 'stone', color: '#4b4a63', merge: 'rock' });
+tile('vaultGate',   { mult: 1, pick: 40, drops: null, color: '#a8884a', merge: 'rock' });
+tile('vaultSpikes', { solid: false, mult: 100, drops: null, touchDamage: 40, touchKind: 'spike', lightBlock: false, color: '#c9ced8', frameStyle: 'cross' });
+tile('sigilStone',  { solid: false, mult: 0, drops: null, lightEmit: [0.35, 0.85, 0.75], lightBlock: false, color: '#7adcc8', frameStyle: 'cross' });
 
 // --- walls ---
 export const W_ = {}; // name → wall id
@@ -114,10 +123,29 @@ wall('stoneNatural',{ natural: true, color: '#3c3c42' });
 wall('dirtWall',   { color: '#553a1e' });
 wall('stoneWall',  { color: '#46464e' });
 wall('woodWall',   { color: '#5e4326' });
+wall('vaultWall',  { natural: true, color: '#2c2b3c' });   // v4.2: Cairn Vault backing (natural: monsters may spawn inside)
+// v4.3 Dungeons: backing walls for the underground discovery structures (js/world/dungeons.js). All natural: themed monsters may spawn in them.
+wall('cryptWall',  { natural: true, color: '#35303a' });
+wall('mineWall',   { natural: true, color: '#3a2d22' });
+wall('templeWall', { natural: true, color: '#1f3a3c' });
+wall('forgeWall',  { natural: true, color: '#3a2424' });
+wall('nestWall',   { natural: true, color: '#3b3b40' });
+wall('geodeWall',  { natural: true, color: '#2e2442' });
+wall('fossilWall', { natural: true, color: '#3b352a' });
+wall('groveWall',  { natural: true, color: '#1d3140' });
 
 // ---------------------------------------------------------------------------
 // World state
 // ---------------------------------------------------------------------------
+// World-size presets (width only — every depth rule keys off WORLD_H = 600, so height stays fixed).
+// `medium` is the shipped default (WORLD_W). A title-screen picker can pass these to `new World(w, h, seed)`;
+// load() adopts whatever size the SAVE holds, so a save never depends on the preset in effect today.
+export const WORLD_SIZES = {
+  small:  { w: 2100, h: WORLD_H, label: 'Small' },
+  medium: { w: WORLD_W, h: WORLD_H, label: 'Medium' },
+  large:  { w: 5000, h: WORLD_H, label: 'Large' },
+};
+
 export class World {
   constructor(w = WORLD_W, h = WORLD_H, seed = (Math.random() * 2 ** 31) | 0) {
     this.w = w; this.h = h; this.seed = seed;
@@ -130,6 +158,23 @@ export class World {
     this.surface = new Int16Array(w);          // surface height per column (worldgen fills)
     this.dirty = new Set();                    // chunk keys needing re-render
     this.onTileChanged = [];                   // fn(tx,ty) subscribers (lighting, liquids, autotile)
+    this.onResize = [];                        // fn(world) subscribers whose per-tile caches depend on w*h
+  }
+
+  // Re-dimension an EMPTY world in place (used by save.loadGame when a save was made at a different
+  // size than the freshly-constructed default — e.g. pre-2026-07-06 saves are 2100 wide). Everything
+  // that holds a per-column / per-tile array registers in `onResize` and rebuilds itself.
+  resize(w, h) {
+    if (w === this.w && h === this.h) return;
+    this.w = w; this.h = h;
+    this.tiles = new Uint16Array(w * h);
+    this.walls = new Uint16Array(w * h);
+    this.liquid = new Uint8Array(w * h);
+    this.liquidType = new Uint8Array(w * h);
+    this.surface = new Int16Array(w);
+    this.spawnX = (w / 2) | 0;
+    this.dirty.clear();
+    for (const fn of this.onResize) fn(this);
   }
   idx(tx, ty) { return ty * this.w + tx; }
   inBounds(tx, ty) { return tx >= 0 && ty >= 0 && tx < this.w && ty < this.h; }

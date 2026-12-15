@@ -15,6 +15,7 @@
 import { cos, hypot, sin } from '../core/detmath.ts';
 import type { Building, CityLayout, DamageOpts, PickupKind, SimEvent, Tier, World } from '../core/types.ts';
 import { TIERS, VS, cameraDistance, lootMass, lootXp } from '../core/config.ts';
+import { diffOf } from '../core/difficulty.ts';
 import { clamp } from '../core/math.ts';
 import { creditBlock, creditTonnage } from '../core/players.ts';
 import { rInt } from '../core/rng.ts';
@@ -591,7 +592,7 @@ function collapseBuilding(w: World, b: Building, credit: boolean): void {
   }
   // street-food heals only come out of buildings the TITAN brings down (a boss stamping the city
   // flat is not a vending machine for the player fighting it)
-  if (b.tier >= 2 && loot() < COLLAPSE_HEAL_CHANCE && credit) spawnPickup(w, 'heal', b.x, b.z, 0, 0);
+  if (b.tier >= 2 && loot() < COLLAPSE_HEAL_CHANCE * diffOf(w).healDrop && credit) spawnPickup(w, 'heal', b.x, b.z, 0, 0);
   if (credit) w.titan.buildingsLeveled++;
   // blocks leveled (incremental; stepCity re-derives it every second)
   idx.blockLive[b.block] = Math.max(0, idx.blockLive[b.block] - 1);
@@ -682,7 +683,7 @@ function damagePropOne(w: World, id: number, amount: number, opts: DamageOpts): 
   for (let i = 0; i < n; i++) {
     spawnPickup(w, kind, p.x + (loot() - 0.5) * spread, p.z + (loot() - 0.5) * spread, pxp / n, pmass / n);
   }
-  if (info.heal > 0 && loot() < info.heal) spawnPickup(w, 'heal', p.x, p.z, 0, 0);
+  if (info.heal > 0 && loot() < info.heal * diffOf(w).healDrop) spawnPickup(w, 'heal', p.x, p.z, 0, 0);
   tons(w, creditsTitan(opts), td.tonsPerFloor);    // B-CORE: world total + the bound player's PlayerRun
   if (creditsTitan(opts)) w.titan.propsEaten++;
   return true;

@@ -1,0 +1,15 @@
+const S = require("./pk_save.js"); let f = 0; const ok = (c, m) => { if (!c) { f++; console.log("FAIL " + m); } else console.log("pass " + m); };
+const mem = () => { const d = {}; return { getItem: (k) => (k in d ? d[k] : null), setItem: (k, v) => { d[k] = String(v); }, d }; };
+ok(S.KEY === "ffg_pk_save_v1", "save key");
+let st = mem(), s = S.load(st); ok(s.chips === 1000 && s.stats.hands === 0, "fresh save starts at 1000 chips");
+S.addChips(s, 500); ok(s.chips === 1500 && s.best === 1500, "addChips raises best"); S.addChips(s, -9999); ok(s.chips === 0, "chips never negative");
+let r = S.refill(s, "2026-12-08"); ok(r.rescued && r.topped && s.chips === 1000 && s.rescues === 1, "bankrupt: rescue to 500 then daily top-up to 1000 same first day");
+r = S.refill(s, "2026-12-08"); ok(!r.topped && !r.rescued && s.chips === 1000, "no second top-up the same day");
+s.chips = 700; r = S.refill(s, "2026-12-09"); ok(r.topped && s.chips === 1000 && r.added === 300, "next day tops up to 1000");
+s.chips = 3000; r = S.refill(s, "2026-12-10"); ok(!r.topped && s.chips === 3000, "never reduces a bigger bankroll");
+S.recordHand(s, { won: true, showdown: true, vpip: true, pfr: true, net: 120, potWon: 240, cat: 6 }); S.recordHand(s, { won: false, folded: true, net: -10 });
+ok(s.stats.hands === 2 && s.stats.wins === 1 && s.stats.cats[6] === 1 && s.stats.biggestWin === 120 && s.stats.streak === 0 && s.stats.bestStreak === 1 && s.stats.net === 110, "recordHand updates stats");
+S.save(st, s); const s2 = S.load(st); ok(JSON.stringify(s2) === JSON.stringify(s), "save/load round trip");
+st.setItem(S.KEY, "{not json"); ok(S.load(st).chips === 1000, "corrupt save falls back to a fresh one");
+st.setItem(S.KEY, JSON.stringify({ chips: 77, stats: { hands: 5, bogus: 1, cats: [1, 2] }, extra: 1 })); const s3 = S.load(st); ok(s3.chips === 77 && s3.stats.hands === 5 && s3.stats.cats.length === 9 && s3.stats.cats[1] === 2 && s3.stats.bogus === undefined, "old/partial saves merge into the new shape");
+console.log(f ? f + " FAILED" : "ALL PASSED"); process.exit(f ? 1 : 0);

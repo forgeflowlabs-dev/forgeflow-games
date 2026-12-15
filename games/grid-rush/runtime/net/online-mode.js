@@ -69,6 +69,7 @@ export class OnlineMode {
     r.vehicle = VEHICLES[vehicleId] || VEHICLES.prism;
     r.mesh = buildVehicleMesh(r.vehicle); // humans get no AI cone marker
     game.scene.add(r.mesh);
+    game.pipeline?.applyKartEnv?.(r.mesh);
     r.callsign = (name || 'PILOT').slice(0, 16).toUpperCase();
     r.isPlayer = isLocal;
     r.netRemote = !isLocal;

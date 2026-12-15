@@ -1,0 +1,146 @@
+[
+  {
+    "slug": "first_flight",
+    "name": "First Light",
+    "description": "Complete the training mission.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "first_blood",
+    "name": "First Blood",
+    "description": "Destroy your first enemy.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "rocket_kill",
+    "name": "Heat Seeker",
+    "description": "Destroy an enemy with a locked rocket.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "rail_kill",
+    "name": "Needle Through",
+    "description": "Destroy an enemy with the railgun.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "mine_kill",
+    "name": "Parting Gift",
+    "description": "Destroy an enemy with a proximity mine.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "flak_kill",
+    "name": "Cloud Maker",
+    "description": "Destroy an enemy with flak.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "emp_blackout",
+    "name": "Lights Out",
+    "description": "Disable three enemies with EMP pulses in one flight.",
+    "tier": "silver"
+  },
+  {
+    "slug": "decoy_save",
+    "name": "Smoke and Mirrors",
+    "description": "Divert an incoming missile with a decoy flare.",
+    "tier": "silver"
+  },
+  {
+    "slug": "speed_demon",
+    "name": "Speed Demon",
+    "description": "Reach 170 m/s on afterburner.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "ring_run",
+    "name": "Ring Runner",
+    "description": "Finish a Ring Run.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "convoy_done",
+    "name": "Safe Passage",
+    "description": "Escort the freighter to the dock.",
+    "tier": "silver"
+  },
+  {
+    "slug": "campaign_half",
+    "name": "Halfway to the Veil",
+    "description": "Complete mission 4 of the campaign.",
+    "tier": "silver"
+  },
+  {
+    "slug": "campaign_done",
+    "name": "Out of the Neon",
+    "description": "Complete the whole campaign.",
+    "tier": "gold"
+  },
+  {
+    "slug": "leviathan_down",
+    "name": "Leviathan Down",
+    "description": "Destroy the capital ship.",
+    "tier": "gold"
+  },
+  {
+    "slug": "gold_medal",
+    "name": "Gold Standard",
+    "description": "Earn a gold medal on any mission.",
+    "tier": "silver"
+  },
+  {
+    "slug": "gold_x3",
+    "name": "Triple Gold",
+    "description": "Earn three gold medals.",
+    "tier": "gold"
+  },
+  {
+    "slug": "dogfighter",
+    "name": "Top Dog",
+    "description": "Win a Free Dogfight.",
+    "tier": "bronze"
+  },
+  {
+    "slug": "survivor_5",
+    "name": "Hold the Line",
+    "description": "Reach wave 5 in Survival.",
+    "tier": "silver"
+  },
+  {
+    "slug": "survivor_10",
+    "name": "Unbroken",
+    "description": "Reach wave 10 in Survival.",
+    "tier": "gold"
+  },
+  {
+    "slug": "ace_win",
+    "name": "Ace of Aces",
+    "description": "Complete a mission on ACE difficulty.",
+    "tier": "diamond"
+  },
+  {
+    "slug": "close_call",
+    "name": "Close Call",
+    "description": "Win a mission with under 10% hull left.",
+    "tier": "silver"
+  },
+  {
+    "slug": "level_10",
+    "name": "Veteran",
+    "description": "Reach pilot level 10.",
+    "tier": "silver"
+  },
+  {
+    "slug": "full_hangar",
+    "name": "Full Hangar",
+    "description": "Unlock every hull.",
+    "tier": "gold"
+  },
+  {
+    "slug": "daily_done",
+    "name": "Daily Driver",
+    "description": "Complete a Daily Challenge.",
+    "tier": "bronze"
+  }
+]

@@ -1,0 +1,289 @@
+{
+ "shots": [
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_coneBreath_sizeIV.png",
+   "note": "{\"tag\": \"coneBreath\", \"frac\": 0.4646825661093599, \"windup\": 2.65}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_coneBreath_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_coneBreath_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_coneBreath_active_sizeIV.png",
+   "note": "{\"slush\": 4}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_coneBreath_active_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_pawSlam_sizeIV.png",
+   "note": "{\"tag\": \"pawSlamInner\", \"frac\": 0.48807857827114415, \"windup\": 1.71}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_pawSlam_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_pawSlam_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_plateVolley_sizeIV.png",
+   "note": "{\"tag\": \"lob:plate\", \"frac\": 0.4743552502097252, \"windup\": 1.41}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_plateVolley_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_plateVolley_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_plateVolley_flight_sizeIV.png",
+   "note": "{\"x\": 114.46739785020796, \"y\": 92.38192956292289, \"z\": -21.164554183636284}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_plateVolley_flight_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_ridgeCharge_sizeIV.png",
+   "note": "{\"tag\": \"ridgeCharge\", \"frac\": 0.4657759014591181, \"windup\": 1.79}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_ridgeCharge_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_ridgeCharge_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_ridgeCharge_running_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_ridgeCharge_running_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_breathSlam_sizeIV.png",
+   "note": "{\"tag\": \"coneBreath\", \"frac\": 0.5, \"windup\": 1.2}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_breathSlam_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_breathSlam_close_b.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_meter90_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_meter90_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_stagger_sizeIV.png",
+   "note": ""
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_stagger_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_0.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_1.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_2.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_3.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_4.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_5.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_6.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_turn_7.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_top.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_0.40s_sizeIV.png",
+   "note": "{\"elapsed\": 0.4, \"bodyY\": 33.04}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_0.80s_sizeIV.png",
+   "note": "{\"elapsed\": 0.93, \"bodyY\": 26.17}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_1.20s_sizeIV.png",
+   "note": "{\"elapsed\": 1.38, \"bodyY\": 21.86}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_1.60s_sizeIV.png",
+   "note": "{\"elapsed\": 1.98, \"bodyY\": 17.99}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_2.00s_sizeIV.png",
+   "note": "{\"elapsed\": 2.37, \"bodyY\": 18}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_2.50s_sizeIV.png",
+   "note": "{\"elapsed\": 2.85, \"bodyY\": 18}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_4.00s_sizeIV.png",
+   "note": "{\"elapsed\": 4.0, \"bodyY\": 18}"
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_0.40s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_0.80s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_1.20s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_1.60s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_2.00s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_2.50s_close.png",
+   "close": true,
+   "ok": true
+  },
+  {
+   "png": "_harness/scratch/fin/IG/shots1\\ig_defeat_4.00s_close.png",
+   "close": true,
+   "ok": true
+  }
+ ],
+ "draws": [
+  {
+   "name": "cityview#5",
+   "tris": 520618,
+   "draws": 121
+  },
+  {
+   "name": "env#4",
+   "tris": 56142,
+   "draws": 81
+  },
+  {
+   "name": "civilians#6",
+   "tris": 29360,
+   "draws": 3
+  },
+  {
+   "name": "fx#18",
+   "tris": 28166,
+   "draws": 5
+  },
+  {
+   "name": "bosses#14",
+   "tris": 18024,
+   "draws": 18
+  },
+  {
+   "name": "pickups#7",
+   "tris": 7068,
+   "draws": 6
+  },
+  {
+   "name": "debris:slab#8",
+   "tris": 7040,
+   "draws": 2
+  },
+  {
+   "name": "titan:voltkite#10",
+   "tris": 6530,
+   "draws": 7
+  },
+  {
+   "name": "debris:rock#9",
+   "tris": 4400,
+   "draws": 2
+  }
+ ],
+ "diag": {
+  "consoleErrors": [],
+  "shader": [
+   "THREE.WebGLProgram: Program Info Log: (241,1): warning X4000: use of potentially uninitialized variable (f_paint)",
+   "THREE.WebGLProgram: Program Info Log: (280,1): warning X4000: use of potentially uninitialized variable (f_paint)"
+  ],
+  "warnings": [
+   "THREE.WebGLProgram: Program Info Log: (241,1): warning X4000: use of potentially uninitialized variable (f_paint)",
+   "THREE.WebGLProgram: Program Info Log: (280,1): warning X4000: use of potentially uninitialized variable (f_paint)"
+  ],
+  "pageErrors": [],
+  "screenshotErrors": [],
+  "windowErrors": [],
+  "failedRequests": []
+ }
+}

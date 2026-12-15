@@ -1,0 +1,11 @@
+[15:21:20] run up: briarwick/whitestacks seed 91 screen play frames (True, 48, 62)
+[15:21:29] POP-UP #1 pods 6 near 3 | frames sampled 167 (48.6 fps) | coil max 9 | per event (type, simT, x, z, frames with a coil at it, visible s): [('rootSnap', 6.57, -73.8, -89.0, 137, 2.82), ('rootSnap', 6.57, -74.2, -90.5, 137, 2.82), ('rootSnap', 6.57, -73.7, -91.3, 137, 2.82)] | 001_popup1.png
+[15:21:38] POP-UP #2 pods 6 near 3 | frames sampled 77 (24.0 fps) | coil max 0 | per event (type, simT, x, z, frames with a coil at it, visible s): [] | 002_popup2.png
+[15:21:50] POP-UP #3 pods 4 near 3 | frames sampled 45 (11.9 fps) | coil max 0 | per event (type, simT, x, z, frames with a coil at it, visible s): [] | 003_popup3.png
+[15:22:10] POP-UP #4 pods 4 near 3 | frames sampled 41 (10.2 fps) | coil max 0 | per event (type, simT, x, z, frames with a coil at it, visible s): [] | 004_popup4.png
+[15:22:18] POP-UP #5 pods 7 near 3 | frames sampled 32 (6.4 fps) | coil max 9 | per event (type, simT, x, z, frames with a coil at it, visible s): [('rooted', 33.63, -52.1, -73.9, 12, 0.81), ('rootSnap', 34.07, -61.9, -83.0, 16, 3.19), ('rootSnap', 34.07, -64.6, -83.6, 16, 3.19)] | 005_popup5.png
+[15:22:27] POP-UP #6 pods 4 near 3 | frames sampled 38 (13.0 fps) | coil max 3 | per event (type, simT, x, z, frames with a coil at it, visible s): [('rootSnap', 38.6, -50.1, -74.0, 8, 0.87)] | 006_popup6.png
+[15:22:27] lash at H<=1.35: n=6 reach [13.0] hits 11; shooter fire distances (sample) [4.51, 6.53, 7.73, 9.84, 12.39, 15.92, 18.03]
+[15:22:27] RESULT briar: rootSnap 6 (visible >= 0.8 s: 6, min 0.87 s) | rooted 1 (visible >= 0.8 s: 1, min 0.81 s)
+[15:22:27] diagnostics: page errors 0, console errors []
+rc=0

@@ -21,6 +21,10 @@ const STRIDE = 5; // floats/sample: x, y, z, yaw, s
 const MAX_SAMPLES = 6000; // ~600 s hard bound
 const GHOST_OPACITY = 0.32;
 const SCHEMA = 2;
+// Lap rule 2 (2026-12): a lap ends exactly at the start/finish line. Rule 1 ended
+// each race one gate (~1/12 lap) early, so rule-1 times are not comparable; a
+// ghost without `lr` is replaced by the first rule-2 finish. Same keys, same schema.
+const LAP_RULE = 2;
 
 const keyGhost = (c) => `gridrush_ghost_${c}`;
 const KEY_RECORDS = 'gridrush_tt_records'; // { circuitId: bestSeconds } — menu badges
@@ -68,10 +72,10 @@ function loadGhost(circuit) {
   }
   const n = raw.n || Math.floor(flat.length / STRIDE);
   if (n < 2) return null;
-  return { time: raw.time, dt: raw.dt || SAMPLE_DT, n, vehicle: raw.vehicle || 'prism', flat };
+  return { time: raw.time, dt: raw.dt || SAMPLE_DT, n, vehicle: raw.vehicle || 'prism', flat, lr: raw.lr || 1 };
 }
 function saveGhost(circuit, g) {
-  const payload = { v: SCHEMA, circuit, time: g.time, dt: SAMPLE_DT, n: g.n, vehicle: g.vehicle, data: packFloats(g.flat) };
+  const payload = { v: SCHEMA, lr: LAP_RULE, circuit, time: g.time, dt: SAMPLE_DT, n: g.n, vehicle: g.vehicle, data: packFloats(g.flat) };
   try {
     localStorage.setItem(keyGhost(circuit), JSON.stringify(payload));
     const rec = loadRecords();
@@ -147,6 +151,8 @@ export function createTimeTrial() {
       this._summary = null;
 
       this.ghost = loadGhost(game.trackId);
+      // record set under the old lap rule (ghost tagged lr 1, or a record with no ghost data)
+      this._legacy = this.ghost ? this.ghost.lr < LAP_RULE : bestTimeFor(game.trackId) != null;
       if (this.ghost) {
         this.ghostMesh = buildGhostMesh(this.ghost.vehicle);
         this._poseGhost(game, 0); // park at sample 0 for the countdown
@@ -187,12 +193,13 @@ export function createTimeTrial() {
       if (!racer.isPlayer) return;
       const time = racer.finishTime;
       const prev = bestTimeFor(game.trackId);
-      const improved = prev == null || time < prev;
+      const legacy = !!this._legacy;
+      const improved = prev == null || time < prev || legacy;
       if (improved && this.rec && this.rec.length >= 2 * STRIDE) {
         const flat = Float32Array.from(this.rec);
         saveGhost(game.trackId, { time, n: flat.length / STRIDE, dt: SAMPLE_DT, vehicle: game.vehicleId, flat });
       }
-      this._summary = { time, prev, improved };
+      this._summary = { time, prev: legacy ? null : prev, improved, legacy };
     },
 
     hudExtra(game) {
@@ -224,7 +231,11 @@ export function createTimeTrial() {
           `<div class="gr-tt-row ${dvs <= 0 ? 'ahead' : 'behind'}">VS GHOST <b>${dvs <= 0 ? '-' : '+'}${Math.abs(dvs).toFixed(2)}s</b></div>`
         );
       } else {
-        rows.push(`<div class="gr-tt-row note">FIRST GHOST SET — race again to chase it</div>`);
+        rows.push(
+          s.legacy
+            ? `<div class="gr-tt-row note">LAPS NOW END AT THE LINE — NEW GHOST SET</div>`
+            : `<div class="gr-tt-row note">FIRST GHOST SET — race again to chase it</div>`
+        );
       }
       host.innerHTML = rows.join('');
     },

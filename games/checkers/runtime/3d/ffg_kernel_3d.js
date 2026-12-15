@@ -34,6 +34,26 @@ export class Kernel3D {
     this.camera.position.set(0, 26, 30);
     this.camera.lookAt(0, 0, 0);
 
+    // PORTRAIT CAMERA FIT — a PerspectiveCamera's `fov` is the VERTICAL field of
+    // view, so the textbook resize (`camera.aspect = w/h`) holds the vertical
+    // view fixed and lets the HORIZONTAL view collapse as the viewport narrows.
+    // Every 3D game here is framed in a landscape desktop window, so on a phone
+    // held in portrait (~9:19.5) the scene is cropped left and right: checkers
+    // showed about a THIRD of its 8x8 board — you could not see the game you
+    // were playing. Fix: treat the authored fov as correct at a DESIGN aspect
+    // and, when the viewport is narrower than that, widen the vertical fov by
+    // exactly the amount that keeps the HORIZONTAL fov equal to the design one.
+    // At or above the design aspect nothing is touched, so desktop framing is
+    // bit-for-bit what it always was. See applyCameraFit() / setCameraFit().
+    this._camFit = {
+      enabled: view.cameraFit !== false,                                 // content.view.cameraFit:false -> classic fixed-vertical-fov behaviour
+      designAspect: view.designAspect > 0 ? view.designAspect : 16 / 9,  // 16:9 — the window games are authored + QA'd in
+      maxVFov: view.maxVFov > 0 ? view.maxVFov : 85,                     // past ~85 deg vertical the perspective smears and the near plane starts eating geometry
+      authoredFov: this.camera.fov,  // source of truth; NEVER overwritten by a computed value or repeated resizes would ratchet the view open
+      appliedFov: this.camera.fov,   // what we last wrote to camera.fov — how we notice a genre re-authoring the framing
+      active: false,                 // true while a widened fov is in force
+    };
+
     // preserveDrawingBuffer:true lets toDataURL()/the vision fidelity gate
     // capture the rendered frame (default false returns a blank canvas for
     // WebGL). Negligible perf cost at our scale; unlocks automated visual QA.
@@ -133,6 +153,16 @@ export class Kernel3D {
     this.parent.appendChild(this.hudEl);
     this._resize();
     window.addEventListener("resize", () => this._resize());
+    // An orientation flip (and mobile browser chrome sliding in/out) does not
+    // reliably fire a window resize, and when it does the container's box has
+    // not settled yet — so the canvas keeps the pre-rotation size and the fit
+    // above is computed from a stale aspect. visualViewport reports the real
+    // visible area, and the two delayed re-reads catch the box after the
+    // rotation animation lands (the 120/420ms pattern crestbound's boot uses).
+    // _resize() is idempotent, so the extra calls cost one setSize and nothing.
+    const nudge = () => { setTimeout(() => this._resize(), 120); setTimeout(() => this._resize(), 420); };
+    window.addEventListener("orientationchange", nudge, false);
+    if (window.visualViewport && window.visualViewport.addEventListener) window.visualViewport.addEventListener("resize", nudge);
     return this;
   }
 
@@ -141,8 +171,62 @@ export class Kernel3D {
     const h = this.parent.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, true);   // canvas CSS must match window (HiDPI overflow fix)
     this.camera.aspect = w / Math.max(1, h);
+    this.applyCameraFit();               // vertical fov follows the aspect on narrow viewports; strict no-op at/above designAspect
     this.camera.updateProjectionMatrix();
     if (this.composer) this.composer.setSize(w, h);
+  }
+
+  /** Re-derive the camera's VERTICAL fov for the CURRENT aspect from the
+   * AUTHORED fov. Runs on every resize, once after the genre builder returns,
+   * and on start(). Idempotent — safe to call at any time. Returns the fit state
+   * ({enabled, designAspect, maxVFov, authoredFov, appliedFov, active}).
+   *
+   * Why the authored fov is tracked instead of just read off the camera: genres
+   * author their framing AFTER mount() (`kernel.camera.fov = 40` is the
+   * board-game idiom), and a widened fov must never become the input to the next
+   * widening. So we remember what WE last wrote — if camera.fov differs from
+   * that, a genre re-authored it and that value becomes the new source of truth.
+   */
+  applyCameraFit() {
+    const cam = this.camera, f = this._camFit;
+    if (!f || !cam || !cam.isPerspectiveCamera) return null;
+    if (Math.abs(cam.fov - f.appliedFov) > 1e-6) f.authoredFov = cam.fov;   // a genre re-authored the framing — adopt it, don't stomp it
+    const aspect = cam.aspect > 0 ? cam.aspect : 1;
+    let vfov = f.authoredFov;
+    if (f.enabled && aspect < f.designAspect) {
+      // Hold the horizontal fov the game was authored with:
+      //   hFov = 2*atan(tan(authoredFov/2) * designAspect)   <- what a 16:9 desktop shows
+      //   vFov = 2*atan(tan(hFov/2) / aspect)                <- what THIS viewport needs to show that same width
+      const halfH = Math.atan(Math.tan((f.authoredFov * Math.PI) / 360) * f.designAspect);
+      vfov = (2 * Math.atan(Math.tan(halfH) / aspect) * 180) / Math.PI;
+      // A portrait phone asks for ~109 deg at the board-game fov of 40. Clamped
+      // to maxVFov it still opens the horizontal angle ~2.4x — the difference
+      // between a third of the board and all of it. Unclamped, the perspective
+      // smears and geometry starts clipping through the near plane.
+      vfov = Math.min(vfov, f.maxVFov);
+      if (vfov < f.authoredFov) vfov = f.authoredFov;   // never NARROWER than authored
+    }
+    f.active = Math.abs(vfov - f.authoredFov) > 1e-6;
+    f.appliedFov = vfov;
+    if (cam.fov !== vfov) { cam.fov = vfov; cam.updateProjectionMatrix(); }
+    return f;
+  }
+
+  /** Tune or disable the portrait fit — every key optional, applied at once:
+   *    designAspect : aspect the authored fov is correct at   (default 16/9)
+   *    maxVFov      : vertical fov ceiling, degrees           (default 85)
+   *    enabled      : false = classic fixed-vertical-fov, authored fov restored
+   * Content-level equivalent, for games that never touch the kernel directly:
+   * content.view.cameraFit / .designAspect / .maxVFov. Call with no arguments to
+   * read the current state back. */
+  setCameraFit(opts) {
+    opts = opts || {};
+    const f = this._camFit;
+    if (!f) return null;
+    if (opts.designAspect > 0) f.designAspect = opts.designAspect;
+    if (opts.maxVFov > 0) f.maxVFov = opts.maxVFov;
+    if (opts.enabled != null) f.enabled = !!opts.enabled;
+    return this.applyCameraFit();   // disabling puts the authored fov back — it never freezes a widened one
   }
 
   // Optional post-processing: HDR bloom over the emissive elements (glowing
@@ -384,6 +468,7 @@ export class Kernel3D {
   start() {
     if (this._running) return;
     this._running = true;
+    this.applyCameraFit();   // genres author their fov after mount() — fit the FINAL value before the first frame
     const loop = () => {
       if (!this._running) return;
       const dt = Math.min(0.05, this.clock.getDelta());
@@ -422,6 +507,10 @@ export async function boot3d(content) {
   if (!builder) { console.error("[FFG3D] no 3D runtime for genre:", content.genre, "have:", Object.keys(genres3d)); return null; }
   const kernel = new Kernel3D(content).mount(content.parent || "game-container");
   const controller = await builder(kernel, content);
+  // The builder is where a genre authors its framing, which lands AFTER
+  // mount()'s resize — refit to the real viewport now, so a portrait phone is
+  // correct on the FIRST frame instead of only after some later resize event.
+  kernel.applyCameraFit();
   kernel.start();
   window.__FFG3D__ = { kernel, controller, content };
   return controller;
@@ -432,5 +521,5 @@ if (typeof window !== "undefined") {
   window.FFG = window.FFG || {};
   window.FFG.genres3d = genres3d;
   window.FFG.boot3d = boot3d;
-  window.FFG.VERSION3D = "2.0.0";
+  window.FFG.VERSION3D = "2.1.0";
 }

@@ -1,0 +1,113 @@
+[   14.8] slot 1 stencil1: hooked
+[   14.8] CHEAT level(6,) -> True 6
+[   15.5] CHEAT xp(2,) -> True 7
+[   26.0] CHEAT god(True,) -> True True
+[   26.0] FIGHT stencil1 mode avoid start t=5.4 hp 140/140
+[   26.5] shot 001_avoid_stencil1_start.png
+[   26.5] SUB +0.4 'WAIT FOR THE REFILL — HIT THE DRUM' d=5.45H pr 0 ign 0.0
+[   29.7] SUB +3.6 'STRIPE RUN — STEP OFF THE LINE' d=5.99H pr 0 ign 1.1
+[   31.2] SUB +5.2 'REFILLING — HIT THE DRUM' d=3.78H pr 0 ign 2.0
+[   34.2] SUB +8.2 'WAIT FOR THE REFILL — HIT THE DRUM' d=12.57H pr 0 ign 4.6
+[   38.3] EV gateReposition  t=+12.2 bHp 1
+[   44.3] EV gateReposition  t=+18.2 bHp 1
+[   46.8] shot 002_avoid_stencil1_020.png
+[   49.8] EV gateEscalate 1 t=+23.6 bHp 1
+[   52.3] EV gateRam  t=+26.2 bHp 1
+[   52.4] SUB +26.4 'RAMMING THROUGH' d=32.80H pr 1 ign 22.7
+[   53.8] SUB +27.8 'WAIT FOR THE REFILL — HIT THE DRUM' d=32.97H pr 1 ign 24.2
+[   58.3] EV gateReposition  t=+32.2 bHp 1
+[   62.3] EV gateReposition  t=+36.2 bHp 1
+[   66.4] EV gateReposition  t=+40.2 bHp 1
+[   66.8] shot 003_avoid_stencil1_040.png
+[   69.7] EV gateEscalate 2 t=+43.6 bHp 1
+[   72.3] EV gateReposition  t=+46.2 bHp 1
+[   79.3] EV gateReposition  t=+52.2 bHp 1
+[   86.9] shot 004_avoid_stencil1_057.png
+[   87.2] EV gateReposition  t=+58.2 bHp 1
+[   94.0] EV gateEscalate 3 t=+63.6 bHp 1
+[   94.7] EV gateReposition  t=+64.2 bHp 1
+[  106.0] EV gateRam  t=+72.2 bHp 1
+[  106.1] SUB +72.3 'RAMMING THROUGH' d=29.85H pr 3 ign 68.7
+[  106.9] shot 005_avoid_stencil1_072.png
+[  107.5] SUB +73.7 'WAIT FOR THE REFILL — HIT THE DRUM' d=29.68H pr 3 ign 70.1
+[  112.0] EV gateReposition  t=+78.2 bHp 1
+[  118.0] EV gateReposition  t=+84.2 bHp 0.9973
+[  124.0] EV gateReposition  t=+90.2 bHp 0.9843
+[  126.9] shot 006_avoid_stencil1_092.png
+[  128.8] RESULT stencil1 mode avoid: budget at +95.1 s; titan hp 140/140 (start 140); pressure 3 ignoredS 91.5 engagedS 3.7; dist H min 3.8 max 35.5
+[  128.8] SUBTIME samples (x ~0.1 s) {'RAMMING': 21}
+[  129.1] shot 007_avoid_stencil1_end_budget.png
+[  132.3] slot 2 cordon2: hooked
+[  132.3] CHEAT gatesOpen(1,) -> True 1
+[  132.3] CHEAT level(15,) -> True 15
+[  132.9] CHEAT xp(2,) -> True 16
+[  138.8] CHEAT god(True,) -> True True
+[  138.8] FIGHT cordon2 mode avoid start t=5.3 hp 252/252
+[  139.1] shot 008_avoid_cordon2_start.png
+[  139.1] SUB +0.3 'GET BEHIND THE WALL — HIT THE PACK' d=3.24H pr 0 ign 0.0
+[  143.2] EV gateReposition  t=+4.4 bHp 1
+[  155.2] SUB +16.4 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 15.5
+[  156.9] SUB +18.2 'GET BEHIND THE WALL — HIT THE PACK' d=3.60H pr 0 ign 15.5
+[  159.6] shot 009_avoid_cordon2_020.png
+[  159.9] SUB +21.1 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.54H pr 0 ign 15.5
+[  161.8] SUB +23.0 'GET BEHIND THE WALL — HIT THE PACK' d=5.99H pr 0 ign 17.0
+[  164.8] EV gateEscalate 1 t=+26.0 bHp 1
+[  165.6] EV gateReposition  t=+26.9 bHp 1
+[  180.5] shot 010_avoid_cordon2_039.png
+[  184.9] SUB +43.0 'RAMMING THROUGH' d=3.55H pr 1 ign 35.4
+[  185.0] EV gateRam  t=+42.9 bHp 1
+[  187.3] SUB +45.2 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 1 ign 35.4
+[  189.0] SUB +46.7 'GET BEHIND THE WALL — HIT THE PACK' d=3.35H pr 1 ign 35.4
+[  191.0] SUB +48.6 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.35H pr 1 ign 35.4
+[  192.8] SUB +50.5 'GET BEHIND THE WALL — HIT THE PACK' d=3.35H pr 1 ign 35.4
+[  196.3] SUB +52.8 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.35H pr 0 ign 35.4
+[  198.2] SUB +54.6 'GET BEHIND THE WALL — HIT THE PACK' d=3.35H pr 0 ign 35.4
+[  199.7] shot 011_avoid_cordon2_055.png
+[  200.9] SUB +57.4 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 35.4
+[  202.8] SUB +59.3 'GET BEHIND THE WALL — HIT THE PACK' d=3.36H pr 0 ign 35.4
+[  205.4] SUB +61.9 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 35.4
+[  207.3] SUB +63.8 'GET BEHIND THE WALL — HIT THE PACK' d=3.48H pr 0 ign 35.4
+[  209.5] SUB +66.0 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 35.4
+[  211.4] SUB +67.9 'GET BEHIND THE WALL — HIT THE PACK' d=3.48H pr 0 ign 35.4
+[  213.8] SUB +70.2 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 35.4
+[  215.6] SUB +72.0 'GET BEHIND THE WALL — HIT THE PACK' d=3.48H pr 0 ign 35.4
+[  218.6] SUB +74.7 'SAWHORSE TOSS — MIND THE BARRICADES' d=3.48H pr 0 ign 35.4
+[  222.4] shot 012_avoid_cordon2_075.png
+[  222.6] SUB +76.6 'GET BEHIND THE WALL — HIT THE PACK' d=3.48H pr 0 ign 35.4
+[  228.3] EV gateReposition  t=+82.3 bHp 0.9859
+[  232.3] EV gateReposition  t=+86.3 bHp 0.9731
+[  238.4] EV gateReposition  t=+92.3 bHp 0.9534
+[  241.0] shot 013_avoid_cordon2_094.png
+[  241.2] RESULT cordon2 mode avoid: budget at +95.2 s; titan hp 315/315 (start 252); pressure 0 ignoredS 50.1 engagedS 45.3; dist H min 3.2 max 16.2
+[  241.2] SUBTIME samples (x ~0.1 s) {'RAMMING': 7}
+[  241.6] shot 014_avoid_cordon2_end_budget.png
+[  245.4] slot 3 switchboard5: hooked
+[  245.4] CHEAT gatesOpen(2,) -> True 2
+[  245.4] CHEAT level(26,) -> True 26
+[  246.0] CHEAT xp(2,) -> True 27
+[  251.9] CHEAT god(True,) -> True True
+[  251.9] FIGHT switchboard5 mode avoid start t=5.2 hp 448/448
+[  252.4] shot 015_avoid_switchboard5_start.png
+[  252.4] SUB +0.6 'HIT THE DISHES AS THEY COME ROUND — BUILD FEEDBACK' d=3.12H pr 0 ign 0.0
+[  260.8] EV gateReposition  t=+8.9 bHp 1
+[  272.8] shot 016_avoid_switchboard5_020.png
+[  273.0] EV gateEscalate 1 t=+20.8 bHp 1
+[  273.0] EV gateReposition  t=+20.9 bHp 1
+[  278.8] EV gateReposition  t=+26.9 bHp 1
+[  284.8] EV gateReposition  t=+32.9 bHp 1
+[  288.9] EV gateReposition  t=+36.9 bHp 1
+[  293.0] shot 017_avoid_switchboard5_040.png
+[  293.1] EV gateEscalate 2 t=+40.8 bHp 1
+[  293.1] EV gateReposition  t=+40.9 bHp 1
+[  302.9] EV gateReposition  t=+50.9 bHp 1
+[  314.4] shot 018_avoid_switchboard5_057.png
+[  317.4] EV gateEscalate 3 t=+60.8 bHp 1
+[  325.6] EV gateReposition  t=+68.9 bHp 1
+[  331.6] EV gateReposition  t=+74.9 bHp 1
+[  334.5] shot 019_avoid_switchboard5_077.png
+[  337.7] EV gateReposition  t=+80.9 bHp 0.9999
+[  348.6] EV gateReposition  t=+90.9 bHp 0.9819
+[  353.8] RESULT switchboard5 mode avoid: budget at +95.1 s; titan hp 474/474 (start 448); pressure 3 ignoredS 94.3 engagedS 0.9; dist H min 3.1 max 13.2
+[  353.8] SUBTIME samples (x ~0.1 s) {}
+[  354.1] shot 020_avoid_switchboard5_end_budget.png
+[  354.2] diag consoleErrors 0 pageErrors 0

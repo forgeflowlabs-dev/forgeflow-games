@@ -1,0 +1,3 @@
+b n=3 t=14 c=30
+--meta fresh seed 1337: runs with >=1 evolution 5/12 · total 7 · per-run count dist [0..5+] 7/3/2/0/0/0 · first evo at Size II,III,IV,V,IV · clears 8 deaths 4
+--meta full seed 1337: runs with >=1 evolution 9/12 · total 10 · per-run count dist [0..5+] 3/8/1/0/0/0 · first evo at Size III,III,IV,V,II,III,IV,III,III · clears 12 deaths 0

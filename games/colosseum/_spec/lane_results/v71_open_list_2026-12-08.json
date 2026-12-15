@@ -1,0 +1,265 @@
+{
+ "lane": "v71_open_list",
+ "date": "2026-12-08",
+ "stages": {
+  "view": {
+   "summary": "VIEW lane, v71. Three items are done or confirmed, one is partly done, and four are not done; all are listed below.\n\nDone:\n- Item 2: returning players now reach control in about 6 s, and any key gives about 4.1 s. Seen on desktop only.\n- Item 6: verified, no change needed.\n- Required checks: probes combat, match, joust, attributes, inventory, blacksmith, duel and arena all exit 0. fin_all on port 9335 passes: 33/33 bout starts reach fight with 0 errors, and bots j1, v1, g4, t3 ran with 0 frozen and 0 errors.\n- The new rules are written up in _spec/SIM_EVENT_CONTRACT.md. The rig Chrome on 9335 is closed.\n\nPartly done:\n- Item 1: added a contact clamp, the shield held on the guard line during cuts, and a head-block camera rule. Head screen-overlap frames fell from 102 to 35 (t1) and from 25 to 11 (g1). Peak body overlap went from +2.3 cm to -5.4 cm, meaning a 5.4 cm gap. Some close frames still look crowded, the panther tail fix is not done, and there are no phone frames.\n\nNot done:\n- Items 3, 4 and 7, because I ran out of context.\n- Item 5: probe_moves still fails with the same 16 failures as before. They are a real speed mismatch in data the RULES lane owns, not a stale probe.",
+   "items": [
+    {
+     "item": "1 Bodies/shields/tail overlap at 1.05 m; shield swings wide in cuts",
+     "state": "partly",
+     "evidence": "Measured with tools/rig/v71_ab.mjs, a deterministic stepped bout with the fixes off then on.\n- Head screen-overlap frames: t1 102 -> 35; g1 25 -> 11.\n- Peak body overlap (penMax): t1 press +0.023 m -> -0.054 m.\n- Frames: tools/rig/shots/v71/view/contact/ab_g1_side_same_moment.jpg and ab_g1_side_same_moment2.jpg (top = before, bottom = after), ab_t1_cam_same_moment.jpg, cam_t1_press_off_top_on_bottom.jpg. Data: t1/g1/v1_press_cam_{off,on}/ab.json.\n- Root cause: real 3D overlap was rare and small. Most of the 'merge' look came from the camera line passing through the player's own head, plus the shield swinging toward the face.\n- Changes in cast.js: _contactClamp, and _shieldArmHold now carries the shield hand back to its guard pose. Change in bout.js: the CombatCamera._headBlocks rule.\n- Not done: the panther tail sweeping through the sword arm (t3); 844x390 phone frames.\n- Sim spacing recommendation for the RULES lane: a minimum centre distance of about 1.15 m between armed men (it is 1.05 m now), similar to the beast-pounce spacing."
+    },
+    {
+     "item": "2 Click-to-control 12 s -> 6-7 s for returning players; any key skips",
+     "state": "fixed_and_seen",
+     "evidence": "Real-click times from tools/rig/v71_flow.mjs:\n- Before: first bout 8786 ms; returning player (t2) 8217 ms.\n- After: returning player 5960 ms (sheet tools/rig/shots/v71/view/intro/sh_after_t2_return.jpg).\n- After, with a key press: 4116 ms (sheet sh_after_t2_skipkey.jpg). Both fighters stay framed.\n- The first bout keeps the full entrance.\n- fin_all bout starts take 5.6-6.5 s to reach fight.\n- Not seen at 844x390 touch. The touchstart skip path is coded in input.js but has not been photographed."
+    },
+    {
+     "item": "3 Back roll turn / get-up foot slide / roll toward camera ending under the HUD plate",
+     "state": "not_done",
+     "evidence": "Not measured and not changed; I ran out of context. Existing tools for it: tools/rig/fin_roll.mjs, nf_roll_measure.py, own2_roll.mjs. CAM.rollDip in CombatCamera is the hook for the HUD-plate case."
+    },
+    {
+     "item": "4 Joust rider on the new cast body",
+     "state": "not_done",
+     "evidence": "Not implemented; the rider is still the old Actor (rlib eques) in bout.js spawn, around lines 303-355.\n\nNo new art should be needed: assets/cast/eques/body.glb exists. What the code needs:\n- ensureCast must load the eques body for jousts;\n- _seatRider and _couchArm must use mixamorig-prefixed bone names;\n- the rider must spawn as a CastActor with live:false;\n- dispose and the death clip need porting."
+    },
+    {
+     "item": "5 probe_moves 16 clip-rate failures",
+     "state": "not_done",
+     "evidence": "Re-run: still exactly 16 failures; output in tools/rig/shots/v71/view/probe_moves.txt.\n\nDiagnosis: these are real mismatches, not a stale probe.\n- In 13 of them, the sim's walk or strafe speed for an armatura needs a locomotion clip played at 1.5-1.8x, or 0.64-0.75x for the secutor/provocator run and the injured walk. That shows as skating or hurried feet.\n- The 2 heavy lunges (retiarius, minotaur) are about 0.42-0.47 of the clip's travel, below the 0.5 floor.\n- Both are fixed in runtime/data (move/armatura speeds and lunges), which is the RULES lane's, or by a view change mapping fast walks to jog clips. Neither was done. No probe was edited."
+    },
+    {
+     "item": "6 Names: real ladder flow t1 -> t2 shows two different names",
+     "state": "fixed_and_seen",
+     "evidence": "Confirmed by a real-click flow: t2 shows a different foe name (GULUSSA) from t1. Frame: tools/rig/shots/v71/view/names_real_flow_t2_GULUSSA.jpg. No code change was needed."
+    },
+    {
+     "item": "7 Phone 844x390 touch joust re-photograph and overlap fixes",
+     "state": "not_done",
+     "evidence": "Not photographed and not changed; I ran out of context."
+    },
+    {
+     "item": "Final: 33 bout starts + 45 s bot play on j1, v1, g4, t3 with 0 errors and 0 frozen",
+     "state": "fixed_and_seen",
+     "evidence": "Run: node tools/rig/fin_all.mjs --port=9335 --bot=j1,v1,g4,t3 --botsecs=45. Exit code 0.\n- 37/37 lines report 'errs 0' (33 starts + 4 bots). Every start reached fight.\n- Bots: j1, v1, g4 frozen 0; t3 reached verdict (win), frozen 0.\n- Output: tools/rig/shots/v71/view/fin_all.txt and all_1796723767460.json.\n- The 8 required probes all exit 0."
+    }
+   ],
+   "files_changed": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\core\\input.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\bout.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\cast.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\boot.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_nav.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_ev.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_btns.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_flow.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_sheet.py",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_overlap.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_ab.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_press.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_det.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v71\\view\\"
+   ],
+   "checks_changed": [],
+   "not_done_or_unverified": [
+    "Item 1: the panther tail keep-out against the man's arm and blade (t3) is not done.",
+    "Item 1: some close-range frames still read crowded from the player camera.",
+    "Items 1 and 2 were not photographed at 844x390 touch; only desktop was seen.",
+    "Item 3: the back roll (turn rate, get-up foot slide, ending under the HUD plate) was neither measured nor fixed.",
+    "Item 4: the joust rider is still the old Actor; the code changes it needs are listed in that item.",
+    "Item 5: probe_moves still fails 16. They are real speed/lunge mismatches in runtime/data (the RULES lane's), or need a view-side jog-clip mapping; neither was done.",
+    "Item 7: the phone joust at 844x390 was not re-photographed and its overlaps were not fixed.",
+    "Sim spacing request for the RULES lane, not applied: minimum centre distance of about 1.15 m between armed men."
+   ]
+  },
+  "sim": {
+   "summary": "I made five rule changes, all in the sim and data files; nothing in the VIEW lane's files was touched.\n\nThe diagnosis for item 1 (shots/v71/rules/diag_before_easy.txt):\n- On easy, a clicker and a careful player both deal about 100 damage a bout, mostly into an idle enemy.\n- Guarding cut damage taken from about 70-87 to 22-35, but 87 of 105 hp is still a win, so defence did not pay.\n- On t4, 57 of the honest player's 70 damage taken came from the 0.26 s levelled hasta jab. A clicker standing inside the haft took it at half damage.\n\nThe fixes:\n1. A cover rule (easy only): a low-rank or no-guard enemy now hits a player who has not guarded or dodged for 8 s at full strength, instead of the easy-difficulty damage reduction. This emits a new `uncovered` event.\n2. The levelled jab now keeps its rank telegraph. On easy its wind-up has a floor of 0.45 s.\n3. A levelled jab that is telegraphed or slowed is no longer halved inside the haft.\n4. On easy, a side roll now clears the minotaur's sweep.\n5. The spam-read parry threshold is now a named constant (`DUELAI.spamArmParry`, same value 0.12).\n\nFull ruler (100 seeds x 2 sets, finished 07:23, card tgt_v71.json.gz):\n`SHIP CHECK: FAIL (B C D F S7 DEF)   [A pass | B FAIL | C FAIL | D FAIL | E pass | E2 pass | F FAIL | S7 FAIL | G info | DEF FAIL]`\n- The previous full run (fin2) read `SHIP CHECK: FAIL (B C D E2 F S7 DEF)`, so E2 now passes.\n- Primus referee endings fell from 12.0/12.0 to 6.5/4.0 (bar 8).\n- Novice@easy improved: tiro 87/87 to 91/93, gregarius 80/84 to 86/87.\n- Still failing:\n  - novice on normal (C): gregarius 26/27, veteranus 1/0;\n  - DEF primus on easy: 18/12, bar 20 (fin2 had 19/25);\n  - referee endings: champion 16/16, legend 17/18;\n  - veteranus median: 108 s;\n  - B under 20%: A:c2 17%, A:l1 16%, B:c2 19%;\n  - g5: 95/95;\n  - waiters (D): failing in both runs.\n\nAll 8 probes exit 0 on the final code (shots/v71/rules/probes_final.txt).\n\nView-lane request: show a HUD hint when `uncovered` fires, for example \"GUARD - an open man takes full blows\".",
+   "items": [
+    {
+     "item": "1. Easy: clicking should no longer win tiro/gregarius as often as careful play",
+     "state": "fixed_and_seen",
+     "evidence": "Why: on easy both styles dealt about 100 damage into an idle enemy; guarding only saved hp the player did not need; the 0.26 s levelled jab was 57 of the honest player's 70 damage taken on t4 (diag_before_easy.txt). Full ruler, easy, wins of 200 (both sets), with before from 100-seed set A (base_easy_first.txt): t4 walkclick 94% -> 43% (86), honest 76% -> 72.5% (145); g1 walkclick 88% -> 52.5% (105), honest 97% (194); g4 walkclick 52% -> 40.5% (81), honest 82% -> 87.5% (175). Clicker on gregarius (g1+g4+g5) 197/600 = 33%, bar about 50. Human 300-400 ms (own2, 100 seeds set A, cand1.txt + later): t4 78 -> 94, g1 100, g4 90 -> 95. Novice@easy (ruler): tiro 91/93 (was 87/87), gregarius 86/87 (was 80/84). t1 100, t2 novice 192/200, so t1/t2 stay gentle. E2 passes (it failed in fin2). Live real-key runs on the rig Chrome: t4 desktop (sh_t4_desk.jpg, t4_honest_live.json): enemy wind-ups 0.45-0.51 s, was 0.31; one honest loss, after a disarm. g1 at 844x390 touch (sh_g1_phone.jpg, g1_walkclick_phone.json): walkclick lost, `uncovered` event at 11.0 s, 0 errors, touch buttons visible."
+    },
+    {
+     "item": "2. Honest player without the hint vs the minotaur (m1, easy)",
+     "state": "partly",
+     "evidence": "Side roll now clears the sweep on easy (easySweepSide). Ruler wins of 200 on m1 easy: honest 31 (15.5%; was about 4% on 100 seeds set A), honesthint 39 (19.5%), walkclick 13 (6.5%; bar 20, was 15%), mash 3. Human own2 on set A: 12% -> 39%. Duelist on normal, m1: 164/200 = 82% (bar 85). Live m1 desktop run (m1_honest_live.json, sh_m1_desk.jpg): won in 25.6 s; a side roll at 7.067 s was followed by `dodged` on the minotaur's blow at 7.333 s. Honest is still low because the honest player script drops its guard before the minotaur's heavy blow lands."
+    },
+    {
+     "item": "3. Normal: beginner walls, referee endings, veteranus length, c2/l1, g5",
+     "state": "not_done",
+     "evidence": "Full ruler v71 vs fin2, wins of 200:\n- novice t4 44 -> 55, g4 11 -> 12, v1 3 -> 3\n- C: novice veteranus 1/0 (bar 10)\n- referee endings: primus 12.0/12.0 -> 6.5/4.0 (now within 8); champion 16/16, legend 17/18 unchanged\n- veteranus median 108 s unchanged (bar 100)\n- B: c2 17%/19%, l1 A 16% (fin2: l1 42/200 -> 38/200)\n- g5 95/95 unchanged (bar 85)\nThe remaining normal damage is mostly levelled jabs taken during the player's own recovery. Excluding recovering men from the jab raised novice t4 on normal to 49%, but it also raised easy clickers to 68-69%, so I reverted it (diag_normal.txt, normal_base.txt)."
+    },
+    {
+     "item": "4. Full ruler on both seed sets",
+     "state": "fixed_and_seen",
+     "evidence": "Finished at 10729/10729 tasks (about 12,700 s). Verbatim: SHIP CHECK: FAIL (B C D F S7 DEF)   [A pass | B FAIL | C FAIL | D FAIL | E pass | E2 pass | F FAIL | S7 FAIL | G info | DEF FAIL]. Full log: tools/rig/runs/v71_run.log, copied to tools/rig/shots/v71/rules/ruler_v71.log. Card: tools/rig/runs/tgt_v71.json.gz."
+    }
+   ],
+   "files_changed": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\combat.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\match.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\ai.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\data\\weapons.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_diag.mjs (new)",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v71\\rules\\ (proof files)"
+   ],
+   "not_done_or_unverified": [
+    "Item 3 mostly not met: novice on normal at veteranus 1/0 (bar 10), gregarius 26/27 (bar 35); referee endings champion 16 and legend 17/18 (bar 8); veteranus median 108 s; c2 17/19% and l1 16%; g5 95%.",
+    "DEF primus on easy is 18/12 (bar 20). It was already borderline before (fin2 19/25). The novice@easy m1 drop from 71 to 45 of 200 against fin2 was already there in my set A baseline before my changes (26% then 28% after).",
+    "D waiters fail: the same rows failed in fin2; I did not work on them.",
+    "The human 300-400 ms player (own2) is not part of the ruler; its numbers are from my 100-seed set A runs only.",
+    "Live real-key checks are single runs: t4 desktop, m1 desktop, g1 at 844x390 touch.",
+    "View-lane change needed (not made by me): a HUD hint on the `uncovered` event."
+   ],
+   "checks_changed": []
+  },
+  "critic": {
+   "verdict": "ready",
+   "summary": "I found no blocker in the v71 working tree. That is based on about 30 bouts by real input (keys, clicks and finger touches) on my own rig Chrome on port 9334, which is now closed. I did not edit any runtime file, probe or ruler. Several things are still visibly unfinished, and one older input quirk is now easier to hit.\n\n**Desktop on Tiro (easy), fresh career:**\n- Bouts 1 to 6 were all won on the first try: Wooden Swords, First Sand, The Hunt Begins, Small Shield, the joust (won by unhorsing on pass 1), and Scutum and Sica, which promoted me to Veteranus. The Pursuer (v1) was also won on the first try.\n- Mashing The Pursuer lost, so the anti-mash rule holds from veteranus up.\n- Walk-and-click won Small Shield (t4) but ended on 6.2 hp; careful play ended on 30.8 hp. The `uncovered` event fired.\n\n**Desktop on Gladiator (harder):**\n- Small Shield was lost three times and won on try 4, with mercy 3.\n- The Pursuer was lost twice and won on try 3.\n- So both are walls, but an ordinary player gets through with mercy.\n\n**Phone, 844x390 with touch:**\n- Scutum and Sica on Gladiator: lost. With a skip tap, the fight started 2.4 s after the bout was picked.\n- The Hunt Begins on Tiro: won.\n- Joust: photographed only, with no lance input.\n\n**Lane claims I saw hold in the game:**\n- No leftover rider in the bout after an unhorsing joust.\n- Lances are levelled at the pass.\n- t1 and t2 show different opponent names (MASINISSA, then GULUSSA).\n- Returning players get a short entrance, and any key or tap skips it.\n- The new `uncovered` event fires.\n- An old save with old key bindings loads with 0 errors.\n- The 8 required probes exit 0; probe_moves still fails 16, the same as before.\n- All 33 bout starts reach the fight, and 40 s bot play on t4, g1, m1 and j1 gave 0 errors and 0 frozen.\n- No exception and no freeze in any of my runs.\n\n**Still open:**\n- Bodies and shields still crowd at close range.\n- The shield still swings wide during cuts.\n- The rules lane's normal-difficulty item 3 is still mostly not met (its own ruler numbers).\n- There is no on-screen hint when `uncovered` fires.\n\nAll evidence is in tools/rig/shots/v71/critic/. I added these helpers in tools/rig: crit71_bout.sh, crit71_touch.mjs, crit71_sum.py, crit71_psheet.py, crit71_entrykey.sh and crit71_oldsave.mjs.",
+   "findings": [
+    {
+     "severity": "should_fix",
+     "defect": "A key pressed while skipping the bout's entrance can make the player roll at the first moment of the fight. This is older behaviour, not new in v71, but v71 now invites a key press during the ceremony. If the player presses J (which skips) and then Space within about 0.3 s, he rolls at fight time 0.02 s and his stamina drops from 99 to 81.",
+     "evidence": "Reproduced twice on the working tree with crit71_entrykey.sh: J pressed 1.5 s into the entrance, Space 0.3 s later, then the event ['dodge', player] at fight time 0.02 and the stamina row ['fight', 0.05, 81, 'dodge']. Space or J alone gave no roll. Live v70 with J then Space late in the salute gives the same roll at fight time 0.02 to 0.07, so the cause is older. Space alone 1 s before the fight on v70: no roll. Fix: clear the movement and roll inputs when the fight starts."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Bodies and shields still crowd at close range, and the shield still swings wide during cuts. The VIEW lane's partial fix improves it, but the player's scutum hangs out to his left, away from the foe, while he cuts. The foe's green shield and torso press into the player's chest, and in one frame the foe's body is hidden inside the player's.",
+     "evidence": "shots/v71/critic/d_t2_wc/crop_shield.jpg (dense burst frames f_062, f_070, f_080, f_090, walk-and-click in scutum kit). Also d_g1/crop_close.jpg (frame 024: the player's head over the foe's). Live closest centre distance is still exactly 1.05 m (crit71_sum closeDist: t2 1.05, t1 1.055). I did not run a v70 A/B of these frames, so I cannot say whether it is worse or better than v70."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "When the new `uncovered` rule makes enemy blows land at full strength, nothing on screen tells the player why he suddenly takes more damage. The RULES lane asked for a HUD hint, and none was made.",
+     "evidence": "The event fired once in d_t4_wc/live.json and once in d_t2_wc/live.json. Neither hint list in those files has a matching line. _spec/SIM_EVENT_CONTRACT.md line 121 leaves the hint to the VIEW lane."
+    },
+    {
+     "severity": "nit",
+     "defect": "In the cover rule, a guard held longer than 8 s counts as 'not covered' the moment it is released. The rule measures from when the guard was pressed, not from when it was let go. That contradicts its own comment, which says holding the guard counts as covering the whole time it is held. This comes from reading the code; I did not reproduce it in play.",
+     "evidence": "runtime/sim/combat.js _uncovered: `const last = Math.max(f._guardPressAt ?? -99, f._lastDodgeT ?? -99, f._coverSince ?? -99)` together with `if (... f._guardCmd) return false`. combat.js line 293 keeps a _guardReleaseAt that is never used here. Example: hold the guard 9 s, release it and cut; the next tiro or gregarius blow lands at full 'normal' weight on easy."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "The first bout (t1, the tutor) ends before the guard lesson. Eight cuts make the tutor yield at fight time 12.7 s, while the prompt still reads 'HOLD SHIFT (or RMB) — take his blows on the guard (0/3)'. So the first bout never teaches guarding. This is older behaviour, not changed by v71.",
+     "evidence": "shots/v71/critic/d_t1/live.json hints: the guard prompt (0/3) appears at 7.22 s, then 'HE YIELDS' at 12.73 s. The result card reads TIME 13s, KILLS 0. Contact sheet: d_t1/sheet_open.jpg."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "On phone (844x390, touch), the joust shows no couch button and no hint at all. A phone player has no way to know how to lower the lance. This is older behaviour: the duel buttons are turned off whenever `match.joust` is set, both in HEAD and in the working tree.",
+     "evidence": "shots/v71/critic/p_j1/sheet.jpg (24 frames through the passes: no buttons, no prompt). In p_j1/live.json the hints list is empty. runtime/boot.js: `const live = ... && !match.joust && ...` before input.touchButtons, the same as in HEAD."
+    },
+    {
+     "severity": "nit",
+     "defect": "On phone, the stamina tags ('NO BREATH FOR A CUT', 'MISSED PARRY') are drawn above the player's top-left panel and are cut in half by the top of the screen. This was not touched by v71.",
+     "evidence": "shots/v71/critic/p_g1_normal/crop_top.jpg (frames s_015 and s_016)."
+    },
+    {
+     "severity": "should_fix",
+     "defect": "Gladiator (harder) is still a wall on the first card for an ordinary player: several losses before a win. Mercy does carry him through, so it is not a blocker. This matches the rules lane's own 'not done' item 3.",
+     "evidence": "Live, human player script with real keys: Small Shield on Gladiator was lost three times and won on try 4 with mercy 3 (n_t4, n_t4_try2, n_t4_try4 losses; n_t4_try5 won on 45 hp). Try 3 was not played because my harness clicked before the card appeared. The Pursuer was lost on tries 1 and 2 and won on try 3 (n_v1_try1-3)."
+    }
+   ],
+   "confirmed_fixed": [
+    "No leftover rider after a joust won by unhorsing: the next bout (Scutum and Sica) opens and fights on clean sand (shots/v71/critic/d_g1/sheet_open.jpg). Scene roots after it are only 'beast' and 'player', with match null (the menu scene).",
+    "Both lances are levelled and point ahead at the pass in a real joust by J holds, won by unhorsing on pass 1 with 0 errors (d_j1/sheet_pass.jpg, d_j1/joust.txt).",
+    "Returning player's short entrance (fight reached about 2.4-3.3 s after picking the bout on phone), and a finger tap on the sand during the entrance skips it (p_g1_normal live.json: skipTapAt during entry, fightAt 2434 ms; BEGIN shown in sheet frame s_002).",
+    "Names along the real ladder: t1 MASINISSA, t2 GULUSSA (d_t1 and d_t2 HUD text and sheets).",
+    "The `uncovered` event fires live on easy against a walk-and-click player (d_t4_wc, d_t2_wc: uncovered 1 each).",
+    "From veteranus up on easy, mashing loses: v1 mash lost at 40.7 s (d_v1_mash). Careful play won v1 on easy first try with 24.7 hp (d_v1).",
+    "Old save with old key bindings loads with 0 errors; all binds and fields are present, and the armoury, smith and training screens open (shots/v71/critic/oldsave, output of crit71_oldsave.mjs).",
+    "Probes combat, match, joust, attributes, inventory, blacksmith, duel and arena exit 0. probe_moves exits 1 with FAILURES (16), unchanged (shots/v71/critic/probes_exit.txt, probe_*.txt).",
+    "All 33 bout starts reach the fight with 0 errors. Bots on t4, g1, m1 and j1 for 40 s each: 0 frozen, 0 errors (shots/v71/critic/fin_all.txt, all_1796740301872.json).",
+    "No exceptions or console errors in any of about 30 real-input bouts on desktop and on phone (errs [] in every live.json)."
+   ]
+  },
+  "final": {
+   "summary": "v71 fixer lane (runtime/ only, rig port 9334). I fixed and saw 4 of the 6 findings: (a) the entrance-skip roll, (c) the uncovered hint, (d) the tutor yielding before the guard lesson, (e) the phone joust couch button and hint. (b) the shield and body crowding is partly done: the scutum no longer swings wide, but bodies still stand 1.05 m apart. I declined the 1.15 m spacing request. The reach rule needs the attack floor below 0.95 x 1.20 m = 1.14 m, so 1.15 m breaks it, and changing spacing would re-balance every duel. (f) the Gladiator (normal) wall is partly done: t4 is better, while v1 and g4 are still walls. Rule changes: a new AI knob DUELAI.levelledOnRecover=0 (the spear stops throwing its levelled jab into a sword-swing recovery, except against a foe who never guards), and a lesson floor for the tutor that is used only in the real game. Full ruler (tag fix71), verbatim: \"SHIP CHECK: FAIL (B C D F S7 DEF)   [A pass | B FAIL | C FAIL | D FAIL | E pass | E2 pass | F FAIL | S7 FAIL | G info | DEF FAIL]\". That is the same verdict and the same failing rows as the v71 baseline: nothing newly failing, nothing newly passing. Notable row moves, v71 to fix71 (wins of 200 unless marked %): novice t4 55 to 94; novice tiro 62/61 to 72/70%; duelist g4 114 to 89; turtle g4 89 to 69, a waiter getting weaker; easy walkclick g4 81 to 112 (56%, info row; E still passes); easy mash g4 25 to 44. A new over-cap cell: slownovice t4 at 48/46% against a cap of 35. The probes: 8 required probes exit 0; probe_moves exits 1 with the same 16 failures as before my work. The rig Chrome on 9334 is closed. No git writes. Note: the full ruler took 28,829 s (v71 took 13,245 s) because the machine was at 100% CPU from other sessions' processes.",
+   "items": [
+    {
+     "item": "(a) A key pressed while skipping the entrance rolls the player at fight time 0.02 s",
+     "state": "fixed_and_seen",
+     "evidence": "Cause: a skip press stayed in boot.js's input buffer (_buf.dodge, 0.8 s window) and was spent at the first fight frame. Fix (boot.js stepSim): if (inCeremony) { _buf.attack = null; _buf.dodge = 0; }. A/B with real keys in the rig, swapping the old file in via Fetch: before 4/4 rolls at 0.02 s (stamina 81); after 0/6. Files: tools/rig/shots/v71/fixer/entrykey_before_swap.json, entrykey_after.json; tool tools/rig/fix71_entrykey.mjs"
+    },
+    {
+     "item": "(b) Bodies and shields crowd at close range; the scutum swings wide in cuts; live centre distance is 1.05 m",
+     "state": "partly",
+     "evidence": "Shield: fixed and seen. Cause: CastActor recorded its shield 'guard' pose from the walk blend, so arm IK pulled the scutum toward a wide walking arm. Fix in cast.js: the guard is now seeded from the first key of the guard_idle clip and recorded only from a settled stance; the shield is held while closing in; the hold weight is 0.95. Measured on t2 scutum, walk-and-click, 2 seeds each, before / after: thrust side offset median 0.28-0.30 m / 0.16-0.21 m; thrust face |cos| p10 0.49-0.57 / 0.67-0.80; walking-close face 0.56-0.70 / 0.70-0.80. Seen in the crop sheets: the scutum is upright in front instead of flung wide (shots/v71/fixer/sh_vis_before/crop.jpg, sh_vis_after/crop.jpg; data in sh_ab_before, sh_ab_after, sh_ab_after2, sh_wc_before), and in phone play p_t2_scutum. Bodies at 1.05 m: NOT changed. The 1.15 m request is declined: the reach rule needs attackFloor < 0.95 x 1.20 m (gladius kick) = 1.14 m, so 1.15 breaks it, and any spacing change re-balances every duel. Recorded in _spec/SIM_EVENT_CONTRACT.md."
+    },
+    {
+     "item": "(c) No HUD hint for the uncovered event",
+     "state": "fixed_and_seen",
+     "evidence": "boot.js shows a hint on 'uncovered' for the player, at most once per 20 s per bout. Desktop: 'Cover up — SHIFT guards, SPACE rolls: an open man takes full blows'. Touch: 'GUARD or ROLL — or take full blows', shortened so it fits on one line. Seen: desktop t2 at 8.92 s (shots/v71/fixer/d_t2_wc/, sheet_hint.jpg); 844x390 touch on one line, 379x32 px (p_uncovered_hint_844.jpg). _boutTips is not saved, so no save key changed."
+    },
+    {
+     "item": "(d) The t1 tutor yields before the guard lesson",
+     "state": "fixed_and_seen",
+     "evidence": "Cause: the tutor yields at 1 HP on a non-lethal card, and the player could get him there before the lessons ran. Fix: match.js tutorLesson(kind, s, {open}) sets _lessonFloor = 30% of max HP (TUTOR_LESSON_FLOOR 0.3) on tutor fighters while lessons are open. combat.js clamps damage at that floor and emits 'lesson_hold' once; boot.js hints 'He stands until the lesson is done'. The floor is released at 'Finish it.'. Seen: desktop walk-and-click and human-like t1 runs went through every lesson, 'Finish it.' at 126 s, yield at 133.8 s (shots/v71/fixer/d_t1_wc, d_t1_human). Side effect: t1 can last longer, because a lesson can wait up to 35-45 s for its move. The floor is only set from boot.js, so the headless sim (ruler) is unaffected."
+    },
+    {
+     "item": "(e) The phone joust has no couch button and no hint",
+     "state": "fixed_and_seen",
+     "evidence": "input.js touchButtons gains a joust mode: guard, step and kick are hidden, ATTACK reads LANCE (class clt-lance), net and target are off. boot.js shows the buttons during a live joust. A pass prompt for passes 1-2, on one line: 'Tap LANCE just before you meet' on touch, 'CLICK just before you meet — it lowers the lance' on desktop. Seen at 844x390 in one CDP session: LANCE shown, the prompt does not cover the rider, a touch tap couches the lance, 0 errors, won 5-3 and 11-6 (shots/v71/fixer/p_j1, p_j1_b). Desktop: d_j1_prompt.jpg. Tool: tools/rig/fix71_phonejoust.mjs"
+    },
+    {
+     "item": "(f) The Gladiator (normal) first card is a wall (t4, v1)",
+     "state": "partly",
+     "evidence": "Cause found with v71_diag --paths: the hoplomachus' levelled spear jab punished every sword-swing recovery. New knob DUELAI.levelledOnRecover=0 (ai.js), with an exception against a foe who never guards, so walk-and-click cannot farm it. Set A, 100 seeds: novice t4 28 to 48% (bar 40), duelist t4 79 to 82, human-like v71_diag t4 15 to 29%. Full ruler: novice t4 55 to 94 of 200. Live desktop t4 with the human script: 1 win in 3 (shots/v71/fixer/n_t4_live1-3). NOT fixed: v1 is unchanged (novice v1 3 of 200); g4 stays hard (novice g4 3 to 8%, duelist g4 59 to 49% in cells; ruler duelist g4 114 to 89 of 200, still above the 20% floor)."
+    },
+    {
+     "item": "Full ruler re-run (rules changed)",
+     "state": "fixed_and_seen",
+     "evidence": "tools/rig/shots/v71/fixer/ruler_fix71.log; card tools/rig/runs/tgt_fix71.json.gz (run hash dc97123e0f22d414). Verbatim: 'SHIP CHECK: FAIL (B C D F S7 DEF)   [A pass | B FAIL | C FAIL | D FAIL | E pass | E2 pass | F FAIL | S7 FAIL | G info | DEF FAIL]', identical to the v71 baseline (rules/ruler_v71.log). New over-cap cells: slownovice t4 48%/46% (cap 35); heavyreel g4 13/17% (cap 10). Cells now under their caps: upgraded.turtle g4 44 to 32% (cap 20; still over); inclick t4 A 50 to 42% (B 51 to 56%). Duelist and novice@easy DEF rows: tiro and gregarius slightly up; primus 18/12 unchanged (still fails)."
+    },
+    {
+     "item": "Probes",
+     "state": "fixed_and_seen",
+     "evidence": "tools/rig/shots/v71/fixer/probes/probe_*.txt: combat, match, joust, attributes, inventory, blacksmith, duel and arena exit 0. probe_moves exits 1 with FAILURES (16), the same as before my work (animation clip speed items; left as told)."
+    },
+    {
+     "item": "33-bout start sweep and bot play",
+     "state": "fixed_and_seen",
+     "evidence": "shots/v71/fixer/fin_all.txt and fin_all.json: 33/33 bouts reach the fight with 0 errors; bot play on t1/t4/g4/j1/v1/m1 had 0 frozen and 0 errors. Old save loads with 0 errors and key binds intact (shots/v71/fixer/oldsave/)."
+    },
+    {
+     "item": "VIEW lane leftovers: panther tail, crowded frames, phone photos, back roll, joust rider Actor, probe_moves 16, phone joust overlaps",
+     "state": "not_done",
+     "evidence": "Outside the sim side, apart from the phone joust overlap, which I fixed by shortening the prompt to one line (p_j1). The 1.15 m spacing request was declined with the reason given in (b)."
+    }
+   ],
+   "files_changed": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\boot.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\core\\input.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\match.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\combat.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\sim\\ai.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\runtime\\view\\cast.js",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\_spec\\SIM_EVENT_CONTRACT.md",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\v71_diag.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_entrykey.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_bout.sh",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_shield.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_crop.py",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_phonejoust.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_phonehint.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\fix71_oldsave.mjs",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\colosseum\\tools\\rig\\shots\\v71\\fixer\\ (evidence)"
+   ],
+   "checks_changed": [
+    "tools/rig/v71_diag.mjs gained a --paths option that also prints the attacker brain's _path. This is diagnostic tooling only, not a judged check. No probe, ruler bar or sim_targets threshold was edited."
+   ],
+   "not_done_or_unverified": [
+    "(f) v1 and g4 on Gladiator (normal) are still walls (novice v1 3 of 200, novice g4 about 8%); only t4 was opened.",
+    "(b) Body spacing stays at 1.05 m, because the 1.15 m request breaks the reach rule (max 1.14 m). A spacing change needs a decision to re-balance every duel.",
+    "New over-cap ruler cells after levelledOnRecover: slownovice t4 48/46% (cap 35), heavyreel g4 13/17% (cap 10); runrecover g4 rose 22 to 33% (still over its cap). Easy walkclick g4 rose 81 to 112 of 200 (E still passes at 20/25%, its bar is <= 50).",
+    "The tutor lesson floor can make t1 longer (a lesson can wait up to 35-45 s); not measured over many human runs.",
+    "probe_moves still fails 16 (pre-existing, not touched).",
+    "VIEW lane leftovers not done: panther tail, crowded frames, phone photos, back roll, joust rider Actor.",
+    "Live play proof is small samples: t4 live 3 runs, joust 2 phone runs, t1 2 runs."
+   ]
+  }
+ }
+}

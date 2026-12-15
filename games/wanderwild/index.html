@@ -369,6 +369,8 @@
 input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
 img{-webkit-user-drag:none}
 </style>
+<link rel="stylesheet" href="ui/wanderwild_ui.css?v=1">
+<script src="ui/wanderwild_ui.js?v=1" defer></script>
 </head>
 <body>
 <div id="app"></div>
@@ -414,7 +416,7 @@ img{-webkit-user-drag:none}
     <p>Pick your class — <b>warrior, mage, or ranger</b> — then wander out from your cozy neighborhood into <b>five living biomes</b>, from sunny meadows to the molten Blight.</p>
     <p><b>Gather & craft</b> weapons, armor and tools, <b>befriend your neighbors</b>, tame mounts and chase quests. By day you explore; by night, <b>monsters come</b> — die and you wake back home. Solo or co-op.</p>
     <div class="ctrls">
-      <span><b>W A S D</b>walk</span><span><b>Shift</b>run</span><span><b>Space</b>jump</span><span><b>🖱️Left</b>attack</span><span><b>E</b>interact</span><span><b>C</b>craft</span><span><b>G</b>dig</span><span><b>🖱️Right-drag</b>camera</span>
+      <span><b>W A S D</b>walk</span><span><b>Shift</b>run</span><span><b>Space</b>jump</span><span><b>🖱️Left</b>target</span><span><b>1</b>auto-attack</span><span><b>E</b>interact</span><span><b>C</b>craft</span><span><b>G</b>dig</span><span><b>🖱️Right-drag</b>camera</span>
     </div>
     <div id="menu">
       <div class="btn dim" id="continueBtn" style="display:none">▶ Continue</div>
@@ -456,6 +458,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';            // r160: tonemap + sRGB at the end of the composer
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';            // cheap final color-grade + vignette (storybook look)
+import { initGfx } from './ww_gfx.js?v=20261208';   // 🎨 graphics pass module (sky/stars/moon, grade, GPU particles/rain, bursts, swing trails, quality tiers)
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), lerp=(a,b,t)=>a+(b-a)*t, rand=(a,b)=>a+Math.random()*(b-a), TAU=Math.PI*2;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -757,7 +760,7 @@ function makeTree(x,z,h=6,{fruit=null}={}){
   // layered foliage clumps — a full crown + side puffs over the branches (rounder subdivided geo, less faceted)
   for(const [by,br,jx,jz] of [[h*0.94,h*0.3,0,0],[h*0.8,h*0.24,h*0.2,h*0.04],[h*0.8,h*0.23,-h*0.16,h*0.14],[h*0.66,h*0.21,h*0.08,-h*0.2],[h*0.7,h*0.2,-h*0.1,-h*0.06]]){
     const c=base.clone().offsetHSL(rand(-0.03,0.03),rand(-0.05,0.05),rand(-0.06,0.04));
-    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(br,1),new THREE.MeshToonMaterial({color:c,gradientMap:GRAD,flatShading:true}));
+    const m=new THREE.Mesh(new THREE.IcosahedronGeometry(br,1),GFX.swayBlob(new THREE.MeshToonMaterial({color:c,gradientMap:GRAD}),by/h));   /* 🌳 harvest-tree canopy sways (shared program, per-blob height fraction) */   // (removed `flatShading:true` — not a MeshToonMaterial property; it spammed the console once per tree and did nothing)
     m.position.set(jx,by,jz); m.rotation.set(rand(0,TAU),rand(0,TAU),rand(0,TAU)); m.scale.y=rand(0.82,1.02); m.castShadow=true; m.receiveShadow=true; g.add(m);
   }
   if(fruit){ for(let i=0;i<7;i++){ const f=new THREE.Mesh(new THREE.SphereGeometry(h*0.05,8,8),toon(fruit)); f.position.set(rand(-1,1)*h*0.28, h*(0.55+Math.random()*0.32), rand(-1,1)*h*0.28); g.add(f);} }
@@ -775,12 +778,12 @@ function mergeDecorTrees(specs){
     g.traverse(m=>{ if(!m.isMesh)return; const geo=m.geometry.clone(); geo.applyMatrix4(m.matrixWorld);
       if(m.material===barkMat){ if(geo.attributes.color)geo.deleteAttribute('color'); barkGeos.push(geo); }
       else { const col=(m.material&&m.material.color)||new THREE.Color('#5fb24a'); const n=geo.attributes.position.count, carr=new Float32Array(n*3);
-        for(let v=0;v<n;v++){ carr[v*3]=col.r; carr[v*3+1]=col.g; carr[v*3+2]=col.b; } geo.setAttribute('color',new THREE.BufferAttribute(carr,3)); folGeos.push(geo); }
+        const swy=new Float32Array(n), _gy0=g.position.y, _hh=Math.max(1,sp.h||6); for(let v=0;v<n;v++){ carr[v*3]=col.r; carr[v*3+1]=col.g; carr[v*3+2]=col.b; swy[v]=clamp((geo.attributes.position.getY(v)-_gy0)/_hh,0,1.2); } geo.setAttribute('color',new THREE.BufferAttribute(carr,3)); geo.setAttribute('aSway',new THREE.BufferAttribute(swy,1)); folGeos.push(geo); }   // 🌳 aSway = height-above-base 0..1 -> canopy sway (see GFX.patchFoliage)
     });
     g.traverse(m=>{ if(m.isMesh){ m.geometry.dispose(); if(m.material!==barkMat)m.material.dispose(); } });   // free the temp per-tree geos/mats (we cloned what we merge)
   }
   if(barkGeos.length){ const bm=mergeGeometries(barkGeos,false); bm.computeBoundingSphere(); const mesh=new THREE.Mesh(bm,barkMat); mesh.castShadow=true; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of barkGeos)gg.dispose(); }
-  if(folGeos.length){ const fm=mergeGeometries(folGeos,false); fm.computeBoundingSphere(); const fmat=new THREE.MeshToonMaterial({gradientMap:GRAD,vertexColors:true,flatShading:true}); const mesh=new THREE.Mesh(fm,fmat); mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of folGeos)gg.dispose(); }
+  if(folGeos.length){ const fm=mergeGeometries(folGeos,false); fm.computeBoundingSphere(); const fmat=GFX.patchFoliage(new THREE.MeshToonMaterial({gradientMap:GRAD,vertexColors:true}),_grassTime,0.5); const mesh=new THREE.Mesh(fm,fmat); mesh.castShadow=false; mesh.receiveShadow=true; mesh.frustumCulled=false; world.add(mesh); for(const gg of folGeos)gg.dispose(); }
 }
 
 /* PERF: merge many dead trees into ONE mesh (1 draw call, 1 scene object, no per-tree shadow-cull) — like mergeDecorTrees but for the bare dead trees. The biome dead-tree fields were ~500 individual Groups (3500 meshes + shadow casters); this collapses them. castShadow off by default: distant dead trees never enter the tight ±46 shadow box anyway, so testing them every frame was pure waste. */
@@ -821,12 +824,12 @@ const _waterNormals=new THREE.TextureLoader().load('assets/textures/waternormals
    is budget-NEGATIVE vs the old per-disc setup. waters[] holds the MESHES (count = world_expanded gate); WATER_MAT is
    ticked directly. (Probe cleanup splices the MESH, never this shared material.) */
 const WATER_MAT=new THREE.ShaderMaterial({ transparent:true, depthWrite:false,
-  uniforms:{ uTime:{value:0}, uDeep:{value:new THREE.Color('#0c4f6e')}, uShallow:{value:new THREE.Color('#2f9fb8')}, uSky:{value:new THREE.Color('#cfeaf6')}, uFoam:{value:new THREE.Color('#eafcff')}, uSun:{value:new THREE.Vector3(0.4,0.85,0.3).normalize()}, uLava:{value:0} },
+  uniforms:{ uTime:{value:0}, uDeep:{value:new THREE.Color('#0c4f6e')}, uShallow:{value:new THREE.Color('#2f9fb8')}, uSky:{value:new THREE.Color('#cfeaf6')}, uFoam:{value:new THREE.Color('#eafcff')}, uSun:{value:new THREE.Vector3(0.4,0.85,0.3).normalize()}, uLava:{value:0}, uSunCol:{value:new THREE.Color('#fff2d2')}, uSunUp:{value:1}, uNight:{value:0} },
   vertexShader:`uniform float uTime; attribute float aDepth; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
     void main(){ vUv=uv; vDepth=aDepth; vec3 p=position;
       p.z += sin(p.x*2.1+uTime*1.4)*0.02 + sin(p.y*2.5-uTime*1.1)*0.02 + sin((p.x+p.y)*0.9+uTime*0.6)*0.03;   // +3rd low-freq swell
       vec4 wp=modelMatrix*vec4(p,1.0); vWorld=wp.xyz; if(length(cameraPosition.xz)<2000.0){ vec2 wr=wp.xz-cameraPosition.xz; wr=mod(wr+${(WRAP_P*0.5).toFixed(1)},${WRAP_P.toFixed(1)})-${(WRAP_P*0.5).toFixed(1)}; wp.xz=cameraPosition.xz+wr; } vec4 mvp=viewMatrix*wp; mvp.y -= (mvp.x*mvp.x+mvp.z*mvp.z)*${WORLD_CURVE.toFixed(6)}; gl_Position=projectionMatrix*mvp; }`,   // match the world WRAP + curve so water tiles & drapes with the ground
-  fragmentShader:`uniform float uTime, uLava; uniform vec3 uDeep,uShallow,uSky,uFoam,uSun; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
+  fragmentShader:`uniform float uTime, uLava, uSunUp, uNight; uniform vec3 uSunCol; uniform vec3 uDeep,uShallow,uSky,uFoam,uSun; varying vec2 vUv; varying vec3 vWorld; varying float vDepth;
     vec3 wnormal(vec2 q,float t){ float hx=1.7*cos(q.x*1.7+t*1.3)+1.15*cos((q.x+q.y)*2.2+t*1.7)+0.7*cos(q.x*0.7-t*0.5); float hy=1.9*cos(q.y*1.9-t*1.05)+1.15*cos((q.x+q.y)*2.2+t*1.7)+0.7*cos(q.y*0.6+t*0.4); return normalize(vec3(-hx*0.09,1.0,-hy*0.09)); }
     void main(){ vec2 q=vWorld.xz*0.9;
       vec3 N=wnormal(q,uTime); vec3 V=normalize(cameraPosition-vWorld); vec3 L=normalize(uSun);
@@ -835,10 +838,10 @@ const WATER_MAT=new THREE.ShaderMaterial({ transparent:true, depthWrite:false,
       float dn=clamp(vDepth*0.6,0.0,1.0); float dr=clamp((1.0-rad)*1.05,0.0,1.0); float d=max(dn,dr*0.8);   // REAL carved depth where the basin is cut; radial fallback for un-carved discs (pond/rivers/wells)
       vec3 base=mix(uShallow,uDeep, d);                                                   // shallow at the shore -> deep in the middle, driven by ACTUAL water depth (was UV-radius -> flat lit disc)
       vec3 col=mix(base,uSky, clamp(fres*0.8,0.0,0.42));
-      float spec=pow(max(dot(reflect(-L,N),V),0.0),120.0); col+=vec3(min(spec*0.4,0.16));
+      float _sa=max(dot(reflect(-V,N),L),0.0); vec2 _gc=floor(q*11.0); float _gh=fract(sin(dot(_gc,vec2(127.1,311.7))+floor(uTime*2.2+fract(sin(dot(_gc,vec2(7.7,3.3)))*43758.5453)*6.0)*17.0)*43758.5453); float _spkl=smoothstep(0.84,0.97,_gh)*clamp(1.0-length(fract(q*11.0)-0.5)*2.2,0.0,1.0); col+=uSunCol*(pow(_sa,40.0)*(0.12+3.4*_spkl)*1.5+pow(_sa,10.0)*0.16)*uSunUp;   /* sparkle: wider specular lobe x sparse hash-like twinkle mask (was a lobe too narrow to ever show) */ col=mix(col,col+uSunCol*0.10*pow(1.0-clamp(V.y,0.0,1.0),2.0)*uSunUp+vec3(0.02,0.03,0.06)*uNight,clamp(fres,0.0,0.6));   // 🎨 sun/moon glitter path + sky-sheen at grazing angles
       float spk=smoothstep(0.55,1.0, sin(q.x*3.0+uTime*2.0)*sin(q.y*2.6-uTime*1.6)); col+=spk*0.06;
       float caustic=smoothstep(0.45,1.0, sin(q.x*5.0+uTime*1.5)*sin(q.y*4.6+uTime*1.2))*d*0.5; col+=caustic*uShallow*0.4;
-      float foam=(1.0-smoothstep(0.0,0.30,d))*(0.5+0.5*sin(rad*38.0-uTime*3.0)); col=mix(col,uFoam,clamp(foam*0.6,0.0,0.55));   // FOAM at the true SHORELINE (shallow depth) on any rim shape, not a fixed UV ring
+      float foam=(1.0-smoothstep(0.0,0.30,d))*(0.5+0.5*sin(d*34.0-uTime*2.4+sin(q.x*2.3+uTime*0.6)*1.4+sin(q.y*1.9)*1.2)); col=mix(col,uFoam,clamp(foam*0.6,0.0,0.55));   // FOAM at the true SHORELINE (shallow depth) on any rim shape, not a fixed UV ring
       if(uLava>0.5){ float flow=sin(q.x*2.0+uTime*0.5)*sin(q.y*1.8-uTime*0.4); vec3 lav=mix(uDeep,uShallow,clamp(0.45+flow*0.35+(1.0-rad)*0.3,0.0,1.0)); lav=mix(lav,vec3(0.10,0.035,0.02),smoothstep(0.62,1.0,rad)*0.8); lav+=uShallow*0.30*smoothstep(0.62,1.0,sin(q.x*4.0+uTime)*sin(q.y*3.6-uTime*0.8)); gl_FragColor=vec4(lav*1.35,1.0); return; }   // 🌋 LAVA: opaque molten rock — no fresnel/specular, cooled-crust rim, scrolling cracks, self-lit
       float alpha=clamp(0.94*smoothstep(0.02,0.4,d)+fres*0.06,0.0,0.95); gl_FragColor=vec4(col, alpha); }` });   // water DISSOLVES into the bank at the shoreline (transparent where shallow) instead of a hard floating disc edge
 function _setWaterDepth(geo, mx, mz, surfaceY){ const pos=geo.attributes.position, n=pos.count, dep=new Float32Array(n); for(let i=0;i<n;i++){ const g=(typeof terrainH==='function')?terrainH(mx+pos.getX(i), mz-pos.getY(i)):0; dep[i]=Math.max(0, surfaceY-g); } geo.setAttribute('aDepth', new THREE.BufferAttribute(dep,1)); }   // per-vertex water DEPTH (surface - carved terrain) so the shader can tint deep + foam/fade at the true shoreline
@@ -926,12 +929,12 @@ const outerStructures=[];  // {x,z,r} footprints of mines/dungeons so wild hamle
 const hamlets=[];          // {cx,cz,homes:[...]} wild settlements out in the hills (Phase 2)
 // Stage B — night combat
 const creatures=[];   // {mesh, hp, max, cd, bob}
-const WEAPONS={ fist:{dmg:14,range:2.2,name:'Fists',icon:'✊',hands:'1h'}, wood_sword:{dmg:24,range:2.6,name:'Wooden Sword',icon:'⚔️',hands:'1h'}, stone_sword:{dmg:38,range:2.8,name:'Stone Sword',icon:'⚔️',hands:'1h'}, iron_sword:{dmg:50,range:2.9,name:'Iron Sword',icon:'⚔️',hands:'1h'}, crystal_sword:{dmg:62,range:3.0,name:'Crystal Sword',icon:'⚔️',hands:'1h'}, gold_sword:{dmg:82,range:3.2,name:'Gold Sword',icon:'⚔️',hands:'1h'}, titan_blade:{dmg:120,range:3.5,name:'Titan Blade',icon:'⚔️',hands:'1h'}, mythic_blade:{dmg:160,range:3.7,name:'Mythic Blade',icon:'⚔️',hands:'1h'},
+const WEAPONS={ fist:{dmg:14,range:2.2,name:'Fists',icon:'✊',hands:'1h'}, wood_sword:{dmg:32,range:2.6,name:'Wooden Sword',icon:'⚔️',hands:'1h'}, stone_sword:{dmg:46,range:2.8,name:'Stone Sword',icon:'⚔️',hands:'1h'}, iron_sword:{dmg:56,range:2.9,name:'Iron Sword',icon:'⚔️',hands:'1h'}, crystal_sword:{dmg:64,range:3.0,name:'Crystal Sword',icon:'⚔️',hands:'1h'}, gold_sword:{dmg:82,range:3.2,name:'Gold Sword',icon:'⚔️',hands:'1h'}, titan_blade:{dmg:120,range:3.5,name:'Titan Blade',icon:'⚔️',hands:'1h'}, mythic_blade:{dmg:160,range:3.7,name:'Mythic Blade',icon:'⚔️',hands:'1h'},
   // ── WARRIOR weapon variety (WoW-style): 1H = dual-wield/sword+shield eligible · 2H = forces offhand empty, ~1.6x dmg, slower swing ──
-  hand_axe:{dmg:30,range:2.7,name:'Hand Axe',icon:'🪓',cls:'warrior',hands:'1h',kind:'axe'},
-  war_dagger:{dmg:34,range:2.4,name:'War Dagger',icon:'🗡️',cls:'warrior',hands:'1h',kind:'dagger',crit:0.10},
-  battle_axe:{dmg:56,range:2.9,name:'Battle Axe',icon:'🪓',cls:'warrior',hands:'1h',kind:'axe'},
-  iron_mace:{dmg:64,range:2.7,name:'Iron Mace',icon:'🔨',cls:'warrior',hands:'1h',kind:'mace'},
+  hand_axe:{dmg:38,range:2.7,name:'Hand Axe',icon:'🪓',cls:'warrior',hands:'1h',kind:'axe'},
+  war_dagger:{dmg:50,range:2.4,name:'War Dagger',icon:'🗡️',cls:'warrior',hands:'1h',kind:'dagger',crit:0.10},
+  battle_axe:{dmg:60,range:2.9,name:'Battle Axe',icon:'🪓',cls:'warrior',hands:'1h',kind:'axe'},
+  iron_mace:{dmg:66,range:2.7,name:'Iron Mace',icon:'🔨',cls:'warrior',hands:'1h',kind:'mace'},
   twin_sabers:{dmg:46,range:2.8,name:'Twin Saber',icon:'⚔️',cls:'warrior',hands:'1h',kind:'sword',rarity:'uncommon',crit:0.06},   // a polished OFF-HAND 1H sword (dual-wield partner)
   greataxe:{dmg:128,range:3.6,name:'Greataxe',icon:'🪓',cls:'warrior',hands:'2h',kind:'greataxe',cleave:true},
   claymore:{dmg:150,range:3.7,name:'Claymore',icon:'⚔️',cls:'warrior',hands:'2h',kind:'claymore',cleave:true},
@@ -956,17 +959,17 @@ const WEAPONS={ fist:{dmg:14,range:2.2,name:'Fists',icon:'✊',hands:'1h'}, wood
   storm_longbow:{dmg:126,range:22,name:'Storm Longbow',icon:'🏹',rarity:'epic',cls:'ranger',proj:'arrow',hands:'2h',kind:'longbow',crit:0.16},
   dragon_bow:{dmg:130,range:23,name:'Dragonbone Bow',icon:'🏹',rarity:'epic',cls:'ranger',proj:'arrow',hands:'2h',kind:'longbow',crit:0.16},   // EPIC: huge dmg + big crit + lifesteal (heal 14% of dmg dealt)
   // ── MAGE staffs — BASIC bolt is FREE + low dmg (less than a sword); MANA powers stronger SPELLS (cast with Q). Staffs are 2H glass-cannons (no charm); WANDS are 1H (charm-enabled). ──
-  apprentice_staff:{dmg:16,range:15,name:'Apprentice Staff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},
-  oak_staff:{dmg:28,range:16,name:'Oak Staff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},
+  apprentice_staff:{dmg:30,range:15,name:'Apprentice Staff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},
+  oak_staff:{dmg:38,range:16,name:'Oak Staff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},
   arcane_staff:{dmg:48,range:18,name:'Arcane Staff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},
   great_staff:{dmg:78,range:19,name:'Elder Greatstaff',icon:'🪄',cls:'mage',proj:'bolt',hands:'2h',kind:'staff'},   // 2H high-power glass cannon (no charm)
   // ── MAGE WANDS — 1H faster casters (lower dmg, faster swing) so wand+charm reads distinct from a big staff ──
-  oak_wand:{dmg:14,range:14,name:'Oak Wand',icon:'🪄',cls:'mage',proj:'bolt',hands:'1h',kind:'wand'},
-  crystal_wand:{dmg:26,range:15,name:'Crystal Wand',icon:'🪄',cls:'mage',proj:'bolt',hands:'1h',kind:'wand',rarity:'uncommon'},
+  oak_wand:{dmg:22,range:14,name:'Oak Wand',icon:'🪄',cls:'mage',proj:'bolt',hands:'1h',kind:'wand'},
+  crystal_wand:{dmg:34,range:15,name:'Crystal Wand',icon:'🪄',cls:'mage',proj:'bolt',hands:'1h',kind:'wand',rarity:'uncommon'},
   runed_wand:{dmg:42,range:16,name:'Runed Wand',icon:'🪄',cls:'mage',proj:'bolt',hands:'1h',kind:'wand',rarity:'rare'},
   // ── RANGER bows — INFINITE basic arrows (a bit more than a staff bolt, still less than a sword); SPECIAL arrows (Q) are consumable. LONGBOW=2H (slow/strong), SHORTBOW class=1H (fast). ──
-  short_bow:{dmg:22,range:17,name:'Short Bow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'1h',kind:'bow'},
-  hunter_bow:{dmg:36,range:18,name:'Hunter Bow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'1h',kind:'bow'},
+  short_bow:{dmg:32,range:17,name:'Short Bow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'1h',kind:'bow'},
+  hunter_bow:{dmg:40,range:18,name:'Hunter Bow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'1h',kind:'bow'},
   recurve_bow:{dmg:48,range:18,name:'Recurve Bow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'1h',kind:'bow',rarity:'uncommon'},   // fast 1H
   longbow:{dmg:58,range:20,name:'Longbow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'2h',kind:'bow'},
   warden_longbow:{dmg:88,range:22,name:'Warden Longbow',icon:'🏹',cls:'ranger',proj:'arrow',hands:'2h',kind:'longbow',rarity:'rare'} };   // 2H slow/strong
@@ -1094,7 +1097,8 @@ const MODEL_LIST=["char_player","char_n1","char_n2","char_n3","House_1","House_2
  "mount-horse","mount-stag","mount-unicorn",   // RIDABLE MOUNTS (real animated animal GLBs: brown horse, antlered stag, white horse=unicorn) — render via the src-bbox-fixed buildMobGLB
  // (char-warrior/char-archer/char-wizard REMOVED — the player is always the original block hero `char_player`; class now comes from worn gear, so the 3 Quaternius class models no longer load)
  // MINI-CHARACTER people (Kenney) — varied NEIGHBORS/wanderers (same rig as char_player, so the walk anim works):
- "character-male-a","character-male-b","character-male-c","character-male-d","character-male-e","character-male-f","character-female-a","character-female-b","character-female-c","character-female-d","character-female-e","character-female-f"];
+ "character-male-a","character-male-b","character-male-c","character-male-d","character-male-e","character-male-f","character-female-a","character-female-b","character-female-c","character-female-d","character-female-e","character-female-f",
+ "fur_bedDouble","fur_tableRound","fur_chair","fur_bookcaseOpen","fur_lampRoundTable","fur_sideTable","fur_pottedPlant","fur_rugRectangle","fur_loungeChair"];   // 🎨 Kenney Furniture Kit (CC0) — interior furniture, replaces the box-primitive bed/table/lamp
 const ASSET_ERRORS=[];                                  // names that failed to load (for the probe + a soft toast)
 const CRITICAL_ASSETS=['char_player','Cube','Crystal1','Carrot'];  // without these the game is unplayable
 function criticalMissing(){ return CRITICAL_ASSETS.filter(n=>!MODELS[n]).length; }
@@ -1157,12 +1161,14 @@ function _buildWorldImpl(){
   groundGeo.setAttribute('sandAmt', new THREE.BufferAttribute(_gsand,1)); groundGeo.setAttribute('iceAmt', new THREE.BufferAttribute(_gice,1));   // per-vertex desert/ice factor -> shader branches sand vs snow
   _gp.needsUpdate=true; groundGeo.computeVertexNormals();
   const _gmat=grassMat(); _gmat.vertexColors=true;
-  _gmat.onBeforeCompile=(sh)=>{ _gmat.userData._biomeShader=true; sh.uniforms.uGroundTime=_groundTime;
+  const _detailTex=new THREE.TextureLoader().load('assets/textures/ww_ground_detail.jpg', t=>{ t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=_maxAniso; t.needsUpdate=true; });   // 🎨 CC0 detail atlas (R=sand pits from ambientCG Ground054, G=snow grain from Snow005, B=sand height) — high-passed + tileable; see ATTRIBUTION.md
+  _gmat.onBeforeCompile=(sh)=>{ _gmat.userData._biomeShader=true; sh.uniforms.uGroundTime=_groundTime; sh.uniforms.uDetail={value:_detailTex};
     sh.vertexShader='attribute float biomeBlend; attribute float sandAmt; attribute float iceAmt;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n vBiomeBlend=biomeBlend; vSand=sandAmt; vIce=iceAmt; vGPos=position.xy; vVPos=(modelViewMatrix*vec4(transformed,1.0)).xyz;');
-    const _nz='uniform float uGroundTime;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\nfloat _wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat _wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(_wh(i),_wh(i+vec2(1.0,0.0)),f.x),mix(_wh(i+vec2(0.0,1.0)),_wh(i+vec2(1.0,1.0)),f.x),f.y);}\nfloat _fbm(vec2 p){float s=0.0,a=0.5;for(int k=0;k<3;k++){s+=a*_wn(p);p*=2.03;a*=0.5;}return s;}\n';
+    const _nz='uniform sampler2D uDetail; uniform float uGroundTime;\nvarying float vBiomeBlend; varying float vSand; varying float vIce; varying vec2 vGPos; varying vec3 vVPos;\nfloat _wh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat _wn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(_wh(i),_wh(i+vec2(1.0,0.0)),f.x),mix(_wh(i+vec2(0.0,1.0)),_wh(i+vec2(1.0,1.0)),f.x),f.y);}\nfloat _fbm(vec2 p){float s=0.0,a=0.5;for(int k=0;k<3;k++){s+=a*_wn(p);p*=2.03;a*=0.5;}return s;}\n';
     const _alb='#include <map_fragment>\n diffuseColor.rgb=mix(diffuseColor.rgb, vColor.rgb, vBiomeBlend);\n'
-      +' if(vSand>0.001){ float sn=_fbm(vGPos*0.06+vec2(uGroundTime*0.015,0.0)); float rip=sin(vGPos.x*0.10+sin(vGPos.y*0.05)*2.0+uGroundTime*0.6)*0.5+0.5; vec3 sand=mix(vec3(0.74,0.62,0.42),vec3(0.93,0.84,0.63),sn); sand=mix(sand,sand*vec3(0.85,0.81,0.73),rip*0.5); diffuseColor.rgb=mix(diffuseColor.rgb,sand,vSand*0.9); }\n'
-      +' if(vIce>0.001){ float sw=_fbm(vGPos*0.09+vec2(uGroundTime*0.01,uGroundTime*0.006)); vec3 snow=mix(vec3(0.85,0.89,0.96),vec3(0.99,1.0,1.0),sw); diffuseColor.rgb=mix(diffuseColor.rgb,snow,vIce*0.9); }\n';
+      +' { float _gw=1.0-vBiomeBlend; if(_gw>0.01){ float m1=_fbm(vGPos*0.016+3.7); float m2=_fbm(vGPos*0.07+9.1); float m3=_wn(vGPos*0.85); vec3 dry=vec3(1.22,1.02,0.56), lush=vec3(0.60,0.90,0.66); vec3 tn=mix(lush,dry,smoothstep(0.38,0.74,m1)); tn*=(0.80+0.36*m2)*(0.92+0.16*m3); diffuseColor.rgb*=mix(vec3(1.0),tn*vec3(0.90,0.95,0.88),_gw); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(0.80,0.66,0.48),smoothstep(0.70,0.80,m2*0.55+m1*0.5)*0.4*_gw); } }\n'   // 🎨 meadow macro variation: lush/dry patches, mid-scale mottling, fine speckle + soft mud patches (kills the flat lime sheet)
+      +' if(vSand>0.001){ float sn=_fbm(vGPos*0.06+vec2(uGroundTime*0.015,0.0)); float rip=sin(vGPos.x*0.10+sin(vGPos.y*0.05)*2.0+uGroundTime*0.6)*0.5+0.5; vec3 sand=mix(vec3(0.74,0.62,0.42),vec3(0.93,0.84,0.63),sn); sand=mix(sand,sand*vec3(0.85,0.81,0.73),rip*0.5); { vec3 _d1=texture2D(uDetail,vGPos*0.12).rgb, _d2=texture2D(uDetail,vGPos*0.031+vec2(0.37,0.11)).rgb; sand*=0.62+0.76*mix(_d1.r,_d2.r,0.45); } sand+=(_wn(vGPos*1.7)-0.5)*0.10+(_wn(vGPos*0.45)-0.5)*0.10+sin(vGPos.x*1.3+vGPos.y*0.65+_fbm(vGPos*0.11)*9.0)*0.055; sand=mix(sand,sand*vec3(0.80,0.66,0.52),smoothstep(0.50,0.78,_fbm(vGPos*0.02+7.0))*0.6); sand=mix(sand,sand*vec3(1.08,1.04,0.94),smoothstep(0.5,0.8,_fbm(vGPos*0.013+1.0))*0.5); diffuseColor.rgb=mix(diffuseColor.rgb,sand,vSand*0.9); }\n'
+      +' if(vIce>0.001){ float sw=_fbm(vGPos*0.09+vec2(uGroundTime*0.01,uGroundTime*0.006)); vec3 snow=mix(vec3(0.85,0.89,0.96),vec3(0.99,1.0,1.0),sw); { vec3 _d1=texture2D(uDetail,vGPos*0.15).rgb, _d2=texture2D(uDetail,vGPos*0.037+vec2(0.61,0.23)).rgb; snow*=0.62+0.76*mix(_d1.g,_d2.g,0.4); } snow*=0.95+0.10*_wn(vGPos*1.5); snow+=sin(dot(vGPos,vec2(0.95,0.4))+_fbm(vGPos*0.09)*8.0)*0.03; snow=mix(snow,snow*vec3(0.78,0.88,1.05),smoothstep(0.45,0.75,_fbm(vGPos*0.035+2.0))*0.7); diffuseColor.rgb=mix(diffuseColor.rgb,snow,vIce*0.9); }\n';
     const _spk='#include <lights_fragment_end>\n if(vSand>0.001||vIce>0.001){ vec3 _V=normalize(-vVPos); vec3 _N=normalize(normal); float _fr=pow(1.0-clamp(dot(_N,_V),0.0,1.0),4.0);'
       +' if(vSand>0.001){ float _sc=_wn(vGPos*55.0); float gs=step(0.992,_sc)*pow(clamp(dot(_N,_V),0.0,1.0),40.0)*(0.6+0.4*sin(uGroundTime*1.8+_sc*60.0)); reflectedLight.directDiffuse+=vSand*(_fr*vec3(0.10,0.09,0.07)+gs*vec3(1.0,0.92,0.7)*0.6); }'
       +' if(vIce>0.001){ float _cl=_wn(vGPos*46.0); float gn=step(0.980,_cl)*pow(clamp(dot(_N,_V),0.0,1.0),22.0)*(0.5+0.5*sin(uGroundTime*3.0+_cl*40.0)); reflectedLight.directDiffuse+=vIce*(_fr*vec3(0.12,0.16,0.22)*0.7+gn*vec3(1.0,1.0,1.05)*1.3); } }\n';
@@ -1641,10 +1647,19 @@ function buildInterior(home){
   const ttop=box(1.3,0.16,1.3,'#a9743f'); ttop.position.set(home.hx-1.6,0.86,home.hz-1.6); g.add(ttop);   // proper table: thin top + 4 legs (was a solid cube)
   for(const [lx,lz] of [[0.52,0.52],[-0.52,0.52],[0.52,-0.52],[-0.52,-0.52]]){ const leg=box(0.12,0.78,0.12,'#8a5a31'); leg.position.set(home.hx-1.6+lx,0.39,home.hz-1.6+lz); g.add(leg); }
   const lamp=ball(0.28,'#ffe26a'); lamp.position.set(home.hx-1.6,1.2,home.hz-1.6); g.add(lamp);
+  try{ if(MODELS.fur_bedDouble&&MODELS.fur_tableRound&&MODELS.fur_chair){   /* 🎨 REAL furniture (Kenney Furniture Kit, CC0) instead of the box bed/table/lamp: hide the primitives, add GLBs (one clone each, shared materials) */
+    for(let _i=g.children.length-1;_i>=2;_i--) g.children[_i].visible=false;
+    const _f=(nm,x,z,rotY,fit,y0)=>{ const src=MODELS['fur_'+nm]; if(!src) return null; const o=src.clone(true); const sz=new THREE.Vector3(); new THREE.Box3().setFromObject(o).getSize(sz); o.scale.setScalar(fit/(Math.max(sz.x,sz.z)||1)); const b=new THREE.Box3().setFromObject(o); const c=b.getCenter(new THREE.Vector3()); o.position.set(-c.x,0.2-b.min.y+(y0||0),-c.z); const w=new THREE.Group(); w.position.set(x,0,z); w.rotation.y=rotY; w.add(o); g.add(w); return w; };   /* Kenney origins are NOT at the bbox centre (measured: pieces landed off the floor): place by bbox centre */
+    const _hx=home.hx, _hz=home.hz;
+    _f('bedDouble',-_hx+1.35,-_hz+1.5,0,2.3); _f('sideTable',-_hx+2.95,-_hz+0.7,0,0.8); _f('lampRoundTable',-_hx+2.95,-_hz+0.7,0,0.42,0.62);
+    _f('tableRound',_hx-1.7,_hz-1.7,0,1.7); _f('chair',_hx-3.25,_hz-1.7,Math.PI/2,0.8); _f('chair',_hx-1.7,_hz-3.25,Math.PI,0.8);
+    _f('bookcaseOpen',Math.min(-_hx+4.7,_hx-2.6),-_hz+0.5,0,1.3); _f('pottedPlant',-_hx+0.7,0.1,0,0.7); _f('loungeChair',-_hx+1.9,_hz*0.3,Math.PI/2,1.1); _f('rugRectangle',0,_hz*0.35,0,_hx*0.9,0.04);
+  } }catch(e){ console.warn('[furn]',e); }
   home.npcModel=home.npcModel||nextNpcModel(); const npc=makeGLBNPC(home.npcModel, home.purpose); npc.position.set(0,0,home.hz-2.4); npc.userData.bob=Math.random()*TAU; g.add(npc); home.npc=npc; _glbStatics.push(npc);   // PROPER villager GLB (was a box doll), deck-dealt so each home has a distinct face
   addInteractable(npc, `Talk to ${home.npcName}`, ()=>{ if(!home.active)return; npc.rotation.y=Math.atan2(player.position.x-(home.cx+npc.position.x), player.position.z-(home.cz+npc.position.z));
     if(home.purpose==='blacksmith'){ if(!chainDone('forge')){ offerChain('forge'); return; }   // marquee storyline: Bram's Ember Blade chain takes priority over the old one-off hunt
-      if(questAvail('smith_hunt')){ offerQuest('smith_hunt','🔨 "A beast called Gnashtooth keeps raiding the outskirts. Hunt it down and I will reward you from the forge — boss-core and coin."'); return; } if(questActive('smith_hunt')&&!Quests.isDone('smith_hunt','slay')){ toast('🔨 '+home.npcName+': "Gnashtooth still draws breath — finish the hunt!"'); SFX.play('interact'); return; } }
+      if(questAvail('smith_hunt')){ offerQuest('smith_hunt','🔨 "A beast called Gnashtooth keeps raiding the outskirts. Hunt it down and I will reward you from the forge — boss-core and coin."'); return; } if(questActive('smith_hunt')&&!Quests.isDone('smith_hunt','slay')){ if(!creatures.some(c=>c._questId==='smith_hunt')){ try{ onQuestAccepted('smith_hunt'); }catch(e){} } else toast('🔨 '+home.npcName+': "Gnashtooth still draws breath — finish the hunt!"');   // the beast is NOT saved: a reload/death despawn used to leave this quest unwinnable -> Bram re-marks it nearby
+ SFX.play('interact'); return; } }
     toast(pick([`💬 ${home.npcName}: "Welcome in!"`,`💬 ${home.npcName}: "Make yourself at home."`,`💬 ${home.npcName}: "Cozy little place, isn't it?"`,`💬 ${home.npcName}: "Help yourself to the chest, neighbor."`])); SFX.play('interact'); }, 2.6);
   const chest=box(1.0,0.7,0.7,'#8a5a31'); chest.position.set(home.hx-1.4,0.55,-home.hz+1.4); g.add(chest);
   const lid=box(1.02,0.22,0.72,'#a9743f'); lid.position.set(0,0.46,-0.34); chest.add(lid); chest.userData.lid=lid; chest.userData.looted=false;
@@ -1694,7 +1709,9 @@ function enterHome(home){
   buildInterior(home);
   if(!home._fadePrepped){ for(const m of home.meshes){ if(m.material){ m.material=m.material.clone(); m.material.transparent=true; } } home._fadePrepped=true; }
   home.active=true; if(home.solid)home.solid.off=true; buildHomeWalls(home); home.walls.forEach(s=>s.off=false); home.doorTarget=-1.45; if(home.interior)home.interior.visible=true;
-  const _gy=groundY(home.cx,home.cz); if(!_homeLight) _homeLight=addDynLight('#ffcf8a',0,15,home.cx,_gy+2.6,home.cz); if(_homeLight){ _homeLight.position.set(home.cx,_gy+2.6,home.cz); _homeLight.intensity=1.7; }   // reposition + light the SHARED warm light (created once, OFF) — the scene light count never changes on open -> no material recompile
+  const _gy=groundY(home.cx,home.cz); if(!_homeLight){ _homeLight=addDynLight('#ffcf8a',0,15,home.cx,_gy+2.6,home.cz);
+    if(!_homeLight && DYN_LIGHTS.length){ let _far=null,_fd=-1; for(const l of DYN_LIGHTS){ if(l===UG.head)continue; const d2=(l.position.x-home.cx)**2+(l.position.z-home.cz)**2; if(d2>_fd){ _fd=d2; _far=l; } } if(_far){ _far.color.set('#ffcf8a'); _far.distance=15; _homeLight=_far; } } }   // the 8-light budget is already spent by town lanterns/campfires at world build, so the interior light NEVER existed (homes were unlit inside): re-purpose the lantern light farthest from this home (that lantern keeps its emissive glow)
+  if(_homeLight){ _homeLight.position.set(home.cx,_gy+2.6,home.cz); _homeLight.intensity=1.7; }   // reposition + light the SHARED warm light (created once, OFF) — the scene light count never changes on open -> no material recompile
   toast(`🚪 Inside ${home.npcName}'s home — walk out the door to leave.`); SFX.play('interact');
 }
 function updateHomes(dt){
@@ -1898,7 +1915,7 @@ function _addQEyes(pm){ if(!pm)return; const head=pm.getObjectByName('Head'); if
 function applyHeldOffsets(){ if(!heldGroup.userData.onBone) return; if(heldGroup.userData.q){ const q=QHELD_OFF; heldGroup.position.set(q.px,q.py,q.pz); heldGroup.rotation.set(q.rx,q.ry,q.rz); heldGroup.scale.setScalar(q.s); return; } const o=TOOL_OFFSETS[_heldKind]||_SWORD_OFF; heldGroup.position.set(o.pos[0],o.pos[1],o.pos[2]); heldGroup.rotation.set(o.rot[0],o.rot[1],o.rot[2]); heldGroup.scale.setScalar(o.scale); }
 /* OFF-HAND (left hand): a shield or torch model carried on the arm-left bone (mirror of the held weapon). */
 const offhandGroup=new THREE.Group(); let _offhandKind=''; let _torchLight=null;
-const OFFHAND_OFF={ shield:{pos:[0.0,-0.5,0.14],rot:[0.18,0.5,-0.12],scale:0.78}, torch:{pos:[0.0,-0.4,0.16],rot:[0.05,0,0.0],scale:0.8}, charm:{pos:[0.0,-0.32,0.2],rot:[0,0,0],scale:0.85}, quiver:{pos:[0.0,-0.46,0.12],rot:[0.1,0.4,-0.1],scale:0.82}, weapon:{pos:[0.0,-0.44,0.18],rot:[0.1,-0.4,0.06],scale:0.74} };
+const OFFHAND_OFF={ shield:{pos:[0.0,-0.5,0.14],rot:[0.18,0.5,-0.12],scale:0.78}, torch:{pos:[0.0,-0.45,0.25],rot:[-1.25,0,0.0],scale:1.2}, charm:{pos:[0.0,-0.32,0.2],rot:[0,0,0],scale:0.85}, quiver:{pos:[0.0,-0.46,0.12],rot:[0.1,0.4,-0.1],scale:0.82}, weapon:{pos:[0.0,-0.44,0.18],rot:[0.1,-0.4,0.06],scale:0.74} };
 const SHIELD_COL={wood:'#8a5a31', stone:'#9a948a', iron:'#c2c7cf', gold:'#ffd23f', titan:'#b07cff'};
 function makeShieldModel(kind){ const g=new THREE.Group(); const sh=SHIELDS[kind]; if(!sh) return g; const col=SHIELD_COL[sh.tier]||'#cccccc';
   const face=box(0.5,0.66,0.08,col); g.add(face); const edge=box(0.56,0.72,0.03,'#5a4632'); edge.position.z=-0.04; g.add(edge);
@@ -1927,7 +1944,7 @@ function updateTorchLight(dt){ const isT = state.offhand && TORCHES[state.offhan
   const t=TORCHES[state.offhand]; const wp=new THREE.Vector3();
   if(offhandGroup.children.length){ offhandGroup.getWorldPosition(wp); wp.y+=0.4; } else { wp.copy(player.position); wp.y+=1.4; }
   if(!_torchLight){ _torchLight=addDynLight(t.color, t.intensity*1.5, t.range, wp.x, wp.y, wp.z); }
-  if(_torchLight){ _torchLight.position.copy(wp); try{ _torchLight.color.set(t.color); }catch(e){} _torchLight.intensity=t.intensity*1.5; _torchLight.distance=t.range; }
+  if(_torchLight){ _torchLight.position.copy(wp); try{ _torchLight.color.set(t.color); }catch(e){} _torchLight.intensity=t.intensity*1.5; _torchLight.distance=t.range; try{ GFX.torch(_torchLight,wp,dt||0.016,t.color); }catch(e){} }   // 🎨 flicker + embers/smoke on the held torch
   useDur(state.offhand, (dt||0.016)*3); }   // torch burns ~3 durability/sec -> common torch ≈ 50s, magic ≈ 120s
 /* ARMOR VISUAL (owner: "make armor visually show") — a tier-colored chestplate + shoulder pads worn over the torso */
 const armorGroup=new THREE.Group(); let _armorShown='?';
@@ -2199,7 +2216,10 @@ function offerChain(cid){ const C=CHAINS[cid]; if(!C)return false;
   return true;
 }
 function chainOnKill(c){ if(!c||!c.type)return; for(const cid in CHAINS){ const qid=chainQid(cid); if(!questActive(qid)||Quests.isDone(qid,'do'))continue; const step=chainCurStep(cid); if(!step||step.obj!=='kill')continue; if(step.spooky && !SPOOKY_ENEMIES.includes(loreKeyOf(c.type)))continue; const aq=state.activeQuests[qid]; aq.kills=(aq.kills||0)+1; if(aq.kills<step.count){ toast('📜 '+CHAINS[cid].title+': '+aq.kills+'/'+step.count); Quests.render(); } } }
-function pollChains(){ for(const cid in CHAINS){ const qid=chainQid(cid); if(!questActive(qid)||Quests.isDone(qid,'do'))continue; const step=chainCurStep(cid); if(!step)continue; const aq=state.activeQuests[qid]; let met=false;
+function lairTick(){ const aq=state.activeQuests; if(!aq)return; for(const id in aq){ const d=Quests.defs[id], q=aq[id]; if(!d||!d._gen||d._tid!=='boss_hunt'||!q||!q.lair||Quests.isDone(id,'slay'))continue;
+    if(creatures.some(c=>c._questId===id))continue; if(Math.hypot(player.position.x-q.lair.x,player.position.z-q.lair.z)>85)continue; if(DUNGEON.inDungeon||MINE.inMine||anyUG())continue;
+    const bo=spawnBoss(d._p.bossKey,q.lair.x,q.lair.z); if(bo)bo._questId=id; } }   // (re)spawn a boss-hunt boss at ITS LAIR when you come within 85u and it is not alive
+function pollChains(){ try{ lairTick(); }catch(e){} for(const cid in CHAINS){ const qid=chainQid(cid); if(!questActive(qid)||Quests.isDone(qid,'do'))continue; const step=chainCurStep(cid); if(!step)continue; const aq=state.activeQuests[qid]; let met=false;
   if(step.obj==='gather') met=((state.inv[step.item]||0)-(aq.base||0))>=step.count;
   else if(step.obj==='reach') met=Math.hypot(player.position.x-step.x, player.position.z-step.z)<11;
   else if(step.obj==='kill') met=(aq.kills||0)>=step.count;
@@ -2308,7 +2328,8 @@ function genQuestDef(spec){ const id='q_'+(state._qseq=(state._qseq||0)+1); Ques
 function genSetup(id){ const d=Quests.defs[id]; if(!d||!d._gen)return; const p=d._p, q=state.activeQuests[id]; if(!q)return;
   if(QT2[d._tid]){ if(QT2[d._tid].setup)QT2[d._tid].setup(id,q,p); return; }
   if(d._tid==='hunt'||d._tid==='survive'){ q.kills=0; if(d._tid==='hunt'&&CREATURE_TYPES[p.enemyKey]&&CREATURE_TYPES[p.enemyKey].minDist){ const md=CREATURE_TYPES[p.enemyKey].minDist, a=rand(0,TAU); state.questTarget={x:Math.cos(a)*md,z:Math.sin(a)*md,label:'❗ '+qEName(p.enemyKey)}; } }
-  else if(d._tid==='boss_hunt'){ const a=rand(0,TAU), r=rand(16,24), x=player.position.x+Math.cos(a)*r, z=player.position.z+Math.sin(a)*r; const bo=spawnBoss(p.bossKey,x,z); if(bo)bo._questId=id; state.questTarget={x,z,label:'❗ '+p.bossName}; }
+  else if(d._tid==='boss_hunt'){ if(!q.lair){ let lx=260,lz=0; for(let tr=0;tr<14;tr++){ const a=rand(0,TAU), r=rand(190,420); lx=Math.round(Math.cos(a)*r); lz=Math.round(Math.sin(a)*r); if(groundY(lx,lz)>0.3 && !inTrainingZone(lx,lz)) break; } q.lair={x:lx,z:lz}; }   // the boss has its own LAIR (saved with the quest): death/reload despawns it, lairTick re-spawns it there when you approach
+    state.questTarget={x:q.lair.x,z:q.lair.z,label:'❗ '+p.bossName}; lairTick(); }
   else if(d._tid==='reach'){ state.questTarget={x:p.x,z:p.z,label:'❗ '+p.label}; }
   else if(d._tid==='gather'){ q.base=state.inv[p.item]||0; }
   else if(d._tid==='deliver'){ state.questTarget={x:p.destX,z:p.destZ,label:'❗ '+p.label}; }
@@ -2441,7 +2462,8 @@ function load(){ try{ const raw=localStorage.getItem('ww2_save'); if(!raw) retur
   state.unlocked=(s.unlocked&&typeof s.unlocked==='object')?s.unlocked:{}; for(const id in state.unlocked){ const r=RECIPES.find(x=>x.id===id); if(r) r.locked=false; } if(s.houseColor) paintHouse(s.houseColor); if(s.hat) giveHat();
   state.recipePages=num(s.recipePages,0,0,1e6);
   state.level=num(s.level,1,1,50); state.xp=num(s.xp,0,0,1e9); state.hpMax=hpMaxForLevel(state.level);   // XP/level restore; max HP derives from level + equipped-armor bonus ❤️
-  state.weapons=(s.weapons&&typeof s.weapons==='object')?s.weapons:{}; for(const id in state.weapons){ const r=RECIPES.find(x=>x.id===id); if(r&&r.weapon&&r.locked) r.locked=false; } state.weapon=(WEAPONS[s.weapon]?s.weapon:'fist'); if(state.weapon==='fist') equipBest();   // keep a saved dropped weapon equipped; only auto-pick when none state.hasPickaxe=!!s.hasPickaxe; state.hasShovel=!!s.hasShovel; state.hasRod=!!s.hasRod; state.pickTier=num(s.pickTier,0,0,2); state.shovelTier=num(s.shovelTier,0,0,2);
+  state.weapons=(s.weapons&&typeof s.weapons==='object')?s.weapons:{}; for(const id in state.weapons){ const r=RECIPES.find(x=>x.id===id); if(r&&r.weapon&&r.locked) r.locked=false; } state.weapon=(WEAPONS[s.weapon]?s.weapon:'fist'); if(state.weapon==='fist') equipBest();   // keep a saved dropped weapon equipped; only auto-pick when none
+  state.hasPickaxe=!!s.hasPickaxe; state.hasShovel=!!s.hasShovel; state.hasRod=!!s.hasRod; state.pickTier=num(s.pickTier,0,0,2); state.shovelTier=num(s.shovelTier,0,0,2);
   state.armors=(s.armors&&typeof s.armors==='object')?s.armors:{}; for(const id in state.armors){ const r=RECIPES.find(x=>x.id===id+'_armor'); } state.armor=(ARMORS[s.armor]?s.armor:''); if(!state.armor) equipBestArmor();   // keep a saved dropped armor equipped
   state.offhands=(s.offhands&&typeof s.offhands==='object')?s.offhands:{}; state.offhand=offhandItem(s.offhand)?s.offhand:'';   // restore the equipped off-hand (shield/torch/charm/quiver/dual-wield weapon) — offhandItem covers ALL kinds so a reload never drops it
   state.charModel=(s.charModel&&PLAYER_MODELS.includes(s.charModel))?s.charModel:'char_player';   // restore the chosen character look
@@ -2725,7 +2747,7 @@ function onLevelUp(){
   if(!fresh.length){ giggleGain=25; state.giggle=(state.giggle||0)+25; if(state.level%5===0){ potionGain=1; Inv.add('health_potion',1); } }   // past the recipe tree: every level still rewards
   openLevelUp({level:state.level, newRecipes:fresh, hpMax:state.hpMax, hpGain, manaMax:state.manaMax, manaGain, giggleGain, potionGain});
 }
-function openLevelUp(r){ if(!r)return; levelupOpen=true; const el=document.getElementById('levelup'); if(!el)return;
+function openLevelUp(r){ if(!r)return; try{ GFX.levelUp(player.position.x,(player.position.y||0),player.position.z); }catch(e){} levelupOpen=true; const el=document.getElementById('levelup'); if(!el)return;
   let rh='';
   // organized GAINS list (owner: rewards were scattered) — stats first, then bonuses, then unlocks
   rh+=`<div class="reward-row"><span class="icon">❤️</span><span><b>+${r.hpGain}</b> Max Health <span style="opacity:.7">— now ${r.hpMax}, fully healed</span></span></div>`;
@@ -2936,6 +2958,7 @@ function craft(id){ const r=RECIPES.find(x=>x.id===id); if(!r||r.locked||recipeL
     for(let i=_s0;i<solids.length;i++) solids[i].top+=gy;
     if(typeof waterZones!=='undefined') for(let i=_w0;i<waterZones.length;i++) waterZones[i].surfaceY+=gy; }
   SFX.play('success'); shake(0.35); state.giggle+=30; state.built=(state.built||0)+1; state.craftedSet[id]=true; markGoal('craft'); gainXP(3); if(typeof qBump==='function'){ qBump('craft'); if(r.cat==='food')qBump('cook'); if(r.cat==='build')qBump('build'); }
+  try{ GFX.craft(player.position.x,(player.position.y||0),player.position.z); }catch(e){}   // 🎨 craft sparkle burst
   toast(`🔨 Crafted ${r.name}!`); renderCraft(); if(state.won)Quests.render(); save(); }
 
 /* ============================ SHOP / ECONOMY ============================ */
@@ -3010,7 +3033,7 @@ function _wireAudioRows(el){
   el.querySelector('#reduceChk').onchange=ev=>{ state.reduce=ev.target.checked; save(); };
   el.querySelector('#fsChk').onchange=ev=>{ try{ if(ev.target.checked){ const de=document.documentElement; (de.requestFullscreen||de.webkitRequestFullscreen||de.msRequestFullscreen).call(de); } else { (document.exitFullscreen||document.webkitExitFullscreen||document.msExitFullscreen).call(document); } }catch(e){} };
   el.querySelector('#qualSel').onchange=ev=>{ state.quality=ev.target.value; applyQuality(); save(); }; }
-function applyQuality(){ const q=state.quality||'auto'; if(q==='low')_setDPR(0); else if(q==='high')_setDPR(999); }
+function applyQuality(){ const q=state.quality||'auto'; try{ GFX.setQuality(q); }catch(e){} if(q==='low')_setDPR(0); else if(q==='high')_setDPR(999); }
 function renderPause(){ const el=document.getElementById('pause'); el.innerHTML=`<div class="pcard"><h2>⏸ Paused</h2>
     ${_audioRowsHTML()}
     <button class="btn" id="coopBtn" style="background:#37c06a;border-color:#2a8a4a">👥 Play with Friends</button>
@@ -3038,6 +3061,9 @@ function buildTouchUI(force){
     <button class="tbtn" data-act="run" aria-label="Run">⚡</button>
     <button class="tbtn" data-act="craft" aria-label="Craft">🔨</button>
     <button class="tbtn" data-act="bag" aria-label="Inventory">🎒</button>
+    <button class="tbtn" data-act="build" aria-label="Build mode">🧱</button>
+    <button class="tbtn" data-act="map" aria-label="Map">🗺️</button>
+    <button class="tbtn" data-act="target" aria-label="Target and auto-attack">🎯</button>
     <button class="tbtn" data-act="pause" aria-label="Pause">⏸</button></div>`;
   document.body.appendChild(wrap);
   const stick=wrap.querySelector('#tstick'), nub=wrap.querySelector('#tnub'); let sid=null, scx=0, scy=0; const R=46;
@@ -3047,9 +3073,12 @@ function buildTouchUI(force){
   stick.addEventListener('pointerup',endStick); stick.addEventListener('pointercancel',endStick);
   wrap.querySelectorAll('.tbtn').forEach(b=>{ const act=b.dataset.act;
     b.addEventListener('pointerdown',e=>{ e.preventDefault();
-      if(act==='pause'){ if(shopOpen)closeShop(); else if(craftOpen)closeCraft(); return; }   /* owner: no pause */
+      if(act==='pause'){ if(state.running){ if(shopOpen)closeShop(); else if(craftOpen)closeCraft(); else if(invOpen)closeInv(); else if(mapOpen)closeMap(); else openSettings(); } return; }   /* touch pause = Settings (was a no-op unless the shop/craft was open) */
       if(!state.running)return;
-      if(act==='attack') doAttack();
+      if(act==='attack') primaryAction(true);
+      else if(act==='build') toggleBuild();
+      else if(act==='map'){ mapOpen?closeMap():openMap(); }
+      else if(act==='target'){ if(state._auto){ toggleAuto(); } else { selectNearestFoe(24); toggleAuto(); } }
       else if(act==='interact') tryInteract();
       else if(act==='jump'){ keys['Space']=true; setTimeout(()=>{keys['Space']=false;},120); }
       else if(act==='run'){ touchSprint=!touchSprint; b.classList.toggle('on',touchSprint); }
@@ -3096,8 +3125,9 @@ var Silly={ t:0, next:6, first:0,
   tick(dt){ this.t+=dt; if(this.t<this.next)return; this.t=0; this.next=rand(11,17); if(this.first<this.showcase.length){ this.showcase[this.first++](); } else pick(this.evs)(); } };   // a touch rarer (owner: "surprising but not TOO often")
 
 const ephemeral=[];
+const GFX=initGfx({scene,renderer,camera,composer,bloomPass,gradePass,skyMat,skyDome,sun,hemi,fill,state,player,world,terrainH, anyUG:()=>anyUG()||UG.active, masks:{swamp:swampMask,desert:desertMask,ice:iceMask,dark:darkMask}, waterMats:[WATER_MAT,SWAMP_WATER_MAT,ICE_MAT], dynLights:()=>DYN_LIGHTS, windT:_grassTime, inHouse:()=>(Math.abs(player.position.x-HOUSE.cx)<HOUSE.hx+1.2&&Math.abs(player.position.z-HOUSE.cz)<HOUSE.hz+1.2), inWater:(x,z)=>waterZones.some(w=>{const dx=x-w.x,dz=z-w.z,r=(w.vr||w.r);return dx*dx+dz*dz<r*r;}), waterY:(x,z)=>_waterSurfaceY(x,z)}); window.__GFX=GFX;   // 🎨 graphics module — see ww_gfx.js
 function geyser(pos){ if(!pos)return; for(let i=0;i<34;i++){ const d=pBall(0.1,'#7fd7ff'); d.position.copy(pos).add(new THREE.Vector3(0,0.6,0)); world.add(d); ephemeral.push({node:d,life:rand(1,1.8),v:new THREE.Vector3(rand(-1.6,1.6),rand(4,7),rand(-1.6,1.6))}); } }
-function splash(x,y,z){ for(let i=0;i<14;i++){ const d=new THREE.Mesh(_pBallGeo,_rainMat); d.scale.setScalar(0.1); d.position.set(x+rand(-0.5,0.5),(y!=null?y:0.1)+0.06,z+rand(-0.5,0.5)); world.add(d); ephemeral.push({node:d,life:rand(0.45,0.85),v:new THREE.Vector3(rand(-1.8,1.8),rand(2.2,4),rand(-1.8,1.8)),g:1}); } }   // water-entry splash (bright basic droplets)
+function splash(x,y,z){ try{ GFX.splash(x,(y!=null?y:0.1),z); }catch(e){} for(let i=0;i<14;i++){ const d=new THREE.Mesh(_pBallGeo,_rainMat); d.scale.setScalar(0.1); d.position.set(x+rand(-0.5,0.5),(y!=null?y:0.1)+0.06,z+rand(-0.5,0.5)); world.add(d); ephemeral.push({node:d,life:rand(0.45,0.85),v:new THREE.Vector3(rand(-1.8,1.8),rand(2.2,4),rand(-1.8,1.8)),g:1}); } }   // water-entry splash (bright basic droplets)
 /* 💨 ICE GUSTS/STORMS (owner: random gusts/storms that slow + push the player — NON-DAMAGING). Active only in the Frozen Wastes (iceMask>0.25). Telegraphed by a toast + shake + blowing-snow streaks. The push is applied in updatePlayer; particles reuse the ephemeral pool. */
 const _wind={active:false,t:0,next:rand(8,16),dir:rand(0,TAU),force:0,storm:false};
 function tickWind(dt){ const inIce=(typeof iceMask==='function') && iceMask(player.position.x,player.position.z)>0.25;
@@ -3131,6 +3161,7 @@ function startWeather(type,opts){ opts=opts||{}; state.weather={type,t:opts.t!=n
 function _wx(){ const w=state.weather; if(!w)return {rain:0,storm:false,snow:false}; const wet=(w.type==='rain'); return {rain:wet?(w.storm?1:0.6):0, storm:wet&&!!w.storm, snow:w.type==='snow'}; }
 function tickWeather(dt){ const w=state.weather; if(!w)return; w.t-=dt;
   if(w.t<=0){ const was=w.type; state.weather=null; toast(was==='snow'?'🌤️ The snow let up.':'🌤️ The rain cleared up.'); return; }
+  if(GFX.owns)return;   // 🎨 rain/snow are now GPU fields in ww_gfx.js (set GFX.owns=false to fall back to the old per-streak meshes)
   const px=player.position.x,pz=player.position.z, rate=state.reduce?1:(w.rate||(w.type==='snow'?2:3));
   w._a+=dt; if(w._a<0.045)return; w._a=0;
   for(let i=0;i<rate;i++){
@@ -3405,10 +3436,10 @@ function updatePlayer(dt){
     state._ivx=(state._ivx||0)+mvx*_spNow*4*dt; state._ivz=(state._ivz||0)+mvz*_spNow*4*dt;
     const _fr=Math.pow(0.68,dt); state._ivx*=_fr; state._ivz*=_fr;   // weaker friction = longer slide/overshoot (owner: slippery + hard to control)
     const _icv=Math.hypot(state._ivx,state._ivz); if(_icv>10){ state._ivx*=10/_icv; state._ivz*=10/_icv; }
-    if(Math.abs(state._ivx)>0.02||Math.abs(state._ivz)>0.02){ player.position.x+=state._ivx*dt; player.position.z+=state._ivz*dt; resolve(); if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step',{rate:1.3,vol:0.6}); stepT=0.32; } } } }
+    if(Math.abs(state._ivx)>0.02||Math.abs(state._ivz)>0.02){ player.position.x+=state._ivx*dt; player.position.z+=state._ivz*dt; resolve(); if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step',{rate:1.3,vol:0.6}); GFX.step(false); stepT=0.32; } } } }
   else { state._ivx=0; state._ivz=0;
     if(moving){ player.position.x+=mvx*_spNow*dt; player.position.z+=mvz*_spNow*dt; resolve();
-      if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step'); stepT=sprint?0.26:0.4; } } } }
+      if(grounded){ stepT-=dt; if(stepT<=0){ SFX.play('step'); GFX.step(sprint); stepT=sprint?0.26:0.4; } } } }
   if(_wind.active && _wind.force>0 && !anyUG()){ player.position.x+=Math.cos(_wind.dir)*_wind.force*dt; player.position.z+=Math.sin(_wind.dir)*_wind.force*dt; }   // 💨 the gust/storm PUSHES you (non-damaging) — a drift you have to walk against
   if(!anyUG()){   // TRUE WRAP (surface only — anyUG() covers mine/dungeon/CASTLE/mini-dungeon so the off-map interior pockets at 2000,±2000 are NEVER wrapped out): walk off one edge -> appear on the other, SEAMLESS (shader renders modulo WRAP_P); shift the camera by the same delta so it doesn't lerp across the seam. (B8: this is the loop — dark->ice->desert->swamp->town comes back around.)
     const HW=WRAP_P*0.5; let _wrapped=false;
@@ -3448,7 +3479,7 @@ function updatePlayer(dt){
       else { mo.rotation.x=lerp(mo.rotation.x, _wz?1.15:0, Math.min(1,dt*6)); const _yy=(mo.userData.y0!=null?mo.userData.y0:0); mo.position.y=lerp(mo.position.y,_yy,Math.min(1,dt*8)); mo.position.z=lerp(mo.position.z,0,Math.min(1,dt*8)); } } }   // SWIM: FACE-DOWN prone tilt; also restore model pos after a cannonball
   wasGrounded=grounded;
   // animation state
-  if(charAnim!=='__emote'){ var _rc=charActions['sprint']?'sprint':(charActions['run']?'run':null); var _spr=grounded&&moving&&sprint; setAnim(!grounded?'idle':(moving?(_spr&&_rc?_rc:'walk'):'idle')); if(charActions['walk']) charActions['walk'].timeScale=(_spr&&!_rc)?1.65:1; }   // armed standing now uses plain idle (arm at side) — the old 'holding-right' clip RAISED the arm to head height so the bone-mounted sword towered behind the head (owner: "weapon not in hand"); idle keeps the hand low so the sword sits in it
+  if(charAnim!=='__emote'){ var _rc=charActions['sprint']?'sprint':(charActions['run']?'run':null); var _spr=grounded&&moving&&sprint; setAnim(!grounded?'idle':(moving?(_spr&&_rc?_rc:'walk'):'idle')); if(charActions['walk']) charActions['walk'].timeScale=(moving&&!state.mounted&&_spNow>0.1)?clamp(_spNow/(GFX.stride?GFX.stride.walk:5.2),0.4,1.9):((_spr&&!_rc)?1.65:1); if(_rc&&charActions[_rc]) charActions[_rc].timeScale=(moving&&!state.mounted&&_spNow>0.1)?clamp(_spNow/(GFX.stride?GFX.stride.sprint:8),0.5,1.6):1; /* 🎨 foot-slip fix: clip stride (walk chord 1.73m/0.333s=5.2 m/s, sprint 2m/0.25s=8 m/s) matched to real ground speed */ }   // armed standing now uses plain idle (arm at side) — the old 'holding-right' clip RAISED the arm to head height so the bone-mounted sword towered behind the head (owner: "weapon not in hand"); idle keeps the hand low so the sword sits in it
   if(charMixer) charMixer.update(dt); updateLeftSwing(dt);
   // camera — orbit by yaw + pitch, with collision pull-in so it doesn't clip into walls/trees
   if(dt>0&&state.autoCam!==false){ cam.manualT=Math.max(0,cam.manualT-dt); if(cam.manualT<=0){ let want=null; if(_lockFoe&&_lockFoe.mesh) want=Math.atan2(_lockFoe.mesh.position.x-player.position.x,_lockFoe.mesh.position.z-player.position.z); else if(keys['KeyW']||keys['KeyA']||keys['KeyS']||keys['KeyD']||keys['ArrowUp']||keys['ArrowDown']||keys['ArrowLeft']||keys['ArrowRight']||(touchMove&&(touchMove.x||touchMove.z))) want=cam.moveYaw; if(want!=null){ const rate=1-Math.pow(_lockFoe?0.02:0.12,dt); cam.targetYaw=angLerp(cam.targetYaw,want,rate); } } }
@@ -3566,6 +3597,7 @@ function updateWorld(dt){ const tn=performance.now()*0.001; updateCompass();
   cullWrapped();   // hide localized static objects that wrap outside the view frustum (cuts the always-on 360° draw + shadow cost)
   // (the old waterObjs per-frame loop was a dead no-op over an empty array — reflective Water was removed; deleted)
   tickWeather(dt); tickMeadowWeather(dt);
+  try{ GFX.tick(dt); }catch(e){ if(!GFX._err){ GFX._err=1; __report('gfx.tick',e); console.warn('[gfx]',e); } }   // 🎨 sky/grade/particles/trails (never lets a graphics bug stop the sim)
   // AMBIENT LIFE: butterflies drift, birds circle, occasional fish ripples on the beach pond
   for(const b of butterflies){ const u=b.userData; u.ph+=dt*u.sp; b.position.x=u.cx+Math.cos(u.ph)*u.rad; b.position.z=u.cz+Math.sin(u.ph*1.3)*u.rad; b.position.y=1.0+Math.sin(u.ph*3)*0.5; b.rotation.y=u.ph*2.2; const f=0.45+Math.abs(Math.sin(tn*16))*0.8; if(u.wL){ u.wL.rotation.y=f; u.wR.rotation.y=-f; } }   // flap the angled half-disc wings open/closed
   for(const g of birds){ const u=g.userData; u.ang+=dt*u.sp; g.position.set(Math.cos(u.ang)*u.rad,u.y,Math.sin(u.ang)*u.rad); g.rotation.y=-u.ang; if(u.wing)u.wing.scale.y=0.4+Math.abs(Math.sin(tn*8))*0.9; }
@@ -3606,10 +3638,11 @@ function updateWorld(dt){ const tn=performance.now()*0.001; updateCompass();
       if(dp<7){ g.rotation.y=faceVel(player.position.x-g.position.x, player.position.z-g.position.z); npcEmote(g,'emote-yes'); if(state.running&&Math.random()<0.5) toast(pick(['👋 "Howdy, traveler!"','👋 "Nice day on Giggleton Lane!"','👋 "Lookin\' good, neighbor!"'])); continue; }
       if(near){ g.rotation.y=faceVel(near.position.x-g.position.x, near.position.z-g.position.z); npcEmote(g,pick(['emote-yes','interact-right'])); npcEmote(near,'emote-yes'); near.userData.greet=rand(8,16); continue; }
     }
-    u.t-=dt; if(u.t<=0){ u.dir=rand(0,TAU); u.t=rand(2,5); }
+    u.t-=dt; if(u.t<=0){ u.dir=rand(0,TAU); u.t=rand(2,5); if(Math.random()<0.4) u.idleT=rand(2.5,5.5); }
+    if(u.idleT>0){ u.idleT-=dt; npcAnim(g,'idle'); u.fidgetT=(u.fidgetT==null?rand(0.8,2):u.fidgetT)-dt; if(u.fidgetT<=0){ u.fidgetT=rand(2,3.5); npcEmote(g,pick(['emote-no','interact-left','interact-right','pick-up','emote-yes'])); } g.position.y=groundY(g.position.x,g.position.z); continue; }   /* 🎨 idle variety: stand + fidget (nod / head-shake / reach / bend) between strolls */
     npcAnim(g,'walk');
     const _ox=g.position.x, _oz=g.position.z;
-    g.position.x+=Math.cos(u.dir)*1.5*dt; g.position.z+=Math.sin(u.dir)*1.5*dt;
+    g.position.x+=Math.cos(u.dir)*2.2*dt; g.position.z+=Math.sin(u.dir)*2.2*dt; if(u.acts.walk){ if(!u._L){ let _lg=null; g.traverse(c=>{ if(!_lg&&c.name==='leg-left')_lg=c; }); u._L=_lg?Math.max(0.3,_lg.getWorldPosition(new THREE.Vector3()).y-g.position.y):0.65; } u.acts.walk.timeScale=Math.min(1.6,2.2/(7.2*u._L)); }   /* 🎨 neighbors: clip plants its feet at ~7.2 x leg-length m/s (calibrated on the player rig: 5.0 m/s at 0.69 m legs); they strolled 1.5 m/s at clip speed 1 -> feet slid. Now clip speed follows ground speed (and a slightly faster stroll so it is not slow-motion) */
     if(npcBlocked(g.position.x,g.position.z)){ g.position.x=_ox; g.position.z=_oz; u.dir+=Math.PI*0.55+Math.random()*0.5; u.t=Math.min(u.t,0.4); }   // hit a house -> step back + turn away (no more walking through walls)
     g.rotation.y=angLerp(g.rotation.y,faceVel(Math.cos(u.dir),Math.sin(u.dir)),dt*9);   // shortest-path turn, snappier so no sideways drift
     g.position.y=groundY(g.position.x,g.position.z);   // wild wanderers follow the hills (town stays at 0)
@@ -3646,7 +3679,7 @@ let _mmT=0; let _fpsAcc, _fpsT=0;
 const _DPR_STEPS=[...new Set([0.85,1.0,1.25,1.5].map(s=>Math.min(devicePixelRatio||1,s)))];
 let _dprIdx=_DPR_STEPS.length-1, _dprLowT=0, _dprHiT=0, _pauseN=0, _idleN=0;
 setTimeout(()=>{ try{ applyQuality(); }catch(e){} }, 0);  // persisted Low/High applies at boot
-function _setDPR(i){ i=Math.max(0,Math.min(_DPR_STEPS.length-1,i)); if(i===_dprIdx)return; _dprIdx=i; const r=_DPR_STEPS[i]; renderer.setPixelRatio(r); composer.setPixelRatio(r); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); renderer.shadowMap.needsUpdate=true; }
+function _setDPR(i){ i=Math.max(0,Math.min(_DPR_STEPS.length-1,i)); if(i===_dprIdx)return; _dprIdx=i; const r=_DPR_STEPS[i]; renderer.setPixelRatio(r); composer.setPixelRatio(r); renderer.setSize(innerWidth,innerHeight); composer.setSize(innerWidth,innerHeight); renderer.shadowMap.needsUpdate=true; try{ if((state.quality||'auto')==='auto') GFX.onAdapt(i); }catch(e){} }   // 🎨 at the lowest resolution step (auto mode only) the graphics module also sheds bloom/shadow-res/particles one tier; restores when the governor climbs back
 // ── FOG OF WAR: the map starts dark; you reveal terrain as you explore, and named landmarks/people appear once discovered ──
 const FOG_CELL=48;
 function fogKey(x,z){ return Math.floor((x+FENCE)/FOG_CELL)+'_'+Math.floor((z+FENCE)/FOG_CELL); }
@@ -3685,7 +3718,8 @@ function drawMinimap(){ paintMap(document.getElementById('minimap'),300,true,fal
 function openMap(){ if(!state.running)return; _closeMenus('map'); mapOpen=true; state.mapZoom=state.mapZoom||1; const el=document.getElementById('mapmodal');
   el.innerHTML=`<div class="mapwrap"><canvas id="bigmap" width="480" height="480"></canvas><div class="mapzoom"><button id="mapZin" title="Zoom in">＋</button><button id="mapZout" title="Zoom out">－</button></div></div><div class="maplegend"><span style="color:#ff5d8f">■ Home</span><span style="color:#d4a017">■ Store</span><span style="color:#7c5cff">● Neighbors</span><span style="color:#221a2e">▲ You</span><span style="color:#5a9a3f">■ Meadows</span><span style="color:#5c6840">■ Mirewood</span><span style="color:#c0922e">■ Sunscar</span><span style="color:#6f9ec8">■ Frozen</span><span style="color:#3a3448">■ Blight</span></div><div class="maphint">scroll or ＋ / － to zoom · click outside the map to close</div>`;
   el.classList.remove('hidden');
-  el.onclick=(e)=>{ if(e.target===el || (e.target.classList&&e.target.classList.contains('maphint'))) closeMap(); };
+  const _mapT0=performance.now();   /* QA: on touch the tap that OPENS the map is followed by a synthesized click that lands on the now-visible backdrop and closed it again instantly — ignore clicks for 450 ms after opening */
+  el.onclick=(e)=>{ if(performance.now()-_mapT0<450)return; if(e.target===el || (e.target.classList&&e.target.classList.contains('maphint'))) closeMap(); };
   const _zoom=(f)=>{ state.mapZoom=clamp((state.mapZoom||1)*f,0.5,4); drawMinimap(); };
   const zin=el.querySelector('#mapZin'), zout=el.querySelector('#mapZout'), bm=el.querySelector('#bigmap');
   if(zin)zin.onclick=(e)=>{ e.stopPropagation(); _zoom(1.4); }; if(zout)zout.onclick=(e)=>{ e.stopPropagation(); _zoom(1/1.4); };
@@ -3699,15 +3733,32 @@ function toggleNeeds(){ state.needsMin=!state.needsMin; applyNeedsMin(); save();
 
 let last=performance.now(), ready=false;
 let __WW_throwOnce=false, touchMove={x:0,z:0}, touchSprint=false, _gpPrev={};
+// ── GAMEPAD v2: while ANY menu layer is open the pad is owned by the UI layer (ui/wanderwild_ui.js: D-pad/stick focus, A click, B/Start = Esc); the world must not also react (A used to fire interact under the menu) ──
+let _gpMoving=false;
+function _gpRoot(){ try{ const L=window.__WWUI__&&window.__WWUI__.api&&window.__WWUI__.api.layer(); if(L) return L; }catch(e){}
+  const q=id=>document.getElementById(id), vis=el=>el&&!el.classList.contains('hidden')&&el.offsetParent!==null;
+  for(const id of ['confirm','classpick']){ const e=q(id); if(e&&e.classList.contains('show')) return e; }
+  for(const id of ['levelup','pause','craft','shop','loot','stash','trade','inv','mapmodal','lore','board','dyer','petsmenu']){ const e=q(id); if(vis(e)) return e; }
+  return null; }
+function _gpMenuNav(gp,edge){ if(!_gpRoot()) return false; for(let i=0;i<16;i++)edge(i); state._blocking=false; return true; }   // menu open: swallow world input (edges refreshed so a held button can't misfire when the menu closes)
 function pollGamepad(){ let pads; try{ pads=navigator.getGamepads&&navigator.getGamepads(); }catch(e){ return; } const gp=pads&&pads[0]; if(!gp)return;
-  const dz=v=>Math.abs(v)<0.18?0:v; const gx=dz(gp.axes[0]||0), gz=dz(gp.axes[1]||0); if(gx||gz){ touchMove.x=gx; touchMove.z=gz; }   // only write when deflected — an idle pad must NOT clobber the touch joystick
-  if(state.running&&!state.paused){ const rx=dz(gp.axes[2]||0), ry=dz(gp.axes[3]||0); if(rx)cam.targetYaw-=rx*0.045; if(ry)cam.targetPitch=clamp(cam.targetPitch+ry*0.03,0.21,1.256); }
+  const dz=v=>Math.abs(v)<0.18?0:v; const gx=dz(gp.axes[0]||0), gz=dz(gp.axes[1]||0); const _menu=!!_gpRoot(); if(!_menu&&(gx||gz)){ touchMove.x=gx; touchMove.z=gz; _gpMoving=true; } else if(_gpMoving){ touchMove.x=0; touchMove.z=0; _gpMoving=false; }   // releasing the stick (or opening a menu) STOPS the walk — it used to keep the last deflection forever   // only write when deflected — an idle pad must NOT clobber the touch joystick
+  if(state.running&&!state.paused&&!_menu){ const rx=dz(gp.axes[2]||0), ry=dz(gp.axes[3]||0); if(rx)cam.targetYaw-=rx*0.045; if(ry)cam.targetPitch=clamp(cam.targetPitch+ry*0.03,0.21,1.256); }
   const edge=i=>{ const p=!!(gp.buttons[i]&&gp.buttons[i].pressed), was=_gpPrev[i]; _gpPrev[i]=p; return p&&!was; };
-  if(edge(0)&&state.running)tryInteract();                                            // A = interact
+  if(_gpMenuNav(gp,edge))return;   // a menu is open: D-pad/stick navigates, A clicks the focused item, B = Esc (A no longer fires world-interact underneath)
+  if(edge(0)&&state.running)tryInteract();                                           // A = interact
   if(edge(1)){ keys['Space']=true; setTimeout(()=>{keys['Space']=false;},120); }      // B = jump
   if(edge(2)&&state.running)(craftOpen?closeCraft():openCraft());                      // X = craft
   if(edge(3)&&state.running)(shopOpen?closeShop():openShop());                         // Y = shop
-  if(edge(9)){ if(shopOpen)closeShop(); else if(craftOpen)closeCraft(); }   // Start = close menus (no pause)
+  if(edge(10)&&state.running)cycleLock();                                            // L3 = cycle target  (LB/RB = hotbar and Start = Settings are handled by ui/wanderwild_ui.js)
+  if(edge(11)&&state.running)toggleAuto();                                           // R3 = auto-attack on/off
+  if(state.running){ const lt=gp.buttons[6]; state._blocking=!!(lt&&(lt.pressed||lt.value>0.4)&&state.offhand&&SHIELDS[state.offhand]); }   // LT = hold to block
+  { const rt=gp.buttons[7], rtOn=!!(rt&&(rt.pressed||rt.value>0.4)), rtEdge=rtOn&&!_gpPrev[7]; _gpPrev[7]=rtOn; if(rtOn&&state.running)primaryAction(rtEdge); }   // RT = attack (hold repeats; place/dig/cast fire once per press)
+  if(edge(8)&&state.running)toggleInv();                                             // Back/Select = inventory
+  if(edge(12)&&state.running)toggleBuild();                                          // D-pad up = build mode
+  if(edge(13)&&state.running)(mapOpen?closeMap():openMap());                          // D-pad down = map
+  if(edge(14)&&state.running)selectSlot((state.selectedSlot||0)-1<0?9:(state.selectedSlot||0)-1);   // D-pad left/right = hotbar
+  if(edge(15)&&state.running)selectSlot(((state.selectedSlot||0)+1)%10);
 }
 /* ---------- STAGE C: VOXEL MINE (dig ore in a bounded pocket cavern; G to dig, ladder to leave) ---------- */
 /* CAVE GEOMETRY helpers (E5): branch tunnels + low ceilings + standing torches so the mine/crypt read as a real
@@ -3755,7 +3806,7 @@ function buildMine(){ if(MINE.built)return; MINE.built=true; MINE.chests.length=
 function enterMine(){ if(!state.hasPickaxe){ toast('⛏️ Craft a Pickaxe first (press C)!'); return; } if(MINE.inMine)return;
   buildMine(); MINE.returnPos={x:player.position.x,z:player.position.z}; MINE.inMine=true; despawnCreatures(); enterUnderground();
   player.position.set(MINE.x,0.3,MINE.z+10); vy=0;
-  for(let i=0;i<3;i++){ const t=pickCreatureType(0); const c=makeCreature(t); c.position.set(MINE.x+rand(-12,12),0,MINE.z+rand(-12,6)); world.add(c); const hp=Math.max(36,Math.round((90+state.day*18)*t.hp)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); }); creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:0,wt:9}); }   // a few cave critters guard the shaft (HP raised to match surface: no more one-shot)
+  for(let i=0;i<3;i++){ const t=pickCreatureType(0); const c=makeCreature(t); c.position.set(MINE.x+rand(-12,12),0,MINE.z+rand(-12,6)); world.add(c); const hp=Math.max(36,Math.round((90+Math.min(state.day,30)*18)*t.hp)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); }); creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:0,wt:9}); }   // a few cave critters guard the shaft (HP raised to match surface: no more one-shot)
   toast('⛏️ Into the mineshaft! Mine the ore veins (G), grab the chests, fend off cave critters. 🪜 ladder to leave.'); flashFade(); }
 function exitMine(){ if(!MINE.inMine)return; MINE.inMine=false; despawnCreatures(); exitUnderground(); const r=MINE.returnPos||{x:HOUSE.cx,z:HOUSE.cz}; player.position.set(r.x,0.3,r.z); vy=0; toast('☀️ Back on the surface.'); flashFade(); }
 /* DUNGEON: a bounded crypt pocket (loot chests + pillars/torches + guardian foes). Same lazy-build + teleport
@@ -4031,7 +4082,7 @@ function ringAt(x,z){ if(typeof darkMask==='function'&&darkMask(x,z)>0.5)return'
 function ringLvlAt(x,z){ return Math.max(1,Math.min(50,(RING_BASE[ringAt(x,z)]||1)+Math.floor((state.day||1)*0.5))); }
 function mobLvlOf(c){ if(c&&c.lvl)return c.lvl; if(c&&c.mesh)return ringLvlAt(c.mesh.position.x,c.mesh.position.z)+((c.type&&c.type.lvlAdj)||0); return 1; }
 function lvlDelta(c){ return mobLvlOf(c)-(state.level||1); }
-function playerDmgMult(D){ return Math.max(0.10,Math.min(1,1-0.16*Math.max(0,D))); }
+function playerDmgMult(D){ return Math.max(0.12,Math.min(1,1-0.12*Math.max(0,D))); }   /* QA 12-08 balance: was 0.16/step floor 0.10 — a wood sword vs lvl+5 foes did 20% damage (unwinnable); now 0.12/step, floor 0.12 */
 function mobDmgMult(D){ let m=Math.min(3,1+0.22*Math.max(0,D)); if(D>=5)m=Math.min(3,m*1.25); return m; }
 function overLevelMobMult(D){ return Math.max(0.5,Math.min(1,1+0.10*D)); }
 function mobMult(c){ const D=lvlDelta(c); return D>=0?mobDmgMult(D):overLevelMobMult(D); }
@@ -4168,7 +4219,7 @@ function spawnCreature(){ if(state._tutorial)return; if(typeof COOP!=='undefined
   const t=pickCreatureType(pd, sx, sz); const c=makeCreature(t);
   c.position.set(sx,groundY(sx,sz),sz); world.add(c);
   const distMul=1+Math.min(1.7, pd/190);   // OUTSKIRTS scaling (owner): the further from town you fight, the TOUGHER — +HP and +damage, up to ~2.7x deep out. Spooky mobs (skeleton/pumpkin/zombie) already have higher base t.hp/t.dmg + spawn far, so they're the hard ones.
-  const hp=Math.max(36,Math.round((90+state.day*18)*t.hp*distMul)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive) mats.push(m.material); });
+  const hp=Math.max(36,Math.round((90+Math.min(state.day,30)*18)*t.hp*distMul)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive) mats.push(m.material); });
   const mobLvl=rollMobLevel(t,sx,sz);   // difficulty-tier ROLL (LV_RANGE) nudged by ring/day — a Lion rolls 4-5, a Bee 1-2, a Skeleton 6-8 (lvlAdj is retired; the band owns the level now)
   creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:rand(0,TAU),wt:rand(0.5,2.5),dmgMul:distMul,lvl:mobLvl}); }
 let _packId=0; const _packProps={};   // 🏕️ (B-CAMPS) roaming PACKS that read like WoCC mob camps — a campfire anchor + 2-4 kin that AGGRO TOGETHER (social pull)
@@ -4184,7 +4235,7 @@ function spawnPack(){ if(state._tutorial)return null; if(typeof COOP!=='undefine
   if(inTrainingZone(cx,cz)||pd<=TOWN_SAFE)return null;
   let t=null; for(let k=0;k<8 && !t;k++){ const cand=pickCreatureType(pd,cx,cz); if(cand&&!cand.passive&&!cand.stealth&&!cand.explode)t=cand; } if(!t)return null;   // packs = KOS hunters; re-roll the type to skip passive / ghost / bomb mobs (no critter/ghost/bomb packs)
   const pid=++_packId, n=3+Math.floor(Math.random()*3), distMul=1+Math.min(1.7,pd/190); let made=0;
-  for(let i=0;i<n;i++){ const _pa=rand(0,TAU),_pr=rand(4,11), ox=cx+Math.cos(_pa)*_pr, oz=cz+Math.sin(_pa)*_pr; if(inTrainingZone(ox,oz)||isInWater(ox,oz,3))continue; const c=makeCreature(t); c.position.set(ox,groundY(ox,oz),oz); world.add(c); const hp=Math.max(36,Math.round((90+state.day*18)*t.hp*distMul)); const mats=[]; c.traverse(mm=>{ if(mm.isMesh&&mm.material&&mm.material.emissive)mats.push(mm.material); }); creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:rand(0,TAU),wt:rand(0.5,2.5),dmgMul:distMul,lvl:rollMobLevel(t,ox,oz),pack:pid}); made++; }
+  for(let i=0;i<n;i++){ const _pa=rand(0,TAU),_pr=rand(4,11), ox=cx+Math.cos(_pa)*_pr, oz=cz+Math.sin(_pa)*_pr; if(inTrainingZone(ox,oz)||isInWater(ox,oz,3))continue; const c=makeCreature(t); c.position.set(ox,groundY(ox,oz),oz); world.add(c); const hp=Math.max(36,Math.round((90+Math.min(state.day,30)*18)*t.hp*distMul)); const mats=[]; c.traverse(mm=>{ if(mm.isMesh&&mm.material&&mm.material.emissive)mats.push(mm.material); }); creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:rand(0,TAU),wt:rand(0.5,2.5),dmgMul:distMul,lvl:rollMobLevel(t,ox,oz),pack:pid}); made++; }
   if(!made)return null; const fire=place('surv_campfire',cx,cz,{targetH:1.1}); if(fire)_packProps[pid]=fire;   // a real Kenney campfire so the cluster reads as a CAMP; GC'd when the pack is gone
   return pid; }
 function updatePacks(dt){ state._packT=(state._packT||0)-dt; if(state._packT>0)return; state._packT=1.4;   // 🧹 GC a pack's campfire once its mobs are gone (no prop leak) + cap total camps
@@ -4196,31 +4247,31 @@ function updateBanditCamps(dt){ if(state._tutorial)return; const px=player.posit
     if(d<140 && !cp.active){ cp.active=true; cp.guards=[]; const n=2+(Math.random()*3|0);
       for(let i=0;i<n;i++){ const t=(Math.random()<0.55)?CREATURE_TYPES.raider:CREATURE_TYPES.marauder; if(!t)continue;
         const a=rand(0,TAU), r=rand(2.5,7.5), gx=cp.x+Math.cos(a)*r, gz=cp.z+Math.sin(a)*r; const c=makeCreature(t); c.position.set(gx,groundY(gx,gz),gz); world.add(c);
-        const hp=Math.max(36,Math.round((90+state.day*18)*t.hp*1.4)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); });
+        const hp=Math.max(36,Math.round((90+Math.min(state.day,30)*18)*t.hp*1.4)); const mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); });
         const obj={mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:rand(0,TAU),wt:rand(0.5,2.5),dmgMul:1.4,lvl:rollMobLevel(t,gx,gz),camp:cp}; creatures.push(obj); cp.guards.push(obj); } }
     else if(d>210 && cp.active){ cp.active=false; for(const g of (cp.guards||[])){ const ix=creatures.indexOf(g); if(ix>=0){ world.remove(g.mesh); creatures.splice(ix,1); } } cp.guards=[]; } } }
 const PATROLS=[];   // ⚔️ (owner 2026-06-24) roaming PATROL columns — a group of 2-3 foes that march a shared heading + about-face on a timer (EQ/WoW patrols you run into in the outskirts)
 function spawnPatrol(){ if(state._tutorial)return; if(typeof COOP!=='undefined'&&COOP.on&&!COOP.amHost())return; let sx,sz,pd; for(let tr=0;tr<8;tr++){ const a=rand(0,TAU), r=rand(42,78); sx=player.position.x+Math.cos(a)*r; sz=player.position.z+Math.sin(a)*r; pd=Math.hypot(sx,sz); if(!inTrainingZone(sx,sz)&&pd>TOWN_SAFE)break; }
   if(inTrainingZone(sx,sz)||pd<=TOWN_SAFE)return; const ang=rand(0,TAU), pat={ang,t:rand(7,12),members:[]}; const ox=Math.cos(ang+Math.PI/2), oz=Math.sin(ang+Math.PI/2), n=2+(Math.random()<0.5?1:0);
   for(let i=0;i<n;i++){ const off=(i-(n-1)/2)*3.0, gx=sx+ox*off, gz=sz+oz*off; const t=pickCreatureType(pd,gx,gz); const c=makeCreature(t); c.position.set(gx,groundY(gx,gz),gz); world.add(c);
-    const distMul=1+Math.min(1.7,pd/190), hp=Math.max(36,Math.round((90+state.day*18)*t.hp*distMul)), mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); });
+    const distMul=1+Math.min(1.7,pd/190), hp=Math.max(36,Math.round((90+Math.min(state.day,30)*18)*t.hp*distMul)), mats=[]; c.traverse(m=>{ if(m.isMesh&&m.material&&m.material.emissive)mats.push(m.material); });
     creatures.push({mesh:c,hp,max:hp,cd:rand(0,1),bob:Math.random()*TAU,mats,flash:0,type:t,aggro:false,wdir:ang,wt:rand(0.5,2.5),dmgMul:distMul,lvl:rollMobLevel(t,gx,gz),patrol:pat}); pat.members.push(creatures[creatures.length-1]); }
   if(pat.members.length)PATROLS.push(pat); }
 function updatePatrols(dt){ for(let i=PATROLS.length-1;i>=0;i--){ const pat=PATROLS[i]; pat.members=pat.members.filter(m=>creatures.indexOf(m)>=0); if(!pat.members.length){ PATROLS.splice(i,1); continue; } pat.t-=dt; if(pat.t<=0){ pat.ang+=Math.PI; pat.t=rand(7,12); } } }   // tick the about-face timer once per patrol; drop patrols whose members are all dead/culled
 function updateTrainingGround(dt){ for(const c of creatures){ if(!c.training||!c.trainPath)continue; const p=c.trainPath;   // 🎯 slide moving targets ping-pong along their rail; projectile hit-test reads mesh.position live so leading works for free
     p.t=(p.t||0)+dt*(p.spd||0.3); const f=0.5-0.5*Math.cos(p.t*TAU);   // smooth 0..1..0 sine sweep
     const nx=p.ax+(p.bx-p.ax)*f, nz=p.az+(p.bz-p.az)*f; c.mesh.position.x=nx; c.mesh.position.z=nz; c.mesh.position.y=groundY(nx,nz); } }
-function despawnCreatures(){ for(const c of creatures) world.remove(c.mesh); creatures.length=0;
+function despawnCreatures(){ for(const c of creatures) world.remove(c.mesh); creatures.length=0; try{ _lockFoe=null; }catch(e){}   // a stale target must not survive a despawn (death/zone change)
   for(const d of drops) world.remove(d.mesh); drops.length=0; for(const p of projectiles) world.remove(p.mesh); projectiles.length=0; }
-function damagePlayer(n, D){ if(state._tutorial)return; if(state._invuln>0)return;
-  if(state._blocking && state.offhand && SHIELDS[state.offhand]){ const _br=Math.min(0.9,(SHIELDS[state.offhand].block||0)+0.35); n=Math.max(1,n*(1-_br)); state._blocks=(state._blocks||0)+1; useDur(state.offhand,1); if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.4,rate:1.25}); shake(0.1); popDmg(player.position.x,(player.position.y||0)+2.4,player.position.z,'🛡 BLOCK',{color:'#9be8ff'}); }   // 🛡️ ACTIVE block (hold RMB): guaranteed strong mitigation (50%→90% by shield tier) on top of the random full-block below
+function damagePlayer(n, D){ if(state._tutorial)return; if(state._invuln>0)return; let _blkMul=1;   // active-block mitigation is applied AFTER the con-cap below (applied before it, the cap swallowed it: blocking did nothing vs capped hits)
+  if(state._blocking && state.offhand && SHIELDS[state.offhand]){ const _br=Math.min(0.9,(SHIELDS[state.offhand].block||0)+0.35); _blkMul=1-_br; state._blocks=(state._blocks||0)+1; useDur(state.offhand,1); if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.4,rate:1.25}); shake(0.1); popDmg(player.position.x,(player.position.y||0)+2.4,player.position.z,'🛡 BLOCK',{color:'#9be8ff'}); }   // 🛡️ ACTIVE block (hold RMB): guaranteed strong mitigation (50%→90% by shield tier) on top of the random full-block below
   if(state.offhand && SHIELDS[state.offhand] && Math.random()<SHIELDS[state.offhand].block){   // 🛡️ SHIELD: a % chance to fully block ANY hit (melee + projectiles), wears the shield
     state._blocks=(state._blocks||0)+1; state._shields=(state._shields||0)+1; state._invuln=0.5; useDur(state.offhand,1);
     if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.5,rate:1.5}); shake(0.16); popDmg(player.position.x,(player.position.y||0)+2.4,player.position.z,'BLOCK',{color:'#9be8ff'}); return; }
   const roll=rollDamage(n,0); if(roll.miss){ state._invuln=0.3; if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.25,rate:1.6}); popDmg(player.position.x,(player.position.y||0)+2.4,player.position.z,'MISS',{color:'#cfe8ff'}); return; }   // 🎲 the blow whiffed — no damage (brief grace so a swarm can't instantly re-roll)
   const ap=armorTotal(state.level); const red=Math.min(15,ap)*0.05;
   const _D=D||0; const _capF=(_D<0)?0.07:Math.min(0.32, 0.09+0.021*_D); const _baseHP=100+(((state.level||1)-1)*6);   // ⚔️ con-cap reference = LEVEL hp WITHOUT armor's bonus-HP, so wearing armor can't inflate the cap and cancel its own mitigation
-  let raw=roll.dmg*HP_SCALE; const _cap=Math.max(1,Math.round(_baseHP*_capF)); if(raw>_cap) raw=_cap*(0.82+Math.random()*0.30);   // WoW/EQ con-cap (softened to a RANGE, applied PRE-armor): one blow ≤ a level-delta share of base HP — an even-con trivial mob (fox) ~9%/hit (≈11 hits, never a 2-shot, value VARIES); under-levelling (D>0) ramps to ~32%
+  let raw=roll.dmg*HP_SCALE; const _cap=Math.max(1,Math.round(_baseHP*_capF)); if(raw>_cap) raw=_cap*(0.82+Math.random()*0.30); raw*=_blkMul;   // WoW/EQ con-cap (softened to a RANGE, applied PRE-armor): one blow ≤ a level-delta share of base HP — an even-con trivial mob (fox) ~9%/hit (≈11 hits, never a 2-shot, value VARIES); under-levelling (D>0) ramps to ~32%
   const full=Math.max(1,Math.round(raw)); let nd=Math.max(1,Math.round(raw*(1-red)));   // 🛡️ THEN armor soaks 5%/pt (cap 75%) — always reduces vs the pre-armor `full`
   if(ap>0 && nd<full) state._blocks=(state._blocks||0)+1;
   state.hp=Math.max(0,state.hp-nd); state._invuln=1.0; shake(0.4); SFX.play('interact'); flashRed(); renderHearts(); if(typeof qOnDamage==='function')qOnDamage();
@@ -4310,6 +4361,7 @@ function updatePlayerShots(dt){ for(let i=playerShots.length-1;i>=0;i--){ const 
       if(s.stun>0 && pc){ pc.stunT=Math.max(pc.stunT||0, s.stun); freezeFx(pc); }   // 🧊 Frostbind: brief total freeze (no move/attack)
       spellImpact(hx,hy,hz,s.kind,s.color,s.aoe); }
     if(hit||s.life<=0){ world.remove(m); playerShots.splice(i,1); } } }
+function primaryAction(edge){ if(!state.running||state.paused)return; if(BMODE.on){ if(edge)placeBlock(); } else if(state._activeTool==='fishing_rod'){ if(edge)castOrReel(); } else if(state._activeTool){ if(edge)digBlock(); } else doAttack(); }   // the desktop left-click rules (place / cast / dig / attack) for the touch ATTACK button + gamepad RT
 function doAttack(){ const e=hotbarLayout()[state.selectedSlot]; if(e&&e.kind==='item'){ if(SPELL_OF(e.item)){ castSpell(e.item); return; } if(ARROW_OF(e.item)){ fireArrow(e.item); return; } }   // SELECTED hotbar slot decides the attack: spell / special-arrow / basic weapon (legacy; still used by the touch ATTACK button)
   const w=WEAPONS[state.weapon]||WEAPONS.fist; if(w.proj) playerShoot(); else playerAttack(); }
 // ── WoW-STYLE COMBAT (owner redirect, emulating World of Claudecraft): LEFT-CLICK selects a target · KEY 1 toggles main-hand AUTO-ATTACK (swings on its own timer, off the GCD) · KEYS 2-0 USE that slot's ability (spell/arrow on a GCD) ──
@@ -4362,7 +4414,8 @@ function fireArrow(itemKey){ if(playerClass()!=='ranger'){ toast('🏹 Only rang
   _spawnShot((WEAPONS[state.weapon]&&WEAPONS[state.weapon].dmg||22)*ar.mult*_mul, ar.color, false, 0.05, 30, {aoe:ar.aoe||0, knock:ar.knock||0, slow:ar.slow||0, stun:ar.stun||0, kind:ar.kind||''}); toast((ITEMS[itemKey]?ITEMS[itemKey].i:'🏹')+' '+ar.n+(_supplies?' 🎯':'')+'!'); }
 function updateMana(dt){ if((state.manaMax||0)>0 && state.mana<state.manaMax){ const _ch=CHARMS[state.offhand]; const regen=4+((_ch&&_ch.manaRegen)||0); state.mana=Math.min(state.manaMax, state.mana+dt*regen); updateManaUI(); } }   // mana trickles back slowly over time; rest + mage snacks restore more; 🔮 charm off-hand adds manaRegen
 function updateManaUI(){ const el=document.getElementById('manabar'); if(!el)return; if((state.manaMax||0)<=0){ el.style.display='none'; return; } el.style.display=''; const f=Math.max(0,Math.min(1,state.mana/state.manaMax)); const fl=el.querySelector('.fill'); if(fl)fl.style.width=(f*100).toFixed(0)+'%'; const mv=el.querySelector('.mv'); if(mv)mv.textContent=Math.round(state.mana)+'/'+state.manaMax; }
-function playerAttack(){ if(!state.running||state.paused)return; if(state._atkCD>0) return;   // attack-speed gate (only kicks in when energy is low — full energy = no cooldown, spam freely)
+function _faceLock(){ const c=_lockFoe; if(!c||!c.mesh||!(c.hp>0)||!c.mesh.visible)return; const dx=c.mesh.position.x-player.position.x, dz=c.mesh.position.z-player.position.z; if(dx*dx+dz*dz>900)return; player.rotation.y=Math.atan2(dx,dz); }   // swinging/shooting at a LOCKED foe turns the body to it (melee only hits the forward arc, so auto-attack used to whiff on a circling mob)
+function playerAttack(){ if(!state.running||state.paused)return; if(state._atkCD>0) return; if(state._auto){ try{ _faceLock(); }catch(e){} }   // AUTO-ATTACK only: TAB-lock itself never snaps the body (owner rule), but an explicit auto-swing must face its target   // attack-speed gate (only kicks in when energy is low — full energy = no cooldown, spam freely)
   const w=WEAPONS[state.weapon]||WEAPONS.fist;
   // ── WEAPON HANDS: 2H = slower swing (bigger base CD) + cleave; warrior DUAL-WIELD (1H offhand weapon) = faster swing + a 2nd 60%-dmg hit ──
   const is2H = handsOf(state.weapon)==='2h';
@@ -4397,10 +4450,11 @@ function playerAttack(){ if(!state.running||state.paused)return; if(state._atkCD
   if(DUNGEON.inDungeon){ for(const sp of DUNGEON.spawners){ if(sp.dead)continue; const dx=sp.x-player.position.x, dz=sp.z-player.position.z, d=Math.hypot(dx,dz)||1; if(d<=w.range+0.6 && (dx*fx+dz*fz)/d>=0.1){ damageSpawner(sp, rollDamage(base, w.crit||0).dmg); hit++; } } }   // F also smashes the spawner (dice damage)
   swingFx(); if(hit){ shake(0.22); if(state.weapon&&state.weapon!=='fist')useDur(state.weapon,1); if(dualWeap)useDur(state.offhand,1); } }   // landing a hit wears the weapon (+ the off-hand weapon on dual-wield)
 function creatureHit(c){ if(state._tutorial&&state.tut&&c===state.tut.dummy){ state.tut.hits=(state.tut.hits||0)+1; } if(!c.training){ c.provoked=true; c.aggro=true; }   // owner: HIT a mob (even a long-range bolt/arrow) -> it notices + hunts you from ANY distance, not just within sight
-  c.flash=0.16; for(const mm of c.mats){ try{ mm.emissive.setHex(0xff4444); mm.emissiveIntensity=0.9; }catch(e){} } if(c.mesh) c.mesh.scale.setScalar(c.boss?(c.bscale||1)*1.08:1.22);
+  c.flash=0.16; for(const mm of c.mats){ try{ mm.emissive.setHex(0xff4444); mm.emissiveIntensity=0.9; }catch(e){} } if(c.mesh) c.mesh.scale.setScalar(c.boss?(c.bscale||1)*1.08:1.22); try{ if(c.mesh&&!c.boss)GFX.react(c.mesh); }catch(e){} /* 🎨 recoil */
   if(c.boss&&c.hpbar){ drawBossBar(c.hpbar, c.hp/c.max); }
   else if(c.mesh){ if(!c.hpbar){ c.hpbar=makeMiniBar(); c.hpbar.position.set(0,((c.type&&c.type.tgtH)||1.2)+0.9,0); c.mesh.add(c.hpbar); } drawMiniBar(c.hpbar, Math.max(0,c.hp)/c.max, c); c.hptimer=2.5; } }   // lazy on-hit HP bar over any mob (the user wanted to see the lion's HP as they hit it)
-function swingFx(){ const arc=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,6,14,Math.PI*1.2), new THREE.MeshBasicMaterial({color:'#eef6ff',transparent:true,opacity:0.85}));
+function swingFx(){ try{ if(GFX.swing(state.weapon==='fist'?'#ffffff':'#ffe3a0',{flip:(state._swingFlip=!state._swingFlip)})) return; }catch(e){}   // 🎨 curved additive slash ribbon (falls back to the old torus arc if it throws)
+  const arc=new THREE.Mesh(new THREE.TorusGeometry(0.34,0.06,6,14,Math.PI*1.2), new THREE.MeshBasicMaterial({color:'#eef6ff',transparent:true,opacity:0.85}));
   const fwd=new THREE.Vector3(Math.sin(player.rotation.y),0,Math.cos(player.rotation.y)); arc.position.copy(player.position).addScaledVector(fwd,1.0); arc.position.y=player.position.y+1.0; arc.rotation.set(Math.PI/2,player.rotation.y,0); world.add(arc);   // arc rides the player's height (was hardcoded y=1.0 -> floated to the top of the screen when the player stood in a valley)
   ephemeral.push({node:arc,life:0.24,ripple:true}); }
 function shieldSlam(){ if(!state.running||state.paused)return;
@@ -4437,6 +4491,7 @@ function rollDamage(base, critBonus, accPen){ const d20=1+Math.floor(Math.random
   let v=base*(0.82+Math.random()*0.36);   // damage dice spread (~±18%)
   if(crit) v*=1.8; return {dmg:Math.max(1,Math.round(v)), crit, d20}; }
 function popDmg(x,y,z,amount,opts){ opts=opts||{}; const crit=!!opts.crit;
+  if(typeof amount==='number' && amount>0 && opts.color!=='#5fe08a'){ try{ GFX.hit(x,Math.max(0.4,y-0.5),z,crit); }catch(e){} }   // 🎨 hit sparks on every damage number (numbers only: not BLOCK/MISS/heals)
   const cv=document.createElement('canvas'); cv.width=148; cv.height=76; const g=cv.getContext('2d');
   g.font='bold '+(crit?56:42)+'px Trebuchet MS, Verdana, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
   const txt=(crit?'✦':'')+amount+(crit?'!':''); g.lineWidth=8; g.strokeStyle='rgba(0,0,0,0.72)'; g.strokeText(txt,74,40);
@@ -4501,7 +4556,7 @@ function unequipGear(kind, slot){ if(kind==='weapon'){ state.weapon='fist'; equi
   else { const sl=slot||'body'; if(state.gear)state.gear[sl]=''; if(sl==='body'){ state.armor=''; equipBestArmor(); try{refreshClassFromGear();}catch(e){} state.hpMax=hpMaxForLevel(state.level); state.hp=Math.min(state.hp,state.hpMax); } if(typeof renderHearts==='function')renderHearts(); if(typeof setArmorVisual==='function')setArmorVisual(); }   // took off body armor → re-derive class (equipBestArmor keeps a mage in their next-best robe; bare = warrior)
   SFX.play('interact',{vol:0.4}); toast('Unequipped.'); syncSel(); Inv.render(); if(invOpen)renderInv(); save(); }
 function unequipOffhand(){ state.offhand=''; if(typeof SFX!=='undefined')SFX.play('interact',{vol:0.4}); toast('Unequipped off-hand.'); if(typeof Inv!=='undefined')Inv.render(); if(invOpen)renderInv(); save(); }   // L-hand shield/torch -> empty
-function makeDrop(x,z,item,n,opts){ const col=DROP_COL[item]||'#ffd23f'; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.22,0),new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,emissive:new THREE.Color(col),emissiveIntensity:0.3})); m.position.set(x+rand(-0.6,0.6),0.6,z+rand(-0.6,0.6)); m.castShadow=true; world.add(m); drops.push({mesh:m,item,n,bob:rand(0,TAU),t:0,noMag:!!(opts&&opts.noMag)}); if(_coopLoot)_coopLoot.push({t:'i',item:item,n:n,x:x,z:z}); }   // noMag = an INTENTIONAL ground-drop: it won't magnetize back to you (walk onto it to re-collect)
+function makeDrop(x,z,item,n,opts){ const col=DROP_COL[item]||'#ffd23f'; const m=new THREE.Mesh(new THREE.IcosahedronGeometry(0.22,0),new THREE.MeshToonMaterial({color:col,gradientMap:GRAD,emissive:new THREE.Color(col),emissiveIntensity:0.3})); m.position.set(x+rand(-0.6,0.6),0.6,z+rand(-0.6,0.6)); m.castShadow=true; world.add(m); drops.push({mesh:m,item,n,bob:rand(0,TAU),t:0,noMag:!!(opts&&opts.noMag)}); try{ if(!(opts&&opts.noMag)) GFX.harvest(m.position.x,groundY(x,z),m.position.z,col); }catch(e){} /* 🎨 harvest sparkle where loot pops out */ if(_coopLoot)_coopLoot.push({t:'i',item:item,n:n,x:x,z:z}); }   // noMag = an INTENTIONAL ground-drop: it won't magnetize back to you (walk onto it to re-collect)
 function updateDrops(dt){ for(let i=drops.length-1;i>=0;i--){ const d=drops[i],m=d.mesh; d.bob+=dt*3.2; d.t+=dt; m.rotation.y+=dt*2.2; const dx=player.position.x-m.position.x, dz=player.position.z-m.position.z, dd=Math.hypot(dx,dz)||1;
     if(dd<6 && !d.noMag){ const sp=Math.min(11,(6.5-dd)*3)*dt; m.position.x+=dx/dd*sp; m.position.z+=dz/dd*sp; } m.position.y=0.55+Math.sin(d.bob)*0.12;
     if(d.gear) m.rotation.x+=dt*2.6;   // gear items tumble + glow so you can't miss them
@@ -4593,7 +4648,7 @@ function spawnThorn(x,y,z,tx,tz,kind,dmgMul){ const acid=kind==='acid', seed=kin
     m.position.set(x,y,z); const dx=tx-x, dz=tz-z, dd=Math.hypot(dx,dz)||1, sp=seed?8.5:(kind==='thorn'?6.5:(arcane?7:(guided?9:10)));   // the bee's thorn flies SLOW so you can sidestep it like an arrow; acid (boss volley) stays fast
     if(seed)m.scale.set(1,1,1.7);   // teardrop seed shape
     if(!acid)m.lookAt(tx,y,tz); world.add(m); projectiles.push({mesh:m,vx:dx/dd*sp,vz:dz/dd*sp,life:guided?3.6:2.6,dmg:(acid?2:(arcane||guided?1.5:1))*(dmgMul||1),homing:guided?5.5:0}); SFX.play('interact',{rate:seed?1.1:(arcane||guided?0.8:1.5),vol:0.35}); }
-function updateProjectiles(dt){ for(let i=projectiles.length-1;i>=0;i--){ const pr=projectiles[i],m=pr.mesh; if(pr.homing){ const hx=player.position.x-m.position.x,hz=player.position.z-m.position.z,hd=Math.hypot(hx,hz)||1,cur=Math.hypot(pr.vx,pr.vz)||1,kk=Math.min(1,pr.homing*dt); pr.vx+=(hx/hd*cur-pr.vx)*kk; pr.vz+=(hz/hd*cur-pr.vz)*kk; }   // 🟣 GUIDED void bolt curves toward you (turn rate=pr.homing); still dodgeable with a sharp juke
+function updateProjectiles(dt){ for(let i=projectiles.length-1;i>=0;i--){ const pr=projectiles[i]; if(!pr)continue; const m=pr.mesh; if(pr.homing){   /* QA: damagePlayer() can kill you -> respawn clears the list mid-loop; skip stale indices instead of throwing */ const hx=player.position.x-m.position.x,hz=player.position.z-m.position.z,hd=Math.hypot(hx,hz)||1,cur=Math.hypot(pr.vx,pr.vz)||1,kk=Math.min(1,pr.homing*dt); pr.vx+=(hx/hd*cur-pr.vx)*kk; pr.vz+=(hz/hd*cur-pr.vz)*kk; }   // 🟣 GUIDED void bolt curves toward you (turn rate=pr.homing); still dodgeable with a sharp juke
     m.position.x+=pr.vx*dt; m.position.z+=pr.vz*dt; pr.life-=dt; m.rotation.z+=dt*10;
     if(blockedAt(m.position.x,m.position.z)){ world.remove(m); projectiles.splice(i,1); continue; }   // thorns/acid STOP at walls (no more shooting through)
     const dx=player.position.x-m.position.x, dz=player.position.z-m.position.z; if(Math.hypot(dx,dz)<0.8){ damagePlayer(pr.dmg); world.remove(m); projectiles.splice(i,1); continue; } if(pr.life<=0){ world.remove(m); projectiles.splice(i,1); } } }
@@ -4774,10 +4829,10 @@ function awardKillXP(c, amount){ if(!(amount>0)) return; const me=_whoAmI();
 function killCreature(i){ const c=creatures[i]; if(!c||c.training) return _killCreatureImpl(i); const _coop=(typeof COOP!=='undefined'&&COOP.on&&COOP.amHost()); const _kp=c.mesh?c.mesh.position.clone():null; if(_coop)_coopLoot=[]; _killCreatureImpl(i); if(_coop&&_kp&&typeof COOP._broadcastDeath==='function')COOP._broadcastDeath(_kp,_coopLoot); _coopLoot=null; }
 function _killCreatureImpl(i){ const c=creatures[i];
   if(c.training){ c.hp=c.max; if(c.hpbar)drawMiniBar(c.hpbar,1,c); c.mesh.scale.setScalar(1); toast(c.dummy?'🎯 Dummy reset!':'🎯 Target reset!'); SFX.play('interact',{rate:1.4,vol:0.4}); return; }   // 🎯 TRAINING PROP: never dies, never drops loot — snap back to full HP. All three lethal callers (playerAttack, updatePlayerShots, dungeon) route here, so one guard covers melee + bolt + arrow.
-  recordLore(c); try{ chainOnKill(c); }catch(e){} const p=c.mesh.position.clone(); confetti(p.clone().setY(1.2),16);
+  recordLore(c); try{ chainOnKill(c); }catch(e){} const p=c.mesh.position.clone(); confetti(p.clone().setY(1.2),16); try{ GFX.death(p.x,(p.y||0),p.z,c.boss?'#d9c9ff':null); }catch(e){}   // 🎨 smoke poof + sparkle burst
   const burst=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,8), new THREE.MeshBasicMaterial({color:'#9bffae',transparent:true,opacity:0.75})); burst.position.copy(p).setY(0.8); world.add(burst); ephemeral.push({node:burst,life:0.3,ripple:true});   // death pop
   if(c.hpbar){ c.mesh.remove(c.hpbar); c.hpbar=null; }
-  world.remove(c.mesh); creatures.splice(i,1);
+  if(!(c.mesh&&GFX.dying(c.mesh))) world.remove(c.mesh); creatures.splice(i,1);   /* 🎨 death topple+shrink instead of an instant pop */
   if(c.boss){   // ── BOSS DEATH: a BIG haul incl. 💠 Boss Core (boss-ONLY material) that unlocks the Titan tier you can't craft otherwise ──
     state._bosses=(state._bosses||0)+1; const _isDragon=!!(c.type&&c.type.deep); const coin=140+Math.floor(Math.random()*120)+(_isDragon?140:0);
     // bosses drop BETTER loot now; the 🐉 DRAGON (deep-wilds boss) drops the best haul in the game (extra cores/gold/crystal + a guaranteed tome + an EPIC piece)
@@ -4875,8 +4930,9 @@ function updateCombat(dt){
         } else { c.bcd-=dt; if(d<3.4 && los){ c.cd-=dt; if(c.cd<=0){ c.cd=1.2; damagePlayer(T.dmg*mobMult(c), lvlDelta(c)); } } if(c.bcd<=0 && d<16){ c.bcd=rand(4.5,6.5); c.tele=0.8; } }
       } else if(T.ranged){
         // RANGED foe (only the Bee's thorn-dart + the Jack-o'-Lantern's seed): hold a stand-off band and lob a SLOW, dodgeable shot after a visible wind-up.
-        if(d>9){ const sp=_spd*dt; monMove(m,dx/d,dz/d,sp); }
-        else if(d<4.5){ const sp=_spd*dt; monMove(m,-dx/d,-dz/d,sp); }   // back off if crowded
+        const _hurt=(c.hp<c.max*0.7);   /* QA 12-09: a HURT ranged foe stops kiting and closes in (fights used to take 25 s+ chasing it); healthy ones keep the stand-off band */
+        if(d>9 || (_hurt && d>2.6)){ const sp=_spd*dt; monMove(m,dx/d,dz/d,sp); }
+        else if(d<4.5 && !_hurt){ const sp=_spd*dt; monMove(m,-dx/d,-dz/d,sp); }   // back off if crowded
         m.rotation.y=Math.atan2(dx,dz);
         if(c.atk>0){ c.atk-=dt; for(const mm of c.mats){ try{ mm.emissive.setHex(0xffd23f); mm.emissiveIntensity=0.6; }catch(e){} } m.scale.setScalar(1+(1-Math.max(0,c.atk)/0.30)*0.14);
           if(c.atk<=0){ if(los) spawnThorn(m.position.x,(T.floatY||0)+0.95,m.position.z,player.position.x,player.position.z,T.ranged,mobMult(c)); mobAttackFx(c,(T.attackKind||'sting'),dx,dz); } }
@@ -4922,7 +4978,7 @@ function buildTargetCell(){ const fx=Math.sin(player.rotation.y), fz=Math.cos(pl
 function _addBlock(x,y,z,mat){ const col=(BUILD_MATS.find(m=>m[0]===mat)||BUILD_MATS[0])[1]; const b=box(0.98,0.98,0.98,col); b.position.set(x,y+0.5,z); world.add(b);
   const sld=addSolid(b,0,true); const o={mesh:b,solid:sld,mat,key:_bk(x,y,z),x,y,z}; BMODE.blocks.push(o); BMODE.map[o.key]=o; return o; }
 function placeBlock(){ if(!BMODE.on)return; const [mat]=BUILD_MATS[BMODE.mi]; if((state.inv[mat]||0)<1){ toast(`Out of ${ITEMS[mat]?ITEMS[mat].n:mat} — gather or mine more.`); return; }
-  const c=buildTargetCell(); if(BMODE.map[_bk(c.x,c.y,c.z)])return; _addBlock(c.x,c.y,c.z,mat); Inv.take(mat,1); SFX.play('interact',{vol:0.5}); shake(0.06); renderBuildHUD(); save(); }
+  const c=buildTargetCell(); if(BMODE.map[_bk(c.x,c.y,c.z)])return; const _nb=_addBlock(c.x,c.y,c.z,mat); try{ if(_nb&&_nb.mesh)GFX.place(_nb.mesh.position.x,_nb.mesh.position.y-0.4,_nb.mesh.position.z,1.0); }catch(e){} Inv.take(mat,1); SFX.play('interact',{vol:0.5}); shake(0.06); /* 🎨 placement dust ring + sparkles */ renderBuildHUD(); save(); }
 function breakBlock(){ const fx=Math.sin(player.rotation.y), fz=Math.cos(player.rotation.y); let best=null,bd=99;
   for(const o of BMODE.blocks){ const dx=o.mesh.position.x-player.position.x, dz=o.mesh.position.z-player.position.z, d=Math.hypot(dx,dz)||1; if(d>3.4)continue; if((dx*fx+dz*fz)/d<0.1)continue; if(d<bd){bd=d;best=o;} }
   if(!best){ toast('Face a block you built to break it.'); return; }
@@ -5000,7 +5056,7 @@ const COOP = {
     ch.on('broadcast',{event:'party-accept'},({payload})=>{ if(!payload||payload.to!==this.id)return; this.party[payload.from]=true; this.party[this.id]=true; toast('🎉 '+(payload.name||'A friend')+' joined your party!'); });
     ch.on('broadcast',{event:'party-decline'},({payload})=>{ if(!payload||payload.to!==this.id)return; toast('Party invite declined.'); });
     ch.on('broadcast',{event:'party-leave'},({payload})=>{ if(!payload)return; delete this.party[payload.from]; if(Object.keys(this.party).filter(k=>k!==this.id).length===0) this.party={}; toast((payload.name||'A friend')+' left the party.'); });
-    ch.on('broadcast',{event:'xp-share'},({payload})=>{ if(!payload||!this.party[this.id]||!this.party[payload.from])return; if(typeof gainXP==='function')gainXP(payload.amount||0); toast('🎉 +'+(payload.amount||0)+' shared XP from your party!'); });
+    ch.on('broadcast',{event:'xp-share'},({payload})=>{ if(!payload||!this.party[this.id]||!this.party[payload.from])return; if(payload.to&&payload.to!==this.id)return;   /* QA: the share was sent once per member to EVERYONE, so a 3+ party double-counted it */ if(typeof gainXP==='function')gainXP(payload.amount||0); toast('🎉 +'+(payload.amount||0)+' shared XP from your party!'); });
     ch.on('presence',{event:'leave'},({leftPresences})=>{ for(const lp of (leftPresences||[])) this._despawn(lp.id); this._count(); });
     ch.on('presence',{event:'sync'},()=>this._count());
     await new Promise((res)=>{ ch.subscribe(async(st)=>{ if(st==='SUBSCRIBED'){ try{ let pc=1; try{ pc=Object.keys(ch.presenceState()).length; }catch(e){} if(pc>=this.MAX_PLAYERS){ this.status('Room is full ('+this.MAX_PLAYERS+' max) — try another code'); this.on=false; try{ this.sb.removeChannel(ch); }catch(e){} this.ch=null; res(); return; } await ch.track({id:this.id,name:this.name}); }catch(e){} this.on=true; this._count(); res(); } else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ this.status('Connection failed — try again.'); res(); } }); });
@@ -5028,7 +5084,7 @@ const COOP = {
     try{ pe.group.remove(pe.model); }catch(e){} const o=skeletonClone(src); const s=new THREE.Vector3(); new THREE.Box3().setFromObject(o).getSize(s); o.scale.setScalar(1.7/(s.y||1)); const b=new THREE.Box3().setFromObject(o); o.position.y=-b.min.y; o.traverse(m=>{ if(m.isMesh)m.frustumCulled=false; }); pe.group.add(o); pe.model=o;
     const pa=this._peerActions(o,mk); pe.mixer=pa.mix; pe.actions=pa.acts; pe.cm=mk; const cur=pa.acts[pe.anim]||pa.acts.idle; if(cur)cur.play(); },   // hot-swap a peer's body if they switch class mid-session
   _anim(pe,name){ const a=pe.actions[name]||pe.actions.idle; if(!a) return; const prev=pe.actions[pe.anim]; a.reset().fadeIn(0.18).play(); if(prev&&prev!==a) prev.fadeOut(0.18); pe.anim=name; },
-  _despawn(id){ const pe=this.peers[id]; if(!pe) return; try{ world.remove(pe.group); }catch(e){} delete this.peers[id]; if(this.party)delete this.party[id]; },
+  _despawn(id,keepParty){ const pe=this.peers[id]; if(!pe) return; try{ world.remove(pe.group); }catch(e){} delete this.peers[id]; if(this.party&&!keepParty)delete this.party[id]; },   /* QA: keepParty on the 9 s silence timeout — a lag spike / throttled tab must not silently drop you from the party (explicit presence-leave still does) */
   hostId(){ if(!this.on||!this.ch) return this.id; let ids=[this.id]; try{ const ps=this.ch.presenceState(); for(const kk in ps){ for(const e of ps[kk]){ if(e&&e.id)ids.push(e.id); } } }catch(e){} ids.sort(); return ids[0]; },
   amHost(){ if(!this.on) return true; return (this._host||this.id)===this.id; },
   _buildRemoteMob(k,isBoss){ try{ const T=isBoss?BOSS_TYPES[k]:CREATURE_TYPES[k]; if(!T)return null; const g=T.build(); g.traverse(m=>{ if(m.isMesh)m.frustumCulled=false; }); world.add(g); return {group:g,type:T,mixer:(g.userData&&g.userData.mixer)||null,tx:0,tz:0,th:0,last:performance.now()}; }catch(e){ return null; } },
@@ -5059,7 +5115,7 @@ const COOP = {
       g.position.y=(typeof groundY==='function'?groundY(g.position.x,g.position.z):0);
       let dh=pe.th-g.rotation.y; while(dh>Math.PI)dh-=TAU; while(dh<-Math.PI)dh+=TAU; g.rotation.y+=dh*k;
       pe.mixer.update(dt);
-      if(now-pe.last>9000) this._despawn(id);
+      if(now-pe.last>9000) this._despawn(id,true);
     }
   },
   // ── PUBLIC LOBBY / MATCHMAKING: hosts of PUBLIC rooms announce on a shared 'ffg:lobby' presence channel; browsers list + join open games ──
@@ -5249,7 +5305,7 @@ window.__WW__={ pos:()=>({x:+player.position.x.toFixed(2),y:+player.position.y.t
     const neut=mk('petal',6), aggr=mk('raider',-6); for(let i=0;i<20;i++)updateCombat(0.05);
     const out={neutralFlag:!!CREATURE_TYPES.petal.passive, aggressiveDefault:!CREATURE_TYPES.raider.passive, neutralStaysCalmOnSight:!neut.aggro, aggressiveAggrosOnSight:!!aggr.aggro};
     neut.provoked=true; for(let i=0;i<6;i++)updateCombat(0.05); out.neutralFightsBackWhenHit=!!neut.aggro; despawnCreatures(); return out; },
-  patrolTest:()=>{ despawnCreatures(); PATROLS.length=0; player.position.set(420,0,0); spawnPatrol(); const pat=PATROLS[0]; if(!pat)return {spawned:0}; const n=pat.members.length, ang0=pat.ang; const shareHeading=pat.members.every(m=>m.patrol===pat && Math.abs(m.wdir-ang0)<0.001); const m0=pat.members[0], x0=m0.mesh.position.x, z0=m0.mesh.position.z; for(let k=0;k<25;k++)updateCombat(0.08); const marched=Math.hypot(m0.mesh.position.x-x0,m0.mesh.position.z-z0)>0.4; pat.t=0.001; updatePatrols(0.05); const aboutFaced=Math.abs((((pat.ang-ang0)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI)<0.05; for(const mm of pat.members.slice()){ const ix=creatures.indexOf(mm); if(ix>=0){world.remove(mm.mesh);creatures.splice(ix,1);} } updatePatrols(0.05); const pruned=PATROLS.indexOf(pat)<0; return {spawned:n, shareHeading, marched, aboutFaced, prunedWhenDead:pruned}; }, forceSpawn:(n)=>{ for(let i=0;i<(n||6);i++)spawnCreature(); return creatures.filter(c=>!c.training).map(c=>({name:c.type.name, nightOnly:!!c.type.nightOnly})); }, setDay:(d)=>{ if(d!=null)state.tDay=d; return isDay(); }, spawnType:(key,dx,dz)=>{ const t=CREATURE_TYPES[key]; if(!t)return null; const c=makeCreature(t); if(t.stealth)c.visible=true; const x=player.position.x+(dx!=null?dx:5),z=player.position.z+(dz||0); c.position.set(x,groundY(x,z),z); world.add(c); const hp=Math.round((90+state.day*18)*t.hp*1.5); creatures.push({mesh:c,hp,max:hp,cd:0,bob:0,mats:[],flash:0,type:t,aggro:false,wdir:0,wt:1,dmgMul:1.5}); c.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(c); const src=MODELS[t.model]; let srcH=0; if(src){ src.updateMatrixWorld(true); const sbb=new THREE.Box3().setFromObject(src); srcH=+(sbb.max.y-sbb.min.y).toFixed(3); } return {x:+x.toFixed(1),z:+z.toFixed(1),h:+(bb.max.y-bb.min.y).toFixed(2),srcH,meshes:(()=>{let n=0;c.traverse(m=>{if(m.isMesh)n++;});return n;})()}; }, spawnLandmark:(kind,dx,dz)=>{ const x=player.position.x+(dx!=null?dx:7),z=player.position.z+(dz||0); makeLandmark(kind,x,z); return {x:+x.toFixed(1),z:+z.toFixed(1)}; }, qt2Check:()=>{ const r=QT2.raider_bounty,t=QT2.tough_slayer; const fr={type:CREATURE_TYPES.raider},fg={type:CREATURE_TYPES.glub},fde={type:CREATURE_TYPES.demon}; return {raiderKillsRaider:r?r.kill(fr):null, toughKillsGlub:t?t.kill(fg):null, toughKillsDemon:t?t.kill(fde):null, toughKillsRaider:t?t.kill(fr):null, drakeStillCreature:!!CREATURE_TYPES.drake, dragonIsBoss:!!BOSS_TYPES.dragon}; }, bossDbg:(key)=>{ const o=spawnBoss(key,player.position.x+9,player.position.z); if(!o)return null; o.mesh.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(o.mesh); return {name:o.type.name, hp:o.hp, boss:!!o.boss, deep:!!o.type.deep, h:+(bb.max.y-bb.min.y).toFixed(2), meshes:(()=>{let n=0;o.mesh.traverse(m=>{if(m.isMesh)n++;});return n;})()}; }, testLevelUp:(cls,lvl)=>{ if(cls){applyClass(cls,'male'); updatePlayerCharacter();} if(lvl)state.level=lvl; onLevelUp(); const card=document.querySelector('#levelup .rewards'); return {hpMax:state.hpMax, manaMax:state.manaMax, rows:card?card.querySelectorAll('.reward-row').length:0}; }, weaponFor:(cls)=>{ const pc=state.charClass; state.charClass=cls||pc; const out=RECIPES.filter(r=>typeof WEAPONS!=='undefined'&&WEAPONS[r.id]&&_canCraft(r)).map(r=>r.id); state.charClass=pc; return out; }, arrowDbg:()=>{ const pc=state.charClass; state.charClass='ranger'; const ra=RECIPES.filter(r=>_canCraft(r)&&SP_ARROWS[r.id]).map(r=>r.id); state.charClass='mage'; const ma=RECIPES.filter(r=>_canCraft(r)&&SP_ARROWS[r.id]).map(r=>r.id); state.charClass=pc; const fl={}; for(let i=0;i<40;i++){ const f=pickFlower().item; fl[f]=(fl[f]||0)+1; } return {arrowTypes:Object.keys(SP_ARROWS), fireFx:SP_ARROWS.fire_arrow, rangerCraftsArrows:ra, mageCraftsArrows:ma, flowerSpread:fl}; }, fireArrowTest:()=>{ state.charClass='ranger'; state.weapon='short_bow'; state.inv.fire_arrow=5; state._atkCD=0; const before=playerShots.length; fireArrow('fire_arrow'); const s=playerShots[playerShots.length-1]; return {spawned:playerShots.length-before, kind:s?s.kind:null, aoe:s?s.aoe:null, color:s?s.color:null, meshChildren:s&&s.mesh?s.mesh.children.length:0}; }, placeFlowers:()=>{ FLOWERS.forEach((f,i)=>{ const x=player.position.x-9+i*2.0, z=player.position.z+6; place(f.model,x,z,{targetH:1.2,tint:f.tint}); }); state.charClass='ranger'; state.weapon='short_bow'; state.inv.fire_arrow=9; state._atkCD=0; for(let k=0;k<3;k++)fireArrow('fire_arrow'); return playerShots.length; }, dyeDbg:(name)=>{ for(const k in _PETAL_EMOJI)state.inv[k]=6; const rec=DYE_RECIPES.find(r=>r[0]===(name||'Crimson'))||DYE_RECIPES[0]; const could=_dyeHas(rec[2]); _dyeTake(rec[2]); state.armorDye=rec[1]; _armorShown='?'; setArmorVisual(); const pm=player.userData&&player.userData.model; let applied=false; if(pm)pm.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color&&m.material.color.getHexString()===rec[1].slice(1))applied=true; }); openDyer(); return {recipes:DYE_RECIPES.length, names:DYE_RECIPES.map(r=>r[0]), could, dyedArmor:applied, dye:state.armorDye}; }, openDyerTest:()=>{ for(const k in _PETAL_EMOJI)state.inv[k]=6; openDyer(); return DYE_RECIPES.length; }, biomeAt:(r)=>{ const c=new THREE.Color(); biomeGroundColor(r,0,c); return {r, color:'#'+c.getHexString(), swamp:+swampMask(r,0).toFixed(2), desert:+desertMask(r,0).toFixed(2), ice:+iceMask(r,0).toFixed(2), dark:+darkMask(r,0).toFixed(2)}; }, perfStats:()=>{ let meshes=0,casters=0,objs=0,instanced=0; scene.traverse(o=>{ objs++; if(o.isInstancedMesh){instanced++;meshes++;} else if(o.isMesh){meshes++; if(o.castShadow)casters++;} }); return {drawCalls:renderer.info.render.calls, triangles:renderer.info.render.triangles, meshes, instanced, shadowCasters:casters, sceneObjects:objs, geometries:renderer.info.memory.geometries, textures:renderer.info.memory.textures}; }, jumpDbg:()=>({y:+player.position.y.toFixed(2), vy:+vy.toFixed(2), airJumps, grounded}),
+  patrolTest:()=>{ despawnCreatures(); PATROLS.length=0; player.position.set(420,0,0); spawnPatrol(); const pat=PATROLS[0]; if(!pat)return {spawned:0}; const n=pat.members.length, ang0=pat.ang; const shareHeading=pat.members.every(m=>m.patrol===pat && Math.abs(m.wdir-ang0)<0.001); const m0=pat.members[0], x0=m0.mesh.position.x, z0=m0.mesh.position.z; for(let k=0;k<25;k++)updateCombat(0.08); const marched=Math.hypot(m0.mesh.position.x-x0,m0.mesh.position.z-z0)>0.4; pat.t=0.001; updatePatrols(0.05); const aboutFaced=Math.abs((((pat.ang-ang0)%(2*Math.PI))+2*Math.PI)%(2*Math.PI)-Math.PI)<0.05; for(const mm of pat.members.slice()){ const ix=creatures.indexOf(mm); if(ix>=0){world.remove(mm.mesh);creatures.splice(ix,1);} } updatePatrols(0.05); const pruned=PATROLS.indexOf(pat)<0; return {spawned:n, shareHeading, marched, aboutFaced, prunedWhenDead:pruned}; }, forceSpawn:(n)=>{ for(let i=0;i<(n||6);i++)spawnCreature(); return creatures.filter(c=>!c.training).map(c=>({name:c.type.name, nightOnly:!!c.type.nightOnly})); }, setDay:(d)=>{ if(d!=null)state.tDay=d; return isDay(); }, spawnType:(key,dx,dz)=>{ const t=CREATURE_TYPES[key]; if(!t)return null; const c=makeCreature(t); if(t.stealth)c.visible=true; const x=player.position.x+(dx!=null?dx:5),z=player.position.z+(dz||0); c.position.set(x,groundY(x,z),z); world.add(c); const hp=Math.round((90+Math.min(state.day,30)*18)*t.hp*1.5); creatures.push({mesh:c,hp,max:hp,cd:0,bob:0,mats:[],flash:0,type:t,aggro:false,wdir:0,wt:1,dmgMul:1.5}); c.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(c); const src=MODELS[t.model]; let srcH=0; if(src){ src.updateMatrixWorld(true); const sbb=new THREE.Box3().setFromObject(src); srcH=+(sbb.max.y-sbb.min.y).toFixed(3); } return {x:+x.toFixed(1),z:+z.toFixed(1),h:+(bb.max.y-bb.min.y).toFixed(2),srcH,meshes:(()=>{let n=0;c.traverse(m=>{if(m.isMesh)n++;});return n;})()}; }, spawnLandmark:(kind,dx,dz)=>{ const x=player.position.x+(dx!=null?dx:7),z=player.position.z+(dz||0); makeLandmark(kind,x,z); return {x:+x.toFixed(1),z:+z.toFixed(1)}; }, qt2Check:()=>{ const r=QT2.raider_bounty,t=QT2.tough_slayer; const fr={type:CREATURE_TYPES.raider},fg={type:CREATURE_TYPES.glub},fde={type:CREATURE_TYPES.demon}; return {raiderKillsRaider:r?r.kill(fr):null, toughKillsGlub:t?t.kill(fg):null, toughKillsDemon:t?t.kill(fde):null, toughKillsRaider:t?t.kill(fr):null, drakeStillCreature:!!CREATURE_TYPES.drake, dragonIsBoss:!!BOSS_TYPES.dragon}; }, bossDbg:(key)=>{ const o=spawnBoss(key,player.position.x+9,player.position.z); if(!o)return null; o.mesh.updateMatrixWorld(true); const bb=new THREE.Box3().setFromObject(o.mesh); return {name:o.type.name, hp:o.hp, boss:!!o.boss, deep:!!o.type.deep, h:+(bb.max.y-bb.min.y).toFixed(2), meshes:(()=>{let n=0;o.mesh.traverse(m=>{if(m.isMesh)n++;});return n;})()}; }, testLevelUp:(cls,lvl)=>{ if(cls){applyClass(cls,'male'); updatePlayerCharacter();} if(lvl)state.level=lvl; onLevelUp(); const card=document.querySelector('#levelup .rewards'); return {hpMax:state.hpMax, manaMax:state.manaMax, rows:card?card.querySelectorAll('.reward-row').length:0}; }, weaponFor:(cls)=>{ const pc=state.charClass; state.charClass=cls||pc; const out=RECIPES.filter(r=>typeof WEAPONS!=='undefined'&&WEAPONS[r.id]&&_canCraft(r)).map(r=>r.id); state.charClass=pc; return out; }, arrowDbg:()=>{ const pc=state.charClass; state.charClass='ranger'; const ra=RECIPES.filter(r=>_canCraft(r)&&SP_ARROWS[r.id]).map(r=>r.id); state.charClass='mage'; const ma=RECIPES.filter(r=>_canCraft(r)&&SP_ARROWS[r.id]).map(r=>r.id); state.charClass=pc; const fl={}; for(let i=0;i<40;i++){ const f=pickFlower().item; fl[f]=(fl[f]||0)+1; } return {arrowTypes:Object.keys(SP_ARROWS), fireFx:SP_ARROWS.fire_arrow, rangerCraftsArrows:ra, mageCraftsArrows:ma, flowerSpread:fl}; }, fireArrowTest:()=>{ state.charClass='ranger'; state.weapon='short_bow'; state.inv.fire_arrow=5; state._atkCD=0; const before=playerShots.length; fireArrow('fire_arrow'); const s=playerShots[playerShots.length-1]; return {spawned:playerShots.length-before, kind:s?s.kind:null, aoe:s?s.aoe:null, color:s?s.color:null, meshChildren:s&&s.mesh?s.mesh.children.length:0}; }, placeFlowers:()=>{ FLOWERS.forEach((f,i)=>{ const x=player.position.x-9+i*2.0, z=player.position.z+6; place(f.model,x,z,{targetH:1.2,tint:f.tint}); }); state.charClass='ranger'; state.weapon='short_bow'; state.inv.fire_arrow=9; state._atkCD=0; for(let k=0;k<3;k++)fireArrow('fire_arrow'); return playerShots.length; }, dyeDbg:(name)=>{ for(const k in _PETAL_EMOJI)state.inv[k]=6; const rec=DYE_RECIPES.find(r=>r[0]===(name||'Crimson'))||DYE_RECIPES[0]; const could=_dyeHas(rec[2]); _dyeTake(rec[2]); state.armorDye=rec[1]; _armorShown='?'; setArmorVisual(); const pm=player.userData&&player.userData.model; let applied=false; if(pm)pm.traverse(m=>{ if(m.isMesh&&m.material&&m.material.color&&m.material.color.getHexString()===rec[1].slice(1))applied=true; }); openDyer(); return {recipes:DYE_RECIPES.length, names:DYE_RECIPES.map(r=>r[0]), could, dyedArmor:applied, dye:state.armorDye}; }, openDyerTest:()=>{ for(const k in _PETAL_EMOJI)state.inv[k]=6; openDyer(); return DYE_RECIPES.length; }, biomeAt:(r)=>{ const c=new THREE.Color(); biomeGroundColor(r,0,c); return {r, color:'#'+c.getHexString(), swamp:+swampMask(r,0).toFixed(2), desert:+desertMask(r,0).toFixed(2), ice:+iceMask(r,0).toFixed(2), dark:+darkMask(r,0).toFixed(2)}; }, perfStats:()=>{ let meshes=0,casters=0,objs=0,instanced=0; scene.traverse(o=>{ objs++; if(o.isInstancedMesh){instanced++;meshes++;} else if(o.isMesh){meshes++; if(o.castShadow)casters++;} }); return {drawCalls:renderer.info.render.calls, triangles:renderer.info.render.triangles, meshes, instanced, shadowCasters:casters, sceneObjects:objs, geometries:renderer.info.memory.geometries, textures:renderer.info.memory.textures}; }, jumpDbg:()=>({y:+player.position.y.toFixed(2), vy:+vy.toFixed(2), airJumps, grounded}),
   dprDbg:()=>{ const c=document.querySelector('#app canvas'); const r0=+renderer.getPixelRatio().toFixed(3), w0=c.width; _setDPR(0); const rLow=+renderer.getPixelRatio().toFixed(3), wLow=c.width; let ok=true; try{ composer.render(); }catch(e){ ok=false; } _setDPR(_DPR_STEPS.length-1); const rHi=+renderer.getPixelRatio().toFixed(3); return {steps:_DPR_STEPS, r0, rLow, rHi, canvasShrank:wLow<w0, renderedAtLow:ok, droppedThenRestored:(rLow<r0 && rHi>rLow)}; }, hpset:(f)=>{ state.hp=Math.max(0,Math.min(state.hpMax,(f==null?0.5:f)*state.hpMax)); if(typeof renderHearts==='function')renderHearts(); return {hp:state.hp,hpMax:state.hpMax}; }, levelDbg:(key,n)=>{ const t=CREATURE_TYPES[key]; if(!t)return null; const out=[]; for(let i=0;i<(n||10);i++)out.push(rollMobLevel(t,200,0)); const fake={type:t,lvl:out[0]}; return {key, name:t.name, range:lvRangeOf(t), rolls:out, lo:Math.min(...out), hi:Math.max(...out), numberShownVsLv1:lvKnown(fake), kToDiscover:killsToDiscover(t)}; }, combatFixTest:()=>{ const R={}; state.charClass='ranger'; state.weapon='short_bow'; state._atkCD=0; const t=Object.values(CREATURE_TYPES).find(x=>!x.stealth&&!x.ranged&&!x.explode); const bx=700,bz=0; player.position.set(bx,player.position.y,bz); player.rotation.y=0;
     let cs=makeCreature(t); cs.position.set(bx+10,0,bz); world.add(cs); let os={mesh:cs,hp:999,max:999,cd:0,bob:0,mats:[],flash:0,type:t,aggro:false,wdir:0,wt:1,dmgMul:1}; creatures.push(os); _lockFoe=os;   // TAB no-turn: locked foe to the +x SIDE (90deg off the +z facing)
     const y0=+player.rotation.y.toFixed(3); state._atkCD=0; playerShoot(); const y1=+player.rotation.y.toFixed(3); const sh=playerShots[playerShots.length-1];
@@ -5423,6 +5479,16 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
   // gather the nearest node deterministically (find a visible node, tp to it, interact)
   gatherNearest:()=>{ const n=nodes.find(n=>n.mesh.visible); if(!n)return null; const p=new THREE.Vector3(); n.mesh.getWorldPosition(p); player.position.set(p.x,0,p.z+1.5); updateInteract(); if(nearest){ nearest.action(); return n.item; } return null; },
   step:(dt)=>{ if(!ready)return; if(!state.running)state.running=true; updatePlayer(dt); updateCutaway(dt); updateWorld(dt); updateInteract(); Needs.tick(dt); },
+  sim:(n,dt)=>{ if(!ready)return 0; if(!state.running)state.running=true; const d=Math.min(0.05,dt||0.05); for(let i=0;i<(n||1);i++)simTick(d); return n||1; },   // QA: run the FULL sim tick (combat/AI/drops/mounts/pets) N times — headless rAF is 1fps
+  qaPos:()=>({ nodes:nodes.map(n=>{ const p=new THREE.Vector3(); n.mesh.getWorldPosition(p); return {item:n.item,x:+p.x.toFixed(1),z:+p.z.toFixed(1)}; }), neighbors:neighbors.map(g=>({name:g.userData.name,x:+g.position.x.toFixed(1),z:+g.position.z.toFixed(1)})), inter:interactables.map(i=>{ const p=new THREE.Vector3(); try{ i.node.getWorldPosition(p); }catch(e){} return {label:String(i.label||'').slice(0,40),x:+p.x.toFixed(1),z:+p.z.toFixed(1)}; }) }),   // QA: positions of gatherables/neighbors/interactables
+  qaBossHunt:()=>{ const bk='golem', spec={tid:'boss_hunt',p:{bossKey:bk,bossName:(BOSS_TYPES[bk]&&BOSS_TYPES[bk].name)||'Champion'},title:'QA boss hunt'}; const id=genQuestDef(spec); state.activeQuests=state.activeQuests||{}; state.activeQuests[id]={accepted:true}; Quests.complete(id,'accept'); onQuestAccepted(id); return {id, lair:state.activeQuests[id].lair, bosses:creatures.filter(c=>c._questId===id).length}; },   // QA: start a boss-hunt quest
+  qaQuest:(id)=>({q:state.activeQuests&&state.activeQuests[id], slain:Quests.isDone(id,'slay'), bosses:creatures.filter(c=>c._questId===id).map(c=>({x:Math.round(c.mesh.position.x),z:Math.round(c.mesh.position.z),hp:Math.round(c.hp)}))}),
+  qaCoopMock:(sb)=>{ COOP.sb=sb; if(!COOP.id)COOP.id='qa'+Math.random().toString(36).slice(2,8); return COOP.id; }, qaCoop:()=>({on:COOP.on,id:COOP.id,room:COOP.room,peers:Object.keys(COOP.peers),host:COOP.amHost(),party:Object.keys(COOP.party||{}),mobs:Object.keys(COOP.mobs).length,drops:drops.length,bags:lootBags.length}),   // QA: inject a fake relay client (no production Supabase traffic) / inspect co-op state
+  qaDungeon:(on)=>{ try{ if(on)enterDungeon(); else exitDungeon(); }catch(e){ return String(e); } return DUNGEON.inDungeon; }, qaExitCastle:()=>{ try{ exitCastle(); }catch(e){ return String(e); } return CASTLE.inCastle; },   // QA: dungeon/castle entry+exit for the soak
+  qaTrade:(op,a)=>{ try{ const F={request:requestTrade,add:tradeAddItem,coin:tradeCoin,confirm:tradeConfirm,party:requestParty,close:()=>closeTrade()}; if(F[op])F[op](a); }catch(e){ return String(e); } const s=state.tradeSession; return {open:!!tradeOpen,pending:state.tradePending&&state.tradePending.dir,offer:s&&s.offer,theirs:s&&s.theirs,confirmed:s&&s.confirmed,theirConfirmed:s&&s.theirConfirmed}; },   // QA: drive the real trade/party functions
+  qaFace:(a)=>{ player.rotation.y=a; return player.rotation.y; }, qaPad:()=>pollGamepad(),qaTouch:()=>({x:touchMove.x,z:touchMove.z}), qaMenu:()=>({root:(_gpRoot()||{}).id||null,build:!!BMODE.on,map:!!mapOpen}),   // QA: poll the gamepad once / read the virtual stick / which menu layer owns input
+  qaNear:(d)=>{ const n=creatures.length; spawnCreature(); if(creatures.length===n)return null; const c=creatures[creatures.length-1]; const x=player.position.x+Math.sin(player.rotation.y)*(d||3), z=player.position.z+Math.cos(player.rotation.y)*(d||3); c.mesh.position.set(x,groundY(x,z),z); _lockFoe=c; return {name:c.type.name,hp:c.hp,max:c.max,lvl:(typeof mobLvlOf==='function'?mobLvlOf(c):null),dmg:c.type.dmg}; },   // QA: spawn ONE natural creature next to the player and lock it
+  foes:(n)=>creatures.map(c=>({x:+c.mesh.position.x.toFixed(1),z:+c.mesh.position.z.toFixed(1),name:c.type.name,hp:Math.round(c.hp),max:Math.round(c.max),d:+Math.hypot(c.mesh.position.x-player.position.x,c.mesh.position.z-player.position.z).toFixed(1),aggro:!!c.aggro,boss:!!c.boss,vis:c.mesh.visible,locked:c===_lockFoe})).sort((a,b)=>a.d-b.d).slice(0,n||8),   // QA: nearest creatures + lock state
   // FULL AUTOMATED PLAYTHROUGH — drives the REAL interaction handlers to complete every quest line + craft + day.
   selftest:()=>{ const R={}; state.running=true; state.level=99; state._selftesting=true;   // open all level gates so the craft-dependent checks below aren't blocked (the XP/leveling block at the end tests the gate itself)
     const fire=(sub)=>{ const it=interactables.find(i=>i.label&&i.label.toLowerCase().includes(sub.toLowerCase())); if(!it){ R['MISSING_'+sub.replace(/\s+/g,'_')]=true; return false;} it.node.getWorldPosition(_np); player.position.set(_np.x,_np.y,_np.z+0.6); it.action(); return true; };
@@ -5541,7 +5607,7 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
     { state.sfxOn=false; let accessed=false; const realBuf=SFX.buf; Object.defineProperty(SFX,'buf',{get(){accessed=true;return realBuf;},configurable:true}); SFX.play('pickup'); R.sfx_gate=!accessed; Object.defineProperty(SFX,'buf',{value:realBuf,writable:true,configurable:true}); state.sfxOn=true; }  // muted SFX never touches the sample buffer
     { state.reduce=true; shakeAmt=0; shake(1.0); R.reduce_motion=(shakeAmt===0); const n0=ephemeral.length; confetti(player.position.clone(),28); R.reduce_confetti=((ephemeral.length-n0)<=6); state.reduce=false; }
     R.particle_pool=(pBox('#fff').geometry===_pBoxGeo && pBall(1,'#fff').geometry===_pBallGeo && pMat('#abc')===pMat('#abc'));   // particles share geometry AND cached materials
-    { state.giggle=99999; const before=DYN_LIGHTS.length; for(let i=0;i<20;i++){ Inv.add('crystal',2); Inv.add('wood',1); craft('lantern'); } R.light_cap=(DYN_LIGHTS.length<=8 && DYN_LIGHTS.length>before); }  // infinite lanterns can't exceed the light cap
+    { state.giggle=99999; const before=DYN_LIGHTS.length; for(let i=0;i<20;i++){ Inv.add('crystal',2); Inv.add('wood',1); craft('lantern'); } R.light_cap=(DYN_LIGHTS.length<=8 && (DYN_LIGHTS.length>before || before>=8)); }   /* before>=8: a 2nd selftest() in the same session starts already at the cap */  // infinite lanterns can't exceed the light cap
     { const realSave=localStorage.getItem('ww2_save');   // snapshot the live save, restore after
       const bad={v:1,inv:{wood:'NaN',bogus:5,stone:3},goals:[{type:'__dead',done:true}],questsDone:{'main.disco':1,'x.y':true},day:-5,giggle:1e99,tod:1.4,req:{item:'gold',qty:-2,bonus:'wood'}};
       window.__WW__.loadBlob(bad);
@@ -5566,6 +5632,7 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
       player.position.set(h.doorPos.x,0.3,h.doorPos.z); if(h.doorHinge)h.doorHinge.rotation.y=-1.45; const _stE=state._selftesting; state._selftesting=false; updateHomes(0.1); state._selftesting=_stE;   // drive the REAL proximity auto-door — force the door already-swung-open so the new ">=90% open" entry gate fires on this single tick; temporarily clear the selftest gate so the shipped entry path runs
       R.home_enter_path = (h.active===true);
       R.home_built = !!(h.built && h.interior && h.chest && h.npc);
+      try{ h.chest.userData.looted=false; }catch(e){}   /* QA: re-arm the chest so a 2nd selftest() in one session isn't judged against run 1's already-emptied chest */
       lootChest(h, h.chest); if(lootOpen)takeAllLoot(lootOpen); R.home_loot = ((state.inv.coin||0) > c0) && h.chest.userData.looted===true;   // chest opens the loot modal -> take all -> coins land in inventory
       h.active=false; updateHomes(0.25); }
     else { R.home_built=false; R.home_loot=false; R.home_enter_path=false; }
@@ -5788,8 +5855,9 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
         it.qty=0; v.restockDay=(state.day||1)-7; openVendor(vh); const restocked=(it.qty===it.max);   // 7 game-days later -> restocked
         R.npc_shop=(homes.filter(h=>h.vendor).length>=2 && bought && restocked); closeShop(); } else R.npc_shop=false; }
     // P7 NPC MOVEMENT: a wandering creature FACES its travel direction (was raw wander angle = 90° sideways)
-    { const _t=state.tod,_sp=state._spawnT; state.tod=0.9; state._spawnT=99; despawnCreatures(); spawnCreature(); const c=creatures[0];
-      if(c){ c.aggro=false; c.wdir=1.2; c.wt=99; c.mesh.rotation.y=99; for(let i=0;i<40;i++) updateCombat(0.04);
+    { const _t=state.tod,_sp=state._spawnT; state.tod=0.9; state._spawnT=99; despawnCreatures(); for(let _k=0;_k<10&&!creatures.length;_k++) spawnCreature(); const c=creatures[0];   /* QA: spawnCreature() can abort (training-yard re-roll) -> retry instead of failing on an empty list */
+      if(c){ { const _fx=player.position.x+90, _fz=player.position.z; c.mesh.position.set(_fx,groundY(_fx,_fz),_fz); }   /* QA: park it 90 u away so a random spawn inside its aggro radius can't turn to face the player */
+        c.aggro=false; c.provoked=false; c.wdir=1.2; c.wt=99; c.mesh.rotation.y=99; for(let i=0;i<40;i++) updateCombat(0.04);
         const want=faceVel(Math.cos(c.wdir),Math.sin(c.wdir)), d=Math.atan2(Math.sin(c.mesh.rotation.y-want),Math.cos(c.mesh.rotation.y-want)); R.npc_facing=(Math.abs(d)<0.2); } else R.npc_facing=false;
       despawnCreatures(); state.tod=_t; state._spawnT=_sp; }
     // E6 FUN EVENTS: the invisible "TV turns on" event REMOVED; confetti+ducks KEPT; ~6 new surprises that spawn VISIBLE effects
@@ -5856,6 +5924,23 @@ combatTest:()=>{ const out={}; try{ const t=Object.values(CREATURE_TYPES).find(x
       &&R.mine_pickaxe&&R.mine_enter&&R.mine_dig&&R.mine_exit&&R.armor_craft&&R.armor_reduces&&R.rarity_tiers&&R.rarity_loot&&R.combat_anim&&R.gear_equip&&R.dice_rolls&&R.dmg_popup&&R.menu
       &&R.training_ground
       &&R.hands_default&&R.weapon_2h&&R.dualwield&&R.offhand_persist&&R.charm_quiver;
+    // ---- QA 2026-12-08 checks (added; nothing above was weakened) ----
+    try{ const _t=[state.hasPickaxe,state.hasShovel,state.hasRod,state.pickTier,state.shovelTier];   // Continue must keep your pickaxe/shovel/rod (a comment once swallowed these load lines)
+      state.hasPickaxe=true; state.hasShovel=true; state.hasRod=true; state.pickTier=2; state.shovelTier=1; save();
+      state.hasPickaxe=false; state.hasShovel=false; state.hasRod=false; state.pickTier=0; state.shovelTier=0; load();
+      R.qa_tools_persist=(state.hasPickaxe===true&&state.hasShovel===true&&state.hasRod===true&&state.pickTier===2&&state.shovelTier===1);
+      [state.hasPickaxe,state.hasShovel,state.hasRod,state.pickTier,state.shovelTier]=_t; save(); }catch(e){ R.qa_tools_persist=false; }
+    try{ const _mk=makeCreature(CREATURE_TYPES.raider); world.add(_mk); creatures.push({mesh:_mk,hp:50,max:50,cd:0,bob:0,mats:[],flash:0,type:CREATURE_TYPES.raider,aggro:false,wdir:0,wt:1,dmgMul:1}); _lockFoe=creatures[creatures.length-1]; despawnCreatures();
+      R.qa_despawn_clears_lock=(_lockFoe===null); }catch(e){ R.qa_despawn_clears_lock=false; }
+    try{ const _o=state.offhand,_b=state._blocking,_hp=state.hp,_iv=state._invuln,_hm=state.hpMax; state.offhand='wood_shield'; const _sw=(blk)=>{ let tot=0; for(let i=0;i<200;i++){ state.hp=state.hpMax=400; state._invuln=0; state._blocking=blk; damagePlayer(30,0); tot+=400-state.hp; } return tot/200; };   // shield: holding block must cut damage (the con-cap used to swallow it)
+      const _un=_sw(false), _bl=_sw(true); R.qa_shield_block=(_bl<_un*0.75); state.offhand=_o; state._blocking=_b; state.hp=_hp; state._invuln=_iv; state.hpMax=_hm; renderHearts(); }catch(e){ R.qa_shield_block=false; }
+    try{ const _ry=player.rotation.y, _lf=_lockFoe, px=player.position.x, pz=player.position.z; player.rotation.y=0; const _fk=makeCreature(CREATURE_TYPES.raider); world.add(_fk); const _co={mesh:_fk,hp:50,max:50,cd:0,bob:0,mats:[],flash:0,type:CREATURE_TYPES.raider,aggro:false,wdir:0,wt:1,dmgMul:1}; creatures.push(_co); _lockFoe=_co;   // TAB-lock = reticle only: a foe dead ahead is aimed at, one off to the side is NOT (body never snaps)
+      _fk.position.set(px,0,pz+6); const _ahead=(aimDir().lock===_co); _fk.position.set(px+6,0,pz); const _side=(aimDir().lock!==_co); R.qa_lock_cone=(_ahead&&_side);
+      creatures.splice(creatures.indexOf(_co),1); world.remove(_fk); _lockFoe=_lf; player.rotation.y=_ry; }catch(e){ R.qa_lock_cone=false; }
+    try{ let _dm=0; for(const [x,z] of [[700,0],[0,700],[-700,0],[0,-700]]){ if(desertMask(x,z)>0.5)_dm++; } R.qa_desert_biome=(_dm>=1); }catch(e){ R.qa_desert_biome=false; }   // the desert ring exists where sandTest assumed (sandTest's old hard-coded point was just in the wrong place)
+    try{ const _id=genQuestDef({tid:'boss_hunt',p:{bossKey:'golem',bossName:'QA Champion'},title:'QA lair'}); state.activeQuests=state.activeQuests||{}; state.activeQuests[_id]={accepted:true}; Quests.complete(_id,'accept'); onQuestAccepted(_id); const _lair=state.activeQuests[_id].lair;   // boss_hunt: kill the player's escort/boss, die/despawn -> the boss re-appears at ITS OWN lair, not the respawn point
+      despawnCreatures(); const _p0=player.position.clone(); player.position.set(_lair.x+10,0,_lair.z); lairTick(); const _bs=creatures.filter(c=>c._questId===_id); R.qa_lair_respawn=(_bs.length===1 && Math.hypot(_bs[0].mesh.position.x-_lair.x,_bs[0].mesh.position.z-_lair.z)<30);
+      despawnCreatures(); delete state.activeQuests[_id]; player.position.copy(_p0); }catch(e){ R.qa_lair_respawn=false; }
     state._selftesting=false;
     return R; } };
 </script>

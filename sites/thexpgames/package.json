@@ -1,0 +1,37 @@
+{
+  "name": "thexpgames",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The XP Games - second-brand arcade portal. Reuses the ForgeFlow Games Supabase registry, game CDN, auth/XP and portal bridge (../../src/lib).",
+  "scripts": {
+    "dev": "vite --port 5190",
+    "prebuild": "node scripts/snapshot.mjs",
+    "build": "node scripts/typecheck.mjs && vite build",
+    "postbuild": "node scripts/postbuild.mjs",
+    "preview": "vite preview --port 5191",
+    "deploy": "node scripts/deploy.mjs",
+    "typecheck": "node scripts/typecheck.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^5.1.0",
+    "@fontsource-variable/inter": "^5.1.0",
+    "@supabase/supabase-js": "^2.56.0",
+    "motion": "^11.15.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "playwright": "^1.58.0",
+    "postcss": "^8.4.49",
+    "sharp": "^0.33.5",
+    "tailwindcss": "^3.4.11",
+    "typescript": "^5.5.3",
+    "vite": "^6.0.0"
+  }
+}

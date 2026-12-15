@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Warboard Chess achievements harness</title>
+<style>body{font:13px monospace;background:#111;color:#cfe;margin:8px}iframe{width:640px;height:400px;border:1px solid #444}pre{white-space:pre-wrap}</style></head>
+<body>
+<!-- Verification page: embeds the game the way the portal does and plays the portal's role (listens for
+     forgeflow:achievement, answers with forgeflow:identity). Open it from the preview server:
+     /games/warboard-chess/runtime/sim/achievements_harness.html  — the result is in #out and window.__RESULT__. -->
+<iframe id="f"></iframe>
+<pre id="out">running…</pre>
+<script>
+const out = document.getElementById("out"), msgs = [], checks = [];
+const f = document.getElementById("f"), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+window.addEventListener("message", (e) => { if (e.source === f.contentWindow && e.data && typeof e.data === "object") msgs.push(JSON.parse(JSON.stringify(e.data))); });
+const check = (name, ok, detail) => { checks.push({ name, ok: !!ok, detail }); };
+const achMsgs = () => msgs.filter((m) => m.type === "forgeflow:achievement");
+const slugs = () => achMsgs().map((m) => m.achievementSlug).sort();
+const same = (a, b) => JSON.stringify(a) === JSON.stringify([...b].sort());
+const L = (s) => s.trim().split(/\s+/).map((m) => { const x = m.split("-"); return x[2] ? [x[0], x[1], x[2]] : [x[0], x[1]]; });
+(async () => {
+  try { localStorage.removeItem("ffg_ach_warboard-chess"); } catch (e) {}
+  f.src = "../../index.html?harness=1";
+  for (let i = 0; i < 300 && !(f.contentWindow && f.contentWindow.__FFG3D__ && f.contentWindow.__FFG3D__.controller); i++) await sleep(100);
+  const T = f.contentWindow.__FFG3D__.controller.__test;
+  // ?fast=1 (software-GL headless runs, ~1 fps): stop the render loop and step tweens/updaters from a timer, like smoke_test.py does
+  if (/[?&]fast=1/.test(location.search)) { const k = f.contentWindow.__FFG3D__.kernel; k.stop(); let t = 0; setInterval(() => { t += 1 / 30; k._stepTweens(1 / 30); for (const u of k._updaters.slice()) u(1 / 30, t); }, 8); }
+  await sleep(500);
+  const idle = async () => { for (let i = 0; i < 400 && T.busy(); i++) await sleep(50); await sleep(150); };
+  check("game asked who is signed in (forgeflow:whoami)", msgs.some((m) => m.type === "forgeflow:whoami"), msgs.map((m) => m.type));
+
+  // 1. scripted play without the flag posts nothing and counts nothing
+  T.setLevel("advanced"); await T.start(); await sleep(300);
+  await T.playLine(L("e2-e4 e7-e5 f1-c4 b8-c6 d1-h5 g8-f6 h5-f7")); await idle();
+  check("scholar's mate was actually played (checkmate)", T.state().status && T.state().status.checkmate, T.state().status);
+  check("scripted game awards nothing without the flag", achMsgs().length === 0 && T.ach.unlock("first_win") === false && T.ach.counters().wins === 0, achMsgs());
+
+  // 2. flag on: the human's checkmate (Advanced) posts the exact set
+  T.ach.enable(true);
+  await T.start(); await sleep(300);
+  await T.playLine(L("e2-e4 e7-e5 f1-c4 b8-c6 d1-h5 g8-f6 h5-f7")); await idle();
+  const g1 = ["beat_advanced", "clean_win", "first_capture", "first_win", "give_check", "keep_queen", "quick_mate"];
+  check("Qxf7# at Advanced posts first_capture, give_check, first_win, beat_advanced, keep_queen, clean_win, quick_mate", same(slugs(), g1), slugs());
+  check("message has the exact shape {type, achievementSlug}", achMsgs().every((m) => Object.keys(m).sort().join() === "achievementSlug,type" && m.type === "forgeflow:achievement"), achMsgs());
+  check("win counter is 1", T.ach.counters().wins === 1, T.ach.counters());
+
+  // 3. en passant + castling (the opponent's own moves never award)
+  msgs.length = 0;
+  await T.start(); await sleep(300);
+  await T.playLine(L("e2-e4 a7-a6 e4-e5 d7-d5 e5-d6 g8-f6 g1-f3 b8-c6 f1-e2 e7-e6 e1-g1")); await idle();
+  check("en passant + castle post en_passant and castle only", same(slugs(), ["castle", "en_passant"]), slugs());
+  // 4. promotion
+  msgs.length = 0;
+  await T.start(); await sleep(300);
+  await T.playLine([["h2", "h4"], ["g7", "g5"], ["h4", "g5"], ["a7", "a6"], ["g5", "g6"], ["b7", "b6"], ["g6", "h7"], ["c7", "c6"], ["h7", "g8", "Q"]]); await idle();
+  check("promotion posts promote only", same(slugs(), ["promote"]), slugs());
+
+  // 5. the computer's moves never award
+  msgs.length = 0;
+  T.setLevel("novice"); await T.start(); await sleep(300);
+  await T.move("e2", "e4");
+  for (let i = 0; i < 200 && T.state().moveLog.length < 2; i++) await sleep(100);
+  await idle();
+  check("the computer replied", T.state().moveLog.length >= 2, T.state().moveLog);
+  check("a quiet opening move and the computer's reply post nothing", achMsgs().length === 0, achMsgs());
+
+  // 6. guest -> signed-in resend
+  msgs.length = 0;
+  const earned = ["beat_advanced", "castle", "clean_win", "en_passant", "first_capture", "first_win", "give_check", "keep_queen", "promote", "quick_mate"];
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(300);
+  check("identity signedIn:true resends every earned slug once", same(slugs(), earned), slugs());
+  msgs.length = 0;
+  f.contentWindow.postMessage({ type: "forgeflow:identity", signedIn: true }, "*"); await sleep(200);
+  check("a second signedIn:true does not resend", achMsgs().length === 0, achMsgs());
+
+  // 7. online win: the opponent resigns after 5 moves each
+  msgs.length = 0;
+  T.setNet(true); await T.start(); await sleep(300);
+  await T.playLine(L("e2-e4 e7-e5 g1-f3 b8-c6 f1-b5 a7-a6 b5-a4 g8-f6 e1-g1 f8-e7")); await idle();
+  T.peerMessage("resign", { side: "b" }); await sleep(300);
+  check("opponent resigning after 10 plies posts online_win only", same(slugs(), ["online_win"]), slugs());
+  T.setNet(false);
+  check("win counter is 2 (computer win + online win)", T.ach.counters().wins === 2, T.ach.counters());
+  // 8. a very short online game (resign at once) is not a win
+  msgs.length = 0;
+  T.setNet(true); await T.start(); await sleep(300);
+  await T.playLine(L("e2-e4")); await idle(); T.peerMessage("resign", { side: "b" }); await sleep(300);
+  check("an online game that ended after 1 move awards nothing", achMsgs().length === 0, achMsgs());
+  T.setNet(false);
+  check("every earned slug is a defined one (list)", T.ach.list().filter((a) => a.earned).length === earned.length + 1, T.ach.list().filter((a) => a.earned).map((a) => a.slug));
+  const ok = checks.every((c) => c.ok);
+  window.__RESULT__ = { ok, checks };
+  out.textContent = (ok ? "ALL PASSED" : "FAILED") + "\n" + checks.map((c) => (c.ok ? "PASS " : "FAIL ") + c.name + (c.ok ? "" : "  -> " + JSON.stringify(c.detail))).join("\n");
+})().catch((e) => { window.__RESULT__ = { ok: false, error: String(e) }; out.textContent = "ERROR " + e + "\n" + (e && e.stack); });
+</script></body></html>

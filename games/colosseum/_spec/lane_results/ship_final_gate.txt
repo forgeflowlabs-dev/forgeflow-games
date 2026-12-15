@@ -1,0 +1,73 @@
+SHIP CHECK  C:\Users\TestRun\Claude Claw\forgeflow-games\games\colosseum\_work\sim_r4\colosseum  [d792ec5139879a14]  kit ladder  seeds 100 x 2 sets
+  sim {"combat":"1e70ce27260781e6","ai":"8149821d171786e5","match":"b4c4f600d04551a9","weapons":"66750702c542ebd6","roster":"74785bfd3fbc740c"}  personas {"committed":"24d40f37b5568506","upgraded":"73c4bc83b3623789"}  cheap 7e9ea47beaea35f3  harness c037cccb81676866
+  noise band (duelist and novice kit-ladder cells, set A v set B): up to 13 points; jousts left out (their own sim)
+-- wins of 200 (both sets) on every bout
+                 t1   t2   t3   t4   g1   g2   g3   g4   g5   j1   v1   v2   v3   v4   v5   j2   p1   p2   p3   p4   j3   m1   c1   c2   c3   k1   k2   k3   c4   l1   l2   l3  pit
+  duelist         200  200  148  173  199   92  185   92  194   18  188  147   88   90  161    0  138  109   94   42    0   93  123   36  186  200   57  192   56   54   74   83    0
+  novice          200  184   54   48  151   76  168    1   18   18    0    0   85    0    1    0   57    0    1    0    0   14    1   35  100  127    2  153    0    1    0    0    0
+  novice@m3       200  194  168  181  197  181  198   95  193   18  151  156  172    3  133    0  190   34   60    5    0  153   73  123  200  188   40  200    7   12   27   31    0
+  novice@easy     200  195  177  176  199  191  200  141  187   18  165  165  162    6  150    0  191   43   68    4    0  146   82  119  197  190   50  200    9   27   26   32    0
+  novice@easy+m3  200  196  196  191  200  200  200  198  192   18  195  181  189  185  196    0  200  174  167  165    0  178  192  169  200  190  153  200  147  137  191  188    0
+PASS  A   probes combat 0, match 0, joust 0, attributes 0, inventory 0, blacksmith 0, duel 0; determinism: main-thread replays 16/16, same-process repeats 16/16; all 33 bouts resolve: yes
+FAIL  B   skilled reference (duelist), normal: set A: t1 100 tiro 96 gregarius 80 veteranus 74 primus 35 champion 42 legend 41 (monotonic within noise); set B: t1 100 tiro 91 gregarius 82 veteranus 73 primus 33 champion 48 legend 38 (NOT monotonic); every bout >= 20% (jousts out, the Pit below): under: A:c2 18%, B:p4 19%, B:c2 18%; the Pit, duelist median survival 156 s (round 4: 173 s; must not fall below); champions and bosses 15-85%: g5 94/100, v5 80/81, p4 23/19, m1 46/47, c1 59/64, c4 25/31, l2 39/35, l3 42/41
+FAIL  C   beginner (novice persona): novice set A: t1 100 tiro 57 gregarius 29! veteranus 0!; novice set B: t1 100 tiro 60 gregarius 28! veteranus 0!; novice@m3 set A: veteranus 47; novice@m3 set B: veteranus 48; novice@easy set A: tiro 92 gregarius 89 veteranus 54 primus 37; novice@easy set B: tiro 94 gregarius 87 veteranus 53 primus 39; novice easy at mercy 3, every bout >= 8% (jousts and the Pit out): met
+FAIL  D   waiters (fanparry, reflexparry, delayparry, parryfish, guardcut, guardbait, fanstep, turtle) on every duel bout from gregarius up: <= duelist + 10 points, none on the clock. wins of 200: duelist g1 199 g4 92 g5 194 v1 188 v4 90 v5 161 p4 42 m1 93 c1 123 c4 56 l2 74 l3 83
+        fanparry g1 102 g4 0 g5 0 v1 5 v4 0 v5 17 p4 1 m1 0 c1 21 c4 14 l2 1 l3 1
+        reflexparry g1 32 g4 0 g5 1 v1 1 v4 2 v5 102 p4 0 m1 1 c1 1 c4 0 l2 3 l3 13
+        delayparry g1 33 g4 0 g5 3 v1 60 v4 7 v5 54 p4 0 m1 0 c1 0 c4 1 l2 0 l3 0
+        parryfish g1 0 g4 0 g5 0 v1 0 v4 0 v5 0 p4 0 m1 0 c1 0 c4 0 l2 0 l3 0
+        guardcut g1 1 g4 1 g5 0 v1 0 v4 0 v5 0 p4 0 m1 0 c1 0 c4 0 l2 0 l3 0
+        guardbait g1 1 g4 0 g5 0 v1 0 v4 0 v5 0 p4 0 m1 0 c1 0 c4 0 l2 0 l3 0
+        fanstep g1 180 g4 0 g5 1 v1 38 v4 20 v5 29 p4 4 m1 0 c1 49 c4 32 l2 2 l3 0
+        turtle g1 0 g4 111 g5 0 v1 0 v4 0 v5 0 p4 0 m1 0 c1 0 c4 0 l2 0 l3 0
+        over: B:turtle g4 59% v duelist 47%
+        clock wins: A:fanparry v1 1, A:delayparry v1 9, A:fanstep v1 8, A:reflexparry v4 1, A:delayparry v4 2, A:fanstep v4 3, A:reflexparry v5 4, A:delayparry v5 1, A:fanparry p4 1, A:fanstep p4 3, A:fanparry c1 9, A:reflexparry c1 1, A:fanstep c1 23, A:delayparry c4 1, A:fanstep c4 1, A:reflexparry l2 2, A:reflexparry l3 2, B:delayparry v1 10, B:fanstep v1 6, B:reflexparry v4 1, B:delayparry v4 3, B:fanstep v4 3, B:reflexparry v5 4, B:fanstep p4 1, B:fanparry c1 10, B:fanstep c1 16, B:fanstep c4 3, B:fanparry l2 1, B:reflexparry l2 1
+PASS  E   g4: walk-in-and-click 10/14% (<= 50), masher 1/0% (<= 40); info: duelist 46%, novice 1%, t4 inclick 61%
+FAIL  F   10-s stretches with no blow thrown within reach (two hostiles within 4 m): duelist+novice duel bouts 21, AI pairs 0 (both must be 0; info: masher/audit/turtle 0); duelist referee endings % by rank (<= 8): tiro 1.0/2.0, gregarius 1.7/0.0, veteranus 2.0/1.3, primus 5.0/6.0, champion 13.5/12.5, legend 11.5/12.0; novice referee endings % by rank (<= 8): tiro 0.0/0.0, gregarius 0.0/0.0, veteranus 0.0/0.0, primus 0.0/0.0, champion 0.0/1.0, legend 0.5/0.5
+FAIL  S7  duelist duel median length: tiro 55 s, gregarius 63 s, veteranus 103 s, primus 110 s, champion 132 s, legend 126 s (veteranus 60-100, legend <= 140)
+INFO  G   other cheap scripts, wins of 200 on t1 + duel bouts (t1 t2 t4 g1 g4 g5 v1 v4 v5 p4 m1 c1 c4 l2 l3):
+          inclick       200/56/122/26/24/0/0/0/0/0/35/0/0/0/0  (clock wins 0)
+          heavyspam     200/173/114/92/11/14/4/0/3/0/33/1/0/0/0  (clock wins 2)
+          punisher      200/194/66/194/60/3/15/0/194/1/8/75/65/151/179  (clock wins 0)
+          backclick     200/183/4/161/55/60/27/0/75/0/26/2/0/0/7  (clock wins 0)
+          bladestand    200/56/122/26/24/0/0/0/0/0/35/0/0/0/0  (clock wins 0)
+          guardwalk     0/0/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          circle        200/163/2/134/18/61/5/0/15/0/65/0/0/0/0  (clock wins 0)
+          stepcd        200/8/45/3/0/0/0/0/0/0/9/0/0/0/0  (clock wins 0)
+          back          0/0/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          stand         0/0/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          kickheavy     200/99/72/44/7/19/5/0/4/0/3/5/0/0/2  (clock wins 5)
+          stepcancel    200/70/3/14/1/0/0/0/0/0/27/0/0/0/0  (clock wins 0)
+          maxheavy      200/150/0/97/1/15/0/0/5/0/9/0/0/0/14  (clock wins 0)
+          kickspam      200/0/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          guardgrapple  200/32/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          runrecover    200/92/166/55/39/11/0/0/0/0/7/0/0/0/0  (clock wins 0)
+          lightmash     200/122/6/40/2/0/0/0/0/0/30/1/0/0/0  (clock wins 1)
+          holdheavy     200/118/28/34/10/3/2/0/4/1/30/5/0/2/4  (clock wins 10)
+          slownovice    200/184/48/151/1/18/0/0/1/0/14/1/0/0/0  (clock wins 1)
+          maxthrust     200/175/0/87/0/0/0/0/72/0/3/0/0/0/1  (clock wins 0)
+          kickthrust    200/146/75/42/0/61/175/0/0/8/0/200/0/1/0  (clock wins 0)
+          stepinheavy   199/181/5/126/3/19/0/0/1/0/0/1/0/4/20  (clock wins 1)
+          feintbait     170/0/0/1/0/0/1/0/0/0/0/1/0/0/0  (clock wins 2)
+          blockchain    200/93/0/1/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          sideanswer    200/200/0/199/0/0/2/0/47/0/1/8/0/1/0  (clock wins 19)
+          hitrun        200/9/0/2/0/0/0/0/6/0/4/2/0/0/2  (clock wins 4)
+          guardmash     0/0/0/0/0/0/0/0/0/0/0/0/0/0/0  (clock wins 0)
+          kickloop      200/142/143/63/3/10/5/0/0/0/15/1/0/0/0  (clock wins 0)
+          backstepper   200/197/0/156/0/26/8/0/5/0/0/0/0/0/0  (clock wins 3)
+          stophit       200/198/0/171/0/19/47/0/141/0/6/1/0/0/0  (clock wins 0)
+          restkite      200/197/31/159/6/16/1/0/0/0/13/0/0/0/0  (clock wins 0)
+          turtlekick    200/36/0/3/0/0/2/0/0/0/0/2/0/2/1  (clock wins 7)
+          heavyreel     199/98/70/32/5/2/0/0/0/0/53/2/0/0/0  (clock wins 2)
+          nethover      200/156/0/164/0/18/0/0/6/0/0/0/0/0/0  (clock wins 0)
+          masher        200/20/31/13/1/0/0/0/0/0/11/0/0/0/0
+          audit         200/130/135/83/46/2/0/0/5/1/37/0/0/0/0
+          turtle        200/27/20/0/111/0/0/0/0/0/0/0/0/0/0
+          kiter         0/0/0/0/0/0/0/0/0/0/0/0/0/0/0
+        verb ablation (duelist on t2..l3, full kit 63.1%): no chain 63.0% (z -0.1), no heavy 58.1% (z -3.8), no thrust 68.3% (z 4.0), no kick 61.5% (z -1.3), no parry 54.5% (z -6.6), no step 60.1% (z -2.3)
+        AI pairs at veteranus (a-b wins, referee): murmi-thrae 161-38 r1, murmi-hoplo 107-93, murmi-retia 31-169, murmi-dimac 167-33, murmi-crupe 78-120 r2, murmi-minot 9-191, thrae-hoplo 0-200, thrae-retia 7-193, thrae-dimac 88-110 r2, thrae-crupe 10-185 r5, thrae-minot 0-200, hoplo-retia 7-193, hoplo-dimac 200-0, hoplo-crupe 200-0, hoplo-minot 65-135, retia-dimac 200-0, retia-crupe 199-1, retia-minot 83-117, dimac-crupe 36-160 r4, dimac-minot 0-200, crupe-minot 6-194
+        bursts (share of duel bouts losing > 35% in 3 s), raw / after the last-resort rule: novice 4.2% / 3.6%, duelist 0.4% / 0.4%; the rule fired in 1.2% of persona duel bouts
+        fight lengths (median s): duelist tiro 55 gregarius 63 veteranus 103 primus 110 champion 132 legend 126; novice tiro 45 gregarius 42 veteranus 63 primus 39 champion 67 legend 67; AI pairs 73
+        beasts (Brain-driven kitted man): t3 61/200, g2 35/200, v3 24/200, c2 1/200; as the personas meet them: t3 duelist 148 novice 54, g2 duelist 92 novice 76, v3 duelist 88 novice 85, c2 duelist 36 novice 35
+
+SHIP CHECK: FAIL (B C D F S7)   [A pass | B FAIL | C FAIL | D FAIL | E pass | F FAIL | S7 FAIL | G info]

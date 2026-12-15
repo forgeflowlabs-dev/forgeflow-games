@@ -1,11 +1,20 @@
 {
   "title": "Mahjong Solitaire",
-  "short_description": "Calm 3D mahjong solitaire — clear the classic turtle of 144 ivory tiles by matching free pairs, with hints and a solvable shuffle.",
-  "description": "An unhurried game of mahjong solitaire rendered in clean 3D. The 144 tiles are stacked into the classic turtle: circles, bamboo, characters, winds, dragons, flowers and seasons in carved ivory. Remove tiles two at a time by matching a FREE pair — a tile is free when nothing sits on top of it and its left or right side is open. Flowers match any flower and seasons match any season; everything else matches its twin. Every deal is generated solvable, so a patient player can always clear the board. Left-click a free tile, then its match. Stuck? Take a hint, or shuffle the remaining tiles into a fresh solvable layout. Warm light, gentle piano, no timer — just the quiet satisfaction of an emptying board.",
+  "short_description": "Calm 3D mahjong solitaire with three layouts, real rounded tiles, winnable deals, hints, a solvable shuffle, take-back, records and achievements.",
+  "description": "An unhurried game of mahjong solitaire in clean 3D. Clear the board by removing tiles two at a time: a tile is free when nothing sits on top of it and its left or right side is open, circles, bamboo, characters, winds and dragons match their twin, any flower matches any flower and any season matches any season. Choose the classic 144-tile Turtle, the stepped Pyramid or the walled Fortress. Every deal is generated so it can be cleared, and each deal has a number so you can play it again. A hint shows the first move of a complete winning line when the game can see one, shuffle re-deals the remaining tiles and keeps the board winnable, take-back undoes your last match, and the game warns you if a board can no longer be won. Pick Relaxed, Classic or Challenge, add an optional time limit, change the table and tile set, and keep your best times on this device. Sign in to ForgeFlow Games to earn achievements on your profile. Works with a mouse or by touch (tap tiles, pinch to zoom). Single player, no timer pressure unless you set one.",
   "genre": "board_game",
   "sub_genre": "mahjong_solitaire",
   "difficulty": "easy",
   "status": "published",
-  "controls_keyboard": "Left-click a free tile, then its matching free tile to remove the pair · H hint · S shuffle · Right-drag rotate camera · scroll zoom · Esc pause · F3 debug",
-  "tags": ["board-game", "mahjong", "solitaire", "tile-matching", "puzzle", "3d", "calm"]
+  "controls_keyboard": "Click a free tile, then its matching free tile to remove the pair · H hint · S shuffle · Z take back · N new deal · R same deal again · Q/E rotate · T top view · Right-drag orbit · scroll zoom · Esc pause · F3 debug",
+  "tags": [
+    "board-game",
+    "mahjong",
+    "solitaire",
+    "tile-matching",
+    "puzzle",
+    "3d",
+    "calm",
+    "achievements"
+  ]
 }

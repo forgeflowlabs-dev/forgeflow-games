@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "allowImportingTsExtensions": false,
+    "types": ["vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"],
+      "@ffg/*": ["../../src/*"]
+    }
+  },
+  "include": ["src", "../../src/lib/auth.ts", "../../src/lib/gameBridge.ts", "../../src/lib/supabase.ts", "../../src/lib/mobile.ts", "../../src/lib/saveMerge.ts", "../../src/content/gameExtras", "../../src/content/categoryIntros.ts", "../../src/components/game/GameDescription.tsx"]
+}

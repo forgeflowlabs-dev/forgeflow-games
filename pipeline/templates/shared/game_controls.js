@@ -806,10 +806,10 @@
     "understone": "sidescroller",
 
     // ── shooters / action ──
-    "vector-storm": "twinstick",
+    "vector-storm": "native",   // v2 has its own two-thumb touch UI
     "last-circle": "shooter",
     "blackridge": "shooter",
-    "neon-veil": ["shooter", { buttons: [B("FIRE", "Mouse0"), B("BURN", "Mouse2"), B("SHLD", "KeyF")] }],
+    "neon-veil": "native",       // v2 has its own touch controls
     "ember-sanctum": "action",
     "ashwall-nights": ["shooter", { buttons: [B("ATK", "Mouse0"), B("Q", "KeyQ"), B("E", "KeyE")] }],
 

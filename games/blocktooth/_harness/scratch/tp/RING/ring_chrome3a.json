@@ -1,0 +1,140 @@
+{
+ "rows": [
+  {
+   "name": "lockwater_switchboard5_V_ringback-dash",
+   "tag": "ringback:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 220,
+    "t": 22.433333333333607,
+    "id": 889
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:callFlare",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.69,
+      "fired": false,
+      "dCentreH": 2.07,
+      "r": 0.5
+     },
+     {
+      "tag": "ringback",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.69,
+      "fired": false,
+      "dCentreH": 2.07,
+      "r0": 1.94,
+      "r1": 2.7
+     },
+     {
+      "tag": "lob:callFlare",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.64,
+      "fired": false,
+      "dCentreH": 0.85,
+      "r": 0.5
+     },
+     {
+      "tag": "lob:callFlare",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.59,
+      "fired": false,
+      "dCentreH": 2.17,
+      "r": 0.5
+     },
+     {
+      "tag": "lob:callFlare:dash",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.58,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.45
+     },
+     {
+      "tag": "ringback:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.51,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.89,
+      "r1": 2.65
+     }
+    ],
+    "tag": "ringback:dash",
+    "style": "ring",
+    "windup": 1.8254860274464153,
+    "t": 0.9333333333333332,
+    "dmg": 128.54700000000003,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:callFlare:dash",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "switchboard5",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.570902363362743,
+    "centrePx": [
+     550.4925818244541,
+     335.35427593404404
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1185.173541851249
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 23,
+    "median": 182.1,
+    "p10": 155.4,
+    "p90": 209.4,
+    "share_gt12": 0.96
+   },
+   "moat_diff": {
+    "n": 22,
+    "median": 1.1,
+    "p10": 0.1,
+    "p90": 8.9,
+    "share_gt12": 0.05
+   },
+   "moat_noise": {
+    "n": 22,
+    "median": 1.0,
+    "p10": 0.0,
+    "p90": 5.1,
+    "share_gt12": 0.05
+   },
+   "ring_noise": {
+    "n": 23,
+    "median": 0.1,
+    "p10": 0.0,
+    "p90": 2.3,
+    "share_gt12": 0.0
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\lockwater_switchboard5_V_ringback-dash_C_moat.png"
+   ],
+   "road": "lockwater",
+   "gate": "switchboard5",
+   "size": "V"
+  }
+ ],
+ "console_errors": [],
+ "page_errors": []
+}

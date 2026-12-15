@@ -58,13 +58,14 @@ import { MoveList } from './movelist.ts';
 import { buildResults, type ResultChoice } from './results.ts';
 import { TrainingState, trainingRows } from './training.ts';
 import { defaultKeys, defaultPad } from '../input.ts';
+import { Fullscreen } from './boot.ts';
 import { fighterKit, keysOf, labelsOf, mapActions, settingsName, type SchemeN } from './controls.ts';
 import { capChip, drawKeyboard, moveRows, touchSheet } from './keymap.ts';
 import './styles.css';
 import './menus.css';
 
 export type UiCue = 'move' | 'select' | 'back' | 'start' | 'error';
-type PauseChoice = 'resume' | 'settings' | 'forfeit' | 'movelist';
+type PauseChoice = 'resume' | 'settings' | 'forfeit' | 'movelist' | 'restart';
 
 // ─────────────────────────── controls: defaults + labels (FIGHTING_DESIGN 5a/5b on the CONTRACT 1 button model) ───────────────────────────
 export function defaultControls(p: 0 | 1): PlayerControls {
@@ -106,9 +107,7 @@ function padSlots(gp: Gamepad): boolean[] {
 export function padLabel(i: number | undefined): string { return i === undefined ? t('misc.none') : (PAD_NAMES[i] ?? `B${i}`); }
 
 const VOL_DEFAULT = { master: 0.8, music: 0.5, sfx: 0.9, crowd: 0.7, voice: 0.9 };       // = SHELL settings DEFAULT_VOLUMES
-const FS = (): { enabled: boolean; active: boolean } => {
-  try { return { enabled: !!document.fullscreenEnabled, active: !!document.fullscreenElement }; } catch { return { enabled: false, active: false }; }
-};
+const FS = (): { enabled: boolean; active: boolean } => ({ enabled: Fullscreen.enabled(), active: Fullscreen.active() });
 
 interface Flow {
   kind: 'season' | 'versus' | 'training' | 'online';
@@ -182,6 +181,7 @@ export class Menus {
   private bindsKey = '';
   private readonly pauseTrainingBtn: HTMLButtonElement;
   private readonly pauseForfeitBtn: HTMLButtonElement;
+  private readonly pauseRestartBtn: HTMLButtonElement;
   /** CHANGED(wf6 fixer) VO-D2: EDIT LAYOUT on the pause card (touch mode, offline) */
   private readonly pauseEditBtn: HTMLButtonElement;
   private readonly touchEditBtn: HTMLButtonElement;
@@ -255,8 +255,7 @@ export class Menus {
     div('hpm-burst', title);
     const tb = div('hpm-title-bug', title);
     tb.append(buildBug(t('show.slot')));
-    const corner = div('hpm-corner', title);
-    corner.append(this.fsButton('hpm-fs-title'));
+    // (the title's corner FULLSCREEN button moved to the always-on dock, ui/sysbar.ts: it is on every screen and in every bout)
     const logo = div('hpm-logo', title);
     logo.setAttribute('aria-label', t('show.name'));
     const [w1, ...rest] = t('show.name').split(' ');
@@ -405,10 +404,17 @@ export class Menus {
     };
     const resume = pItem('hpm-p-resume', t('pause.resume'), () => { this.sound('select'); this.finishPause('resume'); }, true);
     resume.dataset.default = '';
+    // RESTART BOUT: an offline, non-SEASON bout only (game.ts pauseCard); shown by showPause({ restart })
+    this.pauseRestartBtn = pItem('hpm-p-restart', t('pause.restart'), () => { this.sound('select'); this.finishPause('restart'); });
+    this.pauseRestartBtn.hidden = true;
     pItem('hpm-p-movelist', t('pause.movelist'), () => { this.sound('select'); this.finishPause('movelist'); });
     this.pauseTrainingBtn = pItem('hpm-p-training', t('pause.training'), () => { this.sound('select'); this.push('training'); });
     pItem('hpm-p-settings', t('pause.settings'), () => { this.sound('select'); this.finishPause('settings'); });
     // CHANGED(wf6 fixer) VO-D2: move / resize the touch buttons (incl. STEP IN / OUT) over the paused bout
+    // SOUND ON / OFF: the same remembered switch as the dock's speaker button and M (settings.muted)
+    const psnd = pItem('hpm-p-sound', '', () => { this.sound('select'); this.put({ muted: !this.s().muted }); });
+    const psl = psnd.querySelector<HTMLElement>('.lbl');
+    this.updaters.push(() => { if (psl) setText(psl, this.s().muted ? t('pause.soundOff') : t('pause.soundOn')); psnd.setAttribute('aria-pressed', String(!this.s().muted)); });
     this.pauseEditBtn = pItem('hpm-p-editlayout', t('set.touch.edit'), () => { this.sound('select'); void this.editTouch(); });
     this.pauseEditBtn.hidden = true;
     const pfs = this.fsButton('hpm-p-fullscreen', true);
@@ -720,9 +726,7 @@ export class Menus {
         this.finishAny();
       });
     }
-    const onFs = (): void => this.syncFullscreen();
-    document.addEventListener('fullscreenchange', onFs);
-    this.offs.push(() => document.removeEventListener('fullscreenchange', onFs));
+    this.offs.push(Fullscreen.onChange(() => this.syncFullscreen()));
     this.offs.push(watchTouchMode((on2) => this.setTouchMode(on2)));
     this.offs.push(this.deps.settings.on((s) => { setReduceFlashing(!!s.reduceFlashing); this.refresh(); }));
     this.offs.push(onPortraits(() => this.cs.refreshPortraits()));
@@ -806,7 +810,7 @@ export class Menus {
    * bout: the other player, the column can flip to their keys), `help` (the HELP layout: the controls bar's MORE / the touch
    * "?" disc - the map leads the card)
    */
-  showPause(o: { training?: boolean; online?: boolean; fighter?: string; scheme?: Scheme; help?: boolean; player?: 0 | 1;
+  showPause(o: { training?: boolean; online?: boolean; restart?: boolean; fighter?: string; scheme?: Scheme; help?: boolean; player?: 0 | 1;
     other?: { player: 0 | 1; fighter: string; scheme: Scheme } | null } = {}): Promise<PauseChoice> {
     this.stack = ['pause'];
     const sch = (v: unknown): SchemeN => (v === 0 || v === 1 || v === 2 ? v : 2);
@@ -818,6 +822,7 @@ export class Menus {
     this.legendKey = '';
     this.pauseCard.classList.toggle('help', !!o.help);
     this.pauseTrainingBtn.hidden = !o.training;
+    this.pauseRestartBtn.hidden = !o.restart;
     this.lastPauseOnline = !!o.online;
     this.pauseEditBtn.hidden = !this.touch || !!o.online || !this.touchEditor;
     const fl = this.pauseForfeitBtn.querySelector('.lbl');
@@ -1826,10 +1831,7 @@ export class Menus {
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       this.sound('select');
-      try {
-        if (document.fullscreenElement) void document.exitFullscreen();
-        else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
-      } catch { /* unsupported */ }
+      void Fullscreen.toggle();
     });
     this.fsBtns.push(b);
     return b;

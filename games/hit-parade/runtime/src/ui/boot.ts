@@ -81,18 +81,37 @@ export function watchTouchMode(fn: (on: boolean) => void): () => void {
 
 type OrientationLock = ScreenOrientation & { lock?: (o: string) => Promise<void> };
 
-/** M4 fullscreen for the FULLSCREEN toggles; every call is wrapped (a refusal is silent) */
+type FsDoc = Document & { webkitFullscreenEnabled?: boolean; webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => Promise<void> | void };
+type FsEl = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> | void };
+
+/**
+ * M4 fullscreen for the FULLSCREEN toggles (the always-on dock ui/sysbar.ts, the pause card, F); every call is wrapped (a
+ * refusal is silent). Standard API first, the WebKit-prefixed one second (iPadOS / older Safari). An iPhone has neither
+ * (`enabled()` is false there: the dock hides the button and the M9 home-screen tip is the way to a bar-less page).
+ */
 export const Fullscreen = {
   enabled(): boolean {
-    try { return !!document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'; } catch { return false; }
+    try {
+      const d = document as FsDoc;
+      const e = document.documentElement as FsEl;
+      return (!!d.fullscreenEnabled && typeof e.requestFullscreen === 'function') || (!!d.webkitFullscreenEnabled && typeof e.webkitRequestFullscreen === 'function');
+    } catch { return false; }
   },
   active(): boolean {
-    try { return !!document.fullscreenElement; } catch { return false; }
+    try { const d = document as FsDoc; return !!(d.fullscreenElement || d.webkitFullscreenElement); } catch { return false; }
   },
+  /** call it synchronously inside the click / key gesture: the request must not wait for a microtask */
   async toggle(): Promise<void> {
     try {
-      if (document.fullscreenElement) { await document.exitFullscreen(); return; }
-      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      const d = document as FsDoc;
+      const e = document.documentElement as FsEl;
+      if (Fullscreen.active()) {
+        if (typeof d.exitFullscreen === 'function') await d.exitFullscreen();
+        else if (typeof d.webkitExitFullscreen === 'function') await d.webkitExitFullscreen();
+        return;
+      }
+      if (typeof e.requestFullscreen === 'function') await e.requestFullscreen({ navigationUI: 'hide' });
+      else if (typeof e.webkitRequestFullscreen === 'function') await e.webkitRequestFullscreen();
       if (touchModeOn()) {
         try { await (screen.orientation as OrientationLock).lock?.('landscape'); } catch { /* the rotate overlay covers it */ }
       }
@@ -100,7 +119,8 @@ export const Fullscreen = {
   },
   onChange(fn: () => void): () => void {
     document.addEventListener('fullscreenchange', fn);
-    return () => document.removeEventListener('fullscreenchange', fn);
+    document.addEventListener('webkitfullscreenchange', fn);
+    return () => { document.removeEventListener('fullscreenchange', fn); document.removeEventListener('webkitfullscreenchange', fn); };
   },
 };
 

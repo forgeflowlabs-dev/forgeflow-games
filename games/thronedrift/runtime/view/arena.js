@@ -7,6 +7,7 @@
 import * as THREE from "three";
 import { BOARD_RADIUS } from "../data/arenas.js";
 import { rand, pick } from "../core/util.js";
+import { RealmDressing, applyEnvironment, patchFloorMaterial } from "./dressing.js";
 
 const R = BOARD_RADIUS + 1.6; // visual disc slightly larger than playable bound
 
@@ -185,7 +186,7 @@ class AmbientField {
 
 export class ArenaBoard {
   /** Builds the whole realm into `scene`; call update(dt) each frame, dispose() on exit. */
-  constructor(scene, def) {
+  constructor(scene, def, opts = {}) {
     this.scene = scene; this.def = def;
     this.group = new THREE.Group(); scene.add(this.group);
     this.t = 0; this.flashT = 0;
@@ -214,9 +215,10 @@ export class ArenaBoard {
     const sun = new THREE.DirectionalLight(def.sun.color, def.sun.intensity);
     sun.position.set(...def.sun.pos);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = -26; sun.shadow.camera.right = 26;
-    sun.shadow.camera.top = 26; sun.shadow.camera.bottom = -26;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -19; sun.shadow.camera.right = 19;
+    sun.shadow.camera.top = 19; sun.shadow.camera.bottom = -19;
+    sun.shadow.radius = 3.5; sun.shadow.normalBias = 0.03;
     sun.shadow.camera.far = 70; sun.shadow.bias = -0.0008;
     const rim = new THREE.PointLight(def.rimGlow, 30, 60, 1.6); rim.position.set(0, 3, 0);
     this.group.add(hemi, sun, rim);
@@ -240,6 +242,9 @@ export class ArenaBoard {
     this.group.add(disc);
     this._disposables.push(albedoTex, emisTex, floorMat, disc.geometry);
     this.floorMat = floorMat;
+    this.floorU = patchFloorMaterial(floorMat, def);
+    if (opts.renderer) this.envRT = applyEnvironment(scene, opts.renderer, def);
+    this.dressing = new RealmDressing(this.group, def, R);
 
     // ornate rim: torus + pylon crystals
     const rimMat = new THREE.MeshStandardMaterial({ color: 0x3a3040, metalness: 0.85, roughness: 0.35 });
@@ -285,7 +290,7 @@ export class ArenaBoard {
     // camera follows the player across the board — bias the follow target
     // toward center so the far rim stays in frame (handled in game.js).
     // solar god-ray cones
-    if (def.particles === "gold") {
+    if (false) {
       const rayMat = new THREE.MeshBasicMaterial({ color: 0xffdf8a, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
       for (let i = 0; i < 3; i++) {
         const cone = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 5.5, 30, 12, 1, true), rayMat);
@@ -310,6 +315,7 @@ export class ArenaBoard {
   update(dt) {
     this.t += dt;
     this.ambient.update(dt);
+    this.dressing.update(dt); this.floorU.uTime.value = this.t;
     for (const m of this.debris) {
       const u = m.userData; u.a += u.orbit * dt;
       m.position.set(Math.cos(u.a) * u.r, u.y + Math.sin(this.t * 0.6 + u.r) * 0.8, Math.sin(u.a) * u.r);
@@ -326,6 +332,8 @@ export class ArenaBoard {
 
   dispose() {
     this.ambient.dispose(this.group);
+    this.dressing.dispose();
+    if (this.envRT) { this.envRT.dispose(); this.scene.environment = null; }
     this.scene.remove(this.group);
     for (const d of this._disposables) { try { d.dispose(); } catch (e) {} }
   }

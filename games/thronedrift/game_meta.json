@@ -1,19 +1,24 @@
 {
   "title": "Thronedrift",
-  "short_description": "Thronedrift: top-down arena wave survival across five floating realm-boards. Warrior with two full weapon kits, Archer, Mage \u2014 combos, shock/burn/frost, radial cooldowns, and the Crown of Fire at the end.",
-  "description": "Thronedrift drops your champion onto five floating realm-boards \u2014 the volcanic Emberthrone, the frozen Glacier Court, the storm-lashed Tempest Ring, the void-cracked Umbra Throne and the sun-forged Aurelian Bastion \u2014 each with its own floor, lighting, ambient magic and combat modifiers. Fight escalating waves of skeletons, imps, orcs, brutes, wisps and realm champions. The Warrior swaps between a colossal two-hander (Whirlwind, Ground Slam, Earthsplitter) and sword & shield with a true directional Block, Shield Bash shock-stuns and perfect-parry pulses. The Archer zones with fan shots, fire arrows and arrow rain; the Mage controls space with fireballs, frost orbs and an arcane ward. Chain hits into 2x\u201332x combo multipliers, burn and freeze the ground itself, clear waves for big banner moments, and claim the Crown of Fire.",
+  "short_description": "Thronedrift: top-down arena survival and duels across five floating realm-boards. Three champions, relics, mutators, daily challenge, ranked difficulty tiers - and real online Duel.",
+  "description": "Thronedrift drops your champion onto five floating realm-boards — the volcanic Emberthrone, the frozen Glacier Court, the storm-lashed Tempest Ring, the void-cracked Umbra Throne and the sun-forged Aurelian Bastion — each with its own floor, lighting, ambient magic and combat modifiers. Fight escalating waves of skeletons, imps, orcs, brutes, wisps and realm champions. The Warrior swaps between a colossal two-hander (Whirlwind, Ground Slam, Earthsplitter) and sword & shield with a true directional Block, Shield Bash shock-stuns and perfect-parry pulses. The Archer zones with fan shots, fire arrows and arrow rain; the Mage controls space with fireballs, frost orbs and an arcane ward. Chain hits into 2x–32x combo multipliers, burn and freeze the ground itself, clear waves for big banner moments, and claim the Crown of Fire. v2.0 adds online Duel (quick match or private room code), four difficulty tiers, relics, mutators, elites, a daily challenge, mastery ranks, 26 achievements, adaptive layered music, full control rebinding, gamepad support, colourblind modes and a touch scheme for phones.",
   "genre": "action",
   "sub_genre": "arena-survival",
   "difficulty": "medium",
-  "controls_keyboard": "WASD move \u00b7 J / Click attack \u00b7 1 2 3 abilities \u00b7 Hold 3 Block (Sword & Shield) \u00b7 TAB weapon mode (Warrior) \u00b7 Touch: joystick + ability buttons",
+  "controls_keyboard": "WASD move · J / Click attack · 1 2 3 abilities · Hold 3 Block (Sword & Shield) · TAB weapon mode (Warrior) · Esc pause · All keys rebindable in Settings · Gamepad supported",
   "tags": [
+    "3d",
     "action",
     "arena",
-    "wave-survival",
-    "3d",
+    "duel",
     "hack-and-slash",
+    "mobile-friendly",
+    "online-multiplayer",
+    "roguelite",
     "singleplayer",
-    "mobile-friendly"
+    "wave-survival"
   ],
-  "status": "published"
+  "status": "published",
+  "controls_mobile": "Left stick moves · right-side buttons attack and cast abilities",
+  "has_mobile_support": true
 }

@@ -1,11 +1,11 @@
 {
   "title": "Vector Storm",
-  "short_description": "Vector Storm: a neon twin-stick arena shooter. Survive the geometry \u2014 kite escalating swarms of vector shapes, chain multipliers, and outlast the storm.",
-  "description": "Vector Storm drops your ship into a pulsing neon arena where the geometry itself hunts you. Kite escalating swarms of vector shapes with twin-stick movement and independent mouse aim, chain score multipliers, grab power-ups, and outlast wave after wave of the storm. Survive the geometry. Outlast the swarm.",
+  "short_description": "A next-generation neon twin-stick arena shooter: a warping grid, six multi-phase bosses, a 22-card upgrade draft, Boss Rush and a Daily Seed run.",
+  "description": "Vector Storm throws your ship into a huge glowing arena where the grid itself bends and ripples under every explosion. Hold off 15 kinds of hostile geometry with a draft of 22 upgrade cards after every wave, chain a x99 multiplier, and take down six bosses with three phases each: HELIX, LEVIATHAN, SINGULARITY, BASTION, HIVEMIND and ECLIPSE. Wave events like blackouts, gravity storms, surges and geometry rain keep every run different. Play Survival on four difficulties, race through Boss Rush, or take on the Daily Seed that gives every player the same waves and cards for the day. Unlock four ships, colour palettes and trails as your pilot levels up, and chase 37 achievements. Fully procedural adaptive music, gamepad rumble, colour-blind palettes, rebindable keys and a real two-thumb touch layout are built in.",
   "genre": "action",
   "sub_genre": "twin-stick-arena-shooter",
   "difficulty": "medium",
-  "controls_keyboard": "WASD / left stick \u2014 move \u00b7 Mouse / right stick \u2014 aim \u00b7 LMB \u2014 fire \u00b7 twin-stick arena survival",
+  "controls_keyboard": "WASD — move · Mouse — aim · Left click — fire · Space — bomb · Shift / right click — ship ability · Esc — pause · Gamepad and two-thumb touch supported",
   "tags": [
     "action",
     "arcade",
@@ -13,6 +13,9 @@
     "shooter",
     "neon",
     "wave-survival",
+    "boss-rush",
+    "daily-challenge",
+    "roguelite",
     "singleplayer"
   ],
   "status": "published"

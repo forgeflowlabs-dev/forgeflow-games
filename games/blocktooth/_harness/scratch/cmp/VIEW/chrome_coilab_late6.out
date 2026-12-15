@@ -1,0 +1,10 @@
+[16:06:09] run up: briarwick/whitestacks seed 91 screen play frames (True, 43, 44)
+[16:06:24] late A/B: snap WALL age 1.30 s at freeze ripe xyz [(-73.8, 0, -89.1)] coil instances xyz [(-73.8, 0.1, -89.1), (-73.8, 0.4, -89.1), (-73.8, 0.6, -89.1), (-74.2, 0.1, -90.6), (-74.2, 0.4, -90.6), (-74.2, 0.6, -90.6), (-73.6, 0.1, -91.7), (-73.6, 0.4, -91.7), (-73.6, 0.6, -91.7)] all snaps (wall age, x, z) [(1.3, -73.8, -89.1), (1.3, -74.2, -90.6), (1.3, -73.6, -91.7)]
+[16:06:28] COIL A/B #1: 9 coil instances, screen centre (501, 190); pixels changed (>40) by hiding the coil material: 2641 | 001_coil1_ab.png
+[16:07:21] late A/B: snap WALL age 1.24 s at freeze ripe xyz [(-93.0, 0, -68.8)] coil instances xyz [(-93.0, 0.1, -68.8), (-93.0, 0.4, -68.8), (-93.0, 0.6, -68.8), (-94.8, 0.1, -68.3), (-94.8, 0.4, -68.3), (-94.8, 0.6, -68.3), (-94.1, 0.1, -69.4), (-94.1, 0.4, -69.4), (-94.1, 0.6, -69.4), (-67.9, 0.1, -91.6), (-67.9, 0.4, -91.6), (-67.9, 0.6, -91.6)] all snaps (wall age, x, z) [(1.24, -93.0, -68.8), (1.08, -94.8, -68.3), (1.08, -94.1, -69.4), (0.98, -67.9, -91.6)]
+[16:07:24] COIL A/B #2: 12 coil instances, screen centre (456, 223); pixels changed (>40) by hiding the coil material: 3696 | 003_coil2_ab.png
+[16:07:59] late A/B: snap WALL age 1.28 s at freeze ripe xyz [(-70.4, 0, -54.5)] coil instances xyz [(-70.4, 0.1, -54.5), (-70.4, 0.4, -54.5), (-70.4, 0.6, -54.5), (-67.8, 0.1, -50.7), (-67.8, 0.4, -50.7), (-67.8, 0.6, -50.7)] all snaps (wall age, x, z) [(1.28, -70.4, -54.5), (1.28, -67.8, -50.7)]
+[16:08:02] COIL A/B #3: 6 coil instances, screen centre (594, 486); pixels changed (>40) by hiding the coil material: 2604 | 005_coil3_ab.png
+[16:08:03] RESULT coilab [{"n": 9, "px": 2641}, {"n": 12, "px": 3696}, {"n": 6, "px": 2604}]
+[16:08:03] diagnostics: page errors 0, console errors []
+rc=0

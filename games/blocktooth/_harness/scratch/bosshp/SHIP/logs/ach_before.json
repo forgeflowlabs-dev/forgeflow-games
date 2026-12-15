@@ -1,0 +1,380 @@
+[
+ {
+  "slug": "g_first_broadcast",
+  "name": "FIRST BROADCAST",
+  "description": "Finish any run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_zoning_change",
+  "name": "ZONING CHANGE",
+  "description": "Reach SIZE III",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_skyline_adjusted",
+  "name": "SKYLINE ADJUSTED",
+  "description": "Reach SIZE V",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_city_got_smaller",
+  "name": "THE CITY GOT SMALLER",
+  "description": "Clear any city",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_full_programming",
+  "name": "FULL PROGRAMMING",
+  "description": "Clear all three cities, any titans",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_crowd_control",
+  "name": "CROWD CONTROL",
+  "description": "2 000 kills in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_one_take",
+  "name": "ONE TAKE",
+  "description": "Clear a city without dropping below 25 % HP",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_live_coverage",
+  "name": "LIVE COVERAGE",
+  "description": "Fire UPROAR 18 times in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_paperwork",
+  "name": "PAPERWORK",
+  "description": "Banish 5 cards",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_urban_renewal",
+  "name": "URBAN RENEWAL",
+  "description": "Level 130 blocks in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_still_on_air",
+  "name": "STILL ON AIR",
+  "description": "Survive 5:00 of extended coverage",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_double_feature",
+  "name": "DOUBLE FEATURE",
+  "description": "Defeat 2 containment bosses in one run",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_change_order",
+  "name": "CHANGE ORDER",
+  "description": "Take an evolution",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_signal_boost",
+  "name": "SIGNAL BOOST",
+  "description": "Collect 9 power-ups in one run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_running_errands",
+  "name": "RUNNING ERRANDS",
+  "description": "Complete 25 objectives in one run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_gate_tipped_off",
+  "name": "TIPPED OFF",
+  "description": "Tip STENCIL-1 over within 20 s of its arrival",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_gate_line_crossed",
+  "name": "LINE CROSSED",
+  "description": "Stall CORDON-2 twice in one fight",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_gate_hang_up",
+  "name": "HANG UP",
+  "description": "Defeat SWITCHBOARD-5 within 40 s of its arrival",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_gate_without_a_dent",
+  "name": "WITHOUT A DENT",
+  "description": "Defeat a gatekeeper without taking any damage during its fight",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_gate_reissued",
+  "name": "REISSUED",
+  "description": "Defeat a gatekeeper rematch in extended coverage",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_molo_curbside_pickup",
+  "name": "CURBSIDE PICKUP",
+  "description": "MOLO: 750 pickups from one GULLET VACUUM",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_molo_speed_bump",
+  "name": "SPEED BUMP",
+  "description": "MOLO: crush 300 foes in one run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_molo_bite_sized",
+  "name": "BITE-SIZED CITY",
+  "description": "Clear any city with MOLO",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_vk_six_way_splice",
+  "name": "SIX-WAY SPLICE",
+  "description": "VOLT-KITE: detonate 6 LIVE WIRES at once (GRIDLOCK SURGE wires do not count)",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_vk_power_outage",
+  "name": "POWER OUTAGE",
+  "description": "VOLT-KITE: 45 kills from one HOOK",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_vk_grid_down",
+  "name": "GRID DOWN",
+  "description": "Clear any city with VOLT-KITE",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_hb_full_pressure",
+  "name": "FULL PRESSURE",
+  "description": "HEARTHBACK: vent a 95 % SHELL 3 times in one run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_hb_rolling_boil",
+  "name": "ROLLING BOIL",
+  "description": "HEARTHBACK: 40 kills from one SHELL VENT",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_hb_warm_welcome",
+  "name": "WARM WELCOME",
+  "description": "Clear any city with HEARTHBACK",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_bw_full_bloom",
+  "name": "FULL BLOOM",
+  "description": "BRIARWICK: one pod pop chains 15 more pods in one run",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_bw_green_thumb",
+  "name": "GREEN THUMB",
+  "description": "BRIARWICK: heal 2 400 HP in one run",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_bw_rewilded",
+  "name": "REWILDED",
+  "description": "Clear any city with BRIARWICK",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_ge_curb_appeal",
+  "name": "CURB APPEAL",
+  "description": "GRID-EAST: flatten 7 300 street props in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_ge_parking_violation",
+  "name": "PARKING VIOLATION",
+  "description": "Defeat PARKADE-6",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_ge_rate_hike",
+  "name": "RATE HIKE",
+  "description": "GRID-EAST: destroy 16 OVERLOAD SITES in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_ws_cold_storage",
+  "name": "COLD STORAGE",
+  "description": "WHITE STACKS: topple 90 % of the district's tier-4 structures in one run",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_ws_thaw",
+  "name": "THAW",
+  "description": "Defeat IRON GULLY",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_ws_hairline",
+  "name": "HAIRLINE FRACTURES",
+  "description": "Stagger IRON GULLY 3 times in one fight (rematches do not count)",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_lw_shipping_delays",
+  "name": "SHIPPING DELAYS",
+  "description": "LOCKWATER: sink 540 boats in one run",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_lw_port_closed",
+  "name": "PORT CLOSED",
+  "description": "Defeat CAISSON-4",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_lw_early_closing",
+  "name": "EARLY CLOSING",
+  "description": "Clear LOCKWATER in under 20:00",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_gate_over_the_limit",
+  "name": "OVER THE LIMIT",
+  "description": "Defeat all three gatekeepers in one run in under 2:15 of fighting in total",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_molo_three_course",
+  "name": "THREE-COURSE MEAL",
+  "description": "Clear all three cities with MOLO",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_vk_coast_to_coast",
+  "name": "COAST-TO-COAST OUTAGE",
+  "description": "Clear all three cities with VOLT-KITE",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_hb_continental_drift",
+  "name": "CONTINENTAL DRIFT",
+  "description": "Clear all three cities with HEARTHBACK",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_bw_canopy_cover",
+  "name": "CANOPY COVER",
+  "description": "Clear all three cities with BRIARWICK",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_vs_syndicated",
+  "name": "SYNDICATED",
+  "description": "Finish a VS match",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_vs_certified_headline",
+  "name": "CERTIFIED HEADLINE",
+  "description": "Win a VS match",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_vs_crossover_episode",
+  "name": "CROSSOVER EPISODE",
+  "description": "Knock out a rival titan",
+  "tier": "bronze",
+  "points": 5
+ },
+ {
+  "slug": "g_vs_hostile_takeover",
+  "name": "HOSTILE TAKEOVER",
+  "description": "Knock out the FRONT PAGE titan (the leader)",
+  "tier": "silver",
+  "points": 15
+ },
+ {
+  "slug": "g_vs_zoned_residential",
+  "name": "ZONED RESIDENTIAL",
+  "description": "Win a VS match without being knocked out",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_vs_network_exclusive",
+  "name": "NETWORK EXCLUSIVE",
+  "description": "Win a VS match against 3 other players",
+  "tier": "gold",
+  "points": 30
+ },
+ {
+  "slug": "g_vs_ensemble_cast",
+  "name": "ENSEMBLE CAST",
+  "description": "Win a VS match with each of the four titans (with another player in the match)",
+  "tier": "diamond",
+  "points": 60
+ },
+ {
+  "slug": "g_vs_ratings_war",
+  "name": "RATINGS WAR",
+  "description": "Win 10 VS matches with other players in the match",
+  "tier": "gold",
+  "points": 30
+ }
+]

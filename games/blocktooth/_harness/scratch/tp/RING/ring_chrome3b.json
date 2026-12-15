@@ -1,0 +1,246 @@
+{
+ "rows": [
+  {
+   "name": "grideast_parkade6_home_skid-dash",
+   "tag": "skid:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 230,
+    "t": 12.1333333333333,
+    "id": 901
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.54,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.38
+     },
+     {
+      "tag": "skid:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.51,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.72,
+      "r1": 2.58
+     },
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.35,
+      "fired": false,
+      "dCentreH": 0.59,
+      "r": 0.29
+     },
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.32,
+      "fired": false,
+      "dCentreH": 0.49,
+      "r": 0.29
+     },
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.29,
+      "fired": false,
+      "dCentreH": 0.91,
+      "r": 0.29
+     },
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.26,
+      "fired": false,
+      "dCentreH": 1.26,
+      "r": 0.29
+     }
+    ],
+    "tag": "skid:dash",
+    "style": "ring",
+    "windup": 2.240321269136755,
+    "t": 1.1333333333333335,
+    "dmg": 79.2,
+    "r0H": 1.721776638118862,
+    "r1H": 2.5779042734795126,
+    "compTag": "lob:carLob",
+    "compRH": 0.37790427347951233,
+    "moatWidthH": 1.3438723646393498,
+    "RH": 0.42,
+    "H": 47.28708045015879,
+    "rank": 3,
+    "level": 34,
+    "bossId": "parkade6",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.5690807217726322,
+    "centrePx": [
+     613.1463685077895,
+     295.1805375613571
+    ],
+    "frameD": 947.8894074296572,
+    "camDist": 1002.1192554936362
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.0979042734795124
+   },
+   "ring_diff": {
+    "n": 32,
+    "median": 72.7,
+    "p10": 12.1,
+    "p90": 129.3,
+    "share_gt12": 0.91
+   },
+   "moat_diff": {
+    "n": 23,
+    "median": 12.5,
+    "p10": 2.7,
+    "p90": 37.7,
+    "share_gt12": 0.52
+   },
+   "moat_noise": {
+    "n": 23,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 14.3,
+    "share_gt12": 0.13
+   },
+   "ring_noise": {
+    "n": 32,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 3.9,
+    "share_gt12": 0.03
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_home_skid-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_home_skid-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_home_skid-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "parkade6",
+   "size": "home"
+  },
+  {
+   "name": "grideast_parkade6_V_skid-dash",
+   "tag": "skid:dash",
+   "hunt": {
+    "ok": true,
+    "ticks": 220,
+    "t": 23.600000000000332,
+    "id": 1714
+   },
+   "geom": {
+    "live": [
+     {
+      "tag": "lob:carLob",
+      "style": "circle",
+      "k": "circle",
+      "prog": 0.51,
+      "fired": false,
+      "dCentreH": 0,
+      "r": 0.45
+     },
+     {
+      "tag": "skid:dash",
+      "style": "ring",
+      "k": "ring",
+      "prog": 0.51,
+      "fired": false,
+      "dCentreH": 0,
+      "r0": 1.89,
+      "r1": 2.65
+     },
+     {
+      "tag": "barrierSwing",
+      "style": "cone",
+      "k": "cone",
+      "prog": 0.15,
+      "fired": false,
+      "dCentreH": 3.4,
+      "r": 2.4,
+      "half": 0.7
+     }
+    ],
+    "tag": "skid:dash",
+    "style": "ring",
+    "windup": 1.8418653923671064,
+    "t": 0.9333333333333332,
+    "dmg": 129.6,
+    "r0H": 1.8900000000000001,
+    "r1H": 2.65,
+    "compTag": "lob:carLob",
+    "compRH": 0.45,
+    "moatWidthH": 1.4400000000000002,
+    "RH": 0.42,
+    "H": 60,
+    "rank": 4,
+    "level": 35,
+    "bossId": "parkade6",
+    "phase": 1,
+    "titan": "molo",
+    "dTitanH": 0.3960291139196957,
+    "centrePx": [
+     608.1725426299088,
+     325.85799456511376
+    ],
+    "frameD": 1119.6152422706632,
+    "camDist": 1173.579250348642
+   },
+   "moved": {
+    "moved": true,
+    "titanD": 1.1700000000000002
+   },
+   "ring_diff": {
+    "n": 26,
+    "median": 81.3,
+    "p10": 15.7,
+    "p90": 159.8,
+    "share_gt12": 0.92
+   },
+   "moat_diff": {
+    "n": 26,
+    "median": 8.8,
+    "p10": 1.4,
+    "p90": 44.2,
+    "share_gt12": 0.35
+   },
+   "moat_noise": {
+    "n": 26,
+    "median": 0.5,
+    "p10": 0.0,
+    "p90": 7.1,
+    "share_gt12": 0.04
+   },
+   "ring_noise": {
+    "n": 26,
+    "median": 0.0,
+    "p10": 0.0,
+    "p90": 2.6,
+    "share_gt12": 0.08
+   },
+   "shots": [
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_V_skid-dash_A.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_V_skid-dash_B_notells.png",
+    "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\games\\blocktooth\\_harness\\scratch\\tp\\RING\\chrome\\grideast_parkade6_V_skid-dash_C_moat.png"
+   ],
+   "road": "grideast",
+   "gate": "parkade6",
+   "size": "V"
+  }
+ ],
+ "console_errors": [],
+ "page_errors": []
+}

@@ -1,0 +1,257 @@
+--- _harness/scratch/fx2/R/index.ts.pre	2026-09-28 21:34:27.787167600 -0500
++++ _harness/scratch/fx2/R/index.ts.r1	2026-09-28 21:43:26.125594800 -0500
+@@ -30,7 +30,7 @@
+ import { GATE_IDS } from '../../core/types.ts';
+ import {
+   BOSS_DASH_READ, BOSS_DMG_MUL, BOSS_FATIGUE, BOSS_HIT_CAP, BOSS_HP_SCALE, BOSS_KIND_MUL, BOSS_PHASE_DMG_MUL, CAMERA, GATES, RANKS, RANK_LEVELS,
+-  SMASH_SLOW, spawnView, titanHeightAt, titanSpeed,
++  SIM_DT, SMASH_SLOW, spawnView, titanHeightAt, titanSpeed,
+ } from '../../core/config.ts';
+ import { circleInShape, clamp, dist, shapeCenter, turnToward, wrapAngle } from '../../core/math.ts';
+ import { BOSSES, bossSubtitle } from '../../data/bosses.ts';
+@@ -39,7 +39,7 @@
+ import type { TelegraphSpawn } from '../../combat/telegraphs.ts';
+ import { buildingsInRect, damageBuilding, damageProp, propsInRect, resolveCircleVsCity } from '../../city/citysim.ts';
+ import {
+-  ACCEL_REACH_S, DECEL_MUL, LEASH_OWN_SPEED_MUL, LEASH_RESIST_MIN, TURN_RATE_I, TURN_RATE_V, titanContactRadius, titanMaxSpeed,
++  ACCEL_REACH_S, DECEL_MUL, FACING_MIN, LEASH_OWN_SPEED_MUL, LEASH_RESIST_MIN, TURN_RATE_I, TURN_RATE_V, titanContactRadius, titanMaxSpeed,
+ } from '../../titans/titansim.ts';
+ import * as caisson4 from './caisson4.ts';
+ import * as irongully from './irongully.ts';
+@@ -114,15 +114,76 @@
+ export const ESCAPE_K: readonly number[] = [1, 1.1, 1.0, 0.9];
+ 
+ /**
+- * fx2 (critic r1–r3: walkers died, dashers were never hit): the time a body standing still loses before it walks
+- * at full speed on a NEW heading = half its acceleration ramp (titansim ACCEL_REACH_S[rank], linear ramp) + a 90°
+- * pivot at its turn rate (titansim TURN_RATE_I → TURN_RATE_V; FACING_MIN slows the body while it still faces
+- * away). Size I 0.22 s … Size IV 0.38 s … Size V 0.46 s (was a flat 0.15 s).
++ * fx2 repair (R): the time a titan loses before it walks the escape at full speed, by integrating titansim's OWN
++ * step (titansim.ts: heading turns at TURN_RATE toward the input; the velocity heads for the INPUT direction at
++ * walk × FACING_MIN..1 by facing, ramping at walk / ACCEL_REACH_S[rank], braking × DECEL_MUL; SIM_DT ticks).
++ * The fx2 formula (half the ramp + a FULL-STOP 90° pivot, Size I 0.22 … Size V 0.46 s) over-charged: titansim moves
++ * the body along the input at ≥ FACING_MIN while it turns, so a standing 180° reversal costs 0.08 … 0.19 s
++ * (fx2/R/pivot_loss.py) and the surplus 0.1–0.3 s per tell cancelled ESCAPE_K's P3 < 1. Floored at ACCEL_LOSS_S —
++ * GATEKEEPERS §3.0: 0.35 s reaction + 0.15 s acceleration is the fair minimum.
++ * State: the titan's heading and velocity (walk units; into-the-tell speed capped at 1.5 × walk, none while it dashes:
++ * a dash answer is authored from dead centre), held for REACT_S (the reaction: it keeps doing what it was doing),
++ * then the input turns to the escape heading (ux, uz) with target speed q × walk (q = the slowed / plowing fraction).
++ * Returns (time − REACT_S) − progress ÷ (q × walk) once the body walks the escape at full speed.
+  */
++function startLossRaw(rank: number, h0: number, vx0: number, vz0: number, ux: number, uz: number, q: number): number {
++  const r = clamp(Math.floor(Number.isFinite(rank) ? rank : 0), 0, 4);
++  const turn = TURN_RATE_I + (TURN_RATE_V - TURN_RATE_I) * (r / 4);
++  const accel = 1 / ACCEL_REACH_S[r], dt = SIM_DT;
++  const qq = clamp(Number.isFinite(q) ? q : 1, 0.05, 1);
++  const hEsc = Math.atan2(ux, uz);
++  let h = Number.isFinite(h0) ? h0 : hEsc, vx = vx0, vz = vz0, s = 0, t = 0;
++  const sp0 = Math.hypot(vx0, vz0), hHold = sp0 > 1e-6 ? Math.atan2(vx0, vz0) : h;
++  for (let i = 0; i < 240; i++) {
++    const react = t < REACT_S - 1e-9;
++    let tx = 0, tz = 0;
++    if (react) {
++      if (sp0 > 1e-6) {           // keeps its input (and so its speed) through the reaction
++        h = turnToward(h, hHold, turn * dt);
++        tx = vx0; tz = vz0;
++      }
++    } else {
++      h = turnToward(h, hEsc, turn * dt);
++      const f = FACING_MIN + (1 - FACING_MIN) * Math.max(0, Math.cos(wrapAngle(hEsc - h)));
++      tx = ux * qq * f; tz = uz * qq * f;
++    }
++    const cur = Math.hypot(vx, vz), tg = Math.hypot(tx, tz);
++    const rate = (tg < cur - 1e-6 ? accel * DECEL_MUL : accel) * dt;
++    const dvx = tx - vx, dvz = tz - vz, dv = Math.hypot(dvx, dvz);
++    if (dv <= rate) { vx = tx; vz = tz; } else { vx += (dvx / dv) * rate; vz += (dvz / dv) * rate; }
++    s += (vx * ux + vz * uz) * dt; t += dt;
++    if (!react && dv <= rate && Math.abs(wrapAngle(hEsc - h)) < 1e-4) break;
++  }
++  return Math.max(ACCEL_LOSS_S, (t - REACT_S) - s / qq);
++}
++/** The standing 180° reversal per rank (cached): the loss a titan at rest facing the rig pays to walk straight away. */
++const REST_LOSS: number[] = [];
++/** fx2 repair (R): a standing titan's worst-case start-up loss for its rank (s), ≥ ACCEL_LOSS_S (see startLossRaw):
++ *  0.15 / 0.15 / 0.15 / 0.15 / 0.19 s for Size I … V. */
+ export function fairLossS(w: World): number {
+   const r = clamp(Math.floor(Number.isFinite(w.titan.rank) ? w.titan.rank : 0), 0, 4);
+-  const turn = TURN_RATE_I + (TURN_RATE_V - TURN_RATE_I) * (r / 4);
+-  return ACCEL_REACH_S[r] / 2 + (Math.PI / 2) / turn;
++  if (REST_LOSS[r] === undefined) REST_LOSS[r] = startLossRaw(r, Math.PI, 0, 0, 0, 1, 1);
++  return REST_LOSS[r];
++}
++/** fx2 repair (R): the start-up loss (s) for THIS titan's heading and velocity toward the escape heading (dirX, dirZ)
++ *  (else straight away from the rig, else its facing), at walk fraction q; replaces fairLossS + escapeMomentum. */
++export function escapeStartLossS(w: World, b: BossState | null, q = 1, dirX = NaN, dirZ = NaN): number {
++  const T = w.titan;
++  let ux = dirX, uz = dirZ;
++  if (!(Number.isFinite(ux) && Number.isFinite(uz) && Math.hypot(ux, uz) > 1e-9)) {
++    if (b) { ux = T.x - b.x; uz = T.z - b.z; } else { ux = 0; uz = 0; }
++    if (!(Math.hypot(ux, uz) > 1e-9)) { ux = Math.sin(T.heading); uz = Math.cos(T.heading); }
++  }
++  const um = Math.hypot(ux, uz);
++  ux /= um; uz /= um;
++  const walk = titanWalk(w);
++  let vx = 0, vz = 0;
++  if (!(T.dashT > 0) && T.alive) {
++    vx = (Number.isFinite(T.vx) ? T.vx : 0) / walk; vz = (Number.isFinite(T.vz) ? T.vz : 0) / walk;
++    const sp = Math.hypot(vx, vz);
++    if (sp > 1.5) { vx *= 1.5 / sp; vz *= 1.5 / sp; }
++  }
++  return startLossRaw(T.rank, T.heading, vx, vz, ux, uz, q);
+ }
+ 
+ const ESC_BUF: number[] = [];
+@@ -214,36 +275,9 @@
+   return n >= 2;
+ }
+ 
+-/**
+- * fx2 (probe case 6c traces: MOLO walking INTO PARKADE-6 at full speed when DECK DROP / LEVEL COLLAPSE was cast drifted
+- * 0.27–0.39 H deeper during its reaction, then had to brake before it could walk out — hit by 0.02–0.3 H). A body that
+- * is moving INTO the tell keeps moving for REACT_S (the reaction), then brakes that speed at titansim's deceleration
+- * (walk / ACCEL_REACH_S[rank] × DECEL_MUL) before the walk out starts. Returns the extra metres (drift + braking) and
+- * the braking seconds. The escape heading: (dirX, dirZ) when given, else straight away from the rig. None while the
+- * titan dashes: a dash answer is authored from dead centre (the dash carry is already the worst case).
+- */
+-const MOM = { m: 0, s: 0 };
+-export function escapeMomentum(w: World, b: BossState | null, dirX = NaN, dirZ = NaN): { m: number; s: number } {
+-  MOM.m = 0; MOM.s = 0;
+-  const T = w.titan;
+-  if (T.dashT > 0 || !T.alive) return MOM;
+-  let ux = dirX, uz = dirZ;
+-  if (!(Number.isFinite(ux) && Number.isFinite(uz) && Math.hypot(ux, uz) > 1e-9)) {
+-    if (!b) return MOM;
+-    ux = T.x - b.x; uz = T.z - b.z;
+-  }
+-  const um = Math.hypot(ux, uz);
+-  if (!(um > 1e-9)) return MOM;
+-  const vx = Number.isFinite(T.vx) ? T.vx : 0, vz = Number.isFinite(T.vz) ? T.vz : 0;
+-  const vIn = Math.min(Math.max(0, -(vx * ux + vz * uz) / um), 1.5 * titanWalk(w));
+-  if (!(vIn > 1e-6)) return MOM;
+-  const r = clamp(Math.floor(Number.isFinite(T.rank) ? T.rank : 0), 0, 4);
+-  const decel = (titanWalk(w) / ACCEL_REACH_S[r]) * DECEL_MUL;
+-  const tb = vIn / Math.max(1e-3, decel);
+-  MOM.m = vIn * REACT_S + 0.5 * vIn * tb;
+-  MOM.s = tb;
+-  return MOM;
+-}
++// fx2 escapeMomentum (drift REACT_S + brake, ADDED to fairLossS) is folded into escapeStartLossS (repair R): the
++// integration starts from the titan's real velocity, so a body walking INTO the tell drifts and brakes exactly as
++// titansim moves it (probe case 6c traces fx2/A/tr_pk_molo2.txt are still the reason it exists).
+ 
+ /**
+  * The AVERAGE speed (m/s) a titan actually walks `escapeM` m out of a tell with, starting after the reaction and
+@@ -297,9 +331,9 @@
+ }
+ 
+ /**
+- * Windup (s) for a tell the titan has to walk `escapeM` metres to leave: reaction + fairLossS (acceleration +
+- * a 90° pivot) + walk time at escapeWalk (slowed, plowing) × ESCAPE_K[phase] (or `kFixed`), clamped to
+- * [min, max + (fairLossS − ACCEL_LOSS_S)] (the authored max assumed the old flat 0.15 s loss, and the max opens by
++ * Windup (s) for a tell the titan has to walk `escapeM` metres to leave: reaction + escapeStartLossS (titansim's
++ * start-up from the titan's heading and velocity, ≥ 0.15 s) + walk time at escapeWalk (slowed, plowing) × ESCAPE_K[phase]
++ * (or `kFixed`), clamped to [min, max + max(0, loss − ACCEL_LOSS_S)] (the authored max assumed the old flat 0.15 s loss, and the max opens by
+  * titanWalk / escapeWalk so a slowed or plowing walk is never clamped below fair). Optional escape direction
+  * (dirX, dirZ): see escapeWalk. Already phase-scaled — spawn it with bossTelegraph(w, spec, false) so WINDUP_MUL is
+  * not applied twice.
+@@ -307,11 +341,12 @@
+ export function fairWindup(w: World, b: BossState, escapeM: number, min: number, max: number, kFixed = 0, dirX = NaN, dirZ = NaN): number {
+   const k = kFixed > 0 ? kFixed : (ESCAPE_K[b.phase] ?? 1);
+   const e = Math.max(0, Number.isFinite(escapeM) ? escapeM : 0);
+-  const v = escapeWalk(w, b, e, dirX, dirZ), loss = fairLossS(w);
+-  const open = Math.max(1, titanWalk(w) / v);
+-  // momentum into the tell (drift during the reaction + braking), never scaled by k and never clamped away
+-  const mo = escapeMomentum(w, b, dirX, dirZ), extra = mo.s + mo.m / v;
+-  return clamp(REACT_S + loss + extra + (e / v) * k, min, Math.max(min, max * open + (loss - ACCEL_LOSS_S) + extra));
++  const v = escapeWalk(w, b, e, dirX, dirZ), walk = titanWalk(w);
++  const open = Math.max(1, walk / v);
++  // start-up loss from the titan's real heading + velocity (drift into the tell, braking, the pivot), never scaled by k
++  // and never clamped away: the max opens by what it adds over the flat ACCEL_LOSS_S the authored clamps assumed
++  const loss = escapeStartLossS(w, b, Math.min(1, v / walk), dirX, dirZ);
++  return clamp(REACT_S + loss + (e / v) * k, min, Math.max(min, max * open + Math.max(0, loss - ACCEL_LOSS_S)));
+ }
+ 
+ // ─────────────────── dash watch (shared anti dash-spam trigger) ───────────────────
+@@ -1011,16 +1046,16 @@
+ export function gateWindup(w: World, b: BossState, escapeH: number, min: number, max: number, dirX = NaN, dirZ = NaN): number {
+   const H = bossH(w, b);
+   const e = Math.max(0, Number.isFinite(escapeH) ? escapeH : 0) * H;
+-  // fx2: the walk is escapeWalk (slowed AND plowing), the loss is fairLossS (accel ramp + a 90° pivot)
+-  const v = escapeWalk(w, b, e, dirX, dirZ), loss = fairLossS(w);
++  // fx2: the walk is escapeWalk (slowed AND plowing); the loss is escapeStartLossS (titansim's own start-up, repair R)
++  const v = escapeWalk(w, b, e, dirX, dirZ);
+   const k = ESCAPE_K[b.phase] ?? 1;
+-  const mo = escapeMomentum(w, b, dirX, dirZ), extra = mo.s + mo.m / v;   // momentum into the tell (see fairWindup)
+-  const raw = REACT_S + loss + extra + (e / v) * k;
++  const loss = escapeStartLossS(w, b, Math.min(1, v / titanWalk(w)), dirX, dirZ);   // see fairWindup
++  const raw = REACT_S + loss + (e / v) * k;
+   const Hh = b.role === 'gate' ? gateHomeH(b.id as GateId) : H;
+   const vHome = Hh > 0 ? titanSpeed(Hh) / Hh : 1;
+   const vNow = H > 0 ? v / H : vHome;
+   // the authored max assumed the old flat 0.15 s loss: it shifts by the loss increase (never below fair at home)
+-  const maxEff = max * Math.max(1, vNow > 0 ? vHome / vNow : 1) + (loss - ACCEL_LOSS_S) + extra;
++  const maxEff = max * Math.max(1, vNow > 0 ? vHome / vNow : 1) + Math.max(0, loss - ACCEL_LOSS_S);
+   return clamp(raw, min, Math.max(min, maxEff));
+ }
+ 
+--- _harness/scratch/fx2/R/switchboard5.ts.pre	2026-09-28 21:34:27.827617700 -0500
++++ _harness/scratch/fx2/R/switchboard5.ts.r1	2026-09-28 21:43:26.161849500 -0500
+@@ -63,7 +63,7 @@
+ import {
+   ESCAPE_K, REACT_S, baseBoss, beginAttack, bossH, bossTelegraph, endAttack, gateAddIds, gateRing, gateSettledH, gateWindup,
+   laneClearLen, leadPoint, makePart, moveBoss, refreshParts, registerGateAdd, repeatMul, pickWeighted, shoveTitan,
+-  fairLossS, titanWalk, turnBoss, volleyPoints, watchDash,
++  escapeStartLossS, titanWalk, turnBoss, volleyPoints, watchDash,
+ } from './index.ts';
+ import {
+   CHASE_VOLLEY_S, P3_GAP, chaseStep, gateAfterMove, gateBeats, gateGap, gateHit, gateHunt, gateWindupK1, huntSpeed, isMoveBeat,
+@@ -72,7 +72,6 @@
+ import { spawnProjectile } from '../../combat/projectiles.ts';
+ import { spawnEnemy } from '../enemies.ts';
+ import { buildingsInRect, resolveCircleVsCity } from '../../city/citysim.ts';
+-import { TURN_RATE_I, TURN_RATE_V } from '../../titans/titansim.ts';
+ import { stat } from '../../upgrades/stats.ts';
+ 
+ // ─────────────────────────────── tuning (× H unless noted) ───────────────────────────────
+@@ -370,7 +369,7 @@
+  * found why: a titan backed against a building it cannot flatten has NO radial way out). Over 17 headings within ±80°
+  * of straight away from the base (never back past it), the shortest straight walk that takes the whole body out of
+  * the disc (to r1 + R from the base's centre) without meeting such a building. Writes length, heading and the extra
+- * turn it needs beyond the 90° pivot fairLossS allows (the titan faces the base: straight away is a 180° reversal).
++ * turn beyond 90° (informational since repair R: gateWindup's escapeStartLossS integrates the reversal itself).
+  * false = the straight-out walk (±20°) meets such a building, or every heading does (then there is no fair ring: the
+  * rig calls in flares instead).
+  */
+@@ -404,16 +403,16 @@
+  *  dash check). Call holdEscape first. */
+ function holdWindup(w: World, b: BossState): number {
+   const T = w.titan, H = bossH(w, b);
+-  const r = clamp(Math.floor(Number.isFinite(T.rank) ? T.rank : 0), 0, 4);
+-  const turn = TURN_RATE_I + (TURN_RATE_V - TURN_RATE_I) * (r / 4);
+-  const pivotM = (HM_ESC.turn / turn) * titanWalk(w);
+-  const wu = gateWindup(w, b, (HM_ESC.len + pivotM) / H / (ESCAPE_K[b.phase] ?? 1), HOLD.min, HOLD.max, HM_ESC.x, HM_ESC.z);
++  // repair R: the reversal (the titan faces the base) is inside gateWindup's start-up loss now — escapeStartLossS
++  // integrates titansim's turn from the titan's real heading to (HM_ESC.x, HM_ESC.z); the old extra-turn metres
++  // (HM_ESC.turn / turn × walk, a full stop while turning) double-counted it
++  const wu = gateWindup(w, b, HM_ESC.len / H / (ESCAPE_K[b.phase] ?? 1), HOLD.min, HOLD.max, HM_ESC.x, HM_ESC.z);
+   // floor: the walk-out grinds through a flattenable building inside the titan's PLOW reach (titansim contactRadius,
+   // wider than the collision radius escapeWalk marches with) -> the whole walk at SMASH_SLOW (fx2/B/hm_walker.ts: the
+   // walker slowed 0.88 -> 0.64 H/s mid-walk and a 1.59 s ring landed by 0.05 H)
+   if (!(HM_ESC.len > 0) || !plowsInReach(w, HM_ESC.x, HM_ESC.z, HM_ESC.len)) return wu;
+   const slow = T.slowT > 0 ? clamp(Number.isFinite(T.slowMul) ? T.slowMul : 1, 0.1, 1) : 1;
+-  const fair = REACT_S + fairLossS(w) + HM_ESC.turn / turn + HM_ESC.len / Math.max(1e-3, titanWalk(w) * slow * SMASH_SLOW);
++  const fair = REACT_S + escapeStartLossS(w, b, slow * SMASH_SLOW, HM_ESC.x, HM_ESC.z) + HM_ESC.len / Math.max(1e-3, titanWalk(w) * slow * SMASH_SLOW);
+   return Math.max(wu, fair);
+ }
+ /** titansim's plow reach (contactRadius: R × smashRadius + 0.06 H): does a straight walk of len from the titan along
+--- _harness/scratch/fx2/R/titansim.ts.pre	2026-09-28 21:34:27.859921300 -0500
++++ _harness/scratch/fx2/R/titansim.ts.r1	2026-09-28 21:43:26.194496400 -0500
+@@ -49,7 +49,7 @@
+ const DASH_TURN_MUL = 3;
+ const IDLE_FACE_TURN_MUL = 0.6;
+ /** own speed while the body still faces away from the stick (1 = none); gives the pivot weight */
+-const FACING_MIN = 0.7;
++export const FACING_MIN = 0.7;
+ const INPUT_DEADZONE = 0.1;
+ /** one dash charge recharges in this × dashCooldown seconds; cooldown multipliers floor at 0.35× */
+ const DASH_RECHARGE_S = 3;

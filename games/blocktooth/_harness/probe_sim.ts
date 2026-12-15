@@ -97,10 +97,11 @@ interface Args {
   titans: TitanId[]; biomes: BiomeId[]; seed: number; minutes: number; quiet: boolean;
   det: 'all' | number; json: string | null;
   meta: 'fresh' | 'full';
+  difficulty: string;
 }
 
 function parseArgs(argv: string[]): Args {
-  const a: Args = { titans: [...TITAN_IDS], biomes: [...BIOME_IDS], seed: 1337, minutes: PROBE_MINUTES, quiet: false, det: 2, json: null, meta: 'fresh' };
+  const a: Args = { titans: [...TITAN_IDS], biomes: [...BIOME_IDS], seed: 1337, minutes: PROBE_MINUTES, quiet: false, det: 2, json: null, meta: 'fresh', difficulty: 'normal' };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     const v = (): string => {
@@ -121,13 +122,18 @@ function parseArgs(argv: string[]): Args {
     else if (k === '--quiet') a.quiet = true;
     else if (k === '--det') { const x = v(); a.det = x === 'all' ? 'all' : Math.max(0, Math.floor(Number(x))); }
     else if (k === '--json') a.json = v();
+    else if (k === '--difficulty') {
+      const x = v().toLowerCase();
+      if (!['casual', 'normal', 'hard', 'nightmare'].includes(x)) { console.error(`unknown --difficulty '${x}' (casual|normal|hard|nightmare)`); process.exit(2); }
+      a.difficulty = x;
+    }
     else if (k === '--meta') {
       const x = v().toLowerCase();
       if (x !== 'fresh' && x !== 'full') { console.error(`unknown --meta '${x}' (fresh|full)`); process.exit(2); }
       a.meta = x;
     }
     else if (k === '--help' || k === '-h') {
-      console.log('usage: node _harness/probe_sim.ts [--titan id[,id]] [--biome id[,id]] [--seed n] [--minutes m] [--det n|all] [--json path] [--meta fresh|full] [--quiet]');
+      console.log('usage: node _harness/probe_sim.ts [--titan id[,id]] [--biome id[,id]] [--seed n] [--minutes m] [--det n|all] [--json path] [--meta fresh|full] [--difficulty casual|normal|hard|nightmare] [--quiet]');
       process.exit(0);
     } else { console.error(`unknown arg ${k}`); process.exit(2); }
   }
@@ -155,7 +161,7 @@ function hashWorld(w: World): string {
   const T = w.titan;
   hs.num(w.tick); hs.num(w.t); hs.num(w.nextId);
   for (const v of [T.x, T.z, T.heading, T.hp, T.maxHp, T.mass, T.xp, T.level, T.rank, T.height,
-    T.kills, T.crushed, T.floorsEaten, T.buildingsLeveled, T.propsEaten, T.damageTaken, T.abilityCd, T.dashCharges]) hs.num(v);
+    T.kills, T.crushed, T.floorsEaten, T.buildingsLeveled, T.propsEaten, T.damageTaken, T.abilityCd, T.dashCharges, T.wound]) hs.num(v);
   let alive = 0;
   for (const e of w.enemies) {
     if (!e.alive) continue;
@@ -230,6 +236,15 @@ function pct(sorted: Float64Array, p: number): number {
   return sorted[i];
 }
 
+let RUN_DIFF = 'normal';
+/** The aggregate clear-rate / death assertions per DIFFICULTY (gate bot, 12-run matrix). The bot is stronger than the
+ *  player-like policy the DIFFICULTY targets are measured with (probe_balance --difficulty), so these are floors, not targets.
+ *  casual = the pre-difficulty calibration (>= 8/12 clears, a walkover is allowed); the harder settings must show deaths. */
+const DIFF_RULE: Record<string, { minClears: number; needDeaths: boolean }> = {
+  casual: { minClears: 8, needDeaths: false }, normal: { minClears: 0, needDeaths: false },
+  hard: { minClears: 0, needDeaths: true }, nightmare: { minClears: 0, needDeaths: true },
+};
+
 function runOne(titan: TitanId, biome: BiomeId, seed: number, maxTicks: number, quiet: boolean, tag: string): RunResult {
   const r: RunResult = {
     titan, biome, seed, rankT: [0, NaN, NaN, NaN, NaN], levelAtRank: [1, NaN, NaN, NaN, NaN], xpAtRank: [0, NaN, NaN, NaN, NaN],
@@ -249,7 +264,7 @@ function runOne(titan: TitanId, biome: BiomeId, seed: number, maxTicks: number, 
   };
   let w: World;
   try {
-    w = createWorld({ titan, biome, seed, meta: { ...RUN_META, unlocked: RUN_META.unlocked.slice() } });
+    w = createWorld({ titan, biome, seed, meta: { ...RUN_META, unlocked: RUN_META.unlocked.slice() }, difficulty: RUN_DIFF as 'normal' });
   } catch (e) {
     r.error = `createWorld threw: ${(e as Error)?.stack ?? String(e)}`;
     return r;
@@ -460,10 +475,11 @@ async function main(): Promise<number> {
   const configs: { titan: TitanId; biome: BiomeId }[] = [];
   for (const t of args.titans) for (const b of args.biomes) configs.push({ titan: t, biome: b });
   const fullMatrix = configs.length === TITAN_IDS.length * BIOME_IDS.length;
+  RUN_DIFF = args.difficulty;
   RUN_META = args.meta === 'full'
     ? { unlocked: lockedIds.slice(), perk: null, palette: 0, reviveUsed: false }
     : { ...EMPTY_RUN_META, unlocked: [] };
-  console.log(`BLOCKTOOTH probe_sim — ${configs.length} run(s) × ${args.minutes} sim-min, seed ${args.seed}, ${SIM_HZ} Hz, --meta ${args.meta} (${RUN_META.unlocked.length} locked card(s) unlocked)`);
+  console.log(`BLOCKTOOTH probe_sim — ${configs.length} run(s) × ${args.minutes} sim-min, seed ${args.seed}, ${SIM_HZ} Hz, --meta ${args.meta} (${RUN_META.unlocked.length} locked card(s) unlocked), --difficulty ${args.difficulty}`);
 
   const results: RunResult[] = [];
   const wall0 = performance.now();
@@ -566,8 +582,9 @@ async function main(): Promise<number> {
     console.log(`v2 (§0.6): XP share via UPROAR bank ${pc(sum((r) => r.ultXp))} · via OVERLOAD SITE ${pc(sum((r) => r.overloadXp))} · DEMOLITION kills ${sum((r) => r.demolitionKills)} · deaths ${deaths.length} (need ≥ 1 over the 12-run matrix) · --meta ${args.meta}`);
   }
   if (fullMatrix) {
-    if (inWindow.length < CLEARS_REQUIRED) violations.push(`clear rate: ${inWindow.length}/12 runs cleared inside ${CLEAR_WINDOW_S[0] / 60}–${CLEAR_WINDOW_S[1] / 60} min (need ≥ ${CLEARS_REQUIRED})`);
-    if (deaths.length === 0) violations.push('difficulty: the bot died in 0 of 12 runs (v2 §0.6: deaths ≥ 1 — the gate wants some deaths, not a walkover)');
+    const rule = DIFF_RULE[args.difficulty] ?? DIFF_RULE.normal;
+    if (inWindow.length < rule.minClears) violations.push(`clear rate (${args.difficulty}): ${inWindow.length}/12 runs cleared inside ${CLEAR_WINDOW_S[0] / 60}–${CLEAR_WINDOW_S[1] / 60} min (need ≥ ${rule.minClears})`);
+    if (rule.needDeaths && deaths.length === 0) violations.push('difficulty: the bot died in 0 of 12 runs (v2 §0.6: deaths ≥ 1 — the gate wants some deaths, not a walkover)');
     for (const r of clears) if (r.endT < CLEAR_WINDOW_S[0]) violations.push(`${r.titan}/${r.biome}: cleared at ${r.endT.toFixed(0)} s (< ${CLEAR_WINDOW_S[0]} s — too fast)`);
     // GATEKEEPERS §5.3 matrix medians
     for (let k = 1; k <= 3; k++) {

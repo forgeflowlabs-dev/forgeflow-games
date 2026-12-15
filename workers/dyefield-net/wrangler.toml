@@ -23,7 +23,7 @@ tag = "v1"
 new_sqlite_classes = ["Lobby", "Room", "Meter"]
 
 [vars]
-ALLOWED_ORIGINS = "https://forgeflow-games-cdn.isimcha85.workers.dev,https://forgeflowgames.com,https://www.forgeflowgames.com"
+ALLOWED_ORIGINS = "https://forgeflow-games-cdn.isimcha85.workers.dev,https://forgeflowgames.com,https://www.forgeflowgames.com,https://thexpgames.com,https://www.thexpgames.com"
 # §O9.3a: "strict" = admission on raw (1:1) against RAW_CAP; "billing20" = admission on units against DAILY_UNIT_CAP.
 # Switch to "billing20" only after the owner's dashboard reading confirms 20:1 counting on the Free plan.
 COUNT_MODE = "strict"

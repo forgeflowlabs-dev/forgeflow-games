@@ -1,0 +1,19 @@
+[14:04:52 +   4s] title reached True
+[14:04:53 +   4s] screen -> title
+[14:04:54 +   6s] screen -> loading
+[14:04:56 +   7s] screen -> select
+[14:05:00 +  11s] screen -> loading
+[14:05:05 +  17s] screen -> slate
+[14:05:08 +  19s] screen -> play
+[14:05:08 +  19s] menus done, screen=play
+[14:05:08 +  19s] level 1 (t=0s)
+[14:05:13 +  24s] VS-leak check in solo: {"mode": "solo", "players": 1, "vsObj": false, "vsDom": 29, "seatCards": 0, "rail": 8, "text": false}
+[14:05:32 +  43s] solo modal DRAFT opened -> pressed 1 (solo draft pauses sim as before)
+[14:05:33 +  44s] level 2 (t=25s)
+[14:05:47 +  58s] solo modal DRAFT opened -> pressed 1 (solo draft pauses sim as before)
+[14:05:47 +  59s] level 3 (t=39s)
+[14:06:29 + 100s] level 4 (t=81s)
+[14:06:29 + 101s] solo modal DRAFT opened -> pressed 1 (solo draft pauses sim as before)
+[14:07:13 + 144s] final state {"screen": "play", "level": 4, "floorsEaten": 0, "propsEaten": 98, "fps": 46.7, "t": 119.43333333332912, "tick": 3583}
+[14:07:13 + 144s] DIAG problems: []
+[14:07:13 + 144s] fps min 19 avg 45

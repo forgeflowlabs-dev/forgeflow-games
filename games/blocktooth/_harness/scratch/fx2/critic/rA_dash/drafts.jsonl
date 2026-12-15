@@ -1,0 +1,34 @@
+{"t": 14.833333333333291, "lv": 2, "offer": ["rubble_brunch", "airtime_ledger", "curbside_buffet"], "pick": "rubble_brunch", "why": "first", "hint": []}
+{"t": 24.93333333333373, "lv": 3, "offer": ["permit_denied", "property_line_dispute", "oversize_load_permit"], "pick": "permit_denied", "why": "first", "hint": []}
+{"t": 47.63333333333319, "lv": 4, "offer": ["doggy_bag", "rubble_brunch", "speed_bump_waiver"], "pick": "rubble_brunch", "why": "owned", "hint": []}
+{"t": 86.89999999999763, "lv": 5, "offer": ["zoning_variance", "loose_masonry", "glass_ceiling"], "pick": "zoning_variance", "why": "first", "hint": []}
+{"t": 115.43333333332934, "lv": 6, "offer": ["lucky_parking_spot", "express_lane", "vk_meter_reader"], "pick": "lucky_parking_spot", "why": "first", "hint": []}
+{"t": 134.63333333332827, "lv": 7, "offer": ["vk_rolling_blackout", "double_citation", "vk_live_wire_permit"], "pick": "vk_rolling_blackout", "why": "first", "hint": []}
+{"t": 184.13333333332545, "lv": 7, "offer": ["storm_cellar", "permit_denied", "second_opinion"], "pick": "permit_denied", "why": "owned", "hint": []}
+{"t": 188.0999999999919, "lv": 8, "offer": ["road_diet", "mandatory_overtime", "municipal_lottery"], "pick": "road_diet", "why": "first", "hint": []}
+{"t": 200.86666666665784, "lv": 9, "offer": ["curbside_buffet", "spare_parts_bin", "lucky_parking_spot"], "pick": "lucky_parking_spot", "why": "owned", "hint": []}
+{"t": 218.13333333332352, "lv": 10, "offer": ["lucky_parking_spot", "airtime_ledger", "commuter_pass"], "pick": "lucky_parking_spot", "why": "owned", "hint": []}
+{"t": 224.53333333332316, "lv": 11, "offer": ["storm_cellar", "debris_field_advisory", "appeals_process"], "pick": "storm_cellar", "why": "first", "hint": []}
+{"t": 232.5333333333227, "lv": 12, "offer": ["street_sweeper", "vk_mane_static", "faulty_wiring"], "pick": "street_sweeper", "why": "first", "hint": []}
+{"t": 241.03333333332222, "lv": 13, "offer": ["bottomless_appetite", "town_hall_rally", "faulty_wiring"], "pick": "bottomless_appetite", "why": "first", "hint": []}
+{"t": 251.0999999999883, "lv": 14, "offer": ["long_crosswalk", "community_garden", "loose_masonry"], "pick": "long_crosswalk", "why": "first", "hint": []}
+{"t": 256.69999999998856, "lv": 15, "offer": ["storm_cellar", "oversize_load_permit", "water_main_break"], "pick": "storm_cellar", "why": "owned", "hint": []}
+{"t": 265.4666666666622, "lv": 16, "offer": ["noise_ordinance", "expedited_review", "curbside_compost_bin"], "pick": "noise_ordinance", "why": "first", "hint": []}
+{"t": 273.33333333333513, "lv": 17, "offer": ["carpool_permit", "jackhammer_hours", "bulk_rate_postage"], "pick": "carpool_permit", "why": "first", "hint": []}
+{"t": 281.2333333333414, "lv": 18, "offer": ["spare_parts_bin", "continuing_ed_credits", "peak_commute"], "pick": "spare_parts_bin", "why": "first", "hint": []}
+{"t": 320.50000000003934, "lv": 19, "offer": ["complaint_department", "public_address_system", "rubble_brunch"], "pick": "rubble_brunch", "why": "owned", "hint": []}
+{"t": 327.30000000004475, "lv": 19, "offer": ["downspout_suction", "second_opinion", "road_diet"], "pick": "road_diet", "why": "owned", "hint": []}
+{"t": 333.70000000004984, "lv": 27, "offer": ["rebar_ribcage", "vk_high_voltage_easement", "wide_load"], "pick": "rebar_ribcage", "why": "first", "hint": []}
+{"t": 349.80000000006265, "lv": 28, "offer": ["emergency_rezoning", "debris_field_advisory", "second_opinion"], "pick": "emergency_rezoning", "why": "first", "hint": []}
+{"t": 370.0333333334121, "lv": 29, "offer": ["vk_surge_protector", "vk_mane_static", "zoning_variance"], "pick": "zoning_variance", "why": "owned", "hint": []}
+{"t": 380.20000000008685, "lv": 30, "offer": ["vk_tripped_breaker", "vk_tripwire_ordinance", "salvage_rights"], "pick": "vk_tripped_breaker", "why": "first", "hint": []}
+{"t": 402.96666666677163, "lv": 31, "offer": ["express_lane", "vk_high_voltage_easement", "curbside_compost_bin"], "pick": "express_lane", "why": "first", "hint": []}
+{"t": 419.23333333345124, "lv": 31, "offer": ["permit_denied", "glass_ceiling", "second_opinion"], "pick": "permit_denied", "why": "owned", "hint": []}
+{"t": 425.2666666667894, "lv": 35, "offer": ["night_shift_nurse", "jaywalkers_rhythm", "curbside_buffet"], "pick": "night_shift_nurse", "why": "hint-text present", "hint": ["TOWARD"]}
+{"t": 503.8666666668519, "lv": 36, "offer": ["vk_surge_protector", "vk_power_strip_splitter", "speed_bump_waiver"], "pick": "vk_surge_protector", "why": "first", "hint": []}
+{"t": 615.000000000098, "lv": 37, "offer": ["oversize_load_permit", "vk_jumper_cables", "mandatory_overtime"], "pick": "oversize_load_permit", "why": "first", "hint": []}
+{"t": 629.2333333334184, "lv": 38, "offer": ["jaywalkers_rhythm", "falling_facade_advisory", "rebar_ribcage"], "pick": "rebar_ribcage", "why": "hint+owned", "hint": ["TOWARD"]}
+{"t": 646.9333333334023, "lv": 39, "offer": ["jaywalkers_rhythm", "load_bearing_gut", "growth_spurt_memo"], "pick": "jaywalkers_rhythm", "why": "hint-text present", "hint": ["TOWARD"]}
+{"t": 673.300000000045, "lv": 40, "offer": ["expedited_review", "mandatory_overtime", "wide_load"], "pick": "expedited_review", "why": "first", "hint": []}
+{"t": 682.0000000000371, "lv": 41, "offer": ["substation_hum", "carpool_permit", "vk_transformer_bank"], "pick": "carpool_permit", "why": "owned", "hint": []}
+{"t": 696.2333333333575, "lv": 42, "offer": ["restraining_order", "vk_meter_reader", "void_warranty"], "pick": "restraining_order", "why": "first", "hint": []}

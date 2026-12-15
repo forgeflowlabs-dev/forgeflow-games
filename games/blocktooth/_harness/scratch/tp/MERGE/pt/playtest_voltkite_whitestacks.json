@@ -1,0 +1,273 @@
+{
+  "titan": "voltkite",
+  "biome": "whitestacks",
+  "seed": 4,
+  "url": "http://localhost:5178/?dev=1&seed=4",
+  "seconds": 120.0,
+  "menus": {
+    "steps": [
+      "title\u2192select",
+      "titan confirmed",
+      "biome confirmed (DROP IN)"
+    ],
+    "firstScreen": "title",
+    "titanNav": "detected (1 key presses)",
+    "biomeNav": "detected (1 key presses)",
+    "afterDrop": "slate",
+    "titan": "voltkite",
+    "biome": "whitestacks"
+  },
+  "eventPolls": 1413,
+  "finalState": {
+    "screen": "play",
+    "titan": "voltkite",
+    "biome": "whitestacks",
+    "seed": 1692786588,
+    "t": 115.433,
+    "tick": 3463,
+    "rank": 0,
+    "height": 3.125,
+    "level": 7,
+    "xp": 9.446,
+    "hp": 90,
+    "maxHp": 90,
+    "mass": 95,
+    "x": 14.291,
+    "z": -81.121,
+    "heading": -8.639,
+    "enemies": 15,
+    "pickups": 2,
+    "floorsEaten": 0,
+    "buildingsLeveled": 0,
+    "propsEaten": 115,
+    "kills": 53,
+    "crushed": 0,
+    "drafts": {
+      "pending": 0,
+      "levelUps": 0,
+      "chests": 0,
+      "rerolls": 1,
+      "offer": null
+    },
+    "owned": {
+      "vk_power_strip_splitter": 1,
+      "storm_cellar": 1,
+      "wide_load": 1,
+      "vk_extra_outlet": 1,
+      "overtime_shift": 1,
+      "jaywalkers_rhythm": 1
+    },
+    "boss": {
+      "id": "stencil1",
+      "phase": 1,
+      "hp": 1000,
+      "maxHp": 1000,
+      "meter": 0,
+      "attack": null,
+      "alive": true,
+      "introT": 1.9000000000000032,
+      "staggerT": 0,
+      "x": 2.2357398531561787,
+      "z": -91.22672943008772,
+      "role": "gate",
+      "slot": 1
+    },
+    "run": {
+      "phase": "waves",
+      "endT": -1,
+      "result": null,
+      "tonnage": 466,
+      "blocksLeveled": 0,
+      "peakRank": 0
+    },
+    "fps": 23.3,
+    "draws": 159,
+    "tris": 591992,
+    "programs": 156
+  },
+  "opening": "cinematic",
+  "cineShots": [
+    "signal",
+    "street"
+  ],
+  "zebraFirstPlay": {
+    "ok": true,
+    "count": 624,
+    "source": "__BT__.world",
+    "titan": {
+      "x": 144,
+      "z": -135,
+      "heading": 1.5707963267948966,
+      "height": 1.2,
+      "radius": 0.504
+    },
+    "spawn": {
+      "x": 144,
+      "z": -135,
+      "heading": 1.5707963267948966
+    },
+    "nearest": {
+      "i": 512,
+      "x": 144,
+      "z": -135,
+      "axis": "x",
+      "len": 14,
+      "width": 4,
+      "primary": true,
+      "swapped": true,
+      "dist": 0
+    },
+    "headingAlongCrossing": 1,
+    "foodWithin8m": {
+      "car": 1,
+      "van": 1,
+      "kiosk": 1,
+      "hydrant": 1
+    }
+  },
+  "pass": true,
+  "fatal": null,
+  "zoom": {
+    "ok": true,
+    "detail": "wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000"
+  },
+  "metrics": {
+    "moved": 839.4614351726076,
+    "propsEaten0": 2,
+    "floorsEaten0": 0,
+    "props": 113,
+    "floors": 0,
+    "level": 7,
+    "rank": 0,
+    "draftsTaken": 6,
+    "draftsFailed": 0,
+    "spacePresses": 68,
+    "shiftPresses": 24,
+    "hookConfirmedByCd": 68,
+    "dashConfirmedByCharges": 23,
+    "hpLost": 10.664285714285725,
+    "pauses": 0,
+    "end": null,
+    "stuckDetours": 1,
+    "worldExposed": true,
+    "maxEnemies": 17
+  },
+  "events": {
+    "propDestroyed": 117,
+    "arc": 118,
+    "titanAttack": 118,
+    "waveStart": 15,
+    "enemySpawn": 68,
+    "alert": 4,
+    "ability": 68,
+    "explosion": 36,
+    "dash": 23,
+    "footstep": 458,
+    "pickup": 216,
+    "enemyHit": 56,
+    "enemyKilled": 53,
+    "enemyFire": 70,
+    "titanHurt": 4,
+    "projectileHit": 9,
+    "wireDetonate": 32,
+    "titanHeal": 1,
+    "levelUp": 6,
+    "objectiveSpawn": 3,
+    "smash": 5,
+    "upgradeProc": 6,
+    "bump": 9,
+    "objectiveExpire": 1,
+    "objectiveDone": 2,
+    "ultCharged": 1,
+    "powerupSpawn": 1,
+    "powerup": 1,
+    "powerupEnd": 1,
+    "gateLocked": 1,
+    "gateSpawn": 1
+  },
+  "checks": [
+    [
+      "menus navigated by keys to voltkite + whitestacks",
+      true
+    ],
+    [
+      "cinematic (signal \u2192 street) dismissed by a real key",
+      true
+    ],
+    [
+      "moved > 20 m (839.5 m)",
+      true
+    ],
+    [
+      "ate props/floors \u2265 3 (props 113, floors 0)",
+      true
+    ],
+    [
+      "levelled up (LV 7)",
+      true
+    ],
+    [
+      "draft taken with 1/2/3, owned grew (6 taken, 0 failed)",
+      true
+    ],
+    [
+      "Space \u2192 hook effect (68 hook events, 68 cd-confirmed, 68 presses)",
+      true
+    ],
+    [
+      "Shift \u2192 dash effect (23 dash events, 23 charge-confirmed, 24 presses)",
+      true
+    ],
+    [
+      "0 console/page/window errors, 0 shader diagnostics, 0 failed requests",
+      true
+    ],
+    [
+      "first play frame after the cinematic passes the zebra check",
+      true
+    ],
+    [
+      "camera zoom by real wheel / '=' / Z (wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000)",
+      true
+    ]
+  ],
+  "shots": [
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_title.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_select_titan.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_select_biome.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_slate.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_firstplay.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_00.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_01.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_02.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_03.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_04.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_05.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_06.png",
+    "_harness/scratch/tp/MERGE/pt\\playtest\\voltkite_whitestacks_07.png"
+  ],
+  "diagnostics": {
+    "consoleErrors": [],
+    "shader": [],
+    "warnings": [],
+    "pageErrors": [],
+    "screenshotErrors": [],
+    "windowErrors": [],
+    "failedRequests": []
+  },
+  "log": [
+    "[voltkite/whitestacks] open http://localhost:5178/?dev=1&seed=4",
+    "[voltkite/whitestacks]     ArrowRight \u2192 focus VOLT-KITE",
+    "[voltkite/whitestacks]     ArrowRight \u2192 focus WHITE STACKS",
+    "[voltkite/whitestacks] menus: OK {\"steps\": [\"title\\u2192select\", \"titan confirmed\", \"biome confirmed (DROP IN)\"], \"firstScreen\": \"title\", \"titanNav\": \"detected (1 key presses)\", \"biomeNav\": \"detected (1 key presses)\", \"afterDrop\": \"slate\", \"titan\": \"voltkite\", \"biome\": \"whitestacks\"}",
+    "[voltkite/whitestacks] cinematic dismissed by Enter: True (screen=play)",
+    "[voltkite/whitestacks] first play frame zebra check: ON ZEBRA",
+    "[voltkite/whitestacks] zoom check: wheel out \u00d76: zoom 2.00 (D 67.9 / auto 33.9) \u00b7 '=' held: zoom 0.55 \u00b7 Z: zoom 1.000 target 1.000 \u2192 OK",
+    "[voltkite/whitestacks] draft #1: pressed Digit1 on offer ['vk_power_strip_splitter', 'continuing_ed_credits', 'pothole_report'] \u2192 owned 0\u21921 (screen play)",
+    "[voltkite/whitestacks] draft #2: pressed Digit2 on offer ['loose_masonry', 'storm_cellar', 'complaint_department'] \u2192 owned 1\u21922 (screen play)",
+    "[voltkite/whitestacks] draft #3: pressed Digit3 on offer ['mandatory_overtime', 'groundbreaking_ceremony', 'wide_load'] \u2192 owned 2\u21923 (screen play)",
+    "[voltkite/whitestacks] draft #4: pressed Digit1 on offer ['vk_extra_outlet', 'vk_tripped_breaker', 'wrecking_permit'] \u2192 owned 3\u21924 (screen play)",
+    "[voltkite/whitestacks] draft #5: pressed Digit2 on offer ['certificate_of_occupancy', 'overtime_shift', 'load_test_failed'] \u2192 owned 4\u21925 (screen play)",
+    "[voltkite/whitestacks] draft #6: pressed Digit3 on offer ['curbside_buffet', 'cease_and_desist', 'jaywalkers_rhythm'] \u2192 owned 5\u21926 (screen play)"
+  ]
+}

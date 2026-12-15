@@ -1,5 +1,36 @@
 # Thronedrift — Changelog (né Crownfire Arenas)
 
+## v2.0 - 2026-12-07 (AAA upgrade: online Duel, run depth, UX, audio)
+- ONLINE DUEL: quick match or private room code over Supabase Realtime (reliable events with ack, host-decided rounds,
+  victim-authoritative hits, ghost smoothing, rematch, forfeit on 8 s hidden/disconnect). Verified with two real client contexts
+  in one browser; real internet latency NOT measured. Client-authoritative (no anti-cheat). Online Teams/FFA not built.
+- RUN DEPTH: difficulty tiers (squire/knight/warlord/mythic), relics, mutators, elites, daily challenge, mastery XP, wave director,
+  new enemy types (20 regulars), bot AI skill levels with projectile sidestep.
+- UX: settings (graphics, adaptive quality, reduce motion, colourblind), full key rebinding, gamepad, HOW TO PLAY, first-run coach,
+  pause/quit confirmations, phone touch scheme (44 px+ targets, safe-area aware).
+- AUDIO: adaptive layered music (intensity-driven), spatial SFX, 6 new cues.
+- VISUALS + FEEL (v2.0 round 2):
+  * BUG FIXED - black blob around the Vulkar boss: the inverted-hull outline offset was applied in each mesh's own object
+    space, and the demon's meshes sit under a 100x armature node, so the "0.06 world unit" outline was ~6 units thick and
+    swallowed the screen (cause of the old one-off "NaN/black" sighting). Outline width is now divided by each mesh's real
+    world scale (chars.js addOutline). Boss soak: 0 black frames in 1500 (was 375/375).
+  * Post stack: NaN/Inf scrub pass before bloom (a bad texel can no longer smear into a black blob), optional edge focus
+    blur (High tier), master "Post-processing" and "Edge focus blur" toggles in Settings (44 px targets). Auto-fallback via
+    the existing adaptive tiers (high > medium > low = direct render).
+  * Lighting/grade: Glacier Court and Aurelian Bastion were blown out (mean luma 208/190 of 255): sun/hemi/floor emissive
+    lowered and bloom threshold raised (now ~170 / ~162). Flash-on-hit emissive lowered so bosses no longer go pure white.
+  * VFX: soft round additive particle sprites (were GL squares), motion-stretched spark streaks, shockwave rings and ground
+    flashes on heavy/crit hits, scorch marks and dissolve on kills (noise-threshold burn edge + rising embers, replaces the
+    shrink), 3-ring boss enrage with FOV squeeze, KO beat in versus (slow-mo, FOV squeeze, ring, streaks, dissolve).
+    Decal pool capped at 90, spark streaks 320, particles 1600.
+  * Banners fit caps text on phones (EMBERTHRONE was clipped at 375 px).
+  * Draco heroes/enemies/bow audited in a real run: all 25 enemy types + 3 hero classes load, 0 NaN vertices, textures
+    decoded, bone-measured heights within 10% of design, decoder path is relative and deployable
+    (assets/vendor/three/examples/jsm/libs/draco/, served 200).
+- ACHIEVEMENTS: 26 slugs in achievements.json (lead must seed; not seeded yet).
+- TECH: F3 overlay, projectile cap 320 / enemy cap 70, import-map cache busting (all modules ?v=20; re-run _tools/stamp_importmap.py N).
+- TEST CHANGE: selftest.mjs regular-enemy counts updated 15 -> 20 (5 new archetypes). No check was loosened otherwise.
+
 ## v1.6 — 2026-07-13 (move-and-shoot, skill/auto-attack decouple, SHIFT tag)
 - MOVE-AND-SHOOT: attacking while moving now keeps the LEGS running while the
   arms play the swing/shot. Each clip is split into disjoint track sets —

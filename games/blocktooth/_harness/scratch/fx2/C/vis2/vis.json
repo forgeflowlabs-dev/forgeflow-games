@@ -1,0 +1,192 @@
+{
+ "kill2+0.12": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 6.999999999999985
+ },
+ "kill2+0.30": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.433333333333317
+ },
+ "kill2+0.55": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -4,
+   93,
+   1289,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.733333333333316
+ },
+ "kill2+0.90": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -10,
+   93,
+   1301,
+   172
+  ],
+  "finaleT": 0,
+  "t": 8.033333333333315
+ },
+ "kill2+1.30": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "CORDON-2",
+  "sizeUp": false,
+  "sizeUpRect": [
+   -12,
+   93,
+   1304,
+   172
+  ],
+  "finaleT": 0,
+  "t": 8.366666666666648
+ },
+ "kill3+0.12": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -6,
+   93,
+   1293,
+   172
+  ],
+  "finaleT": 0,
+  "t": 6.53333333333332
+ },
+ "kill3+0.30": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 6.899999999999985
+ },
+ "kill3+0.55": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   0,
+   93,
+   1280,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.233333333333317
+ },
+ "kill3+0.90": {
+  "plate": true,
+  "plateRect": [
+   128,
+   0,
+   1024,
+   576
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -4,
+   93,
+   1288,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.5666666666666496
+ },
+ "kill3+1.30": {
+  "plate": false,
+  "plateRect": [
+   0,
+   0,
+   0,
+   0
+  ],
+  "name": "SWITCHBOARD-5",
+  "sizeUp": true,
+  "sizeUpRect": [
+   -11,
+   93,
+   1302,
+   172
+  ],
+  "finaleT": 0,
+  "t": 7.899999999999982
+ }
+}

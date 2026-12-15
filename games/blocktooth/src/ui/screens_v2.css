@@ -421,3 +421,29 @@
 }
 .bt-tab-account[data-tone="guest"] { border-left-color: var(--coral); }
 .bt-tab-account[data-tone="filed"] { border-left-color: var(--gold); color: var(--gold); }
+
+/* ───────────────────────────── DIFFICULTY row (select step 2) + badges ───────────────────────────── */
+.bt2-diffrow { min-height: calc(var(--u) * 3.4); }
+.bt2-diffpips { flex: 0 0 auto; display: flex; gap: calc(var(--u) * .2); align-items: flex-end; }
+.bt2-diffpips > div { width: calc(var(--u) * .5); height: calc(var(--u) * .6); background: rgba(244, 236, 216, .22); border: calc(var(--u) * .08) solid var(--ink); }
+.bt2-diffpips > div:nth-child(2) { height: calc(var(--u) * 1); }
+.bt2-diffpips > div:nth-child(3) { height: calc(var(--u) * 1.4); }
+.bt2-diffpips > div:nth-child(4) { height: calc(var(--u) * 1.8); }
+.bt2-diffval[data-diff="casual"] .bt2-diffpips > div.on { background: #6fd3a0; }
+.bt2-diffval[data-diff="normal"] .bt2-diffpips > div.on { background: var(--gold); }
+.bt2-diffval[data-diff="hard"] .bt2-diffpips > div.on { background: #ff8a4c; }
+.bt2-diffval[data-diff="nightmare"] .bt2-diffpips > div.on { background: #ff3d4f; }
+.bt2-diffval[data-diff="nightmare"] .bt2-perkval-txt b { color: #ff6b78; }
+.bt2-diffval[data-diff="hard"] .bt2-perkval-txt b { color: #ffa070; }
+@media (max-height: 520px), (max-width: 640px) { .bt2-diffrow .bt2-perkval-txt span { white-space: normal; font-size: calc(var(--u) * .75); } }
+
+/* difficulty badge: HUD (under the HP bar) + front page stamp */
+.bt2-diffbadge { display: inline-block; font-family: var(--f-mono); font-weight: 800; font-size: calc(var(--u) * .62); letter-spacing: .12em; padding: calc(var(--u) * .1) calc(var(--u) * .4); border: calc(var(--u) * .12) solid var(--ink); background: var(--gold); color: var(--ink); }
+.bt2-diffbadge[data-diff="casual"] { background: #6fd3a0; }
+.bt2-diffbadge[data-diff="hard"] { background: #ff8a4c; }
+.bt2-diffbadge[data-diff="nightmare"] { background: #ff3d4f; color: #fff; }
+.bt2-surgetag { display: none; margin-left: calc(var(--u) * .4); background: #ff3d4f; color: #fff; }
+.bt2-surgetag.on { display: inline-block; animation: bt2-surge .7s steps(2) infinite; }
+@keyframes bt2-surge { 50% { opacity: .55; } }
+.bt-np-diff { margin-top: calc(var(--u) * .5); font-family: var(--f-display); letter-spacing: .08em; }
+.bt-np-diff .bt2-diffbadge { font-size: calc(var(--u) * .9); }
