@@ -8698,8 +8698,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       return true;
     };
     const kept = [];
-    for (const it of cand) {
-      const tab = carTab(it.model), f = carFootprint(tab, it), R = Math.hypot(f.hx, f.hz);
+    const carWhy = (it, tab, f, R, boxes) => {     // the keep checks of one car at its current transform, in order -> null (keep) or the reason
       let why = null;
       for (const k of kept) { if (Math.abs(k.f.x - f.x) < R + k.R + CAR_GAP && Math.abs(k.f.z - f.z) < R + k.R + CAR_GAP && obbHit(f, k.f, CAR_GAP)) { why = "overlap"; break; } }
       if (!why) for (const d of doorPts) if (Math.abs(d[0] - f.x) < R + CAR_DOOR_M && Math.abs(d[1] - f.z) < R + CAR_DOOR_M && footDist(f, d[0], d[1]) < CAR_DOOR_M) { why = "door"; break; }
@@ -8707,7 +8706,6 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       if (!why) for (const p of portals) if (footDist(f, p.x, p.z) < CAR_PORTAL_M) { why = "portal"; break; }
       if (!why) for (const q of houseBox) if (f.x > q[0] && f.x < q[2] && f.z > q[1] && f.z < q[3]) { why = "house"; break; }
       if (!why && it.fitSlack < CAR_FIT_MARGIN) why = "ground";   // (r6 ground: the drawn ground under it bends more than its base can rest on - a bank, a kerb of a pad - so some tyre would hang or the body sink)
-      const boxes = carBoxes(tab.parts, it);
       if (!why) {
         let top = -Infinity; for (const q of boxes) if (q[3] > top) top = q[3];
         for (let ci = 0; ci < colliders.length && !why; ci++) {
@@ -8717,12 +8715,96 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
           for (const q of boxes) if (q[0] < c.maxX + m && q[1] > c.minX - m && q[4] < c.maxZ + m && q[5] > c.minZ - m && q[2] < c.maxY && q[3] > c.minY) { why = "solid"; break; }
         }
       }
-      if (why) { carDropped[why]++; it.carDropped = why; continue; }
+      return why;
+    };
+    const keepCar = (it, f, R, boxes) => {
       kept.push({ f, R });
       const idx = carItems.length;
       carItems.push(it);
       for (const q of boxes) { const c = mkCollider("box", q[0], q[1], q[2], q[3], q[4], q[5], -1, "car", idx, 0); colliders.push(c); carSolid.push(c); }
+    };
+    const groundLost = [];
+    for (const it of cand) {
+      const tab = carTab(it.model), f = carFootprint(tab, it), R = Math.hypot(f.hx, f.hz), boxes = carBoxes(tab.parts, it);
+      const why = carWhy(it, tab, f, R, boxes);
+      if (why) { carDropped[why]++; it.carDropped = why; if (why === "ground") groundLost.push(it); continue; }
+      keepCar(it, f, R, boxes);
     }
+    // r6 ground (round 3, lead ruling R2): RE-SEAT a car the drawn ground under its spot could not hold ("ground") before giving it up. AFTER every other car
+    // was judged, so no car kept above moves, loses its place or changes its collider index: a re-seated car is checked against ALL of them (and the earlier
+    // re-seats) and appended. Candidates (no draw from any stream - a pure function of the car and the ground; first fit wins, <= 58 per car):
+    //   1. at its spot, the least turn first: its own yaw +-10 / +-20 degrees, the long side along the ground's contour (the slope then falls across the car's
+    //      short width) and that +-10 / +-20 degrees, the fall line;
+    //   2. the contour yaw moved 0.5 / 1.0 / 1.5 / 2.0 m in 8 directions (from the contour, a step of 45 degrees);
+    //   3. its own yaw moved 0.5 / 1.0 m in 8 directions.
+    // A candidate must settle in the band (settleProp, fitSlack >= CAR_FIT_MARGIN), pass every keep check above (cars, doors, gates, portals, houses, solids),
+    // stay out of a town block / a POI pad its spot was outside of, off water its spot was not on, and keep 1.2 m from every loot / chest point (the loot
+    // clearance below would otherwise move that loot). A rotation-cover car moves 2 m at most: it still covers its fight spot. A kit car (a street / lot car,
+    // level) keeps its yaw (it is parked along the street). The car keeps its model and paint (assigned from its seeded anchor). Fits nowhere -> dropped.
+    const reseat = { tried: groundLost.length, rescued: 0, candidates: 0, maxShift: 0, maxYawDeg: 0, cars: [] };
+    if (groundLost.length) {
+      const D2R = Math.PI / 180, angD = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+      const lootNear = (f, y) => {
+        for (const L of [lootPoints, chestPoints]) for (let i = 0; i < L.length; i++) { const p = L[i]; if (Math.abs(p.y - y) < 4 && Math.abs(p.x - f.x) < 6 && Math.abs(p.z - f.z) < 6 && footDist(f, p.x, p.z) < 1.2) return true; }
+        return false;
+      };
+      for (const it of groundLost) {
+        const tab = carTab(it.model), ox = it.x, oz = it.z, ory = it.ry || 0;
+        const e = 1.5, gx = (drawnGroundAt(ox + e, oz) - drawnGroundAt(ox - e, oz)) / (2 * e), gz = (drawnGroundAt(ox, oz + e) - drawnGroundAt(ox, oz - e)) / (2 * e);
+        const longX = tab.parts[0].h[0] >= tab.parts[0].h[1];
+        // the yaw that lays the long side along the contour (-gz, gx): local x -> (cos ry, -sin ry), local z -> (sin ry, cos ry); of the two, the nearer to its own
+        let cy = longX ? Math.atan2(-gx, -gz) : Math.atan2(-gz, gx);
+        if (Math.abs(angD(cy, ory)) > Math.PI / 2) cy += Math.PI;
+        let fy = cy + Math.PI / 2;
+        if (Math.abs(angD(fy, ory)) > Math.PI / 2) fy += Math.PI;
+        const flatSlope = Math.hypot(gx, gz) < 1e-4, kit = it.cset === "kit", cover = it.cset === "cover";
+        const list = [];
+        const add = (yaw, d, a) => {
+          if (kit && Math.abs(angD(yaw, ory)) > 1e-9) return;
+          if (cover && d > 2.0) return;
+          for (const q of list) if (q[1] === d && q[2] === a && Math.abs(angD(q[0], yaw)) < D2R) return;   // the same spot and (within 1 degree) the same yaw
+          list.push([yaw, d, a]);
+        };
+        const ca = Math.atan2(gx, -gz);                         // the contour direction's angle; the shift directions step 45 degrees from it
+        const turns = [];
+        if (!flatSlope) { for (const dy of [0, 10, -10, 20, -20]) turns.push(cy + dy * D2R); turns.push(fy); }
+        for (const dy of [10, -10, 20, -20]) turns.push(ory + dy * D2R);
+        turns.sort((p, q) => Math.abs(angD(p, ory)) - Math.abs(angD(q, ory)));    // (stable: the least turn first)
+        for (const yaw of turns) add(yaw, 0, 0);
+        for (const d of [0.5, 1.0, 1.5, 2.0]) for (let k = 0; k < 8; k++) add(flatSlope ? ory : cy, d, ca + k * Math.PI / 4);
+        for (const d of [0.5, 1.0]) for (let k = 0; k < 8; k++) add(ory, d, ca + k * Math.PI / 4);
+        const ocity = inCity(ox, oz, 3), opoi = nearPoi(ox, oz, 10), owet = heightAt0(ox, oz) < waterY + 0.1;
+        let won = null;
+        for (const [yaw, d, a] of list) {
+          reseat.candidates++;
+          const x = ox + Math.cos(a) * d, z = oz + Math.sin(a) * d;
+          if (!ocity && inCity(x, z, 3)) continue;
+          if (!opoi && nearPoi(x, z, 10)) continue;
+          const c = Object.assign({}, it, { x, z, ry: yaw, set: false });
+          const f = carFootprint(tab, c), R = Math.hypot(f.hx, f.hz);
+          if (!owet) { let wet = false; for (const [u, w] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = f.x + u * f.hx * f.c + w * f.hz * f.sn, pz = f.z - u * f.hx * f.sn + w * f.hz * f.c; if (heightAt0(px, pz) < waterY + 0.1) wet = true; } if (wet) continue; }
+          settleProp("car", c);
+          if (!(c.fitSlack >= CAR_FIT_MARGIN)) continue;
+          if (lootNear(f, c.y)) continue;
+          const boxes = carBoxes(tab.parts, c);
+          if (carWhy(c, tab, f, R, boxes)) continue;
+          won = { c, f, R, boxes, d, yaw };
+          break;
+        }
+        if (!won) continue;
+        const c = won.c, dyaw = Math.abs(angD(won.yaw, ory)) / D2R;
+        it.x = c.x; it.z = c.z; it.ry = c.ry; it.y = c.y; it.tx = c.tx; it.tz = c.tz; it.fitSlack = c.fitSlack;
+        delete it.carDropped;
+        it.reseat = { from: [ox, oz, ory], shift: won.d, yawDeg: Math.round(dyaw * 100) / 100 };
+        carDropped.ground--;
+        reseat.rescued++;
+        reseat.maxShift = Math.max(reseat.maxShift, won.d);
+        reseat.maxYawDeg = Math.max(reseat.maxYawDeg, it.reseat.yawDeg);
+        reseat.cars.push({ cset: it.cset, model: it.model, x: c.x, z: c.z, shift: won.d, yawDeg: it.reseat.yawDeg });
+        keepCar(it, won.f, won.R, won.boxes);
+      }
+    }
+    carsOff.reseat = reseat;
     if (carItems.length) {
       try {
         const CM = await import("./cars.js" + _V);
