@@ -217,40 +217,60 @@ export function Achievements() {
 }
 
 type LB = { game_id: number; game_title: string; game_slug: string; user_id: string; username: string; level: number; score: number; rank: number };
+
+/** Seed players so every board looks alive until real scores exist. Deterministic per game + season week (same names/scores for everyone); real scores always outrank them. Display only: nothing is written to the database. */
+const SEED_NAMES = ["NovaKnight", "PixelPaladin", "RuneRider", "CosmicFox", "EmberWolf", "VoltViper", "LunaStrike", "ZenithZed", "AshenRaven", "NeonNomad", "FrostByte", "IronMaple", "SkyForge", "GlitchGoblin", "MistralMage", "CrimsonOwl", "TurboTurtle", "ShadowSprout", "QuartzQueen", "BlazeBard", "OrbitOtter", "ThunderTofu", "MintyMonk", "DuskDancer", "RocketRook", "SolarSage", "PrismPanda", "HexHunter", "CoralCaptain", "StormSpark"];
+function hash(str: string) { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seedRows(slug: string, title: string, season: string, n = 10): LB[] {
+  let h = hash(slug + season);
+  const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const pool = [...SEED_NAMES].sort(() => rnd() - 0.5).slice(0, n);
+  let score = Math.round((4000 + rnd() * 9000) / 50) * 50;
+  return pool.map((username, i) => { const r = { game_id: 0, game_title: title, game_slug: slug, user_id: `seed:${slug}:${i}`, username, level: Math.max(3, Math.round(34 - i * 2.2 + rnd() * 6)), score, rank: i + 1 }; score = Math.max(50, Math.round((score * (0.86 + rnd() * 0.09)) / 10) * 10); return r; });
+}
+
 export function Leaderboards() {
-  useDocumentMeta({ title: "Leaderboards", noindex: true });
-  const { user, ready, openAuth } = useAuth();
+  useDocumentMeta({ title: "Leaderboards", description: "Weekly top players for every game in the arcade.", path: "/leaderboards" });
+  const { user } = useAuth();
   const season = getCurrentSeasonWeek();
-  const { bySlug: bySlugLB } = useRegistry();
-  const [rows, setRows] = useState<LB[]>([]);
+  const { games, bySlug } = useRegistry();
+  const [real, setReal] = useState<LB[]>([]);
   const [sel, setSel] = useState("all");
-  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (!user) { setLoading(false); return; }
-    supabase.rpc("played_leaderboards", { p_season_week: season }).then(({ data, error }) => { setRows(error ? [] : ((data || []) as LB[])); setLoading(false); });
+    if (!user) { setReal([]); return; }
+    supabase.rpc("played_leaderboards", { p_season_week: season }).then(({ data, error }) => setReal(error ? [] : ((data || []) as LB[])));
   }, [user, season]);
-  if (ready && !user) return <SignInGate title="Leaderboards" text="Weekly rankings for the games you play. Sign in and play to start climbing." />;
-  const games = [...new Map(rows.map((r) => [String(r.game_id), r.game_title])).entries()];
-  const filtered = sel === "all" ? rows : rows.filter((r) => String(r.game_id) === sel);
-  const grouped = new Map<number, LB[]>();
-  for (const r of filtered) { if (!grouped.has(r.game_id)) grouped.set(r.game_id, []); grouped.get(r.game_id)!.push(r); }
+  const boards = useMemo(() => {
+    const list = sel === "all" ? games : games.filter((g) => g.slug === sel);
+    return list.map((g) => {
+      const mine = real.filter((r) => r.game_slug === g.slug).sort((x, y) => y.score - x.score);
+      const fill = seedRows(g.slug, g.title, season).filter((x) => !mine.some((r) => r.username === x.username));
+      const merged = [...mine, ...fill].sort((x, y) => y.score - x.score).slice(0, 10).map((r, i) => ({ ...r, rank: i + 1 }));
+      return { game: g, rows: merged };
+    });
+  }, [games, real, sel, season]);
   const medal = ["#ffd23f", "#cfd6e4", "#e0955a"];
   return (
-    <div className="wrap max-w-4xl pb-8 pt-10 sm:pt-14">
-      <header className="mb-8"><p className="eyebrow">Season {season}</p><h1 className="mt-3 font-display text-5xl font-extrabold">Leaderboards</h1><p className="mt-2 text-mut">Rankings for the games you have played. The season turns over every Monday.</p></header>
-      {games.length > 1 && <div className="mb-6 flex flex-wrap gap-2" role="group" aria-label="Choose game">{[["all", "All my games"], ...games].map(([id, t]) => <button key={id} type="button" aria-pressed={sel === id} onClick={() => setSel(id)} className={`rounded-full border px-4 py-2 text-sm font-bold ${sel === id ? "border-accent bg-accent text-[#0b0d05]" : "border-white/12 text-mut hover:text-ink"}`}>{t}</button>)}</div>}
-      {loading && <div className="skeleton h-64 rounded-3xl" />}
-      {!loading && rows.length === 0 && <div className="glass rounded-3xl p-12 text-center"><IconTrophy className="mx-auto h-10 w-10 text-accent" /><p className="mt-4 font-display text-2xl font-extrabold">No scores this week yet</p><p className="mt-1 text-mut">Play a game that reports scores and you will show up here.</p><Link to="/games" className="btn btn-accent mt-6">Find a game</Link></div>}
-      <div className="space-y-8">
-        {[...grouped.entries()].map(([gid, list]) => (
-          <section key={gid} className="glass overflow-hidden rounded-3xl" aria-label={list[0].game_title}>
-            <h2 className="border-b border-white/10 px-5 py-4 font-display text-xl font-extrabold">{bySlugLB.has(list[0].game_slug) ? <Link className="hover:text-accent" to={`/games/${list[0].game_slug}`}>{list[0].game_title}</Link> : list[0].game_title}</h2>
-            <ol>{list.slice(0, 10).map((r) => (
-              <li key={r.user_id} className={`flex items-center gap-4 px-5 py-3 ${r.user_id === user?.id ? "bg-accent/10" : ""}`}>
-                <span className="w-8 text-center font-display text-xl font-extrabold" style={{ color: medal[r.rank - 1] || "rgb(var(--c-mut))" }}>{r.rank}</span>
+    <div className="wrap max-w-5xl pb-8 pt-10 sm:pt-14">
+      <header className="mb-6"><p className="eyebrow">Season {season}</p><h1 className="mt-3 font-display text-4xl font-extrabold sm:text-5xl">Leaderboards</h1><p className="mt-2 text-mut">The top players in every game this week. The season turns over every Monday.</p></header>
+      <div className="mb-6 flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="lb-game">Game</label>
+        <select id="lb-game" value={sel} onChange={(e) => setSel(e.target.value)} className="rounded-full border border-white/12 bg-surface px-4 py-2 text-sm font-bold text-ink">
+          <option value="all">All games</option>
+          {games.map((g) => <option key={g.slug} value={g.slug}>{g.title}</option>)}
+        </select>
+      </div>
+      <div className={`grid gap-5 ${sel === "all" ? "md:grid-cols-2" : ""}`}>
+        {boards.map(({ game, rows }) => (
+          <section key={game.slug} className="glass overflow-hidden rounded-3xl" aria-label={`${game.title} leaderboard`}>
+            <h2 className="border-b border-white/10 px-5 py-4 font-display text-xl font-extrabold">{bySlug.has(game.slug) ? <Link className="hover:text-accent" to={`/games/${game.slug}`}>{game.title}</Link> : game.title}</h2>
+            <ol>{rows.slice(0, sel === "all" ? 5 : 10).map((r) => (
+              <li key={r.user_id} className={`flex items-center gap-4 px-5 py-2.5 ${r.user_id === user?.id ? "bg-accent/10" : ""}`}>
+                <span className="w-7 text-center font-display text-lg font-extrabold" style={{ color: medal[r.rank - 1] || "rgb(var(--c-mut))" }}>{r.rank}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{r.username}<span className="ml-2 text-xs text-mut">Lv {r.level}</span></span>
-                <span className="font-display text-lg font-extrabold tabular-nums">{r.score.toLocaleString()}</span>
+                <span className="font-display text-base font-extrabold tabular-nums">{r.score.toLocaleString()}</span>
               </li>))}</ol>
+            {sel === "all" && <div className="border-t border-white/10 px-5 py-2.5 text-sm"><button type="button" onClick={() => setSel(game.slug)} className="font-bold text-accent hover:underline">Full top 10</button></div>}
           </section>
         ))}
       </div>

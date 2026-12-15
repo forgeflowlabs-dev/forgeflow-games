@@ -533,7 +533,7 @@ class Blackboard {
       this.reviveId = null; this.reviveT = 0; this.reviveHurtT = 0; this.reviveStarted = false; this.leaderId = null; this.leaderT = -99; this.followX = 0; this.followZ = 0; this.followBack = false; this.edgeT = 0; this.edgeYaw = 0; this.edgeMz = 0; this.edgeMx = 0; this.edgeBanUntil = 0; this.edgeBanX = 0; this.edgeBanZ = 0; this.edgeAir = false; this.edgeWalkUntil = 0;
       this.revEngUntil = -99;     // (W9 R1B) the REVIVE -> ENGAGE hold
       this.calmDrop = false; this.rotPress = false; this.calmHoldN = 0; this.calmHold0 = -99; this.calmOffUntil = -99; this.calmBreakT = -99; this.edgeReplan = false; this.calmRpT = -99; this.calmRpX = 0; this.calmRpZ = 0;   // (W9 R1B) walkDrop's calm cap
-      this.wantShield = false; this.shieldScanT = 0; this.shieldNear = false; this.shieldGo = null; this.roomFor = null; this.nadePushT = -99; this.fdN = 0; this.fdR = 0; this.fdW = 0; this.fdB = 0; this.fdP = 0; this.fdS = 0; this.fdA = 0; this.arcSweepT = 0; this.reSightT = -99; this.pileX = 0; this.pileZ = 0; this.pileT = -99; this.coverTX = 0; this.coverTZ = 0; this.coverPeekT = -99;
+      this.wantShield = false; this.shieldScanT = 0; this.shieldNear = false; this.shieldGo = null; this.roomFor = null; this.roomDropId = null; this.roomDropT = -99; this.nadePushT = -99; this.fdN = 0; this.fdR = 0; this.fdW = 0; this.fdB = 0; this.fdP = 0; this.fdS = 0; this.fdA = 0; this.arcSweepT = 0; this.reSightT = -99; this.pileX = 0; this.pileZ = 0; this.pileT = -99; this.coverTX = 0; this.coverTZ = 0; this.coverPeekT = -99;
       // (release blockers) the two fields still grown on first use (think's storm latch, actEngage's bolt wait): a bot's first write re-shaped
       // its blackboard mid-match (a 'wrong map' deopt of every optimized reader). Same readers: false / 0 behave as the old undefined.
       this.stormLatch = false; this.boltWaitT = 0;
@@ -4266,6 +4266,14 @@ function findPath(W, sx, sy, sz, tx, tz, ty) {
     const q = townExitPath(W, sx, sy, sz, tx, tz);
     if (q) { nav.st.exits++; return q; }
   }
+  // (r6 bots) ...and when the window planner has NO route at all. Its 64 m window cannot see a compound's gate 40 m behind the bot: probe_match --sweep
+  // ashgrid seed 4, s35 in ROTATE in the fenced yard of cmp27 at (-661, -398), the circle 190-780 m north-east, the yard's fences east and north and its
+  // gate far west - null every time, the bot pressed into the fence corner and the loop breaker's 6-12 m escape walked it back (3 stuck episodes in
+  // 20 s, the same on the live build). The grid has the way out (round by the gate to the yard's north-east edge): take it, as above.
+  if (nav.ready && !p && TOWN_EXIT) {
+    const q = townExitPath(W, sx, sy, sz, tx, tz);
+    if (q) { nav.st.exits++; return q; }
+  }
   return p;
 }
 const TOWN_EXIT = true;           // switch: false = the window planner alone, as in the Wave-7 build
@@ -5377,7 +5385,10 @@ function actLoot(W, b, dt) {
   // (Wave 8 fix round, lane K2) los = true: a HOUSE item / chest is taken only along a clear line from the bot's chest (loot.js pickLos, the player's rule) -
   // a bot on the street used to take the gun on a shelf behind the wall. The bot walks to the thing's STAND point (setLootGoal) so the line is clear there.
   const near = nearGoal ? W.nearbyLoot(a.pos, 2.4, 2.2, true) : _noLoot;
-  if (bb.roomFor && bb.roomFor === bb.lootId && mt && hyp(mt.x - a.pos.x, mt.z - a.pos.z) < 3.5) makeRoom(W, b);
+  // (r7 bots, B3) the room is made only when the shield is IN REACH of the pickup (it is in `near`: radius 2.4, same floor, a clear line), not when the bot is 3.5 m from its
+  // goal: a shield on a shelf / behind a wall / on a stand the pickup refuses was never taken (and the freed slot went to whatever lay nearer: the shield is taken FIRST now), the gun just dropped was walked over again 1.5 s later and dropped again
+  // (standard deepwood seed 5, s43: sniper dropped and re-picked at 250.0 / 252.7 / 254.4 / 305.5 s, 3-4 draws a second; 9 such bursts in 3 matches)
+  if (bb.roomFor && bb.roomFor === bb.lootId) { for (let _r = 0; _r < near.length; _r++) if (near[_r].type === "item" && near[_r].id === bb.roomFor) { makeRoom(W, b); W.pickupItem(a, near[_r].id); break; } }
   for (let _i4029 = 0, _l4029 = near; _i4029 < _l4029.length; _i4029++) { const n = _l4029[_i4029];
     if (n.type === "chest") {
       // chests take a 2s channel — bots obey the same rule as the player
@@ -5387,6 +5398,11 @@ function actLoot(W, b, dt) {
       if (bb.chestT >= 2) { W.openChest(a, n.id); bb.chestId = null; bb.chestT = 0; if (bb.lootId === n.id) { bb.lootId = null; b.nextThink = 0; } }
       return; // stand and channel
     }
+    // (r7 bots, B3) ...but not the gun makeRoom has just thrown away: loot.js keeps the DROPPER's walkover off it for 1.5 s, and this explicit take (nearest first: the
+    // gun is tossed 2 m ahead, the shield may lie 3 m off) did not - it took the gun straight back into the slot it had just freed, the shield was refused again,
+    // makeRoom dropped the gun again ... (scripted bag-full setup, lootloop.py: draw / drop / pick of the same pistol every tick, 3-6 draws in 1 s, the shield
+    // still on the floor after 8 s); real matches: r30 s47 81 draws in 2.9 s
+    if (bb.roomDropId && n.data && n.data.kind === "weapon" && n.data.id === bb.roomDropId && W.t - bb.roomDropT < ROOM_DROP_KEEP_S) continue;
     W.pickupItem(a, n.id);
   }
   bb.chestId = null; bb.chestT = 0;
@@ -6702,10 +6718,22 @@ function farShield(W, a) {
     if (n.type === "item" && W.wouldAcceptItem && !W.wouldAcceptItem(a, n.data) && !shieldNeedsRoom(W, a, n.data)) continue;
     if (n.type === "item" && WANT_BIG && !claimFree(W, n.id, a)) continue;          // (W9 R1B, OD-16) another bot is on its way to it
     if (lowCeiling(W, n.pos.x, n.pos.y, n.pos.z) || offShore(W, a, n.pos)) continue;
+    if (n.type === "item" && structTop(W, n.pos)) continue;                         // (r6 bots) not one on a roof / a structure top (see structTop)
     if (n.type === "item" && WANT_BIG) shieldClaims.set(n.id, a.id);
     return n;
   }
   return null;
+}
+/** (r6 bots) AN ITEM ON A ROOF IS NOT UP A SLOPE. The far scan looks SHIELD_FAR_DY up or down so a bot finds the big shield up or down a hillside; it
+ *  also took one lying on the roof slab of a ten-storey building, 39 m over the street (probe_match ashgrid seed 11: f:40 at (288, 47, 168)). The bot
+ *  walked under it and paced the ground floor 1-10 m from its spot for two minutes (s28: 6 stuck episodes; s43 / s38 / s12 there too): it never arrives
+ *  (another floor), the near-park needs 2.5 s within 3 m in one go, the loop breakers a goal over 6 m off. An item more than FAR_TOP_DY over the ground
+ *  under it that is in no room of the room graph (a house floor the bots route to by its doors and stairs) is on a roof or a structure top: no goal
+ *  for the far scan. The near scans (80 / 90 m, nearbyLoot's own height window) are unchanged. */
+const FAR_TOP_DY = 2.5;
+function structTop(W, p) {
+  if (p.y - W.map.heightAt(p.x, p.z) <= FAR_TOP_DY) return false;
+  return roomAt(W, p.x, p.y, p.z) < 0;
 }
 /** (W9 R1B, OD-16) CLAIM, NOT STAMPEDE: a far big shield is claimed by the bot the far scan sent for it, so two bots do not walk 200 m to the same
  *  item (the second takes the next candidate). A claim holds while its bot is alive and that item is still its shield goal (bb.shieldGo): picked
@@ -6799,8 +6827,10 @@ function makeRoom(W, b) {
   const i = roomGunSlot(a);
   if (i < 0 || a.healing) return;
   if (a.inventory.active !== i && W.equipSlot) W.equipSlot(a, i);
-  if (a.inventory.active === i && W.dropActive(a)) { nav.st.roomDrops++; ensureGunOut(W, a); }
+  const gone = a.inventory.slots[i] ? a.inventory.slots[i].id : null;
+  if (a.inventory.active === i && W.dropActive(a)) { nav.st.roomDrops++; bb.roomDropId = gone; bb.roomDropT = W.t; ensureGunOut(W, a); }
 }
+const ROOM_DROP_KEEP_S = 3.0;     // (r7 bots, B3) the gun makeRoom threw away is not taken back by actLoot's own pickup for this long (loot.js: the walkover keeps off it 1.5 s)
 
 // ── combat ───────────────────────────────────────────────────────────────────
 // Odds a bot deliberately aims for the head, by tier. Every bot used to aim at a
