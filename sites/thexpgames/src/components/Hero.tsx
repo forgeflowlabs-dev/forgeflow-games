@@ -98,7 +98,7 @@ export default function Hero() {
       <div className="wrap grid items-center gap-10 py-10 sm:py-14 lg:min-h-[min(780px,calc(100svh-40px))] lg:grid-cols-[1.02fr_1fr] lg:gap-6 lg:py-16">
         {/* copy */}
         <div className="relative z-10">
-          <p className="eyebrow animate-rise">Free · No downloads · No ads</p>
+          <p className="eyebrow animate-rise">Free · No downloads</p>
           <h1 className="mt-5 animate-rise text-[clamp(2.8rem,7.4vw,6.2rem)] font-extrabold leading-[0.95] [animation-delay:80ms]">
             Play free.<br /><span className="text-grad">Level up.</span><br />Repeat.
           </h1>
@@ -113,8 +113,8 @@ export default function Hero() {
             )}
             <Magnetic><Link to="/games" className="btn btn-ghost px-6 py-4 text-base">Browse all {games.length}<IconArrowR className="h-4 w-4" /></Link></Magnetic>
           </div>
-          <dl ref={statsRef} className="mt-10 grid max-w-[34rem] animate-rise grid-cols-4 gap-2 [animation-delay:320ms] sm:gap-4">
-            {[[games.length, "games"], [multi, "multiplayer"], [phone, "on phones"], [0, "ads"]].map(([v, l]) => (
+          <dl ref={statsRef} className="mt-10 grid max-w-[34rem] animate-rise grid-cols-3 gap-2 [animation-delay:320ms] sm:gap-4">
+            {[[games.length, "games"], [multi, "multiplayer"], [phone, "on phones"]].map(([v, l]) => (
               <Stat key={l as string} v={v as number} l={l as string} go={statsGo} />
             ))}
           </dl>

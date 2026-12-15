@@ -114,7 +114,7 @@ export default function GamePage() {
             ["Difficulty", <span key="d" className="font-semibold" style={{ color: diff.color }}>{diff.label}</span>],
             ["Devices", mobile === "none" ? "Desktop" : mobile === "full" ? "Desktop, phone, tablet" : "Desktop, partly phone"],
             ["Added", new Date(game.created_at).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" })],
-            ["Price", "Free, no ads"],
+            ["Price", "Free"],
             ...(game.rating_count > 0 ? [["Rating", `${(game.rating_sum / game.rating_count).toFixed(1)} / 5 (${game.rating_count})`]] : []),
             ...(game.play_count > 0 ? [["Plays", game.play_count.toLocaleString()]] : []),
           ].map(([k, v], i) => (<div key={i} className="flex items-center justify-between gap-4 py-2.5"><dt className="text-mut">{k as string}</dt><dd className="text-right">{v}</dd></div>))}

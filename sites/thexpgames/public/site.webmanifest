@@ -2,7 +2,7 @@
   "id": "/",
   "name": "The XP Games",
   "short_name": "XP Games",
-  "description": "Free browser games that level you up. No downloads, no ads.",
+  "description": "Free browser games that level you up. No downloads.",
   "lang": "en",
   "start_url": "/?utm_source=pwa",
   "scope": "/",

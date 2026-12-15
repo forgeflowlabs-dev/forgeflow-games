@@ -85,7 +85,7 @@ export default function AuthModal() {
               <button type="button" onClick={() => openAuth(isUp ? "signin" : "signup")} className="mt-4 w-full text-center text-sm text-mut transition-colors hover:text-ink">
                 {isUp ? "Already have an account? " : "New here? "}<span className="font-bold text-accent">{isUp ? "Sign in" : "Create an account"}</span>
               </button>
-              <p className="mt-4 text-center text-[11px] text-mut/80">By joining you agree to the <a className="underline" href="/terms">terms</a> and <a className="underline" href="/privacy">privacy policy</a>. {brand.name} never shows ads.</p>
+              <p className="mt-4 text-center text-[11px] text-mut/80">By joining you agree to the <a className="underline" href="/terms">terms</a> and <a className="underline" href="/privacy">privacy policy</a>.</p>
             </div>
           </m.div>
         </m.div>

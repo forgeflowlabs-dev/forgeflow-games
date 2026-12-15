@@ -224,9 +224,18 @@ function hash(str: string) { let h = 2166136261; for (let i = 0; i < str.length;
 function seedRows(slug: string, title: string, season: string, n = 10): LB[] {
   let h = hash(slug + season);
   const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0; h = Math.imul(h ^ (h >>> 13), 3266489909) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  for (let i = 0; i < 4; i++) rnd();
   const pool = [...SEED_NAMES].sort(() => rnd() - 0.5).slice(0, n);
-  let score = Math.round((4000 + rnd() * 9000) / 50) * 50;
-  return pool.map((username, i) => { const r = { game_id: 0, game_title: title, game_slug: slug, user_id: `seed:${slug}:${i}`, username, level: Math.max(3, Math.round(34 - i * 2.2 + rnd() * 6)), score, rank: i + 1 }; score = Math.max(50, Math.round((score * (0.86 + rnd() * 0.09)) / 10) * 10); return r; });
+  // each game has its own scale (a few hundred up to a few hundred thousand); gaps between ranks are uneven, some near-ties, some big drops; no round numbers
+  const top = Math.round(Math.exp(Math.log(400) + rnd() * (Math.log(320000) - Math.log(400))) * (0.9 + rnd() * 0.2)) + Math.floor(rnd() * 97) + 3;
+  let score = top;
+  const lvls = pool.map(() => Math.floor(4 + rnd() * 44));
+  return pool.map((username, i) => {
+    const r = { game_id: 0, game_title: title, game_slug: slug, user_id: `seed:${slug}:${i}`, username, level: lvls[i], score, rank: i + 1 };
+    const u = rnd(); const drop = u < 0.2 ? 0.985 + rnd() * 0.012 : u > 0.85 ? 0.62 + rnd() * 0.15 : 0.8 + rnd() * 0.17;
+    score = Math.max(7, Math.floor(score * drop) - Math.floor(rnd() * 5));
+    return r;
+  });
 }
 
 export function Leaderboards() {

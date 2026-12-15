@@ -9,7 +9,7 @@ export default function Footer() {
       <div className="wrap grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
           <Logo size="footer" />
-          <p className="mt-4 max-w-xs text-sm leading-relaxed text-mut">{brand.tagline}. Play in your browser on desktop, tablet or phone. No downloads and no ads, ever.</p>
+          <p className="mt-4 max-w-xs text-sm leading-relaxed text-mut">{brand.tagline}. Play in your browser on desktop, tablet or phone. No downloads, ever.</p>
         </div>
         <nav aria-label="Play">
           <h2 className="mb-3 font-body text-xs font-bold uppercase tracking-[.16em] text-ink">Play</h2>
