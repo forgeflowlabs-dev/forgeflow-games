@@ -121,7 +121,9 @@ const ACTOR_DOUBLES = ["yaw", "pitch", "hp", "shield", "downedAt", "aimErr", "la
   "downedHp", "downedT", "_reviveT", "_airT", "_airPeakY", "_landT", "_landUntil", "_slideT", "_slideV", "_slideDx", "_slideDz", "_slideCd", "_slideTs",
   "_warp", "_turnT", "_turnYaw0", "_turnAmt", "_turnRate", "_throwT", "_throwStart", "_locoAng", "_fallV", "_glideLandT",
   // R1 (tierprof kb): the grown fields above that hold fractions
-  "_heat", "_armYawOff", "_audRlT"];
+  "_heat", "_armYawOff", "_audRlT",
+  // (anim3 r6 fix1) the spine layer's own weight (animate / applyArmPose)
+  "_spW"];
 export function createActor(W, opts) {
   const a = {
     id: opts.id, name: opts.name, isBot: !!opts.isBot,
@@ -171,7 +173,7 @@ export function createActor(W, opts) {
     _bodies: null, _lod0Geo: null, _lod1Geo: null, _lod: 0, _bodyShadow: true, _wpnRef: null, _wpnMeshes: null, _wpnShadow: null,
     _evalNow: false, _mixT: 0, _skipUsed: false, _mixRate: 1, _onScreen: false, _dEff: 0, _agl: 0, _synced: false,
     _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _eyeY: 0, _hasEyeY: false,
-    _armW: 0, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
+    _armW: 0, _spW: 0, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
     hitReactT: 0, _hitReactAt: -9, _portalT: 0, _portalBoost: false, _ovReload: false,
     // (W10 R3B) swap dip, reload layer, surface swim and the slung second gun (created here: no hidden-class change mid-match)
     _swapAt: -9, _eqWid: null, _swapK: 0, _rlOn: false, _rlW: 0, _rlAnim: null, _aimHL: new THREE.Vector3(), _hasAimHL: false,
@@ -205,10 +207,12 @@ export function createActor(W, opts) {
     _slideTs: 1, _slideN: 0, _slideClipN: -1,
     // directional locomotion (LC-10): quadrant 0 fwd / 1 left / 2 back / 3 right, the orientation warp, the move angle
     _locoQ: 0, _warp: 0, _locoAng: 0, _locoRun: false, _locoCombat: false, _locoKey: null, _dbnoHid: false,
+    // (anim3 r6) the ADS-strafe walk-set exception (combatKey) and the unarmed walk / jog / run pick (unarmedKey)
+    _locoWide: false, _uKey: null,
     // turn-in-place (LC-64): clock (-1 = none), body yaw at the start, the turn it covers (rad, signed), the clip
     _turnT: -1, _turnYaw0: 0, _turnAmt: 0, _turnClip: null, _turnRate: 1, _turnNew: false,
     // throw overlay (LC-14): seconds left on the upper-body toss; the clip time to start the next toss at (-1 = none pending)
-    _throwT: 0, _throwStart: -1, _throwOv: false, _prunOv: false, _prunEnd: -99,
+    _throwT: 0, _throwStart: -1, _throwOv: false,
     // waypoint auto-glide on (LC-59); a death that finished a downed actor (C-DBNO)
     _autoGlide: false, _downedDeath: false,
     // (R1, tierprof kb [isla_viva low]) the fields the other modules still GREW on an actor, born here so the 50 actors keep ONE hidden class: a landed
@@ -522,13 +526,6 @@ const EXT_CLIPS = [
   // F:/lc_p23/r6/anim3/build/tools/anim3_bake.mjs). "dive_run" is the OLD run.glb byte for byte, kept for the frozen freefall
   // pose only (lead ruling: the freefall look must not change until its own downloaded clip).
   "jog", "dive_run",
-  // (anim3 r6, step 4 - STOPPED FOR THE LEAD, NOT LOADED) the long-gun LOWERED carry out of combat would add "rifle_run_low",
-  // "rifle_back_low" here: Mixamo LC_Anim2 "Rifle Run -- Running With Rifle Down" (051) / "Backwards Rifle Run -- Running Backwards
-  // With Rifle Down" (069), baked to F:/lc_p23/r6/anim3/build/bake4 (19,836 + 19,472 B). Not downloaded while the path is off (LOW_CARRY).
-  // (anim3 r6, step 6 - STOPPED FOR THE LEAD, NOT LOADED) the pistol sprint's arms would add "pistol_run_upper" here: Mixamo Pistol
-  // Handgun Locomotion Pack "pistol run", upper body only, 14,796 B (F:/lc_p23/r6/anim3/build/bake6). On all five skins it holds the
-  // pistol two-handed at HEAD height (right hand 0.97-1.00 x the head's height above the hips, hands over the face from the front) and
-  // the hands travel 4-11 cm per stride against the ankle's 0.9-1.2 m: the owner's "holding it up HIGH" veto (gunFamily), not an arm swing.
 ];
 // (P23, download budget) not requested: P1-F's slow `dbno_crawl` (80 KB; the running crawl dbno_crawl_fast covers every downed
 // move) and `injured_idle` (46 KB; a still downed body holds its crawl pose), and the four Mixamo rifle clips the P23 feet-down
@@ -561,8 +558,6 @@ const CLIP_SPEED = {
   // 4.8 -> 1.101; viper 4.8 -> 0.716, 5.2 -> 0.723 (one value fits all five within noise: no SKIN_STRIDE entry). Jog at 2.7
   // m/s (soldier) 2.2 -> 0.463, 2.5 -> 0.291, 2.8 -> 0.380. Walk at 1.6 m/s 1.5 -> 0.521, 1.7 -> 0.302, 1.9 -> 0.375.
   walk: 1.7, jog: 2.5, run: 4.8,
-  // (anim3 r6, step 4) the lowered pair: the Mixamo root travel per second on the game rig, measured at bake time
-  rifle_run_low: 4.233, rifle_back_low: 2.418,
 };
 // (W10 R1B) per-skin planted-foot gain on a clip's sweep speed. The table above was calibrated on the soldier; the athlete's
 // rig plays rifle_run_g with a longer planted sweep, so at the soldier's rate its planted foot slid 1.47 m/s at a 6 m/s run
@@ -1186,16 +1181,30 @@ function playAnim(a, key, opts) {
     }
     return;
   }
-  // (anim3 r6, step 4) leaving the lowered run (a shot, ADS, a reload): the gun comes up in LOW_OUT_FADE, not the 0.2 s default
-  const lowOut = a._lowExit && (a.anim === "rifle_run_low" || a.anim === "rifle_back_low") && !(opts && opts.fade != null);
+  const prevAct = a.anim != null ? a.rig.actions[a.clips[a.anim] || a.clips.idle] : null;
   a.anim = realKey;
   a._animTS = ts;
-  a.rig.play(clip, lowOut ? Object.assign({ timeScale: ts, fade: LOW_OUT_FADE }, opts) : Object.assign({ timeScale: ts }, opts));
+  const nextAct = a.rig.play(clip, Object.assign({ timeScale: ts }, opts));
+  if (prevAct && nextAct && prevAct !== nextAct) relayFades(a, nextAct, opts && opts.fade != null ? opts.fade : 0.2);
   // startAt: seek into the clip. Meshy's library clips carry long standing
   // lead-ins, so a short game action can otherwise show none of the motion.
   if (opts && opts.startAt != null) {
     const act = a.rig.actions[clip];
     if (act) act.time = opts.startAt;
+  }
+}
+/** (anim3 r6 fix1) three.js fadeOut always fades from FULL weight (AnimationAction._scheduleFading(d, 1, 0)), so a clip switch made
+ *  while the previous crossfade was still running (idle -> walk, then walk -> run 5 frames later at the stride-matched switch speed)
+ *  put the half-faded-in clip back to full weight in one frame: the chest leaned 5-7 deg in that frame (fix1 trace). Every base clip
+ *  still weighted now fades out from the weight it shows (the weights keep summing to 1); the upper-body overlays keep their own fades. */
+function relayFades(a, next, fade) {
+  if (!a._onScreen) return;                    // nobody sees an off-screen pop: no extra work there (LOW / phones: most actors)
+  const acts = a.rig.actions;
+  for (const k in acts) {
+    const x = acts[k];
+    if (x === next || k === "toss_grenade_upper" || k === "rifle_reload_upper" || !x.enabled || !x.isScheduled()) continue;
+    const w = x.getEffectiveWeight();
+    if (w > 0 && w < 0.999) { x.setEffectiveWeight(w); x.fadeOut(fade); }
   }
 }
 
@@ -3294,8 +3303,6 @@ function animate(W, a, dt) {
       reloadOverlay(a, gs, useMixamoGun);
       // (P23, LC-14) the toss on the upper body of any throw
       throwOverlay(a, dt);
-      // (anim3 r6, step 6) a pistol SPRINT out of combat: the Mixamo pistol run owns the arms (upper-body layer, phase-locked to the legs)
-      pistolRunOverlay(W, a, dt, combat);
       // (C-DBNO) the gun is put away while downed (the crawl uses both hands)
       if (a.hand) {
         if (a.downed && a.hand.visible) { a.hand.visible = false; a._dbnoHid = true; }
@@ -3334,8 +3341,6 @@ function animate(W, a, dt) {
       else if (a.gliding) mode = "hang";
       else if (mixamoOwnsArms) mode = null;
       else if (a.swimming) mode = null;
-      // (anim3 r6, step 6) the pistol sprint out of combat: the Mixamo pistol run layer owns the arms (no chest hold)
-      else if (a._prunOv) mode = null;
       // (W10 R3B) a PISTOL reloads in its chest hold (gunReady) under the reload layer (reloadLayer) on desktop medium+ near actors
       else if (armed && a.weapon.state === "reloading" && !(isPistol(a) && a._ikNear && deskHi(W))) mode = "reload";
       // (W10 R1B, combat finding 6) a PISTOL is carried in the two-hand chest hold (gunReady + the support hand cupping the
@@ -3369,14 +3374,12 @@ function animate(W, a, dt) {
       const pistolTwist = !useMixamoGun && !pistolRifle && armed && isPistol(a) && (combat || a._turnT >= 0) && a.onGround && !a.gliding &&
         !a.swimming && !a.emoting && a.alive && !a.downed && !a.mantleT;
       if (!useMixamoGun && !pistolTwist && !pistolRifle) twist = K.clamp(aimDelta, -0.6, 0.6);
-      // (anim3 r6, step 4) the lowered run keeps the chest on the run (no aim twist, no aim lean): the gun is not aimed
-      if (a._lowCarry || a._prunOv) twist = 0;
       if (layers && a.armBones && pistolTwist) {
         // (not Spine: uprightTorso re-aims it after this)
         if (a.armBones.spine1 && a.armBones.spine2) { addTwistY(a.armBones.spine1, twist / 2); addTwistY(a.armBones.spine2, twist / 2); }
       }
       a._armYawOff = (layers && (pistolTwist || pistolRifle)) ? twist : 0;
-      if (layers && a.armBones && (useMixamoGun || pistolRifle) && armed && a.onGround && !a.gliding && !a.swimming && !a.emoting && a.alive && !a.downed && !a._lowCarry && !a._prunOv) {
+      if (layers && a.armBones && (useMixamoGun || pistolRifle) && armed && a.onGround && !a.gliding && !a.swimming && !a.emoting && a.alive && !a.downed) {
         // negative: +rotation.x on these spines bends FORWARD, and looking UP
         // (pitch > 0) must arch the torso BACK (verified by pitch-sweep probe)
         const lean = K.clamp(a.pitch, -1.1, 1.1) * -0.30;
@@ -3412,12 +3415,18 @@ function animate(W, a, dt) {
         }
       }
       const wantW = mode ? 1 : 0;
-      a._armW = (!a._hasArmW ? wantW : a._armW + (wantW - a._armW) * Math.min(1, dt * 8));
+      // (anim3 r6 fix1) a glide pose (skydive / canopy hang) that ends with no pose to take over (touchdown with a long gun the Mixamo
+      // clip holds, or empty hands on the run clips) hands the ARMS over fast (ARM_HANDOVER_K: gone in ~6 frames, so the gun is not
+      // held over the head for 0.4 s) while the SPINE keeps the normal ease (_spW, rate 8): the chest goes from the pose to the clip's
+      // lean over ~0.5 s instead of snapping 22-27 deg in one frame.
+      const armK = !mode && (a._armMode === "hang" || a._armMode === "skydive") ? ARM_HANDOVER_K : 8;
+      a._armW = (!a._hasArmW ? wantW : a._armW + (wantW - a._armW) * Math.min(1, dt * armK));
+      a._spW = (!a._hasArmW ? wantW : a._spW + (wantW - a._spW) * Math.min(1, dt * 8));
       a._hasArmW = true;
       if (mode) a._armMode = mode;
       // input.pitch > 0 = looking UP (verified: mouse-up → +pitch; aimDir/camera use sin(pitch));
       // tiltDir(+) raises the muzzle, so pass pitch un-negated or the gun tilts the wrong way
-      if (layers && a._armW > 0.02 && a._armMode) applyArmPose(a.obj, a.armBones, a._armMode, a._armW, a.pitch, a._armYawOff || 0);
+      if (layers && (a._armW > 0.02 || a._spW > 0.02) && a._armMode) applyArmPose(a.obj, a.armBones, a._armMode, a._armW, a.pitch, a._armYawOff || 0, a._spW);
       // ── BARREL AIM ────────────────────────────────────────────────────────
       // HAND_AIM_ROT is a STATIC local rotation grid-searched against ONE frame
       // of the idle clip. But applyArmPose aims the arm CHAIN (rArm->rFore,
@@ -3454,10 +3463,7 @@ function animate(W, a, dt) {
       // pose they hold: a bot that lands (or swaps guns) off screen beyond shadow range has its mixer policy-skipped, so the weld above
       // never ran on the ground and the holder kept its glide-time grip on the frozen pose (seed 7 s18 juggernaut LMG, 219 m off
       // screen, barrel . chest -0.065). The bones do not move while skipped, so one weld holds until they are re-keyed.
-      // (anim3 r6, step 6) ...and through the pistol run layer plus PRUN_REWELD s after it (the chest hold's arm weight is still
-      // ramping up past 0.5 then: the aim weld holds the pistol on the aim meanwhile instead of the run's last hand-local grip)
-      const weldOn = !!(a.hand && a.handBone && !a.emoting && !a.downed && (poseAim || mixamoAim || a._prunOv ||
-        (armed && W.t - a._prunEnd < PRUN_REWELD && a._armMode === "gunReady")));
+      const weldOn = !!(a.hand && a.handBone && !a.emoting && !a.downed && (poseAim || mixamoAim));
       // (W10 R3B) the swap dip's phase: 0 outside the SWAP_S window after a gun swap, sin(pi u) inside it (barrelWeld lowers the muzzle)
       { const u = (W.t - a._swapAt) / SWAP_S; a._swapK = u >= 0 && u < 1 ? Math.sin(Math.PI * u) : 0; }
       const wid = armed ? a.weapon.id : null;
@@ -3499,7 +3505,7 @@ function animate(W, a, dt) {
       if (rlOn) reloadLayer(W, a, bodyFwdYaw, (spineTwisted && !layers) ? 0 : twist, mixamoAim, dt);
       else {
         if (a._rlOn) reloadEnd(a);
-        if (layers && weldOn && armed && a.weapon.state !== "reloading" && a._swapK === 0 && a.onGround && !a._lowCarry && !a._prunOv) captureAimHand(a);
+        if (layers && weldOn && armed && a.weapon.state !== "reloading" && a._swapK === 0 && a.onGround) captureAimHand(a);
       }
       // (W10 R1B) the gun holder's world matrix as POSED this frame (weld + arm layers): a shot fires in weapons.update, before
       // this pass re-poses the bones the mixer just re-keyed, so the muzzle read there from the live bones sat where the CLIP
@@ -3530,10 +3536,6 @@ function farWeld(a) {
  *  without the P1-F / P23 shared files (the per-skin fallback mode) keeps exactly the old chain. */
 function selectClip(W, a, gs, fam, FK, useMixamoGun) {
   const C = a.clips;
-  a._lowCarry = false;                 // (anim3 r6, step 4) set below only on the frames the lowered run is chosen
-  // ...and a lowered runner that just fired / aimed / started a reload raises the gun fast (playAnim LOW_OUT_FADE)
-  a._lowExit = (a.anim === "rifle_run_low" || a.anim === "rifle_back_low") &&
-    !!(a.input.ads || W.t - a.lastShotT < 1.5 || (a.weapon && a.weapon.state === "reloading"));
   if (a.downed) {
     // (C-DBNO) crawl on the baked Mixamo running crawl, stride-matched to the crawl speed; holds its pose when still
     if (C.dbno_crawl_fast) { playAnim(a, "dbno_crawl_fast", paTs(gs > 0.2 ? K.clamp(gs / CLIP_SPEED.dbno_crawl_fast, 0.35, 1.4) : 0)); return; }
@@ -3616,15 +3618,8 @@ function selectClip(W, a, gs, fam, FK, useMixamoGun) {
       // (P23, LC-10) forward rifle set re-baked feet-down; play rate = ground speed / the authored stride speed
       // (anim3 r6, step 2) rates inside the band; the sprint clip for any sprint pace (a bot at 7.7 m/s not flagged sprinting ran the run clip at 1.7x)
       if (sprintPick(a, gs) && C.rifle_sprint_g) playAnim(a, "rifle_sprint_g", locoTs(gs, CLIP_SPEED.rifle_sprint_g));
-      // (anim3 r6, step 4) out of combat a long gun RUNS lowered (Mixamo "Running With Rifle Down"); a shot / ADS / reload puts
-      // the aiming run back on the next frame (lowCarry false -> rifle_run_g, LOW_OUT_FADE)
-      else if (runPick(a, gs) && lowCarry(W, a, useMixamoGun)) { playAnim(a, "rifle_run_low", locoTs(gs, clipSpeed(a, "rifle_run_low", 4.233))); a._lowCarry = true; }
       else if (runPick(a, gs)) playAnim(a, "rifle_run_g", locoTs(gs, clipSpeed(a, "rifle_run_g", 4.475)));
       else playAnim(a, "rifle_walk_g", locoTs(gs, CLIP_SPEED.rifle_walk_g));
-    }
-    else if (back && C.rifle_back_low && gs > 2.0 && lowCarry(W, a, useMixamoGun)) {
-      // (anim3 r6, step 4) the moment a lowered runner reverses (the body turns to the run within ~0.2 s): the lowered backwards run
-      playAnim(a, "rifle_back_low", locoTs(gs, CLIP_SPEED.rifle_back_low)); a._lowCarry = true;
     }
     else if ((a.sprinting && gs > 5.5 && !back) || (gs > 4.4 && !back)) {
       if (C[runKey]) playAnim(a, runKey, paTs(K.clamp(gs / 6.5, 0.85, 1.5)));
@@ -3682,6 +3677,8 @@ const SPRINT_STRAFE_ON = 5.3;
 // SPRINT_ON, above the 6 m/s run) plays the sprint clip, in combat too. Crouch clips keep their old band (crouch-walk at 2.4x until a
 // faster Mixamo crouch clip is downloaded: capping it would only slide the feet).
 const LOCO_RATE_MIN = 0.7, LOCO_RATE_MAX = 1.45, RUN_HYST = 0.15, SPRINT_ON = 6.6;
+// (anim3 r6 fix1) the rate (1/s) the arms leave a glide pose at when nothing takes over on the ground (animate): ~6 frames at 60 fps
+const ARM_HANDOVER_K = 30;
 /** (W10 R1B) a pistol carry that takes the rifle leg clips (the stride-matched Mixamo set is loaded on this actor) */
 function pistolLegs(a) {
   const C = a.clips;
@@ -3710,18 +3707,6 @@ function unarmedKey(a, gs) {
   if (cur && cur !== best && UNARMED_SET.indexOf(cur) >= 0 && Math.abs(Math.log(gs / clipSpeed(a, cur, 2.0))) < bd + UNARMED_HYST) best = cur;
   a._uKey = best;
   return best;
-}
-/** (anim3 r6, step 4) the LOWERED long-gun carry: a long gun on the Mixamo set, on the ground, standing, out of combat (no ADS, no
- *  shot for COMBAT_S), not reloading / throwing / swapping, the clip loaded. Off: LOW_CARRY false (every actor keeps the aiming run). */
-// OFF (anim3 r6, step 4 stopped for the lead): on these rigs the Mixamo clip carries the rifle across the chest at chin height, the
-// lowered gun showed 9-99 % fewer pixels from the chase camera than the live aiming run on 32 of the 34 skin x gun cells that ran it and
-// the support hand missed the handguard by 0.085-0.153 m on 10 (lead ruling R8: those cells stay on the old path), and rigcheck's real-key row "barrel .
-// camera >= cos 15 wherever the weld tracks aim" fails by design on the out-of-combat AR run (0.765). F:/lc_p23/r6/anim3/build/step4.
-const LOW_CARRY = false, LOW_OUT_FADE = 0.06;
-function lowCarry(W, a, useMixamoGun) {
-  if (!LOW_CARRY || !useMixamoGun || !a.clips.rifle_run_low || !a.weapon || a.crouching || !a.onGround || a._throwOv) return false;
-  if (a.input.ads || W.t - a.lastShotT < 1.5 || a.weapon.state === "reloading" || a._swapK > 0) return false;
-  return true;
 }
 /** (anim3 r6) a sprint pace: sprinting (as the out-of-combat branch always tested) or faster than any run */
 function sprintPick(a, gs) { return (a.sprinting && gs > 5.5) || gs > SPRINT_ON; }
@@ -3796,30 +3781,6 @@ function throwOverlay(a, dt) {
   }
 }
 
-/** (anim3 r6, step 6) a PISTOL SPRINT out of combat: the Mixamo "pistol run" upper body (pistol_run_upper) over rifle_sprint_g's legs,
- *  at weight PRUN_W (three.js normalises the per-track weights: ~90 % of the spine and arms), its clock phase-locked to the sprint
- *  clip's (the left foot leads at 0.2 of the pistol run's cycle and 0.333 of the sprint's, anim3_bake6 measure lFootFwdU) so the
- *  right arm swings forward with the left foot. Desktop medium+ only (deskHi): Low / touch keep the chest hold, no extra mixer work. */
-// OFF (step 6 stopped for the lead, see EXT_CLIPS): the layer never starts without the clip; PRUN_ON keeps it off even if it is loaded
-const PRUN_ON = false, PRUN_W = 9, PRUN_PHASE = 0.333 - 0.2, PRUN_REWELD = 0.4;
-function pistolRunOverlay(W, a, dt, combat) {
-  const acts = a.rig && a.rig.actions, ov = acts && acts.pistol_run_upper, base = acts && acts.rifle_sprint_g;
-  const want = !!(PRUN_ON && ov && base && a.anim === "rifle_sprint_g" && pistolLegs(a) && !combat && deskHi(W) && a.alive && !a.downed &&
-    a.onGround && !a.gliding && !a.swimming && !a.emoting && !a.crouching && !a._throwOv && !a._ovReload &&
-    a.weapon.state !== "reloading" && !(a._swapK > 0));
-  if (want) {
-    const D = ov.getClip().duration, Db = base.getClip().duration;
-    if (!a._prunOv) { ov.reset(); ov.setLoop(THREE.LoopRepeat, Infinity); ov.setEffectiveWeight(PRUN_W); ov.fadeIn(0.15); ov.play(); a._prunOv = true; }
-    // the same normalised clock as the legs (both advance by the mixer's dt: rate = the sprint's rate x the duration ratio)
-    let u = base.time / Db - PRUN_PHASE; u -= Math.floor(u);
-    ov.time = u * D;
-    ov.setEffectiveTimeScale(base.getEffectiveTimeScale() * D / Db);
-  } else if (a._prunOv) {
-    if (ov) ov.fadeOut(combat ? 0.06 : 0.15);
-    a._prunOv = false; a._prunEnd = W.t;
-  }
-}
-
 /** Moving reload: the upper-body reload clip layered over locomotion (disjoint track sets). */
 function reloadOverlay(a, gs, useMixamoGun) {
   const wantOv = useMixamoGun && a.weapon && a.weapon.state === "reloading" && gs > 0.7 && a.rig.actions.rifle_reload_upper;
@@ -3861,14 +3822,6 @@ const _rlA = new THREE.Vector3(), _rlB = new THREE.Vector3(), _rlP = new THREE.V
 const _rlQ = new THREE.Quaternion(), _rlE = new THREE.Euler(0, 0, 0, "ZXY"), _rlM = new THREE.Matrix4(), _rlM2 = new THREE.Matrix4();
 const _slA = new Array(SLING_CAP + 1).fill(null), _slD = new Float64Array(SLING_CAP + 1);
 const _slV = new THREE.Vector3(), _slF = new THREE.Vector3(), _slX = new THREE.Vector3(), _slU = new THREE.Vector3(0, 0, -1), _slMb = new THREE.Matrix4();
-// (anim3 r6, step 5) the chest frame of the sling and the per-skin back offset (m, Spine2 -> the skin's back surface along the chest's
-// back; the gun's own underside depth is added in slingPlace), measured so the gun touches the back without sinking in:
-// F:/lc_p23/r6/anim3/build/probe/slingprobe.py (sling_*.json)
-const _slT = new THREE.Vector3(), _slT2 = new THREE.Vector3(), _slUp = new THREE.Vector3(), _slL = new THREE.Vector3(), _slFw = new THREE.Vector3(), _slY = new THREE.Vector3();
-// [long gun, pistol] per skin: the ray gap (each slung-gun point -> the body straight ahead along the chest, three.js Raycaster on the
-// skinned bodies) measured at stand / run / sprint for a slung AR and a slung pistol (sling3ray), then shifted so the closest point sits
-// ~6 mm off the back (sling4ray: the result)
-const SLING_BACK_DEF = [0.12, 0.12], SLING_BACK = { soldier: [0.196, 0.156], athlete: [0.094, 0.081], wraith: [0.106, 0.108], juggernaut: [0.219, 0.226], viper: [0.075, 0.082] };
 
 /** the reload set (R2B) of the held gun: [[fraction, cue], ...] */
 function reloadBeats(a) {
@@ -4167,51 +4120,25 @@ function slingPlace(a, P) {
     a.obj.add(g);
     a._sling = g; a._slingId = id;
     g.userData.tip = P[id].userData.tip; g.userData.len = P[id].userData.len || 0.8;
-    // (anim3 r6, step 5) how far the gun's underside (magazine / grip, -Y in holder space) reaches below its origin: that side lies on the back
-    c.updateMatrixWorld(true);
-    g.userData.dep = Math.max(0, -new THREE.Box3().setFromObject(c).min.y);
   }
   const g = a._sling;
   if (!a._onScreen) { g.visible = false; return false; }
-  const B = a.armBones, b = B.spine2 || B.spine1;
+  const b = a.armBones.spine2 || a.armBones.spine1;
   b.getWorldPosition(_slV);
   a.obj.worldToLocal(_slV);
   const s = a.obj.scale.x || 1;
-  // (anim3 r6, step 5) the sling rides the CHEST, not the actor: a frame built from this frame's pose (up = Spine2 -> Neck, left =
-  // the shoulder line, back = -(left x up)), so the gun leans and turns with the spine in a run instead of hanging a fixed 0.19 m
-  // behind it in actor space (the diagnosis saw it float a hand's width off the slim skins' backs). Upright, this frame is the
-  // actor's (+X left, +Y up, +Z facing) and the placement below is the old one.
-  if (B.neck && B.lArm && B.rArm) {
-    B.neck.getWorldPosition(_slT); a.obj.worldToLocal(_slT); _slUp.subVectors(_slT, _slV).normalize();
-    B.lArm.getWorldPosition(_slT); a.obj.worldToLocal(_slT); B.rArm.getWorldPosition(_slT2); a.obj.worldToLocal(_slT2);
-    _slL.subVectors(_slT, _slT2); _slL.addScaledVector(_slUp, -_slL.dot(_slUp)).normalize();
-  } else { _slUp.set(0, 1, 0); _slL.set(1, 0, 0); }
-  _slFw.crossVectors(_slL, _slUp);                                    // chest forward
-  // barrel up over the left shoulder, the gun's top facing away from the back
-  _slF.copy(_slL).multiplyScalar(0.5).addScaledVector(_slUp, 0.866);
-  _slY.copy(_slFw).negate();
-  _slX.crossVectors(_slY, _slF);
-  _slMb.makeBasis(_slX, _slY, _slF);
+  // barrel up over the left shoulder (actor-local: +Z facing, +X left), the gun's top facing away from the back
+  _slF.set(0.5, 0.866, 0);
+  _slX.crossVectors(_slU, _slF);
+  _slMb.makeBasis(_slX, _slU, _slF);
   g.quaternion.setFromRotationMatrix(_slMb);
   const tz = g.userData.tip ? g.userData.tip.z : 0.5, mid = tz - g.userData.len / 2;
-  // the skin's own back: Spine2 -> the back's surface along the chest's back (SLING_BACK, measured per skin; a._slBack = a probe's
-  // override), plus this gun's underside depth, so the underside lies on the back whatever the gun
-  const sd = K.WEAPONS && K.WEAPONS[a._slingId], tb = SLING_BACK[a.skin] || SLING_BACK_DEF;
-  const dB = (a._slBack != null ? a._slBack : tb[sd && sd.cls === "pistol" ? 1 : 0]) + (g.userData.dep || 0);
-  g.position.copy(_slV).addScaledVector(_slF, -mid / s).addScaledVector(_slFw, -dB / s);
+  g.position.set(_slV.x - _slF.x * mid / s, _slV.y - _slF.y * mid / s, _slV.z - 0.19 / s);
   g.scale.setScalar(1 / s);
   g.visible = true;
   return true;
 }
 
-// (anim3 r6, step 4) the authored long-gun grip: gun (holder) -> RightHand bone rotation, F:/lcwt/anim2/games/last-circle/assets/chars/
-// anim2/sockets.json guns.<ar|burst|dmr|lmg|smg|shotgun|sniper>.grip.q (one value for all seven), and the lowered barrel's cone
-const LOW_GRIP_Q = new THREE.Quaternion(-0.343215, -0.666492, -0.242021, 0.615969).normalize();
-const LOW_PITCH = [-1.05, -0.2], LOW_YAW = 0.5;
-const _glq = new THREE.Quaternion(), _glv = new THREE.Vector3();
-// (anim3 r6, step 6) the pistol's authored gun-in-hand rotation (anim2 sockets.json guns.pistol.grip.q) and the sprint carry's cone
-const PISTOL_GRIP_Q = new THREE.Quaternion(-0.268039, -0.574805, -0.427912, 0.64393).normalize();
-const PRUN_PITCH = [-1.2, 0.35], PRUN_YAW = 0.6;
 /** BARREL AIM weld: the holder's local rotation that points the barrel along the twisted chest + aim pitch. */
 function barrelWeld(a, bodyFwdYaw, twist, mixamoAim) {
   a.handBone.updateWorldMatrix(true, false);          // fresh, not stale
@@ -4232,34 +4159,6 @@ function barrelWeld(a, bodyFwdYaw, twist, mixamoAim) {
   // the crosshair raycast — this weld is purely the visual.
   const gunYaw = bodyFwdYaw + twist;
   _gf.set(-Math.sin(gunYaw) * cp, sp, -Math.cos(gunYaw) * cp).normalize();
-  if (a._lowCarry && mixamoAim) {
-    // (anim3 r6, step 4) the LOWERED run: the barrel goes where the Mixamo clip's right hand carries its rifle - the hand bone's
-    // world rotation times the authored gun-in-hand rotation (anim2 sockets.json grip.q, the same for every long gun and skin; copied,
-    // read-only) - clamped to a lowered cone ahead of the body (pitch LOW_PITCH, yaw within LOW_YAW of the run) so no frame can
-    // point it up, sideways or back. The muzzle bobs with the clip's arms; the support-hand IK below still grips the handguard.
-    _glq.copy(_gq).multiply(LOW_GRIP_Q);
-    _glv.set(0, 0, 1).applyQuaternion(_glq);
-    let dy = Math.atan2(-_glv.x, -_glv.z) - bodyFwdYaw;
-    while (dy > Math.PI) dy -= Math.PI * 2;
-    while (dy < -Math.PI) dy += Math.PI * 2;
-    const ly = bodyFwdYaw + K.clamp(dy, -LOW_YAW, LOW_YAW);
-    const lp = K.clamp(Math.asin(K.clamp(_glv.y, -1, 1)), LOW_PITCH[0], LOW_PITCH[1]) - SWAP_DIP * a._swapK;
-    const lc = Math.cos(lp);
-    _gf.set(-Math.sin(ly) * lc, Math.sin(lp), -Math.cos(ly) * lc).normalize();
-  } else if (a._prunOv) {
-    // (anim3 r6, step 6) the pistol SPRINT: the pistol goes where the Mixamo pistol run's right hand carries it (hand bone world rotation x
-    // anim2 sockets.json guns.pistol.grip.q, copied, read-only), clamped to a cone ahead of the run (pitch PRUN_PITCH, yaw within
-    // PRUN_YAW) so no frame of the arm swing can point it up, sideways or back
-    _glq.copy(_gq).multiply(PISTOL_GRIP_Q);
-    _glv.set(0, 0, 1).applyQuaternion(_glq);
-    let dy = Math.atan2(-_glv.x, -_glv.z) - bodyFwdYaw;
-    while (dy > Math.PI) dy -= Math.PI * 2;
-    while (dy < -Math.PI) dy += Math.PI * 2;
-    const ly = bodyFwdYaw + K.clamp(dy, -PRUN_YAW, PRUN_YAW);
-    const lp = K.clamp(Math.asin(K.clamp(_glv.y, -1, 1)), PRUN_PITCH[0], PRUN_PITCH[1]);
-    const lc = Math.cos(lp);
-    _gf.set(-Math.sin(ly) * lc, Math.sin(lp), -Math.cos(ly) * lc).normalize();
-  }
   // explicit basis (not setFromUnitVectors) so the gun cannot roll: +Z is
   // the barrel, +Y stays world-up-ish, +X is right.
   _gr.crossVectors(_gUp, _gf);
