@@ -4266,6 +4266,14 @@ function findPath(W, sx, sy, sz, tx, tz, ty) {
     const q = townExitPath(W, sx, sy, sz, tx, tz);
     if (q) { nav.st.exits++; return q; }
   }
+  // (r6 bots) ...and when the window planner has NO route at all. Its 64 m window cannot see a compound's gate 40 m behind the bot: probe_match --sweep
+  // ashgrid seed 4, s35 in ROTATE in the fenced yard of cmp27 at (-661, -398), the circle 190-780 m north-east, the yard's fences east and north and its
+  // gate far west - null every time, the bot pressed into the fence corner and the loop breaker's 6-12 m escape walked it back (3 stuck episodes in
+  // 20 s, the same on the live build). The grid has the way out (round by the gate to the yard's north-east edge): take it, as above.
+  if (nav.ready && !p && TOWN_EXIT) {
+    const q = townExitPath(W, sx, sy, sz, tx, tz);
+    if (q) { nav.st.exits++; return q; }
+  }
   return p;
 }
 const TOWN_EXIT = true;           // switch: false = the window planner alone, as in the Wave-7 build
@@ -6710,10 +6718,22 @@ function farShield(W, a) {
     if (n.type === "item" && W.wouldAcceptItem && !W.wouldAcceptItem(a, n.data) && !shieldNeedsRoom(W, a, n.data)) continue;
     if (n.type === "item" && WANT_BIG && !claimFree(W, n.id, a)) continue;          // (W9 R1B, OD-16) another bot is on its way to it
     if (lowCeiling(W, n.pos.x, n.pos.y, n.pos.z) || offShore(W, a, n.pos)) continue;
+    if (n.type === "item" && structTop(W, n.pos)) continue;                         // (r6 bots) not one on a roof / a structure top (see structTop)
     if (n.type === "item" && WANT_BIG) shieldClaims.set(n.id, a.id);
     return n;
   }
   return null;
+}
+/** (r6 bots) AN ITEM ON A ROOF IS NOT UP A SLOPE. The far scan looks SHIELD_FAR_DY up or down so a bot finds the big shield up or down a hillside; it
+ *  also took one lying on the roof slab of a ten-storey building, 39 m over the street (probe_match ashgrid seed 11: f:40 at (288, 47, 168)). The bot
+ *  walked under it and paced the ground floor 1-10 m from its spot for two minutes (s28: 6 stuck episodes; s43 / s38 / s12 there too): it never arrives
+ *  (another floor), the near-park needs 2.5 s within 3 m in one go, the loop breakers a goal over 6 m off. An item more than FAR_TOP_DY over the ground
+ *  under it that is in no room of the room graph (a house floor the bots route to by its doors and stairs) is on a roof or a structure top: no goal
+ *  for the far scan. The near scans (80 / 90 m, nearbyLoot's own height window) are unchanged. */
+const FAR_TOP_DY = 2.5;
+function structTop(W, p) {
+  if (p.y - W.map.heightAt(p.x, p.z) <= FAR_TOP_DY) return false;
+  return roomAt(W, p.x, p.y, p.z) < 0;
 }
 /** (W9 R1B, OD-16) CLAIM, NOT STAMPEDE: a far big shield is claimed by the bot the far scan sent for it, so two bots do not walk 200 m to the same
  *  item (the second takes the next candidate). A claim holds while its bot is alive and that item is still its shield goal (bb.shieldGo): picked

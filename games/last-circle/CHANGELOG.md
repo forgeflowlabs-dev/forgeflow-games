@@ -3,6 +3,15 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
+## 2026-12-15 - Bots: shield re-pick loop + two stuck traps (LIVE ?v=1797317590)
+
+- Re-pick loop: a bot at a full bag dropped a gun to make room for a shield, then picked the gun straight back up and dropped it again. makeRoom now runs only when the shield is in pickup reach, the shield is taken first, and the dropped gun is not taken back for 3 s (ROOM_DROP_KEEP_S). dropscan, 3 matches: drops 63 -> 17, re-picks 66 -> 3, bursts 11 -> 2.
+- Roof shield: the far shield scan (SHIELD_FAR_DY 60, meant for hillsides) accepted a big shield on a ten-storey roof no route reaches; bots paced under it (ashgrid seed 11, s28: 6 stuck episodes; 2 on the previous live build). farShield skips an item more than FAR_TOP_DY 2.5 m over the ground that is in no room (structTop). Near scans unchanged.
+- Fence pocket: with no route from the 64 m window planner, a bot inside a fenced compound pressed into the corner (ashgrid seed 4, s35). findPath now also takes townExitPath when the planner returns null, not only when its first leg is blocked.
+- bots.js only (+33/-3 vs the previous live build), no map change (MAP_GEN_VERSION stays 12). Also stamps the 12-14 front-end commit 1d3ff741a with a new ?v=.
+- Gates on this build: navtown 20/0, probe_match 26/0, probe_match_sweep 14/0, botburst 4/0, bootcheck 11/0, carscheck 8/0. Shots-in-ENGAGE over 12 fast-forward Standard seeds: mean .5155 (previous live .5198, re-pick fix alone .5163) - inside seed noise; lower than live on ashgrid seeds 11 (.481 vs .502) and 7 (.516 vs .521). Stuck 0 on the six required seeds; deepwood seed 8 s31 stuck in LOOT on this build and on live (pre-existing).
+- KNOWN OPEN: LOOT<->ROTATE flip at the storm edge (ashgrid seed 4, t 565); better-gun pickup priority, route-flag fix; late-match shield loot; scripted door-check gate row.
+
 ## 2026-12-11 - Bots: door-loop fix (LIVE ?v=1797025240)
 
 - A bot leaving a house could loop at the door when a yard crate or other decor sat beside it: the 3.2 m look-ahead treated the decor as a wall and dropped the path to the thing the bot chose. The look-ahead now keeps the path past decor (DECOR_KEEP) and a wider 14 m / 12 s pace check catches loops the 6 m check missed. bots.js only (+26/-4), no map change (MAP_GEN_VERSION stays 12).
