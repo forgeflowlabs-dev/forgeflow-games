@@ -1,6 +1,6 @@
 # Crater Kings (ForgeFlow Games)
 
-**Crater Kings** is a 3D tactical browser artillery game rendered in **Three.js (r172)** across full 3D `(X, Y, Z)` open terrain, featuring permanent destructible rock strata, seamless full-horizon biome dunes, three tank classes with 13-point tracked ground colliders, environmental fall & oasis-rust hazards, procedural Web Audio synthesis, 3-tier AI crews, an illustrated 6-operation campaign & balanced Armory economy, and an authoritative room server supporting synchronized 2–6 player multiplayer volleys.
+**Crater Kings** is a 3D tactical browser artillery game rendered in **Three.js (r172)** across full 3D `(X, Y, Z)` open terrain, featuring permanent destructible rock strata, seamless full-horizon biome dunes, three tank classes with 13-point tracked ground colliders, environmental fall & oasis-rust hazards, procedural Web Audio synthesis, 3-tier rival crews, an illustrated 6-operation campaign & balanced Armory economy, and an authoritative room server supporting synchronized 2–6 player multiplayer volleys.
 
 ---
 
@@ -44,12 +44,12 @@ Reduced shake / reduced flashes default ON when the OS requests reduced motion.
 
 - **Falls**: when the ground under a tank is blown away (a Bunker Buster pit, any crater, ground collapsing) or a tank is knocked off a ledge, it takes damage based on how far it really dropped. The first 4.5 m are free, then each metre costs 2.6 HP, and no single fall can do more than 25. Sliding down an ordinary slope does not count as falling, and neither do spawning or driving. Armor upgrades reduce fall damage slightly, by at most 12%. Fall damage counts toward the shooter's score, and a tank killed this way is reported as "crushed by fall".
 - **Rust**: in Redrock's oasis water, each of your turns adds rust. The first turn in the water only gives a warning. After that, damage grows every turn you stay wet. Once you are back on dry ground the rust slowly dries off. A tank killed this way is reported as "rusted out". Ice (Frostbite) does not rust, and magma (Basalt) has its own hazard.
-- Both hazards are worked out by the shared match code (`runtime/sim/hazards.js`), the same code in solo play, on the local server and in the Cloudflare worker, so every online player sees the same result. Bots avoid finishing a move in the water or on the crumbling edge of a pit, and they drive out of water.
+- Both hazards are worked out by the shared match code (`runtime/sim/hazards.js`), the same code in solo play, on the local server and in the Cloudflare worker, so every online player sees the same result. Rival tanks avoid finishing a move in the water or on the crumbling edge of a pit, and they drive out of water.
 
 ## Gold, upgrades & fairness (v12)
 
 - Every gold amount, price and stat limit lives in one file: `runtime/sim/economy.js`.
-- **Payouts** (matches against bots only):
+- **Payouts** (solo matches only):
   - win: 35 / 60 / 90 G (easy / normal / hard)
   - loss: 15 G
   - draw: 25 G
@@ -58,7 +58,7 @@ Reduced shake / reduced flashes default ON when the OS requests reduced motion.
   - win-streak bonus: up to +20%
   - at most 180 G per match
 - **No pay** for forfeits or for matches shorter than 2 volleys.
-- **Daily limit**: after 10 paid bot matches in a day, each further match pays ×0.25.
+- **Daily limit**: after 10 paid solo matches in a day, each further match pays ×0.25.
 - **One-time bonuses**:
   - first clear of each campaign mission (60–300 G)
   - first clear of each contract (120 G)
@@ -74,12 +74,12 @@ Reduced shake / reduced flashes default ON when the OS requests reduced motion.
 
 | Players | Default Mode | Secondary Option | Win Condition |
 |---|---|---|---|
-| **1 (Solo)** | Classic 1v1 vs. AI (`Easy`/`Normal`/`Hard`) | Simultaneous Quick Duel | Destroy rival tank; 8-round cap tiebreak by remaining HP |
+| **1 (Solo)** | Classic 1v1 against a rival (`Easy`/`Normal`/`Hard`) | Simultaneous Quick Duel | Destroy rival tank; 8-round cap tiebreak by remaining HP |
 | **2 (Local)** | Pass & Play 1v1 | — | Alternating turns on one desktop; 8-round cap |
 | **2 (Online)** | Classic 1v1 | Simultaneous Quick Duel | Destroy rival tank; 8-round/volley cap tiebreak by HP |
 | **3 (Online)** | Simultaneous Free-For-All | — | Most damage dealt to opponents over 6 volleys (all stay on field) |
 | **4 (Online)** | Simultaneous 2v2 | 4P Free-For-All | Eliminate opposing team or lead in team HP after 6 volleys |
-| **5 (Online)** | Simultaneous 5P Free-For-All | 3v3 (+1 AI crew slot) | Same FFA opponent-damage scoring (or 3v3 team rules) |
+| **5 (Online)** | Simultaneous 5P Free-For-All | 3v3 (+1 extra seat) | Same FFA opponent-damage scoring (or 3v3 team rules) |
 | **6 (Online)** | Simultaneous 3v3 | 6P Free-For-All | Eliminate opposing team or lead in team HP after 6 volleys |
 
 ---

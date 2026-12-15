@@ -131,7 +131,7 @@ export class OnlineMode {
     if (!r) return;
     r.__bot = true;
     r.netRemote = !this.net.isHost();
-    r.callsign = r.callsign || `BOT-${slot}`;
+    r.callsign = r.callsign || `RIVAL-${slot}`;
     this.lastSeen.delete(slot);
   }
 

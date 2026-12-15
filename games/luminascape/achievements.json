@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_sculpt",
+  "name": "Earthmover",
+  "description": "Raise, lower, flatten or smooth the land with a sculpt brush.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_paint",
+  "name": "Ground Painter",
+  "description": "Paint a patch of ground with the paint brush.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_river",
+  "name": "Headwaters",
+  "description": "Draw a river across your land.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_road",
+  "name": "Wayfarer",
+  "description": "Lay down a road or path.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_fence",
+  "name": "Good Fences",
+  "description": "Build a run of fence.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_tree",
+  "name": "Seedling",
+  "description": "Plant a tree.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_animal",
+  "name": "New Neighbour",
+  "description": "Place an animal in your world.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_building",
+  "name": "Homesteader",
+  "description": "Put up a building.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "second_thoughts",
+  "name": "Second Thoughts",
+  "description": "Undo your work ten times.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "ponds_3",
+  "name": "Pond Keeper",
+  "description": "Dig three ponds.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "strokes_50",
+  "name": "Landscaper",
+  "description": "Finish 50 brush strokes on the land.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "forest_50",
+  "name": "Woodland",
+  "description": "Grow 50 trees in one world.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "guide_10",
+  "name": "Naturalist",
+  "description": "Discover 10 species for your Field Guide.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "night",
+  "name": "Under the Stars",
+  "description": "Watch your world at night.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "storm",
+  "name": "Thunderhead",
+  "description": "Raise a proper storm over your world.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "named_world",
+  "name": "Keepsake",
+  "description": "Save your world under a name.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clean_slate",
+  "name": "Clean Slate",
+  "description": "Erase 25 things from your world.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "metropolis_25",
+  "name": "Metropolis",
+  "description": "Build 25 buildings in one world.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "menagerie_40",
+  "name": "Menagerie",
+  "description": "Keep 40 animals in one world.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "guide_50",
+  "name": "Field Researcher",
+  "description": "Discover 50 species for your Field Guide.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "seasons_all",
+  "name": "Full Circle",
+  "description": "See all four seasons in your world.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "climates_all",
+  "name": "World Traveller",
+  "description": "Try every climate: Meadow, Highlands, Amazon, Serengeti, Sahara and Alaska.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "nature_3",
+  "name": "Force of Nature",
+  "description": "Unleash three different natural disasters.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "world_300",
+  "name": "Living Masterpiece",
+  "description": "Have 300 things placed in one world.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "guide_all",
+  "name": "Complete Field Guide",
+  "description": "Discover every species in the Field Guide.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "apocalypse",
+  "name": "Apocalypse",
+  "description": "Unleash a tsunami, a volcano, an earthquake and a blizzard.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": true
+ }
+]

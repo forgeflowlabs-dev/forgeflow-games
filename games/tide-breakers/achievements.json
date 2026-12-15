@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_hit",
+  "name": "First Blood",
+  "description": "Hit an enemy ship with your guns.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_sink",
+  "name": "Sunk Without Trace",
+  "description": "Sink an enemy ship.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_win",
+  "name": "Tide Turner",
+  "description": "Win a battle in Solo.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_swipe",
+  "name": "Chart a Course",
+  "description": "Drive a ship along a path you swiped with a left-drag.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_defend",
+  "name": "Shields Up",
+  "description": "Brace a ship with DEFEND to raise its shield.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "crit",
+  "name": "Critical Strike",
+  "description": "Land a critical hit with a natural 20 on the dice.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "play_5",
+  "name": "Seasoned Skipper",
+  "description": "Finish 5 battles in Solo, win or lose.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "play_online",
+  "name": "Open Waters",
+  "description": "Finish an online battle, win or lose.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "own_goal",
+  "name": "Friendly Fire",
+  "description": "Hit one of your own ships with a shell that a hull blocked.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "overwatch_hit",
+  "name": "Hair Trigger",
+  "description": "Hit an enemy ship with an OVERWATCH reaction shot.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "hold_fast",
+  "name": "Hold Fast",
+  "description": "Take a hit on a ship that has its shield up.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "win_normal",
+  "name": "Rising Captain",
+  "description": "Win a battle in Solo on Normal or Hard.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "all_classes",
+  "name": "Fleet Hunter",
+  "description": "Sink all five enemy ship classes (Battleship, Cruiser, Destroyer, Frigate, Gunboat) in Solo.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "wins_10",
+  "name": "Ten Victories",
+  "description": "Win 10 battles in Solo.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "online_win",
+  "name": "Live Duel",
+  "description": "Win an online battle by sinking the other captain's whole fleet.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "double_sink",
+  "name": "Double Trouble",
+  "description": "Sink 2 enemy ships in a single turn.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "long_shot",
+  "name": "Long Shot",
+  "description": "Hit an enemy ship from at least 90% of your gun's maximum range.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "close_call",
+  "name": "Close Call",
+  "description": "Lose a battle in Solo with only one enemy ship still afloat.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "win_hard",
+  "name": "Hard Captain",
+  "description": "Win a battle in Solo on Hard.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "flawless",
+  "name": "Full Complement",
+  "description": "Win a battle in Solo without losing a single ship.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "quick_win",
+  "name": "Lightning War",
+  "description": "Win a battle in Solo on Normal or Hard in 10 turns or fewer.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "no_stance",
+  "name": "Guns Blazing",
+  "description": "Win a battle in Solo on Normal or Hard without using DEFEND or OVERWATCH.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "wins_25",
+  "name": "Admiral of the Tides",
+  "description": "Win 25 battles in Solo.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "last_ship",
+  "name": "Last Ship Standing",
+  "description": "Win a battle in Solo with only one of your ships left afloat.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "hard_flawless",
+  "name": "Unsinkable",
+  "description": "Win a battle in Solo on Hard without losing a single ship.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "all_difficulties",
+  "name": "Master of the Tides",
+  "description": "Win a battle in Solo on Easy, on Normal and on Hard.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

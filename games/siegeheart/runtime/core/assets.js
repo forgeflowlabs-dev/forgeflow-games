@@ -1,9 +1,15 @@
 // Asset manager: GLTF/GLB models (cached, cloneable), canvas-texture helpers.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { clone as skeletonClone } from 'three/addons/utils/SkeletonUtils.js';
 
+// Draco mesh decoder (self-hosted). Required for compressed GLBs; harmless for uncompressed.
+const _shDraco = new DRACOLoader();
+_shDraco.setDecoderPath('assets/vendor/three/examples/jsm/libs/draco/');
+_shDraco.setDecoderConfig({ type: 'js' });
 const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(_shDraco);
 const modelCache = new Map();
 const pending = new Map();
 

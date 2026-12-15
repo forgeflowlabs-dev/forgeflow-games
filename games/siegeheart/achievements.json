@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_scrap",
+  "name": "First Scrap",
+  "description": "Destroy your first enemy.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_hold",
+  "name": "The Keep Holds",
+  "description": "Win any level.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_upgrade",
+  "name": "Better Iron",
+  "description": "Upgrade a tower.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "early_call",
+  "name": "Sound the Horn",
+  "description": "Call the next assault early.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "untouched",
+  "name": "Not One Stone",
+  "description": "Win a level with the Keep above 90% health.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "skewer",
+  "name": "Skewer Sergeant",
+  "description": "Hit 400 enemies with piercing bolts.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "merchant",
+  "name": "Scrap Merchant",
+  "description": "Sell 15 towers.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "cash_out",
+  "name": "Cash Out",
+  "description": "Sell a fully upgraded tower.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "first_boss",
+  "name": "Titan Toppled",
+  "description": "Defeat a world boss.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clear_colosseum",
+  "name": "Champion of the Sands",
+  "description": "Clear the Ancient Colosseum.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clear_gothic",
+  "name": "Dawn After the Siege",
+  "description": "Clear the Gothic Castle.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clear_sky",
+  "name": "Lord of the High Air",
+  "description": "Clear the Floating Sky Citadel.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "demolition",
+  "name": "Demolitionist",
+  "description": "Detonate 150 rune traps.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "stormlord",
+  "name": "Stormlord",
+  "description": "Strike 300 enemies with chain lightning.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "mason",
+  "name": "Miracle Mason",
+  "description": "Repair 200 Keep HP with Holy Beacons.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "all_towers",
+  "name": "Full Garrison",
+  "description": "Build every tower type at least once.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "rune_storm",
+  "name": "Rune Storm",
+  "description": "Detonate 20 rune traps in a single level.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "clear_crystal",
+  "name": "Facet Breaker",
+  "description": "Clear the Crystal Fortress.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "clear_dwarven",
+  "name": "The Forge Falls Silent",
+  "description": "Clear the Dwarven Mountain Hold.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "pristine",
+  "name": "Walls Unbroken",
+  "description": "Win a level in the Floating Sky Citadel or later without a single enemy reaching the Keep.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "maxed_all",
+  "name": "Master of Works",
+  "description": "Fully upgrade every tower type.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "ten_perfect",
+  "name": "Unbreakable",
+  "description": "Win 10 levels with 3 stars.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "endless_25",
+  "name": "The Eternal Watch",
+  "description": "Reach wave 25 in Endless mode.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "close_call",
+  "name": "Last Stone Standing",
+  "description": "Win a level with the Keep at a quarter of its health or less.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "golden_world",
+  "name": "Immaculate Realm",
+  "description": "Earn all 27 stars in one world.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "conqueror",
+  "name": "Warden of All Realms",
+  "description": "Win all 45 levels.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

@@ -2,7 +2,7 @@
   {
     "slug": "first_win",
     "name": "First Domino",
-    "description": "Win a round of dominoes against the computer.",
+    "description": "Win a round of dominoes against an opponent.",
     "tier": "bronze"
   },
   {

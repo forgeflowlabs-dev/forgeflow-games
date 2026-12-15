@@ -80,7 +80,7 @@ html.dfo-menu-open #df-touch { visibility: hidden; }
 /* name tags (view/players.ts .df-tag; SYNC's rename sets data-net): a BOT chip on bot-driven runners, AWAY while a
    player's connection is gone */
 .df-tag[data-net="bot"]::after, .df-tag[data-net="away"]::after { margin-left: 4px; padding: 1px 6px 0; border-radius: 999px; font: 900 10px/1.35 var(--body); letter-spacing: .08em; }
-.df-tag[data-net="bot"]::after { content: 'BOT'; background: rgba(255,248,236,.92); color: #14203a; }
+.df-tag[data-net="bot"]::after { content: 'RIVAL'; background: rgba(255,248,236,.92); color: #14203a; }
 .df-tag[data-net="away"] { opacity: .65; }
 .df-tag[data-net="away"]::after { content: 'AWAY'; background: #ffd23f; color: #14203a; }
 html.df-touch .df-tag[data-net]::after { font-size: 12px; }

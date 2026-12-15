@@ -69,8 +69,9 @@ export function createTable({ kernel, prefs, parent }) {
   // ---------- geometry for the current orientation ----------
   const G = { a: 9.0, b: 5.6, portrait: false, n: 6 };
   const feltCanvas = cv(2048, 2048, true); let feltTex = null, feltMesh = null;
-  const railMat = (() => { const [c, g] = cv(256, 256); g.fillStyle = "#2a1712"; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 1400; i++) { g.fillStyle = "rgba(255,255,255," + Math.random() * 0.05 + ")"; g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2); } return new THREE.MeshStandardMaterial({ map: tex(c, true, 4), color: 0x8a4230, roughness: 0.42, metalness: 0.06, bumpMap: grainTex(128, 0.8, 18), bumpScale: 2.2 }); })();
-  const skirtMat = new THREE.MeshStandardMaterial({ map: woodTex(), color: 0xb08868, roughness: 0.38, metalness: 0.12 }), goldMat = new THREE.MeshStandardMaterial({ color: 0xe0b45a, metalness: 0.9, roughness: 0.25 });
+  // v3: modern padded rail in near-black leather (soft sheen, fine grain), dark walnut apron, thin brushed-brass inlay
+  const railMat = (() => { const [c, g] = cv(256, 256); g.fillStyle = "#1d1f25"; g.fillRect(0, 0, 256, 256); let q = 3; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 2600; i++) { g.fillStyle = "rgba(255,255,255," + r() * 0.045 + ")"; g.fillRect(r() * 256, r() * 256, 1.5, 1.5); } return new THREE.MeshPhysicalMaterial({ map: tex(c, true, 4), color: 0x3a3d47, roughness: 0.5, metalness: 0.0, sheen: 0.6, sheenRoughness: 0.45, sheenColor: new THREE.Color(0x8d93a6), clearcoat: 0.25, clearcoatRoughness: 0.5, bumpMap: grainTex(128, 0.8, 18), bumpScale: 1.6 }); })();
+  const skirtMat = new THREE.MeshStandardMaterial({ map: woodTex(), color: 0x6b4a36, roughness: 0.34, metalness: 0.1 }), goldMat = new THREE.MeshStandardMaterial({ color: 0xd9b36a, metalness: 0.95, roughness: 0.32 });
   const feltBump = grainTex(256, 0.9, 26);
   function drawFelt(name) {
     const [base, dark, light] = FELTS[name] || FELTS.emerald, [c, g] = feltCanvas, W = c.width, H = c.height, a = G.a, b = G.b;
@@ -80,9 +81,12 @@ export function createTable({ kernel, prefs, parent }) {
     const id = g.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (r() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; } g.putImageData(id, 0, 0);
     g.setTransform(W / (2 * a), 0, 0, H / (2 * b), W / 2, H / 2);                      // draw in world units
     g.strokeStyle = "rgba(244,222,160,.55)"; g.lineWidth = 0.05; g.beginPath(); g.ellipse(0, 0, a * 0.9, b * 0.9, 0, 0, Math.PI * 2); g.stroke(); g.lineWidth = 0.02; g.beginPath(); g.ellipse(0, 0, a * 0.89, b * 0.89, 0, 0, Math.PI * 2); g.stroke();
+    // soft inner shadow under the rail + a gentle top light, so the cloth reads as a surface with depth rather than a flat colour
+    { const sh = g.createRadialGradient(0, 0, 0.62, 0, 0, 1.0); sh.addColorStop(0, "rgba(0,0,0,0)"); sh.addColorStop(0.86, "rgba(0,0,0,.10)"); sh.addColorStop(1, "rgba(0,0,0,.42)");
+      g.save(); g.scale(a, b); g.fillStyle = sh; g.beginPath(); g.arc(0, 0, 1, 0, Math.PI * 2); g.fill(); const hi = g.createRadialGradient(0, -0.15, 0, 0, -0.15, 0.75); hi.addColorStop(0, "rgba(255,244,220,.07)"); hi.addColorStop(1, "rgba(255,244,220,0)"); g.fillStyle = hi; g.fillRect(-1, -1, 2, 2); g.restore(); }
     g.fillStyle = "rgba(244,222,160,.5)"; g.textAlign = "center"; g.textBaseline = "middle";
     const tz = G.portrait ? b * 0.6 : b * 0.6;
-    if (!G.portrait) { g.font = "700 0.24px Georgia,serif"; g.fillStyle = "rgba(244,222,160,.42)"; g.fillText("TEXAS HOLD'EM  -  PLAY CHIPS ONLY, NO REAL MONEY", 0, tz); }
+    if (!G.portrait) { g.font = "700 0.2px 'Segoe UI','Segoe UI Variable Display',system-ui,-apple-system,Roboto,Arial,sans-serif"; if ("letterSpacing" in g) g.letterSpacing = "0.09px"; g.fillStyle = "rgba(255,240,205,.32)"; g.fillText("TEXAS HOLD'EM", 0, tz); g.font = "600 0.12px 'Segoe UI',system-ui,-apple-system,Roboto,Arial,sans-serif"; if ("letterSpacing" in g) g.letterSpacing = "0.035px"; g.fillStyle = "rgba(255,240,205,.24)"; g.fillText("PLAY CHIPS ONLY  \u00B7  NO REAL MONEY", 0, tz + 0.3); if ("letterSpacing" in g) g.letterSpacing = "0px"; }
     // five community-card outlines + the pot ring
     g.strokeStyle = "rgba(244,222,160,.26)"; g.lineWidth = 0.035;          // (the community-card slots are DOM now: see pk_ui.js)
     g.setTransform(1, 0, 0, 1, 0, 0); if (feltTex) feltTex.needsUpdate = true;
@@ -103,15 +107,25 @@ export function createTable({ kernel, prefs, parent }) {
   const boardZ = () => (G.portrait ? -0.55 : -0.4);
   const deckXZ = () => [0, G.portrait ? -1.75 : -1.6];
   function boardLayout() { const sc = G.portrait ? 0.74 : 0.98, step = CARD_W * sc + 0.14, z = G.portrait ? -0.35 : -0.25; return { sc, slots: [0, 1, 2, 3, 4].map((i) => [(i - 2) * step, z]) }; }
+  // Portrait (phones / upright tablets): the five community cards span the table's width, so a seat level with the board is always covered.
+  // Seats there use a plan instead of even rim angles: a left and a right column (one slot below the board band, one above), and a top row.
+  // Slots are in table units (u = x / a, v = z / b); the seat's hole cards and bet keep pointing the same way (phi = atan2(v, u)).
+  const PSLOT = { L1: [-1.3, 0.62], L2: [-1.3, -0.56], R2: [1.3, -0.56], R1: [1.3, 0.62] };
+  const PTOP = { 1: [[0, -1.13]], 2: [[-0.5, -1.13], [0.5, -1.13]], 3: [[-0.86, -1.14], [0, -1.14], [0.86, -1.14]] };
+  const PPLAN = { 1: [PTOP[1][0]], 2: [PSLOT.L2, PSLOT.R2], 3: [PSLOT.L2, PTOP[1][0], PSLOT.R2], 4: [PSLOT.L1, PSLOT.L2, PSLOT.R2, PSLOT.R1], 5: [PSLOT.L1, PSLOT.L2, PTOP[1][0], PSLOT.R2, PSLOT.R1],
+    6: [PSLOT.L1, PSLOT.L2, ...PTOP[2], PSLOT.R2, PSLOT.R1], 7: [PSLOT.L1, PSLOT.L2, ...PTOP[3], PSLOT.R2, PSLOT.R1],
+    // nine seats: four plates across do not fit a 390 px phone, so each side column takes a third seat and two sit at the top
+    8: [PSLOT.L1, PSLOT.L2, [-1.3, -0.92], [-0.45, -1.14], [0.45, -1.14], [1.3, -0.92], PSLOT.R2, PSLOT.R1] };
   function seatGeom(k, n) {
-    const phi = Math.PI / 2 + (2 * Math.PI * k) / n, ex = Math.cos(phi), ez = Math.sin(phi), a = G.a, b = G.b, P = G.portrait, hero = k === 0;
+    const slot = G.portrait && k > 0 && PPLAN[n - 1] ? PPLAN[n - 1][k - 1] : null;
+    const phi = slot ? Math.atan2(slot[1], slot[0]) : Math.PI / 2 + (2 * Math.PI * k) / n, ex = Math.cos(phi), ez = Math.sin(phi), a = G.a, b = G.b, P = G.portrait, hero = k === 0;
     const rc = P ? 0.74 : 0.72, rbx = P ? 0.62 : 0.62, rbz = 0.46, sc = hero ? (P ? 1.12 : 1.0) : P ? 0.62 : 0.74;
     const cx = a * rc * ex, cz = b * rc * ez, sx = ex > 0.15 ? -1 : ex < -0.15 ? 1 : 0;       // fan toward the table centre
     const half = CARD_W * sc * 0.5 + 0.04, tilt = (hero ? 0 : 0.06);
     const hole = [[cx - half, cz, -tilt], [cx + half, cz, tilt]];
     const bet = [a * rbx * ex, b * rbz * ez];
     const tx = -ez, tz = ex, btn = [cx + tx * 0.0 + (hero ? -half - 0.95 : (ex >= 0 ? -1 : 1) * (half + 0.62)), cz + (hero ? 0 : (ez >= 0.5 ? -0.5 : ez <= -0.5 ? 0.5 : 0))];
-    return { phi, ex, ez, plate: [a * 1.0 * ex, b * 1.0 * ez], hole, bet, btn, sc, mid: [cx, cz] };
+    return { phi, ex, ez, plate: slot ? [a * slot[0], b * slot[1]] : [a * 1.0 * ex, b * 1.0 * ez], hole, bet, btn, sc, mid: [cx, cz] };
   }
   function setSeatCount(n) { G.n = n; }
   const seatPos = (k) => seatGeom(k, G.n);
@@ -131,22 +145,30 @@ export function createTable({ kernel, prefs, parent }) {
     const key = id + deckId; if (faceCache.has(key)) return faceCache.get(key);
     const r = 2 + (id % 13), s = Math.floor(id / 13), W = 358, H = 500, [c, g] = cv(W * 2, H * 2), DS = DECK_STYLE[deckId] || DECK_STYLE.classic, col = DS.ink[s]; g.scale(2, 2);
     g.clearRect(0, 0, W, H); rr(g, 0, 0, W, H, 30); const gr = g.createLinearGradient(0, 0, W, H); gr.addColorStop(0, DS.bg[0]); gr.addColorStop(1, DS.bg[1]); g.fillStyle = gr; g.fill(); g.strokeStyle = DS.edge; g.lineWidth = 2; rr(g, 2, 2, W - 4, H - 4, 28); g.stroke();
-    const label = RC[r] || String(r); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "middle";
-    const corner = (flip) => { g.save(); if (flip) { g.translate(W, H); g.rotate(Math.PI); } g.font = "800 " + (label.length > 1 ? 62 : 74) + "px Georgia,serif"; g.fillText(label, 50, 62); suitPath(g, s, 50, 128, 21); g.fill(); g.restore(); };
-    corner(false); corner(true);
-    if (r >= 11) { g.save(); g.strokeStyle = col; g.lineWidth = 4; rr(g, 86, 90, W - 172, H - 180, 18); g.stroke(); g.globalAlpha = 0.1; g.fillStyle = col; rr(g, 86, 90, W - 172, H - 180, 18); g.fill(); g.globalAlpha = 1; g.fillStyle = col; g.font = "800 150px Georgia,serif"; g.fillText(label, W / 2, H / 2 - 30); suitPath(g, s, W / 2, H / 2 + 88, 44); g.fill(); g.restore(); }
-    else if (r === 14) { g.fillStyle = col; suitPath(g, s, W / 2, H / 2, 86); g.fill(); g.fillStyle = DS.inv; g.globalAlpha = 0.5; g.font = "800 54px Georgia"; g.fillText("A", W / 2, H / 2 + 6); g.globalAlpha = 1; }
-    else { const L = { 2: [[0, -1], [0, 1]], 3: [[0, -1], [0, 0], [0, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]], 7: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [-1, 1], [1, 1]], 8: [[-1, -1], [1, -1], [0, -0.5], [-1, 0], [1, 0], [0, 0.5], [-1, 1], [1, 1]], 9: [[-1, -1], [1, -1], [-1, -0.33], [1, -0.33], [0, 0], [-1, 0.33], [1, 0.33], [-1, 1], [1, 1]], 10: [[-1, -1], [1, -1], [0, -0.6], [-1, -0.33], [1, -0.33], [-1, 0.33], [1, 0.33], [0, 0.6], [-1, 1], [1, 1]] }[r]; g.fillStyle = col;
-      for (const [px, py] of L) { const x = W / 2 + px * 62, y = H / 2 + py * 128; g.save(); g.translate(x, y); if (py > 0.2) g.rotate(Math.PI); suitPath(g, s, 0, 0, 32); g.fill(); g.restore(); } }
+    // v3 face, the same layout as the DOM cards (pk_ui.js): large rank + suit in the top-left, one big pip bottom-right.
+    // Big shapes stay readable when an opponent's card is only a few dozen pixels wide on a phone.
+    const label = RC[r] || String(r); g.fillStyle = col; g.textAlign = "center"; g.textBaseline = "alphabetic";
+    const FONT = "'Segoe UI Variable Display','Segoe UI',system-ui,-apple-system,Roboto,'Helvetica Neue',Arial,sans-serif";
+    g.font = "800 " + (label.length > 1 ? 126 : 150) + "px " + FONT; if ("letterSpacing" in g) g.letterSpacing = label.length > 1 ? "-12px" : "-4px";
+    g.fillText(label, 89, label.length > 1 ? 136 : 142); if ("letterSpacing" in g) g.letterSpacing = "0px";
+    suitPath(g, s, 89, 206, 42); g.fill();
+    suitPath(g, s, 235, 377, 90); g.fill();
     const t = tex(c, true, aniso); faceCache.set(key, t); return t;
   }
+  // card faces sit under a strong spotlight: at albedo 1.0 the white face goes past white and the AgX tone map washes red ink out to pink
+  // (seen on opponents' shown cards). 0.8 keeps the face white and the inks saturated; a dimmed (losing) card goes darker, never paler.
+  const FACE_K = 0.8, FACE_DIM = 0.42;
+  // Card faces sample their texture with a -0.6 mip bias: a card seen small or at a slant (opponents' shown cards, the title-scene deal)
+  // otherwise drops to a blurrier mip level than its on-screen size needs. Anisotropic filtering (tex(), 8x) keeps the bias from shimmering.
+  const sharpFace = (sh) => { sh.fragmentShader = sh.fragmentShader.replace("#include <map_fragment>",
+    "#ifdef USE_MAP\n  vec4 sampledDiffuseColor = texture2D( map, vMapUv, -0.6 );\n  diffuseColor *= sampledDiffuseColor;\n#endif"); };
   const edgeMat = new THREE.MeshStandardMaterial({ color: 0xf1ecdc, roughness: 0.7 });
   const cardGeo = new THREE.PlaneGeometry(CARD_W, CARD_L), coreGeo = new THREE.BoxGeometry(CARD_W - 0.08, 0.016, CARD_L - 0.08);
   const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.5, alphaTest: 0.5 });
   const cards = new Set();
   function makeCard(id) {
     const grp = new THREE.Group(), core = new THREE.Mesh(coreGeo, edgeMat); core.castShadow = true; core.receiveShadow = true; grp.add(core);
-    const fm = new THREE.MeshStandardMaterial({ map: id != null ? faceTex(id) : backTex, roughness: id != null ? (DECK_STYLE[deckId] || DECK_STYLE.classic).rough : 0.45, alphaTest: 0.5, emissive: 0xffd36a, emissiveIntensity: 0 }), front = new THREE.Mesh(cardGeo, fm), back = new THREE.Mesh(cardGeo, backMat);
+    const fm = new THREE.MeshStandardMaterial({ map: id != null ? faceTex(id) : backTex, roughness: id != null ? (DECK_STYLE[deckId] || DECK_STYLE.classic).rough : 0.45, alphaTest: 0.5, emissive: 0xffd36a, emissiveIntensity: 0, color: new THREE.Color(FACE_K, FACE_K, FACE_K) }); fm.onBeforeCompile = sharpFace; fm.customProgramCacheKey = () => "pk-card-face"; const front = new THREE.Mesh(cardGeo, fm), back = new THREE.Mesh(cardGeo, backMat);
     front.rotation.x = -Math.PI / 2; front.position.y = 0.0095; back.rotation.x = Math.PI / 2; back.position.y = -0.0095; front.receiveShadow = back.receiveShadow = true; grp.add(front, back);
     grp.userData = { id, front, isCard: true, faceUp: false, slot: null, baseY: 0.012 }; grp.traverse((o) => { if (o !== grp) o.userData.card = grp; }); return grp;
   }
@@ -236,11 +258,64 @@ export function createTable({ kernel, prefs, parent }) {
   const labelLayer = document.createElement("div"); labelLayer.className = "pk-labels"; (parent || document.body).appendChild(labelLayer);
   const labels = new Map(); const _v = new THREE.Vector3();
   /** label(id, {html, cls, seat:k, dy | spot:"pot" | at:[x,y,z], hidden}) ; label(id) removes */
-  function label(id, o) { let L = labels.get(id); if (!o) { if (L) { L.el.remove(); labels.delete(id); } return; } if (!L) { const el = document.createElement("div"); el.className = "pk-lab"; labelLayer.appendChild(el); L = { el, anchor: null }; labels.set(id, L); } if (o.html != null && L.html !== o.html) { L.el.innerHTML = o.html; L.html = o.html; } if (o.cls != null && L.cls !== o.cls) { L.el.className = "pk-lab " + o.cls; L.cls = o.cls; }
+  function label(id, o) { let L = labels.get(id); if (!o) { if (L) { if (sizeObs) sizeObs.unobserve(L.el); L.el.remove(); labels.delete(id); } return; } if (!L) { const el = document.createElement("div"); el.className = "pk-lab"; labelLayer.appendChild(el); L = { el, anchor: null, w: 0, h: 0, tf: "" }; labels.set(id, L); if (sizeObs) sizeObs.observe(el); } if (o.html != null && L.html !== o.html) { L.el.innerHTML = o.html; L.html = o.html; } if (o.cls != null && L.cls !== o.cls) { L.el.className = "pk-lab " + o.cls; L.cls = o.cls; }
+    if (o.cls != null) { L.plate = /(^| )(plate|pot|amt|hand)\b/.test(o.cls); L.handLab = /(^| )hand\b/.test(o.cls); }   // these take part in settlePlates
     if (o.seat != null) { const k = o.seat, dy = o.dy || 0.3, dx = o.dx || 0, dz = o.dz || 0; L.anchor = () => { const sg = seatGeom(k, G.n); return [sg.plate[0] + dx, dy, sg.plate[1] + dz]; }; } else if (o.spot) { const sp = o.spot, dy = o.dy == null ? 0.3 : o.dy, dz = o.dz || 0, dx = o.dx || 0; L.anchor = () => { const p = spotXZ(sp); return [p[0] + dx, dy, p[1] + dz]; }; } else if (o.board) L.anchor = () => [0, 0.05, boardZ()]; else if (o.at) L.anchor = () => o.at;
     if (o.hidden != null) L.el.style.display = o.hidden ? "none" : ""; return L; }
-  function updateLabels() { const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight; labels.forEach((L) => { if (L.el.style.display === "none" || !L.anchor) return; const p = L.anchor(); _v.set(p[0], p[1], p[2]).project(camera); L.el.style.transform = "translate(-50%,-50%) translate(" + ((_v.x * 0.5 + 0.5) * w).toFixed(1) + "px," + ((-_v.y * 0.5 + 0.5) * h).toFixed(1) + "px)"; L.el.style.opacity = _v.z < 1 ? "" : "0"; }); }
-  const clearLabels = () => { labels.forEach((L) => L.el.remove()); labels.clear(); };
+  // Labels are centred on their anchor by their own measured size and snapped to WHOLE DEVICE PIXELS. The old
+  // "translate(-50%,-50%) translate(956px,423.6px)" left the layer (and the community cards inside it) at fractional pixels, so the
+  // compositor resampled every glyph: measured edge acutance 0.58 at DPR 2 even after the shadow fix. Sizes come from a ResizeObserver
+  // (no layout reads in the frame loop); the transform is only written when it changes.
+  const sizeObs = typeof ResizeObserver !== "undefined" ? new ResizeObserver((ents) => { for (const e of ents) { const L = [...labels.values()].find((x) => x.el === e.target); if (L) { L.w = e.target.offsetWidth; L.h = e.target.offsetHeight; } } }) : null;
+  // Seat plates (and the pot and bet pills) then get a screen-space settle: on a narrow screen the community cards (a DOM row as wide as the table) and a full table's
+  // plates can land on each other however the seats are placed in 3D, so a plate that would cover the board is moved off it (up or down,
+  // whichever side its seat is on), plates that touch are pushed apart along their shorter overlap, and every plate stays inside the view.
+  const PLATE_GAP = 6, _live = []; let labelTop = 0;   // labelTop: the HUD / status line end here (set by the game's layout pass)
+  function setLabelTop(px) { labelTop = Math.max(0, px || 0); }
+  function settlePlates(w, h) {
+    const board = labels.get("board"), B = board && board.el.style.display !== "none" && board.w ? board : null, P = _live.filter((L) => L.plate && L.w);
+    if (!P.length) return;
+    const offBoard = (L) => { if (!B) return; const bx0 = B.cx - B.w / 2 - 4, bx1 = B.cx + B.w / 2 + 4, by0 = B.cy - B.h / 2 - 14, by1 = B.cy + B.h / 2 + 4;   // + the winning cards' 10 px lift and their ring (transforms are not in the measured box)
+      if (L.cx + L.w / 2 <= bx0 - PLATE_GAP || L.cx - L.w / 2 >= bx1 + PLATE_GAP || L.cy + L.h / 2 <= by0 - PLATE_GAP || L.cy - L.h / 2 >= by1 + PLATE_GAP) return;
+      L.cy = L.ay < B.cy ? by0 - PLATE_GAP - L.h / 2 : by1 + PLATE_GAP + L.h / 2; };
+    const inView = (L) => { L.cx = Math.min(Math.max(L.cx, L.w / 2 + 8), w - L.w / 2 - 8); L.cy = Math.min(Math.max(L.cy, labelTop + L.h / 2 + 2), h - L.h / 2 - 2); };
+    P.forEach((L) => { offBoard(L); inView(L); });
+    const over = (a, b) => [(a.w + b.w) / 2 + PLATE_GAP - Math.abs(a.cx - b.cx), (a.h + b.h) / 2 + PLATE_GAP - Math.abs(a.cy - b.cy)];
+    // push a pair apart along one axis, then re-apply the board keep-out and the screen edges; true if they no longer overlap
+    const push = (a, b, ax) => { const [ox, oy] = over(a, b);
+      if (ax === 0) { const d = (a.cx < b.cx ? -1 : 1) * ox / 2; a.cx += d; b.cx -= d; } else { const d = (a.cy < b.cy ? -1 : 1) * oy / 2; a.cy += d; b.cy -= d; }
+      offBoard(a); inView(a); offBoard(b); inView(b); const [nx, ny] = over(a, b); return nx <= 0 || ny <= 0; };
+    for (let it = 0; it < 10; it++) {
+      let moved = false;
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        const a = P[i], b = P[j], [ox, oy] = over(a, b);
+        if (ox <= 0 || oy <= 0) continue; moved = true;
+        // try the shorter way first; if the status-line ceiling, the board or a screen edge blocks it, go the other way
+        const first = ox < oy ? 0 : 1, keep = [a.cx, a.cy, b.cx, b.cy];
+        if (push(a, b, first)) continue;
+        const tried = [a.cx, a.cy, b.cx, b.cy], left = Math.max(0, Math.min(...over(a, b)));
+        [a.cx, a.cy, b.cx, b.cy] = keep;
+        if (push(a, b, 1 - first)) continue;
+        if (Math.max(0, Math.min(...over(a, b))) > left) [a.cx, a.cy, b.cx, b.cy] = tried;   // neither clears it: keep whichever left less overlap
+      }
+      if (!moved) break;
+    }
+  }
+  function updateLabels() {
+    const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, dpr = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dpr) / dpr;
+    _live.length = 0;
+    labels.forEach((L) => {
+      if (L.el.style.display === "none" || !L.anchor) return; const p = L.anchor(); _v.set(p[0], p[1], p[2]).project(camera);
+      if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }   // first frame of a new label: one read, then the observer keeps it
+      L.cx = L.ax = (_v.x * 0.5 + 0.5) * w; L.cy = L.ay = (-_v.y * 0.5 + 0.5) * h; L.vis = _v.z < 1; _live.push(L);
+    });
+    settlePlates(w, h);
+    for (const L of _live) {
+      const tf = "translate(" + snap(L.cx - L.w / 2) + "px," + snap(L.cy - L.h / 2) + "px)";
+      if (tf !== L.tf) { L.el.style.transform = tf; L.tf = tf; } const op = L.vis ? "" : "0"; if (L.el.style.opacity !== op) L.el.style.opacity = op;
+    }
+  }
+  const clearLabels = () => { labels.forEach((L) => { if (sizeObs) sizeObs.unobserve(L.el); L.el.remove(); }); labels.clear(); };
 
   // ---------- camera / orientation ----------
   const cam = { dist: 16, el: 0.95, tz: 0.4, baseY: 10, baseZ: 10 };
@@ -269,7 +344,7 @@ export function createTable({ kernel, prefs, parent }) {
   function setBoardAnchor(bhPx) { const z0 = boardZ(), a = toScreen(0, 0, z0), c = toScreen(0, 0, z0 + 1), perZ = Math.max(8, Math.abs(c.y - a.y)); G.potZ = z0 + (bhPx / 2) / perZ + 0.62; repositionPiles(); return perZ; }
   function showDeck(v) { deckProp.visible = !!v; }
   function setVisible(card, on) { if (card) card.visible = !!on; }
-  function dim(card, on) { if (card && card.userData.front) { card.userData.front.material.color.setScalar(on ? 0.5 : 1); } }
+  function dim(card, on) { if (card && card.userData.front) { card.userData.front.material.color.setScalar(on ? FACE_DIM : FACE_K); } }
   function update(dt) {
     clock += dt; for (let i = anims.length - 1; i >= 0; i--) { const a = anims[i]; a.t += dt; const x = Math.min(1, a.t / a.dur); try { a.fn(a.ez(x), x); } catch (e) { console.warn("[pk] anim", e); } if (x >= 1) { anims.splice(i, 1); a.res(); } }
     if (dealerButton.visible) { dealerButton.position.x += (btnTarget.x - dealerButton.position.x) * Math.min(1, dt * 7); dealerButton.position.z += (btnTarget.z - dealerButton.position.z) * Math.min(1, dt * 7); }
@@ -285,5 +360,5 @@ export function createTable({ kernel, prefs, parent }) {
   /** is anything still animating (used by tests to wait for the table to settle) */
   const busy = () => anims.length > 0;
 
-  return { root, anim, sleep, layout, update, makeCard, dealCard, flip, muckCard, removeCard, sweepCards, clearCardsNow, lift, glow, tilt: tiltCard, pickCard, setCardId, setFourColor, setDeck, setBack, cards, faceTex, setPile, pileAmount, clearPiles, flyChips, breakdown, label, clearLabels, cam, setReduced, setSpeed, burnCard, setFelt, setButton, ring, clearRings, setSeatCount, seatPos, spotXZ, boardLayout, slotPose, toScreen, ease, busy, THREE, geom: G, setBoardAnchor, setVisible, dim, boardZ, showDeck };
+  return { root, anim, sleep, layout, update, setLabelTop, makeCard, dealCard, flip, muckCard, removeCard, sweepCards, clearCardsNow, lift, glow, tilt: tiltCard, pickCard, setCardId, setFourColor, setDeck, setBack, cards, faceTex, setPile, pileAmount, clearPiles, flyChips, breakdown, label, clearLabels, cam, setReduced, setSpeed, burnCard, setFelt, setButton, ring, clearRings, setSeatCount, seatPos, spotXZ, boardLayout, slotPose, toScreen, ease, busy, THREE, geom: G, setBoardAnchor, setVisible, dim, boardZ, showDeck };
 }

@@ -10,6 +10,8 @@ const DEFAULTS = {
     kills: 0, burns: 0, freezes: 0, chains: 0, poisonTicks: 0, sold: 0,
     flawlessWins: 0, wins: 0,
     typesBuilt: [], maxedTypes: [],
+    // added with the portal achievements (old saves merge these defaults in loadProfile)
+    upgrades: 0, earlyCalls: 0, bossKills: 0, bossTypes: [], soldMaxed: 0, noFrostWins: 0, closeWins: 0,
   },
   settings: { music: 0.7, sfx: 0.8, quality: 'high', shake: true },
   seenIntro: false,

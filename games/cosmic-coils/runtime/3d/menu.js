@@ -192,7 +192,7 @@ export class Menu {
         </div>
         <div class="cc-skin-name">${esc(skin.name).toUpperCase()} <span style="opacity:.5">· skin ${this.profile.skinId + 1}/${SKINS.length}</span></div>
         <div class="cc-modes">
-          <button class="cc-mode" data-a="practice">▶ &nbsp;PRACTICE VS AI</button>
+          <button class="cc-mode" data-a="practice">▶ &nbsp;SOLO</button>
           <button class="cc-mode alt" data-a="online">🌐 &nbsp;PLAY ONLINE</button>
           <div style="display:flex;gap:10px">
             <button class="cc-mode ghost" style="flex:1" data-a="records">🏆 RECORDS</button>
@@ -252,7 +252,7 @@ export class Menu {
           ☠️ <b>Head-first into ANY body = death — including your own coils.</b> Cut rivals off so THEY hit YOU. Fallen serpents burst into glowing essence — feast on it.<br>
           🌦 <b>Weather is real</b>: storms shrink visibility, change handling, and shower the planet with bonus gems.<br>
           🛡 You spawn with a 3s shield. New planet, new weather, every match.<br>
-          🌐 <b>Online</b>: share a room code or join the public arena — joining players take over AI serpents live.
+          🌐 <b>Online</b>: share a room code or join the public arena — you can jump into a match already under way.
         </div>
       </div>`;
     this.root.querySelector('[data-a="back"]').onclick = () => { this.audio.ui(); this.show("main"); };

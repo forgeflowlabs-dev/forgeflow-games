@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_pop",
+  "name": "First Pop",
+  "description": "Pop a bubble with your harpoon.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_clear",
+  "name": "Fuji Cleared",
+  "description": "Clear a stage.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_apex",
+  "name": "Top of the Arc",
+  "description": "Pop a bubble at the top of its arc for an APEX bonus.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_item",
+  "name": "Gear Up",
+  "description": "Catch a power-up.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_glass",
+  "name": "Glass Smasher",
+  "description": "Shatter a glass shelf.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_graze",
+  "name": "Too Close",
+  "description": "Slip past a bubble for a CLOSE bonus.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "combo_5",
+  "name": "Hot Streak",
+  "description": "Reach a 5-pop combo.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_stinger",
+  "name": "Stinger Swatter",
+  "description": "Shoot down a stinger drone.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "online_coop",
+  "name": "Better Together",
+  "description": "Start an online co-op game.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "time_over",
+  "name": "Out of Time",
+  "description": "Let the stage timer run out.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "stage_6",
+  "name": "Halfway Round",
+  "description": "Clear stage 6.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "domino",
+  "name": "Domino Pop",
+  "description": "Set off a bomb bubble that pops 4 more bubbles in one chain.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "combo_10",
+  "name": "Combo Master",
+  "description": "Reach a 10-pop combo.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "juggler",
+  "name": "Juggler",
+  "description": "Land 5 JUGGLE bonuses in one run.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "shield_save",
+  "name": "Force Field Save",
+  "description": "Let your force field soak up a hit.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "coop_clear",
+  "name": "Team Dive",
+  "description": "Clear a stage in co-op.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clears_25",
+  "name": "Frequent Diver",
+  "description": "Clear 25 stages in total.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "daring",
+  "name": "Daredevil",
+  "description": "Catch a power-up with a bubble right on top of you.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "stage_12",
+  "name": "World Tour Complete",
+  "description": "Clear stage 12 (Giza).",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "clean_sweep",
+  "name": "Clean Sweep",
+  "description": "Clear 3 stages in a row without losing a life.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "combo_20",
+  "name": "Twenty Deep",
+  "description": "Reach a 20-pop combo.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "all_items",
+  "name": "Full Kit",
+  "description": "Catch every kind of power-up.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "score_100k",
+  "name": "Six Figures",
+  "description": "Score 100,000 points in one run.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "last_stand",
+  "name": "Last Breath",
+  "description": "Clear a stage with only one life left.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "untouchable",
+  "name": "Untouchable Tour",
+  "description": "Clear stage 12 without losing a single life or using a continue.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "stage_24",
+  "name": "Around Twice",
+  "description": "Clear stage 24 of the endless world tour.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

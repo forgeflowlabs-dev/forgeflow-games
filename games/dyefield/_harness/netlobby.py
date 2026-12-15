@@ -23,7 +23,7 @@ Per device:
                presses) removes the guest; a full room of 8; START → the screens hide for the match (matchPhase
                'loading'); back to `room` (PLAY AGAIN) → the room screen again.
   search_*     QUICK MATCH: connecting → queue (N waiting + clock) → MATCH FOUND (members + countdown) → hidden for the match;
-               solo: NO ONE ELSE YET → KEEP WAITING → PLAY VS BOTS (hooks.playOffline, the menus back).
+               solo: NO ONE ELSE YET → KEEP WAITING → PLAY SOLO (hooks.playOffline, the menus back).
   notice_*     every error / closed / kicked / voided card (§O3.3 codes); TRY AGAIN on not_found reopens JOIN with the code.
   hud_*        a deep-link match with the overlays attached: NET badge (+ HOST), feed, HIGH PING, HOST MIGRATING banner, the
                hold-TAB board (kbm), the MATCH MENU card (touch controls hidden under it) and its LEAVE confirm.
@@ -597,7 +597,7 @@ def step_lobby(g: Gate):
         g.js("() => window.__DFO__.open()")
         g.wait_screen("home")
     # QUICK MATCH with nobody else queued (owner 2026-10-13): the court fills as runners join (20-60 s; pinned to 4 s here),
-    # the matchmaker's `solo` never shows NO ONE ELSE YET / PLAY VS BOTS, then MATCH FOUND lists all 8 and the match starts
+    # the matchmaker's `solo` never shows NO ONE ELSE YET / PLAY SOLO, then MATCH FOUND lists all 8 and the match starts
     g.mock("m.o.solo = true; m.o.soloS = 0.5;")
     g.js("() => { window.__DF_QM_FILL_S = 4; }")
     g.tap("#dfo-door-qm", 0.05)
@@ -607,7 +607,7 @@ def step_lobby(g: Gate):
     while time.time() < t_end:
         sc = g.scr().get("search") or {}
         if sc.get("state") == "solo": seen_solo = True
-        if any("BOTS" in (x or "").upper() for x in (sc.get("actions") or [])) or "bots" in (sc.get("line") or "").lower(): seen_bots = True
+        if any("SOLO" in (x or "").upper() for x in (sc.get("actions") or [])) or "solo" in (sc.get("line") or "").lower(): seen_bots = True
         if sc.get("state") == "queue": counts.add((sc.get("stats") or "").split("waiting")[0].strip())
         if sc.get("state") == "found": f = sc; break
         time.sleep(0.15)
@@ -685,7 +685,7 @@ def step_notices(g: Gate):
     g.mock("m.leave(); m.set({ kind: 'error', code: 'bad', msg: 'This device built a different court — reload' });")
     s = g.wait(lambda: ((g.scr().get("notice") or {}).get("kind") == "court") and g.scr(), 4)
     g.ok(bool(s), "%s: the api's 'different court' error did not show the court card (%s)" % (g.key, g.scr().get("notice")))
-    # the quota card's PLAY VS BOTS has no matchmaker to answer: api.leave() + hooks.playOffline (exactly one offline start)
+    # the quota card's PLAY SOLO has no matchmaker to answer: api.leave() + hooks.playOffline (exactly one offline start)
     g.mock("m.leave(); m.set({ kind: 'error', code: 'quota', msg: '' });")
     s = g.wait(lambda: ((g.scr().get("notice") or {}).get("kind") == "quota") and g.scr(), 4)
     if s:
@@ -694,7 +694,7 @@ def step_notices(g: Gate):
         hk = g.hooks()
         starts = [x for x in hk if x.startswith("playOffline") or x.startswith("onBots")]
         g.ok(len(starts) == n0 + 1 and starts[-1].startswith("playOffline:") and not g.scr().get("visible"),
-             "%s: the quota card's PLAY VS BOTS must start exactly one offline match (%s)" % (g.key, hk[-4:]))
+             "%s: the quota card's PLAY SOLO must start exactly one offline match (%s)" % (g.key, hk[-4:]))
         g.js("() => window.__DFO__.open()")
         g.wait_screen("home")
     # CONNECTION LOST while in a room: RETRY / LEAVE, and RETRY rejoins that room's code (SYNC reconnects with its token)

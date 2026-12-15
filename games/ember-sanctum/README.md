@@ -2,7 +2,7 @@
 
 Isometric 3D arena wave-survival — five story realms with named Wardens
 (pre-fight dialogue + 15 telegraphed signature attacks) and a PVP Arena
-(Duel of Champions / Ember Rush / Last Sanctum) vs an AI rival champion.
+(Duel of Champions / Ember Rush / Last Sanctum) vs a rival champion.
 
 ## ⚠ This folder is the BUILT deploy copy
 
@@ -25,6 +25,6 @@ python pipeline/deploy_game.py --game-dir games/ember-sanctum --slug ember-sanct
 - Boss confrontation dialogue (back-and-forth exchanges, skip, story beats)
 - Per-realm boss signature attack kits (3 specials × 5 Wardens, all telegraphed)
 - Boss names on realm/level select (no more "Boss L5")
-- PVP Arena: Duel of Champions (Bo3) · Ember Rush (120s score race) · Last Sanctum (survival) vs AI rival champion — online rivals planned behind the same interface
+- PVP Arena: Duel of Champions (Bo3) · Ember Rush (120s score race) · Last Sanctum (survival) vs a rival champion — online rivals planned behind the same interface
 - Fullscreen buttons (title / pause / HUD) + ForgeFlow page control bar
 - Campaign story epilogue after the Solar Archon falls

@@ -110,25 +110,25 @@
   {
     "slug": "duel_win",
     "name": "Duelist",
-    "description": "Win a Duel against the AI.",
+    "description": "Win a Duel against a rival.",
     "tier": "bronze"
   },
   {
     "slug": "ffa_win",
     "name": "Last One Standing",
-    "description": "Win a Free-for-all against the AI.",
+    "description": "Win a Free-for-all against rivals.",
     "tier": "bronze"
   },
   {
     "slug": "teams_win",
     "name": "Better Together",
-    "description": "Win a 2v2 Teams match against the AI.",
+    "description": "Win a 2v2 Teams match against rivals.",
     "tier": "bronze"
   },
   {
     "slug": "brutal_duel",
     "name": "Brutal Victory",
-    "description": "Win a Duel against a Brutal AI.",
+    "description": "Win a Duel against a Brutal-level rival.",
     "tier": "gold"
   },
   {

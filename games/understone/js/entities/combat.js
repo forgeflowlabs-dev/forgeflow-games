@@ -725,6 +725,7 @@ export class Combat {
         g.fx?.hitBurst(e.cx, e.cy, -1, def.color ?? '#c8c8c8', e.boss ? 24 : 8, e.boss ? 1.8 : 1.2);
         g.inventory.money += def.coins;
         if (def.coins > 0) g.audio?.play('coins', { volume: 0.5 });
+        g.ach?.kill?.(e);                                                       // portal achievements (optional layer)
         this.events.onEnemyDeath(g, e);
         if (def.lootPick) g.drops.spawn(def.lootPick[Math.floor(Math.random() * def.lootPick.length)], 1, e.cx, e.cy);   // v4.2: one guaranteed weapon/accessory
         for (const [itemId, lo, hi, chance] of def.drops ?? []) {

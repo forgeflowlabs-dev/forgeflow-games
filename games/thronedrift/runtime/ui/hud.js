@@ -417,7 +417,7 @@ export class HUD {
         <div style="font-size:42px">${m.icon}</div>
         <div style="font-size:20px;font-weight:900;color:#ff9ab0;margin-top:6px">${m.name}</div>
         <div style="font-size:12px;color:#cbbfe0;min-height:40px;margin-top:6px">${m.desc}</div>
-        <div style="font-size:11px;color:#8a7aa8;margin-top:6px">${m.online ? m.players : m.players + " · quick match fills with AI champions"}</div>
+        <div style="font-size:11px;color:#8a7aa8;margin-top:6px">${m.players}</div>
       </div>`).join("");
     this._menu(`
       <div style="text-align:center;position:relative;z-index:2">
@@ -512,12 +512,12 @@ export class HUD {
       const teamTag = l.modeId === "teams" ? `<span style="color:${i < 2 ? "#7dbaff" : "#ff9a8a"};font-weight:800">${i < 2 ? "ALLY" : "ENEMY"}</span> ` : "";
       rows.push(m ? `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;${frameCss}margin-top:8px">
-          <span style="font-size:14px">${teamTag}${m.isLocal ? "\u27A4 <b>You</b>" : m.name} ${m.isBot ? '<span style="font-size:10px;color:#8a7aa8">AI</span>' : ""} <span style="opacity:.6;font-size:12px">${CLASSES[m.isLocal ? l.classId : m.classId].portrait}</span></span>
+          <span style="font-size:14px">${teamTag}${m.isLocal ? "\u27A4 <b>You</b>" : m.name} <span style="opacity:.6;font-size:12px">${CLASSES[m.isLocal ? l.classId : m.classId].portrait}</span></span>
           <span style="font-size:12px;font-weight:800;color:${m.ready ? "#7dff9a" : "#8a7aa8"}">${m.ready ? "READY" : "\u2026"}</span>
         </div>` : `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 14px;${frameCss}margin-top:8px;opacity:.45">
           <span style="font-size:13px;color:#8a7aa8">${l.private ? "Waiting for a friend\u2026" : "Searching\u2026"}</span>
-          <span style="font-size:11px;color:#8a7aa8">AI fills on start</span>
+          <span style="font-size:11px;color:#8a7aa8">Rival joins on start</span>
         </div>`);
     }
     const me = l.members.find((m) => m.isLocal);
@@ -537,9 +537,9 @@ export class HUD {
     this._menu(`
       <div style="text-align:center;max-width:560px;width:92vw;position:relative;z-index:2">
         <div style="font-size:28px;font-weight:900;color:#ff9ab0;font-family:Georgia,serif">${modeName}</div>
-        <div style="font-size:12px;color:#8a7aa8;margin-top:2px">Searching ${Math.floor(l.searchT)}s \u00B7 quick matches always include AI champions</div>
+        <div style="font-size:12px;color:#8a7aa8;margin-top:2px">Searching ${Math.floor(l.searchT)}s</div>
         <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">${classChips}</div>
-        <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap"><span style="font-size:11px;color:#8a7aa8;letter-spacing:1.5px">AI SKILL</span>
+        <div style="display:flex;gap:6px;justify-content:center;align-items:center;margin-top:10px;flex-wrap:wrap"><span style="font-size:11px;color:#8a7aa8;letter-spacing:1.5px">OPPONENT LEVEL</span>
           ${[["easy","EASY"],["normal","NORMAL"],["hard","HARD"],["brutal","BRUTAL"]].map(([id, nm]) => `<div class="cf-btn lobby-ai" data-ai="${id}" style="${frameCss}min-height:44px;display:inline-flex;align-items:center;padding:4px 12px;font-size:12px;font-weight:800;${l.ai === id ? "border-color:#ff9ab0;color:#ff9ab0" : "opacity:.6"}">${nm}</div>`).join("")}</div>
         <div style="display:flex;gap:8px;justify-content:center;margin-top:10px">
           <div id="lb-arena" class="cf-btn" style="${frameCss}padding:6px 14px;font-size:12px">\uD83C\uDFDF ${arena.name} \u21BB</div>

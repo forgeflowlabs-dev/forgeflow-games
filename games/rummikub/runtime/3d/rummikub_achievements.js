@@ -57,7 +57,7 @@ export const ACH_DEFS = [
   {
     "slug": "win_casual",
     "name": "Casual Winner",
-    "description": "Win a game against the Casual computer or a stronger one.",
+    "description": "Win a game at the Casual level or a stronger one.",
     "tier": "silver"
   },
   {
@@ -75,13 +75,13 @@ export const ACH_DEFS = [
   {
     "slug": "win_sharp",
     "name": "Sharp Winner",
-    "description": "Win a game against the Sharp computer or a stronger one.",
+    "description": "Win a game at the Sharp level or a stronger one.",
     "tier": "gold"
   },
   {
     "slug": "win_expert",
     "name": "Expert Winner",
-    "description": "Win a game against the Expert computer.",
+    "description": "Win a game at the Expert level.",
     "tier": "gold"
   },
   {
@@ -99,7 +99,7 @@ export const ACH_DEFS = [
   {
     "slug": "expert_clean",
     "name": "Flawless Expert",
-    "description": "Win against the Expert computer without drawing a tile after your opening meld.",
+    "description": "Win at the Expert level without drawing a tile after your opening meld.",
     "tier": "diamond"
   },
   {

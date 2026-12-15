@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_hit",
+  "name": "Opening Punch",
+  "description": "Land a hit in any bout or in Training.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_block",
+  "name": "Hold the Line",
+  "description": "Block an attack by holding back.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_win",
+  "name": "Opening Night",
+  "description": "Win a bout against an opponent in Versus, The Season or Online.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_throw",
+  "name": "Grab Bag",
+  "description": "Land a throw.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_splat",
+  "name": "Wall Flower",
+  "description": "Slam an opponent into the wall of the ring.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_super",
+  "name": "Showstopper",
+  "description": "Fire off a super move.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "training_10",
+  "name": "Rehearsal Room",
+  "description": "Land 10 hits in Training.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "time_out",
+  "name": "Going to the Cards",
+  "description": "Win a round on the clock when time runs out.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "combo_5",
+  "name": "Five Alive",
+  "description": "Land a 5-hit combo.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "perfect_parry",
+  "name": "Frame Perfect",
+  "description": "Land a perfect parry.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "back_hit",
+  "name": "Behind You",
+  "description": "Hit an opponent from behind.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "perfect_round",
+  "name": "Spotless Round",
+  "description": "Win a round without taking any damage.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "pilot_clear",
+  "name": "Pilot Episode",
+  "description": "Clear the Pilot run of The Season.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "online_win",
+  "name": "Live Broadcast",
+  "description": "Win an online bout.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "heckler_5",
+  "name": "Catch of the Day",
+  "description": "Parry 5 thrown objects in one Heckler Toss round.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "goons_8",
+  "name": "Crowd Control",
+  "description": "Knock out 8 studio goons in one Brawl Break round.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "showboat",
+  "name": "Showboat",
+  "description": "Win a bout after taunting at least 5 times in it.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "combo_8",
+  "name": "Ratings Spike",
+  "description": "Land an 8-hit combo.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "season_clear",
+  "name": "Series Finale",
+  "description": "Clear the Full Season and beat the host.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "beat_freak",
+  "name": "Freak Show",
+  "description": "Defeat THE FREAK, the mini boss of The Season.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "perfect_bout",
+  "name": "Clean Sweep",
+  "description": "Win a Season or online bout while taking no damage in any round.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "wins_50",
+  "name": "Fan Favorite",
+  "description": "Win 50 bouts.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "full_roster",
+  "name": "Whole Cast",
+  "description": "Win a bout with each of the 10 contestants.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "host_suit",
+  "name": "The Host's Suit",
+  "description": "Win a bout as RICKY MARQUEE.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "hard_season",
+  "name": "Syndicated",
+  "description": "Clear the Full Season on Hard difficulty.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "all_seasons",
+  "name": "Hall of Fame",
+  "description": "Clear the Full Season with all 10 contestants.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

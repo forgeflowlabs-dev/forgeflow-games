@@ -5,7 +5,7 @@
  * Tier -> XP: bronze 5 / silver 15 / gold 30 / diamond 60.
  */
 export const ACH_DEFS = [
-  { slug: "first_win", name: "First Domino", description: "Win a round of dominoes against the computer.", tier: "bronze" },
+  { slug: "first_win", name: "First Domino", description: "Win a round of dominoes against an opponent.", tier: "bronze" },
   { slug: "going_out", name: "Out the Door", description: "Win a round by playing your last tile.", tier: "bronze" },
   { slug: "block_win", name: "Lightest Hand", description: "Win a round that ends blocked because your hand held the fewest pips.", tier: "bronze" },
   { slug: "never_say_die", name: "Never Say Die", description: "Win a round after drawing at least 4 tiles from the boneyard during it.", tier: "bronze" },

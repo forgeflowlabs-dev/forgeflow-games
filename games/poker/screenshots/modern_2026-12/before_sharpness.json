@@ -1,0 +1,74 @@
+{
+ "desk1": {
+  "menu3d": {
+   "n": 3,
+   "acut_min": 0.623,
+   "acut_med": 1.0,
+   "lap_med": 36.2,
+   "glyph_px": 25
+  },
+  "canvasRes": 1,
+  "hero": {
+   "n": 2,
+   "acut_min": 0.857,
+   "acut_med": 0.8825000000000001,
+   "lap_med": 54.5,
+   "glyph_px": 44
+  },
+  "board": {
+   "n": 5,
+   "acut_min": 0.379,
+   "acut_med": 0.398,
+   "lap_med": 12.4,
+   "glyph_px": 23
+  },
+  "showdown3d": {
+   "n": 2,
+   "acut_min": 0.764,
+   "acut_med": 0.841,
+   "lap_med": 113.5,
+   "glyph_px": 18
+  },
+  "showdownSeat": null
+ },
+ "desk2": {
+  "menu3d": null,
+  "canvasRes": 0.75,
+  "hero": {
+   "n": 2,
+   "acut_min": 0.725,
+   "acut_med": 0.78,
+   "lap_med": 25.05,
+   "glyph_px": 71
+  },
+  "board": {
+   "n": 5,
+   "acut_min": 0.245,
+   "acut_med": 0.285,
+   "lap_med": 3.4,
+   "glyph_px": 46
+  },
+  "showdown3d": null,
+  "showdownSeat": null
+ },
+ "phone3": {
+  "menu3d": null,
+  "canvasRes": 0.5,
+  "hero": {
+   "n": 2,
+   "acut_min": 0.672,
+   "acut_med": 0.687,
+   "lap_med": 25.1,
+   "glyph_px": 72
+  },
+  "board": {
+   "n": 5,
+   "acut_min": 0.274,
+   "acut_med": 0.334,
+   "lap_med": 6.2,
+   "glyph_px": 39
+  },
+  "showdown3d": null,
+  "showdownSeat": null
+ }
+}

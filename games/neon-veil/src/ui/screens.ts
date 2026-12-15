@@ -27,7 +27,7 @@ export function mainMenu(save: Save, s: Settings, dailyKey: string, dailyName: s
     <input class="field" id="callsign" maxlength="14" placeholder="CALLSIGN" value="${esc(save.callsign)}" aria-label="Callsign" autocomplete="off" style="margin-top:6px"><div style="margin-top:10px">${diffChips(s.difficulty)}</div></div>
     <div class="menu-scroll">
     <button class="btn primary" data-act="campaign">Campaign<small>8 missions: escort, intercept, assault, survive, boss</small></button>
-    <button class="btn" data-act="mode" data-v="dogfight">Free Dogfight<small>Bot match: deathmatch against AI pilots</small></button>
+    <button class="btn" data-act="mode" data-v="dogfight">Free Dogfight<small>Deathmatch vs rival pilots</small></button>
     <button class="btn" data-act="mode" data-v="ringrun">Ring Run<small>Time trial. Best: ${save.ringBest ? fmt(save.ringBest) : '--'}</small></button>
     <button class="btn" data-act="mode" data-v="survival">Survival<small>Endless waves. Best wave: ${save.totals.wavesBest}</small></button>
     <button class="btn" data-act="daily">Daily Challenge<small>${esc(dailyKey)} / ${esc(dailyName)} ${dailyDone ? '(done)' : ''}</small></button>
@@ -117,7 +117,7 @@ export function howtoScreen(s: Settings) {
     <div class="panel" style="margin-top:10px"><h2>Gamepad</h2><div class="keys"><div>Left stick: pitch and yaw. Right stick: roll and throttle. RT fire, LT brake, A afterburner, X shield, B decoy, Y or bumpers: weapon. Start: pause. Rumble on hits.</div></div></div>
     <div class="panel" style="margin-top:10px"><h2>Touch</h2><div class="keys"><div>Drag anywhere on the left half to steer. Right side: FIRE, BOOST, BRAKE, weapon switch, shield and decoy. Optional gyro steering in Settings.</div></div></div>
     <div class="panel" style="margin-top:10px"><h2>Combat</h2><div class="keys"><div>Select the rocket and hold your nose on a target: the reticle fills, then locks. Fire to launch. Fire a decoy when the missile warning sounds.</div><div>Rail pierces every ship on the line. Flak bursts near targets. Mines drop behind you. EMP disables nearby enemies for a few seconds. Aegis blocks all damage briefly.</div><div>Crates restore hull, shield, afterburner and ammo. Fly through ring gates in time trials. Towers block rockets and lock-on: use them as cover.</div></div></div>
-    <div class="panel" style="margin-top:10px"><h2>About "multiplayer"</h2><div class="hint">Neon Veil has no online play. Free Dogfight is a Bot Match: every rival is an AI pilot with a random callsign.</div></div></div>
+    <div class="panel" style="margin-top:10px"><h2>About "multiplayer"</h2><div class="hint">Neon Veil has no online play. Free Dogfight is a solo deathmatch: every rival pilot flies under a random callsign.</div></div></div>
     <button class="btn primary" data-act="back" style="margin-top:10px">Back</button></div>`;
 }
 

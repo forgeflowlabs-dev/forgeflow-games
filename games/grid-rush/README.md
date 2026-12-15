@@ -20,7 +20,7 @@ Or any static server. Requires HTTP (not `file://`) for ES modules + Three.js CD
 - 5 circuits with distinct palettes
 - 10 original gadgets (Pulse Mine, Phase Skate, Volt Lash, Gravity Well, Mirror Fog, Overclock, EMP Bloom, Data Siphon, Warp Anchor, Static Veil)
 - Drift → turbine charge → SHIFT burst
-- AI rivals, rubber banding, racer collisions
+- Rival racers, rubber banding, racer collisions
 - Data Orb item pads, hazards, minimap, standings
 - WebAudio SFX + synthwave music bed
 

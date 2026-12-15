@@ -3,7 +3,7 @@
   "slug": "edge-keeper",
   "status": "published",
   "short_description": "Hold your wall. Last edge standing. Polygon paddle survival — solo, couch 2P, or online with a room code.",
-  "description": "Edge Keeper is a browser arcade where every player owns one wall of a living polygon. Two lives. Miss the ball and your edge shatters — the arena closes into a tighter shape around whoever is left. Last wall standing wins. Eliminated players stay in the match as saboteurs, dropping bumpers, warps, and spinners into the court. Classic octagon (8) or Arena ring (20) with a spinning core of prizes and traps. Play solo against bots, local 2P, or online: host a room, share the code, find a match, or join from a link.",
+  "description": "Edge Keeper is a browser arcade where every player owns one wall of a living polygon. Two lives. Miss the ball and your edge shatters — the arena closes into a tighter shape around whoever is left. Last wall standing wins. Eliminated players stay in the match as saboteurs, dropping bumpers, warps, and spinners into the court. Classic octagon (8) or Arena ring (20) with a spinning core of prizes and traps. Play solo, local 2P, or online: host a room, share the code, find a match, or join from a link.",
   "genre": "arcade",
   "sub_genre": "paddle-survival",
   "difficulty": "medium",

@@ -513,6 +513,18 @@ async function boot() {
   game.updaters.push(() => liquids.tick());
   { const { HerbNature } = await import('./world/herbnature.js'); const herbNature = new HerbNature(world); game.herbNature = herbNature; game.updaters.push(() => herbNature.tick(game)); }   // v4.2 World: wild herbs regrow
   { const { DungeonSystem } = await import('./world/traps.js'); const ds = new DungeonSystem(game); game.updaters.push(() => ds.tick()); }   // v4.3 Dungeons: traps, rosters, hints, QA helper
+  // portal achievements: an optional layer (game.ach is only ever called with optional chaining); lifetime counters sit in the helper's
+  // own localStorage key, so the published save format is untouched
+  try {
+    const [{ createAchievements }, { ACH_DEFS }, { createAchGlue }, { craft: craftFn }] = await Promise.all([
+      import('./ui/ffg_achievements.js'), import('./core/achievements.js'), import('./core/ach_glue.js'), import('./items/crafting.js')]);
+    const achPortal = createAchievements({ game: 'understone', defs: ACH_DEFS });
+    const achGlue = createAchGlue({ game, ach: achPortal });
+    game.ach = achGlue; game.achPortal = achPortal;
+    player.onDig.push((tx, ty, info, extra) => achGlue.dug(tx, ty, info, extra));
+    craftFn.onCraft = () => achGlue.crafted();
+    game.updaters.push(() => achGlue.tick());
+  } catch (e) { console.warn('[understone] achievements unavailable', e); }
   game.updaters.push(() => falling.tick());
   game.updaters.push(() => camera.tick());
   // Each chunk is a 512x512 canvas (~1 MB). Without eviction, exploring a whole 3400x600 world kept ~2000 of them (~2 GB) alive —

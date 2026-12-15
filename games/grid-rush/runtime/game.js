@@ -19,6 +19,8 @@ import { clamp, formatTime, lerp, ordinal, wrapAngle } from './math.js';
 import { Track } from './track.js';
 import { buildVehicleMesh, setBoostVisual, setGroundOffset } from './vehicles.js';
 import { installSettings } from './settings.js';
+import { createAchievements } from './ffg_achievements.js';
+import { ACH_DEFS, createTracker } from './achievements.js';
 import { createGrandPrix } from './modes/grand-prix.js';
 import { createTimeTrial } from './modes/time-trial.js';
 import { createBattle } from './modes/battle-arena.js';
@@ -179,6 +181,8 @@ export class GridRushGame {
     this._cruiseAnchorX = 0;
     this._respawnCd = 0;
     this.settings = null; // set by installSettings()
+    // Portal achievements (guests keep local progress and re-send on sign-in); progress key 'ffg_ach_grid-rush' is new
+    this.ach = createTracker(createAchievements({ game: 'grid-rush', defs: ACH_DEFS }));
     this.stepper = new FixedStepper();
     this.adaptive = new AdaptiveQuality();
     this._rankCache = null;
@@ -711,6 +715,7 @@ export class GridRushGame {
     this.els.hud?.classList.remove('hidden');
     if (this.els.banner) this.els.banner.textContent = `${def.name} · ${LAPS} LAPS · DATA ORBS LIVE`;
     this.mode?.onRaceStart?.(this); // per-race mode init (e.g. TIME TRIAL ghost); may override the banner
+    this.ach?.raceStart(this);
     this.playMusic();
     this.clock.start();
     this.input?.refreshTouchUI();
@@ -962,6 +967,7 @@ export class GridRushGame {
       this.itemWorld.update(h, this.racers, (r, kind, ownerId) => {
         if (this.mode?.ownsRacer && !this.mode.ownsRacer(this, r)) return; // only an owned kart's mine hit counts locally
         const res = applyStun(r, 1.0, 0.45);
+        this.ach?.onMine(this, r, ownerId, res);
         if (res === 'hit') this.mode?.onGadgetHit?.(this, r, ownerId, kind || 'pulse_mine');
         if (r.isPlayer && res === 'hit') {
           this.flashToast('HIT — PULSE MINE');
@@ -971,6 +977,7 @@ export class GridRushGame {
         }
       });
       this.updateProgress();
+      this.ach?.step(this);
       this.mode?.update?.(this, h);
 
       // Show results the MOMENT the player finishes; the AI keep racing behind
@@ -990,6 +997,7 @@ export class GridRushGame {
           this.refreshResults();
           this.playing = false;
           this.mode?.checkEnd?.(this);
+          this.ach?.onSettled(this);
         }
       }
     }
@@ -1162,6 +1170,7 @@ export class GridRushGame {
       { track: this.track, rb, steerSens: r.isPlayer ? this.settings?.steerSens ?? 1 : 1 }
     );
 
+    if (r.isPlayer) this.ach?.onDrive(this, ev);
     if (ev.jumped && r.isPlayer) {
       this.sfx.drift();
       this.fx.sparks(r.position, r.forward, r.vehicle.color, 6);
@@ -1299,6 +1308,7 @@ export class GridRushGame {
         r.lap = LAPS;
         if (!this.finishedOrder.includes(r.id)) this.finishedOrder.push(r.id);
         this.mode?.onRacerFinish?.(this, r);
+        if (r.isPlayer) this.ach?.onPlayerFinish(this, r);
         if (r.isPlayer) {
           this.flashToast('FINISH!');
           this.sfx.finish();
@@ -1382,6 +1392,7 @@ export class GridRushGame {
       r.yawRate = 0;
 
       if (r.isPlayer && res === 'hit') {
+        this.ach?.onHazard();
         this.flashToast('HAZARD IMPACT');
         this.sfx.hit();
         this.fx.addShake(0.4);
@@ -1499,8 +1510,11 @@ export class GridRushGame {
 
   tryUseItem(racer) {
     if (!racer || !racer.item || racer.itemCooldown > 0 || racer.finished) return;
+    const gadgetId = racer.item;
+    const veilBefore = !!(this.player && this.player.veil);
     const result = useItem(racer, this.racers, this.itemWorld, this.track, (x) => this.placeOf(x));
     if (!result) return;
+    this.ach?.onGadget(this, racer, gadgetId, result, veilBefore);
     if (racer.isPlayer) this.sfx.useItem();
     for (const ev of result.events) {
       if (ev.kind === 'hit') {
@@ -1857,6 +1871,7 @@ export class GridRushGame {
   endRace() {
     if (this.phase === 'finished') return; // fire once, the moment the player finishes
     this.phase = 'finished';
+    this.ach?.onEndRace(this);
     this.sfx.finish();
     this.input?.releasePointerLock();
     this.refreshResults();

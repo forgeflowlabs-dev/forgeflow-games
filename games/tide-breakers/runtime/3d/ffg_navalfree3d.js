@@ -33,6 +33,14 @@ const { register3d } = await import("./ffg_kernel_3d.js" + new URL(import.meta.u
 // music across games); replaces the shared music.ogg the shell used to loop.
 const { createNavalMusic } = await import("./ffg_navalmusic.js" + new URL(import.meta.url).search);
 
+// Achievements (signed-in players; local-only for guests). Loaded defensively: if either module fails the game plays on.
+let _createAch = null, _AchRules = null;
+try {
+  const _AV = new URL(import.meta.url).search;
+  _createAch = (await import("./ffg_achievements.js" + _AV)).createAchievements;
+  _AchRules = await import("../sim/ach_rules.js" + _AV);
+} catch (e) { console.warn("[tide-breakers] achievements unavailable:", e); }
+
 // World->scene scale: sim units are ~0..220; we render at 1 sim-unit = 1 scene-unit
 // but the camera/lighting are tuned for that span. Y up; sim (x,y) maps to scene
 // (x, 0, y) so "north" (sim -Y) is -Z (away from the default camera).
@@ -69,6 +77,20 @@ register3d("navalfree", async function (kernel, content) {
   // replays them MIRRORED onto its "enemy" fleet (P-k<->E-k, x->W-x, y->H-y). Host's
   // sim starts firstSide "player" (acts first); guest starts "enemy" (waits first).
   let netMode = false, online = null, _onlineApi = null;
+  // ── achievements: the renderer only REPORTS events; sim/ach_rules.js decides which slugs they earn ──
+  let ach = null, achTracker = null;
+  try {
+    if (_createAch && _AchRules) {
+      ach = _createAch({ game: "tide-breakers", defs: _AchRules.ACH_DEFS });
+      achTracker = _AchRules.createTracker({ get: (k) => ach.get(k), bump: (k, n) => ach.bump(k, n) });
+    }
+  } catch (e) { console.warn("[tide-breakers] achievements disabled:", e); ach = null; achTracker = null; }
+  const achT = (fn) => {
+    try { if (!achTracker) return; for (const slug of fn(achTracker) || []) ach.unlock(slug); }
+    catch (e) { console.warn("[tide-breakers] achievement hook:", e); }
+  };
+  // one of MY shots (normal or OVERWATCH reaction) resolved; r = the sim's fire result
+  const achFire = (shooter, r, reaction) => achT((t) => t.fire({ result: r.result, crit: !!r.crit, friendlyFire: !!r.friendlyFire, redirected: !!r.redirected, range: r.range, gunRange: shooter && shooter.gun ? shooter.gun.range : 0, victimId: r.target, turn: sim ? sim.turnNumber : 0, reaction: !!reaction }));
   let myActions = [];        // this turn's local actions (batch = authoritative record + dropped-packet fallback)
   // Record a local action: keep it for the end-of-turn batch AND stream it LIVE ("act") so the
   // opponent watches my turn unfold one ship at a time (see enqueueRemoteAct on the receiving side),
@@ -883,6 +905,7 @@ register3d("navalfree", async function (kernel, content) {
   function defendShip(s) {
     if (!s || s.sunk || sim.turn !== "player" || s.actionsLeft <= 0) return;
     s.defending = true; s.overwatch = false; s.actionsLeft = 0;
+    achT((t) => t.stance("defend"));
     banner(`${s.id} braces — SHIELD UP (½ damage)`, 0x4db4ff, 900);
     autoSelectNextShip(); // advance to the next ready ship (or end turn if none)
     setHUD();
@@ -892,6 +915,7 @@ register3d("navalfree", async function (kernel, content) {
   function overwatchShip(s) {
     if (!s || s.sunk || sim.turn !== "player" || s.actionsLeft <= 0) return;
     s.overwatch = true; s._reacted = false; s.actionsLeft = 0;
+    achT((t) => t.stance("overwatch"));
     banner(`${s.id} holds — OVERWATCH`, 0xffd166, 900);
     autoSelectNextShip();
     setHUD();
@@ -1014,6 +1038,7 @@ register3d("navalfree", async function (kernel, content) {
   function tryMovePath(s, pathSim) {
     const r = sim.moveShipPath(s.id, pathSim);
     if (!r.ok) { setHUD(reasonText(r.reason)); return; }
+    achT((t) => t.swipe());
     if (netMode) netRecord({ k: "mp", id: s.id, path: r.path }); // relay the RESOLVED path (streamed live)
     busy = true; hideGizmos(); clearPathPreview();
     kernel.playSound(sfx.move || sfx.splash, 0.18);
@@ -1049,6 +1074,7 @@ register3d("navalfree", async function (kernel, content) {
         resultFloat(impact, r);   // shows "MISS" on a rolled miss
         if (r.friendlyFire) banner("Close call — a blocked shell just missed your own " + prettyShip(r.target) + ".", 0xffa94d, 1900);
       }
+      achFire(shooter, r, false);
       busy = false;
       if (sim.ended) { finishMatch(); return; }
       autoSelectNextShip(shooter.id); setHUD(shotBanner(r, chk));
@@ -1195,6 +1221,7 @@ register3d("navalfree", async function (kernel, content) {
           updateHealthBar(enemyShip); resultFloat(impact, res);
           if (res.result === "sink") { try { kernel.playSound(sfx.sink, 0.6); } catch (e) {} sinkVisual(enemyShip); }
         }
+        achFire(d, res, true);
         setHUD();
         if (sim.ended) { busy = false; finishMatch(); return; }
         setTimeout(fireNext, 220);
@@ -1259,6 +1286,7 @@ register3d("navalfree", async function (kernel, content) {
           updateHealthBar(tgt); resultFloat(impact, res);
           if (res.result === "sink") { try { kernel.playSound(sfx.sink, 0.6); } catch (e) {} sinkVisual(tgt); }
         }
+        achFire(d, res, true);
         setHUD();
         if (sim.ended) { busy = false; finishMatch(); return; }
         setTimeout(next, 220);
@@ -1300,6 +1328,7 @@ register3d("navalfree", async function (kernel, content) {
         kernel.playSound(sfx.fire, 0.225);
         fireShell(s, impact, () => {
           const res = a.result || {};
+          achT((t) => { const v = sim.shipById(res.target || a.target); return v && v.side === "player" && v.defending && res.result === "hit" ? t.shieldHit() : []; });
           if (res.result === "hit" || res.result === "sink") {
             explosion(impact); kernel.playSound(sfx.hit, res.crit ? 0.7 : 0.5);
             if (tgt) updateHealthBar(tgt);
@@ -1327,6 +1356,10 @@ register3d("navalfree", async function (kernel, content) {
   function finishMatch() {
     phase = "ended"; hideGizmos();
     const win = sim.winner === "player";
+    achT((t) => {
+      const own = sim.ships.filter((x) => x.side === "player"), foe = sim.ships.filter((x) => x.side === "enemy");
+      return t.end({ online: netMode, victory: win, reason: "destroyed", turns: sim.turnNumber, ownLost: own.filter((x) => x.sunk).length, fleetSize: own.length, enemyLost: foe.filter((x) => x.sunk).length, enemyFleetSize: foe.length });
+    });
     setHUD("");
     if (window.FFG && window.FFG.shell) {
       const subtitle = win ? `Enemy fleet sunk · Turn ${sim.turnNumber}` : `Your fleet was lost · Turn ${sim.turnNumber}`;
@@ -1536,6 +1569,7 @@ register3d("navalfree", async function (kernel, content) {
     sim = new NavalFree({ width: ARENA_W, height: ARENA_H, seed: _gameSeed, firstSide: netMode ? netFirstSide : "player", actionsPerTurn: m.actionsPerTurn || 2, enemyActionsBonus, aiSkill, ships: fleet });
     for (const s of sim.ships) await buildShipVisual(s);
     phase = "battle"; busy = false;
+    achT((t) => t.begin({ online: netMode, difficulty: diff }));
     // Procedural ocean music. The PLAY click is the user gesture that unlocks audio;
     // it's the ONLY music source now (shell music is null), so no double-play.
     try { navalMusic.start(); } catch (e) {}

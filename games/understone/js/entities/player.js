@@ -660,6 +660,7 @@ export class Player {
       this.swingTimer = held.useTime;
       this.swinging = held.useTime;
       world.setTile(tx, ty, held.placeTile);
+      game.ach?.placed?.();                                    // portal achievements (optional layer)
       game.audio?.play('place', { volume: 0.6 });
       if (held.consume) held.consume();
       return;

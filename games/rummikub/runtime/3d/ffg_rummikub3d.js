@@ -760,7 +760,7 @@ register3d("rummikub3d", async (kernel, content) => {
   }
   async function resign() {
     if (phase !== "playing") return;
-    if (!(await ui.confirm({ title: "Resign this game?", text: "You forfeit and the best computer rack wins.", ok: "Resign", cancel: "Keep playing" }))) return;
+    if (!(await ui.confirm({ title: "Resign this game?", text: "You forfeit and the best rival rack wins.", ok: "Resign", cancel: "Keep playing" }))) return;
     if (phase !== "playing") return;
     let best = 1, bv = 1e9; G.players.forEach((p, i) => { if (i && E.rackValue(p.rack) < bv) { bv = E.rackValue(p.rack); best = i; } });
     finishGame(best, "empty", true);
@@ -928,7 +928,7 @@ register3d("rummikub3d", async (kernel, content) => {
             items.forEach(([v, text, aria]) => { const b = mk("button", CHIP + (minW ? ";min-width:" + minW + "px;padding:9px 12px" : ""), text); b.dataset.v = v; b.setAttribute("aria-label", aria || text); b.onclick = () => { setter(v); savePrefs(); mark(); }; r.appendChild(b); });
             mark(); sec.appendChild(r);
           };
-          group("COMPUTER PLAYERS", [[1, "1 opponent", "Play against one computer"], [2, "2 opponents", "Play against two computers"], [3, "3 opponents", "Play against three computers"]], () => prefs.opponents, (v) => { prefs.opponents = +v; }, 110);
+          group("OPPONENTS", [[1, "1 opponent", "Play against one opponent"], [2, "2 opponents", "Play against two opponents"], [3, "3 opponents", "Play against three opponents"]], () => prefs.opponents, (v) => { prefs.opponents = +v; }, 110);
           group("TURN TIMER", [[0, "No timer", "No turn timer"], [60, "60 s", "60 seconds per turn"], [90, "90 s", "90 seconds per turn"], [120, "2 min", "2 minutes per turn"]], () => prefs.timer | 0, (v) => { prefs.timer = +v; }, 84);
           sec.appendChild(mk("div", "font-size:12px;opacity:.7;letter-spacing:2px;margin-top:8px", "TABLE"));
           const tRow = mk("div", "display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:94vw");

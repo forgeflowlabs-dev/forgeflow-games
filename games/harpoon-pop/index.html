@@ -188,8 +188,12 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { createAchievements } from './ffg_achievements.js';
+import { ACH_DEFS, createTracker } from './achievements.js';
 /* ============================ §0 CONFIG ============================ */
 const W = 960, H = 540;                       // logical resolution
+// Portal achievements: unlocks go to the signed-in player through the portal; guests keep local progress (key ffg_ach_harpoon-pop).
+const trk = createTracker(createAchievements({ game: 'harpoon-pop', defs: ACH_DEFS }));
 const ARENA = { l: 20, r: 940, t: 52, b: 492 }; // play-field walls / ceiling / floor
 const G = 980;                                 // gravity px/s²
 const STEP = 1 / 120;                          // fixed physics step
@@ -706,7 +710,7 @@ function makePlayer(id, lives) {
 
 function newGame(coop = false) {
   game.coop = coop; game.runCoop = coop; game.botMatch = false; game.players = coop ? [makePlayer(0, 3), makePlayer(1, 3)] : [makePlayer(0, 3)];
-  game.score = 0; game.level = 1; game.stats = freshStats();
+  game.score = 0; game.level = 1; game.stats = freshStats(); trk.newRun();
   loadLevel(1);
 }
 function loadLevel(n) {
@@ -747,7 +751,7 @@ function toTitle() { if (Net.role) netEnd(); setState('title'); Sound.playMusic(
 // Music per stage: two alternating stage themes, the boss theme every 4th stage.
 const trackFor = (n) => (n % 4 === 0 ? 'boss' : n % 2 ? 'stage1' : 'stage2');
 // Arcade-style CONTINUE: same stage, 3 fresh lives, score back to zero.
-function continueGame() { sfx.select(); game.score = 0; game.players.forEach((p) => { p.lives = 3; p.points = 0; }); game.stats = freshStats(); game.contT = 0; resetStage(); }
+function continueGame() { trk.continued(); sfx.select(); game.score = 0; game.players.forEach((p) => { p.lives = 3; p.points = 0; }); game.stats = freshStats(); game.contT = 0; resetStage(); }
 function setState(s) { game.state = s; game.stateT = 0; }
 function togglePause() {
   if (game.state === 'paused') { game.state = game.prevState; Sound.playMusic(true); }
@@ -966,7 +970,7 @@ function updateWeapons(dt) {
       const cy = clamp(b.y, h.tip, ARENA.b);
       if (Math.hypot(b.x - h.x, b.y - cy) < b.r) { hitBubble(b, 'wire', h.x, cy); h.dead = true; break; }
     }
-    if (!h.dead) for (const e of game.enemies) if (!e.dying && Math.abs(e.x - h.x) < ENEMY.r && e.y + ENEMY.r > h.tip) { killEnemy(e); h.dead = true; break; }
+    if (!h.dead) for (const e of game.enemies) if (!e.dying && Math.abs(e.x - h.x) < ENEMY.r && e.y + ENEMY.r > h.tip) { killEnemy(e); trk.stinger(); h.dead = true; break; }
   }
   game.harpoons = game.harpoons.filter((h) => !h.dead);
 
@@ -980,7 +984,7 @@ function updateWeapons(dt) {
       const cy = clamp(b.y, u.y, u.y + 16);
       if (Math.hypot(b.x - u.x, b.y - cy) < b.r + 2) { hitBubble(b, 'gun', u.x, cy); u.dead = true; break; }
     }
-    if (!u.dead) for (const e of game.enemies) if (!e.dying && Math.hypot(e.x - u.x, e.y - u.y) < ENEMY.r + 4) { killEnemy(e); u.dead = true; break; }
+    if (!u.dead) for (const e of game.enemies) if (!e.dying && Math.hypot(e.x - u.x, e.y - u.y) < ENEMY.r + 4) { killEnemy(e); trk.stinger(); u.dead = true; break; }
   }
   game.bullets = game.bullets.filter((u) => !u.dead);
 }
@@ -1033,6 +1037,7 @@ function hitBubble(b, src, hx, hy) {
   if (src === 'chain') { tags.push('CHAIN'); st.chains++; }
   const pts = Math.round((S.score * mult * bonus) / 10) * 10;
   addScore(pts);
+  trk.pop(game, src, tags.includes('APEX ×2'), tags.includes('JUGGLE'));
   popup(b.x, b.y - b.r * 0.3, '+' + pts, mult > 1 ? '#ffd23f' : '#ffffff', 18 + b.size * 3);
   tags.forEach((t, i) => popup(b.x, b.y - b.r - 14 - i * 18, t, t === 'CHAIN' ? '#ff4b3a' : '#3fe0ff', 16));
   if (game.combo >= 2) sfx.combo(game.combo);
@@ -1149,14 +1154,14 @@ function checkPlayers() {
         b.nearDone = true; game.nearCd = 1.2; game.slowmoT = 0.45; game.stats.close++;
         game.credit = p.id; const pts = 250 * comboMult(); addScore(pts);
         popup(p.x, ARENA.b - 70, 'CLOSE! +' + pts, '#9d86ff', 20); sfx.near();
-        fx('near', p.x);
+        fx('near', p.x); trk.graze();
       }
     }
   }
 }
 function playerHit(p, b) {
   if (p.shield) {
-    p.shield = false; p.invuln = 1.6; sfx.shieldBreak(); addShake(0.35); game.hitstop = 0.08;
+    p.shield = false; p.invuln = 1.6; trk.shieldBreak(); sfx.shieldBreak(); addShake(0.35); game.hitstop = 0.08;
     fx('shieldBreak', p.x);
     popup(p.x, ARENA.b - 70, 'SHIELD BROKE', '#7cff6b', 18);
     return;
@@ -1165,7 +1170,7 @@ function playerHit(p, b) {
 }
 function killPlayer(p, dir, reason) {
   p.dead = true; p.deadT = 0; p.dx = p.x; p.dy = ARENA.b; p.dvx = dir * 230; p.dvy = -560;
-  p.lives--;
+  p.lives--; trk.lifeLost();
   game.harpoons = game.harpoons.filter((h) => h.owner !== p.id); game.bullets = game.bullets.filter((u) => u.owner !== p.id);
   sfx.death();
   addShake(0.8); flash('#ff3d5a', 0.5); game.hitstop = 0.18; game.slowmoT = 0.5;
@@ -1196,7 +1201,7 @@ function updateDying(dt) {
     else gameOver();
   }
 }
-function timeOver() { sfx.timeout(); alivePlayers().forEach((p, i) => killPlayer(p, i ? -1 : 1, 'TIME OVER')); }
+function timeOver() { trk.timeOver(); sfx.timeout(); alivePlayers().forEach((p, i) => killPlayer(p, i ? -1 : 1, 'TIME OVER')); }
 function gameOver() {
   setState('gameover'); game.contT = 9.99; sfx.gameover(); music('playMusic', true); music('playTrack', 'over');
   game.newHigh = saveRun(game.score, game.level);
@@ -1212,7 +1217,7 @@ function levelClear() {
   const t = Math.ceil(Math.max(0, game.timeLeft)), timeBonus = t * 50;
   addScore(timeBonus, -1); // team bonus: counts toward the shared score only
   game.clearInfo = { timeBonus, secs: t };
-  setState('clear'); sfx.clear();
+  setState('clear'); sfx.clear(); trk.clear(game);
   game.shots = []; game.enemies.forEach((e) => { if (!e.dying) killEnemy(e); });
   game.fireworks = Array.from({ length: 6 }, (_, i) => ({ t: 0.35 + i * 0.32, x: rand(160, 800), y: rand(120, 260), c: Object.values(ITEMS)[i % Object.keys(ITEMS).length].color, done: false }));
   banner('STAGE CLEAR', game.def.name, 2.2, '#7cff6b');
@@ -1278,7 +1283,9 @@ function applyItem(it, p = game.player) {
   popup(p.x, ARENA.b - 80, p.weapon === 'triple' && it.type === 'double' ? 'TRIPLE WIRE' : def.label, def.color, 20);
   fx('pickup', p.x, it.x, it.y, def.color);
   // Risk/reward: grabbing a power-up with a bubble right on top of you pays out
-  if (game.bubbles.some((b) => Math.hypot(b.x - p.x, b.y - (ARENA.b - 20)) < b.r + 70)) { const pts = 500 * comboMult(); addScore(pts); popup(p.x, ARENA.b - 104, 'DARING! +' + pts, '#ff3d8b', 18); }
+  const daring = game.bubbles.some((b) => Math.hypot(b.x - p.x, b.y - (ARENA.b - 20)) < b.r + 70);
+  trk.item(it.type, daring);
+  if (daring) { const pts = 500 * comboMult(); addScore(pts); popup(p.x, ARENA.b - 104, 'DARING! +' + pts, '#ff3d8b', 18); }
 }
 
 /* ============================ §9 JUICE ============================ */
@@ -1434,7 +1441,7 @@ function landmark(g, type, P, R) {
 function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function breakPlatform(pl) {
   game.platforms = game.platforms.filter((p) => p !== pl);
-  sfx.glass(); addShake(0.12); addScore(50); popup(pl.x + pl.w / 2, pl.y, '+50', '#bff4ff', 15);
+  trk.glass(); sfx.glass(); addShake(0.12); addScore(50); popup(pl.x + pl.w / 2, pl.y, '+50', '#bff4ff', 15);
   fx('glass', pl.x, pl.y, pl.w, pl.h);
   if (Math.random() < 0.25) dropItem(pl.x + pl.w / 2, pl.y);
 }
@@ -2423,6 +2430,7 @@ function hostTick(dt) {
 
 /* --- guest: apply the host's snapshot onto local objects (identity is kept so meshes persist) --- */
 function applySnap(S) {
+  trk.guestSnap(S);
   if (S.lv !== game.level || !game.def) { game.level = S.lv; game.def = getLevelDef(S.lv); game.backdrop = buildBackdrop(game.def); }
   if (S.ep !== Net.epoch) { Net.epoch = S.ep; Net.allPlats = buildPlatforms(game.def); Net.snapMe = true; }
   if (S.s === 'gameover' && game.state !== 'gameover' && !Net.savedOver) { Net.savedOver = true; saveRun(S.sc, S.lv); }
@@ -2567,7 +2575,7 @@ async function beginHostLink() {
 function startHost(mode) {
   if (mode === 'relay' && Net.pc) { try { Net.pc.close(); } catch (e) { /* closed */ } Net.pc = null; }
   Net.role = 'host'; Net.mode = mode; Net.started = true; Net.events = []; Net.lastPress = 0;
-  closeLobby(true); newGame(true);
+  closeLobby(true); newGame(true); trk.online();
   toast(mode === 'p2p' ? 'ONLINE · DIRECT' : 'ONLINE · RELAY');
 }
 function startGuest(mode) {
@@ -2578,7 +2586,7 @@ function startGuest(mode) {
   game.coop = true; game.runCoop = true; game.players = [makePlayer(0, 3), makePlayer(1, 3)];
   game.score = 0; game.stats = freshStats(); game.level = 0; game.def = null; game.state = 'intro'; game.stateT = 0;
   game.bubbles = []; game.items = []; game.harpoons = []; game.bullets = []; game.enemies = []; game.shots = []; game.platforms = [];
-  Sound.playMusic(true);
+  Sound.playMusic(true); trk.newRun(); trk.online();
   toast(mode === 'p2p' ? 'ONLINE · DIRECT' : 'ONLINE · RELAY');
 }
 function peerLost(msg) {
@@ -2675,7 +2683,7 @@ function botJoin() {
   netShutdown(); lobbyStatus('Partner found! Connecting…');
   setTimeout(() => {
     if (lobbyEl.hidden) return; // the player backed out meanwhile
-    closeLobby(true); newGame(true); game.botMatch = true; Net.mode = null;
+    closeLobby(true); newGame(true); trk.online(); game.botMatch = true; Net.mode = null;
     Object.assign(bot, { l: false, r: false, f: false, think: 0.6, tx: 600, fire: false });
     toast('ONLINE · DIRECT');
   }, rand(700, 1500));
@@ -2873,7 +2881,7 @@ function start() {
   joinFromLink();
 }
 // Debug handle for console tinkering (e.g. __hp.loadLevel(9)).
-window.__hp = { game, keys, input, newGame, Net, qm, bot, botJoin, gameOver, scoreMode, QUALITY, MOBILE, openLobby, goOnline, buildSnap, loadLevel, applyItem, confirmAction, killEnemy, ARENA, ITEMS, Sound, hero, camera,
+window.__hp = { trk, game, keys, input, newGame, Net, qm, bot, botJoin, gameOver, scoreMode, QUALITY, MOBILE, openLobby, goOnline, buildSnap, loadLevel, applyItem, confirmAction, killEnemy, ARENA, ITEMS, Sound, hero, camera,
   gpu: () => ({ ...renderer.info.memory, programs: renderer.info.programs.length }),
   // step the game deterministically (used by the headless test harness); draw=false skips per-step rendering
   setManualClock(on) { manualClock = on; },

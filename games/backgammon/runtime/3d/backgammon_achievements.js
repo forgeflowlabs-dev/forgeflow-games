@@ -33,13 +33,13 @@ export const ACH_DEFS = [
   {
     "slug": "first_win",
     "name": "First Victory",
-    "description": "Win a game against the computer.",
+    "description": "Win a game in Solo.",
     "tier": "bronze"
   },
   {
     "slug": "win_casual",
     "name": "Casual Champion",
-    "description": "Win a game against the computer on Casual level or higher.",
+    "description": "Win a game on Casual level or higher.",
     "tier": "silver"
   },
   {
@@ -63,7 +63,7 @@ export const ACH_DEFS = [
   {
     "slug": "wins_10",
     "name": "Regular at the Table",
-    "description": "Win 10 games against the computer.",
+    "description": "Win 10 games in Solo.",
     "tier": "silver"
   },
   {
@@ -75,7 +75,7 @@ export const ACH_DEFS = [
   {
     "slug": "win_sharp",
     "name": "Sharp Player",
-    "description": "Win a game against the computer on Sharp level or higher.",
+    "description": "Win a game on Sharp level or higher.",
     "tier": "gold"
   },
   {
@@ -99,7 +99,7 @@ export const ACH_DEFS = [
   {
     "slug": "win_expert",
     "name": "Beat the Expert",
-    "description": "Win a game against the computer on Expert level.",
+    "description": "Win a game on Expert level.",
     "tier": "diamond"
   },
   {

@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_ore",
+  "name": "Glint in the Rock",
+  "description": "Mine your first ore.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_craft",
+  "name": "Workbench Hero",
+  "description": "Craft your first item.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_kill",
+  "name": "First Blood",
+  "description": "Defeat your first monster.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_catch",
+  "name": "Something's Biting",
+  "description": "Catch your first fish.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_block",
+  "name": "Foundation Stone",
+  "description": "Place your first block.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_potion",
+  "name": "Bottoms Up",
+  "description": "Drink your first potion.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_ruin",
+  "name": "Down the Hole",
+  "description": "Discover your first underground structure.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "deep_dig",
+  "name": "Going Under",
+  "description": "Dig down into the caverns.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_death",
+  "name": "Respawn Day",
+  "description": "Fall in battle for the first time.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "slayer_100",
+  "name": "Hundred Heads",
+  "description": "Defeat 100 monsters.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "miner_500",
+  "name": "Tunnel Vision",
+  "description": "Break 500 blocks.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "angler_20",
+  "name": "Patient Angler",
+  "description": "Catch 20 fish in one world.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "builder_300",
+  "name": "Block by Block",
+  "description": "Place 300 blocks.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "ruins_5",
+  "name": "Delver",
+  "description": "Discover 5 underground structures in one world.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "king_slime",
+  "name": "Crown Crusher",
+  "description": "Defeat King Slime.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "eye_of_cthulhu",
+  "name": "Stare Down",
+  "description": "Defeat the Eye of Cthulhu.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "blood_moon",
+  "name": "Red Night",
+  "description": "Live through the rising of a Blood Moon.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "starfall",
+  "name": "Starfall",
+  "description": "Pick up Starmetal from a fallen comet.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "eater_of_worlds",
+  "name": "Wormbane",
+  "description": "Defeat the Eater of Worlds.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "queen_bee",
+  "name": "Hive Breaker",
+  "description": "Defeat the Queen Bee.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "cairnwarden",
+  "name": "Cairn Cracked",
+  "description": "Defeat the Cairnwarden.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "sporemother",
+  "name": "Rot Cleared",
+  "description": "Defeat the Sporemother.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "wall_of_flesh",
+  "name": "Flesh Wall Falls",
+  "description": "Defeat the Wall of Flesh.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "hellbound",
+  "name": "Scorched Soles",
+  "description": "Reach the underworld.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "all_bosses",
+  "name": "Understone Legend",
+  "description": "Defeat all seven bosses in one world.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "full_town",
+  "name": "Bustling Town",
+  "description": "Have all seven town residents living in your world at once.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

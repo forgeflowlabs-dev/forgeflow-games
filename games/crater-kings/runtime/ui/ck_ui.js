@@ -1047,7 +1047,7 @@ export class CraterUI {
       .map((mId) => {
         const label =
           mId === "team_3v3" && seats.filter((s) => s.kind === "human").length === 5
-            ? "3v3 (+1 BOT)"
+            ? "3v3 (+1 SEAT)"
             : MODES[mId]?.label || mId;
         return `<button type="button" class="ck-btn ${lobbyState.modeId === mId ? "active-pill" : ""}" ${isHost ? `data-lob-mode="${mId}"` : "disabled"}>${esc(label)}</button>`;
       })
@@ -1071,7 +1071,7 @@ export class CraterUI {
             : "";
         const statusText =
           s.kind === "bot"
-            ? `<span style="color:#93c5fd;font-size:11.5px;font-weight:800">AI CREW · ${(s.difficulty || "normal").toUpperCase()}</span>`
+            ? `<span style="color:#93c5fd;font-size:11.5px;font-weight:800">OPPONENT · ${(s.difficulty || "normal").toUpperCase()}</span>`
             : s.connected === false
             ? `<span style="color:#f87171;font-size:11.5px;font-weight:800">RECONNECTING…</span>`
             : s.ready || s.peerId === lobbyState.hostPeerId
@@ -1141,7 +1141,7 @@ export class CraterUI {
               <button type="button" class="ck-btn danger" id="ck-lob-leave">LEAVE ROOM</button>
               ${
                 isHost && seats.length < 6
-                  ? `<button type="button" class="ck-btn" id="ck-lob-addbot">+ ADD AI TANK</button>`
+                  ? `<button type="button" class="ck-btn" id="ck-lob-addbot">+ ADD OPPONENT</button>`
                   : ""
               }
             </div>
@@ -1154,7 +1154,7 @@ export class CraterUI {
               ${
                 isHost
                   ? `<button type="button" class="ck-btn success" id="ck-lob-start" ${canStart ? "" : "disabled"}>${
-                      seats.length < 2 ? "ADD AI OR INVITE FRIEND" : allHumansReady ? "LAUNCH 3D BATTLE" : "AWAITING CREW READY…"
+                      seats.length < 2 ? "INVITE A FRIEND TO START" : allHumansReady ? "LAUNCH 3D BATTLE" : "AWAITING CREW READY…"
                     }</button>`
                   : `<span style="font-size:12.5px;color:#bae6fd;font-weight:800">Awaiting host launch command…</span>`
               }
@@ -1752,7 +1752,7 @@ export class CraterUI {
             <div style="font-size:12.5px;color:#93c5fd"><b>Phone / tablet:</b> left thumbstick drives, drag on the battlefield to aim, then press <b>FIRE</b>. <b>PWR+ / PWR−</b> set power.</div>
             <div><strong style="color:#fde047">3. DIRECTIONAL ARMOR CRITS · FUEL DEPOTS · 3 TANK CLASSES</strong><br/><span style="font-size:13px;color:#cbd5e1">Angle your hull's glowing green <b>Front Glacis (-18% DMG)</b> toward enemies, flank their <b>Rear Engine Deck (1.4x CRIT!)</b>, detonate <b>⛽ Fuel Depots</b> for chain-reactions, and unlock <b>Specter Recon</b> &amp; <b>Colossus Twin-Gun</b> in the 3D Armory!</span></div>
             <div><strong style="color:#fde047">4. PITS, FALLS &amp; RUST</strong><br/><span style="font-size:13px;color:#cbd5e1"><b>Bunker Busters</b> dig deep pits: a tank that drops into one takes damage based on how far it fell (small drops and crater rims are free, and no fall can do more than ${FALL.maxDamage}). Dig under an enemy to trap them, then climb out of your own pits by driving up the gentlest side. In <b>Redrock's oasis water</b> your hull starts to <b>rust</b>: you get a warning first, then damage that grows every turn you stay wet. Drive onto dry ground and the rust slowly dries off.</span></div>
-            <div><strong style="color:#fde047">5. GOLD &amp; UPGRADES</strong><br/><span style="font-size:13px;color:#cbd5e1">Matches against bots pay gold: a little for a loss, more for a win and good shooting, up to ${ECONOMY.matchCap}G per match. Your first ${ECONOMY.daily.fullPayMatches} bot matches each day pay in full. Upgrades get gradually weaker the more you stack and stop at a hard limit, so a maxed tank is strong but can still be beaten. <b>Online rooms</b> pay no gold, and every player there uses the same base tank.</span></div>
+            <div><strong style="color:#fde047">5. GOLD &amp; UPGRADES</strong><br/><span style="font-size:13px;color:#cbd5e1">Solo matches pay gold: a little for a loss, more for a win and good shooting, up to ${ECONOMY.matchCap}G per match. Your first ${ECONOMY.daily.fullPayMatches} solo matches each day pay in full. Upgrades get gradually weaker the more you stack and stop at a hard limit, so a maxed tank is strong but can still be beaten. <b>Online rooms</b> pay no gold, and every player there uses the same base tank.</span></div>
           </div>
           <div class="ck-row" style="justify-content:center">
             <button type="button" class="ck-btn primary" id="ck-howto-back">GOT IT</button>

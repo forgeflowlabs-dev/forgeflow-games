@@ -156,7 +156,7 @@ class Match {
     if (humans.length > cfg.slots) { A().banner("⚠ Too many captains for this mode"); return; }
     const roster = humans.map((id, i) => ({ id, name: id === this.net.id ? this.myName : (this.peersHere.get(id) || "Captain"), bot: false, team: cfg.teams ? i % cfg.teams : -1 }));
     for (let b = 0; roster.length < cfg.slots; b++) {
-      roster.push({ id: "b" + b, name: PIRATE_NAMES[(b + 3) % PIRATE_NAMES.length] + " (bot)", bot: true, team: cfg.teams ? roster.length % cfg.teams : -1 });
+      roster.push({ id: "b" + b, name: PIRATE_NAMES[(b + 3) % PIRATE_NAMES.length], bot: true, team: cfg.teams ? roster.length % cfg.teams : -1 });
     }
     const center = this._pickCenter(cfg.R);
     const payload = { mode: this.modeId, center, roster };
@@ -235,7 +235,7 @@ class Match {
         x: sp.x, z: sp.z, yaw: sp.yaw, speed: 0, mesh,
         hp: r.bot ? BOT_HP : SHIP_HP, hpMax: r.bot ? BOT_HP : SHIP_HP,
         alive: true, hostile: false, level: 3, dmg: r.bot ? BOT_DMG : 16, evasion: 1,
-        type: r.bot ? "Corsair (bot)" : "Captain " + r.name, reloadT: 2 + Math.random() * 2,
+        type: r.bot ? "Corsair" : "Captain " + r.name, reloadT: 2 + Math.random() * 2,
         rIn: 0, rOut: 0, idx: i, bob: Math.random() * 6, hullMats: mesh.userData.hullMats,
         _tx: sp.x, _tz: sp.z, _tyaw: sp.yaw, _tspeed: 0,
       };
@@ -525,10 +525,11 @@ class Match {
     const api = A();
     let msg;
     if (!d.winner) msg = "🌊 The cove claims all — draw!";
-    else if (d.winner.id === this.net.id) msg = "🏆 VICTORY — the cove is yours!";
+    else if (d.winner.id === this.net.id) { msg = "🏆 VICTORY — the cove is yours!"; try { api.ach && api.ach("arenaWin"); } catch (e) {} }
     else if (d.winner.team != null) {
       const mine = (this.roster.find((r) => r.id === this.net.id) || {}).team;
       msg = d.winner.team === mine ? "🏆 VICTORY — " + d.winner.label + " takes the cove!" : "☠ Defeat — " + d.winner.label + " takes the cove";
+      if (d.winner.team === mine) { try { api.ach && api.ach("arenaWin"); } catch (e) {} }
     } else msg = "☠ " + d.winner.label + " rules the cove";
     api.banner(msg);
     ui.showResult(msg, this.amHost());
@@ -605,10 +606,10 @@ const ui = {
       <div class="row"><input id="pcn-code" placeholder="ROOM CODE" maxlength="8"/><button id="pcn-join" style="flex:0 0 60px">Join</button></div>
       <div class="code" id="pcn-roomcode"></div>
       <div class="who" id="pcn-who"></div>
-      <div class="row" id="pcn-hostrow" style="display:none"><button id="pcn-start">⚔ START (bots fill empty ships)</button></div>
+      <div class="row" id="pcn-hostrow" style="display:none"><button id="pcn-start">⚔ START</button></div>
       <div class="row" id="pcn-endrow" style="display:none"><button id="pcn-rematch">Rematch</button><button id="pcn-return">Return to Cove</button></div>
       <div class="row"><button id="pcn-leave">Leave Arena</button></div>
-      <div class="st" id="pcn-status">Pick a mode, then Host / Join / Quick Match. Solo? Host + START = practice vs bots.</div>`;
+      <div class="st" id="pcn-status">Pick a mode, then Host / Join / Quick Match. Solo? Host + START.</div>`;
     document.body.appendChild(p);
     this.panel = p;
     p.querySelector("#pcn-close").onclick = () => (p.style.display = "none");
@@ -637,7 +638,7 @@ const ui = {
       this.status("Scanning the horizon… (15s)");
       try {
         const r = await match.quickMatch();
-        if (!r) return this.status("No captains about — Host and share your code, or START solo vs bots");
+        if (!r) return this.status("No captains about — Host and share your code, or START solo");
         p.querySelector("#pcn-roomcode").textContent = r;
         this.status("Matched! Battle starts in a moment…");
         this.lobbyRender();
@@ -659,7 +660,7 @@ const ui = {
     const cfg = MODES[match.modeId];
     const names = match.net ? [match.myName + " (you)", ...match.peersHere.values()] : [];
     who.innerHTML = match.net
-      ? `<b>${cfg.label}</b><br>${names.map((n) => "🏴‍☠️ " + n).join("<br>")}<br><span style="opacity:.65">${Math.max(0, cfg.slots - names.length)} slot(s) → bots</span>`
+      ? `<b>${cfg.label}</b><br>${names.map((n) => "🏴‍☠️ " + n).join("<br>")}<br><span style="opacity:.65">${Math.max(0, cfg.slots - names.length)} slot(s) open</span>`
       : `<b>${cfg.label}</b> — ${cfg.slots} ships`;
     this.panel.querySelector("#pcn-hostrow").style.display = match.net && match.amHost() && match.state === "lobby" ? "flex" : "none";
     this.panel.querySelector("#pcn-endrow").style.display = "none";

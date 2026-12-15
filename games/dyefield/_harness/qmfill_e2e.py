@@ -29,8 +29,8 @@ try:
         counts, people, t0 = set(), None, time.time()
         while time.time() - t0 < a.fill + 25:
             st = p.evaluate("(() => { const c = document.querySelector('[data-state]'); const s = document.querySelector('.dfo-s-search, #dfo-search'); return null; })()")
-            snap = p.evaluate("(() => ({ state: (document.querySelector('.dfo-search-card, [data-state]')||{}).dataset?.state, stats: [...document.querySelectorAll('.stat')].map(e=>e.textContent).join('|'), people: [...document.querySelectorAll('.dfo-person b')].map(b=>b.textContent), bots: /VS BOTS|NO ONE ELSE/i.test(document.body.innerText) }))()")
-            if snap["bots"]: check("never shows PLAY VS BOTS / NO ONE ELSE YET", False, snap); break
+            snap = p.evaluate("(() => ({ state: (document.querySelector('.dfo-search-card, [data-state]')||{}).dataset?.state, stats: [...document.querySelectorAll('.stat')].map(e=>e.textContent).join('|'), people: [...document.querySelectorAll('.dfo-person b')].map(b=>b.textContent), bots: /PLAY SOLO|NO ONE ELSE/i.test(document.body.innerText) }))()")
+            if snap["bots"]: check("never shows PLAY SOLO / NO ONE ELSE YET", False, snap); break
             if "waiting" in snap["stats"]: counts.add(snap["stats"].split("waiting")[0])
             if len(snap["people"]) == 8: people = snap["people"]; break
             time.sleep(0.2)

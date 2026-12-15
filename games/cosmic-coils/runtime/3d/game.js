@@ -16,6 +16,9 @@ const { FX } = await import("./fx.js" + V);
 const { AudioSys } = await import("./audio.js" + V);
 const { HUD } = await import("./hud.js" + V);
 const { Menu, saveRecord, loadRecords } = await import("./menu.js" + V);
+const { createAchievements } = await import("./ffg_achievements.js" + V);
+const { ACH_DEFS } = await import("../sim/ach_defs.js" + V);
+const { createRules } = await import("../sim/ach_rules.js" + V);
 
 const { CONST, SKINS, BIOMES, ranking, segRadius } = S;
 
@@ -68,6 +71,8 @@ export class Game {
   async init() {
     this.audio = new AudioSys();
     this.hud = new HUD(this.container, this.audio);
+    // portal achievements: unlocks are filed for signed-in players, kept locally for guests (runtime/sim/ach_rules.js decides WHEN)
+    try { this.ach = createAchievements({ game: "cosmic-coils", defs: ACH_DEFS }); this.rules = createRules(this.ach); } catch (e) { console.warn("[CC] achievements off", e); this.rules = null; }
     this.menu = new Menu(this.container, this.audio, {
       onPractice: () => this.startPractice(),
       onOnline: () => this.openOnline(),
@@ -170,6 +175,7 @@ export class Game {
     for (let i = 1; i < this._slots; i++) S.spawnSnake(W, i, { isBot: true });
     S.drainEvents(W);
     this.mode = "practice"; this._runSubmitted = false;
+    this._ach("roundStart", "practice", biome);
     this.mySlot = 0;
     this.sessionBest = 0;
     this.menu.hide();
@@ -193,6 +199,7 @@ export class Game {
     const W = this._makeWorld({ seed: cfg.seed, biome: cfg.biome, simulateBots: net.isHost(), idPrefix: net.isHost() ? "h" : "g" + cfg.mySlot + "_" });
     this.net = net;
     this.mode = "online"; this._runSubmitted = false;
+    this._ach("roundStart", "online", cfg.biome);
     this.mySlot = cfg.mySlot;
     this.sessionBest = 0;
     const humanSlots = new Set(cfg.roster.map((r) => r.slot));
@@ -445,6 +452,7 @@ export class Game {
       if (me && me.alive) this.sessionBest = Math.max(this.sessionBest, me.mass);
       this.hud.update(dt, W, this.mySlot, w, this.net ? this.net.humanSlots() : null, this.sessionBest);
       this.hud.setCombo(this._eatCombo, this._eatComboT / 2);
+      if (!simFrozen) this._ach("tick", dt, { alive: !!(me && me.alive), mass: me ? me.mass : 0, boosting: !!(me && me.boosting), skinId: me ? me.skinId % SKINS.length : -1, weather: w.kind, weatherI: w.intensity, leader: leader === this.mySlot, biome: W.biome });
       this._autoQuality(dt);
     }
 
@@ -508,6 +516,7 @@ export class Game {
       if (ev.slot === this.mySlot) {
         this._eatComboT = 2;
         this.audio.eat(ev.tier, this._eatCombo++);
+        this._ach("eat", ev, this._eatCombo);
         // no essence popup (owner: too noisy) — rare gems still call out
         if (ev.tier === 3) this.hud.toast("rare gem +" + Math.round(ev.value * 2.4));
       }
@@ -522,6 +531,7 @@ export class Game {
         const killer = ev.killer != null ? S.snakeBySlot(W, ev.killer) : null;
         if (killer && sn) this.hud.killFeed(killer.name, sn.name);
         if (ev.slot === this.mySlot) {
+          this._ach("died");
           this.audio.death(true);
           this._shake = 1;
           const rec = this._saveMyRecord();
@@ -545,6 +555,7 @@ export class Game {
         } else {
           this.audio.death(false);
           if (ev.killer === this.mySlot) {
+            this._ach("coil", sn.isBot === false);
             this.audio.kill();
             this.hud.toast(`you coiled ${sn.name}! eat the essence`, "");
             this._shake = Math.max(this._shake, 0.3);
@@ -606,6 +617,11 @@ export class Game {
     // eat combo decay
     this._eatComboT -= dt;
     if (this._eatComboT <= 0) this._eatCombo = 0;
+  }
+
+  /** achievements must never be able to break a frame or an event: every call goes through here */
+  _ach(name, ...args) {
+    try { return this.rules ? this.rules[name](...args) : undefined; } catch (e) { console.warn("[CC] achievements", name, e); }
   }
 
   // ── debug hooks ───────────────────────────────────────────────────────────

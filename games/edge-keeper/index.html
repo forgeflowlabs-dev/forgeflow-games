@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#04080a" />
+    <title>Edge Keeper</title>
+    <meta name="description" content="Hold your wall. Last edge standing. Polygon paddle survival — solo, couch, or online." />
+    <link rel="icon" href="./thumbnail.png" />
+    <link rel="prefetch" href="./assets/audio/music.mp3" />
+    <link rel="stylesheet" href="./styles/main.css" />
+    <script>
+      window.GAME_CONFIG = window.GAME_CONFIG || {};
+    </script>
+    <script src="./game_controls.js?v=1789530264"></script>
+  </head>
+  <body>
+    <canvas id="view" tabindex="-1"></canvas>
+    <div id="crt" aria-hidden="true"></div>
+    <div id="vig" aria-hidden="true"></div>
+    <div id="ui">
+      <button class="chip" id="mute" aria-label="sound" aria-pressed="true">
+        <svg viewBox="0 0 22 16" aria-hidden="true" focusable="false">
+          <path class="cone" d="M2.5 6h3l4-3.6v11.2l-4-3.6h-3z"></path>
+          <path class="wv" d="M12.4 5.9a3.5 3.5 0 0 1 0 4.2"></path>
+          <path class="wv" d="M15 3.5a7 7 0 0 1 0 9"></path>
+          <g class="cut">
+            <path class="cutbg" d="M11.6 2.4 20.4 13.6"></path>
+            <path class="cutln" d="M11.6 2.4 20.4 13.6"></path>
+          </g>
+        </svg>
+      </button>
+
+      <section id="menu" class="on">
+        <div class="mrakes"><i class="l0"></i><i class="l1"></i><i class="r0"></i><i class="r1"></i></div>
+        <div class="mcol">
+          <div class="mtags">
+            <span id="mname" role="button" tabindex="0" title="Tap to change your name">PLAYER</span>
+            <input id="mnameEdit" hidden maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" />
+            <b class="mbar"></b>
+          </div>
+          <div class="mhead">
+            <h1 class="wordmark">EDGE <i>KEEPER</i></h1>
+            <p class="msub">Hold your wall</p>
+          </div>
+          <div class="mbody">
+            <div class="mside">
+              <div class="mcard">
+                <ul class="mverbs">
+                  <li>You own one wall</li>
+                  <li>Miss twice — it is gone</li>
+                  <li>The arena closes in</li>
+                  <li>The dead still sabotage</li>
+                </ul>
+              </div>
+              <div class="mpick">
+                <button id="btn-classic" class="mp on" type="button">
+                  <b>CLASSIC</b>
+                  <small>8 players</small>
+                </button>
+                <button id="btn-arena" class="mp" type="button">
+                  <b>ARENA</b>
+                  <small>20 players · ring</small>
+                </button>
+              </div>
+            </div>
+            <div class="mstack">
+              <button id="btn-solo" class="ment solo" type="button">
+                <b>SOLO</b>
+                <small>Play solo</small>
+              </button>
+              <button id="btn-local" class="ment local" type="button">
+                <b>LOCAL 2P</b>
+                <small id="mp-sub">P2 uses Q / E · CLASSIC 8</small>
+              </button>
+              <button id="btn-host" class="ment online" type="button">
+                <b>HOST</b>
+                <small>Create a room · share the code</small>
+              </button>
+              <button id="btn-find" class="ment online" type="button">
+                <b>FIND MATCH</b>
+                <small>Join whoever is waiting</small>
+              </button>
+              <button id="btn-join" class="ment online" type="button">
+                <b>JOIN</b>
+                <small>Enter a room code</small>
+              </button>
+              <div id="joinRow" hidden>
+                <input id="joinCode" maxlength="6" autocomplete="off" spellcheck="false" placeholder="CODE" aria-label="Room code" />
+                <button id="btn-join-go" class="btn" type="button">GO</button>
+              </div>
+              <p class="hint">
+                Every player keeps one wall of a living polygon. Two lives. Miss and your edge
+                shatters — the board closes around whoever is left. Eliminated players drop
+                bumpers, warps, and spinners. Arena 20 banks the spinning core for wide paddle,
+                surge, split — or traps. Host a room, share the code, or find a match.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="play">
+        <div id="bar">
+          <div class="mk">EDGE<i>KEEPER</i></div>
+          <div class="chip" id="clock">0:00</div>
+          <div class="chip wide" id="mylives"><b>YOU</b><span class="pips" id="mypips"><i class="pip"></i><i class="pip"></i></span></div>
+          <div class="chip" id="alive">8 LEFT</div>
+          <div class="chip" id="drop"></div>
+          <div class="spacer"></div>
+          <div class="chip" id="ping">LOCAL</div>
+        </div>
+        <button id="pback" aria-label="Back to menu">‹ MENU</button>
+        <div id="say"></div>
+        <div id="sub"></div>
+        <div id="note"></div>
+        <div id="sabo">
+          <button id="skipb" type="button">SKIP TO RESULTS ▸▸</button>
+          <div class="kinds">
+            <button class="kbtn on" data-kind="peg" type="button">
+              <svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="9" fill="none" stroke="currentColor" stroke-width="2.4"></circle></svg>
+              <span class="kt">BUMPER<small>bounces</small></span>
+            </button>
+            <button class="kbtn" data-kind="well" type="button">
+              <svg viewBox="0 0 26 26" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M13 13 a2.4 2.4 0 0 1 4.8 0 a4.8 4.8 0 0 1 -9.6 0 a7.4 7.4 0 0 1 14.8 0 a10 10 0 0 1 -20 0"></path></svg>
+              <span class="kt">WARP<small>jumps</small></span>
+            </button>
+            <button class="kbtn" data-kind="spin" type="button">
+              <svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2.5" y="11.4" width="21" height="3.2" rx="1.6" fill="currentColor" transform="rotate(38 13 13)"></rect></svg>
+              <span class="kt">SPINNER<small>throws</small></span>
+            </button>
+          </div>
+          <svg id="cool" viewBox="0 0 46 46" aria-hidden="true">
+            <circle class="trk" cx="23" cy="23" r="19" fill="none" stroke-width="4"></circle>
+            <circle class="arc" cx="23" cy="23" r="19" fill="none" stroke-width="4" stroke-linecap="butt" stroke-dasharray="119.4" stroke-dashoffset="0"></circle>
+            <text x="23" y="27" text-anchor="middle">GO</text>
+          </svg>
+        </div>
+      </section>
+
+      <section id="lobby">
+        <div class="panel">
+          <div class="frame"></div>
+          <div class="pbody">
+            <h1>ROOM <span id="lobbyCode">————</span></h1>
+            <p class="sub" id="lobbyHint">Share the code. Host starts the match.</p>
+            <i class="lrule"><b>Players</b></i>
+            <ul id="lobbyList"></ul>
+            <button id="btn-start-online" class="btn" type="button">START MATCH</button>
+            <button id="btn-lobby-copy" class="btn ghost" type="button">COPY LINK</button>
+            <button id="btn-lobby-leave" class="btn ghost" type="button">LEAVE</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="over">
+        <div class="panel">
+          <div class="frame"></div>
+          <div class="pbody">
+            <h1 id="winner">—</h1>
+            <p class="sub" id="overSub"></p>
+            <i class="lrule"><b>The board</b></i>
+            <ul id="board"></ul>
+            <button id="btn-again" class="btn" type="button">PLAY AGAIN</button>
+            <button id="btn-home" class="btn ghost" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script type="module" src="./runtime/main.js"></script>
+  </body>
+</html>

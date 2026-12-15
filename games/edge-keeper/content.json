@@ -1,0 +1,16 @@
+{
+  "title": "Edge Keeper",
+  "tagline": "Hold your wall.",
+  "howToPlay": [
+    "You own one wall of the polygon. Slide the paddle with the mouse or A/D to catch the ball.",
+    "Two lives. A miss breaks your wall. Lose both and your edge is gone — the arena closes around the players still in.",
+    "Last wall standing wins. When you are out you can still sabotage: drop a bumper, warp, or spinner inside the court.",
+    "Classic is 8 walls. Arena is a 20-player ring with a spinning core — bank it for a wide paddle, surge, or split, or eat a trap.",
+    "Online: Host creates a room code. Friends Join with that code or Find Match."
+  ],
+  "tips": [
+    "Catch off-center to aim the rebound down that side of the paddle.",
+    "Sweeping the paddle as you hit adds english.",
+    "A bumper in a tight duel is nastier than a warp."
+  ]
+}

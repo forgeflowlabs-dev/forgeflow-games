@@ -39,6 +39,13 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
     import("./royale/net.js" + V),
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
+// Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
+// plays on and W.hooks.achievement keeps its old direct portal post.
+let achMod = null, createAchievements = null;
+try {
+  achMod = await import("./royale/achievements.js" + V);
+  ({ createAchievements } = await import("./royale/ffg_achievements.js" + V));
+} catch (e) { achMod = null; console.warn("[royale] achievements not loaded:", e && e.message); }
 // sim/navgrid.js (Wave 7, lane 7B2): the baked town navigation grid, a second universal script on window.FFG.sim.NavGrid, fetched in parallel with
 // sim/royale.js below. OPTIONAL: if it fails to load the bots keep the 64 m window planner everywhere (bots.js feature-detects it), so a missing
 // file is a console note, not a failure.
@@ -286,10 +293,13 @@ register3d("royale", async function (kernel, content) {
   // the owner's progression directive; third-party integrations (SDKs, ad
   // networks, trackers) stay unwired until the owner opens that gate — those
   // need external accounts and send data off-machine.
+  let ach = null, achCtl = null;
+  try { if (achMod && createAchievements) { ach = createAchievements({ game: "last-circle", defs: achMod.ACH_DEFS }); achCtl = achMod.install(W, ach); } }
+  catch (e) { ach = null; achCtl = null; console.warn("[royale] achievements setup failed:", e && e.message); }
   W.hooks = {
     loadingStart: () => {},
     loadingStop: () => {},
-    gameplayStart: () => {},
+    gameplayStart: () => { if (achCtl) achCtl.onMatchStart(); },
     gameplayStop: () => {},
     // FIRST-PARTY portal bridge (owner-directed progression work, 2026-07-27:
     // "complete ... leaderboard progression"): postMessage to the
@@ -299,6 +309,7 @@ register3d("royale", async function (kernel, content) {
     // THIRD-PARTY SDKs/ads/trackers remain owner-gated and unwired.
     achievement: (slug) => {
       try {
+        if (ach) { ach.unlock(slug); return; }   // local record + toast + the same portal post (idempotent)
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: "forgeflow:achievement", achievementSlug: slug }, "*");
         }
@@ -1582,6 +1593,7 @@ register3d("royale", async function (kernel, content) {
     W.phase = "over";
     W.hooks.gameplayStop();
     const placement = W.match.placementOf(W.player.id) || W.match.aliveCount() + 1;
+    if (achCtl) achCtl.onMatchEnd(victory, placement);
     // Hold the live world for a beat first. showPostMatch calls hideHUD(), which
     // removes the layer the announcement lives in — so the banner and kill feed
     // for the WINNING kill were created and destroyed in the same frame and the

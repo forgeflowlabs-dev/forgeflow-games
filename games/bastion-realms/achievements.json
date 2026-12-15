@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_blood",
+  "name": "First Blood",
+  "description": "Slay your first enemy.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_win",
+  "name": "Line Held",
+  "description": "Win any level.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_upgrade",
+  "name": "Sharpened Steel",
+  "description": "Upgrade a tower.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "early_call",
+  "name": "Eager Horns",
+  "description": "Call the next wave early.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_boss",
+  "name": "Giant Felled",
+  "description": "Defeat a realm boss.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "all_towers",
+  "name": "Full Arsenal",
+  "description": "Build every tower type at least once.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "pyro",
+  "name": "Pyromaniac",
+  "description": "Set 250 enemies ablaze.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "merchant",
+  "name": "War Profiteer",
+  "description": "Sell 15 towers.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "cash_out",
+  "name": "Cash Out",
+  "description": "Sell a fully upgraded tower.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "flawless",
+  "name": "Flawless Defense",
+  "description": "Earn 3 stars on any level.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "clear_forest",
+  "name": "Warden of the Hollow",
+  "description": "Clear Verdant Hollow.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clear_volcanic",
+  "name": "Cinder Sentinel",
+  "description": "Clear the Cinder Wastes.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "cryo",
+  "name": "Deep Freeze",
+  "description": "Flash-freeze 200 enemies.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "stormcaller",
+  "name": "Stormcaller",
+  "description": "Hit 300 enemies with chain lightning.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "toxicologist",
+  "name": "Toxicologist",
+  "description": "Deal 500 seconds of poison.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "maxed_all",
+  "name": "Master Builder",
+  "description": "Fully upgrade every tower type.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "against_grain",
+  "name": "Against the Grain",
+  "description": "Win a Frostmaw Expanse level without building a Frost Obelisk.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "clear_tundra",
+  "name": "Frostmaw Bane",
+  "description": "Clear the Frostmaw Expanse.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "clear_ruins",
+  "name": "Gravekeeper",
+  "description": "Clear the Sunken Ruins.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "clear_astral",
+  "name": "Edge of Everything",
+  "description": "Clear the Astral Isles.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "boss_slayer",
+  "name": "Giantbane",
+  "description": "Defeat all five realm bosses.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "untouchable",
+  "name": "Untouchable",
+  "description": "Win 10 levels with 3 stars.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "endless_25",
+  "name": "The Long Watch",
+  "description": "Reach wave 25 in Endless mode.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "close_call",
+  "name": "Photo Finish",
+  "description": "Win a level with 3 or fewer lives left.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "perfect_biome",
+  "name": "Golden Realm",
+  "description": "Earn all 27 stars in one realm.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "conqueror",
+  "name": "Realm Conqueror",
+  "description": "Win all 45 levels.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

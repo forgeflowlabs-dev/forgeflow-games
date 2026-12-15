@@ -35,8 +35,12 @@ import { pickDriveStep } from "./sim/drive.js";
 import { getWeapon, WEAPON_ORDER } from "./data/weapons.js";
 import { clamp, lerp } from "./sim/prng.js";
 import { randomHandles, handleRng } from "./ffg_handles.js";
+import { createAchievements } from "./ui/ffg_achievements.js";
+import { ACH_DEFS } from "./data/achievement_defs.js";
+import * as ACH from "./sim/ach_rules.js";
 
 const SETTINGS_KEY = "crater_kings_settings_v4";
+const ACH_STATS_KEY = "crater_kings_ach_v1"; // new key: achievement bookkeeping only; the commander save key is untouched
 
 function prefersReducedMotion() {
   try {
@@ -153,6 +157,11 @@ class CraterKingsApp {
     this.tutorialStep = 0;
     this.tutorialBanner = "";
 
+    // Portal achievements (per signed-in player via forgeflow:achievement; remembered on this device as a guest).
+    this.ach = createAchievements({ game: "crater-kings", defs: ACH_DEFS });
+    this._achStats = ACH.normalizeStats(this._loadAchStats());
+    this._achProgress();
+
     this.netClient = null;
     this.onlineSimState = null;
     this.onlineRoomCode = null;
@@ -261,6 +270,7 @@ class CraterKingsApp {
       onBuyUpgradeTrack: (trackId) => {
         const res = this.profile.buyUpgradeTrack(trackId);
         if (res.ok) {
+          this._achProgress();
           this.audio.playUiLock(true);
           this._rebuildShowcasePlayerTank();
           this.ui.showArmory(this.profile, `Upgraded system to Lv.${res.newLevel}!`);
@@ -618,6 +628,48 @@ class CraterKingsApp {
     this.visualTerrain = new TerrainField(arenaId, 20261129);
     this.visualTerrain.loadSnapshot(menuSim.terrain.serialize());
     await this.worldView.loadMatchScene(this.visualTerrain, menuSim.tanks);
+  }
+
+  _loadAchStats() {
+    try { return JSON.parse(localStorage.getItem(ACH_STATS_KEY) || "null"); } catch (e) { return null; }
+  }
+
+  _achUnlock(slugs) {
+    for (const s of slugs || []) this.ach.unlock(s); // idempotent: already-earned slugs are ignored
+  }
+
+  /** state-based unlocks from the commander save (upgrades, stars, wins); also credits older saves */
+  _achProgress() {
+    this._achUnlock(ACH.progress(this.profile.data));
+  }
+
+  _achVolley(report) {
+    const res = ACH.volley(report, this.mySeat, this.sessionKind, report && report.modeId, this._achStats);
+    this._achStats = res.stats;
+    try { localStorage.setItem(ACH_STATS_KEY, JSON.stringify(res.stats)); } catch (e) {}
+    this._achUnlock(res.slugs);
+  }
+
+  _achMatchEnd(matchResult, report, forfeited = false) {
+    if (!matchResult) return;
+    const tanks = (report && report.tanksAfter) || (this.sim && this.sim.tanks) || [];
+    const me = tanks[this.mySeat];
+    const won =
+      matchResult.outcome !== "draw" &&
+      (matchResult.winnerSeat === this.mySeat || (matchResult.winnerTeam != null && me && matchResult.winnerTeam === me.team));
+    this._achUnlock(
+      ACH.matchEnd({
+        kind: this.sessionKind,
+        modeId: (report && report.modeId) || (this.sim && this.sim.modeId),
+        won: !!won,
+        isDraw: matchResult.outcome === "draw",
+        forfeited,
+        difficulty: this.menuCfg.botDifficulty,
+        hp: me ? me.hp : 0,
+        maxHp: me ? me.maxHp : 0,
+      })
+    );
+    this._achProgress();
   }
 
   _saveName(name) {
@@ -1316,6 +1368,7 @@ class CraterKingsApp {
         } else {
           this.lastCompletedMatchDurationS = Math.round((performance.now() - this.matchStartWallMs) / 1000);
           const tutGold = this.profile.claimTutorialReward(); // v12: pays once per profile
+          this._achUnlock(ACH.tutorialDone());
           this.audio.playMatchEnd(true);
           this.ui.showMatchEnd(
             {
@@ -1351,6 +1404,7 @@ class CraterKingsApp {
     if (report.matchResult) {
       this.lastCompletedMatchDurationS = Math.round((performance.now() - this.matchStartWallMs) / 1000);
       const receipt = this._settleCareerGold(report.matchResult);
+      this._achMatchEnd(report.matchResult, report);
       this.audio.playMatchEnd(receipt ? receipt.won : report.matchResult.winnerSeat === this.mySeat);
       this.ui.showMatchEnd(report.matchResult, false, true, receipt);
     } else {
@@ -1361,6 +1415,7 @@ class CraterKingsApp {
   // ── Shared 3D Volley Playback Sequence ─────────────────────────────────────
 
   async playVolleyReport(report) {
+    this._achVolley(report);
     const epoch = this.matchEpoch;
     this.playingVolley = true;
     this._lmbDown = false;
@@ -1908,6 +1963,7 @@ class CraterKingsApp {
               phase: "ended",
               result: report.matchResult,
             };
+            this._achMatchEnd(report.matchResult, report);
             this.audio.playMatchEnd(
               report.matchResult.winnerSeat === this.mySeat ||
                 report.matchResult.winnerTeam === this.onlineSimState?.tanks?.[this.mySeat]?.team
@@ -2691,6 +2747,7 @@ class CraterKingsApp {
           if (this.sim && (this.sessionKind === "solo" || this.sessionKind === "campaign" || this.sessionKind === "contract")) {
             const picked = this.sim.checkLiveCratePickup(this.mySeat, candX, candZ);
             if (picked) {
+              this._achUnlock(ACH.crateDriven(picked, this.sessionKind));
               this.audio.playUiLock(true);
               this.worldView.spawnCratePickupFX(picked.x, picked.y, picked.z, picked.kind);
               this.worldView.syncSupplyCrates(this.sim.crates);

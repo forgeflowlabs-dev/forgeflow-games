@@ -471,7 +471,7 @@ register3d("chess3d", async (kernel, content) => {
     banner(draw ? "TIME — DRAW" : "OUT OF TIME", draw ? 0xe6c565 : (youWon ? 0x58d68d : 0xff6b57), 2200);
     S.end(draw || youWon);
     refreshUI();
-    const who = side === playerSide ? "You ran out of time." : "The " + (netMode ? "opponent" : "computer") + "'s clock ran out.";
+    const who = side === playerSide ? "You ran out of time." : "The " + "opponent's clock ran out.";
     setTimeout(() => {
       if (phase !== "ended") return;
       if (draw) endScreen("draw", "Draw", who + " " + (winner === playerSide ? "You" : "They") + " don't have enough material left to checkmate.");
@@ -778,10 +778,10 @@ register3d("chess3d", async (kernel, content) => {
     if (phase === "ended") { tone = "over"; text = "Game over"; }
     else if (myTurn) { tone = "you"; text = "Your move"; }
     else if (thinking) { tone = "think"; text = "Thinking…"; }
-    else { tone = "opp"; text = netMode ? "Opponent's move" : "Computer's move"; }
+    else { tone = "opp"; text = netMode ? "Opponent's move" : "Opponent's move"; }
     const lvl = netMode ? "Online" : aiLevel.label + " · " + levelStrength(aiLevel);
     ui.setStatus({ tone, text, check: inChk && phase !== "ended", sub: "You play " + (playerSide === "w" ? "White" : "Black") + " · move " + sim.fullmove });
-    ui.setPlayers({ youSide: playerSide, youName: "You", youSub: playerSide === "w" ? "White" : "Black", oppName: netMode ? ((oppProfile && oppProfile.username) || "Opponent") : "Computer", oppSub: lvl });
+    ui.setPlayers({ youSide: playerSide, youName: "You", youSub: playerSide === "w" ? "White" : "Black", oppName: netMode ? ((oppProfile && oppProfile.username) || "Opponent") : "Opponent", oppSub: lvl });
     ui.setMoves(moveLog);
     ui.setCaptured(capturedBy(), playerSide);
     const live = phase === "playing" || phase === "ended";
@@ -970,7 +970,7 @@ register3d("chess3d", async (kernel, content) => {
     refreshUI();
     const moves = sim.fullmove - (sim.turn === "w" ? 1 : 0);
     if (youWin) achWin("mate", moves);
-    const text = (youWin ? "You checkmated the " + (netMode ? "opponent" : "computer") : "You were checkmated") + " in " + moves + " move" + (moves === 1 ? "" : "s") + ".";
+    const text = (youWin ? "You checkmated the opponent" : "You were checkmated") + " in " + moves + " move" + (moves === 1 ? "" : "s") + ".";
     await new Promise((r) => setTimeout(r, 1500));
     endScreen(youWin ? "win" : "loss", youWin ? "Checkmate — you win" : "Checkmate — you lose", text);
   }
@@ -993,7 +993,7 @@ register3d("chess3d", async (kernel, content) => {
       try { reportOnlineResult(playerSide === "w" ? "black" : "white"); } catch (e) {}
     }
     refreshUI(); S.end(false);
-    endScreen("loss", "You resigned", netMode ? "Your opponent wins this game." : "The computer wins this one. Rematch?");
+    endScreen("loss", "You resigned", netMode ? "Your opponent wins this game." : "Your opponent wins this one. Rematch?");
   }
   // the opponent resigned (online): I win
   function opponentResigned() {
@@ -1024,16 +1024,16 @@ register3d("chess3d", async (kernel, content) => {
     if (drawEvalOverride != null) mine = -drawEvalOverride;
     else if (res && res.mate != null) mine = res.mate > 0 ? -100000 : 100000;   // res.mate > 0: the side to move (the player) mates
     else if (res && typeof res.score === "number") mine = -res.score;
-    if (mine <= -150) return { accept: true, why: "The computer is worse and accepts the draw." };
-    if (mine >= 150) return { accept: false, why: "The computer thinks it is winning and declines." };
-    if (sim.history.length < 20) return { accept: false, why: "The computer declines — it is too early for a draw." };
-    if (sim.halfmove >= 40) return { accept: true, why: "No progress for a long time — the computer accepts the draw." };
+    if (mine <= -150) return { accept: true, why: "Your opponent is worse and accepts the draw." };
+    if (mine >= 150) return { accept: false, why: "Your opponent thinks they are winning and declines." };
+    if (sim.history.length < 20) return { accept: false, why: "Your opponent declines — it is too early for a draw." };
+    if (sim.halfmove >= 40) return { accept: true, why: "No progress for a long time — your opponent accepts the draw." };
     const limit = { novice: 250, intermediate: 120, advanced: 60, expert: 30, master: 10, grandmaster: 0 }[aiLevel.id];
-    return mine <= (limit == null ? 0 : limit) ? { accept: true, why: "The computer accepts the draw." } : { accept: false, why: "The computer declines and wants to play on." };
+    return mine <= (limit == null ? 0 : limit) ? { accept: true, why: "Your opponent accepts the draw." } : { accept: false, why: "Your opponent declines and wants to play on." };
   }
   async function offerDraw() {
     if (!canOfferDraw()) { if (sim && phase === "playing" && sim.turn === playerSide && !busy && sim.history.length - lastDrawOfferPly < DRAW_COOLDOWN_PLIES) ui.toast("You can offer again after a few more moves"); return; }
-    const okGo = await ui.confirm({ title: "Offer a draw?", text: netMode ? "Your opponent can accept or decline." : "The computer will decide whether to accept.", ok: "Offer draw", cancel: "Cancel", okTone: "pri" });
+    const okGo = await ui.confirm({ title: "Offer a draw?", text: netMode ? "Your opponent can accept or decline." : "Your opponent will decide whether to accept.", ok: "Offer draw", cancel: "Cancel", okTone: "pri" });
     if (!okGo || !canOfferDraw()) return;
     lastDrawOfferPly = sim.history.length;
     if (netMode && online) {
@@ -1043,7 +1043,7 @@ register3d("chess3d", async (kernel, content) => {
       return;
     }
     // vs the computer
-    offerBusy = true; ui.toast("Draw offered — the computer is considering it…", 4000); refreshUI();
+    offerBusy = true; ui.toast("Draw offered — your opponent is considering it…", 4000); refreshUI();
     const token = aiToken, t0 = performance.now();
     let res = null;
     if (drawEvalOverride == null) { try { res = await engine.search({ moves: historyForEngine(), level: "master", movetime: 600 }); } catch (e) { res = null; } }
@@ -1225,7 +1225,7 @@ register3d("chess3d", async (kernel, content) => {
   }
   function pgnText() {
     const d = new Date(), pad = (n) => String(n).padStart(2, "0");
-    const youW = playerSide === "w", opp = netMode ? "Opponent" : "Computer (" + aiLevel.label + ")";
+    const youW = playerSide === "w", opp = netMode ? "Opponent" : "Opponent (" + aiLevel.label + ")";
     const st = sim ? sim.status() : null;
     const res = gameResult || (!st ? "*" : st.result ? st.result : "*");
     let body = "";
@@ -1250,7 +1250,7 @@ register3d("chess3d", async (kernel, content) => {
       case "hint": showHint(); break;
       case "pgn": copyPGN(); break;
       case "resign":
-        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
+        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and your opponent wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
         break;
       case "draw": offerDraw(); break;
       case "new":
@@ -1298,8 +1298,8 @@ register3d("chess3d", async (kernel, content) => {
         { h: "YOUR SIDE", p: "Choose White, Black or Random on the title screen. The camera starts behind your pieces." },
         { h: "VIEW", p: "The rotate buttons (or <b>Q</b> / <b>E</b>) turn the board 90°, <b>R</b> flips to the other side, <b>T</b> toggles a top-down view. Right-drag to orbit, scroll to zoom, <b>WASD</b> to pan. Coordinates always face you." },
         { h: "BOARD", p: "Pick a board theme on the title screen or from the palette button in-game." },
-        { h: "DRAW / RESIGN", p: "Use the draw button (=) on your turn to offer a draw — the computer judges the position, a human opponent can accept or decline. The flag button resigns (forfeits) the game." },
-        { h: "CLOCK", p: "Each player has 10 minutes for the whole game (vs the computer you can pick 5, 10, 15 minutes or no clock). Your clock runs only on your turn and stops the moment you move; if it reaches zero you lose on time. Online games always use 10 minutes per player." },
+        { h: "DRAW / RESIGN", p: "Use the draw button (=) on your turn to offer a draw — your opponent can accept or decline. The flag button resigns (forfeits) the game." },
+        { h: "CLOCK", p: "Each player has 10 minutes for the whole game (in Solo you can pick 5, 10, 15 minutes or no clock). Your clock runs only on your turn and stops the moment you move; if it reaches zero you lose on time. Online games always use 10 minutes per player." },
         { h: "OPPONENT", p: "Six levels from Novice to Grandmaster. Higher levels search deeper and make far fewer mistakes; Grandmaster plays at full strength. The numbers are rough strength estimates, not official ratings." },
       ],
       onPlay: (d) => { setAIDifficulty(d); beginGame(); },

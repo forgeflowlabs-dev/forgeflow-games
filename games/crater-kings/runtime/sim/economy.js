@@ -215,7 +215,7 @@ export function computeMatchPayout(ctx) {
   if ((ctx.paidMatchesToday || 0) >= E.daily.fullPayMatches) {
     dailyFactor = E.daily.afterFactor;
     const after = Math.round(sum * dailyFactor);
-    lines.push({ label: `Daily bot-match limit reached (${E.daily.fullPayMatches}/day full pay) ×${dailyFactor}`, gold: after - sum });
+    lines.push({ label: `Daily solo-match limit reached (${E.daily.fullPayMatches}/day full pay) ×${dailyFactor}`, gold: after - sum });
     sum = after;
   }
   // One-time bonuses (exempt from cap + daily factor — they can only ever be earned once)

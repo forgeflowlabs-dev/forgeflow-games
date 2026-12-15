@@ -2,7 +2,7 @@
   {
     "slug": "first_win",
     "name": "First Landfall",
-    "description": "Win a game against computer opponents.",
+    "description": "Win a game against rival opponents.",
     "tier": "bronze"
   },
   {
@@ -14,7 +14,7 @@
   {
     "slug": "first_trade",
     "name": "Fair Winds",
-    "description": "Complete a trade with a computer player's offer or your own.",
+    "description": "Complete a trade with a rival's offer or your own.",
     "tier": "bronze"
   },
   {
@@ -44,7 +44,7 @@
   {
     "slug": "play_10",
     "name": "Regular Skyfarer",
-    "description": "Finish 10 games against the computer.",
+    "description": "Finish 10 games against your rivals.",
     "tier": "silver"
   },
   {
@@ -74,25 +74,25 @@
   {
     "slug": "full_table",
     "name": "Crowded Skies",
-    "description": "Win a five-player game against four computers.",
+    "description": "Win a five-player game against four rivals.",
     "tier": "gold"
   },
   {
     "slug": "win_fierce",
     "name": "Fierce Sky",
-    "description": "Win a game against Fierce computer opponents.",
+    "description": "Win a game against Fierce opponents.",
     "tier": "gold"
   },
   {
     "slug": "master_isles",
     "name": "Master of the Isles",
-    "description": "Win against 3 or more Fierce computer opponents without using Hint or Undo.",
+    "description": "Win against 3 or more Fierce opponents without using Hint or Undo.",
     "tier": "diamond"
   },
   {
     "slug": "wins_25",
     "name": "Sky Marshal",
-    "description": "Win 25 games against the computer.",
+    "description": "Win 25 games against your rivals.",
     "tier": "diamond"
   }
 ]

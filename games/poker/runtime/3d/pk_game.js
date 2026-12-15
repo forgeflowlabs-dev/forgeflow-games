@@ -43,12 +43,41 @@ register3d("pk3d", async (kernel, content) => {
   const table = createTable({ kernel, prefs, parent });
   kernel.onUpdate((dt) => { try { table.update(dt); } catch (e) { console.warn("[pk] update", e); } });
   kernel.camera.near = 0.3; kernel.camera.far = 400; kernel.camera.updateProjectionMatrix();
-  if (kernel.enableBloom) kernel.enableBloom({ strength: 0.22, radius: 0.55, threshold: 0.9, ssao: false });
+  // ---------- render resolution ----------
+  // The shared kernel caps the 3D canvas at 1.5 device pixels on the default quality, so on a 2x laptop or 3x phone screen the table, chips and
+  // 3D cards were drawn at 0.75x / 0.5x and stretched (measured canvas px / screen px: 0.75 and 0.5). Poker is a light, mostly still scene, so the
+  // default renders at up to 2x, and steps back to 1.5x by itself if frames run slow (over 20 ms a frame on average over 2 s). "Low" stays 1x.
+  // A pixel budget keeps big screens where they were: on Medium the canvas never goes over ~5 million pixels unless the old 1.5x already did
+  // (a 1080p screen at 2x would be 8.3 million, with 4x multisampling behind it - too heavy for a laptop's built-in graphics); phones and
+  // tablets fit well inside it and get the full 2x. High allows ~9 million.
+  const QCAP = { low: 1, med: 2, high: 2 }, QPIX = { low: Infinity, med: 5.0e6, high: 9.0e6 }; let dprSlow = false, curQ = "med";
+  const readQ = () => { try { return (JSON.parse(localStorage.getItem("ffg_settings") || "{}").quality) || "med"; } catch (e) { return "med"; } };
+  function applyDpr(q) {
+    curQ = q || curQ; const dpr = window.devicePixelRatio || 1, area = Math.max(1, window.innerWidth * window.innerHeight);
+    const budget = Math.max(Math.min(dpr, 1.5), Math.sqrt((QPIX[curQ] || QPIX.med) / area));
+    const pr = Math.round(Math.min(dpr, QCAP[curQ] || 2, dprSlow ? 1.5 : 3, budget) * 100) / 100;
+    if (Math.abs(kernel.renderer.getPixelRatio() - pr) < 0.01) return;
+    kernel.renderer.setPixelRatio(pr); if (kernel.composer && kernel.composer.setPixelRatio) kernel.composer.setPixelRatio(pr); try { kernel._resize(); } catch (e) { /* */ }
+  }
+  applyDpr(readQ()); window.addEventListener("resize", () => applyDpr());
+  if (window.FFG && window.FFG.applyQuality) { const baseQ = window.FFG.applyQuality; window.FFG.applyQuality = (q) => { baseQ(q); dprSlow = false; applyDpr(q); }; }
+  // watchdog: median frame time per 2 s window (one shader-compile stall must not count), ignoring the first 6 s after boot; two slow windows in a
+  // row (median over 20 ms, i.e. under ~50 fps) drop the 3D canvas to 1.5x for the rest of the visit.
+  const dprWatch = { boot: performance.now(), last: 0, d: [], slow: 0, t0: 0 };
+  kernel.onUpdate(() => {
+    const t = performance.now(), W = dprWatch; if (W.last) W.d.push(t - W.last); W.last = t;
+    if (dprSlow || document.hidden || t - W.boot < 6000 || kernel.renderer.getPixelRatio() <= 1.5) { W.d.length = 0; W.t0 = t; return; }
+    if (t - W.t0 < 2000) return; const d = W.d.slice().sort((a, b) => a - b), med = d[d.length >> 1] || 0; W.d.length = 0; W.t0 = t;
+    W.slow = med > 20 ? W.slow + 1 : 0; if (W.slow >= 2) { dprSlow = true; applyDpr(); console.info("[pk] frames slow (median " + med.toFixed(1) + " ms): 3D resolution stepped down to 1.5x"); }
+  });
+  // bloom only on lights and highlights (threshold above white): a bright card face must never get a glow halo, which reads as a soft edge
+  if (kernel.enableBloom) kernel.enableBloom({ strength: 0.2, radius: 0.5, threshold: 1.02, ssao: false });
   let shell = null; const music = createGameMusic("poker", () => { try { return shell ? shell.musicVolume : 0.3; } catch (e) { return 0.3; } });
   music.setMode("menu"); try { music.armOnGesture(); } catch (e) { /* */ }
 
   // ---------- state ----------
   const G = { mode: null, inGame: false, token: 0, fast: false, forceSeed: null, lastSeed: null, paused: false, S: null, hand: null, map: [], inv: [], N: 0, hero: 0, awaiting: null, testDriven: false, achTest: false, history: [], obs: new AI.Observer(), cards: [], board: [], shownBoard: 0, plates: [], shown: [], handNo: 0, net: null, cfg: null, session: null, nextRes: null, turn: null, curTS: -1, quitting: false };
+  sfx.setTableLive(() => G.inGame);   // menu / lobby: the title scene still deals cards, but only the music plays there (owner rule)
   const sleep = (ms) => new Promise((r) => setTimeout(r, G.fast ? Math.min(ms, 12) : ms / (prefs.reducedMotion ? 4 : prefs.speed === "fast" ? 2 : 1)));
   const chk = (tok) => { if (tok !== G.token) throw ABORT; };
   const awardAll = (l) => l.forEach((x) => award(x));
@@ -68,16 +97,30 @@ register3d("pk3d", async (kernel, content) => {
   ui.setHintOn(prefs.hints);
 
   // ---------- layout ----------
+  // the ceiling for seat plates = the bottom of the HUD / status line. The status line grows from one to two lines (and
+  // appears / hides) without a relayout, so it is watched and the ceiling follows it.
+  function labelCeil() {
+    const mode = ui.root.classList.contains("m-land") ? "land" : "other";
+    if (!G.inGame || mode === "land") { table.setLabelTop(0); return; }
+    const r = parent.getBoundingClientRect(), b = (s) => { const e = ui.root.querySelector(s); return e && e.offsetParent !== null && e.offsetHeight ? e.getBoundingClientRect().bottom - r.top : 0; };
+    table.setLabelTop(Math.max(b(".pk-hud"), b(".pk-status")) + 4);
+  }
+  if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(() => labelCeil()); [".pk-hud", ".pk-status"].forEach((s) => { const e = ui.root.querySelector(s); if (e) ro.observe(e); }); }
   function relayout() {
     const w = parent.clientWidth || innerWidth, h = parent.clientHeight || innerHeight, r = parent.getBoundingClientRect(), lay = ui.setLayout(w, h);
     const q = (s) => { const e = ui.root.querySelector(s); return e && e.style.display !== "none" && e.offsetParent !== null ? e.getBoundingClientRect() : null; };
-    let top = 0, bottom = 60, right = 0;
+    let top = 0, bottom = 60, right = 0; table.setLabelTop(0);
+    parent.classList.toggle("pkm-crowd", !!G.inGame && lay.mode === "port" && G.N >= 8);   // compact seat plates for 8-9 seats on a phone
     if (G.inGame) {
       const hud = q(".pk-hud"), st = q(".pk-status"), hr = q(".pk-hero");
       if (lay.mode === "land") { top = 52; right = 272; }
       else { top = Math.max(hud ? hud.bottom - r.top : 0, st ? st.bottom - r.top : 0) + 4; if (lay.mode === "wide") top = Math.max(top, 56); }
-      // the hero's cards overlay the lower rim of the table: the table only needs to reach part-way down behind them
-      if (hr) { const crowd = G.N >= 8, frac = lay.mode === "port" ? (crowd ? 0.22 : 0.74) : lay.mode === "land" ? 0.5 : (crowd ? 0.5 : 0.62); bottom = Math.max(60, h - ((hr.top - r.top) + hr.height * frac)); }
+      labelCeil();   // seat plates are never settled up under the HUD / status line
+      // portrait: the top row of seats sits just above the rim (pk_table PPLAN), so the fitted table starts one plate lower
+      if (lay.mode === "port" && G.N > 2) top += Math.round(34 * (lay.hw > 110 ? 1.15 : 1));
+      // the hero's cards overlay the lower rim of the table: the table only needs to reach part-way down behind them.  Portrait keeps the
+      // table above the hero's cards, so the lower seats (left and right of the pot) have their own band.
+      if (hr) { const crowd = G.N >= 8, frac = lay.mode === "port" ? 0.12 : lay.mode === "land" ? 0.5 : (crowd ? 0.5 : 0.62); bottom = Math.max(60, h - ((hr.top - r.top) + hr.height * frac)); }
       else bottom = lay.mode === "port" ? 330 : 250;
     }
     table.showDeck(!G.inGame); table.layout(w, h, { top, bottom, right });
@@ -174,7 +217,7 @@ register3d("pk3d", async (kernel, content) => {
 
   // ---------- a full hand ----------
   const actionText = (e) => (e.t === "fold" ? "Fold" : e.t === "check" ? "Check" : e.t === "call" ? (e.allIn ? "All-in " + fmt(e.amt) : "Call " + fmt(e.amt)) : e.t === "bet" ? (e.allIn ? "All-in " + fmt(e.to) : "Bet " + fmt(e.to)) : e.t === "raise" ? (e.allIn ? "All-in " + fmt(e.to) : "Raise to " + fmt(e.to)) : e.t === "sb" || e.t === "bb" ? "" : e.t);
-  const actionCls = (e) => (e.allIn ? "allin" : e.t === "raise" || e.t === "bet" ? "raise" : e.t === "call" ? "call" : e.t === "fold" ? "fold" : "");
+  const actionCls = (e) => (e.allIn ? "allin" : e.t === "raise" || e.t === "bet" ? "raise" : e.t === "call" ? "call" : e.t === "fold" ? "fold" : e.t === "check" ? "check" : "");
   function applyPlateFromHand(h) {
     h.P.forEach((p, ei) => { const ts = G.map[ei], P = G.plates[ts]; P.stack = p.stack; P.stackText = p.allIn && !h.over ? "ALL-IN" : null; P.folded = p.folded; P.acting = h.toAct === ei && !h.over; P.btn = ei === h.button; P.sb = ei === h.sbSeat; P.bb = ei === h.bbSeat; });
     drawPlates(); updateBank();
@@ -245,7 +288,7 @@ register3d("pk3d", async (kernel, content) => {
   const histText = (e) => (e.t === "fold" ? "folds" : e.t === "check" ? "checks" : e.t === "call" ? "calls <b>" + fmt(e.amt) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t === "bet" ? "bets <b>" + fmt(e.to) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t === "raise" ? "raises to <b>" + fmt(e.to) + "</b>" + (e.allIn ? " (all-in)" : "") : e.t);
   async function showAction(h, ei, ts, e, tok) {
     const P = G.plates[ts], v = vi(ts), p = h.P[ei]; P.action = actionText(e); P.actionCls = actionCls(e); P.acting = false; P.folded = p.folded; P.stack = p.stack; P.stackText = p.allIn ? "ALL-IN" : null; drawPlate(ts);
-    if (e.t === "fold") { if (ts === G.hero && G.mode !== "hot" && G.heroIds) { ui.setHeroResult(null, "fold"); ui.setHeroLabel("Folded", "fold"); } await foldVisual(ts); }
+    if (e.t === "fold") { if (ts === G.hero && G.mode !== "hot" && G.heroIds) { ui.setHeroResult(null, "fold"); ui.setHeroLabel("Folded", "fold"); } await foldVisual(ts); chk(tok); }   // the table may have been left during the fold animation
     else if (e.t === "check") sfx.check();
     else { if (e.allIn) sfx.allIn(); else sfx.chip(e.t === "raise" || e.t === "bet" ? 3 : 2); table.setPile("bet" + v, p.bet); betLabel(ts, p.bet); table.flyChips("seat" + v, "bet" + v, e.amt, { dur: 0.35, arc: 1.0 }); }
     G.lastActText = G.S.seats[ts].name + " " + (e.t === "fold" ? "folds" : e.t === "check" ? "checks" : e.t === "call" ? "calls " + fmt(e.amt) : e.t === "bet" ? "bets " + fmt(e.to) : e.t === "raise" ? "raises to " + fmt(e.to) : "") + (e.allIn ? " (all-in)" : "");
@@ -611,7 +654,7 @@ register3d("pk3d", async (kernel, content) => {
   ui.menuMain(); relayout(); demoDeal();
   const view = () => { const h = G.hand; return { mode: G.mode, inGame: G.inGame, chips: SV.chips, escrow: SV.escrow, handNo: G.handNo, street: h ? h.street : null, over: h ? h.over : null, pot: h ? h.pot() : 0, board: h ? h.board.slice() : [], toAct: h ? h.toAct : -1, heroTurn: !!G.turn, awaiting: G.awaiting ? G.awaiting.ids : null, hole: h && heroEng() >= 0 && h.P[heroEng()] ? h.P[heroEng()].hole : null, stacks: G.S ? G.S.seats.map((s) => s.stack) : null, names: G.S ? G.S.seats.map((s) => s.name) : null, level: G.S ? G.S.level : null, over_: G.S ? G.S.over : null, seed: G.lastSeed, busy: table.busy(), layer: ui.layerOpen(), sumNet: G.res ? G.res.net : null, hist: G.history.length, watching: G.watching }; };
   window.__pk = {
-    G, E, ENG, AI, SES, SAVE, SV: () => SV, prefs, table, ui, ach, sfx, music, online: () => G.online, COS, pickStyle, state: view,
+    G, E, ENG, AI, SES, SAVE, SV: () => SV, prefs, table, ui, ach, sfx, music, render: () => ({ pixelRatio: kernel.renderer.getPixelRatio(), dpr: window.devicePixelRatio || 1, slow: dprSlow, quality: curQ }), online: () => G.online, COS, pickStyle, state: view,
     click: (id) => { if (G.awaiting) G.awaiting.res(id); }, startCash, startTourney, startHot, startOnline, menu: () => toMenu(), relayout,
     fast: (v) => { G.fast = !!v; table.setSpeed(v ? 40 : 1); }, seed: (n) => { G.forceSeed = n >>> 0; }, testDriven: (v, a) => { G.testDriven = !!v; G.achTest = !!a; }, setChips: (n) => { SV.chips = n; persist(); },
   };

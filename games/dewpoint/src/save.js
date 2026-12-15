@@ -118,6 +118,23 @@ export function sanitize(raw, settingDefaults) {
  *          browser's own is looked up lazily (and may be absent or throw).
  * settingDefaults: optional overrides for first-run settings (e.g. reducedMotion from the OS).
  */
+/**
+ * Device storage for the portal achievements module (src/ffg_achievements.js), which must not touch storage itself.
+ * Only keys that start with "ffg_ach_" are allowed through, so it can never read or write the published save key
+ * (`dewpoint.save.v1`). A storage that is missing or throws behaves as empty / read-only. `storage` is optional (tests).
+ */
+export function achievementStorage(storage) {
+  const get = () => {
+    if (storage !== undefined) return storage;
+    try { return globalThis.localStorage || null; } catch (e) { return null; }
+  };
+  const ok = (k) => typeof k === 'string' && k.startsWith('ffg_ach_');
+  return {
+    getItem(k) { try { const st = get(); return st && ok(k) ? st.getItem(k) : null; } catch (e) { return null; } },
+    setItem(k, v) { try { const st = get(); if (st && ok(k)) st.setItem(k, v); } catch (e) { /* ignore */ } },
+  };
+}
+
 export function createSave(storage, settingDefaults) {
   const getStore = () => {
     if (storage !== undefined) return storage;

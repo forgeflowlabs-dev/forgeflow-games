@@ -373,7 +373,7 @@ export function createAetherUI(opts) {
       <label class="cg-tog"><span>Show where I can build</span><input type="checkbox" data-pref="hints"></label>
       <label class="cg-tog"><span>Confirm before placing (mouse)</span><input type="checkbox" data-pref="confirm"></label>
       <label class="cg-tog"><span>Gentle weather and sparkles</span><input type="checkbox" data-pref="fx"></label>
-      <label class="cg-tog"><span>Fast computer turns</span><input type="checkbox" data-pref="fast"></label>
+      <label class="cg-tog"><span>Fast rival turns</span><input type="checkbox" data-pref="fast"></label>
       <label class="cg-tog"><span>Soft glow (turn off on slow devices)</span><input type="checkbox" data-pref="bloom"></label>
     </div>
     <div class="ai-center" data-r="center"></div>

@@ -208,6 +208,16 @@ import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
    ========================================================================== */
 
 let ready=false;
+/* ── ACHIEVEMENTS (portal): ach_rules.js decides WHEN; luminascape_ach.js files them (local copy + portal for signed-in players). A dynamic import
+   + try/catch everywhere so a missing file or a fault there can never stop the world from running. A world snapshot is sent once a second. ── */
+let _achR=null;
+import('./luminascape_ach.js').then(m=>{ _achR=m.createLuminaAchievements(); }).catch(e=>{ try{ console.warn('[LS] achievements off',e); }catch(_){} });
+function _ach(n,...a){ try{ if(_achR&&_achR[n])_achR[n](...a); }catch(e){} }
+function _achTick(){ if(!ready||!_achR)return;
+  let trees=0,buildings=0,animals=0; for(const e of placedObjects){ const g=e.group; if(g==='Trees')trees++; else if(g==='Buildings')buildings++; else if(g==='Animals')animals++; }
+  _ach('tick',{ trees, buildings, animals, total:placedObjects.length, species:Object.keys(_discovered).length, speciesTotal:_fgCatalog().length,
+    biome:_biomeId, season:SEASON.w, elev:Math.sin((DN.t-0.25)*Math.PI*2), storm:weather.storm }); }
+setInterval(()=>{ try{ _achTick(); }catch(e){} },1000);
 const clock={ t:0 };
 
 /* ---------- renderer ---------- */
@@ -715,7 +725,7 @@ function _paintSeg(x,z){ const mode=brush.mode;
     for(let i=1;i<=n;i++){ const t=i/(n+1), ix=_paintPrev.x+dx*t, iz=_paintPrev.z+dz*t; if(mode==='grasspaint')grassPaint(ix,iz,brush.radius); else applyPaint(ix,iz); } }
   if(mode==='grasspaint')grassPaint(x,z,brush.radius); else applyPaint(x,z);
   _paintPrev={x,z}; }
-function applyAt(x,z){ if(brush.mode==='grasspaint'){ _stroked=true; _paintSeg(x,z); return; } _stroked=true; if(brush.mode==='paint') _paintSeg(x,z); else if(brush.mode!=='off'){ applyBrush(x,z); _regroundNear(x,z, brush.radius); } }   // LIVE: objects re-sit on terrain as you sculpt; paint interpolates fast drags (no gaps) + defers texture upload to frame()
+function applyAt(x,z){ if(brush.mode==='grasspaint'){ _stroked=true; _paintSeg(x,z); return; } _stroked=true; _ach('stroke',brush.mode); if(brush.mode==='paint') _paintSeg(x,z); else if(brush.mode!=='off'){ applyBrush(x,z); _regroundNear(x,z, brush.radius); } }   // LIVE: objects re-sit on terrain as you sculpt; paint interpolates fast drags (no gaps) + defers texture upload to frame()
 
 /* ---------- instanced grass blades (masked to grass + gentle slope; wind sway) ---------- */
 function _h(n){ const s=Math.sin(n*12.9898)*43758.5453; return s-Math.floor(s); }
@@ -3010,18 +3020,19 @@ addEventListener('pointerup',(e)=>{ const _wasEdit=_river||_pond||_fence||_road|
       else if(ents.length===1 && !bgs.length){ if(typeof _clearMultiSel==='function')_clearMultiSel(); selectEntry(ents[0]); }
       else if(!ents.length && bgs.length===1){ if(typeof _clearMultiSel==='function')_clearMultiSel(); selectBoid(bgs[0]); }
       else { _applyMultiSel({ents:ents,boids:bgs}); if(typeof toast==='function')toast('◯ '+ents.length+' object'+(ents.length===1?'':'s')+(bgs.length?(' + '+bgs.length+' group'+(bgs.length===1?'':'s')):'')+' selected'); } } }
-  if(_river){ _river=false; _riverPrev.hide(); if(_riverPts.length>=2){ const _m=buildRiver(_riverPts); mergeRiversNear(_m); floodAfterEdit(); } _riverPts=[]; }
+  if(_river){ _river=false; _riverPrev.hide(); if(_riverPts.length>=2){ const _m=buildRiver(_riverPts); if(_m)_ach('river'); mergeRiversNear(_m); floodAfterEdit(); } _riverPts=[]; }
   if(_pond){ _pond=false; _pondPrevDisc.visible=false; if(_pondC){ const c=_pondC, r=_pondR, np=digPond(c.x,c.z,r), before=_pondBefore, after=snapshotAll();
+      if(np)_ach('pond');
       if(np)pushUndo({ undo:()=>{ _removePondAt(np.x,np.z); restoreAll(before); scheduleGrass(); regroundPlaced(); }, redo:()=>{ restoreAll(after); _addPond(np.x,np.z,np.r,np.level); scheduleGrass(); regroundPlaced(); } });
       if(typeof chime==='function')chime(); } _pondC=null; _pondBefore=null; }
   if(_wzPlacing){ _wzPlacing=false; _wzPrevDisc.visible=false; if(_wzC){ const zn=addWeatherZone(_wzC.x,_wzC.z,_wzR,WZ.kind);
       if(zn){ pushUndo({ undo:()=>removeWeatherZone(zn), redo:()=>{ if(WZ.list.indexOf(zn)<0){ WZ.list.push(zn); scene.add(zn.pts); if(zn.decal)scene.add(zn.decal); if(zn.haze)scene.add(zn.haze); } } }); if(typeof chime==='function')chime(); if(typeof toast==='function')toast('🌧 '+WZ.kind+' zone'); if(typeof _scheduleSave==='function')_scheduleSave(); } } _wzC=null; }
-  if(_fence){ _fence=false; _fencePrev.hide(); if(_fencePts.length>=2) buildFence(_fencePts); _fencePts=[]; }
-  if(_road){ _road=false; _roadPrev.hide(); if(_roadPts.length>=2){ buildRoad(_roadPts, brush.roadKind, brush.roadHalf); if(typeof chime==='function')chime(); } _roadPts=[]; }
+  if(_fence){ _fence=false; _fencePrev.hide(); if(_fencePts.length>=2){ if(buildFence(_fencePts))_ach('fence'); } _fencePts=[]; }
+  if(_road){ _road=false; _roadPrev.hide(); if(_roadPts.length>=2){ if(buildRoad(_roadPts, brush.roadKind, brush.roadHalf))_ach('road'); if(typeof chime==='function')chime(); } _roadPts=[]; }
   if(_veg){ _veg=false; _vegPrev.hide(); if(_vegPts.length>=2) buildVegLine(_vegPts); _vegPts=[]; }
   if(_critter){ _critter=false; _critterPrev.hide(); if(_critterPts.length>=2){ if(brush.mode==='boids') paintBoids(_critterPts, _boidsSpecies||_boidDefaultKey(_boidsKind)); else buildCritterLine(_critterPts, _critterType); } _critterPts=[]; }
   if(_placing){ _placing=false; if(_growObj){ chime(); const ge=_growObj; if(ge.cr!=null){ const bb=new THREE.Box3().setFromObject(ge.obj), fp=Math.max(bb.max.x-bb.min.x,bb.max.z-bb.min.z); ge.cr=ge.group==='Fences'?Math.max(0.7,fp*0.5):ge.group==='Trees'?Math.max(0.5,fp*0.16):Math.min(2.6,fp*0.34); if(ge.group==='Fences')_fencePitch(ge); } _growObj=null; } if(_placeBatch.length){ const batch=_placeBatch.slice(); pushUndo({ undo:()=>batch.forEach(removeEntry), redo:()=>batch.forEach(readdEntry) }); } _placeBatch=[]; }
-  if(_stroked){ _paintPrev=null; autoBeachAll(); scheduleGrass(); regroundPlaced(); _redrapeWaterways(); _stroked=false;
+  if(_stroked){ if(brush.mode!=='off')_ach('strokeEnd'); _paintPrev=null; autoBeachAll(); scheduleGrass(); regroundPlaced(); _redrapeWaterways(); _stroked=false;
     if(_gpBefore){ const gb=_gpBefore; _gpBefore=null; if(gb.length!==GP.length){ const ga=GP.slice(); pushUndo({ undo:()=>{ GP=gb.slice(); scatterGrass(); }, redo:()=>{ GP=ga.slice(); scatterGrass(); } }); } }   // grasspaint stroke → real undo: restore GP + rebuild blades (same GP=arr; scatterGrass() pattern as grassErase/load)
     if(_beforeSnap){ const before=_beforeSnap, after=snapshotAll(); pushUndo({ undo:()=>restoreAll(before), redo:()=>restoreAll(after) }); _beforeSnap=null; } }
   if(_eraseStroke){ _eraseStroke=false; if(_eraseBatch.length||_eraseFxBatch.length){ const batch=_eraseBatch.slice(), fx=_eraseFxBatch.slice();
@@ -3768,7 +3779,7 @@ function eraseAt(cx,cy,deferUndo){ _ndc.set((cx/innerWidth)*2-1,-(cy/innerHeight
   const meshes=[]; for(const e of placedObjects){ e.obj.traverse(m=>{ if(m.isMesh){ m.userData._entry=e; meshes.push(m); } }); }
   const hits=_ray.intersectObjects(meshes,false); if(!hits.length)return deferUndo?null:false;
   let o=hits[0].object, e=null; while(o&&!e){ e=o.userData._entry; o=o.parent; }
-  if(!e)return deferUndo?null:false; removeEntry(e);
+  if(!e)return deferUndo?null:false; removeEntry(e); _ach('erased',1);
   if(deferUndo)return e;
   pushUndo({ undo:()=>readdEntry(e), redo:()=>removeEntry(e) }); toast('Removed'); return true;
 }
@@ -3777,6 +3788,7 @@ function eraseAt(cx,cy,deferUndo){ _ndc.set((cx/innerWidth)*2-1,-(cy/innerHeight
 function eraseArea(wx,wz,r){ r=r||brush.radius; const R2=r*r; const rem=[];
   for(const e of placedObjects){ const dx=e.x-wx, dz=e.z-wz; if(dx*dx+dz*dz<=R2) rem.push(e); }
   for(const e of rem) removeEntry(e);
+  _ach('erased',rem.length);
   grassErase(wx,wz,r);
   if(rem.length){ pushUndo({ undo:()=>rem.forEach(readdEntry), redo:()=>rem.forEach(removeEntry) }); }
   return rem.length;
@@ -3784,7 +3796,7 @@ function eraseArea(wx,wz,r){ r=r||brush.radius; const R2=r*r; const rem=[];
 /* one step of a press-and-slide erase: remove objects in radius into the stroke batch + clear grass (no per-step undo) */
 function _eraseAreaStroke(wx,wz){ const r=brush.radius, R2=r*r;
   if(WZ.list.length){ for(const zn of WZ.list.slice()){ if((zn.x-wx)*(zn.x-wx)+(zn.z-wz)*(zn.z-wz) <= (zn.r+r)*(zn.r+r)){ removeWeatherZone(zn); if(typeof _scheduleSave==='function')_scheduleSave(); } } }   // erase painted-weather zones under the brush
-  for(let i=placedObjects.length-1;i>=0;i--){ const e=placedObjects[i], dx=e.x-wx, dz=e.z-wz; if(dx*dx+dz*dz<=R2){ removeEntry(e); _eraseBatch.push(e); } }
+  for(let i=placedObjects.length-1;i>=0;i--){ const e=placedObjects[i], dx=e.x-wx, dz=e.z-wz; if(dx*dx+dz*dz<=R2){ removeEntry(e); _eraseBatch.push(e); _ach('erased',1); } }
   grassErase(wx,wz,r);
   /* fx sweeps: boid herds/flocks/schools, firefly+butterfly swarms, ponds — recorded into _eraseFxBatch for the stroke undo */
   if(typeof _boids!=='undefined'){ for(const g of _boids.slice()){ if(g.members.some(b=>((b.x-wx)*(b.x-wx)+(b.z-wz)*(b.z-wz))<=R2)){ const _gi={kind:'boid',raw:g.raw,key:g.key,id:g.id}; _boidsRemove(g.id); _eraseFxBatch.push(_gi); } } }
@@ -3880,7 +3892,7 @@ function editRoad(act){ const rec=_selRoad; if(!rec)return;
 }
 const _undoStack=[], _redoStack=[];
 function pushUndo(a){ _undoStack.push(a); if(_undoStack.length>12)_undoStack.shift(); _redoStack.length=0; }
-function doUndo(){ const a=_undoStack.pop(); if(!a){toast('Nothing to undo');return;} a.undo(); _redoStack.push(a); if(typeof _scheduleSave==='function')_scheduleSave(); toast('Undo'); }
+function doUndo(){ const a=_undoStack.pop(); if(!a){toast('Nothing to undo');return;} a.undo(); _ach('undo'); _redoStack.push(a); if(typeof _scheduleSave==='function')_scheduleSave(); toast('Undo'); }
 function doRedo(){ const a=_redoStack.pop(); if(!a){toast('Nothing to redo');return;} a.redo(); _undoStack.push(a); if(typeof _scheduleSave==='function')_scheduleSave(); toast('Redo'); }
 function snapshotAll(){ const d=new Map(); for(const [k,ch] of chunks) d.set(k,{h:ch.heights.slice(), s:ch.splat.image.data.slice(), c:ch.crk.image.data.slice(), t:ch.tnt?ch.tnt.image.data.slice():null}); return d; }
 function restoreAll(snap){ for(const [k,v] of snap){ const ch=chunks.get(k); if(ch){ ch.heights.set(v.h); ch.splat.image.data.set(v.s); ch.splat.needsUpdate=true; if(v.c){ ch.crk.image.data.set(v.c); ch.crk.needsUpdate=true; } if(v.t&&ch.tnt){ ch.tnt.image.data.set(v.t); ch.tnt.needsUpdate=true; } refreshChunkMesh(ch); } } scheduleGrass(); regroundPlaced(); for(const r of rivers.slice()) redrapeRiver(r); for(const r of roads.slice()) reshapeRoad(r, r.half); }
@@ -4675,7 +4687,7 @@ function weatherPreset(name){ const p=WEATHER_PRESETS[name]; if(!p) return null;
 function triggerEvent(kind,x,z){ _ensureRain();
   if(kind==='tsunami'){ const s0=(weather._tsuBase!=null?weather._tsuBase:seaLevel); weather._tsuBase=s0; weather.evQ.push({k:'sea',t:0,d:7,
       fn:(u)=>{ const e=Math.sin(u*Math.PI); seaLevel=s0+7*e; water.position.y=seaLevel; _groundSea.value=seaLevel; }, end:()=>{ weather._tsuBase=null; setSeaLevel(s0); }});   // cheap surge; base survives re-trigger mid-surge; restore once at end
-    setWeather({wind:Math.max(weather.tWind,0.5)}); toast('🌊 Tsunami!'); }
+    setWeather({wind:Math.max(weather.tWind,0.5)}); toast('🌊 Tsunami!'); _ach('event','tsunami'); }
   else if(kind==='fire'){ /* lightning ignition: scorch the ground with a crack stamp (real effect, no fire system) */
     const _b={mode:brush.mode,layer:brush.paintLayer,rad:brush.radius,str:brush.strength};
     brush.mode='paint'; brush.paintLayer='cracks'; brush.radius=5; brush.strength=1.4;
@@ -4683,11 +4695,11 @@ function triggerEvent(kind,x,z){ _ensureRain();
     brush.mode=_b.mode; brush.paintLayer=_b.layer; brush.radius=_b.rad; brush.strength=_b.str;
     toast('🔥 Lightning scorch!'); }
   else if(kind==='volcano'){ if(x==null){ weather.placing='volcano'; weather.placingZone=null; toast('🌋 Click the ground to place'); return 'placing'; }
-    weather.placing=null; _eruptAt(x,z); toast('🌋 Eruption!'); }
+    weather.placing=null; _eruptAt(x,z); toast('🌋 Eruption!'); _ach('event','volcano'); }
   else if(kind==='blizzard'){ if(typeof applyClimate==='function')applyClimate('alaska'); _rainSnow=true; _rainMat&&_rainMat.color.setHex(0xffffff);
-    setWeather({wind:0.8,rain:0.9,storm:0.3,snow:true}); toast('❄️ Blizzard!'); }
+    setWeather({wind:0.8,rain:0.9,storm:0.3,snow:true}); toast('❄️ Blizzard!'); _ach('event','blizzard'); }
   else if(kind==='earthquake'){ if(x==null){ weather.placing='earthquake'; weather.placingZone=null; toast('🌎 Click the ground for the epicenter'); return 'placing'; }
-    weather.placing=null; _quakeAt(x,z); toast('🌎 Earthquake!'); }
+    weather.placing=null; _quakeAt(x,z); toast('🌎 Earthquake!'); _ach('event','earthquake'); }
   return kind; }
 /* ===================== EARTHQUAKE FISSURES (real surface cracks) ===================== */
 /* A single pooled ribbon mesh: thin dark branching fault lines laid ON the ground (height-following),
@@ -5430,7 +5442,7 @@ async function loadWorld(){ clearTimeout(_saveTimer); _ioBusy=true; try{ let raw
   _lastFlowerApplied=-1;   // flowers were restored at bloom-BASE scale — force _updateSeasonalFx to re-apply the current wilt (it lazily re-captures _bloomBase first)
   scatterGrass(); if(typeof regroundPlaced==='function')regroundPlaced();   // old saves carry pre-fix positions (e.g. buried buildings) - re-sit everything on current terrain
   clearTimeout(_saveTimer); _dirty=false; return true; }catch(e){ console.warn('load failed',e); return false; } finally{ _ioBusy=false; } }
-async function saveWorldAs(name){ name=(name||'').trim(); if(!name)return false; let key=_wslug(name); const _idx=_readIdx(); if(_idx.some(w=>w.key===key && w.name!==name)){ let n=2; while(_idx.some(w=>w.key===key+'_'+n))n++; key=key+'_'+n; } try{ localStorage.setItem(_WACT,key); }catch(e){} _touchIdx(name,key); const ok=await saveWorld(); if(ok&&typeof toast==='function')toast('💾 Saved “'+name+'”'); return ok; }
+async function saveWorldAs(name){ name=(name||'').trim(); if(!name)return false; let key=_wslug(name); const _idx=_readIdx(); if(_idx.some(w=>w.key===key && w.name!==name)){ let n=2; while(_idx.some(w=>w.key===key+'_'+n))n++; key=key+'_'+n; } try{ localStorage.setItem(_WACT,key); }catch(e){} _touchIdx(name,key); const ok=await saveWorld(); if(ok)_ach('named'); if(ok&&typeof toast==='function')toast('💾 Saved “'+name+'”'); return ok; }
 async function loadWorldByName(name){ const w=listWorlds().find(x=>x.name===name||x.key===_wslug(name)); if(!w)return false; try{ localStorage.setItem(_WACT,w.key); }catch(e){} const ok=await loadWorld(); if(ok&&typeof toast==='function')toast('🌄 Loaded “'+w.name+'”'); return ok; }
 async function deleteWorld(name){ const idx=_readIdx(); const i=idx.findIndex(x=>x.name===name||x.key===_wslug(name)); if(i<0)return false; const w=idx[i]; try{ localStorage.removeItem(w.key); }catch(e){} try{ await _idbDel(w.key); }catch(e){} idx.splice(i,1); _writeIdx(idx); if(_activeKey()===w.key){ const nx=_readIdx().sort((a,b)=>(b.ts||0)-(a.ts||0))[0]; try{ if(nx)localStorage.setItem(_WACT,nx.key); else localStorage.removeItem(_WACT); }catch(e){} } if(typeof toast==='function')toast('🗑 Deleted “'+w.name+'”'); return true; }
 function renameWorld(oldName,newName){ newName=(newName||'').trim(); if(!newName)return false;

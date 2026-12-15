@@ -27,7 +27,7 @@ Scenarios:
              stays queued, then `solo`.
   D          ?idlekick=10, one client stops input: kicked (4008), its runner is a bot, "Removed for inactivity" shown.
   E          an origin outside the allowlist is refused (HTTP 403); an allowed one upgrades.
-  F          the relay's daily cap is reached (dev meter): a new room is refused with the quota card; PLAY VS BOTS starts
+  F          the relay's daily cap is reached (dev meter): a new room is refused with the quota card; PLAY SOLO starts
              an offline bot match.
   G          a local page iframing the game with the portal's exact sandbox / allow attributes (GamePlayer.tsx:177-178):
              QUICK MATCH works from inside the iframe.
@@ -657,7 +657,7 @@ def scenario_c(browser, base, relay):
         check(f"{tag}: the FFA player is not in that room (still queued)", st_kind in ("queue", "solo", "connecting") and ffa.stats().get("role") is None, f"status {st_kind}, code {ffa.stats().get('code')}")
         t_wait = max(0.0, solo_s + 4 - (time.time() - t_q))
         got = ffa.wait("() => window.__NET__.status().kind === 'solo'", t_wait + 30)
-        check(f"{tag}: the lone FFA player gets the solo prompt (KEEP WAITING / PLAY VS BOTS)", bool(got), f"after {time.time() - t_q:.0f} s (solo wait {solo_s} s); text has 'bots': {'bots' in ffa.text().lower()}")
+        check(f"{tag}: the lone FFA player gets the solo prompt (KEEP WAITING / PLAY SOLO)", bool(got), f"after {time.time() - t_q:.0f} s (solo wait {solo_s} s); text has 'solo': {'solo' in ffa.text().lower()}")
         for p in pages:
             errs = [e for e in p.errors if "favicon" not in e and e.startswith("pageerror")]
             check(f"{tag}: {p.name} no page errors", not errs, "; ".join(errs[-2:]) or "none")
@@ -763,10 +763,10 @@ def scenario_f(browser, base, relay):
         check(f"{tag}: a new room is refused with err quota", bool(st) and st.get("code") == "quota", json.dumps(st)[:200])
         txt = pg.text().lower()
         check(f"{tag}: the quota card is shown ('online is full for today')", "full for today" in txt, "found" if "full for today" in txt else txt[:200].replace("\n", " "))
-        # PLAY VS BOTS → the offline fallback: a bot match starts on this page
+        # PLAY SOLO → the offline fallback: a bot match starts on this page
         pg.ev("() => window.__NET__.api.playBotsInstead()")
         ph = pg.wait("() => { const s = window.__DF__ && window.__DF__.state ? window.__DF__.state() : null; return s && (s.phase === 'play' || s.phase === 'ready' || s.phase === 'loading') ? s.phase : null; }", 90)
-        check(f"{tag}: PLAY VS BOTS starts an offline bot match", bool(ph), f"phase {ph}")
+        check(f"{tag}: PLAY SOLO starts an offline bot match", bool(ph), f"phase {ph}")
     finally:
         relay_get(relay, "/__dev/meter/set?raw=0&units=0")
         pg.close()

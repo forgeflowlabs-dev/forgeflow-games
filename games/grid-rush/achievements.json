@@ -1,0 +1,210 @@
+[
+ {
+  "slug": "first_finish",
+  "name": "Off the Grid",
+  "description": "Finish a race against rivals.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_drift",
+  "name": "Drift Kiss",
+  "description": "Hold a drift, then let go to get a drift boost.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_gadget",
+  "name": "Tech Toy",
+  "description": "Use a gadget from a Data Orb.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "gadget_hit",
+  "name": "Direct Hit",
+  "description": "Hit a rival with a gadget.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_trial",
+  "name": "Chasing Ghosts",
+  "description": "Finish a Time Trial run.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_duel",
+  "name": "Duel Debut",
+  "description": "Finish a Data Duel match.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "siphon",
+  "name": "Sticky Fingers",
+  "description": "Steal a rival's gadget with the Data Siphon.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "scenic",
+  "name": "Scenic Route",
+  "description": "Finish a race in last place.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "podium",
+  "name": "Podium Spark",
+  "description": "Finish a race in the top three.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "win_race",
+  "name": "Grid Crown",
+  "description": "Win a race.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "ultra_drift",
+  "name": "Ultra Drift",
+  "description": "Hold a drift long enough to earn an ultra boost.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "beat_ghost",
+  "name": "Ghost Buster",
+  "description": "Beat your own ghost's time in a Time Trial.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "duel_win",
+  "name": "Duel Winner",
+  "description": "Win a Data Duel.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "cup_done",
+  "name": "Cup Complete",
+  "description": "Race all five circuits of a Grand Prix.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "online_race",
+  "name": "Going Online",
+  "description": "Finish an online race.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "races_10",
+  "name": "Regular Racer",
+  "description": "Finish 10 races.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "veil_block",
+  "name": "Bounce Back",
+  "description": "Let a Static Veil soak up a rival's hit.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "clean_race",
+  "name": "Clean Lines",
+  "description": "Finish a race without hitting a hazard or taking a gadget hit.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "wire_to_wire",
+  "name": "Wire to Wire",
+  "description": "Be in first place at every lap line and win the race.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "drift_12",
+  "name": "Drift King",
+  "description": "Earn 12 drift boosts in a single race.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "all_circuits",
+  "name": "World Tour",
+  "description": "Finish a race on each of the five circuits.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "all_chassis",
+  "name": "Garage Collector",
+  "description": "Finish a race with each of the six chassis.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "gadgets_10",
+  "name": "Full Arsenal",
+  "description": "Use all ten gadgets.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "cup_champion",
+  "name": "Grid Champion",
+  "description": "Win a Grand Prix with the most points.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "online_win",
+  "name": "Online Champion",
+  "description": "Win an online race against another player.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "perfect_cup",
+  "name": "Perfect Cup",
+  "description": "Win all five races of a Grand Prix.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

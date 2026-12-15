@@ -24,15 +24,15 @@ export const HUD_TEXT = {
   voided: 'MATCH CALLED OFF', highPing: 'HIGH PING', host: 'HOST',
   menuTitle: 'MATCH MENU', menuNote: 'The match keeps running.', back: 'BACK TO MATCH', settings: 'SETTINGS', howto: 'HOW TO PLAY',
   fullscreen: 'FULLSCREEN', exitFullscreen: 'EXIT FULLSCREEN', leave: 'LEAVE MATCH',
-  leaveQ: 'LEAVE MATCH?', leaveLine: 'A bot takes over your runner and the match goes on without you.', stay: 'STAY', leaveYes: 'LEAVE',
-  players: 'PLAYERS', human: 'PLAYER', bot: 'BOT', away: 'AWAY',
+  leaveQ: 'LEAVE MATCH?', leaveLine: 'Your seat is held and the match goes on without you.', stay: 'STAY', leaveYes: 'LEAVE',
+  players: 'PLAYERS', human: 'PLAYER', bot: 'RIVAL', away: 'AWAY',
   rematch: 'REMATCH', playAgain: 'PLAY AGAIN', leavePost: 'LEAVE',
   rematchWait: (s: number): string => `Waiting for another player… ${s}`,
   rematchLine: 'The same room starts again when another player presses REMATCH; otherwise you queue for the next match.',
   againLine: 'PLAY AGAIN takes everyone back to the room.',
   waitOwner: (n: string): string => `Waiting for ${n} to pick PLAY AGAIN…`,
-  joined: (n: string): string => `${n} joined`, left: (n: string): string => `${n} left — a bot takes over`,
-  takeover: (n: string): string => `A bot is driving ${n}`, resynced: 'Court re-synced',
+  joined: (n: string): string => `${n} joined`, left: (n: string): string => `${n} left — their seat is held`,
+  takeover: (n: string): string => `${n}’s seat is held`, resynced: 'Court re-synced',
 } as const;
 
 export interface OnlineHudHooks {

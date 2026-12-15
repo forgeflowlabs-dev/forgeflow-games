@@ -1,0 +1,202 @@
+[
+ {
+  "slug": "first_level",
+  "name": "First Drop",
+  "description": "Finish a level.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_shard",
+  "name": "Glaze Glint",
+  "description": "Pick up a glaze shard.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_ice",
+  "name": "Cold Snap",
+  "description": "Turn into ice.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_steam",
+  "name": "Rising Mist",
+  "description": "Turn into steam.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_film",
+  "name": "Thin Skin",
+  "description": "Flatten into film.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_douse",
+  "name": "Out Like a Light",
+  "description": "Douse an ember with water.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_pane",
+  "name": "Glass Act",
+  "description": "Smash a cracked glass pane.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_cinder",
+  "name": "Live Coal",
+  "description": "Finish a level on the Lit Road.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "wrong_element",
+  "name": "Wrong Kind of Wet",
+  "description": "Get put out by water while playing Cinder.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "four_forms",
+  "name": "Shape of Water",
+  "description": "Turn into ice, steam and film as Mote.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "four_flames",
+  "name": "Shape of Fire",
+  "description": "Turn into a blaze, smoke and a spark as Cinder.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "flare",
+  "name": "Updraft",
+  "description": "Use the blaze's flare to push higher in the air.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "kindle",
+  "name": "Kindled",
+  "description": "Set a piece of wood alight.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "sprout",
+  "name": "Green Thumb",
+  "description": "Water a sprout so it grows.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "no_death",
+  "name": "Steady Hands",
+  "description": "Finish a level without respawning.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "water_6",
+  "name": "Halfway Down the Wet Road",
+  "description": "Finish 6 levels of the Wet Road.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "fire_6",
+  "name": "Halfway Down the Lit Road",
+  "description": "Finish 6 levels of the Lit Road.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "determined",
+  "name": "Never Say Die",
+  "description": "Finish a level after respawning 10 times or more.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "wet_road",
+  "name": "Wet Road Walked",
+  "description": "Finish all 12 levels of the Wet Road.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "lit_road",
+  "name": "Lit Road Walked",
+  "description": "Finish all 12 levels of the Lit Road.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "clean_run",
+  "name": "Spotless Run",
+  "description": "Finish a level in one go with no respawns and all 3 shards.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "steady_ten",
+  "name": "Ten Clean Finishes",
+  "description": "Finish 10 levels without respawning.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "shards_36",
+  "name": "Shard Hoard",
+  "description": "Hold 36 glaze shards.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "plays_25",
+  "name": "Kiln Regular",
+  "description": "Finish 25 levels (replays count).",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "all_shards",
+  "name": "Every Last Shard",
+  "description": "Hold all 72 glaze shards across both roads.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

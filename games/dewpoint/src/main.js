@@ -4,7 +4,7 @@
 import { Sim } from './sim/sim.js';
 import { DT } from './sim/constants.js';
 import { campaigns, ELEMENT_ORDER, CAMPAIGN_LENGTH, getLevel, nextLevelId, campaignOf, elementOfLevel } from './levels/index.js';
-import { createSave } from './save.js';
+import { createSave, achievementStorage } from './save.js';
 import { audio } from './audio.js';
 import { Renderer } from './render/renderer.js';
 import { Input } from './ui/input.js';
@@ -14,6 +14,8 @@ import { PadMenu } from './ui/nav.js';
 import { AreaTracker } from './render/areas.js';
 import { applyUiScale } from './ui/scale.js';
 import { elementUi } from './ui/elements.js';
+import { createAchievements } from './ffg_achievements.js';
+import { ACH_DEFS, createTracker } from './achievements.js';
 
 /** The icon (a name in ICONS) of each element's gauge, for the HUD's notices. */
 const GAUGE_ICON_NAME = { water: 'steam', fire: 'heat', clay: 'moisture' };
@@ -31,6 +33,11 @@ let prefersReduced = false;
 try { prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { prefersReduced = false; }
 const save = createSave(undefined, { reducedMotion: prefersReduced });
 save.load();
+// Portal achievements (guests keep local progress and re-send on sign-in); progress key 'ffg_ach_dewpoint' is new, the save key is only read
+const trk = createTracker(createAchievements({ game: 'dewpoint', defs: ACH_DEFS, storage: achievementStorage() }), {
+  save, ids: { water: campaigns.water.levels.map((l) => l.id), fire: campaigns.fire.levels.map((l) => l.id) },
+});
+trk.sync();
 // another tab playing on the same save: merge its progress in as it happens (it merges ours the same way),
 // and redraw the title screen if that is what is showing
 save.listen(window, () => { try { if (state === 'title' && menus && menus.screen === 'title') menus.title(); } catch (e) { /* not booted yet */ } });
@@ -204,6 +211,7 @@ function onComplete(e) {
   const before = save.level(levelId);
   // an unregistered preview level (window.__dew.loadData) is never written to the save
   const rec = registered ? save.recordLevel(levelId, { shards: e.shards, timeMs: e.timeMs }) : { bestMs: e.timeMs, shards: e.shards };
+  if (registered) trk.complete(sim, e);
   const nextId = nextLevelId(levelId);
   const camp = campaignOf(levelId);
   completeInfo = {
@@ -231,6 +239,7 @@ function handleEvents() {
   for (const e of evs) {
     renderer.onEvent(e);
     if (quiet) continue;
+    if (state === 'playing') trk.event(e, sim);
     switch (e.type) {
       case 'sfx': {
         // pan by where the sound is across the screen (camera right = (cos yaw, -sin yaw))

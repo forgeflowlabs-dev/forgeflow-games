@@ -22,6 +22,15 @@ Read `../../CLAUDE.md` (owner's working standard) first, then `DESIGN.md` and `C
 - Browser (Playwright, real clicks; use the real GPU, software GL is ~2 fps): `python browser_test.py [hand tourney hot shots]`,
   `python browser_online_test.py [players] [hands] [live]` (mock transport by default via `?pkmock=1`; `live` uses Supabase Realtime),
   `python browser_extras_test.py [style ach]`. Screenshots go to `_reports/shots`.
+- Look / feel (Playwright): `python browser_visual_test.py [shots sharp smoke layout perf menusfx bet] [--tag after]` - card sharpness at DPR 1/2/3
+  (edge acutance, must stay >= 0.62), 6-hand smoke with zero console errors, overlap/clip/44 px layout at 390x844, 768x1024, 1920x1080
+  (`PK_LAYOUT_SEATS=9,8,6,3`), showdown hand labels clear of the board, frame times, no table sounds on the menu, typed bet amounts.
+  Screenshots: `screenshots/modern_2026-12`. 3D cards hidden under a UI element are not measured (that would score the UI, not the card).
+- Card sharpness rules learned 2026-12: DOM cards must not inherit a text-shadow (`.pk-lab` labels set one; `.hc` resets it) and projected labels are
+  snapped to whole device pixels (pk_table `updateLabels`). Do not rotate hero cards (a 3 degree fan dropped acutance from 1.0 to 0.66).
+  Table sounds (deal/flip/chips) play only while `G.inGame` (`sfx.setTableLive`).
+- Label layout: seat plates, bet/pot pills and showdown hand labels are pushed off the board and apart by pk_table `settlePlates`
+  (board keep-out includes the winning cards' lift); `setLabelTop` keeps them under the status line; 8-9 seats on a phone use compact plates (`.pkm-crowd`).
 
 ## Conventions
 - Smallest correct change; fix root causes; do not edit a test to make it pass (say so in the report if a test must change, and why).

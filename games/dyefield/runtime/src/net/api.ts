@@ -247,7 +247,7 @@ export class NetApi implements OnlineApi {
     if (code === CLOSE.full) { this.set({ kind: 'error', code: 'room_full', msg: 'That room is full' }); return; }
     if (code === CLOSE.notFound) { this.set({ kind: 'error', code: 'not_found', msg: 'No room with that code' }); return; }
     if (code === CLOSE.build) { if (this.st.kind !== 'error') this.set({ kind: 'error', code: 'build', msg: 'Update DYEFIELD: reload the page' }); return; }
-    if (code === CLOSE.quota) { if (this.st.kind !== 'error') this.set({ kind: 'error', code: 'quota', msg: 'Online is full for today — play vs bots' }); return; }
+    if (code === CLOSE.quota) { if (this.st.kind !== 'error') this.set({ kind: 'error', code: 'quota', msg: 'Online is full for today — play solo' }); return; }
     if (code === CLOSE.rate) { this.set({ kind: 'error', code: 'rate', msg: 'Too many messages' }); return; }
     if (code === CLOSE.closed) { this.endMatch('dropped'); this.set({ kind: 'closed', why: 'The room closed' }); return; }
     if (code === CLOSE.normal) {

@@ -534,7 +534,7 @@ register3d("elysium3d", async (kernel, content) => {
   // ── game start / end ────────────────────────────────────────────────────────
   function buildNames() {
     G.names = []; G.human = [];
-    for (let i = 0; i < G.n; i++) { const h = i < G.humans; G.human.push(h); G.names.push(h ? (G.humans === 1 ? "You" : "Player " + (i + 1)) : "Computer " + "ABCD"[i - G.humans]); }
+    for (let i = 0; i < G.n; i++) { const h = i < G.humans; G.human.push(h); G.names.push(h ? (G.humans === 1 ? "You" : "Player " + (i + 1)) : "Rival " + "ABCD"[i - G.humans]); }
   }
   function newGameState(o) {
     G.serial++; aiToken++; engine.cancel(); thinking = false; busy = false; roundOver = false; reviewMode = false; autopilot = false; assisted = false; turnSnap = null; hintPlan = null; evStage = null; selSeg = null; sel = null; valid = []; pendingReturn = []; lastTileKey = null;
@@ -746,8 +746,8 @@ register3d("elysium3d", async (kernel, content) => {
   }
   async function resign() {
     if (phase !== "playing" || roundOver) return;
-    if (G.online) { if (await ui.confirm({ title: "Leave the match?", text: "A computer takes over your seat.", ok: "Leave", cancel: "Stay" })) goMenu(); return; }
-    if (!(await ui.confirm({ title: "Resign?", text: G.humans === 1 ? "You give up the realm and the computers claim the crown." : "The realm ends now and the other players keep their scores.", ok: "Resign", cancel: "Keep playing" }))) return;
+    if (G.online) { if (await ui.confirm({ title: "Leave the match?", text: "Your seat is held.", ok: "Leave", cancel: "Stay" })) goMenu(); return; }
+    if (!(await ui.confirm({ title: "Resign?", text: G.humans === 1 ? "You give up the realm and your rivals claim the crown." : "The realm ends now and the other players keep their scores.", ok: "Resign", cancel: "Keep playing" }))) return;
     aiToken++; engine.cancel(); thinking = false; busy = false; const s = G.s, who = G.humans === 1 ? 0 : s.turn; G.serial++;
     if (s.phase === "event") E.resolveEvent(s, null); if (s.phase === "deploy") { E.deploy(s, null); } if (!s.over) E.finishGame(s);
     const keep = s.result.scores.map((x, i) => i).filter((i) => i !== who); const top = Math.max.apply(null, keep.map((i) => s.scores[i])); s.result.winners = keep.filter((i) => s.scores[i] === top);

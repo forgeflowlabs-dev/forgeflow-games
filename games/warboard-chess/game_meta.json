@@ -1,7 +1,7 @@
 {
   "title": "Chess",
-  "short_description": "Classic 3D chess with a full ruleset, six computer levels from Novice to Grandmaster, play as White or Black, eight board themes and a rotatable view.",
-  "description": "Classic chess in clean 3D. A full ruleset — legal moves, check, checkmate, castling, en passant, under-promotion, and draws by stalemate, repetition, the fifty-move rule or insufficient material. Choose to play White, Black or Random, face a computer opponent at six strengths (Novice to Grandmaster), switch between eight board themes (wood, marble, stone and more), rotate the board 90 degrees or flip sides at any time with rank and file coordinates that always face you, take back moves, ask for a hint, and copy your game as PGN. Or play a friend online.",
+  "short_description": "Classic 3D chess with a full ruleset, six difficulty levels from Novice to Grandmaster, play as White or Black, eight board themes and a rotatable view.",
+  "description": "Classic chess in clean 3D. A full ruleset — legal moves, check, checkmate, castling, en passant, under-promotion, and draws by stalemate, repetition, the fifty-move rule or insufficient material. Choose to play White, Black or Random, face an opponent at six strengths (Novice to Grandmaster), switch between eight board themes (wood, marble, stone and more), rotate the board 90 degrees or flip sides at any time with rank and file coordinates that always face you, take back moves, ask for a hint, and copy your game as PGN. Or play a friend online.",
   "genre": "board_game",
   "sub_genre": "chess",
   "difficulty": "medium",
@@ -15,7 +15,6 @@
     "classic",
     "rated-online",
     "strategy",
-    "turn-based",
-    "vs-computer"
+    "turn-based"
   ]
 }

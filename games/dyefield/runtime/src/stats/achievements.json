@@ -24,7 +24,7 @@
     { "slug": "streak_5", "name": "Undertow", "description": "Wash 5 rivals in a row without being washed.", "tier": "silver", "points": 15, "secret": false },
     { "slug": "splashdown", "name": "Splashdown", "description": "Send a rival into the sea.", "tier": "bronze", "points": 5, "secret": false },
     { "slug": "flawless", "name": "Bone Dry", "description": "Win a match without being washed once — and paint at least 600 m² doing it.", "tier": "gold", "points": 30, "secret": false },
-    { "slug": "storm_win", "name": "Weathered the Storm", "description": "Win a match against STORM bots.", "tier": "silver", "points": 15, "secret": false },
+    { "slug": "storm_win", "name": "Weathered the Storm", "description": "Win a match against STORM opponents.", "tier": "silver", "points": 15, "secret": false },
     { "slug": "matches_25", "name": "Harbor Regular", "description": "Finish 25 matches.", "tier": "silver", "points": 15, "secret": false },
     { "slug": "matches_100", "name": "Dockside Legend", "description": "Finish 100 matches.", "tier": "gold", "points": 30, "secret": false },
     { "slug": "online_first", "name": "Open Water", "description": "Finish an online match.", "tier": "bronze", "points": 5, "secret": false },

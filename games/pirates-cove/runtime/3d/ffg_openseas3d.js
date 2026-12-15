@@ -27,6 +27,9 @@ const V = new URL(import.meta.url).search;
 // Reuse the Tide Breakers dice sim for combat later (d20 to-hit, damage bands, crits).
 await import("../sim/navalfree.js" + V);                 // sets window.FFG.sim.NavalFree
 const { register3d } = await import("./ffg_kernel_3d.js" + V);
+const { createAchievements } = await import("./ffg_achievements.js" + V);   // portal achievements (signed-in players; guests keep a local copy)
+const { ACH_DEFS } = await import("../sim/ach_defs.js" + V);
+const { createRules: createAchRules } = await import("../sim/ach_rules.js" + V);
 
 register3d("openseas", async function (kernel, content) {
   const THREEc = THREE;
@@ -39,6 +42,12 @@ register3d("openseas", async function (kernel, content) {
   // still so the horizon never shows an edge.
   const SEA = (m.sea != null ? m.sea : 1000);            // sailable half-extent
   const rng = mulberry32((m.seed >>> 0) || (Date.now() >>> 0) || 1);
+  // ── ACHIEVEMENTS: runtime/sim/ach_rules.js decides WHEN; every call goes through pcAch() so a fault there can never break the sim ──
+  let pcRules = null;
+  try { pcRules = createAchRules(createAchievements({ game: "pirates-cove", defs: ACH_DEFS })); } catch (e) { console.warn("[PC] achievements off", e); }
+  function pcAch(name, ...args) { try { return pcRules ? pcRules[name](...args) : undefined; } catch (e) { console.warn("[PC] achievements", name, e); } }
+  let _achAcc = 0;
+  function pcAchTick(dt) { _achAcc += dt; if (_achAcc < 0.25) return; _achAcc = 0; if (!gameStarted || pvp.active) return; pcAch("tick", { level: player.level, gold: player.gold }); }
 
   // ── Ocean — reflective Water (reused verbatim from the naval substrate) ───────
   const water = new Water(new THREE.PlaneGeometry(6000, 6000), {
@@ -396,6 +405,7 @@ register3d("openseas", async function (kernel, content) {
   function switchWeapon() {   // Q ashore — swap cutlass (melee swing) <-> flintlock (ranged shot)
     if (mode !== "ashore" || !hero.mesh) return;
     heroWeapon = heroWeapon === "cutlass" ? "flintlock" : "cutlass";
+    pcAch("weapon", heroWeapon);
     equipHeroGun(hero.mesh);
     banner(heroWeapon === "cutlass" ? "⚔ Cutlass drawn — LEFT-CLICK to swing" : "🔫 Flintlock drawn — LEFT-CLICK to shoot");
   }
@@ -915,6 +925,7 @@ register3d("openseas", async function (kernel, content) {
   }
   function landBossReward(f) {
     const g = 200 + f.level * 30; player.gold += g; gainXP(80 + f.level * 8); addShake(1.0);
+    pcAch("landBoss", night.t > 0.5);
     banner(`☠ ${f.bossName || "Dread Captain"} is slain! +${g} gold`);
     if (landBoss === f) landBoss = null;
   }
@@ -926,6 +937,7 @@ register3d("openseas", async function (kernel, content) {
     if (!hero.mesh) { const c = makeCharacter(10); if (c) { hero.mesh = c.pivot; hero.mixer = c.mixer; hero.play = c.play; hero.mesh.traverse((n) => { if (n.isMesh) n.castShadow = true; }); equipHeroGun(hero.mesh); scene.add(hero.mesh); } }
     if (!hero.mesh) { banner("⚓ Docked at " + is.name); return; }   // model missing -> just acknowledge
     mode = "ashore"; ashoreIsle = is; _lastAshoreIsle = is; deselect(); player.speed = 0;
+    pcAch("landed");
     camMode = "zoomIn"; camT = 0;                                   // dolly the camera down INTO the island
     const ang = Math.atan2(player.x - is.x, player.z - is.z);       // drop on the beach nearest the ship
     let rr = is.r - 6;
@@ -1304,6 +1316,7 @@ register3d("openseas", async function (kernel, content) {
     n.alive = false; n.hp = 0; n.sinkT = 0;
     burst(n.x, n.z, true, false); sinkSplash(n.x, n.z, (n.level || 1) >= 4); sfxAt("sink", n.x, n.z, 1);
     if (selected === n) deselect();
+    if (!n._npcKill) pcAch("sunk", { boss: !!n.boss, level: n.level, hostile: !!n.hostile, rammed: !!n._rammed, squall: storm.intensity > 0.3, night: night.t > 0.5 });   // a ship the PLAYER sank (not one that two NPC hulls rammed under)
     if (n.boss) { onBossDefeated(n); return; }                          // the Dreadmaw: big reward + dawn (no normal XP line, no respawn)
     gainXP(6 + n.level * 5);
   }
@@ -1334,7 +1347,7 @@ register3d("openseas", async function (kernel, content) {
       n.speed *= 0.4;
       burst((player.x + n.x) / 2, (player.z + n.z) / 2, true, false); sfxAt("hit", n.x, n.z, 0.9); addShake(1.0);
       player.collCD = n.collCD = RAM_CD;
-      if (!n.pvp && n.hp <= 0) { banner("💥 Rammed her under!"); if (selected === n) deselect(); sinkNPC(n); }
+      if (!n.pvp && n.hp <= 0) { banner("💥 Rammed her under!"); if (selected === n) deselect(); n._rammed = true; sinkNPC(n); }
       if (player.hp <= 0) { sinkPlayer(); return; }
     }
     for (let i = 0; i < npcs.length; i++) { const a = npcs[i]; if (!a.alive || !a.mesh.visible) continue;   // ship <-> ship (near only)
@@ -1349,8 +1362,8 @@ register3d("openseas", async function (kernel, content) {
         a.hp -= Math.max(1, Math.round(dmg / (1 + (a.level || 1) * 0.13))); b.hp -= Math.max(1, Math.round(dmg / (1 + (b.level || 1) * 0.13)));
         damageFlash(a); damageFlash(b); burst((a.x + b.x) / 2, (a.z + b.z) / 2, true, false); a.speed *= 0.5; b.speed *= 0.5;
         a.collCD = b.collCD = RAM_CD;
-        if (a.hp <= 0) { if (selected === a) deselect(); sinkNPC(a); }
-        if (b.hp <= 0) { if (selected === b) deselect(); sinkNPC(b); }
+        if (a.hp <= 0) { if (selected === a) deselect(); a._npcKill = true; sinkNPC(a); }
+        if (b.hp <= 0) { if (selected === b) deselect(); b._npcKill = true; sinkNPC(b); }
       }
     }
   }
@@ -1362,6 +1375,7 @@ register3d("openseas", async function (kernel, content) {
   }
   function sinkPlayer() {
     if (pvp.active) { if (pvp.hooks && pvp.hooks.meSunk) pvp.hooks.meSunk(); return; }   // arena: spectate + match logic, no harbor respawn
+    pcAch("playerSunk");
     playSfx("sink", 1, 0.9);
     banner(`💀 Your ship was sunk! Back to ${TOWN_NAME}.`);
     if (mode === "ashore") leaveIsland();
@@ -1722,6 +1736,7 @@ register3d("openseas", async function (kernel, content) {
   }
   function heroChargedAttack(dirx, dirz, charge) {   // heavier WIDE cutlass sweep (hits every foe in a broad cone) or a boosted shot
     if (mode !== "ashore" || hero.atkT > 0) return;
+    pcAch("charged");
     const dd = Math.hypot(dirx, dirz) || 1; dirx /= dd; dirz /= dd; hero.yaw = Math.atan2(dirx, dirz);
     if (heroWeapon === "flintlock") {
       hero.atkT = BOW_CD * 1.2; fireArrowDir(dirx, dirz, 1 + charge * 1.6); chargeShockwave(hero.x + dirx * 5, hero.z + dirz * 5, charge * 0.6);
@@ -1754,6 +1769,7 @@ register3d("openseas", async function (kernel, content) {
     hero.atkT -= dt;
     for (const f of footFoes) {
       if (!f.alive) {                                   // play out the death animation, then hide
+        if (!f._achCnt) { f._achCnt = true; if (!f.boss) pcAch("foe"); }   // count each pirate down once (hero, crew or charge)
         if (f.deathT > 0) { f.deathT -= dt; if (f.mixer) f.mixer.update(dt); if (f.deathT <= 0 && f.mesh) f.mesh.visible = false; }
         continue;
       }
@@ -1771,7 +1787,8 @@ register3d("openseas", async function (kernel, content) {
       if (f.mixer) f.mixer.update(dt);
     }
     if (activeQuest && activeQuest.mesh && ashoreIsle === activeQuest.isle) { activeQuest.mesh.rotation.y += dt * 0.7; activeQuest.mesh.scale.setScalar(1 + Math.sin(kernel.clock.elapsedTime * 3) * 0.09); }   // pulse + spin the X so it draws the eye
-    for (const c of footChests) { if (!c.taken && Math.hypot(c.x - hero.x, c.z - hero.z) < 14) { c.taken = true; c.mesh.visible = false; player.gold += c.gold; gainXP(3); banner("💰 Treasure! +" + c.gold + " gold"); } }
+    for (const c of footChests) { if (!c.taken && Math.hypot(c.x - hero.x, c.z - hero.z) < 14) { c.taken = true; c.mesh.visible = false; player.gold += c.gold; gainXP(3); banner("💰 Treasure! +" + c.gold + " gold"); pcAch("chest"); } }
+    if (!is.isTown && !is._achDone && is.foes.length && is.foes.every((f) => !f.alive) && is.chests.every((c) => c.taken)) { is._achDone = true; pcAch("plundered", islands.indexOf(is), islands.filter((x) => !x.isTown).map((x) => islands.indexOf(x))); }   // every pirate down + every chest open = plundered
     if (selectedFoe && (!selectedFoe.alive || footFoes.indexOf(selectedFoe) < 0)) deselectFoe();   // drop the lock if the foe died/left
     if (selectedFoe) { foeRing.position.set(selectedFoe.x, groundYOn(is, selectedFoe.x, selectedFoe.z) + 0.6, selectedFoe.z); foeRing.visible = true; }
     updateChargeFx(dt);                                             // grow the hold-to-charge orb + ring on the sword hand
@@ -1851,6 +1868,7 @@ register3d("openseas", async function (kernel, content) {
     else if (kind === "rigging") { upg.rigging++; player.maxSpeed += 3; }
     else if (kind === "crew") { player.crew.push({ name: CREW_NAMES[player.crew.length % CREW_NAMES.length], level: 1, xp: 0 }); player.hpMax += 8; player.hp += 8; }
     else if (kind === "map") startQuest();                           // buy a treasure map -> marks a random isle to dig
+    pcAch("bought", kind);
     if (kind !== "repair" && kind !== "map") applyShipVisuals();      // repaint the ship so a SHIP upgrade is VISIBLE, not just numeric
     renderShop();
   }
@@ -1911,7 +1929,7 @@ register3d("openseas", async function (kernel, content) {
   function tryDig() {
     if (paused || shopOpen || mode !== "ashore" || !activeQuest || activeQuest.dug || ashoreIsle !== activeQuest.isle || !activeQuest.spot) return false;   // no digging while the sim is frozen (pause/shop)
     if (Math.hypot(hero.x - activeQuest.spot.x, hero.z - activeQuest.spot.z) > 15) return false;   // must be standing on the X
-    activeQuest.dug = true;
+    activeQuest.dug = true; pcAch("dug");
     const lvl = ashoreIsle.level || 1, reward = 250 + Math.floor(Math.random() * 220) + lvl * 45;
     player.gold += reward; gainXP(60 + lvl * 7); addShake(0.8);
     const sy = groundYOn(ashoreIsle, activeQuest.spot.x, activeQuest.spot.z);
@@ -2322,6 +2340,7 @@ register3d("openseas", async function (kernel, content) {
     if (pvp.active && pvp.hooks && pvp.hooks.step) pvp.hooks.step(dt);   // Cove Arena: net sync + bots + bounds + win checks
     if (!pvp.active) stepBoss(dt);                                                    // Dreadmaw rise/hunt/flee + reap sunk bosses (AFTER the npc loop so splicing npcs[] is safe)
     if (!pvp.active) stepStorm(dt);                                  // squall onset/pass + rain + lightning (the intensity RAMP + palette live in stepNight/applyEnv, pre-!paused)
+    pcAchTick(dt);                                                   // level / gold achievements (4x a second)
     updateShots(dt); updateFx(dt); updateWakes(dt); updateDebris(dt); updateGunsmoke(dt);  // cannonballs + flashes + wakes + sink debris + gunsmoke
     updateMusicState(dt);                                             // crossfade explore <-> battle music by combat state
     // cull far islands (their terrain + props) — fog hides them anyway; keeps the big scene cheap.
@@ -2357,7 +2376,7 @@ register3d("openseas", async function (kernel, content) {
   // ── Cove Arena bridge: everything covenet.js needs, read-mostly. ──
   if (typeof window !== "undefined") {
     window.__PC_ARENA__ = Object.assign(window.__PC_ARENA__ || {}, {
-      pvp, THREE, scene,
+      pvp, THREE, scene, ach: pcAch,
       get player() { return player; },
       get npcs() { return npcs; },
       get islandsXZR() { return islands.map((i) => ({ x: i.x, z: i.z, r: i.r })); },
