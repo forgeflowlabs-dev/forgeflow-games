@@ -1182,10 +1182,15 @@ function playAnim(a, key, opts) {
     return;
   }
   const prevAct = a.anim != null ? a.rig.actions[a.clips[a.anim] || a.clips.idle] : null;
+  // (anim3 r6 fix2) a clip coming BACK while it is still fading out (run -> jog -> run, W -> S -> W, A -> D -> A) is still on screen
+  // with its own weight and phase: note both before rig.play() resets it to time 0 / weight 0 (relayFades restores them)
+  const back = a.rig.actions[clip];
+  const backT = a._onScreen && back && back !== prevAct && !(opts && (opts.once || opts.force || opts.startAt != null)) &&
+    back.enabled && back.isRunning() && back.getEffectiveWeight() > 0.001 ? back.time : null;
   a.anim = realKey;
   a._animTS = ts;
   const nextAct = a.rig.play(clip, Object.assign({ timeScale: ts }, opts));
-  if (prevAct && nextAct && prevAct !== nextAct) relayFades(a, nextAct, opts && opts.fade != null ? opts.fade : 0.2);
+  if (prevAct && nextAct && prevAct !== nextAct) relayFades(a, nextAct, opts && opts.fade != null ? opts.fade : 0.2, nextAct === back ? backT : null);
   // startAt: seek into the clip. Meshy's library clips carry long standing
   // lead-ins, so a short game action can otherwise show none of the motion.
   if (opts && opts.startAt != null) {
@@ -1196,15 +1201,38 @@ function playAnim(a, key, opts) {
 /** (anim3 r6 fix1) three.js fadeOut always fades from FULL weight (AnimationAction._scheduleFading(d, 1, 0)), so a clip switch made
  *  while the previous crossfade was still running (idle -> walk, then walk -> run 5 frames later at the stride-matched switch speed)
  *  put the half-faded-in clip back to full weight in one frame: the chest leaned 5-7 deg in that frame (fix1 trace). Every base clip
- *  still weighted now fades out from the weight it shows (the weights keep summing to 1); the upper-body overlays keep their own fades. */
-function relayFades(a, next, fade) {
+ *  still weighted now fades out from the weight it shows; the upper-body overlays keep their own fades.
+ *  (anim3 r6 fix2) ...and the incoming clip fades IN from what the others leave (1 - their summed weight), not from 0: a clip that came
+ *  back while still fading out (fix2 trace: run 0.917 -> jog -> run again) was restarted at weight 0 while the other clip faded from its
+ *  partial weight, so the base weights summed to 0.24-0.53 and three's PropertyMixer filled the rest with the bind (T) pose for 9-13
+ *  frames (body dropped, arms spread). Now every frame of the fade: others w_i (1 - t) + incoming w0 + (1 - w0) t = 1. A returning clip
+ *  also keeps its phase (backT), so its visible share does not jump to frame 0 either.
+ *  A one-shot clip still playing (turn_left_90 at a run start) stops at its last frame: it fades out by then (d = time left), and the
+ *  incoming clip fades in over g = sum(w) / sum(w / d) <= fade, so the sum never falls below 1 when that clip ends early (fix2 trace:
+ *  the turn's 0.22 vanished at frame 15 of a sprint start, sum 0.82). With no early-ending clip g = fade and the sum stays exactly 1. */
+function relayFades(a, next, fade, backT) {
   if (!a._onScreen) return;                    // nobody sees an off-screen pop: no extra work there (LOW / phones: most actors)
   const acts = a.rig.actions;
+  let sw = 0, rate = 0;
   for (const k in acts) {
     const x = acts[k];
     if (x === next || k === "toss_grenade_upper" || k === "rifle_reload_upper" || !x.enabled || !x.isScheduled()) continue;
-    const w = x.getEffectiveWeight();
-    if (w > 0 && w < 0.999) { x.setEffectiveWeight(w); x.fadeOut(fade); }
+    const w = Math.min(1, x.getEffectiveWeight());
+    if (!(w > 0) || !(fade > 0)) continue;
+    let d = fade;
+    if (x.loop === THREE.LoopOnce && !x.paused) {   // (playAnim once: clamps at its end; isRunning() is false from then on)
+      const xs = x.getEffectiveTimeScale();
+      if (xs > 0) d = Math.min(fade, Math.max(1 / 240, (x.getClip().duration - x.time) / xs));
+    }
+    if (w < 0.999 || d < fade) { x.setEffectiveWeight(w); x.fadeOut(d); }
+    sw += w; rate += w / d;
+  }
+  if (!(fade > 0)) return;
+  const w0 = Math.max(0, Math.min(1, 1 - sw));
+  const g = rate > 0 ? Math.min(fade, sw / rate) : fade;
+  if (w0 > 0.001 || g < fade - 1e-6) {
+    if (backT != null && w0 > 0.001) next.time = backT;
+    next._scheduleFading(g, w0, 1);   // three AnimationAction: fadeIn(d) is exactly _scheduleFading(d, 0, 1) (vendored three.core.js)
   }
 }
 
@@ -3421,7 +3449,11 @@ function animate(W, a, dt) {
       // lean over ~0.5 s instead of snapping 22-27 deg in one frame.
       const armK = !mode && (a._armMode === "hang" || a._armMode === "skydive") ? ARM_HANDOVER_K : 8;
       a._armW = (!a._hasArmW ? wantW : a._armW + (wantW - a._armW) * Math.min(1, dt * armK));
-      a._spW = (!a._hasArmW ? wantW : a._spW + (wantW - a._spW) * Math.min(1, dt * 8));
+      // (anim3 r6 fix2) ...and the spine ease is capped at SPINE_W_MAX per second: the plain rate-8 ease moved 13 % of the way on its
+      // FIRST frame, and from a crouch-walk (its clip leans the chest ~49 deg past the held upright chest) that 13 % was a 6.5 deg
+      // one-frame chest step the moment the relax pose let go on standing up into a run (x_crouch_bandage, frame 110).
+      if (!a._hasArmW) a._spW = wantW;
+      else { const sd = (wantW - a._spW) * Math.min(1, dt * 8), sm = dt * SPINE_W_MAX; a._spW += sd > sm ? sm : sd < -sm ? -sm : sd; }
       a._hasArmW = true;
       if (mode) a._armMode = mode;
       // input.pitch > 0 = looking UP (verified: mouse-up → +pitch; aimDir/camera use sin(pitch));
@@ -3679,6 +3711,7 @@ const SPRINT_STRAFE_ON = 5.3;
 const LOCO_RATE_MIN = 0.7, LOCO_RATE_MAX = 1.45, RUN_HYST = 0.15, SPRINT_ON = 6.6;
 // (anim3 r6 fix1) the rate (1/s) the arms leave a glide pose at when nothing takes over on the ground (animate): ~6 frames at 60 fps
 const ARM_HANDOVER_K = 30;
+const SPINE_W_MAX = 4;   // (anim3 r6 fix2) largest spine-pose weight change per second (see the _spW ease in animate)
 /** (W10 R1B) a pistol carry that takes the rifle leg clips (the stride-matched Mixamo set is loaded on this actor) */
 function pistolLegs(a) {
   const C = a.clips;
