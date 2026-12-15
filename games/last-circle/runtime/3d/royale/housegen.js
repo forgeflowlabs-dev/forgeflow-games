@@ -248,12 +248,19 @@ const QUOTAPOOL = {
 // room is, HOME_IDENTITY: the key phase 0, the bed's / sofa's / kitchen's / bath's sets, a dining table's chairs - never refused, still counted). It binds in EVERY phase, because
 // capOK (what catOf, the guarantee's cat5 and every stand-in answer through) refuses the piece: a cap in one phase only pushes its pieces into the later ones (prototype A).
 export const ROOM_CAP = true;
+// (W10 R6 fix round 2, lead item 2) the share of its offered loot-chest slots a HOME's lived rooms (living, bedroom, kitchen) keep. Thinning the furniture left
+// room for MORE chest slots - a slot only counts when a capsule can stand within reach of it and see it, and the removed clutter used to block that - and loot was
+// meant to stay as live (ashgrid 105 -> 131 offered, a real Standard match start +14 % chests). The rooms are still chosen by the SAME draws (the stream is unchanged);
+// this keeps the first share of them. Measured against live over 15 builds (3 maps x 5 seeds): living 110 -> 177 slots (x0.62), bedroom 145 -> 213 (x0.68), kitchen
+// 64 -> 97 (x0.66); a home's office / storage rooms (not thinned) 84 -> 89 and every other building are untouched.
+export const CHEST_SLOT_KEEP = 0.66;
 const ROOM_STAND = (a) => (a < 10 ? 4 : a < 20 ? 5 : a < 35 ? 5 : a < 60 ? 7 : 10 + Math.floor((a - 60) / 15));
 const ROOM_COVER = (a) => (a < 10 ? 0.3 : a < 20 ? 0.24 : a < 35 ? 0.22 : a < 60 ? 0.2 : 0.18);
-export const ROOM_WALL_MAX = 1, ROOM_TOP_MAX = 1;      // (wall-hung: one in a lived room - a cheap substantive piece the homes gate's density counts - none in a bath / hall)
-const HOME_NO_RUG = new Set(["bath", "kitchen", "hall"]);      // (a bath's / kitchen's / hall's rug: none; every other room: one rug and one picture / clock besides its sets' own)
+export const ROOM_WALL_MAX = 1, ROOM_TOP_MAX = 0;      // (wall-hung: one in a lived room - a cheap substantive piece the homes gate's density counts - none in a bath / hall; on-top: none past phase 0 - fix round 2, was 1: the nightstand's lamp and the sets' own tops are phase 0 / set pieces and stay)
+const HOME_NO_RUG = new Set(["bath", "kitchen", "hall", "bedroom"]);      // (a bath's / kitchen's / hall's / bedroom's rug: none (fix round 2: the bedroom's went too); every other room: one rug and one picture / clock besides its sets' own)
 // (W10 R6) the small clutter a HOME does not get (it stays in shops / stores / offices, where the work-density bars count it): a bin, a box / carton, a stool / ottoman, a coat rack, a floor lamp, a floor plant;
 // and the families a home's room holds one of (a second dresser / side table / armchair / bookcase is the crowd the owner sees; the sofa's and the table's own set members are exempt)
+const HOME_KIND_BAN = { bath: new Set(["chair", "chairMod", "chairRound", "chairDesk", "stool", "armchair", "ottoman", "filingCab"]), hall: new Set(["filingCab"]), kitchen: new Set(["chair", "chairMod", "chairRound", "chairDesk"]) };   // (W10 R6 fix 2: outside a dining set / nook the kitchen takes no chair - a table comes with its chairs or neither)
 const HOME_DROP = new Set(["trash", "box", "boxOpen", "stool", "ottoman", "coatRack", "lampSq", "lamp", "plant", "plantSmall", "dryer", "washer"]);
 const HOME_FAMILY = { dresser: "dresser", sideTable: "side", armchair: "arm", bookcase: "store", bookcaseOpen: "store", bookcaseWide: "store", bookcaseLow: "store", shelf: "store", shelfLow: "store" };
 const IDKEY = { nightLow: "nightstand", bedSingle: "bed", sofaDesign: "sofa", coffeeSq: "coffee", stoveBox: "stove", upperDbl: "upper", basinPed: "basin", tableCloth: "table", tableA: "table", diningTable: "table", drawerCab: "counter" };
@@ -785,11 +792,7 @@ const DENSE_IDS = { office: ["filingCab", "lockers2", "wallCab", "coatRack"],
   meeting: ["dresser", "officeChair", "art", "officeChair", "coatRack", "wallCab", "filingCab", "poster"],
   lobby: ["armchair", "coatRack", "art", "wallCab", "poster", "plant"],
   hall: ["lockers2", "wallCab", "coatRack"] };
-// (W10 R6) meeting 5 -> 6: the work-density bars (office 35 / meeting 25 / corridor 25 / lobby 25 per 100 m2) are NOT the owner's to loosen yet, so only the meeting room's margin (31.8 vs 25) is spent
-const DENSE_M2 = { office: 30, meeting: 6, lobby: 7, hall: 18 };
-// (W10 R6) a store room's / warehouse's stock and racks thinned (shop-density's bar is 18 per 100 m2 now); a SHOP keeps its stock, gondolas and cover (work-density shop >= 30)
-const STOCK_M2 = { shop: 3, storage: 9, warehouse: 9 };
-const RACK_M2 = { storage: 12, warehouse: 14 };
+const DENSE_M2 = { office: 30, meeting: 5, lobby: 7, hall: 18 };
 // phase 3's last resort: what may stand free in the open floor a doorway looks at
 const FREEPOOL = { living: ["armchair", "ottoman", "lampSq", "plant"], bedroom: ["chairMod", "lampSq", "plant"], kitchen: ["chairMod", "stool", "trash"], bath: ["trash", "plant"],
   office: ["chairMod", "plant", "box"], storage: ["boxStack", "crate", "carton"], ruin: ["rubble", "crate", "carton"], warehouse: ["box", "crate", "crateStack"], barn: ["crate", "box", "crateStack"], shop: ["box", "crate", "boxOpen"],
@@ -2850,7 +2853,7 @@ export function generate(parcel, opts) {
   // an 80 x 52 degree view and the ray to them meets no drawn structure (walls, slabs, steps, leaves; glass is seen through) - a stricter copy of
   // interiorcheck's furniture-in-view (88 x 57 degrees, one point). Pieces go where the entrant sees them first; a last phase adds cheap pieces in
   // view until every room shows >= VIEW_WANT pieces from its best entrance (or nothing fits: the floor plan, the doors, the budget).
-  const TAN_H = 0.9004, TAN_V = 0.5206, EYE_H = 1.62, VIEW_WANT = 3;      // (round 3: 42 x 27.5 deg half-angles, inside interiorcheck's 44 x 28.5; round 2 used 40 x 26)
+  const TAN_H = 0.9004, TAN_V = 0.5206, EYE_H = 1.62, VIEW_WANT = home ? 3 : 4;      // (W10 R6 fix round 2: only a HOME's doorway view target went 4 -> 3; every other building keeps its live target - the ruins, sheds and shops rose against live)      // (round 3: 42 x 27.5 deg half-angles, inside interiorcheck's 44 x 28.5; round 2 used 40 x 26)
   // the third-person camera's view (player.js: vertical 57 deg, 16:9 -> 88 deg across; judged a little inside: 84 x 54) and its boom
   const TAN_H3 = 0.9004, TAN_V3 = 0.5095, CAM3 = { dist: 4.2, shoulder: 0.7, lift: 0.25, r: 0.32, minD: 0.12 };      // (W10 R1A pass 3: r = player.js CAM_R, 0.28 -> 0.32)
   // camRayHit (player.js) over the structure colliders: the first t in (0, 1] at which the boom o + t d enters a box grown by r
@@ -3298,6 +3301,7 @@ export function generate(parcel, opts) {
     };
     const capOK = (c) => {
       if (!c || !home) return true;
+      if (ROOM_CAP && !setDepth && HOME_KIND_BAN[R.kind] && HOME_KIND_BAN[R.kind].has(c.id)) return null;     // (W10 R6 fix 2: a chair in a bath, a filing cabinet in a hall, a kitchen chair with no table)
       if (ROOM_CAP && HOME_DROP.has(c.id) && !setDepth) return null;
       if (ROOM_CAP && c.deco && phase !== 0 && phase !== 5 && !setDepth) {
         const L = roomLoad();
@@ -3748,7 +3752,8 @@ export function generate(parcel, opts) {
     // wall (corner, then centre spots), else free-standing on a 0.5 m lattice from the room's middle out (an armchair, a chair, a stool, a side table); every spot
     // still passes valid() and roomOK(). Round-robin with the other rooms of the storey (one piece per room per turn) inside the home's storey budget.
     // (W10 R1A) a breakfast nook: the small square table with its back to a wall, a chair at each free end facing it (a kitchen whose middle is its walkway)
-    const nook = () => {
+    const nook = () => { setDepth++; try { return nook0(); } finally { setDepth--; } };
+    const nook0 = () => {
       const ch = catOf("chairMod");
       if (!ch) return null;
       // (the square table: a chair at each free end; the long table: two chairs side by side in front of it)
@@ -3848,7 +3853,7 @@ export function generate(parcel, opts) {
         freeFails++;
         return null;
       };
-      for (let k = 0; k < Math.round(area / (STOCK_M2[kind] || 3)); k++) X.push(() => {
+      for (let k = 0; k < Math.round(area / 3); k++) X.push(() => {
         const id = (kind === "shop" ? ["shopShelf", "cartonOpen", "shopShelfLow", "carton"] : ["boxStack", "crate", "cartonOpen", "drum", "carton"])[k % (kind === "shop" ? 4 : 5)];     // (fix4: a shop's walls take stocked shelving)
         const tint = id === "drum" ? 0x4a6a7a : id === "crate" ? 0x8a6e50 : [0xa89a80, 0x8a9a8a, 0x9a8a7a, 0x8a8a9a][k % 4];
         const p = tryWall(id, "corner", { tint }) || (k % 3 === 0 ? (kind === "shop" ? freeStock("cartonOpen", tint)
@@ -4186,7 +4191,7 @@ export function generate(parcel, opts) {
         });
         later(() => { if (R.dining) return; const ch = rng() < 0.25 ? "chair" : "chairMod"; tableSet(rng() < 0.5 ? "table" : "tableCloth", ch, 4) || tableSet("table", "chair", 4); });
         later(() => tryWall("trash", "corner"));
-        wallDecor(["clock", "art"]);
+        wallDecor(home && ROOM_CAP ? ["art", "clock"] : ["clock", "art"]);     // (W10 R6 fix 2: a home's one clock is not the kitchen's - the hall takes it)
         later(() => tryWall("plant", "corner"));
         later(() => tryWall("wallShelf", "center"));
         if (area >= 20) later(() => { const b = tryWall("bookcaseLow", "corner", { tint: tintW }); if (b) stackOn(b, "plantSmall"); });
@@ -4358,10 +4363,10 @@ export function generate(parcel, opts) {
           later(() => rows(rng() < 0.5 ? "hayStack" : "palletLoad", Math.max(2, Math.round(area / 22)), 1.6, { wallGap: 1.3, tint: 0xb2875a, space: 0.3 }));
           later(() => tryWall("workbench", "center"));
         } else if (big) {
-          later(() => rows(rng() < 0.6 ? "rackRow" : "palletLoad", Math.max(3, Math.round(area / RACK_M2.warehouse)), 1.45, { tint: 0xb2875a }));
+          later(() => rows(rng() < 0.6 ? "rackRow" : "palletLoad", Math.max(3, Math.round(area / 9)), 1.45, { tint: 0xb2875a }));
           if (P.theme === "mill") later(() => tryWall("machine", "center"));
         } else {
-          later(() => { const go = rng() < 0.7; if (LB >= 4.4 && LA >= 4.4 && (go || WORK_FIT)) rows("rackRow", WORK_FIT ? Math.max(3, Math.round(area / RACK_M2.storage)) : 4, 1.4); });     // (W10 R3A: racks by area)
+          later(() => { const go = rng() < 0.7; if (LB >= 4.4 && LA >= 4.4 && (go || WORK_FIT)) rows("rackRow", WORK_FIT ? Math.max(4, Math.round(area / 8)) : 4, 1.4); });     // (W10 R3A: racks by area)
           later(() => tryWall("rackWall", "corner", { tint: tintW }));
         }
         later(() => tryWall("rackWall", "corner", { tint: tintW }));
@@ -4425,7 +4430,7 @@ export function generate(parcel, opts) {
     } else if (kind === "hall" && !core) {
       if (!home) later(() => coverPiece(["lockers", "lockers2", "shelfLow", "bookcase"]));      // (W10 R3A: a corridor's lockers / console)
       later(() => tryAt("runner", cu0, cv0, longU ? 1 : 0, pick(rng, RUG)));
-      wallDecor(["art", "clock"]);
+      wallDecor(home && ROOM_CAP ? ["clock", "art"] : ["art", "clock"]);
       later(() => tryWall("plant", "corner"));
       later(() => { const d = tryWall(rng() < 0.5 ? "dresser" : "sideTable", "center", { hTop: 1.0, tint: tintW }); if (d) stackOn(d, "lampTable"); });
       later(() => tryWall("coatRack", "corner"));
@@ -4437,7 +4442,7 @@ export function generate(parcel, opts) {
   // a chest slot on one non-hall room per floor
   for (let f = 0; f < S; f++) {
     const cands = roomRecs.filter((r) => r.floor === f && r.kind !== "hall" && r.kind !== "bath");
-    if (cands.length && rng() < 0.6) pick(rng, cands).chest = true;
+    if (cands.length) { const u = rng(); if (u < 0.6) { const cr = pick(rng, cands); if (u < 0.6 * (home && QUOTA_KINDS.has(cr.kind) ? CHEST_SLOT_KEEP : 1)) cr.chest = true; } }     // (W10 R6: the same draws as ever - only the slot's keep changes, see CHEST_SLOT_KEEP)
   }
   const roundRobin = (queues) => { const at = queues.map(() => 0); for (let more = true; more;) { more = false; for (let i = 0; i < queues.length; i++) { const q = queues[i]; if (at[i] < q.length) { q[at[i]++](); more = true; } } } };   // (W10 R1A, CPU: an index, not shift(); a queue only grows at its end)
   // the storey's budget: shares by area with a floor (a 6 m2 bathroom still gets its set), a reserve held back for the in-view pieces of phase 3
@@ -4739,18 +4744,22 @@ export function generate(parcel, opts) {
     // floor spots: reachable samples in the room, spread out
     // (never under or inside a piece: a coffee table, a pallet or a rug's crate is stepped over by the walk - its footprint is not floor to lie on)
     const um = underMask(f);
-    const spots = [];
-    for (const [i, j] of R.cells) {
-      const cu = (uL(i) + uL(i + 1)) / 2, cv = (vL(j) + vL(j + 1)) / 2;
-      // the reached sample nearest the cell's middle that is free floor (within 1.2 m): samples visited nearest first (SPOT_OFFS)
-      const ac = Math.floor((cu + W / 2 + RING) / GRID), bc = Math.floor((cv + D / 2 + RING) / GRID), se = wk.seen[f], rg = regS[f];
-      for (const [da, db] of SPOT_OFFS) {
-        const a = ac + da, b = bc + db;
-        if (a < 0 || b < 0 || a >= NU || b >= NV) continue;
-        const k = b * NU + a;
-        if (se[k] && rg[k] === R.ri && !um[k] && !inSwing(f, su(a), sv(b)) && (!reach || reach[k])) { spots.push(k); break; }
+    const cellSpots = (lane) => {
+      const out = [];
+      for (const [i, j] of R.cells) {
+        const cu = (uL(i) + uL(i + 1)) / 2, cv = (vL(j) + vL(j + 1)) / 2;
+        // the reached sample nearest the cell's middle that is free floor (within 1.2 m): samples visited nearest first (SPOT_OFFS)
+        const ac = Math.floor((cu + W / 2 + RING) / GRID), bc = Math.floor((cv + D / 2 + RING) / GRID), se = wk.seen[f], rg = regS[f];
+        for (const [da, db] of SPOT_OFFS) {
+          const a = ac + da, b = bc + db;
+          if (a < 0 || b < 0 || a >= NU || b >= NV) continue;
+          const k = b * NU + a;
+          if (se[k] && rg[k] === R.ri && !um[k] && !inSwing(f, su(a), sv(b)) && (!lane || !reach || reach[k])) { out.push(k); break; }
+        }
       }
-    }
+      return out;
+    };
+    const spots = cellSpots(true);
     shuffle(rng, spots);
     for (const k of spots) {
       if (want <= 0) break;
@@ -4759,6 +4768,18 @@ export function generate(parcel, opts) {
       if (loot.some((l) => l.f === f && (l.u - u) * (l.u - u) + (l.v - v) * (l.v - v) < 1.5 * 1.5)) continue;
       loot.push({ room: R, f, u, v, y: s[f], on: "floor" });
       want--;
+    }
+    // (W10 R6 fix round 2) the house's guaranteed point (its biggest room, see lootMain): a room so full that no lane reaches a spot (a big shed of 54-90 pieces: housegen.selftest
+    // "every house has loot points", 12 sheds) keeps ONE floor point by the plain reach rule it had before the lanes - never a second, never in another room
+    if (reach && R === lootMain && LOOT_KEEP >= 1 && !loot.some((l) => l.room === R)) {
+      const sp2 = cellSpots(false);
+      shuffle(rng, sp2);
+      for (const k of sp2) {
+        const a = k % NU, b = (k - a) / NU, u = su(a), v = sv(b);
+        if (um[k]) continue;
+        loot.push({ room: R, f, u, v, y: s[f], on: "floor" });
+        break;
+      }
     }
   }
   })();

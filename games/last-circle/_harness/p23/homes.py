@@ -37,8 +37,8 @@ W10 R3A rows (interiors II, plan lane R3A; same 12 builds):
                 above the ground floor) white, sRGB luminance >= 0.85                                                    [20.4 % of rooms without decor; plank curtains]
                 (fix5, ruling R3A-6) + >= 1 picture sampling the art atlas (assets/tex/interior_art.jpg, as meshData draws it on medium+) in >= 60 % of the homes'
                 living rooms, of the offices and of the lobbies, each; the atlas's 16 cells each a picture (luminance std >= 10)
-  shop-density  shop / storage / warehouse rooms (non-home buildings, not barns, not ruins): >= 18 pieces per 100 m2 pooled (every furniture record in the
-                room; owner 2026-12-15: was >= 30); >= 1 cover piece per 25 m2 pooled AND floor(area / 25) cover pieces in >= 90 % of those rooms. COVER = standing on the room's floor,
+  shop-density  shop / storage / warehouse rooms (non-home buildings, not barns, not ruins): >= 30 pieces per 100 m2 pooled (every furniture record in the
+                room; lead ruling R1 2026-12-15: back at 30); >= 1 cover piece per 25 m2 pooled AND floor(area / 25) cover pieces in >= 90 % of those rooms. COVER = standing on the room's floor,
                 not decor, >= 0.9 m tall, >= 0.7 m wide                                                                 [21 per 100 m2; a 125 m2 store with 4 pieces]
   office-cover  office / meeting / lobby / corridor (a hall of a non-home building) rooms: >= 90 % of each kind hold >= 1 cover piece   [office 24, meeting 12.9, corridor 0 %]
   work-density  (W10 R3A fix5, orchestrator rulings R3A-7 / R3A-8) pieces per 100 m2 pooled PER KIND: shops alone >= 30, offices >= 35, meeting rooms >= 25,
@@ -115,7 +115,9 @@ PLANTS = {
     "shed-flood": ({"sheds"}, [(TG, r"export const SHED_W = 1;", "export const SHED_W = 20;")]),
     "no-sets": ({"sets"}, [(HG, r"export const CENTRE_GROUPS = true;", "export const CENTRE_GROUPS = false;")]),
     "tri-flood": ({"tris"}, [(HG, r"export const TRI_BUDGET_HOME = 6000;", "export const TRI_BUDGET_HOME = 60000;"),
-                             (HG, r"export const QUOTA_M2 = 4;", "export const QUOTA_M2 = 1.5;")]),
+                             (HG, r"export const QUOTA_M2 = 4;", "export const QUOTA_M2 = 1.5;"),
+                             # (lead ruling R2 2026-12-15) the plant simulates a generator that floods rooms: the per-room cap must be off too
+                             (HG, r"export const ROOM_CAP = true;", "export const ROOM_CAP = false;")]),
     "loot-drop": ({"loot", "loot-density"}, [(HG, r"export const LOOT_KEEP = 1;", "export const LOOT_KEEP = 0.5;")]),
     "rng-leak": ({"determinism"}, [(HG, r"export const RNG_LEAK = false;", "export const RNG_LEAK = true;")]),
     "no-bath-set": ({"bath-set"}, [(HG, r"export const BATH_SET = true;", "export const BATH_SET = false;")]),
@@ -403,10 +405,10 @@ def judge_interiors(v, B, root=None):
             kinds[r["kind"]][2] += r["cover"]
             kinds[r["kind"]][3] += 1
         worst = min(sw, key=lambda r: (r["cover"] - r["area"] / 25.0, r["n"] / r["area"]))
-        v.check("shop-density", per >= 18 and cov >= 1 and okr >= 90,
-                "%d rooms, %.0f m2: %.1f pieces per 100 m2 pooled (bar >= 18); cover %.2f per 25 m2 pooled (bar >= 1); rooms with floor(area / 25) cover pieces %.1f %% (bar >= 90); by kind %s; e.g. %s %s %.1f m2 %d pieces %d cover" % (
+        v.check("shop-density", per >= 30 and cov >= 1 and okr >= 90,
+                "%d rooms, %.0f m2: %.1f pieces per 100 m2 pooled (bar >= 30); cover %.2f per 25 m2 pooled (bar >= 1); rooms with floor(area / 25) cover pieces %.1f %% (bar >= 90); by kind %s; e.g. %s %s %.1f m2 %d pieces %d cover" % (
                     len(sw), area, per, cov, okr, "; ".join("%s %d rooms %.1f / 100 m2, cover %.2f / 25 m2" % (k, q[3], 100.0 * q[0] / q[1], 25.0 * q[2] / q[1]) for k, q in sorted(kinds.items())),
-                    worst["h"], worst["kind"], worst["area"], worst["n"], worst["cover"]), ">= 18 / 100 m2, >= 1 cover / 25 m2, >= 90 % of rooms")
+                    worst["h"], worst["kind"], worst["area"], worst["n"], worst["cover"]), ">= 30 / 100 m2, >= 1 cover / 25 m2, >= 90 % of rooms")
     # (W10 R3A fix5, orchestrator ruling R3A-7 / R3A-8) work-density: pieces per 100 m2 pooled PER KIND (every furniture record in the room, as shop-density
     # counts): shops alone >= 30 (shop-density pools them with storage / warehouse), offices >= 35, meeting rooms >= 25, corridors >= 25, lobbies >= 25 - the bars
     # as the ruling gives them (audit / pass-4 values: shop 27.9, office 29.4, meeting 15.4, corridor 21.0)
