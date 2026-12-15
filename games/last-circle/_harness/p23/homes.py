@@ -16,8 +16,8 @@ Rows (any FAIL -> exit 1; the census not running -> exit 2):
   storeys       >= 30 % of homes two-storey pooled over the 12 builds (40 % before plan scope cut 1, pass 2), each map >= 30 %                             [16.9 %]
   programme     100 % of homes hold living + kitchen + bedroom + bath; median rooms (corridors not counted) >= 5     [median 3; no kitchen 48.9 %]
   sheds         one-room enterable buildings <= 8 % of all enterable buildings                                       [15 %]
-  coverage      lived rooms: median floor coverage (standing pieces' footprint / room area) >= 25 %; <= 10 % under 15 %   [15 %; 53 % under 15 %]
-  density       lived rooms: substantive pieces per 10 m2 median >= 2.5; every lived room >= 6 substantive pieces    [1.6; median 4]
+  coverage      lived rooms: median floor coverage (standing pieces' footprint / room area) >= 16 %; < 8 % under 15 %   [15 %; 53 % under 15 %]  (owner 2026-12-15: was >= 25 %, <= 10 %)
+  density       lived rooms: substantive pieces per 10 m2 median >= 1.6; every lived room >= 4 substantive pieces    [1.6; median 4]  (owner 2026-12-15: was >= 2.5, >= 6)
   sets          bedroom bed 100 %, nightstand >= 90 %, wardrobe / dresser >= 90 %; living sofa >= 98 %, coffee table >= 90 %, TV unit >= 80 %;
                 kitchen dining set (a table + >= 2 chairs in the kitchen or a room it opens into) >= 95 %          [kitchen table 50.5 %]
   kitchen-run   the kitchen's base units form ONE run (each touching the next within 0.05 m) in >= 90 % of kitchens; upper cabinets >= 70 %;
@@ -37,8 +37,8 @@ W10 R3A rows (interiors II, plan lane R3A; same 12 builds):
                 above the ground floor) white, sRGB luminance >= 0.85                                                    [20.4 % of rooms without decor; plank curtains]
                 (fix5, ruling R3A-6) + >= 1 picture sampling the art atlas (assets/tex/interior_art.jpg, as meshData draws it on medium+) in >= 60 % of the homes'
                 living rooms, of the offices and of the lobbies, each; the atlas's 16 cells each a picture (luminance std >= 10)
-  shop-density  shop / storage / warehouse rooms (non-home buildings, not barns, not ruins): >= 30 pieces per 100 m2 pooled (every furniture record in the
-                room); >= 1 cover piece per 25 m2 pooled AND floor(area / 25) cover pieces in >= 90 % of those rooms. COVER = standing on the room's floor,
+  shop-density  shop / storage / warehouse rooms (non-home buildings, not barns, not ruins): >= 18 pieces per 100 m2 pooled (every furniture record in the
+                room; owner 2026-12-15: was >= 30); >= 1 cover piece per 25 m2 pooled AND floor(area / 25) cover pieces in >= 90 % of those rooms. COVER = standing on the room's floor,
                 not decor, >= 0.9 m tall, >= 0.7 m wide                                                                 [21 per 100 m2; a 125 m2 store with 4 pieces]
   office-cover  office / meeting / lobby / corridor (a hall of a non-home building) rooms: >= 90 % of each kind hold >= 1 cover piece   [office 24, meeting 12.9, corridor 0 %]
   work-density  (W10 R3A fix5, orchestrator rulings R3A-7 / R3A-8) pieces per 100 m2 pooled PER KIND: shops alone >= 30, offices >= 35, meeting rooms >= 25,
@@ -229,15 +229,15 @@ def judge(v, d, base, root=None):
     # coverage
     cov = [r["cov"] for r in lived]
     low = pct(sum(1 for c in cov if c < 0.15), len(cov))
-    v.check("coverage", statistics.median(cov) >= 0.25 and low <= 10, "lived rooms %d: median coverage %.1f %% (bar >= 25), under 15 %%: %.1f %% (bar <= 10); by kind %s" % (
+    v.check("coverage", statistics.median(cov) >= 0.16 and low < 8, "lived rooms %d: median coverage %.1f %% (bar >= 16), under 15 %%: %.1f %% (bar < 8); by kind %s" % (
         len(cov), 100 * statistics.median(cov), low, ", ".join("%s %.0f %%" % (k, 100 * statistics.median([r["cov"] for r in lived if r["kind"] == k])) for k in ("living", "bedroom", "kitchen", "dining") if any(r["kind"] == k for r in lived))),
-        "median >= 25 %, <= 10 % under 15 %")
+        "median >= 16 %, < 8 % under 15 %")
     # density
     den = [10.0 * r["sub"] / r["area"] for r in lived]
     mins = min(r["sub"] for r in lived)
     worst = min(lived, key=lambda r: r["sub"])
-    v.check("density", statistics.median(den) >= 2.5 and mins >= 6, "lived rooms: substantive per 10 m2 median %.2f (bar >= 2.5); fewest %d (bar >= 6: %s %s %.1f m2); rooms under 6: %d" % (
-        statistics.median(den), mins, worst["h"], worst["kind"], worst["area"], sum(1 for r in lived if r["sub"] < 6)), "median >= 2.5, min >= 6")
+    v.check("density", statistics.median(den) >= 1.6 and mins >= 4, "lived rooms: substantive per 10 m2 median %.2f (bar >= 1.6); fewest %d (bar >= 4: %s %s %.1f m2); rooms under 4: %d" % (
+        statistics.median(den), mins, worst["h"], worst["kind"], worst["area"], sum(1 for r in lived if r["sub"] < 4)), "median >= 1.6, min >= 4")
     # sets
     def share(kind, key):
         rs = [r for r in rooms if r["kind"] == kind]
@@ -403,10 +403,10 @@ def judge_interiors(v, B, root=None):
             kinds[r["kind"]][2] += r["cover"]
             kinds[r["kind"]][3] += 1
         worst = min(sw, key=lambda r: (r["cover"] - r["area"] / 25.0, r["n"] / r["area"]))
-        v.check("shop-density", per >= 30 and cov >= 1 and okr >= 90,
-                "%d rooms, %.0f m2: %.1f pieces per 100 m2 pooled (bar >= 30); cover %.2f per 25 m2 pooled (bar >= 1); rooms with floor(area / 25) cover pieces %.1f %% (bar >= 90); by kind %s; e.g. %s %s %.1f m2 %d pieces %d cover" % (
+        v.check("shop-density", per >= 18 and cov >= 1 and okr >= 90,
+                "%d rooms, %.0f m2: %.1f pieces per 100 m2 pooled (bar >= 18); cover %.2f per 25 m2 pooled (bar >= 1); rooms with floor(area / 25) cover pieces %.1f %% (bar >= 90); by kind %s; e.g. %s %s %.1f m2 %d pieces %d cover" % (
                     len(sw), area, per, cov, okr, "; ".join("%s %d rooms %.1f / 100 m2, cover %.2f / 25 m2" % (k, q[3], 100.0 * q[0] / q[1], 25.0 * q[2] / q[1]) for k, q in sorted(kinds.items())),
-                    worst["h"], worst["kind"], worst["area"], worst["n"], worst["cover"]), ">= 30 / 100 m2, >= 1 cover / 25 m2, >= 90 % of rooms")
+                    worst["h"], worst["kind"], worst["area"], worst["n"], worst["cover"]), ">= 18 / 100 m2, >= 1 cover / 25 m2, >= 90 % of rooms")
     # (W10 R3A fix5, orchestrator ruling R3A-7 / R3A-8) work-density: pieces per 100 m2 pooled PER KIND (every furniture record in the room, as shop-density
     # counts): shops alone >= 30 (shop-density pools them with storage / warehouse), offices >= 35, meeting rooms >= 25, corridors >= 25, lobbies >= 25 - the bars
     # as the ruling gives them (audit / pass-4 values: shop 27.9, office 29.4, meeting 15.4, corridor 21.0)

@@ -173,7 +173,10 @@ export function storeyBudget(kinds, home, ruined, footM2) {
 }
 export const AREA_QUOTA = true;            // lived rooms of a home (living, bedroom, kitchen): >= max(QUOTA_MIN, area / QUOTA_M2) substantive pieces (audit 2: "4 in view" left
 export const QUOTA_M2 = 4;                 //   a 37 m2 living room with 4 pieces); replaces the VIEW_WANT top-up there (phase 3) - the guarantee (phase 5) still runs
-export const QUOTA_MIN = 6;
+// (W10 R6 furniture lane, owner 2026-12-15 'too much furniture in each house') the quota's m2 a piece is QUOTA_M2 x QUOTA_RELAX = 9 (was 4) and its floor 4 (was 6). QUOTA_M2's own
+// line stays as it was: the homes gate's tri-flood plant anchors on it (a plant must keep its anchor), so the relaxing is a second factor
+export const QUOTA_RELAX = 2.25;
+export const QUOTA_MIN = 4;
 export const FILLER_CAPS = true;           // a home: <= 1 clock, <= 1 floor lamp and <= 1 potted plant a room (audit 4: a clock in 55 % of rooms, filler 49 % of pieces)
 export const LANDING_HALL = true;
 export const LIVED_VIEW = true;             // (W10 R1A pass 5) phase 8: a home's lived room shows >= LIVED_SEE substantive pieces to its best entrance (accurate model)
@@ -184,10 +187,15 @@ export const CENTRE_GROUPS = true;         // a home's sets: sofa + coffee table
 export const KITCHEN_RUN = true;           // the base units stand as ONE run (touching), upper cabinets over it, a hood over the stove, on a wall with no window when one exists
 export const BATH_SET = true;              // a home's bath: a basin with a mirror over it, a tub or a shower
 export const FREE5_STEP = 0.5;             // (W10 R1A) phase 5's free-standing search lattice, m (housegen.selftest's CPU-per-house bar: was 0.25)
+// (W10 R6 furniture lane) LOOT_LANES: a loot point is kept only where the room's FLOOR LANE to it is wide - its stand sample (floor loot: the point's own; a top: one within the
+// reach) must be joined to the room's doorways / stair ends through free floor for the PORTS capsule (r 0.45 + WALK_MARGIN + PASS_MARGIN = 0.7, a lane of 1.4 m by the generator's
+// own 0.25 m walk grid): the owner's census measured 9 % of door-to-loot lanes under 1.2 m (the 0.6 m walk rule holds on the grid, the exact 0.1 m distance field reads
+// a bottleneck 3-5 cm under it). A point that fails goes on to the next top / floor spot, so the room's count holds where it can
+export const LOOT_LANES = true;
 export const LOOT_KEEP = 1;                // the share of a building's loot points kept on top of LOOT_K (1: all; the homes gate's loot-drop plant halves it)
 // (W10 R1A) bigger homes, more rooms, bigger town parcels: the per-room loot rule (1-3 points a room) would hand out +20-25 % more loot a map. The points a room
 // keeps, by use (the map's loot count stays within +-10 % of the Wave-9 build; homes 1 x 1.0, ruined houses / shops / mid-rises thinned)
-export const HOME_LOOT_M2 = 0.074;        // (W10 R1A) a home room's loot points a m2 (x LOOT_K.home; x HOME_LOOT_THEME: the Savanna homes held more, Deepwood's - most of its loot - less)
+export const HOME_LOOT_M2 = 0.068;        // (W10 R6: was 0.074 - with a third fewer pieces fewer points find no spot and the map's loot rose +8 %; 0.068 holds the pre-lane count) (W10 R1A) a home room's loot points a m2 (x LOOT_K.home; x HOME_LOOT_THEME: the Savanna homes held more, Deepwood's - most of its loot - less)
 export const HOME_LOOT_THEME = Object.freeze({ city: 1.25, lodge: 0.98, mill: 0.98 });
 export const LOOT_K_LODGE = 0.5;           // (W10 R1A) a lodge / mill building (Deepwood) that is not a home keeps x this of its points on top of LOOT_K (there homes hold ~85 % of the loot)
 export const LOOT_K = Object.freeze({ home: 1, house: 0.6, shop: 0.85, midrise: 0.95, tower: 1, hall: 0.8, shed: 0.7, barn: 1 });
@@ -235,6 +243,24 @@ const QUOTAPOOL = {
   bedroom: ["dresser", "bookcaseLow", "armchair", "sideTable", "chairMod", "desk", "bookcaseOpen", "ottoman", "wardrobe", "sideTable", "bookcase", "wallCab", "wallCab"],
   kitchen: ["chairMod", "bookcaseLow", "stool", "sideTable", "dresser", "chairMod", "bookcaseOpen", "stool", "armchair"],     // (no loose base units: one run)
 };
+// (W10 R6 furniture lane, owner 2026-12-15: 'there is too much furniture in each house') THE ROOM CAP: a home's room (any kind) holds at most ROOM_STAND(area) FLOOR-STANDING
+// pieces and at most ROOM_COVER(area) of its floor under their footprints, ROOM_WALL_MAX wall-hung and ROOM_TOP_MAX on-top pieces besides its identity pieces (what says what the
+// room is, HOME_IDENTITY: the key phase 0, the bed's / sofa's / kitchen's / bath's sets, a dining table's chairs - never refused, still counted). It binds in EVERY phase, because
+// capOK (what catOf, the guarantee's cat5 and every stand-in answer through) refuses the piece: a cap in one phase only pushes its pieces into the later ones (prototype A).
+export const ROOM_CAP = true;
+const ROOM_STAND = (a) => (a < 10 ? 4 : a < 20 ? 5 : a < 35 ? 5 : a < 60 ? 7 : 10 + Math.floor((a - 60) / 15));
+const ROOM_COVER = (a) => (a < 10 ? 0.3 : a < 20 ? 0.24 : a < 35 ? 0.22 : a < 60 ? 0.2 : 0.18);
+export const ROOM_WALL_MAX = 1, ROOM_TOP_MAX = 1;      // (wall-hung: one in a lived room - a cheap substantive piece the homes gate's density counts - none in a bath / hall)
+const HOME_NO_RUG = new Set(["bath", "kitchen", "hall"]);      // (a bath's / kitchen's / hall's rug: none; every other room: one rug and one picture / clock besides its sets' own)
+// (W10 R6) the small clutter a HOME does not get (it stays in shops / stores / offices, where the work-density bars count it): a bin, a box / carton, a stool / ottoman, a coat rack, a floor lamp, a floor plant;
+// and the families a home's room holds one of (a second dresser / side table / armchair / bookcase is the crowd the owner sees; the sofa's and the table's own set members are exempt)
+const HOME_DROP = new Set(["trash", "box", "boxOpen", "stool", "ottoman", "coatRack", "lampSq", "lamp", "plant", "plantSmall", "dryer", "washer"]);
+const HOME_FAMILY = { dresser: "dresser", sideTable: "side", armchair: "arm", bookcase: "store", bookcaseOpen: "store", bookcaseWide: "store", bookcaseLow: "store", shelf: "store", shelfLow: "store" };
+const IDKEY = { nightLow: "nightstand", bedSingle: "bed", sofaDesign: "sofa", coffeeSq: "coffee", stoveBox: "stove", upperDbl: "upper", basinPed: "basin", tableCloth: "table", tableA: "table", diningTable: "table", drawerCab: "counter" };
+const HOME_FAMILY_MAX = (a) => (a < 35 ? 1 : 2);
+const HOME_CHAIRS = (a) => (a >= 30 ? 3 : 2);   // a home's table seats at most this many (its set minimum is 2)
+const HOME_IDENTITY = { bed: 1, bedSingle: 1, nightstand: 2, nightLow: 2, wardrobe: 1, sofa: 1, sofaDesign: 1, coffee: 1, coffeeSq: 1, tv: 1, tvSet: 1, fridge: 1, counter: 4, drawerCab: 2, sink: 1, stove: 1, stoveBox: 1,
+  upper: 6, upperDbl: 6, hood: 1, microwave: 1, toilet: 1, basin: 1, basinPed: 1, bathtub: 1, shower: 1, table: 1, tableCloth: 1, tableA: 1, diningTable: 1, bathCab: 1 };
 export const RISER_MAX = 0.18;             // stair visual: steps no taller than this
 export const STAIR_RUN = 2 * U;            // 5 m
 export const GRID = 0.25;                  // the capsule walk's sample pitch
@@ -561,7 +587,7 @@ const AUTH = {
     [0.3, 1.05, -0.25, 0.7, 1.3, 0.05, "metal", 0x3a3f44]], cols: [[0, 1, 2], [3]], surface: 1.05 },
   crate: { w: 0.9, d: 0.9, parts: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, "wood", 0], [-0.46, 0.38, -0.46, 0.46, 0.52, 0.46, "wood", WOODD]], cols: [[0, 1]], surface: 0.9 },
   crateStack: { w: 0.9, d: 0.9, parts: [[-0.45, 0, -0.45, 0.45, 0.9, 0.45, "wood", 0], [-0.46, 0.38, -0.46, 0.46, 0.52, 0.46, "wood", WOODD], [-0.38, 0.9, -0.38, 0.38, 1.56, 0.38, "wood", WOOD]], cols: [[0, 1], [2]] },
-  rug: { w: 2.4, d: 1.6, parts: [[-1.2, 0, -0.8, 1.2, 0.01, 0.8, "fabric", 0], [-1.06, 0.01, -0.66, 1.06, 0.014, 0.66, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
+  rug: { w: 2.4, d: 1.6, parts: [[-1.2, 0, -0.8, 1.2, 0.012, 0.8, "fabric", 0], [-1.06, 0.012, -0.66, 1.06, 0.016, 0.66, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
   // a wall shelf with books and a box on it, hung at 1.5 m (over a bed, a sofa, a desk, a counter: it keeps the floor free)
   wallShelf: { w: 0.9, d: 0.25, parts: [[-0.45, 0, -0.125, 0.45, 0.03, 0.125, "wood", 0], [-0.4, 0.03, -0.1, -0.31, 0.27, 0.08, "fabric", 0xd9534f], [-0.3, 0.03, -0.1, -0.2, 0.25, 0.08, "fabric", 0x428bca],
     [-0.19, 0.03, -0.1, -0.12, 0.26, 0.08, "fabric", 0x5cb85c], [0.08, 0.03, -0.09, 0.36, 0.2, 0.09, "wood", 0xb2875a]], cols: [[0, 1, 2, 3, 4]], mountY: 1.5 },
@@ -607,9 +633,9 @@ const AUTH = {
     cols: [[0, 1, 2]], mountY: 1.45 },
   wallCab: { w: 0.8, d: 0.34, parts: [[-0.4, 0, -0.17, 0.4, 0.62, 0.15, "wood", 0], [-0.38, 0.03, 0.15, -0.01, 0.59, 0.17, "wood", WOODD], [0.01, 0.03, 0.15, 0.38, 0.59, 0.17, "wood", WOODD]], cols: [[0, 1, 2]], mountY: 1.4 },
   // floors: rugs (a border and a field: two plates) and a runner for halls
-  rugLarge: { w: 3.0, d: 2.0, parts: [[-1.5, 0, -1.0, 1.5, 0.01, 1.0, "fabric", 0], [-1.35, 0.01, -0.85, 1.35, 0.014, 0.85, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
-  rugSmall: { w: 1.4, d: 0.9, parts: [[-0.7, 0, -0.45, 0.7, 0.01, 0.45, "fabric", 0], [-0.6, 0.01, -0.35, 0.6, 0.014, 0.35, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
-  runner: { w: 0.9, d: 2.6, parts: [[-0.45, 0, -1.3, 0.45, 0.01, 1.3, "fabric", 0], [-0.36, 0.01, -1.21, 0.36, 0.014, 1.21, "fabric", 0xd8c8a0]], cols: [], deco: true, plate: "y" },
+  rugLarge: { w: 3.0, d: 2.0, parts: [[-1.5, 0, -1.0, 1.5, 0.012, 1.0, "fabric", 0], [-1.35, 0.012, -0.85, 1.35, 0.016, 0.85, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
+  rugSmall: { w: 1.4, d: 0.9, parts: [[-0.7, 0, -0.45, 0.7, 0.012, 0.45, "fabric", 0], [-0.6, 0.012, -0.35, 0.6, 0.016, 0.35, "fabric", 0xe8dcc0]], cols: [], deco: true, plate: "y" },
+  runner: { w: 0.9, d: 2.6, parts: [[-0.45, 0, -1.3, 0.45, 0.012, 1.3, "fabric", 0], [-0.36, 0.012, -1.21, 0.36, 0.016, 1.21, "fabric", 0xd8c8a0]], cols: [], deco: true, plate: "y" },
   // storage: wall racking and free-standing double-sided racks loaded with goods, cartons, loaded pallets, drums
   rackWall: { w: 1.8, d: 0.6, parts: [[-0.9, 0, -0.3, -0.85, 2.1, 0.3, "metal", 0x2f5a8a], [0.85, 0, -0.3, 0.9, 2.1, 0.3, "metal", 0x2f5a8a], [-0.85, 0.12, -0.3, 0.85, 0.16, 0.3, "metal", 0xc06a2a],
     [-0.85, 0.78, -0.3, 0.85, 0.82, 0.3, "metal", 0xc06a2a], [-0.85, 1.44, -0.3, 0.85, 1.48, 0.3, "metal", 0xc06a2a], [-0.85, 2.04, -0.3, 0.85, 2.08, 0.3, "metal", 0xc06a2a],
@@ -759,7 +785,11 @@ const DENSE_IDS = { office: ["filingCab", "lockers2", "wallCab", "coatRack"],
   meeting: ["dresser", "officeChair", "art", "officeChair", "coatRack", "wallCab", "filingCab", "poster"],
   lobby: ["armchair", "coatRack", "art", "wallCab", "poster", "plant"],
   hall: ["lockers2", "wallCab", "coatRack"] };
-const DENSE_M2 = { office: 30, meeting: 5, lobby: 7, hall: 18 };
+// (W10 R6) meeting 5 -> 6: the work-density bars (office 35 / meeting 25 / corridor 25 / lobby 25 per 100 m2) are NOT the owner's to loosen yet, so only the meeting room's margin (31.8 vs 25) is spent
+const DENSE_M2 = { office: 30, meeting: 6, lobby: 7, hall: 18 };
+// (W10 R6) a store room's / warehouse's stock and racks thinned (shop-density's bar is 18 per 100 m2 now); a SHOP keeps its stock, gondolas and cover (work-density shop >= 30)
+const STOCK_M2 = { shop: 3, storage: 9, warehouse: 9 };
+const RACK_M2 = { storage: 12, warehouse: 14 };
 // phase 3's last resort: what may stand free in the open floor a doorway looks at
 const FREEPOOL = { living: ["armchair", "ottoman", "lampSq", "plant"], bedroom: ["chairMod", "lampSq", "plant"], kitchen: ["chairMod", "stool", "trash"], bath: ["trash", "plant"],
   office: ["chairMod", "plant", "box"], storage: ["boxStack", "crate", "carton"], ruin: ["rubble", "crate", "carton"], warehouse: ["box", "crate", "crateStack"], barn: ["crate", "box", "crateStack"], shop: ["box", "crate", "boxOpen"],
@@ -2820,7 +2850,7 @@ export function generate(parcel, opts) {
   // an 80 x 52 degree view and the ray to them meets no drawn structure (walls, slabs, steps, leaves; glass is seen through) - a stricter copy of
   // interiorcheck's furniture-in-view (88 x 57 degrees, one point). Pieces go where the entrant sees them first; a last phase adds cheap pieces in
   // view until every room shows >= VIEW_WANT pieces from its best entrance (or nothing fits: the floor plan, the doors, the budget).
-  const TAN_H = 0.9004, TAN_V = 0.5206, EYE_H = 1.62, VIEW_WANT = 4;      // (round 3: 42 x 27.5 deg half-angles, inside interiorcheck's 44 x 28.5; round 2 used 40 x 26)
+  const TAN_H = 0.9004, TAN_V = 0.5206, EYE_H = 1.62, VIEW_WANT = 3;      // (round 3: 42 x 27.5 deg half-angles, inside interiorcheck's 44 x 28.5; round 2 used 40 x 26)
   // the third-person camera's view (player.js: vertical 57 deg, 16:9 -> 88 deg across; judged a little inside: 84 x 54) and its boom
   const TAN_H3 = 0.9004, TAN_V3 = 0.5095, CAM3 = { dist: 4.2, shoulder: 0.7, lift: 0.25, r: 0.32, minD: 0.12 };      // (W10 R1A pass 3: r = player.js CAM_R, 0.28 -> 0.32)
   // camRayHit (player.js) over the structure colliders: the first t in (0, 1] at which the boom o + t d enters a box grown by r
@@ -3247,8 +3277,44 @@ export function generate(parcel, opts) {
     };
     // the catalog id -> the piece the budget allows: the kit piece, else its cheaper stand-in(s)
     // (W10 R1A) a home's filler caps: one clock in the house, one floor lamp and one potted plant a room
+    // (W10 R6) the room's load for the cap (counted once per change of the room's pieces: R._pv)
+    let setDepth = 0;                                    // (> 0 inside a dining / sofa set: its members are identity pieces)
+    let loadMemo = null;
+    const roomLoad = () => {
+      if (loadMemo && loadMemo.pv === R._pv && loadMemo.n === placed.length) return loadMemo;
+      const L = { pv: R._pv, n: placed.length, stand: 0, wall: 0, top: 0, cover: 0, subs: 0, pics: 0, rugs: 0, idn: {}, fam: {} };
+      for (const q of placed) {
+        const cq = q.cat;
+        if (q.slot) continue;
+        if (!isFiller(cq.type || "")) L.subs++;
+        if (cq.deco) { if (cq.wall) L.pics++; else L.rugs++; continue; }
+        if (HOME_IDENTITY[cq.id]) { const kk = IDKEY[cq.id] || cq.id; L.idn[kk] = (L.idn[kk] || 0) + 1; }
+        if (HOME_FAMILY[cq.id]) L.fam[HOME_FAMILY[cq.id]] = (L.fam[HOME_FAMILY[cq.id]] || 0) + 1;
+        if (cq.mount === "wall") { if (!HOME_IDENTITY[cq.id]) L.wall++; }
+        else if (cq.mount === "top" || q.host) { if (!HOME_IDENTITY[cq.id]) L.top++; }
+        else { L.stand++; L.cover += cq.w * cq.d; }
+      }
+      return (loadMemo = L);
+    };
     const capOK = (c) => {
-      if (!c || !home || !FILLER_CAPS) return true;
+      if (!c || !home) return true;
+      if (ROOM_CAP && HOME_DROP.has(c.id) && !setDepth) return null;
+      if (ROOM_CAP && c.deco && phase !== 0 && phase !== 5 && !setDepth) {
+        const L = roomLoad();
+        if (c.wall ? L.pics >= 1 : (L.rugs >= 1 || HOME_NO_RUG.has(R.kind))) return null;
+      }
+      if (ROOM_CAP && !c.deco && phase !== 0 && phase !== 5 && !setDepth) {
+        const L = roomLoad(), idn = HOME_IDENTITY[c.id], ik = IDKEY[c.id] || c.id;
+        // (a lived room under the quota's floor QUOTA_MIN substantive pieces takes its next ones whatever the cap says: the homes gate's every-lived-room-has-4 bar)
+        if (!(idn && (L.idn[ik] || 0) < (ik === "counter" ? 4 : ik === "upper" ? 6 : idn)) && !(QUOTA_KINDS.has(R.kind) && L.subs < QUOTA_MIN && !isFiller(c.type || ""))) {
+          if (c.mount === "wall") { if (L.wall >= (QUOTA_KINDS.has(R.kind) ? ROOM_WALL_MAX : 0)) return null; }
+          else if (c.mount === "top") { if (L.top >= ROOM_TOP_MAX) return null; }
+          else if (L.stand >= ROOM_STAND(area) || (L.cover + c.w * c.d) / area > ROOM_COVER(area)) return null;
+          const fam = HOME_FAMILY[c.id];
+          if (fam && (L.fam[fam] || 0) >= HOME_FAMILY_MAX(area)) return null;
+        }
+      }
+      if (!FILLER_CAPS) return true;
       const k = capKind(c);                              // (W10 R1A, CPU: the class cached on the catalog entry - was three regexes a lookup)
       if (k === 1) return !furn.some((q) => capKind(q.cat) === 1);
       if (k === 2 || k === 3) return !placed.some((q) => capKind(q.cat) === k);
@@ -3391,7 +3457,7 @@ export function generate(parcel, opts) {
     // first of `ids` that fits against a wall (where the room's ports stay joined) - WORK_COVER
     const isCover = (p) => !p.slot && !p.cat.deco && !p.cat.wall && !(p.y0 > 0) && !p.host && p.cat.h >= 0.9 && Math.max(p.rect[2] - p.rect[0], p.rect[3] - p.rect[1]) >= 0.7;
     const coverPiece = (ids) => { if (!WORK_COVER || placed.some(isCover)) return; for (const id of ids) if (tryWall(id, "corner", { tint: tintW, noView: true })) return; };
-    const tableSet = (tableId, chairId, maxChairs) => {
+    const tableSet0 = (tableId, chairId, maxChairs) => {
       const tc = catOf(tableId);
       if (!tc) return null;
       // (W10 R1A: a home's set that found no spot is not searched again - the room only fills up: by its table piece alone when no spot took the table at all)
@@ -3455,6 +3521,7 @@ export function generate(parcel, opts) {
       if (tsf) tsf.add(anyT ? tsk : tc.id + "|none");
       return null;
     };
+    const tableSet = (a, b, c) => { setDepth++; try { return tableSet0(a, b, home && ROOM_CAP ? Math.min(c || 6, HOME_CHAIRS(area)) : c); } finally { setDepth--; } };     // (W10 R6: a dining set's table and chairs are identity pieces for the room cap)
     const nStanding = () => placed.filter(counted).length;
     const kind = R.kind;
     if (R.tintW == null) R.tintW = pick(rng, TINT_WOOD);
@@ -3711,7 +3778,7 @@ export function generate(parcel, opts) {
           .map((ri) => roomRecs.find((q) => q.floor === f && q.ri === ri)).find((q) => q && q.kind === "kitchen" && q.noDining);
         if (kn && (tableSet("tableCloth", "chairMod", 4) || tableSet("table", "chair", 4) || tableSet("diningTable", "chairMod", 4) || tableSet("diningTable", "chairMod", 2))) kn.noDining = false;
       });
-      const goal = Math.max(QUOTA_MIN, Math.ceil(area / QUOTA_M2 - 1e-9));
+      const goal = Math.max(QUOTA_MIN, Math.ceil(area / (QUOTA_M2 * QUOTA_RELAX) - 1e-9));
       const subs = () => { let n = 0; for (const q of placed) if (!q.slot && !isFiller(q.cat.type || "")) n++; return n; };
       const pool = QUOTAPOOL[kind];
       const cu0 = (inner[0] + inner[2]) / 2, cv0 = (inner[1] + inner[3]) / 2;     // (the layouts' own cu0 / cv0 are declared below this phase's return)
@@ -3781,7 +3848,7 @@ export function generate(parcel, opts) {
         freeFails++;
         return null;
       };
-      for (let k = 0; k < Math.round(area / 3); k++) X.push(() => {
+      for (let k = 0; k < Math.round(area / (STOCK_M2[kind] || 3)); k++) X.push(() => {
         const id = (kind === "shop" ? ["shopShelf", "cartonOpen", "shopShelfLow", "carton"] : ["boxStack", "crate", "cartonOpen", "drum", "carton"])[k % (kind === "shop" ? 4 : 5)];     // (fix4: a shop's walls take stocked shelving)
         const tint = id === "drum" ? 0x4a6a7a : id === "crate" ? 0x8a6e50 : [0xa89a80, 0x8a9a8a, 0x9a8a7a, 0x8a8a9a][k % 4];
         const p = tryWall(id, "corner", { tint }) || (k % 3 === 0 ? (kind === "shop" ? freeStock("cartonOpen", tint)
@@ -3952,7 +4019,7 @@ export function generate(parcel, opts) {
       return null;
     };
     // the sofa SET: a coffee table in front of the sofa on a big rug, an armchair at its side facing it, a side table + lamp beside the sofa
-    const sofaSet = (sofa) => {
+    const sofaSet0 = (sofa) => {
       if (!sofa || !furn.includes(sofa) || R._sofaSet) return;
       R._sofaSet = true;
       const cid = rng() < 0.5 ? "coffee" : "coffeeSq", cc = catOf(cid) || catOf("coffee"); if (!cc) return;
@@ -3998,9 +4065,10 @@ export function generate(parcel, opts) {
       if (ac) for (const sg of rng() < 0.5 ? [1, -1] : [-1, 1]) {
         const off = (cof.fq % 2 ? cof.rect[3] - cof.rect[1] : cof.rect[2] - cof.rect[0]) / 2 + 0.25 + ac.d / 2;
         const fqA = turnOfDir(-side[0] * sg, -side[1] * sg);           // its front toward the coffee table
-        if (tryAt("armchair", cof.u + side[0] * sg * off, cof.v + side[1] * sg * off, fqA)) { nA++; if (!(home && CENTRE_GROUPS && area >= 25)) break; }     // (W10 R1A: a home's big living room, two)
+        if (tryAt("armchair", cof.u + side[0] * sg * off, cof.v + side[1] * sg * off, fqA)) { nA++; if (!(home && CENTRE_GROUPS && area >= 25 && !ROOM_CAP)) break; }     // (W10 R1A: a home's big living room, two)
       }
     };
+    const sofaSet = (sofa) => { setDepth++; try { return sofaSet0(sofa); } finally { setDepth--; } };     // (W10 R6: the sofa's coffee table / armchairs likewise)
     const wallDecor = (ids) => { for (const id of ids) later(() => tryWall(id, "center")); };
     if (kind === "living") {
       if (core) {
@@ -4150,7 +4218,7 @@ export function generate(parcel, opts) {
               if (!ns) break;
               const t = bed.t + sd * (bed.cat.w / 2 + 0.05 + ns.w / 2);
               const g = wallRect(bed.run, ns, t);
-              if (budgetOK(ns) && valid(g.rect, 0, ns.h)) { const p = put(ns, g.u, g.v, g.fq, tintW); if (!roomOK()) { unput(p); continue; } n++; stackOn(p, n === 1 ? "lampTable" : "plantSmall"); if (n >= (big || (home && CENTRE_GROUPS) ? 2 : 1)) break; }
+              if (budgetOK(ns) && valid(g.rect, 0, ns.h)) { const p = put(ns, g.u, g.v, g.fq, tintW); if (!roomOK()) { unput(p); continue; } n++; stackOn(p, n === 1 ? "lampTable" : "plantSmall"); if (n >= (home && CENTRE_GROUPS ? (ROOM_CAP && area <= 25 ? 1 : 2) : big ? 2 : 1)) break; }
             }
           }
           if (home && CENTRE_GROUPS && !placed.some((q) => q.cat.id === "nightstand" || q.cat.id === "nightLow")) { const ns = tryWall("nightstand", "corner", { tint: tintW }) || tryWall("nightLow", "corner", { tint: tintW }); if (ns) stackOn(ns, "lampTable"); }
@@ -4290,10 +4358,10 @@ export function generate(parcel, opts) {
           later(() => rows(rng() < 0.5 ? "hayStack" : "palletLoad", Math.max(2, Math.round(area / 22)), 1.6, { wallGap: 1.3, tint: 0xb2875a, space: 0.3 }));
           later(() => tryWall("workbench", "center"));
         } else if (big) {
-          later(() => rows(rng() < 0.6 ? "rackRow" : "palletLoad", Math.max(3, Math.round(area / 9)), 1.45, { tint: 0xb2875a }));
+          later(() => rows(rng() < 0.6 ? "rackRow" : "palletLoad", Math.max(3, Math.round(area / RACK_M2.warehouse)), 1.45, { tint: 0xb2875a }));
           if (P.theme === "mill") later(() => tryWall("machine", "center"));
         } else {
-          later(() => { const go = rng() < 0.7; if (LB >= 4.4 && LA >= 4.4 && (go || WORK_FIT)) rows("rackRow", WORK_FIT ? Math.max(4, Math.round(area / 8)) : 4, 1.4); });     // (W10 R3A: racks by area)
+          later(() => { const go = rng() < 0.7; if (LB >= 4.4 && LA >= 4.4 && (go || WORK_FIT)) rows("rackRow", WORK_FIT ? Math.max(3, Math.round(area / RACK_M2.storage)) : 4, 1.4); });     // (W10 R3A: racks by area)
           later(() => tryWall("rackWall", "corner", { tint: tintW }));
         }
         later(() => tryWall("rackWall", "corner", { tint: tintW }));
@@ -4619,8 +4687,26 @@ export function generate(parcel, opts) {
   const lootMain = roomRecs.filter((q) => q.kind !== "hall").sort((x, y) => y.cells.length - x.cells.length || x.floor - y.floor || x.ri - y.ri)[0] || roomRecs[0];
   // (W10 R1A pass 5) a home's halls hold no loot of their own (a corridor is door zones): its rooms carry the halls' share, so the home keeps its points a m2
   const lhLootK = (() => { if (!(home && LANDING_HALL)) return 1; let a = 0, b = 0; for (const R of roomRecs) { a += R.cells.length; if (R.kind !== "hall") b += R.cells.length; } return b > 0 ? a / b : 1; })();
+  // (W10 R6) the samples of room R joined to its ports through free floor for the PORTS capsule, every piece of the room standing (null: no ports / not asked)
+  const roomReach = (R) => {
+    if (!LOOT_LANES) return null;
+    const RW = roomWalk(R), f = R.floor, regF = regS[f], fr = structFreeP[f].slice();
+    if (!RW.portWin.length) return null;
+    for (const p of R._ps || []) for (const pb of pieceBoxes(p)) blockInto(fr, s[f], pb[0], pb[1], pb[2], pb[3], pb[4], pb[5], 0, PASS_MARGIN);
+    const reach = new Uint8Array(NS), q = [];
+    for (const list of RW.portWin) { for (const k of list) if (fr[k] && regF[k] === R.ri && !reach[k]) { reach[k] = 1; q.push(k); break; } }
+    while (q.length) {
+      const k = q.pop(), a = k % NU;
+      if (a > 0 && !reach[k - 1] && fr[k - 1] && regF[k - 1] === R.ri) { reach[k - 1] = 1; q.push(k - 1); }
+      if (a < NU - 1 && !reach[k + 1] && fr[k + 1] && regF[k + 1] === R.ri) { reach[k + 1] = 1; q.push(k + 1); }
+      if (k >= NU && !reach[k - NU] && fr[k - NU] && regF[k - NU] === R.ri) { reach[k - NU] = 1; q.push(k - NU); }
+      if (k + NU < NS && !reach[k + NU] && fr[k + NU] && regF[k + NU] === R.ri) { reach[k + NU] = 1; q.push(k + NU); }
+    }
+    return reach;
+  };
   for (const R of roomRecs) {
     const f = R.floor, area = R.cells.length * U * U;
+    const reach = roomReach(R), rk = reach ? { seen: { [f]: reach } } : null;
     let want = R.kind === "hall" ? (rng() < 0.3 ? 1 : 0) : 1 + (area >= 15 ? 1 : 0) + (area >= 35 ? 1 : 0);
     {   // (W10 R1A) thinned by LOOT_K x LOOT_KEEP: floor(want x k + a hash of the room in [0, 1)) - no rng drawn, the house's stream is untouched
       // (a home's room, not its hall: HOME_LOOT_M2 points a m2 the same way - the Wave-9 homes held ~0.08 a m2 of room; bigger, two-storey homes keep the density)
@@ -4645,6 +4731,7 @@ export function generate(parcel, opts) {
       const inset = Math.min(0.3, hd);
       const u = p.u + dir[0] * (hd - inset), v = p.v + dir[1] * (hd - inset);
       if (sampleNear(wk, f, u, v, REACH_XZ - 0.25, true) < 0) continue;
+      if (rk && sampleNear(rk, f, u, v, REACH_XZ - 0.25, true) < 0) continue;     // (W10 R6: and a wide lane to a stand sample)
       if (!standSees(R, f, u, v)) continue;                  // (Wave 9 fix doorstuck) not hidden from its stand point by an open door leaf
       loot.push({ room: R, f, u, v, y: s[f] + p.cat.surface, on: p.cat.id });
       want--;
@@ -4661,7 +4748,7 @@ export function generate(parcel, opts) {
         const a = ac + da, b = bc + db;
         if (a < 0 || b < 0 || a >= NU || b >= NV) continue;
         const k = b * NU + a;
-        if (se[k] && rg[k] === R.ri && !um[k] && !inSwing(f, su(a), sv(b))) { spots.push(k); break; }
+        if (se[k] && rg[k] === R.ri && !um[k] && !inSwing(f, su(a), sv(b)) && (!reach || reach[k])) { spots.push(k); break; }
       }
     }
     shuffle(rng, spots);
@@ -5344,7 +5431,7 @@ function finishGeo(H, acc, colOf, split, art) {
     if (p.deco || p.mount === "wall" || p.mount === "top" || p.max[1] - p.min[1] < AO.minH || (p.max[0] - p.min[0]) * (p.max[2] - p.min[2]) < AO.minA) return;
     const r = rooms.get(p.room);
     if (!r || r.fpal == null || Math.abs(p.min[1] - r.y) > 0.02) return;
-    const pe = H.palette[r.fpal], c1 = colOf(pe.color), c0 = mul(c1, kk(AO.k)), y = r.y + 0.004 + (k % 4) * 0.0006;
+    const pe = H.palette[r.fpal], c1 = colOf(pe.color), c0 = mul(c1, kk(AO.k)), y = r.y + 0.004;     // (W10 R6, plate layers: ONE height for every AO quad - same colour per room, coplanar overlap is invisible; the pool 4 mm over it, a rug base 4 mm over that, its field 4 mm over that: 0 / 4 / 8 / 12 / 16 mm, no pair of different faces under 3 mm)
     const I = [p.min[0] - 0.02, p.min[2] - 0.02, p.max[0] + 0.02, p.max[2] + 0.02];
     let bx0 = Infinity, bz0 = Infinity, bx1 = -Infinity, bz1 = -Infinity;
     for (const c of r.rects) if (c[0] < I[2] && c[2] > I[0] && c[1] < I[3] && c[3] > I[1]) { bx0 = Math.min(bx0, c[0]); bz0 = Math.min(bz0, c[1]); bx1 = Math.max(bx1, c[2]); bz1 = Math.max(bz1, c[3]); }
@@ -5373,7 +5460,7 @@ function finishGeo(H, acc, colOf, split, art) {
   // light pools: a diamond fan (4 triangles), the floor colour lifted at the middle
   for (const q of fin.pools) {
     const pf = H.palette[q.fpal]; if (!pf) continue;
-    const cl = colOf(pf.color), cm = mul(cl, q.warm ? [1.16, 1.1, 0.98] : [1.1, 1.1, 1.1]), y = q.y + 0.0045, ring = [];
+    const cl = colOf(pf.color), cm = mul(cl, q.warm ? [1.16, 1.1, 0.98] : [1.1, 1.1, 1.1]), y = q.y + 0.008, ring = [];
     for (let k = 0; k < 4; k++) ring.push([q.x + q.r * Math.cos(k * Math.PI / 2), y, q.z + q.r * Math.sin(k * Math.PI / 2)]);
     for (let k = 0; k < 4; k += 2) quad(pf.mat, [[q.x, y, q.z], ring[k], ring[k + 1], ring[(k + 2) % 4]], UP, [cm, cl, cl, cl]);
   }
