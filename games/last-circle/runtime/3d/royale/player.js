@@ -173,7 +173,7 @@ export function createActor(W, opts) {
     _bodies: null, _lod0Geo: null, _lod1Geo: null, _lod: 0, _bodyShadow: true, _wpnRef: null, _wpnMeshes: null, _wpnShadow: null,
     _evalNow: false, _mixT: 0, _skipUsed: false, _mixRate: 1, _onScreen: false, _dEff: 0, _agl: 0, _synced: false,
     _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _eyeY: 0, _hasEyeY: false,
-    _armW: 0, _spW: 0, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
+    _armW: 0, _spW: 0, _hqRaw: null, _hqNudged: false, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
     hitReactT: 0, _hitReactAt: -9, _portalT: 0, _portalBoost: false, _ovReload: false,
     // (W10 R3B) swap dip, reload layer, surface swim and the slung second gun (created here: no hidden-class change mid-match)
     _swapAt: -9, _eqWid: null, _swapK: 0, _rlOn: false, _rlW: 0, _rlAnim: null, _aimHL: new THREE.Vector3(), _hasAimHL: false,
@@ -1186,7 +1186,7 @@ function playAnim(a, key, opts) {
   // with its own weight and phase: note both before rig.play() resets it to time 0 / weight 0 (relayFades restores them)
   const back = a.rig.actions[clip];
   const backT = a._onScreen && back && back !== prevAct && !(opts && (opts.once || opts.force || opts.startAt != null)) &&
-    back.enabled && back.isRunning() && back.getEffectiveWeight() > 0.001 ? back.time : null;
+    back.enabled && back.isRunning() && back.getEffectiveWeight() >= BACK_KEEP_W ? back.time : null;
   a.anim = realKey;
   a._animTS = ts;
   const nextAct = a.rig.play(clip, Object.assign({ timeScale: ts }, opts));
@@ -1211,6 +1211,12 @@ function playAnim(a, key, opts) {
  *  left in it; that was wrong: playAnim's once clips clamp (clampWhenFinished), and three keeps mixing a clamped, paused action at
  *  its last frame with its fading weight (AnimationAction._update: paused only zeroes the time step). The "0.82 dip" that rule chased
  *  counted running actions only. The cut made a turn-in-place that ended a frame after idle was asked for snap to idle in one frame. */
+// (anim3 r6 fix4) a returning clip keeps its cycle place only while it still shows at least this share. A clip that had mostly faded
+// out (AR D -> S+D in combat: rifle_run_right back at 0.24) restarted at its kept phase (0.19 s, mid-stride) where live restarts it at
+// 0; it then climbed to 0.93 weight still inside the stride phase that swings the chest away from the aim twist, and the barrel sat
+// 65 deg off the chest (fix4 rp_nocap.json: barrel . chest 0.418 at frame 15, live 0.555). A clip still showing a large share keeps
+// its place (fix2: the stutter's run at 0.92; at 0.5 the pistol reverse rows restarted rifle_run_g at ~0.45 and the head popped 0.047 m).
+const BACK_KEEP_W = 0.35;
 function relayFades(a, next, fade, backT) {
   if (!a._onScreen) return;                    // nobody sees an off-screen pop: no extra work there (LOW / phones: most actors)
   const acts = a.rig.actions;
@@ -3449,6 +3455,11 @@ function animate(W, a, dt) {
       // one-frame chest step the moment the relax pose let go on standing up into a run (x_crouch_bandage, frame 110).
       if (!a._hasArmW) a._spW = wantW;
       else { const sd = (wantW - a._spW) * Math.min(1, dt * 8), sm = dt * SPINE_W_MAX; a._spW += sd > sm ? sm : sd < -sm ? -sm : sd; }
+      // (anim3 r6 fix4) ...and lands EXACTLY on its target: the ease only approaches 1 (0.9999...), so applySpineAim kept taking its blend
+      // branch and rewrote the spine's rotation.x one ulp off every frame. On a frozen clip (rifle_crouch_g held still) addLeanTwist reads
+      // that as a re-keyed bone and adds the aim twist again: pistol turn-then-crouch chest 0.95 rad past live's (fix4 dbgfull2 trace,
+      // spine1 x 0.027774151400911995 vs 0.0277741514009119), which is what put the barrel cap on it.
+      if (Math.abs(wantW - a._spW) < 1e-4) a._spW = wantW;
       a._hasArmW = true;
       if (mode) a._armMode = mode;
       // input.pitch > 0 = looking UP (verified: mouse-up → +pitch; aimDir/camera use sin(pitch));
@@ -3497,7 +3508,11 @@ function animate(W, a, dt) {
       if (weldOn && (layers || a._evalNow || a._weldFor !== wid || a._swapK > 0)) {
         barrelWeld(a, bodyFwdYaw, (spineTwisted && !layers) ? 0 : twist, mixamoAim, layers && deskHi(W));
         a._weldFor = wid;
-      } else if (!weldOn) a._weldFor = null;
+      } else {
+        if (!weldOn) a._weldFor = null;
+        // (anim3 r6 fix4) the weld did not run this frame: the gun holds the un-nudged rotation (what live holds), never the nudge
+        if (a._hqNudged && a.hand) { a.hand.quaternion.copy(a._hqRaw); a._hqNudged = false; }
+      }
       // ── SUPPORT HAND — two-bone IK onto the foregrip ─────────────────────
       // History, so nobody hunts ghosts: this call spent weeks disabled under
       // the theory that "something later in the frame re-poses the arm". Wrong.
@@ -3707,7 +3722,12 @@ const LOCO_RATE_MIN = 0.7, LOCO_RATE_MAX = 1.45, RUN_HYST = 0.15, SPRINT_ON = 6.
 // (anim3 r6 fix1) the rate (1/s) the arms leave a glide pose at when nothing takes over on the ground (animate): ~6 frames at 60 fps
 const ARM_HANDOVER_K = 30;
 const SPINE_W_MAX = 4;   // (anim3 r6 fix2) largest spine-pose weight change per second (see the _spW ease in animate)
-const BARREL_CHEST_MAX = 1.02;   // (anim3 r6 fix3) rad, the most the welded barrel may sit off the shown chest (cos 0.523; see barrelWeld)
+const BARREL_CHEST_MAX = 1.02;   // (anim3 r6 fix3) rad, the barrel-off-chest angle past which barrelWeld nudges (cos 0.523; see barrelWeld)
+// (anim3 r6 fix4, lead ruling: where the player aims wins) the most that nudge may turn the barrel off the aim, and only on a moving
+// locomotion clip (never standing, turning in place, crouched, in the air, healing or swapping)
+const BARREL_NUDGE_MAX = 2.4 * Math.PI / 180;   // (2.4: the ruling's 2.5 deg less the probe's 0.001-rad rounding)
+const BARREL_NUDGE_CLIPS = new Set(["walk", "jog", "run", ...DIR_SETS.rifleWalk, ...DIR_SETS.rifleRun, "rifle_sprint_g", "rifle_sprint_left",
+  "rifle_sprint_right", "pistol_strafe_left", "pistol_strafe_right"]);
 /** (W10 R1B) a pistol carry that takes the rifle leg clips (the stride-matched Mixamo set is loaded on this actor) */
 function pistolLegs(a) {
   const C = a.clips;
@@ -4187,12 +4207,15 @@ function barrelWeld(a, bodyFwdYaw, twist, mixamoAim, chestCap) {
   // gun sideways/backwards out of the hands. Shots still originate from
   // the crosshair raycast — this weld is purely the visual.
   let gunYaw = bodyFwdYaw + twist;
+  const gunYaw0 = gunYaw;
   // (anim3 r6 fix3) ...but never more than BARREL_CHEST_MAX off the chest the shoulders actually show this frame. The weld aims along
   // the body + twist, while the Mixamo rifle run / strafe clips swing the shoulder line ~+-15 deg through the stride on top of their
   // ~55 deg blade, so for a few frames of each cycle (AR run moving S / D, a strafe clip entering mid-stride) the barrel sat 60-65 deg
   // off the chest (fix3 rp3 probe: live 0.495, rigcheck bar cos 60). Only the overshoot is taken off (a degree or two on a calm run);
   // on screen, desktop tiers only (the shoulder read is two bone positions).
-  if (chestCap && a.armBones && a.armBones.lArm && a.armBones.rArm) {
+  // (anim3 r6 fix4) ...a NUDGE of at most BARREL_NUDGE_MAX, and only while moving on a locomotion clip: a clamp onto the chest line
+  // turned the gun up to 24 deg off the aim (pistol turn-then-crouch) and 6.9 deg on a firing transition.
+  if (chestCap && a.onGround && BARREL_NUDGE_CLIPS.has(a.anim) && a._swapK === 0 && !a.healing && a.armBones && a.armBones.lArm && a.armBones.rArm) {
     a.armBones.lArm.updateWorldMatrix(true, false); a.armBones.rArm.updateWorldMatrix(true, false);
     const me = a.armBones.lArm.matrixWorld.elements, re = a.armBones.rArm.matrixWorld.elements;
     const sx = re[12] - me[12], sz = re[14] - me[14];       // shoulder line L -> R; chest = up x (R - L) = (sz, 0, -sx)
@@ -4201,19 +4224,28 @@ function barrelWeld(a, bodyFwdYaw, twist, mixamoAim, chestCap) {
       let dy = gunYaw - cy;
       while (dy > Math.PI) dy -= Math.PI * 2;
       while (dy < -Math.PI) dy += Math.PI * 2;
-      if (dy > BARREL_CHEST_MAX) gunYaw = cy + BARREL_CHEST_MAX; else if (dy < -BARREL_CHEST_MAX) gunYaw = cy - BARREL_CHEST_MAX;
+      if (dy > BARREL_CHEST_MAX) gunYaw -= Math.min(dy - BARREL_CHEST_MAX, BARREL_NUDGE_MAX);
+      else if (dy < -BARREL_CHEST_MAX) gunYaw += Math.min(-BARREL_CHEST_MAX - dy, BARREL_NUDGE_MAX);
     }
   }
+  _gq.invert();
+  weldQ(gunYaw, cp, sp);
+  // local = inverse(parent world) * desired world; parent IS the hand bone
+  a.hand.quaternion.copy(_gq).multiply(_gd);
+  // (anim3 r6 fix4) a nudged weld also keeps the un-nudged holder rotation: when the weld stops (a jump: weldOn needs onGround) the
+  // gun holds its last weld, and it must hold the one live holds (restored in animate), not the nudged one
+  a._hqNudged = gunYaw !== gunYaw0;
+  if (a._hqNudged) { weldQ(gunYaw0, cp, sp); (a._hqRaw || (a._hqRaw = new THREE.Quaternion())).copy(_gq).multiply(_gd); }
+}
+/** the holder's world rotation for a barrel along (gunYaw, pitch) into _gd: an explicit basis (not setFromUnitVectors) so the gun
+ *  cannot roll: +Z is the barrel, +Y stays world-up-ish, +X is right. */
+function weldQ(gunYaw, cp, sp) {
   _gf.set(-Math.sin(gunYaw) * cp, sp, -Math.cos(gunYaw) * cp).normalize();
-  // explicit basis (not setFromUnitVectors) so the gun cannot roll: +Z is
-  // the barrel, +Y stays world-up-ish, +X is right.
   _gr.crossVectors(_gUp, _gf);
   if (_gr.lengthSq() < 1e-6) _gr.set(1, 0, 0); else _gr.normalize();
   _gu.crossVectors(_gf, _gr).normalize();
   _gm.makeBasis(_gr, _gu, _gf);
   _gd.setFromRotationMatrix(_gm);
-  // local = inverse(parent world) * desired world; parent IS the hand bone
-  a.hand.quaternion.copy(_gq.invert()).multiply(_gd);
 }
 
 /** SUPPORT HAND: two-bone IK of the left arm onto the weapon's foregrip. */
