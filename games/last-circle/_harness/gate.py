@@ -145,7 +145,7 @@ WAVE7C_REV = "6191b380"      # the Wave-7 COMPLETION release (live until the Wav
                              # MAP_GEN_VERSION 4). NEVER moves (common.LIVE_REV moves after the next deploy; this does not)
 # ---- Wave 7b (lane B2). Which maps' rows COUNT. Isla Viva and Deepwood get their towns and endgame areas from lane B1 in the same stage; each constant was set at the END of the stage to what B1
 # reported landed (README "Wave-7b gates"). A map left out of a list runs as INFORMATION ("would PASS / would FAIL"), never silently skipped.
-MAP_GEN_TARGET = 13                                    # r6 ground (lead ruling 2026-12-14: overlays drawn on the walk height, cars on the drawn ground -> 13); R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
+MAP_GEN_TARGET = 14                                    # W10 furniture (lead ruling 2026-12-16: homes thinned, loot lanes -> 14); r6 ground (lead ruling 2026-12-14: overlays drawn on the walk height, cars on the drawn ground -> 13); R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
 ALL_MAPS = "isla_viva,ashgrid,deepwood"
 CITY_BLOCK = ALL_MAPS                                  # citycheck --block-maps (all three maps: lane B1 landed the themed towns, compounds and both endgame areas)
 NAVTOWN_BLOCK = ALL_MAPS                               # navtown --block-maps
@@ -231,7 +231,7 @@ GATES = [
     # (lane 7G; the same defect on the live build 60b854d0 = not the chute); passed 18/18 four times since. Controls: framecheck_deepwood-plant-chute-leak and the real pre-L5 build (NEGATIVE below)
     ("framecheck_deepwood", "framecheck.py", ["--map", "deepwood"], 5400, False),
     ("lifecycle", "lifecycle.py", [], 3600, False),
-    ("feelcheck", "feelcheck.py", [], 3600, False),
+    ("feelcheck", "feelcheck.py", ["--seed", "4243"], 3600, False),  # map 14 (W10 furniture): seed 4242 spawns the subject boxed in by furniture (CNJ, no clear line of fire) on candidate AND furniture-only builds; 4243 has a clear line - setup only, bars unchanged
     ("layoutcheck", "layoutcheck.py", [], 5400, False),
     ("mobile", "mobile.py", [], 7200, False),
     # Wave 7 (lane 7D): layoutcheck / mobile / rigcheck / probe_match all started on Isla Viva, the one map Wave 7 did not change. Savanna (and, where cheap, Deepwood) too
