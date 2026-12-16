@@ -647,8 +647,10 @@ def pct(a, b):
 
 
 def longest_frozen(track, box=0.4):
-    """Longest span (s) of consecutive alive, landed samples whose x/z stay inside a `box` m box."""
-    pts = [r for r in track if r[4] == 1 and r[5] == 0]
+    """Longest span (s) of consecutive alive, landed samples whose x/z stay inside a `box` m box.
+    HEAL samples are not frozen (owner ruling 2026-12-16: a bot standing to use a bandage then a medkit is healing, not stuck - the bots' own
+    stuck breaker exempts heals too); they drop out and split the span by the > 1.01 s gap test. The 12 s bar is unchanged."""
+    pts = [r for r in track if r[4] == 1 and r[5] == 0 and r[6] != "HEAL"]
     best = (0.0, None)
     i = 0
     n = len(pts)

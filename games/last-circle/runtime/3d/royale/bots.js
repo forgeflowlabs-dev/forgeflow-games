@@ -2318,8 +2318,11 @@ function act(W, b, dt) {
       // open the canopy once, at the jump (glideStep: jump toggles it, so only while it is shut and never
       // toggled), then hold over the spot under it instead of circling past it at the canopy's 12 m/s
       if (!a.chute && !a.chuteToggled) inp.jump = true;
-      if (a.chute && d < 12) inp.mz = 0;
     }
+    // (r7 feel, probe_match --farwall ashgrid seed 12 s46) EVERY bot under the canopy holds over its spot, not only an early chute: W held, the canopy now
+    // flies 12 m/s (was 8.5) and a bot circling its spot at full speed orbited ~4 m out - past LAND_CLEAR_M's 3.5 m drift disc - and touched down on the
+    // cmp07 water tower's tank top (y 21.3, 18 m over the ground on every side): 12 stuck episodes. With no input the canopy drifts at its 1.8 m/s minimum.
+    if (a.chute && d < 12) inp.mz = 0;
     return;
   }
 
