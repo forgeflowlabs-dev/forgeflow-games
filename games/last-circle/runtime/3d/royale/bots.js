@@ -506,7 +506,7 @@ class Blackboard {
       // hd*: the heal retreat heading + the heading banned after a pin. unstickT: last pinned-in-a-fight recovery.
       this.progKind = 0; this.wallCols = []; this.wallT = -99; this.wallX = 0; this.wallZ = 0; this.wallY = 0; this.wallLo = 0; this.wallHi = 0; this.wallAny = false;
       // (R2 movers) trap*: the loop breaker's anchor / clock / recent trips; esc*: the committed break-out goal (see trapBreak)
-      this.trapX = 0; this.trapZ = 0; this.trapT = -99; this.trapN = 0; this.trapLastT = -99; this.escX = 0; this.escZ = 0; this.escUntil = -99; this.paceT = -99; this.px0 = 0; this.px1 = 0; this.pz0 = 0; this.pz1 = 0; this.pace2T = -99; this.qx0 = 0; this.qx1 = 0; this.qz0 = 0; this.qz1 = 0;
+      this.trapX = 0; this.trapZ = 0; this.trapT = -99; this.trapN = 0; this.trapLastT = -99; this.escX = 0; this.escZ = 0; this.escUntil = -99; this.escOut = false; this.paceT = -99; this.px0 = 0; this.px1 = 0; this.pz0 = 0; this.pz1 = 0; this.pace2T = -99; this.qx0 = 0; this.qx1 = 0; this.qz0 = 0; this.qz1 = 0;
       this.hdX = 0; this.hdZ = 0; this.hdT = -99; this.healSide = 1; this.hdBadX = 0; this.hdBadZ = 0; this.hdBadUntil = 0; this.unstickT = -99; this.hdHold = -1;
       this.slideX = 0; this.slideZ = 0; this.slideUntil = -99; this.slideFlips = 0; this.routeId = null; this.pinX = 0; this.pinZ = 0; this.pinT = 0; this.pinIntent = 0; this.pinN = 0;
       this.fightTarget = undefined; this.fightT = 0; this.aimHigh = false; this.errPhase = 0; this.closeInUntil = 0;
@@ -2855,10 +2855,32 @@ function trapBreak(W, b) {
       break;
     }
   }
+  // (W10 furn fix6, ENCLOSED: the planner's way out) every heading was walled within TRAP_WALK_M (or unsafe): the bot is shut in - a hut, a shed, a yard -
+  // and a repeat trip never asked the planner (the branch above it is the first trip's). It got NO break-out goal and nothing else asked either: the 3.2 m
+  // wall probe looks past a thin wall 0.5 m off, the slide keeps stuckT at 0, and every trip re-armed the 3 s progress test before it could re-plan
+  // (probe_match --sweep deepwood seed 3: s37 in ROTATE in a 4.5 x 4 m hut, its goal 325 m off, a trip every 3 s with nothing, 34 s and 4 episodes;
+  // deepwood seed 5 s5 in LOOT, 15 s). Ask the game's own planner for the path to the thing it chose (the goal it was walking to when it tripped), and
+  // failing that for the nearest open ground (findExit), under the same drop rule as the first trip's exits; commit to it as to any break-out.
+  if (!ex && !a.swimming && TRAP_ENCLOSED_PLAN) {
+    let q = null;
+    if (mt) { q = findPath(W, a.pos.x, a.pos.y, a.pos.z, mt.x, mt.z, mt.y); if (q && !q.nav && !q.exit) doorFunnel(W, q, a.pos.x, a.pos.y, a.pos.z); }
+    if (!(q && q.length && exitFallSafe(W, a, q, walkDrop(a)))) {
+      q = findExit(W, a.pos.x, a.pos.y, a.pos.z, 6);
+      if (q && q.length) extendExit(W, a, q);
+      if (q && !(q.length && exitFallSafe(W, a, q, walkDrop(a)))) q = null;
+    }
+    // The route is tagged `out`: it was planned from inside the enclosure, its first corners are the door's (0.3 m off the jambs). moveTowardQ takes
+    // such a route's corner early only when the next leg is clear along its length ("the next leg is clear" read 3.2 m out sees past a 0.35 m jamb and
+    // turned the bot into it) and does not drop it for a wall its 3.2 m look-ahead meets outside the door (the probe met a corner post or the hut's own front wall beside the
+    // leg and threw the route away in the doorway; the bot then walked its break-out goal straight back through the hut). A bot really pinned on it
+    // still trips the arm's-length probe, which drops it as any route.
+    if (q && q.length) { if (!q.nav) q.out = true; ex = q; nav.st.trapPlan = (nav.st.trapPlan || 0) + 1; }
+  }
   if (!ex) return;
   const last = ex[ex.length - 1];
   bb.path = ex; bb.pathGoal = { x: last.x, z: last.z };
   bb.escX = last.x; bb.escZ = last.z; bb.escUntil = W.t + TRAP_ESC_S;
+  bb.escOut = !!ex.out;            // (fix6) a re-plan while this break-out lasts is an `out` route too (requestPath)
   bb.nextPathT = W.t + 2.5;
 }
 const SWIM_RING_M = [3, 6, 12];   // (W9 R1B) the haul-out ring search: 8 headings at each of these radii, nearest ring first
@@ -2950,6 +2972,7 @@ const TRAP_HEADINGS = [Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.7
    something over it inside the body's height (a hut's window sill under its header: a 1.1 m slot) is no hop. TRAP_LEG_ALL false = the old test alone
    (wallsolid's trap-leg-end plant). */
 const TRAP_LEG_ALL = true;
+const TRAP_ENCLOSED_PLAN = true;  // (W10 furn fix6) false = an enclosed bot's trip with every heading walled gets no break-out goal, as at checkpoint 5 (probe_match's no-enclosed-plan plant: --hutcheck MUST FAIL)
 const TRAP_LEG_STEP = 0.5;
 const TRAP_LEG_HOP = 1.38;        // the jump's apex (royale.js MOVE jumpV 7.8, gravity -22: 7.8^2 / 44 = 1.38 m)
 function trapLegWalled(W, a, yaw, look) {
@@ -4891,6 +4914,10 @@ function requestPath(W, b, tx, tz, ty, urgent) {
   }
   bb.path = findPath(W, a.pos.x, a.pos.y, a.pos.z, tx, tz, ty);
   if (bb.path && !bb.path.nav && !bb.path.exit) doorFunnel(W, bb.path, a.pos.x, a.pos.y, a.pos.z);   // (Wave 9 fix doorstuck) through a leafed doorway square-on
+  // (W10 furn fix6) a re-plan (the progress test, the hard-stuck branch, the wall probe) while an enclosed bot's break-out lasts plans from the same
+  // enclosure to the same break-out goal: it is followed as the break-out route was (`out`, see trapBreak) - an untagged one took the door corner early
+  // and was held on the jamb (hutcheck deepwood seed 3, 10.1 s)
+  if (bb.path && !bb.path.nav && bb.escOut && W.t < bb.escUntil) bb.path.out = true;
   bb.nextPathT = W.t + (navMiss ? 1.0 : 2.5);       // (Wave 7) a building tile the route needs is queued: ask again soon
   bb.pathGoal = bb.path ? { x: tx, z: tz } : null;
   bb.noRouteT = (!bb.path && !navMiss) ? W.t : -99;       // (Wave 7, round 2) a real "no way": a bot on a roof may walk off it (deckExitPath)
@@ -5136,7 +5163,10 @@ function moveTowardQ(W, b, dt, sprint, ty) {
       // time, for 16 s). Keep the corner until the walk to the next waypoint is clear, or the bot is on top of it.
       const nx = bb.path[1];
       let shiftIt = !nx || dwp < 0.6;
-      if (!shiftIt) {
+      // (W10 furn fix6) an enclosed bot's break-out route (see trapBreak): the next leg must be clear along its whole first 14 m (firstLegBlocked, 0.3 m
+      // steps): the 3.2 m end-point probe reads a leg past a door jamb as clear. Only while such a route's corner is within 1.6 m.
+      if (!shiftIt && bb.path.out) shiftIt = !firstLegBlocked(W, a.pos.x, a.pos.y, a.pos.z, nx);
+      else if (!shiftIt) {
         const nqx = nx.x - a.pos.x, nqz = nx.z - a.pos.z;
         WAQ[0] = Math.atan2(-(nx.x - a.pos.x), -(nx.z - a.pos.z)); WAQ[1] = Math.min(3.2, Math.max(0.8, Math.sqrt(nqx * nqx + nqz * nqz)));
         shiftIt = !wallAheadQ(W, a);
@@ -5180,7 +5210,7 @@ function moveTowardQ(W, b, dt, sprint, ty) {
   // (Wave 7) a leg of a grid route was replayed through the mover itself: the 3.2 m probe does not second-guess it (a stair leg or a door
   // jamb read as a wall by this probe was the reason a good plan got dropped); a bot that really is pinned still trips the arm's-length probe
   // (r5 cars, stuck fix) ... and a look-ahead that met only posts (POST_KEEP, see POST_W) leaves a route in place: the mover slides round a pole
-  if ((!(bb.path && (bb.path.nav || bb.path.exit)) && ((WAQ[0] = want), (WAQ[1] = bb.path ? Math.min(3.2, Math.max(0.8, legD)) : 3.2), wallAheadQ(W, a)) && !(POST_KEEP && bb.path && _wallPost)) ||
+  if ((!(bb.path && (bb.path.nav || bb.path.exit || bb.path.out)) && ((WAQ[0] = want), (WAQ[1] = bb.path ? Math.min(3.2, Math.max(0.8, legD)) : 3.2), wallAheadQ(W, a)) && !(POST_KEEP && bb.path && _wallPost)) ||
       (bb.stuckT > 0.3 && ((WAQ[0] = want), (WAQ[1] = 0.9), wallAheadQ(W, a)))) {
     if (bb.path) { bb.path = null; bb.pathGoal = null; }
     reqWhy = 4; if (!((bb.nextPathT || 0) > W.t)) requestPath(W, b, tx, tz, ty);      // (requestPath's own first test, here: a walled bot asked every frame)
@@ -5203,11 +5233,14 @@ function moveTowardQ(W, b, dt, sprint, ty) {
       else holdStill = true;
     }
   } else bb.wallSide = 0;
-  SYQ[0] = want; steerYawQ(a, dt, bb.path && bb.path.nav ? 12 : 7);      // (Wave 7) on a grid route the legs already go where the route goes (see below): the body follows quickly
+  SYQ[0] = want; steerYawQ(a, dt, bb.path && (bb.path.nav || bb.path.out) ? 12 : 7);      // (Wave 7) on a grid route the legs already go where the route goes (see below): the body follows quickly
   inp.mz = holdStill ? 0 : 1;
   inp.sprint = !!sprint && !holdStill;
   // (Wave 7) the grid replayed a stair, a ramp and a drop at WALK speed (6 m/s); sprinting (8) over one carries the feet further in the air
   if (inp.sprint && bb.path && bb.path.nav && (bb.path[0].k > 0 || (bb.path.length > 1 && bb.path[1].k > 0))) inp.sprint = false;
+  // (W10 furn fix6) ...and a break-out route out of an enclosure (trapBreak, `out`) is walked with the grid's quick turn: its corners are 1-1.5 m apart
+  // in a 4-5 m room, and a sprint at the window follower's 7 /s turn circles a corner it must reach within 0.6 m (a 1.1 m turning circle)
+  if (inp.sprint && bb.path && bb.path.out) inp.sprint = false;
   /* (Wave 7) FOLLOWING A GRID ROUTE. The yaw above is smoothed (a 7 /s lag), so a bot that turns a corner at 6 m/s walks ~1.2 m along its OLD
      heading before the legs follow the new one: it overshot the foot of a stair by a metre and bounced along its side (measured on the
      Savanna: 8 of 80 upper-floor walks failed). The grid certified each leg for a walker that heads straight at the next waypoint, so the
