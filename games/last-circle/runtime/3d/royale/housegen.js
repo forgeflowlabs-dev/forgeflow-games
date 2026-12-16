@@ -260,7 +260,7 @@ export const ROOM_WALL_MAX = 1, ROOM_TOP_MAX = 0;      // (wall-hung: one in a l
 const HOME_NO_RUG = new Set(["bath", "kitchen", "hall", "bedroom"]);      // (a bath's / kitchen's / hall's / bedroom's rug: none (fix round 2: the bedroom's went too); every other room: one rug and one picture / clock besides its sets' own)
 // (W10 R6) the small clutter a HOME does not get (it stays in shops / stores / offices, where the work-density bars count it): a bin, a box / carton, a stool / ottoman, a coat rack, a floor lamp, a floor plant;
 // and the families a home's room holds one of (a second dresser / side table / armchair / bookcase is the crowd the owner sees; the sofa's and the table's own set members are exempt)
-const HOME_KIND_BAN = { bath: new Set(["chair", "chairMod", "chairRound", "chairDesk", "stool", "armchair", "ottoman", "filingCab"]), hall: new Set(["filingCab"]), kitchen: new Set(["chair", "chairMod", "chairRound", "chairDesk"]) };   // (W10 R6 fix 2: outside a dining set / nook the kitchen takes no chair - a table comes with its chairs or neither)
+const HOME_KIND_BAN = { bath: new Set(["chair", "chairMod", "chairRound", "chairDesk", "stool", "armchair", "ottoman", "filingCab", "bookcase", "bookcaseOpen", "bookcaseWide", "bookcaseLow", "shelf", "shelfLow", "sideTable", "dresser", "wardrobe", "desk", "nightLow", "coffeeSq"]), hall: new Set(["filingCab"]), kitchen: new Set(["chair", "chairMod", "chairRound", "chairDesk"]) };   // (W10 R6 fix 2: outside a dining set / nook the kitchen takes no chair - a table comes with its chairs or neither)
 const HOME_DROP = new Set(["trash", "box", "boxOpen", "stool", "ottoman", "coatRack", "lampSq", "lamp", "plant", "plantSmall", "dryer", "washer"]);
 const HOME_FAMILY = { dresser: "dresser", sideTable: "side", armchair: "arm", bookcase: "store", bookcaseOpen: "store", bookcaseWide: "store", bookcaseLow: "store", shelf: "store", shelfLow: "store" };
 const IDKEY = { nightLow: "nightstand", bedSingle: "bed", sofaDesign: "sofa", coffeeSq: "coffee", stoveBox: "stove", upperDbl: "upper", basinPed: "basin", tableCloth: "table", tableA: "table", diningTable: "table", drawerCab: "counter" };
@@ -3862,6 +3862,9 @@ export function generate(parcel, opts) {
         else if (p && p.cat.surface && !p.tops) { const q = stackOn(p, "pack", { force: true, tint }); if (q && q.y0 + q.cat.h < 1.6) stackOn(q, "pack", { force: true, tint }); }     // (sealed packs on the carton / pack: stock piled up, never over 1.6 m)
       });
     }
+    // (W10 R6 fix round 3) a home's bath keeps ONE bath piece besides its fixtures: its phase-1 share of the storey's triangles is spent by the tub / shower, the basin and the mirror
+    // (a 12.5 m2 bath with a shower: 43 of 1270 stood with fixtures only), so the wall cabinet comes here, from the storey's budget - and the bookcase / side table the rescue passes put in a bath are banned
+    if (phase === 2 && home && ROOM_CAP && kind === "bath") later(() => { if (!placed.some((q) => q.cat.id === "bathCab" || q.cat.id === "wallShelf")) tryWall("bathCab", "center"); });
     if (phase === 2) {                                   // top-up: every room should hold at least 3 standing pieces
       for (const id of ["plant", "lampSq", "trash", "box", "lamp", "sideTable", "stool", "coatRack", "boxOpen", "plant"]) later(() => { if (nStanding() < 3) tryWall(id, "corner"); });
       return X;

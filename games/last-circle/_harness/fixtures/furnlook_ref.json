@@ -8,11 +8,11 @@
   },
   "ashgrid": {
    "houses:inside@all": "6e7170cd87ecb707c0d18087b72ac75d",
-   "houses:pieces@all": "5115c17f8a31c75d80385cc7170aff65"
+   "houses:pieces@all": "b0d604dd51924b5066ddd3e977427915"
   },
   "deepwood": {
    "houses:inside@all": "1e49e1f7fc4b8a49cf43186616d57244",
-   "houses:pieces@all": "1a3aec4ac4b3d54765c83d41a8623c3e"
+   "houses:pieces@all": "2061dfd656082adaf46b4b6079c7172e"
   }
  },
  "phone": {
@@ -22,11 +22,11 @@
   },
   "ashgrid": {
    "houses:inside@all": "2b927bd24403609c2c26902114d226d8",
-   "houses:pieces@all": "743f44ff53e6a9f4e68363c75b695b7c"
+   "houses:pieces@all": "6bb78926a07b307294692adc5ceba857"
   },
   "deepwood": {
    "houses:inside@all": "fd40840bf54d4cdb16df1e5fe3d1cdd7",
-   "houses:pieces@all": "6fd73796c986744e643427fbb61b09c4"
+   "houses:pieces@all": "7bea253444b598ace1f859a02b301ebb"
   }
  },
  "medium": {
@@ -62,8 +62,8 @@
     "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WIND=;LC_WIND_A=0.120;LC_WIND_FLUT=0.000;LC_WIND_H=0.60"
    ],
    "tris": {
-    "houses:inside@all": 284276,
-    "houses:pieces@all": 1540654
+    "houses:inside@all": 284270,
+    "houses:pieces@all": 1540734
    }
   },
   "deepwood": {
@@ -82,7 +82,7 @@
    ],
    "tris": {
     "houses:inside@all": 140704,
-    "houses:pieces@all": 1005583
+    "houses:pieces@all": 1006287
    }
   }
  }
