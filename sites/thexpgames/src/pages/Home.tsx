@@ -2,6 +2,7 @@ import { lazy, Suspense, useMemo } from "react";
 import { useDocumentMeta } from "@/lib/useDocumentMeta";
 import { useRegistry, isMultiplayer } from "@/lib/registry";
 import { useRecentSlugs } from "@/lib/recent";
+import { useAuth } from "@/lib/auth-context";
 import Hero from "@/components/Hero";
 import Marquee from "@/components/Marquee";
 import Rail from "@/components/Rail";
@@ -16,7 +17,8 @@ import OnView from "@/components/OnView";
 export default function Home() {
   useDocumentMeta({ path: "/" });
   const { games, bySlug } = useRegistry();
-  const recent = useRecentSlugs();
+  const { user } = useAuth();
+  const recent = useRecentSlugs(user?.id);
   const continuing = useMemo(() => recent.map((s) => bySlug.get(s)).filter(Boolean).slice(0, 8) as typeof games, [recent, bySlug]);
   const fresh = useMemo(() => games.filter((g) => g.slug !== "poker").slice(0, 8), [games]);
   // each rail has its own purpose and its own games: skip anything already shown in "Just added", then in the rail above

@@ -45,7 +45,7 @@ export function Privacy() {
       <h2>If you create an account</h2>
       <p>We store your email address, your chosen username and, if you use Google sign-in, the basic profile details Google shares. While signed in we store your gameplay data: scores, achievements, experience points, friend connections and cloud saves for games that support them.</p>
       <h2>Everyone</h2>
-      <p>Our hosting provider (Cloudflare) receives standard technical information when you load a page, such as your IP address and browser type. It does not currently use third-party analytics. Your browser's local storage holds recently played games, favourites and game settings on your device.</p>
+      <p>Our hosting provider (Cloudflare) receives standard technical information when you load a page, such as your IP address and browser type. We use Google Analytics to count visits and see which games and pages are popular; it sets cookies, receives your IP address in shortened (anonymised) form, and is not used to identify you or to show you advertising. You can block it with your browser's privacy settings or a tracking blocker. Your browser's local storage holds recently played games, favourites and game settings on your device.</p>
       <h2>Cookies and storage</h2>
       <p>We use local storage and a sign-in session so you stay logged in. You can clear them in your browser settings; some features, such as staying signed in, will stop working.</p>
       <h2>Children</h2>
