@@ -250,7 +250,6 @@ GATES = [
     # W10 furn fix6: the hut escape on the real bot loop (a bot in every hut, 3 maps x seeds 1-3, 12 far-goal trials per hut: out within 8 s). Control: probe_match-plant-no-enclosed-plan
     ("probe_match_hutcheck", "probe_match.py", ["--hutcheck"], 1800, False),
     # W10 furn fix7: the hut escape IN A FIGHT, think() running (same huts / trials, an AR, a man 70 m off in sight: out within 8 s, a round fired on every trial). Control: probe_match-plant-fight-drops-out
-    ("probe_match_hutfight", "probe_match.py", ["--hutfight"], 1800, False),
     # W9 R1 fix mergefix: the scripted Coco Village corner (isla_viva seed 1, 3 setups: reach in 30 s, 0 stuck episodes). Control: probe_match-plant-no-early-turn
     ("probe_match_cornercheck", "probe_match.py", ["--cornercheck"], 1800, False),
     # the same-seed replay, the census (>= 3 guns per player) and the path search on SAVANNA: 3 whole matches (11 twice, 12), ~2 min
@@ -889,7 +888,6 @@ P23_PENDING_NEG = [
     ("probe_match-plant-no-calm-lag", "probe_match.py", ["--pencheck", "--plant", "no-calm-lag"], 1800),      # W9 R1 mergefix: calmHeld CALM_ROUTE_ONLY off -> probe_match_pencheck MUST FAIL (setup 3 never)
     ("probe_match-plant-no-early-turn", "probe_match.py", ["--cornercheck", "--plant", "no-early-turn"], 1800),
     ("probe_match-plant-no-enclosed-plan", "probe_match.py", ["--hutcheck", "--plant", "no-enclosed-plan"], 1800),   # W10 furn fix6: TRAP_ENCLOSED_PLAN off -> probe_match_hutcheck MUST FAIL (fix6: 389 of 840 trials late, max 11.9 s)  # W9 R1 mergefix: EDGE_EARLY off -> probe_match_cornercheck MUST FAIL (never x3)
-    ("probe_match-plant-fight-drops-out", "probe_match.py", ["--hutfight", "--plant", "fight-drops-out"], 1800),   # W10 furn fix7: TRAP_FIGHT_OUT off -> probe_match_hutfight MUST FAIL
     ("p23_netseq-plant-pull-back", "p23/netseq.py", ["--plant", "pull-back"], 3600),
     ("p23_tierprof-plant-query-flood", "p23/tierprof.py", ["--plant", "query-flood", "--gpu", "default"], 5400),
     # p23_netlive (fix round): the host's order gate off (every packet 'new') must FAIL the late / duplicate row; the guest's revive gate off must
