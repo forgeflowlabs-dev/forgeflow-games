@@ -36,6 +36,12 @@ GATES (PLAN L6; pooled over DISTINCT (seed, map) runs unless stated):
     (W10 R1A fix15, ruling R-g) + the pen FIXTURE row: the W9 Volcano Rim setups on the pinned world e7a7426c6 / MAP_GEN 8 (see WORLD_FIXTURE)
   --sweep --plant stall-surge: every moving bot held 3.6 s of every 25 s - MUST FAIL the sweep's worst <= 4 row (its measure control)
   --pencheck --plant no-calm-lag (W9 R1 fix mergefix): a calm hold re-plans although the route does not go the held way - MUST FAIL the pen row (setup 3)
+  --hutcheck (W10 furn fix6): ONLY the hut-escape row - the REAL bot loop (bots.js update/act: the mover, the loop breaker, the planner) for a bot put
+    inside every maps.js hut of 3 maps x seeds 1-3 (3 starts by the back wall x 4 far goals 300 m off, a repeat loop-breaker trip armed): out of the hut
+    within HUT_BAR_S on EVERY trial - see HUTCHECK_JS; --plant no-enclosed-plan (bots.js TRAP_ENCLOSED_PLAN off: checkpoint 5's trapBreak) MUST FAIL it
+  --hutfight (W10 furn fix7): ONLY the hut escape IN A FIGHT - the same huts / starts / headings, think() RUNNING, an AR, the human actor 70 m off in
+    sight (ENGAGE / CLOSEIN): out of the hut within HUT_BAR_S on EVERY trial and a round fired on every trial - see HUTFIGHT_JS; --plant fight-drops-out
+    (bots.js TRAP_FIGHT_OUT off: checkpoint 6's ENGAGE drops the break-out) MUST FAIL it
   --cornercheck (W9 R1 fix mergefix): ONLY the scripted Coco Village corner (isla_viva seed 1, 3 setups; a grid corner 0.6 m from a face; on the pinned
     world e7a7426c6 / MAP_GEN 8 since W10 R1A fix15, see WORLD_FIXTURE) - see cornercheck;
   --plant no-early-turn (EDGE_EARLY off) MUST FAIL it
@@ -80,6 +86,10 @@ PLANTS = {
     "no-calm-lag": [("const CALM_ROUTE_ONLY = true;", "const CALM_ROUTE_ONLY = false;")],
     # (W9 fix mergefix) edgeGuard's early turn off (bots.js EDGE_EARLY: a grid corner nearer the lip than EDGE_TURN_M turns back along the heading)
     "no-early-turn": [("const EDGE_EARLY = true;", "const EDGE_EARLY = false;")],
+    # (W10 furn fix6) an enclosed bot's trip with every heading walled gets no break-out goal again (checkpoint 5): --hutcheck MUST FAIL
+    "no-enclosed-plan": [("const TRAP_ENCLOSED_PLAN = true;", "const TRAP_ENCLOSED_PLAN = false;")],
+    # (W10 furn fix7) an enclosed bot's break-out is dropped when ENGAGE takes the legs, and its re-plan hold outlives it (checkpoint 6): --hutfight MUST FAIL
+    "fight-drops-out": [("const TRAP_FIGHT_OUT = true;", "const TRAP_FIGHT_OUT = false;")],
     "no-door-funnel": [("if (bb.path && !bb.path.nav && !bb.path.exit) doorFunnel(W, bb.path, a.pos.x, a.pos.y, a.pos.z);",
                         "if (false) doorFunnel(W, bb.path, a.pos.x, a.pos.y, a.pos.z);")],
 }
@@ -142,6 +152,237 @@ SWIMCHECK_JS = r"""async ([wantN, pinS, freeS]) => {
     out.push({ bot: b.id, spot: [Math.round(sp.x), Math.round(sp.z)], shoreM: sp.shore, pinTicks, swimPin, travelPin, tripped, stuckAfter: stuck, movedAfter: +moved.toFixed(1),
                endSwimming: !!b.swimming, state: b.brain ? b.brain.state : null }); }
   return { found: spots.length, out }; }"""
+
+
+# (W10 furn fix6) --hutcheck: THE HUT ESCAPE, on the real bot loop. probe_match --sweep (checkpoint 5): bots in maps.js huts with a far goal stalled - deepwood
+# seed 3 s37 34 s in a 4.5 x 4 m hut (ROTATE, goal 325 m off, 4 episodes), seed 5 s5 15 s - because a REPEAT loop-breaker trip with every heading walled
+# got no break-out goal and nothing asked the planner (bots.js trapBreak, TRAP_ENCLOSED_PLAN). wallsolid's bots-hut row calls trapBreak and the planner
+# from the harness; this row runs the game's own frames. Per build (a STANDARD match, HUT_PRE_S after the start: the bots have landed) every hut
+# (wallsolid_node.mjs's detection: the 0.3 m roof slab over the 1.4 x 0.8 m door lintel on its +Z side) gets HUT_STARTS starts 0.5 m off the walls by the
+# back wall (the corners and the middle: the spots furthest from the door) x HUT_HEADS far goals 300 m off (headings 45 / 135 / 225 / 315 deg: never
+# straight out of the door). SETUP per trial: one bot (the first free one by id) is put there with 100 hp, state ROTATE, its goal the far point, a loop-breaker
+# trip 5 s ago (the repeat-trip branch), its blackboard as it was when first taken (no counter of an earlier trial carries over), every other actor kept
+# > 260 m away every tick (no sight, no shot), and its decision layer held on that goal (think() would re-pick it; nothing else of the brain is touched -
+# act(), the mover, the loop breaker and the planner run as in a match). Measured: the sim time until its feet leave the hut's footprint (+0.2 m), at most
+# HUT_T_MAX. Bar HUT_BAR_S = 8 s: the breaker trips at TRAP_S (3 s) and the planner's way out of a <= 8 x 6 m hut is a <= 10 m walk (<= 2 s at walk speed)
+# + the turns at the door; the fix measured max 6.4 s over 840 trials, checkpoint 5's behaviour (the plant) 389 of 840 over 8 s and every build failing.
+HUT_RUNS = [(sd, mp) for mp in ("ashgrid", "isla_viva", "deepwood") for sd in (1, 2, 3)]
+HUT_PRE_S, HUT_T_MAX, HUT_BAR_S, HUT_STARTS, HUT_HEADS = 40.0, 12.0, 8.0, 3, 4
+HUTCHECK_JS = r"""async ([tMax, startsWant, headN]) => {
+  const W = window.__LC__.W, C = window.__LC__, M = W.map, HALF = (M.half || 760) - 30;
+  const cl = (v) => Math.max(-HALF, Math.min(HALF, v));
+  const HL = [];
+  for (const c of M.colliders) {
+    if (c.kind === "ramp" || Math.abs(c.maxY - c.minY - 0.3) > 0.02) continue;
+    const w = c.maxX - c.minX - 0.6, d = c.maxZ - c.minZ - 0.6;
+    if (w < 4.3 || w > 10.2 || d < 3.8 || d > 8.2) continue;
+    const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2, y0 = (c.minY + c.maxY) / 2 - 3.35;
+    if (!M.colliders.some((q) => Math.abs((q.minX + q.maxX) / 2 - x) < 0.05 && Math.abs((q.minZ + q.maxZ) / 2 - (z + d / 2)) < 0.05 && Math.abs(q.maxX - q.minX - 1.4) < 0.05 && Math.abs(q.maxY - q.minY - 0.8) < 0.05)) continue;
+    HL.push({ x, z, w, d, y0 });
+  }
+  const TRAV = { LOOT: 1, ROTATE: 1, PUSH: 1, WANDER: 1, HUNT: 1, FLEE: 1, SUPPLY: 1, CLOSEIN: 1, FOLLOW: 1, PING: 1, ASSIST: 1 };
+  const put = (a, x, z, y) => { a.pos.set(x, y, z); a.vel.set(0, 0, 0); a.gliding = false; if (a.obj) a.obj.position.copy(a.pos); };
+  const pickBot = () => W.actors.filter((a) => a.isBot && a.alive && !a.downed && !a.gliding && a.brain).sort((p, q) => p.id < q.id ? -1 : 1)[0] || null;
+  let bot = null;
+  const out = [];
+  for (let hi = 0; hi < HL.length; hi++) {
+    const h = HL[hi], ix = h.w / 2 - 0.675, iz = h.d / 2 - 0.675;          // 0.5 m off the walls' inner faces (wall 0.35 m); the back wall is -Z (the door is on +Z)
+    const starts = [[h.x - ix, h.z - iz], [h.x + ix, h.z - iz], [h.x, h.z - iz], [h.x, h.z]].slice(0, startsWant);
+    for (let si = 0; si < starts.length; si++) for (let k = 0; k < headN; k++) {
+      if (!bot || !bot.alive || bot.downed) bot = pickBot();
+      if (!bot) { out.push({ hut: hi, start: si, heading: k, error: "no free bot" }); continue; }
+      const b = bot.brain, bb = b.bb, sx = starts[si][0], sz = starts[si][1];
+      if (!bot.__hutBB0) bot.__hutBB0 = Object.assign({}, bb);
+      for (const key of Object.keys(bb)) if (!(key in bot.__hutBB0)) delete bb[key];
+      Object.assign(bb, bot.__hutBB0);
+      const ang = k * Math.PI * 2 / headN + Math.PI / headN;
+      const gx = cl(sx + Math.sin(ang) * 300), gz = cl(sz + Math.cos(ang) * 300);
+      put(bot, sx, sz, Math.max(M.heightAt(sx, sz), h.y0) + 0.05); bot.onGround = false;
+      bot.hp = 100; bot.lastDamageT = -99; bot.input.mx = 0; bot.input.mz = 0; bot.input.jump = false;
+      b.state = "ROTATE"; b.nextThink = W.t + 1e6; bb.moveTo = { x: gx, z: gz }; bb.lootId = null; bb.chestId = null; bb.target = null; bb.targetPos = null;
+      bb.path = null; bb.pathGoal = null; bb.progGoal = null; bb.stuckT = 0; bb.nextPathT = 0; bb.escUntil = -99; bb.trapLastT = W.t - 5; bb.trapN = 1;
+      bb.trapX = sx; bb.trapZ = sz; bb.trapT = W.t; bb.paceT = -99; bb.pace2T = -99; bb.anchor = null; bb.wallSide = 0; bb.detourDir = 0; bb.edgeReplan = false;
+      const fence = () => { for (const o of W.actors) { if (o === bot || !o.alive || o.gliding) continue; const dx = o.pos.x - bot.pos.x, dz = o.pos.z - bot.pos.z, dd = Math.hypot(dx, dz);
+        if (dd < 260) { const s = 265 / Math.max(0.1, dd), nx = cl(bot.pos.x + dx * s), nz = cl(bot.pos.z + dz * s); put(o, nx, nz, Math.max(M.heightAt(nx, nz), M.waterY) + 0.05); o.onGround = true; } } };
+      const prev = W._tickHook, t0 = W.t; let tOut = null, trav = 0, ticks = 0;
+      W._tickHook = (w) => { if (prev) prev(w); fence(); b.nextThink = W.t + 1e6; ticks++; if (TRAV[b.state] && bb.moveTo) trav++; };
+      const inside = () => Math.abs(bot.pos.x - h.x) < h.w / 2 + 0.2 && Math.abs(bot.pos.z - h.z) < h.d / 2 + 0.2;
+      for (let i = 0; i < tMax * 10 && tOut == null && bot.alive; i++) { C.fastForward(0.1, 1 / 30); if (!inside()) tOut = +(W.t - t0).toFixed(1); }
+      W._tickHook = prev; b.nextThink = 0;
+      out.push({ hut: hi, size: [+h.w.toFixed(1), +h.d.toFixed(1)], at: [+h.x.toFixed(1), +h.z.toFixed(1)], start: si, heading: k, bot: bot.id, tOut,
+                 travShare: ticks ? +(trav / ticks).toFixed(2) : 0, alive: !!bot.alive, end: [+bot.pos.x.toFixed(1), +bot.pos.z.toFixed(1)], trapN: bb.trapN, state: b.state });
+    }
+  }
+  return { huts: HL.length, out };
+}"""
+
+
+def hutcheck(args, v):
+    with C.Session(args, "probe_match_hut", viewport={"width": 960, "height": 600}) as s:
+        if args.plant:
+            sys.path.insert(0, os.path.join(HERE, "p23"))
+            import p23lib  # noqa: E402
+            v.data["plant"] = {"name": args.plant, "edits": p23lib.serve_patched(s, "runtime/3d/royale/bots.js", PLANTS[args.plant])}
+        s.boot()
+        s.freeze_loop()
+        runs = []
+        for sd, mp in HUT_RUNS:
+            t0 = time.time()
+            s.start_match("standard", sd, mp, enter=True)
+            s.freeze_loop()
+            s.page.evaluate("(t) => window.__LC__.fastForward(t, 1 / 30)", HUT_PRE_S)
+            r = s.page.evaluate(HUTCHECK_JS, [HUT_T_MAX, HUT_STARTS, HUT_HEADS])
+            r["seed"], r["map"], r["wall"] = sd, mp, round(time.time() - t0, 1)
+            ts = [x.get("tOut") for x in r["out"] if not x.get("error")]
+            late = [t for t in ts if t is None or t > HUT_BAR_S]
+            print("  hutcheck %s seed %d: %d huts, %d trials, out of the hut within %.0f s: %d, max %s, %.0f s wall" % (
+                mp, sd, r["huts"], len(ts), HUT_BAR_S, len(ts) - len(late), max([t for t in ts if t is not None] or [None]), r["wall"]), flush=True)
+            runs.append(r)
+        d = s.diagnostics()
+    v.data["hutcheck"] = runs
+    trials = [dict(x, seed=r["seed"], map=r["map"]) for r in runs for x in r["out"]]
+    name = ("hut escape on the real bot loop: a bot inside every hut (3 maps x seeds 1-3, %d starts by the back wall x %d goals 300 m off, a repeat loop-breaker trip "
+            "armed) is out of the hut within %.0f s on EVERY trial" % (HUT_STARTS, HUT_HEADS, HUT_BAR_S))
+    errs = [x for x in trials if x.get("error")]
+    notrav = [x for x in trials if not x.get("error") and x["travShare"] < 0.9 and (x["tOut"] is None or x["tOut"] > HUT_BAR_S)]
+    builds0 = [(r["map"], r["seed"]) for r in runs if not r["huts"]]
+    if errs or notrav or builds0 or len(trials) < 200:
+        v.cnj(name, "SETUP missed: %d trials, %d with no free bot, %d late trials not travelling (share < 0.9), builds with no hut %s" % (len(trials), len(errs), len(notrav), builds0))
+    else:
+        late = [x for x in trials if x["tOut"] is None or x["tOut"] > HUT_BAR_S]
+        ts = sorted(x["tOut"] for x in trials if x["tOut"] is not None)
+        per = {"%s:%d" % (r["map"], r["seed"]): {"huts": r["huts"], "trials": len(r["out"]), "late": sum(1 for x in r["out"] if x.get("tOut") is None or x["tOut"] > HUT_BAR_S),
+                                                "max": max([x["tOut"] for x in r["out"] if x.get("tOut") is not None] or [None])} for r in runs}
+        v.check(name, not late, {"trials": len(trials), "late": len(late), "max": ts[-1] if ts else None, "median": ts[len(ts) // 2] if ts else None,
+                                 "perBuild": per, "lateFirst": late[:6]}, expect="0 late (max <= %.0f s)" % HUT_BAR_S)
+    v.check("no page errors / window errors during the hut runs", not (d["pageErrors"] or d["windowErrors"]),
+            {"pageErrors": d["pageErrors"][:3], "windowErrors": d["windowErrors"][:3]})
+
+
+# (W10 furn fix7) --hutfight: THE HUT ESCAPE IN A FIGHT, on the real bot loop WITH THE DECISION LAYER RUNNING. --hutcheck holds think() on a far ROTATE goal,
+# so a fight's state flips never happen there; the independent check of checkpoint 6 found the hole it leaves: isla_viva seed 70 s14 (a DMR, its man
+# 97-138 m off in sight through the hut) in a 5 x 4.4 m hut for 59 s - ENGAGE pushed it into the wall, the pin sent it CLOSEIN for 3 s, the loop breaker
+# tripped at the end of those 3 s and planned the way out, and ENGAGE took the legs 0.2 s later and dropped the route (4 times). Per build and per hut
+# as --hutcheck (HUT_RUNS, the same huts / starts / headings): one bot (first free by id) with an AR (30 + 120 rounds), 100 hp + 50 shield, its blackboard as
+# first taken, think() RUNNING (nextThink 0, nothing held); the hostile is the match's human actor (it never shoots: no input), put HF_D m off the hut's
+# centre along the trial's heading (45 / 135 / 225 / 315 deg: never straight out of the door) and held there every tick at full hp; the bot is told it
+# sees him every tick (target, last-seen time and spot refreshed: a man in sight through a window, as s16 was) - so its own choice is a fight (ENGAGE in
+# the AR's reach, CLOSEIN when it pins). Every other actor is kept > 260 m off. Measured: the sim time until its feet leave the hut's footprint (+0.2 m),
+# at most HUT_T_MAX; the rounds it fired. Bars: out within HUT_BAR_S on EVERY trial, and it fires on EVERY trial (a fight that stops shooting is no fix).
+# SETUP (could not judge): a late trial that was in a fight state (ENGAGE / CLOSEIN) for less than 0.9 of its ticks, a dead / downed foe, no human actor.
+HF_D = 70.0
+HUTFIGHT_JS = r"""async ([tMax, startsWant, headN, foeD]) => {
+  const W = window.__LC__.W, C = window.__LC__, M = W.map, K = W.SIM, HALF = (M.half || 760) - 30;
+  const cl = (v) => Math.max(-HALF, Math.min(HALF, v));
+  const HL = [];
+  for (const c of M.colliders) {
+    if (c.kind === "ramp" || Math.abs(c.maxY - c.minY - 0.3) > 0.02) continue;
+    const w = c.maxX - c.minX - 0.6, d = c.maxZ - c.minZ - 0.6;
+    if (w < 4.3 || w > 10.2 || d < 3.8 || d > 8.2) continue;
+    const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2, y0 = (c.minY + c.maxY) / 2 - 3.35;
+    if (!M.colliders.some((q) => Math.abs((q.minX + q.maxX) / 2 - x) < 0.05 && Math.abs((q.minZ + q.maxZ) / 2 - (z + d / 2)) < 0.05 && Math.abs(q.maxX - q.minX - 1.4) < 0.05 && Math.abs(q.maxY - q.minY - 0.8) < 0.05)) continue;
+    HL.push({ x, z, w, d, y0 });
+  }
+  const FIGHT = { ENGAGE: 1, CLOSEIN: 1 };
+  const put = (a, x, z, y) => { a.pos.set(x, y, z); a.vel.set(0, 0, 0); a.gliding = false; if (a.obj) a.obj.position.copy(a.pos); };
+  const pickBot = () => W.actors.filter((a) => a.isBot && a.alive && !a.downed && !a.gliding && a.brain).sort((p, q) => p.id < q.id ? -1 : 1)[0] || null;
+  const foe = W.actors.find((a) => !a.isBot) || null;
+  if (!foe) return { huts: HL.length, out: [], error: "no human actor" };
+  let bot = null;
+  const out = [];
+  for (let hi = 0; hi < HL.length; hi++) {
+    const h = HL[hi], ix = h.w / 2 - 0.675, iz = h.d / 2 - 0.675;
+    const starts = [[h.x - ix, h.z - iz], [h.x + ix, h.z - iz], [h.x, h.z - iz], [h.x, h.z]].slice(0, startsWant);
+    for (let si = 0; si < starts.length; si++) for (let k = 0; k < headN; k++) {
+      if (!bot || !bot.alive || bot.downed) bot = pickBot();
+      if (!bot) { out.push({ hut: hi, start: si, heading: k, error: "no free bot" }); continue; }
+      if (!foe.alive || foe.downed) { out.push({ hut: hi, start: si, heading: k, error: "foe dead" }); continue; }
+      const b = bot.brain, bb = b.bb, sx = starts[si][0], sz = starts[si][1];
+      if (!bot.__hfBB0) bot.__hfBB0 = Object.assign({}, bb);
+      for (const key of Object.keys(bb)) if (!(key in bot.__hfBB0)) delete bb[key];
+      Object.assign(bb, bot.__hfBB0);
+      const ang = k * Math.PI * 2 / headN + Math.PI / headN;
+      const fx = cl(h.x + Math.sin(ang) * foeD), fz = cl(h.z + Math.cos(ang) * foeD);
+      const fy = () => Math.max(M.heightAt(fx, fz), M.waterY) + 0.05;
+      put(foe, fx, fz, fy()); foe.onGround = true; foe.hp = 100;
+      put(bot, sx, sz, Math.max(M.heightAt(sx, sz), h.y0) + 0.05); bot.onGround = false;
+      const sl = bot.inventory.slots; for (let i = 0; i < sl.length; i++) sl[i] = null; for (const q in bot.inventory.ammo) bot.inventory.ammo[q] = 0;
+      sl[0] = { kind: "weapon", id: "ar", rarity: 1, mag: K.WEAPONS.ar.mag }; bot.inventory.ammo.medium = 120; bot.inventory.active = 0;
+      bot.hp = 100; bot.shield = 50; bot.lastDamageT = -99; bot.input.mx = 0; bot.input.mz = 0; bot.input.jump = false; bot.input.fire = false;
+      b.state = "WANDER"; b.nextThink = 0; bb.moveTo = null; bb.lootId = null; bb.chestId = null;
+      bb.path = null; bb.pathGoal = null; bb.progGoal = null; bb.stuckT = 0; bb.nextPathT = 0; bb.escUntil = -99; bb.trapLastT = -99; bb.trapN = 0;
+      bb.trapX = sx; bb.trapZ = sz; bb.trapT = W.t; bb.paceT = -99; bb.pace2T = -99; bb.anchor = null; bb.wallSide = 0; bb.detourDir = 0; bb.edgeReplan = false;
+      const see = () => { bb.target = foe.id; bb.targetSeenT = W.t; bb.targetPos = { x: foe.pos.x, y: foe.pos.y, z: foe.pos.z }; };
+      see(); bb.acquireT = W.t;
+      const fence = () => { for (const o of W.actors) { if (o === bot || o === foe || !o.alive || o.gliding) continue; const dx = o.pos.x - bot.pos.x, dz = o.pos.z - bot.pos.z, dd = Math.hypot(dx, dz);
+        if (dd < 260) { const s = 265 / Math.max(0.1, dd), nx = cl(bot.pos.x + dx * s), nz = cl(bot.pos.z + dz * s); put(o, nx, nz, Math.max(M.heightAt(nx, nz), M.waterY) + 0.05); o.onGround = true; } } };
+      const prev = W._tickHook, t0 = W.t; let tOut = null, fight = 0, ticks = 0, shots = 0, lastShot = bot.lastShotT, outPlan = 0, trips = 0, lastTrip = bb.trapLastT, foeBad = false; const st = {};
+      W._tickHook = (w) => { if (prev) prev(w); fence(); put(foe, fx, fz, fy()); foe.onGround = true; if (foe.alive) { foe.hp = 100; } else foeBad = true;
+        if (foe.downed) foeBad = true;
+        see(); ticks++; if (FIGHT[b.state]) fight++; st[b.state] = (st[b.state] || 0) + 1;
+        if (bot.lastShotT !== lastShot) { shots++; lastShot = bot.lastShotT; }
+        if (bb.trapLastT !== lastTrip) { trips++; lastTrip = bb.trapLastT; if (W.t < bb.escUntil && bb.escOut) outPlan++; } };
+      const inside = () => Math.abs(bot.pos.x - h.x) < h.w / 2 + 0.2 && Math.abs(bot.pos.z - h.z) < h.d / 2 + 0.2;
+      for (let i = 0; i < tMax * 10 && tOut == null && bot.alive; i++) { C.fastForward(0.1, 1 / 30); if (!inside()) tOut = +(W.t - t0).toFixed(1); }
+      W._tickHook = prev; b.nextThink = 0; bb.target = null; bb.targetPos = null;
+      out.push({ hut: hi, size: [+h.w.toFixed(1), +h.d.toFixed(1)], at: [+h.x.toFixed(1), +h.z.toFixed(1)], start: si, heading: k, bot: bot.id, tOut, shots, trips, outPlan, foeBad,
+                 fightShare: ticks ? +(fight / ticks).toFixed(2) : 0, states: st, alive: !!bot.alive, end: [+bot.pos.x.toFixed(1), +bot.pos.z.toFixed(1)], state: b.state });
+    }
+  }
+  // the foe back out of the way (the next build starts a new match anyway)
+  return { huts: HL.length, out };
+}"""
+
+
+def hutfight(args, v):
+    with C.Session(args, "probe_match_hutfight", viewport={"width": 960, "height": 600}) as s:
+        if args.plant:
+            sys.path.insert(0, os.path.join(HERE, "p23"))
+            import p23lib  # noqa: E402
+            v.data["plant"] = {"name": args.plant, "edits": p23lib.serve_patched(s, "runtime/3d/royale/bots.js", PLANTS[args.plant])}
+        s.boot()
+        s.freeze_loop()
+        runs = []
+        for sd, mp in HUT_RUNS:
+            t0 = time.time()
+            s.start_match("standard", sd, mp, enter=True)
+            s.freeze_loop()
+            s.page.evaluate("(t) => window.__LC__.fastForward(t, 1 / 30)", HUT_PRE_S)
+            r = s.page.evaluate(HUTFIGHT_JS, [HUT_T_MAX, HUT_STARTS, HUT_HEADS, HF_D])
+            r["seed"], r["map"], r["wall"] = sd, mp, round(time.time() - t0, 1)
+            ts = [x.get("tOut") for x in r["out"] if not x.get("error")]
+            late = [t for t in ts if t is None or t > HUT_BAR_S]
+            print("  hutfight %s seed %d: %d huts, %d trials, out of the hut within %.0f s: %d, max %s, no shot fired %d, %.0f s wall%s" % (
+                mp, sd, r["huts"], len(ts), HUT_BAR_S, len(ts) - len(late), max([t for t in ts if t is not None] or [None]),
+                sum(1 for x in r["out"] if not x.get("error") and not x["shots"]), r["wall"], (" ERROR " + r["error"]) if r.get("error") else ""), flush=True)
+            runs.append(r)
+        d = s.diagnostics()
+    v.data["hutfight"] = runs
+    trials = [dict(x, seed=r["seed"], map=r["map"]) for r in runs for x in r["out"]]
+    name = ("hut escape in a fight, think() running: a bot inside every hut (3 maps x seeds 1-3, %d starts x %d headings), an AR, a man %.0f m off in sight "
+            "(ENGAGE / CLOSEIN), is out of the hut within %.0f s on EVERY trial" % (HUT_STARTS, HUT_HEADS, HF_D, HUT_BAR_S))
+    name2 = "...and it shoots at him: at least one round fired on EVERY trial"
+    errs = [x for x in trials if x.get("error")] + [{"build": "%s:%d" % (r["map"], r["seed"]), "error": r["error"]} for r in runs if r.get("error")]
+    bad = [x for x in trials if not x.get("error") and x["foeBad"]]
+    nofight = [x for x in trials if not x.get("error") and x["fightShare"] < 0.9 and (x["tOut"] is None or x["tOut"] > HUT_BAR_S)]
+    builds0 = [(r["map"], r["seed"]) for r in runs if not r["huts"]]
+    if errs or bad or nofight or builds0 or len(trials) < 200:
+        why = "SETUP missed: %d trials, %d errors %s, %d foe dead / downed, %d late trials not in a fight (share < 0.9) %s, builds with no hut %s" % (
+            len(trials), len(errs), errs[:2], len(bad), len(nofight), nofight[:2], builds0)
+        v.cnj(name, why)
+        v.cnj(name2, why)
+    else:
+        late = [x for x in trials if x["tOut"] is None or x["tOut"] > HUT_BAR_S]
+        ts = sorted(x["tOut"] for x in trials if x["tOut"] is not None)
+        per = {"%s:%d" % (r["map"], r["seed"]): {"huts": r["huts"], "trials": len(r["out"]), "late": sum(1 for x in r["out"] if x.get("tOut") is None or x["tOut"] > HUT_BAR_S),
+                                                "max": max([x["tOut"] for x in r["out"] if x.get("tOut") is not None] or [None])} for r in runs}
+        v.check(name, not late, {"trials": len(trials), "late": len(late), "max": ts[-1] if ts else None, "median": ts[len(ts) // 2] if ts else None,
+                                 "perBuild": per, "lateFirst": late[:6]}, expect="0 late (max <= %.0f s)" % HUT_BAR_S)
+        dry = [x for x in trials if not x["shots"]]
+        v.check(name2, not dry, {"trials": len(trials), "noShot": len(dry), "shotsMedian": sorted(x["shots"] for x in trials)[len(trials) // 2], "first": dry[:4]},
+                expect="0 trials with no round fired")
+    v.check("no page errors / window errors during the hut fight runs", not (d["pageErrors"] or d["windowErrors"]),
+            {"pageErrors": d["pageErrors"][:3], "windowErrors": d["windowErrors"][:3]})
 
 
 def swimcheck(s, v):
@@ -441,6 +682,8 @@ def main():
     ap.add_argument("--small-run", action="store_true",
                     help="the run list is too small for the 'sniper kills in MOST matches' row (a share of matches: Wave 7's Savanna run has 2 distinct matches): that one row is information; every other row is judged as usual")
     ap.add_argument("--farwall", action="store_true", help="also run probe_farwall (far-bot wall clipping; gates farToNearInside == 0, PLAN L5 d)")
+    ap.add_argument("--hutcheck", action="store_true", help="W10 furn fix6: ONLY the hut-escape row on the real bot loop (see HUTCHECK_JS); --plant no-enclosed-plan must FAIL it")
+    ap.add_argument("--hutfight", action="store_true", help="W10 furn fix7: ONLY the hut escape in a fight, think() running (see HUTFIGHT_JS); --plant fight-drops-out must FAIL it")
     ap.add_argument("--swimcheck", action="store_true", help="W9 R1B: the scripted swimmer trap (see SWIMCHECK_JS); --plant swim-exempt must FAIL it")
     ap.add_argument("--pencheck", action="store_true", help="W9 R1B pass 3: ONLY the scripted terrace-corner pen (no match runs; see PENCHECK_JS); --plant no-pen-fix must FAIL it")
     ap.add_argument("--cornercheck", action="store_true", help="W9 R1 fix mergefix: ONLY the scripted Coco Village corner (no match runs; see cornercheck); --plant no-early-turn must FAIL it")
@@ -460,6 +703,12 @@ def main():
 
     def body(v):
         results, paths, far = [], [], []
+        if args.hutcheck:                      # (W10 furn fix6) the hut-escape row alone (its own session and matches)
+            hutcheck(args, v)
+            return
+        if args.hutfight:                      # (W10 furn fix7) the hut escape in a fight (think() running) alone
+            hutfight(args, v)
+            return
         if args.pencheck or args.cornercheck:   # (W10 R1A fix15, ruling R-g) the scripted rows: the natural pen on the head's world, then the fixture rows
             scripted_rows(args, v)              # in a second session on the pinned world (see WORLD_FIXTURE)
             return
