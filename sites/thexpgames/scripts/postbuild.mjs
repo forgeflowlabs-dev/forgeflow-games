@@ -146,10 +146,10 @@ fs.writeFileSync(path.join(dist, "favicon.ico"), Buffer.concat([hdr, ...dir, ...
 // ---- headers
 const CSP = [
   "default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'", "frame-ancestors 'self'",
-  `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
-  `img-src 'self' data: blob: ${CDN} ${SUPA} https://*.googleusercontent.com`,
+  `script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
+  `img-src 'self' data: blob: ${CDN} ${SUPA} https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com`,
   `media-src 'self' blob: ${CDN}`,
-  `connect-src 'self' ${SUPA} wss://${SUPA.slice(8)}`,
+  `connect-src 'self' ${SUPA} wss://${SUPA.slice(8)} https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
   `frame-src ${CDN}`,
   "manifest-src 'self'", "worker-src 'self' blob:", "upgrade-insecure-requests",
 ].join("; ");

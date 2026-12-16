@@ -1,5 +1,8 @@
-/games/wobblesworth   /games/wanderwild   301
-/games/wobblesworth/  /games/wanderwild/  301
+# 2026-12-16: the arcade moved to thexpgames.com. Every old URL 301s to the same path on the new domain (query string kept; a #fragment
+# survives the browser redirect, so old Supabase confirmation / password-reset links still land signed in). Specific rules first (first match wins).
+/games/wobblesworth   https://thexpgames.com/games/wanderwild   301
+/games/wobblesworth/  https://thexpgames.com/games/wanderwild/  301
+/*  https://thexpgames.com/:splat  301
 
 # NO REWRITES HERE. On Cloudflare Pages a matching _redirects rule is followed
 # EVEN WHEN A STATIC FILE EXISTS AT THAT PATH ("Redirects are always followed,
