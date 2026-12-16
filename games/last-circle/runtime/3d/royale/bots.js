@@ -2861,9 +2861,12 @@ function trapBreak(W, b) {
   // (probe_match --sweep deepwood seed 3: s37 in ROTATE in a 4.5 x 4 m hut, its goal 325 m off, a trip every 3 s with nothing, 34 s and 4 episodes;
   // deepwood seed 5 s5 in LOOT, 15 s). Ask the game's own planner for the path to the thing it chose (the goal it was walking to when it tripped), and
   // failing that for the nearest open ground (findExit), under the same drop rule as the first trip's exits; commit to it as to any break-out.
+  // (W10 furn fix7) ...the goal as it stands AFTER the parking above: a LOOT bot's item was just given up (moveTo cleared), and planning to it walked the
+  // bot 26 m toward that item for the 6 s commitment (ashgrid seed 54 s35, t 40.6); with no goal left the way out is the nearest open ground (findExit).
   if (!ex && !a.swimming && TRAP_ENCLOSED_PLAN) {
     let q = null;
-    if (mt) { q = findPath(W, a.pos.x, a.pos.y, a.pos.z, mt.x, mt.z, mt.y); if (q && !q.nav && !q.exit) doorFunnel(W, q, a.pos.x, a.pos.y, a.pos.z); }
+    const pg = bb.moveTo;
+    if (pg) { q = findPath(W, a.pos.x, a.pos.y, a.pos.z, pg.x, pg.z, pg.y); if (q && !q.nav && !q.exit) doorFunnel(W, q, a.pos.x, a.pos.y, a.pos.z); }
     if (!(q && q.length && exitFallSafe(W, a, q, walkDrop(a)))) {
       q = findExit(W, a.pos.x, a.pos.y, a.pos.z, 6);
       if (q && q.length) extendExit(W, a, q);
@@ -2973,6 +2976,7 @@ const TRAP_HEADINGS = [Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.7
    (wallsolid's trap-leg-end plant). */
 const TRAP_LEG_ALL = true;
 const TRAP_ENCLOSED_PLAN = true;  // (W10 furn fix6) false = an enclosed bot's trip with every heading walled gets no break-out goal, as at checkpoint 5 (probe_match's no-enclosed-plan plant: --hutcheck MUST FAIL)
+const TRAP_FIGHT_OUT = true;      // (W10 furn fix7) false = an enclosed break-out is dropped when ENGAGE takes the legs and its 2.5 s re-plan hold outlives it, as at checkpoint 6 (probe_match's fight-drops-out plant: --hutfight MUST FAIL)
 const TRAP_LEG_STEP = 0.5;
 const TRAP_LEG_HOP = 1.38;        // the jump's apex (royale.js MOVE jumpV 7.8, gravity -22: 7.8^2 / 44 = 1.38 m)
 function trapLegWalled(W, a, yaw, look) {
@@ -5027,7 +5031,14 @@ function moveTowardQ(W, b, dt, sprint, ty) {
   let tx = ox, tz = oz;
   if (W.t < bb.escUntil) {
     const ex = bb.escX - a.pos.x, ez = bb.escZ - a.pos.z;
-    if (!MOVING_STATES[b.state] || ex * ex + ez * ez < 1.5 * 1.5) bb.escUntil = -99;
+    // (W10 furn fix7) an enclosed bot's break-out (`out`, trapBreak) is walked in ENGAGE too (actEngage, shooting on the move): a closing that ran out as
+    // the breaker tripped flipped CLOSEIN -> ENGAGE 0.2 s later and the route out was dropped here (isla_viva seed 70 s14, 59 s in a 5 x 4.4 m hut)
+    const keep = MOVING_STATES[b.state] || (TRAP_FIGHT_OUT && bb.escOut && b.state === "ENGAGE");
+    if (!keep || ex * ex + ez * ez < 1.5 * 1.5) {
+      // ...and a break-out dropped early (another state took the legs) no longer holds back that state's own re-plan (trapBreak's 2.5 s hold)
+      if (!keep && TRAP_FIGHT_OUT && bb.escOut) bb.nextPathT = 0;
+      bb.escUntil = -99;
+    }
     else { tx = bb.escX; tz = bb.escZ; ty = undefined; }
   }
   /* PROGRESS stuck, as opposed to FROZEN stuck.
@@ -7263,6 +7274,15 @@ function actEngage(W, b, dt) {
   }
   // (r5 bots v7) the first round at him since he last appeared (weapons.js stamps a.lastShotT): coverStepQ's ranged hold waits for the trade
   if (!(bb.fireOpenT > bb.acquireT) && a.lastShotT > bb.acquireT) bb.fireOpenT = a.lastShotT;
+  // (W10 furn fix7) AN ENCLOSED BOT'S WAY OUT OUTLIVES THE FLIP TO ENGAGE. The loop breaker gave this bot the planner's route out of the hut / shed it
+  // was shut in (trapBreak, `out`: the path to the goal it chose - for a closing, toward this man) and a moment later the fight took the legs: the
+  // strafe / push walked it back into the same walls, it pinned, closed again for 3 s, tripped again - isla_viva seed 70 s14 got 4 such routes in a
+  // 5 x 4.4 m hut and stayed 59 s. While that break-out lasts (moveTowardQ: reached or TRAP_ESC_S) it is walked, and the man is shot at on the move
+  // whenever he is in sight (fireOnTheMove: the closing states' own fire). Every bot not on such a break-out passes one compare.
+  if (TRAP_FIGHT_OUT && W.t < bb.escUntil && bb.escOut) {
+    MTQ[0] = tp.x; MTQ[1] = tp.z; moveTowardQ(W, b, dt, false, tp.y);
+    if (W.t < bb.escUntil) { fireOnTheMove(W, b, dt); nav.st.trapFight = (nav.st.trapFight || 0) + 1; return; }
+  }
   CSQ[0] = dist;
   if (coverStepQ(W, b, dt, tp, seen)) return;
 
