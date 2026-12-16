@@ -115,7 +115,7 @@ export function init(W) {
 
 // ── actor factory ────────────────────────────────────────────────────────────
 const ACTOR_DOUBLES = ["yaw", "pitch", "hp", "shield", "downedAt", "aimErr", "lastShotT", "lastDamageT", "_mixT", "_mixRate", "_dEff", "_agl", "_bodyYaw",
-  "_tiltX", "_tiltZ", "_eyeY", "_armW", "_animTS", "_adsT", "_stepAcc", "hitReactT", "_hitReactAt", "_portalT", "_sinkT", "_sinkHold", "_sinkY0", "_sinkVy",
+  "_tiltX", "_tiltZ", "_glPrevYaw", "_glYawRate", "_eyeY", "_armW", "_animTS", "_adsT", "_stepAcc", "hitReactT", "_hitReactAt", "_portalT", "_sinkT", "_sinkHold", "_sinkY0", "_sinkVy",
   "_sinkFloor", "lastHurtByActorT", "dummyDamage", "_flashT", "_eHoldT", "_fireRelayT", "_stormT", "vmKick", "recoilYaw", "recoilPitch", "_pyaw",
   // P23/player (parity P2-A + P3): DBNO, air / landing, slide, locomotion warp, turn-in-place, throw overlay
   "downedHp", "downedT", "_reviveT", "_airT", "_airPeakY", "_landT", "_landUntil", "_slideT", "_slideV", "_slideDx", "_slideDz", "_slideCd", "_slideTs",
@@ -170,7 +170,7 @@ export function createActor(W, opts) {
     skin: null, clips: null, hasCrouchClip: false, armBones: null, torsoFix: false, hand: null, handBone: null,
     _bodies: null, _lod0Geo: null, _lod1Geo: null, _lod: 0, _bodyShadow: true, _wpnRef: null, _wpnMeshes: null, _wpnShadow: null,
     _evalNow: false, _mixT: 0, _skipUsed: false, _mixRate: 1, _onScreen: false, _dEff: 0, _agl: 0, _synced: false,
-    _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _eyeY: 0, _hasEyeY: false,
+    _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _glPrevYaw: NaN, _glYawRate: 0, _eyeY: 0, _hasEyeY: false,
     _armW: 0, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
     hitReactT: 0, _hitReactAt: -9, _portalT: 0, _portalBoost: false, _ovReload: false,
     // (W10 R3B) swap dip, reload layer, surface swim and the slung second gun (created here: no hidden-class change mid-match)
@@ -1291,7 +1291,8 @@ export function setDropTarget(W, t) {
  *  land on a ring around them, so "quietest" alone auto-dropped the player into
  *  open sea on 2 of 8 zones. Candidates therefore need a dry centre AND mostly
  *  dry ground on a 35 m ring — 35 m because the canopy glide carries you ~25 m
- *  past the marker even with no steering input. Quietest wins, most-land breaks
+ *  past the marker even with no steering input (r7 feel: 23.5 m from 245 m with the 80 m auto-open and the
+ *  12 m/s canopy's 0.15 x drift, feel_selftest afk row; it was 23.6 m with 110 m / 8.5 m/s). Quietest wins, most-land breaks
  *  the tie, and the match seed breaks what is left so repeat matches on one map
  *  don't always funnel to the same corner. */
 export function autoDropTarget(W) {
@@ -1448,11 +1449,29 @@ function installHumanInput(W) {
   //   locked        = mouse-look; LMB shoot; RMB ADS
   //   unlocked      = cursor-follow aim fallback; RMB-drag to look (preview /
   //                   lock-denied only — real play locks on the first click)
-  const tryLock = () => {
-    if (document.pointerLockElement !== dom) {
-      try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+  // (r7 feel) RAW MOUSE: the lock asks for { unadjustedMovement: true } (no OS pointer acceleration, so the same hand motion
+  // always turns the same angle). A browser / OS without it rejects (NotSupportedError) or throws: the plain lock is asked for
+  // at once (still inside the click's user activation) and from then on; any other rejection also falls back to a plain lock.
+  // W.lockMouse is the ONE lock request: the click below and hud.js regrabCursor (closing the big map) both call it, so the raw
+  // mouse survives the map. The "Raw mouse input" setting OFF (W.settings.rawMouse === false) asks plainly. onErr (optional) hears
+  // only the final failure: the plain request refused or thrown.
+  let rawLock = true;
+  const plainLock = (onErr) => {
+    try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch((err) => { if (onErr) onErr(err); }); } catch (err) { if (onErr) onErr(err); }
+  };
+  const lockMouse = W.lockMouse = (onErr) => {
+    if (!dom.requestPointerLock || document.pointerLockElement === dom) return;
+    if (!rawLock || (W.settings && W.settings.rawMouse === false)) { plainLock(onErr); return; }
+    let p = null;
+    try { p = dom.requestPointerLock({ unadjustedMovement: true }); } catch (err) { rawLock = false; plainLock(onErr); return; }
+    if (p && p.catch) {
+      p.catch((err) => {
+        if (err && err.name === "NotSupportedError") rawLock = false;
+        if (document.pointerLockElement !== dom) plainLock(onErr);
+      });
     }
   };
+  const tryLock = () => lockMouse();
   // TOUCH MODE (contract C6): touch.js (L10) owns the phone controls and writes
   // W.touch. While it is active, the mouse path stands down entirely: a tap
   // produces COMPATIBILITY mouse events, and letting those through would ask a
@@ -1659,6 +1678,9 @@ function installHumanInput(W) {
     if (T && !Tm) T.applyTo(inp, dt);
     else if (Tm) touchFrame(W, Tm, inp, keys, dt);
     else W._touchPrev = null;
+    // (r7 feel) BANK TURN: A / D (or the stick) while gliding also turn the heading at GLIDE_BANK_RATE (70 deg/s at full
+    // deflection), on top of glideStep's 0.5 x slide. Written into the INPUT yaw, here, so the camera turns with it this frame.
+    if (W.player.gliding && inp.mx) inp.yaw -= inp.mx * GLIDE_BANK_RATE * Math.min(dt, 0.1);
   });
   W.pointerLocked = () => document.pointerLockElement === dom;
   W.resetInputState = () => { for (const k in keys) keys[k] = false; W._lmbDown = false; W._rmbDown = false; W._sprintLatch = false; W._adsLatch = false; W._touchPrev = null;
@@ -2343,6 +2365,7 @@ function stepActor(W, a, dt) {
   // doubles that tier allocates were most of player.js's per-frame garbage).
   if (a.gliding) { glideStep(W, a, inp, dt); return; }
   a._agl = 0;
+  a._glPrevYaw = NaN;            // (r7 feel) the next glide's first tick seeds its turn rate from the heading it starts with
 
 
   // CHUTE SAFETY NET: whatever exotic path ended a glide without the normal
@@ -2558,6 +2581,22 @@ function stepActor(W, a, dt) {
   a._vmode = 1;                 // frame() draws it (interpolated) and runs syncObj
 }
 
+// (r7 feel, owner 2026-12-16: the parachute "barely even allows me to direct where i will land"; approved "faster + opens at 80 m")
+// Every glider (human and bot) runs these. Measured with the 60 Hz replay in _harness/p23/node/feel_selftest.cjs from 245 m over flat
+// ground: W held reaches ~352 m in ~22 s (was 268 m in 26 s), Space at the jump + W ~530 m (was 375 m), no input still drifts ~23.5 m.
+const GLIDE_FF_V = 22;             // freefall forward, W held (was 15)
+const GLIDE_DIVE_V = 28;           // freefall forward while diving (sprint held / latched; was the plain freefall 15)
+const GLIDE_FF_FALL = -20, GLIDE_DIVE_FALL = -26;   // the dive lands sooner at about the W-only reach (28 / 26 vs 22 / 20), never shorter by > 5 %
+const GLIDE_CANOPY_V = 12;         // canopy forward, W held (was 8.5)
+const GLIDE_CANOPY_FALL = -5.5;    // canopy descent (unchanged)
+const GLIDE_CANOPY_MIN = 0.15;     // the canopy always flies a little forward (no input / S): 1.8 m/s
+const GLIDE_BRAKE_FALL = -7;       // S under the canopy: forward at the minimum AND it sinks faster (a braked canopy)
+const GLIDE_FF_BRAKE = 0.4;        // S in freefall: the AIR BRAKE, forward at 0.4 x the freefall speed (8.8 m/s forward, never backward) to pull up short
+const GLIDE_AUTO_OPEN = 80;        // the first automatic canopy opening, m above the landing surface (was 110)
+const GLIDE_FLOOR = 22;            // the hard floor once the player has toggled the canopy by hand
+const GLIDE_BANK_RATE = 70 * Math.PI / 180;   // A / D while gliding also turn the heading (human input pass), rad/s
+const GLIDE_BRAKE_GRIP = 1.8;      // S adds this to the air's 2.2/s horizontal response (4.0/s at full S): the canopy is down to
+                                   // <= 2 m/s within 1.5 s of S from full speed (1.8 + 10.2 e^-6 = 1.83 m/s; at 2.2/s it was 2.18)
 /** Glide phase — real skydive: fast belly-down freefall with forward momentum + steering, then an auto-deployed parachute for the final stretch (Final Drop / Fortnite structure). */
 function glideStep(W, a, inp, dt) {
   // landing surface = terrain OR any collider top (floating sky-islands,
@@ -2568,28 +2607,47 @@ function glideStep(W, a, inp, dt) {
   a._agl = agl;                       // the view pass drops a high glider's shadow
 
   // SPACE TOGGLES the parachute — open it, cut it away, open it again, as
-  // often as you like (Final Drop style). Failsafe: auto-deploy at 60m the
+  // often as you like (Final Drop style). Failsafe: auto-deploy at GLIDE_AUTO_OPEN (80 m) the
   // first time; once the player has toggled manually only the 22m hard
-  // floor forces it (so cutting away below 60m actually works).
+  // floor forces it (so cutting away below 80 m actually works).
   if (inp.jump) {
     if (a.chute) { removeChute(a); a.chuteToggled = true; W.events.emit("chuteCut", a); }
     else if (agl > 14) { deployChute(W, a); a.chuteToggled = true; }
     inp.jump = false;
   }
-  // deploy the canopy high (110m) the first time so most of the descent is a
-  // gliding UMBRELLA (Final Drop feel), not a long freefall then a short chute.
-  if (!a.chute && agl < (a.chuteToggled ? 22 : 110)) deployChute(W, a);
+  // deploy the canopy the first time at GLIDE_AUTO_OPEN (80 m; was 110 m) so the faster freefall carries most of the distance and
+  // the canopy still owns the last ~15 s of the descent.
+  if (!a.chute && agl < (a.chuteToggled ? GLIDE_FLOOR : GLIDE_AUTO_OPEN)) deployChute(W, a);
 
   const chuted = !!a.chute;
-  const speed = chuted ? 8.5 : 15;                        // canopy glides, freefall carries
-  const fallTarget = chuted ? -5.5 : (inp.sprint ? -34 : -20);
+  // (r7 feel) sprint in freefall is the DIVE: steeper (-26) AND faster forward (28 m/s)
+  const dive = !chuted && !!inp.sprint;
+  const speed = chuted ? GLIDE_CANOPY_V : dive ? GLIDE_DIVE_V : GLIDE_FF_V;   // canopy glides, freefall carries
+  // (r7 feel) S under the canopy brakes: forward at the minimum and a faster sink (scaled by how far S / the stick is pulled back)
+  const back = K.clamp(-inp.mz, 0, 1);
+  const brake = chuted ? back : 0;
+  const fallTarget = chuted ? GLIDE_CANOPY_FALL + (GLIDE_BRAKE_FALL - GLIDE_CANOPY_FALL) * brake : (dive ? GLIDE_DIVE_FALL : GLIDE_FF_FALL);
   const B = K.moveBasis(a.yaw, _mb);
   const dirX = B.fx, dirZ = B.fz;
-  const fwd = K.clamp(inp.mz, -0.3, 1);
+  const fwd = K.clamp(inp.mz, -1, 1);
   // the umbrella glides forward gently even with no input (glide ratio), so it
   // reads as gliding not dropping. Kept SMALL (0.15x) so an AFK player drifts
   // only a little — the old 0.35x forced drift pushed them ~100m into the sea.
-  const glideF = chuted ? Math.max(0.15, Math.max(0, fwd)) : Math.max(0, fwd);
+  // (r7 feel) S in freefall is the AIR BRAKE: forward at GLIDE_FF_BRAKE x the freefall speed (scaled by how far S / the stick is
+  // pulled back), never a backslide (it was ignored: S = no input)
+  const glideF = chuted ? Math.max(GLIDE_CANOPY_MIN, fwd) : (fwd >= 0 ? fwd : -fwd * GLIDE_FF_BRAKE);
+  // (r7 feel) the heading's turn rate (tick to tick), read by the body's bank (syncObj) so a mouse turn leans the body too.
+  // The first gliding tick seeds the previous heading (no lean spike from the yaw the actor had before the jump).
+  {
+    if (a._glPrevYaw !== a._glPrevYaw) { a._glPrevYaw = a.yaw; a._glYawRate = 0; }   // NaN = not gliding last tick (stepActor's ground path)
+    let dy = a.yaw - a._glPrevYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    if (Math.abs(dy) > 1) dy = 0;                         // the first glide tick / a teleport: no rate
+    a._glPrevYaw = a.yaw;
+    const r0 = a._glYawRate || 0;
+    a._glYawRate = r0 + (dy / Math.max(dt, 1e-4) - r0) * Math.min(1, dt * 8);
+  }
   // strafe uses the SAME basis as forward — it previously used (cos, +sin)
   // against a (cos, -sin) ground basis, so A/D steered wrong off-axis
   let txv = dirX * speed * glideF + B.rx * speed * 0.5 * inp.mx;
@@ -2597,8 +2655,9 @@ function glideStep(W, a, inp, dt) {
   let fallT = fallTarget;
   // (P23, LC-59) a waypoint and no move input: the glide steers itself onto it (may open the canopy early to reach far)
   if (waypointGlide(W, a, inp, agl, dt)) { txv = _wpOut.vx; tzv = _wpOut.vz; fallT = _wpOut.vy; }
-  a.vel.x += (txv - a.vel.x) * Math.min(1, dt * 2.2);      // air has inertia
-  a.vel.z += (tzv - a.vel.z) * Math.min(1, dt * 2.2);
+  const grip = 2.2 + GLIDE_BRAKE_GRIP * back;              // (r7 feel) S bites harder than letting go
+  a.vel.x += (txv - a.vel.x) * Math.min(1, dt * grip);     // air has inertia
+  a.vel.z += (tzv - a.vel.z) * Math.min(1, dt * grip);
   a.vel.y += (fallT - a.vel.y) * Math.min(1, dt * (a.chute ? 3 : 1.4));
   a.pos.addScaledVector(a.vel, dt);
 
@@ -3207,10 +3266,15 @@ function syncObj(W, a, dt) {
     // POSITIVE X pitches the head forward = face-down (the playtest's "falling backwards" was the
     // back-down pose)
     wantTiltX = a.input.sprint ? 1.15 : 1.35;
-    wantTiltZ = a.input.mx * 0.45;                           // bank into turns
+    // bank into turns: A / D, plus (r7 feel) the heading's own turn rate, so a MOUSE turn leans the body too (a right turn =
+    // yaw falling = the same lean as D); 0.3 rad per rad/s, capped, and the sum capped at 0.6 rad. Humans only: a bot's steering
+    // keeps the pose it always had (player_dive judges every bot diver's side lean)
+    const yr = a.isBot ? 0 : (a._glYawRate || 0);
+    wantTiltZ = K.clamp(a.input.mx * 0.45 + K.clamp(-yr * 0.3, -0.35, 0.35), -0.6, 0.6);
   } else if (a.gliding && a.chute) {
     wantTiltX = -0.12 - Math.sin(W.t * 1.7) * 0.06;          // sway under canopy (reclined in the harness)
-    wantTiltZ = -a.input.mx * 0.18 + Math.cos(W.t * 1.3) * 0.04;
+    const yr = a.isBot ? 0 : (a._glYawRate || 0);           // (r7 feel) a mouse turn swings the harness out a little too
+    wantTiltZ = K.clamp(-a.input.mx * 0.18 + K.clamp(yr * 0.12, -0.15, 0.15), -0.3, 0.3) + Math.cos(W.t * 1.3) * 0.04;
   } else if (a._slideT >= 0 && !(a.clips && a.clips.slide)) {
     // (P23, LC-21) a build without the slide clip: the crouch pose leans BACK into the slide (plus the leg layer, animate)
     wantTiltX = -0.32;
@@ -4415,6 +4479,17 @@ const _uwCol = new THREE.Color(), _uwDeep = new THREE.Color(0x0d4a63);   // unde
 // _shakeOff is last frame's offset, which has to be undone before the lerp.
 let shakeT = 0;
 const _shakeOff = new THREE.Vector3();
+// (r7 feel, owner 2026-12-16: turning was "clunky, not smooth") RIGID BOOM. The lens used to be a POSITION filtered toward the
+// orbiting ideal point (1 - exp(-26 dt)), so every mouse turn dragged the lens round a chord behind the boom: the view yaw lagged
+// the mouse by ~3.6 deg at 360 deg/s and snapped on the stop, and the body slid 3.4 deg across the screen at 180 deg/s. Now only
+// the PIVOT (the eye point the boom hangs from) is smoothed, with the same 26/s filter (the steady trail behind an 8 m/s sprint
+// stays ~0.31 m); the boom itself turns exactly with the input yaw / pitch. The boom LENGTH, the shoulder offset and the lift
+// are the same 26/s scalars the old position filter gave them (an ADS pull-in, a shoulder swap, the landing 9 -> 4.2 m), which are
+// yaw-invariant, so the rotation is never smoothed.
+const CAM_FOLLOW_K = 26;                         // 1/s: pivot follow + boom length / shoulder ease
+const _camPiv = new THREE.Vector3();
+let _camPivFocus = null, _camPivOk = false;
+let _boomD = 0, _boomSh = 0, _boomUp = 0, _boomOk = false;
 
 // ── camera vs walls (P3.1, owner decision D3 = yes) ──────────────────────────
 // Inside a building the third-person boom (4.2 m, +0.7 m to the right) used to sit
@@ -4702,12 +4777,19 @@ function updateCamera(W, dt, alpha) {
     _camHidden = null; _camClose = false;
   }
   // camera sits behind + slightly right (or AT the eye for first-person)
+  // (r7 feel) the boom's length / shoulder / lift are eased scalars (yaw-invariant); first-person, a new focus and the first
+  // frame take them at once. The boom's DIRECTION is this frame's yaw / pitch, unfiltered.
+  const camK = firstPerson ? 1 : 1 - Math.exp(-CAM_FOLLOW_K * dt);
+  const boomSnap = firstPerson || !_boomOk || focus !== _camPivFocus;
+  const upWant = firstPerson ? 0.05 : 0.25;
+  if (boomSnap) { _boomD = dist; _boomSh = sh; _boomUp = upWant; _boomOk = true; }
+  else { _boomD += (dist - _boomD) * camK; _boomSh += (sh - _boomSh) * camK; _boomUp += (upWant - _boomUp) * camK; }
   camPos.copy(camTarget)
-    .addScaledVector(camDir, -dist)
-    .add(tmpV.set(cy, 0, -sy).multiplyScalar(sh));
-  camPos.y += firstPerson ? 0.05 : 0.25;
+    .addScaledVector(camDir, -_boomD)
+    .add(tmpV.set(cy, 0, -sy).multiplyScalar(_boomSh));
+  camPos.y += _boomUp;
   // (P23, LC-32) the boom's LATERAL leg (shoulder offset + lift) - the wall pull-in keeps it, so the body stays off the reticle
-  _camLat.set(cy * sh, firstPerson ? 0.05 : 0.25, -sy * sh);
+  _camLat.set(cy * _boomSh, _boomUp, -sy * _boomSh);
   // Swim camera: the third-person rig lifted the eye to y ~0.37 over a y=0
   // surface, so you always floated ABOVE the water and it read as a blank
   // near-opaque sheet — "it wasn't really watching someone swim". Pull the
@@ -4736,7 +4818,7 @@ function updateCamera(W, dt, alpha) {
   // source of next frame's lerp — so each frame's jitter fed back through the
   // smoothing and the effective amplitude depended on framerate twice over.
   // Undo last frame's offset before the lerp, then re-apply this frame's.
-  cam.position.sub(_shakeOff).sub(_camWallOff);      // back to the FREE smoothed position (shake and wall offset are both re-applied below)
+  cam.position.sub(_shakeOff).sub(_camWallOff);      // back to the FREE position (shake and wall offset are both re-applied below)
   // `dt * 18` is a first-order lag: the camera settles a constant v/k behind the
   // player, which at the old 9.6 m/s sprint was 0.53 m of permanent trail — read
   // on screen as the camera "not keeping up". It also scaled with framerate, so
@@ -4745,10 +4827,14 @@ function updateCamera(W, dt, alpha) {
   // any dt, and k raised to 26 pulls the steady-state trail to ~0.31 m at the
   // new 8.0 m/s sprint. Snap outright if we are ever more than 4 m adrift
   // (teleport, respawn, spectate switch) so it never visibly reels itself in.
-  const camK = firstPerson ? 1 : 1 - Math.exp(-26 * dt);
+  // (r7 feel) the filter now runs on the PIVOT only; the free lens is the rigid boom hung from it (see CAM_FOLLOW_K), so the
+  // free position is rebuilt every frame and nothing of last frame's shake / wall offset can feed back into it.
   let camSnapped = false;
-  if (!firstPerson && cam.position.distanceToSquared(camPos) > 16) { cam.position.copy(camPos); camSnapped = true; }
-  else cam.position.lerp(camPos, Math.min(1, camK));
+  if (firstPerson || focus !== _camPivFocus || !_camPivOk || _camPiv.distanceToSquared(camTarget) > 16) {
+    _camPiv.copy(camTarget); camSnapped = !firstPerson;
+  } else _camPiv.lerp(camTarget, Math.min(1, camK));
+  _camPivFocus = focus; _camPivOk = true;
+  cam.position.copy(camPos).sub(camTarget).add(_camPiv);
   // WALL PULL-IN (P3.1): not in first-person (the lens is AT the eye) and not under a canopy or in
   // freefall (open sky; the boom is 9-10 m and nothing but a sky island can be in it).
   if (!firstPerson && !focus.gliding) camWall(W, cam, focus, dt, camSnapped);
@@ -4793,7 +4879,8 @@ function updateCamera(W, dt, alpha) {
   if (wy != null && wy > -900) underwaterFx(W, cam, wy, dt);
   // the look target moves with the wall offset, so a pull-in is a pure DOLLY: the direction from the
   // lens to the target is the one it would have had with no wall in the way (nothing rotates)
-  cam.lookAt(camTarget.x + camDir.x * 8 + _camWallOff.x, camTarget.y + camDir.y * 8 + _camWallOff.y, camTarget.z + camDir.z * 8 + _camWallOff.z);
+  // (r7 feel) ... and it hangs from the same smoothed pivot as the lens, so the view direction is the input yaw / pitch exactly
+  cam.lookAt(_camPiv.x + camDir.x * 8 + _camWallOff.x, _camPiv.y + camDir.y * 8 + _camWallOff.y, _camPiv.z + camDir.z * 8 + _camWallOff.z);
   if (roll) cam.rotateZ(roll);   // lookAt zeroes roll, so it has to go on after
   // Decay HERE rather than in fx.update: fx runs AFTER weapons in the frame
   // order (ffg_royale3d.js), so a shake set by this frame's shot was decayed
@@ -5242,10 +5329,10 @@ function setDropWaypoint(W, x, z) {
   return true;
 }
 /** Auto-steer of a glide toward the waypoint while the player gives no move input: the canopy opens early when the waypoint is
- *  beyond what the dive + a late canopy can carry (the canopy's glide ratio 8.5 : 5.5 beats the dive's 22 : 17), the dive
+ *  beyond what the dive + a late canopy can carry (the canopy's glide ratio 12 : 5.5 beats the dive's 22 : 17), the dive
  *  tracks toward it otherwise. Writes the wanted horizontal velocity and fall rate into _wpOut, or returns false. */
 const _wpOut = { vx: 0, vz: 0, vy: 0 };
-const WP_TRACK_V = 22, WP_TRACK_FALL = -17;
+const WP_TRACK_V = 22, WP_TRACK_FALL = -17;   // (r7 feel) = the freefall forward GLIDE_FF_V at a shallower fall
 function waypointGlide(W, a, inp, agl, dt) {
   const wp = W._dropWp;
   if (!wp || a !== W.player || Math.abs(inp.mx) + Math.abs(inp.mz) > 0.1) { a._autoGlide = false; return false; }
@@ -5253,16 +5340,16 @@ function waypointGlide(W, a, inp, agl, dt) {
   a._autoGlide = true;
   const ux = D > 1e-3 ? dx / D : 0, uz = D > 1e-3 ? dz / D : 0;
   if (!a.chute) {
-    // reach if it dives to 110 m and opens there, vs reach under the canopy from here
-    const diveReach = Math.max(0, agl - 110) * (WP_TRACK_V / -WP_TRACK_FALL) + Math.min(agl, 110) * (8.5 / 5.5);
+    // reach if it dives to the auto-open height and opens there, vs reach under the canopy from here (r7 feel: the glide constants)
+    const diveReach = Math.max(0, agl - GLIDE_AUTO_OPEN) * (WP_TRACK_V / -WP_TRACK_FALL) + Math.min(agl, GLIDE_AUTO_OPEN) * (GLIDE_CANOPY_V / -GLIDE_CANOPY_FALL);
     if (D > diveReach - 10 && agl > 16) { deployChute(W, a); a.chuteToggled = true; }
   }
   if (a.chute) {
-    const v = Math.min(8.5, D * 0.6);
-    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = -5.5;
+    const v = Math.min(GLIDE_CANOPY_V, D * 0.6);
+    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = GLIDE_CANOPY_FALL;
   } else {
     const v = Math.min(WP_TRACK_V, D * 0.5);
-    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = D > 40 ? WP_TRACK_FALL : -20;
+    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = D > 40 ? WP_TRACK_FALL : GLIDE_FF_FALL;
   }
   return true;
 }
@@ -5708,6 +5795,7 @@ export function disposeMatch(W) {
   PICK_LOG.length = 0;
   // camera wall pull-in state belongs to the match that is ending (its rigs are gone)
   _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = null; _camWallF3 = 1; _camWallFocus3 = null; _camClose = false; _camHidden = null; _ditherActor = null;
+  _camPivOk = false; _camPivFocus = null; _boomOk = false;    // (r7 feel) the next match's camera starts on its own pivot / boom
   out.tags = tagsMod.disposeMatch().tags;
   CH.list.length = 0;
   if (CH.mesh) {

@@ -907,7 +907,15 @@ NODE_NEGATIVE = [
     ("runtime/3d/royale/housegen.selftest.cjs", ["--plant", "start-ignored"]),
     # W10 R3A: navgrid memory-per-town with list order + 32-bit items (the pre-fix6 layout) must FAIL (4.44 MB vs the 3.56 MB limit)
     ("-e", ["globalThis.__ngWideItems = 1; require('./runtime/sim/navgrid.selftest.cjs')"]),
+    # r7 feel (2026-12-16): each planted fault of the feel gate judged alone (--plant NAME exits 1 when its named rows fail)
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "old-lens-lerp"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "old-glide"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "no-raw"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "regrab-plain"]),
 ]
+# Node selftests outside runtime/ (the glob in node_selftests covers runtime/**/*.selftest.cjs only), run the same way.
+# r7 feel: the camera / raw-mouse lock / map regrab / glide / sensitivity + raw-mouse settings gate (real player.js in Node, ~1 min)
+NODE_EXTRA = ["_harness/p23/node/feel_selftest.cjs"]
 # W10 round 3: the housegen selftest's absolute CPU line is judged by the paired row p23_hg_cpu (ruling R-d); the Node runs print it as info
 NODE_ENV = {"runtime/3d/royale/housegen.selftest.cjs": {"HG_CPU_ROW": "wrapper"}}
 # ---- W10 tools lane (2026-11-19; owner: faster releases, NO bar lowered). Lines ADDED only.
@@ -1040,6 +1048,7 @@ def check_anchors_main():
 
 def node_selftests():
     files = sorted(glob.glob(os.path.join(C.ROOT, "runtime", "**", "*.selftest.cjs"), recursive=True))
+    files += [os.path.join(C.ROOT, rel) for rel in NODE_EXTRA]
     out = []
     for f in files:
         rel = os.path.relpath(f, C.ROOT).replace(os.sep, "/")

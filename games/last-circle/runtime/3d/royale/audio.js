@@ -2807,8 +2807,10 @@ function windAudio(W) {
   const v = f.vel || { x: 0, y: 0, z: 0 };
   const sp = gliding ? Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z) : 0;
   // the drop measured 13-20 m/s in freefall and 5.5-8.5 m/s under canopy
-  // (P1-B probe_remote), so 22 m/s is full scale
-  const k = Math.min(1, sp / 22);
+  // (P1-B probe_remote), so 22 m/s was full scale. (r7 feel) The glide is faster now: freefall ~30 m/s (22 forward, 20 down),
+  // the dive ~43 m/s (26 / 34), the canopy 5.5-13 m/s (12 forward, 5.5-7 down): full scale moves to 30 m/s, so plain freefall
+  // is full, the dive stays full, and the canopy keeps the same part of the band it had (13 / 30 = 0.44 vs 10.1 / 22 = 0.46).
+  const k = Math.min(1, sp / 30);
   const want = gliding ? (f.chute ? 0.35 : 1) * (0.02 + 0.22 * k * k) : 0;
   const t = ctx.currentTime;
   windBed.gain.gain.setTargetAtTime(want, t, gliding ? 0.25 : 0.4);

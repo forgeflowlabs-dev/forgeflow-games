@@ -922,13 +922,13 @@ export function assignDrops(W) {
     }
     placed.push(b.bb.dropTarget);
     // BOT_PACE.earlyChutePct: this share of the bots that are not rushers opens the canopy at the jump and floats
-    // down (~45 s at the canopy's 5.5 m/s instead of ~25 s of freefall + canopy). All 49 bots used to touch down
+    // down (~45 s at the canopy's 5.5 m/s instead of ~22 s of freefall + canopy). All 49 bots used to touch down
     // inside the same 11 s (22-33 s), so every landing zone was live at once; a real bus drop spreads that over a
     // minute. Measured (the same 9 storm-on matches, 0 vs 40 %): first-60-s deaths max 12 -> 9 (median 5 -> 2),
     // median end 707 -> 701 s, circle 5 reached 7 -> 8 of 9; floating bots shot in the air: 1 of 37 first-minute deaths.
     b.earlyChute = PACE.earlyChutePct > 0 && b.actor.personality !== "rusher" && b.chuteRoll < PACE.earlyChutePct;
     // reposition the glide start near the target (bus-jump timing): from
-    // 240m up at ~9m/s fall and 13m/s glide, ~150m of drift is comfortable
+    // 240m up (r7 feel: freefall 22 m/s forward at 20 m/s fall, canopy from 80 m at 12 m/s forward), ~150m of drift is comfortable
     const a = b.actor;
     const ang = rng() * Math.PI * 2, off = 60 + rng() * 120;
     // (r5 bots, round 6, bar f) QUICK STARTS ON THE SPOT. Quick has no glide: the bot starts on the ground where it is put here and never walks to
@@ -2316,7 +2316,7 @@ function act(W, b, dt) {
     inp.sprint = d < 60; // dive
     if (b.earlyChute) {
       // open the canopy once, at the jump (glideStep: jump toggles it, so only while it is shut and never
-      // toggled), then hold over the spot under it instead of circling past it at 8.5 m/s
+      // toggled), then hold over the spot under it instead of circling past it at the canopy's 12 m/s
       if (!a.chute && !a.chuteToggled) inp.jump = true;
       if (a.chute && d < 12) inp.mz = 0;
     }
