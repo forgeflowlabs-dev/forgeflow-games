@@ -4,29 +4,29 @@
  "low": {
   "isla_viva": {
    "houses:inside@all": "1f703565467825c1c0b138308c5ed8c5",
-   "houses:pieces@all": "bc7bb746001c0fa27a295e18a0fa5966"
+   "houses:pieces@all": "87a1af47b1228272518bb808a3805424"
   },
   "ashgrid": {
    "houses:inside@all": "6e7170cd87ecb707c0d18087b72ac75d",
-   "houses:pieces@all": "b0d604dd51924b5066ddd3e977427915"
+   "houses:pieces@all": "e63c7af9a0c5b6150014ba888151609c"
   },
   "deepwood": {
    "houses:inside@all": "1e49e1f7fc4b8a49cf43186616d57244",
-   "houses:pieces@all": "2061dfd656082adaf46b4b6079c7172e"
+   "houses:pieces@all": "46d2a7755cdf715934e08949511803a7"
   }
  },
  "phone": {
   "isla_viva": {
    "houses:inside@all": "dce196135f27bb678fe8e8e485624c44",
-   "houses:pieces@all": "a9c23b492aab35e3540ff3afb469b81b"
+   "houses:pieces@all": "ec2e5f515cd5a10c6acef8b590779a65"
   },
   "ashgrid": {
    "houses:inside@all": "2b927bd24403609c2c26902114d226d8",
-   "houses:pieces@all": "6bb78926a07b307294692adc5ceba857"
+   "houses:pieces@all": "1ef9b58aa391af130f1535722e8e96d3"
   },
   "deepwood": {
    "houses:inside@all": "fd40840bf54d4cdb16df1e5fe3d1cdd7",
-   "houses:pieces@all": "7bea253444b598ace1f859a02b301ebb"
+   "houses:pieces@all": "977a26bc23584ee34766c796355fc665"
   }
  },
  "medium": {
@@ -45,8 +45,8 @@
     "MeshStandardMaterial:lcw-v1:LC_HGT=;LC_WATER=;LC_WATER2="
    ],
    "tris": {
-    "houses:inside@all": 115116,
-    "houses:pieces@all": 634362
+    "houses:inside@all": 115244,
+    "houses:pieces@all": 647534
    }
   },
   "ashgrid": {
@@ -62,8 +62,8 @@
     "MeshStandardMaterial:lcw-v1:LC_AO=;LC_CLOUD=;LC_WIND=;LC_WIND_A=0.120;LC_WIND_FLUT=0.000;LC_WIND_H=0.60"
    ],
    "tris": {
-    "houses:inside@all": 284270,
-    "houses:pieces@all": 1540734
+    "houses:inside@all": 284464,
+    "houses:pieces@all": 1559335
    }
   },
   "deepwood": {
@@ -81,8 +81,8 @@
     "MeshStandardMaterial:lcw-v1:LC_HGT=;LC_WATER=;LC_WATER2="
    ],
    "tris": {
-    "houses:inside@all": 140704,
-    "houses:pieces@all": 1006287
+    "houses:inside@all": 140974,
+    "houses:pieces@all": 1038149
    }
   }
  }

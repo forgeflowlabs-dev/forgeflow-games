@@ -182,6 +182,8 @@ export const LANDING_HALL = true;
 export const LIVED_VIEW = true;             // (W10 R1A pass 5) phase 8: a home's lived room shows >= LIVED_SEE substantive pieces to its best entrance (accurate model)
 export const LIVED_NEAR = { living: ["armchair", "ottoman", "sideTable", "plant"], bedroom: ["armchair", "chairMod", "sideTable", "plant"], kitchen: ["chairMod", "stool", "plant"] };   // (phase 8's piece by the doorway)
 export const LIVED_CHEAP = ["wallCab", "ottoman", "chairMod", "sideTable", "stool"];   // (phase 8: the quota's floor from the cheapest pieces, 32-120 triangles)
+export const NIGHT_ONE = true;              // (W10 R6 fix round 4) the filler pool adds no second (orphan) nightstand to a home room that already holds one
+export const BED_NEAR = true;               // (W10 R6 fix round 4) a home's bedroom the cap left bare reads from its doorway through ONE chair past the cap (phase 8)
 export const LIVED_SEE = 6;                 //   (the looks gate's bar is 5 in pixels: one of margin for the model)           // (W10 R1A pass 5) a home's upper floors: the stair lands in a hall the rooms open off (see the per-floor cells)
 export const CENTRE_GROUPS = true;         // a home's sets: sofa + coffee table + armchairs + TV unit; bed + 2 nightstands + wardrobe / dresser; a dining set by the kitchen
 export const KITCHEN_RUN = true;           // the base units stand as ONE run (touching), upper cabinets over it, a hood over the stove, on a wall with no window when one exists
@@ -3283,6 +3285,7 @@ export function generate(parcel, opts) {
     // (W10 R6) the room's load for the cap (counted once per change of the room's pieces: R._pv)
     let setDepth = 0;                                    // (> 0 inside a dining / sofa set: its members are identity pieces)
     let loadMemo = null;
+    let nearFree = false;                                // (W10 R6 fix round 4: true only while a BEDROOM's one doorway chair is tried, see phase 8: it stands past the stand / cover cap)
     const roomLoad = () => {
       if (loadMemo && loadMemo.pv === R._pv && loadMemo.n === placed.length) return loadMemo;
       const L = { pv: R._pv, n: placed.length, stand: 0, wall: 0, top: 0, cover: 0, subs: 0, pics: 0, rugs: 0, idn: {}, fam: {} };
@@ -3303,6 +3306,8 @@ export function generate(parcel, opts) {
       if (!c || !home) return true;
       if (ROOM_CAP && !setDepth && HOME_KIND_BAN[R.kind] && HOME_KIND_BAN[R.kind].has(c.id)) return null;     // (W10 R6 fix 2: a chair in a bath, a filing cabinet in a hall, a kitchen chair with no table)
       if (ROOM_CAP && HOME_DROP.has(c.id) && !setDepth) return null;
+      // (W10 R6 fix round 4: the filler pool's own nightstand (nightLow) is refused in a home's room that already holds one: it stood in the far corner beside the first, hidden, 2 of the 7-8 pieces of a 25 m2 bedroom - the pair beside the bed is the nightstand logic's)
+      if (ROOM_CAP && NIGHT_ONE && c.id === "nightLow" && !setDepth && roomLoad().idn.nightstand) return null;
       if (ROOM_CAP && c.deco && phase !== 0 && phase !== 5 && !setDepth) {
         const L = roomLoad();
         if (c.wall ? L.pics >= 1 : (L.rugs >= 1 || HOME_NO_RUG.has(R.kind))) return null;
@@ -3313,7 +3318,7 @@ export function generate(parcel, opts) {
         if (!(idn && (L.idn[ik] || 0) < (ik === "counter" ? 4 : ik === "upper" ? 6 : idn)) && !(QUOTA_KINDS.has(R.kind) && L.subs < QUOTA_MIN && !isFiller(c.type || ""))) {
           if (c.mount === "wall") { if (L.wall >= (QUOTA_KINDS.has(R.kind) ? ROOM_WALL_MAX : 0)) return null; }
           else if (c.mount === "top") { if (L.top >= ROOM_TOP_MAX) return null; }
-          else if (L.stand >= ROOM_STAND(area) || (L.cover + c.w * c.d) / area > ROOM_COVER(area)) return null;
+          else if (!nearFree && (L.stand >= ROOM_STAND(area) || (L.cover + c.w * c.d) / area > ROOM_COVER(area))) return null;
           const fam = HOME_FAMILY[c.id];
           if (fam && (L.fam[fam] || 0) >= HOME_FAMILY_MAX(area)) return null;
         }
@@ -3741,6 +3746,13 @@ export function generate(parcel, opts) {
             for (const side of [0, 1]) {
               let got = null;
               for (const id of LIVED_NEAR[kind] || []) { for (const [, pu, pv, sg] of pts) { if (side && sg === NEAR_SIDE.v) continue; got = tryAt(id, pu, pv, fqTo, tintW); if (got) { NEAR_SIDE.v = sg; break; } } if (got) break; }
+              // (W10 R6 fix round 4: a home's BEDROOM whose bed and wardrobe filled the cap reads from its doorway as 3 pieces and a bare floor (housegen_demo_looks view-lived /
+              // view-lived-cover at the owner's final bars 4 pieces / 16 %): its doorway chair, ONE per room, stands past the stand / cover cap - the cap still holds for every other piece)
+              if (!got && BED_NEAR && kind === "bedroom" && !R._nearX) {
+                nearFree = true;
+                try { for (const id of LIVED_NEAR[kind] || []) { for (const [, pu, pv] of pts) { got = tryAt(id, pu, pv, fqTo, tintW); if (got) break; } if (got) break; } } finally { nearFree = false; }
+                if (got) R._nearX = true;
+              }
               if (!got) break;
             }
           }
