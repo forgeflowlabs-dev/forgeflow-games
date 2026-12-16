@@ -2842,7 +2842,7 @@ function trapBreak(W, b) {
     const side = (bb.trapN & 1) ? 1 : -1, lim = walkDrop(a);
     for (let k = 0; k < TRAP_HEADINGS.length; k++) {
       const yaw = gyaw + side * TRAP_HEADINGS[k];
-      if (wallAhead(W, a, yaw, 4)) continue;
+      if (trapLegWalled(W, a, yaw, TRAP_WALK_M)) continue;
       const x = a.pos.x - Math.sin(yaw) * TRAP_WALK_M, z = a.pos.z - Math.cos(yaw) * TRAP_WALK_M;
       if (Math.abs(x) >= W.map.half || Math.abs(z) >= W.map.half || W.map.heightAt(x, z) < W.map.waterY + 0.4) continue;
       let drop = false;
@@ -2938,6 +2938,52 @@ function exitFallSafe(W, a, ex, lim) {
   return true;
 }
 const TRAP_HEADINGS = [Math.PI / 2, -Math.PI / 2, Math.PI * 0.75, -Math.PI * 0.75, Math.PI, Math.PI / 4, -Math.PI / 4];
+/* (W10 furn fix5, hut trap) The heading walk's leg must not cross a wall the bot cannot hop: the old test was wallAhead(yaw, 4) alone, which tests the wall
+   band at the END of its look only, so a wall nearer than 4 m - a hut's 0.35 m wall 0.5 m from a bot inside it - was never seen, and nothing at all was
+   looked at between 4 m and the 12 m goal. A repeat trip handed the bot a TRAP_WALK_M break-out goal straight through a wall and held it there for
+   TRAP_ESC_S (probe_match --sweep ashgrid seed 5, s20 in a two-hut camp's hut, its goal 315 m off: the trips at t 85.5 and 94.5 both pointed through the
+   back wall, 7 stuck episodes until a progress re-plan found the door; the same in the 8 x 6 m huts from 4-8 m off a side wall). The old test stays as it
+   was; on top of it the whole leg is marched in TRAP_LEG_STEP m steps on the floor it reaches (supportAt, as deckExitPoint marches) and a box the bot
+   can neither walk nor hop past anywhere on it walls the heading (trapLegBlockAt). A low box - a fence (maps.js caps its collider at FENCE_HOP 1.24 m
+   over the lower ground: a fence never traps), a crate, a car - is hopped or slid past as before: a first version that walled every wallAhead hit along
+   the leg refused the hop over a yard fence and left a bot in the fence's corner (probe_match --sweep ashgrid seed 2, s40, 8 episodes). A low box with
+   something over it inside the body's height (a hut's window sill under its header: a 1.1 m slot) is no hop. TRAP_LEG_ALL false = the old test alone
+   (wallsolid's trap-leg-end plant). */
+const TRAP_LEG_ALL = true;
+const TRAP_LEG_STEP = 0.5;
+const TRAP_LEG_HOP = 1.38;        // the jump's apex (royale.js MOVE jumpV 7.8, gravity -22: 7.8^2 / 44 = 1.38 m)
+function trapLegWalled(W, a, yaw, look) {
+  if (wallAhead(W, a, yaw, 4)) return true;
+  if (!TRAP_LEG_ALL) return false;
+  const dx = -Math.sin(yaw), dz = -Math.cos(yaw);
+  let h = a.pos.y;
+  for (let d = TRAP_LEG_STEP; d < look + 1e-6; d += TRAP_LEG_STEP) {
+    const x = a.pos.x + dx * d, z = a.pos.z + dz * d;
+    if (trapLegBlockAt(W, x, z, h)) return true;
+    h = supportAt(W, x, z, h);
+  }
+  return false;
+}
+const TRAP_LEG_BODY = 1.8;        // the body's height over a hopped box's top (a capsule needs this much room above it)
+/** A box at (x,z) (0.45 m = the capsule) in the walk band of feet at h (0.55-2.0 m over them) that the bot cannot hop: its top higher than TRAP_LEG_HOP
+ *  over h, or another box over the top within TRAP_LEG_BODY. Ramps are floor. */
+function trapLegBlockAt(W, x, z, h) {
+  const cols = W.map.queryColliders(x, z, 0.8, _bandCols, h + 0.55, h + TRAP_LEG_HOP + TRAP_LEG_BODY);
+  let top = -1e9;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.dead || c.kind === "ramp" || x < c.minX - 0.45 || x > c.maxX + 0.45 || z < c.minZ - 0.45 || z > c.maxZ + 0.45) continue;
+    if (c.minY < h + 2.0 && c.maxY > h + 0.55 && c.maxY > top) top = c.maxY;
+  }
+  if (top < -1e8) return false;
+  if (top > h + TRAP_LEG_HOP) return true;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.dead || c.kind === "ramp" || x < c.minX - 0.45 || x > c.maxX + 0.45 || z < c.minZ - 0.45 || z > c.maxZ + 0.45) continue;
+    if (c.minY >= top - 0.01 && c.minY < top + TRAP_LEG_BODY) return true;
+  }
+  return false;
+}
 
 /** UNDER FIRE (owner 2026-09-15: "make sure enemies can spot where attacks are
  *  coming from and fight in that direction"). A hit is itself a sighting: the
@@ -4374,6 +4420,8 @@ export function debugNav() {
   return { findPath: findPathSettled, findPathGame: findPath, findExit, findPathOld, CELL, GRID_R, wallAhead, navInfo, navBoth,
     // (W9 R1 fix botpen) the fall guard itself, for p23_fall's turned-heading row: one edgeGuard call on brain b with the input as the caller set it
     edgeGuard: (W, b) => { edgeGuard(W, b); },
+    // (W10 furn fix5) the loop breaker's break-out itself, for wallsolid's hut row: one trapBreak call on brain b (its bb as the caller set it)
+    trapBreak: (W, b) => { trapBreak(W, b); },
     // (Wave 7b, S1) the heal / fight steering probes, for the probes only: headingBlocked's two halves along a world heading (hx, hz)
     headingBlocked: (W, b, hx, hz) => { _hd.x = hx; _hd.z = hz; return headingBlocked(W, wallCols(W, b), b); },
     rampLegBlocked: (W, b, hx, hz) => { _hd.x = hx; _hd.z = hz; return rampLegBlocked(W, wallCols(W, b), b); },

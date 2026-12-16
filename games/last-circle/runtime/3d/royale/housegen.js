@@ -183,6 +183,7 @@ export const LIVED_VIEW = true;             // (W10 R1A pass 5) phase 8: a home'
 export const LIVED_NEAR = { living: ["armchair", "ottoman", "sideTable", "plant"], bedroom: ["armchair", "chairMod", "sideTable", "plant"], kitchen: ["chairMod", "stool", "plant"] };   // (phase 8's piece by the doorway)
 export const LIVED_CHEAP = ["wallCab", "ottoman", "chairMod", "sideTable", "stool"];   // (phase 8: the quota's floor from the cheapest pieces, 32-120 triangles)
 export const NIGHT_ONE = true;              // (W10 R6 fix round 4) the filler pool adds no second (orphan) nightstand to a home room that already holds one
+export const SEAT_ID = /chair|armchair|lounge|ottoman|stool|sofa|couch|bench/i;   // (W10 R6 fix round 5: what counts as a seat for BED_NEAR)
 export const BED_NEAR = true;               // (W10 R6 fix round 4) a home's bedroom the cap left bare reads from its doorway through ONE chair past the cap (phase 8)
 export const LIVED_SEE = 6;                 //   (the looks gate's bar is 5 in pixels: one of margin for the model)           // (W10 R1A pass 5) a home's upper floors: the stair lands in a hall the rooms open off (see the per-floor cells)
 export const CENTRE_GROUPS = true;         // a home's sets: sofa + coffee table + armchairs + TV unit; bed + 2 nightstands + wardrobe / dresser; a dining set by the kitchen
@@ -3294,6 +3295,7 @@ export function generate(parcel, opts) {
         if (q.slot) continue;
         if (!isFiller(cq.type || "")) L.subs++;
         if (cq.deco) { if (cq.wall) L.pics++; else L.rugs++; continue; }
+        if (SEAT_ID.test(cq.id || "") && !cq.wall && cq.mount !== "wall") L.seat = (L.seat || 0) + 1;
         if (HOME_IDENTITY[cq.id]) { const kk = IDKEY[cq.id] || cq.id; L.idn[kk] = (L.idn[kk] || 0) + 1; }
         if (HOME_FAMILY[cq.id]) L.fam[HOME_FAMILY[cq.id]] = (L.fam[HOME_FAMILY[cq.id]] || 0) + 1;
         if (cq.mount === "wall") { if (!HOME_IDENTITY[cq.id]) L.wall++; }
@@ -3307,6 +3309,8 @@ export function generate(parcel, opts) {
       if (ROOM_CAP && !setDepth && HOME_KIND_BAN[R.kind] && HOME_KIND_BAN[R.kind].has(c.id)) return null;     // (W10 R6 fix 2: a chair in a bath, a filing cabinet in a hall, a kitchen chair with no table)
       if (ROOM_CAP && HOME_DROP.has(c.id) && !setDepth) return null;
       // (W10 R6 fix round 4: the filler pool's own nightstand (nightLow) is refused in a home's room that already holds one: it stood in the far corner beside the first, hidden, 2 of the 7-8 pieces of a 25 m2 bedroom - the pair beside the bed is the nightstand logic's)
+      // (W10 R6 fix round 5: a home's bedroom holds ONE seat: a second chair/armchair there is refused - the nightstand rule (NIGHT_ONE) freed cap room that let the pool add a second, 29 rooms of 1472 against 26)
+      if (ROOM_CAP && BED_NEAR && R.kind === "bedroom" && !setDepth && SEAT_ID.test(c.id || "") && roomLoad().seat) return null;
       if (ROOM_CAP && NIGHT_ONE && c.id === "nightLow" && !setDepth && roomLoad().idn.nightstand) return null;
       if (ROOM_CAP && c.deco && phase !== 0 && phase !== 5 && !setDepth) {
         const L = roomLoad();
@@ -3746,14 +3750,60 @@ export function generate(parcel, opts) {
             for (const side of [0, 1]) {
               let got = null;
               for (const id of LIVED_NEAR[kind] || []) { for (const [, pu, pv, sg] of pts) { if (side && sg === NEAR_SIDE.v) continue; got = tryAt(id, pu, pv, fqTo, tintW); if (got) { NEAR_SIDE.v = sg; break; } } if (got) break; }
-              // (W10 R6 fix round 4: a home's BEDROOM whose bed and wardrobe filled the cap reads from its doorway as 3 pieces and a bare floor (housegen_demo_looks view-lived /
-              // view-lived-cover at the owner's final bars 4 pieces / 16 %): its doorway chair, ONE per room, stands past the stand / cover cap - the cap still holds for every other piece)
-              if (!got && BED_NEAR && kind === "bedroom" && !R._nearX) {
-                nearFree = true;
-                try { for (const id of LIVED_NEAR[kind] || []) { for (const [, pu, pv] of pts) { got = tryAt(id, pu, pv, fqTo, tintW); if (got) break; } if (got) break; } } finally { nearFree = false; }
-                if (got) R._nearX = true;
-              }
               if (!got) break;
+            }
+            // (W10 R6 fix round 5: a home's BEDROOM the normal pass left with NO seat at all (its bed and wardrobe filled the cap: the doorway reads as 3 pieces and a bare floor, housegen_demo_looks
+            // view-lived / view-lived-cover) takes ONE doorway chair past the stand / cover cap - never a second seat, never one beside an existing seat; the cap still holds for every other piece)
+            if (BED_NEAR && kind === "bedroom" && !R._nearX && !placed.some((q) => !q.slot && SEAT_ID.test(q.cat.id || "")) && (() => { mode(true); const n = bestView(R).n; mode(false); return n < LIVED_SEE - 1; })()) {
+              let got = null;
+              // (the chair takes no loot from the room. The loot rule (LOOT_LANES, roomReach) keeps a point only where the 1.4 m lane from a doorway reaches it: floor points are one reached free
+              // sample within 1.2 m of a room cell's middle, top points a surface piece with a reached sample within REACH_XZ. The room's loot CAPACITY (cells with a floor spot + reachable tops)
+              // is counted by the same rules before and after the chair, and a spot that leaves less than the room's own want (the loot rule's floor(area x HOME_LOOT_M2 x ...)) is refused;
+              // likewise a spot that moves the walk sample a loot chest is taken from)
+              const lane = (pm) => {
+                const fr = (pm ? structFreeP[f] : structFree[f]).slice(), reach = new Uint8Array(NS), qq = [];
+                for (const q of placed) for (const pb of pieceBoxes(q)) blockInto(fr, s[f], pb[0], pb[1], pb[2], pb[3], pb[4], pb[5], 0, pm ? PASS_MARGIN : 0);
+                for (const list of RW.portWin) { for (const k of list) if (fr[k] && regF[k] === myRi && !reach[k]) { reach[k] = 1; qq.push(k); break; } }
+                while (qq.length) {
+                  const k = qq.pop(), a0 = k % NU;
+                  if (a0 > 0 && !reach[k - 1] && fr[k - 1] && regF[k - 1] === myRi) { reach[k - 1] = 1; qq.push(k - 1); }
+                  if (a0 < NU - 1 && !reach[k + 1] && fr[k + 1] && regF[k + 1] === myRi) { reach[k + 1] = 1; qq.push(k + 1); }
+                  if (k >= NU && !reach[k - NU] && fr[k - NU] && regF[k - NU] === myRi) { reach[k - NU] = 1; qq.push(k - NU); }
+                  if (k + NU < NS && !reach[k + NU] && fr[k + NU] && regF[k + NU] === myRi) { reach[k + NU] = 1; qq.push(k + NU); }
+                }
+                return { fr, reach };
+              };
+              const nearSample = (Lx, u, v, maxD) => { let best = -1, bd = maxD * maxD; const ac = Math.round((u + W / 2 + RING) / GRID - 0.5), bc = Math.round((v + D / 2 + RING) / GRID - 0.5), rr = Math.ceil(maxD / GRID);
+                for (let b1 = bc - rr; b1 <= bc + rr; b1++) for (let a1 = ac - rr; a1 <= ac + rr; a1++) { if (a1 < 0 || b1 < 0 || a1 >= NU || b1 >= NV) continue; const k = b1 * NU + a1; if (!Lx.reach[k]) continue; const dd = (su(a1) - u) ** 2 + (sv(b1) - v) ** 2; if (dd <= bd) { bd = dd; best = k; } } return best; };
+              const lootCap = (Lx) => {
+                let n = 0;
+                for (const [i, j] of R.cells) { const cu = (uL(i) + uL(i + 1)) / 2, cv = (vL(j) + vL(j + 1)) / 2, ac = Math.floor((cu + W / 2 + RING) / GRID), bc = Math.floor((cv + D / 2 + RING) / GRID); for (const [da, db] of SPOT_OFFS) { const a1 = ac + da, b1 = bc + db; if (a1 < 0 || b1 < 0 || a1 >= NU || b1 >= NV) continue; if (Lx.reach[b1 * NU + a1]) { n++; break; } } }
+                for (const q of placed) if (q.cat.surface && !q.slot && !q.tops && !q.y0 && !NOHOST.has(q.cat.id)) { const dir = FACE[q.fq], hd = (q.fq % 2 ? q.rect[2] - q.rect[0] : q.rect[3] - q.rect[1]) / 2, inset = Math.min(0.3, hd); if (nearSample(Lx, q.u + dir[0] * (hd - inset), q.v + dir[1] * (hd - inset), REACH_XZ - 0.25) >= 0) n++; }
+                return n;
+              };
+              const chestStand = (Lx) => { const out = []; for (const q of placed) if (q.slot) out.push(nearSample(Lx, q.u, q.v, REACH_XZ - 0.25)); return out; };
+              let areaR = 0, areaAll = 0, areaNon = 0; for (const q of roomRecs) { areaAll += q.cells.length; if (q.kind !== "hall") areaNon += q.cells.length; } areaR = R.cells.length * U * U;
+              const wantLoot = Math.floor(areaR * (areaNon > 0 ? areaAll / areaNon : 1) * HOME_LOOT_M2 * (HOME_LOOT_THEME[P.theme || "city"] || 1) * LOOT_K.home * LOOT_KEEP + (hash32(P.id + ":" + R.floor + ":" + R.ri + ":loot") % 1000) / 1000);
+              const L0 = lane(true), CAP0 = lootCap(L0), W0 = lane(false), CS0 = chestStand(W0);
+              nearFree = true;
+              try {
+                // the spot that costs the room's loot least (none at all where the room's layout lets it; a tight room's chair can leave a floor point or a top out of its lane: the smallest loss, the chair nearest the
+                // doorway first among equals); a chest's stand sample that moves counts as a whole point
+                let best = null;
+                for (const id of (LIVED_NEAR[kind] || []).filter((x) => SEAT_ID.test(x))) {      // (the chairs only: a side table or a plant does not give the doorway its cover)
+                  for (const [, pu, pv] of pts) {
+                    const g = tryAt(id, pu, pv, fqTo, tintW);
+                    if (!g) continue;
+                    const loss = Math.max(0, Math.min(CAP0, wantLoot) - Math.min(lootCap(lane(true)), wantLoot)) + (chestStand(lane(false)).every((k, i) => k === CS0[i]) ? 0 : 1);
+                    unput(g);
+                    if (!best || loss < best.loss) best = { loss, id, pu, pv };
+                    if (loss === 0) break;
+                  }
+                  if (best && best.loss === 0) break;
+                }
+                if (best) got = tryAt(best.id, best.pu, best.pv, fqTo, tintW);
+              } finally { nearFree = false; }
+              if (got) R._nearX = true;
             }
           }
         }
