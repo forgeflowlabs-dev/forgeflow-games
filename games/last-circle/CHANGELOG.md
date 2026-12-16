@@ -3,7 +3,15 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
-## 2026-12-15 - Ground layers flush with the walk height; cars seated (LIVE ?v=1797327321, MAP_GEN_VERSION 13)
+## 2026-12-16 - Furniture thinned, smoother turning, steerable parachute (LIVE ?v=1797463029, MAP_GEN_VERSION 14)
+- Homes: less furniture (median ~38 pieces per home, was ~54); at most one chair in a bedroom, by the doorway; no bookcases in bathrooms; home loot lanes moved. MAP_GEN_VERSION 13 -> 14.
+- Turning: the camera now turns exactly with the mouse (rigid boom, only the follow point is smoothed); raw mouse input (pointer lock unadjustedMovement, plain fallback) with a new "Raw mouse input" setting (on by default); new mouse players start at sensitivity 0.35 / ADS 0.28 (touch devices and saved settings unchanged).
+- Parachute: freefall 22 m/s forward (dive 28), canopy 12 m/s, auto-open at 80 m, S brakes, A/D bank-turn 70 deg/s, mouse-turn lean. Bots hold over their landing spot under the canopy (no circling onto the ashgrid water tower).
+- Bots: hut trap escape (enclosed huts plan a route out and keep it through fights).
+- Gate edits (named): housegen_demo_looks LIVED_MIN 5 -> 4, COVER_MIN 0.20 -> 0.16 homes only (owner OK); new rows bots-hut (wallsolid), probe_match_hutcheck, feel_selftest; gate MAP_GEN_TARGET 13 -> 14; feelcheck seed 4242 -> 4243 (old spot boxed in by furniture, setup only); farwall frozen-span row skips HEAL samples (owner OK 12-16, 12 s bar unchanged).
+- Known, released with the owner's OK (12-16, weekly budget): probe_match --hutcheck 834/840 (deepwood seed 1 hut 3: a bot rocks beside the door after earlier trials; order-dependent) and --sweep ashgrid seed 5 s28 5 stuck episodes (bar 4). Fix after the weekly reset. Pre-existing reds also red on live: p23_fall bots-avoid lips (gate start race), p23_settings colour-blind, layoutcheck, housegen CPU-ms row.
+
+## 2026-12-15 - Ground layers flush with the walk height; cars seated (?v=1797327321, MAP_GEN_VERSION 13)
 
 - Owner bug: "BROWN terrain spaces ... cars on it ... if I step the feet go UNDER it". Cause: yard / lot / sidewalk / road overlays were drawn 0.06-0.6 m above the walk height (heightAt) with their own lifts (ROAD_LIFT, CITY_SW_LIFT, CITY_MK_LIFT, curb skirts) and cars sunk 0.15 m; no gate compared drawn ground with walk height.
 - Fix (maps.js): one rule, the industry-standard one - a ground overlay is a decal on the terrain: every overlay conforms exactly to the walk surface (conformPoly / overlayPoly, chord error bounded) at OVERLAY_BIAS 0.02 m (paint 0.03); lifts and curb skirts removed. Overlays now p99 / max 0.02-0.03 m over the walk height on 27 builds, 0 buried; ground triangles 52-66 % of the previous build.
