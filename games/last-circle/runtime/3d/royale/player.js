@@ -1207,32 +1207,27 @@ function playAnim(a, key, opts) {
  *  partial weight, so the base weights summed to 0.24-0.53 and three's PropertyMixer filled the rest with the bind (T) pose for 9-13
  *  frames (body dropped, arms spread). Now every frame of the fade: others w_i (1 - t) + incoming w0 + (1 - w0) t = 1. A returning clip
  *  also keeps its phase (backT), so its visible share does not jump to frame 0 either.
- *  A one-shot clip still playing (turn_left_90 at a run start) stops at its last frame: it fades out by then (d = time left), and the
- *  incoming clip fades in over g = sum(w) / sum(w / d) <= fade, so the sum never falls below 1 when that clip ends early (fix2 trace:
- *  the turn's 0.22 vanished at frame 15 of a sprint start, sum 0.82). With no early-ending clip g = fade and the sum stays exactly 1. */
+ *  (anim3 r6 fix3) Every clip fades over the full `fade`, one-shots included. fix2 cut a still-playing one-shot's fade to the time
+ *  left in it; that was wrong: playAnim's once clips clamp (clampWhenFinished), and three keeps mixing a clamped, paused action at
+ *  its last frame with its fading weight (AnimationAction._update: paused only zeroes the time step). The "0.82 dip" that rule chased
+ *  counted running actions only. The cut made a turn-in-place that ended a frame after idle was asked for snap to idle in one frame. */
 function relayFades(a, next, fade, backT) {
   if (!a._onScreen) return;                    // nobody sees an off-screen pop: no extra work there (LOW / phones: most actors)
   const acts = a.rig.actions;
-  let sw = 0, rate = 0;
+  let sw = 0;
   for (const k in acts) {
     const x = acts[k];
     if (x === next || k === "toss_grenade_upper" || k === "rifle_reload_upper" || !x.enabled || !x.isScheduled()) continue;
     const w = Math.min(1, x.getEffectiveWeight());
     if (!(w > 0) || !(fade > 0)) continue;
-    let d = fade;
-    if (x.loop === THREE.LoopOnce && !x.paused) {   // (playAnim once: clamps at its end; isRunning() is false from then on)
-      const xs = x.getEffectiveTimeScale();
-      if (xs > 0) d = Math.min(fade, Math.max(1 / 240, (x.getClip().duration - x.time) / xs));
-    }
-    if (w < 0.999 || d < fade) { x.setEffectiveWeight(w); x.fadeOut(d); }
-    sw += w; rate += w / d;
+    if (w < 0.999) { x.setEffectiveWeight(w); x.fadeOut(fade); }
+    sw += w;
   }
   if (!(fade > 0)) return;
   const w0 = Math.max(0, Math.min(1, 1 - sw));
-  const g = rate > 0 ? Math.min(fade, sw / rate) : fade;
-  if (w0 > 0.001 || g < fade - 1e-6) {
-    if (backT != null && w0 > 0.001) next.time = backT;
-    next._scheduleFading(g, w0, 1);   // three AnimationAction: fadeIn(d) is exactly _scheduleFading(d, 0, 1) (vendored three.core.js)
+  if (w0 > 0.001) {
+    if (backT != null) next.time = backT;
+    next._scheduleFading(fade, w0, 1);   // three AnimationAction: fadeIn(d) is exactly _scheduleFading(d, 0, 1) (vendored three.core.js)
   }
 }
 
@@ -3500,7 +3495,7 @@ function animate(W, a, dt) {
       { const u = (W.t - a._swapAt) / SWAP_S; a._swapK = u >= 0 && u < 1 ? Math.sin(Math.PI * u) : 0; }
       const wid = armed ? a.weapon.id : null;
       if (weldOn && (layers || a._evalNow || a._weldFor !== wid || a._swapK > 0)) {
-        barrelWeld(a, bodyFwdYaw, (spineTwisted && !layers) ? 0 : twist, mixamoAim);
+        barrelWeld(a, bodyFwdYaw, (spineTwisted && !layers) ? 0 : twist, mixamoAim, layers && deskHi(W));
         a._weldFor = wid;
       } else if (!weldOn) a._weldFor = null;
       // ── SUPPORT HAND — two-bone IK onto the foregrip ─────────────────────
@@ -3712,6 +3707,7 @@ const LOCO_RATE_MIN = 0.7, LOCO_RATE_MAX = 1.45, RUN_HYST = 0.15, SPRINT_ON = 6.
 // (anim3 r6 fix1) the rate (1/s) the arms leave a glide pose at when nothing takes over on the ground (animate): ~6 frames at 60 fps
 const ARM_HANDOVER_K = 30;
 const SPINE_W_MAX = 4;   // (anim3 r6 fix2) largest spine-pose weight change per second (see the _spW ease in animate)
+const BARREL_CHEST_MAX = 1.02;   // (anim3 r6 fix3) rad, the most the welded barrel may sit off the shown chest (cos 0.523; see barrelWeld)
 /** (W10 R1B) a pistol carry that takes the rifle leg clips (the stride-matched Mixamo set is loaded on this actor) */
 function pistolLegs(a) {
   const C = a.clips;
@@ -4173,7 +4169,7 @@ function slingPlace(a, P) {
 }
 
 /** BARREL AIM weld: the holder's local rotation that points the barrel along the twisted chest + aim pitch. */
-function barrelWeld(a, bodyFwdYaw, twist, mixamoAim) {
+function barrelWeld(a, bodyFwdYaw, twist, mixamoAim, chestCap) {
   a.handBone.updateWorldMatrix(true, false);          // fresh, not stale
   a.handBone.getWorldQuaternion(_gq);
   // lowReady carries the muzzle DOWN at ~32 deg instead of tracking aim
@@ -4190,7 +4186,24 @@ function barrelWeld(a, bodyFwdYaw, twist, mixamoAim) {
   // body runs at an angle to the aim, welding to camera yaw pointed the
   // gun sideways/backwards out of the hands. Shots still originate from
   // the crosshair raycast — this weld is purely the visual.
-  const gunYaw = bodyFwdYaw + twist;
+  let gunYaw = bodyFwdYaw + twist;
+  // (anim3 r6 fix3) ...but never more than BARREL_CHEST_MAX off the chest the shoulders actually show this frame. The weld aims along
+  // the body + twist, while the Mixamo rifle run / strafe clips swing the shoulder line ~+-15 deg through the stride on top of their
+  // ~55 deg blade, so for a few frames of each cycle (AR run moving S / D, a strafe clip entering mid-stride) the barrel sat 60-65 deg
+  // off the chest (fix3 rp3 probe: live 0.495, rigcheck bar cos 60). Only the overshoot is taken off (a degree or two on a calm run);
+  // on screen, desktop tiers only (the shoulder read is two bone positions).
+  if (chestCap && a.armBones && a.armBones.lArm && a.armBones.rArm) {
+    a.armBones.lArm.updateWorldMatrix(true, false); a.armBones.rArm.updateWorldMatrix(true, false);
+    const me = a.armBones.lArm.matrixWorld.elements, re = a.armBones.rArm.matrixWorld.elements;
+    const sx = re[12] - me[12], sz = re[14] - me[14];       // shoulder line L -> R; chest = up x (R - L) = (sz, 0, -sx)
+    if (sx * sx + sz * sz > 1e-8) {
+      const cy = Math.atan2(-sz, sx);                      // yaw of the chest direction, in the gunYaw convention (-sin y, -cos y)
+      let dy = gunYaw - cy;
+      while (dy > Math.PI) dy -= Math.PI * 2;
+      while (dy < -Math.PI) dy += Math.PI * 2;
+      if (dy > BARREL_CHEST_MAX) gunYaw = cy + BARREL_CHEST_MAX; else if (dy < -BARREL_CHEST_MAX) gunYaw = cy - BARREL_CHEST_MAX;
+    }
+  }
   _gf.set(-Math.sin(gunYaw) * cp, sp, -Math.cos(gunYaw) * cp).normalize();
   // explicit basis (not setFromUnitVectors) so the gun cannot roll: +Z is
   // the barrel, +Y stays world-up-ish, +X is right.
