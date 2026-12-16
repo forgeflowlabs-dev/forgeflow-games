@@ -1,4 +1,0 @@
---- resume 11:05 (lean pass per owner): tree bots.js == bots_fix_v1.js (fix kept as is). Stopped the 18-seed ff sweep (not in lean scope).
-- D1 ffbots8 v1 isla 70: s14 in hut 21 s (t28-48), cp6 66 s, cp5 33 s (same measure); shots 13->26 over t48-60.
-- D2 v1 ashgrid 54 s35: t46 at (204.7,456.5) heading east to new loot (cp6 went south to z 438.7); t53 goal 140 m (cp6 162, cp5 140).
-- gates: tools/chk.sh browser | node -> gates/*.txt (hutcheck, plant, probe_match --farwall, sweep; wallsolid, royale selftest)
