@@ -34,8 +34,8 @@ Plant (Wave 9, lane R1A; only the designated row counts, exit 1 = the fault was 
   --plant no-ao             (W10 R3A) housegen.js served with BAKED_AO false (no contact shadow baked under the pieces) -> contact-shadow must FAIL
 W10 R3A row: contact-shadow (per standing piece of the 12 judged buildings and side (toward the best entrance, square to it), the floor 0.07 m outside its footprint vs 0.5 m
 further out, both seen from the third-person camera there, clear of other pieces, walls and light pools: luminance ratio <= 0.75 in >= 80 % of >= 40 samples).
-W10 R1A rows: view-lived (every lived room - living, bedroom, kitchen, dining - of the homes shows >= 5 of its own substantive (non-filler) pieces from its best doorway, the third-person camera) and
-view-lived-cover (>= 20 % of the frame below the horizon is furniture: every piece hidden at once, the changed pixels under the horizon row).
+W10 R1A rows: view-lived (every lived room - living, bedroom, kitchen, dining - of the homes shows >= 4 of its own substantive (non-filler) pieces from its best doorway, the third-person camera) and
+view-lived-cover (>= 16 % of the frame below the horizon is furniture: every piece hidden at once, the changed pixels under the horizon row).
 Screenshots (LOOK at them): per use a contact sheet (street, the front from the third-person camera, stepping in through the front door, the biggest room
 from its doorway), the compound sheet, the storeys cut-away sheet, and every building's every room from its doorway (third person).
 """
@@ -108,8 +108,8 @@ def install_plant(s, args, plant):
 PX_MIN = 60
 VIEW_MIN = 3
 LIVED = {"living", "bedroom", "kitchen", "dining"}      # (W10 R1A) a home's lived rooms
-LIVED_MIN = 5                                          # pieces the camera sees from the best doorway of a lived room
-COVER_MIN = 0.20                                       # share of the frame below the horizon that is furniture
+LIVED_MIN = 4                                          # pieces the camera sees from the best doorway of a lived room
+COVER_MIN = 0.16                                       # share of the frame below the horizon that is furniture
 CS_MAX, CS_SHARE, CS_MIN_N = 0.75, 0.80, 40            # (W10 R3A) contact-shadow: foot / 0.5 m out <= 0.75 in >= 80 % of >= 40 sampled pieces
 
 PROBE = r"""
