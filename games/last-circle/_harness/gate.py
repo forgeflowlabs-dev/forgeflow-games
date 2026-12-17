@@ -405,6 +405,9 @@ GATES = [
     # INFORMATION (never counted): the live-measure probe on the iGPU profile (a player's first run; perfcheck's own default is the dGPU)
     # ---- Wave 10 R1B (guns in hand): w10_gunhold - grip, flash-tip, smg-dir, pistol (slide <= 1.1 m/s on EVERY skin), lengths, death, flinch, flash-size, sheen
     ("w10_gunhold", "p23/gunhold.py", [], 3600, False),
+    # ---- W10 vault: w10_vault - Space + W at real map spots (window, low box / fence, tall fence / gate, high box, a plain wall as control) on ashgrid +
+    #      isla_viva: the right move fires, ends on the far side / on top, capsule never in a collider, time band, mixer weight >= 0.98, boom smooth
+    ("w10_vault", "p23/vault.py", [], 3600, False),
     # ---- Wave 10 R2A (water, sky and light): w10_waterlook - water-detail, glint, fresnel, shore (+ shore lip at crest / level / trough), storm-early / late,
     #      light (interiors on every map >= 0.9x base, far-sea edge, wet sand from the air: land <= 10 %, live frame <= 6 % / <= 1 % under the water), grass,
     #      grass-sand, low-identical, underwater, tiers, programs. stormfx_fx (above) judges the meshopt round trip again (in-repo fixture, _harness/new/fixtures)
@@ -757,6 +760,8 @@ NEGATIVE = [
     # (P2/P3 fix round) player_deaths' facing row judges the VISIBLE facing (the torso; toes are information for the sprint-strafe / run clips):
     # every model turned 90 deg inside its actor must still fail it
     ("player_deaths-plant-rig-turned", "new/player_deaths.py", ["--plant", "rig-turned"], 3600),
+    # ---- W10 vault: the path's rise at 30 % with the path check off must FAIL the capsule row
+    ("w10_vault-plant-low-arc", "p23/vault.py", ["--plant", "low-arc", "--maps", "ashgrid"], 1800),
     # ---- Wave 10 R1B: each planted fault must FAIL its own w10_gunhold row; the W9 tip 361c5ec3 (no R1B) must FAIL the gate
     ("w10_gunhold-plant-open-hand", "p23/gunhold.py", ["--skins", "soldier", "--plant", "open-hand", "--parts", "guns"], 1800),
     ("w10_gunhold-plant-flash-table", "p23/gunhold.py", ["--skins", "soldier", "--plant", "flash-table", "--parts", "flash"], 1800),
