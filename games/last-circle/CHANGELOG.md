@@ -3,7 +3,12 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
-## 2026-12-16 - Furniture thinned, smoother turning, steerable parachute (LIVE ?v=1797463029, MAP_GEN_VERSION 14)
+## 2026-12-17 - Vaulting: windows, fences, boxes, ledges (LIVE ?v=1797487312)
+- Space while moving at an obstacle picks the move by height (PUBG/Apex style): low vault (Mixamo one-hand when running, two-hand when slow), window dive-through (two-hand), climb onto a low deep top, mantle onto a high top (sprint-to-wall-climb), tall fence climb + drop. Path and landing collision-checked; no vault into a wall or over a > 2.5 m drop. Fire/reload/emote locked during the move. Window colliders unchanged (cover, bullets, bot nav as before). Bots don't vault yet.
+- 5 baked clips (156 KB) from Mixamo LC_Vault; net fields vk/vs replicate the move. New gate w10_vault (106 rows) + plant w10_vault-plant-low-arc.
+- Known: the camera's wall pull-in jumps ~4 m closer while passing a window/fence (smooth after the weekly reset); two-client replication not yet exercised.
+
+## 2026-12-16 - Furniture thinned, smoother turning, steerable parachute (?v=1797463029, MAP_GEN_VERSION 14)
 - Homes: less furniture (median ~38 pieces per home, was ~54); at most one chair in a bedroom, by the doorway; no bookcases in bathrooms; home loot lanes moved. MAP_GEN_VERSION 13 -> 14.
 - Turning: the camera now turns exactly with the mouse (rigid boom, only the follow point is smoothed); raw mouse input (pointer lock unadjustedMovement, plain fallback) with a new "Raw mouse input" setting (on by default); new mouse players start at sensitivity 0.35 / ADS 0.28 (touch devices and saved settings unchanged).
 - Parachute: freefall 22 m/s forward (dive 28), canopy 12 m/s, auto-open at 80 m, S brakes, A/D bank-turn 70 deg/s, mouse-turn lean. Bots hold over their landing spot under the canopy (no circling onto the ashgrid water tower).
