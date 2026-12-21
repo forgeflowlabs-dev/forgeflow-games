@@ -21,9 +21,12 @@ Rows per map and class (ALL spots of the class must pass; >= 1 spot each):
   weight       the summed effective weight of the running full-body actions >= 0.98 on every frame of the move
   camera       camera frame-to-frame: step <= 0.30 m and the change of step (2nd difference) <= 0.06 m on every frame
                (player_camwall's measure: frame-to-frame lens motion)
+  lens         (added 12-21, W10 vault cam) the ACTUAL lens - wall pull-in INCLUDED - steps <= 0.35 m frame to frame over the move
+               (+-10 frames) and its near-plane sphere (0.1 m) is inside no box collider on any of those frames
   control      wall spots: Space at a plain wall does not vault (stats.taken unchanged)
   errors       0 page / console errors, 0 failed requests
 --plant low-arc serves player.js with the path's rise at 30 % and the path check off: the capsule row MUST FAIL.
+--plant cam-snap serves player.js with the vault pull-in anticipation off (the old 4 m snap at the wall plane): the lens row MUST FAIL.
 --shots DIR saves a chase-camera picture strip per move (6 frames) and skin (--skins), for the look review.
 Exit 0 pass / 1 fail / 2 could-not-judge.
     python _harness/p23/vault.py --disk
@@ -48,7 +51,13 @@ PLANTS = {
          "else if (t <= tB) { g = gA + (gB - gA) * (f - fA) / Math.max(1e-3, fB - fA); y = y0 + 0.3 * (H - y0); }"),
         ("if (i > 0 && vaultCapsuleHits(W, P.x[i], P.z[i], P.y[i], P.hb[i]))", "if (false)"),
     ],
+    # the pre-12-21 camera: no anticipation of the wall crossing and no window trail (the pull-in snaps in at the wall plane)
+    "cam-snap": [
+        ("if (!snapped && focus._vault && focus._vault.P && focus._vault.P.x && focus._vault.kind !== \"window\"", "if (false && !snapped && focus._vault && focus._vault.P && focus._vault.P.x && focus._vault.kind !== \"window\""),
+        ("camWall(W, cam, focus, dt, camSnapped); vaultCamTrail(W, cam, focus, dt, camSnapped); }", "camWall(W, cam, focus, dt, camSnapped); }"),
+    ],
 }
+PLANT_ROW = {"low-arc": "capsule", "cam-snap": "lens"}
 BANDS = {"low1": (0.45, 1.10), "low2": (0.45, 1.10), "window": (0.45, 1.10), "onto": (0.70, 1.40), "high": (0.70, 1.40), "fence": (1.0, 2.1)}
 EXPECT = {"window": ("window",), "low": ("low1", "low2"), "tall": ("fence",), "high": ("onto", "high"), "wall": ()}
 
@@ -68,7 +77,16 @@ GEOM_JS = r"""() => {
     }
     return null;
   };
-  window.__VG__ = { W, M, K, R, hit, boxesNear };
+  // the lens's near-plane sphere (0.1 m) vs every box collider: the box or null
+  const lensHit = (x, y, z) => {
+    for (const c of M.queryColliders(x, z, 0.4, [], y - 0.2, y + 0.2)) {
+      if (c.dead || c.kind !== 'box') continue;
+      const ex = x - Math.max(c.minX, Math.min(x, c.maxX)), ey = y - Math.max(c.minY, Math.min(y, c.maxY)), ez = z - Math.max(c.minZ, Math.min(z, c.maxZ));
+      if (ex * ex + ey * ey + ez * ez < 0.01) return [c.minX, c.minY, c.minZ, c.maxX, c.maxY, c.maxZ].map((v) => +v.toFixed(2));
+    }
+    return null;
+  };
+  window.__VG__ = { W, M, K, R, hit, boxesNear, lensHit };
   return { R };
 }"""
 
@@ -179,7 +197,7 @@ SPOTS_JS = r"""([want, maxPer]) => {
 
 # one move: teleport, face the obstacle, the recorder on (a kernel updater: one sample per stepped frame)
 SETUP_JS = r"""(sp) => {
-  const { W, R, hit } = window.__VG__, p = W.player;
+  const { W, R, hit, lensHit } = window.__VG__, p = W.player;
   const yaw = Math.atan2(-sp.dir[0], -sp.dir[1]);
   p.pos.set(sp.start[0], sp.start[1], sp.start[2]); p.obj.position.copy(p.pos); if (p._pp) p._pp.copy(p.pos);
   p.vel.set(0, 0, 0); p.onGround = true; p.hp = 100; p.shield = 100; p._landT = 0;
@@ -205,7 +223,8 @@ SETUP_JS = r"""(sp) => {
       // the FREE boom: the lens minus the wall pull-in's own offset (W._camWall.ox/oy/oz)
       const cw = W._camWall || {};
       r.rows.push({ t: W.t, live: !!V, kind: V ? V.kind : null, x: p.pos.x, y: p.pos.y, z: p.pos.z, hb, hit: hitc, w: wsum, anim: p.anim,
-                    cx: cam.x, cy: cam.y, cz: cam.z, fx: cam.x - (cw.ox || 0), fy: cam.y - (cw.oy || 0), fz: cam.z - (cw.oz || 0), pulled: !!cw.pulled, mt: p.mantleT });
+                    cx: cam.x, cy: cam.y, cz: cam.z, fx: cam.x - (cw.ox || 0), fy: cam.y - (cw.oy || 0), fz: cam.z - (cw.oz || 0), pulled: !!cw.pulled, mt: p.mantleT,
+                    lh: lensHit(cam.x, cam.y, cam.z) });
     };
     W.kernel._updaters.push(window.__VREC_FN__);
   }
@@ -238,6 +257,7 @@ EVAL_JS = r"""(sp) => {
     return { maxStep: +maxStep.toFixed(3), maxJerk: +maxJerk.toFixed(3) };
   };
   const boom = camM('fx', 'fy', 'fz'), lens = camM('cx', 'cy', 'cz'), pulledFrames = cr.filter((q) => q.pulled).length;
+  const lensHits = cr.filter((q) => q.lh).map((q) => ({ t: +q.t.toFixed(3), lens: [q.cx, q.cy, q.cz].map((v) => +v.toFixed(2)), box: q.lh }));
   // where the move ended (the first frame after it; along the approach axis from the start)
   const li = live.length ? r.rows.indexOf(live[live.length - 1]) : -1, er = li >= 0 ? r.rows[Math.min(r.rows.length - 1, li + 1)] : { x: p.pos.x, y: p.pos.y, z: p.pos.z };
   const s = (er.x - sp.start[0]) * sp.dir[0] + (er.z - sp.start[2]) * sp.dir[1];
@@ -247,7 +267,7 @@ EVAL_JS = r"""(sp) => {
     if (ex * ex + ez * ez < R * R && c.maxY <= er.y + 0.05 && c.maxY > g) g = c.maxY;
   }
   return { taken, kind, frames: live.length, dur: done ? +done.dur.toFixed(3) : null, doneKind: done ? done.kind : null, last: st.last,
-           hits, nHit: live.filter((q) => q.hit).length, wmin: wmin == null ? null : +wmin.toFixed(3), cam: boom, lens, pulledFrames,
+           hits, nHit: live.filter((q) => q.hit).length, wmin: wmin == null ? null : +wmin.toFixed(3), cam: boom, lens, pulledFrames, nLensHit: lensHits.length, lensHits: lensHits.slice(0, 4),
            end: { s: +s.toFixed(2), y: +er.y.toFixed(3), ground: +g.toFixed(3) }, anims: [...new Set(live.map((q) => q.anim))] };
 }"""
 
@@ -317,6 +337,9 @@ def judge(v, mid, cls, sp, r):
     v.check("%s: mixer weight >= 0.98 every frame" % tag, r["wmin"] is not None and r["wmin"] >= 0.98, {"wmin": r["wmin"]})
     v.check("%s: camera smooth - the boom (wall pull-in factored out) steps <= 0.30 m and its step changes <= 0.06 m frame to frame" % tag,
             r["cam"]["maxStep"] <= 0.30 and r["cam"]["maxJerk"] <= 0.06, {"boom": r["cam"], "lens": r["lens"], "pulledFrames": r["pulledFrames"]})
+    # (added 12-21, W10 vault cam) the lens the player SEES, wall pull-in included: no snap, never inside a collider
+    v.check("%s: lens - the ACTUAL camera lens (wall pull-in included) steps <= 0.35 m frame to frame and is never inside a collider (near plane 0.1 m)" % tag,
+            r["lens"]["maxStep"] <= 0.35 and r["nLensHit"] == 0, {"lens": r["lens"], "nLensHit": r["nLensHit"], "lensHits": r["lensHits"], "pulledFrames": r["pulledFrames"]})
 
 
 def strip(dirp, out):
@@ -355,7 +378,7 @@ def main():
     def body(v):
         if args.plant:
             v.data["plant"] = args.plant
-            v.info("PLANT %s (this run MUST FAIL the capsule row)" % args.plant)
+            v.info("PLANT %s (this run MUST FAIL the %s row)" % (args.plant, PLANT_ROW.get(args.plant, "?")))
         for mid in [m for m in args.maps.split(",") if m]:
             for skin in [k for k in args.skins.split(",") if k]:
                 with C.Session(args, "w10_vault_%s_%s" % (mid, skin)) as s:

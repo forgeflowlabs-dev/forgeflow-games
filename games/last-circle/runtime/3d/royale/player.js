@@ -5139,6 +5139,124 @@ function camRayHit(cols, ox, oy, oz, dx, dy, dz, r, best) {
   return best;
 }
 
+// (W10 vault cam, 12-21) a window climb-through / tall fence carried the eye across a wall plane in one frame of the boom's view: the
+// lens snapped 4.0-4.5 m inward there (w10_vault lens maxStep 4.5 m). The vault path is known in advance (V.P), so the pull-in is
+// cast along it: for each path sample up to VCAM_AHEAD s ahead, the same two legs + sight line are cast from that future eye, and
+// each leg may be no longer now than that future safe length plus VCAM_V * (time to it). The lens is then already in close (along
+// clear casts only: the live casts still apply every frame) when the crossing comes - a dolly-in at <= VCAM_V, never a snap.
+const VCAM_V = 9;                // m/s: the fastest the anticipated pull-in moves the lens (0.15 m per 60 Hz frame)
+const VCAM_AHEAD = 0.55;         // s of the path looked ahead (4.2 m boom / 9 m/s = 0.47 s)
+const _cwColsV = [];
+const _vcap = { c1: 1, c2: 1, cd: Infinity };
+function vaultCamAhead(W, a, ox, oy, oz, lx, ly, lz, bx, by, bz, len) {
+  const V = a._vault, P = V.P, n = P.t.length;
+  const at = (e, k) => { const f = Math.min(n - 1, Math.max(0, e / VAULT_DT)), i = Math.floor(f), u = f - i, j = Math.min(n - 1, i + 1); return k[i] + (k[j] - k[i]) * u; };
+  const px0 = at(V.e, P.x), pz0 = at(V.e, P.z);
+  const pxE = at(V.e + VCAM_AHEAD, P.x), pzE = at(V.e + VCAM_AHEAD, P.z);
+  const ll = Math.sqrt(lx * lx + ly * ly + lz * lz), bl = Math.sqrt(bx * bx + by * by + bz * bz);
+  const hx = (pxE - px0) * 0.5, hz = (pzE - pz0) * 0.5;
+  const cols = W.map.queryColliders(ox + hx, oz + hz, Math.sqrt(hx * hx + hz * hz) + len + CAM_R + 0.2, _cwColsV);
+  _vcap.c1 = 1; _vcap.c2 = 1; _vcap.cd = Infinity;
+  if (!cols.length) return _vcap;
+  const eyeH = a._eyeY || 0;
+  for (let s = 0; s <= VCAM_AHEAD + 1e-6; s += VAULT_DT) {
+    // the eye then: this frame's eye at s = 0; after that the PATH's eye (where the follow spring settles - it lags the path, and
+    // the last samples are where it comes to rest after the move: a cast from the lagging spring missed the fence top it then hit)
+    const e = V.e + s;
+    const ex = s === 0 ? ox : at(e, P.x), ey = s === 0 ? oy : at(e, P.y) + eyeH, ez = s === 0 ? oz : at(e, P.z);
+    let f1 = 1, f2 = 1;
+    if (ll > 0.02) { const t1 = camRayHit(cols, ex, ey, ez, lx, ly, lz, CAM_R, 1); if (t1 < 1) f1 = Math.max(0, t1 - 0.015); }
+    if (bl > 0.05) { const t2 = camRayHit(cols, ex + lx * f1, ey + ly * f1, ez + lz * f1, bx, by, bz, CAM_R, 1); if (t2 < 1) f2 = Math.max(CAM_MIN_D / bl, t2 - 0.015); }
+    const sx = lx * f1 + bx * f2, sy = ly * f1 + by * f2, sz = lz * f1 + bz * f2;
+    let d = Math.sqrt(sx * sx + sy * sy + sz * sz);
+    if (d > 0.05) { const t3 = camRayHit(cols, ex, ey, ez, sx, sy, sz, CAM_R, 1); if (t3 < 1) d *= Math.max(CAM_MIN_D / d, t3 - 0.015); }
+    const g = VCAM_V * s;
+    if (ll > 0.02) { const c = f1 + g / ll; if (c < _vcap.c1) _vcap.c1 = c; }
+    if (bl > 0.05) { const c = f2 + g / bl; if (c < _vcap.c2) _vcap.c2 = c; }
+    if (d + g < _vcap.cd) _vcap.cd = d + g;
+  }
+  return _vcap;
+}
+
+// (W10 vault cam, 12-21) WINDOW CLIMB-THROUGH: the eye crosses the wall plane ~0.16 s after Space, too soon to dolly a 4.2 m boom in
+// through the opening (5.5 m of lens travel in ~10 frames), and the eye itself (feet on the sill + 1.6 m) passes through the wall
+// ABOVE the opening. So for the move the lens rides the move's own path, behind the body: it eases (VTRAIL_IN) from the boom onto
+// the path, follows it through the opening at the body's DUCKED height (feet + the path's body height - 0.15 m: the capsule the path
+// was validated clear with), the trailing distance shrinking from the boom's to a point just past the far face by the end; after
+// the move it holds there and eases (VTRAIL_OUT) back to the normal pulled-in boom. Behind the path start it uses the approach line
+// (cast clear first). A final near-plane test reverts to the normal lens if the result would sit in a box.
+const VTRAIL_IN = 0.12, VTRAIL_OUT = 0.3, VTRAIL_DUCK = 0.15;
+let _vtV = null, _vtFocus = null, _vtW = 0, _vtD0 = 0, _vtDE = 0, _vtBack = 0, _vtOut = -1;
+const _vtCols = [];
+function vtLensIn(cols, x, y, z, r) {
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.kind !== "box" || c.dead) continue;
+    const ex = x - (x < c.minX ? c.minX : x > c.maxX ? c.maxX : x), ey = y - (y < c.minY ? c.minY : y > c.maxY ? c.maxY : y), ez = z - (z < c.minZ ? c.minZ : z > c.maxZ ? c.maxZ : z);
+    if (ex * ex + ey * ey + ez * ez < r * r) return true;
+  }
+  return false;
+}
+function vaultCamTrail(W, cam, focus, dt, snapped) {
+  const V = focus._vault;
+  const start = !!(V && V !== _vtV && V.kind === "window" && V.P && V.P.x && !snapped);
+  if (!start && !_vtV) return;
+  if (!start && (snapped || focus !== _vtFocus)) { _vtV = null; return; }
+  const T = _vtV && !start ? _vtV : V, P = T.P, n = P.t.length, eyeH = focus._eyeY || 0;
+  if (start) {
+    _vtV = V; _vtFocus = focus; _vtW = 0; _vtOut = -1;
+    // the trailing distance now: the lens's distance behind the pivot along the move's axis
+    _vtD0 = Math.max(0.6, Math.min(6, (camTarget.x - cam.position.x) * V.fx + (camTarget.z - cam.position.z) * V.fz));
+    _vtDE = Math.min(_vtD0, Math.max(0.6, P.g[n - 1] - (V.sFar + K.PLAYERK.radius + 0.4)));
+    // the approach line behind the path start, cast clear (near plane + margin)
+    const y0 = P.y[0] + Math.min(eyeH, P.hb[0] - VTRAIL_DUCK);
+    const cols = W.map.queryColliders(P.x[0] - V.fx * 3, P.z[0] - V.fz * 3, 3.6, _vtCols);
+    _vtBack = cols.length ? Math.max(0, camRayHit(cols, P.x[0], y0, P.z[0], -V.fx * 6, 0, -V.fz * 6, 0.18, 1) * 6 - 0.05) : 6;
+  }
+  // the lens's place along the path is ONE smoothstep in time from -D0 (the boom's distance behind the start) to the end - DE: the
+  // body's fast crossing phase is not added on top of the trail (a lens at g - D(t) moved 0.33 m in one frame there)
+  const glE = P.g[n - 1] - _vtDE;
+  let gl, w;
+  if (T === V) {                                                    // the move is running
+    const f = Math.min(n - 1, T.e / VAULT_DT), i = Math.floor(f), u = f - i, j = Math.min(n - 1, i + 1);
+    const g = P.g[i] + (P.g[j] - P.g[i]) * u;
+    gl = Math.min(g - 0.6, P.g[0] - _vtD0 + (glE - P.g[0] + _vtD0) * vSmooth(T.e / Math.max(1e-3, T.dur)));
+    _vtW = Math.min(1, _vtW + dt / VTRAIL_IN);
+    w = vSmooth(_vtW);
+  } else {                                                          // after it: hold the end point, ease back to the boom
+    if (_vtOut < 0) _vtOut = 0;
+    _vtOut += dt;
+    if (_vtOut >= VTRAIL_OUT) { _vtV = null; return; }
+    gl = glE; w = 1 - vSmooth(_vtOut / VTRAIL_OUT);
+  }
+  // the trail point at gl on the path (the ducked eye), or on the approach line behind it
+  let tx, ty, tz;
+  if (gl >= P.g[0]) {
+    let i = 0;
+    while (i < n - 1 && P.g[i + 1] < gl) i++;
+    const j = Math.min(n - 1, i + 1), dg = P.g[j] - P.g[i], u = dg > 1e-6 ? Math.min(1, Math.max(0, (gl - P.g[i]) / dg)) : 0;
+    const hi = P.y[i] + Math.min(eyeH, P.hb[i] - VTRAIL_DUCK), hj = P.y[j] + Math.min(eyeH, P.hb[j] - VTRAIL_DUCK);
+    tx = P.x[i] + (P.x[j] - P.x[i]) * u; ty = hi + (hj - hi) * u; tz = P.z[i] + (P.z[j] - P.z[i]) * u;
+  } else {
+    const b = Math.max(gl - P.g[0], -_vtBack);
+    tx = P.x[0] + T.fx * b; ty = P.y[0] + Math.min(eyeH, P.hb[0] - VTRAIL_DUCK); tz = P.z[0] + T.fz * b;
+  }
+  const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
+  const nx = cx + (tx - cx) * w, ny = cy + (ty - cy) * w, nz = cz + (tz - cz) * w;
+  // near-plane safety: a result in a box keeps the normal lens (never expected: the path and the approach line were cast clear)
+  const cols = W.map.queryColliders(nx, nz, 0.5, _vtCols);
+  if (vtLensIn(cols, nx, ny, nz, 0.12)) return;
+  const frx = cx - _camWallOff.x, fry = cy - _camWallOff.y, frz = cz - _camWallOff.z;
+  cam.position.set(nx, ny, nz);
+  _camWallOff.set(nx - frx, ny - fry, nz - frz);
+  const st = W._camWall;
+  if (st) {
+    const ex = nx - camTarget.x, ey = ny - camTarget.y, ez = nz - camTarget.z, dl = Math.sqrt(ex * ex + ey * ey + ez * ez);
+    st.dist = dl; st.f = st.free > 1e-3 ? Math.min(1, dl / st.free) : 1; st.pulled = true;
+    st.ox = _camWallOff.x; st.oy = _camWallOff.y; st.oz = _camWallOff.z;
+  }
+}
+
 /** Pull `cam.position` (the free-space smoothed camera) in when a wall is in the way. Writes the offset to _camWallOff and the
  *  state to W._camWall (read by the probes).
  *  (P23, LC-32) The boom is cast as TWO legs, the way third-person cameras keep their shoulder: eye -> shoulder pivot (the
@@ -5187,6 +5305,15 @@ function camWall(W, cam, focus, dt, snapped) {
       if (f1 - _camWallF1 < 0.002) _camWallF1 = f1;
     }
   }
+  // (W10 vault cam) during a vault the pull-in is ANTICIPATED from the path (see vaultCamAhead): the legs are already short when
+  // the eye crosses the wall / fence plane, so the snap-in there moves the lens a few cm, not 4 m. Never lengthens a leg.
+  let capD = Infinity;
+  if (!snapped && focus._vault && focus._vault.P && focus._vault.P.x && focus._vault.kind !== "window" && len > 0.3 && W.map && W.map.queryColliders && !W.noCamWall) {
+    const cp = vaultCamAhead(W, focus, ox, oy, oz, lx, ly, lz, bx, by, bz, len);
+    if (cp.c1 < _camWallF1) _camWallF1 = cp.c1;
+    if (cp.c2 < _camWallF) _camWallF = cp.c2;
+    capD = cp.cd;
+  }
   const k1 = _camWallF1 < 1 ? _camWallF1 : 1, k2 = _camWallF < 1 ? _camWallF : 1;
   // a free boom IS the free camera, bit for bit (the lateral + back legs summed again round off the last ulp: f = 0.9999999)
   const freeB = k1 === 1 && k2 === 1;
@@ -5214,6 +5341,8 @@ function camWall(W, cam, focus, dt, snapped) {
     _camWallF3 += (f3 - _camWallF3) * Math.min(1, dt * CAM_EASE_RATE);
     if (f3 - _camWallF3 < 0.002) _camWallF3 = f3;
   }
+  // (W10 vault cam) the anticipated eye -> lens distance: shorten along the sight line just cast clear (never lengthen)
+  if (capD < Infinity && sl > 0.05 && capD < sl * _camWallF3) _camWallF3 = Math.max(CAM_MIN_D / sl, capD / sl);
   let clipped = false;
   if (_camWallF3 < 1) {
     const k3 = _camWallF3;
@@ -5411,7 +5540,7 @@ function updateCamera(W, dt, alpha) {
   cam.position.copy(camPos).sub(camTarget).add(_camPiv);
   // WALL PULL-IN (P3.1): not in first-person (the lens is AT the eye) and not under a canopy or in
   // freefall (open sky; the boom is 9-10 m and nothing but a sky island can be in it).
-  if (!firstPerson && !focus.gliding) camWall(W, cam, focus, dt, camSnapped);
+  if (!firstPerson && !focus.gliding) { camWall(W, cam, focus, dt, camSnapped); vaultCamTrail(W, cam, focus, dt, camSnapped); }
   else {
     _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = focus; _camWallF3 = 1; _camWallFocus3 = focus;
     const st0 = W._camWall; if (st0) { st0.f = 1; st0.target = 1; st0.pulled = false; st0.dist = 0; st0.free = 0; st0.lat = 1; st0.ox = 0; st0.oy = 0; st0.oz = 0; }
@@ -6368,7 +6497,7 @@ export function disposeMatch(W) {
   R.mats.length = 0;
   PICK_LOG.length = 0;
   // camera wall pull-in state belongs to the match that is ending (its rigs are gone)
-  _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = null; _camWallF3 = 1; _camWallFocus3 = null; _camClose = false; _camHidden = null; _ditherActor = null;
+  _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = null; _camWallF3 = 1; _camWallFocus3 = null; _camClose = false; _vtV = null; _vtFocus = null; _camHidden = null; _ditherActor = null;
   _camPivOk = false; _camPivFocus = null; _boomOk = false;    // (r7 feel) the next match's camera starts on its own pivot / boom
   out.tags = tagsMod.disposeMatch().tags;
   CH.list.length = 0;

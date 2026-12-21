@@ -762,6 +762,8 @@ NEGATIVE = [
     ("player_deaths-plant-rig-turned", "new/player_deaths.py", ["--plant", "rig-turned"], 3600),
     # ---- W10 vault: the path's rise at 30 % with the path check off must FAIL the capsule row
     ("w10_vault-plant-low-arc", "p23/vault.py", ["--plant", "low-arc", "--maps", "ashgrid"], 1800),
+    # ---- W10 vault cam (12-21): the pull-in anticipation off (the old 4 m snap at a window / tall fence plane) must FAIL the lens row
+    ("w10_vault-plant-cam-snap", "p23/vault.py", ["--plant", "cam-snap", "--maps", "ashgrid", "--classes", "window,tall"], 1800),
     # ---- Wave 10 R1B: each planted fault must FAIL its own w10_gunhold row; the W9 tip 361c5ec3 (no R1B) must FAIL the gate
     ("w10_gunhold-plant-open-hand", "p23/gunhold.py", ["--skins", "soldier", "--plant", "open-hand", "--parts", "guns"], 1800),
     ("w10_gunhold-plant-flash-table", "p23/gunhold.py", ["--skins", "soldier", "--plant", "flash-table", "--parts", "flash"], 1800),
