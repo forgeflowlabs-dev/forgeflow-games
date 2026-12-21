@@ -5411,7 +5411,7 @@ export const WEAR_BY_TIER = Object.freeze({ low: false, medium: true, high: true
 /** wearOn(w): the wear option (tier name | boolean | undefined) -> build the strips? (an unknown tier name = medium: on) */
 export function wearOn(w) { return typeof w === "string" ? WEAR_BY_TIER[w] !== false : w !== false; }
 const WEAR_OFF = 0.012;
-function wearBands(H, groups, acc, faceIn, colOf) {
+function wearBands(H, groups, acc, faceIn, colOf, zlift) {
   const yG = H.floors[0].y, top = H.floors[H.floors.length - 1].ceil;
   const ruin = !!(THEMES[H.theme] && THEMES[H.theme].ruined);
   const hash01 = (b, fi, q) => { let h = 0x811c9dc5; for (const v of [b.min[0], b.min[2], b.max[0], b.max[2], b.max[1], fi, q]) { h ^= Math.round(v * 100) | 0; h = Math.imul(h, 0x01000193); h ^= h >>> 13; } return ((h >>> 0) % 10007) / 10007; };
@@ -5421,7 +5421,7 @@ function wearBands(H, groups, acc, faceIn, colOf) {
     a.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
   const VERT = [[0, [1, 0, 0], [2, 1]], [1, [-1, 0, 0], [2, 1]], [4, [0, 0, 1], [0, 1]], [5, [0, 0, -1], [0, 1]]];
-  H.boxes.forEach((b) => {
+  H.boxes.forEach((b, bi) => {
     const wearP = !!WEAR_PARTS[b.p], burnP = ruin && !!BURN_PARTS[b.p] && b.max[1] >= top - 0.05;
     if (!wearP && !burnP) return;
     for (const [fi, n, uvAx] of VERT) {
@@ -5430,7 +5430,10 @@ function wearBands(H, groups, acc, faceIn, colOf) {
       if (!pe || !WEAR_MATS[pe.mat] || faceIn(b, fi)) continue;
       const y0 = b.min[1], y1 = b.max[1];
       if (y1 - y0 < (burnP ? 0.1 : 0.3)) continue;                       // (a ruin's charred stub tops: >= 0.1 m)
-      const ax = fi >> 1, side = fi & 1 ? b.min[ax] - WEAR_OFF : b.max[ax] + WEAR_OFF;         // the face's plane, nudged out
+      // (W10 flicker) a face meshData opts.zf moved (coplanarResolve: k x 2 mm) keeps its strip apart from the strip of the face it shared a plane with: WEAR_OFF
+      // - |move| (10, 8 .. mm: >= 2 mm from every other strip plane, >= 4 mm in front of its own face for k <= 2; + |move| ran into the 15 mm skins)
+      const zo = WEAR_OFF - Math.abs((zlift && zlift.get(bi * 6 + fi)) || 0);
+      const ax = fi >> 1, side = fi & 1 ? b.min[ax] - zo : b.max[ax] + zo;         // the face's plane, nudged out
       const ua = ax === 0 ? 2 : 0, u0 = b.min[ua], u1 = b.max[ua];
       if (u1 - u0 < 0.45) continue;                                    // (not the 0.24 m reveal of an opening or a jamb: 2-4 triangles for a sliver)
       const P = (u, y) => { const p = [0, y, 0]; p[ax] = side; p[ua] = u; return p; };
@@ -5483,6 +5486,67 @@ function wearBands(H, groups, acc, faceIn, colOf) {
   });
 }
 
+/** coplanarResolve(plates) (W10 flicker): plates = [{ a (a meshData group array), base, nv, n (unit normal), ax (0 / 1 / 2 axis-aligned, -1 sloped), P (corners) }],
+ *  in emission order. Two plates in one plane (|d| < ZF_EPS), facing the same way, whose areas overlap (> ZF_MINA) are a z-fight: the depth test cannot order
+ *  them, so the overlap shimmers between the two surfaces as the camera moves. In emission order, a plate that lies within ZF_STEP of an earlier
+ *  overlapping plate's (final) plane moves along its normal to the nearest plane ZF_STEP clear of all of them (k x ZF_STEP, k <= 5): in front - the LATER plate
+ *  wins, the one a LessEqual depth test drew where the two depths came out equal (a close view of the live build keeps its look: a step's riser over the stair
+ *  fill, a trim over its wall) - or behind first when one of them lay in front of it already (< ZF_STEP: the order kept). Every overlapping pair ends
+ *  >= ZF_STEP apart (2 mm: the 24-bit depth buffer with the 0.1 m near plane resolves it to ~58 m; the finish plates sit 4 - 16 mm off).
+ *  Only the moved plates' vertex positions change, in place (q.lift: the move, m). Returns the number of plates moved. */
+export const ZF_STEP = 0.002, ZF_EPS = 1e-4, ZF_MINA = 1e-5, ZF_WIN = 0.012;
+export function coplanarResolve(plates) {
+  const area2 = (Q) => { let s = 0; for (let i = 0; i < Q.length; i++) { const p = Q[i], q = Q[(i + 1) % Q.length]; s += p[0] * q[1] - q[0] * p[1]; } return s / 2; };
+  const clip = (S, C) => {                                 // Sutherland-Hodgman, both convex, counter-clockwise
+    let o = S;
+    for (let i = 0; i < C.length && o.length; i++) {
+      const A = C[i], B = C[(i + 1) % C.length], inp = o, side = (p) => (B[0] - A[0]) * (p[1] - A[1]) - (B[1] - A[1]) * (p[0] - A[0]); o = [];
+      for (let j = 0; j < inp.length; j++) {
+        const p = inp[j], q = inp[(j + 1) % inp.length], sp = side(p), sq = side(q);
+        if (sp >= 0) o.push(p);
+        if ((sp >= 0) !== (sq >= 0)) { const t = sp / (sp - sq); o.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); }
+      }
+    }
+    return o;
+  };
+  const buckets = new Map();
+  plates.forEach((q, i) => {
+    const n = q.n, ax = q.ax >= 0 ? q.ax : Math.abs(n[0]) > Math.abs(n[1]) ? (Math.abs(n[0]) > Math.abs(n[2]) ? 0 : 2) : Math.abs(n[1]) > Math.abs(n[2]) ? 1 : 2;
+    const u = (ax + 1) % 3, v = (ax + 2) % 3;
+    let Q = q.P.map((p) => [p[u], p[v]]); const ar = area2(Q); if (ar < 0) Q = Q.slice().reverse();
+    q.Q = Q; q.i = i; q.d = n[0] * q.P[0][0] + n[1] * q.P[0][1] + n[2] * q.P[0][2]; q.lift = 0;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity; for (const p of Q) { if (p[0] < x0) x0 = p[0]; if (p[0] > x1) x1 = p[0]; if (p[1] < y0) y0 = p[1]; if (p[1] > y1) y1 = p[1]; }
+    q.bb = [x0, y0, x1, y1];
+    q.nk = Math.round(n[0] * 1000) + "," + Math.round(n[1] * 1000) + "," + Math.round(n[2] * 1000);
+    const k = q.nk + "|" + Math.floor(q.d / ZF_WIN); let l = buckets.get(k); if (!l) buckets.set(k, (l = [])); l.push(q);
+  });
+  let lifted = 0;
+  for (const q of plates) {
+    // the earlier plates (their FINAL planes) facing the same way, overlapping this one, within ZF_WIN of its plane
+    const kd = Math.floor(q.d / ZF_WIN), near = [];
+    for (let dk = -1; dk <= 1; dk++) for (const o of buckets.get(q.nk + "|" + (kd + dk)) || []) {
+      if (o.i >= q.i) continue;
+      const D = o.d + o.lift;
+      if (Math.abs(D - q.d) >= ZF_WIN) continue;
+      if (o.bb[0] >= q.bb[2] || q.bb[0] >= o.bb[2] || o.bb[1] >= q.bb[3] || q.bb[1] >= o.bb[3]) continue;
+      if (Math.abs(area2(clip(q.Q, o.Q))) > ZF_MINA) near.push([D, o.d]);
+    }
+    q.lift = 0;
+    if (!near.some((x) => Math.abs(x[0] - q.d) < ZF_STEP - 1e-6)) continue;   // nothing within ZF_STEP of its plane: it stays exactly where it is
+    // a fight: the nearest free plane ZF_STEP clear of every one of them - in front (the later plate wins), behind first when one of them lay in front of it
+    const back = near.some((x) => x[1] > q.d + ZF_EPS && Math.abs(x[0] - q.d) < ZF_STEP), C = [];
+    for (let k = 1; k <= 5; k++) C.push(back ? -k : k);
+    for (let k = 1; k <= 5; k++) C.push(back ? k : -k);
+    for (const c of C) { const L = c * ZF_STEP; if (near.every((x) => Math.abs(x[0] - (q.d + L)) >= ZF_STEP - 1e-6)) { q.lift = L; break; } }
+    if (q.lift) {
+      lifted++;
+      const k = q.lift, P = q.a.pos;
+      for (let v = q.base; v < q.base + q.nv; v++) { P[v * 3] += q.n[0] * k; P[v * 3 + 1] += q.n[1] * k; P[v * 3 + 2] += q.n[2] * k; }
+    }
+  }
+  return lifted;
+}
+
 /** meshData(H, colOf, opts?) -> { groups: { walls, furniture, glass }: Map(key -> { pos, nor, uv, col, idx, boxes }), boxRanges }   (pure: no THREE)
  *  The drawn geometry of a house as flat arrays, the one definition buildHouse and the game's integration (maps.js, stage B) both draw from: every box face
  *  not hidden (h bits), the pitched roofs' planks exactly as their ramps collide, the gables' end polygons. key = the palette material ("brick", "floor_wood",
@@ -5500,6 +5564,9 @@ function wearBands(H, groups, acc, faceIn, colOf) {
 //    in a living room or bedroom) - CURTAIN_FOLDS;
 //  - casings round every door opening (both faces of an interior door, the inside face of a street door) and window: two jambs and a head, 8 cm, the trim colour;
 //  - pictures: one of PICS on each art piece's canvas, and the framed prints (H.fin.pics).
+// (W10 flicker) a print lies 4 mm in front of what carries it: a framed one its frame plate, an art piece's its canvas (was 0: the print and the canvas box's
+// face in one plane - a z-fight, the picture shimmering into the canvas colour; the probe's deco ~ deco pairs)
+const PIC_OFF = 0.004;
 function finishGeo(H, acc, colOf, split, art) {
   const fin = H.fin;
   const mul = (c, k) => [Math.min(1, c[0] * k[0]), Math.min(1, c[1] * k[1]), Math.min(1, c[2] * k[2])], kk = (k) => [k, k, k];
@@ -5598,7 +5665,7 @@ function finishGeo(H, acc, colOf, split, art) {
     if (q.frame) { const fc = colOf(0x2e2620); quad("wood", [P(-half - 0.05, q.y0 - 0.05, 0), P(half + 0.05, q.y0 - 0.05, 0), P(half + 0.05, q.y1 + 0.05, 0), P(-half - 0.05, q.y1 + 0.05, 0)], n, [fc, fc, fc, fc]); }
     if (art && ART_ATLAS) {
       // the viewer faces -n: +t runs to his LEFT (t = -n.z, n.x), so the cell's left edge (u0) sits at t = +half; the bottom (y0) at v0
-      const off = q.frame ? 0.004 : 0, [u0, v0, u1, v1] = artCell(q.pic, q.w, q.y1 - q.y0);
+      const off = PIC_OFF, [u0, v0, u1, v1] = artCell(q.pic, q.w, q.y1 - q.y0);
       const Pq = [P(-half, q.y0, off), P(half, q.y0, off), P(half, q.y1, off), P(-half, q.y1, off)], UV = [[u1, v0], [u0, v0], [u0, v1], [u1, v1]];
       const a = acc("walls", "art", split, false);
       const e1 = [Pq[1][0] - Pq[0][0], Pq[1][1] - Pq[0][1], Pq[1][2] - Pq[0][2]], e2 = [Pq[2][0] - Pq[0][0], Pq[2][1] - Pq[0][1], Pq[2][2] - Pq[0][2]];
@@ -5609,7 +5676,7 @@ function finishGeo(H, acc, colOf, split, art) {
       continue;
     }
     // (fix2) 2 x 2 flat colour blocks, split at the print's own proportions (crisp blocks, not vertex gradients; 8 triangles): the spec's rows 1 and 2
-    const off = q.frame ? 0.004 : 0, sx = 0.38 + 0.24 * ((q.pic * 7) % 5) / 4, sy = 0.4 + 0.2 * ((q.pic * 3) % 4) / 3;
+    const off = PIC_OFF, sx = 0.38 + 0.24 * ((q.pic * 7) % 5) / 4, sy = 0.4 + 0.2 * ((q.pic * 3) % 4) / 3;
     for (let j = 0; j < 2; j++) for (let i = 0; i < 2; i++) {
       const ta = -half + q.w * (i ? sx : 0), tb = -half + q.w * (i ? 1 : sx), ya = q.y0 + (q.y1 - q.y0) * (j ? sy : 0), yb = q.y0 + (q.y1 - q.y0) * (j ? 1 : sy), c = colOf(G[2 - j][i]);
       quad("fabric", [P(ta, ya, off), P(tb, ya, off), P(tb, yb, off), P(ta, yb, off)], n, [c, c, c, c]);
@@ -5639,6 +5706,12 @@ export function meshData(H, colOf, opts) {
   };
   const groups = { walls: new Map(), furniture: new Map(), glass: new Map() };      // mat -> { pos, nor, uv, col, idx, boxes }
   const boxRanges = new Array(H.boxes.length);
+  // (W10 flicker, owner 2026-12-21 "some textures in houses flicker") opts.zf: every drawn box face and roof / gable polygon is recorded as a plate; after the
+  // last one, plates lying in ONE plane, facing the same way and overlapping (two boxes sharing a face plane: a corner post on a wall run, a door's threshold
+  // stub under the floor slab's top, an upper wall's foot on the ceiling, a porch post on its beam, a roof plank's end on the eave box) are separated by
+  // ZF_STEP along their normal (coplanarResolve). Drawn only: colliders, boxes, boxRanges, triangle counts unchanged. Without opts.zf nothing moves (buildHouse,
+  // the selftest's builder row, maps.js low / touch: their byte-identity rows)
+  const zrec = opts.zf ? [] : null;
   // (K1 re-run) opts.ns: an OUTSIDE face of a box flagged ns (a ruin's wreckage) is keyed "<mat>#ns" (maps.js: the no-shadow twin mesh); without opts.ns nothing changes
   const nsSplit = !!opts.ns;
   // (W10 R3A) the finish: only when opts.finish is set (maps.js: desktop medium and up; buildHouse: unless opts.finish === false) and the wear option allows it (never
@@ -5677,6 +5750,7 @@ export function meshData(H, colOf, opts) {
         if (fsh) { const k = opts.furnShade(b, y, n[1]); a.col.push(rgb[0] * k, rgb[1] * k, rgb[2] * k); } else a.col.push(rgb[0], rgb[1], rgb[2]);
       }
       a.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+      if (zrec && grp !== "glass") zrec.push({ a, base, nv: 4, n, ax: fi >> 1, P: cs.map((cr) => [mm[cr[0]][0], mm[cr[1]][1], mm[cr[2]][2]]), bf: bi * 6 + fi });
     }
     boxRanges[bi] = first;
   });
@@ -5698,6 +5772,7 @@ export function meshData(H, colOf, opts) {
     const nl = Math.sqrt(nrm[0] * nrm[0] + nrm[1] * nrm[1] + nrm[2] * nrm[2]), nn = nrm.map((v) => v / nl);
     let mx = 0, my = 0, mz = 0; for (const P of pts) { mx += P[0] / pts.length; my += P[1] / pts.length; mz += P[2] / pts.length; }
     const a = acc("walls", mat, split && pointIn(mx - nn[0] * 0.02, my - nn[1] * 0.02, mz - nn[2] * 0.02) && pointIn(mx + nn[0] * 0.02, my + nn[1] * 0.02, mz + nn[2] * 0.02)), rgb = colOf(color), tile = TILE[mat] || 2;
+    const base0 = a.pos.length / 3;
     for (let q = 1; q + 1 < pts.length; q++) {
       const A = pts[0]; let Bq = pts[q], Cq = pts[q + 1];
       const e1 = [Bq[0] - A[0], Bq[1] - A[1], Bq[2] - A[2]], e2 = [Cq[0] - A[0], Cq[1] - A[1], Cq[2] - A[2]];
@@ -5708,6 +5783,8 @@ export function meshData(H, colOf, opts) {
       for (const P of [A, Bq, Cq]) { const uv = uvf(P); a.pos.push(P[0], P[1], P[2]); a.nor.push(nn[0], nn[1], nn[2]); a.uv.push(uv[0] / tile, uv[1] / tile); a.col.push(rgb[0], rgb[1], rgb[2]); }
       a.idx.push(base, base + 1, base + 2);
     }
+    const nv = a.pos.length / 3 - base0;
+    if (zrec && nv) { const an = Math.abs(nn[0]) > 0.9999 ? 0 : Math.abs(nn[1]) > 0.9999 ? 1 : Math.abs(nn[2]) > 0.9999 ? 2 : -1; zrec.push({ a, base: base0, nv, n: nn, ax: an, P: pts }); }
   };
   const pick0 = (pl, i) => pl[i];
   for (const rf of H.roofs || []) {
@@ -5728,8 +5805,10 @@ export function meshData(H, colOf, opts) {
     }
   }
   for (const g of H.gables || []) { const pe = pick0(H.palette, g.pal); poly(pe.mat, pe.color, g.pts, g.n, (P) => [g.n[0] ? P[2] : P[0], P[1]]); }
+  let zlift = null;                                                               // box face (bi * 6 + fi) -> its lift (m): the wear strip in front of it moves with it
+  if (zrec) { coplanarResolve(zrec); zlift = new Map(); for (const q of zrec) if (q.lift && q.bf != null) zlift.set(q.bf, q.lift); }
   if (finOn) finishGeo(H, acc, colOf, split, !!opts.art);                                // (W10 R3A: the finish - medium and up, drawn only, not in house.tris)
-  if (wearOn(opts.wear)) wearBands(H, groups, acc, faceIn, colOf);           // (P23 / LC-17: after every box face and roof polygon; D10: opts.wear "low" / false = none)
+  if (wearOn(opts.wear)) wearBands(H, groups, acc, faceIn, colOf, zlift);           // (P23 / LC-17: after every box face and roof polygon; D10: opts.wear "low" / false = none)
   return { groups, boxRanges };
 }
 

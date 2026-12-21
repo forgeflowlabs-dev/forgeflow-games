@@ -608,10 +608,11 @@ function bldDress(H, col) {
         const k = Math.floor(L / 4.2), code = 5, pc = wall.map((x, i) => x * 0.55 + trim[i] * 0.45);     // (dressed-stone piers: the wall's colour toward its trim)
         for (let i = 1; i < k; i++) { const pa = a0 + L * i / k; box(ax, n, w, pa - 0.18, pa + 0.18, y0, y1, 0.07, pc, code, "s"); }
       }
-      // a downpipe at one end of a top-storey piece, from the eaves to the ground (one per plane end)
+      // a downpipe at one end of a top-storey piece, from the eaves to the ground (one per plane end); (W10 flicker) its front 18.5 cm out, 5 mm proud of the
+      // 18 cm eave / string trim it runs past (was 18 cm: the pipe's front and the trim's in one plane - a z-fight stripe down the cornice)
       if (isTop && L >= 3.5) {
         const end = rnd() < 0.5 ? a0 + 0.28 : a1 - 0.39, key = ax + ":" + n + ":" + w.toFixed(2) + ":" + Math.round(end);
-        if (!pipes.has(key)) { pipes.add(key); box(ax, n, w + n * 0.07, end, end + 0.11, ground + 0.12, y1 - 0.05, 0.11, pipe, 15, "s"); box(ax, n, w + n * 0.03, end - 0.02, end + 0.13, ground, ground + 0.12, 0.26, pipe, 15, "st"); }
+        if (!pipes.has(key)) { pipes.add(key); box(ax, n, w + n * 0.075, end, end + 0.11, ground + 0.12, y1 - 0.05, 0.11, pipe, 15, "s"); box(ax, n, w + n * 0.03, end - 0.02, end + 0.13, ground, ground + 0.12, 0.26, pipe, 15, "st"); }
       }
       const r1 = rnd(), r2 = rnd(), r3 = rnd();
       if (isGround && D.meter && L >= 4.5 && r1 < 0.6) {
@@ -632,7 +633,7 @@ function bldDress(H, col) {
       if (!isGround && D.panel && L >= 7 && y1 - y0 >= 2.8 && r3 < 0.4) {
         const pw = L * (0.45 + 0.2 * r2), p0 = am - pw / 2, ph = (y1 - y0) * 0.62, py = ym - ph / 2 + 0.1;
         const pc = col(BLD_PANELS[Math.floor(r1 * 1e4) % BLD_PANELS.length]).map((x, i) => x * 0.75 + wall[i] * 0.25);   // (faded into the wall a little)
-        box(ax, n, w, p0, p0 + pw, py, py + ph, 0.012, pc, 2, "");
+        box(ax, n, w, p0, p0 + pw, py, py + ph, 0.018, pc, 2, "");      // (W10 flicker: 18 mm - at 12 mm its top lay in the plane of the wear eave strip, housegen WEAR_OFF)
       }
     }
   }
@@ -5634,7 +5635,8 @@ export async function buildMap(W, mapId) {
     // (W10 R3A) finish: the drawn-only interior finish (curtains, pictures, casings, tile bands, baked contact shadows, wall feet / corners, light pools) on desktop
     // medium and up (W10V) - low and touch draw exactly what they drew (no finish quad, no "|ceil" key)
     // (W10 R3A fix5, ruling R3A-6) art: the pictures sample the art atlas (one quad each, keyed "art|in" -> tki 3 -> dualStructMaterial's art variant) - W10V only
-    const mdo = { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW };
+    // (W10 flicker) zf: coplanar box faces / roof polygons lifted 2 mm apart (housegen coplanarResolve: drawn only) - desktop medium+ (low / touch: byte-identical rows)
+    const mdo = { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW, zf: W10V };
     if (BLDV) {                                       // (r5/furniture, desktop medium+ only) the muted furniture palette + the contact darkening on the authored pieces
       const fy = new Map(); for (const f of H.furniture) if (!fy.has(f.floor)) fy.set(f.floor, f.y);
       const fc = new Map();

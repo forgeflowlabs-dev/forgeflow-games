@@ -1016,6 +1016,17 @@ NEGATIVE += [
     ("furnlook-plant-old-pastel", "furnlook.py", ["--plant", "old-pastel"], 3600),                     # the Kenney C- palette re-applied -> pastel / ceiling / bright FAIL on every map
     ("furnlook-plant-low-palette", "furnlook.py", ["--plant", "low-palette"], 3600),                   # the palette hook on LOW / phones too -> low-identical FAILS
 ]
+# ---- W10 flicker (owner 2026-12-21: "some textures in houses FLICKERS - like overlay is broken or something"). Node only (~2 min): every drawn house / structure
+# triangle of 3 maps (seed 7, desktop medium) in world space; 0 EXACT coplanar pairs (same facing, plane gap < 0.1 mm, overlap > 1 cm2, different colour / code /
+# material) inside a housegen house on every map (the z-fights: box faces sharing a plane, their wear strips, a print flush on its canvas, the downpipe on the eave
+# trim, the facade panel on the eave strip); the gap histogram and the town structures outside the houses are information rows.
+GATES += [
+    ("w10_flicker", "flickercheck.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("w10_flicker-plant-pic-flush", "flickercheck.py", ["--plant", "pic-flush", "--maps", "isla_viva"], 1800),   # housegen PIC_OFF 0: a print flush on its canvas -> house-coplanar FAIL
+    ("w10_flicker-plant-no-zf", "flickercheck.py", ["--plant", "no-zf", "--maps", "isla_viva"], 1800),           # maps.js opts.zf off: coplanar box faces -> house-coplanar FAIL
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.
