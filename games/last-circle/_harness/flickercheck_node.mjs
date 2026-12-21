@@ -10,7 +10,7 @@ import fs from "node:fs"; import path from "node:path"; import { pathToFileURL, 
 const argv = process.argv.slice(2), arg = (k, d) => { const i = argv.indexOf("--" + k); return i >= 0 ? argv[i + 1] : d; };
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(arg("root", path.resolve(HERE, "..")));
-const MAPS = arg("maps", "isla_viva,ashgrid,deepwood").split(","), TIER = arg("tier", "medium"), SEED = +arg("seed", "7");
+const MAPS = arg("maps", "isla_viva,ashgrid,deepwood").split(","), TIER = arg("tier", "medium"), SEED = +arg("seed", "7"), TOUCH = argv.includes("--touch");
 const GAP = +arg("gap", "0.02"), MINA = +arg("mina", "0.0001"), NAMERX = /^(houses:|structures:)/;
 const { makeEnv } = await import(pathToFileURL(path.join(HERE, "world_env.mjs")).href);
 const E = await makeEnv({ root: ROOT, vendor: arg("vendor", null) });
@@ -30,10 +30,10 @@ function clip(S, Cp) {
   }
   return o;
 }
-const out = { root: ROOT, tier: TIER, seed: SEED, gap: GAP, mina: MINA, bins: BINS, maps: {} };
+const out = { root: ROOT, tier: TIER, touch: TOUCH, seed: SEED, gap: GAP, mina: MINA, bins: BINS, maps: {} };
 for (const MAP of MAPS) {
   const t0 = Date.now();
-  const W = E.makeW(SEED); W.settings = Object.assign({}, W.settings, { graphics: TIER });
+  const W = E.makeW(SEED); W.settings = Object.assign({}, W.settings, { graphics: TIER }); if (TOUCH) W._gfx = Object.assign({}, W._gfx || {}, { touch: true });   // (a phone: medium + touch)
   const added = []; const sc = W.scene; const a0 = sc.add; sc.add = function (...o) { added.push(...o); return a0 ? a0.apply(this, o) : undefined; };
   const M = await buildMap(W, MAP);
   const HS = (M && M.houses) || [];

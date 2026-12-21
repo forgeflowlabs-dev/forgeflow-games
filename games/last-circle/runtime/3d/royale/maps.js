@@ -5635,8 +5635,9 @@ export async function buildMap(W, mapId) {
     // (W10 R3A) finish: the drawn-only interior finish (curtains, pictures, casings, tile bands, baked contact shadows, wall feet / corners, light pools) on desktop
     // medium and up (W10V) - low and touch draw exactly what they drew (no finish quad, no "|ceil" key)
     // (W10 R3A fix5, ruling R3A-6) art: the pictures sample the art atlas (one quad each, keyed "art|in" -> tki 3 -> dualStructMaterial's art variant) - W10V only
-    // (W10 flicker) zf: coplanar box faces / roof polygons lifted 2 mm apart (housegen coplanarResolve: drawn only) - desktop medium+ (low / touch: byte-identical rows)
-    const mdo = { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW, zf: W10V };
+    // (W10 flicker) zf: coplanar box faces / roof polygons lifted 2 mm apart (housegen coplanarResolve: drawn only - same vertices, triangles, draws) on EVERY
+    // tier (owner 2026-12-21 "Yes, fix them too": low and phones as well; furnlook's low / phone fixture and w10_waterlook's low views refreshed to this build)
+    const mdo = { interior: true, ns: true, leaves: false, finish: W10V, art: W10V && !!artTexW, zf: true };
     if (BLDV) {                                       // (r5/furniture, desktop medium+ only) the muted furniture palette + the contact darkening on the authored pieces
       const fy = new Map(); for (const f of H.furniture) if (!fy.has(f.floor)) fy.set(f.floor, f.y);
       const fc = new Map();
