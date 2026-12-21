@@ -2161,6 +2161,7 @@ export function tick(W, dt) {
   if (W.phase === "drop" && !anyDrop) W.phase = "match";
 }
 
+const _vOffT = new THREE.Vector3();
 export function frame(W, dt, alpha) {
   const k = alpha >= 0 && alpha < 1 ? alpha : 1;
   const actors = W.actors;
@@ -2170,6 +2171,7 @@ export function frame(W, dt, alpha) {
     if (!a.alive || !a._vmode) continue;
     if (k < 1 && a._ppT === _tickN && a._pp.distanceToSquared(a.pos) < TELEPORT2) a.obj.position.lerpVectors(a._pp, a.pos, k);
     else a.obj.position.copy(a.pos);
+    if (a._vault && a._vo) a.obj.position.add(_vOffT.lerpVectors(a._vop, a._vo, k));   // (12-21 fence) drawn body vs capsule
     if (a.swimming || a._swimOff !== 0) swimView(W, a, dt);
     if (a._vmode === 1) syncObj(W, a, dt);
     else if (a.mantleT != null) {
@@ -2541,7 +2543,13 @@ function stepActor(W, a, dt) {
     // (P23) no jump while downed or in the landing stagger; a jump out of a slide keeps its speed (slideEnd)
     // (W10 vault) Space while moving forward at an obstacle: the vault / climb / window move instead of the jump (humans)
     if (inp.jump && a.onGround && !a.downed && W.t >= a._landT && !a.isBot && !a.netRemote && inp.mz > 0.3 && !a.inWater && !W.noVault &&
-        vaultTry(W, a, inp)) { inp.jump = false; return; }
+        vaultTry(W, a, inp)) {
+      inp.jump = false;
+      // (12-21 fence) the fence climb starts moving on the frame it is taken: the body ran at ~5 m/s, stood still one frame and
+      // went on at ~5.7 (w10_vault fence continuity). Other kinds unchanged (their own rows / looks).
+      if (a._vault && a._vault.kind === "fence") vaultStep(W, a, dt);
+      return;
+    }
     if (inp.jump && a.onGround && !a.downed && W.t >= a._landT) {
       if (a._slideT >= 0) slideEnd(W, a, true);
       a.vel.y = K.MOVE.jumpV; a.onGround = false; a._jumped = true; a._airT = 0; a._airPeakY = a.pos.y; W.events.emit("jump", a);
@@ -2928,17 +2936,17 @@ const VAULT_CURVES = {
     fwd: [0,0.15,0.29,0.43,0.57,0.71,0.84,0.96,1.09,1.2,1.29,1.36,1.42,1.47,1.5,1.54,1.57,1.61,1.65,1.68,1.7,1.73,1.75,1.78,1.8,1.82,1.84,1.85,1.87,1.89,1.91,1.92,1.94,1.96,1.97,1.99,2.02,2.04,2.06,2.09,2.11,2.13,2.16,2.18,2.2],
     lift: [0.07,0.01,0,0,0,0.01,0.06,0.15,0.29,0.45,0.61,0.78,0.95,1.05,1.05,1.03,1.04,1.1,1.16,1.23,1.3,1.36,1.42,1.48,1.56,1.63,1.69,1.74,1.79,1.85,1.91,1.96,2.02,2.08,2.15,2.23,2.3,2.37,2.42,2.44,2.45,2.44,2.41,2.4,2.4],
     body: [1.33,1.38,1.39,1.42,1.49,1.59,1.66,1.64,1.59,1.49,1.42,1.34,1.22,1.22,1.34,1.45,1.53,1.55,1.56,1.55,1.54,1.54,1.52,1.49,1.45,1.41,1.36,1.32,1.26,1.2,1.15,1.1,1.05,1,0.93,0.86,0.79,0.74,0.7,0.68,0.68,0.72,0.76,0.79,0.81] },
-  fence_drop: { dur: 1.4,
-    fwd: [0,0,-0.01,0,0,0.01,0.02,0.03,0.04,0.05,0.05,0.06,0.07,0.08,0.08,0.09,0.1,0.11,0.13,0.14,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.15,0.15,0.16,0.16,0.16,0.17,0.17,0.17],
-    lift: [1.47,1.47,1.46,1.44,1.41,1.36,1.29,1.22,1.13,1.03,0.92,0.81,0.71,0.6,0.51,0.43,0.35,0.25,0.14,0.05,0.01,0,0,0,0,0,0,0,0,0.01,0.01,0.01,0.01,0.02,0.02,0.03,0.04,0.04,0.03,0.03,0.03,0.03,0.03],
-    body: [0.42,0.42,0.44,0.47,0.51,0.58,0.66,0.76,0.87,0.98,1.11,1.22,1.32,1.41,1.47,1.5,1.51,1.53,1.58,1.58,1.52,1.44,1.39,1.38,1.38,1.39,1.4,1.43,1.45,1.48,1.52,1.55,1.58,1.6,1.62,1.61,1.6,1.59,1.58,1.56,1.53,1.52,1.51] },
+  fence_drop: { dur: 1.6,
+    fwd: [0,0,0.01,0.01,0.01,0.01,0.01,0,-0,-0,0.01,0.01,0.03,0.03,0.04,0.05,0.06,0.07,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.15,0.15,0.15,0.15,0.16,0.16,0.16,0.15,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.15,0.15,0.16,0.16,0.16,0.17,0.17,0.17,0.17],
+    lift: [1.47,1.47,1.47,1.47,1.47,1.47,1.47,1.47,1.46,1.44,1.41,1.36,1.29,1.22,1.13,1.03,0.92,0.81,0.7,0.6,0.51,0.43,0.35,0.25,0.14,0.05,0.01,0,0,0,0,0,0,0,0,0.01,0.01,0.01,0.01,0.01,0.02,0.03,0.04,0.04,0.03,0.03,0.03,0.03,0.03],
+    body: [0.42,0.42,0.42,0.42,0.43,0.42,0.42,0.42,0.44,0.47,0.51,0.58,0.66,0.76,0.86,0.98,1.1,1.22,1.32,1.41,1.47,1.5,1.51,1.53,1.58,1.58,1.52,1.44,1.39,1.38,1.38,1.39,1.4,1.43,1.45,1.48,1.51,1.55,1.57,1.6,1.61,1.61,1.6,1.59,1.58,1.56,1.53,1.52,1.51] },
 };
 const VAULT_HZ = 30;
 const VAULT_PEAK = {};
 for (const k in VAULT_CURVES) VAULT_PEAK[k] = Math.max(...VAULT_CURVES[k].lift);
 const VAULT_KINDS = ["low1", "low2", "window", "fence", "onto", "high"];
 // play rates (snappy: PUBG / Apex vaults 0.5-1.0 s, mantles 0.8-1.2 s)
-const VAULT_RATE = { low1: 1.25, low2: 1.2, window: 1.25, fence_up: 1.35, fence_down: 1.3, onto: 1.0, high: 1.0 };
+const VAULT_RATE = { low1: 1.25, low2: 1.2, window: 1.25, fence_up: 1.65, fence_down: 1.4, onto: 1.0, high: 1.0 };
 const VAULT_REACH = 1.0;          // capsule surface -> obstacle face (m)
 const VAULT_MAX_DROP = 2.5;       // landing at most this far below the feet
 const VAULT_DT = 1 / 60;          // path table step (s)
@@ -3055,6 +3063,124 @@ function vSeg(P, name, rate, mode, g0, gA, gB, y0, H, yEnd, tailK, minDur) {
   }
 }
 
+// (12-21) TALL FENCE, re-fitted to the clips' own contacts (FK of the Mixamo takes in the bake rig, measured 12-21; the drawn
+// hips / hands / feet then measured in the game, w10_vault "fence" metrics):
+//   climb_wall (07, trimmed at FBX 0.2): the wall face sits F07_FACE m ahead of the hips at the first kept key; the hands are
+//     planted on its top from FBX 0.63 (F07_PLANT, trimmed time) to 1.23, both feet are on the top at F07_END (lift peak 2.45 m,
+//     the take's top). Baked with its hips X/Z at 0 (art_a_make_vault.mjs xz0): it kept them at the first kept key, 1.00 m
+//     into its sprint, so the drawn hips sat 1.00 m AHEAD of the actor root on every climb (the high mantle too).
+//   fence_drop (02, trimmed at FBX 0.8): perched on the top, feet F02_FEET (0.64 / 0.81 m) behind the hips, the trailing foot
+//     steps up and over (FBX 0.83-1.1), then the drop (lift 1.47 -> 0, landed at trimmed 0.9). Hips X/Z at 0 (xz0) as well.
+// The old path drew the hips 1 m ahead of where it meant them (the hands hung past the fence; the pistol's arm pose kept them
+// at the chest anyway, see the arm layer), started the climb
+// where its feet were already 1.15 m up (a one-frame pop), and slid the capsule 0.6 m across the top twice with a stop between
+// while the pose stood still (the "floaty" step). Now the path is the HIPS' path (what the eye follows): the climb follows the
+// take shifted down (not scaled) by the height difference so the hands land on the real top and the feet walk up the real face;
+// from FBX 1.33 (feet coming onto the top) one C1 Hermite blend carries the hips across the top to where both perched feet are
+// on it (the step over), into the drop's own motion; the drop is its lift scaled to the real drop. The CAPSULE (collisions, the network, the
+// camera) keeps a validated clear path (behind the face until up, on the top while over it) and the body is drawn offset from
+// it by P.og / P.oy (frame() adds it), which ends at 0 where it lands.
+const F07_FACE = 2.08, F07_END = 1.333, F07_PLANT = 0.43, F07_SHIFT = 0.75, F07_X0 = 1.13, F07_S_MAX = 0.1, F07_FADE = 0.2;
+const F_SINK = 0.15, F_CLR = 0.6, F_SOFT = 0.35, F02_TOP = 1.47, F02_END = 0.88, F02_FEET = [0.64, 0.81], F02_TX = 0.45;
+function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
+  const up = VAULT_RATE.fence_up, dn = VAULT_RATE.fence_down;
+  const D = vCurve("climb_wall", "lift", F07_END) - (H - y0);
+  // the shift D eases in over TIME (smoothstep, from the take's start to F07_SHIFT, 0.3 s of the 0.6 s plant: the hands settle
+  // onto the top as it completes; done by the plant it dipped the hips 2 m/s against the take's rise); never more than the lift, so the
+  // feet never go under the ground): the hips then move exactly as the take's (a shift that followed the lift - a clamp at the
+  // ground - threw the hips up 3.8 m/s in one frame where the take's feet stop climbing the face)
+  // (from the take's start, where the root stands on the ground: shift = its lift there)
+  const shiftY = (t) => {
+    const l0 = vCurve("climb_wall", "lift", tS);
+    return Math.min(vCurve("climb_wall", "lift", t), l0 + (D - l0) * vSmooth((t - tS) / Math.max(1e-3, F07_SHIFT - tS)));
+  };
+  const hg = (t) => sF - F07_FACE + vCurve("climb_wall", "fwd", t);         // the climb's hips over the real face
+  // the take's start: its hips at the actor's (no pop), never after its hips start the jump (F07_S_MAX = FBX 0.3: later
+  // starts threw the hips up 3.7 m/s on the first frame)
+  let tS = 0;
+  for (let t = 0; t <= F07_S_MAX + 1e-6; t += 1 / VAULT_HZ) { tS = t; if (hg(t) >= g0 - 1e-3) break; }
+  const eB = (F07_END - tS) / up + VAULT_DT, eC = Math.max(0, (F07_X0 - tS) / up), eX = eB + F02_TX / dn;
+  const eEnd = eB + F02_END / dn;
+  const dropT = (e) => Math.min(F02_END, Math.max(0, (e - eB) * dn));
+  // the run-up: from the actor's own hips and speed (v0) to the take's hips at the plant, at ONE constant acceleration (the
+  // least per-frame change that covers the real distance: a start nearer the face than the take's has to brake), then the take's
+  // own motion with the remaining offset shrunk against its forward travel up to the crossing (never a stop or a step back)
+  const fv = (t) => (vCurve("climb_wall", "fwd", t + 0.01) - vCurve("climb_wall", "fwd", t - 0.01)) / 0.02 * up;
+  const dP = hg(F07_PLANT) - g0, vP = fv(F07_PLANT), v0c = Math.max(0, vRun);
+  const TA = dP > 0.02 ? Math.min(0.4, 2 * dP / Math.max(0.5, v0c + vP)) : 0;
+  const aA = TA > 0 ? 2 * (dP - v0c * TA) / (TA * TA) : 0;
+  const tA = Math.min(F07_X0, tS + TA * up), fA = vCurve("climb_wall", "fwd", tA), fX = vCurve("climb_wall", "fwd", F07_X0);
+  const c1 = (TA > 0 ? g0 + dP : g0) - hg(tA);
+  const climbH = (e) => {
+    if (e < TA) return g0 + v0c * e + 0.5 * aA * e * e;
+    const t = Math.min(F07_END, tS + e * up), f = vCurve("climb_wall", "fwd", t);
+    return hg(t) + c1 * Math.max(0, 1 - (f - fA) / Math.max(1e-3, fX - fA));
+  };
+  // where the perched feet are both on the top (the 02 pose's feet trail the hips)
+  const hD = Math.min(sFar + F02_FEET[0] - 0.05, Math.max(sF + F02_FEET[1] + 0.05, (sF + F02_FEET[1] + sFar + F02_FEET[0]) / 2));
+  const dropH = (e) => hD + vCurve("fence_drop", "fwd", dropT(e)) - vCurve("fence_drop", "fwd", F02_TX);
+  const vel = (fn, e) => (fn(e + 0.004) - fn(e - 0.004)) / 0.008;
+  const p0 = climbH(eC), v0 = vel(climbH, eC), p1 = dropH(eX), v1 = vel(dropH, eX + 0.008), T = eX - eC;
+  const hips = (e) => {
+    if (e <= eC) return climbH(e);
+    if (e >= eX) return dropH(e);
+    const s = (e - eC) / T, s2 = s * s, s3 = s2 * s;
+    return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * T * v0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * T * v1;
+  };
+  const scl = (H - yEnd) / F02_TOP;
+  const n = Math.round(eEnd / VAULT_DT) + 1;
+  const R = [], Y = [];
+  let landed = false;
+  for (let k = 0; k < n; k++) {
+    const e = Math.min(eEnd, k * VAULT_DT);
+    R.push(hips(e));
+    let y;
+    if (e < eB) { const t = Math.min(F07_END, tS + e * up); y = y0 + vCurve("climb_wall", "lift", t) - shiftY(t); }
+    else {
+      // soft touchdown: the last F_SOFT m of the drop eases to zero speed (l^2/Ls*(2-l/Ls): same height and slope at Ls, flat at 0)
+      // instead of stopping dead in one frame (a 2-3 m/s step of the drawn hips at touchdown, measured); at most Ls*4/27 lower
+      let l = Math.max(0, vCurve("fence_drop", "lift", dropT(e)) * scl);
+      if (l < F_SOFT) l = l * l / F_SOFT * (2 - l / F_SOFT);
+      y = yEnd + l;
+      if (landed || y <= yEnd + 1e-3) { landed = true; y = yEnd; }
+    }
+    // the 0.16 s cross-fade of the two crouches (climb_wall's end, fence_drop's perch) sinks the toes up to F_SINK into the top
+    // (measured, soldier): the body rides that much higher around the fade (sin^2 over 0.32 s: no velocity step at its ends)
+    const u = (e - (eB - 0.08)) / 0.32;
+    if (u > 0 && u < 1 && !landed) y += F_SINK * Math.sin(Math.PI * u) ** 2;
+    Y.push(y);
+  }
+  const Rend = R[n - 1], gEnd = Math.max(gB, Rend);
+  // the capsule: never back, behind the face (gA) until it is up on the top, then across to gEnd before the body drops off it
+  let kUp = n - 1, kClr = n - 1;
+  for (let k = 0; k < n; k++) if (Y[k] >= H - 1e-3) { kUp = k; break; }
+  // the crossing runs until the body is well down the far side (Y < H - F_CLR): the capsule (the camera's focus) crosses the
+  // top slower (it ended where the body first left the top: 8.8 m/s, a 0.37 m lens step on isla_viva)
+  for (let k = kUp; k < n; k++) if (k * VAULT_DT >= eB && Y[k] < H - F_CLR) { kClr = k; break; }
+  let kOff = -1;
+  P.og = []; P.oy = [];
+  P.segs.push({ clip: "climb_wall", t0: tS, rate: up, e0: 0 }, { clip: "fence_drop", t0: 0, rate: dn, e0: eB });
+  let cg = g0;
+  const cgUp = Math.min(gA, Math.max(g0, Math.min(R[kUp], gA)));
+  for (let k = 0; k < n; k++) {
+    const e = k * VAULT_DT;
+    let Cg, Cy;
+    if (k < kUp) { cg = Math.max(cg, Math.min(R[k], gA)); Cg = cg; Cy = Y[k]; }
+    else Cg = k < kClr ? cgUp + (gEnd - cgUp) * vSmooth((k - kUp) / Math.max(1, kClr - kUp)) : gEnd;
+    if (k >= kUp) {
+      // on the top while any of it is over the fence; once clear of the far face it eases down onto the body (10 frames)
+      if (kOff < 0 && Cg >= gB - 0.03) kOff = k;
+      Cy = kOff < 0 ? Math.max(Y[k], H) : Y[k] + Math.max(0, H - Y[k]) * (1 - vSmooth((k - kOff) / 10));
+    }
+    if (k === kUp) Cg = cgUp, cg = cgUp;
+    const t = e < eB ? Math.min(F07_END, tS + e * up) : dropT(e), nm = e < eB ? "climb_wall" : "fence_drop";
+    P.t.push(e); P.g.push(Cg); P.y.push(Cy); P.og.push(R[k] - Cg); P.oy.push(Y[k] - Cy);
+    P.hb.push(Math.min(K.PLAYERK.height, Math.max(0.9, vCurve(nm, "body", t) + 0.12)));
+    P.seg.push(e < eB ? 0 : 1); P.over.push(k >= kUp && k < kClr ? 1 : 0); P.land.push(e >= eB && Y[k] <= yEnd + 1e-3 ? 1 : 0);
+  }
+  return tS;
+}
+
 /** Space while moving forward: try a vault. True = taken (the caller skips the jump). */
 function vaultTry(W, a, inp) {
   vaultStats.tried++;
@@ -3120,10 +3246,8 @@ function vaultTry(W, a, inp) {
     else if (kind === "onto") vSeg(P, "vault_onto", VAULT_RATE.onto, "onto", 0, gA, gB, y0, H, H, 1, 0.8);
     else if (kind === "high") vSeg(P, "climb_wall", VAULT_RATE.high, "onto", 0, gA, gB, y0, H, H, 1, 0.9);
     else {
-      // up the face, stand on the top (over the middle of it), step off beyond the far face and drop
-      const gM = Math.max(gA, (sF + sFar) / 2);
-      vSeg(P, "climb_wall", VAULT_RATE.fence_up, "up", 0, gA, gM, y0, H, H, 1);
-      vSeg(P, "fence_drop", VAULT_RATE.fence_down, "down", gM, gM, gB, H, H, yEnd, 1);
+      // up the face (hands on the top), feet onto it, across it and down - fitted to the takes' contacts (vFence)
+      vFence(P, 0, a.vel.x * fx + a.vel.z * fz, sF, sFar, gA, gB, y0, H, yEnd);
     }
     if (!P.segs.every((s) => a.clips[s.clip])) return vRefuse("no-clips");
     for (const off of offs) {
@@ -3168,12 +3292,19 @@ function vaultStep(W, a, dt) {
   const n = P.t.length;
   const f = Math.min(n - 1, V.e / VAULT_DT), i = Math.floor(f), u = f - i, j = Math.min(n - 1, i + 1);
   a.pos.set(P.x[i] + (P.x[j] - P.x[i]) * u, P.y[i] + (P.y[j] - P.y[i]) * u, P.z[i] + (P.z[j] - P.z[i]) * u);
+  // (12-21 fence) the drawn body's offset from the capsule (frame() adds it, interpolated like the position)
+  if (P.og) {
+    if (!a._vo) { a._vo = new THREE.Vector3(); a._vop = new THREE.Vector3(); }
+    const og = P.og[i] + (P.og[j] - P.og[i]) * u, oy = P.oy[i] + (P.oy[j] - P.oy[i]) * u;
+    a._vop.copy(a._vo); a._vo.set(V.fx * og, oy, V.fz * og);
+  }
   a.vel.set(0, 0, 0);
   a.mantleT = Math.max(0, V.dur - V.e);
   a._vmode = 2;
   if (V.e >= V.dur) {
     a.pos.set(P.x[n - 1], P.y[n - 1], P.z[n - 1]);
     a.mantleT = null; a._vaultDone = V; a._vault = null;
+    if (a._vo) { a._vo.set(0, 0, 0); a._vop.set(0, 0, 0); }
     a.onGround = true; a._airT = 0; a._jumped = false; a._airPeakY = a.pos.y;
     a.vel.set(V.fx * V.exitV, 0, V.fz * V.exitV);
     W.events.emit("vaultEnd", a, V.kind);
@@ -3189,7 +3320,7 @@ function vaultClip(W, a) {
   const s = V.P.segs[si];
   if (a.anim !== s.clip || a._vaultSegN !== V.seq * 8 + si) {
     a._vaultSegN = V.seq * 8 + si;
-    _paVault.timeScale = s.rate; _paVault.startAt = s.t0 + Math.max(0, e - s.e0) * s.rate; _paVault.fade = si === 0 ? 0.1 : 0.16;
+    _paVault.timeScale = s.rate; _paVault.startAt = s.t0 + Math.max(0, e - s.e0) * s.rate; _paVault.fade = si === 0 ? (V.kind === "fence" ? F07_FADE : 0.1) : 0.16;
     playAnim(a, s.clip, _paVault);
   }
 }
@@ -3207,7 +3338,7 @@ export function vaultRemote(W, a, vk, vs) {
   else if (kind === "onto") segs.push({ clip: "vault_onto", t0: ts, rate: VAULT_RATE.onto, e0: 0 });
   else if (kind === "high") segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.high, e0: 0 });
   else segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.fence_up, e0: 0 },
-                 { clip: "fence_drop", t0: 0, rate: VAULT_RATE.fence_down, e0: (VAULT_CURVES.climb_wall.dur - ts) / VAULT_RATE.fence_up });
+                 { clip: "fence_drop", t0: 0, rate: VAULT_RATE.fence_down, e0: (F07_END - ts) / VAULT_RATE.fence_up + VAULT_DT });
   a._vault = { remote: true, vk, kind, seq: vk >> 3, t0W: W.t, P: { segs } };
 }
 // the packet fields of a vaulting actor are written by net.js pack: vk = seq * 8 + kind index, vs = the first clip's start time
@@ -3762,6 +3893,8 @@ function animate(W, a, dt) {
       const armed = a.weapon && !a.weapon.id.startsWith("consumable");
       const mixamoOwnsArms = useMixamoGun;   // freefall skydive pose is back (fall clip unloaded)
       if (!a.alive || a.emoting || a.downed || a._throwOv) mode = null;
+      // (12-21 fence) a vault's Mixamo take owns the arms (hands on the top / the sill): the gun-hold pose held them at the chest
+      else if (a._vault) mode = null;
       // (anim3 r6, step 1) the glide poses are tested BEFORE the Mixamo-arms test: a long-gun carrier in the air got mode null
       // (mixamoOwnsArms), so no skydive / canopy pose - a frozen running man tipped belly-down, standing to attention under the
       // canopy. In the air every carry now gets the same pose as a pistol carrier.

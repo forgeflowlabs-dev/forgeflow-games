@@ -23,10 +23,15 @@ Rows per map and class (ALL spots of the class must pass; >= 1 spot each):
                (player_camwall's measure: frame-to-frame lens motion)
   lens         (added 12-21, W10 vault cam) the ACTUAL lens - wall pull-in INCLUDED - steps <= 0.35 m frame to frame over the move
                (+-10 frames) and its near-plane sphere (0.1 m) is inside no box collider on any of those frames
+  fence body   (added 12-21, W10 tall fence) tall fences only: a hand bone on the top (within -5/+15 cm, plan within 15 cm) >= 6
+               frames; while the drawn body stands on the top no foot over it hovers > 8 cm and no frame is unsupported; the
+               drawn hips' velocity changes <= 2.0 m/s frame to frame (3 frames before the move to 2 after; landing touchdown excluded)
   control      wall spots: Space at a plain wall does not vault (stats.taken unchanged)
   errors       0 page / console errors, 0 failed requests
 --plant low-arc serves player.js with the path's rise at 30 % and the path check off: the capsule row MUST FAIL.
 --plant cam-snap serves player.js with the vault pull-in anticipation off (the old 4 m snap at the wall plane): the lens row MUST FAIL.
+--plant fence-old serves player.js with the pre-12-21 tall fence (stretched climb + two slides over the top, gun-hold arms over
+  the takes, the trigger frame standing still): the fence body row MUST FAIL.
 --shots DIR saves a chase-camera picture strip per move (6 frames) and skin (--skins), for the look review.
 Exit 0 pass / 1 fail / 2 could-not-judge.
     python _harness/p23/vault.py --disk
@@ -56,8 +61,17 @@ PLANTS = {
         ("if (!snapped && focus._vault && focus._vault.P && focus._vault.P.x && focus._vault.kind !== \"window\"", "if (false && !snapped && focus._vault && focus._vault.P && focus._vault.P.x && focus._vault.kind !== \"window\""),
         ("camWall(W, cam, focus, dt, camSnapped); vaultCamTrail(W, cam, focus, dt, camSnapped); }", "camWall(W, cam, focus, dt, camSnapped); }"),
     ],
+    # the pre-12-21 tall fence: climb_wall's lift stretched to the fence then two capsule slides over the top (vSeg), the gun-hold
+    # arm pose over the vault takes, and the trigger frame standing still
+    "fence-old": [
+        ("vFence(P, 0, a.vel.x * fx + a.vel.z * fz, sF, sFar, gA, gB, y0, H, yEnd);",
+         "const gM = Math.max(gA, (sF + sFar) / 2); vSeg(P, \"climb_wall\", VAULT_RATE.fence_up, \"up\", 0, gA, gM, y0, H, H, 1); "
+         "vSeg(P, \"fence_drop\", VAULT_RATE.fence_down, \"down\", gM, gM, gB, H, H, yEnd, 1);"),
+        ("else if (a._vault) mode = null;", "else if (false) mode = null;"),
+        ("if (a._vault && a._vault.kind === \"fence\") vaultStep(W, a, dt);", ""),
+    ],
 }
-PLANT_ROW = {"low-arc": "capsule", "cam-snap": "lens"}
+PLANT_ROW = {"low-arc": "capsule", "cam-snap": "lens", "fence-old": "fence body"}
 BANDS = {"low1": (0.45, 1.10), "low2": (0.45, 1.10), "window": (0.45, 1.10), "onto": (0.70, 1.40), "high": (0.70, 1.40), "fence": (1.0, 2.1)}
 EXPECT = {"window": ("window",), "low": ("low1", "low2"), "tall": ("fence",), "high": ("onto", "high"), "wall": ()}
 
@@ -205,6 +219,15 @@ SETUP_JS = r"""(sp) => {
   const st = W._playerProbe.vault().stats;
   window.__VREC__ = { taken0: st.taken, rows: [], on: true };
   const rec = window.__VREC__;
+  // (12-21 fence) the drawn hands / feet in world space (the mixer has run this frame; matrices refreshed here)
+  const vBones = () => {
+    if (!p.rig || !p.rig.scene) return null;
+    if (!p.__vb) { p.__vb = {}; p.rig.scene.traverse((o) => { if (o.isBone) { const m = /^(?:mixamorig:?)?(Hips|LeftHand|RightHand|LeftToeBase|RightToeBase|LeftFoot|RightFoot)$/.exec(o.name); if (m && !p.__vb[m[1]]) p.__vb[m[1]] = o; } }); }
+    p.rig.scene.updateMatrixWorld(true);
+    const o = {}, v = new p.obj.position.constructor();
+    for (const k in p.__vb) { p.__vb[k].getWorldPosition(v); o[k] = [v.x, v.y, v.z]; }
+    return o;
+  };
   if (!window.__VREC_FN__) {
     window.__VREC_FN__ = () => {
       const r = window.__VREC__; if (!r || !r.on) return;
@@ -224,11 +247,25 @@ SETUP_JS = r"""(sp) => {
       const cw = W._camWall || {};
       r.rows.push({ t: W.t, live: !!V, kind: V ? V.kind : null, x: p.pos.x, y: p.pos.y, z: p.pos.z, hb, hit: hitc, w: wsum, anim: p.anim,
                     cx: cam.x, cy: cam.y, cz: cam.z, fx: cam.x - (cw.ox || 0), fy: cam.y - (cw.oy || 0), fz: cam.z - (cw.oz || 0), pulled: !!cw.pulled, mt: p.mantleT,
-                    lh: lensHit(cam.x, cam.y, cam.z) });
+                    lh: lensHit(cam.x, cam.y, cam.z), at: (() => { const c = p.clips && p.clips[p.anim], act = c && p.rig && p.rig.actions[c]; return act ? +act.time.toFixed(3) : null; })(), bn: vBones(), rx: p.obj.position.x, ry: p.obj.position.y, rz: p.obj.position.z, py: V && V.P ? V.P.y[Math.min(V.P.y.length - 1, Math.round(V.e / (1 / 60)))] : null });
     };
     W.kernel._updaters.push(window.__VREC_FN__);
   }
   return { yaw };
+}"""
+
+SIDE_JS = r"""(sp) => {
+  const W = window.__LC__.W, cam = W.camera, b = sp.box;
+  const cx = (b[0] + b[3]) / 2, cz = (b[2] + b[5]) / 2, px = W.player.pos;
+  // the point on the obstacle's axis line nearest the player, viewed from its right side
+  const ax = sp.dir[0], az = sp.dir[1], t = (px.x - cx) * ax + (px.z - cz) * az;
+  const fx = cx + ax * t * 0.5, fz = cz + az * t * 0.5, y = b[4] + 0.2;
+  const pos = cam.position.clone(), q = cam.quaternion.clone(), k = W.kernel;
+  // a render only (no frame stepped: the recorder sees nothing), then the chase camera back
+  cam.position.set(fx + az * 4.5, y + 0.4, fz - ax * 4.5); cam.lookAt(fx, y - 0.3, fz); cam.updateMatrixWorld();
+  if (k.composer) k.composer.render(0); else k.renderer.render(k.scene, cam);
+  cam.position.copy(pos); cam.quaternion.copy(q); cam.updateMatrixWorld();
+  return 1;
 }"""
 
 DIST_JS = r"""(sp) => { const p = window.__LC__.W.player; return (p.pos.x - sp.start[0]) * sp.dir[0] + (p.pos.z - sp.start[2]) * sp.dir[1]; }"""
@@ -266,7 +303,52 @@ EVAL_JS = r"""(sp) => {
     const ex = er.x - Math.max(c.minX, Math.min(er.x, c.maxX)), ez = er.z - Math.max(c.minZ, Math.min(er.z, c.maxZ));
     if (ex * ex + ez * ez < R * R && c.maxY <= er.y + 0.05 && c.maxY > g) g = c.maxY;
   }
-  return { taken, kind, frames: live.length, dur: done ? +done.dur.toFixed(3) : null, doneKind: done ? done.kind : null, last: st.last,
+  // (12-21 fence) body continuity over the top: hands on the top, feet on it (not hovering) while the path stands there, and
+  // the capsule's velocity never jumps frame to frame (from the frame before the move to the frame after it)
+  let fence = null;
+  if (kind === 'fence' && sp.box) {
+    const [x0, , z0, x1, top, z1] = sp.box, M2 = 0.15;
+    const over = (q, m) => q[0] > x0 - m && q[0] < x1 + m && q[2] > z0 - m && q[2] < z1 + m;
+    let handFrames = 0, onTop = 0, floatF = 0, maxGap = -9, minGap = 9, unsupported = 0;
+    for (const q of live) {
+      const b = q.bn; if (!b) continue;
+      const hands = ['LeftHand', 'RightHand'].map((k) => b[k]).filter(Boolean);
+      const feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map((k) => b[k]).filter(Boolean);
+      const hc = hands.some((h) => h[1] >= top - 0.05 && h[1] <= top + 0.15 && over(h, M2));
+      if (hc) handFrames++;
+      if (q.ry >= top - 0.01) {
+        onTop++;
+        const fo = feet.filter((f) => over(f, M2));
+        const low = fo.length ? Math.min(...fo.map((f) => f[1])) : null;
+        if (low != null) { const g = low - top; maxGap = Math.max(maxGap, g); minGap = Math.min(minGap, g); if (g > 0.08) floatF++; }
+        if ((low == null || low - top > 0.08) && !hc) unsupported++;
+      }
+    }
+    const a = r.rows.indexOf(live[0]), z = r.rows.indexOf(live[live.length - 1]);
+    const seg = r.rows.slice(Math.max(0, a - 3), Math.min(r.rows.length, z + 3));
+    // the DRAWN body (its hips bone: what the player sees; the capsule may be offset from it during the move) and the capsule;
+    // the touchdown frame (the first frame the drawn root stops falling onto the far side) is an impact, not a hitch: excluded
+    const cont = (kx, ky, kz) => {
+      let maxDv = 0, maxV = 0, at = null, pv = null, td = false;
+      for (let i = 1; i < seg.length; i++) {
+        const p0 = seg[i - 1], p1 = seg[i], dtt = Math.max(1e-4, p1.t - p0.t);
+        const v = [(p1[kx] - p0[kx]) / dtt, (p1[ky] - p0[ky]) / dtt, (p1[kz] - p0[kz]) / dtt];
+        maxV = Math.max(maxV, Math.hypot(...v));
+        if (pv) {
+          const past = ((p1[kx] - sp.start[0]) * sp.dir[0] + (p1[kz] - sp.start[2]) * sp.dir[1]) > sp.far;
+          const touch = !td && past && pv[1] < -1.0 && v[1] > pv[1] + 1.0 && p1.y <= sp.start[1] + 0.5;
+          if (touch) td = true;
+          else { const d = Math.hypot(v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]); if (d > maxDv) { maxDv = d; at = +p1.t.toFixed(3); } }
+        }
+        pv = v;
+      }
+      return { maxDv: +maxDv.toFixed(2), dvAt: at, maxV: +maxV.toFixed(2) };
+    };
+    for (const q of seg) { const h = q.bn && q.bn.Hips; q.hx = h ? h[0] : q.rx; q.hy = h ? h[1] - 0.9 : q.ry; q.hz = h ? h[2] : q.rz; }
+    const dr = cont('hx', 'hy', 'hz'), cap = cont('x', 'y', 'z');
+    fence = { handFrames, onTop, floatF, unsupported, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), maxDv: dr.maxDv, dvAt: dr.dvAt, maxV: dr.maxV, capsule: cap };
+  }
+  return { fence, taken, kind, frames: live.length, dur: done ? +done.dur.toFixed(3) : null, doneKind: done ? done.kind : null, last: st.last,
            hits, nHit: live.filter((q) => q.hit).length, wmin: wmin == null ? null : +wmin.toFixed(3), cam: boom, lens, pulledFrames, nLensHit: lensHits.length, lensHits: lensHits.slice(0, 4),
            end: { s: +s.toFixed(2), y: +er.y.toFixed(3), ground: +g.toFixed(3) }, anims: [...new Set(live.map((q) => q.anim))] };
 }"""
@@ -295,6 +377,10 @@ def run_move(s, sp, sprint=False, shots=None):
                 live = s.js("() => !!window.__LC__.W.player._vault")
                 if i % 6 == 0 and n < 16 and live:
                     s.screenshot(os.path.join(shots, "f%02d.png" % n))
+                    if sp.get("box"):
+                        # (12-21) the same frame from the SIDE: 4.5 m off the move's axis, level with the top, looking at the obstacle
+                        s.js(SIDE_JS, sp)
+                        s.screenshot(os.path.join(shots, "s%02d.png" % n))
                     n += 1
                 if not live and i > 8:
                     break
@@ -340,14 +426,22 @@ def judge(v, mid, cls, sp, r):
     # (added 12-21, W10 vault cam) the lens the player SEES, wall pull-in included: no snap, never inside a collider
     v.check("%s: lens - the ACTUAL camera lens (wall pull-in included) steps <= 0.35 m frame to frame and is never inside a collider (near plane 0.1 m)" % tag,
             r["lens"]["maxStep"] <= 0.35 and r["nLensHit"] == 0, {"lens": r["lens"], "nLensHit": r["nLensHit"], "lensHits": r["lensHits"], "pulledFrames": r["pulledFrames"]})
+    # (added 12-21, W10 tall fence) the BODY the player sees (hips / hand / foot bones): hands on the top, feet never hovering
+    # over it, and no speed jump frame to frame (from 3 frames before the move to 2 after; the one landing touchdown excluded)
+    if r["kind"] == "fence":
+        f = r.get("fence") or {}
+        ok = (f.get("handFrames", 0) >= 6 and f.get("floatF", 1) == 0 and f.get("unsupported", 1) == 0
+              and f.get("maxDv") is not None and f["maxDv"] <= 2.0)
+        v.check("%s: fence body - hands on the top >= 6 frames, feet never > 8 cm over it (no unsupported frame on top), the drawn hips' "
+                "velocity changes <= 2.0 m/s frame to frame" % tag, ok, f, ">=6 / 0 / 0 / <=2.0")
 
 
-def strip(dirp, out):
+def strip(dirp, out, prefix="f"):
     try:
         from PIL import Image
     except Exception:
         return None
-    fs = sorted(f for f in os.listdir(dirp) if f.endswith(".png"))
+    fs = sorted(f for f in os.listdir(dirp) if f.endswith(".png") and f.startswith(prefix))
     if not fs:
         return None
     pick = [fs[round(i * (len(fs) - 1) / 5)] for i in range(6)] if len(fs) >= 6 else fs
@@ -415,6 +509,8 @@ def main():
                             judge(v, mid + ("" if skin == "soldier" else "/" + skin), cls, sp, r)
                             if shot_dir:
                                 v.info("%s strip" % shot_dir, strip(shot_dir, shot_dir + "_strip.png"))
+                                if sp.get("box"):
+                                    v.info("%s side strip" % shot_dir, strip(shot_dir, shot_dir + "_side.png", "s"))
                             # the low class again at a sprint: the one-hand vault
                             if cls == "low" and i == 0:
                                 r2 = run_move(s, sp, sprint=True)

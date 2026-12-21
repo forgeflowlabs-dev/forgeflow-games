@@ -51,8 +51,8 @@ const CLIPS = [
   ["vault_1h",   V + "04 Jumping -- Male Jumping Over An Obstacle With 1 Hand Planted.fbx", "vault", false, "vault", { trim: [0.0, 1.07], use: "low vault, running / sprinting" }],
   ["vault_2h",   V + "05 Jumping -- Male Jumping Over An Obstacle With 2 Hands Planted.fbx", "vault", false, "vault", { trim: [0.0, 1.13], use: "low vault walking + window dive-through" }],
   ["vault_onto", V + "01 Vault Over Box -- Vault Over Box And Hide.fbx", "vault", false, "vault", { trim: [0.1, 1.0], use: "climb onto a low deep top (steps up onto the box)" }],
-  ["climb_wall", V + "07 Sprint To Wall Climb -- Sprint To Wall Climb To Crouch Idle.fbx", "vault", false, "vault", { trim: [0.2, 1.67], use: "high mantle onto a top; first half of the tall fence climb" }],
-  ["fence_drop", V + "02 Climbing Down -- Climb Through Fence And Jump Down.fbx", "vault", false, "vault", { trim: [1.0, 2.4], use: "second half of the tall fence climb: over the top and drop" }],
+  ["climb_wall", V + "07 Sprint To Wall Climb -- Sprint To Wall Climb To Crouch Idle.fbx", "vault", false, "vault", { trim: [0.2, 1.67], xz0: true, use: "high mantle onto a top; first half of the tall fence climb" }],
+  ["fence_drop", V + "02 Climbing Down -- Climb Through Fence And Jump Down.fbx", "vault", false, "vault", { trim: [0.8, 2.4], xz0: true, use: "second half of the tall fence climb: over the top and drop" }],
 ];
 
 // shipped clip -> the FBX it was baked from (retarget check; rifle_idle is the gate, the rest corroborate)
@@ -151,7 +151,7 @@ const rnd = (v, d) => v.map((x) => { const r = Math.round(x * d) / d; return Mat
  *  the lowest foot point over the WHOLE take; lift(t) = lowest foot - floor. Every track is cut to [t0, t1] and shifted to 0;
  *  the hips become X/Z = their first kept key, Y = authored - lift (cm, the caller converts). Returns the cut hips track and
  *  the curves (t, fwd = authored hips Z travel, side = hips X drift, lift, body = head - lowest body point; m, game rig). */
-function trimInPlace(T, F, src, hp, k, trim) {
+function trimInPlace(T, F, src, hp, k, trim, xz0) {
   const [ta, tb] = trim;
   const { top, objs } = buildRig(T.bones, T.root);
   const hipsO = objs.get("mixamorigHips"), head = objs.get("mixamorigHead");
@@ -179,7 +179,10 @@ function trimInPlace(T, F, src, hp, k, trim) {
   const times = Float32Array.from(keep.map((i) => hp.times[i] - hp.times[i0]));
   const values = new Float32Array(keep.length * 3);
   const cm = 1 / (0.01 * k);
-  keep.forEach((i, m) => { values[m * 3] = hp.values[i0 * 3]; values[m * 3 + 1] = hp.values[i * 3 + 1] - ls[i] * cm; values[m * 3 + 2] = hp.values[i0 * 3 + 2]; });
+  // (12-21) xz0: the hips' X/Z at 0 (over the actor root) instead of at the first kept key: a take trimmed into its run-up
+  // (climb_wall at 0.2 s) otherwise drew the hips 1.00 m ahead of the root the whole move (the fwd curve assumes hips = root)
+  const hx0 = xz0 ? 0 : hp.values[i0 * 3], hz0 = xz0 ? 0 : hp.values[i0 * 3 + 2];
+  keep.forEach((i, m) => { values[m * 3] = hx0; values[m * 3 + 1] = hp.values[i * 3 + 1] - ls[i] * cm; values[m * 3 + 2] = hz0; });
   const curves = { t: [], fwd: [], side: [], lift: [], body: [], hipsY: [] };
   for (const i of keep) {
     curves.t.push(+(hp.times[i] - hp.times[i0]).toFixed(4));
@@ -228,7 +231,7 @@ async function bake(clip, rel, opts) {
   for (const nd of root.listNodes()) { nd.setTranslation(rnd(nd.getTranslation(), 1e4)); if (src.has(clean(nd.getName()))) nd.setRotation([0, 0, 0, 1]); nd.setScale(rnd(nd.getScale(), 1e4)); }
   let hp = F.trk.get("mixamorigHips.position");
   let curves = null;
-  if (opts.trim) ({ hp, curves } = trimInPlace(T, F, src, hp, k, opts.trim));
+  if (opts.trim) ({ hp, curves } = trimInPlace(T, F, src, hp, k, opts.trim, opts.xz0));
   const t0 = hp.times[0];
   const tEnd = Math.max(hp.times[hp.times.length - 1], ...[...src.values()].map((x) => x.times[x.times.length - 1]));
   const dur = tEnd - t0;
@@ -489,7 +492,7 @@ const prev = existsSync(MANIFEST) ? JSON.parse(readFileSync(MANIFEST, "utf8")) :
 const clipsOut = prev && ONLY ? prev.clips : {};
 for (const [clip, rel, kind, loop, group, extra] of CLIPS) {
   if (ONLY && !ONLY.has(clip)) continue;
-  const B = await bake(clip, rel, { loop, tolDeg: TOL_DEG, trim: extra && extra.trim });
+  const B = await bake(clip, rel, { loop, tolDeg: TOL_DEG, trim: extra && extra.trim, xz0: !!(extra && extra.xz0) });
   const m = measure(B, loop);
   await B.doc.transform(dedup(), prune());
   const outPath = path.join(OUT, clip + ".glb");
