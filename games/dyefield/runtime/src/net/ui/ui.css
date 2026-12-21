@@ -172,6 +172,36 @@
 .dfo-seat.you .ping.bad { color: #ff9c9c; }
 .dfo-seat.you .bdg.you { background: var(--cream); color: var(--ink); }
 .dfo-seat.off { opacity: .6; }
+/* YOUR TEAM (TEAMS / DUEL code rooms) + the seat list grouped by crew (CSS order; a gap before GULF CREW) */
+.dfo-teampick { display: flex; flex-direction: column; align-items: stretch; gap: 6px; }
+.dfo-teampick .dfm-cap { margin: 0; }
+.dfo-teamseg { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 6px; }
+.dfo-teambtn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 0; padding: 0 10px; }
+.dfo-teambtn .mk { display: grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--ink);
+  font: 400 12px/1 var(--display); font-style: normal; color: var(--cream); }
+.dfo-teambtn .tl { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dfo-teambtn .ct { flex: none; font: 900 12px/1 var(--body); letter-spacing: .02em; opacity: .75; }
+.dfo-teambtn.on .ct { opacity: .9; }
+.dfo-teambtn.full { opacity: .55; }
+.dfo .bdg.auto { background: var(--ink2); }
+.dfo-seat.you .bdg.auto { background: #b9c6e4; color: var(--ink); }
+.dfo-seat.tstart { margin-top: 8px; }
+/* a narrow window (one-column room, < 520 px): the two crews side by side, AUTO across the row under them */
+@media (max-width: 520px) {
+  .dfo-teamseg { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .dfo-teambtn.auto { grid-column: 1 / -1; grid-row: 2; }
+  /* the seat row as on a phone: no kit picture, icon-only OWNER badge, so the player's name keeps its room */
+  .dfo-seat { grid-template-columns: 14px 26px minmax(0, 1fr) 20px 46px auto; gap: 5px; padding: 2px 6px; }
+  .dfo-seat .kiticon { display: none; }
+  .dfo-seat .mk { width: 26px; height: 26px; font-size: 14px; }
+  .dfo-seat .nm { font-size: 15px; }
+  .dfo-seat .badges .bdg:not(.you) span:not(.dfo-g) { display: none; }
+  .dfo-seat .ping { font-size: 12px; }
+  .dfo-teambtn.dfm-segbtn { font-size: 15px !important; letter-spacing: .04em; }
+  .dfo-teambtn { gap: 4px; padding: 0 6px; }
+  .dfo-teambtn .mk { width: 20px; height: 20px; font-size: 12px; }
+}
+.dfo-seat.bot[data-team="1"] .mk, .dfo-seat.bot[data-team="2"] .mk { opacity: .55; }
 .dfo-kick { height: 30px; padding: 0 11px; border-radius: 999px; border: 3px solid var(--ink); background: var(--cream); color: var(--ink); box-shadow: 0 2px 0 var(--ink);
   font: 400 13px/1 var(--display) !important; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
 .dfo-kick.armed { background: var(--bad); color: var(--cream); }
@@ -320,6 +350,10 @@
   .dfo-seat .nm { font-size: 15px; }
   .dfo-seat .badges .bdg:not(.you) span:not(.dfo-g) { display: none; }
   .dfo-seat .ping { font-size: 12px; }
+  .dfo-teampick .dfm-cap { display: none; }
+  .dfo-teambtn { gap: 4px; padding: 0 7px; }
+  .dfo-teambtn .mk { width: 20px; height: 20px; font-size: 12px; }
+  .dfo-seat.tstart { margin-top: 5px; }
   .dfo-roomsetup { grid-column: 2; grid-row: 1 / span 2; gap: 6px; }
   .dfo-optscroll { gap: 6px; }
   .dfo-maps { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
@@ -345,6 +379,12 @@
   .dfo-s-join .dfo-joinrow { margin: 0; }
 }
 @media (max-height: 500px) and (max-width: 700px) {
+  /* the smallest phones (667 x 375): the crew name over its count, so the name is never cut */
+  .dfo-teambtn:not(.auto) { display: inline-grid; grid-template-columns: auto auto; align-content: center; gap: 1px 3px; padding: 0 2px; }
+  .dfo-teambtn .mk { grid-row: 1 / span 2; }
+  .dfo-teambtn .ct { justify-self: center; }
+  .dfo-teambtn.dfm-segbtn { font-size: 14px !important; letter-spacing: 0; }
+  .dfo-teambtn.auto { padding: 0 8px; }
   .dfo .dfm-head h2 { font-size: 26px; }
   .dfo-door .line { display: none; }
   .dfo-you .hint { display: none; }

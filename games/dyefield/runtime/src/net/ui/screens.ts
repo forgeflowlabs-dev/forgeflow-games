@@ -9,8 +9,10 @@
 //           plus an on-screen keypad of the 32 code characters for the gamepad and as a tap alternative.
 //   search  the waiting card: CONNECTING… / FINDING PLAYERS… N waiting + the elapsed time / NO ONE ELSE YET (KEEP
 //           WAITING · PLAY VS BOTS) / MATCH FOUND (a quick room's members, the auto-start countdown).
-//   room    a code room: the big code + COPY / SHARE, 8 seat rows (humans: crew mark, name, OWNER / YOU, kit, device,
-//           ping, KICK for the owner; empty seats BOT), the owner's MODE / RULE / ARENA / TIME OF DAY / BOTS + START
+//   room    a code room: the big code + COPY / SHARE, YOUR TEAM (TEAMS / DUEL: SUNCREW · AUTO · GULF CREW, every player
+//           picks; a full side refuses with a short note), 8 seat rows grouped by crew exactly as the match roster will place
+//           them (net/roster.ts resolveTeams — the same function the host builds the roster with) (humans: crew mark, name,
+//           OWNER / YOU / AUTO, kit, device, ping, KICK for the owner; empty seats BOT, tinted with the crew they fill), the owner's MODE / RULE / ARENA / TIME OF DAY / BOTS + START
 //           (≥ 2 humans connected), read-only values for everyone else, LEAVE.
 //   notice  every error / closed / kicked / quota / unsupported / update / voided card, with its way out.
 // The screens follow OnlineApi.status() (§O11.1): a room going to loading / live / post hides them (hooks.matchPhase:
@@ -26,6 +28,7 @@ import { touchModeOn, watchTouchMode } from '../../ui/boot.ts';
 import { cleanName } from '../../ui/settings.ts';
 import { MODE_LABELS, RULE_LABELS } from '../../ui/menus.ts';
 import { NavController } from './nav.ts';
+import { canPickSide, crewPick, resolveTeams, sideSize } from '../roster.ts';
 import { glyph, type GlyphName } from './glyphs.ts';
 import {
   CODE_ALPHABET, CODE_LENGTH, MAX_HUMANS, QM_AUTOSTART_S, cleanCode, colorblindOn, onlineSupported, reduceMotionOn, type UiSettingsLike,
@@ -60,6 +63,9 @@ export const ONLINE_TEXT = {
   waitOwner: (n: string): string => `Waiting for ${n} to start the match.`,
   ready: (n: number, cap: number = MAX_HUMANS): string => (n >= cap ? (cap === 2 ? 'Both duelists are here.' : `${n} players — a full room.`) : `${n} players ready.`),
   unsupported: 'Your browser can’t play online',
+  team: 'YOUR TEAM', auto: 'AUTO', full: 'FULL',
+  teamFull: (crew: string): string => `${crew} is full — pick the other team or AUTO`,
+  teamMoved: (crew: string): string => `${crew} filled up — you’re on AUTO now`,
 } as const;
 
 /** the notice cards (§O3.3 error codes + closed / kicked / voided) */
@@ -255,6 +261,11 @@ export class OnlineScreens {
   private readonly startNote: HTMLElement;
   private readonly linkBtn: HTMLButtonElement;
   private readonly roomTitle: HTMLElement;
+  /** YOUR TEAM (TEAMS / DUEL code rooms): 1 SUNCREW · 0 AUTO · 2 GULF CREW */
+  private readonly teamBox: HTMLElement;
+  private readonly teamBtns = new Map<0 | 1 | 2, { b: HTMLButtonElement; mk: HTMLElement | null; ct: HTMLElement | null }>();
+  /** the room + pick a refused (overflowed) pick was already reset for (one AUTO reset + note per overflow) */
+  private teamResetKey = '';
   private lastRoom: RoomView | null = null;
   /** the code of the room this session was last in (a CONNECTION LOST in a room offers RETRY into it, §O7.2) */
   private lastCode = '';
@@ -429,6 +440,28 @@ export class OnlineScreens {
     const sh = el('div', 'dfo-seats-h');
     this.roomCount = el('b', 'dfo-count', '');
     sh.append(el('h3', 'dfm-cap', ONLINE_TEXT.players), this.roomCount);
+    // YOUR TEAM: every player picks (TEAMS / DUEL); FFA keeps the LOADOUT colours
+    this.teamBox = el('div', 'dfo-teampick');
+    const tseg = el('div', 'dfo-seg dfo-teamseg');
+    tseg.setAttribute('role', 'radiogroup');
+    tseg.setAttribute('aria-label', 'Your team');
+    for (const v of [1, 0, 2] as const) {
+      const key = v === 1 ? 'sun' : v === 2 ? 'gulf' : 'auto';
+      const b = btn(`dfm-segbtn dfo-teambtn ${key}`, '', `dfo-team-${key}`);
+      b.setAttribute('role', 'radio');
+      b.dataset.v = String(v);
+      let mk: HTMLElement | null = null, ct: HTMLElement | null = null;
+      if (v) {
+        const look = crewLook(v, 'teams');
+        mk = el('i', 'mk', look.markGlyph);
+        ct = el('span', 'ct', '');
+        b.append(mk, el('span', 'tl', look.label), ct);
+      } else b.append(el('span', 'tl', ONLINE_TEXT.auto));
+      b.addEventListener('click', () => this.pickTeam(v));
+      this.teamBtns.set(v, { b, mk, ct });
+      tseg.append(b);
+    }
+    this.teamBox.append(el('h3', 'dfm-cap', ONLINE_TEXT.team), tseg);
     const list = el('ol', 'dfo-seatlist');
     for (let i = 0; i < MAX_HUMANS; i++) {
       const li = el('li', 'dfo-seat');
@@ -450,7 +483,7 @@ export class OnlineScreens {
       this.seats.push(row);
       list.append(li);
     }
-    seatsCard.append(sh, list);
+    seatsCard.append(sh, this.teamBox, list);
     // the setup
     const setupCard = el('div', 'dfm-card dfo-roomsetup');
     const opt = (cap: string, key: string, items: Array<[string, string]>, onPick: (v: string) => void, extra?: (b: HTMLButtonElement, v: string) => void): HTMLElement => {
@@ -875,7 +908,9 @@ export class OnlineScreens {
   }
 
   private personChip(m: RoomMember, room: RoomView): HTMLElement {
-    const look = room.mode === 'ffa' ? crewLook(m.color || 1, 'ffa') : crewLook(m.crew === 2 ? 2 : 1, 'teams', colorblindOn());
+    // the crew the match roster gives this player (a quick room balances), not the raw LOADOUT preference
+    const side = room.mode === 'ffa' ? 0 : resolveTeams(room.members.filter((x) => x.conn), room.mode, room.quick ? 'balance' : 'picks').get(m.slot) ?? crewPick(m.crew);
+    const look = room.mode === 'ffa' ? crewLook(m.color || 1, 'ffa') : crewLook(side === 2 ? 2 : 1, 'teams', colorblindOn());
     const c = el('span', `dfo-person${m.slot === room.mySlot ? ' you' : ''}`);
     const mk = el('i', 'mk', look.markGlyph);
     mk.style.background = look.dye;
@@ -955,9 +990,22 @@ export class OnlineScreens {
     const humans = r.members.filter((m) => m.conn).length;
     const cap = seatsFor(r.mode);
     this.roomCount.textContent = `${r.members.length} / ${cap}`;
+    // TEAMS / DUEL: the crews exactly as the host's roster will place them (net/roster.ts resolveTeams over the connected
+    // humans, the policy the host uses: code rooms honour picks, quick rooms balance). The rows keep their slot order in the
+    // DOM (ids, KICK) and are shown grouped by crew with CSS `order`: SUNCREW players, its open seats, GULF CREW players, its
+    // open seats (bots fill each crew to its size).
+    const teamsMode = r.mode !== 'ffa';
+    const conn = r.members.filter((m) => m.conn);
+    const sides = teamsMode ? resolveTeams(conn, r.mode, r.quick ? 'balance' : 'picks') : new Map<number, number>();
+    const layout = this.seatLayout(r, cap, sides);
     for (let i = 0; i < MAX_HUMANS; i++) {
       const row = this.seats[i];
       row.li.hidden = i >= cap;          // DUEL: two seats
+      const at = layout.get(i) ?? { order: i, team: 0 as 0 | 1 | 2, first: false };
+      row.li.style.order = String(at.order);
+      row.num.textContent = String(at.order + 1);
+      row.li.dataset.team = at.team ? String(at.team) : '';
+      row.li.classList.toggle('tstart', at.first);
       const m = bySlot.get(i) ?? null;
       row.slot = m ? m.slot : null;
       row.li.dataset.slot = String(i);
@@ -966,8 +1014,10 @@ export class OnlineScreens {
       row.li.classList.toggle('off', !!m && !m.conn);
       if (!m) {
         row.mark.textContent = '';
-        row.mark.style.background = '';
-        row.mark.replaceChildren(glyph('bot', 'dfo-g'));
+        const fill = at.team ? crewLook(at.team, 'teams', colorblindOn()) : null;
+        row.mark.style.background = fill ? fill.dye : '';
+        row.mark.title = fill ? fill.label : '';
+        row.mark.textContent = fill ? fill.markGlyph : '';   // an open seat wears its crew's mark, never a machine icon
         row.name.textContent = ONLINE_TEXT.bot;
         row.badges.replaceChildren();
         row.kit.hidden = true;
@@ -977,7 +1027,8 @@ export class OnlineScreens {
         row.kick.hidden = true;
         continue;
       }
-      const look = r.mode === 'ffa' ? crewLook(m.color || 1, 'ffa') : m.crew === 0 ? null : crewLook(m.crew === 2 ? 2 : 1, 'teams', colorblindOn());
+      const side = teamsMode ? (sides.get(m.slot) ?? crewPick(m.crew)) : 0;
+      const look = r.mode === 'ffa' ? crewLook(m.color || 1, 'ffa') : side === 0 ? null : crewLook(side, 'teams', colorblindOn());
       row.mark.replaceChildren();
       row.mark.textContent = look ? look.markGlyph : '?';
       row.mark.style.background = look ? look.dye : '';
@@ -986,6 +1037,7 @@ export class OnlineScreens {
       const badges: HTMLElement[] = [];
       if (m.slot === r.mySlot) badges.push(el('span', 'bdg you', ONLINE_TEXT.you));
       if (m.owner || m.slot === r.ownerSlot) { const o2 = el('span', 'bdg own'); o2.append(glyph('crown', 'dfo-g'), el('span', '', ONLINE_TEXT.owner)); badges.push(o2); }
+      if (teamsMode && !r.quick && crewPick(m.crew) === 0) badges.push(el('span', 'bdg auto', ONLINE_TEXT.auto));
       if (!m.conn) badges.push(el('span', 'bdg off', 'RECONNECTING'));
       row.badges.replaceChildren(...badges);
       row.kit.hidden = false;
@@ -999,6 +1051,7 @@ export class OnlineScreens {
       row.kick.hidden = !canKick;
       if (!canKick) this.disarm(row);
     }
+    this.renderTeamPick(r, conn, sides);
     // setup: values for everyone, buttons for the owner
     const pick = (key: string, v: string): void => {
       for (const [k2, b] of this.roomSegs) {
@@ -1037,6 +1090,85 @@ export class OnlineScreens {
       const a = document.activeElement as HTMLElement | null;
       if (!a || !this.root.contains(a) || a.closest('[hidden]') || (a as HTMLButtonElement).disabled) this.nav.home(true);
     }
+  }
+
+  /** row index (= slot) → its shown position and crew. TEAMS / DUEL: SUNCREW players by slot, SUNCREW open seats, GULF CREW
+   *  players, GULF CREW open seats, then anyone reconnecting (not in the roster until back) and any spare seat; FFA: by slot */
+  private seatLayout(r: RoomView, cap: number, sides: ReadonlyMap<number, number>): Map<number, { order: number; team: 0 | 1 | 2; first: boolean }> {
+    const out = new Map<number, { order: number; team: 0 | 1 | 2; first: boolean }>();
+    if (r.mode === 'ffa') { for (let i = 0; i < cap; i++) out.set(i, { order: i, team: 0, first: false }); return out; }
+    const per = sideSize(r.mode);
+    const bySlot = new Map(r.members.map((m) => [m.slot, m]));
+    const empties: number[] = [], away: number[] = [];
+    const crew: number[][] = [[], [], []];
+    for (let i = 0; i < cap; i++) {
+      const m = bySlot.get(i);
+      if (!m) empties.push(i);
+      else if (!m.conn || !sides.has(i)) away.push(i);
+      else crew[sides.get(i)!].push(i);
+    }
+    let k = 0;
+    for (const t of [1, 2] as const) {
+      let first = t === 2;
+      const put = (i: number): void => { out.set(i, { order: k++, team: t, first }); first = false; };
+      crew[t].forEach(put);
+      for (let n = crew[t].length; n < per && empties.length; n++) put(empties.shift()!);
+    }
+    for (const i of away) out.set(i, { order: k++, team: 0, first: false });
+    for (const i of empties) out.set(i, { order: k++, team: 0, first: false });
+    return out;
+  }
+
+  /** YOUR TEAM: shown in TEAMS / DUEL code rooms before a match; the pressed button is the pick the Room holds for me */
+  private renderTeamPick(r: RoomView, conn: RoomMember[], sides: ReadonlyMap<number, number>): void {
+    const show = r.mode !== 'ffa' && !r.quick && r.phase === 'room';
+    this.teamBox.hidden = !show;
+    if (!show) return;
+    const me = r.members.find((m) => m.slot === r.mySlot);
+    const mine = crewPick(me?.crew);
+    const per = sideSize(r.mode);
+    const count = [0, 0, 0];
+    for (const t of sides.values()) count[t]++;
+    const cb = colorblindOn();
+    for (const [v, x] of this.teamBtns) {
+      const on = v === mine;
+      x.b.classList.toggle('on', on);
+      x.b.setAttribute('aria-checked', String(on));
+      if (!v) continue;
+      const look = crewLook(v, 'teams', cb);
+      if (x.mk) x.mk.style.background = look.dye;
+      const full = !on && !canPickSide(conn, r.mode, r.mySlot, v);
+      x.b.classList.toggle('full', full);
+      x.b.setAttribute('aria-disabled', String(full));
+      if (x.ct) x.ct.textContent = full ? ONLINE_TEXT.full : `${count[v]}/${per}`;
+      x.b.setAttribute('aria-label', `${look.label}, ${full ? 'full' : `${count[v]} of ${per} players`}`);
+    }
+    // two picks for the last place on a crew crossed: the roster (and the seat list above) honour the lower slot; the other
+    // player goes back to AUTO here, once, with a short note
+    const placed = me ? sides.get(me.slot) : undefined;
+    if (me && me.conn && mine && placed && placed !== mine) {
+      const key = `${r.code}:${mine}`;
+      if (this.teamResetKey !== key) {
+        this.teamResetKey = key;
+        this.toast(ONLINE_TEXT.teamMoved(crewLook(mine, 'teams').label));
+        this.api.setProfile({ crew: 0 });
+      }
+    } else if (!mine || placed === mine) this.teamResetKey = '';
+  }
+
+  /** a YOUR TEAM press: 1 SUNCREW · 0 AUTO · 2 GULF CREW. A crew already holding its size of players who picked it refuses */
+  private pickTeam(v: 0 | 1 | 2): void {
+    const r = this.lastRoom;
+    if (!r || r.mode === 'ffa' || r.quick || r.phase !== 'room') return;
+    const me = r.members.find((m) => m.slot === r.mySlot);
+    if (me && crewPick(me.crew) === v) { this.sound('click'); return; }
+    if (v && !canPickSide(r.members.filter((m) => m.conn), r.mode, r.mySlot, v)) {
+      this.sound('back');
+      this.toast(ONLINE_TEXT.teamFull(crewLook(v, 'teams').label));
+      return;
+    }
+    this.sound('click');
+    this.api.setProfile({ crew: v });
   }
 
   private kickPress(row: SeatRow): void {
@@ -1246,6 +1378,10 @@ export class OnlineScreens {
       notice: this.screen === 'notice' ? { kind: this.noticeKind, title: this.noticeTitle.textContent, text: this.noticeText.textContent } : null,
       room: this.screen === 'room' && this.lastRoom ? { code: this.lastRoom.code, owner: this.lastRoom.mySlot === this.lastRoom.ownerSlot,
         seats: this.seats.map((s) => (s.li.classList.contains('bot') ? 'BOT' : s.name.textContent)), start: { shown: !this.startBtn.hidden, enabled: !this.startBtn.disabled },
+        // the seat list as shown (grouped by crew): [name | 'BOT', crew 0 | 1 | 2] in display order; the YOUR TEAM picker
+        lineup: this.seats.filter((s) => !s.li.hidden).map((s) => [Number(s.li.style.order || 0), s.li.classList.contains('bot') ? 'BOT' : s.name.textContent, Number(s.li.dataset.team || 0)] as const)
+          .sort((a, b) => a[0] - b[0]).map(([, n, t]) => [n, t]),
+        team: this.teamBox.hidden ? null : { pick: Number([...this.teamBtns].find(([, x]) => x.b.classList.contains('on'))?.[0] ?? -1), full: [...this.teamBtns].filter(([, x]) => x.b.classList.contains('full')).map(([v]) => v) },
         note: this.startNote.textContent } : null,
       code: this.codeInput.value, joinEnabled: !this.joinBtn.disabled,
       focus: a && this.root.contains(a) ? (a.id || a.textContent?.trim().slice(0, 40) || a.tagName) : null,
