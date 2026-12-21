@@ -1,0 +1,167 @@
+diff --git a/games/vale/content/modes.json b/games/vale/content/modes.json
+index 89a9fc1..0de8a48 100644
+--- a/games/vale/content/modes.json
++++ b/games/vale/content/modes.json
+@@ -12,7 +12,7 @@
+       "pick": "draft",
+       "roles": true,
+       "card": { "art": "assets/ui/modes/rift_card.webp", "accent": "#EDE6D6", "glyph": "assets/ui/modes/rift_glyph.svg" },
+-      "pregame": 30,
++      "pregame": 15,
+       "rules": {
+         "$comment": "Target 22-28 min. First wave 0:30, a wave every 30 s (3 Shieldwicks + 3 Glimwicks), a Greatwick every 3rd wave, a Brightwick every 2nd wave from 15:00, Wicks level up every 90 s. A fallen Lantern gives the breaking team Lanternwake (team_buffs.json) until it relights 4:00 later. Sudden death 40:00 is a backstop, not a pace setter: structures keep their protection and the Gorge Wind rises every 60 s (Wicks +20 % damage and structures +15 % damage taken per step, up to 8), respawns ×2 (W4 G5).",
+         "startLevel": 1,
+@@ -72,6 +72,7 @@
+       "pick": "random_bench",
+       "roles": false,
+       "card": { "art": "assets/ui/modes/bridge_card.webp", "accent": "#EDE6D6", "glyph": "assets/ui/modes/bridge_glyph.svg" },
++      "pregame": 15,
+       "rules": {
+         "$comment": "Target 14-20 min. Level 2 and 1,050 Gleam at the start (W4 re-key 2026-10-28, was level 3 and 1,300); shop at home, while dead, or within 6 m of your own standing Needles (shopAccess needles: the shop retreats as they fall); waves every 25 s from 0:20; XP ×2.4 on a cheaper table because five share one road; passive Gleam 4.0/s; no recall, the base fountain heals slowly and only inside the base circle, Mending Sunmotes on the span are the real sustain. The span's Needles, Lanterns and Hourbells stand at 0.7 of their RIFT health (tuning.structureHpMult). Respawns run long (8 s + 2 s a level, ×1.45 from 9:00) so a won fight turns into a push. Sudden death at 21:00 keeps every structure's protection: the Gorge Wind rises every 45 s (Wicks +25 % damage and structures +20 % damage taken per step, up to 8), respawns ×2 (W4 G5). Pacing (all-bot soak, role lineups, 20 seeds × adept + veteran): median 16.4 min, 8/40 reach sudden death, 0 cores fall with their chain standing.",
+         "startLevel": 2,
+@@ -129,6 +130,7 @@
+       "pick": "ffa_pick",
+       "roles": false,
+       "card": { "art": "assets/ui/modes/fray_card.webp", "accent": "#EDE6D6", "glyph": "assets/ui/modes/fray_glyph.svg" },
++      "pregame": 15,
+       "playerColors": ["#B2354A", "#767305", "#D9FF17", "#20A04E", "#26F3FF", "#19AFFE", "#7273F5", "#8121FC", "#993F94", "#DC6294"],
+       "rules": {
+         "$comment": "Target 8-11 min. teams 10 x perTeam 1: session gives every seat its own team and colorIndex = seat. Start at level 6 (ultimate ready) with 1,400 Gleam; income is passive Gleam, kills and Gleam Sunmotes; one shared Lampwright cart. 4 lives, first to 12 kills (the dial's twelve hours), else 11:00. From 8:00 the Noon Toll rings every 20 s and shows every living fighter to everyone for 5 s (W4 G6: nobody waits out the clock); it rings for good as soon as only 4 seats are left, and before that over any 40 s without a fighter death until the next one falls (integ G6 margin). Respawn 6-9 s at the hour-mark farthest from living enemies. placementPoints feed the Hour Board season tally (the sim does not read them).",
+diff --git a/games/vale/content/version.json b/games/vale/content/version.json
+index d59ba94..b401091 100644
+--- a/games/vale/content/version.json
++++ b/games/vale/content/version.json
+@@ -1 +1 @@
+-{ "version": "2026.11.20" }
++{ "version": "2026.12.1" }
+diff --git a/games/vale/server/room.ts b/games/vale/server/room.ts
+index 965fda3..7227fa6 100644
+--- a/games/vale/server/room.ts
++++ b/games/vale/server/room.ts
+@@ -20,7 +20,7 @@ import {
+ import { createBots } from '../src/sim/bots/index.ts';
+ import { stateDigest } from '../src/sim/core.ts';
+ import { Rng, stream } from '../src/sim/rng.ts';
+-import { createSim, worldOf, type Sim } from '../src/sim/sim.ts';
++import { createSim, onlinePregameSeconds, worldOf, type Sim } from '../src/sim/sim.ts';
+ 
+ /** a connected player as the room sees it */
+ export interface Peer {
+@@ -305,7 +305,7 @@ export class Room {
+     if (this.phase !== 'loading' || !this.setup) return;
+     this.stopTimers();
+     const setup = this.setup;
+-    this.sim = createSim(this.cat, setup, { bots: createBots(this.cat, setup) ?? undefined });
++    this.sim = createSim(this.cat, setup, { bots: createBots(this.cat, setup) ?? undefined, pregameSeconds: onlinePregameSeconds(this.cat, setup.mode) });
+     for (const h of this.humans) if (h.left || !h.ready) this.drive(h.player);
+     this.phase = 'live';
+     this.sendAll({ t: 'start', tick: this.sim.view.tick });
+diff --git a/games/vale/src/session/lockstep_host.ts b/games/vale/src/session/lockstep_host.ts
+index d6f39b9..0d16949 100644
+--- a/games/vale/src/session/lockstep_host.ts
++++ b/games/vale/src/session/lockstep_host.ts
+@@ -17,7 +17,7 @@ import type { MatchClient } from '../contracts/session.ts';
+ import { TICK_DT, type Command, type MatchResult, type MatchSetup, type PlayerId, type SimEvent, type WorldView } from '../contracts/sim.ts';
+ import { stateDigest } from '../sim/core.ts';
+ import { stream } from '../sim/rng.ts';
+-import { createSim, worldOf, type BotController, type Sim } from '../sim/sim.ts';
++import { createSim, onlinePregameSeconds, worldOf, type BotController, type Sim } from '../sim/sim.ts';
+ import type { BotFactory } from './match_host.ts';
+ import type { OnlineLink } from './online_link.ts';
+ 
+@@ -67,7 +67,7 @@ export class LockstepMatchHost implements MatchClient {
+     this.you = you;
+     this.link = link;
+     this.opts = opts;
+-    this.sim = createSim(catalog, setup, { bots: opts.bots ?? undefined });
++    this.sim = createSim(catalog, setup, { bots: opts.bots ?? undefined, pregameSeconds: onlinePregameSeconds(catalog, setup.mode) });
+     if (opts.autopilot && opts.pilot) {
+       const seat = setup.seats.find((s) => s.player === you);
+       if (seat) {
+diff --git a/games/vale/src/sim/modes/match.ts b/games/vale/src/sim/modes/match.ts
+index 688c7b4..3b3dd69 100644
+--- a/games/vale/src/sim/modes/match.ts
++++ b/games/vale/src/sim/modes/match.ts
+@@ -42,7 +42,14 @@ import { hashString } from '../rng.ts';
+ import { updateProtection } from '../units/structures.ts';
+ import type { World } from '../world.ts';
+ 
+-export const DEFAULT_PREGAME = 5;
++/** pre-game countdown (s) when a mode names none (modes.json `pregame` wins). owner 2026-12-16: 5 -> 15, and the catalog
++ *  now names 15 on every mode. Online matches read it through onlinePregameSeconds (sim.ts), which the server (room.ts) and
++ *  the online client (lockstep_host.ts) both call, so they agree to the tick. */
++export const DEFAULT_PREGAME = 15;
++/** the fixed pre-game every online match ran with up to catalog LAST_FIXED_PREGAME_CATALOG (room.ts and lockstep_host.ts
++ *  passed no pregame then, so the sim's old default of 5 s applied whatever the mode said) */
++export const LEGACY_ONLINE_PREGAME = 5;
++export const LAST_FIXED_PREGAME_CATALOG = '2026.11.20';
+ export const SURRENDER_VOTE_TIME = 30;
+ export const SURRENDER_COOLDOWN = 60;
+ 
+diff --git a/games/vale/src/sim/sim.ts b/games/vale/src/sim/sim.ts
+index 9b8d6f0..6c9e21e 100644
+--- a/games/vale/src/sim/sim.ts
++++ b/games/vale/src/sim/sim.ts
+@@ -40,7 +40,7 @@ import { initEconomyViews, installEconomy, passiveGoldSystem } from './economy.t
+ import { finalizeStates } from './movement.ts';
+ import { modeRulesFor, isFfa } from './modes/index.ts';
+ import {
+-  DEFAULT_PREGAME, endMatch, goldGraphSystem, initMatch, matchOf, noonTollSystem, phaseGateSystem, suddenDeathSystem, surrenderCommand,
++  DEFAULT_PREGAME, LAST_FIXED_PREGAME_CATALOG, LEGACY_ONLINE_PREGAME, endMatch, goldGraphSystem, initMatch, matchOf, noonTollSystem, phaseGateSystem, suddenDeathSystem, surrenderCommand,
+   teamViewSystem,
+ } from './modes/match.ts';
+ import { initPractice, installPractice, practiceSystem } from './modes/practice.ts';
+@@ -59,6 +59,26 @@ import { validCommand, World } from './world.ts';
+ 
+ export { DEFAULT_PREGAME } from './modes/match.ts';
+ 
++/** 'YYYY.M.patch' catalog versions compared part by part as numbers; a non-numeric part sorts after every number */
++function versionAtMost(v: string, max: string): boolean {
++  const a = v.split('.'), b = max.split('.');
++  for (let i = 0; i < Math.max(a.length, b.length); i++) {
++    const x = Number(a[i] ?? 0), y = Number(b[i] ?? 0);
++    if (!Number.isFinite(x)) return false;
++    if (x !== y) return x < y;
++  }
++  return true;
++}
++
++/** the pre-game countdown (s) of an ONLINE match: the server (server/room.ts) and every client (session/lockstep_host.ts)
++ *  call this with the same catalog, so their sims agree to the tick. The hub keeps one core per catalog version, so a player
++ *  still on a catalog up to LAST_FIXED_PREGAME_CATALOG keeps the fixed 5 s those releases ran online; newer catalogs use
++ *  the mode's own pregame (DEFAULT_PREGAME when it names none), exactly like a local game. */
++export function onlinePregameSeconds(catalog: CatalogT, modeId: string): number {
++  if (versionAtMost(catalog.version, LAST_FIXED_PREGAME_CATALOG)) return LEGACY_ONLINE_PREGAME;
++  return catalog.modes.find((m) => m.id === modeId)?.pregame ?? DEFAULT_PREGAME;
++}
++
+ /** a bot seat's brain (lane BOTS). Reads the same view a player would; returns this tick's commands. */
+ export interface BotController {
+   think(world: WorldView, player: PlayerView): readonly Command[];
+diff --git a/games/vale/src/ui/hud/index.tsx b/games/vale/src/ui/hud/index.tsx
+index 19b70cd..4df55b8 100644
+--- a/games/vale/src/ui/hud/index.tsx
++++ b/games/vale/src/ui/hud/index.tsx
+@@ -37,7 +37,7 @@ import { Announcer, HourBoard, KillFeed, SkyStrip, SurrenderPlate } from './top.
+ import { PingWheel, ViewPlate, WorldLayer, type WorldMarks } from './world.tsx';
+ import '../styles/hud.css';
+ 
+-/** first-match hints, one every few seconds once the match is live (once per device) */
++/** first-match hints, one every few seconds from the first moment of the match, pre-game countdown included (once per device) */
+ const HINTS: { key: string; params: Action[] }[] = [
+   { key: 'hint.move', params: [] },
+   { key: 'hint.attack', params: ['fightersOnly', 'attackInPlace'] },
+@@ -142,10 +142,12 @@ export function Hud(p: { client: MatchClient; onMenu?: () => void }): JSX.Elemen
+       timer = window.setTimeout(next, HINT_GAP_MS);
+     };
+     let pre = false;
++    // owner 2026-12-16: the hints run from the first moment (through the pre-game countdown too), not only once the match is live
++    timer = window.setTimeout(next, 1500);
+     const start = window.setInterval(() => {
+       // once (this ticks every 500 ms through the pregame)
+       if (client.view.phase === 'pregame' && !pre) { pre = true; model.say(cv.t('hud.pregame_shop', 'Buy items and set your abilities before the bell.'), 'hint'); }
+-      if (client.view.phase === 'live') { clearInterval(start); timer = window.setTimeout(next, 1500); }
++      if (client.view.phase !== 'pregame') clearInterval(start);
+     }, 500);
+     return () => { clearInterval(start); clearTimeout(timer); };
+   }, [client]);

@@ -1,0 +1,160 @@
+{
+ "forearm_hand_twist_deg": 75.5,
+ "wrist_deviation_deg": 32.0,
+ "staff_axis_vs_vertical_deg": 14.8,
+ "prop_native_len_m": 0.952,
+ "prop_scale": 2.271,
+ "shaft_radius_meshy_m": 0.023,
+ "shaft_radius_at_grip_m": 0.011,
+ "curl_preset": {
+  "method": "power grip: handle at the palm crease, each digit curled onto it",
+  "palm_skin_m": 0.0141,
+  "proximal_phalanx_m": 0.0241
+ },
+ "palm_push_m": 0.0001,
+ "digits": {
+  "Index": {
+   "method": "joint by joint",
+   "joints": [
+    {
+     "flex_deg": 0,
+     "gap_m": null
+    },
+    {
+     "flex_deg": 82,
+     "gap_m": 0.0059
+    },
+    {
+     "flex_deg": -10,
+     "gap_m": 0.0021
+    }
+   ],
+   "flex_deg": [
+    0,
+    82,
+    -10
+   ],
+   "closest_gap_m": -0.0045,
+   "verts_within_5mm": 3,
+   "verts_inside_shaft": 2
+  },
+  "Middle": {
+   "method": "joint by joint",
+   "joints": [
+    {
+     "flex_deg": 74,
+     "gap_m": 0.0092
+    },
+    {
+     "flex_deg": 0,
+     "gap_m": null
+    },
+    {
+     "flex_deg": 60,
+     "gap_m": 0.0029
+    }
+   ],
+   "flex_deg": [
+    74,
+    0,
+    60
+   ],
+   "closest_gap_m": 0.0004,
+   "verts_within_5mm": 5,
+   "verts_inside_shaft": 0
+  },
+  "Ring": {
+   "method": "joint by joint",
+   "joints": [
+    {
+     "flex_deg": 76,
+     "gap_m": 0.0107
+    },
+    {
+     "flex_deg": 0,
+     "gap_m": null
+    },
+    {
+     "flex_deg": 54,
+     "gap_m": 0.0022
+    }
+   ],
+   "flex_deg": [
+    76,
+    0,
+    54
+   ],
+   "closest_gap_m": 0.0022,
+   "verts_within_5mm": 3,
+   "verts_inside_shaft": 0
+  },
+  "Pinky": {
+   "method": "joint by joint",
+   "joints": [
+    {
+     "flex_deg": -6,
+     "gap_m": 0.0024
+    },
+    {
+     "flex_deg": 82,
+     "gap_m": 0.004
+    },
+    {
+     "flex_deg": -6,
+     "gap_m": 0.0026
+    }
+   ],
+   "flex_deg": [
+    -6,
+    82,
+    -6
+   ],
+   "closest_gap_m": 0.0026,
+   "verts_within_5mm": 5,
+   "verts_inside_shaft": 0
+  },
+  "Thumb": {
+   "method": "joint by joint",
+   "joints": [
+    {
+     "flex_deg": 24,
+     "gap_m": 0.045
+    },
+    {
+     "flex_deg": 34,
+     "gap_m": 0.0424
+    },
+    {
+     "flex_deg": 24,
+     "gap_m": 0.0794
+    }
+   ],
+   "flex_deg": [
+    24,
+    34,
+    24
+   ],
+   "closest_gap_m": 0.0424,
+   "verts_within_5mm": 0,
+   "verts_inside_shaft": 0
+  }
+ },
+ "grip_from_butt_m": 0.995,
+ "fist_centre_pre_scale": [
+  -0.6893,
+  -0.1459,
+  1.1622
+ ],
+ "prop_tris": 3090,
+ "prop_open_edges": 1916,
+ "prop_nonmanifold_edges": 0,
+ "rest_body_to_prop_min_m": 0.0086,
+ "rest_body_verts_within_1cm_of_prop": 1,
+ "joined_verts": 11583,
+ "materials": [
+  "Material_0.001",
+  "lampstaff"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_pilot_2026-12\\meshy\\dunsom_v4a\\rigged.glb",
+ "out_bytes": 61104476
+}

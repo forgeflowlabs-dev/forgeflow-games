@@ -57,10 +57,36 @@
     bluffer: { name: "The Bluffer",     tag: "Tricky and fearless",   blurb: "Fires big with nothing. Fights back and it often folds.",              open: { early: 0.16, middle: 0.22, late: 0.36, blind: 0.34 }, limp: 0.0, limpTo: 0, callOpen: 0.20, threeBet: 0.08, fourBet: 0.04, bluff3: 0.38, bluff3Band: 0.26, aggr: 0.64, valueThr: 0.62, callMargin: 0.05, bluff: 0.52, semi: 0.72, cbet: 0.80, slow: 0.10, defend: 0.2, sizes: [0.75, 1.2, 1.8], openSize: 3.0, icon: "bluffer", bluffRaise: 0.18 },
     shark:   { name: "The Shark",       tag: "Balanced and adaptive", blurb: "Mixes value and bluffs, studies how you play, punishes leaks.",       open: { early: 0.14, middle: 0.19, late: 0.34, blind: 0.34 }, limp: 0.0, limpTo: 0, callOpen: 0.16, threeBet: 0.07, fourBet: 0.035, bluff3: 0.25, bluff3Band: 0.15, aggr: 0.74, valueThr: 0.56, callMargin: 0.01, bluff: 0.24, semi: 0.70, cbet: 0.74, slow: 0.07, defend: 0.40, sizes: [0.33, 0.5, 0.66, 1.0, 1.4], openSize: 2.5, icon: "shark", adaptive: true },
   };
+  // how each style plays a STRONG hand after the flop (added 2026-12: before this, value betting used only the generic `aggr` knob, so the
+  // passive styles checked three of a kind about half the time - measured 47.7% / 51.9% bet-or-raise on Easy / Medium).  A real passive
+  // player is passive with medium hands and draws, not with a set.
+  //   vb: chance to bet a strong hand when checked to;  rm: chance to raise a monster when bet into;  cr: chance to check a monster out of
+  //   position planning to check-raise;  sz: bet-size scale (the base size comes from the board texture);  thin: thin value bets with medium hands
+  const STYLE_X = {
+    rock:    { vb: 0.86, rm: 0.45, cr: 0.10, sz: 0.95, thin: 0.15 },
+    maniac:  { vb: 0.92, rm: 0.72, cr: 0.08, sz: 1.25, thin: 0.60 },
+    station: { vb: 0.76, rm: 0.25, cr: 0.04, sz: 0.82, thin: 0.20 },
+    tag:     { vb: 0.86, rm: 0.55, cr: 0.16, sz: 1.00, thin: 0.40 },
+    lag:     { vb: 0.88, rm: 0.62, cr: 0.14, sz: 1.10, thin: 0.50 },
+    bluffer: { vb: 0.84, rm: 0.50, cr: 0.12, sz: 1.18, thin: 0.35 },
+    shark:   { vb: 0.84, rm: 0.55, cr: 0.20, sz: 1.00, thin: 0.45 },
+  };
+  /** the band each style's numbers stay inside over a session (VPIP = share of hands played voluntarily; af = bets+raises / calls after the flop) */
+  const STYLE_BANDS = {
+    rock:    { vpip: [0.06, 0.22], af: [0.6, 3.0] },
+    maniac:  { vpip: [0.42, 0.80], af: [1.4, 9.0] },
+    station: { vpip: [0.30, 0.60], af: [0.15, 1.0] },
+    tag:     { vpip: [0.12, 0.32], af: [1.0, 5.0] },
+    lag:     { vpip: [0.24, 0.50], af: [1.2, 6.0] },
+    bluffer: { vpip: [0.18, 0.42], af: [1.2, 7.0] },
+    shark:   { vpip: [0.16, 0.38], af: [1.0, 5.0] },
+  };
+  // valueMul: how reliably strong hands are bet; bluffMul: lower levels under-bluff; callLoose: lower levels call too much (a negative margin);
+  // sizeSkill: how much the bet size follows the board texture (lower levels size more by habit)
   const LEVELS = {
-    easy:   { name: "Easy",   noise: 0.14, samples: 60,  oddsUse: 0.72, posAware: 0.35, adapt: false, narrow: 0.5, silly: 0.07, pushScale: 0.8 },
-    medium: { name: "Medium", noise: 0.065, samples: 150, oddsUse: 0.93, posAware: 0.8,  adapt: false, narrow: 0.85, silly: 0.02, pushScale: 1.0 },
-    hard:   { name: "Hard",   noise: 0.02, samples: 320, oddsUse: 1.0,  posAware: 1.0,  adapt: true,  narrow: 1.0, silly: 0.0,  pushScale: 1.1 },
+    easy:   { name: "Easy",   noise: 0.14, samples: 60,  oddsUse: 0.72, posAware: 0.35, adapt: false, narrow: 0.5, silly: 0.07, pushScale: 0.8, valueMul: 0.93, bluffMul: 0.55, callLoose: -0.05, sizeSkill: 0.35 },
+    medium: { name: "Medium", noise: 0.065, samples: 150, oddsUse: 0.93, posAware: 0.8,  adapt: false, narrow: 0.85, silly: 0.02, pushScale: 1.0, valueMul: 0.98, bluffMul: 0.85, callLoose: -0.015, sizeSkill: 0.8 },
+    hard:   { name: "Hard",   noise: 0.02, samples: 320, oddsUse: 1.0,  posAware: 1.0,  adapt: true,  narrow: 1.0, silly: 0.0,  pushScale: 1.1, valueMul: 1.0, bluffMul: 1.0, callLoose: 0, sizeSkill: 1.0 },
   };
   /** which personalities sit at the table for each skill level (cycled with the rng) */
   const TABLE_MIX = { easy: ["station", "maniac", "rock", "station", "tag", "bluffer", "maniac", "rock", "station"], medium: ["tag", "lag", "station", "rock", "maniac", "bluffer", "tag", "lag", "station"], hard: ["tag", "lag", "shark", "bluffer", "rock", "tag", "shark", "lag", "maniac"] };
@@ -182,9 +208,12 @@
     const checkOrFold = () => (L.check ? { t: "check" } : { t: "fold" });
     const callIt = () => (L.call ? { t: "call" } : { t: "check" });
     const noise = (LV.noise ? (rng() - 0.5) * 2 * LV.noise : 0);
-    // sloppy low-level players sometimes just do something odd
-    if (LV.silly && rng() < LV.silly) { if (L.toCall > 0 && L.toCall <= me.stack * 0.15) return callIt(); if (L.check) return { t: "check" }; }
     const pctRaw = startPct(hole[0], hole[1]), pct = clamp(pctRaw + noise * 0.4, 0, 1);
+    // what the decision was about (read by the thinking-time model in pk_pace.js; never changes the action)
+    const I = ctx.info = { street: h.street, pct: pctRaw, toCall: L.toCall, price: L.toCall > 0 ? L.toCall / (h.pot() + L.toCall) : 0, eq: null, kind: "", close: false, allInCall: L.toCall >= me.stack, bigBet: L.toCall > 0 && L.toCall >= 0.6 * Math.max(1, h.pot() - L.toCall) };
+    // sloppy low-level players sometimes limp-call a cheap price before the flop with a hand they should fold: a human leak (too loose),
+    // never a passive mistake with a strong hand after the flop
+    if (h.street === "preflop" && LV.silly && rng() < LV.silly && L.toCall > 0 && L.toCall <= Math.min(me.stack * 0.15, h.bb * 3) && pct > 0.12) { I.kind = "loose"; return callIt(); }
 
     // ================= preflop =================
     if (h.street === "preflop") {
@@ -235,62 +264,97 @@
     }
 
     // ================= postflop =================
-    const board = h.board, ip = inPosition(h, seat), widths = opps.map((o) => oppWidth(h, o, LV, obs, adaptOn));
+    const board = h.board, ip = inPosition(h, seat), widths = opps.map((o) => oppWidth(h, o, LV, obs, adaptOn)), X = STYLE_X[ctx.profile.personality] || STYLE_X.tag;
     let eq = equity(hole, board, widths, samples, rng) + noise;
     const outs = board.length < 5 ? countOuts(hole, board) : { outs: 0 }, draw = outs.outs >= 8, strongDraw = outs.outs >= 12;
     const potNow = h.pot(), facing = L.toCall > 0, wasAggr = h.preflopRaiser === seat;
-    let bluffMult = 1, valueShift = 0;
-    if (adaptOn && obs && nOpp === 1) { const f = obs.foldToBet(opps[0].id), ag = obs.agg(opps[0].id); if (f != null) { if (f > 0.55) bluffMult = 1.5; else if (f < 0.3) { bluffMult = 0.4; valueShift = -0.04; } } if (ag != null && ag > 1.8 && P.name !== "The Rock") valueShift -= 0.02; }
+    let bluffMult = LV.bluffMul, valueShift = 0;
+    if (adaptOn && obs && nOpp === 1) { const f = obs.foldToBet(opps[0].id), ag = obs.agg(opps[0].id); if (f != null) { if (f > 0.55) bluffMult *= 1.5; else if (f < 0.3) { bluffMult *= 0.4; valueShift = -0.04; } } if (ag != null && ag > 1.8 && P.name !== "The Rock") valueShift -= 0.02; }
     const multiway = nOpp - 1;
     // multiway pots: need more to bet, bluff much less
     const valueThr = P.valueThr + valueShift + 0.04 * multiway;
-    const spr = me.stack / Math.max(1, potNow);
+    const spr = me.stack / Math.max(1, potNow), tex = texture(board);
+    // what we actually hold: three of a kind or better that a hole card makes is a hand every real player bets, whatever the simulation says
+    const made = E.catOf(E.scoreN(hole.concat(board))), madeStrong = made >= 3 && made > E.catOf(E.scoreN(board));
+    const value = eq >= valueThr || (madeStrong && eq >= 0.5), monster = eq >= 0.85 || (madeStrong && eq >= 0.7);
+    I.eq = eq; I.monster = monster; I.value = value; I.draw = draw;
+    // bet sizes come from the situation (texture, street, opponents, stack depth) scaled by the style; lower levels size more by habit
+    const sizeFor = (base) => { const habit = pickWeighted(P.sizes, rng); let f = LV.sizeSkill * base + (1 - LV.sizeSkill) * habit; f *= X.sz * (0.9 + rng() * 0.22); return f; };
+    const valueSize = () => { let b = 0.5 + 0.3 * tex.w + (h.street === "river" && monster ? 0.15 : 0) + 0.08 * Math.min(2, multiway); if (monster && h.street === "turn" && spr < 3) b += 0.1; return clamp(sizeFor(b), 0.45, monster ? 1.5 : 1.1); };
+    const roundBet = (to) => { const u = h.bb >= 10 ? h.bb / 2 : 1; return Math.round(to / u) * u; };
+    const bet = (f) => raiseTo(h, seat, L, roundBet(Math.max(h.bb, betFrac(h, seat, f))));
+    const raise = (f) => raiseTo(h, seat, L, roundBet(potFrac(h, seat, f)));
+    const shove = () => raiseTo(h, seat, L, L.raise ? L.raise.max : 0);
 
     if (!facing) {
       // ---- we may check or bet ----
-      const canBet = !!L.raise; if (!canBet) return { t: "check" };
-      const dryBoard = board.length >= 3 && new Set(board.map(E.suitOf)).size >= 3 && Math.max(...board.map(E.rankOf)) - Math.min(...board.map(E.rankOf)) > 5;
-      if (eq >= valueThr) {
-        if (eq > 0.88 && !multiway && dryBoard && rng() < P.slow && h.street !== "river") return { t: "check" };      // slow-play a monster on a dry board
-        const prob = clamp(P.aggr + (eq - 0.7) * 0.5, 0.1, 0.97) * (LV.posAware > 0.5 && ip ? 1.06 : 1);
-        if (rng() < prob) {
-          const big = eq > 0.85, sizes = P.sizes.filter((s) => (big ? s >= 0.5 : s <= 1.0)); const f = pickWeighted(sizes.length ? sizes : P.sizes, rng);
-          return raiseTo(h, seat, L, betFrac(h, seat, f));
-        }
+      const canBet = !!L.raise; if (!canBet) { I.kind = "forced"; return { t: "check" }; }
+      if (value) {
+        I.kind = "value";
+        // shallow: a monster just gets the chips in (shove when the stack is about a pot or less, or a short tournament stack)
+        if (monster && (spr <= 1.1 || (bbs <= 15 && spr <= 2))) return shove();
+        // the rare deliberate slow-play: only the very strongest, heads-up, on a dry board, before the river
+        if (eq > 0.9 && !multiway && tex.w < 0.3 && h.street !== "river" && rng() < P.slow * 0.6) { I.kind = "slowplay"; return { t: "check" }; }
+        // out of position with a monster: sometimes check to raise when bet into (stateless: the facing branch sees the earlier check)
+        if (monster && !ip && h.street !== "river" && rng() < X.cr * LV.posAware) { I.kind = "trap"; return { t: "check" }; }
+        const prob = clamp(X.vb * LV.valueMul + (monster ? 0.02 : 0) + (eq - valueThr) * 0.2 + (tex.w > 0.45 ? 0.04 : 0), 0.3, 0.98);
+        if (rng() < prob) return bet(valueSize());
         return { t: "check" };
       }
-      // semi-bluff a draw
-      if (draw && board.length < 5 && rng() < P.semi * (strongDraw ? 1.1 : 0.85) * (multiway ? 0.6 : 1) * bluffMult) return raiseTo(h, seat, L, betFrac(h, seat, pickWeighted(P.sizes.filter((s) => s <= 1.0), rng) || 0.6));
-      // continuation bet / pure bluff
-      const cbet = wasAggr && h.street === "flop" ? P.cbet * (multiway ? 0.45 : 1) * (dryBoard ? 1.15 : 0.8) : 0;
-      const bluffP = Math.max(cbet, P.bluff * (headsUp ? 1 : 0.35) * (ip ? 1.1 : 0.85) * (h.street === "river" ? 0.9 : 1)) * bluffMult;
-      // balanced: only bluff with hands that cannot win a showdown (low equity), more often on later streets with big sizes
-      if (eq < 0.40 && rng() < bluffP) { const f = pickWeighted(P.sizes, rng); return raiseTo(h, seat, L, betFrac(h, seat, f)); }
+      // semi-bluff a draw (more often with a big draw and in position)
+      if (draw && board.length < 5 && rng() < P.semi * (strongDraw ? 1.1 : 0.85) * (multiway ? 0.6 : 1) * (ip ? 1.05 : 0.9) * bluffMult) { I.kind = "semibluff"; return bet(sizeFor(0.55 + 0.2 * tex.w)); }
+      // continuation bet: the preflop raiser keeps the story going, much more on dry boards than on wet ones, less into several players
+      const cbet = wasAggr && h.street === "flop" ? P.cbet * (multiway ? 0.45 : 1) * (tex.w < 0.3 ? 1.12 : tex.w > 0.55 ? 0.6 : 0.85) * (0.7 + 0.3 * bluffMult) : 0;
+      if (cbet && eq < valueThr && rng() < cbet) { I.kind = eq < 0.35 ? "bluff" : "cbet"; return bet(sizeFor(tex.w < 0.3 ? 0.4 : 0.62)); }
+      // a reasoned bluff: heads-up or in position, with a hand that cannot win a showdown, on the later streets
+      const bluffP = P.bluff * (headsUp ? 1 : 0.3) * (ip ? 1.15 : 0.75) * (h.street === "flop" ? 0.6 : h.street === "river" ? 1 : 0.85) * bluffMult;
+      if (eq < 0.3 && rng() < bluffP) { I.kind = "bluff"; return bet(sizeFor(h.street === "river" ? 0.8 : 0.65)); }
       // thin value / protection with medium hands in position
-      if (eq > 0.5 && eq < valueThr && rng() < P.aggr * 0.35 && !multiway) return raiseTo(h, seat, L, betFrac(h, seat, 0.33));
+      if (eq > 0.5 && eq < valueThr && !multiway && (ip || h.street !== "river") && rng() < X.thin * (ip ? 1 : 0.6)) { I.kind = "thin"; return bet(sizeFor(0.4)); }
+      I.kind = eq < 0.3 ? "trash" : "marginal";
       return { t: "check" };
     }
 
     // ---- facing a bet ----
     const price = L.toCall / (potNow + L.toCall), betFraction = L.toCall / Math.max(1, potNow - L.toCall);
-    const margin = P.callMargin + (LV.oddsUse < 1 ? (rng() - 0.5) * 0.12 * (1 - LV.oddsUse) * 4 : 0) + 0.015 * multiway;
+    const margin = P.callMargin + LV.callLoose + (LV.oddsUse < 1 ? (rng() - 0.5) * 0.12 * (1 - LV.oddsUse) * 4 : 0) + 0.015 * multiway;
     const allInCall = L.toCall >= me.stack;
-    // value raise
-    if (L.raise && !allInCall && eq >= Math.max(0.78, valueThr + 0.12) && rng() < clamp(P.aggr + 0.1, 0.1, 0.95)) {
-      const f = pickWeighted(P.sizes.filter((s) => s >= 0.66), rng) || 1; return raiseTo(h, seat, L, potFrac(h, seat, f));
+    const checkedFirst = h.log.some((l) => l.seat === seat && l.street === h.street && l.t === "check");
+    // strong hands: raise for value (a monster raises most of the time, more after a planned check, on wet boards and on the river), else call.
+    // A strong hand is never folded to a bet.
+    if (value) {
+      I.kind = "value";
+      if (allInCall || !L.raise) return callIt();
+      if (monster && (spr <= 1.5 || bbs <= 15)) return shove();
+      let rp = monster ? X.rm : (h.raiseCount <= 1 ? X.rm * 0.4 * (eq - valueThr > 0.1 ? 1.3 : 1) : 0);
+      if (monster && checkedFirst) rp = Math.max(rp, 0.55) * 1.3;
+      if (tex.w > 0.45) rp *= 1.15; if (monster && h.street === "river") rp *= 1.1; if (h.raiseCount >= 2 && !monster) rp = 0;
+      if (rng() < clamp(rp * LV.valueMul, 0, 0.95)) return raise(clamp(sizeFor(0.75 + 0.2 * tex.w), 0.6, 1.3));
+      return callIt();
     }
     // semi-bluff raise with a big draw
-    if (L.raise && !allInCall && draw && board.length < 5 && eq < 0.62 && rng() < P.semi * (strongDraw ? 0.5 : 0.28) * bluffMult && spr > 0.7) return raiseTo(h, seat, L, potFrac(h, seat, 0.9));
+    if (L.raise && !allInCall && draw && board.length < 5 && eq < 0.62 && h.raiseCount <= 1 && rng() < P.semi * (strongDraw ? 0.5 : 0.28) * bluffMult && spr > 0.7) { I.kind = "semibluff"; return raise(0.9); }
     // pure bluff raise (bluffer)
-    if (L.raise && !allInCall && P.bluffRaise && eq < 0.25 && !multiway && rng() < P.bluffRaise * bluffMult && h.street !== "preflop") return raiseTo(h, seat, L, potFrac(h, seat, 1.0));
+    if (L.raise && !allInCall && P.bluffRaise && eq < 0.25 && !multiway && h.raiseCount <= 1 && rng() < P.bluffRaise * bluffMult) { I.kind = "bluff"; return raise(1.0); }
     // implied odds for draws
     const impl = draw && board.length < 5 ? Math.min(0.08, (outs.outs / 47) * 0.4) : 0;
     const needEq = price + margin - (allInCall ? 0.03 : 0) - impl;
+    I.kind = eq < 0.25 ? "trash" : draw ? "draw" : "marginal"; I.close = Math.abs(eq - needEq) < 0.08; I.need = needEq;
     if (eq >= needEq) return callIt();
-    // minimum defence: do not fold so much that any bet shows a profit
+    // minimum defence: do not fold so much that any bet shows a profit (big bets get defended less)
     const mdfShare = P.defend * clamp(1 - betFraction * 0.7, 0.1, 1) * (adaptOn ? 1.15 : 1);
     if (!allInCall && eq >= needEq - 0.09 && rng() < mdfShare) return callIt();
     return { t: "fold" };
+  }
+  /** board texture: w = 0 (dry: rainbow, disconnected) .. 1 (wet: flush and straight cards out) */
+  function texture(board) {
+    if (board.length < 3) return { w: 0 };
+    const su = [0, 0, 0, 0]; board.forEach((c) => { su[E.suitOf(c)]++; }); const maxSuit = Math.max(...su);
+    const rs = Array.from(new Set(board.map(E.rankOf))); if (rs.includes(14)) rs.push(1); rs.sort((a, b) => a - b);
+    let conn = 0; for (let i = 0; i < rs.length; i++) { let k = 0; for (let j = i; j < rs.length; j++) if (rs[j] - rs[i] <= 4) k++; conn = Math.max(conn, k); }
+    const paired = new Set(board.map(E.rankOf)).size < board.length;
+    let w = (maxSuit >= 3 ? 0.5 : maxSuit === 2 && board.length < 5 ? 0.2 : 0) + (conn >= 3 ? 0.4 : conn === 2 ? 0.12 : 0) - (paired ? 0.1 : 0);
+    return { w: clamp(w, 0, 1), flush: maxSuit >= 3, straight: conn >= 3, paired };
   }
 
   /** the learner helper (shown to a human when Hints are on). returns plain-English facts, not secret information */
@@ -317,5 +381,5 @@
   /** evenly-seeded personalities for a table of `n` bots at a level (rng shuffles the cast) */
   function castTable(n, level, rng) { const mix = TABLE_MIX[level] || TABLE_MIX.medium; const start = Math.floor(rng() * mix.length); const out = []; for (let i = 0; i < n; i++) out.push(mix[(start + i) % mix.length]); return out; }
 
-  return { PERSONALITIES, LEVELS, TABLE_MIX, Observer, equity, countOuts, startPct, handLabel, chen: (a, b) => CLASS_CHEN[a * 52 + b], decide, advise, castTable, pushPct, oppWidth, inPosition, raiseTo };
+  return { PERSONALITIES, LEVELS, TABLE_MIX, STYLE_X, STYLE_BANDS, texture, Observer, equity, countOuts, startPct, handLabel, chen: (a, b) => CLASS_CHEN[a * 52 + b], decide, advise, castTable, pushPct, oppWidth, inPosition, raiseTo };
 });

@@ -1,0 +1,57 @@
+[multi3d] task 01a287eb-a320-7453-8f4d-8275b4d2df1f (balance 2360, pilot spent so far 61)
+  multi3d: IN_PROGRESS 1%
+  multi3d: IN_PROGRESS 4%
+  multi3d: IN_PROGRESS 6%
+  multi3d: IN_PROGRESS 59%
+  multi3d: IN_PROGRESS 67%
+  multi3d: IN_PROGRESS 74%
+  multi3d: IN_PROGRESS 84%
+  multi3d: IN_PROGRESS 93%
+  multi3d: IN_PROGRESS 99%
+  multi3d: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\high.glb 98903352
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\thumb_back.png 152210
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\thumb_front.png 162709
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\thumb_left.png 137068
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\thumb_right.png 135862
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\tex\0_base_color.png 26557113
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\tex\0_metallic.png 1101643
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\tex\0_roughness.png 1616004
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\tex\0_normal.png 21432822
+[remesh] task 01a287ed-d4b2-7011-a03f-b467c57576fe (balance 2325, pilot spent so far 96)
+  remesh: IN_PROGRESS 1%
+  remesh: IN_PROGRESS 24%
+  remesh: IN_PROGRESS 42%
+  remesh: IN_PROGRESS 90%
+  remesh: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\remesh.glb 41716600
+[rigcheck] task 01a287ee-8619-71c6-ba0c-d956f1eabb4f (balance 2320, pilot spent so far 101)
+  rigcheck: IN_PROGRESS 0%
+  rigcheck: SUCCEEDED 100%
+{"id": "01a287ee-8619-71c6-ba0c-d956f1eabb4f", "type": "rig-check", "status": "SUCCEEDED", "progress": 100, "created_at": 1797576885842, "started_at": 1797576885849, "finished_at": 1797576890455, "expires_at": 1797836090455, "task_error": null, "result": {"riggable": true, "animation_type": "biped", "animatable": true, "reasons": []}, "consumed_credits": 1}
+[rig] task 01a287ee-b2ed-719c-b129-2a8764188a2e (balance 2319, pilot spent so far 102)
+  rig: IN_PROGRESS 0%
+  rig: IN_PROGRESS 31%
+  rig: IN_PROGRESS 57%
+  rig: IN_PROGRESS 95%
+  rig: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\rigged.glb 41720096
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_walking.glb 41870780
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_walking_armature.glb 267508
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_running.glb 41840072
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_running_armature.glb 236788
+[rigfix] {"note": "Mixamo fingers already present: nothing to do"}
+[i23d] task 01a287ef-ce69-77ea-a8b7-93173d891cdf (balance 2314, pilot spent so far 107)
+  i23d: IN_PROGRESS 1%
+  i23d: IN_PROGRESS 67%
+  i23d: IN_PROGRESS 84%
+  i23d: IN_PROGRESS 99%
+  i23d: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet_sword\prop.glb 18286124
+2299 2604
+  rig: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\rigged.glb 41720096
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_walking.glb 41870780
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_walking_armature.glb 267508
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_running.glb 41840072
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\ervet\anim_running_armature.glb 236788

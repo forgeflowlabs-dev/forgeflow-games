@@ -1,0 +1,177 @@
+{
+ "about": "anim3 (r6) sidecar clip manifest: the unarmed run / walk / jog re-bake (tool = a copy of P1-F art_a_make_loco8.mjs with this CLIPS list). NOT read by the runtime; the live manifest.json is unchanged. Rig space: +Y up, character faces +Z, +X = character's left. rootSpeed/strideM = the Mixamo root travel per loop on the game rig (m/s, m; the authored speed: P2-A play rate = ground speed / rootSpeed), rootDirDeg 0 = forward, 90 = character's left, 180 = back; contactSpeed = planted-foot backwards speed when played in place (information: noisy, the 2.5 cm contact window includes heel roll); skateRatio = residual planted-foot slide with the root travel re-added / rootSpeed; footMinY = lowest toe/ankle joint Y (m) over the clip on the soldier rest skeleton. gatedBy = owner decision that must be answered before P2/P3 wires the clip.",
+ "tool": "F:/lc_p23/r6/anim3/build/tools/anim3_bake.mjs (copy of _tools/art_a_make_loco8.mjs)",
+ "forP2": [
+  "Not loaded by the runtime yet: wiring = add the names to player.js ALL_CLIPS (shared files, no per-skin fallback, like DEATH_CLIPS) plus exact-anchored classifyClips patterns.",
+  "Hips: these clips carry the Mixamo hips height (feet on the ground; lowest vertex -0.10..+0.07 m on the soldier). The SHIPPED rifle_idle/walk/run/crouch carry a constant 1.0179 m hips, measured in the game page (probe_clips.py, soldier): lowest vertex +0.065 idle, +0.10..+0.18 walk, +0.01..+0.17 run, +0.21..+0.31 crouch-walk. Blending a shipped forward clip with a new strafe pops the body 0.1-0.3 m: re-bake the forward rifle set with this tool (same sources, see retargetCheck) before blending.",
+  "pistol_strafe_*: the Mixamo pistol arms carry the gun at face height (owner rejected that carry, player.js gunFamily); use the lower-body tracks only under the procedural pistol pose.",
+  "dbno_crawl: hips lifted by hipsLiftM (0.052 m) to a 0.21 m mean so player.js stripRootMotion's unit guard (mean < 0.2 m -> rescale to 0.99 m) does not throw it into the air; dbno_* and injured_idle wait for owner decision OD-3.",
+  "jump_up/jump_loop/jump_down/fall_idle/land_hard keep their authored hips Y; stripRootMotion flattens Y only for the clip named exactly 'jump', so the engine-owned arc must flatten these too if wired as in-air states."
+ ],
+ "retargetCheck": [
+  {
+   "shipped": "rifle_idle",
+   "fbx": "Rifle_8-Way_Locomotion_Pack/idle.fbx",
+   "bones": 52,
+   "compared": 52,
+   "shippedLagS": 0.0333,
+   "meanDeg": 0.0005,
+   "worstBoneMeanDeg": 0.0021,
+   "maxDeg": 0.004,
+   "worst": "mixamorigRightUpLeg@0.533",
+   "gate": true
+  },
+  {
+   "shipped": "rifle_walk",
+   "fbx": "Rifle_8-Way_Locomotion_Pack/walk forward.fbx",
+   "bones": 52,
+   "compared": 52,
+   "shippedLagS": 0.0333,
+   "meanDeg": 0.0001,
+   "worstBoneMeanDeg": 0.0007,
+   "maxDeg": 0.004,
+   "worst": "mixamorigLeftArm@0.700",
+   "gate": false
+  },
+  {
+   "shipped": "rifle_run",
+   "fbx": "Rifle_8-Way_Locomotion_Pack/run forward.fbx",
+   "bones": 52,
+   "compared": 52,
+   "shippedLagS": 0.0333,
+   "meanDeg": 0.0001,
+   "worstBoneMeanDeg": 0.0004,
+   "maxDeg": 0.004,
+   "worst": "mixamorigRightToeBase@0.267",
+   "gate": false
+  },
+  {
+   "shipped": "rifle_crouch",
+   "fbx": "Rifle_8-Way_Locomotion_Pack/walk crouching forward.fbx",
+   "bones": 52,
+   "compared": 52,
+   "shippedLagS": 0.0333,
+   "meanDeg": 0.0003,
+   "worstBoneMeanDeg": 0.0039,
+   "maxDeg": 0.077,
+   "worst": "mixamorigRightLeg@0.633",
+   "gate": false
+  },
+  {
+   "shipped": "rifle_reload",
+   "fbx": "Basic_Shooter_Pack/reloading.fbx",
+   "bones": 52,
+   "compared": 52,
+   "shippedLagS": 0.0333,
+   "meanDeg": 0.0031,
+   "worstBoneMeanDeg": 0.1284,
+   "maxDeg": 3.187,
+   "worst": "mixamorigLeftHand@1.483",
+   "gate": false
+  }
+ ],
+ "budget": {
+  "rifleStrafeBytes": 0,
+  "rifleStrafeLimit": 260000,
+  "totalBytes": 72088,
+  "totalLimit": 700000
+ },
+ "clips": {
+  "run": {
+   "bytes": 22376,
+   "kind": "unarmed",
+   "group": "unarmed",
+   "loop": true,
+   "duration": 0.7,
+   "source": "Mixamo (Adobe) Action_Adventure_Pack/running.fbx",
+   "licence": "Mixamo royalty-free for use in games; baked clip only",
+   "rootSpeed": 4.636,
+   "rootDirDeg": 0,
+   "strideM": 3.245,
+   "contactSpeed": 4.255,
+   "skateRatio": 0.091,
+   "footMinY": -0.021,
+   "hipsY": [
+    0.904,
+    1.01
+   ],
+   "headY": [
+    1.484,
+    1.611
+   ],
+   "seamDeg": 0.01,
+   "srcSeamDeg": 0.03,
+   "closedFrames": 0,
+   "hipsLiftM": 0,
+   "keys": [
+    812,
+    812
+   ],
+   "reduceMaxDeg": 0
+  },
+  "walk": {
+   "bytes": 24736,
+   "kind": "unarmed",
+   "group": "unarmed",
+   "loop": true,
+   "duration": 1.033,
+   "source": "Mixamo (Adobe) Action_Adventure_Pack/walking.fbx",
+   "licence": "Mixamo royalty-free for use in games; baked clip only",
+   "rootSpeed": 1.743,
+   "rootDirDeg": 0,
+   "strideM": 1.801,
+   "contactSpeed": 1.623,
+   "skateRatio": 0.082,
+   "footMinY": -0.008,
+   "hipsY": [
+    0.926,
+    0.999
+   ],
+   "headY": [
+    1.538,
+    1.609
+   ],
+   "seamDeg": 0,
+   "srcSeamDeg": 0.04,
+   "closedFrames": 0,
+   "hipsLiftM": 0,
+   "keys": [
+    1092,
+    1092
+   ],
+   "reduceMaxDeg": 0
+  },
+  "jog": {
+   "bytes": 24976,
+   "kind": "unarmed",
+   "group": "unarmed",
+   "loop": true,
+   "duration": 0.833,
+   "source": "Mixamo (Adobe) Soccer_Game_Pack/jog forward.fbx",
+   "licence": "Mixamo royalty-free for use in games; baked clip only",
+   "rootSpeed": 2.524,
+   "rootDirDeg": 0,
+   "strideM": 2.103,
+   "contactSpeed": 2.242,
+   "skateRatio": 0.128,
+   "footMinY": -0.002,
+   "hipsY": [
+    0.944,
+    1.041
+   ],
+   "headY": [
+    1.533,
+    1.631
+   ],
+   "seamDeg": 0.02,
+   "srcSeamDeg": 0.03,
+   "closedFrames": 0,
+   "hipsLiftM": 0,
+   "keys": [
+    1144,
+    1144
+   ],
+   "reduceMaxDeg": 0
+  }
+ }
+}

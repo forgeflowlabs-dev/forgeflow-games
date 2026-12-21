@@ -1,0 +1,330 @@
+{
+ "fighter": "rishal",
+ "segment_scale": 0.8695,
+ "body_verts": 7274,
+ "knife_tris_src": 3154,
+ "knife": {
+  "len_m": 0.42,
+  "guard_from_pommel_m": 0.136,
+  "handle_centre_from_pommel_m": 0.081,
+  "handle_slices": 4,
+  "handle_width_min_m": 0.0187,
+  "guard_width_m": 0.0678,
+  "tip_bend_m": 0.0104,
+  "edge_rule": "convex side (tip bends toward the spine)",
+  "grip_radius_before_m": null,
+  "grip_radius_m": 0.011
+ },
+ "grips": {
+  "Right": {
+   "palm_skin_m": 0.0227,
+   "digits": {
+    "Index": {
+     "flex_deg": [
+      74,
+      -6,
+      40
+     ],
+     "joints": [
+      {
+       "flex_deg": 74,
+       "gap_m": 0.0164
+      },
+      {
+       "flex_deg": -6,
+       "gap_m": 0.0022
+      },
+      {
+       "flex_deg": 40,
+       "gap_m": 0.0019
+      }
+     ],
+     "closest_gap_m": 0.0018,
+     "verts_inside_handle": 0
+    },
+    "Middle": {
+     "flex_deg": [
+      66,
+      0,
+      -6
+     ],
+     "joints": [
+      {
+       "flex_deg": 66,
+       "gap_m": 0.0156
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": 0.0017
+      },
+      {
+       "flex_deg": -6,
+       "gap_m": 0.0022
+      }
+     ],
+     "closest_gap_m": 0.0017,
+     "verts_inside_handle": 0
+    },
+    "Ring": {
+     "flex_deg": [
+      74,
+      0,
+      0
+     ],
+     "joints": [
+      {
+       "flex_deg": 74,
+       "gap_m": 0.0193
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": 0.0073
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": null
+      }
+     ],
+     "closest_gap_m": 0.0004,
+     "verts_inside_handle": 0
+    },
+    "Pinky": {
+     "flex_deg": [
+      54,
+      0,
+      0
+     ],
+     "joints": [
+      {
+       "flex_deg": 54,
+       "gap_m": 0.016
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": 0.0184
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": null
+      }
+     ],
+     "closest_gap_m": 0.0,
+     "verts_inside_handle": 0
+    },
+    "Thumb": {
+     "flex_deg": [
+      -24,
+      -32,
+      2
+     ],
+     "joints": [
+      {
+       "flex_deg": -24,
+       "gap_m": 0.0389
+      },
+      {
+       "flex_deg": -32,
+       "gap_m": 0.0384
+      },
+      {
+       "flex_deg": 2,
+       "gap_m": 0.0107
+      }
+     ],
+     "closest_gap_m": 0.0107,
+     "verts_inside_handle": 0
+    }
+   },
+   "blade_dir": [
+    0.09,
+    0.992,
+    -0.09
+   ],
+   "edge_dir": [
+    -0.596,
+    -0.019,
+    -0.803
+   ],
+   "grip_centre": [
+    -0.4732,
+    -0.0227,
+    0.9417
+   ],
+   "tip": [
+    -0.4343,
+    0.3143,
+    0.9228
+   ],
+   "surface": {
+    "tris": 1300,
+    "open_edges": 0,
+    "nonmanifold_edges": 0
+   },
+   "material": "prop_knife_r"
+  },
+  "Left": {
+   "palm_skin_m": 0.0282,
+   "digits": {
+    "Index": {
+     "flex_deg": [
+      60,
+      -6,
+      54
+     ],
+     "joints": [
+      {
+       "flex_deg": 60,
+       "gap_m": 0.0137
+      },
+      {
+       "flex_deg": -6,
+       "gap_m": 0.0022
+      },
+      {
+       "flex_deg": 54,
+       "gap_m": 0.0066
+      }
+     ],
+     "closest_gap_m": 0.0043,
+     "verts_inside_handle": 0
+    },
+    "Middle": {
+     "flex_deg": [
+      74,
+      -4,
+      2
+     ],
+     "joints": [
+      {
+       "flex_deg": 74,
+       "gap_m": 0.024
+      },
+      {
+       "flex_deg": -4,
+       "gap_m": 0.0018
+      },
+      {
+       "flex_deg": 2,
+       "gap_m": 0.0021
+      }
+     ],
+     "closest_gap_m": 0.0019,
+     "verts_inside_handle": 0
+    },
+    "Ring": {
+     "flex_deg": [
+      58,
+      2,
+      0
+     ],
+     "joints": [
+      {
+       "flex_deg": 58,
+       "gap_m": 0.0147
+      },
+      {
+       "flex_deg": 2,
+       "gap_m": 0.0194
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": null
+      }
+     ],
+     "closest_gap_m": 0.0,
+     "verts_inside_handle": 0
+    },
+    "Pinky": {
+     "flex_deg": [
+      54,
+      0,
+      0
+     ],
+     "joints": [
+      {
+       "flex_deg": 54,
+       "gap_m": 0.014
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": null
+      },
+      {
+       "flex_deg": 0,
+       "gap_m": null
+      }
+     ],
+     "closest_gap_m": 0.0001,
+     "verts_inside_handle": 0
+    },
+    "Thumb": {
+     "flex_deg": [
+      -30,
+      2,
+      -8
+     ],
+     "joints": [
+      {
+       "flex_deg": -30,
+       "gap_m": 0.0296
+      },
+      {
+       "flex_deg": 2,
+       "gap_m": 0.0175
+      },
+      {
+       "flex_deg": -8,
+       "gap_m": 0.0022
+      }
+     ],
+     "closest_gap_m": 0.0022,
+     "verts_inside_handle": 0
+    }
+   },
+   "blade_dir": [
+    -0.09,
+    0.992,
+    -0.09
+   ],
+   "edge_dir": [
+    0.593,
+    -0.019,
+    -0.805
+   ],
+   "grip_centre": [
+    0.477,
+    -0.0232,
+    0.9397
+   ],
+   "tip": [
+    0.4377,
+    0.3138,
+    0.9204
+   ],
+   "surface": {
+    "tris": 1300,
+    "open_edges": 0,
+    "nonmanifold_edges": 0
+   },
+   "material": "prop_knife_l"
+  }
+ },
+ "rest_clearance": {
+  "prop_knife_r": {
+   "min_m": 0.084,
+   "verts_within_1cm": 0
+  },
+  "prop_knife_l": {
+   "min_m": 0.0873,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 8578,
+ "materials": [
+  "Material_0",
+  "prop_knife_r",
+  "prop_knife_l"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_D\\meshy\\rishal_v5a\\rigged.glb",
+ "out_bytes": 56807528
+}

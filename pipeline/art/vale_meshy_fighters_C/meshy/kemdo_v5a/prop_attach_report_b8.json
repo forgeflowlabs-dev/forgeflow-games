@@ -1,0 +1,156 @@
+{
+ "fighter": "kemdo",
+ "segment_scale": 0.9963,
+ "body_verts": 6575,
+ "body_height_pre_m": 2.12,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 64.0,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 29.4,
+  "prop_len_m": 2.15,
+  "grip_radius_before_m": 0.0239,
+  "grip_radius_m": 0.013,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     90,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 90,
+      "gap_m": 0.0202
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0082
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0001,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     82,
+     2,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 82,
+      "gap_m": 0.0128
+     },
+     {
+      "flex_deg": 2,
+      "gap_m": 0.016
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0004,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     74,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 74,
+      "gap_m": 0.0174
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0187
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.001,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     94,
+     94,
+     14
+    ],
+    "joints": [
+     {
+      "flex_deg": 94,
+      "gap_m": 0.0228
+     },
+     {
+      "flex_deg": 94,
+      "gap_m": 0.0405
+     },
+     {
+      "flex_deg": 14,
+      "gap_m": 0.0026
+     }
+    ],
+    "closest_gap_m": 0.0026,
+    "verts_inside_handle": 0
+   },
+   "Thumb": {
+    "flex_deg": [
+     -2,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": -2,
+      "gap_m": 0.0426
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0228
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0005,
+    "verts_inside_handle": 0
+   }
+  },
+  "grip_from_end_m": 0.774,
+  "prop_lowest_rest_m": 0.468,
+  "surface": {
+   "tris": 3154,
+   "open_edges": 1354,
+   "nonmanifold_edges": 0
+  }
+ },
+ "prop_end_widths_top_bottom": [
+  0.0768,
+  0.0342
+ ],
+ "rest_clearance": {
+  "prop_glaive": {
+   "min_m": 0.0006,
+   "verts_within_1cm": 3
+  }
+ },
+ "joined_verts": 8886,
+ "materials": [
+  "Material_0",
+  "prop_glaive"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\kemdo_v5a\\rigged.glb",
+ "out_bytes": 67978236
+}

@@ -1,0 +1,15 @@
+{
+ "chars": {
+  "dunsom_v3": {
+   "est_spent": 20,
+   "img_id": "01a2816b-5edb-70d3-a36e-171f88f2eacf",
+   "img_credits": 15,
+   "img_done": true,
+   "rig_id": "01a2816b-e56f-71f2-ab5e-476283d3e04b",
+   "rig_credits": 5,
+   "rig_done": true
+  }
+ },
+ "start_balance": 3100,
+ "fid": "dunsom_v3"
+}

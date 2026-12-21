@@ -34,7 +34,8 @@ class Room {
   constructor(o) { this.id = o.id; this.code = o.code; this.name = o.name; this.host = !!o.host; this.at = Date.now(); this.onPeers = () => { }; this.onMsg = () => { }; this.onError = () => { }; this.closed = false; this.peers = []; this.hostIds = new Set(); this.queue = []; this.sending = false; }
   /** remember who has been the host (a busy host may miss presence beats, but its Start must still be accepted) */
   noteHosts(list) { for (const p of list) if (p.host) this.hostIds.add(p.id); }
-  meta() { return { id: this.id, name: this.name, host: this.host, at: this.at }; }
+  // "av" (the avatar id, added 2026-12) rides along; older clients simply ignore the extra field
+  meta() { return { id: this.id, name: this.name, host: this.host, at: this.at, av: this.av || "" }; }
   /** broadcast to everybody else (paced, so a burst never trips the relay's per-second limit) */
   send(t, d) { if (this.closed) return; this.queue.push({ t, d }); this._pump(); }
   async _pump() {
@@ -51,7 +52,7 @@ class SupabaseRoom extends Room {
     this.sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { realtime: { params: { eventsPerSecond: 30 } } });
     const ch = this.channel = this.sb.channel("ffg:poker:" + this.code, { config: { broadcast: { self: false, ack: false }, presence: { key: this.id } } });
     ch.on("broadcast", { event: "msg" }, ({ payload }) => { if (payload && payload.from !== this.id) this.onMsg(payload.from, payload.t, payload.d); });
-    ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(); const list = []; for (const k of Object.keys(st)) { const m = (st[k] || [])[0]; if (m && m.id) list.push({ id: m.id, name: m.name, host: !!m.host, at: m.at || 0 }); } this.peers = list; this.noteHosts(list); this.onPeers(list); });
+    ch.on("presence", { event: "sync" }, () => { const st = ch.presenceState(); const list = []; for (const k of Object.keys(st)) { const m = (st[k] || [])[0]; if (m && m.id) list.push({ id: m.id, name: m.name, host: !!m.host, at: m.at || 0, av: typeof m.av === "string" ? m.av : "" }); } this.peers = list; this.noteHosts(list); this.onPeers(list); });
     await new Promise((resolve, reject) => {
       const to = setTimeout(() => reject(new Error("The room server did not answer. Check your connection and try again.")), 15000);
       ch.subscribe(async (status) => {
@@ -80,6 +81,9 @@ class MockRoom extends Room {
 // ------------------------------------------------------------------------------------------------------------------ module
 export function createOnline(env) {
   const { M, NG, E, hooks, ui } = env;
+  const AV = env.AV || null, myAv = () => { try { return env.avatar ? env.avatar() : ""; } catch (e) { return ""; } };
+  const avOk = (v) => (AV && typeof v === "string" && AV.isAvatarId(v) ? v : "");
+  const avHtml = (p) => (AV ? '<span class="pk-lav" style="display:inline-block;width:28px;height:28px;border-radius:50%;overflow:hidden;vertical-align:middle;margin-right:8px">' + AV.avatarSvg(avOk(p.av) || p.id) + "</span>" : "");
   const isMock = /[?&]pkmock=1/.test(location.search);
   const myId = randomId();
   let room = null, client = null, G = null, deps = null, started = false, left = false, cfg = null;
@@ -117,7 +121,7 @@ export function createOnline(env) {
     code = code || randomCode(); left = false; started = false; gone.clear(); goneAt.clear(); preClient.length = 0;
     const waiting = (m) => ui.openLayer('<div class="sp"></div><div class="pk-h">Play Online</div><div class="pk-wrap"><div class="pk-sec"><p data-po="status">' + esc(m) + '</p></div></div><div class="pk-bar"><button class="pk-mb" data-act="po:home">Cancel</button></div><div class="sp"></div>', { solid: true });
     waiting("Connecting to the room..."); ui.setLayerCb((a) => { if (a === "po:home") { dropRoom(); home(); return true; } return false; });
-    const R = isMock ? MockRoom : SupabaseRoom; const r = room = new R({ id: myId, code, name: nameVal, host: asHost });
+    const R = isMock ? MockRoom : SupabaseRoom; const r = room = new R({ id: myId, code, name: nameVal, host: asHost }); r.av = avOk(myAv());
     r.onMsg = onFrame; r.onPeers = (list) => onPeers(list, asHost); r.onError = (s) => { if (!started && !left) hostLeftOrFail("The connection to the room was lost (" + s + ")."); };
     try { await r.join(); } catch (e) { if (room === r) { dropRoom(); home(String(e && e.message || e)); } return; }
     if (room !== r) return;
@@ -128,7 +132,7 @@ export function createOnline(env) {
     if (!room || started) return; const code = room.code;
     const mk = () => {
       const ps = peerList(); const hostHere = ps.some((p) => p.host);
-      const rows = ps.map((p, i) => '<li class="pk-pl" data-po="pl"><span class="n">' + (i + 1) + "</span><b>" + esc(p.name) + "</b>" + (p.host ? ' <i>host</i>' : "") + (p.id === myId ? " <i>you</i>" : "") + "</li>").join("");
+      const rows = ps.map((p, i) => '<li class="pk-pl" data-po="pl"><span class="n">' + (i + 1) + "</span>" + avHtml(p) + "<b>" + esc(p.name) + "</b>" + (p.host ? ' <i>host</i>' : "") + (p.id === myId ? " <i>you</i>" : "") + "</li>").join("");
       const body = '<div class="sp"></div><div class="pk-h">Room <span data-po="code" style="letter-spacing:.3em">' + esc(code) + '</span></div><div class="pk-wrap">'
         + '<div class="pk-sec"><div class="l">Players (' + ps.length + " of " + MAX_PLAYERS + ')</div><ul class="pk-pls" style="list-style:none;margin:0;padding:0">' + rows + "</ul>"
         + (asHost ? '<p>Share the code <b>' + esc(code) + "</b> with your friends. When everyone is in, press Start.</p>" : (hostHere ? "<p>Waiting for the host to start the game...</p>" : '<p class="pk-err">The host is not in this room. Check the code, or ask them to create the room again.</p>')) + "</div>"
@@ -164,7 +168,7 @@ export function createOnline(env) {
     const ps = peerList().slice(0, MAX_PLAYERS); if (ps.length < 2) return;
     const seed = (crypto.getRandomValues(new Uint32Array(1))[0]) >>> 0;
     const b = BLIND_CHOICES[blindIx], s = STACK_CHOICES[stackIx];
-    const c = { seats: ps.map((p) => ({ id: p.id, name: p.name })), sb: b.sb, bb: b.bb, stack: s.stack, seed };
+    const c = { seats: ps.map((p) => (avOk(p.av) ? { id: p.id, name: p.name, av: avOk(p.av) } : { id: p.id, name: p.name })), sb: b.sb, bb: b.bb, stack: s.stack, seed };
     room.send("start", c); begin(c);
   }
   function begin(c) {
@@ -175,7 +179,7 @@ export function createOnline(env) {
   // all frames from the relay
   function onFrame(from, t, d) {
     if (t === "start") { if (!started && room && Array.isArray(d && d.seats) && d.seats.length >= 2 && d.seats.length <= MAX_PLAYERS && d.seats.every((s) => s && typeof s.id === "string" && typeof s.name === "string")) { if (room.hostIds.has(from) || d.seats[0].id === from) {   // the host is listed first; a Start can beat the first presence beat
-           d.seats.forEach((s) => { s.name = cleanName(s.name) || "Player"; }); begin({ seats: d.seats, sb: +d.sb || 5, bb: +d.bb || 10, stack: +d.stack || 1000, seed: d.seed >>> 0 }); } } return; }
+           d.seats.forEach((s) => { s.name = cleanName(s.name) || "Player"; if (s.av !== undefined && !avOk(s.av)) delete s.av; }); begin({ seats: d.seats, sb: +d.sb || 5, bb: +d.bb || 10, stack: +d.stack || 1000, seed: d.seed >>> 0 }); } } return; }
     if (t !== "g") return;
     if (!client) { preClient.push([from, d]); if (preClient.length > 4000) preClient.shift(); return; }
     if (d && d.k === "bye") { const ts = seatIds.indexOf(from); if (ts >= 0) markGone(ts, "left the table"); }

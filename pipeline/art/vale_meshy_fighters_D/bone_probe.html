@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset="utf-8"><title>probe</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+ld.load(q.get('file'), (g) => {
+  const sc = g.scene; const mixer = new THREE.AnimationMixer(sc); const out = {};
+  const names = ['forearm.L','hand.L','x_pavise_top','hand.R','x_spear_tip','chest'];
+  const get = n => sc.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)) ?? sc.getObjectByName(n);
+  const v = new THREE.Vector3();
+  for (const clip of (q.get('clips')||'idle,run').split(',')) {
+    const c = g.animations.find(a => a.name === clip); if (!c) { out[clip] = 'missing'; continue; }
+    mixer.stopAllAction(); const act = mixer.clipAction(c); act.play();
+    out[clip] = { tracks: c.tracks.filter(t => /forearm_?L|upper_arm_?L|hand_?L/.test(t.name)).map(t => t.name + ' n=' + t.times.length + ' v0=' + Array.from(t.values.slice(0,4)).map(x=>x.toFixed(3)).join(',') + ' v1=' + Array.from(t.values.slice(-4)).map(x=>x.toFixed(3)).join(',')), samples: [] };
+    for (let i = 0; i < 12; i++) {
+      act.time = c.duration * i / 12; mixer.update(0); sc.updateMatrixWorld(true);
+      const s = {}; for (const n of names) { const o = get(n); if (o) { o.getWorldPosition(v); s[n] = v.toArray().map(x => +x.toFixed(2)); } }
+      const t=s['x_pavise_top'], h=s['hand.L'], tp=s['x_spear_tip'], hr=s['hand.R']; const d=[t[0]-h[0],t[1]-h[1],t[2]-h[2]], e=[tp[0]-hr[0],tp[1]-hr[1],tp[2]-hr[2]];
+      s.shieldUp = +(d[1]/Math.hypot(...d)).toFixed(2); s.spearUp = +(e[1]/Math.hypot(...e)).toFixed(2);
+      out[clip].samples.push(s);
+    }
+  }
+  window.__out = out; document.title = 'ready';
+});
+</script></body></html>

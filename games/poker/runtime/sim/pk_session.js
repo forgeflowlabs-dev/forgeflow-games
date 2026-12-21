@@ -27,7 +27,9 @@
 
   // ---------- random bot names ----------
   const FIRST = ["Ada", "Ben", "Cleo", "Dax", "Elio", "Faye", "Gus", "Hana", "Ivo", "Juno", "Kit", "Lena", "Milo", "Nora", "Oz", "Pia", "Quin", "Rex", "Sia", "Theo", "Uma", "Vic", "Wren", "Xan", "Yara", "Zed", "Marta", "Otis", "Priya", "Ravi", "Sven", "Tamsin", "Una", "Viggo", "Wade", "Ximena", "Yusuf", "Zoe", "Bram", "Colm", "Dara", "Esme", "Finn", "Greta", "Hugo", "Iris", "Jax", "Kai", "Lior", "Mara", "Nico", "Odalys", "Pablo", "Reya", "Silas", "Tova", "Ugo", "Vera", "Wells", "Yuki"];
-  const SUFFIX = ["", "", "", " K.", " R.", " M.", "_77", "_21", "Poker", "Plays", "Jr", "_x", "1", "99"];
+  // the same number of entries as before (so a seeded table draws the same random numbers); 2026-12 dropped the gamer-tag suffixes
+  // ("_77", "Plays", "99"...), which made a table of opponents read like a list of accounts instead of people
+  const SUFFIX = ["", "", "", "", " K.", " R.", " M.", " T.", " B.", " S.", " L.", " D.", " P.", " W."];
   function randomName(rng, taken) { for (let i = 0; i < 40; i++) { const f = FIRST[Math.floor(rng() * FIRST.length)], s = SUFFIX[Math.floor(rng() * SUFFIX.length)]; const n = (s && s[0] !== " " && s[0] !== "_" && /[A-Z]/.test(s[0]) ? f + s : f + s).trim(); if (!taken || !taken.has(n)) return n; } return FIRST[Math.floor(rng() * FIRST.length)] + Math.floor(rng() * 90 + 10); }
 
   class Session {

@@ -1,0 +1,46 @@
+— bridge_standard: 2 humans on autopilot (their commands cross the wire)
+PASS every client connects and says hello
+PASS every client reaches the postgame
+PASS all humans were seated in the same match
+PASS clients agree on the result (winner, duration, every K/D/CS/gold)
+PASS the match seated every human as a human
+PASS no digest drift, no lost connection, no stray resume
+PASS every server tick lined up with the client sim
+PASS each profile booked the online match
+PASS the humans played: their commands reached every sim
+  bridge_standard: core after 729 s of game in 19.4 s
+— fray_standard: 3 humans on autopilot (their commands cross the wire)
+PASS every client connects and says hello
+PASS every client reaches the postgame
+PASS all humans were seated in the same match
+PASS clients agree on the result (winner, duration, every K/D/CS/gold)
+PASS the match seated every human as a human
+PASS no digest drift, no lost connection, no stray resume
+PASS every server tick lined up with the client sim
+PASS each profile booked the online match
+PASS the humans played: their commands reached every sim
+  fray_standard: time after 660 s of game in 13.5 s
+— rift_coop: 2 humans standing still
+PASS every client connects and says hello
+PASS every client reaches the postgame
+PASS all humans were seated in the same match
+PASS clients agree on the result (winner, duration, every K/D/CS/gold)
+PASS the match seated every human as a human
+PASS no digest drift, no lost connection, no stray resume
+PASS every server tick lined up with the client sim
+PASS each profile booked the online match
+  rift_coop: core after 1155 s of game in 46.5 s
+— bridge_standard: 2 humans on autopilot (their commands cross the wire)
+PASS every client connects and says hello
+PASS every client reaches the postgame
+PASS all humans were seated in the same match
+PASS clients agree on the result (winner, duration, every K/D/CS/gold)
+PASS the match seated every human as a human
+PASS no digest drift, no lost connection, no stray resume
+PASS every server tick lined up with the client sim
+PASS each profile booked the online match
+PASS a client whose connection dropped mid-match resumed its seat (replayed the missed ticks)
+PASS the humans played: their commands reached every sim
+  bridge_standard: core after 606 s of game in 17.5 s
+PASS the server ran every match to an end
+PASS probe_online

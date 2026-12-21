@@ -1,0 +1,11 @@
+[rig] task 01a28b31-6f72-7337-8668-1d00d008bef0 (balance 1798, batch spent so far 254)
+  rig: IN_PROGRESS 0%
+  rig: IN_PROGRESS 31%
+  rig: IN_PROGRESS 57%
+  rig: IN_PROGRESS 84%
+  rig: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\ulkro\rigged.glb 41302344
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\ulkro\anim_walking.glb 41417600
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\ulkro\anim_walking_armature.glb 225528
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\ulkro\anim_running.glb 41394056
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\ulkro\anim_running_armature.glb 201976

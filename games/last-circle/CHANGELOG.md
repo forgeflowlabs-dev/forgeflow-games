@@ -3,7 +3,12 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
-## 2026-12-17 - Vaulting: windows, fences, boxes, ledges (LIVE ?v=1797487312)
+## 2026-12-21 - Animation polish round 6 (LIVE ?v=1797843665)
+- Smoother upper body: chest no longer twitches when circle-strafing or flipping direction (spine twist rate-limited, 900 deg/s, side flips spread); gun follows the aim on the ground; turn-end and weapon-swap snaps gone; item-in-hand run/walk re-baked feet-down from Mixamo (new jog clip); bandage/item runs no longer foot-slide.
+- Known, accepted by the owner (12-21): in a jump while firing, the gun sits up to 2.4 deg further off the aim than before on ~1/3 of air frames (not visible at the chase camera); fixing it would undo the body-dip fix.
+- Gates on the merged tree: bootcheck, rigcheck, framecheck, feelcheck, player_dlcount, player_canopy, player_camwall, player_dive, p23_heal, p23_move, w10_gunhold, w10_vault all PASS; p23_settings colour-blind row red (pre-existing, red on live too).
+
+## 2026-12-17 - Vaulting: windows, fences, boxes, ledges (?v=1797487312)
 - Space while moving at an obstacle picks the move by height (PUBG/Apex style): low vault (Mixamo one-hand when running, two-hand when slow), window dive-through (two-hand), climb onto a low deep top, mantle onto a high top (sprint-to-wall-climb), tall fence climb + drop. Path and landing collision-checked; no vault into a wall or over a > 2.5 m drop. Fire/reload/emote locked during the move. Window colliders unchanged (cover, bullets, bot nav as before). Bots don't vault yet.
 - 5 baked clips (156 KB) from Mixamo LC_Vault; net fields vk/vs replicate the move. New gate w10_vault (106 rows) + plant w10_vault-plant-low-arc.
 - Known: the camera's wall pull-in jumps ~4 m closer while passing a window/fence (smooth after the weekly reset); two-client replication not yet exercised.

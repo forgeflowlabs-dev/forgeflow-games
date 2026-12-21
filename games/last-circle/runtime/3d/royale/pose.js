@@ -312,28 +312,34 @@ function applyAimChain(bones, pitchRad, weight) {
   const deg = pitchRad * _r2d;
   // trunk takes a minority share and is clamped to the anatomical budget
   const trunk = _clampD(deg * AIM.trunkShare, AIM.trunkUpMax, AIM.trunkDownMax);
-  applySpineAim(bones.spine2, trunk * AIM.trunkW.spine2 * _d2r * weight);
-  applySpineAim(bones.spine1, trunk * AIM.trunkW.spine1 * _d2r * weight);
-  applySpineAim(bones.spine,  trunk * AIM.trunkW.spine  * _d2r * weight);
+  applySpineAim(bones.spine2, trunk * AIM.trunkW.spine2 * _d2r, weight);
+  applySpineAim(bones.spine1, trunk * AIM.trunkW.spine1 * _d2r, weight);
+  applySpineAim(bones.spine,  trunk * AIM.trunkW.spine  * _d2r, weight);
   // whatever the trunk could not supply goes to the gaze chain, so the head
   // actually looks where the weapon points instead of riding the chest
   const gaze = _clampD(deg - trunk, -AIM.gazeSumMax, AIM.gazeSumMax);
-  applySpineAim(bones.neck, _clampD(gaze * AIM.neckW, -AIM.neckMax, AIM.neckMax) * _d2r * weight);
-  applySpineAim(bones.head, _clampD(gaze * AIM.headW, -AIM.headMax, AIM.headMax) * _d2r * weight);
+  applySpineAim(bones.neck, _clampD(gaze * AIM.neckW, -AIM.neckMax, AIM.neckMax) * _d2r, weight);
+  applySpineAim(bones.head, _clampD(gaze * AIM.headW, -AIM.headMax, AIM.headMax) * _d2r, weight);
 }
 
 /** Absolute (not cumulative) spine aim-bend.
- *  The first call caches the bone's rest rotation.x; every later call assigns
- *  rest + offset, so the pose can never compound frame over frame and always
- *  returns to rest when the offset is 0. */
-function applySpineAim(bone, off) {
+ *  The first call caches the bone's rest rotation.x; the pose target is rest + offset x weight, so it can never compound frame
+ *  over frame and returns to rest when the offset is 0. At weight 1 the bone is SET to that target (as always). Below 1 the bone
+ *  moves from the clip's own value toward it by the weight (anim3 r6 fix1): the target used to be set at ANY weight, so while an
+ *  arm pose faded out the spine stayed held upright at rest and the clip's lean (a run's ~22-27 deg) appeared in ONE frame when
+ *  the caller stopped calling at weight 0.02. Now the chest eases between the pose and the clip with the weight. */
+function applySpineAim(bone, off, w) {
   if (!bone) return;
   if (bone.userData._aimBaseX === undefined) bone.userData._aimBaseX = bone.rotation.x;
-  bone.rotation.x = bone.userData._aimBaseX + (off || 0);
+  const t = bone.userData._aimBaseX + (off || 0) * w;
+  bone.rotation.x = w >= 1 ? t : bone.rotation.x + (t - bone.rotation.x) * w;
 }
 
-export function applyArmPose(obj, bones, mode, weight, pitch, yawOff) {
-  if (!bones || weight <= 0) return;
+export function applyArmPose(obj, bones, mode, weight, pitch, yawOff, spineW) {
+  // spineW (anim3 r6 fix1): the weight of the spine / gaze chain when it differs from the arms' (a glide pose handing the arms to
+  // a Mixamo gun clip fast on touchdown while the chest still eases to the clip); undefined = the arm weight, as before
+  const sw = Math.min(1, spineW == null ? weight : spineW);
+  if (!bones || (weight <= 0 && !(sw > 0))) return;
   const P = POSES[mode];
   if (!P) return;
   obj.getWorldQuaternion(_oq);
@@ -346,7 +352,6 @@ export function applyArmPose(obj, bones, mode, weight, pitch, yawOff) {
   const T = pk ? P.map((d) => tiltDir(d, pk * 0.85)) : P;
   // scale the spine aim-bend by the pose weight so it fades in/out with the arms
   // (the mixer re-keys Spine01/02 each frame, so the += stays bounded)
-  const sw = Math.min(1, weight);
   // These used to be `+=`, on the stated assumption that "the mixer re-keys
   // Spine01/02 each frame, so the += stays bounded". That assumption is FALSE on
   // these Meshy rigs — the locomotion clips do not key the spine chain at all,
@@ -357,6 +362,7 @@ export function applyArmPose(obj, bones, mode, weight, pitch, yawOff) {
   // head to the sky, for the rest of the match.
   // Capture the un-posed value once per bone and SET an absolute offset instead.
   applyAimChain(bones, pk, sw);
+  if (weight <= 0.02) return;
   const bl = 0.92 * Math.min(1, weight);
   aim(bones.rArm, bones.rFore, _oq, T[0][0], T[0][1], T[0][2], bl);
   aim(bones.lArm, bones.lFore, _oq, T[2][0], T[2][1], T[2][2], bl);

@@ -12,7 +12,7 @@
 import { mulberry32, hashSeed, clamp, lerp } from "./prng.js";
 import { TerrainField } from "./terrain.js";
 import { pickDriveStep } from "./drive.js";
-import { fallDamageFor, stepRust, isTankInRustWater, rustMeter, RUST } from "./hazards.js";
+import { fallDamageFor, stepRust, isTankInRustWater, rustMeter, RUST, pressureStage, pressureDamagePct, pressureShellMult, zoneStartRadius, zoneRadiusAt, zoneDamageFor, eyeDamageFor, PRESSURE } from "./hazards.js";
 import { ECONOMY } from "./economy.js";
 import { getWeapon, WEAPON_ORDER } from "../data/weapons.js";
 import { getMode, TEAM_META, FFA_PALETTE } from "../data/modes.js";
@@ -257,7 +257,10 @@ export class MatchSim {
   constructor(cfg = {}) {
     this.seed = (cfg.seed != null ? cfg.seed : 123456789) >>> 0;
     this.modeId = cfg.modeId || "solo";
-    this.mode = getMode(this.modeId);
+    // Owner rule 2026-12-16: every mode ends only by complete destruction, so the FFA "everyone stays on the field"
+    // repair (keepAllOnField) is off everywhere. The mode table (data/modes.js) is shared with the menu, so the
+    // override lives here, in the one authoritative rules engine used by local play and the room server.
+    this.mode = { ...getMode(this.modeId), keepAllOnField: false };
     this.arenaId = cfg.arenaId || "redrock_rift";
     this.friendlyFire = cfg.friendlyFire != null ? !!cfg.friendlyFire : !!this.mode.friendlyFireDefault;
     this.stageCap = cfg.stageCap || 3;
@@ -487,6 +490,9 @@ export class MatchSim {
   }
 
   startMatch() {
+    // Canyon storm safe-zone centre: fixed for the whole match from the starting terrain (deterministic per seed).
+    this._zoneCenter = this._pickZoneCenter();
+    this._zoneStart = null;
     this.volleyIndex = 1;
     this.turnNumber = 0;
     this.activeSeat = 0;
@@ -857,7 +863,7 @@ export class MatchSim {
       }
       const tip = barrelTipForTank(tank, cmd.yawDeg, cmd.pitchDeg);
       const speed = powerToSpeed(cmd.powerPct, weapon) * (tank.speedMult || 1.0);
-      const dmgBoost = (tank.dmgMult || 1.0) * (tank.overchargeActive ? 1.35 : 1.0);
+      const dmgBoost = (tank.dmgMult || 1.0) * (tank.overchargeActive ? 1.35 : 1.0) * pressureShellMult(this.pressureStage());
       tank.overchargeActive = false;
       const cosP = Math.cos(tip.pitchRad);
       const vx = cosP * Math.cos(tip.yawRad) * speed;
@@ -927,153 +933,14 @@ export class MatchSim {
       if (!anyActive) break;
 
       const t0 = simTime;
-      const t1 = simTime + SIM_DT;
       const stepImpacts = [];
       const spawnedSubs = [];
+      const allocId = () => nextProjId++;
 
       for (let i = 0; i < projectiles.length; i++) {
         const p = projectiles[i];
         if (!p.active) continue;
-
-        const w = p.weapon;
-        const x0 = p.x, y0 = p.y, z0 = p.z;
-        const vx0 = p.vx, vy0 = p.vy, vz0 = p.vz;
-
-        const vx1 = vx0 + this.wind * w.windScale * SIM_DT;
-        const vz1 = vz0 + this.windZ * w.windScale * SIM_DT;
-        const vy1 = vy0 - GRAVITY * w.gravityScale * SIM_DT;
-
-        const x1 = x0 + (vx0 + vx1) * 0.5 * SIM_DT;
-        const y1 = y0 + (vy0 + vy1) * 0.5 * SIM_DT;
-        const z1 = z0 + (vz0 + vz1) * 0.5 * SIM_DT;
-        const nextFlight = p.flightTime + SIM_DT;
-
-        if (
-          x1 < this.terrain.xMin - WORLD_OUT_MARGIN ||
-          x1 > this.terrain.xMax + WORLD_OUT_MARGIN ||
-          z1 < this.terrain.zMin - WORLD_OUT_MARGIN ||
-          z1 > this.terrain.zMax + WORLD_OUT_MARGIN ||
-          y1 < -5.0
-        ) {
-          p.x = x1; p.y = y1; p.z = z1; p.vx = vx1; p.vy = vy1; p.vz = vz1;
-          p.active = false;
-          p.endReason = "out_of_bounds";
-          p.endTime = round4(t1);
-          p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
-          events.push({
-            type: "out_of_bounds",
-            t: round4(t1),
-            projId: p.id,
-            seat: p.ownerSeat,
-            x: round3(x1),
-            y: round3(y1),
-            z: round3(z1),
-          });
-          continue;
-        }
-
-        const hit = this._sweepSegment3D(p, x0, y0, z0, x1, y1, z1);
-        if (hit) {
-          const hitTime = t0 + hit.alpha * SIM_DT;
-          p.x = hit.x; p.y = hit.y; p.z = hit.z;
-          p.vx = lerp(vx0, vx1, hit.alpha);
-          p.vy = lerp(vy0, vy1, hit.alpha);
-          p.vz = lerp(vz0, vz1, hit.alpha);
-          p.flightTime += hit.alpha * SIM_DT;
-          p.active = false;
-          p.endReason = hit.kind;
-          p.endTime = round4(hitTime);
-          p.samples.push({ t: round4(hitTime), x: round3(hit.x), y: round3(hit.y), z: round3(hit.z) });
-
-          stepImpacts.push({
-            proj: p,
-            t: hitTime,
-            x: hit.x,
-            y: hit.y,
-            z: hit.z,
-            kind: hit.kind,
-            directTankSeat: hit.tankSeat,
-            directStructId: hit.structId || null,
-          });
-          continue;
-        }
-
-        p.x = x1; p.y = y1; p.z = z1;
-        p.vx = vx1; p.vy = vy1; p.vz = vz1;
-        p.flightTime = nextFlight;
-
-        if ((stepIndex & 3) === 3) {
-          p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
-        }
-
-        // Cluster Shell 3D cone airburst
-        if (w.split && !p.hasSplit && !p.isSubmunition && p.flightTime >= w.split.minFlightTime) {
-          const groundBelow = this.terrain.sampleHeight(x1, z1);
-          const nearGroundDescending = vy1 < 0 && (y1 - groundBelow) <= 13.5;
-          if (vy1 <= w.split.triggerVy || nearGroundDescending) {
-            p.hasSplit = true;
-            p.active = false;
-            p.endReason = "split";
-            p.endTime = round4(t1);
-            p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
-
-            const hLen = Math.hypot(vx1, vz1) || 1;
-            const fwdX = vx1 / hLen, fwdZ = vz1 / hLen;
-            const sideX = -fwdZ, sideZ = fwdX;
-
-            const subIds = [];
-            for (let k = 0; k < w.split.count; k++) {
-              const sid = nextProjId++;
-              subIds.push(sid);
-              const subWeapon = {
-                ...w,
-                craterRadius: w.split.craterRadius,
-                carveDepth: w.split.carveDepth,
-                splashRadius: w.split.splashRadius,
-                damageMax: w.split.damageMax,
-                directBonus: w.split.directBonus,
-                split: null,
-              };
-              const alongSpread = w.split.spreadVx[k] * 0.72;
-              const crossSpread = ((k % 2 === 0 ? 1 : -1) * Math.ceil(k * 0.5)) * 2.1;
-              spawnedSubs.push({
-                id: sid,
-                parentId: p.id,
-                ownerSeat: p.ownerSeat,
-                ownerTeam: p.ownerTeam,
-                ownerName: p.ownerName,
-                weaponId: p.weaponId,
-                weapon: subWeapon,
-                dmgBoost: p.dmgBoost || 1.0,
-                splashMult: p.splashMult || 1.0,
-                isSubmunition: true,
-                x: x1,
-                y: y1,
-                z: z1,
-                vx: vx1 + fwdX * alongSpread + sideX * crossSpread,
-                vy: vy1 + w.split.boostVy[k],
-                vz: vz1 + fwdZ * alongSpread + sideZ * crossSpread,
-                spawnTime: round4(t1),
-                flightTime: 0,
-                hasSplit: true,
-                active: true,
-                samples: [{ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) }],
-                endReason: null,
-                endTime: 0,
-              });
-            }
-            events.push({
-              type: "split",
-              t: round4(t1),
-              projId: p.id,
-              seat: p.ownerSeat,
-              x: round3(x1),
-              y: round3(y1),
-              z: round3(z1),
-              subIds,
-            });
-          }
-        }
+        this._stepProjectile3D(p, t0, stepIndex, stepImpacts, spawnedSubs, events, allocId);
       }
 
       if (spawnedSubs.length) {
@@ -1085,7 +952,7 @@ export class MatchSim {
         this._resolveImpactBatch3D(stepImpacts, events);
       }
 
-      simTime = t1;
+      simTime = t0 + SIM_DT;
       stepIndex += 1;
     }
 
@@ -1093,6 +960,8 @@ export class MatchSim {
     // Rust clock advances once per tank per OWN turn (alternating modes: only the tank that acted; simultaneous:
     // everyone), after its move — so a tank that is warned always gets a full turn to drive out first.
     this._applyRustHazard(events, round4(simTime + 0.05), acting);
+    // Canyon storm (end-game pressure): applied after every other damage source, before the win check.
+    const pressureReport = this._applyPressure(events, round4(simTime + 0.06));
 
     const terrainHash = this.terrain.hash();
     const volleyNum = this.volleyIndex;
@@ -1135,6 +1004,7 @@ export class MatchSim {
       nextActiveSeat: this.activeSeat,
       nextVolleyIndex: this.volleyIndex,
       repairedSeats: this.lastRepairedSeats || [],
+      pressure: pressureReport,
     };
 
     this.history.push({
@@ -1145,6 +1015,160 @@ export class MatchSim {
     });
 
     return report;
+  }
+
+  /**
+   * One fixed SIM_DT (120 Hz) step of one active shell: wind + gravity (trapezoid), world bounds, 3D sweep against
+   * tanks / structures / heightfield, and the cluster airburst. Shared by the volley resolver above and the real-time
+   * Live mode (sim/live_sim.js) so a shell flies and hits identically in both. Impacts are queued in `stepImpacts`
+   * (the caller resolves them as one batch), cluster bomblets in `spawnedSubs`; `allocId()` hands out projectile ids.
+   * `p.samples` (replay trail) is optional: Live mode passes null and skips sampling.
+   */
+  _stepProjectile3D(p, t0, stepIndex, stepImpacts, spawnedSubs, events, allocId) {
+    const t1 = t0 + SIM_DT;
+    {
+      {
+        const w = p.weapon;
+        const x0 = p.x, y0 = p.y, z0 = p.z;
+        const vx0 = p.vx, vy0 = p.vy, vz0 = p.vz;
+
+        const vx1 = vx0 + this.wind * w.windScale * SIM_DT;
+        const vz1 = vz0 + this.windZ * w.windScale * SIM_DT;
+        const vy1 = vy0 - GRAVITY * w.gravityScale * SIM_DT;
+
+        const x1 = x0 + (vx0 + vx1) * 0.5 * SIM_DT;
+        const y1 = y0 + (vy0 + vy1) * 0.5 * SIM_DT;
+        const z1 = z0 + (vz0 + vz1) * 0.5 * SIM_DT;
+        const nextFlight = p.flightTime + SIM_DT;
+
+        if (
+          x1 < this.terrain.xMin - WORLD_OUT_MARGIN ||
+          x1 > this.terrain.xMax + WORLD_OUT_MARGIN ||
+          z1 < this.terrain.zMin - WORLD_OUT_MARGIN ||
+          z1 > this.terrain.zMax + WORLD_OUT_MARGIN ||
+          y1 < -5.0
+        ) {
+          p.x = x1; p.y = y1; p.z = z1; p.vx = vx1; p.vy = vy1; p.vz = vz1;
+          p.active = false;
+          p.endReason = "out_of_bounds";
+          p.endTime = round4(t1);
+          if (p.samples) p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
+          events.push({
+            type: "out_of_bounds",
+            t: round4(t1),
+            projId: p.id,
+            seat: p.ownerSeat,
+            x: round3(x1),
+            y: round3(y1),
+            z: round3(z1),
+          });
+          return;
+        }
+
+        const hit = this._sweepSegment3D(p, x0, y0, z0, x1, y1, z1);
+        if (hit) {
+          const hitTime = t0 + hit.alpha * SIM_DT;
+          p.x = hit.x; p.y = hit.y; p.z = hit.z;
+          p.vx = lerp(vx0, vx1, hit.alpha);
+          p.vy = lerp(vy0, vy1, hit.alpha);
+          p.vz = lerp(vz0, vz1, hit.alpha);
+          p.flightTime += hit.alpha * SIM_DT;
+          p.active = false;
+          p.endReason = hit.kind;
+          p.endTime = round4(hitTime);
+          if (p.samples) p.samples.push({ t: round4(hitTime), x: round3(hit.x), y: round3(hit.y), z: round3(hit.z) });
+
+          stepImpacts.push({
+            proj: p,
+            t: hitTime,
+            x: hit.x,
+            y: hit.y,
+            z: hit.z,
+            kind: hit.kind,
+            directTankSeat: hit.tankSeat,
+            directStructId: hit.structId || null,
+          });
+          return;
+        }
+
+        p.x = x1; p.y = y1; p.z = z1;
+        p.vx = vx1; p.vy = vy1; p.vz = vz1;
+        p.flightTime = nextFlight;
+
+        if (p.samples && (stepIndex & 3) === 3) {
+          p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
+        }
+
+        // Cluster Shell 3D cone airburst
+        if (w.split && !p.hasSplit && !p.isSubmunition && p.flightTime >= w.split.minFlightTime) {
+          const groundBelow = this.terrain.sampleHeight(x1, z1);
+          const nearGroundDescending = vy1 < 0 && (y1 - groundBelow) <= 13.5;
+          if (vy1 <= w.split.triggerVy || nearGroundDescending) {
+            p.hasSplit = true;
+            p.active = false;
+            p.endReason = "split";
+            p.endTime = round4(t1);
+            if (p.samples) p.samples.push({ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) });
+
+            const hLen = Math.hypot(vx1, vz1) || 1;
+            const fwdX = vx1 / hLen, fwdZ = vz1 / hLen;
+            const sideX = -fwdZ, sideZ = fwdX;
+
+            const subIds = [];
+            for (let k = 0; k < w.split.count; k++) {
+              const sid = allocId();
+              subIds.push(sid);
+              const subWeapon = {
+                ...w,
+                craterRadius: w.split.craterRadius,
+                carveDepth: w.split.carveDepth,
+                splashRadius: w.split.splashRadius,
+                damageMax: w.split.damageMax,
+                directBonus: w.split.directBonus,
+                split: null,
+              };
+              const alongSpread = w.split.spreadVx[k] * 0.72;
+              const crossSpread = ((k % 2 === 0 ? 1 : -1) * Math.ceil(k * 0.5)) * 2.1;
+              spawnedSubs.push({
+                id: sid,
+                parentId: p.id,
+                ownerSeat: p.ownerSeat,
+                ownerTeam: p.ownerTeam,
+                ownerName: p.ownerName,
+                weaponId: p.weaponId,
+                weapon: subWeapon,
+                dmgBoost: p.dmgBoost || 1.0,
+                splashMult: p.splashMult || 1.0,
+                isSubmunition: true,
+                x: x1,
+                y: y1,
+                z: z1,
+                vx: vx1 + fwdX * alongSpread + sideX * crossSpread,
+                vy: vy1 + w.split.boostVy[k],
+                vz: vz1 + fwdZ * alongSpread + sideZ * crossSpread,
+                spawnTime: round4(t1),
+                flightTime: 0,
+                hasSplit: true,
+                active: true,
+                samples: p.samples ? [{ t: round4(t1), x: round3(x1), y: round3(y1), z: round3(z1) }] : null,
+                endReason: null,
+                endTime: 0,
+              });
+            }
+            events.push({
+              type: "split",
+              t: round4(t1),
+              projId: p.id,
+              seat: p.ownerSeat,
+              x: round3(x1),
+              y: round3(y1),
+              z: round3(z1),
+              subIds,
+            });
+          }
+        }
+      }
+    }
   }
 
   _resolveSimultaneousMovement3D(committed) {
@@ -1767,8 +1791,8 @@ export class MatchSim {
           }
         }
 
-        // Environmental Magma Hazard in Basalt Caldera!
-        if (this.advancedCombat && this.arenaId === "basalt_caldera" && this.terrain.arena.waterY != null) {
+        // Environmental Magma Hazard in Basalt Caldera! (Live mode sets impactLava=false and burns per second instead.)
+        if (this.advancedCombat && this.impactLava !== false && this.arenaId === "basalt_caldera" && this.terrain.arena.waterY != null) {
           const lavaY = this.terrain.arena.waterY + 0.38;
           for (const tank of this.tanks) {
             if (!tank.alive) continue;
@@ -2083,7 +2107,10 @@ export class MatchSim {
   }
 
   _advancePhaseAndEvaluate(events) {
-    const winningShot = this._extractWinningShot(events);
+    // A match the storm decided has no "winning shot" unless a shell itself was lethal (no misleading replay).
+    const stormDecided = events.some((e) => e.type === "destroyed" && e.cause === "pressure");
+    const shellLethal = events.some((e) => e.type === "impact" && e.hits && e.hits.some((h) => h.lethal && !h.isSelf));
+    const winningShot = stormDecided && !shellLethal ? null : this._extractWinningShot(events);
 
     if (!this.mode.keepAllOnField) {
       if (this.mode.teams) {
@@ -2118,18 +2145,20 @@ export class MatchSim {
             winnerTeam: null,
             winnerSeat: null,
             title: "DOUBLE KNOCKOUT — DRAW!",
-            subtitle: "Both commanders landed simultaneous lethal shells.",
+            subtitle: "The last tanks standing were destroyed in the same volley.",
             winningShot,
           });
         }
         if (alive.length === 1) {
           const w = alive[0];
+          const when = this.mode.turnType === "alternating" ? "Round " + this.volleyIndex : "Volley " + this.volleyIndex;
+          const isFfa = this.tanks.length > 2;
           return this._finalizeResult({
-            outcome: "solo_win",
+            outcome: this.mode.id === "ffa" ? "ffa_win" : "solo_win",
             winnerTeam: w.team,
             winnerSeat: w.seat,
-            title: `${w.name.toUpperCase()} WINS!`,
-            subtitle: `Rival tank destroyed in ${this.mode.turnType === "alternating" ? "Round " + this.volleyIndex : "Volley " + this.volleyIndex}.`,
+            title: isFfa ? `${w.name.toUpperCase()} IS THE LAST TANK STANDING!` : `${w.name.toUpperCase()} WINS!`,
+            subtitle: isFfa ? `Every rival tank destroyed by ${when}.` : `Rival tank destroyed in ${when}.`,
             winningShot,
           });
         }
@@ -2146,106 +2175,221 @@ export class MatchSim {
       const wrappedRound = next <= this.activeSeat;
       this.activeSeat = next;
       if (wrappedRound) this.volleyIndex += 1;
-
-      const maxRounds = this.mode.maxRounds || 8;
-      if (this.volleyIndex > maxRounds) {
-        return this._evaluateRoundCapResult(winningShot);
-      }
     } else {
       this.volleyIndex += 1;
-      const maxVolleys = this.mode.maxVolleys || 6;
-      if (this.volleyIndex > maxVolleys) {
-        return this._evaluateRoundCapResult(winningShot);
-      }
     }
+    // No volley / round cap (owner rule 2026-12-16): the match only ends above, by destruction. The canyon storm
+    // (_applyPressure) guarantees it happens by volley/round pressureAfter() + PRESSURE.stagePct.length.
 
     this._beginPlanningWindow();
     return null;
   }
 
-  _evaluateRoundCapResult(winningShot) {
-    if (this.mode.id === "ffa") {
-      const sorted = [...this.tanks].sort((a, b) => b.damageDealt - a.damageDealt);
-      const topDmg = sorted[0].damageDealt;
-      const tied = sorted.filter((t) => t.damageDealt === topDmg);
-      if (tied.length > 1) {
-        return this._finalizeResult({
-          outcome: "draw",
-          winnerTeam: null,
-          winnerSeat: null,
-          title: "CANYON STANDOFF — DRAW!",
-          subtitle: `Tied at ${topDmg} opponent damage after 6 volleys.`,
-          winningShot,
-        });
-      }
-      const w = sorted[0];
-      return this._finalizeResult({
-        outcome: "ffa_win",
-        winnerTeam: w.team,
-        winnerSeat: w.seat,
-        title: `${w.name.toUpperCase()} CLAIMS THE CROWN!`,
-        subtitle: `${w.damageDealt} damage dealt to opponents across 6 volleys.`,
-        winningShot,
-      });
-    }
+  /** Volley (simultaneous) / round (turn-based) after which the canyon storm starts — the old match cap. */
+  pressureAfter() {
+    if (this.mode.pressureAfter != null) return this.mode.pressureAfter;
+    return this.mode.turnType === "alternating" ? this.mode.maxRounds || 8 : this.mode.maxVolleys || 6;
+  }
 
-    // v12: round-cap tiebreaks compare the share of hull remaining (HP / max HP), not absolute HP — before, an
-    // upgraded 237-HP tank "won on health" against a 108-HP bot without landing a shot.
-    const hullShare = (list) => {
-      const max = list.reduce((s, t) => s + Math.max(1, t.maxHp || 100), 0);
-      const hp = list.filter((t) => t.alive).reduce((s, t) => s + Math.max(0, t.hp), 0);
-      return Math.round((hp / Math.max(1, max)) * 10000) / 10000;
+  /** Storm stage of the CURRENT volley/round (0 = no storm yet). */
+  pressureStage() {
+    return pressureStage(this.volleyIndex, this.pressureAfter());
+  }
+
+  /** Last volley/round by which every match is guaranteed to be decided. */
+  pressureDeadline() {
+    // circle at minimum + 100 % step reached by stage stagePct.length; from then ≥ 1 tank is destroyed per storm volley
+    return this.pressureAfter() + PRESSURE.stagePct.length + Math.max(0, this.tanks.length - 2);
+  }
+
+  /** Does the turn being resolved end the current round? (simultaneous: every volley is a round) */
+  _turnEndsRound() {
+    if (this.mode.turnType !== "alternating") return true;
+    const total = this.tanks.length;
+    let next = (this.activeSeat + 1) % total;
+    for (let k = 0; k < total; k++) {
+      const cand = (this.activeSeat + 1 + k) % total;
+      if (this.tanks[cand].alive) { next = cand; break; }
+    }
+    return next <= this.activeSeat;
+  }
+
+  /**
+   * Safe-zone centre: the dry, drivable point nearest the arena centre (0,0) — every arena's spawn sides are
+   * symmetric about it — searched on a fixed 2 m spiral, so it never sits in oasis water or magma.
+   */
+  _pickZoneCenter() {
+    const arena = this.terrain.arena || {};
+    const wet = arena.waterY != null && arena.hazardWater && arena.hazardWater !== "ice" ? arena.waterY + 1.4 : -Infinity;
+    const ok = (x, z) => this.terrain.sampleHeight(x, z) > wet && this.terrain.sampleGradient(x, z, 1.2).mag <= 0.6;
+    if (ok(0, 0)) return [0, 0];
+    for (let ring = 1; ring <= 30; ring++) {
+      const r = ring * 2;
+      const n = Math.max(8, Math.round((2 * Math.PI * r) / 2));
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const x = round2(Math.cos(a) * r), z = round2(Math.sin(a) * r);
+        if (ok(x, z)) return [x, z];
+      }
+    }
+    return [0, 0];
+  }
+
+  _zoneDist(t) {
+    const c = this._zoneCenter || [0, 0];
+    return Math.hypot(t.x - c[0], (t.z || 0) - c[1]);
+  }
+
+  /** Fixes the starting circle: just wide enough to hold every living tank (nobody is outside when it appears). */
+  _ensureZoneStart() {
+    if (!this._zoneCenter) this._zoneCenter = this._pickZoneCenter();
+    if (this._zoneStart == null) {
+      const far = this.tanks.filter((t) => t.alive).reduce((m, t) => Math.max(m, this._zoneDist(t)), 0);
+      this._zoneStart = round2(zoneStartRadius(far));
+    }
+    return this._zoneStart;
+  }
+
+  /** Current safe zone for players / opponents: radius enforced at the end of THIS volley (null = no zone yet). */
+  pressureZone() {
+    const stage = this.pressureStage();
+    const center = this._zoneCenter || [0, 0];
+    if (stage <= 0) return { stage: 0, center, radius: this._zoneStart != null ? this._zoneStart : null };
+    return { stage, center, radius: round2(zoneRadiusAt(this._ensureZoneStart(), stage)) };
+  }
+
+  _pressureInfo(stage, phase, upcoming = false, caught = 0, farthestHit = false) {
+    const unit = this.mode.turnType === "alternating" ? "round" : "volley";
+    const after = this.pressureAfter();
+    const start = this._zoneStart;
+    const r = start == null ? null : round2(zoneRadiusAt(start, stage));
+    const rNext = start == null ? null : round2(zoneRadiusAt(start, stage + 1));
+    const pct = pressureDamagePct(stage);
+    const nextPct = pressureDamagePct(stage + 1);
+    const boostPct = Math.round((pressureShellMult(stage) - 1) * 100);
+    let message = "";
+    if (phase === "warning") {
+      message = `Final ${unit} before the canyon storm! From the next ${unit} the weather turns on the edges of the canyon. Tanks caught out in it lose hull; the calm is near the centre.`;
+    } else if (phase === "storm" && upcoming) {
+      message = r > PRESSURE.minRadius
+        ? `CANYON STORM ${stage}: end this ${unit} within ${Math.round(r)} m of the canyon centre, in the calmer air, or lose at least ${pct}% hull.`
+        : `CANYON STORM ${stage}: the calm has shrunk to its smallest (${Math.round(r)} m). Tanks caught out in the storm lose at least ${pct}% hull; if everyone is in the calm, the tank farthest out does.`;
+    } else if (phase === "storm") {
+      const who = farthestHit
+        ? "The tank farthest out in the storm lost hull."
+        : caught > 0 ? `${caught} tank${caught > 1 ? "s" : ""} caught out in the storm lost hull.` : "Every tank made it to calmer air.";
+      message = rNext > PRESSURE.minRadius
+        ? `CANYON STORM ${stage}: ${who} The calm shrinks to ${Math.round(rNext)} m next ${unit}.`
+        : `CANYON STORM ${stage}: ${who} The calm is at its smallest (${Math.round(rNext)} m).`;
+    }
+    return {
+      active: stage > 0,
+      phase, // "calm" | "warning" | "storm"
+      stage,
+      startsAfter: after,
+      unit,
+      zoneCenter: [...(this._zoneCenter || [0, 0])],
+      zoneRadius: phase === "calm" || (phase === "warning" && upcoming) ? null : r, // metres; null = no zone yet
+      nextZoneRadius: phase === "calm" ? null : rNext,
+      dmgPct: pct, // base % of max hull for a tank just outside (×2 at 25 m outside)
+      nextDmgPct: phase === "calm" ? 0 : nextPct,
+      shellBoostPct: boostPct,
+      decidedBy: this.pressureDeadline(),
+      message,
     };
-    if (this.mode.teams) {
-      const team0 = this.tanks.filter((t) => t.team === 0);
-      const team1 = this.tanks.filter((t) => t.team === 1);
-      const hp0 = team0.filter((t) => t.alive).reduce((s, t) => s + t.hp, 0);
-      const hp1 = team1.filter((t) => t.alive).reduce((s, t) => s + t.hp, 0);
-      const sh0 = hullShare(team0);
-      const sh1 = hullShare(team1);
-      if (sh0 === sh1) {
-        return this._finalizeResult({
-          outcome: "draw",
-          winnerTeam: null,
-          winnerSeat: null,
-          title: "DEAD EVEN — DRAW!",
-          subtitle: `Both teams tied at ${hp0} remaining hull integrity after 6 volleys.`,
-          winningShot,
-        });
-      }
-      const wTeam = sh0 > sh1 ? 0 : 1;
-      const wSh = Math.max(sh0, sh1), lSh = Math.min(sh0, sh1);
-      return this._finalizeResult({
-        outcome: "team_win",
-        winnerTeam: wTeam,
-        winnerSeat: null,
-        title: `TEAM ${TEAM_META[wTeam].name.toUpperCase()} WINS ON HULL LEAD!`,
-        subtitle: `${Math.round(wSh * 100)}% vs. ${Math.round(lSh * 100)}% hull remaining (${wTeam === 0 ? hp0 : hp1} HP vs. ${wTeam === 0 ? hp1 : hp0} HP) after 6 volleys.`,
-        winningShot,
-      });
-    }
+  }
 
-    const share = (t) => hullShare([t]);
-    const sorted = [...this.tanks].sort((a, b) => share(b) - share(a) || a.seat - b.seat);
-    if (share(sorted[0]) === share(sorted[1])) {
-      return this._finalizeResult({
-        outcome: "draw",
-        winnerTeam: null,
-        winnerSeat: null,
-        title: "ROUND CAP — DRAW!",
-        subtitle: `Both commanders tied at ${sorted[0].hp} HP at the round limit.`,
-        winningShot,
+  /**
+   * Canyon storm (see hazards.js PRESSURE). Applied once per volley (turn-based: once per round, when the round
+   * ends) to every living tank OUTSIDE the safe zone, at the same instant. Emits a "pressure" event (phase
+   * warning|storm, player-facing `message`, zoneCenter/zoneRadius) plus "pressure_damage" / "destroyed" events.
+   */
+  _applyPressure(events, atTime) {
+    const stage = this.pressureStage();
+    const after = this.pressureAfter();
+    const endsRound = this._turnEndsRound();
+    if (stage <= 0) {
+      if (endsRound && this.volleyIndex === after) {
+        this._ensureZoneStart(); // the circle appears around everyone still alive
+        const info = this._pressureInfo(0, "warning");
+        info.nextDmgPct = pressureDamagePct(1);
+        events.push({ type: "pressure", t: atTime, ...info });
+        return info;
+      }
+      return this._pressureInfo(0, "calm");
+    }
+    this._ensureZoneStart();
+    if (!endsRound) return { ...this._pressureInfo(stage, "storm", true), message: "", pending: true };
+    // The shells already settled it (one side or none left): the storm never turns a won fight into a draw.
+    const sidesAlive = new Set(this.tanks.filter((t) => t.alive).map((t) => (this.mode.teams ? t.team : t.seat)));
+    if (sidesAlive.size < 2) return this._pressureInfo(stage, "storm", false, 0);
+    const radius = zoneRadiusAt(this._zoneStart, stage);
+    const pct = pressureDamagePct(stage);
+    const victims = [];
+    const dmgEvents = [];
+    for (const tank of this.tanks) {
+      if (!tank.alive) continue;
+      const dist = this._zoneDist(tank);
+      let dmg = zoneDamageFor(tank.maxHp, stage, dist, radius);
+      if (dmg <= 0) continue;
+      const hpBefore = tank.hp;
+      if (pct >= 100) dmg = Math.max(dmg, hpBefore);
+      tank.hp = Math.max(0, tank.hp - dmg);
+      tank.pressureDamageTaken = (tank.pressureDamageTaken || 0) + Math.min(hpBefore, dmg);
+      dmgEvents.push({
+        type: "pressure_damage",
+        t: atTime,
+        seat: tank.seat,
+        name: tank.name,
+        dmg: Math.min(hpBefore, dmg),
+        hpAfter: tank.hp,
+        stage,
+        outsideBy: round2(Math.max(0, dist - radius)),
+        x: round3(tank.x),
+        y: round3(tank.y),
+        z: round3(tank.z || 0),
+      });
+      if (tank.hp <= 0 && hpBefore > 0) victims.push(tank);
+    }
+    // Circle at its minimum and everyone inside: the tank(s) farthest from the eye take the stage's base loss.
+    let farthestSeats = [];
+    if (dmgEvents.length === 0 && radius <= PRESSURE.minRadius) {
+      const alive = this.tanks.filter((t) => t.alive);
+      const far = alive.reduce((m, t) => Math.max(m, round2(this._zoneDist(t))), 0);
+      for (const tank of alive) {
+        if (round2(this._zoneDist(tank)) < far) continue;
+        const hpBefore = tank.hp;
+        const dmg = pct >= 100 ? hpBefore : eyeDamageFor(tank.maxHp, stage);
+        tank.hp = Math.max(0, tank.hp - dmg);
+        tank.pressureDamageTaken = (tank.pressureDamageTaken || 0) + Math.min(hpBefore, dmg);
+        farthestSeats.push(tank.seat);
+        dmgEvents.push({
+          type: "pressure_damage", t: atTime, seat: tank.seat, name: tank.name, dmg: Math.min(hpBefore, dmg),
+          hpAfter: tank.hp, stage, outsideBy: 0, farthest: true,
+          x: round3(tank.x), y: round3(tank.y), z: round3(tank.z || 0),
+        });
+        if (tank.hp <= 0 && hpBefore > 0) victims.push(tank);
+      }
+    }
+    const info = this._pressureInfo(stage, "storm", false, dmgEvents.length, farthestSeats.length > 0);
+    events.push({ type: "pressure", t: atTime, ...info }, ...dmgEvents);
+    // Deaths are applied after every caught tank has taken its storm hit (same instant → mutual destruction = draw).
+    for (const tank of victims) {
+      tank.alive = false;
+      tank.hullBreachesSuffered += 1;
+      events.push({
+        type: "destroyed",
+        t: atTime,
+        seat: tank.seat,
+        name: tank.name,
+        killerSeat: null,
+        posthumous: false,
+        lavaKill: false,
+        cause: "pressure",
+        ffaRepairNextVolley: false,
       });
     }
-    const w = sorted[0];
-    return this._finalizeResult({
-      outcome: "solo_win",
-      winnerTeam: w.team,
-      winnerSeat: w.seat,
-      title: `${w.name.toUpperCase()} WINS ON HEALTH!`,
-      subtitle: `Led ${Math.round(share(sorted[0]) * 100)}% to ${Math.round(share(sorted[1]) * 100)}% hull (${sorted[0].hp} HP vs ${sorted[1].hp} HP) at the round cap.`,
-      winningShot,
-    });
+    return info;
   }
 
   _extractWinningShot(events) {
@@ -2401,7 +2545,9 @@ export class MatchSim {
       stageCap: this.stageCap,
       phase: this.phase,
       volleyIndex: this.volleyIndex,
+      // Kept for older HUD builds: no longer a match cap, it is the volley/round after which the canyon storm starts.
       maxVolleys: this.mode.turnType === "alternating" ? this.mode.maxRounds : this.mode.maxVolleys,
+      pressure: this._pressureInfo(this.pressureStage(), this.pressureStage() > 0 ? "storm" : this.volleyIndex === this.pressureAfter() ? "warning" : "calm", true),
       turnNumber: this.turnNumber,
       activeSeat: this.activeSeat,
       actingSeats: this.actingSeats(),

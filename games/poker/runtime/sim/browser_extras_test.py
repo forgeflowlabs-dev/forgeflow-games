@@ -89,29 +89,13 @@ with sync_playwright() as pw:
         w.wait_for_timeout(400)
         got = [m.get("achievementSlug") for m in msgs() if m.get("type") == "forgeflow:achievement"]
         check("opening rules + hand rankings posts achievement read_the_rules to the portal", "read_the_rules" in got, got)
-        # hot-seat hand
-        f.locator('[data-act="mode:hot"]').click(); f.locator('[data-act="ph:players:2"]').click(); f.locator('[data-act="ph:go"]').click()
-        f.wait_for_function("__pk.state().inGame", timeout=60000)
-        t0 = time.time(); hands = 0
-        while time.time() - t0 < 120 and hands < 1:
-            if f.locator('[data-act="shield"]').count(): f.locator('[data-act="shield"]').first.click(); w.wait_for_timeout(300); continue
-            a = f.evaluate("__pk.state().awaiting")
-            if a:
-                if "next" in a: hands += 1; break
-                pick = "check" if "check" in a else "call" if "call" in a else a[0]
-                try: f.locator('[data-act="a:%s"]' % pick).first.click(timeout=2000)
-                except Exception: pass
-            w.wait_for_timeout(150)
-        w.wait_for_timeout(600)
-        got = [m.get("achievementSlug") for m in msgs() if m.get("type") == "forgeflow:achievement"]
-        check("a pass-and-play hand posts hotseat_hand", "hotseat_hand" in got, got)
-        check("hot-seat play awards nothing else (no first_hand etc.)", set(got) <= {"read_the_rules", "hotseat_hand"}, got)
+        # (the pass-and-play hand that used to earn hotseat_hand was removed with the mode, 2026-12-16)
         local = f.evaluate("JSON.parse(localStorage.getItem('ffg_ach_poker')||'{}')")
-        check("guest keeps the progress on this device (localStorage ffg_ach_poker)", set(local.get("earned", {}).keys()) >= {"read_the_rules", "hotseat_hand"}, list(local.get("earned", {}).keys()))
+        check("guest keeps the progress on this device (localStorage ffg_ach_poker)", set(local.get("earned", {}).keys()) >= {"read_the_rules"}, list(local.get("earned", {}).keys()))
         n0 = len([m for m in msgs() if m.get("type") == "forgeflow:achievement"])
         w.evaluate("document.getElementById('g').contentWindow.postMessage({type:'forgeflow:identity', signedIn:true}, '*')"); w.wait_for_timeout(500)
         got2 = [m.get("achievementSlug") for m in msgs() if m.get("type") == "forgeflow:achievement"][n0:]
-        check("on sign-in everything earned as a guest is re-sent", set(got2) >= {"read_the_rules", "hotseat_hand"}, got2)
+        check("on sign-in everything earned as a guest is re-sent", set(got2) >= {"read_the_rules"}, got2)
         # a cash hand through to the end: first_hand (+ first_pot when won) arrive
         f.evaluate("__pk.menu()"); f.wait_for_function("!__pk.state().inGame", timeout=30000); f.wait_for_selector('.pk-m [data-act="mode:cash"]', timeout=30000); w.wait_for_timeout(500)
         f.locator('[data-act="mode:cash"]').click(); f.locator('[data-act="pc:go"]').click(); f.wait_for_function("__pk.state().inGame", timeout=60000)

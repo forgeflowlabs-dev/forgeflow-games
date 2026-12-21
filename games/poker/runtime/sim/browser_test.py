@@ -1,5 +1,5 @@
 """Real-browser tests for Poker (python playwright, headless Chromium, software GL).
-  python browser_test.py [hand tourney hot shots online]      (default: hand tourney hot shots)
+  python browser_test.py [hand tourney shots online]      (default: hand tourney shots; the pass-and-play test was removed with the mode)
 Starts nothing itself: needs  python forgeflow-games/serve_nocache.py 8790  running (BASE below).
 Everything is driven by REAL clicks on the real DOM buttons (menus, set-up pickers, the action dock, the raise slider's presets);
 only state reads use window.__pk.state(). Desktop 1280x720 and phone 390x844 (touch) contexts. Screenshots go to _reports/shots.
@@ -12,7 +12,7 @@ SHOTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "_r
 os.makedirs(SHOTS, exist_ok=True)
 # a real GPU through ANGLE/D3D11 runs this page at 60 fps; software GL (swiftshader) only manages ~2 fps and makes every hand take a minute.  PK_SOFTGL=1 forces software GL.
 BROWSER_ARGS = ["--use-gl=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] if os.environ.get("PK_SOFTGL") else ["--use-angle=d3d11", "--ignore-gpu-blocklist", "--enable-gpu-rasterization", "--autoplay-policy=no-user-gesture-required"]
-which = [a for a in sys.argv[1:] if not a.startswith("-")] or ["hand", "tourney", "hot", "shots"]
+which = [a for a in sys.argv[1:] if not a.startswith("-")] or ["hand", "tourney", "shots"]
 results = []
 
 
@@ -199,27 +199,6 @@ with sync_playwright() as pw:
                 s2 = state(p)
                 check(tag + ": buy-in paid and any prize credited, bankroll sane", s2["chips"] >= 0 and s2["escrow"] == 0, "bank %s -> %s" % (chips0, s2["chips"]))
             ctx.close()
-
-    # ---------------- hot-seat (pass and play) ----------------
-    if "hot" in which:
-        ctx = run_ctx("desk", 1280, 720, False)
-        p = open_page(ctx, errs, "hot")
-        p.evaluate("__pk.fast(true)")
-        click_act(p, "mode:hot"); click_act(p, "ph:players:3"); click_act(p, "ph:go")
-        p.wait_for_function("__pk.state().inGame", timeout=60000)
-        shields = 0; t0 = time.time(); hands = 0
-        while time.time() - t0 < 300 and hands < 1:
-            if p.locator(".pk-shield").count():
-                if shields == 0: shot(p, "hot_shield")
-                shields += 1; p.locator('[data-act="shield"]').first.click(); p.wait_for_timeout(300); continue
-            a = state(p).get("awaiting")
-            if a:
-                if "next" in a: click_next(p); hands += 1; continue
-                pick = "check" if "check" in a else "call" if "call" in a else a[0]
-                click_act(p, "a:" + pick)
-            p.wait_for_timeout(150)
-        check("hot-seat: a hand finished with the private-reveal shield shown before each turn", hands >= 1 and shields >= 3, "shields %d" % shields)
-        ctx.close()
 
     # ---------------- screenshots of the first things a player sees ----------------
     if "shots" in which:

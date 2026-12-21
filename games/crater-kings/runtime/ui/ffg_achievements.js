@@ -47,6 +47,7 @@ export function createAchievements(opts) {
   function host() {
     if (toastHost && toastHost.isConnected) return toastHost;
     toastHost = document.createElement("div");
+    toastHost.className = "ffg-ach-host";
     Object.assign(toastHost.style, { position: "fixed", left: "0", right: "0", top: "calc(env(safe-area-inset-top,0px) + 64px)", display: "flex", justifyContent: "center", pointerEvents: "none", zIndex: "9000" });
     (document.getElementById("game-container") || document.body).appendChild(toastHost);
     return toastHost;
@@ -57,6 +58,7 @@ export function createAchievements(opts) {
     const d = queue.shift();
     const el = document.createElement("div");
     el.setAttribute("role", "status");
+    el.className = "ffg-ach-toast";
     Object.assign(el.style, { background: "rgba(14,16,22,.94)", border: "1px solid " + (TIER_COLOR[d.tier] || "#888"), borderRadius: "12px", padding: "10px 16px", color: "#fff", font: "600 14px 'Segoe UI',system-ui,sans-serif", boxShadow: "0 8px 30px rgba(0,0,0,.55)", maxWidth: "min(92vw,420px)", opacity: "0", transform: "translateY(-12px)", transition: "opacity .25s, transform .25s" });
     const pts = d.points || POINTS[d.tier] || 5;
     el.innerHTML = '<div style="font-size:11px;letter-spacing:.12em;color:' + (TIER_COLOR[d.tier] || "#aaa") + '">ACHIEVEMENT UNLOCKED · ' + String(d.tier || "bronze").toUpperCase() + ' · +' + pts + ' XP</div>'

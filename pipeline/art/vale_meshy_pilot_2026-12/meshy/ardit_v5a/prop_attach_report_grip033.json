@@ -1,0 +1,168 @@
+{
+ "fighter": "ardit",
+ "segment_scale": 0.8669,
+ "body_verts": 7030,
+ "body_height_pre_m": 2.48,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 72.3,
+  "wrist_deviation_deg": 40.0,
+  "axis_vs_vertical_deg": 14.4,
+  "prop_len_m": 2.4,
+  "grip_radius_before_m": 0.0174,
+  "grip_radius_m": 0.012,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     28,
+     0,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 28,
+      "gap_m": 0.0125
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0245
+     }
+    ],
+    "closest_gap_m": 0.0006,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     60,
+     -4,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 60,
+      "gap_m": 0.0091
+     },
+     {
+      "flex_deg": -4,
+      "gap_m": 0.0018
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0343
+     }
+    ],
+    "closest_gap_m": 0.0022,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     50,
+     -4,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 50,
+      "gap_m": 0.011
+     },
+     {
+      "flex_deg": -4,
+      "gap_m": 0.0018
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0417
+     }
+    ],
+    "closest_gap_m": 0.0018,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     76,
+     18,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 76,
+      "gap_m": 0.0101
+     },
+     {
+      "flex_deg": 18,
+      "gap_m": 0.0217
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0004,
+    "verts_inside_handle": 0
+   },
+   "Thumb": {
+    "flex_deg": [
+     0,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": -0.0005,
+    "verts_inside_handle": 2
+   }
+  },
+  "grip_from_butt_m": 1.037,
+  "surface": {
+   "tris": 3143,
+   "open_edges": 861,
+   "nonmanifold_edges": 0
+  }
+ },
+ "strap": {
+  "side": "Left",
+  "height_m": 1.2,
+  "width_m": 0.423,
+  "cant_deg": 20,
+  "gap_m": 0.03,
+  "surface": {
+   "tris": 2921,
+   "open_edges": 2893,
+   "nonmanifold_edges": 0
+  }
+ },
+ "rest_clearance": {
+  "prop_spear": {
+   "min_m": 0.0972,
+   "verts_within_1cm": 0
+  },
+  "prop_pavise": {
+   "min_m": 0.154,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 12284,
+ "materials": [
+  "Material_0",
+  "prop_spear",
+  "prop_pavise"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_pilot_2026-12\\meshy\\ardit_v5a\\rigged.glb",
+ "out_bytes": 66822228
+}

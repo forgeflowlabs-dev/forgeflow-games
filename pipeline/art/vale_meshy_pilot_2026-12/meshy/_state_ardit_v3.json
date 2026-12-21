@@ -1,0 +1,14 @@
+{
+ "chars": {
+  "ardit_v3": {
+   "img_id": "01a280e0-2470-73de-bad8-e3686c19a675",
+   "img_credits": 15,
+   "img_done": true,
+   "rig_id": "01a280e0-cc3a-7608-a214-1b43f9d3e0c7",
+   "rig_credits": 5,
+   "rig_done": true
+  }
+ },
+ "start_balance": 3100,
+ "fid": "ardit_v3"
+}

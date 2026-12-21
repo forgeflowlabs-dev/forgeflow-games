@@ -1,0 +1,18 @@
+{
+ "id": "01a287f5-68fd-7390-812e-d9e5cd4a1180",
+ "type": "rig-check",
+ "status": "SUCCEEDED",
+ "progress": 100,
+ "created_at": 1797577337131,
+ "started_at": 1797577337138,
+ "finished_at": 1797577344061,
+ "expires_at": 1797836544061,
+ "task_error": null,
+ "result": {
+  "riggable": true,
+  "animation_type": "biped",
+  "animatable": true,
+  "reasons": []
+ },
+ "consumed_credits": 1
+}

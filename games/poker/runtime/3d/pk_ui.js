@@ -1,13 +1,15 @@
 /**
  * FFG runtime - 3d/pk_ui.js (ES module)
  * All DOM for Poker: title menu and set-up pickers, HUD (bankroll, blinds, hand number), seat plates, action dock (fold / check / call /
- * raise slider with presets), learner helper, rules + tutorial, hand-ranking sheet, hand history, statistics, settings, hot-seat shield,
+ * raise slider with presets), learner helper, rules + tutorial, hand-ranking sheet, hand history, statistics, settings,
  * toasts and banners. Keyboard (hot keys + arrows), gamepad (d-pad + A / B) and touch (44px+ targets) are handled here.
  * Pure DOM + inline SVG; no external files.
  */
+import * as AV from "./pk_avatars.js";
 const E = () => window.FFG.sim.PKEval;
 const ICON = {
   play: '<path d="M7 4.5v15l12-7.5z"/>', cards: '<rect x="4" y="5" width="12" height="16" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>', trophy: '<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6"/><circle cx="17" cy="9" r="2.6"/><path d="M17 14c3 0 5 2 5 5"/>', globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c3 3 3 15 0 18-3-3-3-15 0-18z"/>',
   book: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M9 7h6"/>', list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/>', chart: '<path d="M4 20V4"/><path d="M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-8"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>', back: '<path d="m15 18-6-6 6-6"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', bulb: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.7.6 1 1.3 1 2.1h5c0-.8.3-1.5 1-2.1A6 6 0 0 0 12 3z"/>', hist: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 2"/>',
@@ -35,25 +37,9 @@ export const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "
 export const fmt = (n) => Math.round(n).toLocaleString("en-US");
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-/** procedural cartoon avatar (original art, no files): skin, hair style, glasses / beard / hat chosen from the name */
-export function avatarSvg(seed) {
-  const h = hash(String(seed)), pick = (a, k) => a[(h >>> k) % a.length];
-  const skin = pick(["#f0c29a", "#e0ac86", "#c58b62", "#8d5a3b", "#f6d3b3", "#a8704c"], 0), hair = pick(["#1d1410", "#4a2c17", "#8a5a2b", "#c9a15a", "#cfd6e2", "#a8321e", "#2a2a35"], 3), bg = pick(["#2f6f4e", "#5b1d28", "#1d3f6b", "#6a4a14", "#46306e", "#1d5c63", "#7a3a1e"], 6), shirt = pick(["#e9e2d0", "#2c3e66", "#7a1f2b", "#2a6a4a", "#d9a93a", "#444a58"], 9);
-  const style = (h >>> 12) % 5, glasses = ((h >>> 15) & 3) === 0, beard = ((h >>> 17) & 3) === 0, hat = ((h >>> 19) & 7) === 0;
-  let g = '<rect width="64" height="64" fill="' + bg + '"/><path d="M6 64c2-14 12-20 26-20s24 6 26 20z" fill="' + shirt + '"/><rect x="27" y="36" width="10" height="10" rx="4" fill="' + skin + '"/>';
-  if (style === 3) g += '<path d="M14 34c-4 10 0 20 6 22l4-14z" fill="' + hair + '"/><path d="M50 34c4 10 0 20-6 22l-4-14z" fill="' + hair + '"/>';
-  g += '<ellipse cx="32" cy="27" rx="13.5" ry="15.5" fill="' + skin + '"/><ellipse cx="18.6" cy="28" rx="2.4" ry="3.6" fill="' + skin + '"/><ellipse cx="45.4" cy="28" rx="2.4" ry="3.6" fill="' + skin + '"/>';
-  if (beard) g += '<path d="M19 30c0 12 6 17 13 17s13-5 13-17c-3 6-7 8-13 8s-10-2-13-8z" fill="' + hair + '" opacity=".92"/>';
-  if (style === 0) g += '<path d="M18 24c0-10 6-14 14-14s14 4 14 14c-3-5-8-7-14-7s-11 2-14 7z" fill="' + hair + '"/>';
-  else if (style === 1) g += '<path d="M17 26c-1-12 6-17 15-17s16 5 15 17c-2-7-6-11-15-11s-13 4-15 11z" fill="' + hair + '"/>';
-  else if (style === 2) g += '<path d="M18 22c3-9 9-12 14-12 8 0 13 5 14 12-4-3-9-4-14-4-6 0-10 1-14 4z" fill="' + hair + '"/><rect x="26" y="8" width="12" height="5" rx="2.5" fill="' + hair + '"/>';
-  else if (style === 3) g += '<path d="M17 28c-2-13 5-19 15-19s17 6 15 19c-1-8-5-13-15-13s-14 5-15 13z" fill="' + hair + '"/>';
-  else g += '<circle cx="32" cy="9" r="5.5" fill="' + hair + '"/><path d="M18 24c1-9 7-12 14-12s13 3 14 12c-4-5-8-6-14-6s-10 1-14 6z" fill="' + hair + '"/>';
-  if (hat) g += '<path d="M16 21h32v4H16z" fill="#1b1d26"/><path d="M21 21c0-9 5-12 11-12s11 3 11 12z" fill="#262a38"/>';
-  g += '<circle cx="26.5" cy="27" r="1.9" fill="#1b1d26"/><circle cx="37.5" cy="27" r="1.9" fill="#1b1d26"/><path d="M27 36c2 2 8 2 10 0" fill="none" stroke="#7a2a2a" stroke-width="1.8" stroke-linecap="round"/>';
-  if (glasses) g += '<circle cx="26.5" cy="27" r="4.6" fill="none" stroke="#14161c" stroke-width="1.4"/><circle cx="37.5" cy="27" r="4.6" fill="none" stroke="#14161c" stroke-width="1.4"/><path d="M31 27h2" stroke="#14161c" stroke-width="1.4"/>';
-  return '<svg viewBox="0 0 64 64" aria-hidden="true">' + g + "</svg>";
-}
+/** seat portraits: the original vector set in pk_avatars.js (30 people + 10 emblems). A saved avatar id draws that portrait; anything else
+ *  (an old name seed such as "You" or a player's name) maps deterministically onto one of the people. */
+export function avatarSvg(seed) { return AV.avatarSvg(String(seed == null ? "" : seed)); }
 
 const CSS = `
 .pk::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 52%,rgba(0,0,0,0) 52%,rgba(0,0,0,.5) 100%)}
@@ -179,6 +165,23 @@ table.pk-t{width:100%;border-collapse:collapse;font-size:13px}.pk-t th{font-size
 .pk-err{color:#ff9a8a;font-weight:700}.pk-pl{display:flex;gap:10px;align-items:center;justify-content:center;padding:6px 10px;margin:4px 0;border-radius:10px;background:rgba(255,255,255,.06)}.pk-pl .n{opacity:.55;min-width:1.4em}.pk-pl i{font:600 11px 'Segoe UI';letter-spacing:.08em;text-transform:uppercase;color:#f2d27c;opacity:.85}
 .pk-input{height:42px;border-radius:9px;background:#10151f;color:#f1ecde;border:1px solid rgba(255,255,255,.25);font:600 15px 'Segoe UI';padding:0 10px;width:100%;pointer-events:auto}
 .pk-lobby{display:flex;flex-direction:column;gap:6px}
+.pk-bankcard{position:relative;display:flex;align-items:center;gap:14px;min-height:84px;padding:12px 16px;border-radius:18px;background:linear-gradient(180deg,rgba(30,36,51,.95),rgba(12,15,23,.95));border:1px solid rgba(255,207,90,.4);text-align:left;box-shadow:0 8px 22px rgba(0,0,0,.4);flex-wrap:wrap}
+.pk-bankcard.ready{border-color:var(--pk-green);box-shadow:0 0 0 3px rgba(47,211,138,.22),0 8px 22px rgba(0,0,0,.4)}
+.pk-bankcard .coin,.pk-co .co-coin{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;flex:none;font:800 18px/1 var(--pk-disp);color:#3a2600;background:radial-gradient(circle at 50% 50%,#ffe9a8 0 34%,transparent 35%),repeating-conic-gradient(#f2b632 0 30deg,#fff3cc 30deg 45deg);box-shadow:inset 0 0 0 2px rgba(0,0,0,.15),0 2px 6px rgba(0,0,0,.6)}
+.pk-bankcard .bc-tx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 150px}.pk-bankcard small{font:700 10.5px/1.3 var(--pk-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--pk-sub)}
+.pk-bankcard b{font:800 26px/1.05 var(--pk-disp);color:#fff;letter-spacing:-.01em}.pk-bankcard .bc-note{font:500 12.5px/1.3 var(--pk-sans);color:var(--pk-sub)}.pk-bankcard.ready .bc-note{color:#7dffb9;font-weight:700}
+.pk-bankcard .bc-claim{min-height:48px;flex:1 1 100%;font-size:15px}
+.pk-co{width:min(440px,92vw);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:22px 18px 18px;border-radius:22px;background:rgba(17,22,34,.94);border:1px solid var(--pk-line);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.pk-co h2{margin:2px 0 0;font:800 clamp(22px,6vw,28px)/1.15 var(--pk-disp);color:#fff;letter-spacing:-.01em}.pk-co .co-sub{margin:0;font:500 14.5px/1.4 var(--pk-sans);color:var(--pk-sub)}
+.pk-co .co-coin{width:56px;height:56px;font-size:22px}
+.pk-co .co-bank{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid rgba(255,207,90,.35)}
+.pk-co .co-bank small{font:700 10.5px/1.3 var(--pk-sans);letter-spacing:.14em;text-transform:uppercase;color:var(--pk-sub)}.pk-co .co-bank b{font:800 36px/1.05 var(--pk-disp);color:#fff}.pk-co .co-bank span{font:500 12.5px var(--pk-sans);color:var(--pk-sub)}
+.pk-co .co-rows{display:flex;flex-direction:column;gap:6px;width:100%}.pk-co .co-rows>div{display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.05);font:600 14px/1.3 var(--pk-sans);color:#e7ecf5}.pk-co .co-rows .ic{flex:none;opacity:.8;display:grid;place-items:center}
+.pk-co .co-btns{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:4px}.pk-co .co-btns .pk-mb{min-height:52px;width:100%;font-size:15px}.pk-co .co-btns .pk-mb.pri{min-height:58px}
+.pk-co .co-foot{margin:2px 0 0;font:500 12px/1.4 var(--pk-sans);color:var(--pk-sub)}
+@media (max-height:520px){.pk-co{padding:12px 14px;gap:6px}.pk-co .co-coin{display:none}.pk-co .co-bank b{font-size:26px}.pk-co .co-foot{display:none}.pk-co .co-rows{flex-direction:row}.pk-co .co-rows>div{flex:1}.pk-co .co-btns{flex-direction:row}}
+@media (max-height:480px){.pk-bankcard{min-height:0;flex-direction:column;align-items:flex-start;gap:4px;padding:10px 12px}.pk-bankcard .coin{width:28px;height:28px;font-size:12px}.pk-bankcard .bc-tx{flex:none}.pk-bankcard small{font-size:9px;letter-spacing:.08em}.pk-bankcard b{font-size:22px}.pk-bankcard .bc-note{display:none}.pk-bankcard .bc-claim{min-height:44px;font-size:13px;padding:6px 10px}}
+.pk-pickbank{display:inline-flex;align-items:center;gap:8px;align-self:center;padding:6px 14px;border-radius:999px;background:var(--pk-panel);border:1px solid var(--pk-line);font:600 13px var(--pk-sans);color:var(--pk-sub)}.pk-pickbank b{color:#fff;font:800 15px var(--pk-disp)}
 .pk-code{font:900 clamp(36px,9vw,64px) Georgia,serif;letter-spacing:.3em;color:#f6e3a1;text-shadow:0 3px 18px rgba(0,0,0,.7);padding-left:.3em}
 @media(max-width:640px){.pk-sec{padding:10px}.pk-cards{grid-template-columns:1fr 1fr;gap:6px}.pk-card{min-height:60px;padding:8px 10px}.pk-btn{min-width:84px;padding:8px 10px;font-size:13px;min-height:48px}.pk-mb{font-size:14px}.pk-rz{padding:5px 6px}}
 @media(max-height:480px){.pk-logo{font-size:44px}.pk-list{flex-direction:row;flex-wrap:wrap;justify-content:center;width:min(880px,96vw);margin-top:8px}.pk-list .pk-mb{flex:1 1 240px;min-height:44px}.pk-foot{display:none}.pk-btn{min-height:42px}}
@@ -433,6 +436,32 @@ table.pk-t{width:100%;border-collapse:collapse;font-size:13px}.pk-t th{font-size
 .pkm-crowd .pk-lab.plate .pk-plate .nm{font-size:9.5px;max-width:58px;overflow:hidden;text-overflow:ellipsis}
 .pkm-crowd .pk-lab.plate .pk-plate .sk{font-size:12px}
 .pkm-crowd .pk-lab.plate .pk-plate .ac{top:-12px;font-size:8.5px;padding:2px 6px}
+/* ---- low-time warning on your own clock, thinking dots on an opponent who is deciding (2026-12) ---- */
+@keyframes pkpulse{0%,100%{box-shadow:0 0 0 0 rgba(255,176,32,.0)}50%{box-shadow:0 0 0 calc(5px*var(--k,1)) rgba(255,176,32,.45)}}
+@keyframes pkpulser{0%,100%{box-shadow:0 0 0 0 rgba(255,77,97,0)}50%{box-shadow:0 0 0 calc(6px*var(--k,1)) rgba(255,77,97,.6)}}
+.pk-plate .avw.clk.amber,.pk-plate.me .avw.clk.amber{--ring:#ffb020;animation:pkpulse 1s ease-in-out infinite}
+.pk-plate .avw.clk.low,.pk-plate.me .avw.clk.low{--ring:var(--pk-red);animation:pkpulser .5s ease-in-out infinite}
+.pk-status.warn{color:#ffc94d}.pk-status.urgent{color:#ff8a98}
+.pk-timer i.amber{background:#ffb020}
+.pk-plate .thk{position:absolute;left:calc(26px*var(--k,1));bottom:calc(-7px*var(--k,1));display:flex;gap:3px;padding:3px 6px;border-radius:999px;background:#1a2030;border:1px solid rgba(76,201,255,.55);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.pk-plate .thk i{width:6px;height:6px;border-radius:50%;background:var(--pk-cyan);animation:pkdot 1.1s ease-in-out infinite}
+.pk-plate .thk i:nth-child(2){animation-delay:.18s}.pk-plate .thk i:nth-child(3){animation-delay:.36s}
+@keyframes pkdot{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+@media (prefers-reduced-motion:reduce){.pk-plate .avw.clk.amber,.pk-plate .avw.clk.low,.pk-plate .thk i{animation:none}}
+/* ---- avatar picker (Settings and the menu profile chip) ---- */
+.pk-prof{display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 16px 4px 4px;border-radius:999px;border:1px solid var(--pk-line);background:var(--pk-panel);color:var(--pk-text);font:700 13.5px/1.2 var(--pk-sans);margin-top:10px}
+.pk-prof .av{width:40px;height:40px;border-radius:50%;overflow:hidden;border:2px solid var(--pk-gold);flex:none}.pk-prof .av svg{display:block;width:100%;height:100%}
+.pk-prof small{display:block;font:500 11.5px var(--pk-sans);color:var(--pk-sub)}
+.pk-prof:hover,.pk-prof.focus{border-color:rgba(255,255,255,.35)}
+.pk-avp{display:flex;align-items:center;gap:14px;margin-bottom:10px}.pk-avp .av{width:84px;height:84px;border-radius:50%;overflow:hidden;border:3px solid var(--pk-gold);flex:none;box-shadow:0 8px 22px rgba(0,0,0,.45)}.pk-avp .av svg{display:block;width:100%;height:100%}
+.pk-avp b{font:800 18px var(--pk-disp);color:#fff;display:block}.pk-avp span{color:var(--pk-sub);font:500 13px var(--pk-sans)}
+.pk-avg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:10px}
+.pk-avg button{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:44px;min-width:44px;padding:6px 2px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:var(--pk-sub);font:600 11px/1.1 var(--pk-sans)}
+.pk-avg button .av{width:48px;height:48px;border-radius:50%;overflow:hidden;border:2px solid rgba(255,255,255,.15)}.pk-avg button .av svg{display:block;width:100%;height:100%}
+.pk-avg button:hover,.pk-avg button.focus,.pk-avg button:focus-visible{border-color:rgba(255,255,255,.4);color:#fff;outline:none}
+.pk-avg button.on{border-color:var(--pk-gold);background:rgba(255,207,90,.14);color:#fff}.pk-avg button.on .av{border-color:var(--pk-gold)}
+.pk-avg button.on::after{content:"";position:absolute;top:4px;right:6px;width:16px;height:16px;border-radius:50%;background:var(--pk-gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.6 2.5L12 5.5' fill='none' stroke='%23241400' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/100% no-repeat}
+.pk-r .pk-avr{display:flex;align-items:center;gap:10px}.pk-r .pk-avr .av{width:44px;height:44px;border-radius:50%;overflow:hidden;border:2px solid var(--pk-gold)}.pk-r .pk-avr .av svg{display:block;width:100%;height:100%}
 `;
 
 export function createUI({ parent, prefs, save, hooks }) {
@@ -460,7 +489,7 @@ export function createUI({ parent, prefs, save, hooks }) {
     if (delta) { deltaEl.textContent = (delta > 0 ? "+" : "") + fmt(delta); deltaEl.className = "d " + (delta > 0 ? "up" : "down"); deltaEl.style.opacity = 1; clearTimeout(setBalance._t); setBalance._t = setTimeout(() => { deltaEl.style.opacity = 0; }, 2600); }
   }
   const setInfo = (html) => { infoEl.innerHTML = html || ""; };
-  function setStatus(t, sub) { status.style.display = t ? "" : "none"; status.innerHTML = esc(t || "") + (sub ? "<small>" + esc(sub) + "</small>" : ""); }
+  function setStatus(t, sub, cls) { status.style.display = t ? "" : "none"; status.className = "pk-status" + (cls ? " " + cls : ""); status.innerHTML = esc(t || "") + (sub ? "<small>" + esc(sub) + "</small>" : ""); }
   function showHud(on) { hud.style.display = on ? "" : "none"; stack.style.display = on ? "" : "none"; boardEl.style.display = on ? "" : "none"; if (!on) { status.style.display = "none"; dock.innerHTML = ""; adv.style.display = "none"; clearHero(); clearBoard(); } }
   function showBanner(text, kind, sub, ms) { banner.className = "pk-banner" + (kind === "lose" ? " lose" : ""); banner.innerHTML = esc(text) + (sub ? "<small>" + esc(sub) + "</small>" : ""); void banner.offsetWidth; banner.classList.add("on"); clearTimeout(showBanner._t); showBanner._t = setTimeout(() => banner.classList.remove("on"), ms || 2300); }
   function showToast(t, ms) { toast.textContent = t; toast.classList.add("on"); clearTimeout(showToast._t); showToast._t = setTimeout(() => toast.classList.remove("on"), ms || 2600); }
@@ -554,8 +583,9 @@ export function createUI({ parent, prefs, save, hooks }) {
     const badges = (p.btn ? "<i>D</i>" : "") + (p.sb ? '<i class="sb">SB</i>' : "") + (p.bb ? '<i class="bb">BB</i>' : "");
     // the action clock is a ring around the avatar (conic gradient driven by --t = time left, 0..1); no clock = a quiet full ring
     const ring = p.timer != null ? ' style="--t:' + Math.max(0, Math.min(1, p.timer)).toFixed(3) + '"' : "";
-    const ringCls = p.timer != null ? (p.timer < 0.25 ? " clk low" : " clk") : "";
-    return '<div class="pk-plate ' + (p.cls || "") + '" data-act="plate:' + p.seat + '" role="button" tabindex="-1" aria-label="' + esc(p.name) + ", " + fmt(p.stack) + ' chips"><div class="avw' + ringCls + '"' + ring + '><div class="av">' + avatarSvg(p.avatar || p.name) + '</div></div><div class="tx"><div class="nm">' + esc(p.name) + '</div><div class="sk">' + (p.stackText != null ? p.stackText : fmt(p.stack)) + "</div></div>" + (badges ? '<div class="bd">' + badges + "</div>" : "") + (p.action ? '<div class="ac ' + (p.actionCls || "") + '">' + esc(p.action) + "</div>" : "") + "</div>";
+    // p.warn: 1 = time is running low (amber, pulsing), 2 = last seconds (red); without it the ring turns red in the last quarter as before
+    const ringCls = p.timer != null ? (p.warn === 2 || (p.warn == null && p.timer < 0.25) ? " clk low" : p.warn === 1 ? " clk amber" : " clk") : "";
+    return '<div class="pk-plate ' + (p.cls || "") + '" data-act="plate:' + p.seat + '" role="button" tabindex="-1" aria-label="' + esc(p.name) + ", " + fmt(p.stack) + ' chips"><div class="avw' + ringCls + '"' + ring + '><div class="av">' + avatarSvg(p.avatar || p.name) + '</div></div><div class="tx"><div class="nm">' + esc(p.name) + '</div><div class="sk">' + (p.stackText != null ? p.stackText : fmt(p.stack)) + "</div></div>" + (badges ? '<div class="bd">' + badges + "</div>" : "") + (p.action ? '<div class="ac ' + (p.actionCls || "") + '">' + esc(p.action) + "</div>" : "") + (p.thinking ? '<div class="thk" aria-label="thinking"><i></i><i></i><i></i></div>' : "") + "</div>";
   }
 
   // ---------- action dock ----------
@@ -612,7 +642,7 @@ export function createUI({ parent, prefs, save, hooks }) {
     if (clamped) { setRzMsg(n < rz.min ? "Raised to the minimum, " + fmt(c) + ". Press Enter to bet it." : "That is more than you have. All-in is " + fmt(c) + ". Press Enter to go all-in."); return; }
     setRzMsg(""); if (submit && actHandler) { const h = actHandler; rz.val.blur(); h("raise"); }
   }
-  function setTimerFrac(f) { const i = dock.querySelector(".pk-timer i"); if (i) { i.style.width = Math.max(0, Math.round(f * 100)) + "%"; i.classList.toggle("low", f < 0.25); } }
+  function setTimerFrac(f, warn) { const i = dock.querySelector(".pk-timer i"); if (i) { i.style.width = Math.max(0, Math.round(f * 100)) + "%"; i.classList.toggle("low", warn != null ? warn === 2 : f < 0.25); i.classList.toggle("amber", warn === 1); } }
   function setRaiseValue(v) { if (!rz) return; v = Math.max(rz.min, Math.min(rz.max, Math.round(v))); rz.inp.value = v; rz.val.value = fmt(v); rz.fill && rz.fill(); setRzMsg(""); rz.onChange && rz.onChange(v); }
   const raiseValue = () => (rz ? +rz.inp.value : null);
   const hasDock = () => dock.children.length > 0;
@@ -626,24 +656,46 @@ export function createUI({ parent, prefs, save, hooks }) {
   function focusFirst(c) { setTimeout(() => { const b = c && c.querySelector("button:not([disabled])"); if (b && !(document.activeElement && c.contains(document.activeElement))) { try { b.focus({ preventScroll: true }); } catch (e) { /* */ } } }, 30); }
 
   // ---------- title menu + set-up pickers ----------
-  function menuMain() {
-    const s = save();
+  // bankroll card (menu grid, 4th slot): the balance, when chips come back, and a Claim button only while a refill is waiting.
+  // b = {chips, ready:{kind,target}|null, next:"..."}; falls back to the save when the game gave nothing.
+  function bankCard(b, s) {
+    b = b || { chips: s.chips, ready: null, next: "" };
+    const note = b.ready ? (b.ready.kind === "monthly" ? "Your monthly refill is ready" : "Your daily top-off is ready") : (b.next || "");
+    return '<div class="pk-bankcard' + (b.ready ? " ready" : "") + '" data-bankcard><span class="coin">$</span><div class="bc-tx"><small>Your bankroll &middot; free play-money chips</small><b data-bankn>' + fmt(b.chips) + '</b><span class="bc-note">' + note + "</span></div>"
+      + (b.ready ? '<button class="pk-mb pri bc-claim" data-act="claim">Claim free chips</button>' : "") + "</div>";
+  }
+  /** Out of chips (one calm screen, no dead ends). o: {bankroll, canRebuy, buy, ready:{kind,target,added}|null, next, tableName}
+   *  Buttons: claim (when a refill is waiting), rebuy (when the bankroll covers this table), leave (back to the lobby). */
+  function chipsOut(o) {
+    const rows = o.ready ? "" : '<div class="co-rows"><div><span class="ic">' + ic("clock", 18) + "</span><span>" + o.next + '</span></div><div><span class="ic">' + ic("cal", 18) + "</span><span>" + o.monthly + "</span></div></div>";
+    const head = o.canRebuy ? "Out of chips at this table" : "You're out of chips for now";
+    const sub = o.ready ? (o.ready.kind === "monthly" ? "Your monthly refill is ready" : "Your daily top-off is ready") + ": back up to " + fmt(o.ready.target) + "." : (o.canRebuy ? "You can sit back down with your bankroll." : "Good news: free chips come back on their own.");
+    openLayer('<div class="sp"></div><div class="pk-co"><div class="co-coin">$</div><h2>' + head + '</h2><p class="co-sub">' + sub + '</p>'
+      + '<div class="co-bank"><small>Your bankroll</small><b>' + fmt(o.bankroll) + '</b><span>free play-money chips</span></div>' + rows
+      + '<div class="co-btns">' + (o.ready ? '<button class="pk-mb pri" data-act="claim">Claim free chips</button>' : "")
+      + (o.canRebuy ? '<button class="pk-mb' + (o.ready ? "" : " pri") + '" data-act="rebuy">Rebuy ' + fmt(o.buy) + "</button>" : "")
+      + '<button class="pk-mb' + (o.ready || o.canRebuy ? "" : " pri") + '" data-act="leave">Back to lobby</button></div>'
+      + '<p class="co-foot">Online rooms use their own free stacks, so you can always play there. Chips are play money only.</p></div><div class="sp"></div>', { solid: true });
+  }
+  function menuMain(o) {
+    const s = save(); o = o || (hooks.menuInfo ? hooks.menuInfo() : null);
     const tile = (act, cls, icon, title, sub) => '<button class="pk-mb ' + cls + '" data-act="' + act + '"><span class="ico">' + ic(icon, 24) + '</span><span class="tx">' + title + "<small>" + sub + "</small></span></button>";
     const minor = (act, icon, t) => '<button class="pk-mb" data-act="' + act + '">' + ic(icon, 18) + "<span>" + t + "</span></button>";
     openLayer('<div class="sp"></div><div class="pk-brand"><div class="suits">' + [0, 1, 2, 3].map((k) => '<span class="s' + k + '">' + suitSvg(k) + "</span>").join("") + '</div><div class="pk-logo">POKER</div><div class="pk-tagline">Texas Hold\'em</div></div>'
+      + (o && o.avatar ? '<button class="pk-prof" data-act="avatar" aria-label="Change your avatar"><span class="av">' + AV.avatarSvg(o.avatar) + '</span><span>You<small>Change avatar</small></span></button>' : "")
       + '<div class="pk-modes">'
       + tile("mode:cash", "pri", "cards", "Quick Cash Table", "Sit down with up to 8 opponents. Blinds stay fixed.")
       + tile("mode:tourney", "", "trophy", "Sit &amp; Go Tournament", "6 or 9 players, blinds rise, top places paid.")
-      + tile("mode:hot", "", "users", "Pass &amp; Play", "2-6 friends, one screen, private card reveal.")
       + tile("mode:online", "net", "globe", "Play Online", "Room code, up to 9 players, hidden cards.")
+      + bankCard(o && o.bank, s)
       + '</div><div class="pk-minor">'
       + minor("rules", "book", "How to play") + minor("cheat", "list", "Hand rankings and odds") + minor("stats", "chart", "Statistics")
       + minor("ach", "trophy", "Achievements") + minor("style", "cards", "Table and cards") + minor("settings", "gear", "Settings")
-      + '</div><div class="pk-foot"><b>Play chips only.</b> No real money, no purchases. You have ' + fmt(s.chips) + ' free chips, and a free top-up to 1,000 arrives every day.</div><div class="sp"></div>');
+      + '</div><div class="pk-foot"><b>Play chips only.</b> No real money, no purchases, and chips can never be cashed out.</div><div class="sp"></div>');
   }
   function pickCash(o) { // o: {chips, levels:{easy:[name,blurb],...}, stakes:[{id,sb,bb,buyIn}], cur:{stake,level,seats}}
     const c = o.cur;
-    const draw = () => redrawLayer('<div class="sp"></div><div class="pk-h">Quick Cash Table</div><div class="pk-wrap">'
+    const draw = () => redrawLayer('<div class="sp"></div><div class="pk-h">Quick Cash Table</div><div class="pk-pickbank">Your bankroll <b>' + fmt(o.chips) + '</b> free chips' + (o.hint ? ' &middot; ' + o.hint : '') + '</div><div class="pk-wrap">'
       + '<div class="pk-sec"><div class="l">Stakes (blinds)</div><div class="pk-cards">' + o.stakes.map((s) => '<button class="pk-card' + (c.stake === s.id ? " on" : "") + '" data-act="pc:stake:' + s.id + '"' + (o.chips < s.minBuy ? " disabled" : "") + '><span class="t">' + s.sb + " / " + s.bb + '</span><span class="d">Buy-in ' + fmt(s.buyIn) + (o.chips < s.minBuy ? " - not enough chips" : "") + "</span></button>").join("") + "</div></div>"
       + '<div class="pk-sec"><div class="l">Opponents</div><div class="pk-seg">' + [2, 3, 4, 5, 6, 7, 8, 9].map((n) => '<button class="' + (c.seats === n ? "on" : "") + '" data-act="pc:seats:' + n + '">' + (n - 1) + (n === 2 ? " opponent" : " opponents") + "</button>").join("") + '</div></div>'
       + '<div class="pk-sec"><div class="l">Opponent level</div><div class="pk-cards">' + Object.keys(o.levels).map((k) => '<button class="pk-card' + (c.level === k ? " on" : "") + '" data-act="pc:level:' + k + '"><span class="t">' + o.levels[k][0] + '</span><span class="d">' + o.levels[k][1] + "</span></button>").join("") + "</div></div>"
@@ -652,17 +704,12 @@ export function createUI({ parent, prefs, save, hooks }) {
   }
   function pickTourney(o) { // o:{chips, cur:{size,buyIn,level}, buyIns, levels}
     const c = o.cur;
-    const draw = () => redrawLayer('<div class="sp"></div><div class="pk-h">Sit &amp; Go Tournament</div><div class="pk-wrap">'
+    const draw = () => redrawLayer('<div class="sp"></div><div class="pk-h">Sit &amp; Go Tournament</div><div class="pk-pickbank">Your bankroll <b>' + fmt(o.chips) + '</b> free chips' + (o.hint ? ' &middot; ' + o.hint : '') + '</div><div class="pk-wrap">'
       + '<div class="pk-sec"><div class="l">Players</div><div class="pk-seg">' + o.sizes.map((n) => '<button class="' + (c.size === n ? "on" : "") + '" data-act="pt:size:' + n + '">' + n + " players</button>").join("") + '</div></div>'
       + '<div class="pk-sec"><div class="l">Buy-in</div><div class="pk-seg">' + o.buyIns.map((b) => '<button class="' + (c.buyIn === b ? "on" : "") + '" data-act="pt:buyIn:' + b + '"' + (o.chips < b ? " disabled" : "") + ">" + fmt(b) + "</button>").join("") + '</div><p style="margin-top:8px;font-size:12px;opacity:.75">Everyone starts with 1,500 tournament chips. Blinds go up every 8 hands. Prize pool: ' + fmt(c.buyIn * c.size) + " chips, paid " + o.payText(c.size) + ".</p></div>"
       + '<div class="pk-sec"><div class="l">Opponent level</div><div class="pk-cards">' + Object.keys(o.levels).map((k) => '<button class="pk-card' + (c.level === k ? " on" : "") + '" data-act="pt:level:' + k + '"><span class="t">' + o.levels[k][0] + '</span><span class="d">' + o.levels[k][1] + "</span></button>").join("") + "</div></div>"
       + '</div><div class="pk-bar"><button class="pk-mb" data-act="menu">' + ic("back") + 'Back</button><button class="pk-mb pri" data-act="pt:go"' + (o.chips < c.buyIn ? " disabled" : "") + '>Pay buy-in &amp; play</button></div><div class="sp"></div>');
     draw(); layerCb = (a) => { if (a.startsWith("pt:")) { const [, k, v] = a.split(":"); if (k === "go") { hooks.onMenu("tourney:go", Object.assign({}, c)); return true; } c[k] = k === "level" ? v : +v; if (k === "buyIn" && o.chips < c.buyIn) c.buyIn = o.buyIns[0]; draw(); return true; } return false; };
-  }
-  function pickHot(o) { // o:{cur:{players,names[]}}
-    const c = o.cur;
-    const draw = () => redrawLayer('<div class="sp"></div><div class="pk-h">Pass &amp; Play</div><div class="pk-wrap"><div class="pk-sec"><div class="l">Players</div><div class="pk-seg">' + [2, 3, 4, 5, 6].map((n) => '<button class="' + (c.players === n ? "on" : "") + '" data-act="ph:players:' + n + '">' + n + "</button>").join("") + '</div></div><div class="pk-sec"><div class="l">Names</div><div class="pk-lobby">' + c.names.slice(0, c.players).map((nm, i) => '<input class="pk-input" data-nm="' + i + '" maxlength="14" value="' + esc(nm) + '" aria-label="Player ' + (i + 1) + ' name">').join("") + '</div><p style="margin-top:8px;font-size:12px;opacity:.75">Everyone starts with 1,000 chips, blinds 5 / 10. When it is your turn the screen asks you to take the device; your cards are shown only to you.</p></div></div><div class="pk-bar"><button class="pk-mb" data-act="menu">' + ic("back") + 'Back</button><button class="pk-mb pri" data-act="ph:go">Deal</button></div><div class="sp"></div>');
-    draw(); layerCb = (a) => { if (a.startsWith("ph:")) { const [, k, v] = a.split(":"); menuEl.querySelectorAll("input[data-nm]").forEach((i) => { c.names[+i.dataset.nm] = i.value.trim() || "Player " + (+i.dataset.nm + 1); }); if (k === "go") { hooks.onMenu("hot:go", Object.assign({}, c)); return true; } c[k] = +v; draw(); return true; } return false; };
   }
 
   // ---------- rules / tutorial ----------
@@ -675,7 +722,7 @@ export function createUI({ parent, prefs, save, hooks }) {
     ["Cash and tournament", '<p><b>Cash table:</b> blinds never change. You buy in with free chips from your bankroll, and take the chips on the table back with you when you leave.</p><p><b>Sit &amp; Go tournament:</b> everyone starts with the same stack, the blinds rise every few hands, and when you run out you are out. The prize pool (all the buy-ins) goes to the last players standing: 65 / 35 for 6 players, 50 / 30 / 20 for 9.</p><p><b>Opponents</b> have different styles, from tight Rocks to loose Maniacs and sneaky Bluffers. Tap a player to see their style and how they have played against you.</p>'],
     ["Learner helper", '<p>Tap the light bulb (T) to turn on the <b>learner helper</b>. On your turn it shows how strong your hand is, your chance to win against a typical opponent, the <b>pot odds</b> (the price of a call as a share of the pot), your <b>outs</b> (cards that improve you) and a plain-English suggestion. It never sees anyone else\'s cards.</p>'],
     ["Hidden cards online and honestly", '<p>Online, nobody deals: the 52 cards are shuffled and locked by <b>every player in turn</b> using commutative encryption, then unlocked card by card so only the right player can read each hole card. At the end of the hand everyone reveals their lock key and each browser re-checks the whole deal. If the check fails, the table says who broke the rules.</p><p>Honest limits: the locks are strong enough for play chips, not for money; if someone disconnects mid-deal the hand is cancelled and everybody gets their chips back; after a hand ends the cards of players who mucked could be worked out by a determined player.</p>'],
-    ["Free play chips", '<p>This is a <b>play-chips-only</b> game: no real money, no purchases. You start with 1,000 chips, get a free top-up to 1,000 every day, and if you run dry the house gives you a fresh 500. Chips cannot be bought, sold or cashed out.</p>'],
+    ["Free play chips", '<p>This is a <b>play-chips-only</b> game: no real money, no purchases. These are <b>free play-money chips</b>. On your first visit each month your bankroll is raised to 10,000 if it is lower (a bigger bankroll is never reduced), and on your first visit each day a bankroll under 2,000 is topped off to 2,000, so nobody is ever stuck at zero. Cash tables take your buy-in from the bankroll and give you back the chips on the table when you leave; a tournament takes its buy-in and pays the prizes into the bankroll. Online rooms use their own free stacks. Chips cannot be bought, sold or cashed out, and there are no prizes of real value.</p>'],
   ];
   function openRules(startAt) {
     let i = startAt || 0; const draw = () => {
@@ -706,7 +753,7 @@ export function createUI({ parent, prefs, save, hooks }) {
       + row("Hands played", fmt(t.hands)) + row("Hands won", t.wins + " (" + pct(t.wins, t.hands) + ")") + row("Voluntarily put chips in (VPIP)", pct(t.vpip, t.hands)) + row("Preflop raise (PFR)", pct(t.pfr, t.hands)) + row("Folded", pct(t.folds, t.hands)) + row("Showdowns won", t.showdownWins + " of " + t.showdowns + " (" + pct(t.showdownWins, t.showdowns) + ")") + row("Biggest pot won", fmt(t.biggestPot)) + row("Win streak (best)", t.streak + " (" + t.bestStreak + ")") + row("Net chips", (t.net >= 0 ? "+" : "") + fmt(t.net)) + "</div>"
       + '<div class="pk-sec"><div class="l">Tournaments</div>' + row("Played", t.tourneys) + row("Won", t.tourneyWins) + row("Finished in the money", t.tourneyCashes) + row("Best finish", t.bestPlace ? "#" + t.bestPlace : "-") + row("Players knocked out", t.knockouts) + "</div>"
       + '<div class="pk-sec"><div class="l">Winning hands at showdown</div>' + t.cats.map((c, i) => [i, c]).reverse().map(([i, c]) => row(names[i], c)).join("") + "</div>"
-      + '<div class="pk-sec"><div class="l">Chips</div>' + row("Bankroll now", fmt(s.chips)) + row("Best bankroll", fmt(s.best)) + row("Free rescues used", s.rescues) + "</div></div><div class=\"pk-bar\"><button class=\"pk-mb pri\" data-act=\"close\">Done</button></div><div class=\"sp\"></div>", { solid: true });
+      + '<div class="pk-sec"><div class="l">Chips</div>' + row("Bankroll now", fmt(s.chips)) + row("Best bankroll", fmt(s.best)) + row("Free refills claimed", (hooks.bankRefills ? hooks.bankRefills() : s.rescues)) + "</div></div><div class=\"pk-bar\"><button class=\"pk-mb pri\" data-act=\"close\">Done</button></div><div class=\"sp\"></div>", { solid: true });
   }
 
   // ---------- history ----------
@@ -728,6 +775,27 @@ export function createUI({ parent, prefs, save, hooks }) {
     draw(); layerCb = (a) => { if (!a.startsWith("sk:")) return false; const [, k, id] = a.split(":"); o.pick(k, id); draw(); return true; };
   }
 
+  // ---------- avatar picker ----------
+  /** o: {cur, pick(id), back()}  a grid of portraits; the choice is saved straight away and the preview at the top follows it */
+  function openAvatars(o) {
+    let cur = o.cur;
+    const draw = () => {
+      const st = menuEl ? menuEl.scrollTop : 0, me = AV.AVATARS.find((a) => a.id === cur);
+      const grid = (kind) => AV.AVATARS.filter((a) => a.kind === kind).map((a) => '<button class="' + (a.id === cur ? "on" : "") + '" data-act="av:' + a.id + '" aria-pressed="' + (a.id === cur) + '" aria-label="' + esc(a.label) + '"><span class="av">' + AV.avatarSvg(a.id) + "</span>" + esc(a.label) + "</button>").join("");
+      redrawLayer('<div class="sp"></div><div class="pk-h">Your avatar</div><div class="pk-wrap"><div class="pk-sec"><div class="pk-avp"><span class="av" data-avp>' + AV.avatarSvg(cur) + '</span><div><b>You</b><span>' + esc(me ? me.label : "") + ' - shown on your seat and to other players online</span></div></div></div>'
+        + '<div class="pk-sec"><div class="l">People</div><div class="pk-avg">' + grid("person") + '</div></div><div class="pk-sec"><div class="l">Emblems</div><div class="pk-avg">' + grid("emblem") + "</div></div>"
+        + '</div><div class="pk-bar"><button class="pk-mb pri" data-act="av:done">Done</button></div><div class="sp"></div>', { solid: true });
+      if (menuEl) menuEl.scrollTop = st;
+    };
+    draw();
+    layerCb = (a) => {
+      if (!a.startsWith("av:")) return false; const id = a.slice(3);
+      if (id === "done") { o.back && o.back(); return true; }
+      if (AV.isAvatarId(id)) { cur = id; o.pick(id); const f = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.act : null; draw(); if (f) { const b = menuEl && menuEl.querySelector('[data-act="' + f + '"]'); if (b) b.focus({ preventScroll: true }); } }
+      return true;
+    };
+  }
+
   // ---------- settings ----------
   function openSettings(o) {
     const shell = o.shell, felts = o.felts;
@@ -740,7 +808,8 @@ export function createUI({ parent, prefs, save, hooks }) {
       + '<div class="pk-r"><div><div class="n">Four-colour cards</div><div class="d">Spades black, hearts red, diamonds blue, clubs green: easier to tell apart.</div></div>' + tg("fourColor", prefs.deck === "four") + "</div>"
       + '<div class="pk-r"><div><div class="n">Show opponent styles</div><div class="d">A small tag under each opponent (tight, loose, aggressive...). Turn off for a harder read.</div></div>' + tg("showStyles", prefs.showStyles) + "</div>"
       + '<div class="pk-r"><div><div class="n">Action timer</div><div class="d">Time you have to act. When it runs out you check, or fold if there is a bet.</div></div>' + seg("timer", [[0, "Off"], [20, "20s"], [30, "30s"], [45, "45s"]], prefs.timer) + "</div>"
-      + '<div class="pk-r"><div><div class="n">Game speed</div></div>' + seg("speed", [["normal", "Normal"], ["fast", "Fast"]], prefs.speed) + "</div>"
+      + '<div class="pk-r"><div><div class="n">Your avatar</div><div class="d">The picture on your seat, also shown to other players online.</div></div><button class="pk-mb pk-avr" data-act="avatar" style="min-height:48px;padding:2px 14px 2px 2px" aria-label="Choose your avatar"><span class="av">' + AV.avatarSvg(o.avatar) + '</span>Choose</button></div>'
+      + '<div class="pk-r"><div><div class="n">Game speed</div><div class="d">How long other players take to decide. Tap the table or press Space to hurry someone up.</div></div>' + seg("pace", [["relaxed", "Relaxed"], ["normal", "Normal"], ["quick", "Quick"], ["instant", "Instant"]], o.pace || "normal") + "</div>"
       + '<div class="pk-r"><div><div class="n">Table, card backs and decks</div><div class="d">Pick a felt, a card back and a card style (including four-colour).</div></div><button class="pk-mb" data-act="style" style="min-height:40px">Choose</button></div>'
       + '<div class="pk-r"><div><div class="n">Reduced motion</div><div class="d">Near-instant dealing, no camera drift, no dust.</div></div>' + tg("reducedMotion", prefs.reducedMotion) + "</div>"
       + '<div class="pk-r"><div><div class="n">Graphics</div></div>' + seg("quality", [["low", "Low"], ["med", "Medium"], ["high", "High"]], shell.quality) + "</div>"
@@ -807,5 +876,5 @@ export function createUI({ parent, prefs, save, hooks }) {
   requestAnimationFrame(padLoop);
   window.addEventListener("gamepadconnected", () => showToast("Controller connected: d-pad / stick to move, A to select, B to go back"));
 
-  return { root, hud, el, stack, hero, boardEl, setHero, clearHero, setHeroLabel, heroPeek, setHeroResult, setHeroPlate, setHeroSit, setBoard, setBoardResult, clearBoard, setLook, setLayout, cardEl, setBalance, setInfo, setStatus, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, pickHot, openRules, openCheat, openStats, openSettings, openStyle, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
+  return { root, hud, el, stack, hero, boardEl, setHero, clearHero, setHeroLabel, heroPeek, setHeroResult, setHeroPlate, setHeroSit, setBoard, setBoardResult, clearBoard, setLook, setLayout, cardEl, setBalance, setInfo, setStatus, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, chipsOut,  openRules, openCheat, openStats, openSettings, openStyle, openAvatars, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
 }

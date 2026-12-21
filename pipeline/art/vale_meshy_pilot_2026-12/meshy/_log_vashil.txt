@@ -1,0 +1,8 @@
+  vashil image-to-3d: IN_PROGRESS 1%
+  vashil image-to-3d: IN_PROGRESS 74%
+  vashil image-to-3d: IN_PROGRESS 99%
+  vashil image-to-3d: SUCCEEDED 100%
+  vashil rigging: IN_PROGRESS 0%
+  vashil rigging: IN_PROGRESS 26%
+  vashil rigging: SUCCEEDED 100%
+[vashil] DONE img=15 rig=5 balance=3040 spent_total=60

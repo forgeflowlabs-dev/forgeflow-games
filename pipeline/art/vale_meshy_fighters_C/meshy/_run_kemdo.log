@@ -1,0 +1,49 @@
+[multi3d] task 01a28604-f32d-75ce-98cc-3f01b4e03e87 (balance 2499, batch spent so far 0)
+  multi3d: IN_PROGRESS 1%
+  multi3d: IN_PROGRESS 2%
+  multi3d: IN_PROGRESS 5%
+  multi3d: IN_PROGRESS 45%
+  multi3d: IN_PROGRESS 67%
+  multi3d: IN_PROGRESS 74%
+  multi3d: IN_PROGRESS 84%
+  multi3d: IN_PROGRESS 99%
+  multi3d: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\high.glb 93833480
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\thumb_back.png 151446
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\thumb_front.png 156724
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\thumb_left.png 129053
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\thumb_right.png 128342
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\tex\0_base_color.png 27339120
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\tex\0_metallic.png 164032
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\tex\0_roughness.png 1385525
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\tex\0_normal.png 22542579
+[remesh] task 01a28607-0f9c-73c1-bb82-de910fe54153 (balance 2443, batch spent so far 35)
+  remesh: IN_PROGRESS 1%
+  remesh: IN_PROGRESS 24%
+  remesh: IN_PROGRESS 42%
+  remesh: IN_PROGRESS 90%
+  remesh: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\remesh.glb 41374780
+[rigcheck] task 01a28607-c936-7780-aaf5-fe902d559d66 (balance 2417, batch spent so far 40)
+  rigcheck: IN_PROGRESS 0%
+  rigcheck: SUCCEEDED 100%
+{"id": "01a28607-c936-7780-aaf5-fe902d559d66", "type": "rig-check", "status": "SUCCEEDED", "progress": 100, "created_at": 1797544986973, "started_at": 1797544986985, "finished_at": 1797544993558, "expires_at": 1797804193558, "task_error": null, "result": {"riggable": true, "animation_type": "biped", "animatable": true, "reasons": []}, "consumed_credits": 1}
+[rig] task 01a28607-f47f-71f1-aec3-7fe66d035a59 (balance 2415, batch spent so far 41)
+  rig: IN_PROGRESS 0%
+  rig: IN_PROGRESS 31%
+  rig: IN_PROGRESS 57%
+  rig: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\rigged.glb 41374928
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\anim_walking.glb 41525636
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\anim_walking_armature.glb 253916
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\anim_running.glb 41494928
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo\anim_running_armature.glb 223196
+[i23d] task 01a28608-bfa1-77b7-85a2-37fcb2cd1a8b (balance 2390, batch spent so far 46)
+  i23d: IN_PROGRESS 1%
+  i23d: IN_PROGRESS 67%
+  i23d: IN_PROGRESS 74%
+  i23d: IN_PROGRESS 84%
+  i23d: IN_PROGRESS 93%
+  i23d: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\meshy\v4\kemdo_glaive\prop.glb 26576204
+balance 2360 batch used 61 {'kemdo': 61, 'nurrow': 0, 'odrum': 0, 'ulkro': 0}
