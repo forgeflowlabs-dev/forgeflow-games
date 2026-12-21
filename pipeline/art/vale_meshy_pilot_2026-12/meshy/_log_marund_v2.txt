@@ -1,0 +1,8 @@
+  marund_v2 image-to-3d: IN_PROGRESS 1%
+  marund_v2 image-to-3d: IN_PROGRESS 74%
+  marund_v2 image-to-3d: IN_PROGRESS 84%
+  marund_v2 image-to-3d: SUCCEEDED 100%
+  marund_v2 rigging: IN_PROGRESS 0%
+  marund_v2 rigging: IN_PROGRESS 26%
+  marund_v2 rigging: SUCCEEDED 100%
+[marund_v2] DONE img=15 rig=5 balance=3000 spent_total=100

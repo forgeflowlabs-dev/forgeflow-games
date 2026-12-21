@@ -3,9 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>Crater Kings — ForgeFlow Games</title>
+  <title>Crater Kings</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231b1210'/%3E%3Cpath d='M4 23 L11 16 L16 21 L22 13 L28 23 Z' fill='%23d97736'/%3E%3Ccircle cx='20' cy='9' r='3.5' fill='%23ffd166'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./runtime/ui/styles.css?v=13" />
+  <link rel="stylesheet" href="./runtime/ui/styles.css?v=18" />
+  <link rel="stylesheet" href="./runtime/ui/live.css?v=3" />
   <script type="importmap">
   {
     "imports": {
@@ -32,19 +33,34 @@
       }
     };
   </script>
-  <script src="./game_controls.js?v=13"></script>
+  <script src="./game_controls.js?v=14"></script>
 </head>
 <body>
   <div id="game-container">
     <div id="ck-boot-splash" role="status" aria-live="polite">
-      <div class="ck-brand-badge">FORGEFLOW GAMES</div>
-      <h1 class="ck-boot-title">CRATER KINGS</h1>
-      <div class="ck-boot-sub">Warming canyon shaders &amp; artillery systems…</div>
+      <svg class="ck-boot-logo" viewBox="0 0 560 150" role="img" aria-label="Crater Kings">
+        <defs>
+          <linearGradient id="bkBrass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3d6"/><stop offset=".42" stop-color="#f2c46b"/><stop offset=".62" stop-color="#c8862d"/><stop offset="1" stop-color="#8a4f16"/></linearGradient>
+          <linearGradient id="bkSteel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f1ec"/><stop offset=".55" stop-color="#bfc3c8"/><stop offset="1" stop-color="#7d838c"/></linearGradient>
+          <radialGradient id="bkMolten" cx=".5" cy=".35" r=".65"><stop offset="0" stop-color="#fff4c2"/><stop offset=".35" stop-color="#ffb03a"/><stop offset=".75" stop-color="#ff5a12"/><stop offset="1" stop-color="#9c1f05"/></radialGradient>
+        </defs>
+        <g transform="translate(6 8)">
+          <path d="M8 96c10-18 32-28 62-28s52 10 62 28c-10 16-34 26-62 26S18 112 8 96z" fill="#2a1a12" stroke="url(#bkBrass)" stroke-width="5"/>
+          <ellipse cx="70" cy="96" rx="40" ry="13" fill="url(#bkMolten)"/>
+          <path d="M22 64 34 18l22 26L70 6l14 38 22-26 12 46z" fill="url(#bkBrass)" stroke="#3b2210" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M28 64h84" stroke="#3b2210" stroke-width="3"/>
+          <circle cx="70" cy="40" r="6.5" fill="url(#bkMolten)" stroke="#3b2210" stroke-width="2"/>
+        </g>
+        <text x="160" y="62" textLength="330" lengthAdjust="spacingAndGlyphs" class="ck-wm-top" fill="url(#bkSteel)">CRATER</text>
+        <text x="156" y="136" textLength="392" lengthAdjust="spacingAndGlyphs" class="ck-wm-main" fill="url(#bkBrass)" stroke="#2a160a" stroke-width="2.5" paint-order="stroke">KINGS</text>
+        <rect x="160" y="72" width="330" height="5" rx="2.5" fill="#ff6a1a"/>
+      </svg>
+      <div class="ck-boot-sub">Heating the canyon…</div>
       <div class="ck-boot-bar"><div class="ck-boot-fill"></div></div>
     </div>
     <div id="ck-world-labels"></div>
     <div id="ck-ui-root"></div>
   </div>
-  <script type="module" src="./runtime/main.js?v=13"></script>
+  <script type="module" src="./runtime/main.js?v=17"></script>
 </body>
 </html>

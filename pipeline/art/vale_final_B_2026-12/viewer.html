@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>VALE Meshy pilot viewer</title>
+<style>html,body{margin:0;background:#2b2e33;color:#ddd;font:12px monospace;overflow:hidden}#info{position:fixed;left:6px;top:4px;white-space:pre}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body><div id="info"></div>
+<script type="module">
+// usage: viewer.html?f=ardit&clip=attack1&t=0.4&cam=full|handR|handL|face&yaw=30
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const f = q.get('f') || 'ardit', clipName = q.get('clip') || 'idle', tFrac = parseFloat(q.get('t') || '0.4');
+const cam = q.get('cam') || 'full', yaw = parseFloat(q.get('yaw') || '25') * Math.PI / 180;
+const file = q.get('file') || `build/${f}/${f}.glb`;
+// vale_final_B 2026-12-20: bg=<hex>|none (none = transparent), grid=0, fov=<deg>, sun=<x,y,z>, tx/tz target offsets
+const alpha = q.get('bg') === 'none';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, alpha });
+r.setPixelRatio(1); r.setSize(innerWidth, innerHeight); r.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); if (!alpha) scene.background = new THREE.Color(q.get('bg') ? parseInt(q.get('bg'), 16) : 0x3a3f47);
+if (alpha) { document.body.style.background = 'transparent'; document.documentElement.style.background = 'transparent'; }
+scene.add(new THREE.HemisphereLight(0xffffff, 0x445566, 1.6));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(...(q.get('sun') || '3,6,5').split(',').map(Number)); scene.add(sun);
+if (q.get('rim')) { const rim = new THREE.DirectionalLight(parseInt(q.get('rimc') || 'fff2dd', 16), parseFloat(q.get('rim'))); rim.position.set(...(q.get('rimp') || '-3,4,-5').split(',').map(Number)); scene.add(rim); }
+if (q.get('hemi')) scene.children[0].intensity = parseFloat(q.get('hemi'));
+if (q.get('suni')) sun.intensity = parseFloat(q.get('suni'));
+if (q.get('sunc')) sun.color = new THREE.Color(parseInt(q.get('sunc'), 16));
+if (q.get('grid') !== '0') { const grid = new THREE.GridHelper(6, 12, 0x666666, 0x4a4a4a); scene.add(grid); }
+const camera = new THREE.PerspectiveCamera(parseFloat(q.get('fov') || '30'), innerWidth / innerHeight, 0.01, 100);
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(file);
+const root = g.scene; scene.add(root);
+const mixer = new THREE.AnimationMixer(root);
+// 2026-12-17: clipsfrom=<glb> plays a skin (mesh + skeleton, no clips) with the base model's clips, by bone name, as the game does
+if (q.get('clipsfrom')) g.animations = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get('clipsfrom'))).animations;
+const clip = g.animations.find((c) => c.name === clipName);
+const out = { file, clips: g.animations.map((c) => `${c.name}:${c.duration.toFixed(2)}`), clip: clipName };
+if (clip) { const a = mixer.clipAction(clip); a.play(); mixer.setTime(clip.duration * tFrac); out.time = +(clip.duration * tFrac).toFixed(3); }
+root.updateMatrixWorld(true);
+const S = (n) => root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)) ?? root.getObjectByName(n);
+const W = (o) => o ? o.getWorldPosition(new THREE.Vector3()) : null;
+const names = ['root','hips','chest','head','hand.R','hand.L','prop.R','prop.L','foot.R','foot.L','x_spear_tip','x_pavise_top','x_rod_head','x_halo','x_maul_head'];
+out.sockets = {}; for (const n of names) { const p = W(S(n)); out.sockets[n] = p ? p.toArray().map((x) => +x.toFixed(3)) : 'MISSING'; }
+let tris = 0; root.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+out.tris = tris;
+// 2026-12-17: the posed (skinned) bounding box: height = top - bottom in the CURRENT pose (scale check vs the old model)
+{ const bb = new THREE.Box3(); root.traverse((o) => { if (o.isSkinnedMesh) { o.computeBoundingBox(); bb.union(o.boundingBox.clone().applyMatrix4(o.matrixWorld)); } else if (o.isMesh) bb.expandByObject(o); });
+  out.bbox = { min: bb.min.toArray().map((x) => +x.toFixed(3)), max: bb.max.toArray().map((x) => +x.toFixed(3)) }; }
+// head height (bone) as a height proxy (skinned bbox lies)
+const hd = S('head'); out.headTop = hd ? +W(S('x_headtop') || hd).y.toFixed(3) : null;
+// hand-to-grip measurement in the CURRENT pose (rigid: equals the authored rest numbers)
+for (const s of ['R','L']) { const h = S('hand.'+s), p = S('prop.'+s); if (h && p) out['handToProp_'+s+'_m'] = +W(h).distanceTo(W(p)).toFixed(4); }
+const target = cam === 'handR' ? W(S('prop.R')) : cam === 'handL' ? W(S('prop.L')) : cam === 'face' ? W(S('head')) : cam === 'body' ? new THREE.Vector3(parseFloat(q.get('tx') || '0'), parseFloat(q.get('ty') || '1.05'), parseFloat(q.get('tz') || '0')) : new THREE.Vector3(0, 1.2, 0);
+const dist = cam === 'full' ? 7.5 : cam === 'body' ? parseFloat(q.get('d') || '4.2') :   // 2026-12-18 body: full figure, closer (owner hand/limb panels)
+   cam === 'face' ? 1.6 : parseFloat(q.get('d') || '1.3');
+const pitch = q.get('pitch');   // e.g. pitch=52 -> the game camera's elevation (fixed yaw in game)
+if (pitch !== null) { const pr = parseFloat(pitch) * Math.PI / 180; camera.position.set(target.x + Math.sin(yaw) * Math.cos(pr) * dist, target.y + Math.sin(pr) * dist, target.z + Math.cos(yaw) * Math.cos(pr) * dist); }
+else camera.position.set(target.x + Math.sin(yaw) * dist, target.y + (cam === 'full' ? 0.6 : 0.15), target.z + Math.cos(yaw) * dist);
+camera.lookAt(target);
+r.render(scene, camera);
+document.getElementById('info').textContent = `${f} ${clipName} t=${out.time} cam=${cam}`;
+window.__out = out; document.title = 'ready';
+</script></body></html>

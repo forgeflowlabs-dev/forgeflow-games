@@ -1,0 +1,133 @@
+{
+ "fighter": "ulkro",
+ "segment_scale": 0.884,
+ "body_verts": 9132,
+ "body_height_pre_m": 2.06,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": -58.3,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 28.6,
+  "prop_len_m": 1.95,
+  "grip_radius_before_m": 0.0327,
+  "grip_radius_m": 0.014,
+  "digits": {
+   "Middle": {
+    "flex_deg": [
+     48,
+     48,
+     26
+    ],
+    "joints": [
+     {
+      "flex_deg": 48,
+      "gap_m": 0.0394
+     },
+     {
+      "flex_deg": 48,
+      "gap_m": 0.0267
+     },
+     {
+      "flex_deg": 26,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0001,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     48,
+     44,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 48,
+      "gap_m": 0.0182
+     },
+     {
+      "flex_deg": 44,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.002
+     }
+    ],
+    "closest_gap_m": 0.0006,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     0,
+     52,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 52,
+      "gap_m": 0.0143
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": -0.0043,
+    "verts_inside_handle": 5
+   },
+   "Thumb": {
+    "flex_deg": [
+     24,
+     34,
+     24
+    ],
+    "joints": [
+     {
+      "flex_deg": 24,
+      "gap_m": 0.0451
+     },
+     {
+      "flex_deg": 34,
+      "gap_m": 0.0434
+     },
+     {
+      "flex_deg": 24,
+      "gap_m": 0.0279
+     }
+    ],
+    "closest_gap_m": 0.0279,
+    "verts_inside_handle": 0
+   }
+  },
+  "grip_from_end_m": 0.644,
+  "prop_lowest_rest_m": 0.451,
+  "surface": {
+   "tris": 3144,
+   "open_edges": 2022,
+   "nonmanifold_edges": 0
+  }
+ },
+ "prop_end_widths_top_bottom": [
+  0.0522,
+  0.0244
+ ],
+ "rest_clearance": {
+  "prop_thrower": {
+   "min_m": 0.0573,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 11831,
+ "materials": [
+  "Material_0",
+  "prop_thrower"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\ulkro_v5a\\rigged.glb",
+ "out_bytes": 63924524
+}

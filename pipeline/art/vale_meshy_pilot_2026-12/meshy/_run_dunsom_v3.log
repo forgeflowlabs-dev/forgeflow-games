@@ -1,0 +1,9 @@
+  dunsom_v3 image-to-3d: IN_PROGRESS 1%
+  dunsom_v3 image-to-3d: IN_PROGRESS 67%
+  dunsom_v3 image-to-3d: IN_PROGRESS 74%
+  dunsom_v3 image-to-3d: IN_PROGRESS 84%
+  dunsom_v3 image-to-3d: SUCCEEDED 100%
+  dunsom_v3 rigging: IN_PROGRESS 0%
+  dunsom_v3 rigging: IN_PROGRESS 26%
+  dunsom_v3 rigging: SUCCEEDED 100%
+[dunsom_v3] DONE img=15 rig=5 balance=2940 spent_total=160

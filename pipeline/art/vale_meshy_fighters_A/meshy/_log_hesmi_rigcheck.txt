@@ -1,0 +1,4 @@
+[rigcheck] task 01a28a2a-02fb-73bd-b95d-4bd101e85eb1 (balance 1919, pilot spent so far 162)
+  rigcheck: IN_PROGRESS 0%
+  rigcheck: SUCCEEDED 100%
+{"id": "01a28a2a-02fb-73bd-b95d-4bd101e85eb1", "type": "rig-check", "status": "SUCCEEDED", "progress": 100, "created_at": 1797614338834, "started_at": 1797614338860, "finished_at": 1797614344093, "expires_at": 1797873544093, "task_error": null, "result": {"riggable": true, "animation_type": "biped", "animatable": true, "reasons": []}, "consumed_credits": 1}

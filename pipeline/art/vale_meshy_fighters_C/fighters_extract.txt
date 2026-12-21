@@ -1,0 +1,341 @@
+['ardit', 'burdam', 'dunsom', 'ervet', 'hesmi', 'ilsheta', 'kemdo', 'lisvel', 'marund', 'nurrow', 'odrum', 'rishal', 'sukri', 'tunlan', 'ulkro', 'vashil']
+===== kemdo
+{
+"name": "Kemdo",
+"title": "Burning glass",
+"class": "class_breaker",
+"role": "grovehunter",
+"job": "Dives one target, empties her Heat bar in two seconds, vents and goes again.",
+"lore": "Kemdo ground her glaive's lens herself from a pane of fallen dawnglass, and it took her a year. Held at the right angle it gathers the stopped sun into a single burning point, and Kemdo has spent a great deal of time finding the right angle. She belongs to no side and sells her heat to whichever camp pays in food and quiet. She runs hot, cools fast and does not hold grudges, which makes her restful company between fights and unbearable during them.",
+"tags": [
+"hourless",
+"melee",
+"bruiser",
+"diver",
+"heat",
+"true_damage"
+],
+"attack": {
+"range": 2.1,
+"windup": 0.25,
+"damageType": "phys",
+"present": {
+"sfx": "c_swing_heavy",
+"hitVfx": "lib_hit_phys_heavy",
+"hitSfx": "c_hit_phys_heavy",
+"windupVfx": "kemdo_atk_swing"
+}
+},
+"collisionRadius": 0.6,
+"art": {
+"model": "assets/c7f8dd52b93c-kemdo.glb",
+"portrait": "assets/07217a7362d3-portrait.webp",
+"splash": "assets/d118306c5f85-splash.webp",
+"icon": "assets/e98b3c9e63bc-icon.png",
+"height": 2.12,
+"scale": 1,
+"runRefSpeed": 3.45,
+"clips": {
+"idle": "idle",
+"run": "run",
+"attack1": "attack1",
+"attack2": "attack2",
+"cast_a1": "cast_a1",
+"cast_a2": "cast_a2",
+"cast_a3": "cast_a3",
+"cast_ult": "cast_ult",
+"death": "death",
+"recall": "recall",
+"idle_lobby": "idle_lobby",
+"victory": "victory",
+"channel": "channel",
+"stunned": "stunned",
+"dash": "dash",
+"taunt": "taunt"
+},
+"sockets": {
+"origin": "root",
+"chest": "chest",
+"head": "head",
+"hand_r": "hand.R",
+"hand_l": "hand.L",
+"weapon_r": "prop.R",
+"weapon_l": "prop.L",
+"foot_r": "foot.R",
+"foot_l": "foot.L",
+"weapon": "prop.R",
+"weapon_tip": "x_blade_tip",
+"lens": "x_lens",
+"vent": "x_vent_chest"
+},
+"accentMaterial": "accent"
+},
+"palette": {
+"primary": "#8A7A66",
+"secondary": "#D7C9A6"
+}
+}
+  KIT {"slot": null, "id": "kemdo_cooling_kill", "name": "Cooling Kill", "desc": "When Kemdo takes part in an enemy fighter's takedown, all her Heat vents at once. It does not shorten an overheat already under way.", "castTime": null, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "kemdo_long_thrust", "name": "Long Thrust", "desc": "Kemdo thrusts along a 4.5 m line, dealing {effects.0.onHit.0.amount} physical damage. Slowed enemies also take {effects.0.onHit.1.then.0.amount} damage that ignores armor and resist (half against monsters).", "castTime": 0.25, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "kemdo_heat_shimmer", "name": "Heat Shimmer", "desc": "Kemdo dashes 5 m and leaves a heat shimmer along her path for 2 s that slows enemies inside by 25%.", "castTime": 0, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "kemdo_vent", "name": "Vent", "desc": "Kemdo releases 50 Heat in a 3 m blast: enemies take {effects.1.onHit.0.amount} physical damage and are knocked back 1 m, and she gains {effects.2.statScaling.armor} armor and magic resist for 1.5 s. Vent costs no Heat and can be cast while overheated.", "castTime": 0, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "kemdo_held_focus", "name": "Held Focus", "desc": "Kemdo focuses the stopped sun on an enemy fighter within 6 m for 3 s. A 2 m spot follows them and deals {effects.0.onTick.0.amount} damage that ignores armor and resist every 0.5 s to every enemy in it, and Kemdo gains {effects.1.stats.omnivamp} Drain for the duration.", "castTime": 0.25, "anim": null, "kind": null, "range": null}
+===== nurrow
+{
+"name": "Nurrow",
+"title": "Lull singer",
+"class": "class_striker",
+"role": "grovehunter",
+"job": "Sings everyone around her target to sleep and takes the one left awake.",
+"lore": "Nurrow sang the Lamp Dome's children to sleep for eleven evenings, and on the twelfth she noticed that the quiet in the street was bigger than the song. The lull belongs to her now. She walks the Dialwood at dusk with a snuffer-blade at her hip and a hat shaped like the cap that puts out a lamp, and when a crowd gathers around the one she wants, it forgets to stay awake. She is gentle about it. Serenade neighbours leave bread on their sills for her and do not ask what she does with the quiet she collects.",
+"tags": [
+"serenade",
+"melee",
+"assassin",
+"sleep",
+"isolation",
+"tally"
+],
+"attack": {
+"range": 1.7,
+"windup": 0.25,
+"damageType": "phys",
+"present": {
+"sfx": "c_swing_light",
+"hitVfx": "lib_hit_phys_light",
+"hitSfx": "c_hit_phys_light",
+"windupVfx": "nurrow_atk_swing"
+}
+},
+"collisionRadius": 0.5,
+"art": {
+"model": "assets/fe503a105f9c-nurrow.glb",
+"portrait": "assets/cbce024c871c-portrait.webp",
+"splash": "assets/22ce1a84aa2d-splash.webp",
+"icon": "assets/593e90db5e21-icon.png",
+"height": 1.97,
+"scale": 1.08,
+"runRefSpeed": 3.55,
+"clips": {
+"idle": "idle",
+"run": "run",
+"attack1": "attack1",
+"attack2": "attack2",
+"cast_a1": "cast_a1",
+"cast_a2": "cast_a2",
+"cast_a3": "cast_a3",
+"cast_ult": "cast_ult",
+"death": "death",
+"recall": "recall",
+"idle_lobby": "idle_lobby",
+"victory": "victory",
+"crit": "crit",
+"channel": "channel",
+"stunned": "stunned",
+"dash": "dash",
+"taunt": "taunt"
+},
+"sockets": {
+"origin": "root",
+"chest": "chest",
+"head": "head",
+"hand_r": "hand.R",
+"hand_l": "hand.L",
+"weapon_r": "prop.R",
+"weapon_l": "prop.L",
+"foot_r": "foot.R",
+"foot_l": "foot.L",
+"weapon": "prop.R",
+"hat_rim": "x_hat_rim",
+"dart_hand": "x_dart_hand",
+"weapon_tip": "x_blade_tip"
+},
+"accentMaterial": "accent"
+},
+"palette": {
+"primary": "#3E3440",
+"secondary": "#8C6F5A"
+}
+}
+  KIT {"slot": null, "id": "nurrow_quiet_kill", "name": "Quiet Kill", "desc": "When Nurrow gets a takedown, every enemy fighter within 5 m of her falls asleep for 1 s. Damage wakes a sleeper.", "castTime": null, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "nurrow_felt_step", "name": "Felt Step", "desc": "Nurrow lunges up to 4 m toward a point and stops at the first enemy fighter she reaches, dealing {effects.0.onPass.0.then.0.amount} magic damage. Felt soles: a sleeping enemy takes no damage and stays asleep.", "castTime": 0.1, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "nurrow_lullaby_dart", "name": "Lullaby Dart", "desc": "Nurrow throws a dart up to 8 m. The first enemy fighter it hits falls asleep for {effects.0.onHit.0.duration}. The dart deals no damage, and damage wakes the sleeper. Felt Step does not wake them; Snuff on a sleeper silences longer and comes back sooner.", "castTime": 0.25, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "nurrow_snuff", "name": "Snuff", "desc": "Nurrow snuffs an adjacent enemy for {effects.1.amount} magic damage and silences them for {effects.2.duration}. Snuffing a sleeper deals no extra damage: the silence runs {effects.0.then.1.duration} instead and 70% of the cooldown comes back.", "castTime": 0.15, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "nurrow_lull_the_rest", "name": "Lull the Rest", "desc": "Nurrow names an enemy fighter within 6 m and lunges at them for {effects.1.onArrive.0.amount} magic damage. Every other enemy fighter within 5 m of that target falls asleep for 2 s.", "castTime": 0.25, "anim": null, "kind": null, "range": null}
+===== odrum
+{
+"name": "Odrum",
+"title": "Amber setter",
+"class": "class_slinger",
+"role": "shaftlight",
+"job": "Pours resin under the enemy front line; whoever is still standing in it when it sets is stuck.",
+"lore": "Odrum tends the resin pans that feed the lamps of the east rim, and he learned early that warm lampresin goes where you pour it and stays where it sets. He carries two pots on a walnut yoke and a sling that doubles as a ladle. Serenade cooks complain that he talks about resin at dinner; Aubade runners complain that their boots are still stuck to the Noonline. He is patient in the way of people who wait for things to harden, and he has never once hurried a shot.",
+"tags": [
+"serenade",
+"ranged",
+"marksman",
+"zone",
+"root",
+"shred"
+],
+"attack": {
+"range": 5.6,
+"windup": 0.23,
+"damageType": "phys",
+"projectileSpeed": 20,
+"present": {
+"vfx": "odrum_atk_shot",
+"sfx": "c_thrown",
+"hitVfx": "lib_hit_phys_light",
+"hitSfx": "c_hit_phys_light",
+"windupVfx": "odrum_atk_draw"
+}
+},
+"collisionRadius": 0.55,
+"art": {
+"model": "assets/de08eb7fd4f0-odrum.glb",
+"portrait": "assets/61b9572025ca-portrait.webp",
+"splash": "assets/442da1ec7755-splash.webp",
+"icon": "assets/7c7887ea68f7-icon.png",
+"height": 1.91,
+"scale": 1.085,
+"runRefSpeed": 3.35,
+"clips": {
+"idle": "idle",
+"run": "run",
+"attack1": "attack1",
+"attack2": "attack2",
+"cast_a1": "cast_a1",
+"cast_a2": "cast_a2",
+"cast_a3": "cast_a3",
+"cast_ult": "cast_ult",
+"death": "death",
+"recall": "recall",
+"idle_lobby": "idle_lobby",
+"victory": "victory",
+"channel": "channel",
+"stunned": "stunned",
+"dash": "dash"
+},
+"sockets": {
+"origin": "root",
+"chest": "chest",
+"head": "head",
+"hand_r": "hand.R",
+"hand_l": "hand.L",
+"weapon_r": "prop.R",
+"weapon_l": "prop.L",
+"foot_r": "foot.R",
+"foot_l": "foot.L",
+"weapon": "prop.R",
+"weapon_tip": "x_sling_pouch",
+"pot_l": "x_pot_l",
+"pot_r": "x_pot_r",
+"pellet": "x_pellet"
+},
+"accentMaterial": "accent"
+},
+"palette": {
+"primary": "#7A6550",
+"secondary": "#BBA27F"
+}
+}
+  KIT {"slot": null, "id": "odrum_cracked_amber", "name": "Cracked Amber", "desc": "When Odrum roots an enemy, or slows one that is already rooted, the amber cracks: they lose {triggers.0.effects.0.power} armor and {triggers.0.effects.1.power} magic resist for 2.5 s (once per 2 s per enemy).", "castTime": null, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "odrum_resin_shot", "name": "Resin Shot", "desc": "Odrum lobs resin up to 9 m. It lands after 0.5 s as a 2.5 m pool that slows enemies by 35%. After 1.5 s it sets: enemies still inside take {effects.0.onExpire.0.onHit.0.amount} physical damage and are rooted for 1 s.", "castTime": 0.25, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "odrum_swing_out", "name": "Swing Out", "desc": "Odrum whirls the sling: enemies within 3 m take {effects.0.onHit.0.amount} physical damage and are slowed by 30% for 1.5 s, and he gains 25% move speed for 1.5 s.", "castTime": 0.2, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "odrum_step_and_load", "name": "Step and Load", "desc": "Odrum hops up to 3.5 m. His next basic attack within 3 s carries a resin pellet: {effects.1.empowerAttacks.effects.0.amount} bonus physical damage and a 25% slow for 1.5 s.", "castTime": 0, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "odrum_amber_hour", "name": "Amber Hour", "desc": "Odrum hurls a great ball of resin up to 12 m. It lands after 0.75 s as a 5 m pool that slows enemies by 45%. After 2 s it sets: everyone still inside takes {effects.0.onExpire.0.onHit.0.amount} physical damage and is rooted for 1.5 s, so the whole group cracks.", "castTime": 0.35, "anim": null, "kind": null, "range": null}
+===== ulkro
+{
+"name": "Ulkro",
+"title": "Dart hunter",
+"class": "class_slinger",
+"role": "shaftlight",
+"job": "Never stops moving: every stride she runs loads her next throw.",
+"lore": "Ulkro has never stood still long enough to be asked where she is from. The Hourless say she was born on the rim road, between one footstep and the next, and she does nothing to correct them. She keeps a long spear-thrower on her left arm and a quiver of darts she calls the evening's worth, because she believes a throw is only as good as the ground you crossed before it. Stop her, and she is a hunter like any other. Let her run, and the dial itself begins to lean her way.",
+"tags": [
+"hourless",
+"ranged",
+"marksman",
+"mobility",
+"run_up",
+"tally"
+],
+"attack": {
+"range": 5.4,
+"windup": 0.21,
+"damageType": "phys",
+"projectileSpeed": 22,
+"present": {
+"vfx": "ulkro_atk_shot",
+"sfx": "c_thrown",
+"hitVfx": "lib_hit_phys_light",
+"hitSfx": "c_hit_phys_light",
+"windupVfx": "ulkro_atk_draw"
+}
+},
+"collisionRadius": 0.5,
+"art": {
+"model": "assets/e49c914d58f9-ulkro.glb",
+"portrait": "assets/b529f1430497-portrait.webp",
+"splash": "assets/dd1c559b4201-splash.webp",
+"icon": "assets/c60763d20170-icon.png",
+"height": 2.06,
+"scale": 1,
+"runRefSpeed": 3.5,
+"clips": {
+"idle": "idle",
+"run": "run",
+"attack1": "attack1",
+"attack2": "attack2",
+"cast_a1": "cast_a1",
+"cast_a2": "cast_a2",
+"cast_a3": "cast_a3",
+"cast_ult": "cast_ult",
+"death": "death",
+"recall": "recall",
+"idle_lobby": "idle_lobby",
+"victory": "victory",
+"channel": "channel",
+"stunned": "stunned",
+"dash": "dash",
+"taunt": "taunt"
+},
+"sockets": {
+"origin": "root",
+"chest": "chest",
+"head": "head",
+"hand_r": "hand.R",
+"hand_l": "hand.L",
+"weapon_r": "prop.R",
+"weapon_l": "prop.L",
+"foot_r": "foot.R",
+"foot_l": "foot.L",
+"weapon": "prop.R",
+"dart_tip": "x_dart_tip",
+"quiver": "x_quiver"
+},
+"accentMaterial": "accent"
+},
+"palette": {
+"primary": "#6B6052",
+"secondary": "#A39C8C"
+}
+}
+  KIT {"slot": null, "id": "ulkro_run_up", "name": "Run-up", "desc": "Every 4 m Ulkro runs adds a Run-up stack, up to 4; stacks fade 8 s after the last one. While Long Run is active, every 3 m she runs also sends a dart at the nearest enemy fighter within 7 m for {triggers.1.effects.0.onHit.0.onHit.0.amount} physical damage.", "castTime": null, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "ulkro_hurl", "name": "Hurl", "desc": "Ulkro throws a long dart up to 10 m. The first enemy it hits takes {effects.0.onHit.0.amount} physical damage, plus 25% more for every Run-up stack she holds. The throw spends all her stacks.", "castTime": 0.3, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "ulkro_bound", "name": "Bound", "desc": "Ulkro leaps up to 4 m and gains 2 Run-up stacks.", "castTime": 0.1, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "ulkro_hamstring_dart", "name": "Hamstring Dart", "desc": "Ulkro darts an enemy within 6 m for {effects.0.amount} physical damage. They are slowed by 40% for {effects.1.duration} and revealed for 4 s.", "castTime": 0.2, "anim": null, "kind": null, "range": null}
+  KIT {"slot": null, "id": "ulkro_long_run", "name": "Long Run", "desc": "For {effects.1.duration} Ulkro runs 35% faster, and every 3 m she runs a dart flies at the nearest enemy fighter within 7 m. The darts grow with her level and Attack.", "castTime": 0.2, "anim": null, "kind": null, "range": null}
+SKIN {"id": "kemdo_base", "fighter": "kemdo", "name": "Kemdo", "tier": "base", "model": "assets/c7f8dd52b93c-kemdo.glb", "portrait": "assets/07217a7362d3-portrait.webp", "splash": "assets/d118306c5f85-splash.webp", "desc": "Kemdo hooded in heavy rigid wraps, the burning-glass lens of her glaive angled up at the sun.", "releasedIn": "2026.10.0"}
+SKIN {"id": "kemdo_highrim", "fighter": "kemdo", "name": "Highrim Glaive", "tier": "standard", "model": "assets/4dde07e67138-kemdo_highrim.glb", "portrait": "assets/1ead72834e0c-kemdo_highrim_portrait.webp", "splash": "assets/f3c4bb95c945-kemdo_highrim_splash.webp", "desc": "A frame of wind-scoured sandstone and pale wraps, from the high rim where the light is harshest.", "releasedIn": "2026.10.0"}
+SKIN {"id": "kemdo_long_evening", "fighter": "kemdo", "name": "Long Evening Lens", "tier": "deluxe", "model": "assets/fa5f8be3eae6-kemdo_long_evening.glb", "portrait": "assets/ff5c308841a2-kemdo_long_evening_portrait.webp", "splash": "assets/e06515070847-kemdo_long_evening_splash.webp", "vfxTint": "#9C6FB8", "vfx": {"signature": "#B45CD6", "secondary": "#EED8F2"}, "desc": "Plum wraps, a smoked-amber fr
+SKIN {"id": "nurrow_base", "fighter": "nurrow", "name": "Nurrow", "tier": "base", "model": "assets/fe503a105f9c-nurrow.glb", "portrait": "assets/cbce024c871c-portrait.webp", "splash": "assets/42c3846cf8ee-splash.webp", "desc": "Nurrow under her lacquered snuffer hat and carved sleeping-face mask, a curved snuffer-blade at her hip and a felt mantle trailing behind.", "releasedIn": "2026.10.0"}
+SKIN {"id": "nurrow_noon_fair", "fighter": "nurrow", "name": "Noon Fair Snuffer", "tier": "standard", "model": "assets/cdf02c350b5a-nurrow_noon_fair.glb", "portrait": "assets/4626ed6d505e-nurrow_noon_fair_portrait.webp", "splash": "assets/f89b6a94294f-nurrow_noon_fair_splash.webp", "desc": "The snuffer hat painted with lacquer moths in rose-lilac and chalk, dressed for the Shadowless Noon fair. The mas
+SKIN {"id": "nurrow_shadeprint", "fighter": "nurrow", "name": "Shadeprint Snuffer", "tier": "deluxe", "model": "assets/de6b5b91fb74-nurrow_shadeprint.glb", "portrait": "assets/4e173cd68cab-nurrow_shadeprint_portrait.webp", "splash": "assets/7b86627956eb-nurrow_shadeprint_splash.webp", "vfxTint": "#6C5BA8", "vfx": {"signature": "#8B5CD6", "secondary": "#E6DCF5"}, "desc": "A pale printed snuffer hat with
+SKIN {"id": "odrum_base", "fighter": "odrum", "name": "Odrum", "tier": "base", "model": "assets/de08eb7fd4f0-odrum.glb", "portrait": "assets/61b9572025ca-portrait.webp", "splash": "assets/442da1ec7755-splash.webp", "desc": "Odrum under his domed felt cap and carved ochre mask, the walnut yoke level across his shoulders.", "releasedIn": "2026.10.0"}
+SKIN {"id": "odrum_noon_fair", "fighter": "odrum", "name": "Noon Fair Yoke", "tier": "standard", "model": "assets/941649df2fab-odrum_noon_fair.glb", "portrait": "assets/2fa42e0557be-odrum_noon_fair_portrait.webp", "splash": "assets/60344924e910-odrum_noon_fair_splash.webp", "desc": "A rose-lilac lacquered yoke hung with painted paper lanterns and rigid ribbons, dressed for the Shadowless Noon fair.", "
+SKIN {"id": "odrum_shadeprint", "fighter": "odrum", "name": "Shadeprint Yoke", "tier": "deluxe", "model": "assets/1b84b3190252-odrum_shadeprint.glb", "portrait": "assets/9225246d7736-odrum_shadeprint_portrait.webp", "splash": "assets/25a77d98536d-odrum_shadeprint_splash.webp", "vfxTint": "#7A6BB0", "vfx": {"signature": "#8A3CE8", "secondary": "#E0D8F2"}, "desc": "Ink-wash below, pale above, with light-
+SKIN {"id": "ulkro_base", "fighter": "ulkro", "name": "Ulkro", "tier": "base", "model": "assets/e49c914d58f9-ulkro.glb", "portrait": "assets/b529f1430497-portrait.webp", "splash": "assets/dd1c559b4201-splash.webp", "desc": "Ulkro in a deep hood with the spear-thrower across her forearm and a fan of darts standing in the quiver on her back.", "releasedIn": "2026.10.0"}
+SKIN {"id": "ulkro_highrim", "fighter": "ulkro", "name": "Highrim Thrower", "tier": "standard", "model": "assets/9987b4601263-ulkro_highrim.glb", "portrait": "assets/c099b30cdbbf-ulkro_highrim_portrait.webp", "splash": "assets/110d8dc35e30-ulkro_highrim_splash.webp", "desc": "Sandstone wraps, a bleached thrower and pale dart shafts, wind-carved like the high rim of the dial.", "releasedIn": "2026.10.0"
+SKIN {"id": "ulkro_long_evening", "fighter": "ulkro", "name": "Long Evening Darts", "tier": "deluxe", "model": "assets/08a8f1c489a7-ulkro_long_evening.glb", "portrait": "assets/0f4b75026cd1-ulkro_long_evening_portrait.webp", "splash": "assets/efc9c5d94514-ulkro_long_evening_splash.webp", "vfxTint": "#A8609C", "vfx": {"signature": "#E838C8", "secondary": "#E9CFA8", "gain": 1.8}, "desc": "A plum hood and

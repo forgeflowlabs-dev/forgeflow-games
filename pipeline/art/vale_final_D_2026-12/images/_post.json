@@ -1,0 +1,341 @@
+{
+ "rishal_base_icon": {
+  "try": 1,
+  "crop": [
+   290,
+   20,
+   870,
+   600
+  ],
+  "file": "rishal_icon.png",
+  "size": [
+   128,
+   128
+  ],
+  "mode": "RGB",
+  "format": "PNG",
+  "bytes": 25581,
+  "old_bytes": 28478,
+  "quality": null
+ },
+ "rishal_base_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "rishal_base_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 28718,
+  "old_bytes": 22902,
+  "quality": 82
+ },
+ "rishal_base_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "rishal_base_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 86098,
+  "old_bytes": 74146,
+  "quality": 82
+ },
+ "rishal_chalkline_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "rishal_chalkline_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 29016,
+  "old_bytes": 21038,
+  "quality": 86
+ },
+ "rishal_chalkline_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "rishal_chalkline_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 93446,
+  "old_bytes": 71254,
+  "quality": 86
+ },
+ "rishal_lamplit_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "rishal_lamplit_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 35986,
+  "old_bytes": 33178,
+  "quality": 90
+ },
+ "rishal_lamplit_splash": {
+  "try": 2,
+  "crop": null,
+  "file": "rishal_lamplit_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 129710,
+  "old_bytes": 134410,
+  "quality": 90
+ },
+ "tunlan_base_icon": {
+  "try": 1,
+  "crop": [
+   150,
+   20,
+   790,
+   660
+  ],
+  "file": "tunlan_icon.png",
+  "size": [
+   128,
+   128
+  ],
+  "mode": "RGB",
+  "format": "PNG",
+  "bytes": 24611,
+  "old_bytes": 37066,
+  "quality": null
+ },
+ "tunlan_base_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "tunlan_base_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 34520,
+  "old_bytes": 32760,
+  "quality": 90
+ },
+ "tunlan_base_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "tunlan_base_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 104776,
+  "old_bytes": 103436,
+  "quality": 90
+ },
+ "tunlan_lamplit_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "tunlan_lamplit_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 33850,
+  "old_bytes": 31708,
+  "quality": 90
+ },
+ "tunlan_lamplit_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "tunlan_lamplit_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 101334,
+  "old_bytes": 108424,
+  "quality": 90
+ },
+ "tunlan_noon_fair_portrait": {
+  "try": 1,
+  "crop": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "file": "tunlan_noon_fair_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 43270,
+  "old_bytes": 33668,
+  "quality": 90
+ },
+ "tunlan_noon_fair_splash": {
+  "try": 2,
+  "crop": null,
+  "file": "tunlan_noon_fair_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 212354,
+  "old_bytes": 156318,
+  "quality": 90
+ },
+ "vashil_base_icon": {
+  "try": 1,
+  "crop": [
+   200,
+   20,
+   840,
+   660
+  ],
+  "file": "vashil_icon.png",
+  "size": [
+   128,
+   128
+  ],
+  "mode": "RGB",
+  "format": "PNG",
+  "bytes": 26251,
+  "old_bytes": 35909,
+  "quality": null
+ },
+ "vashil_base_portrait": {
+  "try": 1,
+  "crop": null,
+  "file": "vashil_base_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 37874,
+  "old_bytes": 31130,
+  "quality": 86
+ },
+ "vashil_base_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "vashil_base_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 95598,
+  "old_bytes": 76908,
+  "quality": 82
+ },
+ "vashil_chalkline_portrait": {
+  "try": 2,
+  "crop": null,
+  "file": "vashil_chalkline_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 36676,
+  "old_bytes": 30236,
+  "quality": 86
+ },
+ "vashil_chalkline_splash": {
+  "try": 1,
+  "crop": null,
+  "file": "vashil_chalkline_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 123398,
+  "old_bytes": 93046,
+  "quality": 78
+ },
+ "vashil_first_bell_portrait": {
+  "try": 1,
+  "crop": null,
+  "file": "vashil_first_bell_portrait.webp",
+  "size": [
+   512,
+   512
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 45072,
+  "old_bytes": 32442,
+  "quality": 90
+ },
+ "vashil_first_bell_splash": {
+  "try": 2,
+  "crop": null,
+  "file": "vashil_first_bell_splash.webp",
+  "size": [
+   1600,
+   900
+  ],
+  "mode": "RGB",
+  "format": "WEBP",
+  "bytes": 108726,
+  "old_bytes": 86076,
+  "quality": 82
+ }
+}

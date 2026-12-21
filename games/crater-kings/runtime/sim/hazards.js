@@ -102,3 +102,84 @@ export function isTankInRustWater(arena, groundY) {
   if (!arena || arena.hazardWater !== "water" || arena.waterY == null) return false;
   return groundY <= arena.waterY - RUST.submergeDepth;
 }
+
+/**
+ * CANYON STORM (end-game pressure). Owner rules 2026-12-16: "do not end games early … should be complete destruction",
+ * then "soften the storm" (no equal drain, no mass wipe). A match ends ONLY when one tank (free-for-all) or one team
+ * is left, or on mutual destruction in the same volley (draw). There is no volley / round cap and no hull-lead,
+ * damage-dealt or standoff tiebreak. To guarantee every match still finishes, a SAFE ZONE closes in:
+ *  - after the mode's old cap (`after` = 6 volleys in simultaneous modes, 8 rounds in turn-based modes) a circle
+ *    appears around a fixed dry point nearest the arena centre (equidistant from the spawn sides), just wide enough
+ *    (`startMargin`) to hold every living tank, and shrinks by `shrinkPerStage` metres every storm volley/round
+ *    (slower than the slowest tank's 11 m move, so anyone who keeps driving inward stays safe);
+ *  - ONLY tanks outside the circle at the end of a storm volley (turn-based: when the round ends) lose hull:
+ *    `stagePct[stage-1]` % of their own max hull, ×(1 + depth outside / `depthForDouble`, at most ×2) — so the tank
+ *    farthest out is hurt most and dies first; inside the circle nothing happens;
+ *  - the circle stops shrinking at `minRadius` (room to fight). From then on, if every tank made it inside, the ONE
+ *    tank farthest from the eye takes the stage's base hull loss instead (ties to the centimetre share it) — so
+ *    camping at the edge never pays, the storm never wipes everyone at once, and progress is still guaranteed;
+ *  - shells fired during the storm hit a little harder (+`shellBoostPerStage` per stage, capped).
+ * Bound: the circle is at its minimum by stage ceil((maxRadius − minRadius) / shrinkPerStage) ≤ `stagePct.length`;
+ * the last step is 100 %, and from then every storm volley/round destroys at least one tank, so an N-tank match is
+ * decided by volley/round `after + stagePct.length + (N − 2)`. In practice it is fought out long before then. Pure function of positions + the volley/round number → identical in the
+ * local sim and the room server.
+ */
+export const PRESSURE = Object.freeze({
+  stagePct: Object.freeze([3, 5, 8, 12, 16, 20, 25, 30, 40, 50, 65, 80, 100]),
+  shrinkPerStage: 10, // metres per storm volley/round (slowest chassis drives 11 m)
+  minRadius: 15, // the circle never gets smaller than this
+  startMargin: 6, // first circle = farthest living tank + this, so nobody is outside when it appears
+  minStartRadius: 30,
+  maxRadius: 128, // covers the whole drivable area (corner ≈ 120 m from the centre)
+  depthForDouble: 25, // metres outside the circle at which the damage doubles (cap ×2)
+  shellBoostPerStage: 0.1, // shell damage +10 % per storm stage …
+  shellBoostMax: 0.5, // … up to +50 %
+});
+
+/** Storm stage for volley/round `index` (1-based) when the storm starts after `after`: 0 = no storm yet. */
+export function pressureStage(index, after) {
+  return Math.max(0, (Number(index) || 0) - (Number(after) || 0));
+}
+
+/** Base % of max hull lost by a tank just outside the circle at storm `stage` (0 → 0, capped at the last step). */
+export function pressureDamagePct(stage) {
+  if (!(stage > 0)) return 0;
+  return PRESSURE.stagePct[Math.min(PRESSURE.stagePct.length, Math.floor(stage)) - 1];
+}
+
+/** Starting radius of the circle given the farthest living tank's distance from the centre. */
+export function zoneStartRadius(farthestDist) {
+  const r = (Number(farthestDist) || 0) + PRESSURE.startMargin;
+  return Math.min(PRESSURE.maxRadius, Math.max(PRESSURE.minStartRadius, r));
+}
+
+/** Circle radius enforced at the end of storm `stage` (stage 0 → the starting radius). */
+export function zoneRadiusAt(startRadius, stage) {
+  return Math.max(PRESSURE.minRadius, startRadius - PRESSURE.shrinkPerStage * Math.max(0, Math.floor(stage)));
+}
+
+/**
+ * Integer hull loss for a tank `dist` metres from the centre at storm `stage` with circle radius `radius`.
+ * 0 inside the circle; outside: base % × (1 + depth / depthForDouble, ≤ ×2), rounded up.
+ */
+export function zoneDamageFor(maxHp, stage, dist, radius) {
+  const pct = pressureDamagePct(stage);
+  if (pct <= 0) return 0;
+  const depth = (Number(dist) || 0) - (Number(radius) || 0);
+  if (!(depth > 0)) return 0;
+  const m = Math.max(1, Number(maxHp) || 100);
+  const factor = 1 + Math.min(1, Math.max(0, depth) / PRESSURE.depthForDouble);
+  return Math.ceil((m * pct * factor) / 100);
+}
+
+/** Integer hull loss for the farthest tank once the circle is at its minimum and nobody is outside. */
+export function eyeDamageFor(maxHp, stage) {
+  const pct = pressureDamagePct(stage);
+  return pct > 0 ? Math.ceil((Math.max(1, Number(maxHp) || 100) * pct) / 100) : 0;
+}
+
+/** Damage multiplier for shells fired during storm `stage`. */
+export function pressureShellMult(stage) {
+  if (!(stage > 0)) return 1;
+  return 1 + Math.min(PRESSURE.shellBoostMax, PRESSURE.shellBoostPerStage * Math.floor(stage));
+}

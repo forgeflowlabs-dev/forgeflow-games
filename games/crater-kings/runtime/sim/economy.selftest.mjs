@@ -141,13 +141,18 @@ check("power curve: diminishing returns + hard ceiling; maxed is stronger but bo
   assert.ok(v11pi > 4, `v11 maxed power ${v11pi.toFixed(2)} for the record`);
 });
 
-check("round-cap tiebreak uses share of hull, not absolute HP (upgraded HP cannot win a stalemate by itself)", () => {
-  const sim = new MatchSim({ seed: 9, modeId: "solo", arenaId: "frostbite_pass", seats: [{ seat: 0, name: "Maxed", kind: "bot", maxHp: 135, hp: 135 }, { seat: 1, name: "Bot", kind: "bot", maxHp: 108, hp: 108 }] });
+// Replaces "round-cap tiebreak uses share of hull" (the hull-share tiebreak was removed with the round cap, owner rule
+// 2026-12-16). Same fairness intent: upgraded HP alone cannot win a stalemate — the canyon storm's safe zone costs
+// a SHARE of max hull, so two passive tanks at mirror-image spawns (135 vs 108 HP) are destroyed together (draw).
+check("no round cap: a passive stalemate is settled by the storm; upgraded HP alone cannot win it", () => {
+  const sim = new MatchSim({ seed: 9, modeId: "solo", arenaId: "frostbite_pass", seats: [{ seat: 0, name: "Maxed", kind: "human", maxHp: 135, hp: 135 }, { seat: 1, name: "Rival", kind: "human", maxHp: 108, hp: 108 }] });
+  sim.terrainHazards = false;
   sim.startMatch();
-  sim.tanks[0].hp = 90; // 67 % hull, 90 HP
-  sim.tanks[1].hp = 80; // 74 % hull, 80 HP
-  const res = sim._evaluateRoundCapResult(null);
-  assert.equal(res.winnerSeat, 1, "the bot with more hull share left wins even with fewer absolute HP");
+  let rep = null;
+  for (let i = 0; i < 80 && sim.phase !== "ended"; i++) rep = sim.resolveWindow("timeout");
+  assert.ok(rep.matchResult, "match finished");
+  assert.equal(rep.matchResult.outcome, "draw", "equal hull share → destroyed in the same storm round → draw");
+  assert.ok(sim.volleyIndex <= sim.pressureDeadline(), `decided by round ${sim.pressureDeadline()}`);
 });
 
 check("online fairness: RoomAuthority tanks ignore client-supplied stats (equalized policy)", () => {

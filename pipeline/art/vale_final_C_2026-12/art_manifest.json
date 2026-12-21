@@ -1,0 +1,98 @@
+{
+  "kemdo": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\build\\_kemdo_v5a\\kemdo_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_icon.png",
+    "suggested_art": {
+      "height": 2.11,
+      "scale": 1.15
+    },
+    "looks": {
+      "kemdo_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_base_splash.webp"
+      },
+      "kemdo_highrim": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_highrim.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_highrim_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_highrim_splash.webp"
+      },
+      "kemdo_long_evening": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_long_evening.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_long_evening_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\kemdo_long_evening_splash.webp"
+      }
+    }
+  },
+  "nurrow": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\build\\_nurrow_v5a\\nurrow_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_icon.png",
+    "suggested_art": {
+      "height": 1.9,
+      "scale": 1.25
+    },
+    "looks": {
+      "nurrow_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_base_splash.webp"
+      },
+      "nurrow_noon_fair": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_noon_fair.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_noon_fair_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_noon_fair_splash.webp"
+      },
+      "nurrow_shadeprint": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_shadeprint.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_shadeprint_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\nurrow_shadeprint_splash.webp"
+      }
+    }
+  },
+  "odrum": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\build\\_odrum_v5a\\odrum_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_icon.png",
+    "suggested_art": {
+      "height": 1.98,
+      "scale": 0.97
+    },
+    "looks": {
+      "odrum_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_base_splash.webp"
+      },
+      "odrum_noon_fair": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_noon_fair.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_noon_fair_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_noon_fair_splash.webp"
+      },
+      "odrum_shadeprint": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_shadeprint.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_shadeprint_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\odrum_shadeprint_splash.webp"
+      }
+    }
+  },
+  "ulkro": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\build\\_ulkro_v5a\\ulkro_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_icon.png",
+    "suggested_art": {
+      "height": 1.82,
+      "scale": 0.99
+    },
+    "looks": {
+      "ulkro_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_base_splash.webp"
+      },
+      "ulkro_highrim": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_highrim.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_highrim_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_highrim_splash.webp"
+      },
+      "ulkro_long_evening": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_long_evening.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_long_evening_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_C_2026-12\\ulkro_long_evening_splash.webp"
+      }
+    }
+  }
+}

@@ -1,0 +1,159 @@
+{
+ "fighter": "ilsheta",
+ "segment_scale": 1.0,
+ "body_verts": 8832,
+ "body_height_pre_m": 1.9,
+ "fingers_present": [
+  "Index",
+  "Middle",
+  "Ring",
+  "Pinky",
+  "Thumb"
+ ],
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 62.0,
+  "wrist_deviation_deg": 60.0,
+  "axis_vs_vertical_deg": 10.5,
+  "prop_len_m": 1.78,
+  "grip_radius_before_m": 0.0149,
+  "grip_radius_m": 0.013,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     16,
+     78,
+     -10
+    ],
+    "joints": [
+     {
+      "flex_deg": 16,
+      "gap_m": 0.0022
+     },
+     {
+      "flex_deg": 78,
+      "gap_m": null
+     },
+     {
+      "flex_deg": -10,
+      "gap_m": 0.0024
+     }
+    ],
+    "closest_gap_m": 0.0022,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     76,
+     32,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 76,
+      "gap_m": 0.002
+     },
+     {
+      "flex_deg": 32,
+      "gap_m": 0.002
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0024
+     }
+    ],
+    "closest_gap_m": 0.002,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     56,
+     0,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 56,
+      "gap_m": 0.01
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0075
+     }
+    ],
+    "closest_gap_m": 0.0002,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     0,
+     60,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 60,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": -0.0009,
+    "verts_inside_handle": 1
+   },
+   "Thumb": {
+    "flex_deg": [
+     24,
+     34,
+     24
+    ],
+    "joints": [
+     {
+      "flex_deg": 24,
+      "gap_m": 0.0273
+     },
+     {
+      "flex_deg": 34,
+      "gap_m": 0.028
+     },
+     {
+      "flex_deg": 24,
+      "gap_m": 0.0288
+     }
+    ],
+    "closest_gap_m": 0.0009,
+    "verts_inside_handle": 0,
+    "oppose_deg": 36
+   }
+  },
+  "grip_from_butt_m": 0.962,
+  "surface": {
+   "tris": 3081,
+   "open_edges": 2677,
+   "nonmanifold_edges": 0
+  }
+ },
+ "rest_clearance": {
+  "prop_pole": {
+   "min_m": 0.0439,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 11909,
+ "materials": [
+  "Material_0",
+  "prop_pole"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\meshy\\ilsheta_v5a\\rigged.glb",
+ "out_bytes": 54085396
+}

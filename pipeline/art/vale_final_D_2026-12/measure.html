@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>measure</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// 2026-12-20 on-screen size: orthographic front (or yaw=) view, idle pose, flat black background, no grid. Reads the
+// rendered pixels and returns the silhouette's height / width in metres (model units x scale). usage:
+// measure.html?file=<glb>&clip=idle&t=0.3&scale=1&yaw=0
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const N = 1200, SPAN = 4.0;                        // 1200 px = 4 m  ->  3.33 mm per pixel
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(N, N);
+document.body.appendChild(r.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x000000);
+scene.add(new THREE.AmbientLight(0xffffff, 3));
+const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get('file'));
+const root = g.scene; const sc = parseFloat(q.get('scale') || '1'); root.scale.setScalar(sc); scene.add(root);
+root.traverse((o) => { if (o.isMesh) { const m = o.material; o.material = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }); } });
+const anims = q.get('clipsfrom') ? (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get('clipsfrom'))).animations : g.animations;
+const clip = anims.find((c) => c.name === (q.get('clip') || 'idle'));
+const mixer = new THREE.AnimationMixer(root);
+if (clip) { mixer.clipAction(clip).play(); mixer.setTime(clip.duration * parseFloat(q.get('t') || '0.3')); }
+root.updateMatrixWorld(true);
+const yaw = parseFloat(q.get('yaw') || '0') * Math.PI / 180;
+const cam = new THREE.OrthographicCamera(-SPAN / 2, SPAN / 2, SPAN, 0, -50, 50);
+cam.position.set(Math.sin(yaw) * 10, 0, Math.cos(yaw) * 10); cam.lookAt(0, 0, 0); cam.updateProjectionMatrix();
+r.render(scene, cam);
+const gl = r.getContext(); const px = new Uint8Array(N * N * 4); gl.readPixels(0, 0, N, N, gl.RGBA, gl.UNSIGNED_BYTE, px);
+let top = -1, bot = N, left = N, right = -1, area = 0;
+for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (px[(y * N + x) * 4] > 128) { area++; if (y > top) top = y; if (y < bot) bot = y; if (x < left) left = x; if (x > right) right = x; }
+const m = SPAN / N;
+// head bone height (world, after scale) as a body-size cross-check that ignores hats / halos
+const hd = root.getObjectByName('head'); const hy = hd ? hd.getWorldPosition(new THREE.Vector3()).y : null;
+window.__out = { file: q.get('file'), scale: sc, clip: clip ? clip.name : null, top_m: +((top + 1) * m).toFixed(3), bottom_m: +(bot * m).toFixed(3),
+  height_m: +((top + 1 - bot) * m).toFixed(3), width_m: +((right + 1 - left) * m).toFixed(3), area_m2: +(area * m * m).toFixed(3), head_bone_m: hy === null ? null : +hy.toFixed(3) };
+document.title = 'ready';
+</script></body></html>

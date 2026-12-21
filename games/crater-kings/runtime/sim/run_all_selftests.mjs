@@ -1,6 +1,7 @@
 /**
  * Crater Kings — Unified Headless Verification Runner (`node runtime/sim/run_all_selftests.mjs`).
- * Runs all 5 deterministic simulation, room authority, driving/collider, hazard, and economy suites.
+ * Runs all 7 deterministic simulation, room authority, driving/collider, hazard, economy, end-rule (canyon storm)
+ * and Live-mode (real-time reloads, determinism, full matches) suites.
  */
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -13,6 +14,8 @@ const suites = [
   "drive.selftest.mjs",
   "hazards.selftest.mjs",
   "economy.selftest.mjs",
+  "pressure.selftest.mjs",
+  "live.selftest.mjs",
 ];
 
 const t0 = Date.now();

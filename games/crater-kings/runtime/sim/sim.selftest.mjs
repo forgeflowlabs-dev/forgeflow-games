@@ -210,8 +210,10 @@ check("planning: idle/disconnected players skip (never reuse previous shot); ove
   assert.equal(r2.skippedSeats.length, 2);
 });
 
-// 6. 5P FFA keeps heavily damaged / breached tank on field through all 6 volleys + scores opponent damage only
-check("ffa: 5-player FFA keeps early-eliminated tank on field through all 6 volleys & ignores self-damage points", () => {
+// 6. 5P FFA: complete destruction (owner rule 2026-12-16) — a destroyed tank stays destroyed (no field repair), the
+//    match ends only when ONE tank is left (no 6-volley damage-points ending) and self-damage scores 0.
+//    Replaces the old "keeps early-eliminated tank on field through all 6 volleys" check, which asserted the removed rule.
+check("ffa: 5-player FFA eliminates for good, ends only on the last tank standing, self-damage scores 0", () => {
   const sim = new MatchSim({
     seed: 505,
     modeId: "ffa",
@@ -225,33 +227,39 @@ check("ffa: 5-player FFA keeps early-eliminated tank on field through all 6 voll
   });
   sim.startMatch();
   const brain = new BotBrain(505);
-
-  // Force P1 to take lethal damage in Volley 1 AND deal self-damage
   sim.tanks[0].hp = 10;
-  for (let v = 1; v <= 6; v++) {
-    assert.equal(sim.phase, "planning", `still playing at start of volley ${v}`);
-    assert.equal(sim.tanks[0].alive, true, `P1 repaired and kept on the field in volley ${v}`);
-    // P1 fires straight up (90 deg, min power) -> self-damage test in v=1, opponent shots in later volleys
+  let rep = null;
+  for (let v = 1; v <= 40 && sim.phase !== "ended"; v++) {
     if (v === 1) {
       sim.fixedWind = 0;
       sim.wind = 0;
       sim.updateDraft(0, { angleDeg: 90, powerPct: 5, weaponId: "standard" }, true);
-    } else {
+    } else if (sim.tanks[0].alive) {
       sim.fixedWind = null;
-      const cmd = brain.planTurn(sim, 0);
-      sim.updateDraft(0, cmd, true);
+      sim.updateDraft(0, brain.planTurn(sim, 0), true);
     }
     for (let s = 1; s < 5; s++) {
-      const cmd = brain.planTurn(sim, s);
-      sim.updateDraft(s, cmd, true);
+      if (sim.tanks[s].alive) sim.updateDraft(s, brain.planTurn(sim, s), true);
     }
-    const rep = sim.resolveWindow("all_locked");
+    rep = sim.resolveWindow("all_locked");
     if (v === 1) {
       assert.equal(sim.tanks[0].damageDealt, 0, "self-damage must award 0 FFA points");
+      assert.equal(sim.tanks[0].alive, false, "P1 (10 HP) is destroyed by its own shell");
     }
-    if (v < 6) assert.equal(rep.matchResult, null, `FFA must not end early on volley ${v}`);
-    else assert.ok(rep.matchResult, "FFA finishes cleanly after volley 6");
+    if (v >= 2) assert.equal(sim.tanks[0].alive, false, `P1 stays destroyed in volley ${v} (no FFA field repair)`);
+    const alive = sim.tanks.filter((t) => t.alive).length;
+    if (!rep.matchResult) assert.ok(alive >= 2, `FFA continues only while 2+ tanks live (volley ${v})`);
   }
+  assert.ok(rep && rep.matchResult, "FFA finished");
+  const res = rep.matchResult;
+  const alive = sim.tanks.filter((t) => t.alive);
+  if (res.outcome === "draw") assert.equal(alive.length, 0, "a draw means the last tanks died together");
+  else {
+    assert.equal(res.outcome, "ffa_win");
+    assert.equal(alive.length, 1, "exactly one tank left");
+    assert.equal(res.winnerSeat, alive[0].seat, "winner = last tank standing");
+  }
+  assert.ok(sim.history.length <= sim.pressureDeadline(), `decided by volley ${sim.pressureDeadline()} (took ${sim.history.length})`);
 });
 
 // 7. Bot difficulty ordering (Easy < Normal < Hard accuracy, team target de-duplication)

@@ -1,0 +1,67 @@
+<!doctype html><html><head><meta charset="utf-8"><title>smooth</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+// Frame-level smoothness of a fighter's clips, measured as the game plays them (three.js mixer, linear/slerp sampling).
+// Per joint: angular velocity w (rad/s) from consecutive LOCAL quaternions at HZ, angular acceleration |dw/dt| and
+// jerk |d2w/dt2|; reported per clip as the mean over joints of each joint's RMS and p99, plus key rate / interpolation.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const HZ = +(q.get('hz') || 60), ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+const J = ['hips','spine','chest','neck','head','upper_arm.L','forearm.L','upper_arm.R','forearm.R','hand.R','thigh.L','shin.L','thigh.R','shin.R','foot.L','foot.R'];
+const rms = a => Math.sqrt(a.reduce((s, x) => s + x * x, 0) / Math.max(1, a.length));
+const p99 = a => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(0.99 * (s.length - 1))] ?? 0; };
+ld.load(q.get('file'), (g) => {
+  const sc = g.scene, mixer = new THREE.AnimationMixer(sc), out = {};
+  const get = n => sc.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n)) ?? sc.getObjectByName(n);
+  const bones = J.map(get);
+  const rate = (scale) => ({});
+  function series(drive, T) {           // drive(t) poses the model; returns per-joint w vectors and the hips height
+    const Q = [], H = [], tip = [];
+    const tipO = get('x_spear_tip'), v = new THREE.Vector3();
+    for (let i = 0; i <= Math.round(T * HZ) + 2; i++) {
+      drive(i / HZ); sc.updateMatrixWorld(true);
+      Q.push(bones.map(b => b ? b.quaternion.clone() : null)); H.push(get('hips').getWorldPosition(v).y);
+      if (tipO) tip.push(tipO.getWorldPosition(new THREE.Vector3()));
+    }
+    const W = []; const dq = new THREE.Quaternion();
+    for (let i = 1; i < Q.length; i++) W.push(Q[i].map((qq, j) => {
+      if (!qq) return null; dq.copy(qq).multiply(Q[i - 1][j].clone().invert()); if (dq.w < 0) { dq.x = -dq.x; dq.y = -dq.y; dq.z = -dq.z; dq.w = -dq.w; }
+      const s = Math.sqrt(1 - Math.min(1, dq.w * dq.w)), ang = 2 * Math.acos(Math.min(1, dq.w));
+      return s < 1e-9 ? new THREE.Vector3() : new THREE.Vector3(dq.x / s, dq.y / s, dq.z / s).multiplyScalar(ang * HZ);
+    }));
+    const per = J.map((n, j) => {
+      if (!bones[j]) return null;
+      const acc = [], jerk = [];
+      for (let i = 1; i < W.length; i++) acc.push(W[i][j].clone().sub(W[i - 1][j]).length() * HZ);
+      for (let i = 2; i < W.length; i++) jerk.push(W[i][j].clone().sub(W[i - 1][j]).multiplyScalar(2).sub(W[i][j]).sub(W[i - 2][j]).length() * -1 * -1 * HZ * HZ);
+      // jerk = |w_i - 2 w_{i-1} + w_{i-2}| * HZ^2
+      const jk = []; for (let i = 2; i < W.length; i++) jk.push(W[i][j].clone().addScaledVector(W[i - 1][j], -2).add(W[i - 2][j]).length() * HZ * HZ);
+      return { n, wMax: Math.max(...W.map(w => w[j].length())), accRms: rms(acc), acc99: p99(acc), jerkRms: rms(jk), jerk99: p99(jk) };
+    }).filter(Boolean);
+    const avg = k => +(per.reduce((s, x) => s + x[k], 0) / per.length).toFixed(1);
+    let tipJerk = null;
+    if (tip.length > 3) { const j3 = []; for (let i = 3; i < tip.length; i++) j3.push(tip[i].clone().addScaledVector(tip[i-1], -3).addScaledVector(tip[i-2], 3).sub(tip[i-3]).length() * HZ ** 3); tipJerk = { rms: +rms(j3).toFixed(0), p99: +p99(j3).toFixed(0) }; }
+    return { accRms: avg('accRms'), acc99: avg('acc99'), jerkRms: avg('jerkRms'), jerk99: avg('jerk99'),
+      worst: per.sort((a, b) => b.jerk99 - a.jerk99).slice(0, 3).map(x => x.n + ':' + x.jerk99.toFixed(0)),
+      hipsBounce_cm: +((Math.max(...H) - Math.min(...H)) * 100).toFixed(1), tipJerk };
+  }
+  for (const name of (q.get('clips') || 'idle,run,walk').split(',')) {
+    const c = g.animations.find(a => a.name === name); if (!c) { out[name] = 'missing'; continue; }
+    const times = c.tracks.map(t => t.times.length), dts = c.tracks.flatMap(t => Array.from(t.times).slice(1).map((x, i) => x - t.times[i]));
+    const interp = [...new Set(c.tracks.map(t => t.getInterpolation()))].map(i => ({2300:'DISCRETE',2301:'LINEAR',2302:'SMOOTH'})[i] || i);
+    mixer.stopAllAction(); const a = mixer.clipAction(c); a.reset().play();
+    const s = series(t => { a.time = (t % c.duration); mixer.update(0); }, c.duration * 2);
+    out[name] = { dur: +c.duration.toFixed(3), keysMax: Math.max(...times), keyRateHz: +(1 / (dts.length ? Math.min(...dts.filter(x => x > 1e-5)) : 1)).toFixed(1), interp, ...s };
+  }
+  // idle -> run transition the way the game does it (0.1 s crossfade, run at timeScale ~1)
+  const ci = g.animations.find(a => a.name === 'idle'), cr = g.animations.find(a => a.name === 'run');
+  if (ci && cr) {
+    mixer.stopAllAction(); const ai = mixer.clipAction(ci), ar = mixer.clipAction(cr); ai.reset().play(); mixer.update(0.5);
+    let started = false;
+    out.idle_to_run = series((t) => { if (!started && t >= 0.3) { ar.reset(); ar.play(); ar.crossFadeFrom(ai, 0.1, false); started = true; } mixer.update(1 / HZ); }, 1.0);
+  }
+  window.__out = out; document.title = 'ready';
+});
+</script></body></html>

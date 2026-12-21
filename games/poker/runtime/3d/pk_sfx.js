@@ -40,6 +40,7 @@ export function createSfx() {
   const api = {
     unlock() { try { ensure(); } catch (e) { /* */ } },
     setMuted(m) { muted = !!m; },
+    isMuted() { return muted || vol() <= 0; },
     /** fn() -> true while a hand is in play; table sounds are silent otherwise (menu title scene, lobby) */
     setTableLive(fn) { tableLive = typeof fn === "function" ? fn : () => true; },
     counts() { return Object.assign({}, played); },
@@ -55,6 +56,8 @@ export function createSfx() {
     select() { run("select", (t) => { tone(660, t, 0.07, 0.09, "sine"); tone(990, t + 0.05, 0.08, 0.07, "sine"); }); },
     error() { run("error", (t) => { tone(160, t, 0.18, 0.12, "sawtooth", 110); }); },
     turn() { run("turn", (t) => { tone(784, t, 0.12, 0.07, "sine"); tone(1175, t + 0.09, 0.2, 0.06, "sine"); }); },
+    /** low-time warning: one short, dry clock tick (a table sound: silent on the menu, follows the sfx volume and mute) */
+    tick() { run("tick", (t) => { burst(t, 0.03, 5200, 6, 0.2, "bandpass"); tone(1320, t, 0.045, 0.07, "square", 900); }); },
     bell() { run("bell", (t) => { tone(1568, t, 0.9, 0.08, "sine"); tone(3136 * 0.99, t, 0.5, 0.03, "sine"); }); },
     win() { run("win", (t) => { [523, 659, 784].forEach((f, i) => tone(f, t + i * 0.09, 0.4, 0.1, "triangle")); tone(1047, t + 0.28, 0.6, 0.09, "sine"); }); },
     bigWin() { run("bigWin", (t) => { [523, 659, 784, 1047, 1319].forEach((f, i) => { tone(f, t + i * 0.08, 0.6, 0.11, "triangle"); tone(f * 2, t + i * 0.08 + 0.02, 0.3, 0.03, "sine"); }); for (let i = 0; i < 8; i++) { burst(t + 0.2 + i * 0.07, 0.03, 4200, 4, 0.15); } }); },

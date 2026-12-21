@@ -1,0 +1,14 @@
+{
+ "chars": {
+  "marund_v2": {
+   "img_id": "01a28055-5a50-76c6-bcfa-b33d08ed715f",
+   "img_credits": 15,
+   "img_done": true,
+   "rig_id": "01a28055-c246-7475-9c07-3b40aa739c31",
+   "rig_credits": 5,
+   "rig_done": true
+  }
+ },
+ "start_balance": 3100,
+ "fid": "marund_v2"
+}

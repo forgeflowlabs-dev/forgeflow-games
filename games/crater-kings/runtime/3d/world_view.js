@@ -12,6 +12,7 @@ import { FXAAShader } from "three/addons/shaders/FXAAShader.js";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 
 import { FrameProf, NOOP_PROF } from "./ffg_frameprof.js";
+import { StormFX } from "./ck_storm_fx.js";
 import { createTankRig, createProjectileMesh } from "./tank_factory.js";
 import { getArena } from "../data/arenas.js";
 import { getWeapon } from "../data/weapons.js";
@@ -588,6 +589,9 @@ export class WorldView3D {
     this.activeFireZones = [];
     this._ambientVfxAccum = 0;
     this.currentWindVec = { wx: 2.0, wz: 0.5, speed: 2.1, dirDeg: 14 };
+    // Canyon storm weather (cosmetic; reads the sim's pressure info). One Points draw, see ck_storm_fx.js.
+    this.stormFx = new StormFX(this.scene, this.parent);
+    this.stormFx.setQuality(this.quality);
     this._lightningTimer = 4.5;
     this._shockScreenAge = 99.0;
     this._lastTreadPos = new Map();
@@ -1267,6 +1271,7 @@ export class WorldView3D {
     }
     if (!QUALITY_TIERS[q]) q = "high";
     this.quality = q;
+    if (this.stormFx) this.stormFx.setQuality(q);
     const cfg = QUALITY_TIERS[q];
     const dpr = Math.min(window.devicePixelRatio || 1, cfg.dpr);
     this.renderer.setPixelRatio(dpr);
@@ -1508,6 +1513,11 @@ export class WorldView3D {
     this.arenaId = terrainField.arenaId;
     const arena = getArena(this.arenaId);
     const biome = arena.biome || (arena.id === "basalt_caldera" ? "volcanic" : "desert");
+    if (this.stormFx) {
+      this._stormSimKey = "";
+      this.stormFx.reset();
+      this.stormFx.setBiome(biome);
+    }
 
     const skyTex = makeSkyEquirect(arena.skyTop, arena.skyHorizon, biome);
     this.scene.background = new THREE.Color(arena.skyTop);
@@ -2697,15 +2707,33 @@ export class WorldView3D {
         return { pos, target };
       }
 
-      const angle = this._showcaseClock * 0.2 + 0.85;
-      const target = new THREE.Vector3(2, 16.5, 0);
-      const rad = 52;
-      const pos = new THREE.Vector3(
-        target.x + Math.cos(angle) * rad,
-        36 + Math.sin(this._showcaseClock * 0.3) * 2.5,
-        target.z + Math.sin(angle) * rad
-      );
-      pos.y = Math.max(pos.y, this._sampleSafeCamHeight(pos.x, pos.z, 6.5));
+      // 2026-12 hero shot: a slow three-quarter sway around the PLAYER's tank (seat 0), the rival in the distance.
+      // The tank is framed in the part of the screen the menu leaves open: right of the rail on wide screens,
+      // the upper band on portrait phones.
+      const list = tanks || [];
+      const myRig = this.tankRigs.get(0);
+      const rival = list.find((t) => t.seat === 1);
+      const tx = myRig ? myRig.root.position.x : list[0] ? list[0].x : -18;
+      const ty = myRig ? myRig.root.position.y : list[0] ? list[0].y : 14;
+      const tz = myRig ? myRig.root.position.z : list[0] ? list[0].z || 0 : -10;
+      const rx = rival ? rival.x : 18;
+      const rz = rival ? rival.z || 0 : 10;
+      const toRival = Math.atan2(rz - tz, rx - tx);
+      const aspect = this.camera.aspect || 16 / 9;
+      const portrait = aspect < 0.9;
+      const ang = toRival + 0.95 + Math.sin(this._showcaseClock * 0.16) * 0.38;
+      const camDist = portrait ? 19 : 15.5;
+      const pos = new THREE.Vector3(tx + Math.cos(ang) * camDist, ty + 5.2 + Math.sin(this._showcaseClock * 0.23) * 0.6, tz + Math.sin(ang) * camDist);
+      pos.y = Math.max(pos.y, this._sampleSafeCamHeight(pos.x, pos.z, 2.6));
+      const halfH = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5)) * camDist;
+      const fwdX = -Math.cos(ang);
+      const fwdZ = -Math.sin(ang);
+      const rightX = -fwdZ;
+      const rightZ = fwdX;
+      // wide: tank ~40% right of centre (open area beside the rail); portrait: tank in the upper third.
+      const side = portrait ? 0 : Math.min(0.5, aspect > 1.9 ? 0.5 : 0.4) * halfH * aspect;
+      const lift = portrait ? -0.42 * halfH : 0;
+      const target = new THREE.Vector3(tx - rightX * side, ty + 1.3 + lift, tz - rightZ * side);
       return { pos, target };
     }
 
@@ -2809,6 +2837,15 @@ export class WorldView3D {
     if (simState && simState.structures) this.syncStructures(simState.structures);
     if (simState && simState.fireZones) this.syncFireZones(simState.fireZones);
     if (simState && simState.windVec) this.currentWindVec = simState.windVec;
+    if (simState && "pressure" in simState && this.stormFx) {
+      // Apply only when the sim's storm state changes (cheap per-frame check; lets setStormPressure() previews stand).
+      const sp = simState.pressure;
+      const key = sp ? `${sp.phase}|${sp.stage}|${sp.zoneRadius}` : "none";
+      if (key !== this._stormSimKey) {
+        this._stormSimKey = key;
+        this.stormFx.setPressure(sp);
+      }
+    }
 
     if (!simState || simState.phase !== "planning" || this.menuShowcase) {
       this.fullArcLine.visible = false;
@@ -3587,6 +3624,8 @@ export class WorldView3D {
       this.fluidMat.uniforms.uTime.value = now * 0.001;
     }
 
+    if (this.stormFx) this.stormFx.update(clampedDt, this.camera, this.currentWindVec, this.terrainField, !!this.menuShowcase);
+
     if (this.motePoints) {
       // Dynamic 3D Wind-Driven Weather Velocity (blowing desert sand, blizzard snow, or rising volcanic ash)!
       const posAttr = this.motePoints.geometry.attributes.position;
@@ -3881,6 +3920,10 @@ export class WorldView3D {
         _tmpColor.setRGB(lerp(0.45, 0.15, u), lerp(0.85, 0.35, u), lerp(1.0, 0.55, u));
       } else if (p.mode === "dark_smoke") {
         _tmpColor.setRGB(0.18, 0.17, 0.19);
+      } else if (p.mode === "snow_gust") {
+        _tmpColor.setRGB(0.9, 0.95, 1.0);
+      } else if (p.mode === "ash_gust") {
+        _tmpColor.setRGB(0.42, 0.38, 0.36);
       } else {
         _tmpColor.setRGB(0.86, 0.72, 0.58);
       }
@@ -4003,6 +4046,38 @@ export class WorldView3D {
     this.prof.gpuEnd();
     this.prof.end("render");
     this.prof.frameEnd(rawGap, this.renderer.info);
+  }
+
+  /** Canyon storm weather: pass the sim's pressure info (or null). Cosmetic only. */
+  setStormPressure(info) {
+    if (this.stormFx) this.stormFx.setPressure(info);
+  }
+
+  /** Storm damage on a tank: a short gust of the arena's weather sweeps across it (uses the shared dust batch). */
+  stormGust(x, y, z) {
+    if (!this.stormFx || this.stormFx.reducedMotion) return;
+    const biome = this.stormFx.biome;
+    const mode = biome === "snow" ? "snow_gust" : biome === "volcanic" ? "ash_gust" : "dust";
+    const w = this.currentWindVec || { wx: 1.5, wz: 0.4 };
+    const len = Math.hypot(w.wx || 0, w.wz || 0) || 1;
+    const dx = (w.wx || 1) / len;
+    const dz = (w.wz || 0) / len;
+    const n = this.quality === "low" ? 6 : 12;
+    for (let i = 0; i < n; i++) {
+      const back = 3 + Math.random() * 4;
+      this._pushDust({
+        x: x - dx * back + (Math.random() - 0.5) * 2.4,
+        y: y + 0.6 + Math.random() * 2.2,
+        z: z - dz * back + (Math.random() - 0.5) * 2.4,
+        vx: dx * (9 + Math.random() * 5),
+        vy: 0.6 + Math.random() * 0.8,
+        vz: dz * (9 + Math.random() * 5),
+        size0: 0.5 + Math.random() * 0.5,
+        size1: 1.6 + Math.random() * 1.2,
+        maxAge: 0.7 + Math.random() * 0.4,
+        mode,
+      });
+    }
   }
 
   getPerfMetrics() {

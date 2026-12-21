@@ -1,0 +1,14 @@
+{
+ "chars": {
+  "vashil": {
+   "img_id": "01a2802d-ab37-7560-9cdf-cfa98f9344fa",
+   "img_credits": 15,
+   "img_done": true,
+   "rig_id": "01a2802e-12d0-7390-9939-1a21b9bd5691",
+   "rig_credits": 5,
+   "rig_done": true
+  }
+ },
+ "start_balance": 3100,
+ "fid": "vashil"
+}

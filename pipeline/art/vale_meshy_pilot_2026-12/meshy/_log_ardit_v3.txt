@@ -1,0 +1,9 @@
+  ardit_v3 image-to-3d: IN_PROGRESS 3%
+  ardit_v3 image-to-3d: IN_PROGRESS 67%
+  ardit_v3 image-to-3d: IN_PROGRESS 74%
+  ardit_v3 image-to-3d: IN_PROGRESS 99%
+  ardit_v3 image-to-3d: SUCCEEDED 100%
+  ardit_v3 rigging: IN_PROGRESS 0%
+  ardit_v3 rigging: IN_PROGRESS 26%
+  ardit_v3 rigging: SUCCEEDED 100%
+[ardit_v3] DONE img=15 rig=5 balance=2980 spent_total=120

@@ -1,0 +1,497 @@
+/* Crater Kings — Live battle (real-time mode) HUD + matchmaking screen. Uses the tokens from styles.css. */
+
+/* ── main menu button ─────────────────────────────────────────────────────── */
+.ck-quick--live .ck-ic { color: var(--sky); }
+.ck-live-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(111, 208, 255, 0.16);
+  border: 1px solid rgba(111, 208, 255, 0.5);
+  color: var(--sky);
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  vertical-align: 1px;
+}
+
+/* ── HUD frame ────────────────────────────────────────────────────────────── */
+.ck-live {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  font-family: var(--font-ui);
+  color: var(--text);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.ck-live button { pointer-events: auto; }
+
+.ck-live-top {
+  position: absolute;
+  top: calc(10px + var(--safe-t));
+  left: calc(10px + var(--safe-l));
+  right: calc(10px + var(--safe-r));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+.ck-live-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ck-live-side.foes { align-items: flex-end; }
+.ck-live-chip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "name hp" "bar bar";
+  column-gap: 8px;
+  row-gap: 3px;
+  width: min(230px, 100%);
+  padding: 5px 9px 6px;
+  border-radius: var(--r-sm);
+  background: var(--ink-glass-soft);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--tc);
+}
+.ck-live-chip.me { border-color: var(--line-strong); border-left-color: var(--tc); }
+.ck-live-chip.dead { opacity: 0.45; }
+.ck-live-chip-name {
+  grid-area: name;
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ck-live-chip-name em { font-style: normal; font-weight: 600; color: var(--brass-hi); font-size: var(--fs-xs); }
+.ck-live-chip b { grid-area: hp; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ck-live-chip-bar {
+  grid-area: bar;
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.ck-live-chip-bar i {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--ok), #a6f0bf);
+  transition: width 0.25s var(--ease);
+}
+.ck-live-chip-bar i.low { background: linear-gradient(90deg, var(--bad), #ff9a8c); }
+
+.ck-live-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 96px;
+  padding: 5px 12px;
+  border-radius: var(--r-md);
+  background: var(--ink-glass);
+  border: 1px solid var(--line);
+}
+.ck-live-clock b { font-family: var(--font-display); font-size: 22px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ck-live-clock small { font-size: var(--fs-xs); color: var(--text-dim); white-space: nowrap; }
+.ck-live-clock[data-tone="warn"] { border-color: var(--molten-hi); }
+.ck-live-clock[data-tone="storm"] { border-color: var(--molten); background: rgba(70, 24, 8, 0.9); }
+.ck-live-clock[data-tone="storm"] b { color: var(--molten-hi); }
+
+.ck-live-pause {
+  position: absolute;
+  top: calc(var(--top-h, 64px) + 20px + var(--safe-t));
+  left: calc(10px + var(--safe-l));
+}
+.ck-live-wind {
+  position: absolute;
+  top: calc(var(--top-h, 64px) + 20px + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--ink-glass-soft);
+  border: 1px solid var(--line);
+  font-size: var(--fs-xs);
+}
+.ck-live-wind b { font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.ck-live-wind small { color: var(--text-dim); }
+.ck-live-wind-arrow { display: inline-flex; width: 18px; height: 18px; color: var(--sky); }
+.ck-live-wind-arrow .ck-ic { width: 18px; height: 18px; }
+
+.ck-live-feed {
+  position: absolute;
+  top: calc(var(--top-h, 64px) + 20px + var(--safe-t));
+  right: calc(10px + var(--safe-r));
+  width: 280px;
+}
+.ck-live-feed .ck-feed-item { background: var(--ink-glass-soft); }
+
+.ck-live-alert {
+  position: absolute;
+  top: calc(var(--top-h, 64px) + 58px + var(--safe-t));
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: min(520px, calc(100% - 24px));
+  padding: 6px 14px;
+  border-radius: var(--r-sm);
+  background: rgba(70, 24, 8, 0.88);
+  border: 1px solid var(--molten);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-align: center;
+}
+
+/* aim reticle */
+.ck-live-reticle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  will-change: transform;
+}
+.ck-live-reticle i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--brass-hi);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 1px rgba(0, 0, 0, 0.4);
+}
+.ck-live-reticle i::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: var(--brass-hi);
+}
+.ck-live-reticle small {
+  position: absolute;
+  left: 50%;
+  top: 38px;
+  transform: translateX(-50%);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+  white-space: nowrap;
+  text-shadow: 0 1px 2px #000, 0 0 4px #000;
+}
+.ck-live-reticle[data-state="far"] i { border-color: var(--bad); }
+.ck-live-reticle[data-state="far"] i::after { background: var(--bad); }
+.ck-live-reticle[data-state="far"] small { color: var(--bad); }
+
+/* weapon dock with reload rings */
+.ck-live-dock {
+  position: absolute;
+  left: 50%;
+  bottom: calc(12px + var(--safe-b));
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ck-live-weapons { display: flex; gap: 8px; }
+.ck-live-wpn {
+  --cd: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink-glass);
+  color: var(--text);
+  cursor: pointer;
+  touch-action: none;
+}
+.ck-live-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  /* filled arc = reload still to go (counts down clockwise) */
+  background: conic-gradient(rgba(255, 106, 26, 0.85) calc(var(--cd) * 360deg), rgba(95, 224, 143, 0.75) 0);
+  -webkit-mask: radial-gradient(circle, transparent 58%, #000 60%);
+  mask: radial-gradient(circle, transparent 58%, #000 60%);
+}
+.ck-live-wpn.reloading .ck-live-ring { background: conic-gradient(rgba(255, 106, 26, 0.9) calc(var(--cd) * 360deg), rgba(255, 255, 255, 0.12) 0); }
+.ck-live-wpn.sel { box-shadow: 0 0 0 2px var(--brass-hi), 0 0 18px rgba(242, 196, 107, 0.45); }
+.ck-live-wpn.ready.sel .ck-live-ring { background: rgba(95, 224, 143, 0.95); }
+.ck-live-wpn.locked { opacity: 0.4; cursor: not-allowed; }
+.ck-live-wpn-ic { display: inline-flex; width: 24px; height: 24px; color: var(--wc); }
+.ck-live-wpn-ic .ck-ic { width: 24px; height: 24px; }
+.ck-live-wpn.reloading .ck-live-wpn-ic { opacity: 0.55; }
+.ck-live-key {
+  position: absolute;
+  top: -4px;
+  left: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--ink-3);
+  border: 1px solid var(--line-strong);
+  font-size: 11px;
+  line-height: 16px;
+  text-align: center;
+}
+.ck-live-cd {
+  position: relative;
+  margin-top: 1px;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-dim);
+}
+.ck-live-cd .ck-ic { width: 12px; height: 12px; }
+.ck-live-wpn.ready .ck-live-cd { color: var(--ok); }
+.ck-live-wpn.reloading .ck-live-cd { color: var(--molten-hi); }
+.ck-live-help {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--ink-glass-soft);
+  font-size: var(--fs-xs);
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.ck-live-help b { color: var(--text); }
+
+/* countdown */
+.ck-live-count {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: clamp(56px, 12vw, 120px);
+  font-weight: 700;
+  color: var(--brass-hi);
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.8), 0 0 2px #000;
+}
+.ck-live-count:empty { display: none; }
+
+/* first-time hint */
+.ck-live-hint { z-index: 5; }
+.ck-live-hint-lead { margin: 0; font-size: var(--fs-md); }
+.ck-live-hint-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+.ck-live-hint-list b { color: var(--text); }
+
+/* ── phone controls ───────────────────────────────────────────────────────── */
+/* The portal's own button strip (#__ff_controls__: fullscreen / sound / pause) sits in the bottom-right 42 px, so
+   everything on the right side starts above it. */
+.ck-live-stick {
+  position: absolute;
+  left: calc(18px + var(--safe-l));
+  bottom: calc(26px + var(--safe-b));
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  background: rgba(18, 12, 9, 0.45);
+  border: 2px solid var(--line-strong);
+  pointer-events: auto;
+  touch-action: none;
+}
+.ck-live-stick i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 56px;
+  height: 56px;
+  margin: -28px 0 0 -28px;
+  border-radius: 50%;
+  background: rgba(242, 196, 107, 0.55);
+  border: 2px solid var(--brass-hi);
+  will-change: transform;
+}
+.ck-live-fire {
+  --cd: 0;
+  position: absolute;
+  right: calc(18px + var(--safe-r));
+  bottom: calc(58px + var(--safe-b));
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ff8a3c, #b83a0c);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 18px;
+  touch-action: none;
+}
+.ck-live-fire .ck-live-ring { inset: -6px; }
+.ck-live-fire b { position: relative; }
+.ck-live-fire.on { transform: scale(0.94); }
+.ck-live-fire.reloading { filter: saturate(0.4) brightness(0.8); }
+.ck-live-arc {
+  position: absolute;
+  right: calc(124px + var(--safe-r));
+  bottom: calc(64px + var(--safe-b));
+  min-width: var(--tap);
+  height: var(--tap);
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--ink-glass);
+  color: var(--text);
+  font-size: var(--fs-xs);
+  white-space: nowrap;
+  touch-action: none;
+}
+.ck-live.is-touch .ck-live-dock {
+  left: auto;
+  right: calc(12px + var(--safe-r));
+  bottom: calc(170px + var(--safe-b));
+  transform: none;
+}
+.ck-live.is-touch .ck-live-weapons { gap: 6px; }
+.ck-live.is-touch .ck-live-wpn { width: 50px; height: 50px; }
+.ck-live.is-touch .ck-live-wpn-ic,
+.ck-live.is-touch .ck-live-wpn-ic .ck-ic { width: 20px; height: 20px; }
+
+/* medium widths (tablets, small windows): the feed and the alert line would meet in the middle */
+@media (min-width: 761px) and (max-width: 1180px) and (min-height: 461px) {
+  .ck-live-feed { width: 240px; }
+  .ck-live-feed .ck-feed-item:nth-child(n + 3) { display: none; }
+  .ck-live-alert { top: calc(var(--top-h, 64px) + 210px + var(--safe-t)); }
+}
+/* narrow (phone portrait) */
+@media (max-width: 760px) {
+  .ck-live-top { gap: 6px; }
+  .ck-live-chip { padding: 4px 7px 5px; }
+  .ck-live-chip-name { font-size: var(--fs-xs); }
+  .ck-live-clock { min-width: 72px; padding: 4px 8px; }
+  .ck-live-clock b { font-size: 18px; }
+  .ck-live-wind { top: auto; bottom: calc(232px + var(--safe-b)); left: calc(10px + var(--safe-l)); transform: none; }
+  .ck-live-pause { top: auto; bottom: calc(176px + var(--safe-b)); }
+  .ck-live-feed { top: auto; bottom: calc(232px + var(--safe-b)); width: 210px; }
+  .ck-live-feed .ck-feed-item { font-size: var(--fs-xs); padding: 3px 8px; }
+  .ck-live-feed .ck-feed-item:nth-child(n + 3) { display: none; }
+  .ck-live-alert { top: calc(var(--top-h, 64px) + 22px + var(--safe-t)); font-size: var(--fs-xs); }
+  .ck-live.is-touch .ck-live-wpn { width: 46px; height: 46px; }
+}
+/* short (phone landscape): one row of hull chips, smaller controls */
+@media (max-height: 460px) {
+  .ck-live-side { flex-direction: row; gap: 4px; }
+  .ck-live-side.foes { justify-content: flex-end; }
+  .ck-live-chip { width: 150px; padding: 3px 7px 4px; }
+  .ck-live-chip-name { font-size: var(--fs-xs); }
+  .ck-live-chip b { font-size: var(--fs-xs); }
+  .ck-live-clock { min-width: 70px; padding: 3px 8px; }
+  .ck-live-clock b { font-size: 17px; }
+  .ck-live-clock small { font-size: 11px; }
+  .ck-live-pause { top: calc(var(--top-h, 44px) + 18px + var(--safe-t)); bottom: auto; }
+  .ck-live-wind { top: calc(var(--top-h, 44px) + 18px + var(--safe-t)); bottom: auto; left: 50%; transform: translateX(-50%); }
+  .ck-live-alert { top: calc(var(--top-h, 44px) + 54px + var(--safe-t)); font-size: var(--fs-xs); }
+  .ck-live-feed { top: calc(var(--top-h, 44px) + 18px + var(--safe-t)); bottom: auto; width: 230px; }
+  .ck-live-feed .ck-feed-item { font-size: var(--fs-xs); padding: 3px 8px; }
+  .ck-live-feed .ck-feed-item:nth-child(n + 3) { display: none; }
+  .ck-live-stick { width: 112px; height: 112px; bottom: calc(14px + var(--safe-b)); }
+  .ck-live-fire { width: 80px; height: 80px; bottom: calc(52px + var(--safe-b)); }
+  .ck-live-arc { right: calc(108px + var(--safe-r)); bottom: calc(70px + var(--safe-b)); }
+  .ck-live.is-touch .ck-live-dock { bottom: calc(146px + var(--safe-b)); }
+  .ck-live.is-touch .ck-live-wpn { width: 46px; height: 46px; }
+}
+/* ── matchmaking screen ───────────────────────────────────────────────────── */
+.ck-mm-sheet { align-items: center; text-align: center; }
+.ck-mm-radar {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  background: radial-gradient(circle, rgba(242, 196, 107, 0.08), transparent 70%);
+}
+.ck-mm-radar i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--brass-hi);
+  opacity: 0;
+  animation: ck-mm-pulse 2.4s ease-out infinite;
+}
+.ck-mm-radar i:nth-child(2) { animation-delay: 0.8s; }
+.ck-mm-radar i:nth-child(3) { animation-delay: 1.6s; }
+.ck-mm-radar::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, rgba(242, 196, 107, 0.5), transparent 25%);
+  animation: ck-mm-spin 1.6s linear infinite;
+}
+.ck-mm-radar b {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  color: var(--brass-hi);
+}
+.ck-mm-radar b .ck-ic { width: 30px; height: 30px; }
+.ck-mm-radar.locked { border-color: var(--ok); }
+.ck-mm-radar.locked::before { animation: none; background: rgba(95, 224, 143, 0.18); }
+.ck-mm-radar.locked i { animation: none; }
+.ck-mm-radar.locked b { color: var(--ok); }
+@keyframes ck-mm-pulse {
+  from { transform: scale(0.4); opacity: 0.8; }
+  to { transform: scale(1.25); opacity: 0; }
+}
+@keyframes ck-mm-spin { to { transform: rotate(360deg); } }
+.ck-mm-title { margin: 0; }
+.ck-mm-clock {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  color: var(--brass-hi);
+  min-height: 1.1em;
+}
+.ck-mm-found { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; width: 100%; }
+.ck-mm-found[hidden] { display: none; }
+.ck-mm-side { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 0; }
+.ck-mm-card {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 14px;
+  border-radius: var(--r-sm);
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  animation: ck-sheet-in 0.32s var(--ease) both;
+}
+.ck-mm-card.foe { border-left: 3px solid var(--bad); }
+.ck-mm-card.ally { border-left: 3px solid var(--ok); }
+.ck-mm-card b { font-size: var(--fs-md); }
+.ck-mm-card small { font-size: var(--fs-xs); color: var(--text-dim); }
+.ck-mm-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  min-height: 4.2em;
+  font-size: var(--fs-sm);
+  color: var(--text-dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ck-mm-radar i, .ck-mm-radar::before { animation: none; }
+}

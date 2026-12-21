@@ -1,0 +1,11 @@
+[rig] task 01a28a2a-3de3-709a-873d-274182ec2cb2 (balance 1918, pilot spent so far 163)
+  rig: IN_PROGRESS 0%
+  rig: IN_PROGRESS 31%
+  rig: IN_PROGRESS 57%
+  rig: IN_PROGRESS 84%
+  rig: SUCCEEDED 100%
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\hesmi\rigged.glb 44808752
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\hesmi\anim_walking.glb 44900880
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\hesmi\anim_walking_armature.glb 178264
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\hesmi\anim_running.glb 44882116
+  saved C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_A\meshy\v4\hesmi\anim_running_armature.glb 159492

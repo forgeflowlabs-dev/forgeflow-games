@@ -1,0 +1,19 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+00:56:06 | INFO: Data are loaded, start creating Blender stuff
+00:56:06 | INFO: Blender create Mesh node Mesh_0
+00:56:06 | INFO: glTF import finished in 0.14s
+INFO Draco mesh compression is available, use library at C:\Program Files\Blender Foundation\Blender 5.1\5.1\scripts\addons_core\io_scene_gltf2\extern_draco.dll
+00:56:06 | INFO: Starting glTF 2.0 export
+00:56:06 | INFO: Extracting primitive: Mesh_0
+00:56:08 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+00:56:08 | INFO: Primitives created: 1
+00:56:08 | INFO: Finished glTF 2.0 export in 1.8332653045654297 s
+
+[rigfix] {"note": "Mixamo fingers already present: nothing to do"}
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

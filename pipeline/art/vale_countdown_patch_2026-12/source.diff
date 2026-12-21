@@ -1,0 +1,37 @@
+--- a/games/vale/src/sim/modes/match.ts	2026-12-16 13:53:41.575265600 -0600
++++ b/games/vale/src/sim/modes/match.ts	2026-12-16 13:53:45.222301400 -0600
+@@ -42,7 +42,8 @@
+ import { updateProtection } from '../units/structures.ts';
+ import type { World } from '../world.ts';
+ 
+-export const DEFAULT_PREGAME = 5;
++/** pre-game countdown (s) after everyone is locked in; one value for the server (room.ts), the online client (lockstep_host.ts) and local bridge/fray games, which must all agree. RIFT's own 30 in modes.json still wins in local games. owner 2026-12-16: 5 -> 15 */
++export const DEFAULT_PREGAME = 15;
+ export const SURRENDER_VOTE_TIME = 30;
+ export const SURRENDER_COOLDOWN = 60;
+ 
+--- a/games/vale/src/ui/hud/index.tsx	2026-12-16 13:53:43.861995100 -0600
++++ b/games/vale/src/ui/hud/index.tsx	2026-12-16 13:53:45.223298200 -0600
+@@ -37,7 +37,7 @@
+ import { PingWheel, ViewPlate, WorldLayer, type WorldMarks } from './world.tsx';
+ import '../styles/hud.css';
+ 
+-/** first-match hints, one every few seconds once the match is live (once per device) */
++/** first-match hints, one every few seconds from the first moment of the match, pre-game countdown included (once per device) */
+ const HINTS: { key: string; params: Action[] }[] = [
+   { key: 'hint.move', params: [] },
+   { key: 'hint.attack', params: ['fightersOnly', 'attackInPlace'] },
+@@ -142,10 +142,12 @@
+       timer = window.setTimeout(next, HINT_GAP_MS);
+     };
+     let pre = false;
++    // owner 2026-12-16: the hints run from the first moment (through the pre-game countdown too), not only once the match is live
++    timer = window.setTimeout(next, 1500);
+     const start = window.setInterval(() => {
+       // once (this ticks every 500 ms through the pregame)
+       if (client.view.phase === 'pregame' && !pre) { pre = true; model.say(cv.t('hud.pregame_shop', 'Buy items and set your abilities before the bell.'), 'hint'); }
+-      if (client.view.phase === 'live') { clearInterval(start); timer = window.setTimeout(next, 1500); }
++      if (client.view.phase !== 'pregame') clearInterval(start);
+     }, 500);
+     return () => { clearInterval(start); clearTimeout(timer); };
+   }, [client]);
