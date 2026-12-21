@@ -123,7 +123,9 @@ const ACTOR_DOUBLES = ["yaw", "pitch", "hp", "shield", "downedAt", "aimErr", "la
   // R1 (tierprof kb): the grown fields above that hold fractions
   "_heat", "_armYawOff", "_audRlT",
   // (anim3 r6 fix1) the spine layer's own weight (animate / applyArmPose); (fix5) the spine's rate-limited twist and the aim it followed
-  "_spW", "_twS", "_twYaw", "_twRaw"];
+  "_spW", "_twS", "_twYaw", "_twRaw",
+  // (fix6) the rate (rad/s) a twist side-flip is spread at
+  "_twFlK"];
 export function createActor(W, opts) {
   const a = {
     id: opts.id, name: opts.name, isBot: !!opts.isBot,
@@ -173,7 +175,7 @@ export function createActor(W, opts) {
     _bodies: null, _lod0Geo: null, _lod1Geo: null, _lod: 0, _bodyShadow: true, _wpnRef: null, _wpnMeshes: null, _wpnShadow: null,
     _evalNow: false, _mixT: 0, _skipUsed: false, _mixRate: 1, _onScreen: false, _dEff: 0, _agl: 0, _synced: false,
     _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _eyeY: 0, _hasEyeY: false,
-    _armW: 0, _spW: 0, _twS: 0, _twYaw: 0, _twRaw: 0, _twOn: false, _hqRaw: null, _hqNudged: false, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
+    _armW: 0, _spW: 0, _twS: 0, _twYaw: 0, _twRaw: 0, _twOn: false, _twFlK: 0, _hqRaw: null, _hqNudged: false, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
     hitReactT: 0, _hitReactAt: -9, _portalT: 0, _portalBoost: false, _ovReload: false,
     // (W10 R3B) swap dip, reload layer, surface swim and the slung second gun (created here: no hidden-class change mid-match)
     _swapAt: -9, _eqWid: null, _swapK: 0, _rlOn: false, _rlW: 0, _rlAnim: null, _aimHL: new THREE.Vector3(), _hasAimHL: false,
@@ -1190,7 +1192,10 @@ function playAnim(a, key, opts) {
   a.anim = realKey;
   a._animTS = ts;
   const nextAct = a.rig.play(clip, Object.assign({ timeScale: ts }, opts));
-  if (prevAct && nextAct && prevAct !== nextAct) relayFades(a, nextAct, opts && opts.fade != null ? opts.fade : 0.2, nextAct === back ? backT : null);
+  // (anim3 r6 fix6) the TAKE-OFF keeps the kernel's own crossfade (the outgoing clip fades from full weight, as live): in the air the gun
+  // holds its last ground weld in the HAND's frame, so the hand's path through the take-off blend is the gun's path; with relayFades the
+  // ground clips faded from their partial weights and the airborne gun sat up to 3.4 deg (AR) off live's for the whole jump
+  if (prevAct && nextAct && prevAct !== nextAct && realKey !== "jump_up") relayFades(a, nextAct, opts && opts.fade != null ? opts.fade : 0.2, nextAct === back ? backT : null);
   // startAt: seek into the clip. Meshy's library clips carry long standing
   // lead-ins, so a short game action can otherwise show none of the motion.
   if (opts && opts.startAt != null) {
@@ -3424,14 +3429,26 @@ function animate(W, a, dt) {
         // (a twist that jumps more than SPINE_TWIST_FLIP in one frame is the +-TWIST_MAX clamp flipping sides as the aim passes behind
         // the body: the gun flips with it (it keeps the full twist), so the chest flips too or the support hand leaves the foregrip
         // (fix5 v1 trace: g_sniper_calm8 hands 0.12 m apart vs 0.30 for 4+ frames))
-        const tw0 = a._twOn && useMixamoGun && deskHi(W) && Math.abs(twist - a._twRaw) < SPINE_TWIST_FLIP ? a._twS + dAim : twist;
-        a._twS = K.clamp(tw0 + K.clamp(twist - tw0, -SPINE_TWIST_RATE * dt, SPINE_TWIST_RATE * dt), -TWIST_MAX, TWIST_MAX);
+        // (anim3 r6 fix6) ...and that flip is SPREAD over two frames (SPINE_FLIP_S) instead of landing in one: the chest swings
+        // 2 x TWIST_MAX (109 deg) the frame the aim crosses straight behind the body (d_circle_ar frames 67 / 107, out of combat S+A -> A;
+        // fix6 trace: twist +0.95 -> -0.95 in one frame in BOTH builds), a 19.7 deg chest step on live's walk clip and 22.5-25.4 on the run
+        // clip the stride band plays there. The gun still flips at once (it keeps the full twist, on the aim as live). A pistol on the rifle
+        // legs spreads the flip too (its arms aim in the twisted frame: _armYawOff follows the spread twist).
+        const flipOk = a._twOn && (useMixamoGun || pistolRifle) && deskHi(W);
+        const flip = Math.abs(twist - a._twRaw) >= SPINE_TWIST_FLIP;
+        const tw0 = flipOk && (useMixamoGun || flip || a._twFlK > 0) ? a._twS + dAim : twist;
+        if (flipOk && flip) a._twFlK = Math.abs(twist - tw0) / SPINE_FLIP_S;
+        else if (!flipOk) a._twFlK = 0;
+        const twLim = Math.max(useMixamoGun && flipOk ? SPINE_TWIST_RATE * dt : 0, a._twFlK * dt);
+        a._twS = K.clamp(tw0 + K.clamp(twist - tw0, -twLim, twLim), -TWIST_MAX, TWIST_MAX);
+        if (Math.abs(a._twS - twist) < 1e-6) { a._twS = twist; a._twFlK = 0; }
+        if (pistolRifle) a._armYawOff = a._twS;
         a._twYaw = a.yaw; a._twRaw = twist; a._twOn = true;
         // (P23-fix) non-compounding on a frozen clip (addLeanTwist): one lean + twist on the clip pose, every frame
         if (a.armBones.spine1) addLeanTwist(a.armBones.spine1, lean * 0.5, a._twS * 0.5);
         if (a.armBones.spine2) addLeanTwist(a.armBones.spine2, lean * 0.5, a._twS * 0.5);
         else if (a.armBones.spine && !a.armBones.spine1) addLeanTwist(a.armBones.spine, lean, a._twS);
-      } else a._twOn = false;
+      } else { a._twOn = false; a._twFlK = 0; }
       // (W10 R1B) the hit jolt on the base Spine (additive, any speed), only on a frame the mixer re-keyed the bones
       if (layers && a.armBones && a.armBones.spine1 && a._joltT != null) joltLayer(W, a);
       // straighten a slouched rig BEFORE the arm layer (arms hang off the
@@ -3738,6 +3755,9 @@ const LOCO_RATE_MIN = 0.7, LOCO_RATE_MAX = 1.45, RUN_HYST = 0.15, SPRINT_ON = 6.
 const ARM_HANDOVER_K = 30;
 // (anim3 r6 fix5) fastest the spine's twist may follow a BODY spin (rad/s; 900 deg/s = 15 deg a frame at 60 fps). An aim move is followed at once.
 const SPINE_TWIST_RATE = 900 * Math.PI / 180, SPINE_TWIST_FLIP = 1.2;
+// (anim3 r6 fix6) the time a twist side-flip (aim passing straight behind the body) is spread over: at 60 fps 0.7 of the flip on its
+// first frame, the rest on the next (at 1/2 the support hand left the foregrip for that frame: sniper hands 0.17 m apart vs 0.30)
+const SPINE_FLIP_S = 1 / 42;
 const SPINE_W_MAX = 4;   // (anim3 r6 fix2) largest spine-pose weight change per second (see the _spW ease in animate)
 const BARREL_CHEST_MAX = 1.02;   // (anim3 r6 fix3) rad, the barrel-off-chest angle past which barrelWeld nudges (cos 0.523; see barrelWeld)
 // (anim3 r6 fix4, lead ruling: where the player aims wins) the most that nudge may turn the barrel off the aim, and only on a moving
