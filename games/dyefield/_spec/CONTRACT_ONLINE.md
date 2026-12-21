@@ -598,6 +598,17 @@ score = (device == 'kbm' ? 1000 : 0) − 10 × simMs − rttMs        (ties → 
    - TEAMS: humans are split so the human counts differ by ≤ 1. Each human's crew preference is honoured while
      balance allows; otherwise the lowest slots keep theirs. SUNCREW gets ids 0..3 and GULF CREW ids 4..7. Bots fill
      each side to 4.
+   - CHANGED(TEAM PICKS, owner 2026-12-21: "we both are ORANGE but when the game starts they are switched to blue ...
+     should have an option"): the split above is QUICK MATCH only. A CODE ROOM (TEAMS / DUEL) honours each player's
+     pick: `crew` 1 SUNCREW / 2 GULF CREW up to the side's size (4, DUEL 1; friends may stack, uneven teams may start),
+     lowest slot first when picks cross; `crew` 0 (AUTO) and any overflow go to the side with fewer humans (tie →
+     SUNCREW). One function, `net/roster.ts resolveTeams`, places the humans for both the host's roster and the room
+     lobby's seat list, so the lobby shows exactly what the match uses. The lobby's YOUR TEAM picker sends `set {crew}`
+     (wire unchanged, PROTO unchanged, relay unchanged); a joiner takes the side it is shown as its pick once
+     (`api.ts placeOnJoin`), a press on a side already holding its size of pickers is refused with a note, the pick is
+     kept per room in sessionStorage (reconnect / reload) and on the relay member (rematch, owner / host handover).
+     Late joiners mid-match still take the side with fewer humans (§O7.1). Tests: `_harness/probe_teams.ts`
+     (pure + `--relay`), `_harness/teampick.py` (2 real clients, Edge).
    - FFA: one runner per crew. Each human keeps its FFA colour first-come by slot; a taken colour moves to the lowest
      free one. Bots take the rest.
    - Bot names and kits come from `defaultRoster` / `ffaRoster` with the match seed (`mixedBotKits`). Human entries

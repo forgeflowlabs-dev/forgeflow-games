@@ -13,7 +13,7 @@ import type { MatchWorld, MatchResult } from '../core/match/world.ts';
 import type { RosterEntry, BotSkill } from '../core/match/roster.ts';
 import { WsTransport } from './transport.ts';
 import { OnlineSession, type EndInfo, type GameNet, type SessionArena, type SessionHooks, type SessionSpec } from './session.ts';
-import { buildOnlineRoster } from './roster.ts';
+import { buildOnlineRoster, resolveTeams } from './roster.ts';
 import {
   CLOSE, DEFAULT_RELAY, PROTO, normCode, parseText, sanitizeName, type Device, type TextMsg, type WireMember, type WireRoom,
   type WireSeat,
@@ -112,6 +112,9 @@ const STATUS_IDLE: NetStatus = { kind: 'idle' };
 const RECONNECT_MS = [500, 1000, 2000, 4000];
 
 function tokenKey(code: string): string { return `dyefield.net.token.${code}`; }
+/** a code room's team pick (0 AUTO | 1 SUNCREW | 2 GULF CREW), kept beside the reconnect token so a reload rejoins on the same pick */
+function crewKey(code: string): string { return `dyefield.net.crew.${code}`; }
+const storedCrew = (v: string | null): 0 | 1 | 2 => (v === '1' ? 1 : v === '2' ? 2 : 0);
 /** where the reconnect token of a room lives: the page's sessionStorage (per tab, as the browser keeps it); a Node probe passes one per device */
 export interface TokenStore { get(k: string): string | null; set(k: string, v: string): void; del(k: string): void }
 const browserStore: TokenStore = {
@@ -282,6 +285,8 @@ export class NetApi implements OnlineApi {
   // ───────────────────────────── public API ─────────────────────────────
   setProfile(p: Partial<OnlineProfile>): void {
     this.profile = { ...this.profile, ...p };
+    // a code room's team pick survives a dropped socket (this.profile is re-sent with hello) and a page reload (joinRoom reads it)
+    if ('crew' in p && this.code && this.room && !this.room.quick) this.tokens.set(crewKey(this.code), String(this.profile.crew));
     if (this.sockKind === 'room' && this.room && (this.room.phase === 'room' || this.room.phase === 'post')) {
       this.sendText({ t: 'set', kit: this.profile.kit, crew: this.profile.crew, color: this.profile.ffaColor });
     }
@@ -328,7 +333,8 @@ export class NetApi implements OnlineApi {
 
   createRoom(mode: OnlineMode, rule: OnlineRule, p: OnlineProfile): void {
     this.reset();
-    this.profile = { ...p };
+    // code rooms: the crew is the room's own pick (placeOnJoin, then YOUR TEAM), never the LOADOUT crew (the solo / quick-match preference)
+    this.profile = { ...p, crew: 0 };
     this.set({ kind: 'connecting' });
     this.open('room', `/room/new?mode=${mode}&rule=${rule}&build=${encodeURIComponent(this.build)}`);
   }
@@ -336,7 +342,7 @@ export class NetApi implements OnlineApi {
   joinRoom(code: string, p: OnlineProfile): void {
     const c = normCode(code);
     this.reset();
-    this.profile = { ...p };
+    this.profile = { ...p, crew: c ? storedCrew(this.tokens.get(crewKey(c))) : 0 };
     if (!c) { this.set({ kind: 'error', code: 'not_found', msg: 'Room codes are 4 characters' }); return; }
     this.code = c;
     this.set({ kind: 'connecting' });
@@ -371,7 +377,7 @@ export class NetApi implements OnlineApi {
     this.leaving = true;
     if (this.sock) this.sendText({ t: 'leave' });
     this.closeSock(CLOSE.normal, 'leave');
-    if (this.code) this.tokens.del(tokenKey(this.code));
+    if (this.code) { this.tokens.del(tokenKey(this.code)); this.tokens.del(crewKey(this.code)); }
     this.disposeSession();
     this.reset();
     this.set(STATUS_IDLE);
@@ -494,6 +500,7 @@ export class NetApi implements OnlineApi {
         this.hostName = this.members.find((x) => x.host)?.name ?? this.hostName;
         this.session?.onText(m, now);
         this.pushRoom();
+        this.placeOnJoin();
         return;
       case 'peer': {
         const pm = m as { slot: number; conn: boolean; left?: boolean; rejoin?: boolean };
@@ -536,6 +543,22 @@ export class NetApi implements OnlineApi {
     }
   }
 
+  /**
+   * A code room (TEAMS / DUEL): a player who has not picked yet in this room takes the crew the lobby shows them as their
+   * pick, once. So nobody moves crews unless they press YOUR TEAM themselves (an AUTO player is re-balanced whenever someone
+   * else picks — owner 2026-12-21: what the lobby shows is what you play). The pick is stored per room (crewKey), so this runs
+   * once per room, and never after a press (AUTO included) or a reload that already has a pick.
+   */
+  private placeOnJoin(): void {
+    const r = this.room;
+    if (!r || r.quick || r.mode === 'ffa' || r.phase !== 'room' || !this.code || this.profile.crew !== 0) return;
+    if (this.tokens.get(crewKey(this.code)) !== null) return;
+    const me = this.members.find((x) => x.slot === this.mySlot);
+    if (!me || !me.conn || me.crew !== 0) return;
+    const side = resolveTeams(this.members.filter((x) => x.conn), r.mode, 'picks').get(this.mySlot);
+    if (side === 1 || side === 2) this.setProfile({ crew: side });
+  }
+
   // ───────────────────────────── a match ─────────────────────────────
   private onAssign(m: Extract<TextMsg, { t: 'assign' }>): void {
     if (this.assign && this.assign.matchNo === m.matchNo) return;          // a reconnect's repeat
@@ -548,7 +571,8 @@ export class NetApi implements OnlineApi {
       // the host builds the roster for the members the Room assigned (connected humans)
       const humans = (m as { humans?: number[] }).humans;
       const mem = this.members.filter((x) => x.conn && (!humans || humans.includes(x.slot)));
-      const { roster, seats } = buildOnlineRoster(mem, m.mode, m.seed, m.skill);
+      // code rooms honour the lobby's team picks (the lobby draws its teams with the same resolveTeams); quick matches balance
+      const { roster, seats } = buildOnlineRoster(mem, m.mode, m.seed, m.skill, this.room?.quick === false ? 'picks' : 'balance');
       const durationS = m.durationS && m.durationS > 0 ? m.durationS : 180;
       const msg: TextMsg = { t: 'roster', matchNo: m.matchNo, seats, roster: roster.map((e) => ({ id: e.id, name: e.name, team: e.team, kit: e.kit, bot: e.bot, skill: e.skill })), durationS, countdownS: 3 };
       this.sendText(msg);
