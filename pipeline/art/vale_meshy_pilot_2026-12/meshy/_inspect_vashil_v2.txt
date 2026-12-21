@@ -1,0 +1,101 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+13:32:36 | INFO: Data are loaded, start creating Blender stuff
+13:32:36 | INFO: Blender create Mesh node Mesh_0
+13:32:36 | INFO: glTF import finished in 0.14s
+BOUNDS (-0.951, -1.0, -1.0) (0.951, 1.0, 2.24)
+BONE mixamorig:Hips parent= None head (-0.004, -0.077, 1.258) len 0.156
+BONE mixamorig:Spine parent= mixamorig:Hips head (-0.004, -0.066, 1.414) len 0.158
+BONE mixamorig:Spine1 parent= mixamorig:Spine head (-0.004, -0.041, 1.569) len 0.159
+BONE mixamorig:Spine2 parent= mixamorig:Spine1 head (-0.004, -0.006, 1.725) len 0.096
+BONE mixamorig:Neck parent= mixamorig:Spine2 head (-0.004, 0.003, 1.832) len 0.099
+BONE mixamorig:Head parent= mixamorig:Neck head (-0.004, -0.032, 1.925) len 0.074
+BONE mixamorig:HeadTop_End parent= mixamorig:Head head (-0.008, -0.065, 2.229) len 0.074
+BONE headfront parent= mixamorig:Head head (-0.004, -0.106, 1.925) len 0.074
+BONE mixamorig:LeftShoulder parent= mixamorig:Spine2 head (0.048, -0.039, 1.798) len 0.185
+BONE mixamorig:LeftArm parent= mixamorig:LeftShoulder head (0.221, 0.014, 1.761) len 0.319
+BONE mixamorig:LeftForeArm parent= mixamorig:LeftArm head (0.4, 0.01, 1.496) len 0.192
+BONE mixamorig:LeftHand parent= mixamorig:LeftForeArm head (0.599, -0.078, 1.271) len 0.067
+BONE mixamorig:LeftHandThumb1 parent= mixamorig:LeftHand head (0.617, -0.127, 1.229) len 0.032
+BONE mixamorig:LeftHandThumb2 parent= mixamorig:LeftHandThumb1 head (0.617, -0.151, 1.21) len 0.031
+BONE mixamorig:LeftHandThumb3 parent= mixamorig:LeftHandThumb2 head (0.618, -0.175, 1.189) len 0.032
+BONE mixamorig:LeftHandThumb4 parent= mixamorig:LeftHandThumb3 head (0.624, -0.193, 1.164) len 0.032
+BONE mixamorig:LeftHandPinky1 parent= mixamorig:LeftHand head (0.687, -0.083, 1.159) len 0.022
+BONE mixamorig:LeftHandPinky2 parent= mixamorig:LeftHandPinky1 head (0.692, -0.088, 1.139) len 0.022
+BONE mixamorig:LeftHandPinky3 parent= mixamorig:LeftHandPinky2 head (0.696, -0.094, 1.118) len 0.022
+BONE mixamorig:LeftHandPinky4 parent= mixamorig:LeftHandPinky3 head (0.696, -0.101, 1.097) len 0.022
+BONE mixamorig:LeftHandRing1 parent= mixamorig:LeftHand head (0.696, -0.109, 1.159) len 0.027
+BONE mixamorig:LeftHandRing2 parent= mixamorig:LeftHandRing1 head (0.706, -0.114, 1.134) len 0.027
+BONE mixamorig:LeftHandRing3 parent= mixamorig:LeftHandRing2 head (0.713, -0.12, 1.109) len 0.027
+BONE mixamorig:LeftHandRing4 parent= mixamorig:LeftHandRing3 head (0.713, -0.126, 1.082) len 0.027
+BONE mixamorig:LeftHandIndex1 parent= mixamorig:LeftHand head (0.678, -0.153, 1.177) len 0.033
+BONE mixamorig:LeftHandIndex2 parent= mixamorig:LeftHandIndex1 head (0.694, -0.164, 1.15) len 0.033
+BONE mixamorig:LeftHandIndex3 parent= mixamorig:LeftHandIndex2 head (0.707, -0.173, 1.121) len 0.033
+BONE mixamorig:LeftHandIndex4 parent= mixamorig:LeftHandIndex3 head (0.713, -0.179, 1.089) len 0.033
+BONE mixamorig:LeftHandMiddle1 parent= mixamorig:LeftHand head (0.696, -0.136, 1.168) len 0.033
+BONE mixamorig:LeftHandMiddle2 parent= mixamorig:LeftHandMiddle1 head (0.712, -0.141, 1.14) len 0.032
+BONE mixamorig:LeftHandMiddle3 parent= mixamorig:LeftHandMiddle2 head (0.722, -0.147, 1.11) len 0.033
+BONE mixamorig:LeftHandMiddle4 parent= mixamorig:LeftHandMiddle3 head (0.722, -0.154, 1.078) len 0.033
+BONE Bone_050 parent= mixamorig:LeftForeArm head (0.529, -0.031, 1.361) len 0.047
+BONE Bone_049 parent= Bone_050 head (0.556, -0.048, 1.326) len 0.047
+BONE Bone_044 parent= mixamorig:LeftForeArm head (0.214, 0.013, 1.772) len 0.122
+BONE Bone_043 parent= Bone_044 head (0.276, 0.013, 1.667) len 0.122
+BONE mixamorig:RightShoulder parent= mixamorig:Spine2 head (-0.062, -0.038, 1.797) len 0.179
+BONE mixamorig:RightArm parent= mixamorig:RightShoulder head (-0.229, 0.014, 1.762) len 0.322
+BONE mixamorig:RightForeArm parent= mixamorig:RightArm head (-0.404, 0.015, 1.491) len 0.187
+BONE mixamorig:RightHand parent= mixamorig:RightForeArm head (-0.599, -0.079, 1.271) len 0.066
+BONE mixamorig:RightHandThumb1 parent= mixamorig:RightHand head (-0.617, -0.127, 1.229) len 0.032
+BONE mixamorig:RightHandThumb2 parent= mixamorig:RightHandThumb1 head (-0.617, -0.152, 1.209) len 0.032
+BONE mixamorig:RightHandThumb3 parent= mixamorig:RightHandThumb2 head (-0.618, -0.175, 1.188) len 0.032
+BONE mixamorig:RightHandThumb4 parent= mixamorig:RightHandThumb3 head (-0.625, -0.194, 1.163) len 0.032
+BONE mixamorig:RightHandPinky1 parent= mixamorig:RightHand head (-0.678, -0.083, 1.159) len 0.022
+BONE mixamorig:RightHandPinky2 parent= mixamorig:RightHandPinky1 head (-0.683, -0.088, 1.139) len 0.022
+BONE mixamorig:RightHandPinky3 parent= mixamorig:RightHandPinky2 head (-0.687, -0.094, 1.118) len 0.022
+BONE mixamorig:RightHandPinky4 parent= mixamorig:RightHandPinky3 head (-0.687, -0.101, 1.097) len 0.022
+BONE mixamorig:RightHandRing1 parent= mixamorig:RightHand head (-0.687, -0.109, 1.159) len 0.027
+BONE mixamorig:RightHandRing2 parent= mixamorig:RightHandRing1 head (-0.697, -0.114, 1.134) len 0.027
+BONE mixamorig:RightHandRing3 parent= mixamorig:RightHandRing2 head (-0.704, -0.12, 1.109) len 0.027
+BONE mixamorig:RightHandRing4 parent= mixamorig:RightHandRing3 head (-0.704, -0.126, 1.082) len 0.027
+BONE mixamorig:RightHandIndex1 parent= mixamorig:RightHand head (-0.678, -0.153, 1.177) len 0.03
+BONE mixamorig:RightHandIndex2 parent= mixamorig:RightHandIndex1 head (-0.693, -0.163, 1.152) len 0.03
+BONE mixamorig:RightHandIndex3 parent= mixamorig:RightHandIndex2 head (-0.704, -0.172, 1.127) len 0.03
+BONE mixamorig:RightHandIndex4 parent= mixamorig:RightHandIndex3 head (-0.704, -0.178, 1.097) len 0.03
+BONE mixamorig:RightHandMiddle1 parent= mixamorig:RightHand head (-0.687, -0.136, 1.168) len 0.033
+BONE mixamorig:RightHandMiddle2 parent= mixamorig:RightHandMiddle1 head (-0.704, -0.141, 1.14) len 0.032
+BONE mixamorig:RightHandMiddle3 parent= mixamorig:RightHandMiddle2 head (-0.713, -0.147, 1.11) len 0.033
+BONE mixamorig:RightHandMiddle4 parent= mixamorig:RightHandMiddle3 head (-0.713, -0.154, 1.078) len 0.033
+BONE Bone_046 parent= mixamorig:RightForeArm head (-0.529, -0.031, 1.361) len 0.047
+BONE Bone_045 parent= Bone_046 head (-0.556, -0.048, 1.326) len 0.047
+BONE Bone_038 parent= mixamorig:RightForeArm head (-0.223, 0.013, 1.772) len 0.114
+BONE Bone_037 parent= Bone_038 head (-0.267, 0.013, 1.667) len 0.114
+BONE mixamorig:LeftUpLeg parent= mixamorig:Hips head (0.094, -0.05, 1.116) len 0.502
+BONE mixamorig:LeftLeg parent= mixamorig:LeftUpLeg head (0.156, -0.023, 0.618) len 0.068
+BONE Bone_017 parent= mixamorig:LeftLeg head (0.162, -0.048, 0.556) len 0.235
+BONE Bone_016 parent= Bone_017 head (0.206, 0.066, 0.354) len 0.096
+BONE mixamorig:LeftFoot parent= Bone_016 head (0.178, 0.036, 0.149) len 0.252
+BONE mixamorig:LeftToeBase parent= mixamorig:LeftFoot head (0.214, -0.179, 0.022) len 0.024
+BONE mixamorig:LeftToe_End parent= mixamorig:LeftToeBase head (0.237, -0.175, 0.027) len 0.024
+BONE Bone_033 parent= Bone_016 head (0.171, -0.022, 0.372) len 0.185
+BONE Bone_032 parent= Bone_033 head (0.197, 0.031, 0.197) len 0.185
+BONE Bone_015 parent= mixamorig:LeftLeg head (0.127, -0.066, 1.124) len 0.209
+BONE Bone_014 parent= Bone_015 head (0.171, -0.031, 0.923) len 0.209
+BONE mixamorig:RightUpLeg parent= mixamorig:Hips head (-0.113, -0.055, 1.118) len 0.433
+BONE Bone_002 parent= mixamorig:RightUpLeg head (-0.144, -0.031, 0.687) len 0.078
+BONE mixamorig:RightLeg parent= Bone_002 head (-0.159, -0.05, 0.613) len 0.289
+BONE Bone_012 parent= mixamorig:RightLeg head (-0.214, 0.066, 0.354) len 0.099
+BONE mixamorig:RightFoot parent= Bone_012 head (-0.178, 0.033, 0.148) len 0.25
+BONE mixamorig:RightToeBase parent= mixamorig:RightFoot head (-0.214, -0.179, 0.022) len 0.028
+BONE mixamorig:RightToe_End parent= mixamorig:RightToeBase head (-0.242, -0.174, 0.023) len 0.028
+BONE Bone_028 parent= Bone_012 head (-0.171, -0.022, 0.372) len 0.184
+BONE Bone_027 parent= Bone_028 head (-0.206, 0.022, 0.197) len 0.184
+BONE Bone_011 parent= Bone_002 head (-0.136, -0.066, 1.124) len 0.209
+BONE Bone_010 parent= Bone_011 head (-0.179, -0.031, 0.923) len 0.209
+VGROUPS {'mixamorig:HeadTop_End': 0, 'headfront': 0, 'mixamorig:LeftHandThumb4': 0, 'mixamorig:LeftHandPinky4': 0, 'mixamorig:LeftHandRing4': 0, 'mixamorig:LeftHandIndex4': 0, 'mixamorig:LeftHandMiddle4': 0, 'Bone_050': 26, 'Bone_049': 0, 'Bone_044': 100, 'Bone_043': 14, 'mixamorig:RightHandThumb4': 0, 'mixamorig:RightHandPinky4': 0, 'mixamorig:RightHandRing4': 0, 'mixamorig:RightHandIndex2': 17, 'mixamorig:RightHandIndex4': 0, 'mixamorig:RightHandMiddle4': 0, 'Bone_046': 39, 'Bone_045': 0, 'Bone_038': 89, 'Bone_037': 56, 'Bone_017': 429, 'Bone_016': 109, 'mixamorig:LeftToe_End': 0, 'Bone_033': 55, 'Bone_032': 30, 'Bone_015': 288, 'Bone_014': 82, 'Bone_002': 53, 'Bone_012': 135, 'mixamorig:RightToe_End': 0, 'Bone_028': 59, 'Bone_027': 18, 'Bone_011': 261, 'Bone_010': 64}00:08.797  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_pilot_2026-12\shots\rig_vashil_v2_front.png'
+00:08.890  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_pilot_2026-12\shots\rig_vashil_v2_side.png'
+
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

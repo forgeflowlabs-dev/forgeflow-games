@@ -1,0 +1,46 @@
+/* HIT PARADE - the always-on SCREEN + SOUND DOCK (ui/sysbar.ts). Above the HUD (10), broadcast (20), touch overlay (30)
+   and menus (40); below the boot / rotate cards (900 / 1000). Desktop: right edge under the HUD's top band; touch: left
+   edge under the HUD (the pad owns the bottom corners, the pause disc the top centre). Safe-area aware. */
+
+#hp-sys {
+  position: absolute; z-index: 45; pointer-events: none;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 6px;
+  right: max(8px, env(safe-area-inset-right, 0px));
+  top: max(22vh, calc(env(safe-area-inset-top, 0px) + 8px));
+  --sys: 34px;
+  font-family: 'Oswald', 'Arial Narrow', Arial, sans-serif;
+}
+#hp-sys.touch {
+  right: auto; left: max(8px, env(safe-area-inset-left, 0px)); align-items: flex-start;
+  top: max(24vh, calc(env(safe-area-inset-top, 0px) + 8px));
+  --sys: 36px;
+}
+/* touch outside a bout (title / menus): the top-right corner, clear of the left-aligned menu content */
+#hp-sys.touch:not(.inbout) { left: auto; right: max(8px, env(safe-area-inset-right, 0px)); align-items: flex-end; top: max(8px, env(safe-area-inset-top, 0px)); }
+.hp-sys-btn {
+  pointer-events: auto; display: grid; place-items: center; width: var(--sys); height: var(--sys); padding: 0; cursor: pointer;
+  background: rgba(11, 11, 16, .72); color: #fff5dc; border: 2px solid #fff5dc; border-radius: 8px;
+  box-shadow: 2px 2px 0 rgba(11, 11, 16, .85); opacity: .7; transition: opacity .12s, background .12s;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.hp-sys-btn[hidden] { display: none; }
+.hp-sys-btn .hp-ico { width: 62%; height: 62%; }
+.hp-sys-btn:hover, .hp-sys-btn:focus-visible, #hp-sys.open .hp-sys-btn#hp-sys-vol { opacity: 1; background: #ffd21a; color: #0b0b10; }
+.hp-sys-btn:active { transform: translateY(1px); }
+.hp-sys-btn.off { color: #ff5a6e; border-color: #ff5a6e; opacity: .95; }
+.hp-sys-btn.off:hover { color: #0b0b10; }
+.hp-sys-btn[aria-pressed="true"]#hp-sys-fs { border-color: #ffd21a; }
+
+.hp-sys-panel {
+  pointer-events: auto; position: absolute; right: calc(var(--sys) + 8px); top: calc(var(--sys) * 2 + 6px); width: 210px; padding: 10px 12px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 8px; background: rgba(11, 11, 16, .92); border: 2px solid #ffd21a; border-radius: 8px;
+  box-shadow: 3px 3px 0 rgba(11, 11, 16, .85); color: #fff5dc;
+}
+.hp-sys-panel[hidden] { display: none; }
+.hp-sys-panel .row { display: grid; grid-template-columns: 62px 1fr 28px; align-items: center; gap: 6px; font-size: 13px; letter-spacing: .06em; }
+.hp-sys-panel input[type=range] { width: 100%; margin: 0; accent-color: #ffd21a; }
+.hp-sys-panel .val { text-align: right; font-size: 12px; color: #d8cfe6; }
+.hp-sys-panel .more { margin-top: 2px; padding: 6px 8px; cursor: pointer; font: inherit; font-size: 13px; letter-spacing: .08em; color: #0b0b10; background: #ffd21a; border: 0; border-radius: 6px; }
+
+@media (max-height: 460px) { #hp-sys { gap: 4px; --sys: 32px; } }
+@media (prefers-reduced-motion: reduce) { .hp-sys-btn { transition: none; } }

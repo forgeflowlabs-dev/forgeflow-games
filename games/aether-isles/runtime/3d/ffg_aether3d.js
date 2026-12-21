@@ -817,7 +817,7 @@ register3d("aether3d", async (kernel, content) => {
     logLine("<span style='opacity:.7'>You take back your last action.</span>"); sfx.select(); refreshAll(); autosave(); return true;
   }
   async function resign() {
-    if (phase !== "playing" || over) return; const ok = await ui.confirm({ title: "Resign?", text: humansLocal().length > 1 ? "A computer takes over your seat." : "The game ends and you lose.", ok: "Resign", cancel: "Keep playing" }); if (!ok) return;
+    if (phase !== "playing" || over) return; const ok = await ui.confirm({ title: "Resign?", text: humansLocal().length > 1 ? "Your seat is held." : "The game ends and you lose.", ok: "Resign", cancel: "Keep playing" }); if (!ok) return;
     const seat = humansLocal().includes(S.cur) ? S.cur : viewSeat; await doMove({ t: "resign", seat }, { human: true });
   }
   function costsModal() {
@@ -1018,7 +1018,7 @@ register3d("aether3d", async (kernel, content) => {
     let hs = []; try { hs = randomHandles(n, { guest: 0.0 }) || []; } catch (e) { hs = []; }
     const seats = Array.from({ length: n }, (_, i) => ({ ai: i >= humans, level, name: i < humans ? (humans === 1 ? "You" : "Player " + (i + 1)) : String(hs[i] || "Rival " + i) }));
     S = E.newGame({ seed: G.seed, n, seats }); buildWorld(G.seed); buildPieces(n); syncPieces();
-    logLine("<b>New game</b>: " + n + " players" + (humans > 1 ? ", " + humans + " on this device" : "") + ", computers " + level);
+    logLine("<b>New game</b>: " + n + " players" + (humans > 1 ? ", " + humans + " on this device" : "") + ", difficulty " + level);
     enterPlay();
   }
   function resumeGame(sv) {
@@ -1061,7 +1061,7 @@ register3d("aether3d", async (kernel, content) => {
     const rows = S.seats.map((_, s) => { const o = E.countOf(S, s, "s"), c = E.countOf(S, s, "c"), aw = (S.roadHolder === s ? 2 : 0) + (S.wardenHolder === s ? 2 : 0), cr = S.played[s].sigil || 0;
       return { win: s === w, cells: [`<b style="color:${SEAT_CSS[s]}">${esc(seatName(s))}</b>`, o + " x 1", c + " x 2", aw ? "+" + aw + (S.roadHolder === s ? " Skyroad" : "") + (S.wardenHolder === s ? " Warden" : "") : "-", cr ? "+" + cr : "-", "<b>" + E.totalStars(S, s) + "</b>"] }; });
     const title = w < 0 ? "Game over" : won ? (humans.length > 1 ? esc(seatName(w)) + " wins!" : "You win!") : esc(seatName(w)) + " wins";
-    const notes = ["Rounds played: " + S.round + ". Sevens rolled: " + S.stats.sevens + " of " + S.stats.rolls + " rolls.", "Session: you " + session.you + " - computers " + session.cpu];
+    const notes = ["Rounds played: " + S.round + ". Sevens rolled: " + S.stats.sevens + " of " + S.stats.rolls + " rolls.", "Session: you " + session.you + " - rivals " + session.cpu];
     if (won && isHumanOnly()) { const n = ach.count; notes.push("Achievements earned: " + n + " of " + ach.total); }
     if (G.testDriven && G.noResult) { finishing = false; return; }
     try { ui.refs.banner.classList.remove("show"); } catch (e) {}

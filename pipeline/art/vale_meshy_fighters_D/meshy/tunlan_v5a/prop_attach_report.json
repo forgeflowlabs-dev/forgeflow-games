@@ -1,0 +1,151 @@
+{
+ "fighter": "tunlan",
+ "segment_scale": 0.895,
+ "body_verts": 6450,
+ "body_height_pre_m": 2.1,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 71.4,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 33.8,
+  "prop_len_m": 0.95,
+  "grip_radius_before_m": null,
+  "grip_radius_m": 0.013,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     72,
+     0,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 72,
+      "gap_m": 0.0031
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0003,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     78,
+     -6,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 78,
+      "gap_m": 0.0096
+     },
+     {
+      "flex_deg": -6,
+      "gap_m": 0.0018
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0087
+     }
+    ],
+    "closest_gap_m": 0.0018,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     76,
+     -8,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 76,
+      "gap_m": 0.0057
+     },
+     {
+      "flex_deg": -8,
+      "gap_m": 0.0019
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0041
+     }
+    ],
+    "closest_gap_m": 0.0022,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     0,
+     92,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 92,
+      "gap_m": 0.0019
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0038
+     }
+    ],
+    "closest_gap_m": -0.0001,
+    "verts_inside_handle": 1
+   },
+   "Thumb": {
+    "flex_deg": [
+     -26,
+     0,
+     -2
+    ],
+    "joints": [
+     {
+      "flex_deg": -26,
+      "gap_m": 0.0363
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0235
+     },
+     {
+      "flex_deg": -2,
+      "gap_m": 0.0018
+     }
+    ],
+    "closest_gap_m": 0.0018,
+    "verts_inside_handle": 0
+   }
+  },
+  "grip_from_end_m": 0.399,
+  "surface": {
+   "tris": 2675,
+   "open_edges": 1737,
+   "nonmanifold_edges": 0
+  }
+ },
+ "rest_clearance": {
+  "prop_lamp": {
+   "min_m": 0.0245,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 8753,
+ "materials": [
+  "Material_0",
+  "prop_lamp"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_D\\meshy\\tunlan_v5a\\rigged.glb",
+ "out_bytes": 54903784
+}

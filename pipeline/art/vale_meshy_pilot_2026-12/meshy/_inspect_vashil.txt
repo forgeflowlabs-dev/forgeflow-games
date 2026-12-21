@@ -1,0 +1,81 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+12:50:28 | INFO: Data are loaded, start creating Blender stuff
+12:50:28 | INFO: Blender create Mesh node Mesh_0
+12:50:28 | INFO: glTF import finished in 0.14s
+00:11.906  render           | Saved: 'C:\shots\rig_vashil_front.png'
+00:12.015  render           | Saved: 'C:\shots\rig_vashil_side.png'
+BOUNDS (-0.951, -1.0, -1.0) (0.951, 1.0, 2.24)
+BONE mixamorig:Hips parent= None head (0.004, 0.007, 1.316) len 0.142
+BONE mixamorig:Spine parent= mixamorig:Hips head (0.004, 0.004, 1.458) len 0.142
+BONE mixamorig:Spine1 parent= mixamorig:Spine head (0.004, 0.004, 1.6) len 0.142
+BONE mixamorig:Spine2 parent= mixamorig:Spine1 head (0.004, 0.004, 1.742) len 0.108
+BONE mixamorig:Neck parent= mixamorig:Spine2 head (0.004, 0.004, 1.851) len 0.098
+BONE mixamorig:Head parent= mixamorig:Neck head (0.004, 0.022, 1.947) len 0.155
+BONE mixamorig:HeadTop_End parent= mixamorig:Head head (-0.002, -0.016, 2.228) len 0.155
+BONE headfront parent= mixamorig:Head head (0.004, -0.133, 1.947) len 0.155
+BONE mixamorig:LeftShoulder parent= mixamorig:Spine2 head (0.022, 0.014, 1.856) len 0.216
+BONE mixamorig:LeftArm parent= mixamorig:LeftShoulder head (0.223, 0.039, 1.781) len 0.269
+BONE mixamorig:LeftForeArm parent= mixamorig:LeftArm head (0.405, 0.039, 1.582) len 0.317
+BONE mixamorig:LeftHand parent= mixamorig:LeftForeArm head (0.581, -0.129, 1.379) len 0.075
+BONE mixamorig:LeftHandThumb1 parent= mixamorig:LeftHand head (0.617, -0.206, 1.256) len 0.075
+BONE mixamorig:LeftHandThumb2 parent= mixamorig:LeftHandThumb1 head (0.62, -0.206, 1.256) len 0.075
+BONE mixamorig:LeftHandThumb3 parent= mixamorig:LeftHandThumb2 head (0.623, -0.206, 1.256) len 0.075
+BONE mixamorig:LeftHandThumb4 parent= mixamorig:LeftHandThumb3 head (0.625, -0.206, 1.256) len 0.075
+BONE mixamorig:LeftHandMiddle1 parent= mixamorig:LeftHand head (0.617, -0.188, 1.352) len 0.03
+BONE mixamorig:LeftHandMiddle2 parent= mixamorig:LeftHandMiddle1 head (0.607, -0.208, 1.332) len 0.028
+BONE mixamorig:LeftHandMiddle3 parent= mixamorig:LeftHandMiddle2 head (0.601, -0.226, 1.311) len 0.03
+BONE mixamorig:LeftHandMiddle4 parent= mixamorig:LeftHandMiddle3 head (0.607, -0.239, 1.285) len 0.03
+BONE Bone_036 parent= mixamorig:LeftForeArm head (0.643, -0.188, 1.308) len 0.047
+BONE Bone_057 parent= Bone_036 head (0.678, -0.206, 1.282) len 0.045
+BONE Bone_056 parent= Bone_057 head (0.652, -0.214, 1.247) len 0.045
+BONE Bone_061 parent= Bone_036 head (0.669, -0.232, 1.299) len 0.045
+BONE Bone_060 parent= Bone_061 head (0.643, -0.241, 1.264) len 0.036
+BONE Bone_059 parent= Bone_060 head (0.608, -0.232, 1.264) len 0.012
+BONE Bone_058 parent= Bone_059 head (0.617, -0.232, 1.273) len 0.012
+BONE mixamorig:RightShoulder parent= mixamorig:Spine2 head (-0.08, 0.039, 1.856) len 0.162
+BONE mixamorig:RightArm parent= mixamorig:RightShoulder head (-0.223, 0.039, 1.781) len 0.276
+BONE mixamorig:RightForeArm parent= mixamorig:RightArm head (-0.404, 0.033, 1.572) len 0.308
+BONE mixamorig:RightHand parent= mixamorig:RightForeArm head (-0.573, -0.136, 1.377) len 0.068
+BONE mixamorig:RightHandMiddle1 parent= mixamorig:RightHand head (-0.608, -0.188, 1.352) len 0.03
+BONE mixamorig:RightHandMiddle2 parent= mixamorig:RightHandMiddle1 head (-0.598, -0.208, 1.332) len 0.028
+BONE mixamorig:RightHandMiddle3 parent= mixamorig:RightHandMiddle2 head (-0.592, -0.226, 1.311) len 0.03
+BONE mixamorig:RightHandMiddle4 parent= mixamorig:RightHandMiddle3 head (-0.598, -0.239, 1.285) len 0.03
+BONE Bone_030 parent= mixamorig:RightForeArm head (-0.626, -0.188, 1.317) len 0.059
+BONE Bone_045 parent= Bone_030 head (-0.669, -0.206, 1.282) len 0.045
+BONE Bone_044 parent= Bone_045 head (-0.643, -0.214, 1.247) len 0.037
+BONE Bone_043 parent= Bone_044 head (-0.608, -0.206, 1.256) len 0.015
+BONE Bone_042 parent= Bone_043 head (-0.617, -0.197, 1.264) len 0.015
+BONE Bone_049 parent= Bone_030 head (-0.661, -0.232, 1.299) len 0.045
+BONE Bone_048 parent= Bone_049 head (-0.634, -0.241, 1.264) len 0.036
+BONE Bone_047 parent= Bone_048 head (-0.599, -0.232, 1.264) len 0.012
+BONE Bone_046 parent= Bone_047 head (-0.608, -0.232, 1.273) len 0.012
+BONE mixamorig:LeftUpLeg parent= mixamorig:Hips head (0.105, -0.007, 1.179) len 0.49
+BONE mixamorig:LeftLeg parent= mixamorig:LeftUpLeg head (0.127, -0.005, 0.69) len 0.539
+BONE mixamorig:LeftFoot parent= mixamorig:LeftLeg head (0.127, 0.049, 0.154) len 0.221
+BONE mixamorig:LeftToeBase parent= mixamorig:LeftFoot head (0.163, -0.12, 0.017) len 0.029
+BONE mixamorig:LeftToe_End parent= mixamorig:LeftToeBase head (0.19, -0.13, 0.019) len 0.029
+BONE mixamorig:RightUpLeg parent= mixamorig:Hips head (-0.101, -0.008, 1.185) len 0.481
+BONE mixamorig:RightLeg parent= mixamorig:RightUpLeg head (-0.118, -0.005, 0.704) len 0.554
+BONE mixamorig:RightFoot parent= mixamorig:RightLeg head (-0.118, 0.049, 0.154) len 0.231
+BONE mixamorig:RightToeBase parent= mixamorig:RightFoot head (-0.162, -0.136, 0.023) len 0.023
+BONE mixamorig:RightToe_End parent= mixamorig:RightToeBase head (-0.184, -0.132, 0.019) len 0.023
+BONE Bone_005 parent= mixamorig:Hips head (0.004, -0.153, 1.256) len 0.263
+BONE Bone_004 parent= Bone_005 head (0.004, -0.171, 0.993) len 0.29
+BONE Bone_003 parent= Bone_004 head (0.004, -0.197, 0.704) len 0.185
+BONE Bone_002 parent= Bone_003 head (0.004, -0.179, 0.521) len 0.185
+BONE Bone_009 parent= mixamorig:Hips head (-0.179, -0.013, 1.256) len 0.35
+BONE Bone_008 parent= Bone_009 head (-0.188, -0.013, 0.906) len 0.385
+BONE Bone_007 parent= Bone_008 head (-0.188, -0.013, 0.521) len 0.185
+BONE Bone_006 parent= Bone_007 head (-0.179, 0.004, 0.337) len 0.185
+BONE Bone_013 parent= mixamorig:Hips head (0.188, -0.013, 1.256) len 0.35
+BONE Bone_012 parent= Bone_013 head (0.197, -0.013, 0.906) len 0.385
+BONE Bone_011 parent= Bone_012 head (0.197, -0.013, 0.521) len 0.193
+BONE Bone_010 parent= Bone_011 head (0.197, -0.004, 0.328) len 0.193
+VGROUPS {'mixamorig:HeadTop_End': 0, 'headfront': 0, 'mixamorig:LeftHandThumb2': 17, 'mixamorig:LeftHandThumb4': 0, 'mixamorig:LeftHandMiddle1': 22, 'mixamorig:LeftHandMiddle2': 19, 'mixamorig:LeftHandMiddle4': 0, 'Bone_036': 0, 'Bone_057': 0, 'Bone_056': 0, 'Bone_061': 0, 'Bone_060': 0, 'Bone_059': 0, 'Bone_058': 0, 'mixamorig:RightHandMiddle1': 25, 'mixamorig:RightHandMiddle2': 22, 'mixamorig:RightHandMiddle4': 0, 'Bone_030': 98, 'Bone_045': 284, 'Bone_044': 90, 'Bone_043': 3, 'Bone_042': 35, 'Bone_049': 82, 'Bone_048': 60, 'Bone_047': 49, 'Bone_046': 18, 'mixamorig:LeftToe_End': 0, 'mixamorig:RightToe_End': 0, 'Bone_005': 122, 'Bone_004': 100, 'Bone_003': 114, 'Bone_002': 0, 'Bone_009': 117, 'Bone_008': 159, 'Bone_007': 93, 'Bone_006': 84, 'Bone_013': 110, 'Bone_012': 157, 'Bone_011': 99, 'Bone_010': 82}
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

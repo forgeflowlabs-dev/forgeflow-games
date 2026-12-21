@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/index-BqHmWyfj.js"></script>
+    <script type="module" crossorigin src="./assets/index-57209ede.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-BUVKcvrX.css">
   </head>
   <body>
@@ -42,7 +42,7 @@
           <h2>How to Play</h2>
           <ul class="how-list">
             <li><strong>Campaign</strong> — a five-realm story. Each realm has <strong>5 levels</strong> (~4–8 waves each). A named <strong>Realm Warden</strong> with signature attacks ends level 5 — expect a few words before the fight.</li>
-            <li><strong>PVP Arena</strong> — three rival-champion modes: <strong>Duel of Champions</strong> (best of 3), <strong>Ember Rush</strong> (score race), <strong>Last Sanctum</strong> (survival gauntlet). Rival is AI today; online rivals next.</li>
+            <li><strong>PVP Arena</strong> — three rival-champion modes: <strong>Duel of Champions</strong> (best of 3), <strong>Ember Rush</strong> (score race), <strong>Last Sanctum</strong> (survival gauntlet).</li>
             <li><strong>Class cards</strong> — champions emote (dance/wave/cheer). <strong>Drag</strong> a card preview to rotate; double-click cycles emotes.</li>
             <li><strong>Basic attack</strong> is <strong>Left Click</strong> only (Space/J also work). Short cadence, no key 1.</li>
             <li><strong>Three classes</strong> — Crucible Knight, Storm Adept, Umbral Ranger. Same layout: LMB + 1 / 2 / 3 skills + Shift phase.</li>
@@ -145,11 +145,11 @@
         </div>
       </div>
 
-      <!-- PVP Arena — rival champion battles (AI rival now, online rivals next) -->
+      <!-- PVP Arena — rival champion battles (solo now, online rivals next) -->
       <div id="screen-pvp" class="screen">
         <div class="modal-panel wide">
           <h2>PVP Arena</h2>
-          <p class="sub">Battle a rival champion on a random realm board. Rival is AI-driven today — online rivals are coming.</p>
+          <p class="sub">Battle a rival champion on a random realm board.</p>
           <div id="pvp-grid" class="pvp-grid"></div>
           <div class="row-actions">
             <button class="btn ghost" id="btn-pvp-back">Back</button>
@@ -246,6 +246,7 @@
     </div>
     <script>window.GAME_CONFIG = { hide_bug_button: true, touch: false };</script>
     <script src="game_controls.js"></script>
+    <script type="module" src="./ember_achievements.js"></script>
     <script>
       // Surface module load failures (CDN / Vite) so the page never looks "dead"
       window.addEventListener("error", function (e) {

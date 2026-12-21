@@ -12,6 +12,8 @@ import { CRITTER_FILES } from './view/critters.js';
 import { levelDef } from './data/levels.js';
 import { buildWorld } from './view/world.js';
 import { DT } from './sim/sim.js';
+import { createAchievements } from './core/ffg_achievements.js';
+import { ACH_DEFS, setAwardHook, earnedIds } from './data/achievements.js';
 
 const container = document.getElementById('game-container');
 
@@ -72,6 +74,11 @@ function destroyBackdrop(engine) {
 // ---------- boot ----------
 (async function boot() {
   const profile = loadProfile();
+  // Portal achievements: posts forgeflow:achievement to the host page (guests keep local progress and re-send on sign-in).
+  // toast:false because the game already shows its own medal toast. Old saves: everything already earned is credited here.
+  const portalAch = createAchievements({ game: 'bastion-realms', defs: ACH_DEFS, toast: false });
+  setAwardHook((a) => portalAch.unlock(a.id));
+  for (const id of earnedIds()) portalAch.unlock(id);
   const engine = createEngine(container, { quality: profile.settings.quality });
   const audio = createAudio(profile.settings);
   audio.preload(); // don't block boot on audio

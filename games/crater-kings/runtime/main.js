@@ -35,8 +35,15 @@ import { pickDriveStep } from "./sim/drive.js";
 import { getWeapon, WEAPON_ORDER } from "./data/weapons.js";
 import { clamp, lerp } from "./sim/prng.js";
 import { randomHandles, handleRng } from "./ffg_handles.js";
+import { createAchievements } from "./ui/ffg_achievements.js";
+import { ACH_DEFS } from "./data/achievement_defs.js";
+import * as ACH from "./sim/ach_rules.js";
+import { LiveController, buildLiveRoster } from "./live/live_controller.js";
+import { getArena } from "./data/arenas.js";
+import { runMatchmaking, soloOpponentPreview } from "./live/matchmaking.js";
 
 const SETTINGS_KEY = "crater_kings_settings_v4";
+const ACH_STATS_KEY = "crater_kings_ach_v1"; // new key: achievement bookkeeping only; the commander save key is untouched
 
 function prefersReducedMotion() {
   try {
@@ -89,6 +96,7 @@ class CraterKingsApp {
       arenaId: "redrock_rift",
       botDifficulty: "normal",
       soloModeId: "solo",
+      liveModeId: "live_duel",
       playerName: this.settings.playerName,
       prefillRoomCode: "",
       stageCap: this.stageCap,
@@ -153,11 +161,19 @@ class CraterKingsApp {
     this.tutorialStep = 0;
     this.tutorialBanner = "";
 
+    // Portal achievements (per signed-in player via forgeflow:achievement; remembered on this device as a guest).
+    this.ach = createAchievements({ game: "crater-kings", defs: ACH_DEFS });
+    this._achStats = ACH.normalizeStats(this._loadAchStats());
+    this._achProgress();
+
     this.netClient = null;
     this.onlineSimState = null;
     this.onlineRoomCode = null;
 
     this._keysDown = new Set();
+
+    // Live battle (real-time mode, owner 2026-12-17): separate controller; the turn game is unchanged.
+    this.live = new LiveController(this);
 
     this._installPlatformHooks();
     this._bindGameplayInputs();
@@ -261,6 +277,7 @@ class CraterKingsApp {
       onBuyUpgradeTrack: (trackId) => {
         const res = this.profile.buyUpgradeTrack(trackId);
         if (res.ok) {
+          this._achProgress();
           this.audio.playUiLock(true);
           this._rebuildShowcasePlayerTank();
           this.ui.showArmory(this.profile, `Upgraded system to Lv.${res.newLevel}!`);
@@ -292,12 +309,16 @@ class CraterKingsApp {
         this._saveName(name);
         this.activeCampaignOp = null;
         this.activeContract = null;
-        this.startSoloMatch({
-          playerName: name,
-          difficulty: this.menuCfg.botDifficulty,
-          arenaId: this.menuCfg.arenaId,
-          modeId: this.menuCfg.soloModeId,
-        });
+        this._startSoloWithWait({ rematch: false });
+      },
+      onStartLive: (name) => {
+        this._saveName(name);
+        this.activeCampaignOp = null;
+        this.activeContract = null;
+        this._startLiveWithWait({ rematch: false });
+      },
+      onSelectLiveMode: (mId) => {
+        this.menuCfg.liveModeId = mId === "live_2v2" ? "live_2v2" : "live_duel";
       },
       onStartPassPlay: () => {
         this.activeCampaignOp = null;
@@ -410,6 +431,7 @@ class CraterKingsApp {
     this.audio.unlock();
     if (this.sessionKind !== "none") {
       this.matchEpoch++;
+      if (this.sessionKind === "live") this.live.stop();
       this.sessionKind = "none";
       this.playingVolley = false;
       this.sim = null;
@@ -426,6 +448,7 @@ class CraterKingsApp {
     this.audio.unlock();
     if (this.sessionKind !== "none") {
       this.matchEpoch++;
+      if (this.sessionKind === "live") this.live.stop();
       this.sessionKind = "none";
       this.playingVolley = false;
       this.sim = null;
@@ -618,6 +641,48 @@ class CraterKingsApp {
     this.visualTerrain = new TerrainField(arenaId, 20261129);
     this.visualTerrain.loadSnapshot(menuSim.terrain.serialize());
     await this.worldView.loadMatchScene(this.visualTerrain, menuSim.tanks);
+  }
+
+  _loadAchStats() {
+    try { return JSON.parse(localStorage.getItem(ACH_STATS_KEY) || "null"); } catch (e) { return null; }
+  }
+
+  _achUnlock(slugs) {
+    for (const s of slugs || []) this.ach.unlock(s); // idempotent: already-earned slugs are ignored
+  }
+
+  /** state-based unlocks from the commander save (upgrades, stars, wins); also credits older saves */
+  _achProgress() {
+    this._achUnlock(ACH.progress(this.profile.data));
+  }
+
+  _achVolley(report, kind = this.sessionKind) {
+    const res = ACH.volley(report, this.mySeat, kind, report && report.modeId, this._achStats);
+    this._achStats = res.stats;
+    try { localStorage.setItem(ACH_STATS_KEY, JSON.stringify(res.stats)); } catch (e) {}
+    this._achUnlock(res.slugs);
+  }
+
+  _achMatchEnd(matchResult, report, forfeited = false) {
+    if (!matchResult) return;
+    const tanks = (report && report.tanksAfter) || (this.sim && this.sim.tanks) || [];
+    const me = tanks[this.mySeat];
+    const won =
+      matchResult.outcome !== "draw" &&
+      (matchResult.winnerSeat === this.mySeat || (matchResult.winnerTeam != null && me && matchResult.winnerTeam === me.team));
+    this._achUnlock(
+      ACH.matchEnd({
+        kind: this.sessionKind,
+        modeId: (report && report.modeId) || (this.sim && this.sim.modeId),
+        won: !!won,
+        isDraw: matchResult.outcome === "draw",
+        forfeited,
+        difficulty: this.menuCfg.botDifficulty,
+        hp: me ? me.hp : 0,
+        maxHp: me ? me.maxHp : 0,
+      })
+    );
+    this._achProgress();
   }
 
   _saveName(name) {
@@ -1134,6 +1199,7 @@ class CraterKingsApp {
     this._hudEnteredAtMs = performance.now();
     this.planTimeLeft = this.sim.planSeconds || 25;
     this._lastClockBeepSec = -1;
+    if (this.sim.tanks[this.mySeat] && this.sim.tanks[this.mySeat].alive) this._deadSpectateNotified = false;
     // Keep turret locked onto mouse cursor while the camera glides back to your tank on turn start!
     this._camAimSyncFrames = 36;
 
@@ -1316,6 +1382,7 @@ class CraterKingsApp {
         } else {
           this.lastCompletedMatchDurationS = Math.round((performance.now() - this.matchStartWallMs) / 1000);
           const tutGold = this.profile.claimTutorialReward(); // v12: pays once per profile
+          this._achUnlock(ACH.tutorialDone());
           this.audio.playMatchEnd(true);
           this.ui.showMatchEnd(
             {
@@ -1339,10 +1406,16 @@ class CraterKingsApp {
           return;
         }
       } else {
-        if (this.tutorialStep === 3) {
-          await this._loadTutorialStep(3);
-          return;
+        // Owner 2026-12-17: a miss must never reset the lesson. Stay in the same arena, let the player try again.
+        if (this.tutorialStep === 3 && this.sim.tanks[1] && this.sim.tanks[1].alive && this.sim.phase === "planning") {
+          // The ally's cover-breaking shot is re-armed every volley (drafts do not carry over).
+          this.sim.updateDraft(
+            1,
+            { moveDeltaX: 0, moveDeltaZ: 0, weaponId: "buster", yawDeg: 0, pitchDeg: 22, powerPct: 68 },
+            true
+          );
         }
+        this.ui.pushFeed("Missed. Adjust your aim and fire again.", "#fbbf24");
         this._enterLocalPlanningWindow();
         return;
       }
@@ -1351,6 +1424,7 @@ class CraterKingsApp {
     if (report.matchResult) {
       this.lastCompletedMatchDurationS = Math.round((performance.now() - this.matchStartWallMs) / 1000);
       const receipt = this._settleCareerGold(report.matchResult);
+      this._achMatchEnd(report.matchResult, report);
       this.audio.playMatchEnd(receipt ? receipt.won : report.matchResult.winnerSeat === this.mySeat);
       this.ui.showMatchEnd(report.matchResult, false, true, receipt);
     } else {
@@ -1361,6 +1435,7 @@ class CraterKingsApp {
   // ── Shared 3D Volley Playback Sequence ─────────────────────────────────────
 
   async playVolleyReport(report) {
+    this._achVolley(report);
     const epoch = this.matchEpoch;
     this.playingVolley = true;
     this._lmbDown = false;
@@ -1601,6 +1676,15 @@ class CraterKingsApp {
             this.ui.pushFeed("⚠ You are in the water. Rust damage starts next turn — drive out!", "#fbbf24");
             this.ui.flashHazard?.("rust_warn");
           }
+        } else if (ev.type === "pressure") {
+          // Canyon storm (end-game pressure, sim/hazards.js PRESSURE): minimal text hook; styling is the HUD's job.
+          if (ev.message) this.ui.pushFeed(`🌪 ${ev.message}`, "#f97316");
+          this.worldView.setStormPressure?.(ev); // UI 2026-12: biome storm weather thickens with the stage
+        } else if (ev.type === "pressure_damage") {
+          const ptk = tanksBySeat.get(ev.seat);
+          if (ptk) ptk.hp = ev.hpAfter;
+          if (ev.dmg > 0) this.ui.spawnFloatingText(this.worldView.worldToScreen(ev.x, ev.y + 3.2, ev.z || 0), `🌪 STORM -${ev.dmg}`, "hit");
+          if (ev.dmg > 0) { this.worldView.stormGust?.(ev.x, ev.y, ev.z || 0); this.audio.playStormGust?.(ev.x); } // UI 2026-12: weather gust + howl on the hit tank
         } else if (ev.type === "impact") {
           const w = getWeapon(ev.weaponId === "fuel_explosion" ? "napalm" : ev.weaponId);
           if (this.visualTerrain) {
@@ -1702,7 +1786,7 @@ class CraterKingsApp {
             const rig = this.worldView.tankRigs.get(ev.seat);
             if (rig) rig.setState(target);
             const dsp = this.worldView.worldToScreen(target.x, target.y + 3.8, target.z || 0);
-            const causeTag = ev.cause === "fall" ? "CRUSHED BY FALL" : ev.cause === "rust" ? "RUSTED OUT" : ev.cause === "lava" ? "MELTED IN MAGMA" : null;
+            const causeTag = ev.cause === "fall" ? "CRUSHED BY FALL" : ev.cause === "rust" ? "RUSTED OUT" : ev.cause === "lava" ? "MELTED IN MAGMA" : ev.cause === "pressure" ? "TORN APART BY THE STORM" : null;
             this.ui.spawnFloatingText(dsp, ev.ffaRepairNextVolley ? "HULL BREACHED!" : causeTag ? `💥 ${causeTag}!` : "💥 TANK DESTROYED!", "hit");
             if (causeTag) this.ui.pushFeed(`${ev.name} — ${causeTag.toLowerCase()}`, "#f87171");
             if (ev.killerSeat === this.mySeat && ev.seat !== this.mySeat) {
@@ -1908,6 +1992,7 @@ class CraterKingsApp {
               phase: "ended",
               result: report.matchResult,
             };
+            this._achMatchEnd(report.matchResult, report);
             this.audio.playMatchEnd(
               report.matchResult.winnerSeat === this.mySeat ||
                 report.matchResult.winnerTeam === this.onlineSimState?.tanks?.[this.mySeat]?.team
@@ -2011,7 +2096,9 @@ class CraterKingsApp {
     )
       return;
     if (this.paused) return;
+    if (this.sessionKind === "live" && this.ui.screen !== "live") return;
     this.paused = true;
+    if (this.sessionKind === "live") this.live.hud.releaseTouch();
     this._togglePointerLock(true);
     this._lmbDown = false;
     this._isChargingShot = false;
@@ -2021,6 +2108,10 @@ class CraterKingsApp {
 
   resume() {
     if (!this.paused) return;
+    if (this.sessionKind === "live") {
+      this.live.resume();
+      return;
+    }
     this.paused = false;
     this._hudEnteredAtMs = performance.now();
     const state = this.sessionKind === "online" ? this.onlineSimState : this.sim?.getPublicState(this.mySeat);
@@ -2047,6 +2138,10 @@ class CraterKingsApp {
       this.netClient.sendForfeit();
       return;
     }
+    if (this.sessionKind === "live" && this.live.sim) {
+      this.live.forfeit();
+      return;
+    }
     if (this.sim) {
       const res = this.sim.forfeitSeat(this.mySeat);
       const receipt = this._settleCareerGold(res, { forfeited: true });
@@ -2059,6 +2154,14 @@ class CraterKingsApp {
   triggerRematch() {
     if (this.sessionKind === "online" && this.netClient) {
       this.netClient.requestRematch();
+      return;
+    }
+    if (this.sessionKind === "live") {
+      this._startLiveWithWait({ rematch: true });
+      return;
+    }
+    if (this.sessionKind === "solo") {
+      this._startSoloWithWait({ rematch: true });
       return;
     }
     if (this.sessionKind === "contract" && this.activeContract) {
@@ -2079,8 +2182,72 @@ class CraterKingsApp {
     }
   }
 
+  /**
+   * Owner 2026-12-17: Quick battle and Live battle open with a matchmaking wait ("Finding opponents" → "Opponent
+   * found" → short countdown). Training, Campaign, contracts and Pass & play skip it; a rematch waits 2-4 s.
+   * Cancel (or any other screen taking over) returns to the main menu without starting or paying anything.
+   */
+  async _runMatchmakingWait({ title, seed, team, rematch, opponents, allies }) {
+    const token = (this._mmToken = (this._mmToken || 0) + 1);
+    this.audio.unlock();
+    const ok = await runMatchmaking(this.ui, {
+      title,
+      arenaName: getArena(this.menuCfg.arenaId).name,
+      seed,
+      team,
+      rematch,
+      opponents,
+      allies,
+      audio: this.audio,
+      isCurrent: () => this._mmToken === token && this.ui.screen === "matchmaking",
+    });
+    if (this._mmToken !== token) return false;
+    if (!ok) {
+      if (this.ui.screen === "matchmaking") this.returnToMainMenu();
+      return false;
+    }
+    return true;
+  }
+
+  async _startSoloWithWait({ rematch = false } = {}) {
+    const seed = (Math.random() * 0xffffffff) >>> 0;
+    const opts = {
+      playerName: this.menuCfg.playerName,
+      difficulty: this.menuCfg.botDifficulty,
+      arenaId: this.menuCfg.arenaId,
+      modeId: this.menuCfg.soloModeId,
+      seed,
+    };
+    const ok = await this._runMatchmakingWait({
+      title: "Quick battle",
+      seed,
+      team: false,
+      rematch,
+      opponents: [soloOpponentPreview(seed, opts.playerName, opts.difficulty)],
+    });
+    if (ok) await this.startSoloMatch(opts);
+  }
+
+  async _startLiveWithWait({ rematch = false } = {}) {
+    const seed = (Math.random() * 0xffffffff) >>> 0;
+    const modeId = this.menuCfg.liveModeId === "live_2v2" ? "live_2v2" : "live_duel";
+    const opts = { playerName: this.menuCfg.playerName, difficulty: this.menuCfg.botDifficulty, arenaId: this.menuCfg.arenaId, modeId, seed };
+    const roster = buildLiveRoster({ seed, modeId, difficulty: opts.difficulty, playerName: opts.playerName });
+    const ok = await this._runMatchmakingWait({
+      title: modeId === "live_2v2" ? "Live battle · 2 v 2" : "Live battle · 1 v 1",
+      seed,
+      team: modeId === "live_2v2",
+      rematch,
+      opponents: roster.opponents,
+      allies: roster.allies,
+    });
+    if (ok) await this.live.start(opts);
+  }
+
   returnToMainMenu() {
     this.matchEpoch++;
+    this._mmToken = (this._mmToken || 0) + 1;
+    if (this.sessionKind === "live") this.live.stop();
     this._togglePointerLock(true);
     this.sessionKind = "none";
     this.activeCampaignOp = null;
@@ -2100,6 +2267,12 @@ class CraterKingsApp {
 
   _update(dt) {
     this.audio.nextFrame();
+
+    // Live battle (real-time mode) runs its own fixed-step loop; the turn game below is untouched.
+    if (this.sessionKind === "live") {
+      this.live.update(dt);
+      return;
+    }
 
     // 45ms AAA Hit-Stop Impact Freeze on Direct Hits & Rear Crits!
     let effDt = dt;
@@ -2130,6 +2303,24 @@ class CraterKingsApp {
           this.ui.updateClockOnly(Math.max(0, this.planTimeLeft));
           if (this.planTimeLeft <= 0) {
             this._executeLocalVolley("timeout");
+          }
+        } else if (
+          this.sessionKind !== "passplay" &&
+          actingTank &&
+          actingTank.kind === "human" &&
+          !actingTank.alive &&
+          this.sim.actingSeats().length > 0
+        ) {
+          // Owner 2026-12-18: when you are destroyed in a team match, the rest of the match must play out by itself.
+          // Nothing waits on a dead player, so run each volley after a short pause until the match ends.
+          if (!this._deadSpectateNotified) {
+            this._deadSpectateNotified = true;
+            this.ui.pushFeed("You are out. Watching the rest of the match.", "#fbbf24");
+          }
+          this._deadSpectateWait = (this._deadSpectateWait || 0) + effDt;
+          if (this._deadSpectateWait >= 1.4) {
+            this._deadSpectateWait = 0;
+            this._executeLocalVolley("all_locked");
           }
         }
       }
@@ -2691,6 +2882,7 @@ class CraterKingsApp {
           if (this.sim && (this.sessionKind === "solo" || this.sessionKind === "campaign" || this.sessionKind === "contract")) {
             const picked = this.sim.checkLiveCratePickup(this.mySeat, candX, candZ);
             if (picked) {
+              this._achUnlock(ACH.crateDriven(picked, this.sessionKind));
               this.audio.playUiLock(true);
               this.worldView.spawnCratePickupFX(picked.x, picked.y, picked.z, picked.kind);
               this.worldView.syncSupplyCrates(this.sim.crates);
@@ -2788,6 +2980,25 @@ class CraterKingsApp {
         lastMatchDurationS: this.lastCompletedMatchDurationS,
       }),
       startSolo: (opts) => this.startSoloMatch(opts),
+      // Live battle test hooks (no wait; the menu buttons go through the matchmaking screen).
+      startLive: (opts) => this.live.start(opts || {}),
+      live: () => this.live.getState(),
+      liveSkipHint: () => {
+        try {
+          localStorage.setItem("ck_live_hint_seen_v1", "1");
+        } catch (e) {}
+      },
+      // Speed a Live match up for tests: run N extra sim ticks with the current inputs (bots keep playing).
+      liveFastForward: (ticks = 600) => {
+        const L = this.live;
+        if (!L.sim) return null;
+        for (let i = 0; i < ticks && L.sim.phase !== "ended"; i++) {
+          const inputs = { [L.mySeat]: { mx: 0, mz: 0 } };
+          for (const b of L.bots) inputs[b.seat] = b.think(L.sim);
+          L._handleEvents(L.sim.step(inputs));
+        }
+        return L.getState();
+      },
       startCampaignOp: (opId) => this.startCampaignOperation(opId),
       startContract: (ctId) => this.startMutatorContract(ctId),
       selectTankClass: (classId) => {

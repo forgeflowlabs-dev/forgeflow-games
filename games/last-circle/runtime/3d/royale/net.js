@@ -2600,6 +2600,7 @@ function applyRemoteState(W, a, d) {
   // anim branches (mantle tuck; hit flinch — whose decay runs in syncObj,
   // which interpRemote calls). Refresh-while-set, decay after.
   a.mantleT = (f & 32) ? 0.2 : null;
+  if (W._vaultRemote) W._vaultRemote(a, (f & 32) && d.vk != null ? d.vk : null, d.vs);
   if (f & 64) a.hitReactT = Math.max(a.hitReactT || 0, 0.25);
   a.sprinting = !!(f & 128);   // LC-09 (see pack)
   // C-DBNO: downed (crawling, bleeding out) + the bleed pool while it lasts; player.js / hud.js read these off a remote like off a local actor
@@ -3128,6 +3129,9 @@ function pack(a, stamp) {
   };
   // LC-49: the envelope's own packet (not each bot in it) carries q = the sender's packet counter and t = its match clock - the host's clock,
   // which every guest slews to, i.e. the server-time stamp (on the host's packet it is also the clock guests slew from, as before)
+  // (W10 vault) a vaulting actor names its move (player.js vaultRemote): vk = seq * 8 + kind index, vs = the first clip's start (s).
+  // Only while the move lasts (bit 32 is set with it), so every other packet is byte-identical; older peers ignore the keys.
+  if (a._vault && !a._vault.remote) { st.vk = (a._vault.seq % 1000) * 8 + a._vault.k; st.vs = +a._vault.P.segs[0].t0.toFixed(2); }
   if (stamp) { st.q = stamp.q; st.t = stamp.t; }
   return st;
 }

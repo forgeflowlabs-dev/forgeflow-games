@@ -1,0 +1,77 @@
+{
+ "sukri": {
+  "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\sukri\\sukri_2k.glb",
+  "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_icon.png",
+  "suggested_art": {
+   "height": 1.78,
+   "scale": 1.1
+  },
+  "looks": {
+   "sukri_base": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\sukri\\sukri_2k.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_base_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_base_splash.webp"
+   },
+   "sukri_stillwater": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_stillwater.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_stillwater_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_stillwater_splash.webp"
+   },
+   "sukri_shadeprint": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_shadeprint.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_shadeprint_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\sukri_shadeprint_splash.webp"
+   }
+  }
+ },
+ "ilsheta": {
+  "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\ilsheta\\ilsheta_2k.glb",
+  "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_icon.png",
+  "suggested_art": {
+   "height": 1.9,
+   "scale": 1.09
+  },
+  "looks": {
+   "ilsheta_base": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\ilsheta\\ilsheta_2k.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_base_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_base_splash.webp"
+   },
+   "ilsheta_stillwater": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_stillwater.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_stillwater_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_stillwater_splash.webp"
+   },
+   "ilsheta_first_bell": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_first_bell.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_first_bell_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\ilsheta_first_bell_splash.webp"
+   }
+  }
+ },
+ "marund": {
+  "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\marund\\marund_2k.glb",
+  "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_icon.png",
+  "suggested_art": {
+   "height": 2.25,
+   "scale": 1.2
+  },
+  "looks": {
+   "marund_base": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_B\\build\\marund\\marund_2k.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_base_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_base_splash.webp"
+   },
+   "marund_gorgewalk": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_gorgewalk.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_gorgewalk_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_gorgewalk_splash.webp"
+   },
+   "marund_long_evening": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_long_evening.glb",
+    "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_long_evening_portrait.webp",
+    "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_B_2026-12\\marund_long_evening_splash.webp"
+   }
+  }
+ }
+}

@@ -571,7 +571,7 @@ export class Game {
       title: "PAUSED", titleColor: "#e8b83a",
       lines: [versus ? `${this.mode.statusText()}` : `${this.arena.name} — level ${this.levelIdx + 1}, wave ${Math.max(1, this.waveIdx + 1)}`,
         `<span style="font-size:13px;color:#b89ae0">Scroll = zoom · Right-drag = rotate camera · ESC = resume</span>`,
-        versus ? `<span style="font-size:12px;color:#8a7aa8">Note: ${this.net ? "your opponent keeps fighting" : "bots keep fighting"} while you pause in versus</span>` : ""],
+        versus ? `<span style="font-size:12px;color:#8a7aa8">Note: ${this.net ? "your opponent keeps fighting" : "rivals keep fighting"} while you pause in versus</span>` : ""],
       buttons: [
         { label: "RESUME", fn: () => this.setPaused(false) },
         { label: "SETTINGS", fn: () => this.hud.settingsPanel(() => this._pauseMenu()) },

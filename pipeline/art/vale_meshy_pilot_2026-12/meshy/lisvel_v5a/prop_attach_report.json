@@ -1,0 +1,151 @@
+{
+ "fighter": "lisvel",
+ "segment_scale": 0.9794,
+ "body_verts": 7681,
+ "body_height_pre_m": 2.08,
+ "grip": {
+  "side": "Left",
+  "forearm_hand_twist_deg": -56.8,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 8.8,
+  "prop_len_m": 1.45,
+  "grip_radius_before_m": 0.0179,
+  "grip_radius_m": 0.013,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     54,
+     -4,
+     54
+    ],
+    "joints": [
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0084
+     },
+     {
+      "flex_deg": -4,
+      "gap_m": 0.0024
+     },
+     {
+      "flex_deg": 54,
+      "gap_m": 0.0121
+     }
+    ],
+    "closest_gap_m": 0.0044,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     74,
+     0,
+     -8
+    ],
+    "joints": [
+     {
+      "flex_deg": 74,
+      "gap_m": 0.016
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0089
+     },
+     {
+      "flex_deg": -8,
+      "gap_m": 0.0025
+     }
+    ],
+    "closest_gap_m": 0.0025,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     58,
+     0,
+     -10
+    ],
+    "joints": [
+     {
+      "flex_deg": 58,
+      "gap_m": 0.016
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": -10,
+      "gap_m": 0.0021
+     }
+    ],
+    "closest_gap_m": 0.002,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     28,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 28,
+      "gap_m": 0.0158
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": 0.0274
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0012,
+    "verts_inside_handle": 0
+   },
+   "Thumb": {
+    "flex_deg": [
+     0,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": -0.0051,
+    "verts_inside_handle": 1
+   }
+  },
+  "grip_from_end_m": 0.725,
+  "surface": {
+   "tris": 3160,
+   "open_edges": 1586,
+   "nonmanifold_edges": 0
+  }
+ },
+ "rest_clearance": {
+  "prop_bow": {
+   "min_m": 0.0827,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 10102,
+ "materials": [
+  "Material_0",
+  "prop_bow"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_pilot_2026-12\\meshy\\lisvel_v5a\\rigged.glb",
+ "out_bytes": 49709508
+}

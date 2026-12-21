@@ -1,7 +1,7 @@
 {
   "title": "Rummikub",
-  "short_description": "3D Rummikub for 2 to 4 players: build runs and groups, rearrange the table, and empty your rack first against a computer that plays at four real strengths.",
-  "description": "Rummikub in 3D with a tested rules engine. 106 tiles (1-13 in four colours, twice, plus two jokers). Build GROUPS (same number, different colours) and RUNS (consecutive numbers in one colour). Your first play must total at least 30 points from your own rack. After that you can split, merge and rearrange every set on the table, swap out jokers, and lay tiles onto sets, as long as every set is valid when you end your turn. Play against 1 to 3 computer opponents at Gentle, Casual, Sharp or Expert strength. Drag tiles or tap a tile then tap where it goes, on desktop and phone. Sets glow red until valid, with undo, reset turn, sort by runs or groups, a hint, an optional turn timer, six table styles and 17 achievements for signed-in players. Single device only: there is no online play, because a hidden rack cannot be kept hidden on the shared relay.",
+  "short_description": "3D Rummikub for 2 to 4 players: build runs and groups, rearrange the table, and empty your rack first against rivals who play at four real strengths.",
+  "description": "Rummikub in 3D with a tested rules engine. 106 tiles (1-13 in four colours, twice, plus two jokers). Build GROUPS (same number, different colours) and RUNS (consecutive numbers in one colour). Your first play must total at least 30 points from your own rack. After that you can split, merge and rearrange every set on the table, swap out jokers, and lay tiles onto sets, as long as every set is valid when you end your turn. Play against 1 to 3 opponents at Gentle, Casual, Sharp or Expert strength. Drag tiles or tap a tile then tap where it goes, on desktop and phone. Sets glow red until valid, with undo, reset turn, sort by runs or groups, a hint, an optional turn timer, six table styles and 17 achievements for signed-in players. Single device only: there is no online play, because a hidden rack cannot be kept hidden on the shared relay.",
   "genre": "board_game",
   "sub_genre": "rummikub",
   "difficulty": "medium",
@@ -14,7 +14,6 @@
     "tiles",
     "turn-based",
     "3d",
-    "ai",
     "achievements"
   ]
 }

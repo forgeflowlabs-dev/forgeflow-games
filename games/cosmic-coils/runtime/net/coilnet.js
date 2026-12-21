@@ -494,7 +494,7 @@ export function openLobby(game) {
     card.innerHTML = `
       <div class="cc-title" style="font-size:30px">PLAY ONLINE</div>
       <div class="cc-tag">REAL SERPENTS · DROP-IN ARENA</div>
-      <div style="font-size:13px;opacity:.8;margin-bottom:14px;line-height:1.6">${statusHtml || "Join the public arena, or share a private room code with friends.<br>Joining players take over AI serpents — matches never wait."}</div>
+      <div style="font-size:13px;opacity:.8;margin-bottom:14px;line-height:1.6">${statusHtml || "Join the public arena, or share a private room code with friends.<br>Matches never wait."}</div>
       <div class="cc-modes">
         <button class="cc-mode" data-a="public">🌍 &nbsp;PUBLIC ARENA</button>
         <div style="display:flex;gap:10px">
@@ -548,7 +548,7 @@ export function openLobby(game) {
           <div style="font-size:13px;letter-spacing:2px;margin-bottom:8px">ROOM <b style="letter-spacing:5px;color:#7dffce">${sess.net.room}</b> · ${n} connected</div>
           ${listHtml}
           <div style="margin-top:12px">${host
-            ? `<button class="cc-btn" data-a="go">START MATCH${n === 1 ? " (bots fill in)" : ""}</button>`
+            ? `<button class="cc-btn" data-a="go">START MATCH</button>`
             : `<span style="font-size:12px;opacity:.7">waiting for the host to start…</span>`}</div>
         </div>`;
       const go = roomBox().querySelector('[data-a="go"]');

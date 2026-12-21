@@ -1,0 +1,62 @@
+{
+  "burdam": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_A\\build\\_burdam_v5a\\burdam_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_icon.png",
+    "looks": {
+      "burdam_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_base_splash.webp"
+      },
+      "burdam_stillwater": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_stillwater.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_stillwater_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_stillwater_splash.webp"
+      },
+      "burdam_almanac": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_almanac.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_almanac_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\burdam_almanac_splash.webp"
+      }
+    }
+  },
+  "ervet": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_A\\build\\_ervet_v5a\\ervet_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_icon.png",
+    "looks": {
+      "ervet_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_base_splash.webp"
+      },
+      "ervet_stillwater": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_stillwater.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_stillwater_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_stillwater_splash.webp"
+      },
+      "ervet_lamplit": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_lamplit.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_lamplit_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\ervet_lamplit_splash.webp"
+      }
+    }
+  },
+  "hesmi": {
+    "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_A\\build\\_hesmi_v5a\\hesmi_2k.glb",
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_icon.png",
+    "looks": {
+      "hesmi_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_base_splash.webp"
+      },
+      "hesmi_gorgewalk": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_gorgewalk.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_gorgewalk_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_gorgewalk_splash.webp"
+      },
+      "hesmi_shadeprint": {
+        "model": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_shadeprint.glb",
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_shadeprint_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_final_A_2026-12\\hesmi_shadeprint_splash.webp"
+      }
+    }
+  }
+}

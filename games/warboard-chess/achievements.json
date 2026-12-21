@@ -2,7 +2,7 @@
   {
     "slug": "first_win",
     "name": "First Victory",
-    "description": "Win a game against the computer at any level.",
+    "description": "Win a game against an opponent at any level.",
     "tier": "bronze"
   },
   {
@@ -32,7 +32,7 @@
   {
     "slug": "beat_advanced",
     "name": "Rising Player",
-    "description": "Win a game against the Advanced computer or a stronger level.",
+    "description": "Win a game against an Advanced opponent or a stronger level.",
     "tier": "silver"
   },
   {
@@ -44,7 +44,7 @@
   {
     "slug": "keep_queen",
     "name": "Queen Protected",
-    "description": "Win against the computer at Intermediate or stronger without losing any queen.",
+    "description": "Win against an opponent at Intermediate level or stronger without losing any queen.",
     "tier": "silver"
   },
   {
@@ -56,43 +56,43 @@
   {
     "slug": "wins_10",
     "name": "Ten Wins",
-    "description": "Win 10 games, against the computer or online.",
+    "description": "Win 10 games, solo or online.",
     "tier": "silver"
   },
   {
     "slug": "beat_expert",
     "name": "Expert Slayer",
-    "description": "Win a game against the Expert computer or a stronger level.",
+    "description": "Win a game against an Expert opponent or a stronger level.",
     "tier": "gold"
   },
   {
     "slug": "beat_master",
     "name": "Master Slayer",
-    "description": "Win a game against the Master computer or the Grandmaster.",
+    "description": "Win a game against a Master opponent or the Grandmaster.",
     "tier": "gold"
   },
   {
     "slug": "quick_mate",
     "name": "Lightning Mate",
-    "description": "Checkmate the computer at Advanced or stronger by your 20th move.",
+    "description": "Checkmate an opponent at Advanced level or stronger by your 20th move.",
     "tier": "gold"
   },
   {
     "slug": "clean_win",
     "name": "Unaided Victory",
-    "description": "Win against the computer at Advanced or stronger without using Take back or Hint.",
+    "description": "Win against an opponent at Advanced level or stronger without using Take back or Hint.",
     "tier": "gold"
   },
   {
     "slug": "beat_grandmaster",
     "name": "Grandmaster Slayer",
-    "description": "Win a game against the Grandmaster computer.",
+    "description": "Win a game against the Grandmaster opponent.",
     "tier": "diamond"
   },
   {
     "slug": "wins_50",
     "name": "Warboard Legend",
-    "description": "Win 50 games, against the computer or online.",
+    "description": "Win 50 games, solo or online.",
     "tier": "diamond"
   }
 ]

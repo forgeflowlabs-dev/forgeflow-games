@@ -1,0 +1,190 @@
+{
+ "fighter": "ulkro",
+ "feet": {
+  "Left": {
+   "ankle": [
+    0.216,
+    -0.039,
+    0.15
+   ],
+   "ball": [
+    0.216,
+    -0.119,
+    0.05
+   ],
+   "toe": [
+    0.216,
+    -0.214,
+    0.03
+   ]
+  },
+  "Right": {
+   "ankle": [
+    -0.227,
+    -0.036,
+    0.15
+   ],
+   "ball": [
+    -0.227,
+    -0.117,
+    0.05
+   ],
+   "toe": [
+    -0.227,
+    -0.211,
+    0.03
+   ]
+  }
+ },
+ "hips_before": {
+  "L": [
+   0.004,
+   -0.188,
+   1.111
+  ],
+  "R": [
+   -0.116,
+   -0.066,
+   1.111
+  ]
+ },
+ "hips_after": {
+  "L": [
+   0.116,
+   -0.066,
+   1.111
+  ],
+  "R": [
+   -0.116,
+   -0.066,
+   1.111
+  ]
+ },
+ "aux_moved": {
+  "Bone_028": {
+   "mixamorig:RightHandMiddle1": 23,
+   "mixamorig:RightHandRing1": 7,
+   "mixamorig:RightHandRing2": 2,
+   "mixamorig:RightHand": 10,
+   "mixamorig:RightHandPinky1": 14,
+   "mixamorig:RightHandThumb1": 6,
+   "mixamorig:RightHandThumb2": 2,
+   "mixamorig:RightHandThumb3": 1,
+   "mixamorig:RightHandThumb4": 2
+  },
+  "Bone_029": {
+   "mixamorig:RightHandRing1": 4,
+   "mixamorig:RightHandPinky1": 23,
+   "mixamorig:RightHand": 40,
+   "mixamorig:RightHandMiddle1": 8,
+   "mixamorig:RightHandThumb1": 24,
+   "mixamorig:RightHandThumb2": 3,
+   "mixamorig:RightForeArm": 36,
+   "mixamorig:RightHandThumb3": 2
+  },
+  "Bone_030": {
+   "mixamorig:RightHand": 22,
+   "mixamorig:RightHandThumb1": 8,
+   "mixamorig:RightForeArm": 156,
+   "mixamorig:RightArm": 16
+  },
+  "Bone_031": {
+   "mixamorig:RightForeArm": 32,
+   "mixamorig:RightArm": 87,
+   "mixamorig:RightShoulder": 75,
+   "mixamorig:Spine2": 149,
+   "mixamorig:Spine": 5
+  },
+  "Bone_016": {
+   "mixamorig:RightToeBase": 37,
+   "mixamorig:RightFoot": 118,
+   "mixamorig:RightLeg": 57
+  },
+  "Bone_017": {
+   "mixamorig:RightToeBase": 37,
+   "mixamorig:RightFoot": 118,
+   "mixamorig:RightLeg": 142
+  },
+  "Bone_032": {
+   "mixamorig:RightArm": 28,
+   "mixamorig:RightShoulder": 93,
+   "mixamorig:Spine2": 227,
+   "mixamorig:Head": 91,
+   "mixamorig:Neck": 36,
+   "mixamorig:Spine": 3
+  },
+  "Bone_022": {
+   "mixamorig:Spine2": 84,
+   "mixamorig:Head": 291,
+   "mixamorig:RightShoulder": 16,
+   "mixamorig:Neck": 40,
+   "mixamorig:LeftShoulder": 19
+  },
+  "Bone_021": {
+   "mixamorig:Head": 258
+  },
+  "Bone_034": {
+   "mixamorig:Head": 111
+  },
+  "Bone_033": {
+   "mixamorig:Head": 39
+  },
+  "Bone_027": {
+   "mixamorig:Spine2": 2039,
+   "mixamorig:Neck": 41,
+   "mixamorig:Spine": 31,
+   "mixamorig:Head": 92,
+   "mixamorig:LeftShoulder": 73,
+   "mixamorig:LeftArm": 67
+  },
+  "Bone_036": {
+   "mixamorig:Head": 155
+  },
+  "Bone_035": {
+   "mixamorig:Head": 44
+  },
+  "Bone_026": {
+   "mixamorig:Spine": 48,
+   "mixamorig:Spine2": 1972,
+   "mixamorig:LeftShoulder": 28,
+   "mixamorig:LeftArm": 127,
+   "mixamorig:LeftForeArm": 43
+  },
+  "Bone_012": {
+   "mixamorig:LeftLeg": 353,
+   "mixamorig:LeftFoot": 133,
+   "mixamorig:LeftToeBase": 35
+  },
+  "Bone_011": {
+   "mixamorig:LeftLeg": 80,
+   "mixamorig:LeftFoot": 133,
+   "mixamorig:LeftToeBase": 35
+  },
+  "Bone_025": {
+   "mixamorig:LeftArm": 13,
+   "mixamorig:LeftForeArm": 155,
+   "mixamorig:LeftHand": 25,
+   "mixamorig:LeftHandThumb1": 8
+  },
+  "Bone_024": {
+   "mixamorig:LeftForeArm": 44,
+   "mixamorig:LeftHand": 45,
+   "mixamorig:LeftHandThumb1": 22,
+   "mixamorig:LeftHandThumb2": 1,
+   "mixamorig:LeftHandPinky1": 13,
+   "mixamorig:LeftHandRing1": 4,
+   "mixamorig:LeftHandMiddle1": 5
+  },
+  "Bone_023": {
+   "mixamorig:LeftHandThumb1": 8,
+   "mixamorig:LeftHandThumb3": 1,
+   "mixamorig:LeftHand": 22,
+   "mixamorig:LeftHandThumb4": 1,
+   "mixamorig:LeftHandPinky1": 27,
+   "mixamorig:LeftHandRing1": 23,
+   "mixamorig:LeftHandThumb2": 2,
+   "mixamorig:LeftHandMiddle1": 20,
+   "mixamorig:LeftHandRing2": 6
+  }
+ }
+}

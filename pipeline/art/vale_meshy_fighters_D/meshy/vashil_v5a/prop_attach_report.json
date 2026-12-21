@@ -1,0 +1,42 @@
+{
+ "fighter": "vashil",
+ "segment_scale": 0.909,
+ "body_verts": 7200,
+ "body_height_pre_m": 2.24,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": -98.0,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 4.6,
+  "prop_len_m": 0.85,
+  "grip_radius_before_m": null,
+  "grip_radius_m": 0.013,
+  "mitten_hand_len_m": 0.195,
+  "digits": {},
+  "mitten_wrap": {
+   "verts": 157,
+   "radius_median_m": 0.0356,
+   "max_wrap_deg": 275.2,
+   "min_gap_to_handle_m": 0.0018
+  },
+  "grip_from_end_m": 0.255,
+  "surface": {
+   "tris": 2750,
+   "open_edges": 1954,
+   "nonmanifold_edges": 0
+  }
+ },
+ "rest_clearance": {
+  "prop_rod": {
+   "min_m": 0.0652,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 9713,
+ "materials": [
+  "Material_0",
+  "prop_rod"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_D\\meshy\\vashil_v5a\\rigged.glb",
+ "out_bytes": 56114756
+}

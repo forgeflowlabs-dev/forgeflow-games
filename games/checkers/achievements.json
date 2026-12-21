@@ -2,7 +2,7 @@
   {
     "slug": "first_win",
     "name": "First Victory",
-    "description": "Win a game against the computer.",
+    "description": "Win a game in Solo.",
     "tier": "bronze"
   },
   {
@@ -26,7 +26,7 @@
   {
     "slug": "play_5",
     "name": "Regular at the Board",
-    "description": "Finish 5 games against the computer, win, lose or draw (resigning does not count).",
+    "description": "Finish 5 games in Solo, win, lose or draw (resigning does not count).",
     "tier": "bronze"
   },
   {
@@ -44,13 +44,13 @@
   {
     "slug": "win_casual",
     "name": "Holding Your Own",
-    "description": "Beat the computer on Casual, Sharp or Expert.",
+    "description": "Win on Casual, Sharp or Expert.",
     "tier": "silver"
   },
   {
     "slug": "wins_10",
     "name": "Ten Wins",
-    "description": "Win 10 games against the computer.",
+    "description": "Win 10 games in Solo.",
     "tier": "silver"
   },
   {
@@ -62,37 +62,37 @@
   {
     "slug": "win_sharp",
     "name": "Sharp Mind",
-    "description": "Beat the computer on Sharp or Expert.",
+    "description": "Win on Sharp or Expert.",
     "tier": "gold"
   },
   {
     "slug": "flawless",
     "name": "Flawless",
-    "description": "Win a game against the computer without losing a single disc.",
+    "description": "Win a game without losing a single disc.",
     "tier": "gold"
   },
   {
     "slug": "blockade",
     "name": "Blockade",
-    "description": "Win against the computer by leaving it with no legal move while it still has discs on the board.",
+    "description": "Win by leaving your opponent with no legal move while they still have discs on the board.",
     "tier": "gold"
   },
   {
     "slug": "wins_50",
     "name": "Fifty Wins",
-    "description": "Win 50 games against the computer.",
+    "description": "Win 50 games in Solo.",
     "tier": "gold"
   },
   {
     "slug": "win_expert",
     "name": "Expert Slayer",
-    "description": "Beat the computer on Expert.",
+    "description": "Win on Expert.",
     "tier": "gold"
   },
   {
     "slug": "expert_pure",
     "name": "Grandmaster",
-    "description": "Beat the computer on Expert without using Hint or Take back.",
+    "description": "Win on Expert without using Hint or Take back.",
     "tier": "diamond"
   }
 ]

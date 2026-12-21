@@ -1,0 +1,30 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+15:59:34 | INFO: Data are loaded, start creating Blender stuff
+15:59:34 | INFO: Blender create Mesh node Mesh_0
+15:59:34 | INFO: glTF import finished in 0.12s
+[propv5] body verts 8342, segment scale 0.8840
+[propv5] palm side: tip curl 0.0386 m, anatomical agree True
+15:59:34 | INFO: Data are loaded, start creating Blender stuff
+15:59:34 | INFO: Blender create Mesh node 0
+15:59:34 | INFO: glTF import finished in 0.03s
+[propv5] grip digits {"Middle": [[44, 42, 49], 0.001, 0], "Ring": [[42, 38, 54], 0.0016, 0], "Pinky": [[0, 94, 6], -0.0126, 8], "Thumb": [[-4, 0, 0], 0.0001, 0]}
+INFO Draco mesh compression is available, use library at C:\Program Files\Blender Foundation\Blender 5.1\5.1\scripts\addons_core\io_scene_gltf2\extern_draco.dll
+15:59:35 | INFO: Starting glTF 2.0 export
+15:59:35 | INFO: Extracting primitive: Mesh_0
+15:59:36 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+15:59:37 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+15:59:37 | INFO: Primitives created: 2
+15:59:37 | INFO: Finished glTF 2.0 export in 1.8065917491912842 s
+00:10.687  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_ulkro_grip_0.png'
+00:10.750  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_ulkro_grip_1.png'
+00:10.812  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_ulkro_grip_2.png'
+00:10.859  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_ulkro_grip_3.png'
+
+[propv5] {"fighter": "ulkro", "segment_scale": 0.884, "body_verts": 8342, "body_height_pre_m": 2.06, "grip": {"side": "Right", "forearm_hand_twist_deg": 77.8, "wrist_deviation_deg": 32.0, "axis_vs_vertical_deg": 10.5, "prop_len_m": 1.95, "grip_radius_before_m": 0.0327, "grip_radius_m": 0.014, "digits": {"Middle": {"flex_deg": [44, 42, 49], "joints": [{"flex_deg": 44, "gap_m": 0.002}, {"flex_deg": 42, "gap_m": null}, {"flex_deg": 49, "gap_m": 0.0023}], "closest_gap_m": 0.001, "verts_inside_handle": 0}, "Ring": {"flex_deg": [42, 38, 54], "joints": [{"flex_deg": 42, "gap_m": null}, {"flex_deg": 38, "gap_m": null}, {"flex_deg": 54, "gap_m": 0.0084}], "closest_gap_m": 0.0016, "verts_inside_handle": 0}, "Pinky": {"flex_deg": [0, 94, 6], "joints": [{"flex_deg": 0, "gap_m": null}, {"flex_deg": 94, "gap_m": null}, {"flex_deg": 6, "gap_m": 0.0021}], "closest_gap_m": -0.0126, "verts_inside_handle": 8}, "Thumb": {"flex_deg": [-4, 0, 0], "joints": [{"flex_deg": -4, "gap_m": 0.0177}, {"flex_deg": 0, "gap_m": 0.0038}, {"flex_deg": 0, "gap_m": null}], "closest_gap_m": 0.0001, "verts_inside_handle": 0}}, "grip_from_end_m": 0.644, "prop_lowest_rest_m": 0.418, "surface": {"tris": 3144, "open_edges": 2022, "nonmanifold_edges": 0}}, "prop_end_widths_top_bottom": [0.0522, 0.0244], "rest_clearance": {"prop_thrower": {"min_m": 0.0243, "verts_within_1cm": 0}}, "joined_verts": 11041, "materials": ["Material_0", "prop_thrower"], "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\ulkro_v5a\\rigged.glb", "out_bytes": 64495772}
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

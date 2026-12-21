@@ -45,8 +45,8 @@ export const CAMPAIGN: MissionDef[] = [
 ];
 
 export const MODE_DEFS: Record<string, MissionDef> = {
-  dogfight: { id: 'dogfight', title: 'FREE DOGFIGHT', sub: 'Deathmatch vs bots', script: 'dogfight', sky: 'sunset', seed: 9001, density: 0.9, heightScale: 1, rain: false, par: 240, xp: 300, lives: 99, wingmen: 0, medalRule: 'time', open: true,
-    briefing: ['Free-for-all against bot pilots.', 'First to 15 kills wins. Respawns are instant-ish.'], objectives: [{ id: 'k', text: 'Reach 15 kills', kind: 'killsLimit', target: 15 }] },
+  dogfight: { id: 'dogfight', title: 'FREE DOGFIGHT', sub: 'Deathmatch vs rival pilots', script: 'dogfight', sky: 'sunset', seed: 9001, density: 0.9, heightScale: 1, rain: false, par: 240, xp: 300, lives: 99, wingmen: 0, medalRule: 'time', open: true,
+    briefing: ['Free-for-all against rival pilots.', 'First to 15 kills wins. Respawns are instant-ish.'], objectives: [{ id: 'k', text: 'Reach 15 kills', kind: 'killsLimit', target: 15 }] },
   ringrun: { id: 'ringrun', title: 'RING RUN', sub: 'Time trial', script: 'ringrun', sky: 'night', seed: 9002, density: 1, heightScale: 1.1, rain: true, par: 95, xp: 260, lives: 99, wingmen: 0, medalRule: 'time', open: true,
     briefing: ['Pure speed. Sixteen rings through the megacity. Beat your best.'], objectives: [{ id: 'r', text: 'Clear the course', kind: 'rings', target: 16 }] },
   survival: { id: 'survival', title: 'SURVIVAL', sub: 'Endless waves', script: 'survival', sky: 'storm', seed: 9003, density: 0.9, heightScale: 1, rain: true, par: 0, xp: 200, lives: 3, wingmen: 0, medalRule: 'waves', open: true,

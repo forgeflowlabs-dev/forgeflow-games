@@ -48,6 +48,8 @@ export function createSim(wi, li, { endless = false } = {}) {
       kills: 0, breaches: 0, built: 0, sold: 0, upgrades: 0, maxed: 0,
       goldEarned: 0, repairs: 0, pierceHits: 0, chainHits: 0, runeBlasts: 0,
       zonesBurned: 0, wavesCleared: 0, dmgTaken: 0,
+      // achievements (read by data/achievements.js mergeCounters; no effect on play)
+      earlyCalls: 0, soldMaxed: 0, bossKills: 0, builtTypes: [], maxedTypes: [],
     },
     rng,
   };
@@ -126,6 +128,7 @@ export function createSim(wi, li, { endless = false } = {}) {
     };
     sim.towers.push(tw);
     sim.stats.built++;
+    if (!sim.stats.builtTypes.includes(type)) sim.stats.builtTypes.push(type);
     emit('build', { towerId: tw.id, type, cx, cy });
     return { ok: true, tower: tw };
   };
@@ -140,7 +143,7 @@ export function createSim(wi, li, { endless = false } = {}) {
     tw.level++;
     tw.invested += cost;
     sim.stats.upgrades++;
-    if (tw.level === 2) sim.stats.maxed++;
+    if (tw.level === 2) { sim.stats.maxed++; if (!sim.stats.maxedTypes.includes(tw.type)) sim.stats.maxedTypes.push(tw.type); }
     emit('upgrade', { towerId: tw.id, level: tw.level, type: tw.type });
     return { ok: true };
   };
@@ -153,6 +156,7 @@ export function createSim(wi, li, { endless = false } = {}) {
     sim.gold += refund;
     sim.towers.splice(i, 1);
     sim.stats.sold++;
+    if (tw.level === 2) sim.stats.soldMaxed++;
     emit('sell', { towerId: tw.id, type: tw.type, refund, cx: tw.cx, cy: tw.cy });
     return { ok: true, refund };
   };
@@ -190,6 +194,15 @@ export function createSim(wi, li, { endless = false } = {}) {
   };
 
   const AUTO_GAP = 18; // s after a wave's last spawn before the next assault marches anyway
+
+  // The PLAYER calling the next wave (button / SPACE). Same as startWave, but counts an early call for achievements:
+  // anything after the very first wave sent before the clock launches it.
+  sim.callWave = () => {
+    const early = sim.phase === 'prep' || sim.phase === 'wave';
+    const r = sim.startWave();
+    if (r.ok && early) sim.stats.earlyCalls++;
+    return r;
+  };
 
   sim.startWave = () => {
     if (sim.phase !== 'idle' && sim.phase !== 'prep' && sim.phase !== 'wave') return { ok: false };
@@ -315,6 +328,7 @@ export function createSim(wi, li, { endless = false } = {}) {
     sim.gold += e.bounty;
     sim.stats.goldEarned += e.bounty;
     sim.stats.kills++;
+    if (e.boss) sim.stats.bossKills++;
     if (src.towerId) {
       const tw = sim.towers.find((t) => t.id === src.towerId);
       if (tw) tw.kills++;

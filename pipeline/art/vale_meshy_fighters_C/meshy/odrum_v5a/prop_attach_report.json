@@ -1,0 +1,156 @@
+{
+ "fighter": "odrum",
+ "segment_scale": 0.9521,
+ "body_verts": 7043,
+ "body_height_pre_m": 2.07,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 82.4,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 9.6,
+  "prop_len_m": 1.75,
+  "grip_radius_before_m": 0.026,
+  "grip_radius_m": 0.016,
+  "digits": {
+   "Index": {
+    "flex_deg": [
+     46,
+     44,
+     26
+    ],
+    "joints": [
+     {
+      "flex_deg": 46,
+      "gap_m": 0.0228
+     },
+     {
+      "flex_deg": 44,
+      "gap_m": 0.0295
+     },
+     {
+      "flex_deg": 26,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0009,
+    "verts_inside_handle": 0
+   },
+   "Middle": {
+    "flex_deg": [
+     42,
+     38,
+     22
+    ],
+    "joints": [
+     {
+      "flex_deg": 42,
+      "gap_m": 0.0375
+     },
+     {
+      "flex_deg": 38,
+      "gap_m": 0.0548
+     },
+     {
+      "flex_deg": 22,
+      "gap_m": 0.002
+     }
+    ],
+    "closest_gap_m": 0.002,
+    "verts_inside_handle": 0
+   },
+   "Ring": {
+    "flex_deg": [
+     56,
+     50,
+     30
+    ],
+    "joints": [
+     {
+      "flex_deg": 56,
+      "gap_m": 0.0325
+     },
+     {
+      "flex_deg": 50,
+      "gap_m": 0.0275
+     },
+     {
+      "flex_deg": 30,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0003,
+    "verts_inside_handle": 0
+   },
+   "Pinky": {
+    "flex_deg": [
+     34,
+     34,
+     19
+    ],
+    "joints": [
+     {
+      "flex_deg": 34,
+      "gap_m": 0.0221
+     },
+     {
+      "flex_deg": 34,
+      "gap_m": 0.0189
+     },
+     {
+      "flex_deg": 19,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0,
+    "verts_inside_handle": 0
+   },
+   "Thumb": {
+    "flex_deg": [
+     0,
+     0,
+     0
+    ],
+    "joints": [
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 0,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0004,
+    "verts_inside_handle": 0
+   }
+  },
+  "grip_from_end_m": 0.385,
+  "prop_lowest_rest_m": 0.67,
+  "surface": {
+   "tris": 3054,
+   "open_edges": 2750,
+   "nonmanifold_edges": 0
+  }
+ },
+ "prop_end_widths_top_bottom": [
+  0.1413,
+  0.0388
+ ],
+ "rest_clearance": {
+  "prop_ladle": {
+   "min_m": 0.1067,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 10096,
+ "materials": [
+  "Material_0",
+  "prop_ladle"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\odrum_v5a\\rigged.glb",
+ "out_bytes": 57389904
+}

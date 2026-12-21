@@ -927,6 +927,35 @@ export class CraterAudio {
     v.srcs.push(src);
   }
 
+  /** 2026-12 canyon storm: a short wind howl when the storm hits a tank (band-passed noise with a rising, falling sweep). */
+  playStormGust(worldX = 0) {
+    const now = performance.now();
+    if (now - (this._lastGustAt || 0) < 140) return; // several tanks hit at once = one gust
+    this._lastGustAt = now;
+    const v = this._openVoice(VOICE_TIER.debris, 0.42, 1, 1.0, this._panForWorldX(worldX), false);
+    if (!v) return;
+    const ctx = this.ctx;
+    const t0 = v.start;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = 6;
+    bp.frequency.setValueAtTime(380, t0);
+    bp.frequency.exponentialRampToValueAtTime(900, t0 + 0.35);
+    bp.frequency.exponentialRampToValueAtTime(300, t0 + 0.95);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(0.55, t0 + 0.22);
+    g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.98);
+    src.connect(bp);
+    bp.connect(g);
+    g.connect(v.out);
+    src.start(t0);
+    src.stop(t0 + 1.0);
+    v.srcs.push(src);
+  }
+
   playTreadStep(worldX = 0) {
     const now = performance.now();
     if (now - this._lastTreadAt < 88) return;

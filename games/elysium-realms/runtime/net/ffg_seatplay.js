@@ -119,7 +119,7 @@ export class SeatPlay {
     const rows = [];
     rows.push(row(true, "Seat 1 — " + (this.isHost ? "You (host)" : "Host"), "READY", "#7CFC9A"));
     for (let s = 1; s < humans; s++) { const pid = peers[s - 1]; const me = pid === this.myPeerId; rows.push(row(!!pid, "Seat " + (s + 1) + " — " + (pid ? ((this._lobbyPeers.get(pid).name || "Player") + (me ? " (you)" : "")) : "open"), pid ? "READY" : "WAITING", pid ? "#7CFC9A" : "#f2d27c")); }
-    for (let s = humans; s < this.gcfg.total; s++) rows.push(row(true, "Seat " + (s + 1) + " — Computer", "AI", "#9bb8ff"));
+    for (let s = humans; s < this.gcfg.total; s++) rows.push(row(true, "Seat " + (s + 1) + " — Opponent", "OPPONENT", "#9bb8ff"));
     return rows.join("");
   }
   _copy(text, b, ok) {
@@ -144,7 +144,7 @@ export class SeatPlay {
     const humans = this.gcfg.total - this.gcfg.ais;
     const step = (label, val, dec, inc) => { const w = el("div", "display:flex;align-items:center;justify-content:center;gap:10px;margin:2px"); w.appendChild(el("span", "font-size:13px;opacity:.85;min-width:120px;text-align:right", label)); const b1 = btn("–", dec, false); b1.style.minWidth = "46px"; b1.style.minHeight = "44px"; b1.setAttribute("aria-label", "fewer " + label.toLowerCase()); const v = el("span", "font-size:20px;font-weight:800;min-width:26px", String(val)); const b2 = btn("+", inc, false); b2.style.minWidth = "46px"; b2.style.minHeight = "44px"; b2.setAttribute("aria-label", "more " + label.toLowerCase()); w.append(b1, v, b2); return w; };
     this.overlay.appendChild(step("PLAYERS", this.gcfg.total, () => this._setCfg(this.gcfg.total - 1, this.gcfg.ais), () => this._setCfg(this.gcfg.total + 1, this.gcfg.ais)));
-    this.overlay.appendChild(step("AI OPPONENTS", this.gcfg.ais, () => this._setCfg(this.gcfg.total, this.gcfg.ais - 1), () => this._setCfg(this.gcfg.total, this.gcfg.ais + 1)));
+    this.overlay.appendChild(step("OPPONENTS", this.gcfg.ais, () => this._setCfg(this.gcfg.total, this.gcfg.ais - 1), () => this._setCfg(this.gcfg.total, this.gcfg.ais + 1)));
     this.overlay.appendChild(el("div", "margin:8px 0 2px;width:min(340px,90vw);font-size:14px;text-align:left;background:rgba(8,18,32,.6);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:8px 12px", this._rosterHtml()));
     const needJoin = humans - 1, have = this._lobbyPeers.size;
     const ready = have >= needJoin;

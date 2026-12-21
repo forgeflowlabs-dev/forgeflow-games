@@ -35,6 +35,7 @@ import { Player } from './player/controller.js';
 import { FPCamera } from './player/camera.js';
 import { Viewmodel } from './player/viewmodel.js';
 import { Save } from './core/save.js';
+import { Ach } from './net/achievements.js';
 import { Settings } from './core/settings.js';
 import { TUNE } from './core/tuning.js';
 import { clamp, lerp, smoothstep, easeOutCubic, fmtTime, nowMs } from './core/util.js';
@@ -230,6 +231,7 @@ export class Game {
     this.audio = null;
     this.fx = null;                       // ParticleSystem
     this.save = Save;
+    this.ach = Ach;                       // portal achievements (net/achievements.js); every call is wrapped in safe()
     this.timeMs = 0;                      // current stage clock (ms, gameplay only)
     this.totalMs = 0;                     // whole-run clock (ms)
     this.deaths = 0;                      // whole-run deaths
@@ -738,6 +740,7 @@ export class Game {
          re-read the save store (it allocates a record object per call). */
       const rec0 = this.stageId === HUB_ID ? null : safe(() => this.save.stage(this.stageId), 'save.stage');
       this._bestMs = rec0 && isNum(rec0.best) ? rec0.best : null;
+      if (this.stageId !== HUB_ID) safe(() => this.ach && this.ach.onStageLoaded(this.stageId, { coinTotal: coinCount, par: isNum(def.par) ? def.par : 0 }), 'ach.onStageLoaded');
 
       /* ---- 7. audio + ambience ---- */
       safe(() => this.audio && this.audio.setTheme(themeId), 'audio.setTheme');
@@ -1170,6 +1173,7 @@ export class Game {
     this.deaths++;
     this.stageDeaths++;
     if (this.stageId && this.stageId !== HUB_ID) safe(() => this.save.addDeath(this.stageId), 'save.addDeath');
+    if (this.stageId && this.stageId !== HUB_ID) safe(() => this.ach && this.ach.onDeath(c), 'ach.onDeath');
     this._beginRespawn(true, c);
   }
 
@@ -1393,6 +1397,7 @@ export class Game {
     this._coinTaken[idx] = true;
     this.coins++;
     if (this.stageId && this.stageId !== HUB_ID) safe(() => this.save.collectCoin(this.stageId, idx), 'save.collectCoin');
+    if (this.stageId && this.stageId !== HUB_ID) safe(() => this.ach && this.ach.onCoin(this.stageId, this.stage.coins.length), 'ach.onCoin');
 
     /* The orb's own pop/ghost-halo is the Stage's; Game only reads where it was
        so the burst lands in the right place. */
@@ -1446,6 +1451,7 @@ export class Game {
       isLastOfWorld: this._isLastOfWorld(),
     };
     this._clearSummary = summary;
+    safe(() => this.ach && this.ach.onClear(summary), 'ach.onClear');
 
     /* Finish sequence: particles, fanfare, duck, bloom lift, camera pull. */
     const p = this.player ? this.player.pos : _v1.set(0, 0, 0);

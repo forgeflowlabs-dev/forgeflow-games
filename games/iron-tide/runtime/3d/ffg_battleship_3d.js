@@ -20,6 +20,14 @@ await import("../sim/battleship.js" + new URL(import.meta.url).search); // sets 
 // registration targets the same kernel module instance the boot uses.
 const { register3d } = await import("./ffg_kernel_3d.js" + new URL(import.meta.url).search);
 
+// Achievements (signed-in players; local-only for guests). Loaded defensively: if either module fails the game plays on.
+let _createAch = null, _AchRules = null;
+try {
+  const _AV = new URL(import.meta.url).search;
+  _createAch = (await import("./ffg_achievements.js" + _AV)).createAchievements;
+  _AchRules = await import("../sim/ach_rules.js" + _AV);
+} catch (e) { console.warn("[iron-tide] achievements unavailable:", e); }
+
 const CELL = 2.4;
 
 register3d("battleship", async function (kernel, content) {
@@ -66,6 +74,19 @@ register3d("battleship", async function (kernel, content) {
   // shot to a live opponent". The single-player vs-AI path is completely unchanged
   // when netMode is false. `online` is the lazily-loaded OnlineController.
   let netMode = false;
+
+  // ── achievements: the renderer only REPORTS events; sim/ach_rules.js decides which slugs they earn ──
+  let ach = null, achTracker = null, achAutoUsed = false;
+  try {
+    if (_createAch && _AchRules) {
+      ach = _createAch({ game: "iron-tide", defs: _AchRules.ACH_DEFS });
+      achTracker = _AchRules.createTracker({ get: (k) => ach.get(k), bump: (k, n) => ach.bump(k, n) });
+    }
+  } catch (e) { console.warn("[iron-tide] achievements disabled:", e); ach = null; achTracker = null; }
+  const achT = (fn) => {
+    try { if (!achTracker) return; for (const slug of fn(achTracker) || []) ach.unlock(slug); }
+    catch (e) { console.warn("[iron-tide] achievement hook:", e); }
+  };
   let online = null;               // OnlineController (set on PLAY ONLINE)
   let onPlacementDone = null;      // when set, placement completion calls this
                                    // INSTEAD of starting the AI battle (online flow)
@@ -530,6 +551,7 @@ register3d("battleship", async function (kernel, content) {
   // set. Was: reset + place a full fleet, which left the manually-placed meshes in
   // the scene → 6 ships. Now total is always exactly fleet.length.
   async function autoPlace() {
+    achAutoUsed = true;
     while (pIndex < fleet.length) {
       const spec = fleet[pIndex];
       let ok = false;
@@ -546,6 +568,7 @@ register3d("battleship", async function (kernel, content) {
     clearGhost(); startBattle();
   }
   function startBattle() {
+    achT((t) => t.begin({ handPlaced: !achAutoUsed, online: netMode })); achAutoUsed = false;
     phase = "battle"; clearGhost();
     playerCells.forEach((m) => scene.remove(m));
     // ONLINE: placement is done, but we don't start firing until BOTH players are
@@ -554,11 +577,13 @@ register3d("battleship", async function (kernel, content) {
     setHUD();
   }
   function beginPlacement() {
+    achAutoUsed = false;
     sim.resetPlayerBoard(); pIndex = 0; phase = "placement"; placementHUD();
   }
   async function beginBattleDirect() {
     await placePlayerFleetVisuals();
     playerCells.forEach((m) => scene.remove(m));
+    achT((t) => t.begin({ handPlaced: false, online: netMode }));
     phase = "battle"; setHUD();
   }
   beginGame = () => { if (typeof orbit !== "undefined" && orbit) orbit.autoRotate = false; if (placementEnabled) beginPlacement(); else beginBattleDirect(); };
@@ -894,6 +919,7 @@ register3d("battleship", async function (kernel, content) {
     const ab = SHIP_ABILITY[ship.id] || "salvo";
     ammo[ab] = (ammo[ab] || 0) + 1;
     comboChain++; comboPower += ship.len * (1 + 0.25 * (comboChain - 1));
+    achT((t) => t.combo(comboPower));
     flashUpgrade(ab, ship);
     renderAbilityBar();
   }
@@ -964,6 +990,7 @@ register3d("battleship", async function (kernel, content) {
     const k = armed; if (!k || !ammo[k] || busy || phase !== "battle" || sim.ended || sim.turn !== "player") return false;
     if (k === "scan" || k === "sonar") { // intel only — does not consume a turn
       ammo[k]--; armed = null;
+      achT((t) => t.abilityUsed(k));
       revealIntel(k === "sonar" ? rowCells(y) : areaCells(x, y, scanR()));
       renderAbilityBar(); setHUD(); return true;
     }
@@ -973,6 +1000,7 @@ register3d("battleship", async function (kernel, content) {
     else cells = pickUnshot(x, y, salvoShots());
     if (!cells.length) return false;
     ammo[k]--; armed = null; busy = true; renderAbilityBar();
+    achT((t) => t.abilityUsed(k));
     animateResults(sim.playerMultiFire(cells));
     return true;
   }
@@ -994,6 +1022,8 @@ register3d("battleship", async function (kernel, content) {
           // Salvage: whoever sinks a ship earns a one-use ability (player AND AI).
           if (ship) grantUpgrade(ship, side);
         }
+        if (side === "player") { if (!netMode) achT((t) => t.playerShot(r.result, r.ship)); }
+        else achT((t) => t.enemyShot(r.result));
         setHUD();
         if (sim.ended) showEnd(sim.winner === "player");
       } catch (e) { console.error("[battleship] resolveShot VFX error (recovered):", e); }
@@ -1110,6 +1140,7 @@ register3d("battleship", async function (kernel, content) {
           kernel.playSound(sfx.sink, 0.7);
           if (shipCells && shipCells.length) netRevealEnemyWreck(shipCells);
         }
+        achT((t) => t.playerShot(outcome, null));
       } catch (e) { console.error("[battleship] netRenderOutgoing VFX (recovered):", e); }
       busy = false;
       setTimeout(done, reducedMotion ? 50 : (outcome === "sink" ? 900 : 450));
@@ -1165,7 +1196,11 @@ register3d("battleship", async function (kernel, content) {
       canFire: (x, y) => x >= 0 && y >= 0 && x < size && y < size && sim.enemy.shots[y][x] === 0,
       markShot: (x, y) => { if (sim.enemy.shots[y] && sim.enemy.shots[y][x] === 0) sim.enemy.shots[y][x] = 1; }, // pending; result repaints the peg
       randomUnshotCell: () => netRandomUnshotCell(),
-      end: (victory, subtitle) => { phase = "ended"; busy = false; shell.end(victory, subtitle); },
+      end: (victory, subtitle) => {
+        phase = "ended"; busy = false;
+        achT((t) => t.end({ online: true, victory: !!victory, reason: subtitle === "Enemy fleet destroyed" ? "destroyed" : "left" }));
+        shell.end(victory, subtitle);
+      },
       onError: (msg) => { console.warn("[online]", msg); },
     };
   }
@@ -1294,6 +1329,7 @@ register3d("battleship", async function (kernel, content) {
     onResume: () => { paused = false; kernel.start(); },
   });
   function showEnd(victory) {
+    if (!netMode) achT((t) => t.end({ online: false, victory: !!victory, difficulty: sim.difficulty, turns: sim.turnNumber, fleetSize: sim.player.ships.length, enemyFleetSize: sim.enemy.ships.length }));
     shell.end(victory, (victory ? "Enemy fleet destroyed" : "Your fleet was sunk") + " · " + sim.turnNumber + " turns");
   }
 

@@ -30,6 +30,9 @@ wallsolid_node.mjs builds every (map, seed) with the UNMODIFIED maps.js and meas
                   is in pickup reach: a standing spot (capsule r 0.45 clear, feet on dry ground) within 1.0 m with an open line from eye height (1.2 m) to it
   bots-paddock    every square ring (paddocks / fields: the gated ones): the bots' own planner (bots.js debugNav().findPathGame, re-planned from where the walker
                   stands, <= 10 plans) walked by the real mover gets from inside the ring to 5 m outside its far side, and back in
+  bots-hut        (W10 furn fix5) every maps.js hut: a bot inside (centre + 4 spots 0.5 m off the back wall) with a goal 300 m off (8 headings) on a REPEAT
+                  loop-breaker trip: bots.js trapBreak's break-out goal walked by the real mover never stalls inside the hut, and the game's planner then gets it out
+                  (plant trap-leg-end: bots.js TRAP_LEG_ALL false -> FAILS)
 Plants (a scratch runtime copy; only the plant's own rows count): fence-off (FENCE_SOLID false), decor-off (the yard dressing's `at` never solid), fence-float
 (the boards 0.3 m off the ground), fence-early (the panels cut at once, on the generation-time ground: the reviewed bug), fence-fat (fence colliders 1.0 m thick), paddock-sealed (the square rings' gate closed),
 loot-noclear (no clearance pass), door-zone-off (no door zone), house-own-only (the ruin stub checks no building).
@@ -70,6 +73,9 @@ PLANTS = {
     "door-zone-off": ("      if (x0 < zx1 && x1 > zx0 && z0 < zz1 && z1 > zz0) return true;\r\n    }\r\n    return false;\r\n  }",
                       "      if (false && x0 < zx1 && x1 > zx0 && z0 < zz1 && z1 > zz0) return true;\r\n    }\r\n    return false;\r\n  }", {"door-clear"}),
     "house-own-only": ("      for (const a of bldNear) if (x0 < a[2] + 0.3", "      for (const a of []) if (x0 < a[2] + 0.3", {"in-house"}),
+    # (W10 furn fix5) the loop breaker's heading walk tests the wall at the 4 m END point only again (bots.js TRAP_LEG_ALL false: the pre-fix test) -> bots-hut FAILS
+    # (a 4th element names the runtime file the edit goes into; default maps.js)
+    "trap-leg-end": ("const TRAP_LEG_ALL = true;", "const TRAP_LEG_ALL = false;", {"bots-hut"}, "bots.js"),
 }
 NODE_TIMEOUT = [7200]
 
@@ -108,15 +114,16 @@ def run_node(root, maps, seeds, extra, tag=""):
 def scratch_root(plant):
     """a scratch game root: a COPY of runtime/ with the plant's one edit, assets/ a junction to the working copy's (read only)"""
     old, new = PLANTS[plant][:2]
+    fname = PLANTS[plant][3] if len(PLANTS[plant]) > 3 else "maps.js"
     dst = tempfile.mkdtemp(prefix="lc_wallsolid_%s_" % plant)
     shutil.copytree(os.path.join(C.ROOT, "runtime"), os.path.join(dst, "runtime"))
     _winapi.CreateJunction(os.path.join(C.ROOT, "assets"), os.path.join(dst, "assets"))
-    mp = os.path.join(dst, "runtime", "3d", "royale", "maps.js")
+    mp = os.path.join(dst, "runtime", "3d", "royale", fname)
     with open(mp, "rb") as fh:
         src = fh.read().decode("utf-8")
     if src.count(old) != 1:
         drop_scratch(dst)
-        raise C.EnvFailure("plant %s: its target text is in maps.js %d times (expected exactly once): %r" % (plant, src.count(old), old))
+        raise C.EnvFailure("plant %s: its target text is in %s %d times (expected exactly once): %r" % (plant, fname, src.count(old), old))
     with open(mp, "wb") as fh:
         fh.write(src.replace(old, new).encode("utf-8"))
     return dst
@@ -282,6 +289,19 @@ def main_fn(v, args):
         return (ok, b["trials"] + b["noStart"], "%d square rings, %d/%d walks out / in arrived (%d plans)%s" % (
             b["rings"], b["ok"], b["trials"], b["plans"], "" if ok else " FAILS " + json.dumps(b["fails"][:4])))
     r2row("bots-paddock", f_bots, "every ring: out and back in")
+
+    # (W10 furn fix5) bots-hut: every maps.js hut, a bot inside (5 spots) with a goal 300 m off (8 headings) on a REPEAT loop-breaker trip: the break-out goal
+    # bots.js trapBreak picks is walked by the real mover (an escape that stalls inside the hut = a goal through a wall), then the game's planner takes it out
+    def f_huts(r):
+        h = r.get("huts")
+        if not h:
+            return None                 # no huts section (a bots.js without debugNav().trapBreak): not measured
+        if not h["huts"]:
+            return (True, 0, "0 huts")  # a build with no hut is judged by the others (the row is could-not-judge when NO build has one)
+        ok = h["stalls"] == 0 and h["left"] == h["trials"]
+        return (ok, h["trials"], "%d huts, %d/%d out, %d break-out goals, %d stalled inside%s" % (
+            h["huts"], h["left"], h["trials"], h["escapes"], h["stalls"], "" if ok else " FAILS " + json.dumps(h["fails"][:4])))
+    r2row("bots-hut", f_huts, "every hut start: no break-out goal stalls inside, every walker out")
 
     # bullets
     rows, okb, ns = [], True, 0

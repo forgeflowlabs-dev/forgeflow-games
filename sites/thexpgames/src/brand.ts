@@ -20,7 +20,7 @@ export const brand = {
   siteUrl: "https://thexpgames.com",
   tagline: "Free browser games that level you up",
   description:
-    "Play free browser games instantly: action, strategy, RPG, arcade and board games. No downloads, no ads. Earn XP and unlock achievements as you play on The XP Games.",
+    "Play free browser games instantly: action, strategy, RPG, arcade and board games. No downloads. Earn XP and unlock achievements as you play on The XP Games.",
   publisher: { name: "ForgeFlow Labs", url: "https://forgeflowlabs.com" },
   /** the placeholder wordmark; replace with { kind: "image", src: "/brand/logo.svg", ... } once a logo is chosen */
   logo: { kind: "neon" } as Logo, // logo 5 "Neon Sign" (brand/xpgames/5-neon-sign), chosen by the owner

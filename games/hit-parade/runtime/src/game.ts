@@ -55,6 +55,10 @@ import type { PortraitQueue } from './app/portraits.ts';
 import { TrainingDriver } from './ui/trainer.ts';
 import { labelsOf } from './ui/controls.ts';                 // CHANGED(ui) (CONTRACT §36.2): the controls bar's live key caps
 import { Vector3 } from 'three';
+// portal achievements (per signed-in player through the shared ffg_achievements.js bridge; a guest keeps them on this device)
+import { createAchievements } from './ui/ffg_achievements.js';
+import { ACH_DEFS } from './app/ach_defs.ts';
+import { AchTracker } from './app/ach_rules.ts';
 
 /** after MATCH_END the KO slow-mo + win pose play this long (real ms) before the results card */
 export const RESULTS_DELAY_MS = 2600;
@@ -221,6 +225,14 @@ export class Game {
   private readonly log: LoggedEvent[] = [];
   private readonly offs: Array<() => void> = [];
   private pauseApi: { pause(): void; resume(): void; toggle(): void } | null = null;
+  /** achievements: never allowed to break a bout (every call goes through achSafe) */
+  private readonly ach: AchTracker | null = (() => {
+    try { return new AchTracker(createAchievements({ game: 'hit-parade', defs: ACH_DEFS })); } catch (e) { console.warn('[hit-parade] achievements', e); return null; }
+  })();
+  private achSafe(fn: (a: AchTracker) => void): void {
+    if (!this.ach) return;
+    try { fn(this.ach); } catch (e) { console.warn('[hit-parade] achievements', e); }
+  }
   fps = 0;
   private fpsAcc = 0;
   private fpsN = 0;
@@ -333,6 +345,8 @@ export class Game {
       seen: new Map(), lastFrame: 0, over: false, finished: false, pausedBy: local, pauseSeq: 0, lastSnap: null, lastFighters: null, stalls: 0,
       trainer: null,
     };
+    const other = cfg.p[local === 0 ? 1 : 0].cpu;
+    this.achSafe((a) => a.startBout({ mode: ctx.online ? 'online' : cfg.mode, local, online: !!ctx.online, opponentIsComputer: typeof other === 'number' && other >= 0, fighter: cfg.p[local].fighter }));
     // CHANGED(integrator) P2 (UI §27.1, the lines runtime/lab/ui_game.ts proved): the driver begins after hud.mount
     // (mount resets the training overlays; begin() applies the TRAINING OPTIONS on top)
     if (training) {
@@ -443,8 +457,10 @@ export class Game {
     const f: [FighterSnap, FighterSnap] = [readFighter(b.m, 0), readFighter(b.m, 1)];
     const evs = this.drainEvents(b, snap.frame);
     b.stats.frame(f);
+    this.achSafe((a) => a.onCombo(f[b.local].combo));
     for (const e of evs) {
       b.stats.event(e, snap, f);
+      this.achSafe((a) => { a.onEvent(e); if (e.type === EV.ROUND_END && b.stats.rounds.length) a.onRound(b.stats.rounds[b.stats.rounds.length - 1]); });
       if (e.type === EV.ROUND_END && b.online) b.online.roundBreak();
       if (e.type === EV.MATCH_END) this.onMatchEnd(b, snap, e.frame);   // CHANGED(NET) P2: + the event's own frame
     }
@@ -592,6 +608,7 @@ export class Game {
     d.input.releaseAll();
     if (d.flow.phase !== 'results') d.flow.go('results', forfeit >= 0 ? 'forfeit' : reason ?? 'match end');
     const result = this.buildResult(b, winner, reason, forfeit);
+    this.achSafe((a) => a.onFinish({ winner, reason, rounds: b.stats.rounds, seasonKind: result.season?.kind }));
     let choice: 'rematch' | 'charselect' | 'menu' | 'next';
     try {
       choice = await d.menus.showResults(result);
@@ -948,6 +965,7 @@ export class Game {
     } catch (e) { console.warn('[hit-parade] name entry', e); }
     if (my !== this.epoch) return;
     const res = d.save.recordClear({ fighter: init.fighter, length: init.length, difficulty: init.difficulty, score, name });
+    this.achSafe((a) => a.onSeasonClear({ fighter: init.fighter, length: init.length, difficulty: init.difficulty }));
     this.season = null;
     // CHANGED(integrator) P2 (UI §27.4): the ending's RATINGS TOTAL card says how many continues the run used
     try { await d.menus.showEnding({ fighter: init.fighter, score, unlocked: res.unlocked, length: init.length, continues: run.continues }); } catch (e) { console.warn('[hit-parade] ending', e); }
@@ -1077,6 +1095,7 @@ export class Game {
     try { this.d.touch?.setVisible(false); } catch { /* ignore */ }
     if (!b) return;
     this.bout = null;
+    this.achSafe((a) => a.endBout());
     // CHANGED(integrator) P2 (UI §27.1): the driver drops its option listener and clears the HUD overlays
     try { b.trainer?.end(); } catch (e) { console.warn('[hit-parade] trainer.end', e); }
     try { this.d.audio.setPaused(false); this.d.audio.bout(null); } catch (e) { console.warn('[hit-parade] audio.bout(null)', e); }

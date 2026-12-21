@@ -28,7 +28,7 @@ const gname = (g) => GENRE[g] || g;
 const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
 
 const ORG = { "@type": "Organization", "@id": `${SITE}/#org`, name: NAME, alternateName: "XP Games", url: `${SITE}/`, logo: { "@type": "ImageObject", url: `${SITE}/favicon-512.png`, width: 512, height: 512 }, parentOrganization: { "@type": "Organization", name: "ForgeFlow Labs", url: "https://forgeflowlabs.com" } };
-const WEBSITE = { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: NAME, description: "Free browser games that level you up. No downloads, no ads.", inLanguage: "en", publisher: { "@id": `${SITE}/#org` }, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE}/games?q={search_term_string}` }, "query-input": "required name=search_term_string" } };
+const WEBSITE = { "@type": "WebSite", "@id": `${SITE}/#website`, url: `${SITE}/`, name: NAME, description: "Free browser games that level you up. No downloads.", inLanguage: "en", publisher: { "@id": `${SITE}/#org` }, potentialAction: { "@type": "SearchAction", target: { "@type": "EntryPoint", urlTemplate: `${SITE}/games?q={search_term_string}` }, "query-input": "required name=search_term_string" } };
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: SITE + u })) });
 
 function page(rel, { preload = "", title, desc, image = `${SITE}/og.png`, noindex = false, graph = [], body = "", type = "website" }) {
@@ -70,9 +70,9 @@ const urls = []; // [loc, lastmod, changefreq, priority]
 // ---- home + lists
 const heroArt = artBy.get(rows[0].slug); // the home hero opens on the newest game: tell the browser to fetch its image before JS runs
 const heroPre = heroArt ? `<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="${[480, 800, 1280].map((w) => `/art/${rows[0].slug}.${heroArt.v}.${w}.webp ${w}w`).join(", ")}" imagesizes="(min-width:1024px) 600px, 92vw" />` : "";
-page("/", { preload: heroPre, title: `${NAME}: Free browser games that level you up`, desc: "Play free browser games instantly: action, strategy, RPG, arcade and board games. No downloads, no ads. Earn XP and unlock achievements as you play on The XP Games.", body: `<h1>${NAME}: free browser games that level you up</h1>${nav}${gameList(rows)}` });
+page("/", { preload: heroPre, title: `${NAME}: Free browser games that level you up`, desc: "Play free browser games instantly: action, strategy, RPG, arcade and board games. No downloads. Earn XP and unlock achievements as you play on The XP Games.", body: `<h1>${NAME}: free browser games that level you up</h1>${nav}${gameList(rows)}` });
 urls.push(["/", latest(rows), "daily", "1.0"]);
-page("/games", { title: `All ${rows.length} free browser games | ${NAME}`, desc: `Browse all ${rows.length} free browser games: action, arcade, strategy, RPG and board games. No downloads, no ads, play instantly on desktop or phone.`, graph: [crumbs([["Home", "/"], ["All games", "/games"]])], body: `<h1>All games</h1>${nav}${gameList(rows)}` });
+page("/games", { title: `All ${rows.length} free browser games | ${NAME}`, desc: `Browse all ${rows.length} free browser games: action, arcade, strategy, RPG and board games. No downloads., play instantly on desktop or phone.`, graph: [crumbs([["Home", "/"], ["All games", "/games"]])], body: `<h1>All games</h1>${nav}${gameList(rows)}` });
 urls.push(["/games", latest(rows), "daily", "0.9"]);
 
 // ---- games
@@ -96,12 +96,12 @@ for (const g of rows) {
 const genres = [...new Set(rows.map((g) => g.genre))];
 for (const gn of genres) {
   const rel = `/category/${gn}`, list = rows.filter((g) => g.genre === gn);
-  page(rel, { title: `${gname(gn)} games: play ${list.length} free online | ${NAME}`, desc: `Play ${list.length} free ${gname(gn).toLowerCase()} ${list.length === 1 ? "game" : "games"} in your browser on ${NAME}. No downloads, no ads.`, graph: [crumbs([["Home", "/"], ["All games", "/games"], [gname(gn), rel]])], body: `<h1>${esc(gname(gn))} games</h1>${nav}${gameList(list)}` });
+  page(rel, { title: `${gname(gn)} games: play ${list.length} free online | ${NAME}`, desc: `Play ${list.length} free ${gname(gn).toLowerCase()} ${list.length === 1 ? "game" : "games"} in your browser on ${NAME}. No downloads.`, graph: [crumbs([["Home", "/"], ["All games", "/games"], [gname(gn), rel]])], body: `<h1>${esc(gname(gn))} games</h1>${nav}${gameList(list)}` });
   urls.push([rel, latest(list), "weekly", "0.7"]);
 }
 // ---- static + non-indexed app routes
 const STATIC = [
-  ["/about", "About The XP Games", `The XP Games is a free arcade of ${rows.length} browser games built by ForgeFlow Labs: action, arcade, strategy, RPG and board games with no downloads and no ads.`, "0.5"],
+  ["/about", "About The XP Games", `The XP Games is a free arcade of ${rows.length} browser games built by ForgeFlow Labs: action, arcade, strategy, RPG and board games with no downloads.`, "0.5"],
   ["/privacy", "Privacy", "How The XP Games handles your data: what we store, what stays on your device, and how to delete your account.", "0.3"],
   ["/terms", "Terms of use", "The rules for using The XP Games, our free browser game arcade.", "0.3"],
 ];
@@ -146,10 +146,10 @@ fs.writeFileSync(path.join(dist, "favicon.ico"), Buffer.concat([hdr, ...dir, ...
 // ---- headers
 const CSP = [
   "default-src 'self'", "base-uri 'self'", "object-src 'none'", "form-action 'self'", "frame-ancestors 'self'",
-  `script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
-  `img-src 'self' data: blob: ${CDN} ${SUPA} https://*.googleusercontent.com`,
+  `script-src 'self' https://static.cloudflareinsights.com https://www.googletagmanager.com`, `style-src 'self' 'unsafe-inline'`, `font-src 'self'`,
+  `img-src 'self' data: blob: ${CDN} ${SUPA} https://*.googleusercontent.com https://*.google-analytics.com https://*.googletagmanager.com`,
   `media-src 'self' blob: ${CDN}`,
-  `connect-src 'self' ${SUPA} wss://${SUPA.slice(8)}`,
+  `connect-src 'self' ${SUPA} wss://${SUPA.slice(8)} https://cloudflareinsights.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
   `frame-src ${CDN}`,
   "manifest-src 'self'", "worker-src 'self' blob:", "upgrade-insecure-requests",
 ].join("; ");
@@ -182,6 +182,13 @@ ${PREVIEW ? "  X-Robots-Tag: noindex, nofollow\n" : ""}
   Content-Type: application/xml; charset=utf-8
   Cache-Control: public, max-age=3600
 /robots.txt
+  Cache-Control: public, max-age=3600
+/ads-config.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: public, max-age=300
+/forgeflow-sdk.js
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
   Cache-Control: public, max-age=3600
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8

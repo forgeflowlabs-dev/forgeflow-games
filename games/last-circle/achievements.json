@@ -1,0 +1,242 @@
+[
+ {
+  "slug": "first_win",
+  "name": "Last One Standing",
+  "description": "Win your first match",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "five_kill_game",
+  "name": "Rampage",
+  "description": "Five eliminations in a single match",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "streak_7",
+  "name": "Regular",
+  "description": "Play seven days in a row",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "skin_level_3",
+  "name": "Finding Your Feet",
+  "description": "Reach level 3 and win a match",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "skin_level_6",
+  "name": "Climbing the Ranks",
+  "description": "Reach level 6 and win a match",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "skin_level_10",
+  "name": "Committed",
+  "description": "Reach level 10 and win a match",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "first_kill",
+  "name": "First Blood",
+  "description": "Eliminate a rival for the first time.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "top_10",
+  "name": "Top Ten",
+  "description": "Finish a match in the top 10.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "headshot_kill",
+  "name": "Right Between the Eyes",
+  "description": "Eliminate a rival with a headshot.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "chest_first",
+  "name": "Cracked Open",
+  "description": "Open a loot chest.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_heal",
+  "name": "Field Medic",
+  "description": "Finish using a bandage, medkit or shield item.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_landing",
+  "name": "Touchdown",
+  "description": "Glide down from the drop and land in a Battle Royale.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "matches_10",
+  "name": "Regular Contender",
+  "description": "Play 10 matches. Practice does not count.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "secret_swim",
+  "name": "Sink or Swim",
+  "description": "Take a swim in deep water.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "secret_fall",
+  "name": "Gravity Always Wins",
+  "description": "Be eliminated by a fall.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "top_5",
+  "name": "Final Five",
+  "description": "Finish a match in the top 5.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "top_3",
+  "name": "On the Podium",
+  "description": "Finish a match in the top 3.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "triple_kill",
+  "name": "Triple Threat",
+  "description": "Eliminate three rivals within 30 seconds.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "long_shot",
+  "name": "Long Shot",
+  "description": "Eliminate a rival with a gun from 100 m or more away.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "supply_open",
+  "name": "Special Delivery",
+  "description": "Open a supply drop crate.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "all_modes",
+  "name": "Every Way to Play",
+  "description": "Play a match in each team size: Solo, Duos, Trios and Squads.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "ten_kill_game",
+  "name": "Ten Down",
+  "description": "Eliminate 10 rivals in a single match.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "final_circle",
+  "name": "Final Circle",
+  "description": "Be alive when the final circle starts to close.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "win_quick",
+  "name": "Quick Victory",
+  "description": "Win a Quick Match.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "win_team",
+  "name": "Team Victory",
+  "description": "Win a match in Duos, Trios or Squads.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "online_win",
+  "name": "Online Champion",
+  "description": "Win a match in an online room.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "secret_pacifist",
+  "name": "Pacifist Champion",
+  "description": "Win a match without eliminating anyone.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "untouchable",
+  "name": "Untouchable",
+  "description": "Win a match without taking a single hit from an opponent. Storm and fall damage do not count.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "sidearm_win",
+  "name": "Sidearm Only",
+  "description": "Win a match firing nothing but pistols: no other guns and no grenades.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "kills_100",
+  "name": "Centurion",
+  "description": "Eliminate 100 rivals across your career.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

@@ -145,7 +145,7 @@ WAVE7C_REV = "6191b380"      # the Wave-7 COMPLETION release (live until the Wav
                              # MAP_GEN_VERSION 4). NEVER moves (common.LIVE_REV moves after the next deploy; this does not)
 # ---- Wave 7b (lane B2). Which maps' rows COUNT. Isla Viva and Deepwood get their towns and endgame areas from lane B1 in the same stage; each constant was set at the END of the stage to what B1
 # reported landed (README "Wave-7b gates"). A map left out of a list runs as INFORMATION ("would PASS / would FAIL"), never silently skipped.
-MAP_GEN_TARGET = 12                                    # R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
+MAP_GEN_TARGET = 14                                    # W10 furniture (lead ruling 2026-12-16: homes thinned, loot lanes -> 14); r6 ground (lead ruling 2026-12-14: overlays drawn on the walk height, cars on the drawn ground -> 13); R5 (lead ruling 2026-12-09: cars removed, solid fences, loot clearance -> 11); was 10: W10 round 3 (homes + interiors, orchestrator ruling 2026-11-18): R1A homes 8 -> 9 and R3A interiors II (furniture colliders, roofs, porches) 9 -> 10, shipped together. Was: Wave 9 R1A: 7 -> 8 (LC-91 door leaves + slabs change every map's colliders; OD-16 supply roll rides the same bump). Was: genversion --expect-version: MAP_GEN_VERSION on all three maps (Wave 8 stage B, lane I1: 5 -> 6 ONCE - housegen changes every map's buildings; release prep 10-27: 6 -> 7, the parity waves P1-P3 change every map's world and loot)
 ALL_MAPS = "isla_viva,ashgrid,deepwood"
 CITY_BLOCK = ALL_MAPS                                  # citycheck --block-maps (all three maps: lane B1 landed the themed towns, compounds and both endgame areas)
 NAVTOWN_BLOCK = ALL_MAPS                               # navtown --block-maps
@@ -231,7 +231,7 @@ GATES = [
     # (lane 7G; the same defect on the live build 60b854d0 = not the chute); passed 18/18 four times since. Controls: framecheck_deepwood-plant-chute-leak and the real pre-L5 build (NEGATIVE below)
     ("framecheck_deepwood", "framecheck.py", ["--map", "deepwood"], 5400, False),
     ("lifecycle", "lifecycle.py", [], 3600, False),
-    ("feelcheck", "feelcheck.py", [], 3600, False),
+    ("feelcheck", "feelcheck.py", ["--seed", "4243"], 3600, False),  # map 14 (W10 furniture): seed 4242 spawns the subject boxed in by furniture (CNJ, no clear line of fire) on candidate AND furniture-only builds; 4243 has a clear line - setup only, bars unchanged
     ("layoutcheck", "layoutcheck.py", [], 5400, False),
     ("mobile", "mobile.py", [], 7200, False),
     # Wave 7 (lane 7D): layoutcheck / mobile / rigcheck / probe_match all started on Isla Viva, the one map Wave 7 did not change. Savanna (and, where cheap, Deepwood) too
@@ -247,6 +247,9 @@ GATES = [
     ("probe_match_sweep", "probe_match.py", ["--sweep", "--swimcheck"], 7200, False),
     # Wave 9 R1B pass 3: the scripted Volcano Rim pen (isla_viva seed 5, 3 setups: every setup reaches its goal in 30 s with 0 stuck episodes). Control: probe_match-plant-no-pen-fix
     ("probe_match_pencheck", "probe_match.py", ["--pencheck"], 1800, False),
+    # W10 furn fix6: the hut escape on the real bot loop (a bot in every hut, 3 maps x seeds 1-3, 12 far-goal trials per hut: out within 8 s). Control: probe_match-plant-no-enclosed-plan
+    ("probe_match_hutcheck", "probe_match.py", ["--hutcheck"], 1800, False),
+    # W10 furn fix7: the hut escape IN A FIGHT, think() running (same huts / trials, an AR, a man 70 m off in sight: out within 8 s, a round fired on every trial). Control: probe_match-plant-fight-drops-out
     # W9 R1 fix mergefix: the scripted Coco Village corner (isla_viva seed 1, 3 setups: reach in 30 s, 0 stuck episodes). Control: probe_match-plant-no-early-turn
     ("probe_match_cornercheck", "probe_match.py", ["--cornercheck"], 1800, False),
     # the same-seed replay, the census (>= 3 guns per player) and the path search on SAVANNA: 3 whole matches (11 twice, 12), ~2 min
@@ -402,6 +405,9 @@ GATES = [
     # INFORMATION (never counted): the live-measure probe on the iGPU profile (a player's first run; perfcheck's own default is the dGPU)
     # ---- Wave 10 R1B (guns in hand): w10_gunhold - grip, flash-tip, smg-dir, pistol (slide <= 1.1 m/s on EVERY skin), lengths, death, flinch, flash-size, sheen
     ("w10_gunhold", "p23/gunhold.py", [], 3600, False),
+    # ---- W10 vault: w10_vault - Space + W at real map spots (window, low box / fence, tall fence / gate, high box, a plain wall as control) on ashgrid +
+    #      isla_viva: the right move fires, ends on the far side / on top, capsule never in a collider, time band, mixer weight >= 0.98, boom smooth
+    ("w10_vault", "p23/vault.py", [], 3600, False),
     # ---- Wave 10 R2A (water, sky and light): w10_waterlook - water-detail, glint, fresnel, shore (+ shore lip at crest / level / trough), storm-early / late,
     #      light (interiors on every map >= 0.9x base, far-sea edge, wet sand from the air: land <= 10 %, live frame <= 6 % / <= 1 % under the water), grass,
     #      grass-sand, low-identical, underwater, tiers, programs. stormfx_fx (above) judges the meshopt round trip again (in-repo fixture, _harness/new/fixtures)
@@ -754,6 +760,8 @@ NEGATIVE = [
     # (P2/P3 fix round) player_deaths' facing row judges the VISIBLE facing (the torso; toes are information for the sprint-strafe / run clips):
     # every model turned 90 deg inside its actor must still fail it
     ("player_deaths-plant-rig-turned", "new/player_deaths.py", ["--plant", "rig-turned"], 3600),
+    # ---- W10 vault: the path's rise at 30 % with the path check off must FAIL the capsule row
+    ("w10_vault-plant-low-arc", "p23/vault.py", ["--plant", "low-arc", "--maps", "ashgrid"], 1800),
     # ---- Wave 10 R1B: each planted fault must FAIL its own w10_gunhold row; the W9 tip 361c5ec3 (no R1B) must FAIL the gate
     ("w10_gunhold-plant-open-hand", "p23/gunhold.py", ["--skins", "soldier", "--plant", "open-hand", "--parts", "guns"], 1800),
     ("w10_gunhold-plant-flash-table", "p23/gunhold.py", ["--skins", "soldier", "--plant", "flash-table", "--parts", "flash"], 1800),
@@ -883,7 +891,8 @@ P23_PENDING_NEG = [
     ("probe_match-plant-no-door-funnel", "probe_match.py", ["--sweep", "--plant", "no-door-funnel"], 7200),   # W9 R1 doorstuck: bots.js doorFunnel off -> probe_match_sweep MUST FAIL (checker: 11/2, ashgrid s1 7, isla_viva s2 5)
     # ---- Wave 9 R1 fix round 3 (lane mergefix): each new row's planted fault MUST FAIL (exit 1)
     ("probe_match-plant-no-calm-lag", "probe_match.py", ["--pencheck", "--plant", "no-calm-lag"], 1800),      # W9 R1 mergefix: calmHeld CALM_ROUTE_ONLY off -> probe_match_pencheck MUST FAIL (setup 3 never)
-    ("probe_match-plant-no-early-turn", "probe_match.py", ["--cornercheck", "--plant", "no-early-turn"], 1800),  # W9 R1 mergefix: EDGE_EARLY off -> probe_match_cornercheck MUST FAIL (never x3)
+    ("probe_match-plant-no-early-turn", "probe_match.py", ["--cornercheck", "--plant", "no-early-turn"], 1800),
+    ("probe_match-plant-no-enclosed-plan", "probe_match.py", ["--hutcheck", "--plant", "no-enclosed-plan"], 1800),   # W10 furn fix6: TRAP_ENCLOSED_PLAN off -> probe_match_hutcheck MUST FAIL (fix6: 389 of 840 trials late, max 11.9 s)  # W9 R1 mergefix: EDGE_EARLY off -> probe_match_cornercheck MUST FAIL (never x3)
     ("p23_netseq-plant-pull-back", "p23/netseq.py", ["--plant", "pull-back"], 3600),
     ("p23_tierprof-plant-query-flood", "p23/tierprof.py", ["--plant", "query-flood", "--gpu", "default"], 5400),
     # p23_netlive (fix round): the host's order gate off (every packet 'new') must FAIL the late / duplicate row; the guest's revive gate off must
@@ -907,7 +916,15 @@ NODE_NEGATIVE = [
     ("runtime/3d/royale/housegen.selftest.cjs", ["--plant", "start-ignored"]),
     # W10 R3A: navgrid memory-per-town with list order + 32-bit items (the pre-fix6 layout) must FAIL (4.44 MB vs the 3.56 MB limit)
     ("-e", ["globalThis.__ngWideItems = 1; require('./runtime/sim/navgrid.selftest.cjs')"]),
+    # r7 feel (2026-12-16): each planted fault of the feel gate judged alone (--plant NAME exits 1 when its named rows fail)
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "old-lens-lerp"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "old-glide"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "no-raw"]),
+    ("_harness/p23/node/feel_selftest.cjs", ["--plant", "regrab-plain"]),
 ]
+# Node selftests outside runtime/ (the glob in node_selftests covers runtime/**/*.selftest.cjs only), run the same way.
+# r7 feel: the camera / raw-mouse lock / map regrab / glide / sensitivity + raw-mouse settings gate (real player.js in Node, ~1 min)
+NODE_EXTRA = ["_harness/p23/node/feel_selftest.cjs"]
 # W10 round 3: the housegen selftest's absolute CPU line is judged by the paired row p23_hg_cpu (ruling R-d); the Node runs print it as info
 NODE_ENV = {"runtime/3d/royale/housegen.selftest.cjs": {"HG_CPU_ROW": "wrapper"}}
 # ---- W10 tools lane (2026-11-19; owner: faster releases, NO bar lowered). Lines ADDED only.
@@ -959,6 +976,20 @@ GATES += [
 NEGATIVE += [
     ("carscheck-plant-no-collider", "carscheck.py", ["--plant", "no-collider"], 1800),   # car 0's colliders killed -> car-colliders + nav FAIL
     ("carscheck-plant-doorway", "carscheck.py", ["--plant", "doorway"], 1800),           # car 0 moved onto a house door -> keep-out FAIL
+]
+# ---- r6 ground (lead ruling 2026-12-14: "brown ground with cars on it, feet go under it"; round 2 rulings L1-L4). Node only (~10 min): every town-ground / road
+# overlay on 3 maps x seeds 1, 7, 1234, 42, 31337, sampled at the lattice-exact extremal points + 7 barycentric points of every triangle (steep ones too, no height
+# window), is drawn ON the walk height where the terrain holds the walk up (per layer p99 <= 0.03 m, max <= 0.06 m, <= 0.5 % more than 5 cm under it, 0 buried,
+# 0 far-off; samples standing on a collider top are an information row), 0 same-mesh triangle pairs closer than 1 cm (exact), every kept car's tyres 0..0.04 m
+# and 5 x 5 body points -0.02..0.04 m into the drawn ground, <= 6 % of a build's cars dropped for the ground, no loot ring under an overlay.
+GATES += [
+    ("groundlayers", "groundlayers.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("groundlayers-plant-slab-lift", "groundlayers.py", ["--plant", "slab-lift", "--seeds", "7"], 1800),   # every city:ground vertex +0.08 m -> overlay-walk FAIL
+    ("groundlayers-plant-car-sink", "groundlayers.py", ["--plant", "car-sink", "--seeds", "7"], 1800),     # car 0 lowered 0.10 m -> cars-on-ground FAIL
+    ("groundlayers-plant-slab-lift-collider", "groundlayers.py", ["--plant", "slab-lift-collider", "--seeds", "7"], 1800),   # slab beside a low collider +0.08 m -> overlay-walk FAIL
+    ("groundlayers-plant-car-float", "groundlayers.py", ["--plant", "car-float", "--seeds", "7"], 1800),   # car 1 raised 0.03 m (tyres hang) -> cars-on-ground FAIL
 ]
 # ---- R5 walls (owner 2026-12-08: "you missed basic collisions with the walls around some towns"). Node only: every standing fence / yard / landmark piece >= 0.8 m
 # covered by a collider (gap <= 0.3 m, top within 0.15 m), fences hoppable (<= 1.30 m), 0 bullets through (the sim's segment test), the real mover blocked / hops,
@@ -1026,6 +1057,7 @@ def check_anchors_main():
 
 def node_selftests():
     files = sorted(glob.glob(os.path.join(C.ROOT, "runtime", "**", "*.selftest.cjs"), recursive=True))
+    files += [os.path.join(C.ROOT, rel) for rel in NODE_EXTRA]
     out = []
     for f in files:
         rel = os.path.relpath(f, C.ROOT).replace(os.sep, "/")

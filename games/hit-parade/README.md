@@ -4,7 +4,7 @@
 
 **HIT PARADE** is an original 3D ring versus fighting game (Tekken / Soul Calibur family: the two fighters face each
 other inside a 360-degree ring, sidestep and circle-walk around each other, and the camera orbits the pair) wearing a
-brutal late-night TV-show skin: an arcade ladder vs the CPU up to a mini boss and the host himself, local versus,
+brutal late-night TV-show skin: an arcade ladder up to a mini boss and the host himself, local versus,
 online versus with rollback netcode, and training. Comic splatter (or sparks / confetti), never realistic gore.
 
 The build contract is `_spec/CONTRACT.md` (interfaces, ownership, gates); the intent is `_spec/DESIGN.md`; the

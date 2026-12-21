@@ -1,7 +1,7 @@
 {
   "title": "Dominoes",
-  "short_description": "Classic 3D dominoes on six table looks. Play 1 to 3 computers, draw or block, at four skill levels, with hints, take-back and achievements.",
-  "description": "Draw or block dominoes in 3D with the full double-six set. Match a pip end onto either open end of the snaking line; doubles sit crosswise. Play 1, 2 or 3 computer opponents at four levels (Gentle, Casual, Sharp, Expert). Choose a quick round or a match to 50, 100, 150 or 200, add a round clock, ask for a hint, or take back a move. Six table looks, sound effects, a phone-friendly portrait layout, and 17 achievements for signed-in players. Single player only. Tap or click a tile, then a lit end.",
+  "short_description": "Classic 3D dominoes on six table looks. Play against 1 to 3 rivals, draw or block, at four skill levels, with hints, take-back and achievements.",
+  "description": "Draw or block dominoes in 3D with the full double-six set. Match a pip end onto either open end of the snaking line; doubles sit crosswise. Play against 1, 2 or 3 opponents at four levels (Gentle, Casual, Sharp, Expert). Choose a quick round or a match to 50, 100, 150 or 200, add a round clock, ask for a hint, or take back a move. Six table looks, sound effects, a phone-friendly portrait layout, and 17 achievements for signed-in players. Single player only. Tap or click a tile, then a lit end.",
   "genre": "board_game",
   "sub_genre": "dominoes",
   "difficulty": "medium",
@@ -14,7 +14,6 @@
     "double-six",
     "turn-based",
     "3d",
-    "single-player",
-    "ai-opponents"
+    "single-player"
   ]
 }

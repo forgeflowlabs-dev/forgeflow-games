@@ -1,0 +1,79 @@
+{
+ "vashil_base_portrait": 1,
+ "vashil_base_splash": 1,
+ "vashil_chalkline_portrait": 2,
+ "vashil_chalkline_splash": 1,
+ "vashil_first_bell_portrait": 1,
+ "vashil_first_bell_splash": 2,
+ "vashil_base_icon": 1,
+ "_crop": {
+  "vashil_base_icon": [
+   200,
+   20,
+   840,
+   660
+  ],
+  "tunlan_base_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "tunlan_noon_fair_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "tunlan_lamplit_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "tunlan_base_icon": [
+   150,
+   20,
+   790,
+   660
+  ],
+  "rishal_base_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "rishal_chalkline_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "rishal_lamplit_portrait": [
+   112,
+   0,
+   912,
+   800
+  ],
+  "rishal_base_icon": [
+   290,
+   20,
+   870,
+   600
+  ]
+ },
+ "tunlan_base_portrait": 1,
+ "tunlan_base_splash": 1,
+ "tunlan_noon_fair_portrait": 1,
+ "tunlan_noon_fair_splash": 2,
+ "tunlan_lamplit_portrait": 1,
+ "tunlan_lamplit_splash": 1,
+ "tunlan_base_icon": 1,
+ "rishal_base_portrait": 1,
+ "rishal_base_splash": 1,
+ "rishal_chalkline_portrait": 1,
+ "rishal_chalkline_splash": 1,
+ "rishal_lamplit_portrait": 1,
+ "rishal_lamplit_splash": 2,
+ "rishal_base_icon": 1
+}

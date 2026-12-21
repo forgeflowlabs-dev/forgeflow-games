@@ -1,0 +1,49 @@
+<!doctype html><html><head><meta charset="utf-8"><title>audit</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+const q = new URLSearchParams(location.search);
+const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+ld.load(q.get('file'), (g) => {
+  const sc = g.scene; sc.updateMatrixWorld(true);
+  const meshes = []; sc.traverse(o => { if (o.isMesh) meshes.push(o); });
+  const mixer = new THREE.AnimationMixer(sc);
+  const v = new THREE.Vector3();
+  function sampleMin() {
+    sc.updateMatrixWorld(true);
+    let minY = Infinity, box = new THREE.Box3(), bodyMin = Infinity, low = '';
+    for (const m of meshes) {
+      const p = m.geometry.attributes.position; const step = Math.max(1, Math.floor(p.count / 6000));
+      for (let i = 0; i < p.count; i += step) {
+        v.fromBufferAttribute(p, i);
+        if (m.isSkinnedMesh) m.applyBoneTransform(i, v);
+        v.applyMatrix4(m.matrixWorld); if (v.y < minY) { minY = v.y; low = m.name; } if (m.isSkinnedMesh) bodyMin = Math.min(bodyMin, v.y); box.expandByPoint(v);
+      }
+    }
+    return { minY, box, bodyMin, low };
+  }
+  const clips = {};
+  for (const name of ['idle', 'run', 'attack1', 'attack2', 'cast_a1', 'death', 'stunned', 'victory']) {
+    const c = g.animations.find(a => a.name === name); if (!c) continue;
+    const act = mixer.clipAction(c); act.play();
+    const mins = [], bmins = [], lows = new Set();
+    const N = name === 'death' ? 24 : 12;
+    let last;
+    for (let i = 0; i <= N; i++) { act.time = c.duration * i / N; mixer.update(0); const r = sampleMin(); mins.push(r.minY); bmins.push(r.bodyMin); lows.add(r.low); last = r; }
+    act.stop();
+    clips[name] = { dur: +c.duration.toFixed(3), minY_cm: [+(Math.min(...mins) * 100).toFixed(1), +(Math.max(...mins) * 100).toFixed(1)], endMinY_cm: +(mins[mins.length - 1] * 100).toFixed(1), skinnedMin_cm: [+(Math.min(...bmins) * 100).toFixed(1), +(Math.max(...bmins) * 100).toFixed(1)], lowestPart: [...lows] };
+  }
+  // idle silhouette proportions at t=0
+  const ci = g.animations.find(a => a.name === 'idle'); const ai = mixer.clipAction(ci); ai.play(); ai.time = 0; mixer.update(0);
+  const { box } = sampleMin(); const sz = box.getSize(new THREE.Vector3());
+  const mats = [];
+  const seen = new Set();
+  for (const m of meshes) for (const mt of [].concat(m.material)) { if (seen.has(mt)) continue; seen.add(mt);
+    mats.push({ mesh: m.name, name: mt.name, type: mt.type, color: '#' + mt.color.getHexString(), rough: mt.roughness, metal: mt.metalness, map: !!mt.map, mapCS: mt.map?.colorSpace, mapSize: mt.map?.image ? [mt.map.image.width, mt.map.image.height] : null,
+      normal: !!mt.normalMap, mrMap: !!(mt.roughnessMap || mt.metalnessMap), emissive: '#' + mt.emissive.getHexString(), emMap: !!mt.emissiveMap, vcol: mt.vertexColors, tris: (m.geometry.index ? m.geometry.index.count : m.geometry.attributes.position.count) / 3 }); }
+  window.__out = { file: q.get('file'), idleBox_m: { w: +sz.x.toFixed(3), h: +sz.y.toFixed(3), d: +sz.z.toFixed(3) }, clips, mats, clipNames: g.animations.map(a => a.name) };
+  document.title = 'ready';
+}, undefined, e => { window.__out = { error: String(e) }; document.title = 'ready'; });
+</script></body></html>

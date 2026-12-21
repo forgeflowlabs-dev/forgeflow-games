@@ -61,10 +61,12 @@ export function craft(inventory, recipe) {
     inventory.remove(id, n);
   }
   const leftover = inventory.add(recipe.out, recipe.n);
+  if (craft.onCraft) craft.onCraft(recipe);        // portal achievements (optional layer; set by main.js)
   if (leftover > 0) return { leftover };   // caller drops leftover at player feet
   return true;
 }
 
 craft.rnd = Math.random;
+craft.onCraft = null;
 export function setStationsForTest(set) { lastStations = set; }
 export { RECIPES, ITEMS };

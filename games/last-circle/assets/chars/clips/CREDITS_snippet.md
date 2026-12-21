@@ -17,3 +17,7 @@ Merge this block into `CREDITS.md` (it is not referenced by the game).
 - Slide clip `slide` (P23 fix round, LC-21): Adobe Mixamo animations "soccer tackle (2)" (Soccer Game Pack; hips, legs, spine) and
   "walk crouching forward" (Rifle 8-Way Locomotion Pack; shoulders, arms, hands, neck, head), combined into one baked clip (the spine
   re-aimed so the chest holds the crouch walk's orientation). Mixamo terms as above; only the baked clip ships.
+- Vault / climb clips `vault_1h`, `vault_2h`, `vault_onto`, `climb_wall`, `fence_drop` (W10 vault): Adobe Mixamo animations "jumping over an
+  obstacle with 1 hand planted", "jumping over an obstacle with 2 hands planted", "vault over box and hide" (first 0.9 s), "sprint to wall climb to
+  crouch idle" and "climb through fence and jump down" (the drop), retargeted onto the Last Circle rig, trimmed and baked in place by
+  `_tools/art_a_make_vault.mjs` (manifest_vault.json). Mixamo terms as above; only the baked clips ship.

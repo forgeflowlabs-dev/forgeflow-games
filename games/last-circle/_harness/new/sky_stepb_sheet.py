@@ -67,12 +67,12 @@ def run(args, which, subs, label, maps):
             mr.start()
             x, y, z, yaw, pit = mr.drop_pose(250.0)
             mr.take("drop", x, y, z, yaw, pit, ground=False)
-            # chute view (like ref t22, a canopy at 69 m): 90 m above the POI is under the 110 m auto-deploy height, so the
+            # chute view (like ref t22, a canopy at 69 m): 70 m above the POI is under the 80 m auto-deploy height (r7 feel; was 90 m under 110 m), so the
             # canopy is out, and the shallow pitch puts the horizon and the new cloud deck in frame (the freefall "drop" tile,
             # like ref t08, looks down and shows no sky)
             # (v2 used the drop pose's pitch -0.2: the canopy camera then looked down at the ground and the horizon sat at the
             #  very top of the frame on all three maps, so no cloud deck was in view; +0.10 = looking slightly up, like ref t22)
-            x, y, z, yaw, pit = mr.drop_pose(90.0)
+            x, y, z, yaw, pit = mr.drop_pose(70.0)
             mr.take("chute", x, y, z, yaw, 0.10, ground=False, frames=10)
             s.land(max_s=120, protect=True)
             gx, gy, gz, sun_yaw = lush_spot(mr)
@@ -133,7 +133,7 @@ def main():
     rows.append(np.hstack(ref_cells))
     sheet = np.vstack(rows)
     head = np.full((46, sheet.shape[1], 3), 16, np.uint8)
-    cv2.putText(head, "Last Circle P4.2 STEP B A/B (NOT shipped). Columns: ground A | ground B | chute 90 m A | chute B | freefall 250 m A | freefall B. A = step A only (shipped). B = A + exposure 1.15->0.90 + terrain albedo x0.80.",
+    cv2.putText(head, "Last Circle P4.2 STEP B A/B (NOT shipped). Columns: ground A | ground B | chute 70 m A | chute B | freefall 250 m A | freefall B. A = step A only (shipped). B = A + exposure 1.15->0.90 + terrain albedo x0.80.",
                 (8, 20), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (255, 255, 255), 1, cv2.LINE_AA)
     cv2.putText(head, "Bottom row: BridgeZone exterior reference frames t08 / t22 / t52 (the only ones the colour targets are judged against). Under each tile: mean luma, mean HSV saturation, |red - blue|.",
                 (8, 40), cv2.FONT_HERSHEY_SIMPLEX, 0.46, (200, 200, 200), 1, cv2.LINE_AA)

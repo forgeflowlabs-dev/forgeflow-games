@@ -671,7 +671,7 @@ export class Menus {
     this.lightNote = el('div', 'dfm-light', '');
     tod.append(this.presetRow, this.lightNote);
     const bots = el('div', 'dfm-opt');
-    this.botsCap = el('h3', 'dfm-cap', 'BOTS');
+    this.botsCap = el('h3', 'dfm-cap', 'OPPONENTS');
     bots.append(this.botsCap);
     const skillRow = el('div', 'dfm-seg');
     for (const s of BOT_SKILL_IDS) {
@@ -1430,7 +1430,7 @@ export class Menus {
     const duel = p.mode === 'duel';
     this.oppBox.hidden = !duel;
     this.skillNote.hidden = duel;          // room for the OPPONENT row
-    this.botsCap.textContent = duel ? 'OPPONENT LEVEL' : 'BOTS';
+    this.botsCap.textContent = duel ? 'OPPONENT LEVEL' : 'OPPONENTS';
     for (const [id, b] of this.oppBtns) { const on = id === p.duelKit; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); }
     if (document.activeElement !== this.nameInput) this.nameInput.value = p.name;
     this.renderStats(k);

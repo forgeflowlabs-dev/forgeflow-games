@@ -1,0 +1,15 @@
+{
+ "chars": {
+  "lisvel_v3": {
+   "est_spent": 20,
+   "img_id": "01a2816b-1092-7252-b7ed-354f6e2ee785",
+   "img_credits": 15,
+   "img_done": true,
+   "rig_id": "01a2816b-973f-71e4-95b2-69061f0327ee",
+   "rig_credits": 5,
+   "rig_done": true
+  }
+ },
+ "start_balance": 3100,
+ "fid": "lisvel_v3"
+}

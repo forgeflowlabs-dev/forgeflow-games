@@ -20,7 +20,7 @@
  {
   "slug": "realm_complete",
   "name": "Realm Complete",
-  "description": "Play an Elysium Realms game through to the final score against the computer.",
+  "description": "Play an Elysium Realms game through to the final score against your rivals.",
   "tier": "bronze"
  },
  {
@@ -86,13 +86,13 @@
  {
   "slug": "fierce_win",
   "name": "Against the Fierce",
-  "description": "Win a game against a Fierce computer opponent.",
+  "description": "Win a game against a Fierce opponent.",
   "tier": "gold"
  },
  {
   "slug": "realm_unbowed",
   "name": "Realm Unbowed",
-  "description": "Win against 2 or more Fierce computer opponents without using Hint or Undo.",
+  "description": "Win against 2 or more Fierce opponents without using Hint or Undo.",
   "tier": "diamond"
  }
 ]

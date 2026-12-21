@@ -39,7 +39,11 @@ export function init(W) {
     corpse: (a) => ({ sinkT: a._sinkT, hold: a._sinkHold, y0: a._sinkY0, parented: !!(a.obj && a.obj.parent), anim: a.anim,
                       fall: a._sinkFall, floor: a._sinkFloor, chute: !!a.chute }),
     deathClips: DEATH_CLIPS.slice(),
+    // (W10 vault) counters, the last move / refusal, the live move's path table, and the exact capsule test the vault gate re-runs
+    vault: () => ({ stats: vaultStats, live: W.player && W.player._vault ? W.player._vault : null, done: W.player ? W.player._vaultDone || null : null }),
+    vaultHits: (x, z, y, h) => { const c = vaultCapsuleHits(W, x, z, y, h); return c ? (c === "terrain" ? "terrain" : [c.minX, c.minY, c.minZ, c.maxX, c.maxY, c.maxZ]) : null; },
   };
+  W._vaultRemote = (a, vk, vs) => vaultRemote(W, a, vk, vs);
   W.hurtActor = (victim, dmg, attackerId, weaponId, isHead) => hurtActor(W, victim, dmg, attackerId, weaponId, isHead);
   // W.killActor is the OUTSIDE callers' door (storm.js lethal tick, net.js "died"): a storm tick that would kill a member
   // of a team with someone still up KNOCKS instead (C-DBNO, team modes only), and a storm tick on a downed actor drains its
@@ -115,7 +119,7 @@ export function init(W) {
 
 // ── actor factory ────────────────────────────────────────────────────────────
 const ACTOR_DOUBLES = ["yaw", "pitch", "hp", "shield", "downedAt", "aimErr", "lastShotT", "lastDamageT", "_mixT", "_mixRate", "_dEff", "_agl", "_bodyYaw",
-  "_tiltX", "_tiltZ", "_eyeY", "_armW", "_animTS", "_adsT", "_stepAcc", "hitReactT", "_hitReactAt", "_portalT", "_sinkT", "_sinkHold", "_sinkY0", "_sinkVy",
+  "_tiltX", "_tiltZ", "_glPrevYaw", "_glYawRate", "_eyeY", "_armW", "_animTS", "_adsT", "_stepAcc", "hitReactT", "_hitReactAt", "_portalT", "_sinkT", "_sinkHold", "_sinkY0", "_sinkVy",
   "_sinkFloor", "lastHurtByActorT", "dummyDamage", "_flashT", "_eHoldT", "_fireRelayT", "_stormT", "vmKick", "recoilYaw", "recoilPitch", "_pyaw",
   // P23/player (parity P2-A + P3): DBNO, air / landing, slide, locomotion warp, turn-in-place, throw overlay
   "downedHp", "downedT", "_reviveT", "_airT", "_airPeakY", "_landT", "_landUntil", "_slideT", "_slideV", "_slideDx", "_slideDz", "_slideCd", "_slideTs",
@@ -174,7 +178,7 @@ export function createActor(W, opts) {
     skin: null, clips: null, hasCrouchClip: false, armBones: null, torsoFix: false, hand: null, handBone: null,
     _bodies: null, _lod0Geo: null, _lod1Geo: null, _lod: 0, _bodyShadow: true, _wpnRef: null, _wpnMeshes: null, _wpnShadow: null,
     _evalNow: false, _mixT: 0, _skipUsed: false, _mixRate: 1, _onScreen: false, _dEff: 0, _agl: 0, _synced: false,
-    _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _eyeY: 0, _hasEyeY: false,
+    _bodyYaw: 0, _hasBodyYaw: false, _tiltX: 0, _tiltZ: 0, _glPrevYaw: NaN, _glYawRate: 0, _eyeY: 0, _hasEyeY: false,
     _armW: 0, _spW: 0, _twS: 0, _twYaw: 0, _twRaw: 0, _twOn: false, _twFlK: 0, _hqRaw: null, _hqNudged: false, _hasArmW: false, _armMode: null, _weldFor: null, _animTS: 1, _adsT: 0, _stepAcc: 0,
     hitReactT: 0, _hitReactAt: -9, _portalT: 0, _portalBoost: false, _ovReload: false,
     // (W10 R3B) swap dip, reload layer, surface swim and the slung second gun (created here: no hidden-class change mid-match)
@@ -528,6 +532,8 @@ const EXT_CLIPS = [
   // F:/lc_p23/r6/anim3/build/tools/anim3_bake.mjs). "dive_run" is the OLD run.glb byte for byte, kept for the frozen freefall
   // pose only (lead ruling: the freefall look must not change until its own downloaded clip).
   "jog", "dive_run",
+  // (W10 vault) the vault / climb / window set (manifest_vault.json, _tools/art_a_make_vault.mjs): 156 KB
+  "vault_1h", "vault_2h", "vault_onto", "climb_wall", "fence_drop",
 ];
 // (P23, download budget) not requested: P1-F's slow `dbno_crawl` (80 KB; the running crawl dbno_crawl_fast covers every downed
 // move) and `injured_idle` (46 KB; a still downed body holds its crawl pose), and the four Mixamo rifle clips the P23 feet-down
@@ -1361,7 +1367,8 @@ export function setDropTarget(W, t) {
  *  land on a ring around them, so "quietest" alone auto-dropped the player into
  *  open sea on 2 of 8 zones. Candidates therefore need a dry centre AND mostly
  *  dry ground on a 35 m ring — 35 m because the canopy glide carries you ~25 m
- *  past the marker even with no steering input. Quietest wins, most-land breaks
+ *  past the marker even with no steering input (r7 feel: 23.5 m from 245 m with the 80 m auto-open and the
+ *  12 m/s canopy's 0.15 x drift, feel_selftest afk row; it was 23.6 m with 110 m / 8.5 m/s). Quietest wins, most-land breaks
  *  the tie, and the match seed breaks what is left so repeat matches on one map
  *  don't always funnel to the same corner. */
 export function autoDropTarget(W) {
@@ -1518,11 +1525,29 @@ function installHumanInput(W) {
   //   locked        = mouse-look; LMB shoot; RMB ADS
   //   unlocked      = cursor-follow aim fallback; RMB-drag to look (preview /
   //                   lock-denied only — real play locks on the first click)
-  const tryLock = () => {
-    if (document.pointerLockElement !== dom) {
-      try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) {}
+  // (r7 feel) RAW MOUSE: the lock asks for { unadjustedMovement: true } (no OS pointer acceleration, so the same hand motion
+  // always turns the same angle). A browser / OS without it rejects (NotSupportedError) or throws: the plain lock is asked for
+  // at once (still inside the click's user activation) and from then on; any other rejection also falls back to a plain lock.
+  // W.lockMouse is the ONE lock request: the click below and hud.js regrabCursor (closing the big map) both call it, so the raw
+  // mouse survives the map. The "Raw mouse input" setting OFF (W.settings.rawMouse === false) asks plainly. onErr (optional) hears
+  // only the final failure: the plain request refused or thrown.
+  let rawLock = true;
+  const plainLock = (onErr) => {
+    try { const p = dom.requestPointerLock(); if (p && p.catch) p.catch((err) => { if (onErr) onErr(err); }); } catch (err) { if (onErr) onErr(err); }
+  };
+  const lockMouse = W.lockMouse = (onErr) => {
+    if (!dom.requestPointerLock || document.pointerLockElement === dom) return;
+    if (!rawLock || (W.settings && W.settings.rawMouse === false)) { plainLock(onErr); return; }
+    let p = null;
+    try { p = dom.requestPointerLock({ unadjustedMovement: true }); } catch (err) { rawLock = false; plainLock(onErr); return; }
+    if (p && p.catch) {
+      p.catch((err) => {
+        if (err && err.name === "NotSupportedError") rawLock = false;
+        if (document.pointerLockElement !== dom) plainLock(onErr);
+      });
     }
   };
+  const tryLock = () => lockMouse();
   // TOUCH MODE (contract C6): touch.js (L10) owns the phone controls and writes
   // W.touch. While it is active, the mouse path stands down entirely: a tap
   // produces COMPATIBILITY mouse events, and letting those through would ask a
@@ -1729,6 +1754,9 @@ function installHumanInput(W) {
     if (T && !Tm) T.applyTo(inp, dt);
     else if (Tm) touchFrame(W, Tm, inp, keys, dt);
     else W._touchPrev = null;
+    // (r7 feel) BANK TURN: A / D (or the stick) while gliding also turn the heading at GLIDE_BANK_RATE (70 deg/s at full
+    // deflection), on top of glideStep's 0.5 x slide. Written into the INPUT yaw, here, so the camera turns with it this frame.
+    if (W.player.gliding && inp.mx) inp.yaw -= inp.mx * GLIDE_BANK_RATE * Math.min(dt, 0.1);
   });
   W.pointerLocked = () => document.pointerLockElement === dom;
   W.resetInputState = () => { for (const k in keys) keys[k] = false; W._lmbDown = false; W._rmbDown = false; W._sprintLatch = false; W._adsLatch = false; W._touchPrev = null;
@@ -2413,6 +2441,7 @@ function stepActor(W, a, dt) {
   // doubles that tier allocates were most of player.js's per-frame garbage).
   if (a.gliding) { glideStep(W, a, inp, dt); return; }
   a._agl = 0;
+  a._glPrevYaw = NaN;            // (r7 feel) the next glide's first tick seeds its turn rate from the heading it starts with
 
 
   // CHUTE SAFETY NET: whatever exotic path ended a glide without the normal
@@ -2431,7 +2460,7 @@ function stepActor(W, a, dt) {
   // (trigger lives in the airborne integrate below). Vertical-first arc:
   // rise through the first 60% of the window, translate through the last —
   // a straight lerp clips the capsule's chest through the ledge lip.
-  if (a.mantleT != null) { mantleStep(a, dt); return; }
+  if (a.mantleT != null) { if (a._vault) vaultStep(W, a, dt); else mantleStep(a, dt); return; }
 
   // LAUNCH PORTALS: walk into a ring → flung back into the atmosphere, canopy
   // auto-opens on the way down (Final Drop-style island escape / rotation)
@@ -2510,6 +2539,9 @@ function stepActor(W, a, dt) {
     // jump — and SPACE in mid-air with enough height re-opens the parachute
     // (stepping off a sky island must be an escape, not a death sentence)
     // (P23) no jump while downed or in the landing stagger; a jump out of a slide keeps its speed (slideEnd)
+    // (W10 vault) Space while moving forward at an obstacle: the vault / climb / window move instead of the jump (humans)
+    if (inp.jump && a.onGround && !a.downed && W.t >= a._landT && !a.isBot && !a.netRemote && inp.mz > 0.3 && !a.inWater && !W.noVault &&
+        vaultTry(W, a, inp)) { inp.jump = false; return; }
     if (inp.jump && a.onGround && !a.downed && W.t >= a._landT) {
       if (a._slideT >= 0) slideEnd(W, a, true);
       a.vel.y = K.MOVE.jumpV; a.onGround = false; a._jumped = true; a._airT = 0; a._airPeakY = a.pos.y; W.events.emit("jump", a);
@@ -2628,6 +2660,22 @@ function stepActor(W, a, dt) {
   a._vmode = 1;                 // frame() draws it (interpolated) and runs syncObj
 }
 
+// (r7 feel, owner 2026-12-16: the parachute "barely even allows me to direct where i will land"; approved "faster + opens at 80 m")
+// Every glider (human and bot) runs these. Measured with the 60 Hz replay in _harness/p23/node/feel_selftest.cjs from 245 m over flat
+// ground: W held reaches ~352 m in ~22 s (was 268 m in 26 s), Space at the jump + W ~530 m (was 375 m), no input still drifts ~23.5 m.
+const GLIDE_FF_V = 22;             // freefall forward, W held (was 15)
+const GLIDE_DIVE_V = 28;           // freefall forward while diving (sprint held / latched; was the plain freefall 15)
+const GLIDE_FF_FALL = -20, GLIDE_DIVE_FALL = -26;   // the dive lands sooner at about the W-only reach (28 / 26 vs 22 / 20), never shorter by > 5 %
+const GLIDE_CANOPY_V = 12;         // canopy forward, W held (was 8.5)
+const GLIDE_CANOPY_FALL = -5.5;    // canopy descent (unchanged)
+const GLIDE_CANOPY_MIN = 0.15;     // the canopy always flies a little forward (no input / S): 1.8 m/s
+const GLIDE_BRAKE_FALL = -7;       // S under the canopy: forward at the minimum AND it sinks faster (a braked canopy)
+const GLIDE_FF_BRAKE = 0.4;        // S in freefall: the AIR BRAKE, forward at 0.4 x the freefall speed (8.8 m/s forward, never backward) to pull up short
+const GLIDE_AUTO_OPEN = 80;        // the first automatic canopy opening, m above the landing surface (was 110)
+const GLIDE_FLOOR = 22;            // the hard floor once the player has toggled the canopy by hand
+const GLIDE_BANK_RATE = 70 * Math.PI / 180;   // A / D while gliding also turn the heading (human input pass), rad/s
+const GLIDE_BRAKE_GRIP = 1.8;      // S adds this to the air's 2.2/s horizontal response (4.0/s at full S): the canopy is down to
+                                   // <= 2 m/s within 1.5 s of S from full speed (1.8 + 10.2 e^-6 = 1.83 m/s; at 2.2/s it was 2.18)
 /** Glide phase — real skydive: fast belly-down freefall with forward momentum + steering, then an auto-deployed parachute for the final stretch (Final Drop / Fortnite structure). */
 function glideStep(W, a, inp, dt) {
   // landing surface = terrain OR any collider top (floating sky-islands,
@@ -2638,28 +2686,47 @@ function glideStep(W, a, inp, dt) {
   a._agl = agl;                       // the view pass drops a high glider's shadow
 
   // SPACE TOGGLES the parachute — open it, cut it away, open it again, as
-  // often as you like (Final Drop style). Failsafe: auto-deploy at 60m the
+  // often as you like (Final Drop style). Failsafe: auto-deploy at GLIDE_AUTO_OPEN (80 m) the
   // first time; once the player has toggled manually only the 22m hard
-  // floor forces it (so cutting away below 60m actually works).
+  // floor forces it (so cutting away below 80 m actually works).
   if (inp.jump) {
     if (a.chute) { removeChute(a); a.chuteToggled = true; W.events.emit("chuteCut", a); }
     else if (agl > 14) { deployChute(W, a); a.chuteToggled = true; }
     inp.jump = false;
   }
-  // deploy the canopy high (110m) the first time so most of the descent is a
-  // gliding UMBRELLA (Final Drop feel), not a long freefall then a short chute.
-  if (!a.chute && agl < (a.chuteToggled ? 22 : 110)) deployChute(W, a);
+  // deploy the canopy the first time at GLIDE_AUTO_OPEN (80 m; was 110 m) so the faster freefall carries most of the distance and
+  // the canopy still owns the last ~15 s of the descent.
+  if (!a.chute && agl < (a.chuteToggled ? GLIDE_FLOOR : GLIDE_AUTO_OPEN)) deployChute(W, a);
 
   const chuted = !!a.chute;
-  const speed = chuted ? 8.5 : 15;                        // canopy glides, freefall carries
-  const fallTarget = chuted ? -5.5 : (inp.sprint ? -34 : -20);
+  // (r7 feel) sprint in freefall is the DIVE: steeper (-26) AND faster forward (28 m/s)
+  const dive = !chuted && !!inp.sprint;
+  const speed = chuted ? GLIDE_CANOPY_V : dive ? GLIDE_DIVE_V : GLIDE_FF_V;   // canopy glides, freefall carries
+  // (r7 feel) S under the canopy brakes: forward at the minimum and a faster sink (scaled by how far S / the stick is pulled back)
+  const back = K.clamp(-inp.mz, 0, 1);
+  const brake = chuted ? back : 0;
+  const fallTarget = chuted ? GLIDE_CANOPY_FALL + (GLIDE_BRAKE_FALL - GLIDE_CANOPY_FALL) * brake : (dive ? GLIDE_DIVE_FALL : GLIDE_FF_FALL);
   const B = K.moveBasis(a.yaw, _mb);
   const dirX = B.fx, dirZ = B.fz;
-  const fwd = K.clamp(inp.mz, -0.3, 1);
+  const fwd = K.clamp(inp.mz, -1, 1);
   // the umbrella glides forward gently even with no input (glide ratio), so it
   // reads as gliding not dropping. Kept SMALL (0.15x) so an AFK player drifts
   // only a little — the old 0.35x forced drift pushed them ~100m into the sea.
-  const glideF = chuted ? Math.max(0.15, Math.max(0, fwd)) : Math.max(0, fwd);
+  // (r7 feel) S in freefall is the AIR BRAKE: forward at GLIDE_FF_BRAKE x the freefall speed (scaled by how far S / the stick is
+  // pulled back), never a backslide (it was ignored: S = no input)
+  const glideF = chuted ? Math.max(GLIDE_CANOPY_MIN, fwd) : (fwd >= 0 ? fwd : -fwd * GLIDE_FF_BRAKE);
+  // (r7 feel) the heading's turn rate (tick to tick), read by the body's bank (syncObj) so a mouse turn leans the body too.
+  // The first gliding tick seeds the previous heading (no lean spike from the yaw the actor had before the jump).
+  {
+    if (a._glPrevYaw !== a._glPrevYaw) { a._glPrevYaw = a.yaw; a._glYawRate = 0; }   // NaN = not gliding last tick (stepActor's ground path)
+    let dy = a.yaw - a._glPrevYaw;
+    while (dy > Math.PI) dy -= Math.PI * 2;
+    while (dy < -Math.PI) dy += Math.PI * 2;
+    if (Math.abs(dy) > 1) dy = 0;                         // the first glide tick / a teleport: no rate
+    a._glPrevYaw = a.yaw;
+    const r0 = a._glYawRate || 0;
+    a._glYawRate = r0 + (dy / Math.max(dt, 1e-4) - r0) * Math.min(1, dt * 8);
+  }
   // strafe uses the SAME basis as forward — it previously used (cos, +sin)
   // against a (cos, -sin) ground basis, so A/D steered wrong off-axis
   let txv = dirX * speed * glideF + B.rx * speed * 0.5 * inp.mx;
@@ -2667,8 +2734,9 @@ function glideStep(W, a, inp, dt) {
   let fallT = fallTarget;
   // (P23, LC-59) a waypoint and no move input: the glide steers itself onto it (may open the canopy early to reach far)
   if (waypointGlide(W, a, inp, agl, dt)) { txv = _wpOut.vx; tzv = _wpOut.vz; fallT = _wpOut.vy; }
-  a.vel.x += (txv - a.vel.x) * Math.min(1, dt * 2.2);      // air has inertia
-  a.vel.z += (tzv - a.vel.z) * Math.min(1, dt * 2.2);
+  const grip = 2.2 + GLIDE_BRAKE_GRIP * back;              // (r7 feel) S bites harder than letting go
+  a.vel.x += (txv - a.vel.x) * Math.min(1, dt * grip);     // air has inertia
+  a.vel.z += (tzv - a.vel.z) * Math.min(1, dt * grip);
   a.vel.y += (fallT - a.vel.y) * Math.min(1, dt * (a.chute ? 3 : 1.4));
   a.pos.addScaledVector(a.vel, dt);
 
@@ -2822,6 +2890,327 @@ function mantleTrigger(W, a, h) {
     W.events.emit("mantle", a);
   }
 }
+
+// ── VAULT / CLIMB-OVER / CLIMB-THROUGH / MANTLE-ONTO (W10 vault) ──────────────────────────────────────────────────────
+// ONE input (PUBG / Apex): jump while moving forward with an obstacle within VAULT_REACH of the capsule. The game picks the
+// move by the obstacle's height, depth, headroom and what lies beyond:
+//   low1 / low2  thin top 0.55-1.3 m over the feet, a landing beyond  -> vault_1h (running / sprinting) or vault_2h (walking)
+//   window       an aperture (a header within 1.75 m over the sill: housegen sill 1.20, header 2.30, 1.3 m wide) -> vault_2h
+//                dive-through. The window's colliders are NOT touched (bullets / cover / bot nav unchanged): the capsule is
+//                carried through the aperture by the scripted path, at the clip's own body height (head above the lowest
+//                body point: 0.6-0.7 m over the sill), centred in the opening.
+//   fence        thin top 1.3-2.25 m, a landing beyond -> climb_wall (up the face) then fence_drop (over and down)
+//   onto / high  a deep top with standing room: <= 1.5 m vault_onto (steps up onto it), else climb_wall (pull up), then the
+//                normal chain blends to idle / crouch-to-stand.
+// Clips: Mixamo (assets/chars/clips/manifest_vault.json, _tools/art_a_make_vault.mjs), baked IN PLACE with the hips at their
+// height over the LOWEST body point; VAULT_CURVES = the authored root motion of each trimmed take (30 Hz): fwd = hips travel
+// forward, lift = lowest body point over the take's floor, body = head above it (m, game rig). The capsule's path is fitted to
+// those curves and scaled to the real obstacle: the run-up starts at the clip time whose remaining approach equals the real
+// distance to the face (no skating), the lift is scaled to the real top, the crossing is stretched to the real depth, and the
+// whole path is checked against every collider (exact AABB vs capsule) and the terrain BEFORE it starts: a move whose path
+// or landing would overlap anything, or whose landing is more than VAULT_MAX_DROP below the feet, is not taken (the jump is).
+// Input is locked for the move (it rides the mantle's modal slot: a.mantleT = time left, so fire / reload / emote / net bit 32
+// behave as for a mantle), the camera is the normal rigid boom. Humans only (bots unchanged this round).
+const VAULT_CURVES = {
+  vault_1h: { dur: 1.067,
+    fwd: [0,0.15,0.34,0.46,0.61,0.74,0.86,0.97,1.11,1.21,1.32,1.43,1.56,1.68,1.81,1.94,2.09,2.25,2.41,2.57,2.73,2.86,3,3.15,3.29,3.43,3.58,3.75,3.9,4.04,4.2,4.38,4.58],
+    lift: [0.04,0.07,0.11,0.09,0.04,0.02,0.01,0.01,0.01,0.03,0.13,0.34,0.6,0.81,0.91,0.94,0.94,0.93,0.92,0.89,0.84,0.74,0.61,0.46,0.31,0.16,0.05,0.03,0.04,0.04,0.06,0.12,0.18],
+    body: [1.42,1.45,1.38,1.5,1.5,1.47,1.46,1.48,1.55,1.58,1.55,1.34,1.05,0.84,0.73,0.72,0.72,0.73,0.74,0.73,0.76,0.86,0.98,1.11,1.23,1.35,1.44,1.37,1.35,1.35,1.41,1.39,1.33] },
+  vault_2h: { dur: 1.1,
+    fwd: [0,0.13,0.25,0.39,0.53,0.64,0.74,0.83,0.92,1.02,1.14,1.27,1.4,1.53,1.66,1.79,1.93,2.08,2.25,2.39,2.52,2.63,2.75,2.86,2.97,3.08,3.18,3.28,3.38,3.47,3.57,3.68,3.78,3.88],
+    lift: [0.01,0,0,0,0.03,0.12,0.27,0.44,0.61,0.74,0.85,0.98,1.14,1.24,1.23,1.15,1.05,0.99,0.96,0.94,0.94,0.86,0.67,0.44,0.24,0.1,0.02,0.01,0.01,0.01,0.01,0.01,0.01,0.01],
+    body: [1.47,1.49,1.52,1.57,1.64,1.6,1.51,1.37,1.22,1.1,1.01,0.87,0.69,0.54,0.53,0.58,0.64,0.67,0.65,0.62,0.57,0.59,0.84,1.08,1.29,1.43,1.51,1.49,1.5,1.5,1.5,1.51,1.5,1.5] },
+  vault_onto: { dur: 0.9,
+    fwd: [0,0.12,0.23,0.35,0.46,0.56,0.65,0.74,0.82,0.9,0.97,1.04,1.1,1.15,1.19,1.23,1.26,1.3,1.34,1.38,1.43,1.48,1.53,1.57,1.61,1.66,1.71,1.76],
+    lift: [0.05,0.08,0.11,0.14,0.14,0.1,0.06,0.04,0.03,0.02,0.02,0.04,0.09,0.16,0.27,0.39,0.53,0.67,0.79,0.88,0.92,0.94,0.96,0.97,0.95,0.92,0.89,0.86],
+    body: [1.36,1.35,1.32,1.27,1.26,1.3,1.34,1.36,1.39,1.43,1.49,1.52,1.52,1.49,1.42,1.33,1.22,1.09,0.96,0.87,0.83,0.81,0.78,0.77,0.79,0.81,0.82,0.82] },
+  climb_wall: { dur: 1.467,
+    fwd: [0,0.15,0.29,0.43,0.57,0.71,0.84,0.96,1.09,1.2,1.29,1.36,1.42,1.47,1.5,1.54,1.57,1.61,1.65,1.68,1.7,1.73,1.75,1.78,1.8,1.82,1.84,1.85,1.87,1.89,1.91,1.92,1.94,1.96,1.97,1.99,2.02,2.04,2.06,2.09,2.11,2.13,2.16,2.18,2.2],
+    lift: [0.07,0.01,0,0,0,0.01,0.06,0.15,0.29,0.45,0.61,0.78,0.95,1.05,1.05,1.03,1.04,1.1,1.16,1.23,1.3,1.36,1.42,1.48,1.56,1.63,1.69,1.74,1.79,1.85,1.91,1.96,2.02,2.08,2.15,2.23,2.3,2.37,2.42,2.44,2.45,2.44,2.41,2.4,2.4],
+    body: [1.33,1.38,1.39,1.42,1.49,1.59,1.66,1.64,1.59,1.49,1.42,1.34,1.22,1.22,1.34,1.45,1.53,1.55,1.56,1.55,1.54,1.54,1.52,1.49,1.45,1.41,1.36,1.32,1.26,1.2,1.15,1.1,1.05,1,0.93,0.86,0.79,0.74,0.7,0.68,0.68,0.72,0.76,0.79,0.81] },
+  fence_drop: { dur: 1.4,
+    fwd: [0,0,-0.01,0,0,0.01,0.02,0.03,0.04,0.05,0.05,0.06,0.07,0.08,0.08,0.09,0.1,0.11,0.13,0.14,0.15,0.15,0.15,0.15,0.15,0.15,0.15,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.14,0.15,0.15,0.16,0.16,0.16,0.17,0.17,0.17],
+    lift: [1.47,1.47,1.46,1.44,1.41,1.36,1.29,1.22,1.13,1.03,0.92,0.81,0.71,0.6,0.51,0.43,0.35,0.25,0.14,0.05,0.01,0,0,0,0,0,0,0,0,0.01,0.01,0.01,0.01,0.02,0.02,0.03,0.04,0.04,0.03,0.03,0.03,0.03,0.03],
+    body: [0.42,0.42,0.44,0.47,0.51,0.58,0.66,0.76,0.87,0.98,1.11,1.22,1.32,1.41,1.47,1.5,1.51,1.53,1.58,1.58,1.52,1.44,1.39,1.38,1.38,1.39,1.4,1.43,1.45,1.48,1.52,1.55,1.58,1.6,1.62,1.61,1.6,1.59,1.58,1.56,1.53,1.52,1.51] },
+};
+const VAULT_HZ = 30;
+const VAULT_PEAK = {};
+for (const k in VAULT_CURVES) VAULT_PEAK[k] = Math.max(...VAULT_CURVES[k].lift);
+const VAULT_KINDS = ["low1", "low2", "window", "fence", "onto", "high"];
+// play rates (snappy: PUBG / Apex vaults 0.5-1.0 s, mantles 0.8-1.2 s)
+const VAULT_RATE = { low1: 1.25, low2: 1.2, window: 1.25, fence_up: 1.35, fence_down: 1.3, onto: 1.0, high: 1.0 };
+const VAULT_REACH = 1.0;          // capsule surface -> obstacle face (m)
+const VAULT_MAX_DROP = 2.5;       // landing at most this far below the feet
+const VAULT_DT = 1 / 60;          // path table step (s)
+const VAULT_DROP_END = 1.0;       // fence_drop is played to here (s of the trimmed take): landed and up
+export const vaultStats = { tried: 0, taken: 0, refused: {}, last: null };
+function vRefuse(why) { vaultStats.refused[why] = (vaultStats.refused[why] || 0) + 1; vaultStats.last = { refused: why }; return false; }
+
+/** linear sample of a VAULT_CURVES row at clip time t (s) */
+function vCurve(name, key, t) {
+  const arr = VAULT_CURVES[name][key], n = arr.length;
+  const f = t * VAULT_HZ;
+  if (f <= 0) return arr[0];
+  if (f >= n - 1) return arr[n - 1];
+  const i = Math.floor(f), u = f - i;
+  return arr[i] + (arr[i + 1] - arr[i]) * u;
+}
+const _vCols = [];
+/** exact top under a point (boxes only, no edge margin) at or below yMax; NaN when a ramp is under it (refused) */
+function vTop(W, x, z, yMax) {
+  if (W.map !== _latMap) latBind(W.map);
+  MV[2] = x; MV[3] = z; groundF(W);
+  let s = MV[7];
+  const cols = W.map.queryColliders(x, z, 0.3, _vCols, s - 1, yMax);
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.dead || x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
+    if (c.minY > yMax) continue;
+    if (c.kind === "ramp") return NaN;
+    if (c.maxY <= yMax && c.maxY > s) s = c.maxY;
+  }
+  return s;
+}
+/** the lowest collider underside above y over a point (a window header, a slab); Infinity = open */
+function vCeil(W, x, z, y) {
+  const cols = W.map.queryColliders(x, z, 0.3, _vCols, y, y + 4);
+  let m = Infinity;
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.dead || x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
+    if (c.minY >= y - 0.01 && c.minY < m) m = c.minY;
+  }
+  return m;
+}
+/** does a capsule (feet y, height h, the player radius) overlap any collider (1 cm tolerance) or sit under the terrain */
+export function vaultCapsuleHits(W, x, z, y, h) {
+  if (W.map !== _latMap) latBind(W.map);
+  MV[2] = x; MV[3] = z; groundF(W);
+  if (y < MV[7] - 0.05) return "terrain";
+  const r = K.PLAYERK.radius - 0.01, r2 = r * r;
+  const cols = W.map.queryColliders(x, z, r + 0.1, _vCols, y, y + h);
+  for (let i = 0; i < cols.length; i++) {
+    const c = cols[i];
+    if (c.dead || c.maxY <= y + 0.01 || c.minY >= y + h - 0.01) continue;
+    const ex = x - (x < c.minX ? c.minX : x > c.maxX ? c.maxX : x), ez = z - (z < c.minZ ? c.minZ : z > c.maxZ ? c.maxZ : z);
+    if (ex * ex + ez * ez < r2) return c;
+  }
+  return null;
+}
+/** first index of a curve sample >= v (or the last) */
+function vFirst(name, key, v, from) { const a = VAULT_CURVES[name][key]; for (let i = from || 0; i < a.length; i++) if (a[i] >= v) return i; return a.length - 1; }
+function vLast(name, key, v) { const a = VAULT_CURVES[name][key]; for (let i = a.length - 1; i >= 0; i--) if (a[i] >= v) return i; return 0; }
+const vSmooth = (u) => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u));
+
+/** One clip's stretch of the path, appended to P. gA = the capsule axis at the face (distance along the move), gB = past the far
+ *  face (vaults) or the stand spot on top (onto / high); y0 / H / yEnd feet heights. mode "over" (rise, cross, descend), "onto"
+ *  (rise, step on), "up" (climb_wall's rise + the crossing to gB, ends on top), "down" (fence_drop from the top to yEnd). */
+function vSeg(P, name, rate, mode, g0, gA, gB, y0, H, yEnd, tailK, minDur) {
+  const C = VAULT_CURVES[name], dur = C.dur;
+  const thr = 0.85 * VAULT_PEAK[name];
+  // the lift over a 8 cm dead zone: a running stride's flight phase (both feet 5-10 cm up) is not a climb
+  const DZ = 0.08;
+  const L = (t) => Math.min(1, Math.max(0, (vCurve(name, "lift", t) - DZ) / (thr - DZ)));
+  let landed = false;
+  let ts = 0, tA = 0, tB = dur;
+  if (mode !== "down") {
+    tA = vFirst(name, "lift", thr) / VAULT_HZ;
+    tB = mode === "over" ? vLast(name, "lift", thr) / VAULT_HZ : dur;
+    // the run-up: start where the authored approach left equals the real one (gA - g0)
+    const fA = vCurve(name, "fwd", tA), need = gA - g0;
+    ts = 0;
+    for (let t = 0; t <= Math.max(0, tA - 0.15); t += 1 / VAULT_HZ) { ts = t; if (fA - vCurve(name, "fwd", t) <= need) break; }
+    // a mantle reads as a pull-up, not a hop: at least minDur of the take is played (a close start compresses the run-up instead)
+    if (minDur) ts = Math.max(0, Math.min(ts, dur - minDur * rate));
+  }
+  const segIdx = P.segs.length;
+  P.segs.push({ clip: name, t0: ts, rate, e0: P.t.length ? P.t[P.t.length - 1] + VAULT_DT : 0 });
+  const tEnd = mode === "down" ? Math.min(dur, VAULT_DROP_END) : dur;
+  const fS = vCurve(name, "fwd", ts), fA = vCurve(name, "fwd", tA), fB = vCurve(name, "fwd", tB), fE = vCurve(name, "fwd", tEnd);
+  const e0 = P.segs[segIdx].e0;
+  for (let k = 0; ; k++) {
+    const t = Math.min(tEnd, ts + k * VAULT_DT * rate);
+    const f = vCurve(name, "fwd", t), l = L(t);
+    let g, y;
+    if (mode === "down") {
+      // on the top: step across it to beyond the far face while the take still stands on the rail, then the drop (y) begins
+      const ld = Math.min(1, Math.max(0, (vCurve(name, "lift", t) - DZ) / (VAULT_PEAK[name] - DZ)));
+      const tK = vLast(name, "lift", 0.85 * VAULT_PEAK[name]) / VAULT_HZ, fK = vCurve(name, "fwd", tK);
+      if (t <= tK) { g = g0 + (gB - g0) * vSmooth((t - ts) / Math.max(1e-3, tK - ts)); y = H; }
+      else { g = gB + (f - fK); y = yEnd + Math.min(1, ld / 0.85) * (H - yEnd); }
+    }
+    else if (t <= tA) { g = g0 + (gA - g0) * (f - fS) / Math.max(1e-3, fA - fS); y = y0 + l * (H - y0); }
+    else if (mode === "up") { g = gA + (gB - gA) * vSmooth((t - tA) / Math.max(1e-3, tEnd - tA)); y = H; }
+    else if (mode === "onto") { g = gA + (gB - gA) * (f - fA) / Math.max(1e-3, fE - fA); y = y0 + l * (H - y0); }
+    else if (t <= tB) { g = gA + (gB - gA) * (f - fA) / Math.max(1e-3, fB - fA); y = H; }
+    else { g = gB + (f - fB) * tailK; y = yEnd + l * (H - yEnd); }
+    // once the descent has touched down it stays down (the run-out's stride lifts the lowest foot again)
+    if ((mode === "down" || (mode === "over" && t > tB)) && (landed || y <= yEnd + 1e-4)) { landed = true; y = yEnd; }
+    P.land.push(landed ? 1 : 0);
+    if (mode === "onto" && t > tA) y = Math.max(y, H);         // on the top from the moment it is over it
+    P.t.push(e0 + k * VAULT_DT); P.g.push(g); P.y.push(y);
+    P.hb.push(Math.min(K.PLAYERK.height, Math.max(0.9, vCurve(name, "body", t) + 0.12)));
+    P.seg.push(segIdx); P.over.push(t > tA && t <= tB ? 1 : 0);
+    if (t >= tEnd) break;
+  }
+}
+
+/** Space while moving forward: try a vault. True = taken (the caller skips the jump). */
+function vaultTry(W, a, inp) {
+  vaultStats.tried++;
+  if (!(a.clips && (a.clips.vault_1h || a.clips.vault_2h))) return vRefuse("no-clips");
+  const fx = -Math.sin(a.yaw), fz = -Math.cos(a.yaw);
+  const r = K.PLAYERK.radius, y0 = a.pos.y, px = a.pos.x, pz = a.pos.z;
+  const at = (s, yMax) => vTop(W, px + fx * s, pz + fz * s, yMax);
+  const yProbe = y0 + 2.25;
+  // 1. the face: the first point ahead whose top is above a step (5 cm march, then bisection to ~6 mm)
+  let sF = -1;
+  for (let s = 0.3; s <= r + VAULT_REACH + 0.001; s += 0.05) {
+    const t = at(s, yProbe);
+    if (t !== t) return vRefuse("ramp");
+    if (t > y0 + STEP_UP + 0.02) { sF = s; break; }
+  }
+  if (sF < 0) return vRefuse("no-obstacle");
+  { let lo = sF - 0.05, hi = sF; for (let i = 0; i < 3; i++) { const m = (lo + hi) / 2; if (at(m, yProbe) > y0 + STEP_UP + 0.02) hi = m; else lo = m; } sF = hi; }
+  let H = at(sF + 0.03, yProbe);
+  // 2. the far edge: where the top drops away again (or rises: no clear edge within 3 m)
+  let sFar = -1;
+  for (let s = sF + 0.05; s <= sF + 3.0; s += 0.05) {
+    const t = at(s, yProbe);
+    if (t !== t) return vRefuse("ramp");
+    if (t < H - 0.25) { sFar = s; break; }
+    if (t > H + 0.3) break;
+    if (s < sF + 0.35 && t > H) H = t;
+  }
+  if (sFar > 0) { let lo = sFar - 0.05, hi = sFar; for (let i = 0; i < 3; i++) { const m = (lo + hi) / 2; if (at(m, yProbe) < H - 0.25) hi = m; else lo = m; } sFar = hi; }
+  const h = H - y0;
+  if (h > 2.25) return vRefuse("too-high");
+  const depth = sFar > 0 ? sFar - sF : 9;
+  const ceil = vCeil(W, px + fx * (sF + Math.min(depth, 0.6) / 2), pz + fz * (sF + Math.min(depth, 0.6) / 2), H);
+  const gap = ceil - H;
+  const spd = Math.sqrt(a.vel.x * a.vel.x + a.vel.z * a.vel.z);
+  let kind;
+  if (gap < 1.75) {
+    if (h >= 0.6 && h <= 1.45 && gap >= 0.95 && depth <= 0.7) kind = "window";
+    else return vRefuse("headroom");
+  } else if (depth <= 0.8) kind = h <= 1.3 ? (a.sprinting || spd > 4.6 ? "low1" : "low2") : "fence";
+  else kind = h <= 1.5 ? "onto" : "high";
+  // 3. where it ends: beyond the far face (vaults) or standing on the top (onto / high)
+  const over = kind !== "onto" && kind !== "high";
+  const gA = sF - r - 0.02;
+  let gB, yEnd;
+  if (over) {
+    gB = sFar + r + 0.03;
+    yEnd = at(gB, H - 0.2);
+    if (!(yEnd >= y0 - VAULT_MAX_DROP)) return vRefuse("drop");
+  } else {
+    gB = sF + r + 0.12; yEnd = H;
+    if (Math.abs(at(gB, H + 0.05) - H) > 0.03) return vRefuse("no-standing-top");
+  }
+  if (gA < -0.05) return vRefuse("inside");
+  // 4. build + validate the path (a window: centred in the opening - the first lateral offset whose whole path is clear)
+  const sxN = -fz, szN = fx;              // the character's lateral axis
+  const offs = kind === "window" ? [0, 0.1, -0.1, 0.2, -0.2, 0.3, -0.3, 0.4, -0.4] : [0];
+  const tails = over ? [1, 0.5, 0.15] : [1];
+  let why = "path-blocked";
+  for (const tailK of tails) {
+    const P = { t: [], g: [], y: [], hb: [], seg: [], over: [], land: [], segs: [] };
+    if (kind === "low1") vSeg(P, "vault_1h", VAULT_RATE.low1, "over", 0, gA, gB, y0, H, yEnd, tailK);
+    else if (kind === "low2" || kind === "window") vSeg(P, "vault_2h", VAULT_RATE[kind], "over", 0, gA, gB, y0, H, yEnd, tailK);
+    else if (kind === "onto") vSeg(P, "vault_onto", VAULT_RATE.onto, "onto", 0, gA, gB, y0, H, H, 1, 0.8);
+    else if (kind === "high") vSeg(P, "climb_wall", VAULT_RATE.high, "onto", 0, gA, gB, y0, H, H, 1, 0.9);
+    else {
+      // up the face, stand on the top (over the middle of it), step off beyond the far face and drop
+      const gM = Math.max(gA, (sF + sFar) / 2);
+      vSeg(P, "climb_wall", VAULT_RATE.fence_up, "up", 0, gA, gM, y0, H, H, 1);
+      vSeg(P, "fence_drop", VAULT_RATE.fence_down, "down", gM, gM, gB, H, H, yEnd, 1);
+    }
+    if (!P.segs.every((s) => a.clips[s.clip])) return vRefuse("no-clips");
+    for (const off of offs) {
+      let ok = true;
+      const n = P.t.length;
+      P.x = new Float32Array(n); P.z = new Float32Array(n);
+      // the lateral offset eases in over the approach (done by the time the capsule is at the face)
+      let iA = P.over.indexOf(1); if (iA < 0) iA = n - 1;
+      for (let i = 0; i < n && ok; i++) {
+        const lo = off * vSmooth(i / Math.max(1, iA));
+        P.x[i] = px + fx * P.g[i] + sxN * lo; P.z[i] = pz + fz * P.g[i] + szN * lo;
+        // touched down: the run-out follows the ground (a slope, a kerb) instead of the landing height
+        if (P.land[i] && i > 0) { const yy = vTop(W, P.x[i], P.z[i], P.y[i - 1] + STEP_UP); if (yy !== yy || yy < P.y[i - 1] - STEP_UP) { ok = false; why = "run-out"; break; } P.y[i] = yy; }
+        if (i > 0 && vaultCapsuleHits(W, P.x[i], P.z[i], P.y[i], P.hb[i])) { ok = false; why = "path-blocked"; }
+      }
+      // the landing: a standing capsule fits where it ends (fitsAt, the mantle's ledge probe)
+      if (ok && !fitsAt(W, P.x[n - 1], P.z[n - 1], P.y[n - 1])) { ok = false; why = "landing-blocked"; }
+      if (!ok) continue;
+      // taken
+      const last = n - 1, prev = Math.max(0, n - 4);
+      const ex = (P.g[last] - P.g[prev]) / Math.max(1e-3, P.t[last] - P.t[prev]);
+      a._vault = { v0: [a.vel.x, 0, a.vel.z], kind, k: VAULT_KINDS.indexOf(kind), P, e: 0, dur: P.t[last], fx, fz, exitV: over ? Math.max(0, Math.min(spd, ex)) : 0,
+                   seq: ((a._vault && a._vault.seq) || 0) + 1, h, depth, gap, sF, sFar, H, yEnd, off, tailK };
+      a._vaultSeq = (a._vaultSeq || 0) + 1; a._vault.seq = a._vaultSeq;
+      a.mantleT = P.t[last] + VAULT_DT;
+      a.vel.set(0, 0, 0);
+      a.onGround = false; a._jumped = false;
+      if (a._slideT >= 0) slideEnd(W, a, false);
+      vaultStats.taken++; vaultStats.last = { kind, h: +h.toFixed(2), depth: +depth.toFixed(2), dur: +P.t[last].toFixed(3), off };
+      W.events.emit("vault", a, kind);
+      W.events.emit("mantle", a);
+      return true;
+    }
+  }
+  return vRefuse(why);
+}
+
+/** the scripted move: the capsule follows the validated path table; the clips follow their segments (selectClip) */
+function vaultStep(W, a, dt) {
+  const V = a._vault, P = V.P;
+  V.e += dt;
+  const n = P.t.length;
+  const f = Math.min(n - 1, V.e / VAULT_DT), i = Math.floor(f), u = f - i, j = Math.min(n - 1, i + 1);
+  a.pos.set(P.x[i] + (P.x[j] - P.x[i]) * u, P.y[i] + (P.y[j] - P.y[i]) * u, P.z[i] + (P.z[j] - P.z[i]) * u);
+  a.vel.set(0, 0, 0);
+  a.mantleT = Math.max(0, V.dur - V.e);
+  a._vmode = 2;
+  if (V.e >= V.dur) {
+    a.pos.set(P.x[n - 1], P.y[n - 1], P.z[n - 1]);
+    a.mantleT = null; a._vaultDone = V; a._vault = null;
+    a.onGround = true; a._airT = 0; a._jumped = false; a._airPeakY = a.pos.y;
+    a.vel.set(V.fx * V.exitV, 0, V.fz * V.exitV);
+    W.events.emit("vaultEnd", a, V.kind);
+  }
+}
+
+/** the clip of the move at its elapsed time (local: the tick's clock; a remote: since its vk arrived) */
+function vaultClip(W, a) {
+  const V = a._vault;
+  const e = V.remote ? W.t - V.t0W : V.e;
+  let si = 0;
+  for (let i = 0; i < V.P.segs.length; i++) if (e >= V.P.segs[i].e0 - 1e-6) si = i;
+  const s = V.P.segs[si];
+  if (a.anim !== s.clip || a._vaultSegN !== V.seq * 8 + si) {
+    a._vaultSegN = V.seq * 8 + si;
+    _paVault.timeScale = s.rate; _paVault.startAt = s.t0 + Math.max(0, e - s.e0) * s.rate; _paVault.fade = si === 0 ? 0.1 : 0.16;
+    playAnim(a, s.clip, _paVault);
+  }
+}
+const _paVault = { once: true, timeScale: 1, startAt: 0, force: true, fade: 0.1 };
+
+/** a remote actor's vault (net.js: the packet's vk / vs): the same segments, no path (its position comes from the packets) */
+export function vaultRemote(W, a, vk, vs) {
+  if (vk == null) { if (a._vault && a._vault.remote) a._vault = null; return; }
+  if (a._vault && a._vault.remote && a._vault.vk === vk) return;
+  const kind = VAULT_KINDS[vk & 7]; if (!kind) return;
+  const segs = [];
+  const ts = vs || 0;
+  if (kind === "low1") segs.push({ clip: "vault_1h", t0: ts, rate: VAULT_RATE.low1, e0: 0 });
+  else if (kind === "low2" || kind === "window") segs.push({ clip: "vault_2h", t0: ts, rate: VAULT_RATE[kind], e0: 0 });
+  else if (kind === "onto") segs.push({ clip: "vault_onto", t0: ts, rate: VAULT_RATE.onto, e0: 0 });
+  else if (kind === "high") segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.high, e0: 0 });
+  else segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.fence_up, e0: 0 },
+                 { clip: "fence_drop", t0: 0, rate: VAULT_RATE.fence_down, e0: (VAULT_CURVES.climb_wall.dur - ts) / VAULT_RATE.fence_up });
+  a._vault = { remote: true, vk, kind, seq: vk >> 3, t0W: W.t, P: { segs } };
+}
+// the packet fields of a vaulting actor are written by net.js pack: vk = seq * 8 + kind index, vs = the first clip's start time
 
 
 function clampToMap(W, a) {
@@ -3290,10 +3679,15 @@ function syncObj(W, a, dt) {
     // POSITIVE X pitches the head forward = face-down (the playtest's "falling backwards" was the
     // back-down pose)
     wantTiltX = a.input.sprint ? 1.15 : 1.35;
-    wantTiltZ = a.input.mx * 0.45;                           // bank into turns
+    // bank into turns: A / D, plus (r7 feel) the heading's own turn rate, so a MOUSE turn leans the body too (a right turn =
+    // yaw falling = the same lean as D); 0.3 rad per rad/s, capped, and the sum capped at 0.6 rad. Humans only: a bot's steering
+    // keeps the pose it always had (player_dive judges every bot diver's side lean)
+    const yr = a.isBot ? 0 : (a._glYawRate || 0);
+    wantTiltZ = K.clamp(a.input.mx * 0.45 + K.clamp(-yr * 0.3, -0.35, 0.35), -0.6, 0.6);
   } else if (a.gliding && a.chute) {
     wantTiltX = -0.12 - Math.sin(W.t * 1.7) * 0.06;          // sway under canopy (reclined in the harness)
-    wantTiltZ = -a.input.mx * 0.18 + Math.cos(W.t * 1.3) * 0.04;
+    const yr = a.isBot ? 0 : (a._glYawRate || 0);           // (r7 feel) a mouse turn swings the harness out a little too
+    wantTiltZ = K.clamp(-a.input.mx * 0.18 + K.clamp(yr * 0.12, -0.15, 0.15), -0.3, 0.3) + Math.cos(W.t * 1.3) * 0.04;
   } else if (a._slideT >= 0 && !(a.clips && a.clips.slide)) {
     // (P23, LC-21) a build without the slide clip: the crouch pose leans BACK into the slide (plus the leg layer, animate)
     wantTiltX = -0.32;
@@ -3458,7 +3852,7 @@ function animate(W, a, dt) {
       // (P23, LC-30 / LC-21) procedural LEG layer: the mantle tuck (eased in and out over the pull-up) and the slide stance
       if (layers && a.armBones && a.alive && !a.downed) {
         let lw = 0, lm = null;
-        if (a.mantleT != null) { lm = "mantle"; lw = Math.sin(Math.PI * K.clamp(1 - a.mantleT / 0.45, 0, 1)); }
+        if (a.mantleT != null && !a._vault) { lm = "mantle"; lw = Math.sin(Math.PI * K.clamp(1 - a.mantleT / 0.45, 0, 1)); }
         else if (a._slideT >= 0 && !(a.clips && a.clips.slide)) { lm = "slide"; lw = Math.min(1, a._slideT / 0.12); }
         if (lm && lw > 0.01) applyLegPose(a.obj, a.armBones, lm, lw);
       }
@@ -3626,6 +4020,7 @@ function selectClip(W, a, gs, fam, FK, useMixamoGun) {
   else if (a.gliding) playAnim(a, "idle");
   // (W10 R3B, combat finding 8) treading water when still: W9's swim clip slowed (owner question 1 fallback: no Treading Water fetch)
   else if (a.swimming) playAnim(a, "swim", paTs(gs > 0.7 ? K.clamp(gs / SWIM_CLIP_MS, 0.8, 1.3) : SWIM_TREAD_TS));
+  else if (a.mantleT != null && a._vault) vaultClip(W, a);   // (W10 vault) the move's own Mixamo clips
   else if (a.mantleT != null && (C.jump_loop || C.crouch)) {
     // (P23, LC-30) mantle: the in-air tuck (jump_loop) under the procedural leg tuck (animate -> applyLegPose "mantle")
     if (C.jump_loop) playAnim(a, "jump_loop", PA_FREEZE);
@@ -4631,6 +5026,17 @@ const _uwCol = new THREE.Color(), _uwDeep = new THREE.Color(0x0d4a63);   // unde
 // _shakeOff is last frame's offset, which has to be undone before the lerp.
 let shakeT = 0;
 const _shakeOff = new THREE.Vector3();
+// (r7 feel, owner 2026-12-16: turning was "clunky, not smooth") RIGID BOOM. The lens used to be a POSITION filtered toward the
+// orbiting ideal point (1 - exp(-26 dt)), so every mouse turn dragged the lens round a chord behind the boom: the view yaw lagged
+// the mouse by ~3.6 deg at 360 deg/s and snapped on the stop, and the body slid 3.4 deg across the screen at 180 deg/s. Now only
+// the PIVOT (the eye point the boom hangs from) is smoothed, with the same 26/s filter (the steady trail behind an 8 m/s sprint
+// stays ~0.31 m); the boom itself turns exactly with the input yaw / pitch. The boom LENGTH, the shoulder offset and the lift
+// are the same 26/s scalars the old position filter gave them (an ADS pull-in, a shoulder swap, the landing 9 -> 4.2 m), which are
+// yaw-invariant, so the rotation is never smoothed.
+const CAM_FOLLOW_K = 26;                         // 1/s: pivot follow + boom length / shoulder ease
+const _camPiv = new THREE.Vector3();
+let _camPivFocus = null, _camPivOk = false;
+let _boomD = 0, _boomSh = 0, _boomUp = 0, _boomOk = false;
 
 // ── camera vs walls (P3.1, owner decision D3 = yes) ──────────────────────────
 // Inside a building the third-person boom (4.2 m, +0.7 m to the right) used to sit
@@ -4829,9 +5235,32 @@ function camWall(W, cam, focus, dt, snapped) {
     }
   }
   const target = len > 1e-3 ? Math.min(1, tl / len) : 1;
-  if (st) { st.f = len > 1e-3 ? Math.min(1, dl / len) : 1; st.target = target; st.dist = dl; st.free = len; st.pulled = clipped || k1 < 0.999 || k2 < 0.999; st.lat = k1; }
+  if (st) { st.f = len > 1e-3 ? Math.min(1, dl / len) : 1; st.target = target; st.dist = dl; st.free = len; st.pulled = clipped || k1 < 0.999 || k2 < 0.999; st.lat = k1;
+    st.ox = _camWallOff.x; st.oy = _camWallOff.y; st.oz = _camWallOff.z; }   // (W10 vault) the pull-in's own offset (lens - free boom), for the gates
 }
 
+/** the traversal spring of the camera's follow point (updateCamera): critically damped, sub-stepped; releases (back to the
+ *  body exactly) once the move has ended for 0.25 s and the spring sits within 1.5 cm of the body */
+function vaultCamSpring(W, a, tgt, dt) {
+  let S = a._camSm;
+  if (!S || !S.on) {
+    const v0 = (a._vault && a._vault.v0) || [0, 0, 0];
+    S = a._camSm = { on: true, x: tgt.x, y: tgt.y, z: tgt.z, vx: v0[0], vy: v0[1], vz: v0[2], endT: -1 };
+  }
+  // a teleport / respawn / spectate switch is not a move: farther than 2 m from the body = released at once
+  if (Math.hypot(tgt.x - S.x, tgt.y - S.y, tgt.z - S.z) > 2) { S.on = false; return; }
+  const w = 16, n = Math.max(1, Math.ceil(dt / (1 / 240))), h = dt / n;
+  for (let i = 0; i < n; i++) {
+    S.vx += (w * w * (tgt.x - S.x) - 2 * w * S.vx) * h; S.x += S.vx * h;
+    S.vy += (w * w * (tgt.y - S.y) - 2 * w * S.vy) * h; S.y += S.vy * h;
+    S.vz += (w * w * (tgt.z - S.z) - 2 * w * S.vz) * h; S.z += S.vz * h;
+  }
+  if (!a._vault) {
+    if (S.endT < 0) S.endT = W.t;
+    if (W.t - S.endT > 0.25 && Math.hypot(tgt.x - S.x, tgt.y - S.y, tgt.z - S.z) < 0.015) { S.on = false; return; }
+  } else S.endT = -1;
+  tgt.set(S.x, S.y, S.z);
+}
 function updateCamera(W, dt, alpha) {
   const k = alpha == null ? 1 : alpha;
   const cam = W.camera;
@@ -4881,6 +5310,10 @@ function updateCamera(W, dt, alpha) {
   // height, so a surface swimmer's view stays above the water exactly as before the sink (verify1: the eye went under)
   const eye = fp.y - (fp === focus.obj.position ? focus._swimOff || 0 : 0) + focus._eyeY;
   camTarget.set(fp.x, eye, fp.z);
+  // (W10 vault) TRAVERSAL SPRING: while a vault / climb carries the body (and until the camera has caught up after it), the boom's
+  // follow point is a critically damped spring on the drawn body (omega 16/s, ~0.06 s lag), started at the run's own velocity: the
+  // scripted path's velocity changes (run-up -> rise -> cross -> drop) reach the camera as smooth curves, never as a step
+  if (!firstPerson && (focus._vault || (focus._camSm && focus._camSm.on))) vaultCamSpring(W, focus, camTarget, dt);
   const liveLook = focus === W.player && focus.alive && !focus.netRemote;
   const fYaw = liveLook ? focus.input.yaw : (focus._ppT === _tickN ? lerpAngle(focus._pyaw, focus.yaw, k) : focus.yaw);
   const fPitch = liveLook ? focus.input.pitch : focus.pitch;
@@ -4918,12 +5351,19 @@ function updateCamera(W, dt, alpha) {
     _camHidden = null; _camClose = false;
   }
   // camera sits behind + slightly right (or AT the eye for first-person)
+  // (r7 feel) the boom's length / shoulder / lift are eased scalars (yaw-invariant); first-person, a new focus and the first
+  // frame take them at once. The boom's DIRECTION is this frame's yaw / pitch, unfiltered.
+  const camK = firstPerson ? 1 : 1 - Math.exp(-CAM_FOLLOW_K * dt);
+  const boomSnap = firstPerson || !_boomOk || focus !== _camPivFocus;
+  const upWant = firstPerson ? 0.05 : 0.25;
+  if (boomSnap) { _boomD = dist; _boomSh = sh; _boomUp = upWant; _boomOk = true; }
+  else { _boomD += (dist - _boomD) * camK; _boomSh += (sh - _boomSh) * camK; _boomUp += (upWant - _boomUp) * camK; }
   camPos.copy(camTarget)
-    .addScaledVector(camDir, -dist)
-    .add(tmpV.set(cy, 0, -sy).multiplyScalar(sh));
-  camPos.y += firstPerson ? 0.05 : 0.25;
+    .addScaledVector(camDir, -_boomD)
+    .add(tmpV.set(cy, 0, -sy).multiplyScalar(_boomSh));
+  camPos.y += _boomUp;
   // (P23, LC-32) the boom's LATERAL leg (shoulder offset + lift) - the wall pull-in keeps it, so the body stays off the reticle
-  _camLat.set(cy * sh, firstPerson ? 0.05 : 0.25, -sy * sh);
+  _camLat.set(cy * _boomSh, _boomUp, -sy * _boomSh);
   // Swim camera: the third-person rig lifted the eye to y ~0.37 over a y=0
   // surface, so you always floated ABOVE the water and it read as a blank
   // near-opaque sheet — "it wasn't really watching someone swim". Pull the
@@ -4952,7 +5392,7 @@ function updateCamera(W, dt, alpha) {
   // source of next frame's lerp — so each frame's jitter fed back through the
   // smoothing and the effective amplitude depended on framerate twice over.
   // Undo last frame's offset before the lerp, then re-apply this frame's.
-  cam.position.sub(_shakeOff).sub(_camWallOff);      // back to the FREE smoothed position (shake and wall offset are both re-applied below)
+  cam.position.sub(_shakeOff).sub(_camWallOff);      // back to the FREE position (shake and wall offset are both re-applied below)
   // `dt * 18` is a first-order lag: the camera settles a constant v/k behind the
   // player, which at the old 9.6 m/s sprint was 0.53 m of permanent trail — read
   // on screen as the camera "not keeping up". It also scaled with framerate, so
@@ -4961,16 +5401,20 @@ function updateCamera(W, dt, alpha) {
   // any dt, and k raised to 26 pulls the steady-state trail to ~0.31 m at the
   // new 8.0 m/s sprint. Snap outright if we are ever more than 4 m adrift
   // (teleport, respawn, spectate switch) so it never visibly reels itself in.
-  const camK = firstPerson ? 1 : 1 - Math.exp(-26 * dt);
+  // (r7 feel) the filter now runs on the PIVOT only; the free lens is the rigid boom hung from it (see CAM_FOLLOW_K), so the
+  // free position is rebuilt every frame and nothing of last frame's shake / wall offset can feed back into it.
   let camSnapped = false;
-  if (!firstPerson && cam.position.distanceToSquared(camPos) > 16) { cam.position.copy(camPos); camSnapped = true; }
-  else cam.position.lerp(camPos, Math.min(1, camK));
+  if (firstPerson || focus !== _camPivFocus || !_camPivOk || _camPiv.distanceToSquared(camTarget) > 16) {
+    _camPiv.copy(camTarget); camSnapped = !firstPerson;
+  } else _camPiv.lerp(camTarget, Math.min(1, camK));
+  _camPivFocus = focus; _camPivOk = true;
+  cam.position.copy(camPos).sub(camTarget).add(_camPiv);
   // WALL PULL-IN (P3.1): not in first-person (the lens is AT the eye) and not under a canopy or in
   // freefall (open sky; the boom is 9-10 m and nothing but a sky island can be in it).
   if (!firstPerson && !focus.gliding) camWall(W, cam, focus, dt, camSnapped);
   else {
     _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = focus; _camWallF3 = 1; _camWallFocus3 = focus;
-    const st0 = W._camWall; if (st0) { st0.f = 1; st0.target = 1; st0.pulled = false; st0.dist = 0; st0.free = 0; st0.lat = 1; }
+    const st0 = W._camWall; if (st0) { st0.f = 1; st0.target = 1; st0.pulled = false; st0.dist = 0; st0.free = 0; st0.lat = 1; st0.ox = 0; st0.oy = 0; st0.oz = 0; }
   }
   // the body is hidden while the lens is right at the eye (a head filling the screen is worse than
   // no head), with hysteresis so it cannot flicker on the threshold
@@ -5009,7 +5453,8 @@ function updateCamera(W, dt, alpha) {
   if (wy != null && wy > -900) underwaterFx(W, cam, wy, dt);
   // the look target moves with the wall offset, so a pull-in is a pure DOLLY: the direction from the
   // lens to the target is the one it would have had with no wall in the way (nothing rotates)
-  cam.lookAt(camTarget.x + camDir.x * 8 + _camWallOff.x, camTarget.y + camDir.y * 8 + _camWallOff.y, camTarget.z + camDir.z * 8 + _camWallOff.z);
+  // (r7 feel) ... and it hangs from the same smoothed pivot as the lens, so the view direction is the input yaw / pitch exactly
+  cam.lookAt(_camPiv.x + camDir.x * 8 + _camWallOff.x, _camPiv.y + camDir.y * 8 + _camWallOff.y, _camPiv.z + camDir.z * 8 + _camWallOff.z);
   if (roll) cam.rotateZ(roll);   // lookAt zeroes roll, so it has to go on after
   // Decay HERE rather than in fx.update: fx runs AFTER weapons in the frame
   // order (ffg_royale3d.js), so a shake set by this frame's shot was decayed
@@ -5169,7 +5614,7 @@ function knockActor(W, v, attackerId, weaponId) {
   v.hp = 0; v.shield = 0;
   if (v.healing) cancelHeal(W, v);
   if (v.emoting) { v.emoting = null; if (v.hand) v.hand.visible = true; }
-  v.mantleT = null;
+  v.mantleT = null; v._vault = null;
   if (v._slideT >= 0) v._slideT = -1;
   if (v._reviveOf) cancelRevive(W, v);
   v.crouching = false; v.sprinting = false;
@@ -5458,10 +5903,10 @@ function setDropWaypoint(W, x, z) {
   return true;
 }
 /** Auto-steer of a glide toward the waypoint while the player gives no move input: the canopy opens early when the waypoint is
- *  beyond what the dive + a late canopy can carry (the canopy's glide ratio 8.5 : 5.5 beats the dive's 22 : 17), the dive
+ *  beyond what the dive + a late canopy can carry (the canopy's glide ratio 12 : 5.5 beats the dive's 22 : 17), the dive
  *  tracks toward it otherwise. Writes the wanted horizontal velocity and fall rate into _wpOut, or returns false. */
 const _wpOut = { vx: 0, vz: 0, vy: 0 };
-const WP_TRACK_V = 22, WP_TRACK_FALL = -17;
+const WP_TRACK_V = 22, WP_TRACK_FALL = -17;   // (r7 feel) = the freefall forward GLIDE_FF_V at a shallower fall
 function waypointGlide(W, a, inp, agl, dt) {
   const wp = W._dropWp;
   if (!wp || a !== W.player || Math.abs(inp.mx) + Math.abs(inp.mz) > 0.1) { a._autoGlide = false; return false; }
@@ -5469,16 +5914,16 @@ function waypointGlide(W, a, inp, agl, dt) {
   a._autoGlide = true;
   const ux = D > 1e-3 ? dx / D : 0, uz = D > 1e-3 ? dz / D : 0;
   if (!a.chute) {
-    // reach if it dives to 110 m and opens there, vs reach under the canopy from here
-    const diveReach = Math.max(0, agl - 110) * (WP_TRACK_V / -WP_TRACK_FALL) + Math.min(agl, 110) * (8.5 / 5.5);
+    // reach if it dives to the auto-open height and opens there, vs reach under the canopy from here (r7 feel: the glide constants)
+    const diveReach = Math.max(0, agl - GLIDE_AUTO_OPEN) * (WP_TRACK_V / -WP_TRACK_FALL) + Math.min(agl, GLIDE_AUTO_OPEN) * (GLIDE_CANOPY_V / -GLIDE_CANOPY_FALL);
     if (D > diveReach - 10 && agl > 16) { deployChute(W, a); a.chuteToggled = true; }
   }
   if (a.chute) {
-    const v = Math.min(8.5, D * 0.6);
-    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = -5.5;
+    const v = Math.min(GLIDE_CANOPY_V, D * 0.6);
+    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = GLIDE_CANOPY_FALL;
   } else {
     const v = Math.min(WP_TRACK_V, D * 0.5);
-    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = D > 40 ? WP_TRACK_FALL : -20;
+    _wpOut.vx = ux * v; _wpOut.vz = uz * v; _wpOut.vy = D > 40 ? WP_TRACK_FALL : GLIDE_FF_FALL;
   }
   return true;
 }
@@ -5768,7 +6213,7 @@ export function killActor(W, victim, killerId, weaponId) {
   if (victim.rig && victim.rig.mixer) { const vm = victim.rig.mixer; vm._ffgSkip = false; vm._ffgRate = 1; vm._lcStag = false; vm._lcHeld = 0; vm.timeScale = 1; }
   // an actor killed mid-mantle must not freeze mid-air in the scripted arc —
   // update() skips dead actors, so nothing else would ever clear the state
-  victim.mantleT = null;
+  victim.mantleT = null; victim._vault = null;
   const wasDowned = !!victim._downedDeath;
   victim._downedDeath = false;
   victim.downed = false; victim._reviveOf = null; victim._revivedBy = null; victim._slideT = -1; victim._turnT = -1;
@@ -5924,6 +6369,7 @@ export function disposeMatch(W) {
   PICK_LOG.length = 0;
   // camera wall pull-in state belongs to the match that is ending (its rigs are gone)
   _camWallOff.set(0, 0, 0); _camWallF = 1; _camWallF1 = 1; _camWallFocus = null; _camWallF3 = 1; _camWallFocus3 = null; _camClose = false; _camHidden = null; _ditherActor = null;
+  _camPivOk = false; _camPivFocus = null; _boomOk = false;    // (r7 feel) the next match's camera starts on its own pivot / boom
   out.tags = tagsMod.disposeMatch().tags;
   CH.list.length = 0;
   if (CH.mesh) {

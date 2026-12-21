@@ -701,14 +701,14 @@ register3d("checkers3d", async (kernel, content) => {
   async function offerDraw() {
     if (netMode || phase !== "playing" || busy || thinking || st.side !== playerSide) return;
     if (moveLog.length < 10) { ui.toast("It's too early to offer a draw"); return; }
-    if (!(await ui.confirm({ title: "Offer a draw?", text: "The computer will decide whether to accept.", ok: "Offer draw", cancel: "Cancel", okTone: "pri" }))) return;
-    ui.toast("The computer is considering…", 3000);
+    if (!(await ui.confirm({ title: "Offer a draw?", text: "Your opponent will decide whether to accept.", ok: "Offer draw", cancel: "Cancel", okTone: "pri" }))) return;
+    ui.toast("Your opponent is considering…", 3000);
     const token = aiToken, serial = gameSerial;
     const res = await engine.search({ b: st.b, side: st.side, half: st.half, hist: Array.from(repMap), level: "sharp", movetime: 500 });
     if (token !== aiToken || serial !== gameSerial || phase !== "playing") return;
     const mine = res && typeof res.score === "number" ? -res.score : 0;   // score is from the player's (side-to-move) view
     if (mine <= 30) finish({ over: true, winner: 0, reason: "a draw was agreed" });
-    else ui.toast("The computer declines — it likes its position", 2600);
+    else ui.toast("Your opponent declines — they like their position", 2600);
   }
   async function resignGame() {
     if (phase !== "playing") return;
@@ -719,7 +719,7 @@ register3d("checkers3d", async (kernel, content) => {
     let body = "";
     for (let i = 0; i < moveLog.length; i++) { if (moveLog[i].side === "r") body += (Math.floor(i / 2) + 1) + ". "; else if (i === 0) body += "1... "; body += moveLog[i].san + " "; }
     const res = gameResult ? (gameResult.winner === 0 ? "1/2-1/2" : (gameResult.winner === RED ? "1-0" : "0-1")) : "*";
-    return `[Event "ForgeFlow Games casual game"]\n[Site "forgeflowgames.com"]\n[Game "Checkers (American)"]\n[Red "${playerSide === RED ? "Player" : (netMode ? "Opponent" : "Computer")}"]\n[Black "${playerSide === BLK ? "Player" : (netMode ? "Opponent" : "Computer")}"]\n[Result "${res}"]\n\n${body}${res}\n`;
+    return `[Event "ForgeFlow Games casual game"]\n[Site "forgeflowgames.com"]\n[Game "Checkers (American)"]\n[Red "${playerSide === RED ? "Player" : "Opponent"}"]\n[Black "${playerSide === BLK ? "Player" : "Opponent"}"]\n[Result "${res}"]\n\n${body}${res}\n`;
   }
   async function copyMoves() {
     const txt = movesText();
@@ -741,7 +741,7 @@ register3d("checkers3d", async (kernel, content) => {
       case "achievements": ach.openPanel(); break;
       case "draw": offerDraw(); break;
       case "resign":
-        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
+        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and your opponent wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
         break;
       case "new":
         if (netMode) break;
@@ -764,7 +764,7 @@ register3d("checkers3d", async (kernel, content) => {
     if (!ui) return;
     const cnt = E.countPieces(st), you = sideKeyOf(playerSide);
     const lv = levelByKey(aiLevelKey);
-    ui.setPlayers({ youSide: you, youName: "You", youSub: sideName(playerSide) + (playerSide === RED ? " · moves first" : "") + " · " + (playerSide === RED ? cnt.r : cnt.b) + " left", oppName: netMode ? "Opponent" : "Computer", oppSub: (netMode ? "Online" : lv.label + " · " + lv.cap) + " · " + (playerSide === RED ? cnt.b : cnt.r) + " left" });
+    ui.setPlayers({ youSide: you, youName: "You", youSub: sideName(playerSide) + (playerSide === RED ? " · moves first" : "") + " · " + (playerSide === RED ? cnt.r : cnt.b) + " left", oppName: "Opponent", oppSub: (netMode ? "Online" : lv.label + " · " + lv.cap) + " · " + (playerSide === RED ? cnt.b : cnt.r) + " left" });
     ui.setCaptured({ r: 12 - cnt.b, b: 12 - cnt.r }, you);
     ui.setMoves(moveLog.map((m) => ({ side: m.side, san: m.san })));
     const myTurn = phase === "playing" && st.side === playerSide;
@@ -773,10 +773,10 @@ register3d("checkers3d", async (kernel, content) => {
     if (phase === "ended") {
       tone = "over"; const r = gameResult;
       text = !r ? "Game over" : r.winner === 0 ? "Draw" : (r.winner === playerSide ? "You win" : "You lose"); sub = r ? r.reason : sub;
-    } else if (thinking) { tone = "think"; text = "Computer is thinking…"; }
+    } else if (thinking) { tone = "think"; text = "Opponent is thinking…"; }
     else if (busy) { tone = "opp"; text = "Moving…"; }
     else if (myTurn) { text = mustCap ? "Your move — you must capture" : "Your move"; }
-    else { tone = "opp"; text = netMode ? "Opponent's move" : "Computer's move"; }
+    else { tone = "opp"; text = "Opponent's move"; }
     if (phase === "playing" && st.half >= 60) sub = "Draw in " + Math.max(0, Math.ceil((80 - st.half) / 2)) + " moves unless a capture or a man moves";
     ui.setStatus({ tone, text, sub });
     const idle = phase === "playing" && !busy && !thinking;
@@ -846,7 +846,7 @@ register3d("checkers3d", async (kernel, content) => {
         { h: "MOVE", p: "Click or tap one of your discs, then a lit square — green dots are steps, orange rings are jumps. Men move diagonally <b>forward</b>; the last move stays highlighted." },
         { h: "JUMP", p: "Captures are <b>forced</b>: if you can jump you must (the glowing pieces can). A jump that can continue <b>must</b> continue. If two routes end on the same square, click the first square you want to land on." },
         { h: "KING", p: "Reach the far row and the disc is crowned — a stacked king that moves and jumps diagonally in any direction. A man that is crowned mid-jump stops there." },
-        { h: "TOOLS", p: "<b>Take back</b> (Z) and <b>Hint</b> (H) are in the toolbar, along with a draw offer (the computer judges the position) and resign. The numbers on the board are the standard 1–32 squares used in the move list." },
+        { h: "TOOLS", p: "<b>Take back</b> (Z) and <b>Hint</b> (H) are in the toolbar, along with a draw offer (your opponent decides) and resign. The numbers on the board are the standard 1–32 squares used in the move list." },
         { h: "VIEW", p: "Rotate buttons (or <b>Q</b> / <b>E</b>) turn the board 90°, <b>R</b> flips to the other side, <b>T</b> toggles a top-down view. Right-drag to orbit, scroll to zoom, <b>WASD</b> to pan." },
         { h: "DRAWS", p: "40 moves each with no capture and no man moved, or the same position three times, is a draw." },
         { h: "OPPONENT", p: "Four levels from Gentle to Expert. Higher levels search deeper and make far fewer mistakes; Expert plays at full strength. Pick your colour, an optional clock and a board style on the title screen." },

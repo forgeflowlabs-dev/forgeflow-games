@@ -1,0 +1,87 @@
+{
+ "fighter": "nurrow",
+ "segment_scale": 0.8855,
+ "body_verts": 6927,
+ "body_height_pre_m": 2.13,
+ "grip": {
+  "side": "Right",
+  "forearm_hand_twist_deg": 45.7,
+  "wrist_deviation_deg": 32.0,
+  "axis_vs_vertical_deg": 20.7,
+  "prop_len_m": 0.62,
+  "grip_radius_before_m": 0.0165,
+  "grip_radius_m": 0.014,
+  "digits": {
+   "Middle": {
+    "flex_deg": [
+     32,
+     32,
+     18
+    ],
+    "joints": [
+     {
+      "flex_deg": 32,
+      "gap_m": 0.0108
+     },
+     {
+      "flex_deg": 32,
+      "gap_m": 0.0214
+     },
+     {
+      "flex_deg": 18,
+      "gap_m": null
+     }
+    ],
+    "closest_gap_m": 0.0001,
+    "verts_inside_handle": 0
+   },
+   "Thumb": {
+    "flex_deg": [
+     -42,
+     22,
+     -2
+    ],
+    "joints": [
+     {
+      "flex_deg": -42,
+      "gap_m": null
+     },
+     {
+      "flex_deg": 22,
+      "gap_m": 0.0024
+     },
+     {
+      "flex_deg": -2,
+      "gap_m": 0.0021
+     }
+    ],
+    "closest_gap_m": 0.0021,
+    "verts_inside_handle": 0
+   }
+  },
+  "grip_from_end_m": 0.446,
+  "prop_lowest_rest_m": 0.534,
+  "surface": {
+   "tris": 3112,
+   "open_edges": 1108,
+   "nonmanifold_edges": 0
+  }
+ },
+ "prop_end_widths_top_bottom": [
+  0.0813,
+  0.1204
+ ],
+ "rest_clearance": {
+  "prop_blade": {
+   "min_m": 0.0807,
+   "verts_within_1cm": 0
+  }
+ },
+ "joined_verts": 9071,
+ "materials": [
+  "Material_0",
+  "prop_blade"
+ ],
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\nurrow_v5a\\rigged.glb",
+ "out_bytes": 68810584
+}

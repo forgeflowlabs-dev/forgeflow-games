@@ -1,0 +1,9 @@
+  lisvel_v3 image-to-3d: IN_PROGRESS 1%
+  lisvel_v3 image-to-3d: IN_PROGRESS 59%
+  lisvel_v3 image-to-3d: IN_PROGRESS 74%
+  lisvel_v3 image-to-3d: IN_PROGRESS 84%
+  lisvel_v3 image-to-3d: SUCCEEDED 100%
+  lisvel_v3 rigging: IN_PROGRESS 0%
+  lisvel_v3 rigging: IN_PROGRESS 26%
+  lisvel_v3 rigging: SUCCEEDED 100%
+[lisvel_v3] DONE img=15 rig=5 balance=2945 spent_total=155

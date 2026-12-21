@@ -4,7 +4,7 @@ import Browse from "@/components/Browse";
 
 export default function Games() {
   const { games } = useRegistry();
-  useDocumentMeta({ title: "All games", description: `Browse all ${games.length} free browser games: action, arcade, strategy, RPG and board games. No downloads, no ads.`, path: "/games" });
+  useDocumentMeta({ title: "All games", description: `Browse all ${games.length} free browser games: action, arcade, strategy, RPG and board games. No downloads.`, path: "/games" });
   return (
     <div className="wrap pb-8 pt-10 sm:pt-14">
       <header className="mb-8 max-w-2xl">

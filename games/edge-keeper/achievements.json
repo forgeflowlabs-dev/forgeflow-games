@@ -1,0 +1,194 @@
+[
+ {
+  "slug": "first_catch",
+  "name": "First Catch",
+  "description": "Catch a ball on your paddle.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_ko",
+  "name": "Wall Breaker",
+  "description": "Knock a rival out of the match.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_win",
+  "name": "Last Wall Standing",
+  "description": "Win a match.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_sabotage",
+  "name": "Sore Loser",
+  "description": "Place a hazard after your wall is gone.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_cache",
+  "name": "Cache Raider",
+  "description": "Claim a prize cache from the spinning core in Arena.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "couch_rival",
+  "name": "Couch Rivals",
+  "description": "Play a Local 2P match through to the end.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "online_debut",
+  "name": "Going Online",
+  "description": "Start a match in an online room.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": false
+ },
+ {
+  "slug": "first_out",
+  "name": "Early Shower",
+  "description": "Be the very first player knocked out of a match.",
+  "tier": "bronze",
+  "points": 5,
+  "secret": true
+ },
+ {
+  "slug": "rally_10",
+  "name": "In the Groove",
+  "description": "Catch 10 balls in a row without breaking your wall.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "ko_3",
+  "name": "Triple Break",
+  "description": "Knock out 3 rivals in a single match.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "win_classic",
+  "name": "Octagon Champion",
+  "description": "Win a Classic match.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "toolkit",
+  "name": "Full Toolkit",
+  "description": "Place a bumper, a warp and a spinner.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "caches_all",
+  "name": "Prize Hunter",
+  "description": "Claim a surge, a wide paddle and a split cache.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "online_win",
+  "name": "Online Champion",
+  "description": "Win an online match.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "matches_10",
+  "name": "Regular",
+  "description": "Finish 10 matches.",
+  "tier": "silver",
+  "points": 15,
+  "secret": false
+ },
+ {
+  "slug": "sprung",
+  "name": "Sprung",
+  "description": "Claim a trap cache by mistake.",
+  "tier": "silver",
+  "points": 15,
+  "secret": true
+ },
+ {
+  "slug": "rally_25",
+  "name": "Unbreakable Rally",
+  "description": "Catch 25 balls in a row without breaking your wall.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "ko_4",
+  "name": "Wrecking Crew",
+  "description": "Knock out 4 rivals in a single match.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "win_arena",
+  "name": "Arena Champion",
+  "description": "Win an Arena match.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "untouched",
+  "name": "Untouched",
+  "description": "Win a match without losing a single life.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "wins_10",
+  "name": "Ten Walls",
+  "description": "Win 10 matches.",
+  "tier": "gold",
+  "points": 30,
+  "secret": false
+ },
+ {
+  "slug": "last_life",
+  "name": "Hanging On",
+  "description": "Win a match on your very last life.",
+  "tier": "gold",
+  "points": 30,
+  "secret": true
+ },
+ {
+  "slug": "arena_untouched",
+  "name": "Spotless Arena",
+  "description": "Win an Arena match without losing a single life.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ },
+ {
+  "slug": "wins_25",
+  "name": "Edge Legend",
+  "description": "Win 25 matches.",
+  "tier": "diamond",
+  "points": 60,
+  "secret": false
+ }
+]

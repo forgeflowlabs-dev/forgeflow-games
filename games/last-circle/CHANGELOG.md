@@ -3,6 +3,39 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
+## 2026-12-17 - Vaulting: windows, fences, boxes, ledges (LIVE ?v=1797487312)
+- Space while moving at an obstacle picks the move by height (PUBG/Apex style): low vault (Mixamo one-hand when running, two-hand when slow), window dive-through (two-hand), climb onto a low deep top, mantle onto a high top (sprint-to-wall-climb), tall fence climb + drop. Path and landing collision-checked; no vault into a wall or over a > 2.5 m drop. Fire/reload/emote locked during the move. Window colliders unchanged (cover, bullets, bot nav as before). Bots don't vault yet.
+- 5 baked clips (156 KB) from Mixamo LC_Vault; net fields vk/vs replicate the move. New gate w10_vault (106 rows) + plant w10_vault-plant-low-arc.
+- Known: the camera's wall pull-in jumps ~4 m closer while passing a window/fence (smooth after the weekly reset); two-client replication not yet exercised.
+
+## 2026-12-16 - Furniture thinned, smoother turning, steerable parachute (?v=1797463029, MAP_GEN_VERSION 14)
+- Homes: less furniture (median ~38 pieces per home, was ~54); at most one chair in a bedroom, by the doorway; no bookcases in bathrooms; home loot lanes moved. MAP_GEN_VERSION 13 -> 14.
+- Turning: the camera now turns exactly with the mouse (rigid boom, only the follow point is smoothed); raw mouse input (pointer lock unadjustedMovement, plain fallback) with a new "Raw mouse input" setting (on by default); new mouse players start at sensitivity 0.35 / ADS 0.28 (touch devices and saved settings unchanged).
+- Parachute: freefall 22 m/s forward (dive 28), canopy 12 m/s, auto-open at 80 m, S brakes, A/D bank-turn 70 deg/s, mouse-turn lean. Bots hold over their landing spot under the canopy (no circling onto the ashgrid water tower).
+- Bots: hut trap escape (enclosed huts plan a route out and keep it through fights).
+- Gate edits (named): housegen_demo_looks LIVED_MIN 5 -> 4, COVER_MIN 0.20 -> 0.16 homes only (owner OK); new rows bots-hut (wallsolid), probe_match_hutcheck, feel_selftest; gate MAP_GEN_TARGET 13 -> 14; feelcheck seed 4242 -> 4243 (old spot boxed in by furniture, setup only); farwall frozen-span row skips HEAL samples (owner OK 12-16, 12 s bar unchanged).
+- Known, released with the owner's OK (12-16, weekly budget): probe_match --hutcheck 834/840 (deepwood seed 1 hut 3: a bot rocks beside the door after earlier trials; order-dependent) and --sweep ashgrid seed 5 s28 5 stuck episodes (bar 4). Fix after the weekly reset. Pre-existing reds also red on live: p23_fall bots-avoid lips (gate start race), p23_settings colour-blind, layoutcheck, housegen CPU-ms row.
+
+## 2026-12-15 - Ground layers flush with the walk height; cars seated (?v=1797327321, MAP_GEN_VERSION 13)
+
+- Owner bug: "BROWN terrain spaces ... cars on it ... if I step the feet go UNDER it". Cause: yard / lot / sidewalk / road overlays were drawn 0.06-0.6 m above the walk height (heightAt) with their own lifts (ROAD_LIFT, CITY_SW_LIFT, CITY_MK_LIFT, curb skirts) and cars sunk 0.15 m; no gate compared drawn ground with walk height.
+- Fix (maps.js): one rule, the industry-standard one - a ground overlay is a decal on the terrain: every overlay conforms exactly to the walk surface (conformPoly / overlayPoly, chord error bounded) at OVERLAY_BIAS 0.02 m (paint 0.03); lifts and curb skirts removed. Overlays now p99 / max 0.02-0.03 m over the walk height on 27 builds, 0 buried; ground triangles 52-66 % of the previous build.
+- Cars are fitted to the DRAWN ground (settleProp): tyres 0..0.04 m in, body -0.02..0.04 m. A car that cannot rest on its spot is re-seated (deterministic candidates: least turn first, contour yaw, shifts <= 2 m, every keep check re-run); only if nothing fits it is dropped ("ground"). Worst build loses 1.6 % of its cars (bar 6 %). Some cover cars turn up to ~90 degrees onto the contour.
+- Crop fields re-laid on lattice cells (FIELD_BLOCK); overlapping road paint cut (zebra first). Loot rings on yards are visible again (were hidden under the layer).
+- New gate groundlayers (node; 15 builds; overlay-vs-walk on every triangle, same-mesh overlap, cars on ground, ground drops; 4 planted controls that fail). Collider-supported samples are an information row.
+- Gates on this build: groundlayers 6/0, placementcheck 19/0, carscheck 8/0, wallsolid 15/0, furnlook 8/0, navtown 20/0, probe_match 26/0, bootcheck 11/0, genversion 4/0 (13). Look check, 60 live|fix pair sheets on 3 maps, MEDIUM + LOW: feet and tyres on the surface, no far-distance stripes.
+- Harness edits made with the code they judge (named): gate.py MAP_GEN_TARGET 12 -> 13; gate.py registers groundlayers + its planted controls.
+- KNOWN OPEN (pre-existing, not from this change): the player stands on a 0.475 m log bench from 0.3 m away (support rule); a square hole in the road at some junctions (ashgrid downtown, deepwood logging); a centre dash runs into a zebra end stripe on isla_viva; housegen CPU selftest row 43-50 ms vs 36 ms bar under load on the old and new tree. Not judged: motion shimmer on the owner's own screen, HIGH / ULTRA tiers.
+
+## 2026-12-15 - Bots: shield re-pick loop + two stuck traps (LIVE ?v=1797317590)
+
+- Re-pick loop: a bot at a full bag dropped a gun to make room for a shield, then picked the gun straight back up and dropped it again. makeRoom now runs only when the shield is in pickup reach, the shield is taken first, and the dropped gun is not taken back for 3 s (ROOM_DROP_KEEP_S). dropscan, 3 matches: drops 63 -> 17, re-picks 66 -> 3, bursts 11 -> 2.
+- Roof shield: the far shield scan (SHIELD_FAR_DY 60, meant for hillsides) accepted a big shield on a ten-storey roof no route reaches; bots paced under it (ashgrid seed 11, s28: 6 stuck episodes; 2 on the previous live build). farShield skips an item more than FAR_TOP_DY 2.5 m over the ground that is in no room (structTop). Near scans unchanged.
+- Fence pocket: with no route from the 64 m window planner, a bot inside a fenced compound pressed into the corner (ashgrid seed 4, s35). findPath now also takes townExitPath when the planner returns null, not only when its first leg is blocked.
+- bots.js only (+33/-3 vs the previous live build), no map change (MAP_GEN_VERSION stays 12). Also stamps the 12-14 front-end commit 1d3ff741a with a new ?v=.
+- Gates on this build: navtown 20/0, probe_match 26/0, probe_match_sweep 14/0, botburst 4/0, bootcheck 11/0, carscheck 8/0. Shots-in-ENGAGE over 12 fast-forward Standard seeds: mean .5155 (previous live .5198, re-pick fix alone .5163) - inside seed noise; lower than live on ashgrid seeds 11 (.481 vs .502) and 7 (.516 vs .521). Stuck 0 on the six required seeds; deepwood seed 8 s31 stuck in LOOT on this build and on live (pre-existing).
+- KNOWN OPEN: LOOT<->ROTATE flip at the storm edge (ashgrid seed 4, t 565); better-gun pickup priority, route-flag fix; late-match shield loot; scripted door-check gate row.
+
 ## 2026-12-11 - Bots: door-loop fix (LIVE ?v=1797025240)
 
 - A bot leaving a house could loop at the door when a yard crate or other decor sat beside it: the 3.2 m look-ahead treated the decor as a wall and dropped the path to the thing the bot chose. The look-ahead now keeps the path past decor (DECOR_KEEP) and a wider 14 m / 12 s pace check catches loops the 6 m check missed. bots.js only (+26/-4), no map change (MAP_GEN_VERSION stays 12).

@@ -904,7 +904,7 @@ register3d("backgammon3d", async (kernel, content) => {
     const nm = nextMovesNow();
     if (!nm.length) {
       const serial = gameSerial;
-      banner("NO LEGAL MOVE", 0xe6c565, 1400); ui.toast(turn.side === playerSide ? "You can't move with this roll" : (netMode ? "Opponent can't move" : "The computer can't move"), 1500);
+      banner("NO LEGAL MOVE", 0xe6c565, 1400); ui.toast(turn.side === playerSide ? "You can't move with this roll" : (netMode ? "Opponent can't move" : "Opponent can't move"), 1500);
       setTimeout(() => { if (serial === gameSerial && phase === "playing" && !busy) endTurn(); }, 1500);
       return;
     }
@@ -920,7 +920,7 @@ register3d("backgammon3d", async (kernel, content) => {
       if (token !== aiToken || serial !== gameSerial || phase !== "playing") return;
       if (r && r.yes) {
         thinking = false; refreshUI();
-        const take = await ui.confirm({ title: "Computer doubles to " + (cube.value * 2), text: "Take it and play on for " + (cube.value * 2) + " points (you'll own the cube), or pass and give up " + cube.value + " point" + (cube.value === 1 ? "" : "s") + "?", ok: "Take", cancel: "Pass", okTone: "pri" });
+        const take = await ui.confirm({ title: "Your opponent doubles to " + (cube.value * 2), text: "Take it and play on for " + (cube.value * 2) + " points (you'll own the cube), or pass and give up " + cube.value + " point" + (cube.value === 1 ? "" : "s") + "?", ok: "Take", cancel: "Pass", okTone: "pri" });
         if (serial !== gameSerial || phase !== "playing") return;
         if (!take) { finish({ winner: aiSide, kind: 1, points: cube.value, reason: "you passed the double" }); return; }
         cube.value *= 2; cube.owner = playerSide; await placeCube(true); refreshUI(); thinking = true;
@@ -957,7 +957,7 @@ register3d("backgammon3d", async (kernel, content) => {
     refreshFX(); refreshUI();
     const kindTxt = res.kind === 3 ? "backgammon" : (res.kind === 2 ? "gammon" : "single game");
     const title = win ? "You win!" : "You lose";
-    const text = (win ? "You won — " : "You lost — ") + res.reason + ".<br>" + (res.kind > 1 ? kindTxt.charAt(0).toUpperCase() + kindTxt.slice(1) + " · " : "") + pts + " point" + (pts === 1 ? "" : "s") + (cube.enabled && cube.value > 1 ? " (cube " + cube.value + ")" : "") + (netMode ? "" : "<br>Session score: you " + session.you + " – computer " + session.cpu);
+    const text = (win ? "You won — " : "You lost — ") + res.reason + ".<br>" + (res.kind > 1 ? kindTxt.charAt(0).toUpperCase() + kindTxt.slice(1) + " · " : "") + pts + " point" + (pts === 1 ? "" : "s") + (cube.enabled && cube.value > 1 ? " (cube " + cube.value + ")" : "") + (netMode ? "" : "<br>Session score: you " + session.you + " – opponent " + session.cpu);
     const serial = gameSerial;
     setTimeout(() => { if (serial === gameSerial) endScreen(win ? "win" : "loss", title, text); }, 1100);
   }
@@ -1081,14 +1081,14 @@ register3d("backgammon3d", async (kernel, content) => {
   async function offerDouble() {
     if (!canDouble(playerSide) || busy || thinking) return;
     const next = cube.value * 2;
-    if (!(await ui.confirm({ title: "Double to " + next + "?", text: "The computer may take (play on for " + next + " points, owning the cube) or pass (you win " + cube.value + " point" + (cube.value === 1 ? "" : "s") + ").", ok: "Double", cancel: "Cancel", okTone: "pri" }))) return;
-    thinking = true; refreshUI(); ui.toast("The computer is considering…", 2600);
+    if (!(await ui.confirm({ title: "Double to " + next + "?", text: "Your opponent may take (play on for " + next + " points, owning the cube) or pass (you win " + cube.value + " point" + (cube.value === 1 ? "" : "s") + ").", ok: "Double", cancel: "Cancel", okTone: "pri" }))) return;
+    thinking = true; refreshUI(); ui.toast("Your opponent is considering…", 2600);
     const token = aiToken, serial = gameSerial;
     const r = await engine.cube({ side: aiSide, mode: "take", cube: { value: cube.value, owner: cube.owner }, p: Array.from(st.p), bar: st.bar.slice(), off: st.off.slice() });
     if (serial !== gameSerial || phase !== "playing" || token !== aiToken) return;
     await sleep(500); thinking = false;
-    if (r && r.yes === false) { banner("COMPUTER PASSES", 0x58d68d, 1600); finish({ winner: playerSide, kind: 1, points: cube.value, reason: "the computer passed your double" }); return; }
-    cube.value = next; cube.owner = aiSide; await placeCube(true); banner("COMPUTER TAKES", 0xe6c565, 1300); ui.toast("Cube is now " + cube.value + " — the computer owns it", 1800);
+    if (r && r.yes === false) { banner("OPPONENT PASSES", 0x58d68d, 1600); finish({ winner: playerSide, kind: 1, points: cube.value, reason: "your opponent passed your double" }); return; }
+    cube.value = next; cube.owner = aiSide; await placeCube(true); banner("OPPONENT TAKES", 0xe6c565, 1300); ui.toast("Cube is now " + cube.value + " — your opponent owns it", 1800);
     refreshUI(); beginTurn();
   }
   function hideHint() { if (fx.hint) { fx.hint = null; refreshFX(); } }
@@ -1128,7 +1128,7 @@ register3d("backgammon3d", async (kernel, content) => {
   }
   function movesText() {
     let body = ""; for (let i = 0; i < moveLog.length; i++) body += (i % 2 === 0 ? (Math.floor(i / 2) + 1) + ") " : "   ") + moveLog[i].san + (i % 2 === 0 ? "" : "\n");
-    return `[Event "ForgeFlow Games casual game"]\n[Site "forgeflowgames.com"]\n[Game "Backgammon"]\n[White "${playerSide === W ? "Player" : (netMode ? "Opponent" : "Computer")}"]\n[Black "${playerSide === B ? "Player" : (netMode ? "Opponent" : "Computer")}"]\n\n${body}\n`;
+    return `[Event "ForgeFlow Games casual game"]\n[Site "forgeflowgames.com"]\n[Game "Backgammon"]\n[White "${playerSide === W ? "Player" : "Opponent"}"]\n[Black "${playerSide === B ? "Player" : "Opponent"}"]\n\n${body}\n`;
   }
   async function copyMoves() {
     const txt = movesText();
@@ -1151,7 +1151,7 @@ register3d("backgammon3d", async (kernel, content) => {
       case "ach": ach.openPanel(); break;
       case "double": offerDouble(); break;
       case "resign":
-        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and the computer wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
+        if (phase === "playing" && await ui.confirm({ title: "Resign this game?", text: netMode ? "You forfeit and your opponent wins." : "You forfeit the game and your opponent wins.", ok: "Resign", cancel: "Keep playing" })) resignGame();
         break;
       case "new":
         if (netMode) break;
@@ -1175,19 +1175,19 @@ register3d("backgammon3d", async (kernel, content) => {
     if (!ui) return;
     const you = sideKey(playerSide), lv = levelByKey(aiLevelKey), myP = pipsOf(playerSide), opP = pipsOf(-playerSide);
     const mySi = sIdx(playerSide), opSi = sIdx(-playerSide);
-    ui.setPlayers({ youSide: you, youName: "You", youSub: sideName(playerSide) + " · " + myP + " pips", oppName: netMode ? "Opponent" : "Computer", oppSub: (netMode ? "Online" : lv.label) + " · " + opP + " pips" });
+    ui.setPlayers({ youSide: you, youName: "You", youSub: sideName(playerSide) + " · " + myP + " pips", oppName: "Opponent", oppSub: (netMode ? "Online" : lv.label) + " · " + opP + " pips" });
     ui.setOff({ w: st.off[0], b: st.off[1] }, you);
     ui.setMoves(moveLog);
-    ui.setCubeLine(cube.enabled ? "Doubling cube: " + (cube.value === 1 ? "64 (centred)" : cube.value + (cube.owner === null ? " (centred)" : cube.owner === playerSide ? " · you own it" : " · computer owns it")) : "");
+    ui.setCubeLine(cube.enabled ? "Doubling cube: " + (cube.value === 1 ? "64 (centred)" : cube.value + (cube.owner === null ? " (centred)" : cube.owner === playerSide ? " · you own it" : " · opponent owns it")) : "");
     const myTurn = phase === "playing" && turn.side === playerSide;
     let tone = "you", text, sub = "Ivory " + st.off[0] + " off · Ebony " + st.off[1] + " off";
     if (phase === "ended") { tone = "over"; const r = gameResult; text = !r ? "Game over" : (r.winner === playerSide ? "You win" : "You lose"); sub = r ? r.reason : sub; }
-    else if (thinking) { tone = "think"; text = "Computer is thinking…"; }
+    else if (thinking) { tone = "think"; text = "Opponent is thinking…"; }
     else if (busy) { tone = "opp"; text = turn.rolled ? "Moving…" : "Rolling…"; }
     else if (turn.opening && openingWait) { text = "Opening roll"; sub = "Tap your dice cup to roll"; }
     else if (myTurn && !turn.rolled) { text = "Your roll"; sub = canDouble(playerSide) ? "Tap your cup \u2014 or double first" : "Tap your dice cup to roll"; }
     else if (myTurn) { text = "Your move"; sub = turn.rem.length ? turn.rem.length + " move" + (turn.rem.length === 1 ? "" : "s") + " left · " + turn.rem.join(" · ") : sub; if (st.bar[mySi] > 0) sub = "You're on the bar — enter first · " + sub; }
-    else { tone = "opp"; text = netMode ? "Opponent's turn" : "Computer's move"; }
+    else { tone = "opp"; text = netMode ? "Opponent's turn" : "Opponent's move"; }
     ui.setStatus({ tone, text, sub });
     // dice tiles
     const list = [];
@@ -1229,7 +1229,7 @@ register3d("backgammon3d", async (kernel, content) => {
       diceNodes[0].value = a; diceNodes[1].value = b;
       if (a === b) { banner("TIE \u2014 ROLL AGAIN", 0xe6c565, 1100); await sleep(1100); continue; }
       const first = a > b ? W : B;
-      banner((first === playerSide ? "YOU OPEN" : (netMode ? "OPPONENT OPENS" : "COMPUTER OPENS")) + " · " + Math.max(a, b) + "-" + Math.min(a, b), first === playerSide ? 0x58d68d : 0xffb089, 1700);
+      banner((first === playerSide ? "YOU OPEN" : (netMode ? "OPPONENT OPENS" : "OPPONENT OPENS")) + " · " + Math.max(a, b) + "-" + Math.min(a, b), first === playerSide ? 0x58d68d : 0xffb089, 1700);
       await sleep(1100);
       side = first; turn = { side: first, dice: [Math.max(a, b), Math.min(a, b)], rem: E.diceList([Math.max(a, b), Math.min(a, b)]), moves: [], rolled: true, opening: false };
       // the two dice now show the opening roll in the opener's colour
@@ -1297,7 +1297,7 @@ register3d("backgammon3d", async (kernel, content) => {
         { h: "BAR", p: "A checker on the bar must come back in on the opponent's home board before you can play anything else. If the point is blocked you lose that die." },
         { h: "BEAR OFF", p: "Once all fifteen are in your home board you can bear off: click the checker again, or click the tray at the right edge. A die larger than your furthest checker takes that checker off." },
         { h: "SCORE", p: "A win is 1 point. If your opponent has borne off nothing it is a <b>gammon</b> (2); if they're also stuck on the bar or in your home board it's a <b>backgammon</b> (3). With the doubling cube on, points are multiplied by the cube." },
-        { h: "CUBE", p: "Before you roll you may <b>double</b> (D): the computer takes or passes. If it takes, the cube doubles and it owns the next double. Passing loses the current stake. The cube is off by default — enable it on the title screen." },
+        { h: "CUBE", p: "Before you roll you may <b>double</b> (D): your opponent takes or passes. If they take, the cube doubles and they own the next double. Passing loses the current stake. The cube is off by default — enable it on the title screen." },
         { h: "TOOLS", p: "<b>Take back</b> (Z) undoes your last checker or, at the start of a turn, your previous turn (you keep the same roll). <b>Hint</b> (H) shows a strong play. Rotate with <b>Q</b>/<b>E</b>, flip with <b>R</b>, top view <b>T</b>; right-drag to orbit." },
       ],
       onPlay: (d) => { testDriven = false; setAIDifficulty(d); beginGame(); },

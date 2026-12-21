@@ -1,0 +1,117 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>ink probe</title>
+<style>html,body{margin:0;background:#222}canvas{display:block;image-rendering:pixelated}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+// Halo probe (2026-12-16): one fighter GLB at the game's camera scale (pitch 52 deg, distance 24.5 m, 1200 px tall
+// canvas -> ~106 px per metre), drawn twice in the same pose: body only, then body + the game's rest ink (ink.ts mode 1:
+// back faces, pushed uPx screen px along the view normal, welded normals as actors.ts mergeHull, polygonOffset 1/2,
+// depthWrite off, black at 60 %). The diff classifies every ink pixel: on the silhouette (was background) or inside
+// the body (was body: ink that is not an outline). Params: file, clip, t, px (default 1), yaw, S (canvas px, 400).
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { MeshoptSimplifier } from './build/_probe_lib/meshopt_simplifier.js';
+const HULL_LOD = q => q.get('lod') !== '0';
+const q = new URLSearchParams(location.search);
+const S = +(q.get('S') ?? 400), PX = +(q.get('px') ?? 1), YAW = +(q.get('yaw') ?? 0) * Math.PI / 180;
+const PXM = +(q.get('pxm') ?? 1200 / (2 * 24.5 * Math.tan(13 * Math.PI / 180)));           // game px per metre at the closest zoom
+const r = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+r.setPixelRatio(1); r.setSize(S, S); r.outputColorSpace = THREE.SRGBColorSpace; document.body.appendChild(r.domElement);
+const BG = new THREE.Color(0.42, 0.40, 0.33);
+const scene = new THREE.Scene(); scene.background = BG;
+scene.add(new THREE.HemisphereLight(0xfff4e0, 0x4a4538, 1.4));
+const sun = new THREE.DirectionalLight(0xfff0dd, 2.4); sun.position.set(-4, 9, 5); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(2 * Math.atan((S / 2 / PXM) / 24.5) * 180 / Math.PI, 1, +(q.get('near') ?? 1), +(q.get('far') ?? 400));   // the game's planes (camera.ts: 1, 400)
+const pitch = +(q.get('pitch') ?? 52) * Math.PI / 180;
+cam.position.set(0, 0.9 + 24.5 * Math.sin(pitch), 24.5 * Math.cos(pitch)); cam.lookAt(0, 0.9, 0);
+
+const VERT = `
+#include <common>
+#include <skinning_pars_vertex>
+uniform float uPx; uniform vec2 uRes;
+void main() {
+  #include <beginnormal_vertex>
+  #include <skinbase_vertex>
+  #include <skinnormal_vertex>
+  #include <begin_vertex>
+  #include <skinning_vertex>
+  vec4 mv = modelViewMatrix * vec4( transformed, 1.0 );
+  gl_Position = projectionMatrix * mv;
+  vec3 vn = normalMatrix * objectNormal;
+  vec2 dir = normalize( ( projectionMatrix * vec4( normalize( vn ), 0.0 ) ).xy + 1e-5 );
+  gl_Position.xy += dir * uPx * 2.0 / uRes * gl_Position.w;
+}`;
+const FRAG = `uniform float uAlpha; void main(){ gl_FragColor = vec4( 0.0, 0.0, 0.0, uAlpha ); }`;
+function weld(g) {
+  g = g.clone(); const p = g.getAttribute('position'), n = g.getAttribute('normal'); const acc = new Map(), v = new THREE.Vector3(), m = new THREE.Vector3();
+  const keys = [];
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = `${Math.round(v.x * 1e4)},${Math.round(v.y * 1e4)},${Math.round(v.z * 1e4)}`; keys.push(k);
+    m.fromBufferAttribute(n, i); const a = acc.get(k) ?? [0, 0, 0]; a[0] += m.x; a[1] += m.y; a[2] += m.z; acc.set(k, a); }
+  const N = new Float32Array(p.count * 3);
+  keys.forEach((k, i) => { const a = acc.get(k), l = Math.hypot(...a) || 1; N[i * 3] = a[0] / l; N[i * 3 + 1] = a[1] / l; N[i * 3 + 2] = a[2] / l; });
+  g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); return g;
+}
+const out = {};
+// the game's rest-outline hull LOD (lod.ts lodIndex 'hull': welded by position, ratio 0.5, error 0.006 in the mesh's own
+// units, Permissive; skipped when it keeps > 85 %), applied to the welded hull geometry (actors.ts outlineGeometry)
+await MeshoptSimplifier.ready;
+const hullStats = [];
+function hullLod(g) {
+  const pos = g.getAttribute('position'); const n = pos.count; const P = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { P[i * 3] = pos.getX(i); P[i * 3 + 1] = pos.getY(i); P[i * 3 + 2] = pos.getZ(i); }
+  let src = Uint32Array.from(g.index.array); const count = src.length;
+  const remap = MeshoptSimplifier.generatePositionRemap(P, 3); src = src.map((v) => remap[v]);
+  const scale = MeshoptSimplifier.getScale(P, 3); const target = Math.max(3, Math.floor(count * 0.5 / 3) * 3);
+  const [o] = MeshoptSimplifier.simplify(src, P, 3, target, 0.006 / scale, ['Permissive']);
+  hullStats.push([count / 3, o.length / 3]);
+  if (!o.length || o.length > count * 0.85) return g;
+  const v = g.clone(); v.setIndex(new THREE.BufferAttribute(o, 1)); return v;
+}
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get('file'));
+const root = gltf.scene; root.rotation.y = YAW; scene.add(root);
+if (q.get('h')) { const b0 = new THREE.Box3().setFromObject(root); root.scale.multiplyScalar(+q.get('h') / (b0.max.y - b0.min.y)); root.updateMatrixWorld(true); }
+const box = new THREE.Box3().setFromObject(root); root.position.y -= box.min.y; root.position.x -= (box.min.x + box.max.x) / 2; root.position.z -= (box.min.z + box.max.z) / 2;
+const clip = gltf.animations.find((a) => a.name === (q.get('clip') ?? 'idle')) ?? gltf.animations[0];
+const mixer = new THREE.AnimationMixer(root); if (clip) { mixer.clipAction(clip).play(); mixer.setTime(+(q.get('t') ?? 0.3) * clip.duration); }
+root.updateMatrixWorld(true);
+const hulls = [];
+root.traverse((o) => {
+  if (!o.isMesh || o.userData.ink) return;
+  const mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, side: THREE.BackSide, transparent: true, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, uniforms: { uPx: { value: PX }, uRes: { value: new THREE.Vector2(S, S) }, uAlpha: { value: 0.6 } } });
+  const h = o.isSkinnedMesh ? new THREE.SkinnedMesh(HULL_LOD(q) ? hullLod(weld(o.geometry)) : weld(o.geometry), mat) : new THREE.Mesh(HULL_LOD(q) ? hullLod(weld(o.geometry)) : weld(o.geometry), mat);
+  if (o.isSkinnedMesh) h.bind(o.skeleton, o.bindMatrix);
+  h.userData.ink = true; h.renderOrder = 1; h.frustumCulled = false; hulls.push([o, h]);
+});
+for (const [o, h] of hulls) o.add(h);
+const grab = () => { const gl = r.getContext(); const b = new Uint8Array(S * S * 4); gl.readPixels(0, 0, S, S, gl.RGBA, gl.UNSIGNED_BYTE, b); return b; };
+const post = (name) => new Promise((res) => r.domElement.toBlob((b) => fetch('http://127.0.0.1:8766/' + name + '.png', { method: 'POST', body: b }).then(() => res()), 'image/png'));
+for (const [, h] of hulls) h.visible = false;
+r.render(scene, cam); const A = grab(); if (q.get('save')) await post(q.get('save') + '_ink0');
+for (const [, h] of hulls) h.visible = true;
+r.render(scene, cam); const B = grab(); if (q.get('save')) await post(q.get('save') + '_ink' + PX);
+// classify
+const bg = [BG.r, BG.g, BG.b].map((c) => Math.round(new THREE.Color(c, c, c).convertLinearToSRGB().r * 255));
+const bgc = new THREE.Color().copy(BG).convertLinearToSRGB(); const bgv = [bgc.r * 255, bgc.g * 255, bgc.b * 255];
+const isBg = (X, i) => Math.abs(X[i] - bgv[0]) < 3 && Math.abs(X[i + 1] - bgv[1]) < 3 && Math.abs(X[i + 2] - bgv[2]) < 3;
+let body = 0, sil = 0, inner = 0, innerEdge = 0;
+const bodyMask = new Uint8Array(S * S);
+for (let i = 0; i < S * S; i++) bodyMask[i] = isBg(A, i * 4) ? 0 : 1;
+for (let i = 0; i < S * S; i++) {
+  const k = i * 4; const d = (A[k] + A[k + 1] + A[k + 2]) - (B[k] + B[k + 1] + B[k + 2]);
+  if (bodyMask[i]) body++;
+  if (d < 12) continue;                                                    // not inked
+  if (!bodyMask[i]) { sil++; continue; }
+  // inside the body: next to the body's own edge (1 px in) or deep inside
+  const x = i % S, y = (i / S) | 0; let edge = false;
+  for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= S || yy >= S || !bodyMask[yy * S + xx]) edge = true; }
+  if (edge) innerEdge++; else inner++;
+}
+// the body's silhouette length (px) for normalising
+let perim = 0; for (let i = 0; i < S * S; i++) if (!bodyMask[i]) { const x = i % S, y = (i / S) | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const xx = x + dx, yy = y + dy; if (xx >= 0 && yy >= 0 && xx < S && yy < S && bodyMask[yy * S + xx]) { perim++; break; } } }
+Object.assign(out, { file: q.get('file'), clip: clip?.name, px: PX, bodyPx: body, perimPx: perim, silInkPx: sil, innerInkPx: inner, innerEdgeInkPx: innerEdge,
+  innerInkPerBody: +(inner / body).toFixed(4), hull: hullStats, silCover: +(sil / perim).toFixed(3) });
+window.__out = out; document.title = 'done';
+</script></body></html>

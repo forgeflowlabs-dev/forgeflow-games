@@ -10,7 +10,8 @@ Play chips only: no real money, purchases, ads or paywall anywhere in this game.
   player's own system fonts. Nothing downloaded.
 - **Sound effects and music**: 100% procedural WebAudio (`runtime/3d/pk_sfx.js`) and the shared procedural board-game music engine
   (`runtime/3d/ffg_boardmusic.js`, theme "poker"). No samples are played.
-- **Avatars**: generated as SVG in code (`avatarSvg` in `runtime/3d/pk_ui.js`).
+- **Avatars** (30 people + 10 emblems, 2026-12): original vector portraits composed in code for this game
+  (`runtime/3d/pk_avatars.js`, layered SVG shapes; no image files, no third-party art or icon set). Licence: same as the game code.
 - **Engine**: [three.js](https://threejs.org) r172 (MIT), loaded from the jsDelivr CDN through the page import map.
 - **Online play**: [supabase-js](https://github.com/supabase/supabase-js) v2 (MIT), loaded from esm.sh only when a player opens Play Online;
   uses Supabase Realtime Broadcast + Presence only (no database). The anon key in `pk_online.js` is a public client key by design.

@@ -23,7 +23,7 @@ Scenarios (each page: ?dev=1&net=<relay>&autopilot=<n>&netdur=<s>, so the ?net= 
   L2  QUICK MATCH on both → both reach MATCH FOUND → the match starts by itself → REMATCH / LEAVE after the horn → only A
       presses REMATCH: when the window ends A is re-queued: the search card is back, the victory slate and the match UI
       are gone, the lobby runs behind (the post → connecting path net/ui/screens.ts route() handles) → B LEAVE → both home.
-  L3  QUICK MATCH FFA · WASHOUT alone → NO ONE ELSE YET → PLAY VS BOTS starts exactly ONE offline match with that mode and rule
+  L3  QUICK MATCH FFA · WASHOUT alone → NO ONE ELSE YET → PLAY SOLO starts exactly ONE offline match with that mode and rule
       (api.playBotsInstead() owns it; the screens must not start a second one) and the online screens are gone.
   L4  the invite: the room's invite link carries ?room=<code>; a page opened on it shows JOIN ROOM with the code filled and JOIN lands
       in that room; unnamed players are GUEST-XXXX (and different); a dead code gives NO ROOM WITH THAT CODE.
@@ -331,7 +331,7 @@ def scenario_l2(browser, base, relay, netdur):
             p.close()
 
 
-# ───────────────────────────── L3: solo → PLAY VS BOTS ─────────────────────────────
+# ───────────────────────────── L3: solo → PLAY SOLO ─────────────────────────────
 def scenario_l3(browser, base, relay, netdur):
     tag = "L3"
     C = Page(browser, "C", url_for(base, relay, 51, netdur))
@@ -352,7 +352,7 @@ def scenario_l3(browser, base, relay, netdur):
         C.click("#dfo-bots")
         check("%s: the online screens are gone" % tag, bool(C.wait("() => (%s)() === null || null" % SCREEN_JS, 30)), str(C.screen()))
         ph = C.wait("() => (%s)() === 'play' || null" % PHASE_JS, 150)
-        check("%s: PLAY VS BOTS started an offline match" % tag, bool(ph), str(C.ev(PHASE_JS)))
+        check("%s: PLAY SOLO started an offline match" % tag, bool(ph), str(C.ev(PHASE_JS)))
         info = C.ev("() => { try { const s = window.__DF__.state(); return { matchMode: s.matchMode, phase: s.phase, wash: /wash/i.test(document.body.innerText) }; } catch (e) { return null; } }")
         check("%s: it is FREE-FOR-ALL · WASHOUT (the choice made on the home screen)" % tag, bool(info) and info.get("matchMode") == "ffa" and info.get("wash") is True, json.dumps(info))
         C.shot("l3_bots")

@@ -3668,8 +3668,9 @@ export function update(W, dt) {
     // Teach the cut where the player is actually looking. The CUT [SPACE] button
     // above is correct but it lives at right:40px bottom:120px — the corner — on
     // the one screen where a first-timer is watching the ground rush up. The
-    // canopy owns 110 m of a ~245 m descent at 5.5 m/s, the slowest speed in the
-    // game, so cutting it is worth ~6.6 s. Stops appearing after three recorded
+    // canopy owns the last 80 m of a ~245 m descent at 5.5 m/s (r7 feel: it opened at 110 m),
+    // the slowest fall in the game, so cutting it at the auto-open and riding the 22 m floor lands
+    // ~7.6 s sooner (22.4 s vs 14.8 s from 245 m, the 60 Hz glide replay). Stops appearing after three recorded
     // matches.
     if (R.chuteHint) {
       const green = ((W.progress && W.progress.career && W.progress.career.matches) || 0) < 3;
@@ -5233,22 +5234,28 @@ function regrabCursor(W) {
   if (R.pause || R.settings || R.post || R.death || R.howto || R.career) return;
   const dom = W.kernel && W.kernel.renderer && W.kernel.renderer.domElement;
   if (!dom || !dom.requestPointerLock || document.pointerLockElement === dom) return;
-  let done = false;
+  let done = false, evT = 0;
   const fin = (ok) => {
     if (done) return;
     done = true;
+    clearTimeout(evT);
     document.removeEventListener("pointerlockchange", onChange);
-    document.removeEventListener("pointerlockerror", onErr);
+    document.removeEventListener("pointerlockerror", onEvErr);
     if (ok) W._suppressNextShot = false;
     else if (R.lookHint && W.player && W.player.alive) R.lookHint.style.display = "block";
     W._mapRegrab = ok ? "locked" : "hint";        // test surface (read-only by probes)
   };
   const onChange = () => { if (document.pointerLockElement === dom) fin(true); };
   const onErr = () => fin(false);
+  // (r7 feel) a refused RAW request also fires pointerlockerror while the shared helper is already asking plainly: the event is
+  // judged a moment later (a lock by then wins); the helper's own onErr (the plain request refused) is final at once
+  const onEvErr = () => { if (!done && !evT) evT = setTimeout(() => { evT = 0; if (document.pointerLockElement === dom) fin(true); else fin(false); }, 300); };
   document.addEventListener("pointerlockchange", onChange);
-  document.addEventListener("pointerlockerror", onErr);
+  document.addEventListener("pointerlockerror", onEvErr);
   W._mapRegrab = "asked";
-  try { const pr = dom.requestPointerLock(); if (pr && pr.catch) pr.catch(onErr); } catch (e) { onErr(); }
+  // (r7 feel) the SAME request as a click (player.js W.lockMouse: raw mouse unless the setting is off, plain retry on a refusal)
+  if (W.lockMouse) W.lockMouse(onErr);
+  else { try { const pr = dom.requestPointerLock(); if (pr && pr.catch) pr.catch(onErr); } catch (e) { onErr(); } }
 }
 
 function toggleBigMap(W) {
@@ -6706,6 +6713,8 @@ function showSettings(W, tab) {
     const C2 = P.controls;
     kbd(slider(C2, "Mouse sensitivity", W.settings.sensitivity / 2, (v) => { W.settings.sensitivity = v * 2; save(W); }, { min: 0.075 }));   // never 0: that killed mouse-look
     kbd(slider(C2, "ADS sensitivity", W.settings.adsSensitivity / 2, (v) => { W.settings.adsSensitivity = v * 2; save(W); }, { min: 0.075 }));
+    // (r7 feel) read by player.js W.lockMouse: ON asks the pointer lock for raw (unaccelerated) mouse; applies from the next lock
+    kbd(optRow(C2, "Raw mouse input", [["OFF", false], ["ON", true]], W.settings.rawMouse !== false, (v) => { W.settings.rawMouse = v; save(W); rerender(); }, "rawmouse"));
     // the live binding in the label, not a hardcoded SHIFT - Sprint is rebindable below
     const spK = (() => { const ph = physFor(W, "ShiftLeft"); return ph ? keyLabel(ph) : "SHIFT"; })();
     kbd(optRow(C2, "Sprint (" + spK + ")", [["HOLD", false], ["TOGGLE", true]], !!W.settings.sprintToggle, (v) => { W.settings.sprintToggle = v; save(W); rerender(); }, "sprint"));

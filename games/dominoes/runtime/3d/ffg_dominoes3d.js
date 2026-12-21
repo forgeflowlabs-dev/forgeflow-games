@@ -93,7 +93,7 @@ register3d("dominoes3d", async (kernel, content) => {
   const engine = createEngineClient({ simBase: SIM_BASE, query: _V });
   const tw = (o) => new Promise((res) => kernel.tween(Object.assign({}, o, { onComplete: () => { if (o.onComplete) o.onComplete(); res(); } })));
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const seatName = (i) => (i === 0 ? "You" : (G.n === 2 ? "Computer" : "Computer " + "ABC"[i - 1]));
+  const seatName = (i) => (i === 0 ? "You" : (G.n === 2 ? "Rival" : "Rival " + "ABC"[i - 1]));
   const seatInitial = (i) => (i === 0 ? "Y" : (G.n === 2 ? "C" : "ABC"[i - 1]));
 
   // portrait = phone held upright: a different arrangement of the same table
@@ -702,7 +702,7 @@ register3d("dominoes3d", async (kernel, content) => {
   }
   async function resignRound() {
     if (phase !== "playing" || roundOver) return;
-    if (!(await ui.confirm({ title: "Resign this round?", text: G.target ? "You forfeit the round: the lightest computer hand scores your pips." : "You forfeit the round and the computer wins.", ok: "Resign", cancel: "Keep playing" }))) return;
+    if (!(await ui.confirm({ title: "Resign this round?", text: G.target ? "You forfeit the round: the lightest rival hand scores your pips." : "You forfeit the round and your rival wins.", ok: "Resign", cancel: "Keep playing" }))) return;
     endRoundSynthetic("resign", "You resigned the round");
   }
   async function copyMoves() {
@@ -796,7 +796,7 @@ register3d("dominoes3d", async (kernel, content) => {
             items.forEach(([v, text, aria]) => { const b = mk("button", CHIP + (minW ? ";min-width:" + minW + "px" : ""), text); b.dataset.v = v; b.setAttribute("aria-label", aria || text); b.onclick = () => { setter(v); savePrefs(); mark(); if (label === "OPPONENTS") menuNote(); }; r.appendChild(b); });
             mark(); sec.appendChild(r);
           };
-          group("OPPONENTS", [[1, "1 computer"], [2, "2 computers"], [3, "3 computers"]], () => prefs.n - 1, (v) => { prefs.n = +v + 1; }, 108);
+          group("OPPONENTS", [[1, "1 opponent"], [2, "2 opponents"], [3, "3 opponents"]], () => prefs.n - 1, (v) => { prefs.n = +v + 1; }, 108);
           group("GAME", [[0, "Quick round"], [50, "To 50"], [100, "To 100"], [150, "To 150"], [200, "To 200"]], () => prefs.target, (v) => { prefs.target = +v; }, 84);
           group("VARIANT", [["draw", "Draw game", "Draw from the boneyard when stuck"], ["block", "Block game", "No drawing: pass when stuck"]], () => prefs.variant, (v) => { prefs.variant = v; }, 112);
           const note = mk("div", "font-size:11px;opacity:.6;letter-spacing:.5px;min-height:14px"); sec.appendChild(note);

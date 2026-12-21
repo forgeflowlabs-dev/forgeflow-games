@@ -118,7 +118,7 @@ export class SeatPlay {
     const rows = [];
     rows.push('<div style="color:#7CFC9A">● Seat 1 — ' + (this.isHost ? "You (host)" : "Host") + "</div>");
     for (let s = 1; s < humans; s++) { const pid = peers[s - 1]; rows.push('<div style="opacity:' + (pid ? 1 : .4) + '">' + (pid ? "● Seat " + (s + 1) + " — " + (this._lobbyPeers.get(pid).name || "Player") : "○ Seat " + (s + 1) + " — waiting…") + "</div>"); }
-    for (let s = humans; s < this.gcfg.total; s++) rows.push('<div style="color:#9bb8ff">◆ Seat ' + (s + 1) + " — AI</div>");
+    for (let s = humans; s < this.gcfg.total; s++) rows.push('<div style="color:#9bb8ff">◆ Seat ' + (s + 1) + " — Opponent</div>");
     return rows.join("");
   }
   _hostPanel() {
@@ -129,7 +129,7 @@ export class SeatPlay {
     const humans = this.gcfg.total - this.gcfg.ais;
     const step = (label, val, dec, inc) => { const w = el("div", "display:flex;align-items:center;justify-content:center;gap:10px;margin:4px"); w.appendChild(el("span", "font-size:13px;opacity:.85;min-width:110px;text-align:right", label)); const b1 = btn("–", dec, false); b1.style.minWidth = "40px"; const v = el("span", "font-size:20px;font-weight:800;min-width:26px", String(val)); const b2 = btn("+", inc, false); b2.style.minWidth = "40px"; w.append(b1, v, b2); return w; };
     this.overlay.appendChild(step("PLAYERS", this.gcfg.total, () => this._setCfg(this.gcfg.total - 1, this.gcfg.ais), () => this._setCfg(this.gcfg.total + 1, this.gcfg.ais)));
-    this.overlay.appendChild(step("AI OPPONENTS", this.gcfg.ais, () => this._setCfg(this.gcfg.total, this.gcfg.ais - 1), () => this._setCfg(this.gcfg.total, this.gcfg.ais + 1)));
+    this.overlay.appendChild(step("OPPONENTS", this.gcfg.ais, () => this._setCfg(this.gcfg.total, this.gcfg.ais - 1), () => this._setCfg(this.gcfg.total, this.gcfg.ais + 1)));
     this.overlay.appendChild(el("div", "margin:8px 0 2px;font-size:13px;opacity:.85;text-align:left;min-width:240px", this._rosterHtml()));
     const needJoin = humans - 1, have = this._lobbyPeers.size;
     const ready = have >= needJoin;

@@ -1,0 +1,30 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+10:52:00 | INFO: Data are loaded, start creating Blender stuff
+10:52:00 | INFO: Blender create Mesh node Mesh_0
+10:52:00 | INFO: glTF import finished in 0.08s
+[propv5] body verts 6927, segment scale 0.8855
+[propv5] palm side: tip curl 0.0308 m, anatomical agree True
+10:52:01 | INFO: Data are loaded, start creating Blender stuff
+10:52:01 | INFO: Blender create Mesh node 0
+10:52:01 | INFO: glTF import finished in 0.02s
+[propv5] grip digits {"Middle": [[32, 32, 18], 0.0001, 0], "Thumb": [[-42, 22, -2], 0.0021, 0]}
+INFO Draco mesh compression is available, use library at C:\Program Files\Blender Foundation\Blender 5.1\5.1\scripts\addons_core\io_scene_gltf2\extern_draco.dll
+10:52:01 | INFO: Starting glTF 2.0 export
+10:52:01 | INFO: Extracting primitive: Mesh_0
+10:52:02 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+10:52:02 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+10:52:02 | INFO: Primitives created: 2
+10:52:02 | INFO: Finished glTF 2.0 export in 1.3872766494750977 s
+00:07.360  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_nurrow_grip_0.png'
+00:07.407  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_nurrow_grip_1.png'
+00:07.438  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_nurrow_grip_2.png'
+00:07.469  render           | Saved: 'C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_fighters_C\shots\_v5_nurrow_grip_3.png'
+
+[propv5] {"fighter": "nurrow", "segment_scale": 0.8855, "body_verts": 6927, "body_height_pre_m": 2.13, "grip": {"side": "Right", "forearm_hand_twist_deg": 45.7, "wrist_deviation_deg": 32.0, "axis_vs_vertical_deg": 20.7, "prop_len_m": 0.62, "grip_radius_before_m": 0.0165, "grip_radius_m": 0.014, "digits": {"Middle": {"flex_deg": [32, 32, 18], "joints": [{"flex_deg": 32, "gap_m": 0.0108}, {"flex_deg": 32, "gap_m": 0.0214}, {"flex_deg": 18, "gap_m": null}], "closest_gap_m": 0.0001, "verts_inside_handle": 0}, "Thumb": {"flex_deg": [-42, 22, -2], "joints": [{"flex_deg": -42, "gap_m": null}, {"flex_deg": 22, "gap_m": 0.0024}, {"flex_deg": -2, "gap_m": 0.0021}], "closest_gap_m": 0.0021, "verts_inside_handle": 0}}, "grip_from_end_m": 0.446, "prop_lowest_rest_m": 0.534, "surface": {"tris": 3112, "open_edges": 1108, "nonmanifold_edges": 0}}, "prop_end_widths_top_bottom": [0.0813, 0.1204], "rest_clearance": {"prop_blade": {"min_m": 0.0807, "verts_within_1cm": 0}}, "joined_verts": 9071, "materials": ["Material_0", "prop_blade"], "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_C\\meshy\\nurrow_v5a\\rigged.glb", "out_bytes": 68810584}
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit

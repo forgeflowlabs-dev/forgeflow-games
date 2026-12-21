@@ -1,0 +1,53 @@
+{
+  "dunsom": {
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_icon.png",
+    "looks": {
+      "dunsom_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_base_splash.webp"
+      },
+      "dunsom_highrim": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_highrim_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_highrim_splash.webp"
+      },
+      "dunsom_almanac": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_almanac_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\dunsom_almanac_splash.webp"
+      }
+    }
+  },
+  "ardit": {
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_icon.png",
+    "looks": {
+      "ardit_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_base_splash.webp"
+      },
+      "ardit_chalkline": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_chalkline_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_chalkline_splash.webp"
+      },
+      "ardit_first_bell": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_first_bell_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\ardit_first_bell_splash.webp"
+      }
+    }
+  },
+  "lisvel": {
+    "icon": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_icon.png",
+    "looks": {
+      "lisvel_base": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_base_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_base_splash.webp"
+      },
+      "lisvel_gorgewalk": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_gorgewalk_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_gorgewalk_splash.webp"
+      },
+      "lisvel_almanac": {
+        "portrait": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_almanac_portrait.webp",
+        "splash": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_art_dsl_2026-12\\lisvel_almanac_splash.webp"
+      }
+    }
+  }
+}

@@ -162,7 +162,7 @@ export function createMenu(cfg) {
     const two = mk("div", "em-two"); two.appendChild(sec("Players", "users", pl)); two.appendChild(sec("Humans at this screen", "user", hs)); w.appendChild(two);
     const dc = mk("div", "em-cards"); LV.forEach(([id, name, d, icon]) => { const c = mk("button", "em-card", `<span class="t">${ic(icon, 18)}${name}</span><span class="d">${d}</span>`); c.type = "button"; c.dataset.v = id; c.onclick = () => { prefs.level = id; savePrefs(); mark(); }; dc.appendChild(c); });
     const mark = () => Array.prototype.forEach.call(dc.children, (c) => c.classList.toggle("on", c.dataset.v === prefs.level)); mark();
-    w.appendChild(sec("Computer difficulty", "crown", dc));
+    w.appendChild(sec("Difficulty", "crown", dc));
     const oc = mk("div", "em-cards"); OPT.forEach(([k, name, d, icon]) => { const c = mk("button", "em-card", `<span class="t">${ic(icon, 18)}${name}</span><span class="d">${d}</span>`); c.type = "button"; c.setAttribute("aria-pressed", String(!!prefs[k])); const sync = () => { c.classList.toggle("on", !!prefs[k]); c.setAttribute("aria-pressed", String(!!prefs[k])); }; c.onclick = () => { prefs[k] = !prefs[k]; savePrefs(); sync(); }; sync(); oc.appendChild(c); });
     w.appendChild(sec("Rules", "wand", oc));
     const two2 = mk("div", "em-two");

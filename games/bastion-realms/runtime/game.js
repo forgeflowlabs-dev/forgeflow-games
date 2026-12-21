@@ -12,7 +12,7 @@ import { buildTowerMesh, animateTower, aimTower } from './view/towers3d.js';
 import { createFx } from './view/fx.js';
 import { lightRig } from './core/engine3d.js';
 import { loadProfile, saveProfile, recordResult, recordEndless } from './core/save.js';
-import { evaluateAchievements } from './data/achievements.js';
+import { evaluateAchievements, mergeCounters as mergeSimCounters } from './data/achievements.js';
 
 const SHOT_SFX = {
   bolt: ['wood_light', 0.5], sniper: ['knife', 0.55], ember: null, frost: null,
@@ -498,25 +498,8 @@ export function createGame(env) {
     }, 1400);
   }
 
-  function mergeCounters() {
-    const p = loadProfile();
-    const s = g.sim.stats;
-    const c = p.counters;
-    c.kills += s.kills; c.burns += s.burnsApplied; c.freezes += s.freezeProcs;
-    c.chains += s.chainHits; c.poisonTicks += Math.round(s.poisonTicks); c.sold += s.sold;
-    if (g.sim.phase === 'won') {
-      c.wins += 1;
-      if (g.sim.stars() >= 3) c.flawlessWins += 1;
-    }
-    const types = new Set(c.typesBuilt);
-    const maxed = new Set(c.maxedTypes);
-    for (const tw of g.sim.towers) {
-      types.add(tw.type);
-      if (tw.level === 2) maxed.add(tw.type);
-    }
-    // also count sold/dead towers via stats events — towers list is fine for most
-    c.typesBuilt = [...types]; c.maxedTypes = [...maxed];
-  }
+  // folds this level's sim stats into the profile counters (logic lives in data/achievements.js so it is testable headless)
+  function mergeCounters() { mergeSimCounters(loadProfile(), g.sim); }
 
   function nextLevelTarget() {
     if (g.endless) return null;
@@ -526,6 +509,14 @@ export function createGame(env) {
   }
 
   function quitToMap() {
+    // Endless has no win screen: leaving mid-run still banks the wave reached, so 'wave 25' cannot be lost by quitting
+    if (g.endless && g.sim && g.running && !g.resultShown && g.sim.waveIdx >= 0) {
+      recordEndless(g.bi, g.sim.waveIdx + 1);
+      mergeCounters();
+      const fresh = evaluateAchievements();
+      saveProfile();
+      for (const a of fresh) ui.toast(`🏅 <b>${a.name}</b><br>${a.desc}`, true);
+    }
     g.running = false;
     clearScene();
     scene.fog = null;
@@ -673,7 +664,7 @@ export function createGame(env) {
       audio.play('ui_click', { vol: 0.4 });
     },
     startWave() {
-      const r = g.sim?.startWave();
+      const r = g.sim?.callWave();
       if (r?.ok) audio.play('ui_confirm', { vol: 0.5 });
     },
     setSpeed(n) { g.speed = n; g.usedSpeeds.add(n); },

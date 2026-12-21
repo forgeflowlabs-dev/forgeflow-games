@@ -1,0 +1,52 @@
+{
+ "Left": {
+  "palm": "Bone_037",
+  "renamed": {
+   "Bone_066": "mixamorig:LeftHandThumb1",
+   "Bone_065": "mixamorig:LeftHandThumb2",
+   "Bone_064": "mixamorig:LeftHandThumb3",
+   "Bone_063": "mixamorig:LeftHandThumb4",
+   "Bone_078": "mixamorig:LeftHandIndex1",
+   "Bone_077": "mixamorig:LeftHandIndex2",
+   "Bone_076": "mixamorig:LeftHandIndex3",
+   "Bone_075": "mixamorig:LeftHandIndex4",
+   "Bone_082": "mixamorig:LeftHandMiddle1",
+   "Bone_081": "mixamorig:LeftHandMiddle2",
+   "Bone_080": "mixamorig:LeftHandMiddle3",
+   "Bone_079": "mixamorig:LeftHandMiddle4",
+   "Bone_074": "mixamorig:LeftHandRing1",
+   "Bone_073": "mixamorig:LeftHandRing2",
+   "Bone_072": "mixamorig:LeftHandRing3",
+   "Bone_071": "mixamorig:LeftHandRing4",
+   "Bone_070": "mixamorig:LeftHandPinky1",
+   "Bone_069": "mixamorig:LeftHandPinky2",
+   "Bone_068": "mixamorig:LeftHandPinky3",
+   "Bone_067": "mixamorig:LeftHandPinky4"
+  }
+ },
+ "Right": {
+  "palm": "Bone_033",
+  "renamed": {
+   "Bone_046": "mixamorig:RightHandThumb1",
+   "Bone_045": "mixamorig:RightHandThumb2",
+   "Bone_044": "mixamorig:RightHandThumb3",
+   "Bone_043": "mixamorig:RightHandThumb4",
+   "Bone_062": "mixamorig:RightHandIndex1",
+   "Bone_061": "mixamorig:RightHandIndex2",
+   "Bone_060": "mixamorig:RightHandIndex3",
+   "Bone_059": "mixamorig:RightHandIndex4",
+   "Bone_058": "mixamorig:RightHandMiddle1",
+   "Bone_057": "mixamorig:RightHandMiddle2",
+   "Bone_056": "mixamorig:RightHandMiddle3",
+   "Bone_055": "mixamorig:RightHandMiddle4",
+   "Bone_054": "mixamorig:RightHandRing1",
+   "Bone_053": "mixamorig:RightHandRing2",
+   "Bone_052": "mixamorig:RightHandRing3",
+   "Bone_051": "mixamorig:RightHandRing4",
+   "Bone_050": "mixamorig:RightHandPinky1",
+   "Bone_049": "mixamorig:RightHandPinky2",
+   "Bone_048": "mixamorig:RightHandPinky3",
+   "Bone_047": "mixamorig:RightHandPinky4"
+  }
+ }
+}

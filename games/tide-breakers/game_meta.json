@@ -1,7 +1,7 @@
 {
   "title": "Tide Breakers",
   "short_description": "Free-movement turn-based naval combat — drive your fleet across open water and trade salvos. No grid.",
-  "description": "Tide Breakers is a 3D open-water naval skirmish. Your warships DRIVE freely: each turn every ship spends actions to steer to a new position (capped by its speed and turn rate) and to fire its guns (limited by range, a firing arc, and line of sight). Enemies are always visible — this is a tactical duel of angles and positioning. Line up a broadside, close the distance for full damage, or use a friendly hull to block a shot. Sink the whole enemy fleet to win. Single-player vs an AI that maneuvers for firing solutions, on a reflective 3D ocean.",
+  "description": "Tide Breakers is a 3D open-water naval skirmish. Your warships DRIVE freely: each turn every ship spends actions to steer to a new position (capped by its speed and turn rate) and to fire its guns (limited by range, a firing arc, and line of sight). Enemies are always visible — this is a tactical duel of angles and positioning. Line up a broadside, close the distance for full damage, or use a friendly hull to block a shot. Sink the whole enemy fleet to win. Single-player against a rival fleet that maneuvers for firing solutions, on a reflective 3D ocean.",
   "genre": "strategy",
   "sub_genre": "naval-tactics",
   "difficulty": "medium",

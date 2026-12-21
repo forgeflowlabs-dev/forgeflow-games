@@ -1,0 +1,39 @@
+BlenderMCP: cannot start server in background mode (blender -b) - commands would never execute
+BlenderMCP: run Blender with a GUI, or use a virtual display: xvfb-run -a blender
+BlenderMCP addon registered
+BlenderMCP server stopped
+BlenderMCP addon unregistered
+23:13:16 | INFO: Data are loaded, start creating Blender stuff
+23:13:16 | INFO: Blender create Mesh node 0
+23:13:22 | INFO: glTF import finished in 6.76s
+23:13:22 | INFO: Data are loaded, start creating Blender stuff
+23:13:22 | INFO: Blender create Mesh node 0
+23:13:23 | INFO: glTF import finished in 0.16s
+C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_pilot_2026-12\tools\bl_bake_low.py:37: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if m and m.use_nodes:
+[bake] {"high": [{"name": "Mesh_0", "tris": 2868068, "uv_layers": ["UVMap"], "images": [{"image": "Image_0", "size": [4096, 4096], "to": ["Base Color"]}, {"image": "Image_1", "size": [2048, 2048], "to": ["Color"]}, {"image": "Image_2", "size": [4096, 4096], "to": ["Color"]}]}], "low": [{"name": "Mesh_0.001", "tris": 56130, "uv_layers": ["UVMap"], "images": [{"image": "Image_0.001", "size": [2048, 2048], "to": ["Color"]}]}]}
+[bake] bbox high [[-0.7075999975204468, -0.3131999969482422, -0.9505000114440918], [0.7077999711036682, 0.31369999051094055, 0.9501000046730042]] low [[-0.7074999809265137, -0.313400000333786, -0.9503999948501587], [0.7084000110626221, 0.31349998712539673, 0.9505000114440918]]
+[bake] high channels {'Base Color': True, 'Roughness': True, 'Metallic': True, 'Normal': True}
+[bake] cage extrusion 0.0294 m
+C:\Users\TestRun\Claude Claw\forgeflow-games\pipeline\art\vale_meshy_pilot_2026-12\tools\bl_bake_low.py:92: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  lm = bpy.data.materials.new("low_baked"); lm.use_nodes = True; L.data.materials.append(lm)
+Info: Baking map saved to internal image, save it externally or pack it
+[bake] baked DIFFUSE -> C:/Users/TestRun/Claude Claw/forgeflow-games/pipeline/art/vale_meshy_pilot_2026-12/meshy/v4/dunsom\low_basecolor.png
+Info: Baking map saved to internal image, save it externally or pack it
+[bake] baked NORMAL -> C:/Users/TestRun/Claude Claw/forgeflow-games/pipeline/art/vale_meshy_pilot_2026-12/meshy/v4/dunsom\low_normal.png
+Info: Baking map saved to internal image, save it externally or pack it
+[bake] baked ROUGHNESS -> C:/Users/TestRun/Claude Claw/forgeflow-games/pipeline/art/vale_meshy_pilot_2026-12/meshy/v4/dunsom\low_roughness.png
+Info: Baking map saved to internal image, save it externally or pack it
+[bake] baked EMIT -> C:/Users/TestRun/Claude Claw/forgeflow-games/pipeline/art/vale_meshy_pilot_2026-12/meshy/v4/dunsom\low_metallic.png
+INFO Draco mesh compression is available, use library at C:\Program Files\Blender Foundation\Blender 5.1\5.1\scripts\addons_core\io_scene_gltf2\extern_draco.dll
+23:16:53 | INFO: Starting glTF 2.0 export
+23:16:53 | INFO: Extracting primitive: Mesh_0.001
+23:16:56 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+23:16:56 | INFO: Primitives created: 1
+23:16:56 | INFO: Finished glTF 2.0 export in 2.3579986095428467 s
+
+[bake] wrote C:/Users/TestRun/Claude Claw/forgeflow-games/pipeline/art/vale_meshy_pilot_2026-12/meshy/v4/dunsom\low_baked.glb
+Blender 5.1.2 (hash ec6e62d40fa9 built 2026-05-19 01:37:34)
+
+Blender quit
+EXIT 0

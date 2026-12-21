@@ -53,7 +53,7 @@ export function createOnline(ctx) {
       loadState(str) { const st = typeof str === "string" ? JSON.parse(str) : str; hooks.setState(st); hooks.rebuild(); hooks.refreshUI(); },
       setStatusLine() {},
       end(r) { lastEnd = r; clearInterval(wd); if (r && r.reason) { try { ui.toast(r.reason, 4000); } catch (e) {} try { ui.confirm({ title: "Match ended", text: r.reason, ok: "Back to menu", cancel: "Stay" }).then((y) => { if (y) hooks.goMenu(); }); } catch (e) {} } },
-      onPeerDrop(seat) { try { ui.toast("A player left — a computer takes their seat", 2600); } catch (e) {} },
+      onPeerDrop(seat) { try { ui.toast("A player left — their seat is held", 2600); } catch (e) {} },
       boardHash() { const s = hooks.getState(); return s ? E.boardHash(s) : null; },
       testPlayOne() { const s = hooks.getState(); if (!turn || !s || s.over || s.turn !== turn.mySeat) return false; playAuto(turn.mySeat, true); return true; },
     });

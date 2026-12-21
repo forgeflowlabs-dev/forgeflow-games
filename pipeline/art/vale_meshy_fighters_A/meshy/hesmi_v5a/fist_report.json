@@ -1,0 +1,26 @@
+{
+ "fid": "hesmi",
+ "middle_deg": [
+  80.0,
+  95.0,
+  70.0
+ ],
+ "thumb_deg": [
+  35.0,
+  30.0
+ ],
+ "Right": {
+  "middle_sign": -1,
+  "thumb_sign": -1,
+  "tip_to_thumb_m": 0.145
+ },
+ "Left": {
+  "middle_sign": -1,
+  "thumb_sign": -1,
+  "tip_to_thumb_m": 0.154
+ },
+ "faces_moved": 760,
+ "faces_flipped": 75,
+ "out": "C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_meshy_fighters_A\\meshy\\hesmi_v5a\\rigged.glb",
+ "out_bytes": 44808636
+}

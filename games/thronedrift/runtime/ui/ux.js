@@ -88,7 +88,7 @@ export function installUX(HUD) {
       ${row("Bosses", "every 5th level. Read the red ground telegraphs and step out. Bosses enrage at half health")}
       ${row("Difficulty", "Normal is the baseline. Higher tiers add danger and score. Mutators stack more risk for more score")}
       ${row("Statuses", "<b style='color:#b0a0ff'>SHOCK</b> stuns, <b style='color:#ff8a3a'>BURN</b> melts over time, <b style='color:#8ae0ff'>FROST</b> slows. Fire and frost linger on the ground: herd foes through them. Chain hits fast to grow the combo multiplier up to 32x")}
-      ${row("Versus", "Duel, 2v2, FFA against AI (Easy to Brutal) or ONLINE DUEL against a real player with a room code")}`;
+      ${row("Versus", "Duel, 2v2, FFA against rivals (Easy to Brutal) or ONLINE DUEL against a real player with a room code")}`;
   };
   P.showHowTo = function (backFn) {
     if (!backFn) backFn = () => this.showTitle();

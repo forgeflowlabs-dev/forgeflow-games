@@ -1,0 +1,80 @@
+{
+ "desk1": {
+  "menu": {
+   "frames": 241,
+   "avg": 16.65,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 16.8,
+   "over33": 0
+  },
+  "hand": {
+   "frames": 359,
+   "avg": 16.72,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 33.4,
+   "over33": 0
+  },
+  "render": {
+   "pixelRatio": 1,
+   "dpr": 1,
+   "slow": false,
+   "quality": "med"
+  }
+ },
+ "desk2": {
+  "menu": {
+   "frames": 227,
+   "avg": 17.64,
+   "p50": 16.7,
+   "p95": 16.8,
+   "p99": 33.3,
+   "max": 200.1,
+   "over33": 2
+  },
+  "hand": {
+   "frames": 280,
+   "avg": 21.47,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 28.6,
+   "max": 716.6,
+   "over33": 2
+  },
+  "render": {
+   "pixelRatio": 1.55,
+   "dpr": 2,
+   "slow": false,
+   "quality": "med"
+  }
+ },
+ "phone3": {
+  "menu": {
+   "frames": 241,
+   "avg": 16.64,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 16.8,
+   "over33": 0
+  },
+  "hand": {
+   "frames": 360,
+   "avg": 16.67,
+   "p50": 16.7,
+   "p95": 16.7,
+   "p99": 16.8,
+   "max": 18.7,
+   "over33": 0
+  },
+  "render": {
+   "pixelRatio": 2,
+   "dpr": 3,
+   "slow": false,
+   "quality": "med"
+  }
+ }
+}

@@ -51,14 +51,14 @@ export const ONLINE_TEXT = {
   connecting: 'CONNECTING…', finding: 'FINDING PLAYERS…', solo: 'NO ONE ELSE YET', found: 'MATCH FOUND!', joiningMatch: 'JOINING THE MATCH…',
   hostLeft: 'HOST LEFT', hostLeftLine: 'Picking a new host — hang on…',
   queueLine: 'Your match starts as soon as other players are found. Playing with a friend? You must both pick the SAME mode and rule, or use CREATE ROOM and send them the code.',
-  keepWaiting: 'KEEP WAITING', playBots: 'PLAY VS BOTS', cancel: 'CANCEL',
+  keepWaiting: 'KEEP WAITING', playBots: 'PLAY SOLO', cancel: 'CANCEL',
   room: 'ROOM', share: 'Share this code with a friend. They pick JOIN ROOM and enter it.',
-  roomHint: 'Up to 8 players · bots fill the rest',
+  roomHint: 'Up to 8 players',
   copyCode: 'COPY CODE', copyLink: 'COPY INVITE LINK', shareBtn: 'SHARE',
-  players: 'PLAYERS', bot: 'BOT', you: 'YOU', owner: 'OWNER', kick: 'KICK', sure: 'SURE?',
+  players: 'PLAYERS', bot: 'RIVAL', you: 'YOU', owner: 'OWNER', kick: 'KICK', sure: 'SURE?',
   start: 'START', leave: 'LEAVE', needTwo: 'Waiting for one more player — share the code.',
   waitOwner: (n: string): string => `Waiting for ${n} to start the match.`,
-  ready: (n: number, cap: number = MAX_HUMANS): string => (n >= cap ? (cap === 2 ? 'Both duelists are here.' : `${n} players — a full room, no bots.`) : `${n} players ready · bots fill ${cap - n} seat${cap - n === 1 ? '' : 's'}.`),
+  ready: (n: number, cap: number = MAX_HUMANS): string => (n >= cap ? (cap === 2 ? 'Both duelists are here.' : `${n} players — a full room.`) : `${n} players ready.`),
   unsupported: 'Your browser can’t play online',
 } as const;
 
@@ -71,17 +71,17 @@ export const NOTICES: Record<NetErrorCode | 'closed' | 'voided' | 'court', Notic
   busy: { title: 'ROOMS ARE BUSY', text: 'A room could not be opened just now. Try again in a moment.', icon: 'warn', tone: 'warn', primary: ['TRY AGAIN', 'retry'], secondary: ['BACK', 'home'] },
   build: { title: 'UPDATE DYEFIELD', text: 'This room runs a different version of the game. Reload the page to get the latest one.', icon: 'update', tone: 'info', primary: ['RELOAD', 'reload'], secondary: ['BACK', 'home'] },
   proto: { title: 'UPDATE DYEFIELD', text: 'The online service has been updated. Reload the page to get the latest game.', icon: 'update', tone: 'info', primary: ['RELOAD', 'reload'], secondary: ['BACK', 'home'] },
-  quota: { title: 'ONLINE IS FULL FOR TODAY', text: 'Today’s free online matches are used up.', icon: 'clock', tone: 'info', primary: ['PLAY VS BOTS', 'bots'], secondary: ['BACK', 'home'] },
+  quota: { title: 'ONLINE IS FULL FOR TODAY', text: 'Today’s free online matches are used up.', icon: 'clock', tone: 'info', primary: ['PLAY SOLO', 'bots'], secondary: ['BACK', 'home'] },
   rate: { title: 'TOO MUCH TRAFFIC', text: 'The connection sent too fast and was closed. Try again.', icon: 'warn', tone: 'warn', primary: ['TRY AGAIN', 'retry'], secondary: ['BACK', 'home'] },
   origin: { title: 'CAN’T PLAY ONLINE HERE', text: 'Online matches run on forgeflowgames.com and the DYEFIELD game page. Open DYEFIELD there to play with others.', icon: 'offline', tone: 'bad', primary: ['BACK', 'home'] },
   bad: { title: 'SOMETHING WENT WRONG', text: 'The room did not accept that request. Try again.', icon: 'warn', tone: 'warn', primary: ['TRY AGAIN', 'retry'], secondary: ['BACK', 'home'] },
   network: { title: 'CONNECTION LOST', text: 'The online service could not be reached. Check your connection and try again.', icon: 'offline', tone: 'bad', primary: ['TRY AGAIN', 'retry'], secondary: ['BACK', 'home'] },
-  unsupported: { title: 'YOUR BROWSER CAN’T PLAY ONLINE', text: 'Online play needs a newer browser. Update it, or play a match against bots.', icon: 'offline', tone: 'bad', primary: ['PLAY VS BOTS', 'bots'], secondary: ['BACK', 'home'] },
+  unsupported: { title: 'YOUR BROWSER CAN’T PLAY ONLINE', text: 'Online play needs a newer browser. Update it, or play a solo match.', icon: 'offline', tone: 'bad', primary: ['PLAY SOLO', 'bots'], secondary: ['BACK', 'home'] },
   kicked: { title: 'REMOVED FROM THE ROOM', text: 'The room’s owner removed you.', icon: 'door', tone: 'info', primary: ['BACK', 'home'] },
   closed: { title: 'ROOM CLOSED', text: 'This room has closed.', icon: 'door', tone: 'info', primary: ['BACK', 'home'] },
   voided: { title: 'MATCH CALLED OFF', text: 'The host’s connection dropped too many times, so this match ended with no result.', icon: 'warn', tone: 'warn', primary: ['BACK', 'home'] },
   // §O4.5 step 3: the host found this device's atlasSig different (SYNC calls showNotice('court'))
-  court: { title: 'THIS DEVICE BUILT A DIFFERENT COURT', text: 'This device built a different court — reload the page to play online. A bot keeps your seat meanwhile.', icon: 'update', tone: 'warn', primary: ['RELOAD', 'reload'], secondary: ['LEAVE', 'home'] },
+  court: { title: 'THIS DEVICE BUILT A DIFFERENT COURT', text: 'This device built a different court — reload the page to play online. Your seat is held meanwhile.', icon: 'update', tone: 'warn', primary: ['RELOAD', 'reload'], secondary: ['LEAVE', 'home'] },
 };
 /** kicked / closed reasons → their line (§O7.4: "Removed for inactivity"; §O4.3: idle rooms close after 15 min) */
 const WHY_TEXT: Record<string, string> = {
@@ -510,7 +510,7 @@ export class OnlineScreens {
     this.roomReadOnly.push(todVal);
     this.todRow.append(this.todSeg, this.todNote, todVal);
     setupCard.append(this.todRow,
-      opt('BOTS', 'skill', (['breeze', 'swell', 'storm'] as OnlineSkill[]).map((s) => [s, SKILL_TEXT[s]]), (v) => this.api.configure({ skill: v as OnlineSkill })));
+      opt('OPPONENTS', 'skill', (['breeze', 'swell', 'storm'] as OnlineSkill[]).map((s) => [s, SKILL_TEXT[s]]), (v) => this.api.configure({ skill: v as OnlineSkill })));
     // the options scroll inside the card when it is short (a phone); START stays put under them
     const optsScroll = el('div', 'dfo-optscroll');
     optsScroll.append(...[...setupCard.children]);
@@ -841,7 +841,7 @@ export class OnlineScreens {
     this.searchPeople.hidden = state !== 'found';
     let line = '';
     if (state === 'queue') line = ONLINE_TEXT.queueLine;
-    else if (state === 'solo') line = `Nobody else is queued for ${mode === 'ffa' ? 'FREE-FOR-ALL' : mode === 'duel' ? 'DUEL' : 'TEAMS'} · ${rule === 'washout' ? 'WASHOUT' : 'TURF'} right now. Playing with a friend? Make sure you both picked the same mode and rule, or use CREATE ROOM and share the code. Otherwise keep waiting, or play against bots.`;
+    else if (state === 'solo') line = `Nobody else is queued for ${mode === 'ffa' ? 'FREE-FOR-ALL' : mode === 'duel' ? 'DUEL' : 'TEAMS'} · ${rule === 'washout' ? 'WASHOUT' : 'TURF'} right now. Playing with a friend? Make sure you both picked the same mode and rule, or use CREATE ROOM and share the code. Otherwise keep waiting, or play solo.`;
     else if (state === 'connecting') line = this.lastDoor.door === 'join' ? `Joining room ${this.lastDoor.code}…` : this.lastDoor.door === 'create' ? 'Opening a room…' : 'Reaching the matchmaker…';
     else if (state === 'hostleft') line = ONLINE_TEXT.hostLeftLine;
     else if (state === 'loading') line = 'Loading the arena…';
@@ -1101,7 +1101,7 @@ export class OnlineScreens {
     let text = d.text;
     if ((kind === 'kicked' || kind === 'closed') && why) text = WHY_TEXT[why] ?? why;
     if (kind === 'voided' && why && WHY_TEXT[why]) text = WHY_TEXT[why];
-    if (kind === 'quota') text = `${d.text} Online opens again at 00:00 UTC — in ${untilUtcMidnight()}. Bots are ready any time.`;
+    if (kind === 'quota') text = `${d.text} Online opens again at 00:00 UTC — in ${untilUtcMidnight()}. Solo matches are open any time.`;
     this.noticeText.textContent = text;
     this.noticeDetail.textContent = detail;
     this.noticeDetail.hidden = !detail;

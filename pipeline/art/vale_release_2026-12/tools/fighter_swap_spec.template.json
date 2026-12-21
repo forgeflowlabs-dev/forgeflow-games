@@ -1,0 +1,88 @@
+{
+ "$comment": "DRAFT. Fill in when the Meshy pilot (pipeline/art/vale_meshy_pilot_2026-12/build/<fighter>/) signs off. model = the final GLB. art = fields of fighters[<id>].art to override; the values below are copied from the pilot test catalog (live/site/catalog/schema-1/pilot/catalog.json, 2026-12-16 20:34): confirm them with the pilot agent for the final models. skins = 'base' (only skins that used the old base model move; alt skins keep their live models) or 'all' (every skin of the fighter wears the new model, as the pilot test catalog did). Run: python -I make_catalog.py --base ../cdn/vale/catalog --out <new empty dir> --version 2026.12.2 --swap <this file> UPDATED 2026-12-17 (pilot agent): models = the 2K release candidates in build/_<fighter>_v4a|_v5a/ (build/<fighter>/<fighter>.glb is just the last post pass, normally the 4K one: that is where the 3.6-5.1 MB came from). Owner-choice alternatives for Ardit (same rig, sockets and clips): 15 % chunky build/_ardit_v5a_chunky/ardit_2k_chunky.glb, 30 % chunky build/_ardit_v5a_chunky30/ardit_2k_chunky30.glb (pilot agent recommends 30 %). UPDATED 2026-12-17 round 3: Lisvel bow re-posed (flat in the draws, out at her side in idle), Ardit pavise turned 40 deg to the front; same paths, rebuilt files. art fields checked against the new GLBs: every socket node, the accent material and all 16 clips are present (tools/make_rc_catalog.py). UPDATED 2026-12-17 round 4 (owner decisions): Ardit = the 30 % chunky build with the pavise back (wood board, steel rim, arm straps): build/_ardit_v5b_chunky30/ardit_2k_chunky30.glb. EVERY look uses the new model: skins 'all' plus skin_models = per alt skin a recolour GLB of the new model (same mesh + skeleton, recoloured base-colour textures, no clips; the game plays the base clips by bone name; the live skin system has no tint field, a skin IS a model file). Built by tools/skin_recolor.py + tools/skin_variant.mjs in the pilot folder. Lisvel scale stays 1 (not the live 1.07): head bone height old 1.606 m vs new 1.723 m, 1.07 x 1.606 / 1.723 = 0.997, so 1.0 keeps her on-screen size; 1.07 would make her ~7 % larger. Skin portraits and splashes are NOT changed (they still show the old models). UPDATED 2026-12-17 round 5: Lisvel's bow fixed (it was turned 90 deg about its own length: the build took the limb's flat face for the string side, so the curve faced up/down; now the grip bulges toward the target and the string is on her side); same path, rebuilt. Lisvel skin GLBs rebuilt from it. 2K vs 4K checked in game (Edge): no visible difference; ship 2K. STATUS: ready to deploy (pilot agent; not deployed).",
+ "fighters": {
+  "dunsom": {
+   "model": "../../vale_meshy_pilot_2026-12/build/_dunsom_v4a/dunsom_2k.glb",
+   "skins": "all",
+   "skin_models": {
+    "dunsom_highrim": "../../vale_meshy_pilot_2026-12/build/_skins/dunsom_highrim.glb",
+    "dunsom_almanac": "../../vale_meshy_pilot_2026-12/build/_skins/dunsom_almanac.glb"
+   },
+   "art": {
+    "height": 2.05,
+    "scale": 1,
+    "sockets": {
+     "origin": "root",
+     "chest": "chest",
+     "head": "head",
+     "hand_r": "hand.R",
+     "hand_l": "hand.L",
+     "weapon_r": "prop.R",
+     "weapon_l": "prop.L",
+     "foot_r": "foot.R",
+     "foot_l": "foot.L",
+     "weapon": "prop.R",
+     "weapon_tip": "x_crook_hook",
+     "lantern": "x_lantern",
+     "ferrule": "x_crook_foot"
+    }
+   }
+  },
+  "ardit": {
+   "model": "../../vale_meshy_pilot_2026-12/build/_ardit_v5b_chunky30/ardit_2k_chunky30.glb",
+   "skins": "all",
+   "skin_models": {
+    "ardit_chalkline": "../../vale_meshy_pilot_2026-12/build/_skins/ardit_chalkline.glb",
+    "ardit_first_bell": "../../vale_meshy_pilot_2026-12/build/_skins/ardit_first_bell.glb"
+   },
+   "art": {
+    "height": 2.35,
+    "scale": 1,
+    "sockets": {
+     "origin": "root",
+     "chest": "chest",
+     "head": "head",
+     "hand_r": "hand.R",
+     "hand_l": "hand.L",
+     "weapon_r": "prop.R",
+     "weapon_l": "prop.L",
+     "foot_r": "foot.R",
+     "foot_l": "foot.L",
+     "weapon": "prop.R",
+     "weapon_tip": "x_spear_tip",
+     "spear_tip": "x_spear_tip",
+     "pavise_top": "x_pavise_top"
+    }
+   }
+  },
+  "lisvel": {
+   "model": "../../vale_meshy_pilot_2026-12/build/_lisvel_v5a/lisvel_2k.glb",
+   "skins": "all",
+   "skin_models": {
+    "lisvel_gorgewalk": "../../vale_meshy_pilot_2026-12/build/_skins/lisvel_gorgewalk.glb",
+    "lisvel_almanac": "../../vale_meshy_pilot_2026-12/build/_skins/lisvel_almanac.glb"
+   },
+   "art": {
+    "height": 2.08,
+    "scale": 1,
+    "sockets": {
+     "origin": "root",
+     "chest": "chest",
+     "head": "head",
+     "hand_r": "hand.R",
+     "hand_l": "hand.L",
+     "weapon_r": "prop.R",
+     "weapon_l": "prop.L",
+     "foot_r": "foot.R",
+     "foot_l": "foot.L",
+     "weapon": "prop.L",
+     "arrow_nock": "x_arrow_nock",
+     "bow_tip_l": "x_bow_tip_l",
+     "bow_tip_r": "x_bow_tip_r",
+     "weapon_tip": "x_arrow_nock",
+     "quiver": "x_quiver"
+    }
+   }
+  }
+ }
+}

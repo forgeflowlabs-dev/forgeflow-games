@@ -39,6 +39,13 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
     import("./royale/net.js" + V),
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
+// Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
+// plays on and W.hooks.achievement keeps its old direct portal post.
+let achMod = null, createAchievements = null;
+try {
+  achMod = await import("./royale/achievements.js" + V);
+  ({ createAchievements } = await import("./royale/ffg_achievements.js" + V));
+} catch (e) { achMod = null; console.warn("[royale] achievements not loaded:", e && e.message); }
 // sim/navgrid.js (Wave 7, lane 7B2): the baked town navigation grid, a second universal script on window.FFG.sim.NavGrid, fetched in parallel with
 // sim/royale.js below. OPTIONAL: if it fails to load the bots keep the 64 m window planner everywhere (bots.js feature-detects it), so a missing
 // file is a console note, not a failure.
@@ -286,10 +293,13 @@ register3d("royale", async function (kernel, content) {
   // the owner's progression directive; third-party integrations (SDKs, ad
   // networks, trackers) stay unwired until the owner opens that gate — those
   // need external accounts and send data off-machine.
+  let ach = null, achCtl = null;
+  try { if (achMod && createAchievements) { ach = createAchievements({ game: "last-circle", defs: achMod.ACH_DEFS }); achCtl = achMod.install(W, ach); } }
+  catch (e) { ach = null; achCtl = null; console.warn("[royale] achievements setup failed:", e && e.message); }
   W.hooks = {
     loadingStart: () => {},
     loadingStop: () => {},
-    gameplayStart: () => {},
+    gameplayStart: () => { if (achCtl) achCtl.onMatchStart(); },
     gameplayStop: () => {},
     // FIRST-PARTY portal bridge (owner-directed progression work, 2026-07-27:
     // "complete ... leaderboard progression"): postMessage to the
@@ -299,6 +309,7 @@ register3d("royale", async function (kernel, content) {
     // THIRD-PARTY SDKs/ads/trackers remain owner-gated and unwired.
     achievement: (slug) => {
       try {
+        if (ach) { ach.unlock(slug); return; }   // local record + toast + the same portal post (idempotent)
         if (window.parent && window.parent !== window) {
           window.parent.postMessage({ type: "forgeflow:achievement", achievementSlug: slug }, "*");
         }
@@ -1582,6 +1593,7 @@ register3d("royale", async function (kernel, content) {
     W.phase = "over";
     W.hooks.gameplayStop();
     const placement = W.match.placementOf(W.player.id) || W.match.aliveCount() + 1;
+    if (achCtl) achCtl.onMatchEnd(victory, placement);
     // Hold the live world for a beat first. showPostMatch calls hideHUD(), which
     // removes the layer the announcement lives in — so the banner and kill feed
     // for the WINNING kill were created and destroyed in the same frame and the
@@ -1980,7 +1992,14 @@ function mkEmitter() {
   };
 }
 function loadSettings() {
-  const def = { masterVol: 0.8, musicVol: 0.5, sfxVol: 0.9, sensitivity: 1.0, adsSensitivity: 0.8, graphics: "medium", playerName: "You", keys: {}, showPerf: false, fov: 57, sprintToggle: true, adsToggle: false, shake: 1, dmgDir: true };   // SHIFT = click on / click off (owner direction 2026-07-21)
+  // (r7 feel, owner 2026-12-16) a NEW mouse player starts at sensitivity 0.35 (1.0 turned ~0.126 deg per count: one inch at 800 dpi
+  // was ~100 deg, far past the BR norm). adsSensitivity is NOT a multiplier (player.js reads it INSTEAD of sensitivity while aiming),
+  // so its default keeps the old 0.8 : 1 ratio (0.28). A touch-first device keeps 1.0 / 0.8: touch look multiplies by the same
+  // setting (touch.js applyTouch, player.js touchFrame) and phones were not part of the complaint. A stored setting always wins.
+  let touchFirst = false;
+  try { touchFirst = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches) && (navigator.maxTouchPoints || 0) > 0; } catch (e) {}
+  const SENS_DEF = touchFirst ? 1.0 : 0.35, ADS_SENS_DEF = touchFirst ? 0.8 : 0.28;
+  const def = { masterVol: 0.8, musicVol: 0.5, sfxVol: 0.9, sensitivity: SENS_DEF, adsSensitivity: ADS_SENS_DEF, graphics: "medium", playerName: "You", keys: {}, showPerf: false, fov: 57, sprintToggle: true, adsToggle: false, shake: 1, dmgDir: true, rawMouse: true };   // SHIFT = click on / click off (owner direction 2026-07-21)
   // The OS "reduce motion" setting starts screen shake at HALF (feel G12;
   // DYEFIELD juice.ts honours prefersReducedMotion). Only a DEFAULT: a stored
   // choice — including FULL — always wins.
@@ -1991,8 +2010,8 @@ function loadSettings() {
     // across reloads — a sensitivity slider pulled to 0 left the mouse unable to
     // turn at all, on every future launch, with no way back except clearing site
     // data. Clamp on load so a bad stored value self-heals.
-    s.sensitivity = Math.min(3, Math.max(0.15, +s.sensitivity || 1));
-    s.adsSensitivity = Math.min(3, Math.max(0.15, +s.adsSensitivity || 0.8));
+    s.sensitivity = Math.min(3, Math.max(0.15, +s.sensitivity || SENS_DEF));
+    s.adsSensitivity = Math.min(3, Math.max(0.15, +s.adsSensitivity || ADS_SENS_DEF));
     s.fov = Math.min(85, Math.max(50, +s.fov || 57));
     // Camera shake is a motion-sickness accommodation the same way FOV and the
     // sprint/ADS toggles are, so 0 has to be reachable — and `|| 1` would bounce a
@@ -2001,6 +2020,8 @@ function loadSettings() {
     for (const k of ["masterVol", "musicVol", "sfxVol"]) s[k] = Math.min(1, Math.max(0, +s[k] || 0));
     // damage-direction arc: a boolean, ON unless explicitly switched off (a stray stored value must not hide it)
     s.dmgDir = s.dmgDir !== false;
+    // (r7 feel) raw mouse input (pointer lock { unadjustedMovement: true }): ON unless explicitly switched off
+    s.rawMouse = s.rawMouse !== false;
     return s;
   } catch (e) { return def; }
 }

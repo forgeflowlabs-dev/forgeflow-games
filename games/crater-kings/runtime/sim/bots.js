@@ -126,7 +126,20 @@ export class BotBrain {
       return { tank: o, score };
     });
     scored.sort((a, b) => b.score - a.score);
-    const target = scored[0].tank;
+    let target = scored[0].tank;
+
+    // Canyon storm (owner rule 2026-12-16: matches end only by destruction): from the warning volley/round on,
+    // every tier stops roaming and goes for the NEAREST opponent (weakest on a tie), closing distance so the
+    // fight is settled by shells before the storm decides it.
+    const stormAfter = typeof sim.pressureAfter === "function" ? sim.pressureAfter() : Infinity;
+    const stalled = sim.volleyIndex >= stormAfter;
+    if (stalled) {
+      target = [...opponents].sort((a, b) => {
+        const da = Math.hypot(a.x - bot.x, (a.z || 0) - (bot.z || 0));
+        const db = Math.hypot(b.x - bot.x, (b.z || 0) - (bot.z || 0));
+        return da - db || a.hp - b.hp || a.seat - b.seat;
+      })[0];
+    }
 
     // 1. 3D Roaming Maneuver `(moveDeltaX, moveDeltaZ)` across `(X, Z)`!
     let moveDeltaX = 0;
@@ -174,6 +187,34 @@ export class BotBrain {
           bestScore = s;
           moveDeltaX = endPos.x - bot.x;
           moveDeltaZ = endPos.z - (bot.z || 0);
+        }
+      }
+    }
+
+    if (stalled) {
+      // Close in on the target, but stop ~26 m short so our own splash never reaches us; strafe when already close.
+      const gap = Math.hypot(toTx, toTz);
+      const advance = Math.max(0, Math.min(maxFuel * 0.9, gap - 26));
+      if (advance > 1) {
+        moveDeltaX = fwdX * advance;
+        moveDeltaZ = fwdZ * advance;
+      } else {
+        moveDeltaX = strafeX * maxFuel * 0.35;
+        moveDeltaZ = strafeZ * maxFuel * 0.35;
+      }
+      // Safe zone: if this move would end outside (or within 3 m of the edge of) the circle enforced at the end of
+      // this volley, head for the storm's eye instead, as far as the fuel allows.
+      const zone = typeof sim.pressureZone === "function" ? sim.pressureZone() : null;
+      if (zone && zone.radius != null) {
+        const [cx, cz] = zone.center;
+        const ex = bot.x + moveDeltaX, ez = (bot.z || 0) + moveDeltaZ;
+        const margin = 3;
+        if (Math.hypot(ex - cx, ez - cz) > Math.max(0, zone.radius - margin)) {
+          const dcx = cx - bot.x, dcz = cz - (bot.z || 0);
+          const dc = Math.hypot(dcx, dcz) || 1;
+          const need = Math.min(maxFuel * 0.95, Math.max(0, dc - Math.max(0, zone.radius - margin - 2)));
+          moveDeltaX = (dcx / dc) * need;
+          moveDeltaZ = (dcz / dc) * need;
         }
       }
     }

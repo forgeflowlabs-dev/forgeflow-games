@@ -28,7 +28,7 @@ export function About() {
       <h1 className="mt-3 font-display text-5xl font-extrabold sm:text-7xl">Games that <span className="text-grad">level you up</span></h1>
       <p className="mt-6 max-w-2xl text-xl leading-relaxed text-mut">{brand.name} is a free arcade of {games.length} browser games: action, arcade, strategy, RPG and board games, built by {brand.publisher.name}. Everything runs in your browser on desktop, tablet or phone.</p>
       <div className="mt-12 grid gap-5 sm:grid-cols-3">
-        {[["No ads, no paywalls", "Every game is free to play from the first click to the last level."], ["Your progress follows you", "Sign in to keep cloud saves, XP, levels and achievements on every device."], ["Made to be played", "Each game page lists its controls and has a short how-to-play and tips."]].map(([t, d], i) => (
+        {[["No paywalls", "Every game is free to play from the first click to the last level."], ["Your progress follows you", "Sign in to keep cloud saves, XP, levels and achievements on every device."], ["Made to be played", "Each game page lists its controls and has a short how-to-play and tips."]].map(([t, d], i) => (
           <Reveal key={t} delay={i * 80}><div className="glass h-full rounded-3xl p-6"><h2 className="font-display text-xl font-extrabold">{t}</h2><p className="mt-2 text-sm leading-relaxed text-mut">{d}</p></div></Reveal>
         ))}
       </div>
@@ -45,7 +45,7 @@ export function Privacy() {
       <h2>If you create an account</h2>
       <p>We store your email address, your chosen username and, if you use Google sign-in, the basic profile details Google shares. While signed in we store your gameplay data: scores, achievements, experience points, friend connections and cloud saves for games that support them.</p>
       <h2>Everyone</h2>
-      <p>Our hosting provider (Cloudflare) receives standard technical information when you load a page, such as your IP address and browser type. This site does not run advertising, and it does not currently use third-party analytics. Your browser's local storage holds recently played games, favourites and game settings on your device.</p>
+      <p>Our hosting provider (Cloudflare) receives standard technical information when you load a page, such as your IP address and browser type. We use Google Analytics to count visits and see which games and pages are popular; it sets cookies, receives your IP address in shortened (anonymised) form, and is not used to identify you or to show you advertising. You can block it with your browser's privacy settings or a tracking blocker. Your browser's local storage holds recently played games, favourites and game settings on your device.</p>
       <h2>Cookies and storage</h2>
       <p>We use local storage and a sign-in session so you stay logged in. You can clear them in your browser settings; some features, such as staying signed in, will stop working.</p>
       <h2>Children</h2>

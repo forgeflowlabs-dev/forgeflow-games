@@ -515,14 +515,66 @@ for (const mapId of MAPS) for (const seed of SEEDS) {
       }
     }
   }
+
+  // ---- (W10 furn fix5) bots in the huts (maps.js hut(): a roof slab (w + 0.6) x 0.3 x (d + 0.6) over a 1.4 m door lintel on its +Z side; outside the towns' nav grid) ----
+  // A bot inside, its goal 300 m off (8 headings), on a REPEAT loop-breaker trip (its first 5 s ago): bots.js debugNav().trapBreak picks the break-out goal; the real
+  // mover walks it as the game commits to it (TRAP_ESC_S); an escape that stalls INSIDE the hut is a break-out goal through a wall (probe_match --sweep ashgrid
+  // seed 5, s20: 7 stuck episodes). Then the game's planner re-plans from where the walker stands (<= 10 plans) until it is out.
+  let huts = null;
+  if (BOTS && Pmod && typeof BOTS.debugNav === "function" && typeof BOTS.debugNav().trapBreak === "function") {
+    if (!GW) { GW = await makeGameW(E, Pmod, M, seed); mover = makeMover(GW, E.THREE); }
+    const D = BOTS.debugNav(), a = mover.a;
+    huts = { huts: 0, trials: 0, escapes: 0, stalls: 0, left: 0, fails: [] };
+    const HL = [];
+    for (const c of M.colliders) {
+      if (c.kind === "ramp" || Math.abs(c.maxY - c.minY - 0.3) > 0.02) continue;
+      const w = c.maxX - c.minX - 0.6, d = c.maxZ - c.minZ - 0.6;
+      if (w < 4.3 || w > 10.2 || d < 3.8 || d > 8.2) continue;
+      const x = (c.minX + c.maxX) / 2, z = (c.minZ + c.maxZ) / 2, y0 = (c.minY + c.maxY) / 2 - 3.35;
+      if (!M.colliders.some((q) => Math.abs((q.minX + q.maxX) / 2 - x) < 0.05 && Math.abs((q.minZ + q.maxZ) / 2 - (z + d / 2)) < 0.05 && Math.abs(q.maxX - q.minX - 1.4) < 0.05 && Math.abs(q.maxY - q.minY - 0.8) < 0.05)) continue;
+      HL.push({ x, z, w, d, y0 });
+    }
+    huts.huts = HL.length;
+    for (const h of HL) {
+      const inside = () => Math.abs(a.pos.x - h.x) < h.w / 2 + 0.2 && Math.abs(a.pos.z - h.z) < h.d / 2 + 0.2;
+      const ix = h.w / 2 - 0.675, iz = h.d / 2 - 0.675;          // 0.5 m off the walls' inner faces (wall 0.35 m thick)
+      const starts = [[h.x, h.z], [h.x - ix, h.z - iz], [h.x + ix, h.z - iz], [h.x - ix * 0.4, h.z - iz], [h.x + ix * 0.4, h.z - iz]];
+      for (const [sx, sz] of starts) for (let k = 0; k < 8; k++) {
+        const ang = k * Math.PI / 4, gx = sx + Math.sin(ang) * 300, gz = sz + Math.cos(ang) * 300;
+        mover.place(sx, Math.max(H(sx, sz), h.y0) + 0.02, sz);
+        for (let t = 0; t < 10; t++) { Pmod.tick(GW, 1 / 60); GW.t += 1 / 60; }
+        a.hp = 100; a.input.yaw = Math.atan2(-(gx - a.pos.x), -(gz - a.pos.z));
+        const bb = { moveTo: { x: gx, z: gz }, trapLastT: GW.t - 5, trapN: 1, lootId: null, path: null, pathGoal: null, progGoal: null, stuckT: 0, escUntil: -99, escX: 0, escZ: 0, nextPathT: 0 };
+        D.trapBreak(GW, { actor: a, bb, state: "ROTATE" });
+        huts.trials++;
+        let stall = false;
+        if (bb.path && bb.path.length && GW.t < bb.escUntil) {
+          huts.escapes++;
+          const f = follow(Pmod, mover, GW, { x: a.pos.x, y: a.pos.y, z: a.pos.z }, bb.path);
+          if (!f.ok && inside()) { stall = true; huts.stalls++; }
+        }
+        let out = !inside();
+        for (let n = 0; n < 10 && !out; n++) {
+          const p = D.findPathGame(GW, a.pos.x, a.pos.y, a.pos.z, gx, gz, undefined);
+          if (!p || !p.length) break;
+          const here = { x: a.pos.x, y: a.pos.y, z: a.pos.z };
+          const f = follow(Pmod, mover, GW, here, p);
+          out = !inside();
+          if (!f.ok && Math.hypot(a.pos.x - here.x, a.pos.z - here.z) < 0.3) break;
+        }
+        if (out) huts.left++;
+        if ((stall || !out) && huts.fails.length < 10) huts.fails.push({ hut: [r2(h.x), r2(h.z), r2(h.w), r2(h.d)], from: [r2(sx), r2(sz)], heading: k, stall, out, esc: bb.path ? bb.path.map((q) => [r2(q.x), r2(q.z)]) : null, at: [r2(a.pos.x), r2(a.pos.z)] });
+      }
+    }
+  }
   console.warn = w0; console.log = l0;
   const cnt = {};
   for (const o of list) cnt[o.k] = (cnt[o.k] || 0) + 1;
   results.push({ map: mapId, seed, colliders: M.colliders.length, boxesRecorded: raw.length, standing: list.length, standingByKind: cnt, fencedAreas: FA ? FA.length : null,
                  fencedByKind: FA ? FA.reduce((m, a) => ((m[a.kind] = (m[a.kind] || 0) + 1), m), {}) : null, loot: LP.length,
                  msBuild: tBuild, ms: Date.now() - t0, list, bullets: bul, lootIn, query, walks, reach,
-                 r5: R5 ? R5.length : null, fenceStats: M.fenceStats || null, stick, doors, lootClear, bots });
-  process.stderr.write(`wallsolid_node ${mapId} s${seed}: colliders ${M.colliders.length}, standing ${list.length} (${JSON.stringify(cnt)}), bullets ${bul.through}/${bul.shots} through, lootIn ${lootIn.length}, walks ${walks ? `${walks.fenceBlocked}/${walks.fenceTried} fence blocked, hop ${walks.hopCrossed}/${walks.hopTried}, pieces ${walks.pieceBlocked}/${walks.pieceTried}` : "-"}, reach ${reach ? `${reach.planned}/${reach.plans} planned, ${reach.walked}/${reach.walks} walked` : "-"}, query p95 scanned ${query.scannedP95} returned ${query.returnedP95}${R5 ? `, r5 ${R5.length}, stick max ${stick.max}, door-zone ${doors.zoneHits}, in-house ${doors.houseHits}, loot min clear ${lootClear.minClear} (<0.45: ${lootClear.under045}), reach ${lootClear.reachOk}/${lootClear.near15}, bots ${bots ? bots.ok + "/" + bots.trials : "-"}, fences ${JSON.stringify(M.fenceStats)}` : ""}, ${Date.now() - t0} ms\n`);
+                 r5: R5 ? R5.length : null, fenceStats: M.fenceStats || null, stick, doors, lootClear, bots, huts });
+  process.stderr.write(`wallsolid_node ${mapId} s${seed}: colliders ${M.colliders.length}, standing ${list.length} (${JSON.stringify(cnt)}), bullets ${bul.through}/${bul.shots} through, lootIn ${lootIn.length}, walks ${walks ? `${walks.fenceBlocked}/${walks.fenceTried} fence blocked, hop ${walks.hopCrossed}/${walks.hopTried}, pieces ${walks.pieceBlocked}/${walks.pieceTried}` : "-"}, reach ${reach ? `${reach.planned}/${reach.plans} planned, ${reach.walked}/${reach.walks} walked` : "-"}, query p95 scanned ${query.scannedP95} returned ${query.returnedP95}${R5 ? `, r5 ${R5.length}, stick max ${stick.max}, door-zone ${doors.zoneHits}, in-house ${doors.houseHits}, loot min clear ${lootClear.minClear} (<0.45: ${lootClear.under045}), reach ${lootClear.reachOk}/${lootClear.near15}, bots ${bots ? bots.ok + "/" + bots.trials : "-"}, huts ${huts ? `${huts.huts} huts, ${huts.left}/${huts.trials} out, ${huts.stalls} escapes stalled` : "-"}, fences ${JSON.stringify(M.fenceStats)}` : ""}, ${Date.now() - t0} ms\n`);
   try { M.dispose && M.dispose(); } catch (e) { /* */ }
 }
 const txt = JSON.stringify({ root: ROOT, maps: MAPS, seeds: SEEDS, results });

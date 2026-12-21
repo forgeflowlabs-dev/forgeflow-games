@@ -1,0 +1,78 @@
+<!doctype html><html><head><meta charset="utf-8"><title>stride</title>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script></head><body>
+<script type="module">
+// exact port of VALE src/render/stride.ts (measureStride) + the actors.ts acceptance band, plus slide-per-step numbers
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
+const q = new URLSearchParams(location.search);
+const file = q.get('file'), clipName = q.get('clip') || 'run', refCat = parseFloat(q.get('ref') || '3.35'), moveSpeed = parseFloat(q.get('speed') || '3.35');
+const S = { samples: 120, stanceBand: 0.03, minStance: 6, refRange: [1.5, 6] };
+// 2026-12-16: the game measures the WALK over LOCO.walkRange [0.6, 3] (stride.ts), not the run's [1.5, 6]; a walk whose
+// planted speed is under 1.5 m/s was clamped to 1.5 here and showed slide that the game never plays
+if (clipName === 'walk' && !q.get('range')) S.refRange = [0.6, 3];
+if (q.get('range')) S.refRange = q.get('range').split(',').map(Number);
+const ld = new GLTFLoader(); ld.setMeshoptDecoder(MeshoptDecoder);
+ld.load(file, (g) => {
+  const run = g.animations.find((a) => a.name === clipName);
+  const model = cloneSkinned(g.scene);
+  const nodes = ['foot.L', 'foot.R'].map((b) => model.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(b)) ?? model.getObjectByName(b));
+  const mixer = new THREE.AnimationMixer(model); const act = mixer.clipAction(run); act.play();
+  const tracks = nodes.map(() => []);
+  for (let i = 0; i <= S.samples; i++) { act.time = run.duration * i / S.samples; mixer.update(0); model.updateMatrixWorld(true); nodes.forEach((n, j) => tracks[j].push(n.getWorldPosition(new THREE.Vector3()))); }
+  const dt = run.duration / S.samples;
+  const st = []; const perFoot = [];
+  for (const p of tracks) {
+    let minY = Infinity; for (const v of p) minY = Math.min(minY, v.y);
+    const vs = [];
+    for (let i = 0; i + 1 < p.length; i++) { if (p[i].y > minY + S.stanceBand || p[i + 1].y > minY + S.stanceBand) continue; vs.push({ vx: (p[i + 1].x - p[i].x) / dt, vz: (p[i + 1].z - p[i].z) / dt }); }
+    st.push(...vs); perFoot.push({ vs, zSpan: Math.max(...p.map(v => v.z)) - Math.min(...p.map(v => v.z)), loopGap: p[0].distanceTo(p[p.length - 1]) });
+  }
+  let best = -1, bestSlip = Infinity; const buf = new Float64Array(st.length);
+  if (st.length >= S.minStance) for (let ref = S.refRange[0]; ref <= S.refRange[1] + 1e-9; ref += 0.01) {
+    for (let i = 0; i < st.length; i++) buf[i] = Math.hypot(st[i].vx / ref, 1 + st[i].vz / ref); buf.sort();
+    const s = buf[Math.floor(buf.length / 2)]; if (s < bestSlip - 1e-9) { bestSlip = s; best = ref; } }
+  const measured = best > 0 ? best : null;
+  const used = (measured !== null && measured > refCat * 0.6 && measured < refCat * 1.6) ? measured : refCat;
+  // slide per stance (one planted step) in metres at game speed: sum |foot world velocity| * world dt = sum hypot(vx, ref + vz) * dt_clip
+  const slide = (ref) => perFoot.map(f => f.vs.reduce((a, v) => a + Math.hypot(v.vx, ref + v.vz) * dt, 0));
+  const meanVz = st.length ? st.reduce((a, v) => a + v.vz, 0) / st.length : null;
+  const rate = Math.max(0.35, Math.min(2.2, moveSpeed / used));
+  // planted-foot travel during stance (clip frame) and the natural ground speed = -mean planted vz
+  const dbg = tracks.map((p) => { let m = Infinity; for (const v of p) m = Math.min(m, v.y); return p.map((v, i) => i + 1 < p.length ? [i, +(v.y - m).toFixed(3), +Math.hypot((p[i+1].x - v.x)/dt, used + (p[i+1].z - v.z)/dt).toFixed(2)] : null).filter(Boolean); });
+  window.__dbg = dbg;
+  window.__out = { file, clip: clipName, duration: +run.duration.toFixed(4), tracks: run.tracks.length,
+    keyTimes: run.tracks[0].times.length, fpsGuess: +((run.tracks[0].times.length - 1) / run.duration).toFixed(2),
+    stanceSamples: perFoot.map(f => f.vs.length), footZSpan_m: perFoot.map(f => +f.zSpan.toFixed(3)), loopGap_m: perFoot.map(f => +f.loopGap.toFixed(4)),
+    naturalGroundSpeed_mps: meanVz === null ? null : +(-meanVz).toFixed(3), measuredRef: measured, catalogRef: refCat, refGameUses: +used.toFixed(2),
+    playbackRateAtMoveSpeed: +rate.toFixed(3), cyclePeriodInGame_s: +(run.duration / rate).toFixed(3),
+    slidePerStep_cm_withGameRef: slide(used).map(x => +(x * 100).toFixed(1)), slidePerStep_cm_ifRefWereMeasured: measured ? slide(measured).map(x => +(x * 100).toFixed(1)) : null };
+  if (clipName === 'walk') {
+    const runC = g.animations.find((a) => a.name === 'run');
+    const track = (clip) => { const m = cloneSkinned(g.scene); const ns = ['foot.L', 'foot.R'].map((b) => m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(b)) ?? m.getObjectByName(b));
+      const mx = new THREE.AnimationMixer(m); const a = mx.clipAction(clip); a.play(); const o = ns.map(() => []);
+      for (let i = 0; i <= S.samples; i++) { a.time = clip.duration * i / S.samples; mx.update(0); m.updateMatrixWorld(true); ns.forEach((n, j) => o[j].push(n.getWorldPosition(new THREE.Vector3()))); } return o; };
+    const stv = (tr, dur) => { const d = dur / S.samples, o = []; for (const p of tr) { let mY = Infinity; for (const v of p) mY = Math.min(mY, v.y);
+      for (let i = 0; i + 1 < p.length; i++) { if (p[i].y > mY + S.stanceBand || p[i + 1].y > mY + S.stanceBand) continue; o.push({ vx: (p[i + 1].x - p[i].x) / d, vz: (p[i + 1].z - p[i].z) / d }); } } return o; };
+    const refOf = (vs, r0, r1) => { let b = -1, bs = Infinity; const bf = new Float64Array(vs.length); for (let r = r0; r <= r1 + 1e-9; r += 0.01) { for (let i = 0; i < vs.length; i++) bf[i] = Math.hypot(vs[i].vx / r, 1 + vs[i].vz / r); bf.sort(); const s = bf[Math.floor(bf.length / 2)]; if (s < bs - 1e-9) { bs = s; b = r; } } return b; };
+    const td = (t) => { const N = S.samples; let mY = Infinity; for (const v of t) mY = Math.min(mY, v.y); const inb = (i) => t[((i % N) + N) % N].y <= mY + S.stanceBand; let best = 0, at = 0;
+      for (let i = 0; i < N; i++) { if (!inb(i) || inb(i - 1)) continue; let n = 0; while (n < N && inb(i + n)) n++; if (n > best) { best = n; at = i; } } return at / N; };
+    const rT = track(runC), wT = track(run);
+    const runRef = refOf(stv(rT, runC.duration), 1.5, 6), walkRef = refOf(stv(wT, run.duration), 0.6, 3);
+    const off = (((td(wT[0]) - td(rT[0])) % 1) + 1) % 1;
+    const w = 0.8, k = 0.65 - w * (0.65 - 0.55);
+    const m = cloneSkinned(g.scene); const ns = ['foot.L', 'foot.R'].map((b) => m.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(b)) ?? m.getObjectByName(b));
+    const mx = new THREE.AnimationMixer(m); const a = mx.clipAction(runC), b = mx.clipAction(run); a.play(); b.play(); a.setEffectiveWeight(1 - w); b.setEffectiveWeight(w);
+    const bt = ns.map(() => []);
+    for (let i = 0; i <= S.samples; i++) { const qq = i / S.samples; a.time = qq * runC.duration; b.time = ((qq + off) % 1) * run.duration; mx.update(0); m.updateMatrixWorld(true); ns.forEach((n, j) => bt[j].push(n.getWorldPosition(new THREE.Vector3()))); }
+    const R = { ref: runRef, dur: runC.duration }, W = { ref: walkRef, dur: run.duration };
+    const speed = k * R.ref; const len = (1 - w) * R.ref * R.dur + w * W.ref * W.dur, dur = (1 - w) * R.dur + w * W.dur;
+    const cyc = Math.max(0.35 / dur, Math.min(2.2 / dur, speed / Math.max(1e-3, len)));
+    const v = stv(bt, 1).map((qq) => Math.hypot(qq.vx * cyc, speed + qq.vz * cyc)).sort((x, y) => x - y);
+    const pct = v.length ? 100 * v[Math.floor(v.length / 2)] / speed : Infinity;
+    window.__out.blend = { runRef, walkRef, walkPhase: +off.toFixed(3), blendSlipPct: +pct.toFixed(2), gameKeepsWalk: pct <= 15 };
+  }
+  document.title = 'ready';
+}, undefined, (e) => { window.__out = { error: String(e) }; document.title = 'ready'; });
+</script></body></html>

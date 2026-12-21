@@ -11,71 +11,71 @@ function AchFace({ a, back, shown }: { a: Ach; back?: boolean; shown: boolean })
   const tier = TIERS[a.tier] || TIERS.bronze;
   return (
     <span className={`ach-face ${back ? "ach-back" : ""}`} data-show={shown ? 1 : 0} aria-hidden={!shown || undefined} style={{ ["--tc" as string]: tier.color }}>
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl" style={{ background: tier.color + "26", color: tier.color, boxShadow: `0 0 22px -4px ${tier.color}` }}><IconBolt className="h-5 w-5 sm:h-7 sm:w-7" /></span>
+      <span className="hidden h-9 w-9 shrink-0 place-items-center rounded-xl min-[420px]:grid sm:h-14 sm:w-14 sm:rounded-2xl" style={{ background: tier.color + "26", color: tier.color, boxShadow: `0 0 22px -4px ${tier.color}` }}><IconBolt className="h-4 w-4 sm:h-7 sm:w-7" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-base font-extrabold leading-tight sm:text-lg">{a.name}</span>
-        <span className="mt-0.5 line-clamp-1 text-xs text-mut">{a.description}</span>
-        <span className="mt-1 block truncate text-xs font-semibold" style={{ color: tier.color }}>{a.games?.title} · {tier.label}</span>
+        <span className="line-clamp-2 block font-display text-[13px] font-extrabold leading-tight sm:text-lg">{a.name}</span>
+        <span className="mt-0.5 hidden truncate text-xs text-mut sm:block">{a.description}</span>
+        <span className="mt-0.5 block truncate text-[11px] font-semibold sm:mt-1 sm:text-xs" style={{ color: tier.color }}>{a.games?.title} · {tier.label}</span>
       </span>
-      <span className="shrink-0 text-right"><span className="font-display text-xl font-extrabold text-accent sm:text-2xl">+{a.points}<span className="ml-0.5 text-[10px]">XP</span></span></span>
+      <span className="shrink-0 text-right"><span className="font-display text-sm font-extrabold text-accent min-[420px]:text-base sm:text-2xl">+{a.points}<span className="ml-0.5 text-[9px] sm:text-[10px]">XP</span></span></span>
     </span>
   );
 }
 
-/**
- * One achievement at a time on a two-sided card. Click / tap / Enter / Space spins it half a turn round its vertical axis (rotateY, ~600 ms,
- * GPU transform only) and the next achievement is on the other side; wraps around. Signed in with earned ones: yours, newest first.
- * Otherwise a preview of featured achievements from published games. Reduced motion: crossfade instead of the spin.
- */
+/** Three achievement tiles. Each one flips over vertically (rotateX, ~600 ms, GPU transform only) to reveal the next achievement; the three always show different ones. Signed in with earned ones: your latest three first. Otherwise a preview. "Flip all" turns the three together. */
 function AchievementCycler() {
   const { user, openAuth } = useAuth();
   const t = useAchievementTeaser();
   const mine = useMyAchievements(user?.id);
-  const [i, setI] = useState(0);        // index shown (logically)
-  const [rot, setRot] = useState(0);    // cumulative degrees, +180 per click
-  const [faces, setFaces] = useState<[number, number]>([0, 1]); // list indexes on front / back
   const own = !!user && !!mine && mine.length > 0;
   const list: Ach[] = own ? mine! : t?.pool || [];
   const n = list.length;
-  useEffect(() => { setI(0); setRot(0); setFaces([0, n > 1 ? 1 : 0]); }, [own, n]);
-  if (!n) return <div className="mt-5 skeleton h-[112px] rounded-2xl sm:h-[104px]" aria-hidden />;
-  const vis = (rot / 180) % 2 === 0 ? 0 : 1;
-  const cur = list[i % n];
-  const next = () => {
-    if (n < 2) return;
-    const ni = (i + 1) % n;
-    setFaces((f) => (vis === 0 ? [f[0], ni] : [ni, f[1]]));
-    setI(ni); setRot((r) => r + 180);
+  const SLOTS = Math.min(3, n);
+  // per tile: which list index sits on the front / back face, the total rotation, and which face is up
+  const [tiles, setTiles] = useState<{ a: number; b: number; rot: number }[]>([]);
+  useEffect(() => { setTiles(Array.from({ length: SLOTS }, (_, k) => ({ a: k, b: k, rot: 0 }))); }, [own, n, SLOTS]);
+  if (!n || tiles.length !== SLOTS) return <div className="mt-5 skeleton h-[250px] rounded-2xl" aria-hidden />;
+  const shownIdx = (ts: typeof tiles) => ts.map((x) => ((x.rot / 180) % 2 === 0 ? x.a : x.b));
+  const nextFor = (ts: typeof tiles, k: number) => {
+    const taken = new Set(shownIdx(ts));
+    let c = (shownIdx(ts)[k] + 1) % n;
+    for (let g = 0; g < n && taken.has(c) && n > SLOTS; g++) c = (c + 1) % n;
+    return c;
   };
-  const fa = list[faces[0] % n], fb = list[faces[1] % n];
-  const tier = TIERS[cur.tier] || TIERS.bronze;
+  const flip = (k: number) => setTiles((ts) => {
+    if (n < 2) return ts;
+    const ni = nextFor(ts, k), up = (ts[k].rot / 180) % 2 === 0;
+    return ts.map((x, i) => (i === k ? { a: up ? x.a : ni, b: up ? ni : x.b, rot: x.rot + 180 } : x));
+  });
+  const flipAll = () => { for (let k = 0; k < SLOTS; k++) setTimeout(() => flip(k), k * 110); };
   return (
     <div className="mt-5">
-      <button type="button" onClick={next} data-burst aria-label={`${own ? "Your achievements" : "Achievement preview"}: ${cur.name}, ${cur.games?.title || ""}, ${tier.label}, ${cur.points} XP, ${i % n + 1} of ${n}. Activate for the next one.`}
-        className="ach-card group relative block h-[112px] w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:h-[104px]" style={{ ["--tc" as string]: tier.color }}>
-        <span className="ach-persp">
-          <span className="ach-3d" style={{ transform: `rotateY(${rot}deg)` }}>
-            <AchFace a={fa} shown={vis === 0} />
-            <AchFace a={fb} back shown={vis === 1} />
-          </span>
+      <ul className="space-y-3" aria-label={own ? "Your achievements" : "Achievement preview"}>
+        {tiles.map((tl, k) => {
+          const up = (tl.rot / 180) % 2 === 0, cur = list[(up ? tl.a : tl.b) % n], tier = TIERS[cur.tier] || TIERS.bronze;
+          return (
+            <li key={k}>
+              <button type="button" onClick={() => flip(k)} data-burst aria-label={`${cur.name}, ${cur.games?.title || ""}, ${tier.label}, ${cur.points} XP. Activate to flip to the next achievement.`}
+                className="ach-card group relative block h-[76px] w-full rounded-2xl text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:h-[84px]" style={{ ["--tc" as string]: tier.color }}>
+                <span className="ach-persp">
+                  <span className="ach-3d" style={{ transform: `rotateX(${tl.rot}deg)` }}>
+                    <AchFace a={list[tl.a % n]} shown={up} />
+                    <AchFace a={list[tl.b % n]} back shown={!up} />
+                  </span>
+                </span>
+                <span key={tl.rot} aria-hidden className={`ach-edge ${tl.rot ? "go" : ""}`} />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-3 flex items-center justify-between gap-3 text-xs text-mut">
+        <span>{own ? `${n} earned · newest first` : `${n} featured`} · tap a tile to flip it</span>
+        <span className="flex items-center gap-3">
+          {n > SLOTS && <button type="button" onClick={flipAll} className="font-bold text-accent hover:underline">Flip all</button>}
+          {!own && (user ? <span>Play to earn your first</span> : <button type="button" onClick={() => openAuth("signup")} className="font-bold text-accent hover:underline">Sign in to earn</button>)}
         </span>
-        <span key={rot} aria-hidden className={`ach-edge ${rot ? "go" : ""}`} />
-      </button>
-      <div className="mt-2.5 flex items-center justify-between gap-3 text-xs text-mut">
-        <span className="tabular-nums">{i % n + 1} of {n}{own ? " earned" : ""} · tap for next</span>
-        {own ? <span>Newest first</span> : user ? <span>Play to earn your first</span> : <button type="button" onClick={() => openAuth("signup")} className="font-bold text-accent hover:underline">Sign in to earn</button>}
       </div>
-      {own && (
-        <ul className="mt-4 space-y-2" aria-label="Your 3 latest achievements">
-          {mine!.slice(0, 3).map((a) => { const tc = (TIERS[a.tier] || TIERS.bronze); return (
-            <li key={a.id} className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2 text-sm ring-1 ring-white/10">
-              <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: tc.color, boxShadow: `0 0 8px ${tc.color}` }} />
-              <span className="min-w-0 flex-1 truncate"><b>{a.name}</b> <span className="text-mut">· {a.games?.title}</span></span>
-              <span className="font-bold text-accent">+{a.points}</span>
-            </li>); })}
-        </ul>
-      )}
-      <p className="sr-only" aria-live="polite">{`${cur.name}, ${cur.games?.title}, ${cur.points} XP. ${i % n + 1} of ${n}.`}</p>
     </div>
   );
 }
@@ -109,7 +109,7 @@ export default function XpBand() {
         </Reveal>
 
         <Reveal delay={120}>
-          <div className="glass rounded-3xl p-5 shadow-2xl shadow-black/50 sm:p-6">
+          <div className="glass rounded-3xl p-4 shadow-2xl shadow-black/50 sm:p-6">
             <div className="flex items-center gap-4">
               <span className="relative grid h-[72px] w-[72px] shrink-0 place-items-center rounded-full" style={{ background: `conic-gradient(rgb(var(--c-accent)) ${(user ? xp.percent : 64) * 3.6}deg, rgb(255 255 255 / .12) 0)` }} aria-hidden>
                 <span className="grid h-[62px] w-[62px] place-items-center rounded-full bg-surface font-display text-3xl font-extrabold">{user ? xp.level : 7}</span>
