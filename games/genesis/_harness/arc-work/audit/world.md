@@ -4,7 +4,7 @@ Shots: _harness/scratch/audit/world/{A,B}.json -> _shots/wA-*, wB-*, wC-* (HEAD 
   faces the centre point (facing(out, st.pos)). No street / plot / square concept. Seen wA-town50: cubes at random angles on lawn.
 - Walls: one segment at a time at angle seg*(2pi/14) on a ring: r18w-22/-24 show lone crenellated wall blocks standing in the woods.
 - Walk: legs are driven by wall time (renderer time -> uAnimTime), cadence 0.95 Hz fixed; stance sweep 0.758 m => 1.44 m/s, the
-  sim walks 2 m/s at 1x (BASE_WALK 2 m/tick, 1 tick/s): 28 % slide at 1x, at 10x 20 m/s with the same legs. Paused: legs go on.
+  sim walks 2 m/s at 1x (BASE_WALK 2 m/tick, 1 tick/s): 28 % slide at 1x, at 10x 20 m/s with the same legs. (Paused: see CORRECTION below.)
 - Night (Mac r18w-22..24): only windows glow; no light on ground/walls from lamps; ziggurat reads untextured pale blue.
 - town.ts probe (babel 307987276, day 0): all 4 towns = the SAME 43 buildings (16 houses, 10 wall pieces, temple, library, tower,
   mine...), 38-42 of 43 doors point at the centre point, road field 0.00 at every building; footprints cover ~1 % of the 200-300 m
@@ -33,3 +33,9 @@ Shots: _harness/scratch/audit/world/{A,B}.json -> _shots/wA-*, wB-*, wC-* (HEAD 
 - wB-real-tornado: rain shafts (vfx.ts:529, meant "soft grey curtains") draw as cream pillars in front of the funnel.
 - wB-real-lightning-storm: moody; bolts start in mid-air (y=295, 310) with no cloud contact; ground stays pure black under the flash.
 - wB-town-dusk: ground 0.2/255 (black) at 18:36 while walls are orange and sky is 97/255.
+- BUG (measured, 4 of 4 babel towns, day 0): the town wall is a SPIRAL, not a ring: distances of the 10 pieces from the centre are
+  110,124,138,152,166,180,194,208,222,236 m (+14 m each). buildings.ts:306-307 coreR = farthest building INCLUDING the walls already
+  placed, :316 r = coreR + 6 + footprint(4), next piece therefore +14 m. Explains the lone crenellated blocks 100-300 m out.
+- CORRECTION (tested: wD-walkpause-a/b.png 12 s apart, the walker does not move): the legs do NOT run in pause. life.ts:200-208 gives people
+  and animals a sim-paced clock: frozen in pause, real pace at 1x, capped at real pace above 1x. Foot slide therefore: ~28 % at 1x
+  (legs carry 1.44 m/s, bodies walk 2.0), and at 2x-10x the body moves 4-20 m/s on a walk cycle for 1.44 m/s.

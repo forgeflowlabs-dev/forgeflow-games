@@ -20,3 +20,7 @@ Probes: _harness/scratch/audit/people/*.ts, output in its out/. Machine loaded (
 - WALK THROUGH HOUSES (clip.ts, through.ts): paths are cell to cell, straight lines inside a town; no door point anywhere in src/sim/people.
 - TOWN FULLNESS (crowd.ts): babel 90-person towns: 54-58 people outdoors within 60 m by day, 4-6 at night: good.
 - CPU here: opening world 2.3 ms CPU/tick even at 3000x; 50 years = 864 000 ticks: not reachable in this session.
+- LONG RUN babel 3, 3000x, 14.4 y: pop 360ish -> 451 (y9) -> 371; towns 4 -> 12; deaths 225: sickness 121, old age 47, childhood fever 34, starvation 13,
+  war 3; ONE raid, no war; no new era, 1 discovery; 188 granaries standing + 123 ruined for 371 people; chronicle 935 = 65/y, 219 distinct
+  lines, prayers asked / lapsed / deaf 31 %. "kept beeses". CPU 42-91 s a year = 190-410 ticks/CPU-s at "3000x".
+- WATER (late.ts, that save, 1x day): 5.2 % of people over 0.6 m deep without a boat, 4.1 % over their heads: a band camping under water.
