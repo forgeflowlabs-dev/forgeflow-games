@@ -3,7 +3,15 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
-## 2026-12-21 - Animation polish round 6 (LIVE ?v=1797843665)
+## 2026-12-22 - House flicker, climbing camera, fence and tall-box climbs (LIVE ?v=1797945593)
+- House textures no longer flicker: exactly overlapping house faces drawn 2 mm apart on every tier, LOW and phones included (owner OK 12-21); triangles, draws, colliders and MAP_GEN unchanged. New gate w10_flicker + plants.
+- Vault camera: the wall pull-in is anticipated, no more ~4 m snap when passing a window or fence.
+- Tall fence climb re-fitted to the real contacts of the Mixamo clips (hands on the top, feet up the face, one step over, 1.40 s); the gun-hold arm pose is off during a vault. New w10_vault row + plant fence-old.
+- Tall-box climb (high mantle) shares the same fit: the body used to hang 0.3-0.5 m off the face with the hands never on the top (~1.2 s). New w10_vault row "high body" + plant high-old.
+- Gates on the final tree: w10_vault 128/0, bootcheck, framecheck, player_dlcount, player_camwall, p23_move, rigcheck, feelcheck, w10_gunhold, w10_homes, w10_flicker, furnlook all PASS. furnlook_ref.json regenerated for the 12 low/phone fingerprints only (the flicker fix moves those faces).
+- Known: knees dip slightly into the box for a moment; other players do not see the drawn-body offset of the two climbs yet (two-client test is next); games booted on Medium / High / Ultra run without post-processing since 12-14 (1d3ff741a), so no edge smoothing, bloom or colour-blind modes there: High and Ultra are fixed in the graphics branch, Medium waits for the owner.
+
+## 2026-12-21 - Animation polish round 6 (?v=1797843665)
 - Smoother upper body: chest no longer twitches when circle-strafing or flipping direction (spine twist rate-limited, 900 deg/s, side flips spread); gun follows the aim on the ground; turn-end and weapon-swap snaps gone; item-in-hand run/walk re-baked feet-down from Mixamo (new jog clip); bandage/item runs no longer foot-slide.
 - Known, accepted by the owner (12-21): in a jump while firing, the gun sits up to 2.4 deg further off the aim than before on ~1/3 of air frames (not visible at the chase camera); fixing it would undo the body-dip fix.
 - Gates on the merged tree: bootcheck, rigcheck, framecheck, feelcheck, player_dlcount, player_canopy, player_camwall, player_dive, p23_heal, p23_move, w10_gunhold, w10_vault all PASS; p23_settings colour-blind row red (pre-existing, red on live too).

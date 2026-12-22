@@ -26,12 +26,18 @@ Rows per map and class (ALL spots of the class must pass; >= 1 spot each):
   fence body   (added 12-21, W10 tall fence) tall fences only: a hand bone on the top (within -5/+15 cm, plan within 15 cm) >= 6
                frames; while the drawn body stands on the top no foot over it hovers > 8 cm and no frame is unsupported; the
                drawn hips' velocity changes <= 2.0 m/s frame to frame (3 frames before the move to 2 after; landing touchdown excluded)
+  high body    (added 12-21, W10 high mantle) "high" mantles only: a hand bone on the top (as fence body) >= 6 frames; 0 DANGLING
+               frames: from take-off (the lowest foot 15 cm over the start ground) to the end, a frame dangles when no hand is on
+               the top and no foot (toe / foot bone) is within 15 cm of the box in plan at most 8 cm over the top (on the face or
+               on the top); the drawn hips' velocity changes <= 2.0 m/s frame to frame (as fence body)
   control      wall spots: Space at a plain wall does not vault (stats.taken unchanged)
   errors       0 page / console errors, 0 failed requests
 --plant low-arc serves player.js with the path's rise at 30 % and the path check off: the capsule row MUST FAIL.
 --plant cam-snap serves player.js with the vault pull-in anticipation off (the old 4 m snap at the wall plane): the lens row MUST FAIL.
 --plant fence-old serves player.js with the pre-12-21 tall fence (stretched climb + two slides over the top, gun-hold arms over
   the takes, the trigger frame standing still): the fence body row MUST FAIL.
+--plant high-old serves player.js with the pre-12-21 high mantle (climb_wall through vSeg "onto", the trigger frame standing
+  still): the high body row MUST FAIL (ashgrid has the "high" spots; isla_viva's high-class spots are "onto").
 --shots DIR saves a chase-camera picture strip per move (6 frames) and skin (--skins), for the look review.
 Exit 0 pass / 1 fail / 2 could-not-judge.
     python _harness/p23/vault.py --disk
@@ -70,8 +76,15 @@ PLANTS = {
         ("else if (a._vault) mode = null;", "else if (false) mode = null;"),
         ("if (a._vault && a._vault.kind === \"fence\") vaultStep(W, a, dt);", ""),
     ],
+    # the pre-12-21 high mantle: climb_wall run through vSeg "onto" (a capsule rise and crossing that never knew the take's
+    # contacts: after the xz0 rebake the body hangs short of the face, feet dangling), and the trigger frame standing still
+    "high-old": [
+        ("vHigh(P, 0, a.vel.x * fx + a.vel.z * fz, sF, gA, sF + r + 0.03, y0, H);",
+         "vSeg(P, \"climb_wall\", VAULT_RATE.high, \"onto\", 0, gA, gB, y0, H, H, 1, 0.9);"),
+        ("if (a._vault && a._vault.kind === \"high\") vaultStep(W, a, dt);", ""),
+    ],
 }
-PLANT_ROW = {"low-arc": "capsule", "cam-snap": "lens", "fence-old": "fence body"}
+PLANT_ROW = {"low-arc": "capsule", "cam-snap": "lens", "fence-old": "fence body", "high-old": "high body"}
 BANDS = {"low1": (0.45, 1.10), "low2": (0.45, 1.10), "window": (0.45, 1.10), "onto": (0.70, 1.40), "high": (0.70, 1.40), "fence": (1.0, 2.1)}
 EXPECT = {"window": ("window",), "low": ("low1", "low2"), "tall": ("fence",), "high": ("onto", "high"), "wall": ()}
 
@@ -303,6 +316,25 @@ EVAL_JS = r"""(sp) => {
     const ex = er.x - Math.max(c.minX, Math.min(er.x, c.maxX)), ez = er.z - Math.max(c.minZ, Math.min(er.z, c.maxZ));
     if (ex * ex + ez * ez < R * R && c.maxY <= er.y + 0.05 && c.maxY > g) g = c.maxY;
   }
+  // (12-21) the move's rows (3 frames before it to 2 after) and the frame-to-frame velocity change of a point over them; the
+  // touchdown frame (the first frame the point stops falling onto the far side) is an impact, not a hitch: excluded
+  const bodySeg = () => { const a = r.rows.indexOf(live[0]), z = r.rows.indexOf(live[live.length - 1]); return r.rows.slice(Math.max(0, a - 3), Math.min(r.rows.length, z + 3)); };
+  const contOf = (seg, kx, ky, kz) => {
+    let maxDv = 0, maxV = 0, at = null, pv = null, td = false;
+    for (let i = 1; i < seg.length; i++) {
+      const p0 = seg[i - 1], p1 = seg[i], dtt = Math.max(1e-4, p1.t - p0.t);
+      const v = [(p1[kx] - p0[kx]) / dtt, (p1[ky] - p0[ky]) / dtt, (p1[kz] - p0[kz]) / dtt];
+      maxV = Math.max(maxV, Math.hypot(...v));
+      if (pv) {
+        const past = ((p1[kx] - sp.start[0]) * sp.dir[0] + (p1[kz] - sp.start[2]) * sp.dir[1]) > sp.far;
+        const touch = !td && past && pv[1] < -1.0 && v[1] > pv[1] + 1.0 && p1.y <= sp.start[1] + 0.5;
+        if (touch) td = true;
+        else { const d = Math.hypot(v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]); if (d > maxDv) { maxDv = d; at = +p1.t.toFixed(3); } }
+      }
+      pv = v;
+    }
+    return { maxDv: +maxDv.toFixed(2), dvAt: at, maxV: +maxV.toFixed(2) };
+  };
   // (12-21 fence) body continuity over the top: hands on the top, feet on it (not hovering) while the path stands there, and
   // the capsule's velocity never jumps frame to frame (from the frame before the move to the frame after it)
   let fence = null;
@@ -324,31 +356,42 @@ EVAL_JS = r"""(sp) => {
         if ((low == null || low - top > 0.08) && !hc) unsupported++;
       }
     }
-    const a = r.rows.indexOf(live[0]), z = r.rows.indexOf(live[live.length - 1]);
-    const seg = r.rows.slice(Math.max(0, a - 3), Math.min(r.rows.length, z + 3));
+    const seg = bodySeg();
     // the DRAWN body (its hips bone: what the player sees; the capsule may be offset from it during the move) and the capsule;
     // the touchdown frame (the first frame the drawn root stops falling onto the far side) is an impact, not a hitch: excluded
-    const cont = (kx, ky, kz) => {
-      let maxDv = 0, maxV = 0, at = null, pv = null, td = false;
-      for (let i = 1; i < seg.length; i++) {
-        const p0 = seg[i - 1], p1 = seg[i], dtt = Math.max(1e-4, p1.t - p0.t);
-        const v = [(p1[kx] - p0[kx]) / dtt, (p1[ky] - p0[ky]) / dtt, (p1[kz] - p0[kz]) / dtt];
-        maxV = Math.max(maxV, Math.hypot(...v));
-        if (pv) {
-          const past = ((p1[kx] - sp.start[0]) * sp.dir[0] + (p1[kz] - sp.start[2]) * sp.dir[1]) > sp.far;
-          const touch = !td && past && pv[1] < -1.0 && v[1] > pv[1] + 1.0 && p1.y <= sp.start[1] + 0.5;
-          if (touch) td = true;
-          else { const d = Math.hypot(v[0] - pv[0], v[1] - pv[1], v[2] - pv[2]); if (d > maxDv) { maxDv = d; at = +p1.t.toFixed(3); } }
-        }
-        pv = v;
-      }
-      return { maxDv: +maxDv.toFixed(2), dvAt: at, maxV: +maxV.toFixed(2) };
-    };
+    const cont = (kx, ky, kz) => contOf(seg, kx, ky, kz);
     for (const q of seg) { const h = q.bn && q.bn.Hips; q.hx = h ? h[0] : q.rx; q.hy = h ? h[1] - 0.9 : q.ry; q.hz = h ? h[2] : q.rz; }
     const dr = cont('hx', 'hy', 'hz'), cap = cont('x', 'y', 'z');
     fence = { handFrames, onTop, floatF, unsupported, maxGap: +maxGap.toFixed(3), minGap: +minGap.toFixed(3), maxDv: dr.maxDv, dvAt: dr.dvAt, maxV: dr.maxV, capsule: cap };
   }
-  return { fence, taken, kind, frames: live.length, dur: done ? +done.dur.toFixed(3) : null, doneKind: done ? done.kind : null, last: st.last,
+  // (12-21 high mantle) hands on the top; from take-off (the lowest foot 15 cm over the start ground) to the end every frame has
+  // a support: a hand on the top, or a foot ON the face (within 15 cm of the box in plan, not above the top + 8 cm), or a foot
+  // on the top (over it, <= 8 cm above it) - a body hanging off the face or hovering over the top is "dangling"; the drawn hips'
+  // velocity change frame to frame as for the fence
+  let high = null;
+  if (kind === 'high' && sp.box) {
+    const [x0, , z0, x1, top, z1] = sp.box;
+    const plan = (q) => Math.hypot(Math.max(x0 - q[0], 0, q[0] - x1), Math.max(z0 - q[2], 0, q[2] - z1));
+    let handFrames = 0, dangling = 0, takeoff = false, dangAt = null, maxDangGap = 0;
+    for (const q of live) {
+      const b = q.bn; if (!b) continue;
+      const hands = ['LeftHand', 'RightHand'].map((k) => b[k]).filter(Boolean);
+      const feet = ['LeftToeBase', 'RightToeBase', 'LeftFoot', 'RightFoot'].map((k) => b[k]).filter(Boolean);
+      const hc = hands.some((h) => h[1] >= top - 0.05 && h[1] <= top + 0.15 && plan(h) <= 0.15);
+      if (hc) handFrames++;
+      if (!feet.length) continue;
+      const low = Math.min(...feet.map((f) => f[1]));
+      if (!takeoff && low > sp.start[1] + 0.15) takeoff = true;
+      if (!takeoff) continue;
+      const fs = feet.some((f) => (plan(f) <= 0.15 && f[1] <= top + 0.08));
+      if (!fs && !hc) { dangling++; if (dangAt == null) dangAt = +q.t.toFixed(3); maxDangGap = Math.max(maxDangGap, Math.min(...feet.map(plan))); }
+    }
+    const seg = bodySeg();
+    for (const q of seg) { const h = q.bn && q.bn.Hips; q.hx = h ? h[0] : q.rx; q.hy = h ? h[1] - 0.9 : q.ry; q.hz = h ? h[2] : q.rz; }
+    const dr = contOf(seg, 'hx', 'hy', 'hz'), cap = contOf(seg, 'x', 'y', 'z');
+    high = { handFrames, dangling, dangAt, maxDangGap: +maxDangGap.toFixed(3), maxDv: dr.maxDv, dvAt: dr.dvAt, maxV: dr.maxV, capsule: cap };
+  }
+  return { fence, high, taken, kind, frames: live.length, dur: done ? +done.dur.toFixed(3) : null, doneKind: done ? done.kind : null, last: st.last,
            hits, nHit: live.filter((q) => q.hit).length, wmin: wmin == null ? null : +wmin.toFixed(3), cam: boom, lens, pulledFrames, nLensHit: lensHits.length, lensHits: lensHits.slice(0, 4),
            end: { s: +s.toFixed(2), y: +er.y.toFixed(3), ground: +g.toFixed(3) }, anims: [...new Set(live.map((q) => q.anim))] };
 }"""
@@ -434,6 +477,13 @@ def judge(v, mid, cls, sp, r):
               and f.get("maxDv") is not None and f["maxDv"] <= 2.0)
         v.check("%s: fence body - hands on the top >= 6 frames, feet never > 8 cm over it (no unsupported frame on top), the drawn hips' "
                 "velocity changes <= 2.0 m/s frame to frame" % tag, ok, f, ">=6 / 0 / 0 / <=2.0")
+    # (added 12-21, W10 high mantle) the BODY on a high mantle: hands on the top, never dangling after take-off, no speed jump
+    if r["kind"] == "high":
+        f = r.get("high") or {}
+        ok = (f.get("handFrames", 0) >= 6 and f.get("dangling", 1) == 0 and f.get("maxDv") is not None and f["maxDv"] <= 2.0)
+        v.check("%s: high body - hands on the top >= 6 frames, no frame after take-off without a hand on the top or a foot on the face "
+                "or top (plan <= 15 cm of the box, <= 8 cm over the top), the drawn hips' velocity changes <= 2.0 m/s frame to frame" % tag,
+                ok, f, ">=6 / 0 / <=2.0")
 
 
 def strip(dirp, out, prefix="f"):

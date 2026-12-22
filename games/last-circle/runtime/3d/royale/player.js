@@ -2546,8 +2546,9 @@ function stepActor(W, a, dt) {
         vaultTry(W, a, inp)) {
       inp.jump = false;
       // (12-21 fence) the fence climb starts moving on the frame it is taken: the body ran at ~5 m/s, stood still one frame and
-      // went on at ~5.7 (w10_vault fence continuity). Other kinds unchanged (their own rows / looks).
+      // went on at ~5.7 (w10_vault fence continuity); the high mantle too (12-21, w10_vault high body). Other kinds unchanged.
       if (a._vault && a._vault.kind === "fence") vaultStep(W, a, dt);
+      if (a._vault && a._vault.kind === "high") vaultStep(W, a, dt);
       return;
     }
     if (inp.jump && a.onGround && !a.downed && W.t >= a._landT) {
@@ -2946,7 +2947,7 @@ const VAULT_PEAK = {};
 for (const k in VAULT_CURVES) VAULT_PEAK[k] = Math.max(...VAULT_CURVES[k].lift);
 const VAULT_KINDS = ["low1", "low2", "window", "fence", "onto", "high"];
 // play rates (snappy: PUBG / Apex vaults 0.5-1.0 s, mantles 0.8-1.2 s)
-const VAULT_RATE = { low1: 1.25, low2: 1.2, window: 1.25, fence_up: 1.65, fence_down: 1.4, onto: 1.0, high: 1.0 };
+const VAULT_RATE = { low1: 1.25, low2: 1.2, window: 1.25, fence_up: 1.65, fence_down: 1.4, onto: 1.0, high: 1.15 };
 const VAULT_REACH = 1.0;          // capsule surface -> obstacle face (m)
 const VAULT_MAX_DROP = 2.5;       // landing at most this far below the feet
 const VAULT_DT = 1 / 60;          // path table step (s)
@@ -3080,10 +3081,12 @@ function vSeg(P, name, rate, mode, g0, gA, gB, y0, H, yEnd, tailK, minDur) {
 // on it (the step over), into the drop's own motion; the drop is its lift scaled to the real drop. The CAPSULE (collisions, the network, the
 // camera) keeps a validated clear path (behind the face until up, on the top while over it) and the body is drawn offset from
 // it by P.og / P.oy (frame() adds it), which ends at 0 where it lands.
-const F07_FACE = 2.08, F07_END = 1.333, F07_PLANT = 0.43, F07_SHIFT = 0.75, F07_X0 = 1.13, F07_S_MAX = 0.1, F07_FADE = 0.2;
+const F07_REL = 1.03, F07_FACE = 2.08, F07_END = 1.333, F07_PLANT = 0.43, F07_SHIFT = 0.75, F07_X0 = 1.13, F07_S_MAX = 0.1, F07_FADE = 0.2;
 const F_SINK = 0.15, F_CLR = 0.6, F_SOFT = 0.35, F02_TOP = 1.47, F02_END = 0.88, F02_FEET = [0.64, 0.81], F02_TX = 0.45;
-function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
-  const up = VAULT_RATE.fence_up, dn = VAULT_RATE.fence_down;
+/** climb_wall fitted to a real face (shared by the tall fence and the high mantle): the take's start tS, its hips' path climbH(e)
+ *  (distance along the move) and feet height climbY(e) at move time e, played at rate up; the hands land on the real top and
+ *  the feet walk up the real face, both feet reach the top (H) at F07_END and stay there */
+function vClimb(g0, vRun, sF, y0, H, up) {
   const D = vCurve("climb_wall", "lift", F07_END) - (H - y0);
   // the shift D eases in over TIME (smoothstep, from the take's start to F07_SHIFT, 0.3 s of the 0.6 s plant: the hands settle
   // onto the top as it completes; done by the plant it dipped the hips 2 m/s against the take's rise); never more than the lift, so the
@@ -3099,9 +3102,7 @@ function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
   // starts threw the hips up 3.7 m/s on the first frame)
   let tS = 0;
   for (let t = 0; t <= F07_S_MAX + 1e-6; t += 1 / VAULT_HZ) { tS = t; if (hg(t) >= g0 - 1e-3) break; }
-  const eB = (F07_END - tS) / up + VAULT_DT, eC = Math.max(0, (F07_X0 - tS) / up), eX = eB + F02_TX / dn;
-  const eEnd = eB + F02_END / dn;
-  const dropT = (e) => Math.min(F02_END, Math.max(0, (e - eB) * dn));
+  const eC = Math.max(0, (F07_X0 - tS) / up);
   // the run-up: from the actor's own hips and speed (v0) to the take's hips at the plant, at ONE constant acceleration (the
   // least per-frame change that covers the real distance: a start nearer the face than the take's has to brake), then the take's
   // own motion with the remaining offset shrunk against its forward travel up to the crossing (never a stop or a step back)
@@ -3116,17 +3117,27 @@ function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
     const t = Math.min(F07_END, tS + e * up), f = vCurve("climb_wall", "fwd", t);
     return hg(t) + c1 * Math.max(0, 1 - (f - fA) / Math.max(1e-3, fX - fA));
   };
+  const climbY = (e) => { const t = Math.min(F07_END, tS + e * up); return y0 + vCurve("climb_wall", "lift", t) - shiftY(t); };
+  return { tS, eC, climbH, climbY };
+}
+const vVel = (fn, e) => (fn(e + 0.004) - fn(e - 0.004)) / 0.008;
+/** C1 cubic Hermite from (p0, v0) at e0 to (p1, v1) at e1 */
+const vHermite = (e, e0, e1, p0, v0, p1, v1) => {
+  const T = e1 - e0, s = (e - e0) / T, s2 = s * s, s3 = s2 * s;
+  return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * T * v0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * T * v1;
+};
+
+function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
+  const up = VAULT_RATE.fence_up, dn = VAULT_RATE.fence_down;
+  const { tS, eC, climbH, climbY } = vClimb(g0, vRun, sF, y0, H, up);
+  const eB = (F07_END - tS) / up + VAULT_DT, eX = eB + F02_TX / dn;
+  const eEnd = eB + F02_END / dn;
+  const dropT = (e) => Math.min(F02_END, Math.max(0, (e - eB) * dn));
   // where the perched feet are both on the top (the 02 pose's feet trail the hips)
   const hD = Math.min(sFar + F02_FEET[0] - 0.05, Math.max(sF + F02_FEET[1] + 0.05, (sF + F02_FEET[1] + sFar + F02_FEET[0]) / 2));
   const dropH = (e) => hD + vCurve("fence_drop", "fwd", dropT(e)) - vCurve("fence_drop", "fwd", F02_TX);
-  const vel = (fn, e) => (fn(e + 0.004) - fn(e - 0.004)) / 0.008;
-  const p0 = climbH(eC), v0 = vel(climbH, eC), p1 = dropH(eX), v1 = vel(dropH, eX + 0.008), T = eX - eC;
-  const hips = (e) => {
-    if (e <= eC) return climbH(e);
-    if (e >= eX) return dropH(e);
-    const s = (e - eC) / T, s2 = s * s, s3 = s2 * s;
-    return (2 * s3 - 3 * s2 + 1) * p0 + (s3 - 2 * s2 + s) * T * v0 + (-2 * s3 + 3 * s2) * p1 + (s3 - s2) * T * v1;
-  };
+  const p0 = climbH(eC), v0 = vVel(climbH, eC), p1 = dropH(eX), v1 = vVel(dropH, eX + 0.008);
+  const hips = (e) => (e <= eC ? climbH(e) : e >= eX ? dropH(e) : vHermite(e, eC, eX, p0, v0, p1, v1));
   const scl = (H - yEnd) / F02_TOP;
   const n = Math.round(eEnd / VAULT_DT) + 1;
   const R = [], Y = [];
@@ -3135,7 +3146,7 @@ function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
     const e = Math.min(eEnd, k * VAULT_DT);
     R.push(hips(e));
     let y;
-    if (e < eB) { const t = Math.min(F07_END, tS + e * up); y = y0 + vCurve("climb_wall", "lift", t) - shiftY(t); }
+    if (e < eB) y = climbY(e);
     else {
       // soft touchdown: the last F_SOFT m of the drop eases to zero speed (l^2/Ls*(2-l/Ls): same height and slope at Ls, flat at 0)
       // instead of stopping dead in one frame (a 2-3 m/s step of the drawn hips at touchdown, measured); at most Ls*4/27 lower
@@ -3177,6 +3188,46 @@ function vFence(P, g0, vRun, sF, sFar, gA, gB, y0, H, yEnd) {
     P.t.push(e); P.g.push(Cg); P.y.push(Cy); P.og.push(R[k] - Cg); P.oy.push(Y[k] - Cy);
     P.hb.push(Math.min(K.PLAYERK.height, Math.max(0.9, vCurve(nm, "body", t) + 0.12)));
     P.seg.push(e < eB ? 0 : 1); P.over.push(k >= kUp && k < kClr ? 1 : 0); P.land.push(e >= eB && Y[k] <= yEnd + 1e-3 ? 1 : 0);
+  }
+  return tS;
+}
+
+// (12-21) HIGH MANTLE on climb_wall's real contacts (the old path ran vSeg "onto": the capsule's rise and crossing never knew
+// where the take's hands and feet are; after the xz0 rebake its body hung 0.3-0.5 m short of the face, feet dangling, then slid
+// onto the edge): the climb is the fence's (vClimb: hands on the real top edge, feet up the real face, both feet on the top at
+// F07_END), then ONE C1 crossing carries the hips from F07_X0 to the stand spot (gEnd, at rest) as the take settles into its
+// crouch on the top. The capsule: behind the face (gA) until it is up (its height eases up from the plant to the crossing ahead
+// of the body, a clear path beside the face), then across to gEnd; the drawn body's offset from it (P.og / P.oy) is 0 at the end.
+function vHigh(P, g0, vRun, sF, gA, gEnd, y0, H) {
+  const up = VAULT_RATE.high;
+  const { tS, eC, climbH, climbY } = vClimb(g0, vRun, sF, y0, H, up);
+  const eEnd = (VAULT_CURVES.climb_wall.dur - tS) / up, eP = Math.max(0, (F07_PLANT - tS) / up);
+  // the crossing starts as the take's hands leave the top (F07_REL) and is done when both feet are on it (F07_END): the
+  // take's stepping foot clears the edge 0.2-0.3 m short of the face if the hips wait for F07_X0 (w10_vault high body,
+  // measured 12-21: 3-8 frames with the foot over the top's height but beside the face and no hand on it); then at rest
+  const eH = Math.max(0, (F07_REL - tS) / up), eA = Math.max(eH + VAULT_DT, (F07_END - tS) / up);
+  const p0 = climbH(eH), v0 = vVel(climbH, eH);
+  const hips = (e) => (e <= eH ? climbH(e) : e >= eA ? gEnd : vHermite(e, eH, eA, p0, v0, gEnd, 0));
+  const n = Math.round(eEnd / VAULT_DT) + 1;
+  const R = [], Y = [];
+  for (let k = 0; k < n; k++) { const e = Math.min(eEnd, k * VAULT_DT); R.push(hips(e)); Y.push(climbY(e)); }
+  const yP = Y[Math.min(n - 1, Math.round(eP / VAULT_DT))];
+  P.og = []; P.oy = [];
+  P.segs.push({ clip: "climb_wall", t0: tS, rate: up, e0: 0 });
+  let cg = g0, kUp = -1, cgUp = gA;
+  for (let k = 0; k < n; k++) {
+    const e = Math.min(eEnd, k * VAULT_DT);
+    // the capsule's height: the body's, eased up to the top between the plant and the crossing (never below the body)
+    const Cy = Math.max(Y[k], e <= eP ? -Infinity : yP + (H - yP) * vSmooth((e - eP) / Math.max(VAULT_DT, eC - eP)));
+    if (kUp < 0 && Cy >= H - 1e-4) { kUp = k; cgUp = Math.min(gA, Math.max(cg, Math.min(R[k], gA))); }
+    let Cg;
+    if (kUp < 0) { cg = Math.max(cg, Math.min(R[k], gA)); Cg = cg; }
+    else Cg = cgUp + (gEnd - cgUp) * vSmooth((k - kUp) / Math.max(1, n - 1 - kUp));
+    const Cy2 = kUp < 0 ? Cy : Math.max(Cy, H);
+    const t = Math.min(VAULT_CURVES.climb_wall.dur, tS + e * up);
+    P.t.push(k * VAULT_DT); P.g.push(Cg); P.y.push(Cy2); P.og.push(R[k] - Cg); P.oy.push(Y[k] - Cy2);
+    P.hb.push(Math.min(K.PLAYERK.height, Math.max(0.9, vCurve("climb_wall", "body", t) + 0.12)));
+    P.seg.push(0); P.over.push(kUp >= 0 ? 1 : 0); P.land.push(0);
   }
   return tS;
 }
@@ -3244,7 +3295,7 @@ function vaultTry(W, a, inp) {
     if (kind === "low1") vSeg(P, "vault_1h", VAULT_RATE.low1, "over", 0, gA, gB, y0, H, yEnd, tailK);
     else if (kind === "low2" || kind === "window") vSeg(P, "vault_2h", VAULT_RATE[kind], "over", 0, gA, gB, y0, H, yEnd, tailK);
     else if (kind === "onto") vSeg(P, "vault_onto", VAULT_RATE.onto, "onto", 0, gA, gB, y0, H, H, 1, 0.8);
-    else if (kind === "high") vSeg(P, "climb_wall", VAULT_RATE.high, "onto", 0, gA, gB, y0, H, H, 1, 0.9);
+    else if (kind === "high") vHigh(P, 0, a.vel.x * fx + a.vel.z * fz, sF, gA, sF + r + 0.03, y0, H);
     else {
       // up the face (hands on the top), feet onto it, across it and down - fitted to the takes' contacts (vFence)
       vFence(P, 0, a.vel.x * fx + a.vel.z * fz, sF, sFar, gA, gB, y0, H, yEnd);
@@ -3320,7 +3371,7 @@ function vaultClip(W, a) {
   const s = V.P.segs[si];
   if (a.anim !== s.clip || a._vaultSegN !== V.seq * 8 + si) {
     a._vaultSegN = V.seq * 8 + si;
-    _paVault.timeScale = s.rate; _paVault.startAt = s.t0 + Math.max(0, e - s.e0) * s.rate; _paVault.fade = si === 0 ? (V.kind === "fence" ? F07_FADE : 0.1) : 0.16;
+    _paVault.timeScale = s.rate; _paVault.startAt = s.t0 + Math.max(0, e - s.e0) * s.rate; _paVault.fade = si === 0 ? (V.kind === "fence" || V.kind === "high" ? F07_FADE : 0.1) : 0.16;
     playAnim(a, s.clip, _paVault);
   }
 }
@@ -3336,6 +3387,7 @@ export function vaultRemote(W, a, vk, vs) {
   if (kind === "low1") segs.push({ clip: "vault_1h", t0: ts, rate: VAULT_RATE.low1, e0: 0 });
   else if (kind === "low2" || kind === "window") segs.push({ clip: "vault_2h", t0: ts, rate: VAULT_RATE[kind], e0: 0 });
   else if (kind === "onto") segs.push({ clip: "vault_onto", t0: ts, rate: VAULT_RATE.onto, e0: 0 });
+  // high: vHigh's one segment (climb_wall from the sent start ts at VAULT_RATE.high; vaultClip gives it the fence's entry fade)
   else if (kind === "high") segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.high, e0: 0 });
   else segs.push({ clip: "climb_wall", t0: ts, rate: VAULT_RATE.fence_up, e0: 0 },
                  { clip: "fence_drop", t0: 0, rate: VAULT_RATE.fence_down, e0: (F07_END - ts) / VAULT_RATE.fence_up + VAULT_DT });
