@@ -143,3 +143,8 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
 - All menu icons (emblem, nav, modes, challenge and control icons) are original inline SVG written for this game (`MIC` / `CHAL_SVG` in `runtime/3d/royale/hud.js`); no icon font, no third-party icon set.
 - Fonts (unchanged, already loaded by hud.js from Google Fonts): Orbitron by Matt McInerney and Rajdhani by Indian Type Foundry, both SIL Open Font Licence 1.1.
 - No audio was added: the menu hover / confirm sounds reuse the already-credited Kenney UI clips (`ui_click`, `ui_ok`) at a lower volume, with a synthesized blip as fallback.
+
+## Wave 10 (2026-12-21): sharper characters and guns on desktop HIGH / ULTRA
+- `assets/chars/hd/` (soldier, athlete, juggernaut, viper, wraith; 2K and 1K AVIF): repacked by `_tools/char_hd.py` from the 2048 px textures of this game's own Meshy models (the same generations as `assets/chars/meshy/`), with the surface of the original high-polygon model baked into the normal map. No new generation, nothing bought.
+- `assets/props/wpn_hd/burst_*`, `dmr_*`, `lmg_*`: made by `_tools/gun_hd.py` for the three CC0 gun models credited above (unwrap, bevel and occlusion bakes in Blender; part colours from the models). Worn metal, streaks and wood grain from ambientCG Metal009, Plastic010 and Wood051 (https://ambientcg.com), CC0 1.0.
+- `assets/props/wpn_hd/detail.avif`: close-up steel / polymer / wood layer by `_tools/gun_hd.py`: drawn scratches and stipple plus ambientCG Metal009, Plastic010, Plastic013A and Wood051 (https://ambientcg.com), CC0 1.0.
