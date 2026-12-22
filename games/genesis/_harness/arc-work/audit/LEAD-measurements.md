@@ -41,3 +41,9 @@
    floors (792c3da5): 1x idle 462/502/682 vs 516/540/695, 1x monsoon 173/179/181 vs 181/195/200, 1000x idle 619/1555/1620 vs 1391/1697/1805, 1000x monsoon
    254/359/387 vs 186/324/526 ticks per CPU second. So no regression beyond ~10 % (within this noise); the floor test cannot
    judge on this machine and its excuse rule misses the case.
+
+13. BENCH LINKS PRACTISED (bench-e2e.mjs, SwiftShader, Low, 640x360; frame times meaningless there). First version was WRONG in three steps and was corrected
+   before it was sent: poi:'town' looks for the cell with the most road, and babel has no road on day 0, so steps landed in different
+   places (62-78 m, two of them without a building in view); hide=life also hides buildings, so the label is now 'nolife'; speed=1000 in babel fell to 10x during the step
+   (the tower's decision card eases the speed), so the fast steps now run in twoworlds-late. The camera now targets settlement 1 of planet 0, which is the same site in
+   babel (43 buildings, era 3) and twoworlds-late (63 buildings, era 10) at seed 307987276.

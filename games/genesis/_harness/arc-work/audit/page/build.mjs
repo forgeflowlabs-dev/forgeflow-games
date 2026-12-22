@@ -138,7 +138,7 @@ const ASK = [
 
 const LINK = (q) => 'https://forgeflow-games-cdn.isimcha85.workers.dev/genesis-next/index.html' + q;
 const cam = (o) => '&bcam=' + encodeURIComponent(JSON.stringify(o));
-const L1 = LINK('?bench=custom&breps=2&bv=town~|noshadow~shadows:0|nofartrees~fartrees:0|nopeople~hide:life|noao~gtao:0|high~quality:high|medium~quality:medium|x100~speed:100|x1000~speed:1000|latecity~scenario:system;seed:20260' + cam({ mode: 'orbit', poi: 'town', dist: 160 }));
+const L1 = LINK('?bench=custom&breps=2&bv=town~|noshadow~shadows:0|nofartrees~fartrees:0|nolife~hide:life|noao~gtao:0|high~quality:high|medium~quality:medium|latecity~scenario:twoworlds-late|late100~scenario:twoworlds-late;speed:100|late1000~scenario:twoworlds-late;speed:1000' + cam({ mode: 'orbit', planet: 0, target: { kind: 'settlement', id: 1 }, dist: 160, tilt: 60, hour: 10, blend: 0 }));
 const L2 = LINK('?bench=custom&breps=2&scenario=lookdev&source=lookdev&seed=20260&bv=forest~|noshadow~shadows:0|nofartrees~fartrees:0|noveg~hide:veg,cover;shadows:0|noao~gtao:0|nomsaa~msaa:0|high~quality:high|half~rscale:0.5' + cam({ mode: 'orbit', poi: 'forest', dist: 160, tilt: 60, hour: 9.5, blend: 0 }));
 export const PROMPT = `GENESIS Mac test, round 23. Do not change any files or code.
 
