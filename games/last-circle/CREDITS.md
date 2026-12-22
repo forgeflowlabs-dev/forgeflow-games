@@ -112,6 +112,10 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
   - CorrugatedSteel009 (sheet metal): https://ambientcg.com/view?id=CorrugatedSteel009 - CC0 1.0 - zip 3.9 MB
   - Leather037 (leather sofas / armchairs; added 2026-12-09): https://ambientcg.com/view?id=Leather037 - CC0 1.0 - zip 7.3 MB
   - Metal009 (brushed metal: appliances, racks, metal frames; added 2026-12-09): https://ambientcg.com/view?id=Metal009 - CC0 1.0 - zip 4.8 MB
+- 2K surfaces `assets/tex/hi/*.avif` (owner 2026-12-21; desktop High and Ultra only, 10.7 MB; packed by `_tools/surf2k_tex.py` into grey planes: luminance / joint mask / normal x / y, or a colour ratio), all CC0 1.0:
+  - walls and roofs `b0`-`b5`, `b10`: the 2K-JPG downloads (https://ambientcg.com/get?file=<id>_2K-JPG.zip) of seven of the ambientCG sets above - Bricks101, Plaster001, PaintedPlaster017, WoodSiding009, RoofingTiles013A, Concrete047A, CorrugatedSteel009
+  - ground `t_aerial_grass_rock`, `t_aerial_beach_01`, `t_aerial_sand`: the 2K diffuse maps of the Poly Haven ground photos above (https://polyhaven.com/a/aerial_grass_rock, /aerial_beach_01, /aerial_sand; licence https://polyhaven.com/license)
+  - close-up ground `n_grass`, `n_sand`: ambientCG Grass004 (https://ambientcg.com/view?id=Grass004) and Ground054 (https://ambientcg.com/view?id=Ground054)
 - Particles `assets/fx/fx_sheet.png` (fireball, smoke puffs, debris), `assets/fx/fx_sheet_p1e.png` (the phones' copy of the P1 sheet) and `assets/fx/fx_smoke_body.png` (the smoke grenade's cloud): original procedural art made for this game (numpy + PIL generators, fixed seeds) — our own work, no third-party pixels
 ### HUD
 - `assets/hud/wpn_frag.png`, `wpn_smoke.png`: rasterised from hud.js's own SVG icons — original to this game
