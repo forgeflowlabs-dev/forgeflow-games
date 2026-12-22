@@ -20,3 +20,9 @@ Probes: _harness/scratch/audit/boot/{fail.mjs,save.ts}, loadtime/boot-probe.mjs 
   barren 12.3 / 99 / 432; 2 d 14.4 / 142 / 597 | babel 14.6 -> 9 d 31.7 / 167-257 / 477 | twoworlds 21.2 -> 4 d 36.8 / 205-261 / 567
   | system 39.9 -> 2.4 d 60.9 / 723-789 / 1241. World made: barren 5.5 s, babel 16.0 s, twoworlds 20.1 s, system 46.6 s. The rewind ring
   (saved with the world) is 11-15 MB of it plus a raw copy.
+- CI (.github/workflows/genesis-check.yml): GitHub API: 18 runs ever, 16 failure + 2 cancelled, 0 success, last 2026-11-15T13:32Z. Today it triggers on
+  push to `main`; the default branch is `master` and there is no `main`. games/genesis is not on master at all (0 files; 554 commits on the
+  work branch only). So nothing checks a push or a deploy. Last failure: tsc in a clean checkout, _harness/arc-work/perf-golden.ts absolute imports.
+  timeout-minutes 30; the gate took 76 min on this (loaded, 3-slot) box: 1059 pass, 2 skipped.
+- fail.mjs part 1 (dist, SwiftShader, no KHR_parallel): FCP 640 ms; 160 programs left pending in the trace, 8 ms timer re-arms (7 in 10 s
+  at 0.2 fps); resize 640x360 -> 1280x720 -> back: canvas follows, no errors. Title music + stingers are fetched only after playable.

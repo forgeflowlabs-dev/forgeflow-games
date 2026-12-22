@@ -39,3 +39,21 @@ Shots: _harness/scratch/audit/world/{A,B}.json -> _shots/wA-*, wB-*, wC-* (HEAD 
 - CORRECTION (tested: wD-walkpause-a/b.png 12 s apart, the walker does not move): the legs do NOT run in pause. life.ts:200-208 gives people
   and animals a sim-paced clock: frozen in pause, real pace at 1x, capped at real pace above 1x. Foot slide therefore: ~28 % at 1x
   (legs carry 1.44 m/s, bodies walk 2.0), and at 2x-10x the body moves 4-20 m/s on a walk cycle for 1.44 m/s.
+- CORRECTION, sky seam ROOT CAUSE FOUND: atmosphere.ts:469 (forest air): `tLayer = muV > 0.02 ? max(0, 18 - camHeight)/muV : 1e9`. Camera higher
+  than 18 m near a wood: above elevation 1.15 deg the haze path is 0 m, below it 260 m -> a level line. Predicted y=248.8 (fov 55, pitch 1),
+  measured 247 (wB-sunset-coast, wD-sunset). NOT the datum sphere.
+- wD-town25.png: a piece of palm trunk hangs in the air in the middle of the village (occluder fade ate crown and foot); one person is sunk
+  to the chest (547,358) and one to the hips (775,483), wD-person3 has no legs: people below the drawn ground (LOD lag? see F shots).
+- wD-person3: "dig" = both arms overhead with nothing in the hands while a basket floats at the belly (crowds.ts:236 the carried item wins over the tool).
+- wD-forest-in.png, wD-sunset.png: the two best pictures of my set. wD-forest-200: palms like a plantation on bare brown soil.
+- wD-coast-330: crowns without trunks float over the sandbar (x 150-760 of the crop); island outline is straight segments after 14 frames.
+- FLOATING LOGS, cause exact: vegetation.ts:565 dissolves a tree between camera and subject in cells floor(vLocalP*4+0.21), but vLocalP is in the
+  tree's UNIT-HEIGHT frame (treegen.ts:58), so a cell is 1/4 of the tree (3 m on a 12 m palm), not the "~25 cm" of the comment (:554).
+  Seen in wD-town25, wD-town-dusk (log + loose fronds at 330-560,60-290), wC-city-60, Mac r18w-22. vOccK is a static ramp (0..1 by position),
+  so a half-dissolved tree stays so as long as the camera stands still.
+- wD-river.png: good water (caustics, soft reflection), but the bank is a ruler-straight line ~60 m long, no reeds, stones or foam.
+- wD-town-dusk.png: the best town picture (long orange light, windows lit). (The black ground of wB-town-dusk was my 2-frame artefact: not a finding.)
+- wD-town-night.png: the hearth fire (632,262) casts no light on lawn or walls (ground 25 px below 35/30/36, lawn 15/29/17; window ground 10/22/8).
+  nightlights.ts update(): the pool (Medium 4, High 8, Ultra 12) goes to the sources nearest the CAMERA, a 2.2 cd window counts like a 16 cd hearth.
+- wE-city-60.png (14 frames): pier + boat on the lawn again, so no loading artefact; no path anywhere in an era-9 town of 120 people.
+- wE-verdance.png: planets fine from orbit; the flat grey ring of wC-verdance/cinder was my 2-frame artefact.

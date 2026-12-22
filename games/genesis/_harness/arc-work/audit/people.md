@@ -24,3 +24,16 @@ Probes: _harness/scratch/audit/people/*.ts, output in its out/. Machine loaded (
   war 3; ONE raid, no war; no new era, 1 discovery; 188 granaries standing + 123 ruined for 371 people; chronicle 935 = 65/y, 219 distinct
   lines, prayers asked / lapsed / deaf 31 %. "kept beeses". CPU 42-91 s a year = 190-410 ticks/CPU-s at "3000x".
 - WATER (late.ts, that save, 1x day): 5.2 % of people over 0.6 m deep without a boat, 4.1 % over their heads: a band camping under water.
+- LONG RUN opening (default new world) 20260, 3000x, 50 y in 569 s: pop 30 -> 25 (y6) -> 37 (y22) -> 55 (y50); 3 towns of 12-26; clay y5, bronze y21,
+  second town y24, 50 people y31, iron y49; deaths 51 events; no war, no battle; 11 animal kinds died out; 104 standing stores (57 granaries,
+  47 pits) for 55 people in 17 homes; food 0.4-2.1 days a head, tools + tablets + coin 46-105 a head. Chronicle 10.8/y.
+- LONG RUN neighbours 1, 12.9 y: 80 -> 116 -> 104; famine -> secession -> war -> 4 battles, 11 dead -> tribute (y12): the best story seen.
+  238 store pits standing + 104 ruined for 104 people. Food 0 days in the capital, 4 831 other units in store.
+- ECONOMY ROOT: planJobs (settlement.ts ~905) adds building / metal / glass crafts unconditionally and 8 % "practice" an hour per known craft.
+- opening seed 1, 40.4 y: 30 -> 57 (y20) -> 45 (y24) -> 64; 3 towns 18-28; bronze y21; 0 wars; 15 kinds extinct; 163 stores standing vs 22 homes.
+- neighbours 2, 14.4 y: 80 -> 115; 4 towns; 157 stores vs 26 homes; no war. Stores / homes: babel 188 / 117, neighbours 1 255 / 33, opening 20260 104 / 17.
+- KIND PLAY (kind.ts, 18 kindnesses in 6 days): all hearts "quiet" until day 4+ (faith 0.86, trust 0.91 at day 2), then 93 % devoted; in the 3 h after
+  the next food rain 2.7 of 43 / 6.6 of 99 have their arms up, praying 0.7-1.7 %.
+- CHRONICLE: prayers 25-31 % of lines; opening 20260: 45 town-years "prayed for food, and nothing came", in 40 the same town also danced a harvest
+  feast; discoveries: 72 of 94 / 80 of 119 use the 4 stock sentences; "golden age" of a 30-person camp in year 2.
+- SPIKES (late babel save, 1x): p50 2.0, p99 47 ms, worst 134 ms CPU a tick; the hour tick :01 costs 50 ms.
