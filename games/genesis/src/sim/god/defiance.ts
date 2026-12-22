@@ -35,6 +35,7 @@ import { fail, ok } from './util.ts';
 import { meansNow, moveSettlement, peekRel, relOf, rise, srel } from './regard.ts';
 import { ARC, emptyMemory, personHeart } from './arc.ts';
 import { pushArc } from './tower.ts';
+import { REACH, reachTalk } from './reach.ts';
 
 /** ARC §3 tunables (the *(ARC)* numbers of §3.1-§3.3 and §0.4) */
 export const DEFY = {
@@ -422,6 +423,8 @@ export function classify(u: Universe, p: Planet, st: Settlement, r: SettlementRe
     if (how === 'patience') r.since.patArc = x.tick;
     pushArc(u, { planet: p.id, tick: x.tick, kind: 'answer', name: `The Answer to ${st.name}`, towns: [st.id], god: how, dead: 0 });
   }
+  // (the talk: an answer gives the town something to speak of for days; ten days of nothing gives none)
+  if (how !== 'patience') reachTalk(u, p.id, st.id, REACH.talk.choice);
   u.emit({ t: 'defy.answered', planet: p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], ref: settlementRef(x, st), data: { settlement: st.id, how } });
   // a sign given through the god's prophet ("prophet:<name>") is told as the prophet's word
   const word = how === 'sign' && what.startsWith('prophet:');

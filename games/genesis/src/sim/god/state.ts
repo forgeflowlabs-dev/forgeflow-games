@@ -391,7 +391,7 @@ function reachJson(r: ReachState): ReachState {
   for (const k of Object.keys(r.roads).sort()) roads[k] = sortKeys(r.roads[k]);
   const towns: ReachState['towns'] = {};
   for (const k of Object.keys(r.towns).sort()) towns[k] = r.towns[k];
-  return { ...r, seen: sortKeys(r.seen), towns, roads, peopled: sortKeys(r.peopled), ...(r.deeds ? { deeds: sortKeys(r.deeds) } : {}), ...(r.off ? { off: sortKeys(r.off) } : {}) };
+  return { ...r, seen: sortKeys(r.seen), towns, roads, peopled: sortKeys(r.peopled), ...(r.deeds ? { deeds: sortKeys(r.deeds) } : {}), ...(r.off ? { off: sortKeys(r.off) } : {}), ...(r.talk ? { talk: sortKeys(r.talk) } : {}) };
 }
 
 function relJson(rel: RelState): RelState {
@@ -498,6 +498,8 @@ export interface GodJson {
  * `roads`: planet -> agent id -> 1 trust, 2 fear, 3 both; `peopled`: planets a person has ever lived on.
  */
 export interface ReachState {
+  /** the opening's one-time allowance (reach.ts setBound): knowledge ids whose first teaching is free; absent once used */
+  firsts?: Record<string, 1>;
   tier: number; best: number; up: number; down: number; popMax: number;
   f: number; believers: number; trust: number; fear: number; both: number;
   inc: number; incT: number; incF: number; day: number;
@@ -508,7 +510,8 @@ export interface ReachState {
    *  k the measure per unit of a person's rite (for the offering at the door), yg / yf what it gave yesterday and the
    *  part of that given by fear */
   towns: Record<string, { m: number; g: number; ff: number; fd: number; n?: number; nt?: number; nf?: number; nb?: number;
-    l?: number; lt?: number; lp?: number; lk?: number; x?: number; k?: number; yg?: number; yf?: number }>;
+    l?: number; lt?: number; lp?: number; lk?: number; x?: number; k?: number; yg?: number; yf?: number;
+    /** the town's own part of the Following (the talk: which towns' people have a reason to speak) */ tf?: number }>;
   roads: Record<string, Record<string, number>>;
   peopled: Record<string, number>;
   /** a scenario's starting standing, held as a floor until this reach day (-1: for good) */
@@ -517,6 +520,9 @@ export interface ReachState {
   deeds?: Record<string, number>;
   /** "<planet>:<agent id>" -> the tick they last left an offering at the door */
   off?: Record<string, number>;
+  /** stage 1 (reach.ts "the talk"): "<planet>:<settlement>" -> the tick until which that town has a fresh reason to speak
+   *  of the god. Absent (a save from before): every town that has seen the god is taken as full */
+  talk?: Record<string, number>;
 }
 
 export function emptyRuntime(): RuntimeContent {

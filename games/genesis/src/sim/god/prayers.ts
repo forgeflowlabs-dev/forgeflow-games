@@ -24,6 +24,7 @@
 // hourly and kept on the record (`since.hard`, 0..1), is what moves people to pray (god/relationship.ts).
 
 import { lapseScale } from './covenant.ts';
+import { REACH, reachTalk } from './reach.ts';
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
 import type { Settlement } from '../people/state.ts';
@@ -283,6 +284,7 @@ function answered(x: PCtx, st: Settlement, pr: Prayer): void {
   r.since.chosenN = Math.round(((r.since.chosenN ?? 0) * Math.pow(0.5, (x.tick - t0) / (3 * yr)) + 1) * 1000) / 1000;
   r.since.chosenT = x.tick;
   relStat(u, 'prayers.answered');
+  reachTalk(u, x.p.id, st.id, REACH.talk.prayer);
   moveSettlement(x, st, { faith: 0.1, trust: 0.15, loyalty: 0.05 });
   tell(u, x.p, 'prayer.answered', vars(x, st, -1, { prayer: PRAYER_WORDS[pr.kind] }), st, [settlementRef(x, st)], 2);
   u.emit({ t: 'prayer.answered', planet: x.p.id, pos: [st.pos[0], st.pos[1], st.pos[2]], ref: settlementRef(x, st), data: { settlement: st.id, prayer: pr.id, kind: pr.kind } });

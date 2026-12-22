@@ -73,6 +73,14 @@ export interface CommandResult {
   deferred?: boolean;
   /** additive (ARC §4.4): a harmful cast refused because it would break the god's covenant (resend with covenant 'break') */
   refusal?: { kind: 'covenant'; covenant: number; vow: Vow };
+  /** additive (stage 1): the freeform preview in a bound world — per act of `resolved`, its price or why it is refused (null: not a power) */
+  gate?: (ActGate | null)[];
+}
+
+/** what one act of a sentence would cost now (the same fields as a power's row in query 'powers'), or why it is refused */
+export interface ActGate {
+  id: string; name: string; priceNow: number; basePrice?: number; locked: boolean; affordable: boolean; reason: string | null;
+  beyond?: boolean; clay?: boolean; freeDeed?: boolean; cooldownText?: string | null; readyIn?: number;
 }
 
 // ─────────────────────────────── events ─────────────────────────────────

@@ -255,3 +255,13 @@
   only days on which the people have a fresh reason to speak of the god count. (4) The opening's guided gift of fire is free for a new player.
 - NOT decided by this message, so NOT built: a drawn-smaller-then-rebuilt picture (upscaler), a stricter Auto preset, repeated wonders fading (the free
   basics and priced powers keep their present effect).
+
+## Owner ruling 2026-12-22 (second) — starting spells, consequences, 2K / 4K
+- (verbatim) "i didnt ask for more starting spells, i dont care for breeze, sunbeam, etc. unless they DO something. i was asking you to change some of our spells on
+  the wheel to be included in starting spells. all spells should have a use - a positive or a negative consequence if possible. make sure everything is 2k or 4k so
+  the game is BEAUITFUL and functioniong. give me some info about the 3 things i left out"
+- This CORRECTS the lead's reading (2) above: no new small spells. Existing wheel spells move into the starting set; every spell gets a real use, a good or a bad
+  consequence for the people or the world.
+- 2K / 4K (lead's reading): no surface texture the player can come close to is under 2048 px on High, Ultra and Cinematic (4096 where it fills the view), and the picture is drawn at
+  the screen's own resolution up to 4K on Ultra. Never paid for by lowering something else.
+- The three open questions (upscaler, Auto preset, repeated wonders fading) were explained to the owner; still not decided.

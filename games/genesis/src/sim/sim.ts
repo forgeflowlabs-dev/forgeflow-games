@@ -76,7 +76,7 @@ import { paceQuery } from './perf/pace.ts'; // LIVING PACE: what a speed preset 
 import { godTick, godSnapPlanet, godSnapGlobal, godRestore, godQuery, GOD_QUERIES, installSimControls, runControl, controlRequested } from './god/index.ts';
 import { terraformStep } from './god/history.ts';
 import { relAfterLoad } from './god/regard.ts';
-import { validatePowers } from './god/powers.ts';
+import { gatePreview, runWords, validatePowers } from './god/powers.ts';
 import { rebuildContent } from './god/runtime.ts';
 import { contentAfterLoad, contentIdsOf } from './life/fauna.ts';
 import { ContentError } from './content.ts';
@@ -175,19 +175,8 @@ export class Sim {
       const r = parseFreeform(u, this.registry, String(a.text ?? ''));
       // (ok with nothing to do: a question answered from the world — the reply is the answer)
       if (!r.ok || !r.resolved?.length) return { ok: r.ok && !!r.msg, msg: r.msg ?? 'Nothing to do.', resolved: r.resolved };
-      const msgs: string[] = [];
-      let okAll = true;
-      // what the acts made and the time / save controls they ask the host for travel with the result (god/freeform.ts)
-      const created: NonNullable<CommandResult['created']> = [];
-      let control: Record<string, number> | undefined;
-      for (const c of r.resolved) {
-        const res = this.registry.dispatch(u, c);
-        okAll = okAll && res.ok;
-        if (res.msg) msgs.push(res.msg);
-        if (res.created) created.push(...res.created);
-        if (res.control) control = { ...(control ?? {}), ...res.control };
-      }
-      return { ok: okAll, msg: msgs.join(' '), resolved: r.resolved, ...(created.length ? { created } : {}), ...(control ? { control } : {}) };
+      // every act of the sentence passes the gate and pays its own way (god/powers.ts)
+      return runWords(u, this.registry, r.resolved);
     }, { desc: 'Do what the words say', category: 'Meta', params: { text: { type: 'string', required: true } } });
     // the god layer: time controls act on this Sim; every power in the content must have a handler
     installSimControls(this);
@@ -260,7 +249,10 @@ export class Sim {
   }
 
   parse(text: string): CommandResult {
-    return parseFreeform(this.u, this.registry, text);
+    const r = parseFreeform(this.u, this.registry, text);
+    // (in a bound world the preview says what each act costs, or why it is out of reach: god/powers.ts gatePreview)
+    if (this.u.god.bound && r.resolved?.length) r.gate = gatePreview(this.u, r.resolved);
+    return r;
   }
 
   /**

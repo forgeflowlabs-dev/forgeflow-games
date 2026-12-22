@@ -31,9 +31,9 @@ function rig(start = 1) {
   };
   const deps = { host, setUi() {}, hudQuiet() {}, arm() {}, menuOpen: () => false };
   const o = new Opening(el() as never, el() as never, deps as never);
-  const anyO = o as unknown as Record<string, unknown> & { whisper(b: string, pv: unknown, sid: number, n: boolean): { act?: { label: string; run(): void } } };
+  const anyO = o as unknown as Record<string, unknown> & { whisper(b: string, pv: unknown, sid: number, n: boolean): { act?: { label: string; run(): void }; alt?: { label: string; run(): void } } };
   anyO.stage = 'whisper';
-  const press = (beat: string) => { const w = anyO.whisper(beat, { id: 0 }, 0, false); assert.ok(w.act, `${beat} has an act`); w.act.run(); };
+  const press = (beat: string, which: 'act' | 'alt' = 'act') => { const w = anyO.whisper(beat, { id: 0 }, 0, false); const a = w[which]; assert.ok(a, `${beat} has an ${which}`); a.run(); };
   return { o, view, calls, press, host };
 }
 
@@ -55,12 +55,21 @@ test('the opening ends at 1x after "let the day pass" (the bug: it stayed at 100
   assert.equal(r.o.isActive, false);
 });
 
-test('the rest beat\'s "let a century run" outlives the opening', () => {
+test('the rest beat\'s "let a century run" (its second choice) outlives the opening', () => {
+  const r = rig();
+  r.press('wait');
+  r.press('rest', 'alt');
+  r.o.end();
+  assert.equal(r.view.speed, 1000);
+});
+
+test('the rest beat offers staying first (10x), and the 10x outlives the opening', () => {
   const r = rig();
   r.press('wait');
   r.press('rest');
+  assert.equal(r.view.speed, 10);
   r.o.end();
-  assert.equal(r.view.speed, 1000);
+  assert.equal(r.view.speed, 10);
 });
 
 test('a speed the player chose during the opening is kept, and so is a world the opening never sped', () => {

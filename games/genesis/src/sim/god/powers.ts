@@ -9,7 +9,7 @@
 
 import type { Universe } from '../world/universe.ts';
 import type { Planet } from '../world/planet.ts';
-import type { Command, CommandResult } from '../types.ts';
+import type { ActGate, Command, CommandResult } from '../types.ts';
 import type { Content, PowerDef } from '../content.ts';
 import type { CommandRegistry, Args } from './commands.ts';
 import { witnessCounter } from '../people/culture.ts';
@@ -48,6 +48,63 @@ export function powerOf(c: Content, cmd: Command): PowerDef | undefined {
   return best;
 }
 
+/** laws of the world that are settings or names, not powers over it: free however they are set (owner 2026-11-16) */
+const FREE_LAW = /^(god\.wrath|disasters\.natural|sim\.|restraint\.|reach\.|(planet|star)\.name$)/;
+/** a law that a power of its own also changes costs what that power costs (the inspector's sliders, `set gravity to 3`) */
+const LAW_AS: Record<string, string> = {
+  'planet.gravity': 'gravity', 'planet.magnetism': 'magnetism', 'planet.dayHours': 'day-length', 'planet.yearDays': 'year-length', 'planet.axialTilt': 'axial-tilt',
+  'planet.sunFrozen': 'freeze-sun', 'planet.seasonPinned': 'hold-season', 'planet.hour': 'set-hour', 'star.luminosity': 'star-brightness', 'star.kind': 'star-kind',
+  'star.activity': 'star-flare', 'climate.offset': 'warmth', 'orbit.distance': 'move-world', 'orbit.eccentricity': 'move-world', 'orbit.inclination': 'move-world', 'weather.global': 'world-weather',
+};
+/** commands the catalogue does not list, and the power each is cast as (its price and standing), with the name a refusal says */
+const CAST_AS: Record<string, [id: string, name?: string]> = {
+  'terrain.paint-biome': ['paint-biome'], 'terrain.pin-biome': ['pin-biome'], 'agent.teach': ['teach'], 'settlement.teach': ['teach'], 'settlement.advance': ['teach-miracle', 'Lift into the next age'],
+  'fire.firestorm': ['disaster-firestorm'], 'terrain.seed-ore': ['mountains', 'Vein of ore'], 'content.material': ['invent-thing', 'Invent a material'], 'content.plant': ['invent-thing', 'Invent a plant'],
+  'world.terraform': ['seed-species', 'Bring a world to life'],
+};
+/** weathers without a power of their own */
+const WEATHER_AS: Record<string, string> = { rainbow: 'omen-rainbow', hurricane: 'disaster-hurricane', rain: 'rain', drizzle: 'rain', storm: 'weather-thunderstorm' };
+
+/**
+ * The power a command is gated and priced as in a bound world: its own, or, for a command the catalogue does not list,
+ * the one that does the same (null: not a power — a setting, a name, the camera). The same act costs the same however it
+ * is asked for: the wheel, the palette, a law's slider, a gesture or words.
+ */
+export function gatePower(c: Content, cmd: Command): PowerDef | undefined {
+  const get = (id: string, name?: string): PowerDef | undefined => { const pw = c.powers.find(id); return pw && name && name !== pw.name ? { ...pw, name } : pw; };
+  if (cmd.k === 'set') {
+    const path = String(cmd.path ?? '');
+    if (FREE_LAW.test(path)) return undefined;
+    if (path === 'planet.seaLevel') return get(typeof cmd.value === 'number' && cmd.value < 0 ? 'lower-seas' : 'raise-seas');
+    if (path.startsWith('planet.atmosphere.')) return get(path.endsWith('.pressure') && Number(cmd.value) <= 0.02 ? 'remove-air' : 'atmosphere');
+    return get(LAW_AS[path] ?? (path.startsWith('species.') ? 'species-law' : 'set-law'));
+  }
+  // (what `planet.set` can change without a power of that command: the orbit, the seas, the clouds)
+  if (cmd.k === 'planet.set' && cmd.gravity === undefined && cmd.magnetism === undefined && cmd.spin === undefined && cmd.temperatureOffset === undefined) {
+    if (cmd.distance !== undefined || cmd.eccentricity !== undefined) return get('move-world');
+    if (cmd.seaLevel !== undefined) return get('raise-seas');
+    if (cmd.cloudiness !== undefined) return get('warmth');
+  }
+  // the gesture cast: the miracle it draws
+  if (cmd.k === 'miracle.cast' && typeof cmd.kind === 'string') { const own = c.powers.list.find((q) => q.command === `miracle.${cmd.kind}`); if (own) return own; }
+  if (CAST_AS[cmd.k]) return get(...CAST_AS[cmd.k]);
+  // several powers share a command (gravity, spin and warmth are all `planet.set`): the one whose own setting is given
+  let best: PowerDef | undefined, bs = -1;
+  for (const pw of c.powers.list) {
+    if (pw.command !== cmd.k) continue;
+    let v = 0;
+    for (const [k, q] of Object.entries(pw.params ?? {})) if (cmd[k] !== undefined) v += cmd[k] === q ? 2 : -3;
+    for (const k of Object.keys(pw.schema ?? {})) if (cmd[k] !== undefined && !(k in (pw.params ?? {}))) v += 0.01;
+    if (v > bs) { bs = v; best = pw; }
+  }
+  if (best) return best;
+  const kind = String(cmd.kind ?? '');
+  if (cmd.k === 'weather.paint') return get(WEATHER_AS[kind] ?? 'weather-overcast', WEATHER_AS[kind] ? undefined : c.weather.find(kind)?.name);
+  if (cmd.k === 'disaster.spawn') { const d = c.disasters.find(kind); return get(d?.minWrath !== undefined ? 'disaster-comet' : 'disaster-meteor', d?.name); }
+  // a kind the catalogue does not list (a new material, a pack's own): as its cheapest sibling
+  return c.powers.list.filter((q) => q.command === cmd.k).sort((a, b) => (a.tier ?? 0) - (b.tier ?? 0) || (a.price ?? 0) - (b.price ?? 0))[0];
+}
+
 /** the command a power issues, with its defaults and the caller's parameters on top */
 export function powerCommand(pw: PowerDef, params: Record<string, unknown> = {}): Command {
   return { k: pw.command, ...(pw.params ?? {}), ...params };
@@ -82,13 +139,60 @@ function registryIds(u: Universe, name: string): string[] {
 // push 3)
 const PLUMBING = new Set(['focus', 'hand.move', 'hand.pose', 'freeform', 'set', 'meta.restraint', 'meta.reach', 'meta.save', 'meta.load', 'time.speed', 'time.step', 'time.rewind', 'time.edit-past', 'time.scale', 'god.seen']);
 
+// ───────────────────────────── words: what a sentence costs, and what came of it ─────────────────────────────
+
+/**
+ * The gate of every act a sentence makes, in order, each against what the acts before it leave in the pool (null: not a
+ * power, or the world is not bound). Changes nothing.
+ */
+export function gatePreview(u: Universe, cmds: readonly Command[]): (ActGate | null)[] {
+  if (!u.god.bound || !u.god.reach) return cmds.map(() => null);
+  let left = u.planets.reduce((a, q) => a + (q.people?.worship[0] ?? 0), 0);
+  return cmds.map((c) => {
+    const pw = actor(c) === 0 ? gatePower(u.content, c) : undefined;
+    if (!pw) return null;
+    const p = u.planetFor(c.planet);
+    // (as the charge itself sizes a cast: a setting the command names is not the power's own unless it is `radius`, `power`, ...)
+    const v = reachPowerView(u, pw, { ...c, ...(p ? { planet: p.id } : {}) }) as unknown as Omit<ActGate, 'id' | 'name'>;
+    const g: ActGate = { id: pw.id, name: pw.name, priceNow: v.priceNow, basePrice: v.basePrice, locked: v.locked, affordable: v.affordable, reason: v.reason,
+      beyond: v.beyond, clay: v.clay, freeDeed: v.freeDeed, cooldownText: v.cooldownText, readyIn: v.readyIn };
+    if (!g.locked && g.affordable) {
+      if (left + 1e-9 < g.priceNow) { g.affordable = false; g.reason = `${pw.name} needs ${g.priceNow} worship; ${Math.round(left * 100) / 100} would be left after the rest.`; }
+      else left -= g.priceNow;
+    }
+    return g;
+  });
+}
+
+/**
+ * Carry out what a sentence was read as. Every act stands on its own: it passes the gate and pays its price, or is
+ * refused; what was done is said first, then plainly what was not and why.
+ */
+export function runWords(u: Universe, reg: CommandRegistry, resolved: readonly Command[]): CommandResult {
+  const done: string[] = [], not: string[] = [];
+  const created: NonNullable<CommandResult['created']> = [];
+  let control: Record<string, number> | undefined;
+  let refusal: CommandResult['refusal'];
+  for (const c of resolved) {
+    const res = reg.dispatch(u, c);
+    if (res.msg) { const l = res.ok ? done : not; if (res.ok || !l.includes(res.msg)) l.push(res.msg); } else if (!res.ok) not.push('That could not be done.');
+    if (res.created) created.push(...res.created);
+    if (res.control) control = { ...(control ?? {}), ...res.control };
+    if (res.refusal && !refusal) refusal = res.refusal;
+  }
+  const msg = [...done, ...(not.length && done.length ? [`Not done: ${not.join(' ')}`] : not)].join(' ');
+  return { ok: !not.length, msg, resolved: resolved.slice(), ...(created.length ? { created } : {}), ...(control ? { control } : {}), ...(refusal ? { refusal } : {}) };
+}
+
 /** install the registry hooks: restraint before, witnessing after (idempotent per registry) */
 export function installPowerHooks(reg: CommandRegistry): void {
   const marks: number[] = [];
   // POWERS-GROWTH: one charge path. In a bound world god 0 pays through the reach gate (checked here, taken in `after`
   // only when the handler succeeded); rivals, and every god in an unbound world, go through restraintCheck as before.
-  // A command a handler dispatches itself (an answer firing its deed) is part of the outer act: never gated or charged.
+  // A command a REAL power dispatches itself (an answer firing its deed) is part of the outer act: never gated or
+  // charged. Words are not a power: every act a sentence makes stands on its own and pays its own way (audit G1).
   const pend: (Charge | null)[] = [];
+  const outer: boolean[] = [];
   // POWERS-GROWTH §2.2 (bound, god 0): a person made by the god's hand starts with no regard for it. The highest agent
   // id before a maker command (-1: not one); whoever is newer afterwards was made by it.
   const made: number[] = [];
@@ -96,23 +200,27 @@ export function installPowerHooks(reg: CommandRegistry): void {
   const topId = (p: Planet): number => { const A = p.people?.agents; let m = 0; if (A) for (let s = 0; s < A.hi; s++) if (A.alive[s] && A.id[s] > m) m = A.id[s]; return m; };
   reg.before.push((u: Universe, cmd: Command, p: Planet): CommandResult | null => {
     marks.push(witnessCounter.n);
-    const nested = pend.length > 0;
+    const nested = outer.includes(true);
     pend.push(null);
+    const real = !PLUMBING.has(cmd.k);
+    outer.push(real);
     made.push(!nested && u.god.bound && actor(cmd) === 0 && MAKERS.has(cmd.k) && p?.people ? topId(p) : -1);
-    if (PLUMBING.has(cmd.k)) return null;
+    // (`set` is plumbing for the witnesses, but in a bound world a law of the world is a power like any other)
+    if (!real && !(cmd.k === 'set' && u.god.bound)) return null;
     let why: string | null = null;
     if (u.god.bound && actor(cmd) === 0) {
       if (!nested) {
-        const c = chargeCheck(u, cmd, powerOf(u.content, cmd), p);
+        const c = chargeCheck(u, cmd, gatePower(u.content, cmd), p);
         if (typeof c === 'string') why = c; else pend[pend.length - 1] = c;
       }
-    } else why = restraintCheck(u, powerOf(u.content, cmd), actor(cmd), p);
-    if (why) { marks.pop(); pend.pop(); made.pop(); return { ok: false, msg: why }; }
+    } else if (real) why = restraintCheck(u, powerOf(u.content, cmd), actor(cmd), p);
+    if (why) { marks.pop(); pend.pop(); outer.pop(); made.pop(); return { ok: false, msg: why }; }
     return null;
   });
   reg.after.push((u: Universe, cmd: Command, p: Planet, res: CommandResult, a: Args) => {
     const mark = marks.pop() ?? witnessCounter.n;
     const ch = pend.pop() ?? null;
+    outer.pop();
     const top = made.pop() ?? -1;
     if (ch && res.ok) chargeCommit(u, ch, p);
     if (!res.ok || PLUMBING.has(cmd.k)) return;

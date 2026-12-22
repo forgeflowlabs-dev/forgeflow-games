@@ -53,6 +53,7 @@ import { actReaches, PRAYER_WORDS, SEASON_DAYS } from './prayers.ts';
 import { addSacredPlace, foundShrine, PILGRIM_REACH, sacredNear } from './sacred.ts';
 import { towerStands } from './tower.ts';
 import { answerByWord } from './defiance.ts';
+import { REACH, reachTalk } from './reach.ts';
 
 /** prophets a world may have at once */
 export const MAX_PROPHETS = 6;
@@ -241,6 +242,7 @@ function fulfilled(x: PCtx, pr: Prophecy, st: Settlement): void {
     if (s >= 0) statusGain(x, s, 0.3);
   }
   relStat(u, 'prophecies.fulfilled');
+  reachTalk(u, x.p.id, st.id, REACH.talk.kept);
   moveSettlement(x, st, { faith: 0.15, trust: 0.1, loyalty: 0.1 });
   for (const m of x.ps.members.get(st.id) ?? []) x.A.remember(m, MEMK.prophecy, x.tick, pr.agent);
   const what = WORDS[pr.kind] ?? pr.kind;
@@ -270,6 +272,8 @@ function failed(x: PCtx, pr: Prophecy): void {
   const st = x.ps.settlement(pr.settlement);
   if (!st || st.fallen >= 0) return;
   moveSettlement(x, st, { faith: -0.05 * own, trust: -0.08 * own, loyalty: -0.05 * own });
+  // (the god's own word that failed is a thing they speak of; the prophet's own reading was never the god's act)
+  if (pr.by === 'god') reachTalk(u, x.p.id, st.id, REACH.talk.failed);
   const s = x.A.slotOf(pr.agent);
   if (s >= 0) tell(u, x.p, 'prophet.failed', vars(x, st, s, { what: WORDS[pr.kind] ?? pr.kind }), st, [agentRef(x, s), settlementRef(x, st)], 1);
   if (ph && ph.credibility < 0.1 && s >= 0) tell(u, x.p, 'prophet.ignored', vars(x, st, s), st, [agentRef(x, s)], 1);

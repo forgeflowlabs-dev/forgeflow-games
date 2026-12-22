@@ -8,7 +8,9 @@
 //             plus 1 if on either road (both roads still 1: a mixed god is neither weaker nor stronger). F = the sum.
 //   standing  Unknown, Whispered, Known, Worshipped, Most High. It rises one step when F (or the share S) has been at the
 //             next line for that line's hold (a larger Following holds up to twice as fast), and falls one step after
-//             `grace` days in a row under 0.7 x its own line.
+//             `grace` days in a row under 0.7 x its own line. A day adds to the hold only when the god's people have a fresh
+//             reason to speak of it that day ("the talk", stage 1): what they saw it do, a prayer it answered, a word of
+//             its that came true or did not, a choice it answered. Out of talk, the held days stand still.
 //   worship   the existing pool (ps.worship[0]). Every writer pays through credit(): no more than the town's daily
 //             measure, no more than the cap. NO income without believers (owner 2026-11-16, second ruling).
 //   charge    every power that is not on the free list costs its `price` (powers.json) x size; a power one band up costs
@@ -43,6 +45,11 @@ export const REACH = {
   hold: [0, 1, 30, 150, 360],
   /** a day under the line takes this many held days back */
   slip: 2,
+  /** the talk: game days a thing gives a town to speak of, counted on from what it already has, at most `talkMax`.
+   *  small: a free act; basic: one of the old free basics; band: a paid power, by its band (0 .. 4) */
+  talkMax: 12,
+  talk: { small: 1, basic: 2, band: [3, 4, 5, 6, 6], prayer: 3, kept: 4, failed: 2, choice: 6 },
+  talkBasics: ['rain', 'heal-person', 'plant', 'gift', 'extinguish', 'lightning', 'ignite'] as readonly string[],
   fallAt: 0.7,
   grace: 12,
   capBase: [40, 80, 260, 640, 2600],
@@ -86,7 +93,7 @@ function r2(v: number): number {
 }
 
 export function emptyReach(): ReachState {
-  return { tier: 0, best: 0, up: 0, down: 0, popMax: REACH.popMin, f: 0, believers: 0, trust: 0, fear: 0, both: 0, inc: 0, incT: 0, incF: 0, day: 0, seen: {}, towns: {}, roads: {}, peopled: {} };
+  return { tier: 0, best: 0, up: 0, down: 0, popMax: REACH.popMin, f: 0, believers: 0, trust: 0, fear: 0, both: 0, inc: 0, incT: 0, incF: 0, day: 0, seen: {}, towns: {}, roads: {}, peopled: {}, talk: {} };
 }
 
 function pool(u: Universe): number {
@@ -118,6 +125,8 @@ export function setBound(u: Universe, on: boolean, fresh = false): void {
   if (fresh) {
     const ps = u.planets[0]?.people;
     if (ps) ps.worship[0] = r2((ps.worship[0] ?? 0) + REACH.start);
+    // the opening's world (src/ui/opening.ts, 'give them fire'): the first teaching of each is free, once
+    if (u.scenario === 'barren') R.firsts = { 'fire-keeping': 1, 'fire-making': 1 };
   } else if (!first) {
     // a later bind: nothing hoarded in the sandbox comes back in (spec §7.6)
     let over = r2(pool(u) - capOf(u));
@@ -138,7 +147,87 @@ export function reachSeen(u: Universe, planet: number, sid: number): void {
   R.seen[`${planet}:${sid}`] = u.tick;
 }
 
-interface TownTally { believers: number; rite: number; fearRite: number; door: number; nt: number; nf: number; nb: number; grown: number; x: number }
+// ───────────────────────────── the talk (stage 1, POWERS-GROWTH §3.2b) ─────────────────────────────
+
+/** commands that answer something put to the god: the answer itself gives the talk (its own size), not the deed it sends */
+const ANSWERS = new Set(['prayer.answer', 'tower.confuse', 'tower.strike', 'tower.warn', 'tower.let', 'covenant.make', 'covenant.decline', 'defiance.answer', 'moment.answer']);
+
+/** the size (days of talk) of the god-0 command being carried out; set by chargeCheck, read when its act closes */
+let casting = 0;
+
+/** the days of talk a power gives where it is seen */
+export function talkOfPower(pw: PowerDef | undefined, command = pw?.command ?? '', price = 0): number {
+  if (ANSWERS.has(command)) return 0;
+  // (a disaster's own act gives its talk where it is seen or felt: see talkOfAct)
+  if (command === 'disaster.spawn') return 0;
+  if (!pw) return REACH.talk.small;
+  if (pw.free) return price > 0 ? REACH.talk.band[0] : REACH.talkBasics.includes(pw.id) ? REACH.talk.basic : REACH.talk.small;
+  return REACH.talk.band[Math.min(4, pw.tier ?? 0)];
+}
+
+/** the days of talk of a closed act (regard.ts endAct): a command by its power, a disaster by its kind's band, a thing thrown */
+function talkOfAct(u: Universe, what: string): number {
+  if (what.startsWith('disaster:')) {
+    const kind = what.slice(9);
+    const pw = u.content.powers.list.find((q) => q.command === 'disaster.spawn' && q.params?.kind === kind);
+    return REACH.talk.band[Math.min(4, pw?.tier ?? 3)];
+  }
+  if (what === 'thrown') return REACH.talk.basic;
+  return casting;
+}
+
+/** the banks, made full for a save from before them (every town that has seen the god) */
+function talkBank(u: Universe, R: ReachState): Record<string, number> {
+  if (!R.talk) {
+    R.talk = {};
+    for (const k of Object.keys(R.seen).sort()) R.talk[k] = u.tick + REACH.talkMax * 1440;
+  }
+  return R.talk;
+}
+
+/** give a town `days` more to speak of: from now or from the end of what it has, never more than a year (12 days) ahead */
+export function reachTalk(u: Universe, planet: number, sid: number, days: number): void {
+  const R = u.god.reach;
+  if (!R || !u.god.bound || days <= 0 || sid < 0) return;
+  const key = `${planet}:${sid}`;
+  const T = talkBank(u, R);
+  T[key] = Math.min(u.tick + REACH.talkMax * 1440, Math.max(u.tick, T[key] ?? 0) + Math.round(days * 1440));
+}
+
+/** an act of god 0 (not nature's) closed that this town saw or suffered: once per act (the flag lives in the act's store) */
+export function reachActed(u: Universe, planet: number, sid: number, what: string, store: Record<string, number>): void {
+  if (!u.god.bound || !u.god.reach) return;
+  const k = `tk${planet}:${sid}`;
+  if (store[k]) return;
+  store[k] = 1;
+  reachTalk(u, planet, sid, talkOfAct(u, what));
+}
+
+/**
+ * Until when enough of the god's people have a reason to speak of it (a tick; under now: they have none). Enough: the
+ * towns with a reason hold as many of the Following as the next standing asks for, or half of all who follow.
+ */
+function talkUntil(u: Universe, R: ReachState): number {
+  const need = Math.min(REACH.f[Math.min(4, R.tier + 1)], R.f / 2);
+  const T = R.talk;
+  const rows: [number, number][] = [];
+  for (const k of Object.keys(R.towns).sort()) {
+    const f = R.towns[k].tf ?? (T ? 0 : 1);
+    if (f > 0) rows.push([T ? T[k] ?? -1 : u.tick + REACH.talkMax * 1440, f]);
+  }
+  rows.sort((a, b) => b[0] - a[0]);
+  let have = 0;
+  for (const [until, f] of rows) { have += f; if (have >= need) return until; }
+  return -1;
+}
+
+/** how many of the coming daily counts a talk that lasts until `until` still covers */
+function talkDays(u: Universe, until: number): number {
+  const at = 917; // (god/index.ts: the count runs at t % 1440 === 917)
+  return Math.max(0, Math.floor((until - at) / 1440) - Math.floor((u.tick - at) / 1440));
+}
+
+interface TownTally { believers: number; rite: number; fearRite: number; door: number; nt: number; nf: number; nb: number; grown: number; x: number; f: number }
 
 export const TOWN = { proud: 1, defiant: 2, broken: 4, brokenGive: 8 } as const;
 
@@ -194,7 +283,7 @@ function count(u: Universe, R: ReachState, tally?: Map<string, TownTally>): numb
       if (sid < 0) continue;
       const key = `${p.id}:${sid}`;
       let t = tally?.get(key);
-      if (tally && !t) tally.set(key, (t = { believers: 0, rite: 0, fearRite: 0, door: 0, nt: 0, nf: 0, nb: 0, grown: 0, x: townState(u, p.id, sid) }));
+      if (tally && !t) tally.set(key, (t = { believers: 0, rite: 0, fearRite: 0, door: 0, nt: 0, nf: 0, nb: 0, grown: 0, x: townState(u, p.id, sid), f: 0 }));
       if (t) t.grown++;
       if (R.seen[key] === undefined) continue;
       const i = s * GODS;
@@ -211,8 +300,10 @@ function count(u: Universe, R: ReachState, tally?: Map<string, TownTally>): numb
       if (road === 3) nB++;
       // §2.3: open defiance counts 0; after the god's broken covenant only those on a road count, and 1; pride counts 1
       const x = t ? t.x : (state[key] ??= townState(u, p.id, sid));
-      F += x & TOWN.defiant ? 0 : x & TOWN.broken ? (road ? 1 : 0) : x & TOWN.proud ? 1 : road ? 2 : 1;
+      const w = x & TOWN.defiant ? 0 : x & TOWN.broken ? (road ? 1 : 0) : x & TOWN.proud ? 1 : road ? 2 : 1;
+      F += w;
       if (t) {
+        t.f += w;
         if (road & 1) t.nt++;
         if (road & 2) t.nf++;
         if (road === 3) t.nb++;
@@ -267,7 +358,7 @@ function measures(u: Universe, R: ReachState, roll = false): void {
     const m = r2(REACH.rite * attended * place(u, p, sid, t.believers) * t.rite * lk.l * give);
     const was = R.towns[key];
     towns[key] = { m, g: roll ? 0 : Math.min(m, was?.g ?? 0), ff: t.rite > 0 ? Math.round((t.fearRite / t.rite) * 100) / 100 : 0, fd: t.rite > 0 ? Math.round((t.door / t.rite) * 100) / 100 : 0,
-      n: t.believers, nt: t.nt, nf: t.nf, nb: t.nb, l: lk.l, lt: lk.t, lp: lk.p, lk: lk.k, x: t.x, k: t.rite > 0 ? Math.round((m / t.rite) * 10000) / 10000 : 0,
+      n: t.believers, nt: t.nt, nf: t.nf, nb: t.nb, tf: t.f, l: lk.l, lt: lk.t, lp: lk.p, lk: lk.k, x: t.x, k: t.rite > 0 ? Math.round((m / t.rite) * 10000) / 10000 : 0,
       yg: roll ? was?.g ?? 0 : was?.yg ?? 0, yf: roll ? was?.ff ?? 0 : was?.yf ?? 0 };
     if (roll && (t.x & 7) !== ((was?.x ?? 0) & 7)) townLine(u, p, sid, t.x & 7, (was?.x ?? 0) & 7);
   }
@@ -346,6 +437,8 @@ export function reachDaily(u: Universe): void {
     const st = u.planets.find((q) => q.id === pid)?.people?.settlement(sid);
     if (!st || st.fallen >= 0) delete R.seen[k];
   }
+  const T = talkBank(u, R);
+  for (const k of Object.keys(T)) if (T[k] < u.tick || R.seen[k] === undefined) delete T[k];
   if (R.off) { for (const k of Object.keys(R.off)) if (u.tick - R.off[k] > 1440) delete R.off[k]; if (!Object.keys(R.off).length) delete R.off; }
   if (R.deeds) for (const k of Object.keys(R.deeds)) { const [pid, sid] = k.split(':').map(Number); if (openQuestion(u, pid, sid) !== R.deeds[k]) delete R.deeds[k]; }
   measures(u, R, true);
@@ -402,7 +495,7 @@ export function reachWiden(u: Universe, god: number, tier: number): number {
 export function startStanding(u: Universe, tier: number, days: number): void {
   const R = u.god.reach;
   if (!R || !u.god.bound || tier <= 0) return;
-  for (const p of u.planets) for (const st of p.people?.settlements ?? []) if (st.fallen < 0) R.seen[`${p.id}:${st.id}`] = u.tick;
+  for (const p of u.planets) for (const st of p.people?.settlements ?? []) if (st.fallen < 0) { R.seen[`${p.id}:${st.id}`] = u.tick; reachTalk(u, p.id, st.id, REACH.talkMax); }
   R.tier = Math.min(4, tier); R.best = R.tier; R.up = 0; R.down = 0;
   R.floor = { tier: R.tier, until: days > 0 ? R.day + days : -1 };
   measures(u, R);
@@ -426,7 +519,8 @@ function standingLine(u: Universe, R: ReachState, id: string): void {
 function standing(u: Universe, R: ReachState): void {
   const from = R.tier;
   if (from < 4 && meets(R, from + 1, 1)) {
-    R.up = r2(R.up + Math.max(1, Math.min(2, R.f / REACH.f[from + 1])));
+    // (stage 1: a day counts only when they have a fresh reason to speak of the god; without one the held days stand still)
+    if (talkUntil(u, R) >= u.tick) R.up = r2(R.up + Math.max(1, Math.min(2, R.f / REACH.f[from + 1])));
     if (R.up >= REACH.hold[from + 1]) {
       R.tier = from + 1; R.up = 0; R.down = 0;
       if (R.tier > R.best) {
@@ -455,7 +549,7 @@ function standing(u: Universe, R: ReachState): void {
 
 // ───────────────────────────── the gate and the charge ─────────────────────────────
 
-export interface Charge { price: number; cooldown: number; key: string; power: string; beyond: boolean; deed?: [string, number] }
+export interface Charge { price: number; cooldown: number; key: string; power: string; beyond: boolean; deed?: [string, number]; first?: string }
 
 /** §3.6 answering by deed: the town this command is aimed at, when it has an open question whose free deed is unspent */
 function deedFor(u: Universe, R: ReachState, cmd: Record<string, unknown>, p: Planet | undefined): [string, number] | null {
@@ -569,6 +663,7 @@ function lockedWhy(R: ReachState, pw: PowerDef): string | null {
  */
 export function chargeCheck(u: Universe, cmd: Command, pw: PowerDef | undefined, p: Planet | undefined): string | Charge | null {
   const R = u.god.reach;
+  casting = talkOfPower(pw, cmd.k);
   if (!R || !pw) return null;
   const tier = pw.tier ?? 0;
   const key = `0:${pw.id}`;
@@ -579,9 +674,13 @@ export function chargeCheck(u: Universe, cmd: Command, pw: PowerDef | undefined,
     if (cd > 0 && ready > u.tick) { const m = Math.ceil(ready - u.tick); return `${pw.name} is still gathering strength (${m} minute${m === 1 ? '' : 's'} more).`; }
     const big = clay ? 0 : priceOf(u, pw, cmd);
     if (big > 0 && pool(u) + 1e-9 < big) return `${pw.name} at this size needs ${big} worship; ${pool(u)} is gathered. ${waitText(R, big - pool(u))}`;
+    casting = talkOfPower(pw, cmd.k, big);
     return cd > 0 || big > 0 ? { price: big, cooldown: cd, key, power: pw.id, beyond: false } : null;
   }
   if (clay) return null;
+  // the opening's one-time allowance (spent in chargeCommit, only when the lesson took)
+  const c = cmd as unknown as Record<string, unknown>;
+  if (pw.id === 'teach' && c.force !== true && R.firsts?.[String(c.knowledge)]) return { price: 0, cooldown: 0, key, power: pw.id, beyond: false, first: String(c.knowledge) };
   if (tier <= REACH.deedTier) {
     const deed = deedFor(u, R, cmd as unknown as Record<string, unknown>, p);
     if (deed) return { price: 0, cooldown: 0, key, power: pw.id, beyond: false, deed };
@@ -612,6 +711,8 @@ export function chargeCommit(u: Universe, ch: Charge, p: Planet | undefined): vo
     w[0] = r2((w[0] ?? 0) - take); left = r2(left - take);
   }
   if (ch.deed && u.god.reach) (u.god.reach.deeds ??= {})[ch.deed[0]] = ch.deed[1];
+  const firsts = u.god.reach?.firsts;
+  if (ch.first && firsts) { delete firsts[ch.first]; if (!Object.keys(firsts).length) delete u.god.reach!.firsts; }
   if (ch.cooldown > 0) u.god.cooldowns[ch.key] = u.tick + ch.cooldown;
   if (ch.price > 0) u.emit({ t: 'worship.spent', planet: p?.id, data: { power: ch.power, amount: ch.price, beyond: ch.beyond } });
 }
@@ -632,6 +733,9 @@ export interface ReachView {
   next: { tier: number; standing: string; f: number; share: number; shareF: number; held: number; hold: number } | null;
   /** days left before the standing falls (0: not falling) */
   falling: number;
+  /** the talk: how many more days count toward the next standing if the god does nothing (0: the held days stand still), and
+   *  the most that can be laid up */
+  talk?: { days: number; max: number };
   /** the setting: Strict = bound + the old restraint costs; legacy = an old save with restraint on, never bound */
   // (stint 3 fields are typed optional so a hand-built view in a UI test still type-checks; reachView always sends them)
   strict?: boolean; legacy?: boolean;
@@ -653,6 +757,8 @@ export interface TownReach {
   /** the most it can give today, what it has given, what is left of the measure */
   measure: number; given: number; left: number;
   gaveYesterday: { total: number; trust: number; fear: number };
+  /** how many more days this town has a fresh reason to speak of the god */
+  talk?: number;
   /** a god-0 act was witnessed here in the last 3 days (else unseen: it gives half) */
   attended: boolean; unseen: boolean;
   /** "as the people connect": the multiplier 1.00 .. 1.45 and its parts, each 0 .. 1 */
@@ -676,7 +782,7 @@ function townView(u: Universe, R: ReachState, key: string): TownReach | undefine
     believers: t.n ?? 0, trust: t.nt ?? 0, fear: t.nf ?? 0, both: t.nb ?? 0,
     measure: t.m, given: t.g, left: r2(Math.max(0, t.m - t.g)),
     gaveYesterday: { total: yg, trust: r2(yg - yf), fear: yf },
-    attended, unseen: !attended,
+    attended, unseen: !attended, talk: talkDays(u, R.talk ? R.talk[key] ?? -1 : u.tick + REACH.talkMax * 1440),
     link: t.l ?? 1, linkParts: { trade: t.lt ?? 0, pilgrims: t.lp ?? 0, kin: t.lk ?? 0 },
     proud: !!(x & TOWN.proud), defiant: !!(x & TOWN.defiant), brokenCovenant: !!(x & TOWN.broken), givesHalf: !!(x & TOWN.brokenGive),
     freeDeed: q >= 0 && R.deeds?.[key] !== q,
@@ -707,6 +813,7 @@ export function reachView(u: Universe): ReachView {
     measure: r2(Object.values(R.towns).reduce((a, t) => a + t.m, 0)), given: r2(Object.values(R.towns).reduce((a, t) => a + t.g, 0)),
     next: n <= 4 ? { tier: n, standing: REACH.names[n], f: REACH.f[n], share: REACH.share[n], shareF: REACH.shareF[n], held: R.up, hold: REACH.hold[n] } : null,
     falling: R.down > 0 ? REACH.grace - R.down : 0,
+    talk: { days: talkDays(u, talkUntil(u, R)), max: REACH.talkMax },
     strict: isStrict(u), legacy: false, freeBasics: [...REACH.freeBasics],
     worlds: u.planets.map((q) => ({ planet: q.id, clay: clayNow(u, R, q, 0) })), clayAll: clayNow(u, R, undefined, 4),
     floor: R.floor ? { tier: R.floor.tier, days: R.floor.until < 0 ? -1 : Math.max(0, R.floor.until - R.day) } : null,

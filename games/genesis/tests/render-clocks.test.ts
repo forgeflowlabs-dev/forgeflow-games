@@ -615,9 +615,10 @@ class FakeEl {
     for (const c of this.children) { if (c.classList.contains(cls)) return c; const f = c.find(cls); if (f) return f; }
     return null;
   }
+  findAll(cls: string): FakeEl[] { return this.children.flatMap((c) => [...(c.classList.contains(cls) ? [c] : []), ...c.findAll(cls)]); }
 }
 
-test('the opening at the new pace: the first day can be watched, "let the day pass" passes it, "let a century run" runs one', (t) => {
+test('the opening at the new pace: the first day can be watched, "let the day pass" passes it, "let a century run" runs one', async (t) => {
   // the opening's speeds were tuned when 1x was ten ticks a second (its 10x was a 24-hour day in 14 s, LIVING §1.1). Driven
   // here as the player meets them, on a living world in a real WorldView: the people's whisper, their first day, their
   // first night, fire given and the hearth awaited, the farewell — every speed it sets measured against the world's
@@ -657,8 +658,8 @@ test('the opening at the new pace: the first day can be watched, "let the day pa
   op.now = () => clock;
   /** the whisper's act, pressed */
   const press = (label: string): void => {
-    const b = card.find('gn-wh-act');
-    assert.ok(b && b.textContent === label, `the whisper offers "${label}" (${b?.textContent ?? 'nothing'}: ${op.state().line})`);
+    const b = card.findAll('gn-wh-act').find((x) => x.textContent === label);
+    assert.ok(b, `the whisper offers "${label}" (${card.findAll('gn-wh-act').map((x) => x.textContent).join(', ') || 'nothing'}: ${op.state().line})`);
     b!.click();
   };
   /** the world runs on at `speed` until `until` (or `max` ticks), the opening checking as it does each frame */
@@ -706,6 +707,7 @@ test('the opening at the new pace: the first day can be watched, "let the day pa
   // fire given; the first hearth awaited — the player had slowed to 1x to look at them in the cold
   view.speed = 1;
   press('give them fire');
+  await new Promise((r) => setTimeout(r, 0)); // (the opening speaks only once the world has answered)
   clock += 1000; op.frame();
   assert.equal(op.state().step, 'kindle', `they know of fire: ${op.state().line}`);
   press('let the day pass');

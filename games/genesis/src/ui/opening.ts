@@ -67,6 +67,9 @@ export interface OpeningDeps {
 type Beat = 'air' | 'water' | 'green' | 'people' | 'gone' | 'wait' | 'night' | 'kindle' | 'fire' | 'rest';
 type Stage = 'off' | 'dark' | 'ignite' | 'fall' | 'whisper';
 
+/** a whisper's button: run() resolves to why the world did not obey (null: it did) */
+interface Way { label: string; run(): void | Promise<string | null> }
+
 interface Whisper {
   beat: Beat;
   /** an answer to what just happened (small, above) */
@@ -74,7 +77,9 @@ interface Whisper {
   /** the suggestion (large) */
   line: string;
   /** one way to do it here, in a word */
-  act?: { label: string; run(): void };
+  act?: Way;
+  /** the other choice, beside it */
+  alt?: Way;
   /** the way to do it otherwise, shown after a while with nothing done */
   later?: string;
 }
@@ -147,6 +152,8 @@ export class Opening {
   /** the order the player made them happen in */
   private order: string[] = [];
   private cur: Whisper | null = null;
+  /** why the last button press did not work (shown under the same whisper until it works) */
+  private why: { beat: Beat; text: string } | null = null;
   private curAt = 0;
   private laterShown = false;
   private pendingAck: string | null = null;
@@ -223,6 +230,7 @@ export class Opening {
     this.met.clear();
     this.order = [];
     this.cur = null;
+    this.why = null;
     this.hushed = false;
     this.uiShown = false;
     this.nightSaid = this.coldNight = this.fireSaid = false;
@@ -561,9 +569,12 @@ export class Opening {
     this.stormAt = -1;
     // (only if the planet-wide weather is still the storm it began: the player may have chosen another since)
     if (pv.params.globalWeather !== 'storm') return;
-    this.cmd({ k: 'weather.global', planet: pv.id, kind: 'none' });
-    if (!sea && !this.met.has('first-rain')) this.pendingAck = 'The storm passes. The rock is still too cold to hold a sea.';
-    else if (!sea) this.pendingAck = 'The storm passes.';
+    // (the passing is said only once the sky has really cleared)
+    void this.cmd({ k: 'weather.global', planet: pv.id, kind: 'none' }).then((why) => {
+      if (why !== null || sea || this.stage !== 'whisper') return;
+      this.pendingAck = this.met.has('first-rain') ? 'The storm passes.' : 'The storm passes. The rock is still too cold to hold a sea.';
+      this.lastCheck = 0;
+    });
   }
 
   /**
@@ -651,8 +662,14 @@ export class Opening {
     l.classList.toggle('gn-off', where === 'none');
   }
 
-  private cmd(...cs: Command[]): void {
-    void (async () => { for (const c of cs) await this.host.cmd(c); })();
+  /** send each command and read its result: null when the world obeyed them all, else why the first refused one was */
+  private async cmd(...cs: Command[]): Promise<string | null> {
+    let why: string | null = null;
+    for (const c of cs) {
+      const r = await this.host.cmd(c);
+      if (!r.ok) why ??= r.msg || 'It did not happen.';
+    }
+    return why;
   }
 
   private whisper(beat: Beat, pv: PlanetView, sid: number, night: boolean): Whisper {
@@ -669,7 +686,14 @@ export class Opening {
       case 'water': return {
         beat, line: this.met.has('air') ? 'Water?' : 'Water — though it will not stay without air.',
         // (the opening's storm passes by itself once a sea has gathered — stormCheck — so it never snows the world under)
-        act: { label: 'let it rain', run: () => { this.stormAt = this.host.view.renderTick; this.cmd({ k: 'weather.global', planet, kind: 'storm' }, { k: 'water.sea-level', planet, value: -40 }); } },
+        act: {
+          label: 'let it rain', run: async () => {
+            const at = this.host.view.renderTick;
+            const sky = await this.cmd({ k: 'weather.global', planet, kind: 'storm' });
+            if (sky === null) this.stormAt = at;
+            return await this.cmd({ k: 'water.sea-level', planet, value: -40 }) ?? sky;
+          },
+        },
         later: `The air warms the rock slowly; rain on frozen ground lies as snow. Let time run (${k('time.speed1000', '9')}), or hold ${k('ui.gesture', 'G')} and draw the drop — a hook falling into a small loop — for rain where you point.`,
       };
       case 'green': return {
@@ -690,7 +714,15 @@ export class Opening {
       };
       case 'night': return {
         beat, line: night ? 'Night. They have no fire. They huddle in the dark, cold.' : this.coldNight ? 'Their night was cold. They still have no fire.' : 'Night is coming, and they have no fire.',
-        act: sid >= 0 ? { label: 'give them fire', run: () => { this.fireGivenAt = this.host.view.renderTick; this.lastCheck = 0; this.cmd({ k: 'idea.teach', planet, knowledge: 'fire-keeping', settlement: sid }, { k: 'idea.teach', planet, knowledge: 'fire-making', settlement: sid }); } } : undefined,
+        act: sid >= 0 ? {
+          label: 'give them fire', run: async () => {
+            const at = this.host.view.renderTick;
+            // (both lessons are free once on the opening's world: god/reach.ts firsts)
+            const why = await this.cmd({ k: 'idea.teach', planet, knowledge: 'fire-keeping', settlement: sid }, { k: 'idea.teach', planet, knowledge: 'fire-making', settlement: sid });
+            if (why === null) { this.fireGivenAt = at; this.lastCheck = 0; }
+            return why;
+          },
+        } : undefined,
         later: `A lightning strike might teach them. Hold ${k('ui.gesture', 'G')} and draw the fork — down, back up, down again — for fire from the sky.`,
       };
       case 'kindle': {
@@ -721,11 +753,13 @@ export class Opening {
         later: `Time runs faster with ${k('time.speed10', '5')} and ${k('time.speed100', '7')}; ${k('time.pause', 'Space')} stops it. Or come close and lift one with the Touch — drag them, and set them down gently.`,
       };
       case 'rest': return {
-        beat, line: 'Leave them. Come back in a hundred years.',
+        beat, line: 'They have fire. Stay with them, or leave and come back in a hundred years.',
+        // (playing is the first choice: the speed they can be watched at, the player's own from here — end() keeps it)
+        act: { label: 'stay with them', run: () => { this.ownSpeed = 0; this.host.setSpeed(WATCH_SPEED); } },
         // (CENTURY_SPEED, 1000×: the time-lapse, a year in ~17 s and a century in ~half an hour — the old 100× it was
         // written for; presets are ticks a second since the living-world pace, LIVING §1.1, and 100× now takes a century
         // 4.8 hours)
-        act: { label: 'let a century run', run: () => this.setSpeed(CENTURY_SPEED) },
+        alt: { label: 'let a century run', run: () => this.setSpeed(CENTURY_SPEED) },
       };
     }
   }
@@ -738,7 +772,7 @@ export class Opening {
    * 10× before too, but that was 100 ticks a second, the same pace "let the day pass" asked for, so the button did
    * nothing.)
    */
-  private dropPeople(planet: number): void {
+  private dropPeople(planet: number): void | Promise<string | null> {
     const pv = this.host.view.planet(planet);
     if (pv) this.spot ??= this.findSpot(pv);
     const sp = this.spot;
@@ -748,9 +782,10 @@ export class Opening {
     if (p) { this.deps.arm(p, { species: 'plains-folk', count: 30 }); this.armedPeople = true; return; }
     const poi = this.host.poi?.('homestead');
     const pos = sp?.pos ?? poi?.pos ?? this.host.focusGround()?.dir;
-    void this.host.cmd({ k: 'life.spawn-people', planet, species: 'plains-folk', count: 30, ...(pos ? { pos } : {}) }).then((r) => {
+    return this.host.cmd({ k: 'life.spawn-people', planet, species: 'plains-folk', count: 30, ...(pos ? { pos } : {}) }).then((r) => {
       const made = r.created?.find((e) => e.kind === 'settlement');
       if (made) this.host.lookAtEntity({ ...made, planet });
+      return r.ok ? null : r.msg || 'It did not happen.';
     });
   }
 
@@ -764,12 +799,24 @@ export class Opening {
     if (w.ack) this.card.append(h('div', { class: 'gn-wh-ack', text: w.ack }));
     this.card.append(h('div', { class: 'gn-wh-line', text: w.line }));
     const ways = h('div', { class: 'gn-wh-ways' });
-    if (w.act) {
-      const a = w.act;
+    for (const a of [w.act, w.alt]) {
+      if (!a) continue;
       const b = h('button', { class: 'gn-wh-act', text: a.label });
-      b.addEventListener('click', () => { a.run(); b.disabled = true; this.host.sound('ui.confirm'); });
+      b.addEventListener('click', () => {
+        b.disabled = true;
+        this.why = null;
+        const sent = a.run();
+        if (!sent) { this.host.sound('ui.confirm'); return; }
+        // (nothing is claimed until the world answers; refused: the button stays, with the reason)
+        void sent.then((why) => {
+          if (why === null || this.stage !== 'whisper' || !this.cur) return;
+          this.why = { beat: w.beat, text: why };
+          if (this.cur.beat === w.beat) this.render();
+        });
+      });
       ways.append(b);
     }
+    if (this.why && this.why.beat === w.beat) ways.append(h('div', { class: 'gn-wh-later', text: this.why.text }));
     if (this.laterShown && w.later) ways.append(h('div', { class: 'gn-wh-later', text: w.later }));
     const hush = h('button', { class: 'gn-wh-hush', text: 'hush', title: 'No more whispers' });
     hush.addEventListener('click', () => { this.hushed = true; this.end(); });
