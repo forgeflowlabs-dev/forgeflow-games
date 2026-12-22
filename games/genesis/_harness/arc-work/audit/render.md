@@ -9,3 +9,14 @@
 - TRACED: terrain vertex = 45 floats = 180 B in 13 separate attributes; the shadow twin still reads 132 B + ~30 texelFetch a vertex.
 - TRACED: bench.ts focus default is off (bfocus=1 turns it on); BENCH.md table is stale there.
 - TRACED: buildings are culled per instance per pass (bldbatch.prepareDraws); people / animals / roads / trees / cover are not.
+- MEASURED (node, real ChunkLOD, all-sea world, alt 60 tilt 66 fov 50 1686x963: `_harness/scratch/audit/render/waterraster.mjs`):
+  1438 patches, water triangle mean 1.47 px; the 4x MSAA rasteriser runs the water fragment 2.26 x a pixel (5.49 lanes with 2x2 helpers);
+  lattice step x4: 1.39 (2.13); x8: 1.21 (1.57). Alt 20: 1.92 (4.14), alt 300: 2.23 (5.38).
+- MEASURED (`casters.mjs`, real ChunkLOD + SunShadows.fit + renderer's perCascade arguments): bed at -120 m, sun 26 deg: 2.80
+  cascades a patch (Mac 3.02); bed at the water level: 1.89 and 1054 patches instead of 1438. A bed under > 15 m needs none.
+- MEASURED (`horizon.mjs`): 8-27 % of the selected patches lie wholly beyond the sea's horizon.
+- MEASURED (browser, GL draws stubbed, Ultra 1686x963, the bench landing; `count.mjs --views=land`, out-land.json): 2091 patches, alt 59.7, scene
+  terrain 2.54 / fartrees 1.99 / trees 0.62 M, shadow 7.75 / 7.94 / 2.32 M = the Mac's numbers. Of 76,394 far trees 15,165 (20 %) are in view, near
+  758 of 3716. Terrain caster draws a cascade 1072 / 1438 / 1775 / 2089 (floor -182..-206 m); 3675 of 6374 (58 %) are bed with >= 15 m of
+  water over every cell. Water 1877 patches, 1.062 M px, triangle mean 1.55 px, 2.35 fragment runs a pixel under MSAA (5.64 lanes with helpers).
+  Deep bed >= 15 m: 1151 of 2091 scene patches = 1.40 M triangles, 0.49 M px, 2.9 runs a pixel.

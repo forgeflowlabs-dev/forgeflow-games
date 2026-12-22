@@ -16,3 +16,7 @@ Probes: _harness/scratch/audit/boot/{fail.mjs,save.ts}, loadtime/boot-probe.mjs 
   the boot card then waits for the other 143 (cap 30 s). 0 synchronous waits on unfinished programs, 0 links after playable. Bar text
   "34 of 36" -> "179 of 179": total grows, bar already at 98 %.
 - Pixels: ultra maxDpr 2 = 4K stays 8.29 MP; High (1.5) too at 150 % scaling. Model from Mac: 23 ms + 75.5 ms x MP/1.62.
+- MEASURED (node, save.ts, box under load 15+, times are upper bounds): save MB / save ms / load ms:
+  barren 12.3 / 99 / 432; 2 d 14.4 / 142 / 597 | babel 14.6 -> 9 d 31.7 / 167-257 / 477 | twoworlds 21.2 -> 4 d 36.8 / 205-261 / 567
+  | system 39.9 -> 2.4 d 60.9 / 723-789 / 1241. World made: barren 5.5 s, babel 16.0 s, twoworlds 20.1 s, system 46.6 s. The rewind ring
+  (saved with the world) is 11-15 MB of it plus a raw copy.
