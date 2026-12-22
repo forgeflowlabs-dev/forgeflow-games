@@ -155,7 +155,11 @@ function armDepthVariants(renderer, scene, camera) {
   // layer cannot hide it from the colour pass alone.)
   const synth = synthDepthReps(scene, camera, vsm, reps);
   const armed = [];
-  for (const [sig, o] of reps) {
+  // three keys a depth program on the number of lights too, but never re-keys a depth material when that number changes (it "needs no lights"): with
+  // the near shadow's second light (HIGH / ULTRA) a pooled material would show its one-light program, and the real one linked mid-match
+  let lights = 0; scene.traverseVisible((o) => { if (o.isDirectionalLight) lights++; });
+  for (const [sig0, o] of reps) {
+    const sig = lights > 1 ? sig0 + "|" + lights : sig0;
     let d = _depthPool.get(sig);
     if (!d) { d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); _depthPool.set(sig, d); }   // (no name: it would become the program's SHADER_NAME)
     armed.push({ o, d, cast: o.castShadow });

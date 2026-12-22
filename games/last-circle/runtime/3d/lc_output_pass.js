@@ -237,7 +237,7 @@ export const LCOutputShader = {
 
       // W10 R2A: a gentle contrast S-curve in a perceptual (square-root) space, after tone mapping (uniform-coherent; 0 = skipped)
       if ( lcGrade.x > 0.0 && lcGrade.z > 0.5 ) {
-        // the same curve on the pixel's brightness, its colour kept: laid on red, green and blue apart it turned Savanna's brown earth red and its shade green-black
+        // the same curve on the pixel's brightness, its colour kept: laid on red, green and blue apart it turned brown earth and orange boards red, and shade green-black
         vec3 c0 = clamp( gl_FragColor.rgb, 0.0, 1.0 );
         float l0 = sqrt( dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ) );
         float l1 = mix( l0, mix( l0, l0 * l0 * ( 3.0 - 2.0 * l0 ), lcGrade.x ), smoothstep( 0.05, 0.25, l0 ) );

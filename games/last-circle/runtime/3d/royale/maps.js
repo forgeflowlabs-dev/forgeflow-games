@@ -2793,8 +2793,8 @@ export async function buildMap(W, mapId) {
         skyMat.uniforms.uUw.value = uw;
         const op = W.kernel && W.kernel.outputPass;
         if (op && op.uniforms && op.uniforms.lcGrade) op.uniforms.lcGrade.value.set(K.w10Light && K.w10Light.contrast != null ? K.w10Light.contrast : W10_CONTRAST, uw, 0, 0);
-        // high / ultra: a map's own strength with the colours kept (K.w10Light.hi); a composer that is there only for a colour-vision mode: no curve
-        if (op && op.uniforms && op.uniforms.lcGrade && W._gfx) { const v = op.uniforms.lcGrade.value; if (W._gfx.cbPost) v.x = 0; else if (W._gfx.hiPost && K.w10Light && K.w10Light.hi != null) { v.x = K.w10Light.hi; v.z = 1; } }
+        // high / ultra: the colours kept, at the map's own strength if it has one (K.w10Light.hi); a composer that is there only for a colour-vision mode: no curve
+        if (op && op.uniforms && op.uniforms.lcGrade && W._gfx) { const v = op.uniforms.lcGrade.value; if (W._gfx.cbPost) v.x = 0; else if (W._gfx.hiPost) { if (K.w10Light && K.w10Light.hi != null) v.x = K.w10Light.hi; v.z = 1; } }
       }
       LCU.uLcT.value = t; LCU.uLcWater.value.y = t;
       LCU.uLcCloudOff.value.set(cloudOff.x + t * 0.0072 * LCU.uLcWind.value.x, cloudOff.y + t * 0.0072 * LCU.uLcWind.value.y);   // ~7 m/s of drift

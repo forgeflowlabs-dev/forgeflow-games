@@ -230,6 +230,9 @@ def contact_map(chk, s, m):
     r = ao_read(s, vw["interior"])
     p1, lo = float(np.percentile(r["light"], 1)), float(r["light"].min())
     chk("contact: corners (%s)" % m, r["shaded"] == 1 and p1 <= 0.72 and lo >= 0.41, "darkest 1 %%: %.3f, least %.3f, mean %.3f, shaded frames %d" % (p1, lo, r["light"].mean(), r["shaded"]), "<= 0.72, >= 0.41")
+    # (the real grass tufts of trees.js step aside like the blades: a tuft does shade its own foot, and this row is about flat ground staying clean)
+    tufts = "(t) => { const T = window.__LC__.W._treesHD; if (T) T.setTier(t); return T ? 1 : 0; }"
+    s.js(tufts, "medium")
     WL.view(s, vw["field"], hide=["loot", "portals"], settle=100.0, wall_t=100.0)
     a, b = ao_read(s, vw["field"]), ao_read(s, vw["field"], bodies=True)
     L, D = a["light"], a["depth"]
@@ -253,6 +256,7 @@ def contact_map(chk, s, m):
         ring = ~body & (box(body.astype(float), 24) > 0) & (near > 1.7) & (L >= 0.98)
         d = np.maximum(L - b["light"], 0)[ring]
         chk("contact: no halo (%s)" % m, float(np.percentile(d, 99.9)) <= 0.02 if ring.sum() > 2000 else None, "%d background pixels round the bodies: 99.9th percentile %.4f, max %.4f" % (ring.sum(), np.percentile(d, 99.9) if ring.any() else -1, d.max() if ring.any() else -1), "<= 0.02")
+    s.js(tufts, "high")
     sp = vw["street"]
     WL.view(s, sp, hide=["loot", "portals"], settle=100.0, wall_t=100.0)
     F = {0: [], 1: []}
@@ -622,11 +626,11 @@ def main_fn(v, args):
             rows = [(x[0], x[1], y[1], round(float((np.abs(x[2] - y[2]).max(2) > 3 / 255).mean()) * 100, 3)) for x, y in zip(b, n)]
             chk("medium after high", all(x[1] == x[2] and x[3] <= 0.1 for x in rows), "view, [calls, triangles] %s / now, %% of pixels off by > 3 / 255: %s" % (BASE_REV, rows), "equal, <= 0.1 %")
     if "rematch" in parts:
-        # five matches in one page, two maps in turn: what the graphics card holds after the 1st, 3rd and 5th is the same (the near shadow's stand-ins once kept a texture a match)
+        # six matches in one page, two maps in turn: what the graphics card holds is the same each time a map comes round (the near shadow's stand-ins once kept a texture a match)
         with C.Session(args, "w10_gfx") as s:
             boot(s, "high", "isla_viva")
             tex = []
-            for i, m in enumerate(["isla_viva", "ashgrid", "isla_viva", "ashgrid", "isla_viva"]):
+            for i, m in enumerate(["isla_viva", "ashgrid", "isla_viva", "ashgrid", "isla_viva", "ashgrid"]):
                 if i:
                     s.start_match("standard", WL.SEED, m, enter=True, guard=True)
                     s.freeze_loop()
@@ -636,7 +640,8 @@ def main_fn(v, args):
                 s.step_frames(30, 1 / 30, render=True)
                 s.wait_js("() => { const W = window.__LC__.W, n = W.kernel.renderer.info.memory.textures, w = window; if (w.__tn !== n || (W._gnd && W._gnd.busy)) { w.__tn = n; w.__tt = performance.now(); } return performance.now() - w.__tt > 3000; }", 60, 0.25)
                 tex.append(s.js("() => window.__LC__.W.kernel.renderer.info.memory.textures"))
-            chk("rematch (textures held)", tex[0] == tex[2] == tex[4] and tex[1] == tex[3], "isla_viva, ashgrid, isla_viva, ashgrid, isla_viva: %s" % tex, "the same map holds the same number every time")
+            # (the page's first match also holds the 512 px wall photos it drew until the 2K ones arrived; a later match starts on the 2K ones: one fewer, once)
+            chk("rematch (textures held)", tex[2] == tex[4] and tex[1] == tex[3] == tex[5] and tex[2] <= tex[0], "isla_viva, ashgrid x3: %s" % tex, "the same map holds the same number every time; the first match may hold more, never fewer")
             errors(s, "rematch")
     if "contract" in parts:
         with C.Session(args, "w10_gfx") as s:
