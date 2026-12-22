@@ -143,3 +143,17 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
 - All menu icons (emblem, nav, modes, challenge and control icons) are original inline SVG written for this game (`MIC` / `CHAL_SVG` in `runtime/3d/royale/hud.js`); no icon font, no third-party icon set.
 - Fonts (unchanged, already loaded by hud.js from Google Fonts): Orbitron by Matt McInerney and Rajdhani by Indian Type Foundry, both SIL Open Font Licence 1.1.
 - No audio was added: the menu hover / confirm sounds reuse the already-credited Kenney UI clips (`ui_click`, `ui_ok`) at a lower volume, with a synthesized blip as fallback.
+
+## Trees, bushes and grass tufts on desktop High / Ultra (assets/props/trees_hd/) - lane gfx-trees, 2026-12-21
+- All from Poly Haven, CC0, 1K textures; leaves cut out and arranged into boughs, colours graded, bark re-tiled (`_tools/trees_hd/atlas.py`, `grass.py`):
+  - Fir Tree 01 - https://polyhaven.com/a/fir_tree_01 (pine needles)
+  - Pine Bark - https://polyhaven.com/a/pine_bark (pine bark)
+  - Jacaranda Tree - https://polyhaven.com/a/jacaranda_tree (tree leaves)
+  - Bark Brown 02 - https://polyhaven.com/a/bark_brown_02 (tree and bush bark)
+  - Shrub 03 - https://polyhaven.com/a/shrub_03 (birch leaves)
+  - Sakura Bark - https://polyhaven.com/a/sakura_bark (birch bark, whitened, with drawn marks)
+  - Shrub 04 - https://polyhaven.com/a/shrub_04 (bush leaves)
+  - Island Tree 01 - https://polyhaven.com/a/island_tree_01 (bush leaves)
+  - Grass Medium 02 - https://polyhaven.com/a/grass_medium_02 (palm fronds and grass tufts)
+  - Palm Tree Bark - https://polyhaven.com/a/palm_tree_bark (palm bark)
+- The tree shapes are our own (`_tools/trees_hd/treegen.py`), built on the trunk line and crown outline of the game's existing Poly Pizza props credited above, so a tree hides what it hid.
