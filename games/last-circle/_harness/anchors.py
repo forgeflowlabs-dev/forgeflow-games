@@ -107,6 +107,7 @@ def _consts(m, table, rel, eol=True, want=1):
 SOURCES = [
     # p23lib.serve_patched users (line-ending independent since this lane)
     ("p23/waterlook.py", lambda m: _plants_editlist(m)),
+    ("p23/trees.py", lambda m: _plants_editlist(m)),
     ("p23/gunhold.py", lambda m: _plants_editlist(m)),
     ("p23/lootlook.py", lambda m: _plants_editlist(m)),
     ("p23/dmgdir.py", lambda m: _plants_editlist(m)),

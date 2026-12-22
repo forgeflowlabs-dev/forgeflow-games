@@ -1224,6 +1224,7 @@ function hookGfxTier(W) {
     const t = tier || W.gfxTier;
     const kit = W._cityKit;
     if (kit && typeof kit.setDetail === "function") { try { kit.setDetail(kitDetailFor(t)); } catch (e) { /* a disposed kit */ } }
+    if (W._treesTier) W._treesTier(t);                                          // W10 gfx-trees: the real trees come and go with high / ultra
     if (LCU.uLcGrime.value) { LCU.uLcGrimeK.value.x = t === "low" ? 0 : GRIME_GAIN; LCU.uLcGrimeK.value.z = t === "low" ? 0 : GRIME_W10; }
     surf2kSync(W);
   });
@@ -1891,6 +1892,7 @@ export function disposeMapResources(W) {
   W.skyUniforms = null; W.skyDome = null;
   { const op = W.kernel && W.kernel.outputPass; if (op && op.uniforms && op.uniforms.lcGrade) op.uniforms.lcGrade.value.set(0, 0, 0, 0); }   // W10 R2A: the menu is untouched
   if (W._lcOwned) { for (const t of W._lcOwned) { try { t.dispose(); } catch (e) { /* gone */ } } W._lcOwned = null; LCU.uLcHgt.value = null; LCU.uLcAO.value = null; }
+  if (W._treesHD) { try { W._treesHD.dispose(); } catch (e) { /* gone */ } } W._treesHD = W._treesTier = null;   // W10 gfx-trees (its textures stay: page-lifetime, see _texCache)
   const g = W._groups && W._groups.map;
   if (W._cityKit) { try { W._cityKit.dispose(); } catch (e) { /* already gone */ } W._cityKit = null; }   // WAVE 7: the instanced districts' matrix buffers, palette textures and proxies (a group traverse frees none of them)
   if (!g) return { geometries: 0, materials: 0, textures: 0 };
@@ -8046,6 +8048,7 @@ export async function buildMap(W, mapId) {
   // (the drop sees the map's forests to the horizon); the last 12 % of it shrinks an instance to nothing (no pop). Allocation-free per frame.
   const culls = [];                                   // per kind: { list, parts: [{ draw, src, lod }], cx, cy, cz, cr, hid }
   let carsDraw = null;                              // r5/cars: cars.js's drawing ({ mesh, models, cull, stats }), built in the car section; the cull pass below runs its LOD / distance cull
+  let treesHD = null, treesClutter = null;          // W10 gfx-trees: trees.js's drawing on desktop high / ultra (null on every other tier), the tuft layer it dresses
   let cullDirty = true, cullFn = null;              // (cullFn: the updater; map.cullNow() runs it at once - a camera CUT (spectate, a probe's pinned view) need not wait a frame)
   function addCulled(kind, list, ref, mat, lodPart) {
     let K2 = null;
@@ -8104,6 +8107,7 @@ export async function buildMap(W, mapId) {
       for (let q = 0; q < culls.length; q++) {
         const K2 = culls[q], parts = K2.parts;
         totalN += K2.list.length;
+        if (treesHD !== null && treesHD.solo(K2.kind)) { for (let k = 0; k < parts.length; k++) parts[k].draw.count = 0; continue; }     // (drawn by trees.js)
         lcCullKind(K2.list, K2.cx, K2.cy, K2.cz, K2.cr, K2.hid, parts, PL, CQ, CO);
         const nOut = CO[0], nLod = CO[1];
         for (let k = 0; k < parts.length; k++) {
@@ -8114,6 +8118,7 @@ export async function buildMap(W, mapId) {
         drawnN += nOut;
       }
       if (carsDraw) carsDraw.cull(px, py, pz, D);     // r5/cars: visibility by the same draw distance, near / far / lod2 by distance (cars.js)
+      if (treesHD !== null) treesHD.cull(PL, px, py, pz, D);
       const st = W._lcCullStats; st.culls++; st.drawn = drawnN; st.total = totalN; st.D = Math.round(D);
     });
   }
@@ -8410,6 +8415,7 @@ export async function buildMap(W, mapId) {
       _fx = f.pos.x; _fz = f.pos.z; W._foliageDirty = false;
       for (const nc of nearCasters) {
         const { list, mats, lo } = nc.ref;
+        if (treesHD !== null && treesHD.solo(nc.ref.kind)) { nc.im.count = 0; if (nc.street) nc.street.count = 0; continue; }     // (trees.js has its own casters)
         let n = 0, ns = 0;
         const cur = lo ? new Set() : null;
         for (let i = 0; i < list.length; i++) {
@@ -8487,7 +8493,11 @@ export async function buildMap(W, mapId) {
     // drops cells leaving it, and the rim scale-fade makes even that sub-pixel.
     const CELL = 2.6;                                 // ~0.148 tufts/m^2, matches the old density
     const FADE0 = CL_R - 15;                          // full size to here, shrink to 0 by CL_R (40 m at the default 55)
-    let clT = 9, clAX = 1e9, clAZ = 1e9;
+    let clT = 9, clAX = 1e9, clAZ = 1e9, clLoot = null;
+    // W10 gfx-trees: the fuller tufts (high / ultra) stand back from loot: within 1.7 m of anything on the floor a tuft is 45 % of its size, so no pickup is harder to
+    // see than on medium. The seeded spots for the whole ring (constant), what the match dropped within 40 m on top.
+    const lootNear = (x, z) => { const a = Math.floor(x / 1.7), b = Math.floor(z / 1.7); for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = clLoot.get((a + i) * 8192 + b + j); if (q) for (let k = 0; k < q.length; k += 2) if ((q[k] - x) ** 2 + (q[k + 1] - z) ** 2 < 2.89) return true; } return false; };
+    treesClutter = { mesh: clutter, mat: clMat, lootNear: (x, z) => !!clLoot && lootNear(x, z), redo: () => { clT = 99; } };
     trackUpdater((dt) => {
       clT += dt;
       const cam = W.camera; if (!cam) return;
@@ -8495,11 +8505,17 @@ export async function buildMap(W, mapId) {
       // rebuild only when the camera has walked far enough that the ring content
       // would actually change, or on a slow watchdog tick
       const mvx = cam.position.x - clAX, mvz = cam.position.z - clAZ;   // (Math.hypot allocates: rest args)
-      if (mvx * mvx + mvz * mvz < CELL * CELL && clT < 6) return;
+      if (mvx * mvx + mvz * mvz < CELL * CELL && clT < 6) return;                  // (clT 99: trees.js asked for a rebuild)
       clT = 0; clAX = cam.position.x; clAZ = cam.position.z;
       const cx0 = Math.floor((clAX - CL_R) / CELL), cx1 = Math.ceil((clAX + CL_R) / CELL);
       const cz0 = Math.floor((clAZ - CL_R) / CELL), cz1 = Math.ceil((clAZ + CL_R) / CELL);
       const R2 = CL_R * CL_R;
+      clLoot = null;
+      if (treesHD !== null && treesHD.on) {
+        clLoot = new Map(); const put = (p) => { const k = Math.floor(p.x / 1.7) * 8192 + Math.floor(p.z / 1.7), q = clLoot.get(k); if (q) q.push(p.x, p.z); else clLoot.set(k, [p.x, p.z]); };
+        for (const L of [lootPoints, chestPoints]) for (const p of L) if (Math.abs(p.x - clAX) < CL_R + 2 && Math.abs(p.z - clAZ) < CL_R + 2) put(p);
+        if (W.nearbyLoot && (W.phase === "match" || W.phase === "drop")) for (const q of W.nearbyLoot(cam.position, 40)) put(q.pos);
+      }
       let n = 0;
       for (let ix = cx0; ix <= cx1 && n < CL_N; ix++) {
         for (let iz = cz0; iz <= cz1 && n < CL_N; iz++) {
@@ -8518,7 +8534,7 @@ export async function buildMap(W, mapId) {
           const d = Math.sqrt(d2);
           let fade = 1;
           if (d > FADE0) { const t = 1 - (d - FADE0) / (CL_R - FADE0); fade = t * t * (3 - 2 * t); }
-          const s = (0.75 + h * 0.7) * fade;
+          const s = (0.75 + h * 0.7) * fade * (clLoot !== null && lootNear(x, z) ? 0.45 : 1);
           if (s < 0.02) continue;
           _cm.compose(_cp.set(x, y, z), _cq.setFromAxisAngle(_cy, h2 * 6.283), _cs.set(s, s, s));
           clutter.setMatrixAt(n, _cm);
@@ -8674,6 +8690,32 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
       m.rotation.y = t.ry;
       g.add(m);
     } catch (e) { /* crystal GLB may not exist yet — islands still work */ }
+  }
+
+  // ── W10 gfx-trees: real trees, bushes and tufts on desktop HIGH / ULTRA (trees.js; ?trees=0 keeps the old models). Medium, low and touch never import it, never
+  // request its files and draw what they drew. A tier change in mid-match goes both ways: a raise loads and links first, a drop hides it and the old models draw again.
+  {
+    const treesOff = (() => { try { return new URLSearchParams(location.search).get("trees") === "0"; } catch (e) { return true; } })();
+    const isl = islandTrees.length && (mapId === "ashgrid" || city) ? islandTrees : [], islM = g.children.filter((o) => /^island:(tree|pine|birch|palm|bush)$/.test(o.name));
+    const hd = (t) => !treesOff && (t === "high" || t === "ultra") && !(W._gfx && W._gfx.touch);
+    let making = false;
+    const make = async (late) => {
+      if (making || treesHD) return;
+      making = true;
+      try {
+        const TM = await import("./trees.js" + _V);
+        if (g.userData.disposed || W._treesTier !== onTier) return;
+        const lists = {}; for (const K2 of culls) lists[K2.kind] = K2.list;
+        treesHD = W._treesHD = TM.createTrees(W, { g, LCU, lcPatch, props: lists, extra: isl, tierQ: TIER_Q, shared: _texCache, clutter: treesClutter, dirty: () => {
+          cullDirty = true; for (const o of islM) o.visible = !(treesHD && treesHD.solo(o.name.slice(7)));
+        } }, gfxTierOf(W), late);
+        if (late) { if (!LCFX) LCU.uLcWind.value.z = 1; treesHD.setTier(gfxTierOf(W)); }      // (a map built on low has the wind switched off; nothing else on it sways)
+      } catch (e) { console.warn("[maps] the high-tier trees are off:", e && e.message || e); } finally { making = false; }
+    };
+    const onTier = (t) => { if (treesHD) treesHD.setTier(t); else if (hd(t)) make(true); };
+    W._treesHD = null; W._treesTier = onTier;
+    if (hd(TIER)) await make(false);
+    trackUpdater((dt) => { if (treesHD !== null) treesHD.tick(dt); });
   }
 
   // ── r5/cars: the car section (WORLD_CARS) ────────────────────────────────────────────────────────────────────────────────────────────────

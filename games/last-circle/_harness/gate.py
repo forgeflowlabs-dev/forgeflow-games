@@ -439,6 +439,8 @@ GATES = [
     #   stain photo never reaches the insides / furniture / door leaves), stain-outdoors (its control: the outside weathering is live), detail (the per-surface
     #   photo detail / relief is drawn), low-path (ashgrid LOW: no building array / request / program / define), programs; desktop medium on 3 maps + ashgrid low
     ("w10_bldlook", "p23/bldlook.py", [], 3600, False),
+    # lane gfx-trees (owner 2026-12-21: high / ultra look better, desktop only): the real trees hide what the old ones hid, medium / low / touch untouched, both-way switch
+    ("w10_trees", "p23/trees.py", [], 3600, False),
     ("perfcheck_igpu", "perfcheck.py", ["--profile", "default", "--label", "perfcheck_igpu"], 7200, True),
 ]
 # planted faults that MUST make a passing gate fail (the gate's own falsifier)
@@ -795,6 +797,15 @@ NEGATIVE = [
     ("w10_waterlook-plant-crushed-toe", "p23/waterlook.py", ["--parts", "light", "--plant", "crushed-toe"], 3600),   # FAILs light: shadowed road + light: interiors darkest view
     ("w10_waterlook-plant-dark-rooms", "p23/waterlook.py", ["--parts", "light", "--plant", "dark-rooms"], 3600),     # FAILs light: interiors darkest view (+ road, + interiors ratio)
     ("w10_waterlook-rev-r2a-merge", "p23/waterlook.py", ["--rev", "3065e2c7a", "--parts", "light"], 3600),          # the R2A merge slip: MUST FAIL light: shadowed road + light: interiors darkest view
+    # ---- gfx-trees: each planted fault must FAIL its own w10_trees row
+    ("w10_trees-plant-fat-crown", "p23/trees.py", ["--part", "files", "--plant", "fat-crown"], 3600),   # FAILs silhouette
+    ("w10_trees-plant-bare-bush", "p23/trees.py", ["--part", "files", "--plant", "bare-bush"], 3600),   # FAILs silhouette
+    ("w10_trees-plant-collider", "p23/trees.py", ["--part", "live", "--plant", "collider"], 3600),   # FAILs colliders
+    ("w10_trees-plant-offset", "p23/trees.py", ["--part", "live", "--plant", "offset"], 3600),   # FAILs placement
+    ("w10_trees-plant-on-medium", "p23/trees.py", ["--part", "identical", "--tiers", "medium", "--plant", "on-medium"], 3600),   # FAILs medium identical
+    ("w10_trees-plant-stuck", "p23/trees.py", ["--part", "live", "--plant", "stuck"], 3600),   # FAILs switch
+    ("w10_trees-plant-cold-program", "p23/trees.py", ["--part", "live", "--plant", "cold-program"], 3600),   # FAILs programs
+    ("w10_trees-plant-loot-hidden", "p23/trees.py", ["--part", "live", "--plant", "loot-hidden"], 3600),   # FAILs loot
     # ---- r5/world (buildings look): each planted fault must FAIL its own w10_bldlook row
     ("w10_bldlook-plant-stain-indoors", "p23/bldlook.py", ["--maps", "ashgrid", "--no-low", "--plant", "stain-indoors"], 3600),   # FAILs stain-indoors
     ("w10_bldlook-plant-no-detail", "p23/bldlook.py", ["--maps", "ashgrid", "--no-low", "--plant", "no-detail"], 3600),           # FAILs contract + detail
