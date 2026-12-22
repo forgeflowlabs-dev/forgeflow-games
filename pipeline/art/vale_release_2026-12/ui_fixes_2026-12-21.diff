@@ -1,0 +1,107 @@
+diff --git "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/app.tsx" "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/app.tsx"
+index f43961846..b0d0acbc8 100644
+--- "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/app.tsx"
++++ "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/app.tsx"	
+@@ -502,9 +502,9 @@ function ScreenHost(): JSX.Element {
+   );
+ }
+ 
+-/** the game-server link: online (players on now), connecting, or offline (queues play against bots). Offline
++/** the game-server link: hidden while online, else connecting, or offline (queues play against bots). Offline
+  *  keeps retrying on its own and offers Try again; a retry the player asked for reads Connecting… for a beat. */
+-function OnlinePill(p: { info: OnlineInfo }): JSX.Element {
++function OnlinePill(p: { info: OnlineInfo }): JSX.Element | null {
+   const { cv, session, sound } = useApp();
+   const [trying, setTrying] = useState(false);
+   useEffect(() => {
+@@ -514,11 +514,11 @@ function OnlinePill(p: { info: OnlineInfo }): JSX.Element {
+   }, [trying]);
+   const i = p.info;
+   const status = trying && i.status === 'offline' ? 'connecting' : i.status;
+-  const label = status === 'online' ? cv.t('net.online', 'Online · {n}', { n: i.players })
+-    : status === 'connecting' ? cv.t('net.connecting', 'Connecting…')
++  // connected needs no badge, and how many people are on is never shown
++  if (status === 'online') return null;
++  const label = status === 'connecting' ? cv.t('net.connecting', 'Connecting…')
+       : status === 'refused' ? cv.t('net.refused', 'Update needed') : cv.t('net.offline', 'Offline');
+-  const tip = status === 'online' ? cv.t('net.online_tip', 'Matchmade queues play online with other players.')
+-    : status === 'refused' ? (i.reason ?? '') : cv.t('net.offline_tip', 'The game server is not reachable, so matches start from this device. VALE keeps trying in the background.');
++  const tip = status === 'refused' ? (i.reason ?? '') : cv.t('net.offline_tip', 'The game server is not reachable, so matches start from this device. VALE keeps trying in the background.');
+   const retry = (): void => {
+     sound.play('click');
+     setTrying(true);
+diff --git "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/app_ctx.ts" "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/app_ctx.ts"
+index e6b13102e..0b645822e 100644
+--- "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/app_ctx.ts"
++++ "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/app_ctx.ts"	
+@@ -22,7 +22,7 @@ export interface ModalSpec {
+   /** element to restore focus to */
+   returnFocus?: HTMLElement | null;
+ }
+-export interface TipSpec { key: string; rect: DOMRect; content: () => VNode | ComponentChildren; place?: 'right' | 'left' | 'above' | 'below'; wide?: boolean }
++export interface TipSpec { key: string; anchor: Element; rect: DOMRect; content: () => VNode | ComponentChildren; place?: 'right' | 'left' | 'above' | 'below'; wide?: boolean }
+ 
+ export class Overlay {
+   readonly modals = signal<ModalSpec[]>([]);
+diff --git "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/components/Tooltip.tsx" "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/components/Tooltip.tsx"
+index 9251c8777..8ae2b3933 100644
+--- "a/C:\\Users\\TestRun\\AppData\\Local\\Temp\\vbase\\src/ui/components/Tooltip.tsx"
++++ "b/C:\\Users\\TestRun\\Claude Claw\\forgeflow-games\\pipeline\\art\\vale_release_2026-12\\source\\games\\vale\\src/ui/components/Tooltip.tsx"	
+@@ -4,7 +4,7 @@
+ // physical numbers are upright chalkstone, true damage is value-inverted, heals carry "+".
+ 
+ import type { ComponentChildren, JSX } from 'preact';
+-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
++import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+ import { signal } from '@preact/signals';
+ import { useApp, type TipSpec } from '../app_ctx.ts';
+ import { rankParts, richText, type Seg, type ValueSeg } from '../format.ts';
+@@ -31,10 +31,12 @@ export function useTip(content: (() => ComponentChildren) | null, o: { place?: T
+     clearTimeout(timer.current);
+     timer.current = window.setTimeout(() => {
+       if (!el.isConnected) return;
+-      overlay.tip.value = { key, rect: el.getBoundingClientRect(), content: content as TipSpec['content'], place: o.place, wide: o.wide };
++      overlay.tip.value = { key, anchor: el, rect: el.getBoundingClientRect(), content: content as TipSpec['content'], place: o.place, wide: o.wide };
+     }, delay);
+   };
+   const hide = (): void => { clearTimeout(timer.current); if (overlay.tip.value?.key === key) overlay.tip.value = null; };
++  // an element that leaves the page sends no pointerleave: drop its pending or open tooltip with it
++  useEffect(() => hide, []);
+   return {
+     onPointerEnter: (e) => show(e.currentTarget as Element, SHOW_MS),
+     onPointerLeave: hide,
+@@ -66,6 +68,34 @@ export function TooltipLayer(): JSX.Element | null {
+       }
+     }
+   }, [tip?.key, tip?.rect.x, tip?.rect.y]);
++  // A tooltip lives only while its anchor does. pointerleave is not enough: a screen or panel can swap (or be
++  // covered) under a resting pointer, and then no leave event ever arrives.
++  useEffect(() => {
++    if (!tip) return;
++    const a = tip.anchor;
++    const drop = (): void => { if (overlay.tip.peek()?.key === tip.key) overlay.tip.value = null; };
++    const off = (e: Event): void => { if (!(e.target instanceof Node) || !a.contains(e.target)) drop(); };
++    const gone = setInterval(() => {
++      if (!a.isConnected) return drop();
++      const r = a.getBoundingClientRect();
++      // hidden, or moved out from where the tooltip was placed
++      if ((!r.width && !r.height) || Math.abs(r.x - tip.rect.x) > 24 || Math.abs(r.y - tip.rect.y) > 24) return drop();
++      // something else now lies over the anchor (a new panel, a modal)
++      const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
++      if (top && !a.contains(top) && !ref.current?.contains(top)) drop();
++    }, 200);
++    addEventListener('pointermove', off, true);
++    addEventListener('pointerdown', drop, true);
++    addEventListener('wheel', drop, { capture: true, passive: true });
++    addEventListener('blur', drop);
++    return () => {
++      clearInterval(gone);
++      removeEventListener('pointermove', off, true);
++      removeEventListener('pointerdown', drop, true);
++      removeEventListener('wheel', drop, true);
++      removeEventListener('blur', drop);
++    };
++  }, [tip?.key, tip?.anchor]);
+   if (!tip) return null;
+   return (
+     <div ref={ref} class={`tip ${tip.wide ? 'tip--wide' : ''}`} role="tooltip" style={pos ? { left: `${pos.x}px`, top: `${pos.y}px` } : { left: '-9999px', top: '0' }}>
