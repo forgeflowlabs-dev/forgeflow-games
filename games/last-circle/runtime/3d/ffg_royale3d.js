@@ -39,7 +39,8 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
     import("./royale/net.js" + V),
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
-const { LCNearShadow } = await import("./lc_near_shadow.js" + V);     // the sharp near shadow map (high / ultra desktop)
+// the sharp near shadow map (high / ultra desktop); a failed load costs only that map, never the start of the game
+const { LCNearShadow } = await import("./lc_near_shadow.js" + V).catch((e) => { console.warn("[royale] the near shadow did not load (the picture goes without):", e && e.message); return {}; });
 // Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
 // plays on and W.hooks.achievement keeps its old direct portal post.
 let achMod = null, createAchievements = null;
@@ -459,7 +460,7 @@ register3d("royale", async function (kernel, content) {
   // fetched when one of those tiers is in force.
   const AO_OFF = QS.get("ao") === "0" || !HI_POST;
   const NEAR_OFF = QS.get("nearshadow") === "0";       // the sharp near shadow map (lc_near_shadow.js) switched off
-  W._near = new LCNearShadow(W, kernel);
+  W._near = LCNearShadow ? new LCNearShadow(W, kernel) : null;
   let aoLoad = null;
   function syncAO(tier, active) {
     if (W._ao) { W._ao.apply(tier, active); return; }
@@ -630,7 +631,7 @@ register3d("royale", async function (kernel, content) {
       }
     });
     // THE SHARP NEAR SHADOW (lc_near_shadow.js): a second map round the camera, high / ultra on a desktop. ?nearshadow=0: off (A/B and rollback)
-    const near = W._near.apply(!touch && !NEAR_OFF ? tier : null, !lad.nearOff);
+    const near = W._near && W._near.apply(!touch && !NEAR_OFF ? tier : null, !lad.nearOff);
     W._gfx = { tier, near, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
     // Bloom was the one fidelity knob the tier tables never touched: "low"
     // disabled shadows and dropped DPR to 1 but still paid for the full
@@ -1149,6 +1150,7 @@ register3d("royale", async function (kernel, content) {
     // build, so after maps/loot.disposeMatch they return zeros.
     // free the PREVIOUS map's GPU resources before detaching them (clear() only
     // unparents — geometries, materials and per-match textures stayed resident)
+    if (W._near) W._near._drop();          // its stand-ins use the old map's geometry and textures: drawn once more they would upload them again (a leak every match)
     W._lastMapDispose = disposeMapResources(W);
     W._lastLootDispose = lootMod.disposeLootResources ? lootMod.disposeLootResources(W) : null;
     // The storm wall is the one per-match GPU object no module frees: storm.js
