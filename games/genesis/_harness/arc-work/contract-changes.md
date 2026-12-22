@@ -245,3 +245,13 @@
   => all four performance lanes run in parallel (hill sheet, water shading, lean terrain cache, memory). Quality must stay equal or
      better; a different look that is at least as beautiful is allowed for the water. Code may be reused from the owner's own games
      and from three.js (MIT, notice kept) and other clearly permissively licensed sources, with the source recorded.
+
+## Owner ruling 2026-12-22 — go on stage 1 and the frame rate
+- (verbatim) "run stage 1 repairs and frame rate fixes - do this without LOWERING quality, rather find ways to improve overall graphics on EVERYTHING. Fix free
+  powers, broken opening, lost worlds, fix the TOO LITTLE TO DO so playing is better than waiting, then fix hidden life. Also, we give TOO LITTLE spells in the
+  beginning, maybe give some more basic spells - small things that have small effects for example"
+- Lead's reading: (1) no preset, resolution, sample count, distance or density goes down; every visible change must look the same or better. (2) More very basic
+  spells: small, free, weak; this WIDENS the free list of 2026-11-16 (still not the rainbow). (3) Standing must reward playing: the holds 1/30/150/360 stay, but
+  only days on which the people have a fresh reason to speak of the god count. (4) The opening's guided gift of fire is free for a new player.
+- NOT decided by this message, so NOT built: a drawn-smaller-then-rebuilt picture (upscaler), a stricter Auto preset, repeated wonders fading (the free
+  basics and priced powers keep their present effect).
