@@ -32,3 +32,7 @@
 - TRACED: GTAO (Ultra: full res, 3 slices x 2 x 6 taps + 5 shadow taps + 16-tap blur) runs over the opaque depth, so over the sea bed under every water
   pixel, and is then thrown away there (aoFactor's depth weight). scene=0 leaves an empty depth: GTAO exits at once, so the Mac's "<= 16.7 ms for all post"
   does NOT contain GTAO.
+- MEASURED (land2.log, bench landing again): tree casters drawn 10.26 M, needed 1.16 M (near 0.50, far 0.66); terrain caster draws 6374 -> 2351 with the two
+  sea-bed rules (= 7.75 -> 2.86 M). Shadow 18.0 -> about 4.0 M triangles. Water over >= 5 m of depth: 1243 patches, 0.627 M px (59 % of the water),
+  runs a pixel 2.16 (5.10 lanes) -> step x4 1.39 (2.11) -> x8 1.21 (1.56). Shore water: 634 patches, 0.466 M px, 2.46 (5.97) -> x2 1.83 (3.44).
+- Bench links checked with the game's own parser (`benchcheck.mjs`): no errors, all variants kept. NOT run on a Mac.

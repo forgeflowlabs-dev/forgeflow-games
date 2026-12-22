@@ -26,3 +26,14 @@ Probes: _harness/scratch/audit/boot/{fail.mjs,save.ts}, loadtime/boot-probe.mjs 
   timeout-minutes 30; the gate took 76 min on this (loaded, 3-slot) box: 1059 pass, 2 skipped.
 - fail.mjs part 1 (dist, SwiftShader, no KHR_parallel): FCP 640 ms; 160 programs left pending in the trace, 8 ms timer re-arms (7 in 10 s
   at 0.2 fps); resize 640x360 -> 1280x720 -> back: canvas follows, no errors. Title music + stingers are fetched only after playable.
+- FAIL runs (fail2.mjs on dist, SwiftShader, ?quality=low), images in _harness/scratch/audit/boot/f*.png:
+  * WEBGL_lose_context: 12 s later black canvas, HUD live, clock runs (tick 121 -> 136), page draws at 60 fps into nothing, no card, no toast,
+    console empty (f3-lost.png). restoreContext: stars come back, the PLANET does not (f4-restored.png): shaders fail
+    "'GL_EXT_conservative_depth' ..." because zcons.ts:120 enables the extension once; 256+ "useProgram: program not valid".
+  * sim worker closed: 20 s later tick still creeps (158.2 -> 160.4 interpolation), no card, no toast; a command gets no answer in 10 s (f5-worker.png).
+  * worker throws: fatal card = raw error + "Begin again" (reload), nothing about the autosave (f6-fatal.png).
+  * bundle blocked: 5 s -> still "Lighting the star…"; 62 s -> "src/main.ts never ran (60 s). Is the dev server up? Run: npm install && npm run dev"
+    shown to the player (f7-nobundle.png; the string is in dist/index.html).
+  * new world seed 222: its first autosave replaced seed 111's 'auto' record; only the hand-made quicksave of 111 survived.
+  * quicksave 4 s here; CDP quota override did not take (quota stayed 10 GB): full-disk case NOT tested.
+- Gate log: 1059 pass / 0 fail / 2 skipped.
