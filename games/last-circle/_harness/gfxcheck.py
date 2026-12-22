@@ -15,6 +15,7 @@ device draw exactly what they drew).
     python _harness/gfxcheck.py --disk --plant near-acne             # no depth offset against self-shadowing      - MUST FAIL near: sharp edge
     python _harness/gfxcheck.py --disk --plant near-unsnapped        # its box slides instead of stepping texels   - MUST FAIL near: steady
     python _harness/gfxcheck.py --disk --plant near-shifted          # its shadows land 0.4 m off                  - MUST FAIL near: right place
+    python _harness/gfxcheck.py --disk --plant near-leak             # its stand-ins outlive the match             - MUST FAIL rematch
     python _harness/gfxcheck.py --disk --plant near-on-medium        # the near map on medium / touch too          - MUST FAIL lower tiers unchanged
 
 Views: fixtures/gfx_views.json (gfxviews.py), 1920x1080, actors / loot / portals hidden, the map clock pinned. Rows:
@@ -87,6 +88,7 @@ PLANTS = {
     "near-acne": ("near: sharp edge", [(NS, [("const BIAS = 0.02, NORMAL_BIAS = 0.032;", "const BIAS = 0.0, NORMAL_BIAS = 0.0;")])]),
     "near-unsnapped": ("near: steady", [(NS, [("const u = Math.round(_c.dot(_x) / step) * step, v = Math.round(_c.dot(_y) / step) * step", "const u = _c.dot(_x), v = _c.dot(_y)")])]),
     "near-shifted": ("near: right place", [(NS, [("s.matrix.set(0.5, 0, 0, 0.5, 0,", "s.matrix.set(0.5, 0, 0, 0.51, 0,")])]),
+    "near-leak": ("rematch", [(RJ, [("if (W._near) W._near._drop();", "")])]),
     "near-on-medium": ("lower tiers unchanged", [(RJ, [("W._near.apply(!touch && !NEAR_OFF ? tier : null", 'W._near.apply(tier !== "low" ? "high" : null')])]),
 }
 SWAP_JS = "(on) => { const S = window.__LC__.W._gnd; for (const it of S.items) it.mesh.material = on ? it.make() : it.base; return S.items.length; }"
@@ -535,7 +537,7 @@ def main_fn(v, args):
     if plant and plant not in PLANTS:
         raise C.HarnessError("unknown --plant %r (known: %s)" % (plant, ", ".join(sorted(PLANTS))))
     prow = PLANTS[plant][0] if plant else None
-    parts = args.parts.split(",") if args.parts else (["lower"] if plant and plant.endswith("on-medium") else ["contact"] if plant and plant.startswith("contact") else ["near"] if plant and plant.startswith("near") else ["ground"] if plant else ["ground", "contact", "near", "lower", "contract"])
+    parts = args.parts.split(",") if args.parts else (["rematch"] if plant == "near-leak" else ["lower"] if plant and plant.endswith("on-medium") else ["contact"] if plant and plant.startswith("contact") else ["near"] if plant and plant.startswith("near") else ["ground"] if plant else ["ground", "contact", "near", "lower", "contract", "rematch"])
     maps = args.maps.split(",") if args.maps else (["ashgrid"] if plant else GV.MAPS)
 
     def chk(name, ok, detail, expect=None):
@@ -619,6 +621,23 @@ def main_fn(v, args):
             b, n = after_high(args, BASE_REV, None), after_high(args, BASE_REV if args.null else None, plant)
             rows = [(x[0], x[1], y[1], round(float((np.abs(x[2] - y[2]).max(2) > 3 / 255).mean()) * 100, 3)) for x, y in zip(b, n)]
             chk("medium after high", all(x[1] == x[2] and x[3] <= 0.1 for x in rows), "view, [calls, triangles] %s / now, %% of pixels off by > 3 / 255: %s" % (BASE_REV, rows), "equal, <= 0.1 %")
+    if "rematch" in parts:
+        # five matches in one page, two maps in turn: what the graphics card holds after the 1st, 3rd and 5th is the same (the near shadow's stand-ins once kept a texture a match)
+        with C.Session(args, "w10_gfx") as s:
+            boot(s, "high", "isla_viva")
+            tex = []
+            for i, m in enumerate(["isla_viva", "ashgrid", "isla_viva", "ashgrid", "isla_viva"]):
+                if i:
+                    s.start_match("standard", WL.SEED, m, enter=True, guard=True)
+                    s.freeze_loop()
+                    s.install_pump()
+                    s.guard_player(True)
+                    s.land(120, protect=True)
+                s.step_frames(30, 1 / 30, render=True)
+                s.wait_js("() => { const W = window.__LC__.W, n = W.kernel.renderer.info.memory.textures, w = window; if (w.__tn !== n || (W._gnd && W._gnd.busy)) { w.__tn = n; w.__tt = performance.now(); } return performance.now() - w.__tt > 3000; }", 60, 0.25)
+                tex.append(s.js("() => window.__LC__.W.kernel.renderer.info.memory.textures"))
+            chk("rematch (textures held)", tex[0] == tex[2] == tex[4] and tex[1] == tex[3], "isla_viva, ashgrid, isla_viva, ashgrid, isla_viva: %s" % tex, "the same map holds the same number every time")
+            errors(s, "rematch")
     if "contract" in parts:
         with C.Session(args, "w10_gfx") as s:
             boot(s, "ultra", "ashgrid")
@@ -662,7 +681,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     C.add_common_args(ap)
     ap.add_argument("--plant", default=None)
-    ap.add_argument("--parts", default=None, help="ground,contact,near,lower,contract")
+    ap.add_argument("--parts", default=None, help="ground,contact,near,lower,contract,rematch")
     ap.add_argument("--maps", default=None)
     ap.add_argument("--null", action="store_true", help="part lower: BASE_REV against itself (the instrument's own control, must PASS)")
     ap.add_argument("--shots", default=os.path.join(C.SHOTS, "w10_gfx"))

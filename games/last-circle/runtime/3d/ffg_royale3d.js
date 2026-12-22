@@ -648,14 +648,18 @@ register3d("royale", async function (kernel, content) {
     // low keeps the composer (no bloom, no AA) - the player's own choice, so its one-time program compile is theirs.
     const cbOn = !!g.daltonize && g.daltonize !== "off";
     const hiPost = HI_POST && !touch && (tier === "high" || tier === "ultra");
-    const post = routePost(tier === "low" && !LOW_POST && !cbOn, hiPost);
+    const post = routePost(tier === "low" && !LOW_POST && !cbOn, hiPost || cbOn);
+    // (owner 2026-12-22) medium / low / touch run the composer for a colour-vision mode alone: no bloom, no contrast curve, only the colours move
+    const cbPost = cbOn && !hiPost && !postLegacy;
     let bloomOn = (BLOOM[tier] || 0) > 0;
     if (g.bloom === "off") bloomOn = false;
     else if (g.bloom === "on" && tier !== "low") bloomOn = true;
+    if (cbPost && g.bloom !== "on") bloomOn = false;
     if (lad.bloomOff) bloomOn = false;                                          // ladder step "bloom"
     if (kernel.bloom && post !== "direct") { kernel.bloom.enabled = bloomOn; kernel.bloom.strength = hiPost ? BLOOM[tier] : postLegacy || kernel.bloom.strength; }
     W._gfx.post = post;
     W._gfx.hiPost = hiPost;
+    W._gfx.cbPost = cbPost;
     W._gfx.bloom = post === "composer" && !!kernel.bloom && kernel.bloom.enabled;
     W._gfx.ao = hiPost && post === "composer" && !AO_OFF ? tier : false;        // contact shading (lc_ao_pass.js): its quality, or false
     W._gfx.aoOff = lad.aoOff;                                                   // ladder step "ao"

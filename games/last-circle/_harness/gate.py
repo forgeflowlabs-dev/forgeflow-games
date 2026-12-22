@@ -1044,6 +1044,7 @@ NEGATIVE += [
     ("w10_gfx-plant-near-acne", "gfxcheck.py", ["--plant", "near-acne"], 1800),   # no depth offset -> near: sharp edge FAILS (stripes on the board)
     ("w10_gfx-plant-near-unsnapped", "gfxcheck.py", ["--plant", "near-unsnapped"], 1800),   # its box slides instead of stepping whole texels -> near: steady FAILS
     ("w10_gfx-plant-near-shifted", "gfxcheck.py", ["--plant", "near-shifted"], 1800),   # its shadows land off by 1 % of the box -> near: right place FAILS
+    ("w10_gfx-plant-near-leak", "gfxcheck.py", ["--plant", "near-leak"], 1800),   # the near shadow's stand-ins outlive the match -> rematch FAILS
     ("w10_gfx-plant-near-on-medium", "gfxcheck.py", ["--plant", "near-on-medium"], 3600),   # the near map on medium / phones -> lower tiers unchanged FAILS
 ]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same

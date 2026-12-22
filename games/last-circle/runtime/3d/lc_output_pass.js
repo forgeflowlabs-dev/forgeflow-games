@@ -236,7 +236,15 @@ export const LCOutputShader = {
       }
 
       // W10 R2A: a gentle contrast S-curve in a perceptual (square-root) space, after tone mapping (uniform-coherent; 0 = skipped)
-      if ( lcGrade.x > 0.0 ) {
+      if ( lcGrade.x > 0.0 && lcGrade.z > 0.5 ) {
+        // the same curve on the pixel's brightness, its colour kept: laid on red, green and blue apart it turned Savanna's brown earth red and its shade green-black
+        vec3 c0 = clamp( gl_FragColor.rgb, 0.0, 1.0 );
+        float l0 = sqrt( dot( c0, vec3( 0.2126, 0.7152, 0.0722 ) ) );
+        float l1 = mix( l0, mix( l0, l0 * l0 * ( 3.0 - 2.0 * l0 ), lcGrade.x ), smoothstep( 0.05, 0.25, l0 ) );
+        l1 *= 1.0 + 0.18 * ( 1.0 - smoothstep( 0.05, 0.2, l0 ) );
+        float g = l1 / max( l0, 1e-3 );
+        gl_FragColor.rgb = c0 * min( g * g, max( 1.0, 1.0 / max( max( c0.r, c0.g ), max( c0.b, 1e-3 ) ) ) );
+      } else if ( lcGrade.x > 0.0 ) {
         vec3 lp = sqrt( clamp( gl_FragColor.rgb, 0.0, 1.0 ) );
         lp = mix( lp, lp * lp * ( 3.0 - 2.0 * lp ), lcGrade.x );
         // (W10 R2A fix5) the toe is kept: the smoothstep's slope is 0 at black, so at full strength a shadow at 50 / 255 went to 11 / 255 (the Savanna street

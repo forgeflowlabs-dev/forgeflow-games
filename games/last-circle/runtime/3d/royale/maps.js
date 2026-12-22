@@ -51,7 +51,7 @@ export const MAPS = {
     grade: { exposure: 0.72, ground: 0.6, water: 0.6 }, w10Indoor: 1.32 },
   ashgrid:   { name: "Savanna", theme: "savanna", sky: "#e5cf9f", zenith: "#6585ab", cloud: 0.54, fog: 0.0019, themeColor: "#e0854a", water: false,
     sun: { pos: [-120, 105, 45], color: 0xffe6b4, intensity: 2.25 }, hemi: { sky: 0xf0e3c4, ground: 0xb59a63, intensity: 1.15 },
-    grade: { exposure: 0.80, ground: 0.6, water: 0.6 }, w10Light: { hemi: 0.6, sun: 1.26, contrast: 1.0 }, w10Indoor: 1.8, w10Grass: 1.7 },   // (W10 R2A: the flattest map - its open ground got the least of the hemisphere cut and the full contrast curve)
+    grade: { exposure: 0.80, ground: 0.6, water: 0.6 }, w10Light: { hemi: 0.6, sun: 1.26, contrast: 1.0, hi: 0.5 }, w10Indoor: 1.8, w10Grass: 1.7 },   // (W10 R2A: the flattest map - its open ground got the least of the hemisphere cut and the full contrast curve)
   deepwood:  { name: "Deepwood", theme: "forest", sky: "#acc5dc", zenith: "#506e9b", cloud: 0.72, fog: 0.0020, themeColor: "#7fb069", water: true,
     sun: { pos: [-60, 150, -80], color: 0xfff6e6, intensity: 1.95 }, hemi: { sky: 0xd2e7ff, ground: 0x63705a, intensity: 1.35 },
     grade: { exposure: 1.14, ground: 0.6, water: 0.6 }, w10Grass: 1.15 },   // (fix5: with the curve's toe kept, Deepwood's dark forest blades read less against its ground - a little taller)
@@ -2777,6 +2777,8 @@ export async function buildMap(W, mapId) {
         skyMat.uniforms.uUw.value = uw;
         const op = W.kernel && W.kernel.outputPass;
         if (op && op.uniforms && op.uniforms.lcGrade) op.uniforms.lcGrade.value.set(K.w10Light && K.w10Light.contrast != null ? K.w10Light.contrast : W10_CONTRAST, uw, 0, 0);
+        // high / ultra: a map's own strength with the colours kept (K.w10Light.hi); a composer that is there only for a colour-vision mode: no curve
+        if (op && op.uniforms && op.uniforms.lcGrade && W._gfx) { const v = op.uniforms.lcGrade.value; if (W._gfx.cbPost) v.x = 0; else if (W._gfx.hiPost && K.w10Light && K.w10Light.hi != null) { v.x = K.w10Light.hi; v.z = 1; } }
       }
       LCU.uLcT.value = t; LCU.uLcWater.value.y = t;
       LCU.uLcCloudOff.value.set(cloudOff.x + t * 0.0072 * LCU.uLcWind.value.x, cloudOff.y + t * 0.0072 * LCU.uLcWind.value.y);   // ~7 m/s of drift

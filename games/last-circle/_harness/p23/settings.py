@@ -80,7 +80,7 @@ CVD_JS = r"""([modes]) => { const W = window.__LC__.W, k = W.kernel; const gl = 
       acc[3 * b] += px[q]; acc[3 * b + 1] += px[q + 1]; acc[3 * b + 2] += px[q + 2]; n[b]++; } }
     const out = []; for (let b = 0; b < BX * BY; b++) out.push(acc[3 * b] / n[b], acc[3 * b + 1] / n[b], acc[3 * b + 2] / n[b]); return out; };
   const set = (m, alt) => { try { W.setGfx('daltonize', m); } catch (e) { if (!alt) throw e; W.setGfx('daltonize', alt); } };
-  const res = {}; for (const [m, alt] of modes) { try { set('off'); const t0 = performance.now(); const o0 = read(); set(m === 'ctl' ? 'off' : m, alt); const x = read(); set('off'); const o1 = read();
+  /* primed once: the first mode on builds the picture's last step and its programs (~4 s), and 4 s of wall clock alone move this view 1.7 / 255 with nothing switched (2026-12-22) */ set('protan', 'protanopia'); read(); set('off'); read(); const res = {}; for (const [m, alt] of modes) { try { set('off'); const t0 = performance.now(); const o0 = read(); set(m === 'ctl' ? 'off' : m, alt); const x = read(); set('off'); const o1 = read();
     res[m] = { o0, x, o1, ms: +(performance.now() - t0).toFixed(1) }; } catch (e) { res[m] = { error: String(e).slice(0, 80) }; } }
   return res; }"""
 ANCH_JS = r"""() => { const out = {}, css = {}; for (const k of ['minimap', 'compass', 'stormrow', 'meta', 'bars', 'slotcol', 'feed', 'chat']) { const e = document.querySelector('[data-lc="' + k + '"]'); if (!e || !e.offsetParent) continue;
