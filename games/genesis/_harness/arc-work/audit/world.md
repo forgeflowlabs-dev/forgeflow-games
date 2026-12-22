@@ -20,3 +20,16 @@ Shots: _harness/scratch/audit/world/{A,B}.json -> _shots/wA-*, wB-*, wC-* (HEAD 
 - wB-river.png: river = thin white line in a knife-cut V valley. wB-forest-in/200 = bare blurry brown hills, no tree (forest POI has no trees).
 - wB-real-tornado.png: thin transparent funnel, flat disc of dark blades under the cloud, rain = cream-coloured pillars.
 - wB-herd.png: bison ok in silhouette, no eyes/hair detail, legs thin, feet hover? on snow.
+- TREES look shredded in town views: vegetation.ts vOccK (god-view occluder fade) discards 25 cm cells of foliage of trees between the
+  camera and its subject; partly faded trees stay as detached floating leaf chips (wC-city-60.png; Mac Ultra r18w-22.jpg = bare trunks + chips).
+- wC-city-60.png: late-era town (system 20260, planet 2, pop 120, era 9) = adobe cubes + factory + lighthouse + cooling tower; a stone pier and
+  a sailing boat lie on a lawn: dock2.ts: the dock's neighbour cells hold 0.38 and 0.48 m of water on a 4 m/cell slope (a brook).
+- Own caution: B shots after a cut used 2 frames: trees and terrain LOD not landed -> do not use them as proof for trees/ground/lake outlines.
+- wC-city-250.png: patchwork of fields with hedges = the best mid-height picture; no road reaches the town.
+- Sky seam is general: also wB-real-tsunami.png y=234 (step 5-7 levels, wet world), wB-town-dusk.png y~100; strongest at sunset (45 levels).
+- Lone wall pieces: 5 of them stand 100+ m out on the plain in wC-rust-town.png; 3-4 in r18w-22/23/24 (Mac).
+- wC-city-street.png / wB-real-touch-village.png: street level is the best view of the game (people, clothes, wood behind), but ferns as tall
+  as a man and grass tufts grow in the "street"; groundcover.ts reads only `road` (>0.5 = bare), never the buildings.
+- wB-real-tornado: rain shafts (vfx.ts:529, meant "soft grey curtains") draw as cream pillars in front of the funnel.
+- wB-real-lightning-storm: moody; bolts start in mid-air (y=295, 310) with no cloud contact; ground stays pure black under the flash.
+- wB-town-dusk: ground 0.2/255 (black) at 18:36 while walls are orange and sky is 97/255.
