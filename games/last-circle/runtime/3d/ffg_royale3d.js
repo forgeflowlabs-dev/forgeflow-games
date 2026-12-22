@@ -39,6 +39,7 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
     import("./royale/net.js" + V),
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
+const { LCNearShadow } = await import("./lc_near_shadow.js" + V);     // the sharp near shadow map (high / ultra desktop)
 // Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
 // plays on and W.hooks.achievement keeps its old direct portal post.
 let achMod = null, createAchievements = null;
@@ -457,6 +458,8 @@ register3d("royale", async function (kernel, content) {
   // CONTACT SHADING (lc_ao_pass.js): high / ultra on a desktop, inside their composer. ?ao=0: off (A/B and rollback). The module is only
   // fetched when one of those tiers is in force.
   const AO_OFF = QS.get("ao") === "0" || !HI_POST;
+  const NEAR_OFF = QS.get("nearshadow") === "0";       // the sharp near shadow map (lc_near_shadow.js) switched off
+  W._near = new LCNearShadow(W, kernel);
   let aoLoad = null;
   function syncAO(tier, active) {
     if (W._ao) { W._ao.apply(tier, active); return; }
@@ -491,13 +494,14 @@ register3d("royale", async function (kernel, content) {
   // `enabled`, a shadow-map size change re-allocates the map (three keys no program on its size), DPR resizes targets.
   //   aa     SMAA -> FXAA        (high / ultra: SMAA is 7.5-10 ms on the UHD iGPU against FXAA's 0.5-0.7, P1-C notes)
   //   bloom  bloom off           (~6 ms of the UHD's medium ground frame at a nearly invisible 0.14, perf audit)
+  //   near   the sharp near shadow map off (high / ultra; neither drawn nor read, its programs and target stay: lc_near_shadow.js)
   //   shadow 4096 -> 2048 map    (high / ultra)
   //   ground the town ground / roads' close-up photo reads off (high / ultra: a uniform of the detail material, maps.js GND_*)
   //   ao     contact shading off (high / ultra; the pass is skipped, its programs and targets stay)
   //   dpr    1.5, 1.25, 1.0      (DPR 1.5 -> 1.0 roughly halves the fill-bound iGPU frame; floor 1.0, plan cut list)
   // On medium that is exactly P1-C's ladder: bloom off, DPR 1.25, DPR 1.0 (levels 1..3).
   const LADDER_ALL = [
-    { id: "aa" }, { id: "bloom" }, { id: "shadow", cap: 2048 }, { id: "ground" }, { id: "ao" },
+    { id: "aa" }, { id: "bloom" }, { id: "near" }, { id: "shadow", cap: 2048 }, { id: "ground" }, { id: "ao" },
     { id: "dpr", cap: 1.5 }, { id: "dpr", cap: 1.25 }, { id: "dpr", cap: 1.0 },
   ];
   // the first-run auto-tier's state (see autoTierFrame)
@@ -625,7 +629,9 @@ register3d("royale", async function (kernel, content) {
         if (t && t.anisotropy !== W._texAniso) { t.anisotropy = W._texAniso; t.needsUpdate = true; }
       }
     });
-    W._gfx = { tier, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
+    // THE SHARP NEAR SHADOW (lc_near_shadow.js): a second map round the camera, high / ultra on a desktop. ?nearshadow=0: off (A/B and rollback)
+    const near = W._near.apply(!touch && !NEAR_OFF ? tier : null, !lad.nearOff);
+    W._gfx = { tier, near, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
     // Bloom was the one fidelity knob the tier tables never touched: "low"
     // disabled shadows and dropped DPR to 1 but still paid for the full
     // UnrealBloomPass blur chain every frame, even though maps.js turns match
@@ -691,7 +697,7 @@ register3d("royale", async function (kernel, content) {
   }
   let tierEmitted = null;              // the tier the last 'gfxTier' event announced (D10)
   /** what keys the scene's programs: the draw route (low's direct canvas, the canvas without a composer, the composer's RT) and whether the shadow pass runs */
-  function routeKey(g) { return (g.post === "direct" ? "direct" : g.post === "composer" ? "rt" : "canvas") + (g.shadows ? "+sh" : ""); }
+  function routeKey(g) { return (g.post === "direct" ? "direct" : g.post === "composer" ? "rt" : "canvas") + (g.shadows ? "+sh" : "") + (g.near ? "+near" : ""); }
   applyTier(W.settings.graphics, "boot");   // BOOT-apply the stored tier (the fix)
 
   function saveSettings() { try { localStorage.setItem("lc_settings", JSON.stringify(W.settings)); } catch (e) {} }
@@ -864,6 +870,7 @@ register3d("royale", async function (kernel, content) {
     for (const st of LADDER_ALL) {
       if (st.id === "aa" && smaa) out.push("aa");
       else if (st.id === "bloom" && bloom) out.push("bloom");
+      else if (st.id === "near" && !touch && !NEAR_OFF && (tier === "high" || tier === "ultra")) out.push("near");
       else if (st.id === "shadow" && shadowSz > st.cap) out.push("shadow");
       else if (st.id === "ground" && !touch && !GND_OFF && (tier === "high" || tier === "ultra")) out.push("ground");
       else if (st.id === "ao" && !touch && !AO_OFF && (tier === "high" || tier === "ultra")) out.push("ao");
@@ -878,7 +885,7 @@ register3d("royale", async function (kernel, content) {
     const on = steps.slice(0, n);
     let dprCap = Infinity;
     for (const k of on) if (k.startsWith("dpr")) dprCap = Math.min(dprCap, +k.slice(3));
-    return { level: n, steps, aaDown: on.includes("aa"), bloomOff: on.includes("bloom"), shadowCap: on.includes("shadow") ? 2048 : Infinity, groundOff: on.includes("ground"), aoOff: on.includes("ao"), dprCap };
+    return { level: n, steps, aaDown: on.includes("aa"), bloomOff: on.includes("bloom"), shadowCap: on.includes("shadow") ? 2048 : Infinity, nearOff: on.includes("near"), groundOff: on.includes("ground"), aoOff: on.includes("ao"), dprCap };
   }
   /** the next level from `lv` in direction dir (+1 down in quality, -1 up), or null at either end */
   function ladderNext(lv, dir) {

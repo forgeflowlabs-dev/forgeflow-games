@@ -11,6 +11,11 @@ device draw exactly what they drew).
     python _harness/gfxcheck.py --disk --plant contact-halo          # a tap counts whatever its distance          - MUST FAIL contact: no halo
     python _harness/gfxcheck.py --disk --plant contact-late          # drawn after water / glass / smoke           - MUST FAIL contact: see-through
     python _harness/gfxcheck.py --disk --plant contact-on-medium     # the composer + shading on medium / touch    - MUST FAIL lower tiers unchanged
+    python _harness/gfxcheck.py --disk --plant near-off              # the near shadow map's strength at 0         - MUST FAIL near: sharp edge
+    python _harness/gfxcheck.py --disk --plant near-acne             # no depth offset against self-shadowing      - MUST FAIL near: sharp edge
+    python _harness/gfxcheck.py --disk --plant near-unsnapped        # its box slides instead of stepping texels   - MUST FAIL near: steady
+    python _harness/gfxcheck.py --disk --plant near-shifted          # its shadows land 0.4 m off                  - MUST FAIL near: right place
+    python _harness/gfxcheck.py --disk --plant near-on-medium        # the near map on medium / touch too          - MUST FAIL lower tiers unchanged
 
 Views: fixtures/gfx_views.json (gfxviews.py), 1920x1080, actors / loot / portals hidden, the map clock pinned. Rows:
   ground: detail (map)       HIGH, the lot + street + alley views: in the pixels the town ground draws (within 14 m), the fine contrast (the luminance's
@@ -29,6 +34,16 @@ Views: fixtures/gfx_views.json (gfxviews.py), 1920x1080, actors / loot / portals
   contact: window / scope    1311 x 737 and back, and a 10 degree scope view: the buffers follow, 0 GL errors, still shading
   contact: tier switch       high -> medium -> high -> low -> high: composer / shading there on high only (medium: neither, as booted), 0 new programs in the 20 frames after
   contact: ladder step       the level that holds "ao" stops the pass, links 0 programs; the level above it has it
+  near: sharp edge (map)     HIGH, a slab on a white table over the field view: the shadow's edge (10-90 %) is <= 9 cm with the near map and >= 2.5x that without it; it starts <= 6 cm
+                             from the slab's foot; a plain and an instanced slab alike; a two-sided board 17 degrees off the sun's direction is evenly lit (stripes <= 1 % of its light, no pixel under 0.93 of it: no acne)
+  near: no seam (map)        a 110 m white table: over the near box, its blend rim and the ground past it, the picture with and without the near map differs by <= 2 / 255
+  near: steady (map)         the street from a still camera while the near box is walked in 9 steps of ~1 cm: <= 0.1 % of the pixels change by > 4 / 255 at any step
+  near: right place (map)    street + interior: at up to 640 points of the picture a ray to the sun through the casters says lit or shaded (points whose neighbours 6 cm off disagree are left
+                             out); the picture agrees at >= 97 % of the near ones, shaded points that show sun (a leak) <= 2 %
+  near: every lit material   every program that receives light in the scene reads the blended pair; plain, patched, instanced, batched and skinned meshes are all among them
+  near: only what is near    the near map's instanced casters are cut to those at the box: no more than half the instances the sun's own map draws, castShadow left as it was; the depth pass
+                             of the near map draws less than the sun's own; gliding and 90 m up it is neither drawn nor read
+  near: tier switch / ladder step   as for the contact shading; (part contract) ultra has the larger box at <= 2 cm a texel; ?nearshadow=0: one shadow map, no ladder step
   medium after high          high -> medium draws the calls, triangles and picture BASE_REV draws there
   lower tiers unchanged      desktop MEDIUM, LOW and a phone (Pixel 7) against BASE_REV: the same calls, triangles, programs (their compiled GLSL), textures and
                              requested assets, no gnd file, no gnd attribute, no detail material, no composer, no contact shading module
@@ -59,6 +74,7 @@ BASE_REV = "c4fa8f791"       # the release before this work: what medium / low /
 MJ = "runtime/3d/royale/maps.js"
 AO = "runtime/3d/lc_ao_pass.js"
 RJ = "runtime/3d/ffg_royale3d.js"
+NS = "runtime/3d/lc_near_shadow.js"
 PLANTS = {
     "flat-ground": ("ground: detail", [(MJ, [("  if ( uLcGndK.x > 0.0 ) {", "  if ( uLcGndK.x > 9.0 ) {")])]),
     "ground-on-medium": ("lower tiers unchanged", [(MJ, [('return GND_ON && !(W._gfx && W._gfx.touch) && (t === "high" || t === "ultra"); }', 'return GND_ON && t !== "low"; }')])]),
@@ -67,6 +83,11 @@ PLANTS = {
     "contact-halo": ("contact: no halo", [(AO, [("max( 1.0 - vv / ( R[ k ] * R[ k ] ), 0.0 )", "0.5")])]),
     "contact-late": ("contact: see-through", [(AO, [("this.hook.renderOrder = -1e6;", "this.hook.renderOrder = 1e6;")])]),
     "contact-on-medium": ("lower tiers unchanged", [(RJ, [('const hiPost = HI_POST && !touch && (tier === "high" || tier === "ultra");', 'const hiPost = HI_POST && tier !== "low";')])]),
+    "near-off": ("near: sharp edge", [(NS, [("s.intensity = this._strength();", "s.intensity = this._strength() * 0.0;")])]),
+    "near-acne": ("near: sharp edge", [(NS, [("const BIAS = 0.02, NORMAL_BIAS = 0.032;", "const BIAS = 0.0, NORMAL_BIAS = 0.0;")])]),
+    "near-unsnapped": ("near: steady", [(NS, [("const u = Math.round(_c.dot(_x) / step) * step, v = Math.round(_c.dot(_y) / step) * step", "const u = _c.dot(_x), v = _c.dot(_y)")])]),
+    "near-shifted": ("near: right place", [(NS, [("s.matrix.set(0.5, 0, 0, 0.5, 0,", "s.matrix.set(0.5, 0, 0, 0.51, 0,")])]),
+    "near-on-medium": ("lower tiers unchanged", [(RJ, [("W._near.apply(!touch && !NEAR_OFF ? tier : null", 'W._near.apply(tier !== "low" ? "high" : null')])]),
 }
 SWAP_JS = "(on) => { const S = window.__LC__.W._gnd; for (const it of S.items) it.mesh.material = on ? it.make() : it.base; return S.items.length; }"
 HIDE_JS = "(v) => { const S = window.__LC__.W._gnd; for (const it of S.items) it.mesh.visible = v; return 1; }"
@@ -75,7 +96,8 @@ STATE_JS = r"""() => { const W = window.__LC__.W, S = W._gnd, U = W._lcU, t = U 
   return { tier: W.gfxTier, on: S ? S.on : null, busy: !!(S && S.busy), swaps: S ? S.swaps : null, items: S ? S.items.length : 0, hi: S ? S.items.filter((it) => it.hi && it.mesh.material === it.hi).length : 0,
     attr: S ? S.items.filter((it) => it.mesh.geometry.attributes.gnd).length : 0, layers: t && t.image ? t.image.depth : 0, aniso: t ? t.anisotropy : 0, wantAniso: W._texAniso,
     post: W.kernel.composer ? (W.kernel.composer.isDirectPost ? "direct" : "composer") : "none", ao: !!(W._ao && W._ao.on && W._ao.hook.parent), aoFrames: W._ao ? W._ao.frames : 0,
-    k: U && U.uLcGndK ? U.uLcGndK.value.x : null, programs: r.info.programs.length }; }"""
+    k: U && U.uLcGndK ? U.uLcGndK.value.x : null, near: W._near ? W._near.tier : null, nearFrames: W._near ? W._near.frames : 0, nearK: W._near ? W._near.light.shadow.intensity : 0,
+    sunMaps: (() => { let n = 0; W.scene.traverse((o) => { if (o.isDirectionalLight && o.castShadow) n++; }); return n; })(), programs: r.info.programs.length }; }"""
 # every program by the GLSL three.js compiled for it (the renderer's own cache keys hold per-page ids, so two loads of ONE build differ in them)
 KEYS_JS = r"""() => { const r = window.__LC__.W.kernel.renderer, gl = r.getContext(); const h = (s) => { let a = 5381, b = 52711; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (Math.imul(a, 33) ^ c) >>> 0; b = (Math.imul(b, 31) + c) >>> 0; } return a.toString(16) + b.toString(16); };
   return { keys: r.info.programs.map((p) => p.name + ":" + (gl.getAttachedShaders(p.program) || []).map((q) => h(gl.getShaderSource(q) || "")).sort().join("-")).sort(), textures: r.info.memory.textures }; }"""
@@ -268,12 +290,137 @@ def contact_more(chk, s, m):
     chk("contact: window / scope", ok, "; ".join(rows), "the canvas, half of it rounded up, no GL error, shading in force")
 
 
+# ---- the sharp near shadow (lc_near_shadow.js)
+# a white table high over the field with two slabs (plain / instanced) and a two-sided board near edge-on to the sun, seen straight from above: pictures without / with the near map
+RIG_JS = r"""([spec, big]) => { const W = window.__LC__.W, T = W.THREE, k = W.kernel, r = k.renderer, A = W._near, cam = k.camera, [px, py, pz] = spec, sun = W._sunOff.clone().normalize();
+  const G = (x, z) => (W.map.groundAt || W.map.heightAt)(x, z), y0 = G(px, pz) + 30, made = [], g = new T.Group(), mat = (o) => { const m = new T.MeshStandardMaterial(Object.assign({ color: 0x999999, roughness: 1 }, o)); made.push(m); return m; };
+  const az = Math.atan2(-sun.x, -sun.z), S = big ? 110 : 12, add = (geo, m, x, y, z, cast) => { made.push(geo); const o = m.isMesh ? m : new T.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = cast; o.receiveShadow = true; g.add(o); return o; };
+  // the rig's own +z = the way shadows fall
+  add(new T.BoxGeometry(S, 0.2, S), mat(), 0, -0.1, 0, true);
+  if (!big) { add(new T.BoxGeometry(1, 0.6, 0.4), mat(), -1, 0.3, -1, true);
+    const ig = new T.BoxGeometry(1, 0.6, 0.4), im = new T.InstancedMesh(ig, mat(), 3), M = new T.Matrix4(); im.setMatrixAt(0, M.makeTranslation(0, 0, 0)); im.setMatrixAt(1, M.makeTranslation(300, 0, 0)); im.setMatrixAt(2, M.makeTranslation(-300, 0, 0)); im.frustumCulled = false; add(ig, im, 1, 0.3, -1, true); made.push(im);
+    // the board: its normal 73 degrees off the sun, tilted back from it
+    const el = Math.asin(sun.y), b = add(new T.PlaneGeometry(0.8, 1), mat({ side: T.DoubleSide }), 0, 0.9, -2.2, true); b.rotation.x = -(Math.PI / 2) + (el - 17 * Math.PI / 180) * 1; b.rotation.order = 'YXZ'; }
+  g.position.set(px, y0, pz); g.rotation.y = az; k.scene.add(g); g.updateMatrixWorld(true);
+  const keep = [cam.position.clone(), cam.quaternion.clone(), k.sun.position.clone(), k.sun.target.position.clone()], H = big ? 50 : 2.7, oc = new T.OrthographicCamera(-H * 16 / 9, H * 16 / 9, H, -H, 0.1, 20);
+  cam.position.set(px, y0 + 4, pz); cam.rotation.set(-Math.PI / 2, 0, 0); cam.updateMatrixWorld(true); k.sun.target.position.set(px, y0, pz); k.sun.target.updateMatrixWorld(); k.sun.position.copy(k.sun.target.position).add(W._sunOff);
+  oc.position.set(px, y0 + 10, pz); oc.up.set(Math.sin(az), 0, Math.cos(az)); oc.lookAt(px, y0, pz); oc.updateMatrixWorld(true); const fog = k.scene.fog; k.scene.fog = null;
+  const was = A.active, res = { el: Math.asin(sun.y) * 180 / Math.PI, H, tier: A.tier }; r.setRenderTarget(null); if (A.tier && !A.frames) { /* first use */ }
+  for (const on of [false, true]) { A.active = on; const f0 = A.frames; for (let i = 0; i < 2; i++) { r.shadowMap.needsUpdate = true; A._at.set(1e9, 0, 0); r.render(k.scene, oc); } res[on ? 'on' : 'off'] = r.domElement.toDataURL('image/png'); res[on ? 'fon' : 'foff'] = A.frames - f0; res[on ? 'kon' : 'koff'] = A.light.shadow.intensity; }
+  A.active = was; k.scene.fog = fog; k.scene.remove(g); for (const m of made) m.dispose(); cam.position.copy(keep[0]); cam.quaternion.copy(keep[1]); cam.updateMatrixWorld(true); k.sun.position.copy(keep[2]); k.sun.target.position.copy(keep[3]); return res; }"""
+# the pinned view from a still camera, the near box placed for a camera moved by d
+NUDGE_JS = r"""([spec, d]) => { const W = window.__LC__.W, k = W.kernel, A = W._near, cam = k.camera, [px, py, pz, tx, ty, tz, fov] = spec; cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true); if (W.map.cullNow) W.map.cullNow();
+  const c2 = cam.clone(); c2.position.x += d[0]; c2.position.y += d[1]; c2.position.z += d[2]; c2.updateMatrixWorld(true); A.kernel = { camera: c2, scene: k.scene }; const f0 = A.frames;
+  try { k.renderer.shadowMap.needsUpdate = true; if (k.composer) k.composer.render(1 / 60); else k.renderer.render(k.scene, cam); } finally { A.kernel = k; } return { png: k.renderer.domElement.toDataURL('image/png'), n: A.frames - f0 }; }"""
+# what a ray to the sun meets, at a grid of picture points; and the pictures with / without the sun, with / without the near map
+TRUTH_JS = r"""([spec, nx, ny]) => { const W = window.__LC__.W, T = W.THREE, k = W.kernel, r = k.renderer, A = W._near, cam = k.camera, [px, py, pz, tx, ty, tz, fov] = spec, Hd = []; const off = (o) => { if (o && o.visible) { Hd.push(o); o.visible = false; } };
+  for (const a of (W.actors || [])) { off(a.obj); off(a.weaponMesh); off(a.nameTag); off(a.chute); off(a.hand); } if (W._groups && W._groups.loot) off(W._groups.loot); off(W._grassBlades);
+  cam.fov = fov; cam.updateProjectionMatrix(); cam.position.set(px, py, pz); cam.lookAt(tx, ty, tz); cam.updateMatrixWorld(true); if (W.map.cullNow) W.map.cullNow(); k.scene.updateMatrixWorld();
+  k.sun.target.position.set(px, W.map.groundAt(px, pz), pz); k.sun.target.updateMatrixWorld(); k.sun.position.copy(k.sun.target.position).add(W._sunOff);
+  const see = [], cast = []; k.scene.traverseVisible((o) => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const m = o.material; if (!m.transparent && m.visible) see.push(o); if (o.castShadow) cast.push(o); });
+  const sun = W._sunOff.clone().normalize(), rc = new T.Raycaster(), out = [], n = new T.Vector3(), M3 = new T.Matrix3(), I = new T.Matrix4(), u = new T.Vector3(0, 1, 0).cross(sun).normalize(), v = sun.clone().cross(u), o2 = new T.Vector3(), sc = A.light.shadow;
+  const shot = (on, si) => { const w = k.sun.intensity; if (!si) k.sun.intensity = 0; A.active = on; r.shadowMap.needsUpdate = true; if (k.composer) k.composer.render(1 / 60); else r.render(k.scene, cam); k.sun.intensity = w; return r.domElement.toDataURL('image/png'); };
+  const res = { dark: shot(true, false), off: shot(false, true), on: shot(true, true) }; A.active = true; const q = new T.Vector3();
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const X = (i + 0.5) / nx, Y = (j + 0.5) / ny; rc.far = 40; rc.near = 0; rc.setFromCamera(new T.Vector2(X * 2 - 1, 1 - Y * 2), cam); const h = rc.intersectObjects(see, false)[0]; if (!h || !h.face || !h.object.receiveShadow || !h.object.material.isMeshStandardMaterial) continue;
+    n.copy(h.face.normal); if (h.object.isInstancedMesh) { h.object.getMatrixAt(h.instanceId, I); n.applyNormalMatrix(M3.getNormalMatrix(I)); } if (h.object.isBatchedMesh) { h.object.getMatrixAt(h.batchId, I); n.applyNormalMatrix(M3.getNormalMatrix(I)); } n.applyNormalMatrix(M3.getNormalMatrix(h.object.matrixWorld)).normalize(); if (n.dot(rc.ray.direction) > 0) n.negate();
+    if (n.dot(sun) < 0.25) continue; q.copy(h.point).applyMatrix4(sc.matrix); const e = Math.max(Math.abs(q.x * 2 - 1), Math.abs(q.y * 2 - 1)); if (e > 0.75) continue;
+    let b = 0; for (const [a, c] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) { o2.copy(h.point).addScaledVector(n, 0.02).addScaledVector(sun, 0.03).addScaledVector(u, a * 0.06).addScaledVector(v, c * 0.06); rc.set(o2, sun); rc.far = 160; if (rc.intersectObjects(cast, false).length) b++; }
+    if (b === 0 || b === 5) out.push([X, Y, b ? 0 : 1, h.object.name || h.object.type]); }
+  for (const o of Hd) o.visible = true; res.pts = out; return res; }"""
+# every program that takes light, the kinds of mesh that wear one, and the two depth passes' casters
+LIT_JS = r"""() => { const W = window.__LC__.W, k = W.kernel, r = k.renderer, gl = r.getContext(), A = W._near, nc = A.light.shadow.camera, seen = new Map(), bad = [], kinds = { plain: 0, patched: 0, instanced: 0, batched: 0, skinned: 0 };
+  const src = (p) => { if (!seen.has(p)) { const f = (gl.getAttachedShaders(p.program) || []).map((q) => gl.getShaderSource(q) || '').join('\n'); seen.set(p, /directionalShadowMap\[ 2 \]/.test(f) && /receiveShadow \) \? lcSunShadow\(\) : 1\.0/.test(f)); } return seen.get(p); };
+  W.scene.traverse((o) => { if (!o.isMesh || !o.material) return; for (const m of [].concat(o.material)) { if (!r.properties.has(m)) continue; const q = r.properties.get(m), p = q.currentProgram; if (!q.needsLights || !p) continue; if (!src(p)) { bad.push((o.name || o.type) + ':' + m.type); continue; }
+    kinds[o.isInstancedMesh ? 'instanced' : o.isBatchedMesh ? 'batched' : o.isSkinnedMesh ? 'skinned' : 'plain']++; if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) kinds.patched++; } });
+  const cnt = { near: [0, 0, 0], sun: [0, 0, 0] }, un = []; W.scene.traverse((o) => { if (!o.isMesh) return; const own = Object.prototype.hasOwnProperty.call(o, 'onAfterShadow'), f = o.onAfterShadow; o.onAfterShadow = (rr, ob, c, sc, g) => { const e = cnt[sc === nc ? 'near' : 'sun'], n = (g.index ? g.index.count : g.attributes.position.count) / 3; e[0]++;
+      if (o.isBatchedMesh) for (let i = 0; i < o._multiDrawCount; i++) e[1] += o._multiDrawCounts[i] / 3; else e[1] += n * (o.isInstancedMesh ? o.count : 1); if (o.isInstancedMesh) e[2] += o.count; }; un.push(() => { if (own) o.onAfterShadow = f; else delete o.onAfterShadow; }); });
+  const cs = () => { let a = 0; W.scene.traverse((o) => { if (o.isMesh && o.castShadow) a++; }); return a; }, draw = () => { const f0 = A.frames; r.shadowMap.needsUpdate = true; if (k.composer) k.composer.render(1 / 60); else r.render(k.scene, k.camera); return [A.frames - f0, A.light.shadow.intensity]; };
+  draw(); for (const q in cnt) cnt[q].fill(0); const c0 = cs(), walk = draw(), c1 = cs(); un.forEach((f) => f());
+  const y = k.camera.position.y, res = { lit: seen.size, bad: bad.slice(0, 6), nbad: bad.length, kinds, cnt, casters: [c0, c1], walk }; k.camera.position.y = W.map.groundAt(k.camera.position.x, k.camera.position.z) + 90; res.high = draw();
+  const gw = W.player.gliding; k.camera.position.y -= 60; res.roof = draw(); W.player.gliding = true; res.glide = draw(); W.player.gliding = gw; k.camera.position.y = y; res.back = draw(); return res; }"""
+
+
+def near_map(chk, s, m):
+    vw = GV.load_views()[m]
+    dec = lambda p: np.asarray(WL.decode(p)).astype(np.float64)[..., :3].mean(2)
+    WL.view(s, vw["field"], hide=["loot", "portals"], settle=100.0, wall_t=100.0)
+    r = s.js(RIG_JS, [vw["field"], False])
+    h, w = 1080, 1920
+    px = 2 * r["H"] * 100 / h                                                    # cm a pixel; the picture's up = the way the shadows fall
+    ln = 60 / np.tan(np.radians(r["el"]))                                        # the shadow's length on the table (cm)
+    got, ok = {}, True
+    for on in ("off", "on"):
+        I = dec(r[on])
+        for nm, sx in (("a", 1), ("b", -1)):
+            cx = int(w / 2 + sx * 100 / px)
+            foot = h / 2 + (100 - 20) / px                                       # the slab's face on the shadow's side, 0.8 m behind the centre
+            c = I[: int(foot) + 1, cx - 30: cx + 31].mean(1)[::-1]               # brightness from the slab's foot along the shadow
+            lit, dark = np.median(c[int((ln + 60) / px): int((ln + 120) / px)]), np.median(c[int(ln * 0.4 / px): int(ln * 0.6 / px)])
+            q = (c - dark) / max(lit - dark, 1e-6)
+            tip = int(ln / px)
+            z0 = max(int(ln * 0.5 / px), 0)
+            seg = q[z0: tip + int(60 / px)]
+            width = (np.nonzero(seg > 0.9)[0][0] - np.nonzero(seg > 0.1)[0][0]) * px if (seg > 0.9).any() and (seg > 0.1).any() else 999
+            gap = np.nonzero(q[1:] < 0.5)[0]
+            got[on + nm] = (round(float(width), 1), round(float(gap[0]) * px, 1) if len(gap) else 999.0, round(float(lit - dark), 1))
+    B = dec(r["on"])
+    # the board: 0.8 m x 1 m seen from above; the middle of what the picture shows of it
+    by, bx = int(h / 2 + 220 / px), w // 2
+    bd = B[by - 14: by + 15, bx - int(30 / px): bx + int(30 / px)]
+    spread = float((bd - box(bd, 4)).std() / max(bd.mean(), 1e-6))               # (stripes, not the smooth falloff of the light across it)
+    low = float(bd.min() / max(np.median(bd), 1e-6))
+    ok = all(got["on" + n][0] <= 9 and got["off" + n][0] >= 2.5 * got["on" + n][0] and got["on" + n][1] <= 6 and got["on" + n][2] > 40 for n in "ab") and spread <= 0.01 and low >= 0.93 and r["kon"] == 1 and r["fon"] == 2 and r["foff"] == 0
+    chk("near: sharp edge (%s)" % m, ok, "[edge cm, gap at the foot cm, lit - shaded /255] near map: plain %s, instanced %s; without: %s, %s; board: stripes %.2f %%, darkest %.2f of its median (mean %.0f); sun %.0f degrees up; maps drawn %d / %d, strength %s" % (
+        got["ona"], got["onb"], got["offa"], got["offb"], spread * 100, low, bd.mean(), r["el"], r["fon"], r["foff"], r["kon"]), "edge <= 9 cm and 2.5x sharper than without, gap <= 6 cm, board stripes <= 1 %, darkest >= 0.93")
+    if getattr(chk, "dump", None):
+        chk.dump(m, r)
+    r = s.js(RIG_JS, [vw["field"], True])
+    a, b = dec(r["off"]), dec(r["on"])
+    lit = erode(a >= np.median(a) * 0.98, 4)                                     # (the shadow of a sky island, if one falls on the table, is not the question here)
+    d = np.abs(a - b)[lit]
+    chk("near: no seam (%s)" % m, float(d.max()) <= 2 if lit.mean() > 0.6 and r["kon"] == 1 else None, "over %.0f %% of the picture (%.0f m wide): worst pixel %.2f / 255" % (lit.mean() * 100, r["H"] * 2 * 16 / 9, d.max() if d.size else -1), "<= 2 / 255")
+    sp = vw["street"]
+    WL.view(s, sp, hide=["loot", "portals"], settle=100.0, wall_t=100.0)
+    P = [s.js(NUDGE_JS, [sp, [0.0071 * i, 0.0013 * i, 0.0093 * i]]) for i in range(10)]
+    I = [dec(p["png"]) for p in P]
+    ch = [round(float((np.abs(x - I[0]) > 4).mean()) * 100, 3) for x in I[1:]]
+    chk("near: steady (%s)" % m, max(ch) <= 0.1 and all(p["n"] == 1 for p in P), "%% of pixels off by > 4 / 255 against the first, 9 steps: %s" % ch, "<= 0.1 %")
+    n, good, base, leak, shaded, who = 0, 0, 0, 0, 0, {}
+    for v in ("street", "interior"):
+        WL.view(s, vw[v], hide=["loot", "portals"], settle=100.0, wall_t=100.0)
+        r = s.js(TRUTH_JS, [vw[v], 32, 20])
+        D, F, N = dec(r["dark"]), dec(r["off"]), dec(r["on"])
+        for X, Y, t, o in r["pts"]:
+            i, j = int(X * w), int(Y * h)
+            box3 = lambda A: float(A[max(j - 1, 0): j + 2, max(i - 1, 0): i + 2].mean())
+            k0 = box3(D)
+            ln_, lf = box3(N) > k0 * 1.12 + 3, box3(F) > k0 * 1.12 + 3
+            n += 1
+            good += ln_ == bool(t)
+            base += lf == bool(t)
+            shaded += not t
+            if ln_ and not t:
+                leak += 1
+                who[o] = who.get(o, 0) + 1
+    chk("near: right place (%s)" % m, (good >= 0.97 * n and leak <= 0.02 * n) if n >= 60 and shaded >= 10 and n - shaded >= 10 else None, "%d points (%d shaded): right %.1f %% (sun's own map alone %.1f %%), leaks %d %s" % (n, shaded, 100.0 * good / max(n, 1), 100.0 * base / max(n, 1), leak, who or ""), ">= 97 %, leaks <= 2 %")
+
+
+def near_more(chk, s, m):
+    vw = GV.load_views()[m]
+    WL.view(s, vw["street"], hide=["loot", "portals"], settle=100.0, wall_t=100.0)
+    r = s.js(LIT_JS)
+    chk("near: every lit material (%s)" % m, r["lit"] >= 10 and r["nbad"] == 0 and min(r["kinds"].values()) > 0, "%d lit programs; meshes %s; without it: %d %s" % (r["lit"], r["kinds"], r["nbad"], r["bad"]), "all of them, every kind of mesh present")
+    a, b = r["cnt"]["near"], r["cnt"]["sun"]
+    chk("near: only what is near (%s)" % m, a[0] > 0 and a[1] < b[1] and a[2] <= 0.5 * b[2] and r["casters"][0] == r["casters"][1] and r["walk"] == [1, 1] and r["high"] == [0, 0] and r["glide"] == [0, 0] and r["roof"] == [1, 1] and r["back"] == [1, 1],
+        "[draws, triangles, instances] near %s, sun's own %s; casters before / after %s; [drawn, strength] on foot %s, 90 m up %s, gliding at 30 m %s, standing 30 m up %s, back %s" % ([round(x) for x in a], [round(x) for x in b], r["casters"], r["walk"], r["high"], r["glide"], r["roof"], r["back"]), "fewer triangles, <= half the instances; 0 / 0 in the air, 1 / 1 on a roof")
+
+
 def settle(s, want, secs=40):
     return s.wait_js("(w) => { const S = window.__LC__.W._gnd; return !!S && !S.busy && S.on === w && !window.__LC__.W._rewarmBusy; }", secs, 0.1, want)
 
 
 def switching(chk, s):
-    rows, ok, rowc, okc = [], True, [], True
+    rows, ok, rowc, okc, rown, okn = [], True, [], True, [], True
     for tier, want in (("medium", False), ("high", True), ("low", False), ("high", True)):
         s.js("(t) => { window.__LC__.W.setGfx('tier', t); return 1; }", tier)
         t = settle(s, want)
@@ -289,10 +436,14 @@ def switching(chk, s):
         gc = a["post"] == post and a["ao"] == want and (b["aoFrames"] - a["aoFrames"] == (20 if want else 0)) and b["programs"] == a["programs"]
         okc &= gc
         rowc.append("%s: %s, shading %s, %d of 20 frames shaded, programs %d -> %d%s" % (tier, a["post"], a["ao"], b["aoFrames"] - a["aoFrames"], a["programs"], b["programs"], "" if gc else " BAD"))
+        gn = a["near"] == ("high" if want else None) and a["sunMaps"] == (2 if want else 1) and b["nearFrames"] - a["nearFrames"] == (20 if want else 0) and b["programs"] == a["programs"]
+        okn &= gn
+        rown.append("%s: near map %s, %d shadow lights, drawn %d of 20 frames, programs %d -> %d%s" % (tier, a["near"], a["sunMaps"], b["nearFrames"] - a["nearFrames"], a["programs"], b["programs"], "" if gn else " BAD"))
         ok &= good
         rows.append("%s: detail %s in %s s, programs %d -> %d%s" % (tier, a["on"], t, a["programs"], b["programs"], "" if good else " BAD"))
     chk("ground: tier switch", ok, "; ".join(rows), "the material follows the tier, 0 new programs in the 20 frames after each swap")
     chk("contact: tier switch", okc, "; ".join(rowc), "composer + shading on high only, 0 new programs in the 20 frames after each switch")
+    chk("near: tier switch", okn, "; ".join(rown), "the second map on high only, drawn every frame there, 0 new programs in the 20 frames after each switch")
 
 
 def ladder(chk, s):
@@ -315,6 +466,16 @@ def ladder(chk, s):
         s.js("() => { const W = window.__LC__.W; W.kernel.composer.render(1 / 60); return 1; }")
         b = s.js(STATE_JS)
         ra.append([n, b["aoFrames"] - a["aoFrames"], b["programs"]])
+    nl = s.js("() => window.__LC__.W.getGfx().ladder.stepList.indexOf('near')")
+    rn = []
+    for n in (nl, nl + 1, nl):
+        s.js("(n) => window.__LC__.W._ladderSet(n, 'gfxcheck') && 1", n)
+        a = s.js(STATE_JS)
+        # (the session's match has not dropped yet: draw it as on foot)
+        s.js("(sp) => { const W = window.__LC__.W, k = W.kernel, ph = W.phase; W.phase = 'match'; k.camera.position.set(sp[0], sp[1], sp[2]); k.camera.lookAt(sp[3], sp[4], sp[5]); k.camera.updateMatrixWorld(true); k.renderer.shadowMap.needsUpdate = true; k.composer.render(1 / 60); W.phase = ph; return 1; }", GV.load_views()["ashgrid"]["street"])
+        b = s.js(STATE_JS)
+        rn.append([n, b["nearFrames"] - a["nearFrames"], b["nearK"], b["programs"]])
+    chk("near: ladder step", nl >= 0 and [x[1:3] for x in rn] == [[1, 1], [0, 0], [1, 1]] and rn[0][3] == rn[1][3] == rn[2][3], "level, maps drawn of 1, strength, programs: %s" % rn, "drawn 1 / 0 / 1, the same programs")
     s.js(rd, 0)
     chk("contact: ladder step", al >= 0 and [x[1] for x in ra] == [1, 0, 1] and ra[1][2] == ra[0][2] == ra[2][2], "level, frames shaded of 1, programs: %s" % ra, "shaded 1 / 0 / 1, the same programs")
     ok = lv >= 0 and all(r["on"] for r in rows) and [r["k"] for r in rows] == [1, 0, 1] and p2 == p1
@@ -374,7 +535,7 @@ def main_fn(v, args):
     if plant and plant not in PLANTS:
         raise C.HarnessError("unknown --plant %r (known: %s)" % (plant, ", ".join(sorted(PLANTS))))
     prow = PLANTS[plant][0] if plant else None
-    parts = args.parts.split(",") if args.parts else (["lower"] if plant and plant.endswith("on-medium") else ["contact"] if plant and plant.startswith("contact") else ["ground"] if plant else ["ground", "contact", "lower", "contract"])
+    parts = args.parts.split(",") if args.parts else (["lower"] if plant and plant.endswith("on-medium") else ["contact"] if plant and plant.startswith("contact") else ["near"] if plant and plant.startswith("near") else ["ground"] if plant else ["ground", "contact", "near", "lower", "contract"])
     maps = args.maps.split(",") if args.maps else (["ashgrid"] if plant else GV.MAPS)
 
     def chk(name, ok, detail, expect=None):
@@ -430,20 +591,30 @@ def main_fn(v, args):
                 if m == ("isla_viva" if "isla_viva" in maps else maps[0]):      # (the map with the sea)
                     contact_more(chk, s, m)
                 errors(s, "contact " + m)
+    if "near" in parts:
+        for m in maps:
+            with C.Session(args, "w10_gfx") as s:
+                boot(s, "high", m)
+                if s.js(STATE_JS)["near"] != "high":
+                    chk(prow or "near: sharp edge (%s)" % m, False, "the near shadow map is not in force on high: %s" % s.js(STATE_JS))
+                    continue
+                near_map(chk, s, m)
+                near_more(chk, s, m)
+                errors(s, "near " + m)
     if "lower" in parts:
         bad, rows = [], []
         for tier, touch in (("medium", False), ("low", False), ("medium", True)):
             nm = "phone" if touch else tier
             b, n = lower(args, tier, touch, BASE_REV, None), lower(args, tier, touch, BASE_REV if args.null else None, plant)
-            n["state"] = n["state"] or dict.fromkeys(("on", "hi", "attr", "req", "layers", "ao", "mod"), 0)
+            n["state"] = n["state"] or dict.fromkeys(("on", "hi", "attr", "req", "layers", "ao", "mod", "near"), 0)
             dif = [k for k in ("views", "keys", "assets", "textures") if b[k] != n[k]]
             st = n["state"]
-            own = st["on"] or st["hi"] or st["attr"] or st["req"] or st["layers"] or st["ao"] or st["mod"] or st.get("post") == "composer"
+            own = st["on"] or st["hi"] or st["attr"] or st["req"] or st["layers"] or st["ao"] or st["mod"] or st["near"] or st.get("sunMaps", 0) > 1 or st.get("post") == "composer"
             if dif or own or n["errors"] or b["blank"] or n["blank"]:           # blank = a program whose source could not be read: not a match
                 bad.append(nm)
             det = {k: [b[k], n[k]] if k in ("views", "textures") else [sorted(set(b[k]) - set(n[k]))[:12], sorted(set(n[k]) - set(b[k]))[:12], len(b[k]), len(n[k])] for k in dif}
             rows.append("%s: views %s, %d programs, %d textures, %d assets%s%s" % (nm, n["views"], len(n["keys"]), n["textures"], len(n["assets"]), (" DIFFERS " + json.dumps(det)) if dif else "", (" DETAIL PRESENT " + json.dumps(st)) if own else ""))
-        chk("lower tiers unchanged", not bad, "; ".join(rows), "medium, low, phone: calls / triangles / programs (GLSL) / textures / requested assets equal to %s, nothing of the detail or the contact shading" % BASE_REV)
+        chk("lower tiers unchanged", not bad, "; ".join(rows), "medium, low, phone: calls / triangles / programs (GLSL) / textures / requested assets equal to %s, nothing of the detail, the contact shading or the near shadow map" % BASE_REV)
         if not plant or plant.endswith("on-medium"):
             b, n = after_high(args, BASE_REV, None), after_high(args, BASE_REV if args.null else None, plant)
             rows = [(x[0], x[1], y[1], round(float((np.abs(x[2] - y[2]).max(2) > 3 / 255).mean()) * 100, 3)) for x, y in zip(b, n)]
@@ -455,6 +626,8 @@ def main_fn(v, args):
             chk("contract: ultra", st["on"] and st["hi"] == st["items"] == 2 and st["layers"] == 4 and st["aniso"] == st["wantAniso"] and len(gnd_reqs(s)) == 2, "%s; requested %s" % (json.dumps(st), gnd_reqs(s)), "in force on both meshes, 4 layers, the tier's anisotropy")
             q = s.js("() => { const W = window.__LC__.W; return { gfx: W._gfx.ao, tier: W._ao && W._ao.tier, taps: W._ao && +W._ao.mAO[W._ao.tier].defines.TAPS, high: W._ao && +W._ao.mAO.high.defines.TAPS, frames: W._ao && W._ao.frames }; }")
             chk("contract: ultra contact shading", q["gfx"] == q["tier"] == "ultra" and q["taps"] > q["high"] and q["frames"] > 0, json.dumps(q), "in force at its own quality, more taps than high")
+            q = s.js("() => { const A = window.__LC__.W._near, c = A.light.shadow; return { tier: A.tier, size: c.mapSize.x, box: c.camera.right * 2, cm: c.camera.right * 200 / c.mapSize.x, frames: A.frames }; }")
+            chk("contract: ultra near shadow", q["tier"] == "ultra" and q["box"] > 40 and q["cm"] <= 2 and q["frames"] > 0, json.dumps(q), "a larger box than high's 40 m, <= 2 cm a texel")
             errors(s, "ultra")
         a = copy.copy(args)
         a.base += ("&" if "?" in a.base else "?") + "ladder=1"
@@ -470,13 +643,17 @@ def main_fn(v, args):
             steps = s.js("() => window.__LC__.W.getGfx().ladder.stepList")
             chk("contract: ?gnddetail=0", not (st["on"] or st["hi"] or st["attr"] or gnd_reqs(s)) and "ground" not in steps, "%s; requested %s; ladder %s" % (json.dumps(st), gnd_reqs(s), steps), "off: no material, no request, no attribute, no ladder step")
             errors(s, "gnddetail=0")
-        for sw, post in (("ao=0", "composer"), ("hipost=0", "none")):
+        for sw, post in (("ao=0", "composer"), ("hipost=0", "none"), ("nearshadow=0", "composer")):
             a = copy.copy(args)
             a.base += ("&" if "?" in a.base else "?") + sw
             with C.Session(a, "w10_gfx") as s:
                 boot(s, "high", "ashgrid")
                 st = s.js(STATE_JS)
                 steps = s.js("() => window.__LC__.W.getGfx().ladder.stepList")
+                if sw.startswith("near"):
+                    chk("contract: ?" + sw, st["post"] == post and st["ao"] and not st["near"] and st["sunMaps"] == 1 and st["nearFrames"] == 0 and "near" not in steps, "%s; ladder %s" % (json.dumps(st), steps), "one shadow map, no ladder step, the rest in force")
+                    errors(s, sw)
+                    continue
                 chk("contract: ?" + sw, st["post"] == post and not st["ao"] and not s.aojs and "ao" not in steps, "%s; module requests %d; ladder %s" % (json.dumps(st), s.aojs, steps), "%s, no shading, not fetched, no ladder step" % post)
                 errors(s, sw)
 
@@ -485,7 +662,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     C.add_common_args(ap)
     ap.add_argument("--plant", default=None)
-    ap.add_argument("--parts", default=None, help="ground,contact,lower,contract")
+    ap.add_argument("--parts", default=None, help="ground,contact,near,lower,contract")
     ap.add_argument("--maps", default=None)
     ap.add_argument("--null", action="store_true", help="part lower: BASE_REV against itself (the instrument's own control, must PASS)")
     ap.add_argument("--shots", default=os.path.join(C.SHOTS, "w10_gfx"))

@@ -1040,6 +1040,11 @@ NEGATIVE += [
     ("w10_gfx-plant-contact-halo", "gfxcheck.py", ["--plant", "contact-halo"], 1800),           # a tap counts whatever its distance -> contact: no halo FAILS
     ("w10_gfx-plant-contact-late", "gfxcheck.py", ["--plant", "contact-late"], 1800),           # shading drawn over water / glass / smoke -> contact: see-through FAILS
     ("w10_gfx-plant-contact-on-medium", "gfxcheck.py", ["--plant", "contact-on-medium"], 3600), # composer + shading on medium / phones -> lower tiers unchanged FAILS
+    ("w10_gfx-plant-near-off", "gfxcheck.py", ["--plant", "near-off"], 1800),   # the near shadow map unread -> near: sharp edge FAILS
+    ("w10_gfx-plant-near-acne", "gfxcheck.py", ["--plant", "near-acne"], 1800),   # no depth offset -> near: sharp edge FAILS (stripes on the board)
+    ("w10_gfx-plant-near-unsnapped", "gfxcheck.py", ["--plant", "near-unsnapped"], 1800),   # its box slides instead of stepping whole texels -> near: steady FAILS
+    ("w10_gfx-plant-near-shifted", "gfxcheck.py", ["--plant", "near-shifted"], 1800),   # its shadows land off by 1 % of the box -> near: right place FAILS
+    ("w10_gfx-plant-near-on-medium", "gfxcheck.py", ["--plant", "near-on-medium"], 3600),   # the near map on medium / phones -> lower tiers unchanged FAILS
 ]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
