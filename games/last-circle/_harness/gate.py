@@ -1072,6 +1072,26 @@ NEGATIVE += [
     ("w10_chars-plant-one-gulp", "p23/chars.py", ["--plant", "one-gulp", "--parts", "high"], 3600),            # a 22 MB upload in one frame again -> arrive FAILS
     ("w10_chars-plant-late-program", "p23/chars.py", ["--plant", "late-program", "--parts", "high"], 3600),   # a texture re-keys the program -> programs FAILS
 ]
+# ---- W10 graphics (owner 2026-12-21: better graphics on desktop HIGH / ULTRA only). One gate for the whole wave: the town ground / road detail (contrast, colour kept,
+# same mesh, tier switch both ways, ladder step), and desktop MEDIUM / LOW / a phone drawing exactly what release c4fa8f791 drew.
+GATES += [
+    ("w10_gfx", "gfxcheck.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("w10_gfx-plant-flat-ground", "gfxcheck.py", ["--plant", "flat-ground"], 1800),             # the detail's texture reads off -> ground: detail FAILS
+    ("w10_gfx-plant-ground-tint", "gfxcheck.py", ["--plant", "ground-tint"], 1800),             # the detail 25 % too dark -> ground: colour kept FAILS
+    ("w10_gfx-plant-ground-on-medium", "gfxcheck.py", ["--plant", "ground-on-medium"], 3600),   # the detail on medium / phones too -> lower tiers unchanged FAILS
+    ("w10_gfx-plant-contact-off", "gfxcheck.py", ["--plant", "contact-off"], 1800),             # contact shading strengths 0 -> contact: corners FAILS
+    ("w10_gfx-plant-contact-halo", "gfxcheck.py", ["--plant", "contact-halo"], 1800),           # a tap counts whatever its distance -> contact: no halo FAILS
+    ("w10_gfx-plant-contact-late", "gfxcheck.py", ["--plant", "contact-late"], 1800),           # shading drawn over water / glass / smoke -> contact: see-through FAILS
+    ("w10_gfx-plant-contact-on-medium", "gfxcheck.py", ["--plant", "contact-on-medium"], 3600), # composer + shading on medium / phones -> lower tiers unchanged FAILS
+    ("w10_gfx-plant-near-off", "gfxcheck.py", ["--plant", "near-off"], 1800),   # the near shadow map unread -> near: sharp edge FAILS
+    ("w10_gfx-plant-near-acne", "gfxcheck.py", ["--plant", "near-acne"], 1800),   # no depth offset -> near: sharp edge FAILS (stripes on the board)
+    ("w10_gfx-plant-near-unsnapped", "gfxcheck.py", ["--plant", "near-unsnapped"], 1800),   # its box slides instead of stepping whole texels -> near: steady FAILS
+    ("w10_gfx-plant-near-shifted", "gfxcheck.py", ["--plant", "near-shifted"], 1800),   # its shadows land off by 1 % of the box -> near: right place FAILS
+    ("w10_gfx-plant-near-leak", "gfxcheck.py", ["--plant", "near-leak"], 1800),   # the near shadow's stand-ins outlive the match -> rematch FAILS
+    ("w10_gfx-plant-near-on-medium", "gfxcheck.py", ["--plant", "near-on-medium"], 3600),   # the near map on medium / phones -> lower tiers unchanged FAILS
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.

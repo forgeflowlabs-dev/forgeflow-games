@@ -297,10 +297,16 @@ def look(v, chk, s, m, shots, plant):
     for n in ("down2", "down"):
         A, B, k = pair(n, "terrain")
         col.append((n, shift(A, B, k) if k.mean() > 0.3 else 99))
+    # the repeat is the bare photo's: the real grass tufts (trees.js, W10 gfx-trees) hide a quarter of it from above, so they step aside for these two views
+    tufts = "(t) => { const T = window.__LC__.W._treesHD; if (T) T.setTier(t); return T ? 1 : 0; }"
+    s.js(tufts, "medium")
+    for n in ("down2", "down"):
+        A, B, k = pair(n, "terrain")
         r = repeats(A, B, k, 2 * 170 * np.tan(np.radians(vw[n][6] / 2)) / A.shape[0])
         rep += ["%s %s" % (n, x[1]) for x in r]
         rok = rok and all(x[0] for x in r)
         seen += sum(x[2] for x in r)
+    s.js(tufts, "high")
     chk("ground: colour kept (%s)" % m, all(x[1] <= 5 for x in col) and near <= 3, "view, worst channel %%: %s; the close-up layer alone %.1f %%" % (col, near), "<= 5 %, <= 3 %")
     chk("ground: repeat broken (%s)" % m, rok if seen else None, "autocorrelation peak: " + "; ".join(rep), "<= 0.6 x (old must show a repeat, >= 0.12)")
     chk("same mesh (%s)" % m, all(a == b for _, a, b in same), "view, [calls, triangles] old / new: %s" % same, "equal")

@@ -39,6 +39,8 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
     import("./royale/net.js" + V),
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
+// the sharp near shadow map (high / ultra desktop); a failed load costs only that map, never the start of the game
+const { LCNearShadow } = await import("./lc_near_shadow.js" + V).catch((e) => { console.warn("[royale] the near shadow did not load (the picture goes without):", e && e.message); return {}; });
 // Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
 // plays on and W.hooks.achievement keeps its old direct portal post.
 let achMod = null, createAchievements = null;
@@ -371,8 +373,14 @@ register3d("royale", async function (kernel, content) {
     } catch (e) { console.warn("[royale] releasing the post-processing targets failed:", e); }
   }
   /** Point the kernel at DIRECT_POST (direct = true) or at the real composer. Returns
-   *  "direct" | "composer" | "composer-pending" (medium/high before hud.js built one). */
-  function routePost(direct) {
+   *  "direct" | "composer" | "composer-pending" (no composer: the scene goes straight to the canvas).
+   *  HIGH / ULTRA on a desktop (hi) always run the composer: the contact shading, bloom, SMAA and the grade live in it. Since the menu
+   *  stopped building one (1d3ff741a) those two tiers booted without any of them. MEDIUM and touch keep exactly what they do in release
+   *  c4fa8f791 (owner: unchanged): no composer from boot, one for good once the session has left LOW (postLegacy). So a composer
+   *  built for high / ultra is parked again when the tier goes back to medium. ?hipost=0 = high / ultra as medium (A/B, rollback). */
+  const HI_POST = (() => { try { return new URLSearchParams(location.search).get("hipost") !== "0"; } catch (e) { return true; } })();
+  let postLegacy = 0;                                    // 0, or the bloom strength the release's composer got when LOW was first left
+  function routePost(direct, hi) {
     const cur = kernel.composer;
     CANVAS_DIRECT = !!direct;       // read by customProgramCacheKey (installCanvasOutput) when the next program is keyed
     if (direct) {
@@ -381,7 +389,12 @@ register3d("royale", async function (kernel, content) {
       kernel.composer = DIRECT_POST;
       return "direct";
     }
-    if (cur !== DIRECT_POST) return cur ? "composer" : "composer-pending";
+    if (cur === DIRECT_POST && !postLegacy) postLegacy = W.phase !== "menu" ? 0.14 : 0.45;
+    if (!hi && !postLegacy) {
+      if (cur) { W._postComposer = cur; releasePost(cur); kernel.composer = null; }
+      return "composer-pending";
+    }
+    if (cur && cur !== DIRECT_POST) return "composer";
     let real = W._postComposer || null;
     if (real) kernel.composer = real;
     else if (typeof kernel.enableBloom === "function") {
@@ -390,6 +403,18 @@ register3d("royale", async function (kernel, content) {
       kernel.enableBloom({ strength: 0.45, radius: 0.55, threshold: 0.72 });
       real = kernel.composer;
       if (kernel.bloom && W.phase !== "menu") kernel.bloom.strength = 0.14;
+      if (real) {
+        // the menu's canvas is one flat colour under the key art: high / ultra do not run the whole chain for it
+        const render0 = real.render;
+        real.render = function (dt) {
+          if (!(W._gfx && W._gfx.hiPost) || W.phase !== "menu") return render0.call(this, dt);
+          const h = W._ao && W._ao.hook, was = h && h.visible;
+          if (h) h.visible = false;
+          kernel.renderer.setRenderTarget(null);
+          kernel.renderer.render(kernel.scene, kernel.camera);
+          if (h) h.visible = was;
+        };
+      }
     }
     if (!real) { kernel.composer = DIRECT_POST; return "direct"; }   // an older kernel with no enableBloom
     // kernel.setDpr / _resize only reach kernel.composer, so a detached one is stale
@@ -430,6 +455,28 @@ register3d("royale", async function (kernel, content) {
   const qsOn = (k) => QS.get(k) === "1" || (QS.get(k) !== "0" && !AUTOMATED);
   const AUTOTIER_ON = qsOn("autotier"), LADDER_ON = qsOn("ladder"), PREFETCH_ON = qsOn("prefetch");
   const AA_OFF = QS.get("aa") === "0";     // ?aa=0: no post AA whatever the settings (A/B and rollback, like ?lowpost / ?canvasfix)
+  const GND_OFF = QS.get("gnddetail") === "0";         // the high / ultra ground detail (maps.js GND_ON) switched off: no ladder step for it
+  // CONTACT SHADING (lc_ao_pass.js): high / ultra on a desktop, inside their composer. ?ao=0: off (A/B and rollback). The module is only
+  // fetched when one of those tiers is in force.
+  const AO_OFF = QS.get("ao") === "0" || !HI_POST;
+  const NEAR_OFF = QS.get("nearshadow") === "0";       // the sharp near shadow map (lc_near_shadow.js) switched off
+  W._near = LCNearShadow ? new LCNearShadow(W, kernel) : null;
+  let aoLoad = null;
+  function syncAO(tier, active) {
+    if (W._ao) { W._ao.apply(tier, active); return; }
+    if (!tier || aoLoad) return;
+    aoLoad = import("./lc_ao_pass.js" + V).then((m) => {
+      W._ao = new m.LCContactShade(kernel);
+      const g = W._gfx || {};
+      W._ao.apply(g.ao || null, !g.aoOff);                 // the tier in force NOW
+    }).catch((e) => console.warn("[royale] contact shading did not load (the picture goes without):", e && e.message));
+  }
+  /** the match start waits for the shading's programs (bounded): nothing of it links in play */
+  async function aoReady() {
+    if (!(W._gfx && W._gfx.ao)) return;
+    if (aoLoad) await aoLoad;
+    if (W._ao && W._ao.tier) await W._ao.link();
+  }
   // BLOOM RESOLUTION per tier (C-GFX perf): the factor on the size UnrealBloomPass gets from the composer (it already
   // works at half of that). See bloomRes. ?bloomres=<f> forces one factor on every tier (A/B and rollback).
   const BLOOM_RES_Q = (() => { const v = +QS.get("bloomres"); return v > 0 && v <= 1 ? v : null; })();
@@ -448,11 +495,14 @@ register3d("royale", async function (kernel, content) {
   // `enabled`, a shadow-map size change re-allocates the map (three keys no program on its size), DPR resizes targets.
   //   aa     SMAA -> FXAA        (high / ultra: SMAA is 7.5-10 ms on the UHD iGPU against FXAA's 0.5-0.7, P1-C notes)
   //   bloom  bloom off           (~6 ms of the UHD's medium ground frame at a nearly invisible 0.14, perf audit)
+  //   near   the sharp near shadow map off (high / ultra; neither drawn nor read, its programs and target stay: lc_near_shadow.js)
   //   shadow 4096 -> 2048 map    (high / ultra)
+  //   ground the town ground / roads' close-up photo reads off (high / ultra: a uniform of the detail material, maps.js GND_*)
+  //   ao     contact shading off (high / ultra; the pass is skipped, its programs and targets stay)
   //   dpr    1.5, 1.25, 1.0      (DPR 1.5 -> 1.0 roughly halves the fill-bound iGPU frame; floor 1.0, plan cut list)
   // On medium that is exactly P1-C's ladder: bloom off, DPR 1.25, DPR 1.0 (levels 1..3).
   const LADDER_ALL = [
-    { id: "aa" }, { id: "bloom" }, { id: "shadow", cap: 2048 },
+    { id: "aa" }, { id: "bloom" }, { id: "near" }, { id: "shadow", cap: 2048 }, { id: "ground" }, { id: "ao" },
     { id: "dpr", cap: 1.5 }, { id: "dpr", cap: 1.25 }, { id: "dpr", cap: 1.0 },
   ];
   // the first-run auto-tier's state (see autoTierFrame)
@@ -580,7 +630,9 @@ register3d("royale", async function (kernel, content) {
         if (t && t.anisotropy !== W._texAniso) { t.anisotropy = W._texAniso; t.needsUpdate = true; }
       }
     });
-    W._gfx = { tier, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
+    // THE SHARP NEAR SHADOW (lc_near_shadow.js): a second map round the camera, high / ultra on a desktop. ?nearshadow=0: off (A/B and rollback)
+    const near = W._near && W._near.apply(!touch && !NEAR_OFF ? tier : null, !lad.nearOff);
+    W._gfx = { tier, near, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
     // Bloom was the one fidelity knob the tier tables never touched: "low"
     // disabled shadows and dropped DPR to 1 but still paid for the full
     // UnrealBloomPass blur chain every frame, even though maps.js turns match
@@ -595,14 +647,23 @@ register3d("royale", async function (kernel, content) {
     // Colour-vision correction lives in the output pass, which the low tier's direct route does not run: with it on,
     // low keeps the composer (no bloom, no AA) - the player's own choice, so its one-time program compile is theirs.
     const cbOn = !!g.daltonize && g.daltonize !== "off";
-    const post = routePost(tier === "low" && !LOW_POST && !cbOn);
+    const hiPost = HI_POST && !touch && (tier === "high" || tier === "ultra");
+    const post = routePost(tier === "low" && !LOW_POST && !cbOn, hiPost || cbOn);
+    // (owner 2026-12-22) medium / low / touch run the composer for a colour-vision mode alone: no bloom, no contrast curve, only the colours move
+    const cbPost = cbOn && !hiPost && !postLegacy;
     let bloomOn = (BLOOM[tier] || 0) > 0;
     if (g.bloom === "off") bloomOn = false;
     else if (g.bloom === "on" && tier !== "low") bloomOn = true;
+    if (cbPost && g.bloom !== "on") bloomOn = false;
     if (lad.bloomOff) bloomOn = false;                                          // ladder step "bloom"
-    if (kernel.bloom && post !== "direct") kernel.bloom.enabled = bloomOn;
+    if (kernel.bloom && post !== "direct") { kernel.bloom.enabled = bloomOn; kernel.bloom.strength = hiPost ? BLOOM[tier] : postLegacy || kernel.bloom.strength; }
     W._gfx.post = post;
-    W._gfx.bloom = post !== "direct" && !!kernel.bloom && kernel.bloom.enabled;
+    W._gfx.hiPost = hiPost;
+    W._gfx.cbPost = cbPost;
+    W._gfx.bloom = post === "composer" && !!kernel.bloom && kernel.bloom.enabled;
+    W._gfx.ao = hiPost && post === "composer" && !AO_OFF ? tier : false;        // contact shading (lc_ao_pass.js): its quality, or false
+    W._gfx.aoOff = lad.aoOff;                                                   // ladder step "ao"
+    syncAO(W._gfx.ao || null, !lad.aoOff);
     // POST AA (LC-03), after the output pass: never on touch (CONTRACT_MOBILE M7) and never on the direct (low) route.
     // Never antialias:true on the renderer (BUILD_ORDER item 69): the scene is drawn into the composer's RT.
     let aa = "off";
@@ -619,6 +680,8 @@ register3d("royale", async function (kernel, content) {
     W._gfx.ladder = { on: ladderOn, level: LAD.level, steps: lad.steps.slice(0, LAD.level) };
     W._gfx.bloomScale = bloomRes(tier);
     if (kernel.setBloomScale) kernel.setBloomScale(W._gfx.bloomScale);
+    W._gfx.groundOff = lad.groundOff;                                           // ladder step "ground" (a uniform; buildMap reads the flag for a new map)
+    if (W._lcU && W._lcU.uLcGndK) W._lcU.uLcGndK.value.x = lad.groundOff ? 0 : 1;
     W._gfx.shadowCadence = tier !== "ultra";
     W._gfx.src = src || null;
     // keep the kernel's own quality key in sync (shell buttons + next boot)
@@ -638,8 +701,8 @@ register3d("royale", async function (kernel, content) {
     return W._gfx;
   }
   let tierEmitted = null;              // the tier the last 'gfxTier' event announced (D10)
-  /** what keys the scene's programs: the draw route (direct canvas vs the composer's RT) and whether the shadow pass runs */
-  function routeKey(g) { return (g.post === "direct" ? "direct" : "rt") + (g.shadows ? "+sh" : ""); }
+  /** what keys the scene's programs: the draw route (low's direct canvas, the canvas without a composer, the composer's RT) and whether the shadow pass runs */
+  function routeKey(g) { return (g.post === "direct" ? "direct" : g.post === "composer" ? "rt" : "canvas") + (g.shadows ? "+sh" : "") + (g.near ? "+near" : ""); }
   applyTier(W.settings.graphics, "boot");   // BOOT-apply the stored tier (the fix)
 
   // ── HD (owner 2026-12-21): sharper characters, guns and pickups on desktop HIGH / ULTRA (royale/hd.js). The module is not even
@@ -824,7 +887,10 @@ register3d("royale", async function (kernel, content) {
     for (const st of LADDER_ALL) {
       if (st.id === "aa" && smaa) out.push("aa");
       else if (st.id === "bloom" && bloom) out.push("bloom");
+      else if (st.id === "near" && !touch && !NEAR_OFF && (tier === "high" || tier === "ultra")) out.push("near");
       else if (st.id === "shadow" && shadowSz > st.cap) out.push("shadow");
+      else if (st.id === "ground" && !touch && !GND_OFF && (tier === "high" || tier === "ultra")) out.push("ground");
+      else if (st.id === "ao" && !touch && !AO_OFF && (tier === "high" || tier === "ultra")) out.push("ao");
       else if (st.id === "dpr" && dprNow > st.cap + 1e-6) { out.push("dpr" + st.cap); dprNow = st.cap; }
     }
     return out;
@@ -836,7 +902,7 @@ register3d("royale", async function (kernel, content) {
     const on = steps.slice(0, n);
     let dprCap = Infinity;
     for (const k of on) if (k.startsWith("dpr")) dprCap = Math.min(dprCap, +k.slice(3));
-    return { level: n, steps, aaDown: on.includes("aa"), bloomOff: on.includes("bloom"), shadowCap: on.includes("shadow") ? 2048 : Infinity, dprCap };
+    return { level: n, steps, aaDown: on.includes("aa"), bloomOff: on.includes("bloom"), shadowCap: on.includes("shadow") ? 2048 : Infinity, nearOff: on.includes("near"), groundOff: on.includes("ground"), aoOff: on.includes("ao"), dprCap };
   }
   /** the next level from `lv` in direction dir (+1 down in quality, -1 up), or null at either end */
   function ladderNext(lv, dir) {
@@ -1100,6 +1166,7 @@ register3d("royale", async function (kernel, content) {
     // build, so after maps/loot.disposeMatch they return zeros.
     // free the PREVIOUS map's GPU resources before detaching them (clear() only
     // unparents — geometries, materials and per-match textures stayed resident)
+    if (W._near) W._near._drop();          // its stand-ins use the old map's geometry and textures: drawn once more they would upload them again (a leak every match)
     W._lastMapDispose = disposeMapResources(W);
     W._lastLootDispose = lootMod.disposeLootResources ? lootMod.disposeLootResources(W) : null;
     // The storm wall is the one per-match GPU object no module frees: storm.js
@@ -1539,6 +1606,7 @@ register3d("royale", async function (kernel, content) {
         add(got, "itemProtos");
       } catch (e) { /* bounded wait: the fallback capsules are already warm */ }
     }
+    try { await aoReady(); } catch (e) { /* the shading starts when its programs are ready */ }
     let stats = null;
     // a re-warm whose match was torn down during the pickup wait above warms nothing (the extras belong to a disposed world)
     if (alive && !alive()) { const rec = { extrasIn: extras.length, by, post: W._gfx && W._gfx.post, aborted: true }; W[slot || "_warm"] = rec; return rec; }
