@@ -40,7 +40,6 @@ const [mapsMod, playerMod, weaponsMod, lootMod, stormMod, botsMod, hudMod, audio
   ]);
 const { MAPS, buildMap, disposeMapResources } = mapsMod;
 // the sharp near shadow map (high / ultra desktop); a failed load costs only that map, never the start of the game
-const { LCNearShadow } = await import("./lc_near_shadow.js" + V).catch((e) => { console.warn("[royale] the near shadow did not load (the picture goes without):", e && e.message); return {}; });
 // Achievements (royale/achievements.js rules + the shared royale/ffg_achievements.js helper). OPTIONAL: if either fails to load the game
 // plays on and W.hooks.achievement keeps its old direct portal post.
 let achMod = null, createAchievements = null;
@@ -460,7 +459,14 @@ register3d("royale", async function (kernel, content) {
   // fetched when one of those tiers is in force.
   const AO_OFF = QS.get("ao") === "0" || !HI_POST;
   const NEAR_OFF = QS.get("nearshadow") === "0";       // the sharp near shadow map (lc_near_shadow.js) switched off
-  W._near = LCNearShadow ? new LCNearShadow(W, kernel) : null;
+  W._near = null;
+  // fetched the first time HIGH / ULTRA is in force on a desktop (medium, low and phones never ask for it); a match start waits for it (warmMatch), and
+  // when it arrives the tier in force is laid out again with it (applyTier: a mid-match raise re-warms for the second shadow light)
+  let nearLoad = null;
+  function loadNear() {
+    if (!nearLoad) nearLoad = import("./lc_near_shadow.js" + V).then((m) => { W._near = new m.LCNearShadow(W, kernel); if (W.gfxTier) applyTier(W.gfxTier, "near"); })
+      .catch((e) => console.warn("[royale] the near shadow did not load (the picture goes without):", e && e.message));
+  }
   let aoLoad = null;
   function syncAO(tier, active) {
     if (W._ao) { W._ao.apply(tier, active); return; }
@@ -631,6 +637,7 @@ register3d("royale", async function (kernel, content) {
       }
     });
     // THE SHARP NEAR SHADOW (lc_near_shadow.js): a second map round the camera, high / ultra on a desktop. ?nearshadow=0: off (A/B and rollback)
+    if (!W._near && !touch && !NEAR_OFF && (tier === "high" || tier === "ultra")) loadNear();
     const near = W._near && W._near.apply(!touch && !NEAR_OFF ? tier : null, !lad.nearOff);
     W._gfx = { tier, near, asked: tierAsked, dpr: dprEff, touch, shadows, shadowMap: shadows && kernel.sun ? kernel.sun.shadow.mapSize.x : 0, aa: false };
     // Bloom was the one fidelity knob the tier tables never touched: "low"
@@ -1606,6 +1613,7 @@ register3d("royale", async function (kernel, content) {
         add(got, "itemProtos");
       } catch (e) { /* bounded wait: the fallback capsules are already warm */ }
     }
+    if (nearLoad) await nearLoad;
     try { await aoReady(); } catch (e) { /* the shading starts when its programs are ready */ }
     let stats = null;
     // a re-warm whose match was torn down during the pickup wait above warms nothing (the extras belong to a disposed world)

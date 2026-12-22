@@ -89,7 +89,8 @@ PLANTS = {
     "near-unsnapped": ("near: steady", [(NS, [("const u = Math.round(_c.dot(_x) / step) * step, v = Math.round(_c.dot(_y) / step) * step", "const u = _c.dot(_x), v = _c.dot(_y)")])]),
     "near-shifted": ("near: right place", [(NS, [("s.matrix.set(0.5, 0, 0, 0.5, 0,", "s.matrix.set(0.5, 0, 0, 0.51, 0,")])]),
     "near-leak": ("rematch", [(RJ, [("if (W._near) W._near._drop();", "")])]),
-    "near-on-medium": ("lower tiers unchanged", [(RJ, [("W._near.apply(!touch && !NEAR_OFF ? tier : null", 'W._near.apply(tier !== "low" ? "high" : null')])]),
+    "near-on-medium": ("lower tiers unchanged", [(RJ, [("W._near.apply(!touch && !NEAR_OFF ? tier : null", 'W._near.apply(tier !== "low" ? "high" : null'),
+        ('if (!W._near && !touch && !NEAR_OFF && (tier === "high" || tier === "ultra")) loadNear();', 'if (!W._near && tier !== "low") loadNear();')])]),
 }
 SWAP_JS = "(on) => { const S = window.__LC__.W._gnd; for (const it of S.items) it.mesh.material = on ? it.make() : it.base; return S.items.length; }"
 HIDE_JS = "(v) => { const S = window.__LC__.W._gnd; for (const it of S.items) it.mesh.visible = v; return 1; }"

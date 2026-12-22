@@ -3,7 +3,18 @@
 Source of truth for this game's history and design decisions.
 Design research: `forgeflow-games/state/research_battle_royale.json` (Fortnite building/storm, Final Drop browser formula, PUBG ballistics/loot, Apex shields/feedback).
 
-## 2026-12-22 - House flicker, climbing camera, fence and tall-box climbs (LIVE ?v=1797945593)
+## 2026-12-22 - Graphics wave: ground, shading, shadows, 2K walls, real trees, sharper characters (LIVE ?v=1797971797)
+Desktop HIGH and ULTRA only (owner approved the before / after pictures 12-22); MEDIUM, LOW and phones draw and download what they did.
+- Town ground detail (slabs, planks, gravel, asphalt), contact shading, a sharp shadow map round the camera (lc_near_shadow.js, fetched on HIGH / ULTRA only).
+- 2K wall / roof photos, sharper grass and sand without the repeating pattern; real pines, palms, savanna trees, bushes and tufts; 2K character maps, sharper guns and pickups.
+- The picture step (edge smoothing, glow, colour) runs again on HIGH / ULTRA from the start (off since 12-14, 1d3ff741a). Its contrast curve works on brightness and keeps the colours on every map; Savanna (ashgrid) at half strength: brown earth had turned red and shade black.
+- Colour-blind modes work again on MEDIUM / LOW: the picture step runs there only while a mode is on (no glow, no curve). The first switch-on in a match pauses ~4 s on the owner's PC.
+- A MEDIUM -> HIGH change in a match links every shadow program up front (ffg_warmup.js: depth materials keyed on the number of lights).
+- Gates on the final tree: w10_gfx, w10_walls, w10_trees, p23_settings, bootcheck, framecheck, player_dlcount PASS; on the build just before the last fixes: w10_vault, w10_gunhold, w10_homes, w10_flicker, feelcheck, player_camwall, placementcheck, perfcheck PASS. Tests edited, bars unchanged: the walls "repeat" row and the "contact: open ground" row set the grass tufts aside; w10_walls "sharper underfoot" bar raised 1.5 -> 2.0; the colour-blind row is primed once; new "rematch" row + plant near-leak.
+- Known reds: w10_chars "sharper" on the athlete (1.07 x, bar 1.10: flat cartoon art); stormfx_fx output-pass rows (MEDIUM has no picture step); w10_waterlook, the same six rows as before.
+- Cost, GPU ms a frame on the owner's Intel UHD at 1920x1080, ashgrid, before -> after: HIGH street 39 -> 56, field 24 -> 38; ULTRA street 42 -> 63, field 22 -> 43. New files ~23 MB, HIGH / ULTRA only.
+
+## 2026-12-22 - House flicker, climbing camera, fence and tall-box climbs (?v=1797945593)
 - House textures no longer flicker: exactly overlapping house faces drawn 2 mm apart on every tier, LOW and phones included (owner OK 12-21); triangles, draws, colliders and MAP_GEN unchanged. New gate w10_flicker + plants.
 - Vault camera: the wall pull-in is anticipated, no more ~4 m snap when passing a window or fence.
 - Tall fence climb re-fitted to the real contacts of the Mixamo clips (hands on the top, feet up the face, one step over, 1.40 s); the gun-hold arm pose is off during a vault. New w10_vault row + plant fence-old.
