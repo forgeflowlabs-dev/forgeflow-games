@@ -24,3 +24,20 @@
 8. CDN (checked live 2026-12-22): brotli on (main script 3.33 MB -> 1.06 MB on the wire, 3.4 s from here). On the PREVIEW prefixes
    (genesis-next / -preview, the links the owner and the friend used) all 11 .js files are `no-store`: every visit downloads and
    compiles again. workers/games-cdn/src/index.js:85 gives `immutable` only to the prefix `genesis/` (the release address). Low.
+
+9. CORRECTION to 1 (2026-12-22, second look at ROUND21): removals do not add up, so the split is a RANGE.
+   Full 98.5; P (scene=0&shadows=0, water still on) 64.6; without water, scene and shadows <= 16.7. So water costs 28.2 when removed
+   from the full picture but >= 47.9 when it is the only thing left; the ground (with contact shadows, which stop when the
+   scene is empty) costs 14.4 (98.5 - 64.6 - 15.8 - 3.7) to ~34. Ground + water together = 62.3 ms = 63 % of the frame.
+10. ESTIMATED gain of the geometry fixes at 1686x963 (proportional to the counted work, NOT measured): shadow triangles 18.0 -> 4.0 M =
+   up to 12 ms of 15.8; water fragment runs 2.50 -> 1.73 M (-31 %) = 9-15 ms; ground lattice x2 (-24 %) = 3-8 ms. Total 24-35 ms:
+   98.5 -> 63-74 ms = 13.5-16 fps. At 2720x1194 the same fixes give about 116-138 ms (7-9 fps); with a 0.67 upscaler on
+   top about 60-69 ms (15-17 fps).
+11. RE-RUN BY THE LEAD (quiet machine, 20:12-20:22 UTC): bypass.ts (6 of 6 locked powers work when typed, pool 40/40), fire.ts (bound: refused on 2 of 2
+   seeds; unbound: hearth day 2.0 / 1.2), gentle.ts (7 of 7 harmful acts allowed, 30 of 30 dead twice, vow b = -1 = unbroken), battle.ts 3 pair (10 dead
+   in tick 4889, 0 fight minutes, defenders craft / chore / build), dist.ts (no land route in babel 1, 2, neighbours 1, 3).
+12. SPEED TEST: the two tests skipped under load were run on the quiet box. 1000x: skipped again (calibration 4.98 ns/element: this box is ~2.3x slower than
+   the one the floors were set on). 1x: FAILED its floor. Controlled comparison, same box, four processes at once, HEAD against the commit that set the
+   floors (792c3da5): 1x idle 462/502/682 vs 516/540/695, 1x monsoon 173/179/181 vs 181/195/200, 1000x idle 619/1555/1620 vs 1391/1697/1805, 1000x monsoon
+   254/359/387 vs 186/324/526 ticks per CPU second. So no regression beyond ~10 % (within this noise); the floor test cannot
+   judge on this machine and its excuse rule misses the case.
