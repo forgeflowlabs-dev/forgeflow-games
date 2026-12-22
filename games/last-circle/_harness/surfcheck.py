@@ -21,7 +21,7 @@ Rows (1920x1080, seed 7, actors / loot / portals hidden, the map clock pinned; "
   walls: sharper (map)    1.5 m from a wall, building pixels: fine contrast (|Y - 5 px mean| / mean) >= 1.15 x old. (From 4 m a 512 px layer has about a
                           texel per pixel already: that view is an INFO line)
   walls: colour kept      both wall views, the same pixels' mean colour within 4 % (each channel, linear)
-  ground: sharper underfoot (map)  the view at the feet, terrain pixels: fine contrast >= 1.5 x old
+  ground: sharper underfoot (map)  the view at the feet, terrain pixels: fine contrast >= 2.0 x old (1.5 let the flat-near plant pass at x1.50; the real layer gives x2.9-3.3)
   ground: colour kept     two places straight down from 170 m, terrain pixels' mean colour within 5 % (what the minimap and the tufts share); at the feet the close-up layer alone (on / off) within 3 %
   ground: repeat broken   straight down from 170 m: grass and sand each: the highest autocorrelation at any lag of 12-26 m <= 0.6 x old
   same mesh               old / new: the same calls and triangles
@@ -286,7 +286,7 @@ def look(v, chk, s, m, shots, plant):
         chk("ground: sharper underfoot (%s)" % m, None, "the terrain fills %.1f %% of the view" % (k.mean() * 100))
     else:
         a, b = fine(A @ lum, k), fine(B @ lum, k)
-        chk("ground: sharper underfoot (%s)" % m, b >= 1.5 * a, "fine contrast %.4f -> %.4f (x%.2f), %.0f %% of the frame" % (a, b, b / a, k.mean() * 100), ">= 1.5 x")
+        chk("ground: sharper underfoot (%s)" % m, b >= 2.0 * a, "fine contrast %.4f -> %.4f (x%.2f), %.0f %% of the frame" % (a, b, b / a, k.mean() * 100), ">= 2.0 x")
     s.js("(x) => { window.__LC__.W._surf.U.uLcTerK.value.x = x; return 1; }", 0)
     N, _ = frame(s, vw["feet"])
     s.js("(x) => { window.__LC__.W._surf.U.uLcTerK.value.x = x; return 1; }", 0 if plant == "flat-near" else 1)
