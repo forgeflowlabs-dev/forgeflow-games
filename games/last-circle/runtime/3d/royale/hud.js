@@ -1707,6 +1707,7 @@ export function showMenu(W, startMatch) {
       pvShow(false);          // a slower earlier setSkin may have revealed the old rig meanwhile
       rig.scene.position.set(0, 0, 0);
       pvScene.add(rig.scene);
+      W._menuSkin = [rig.scene, meta.key]; if (W.hdMenuSkin) W.hdMenuSkin(rig.scene, meta.key);     // desktop HIGH / ULTRA: the 2K skin (hd.js)
       // Drive the rig IMMEDIATELY: kernel.loadCharacter() never auto-plays a clip, and the menu clips below are awaited GLB fetches.
       if (rig.animations && rig.animations[0]) rig.play(rig.animations[0].name);
       pvBones = poseMod ? poseMod.findArmBones(rig.scene) : null;

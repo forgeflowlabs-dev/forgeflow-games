@@ -1057,6 +1057,21 @@ NEGATIVE += [
     ("w10_walls-plant-on-medium", "surfcheck.py", ["--plant", "on-medium"], 2400),          # on every tier -> lower tiers unchanged FAILS
     ("w10_walls-plant-bad-blocks", "surfcheck.py", ["--plant", "bad-blocks"], 1800),        # broken low bits -> files: encoder FAILS
 ]
+# ---- W10 chars (owner 2026-12-21: sharper characters and guns on desktop HIGH / ULTRA only; royale/hd.js). Three browser sessions: HIGH wears the 2K / 1K skins,
+# the textured flat guns and the close-up layer with 0 late programs, triangles and draws unchanged, the tier switch works both ways; MEDIUM and touch ask for nothing.
+GATES += [
+    ("w10_chars", "p23/chars.py", [], 5400, False),
+]
+NEGATIVE += [
+    ("w10_chars-plant-on-medium", "p23/chars.py", ["--plant", "on-medium", "--parts", "medium"], 3600),       # loads on MEDIUM -> medium FAILS
+    ("w10_chars-plant-on-touch", "p23/chars.py", ["--plant", "on-touch", "--parts", "touch"], 3600),          # loads on phones -> touch FAILS
+    ("w10_chars-plant-stock-maps", "p23/chars.py", ["--plant", "stock-maps", "--parts", "high"], 3600),       # the 512 px maps stay -> high + sharper FAIL
+    ("w10_chars-plant-sticky", "p23/chars.py", ["--plant", "sticky", "--parts", "high"], 3600),               # MEDIUM keeps the HD look -> switch FAILS
+    ("w10_chars-plant-lost-uniforms", "p23/chars.py", ["--plant", "lost-uniforms", "--parts", "high"], 3600),  # the guns vanish after off -> on -> drawn FAILS
+    ("w10_chars-plant-aniso-realloc", "p23/chars.py", ["--plant", "aniso-realloc", "--parts", "high"], 3600),  # HIGH -> ULTRA empties the own skin -> colours FAILS
+    ("w10_chars-plant-one-gulp", "p23/chars.py", ["--plant", "one-gulp", "--parts", "high"], 3600),            # a 22 MB upload in one frame again -> arrive FAILS
+    ("w10_chars-plant-late-program", "p23/chars.py", ["--plant", "late-program", "--parts", "high"], 3600),   # a texture re-keys the program -> programs FAILS
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.

@@ -642,6 +642,18 @@ register3d("royale", async function (kernel, content) {
   function routeKey(g) { return (g.post === "direct" ? "direct" : "rt") + (g.shadows ? "+sh" : ""); }
   applyTier(W.settings.graphics, "boot");   // BOOT-apply the stored tier (the fix)
 
+  // ── HD (owner 2026-12-21): sharper characters, guns and pickups on desktop HIGH / ULTRA (royale/hd.js). The module is not even
+  // downloaded on medium, low or touch. ?charhd=0 = off (A/B and rollback).
+  const HD = { p: null, on: QS.get("charhd") !== "0" };
+  W.hdRewarm = (why) => { if (W.match && !W._starting && (W.phase === "lobby" || W.phase === "drop" || W.phase === "match")) rewarmRoute(why); };
+  function hdLoad() {
+    if (HD.p || !HD.on || !(W.gfxTier === "high" || W.gfxTier === "ultra") || isTouchDevice()) return;
+    HD.p = import("./royale/hd.js" + V).then((m) => { EXTRA_MODS.push(["hd", m]); m.install(W); })
+      .catch((e) => console.warn("[royale] HD models unavailable:", e && e.message));
+  }
+  W.events.on("gfxTier", hdLoad);
+  hdLoad();
+
   function saveSettings() { try { localStorage.setItem("lc_settings", JSON.stringify(W.settings)); } catch (e) {} }
 
   /** W.setGfx(key, val) - the Video tab's one entry point (P2-G builds the rows). Keys:
@@ -1424,6 +1436,7 @@ register3d("royale", async function (kernel, content) {
     // practice range dummies must exist BEFORE models load or they get no rig
     if (W.mode === "practice") playerMod.createPracticeRange(W);
     await playerMod.loadActorModels(W);
+    if (HD.p) await HD.p;           // (HD) its materials must join the warm-up below; a small script, already requested at boot
     // Weapon view-models are built once per page (weapons.js protos) and every
     // held and floor gun is a clone of them. Nothing waited for them, so with the
     // 15k-triangle bodies loading fast the guns popped into the drop 3.6-10.2 s

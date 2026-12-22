@@ -161,3 +161,8 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
   - Grass Medium 02 - https://polyhaven.com/a/grass_medium_02 (palm fronds and grass tufts)
   - Palm Tree Bark - https://polyhaven.com/a/palm_tree_bark (palm bark)
 - The tree shapes are our own (`_tools/trees_hd/treegen.py`), built on the trunk line and crown outline of the game's existing Poly Pizza props credited above, so a tree hides what it hid.
+
+## Wave 10 (2026-12-21): sharper characters and guns on desktop HIGH / ULTRA
+- `assets/chars/hd/` (soldier, athlete, juggernaut, viper, wraith; 2K and 1K AVIF): repacked by `_tools/char_hd.py` from the 2048 px textures of this game's own Meshy models (the same generations as `assets/chars/meshy/`), with the surface of the original high-polygon model baked into the normal map. No new generation, nothing bought.
+- `assets/props/wpn_hd/burst_*`, `dmr_*`, `lmg_*`: made by `_tools/gun_hd.py` for the three CC0 gun models credited above (unwrap, bevel and occlusion bakes in Blender; part colours from the models). Worn metal, streaks and wood grain from ambientCG Metal009, Plastic010 and Wood051 (https://ambientcg.com), CC0 1.0.
+- `assets/props/wpn_hd/detail.avif`: close-up steel / polymer / wood layer by `_tools/gun_hd.py`: drawn scratches and stipple plus ambientCG Metal009, Plastic010, Plastic013A and Wood051 (https://ambientcg.com), CC0 1.0.
