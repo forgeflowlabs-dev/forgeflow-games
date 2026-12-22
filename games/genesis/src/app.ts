@@ -462,6 +462,8 @@ export class App implements UiHost {
     const returning = hasPlayed() || (this.sim.source === 'worker' && (await this.ui.saves.list().catch(() => [])).length > 0);
     const title = this.sim.source === 'worker' && !boot.slot && wantTitle(location.search, returning);
     markPlayed();
+    // (a page reloaded into a save plays that save's world: its autosaves stay under its id)
+    if (boot.slot && !this.bootProblems.some((p) => p.what.startsWith('the save'))) this.ui.saves.adopt(boot.slot);
     if (title) this.ui.title.open();
     // a new game on the barren world begins with the opening (§16.1); ?intro=0 skips it
     else if (this.opts.intro && boot.scenario === 'barren' && !boot.slot && this.sim.source === 'worker' && !this.opts.cam) this.ui.opening.start();

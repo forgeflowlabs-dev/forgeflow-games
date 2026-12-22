@@ -41,6 +41,8 @@ export interface SaveMeta {
   size: number;
   packs: PackRef[];
   auto?: boolean;
+  /** the world this moment is of: made at the world's birth, carried by every save of it (old saves get one when read) */
+  worldId?: string;
   /** ARC §5.5: the age the world was in ("The Age of the Bow") and what they called the god, when kept */
   age?: string;
   epithet?: string;
@@ -139,7 +141,7 @@ export function neededPacks(h: SaveHeader): string[] {
 const BUNDLE_MAGIC = 'GNPK';
 
 /** what a bundle carries besides the save and its packs: its picture and the words of its slot */
-export interface BundleMeta { name: string; thumb?: string | null; calendar?: string; summary?: string; world?: string }
+export interface BundleMeta { name: string; thumb?: string | null; calendar?: string; summary?: string; world?: string; worldId?: string }
 
 /**
  * a save with the packs it needs: 'GNPK', u32 JSON length, JSON { format, packs, name, thumb, calendar … }, padding to 8,
@@ -166,7 +168,7 @@ export function unbundle(buf: ArrayBuffer): { save: ArrayBuffer; packs: ContentP
   try { j = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + len))) as typeof j; } catch { throw new Error('The saved world is damaged: the packs it carries cannot be read.'); }
   const start = (8 + len + 7) & ~7;
   const str = (v: unknown) => (typeof v === 'string' ? v : undefined);
-  return { save: buf.slice(start), packs: Array.isArray(j.packs) ? j.packs : [], meta: { name: str(j.name) ?? '', thumb: str(j.thumb) ?? null, calendar: str(j.calendar), summary: str(j.summary), world: str(j.world) } };
+  return { save: buf.slice(start), packs: Array.isArray(j.packs) ? j.packs : [], meta: { name: str(j.name) ?? '', thumb: str(j.thumb) ?? null, calendar: str(j.calendar), summary: str(j.summary), world: str(j.world), worldId: str(j.worldId) } };
 }
 
 /** a storage failure in words */
@@ -175,6 +177,55 @@ function storageWords(e: unknown): string {
   if (n === 'QuotaExceededError') return 'the browser\'s storage for this page is full. Delete an old save, or export this one to a file.';
   if (n === 'InvalidStateError' || n === 'SecurityError') return 'this browser keeps nothing for this page (a private window, or storage is blocked). Export the world to a file instead.';
   return e instanceof Error ? e.message : String(e);
+}
+
+// ───────────────────────────── the autosaves: per world ─────────────────────────────
+
+/** the last this many autosaves of a world are kept … */
+export const AUTOS_PER_WORLD = 2;
+/** … of at most this many worlds */
+export const AUTO_WORLDS = 5;
+
+/** a new world's id (page code, not the sim: it never enters the simulation or its hash) */
+export function newWorldId(): string { return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`; }
+
+/** an autosave's own record (the single 'auto' of older builds counts: it is taken over, store.takeOverOldAuto) */
+export function isAutoSlot(m: { id: string; auto?: boolean }): boolean { return m.id === 'auto' || (!!m.auto && m.id.startsWith('auto-')); }
+
+/** which world a kept moment belongs to (a save from before world ids: by what made it) */
+export function worldKey(m: Pick<SaveMeta, 'worldId' | 'scenario' | 'seed'>): string { return m.worldId ?? `${m.scenario}:${m.seed}`; }
+
+/**
+ * The autosaves to drop: all but each world's newest two, and, past five worlds, the whole of the world kept longest
+ * ago. Never a named save or the quicksave, and never the running world's newest two.
+ */
+export function autoVictims(list: SaveMeta[], running: string): { ids: string[]; dropped: SaveMeta[] } {
+  const worlds = new Map<string, SaveMeta[]>();
+  for (const m of [...list].sort((a, b) => b.date - a.date)) {
+    if (!isAutoSlot(m)) continue;
+    const k = worldKey(m), g = worlds.get(k);
+    if (g) g.push(m); else worlds.set(k, [m]);
+  }
+  const ids: string[] = [], dropped: SaveMeta[] = [];
+  for (const g of worlds.values()) ids.push(...g.slice(AUTOS_PER_WORLD).map((m) => m.id));
+  // (newest first: the map's order is the order of each world's newest autosave)
+  const others = [...worlds.entries()].filter(([k]) => k !== running);
+  const room = AUTO_WORLDS - (worlds.size - others.length);
+  for (const [, g] of others.slice(Math.max(0, room))) { dropped.push(g[0]); ids.push(...g.slice(0, AUTOS_PER_WORLD).map((m) => m.id)); }
+  return { ids, dropped };
+}
+
+/** the saves panel's groups: one per world, the world kept last first */
+export function groupByWorld(list: SaveMeta[]): { key: string; world: string; year: string; size: number; rows: SaveMeta[] }[] {
+  const out = new Map<string, { key: string; world: string; year: string; size: number; rows: SaveMeta[] }>();
+  for (const m of [...list].sort((a, b) => b.date - a.date)) {
+    const key = worldKey(m);
+    let g = out.get(key);
+    if (!g) { const y = /Year (\d+)/i.exec(m.calendar ?? ''); out.set(key, g = { key, world: m.world || scenarioName(m.scenario), year: y ? `year ${y[1]}` : '', size: 0, rows: [] }); }
+    g.size += m.size;
+    g.rows.push(m);
+  }
+  return [...out.values()];
 }
 
 // ───────────────────────────── the store (IndexedDB) ─────────────────────────────
@@ -214,25 +265,55 @@ export class SaveStore {
     return this.db;
   }
 
+  /** done only when the transaction has committed: a request can succeed and the browser still abort (a full disk) */
   private async tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
     const db = await this.open();
     return new Promise((ok, fail) => {
       const t = db.transaction(STORE, mode);
       const req = fn(t.objectStore(STORE));
-      req.onsuccess = () => ok(req.result);
-      req.onerror = () => fail(req.error ?? new Error('save store error'));
+      t.oncomplete = () => ok(req.result);
+      t.onerror = () => fail(t.error ?? req.error ?? new Error('save store error'));
       t.onabort = () => fail(t.error ?? req.error ?? new Error('the browser refused to keep it'));
     });
   }
 
+  /** the one 'auto' slot of older builds becomes its world's autosave, in one transaction (nothing can be lost) */
+  async takeOverOldAuto(): Promise<void> {
+    const db = await this.open();
+    return new Promise((ok, fail) => {
+      const t = db.transaction(STORE, 'readwrite');
+      const s = t.objectStore(STORE);
+      const req = s.get('auto') as IDBRequest<StoredRecord | undefined>;
+      req.onsuccess = () => {
+        const r = req.result;
+        if (!r) return;
+        const worldId = r.worldId ?? newWorldId();
+        s.put({ ...r, id: `auto-${worldId}-${r.date.toString(36)}`, worldId, auto: true });
+        s.delete('auto');
+      };
+      t.oncomplete = () => ok();
+      t.onerror = () => fail(t.error ?? new Error('save store error'));
+      t.onabort = () => fail(t.error ?? new Error('the browser refused to keep it'));
+    });
+  }
+
+  /** give a kept moment its world's id (a save from before ids, at the moment it is opened) */
+  async setWorld(id: string, worldId: string): Promise<void> {
+    const r = await this.tx<StoredRecord | undefined>('readonly', (s) => s.get(id) as IDBRequest<StoredRecord | undefined>);
+    if (r && !r.worldId) await this.tx('readwrite', (s) => s.put({ ...r, worldId }));
+  }
+
   async list(): Promise<SaveMeta[]> {
+    await this.takeOverOldAuto().catch(() => undefined);
     // (older slots lack the newer fields: they read as unknown, never as an error)
     const all = await this.tx<StoredRecord[]>('readonly', (s) => s.getAll() as IDBRequest<StoredRecord[]>);
     return all.map(({ bytes, packJson, ...m }) => ({ ...m, name: tidyDay(m.name), worlds: m.worlds ?? (m.world ? [m.world] : []), calendar: tidyDay(m.calendar ?? ''), packs: m.packs ?? (packJson ?? []).map((p) => ({ id: p.id, name: p.name ?? p.id, version: p.version ?? '' })), size: m.size ?? storedSize(bytes) }))
       .sort((a, b) => b.date - a.date);
   }
   async get(id: string): Promise<SaveRecord | undefined> {
-    const r = await this.tx<StoredRecord | undefined>('readonly', (s) => s.get(id) as IDBRequest<StoredRecord | undefined>);
+    let r = await this.tx<StoredRecord | undefined>('readonly', (s) => s.get(id) as IDBRequest<StoredRecord | undefined>);
+    // ('auto', an old link's name for the autosave: the newest one)
+    if (!r && id === 'auto') { const newest = (await this.list()).find(isAutoSlot); if (newest) r = await this.tx<StoredRecord | undefined>('readonly', (s) => s.get(newest.id) as IDBRequest<StoredRecord | undefined>); }
     if (!r) return undefined;
     // (a slot's bytes are kept as a Blob; slots kept before that hold the ArrayBuffer itself)
     return { ...r, bytes: r.bytes instanceof Blob ? await r.bytes.arrayBuffer() : r.bytes };
@@ -343,6 +424,11 @@ export class Saves {
   private firstAuto = true;
   /** the last picture taken (a hidden page renders none: its autosave reuses this) */
   private lastThumb: string | null = null;
+  /** the running world's id: made here at its birth, or taken from the save it was opened from */
+  private worldId = newWorldId();
+  private autoSeq = 0;
+  /** the record the last autosave went into (null: none for this world in this page) */
+  autoSlot: string | null = null;
   /** a write or a load is in hand (the next one waits for it) */
   private busy = false;
   private busyWhat: 'auto' | 'save' | 'load' | null = null;
@@ -409,7 +495,7 @@ export class Saves {
     this.autoSel.value = String(min);
     this.autoNote.textContent = !min ? 'Autosave is off: only what you keep is kept.'
       : this.autoAt ? `Last kept ${Math.max(1, Math.round((Date.now() - this.autoAt) / 60000))} min ago; again in ${Math.max(1, Math.round((min * 60000 - (performance.now() - this.lastAuto)) / 60000))} min.`
-        : `The world is kept as “Autosave” ${min === 1 ? 'every minute' : `every ${min} minutes`} (the first a minute or two in), when you leave it for a new one, and when the page is hidden or closed.`;
+        : `The world is kept as “Autosave” ${min === 1 ? 'every minute' : `every ${min} minutes`} (the first a minute or two in), when you leave it for a new one, and when the page is hidden or closed. The last two of each of your five newest worlds stay.`;
   }
 
   private async refresh(): Promise<void> {
@@ -428,7 +514,10 @@ export class Saves {
       this.listEl.append(h('div', { class: 'gn-set-note gn-saves-empty', text: keep ? `Nothing kept yet. Name this moment and save it — or press ${this.host.keybinds.hint('ui.quicksave') || 'F5'} for a quicksave.` : 'Nothing kept yet. Begin a new world: it is kept as you play, and you can save it whenever you like — or import a file.' }));
       return;
     }
-    for (const m of list) this.listEl.append(this.row(m));
+    for (const g of groupByWorld(list)) {
+      const about = [g.world, g.year, `${(g.size / 1048576).toFixed(1)} MB`, `seed ${g.rows[0].seed}`, g.key === this.worldId && (this.deps.keepable?.() ?? true) ? 'this world' : ''].filter(Boolean).join(' · ');
+      this.listEl.append(h('div', { class: 'gn-save-world', text: about }), ...g.rows.map((m) => this.row(m)));
+    }
   }
 
   private row(m: SaveMeta): HTMLDivElement {
@@ -438,7 +527,8 @@ export class Saves {
     const del = h('button', { class: 'gn-btn', title: 'Delete', aria: { label: `Delete ${m.name}` }, html: icon('close') });
     const acts = h('div', { class: 'gn-save-acts' },
       h('button', { class: 'gn-btn gn-btn-gold', text: 'Load', on: { click: () => void this.loadSlot(m.id) } }),
-      (this.deps.keepable?.() ?? true) ? h('button', { class: 'gn-btn', title: 'Keep the world as it is now in this slot', text: 'Overwrite', on: { click: () => void this.saveSlot(m.id, m.name) } }) : null,
+      // (an autosave is its world's own: overwriting it by hand could put another world in its place)
+      (this.deps.keepable?.() ?? true) && !isAutoSlot(m) ? h('button', { class: 'gn-btn', title: 'Keep the world as it is now in this slot', text: 'Overwrite', on: { click: () => void this.saveSlot(m.id, m.name) } }) : null,
       h('button', { class: 'gn-btn', title: 'Export to a file', aria: { label: `Export ${m.name}` }, html: icon('download'), on: { click: () => void this.exportSlot(m.id) } }),
       del);
     del.addEventListener('click', () => {
@@ -534,6 +624,8 @@ export class Saves {
       if (!bytes) { if (!quiet) this.host.toast({ text: 'There is no living world to save here.', kind: 'warn' }); return false; }
       const hdr = readSaveHeader(bytes);
       const date = Date.now();
+      // every autosave is a record of its own, under its world; 'auto' is only what the caller calls it
+      if (auto) id = `auto-${this.worldId}-${date.toString(36)}-${(++this.autoSeq).toString(36)}`;
       // (a hidden page draws nothing: its picture would wait out the capture's timeout, so the last one, or the slot's own, serves)
       // A picture too late for the save (a starved GPU) is put on this save when it comes, never an earlier one's meanwhile.
       const late = (url: string): void => { void this.patchThumb(id, hdr.tick, date, url); };
@@ -542,7 +634,15 @@ export class Saves {
       const need = new Set(neededPacks(hdr));
       const packJson = this.deps.packs().filter((p) => need.has(p.id));
       const w = this.deps.world();
-      await this.store.put({ id, name, scenario: hdr.scenario || w.scenario, seed: hdr.seed, tick: hdr.tick, date, ...this.describe(hdr.tick), thumb, size: bytes.byteLength, packs: hdr.packs.filter((p) => need.has(p.id)), packJson, auto, bytes });
+      const rec: SaveRecord = { id, name, scenario: hdr.scenario || w.scenario, seed: hdr.seed, tick: hdr.tick, date, ...this.describe(hdr.tick), thumb, size: bytes.byteLength, packs: hdr.packs.filter((p) => need.has(p.id)), packJson, auto, worldId: this.worldId, bytes };
+      try { await this.store.put(rec); } catch (e) {
+        // (no room for a second copy of this world: its older autosave makes way, never anything else)
+        const older = auto && (e as { name?: string })?.name === 'QuotaExceededError' ? (await this.store.list().catch(() => [] as SaveMeta[])).filter((m) => isAutoSlot(m) && m.worldId === this.worldId)[1] : undefined;
+        if (!older) throw e;
+        await this.store.del(older.id);
+        await this.store.put(rec);
+      }
+      if (auto) { this.autoSlot = id; await this.prune().catch(() => undefined); }
       this.last = { ok: true, msg: name };
       if (!quiet) { this.host.toast({ text: `Kept: ${name}.`, kind: 'info' }); this.host.sound('save.kept'); }
       if (this.isOpen) { this.alert('ok', `Kept: ${name}.`); void this.refresh(); }
@@ -554,6 +654,23 @@ export class Saves {
       this.host.toast({ text: msg, kind: 'warn', ms: 9000 });
       return false;
     }
+  }
+
+  /** after an autosave: the older ones make way (autoVictims), and a world dropped whole is said */
+  private async prune(): Promise<void> {
+    const { ids, dropped } = autoVictims(await this.store.list(), this.worldId);
+    for (const id of ids) await this.store.del(id);
+    for (const m of dropped) this.host.toast({ text: `Five worlds are kept on their own. The autosave of ${m.world || scenarioName(m.scenario)} made way; named saves stay.`, kind: 'info', ms: 9000 });
+  }
+
+  /** the running world is now the one this save is of (opened in place, or the page was reloaded into it) */
+  adopt(r: { id: string; worldId?: string }): void {
+    const worldId = r.worldId ?? newWorldId();
+    if (!r.worldId) void this.store.setWorld(r.id, worldId).catch(() => undefined);
+    if (worldId === this.worldId) return;
+    this.worldId = worldId;
+    this.autoSlot = null;
+    this.lastThumb = null;
   }
 
   private async saveNew(): Promise<void> {
@@ -583,7 +700,11 @@ export class Saves {
     // read before sending: a damaged or foreign file is refused in words, not by the simulation's stack
     try { readSaveHeader(r.bytes); } catch (e) { this.fail(e instanceof Error ? e.message : String(e)); return false; }
     const res = await this.deps.load(r.bytes.slice(0), r.packJson ?? []);
-    if (res.reload) { this.alert('ok', `Opening ${r.name} in a fresh world…`); this.deps.reloadInto(r.id); return true; }
+    if (res.reload) {
+      // (the fresh page reads the world's id from the record: a save from before ids gets one first)
+      if (!r.worldId) await this.store.setWorld(r.id, newWorldId()).catch(() => undefined);
+      this.alert('ok', `Opening ${r.name} in a fresh world…`); this.deps.reloadInto(r.id); return true;
+    }
     if (!res.ok) {
       if (res.missing?.length) {
         const names = res.missing.map((p) => `'${p.name}' (${p.id}${p.version ? ` ${p.version}` : ''})`).join(', ');
@@ -591,6 +712,7 @@ export class Saves {
       } else this.fail(`It would not open: ${res.msg ?? 'no reason was given'}`);
       return false;
     }
+    this.adopt(r);
     this.last = { ok: true, msg: r.name };
     this.host.toast({ text: `Returned to: ${r.name}.`, kind: 'info' });
     this.close();
@@ -633,7 +755,7 @@ export class Saves {
     const packs = r.packJson ?? [];
     // always a bundle: the packs it needs (if any), and its name, date, summary and picture — an import reads as it did
     const name = this.fileName(r, 'genesis');
-    const blob = new Blob([bundle(r.bytes, packs, { name: r.name, thumb: r.thumb, calendar: r.calendar, summary: r.summary, world: r.world })], { type: 'application/octet-stream' });
+    const blob = new Blob([bundle(r.bytes, packs, { name: r.name, thumb: r.thumb, calendar: r.calendar, summary: r.summary, world: r.world, worldId: r.worldId })], { type: 'application/octet-stream' });
     download(name, blob, blob.type);
     const withPacks = packs.length ? ` with the pack${packs.length > 1 ? 's' : ''} it needs` : '';
     if (isEmbedded()) this.sentFromFrame(name, blob, `${r.name}${withPacks}`);
@@ -659,7 +781,7 @@ export class Saves {
     const d = this.describe(hdr.tick);
     const thumb = await this.deps.thumb().catch(() => null);
     const name = this.fileName({ name: d.calendar, world: d.world }, 'genesis');
-    const blob = new Blob([bundle(bytes, packs, { name: d.calendar, thumb, calendar: d.calendar, summary: d.summary, world: d.world })], { type: 'application/octet-stream' });
+    const blob = new Blob([bundle(bytes, packs, { name: d.calendar, thumb, calendar: d.calendar, summary: d.summary, world: d.world, worldId: this.worldId })], { type: 'application/octet-stream' });
     download(name, blob, blob.type);
     if (isEmbedded()) this.sentFromFrame(name, blob, 'the world as it is now');
   }
@@ -684,7 +806,7 @@ export class Saves {
     const rec: SaveRecord = {
       id: `s${Date.now().toString(36)}`, name, scenario: hdr.scenario, seed: hdr.seed, tick: hdr.tick, date: Date.now(),
       world: m.world ?? hdr.worlds[0] ?? '', worlds: hdr.worlds, calendar: m.calendar ?? hdr.calendar, summary: [m.summary ?? headerSummary(hdr), 'imported'].filter(Boolean).join(' · '), thumb: m.thumb ?? null, size: parts.save.byteLength,
-      packs: hdr.packs.filter((p) => need.has(p.id)), packJson: parts.packs.filter((p) => need.has(p.id)), bytes: parts.save,
+      packs: hdr.packs.filter((p) => need.has(p.id)), packJson: parts.packs.filter((p) => need.has(p.id)), worldId: m.worldId ?? newWorldId(), bytes: parts.save,
     };
     // kept before it is opened, so a fresh world can be made for it if this one cannot take it (and a save refused for
     // a missing pack stays in the list, its packs named, to open once they are loaded)

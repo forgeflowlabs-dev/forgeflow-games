@@ -1463,3 +1463,6 @@ body.gn-high-contrast {
 }
 body.gn-high-contrast .gn-win { background: rgba(6, 8, 14, 0.96); }
 body.gn-high-contrast :focus-visible { outline: 3px solid var(--gn-gold-hi); outline-offset: 2px; }
+
+/* saves: one heading per world */
+.gn-save-world { font: 600 11px var(--gn-sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gn-gold-hi); opacity: .8; margin: 10px 2px 4px; }

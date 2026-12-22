@@ -222,7 +222,7 @@ export function endAct(u: Universe | null, ctx: ActCtx): void {
     const dead = ctx.dead[k] ?? 0;
     const kind = ctx.killed || dead > 0 ? 'harm' : seen?.kind ?? 'harm';
     // (POWERS-GROWTH, the talk: what a town saw the god do, or lost to it, is a reason to speak of it for some days)
-    if (ctx.god === 0 && !ctx.natural) reachActed(u, pl, sid, ctx.what, ctx.store);
+    if (ctx.god === 0 && !ctx.natural) reachActed(u, pl, sid, ctx.what, ctx.key, ctx.store);
     const prior = r.acts.find((q) => q.key === ctx.key);
     if (kind === 'harm' && ctx.god === 0 && !ctx.natural) {
       // ARC §3.1 fix a: w 1 unprovoked, 0.5 provoked or foretold, × (1 + dead / 10); the act counts once, its dead as they fall

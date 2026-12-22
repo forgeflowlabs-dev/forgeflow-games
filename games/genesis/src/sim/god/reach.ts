@@ -158,21 +158,20 @@ let casting = 0;
 /** the days of talk a power gives where it is seen */
 export function talkOfPower(pw: PowerDef | undefined, command = pw?.command ?? '', price = 0): number {
   if (ANSWERS.has(command)) return 0;
-  // (a disaster's own act gives its talk where it is seen or felt: see talkOfAct)
-  if (command === 'disaster.spawn') return 0;
   if (!pw) return REACH.talk.small;
   if (pw.free) return price > 0 ? REACH.talk.band[0] : REACH.talkBasics.includes(pw.id) ? REACH.talk.basic : REACH.talk.small;
   return REACH.talk.band[Math.min(4, pw.tier ?? 0)];
 }
 
-/** the days of talk of a closed act (regard.ts endAct): a command by its power, a disaster by its kind's band, a thing thrown */
-function talkOfAct(u: Universe, what: string): number {
+/** the days of talk of a closed act (regard.ts endAct): a command by its power, a disaster by its kind's band, a thing
+ *  thrown (by a disaster: its key begins with d) */
+function talkOfAct(u: Universe, what: string, key: string): number {
   if (what.startsWith('disaster:')) {
     const kind = what.slice(9);
     const pw = u.content.powers.list.find((q) => q.command === 'disaster.spawn' && q.params?.kind === kind);
     return REACH.talk.band[Math.min(4, pw?.tier ?? 3)];
   }
-  if (what === 'thrown') return REACH.talk.basic;
+  if (what === 'thrown') return key.startsWith('d') ? REACH.talk.band[3] : REACH.talk.basic;
   return casting;
 }
 
@@ -195,12 +194,14 @@ export function reachTalk(u: Universe, planet: number, sid: number, days: number
 }
 
 /** an act of god 0 (not nature's) closed that this town saw or suffered: once per act (the flag lives in the act's store) */
-export function reachActed(u: Universe, planet: number, sid: number, what: string, store: Record<string, number>): void {
+export function reachActed(u: Universe, planet: number, sid: number, what: string, key: string, store: Record<string, number>): void {
   if (!u.god.bound || !u.god.reach) return;
   const k = `tk${planet}:${sid}`;
   if (store[k]) return;
   store[k] = 1;
-  reachTalk(u, planet, sid, talkOfAct(u, what));
+  // (the sending of a disaster, where it was seen, and the disaster itself are one act to them)
+  if (what === 'disaster.spawn') for (const d of u.god.disasters) if (d.god === 0 && d.planet === planet && d.age <= 0) d.st[k] = 1;
+  reachTalk(u, planet, sid, talkOfAct(u, what, key));
 }
 
 /**
