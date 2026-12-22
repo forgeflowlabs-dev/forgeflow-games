@@ -727,6 +727,16 @@ async function loadBuildingTex(W) {
   })();
   return _bldLoad;
 }
+// ── 2K SURFACES (owner 2026-12-21, desktop HIGH / ULTRA only): surf2k.js - 2K walls and roofs, crisp grass and sand. Imported only when such a tier is in
+// force: medium, low and touch never fetch it. ?surf2k=0 = off, ?surf2k=walls | terrain = one half. W._terr = the terrain chunks' two materials.
+const SURF2K = (() => { try { return new URLSearchParams(location.search).get("surf2k") || "1"; } catch (e) { return "0"; } })();
+let _surfMod = null;
+function surf2kSync(W) {
+  const t = gfxTierOf(W), hi = (t === "high" || t === "ultra") && !(W._gfx && W._gfx.touch);
+  if (SURF2K === "0" || (!hi && !_surfMod) || !W.kernel || !W.kernel.renderer) return;
+  if (!_surfMod) _surfMod = import("./surf2k.js" + _V).catch((e) => { console.warn("[maps] surf2k.js unavailable:", e && e.message); return null; });
+  return _surfMod.then((m) => { if (m) m.sync(W, { LCU, tex: _texCache, lcPatch, tier: gfxTierOf, want: SURF2K }); });
+}
 const _f1 = (x) => (Number.isInteger(x) ? x.toFixed(1) : String(x));
 // GLSL: the code tables, the albedo / normal chunks. `code` = a GLSL int expression (the mix material's vTki, a map-wide kind's constant)
 const BLD_GLSL_HEAD = `
@@ -1215,6 +1225,7 @@ function hookGfxTier(W) {
     const kit = W._cityKit;
     if (kit && typeof kit.setDetail === "function") { try { kit.setDetail(kitDetailFor(t)); } catch (e) { /* a disposed kit */ } }
     if (LCU.uLcGrime.value) { LCU.uLcGrimeK.value.x = t === "low" ? 0 : GRIME_GAIN; LCU.uLcGrimeK.value.z = t === "low" ? 0 : GRIME_W10; }
+    surf2kSync(W);
   });
 }
 
@@ -1874,6 +1885,7 @@ export function disposeMatch(W) { return disposeMapResources(W); }
 export function warmObjects(W) { return []; }
 
 export function disposeMapResources(W) {
+  if (W._terr) { W._terr.base.dispose(); if (W._terr.hi) W._terr.hi.dispose(); W._terr = null; }      // (2K SURFACES: one of the two is on the chunks, the other on nothing)
   // C-SKY handles belong to the map being torn down: never leave a consumer (STORMFX's storm tint)
   // holding the uniforms of a disposed dome between matches. Done before the idempotence guard.
   W.skyUniforms = null; W.skyDome = null;
@@ -2279,15 +2291,17 @@ export async function buildMap(W, mapId) {
     if (spl) geo.setAttribute("splat", new THREE.BufferAttribute(spl, 3));
     uvA.needsUpdate = true;
     if (skirt) addSkirt(geo, vAt, seg);
-    const mesh = new THREE.Mesh(geo, terrMat);
+    const mesh = new THREE.Mesh(geo, W._terr ? W._terr.cur : terrMat);
     mesh.receiveShadow = true;
     return mesh;
   }
   function buildTerrain() {
     if (photo && terrMat.map) patchTerrainPhoto(terrMat, photo); else photo = null;     // the splat attribute only exists with the patched program
-    if (LCFX) lcPatch(terrMat, Object.assign({ LC_CLOUD: "", LC_AO: "" }, W10V && K.water ? Object.assign({ LC_WET: "" }, TIER_Q.waterHi ? { LC_WET_HI: "" } : {}) : {}));   // LC-74 cloud shadows + LC-41 contact AO (medium and up); W10 R2A: wet sand + seabed caustics (desktop)
+    const terrDefs = Object.assign({ LC_CLOUD: "", LC_AO: "" }, W10V && K.water ? Object.assign({ LC_WET: "" }, TIER_Q.waterHi ? { LC_WET_HI: "" } : {}) : {});
+    if (LCFX) lcPatch(terrMat, terrDefs);   // LC-74 cloud shadows + LC-41 contact AO (medium and up); W10 R2A: wet sand + seabed caustics (desktop)
     terrain = new THREE.Group();
     terrain.name = "terrain";
+    W._terr = photo && LCFX ? { group: terrain, base: terrMat, cur: terrMat, hi: null, defs: terrDefs } : null;      // (2K SURFACES)
     const tChunks = [];
     for (let cj = 0; cj < CHUNKS; cj++) for (let ci = 0; ci < CHUNKS; ci++) {
       const farM = buildChunk(ci, cj, FAR_SEG, false);
@@ -9298,6 +9312,7 @@ vGrC = gt.rgb * mix( 0.36, 1.36, clamp( gtip / 0.4, 0.0, 1.0 ) ) * ( 0.8 + 0.4 *
     W.mapFallback = { from: cityFallback.wanted, to: cityFallback.genVersion, reason: cityFallback.reason };
     try { W.events && W.events.emit && W.events.emit("mapFallback", { map: mapId, from: cityFallback.wanted, to: cityFallback.genVersion, genVersion: cityFallback.genVersion, wanted: cityFallback.wanted, reason: cityFallback.reason }); } catch (e) { /* a listener's problem */ }
   }
+  if (_surfMod) await surf2kSync(W); else surf2kSync(W);      // 2K SURFACES (high / ultra desktops): loads once the match is playable; a later match has them from its first frame
   return {
     id: mapId, K, half: HALF * 0.98, size: SIZE, waterY,
     heightAt: heightAt0, groundAt: heightAt0, surfaceAt, concealAt,

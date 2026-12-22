@@ -1027,6 +1027,21 @@ NEGATIVE += [
     ("w10_flicker-plant-pic-flush", "flickercheck.py", ["--plant", "pic-flush", "--maps", "isla_viva"], 1800),   # housegen PIC_OFF 0: a print flush on its canvas -> house-coplanar FAIL
     ("w10_flicker-plant-no-zf", "flickercheck.py", ["--plant", "no-zf", "--maps", "isla_viva"], 1800),           # maps.js opts.zf off: coplanar box faces -> house-coplanar FAIL
 ]
+# ---- W10 2K walls + crisp grass / sand (owner 2026-12-21: graphics up on desktop HIGH / ULTRA only). The new textures through the game's own encoder (Node, an
+# independent decoder), old vs new in one frame (sharper, colour kept, the repeat seen from the air broken, same calls / triangles), tier switches both ways,
+# medium / low / phone identical to BASE_REV (calls, triangles, programs, files), ?surf2k=0.
+GATES += [
+    ("w10_walls", "surfcheck.py", [], 3600, True),
+]
+NEGATIVE += [
+    ("w10_walls-plant-blur-walls", "surfcheck.py", ["--plant", "blur-walls"], 1800),        # the wall layers only magnified -> walls: sharper FAILS
+    ("w10_walls-plant-wall-tint", "surfcheck.py", ["--plant", "wall-tint"], 1800),          # the wall photos 15 % darker -> walls: colour kept FAILS
+    ("w10_walls-plant-flat-near", "surfcheck.py", ["--plant", "flat-near"], 1800),          # no close-up layer -> ground: sharper underfoot FAILS
+    ("w10_walls-plant-ground-tint", "surfcheck.py", ["--plant", "ground-tint"], 1800),      # the ground 20 % darker -> ground: colour kept FAILS
+    ("w10_walls-plant-one-lattice", "surfcheck.py", ["--plant", "one-lattice"], 1800),      # one lattice again -> ground: repeat broken FAILS
+    ("w10_walls-plant-on-medium", "surfcheck.py", ["--plant", "on-medium"], 2400),          # on every tier -> lower tiers unchanged FAILS
+    ("w10_walls-plant-bad-blocks", "surfcheck.py", ["--plant", "bad-blocks"], 1800),        # broken low bits -> files: encoder FAILS
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.
