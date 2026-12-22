@@ -1027,6 +1027,20 @@ NEGATIVE += [
     ("w10_flicker-plant-pic-flush", "flickercheck.py", ["--plant", "pic-flush", "--maps", "isla_viva"], 1800),   # housegen PIC_OFF 0: a print flush on its canvas -> house-coplanar FAIL
     ("w10_flicker-plant-no-zf", "flickercheck.py", ["--plant", "no-zf", "--maps", "isla_viva"], 1800),           # maps.js opts.zf off: coplanar box faces -> house-coplanar FAIL
 ]
+# ---- W10 graphics (owner 2026-12-21: better graphics on desktop HIGH / ULTRA only). One gate for the whole wave: the town ground / road detail (contrast, colour kept,
+# same mesh, tier switch both ways, ladder step), and desktop MEDIUM / LOW / a phone drawing exactly what release c4fa8f791 drew.
+GATES += [
+    ("w10_gfx", "gfxcheck.py", [], 3600, False),
+]
+NEGATIVE += [
+    ("w10_gfx-plant-flat-ground", "gfxcheck.py", ["--plant", "flat-ground"], 1800),             # the detail's texture reads off -> ground: detail FAILS
+    ("w10_gfx-plant-ground-tint", "gfxcheck.py", ["--plant", "ground-tint"], 1800),             # the detail 25 % too dark -> ground: colour kept FAILS
+    ("w10_gfx-plant-ground-on-medium", "gfxcheck.py", ["--plant", "ground-on-medium"], 3600),   # the detail on medium / phones too -> lower tiers unchanged FAILS
+    ("w10_gfx-plant-contact-off", "gfxcheck.py", ["--plant", "contact-off"], 1800),             # contact shading strengths 0 -> contact: corners FAILS
+    ("w10_gfx-plant-contact-halo", "gfxcheck.py", ["--plant", "contact-halo"], 1800),           # a tap counts whatever its distance -> contact: no halo FAILS
+    ("w10_gfx-plant-contact-late", "gfxcheck.py", ["--plant", "contact-late"], 1800),           # shading drawn over water / glass / smoke -> contact: see-through FAILS
+    ("w10_gfx-plant-contact-on-medium", "gfxcheck.py", ["--plant", "contact-on-medium"], 3600), # composer + shading on medium / phones -> lower tiers unchanged FAILS
+]
 # gate.py --quick: an early-warning SELECTION of GATES rows, each run exactly as the full battery runs it (same args, same bars, same
 # retries), plus the Node selftests and the anchors census. About 60 min on this 8-core box (measured 2026-11-19, see README). It is
 # NOT a release verdict: the full battery stays the only release gate.

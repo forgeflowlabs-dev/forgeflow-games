@@ -112,6 +112,7 @@ Buildings, street props, cars, furniture and wall modules are repacked offline (
   - CorrugatedSteel009 (sheet metal): https://ambientcg.com/view?id=CorrugatedSteel009 - CC0 1.0 - zip 3.9 MB
   - Leather037 (leather sofas / armchairs; added 2026-12-09): https://ambientcg.com/view?id=Leather037 - CC0 1.0 - zip 7.3 MB
   - Metal009 (brushed metal: appliances, racks, metal frames; added 2026-12-09): https://ambientcg.com/view?id=Metal009 - CC0 1.0 - zip 4.8 MB
+- Ground detail strips `assets/tex/gnd_detail.jpg` + `assets/tex/gnd_normal.jpg` (2026-12-21; desktop high / ultra only; packed by `_tools/ground_tex.py`: luminance ratio, roughness and relief of 4 layers): Poly Haven asphalt_04, aerial_grass_rock and aerial_asphalt_01 (from the shipped ground / road textures above), CC0 - https://polyhaven.com/a/asphalt_04 https://polyhaven.com/a/aerial_grass_rock https://polyhaven.com/a/aerial_asphalt_01; ambientCG Concrete047A, CC0 1.0 - https://ambientcg.com/view?id=Concrete047A
 - Particles `assets/fx/fx_sheet.png` (fireball, smoke puffs, debris), `assets/fx/fx_sheet_p1e.png` (the phones' copy of the P1 sheet) and `assets/fx/fx_smoke_body.png` (the smoke grenade's cloud): original procedural art made for this game (numpy + PIL generators, fixed seeds) — our own work, no third-party pixels
 ### HUD
 - `assets/hud/wpn_frag.png`, `wpn_smoke.png`: rasterised from hud.js's own SVG icons — original to this game

@@ -1,0 +1,1 @@
+() => { window.__gfxAB = (on) => { const S = window.__LC__.W._gnd; if (!S) return 0; for (const it of S.items) it.mesh.material = on ? it.make() : it.base; return S.items.length; }; return window.__gfxAB(true); }

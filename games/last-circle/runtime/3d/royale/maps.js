@@ -368,6 +368,8 @@ const LCU = {
   uLcSkyCl: { value: new THREE.Vector4(0, 0, 0.5, 0) },                // high / ultra: the reflected cloud deck (xy = the dome's cloud offset, z = threshold, w = strength)
   uLcWetK: { value: new THREE.Vector4(0.48, 1.1, 0, 0) },              // x = wet-sand darkening within ~1 m above the waterline, y = seabed caustic strength
   uLcBounce: { value: new THREE.Color(0, 0, 0) },                       // r5/world: the sunlit ground's bounce irradiance on a building's vertical outside faces (LC_BOUNCE)
+  uLcGnd: { value: null },                                              // W10 GFX: the ground detail array (high / ultra desktops), and
+  uLcGndK: { value: new THREE.Vector4(1, 1, 1, 1) },                  // x = grain (0 = no texture read: the ladder's step "ground"), y = relief, z = far sample, w = joints
   uLcBld: { value: null },                                              // r5/world: the building detail array (desktop medium+; one shared uniform for every building program)
 };
 const GRIME_FILE = { url: "assets/tex/wall_grime.jpg", avg: [0.6339, 0.4989, 0.3582] };   // Poly Haven "Concrete Wall 003" (CC0), 1k diffuse JPG (265 KB); avg = its LINEAR mean (numpy over the decoded sRGB pixels)
@@ -1197,6 +1199,192 @@ function lcPatch(mat, defs) {
   mat.needsUpdate = true;
   return mat;
 }
+// ── W10 GFX GROUND DETAIL (owner 2026-12-21: desktop HIGH and ULTRA only) ─────────────────────────────────────────────────────────────────────
+// WHY the town ground read as flat colour: city:ground was the one ground with NO photograph - the vertex colour times a 256 px canvas grain (0.84-1.0
+// bright, one tile per 6 m = 2.3 cm a texel) - and in a building's shadow its weak normal map has no sun to catch. The roads had one 6 m photo.
+// On high / ultra the town ground and the roads wear a SECOND material (the medium one stays exactly as it was and is what every other tier and every
+// touch device draws): per surface kind a close-up photo grain + relief + roughness from ONE RGBA 2D array (GND_FILES, packed by _tools/ground_tex.py),
+// the same array at an unrelated scale and turn (no visible repeat), and drawn joints - sidewalk flags with a kerb, paving slabs, boardwalk planks.
+// Every photo term averages 1, so a surface keeps its colour (the minimap, tufts and decals still match). Same mesh, same triangles, same draw.
+// The kind + block-local position per vertex (attribute `gnd`) are derived from the finished mesh the first time the material is made, so the other
+// tiers never build or upload them. A tier change in a match links the other material first and swaps when it is ready (gndSync): no hitch.
+// ?gnddetail=0 = off (A/B, rollback); the quality ladder's step "ground" (uLcGndK.x = 0) skips the texture reads without a program change.
+const GND_ON = (() => { try { return new URLSearchParams(location.search).get("gnddetail") !== "0"; } catch (e) { return true; } })();
+const GND_FILES = { detail: "assets/tex/gnd_detail.jpg", normal: "assets/tex/gnd_normal.jpg", size: 1024, layers: 4 };
+/** the linear mean of the medium material's canvas grain (groundTex): the detail material does not read that canvas, its colour carries the mean instead */
+function gndGrainMean(tex) {
+  const c = tex && tex.image; if (!c || !c.getContext) return 1;
+  const d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data; let t = 0;
+  for (let i = 0; i < d.length; i += 4) { const v = d[i] / 255; t += v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  return t / (d.length / 4);
+}
+// kinds: 0 paint / court (a thin coat over asphalt), 1 sidewalk flags, 2 concrete paving, 3 asphalt, 4 packed earth / field, 5 boardwalk planks, 6 gravel, 7 none (pool water), 8 dirt road (earth + the road photo's wheel tracks), 9 paved road (asphalt with all of the road photo in it)
+const GK_PAINT = 0, GK_WALK = 1, GK_PAVE = 2, GK_ASPH = 3, GK_EARTH = 4, GK_PLANK = 5, GK_GRAVEL = 6, GK_NONE = 7, GK_TRACK = 8, GK_ROAD = 9;
+// per kind: [layer, tile (m), grain gain, relief] [roughness, roughness gain, far layer, far gain] [far tile (m), joint pitch (m), joint darkening, slab tone spread]
+const GND_KINDS = [
+  [[0, 2.2, 0.4, 0.4], [0.9, 0.3, 3, 0.35], [9.7, 0, 0, 0]],
+  [[1, 2.3, 0.85, 1.0], [0.86, 0.9, 1, 0.45], [11.3, 1.25, 0.5, 0.1]],
+  [[1, 2.9, 0.9, 1.1], [0.84, 0.9, 1, 0.5], [13.1, 2.5, 0.5, 0.12]],
+  [[0, 2.1, 1.2, 1.3], [0.96, 0.8, 3, 0.55], [8.3, 0, 0, 0]],
+  [[2, 3.3, 0.95, 1.2], [0.97, 0.3, 2, 0.5], [14.9, 0, 0, 0]],
+  [[1, 1.7, 0.7, 0.6], [0.85, 0.5, 1, 0.3], [9.1, 0.24, 0.6, 0.22]],
+  [[0, 4.6, 1.0, 1.8], [0.95, 0.4, 2, 0.5], [12.7, 0, 0, 0]],
+  [[0, 2, 0, 0], [0.96, 0, 0, 0], [9, 0, 0, 0]],
+  [[2, 3.3, 0.95, 1.2], [0.97, 0.3, 3, 0.75], [8.3, 0, 0, 0]],
+  [[0, 2.1, 0.9, 1.3], [0.96, 0.8, 3, 0.8], [8.3, 0, 0, 0]],
+];
+let _gndLoad = null;
+/** the ground detail array (high / ultra desktops only: never requested elsewhere), cached for the page (_texCache.gnd); null when it cannot load. */
+async function loadGroundDetail(W) {
+  if (_texCache.gnd) return _texCache.gnd;
+  const r = W.kernel && W.kernel.renderer;
+  if (!r || typeof fetch !== "function" || typeof createImageBitmap !== "function" || typeof document === "undefined") return null;
+  if (!_gndLoad) _gndLoad = (async () => {
+    let to = 0;
+    try {
+      const get = async (url) => {
+        const res = await fetch((W.assetBase || "") + url);
+        if (!res.ok) throw new Error(url + " " + res.status);
+        return createImageBitmap(await res.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
+      };
+      const [bd, bn] = await Promise.race([Promise.all([get(GND_FILES.detail), get(GND_FILES.normal)]), new Promise((_, rej) => { to = setTimeout(() => rej(new Error("timeout")), 25000); })]);
+      const S = GND_FILES.size, n = GND_FILES.layers;
+      if (bd.width !== S || bn.width !== S || bd.height !== S * n || bn.height !== S * n) throw new Error("strip size " + bd.width + "x" + bd.height);
+      const data = new Uint8Array(S * S * n * 4), cv = document.createElement("canvas"); cv.width = S; cv.height = S;
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      for (let l = 0; l < n; l++) {                      // (a layer at a time, a breath between: a switch to High in a match never holds one long frame)
+        const o = l * S * S * 4;
+        g.drawImage(bd, 0, -l * S); const a = g.getImageData(0, 0, S, S).data; for (let i = 0; i < a.length; i += 4) { data[o + i] = a[i]; data[o + i + 1] = a[i + 1]; }
+        g.drawImage(bn, 0, -l * S); const b = g.getImageData(0, 0, S, S).data; for (let i = 0; i < b.length; i += 4) { data[o + i + 2] = b[i]; data[o + i + 3] = b[i + 1]; }
+        await new Promise((q) => setTimeout(q, 0));
+      }
+      if (bd.close) bd.close(); if (bn.close) bn.close();
+      const t = new THREE.DataArrayTexture(data, S, S, n);
+      t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.colorSpace = THREE.NoColorSpace;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true;
+      t.anisotropy = gndAniso(W); t.needsUpdate = true;
+      _texCache.gnd = t; LCU.uLcGnd.value = t;
+    } catch (err) { console.warn("[maps] ground detail unavailable, the plain town ground stays:", err && err.message || err); }
+    finally { if (to) clearTimeout(to); _gndLoad = null; }
+    return _texCache.gnd || null;
+  })();
+  return _gndLoad;
+}
+function gndAniso(W) { const r = W.kernel.renderer; return Math.min(r.capabilities && r.capabilities.getMaxAnisotropy ? r.capabilities.getMaxAnisotropy() : 4, Math.max(2, W._texAniso || 4)); }
+function gndWanted(W) { const t = gfxTierOf(W); return GND_ON && !(W._gfx && W._gfx.touch) && (t === "high" || t === "ultra"); }
+const _gv4 = (i) => "vec4[" + GND_KINDS.length + "](" + GND_KINDS.map((k) => "vec4(" + k[i].map((v) => v.toFixed(4)).join(", ") + ")").join(", ") + ")";
+/** the detail material of the town ground (kind = null: per vertex, attribute gnd) or of a road ribbon (one kind, no joints). `base` = the medium material:
+ *  its colour, vertex colours and depth state are taken over; its canvas grain is replaced (gndGrainMean keeps the mean). */
+function gndMaterial(base, kind) {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: base.vertexColors, roughness: 0.96, metalness: 0, polygonOffset: true, polygonOffsetFactor: base.polygonOffsetFactor, polygonOffsetUnits: base.polygonOffsetUnits });
+  m.color.copy(base.color).multiplyScalar(gndGrainMean(base.map));
+  const road = kind != null;
+  m.customProgramCacheKey = () => "lc-gnd-v1:" + (road ? kind : "v");
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uLcGnd = LCU.uLcGnd; sh.uniforms.uLcGndK = LCU.uLcGndK;
+    if (!road) sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 gnd;\nvarying vec4 vGnd;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvGnd = gnd;");
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <common>", `#include <common>
+uniform highp sampler2DArray uLcGnd; uniform vec4 uLcGndK;
+${road ? "" : "varying vec4 vGnd;"}
+const vec4 GND_A[${GND_KINDS.length}] = ${_gv4(0)};
+const vec4 GND_B[${GND_KINDS.length}] = ${_gv4(1)};
+const vec4 GND_C[${GND_KINDS.length}] = ${_gv4(2)};
+float lcGH( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yzx + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }`)
+      .replace("#include <map_fragment>", `
+vec3 lgN = vec3( 0.0 ); float lgR = 0.96;
+{
+  int k = ${road ? kind : "clamp( int( vGnd.x + 0.5 ), 0, " + (GND_KINDS.length - 1) + " )"};
+  vec4 A = GND_A[ k ], B = GND_B[ k ], C = GND_C[ k ];
+  vec2 p = vLcW.xz; float ld = length( vLcW - cameraPosition ), tone = 1.0; vec2 off = vec2( 0.0 );
+${road ? "" : `  if ( C.y > 0.0 ) {
+    // joints: q = the block-local position in slabs, dm = metres to the nearest joint per axis, pw = metres a pixel covers (the line is area-filtered: it fades, never shimmers)
+    bool plank = k == ${GK_PLANK};
+    vec2 lp = vGnd.yz, pw = max( abs( dFdx( vLcW.xz ) ) + abs( dFdy( vLcW.xz ) ), vec2( 1e-4 ) );
+    bool alongX = abs( lp.y - 20.0 ) > abs( lp.x - 20.0 );                      // (the strip of the walk this is: its planks lie across it)
+    vec2 q = lp / C.y, id = floor( q ), f = q - id;
+    vec2 dm = min( f, 1.0 - f ) * C.y;
+    float hw = plank ? 0.007 : 0.009;
+    vec2 cov = clamp( ( hw + 0.5 * pw - dm ) / pw, 0.0, 1.0 ) * min( vec2( 1.0 ), 2.0 * hw / pw );
+    vec2 bev = ( 1.0 - smoothstep( hw, hw + 0.022, dm ) ) * ( 1.0 - smoothstep( 0.008, 0.03, pw ) ) * ( 1.0 - 2.0 * step( 0.5, f ) );
+    if ( plank ) { if ( alongX ) { cov.y = 0.0; bev.y = 0.0; id.y = 0.0; } else { cov.x = 0.0; bev.x = 0.0; id.x = 0.0; } p = alongX ? vec2( p.x, p.y * 0.16 ) : vec2( p.x * 0.16, p.y ); }
+    float h = lcGH( vec3( id + 40.0, vGnd.w * 7.0 + 3.0 ) );
+    off = vec2( h * 7.31, h * 17.77 );                                          // every slab is its own cast: the grain never runs across a joint
+    vec2 gr = ( 1.0 - smoothstep( 0.0, 0.09, dm ) ) * ( plank ? 0.0 : 0.12 );   // dirt gathered along the joints
+    tone = 1.0 + ( h - 0.5 ) * 2.0 * C.w;
+    if ( k == ${GK_WALK} ) { float e = 23.0 - max( abs( lp.x - 20.0 ), abs( lp.y - 20.0 ) ); tone *= mix( 1.0, 1.1, smoothstep( 0.52, 0.5, e ) ) * mix( 0.72, 1.0, smoothstep( 0.0, 0.1 + max( pw.x, pw.y ), e ) ); }   // the kerb stone and its gutter line
+    tone *= ( 1.0 - max( cov.x, cov.y ) * C.z ) * ( 1.0 - max( gr.x, gr.y ) );
+    tone = mix( 1.0, tone, uLcGndK.w );
+    lgN.xz -= bev * 0.3 * uLcGndK.w;
+  }
+`}  lgR = B.x;
+  if ( uLcGndK.x > 0.0 ) {
+    vec2 uv = p / A.y, w = vLcW.xz / A.y;
+    vec2 ux = dFdx( w ), uy = dFdy( w );
+${road ? "" : `    if ( k == ${GK_PLANK} ) { ux *= 0.6; uy *= 0.6; }`}
+    float near = 1.0 - smoothstep( 60.0, 90.0, ld );
+    if ( near > 0.0 ) {
+      vec4 s = textureGrad( uLcGnd, vec3( uv + off, A.x ), ux, uy );
+      tone *= clamp( 1.0 + ( s.r * 1.9922 - 1.0 ) * A.z * near * uLcGndK.x, 0.25, 1.95 );
+      lgR += ( s.g - 0.50196 ) * B.y * near;
+      lgN.xz += ( s.ba * 2.0078 - 1.00784 ) * A.w * near * uLcGndK.y;
+    }
+    // the far sample: the same array at an unrelated scale and turn (asphalt: the road photo's cracks, tyre marks and patches)
+    vec2 fuv = mat2( 0.8, 0.6, -0.6, 0.8 ) * vLcW.xz / C.x + 0.37;
+    tone *= clamp( 1.0 + ( textureGrad( uLcGnd, vec3( fuv, B.z ), dFdx( fuv ), dFdy( fuv ) ).r * 1.9922 - 1.0 ) * B.w * uLcGndK.z, 0.3, 1.9 );
+  }
+  if ( k == ${GK_ASPH} ) tone *= mix( 1.0, 0.97, uLcGndK.x );      // a parking lot is near black, where the picture's contrast curve is hollow: a grain round the same mean came out brighter
+  if ( k == ${GK_ROAD} ) tone *= mix( 1.0, 1.015, uLcGndK.x );     // (a road is lighter: it came out darker)
+  diffuseColor.rgb *= tone;
+}`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = clamp( lgR, 0.45, 1.0 );")
+      .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\nnormal = normalize( ( viewMatrix * vec4( normalize( vLcN ) + lgN, 0.0 ) ).xyz );");
+  };
+  return lcPatch(m, { LC_CLOUD: "", LC_AO: "" });
+}
+/** W._gnd: the ground meshes with two materials. add() at map build; gndSync() puts the material of the tier in force on them - the other one is linked
+ *  against the live scene first (composer target, its lights and shadows), then swapped in on one frame. */
+function gndAdd(W, mesh, kind, mkAttr) {
+  const S = W._gnd; if (!S) return;
+  const it = { mesh, base: mesh.material, hi: null, make() { if (!it.hi) { if (mkAttr && !mesh.geometry.attributes.gnd) mesh.geometry.setAttribute("gnd", mkAttr()); it.hi = gndMaterial(it.base, kind); } return it.hi; } };
+  S.items.push(it);
+  if (S.on) mesh.material = it.make();
+}
+function gndDispose(W) {
+  const S = W._gnd; if (!S) return;
+  W._gnd = null;
+  for (const it of S.items) { it.base.dispose(); if (it.hi) it.hi.dispose(); }
+}
+async function gndLink(W, S, pairs) {
+  const k = W.kernel, r = k.renderer, grp = new THREE.Group(), prev = r.getRenderTarget();
+  for (const [mesh, mat] of pairs) { const o = new THREE.Mesh(mesh.geometry, mat); o.receiveShadow = true; o.frustumCulled = false; grp.add(o); }
+  try { r.setRenderTarget(k.composer && !k.composer.isDirectPost ? k.composer.readBuffer : null); r.compile(grp, W.camera, W.scene); } finally { r.setRenderTarget(prev); }
+  for (const t0 = performance.now(); performance.now() - t0 < 20000 && W._gnd === S;) {
+    if (pairs.every(([, mat]) => { const p = r.properties.has(mat) ? r.properties.get(mat).currentProgram : null; return !p || typeof p.isReady !== "function" || p.isReady(); })) return;
+    await new Promise((q) => setTimeout(q, 10));
+  }
+}
+function gndSync(W) {
+  const S = W._gnd, t = _texCache.gnd;
+  if (t && gndWanted(W) && t.anisotropy !== gndAniso(W)) { t.anisotropy = gndAniso(W); t.needsUpdate = true; }
+  if (!S || S.busy || S.on === gndWanted(W)) return S ? S.busy : null;
+  return (S.busy = (async () => {
+    try {
+      while (W._gnd === S && S.on !== gndWanted(W)) {
+        const to = gndWanted(W);
+        if (to && !(await loadGroundDetail(W))) break;
+        if (W._gnd !== S) break;
+        const pairs = S.items.map((it) => [it.mesh, to ? it.make() : it.base]);
+        await gndLink(W, S, pairs);
+        if (W._gnd !== S) break;
+        if (gndWanted(W) !== to) continue;
+        for (const [mesh, mat] of pairs) mesh.material = mat;
+        S.on = to; S.swaps++;
+      }
+    } catch (e) { console.warn("[maps] ground detail switch failed:", e && e.message || e); }
+    finally { S.busy = null; }
+  })());
+}
 /** the graphics tier this map is built for (lane boot's C-GFX W.gfxTier, else the stored setting): low | medium | high | ultra */
 function gfxTierOf(W) { const t = W.gfxTier || (W.settings && W.settings.graphics) || (W._gfx && W._gfx.tier) || "medium"; return t === "low" || t === "medium" || t === "high" || t === "ultra" ? t : "medium"; }
 /** C-GFX / D10: the citykit facade-detail strength for a tier (0 = off on low: setDetail(0) needs no recompile) and the wall photograph's gain. */
@@ -1214,6 +1402,7 @@ function hookGfxTier(W) {
     const t = tier || W.gfxTier;
     const kit = W._cityKit;
     if (kit && typeof kit.setDetail === "function") { try { kit.setDetail(kitDetailFor(t)); } catch (e) { /* a disposed kit */ } }
+    gndSync(W);
     if (LCU.uLcGrime.value) { LCU.uLcGrimeK.value.x = t === "low" ? 0 : GRIME_GAIN; LCU.uLcGrimeK.value.z = t === "low" ? 0 : GRIME_W10; }
   });
 }
@@ -1879,6 +2068,7 @@ export function disposeMapResources(W) {
   W.skyUniforms = null; W.skyDome = null;
   { const op = W.kernel && W.kernel.outputPass; if (op && op.uniforms && op.uniforms.lcGrade) op.uniforms.lcGrade.value.set(0, 0, 0, 0); }   // W10 R2A: the menu is untouched
   if (W._lcOwned) { for (const t of W._lcOwned) { try { t.dispose(); } catch (e) { /* gone */ } } W._lcOwned = null; LCU.uLcHgt.value = null; LCU.uLcAO.value = null; }
+  gndDispose(W);
   const g = W._groups && W._groups.map;
   if (W._cityKit) { try { W._cityKit.dispose(); } catch (e) { /* already gone */ } W._cityKit = null; }   // WAVE 7: the instanced districts' matrix buffers, palette textures and proxies (a group traverse frees none of them)
   if (!g) return { geometries: 0, materials: 0, textures: 0 };
@@ -2110,6 +2300,8 @@ export async function buildMap(W, mapId) {
   // the Wave-5 build: worldcheck rng-stream). Positions that are BUILT on read heightAt0.
   const waterY = K.water ? 0 : -999;
   const propTablePromise = loadPropTable(W);   // never rejects (null = legacy colliders); awaited just before the first placement
+  gndDispose(W);
+  const gndPromise = gndWanted(W) ? loadGroundDetail(W) : Promise.resolve(null);   // W10 GFX: high / ultra desktops only
   const photoPromise = loadPhotoTextures(W).catch(() => null);   // P2.5: the ground photographs (null = procedural grain only); awaited before the terrain is built
 
   if (W._cityKit) { try { W._cityKit.dispose(); } catch (e) { /* already gone */ } W._cityKit = null; }
@@ -6376,7 +6568,35 @@ export async function buildMap(W, mapId) {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true; mesh.castShadow = false; mesh.name = "city:ground";
     g.add(mesh);
+    gndAdd(W, mesh, null, () => gndAttr(geo, lay, BH, SWW, gndKinds(GR, RING, PLAZA, LOTC, PARCEL_TONES)));
     return slab;
+  }
+  /** W10 GFX: colour -> surface kind of the town ground (a colour is one surface: buildCityGround paints by use) */
+  function gndKinds(GR, RING, PLAZA, LOTC, TONES) {
+    const lodge = mapId === "deepwood", K2 = [];
+    const put = (hex, k) => { const c = new THREE.Color(hex); K2.push([c.r, c.g, c.b, k]); };
+    put(RING, lodge ? GK_GRAVEL : mapId === "isla_viva" ? GK_PLANK : GK_WALK);
+    put(PLAZA, lodge ? GK_EARTH : GK_PAVE);
+    for (const t in TONES) TONES[t].forEach((h, i) => put(h, lodge ? GK_EARTH : !GR && (t === "yard" || (t === "town" && i % 2 === 1)) ? GK_ASPH : GK_PAVE));
+    for (const l in LOTC) put(LOTC[l], l === "parking" || l === "gas" ? (lodge ? GK_GRAVEL : GK_ASPH) : l === "plaza" ? (lodge ? GK_GRAVEL : GK_PAVE) : l === "court" ? GK_PAINT : l === "pool" ? GK_NONE : GK_EARTH);
+    put(GR ? GR.white : "#f2f0e6", GK_PAINT); put("#f2efe6", GK_PAINT); put("#3fa6c4", GK_NONE); put("#58bcd4", GK_NONE);
+    put("#8d8777", GK_GRAVEL); put("#6d6c68", GK_ASPH); put("#a98f62", GK_EARTH);
+    return K2;                                                              // (anything else - the crop rows, a headland - is earth)
+  }
+  /** (kind, block-local x, z, block no.) per vertex: 0..40 m = the parcels of its block, -3..0 / 40..43 = its sidewalk ring; outside a block the world position */
+  function gndAttr(geo, lay, BH, SWW, kinds) {
+    const P = geo.attributes.position.array, C2 = geo.attributes.color.array, n = P.length / 3, out = new Float32Array(n * 4), memo = new Map(), cells = new Map();
+    let nb = 0;
+    for (const T of lay.towns) for (const b of T.blocks) { nb++; const rec = [b.cx, b.cz, nb]; for (let i = Math.floor((b.cx - BH) / 16); i <= Math.floor((b.cx + BH) / 16); i++) for (let j = Math.floor((b.cz - BH) / 16); j <= Math.floor((b.cz + BH) / 16); j++) { const q = i + ":" + j; let a = cells.get(q); if (!a) cells.set(q, (a = [])); a.push(rec); } }
+    for (let v = 0; v < n; v++) {
+      const x = P[v * 3], z = P[v * 3 + 2], r = C2[v * 3], gg = C2[v * 3 + 1], b = C2[v * 3 + 2], ck = r + ":" + gg + ":" + b;
+      let k = memo.get(ck);
+      if (k === undefined) { k = GK_EARTH; for (const q of kinds) if (Math.abs(q[0] - r) + Math.abs(q[1] - gg) + Math.abs(q[2] - b) < 1e-5) { k = q[3]; break; } memo.set(ck, k); }
+      let lx = x, lz = z, bn = 0;
+      for (const q of cells.get(Math.floor(x / 16) + ":" + Math.floor(z / 16)) || []) if (Math.abs(x - q[0]) <= BH + 1e-3 && Math.abs(z - q[1]) <= BH + 1e-3) { lx = x - q[0] + BH - SWW; lz = z - q[1] + BH - SWW; bn = q[2]; break; }
+      out[v * 4] = k; out[v * 4 + 1] = lx; out[v * 4 + 2] = lz; out[v * 4 + 3] = bn;
+    }
+    return new THREE.BufferAttribute(out, 4);
   }
   // roads, blocks and buildings on the minimap canvas (the HUD draws the town names from map.pois)
   function drawCityOnMinimap(ctx) {
@@ -7339,6 +7559,9 @@ export async function buildMap(W, mapId) {
     LCU.uLcWater.value.z = mapId === "deepwood" ? 3.2 : 7.0;   // LC-39: Deepwood's water is 3.7 m at its deepest (p90 2.9 m): on the sea's 7 m scale it never read deep
   }
   photo = await photoPromise;
+  const gndSet = W._gnd = { items: [], on: false, busy: null, swaps: 0 };
+  if (await gndPromise) gndSet.on = gndWanted(W);
+  LCU.uLcGndK.value.x = W._gfx && W._gfx.groundOff ? 0 : 1;
   {
     // W10 R2A: the water textures (desktop medium+), in before the first frame; a failed load = flat water, no foam pattern, no caustics
     const wt = await waterTexPromise;
@@ -7949,6 +8172,7 @@ export async function buildMap(W, mapId) {
     const rmesh = new THREE.Mesh(rmerged, rmat);
     rmesh.receiveShadow = true; rmesh.name = "roads";
     g.add(rmesh);
+    gndAdd(W, rmesh, mapId === "deepwood" ? GK_TRACK : GK_ROAD, null);
   }
 
   // ── instanced props from GLBs ─────────────────────────────────────────────
