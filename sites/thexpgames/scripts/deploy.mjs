@@ -8,4 +8,10 @@ if (!t?.token || !t?.account_id) { console.error("no forgeflowlabs1 token/accoun
 if (fs.readFileSync("dist/robots.txt", "utf8").includes("Disallow: /")) { console.error("dist was built with PREVIEW=1 (noindex). Rebuild without it."); process.exit(1); }
 const env = { ...process.env, CLOUDFLARE_API_TOKEN: t.token, CLOUDFLARE_ACCOUNT_ID: t.account_id };
 const r = spawnSync("npx", ["wrangler", "pages", "deploy", "dist", "--project-name", "thexpgames", "--branch", "main", "--commit-dirty=true"], { env, stdio: "inherit", shell: true });
+if (r.status === 0) {
+  // Tell Bing and the other IndexNow engines which pages changed. Never fails the deploy: a ping problem is only a warning.
+  await new Promise((done) => setTimeout(done, 10000)); // let the new deployment (and the key file) go live first
+  const ping = spawnSync(process.execPath, ["scripts/indexnow.mjs"], { stdio: "inherit" });
+  if (ping.status !== 0) console.warn("[deploy] IndexNow ping did not succeed (deploy itself is fine); run `node scripts/indexnow.mjs` later");
+}
 process.exit(r.status ?? 1);

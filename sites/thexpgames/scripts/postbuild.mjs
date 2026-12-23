@@ -82,7 +82,11 @@ for (const g of rows) {
   const rel = `/games/${g.slug}`;
   const desc = clip(g.short_description || g.description || `Play ${g.title}, a free ${gname(g.genre).toLowerCase()} game, in your browser.`) ;
   const lm = String(g.updated_at || g.created_at || BUILD_DATE).slice(0, 10);
+  // The game page's largest paint is the 1280px art (Game.tsx background glow, plain src). React only requests it after JS runs, so tell the
+  // browser to fetch that exact URL while parsing the HTML. href (not srcset) on purpose: it must match the glow <img src> byte for byte.
+  const artPre = art ? `<link rel="preload" as="image" type="image/webp" fetchpriority="high" href="/art/${g.slug}.${art.v}.1280.webp" />` : "";
   page(rel, {
+    preload: artPre,
     title: `Play ${g.title} free online | ${NAME}`, desc, image, type: "website",
     graph: [
       { "@type": "VideoGame", "@id": `${SITE}${rel}#game`, name: g.title, url: SITE + rel, description: clip(g.description || g.short_description || "", 500), image, genre: gname(g.genre), gamePlatform: "Web browser", applicationCategory: "Game", operatingSystem: "Any (runs in a web browser)", playMode: (g.tags || []).includes("multiplayer") ? ["SinglePlayer", "MultiPlayer"] : "SinglePlayer", inLanguage: "en", datePublished: String(g.created_at || "").slice(0, 10) || undefined, dateModified: lm, isAccessibleForFree: true, publisher: { "@id": `${SITE}/#org` }, offers: { "@type": "Offer", price: "0", priceCurrency: "USD", availability: "https://schema.org/InStock" } },

@@ -39,6 +39,9 @@
     <meta name="twitter:image:alt" content="The XP Games: free browser games that level you up" />
     <link rel="preconnect" href="https://forgeflow-games-cdn.isimcha85.workers.dev" crossorigin />
     <link rel="preconnect" href="https://qkidwgyapmitrdxnavmi.supabase.co" crossorigin />
+    <!-- Cloudflare Web Analytics. The site token is public by design. "version" must be present: without it the beacon reports to
+         cloudflareinsights.com, which 404s for this site (seen as a CORS error); with it, it reports same-origin to /cdn-cgi/rum (204). -->
+    <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"version": "2026.10.1", "token": "be895f87d4d94b319b71fd97d70459fc"}'></script>
   </head>
   <body>
     <div id="root"></div>
