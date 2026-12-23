@@ -7,6 +7,7 @@ import useIsTouch from "@/hooks/useIsTouch";
 import Magnetic from "./Magnetic";
 import { IconPlay, IconExpand } from "./Icons";
 import { flairOnce } from "@/lib/notify";
+import { useFrameFullscreen, FrameFsOverlay, FrameFsBar } from "@ffg/lib/frameFullscreen";
 
 /**
  * Same embedding contract as forgeflowgames.com's GamePlayer (kept deliberately identical where it matters):
@@ -17,17 +18,21 @@ import { flairOnce } from "@/lib/notify";
  *  - allow = autoplay; fullscreen; gamepad; pointer-lock
  *  - the shared bridge (@ffg/lib/gameBridge) is started on Play: scores, achievements, cloud saves, play activity, identity
  *  - Escape keyboard-lock while fullscreen (top-frame only API)
- * No ads, no portal fullscreen button (each game has its own controls bar; owner decision on the main portal).
+ * No ads. Desktop: no portal fullscreen button (each game has its own controls bar; owner decision on the main portal).
+ * Phones/tablets (2026-12-16): a "Full screen" button under the player + the forgeflow:fullscreen_request message, see @ffg/lib/frameFullscreen
+ *  (iPhone Safari has no Fullscreen API, so the player box fills the visible viewport instead; Android/iPad use the real API on the iframe).
  */
 export default function GamePlayer({ game, theater }: { game: XGame; theater: boolean }) {
   const [started, setStarted] = useState(false);
   const [loading, setLoading] = useState(true);
   const boxRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const aspectRef = useRef<HTMLDivElement>(null);
   const nonce = useRef(String(Date.now()));
   const isTouch = useIsTouch();
   const mobile = getMobileSupport(game);
   const blocked = isTouch && mobile === "none";
+  const fs = useFrameFullscreen(boxRef, frameRef, aspectRef, started);
 
   // Esc keyboard lock must be requested from the top frame (a subframe is refused), same as the main portal.
   useEffect(() => {
@@ -51,8 +56,9 @@ export default function GamePlayer({ game, theater }: { game: XGame; theater: bo
   const src = `${game.game_url}${game.game_url.includes("?") ? "&" : "?"}v=${encodeURIComponent(game.build_version || game.updated_at || "1")}-${nonce.current}${room ? `&room=${encodeURIComponent(room)}` : ""}`;
 
   return (
+    <>
     <div ref={boxRef} className={`relative overflow-hidden rounded-[26px] bg-black shadow-[0_40px_100px_-30px_rgb(0_0_0/.9)] ring-1 ring-white/15 ${theater ? "" : ""}`}>
-      <div className="relative aspect-video w-full bg-black">
+      <div ref={aspectRef} className="relative aspect-video w-full bg-black">
         {started && (
           <iframe ref={frameRef} src={src} title={game.title} className="absolute inset-0 h-full w-full border-0"
             sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms"
@@ -82,7 +88,10 @@ export default function GamePlayer({ game, theater }: { game: XGame; theater: bo
           </div>
         )}
       </div>
+      <FrameFsOverlay fs={fs} />
     </div>
+    {started && !blocked && <FrameFsBar fs={fs} />}
+    </>
   );
 }
 

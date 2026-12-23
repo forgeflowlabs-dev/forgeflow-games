@@ -4,13 +4,11 @@ import type { Game } from "../../lib/supabase";
 type Props = {
   /** newest games that have cover art (first one is what the static HTML shows) */
   games: Game[];
-  /** real counts from the registry, shown in the stat strip */
-  stats: { games: number; touch: number };
 };
 
 const ROTATE_MS = 7000;
 
-export default function HeroSpotlight({ games, stats }: Props) {
+export default function HeroSpotlight({ games }: Props) {
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -61,21 +59,6 @@ export default function HeroSpotlight({ games, stats }: Props) {
               Original games you can play instantly. No downloads, no sign-up. Pick one and play.
             </p>
             <a href="/games" className="btn-primary inline-block text-lg px-9 py-4">Browse All Games</a>
-
-            {/* Real numbers from the registry */}
-            <dl className="mt-9 grid grid-cols-3 gap-4 max-w-md">
-              {[
-                { n: stats.games, l: "Games" },
-                { n: stats.touch, l: "Work on phones" },
-                { n: 0, l: "Downloads", text: "0" },
-              ].map((s) => (
-                <div key={s.l}>
-                  <dt className="sr-only">{s.l}</dt>
-                  <dd className="font-display font-bold text-3xl text-white leading-none">{s.text ?? s.n}</dd>
-                  <dd className="text-xs uppercase tracking-widest text-gray-400 mt-1.5">{s.l}</dd>
-                </div>
-              ))}
-            </dl>
           </div>
 
           {g && (

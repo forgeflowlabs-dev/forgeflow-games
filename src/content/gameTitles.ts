@@ -21,7 +21,6 @@ export const GAME_TITLES: Record<string, string> = {
   "pirates-cove": "Pirate's Cove",
   rummikub: "Rummikub",
   siegeheart: "Siegeheart",
-  skybattle: "Sky Battle",
   "squish-keeper": "Squish Keeper",
   thronedrift: "Thronedrift",
   "tide-breakers": "Tide Breakers",

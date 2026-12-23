@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import type { Game } from "../../lib/supabase";
 import { initGameBridge, destroyGameBridge } from "../../lib/gameBridge";
+import { useFrameFullscreen, FrameFsOverlay, FrameFsBar } from "../../lib/frameFullscreen";
 
 type Props = {
   game: Game;
@@ -11,6 +12,10 @@ export default function GamePlayer({ game }: Props) {
   const [showPreroll, setShowPreroll] = useState(true);
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const aspectRef = useRef<HTMLDivElement>(null);
+  // 2026-12-16 — phones/tablets: a Full screen button under the player + the forgeflow:fullscreen_request message (iPhone Safari has no
+  // Fullscreen API, so the box fills the visible viewport instead). Desktop keeps the games' own bar as the only entry. See lib/frameFullscreen.
+  const fs = useFrameFullscreen(containerRef, iframeRef, aspectRef, !showPreroll);
   // 2026-05-06 — Stable per-mount nonce that forces the iframe URL to differ
   // between page loads, so the browser always refetches game.js + levels.json.
   // Combined with build_version (which captures intentional deploys) this
@@ -150,6 +155,7 @@ export default function GamePlayer({ game }: Props) {
   const playingClasses = "relative bg-black rounded-xl overflow-hidden";
 
   return (
+    <>
     <div ref={containerRef} className={playingClasses}>
       {/* Pre-roll: game cover image (or ad placeholder fallback) + Play button */}
       {showPreroll && (
@@ -193,7 +199,7 @@ export default function GamePlayer({ game }: Props) {
         wasn't centered in the viewport so the breakout pulled the left
         column off-screen (x=-154).
        */}
-      <div className="relative aspect-video w-full bg-black rounded-lg overflow-hidden">
+      <div ref={aspectRef} className="relative aspect-video w-full bg-black rounded-lg overflow-hidden">
         <div className="absolute inset-0">
         {!showPreroll && (
           <iframe
@@ -225,6 +231,9 @@ export default function GamePlayer({ game }: Props) {
 
         </div>
       </div>
+      <FrameFsOverlay fs={fs} />
     </div>
+    {!showPreroll && <FrameFsBar fs={fs} />}
+    </>
   );
 }

@@ -413,7 +413,7 @@ const BASE_GUIDES: Guide[] = [
         ],
       },
     ],
-    games: ["ascendant", "skybattle"],
+    games: ["ascendant"],
   },
 
   {

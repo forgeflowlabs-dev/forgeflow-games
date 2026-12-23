@@ -109,22 +109,6 @@ export const EXTRAS_M_Z: Record<string, GameExtra> = {
     ],
   },
 
-  skybattle: {
-    about:
-      "Sky Battle is a vertical platformer where you climb through endless, procedurally themed battle zones. You hop between platforms, stomp enemies and keep ascending, and every climb is different. It is a quick pick-up-and-play arcade game on a keyboard or gamepad.",
-    howTo: [
-      "Move with the arrow keys or WASD. Jump with Up, W or SPACE.",
-      "Defeat enemies by landing on them from above.",
-      "On a gamepad, move with the left stick and jump with A.",
-      "Keep climbing. Each level is a new layout.",
-    ],
-    tips: [
-      "Jump on enemies rather than walking into them. Landing on top is the way to defeat them.",
-      "Look at the next platform before you jump, not at the one you are standing on.",
-      "Move steadily upward. Rushing a single large jump is riskier than taking two small ones.",
-    ],
-  },
-
   "squish-keeper": {
     about:
       "Squish Keeper is a squishy toy that squishes back. Every squishy is a soft 3D body driven by a real-time soft-body simulation, so every dent and wobble is worked out as you play. Squishing and stretching fills a ring, and a full ring drops a capsule that opens to reveal one of 50 squishies in six rarities. There is no combat and no timer.",
