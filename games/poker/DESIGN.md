@@ -58,6 +58,7 @@ re-sends everything on `forgeflow:identity` signedIn). Rules in `pk_ach_rules.js
   buy-in, starts everyone on 1,500 tournament chips and pays prizes into the bankroll; online rooms use their own fixed free stacks and never touch
   the bankroll (guarded by `pk_bank.test.cjs`). The old "rescue to 500 under 40 chips" and "top-up to 1,000" are gone from the game (the
   functions stay in `pk_save.js` only because `pk_save.test.cjs` covers them).
+- Tournament buy-ins are 500 / 1,000 / 2,000 (owner 2026-12-22: at 50 / 100 / 250 one day's chips lasted all day). A 2,000 daily top-off buys four of the cheapest.
 - Account copy: signed-in players sync `{pk_bank}` through the portal's existing `forgeflow:save` / `forgeflow:load` (table `game_saves`, slot 1).
   The balance is client-written there (same trust level as the local save); nothing is pushed until the account read has answered.
 - UI: menu bankroll card (4th slot of the mode grid, Claim button while a refill waits), bankroll in the cash / tournament pickers and the table

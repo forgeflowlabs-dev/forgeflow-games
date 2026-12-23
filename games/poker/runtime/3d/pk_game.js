@@ -26,13 +26,15 @@ const PREF_KEY = "ffg_pk_prefs1";
 const AVATAR_KEY = "ffg_pk_avatar_v1", PACE_KEY = "ffg_pk_pace_v1";
 const ABORT = { abort: true };
 const STAKES = [{ id: "s1", sb: 1, bb: 2, buyIn: 200, minBuy: 80 }, { id: "s2", sb: 5, bb: 10, buyIn: 1000, minBuy: 400 }, { id: "s3", sb: 25, bb: 50, buyIn: 5000, minBuy: 2000 }];
+  // a buy-in saved before the prices changed is no longer on the list: fall back to the cheapest one
+  const tourneyBuyIn = (b) => (SES.TOURNEY.buyIns.includes(b) ? b : SES.TOURNEY.buyIns[0]);
 const LEVEL_TEXT = { easy: ["Easy", "Plays loosely and makes mistakes. Good for learning."], medium: ["Medium", "Counts odds, respects position. A fair fight."], hard: ["Hard", "Studies how you play and punishes leaks."] };
 const PAY_TEXT = (n) => ({ 6: "65% / 35% to the top two", 9: "50% / 30% / 20% to the top three" }[n] || "to the top places");
 
 register3d("pk3d", async (kernel, content) => {
   const parent = kernel.parent;
   // ---------- prefs / save ----------
-  const prefs = Object.assign({ fourColor: false, reducedMotion: false, hints: false, showStyles: true, timer: 30, speed: "normal", felt: "emerald", level: "medium", quality: null, stake: "s2", seats: 6, tSize: 6, tBuyIn: 100, tLevel: "medium" }, (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; } })());
+  const prefs = Object.assign({ fourColor: false, reducedMotion: false, hints: false, showStyles: true, timer: 30, speed: "normal", felt: "emerald", level: "medium", quality: null, stake: "s2", seats: 6, tSize: 6, tBuyIn: 500, tLevel: "medium" }, (() => { try { return JSON.parse(localStorage.getItem(PREF_KEY) || "{}"); } catch (e) { return {}; } })());
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches && !localStorage.getItem(PREF_KEY)) prefs.reducedMotion = true;
   if (!FELT_NAMES.includes(prefs.felt)) prefs.felt = "emerald";
   const savePrefs = () => { try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (e) { /* */ } };
@@ -122,7 +124,7 @@ register3d("pk3d", async (kernel, content) => {
     const mode = ui.root.classList.contains("m-land") ? "land" : "other";
     if (!G.inGame || mode === "land") { table.setLabelTop(0); return; }
     const r = parent.getBoundingClientRect(), b = (s) => { const e = ui.root.querySelector(s); return e && e.offsetParent !== null && e.offsetHeight ? e.getBoundingClientRect().bottom - r.top : 0; };
-    table.setLabelTop(Math.max(b(".pk-hud"), b(".pk-status")) + 4);
+    table.setLabelTop(Math.max(b(".pk-hud"), ui.statusBottom() - r.top) + 4);
   }
   if (typeof ResizeObserver !== "undefined") { const ro = new ResizeObserver(() => labelCeil()); [".pk-hud", ".pk-status"].forEach((s) => { const e = ui.root.querySelector(s); if (e) ro.observe(e); }); }
   function relayout() {
@@ -131,9 +133,9 @@ register3d("pk3d", async (kernel, content) => {
     let top = 0, bottom = 60, right = 0; table.setLabelTop(0);
     parent.classList.toggle("pkm-crowd", !!G.inGame && lay.mode === "port" && G.N >= 8);   // compact seat plates for 8-9 seats on a phone
     if (G.inGame) {
-      const hud = q(".pk-hud"), st = q(".pk-status"), hr = q(".pk-hero");
+      const hud = q(".pk-hud"), hr = q(".pk-hero");
       if (lay.mode === "land") { top = 52; right = 272; }
-      else { top = Math.max(hud ? hud.bottom - r.top : 0, st ? st.bottom - r.top : 0) + 4; if (lay.mode === "wide") top = Math.max(top, 56); }
+      else { top = Math.max(hud ? hud.bottom - r.top : 0, ui.statusBottom() - r.top) + 4; if (lay.mode === "wide") top = Math.max(top, 56); }
       labelCeil();   // seat plates are never settled up under the HUD / status line
       // portrait: the top row of seats sits just above the rim (pk_table PPLAN), so the fitted table starts one plate lower
       if (lay.mode === "port" && G.N > 2) top += Math.round(34 * (lay.hw > 110 ? 1.15 : 1));
@@ -599,7 +601,7 @@ register3d("pk3d", async (kernel, content) => {
     G.N = seats.length; table.setSeatCount(G.N); relayout(); runSession(tok);
   }
   function startTourney(cfg) {
-    cfg = Object.assign({ size: prefs.tSize, buyIn: prefs.tBuyIn, level: prefs.tLevel }, cfg || {});
+    cfg = Object.assign({ size: prefs.tSize, buyIn: tourneyBuyIn(prefs.tBuyIn), level: prefs.tLevel }, cfg || {});
     applyRefill(false); if (SV.chips < cfg.buyIn) { ui.showToast("Your bankroll is a little low for that buy-in. Pick a smaller one, or come back for your next free top-off.", 4200); return toMenu(); }
     prefs.tSize = cfg.size; prefs.tBuyIn = cfg.buyIn; prefs.tLevel = cfg.level; savePrefs();
     SV.chips -= cfg.buyIn; SV.escrow = cfg.buyIn; persist();
@@ -740,7 +742,7 @@ register3d("pk3d", async (kernel, content) => {
     if (a === "hint") { prefs.hints = !prefs.hints; savePrefs(); ui.setHintOn(prefs.hints); if (prefs.hints && G.turn) showAdvice(G.turn.h, G.turn.ei); ui.showToast(prefs.hints ? "Learner helper on" : "Learner helper off", 1400); return; }
     if (a === "mode:cash") { ui.pickCash({ hint: SV.chips < STAKES[0].minBuy ? "next free top-off tomorrow" : "", chips: SV.chips, levels: LEVEL_TEXT, stakes: STAKES, cur: { stake: prefs.stake, level: prefs.level, seats: prefs.seats } }); return; }
     if (a === "cash:go") { startCash(Object.assign({}, v, { stake: STAKES.find((s) => s.id === v.stake) })); return; }
-    if (a === "mode:tourney") { ui.pickTourney({ hint: SV.chips < SES.TOURNEY.buyIns[0] ? "next free top-off tomorrow" : "", chips: SV.chips, sizes: SES.TOURNEY.sizes, buyIns: SES.TOURNEY.buyIns, levels: LEVEL_TEXT, payText: PAY_TEXT, cur: { size: prefs.tSize, buyIn: prefs.tBuyIn, level: prefs.tLevel } }); return; }
+    if (a === "mode:tourney") { ui.pickTourney({ hint: SV.chips < SES.TOURNEY.buyIns[0] ? "next free top-off tomorrow" : "", chips: SV.chips, sizes: SES.TOURNEY.sizes, buyIns: SES.TOURNEY.buyIns, levels: LEVEL_TEXT, payText: PAY_TEXT, cur: { size: prefs.tSize, buyIn: tourneyBuyIn(prefs.tBuyIn), level: prefs.tLevel } }); return; }
     if (a === "tourney:go") { startTourney(v); return; }
     if (a === "claim") { claimNow(); return; }
     if (a === "mode:online") { ui.closeLayer(); startOnline(); return; }

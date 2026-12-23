@@ -169,7 +169,7 @@ with sync_playwright() as pw:
             ctx = run_ctx(tag, w, h, touch)
             p = open_page(ctx, errs, tag)
             p.evaluate("__pk.fast(true)")
-            click_act(p, "mode:tourney"); click_act(p, "pt:size:6"); click_act(p, "pt:buyIn:50"); click_act(p, "pt:level:easy"); shot(p, tag + "_tourney_setup"); click_act(p, "pt:go")
+            click_act(p, "mode:tourney"); click_act(p, "pt:size:6"); click_act(p, "pt:buyIn:500"); click_act(p, "pt:level:easy"); shot(p, tag + "_tourney_setup"); click_act(p, "pt:go")
             p.wait_for_function("__pk.state().inGame", timeout=60000)
             chips0 = state(p)["chips"]
             hands = 0; end = False; t0 = time.time()

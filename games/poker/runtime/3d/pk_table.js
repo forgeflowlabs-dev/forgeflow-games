@@ -256,9 +256,9 @@ export function createTable({ kernel, prefs, parent }) {
 
   // ---------- labels (DOM, projected from world space; anchors follow orientation changes) ----------
   const labelLayer = document.createElement("div"); labelLayer.className = "pk-labels"; (parent || document.body).appendChild(labelLayer);
-  const labels = new Map(); const _v = new THREE.Vector3();
+  const labels = new Map(); let labelSeq = 0; const _v = new THREE.Vector3();
   /** label(id, {html, cls, seat:k, dy | spot:"pot" | at:[x,y,z], hidden}) ; label(id) removes */
-  function label(id, o) { let L = labels.get(id); if (!o) { if (L) { if (sizeObs) sizeObs.unobserve(L.el); L.el.remove(); labels.delete(id); } return; } if (!L) { const el = document.createElement("div"); el.className = "pk-lab"; labelLayer.appendChild(el); L = { el, anchor: null, w: 0, h: 0, tf: "" }; labels.set(id, L); if (sizeObs) sizeObs.observe(el); } if (o.html != null && L.html !== o.html) { L.el.innerHTML = o.html; L.html = o.html; } if (o.cls != null && L.cls !== o.cls) { L.el.className = "pk-lab " + o.cls; L.cls = o.cls; }
+  function label(id, o) { let L = labels.get(id); if (!o) { if (L) { if (sizeObs) sizeObs.unobserve(L.el); L.el.remove(); labels.delete(id); } return; } if (!L) { const el = document.createElement("div"); el.className = "pk-lab"; labelLayer.appendChild(el); L = { el, uid: ++labelSeq, anchor: null, w: 0, h: 0, tf: "" }; labels.set(id, L); if (sizeObs) sizeObs.observe(el); } if (o.html != null && L.html !== o.html) { L.el.innerHTML = o.html; L.html = o.html; } if (o.cls != null && L.cls !== o.cls) { L.el.className = "pk-lab " + o.cls; L.cls = o.cls; }
     if (o.cls != null) { L.plate = /(^| )(plate|pot|amt|hand)\b/.test(o.cls); L.handLab = /(^| )hand\b/.test(o.cls); }   // these take part in settlePlates
     if (o.seat != null) { const k = o.seat, dy = o.dy || 0.3, dx = o.dx || 0, dz = o.dz || 0; L.anchor = () => { const sg = seatGeom(k, G.n); return [sg.plate[0] + dx, dy, sg.plate[1] + dz]; }; } else if (o.spot) { const sp = o.spot, dy = o.dy == null ? 0.3 : o.dy, dz = o.dz || 0, dx = o.dx || 0; L.anchor = () => { const p = spotXZ(sp); return [p[0] + dx, dy, p[1] + dz]; }; } else if (o.board) L.anchor = () => [0, 0.05, boardZ()]; else if (o.at) L.anchor = () => o.at;
     if (o.hidden != null) L.el.style.display = o.hidden ? "none" : ""; return L; }
@@ -301,6 +301,18 @@ export function createTable({ kernel, prefs, parent }) {
       if (!moved) break;
     }
   }
+  // The settle makes either/or choices (which way, which axis). Run every frame, the slow camera drift tipped those choices back and
+  // forth and a plate and a hand label swapped places many times a second. So it is solved only when the set of labels, a size, the
+  // view or the ceiling changes (or an anchor really moves); in between each label keeps its offset from its anchor.
+  const RESOLVE_PX = 24; let solvedFor = "";
+  function placeLabels(w, h) {
+    const P = _live.filter((L) => L.plate && L.w), B = labels.get("board");
+    const key = [w, h, labelTop, B && B.el.style.display !== "none" ? B.w + "x" + B.h : "", ...P.map((L) => L.uid + ":" + L.w + "x" + L.h)].join("|");
+    if (key !== solvedFor || P.some((L) => Math.abs(L.ax - L.sax) > RESOLVE_PX || Math.abs(L.ay - L.say) > RESOLVE_PX)) {
+      solvedFor = key; settlePlates(w, h);
+      P.forEach((L) => { L.sax = L.ax; L.say = L.ay; L.ox = L.cx - L.ax; L.oy = L.cy - L.ay; });
+    } else P.forEach((L) => { L.cx = L.ax + L.ox; L.cy = L.ay + L.oy; });
+  }
   function updateLabels() {
     const w = renderer.domElement.clientWidth, h = renderer.domElement.clientHeight, dpr = window.devicePixelRatio || 1, snap = (v) => Math.round(v * dpr) / dpr;
     _live.length = 0;
@@ -309,7 +321,7 @@ export function createTable({ kernel, prefs, parent }) {
       if (!L.w) { L.w = L.el.offsetWidth; L.h = L.el.offsetHeight; }   // first frame of a new label: one read, then the observer keeps it
       L.cx = L.ax = (_v.x * 0.5 + 0.5) * w; L.cy = L.ay = (-_v.y * 0.5 + 0.5) * h; L.vis = _v.z < 1; _live.push(L);
     });
-    settlePlates(w, h);
+    placeLabels(w, h);
     for (const L of _live) {
       const tf = "translate(" + snap(L.cx - L.w / 2) + "px," + snap(L.cy - L.h / 2) + "px)";
       if (tf !== L.tf) { L.el.style.transform = tf; L.tf = tf; } const op = L.vis ? "" : "0"; if (L.el.style.opacity !== op) L.el.style.opacity = op;

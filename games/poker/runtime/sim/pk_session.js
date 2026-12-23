@@ -18,7 +18,7 @@
 
   // ---------- tournament structure ----------
   const BLIND_LEVELS = [[10, 20, 0], [15, 30, 0], [25, 50, 0], [50, 100, 0], [75, 150, 0], [100, 200, 25], [150, 300, 25], [200, 400, 50], [300, 600, 75], [400, 800, 100], [600, 1200, 150], [1000, 2000, 250], [1500, 3000, 400], [2500, 5000, 600]];
-  const TOURNEY = { startStack: 1500, handsPerLevel: 8, buyIns: [50, 100, 250], sizes: [6, 9] };
+  const TOURNEY = { startStack: 1500, handsPerLevel: 8, buyIns: [500, 1000, 2000], sizes: [6, 9] };
   /** payout fractions by field size (top 2 of 6, top 3 of 9, winner-takes-all heads-up) */
   const PAY_SHARES = { 2: [1], 3: [1], 4: [0.7, 0.3], 5: [0.65, 0.35], 6: [0.65, 0.35], 7: [0.5, 0.3, 0.2], 8: [0.5, 0.3, 0.2], 9: [0.5, 0.3, 0.2] };
   /** integer prizes that always add up to the pool exactly; the remainder goes to first place */

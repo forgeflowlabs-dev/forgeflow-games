@@ -491,6 +491,12 @@ export function createUI({ parent, prefs, save, hooks }) {
   const setInfo = (html) => { infoEl.innerHTML = html || ""; };
   function setStatus(t, sub, cls) { status.style.display = t ? "" : "none"; status.className = "pk-status" + (cls ? " " + cls : ""); status.innerHTML = esc(t || "") + (sub ? "<small>" + esc(sub) + "</small>" : ""); }
   function showHud(on) { hud.style.display = on ? "" : "none"; stack.style.display = on ? "" : "none"; boardEl.style.display = on ? "" : "none"; if (!on) { status.style.display = "none"; dock.innerHTML = ""; adv.style.display = "none"; clearHero(); clearBoard(); } }
+  /** where a two-line status line ends, whether or not one is showing: the table is sized around this, so that it does not re-zoom
+   *  every time the line appears or goes (measured and put back in the same frame, nothing is painted in between) */
+  function statusBottom() {
+    const d = status.style.display, html = status.innerHTML; status.style.display = ""; status.innerHTML = "&nbsp;<small>&nbsp;</small>";
+    const b = status.getBoundingClientRect().bottom; status.style.display = d; status.innerHTML = html; return b;
+  }
   function showBanner(text, kind, sub, ms) { banner.className = "pk-banner" + (kind === "lose" ? " lose" : ""); banner.innerHTML = esc(text) + (sub ? "<small>" + esc(sub) + "</small>" : ""); void banner.offsetWidth; banner.classList.add("on"); clearTimeout(showBanner._t); showBanner._t = setTimeout(() => banner.classList.remove("on"), ms || 2300); }
   function showToast(t, ms) { toast.textContent = t; toast.classList.add("on"); clearTimeout(showToast._t); showToast._t = setTimeout(() => toast.classList.remove("on"), ms || 2600); }
   function setHintOn(on) { hintBtn.classList.toggle("on", !!on); if (!on) { adv.style.display = "none"; } }
@@ -876,5 +882,5 @@ export function createUI({ parent, prefs, save, hooks }) {
   requestAnimationFrame(padLoop);
   window.addEventListener("gamepadconnected", () => showToast("Controller connected: d-pad / stick to move, A to select, B to go back"));
 
-  return { root, hud, el, stack, hero, boardEl, setHero, clearHero, setHeroLabel, heroPeek, setHeroResult, setHeroPlate, setHeroSit, setBoard, setBoardResult, clearBoard, setLook, setLayout, cardEl, setBalance, setInfo, setStatus, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, chipsOut,  openRules, openCheat, openStats, openSettings, openStyle, openAvatars, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
+  return { root, hud, el, stack, hero, boardEl, setHero, clearHero, setHeroLabel, heroPeek, setHeroResult, setHeroPlate, setHeroSit, setBoard, setBoardResult, clearBoard, setLook, setLayout, cardEl, setBalance, setInfo, setStatus, statusBottom, showHud, showBanner, showToast, setAdvisor, setHintOn, setDock, setTimerFrac, setRaiseValue, raiseValue, hasDock, plateHtml, menuMain, pickCash, pickTourney, chipsOut,  openRules, openCheat, openStats, openSettings, openStyle, openAvatars, deckThumb, clearShield: () => root.querySelectorAll(".pk-shield").forEach((e) => e.remove()), openHistory, openLayer, closeLayer, layerOpen, shield, showInfo, closeInfo, miniCards, setLayerCb: (f) => { layerCb = f; }, esc, fmt, ic, avatarSvg, get actHandler() { return actHandler; } };
 }

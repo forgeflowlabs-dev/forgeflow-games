@@ -431,7 +431,7 @@ def t_bet(br, errs):
         ctx, p = new_page(br, "desk1", errs, "bet-" + stake)
         p.evaluate("__pk.setChips(200000)"); p.evaluate("__pk.fast(true)")
         if stake == "tourney":
-            act(p, "mode:tourney"); act(p, "pt:size:6"); act(p, "pt:buyIn:50"); act(p, "pt:level:easy"); act(p, "pt:go")
+            act(p, "mode:tourney"); act(p, "pt:size:6"); act(p, "pt:buyIn:500"); act(p, "pt:level:easy"); act(p, "pt:go")
         else:
             act(p, "mode:cash"); act(p, "pc:stake:" + stake); act(p, "pc:seats:6"); act(p, "pc:level:easy"); act(p, "pc:go")
         p.wait_for_function("__pk.state().inGame", timeout=60000)
