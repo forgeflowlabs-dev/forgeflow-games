@@ -126,6 +126,7 @@
 
 import { S } from "../core/settings.js";
 import { TIER, PRESSURE } from "./combatData.js";
+import { rngNext, rngSeed } from "../core/rng.js";
 
 /** TEST mode's effective level: opens every realm's pack table at once for a
  *  testing session (owner 2026-08-16). */
@@ -394,6 +395,13 @@ export class Encounters {
         this._bearSeq = [0, 0];
         /** Composition-jitter step. */
         this._mixSeq = 0;
+        /** The director's own deterministic random stream (core/rng.js):
+         *  pack pick, anchor jitter, scatter ring, stagger and the spawn-level
+         *  roll. Fixed seed, so two directors fed the same frames make the
+         *  same choices (ARCHITECTURE §6: no Math.random); the draws are the
+         *  same [0, 1) uniform the platform RNG returned. */
+        this._rng = new Uint32Array(1);
+        this._rng[0] = rngSeed(0x454e43, 0x4f554e54);
         /** Scratch member list for the composition jitter (no per-spawn
          *  array allocation). @type {(string|null)[]} */
         this._mix = new Array(MAX_PACK).fill(null);
@@ -625,7 +633,7 @@ export class Encounters {
         const lv = (typeof level === "number" && level >= 1)
             ? Math.round(level)
             // realm, not the unit key — bands are per-realm (QA #17).
-            : this.data.enemyLevelFor(this.realm, this._level());
+            : this.data.enemyLevelFor(this.realm, this._level(), rngNext(this._rng, 0));
         const id = this.enemies.spawn(key, x, z, lv);
         return (typeof id === "number" && id > 0) ? id : -1;
     }
@@ -751,7 +759,8 @@ export class Encounters {
             }
             // Band scaling keys off the REALM, not the unit — passing the
             // unit key here read SCALING.bands["rime_imp"] and crashed boot.
-            const lv = this.data.enemyLevelFor(this.realm, this._level());
+            const lv = this.data.enemyLevelFor(this.realm, this._level(),
+                rngNext(this._rng, 0));
             const id = this.enemies.spawn(key, x, z, lv);
             if (typeof id !== "number" || id <= 0) continue; // runtime full
 
@@ -827,7 +836,7 @@ export class Encounters {
             sl.nextAt = this.time + 1;
             return;
         }
-        let r = (Math.random() * n) | 0;
+        let r = (rngNext(this._rng, 0) * n) | 0;
         for (let i = 0; i < PACKS.length; i++) {
             if (PACKS[i].realm !== this.realm || PACKS[i].gate > lv) continue;
             if (r === 0) {
@@ -908,11 +917,11 @@ export class Encounters {
         this._lastBearOffset = bear;
 
         for (let t = 0; t < PLACE_TRIES; t++) {
-            const ang = t === 0 ? 0 : (Math.random() * 2 - 1) * PLACE_JITTER;
+            const ang = t === 0 ? 0 : (rngNext(this._rng, 0) * 2 - 1) * PLACE_JITTER;
             const ca = Math.cos(ang), sa = Math.sin(ang);
             const dx = dirX * ca - dirZ * sa;
             const dz = dirX * sa + dirZ * ca;
-            const dist = SPAWN_MIN + Math.random() * (SPAWN_MAX - SPAWN_MIN);
+            const dist = SPAWN_MIN + rngNext(this._rng, 0) * (SPAWN_MAX - SPAWN_MIN);
             const ax = c.position.x + dx * dist;
             const az = c.position.z + dz * dist;
             if (!ignoreAreas && this._areaBlocked(ax, az)) continue;
@@ -943,19 +952,19 @@ export class Encounters {
         const pack = PACKS[p];
         const n = Math.min(pack.units.length, MAX_PACK);
         const units = exact ? pack.units : this._jitterComposition(pack, n);
-        const phase = Math.random() * TWO_PI;
+        const phase = rngNext(this._rng, 0) * TWO_PI;
         let t = this.time;
         sl.qCount = 0;
         sl.qNext = 0;
         for (let i = 0; i < n && sl.qCount < MAX_PACK; i++) {
             const a = phase + (i / n) * TWO_PI;
-            const r = SCATTER_MIN + Math.random() * (SCATTER_MAX - SCATTER_MIN);
+            const r = SCATTER_MIN + rngNext(this._rng, 0) * (SCATTER_MAX - SCATTER_MIN);
             const q = sl.qCount++;
             sl.qKey[q] = units[i];
             sl.qX[q] = ax + Math.cos(a) * r;
             sl.qZ[q] = az + Math.sin(a) * r;
             sl.qAt[q] = t;
-            t += STAGGER_MIN + Math.random() * (STAGGER_MAX - STAGGER_MIN);
+            t += STAGGER_MIN + rngNext(this._rng, 0) * (STAGGER_MAX - STAGGER_MIN);
         }
         sl.x = ax;
         sl.z = az;

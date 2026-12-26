@@ -4,7 +4,7 @@
  * `ping()` and the `blips` array are the ready seam).
  *
  * North-up fixed map, rotating player wedge — the ARPG standard, and the
- * cheap one: the terrain layer redraws only every REDRAW_MS on a small
+ * cheap one: the terrain layer redraws only every REDRAW_FRAMES on a small
  * offscreen grid (heightAt samples -> shaded ImageData, scaled up by the
  * canvas), while the wedge layer redraws every frame for free. Total cost:
  * ~1.6k height samples five times a second, nothing in the render path.
@@ -36,7 +36,14 @@ const Q_SHRINES = 7, Q_CACHES = 15, Q_TRIALS = 3, Q_BOUNTIES = 3;
 const MEDAL_RING = ["rgba(205, 228, 244, 0.75)", "#e3a877", "#d9e6f0", "#ffd98a"];
 /** Terrain grid resolution (samples per side) and refresh cadence. */
 const GRID = 44;
-const REDRAW_MS = 200;
+/** Terrain refresh cadence in update() calls — 12 = 200 ms at 60 Hz. A frame
+ *  COUNT, not a performance.now() deadline: the wall-clock read boxed a
+ *  double every frame (lane HUNT hunt_hud_alloc: 15.1 B/call, all of it the
+ *  clock), and update() is handed no dt (main.js calls it bare). */
+const REDRAW_FRAMES = 12;
+/** A jump this far (m) since the last terrain draw redraws at once — fast
+ *  travel / realm entry / respawn never shows the old ground for 12 frames. */
+const REDRAW_JUMP_SQ = 12 * 12;
 
 const CSS = `
 #minimap {
@@ -81,7 +88,7 @@ export class Minimap {
         this.controller = controller;
         this.terrain = terrain;
 
-        /** Terrain layer: drawn from the offscreen grid every REDRAW_MS. */
+        /** Terrain layer: drawn from the offscreen grid every REDRAW_FRAMES. */
         this._tc = el.querySelector(".mm-t");
         this._tc.width = this._tc.height = GRID;
         this._tctx = this._tc.getContext("2d");
@@ -91,7 +98,11 @@ export class Minimap {
         this._octx = this._oc.getContext("2d");
 
         this._img = this._tctx.createImageData(GRID, GRID);
-        this._nextRedraw = 0;
+        /** Frames since the last terrain draw (starts due: first shown frame
+         *  draws) and the rider position it was drawn around. Integer
+         *  counter + typed cell: no boxed doubles on the frame path. */
+        this._sinceRedraw = REDRAW_FRAMES;
+        this._drawnAt = new Float64Array(2);
 
         /**
          * Combat seam: world-space markers, drawn as pips. Enemies will push
@@ -249,10 +260,13 @@ export class Minimap {
             }
             if (this._qDirty) this._refreshQuest();
         }
-        const now = performance.now();
-        if (now >= this._nextRedraw) {
-            this._nextRedraw = now + REDRAW_MS;
-            this._redrawTerrain(c.position.x, c.position.z);
+        const px = c.position.x, pz = c.position.z;
+        const jx = px - this._drawnAt[0], jz = pz - this._drawnAt[1];
+        if (++this._sinceRedraw >= REDRAW_FRAMES || jx * jx + jz * jz > REDRAW_JUMP_SQ) {
+            this._sinceRedraw = 0;
+            this._drawnAt[0] = px;
+            this._drawnAt[1] = pz;
+            this._redrawTerrain(px, pz);
         }
         this._drawOverlay(c);
     }

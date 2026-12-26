@@ -92,6 +92,32 @@ export const PAIR_LABEL = Object.freeze(Object.fromEntries(PAIR_KEYS.map((k) => 
 })));
 
 /**
+ * [F1] The pair keys whose Warden is already dead in a save's
+ * `bossesKilled` map, in play order. The map carries two spellings of one
+ * kill (both written by the shipped v1-v3 code): bossEncounters' realm-keyed
+ * flag "<realm>:<kind>" and progression._onKill's DISPLAY-NAME flag (the
+ * roster name, e.g. "The Icewall"). Either counts. Pure; event-scoped.
+ * @param {Record<string, boolean>|null|undefined} killed
+ * @returns {string[]}
+ */
+export function killedPairs(killed) {
+    const out = [];
+    if (!killed || typeof killed !== "object") return out;
+    for (let i = 0; i < PAIR_KEYS.length; i++) {
+        const k = PAIR_KEYS[i];
+        let dead = !!killed[k.replace(".", ":")];
+        const name = BOSS_NAMES[k];
+        if (!dead && name) {
+            for (const n in killed) {
+                if (killed[n] && (n === name || n.indexOf(name + " (") === 0)) { dead = true; break; }
+            }
+        }
+        if (dead) out.push(k);
+    }
+    return out;
+}
+
+/**
  * A boon's display row. STORY first; the effect table's id is the fallback
  * name so a missing story row can never render blank.
  * @param {string} id @returns {{id:string, name:string, effect:string, flavor:string}}
@@ -162,7 +188,7 @@ export class Boons {
         });
         this._offSave2 = registerSection(this.progression, "boonOffers", {
             serialize: () => this.pending.slice(),
-            deserialize: (v) => {
+            deserialize: (v, info) => {
                 this.pending = [];
                 if (Array.isArray(v)) {
                     for (let i = 0; i < v.length; i++) {
@@ -173,6 +199,7 @@ export class Boons {
                         }
                     }
                 }
+                if (info && info.legacy) this._backfillLegacy(info);
             },
         });
         this._apply();
@@ -282,6 +309,50 @@ export class Boons {
     }
 
     // ------------------------------------------------------------- internals
+
+    /**
+     * [F1] LEGACY BACKFILL (hunt repro hunt_legacy_boons.mjs). A v1-v3
+     * character can carry Wardens that died before boons existed; offers are
+     * minted only by a LIVE 'boss:killed' {first: true}, and a dead Warden
+     * is never re-offered, so those pairs stayed "locked" for the rest of the
+     * run. On a legacy load every dead Warden whose pair is neither chosen
+     * nor pending joins `pending` — exactly the state a first kill leaves
+     * behind (QUEST §4.1).
+     *
+     * EXACTLY ONCE: this is a pure function of the legacy blob (deserialize
+     * rebuilds `pending` from it every time), and the first save after a
+     * CONTINUE writes a v4 blob carrying the backfilled `boonOffers`, which is
+     * never legacy again — so a reload before that save backfills the same
+     * pairs, never more.
+     *
+     * HOW IT IS OFFERED (spec choice): the same way a fresh kill is — on the
+     * CONTINUE load ('load', not the boot-time 'register' read, so a player
+     * who chooses NEW RUN on the title never sees them) each pair is
+     * announced as 'boon:offer', and the boon pick opens it 1.5 s of game
+     * time into play; Esc defers it to any activated shrine's Boons page,
+     * as for any offer.
+     * @param {{reason?: string}} info @returns {void}
+     */
+    _backfillLegacy(info) {
+        const P = this.progression;
+        const dead = killedPairs(P ? P.bossesKilled : null);
+        const added = [];
+        for (let i = 0; i < dead.length; i++) {
+            const k = dead[i];
+            if (this.picks[k] !== undefined || this.pending.indexOf(k) >= 0) continue;
+            this.pending.push(k);
+            added.push(k);
+        }
+        this.legacyBackfilled = added;
+        if (info.reason !== "load" || !this.bus) return;
+        for (let i = 0; i < added.length; i++) {
+            const k = added[i];
+            this.bus.emit("boon:offer", {
+                bossKey: k, pair: this.pair(k),
+                boss: BOSS_NAMES[k] || PAIR_LABEL[k] || k, legacy: true,
+            });
+        }
+    }
 
     _apply() {
         const ids = this.activeIds();

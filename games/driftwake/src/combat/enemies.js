@@ -50,6 +50,7 @@ import { ENEMIES as COMBAT_ROWS } from "./combatData.js";
 import { ROSTER, MESH_REUSE, ROLE_KIT } from "./roster.js";
 import { Pathing } from "./pathing.js";
 import { sfx } from "../audio/sfx.js";
+import { rngNext, rngSeed } from "../core/rng.js";
 
 /** Pool size (owner brief). Unchanged: the director's ceiling is MAX_PACK 8
  *  (encounters.js) and ALIVE_CAP is 6/8/8 per realm, so 24 still leaves 16
@@ -737,6 +738,13 @@ export class Enemies {
         this.coresBroken = new Uint8Array(ENEMY_MAX);
         this.reformHp = new Float32Array(ENEMY_MAX);      // pile/core pool
         this.reformed = new Uint8Array(ENEMY_MAX);        // already used once
+        /** Per-unit deterministic random stream (core/rng.js) — every AI /
+         *  spawn / death-spray draw this module makes reads its OWN unit's
+         *  cell, seeded at spawn from the registry id + unit + spawn point, so
+         *  identical spawns in identical worlds draw identical values and one
+         *  unit's draws never shift another's (ARCHITECTURE §6: no
+         *  Math.random). Same [0, 1) uniform the platform RNG returned. */
+        this.rng = new Uint32Array(ENEMY_MAX);
 
         // ------------------------------------------------- projectile SoA pool
         this.boltAlive = new Uint8Array(BOLT_MAX);
@@ -843,7 +851,8 @@ export class Enemies {
         this.level[i] = lvl;
         this.x[i] = x; this.y[i] = y; this.z[i] = z;
         this.homeX[i] = x; this.homeZ[i] = z;
-        this.yaw[i] = Math.random() * Math.PI * 2;
+        this.rng[i] = rngSeed(id, k, Math.round(x * 16), Math.round(z * 16));
+        this.yaw[i] = rngNext(this.rng, i) * Math.PI * 2;
         // A unit whose special says it starts buried does exactly that.
         this.state[i] = u.buriedM > 0 ? ST_BURIED : ST_IDLE;
         this.stateT[i] = 0;
@@ -856,9 +865,9 @@ export class Enemies {
         this.flash[i] = 0;
         this.lunge[i] = 0;
         this.submerge[i] = u.buriedM > 0 ? 1 : 0;
-        this.orbitR[i] = ORBIT_MIN + Math.random() * ORBIT_SPAN;   // §3.1
-        this.strafeDir[i] = Math.random() < 0.5 ? -1 : 1;
-        this.strafeT[i] = STRAFE_MIN_S + Math.random() * STRAFE_RAND_S;
+        this.orbitR[i] = ORBIT_MIN + rngNext(this.rng, i) * ORBIT_SPAN;   // §3.1
+        this.strafeDir[i] = rngNext(this.rng, i) < 0.5 ? -1 : 1;
+        this.strafeT[i] = STRAFE_MIN_S + rngNext(this.rng, i) * STRAFE_RAND_S;
         this.blinkCd[i] = 0;
         this.blinkUsed[i] = 0;
         this.aimedT[i] = 0;
@@ -1253,7 +1262,7 @@ export class Enemies {
                 if (this._perceives(i, u, dist, ux, uz, 1)) {
                     // §4.1 Idle → Alert → Combat, never Idle → Combat.
                     this.state[i] = ST_ALERTED;
-                    this.stateT[i] = ALERT_STAGGER_MIN + Math.random() * ALERT_STAGGER_RAND;
+                    this.stateT[i] = ALERT_STAGGER_MIN + rngNext(this.rng, i) * ALERT_STAGGER_RAND;
                     this._propagate(i);
                 }
                 break;
@@ -1271,7 +1280,7 @@ export class Enemies {
                 }
                 if (dist <= u.buriedM) {
                     this.state[i] = ST_ALERTED;
-                    this.stateT[i] = ALERT_STAGGER_MIN + Math.random() * ALERT_STAGGER_RAND;
+                    this.stateT[i] = ALERT_STAGGER_MIN + rngNext(this.rng, i) * ALERT_STAGGER_RAND;
                     this._propagate(i);
                 }
                 break;
@@ -1443,7 +1452,7 @@ export class Enemies {
                         // §3.2 rules 2 + 4 — free the stealth slot after 2 s and
                         // re-stalk after a 6–10 s cadence from ≥20 m out.
                         this._stealthFreeAt = this._time + STEALTH_LOCK_S;
-                        this.openerCd[i] = OPENER_MIN_S + Math.random() * OPENER_RAND_S;
+                        this.openerCd[i] = OPENER_MIN_S + rngNext(this.rng, i) * OPENER_RAND_S;
                         this.state[i] = ST_RETREAT;
                     } else if (u.role === R_RAIDER && u.burst > u.speed) {
                         // §3.6 — raiders disengage after the trade, then come
@@ -1679,7 +1688,7 @@ export class Enemies {
         this.strafeT[i] -= dt;
         if (this.strafeT[i] <= 0) {
             this.strafeDir[i] = /** @type {1|-1} */ (-this.strafeDir[i]);
-            this.strafeT[i] = STRAFE_MIN_S + Math.random() * STRAFE_RAND_S;
+            this.strafeT[i] = STRAFE_MIN_S + rngNext(this.rng, i) * STRAFE_RAND_S;
         }
         if (dist < STANDOFF_NEAR) {
             this._requestClip(i, u.walkClip, -1);
@@ -1757,7 +1766,7 @@ export class Enemies {
         this.strafeT[i] -= dt;
         if (this.strafeT[i] <= 0) {
             this.strafeDir[i] = /** @type {1|-1} */ (-this.strafeDir[i]);
-            this.strafeT[i] = STRAFE_MIN_S + Math.random() * STRAFE_RAND_S;
+            this.strafeT[i] = STRAFE_MIN_S + rngNext(this.rng, i) * STRAFE_RAND_S;
         }
     }
 
@@ -1984,7 +1993,7 @@ export class Enemies {
 
     /** Escape tool: Glimmer Blink / Mirage Step / Smoke-step (§3.3). */
     _blink(i, u, ux, uz) {
-        const side = Math.random() < 0.5 ? -1 : 1;
+        const side = rngNext(this.rng, i) < 0.5 ? -1 : 1;
         let bx = -ux * 0.7 - uz * side * 0.7;
         let bz = -uz * 0.7 + ux * side * 0.7;
         const bl = Math.sqrt(bx * bx + bz * bz) || 1;
@@ -2143,7 +2152,7 @@ export class Enemies {
             const dz = this.z[j] - this.z[i];
             if (dx * dx + dz * dz <= r2) {
                 this.state[j] = ST_ALERTED;
-                this.stateT[j] = ALERT_STAGGER_MIN + Math.random() * ALERT_STAGGER_RAND;
+                this.stateT[j] = ALERT_STAGGER_MIN + rngNext(this.rng, j) * ALERT_STAGGER_RAND;
             }
         }
     }
@@ -2239,7 +2248,7 @@ export class Enemies {
         this.strafeT[i] -= dt;
         if (this.strafeT[i] <= 0) {
             this.strafeDir[i] = /** @type {1|-1} */ (-this.strafeDir[i]);
-            this.strafeT[i] = STRAFE_MIN_S + Math.random() * STRAFE_RAND_S;
+            this.strafeT[i] = STRAFE_MIN_S + rngNext(this.rng, i) * STRAFE_RAND_S;
         }
     }
 
@@ -2340,12 +2349,12 @@ export class Enemies {
         const cy = this.y[i] + u.height * 0.5;
         for (let n = 0; n < 14; n++) {
             const a = (n / 14) * Math.PI * 2;
-            const up = 1.5 + Math.random() * 2.5;
-            const out = 2 + Math.random() * 3;
+            const up = 1.5 + rngNext(this.rng, i) * 2.5;
+            const out = 2 + rngNext(this.rng, i) * 3;
             this.spray.emit(
                 this.x[i], cy, this.z[i],
                 Math.cos(a) * out, up, Math.sin(a) * out,
-                n < 6 ? 0.16 : 0.09, 0.7 + Math.random() * 0.4,
+                n < 6 ? 0.16 : 0.09, 0.7 + rngNext(this.rng, i) * 0.4,
                 n < 6 ? 1 : 0, n < 6 ? 1.1 : 5.2
             );
         }

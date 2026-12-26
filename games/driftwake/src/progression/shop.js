@@ -55,6 +55,7 @@
 import { TIER } from "../combat/damageable.js";
 import { STORY } from "../quests/storyText.js";
 import { registerSection } from "./modifiers.js";
+import { killedPairs } from "./boons.js";
 
 /** Rank prices (QUEST §4.3). */
 export const RANK_PRICES = Object.freeze([60, 90, 130, 180, 240]);
@@ -156,9 +157,34 @@ export class Shop {
         };
         section("wakeGlass", {
             serialize: () => this._glass,
-            deserialize: (v) => {
+            deserialize: (v, info) => {
                 this._glass = Math.max(0, Math.floor(+v || 0));
-                this._changed(0, "load");
+                // [F1] LEGACY BACKFILL: a v1-v3 character's Wardens died
+                // before Wake Glass existed, so their §4.3 first-kill payout
+                // (100 mini / 150 realm) was never minted — it is paid live
+                // only on 'boss:killed' {first: true}, which a dead Warden
+                // never fires again. Paid here, from the legacy blob, so it
+                // is a pure function of that blob: the first v4 save carries
+                // it and is never legacy again (exactly once; boons.js
+                // `_backfillLegacy` is the same rule for the pairs).
+                let back = 0;
+                if (info && info.legacy) {
+                    const P = this.progression;
+                    const dead = killedPairs(P ? P.bossesKilled : null);
+                    for (let i = 0; i < dead.length; i++) {
+                        back += BOSS_GLASS[dead[i].slice(dead[i].indexOf(".") + 1)] || 0;
+                    }
+                    this._glass += back;
+                }
+                this.legacyGlass = back;
+                this._changed(back, back > 0 ? "legacy-bosses" : "load");
+                if (back > 0 && info.reason === "load" && this.bus) {
+                    this.bus.emit("reward", {
+                        kind: "glass", id: "glass.boss",
+                        name: STORY.ui ? STORY.ui.currency : "Wake Glass",
+                        desc: "", amount: back, granted: true, legacy: true,
+                    });
+                }
             },
         });
         section("shop", {

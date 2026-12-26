@@ -11,3 +11,6 @@ _shots/bootcheck.png
 # Python bytecode from the harness scripts.
 __pycache__/
 *.pyc
+
+# Baked heightfields for the headless world (49 MB; regenerated, never committed).
+_harness/_wa_heights/

@@ -276,6 +276,29 @@ export class Progression {
         /** Live position provider, set by main.js. Null in bare harnesses.
          *  @type {(() => {x:number, z:number, facing:number, realm:string})|null} */
         this._posFor = null;
+        /**
+         * [F1] IS A RUN IN THE LIVE WORLD? False from construction until
+         * PLAY (`newGame`) or CONTINUE (`continueRun`). The page boots to the
+         * TITLE with the saved run LOADED into these fields but the world at
+         * the boot spawn (Cold, 0,0) — so a `save()` there (the tab-close
+         * `beforeunload`, any stray event save) would write the boot spawn
+         * over the run's real stand: the 2026-10-04 hunt repro, "ash
+         * 123.5,-45.25 -> cold 0,0; CONTINUE no longer resumes". Nothing on
+         * the title is newer than the blob on disk, so `save()` is a no-op
+         * until a run is live.
+         */
+        this._runLive = false;
+        /**
+         * [F1] IS THE CHARACTER STANDING WHERE THE RUN STANDS? A CONTINUE
+         * restores the stand AFTER `continueRun()` — across a realm switch,
+         * asynchronously — so until then the controller is still at the boot
+         * spawn in the boot realm. While false, `save()` writes `savedPos`
+         * (the stand being restored) instead of the live controller, and the
+         * shrine touch scan does not run. Set by `standRestored()` (main.js
+         * calls it from the CONTINUE placement) or by the first LIVE frame in
+         * the saved realm; a NEW RUN starts on the spawn, so it is live at once.
+         */
+        this._standLive = false;
         /** @type {string[]} shrine boon picks (§8.3; P3.3 populates). */
         this.boons = [];
         /** @type {string[]} */
@@ -708,12 +731,31 @@ export class Progression {
             }
         }
 
+        // ---- [F1] the restored stand goes live on the first LIVE frame in
+        // the saved realm (main.js also says so explicitly from its CONTINUE
+        // placement — this covers any caller that does not).
+        if (!this._standLive && dt > 0 &&
+            (!this.savedPos || this.savedPos.realm === this.realm)) {
+            this._standLive = true;
+        }
+
         // ---- §8.1 shrine activation by touch. BEFORE the death block, so a
         // player who dies standing on a shrine has already activated it and
         // respawns there rather than at whatever they touched last. Skipped
         // while dead: the corpse must not re-target the network during the
         // fade, and `_respawn()` teleports through the radius.
-        if (!this.dead) this._touchShrines();
+        //
+        // [F1] Skipped on FROZEN frames (dt 0) too: a touch is the player
+        // ARRIVING, and nobody arrives anywhere while time is held. The frozen
+        // frames are exactly where the position is stale — a cross-realm fast
+        // travel holds the modal pause through `enterRealm`, and from
+        // 'realm:entered' (which relabels `this.realm`) until the shrine
+        // menu's `_place` the controller still stands on the ORIGIN shrine,
+        // so the scan lit the origin's id in the DESTINATION realm (hunt
+        // repro: Sand shrine_e lit by a Cold->Sand travel in 3 of 4 sky.solve
+        // frame counts). Same for the title screen (boot spawn vs the loaded
+        // `lastShrineId`) and a CONTINUE whose stand is not restored yet.
+        if (!this.dead && dt > 0 && this._standLive) this._touchShrines();
 
         // ---- death → fade → respawn (§8.1).
         const c = this.controller;
@@ -879,21 +921,62 @@ export class Progression {
         this._refreshNeed();
         this._unlockCheck();
         this._applyLevelStats(true);
+        // [F1] the run is live, and a new run stands on the boot spawn — the
+        // world the title screen already shows.
+        this._runLive = true;
+        this._standLive = true;
         this.save();
+        bus.emit("run:loaded", { reason: "new", realm: this.realm });
     }
 
     /**
      * Resume the saved run. The blob was already read at construction, so
      * this re-applies it (a NEW RUN may have overwritten live state) and
      * hands the player back their pools.
+     *
+     * [F1] Then announces 'run:loaded' {reason: 'continue'} so systems whose
+     * WORLD state is derived from the loaded record re-derive it — the boss
+     * director re-raises a standing realm gate (before this, only a realm
+     * CHANGE did, so a CONTINUE in the gate's own realm left quest step
+     * "Cross the Drift" with no portal and no waypoint). The stand itself is
+     * not live yet: main.js restores it (`standRestored()`).
      * @returns {void}
      */
     continueRun() {
         this.load();
         this._applyLevelStats(true);
+        this._runLive = true;
+        this._standLive = !this.savedPos;
+        bus.emit("run:loaded", { reason: "continue", realm: this.realm });
+    }
+
+    /**
+     * [F1] Hand the run to the live world AS IT STANDS, with no PLAY and no
+     * CONTINUE: main.js's AUTOPLAY boot (automation — no title screen, the
+     * pre-shell behaviour where the loaded character simply plays from the
+     * boot spawn) and bare harnesses that drive a world directly. Every save
+     * from here carries the live position, exactly as before the title guard.
+     * @returns {void}
+     */
+    goLive() {
+        this._runLive = true;
+        this._standLive = true;
+    }
+
+    /**
+     * [F1] The CONTINUE placement has put the character on the saved stand
+     * (main.js onContinue, after any realm switch). From here on every save
+     * carries the live position and the shrine touch scan runs again.
+     * @returns {void}
+     */
+    standRestored() {
+        this._standLive = true;
     }
 
     save() {
+        // [F1] No run in the live world (the title screen): the blob on disk
+        // IS the run, and nothing here is newer. See `_runLive`.
+        if (!this._runLive) return;
         this.lastSeenTs = Date.now();
         // v4: start from whatever the loaded blob carried beyond the core —
         // sections whose owner has not registered (yet), and v3's `boons` —
@@ -928,7 +1011,9 @@ export class Progression {
             // v3: the exact stand the run ended on. Provider over stored
             // state so every save — level ding, boss flag, autosave tick —
             // carries the CURRENT position without a second call site.
-            pos: this._posFor ? this._posFor() : this.savedPos,
+            // [F1] ...once the stand is live: before a CONTINUE has put the
+            // character back on it, the stand being restored is the truth.
+            pos: (this._standLive && this._posFor) ? this._posFor() : this.savedPos,
             // v4 core.
             shrinesLit: {
                 cold: this.litShrines("cold").slice(),

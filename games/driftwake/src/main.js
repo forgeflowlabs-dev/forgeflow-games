@@ -1519,6 +1519,11 @@ async function boot() {
             } catch (e) { /* see above */ }
         }
 
+        /** [F1] A CONTINUE is switching realms to the saved stand: time
+         *  stays held until the placement lands (see onContinue), and a
+         *  pause/RESUME in that window must not release it early. */
+        let restoringStand = false;
+
         const shell = new FFG.Shell({
             parent: document.body,
             title: "DRIFTWAKE",
@@ -1547,14 +1552,35 @@ async function boot() {
                         if (character.velocity) character.velocity.set(0, 0, 0);
                         character.facing = sp.facing;
                         rig.yaw = sp.facing;
+                        // [F1] the character IS on the run's stand now: saves
+                        // carry the live position again and shrine touches
+                        // resume (see progression `_standLive`).
+                        progression.standRestored();
                     };
                     if (sp.realm && sp.realm !== realmToken) {
-                        enterRealm(sp.realm).then(place, place);
+                        // [F1] HOLD TIME through the realm switch. It used to
+                        // be released at once, so for the whole body fetch +
+                        // sky solve the run played LIVE at the boot spawn in
+                        // Cold — packs could walk up, the touch scan saw the
+                        // Cold spawn shrine, the heartbeat saved — before the
+                        // teleport landed. Released by the placement, unless
+                        // the player paused meanwhile (the shell's RESUME
+                        // releases it then).
+                        S.freezeTime = true;
+                        restoringStand = true;
+                        const land = () => {
+                            place();
+                            restoringStand = false;
+                            if (shell.phase === "playing") S.freezeTime = false;
+                        };
+                        enterRealm(sp.realm).then(land, land);
                     } else {
                         place();
+                        S.freezeTime = false;
                     }
+                } else {
+                    S.freezeTime = false;
                 }
-                S.freezeTime = false;
                 armMusic();
                 if (hint) {
                     hint.classList.add("show");
@@ -1609,7 +1635,7 @@ async function boot() {
                 try { document.exitPointerLock(); } catch (e) { /* nothing held it */ }
             },
             onResume: () => {
-                S.freezeTime = false;
+                S.freezeTime = restoringStand;   // [F1] held until the stand lands
                 lockPointer();
             },
             // The shell already drives its own element's `.volume`; this is the
@@ -1673,6 +1699,12 @@ async function boot() {
         }
     })();
     if (!AUTOPLAY) S.freezeTime = true;
+    // [F1] Without a title screen there is no PLAY/CONTINUE to hand the run
+    // to the world — automation plays the loaded character from the boot
+    // spawn at once (the pre-shell behaviour), so the run is live now. With
+    // the menu, progression stays OFF the save until PLAY or CONTINUE: a
+    // title-screen save would write the boot spawn over the saved stand.
+    else progression.goLive();
 
     requestAnimationFrame(frame);
 

@@ -49,7 +49,7 @@ ROOT = HERE.parents[2]
 PORT = 8930
 URL = "http://localhost:%d/games/driftwake/index.html?menu=1" % PORT
 FLAGS = ["--ignore-gpu-blocklist", "--use-angle=d3d11", "--disable-gpu-sandbox",
-         "--enable-gpu-rasterization", "--disable-features=CalculateNativeWinOcclusion"]
+         "--enable-gpu-rasterization", "--force_high_performance_gpu", "--disable-features=CalculateNativeWinOcclusion"]
 SHOTS = GAME / "_shots"
 PAGE_JS = (HERE / "qa_meaning_page.js").read_text(encoding="utf-8")
 OUT_JSON = HERE / "qa_meaning_out.json"

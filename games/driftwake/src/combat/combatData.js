@@ -36,6 +36,7 @@
  */
 
 import { TIER } from "./damageable.js";
+import { rngNext, rngSeed } from "../core/rng.js";
 
 export { TIER };
 
@@ -834,10 +835,16 @@ export function scaleDmg(base, eL) {
     return base * Math.pow(SCALING.dmgPerLevel, eL - SCALING.anchorLevel);
 }
 
+/** Fallback level-roll stream for callers that pass no `roll`. */
+const _levelRng = new Uint32Array(1);
+_levelRng[0] = rngSeed(0x4c564c, 0x524f4c4c);
+
 /**
  * Spawn level for a realm (progression §5.1). Regular spawns roll the
- * −1/0/+1 (25/50/25) offset; pass `roll` for determinism (tests, seeded
- * spawners), else Math.random() — spawn-time only, never per-frame.
+ * −1/0/+1 (25/50/25) offset; callers pass `roll` from their own seeded stream
+ * (encounters.js does). Omitted, the roll comes off this module's
+ * deterministic stream (core/rng.js, fixed seed) — the platform RNG is
+ * forbidden (ARCHITECTURE §6). Spawn-time only, never per-frame.
  * @param {"cold"|"sand"|"ash"} realm
  * @param {number} playerL
  * @param {number} [roll] 0..1
@@ -857,7 +864,7 @@ export function enemyLevelFor(realm, playerL, roll, kind) {
             Math.max(min + SCALING.minibossOverBandMin,
                 playerL + SCALING.minibossOffset));
     }
-    const r = roll == null ? Math.random() : roll;
+    const r = roll == null ? rngNext(_levelRng, 0) : roll;
     const off = r < SCALING.spawnOffsetOdds[0] ? -1 :
         r < SCALING.spawnOffsetOdds[1] ? 0 : 1;
     return Math.min(max, Math.max(min, playerL + off));

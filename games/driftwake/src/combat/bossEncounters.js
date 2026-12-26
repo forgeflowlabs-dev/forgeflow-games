@@ -353,6 +353,46 @@ export class BossEncounters {
         this.patternOpened = 0;
         this.speedBase = 0;
         this.phase2At = 0;
+
+        /**
+         * [F1] THE RUN WAS (RE)LOADED — progression's 'run:loaded' (PLAY or
+         * CONTINUE). The gate MESH is derived from the gate RECORD, and until
+         * now only a realm CHANGE re-derived it (`setRealm`). A CONTINUE in
+         * the realm the page boots in (Cold) changes no realm, so a run saved
+         * between the realm-boss kill and the step through the gate came back
+         * with the record in `progression.bossGates` and no gate: quest step
+         * "Cross the Drift" had no portal and no waypoint, and the boss is
+         * never re-offered — a hard soft-lock (hunt repro
+         * hunt_continue_gate.mjs). A CONTINUE in Sand/Ash goes through
+         * `enterRealm` -> `setRealm` and was already re-raised there; this
+         * sync is idempotent with it.
+         */
+        this._offRun = bus.on("run:loaded", (p) => this._onRunLoaded(p));
+    }
+
+    /**
+     * [F1] Re-derive the run-scoped state from the record just loaded.
+     * A NEW RUN forgets this director's own kill/gate records (progression
+     * cleared its mirror of both); then the gate mesh follows the current
+     * realm's record — raised if it has one, dropped if the gate on screen
+     * belongs to no record any more. An event edge, never a frame path.
+     * @param {{reason?:string}|null} p
+     * @returns {void}
+     */
+    _onRunLoaded(p) {
+        if (p && p.reason === "new") {
+            this._killed = Object.create(null);
+            this._gates = Object.create(null);
+        }
+        if (!this.portal) return;
+        if (this._gateFor(this.realm)) this._restoreGate();
+        else if (this.portal.isOpen) this.portal.close();
+    }
+
+    /** [F1] Unsubscribe from the bus (tests / teardown). @returns {void} */
+    dispose() {
+        if (this._offRun) this._offRun();
+        this._offRun = null;
     }
 
     // --------------------------------------------------------------- frame

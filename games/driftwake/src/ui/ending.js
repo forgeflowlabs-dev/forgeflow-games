@@ -33,8 +33,11 @@
  * keyboard belongs to the ending and main.js's pause-on-unlock guard (which
  * reads `input.panel`) does not open the pause menu under it.
  *
- * NOT DONE HERE (no seam): "all shrines pulsing" (§9.2) — world/shrine.js has
- * no pulse uniform this module could drive. See the lane report.
+ * ALL SHRINES PULSING (§9.2) [F1]: world/shrine.js carries a pulse uniform
+ * (`shrine.setPulse(v)` — one write pulses the whole seven-shrine network,
+ * one draw); `drive()` breathes it from the start of the flyover until the
+ * sequence ends (PULSE_* below, wall clock), and `_finish()` returns it to 0,
+ * the shipped look exactly.
  *
  * MODULE SHAPE: constructor(ctx), update(dt) (no per-frame work — the
  * sequence owns its clock), drive(), setRealm(), plus start(lines) / skip() /
@@ -45,6 +48,7 @@
 import { input as coreInput, openPanel, closePanel, requestLock } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
+import { modalOpen, modalClose } from "./boonPick.js";
 
 /** Beat lengths, s of WALL time. */
 export const ECHO_LINE_S = 4.6;
@@ -58,6 +62,11 @@ const H0 = 5, H1 = 210;
 const TURN = 1.25 * Math.PI;
 /** The light at the end of the flyover. */
 const WARM = { sunTempWarm: 1.0, sunDrop: 5, bloomMul: 1.25, exposureMul: 1.08 };
+/** [F1] The shrine pulse under the flyover (§9.2): period (s, wall time),
+ *  peak drive, and the fade-in from the flyover's first frame. */
+export const PULSE_S = 1.8;
+export const PULSE_PEAK = 1.1;
+const PULSE_IN_S = 2.5;
 
 const CSS = `
 #dw-ending { position: fixed; inset: 0; z-index: 96; display: none; pointer-events: none;
@@ -195,6 +204,10 @@ export class Ending {
         this._anchor = { x: 0, y: 0, z: 0, yaw: 0 };
         this._restore = null;
         this._freezeBefore = false;
+        /** [F1] Wall-clock ms the shrine pulse started (the flyover's first
+         *  frame), and whether it is running. */
+        this._pulse0 = 0;
+        this._pulsing = false;
         this._skipped = false;
         /** Probe surface. */
         this.stats = { starts: 0, done: 0, skipped: 0, drives: 0, phases: [], lastPose: null };
@@ -220,9 +233,19 @@ export class Ending {
         this.stats.starts++;
         this.stats.phases.length = 0;
         this._skipped = false;
+        // [F1] The world is held through the SHARED modal hold (boonPick.js
+        // modalOpen/modalClose: one depth counter, the outermost holder
+        // restores). The ending used to save/restore S.freezeTime on its own;
+        // a boon pick whose 1.5 s delay ran out on the frame the ending began
+        // then opened UNDER it (anyModalOpen() could not see the ending), the
+        // two restores ran out of order, the world ran under the open pick
+        // and, after both closed, time stayed frozen with nothing on screen
+        // (hunt repro hunt_freeze_race.mjs). Holding the same counter makes
+        // the pick wait for the ending and restores the clock once.
         if (this.S) {
             this._freezeBefore = !!this.S.freezeTime;
-            this.S.freezeTime = true;
+            modalOpen(this.S);
+            this._held = true;
         }
         // Anchor: the Cold spawn shrine (the ending's own place), else the rider.
         const sh = this.ctx.shrine;
@@ -294,6 +317,14 @@ export class Ending {
         cam.position.set(p.x, p.y, p.z);
         cam.lookAt(p.tx, p.ty, p.tz);
         cam.updateMatrixWorld(true);
+        // [F1] §9.2 "all shrines pulsing": a slow breath, faded in from the
+        // flyover's first frame and held through the card and the credits.
+        const sh = this.ctx.shrine;
+        if (sh && sh.setPulse && this._pulsing) {
+            const ts = (this.now() - this._pulse0) / 1000;
+            const fin = ts >= PULSE_IN_S ? 1 : (ts > 0 ? ts / PULSE_IN_S : 0);
+            sh.setPulse(PULSE_PEAK * fin * (0.5 - 0.5 * Math.cos(ts * (Math.PI * 2 / PULSE_S))));
+        }
         // Light: ease the warmth in across the flyover.
         if (this._restore && this.S) {
             const w = this.phase === "flyover" ? ease(u) : 1;
@@ -331,6 +362,8 @@ export class Ending {
             this._line.textContent = this.lines[0] || "";
         } else if (ph === "flyover") {
             this._warm();
+            this._pulse0 = this._t;
+            this._pulsing = true;
         } else if (ph === "credits") {
             // Restart the roll animation from the top.
             this._roll.style.animation = "none";
@@ -411,6 +444,10 @@ export class Ending {
         this.el.classList.remove("open", "letter", "echo", "card", "credits");
         document.body.classList.remove("dw-cinematic");
         this._unwarm();
+        // [F1] stop the shrine pulse: 0 is the shipped look, exactly.
+        this._pulsing = false;
+        const shr = this.ctx.shrine;
+        if (shr && shr.setPulse) shr.setPulse(0);
         const rig = this.ctx.rig;
         if (rig) {
             // The rig's first-frame path copies the pivot instead of springing
@@ -418,8 +455,11 @@ export class Ending {
             rig._first = true;
             if (rig.pivotVel) rig.pivotVel.set(0, 0, 0);
         }
-        if (this.S) this.S.freezeTime = this._freezeBefore;
         closePanel("ending");
+        // [F1] release the shared hold (see start). No re-lock from it: the
+        // pointer is this module's business below (a cursor panel may still
+        // own the screen).
+        if (this._held) { this._held = false; modalClose(this.S, true); }
         const P = this.ctx.progression;
         if (P && P.save) P.save();
         this.bus.emit("ui:close", { panel: "ending" });

@@ -158,6 +158,10 @@ function buildWorld() {
     progression.attach({ enemies });
     shrine.register(progression);
     enemies.progression = progression;
+    // [F1] main.js's AUTOPLAY boot: the loaded character plays from the boot
+    // spawn with no title screen, so the run is handed to the world at once
+    // (progression no longer saves from a title state that never started one).
+    progression.goLive();
     progression.graceUntil = 1e9;       // the rider takes no damage in this probe
     const ctx = {
         scene, terrain, character, rig, registry, enemies, shrine, landmarks, progression,

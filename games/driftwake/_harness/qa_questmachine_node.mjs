@@ -371,16 +371,21 @@ await steps(w, 2);
     const sp = w.shrine.positions[0];
     tp(w, sp.sx, sp.sz);
     const i0 = w.log.length;
-    P.update(0);                   // the touch edge fires even at dt 0 (fast travel under a modal)
+    // [F1] The touch edge NO LONGER fires at dt 0: a frozen frame is where the
+    // position is stale (cross-realm fast travel lit the ORIGIN shrine in the
+    // DESTINATION realm — hunt_travel_lights.mjs). The touch lands on the next
+    // live frame, and the quest step with it.
+    P.update(0);
     Q.update(0);
     const frozen = { main: Q.main.cold, completes: since(w, i0, "quest:complete").length,
         activated: since(w, i0, "shrine:activated").length };
     await steps(w, 1);
     const ev = since(w, i0).map(evStr);
     const dl = since(w, i0, "dialogue").map((e) => e.p.id);
-    check("B3 dt===0 frame: shrine touched but NO step advance; next real frame completes cold.1",
-        frozen.main === 0 && frozen.completes === 0 && frozen.activated === 1 && Q.main.cold === 1,
-        { frozen, after: Q.main.cold });
+    const liveActs = since(w, i0, "shrine:activated").length;
+    check("B3 dt===0 frame: NO touch and NO step advance (F1); the next real frame touches once and completes cold.1",
+        frozen.main === 0 && frozen.completes === 0 && frozen.activated === 0 && liveActs === 1 && Q.main.cold === 1,
+        { frozen, liveActivations: liveActs, after: Q.main.cold });
     const act = since(w, i0, "shrine:activated")[0];
     const comp = since(w, i0, "quest:complete")[0];
     check("B4 touch spawn shrine -> shrine:activated{first} + shrine line + Echo 2 lines + cold.2 + surf hint",

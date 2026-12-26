@@ -131,6 +131,17 @@
  *   UI requests (emitted by input/UI, consumed by panels)
  *     'ui:open'           { panel: 'journal'|'map'|'shrine'|'boon' }
  *     'ui:close'          { panel }
+ *
+ *   lane F1 additions (fields added, nothing renamed):
+ *     'run:loaded'        { reason: 'new'|'continue', realm }   NEW — emitted by
+ *                           progression.js at the END of newGame() (PLAY) and
+ *                           continueRun() (CONTINUE), after every core field
+ *                           and save section holds the run. A system whose
+ *                           WORLD state derives from the loaded record
+ *                           re-derives it here (combat/bossEncounters.js
+ *                           re-raises the current realm's standing gate).
+ *                           `realm` is the realm in force at that moment —
+ *                           a CONTINUE into another realm switches after it.
  */
 
 /** @type {Map<string, Set<(p: any) => void>>} */

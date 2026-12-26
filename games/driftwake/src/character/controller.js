@@ -93,10 +93,30 @@ const LAND_REF = 7.0;
  */
 const SURF_MAX = 13.65;
 const SURF_THRUST = 11.0;
-/** Minimum forward drive of a carve the player is actively driving, m/s^2.
- *  Above the ~0.9 m/s^2 low-speed drag term so a carve can always crawl out
- *  of an adverse grade, far below SURF_THRUST so the grade still bites. */
+/** Slope gain, m/s^2 per unit of the ground normal's horizontal component
+ *  along the heading (~2.65 g): a 0.25 grade adds, or removes, ~6.3 m/s^2. */
+const SURF_SLOPE = 26;
+/**
+ * The CLIMB GOVERNOR. A driven carve's drive never falls below
+ *
+ *     SURF_THRUST_FLOOR * (1 - v / SURF_CRAWL)      v = forward speed
+ *
+ * 3.0 m/s^2 at rest — above the ~0.9 m/s^2 low-speed drag, so a carve can
+ * START up any face (without it the 0.48-0.95 grades around the Cold and Sand
+ * spawns lock the carve at exactly 0 m/s, measured by f2_slope_node.mjs
+ * --variant=sign+noFloor) — falling to zero at SURF_CRAWL and to a bounded
+ * brake above it. So a face too steep for SURF_THRUST (grade above ~0.35) is a
+ * real CLIMB: a fast carve bleeds down to a steady ~5.4-5.8 m/s (drive = drag;
+ * the RUN_SPEED, so surfing a face is never slower than running it) instead of
+ * holding top speed, and nothing on any face pushes the board backward.
+ * f2_slope_node.mjs PLANES, 8 s up a constant grade from rest / from 13.65:
+ * 0.3 -> 13.6 / 13.6, 0.4 -> 5.7 / 9.1, 0.5-0.9 -> 5.4 / 5.8 m/s.
+ * [F2 2026-10-04] Was a constant 3.0, which sat ABOVE the 2.47 m/s^2 drag at
+ * the cap — so, with the old inverted slope term, every grade from 0.1 to 0.9
+ * was "climbed" at 13.6 m/s (same probe, --variant=oldSign).
+ */
 const SURF_THRUST_FLOOR = 3.0;
+const SURF_CRAWL = 9.0;
 const SURF_DRAG = 0.42;
 const SURF_TURN = 2.35; // rad/s at full steer
 const SURF_GRIP = 7.5;  // 1/s lateral velocity kill rate
@@ -477,27 +497,37 @@ export class CharacterController {
         const fx = Math.sin(this.facing);
         const fz = -Math.cos(this.facing);
 
-        // Slope: heading downhill adds speed, uphill scrubs it. `_n` is already
-        // in the port frame, so this dot product needs no sign change.
+        // Slope: heading downhill adds speed, uphill scrubs it. The ground
+        // normal is (-dH/dx, 1, -dH/dz) normalised (heightfield.js normalAt —
+        // the y = H(x, z) identity), so its horizontal part points DOWN the
+        // fall line and `n . forward` is POSITIVE heading downhill: the gain is
+        // +(n . f), no minus.
+        //
+        // [F2 2026-10-04] From its first commit (8707c4d0) the port wrote
+        // `-(n . f) * 26` here, which braked every descent and drove every
+        // climb. Measured on the real ground (f2_slope_node.mjs) and in the
+        // live game (f2_slope_live.py), from rest over 2 s, mean speed Cold
+        // down 6.18 / flat 8.67 / up 10.24 m/s. That one sign was the root of
+        // the band-aids around it: the owner's "goes BACKWARDS / pulls me back"
+        // (2026-08-13, "headings 180/225 from spawn" — both DOWNHILL there,
+        // grade -0.37 / -0.63 over 10 m) and Sand "cannot START" (2026-08-20,
+        // the ride +X from the spawn shrine, which FALLS 0.375 over its first
+        // 10 m). See SURF_THRUST_FLOOR for what the floor became.
         this.terrain.normalAt(this.position.x, this.position.z, _n);
-        const slopeAssist = -(_n.x * fx + _n.z * fz) * 26;
+        const slopeAssist = (_n.x * fx + _n.z * fz) * SURF_SLOPE;
 
         let thrust = SURF_THRUST + slopeAssist;
         if (input.moveZ < 0) {
-            thrust -= 14; // pull back to scrub speed
-        } else if (thrust < SURF_THRUST_FLOOR) {
-            // A DRIVEN carve always keeps some forward authority. Without this
-            // floor an adverse grade steep enough that `slopeAssist` beats
-            // SURF_THRUST leaves the summed drive negative every frame, the
-            // never-reverse clamp below zeroes it every frame, and the carve
-            // locks at EXACTLY 0 — unable to start at all. That is not a
-            // theoretical case: measured 2026-08-20, a surf held from the
-            // spawn shrine covered 128.6 m in Cold and 115.1 m in Ash but
-            // 0.0 m in SAND, whose dune field is steeper. The floor turns
-            // "impossible" into "a crawl": well under the 11.0 baseline, so a
-            // steep face still reads as heavy, and only ever applied while the
-            // player is driving forward.
-            thrust = SURF_THRUST_FLOOR;
+            // Pull back to scrub speed. The edge is dug in, so a descent's
+            // gain is not added while scrubbing: with it, S held on a 0.25
+            // downhill nets +3.7 m/s^2 and the board never slows (measured,
+            // f2_slope_node.mjs PULLBACK). A climb's loss still adds to it.
+            thrust = SURF_THRUST + (slopeAssist < 0 ? slopeAssist : 0) - 14;
+        } else {
+            // The climb governor (see SURF_THRUST_FLOOR), on forward speed.
+            const vf = this.velocity.x * fx + this.velocity.z * fz;
+            const floor = SURF_THRUST_FLOOR * (1 - vf / SURF_CRAWL);
+            if (thrust < floor) thrust = floor;
         }
 
         this.velocity.x += fx * thrust * h;
@@ -530,20 +560,20 @@ export class CharacterController {
             this.velocity.z *= k;
         }
 
-        // An adverse grade may scrub a driven carve to a STOP, never drive it
-        // BACKWARD along its own facing — an edged board digs in rather than
-        // sliding back down the hill. On the spawn-area grades (~0.9 rise/run)
-        // `slopeAssist` exceeds SURF_THRUST and the summed drive goes net
-        // negative; before this clamp that reversed the carve (owner bug
-        // 2026-08-13, reproduced at headings 180/225 from spawn, fwd speed
-        // -3..-4.6 m/s — and identically with the cap at 19.5, so the
-        // 2026-08-11 SURF_MAX cut was unrelated). The clamp removes exactly
-        // the negative-forward component and only while the input drives
-        // forward: the pull-back scrub (moveZ < 0) keeps its full braking
-        // authority, and any carve with positive forward speed — flat
-        // steady-state, downhill, drift — is bit-for-bit untouched. Grip has
-        // already killed the lateral part, so a clamped stall settles to rest
-        // instead of creeping sideways.
+        // A driven carve never moves BACKWARD along its own facing — an edged
+        // board digs in rather than sliding back down the hill. Since the
+        // slope sign fix [F2 2026-10-04] this is a GUARD, not the fix: the
+        // climb governor keeps the drive positive below SURF_CRAWL, so no
+        // grade reverses the carve, and f2_slope_node.mjs prints IDENTICAL
+        // output with and without this block (every realm, every site, the
+        // spawn fan, the 75 s owner ride). It stays because removing BOTH it
+        // and the governor slides the carve back down a face (Cold -7.35 m,
+        // Sand -1.57 m from spawn) — the owner's 2026-08-13 bug, which was the
+        // inverted slope term reversing the carve on the DOWNHILL headings
+        // 180/225 from spawn. It removes exactly the negative-forward
+        // component and only while the input drives forward: the pull-back
+        // scrub (moveZ < 0) keeps its full braking authority, and any carve
+        // with positive forward speed is bit-for-bit untouched.
         if (input.moveZ >= 0) {
             const fwd = this.velocity.x * fx + this.velocity.z * fz;
             if (fwd < 0) {

@@ -1,0 +1,1780 @@
+{
+ "checks": [
+  [
+   "W0 main.js built the meaning layer (quests, 4 world, 7 rewards, 9 UI systems; boss quest gate installed)",
+   true
+  ],
+  [
+   "A1a PLAY on a fresh save -> the intro card (time frozen, 3 premise lines fade in), any key -> play",
+   true
+  ],
+  [
+   "A1b spawn: the tracker shows cold.1 'The Last Wakecaster' with the spawn shrine waypoint",
+   true
+  ],
+  [
+   "A1c touching the spawn shrine completes cold.1 and the Echo speaks (dialogue box, speaker 'The Echo')",
+   true
+  ],
+  [
+   "A2a surfing 150 m completes cold.2",
+   true
+  ],
+  [
+   "A2b killing 5 completes cold.3 (forced pack spawned ahead)",
+   true
+  ],
+  [
+   "A2c FIRST DING < 60 s of game time from PLAY",
+   true
+  ],
+  [
+   "A3 the waypoint beacon and the compass point at the nearest dormant shrine",
+   true
+  ],
+  [
+   "A6a opening caches with E: a lore cache adds a shard + Wake Glass; a relic cache adds a relic",
+   true
+  ],
+  [
+   "A4 activating 3 shrines completes cold.4 and ARMS the mini boss — not before",
+   true
+  ],
+  [
+   "A5 killing the mini boss opens the boon pick (paused); a mouse pick applies a REAL effect: Rime Edge +8% on a measured Spikes hit",
+   true
+  ],
+  [
+   "A6b E at an activated shrine opens the shrine menu (paused); taking Frostglass Lens off and wearing it again by clicks changes the MEASURED bolt range (x1.20)",
+   true
+  ],
+  [
+   "A7a a Wake Trial is completed with a medal (best time recorded)",
+   true
+  ],
+  [
+   "A8a a bounty spawns within 80 m, is killable, pays (40 Wake Glass + XP) and stays dead on a revisit",
+   true
+  ],
+  [
+   "A14 perf: the meaning layer adds <= 6 draw calls in a busy scene",
+   true
+  ],
+  [
+   "A4b the whole Cold chain runs: cold.6 (all 6) -> realm boss -> second boon pick -> portal (cold.8) -> Sand unlocked -> sand.1",
+   true
+  ],
+  [
+   "A9 fast travel moves the player to another activated shrine — within Cold and across realms (Sand -> Cold, unlocked by the portal)",
+   true
+  ],
+  [
+   "A15 the TEMP dev realm keys still work: 7 -> Ash, 7 again -> Cold; 'realm:entered' once each; quest, tracker and lane W follow",
+   true
+  ],
+  [
+   "A10b M opens the world map in play WITHOUT flipping the page mute (ff_muted unchanged across M open/close)",
+   true
+  ],
+  [
+   "A10 journal and map reflect it: Main steps done, caches found, trial medal, bounty, lore shard; map lit shrines + opened caches",
+   true
+  ],
+  [
+   "A11 SAVE -> reload -> CONTINUE restores every quest / relic / glass / boon / trial / cache / shrine fact (no intro replay)",
+   true
+  ],
+  [
+   "A13 zero page errors / console errors over the whole run",
+   true
+  ]
+ ],
+ "report": {
+  "FRAME RATE at the menu": {
+   "frames": 478,
+   "wallS": 10,
+   "fps": 47.75,
+   "gameSPerWallS": 0
+  },
+  "SETUP (main.js-built systems; bus log on)": {
+   "shell": "menu",
+   "freeze": true,
+   "systems": {
+    "quests": true,
+    "world": [
+     "caches",
+     "trials",
+     "bounties",
+     "beacon"
+    ],
+    "rewards": [
+     "mods",
+     "relics",
+     "boons",
+     "shop",
+     "boonPick",
+     "driftToast",
+     "shrineMenu"
+    ],
+    "ui": [
+     "questTracker",
+     "compass",
+     "dialogue",
+     "toasts",
+     "interact",
+     "journal",
+     "worldMap",
+     "introCard",
+     "ending"
+    ],
+    "bus": true,
+    "meaning": 50
+   },
+   "gateInstalled": true,
+   "sections": [
+    "quest",
+    "driftmarkPicks",
+    "relics",
+    "boons",
+    "boonOffers",
+    "wakeGlass",
+    "shop",
+    "rerolls",
+    "chronicleRerolls",
+    "wakeTrail",
+    "quest.caches",
+    "quest.cachesSeen",
+    "quest.lore",
+    "quest.trials",
+    "quest.bounties",
+    "quest.introSeen"
+   ],
+   "introPending": false,
+   "introSeen": true,
+   "hint": "wasd move  ·  mouse look  ·  shift toggles run  ·  lmb bolt  ·  1 frost arc  ·  rmb surf  ·  space jump  ·  rmb+space ollie  ·  2-5 spells  ·  tab target  ·  e interact  ·  j journal  ·  m map  ·  f1 settings  ·  f3 debug  ·  esc pause"
+  },
+  "INTRO": {
+   "open": {
+    "ok": true,
+    "wallS": 0
+   },
+   "at0": {
+    "open": true,
+    "cls": true,
+    "shown": 0,
+    "skipped": 0,
+    "freeze": true,
+    "panel": "intro",
+    "seen": true,
+    "pending": false,
+    "lines": [
+     "The world broke, and what is left drifts apart as three shards: Cold, Sand, and Ash.",
+     "The Wardens sworn to keep their anchor-shrines lit have turned, and they are tearing the anchors loose.",
+     "You are the last Wakecaster, the last who can carve a wake between the shards and mend the Drift."
+    ],
+    "shell": "playing"
+   },
+   "at0.7s": {
+    "open": true,
+    "cls": true,
+    "shown": 1,
+    "skipped": 0,
+    "freeze": true,
+    "panel": "intro",
+    "seen": true,
+    "pending": false,
+    "lines": [
+     "The world broke, and what is left drifts apart as three shards: Cold, Sand, and Ash.",
+     "The Wardens sworn to keep their anchor-shrines lit have turned, and they are tearing the anchors loose.",
+     "You are the last Wakecaster, the last who can carve a wake between the shards and mend the Drift."
+    ],
+    "shell": "playing"
+   },
+   "at5.3s": {
+    "open": true,
+    "cls": true,
+    "shown": 3,
+    "skipped": 0,
+    "freeze": true,
+    "panel": "intro",
+    "seen": true,
+    "pending": false,
+    "lines": [
+     "The world broke, and what is left drifts apart as three shards: Cold, Sand, and Ash.",
+     "The Wardens sworn to keep their anchor-shrines lit have turned, and they are tearing the anchors loose.",
+     "You are the last Wakecaster, the last who can carve a wake between the shards and mend the Drift."
+    ],
+    "shell": "playing"
+   },
+   "afterKey": {
+    "open": false,
+    "cls": false,
+    "shown": 3,
+    "skipped": 1,
+    "freeze": false,
+    "panel": null,
+    "seen": true,
+    "pending": false,
+    "lines": [
+     "The world broke, and what is left drifts apart as three shards: Cold, Sand, and Ash.",
+     "The Wardens sworn to keep their anchor-shrines lit have turned, and they are tearing the anchors loose.",
+     "You are the last Wakecaster, the last who can carve a wake between the shards and mend the Drift."
+    ],
+    "shell": "playing"
+   }
+  },
+  "AFTER PLAY (pinned HUD lock, invulnerable rider — scripted, reported)": {
+   "realPointerLock": true,
+   "pinnedLocked": true,
+   "tPlayGame": 0.28,
+   "level": 1,
+   "xp": 0,
+   "testMode": false
+  },
+  "TRACKER at spawn": {
+   "show": true,
+   "kicker": "The Rime Shelf  ·  1 / 8",
+   "title": "The Last Wakecaster",
+   "text": "Touch the shrine.",
+   "under": "",
+   "label": "The First Stone",
+   "dist": "7 m",
+   "count": "",
+   "tracked": "cold.1",
+   "main": {
+    "cold": 0,
+    "sand": 0,
+    "ash": 0
+   },
+   "wp": {
+    "x": 5,
+    "z": 5.5,
+    "realm": "cold",
+    "label": "The First Stone",
+    "kind": "shrine",
+    "stepId": "cold.1"
+   }
+  },
+  "cold.1 — walk to the spawn shrine": {
+   "method": "walked",
+   "walk": {
+    "ok": true,
+    "gameS": 0.61,
+    "wallS": 0.6
+   },
+   "startDistToAnchor": 7.4,
+   "main": {
+    "cold": 1,
+    "sand": 0,
+    "ash": 0
+   },
+   "completed": [
+    "cold.1 +8xp"
+   ],
+   "dialogues": [
+    "shrine.cold.cold_spawn",
+    "echo.cold.1"
+   ],
+   "shrineEvents": [
+    "cold:cold_spawn"
+   ]
+  },
+  "ECHO": {
+   "show": true,
+   "who": "The Echo",
+   "text": "Warm hands on cold stone. I had almost forgotten the feeling.",
+   "current": "shrine.cold.cold_spawn",
+   "queued": [
+    "echo.cold.1"
+   ],
+   "banner": {
+    "show": true,
+    "title": "The Last Wakecaster",
+    "rew": "+8 XP"
+   },
+   "toasts": [
+    "Shrine AwakenedThe First Stone"
+   ],
+   "hints": "Hold RMB to surf"
+  },
+  "cold.2 — surf 150 m (pinned RMB + W)": {
+   "until": {
+    "ok": true,
+    "gameS": 12.07,
+    "wallS": 12.1
+   },
+   "headings": [
+    -0.7
+   ],
+   "surfedM": 150.2,
+   "displacementM": 154.4,
+   "main": {
+    "cold": 2,
+    "sand": 0,
+    "ash": 0
+   },
+   "maxSpeedNow": 6.1,
+   "completed": [
+    "cold.2"
+   ],
+   "hints": [
+    "hint.bolt",
+    "hint.arc"
+   ],
+   "packSpawns": 1
+  },
+  "cold.3 — the forced imp pack": {
+   "packSpawned": {
+    "ok": true,
+    "gameS": 0,
+    "wallS": 0
+   },
+   "packAt": {
+    "x": -126.4,
+    "z": -139.2,
+    "dist": 35.2
+   },
+   "approach": {
+    "ok": true,
+    "gameS": 2.05,
+    "wallS": 2
+   },
+   "bolts": {
+    "ok": true,
+    "gameS": 6.37,
+    "wallS": 6.9
+   },
+   "boltKills": 5,
+   "spellDamage": {
+    "packHpBefore": 50.9,
+    "packHpAfter": 0,
+    "gameS": 6.37
+   },
+   "scriptedKills": 0,
+   "killsForOnboarding": 5,
+   "until": {
+    "ok": true,
+    "gameS": 0,
+    "wallS": 0
+   },
+   "main": {
+    "cold": 3,
+    "sand": 0,
+    "ash": 0
+   },
+   "level": 2,
+   "xp": 49,
+   "firstDingGameS": 22.88,
+   "levelups": [
+    2
+   ],
+   "completed": [
+    "cold.3"
+   ],
+   "hints": [
+    "hint.journal"
+   ]
+  },
+  "firstDingGameS": 22.88,
+  "cold.4 — waypoint, beacon, compass": {
+   "step": "cold.4",
+   "waypoint": {
+    "x": -138.00000000000014,
+    "z": -329.60889132455344,
+    "realm": "cold",
+    "label": "Sleetmoor Anchor",
+    "kind": "shrine",
+    "stepId": "cold.4"
+   },
+   "nearestDormant": {
+    "id": "shrine_sw",
+    "x": -138,
+    "z": -329.6,
+    "d": 200.2
+   },
+   "waypointIsNearestDormant": true,
+   "beacon": {
+    "on": true,
+    "x": -138,
+    "z": -329.6,
+    "visible": true
+   },
+   "beaconOnIt": true,
+   "trackerTarget": {
+    "x": -138,
+    "z": -329.6
+   },
+   "trackerLabel": "Sleetmoor Anchor",
+   "trackerDist": "200 m",
+   "compassAway": {
+    "shown": true,
+    "px": -310,
+    "rel": -3.1372,
+    "side": "left",
+    "dist": "200 m"
+   },
+   "compassRight": {
+    "shown": true,
+    "px": 304,
+    "rel": 1.54
+   },
+   "compassToward": {
+    "shown": false,
+    "rel": -0.0041
+   }
+  },
+  "GATE while cold.4 open (normal, then TEST mode = level floor lifted)": {
+   "normal": {
+    "samples": 6,
+    "armed": 0,
+    "questGateOpen": 0,
+    "floorMet": 0,
+    "first": {
+     "state": "idle",
+     "kind": null,
+     "eligible": null,
+     "questMini": false,
+     "floorMini": false
+    },
+    "last": {
+     "state": "idle",
+     "kind": null,
+     "eligible": null,
+     "questMini": false,
+     "floorMini": false
+    },
+    "level": 2,
+    "testMode": false,
+    "tracker": "Awaken 3 of the 6 ring shrines.",
+    "under": ""
+   },
+   "test": {
+    "testMode": true,
+    "unlocked": [
+     2,
+     1,
+     3,
+     4,
+     5
+    ],
+    "level": 2
+   },
+   "testMode": {
+    "samples": 12,
+    "armed": 0,
+    "questGateOpen": 0,
+    "floorMet": 12,
+    "first": {
+     "state": "idle",
+     "kind": null,
+     "eligible": null,
+     "questMini": false,
+     "floorMini": true
+    },
+    "last": {
+     "state": "idle",
+     "kind": null,
+     "eligible": null,
+     "questMini": false,
+     "floorMini": true
+    },
+    "level": 2,
+    "testMode": true,
+    "tracker": "Awaken 3 of the 6 ring shrines.",
+    "under": ""
+   }
+  },
+  "CACHE lore (E)": {
+   "at": {
+    "kind": "lore",
+    "site": 0,
+    "opened": false,
+    "landmark": "Rime Circle",
+    "ready": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "near": {
+     "ok": true,
+     "gameS": 0.1,
+     "wallS": 1.3
+    },
+    "prompt": true,
+    "glassBefore": 0
+   },
+   "after": {
+    "opened": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "interact": "cache",
+    "events": [
+     "cache:opened {\"realm\":\"cold\",\"site\":0,\"kind\":\"lore\",\"loot\":{\"glass\":13,\"relic\":null,\"lore\":\"lore.cold.1\"},\"x\":-414.44842529296875,\"z\":123.13251495361328}",
+     "reward {\"kind\":\"lore\",\"id\":\"lore.cold.1\",\"name\":\"One World\",\"desc\":\"Once there was one world, not three. You could ride from the ice to the dunes before the sun went down.\",\"amount\":1,\"source\":\"cache\"}",
+     "glass:changed {\"total\":13,\"delta\":13,\"why\":\"glass\"}",
+     "reward {\"kind\":\"glass\",\"id\":\"glass\",\"name\":\"Wake Glass\",\"desc\":\"Cache\",\"amount\":13,\"source\":\"cache\"}"
+    ],
+    "glass": [
+     0,
+     13
+    ],
+    "relics": [
+     [],
+     []
+    ],
+    "toasts": [
+     "Lore Shard FoundOne World",
+     "+13 Wake Glass"
+    ],
+    "hudGlass": "13"
+   }
+  },
+  "CACHE relic #2 (E)": {
+   "at": {
+    "kind": "relic",
+    "site": 7,
+    "opened": false,
+    "landmark": "Frozen Crest",
+    "ready": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "near": {
+     "ok": true,
+     "gameS": 0.1,
+     "wallS": 0.3
+    },
+    "prompt": true,
+    "glassBefore": 13
+   },
+   "after": {
+    "opened": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "interact": "cache",
+    "events": [
+     "cache:opened {\"realm\":\"cold\",\"site\":7,\"kind\":\"relic\",\"loot\":{\"glass\":0,\"relic\":\"relic.frostglassLens\",\"lore\":null},\"x\":1.5023099184036255,\"z\":-270.1293640136719}",
+     "reward {\"kind\":\"relic\",\"id\":\"relic.frostglassLens\",\"name\":\"Frostglass Lens\",\"desc\":\"bolt range +20%\",\"amount\":1,\"source\":\"cache\",\"realm\":\"cold\",\"index\":1}"
+    ],
+    "glass": [
+     13,
+     13
+    ],
+    "relics": [
+     [],
+     [
+      "relic.frostglassLens"
+     ]
+    ],
+    "toasts": [
+     "Lore Shard FoundOne World",
+     "+13 Wake Glass",
+     "Relic FoundFrostglass Lensbolt range +20%"
+    ],
+    "hudGlass": "13"
+   }
+  },
+  "cold.4 — 3 ring shrines (followed the waypoint; teleports onto the stand points)": {
+   "visits": [
+    {
+     "waypoint": "Brightfrost Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_se",
+     "followedWaypoint": true,
+     "distM": 151.7,
+     "lit": true
+    },
+    {
+     "waypoint": "Sleetmoor Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_sw",
+     "followedWaypoint": true,
+     "distM": 290.5,
+     "lit": true
+    },
+    {
+     "waypoint": "Deepdrift Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_w",
+     "followedWaypoint": true,
+     "distM": 393.5,
+     "lit": true
+    }
+   ],
+   "main": {
+    "cold": 4,
+    "sand": 0,
+    "ash": 0
+   },
+   "lit": [
+    "cold_spawn",
+    "shrine_se",
+    "shrine_sw",
+    "shrine_w"
+   ],
+   "completed": [
+    "cold.4"
+   ],
+   "dialogues": [
+    "shrine.cold.shrine_se",
+    "shrine.cold.shrine_sw",
+    "shrine.cold.shrine_w",
+    "echo.cold.4"
+   ]
+  },
+  "MINI BOSS arming after cold.4": {
+   "until": {
+    "ok": true,
+    "gameS": 0.07,
+    "wallS": 0.1
+   },
+   "latencyGameS": 0.07,
+   "state": "pending",
+   "kind": "mini",
+   "arena": {
+    "x": -330.3,
+    "z": 100.2,
+    "d": 84.1
+   },
+   "waypoint": null,
+   "step": "cold.5"
+  },
+  "SPIKES baseline (before the boon)": {
+   "dealt": 15.0559,
+   "spikesAmount": 15.056,
+   "damageMult": 0.5019,
+   "level": 2,
+   "perMult": 30,
+   "dealtPerMult": 29.9998,
+   "hits": [
+    {
+     "tag": "spikes",
+     "amount": 15.056,
+     "brittle": false,
+     "broken": false
+    }
+   ],
+   "gameS": 2.237,
+   "floatersNow": [
+    "6",
+    "BREAK",
+    "5",
+    "2",
+    "15",
+    "STUN"
+   ],
+   "floatersBefore": 24
+  },
+  "MINI BOSS fight (approach 30 m; scripted kill via registry.damage)": {
+   "kind": "mini",
+   "live": {
+    "ok": true,
+    "gameS": 0.03,
+    "wallS": 0
+   },
+   "name": "The Icewall (field 520 → arena 1200)",
+   "stats": {
+    "name": "The Icewall",
+    "phase": 1
+   },
+   "scriptedKillHits": 1,
+   "killed": {
+    "ok": true,
+    "gameS": 0,
+    "wallS": 0
+   },
+   "bossKilled": [
+    {
+     "realm": "cold",
+     "kind": "mini",
+     "key": "glacierIcewall",
+     "name": "The Icewall",
+     "first": true,
+     "combatKey": "glacierBrute",
+     "x": -330.2970020043649,
+     "z": 100.22555640624985
+    }
+   ],
+   "levelBefore": 2,
+   "level": 2,
+   "offers": [
+    {
+     "bossKey": "cold.mini",
+     "pair": [
+      {
+       "id": "boon.rimeEdge",
+       "name": "Rime Edge",
+       "effect": "+8% frost damage",
+       "flavor": "Every cut leaves a little winter behind it."
+      },
+      {
+       "id": "boon.deepChill",
+       "name": "Deep Chill",
+       "effect": "Chill stacks to 6",
+       "flavor": "Slower, and slower, and still."
+      }
+     ],
+     "boss": "The Icewall"
+    }
+   ],
+   "main": {
+    "cold": 5,
+    "sand": 0,
+    "ash": 0
+   }
+  },
+  "BOON PICK": {
+   "until": {
+    "ok": true,
+    "gameS": 1,
+    "wallS": 53.2
+   },
+   "boonOpen": true,
+   "shrineOpen": false,
+   "freeze": true,
+   "anyModal": true,
+   "boonTitle": "The Icewall — choose a boon",
+   "boonKicker": "A Warden falls · Cold · The Icewall",
+   "cards": [
+    "Rime Edge | +8% frost damage",
+    "Deep Chill | Chill stacks to 6"
+   ],
+   "shrineTitle": "",
+   "purse": "",
+   "pane": ""
+  },
+  "BOON chosen by mouse + SPIKES after": {
+   "closed": {
+    "ok": true,
+    "wallS": 0
+   },
+   "state": {
+    "active": [
+     "boon.rimeEdge"
+    ],
+    "picks": {
+     "cold.mini": 0
+    },
+    "pending": [],
+    "dmgFrost": 1.08,
+    "dmgAll": 1,
+    "maxHp": 1,
+    "glass": 113,
+    "relicsOwned": [
+     "relic.frostglassLens"
+    ],
+    "relicsEquipped": [
+     "relic.frostglassLens",
+     null,
+     null
+    ]
+   },
+   "after": {
+    "dealt": 22.8105,
+    "spikesAmount": 16.2605,
+    "damageMult": 0.5019,
+    "level": 2,
+    "perMult": 32.4001,
+    "dealtPerMult": 45.4514,
+    "hits": [
+     {
+      "tag": "bolt",
+      "amount": 6.5501,
+      "brittle": false,
+      "broken": false
+     },
+     {
+      "tag": "spikes",
+      "amount": 16.2605,
+      "brittle": false,
+      "broken": false
+     }
+    ],
+    "gameS": 2.212,
+    "floatersNow": [
+     "1201",
+     "7",
+     "16",
+     "STUN",
+     "5",
+     "BREAK",
+     "6",
+     "2",
+     "15"
+    ],
+    "floatersBefore": 24
+   },
+   "card0": "Rime Edge | +8% frost damage"
+  },
+  "boonRatio": 1.0800033333333334,
+  "RELIC at a shrine (found = auto-worn; E, Relics tab: take off, then wear by clicks)": {
+   "afterFind": {
+    "leash": {
+     "leash": 48,
+     "boltRangeMult": 1.2
+    },
+    "equipped": [
+     "relic.frostglassLens",
+     null,
+     null
+    ]
+   },
+   "toShrine": {
+    "id": "cold_spawn",
+    "reach": "cold_spawn",
+    "until": {
+     "ok": true,
+     "gameS": 0.02,
+     "wallS": 0
+    },
+    "realm": "cold",
+    "lit": true,
+    "prompt": {
+     "show": true,
+     "name": "The First Stone"
+    }
+   },
+   "opened": {
+    "ok": true,
+    "wallS": 0
+   },
+   "menu": {
+    "boonOpen": false,
+    "shrineOpen": true,
+    "freeze": true,
+    "anyModal": true,
+    "boonTitle": "The Icewall — choose a boon",
+    "boonKicker": "A Warden falls · Cold · The Icewall",
+    "cards": [
+     "Rime Edge | +8% frost damage",
+     "Deep Chill | Chill stacks to 6"
+    ],
+    "shrineTitle": "The First Stone",
+    "purse": "113 Wake Glass",
+    "pane": "REST\nRest against the anchor. Your wounds close, your mana returns, and the stone keeps your place if you fall.\nRest here\nHealth 58 / 58 · Mana 54 / 68"
+   },
+   "afterTakeOff": {
+    "leash": {
+     "leash": 40,
+     "boltRangeMult": 1
+    },
+    "equipped": [
+     null,
+     null,
+     null
+    ]
+   },
+   "relicsPane": {
+    "boonOpen": false,
+    "shrineOpen": true,
+    "freeze": true,
+    "anyModal": true,
+    "boonTitle": "The Icewall — choose a boon",
+    "boonKicker": "A Warden falls · Cold · The Icewall",
+    "cards": [
+     "Rime Edge | +8% frost damage",
+     "Deep Chill | Chill stacks to 6"
+    ],
+    "shrineTitle": "The First Stone",
+    "purse": "113 Wake Glass",
+    "pane": "WORN\nFrostglass Lens\nbolt range +20%\nEmpty slot\nChoose a relic below\nSlot 3 — sealed\nOpens when the Sand realm Warden falls, or for 400 Wake Glass in the Shop.\nFOUND · 1 / 12\n???\nThe Rime Shelf\nFrostglass Lens · slot 1\nbolt range +20%\n???\nThe Rime Shelf\n???\nThe Rime Shelf\n???\nThe Sundered Gate\n???\nThe Sundered Gate\n???\nThe Sundered Gate\n???\nThe Sundered Gate\n???\nThe Volcanic Plate\n???\nThe Volcanic Plate\n???\nThe Volcanic Plate\n???\nThe Volcanic Plate\nFrostglass Lens — worn."
+   },
+   "closed": {
+    "ok": true,
+    "wallS": 0
+   },
+   "afterWear": {
+    "leash": {
+     "leash": 48,
+     "boltRangeMult": 1.2
+    },
+    "equipped": [
+     "relic.frostglassLens",
+     null,
+     null
+    ]
+   }
+  },
+  "FAST TRAVEL within Cold": {
+   "from": {
+    "id": "cold_spawn",
+    "reach": "cold_spawn",
+    "until": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "realm": "cold",
+    "lit": true,
+    "prompt": {
+     "show": true,
+     "name": "The First Stone"
+    }
+   },
+   "target": "travel:cold:shrine_se",
+   "where": {
+    "realm": "cold",
+    "x": 151.9,
+    "z": -311.4,
+    "nearestStand": "shrine_se",
+    "dStand": 0,
+    "freeze": false,
+    "menu": false,
+    "travelling": false
+   }
+  },
+  "WAKE TRIAL 0 (pinned surf, steered at the next gate)": {
+   "id": "trial.cold.1",
+   "name": "Rime Circle Run",
+   "done": {
+    "ok": true,
+    "gameS": 53.53,
+    "wallS": 479.3
+   },
+   "par": 36.4,
+   "gates": 11,
+   "gateEvents": 11,
+   "result": [
+    "trial:started {\"id\":\"trial.cold.1\",\"name\":\"Rime Circle Run\",\"gates\":11,\"par\":36.36363636363636}",
+    "trial:finished {\"id\":\"trial.cold.1\",\"name\":\"Rime Circle Run\",\"time\":29.77216953724621,\"medal\":3,\"best\":29.77216953724621,\"firstMedal\":true,\"prevMedal\":0,\"newBest\":true,\"par\":36.36363636363636}",
+    "reward {\"kind\":\"glass\",\"id\":\"glass\",\"name\":\"Wake Glass\",\"desc\":\"Gold Medal — Rime Circle Run\",\"amount\":120,\"source\":\"trial\"}",
+    "reward {\"kind\":\"trail\",\"id\":\"trail.frost\",\"name\":\"Frostlight\",\"desc\":\"A pale blue wake, like the first frost on a window.\",\"amount\":1,\"source\":\"trial\"}"
+   ],
+   "record": {
+    "best": 29.77216953724621,
+    "medal": 3
+   },
+   "timerShown": "Wake TrialGOLD  29.8"
+  },
+  "BOUNTY 0 (reveal at 70 m; scripted kill via registry.damage)": {
+   "k": 0,
+   "revealed": {
+    "ok": true,
+    "gameS": 0.02,
+    "wallS": 0
+   },
+   "registryId": 70,
+   "info": {
+    "name": "Frostfang, the Starved",
+    "level": 5,
+    "hpMax": 37.3,
+    "playerLevel": 2
+   },
+   "distAtReveal": 70,
+   "scriptedKill": true,
+   "killed": {
+    "ok": true,
+    "gameS": 0.02,
+    "wallS": 0
+   },
+   "bountyId": "bounty.cold.1",
+   "isKilled": true,
+   "glass": [
+    233,
+    273
+   ],
+   "xp": [
+    "2:239",
+    "3:10"
+   ],
+   "events": [
+    "bounty:revealed {\"id\":\"bounty.cold.1\",\"realm\":\"cold\",\"x\":325.7221374511719,\"z\":171.71759033203125,\"name\":\"Frostfang, the Starved\",\"unit\":\"rimeImp\",\"level\":5,\"registryId\":70}",
+    "bounty:killed {\"id\":\"bounty.cold.1\",\"realm\":\"cold\",\"name\":\"Frostfang, the Starved\",\"x\":325.7221374511719,\"z\":171.71759033203125,\"registryId\":70}",
+    "reward {\"kind\":\"glass\",\"id\":\"glass\",\"name\":\"Wake Glass\",\"desc\":\"Bounty — Frostfang, the Starved\",\"amount\":40,\"source\":\"bounty\"}",
+    "reward {\"kind\":\"xp\",\"id\":\"xp\",\"name\":\"Experience\",\"desc\":\"Bounty — Frostfang, the Starved\",\"amount\":48,\"source\":\"bounty\",\"granted\":true}"
+   ]
+  },
+  "BOUNTY revisit": {
+   "liveId": -1,
+   "within": 40
+  },
+  "DRAW CALLS: lane W meshes as-is vs hidden (busy scene)": {
+   "on": {
+    "draws": 32.166666666666664,
+    "tris": 1859643
+   },
+   "off": {
+    "draws": 28,
+    "tris": 1840125
+   },
+   "delta": 4.17,
+   "visible": [
+    true,
+    true,
+    true,
+    true
+   ],
+   "perSystem": {
+    "caches": 2,
+    "trials": 1,
+    "beacon": 1,
+    "bounties": 0
+   },
+   "registryLive": 4,
+   "enemiesAlive": 4
+  },
+  "cold.6 — the other 3 ring shrines": {
+   "visits": [
+    {
+     "waypoint": "Hoarlight Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_ne",
+     "followedWaypoint": true,
+     "distM": 171.1,
+     "lit": true
+    },
+    {
+     "waypoint": "Rimefast Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_e",
+     "followedWaypoint": true,
+     "distM": 326,
+     "lit": true
+    },
+    {
+     "waypoint": "Palewind Anchor",
+     "wpKind": "shrine",
+     "target": "shrine_nw",
+     "followedWaypoint": true,
+     "distM": 605.1,
+     "lit": true
+    }
+   ],
+   "main": {
+    "cold": 6,
+    "sand": 0,
+    "ash": 0
+   },
+   "lit": [
+    "cold_spawn",
+    "shrine_se",
+    "shrine_sw",
+    "shrine_w",
+    "shrine_ne",
+    "shrine_e",
+    "shrine_nw"
+   ],
+   "completed": [
+    "cold.6"
+   ],
+   "dialogues": [
+    "shrine.cold.shrine_ne",
+    "shrine.cold.shrine_e",
+    "shrine.cold.shrine_nw",
+    "echo.cold.6"
+   ]
+  },
+  "REALM BOSS arming": {
+   "until": {
+    "ok": true,
+    "gameS": 0.89,
+    "wallS": 1.1
+   },
+   "latencyGameS": 0.89,
+   "state": "pending",
+   "kind": "realm",
+   "arena": {
+    "x": -214.4,
+    "z": 408.4,
+    "d": 77.1
+   },
+   "waypoint": null,
+   "step": "cold.7"
+  },
+  "REALM BOSS fight (scripted kill)": {
+   "kind": "realm",
+   "live": {
+    "ok": true,
+    "gameS": 0.05,
+    "wallS": 0.1
+   },
+   "name": "Shrinebreaker (field 300 cores → arena 2000)",
+   "stats": {
+    "name": "Shrinebreaker",
+    "phase": 1
+   },
+   "scriptedKillHits": 1,
+   "killed": {
+    "ok": true,
+    "gameS": 0,
+    "wallS": 0
+   },
+   "bossKilled": [
+    {
+     "realm": "cold",
+     "kind": "realm",
+     "key": "shrinebreaker",
+     "name": "Shrinebreaker",
+     "first": true,
+     "combatKey": "packIceGolem",
+     "x": -214.4095141676733,
+     "z": 408.44283187100126
+    }
+   ],
+   "levelBefore": 3,
+   "level": 3,
+   "offers": [
+    {
+     "bossKey": "cold.realm",
+     "pair": [
+      {
+       "id": "boon.glacialGuard",
+       "name": "Glacial Guard",
+       "effect": "+10% max HP",
+       "flavor": "The glacier's patience, worn like a coat."
+      },
+      {
+       "id": "boon.frostNova",
+       "name": "Frost Nova",
+       "effect": "the Arc chills twice",
+       "flavor": "The cold arrives, and then it arrives again."
+      }
+     ],
+     "boss": "Shrinebreaker"
+    }
+   ],
+   "main": {
+    "cold": 7,
+    "sand": 0,
+    "ash": 0
+   }
+  },
+  "PORTAL (cold.8)": {
+   "pick": {
+    "until": {
+     "ok": true,
+     "gameS": 1.01,
+     "wallS": 1.1
+    },
+    "boonOpen": true,
+    "shrineOpen": false,
+    "freeze": true,
+    "anyModal": true,
+    "boonTitle": "Shrinebreaker — choose a boon",
+    "boonKicker": "A Warden falls · Cold · Shrinebreaker",
+    "cards": [
+     "Glacial Guard | +10% max HP",
+     "Frost Nova | the Arc chills twice"
+    ],
+    "shrineTitle": "The First Stone",
+    "purse": "113 Wake Glass",
+    "pane": "The Rime ShelfThe First StoneYou are hereBrightfrost Anchor354 m awaySleetmoor Anchor367 m awayDeepdrift Anchor340 m awayThe Sundered GateNo shrine awakened here yet.The Volcanic PlateNo shrine awakened here yet.Travelling to Brightfrost Anchor…"
+   },
+   "portal": {
+    "open": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "gate": {
+     "x": -214.4,
+     "z": 408.4,
+     "token": null
+    },
+    "entered": {
+     "ok": true,
+     "gameS": 0.02,
+     "wallS": 0
+    },
+    "realm": {
+     "ok": true,
+     "gameS": 0.54,
+     "wallS": 1.4
+    },
+    "nowRealm": "sand",
+    "main": {
+     "cold": 8,
+     "sand": 0,
+     "ash": 0
+    },
+    "unlocked": [
+     "cold",
+     "sand"
+    ],
+    "completed": [
+     "cold.8"
+    ],
+    "events": [
+     "portal:entered {\"from\":\"cold\",\"to\":\"sand\"}",
+     "realm:entered {\"realm\":\"sand\"}"
+    ]
+   }
+  },
+  "SAND spawn shrine (sand.1)": {
+   "realm": "sand",
+   "until": {
+    "ok": true,
+    "gameS": 0.04,
+    "wallS": 0
+   },
+   "main": {
+    "cold": 8,
+    "sand": 1,
+    "ash": 0
+   },
+   "completed": [
+    "sand.1"
+   ],
+   "tracker": {
+    "show": true,
+    "kicker": "The Sundered Gate  ·  2 / 6",
+    "title": "Kindle the Ring",
+    "text": "Awaken 3 of the 6 ring shrines.",
+    "under": "",
+    "label": "Brasswell Anchor",
+    "dist": "308 m",
+    "count": "0 / 3",
+    "tracked": "sand.2",
+    "main": {
+     "cold": 8,
+     "sand": 1,
+     "ash": 0
+    },
+    "wp": {
+     "x": 315,
+     "z": -18.5,
+     "realm": "sand",
+     "label": "Brasswell Anchor",
+     "kind": "shrine",
+     "stepId": "sand.2"
+    }
+   }
+  },
+  "FAST TRAVEL Sand -> Cold (shrine menu)": {
+   "from": {
+    "id": "cold_spawn",
+    "reach": "cold_spawn",
+    "until": {
+     "ok": true,
+     "gameS": 0,
+     "wallS": 0
+    },
+    "realm": "sand",
+    "lit": true,
+    "prompt": {
+     "show": true,
+     "name": "Gatefoot Stone"
+    }
+   },
+   "where": {
+    "realm": "cold",
+    "x": 313.8,
+    "z": -22.8,
+    "nearestStand": "shrine_e",
+    "dStand": 0,
+    "freeze": false,
+    "menu": false,
+    "travelling": false
+   }
+  },
+  "TEMP dev realm keys (7 -> Ash, 7 again -> Cold)": {
+   "toAsh": {
+    "want": "ash",
+    "realm": {
+     "ok": true,
+     "gameS": 0.04,
+     "wallS": 0
+    },
+    "worldReady": {
+     "ok": true,
+     "gameS": 0.89,
+     "wallS": 2.3
+    },
+    "now": "ash",
+    "questRealm": "ash",
+    "trackerRealm": "ash",
+    "kicker": "The Volcanic Plate  ·  1 / 6",
+    "entered": [
+     "ash"
+    ]
+   },
+   "back": {
+    "want": "cold",
+    "realm": {
+     "ok": true,
+     "gameS": 0.32,
+     "wallS": 0.8
+    },
+    "worldReady": {
+     "ok": true,
+     "gameS": 1.26,
+     "wallS": 2.3
+    },
+    "now": "cold",
+    "questRealm": "cold",
+    "trackerRealm": "cold",
+    "kicker": "The Sundered Gate  ·  2 / 6",
+    "entered": [
+     "cold"
+    ]
+   }
+  },
+  "M vs the page bar's M = mute (game_controls.js)": {
+   "ff_muted": [
+    null,
+    null,
+    null
+   ],
+   "mapOpenedByM": [
+    true,
+    true
+   ],
+   "closedByEsc": true,
+   "closedByM": true
+  },
+  "JOURNAL (J, tabs 1-4) + MAP (M)": {
+   "journal": {
+    "main": {
+     "open": true,
+     "tab": "main",
+     "panel": "journal",
+     "tabs": [
+      "1Main*",
+      "2Side",
+      "3Lore",
+      "4Stats"
+     ],
+     "body": "The Rime Shelf8 / 8 · complete✓The Last Wakecaster✓Carve Your Wake✓Answer the Drift✓Kindle the Ring✓Break the Icewall✓Wake the Anchors✓The Shrinebreaker✓Cross the DriftThe Sundered Gate1 / 6✓Where the Sand Remembers◆Kindle the RingAwaken 3 of the 6 ring shrines.  (0 / 3)·The Gatekeeper of Brass·Wake the Anchors·Warden of the Sundered Gate·Onward, Into AshThe Volcanic Plate0 / 6·???·???·???·???·???·???",
+     "rows": [
+      "[x] ✓The Last Wakecaster",
+      "[x] ✓Carve Your Wake",
+      "[x] ✓Answer the Drift",
+      "[x] ✓Kindle the Ring",
+      "[x] ✓Break the Icewall",
+      "[x] ✓Wake the Anchors",
+      "[x] ✓The Shrinebreaker",
+      "[x] ✓Cross the Drift",
+      "[x] ✓Where the Sand Remembers",
+      "[>] ◆Kindle the RingAwaken 3 of the 6 ring shrines.  (0 / 3)",
+      "[ ] ·The Gatekeeper of Brass",
+      "[ ] ·Wake the Anchors",
+      "[ ] ·Warden of the Sundered Gate",
+      "[ ] ·Onward, Into Ash",
+      "[ ] ·???",
+      "[ ] ·???",
+      "[ ] ·???",
+      "[ ] ·???",
+      "[ ] ·???",
+      "[ ] ·???"
+     ]
+    },
+    "side": {
+     "open": true,
+     "tab": "side",
+     "panel": "journal",
+     "tabs": [
+      "1Main",
+      "2Side*",
+      "3Lore",
+      "4Stats"
+     ],
+     "body": "The Rime Shelf◇Relic caches found 2/155 spotted · every unopened cache glints within 90 m2 / 15Wake Trials○Rime Circle RunThread the gates round the henge and down the long slope beyond it.Goldbest 29.8 spar 36.4 s○Under the Frozen CrestRide the curl of the frozen wave and drop off its lip at speed.not yet runpar 25.5 s○Through the Glacier GateRelic on goldThe oldest line on the Shelf, from the high snow down through the gate.not yet runpar 25.5 sBounties✓Frostfang, the StarvedAn imp that outlived its whole warren one winter. It has been hungry ever since.Claimed✕Hollowdrift, Who Swims BelowHunts under the powder, following the wakes of riders who never reach the next shrine.Last seen near the Glacier GateAt large✕Old HoarbackCarries a relicIt wears three winters of rime like armour. Crack the shell, and it only gets angrier.Last seen near the Frozen CrestAt largeThe Sundered Gate◇Relic caches found 0/150 spotted · every unopened cache glints within 90 m0 / 15Wake Trials○Down the Sunken ColonnadeFollow the drowned avenue, pillar to pillar, as it sinks into the dunes.not yet runpar 25.5 s○Between the Bleached RibsCarve through the old carcass and out across the open sand.not yet runpar 32.7 s○The Watch Spire DescentRelic on goldThe couriers' run, from the tallest mark in the world to the valley floor.not yet runpar 32.7 sBounties✕Kesh the GrinningLast of the dune bandit captains",
+     "rows": [
+      "[ ] ◇Relic caches found 2/155 spotted · every unopened cache glints within 90 m2 / 15",
+      "[x] ○Rime Circle RunThread the gates round the henge and down the long slope beyond it.Goldbes",
+      "[ ] ○Under the Frozen CrestRide the curl of the frozen wave and drop off its lip at speed.not ",
+      "[ ] ○Through the Glacier GateRelic on goldThe oldest line on the Shelf, from the high snow dow",
+      "[x] ✓Frostfang, the StarvedAn imp that outlived its whole warren one winter. It has been hungr",
+      "[ ] ✕Hollowdrift, Who Swims BelowHunts under the powder, following the wakes of riders who nev",
+      "[ ] ✕Old HoarbackCarries a relicIt wears three winters of rime like armour. Crack the shell, a",
+      "[ ] ◇Relic caches found 0/150 spotted · every unopened cache glints within 90 m0 / 15",
+      "[ ] ○Down the Sunken ColonnadeFollow the drowned avenue, pillar to pillar, as it sinks into th",
+      "[ ] ○Between the Bleached RibsCarve through the old carcass and out across the open sand.not y",
+      "[ ] ○The Watch Spire DescentRelic on goldThe couriers' run, from the tallest mark in the world",
+      "[ ] ✕Kesh the GrinningLast of the dune bandit captains. He blinds you first and laughs about i",
+      "[ ] ✕The Unburied StewardIt kept the gate-city's ledgers. It still collects from anyone who li",
+      "[ ] ✕The Oathbone KnightCarries a relicSwore to guard the gate road until relieved. No one eve",
+      "[ ] ◇Relic caches found 0/150 spotted · every unopened cache glints within 90 m0 / 15",
+      "[ ] ○Past the Basalt ColonnadeA fast line along the black columns. Do not touch them; they are",
+      "[ ] ○The Ember Vent LineWeave between the vents while the ground breathes smoke.not yet runpar",
+      "[ ] ○Round the Caldera RimRelic on goldThe hardest ride on the Plate: all the way round the br"
+     ]
+    },
+    "lore": {
+     "open": true,
+     "tab": "lore",
+     "panel": "journal",
+     "tabs": [
+      "1Main",
+      "2Side",
+      "3Lore*",
+      "4Stats"
+     ],
+     "body": "The Rime Shelf1 / 12One WorldOnce there was one world, not three.You could ride from the ice to the dunes before the sun went down.?????????????????????????????????Read all 12 shards of this land to unlock its Chronicle.The Sundered Gate0 / 12????????????????????????????????????Read all 12 shards of this land to unlock its Chronicle.The Volcanic Plate0 / 12????????????????????????????????????Read all 12 shards of this land to unlock its Chronicle.",
+     "rows": []
+    },
+    "stats": {
+     "open": true,
+     "tab": "stats",
+     "panel": "journal",
+     "tabs": [
+      "1Main",
+      "2Side",
+      "3Lore",
+      "4Stats*"
+     ],
+     "body": "RecordLevel4Deaths0Play time2m 2sCompletion21.1%22 of 104What completion countsMain quest9 / 20stepsShrines9 / 21awakenedRelic caches2 / 45openedWake Trials1 / 9with a medalBounties1 / 9claimedTreasuryWake Glass4230 boon reroll tokensRelics1 / 122 slotsBoons2 / 6one per Warden brokenSurfed872 m",
+     "rows": []
+    }
+   },
+   "journalAfterEsc": false,
+   "map": {
+    "open": true,
+    "panel": "map",
+    "counts": {
+     "lit": 7,
+     "shrines": 7,
+     "cachesSeen": 5,
+     "cachesOpened": 2,
+     "trials": 3,
+     "bounties": 3,
+     "bosses": 0,
+     "portal": true
+    },
+    "title": "The Rime Shelf",
+    "legend": "YouShrine, awakened7 / 7Shrine, dormant0Relic cache3Cache, opened2Wake Trial start3Bounty3PortalTracked waypoint",
+    "bounties": [
+     "Frostfang, the Starved",
+     "Hollowdrift, Who Swims Below(1)",
+     "Old Hoarback(1)"
+    ],
+    "trials": [
+     "Rime Circle Run(3)",
+     "Under the Frozen Crest",
+     "Through the Glacier Gate"
+    ],
+    "caches": 5,
+    "portal": {
+     "k": "portal",
+     "x": -214.4095141676733,
+     "z": 408.44283187100126,
+     "s": 1,
+     "label": "Portal",
+     "id": "portal"
+    }
+   },
+   "mapAfterEsc": false
+  },
+  "ENVIRONMENT: pointer-lock / focus log and auto-resumes (first page load)": {
+   "autoResumes": [
+    {
+     "wallS": 43.1,
+     "gameT": 18.29,
+     "lastLock": [
+      {
+       "ev": "pointerlockchange",
+       "locked": true,
+       "wallS": 21.6,
+       "phase": "playing"
+      },
+      {
+       "ev": "pointerlockchange",
+       "locked": false,
+       "wallS": 43.1,
+       "phase": "playing"
+      }
+     ]
+    }
+   ],
+   "lockLog": [
+    {
+     "ev": "pointerlockchange",
+     "locked": true,
+     "wallS": 21.6,
+     "phase": "playing"
+    },
+    {
+     "ev": "pointerlockchange",
+     "locked": false,
+     "wallS": 43.1,
+     "phase": "playing"
+    }
+   ],
+   "phase": "playing"
+  },
+  "autoResumes": 1,
+  "SAVE (Esc pause = save point)": {
+   "paused": {
+    "phase": "paused",
+    "freeze": true
+   },
+   "snapshot": {
+    "realm": "cold",
+    "level": 4,
+    "main": {
+     "cold": 8,
+     "sand": 1,
+     "ash": 0
+    },
+    "surfM": 872.5,
+    "hintsSeen": [
+     "hint.arc",
+     "hint.bolt",
+     "hint.journal",
+     "hint.surf"
+    ],
+    "relicsOwned": [
+     "relic.frostglassLens"
+    ],
+    "relicsEquipped": [
+     "relic.frostglassLens",
+     null,
+     null
+    ],
+    "glass": 423,
+    "boons": [
+     "boon.glacialGuard",
+     "boon.rimeEdge"
+    ],
+    "picks": {
+     "cold.mini": 0,
+     "cold.realm": 0
+    },
+    "shop": {
+     "trail.frost": 1
+    },
+    "rerolls": 0,
+    "cachesOpenedCold": [
+     0,
+     7
+    ],
+    "trials": {
+     "trial.cold.1": {
+      "best": 29.77216953724621,
+      "medal": 3
+     },
+     "trial.cold.2": {
+      "best": null,
+      "medal": 0
+     },
+     "trial.cold.3": {
+      "best": null,
+      "medal": 0
+     }
+    },
+    "savedTrials": {
+     "trial.cold.1": {
+      "best": 29.77216953724621,
+      "medal": 3
+     }
+    },
+    "bountiesKilled": {
+     "bounty.cold.1": true
+    },
+    "lore": [
+     "lore.cold.1"
+    ],
+    "lit": {
+     "cold": [
+      "cold_spawn",
+      "shrine_se",
+      "shrine_sw",
+      "shrine_w",
+      "shrine_ne",
+      "shrine_e",
+      "shrine_nw"
+     ],
+     "sand": [
+      "cold_spawn"
+     ]
+    },
+    "bossesKilled": {
+     "cold:mini": true,
+     "The Icewall": true,
+     "cold:realm": true,
+     "Shrinebreaker": true
+    },
+    "unlocked": [
+     "cold",
+     "sand"
+    ],
+    "blobKeys": [
+     "boonOffers",
+     "boons",
+     "bossGates",
+     "bossesKilled",
+     "chronicleRerolls",
+     "deaths",
+     "driftmarkPicks",
+     "driftmarks",
+     "lastSeenTs",
+     "lastShrineId",
+     "level",
+     "objectiveState",
+     "playTime",
+     "pos",
+     "quest",
+     "realmsUnlocked",
+     "relics",
+     "rerolls",
+     "restedBank",
+     "schemaVer",
+     "shop",
+     "shrinesLit",
+     "spellsUnlocked",
+     "wakeGlass",
+     "wakeTrail",
+     "xp"
+    ],
+    "schemaVer": 4,
+    "introSeen": true
+   }
+  },
+  "worldReadyAfterContinue": {
+   "ok": true,
+   "gameS": 0,
+   "wallS": 0
+  },
+  "AFTER CONTINUE": {
+   "snapshot": {
+    "realm": "cold",
+    "level": 4,
+    "main": {
+     "cold": 8,
+     "sand": 1,
+     "ash": 0
+    },
+    "surfM": 872.5,
+    "hintsSeen": [
+     "hint.arc",
+     "hint.bolt",
+     "hint.journal",
+     "hint.surf"
+    ],
+    "relicsOwned": [
+     "relic.frostglassLens"
+    ],
+    "relicsEquipped": [
+     "relic.frostglassLens",
+     null,
+     null
+    ],
+    "glass": 423,
+    "boons": [
+     "boon.glacialGuard",
+     "boon.rimeEdge"
+    ],
+    "picks": {
+     "cold.mini": 0,
+     "cold.realm": 0
+    },
+    "shop": {
+     "trail.frost": 1
+    },
+    "rerolls": 0,
+    "cachesOpenedCold": [
+     0,
+     7
+    ],
+    "trials": {
+     "trial.cold.1": {
+      "best": 29.77216953724621,
+      "medal": 3
+     },
+     "trial.cold.2": {
+      "best": null,
+      "medal": 0
+     },
+     "trial.cold.3": {
+      "best": null,
+      "medal": 0
+     }
+    },
+    "savedTrials": {
+     "trial.cold.1": {
+      "best": 29.77216953724621,
+      "medal": 3
+     }
+    },
+    "bountiesKilled": {
+     "bounty.cold.1": true
+    },
+    "lore": [
+     "lore.cold.1"
+    ],
+    "lit": {
+     "cold": [
+      "cold_spawn",
+      "shrine_se",
+      "shrine_sw",
+      "shrine_w",
+      "shrine_ne",
+      "shrine_e",
+      "shrine_nw"
+     ],
+     "sand": [
+      "cold_spawn"
+     ]
+    },
+    "bossesKilled": {
+     "cold:mini": true,
+     "The Icewall": true,
+     "cold:realm": true,
+     "Shrinebreaker": true
+    },
+    "unlocked": [
+     "cold",
+     "sand"
+    ],
+    "blobKeys": [
+     "boonOffers",
+     "boons",
+     "bossGates",
+     "bossesKilled",
+     "chronicleRerolls",
+     "deaths",
+     "driftmarkPicks",
+     "driftmarks",
+     "lastSeenTs",
+     "lastShrineId",
+     "level",
+     "objectiveState",
+     "playTime",
+     "pos",
+     "quest",
+     "realmsUnlocked",
+     "relics",
+     "rerolls",
+     "restedBank",
+     "schemaVer",
+     "shop",
+     "shrinesLit",
+     "spellsUnlocked",
+     "wakeGlass",
+     "wakeTrail",
+     "xp"
+    ],
+    "schemaVer": 4,
+    "introSeen": true
+   },
+   "intro": {
+    "open": false,
+    "cls": false,
+    "shown": 0,
+    "skipped": 0,
+    "freeze": false,
+    "panel": null,
+    "seen": true,
+    "pending": false,
+    "lines": [
+     "The world broke, and what is left drifts apart as three shards: Cold, Sand, and Ash.",
+     "The Wardens sworn to keep their anchor-shrines lit have turned, and they are tearing the anchors loose.",
+     "You are the last Wakecaster, the last who can carve a wake between the shards and mend the Drift."
+    ],
+    "shell": "playing"
+   }
+  },
+  "ENVIRONMENT: pointer-lock / focus log and auto-resumes (second page load)": {
+   "autoResumes": [],
+   "lockLog": [],
+   "phase": "playing"
+  },
+  "autoResumesAfterReload": 0
+ },
+ "errors": []
+}

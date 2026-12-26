@@ -23,6 +23,34 @@
 
 import { input } from "../core/input.js";
 
+/** Bar fill quantum: 1/1000 of the ~274 px bar (0.27 px, below a device
+ *  pixel), so the transform string is picked from a table instead of built
+ *  per frame — mana regen moves the bar every frame. */
+const FILL_Q = 1000;
+/** `scaleX(q/1000)` strings, built once each on first use. @type {(string|null)[]} */
+const FILL_STR = new Array(FILL_Q + 1).fill(null);
+/** @param {number} q 0..FILL_Q @returns {string} */
+function fillStr(q) {
+    let s = FILL_STR[q];
+    if (s === null) s = FILL_STR[q] = "scaleX(" + (q / FILL_Q).toFixed(3) + ")";
+    return s;
+}
+/** Integer readout strings 0..NUM_CACHE-1, built once each on first use: the
+ *  readouts are compared and written as INTEGERS (lane HUNT
+ *  hunt_hud_alloc: the old per-frame `${hp} / ${max}` templates were the
+ *  whole 95 B/call of hud.update). @type {(string|null)[]} */
+const NUM_CACHE = 4096;
+const NUM_STR = new Array(NUM_CACHE).fill(null);
+/** @param {number} n integer @returns {string} */
+function numStr(n) {
+    if (n >= 0 && n < NUM_CACHE) {
+        let s = NUM_STR[n];
+        if (s === null) s = NUM_STR[n] = String(n);
+        return s;
+    }
+    return String(n);
+}
+
 const CSS = `
 #hud {
   position: fixed; left: 18px; top: 16px;
@@ -112,10 +140,12 @@ export class Hud {
         const el = document.createElement("div");
         el.id = "hud";
         el.innerHTML =
+            // Readout = "<cur> / <max>" as two text spans, so each half is
+            // written from the integer string cache, never concatenated.
             '<div class="hud-bar hud-health"><div class="hud-fill"></div>' +
-            '<span class="hud-val"></span></div>' +
+            '<span class="hud-val"><span class="hud-cur"></span> / <span class="hud-max"></span></span></div>' +
             '<div class="hud-bar hud-mana"><div class="hud-fill"></div>' +
-            '<span class="hud-val"></span></div>' +
+            '<span class="hud-val"><span class="hud-cur"></span> / <span class="hud-max"></span></span></div>' +
             // Lane U: the Wake Glass pill (hidden until a shop is attached).
             '<div class="hud-glass"><svg viewBox="0 0 12 14" aria-hidden="true">' +
             '<path d="M6 1l4.4 2.6v6.8L6 13 1.6 10.4V3.6z"/>' +
@@ -128,10 +158,13 @@ export class Hud {
         this._healthFill = el.querySelector(".hud-health .hud-fill");
         this._manaFill = el.querySelector(".hud-mana .hud-fill");
         this._manaBar = el.querySelector(".hud-mana");
-        this._healthVal = el.querySelector(".hud-health .hud-val");
-        this._manaVal = el.querySelector(".hud-mana .hud-val");
-        this._hTxt = "";
-        this._mTxt = "";
+        this._healthCur = el.querySelector(".hud-health .hud-cur");
+        this._healthMax = el.querySelector(".hud-health .hud-max");
+        this._manaCur = el.querySelector(".hud-mana .hud-cur");
+        this._manaMax = el.querySelector(".hud-mana .hud-max");
+        /** Last written integers (-1 = never written). */
+        this._hCur = -1; this._hMax = -1;
+        this._mCur = -1; this._mMax = -1;
 
         this.overlay = null;
         this._glassEl = el.querySelector(".hud-glass");
@@ -141,9 +174,14 @@ export class Hud {
         this._glass = -1;
         this._offGlass = null;
         this._show = false;
+        /** Last written fill quanta (0..FILL_Q; -1 = never written). */
         this._h = -1;
         this._m = -1;
-        this._denyUntil = 0;
+        // The deny flash clears itself when its CSS animation ends — no
+        // per-frame clock read in update().
+        this._manaBar.addEventListener("animationend", () => {
+            this._manaBar.classList.remove("deny");
+        });
     }
 
     /**
@@ -183,7 +221,6 @@ export class Hud {
 
     /** Not-enough-mana feedback; called from the spell system's gate. */
     flashMana() {
-        this._denyUntil = performance.now() + 320;
         this._manaBar.classList.remove("deny");
         void this._manaBar.offsetWidth;
         this._manaBar.classList.add("deny");
@@ -200,34 +237,30 @@ export class Hud {
             this.el.classList.toggle("show", show);
         }
 
+        // Every compare below is on INTEGERS; a string is only ever picked
+        // from a cache, so steady AND regen frames allocate nothing.
         const c = this.controller;
-        const h = Math.max(0, Math.min(1, c.health / c.healthMax));
+        const hf = c.health / c.healthMax;            // NaN-safe: !(x > 0) -> 0
+        const h = hf > 0 ? (hf < 1 ? Math.round(hf * FILL_Q) : FILL_Q) : 0;
         if (h !== this._h) {
             this._h = h;
-            this._healthFill.style.transform = `scaleX(${h.toFixed(4)})`;
+            this._healthFill.style.transform = fillStr(h);
         }
-        const m = Math.max(0, Math.min(1, c.mana / c.manaMax));
+        const mf = c.mana / c.manaMax;
+        const m = mf > 0 ? (mf < 1 ? Math.round(mf * FILL_Q) : FILL_Q) : 0;
         if (m !== this._m) {
             this._m = m;
-            this._manaFill.style.transform = `scaleX(${m.toFixed(4)})`;
+            this._manaFill.style.transform = fillStr(m);
         }
         // Numeric readouts, written only when the ROUNDED value moves.
-        const hTxt = `${Math.round(c.health)} / ${c.healthMax}`;
-        if (hTxt !== this._hTxt) {
-            this._hTxt = hTxt;
-            this._healthVal.textContent = hTxt;
-        }
-        const mTxt = `${Math.round(c.mana)} / ${c.manaMax}`;
-        if (mTxt !== this._mTxt) {
-            this._mTxt = mTxt;
-            this._manaVal.textContent = mTxt;
-        }
+        const hc = Math.round(c.health), hm = Math.round(c.healthMax);
+        if (hc !== this._hCur) { this._hCur = hc; this._healthCur.textContent = numStr(hc); }
+        if (hm !== this._hMax) { this._hMax = hm; this._healthMax.textContent = numStr(hm); }
+        const mc = Math.round(c.mana), mm = Math.round(c.manaMax);
+        if (mc !== this._mCur) { this._mCur = mc; this._manaCur.textContent = numStr(mc); }
+        if (mm !== this._mMax) { this._mMax = mm; this._manaMax.textContent = numStr(mm); }
         // Wake Glass: the event writes it; this integer compare catches a
         // wallet restored by a save load / NEW RUN that emitted no event.
         if (this.shop !== null && (this.shop.glass | 0) !== this._glass) this._writeGlass(false);
-        if (this._denyUntil && performance.now() >= this._denyUntil) {
-            this._denyUntil = 0;
-            this._manaBar.classList.remove("deny");
-        }
     }
 }

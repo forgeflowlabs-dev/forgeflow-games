@@ -154,9 +154,16 @@ const CSS = `
   font: 500 12px/1.4 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.7);
 }
 
-/* The Driftmark toast — non-modal, above the XP bar. */
+/* The Driftmark toast — non-modal. POSITION (lane F3, measured in the live
+   build by _harness/f3_layout.py): the LEFT column, vertically centred. The
+   bottom-centre column is full — spellbar 42-88 px, XP bar 96, boss frame
+   118-171, dialogue 178-262 at its two-line max — so the old bottom: 146px
+   covered 21-29 px of the boss frame and 61-63 px of the dialogue; the only
+   centred room above the dialogue crosses the reticle at 720p. Between the
+   HUD (ends ~111 px) and the minimap (top 500 px at 720p) the left column is
+   free at 1280x720 and 1920x1080, and x <= 510 px clears the reticle. */
 #dw-driftmark {
-  position: fixed; left: 50%; bottom: 146px; transform: translate(-50%, 8px);
+  position: fixed; left: 18px; top: 50%; transform: translate(0, calc(-50% + 8px));
   z-index: 56; display: none; opacity: 0;
   font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.94);
   padding: 10px 12px 11px; border-radius: 10px;
@@ -167,7 +174,7 @@ const CSS = `
   --dwr-accent: #9fd8f5;
 }
 #dw-driftmark.show { display: block; }
-#dw-driftmark.in { opacity: 1; transform: translate(-50%, 0); }
+#dw-driftmark.in { opacity: 1; transform: translate(0, -50%); }
 #dw-driftmark .dwr-kicker { text-align: center; margin-bottom: 8px; }
 #dw-driftmark .dwr-chips { display: flex; gap: 8px; }
 #dw-driftmark .dwr-chip { flex: none; width: 150px; pointer-events: auto; }
@@ -203,12 +210,17 @@ export function modalOpen(S) {
 }
 
 /** Leave the modal pause: restore the freeze state found, re-lock.
- *  @param {any} S @returns {void} */
-export function modalClose(S) {
+ *  [F1] Also the hold the ENDING takes (ui/ending.js): every holder of
+ *  `S.freezeTime` for a modal-like screen shares this one counter, so the
+ *  outermost close restores exactly once, whatever order they close in.
+ *  @param {any} S
+ *  @param {boolean} [noRelock] the caller re-locks the pointer itself
+ *  @returns {void} */
+export function modalClose(S, noRelock) {
     if (_depth === 0) return;
     if (--_depth > 0) return;
     S.freezeTime = _freezeBefore;
-    if (_freezeBefore) return;
+    if (_freezeBefore || noRelock) return;
     const cv = document.getElementById("view");
     if (!cv || document.pointerLockElement === cv) return;
     try {

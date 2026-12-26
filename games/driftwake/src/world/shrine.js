@@ -107,6 +107,12 @@ const SHRINE_CASCADES = 2;
 /** Boot growth: monument-slow against the spell ice's snap. */
 const GROW_S = 1.6;
 
+/** [F1] Ending pulse: the realm-hued glow added per unit of pulse, on top
+ *  of the (1 + pulse) brightening — scene-linear, so bloom picks the peaks up.
+ *  `setPulse()` clamps the drive to [0, PULSE_MAX]. */
+const PULSE_GLOW = 0.18;
+export const PULSE_MAX = 1.5;
+
 /** Frames to wait after a realm swap before re-grounding (the realm
  *  heightfield re-bake happens inside the next terrain.update()). */
 const REGROUND_FRAMES = 3;
@@ -144,10 +150,19 @@ function tintedFragment() {
         throw new Error(
             "shrine.js: crystal fragment anchors moved — re-seat the tint seam");
     }
+    // [F1] + the ENDING PULSE (QUEST §9.2 "all shrines pulsing"): the lit
+    // colour brightens by (1 + uShrinePulse) and gains a glow in the realm's
+    // own hue (`uShrineTint` holds every realm's luma-normalised ink, Cold's
+    // included — only its AMOUNT is 0 there). At uShrinePulse == 0 — always,
+    // outside the ending — both terms are exact identities (x * 1.0, x + 0.0),
+    // so the shipped look is unchanged bit for bit.
     return fragment
-        .replace(A1, A1 + "\nuniform vec3 uShrineTint;\nuniform float uShrineTintAmt;")
+        .replace(A1, A1 + "\nuniform vec3 uShrineTint;\nuniform float uShrineTintAmt;" +
+            "\nuniform float uShrinePulse;")
         .replace(A2,
-            "color = mix(color, color * uShrineTint, uShrineTintAmt);\n    " + A2);
+            "color = mix(color, color * uShrineTint, uShrineTintAmt);\n    " +
+            "color = color * (1.0 + uShrinePulse) + uShrineTint * (" +
+            PULSE_GLOW.toFixed(3) + " * uShrinePulse);\n    " + A2);
 }
 
 export class SpawnShrine {
@@ -199,6 +214,9 @@ export class SpawnShrine {
         /** The realm tint seam's uniforms (written by setRealm). */
         this._tint = { value: new THREE.Vector3(1, 1, 1) };
         this._tintAmt = { value: 0 };
+        /** [F1] The ending pulse (§9.2), 0 = off — written only by
+         *  `setPulse()` (ui/ending.js drives it through the flyover). */
+        this._pulse = { value: 0 };
         /** Current realm token, for probes. */
         this.realm = "cold";
 
@@ -238,6 +256,7 @@ export class SpawnShrine {
                 crystalTex: this._crystalTex,
                 uShrineTint: this._tint,
                 uShrineTintAmt: this._tintAmt,
+                uShrinePulse: this._pulse,   // [F1] the ending pulse
             }),
             // Same state block as crystals.js, same reasons.
             side: THREE.DoubleSide,
@@ -467,6 +486,21 @@ export class SpawnShrine {
         this.realm = token;
         this._regroundIn = REGROUND_FRAMES;
     }
+
+    /**
+     * [F1] Pulse every shrine of the network at once (QUEST §9.2, "all
+     * shrines pulsing" under the ending flyover). One uniform write — the
+     * whole network is one draw — so it is free to call every frame;
+     * allocation-free. 0 restores the shipped look exactly.
+     * @param {number} v pulse drive, clamped to [0, PULSE_MAX]
+     * @returns {void}
+     */
+    setPulse(v) {
+        this._pulse.value = v > 0 ? (v < PULSE_MAX ? v : PULSE_MAX) : 0;
+    }
+
+    /** The current pulse drive (probes). @returns {number} */
+    get pulse() { return this._pulse.value; }
 
     /** Re-sample every prism base against the CURRENT heightfield and upload
      *  once — the post-swap re-seat. Event-scoped. @returns {void} */
