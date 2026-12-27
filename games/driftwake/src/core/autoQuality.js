@@ -19,6 +19,10 @@ const KEEP_MS = 7 * 24 * 3600 * 1000;
 const RUNGS = ["performance", "balanced", "high", "ultra"];
 /** Lowest render scale the scaler may use before the preset gives way. */
 const FLOOR = { performance: 0.5, balanced: 0.7, high: 0.8, ultra: 0.8 };
+/** Chosen by hand, `performance` stays at half size. On auto it may climb to this:
+ *  an Intel laptop chip holds 48 fps there, and half size is a blur on it. */
+const AUTO_TOP = { performance: 0.8 };
+const AUTO_START = 0.7;
 /** Over 48 so a 50 Hz screen running perfectly is not read as slow. */
 const TARGET_FPS = 48;
 const OVER = 1.15;
@@ -45,6 +49,7 @@ export class AutoQuality {
         } catch (e) { /* a hidden name is guessed as an average machine */ }
         this.gpu = gpu;
         this.on = false;
+        this.touch = false;
         this.floor = 0.5;
         this._bad = 0;
         this.steps = 0;
@@ -61,6 +66,7 @@ export class AutoQuality {
         this.on = true;
         this._bad = 0;
         const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+        this.touch = touch;
         this._use(this._remembered() || guessPreset(this.gpu, touch));
         set("dynamicTargetFps", TARGET_FPS);
         set("dynamicResolution", true);
@@ -89,13 +95,19 @@ export class AutoQuality {
     /** The scale the scaler may climb back to: the preset's own. */
     top() {
         const p = PRESETS[S.preset];
-        return !this.on || !p || p.resolutionScale === undefined ? 1 : p.resolutionScale;
+        if (!this.on || !p) return 1;
+        return AUTO_TOP[S.preset] || (p.resolutionScale === undefined ? 1 : p.resolutionScale);
     }
 
     /** @param {string} name */
     _use(name) {
         this.floor = FLOOR[name];
         if (S.preset !== name) applyPreset(name);
+        if (name === "performance") {
+            set("sharpen", true);          // 0.3 ms, and the picture is upscaled
+            // A phone starts at half size and earns more.
+            if (!this.touch) set("resolutionScale", AUTO_START);
+        }
     }
 
     /** @returns {string|null} */

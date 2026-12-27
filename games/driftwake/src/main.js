@@ -404,7 +404,7 @@ async function boot() {
             while (next < drsIndex && DRS_LADDER[next] < lowest) next++;
             if (next < drsIndex && drsSince <= 4) drsRise = Math.min(64, drsRise * 2);
             drsGood = 0;
-        } else if (med < budget * DRS_UP || (autoQuality.on && med <= budget)) {
+        } else if (med < budget * DRS_UP || (autoQuality.on && med <= budget * 1.03)) {
             // One rung at a time on the way up, and only after several
             // consecutive comfortable windows.
             if (++drsGood >= drsRise && DRS_LADDER[drsIndex] < autoQuality.top() - 0.001) {

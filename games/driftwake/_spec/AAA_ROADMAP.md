@@ -49,4 +49,5 @@ Scores are the lead's own, from watching real frames and numbers, not from passi
 
 Open: listen to the score; a real pad and a real phone; a human run past the first Warden;
 Great Vortex reaches only what stands beside the rider (it does hurt a Warden there), so it is
-seldom the right cast in a boss fight; an integrated GPU has not been measured.
+seldom the right cast in a boss fight; on an Intel UHD at 1280x720 auto
+quality settles at 80 % render scale and holds 48 fps (the previous release swung around 25); larger windows unmeasured.

@@ -44,6 +44,13 @@ const okRun = new AutoQuality(gl("GTX 1060")); okRun.choose("auto");
 for (let i = 0; i < 50; i++) okRun.window(20, 20.8);
 check("M11 a 50 Hz screen running perfectly is never called slow", okRun.steps === 0);
 
+store.delete("driftwake_auto_quality");
+const lap = new AutoQuality(gl("ANGLE (Intel, Intel(R) UHD Graphics Direct3D11)")); lap.choose("auto");
+for (let k = 0; k < 8 && S.preset !== "performance"; k++) { set("resolutionScale", lap.floor); lap.window(60, 20.8); }
+check("M12 stepped down to performance, auto may climb past half size", S.preset === "performance" && lap.top() === 0.8 && S.resolutionScale === 0.7 && S.sharpen === true, [S.preset, lap.top(), S.resolutionScale, S.sharpen]);
+lap.choose("performance");
+check("M13 performance chosen by hand is the plain preset", S.resolutionScale === 0.5 && S.sharpen === false && lap.top() === 1, [S.resolutionScale, S.sharpen]);
+
 // ---------------------------------------------------------------- saves
 const { Progression } = await import("../src/progression/progression.js");
 const { PROGRESSION } = await import("../src/combat/combatData.js").then((m) => ({ PROGRESSION: m.PROGRESSION || m.combatData?.PROGRESSION }));
