@@ -91,6 +91,8 @@ export class Sweep {
         this.dz = 1;
         /** Metres the crest has travelled from the origin. */
         this.reach = 0;
+        /** Travel factor of the live cast (Wakebreaker), set before trigger. */
+        this.reachMul = 1;
         this._brushOwed = 0;
         this._sprayOwed = 0;
 
@@ -250,7 +252,7 @@ export class Sweep {
         // Speed decays: the wave is launched, not driven. Twelve and a bit metres
         // a second down to a walking pace, which is what makes it read as
         // something that was thrown rather than something being pushed.
-        const speed = 11.5 * Math.exp(-this.t * 1.15) + 1.2;
+        const speed = (11.5 * Math.exp(-this.t * 1.15) + 1.2) * this.reachMul;
         const travelled = speed * dt;
         this.reach += travelled;
 

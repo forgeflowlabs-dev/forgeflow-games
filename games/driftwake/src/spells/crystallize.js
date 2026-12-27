@@ -31,7 +31,7 @@ const PLANT_TIME = 0.85;
 /** Crystals in one formation. */
 const COUNT = 34;
 /** Seconds the formation stands at full size before sublimating. */
-const STAND = 34;
+const STAND = 10;
 
 export class Crystallize {
     /** @param {import("./spellSystem.js").SpellContext} ctx */
@@ -44,6 +44,60 @@ export class Crystallize {
         this.z = 0;
         this._planted = 0;
         this._seed = 0;
+        /** Shatterline: one bit per quarter of the formation still standing. */
+        this.armed = 0;
+        /** Seconds the armed ice has left. */
+        this.armLeft = 0;
+        /** Stand time of the next cast, s; 0 = the usual STAND. */
+        this.stand = 0;
+        this._slot = new Int16Array(COUNT).fill(-1);
+        this._born = new Float32Array(COUNT);
+    }
+
+    /** Arm the standing ice to be ridden through. @param {number} seconds */
+    arm(seconds) {
+        this.armed = 15;
+        this.armLeft = seconds;
+    }
+
+    /** Centre of quarter `q`, relative to the formation: x then z. */
+    quarterX(q) { return Math.cos(q * Math.PI * 0.5 + Math.PI * 0.25) * 1.3; }
+    quarterZ(q) { return Math.sin(q * Math.PI * 0.5 + Math.PI * 0.25) * 1.3; }
+
+    /**
+     * Break one quarter: its prisms go at once and the ice is thrown out.
+     * @param {number} q 0..3 @returns {void}
+     */
+    shatter(q) {
+        this.armed &= ~(1 << q);
+        const ctx = this.ctx;
+        const cf = ctx.crystals;
+        const cx = this.x + this.quarterX(q), cz = this.z + this.quarterZ(q);
+        for (let i = 0; i < COUNT; i++) {
+            const s = this._slot[i];
+            if (s < 0) continue;
+            const a = i * 2.39996323 + this._seed;
+            const k = Math.floor((((a / (Math.PI * 2)) % 1) + 1) % 1 * 4);
+            if (k !== q) continue;
+            cf.retire(s, this._born[i]);
+            this._slot[i] = -1;
+        }
+        sfx.trigger("spell_spikes_detonate", cx, this.y, cz);
+        if (ctx.fx) ctx.fx.burst.spawn(cx, this.y + 0.5, cz, 3, 0.55, 0.7, ctx.realm);
+        ctx.rig.addTrauma(0.10);
+        const sp = ctx.spray;
+        if (!sp) return;
+        const S = ctx.realm.spray;
+        const n = (110 * ctx.sprayScale) | 0;
+        for (let i = 0; i < n; i++) {
+            const a = rand() * Math.PI * 2, out = 3 + rand() * 7;
+            sp.emit(
+                cx + Math.cos(a) * 0.5, this.y + 0.2 + rand() * 0.9, cz + Math.sin(a) * 0.5,
+                Math.cos(a) * out, 1.5 + rand() * 5, Math.sin(a) * out,
+                (0.024 + rand() * 0.04) * S.sizeMul, (0.6 + rand() * 0.8) * S.lifeMul,
+                rand() < 0.6 ? 1 : 0, 0.8 * S.grainDragMul
+            );
+        }
     }
 
     /** @param {number} x @param {number} y @param {number} z ground target */
@@ -53,6 +107,8 @@ export class Crystallize {
         this.z = z;
         this.t = 0;
         this._planted = 0;
+        this.armed = 0;
+        this._slot.fill(-1);
         this._seed = rand() * 1000;
         this.active = true;
         // Counted at the plant; voiced by the crack stagger in SpellVoices
@@ -184,6 +240,10 @@ export class Crystallize {
 
     /** @param {number} dt */
     update(dt) {
+        if (this.armed !== 0) {
+            this.armLeft -= dt;
+            if (this.armLeft <= 0) this.armed = 0;
+        }
         if (!this.active) return;
         const ctx = this.ctx;
         this.t += dt;
@@ -259,12 +319,14 @@ export class Crystallize {
         const ax = Math.cos(ang) * tilt + (rand() - 0.5) * 0.12;
         const az = Math.sin(ang) * tilt + (rand() - 0.5) * 0.12;
 
-        ctx.crystals.plant(
+        const slot = ctx.crystals.plant(
             x, y, z, ax, 1, az,
             height, radius,
             0.45 + rand() * 0.55,
-            STAND + rand() * 8              // 34..42 s
+            this.stand > 0 ? this.stand : STAND + rand() * 3
         );
+        this._slot[i] = slot;
+        this._born[i] = x;
 
         // A little snow pushed aside where each one broke the surface — every
         // OTHER crystal only.

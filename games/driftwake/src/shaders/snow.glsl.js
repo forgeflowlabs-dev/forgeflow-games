@@ -384,6 +384,13 @@ void main() {
         thickness = mix(thickness, 0.0, rockExposed);
     }
 
+    vec3 lava = vec3(0.0, 1.0, 0.0);
+    if (uGlintFacet.w > 0.0) {
+        lava = realmLava(world.xz, footprint,
+            clamp(compression * 0.9 + deformDepth * 1.6, 0.0, 1.0), uTime);
+        albedo *= lava.y;
+    }
+
     // --- carved-snow surface state -----------------------------------------
     // Freshly displaced mass is the opposite of trodden snow: it has just been
     // broken up and thrown, so it is loose, bright and rough. Without this the
@@ -552,7 +559,11 @@ void main() {
     // slider and the coverage the octaves return. Scaling the ember by both
     // leaves it about a fifth of a stop above the ground, which is invisible.
     float emissive = uGlintFacet.w;
-    float glintI = (emissive > 0.0) ? glintIntensity : glintIntensity * uWrapGlint.z;
+    if (emissive > 0.0) {
+        // Dull red at the lip of a crack, the realm's cinder orange at its heart.
+        color += mix(vec3(0.85, 0.075, 0.012), uGlintTint, lava.x) * (emissive * lava.x);
+    }
+    float glintI = (emissive > 0.0) ? 0.0 : glintIntensity * uWrapGlint.z;
     if (glintI > 0.001 && rockExposed < 0.5) {
         float g = realmGlints(
             world.xz, N, V, L, footprint, glintI,

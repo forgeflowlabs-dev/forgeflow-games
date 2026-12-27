@@ -42,6 +42,7 @@ import { CastRing } from "../vfx/castRing.js";
 import { ArcDecal } from "../vfx/arcDecal.js";
 import { aimPoint, expDamp } from "./bending.js";
 import { sfx } from "../audio/sfx.js";
+import { ART_FX } from "../progression/arts.js";
 
 /**
  * @typedef {{
@@ -68,6 +69,7 @@ import { sfx } from "../audio/sfx.js";
  */
 
 const _aim = new Float32Array(3);
+const _flat = new Float32Array(2);
 /** The muzzle. Preallocated: `cast(6)` runs 2.2 times a second. */
 const _hand = new Float32Array(3);
 const _viewProj = new THREE.Matrix4();
@@ -453,6 +455,8 @@ export class SpellSystem {
         this.sweep = new Sweep(this.ctx);
         this.ribbon = new Ribbon(this.ctx);
         this.bloom = new Bloom(this.ctx);
+        /** The Bloom Art "Cluster" raises three; [0] is the plain spell. */
+        this.blooms = [this.bloom, new Bloom(this.ctx), new Bloom(this.ctx)];
         this.crystallize = new Crystallize(this.ctx);
         this.vortex = new Vortex(this.ctx);
 
@@ -463,7 +467,7 @@ export class SpellSystem {
          */
         this.spells = [
             this.sweep, this.ribbon, this.bloom, this.crystallize,
-            this.vortex, this.bolt,
+            this.vortex, this.bolt, this.blooms[1], this.blooms[2],
         ];
 
         /**
@@ -480,6 +484,8 @@ export class SpellSystem {
 
         /** Aim direction, refreshed each frame from the rig. */
         this.aim = new THREE.Vector3(0, 0, 1);
+        /** combat/lockOn.js, or null: aims the casts at a held target. */
+        this.lockOn = null;
         /** 0..1 eased: how far into a casting stance the figure should be. */
         this.castBlend = 0;
         this._lastCast = -99;
@@ -512,6 +518,15 @@ export class SpellSystem {
         /** [LANE R] reward modifiers (progression/modifiers.js) — null =
          *  identity. Read for cooldowns, the bolt's range and the vortex clock. */
         this.mods = null;
+        /** progression/arts.js, or null: the seven Arts. */
+        this.arts = null;
+        this._shardN = 0;
+        /** Heading of the last primary bolt, for its side shards. */
+        this._boltDir = new Float32Array(3);
+        /** Cluster blooms still to rise: seconds left for [1] and [2]. */
+        this._clusterT = new Float32Array(2).fill(-1);
+        this._clusterAt = new Float32Array(3);
+        this._clusterA = 0;
 
         /**
          * FROST ARC cast edge (cold LMB). `arcGen` bumps once per arc cast;
@@ -636,12 +651,15 @@ export class SpellSystem {
         else this._cancelAll();
         this._drainPending();
 
-        ctx.vortexScale = this.mods === null ? 1 : this.mods.vortexRadius;   // [LANE R]
+        if (this.arts !== null) this._drainCluster(dt);
+        ctx.vortexScale = (this.mods === null ? 1 : this.mods.vortexRadius) *
+            (this.arts === null ? 1 : this.arts.vortexScale);
         for (let i = 0; i < this.spells.length; i++) {
             const s = this.spells[i];
             // [LANE R] Furnace Core: the vortex's own clock slows through its hold.
             s.update(s === this.vortex && this.mods !== null
-                ? dt * this.mods.vortexClock(s.t) : dt);
+                ? dt * this.mods.vortexClock(s.t) *
+                    (this.arts === null ? 1 : this.arts.vortexClock(s.t)) : dt);
         }
 
         // After the bolt has updated (its impact flags are fresh for exactly
@@ -774,7 +792,11 @@ export class SpellSystem {
             // The throw sound fires only when a bolt actually left the hand:
             // a full pool (-1) is a cast that did not happen, and a sound
             // for it would be a lie 2.2 times a second.
-            if (this._fireBolt() >= 0) sfx.trigger("spell_bolt");
+            if (this._fireBolt() >= 0) {
+                sfx.trigger("spell_bolt");
+                if (this.arts !== null && this.arts.shard &&
+                    ++this._shardN % ART_FX.shardEvery === 0) this._fireShards();
+            }
             return;
         }
 
@@ -796,7 +818,7 @@ export class SpellSystem {
         // then the mana gate: a cast the pool cannot pay never starts — no
         // wind-up, no scheduled fire — and the HUD's mana bar flashes.
         if (this._time < (this._cdUntil[key] || 0)) return;
-        const cost = MANA_COST[key] || 0;
+        const cost = this.manaCost(key);
         const c = ctx.controller;
         if (c.mana < cost) {
             if (this.hud) this.hud.flashMana();
@@ -814,8 +836,12 @@ export class SpellSystem {
         if (key === 1) {
             // FLAT aim: the crescent runs along the ground, so a camera pointed at
             // the sky must not launch it into the air. Captured at press.
+            if (this.lockOn !== null && this.lockOn.flatDir(_flat)) {
+                this._schedule(key, _flat[0], this._waveReach(), _flat[1]);
+                return;
+            }
             const fl = Math.hypot(this.aim.x, this.aim.z) || 1;
-            this._schedule(key, this.aim.x / fl, 0, this.aim.z / fl);
+            this._schedule(key, this.aim.x / fl, this._waveReach(), this.aim.z / fl);
             return;
         }
 
@@ -831,6 +857,10 @@ export class SpellSystem {
             // over there is an effect the player has to squint at. Beyond the cap
             // the spell lands at the 13 m fallback instead, which is always in
             // front of them and always at a size worth looking at.
+            if (this.lockOn !== null && this.lockOn.groundAt(_aim, 22)) {
+                this._schedule(key, _aim[0], _aim[1], _aim[2]);
+                return;
+            }
             const eye = rig.camera.position;
             aimPoint(
                 _aim, ctx.terrain,
@@ -843,6 +873,11 @@ export class SpellSystem {
         }
 
         if (key === 5) {
+            if (this.arts !== null && this.arts.maelstrom) {
+                this._stormPoint(_aim);
+                this._schedule(key, _aim[0], 1, _aim[2]);
+                return;
+            }
             this._schedule(key, 0, 0, 0);
         }
     }
@@ -878,6 +913,8 @@ export class SpellSystem {
             // was fired at instead of being planted on the sand ahead.
             boltRange, BOLT_FALLBACK, true
         );
+        const L = this.lockOn;
+        if (L !== null && L.active) L.pointOf(L.targeting.targetId, _aim);
         this._handPosition(1, _hand, 0);
 
         let dx = _aim[0] - _hand[0];
@@ -895,11 +932,77 @@ export class SpellSystem {
             dx /= l; dy /= l; dz /= l;
         }
 
+        this._boltDir[0] = dx; this._boltDir[1] = dy; this._boltDir[2] = dz;
         return this.bolt.fire(
             _hand[0], _hand[1], _hand[2],
             dx, dy, dz,
             BOLT_SPEED, range || boltRange, own || 0, sizeMul || 1
         );
+    }
+
+    /** Third Shard: two half-strength bolts, one either side of the last one. */
+    _fireShards() {
+        const d = this._boltDir;
+        const l = Math.hypot(d[0], d[2]) || 1;
+        const rx = -d[2] / l, rz = d[0] / l;
+        for (let s = -1; s <= 1; s += 2) {
+            const i = this.bolt.fire(
+                _hand[0] + rx * 0.55 * s, _hand[1], _hand[2] + rz * 0.55 * s,
+                d[0], d[1], d[2],
+                BOLT_SPEED, BOLT_RANGE * (this.mods === null ? 1 : this.mods.boltRange), 0, 0.7
+            );
+            if (i >= 0) this.bolt.power[i] = ART_FX.shardFrac;
+        }
+    }
+
+    /** What a cast costs right now. @param {number} key @returns {number} */
+    manaCost(key) {
+        if (key === 1 && this.arts !== null && this.arts.breaker && this.arts.riding) {
+            return ART_FX.breakerMana;
+        }
+        return MANA_COST[key] || 0;
+    }
+
+    /** Travel factor of a wave cast now (Wakebreaker, from the board). */
+    _waveReach() {
+        return this.arts !== null && this.arts.breaker && this.arts.riding
+            ? ART_FX.breakerReach : 1;
+    }
+
+    /** Maelstrom: the aimed ground point, never past its reach. */
+    _stormPoint(out) {
+        const max = ART_FX.maelstromReach;
+        if (this.lockOn === null || !this.lockOn.groundAt(out, max)) {
+            const eye = this.ctx.rig.camera.position;
+            aimPoint(out, this.ctx.terrain, eye.x, eye.y, eye.z,
+                this.aim.x, this.aim.y, this.aim.z, 22, max);
+        }
+        const p = this.ctx.controller.position;
+        const dx = out[0] - p.x, dz = out[2] - p.z, l = Math.hypot(dx, dz);
+        if (l > max) { out[0] = p.x + dx / l * max; out[2] = p.z + dz / l * max; }
+    }
+
+    /** Cluster: three smaller blooms round the aim, one after another. */
+    _cluster(x, y, z) {
+        this._clusterA = this._time * 2.4;
+        this._clusterAt[0] = x; this._clusterAt[1] = y; this._clusterAt[2] = z;
+        this._clusterT[0] = 0.14; this._clusterT[1] = 0.28;
+        this._clusterBloom(0);
+    }
+
+    _clusterBloom(i) {
+        const a = this._clusterA + i * Math.PI * 2 / 3;
+        const x = this._clusterAt[0] + Math.cos(a) * ART_FX.clusterR;
+        const z = this._clusterAt[2] + Math.sin(a) * ART_FX.clusterR;
+        this.blooms[i].trigger(x, this.ctx.terrain.heightAt(x, z), z);
+    }
+
+    _drainCluster(dt) {
+        for (let i = 0; i < 2; i++) {
+            if (this._clusterT[i] < 0 || dt === 0) continue;
+            this._clusterT[i] -= dt;
+            if (this._clusterT[i] <= 0) { this._clusterT[i] = -1; this._clusterBloom(i + 1); }
+        }
     }
 
     /**
@@ -930,6 +1033,7 @@ export class SpellSystem {
         const ctx = this.ctx;
         const ch = ctx.controller;
         let ax = this.aim.x, az = this.aim.z;
+        if (this.lockOn !== null && this.lockOn.flatDir(_flat)) { ax = _flat[0]; az = _flat[1]; }
         const fl = Math.hypot(ax, az) || 1;
         ax /= fl; az /= fl;
 
@@ -997,6 +1101,13 @@ export class SpellSystem {
         p.key = 0;
         const rig = this.ctx.rig;
         if (key === 1) {
+            this.sweep.reachMul = p.a1 > 0 ? p.a1 : 1;
+            // A rider covers nine metres in the wind-up: under a lock the crest
+            // is aimed from where the board IS, or it runs beside the target.
+            const c = this.ctx.controller;
+            if (c && c.surf > 0.5 && this.lockOn !== null && this.lockOn.flatDir(_flat)) {
+                p.a0 = _flat[0]; p.a2 = _flat[1];
+            }
             this.sweep.trigger(p.a0, p.a2);
             // Counted here at the ignite edge; VOICED by audio.js's
             // SpellVoices (the calibrated surge recording) — sfx.js's table
@@ -1004,11 +1115,16 @@ export class SpellSystem {
             sfx.trigger("spell_wave");
             rig.addTrauma(0.12);
         } else if (key === 3) {
-            this.bloom.trigger(p.a0, p.a1, p.a2);
+            if (this.arts !== null && this.arts.cluster) this._cluster(p.a0, p.a1, p.a2);
+            else this.bloom.trigger(p.a0, p.a1, p.a2);
+            if (this.arts !== null) this.arts.launch();
         } else if (key === 4) {
+            const sh = this.arts !== null && this.arts.shatter;
+            this.crystallize.stand = sh ? ART_FX.shatterStand : 0;
             this.crystallize.trigger(p.a0, p.a1, p.a2);
+            if (sh) this.crystallize.arm(ART_FX.shatterStand);
         } else if (key === 5) {
-            this.vortex.trigger();
+            if (p.a1 > 0) this.vortex.trigger(p.a0, p.a2); else this.vortex.trigger();
             rig.addTrauma(0.10);
         }
     }

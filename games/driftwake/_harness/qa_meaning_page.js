@@ -502,7 +502,8 @@
         const stats = B.stats ? { name: B.stats.name, phase: B.stats.phase } : null;
         const lv0 = S.progression.level;
         let hits = 0;
-        for (let i = 0; i < 10 && B.state === "live"; i++) {
+        // A Warden holds at each phase line while it changes; keep at it until it falls.
+        for (let i = 0; i < 80 && B.state === "live"; i++) {
             const s = r.slot(B.bossId);
             if (s >= 0 && r.hp[s] > 0) { r.damage(B.bossId, r.hp[s] + 1, { tag: "probe" }); hits++; }
             await gameWait(0.5, 300);

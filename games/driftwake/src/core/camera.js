@@ -94,6 +94,9 @@ export class CameraRig {
 
         this.yaw = 2.4;
         this.pitch = 0.17;
+        /** Extra arm length, m, and what the lock asked for this frame. */
+        this.armExtra = 0;
+        this.armWant = 0;
 
         this.distance = 6.2;
         this.distanceTarget = 6.2;
@@ -147,6 +150,16 @@ export class CameraRig {
         /** Eased lift currently being applied to stay above the surface. */
         this.groundLift = 0;
 
+        /** Set by combat/lockOn.js: turns yaw/pitch toward a held target, after
+         *  mouse look and before the arm is composed.
+         *  @type {((dt:number)=>void)|null} */
+        this.lockHook = null;
+        /** (px, pz, ex, ez) -> how much of the arm is clear, 0..1. The boss
+         *  arenas set it (combat/bosses/props.js), so the eye never ends up
+         *  inside a pillar or an anvil. null = no solid scenery. */
+        this.clearHook = null;
+        this.armK = 1;
+
         this._first = true;
     }
 
@@ -192,6 +205,7 @@ export class CameraRig {
         // relies on this line starting from the written value.
         this.yaw += input.lookX;
         this.pitch = clamp(this.pitch + input.lookY, PITCH_MIN, PITCH_MAX);
+        if (this.lockHook !== null) this.lockHook(dt);
 
         // ------------------------------------------------------------- zoom
         // Proportional, so zoom feels the same at any arm length.
@@ -251,12 +265,23 @@ export class CameraRig {
         this.up.copy(_up);
 
         _desired.copy(this.pivot);
-        _desired.addScaledVector(_fwd, -this.distance);
+        // The lock asks for a longer arm each frame it holds something tall.
+        this.armExtra = expDamp(this.armExtra, this.armWant, 2.5, dt);
+        this.armWant = 0;
+        _desired.addScaledVector(_fwd, -this.distance - this.armExtra);
         _desired.addScaledVector(_right, this.shoulder);
         // -0.22, not +0.22: the reference adds 0.22 along an expression that
         // evaluates to the *negated* up in its left-handed frame, so the shipped
         // eye sits 0.22 m BELOW the end of the arm. See the file docblock.
         _desired.addScaledVector(_up, -0.22);
+
+        // ---- keep the arm out of solid scenery: in at once, out slowly ----
+        if (this.clearHook !== null) {
+            const k = Math.max(1.5 / this.distance,
+                this.clearHook(this.pivot.x, this.pivot.z, _desired.x, _desired.z));
+            this.armK = expDamp(this.armK, k, k < this.armK ? 30 : 3.5, dt);
+            if (this.armK < 0.999) _desired.lerpVectors(this.pivot, _desired, this.armK);
+        }
 
         // ---- keep the arm out of the snow --------------------------------
         // The lift rises quickly and relaxes slowly: snapping down the instant a

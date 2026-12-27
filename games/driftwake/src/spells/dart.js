@@ -89,6 +89,8 @@ export class Dart {
          * capture per-projectile rather than per-slot.
          */
         this.gen = new Int32Array(BOLT_MAX);
+        /** Damage share of this bolt: 1, or less for a side shard. */
+        this.power = new Float32Array(BOLT_MAX).fill(1);
         /** 0 = a damaging primary bolt, 1 = a carrier head that only draws. */
         this.own = new Uint8Array(BOLT_MAX);
         /**
@@ -241,6 +243,7 @@ export class Dart {
         this._flash[i] = 0;
         this._trailOwed[i] = 0;
         this.gen[i] = (this.gen[i] + 1) | 0;
+        this.power[i] = 1;
 
         const p = this.ctx.realm.bolt;
         this._write(i, p.len * (sizeMul || 1), p.wid * (sizeMul || 1),

@@ -104,17 +104,25 @@ import { gradeAt } from "../world/shrine.js";
 import { nextRealm } from "../world/realms.js";
 import { PLAY_RADIUS } from "../terrain/terrain.js";
 import { sfx } from "../audio/sfx.js";
+import { FIGHTS } from "./bosses/scripts.js";
 // [LANE Q] the meaning layer's bus: 'boss:killed' is emitted from _onDeath.
 import { bus } from "../quests/events.js";
 
 /** TEST mode's effective level: opens the mini boss (6) and the realm boss (8) at once for a
  *  testing session (owner 2026-08-16). */
-const TEST_LEVEL = 10;
+const TEST_LEVEL = 30;
+/** Level a player must really be, [mini, realm]. The realm floor used to be
+ *  applied first, so in Sand and Ash the gate could never close and a level 9
+ *  met a level 20 Warden (SYSTEMS audit, finding 1). */
+const GATE_LEVEL = { cold: [6, 8], sand: [12, 16], ash: [21, 26] };
+/** Seconds a boss is held for its introduction: first meeting, and rematch. */
+const INTRO_S = 4.2, INTRO_AGAIN_S = 1.4;
+/** Leave the arena by this much, for this long, and the fight resets. */
+const ABANDON_M = 26, ABANDON_S = 5;
+/** Falls to one boss that still earn help. */
+const MERCY_MAX = 4;
 
 // ------------------------------------------------------------- owner numbers
-/** Band-clamped player level that arms each event (owner 2026-08-16). */
-const MINI_LEVEL = 6;
-const REALM_LEVEL = 8;
 /** The arena lands this far along the travel bearing (owner). */
 const ARENA_MIN = 60;
 const ARENA_MAX = 90;
@@ -141,8 +149,6 @@ const PHASE2_SPEED = 1.15;
 const PORTAL_ENTER_M = 2.5;
 
 // --------------------------------------------------------- impl constants
-/** Realm band floors — the same table encounters.js gates against. */
-const REALM_FLOOR = { cold: 1, sand: 8, ash: 18 };
 /**
  * Realm ring destination. `world/realms.js` is the SINGLE AUTHORITY for the
  * chain — this file used to carry its own `NEXT_REALM` table, which had
@@ -165,7 +171,7 @@ function ringNext(realm) {
 const FIRST_TRY_S = 6;
 const RETRY_S = 4;
 /** Arena candidates scored per attempt, and the bearing spread they span. */
-const ARENA_TRIES = 6;
+const ARENA_TRIES = 24;
 const ARENA_SPREAD = 1.4;          // rad, +-80 deg around travel
 /** Flatness scan: mean |grade| over the centre + four points at this radius. */
 const FLAT_R = 8;
@@ -269,6 +275,22 @@ export class BossEncounters {
          * @type {((realm:string, kind:string)=>boolean)|null}
          */
         this.questGate = null;
+        /** The authored-fight runner (bosses/fight.js), attached by main.js.
+         *  Null in a bare harness: the old field AI then drives the body.
+         *  @type {import("./bosses/fight.js").BossFight|null} */
+        this.fight = null;
+        /** Levels added to a Warden called back by the Undertow; 0 = none. */
+        this._recall = 0;
+        /** Seconds of introduction left; the boss cannot be hurt until 0. */
+        this.introT = 0;
+        this.startedAt = 0;
+        this._met = Object.create(null);
+        /** Falls to each boss this session: help grows with them (fight.lend). */
+        this._falls = Object.create(null);
+        this._awayT = 0;
+        this._riseAt = 0;
+        this._dt = 0;
+
         /** [LANE Q] true while the event in flight came from `spawnBoss()`. */
         this._forced = false;
 
@@ -408,8 +430,15 @@ export class BossEncounters {
     update(dt) {
         if (dt <= 0) return;
         this.time += dt;
+        if (this.fight) {
+            // Props first: a thrown stone lands on the frame its mark goes live.
+            this.fight.props.update(dt);
+            this.fight.hazards.update(dt);
+            if (this.fight.on) this.fight.props.pushOut(this.controller.position, 0.45);
+        }
 
         if (this.state === "live") {
+            this._dt = dt;
             this._updateLive();
             return;
         }
@@ -427,8 +456,9 @@ export class BossEncounters {
             const dx = this.ax - c.position.x, dz = this.az - c.position.z;
             const d2 = dx * dx + dz * dz;
             if (d2 <= EMERGE_M * EMERGE_M) {
+                if (this.time < this._riseAt || c.health <= 0) return;
                 this._emerge();
-            } else if (d2 > REPICK_M * REPICK_M && this.time >= this._tryAt) {
+            } else if (!this._forced && d2 > REPICK_M * REPICK_M && this.time >= this._tryAt) {
                 // The player went the other way — the arena follows them.
                 this.state = "idle";
                 this._tryAt = this.time + RETRY_S;
@@ -451,6 +481,27 @@ export class BossEncounters {
     }
 
     // ------------------------------------------------------------ test API
+
+    /**
+     * The Undertow: call a FALLEN Warden of this realm back, `extraLevels`
+     * above the player. False when it never fell, one is already in play, or
+     * no arena fits here.
+     * @param {"mini"|"realm"} kind @param {number} extraLevels
+     * @returns {boolean}
+     */
+    recall(kind, extraLevels) {
+        if (this.state !== "idle" || !this._isKilled(kind)) return false;
+        const row = BOSS_BY_REALM[this.realm] && BOSS_BY_REALM[this.realm][kind];
+        if (!row || !this._pickArena()) return false;
+        // Pending, not spawned: it rises when the player walks in.
+        this._recall = Math.max(1, extraLevels | 0);
+        this.kind = kind;
+        this.row = row;
+        this.state = "pending";
+        this._forced = true;
+        this._riseAt = 0;
+        return true;
+    }
 
     /**
      * Force this realm's event of `kind` immediately: pick the arena, spawn
@@ -494,6 +545,7 @@ export class BossEncounters {
      * @returns {void}
      */
     clearBoss(keepPortal) {
+        if (this.fight) this.fight.end(false);
         if (this.bossId > 0) this.enemies.despawn(this.bossId);
         this.bossId = -1;
         this.state = "idle";
@@ -529,6 +581,7 @@ export class BossEncounters {
         // realm any more. The RECORD survives, so walking back re-raises it.
         if (this.portal && this.portal.isOpen) this.portal.close();
         this.realm = token;
+        this._recall = 0;
         this._restoreGate();
         this._tryAt = this.time + FIRST_TRY_S;
     }
@@ -626,7 +679,7 @@ export class BossEncounters {
             gates: Object.assign({}, this._gates),
             gateOpen: !!this._gateFor(this.realm),
             realm: this.realm,
-            level6: MINI_LEVEL, level8: REALM_LEVEL,
+            level6: this._gateLevel("mini"), level8: this._gateLevel("realm"),
         };
     }
 
@@ -648,10 +701,12 @@ export class BossEncounters {
     /** Level clamped up to the realm band floor — the gate input (a player
      *  who portals into Sand under-levelled still meets Sand's bosses, the
      *  same rule the pack director uses). @returns {number} */
-    _effLevel() {
-        const lv = this._level();
-        const floor = REALM_FLOOR[this.realm] || 1;
-        return lv < floor ? floor : lv;
+    _effLevel() { return this._level(); }
+
+    /** @param {string} kind @returns {number} */
+    _gateLevel(kind) {
+        const g = GATE_LEVEL[this.realm] || GATE_LEVEL.cold;
+        return g[kind === "realm" ? 1 : 0];
     }
 
     /** Has this realm's boss of `kind` already died this run? Reads the
@@ -670,9 +725,9 @@ export class BossEncounters {
         const lv = this._effLevel();
         const b = BOSS_BY_REALM[this.realm];
         if (!b) return null;
-        if (b.mini && lv >= MINI_LEVEL && !this._isKilled("mini") &&
+        if (b.mini && lv >= this._gateLevel("mini") && !this._isKilled("mini") &&
             this._questOpen("mini")) return "mini";
-        if (b.realm && lv >= REALM_LEVEL && !this._isKilled("realm") &&
+        if (b.realm && lv >= this._gateLevel("realm") && !this._isKilled("realm") &&
             this._questOpen("realm")) return "realm";
         return null;
     }
@@ -689,7 +744,7 @@ export class BossEncounters {
     /** [LANE Q] The level FLOOR under the quest gate (QUEST §2): 6 for the
      *  mini boss, 8 for the realm boss. @param {string} kind @returns {number} */
     levelFloor(kind) {
-        return kind === "realm" ? REALM_LEVEL : MINI_LEVEL;
+        return this._gateLevel(kind);
     }
 
     /** [LANE Q] Is the player at or over `kind`'s floor right now? Same
@@ -756,7 +811,10 @@ export class BossEncounters {
                 dz = (z - pz) / dist;
             }
             if (this._shrineNear(x, z, SHRINE_CLEAR)) continue;
-            const g = this._flatness(x, z);
+            // A surf course through the ring would hang its gates in the fight:
+            // allowed only when nothing better turns up.
+            const g = this._flatness(x, z) + (this._trialNear(x, z, 34) ? 1 : 0) +
+                (this._monumentNear(x, z, 46) ? 2 : 0);
             if (g < bg) { bg = g; bx = x; bz = z; }
             if (g <= FLAT_MAX * 0.5) break;   // flat enough, stop scoring
         }
@@ -773,9 +831,57 @@ export class BossEncounters {
      *  @param {number} x @param {number} z @returns {number} */
     _flatness(x, z) {
         const t = this.terrain;
-        return (gradeAt(t, x, z) +
+        let s = gradeAt(t, x, z) +
             gradeAt(t, x + FLAT_R, z) + gradeAt(t, x - FLAT_R, z) +
-            gradeAt(t, x, z + FLAT_R) + gradeAt(t, x, z - FLAT_R)) / 5;
+            gradeAt(t, x, z + FLAT_R) + gradeAt(t, x, z - FLAT_R);
+        // The fights now use a 24-32 m ring, so the outer ground counts too.
+        for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            s += gradeAt(t, x + Math.sin(a) * 20, z - Math.cos(a) * 20);
+        }
+        return s / 13;
+    }
+
+    /** The camera's arm in an arena: clear of the props, and of the standing
+     *  stones on the rim while the player is inside them. @returns {number} */
+    clearArm(ax, az, bx, bz) {
+        const f = this.fight;
+        if (!f || !f.on) return 1;
+        let k = f.props.clearArm(ax, az, bx, bz, 0.5);
+        const r = f.r - 0.4, ox = ax - this.ax, oz = az - this.az;
+        const ex = bx - this.ax, ez = bz - this.az;
+        const C = ox * ox + oz * oz - r * r;
+        if (C < 0 && ex * ex + ez * ez > r * r) {
+            const dx = bx - ax, dz = bz - az, A = dx * dx + dz * dz, B = ox * dx + oz * dz;
+            k = Math.min(k, (-B + Math.sqrt(B * B - A * C)) / A);
+        }
+        return k;
+    }
+
+    /** Would a monument stand in the ring? Its legs hide the boss and eat every
+     *  spell thrown at him. @returns {boolean} */
+    _monumentNear(x, z, r) {
+        const list = this.landmarks ? this.landmarks.instances : null;
+        if (!list) return false;
+        for (const m of list) {
+            if (m.realm !== this.realm) continue;
+            const dx = m.x - x, dz = m.z - z;
+            if (dx * dx + dz * dz < r * r) return true;
+        }
+        return false;
+    }
+
+    /** Does a wake trial's course pass within r? @returns {boolean} */
+    _trialNear(x, z, r) {
+        const list = this.trials ? this.trials.trials : null;
+        if (!list) return false;
+        for (const tr of list) {
+            for (let i = 0; i < tr.n; i++) {
+                const dx = tr.gx[i] - x, dz = tr.gz[i] - z;
+                if (dx * dx + dz * dz < r * r) return true;
+            }
+        }
+        return false;
     }
 
     /** Is (x, z) within r of any shrine in the network?
@@ -845,6 +951,27 @@ export class BossEncounters {
         this.eventsFired++;
         this._setBossLive(true);
         this._burst(this.ax, this.az, 1);
+        const def = this.fight ? FIGHTS[row.bossKey] : null;
+        if (def) {
+            let i = 0;
+            while (this.enemies.id[i] !== id || !this.enemies.alive[i]) i++;
+            this.fight.begin(def, i, id, this.ax, this.az, this.bossLevel);
+            const key = this.realm + ":" + this.kind;
+            const again = !!this._met[key];
+            this._met[key] = 1;
+            this.introT = again ? INTRO_AGAIN_S : INTRO_S;
+            // Not for a Warden called back: the Undertow is meant to be hard.
+            const falls = this._recall > 0 ? 0 : Math.min(MERCY_MAX, this._falls[key] || 0);
+            if (falls > 0) this.fight.lend(falls);
+            this.startedAt = this.time;
+            this._awayT = 0;
+            bus.emit("boss:intro", {
+                realm: this.realm, kind: this.kind, key: row.bossKey, first: !again,
+                name: def.title, line: def.line,
+                hint: falls > 0 ? "The Echo lends you its light. You hit harder, and he hits softer." : def.hint,
+                x: this.ax, z: this.az, r: def.arenaM, tint: def.tint, seconds: this.introT,
+            });
+        }
         return true;
     }
 
@@ -856,6 +983,20 @@ export class BossEncounters {
         const hpMax = r.hpMax[s];
         const hp = r.hp[s];
         if (hp <= 0) { this._onDeath(); return; }
+        if (this.fight && this.fight.on) {
+            const f = this.fight, c = this.controller, dt = this._dt;
+            if (this.introT > 0) {
+                this.introT -= dt;
+                if (this.introT <= 0) { this.introT = 0; f.go(); }
+            }
+            this.phase = f.phase;
+            const d = Math.hypot(c.position.x - this.ax, c.position.z - this.az);
+            this._awayT = d > f.def.arenaM + ABANDON_M ? this._awayT + dt : 0;
+            // Say so before he gives up on a player who strayed.
+            if (this._awayT > 0 && this._awayT <= dt) f.say("Too far. Go back, or he will rest and heal.");
+            if (this._awayT > ABANDON_S || c.health <= 0) this.resetFight(c.health <= 0 ? "died" : "left");
+            return;
+        }
 
         // ---- phase 2 -----------------------------------------------------
         if (this.phase === 1 && hpMax > 0 && hp / hpMax <= this.phase2Pct) {
@@ -865,6 +1006,26 @@ export class BossEncounters {
         // ---- arena leash -------------------------------------------------
         const dx = r.x[s] - this.ax, dz = r.z[s] - this.az;
         if (dx * dx + dz * dz > LEASH_M * LEASH_M) this._leashHome(hp, hpMax);
+    }
+
+    /**
+     * The player fell or walked away: the boss goes back to the start and waits
+     * in the same arena. Walking back in begins the fight again, whole.
+     * @param {string} why @returns {void}
+     */
+    resetFight(why) {
+        if (this.state !== "live") return;
+        const kind = this.kind, fk = this.realm + ":" + kind;
+        if (why === "died") this._falls[fk] = (this._falls[fk] || 0) + 1;
+        if (this.fight) this.fight.end(true);
+        this.enemies.despawn(this.bossId);
+        this.bossId = -1;
+        this.phase = 1;
+        this.state = "pending";
+        this._setBossLive(false);
+        // A breath before he can rise, so a respawn beside the arena is safe.
+        this._riseAt = this.time + 3;
+        bus.emit("boss:reset", { realm: this.realm, kind, why });
     }
 
     /** Open the second pattern and the +15% speed. @returns {void} */
@@ -1013,6 +1174,7 @@ export class BossEncounters {
     _onDeath() {
         const kind = this.kind;
         const row = this.row;
+        if (this.fight) this.fight.end(true);
         this.bossId = -1;
         this.kills++;
         this._setBossLive(false);
@@ -1036,7 +1198,10 @@ export class BossEncounters {
             }
         }
 
-        if (kind === "realm" && row) {
+        // A recalled Warden opens nothing: its gate has stood since it first fell.
+        const recall = this._recall > 0;
+        this._recall = 0;
+        if (kind === "realm" && row && !recall) {
             // RECORD the gate before raising it. The record is what survives a
             // realm change (see `setRealm`), so it is written even if no
             // portal object is attached — a bare harness still books the gate.
@@ -1072,7 +1237,7 @@ export class BossEncounters {
                 realm: this.realm, kind,
                 key: row ? (row.bossKey || row.combatKey) : null,
                 name: row ? bossTitle(row) : null,
-                first,
+                first, recall, seconds: this.time - this.startedAt,
                 combatKey: row ? row.combatKey : null,
                 x: this.ax, z: this.az,
             });
@@ -1155,6 +1320,13 @@ export class BossEncounters {
         c.aUsable = new Uint8Array(base.aUsable);
         c._baseUsable = new Uint8Array(base.aUsable);
         c._baseSpeed = base.speed;
+        // A boss is BIG: the field body is drawn at his own size (scripts.js
+        // `size`), and his hit capsule grows with what is drawn.
+        const def = FIGHTS[row.bossKey] || FIGHTS[key];
+        const size = def && def.size || 1;
+        c.bodyScale = base.bodyScale * size;
+        c.height = base.height * size;
+        c.radius = base.radius * (1 + (size - 1) * 0.7);
         units.push(c);
         this._clones[key] = c;
         return c;
@@ -1198,6 +1370,7 @@ export class BossEncounters {
      *  @param {object} row @returns {number} */
     _bossLevel(row) {
         const b = BOSS_ROW[row.bossKey];
+        if (this._recall > 0) return Math.min(40, this._level() + this._recall);
         if (b && b.fixedLevel > 0) return b.fixedLevel;
         const kind = row.bossKind === "realm_boss" ? "boss" : "miniboss";
         const lv = this.data && this.data.enemyLevelFor

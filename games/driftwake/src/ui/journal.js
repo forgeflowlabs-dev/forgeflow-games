@@ -39,6 +39,8 @@ import {
 } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
+import { ART_SLOTS } from "../progression/arts.js";
+import { UNDERTOW, WARDEN_KEYS } from "../progression/undertow.js";
 import { anyModalOpen, esc } from "./boonPick.js";
 import { realmLabel, realmAccent, fill, shellPlaying } from "./questTracker.js";
 import { fmtTime } from "./toasts.js";
@@ -228,7 +230,10 @@ export function completion(ctx) {
     if (B && typeof B.isKilled === "function" && STORY.bounties) {
         for (let i = 0; i < REALMS.length; i++) {
             const defs = STORY.bounties[REALMS[i]] || [];
-            for (let k = 0; k < defs.length; k++) if (B.isKilled(defs[k].id)) bounties++;
+            for (let k = 0; k < defs.length; k++) {
+                // The Undertow brings bounties back; a claim still counts.
+                if (B.isKilled(defs[k].id) || (ctx.undertow && ctx.undertow.claimed[defs[k].id])) bounties++;
+            }
         }
     }
     parts.bounties = [bounties, COMPLETION_PARTS.bounties];
@@ -567,12 +572,33 @@ export class Journal {
         h += "</div>";
         h += '<div class="dwu-sec"><span>Treasury</span></div><div class="dwu-grid">';
         h += card(STORY.ui ? STORY.ui.currency : "Wake Glass", String(shop ? shop.glass : 0),
-            shop ? shop.rerolls + " boon reroll token" + (shop.rerolls === 1 ? "" : "s") : "");
+            shop && shop.rerolls > 0 ? shop.rerolls + " boon reroll token" + (shop.rerolls === 1 ? "" : "s") : "");
         h += card("Relics", (relics && relics.owned ? relics.owned.length : 0) + " / 12",
             relics ? relics.slotCount + " slots" : "");
         h += card("Boons", picks + " / 6", "one per Warden broken");
         h += card("Surfed", surf >= 1000 ? (surf / 1000).toFixed(2) + " km" : Math.round(surf) + " m", "");
         h += "</div>";
+        const A = ctx.arts;
+        if (A) {
+            h += '<div class="dwu-sec"><span>Arts</span></div><div class="dwu-grid">';
+            for (let i = 0; i < ART_SLOTS.length; i++) {
+                const s = ART_SLOTS[i], art = A.chosen(s.key);
+                h += card(A.slotLabel(s.key), art ? art.name : A.stateOf(s.key) === "pending" ? "Waiting" : "Level " + s.level,
+                    art ? art.effect : A.stateOf(s.key) === "pending" ? "Choose at a shrine" : "");
+            }
+            h += "</div>";
+        }
+        const U = ctx.undertow;
+        if (U && U.unlocked) {
+            h += '<div class="dwu-sec"><span>' + esc(STORY.undertow.title) + "</span><span>" +
+                (U.tier ? "Tier <b>" + U.tier + "</b>" : "Calm") + '</span></div><div class="dwu-grid">';
+            for (const k of WARDEN_KEYS) {
+                let t = 0, best = 0;
+                for (let q = UNDERTOW.tiers; q > 0 && !t; q--) if ((best = U.bestTime(k, q)) > 0) t = q;
+                h += card(STORY.undertow.wardens[k], t ? "Tier " + t : "—", best > 0 && best < 9999 ? "Best " + fmtTime(best) : "");
+            }
+            h += "</div>";
+        }
         return h;
     }
 

@@ -103,6 +103,11 @@ export const input = {
     /** One-frame edge: TAB pressed — the target-cycle step (combat/targeting).
      *  Plain data property cleared by endFrame(), like `spellPressed`. */
     targetCycle: false,
+    /** One-frame edge: F or the middle mouse button — lock on / let go
+     *  (combat/lockOn.js). Cleared by endFrame(). */
+    lockPressed: false,
+    /** One-frame edge: Q — the dodge (controller.js). Cleared by endFrame(). */
+    dodgePressed: false,
     /** TEMP realm-portal edge: "sand" | "ash" | null. Set on Digit6/7,
      *  consumed by main.js, cleared by endFrame(). */
     realmPortal: null,
@@ -209,6 +214,7 @@ export function initInput(canvas, hooks) {
         // click that acquires the lock would also fire a bolt.
         if (!input.locked) return;
         if (e.button === 2) input.surf = true;
+        if (e.button === 1) { e.preventDefault(); input.lockPressed = true; }
         // LMB = the PRIMARY BOLT (owner remap 2026-08-08), internal id 6.
         // Press fires one immediately through the `spellPressed` edge — which
         // is also what the spellbar flash and the crosshair cast pulse read —
@@ -269,6 +275,8 @@ export function initInput(canvas, hooks) {
         if (e.code === "KeyE") input.interactPressed = true;
         else if (e.code === "KeyJ") input.journalPressed = true;
         else if (e.code === "KeyM") input.mapPressed = true;
+        else if (e.code === "KeyF") input.lockPressed = true;
+        else if (e.code === "KeyQ") input.dodgePressed = true;
 
         // SHIFT toggles run. On the press edge only — the repeat guard above
         // is what keeps a held Shift from strobing the latch — and keyup
@@ -357,13 +365,18 @@ function passThrough(code) {
  * @param {KeyboardEvent} e @returns {boolean} whether M was taken
  */
 function _mapKey(e) {
-    if (e.code !== "KeyM") return false;
+    if (e.code !== "KeyM" && e.code !== "KeyF") return false;
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return false;
     const FFG = globalThis.FFG;
     const shell = FFG ? FFG.shell : null;
     if (shell && shell.phase !== "playing") return false;
-    if (!e.repeat) input.mapPressed = true;
+    // F is the lock-on in play, for the same reason: the bar binds it to
+    // fullscreen (its button, and F11, still work).
+    if (!e.repeat) {
+        if (e.code === "KeyF") input.lockPressed = true;
+        else input.mapPressed = true;
+    }
     e.preventDefault();
     e.stopImmediatePropagation();
     return true;
@@ -517,6 +530,8 @@ export function endFrame() {
     input.spellPressed = 0;
     input.jumpPressed = false;
     input.targetCycle = false;
+    input.lockPressed = false;
+    input.dodgePressed = false;
     input.realmPortal = null;
     input.interactPressed = false;
     input.journalPressed = false;

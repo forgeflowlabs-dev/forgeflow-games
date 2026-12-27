@@ -82,6 +82,24 @@ const JUMP_CUT = 0.45;
  * fastest way to make a jump feel weightless.
  */
 const AIR_CONTROL = 0.24;
+/**
+ * THE DODGE (Q). A short committed burst with i-frames, on foot or on the
+ * board. The invulnerable part is shorter than the move, so it answers a blow
+ * that is landing NOW and cannot be mashed through a volley.
+ *
+ * SLIPSTREAM: a blow that would have landed during the i-frames pays mana and a
+ * short damage window. That is the reason to read a tell instead of leaving.
+ */
+const DODGE_S = 0.40;
+const DODGE_IFRAME_S = 0.30;
+const DODGE_CD_S = 0.85;
+/** Launch speed; it falls to DODGE_END over the move (about 4 m in all). */
+const DODGE_SPEED = 14.5;
+const DODGE_END = 5;
+/** On the board the burst is sideways and rides on top of the carve. */
+const DODGE_SURF = 11;
+const SLIP_S = 2.5;
+const SLIP_MANA = 12;
 /** Descent rate, m/s, that reads as a full-strength landing. */
 const LAND_REF = 7.0;
 
@@ -119,6 +137,11 @@ const SURF_THRUST_FLOOR = 3.0;
 const SURF_CRAWL = 9.0;
 const SURF_DRAG = 0.42;
 const SURF_TURN = 2.35; // rad/s at full steer
+/** Under a lock the board turns harder, or it cannot hold a circle. */
+const LOCK_TURN = 1.35;
+/** Radii a held A/D will circle at, m. Inside the bolt's assist reach. */
+const ORBIT_MIN = 9;
+const ORBIT_MAX = 22;
 const SURF_GRIP = 7.5;  // 1/s lateral velocity kill rate
 
 /** Gait: metres of travel per full stride cycle, scaled by speed. */
@@ -229,6 +252,29 @@ export class CharacterController {
          *  play FX the spell system emits in the palms. */
         this.idleFx = 0;
 
+        // ------------------------------------------------------------- dodge
+        /** Seconds left of the dodge / of its i-frames / until the next one. */
+        this.dodgeT = 0;
+        this.iframeT = 0;
+        this.dodgeCd = 0;
+        this._dodgeX = 0;
+        this._dodgeZ = 0;
+        /** One frame true when a dodge starts (rider clip, sound, FX). */
+        this.dodged = false;
+        /** Set by whatever would have dealt damage; consumed here. */
+        this.slipped = false;
+        /** Slipstream seconds left (spellHits.js reads it), and a counter the
+         *  HUD, the sound and the hit-stop poll. */
+        this.slipT = 0;
+        this.slipPulse = 0;
+        this._slipPaid = false;
+        /** Heading of a locked target, or null (combat/lockOn.js). While set,
+         *  the board steers by the stick, relative to the camera. */
+        this.lockYaw = null;
+        /** Metres to it, and the radius a held A/D is circling at (0 = none). */
+        this.lockDist = 0;
+        this._orbitR = 0;
+
         // -------------------------------------------------------------- jump
         /** True from the take-off frame until the landing frame, inclusive of neither end's ambiguity. */
         this.airborne = false;
@@ -306,7 +352,29 @@ export class CharacterController {
      * @returns {void}
      */
     update(dt, rig) {
-        const h = Math.min(dt, 1 / 30);
+        // SUBSTEPS below 30 fps. The step used to be CLAMPED to 1/30 instead,
+        // so on a slow machine the player moved in slow motion while every
+        // enemy (which integrates the whole dt) did not: at 17 fps, 57% speed
+        // against full-speed attackers. At 30 fps and above this is one step
+        // of the frame's own dt, exactly as before.
+        const n = Math.max(1, Math.ceil(dt * 30 - 1e-6));
+        if (n === 1) { this._update(dt, rig); return; }
+        const h = dt / n;
+        let landed = false, footfall = false, dodged = false, impact = 0;
+        for (let i = 0; i < n; i++) {
+            this._update(h, rig);
+            // One-frame edges belong to the FRAME, not to the last substep.
+            if (this.landed) { landed = true; impact = this.landImpact; }
+            if (this.footfall) footfall = true;
+            if (this.dodged) dodged = true;
+        }
+        if (landed) { this.landed = true; this.landImpact = impact; }
+        if (footfall) this.footfall = true;
+        if (dodged) this.dodged = true;
+    }
+
+    /** One integration step. @param {number} h seconds, at most 1/30 */
+    _update(h, rig) {
 
         // Mana ticks back on the integration step (placeholder rate — see the
         // combat-resources block in the constructor).
@@ -341,11 +409,16 @@ export class CharacterController {
 
         rig.getFlatForward(_fwd);
         rig.getFlatRight(_right);
+        this._dodge(h);
 
         // Airborne on the board (the ollie), `_surfAirStep` carries the carve's
         // momentum untouched; airborne off it, `_walkStep` runs and scales
         // itself by AIR_CONTROL.
-        if (this.surf > 0.5) {
+        if (this.dodgeT > 0 && this.surf <= 0.5) {
+            const v = DODGE_END + (DODGE_SPEED - DODGE_END) * (this.dodgeT / DODGE_S);
+            this.velocity.x = this._dodgeX * v;
+            this.velocity.z = this._dodgeZ * v;
+        } else if (this.surf > 0.5) {
             if (this.airborne) this._surfAirStep(h, rig);
             else this._surfStep(h, rig);
         } else {
@@ -439,6 +512,55 @@ export class CharacterController {
         this._gait(h);
     }
 
+    /**
+     * Dodge clocks and the take-off edge. The direction is the stick's, camera
+     * relative; with no stick it is a step BACK from the view, which under a
+     * lock is away from the target.
+     * @param {number} h @returns {void}
+     */
+    _dodge(h) {
+        this.dodged = false;
+        if (h <= 0) return;
+        if (this.dodgeT > 0) this.dodgeT = Math.max(0, this.dodgeT - h);
+        if (this.iframeT > 0) this.iframeT = Math.max(0, this.iframeT - h);
+        if (this.dodgeCd > 0) this.dodgeCd = Math.max(0, this.dodgeCd - h);
+        if (this.slipT > 0) this.slipT = Math.max(0, this.slipT - h);
+        if (this.slipped) {
+            this.slipped = false;
+            if (!this._slipPaid) {
+                this._slipPaid = true;       // one reward per dodge
+                this.slipT = SLIP_S;
+                this.slipPulse = (this.slipPulse + 1) & 0xffff;
+                this.mana = Math.min(this.manaMax, this.mana + SLIP_MANA);
+            }
+        }
+        if (!input.dodgePressed || this.dodgeCd > 0) return;
+        let x = _fwd.x * input.moveZ + _right.x * input.moveX;
+        let z = _fwd.z * input.moveZ + _right.z * input.moveX;
+        let l = Math.hypot(x, z);
+        if (this.surf > 0.5) {
+            // Off the edge, sideways to travel: the stick picks the side, and
+            // without one the board goes the way it is already leaning.
+            const rx = Math.cos(this.facing), rz = Math.sin(this.facing);
+            const side = l > 0.01 ? x * rx + z * rz : this.lean;
+            const k = side < 0 ? -1 : 1;
+            this.velocity.x += rx * k * DODGE_SURF;
+            this.velocity.z += rz * k * DODGE_SURF;
+            x = rx * k; z = rz * k;
+        } else {
+            if (l <= 0.01) { x = -_fwd.x; z = -_fwd.z; l = 1; }
+            x /= l; z /= l;
+            this.facing = Math.atan2(x, -z);
+        }
+        this._dodgeX = x;
+        this._dodgeZ = z;
+        this.dodgeT = DODGE_S;
+        this.iframeT = DODGE_IFRAME_S;
+        this.dodgeCd = DODGE_CD_S;
+        this.dodged = true;
+        this._slipPaid = false;
+    }
+
     _walkStep(h) {
         const maxSpeed = input.sprint ? RUN_SPEED : WALK_SPEED;
         // Exactly 1 on the ground, so every grounded number below is unchanged.
@@ -480,11 +602,9 @@ export class CharacterController {
 
     _surfStep(h, rig) {
         // Steer from the mouse (camera yaw drift) plus explicit A/D.
-        const steer = clamp(
-            input.moveX * 0.85 + angleDelta(this.facing, rig.yaw) * 1.25,
-            -1, 1
-        );
-        this.facing += steer * SURF_TURN * h;
+        const locked = this.lockYaw !== null;
+        const steer = this._surfSteer(rig);
+        this.facing += steer * SURF_TURN * (locked ? LOCK_TURN : 1) * h;
 
         // Camera shake, and only from the one thing that earns it: an edge loaded
         // up at speed. Added as a RATE rather than an impulse, so it reaches an
@@ -517,7 +637,7 @@ export class CharacterController {
         const slopeAssist = (_n.x * fx + _n.z * fz) * SURF_SLOPE;
 
         let thrust = SURF_THRUST + slopeAssist;
-        if (input.moveZ < 0) {
+        if (input.moveZ < 0 && !locked) {
             // Pull back to scrub speed. The edge is dug in, so a descent's
             // gain is not added while scrubbing: with it, S held on a 0.25
             // downhill nets +3.7 m/s^2 and the board never slows (measured,
@@ -539,7 +659,8 @@ export class CharacterController {
         const rx = Math.cos(this.facing);
         const rz = Math.sin(this.facing);
         const lat = this.velocity.x * rx + this.velocity.z * rz;
-        const grip = Math.min(1, SURF_GRIP * h);
+        // A dodge slides on a flat board: no edge, so the burst carries.
+        const grip = this.dodgeT > 0 ? 0 : Math.min(1, SURF_GRIP * h);
         this.velocity.x -= rx * lat * grip;
         this.velocity.z -= rz * lat * grip;
 
@@ -554,7 +675,7 @@ export class CharacterController {
         // [LANE R] the cap IS the flat-ground top speed (see SURF_MAX), so the
         // reward multiplier (Sandstep, Keel, Driftmarks) scales exactly it.
         const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed);
-        if (s > smax) {
+        if (s > smax && this.dodgeT <= 0) {
             const k = smax / s;
             this.velocity.x *= k;
             this.velocity.z *= k;
@@ -574,7 +695,7 @@ export class CharacterController {
         // component and only while the input drives forward: the pull-back
         // scrub (moveZ < 0) keeps its full braking authority, and any carve
         // with positive forward speed is bit-for-bit untouched.
-        if (input.moveZ >= 0) {
+        if (input.moveZ >= 0 || locked) {
             const fwd = this.velocity.x * fx + this.velocity.z * fz;
             if (fwd < 0) {
                 this.velocity.x -= fx * fwd;
@@ -597,11 +718,37 @@ export class CharacterController {
      * drift mechanic an overcooked grounded carve already uses.
      */
     _surfAirStep(h, rig) {
-        const steer = clamp(
-            input.moveX * 0.85 + angleDelta(this.facing, rig.yaw) * 1.25,
-            -1, 1
-        );
-        this.facing += steer * SURF_TURN * AIR_CONTROL * h;
+        this.facing += this._surfSteer(rig) * SURF_TURN * AIR_CONTROL * h;
+    }
+
+    /**
+     * Board steering, -1..1. Free: the camera leads and A/D lean on it. LOCKED:
+     * the camera belongs to the target, so following it would drive the board
+     * straight into the enemy; the stick names a heading on screen instead (A/D
+     * circle the target, W closes, S breaks away) and no stick holds the line.
+     */
+    _surfSteer(rig) {
+        if (this.lockYaw === null) {
+            return clamp(
+                input.moveX * 0.85 + angleDelta(this.facing, rig.yaw) * 1.25,
+                -1, 1);
+        }
+        if (!input.moving) { this._orbitR = 0; return 0; }
+        // Off the target's true bearing, not the camera's eased one.
+        const d = Math.max(this.lockDist, 1);
+        const bx = Math.sin(this.lockYaw), bz = -Math.cos(this.lockYaw);
+        const stick = Math.atan2(input.moveX, input.moveZ);
+        let want = this.lockYaw + stick;
+        if (Math.abs(input.moveZ) < 0.3) {
+            // Pure A/D holds the radius it started at. A tangent alone always
+            // spirals out, because the board's own drift points outward.
+            if (this._orbitR === 0) this._orbitR = clamp(d, ORBIT_MIN, ORBIT_MAX);
+            want -= Math.sign(input.moveX) * clamp((d - this._orbitR) * 0.1, -0.5, 0.7);
+        } else this._orbitR = 0;
+        // Lead the turn by the rate the bearing itself is swinging.
+        const swing = (this.velocity.x * -bz + this.velocity.z * bx) / d;
+        return clamp(angleDelta(this.facing, want) * 1.9 -
+            swing / (SURF_TURN * LOCK_TURN), -1, 1);
     }
 
     /**

@@ -210,6 +210,22 @@ export class Toasts {
                 if (!p) return;
                 this.push("bounty", tpl("bountyClaimed", "Bounty Claimed — {name}", { name: p.name || p.id }), "", "");
             }),
+            B.on("art:chosen", (p) => {
+                if (!p || p.swap || !p.art) return;
+                this.push("boon", tpl("artChosen", "Art Learned — {name}", { name: p.art.name }),
+                    p.art.effect || "", "");
+            }),
+            B.on("undertow:tier", (p) => {
+                if (p && p.first) this.push("boon", STORY.undertow.bounties, "", "");
+            }),
+            B.on("undertow:won", (p) => {
+                if (!p) return;
+                const U = STORY.undertow;
+                this.push("boon", fill(U.won, { name: U.wardens[p.key] || "" }),
+                    fill(U.time, { time: fmtTime(p.seconds), tier: p.tier }) +
+                    (p.newBest ? " · best yet" : "") +
+                    (p.opened ? " · " + fill(U.opened, { tier: p.opened }) : ""), "");
+            }),
             B.on("boon:chosen", (p) => {
                 if (!p || p.respec || !p.boon) return;
                 this.push("boon", tpl("boonChosen", "Boon Chosen — {name}", { name: p.boon.name || p.boon.id }),

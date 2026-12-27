@@ -189,7 +189,7 @@ export class CrystalField {
             // Pool full: DROP the new crystal. Hunting for the oldest formation
             // costs more than it is worth, and losing one prism out of a cluster
             // of forty is invisible.
-            if (n === CRYSTAL_MAX - 1) return;
+            if (n === CRYSTAL_MAX - 1) return -1;
         }
         this._next = (i + 1) % CRYSTAL_MAX;
 
@@ -215,6 +215,19 @@ export class CrystalField {
         this.life[i] = life;
         this.grow[i] = Math.max(growSeconds, 0.05);
         this.alive[i] = 1;
+        this._dirty = true;
+        return i;
+    }
+
+    /**
+     * Take a crystal away at once (broken, not melted). `x` is where it was
+     * planted: a slot that has since been reused is left alone.
+     * @param {number} i @param {number} x @returns {void}
+     */
+    retire(i, x) {
+        if (!this.alive[i] || this._texData[i * 4] !== x) return;
+        this.alive[i] = 0;
+        this._texData[CRYSTAL_MAX * 8 + i * 4] = 0;
         this._dirty = true;
     }
 

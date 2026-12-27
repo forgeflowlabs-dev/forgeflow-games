@@ -493,6 +493,62 @@ function noteHoming(note) {
  * remaining six. Runs ONCE at module load.
  * @returns {{units: object[], byName: Record<string, number>}}
  */
+/**
+ * How tall each body is drawn at engineScale, in metres: the head joint as
+ * posed in play, plus 0.2 for the crown (measured in the browser 2026-12-26).
+ * The bind-pose box in roster.js reads up to 1 m more on some bodies.
+ */
+const DRAWN_M = {
+    "01_cold_rime_imp": 2.05,
+    "02_cold_glacier_brute": 2.50,
+    "03_cold_frost_stalker": 1.66,
+    "11_sand_dune_imp": 1.83,
+    "12_sand_dune_brute": 1.82,
+    "13_sand_dust_stalker": 1.68,
+    "16_sand_dust_mage": 1.72,
+    "21_ash_cinder_imp": 2.07,
+    "22_ash_slag_brute": 1.70,
+    "25_ash_scorch_raider": 1.73,
+    "26_ash_smoke_mage": 1.72,
+    "28_ash_cinder_sentinel": 1.68,
+    "29_ash_soot_assassin": 1.67,
+    "31_v2_cold_rime_imp": 2.05,
+    "32_v2_cold_glacier_brute": 3.00,
+    "34_v2_cold_ice_cultist": 1.28,
+    "39_v2_cold_blizzard_assassin": 1.63,
+    "43_v2_sand_dust_stalker": 1.68,
+    "48_v2_sand_dune_sentinel": 1.75,
+    "50_v2_sand_dune_warden": 1.74,
+    "53_v2_ash_soot_stalker": 1.72,
+    "60_v2_ash_scorch_warden": 1.85,
+    "61_v3_cold_frost_golem": 3.27,
+    "65_v3_cold_rime_skier_raider": 1.78,
+    "68_v3_cold_hail_plate_guard": 1.63,
+    "73_v3_sand_mummy": 1.69,
+    "75_v3_sand_bleached_bone_knight": 1.54,
+    "77_v3_sand_windscour_bandit": 1.74,
+    "86_v3_ash_volcanic_plate_knight": 1.79,
+    "88_v3_ash_furnace_guardian": 1.90,
+};
+
+/**
+ * How tall each kind stands. Every body used to be drawn man-sized, so an imp
+ * stood taller than a brute, and the hit capsules (0.8 m for a stalker drawn at
+ * 1.7) let shots at the chest pass through. Now size says what a thing is, and
+ * the capsule is the body.
+ */
+const STAND_M = {
+    rimeImp: 1.3, duneImp: 1.3, cinderImp: 1.3,
+    frostStalker: 1.7, dustStalker: 1.7, sootStalker: 1.7,
+    glacierBrute: 2.9, duneBrute: 2.9, slagBrute: 2.9,
+    rimeboundCultist: 1.75, blizzardAssassin: 1.8, sootAssassin: 1.8,
+    rimeSkierRaider: 1.85, windscourBandit: 1.85, scorchRaider: 1.85,
+    dustMage: 1.9, smokeMage: 1.9, sandMummy: 2.0,
+    hailPlateGuard: 2.2, boneKnight: 2.2, duneSentinel: 2.3, cinderSentinel: 2.3,
+    duneWarden: 2.5, scorchWarden: 2.5, volcanicPlateKnight: 2.5, furnaceGuardian: 2.6,
+    packIceGolem: 3.3, moraineColossus: 4.6,
+};
+
 function buildUnits() {
     const rowByKey = Object.create(null);
     for (let i = 0; i < COMBAT_ROWS.length; i++) rowByKey[COMBAT_ROWS[i].key] = COMBAT_ROWS[i];
@@ -566,6 +622,8 @@ function buildUnits() {
 
         const sp = SPECIALS[key] || null;
         const idx = units.length;
+        const drawn = (DRAWN_M[slug] || p.h) * meshScale;
+        const stand = STAND_M[key] || STAND_M[body.combatKey] * meshScale || drawn;
         units.push({
             index: idx,
             // ---- identity (roster.js) ----
@@ -598,7 +656,8 @@ function buildUnits() {
             // ---- role plumbing ----
             cd: p.cd, orbit: p.orbit, caster: p.band === 1,
             walkClip: p.walkClip < kit.length ? p.walkClip : CLIP_WALK,
-            radius: p.r, height: p.h,
+            bodyScale: stand / drawn, height: stand,
+            radius: Math.max(p.r, stand * 0.2),
             // ---- specials ----
             packCallM: sp && sp.packCallM || 0,
             packCallSame: !!(sp && sp.packCallSame),
@@ -692,6 +751,12 @@ export class Enemies {
         this.leashT = new Float32Array(ENEMY_MAX);
         this.token = new Uint8Array(ENEMY_MAX);           // 1 melee, 2 ranged
         this.dmgScale = new Float32Array(ENEMY_MAX);      // 1.07^(L−10)
+        /** 1 = `fight` is this body's brain (bosses/fight.js), not `_combat`. */
+        this.scripted = new Uint8Array(ENEMY_MAX);
+        /** @type {any} */
+        this.fight = null;
+        /** 0..1: keeps a scripted swing's follow-through on the body. */
+        this.hold = new Float32Array(ENEMY_MAX);
         this.kbvX = new Float32Array(ENEMY_MAX);
         this.kbvZ = new Float32Array(ENEMY_MAX);
         this.speedNow = new Float32Array(ENEMY_MAX);
@@ -834,7 +899,7 @@ export class Enemies {
         if (i < 0) return -1;
 
         const u = this.units[k];
-        const lvl = Math.max(1, Math.min(30, level | 0 || 10));
+        const lvl = Math.max(1, Math.min(40, level | 0 || 10));   // past 30: the Undertow
         const y = this.terrain.heightAt(x, z);
         // §0 anchor contract: HP = row × 1.10^(L−10), DMG = row × 1.07^(L−10).
         const hp = u.hp * Math.pow(1.10, lvl - 10);
@@ -860,6 +925,8 @@ export class Enemies {
         this.leashT[i] = 0;
         this.token[i] = 0;
         this.dmgScale[i] = Math.pow(1.07, lvl - 10);
+        this.scripted[i] = 0;
+        this.hold[i] = 0;
         this.kbvX[i] = this.kbvZ[i] = 0;
         this.speedNow[i] = 0;
         this.flash[i] = 0;
@@ -1231,6 +1298,15 @@ export class Enemies {
         if (staggered && this.state[i] === ST_WINDUP && !u.hyperArmor && flinches) {
             this._cancelAttack(i);
             this.cd[i] = CANCEL_CD_S;
+        }
+
+        // ---- a scripted boss: the fight owns movement, facing and attacks ----
+        if (this.scripted[i] && this.fight !== null) {
+            this.fight.drive(i, u, dist, ux, uz, sm, dt);
+            this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]) + this.fight.hop;
+            reg.move(id, this.x[i], this.y[i], this.z[i]);
+            this._drive(i);
+            return;
         }
 
         // ---- leash / post (§4.3, §3.5) ---------------------------------------
@@ -1963,6 +2039,9 @@ export class Enemies {
         if (this.progression && this.progression.isInvulnerable &&
             this.progression.isInvulnerable()) return;
         const c = this.controller;
+        // The dodge's i-frames. The controller is told, because slipping a blow
+        // that WOULD have landed is what pays (controller.js `slipped`).
+        if (c.iframeT > 0) { c.slipped = true; return; }
         c.health = Math.max(0, c.health - dmg);
         // Behind the i-frame and invulnerability gates above, so the thud
         // means "you were actually hit", never "something swung at you".
@@ -2317,6 +2396,12 @@ export class Enemies {
         this.clipPhase[i] = phase > 1 ? 1 : phase;
     }
 
+    /** Clip request for a scripted body. */
+    reqClip(i, clip, phase) { this._requestClip(i, clip, phase); }
+
+    /** The attack clip the next scripted windup plays (roster ROLE_KIT slot). */
+    clipPick(i, clip) { if (this.vis && this.vis.pick) this.vis.pick[i] = clip; }
+
     /** The role's "hide" clip: stalker crouch, assassin stealth, else walk. */
     _stealthClip(u) {
         if (u.role === R_STALKER) return CLIP_A0;        // "crouch"
@@ -2390,6 +2475,7 @@ export class Enemies {
             // argument; meshEnemies consumes it as the 'hit' clip overlay.
             this.flinchT[i] > 0 ? this.flinchT[i] / FLINCH_S : 0
         );
+        if (this.vis.hold) this.vis.hold[i] = this.hold[i];
         if (this.vis.driveClip) {
             this.vis.driveClip(i, this.clip[i], this.clipPhase[i], this.clipSeq[i]);
         }

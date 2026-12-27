@@ -54,6 +54,7 @@
  *                                                  ('mini'|'realm', the
  *                                                  'boss:killed' kind) + pick
  *   boonPairs['<realm>.<kind>']   [boonIdA, boonIdB]
+ *   arts[id]              'art.<slot>.<a|b>'       a = ride side, b = stand side
  *   shop[id], trails[id], driftmarks, hints[id], trackers[id], ui, ending
  *
  * TEMPLATES. A few strings carry {tokens} for the consumer to fill:
@@ -641,6 +642,86 @@ export const STORY = {
 
     /** QUEST §4.3 — the shrine shop. `effect` is the spec's text; no prices
      *  here (numbers belong to the rewards lane and PROGRESSION_DESIGN). */
+    /** progression/undertow.js — after the ending. */
+    undertow: {
+        title: "The Undertow",
+        locked: "Still water, for now. Mend the Drift first.",
+        about: "The Drift is mended, but the deep still pulls. Go down a tier and everything grows stronger. Fallen Wardens can be called back.",
+        calm: "The Drift as you left it",
+        pickTier: "Choose a tier above to call a Warden.",
+        where: "Call it at the first shrine of its realm",
+        waits: " waits. Go to it.",
+        won: "{name} falls again",
+        time: "{time} at tier {tier}",
+        opened: "Tier {tier} is open",
+        bounties: "The bounties walk again",
+        wardens: {
+            "cold.mini": "The Icewall", "cold.realm": "The Shrinebreaker",
+            "sand.mini": "The Gatekeeper of Brass", "sand.realm": "The Warden of the Sundered Gate",
+            "ash.mini": "The Furnace Guardian", "ash.realm": "The Volcanic Plate Knight",
+        },
+    },
+
+    /** progression/arts.js: art.<slot>.a is the ride side, .b the stand side. */
+    arts: {
+        "art.bolt.a": { id: "art.bolt.a",
+            name: "Carving Bolt",
+            effect: "Bolts thrown at full speed hit 30% harder than standing ones, and still chill",
+            flavor: "The faster you go, the colder it bites." },
+        "art.bolt.b": { id: "art.bolt.b",
+            name: "Third Shard",
+            effect: "Every fourth bolt brings two smaller ones",
+            flavor: "One for the wound, two for the way out." },
+        "art.wave.a": { id: "art.wave.a",
+            name: "Wakebreaker",
+            effect: "Cast while surfing: costs only 8 mana and runs twice as far",
+            flavor: "Your wake was always a weapon." },
+        "art.wave.b": { id: "art.wave.b",
+            name: "Riptide",
+            effect: "Drags foes 4 m toward you and chills them twice",
+            flavor: "What the tide takes, it brings back." },
+        "art.spikes.a": { id: "art.spikes.a",
+            name: "Shatterline",
+            effect: "Stands for 8 seconds. Surf through and it bursts, up to four times",
+            flavor: "Plant the ice. Then ride it down." },
+        "art.spikes.b": { id: "art.spikes.b",
+            name: "Anchor",
+            effect: "Hits stance half again as hard. Breaking a stance gives back 4 seconds of cooldown",
+            flavor: "Hold the ground, and the ground holds you." },
+        "art.flow.a": { id: "art.flow.a",
+            name: "Long Carve",
+            effect: "While you surf fast, your spells recharge half again as fast",
+            flavor: "Never the same water twice." },
+        "art.flow.b": { id: "art.flow.b",
+            name: "Stillwater",
+            effect: "Stand still for a second: +12% damage, and it lasts 2 seconds after you move",
+            flavor: "The deep places do not hurry." },
+        "art.bloom.a": { id: "art.bloom.a",
+            name: "Updraft",
+            effect: "Cast while surfing: it throws you into a high jump, and you land with a burst",
+            flavor: "Up is also a way through." },
+        "art.bloom.b": { id: "art.bloom.b",
+            name: "Cluster",
+            effect: "Three smaller bursts rise instead of one",
+            flavor: "It spreads the way frost spreads." },
+        "art.vortex.a": { id: "art.vortex.a",
+            name: "Eye of the Storm",
+            effect: "Tighter. It strikes everything you ride into, and lasts far longer while you surf",
+            flavor: "You are the quiet part." },
+        "art.vortex.b": { id: "art.vortex.b",
+            name: "Maelstrom",
+            effect: "Cast it where you aim, up to 14 m away. It stays there",
+            flavor: "Give the storm a home." },
+        "art.capstone.a": { id: "art.capstone.a",
+            name: "Frozen Wake",
+            effect: "The wake behind you freezes for 2 seconds and cuts what stands in it",
+            flavor: "Everything you leave behind, leaves a mark." },
+        "art.capstone.b": { id: "art.capstone.b",
+            name: "Breaking Point",
+            effect: "Brittle foes take 35% more damage instead of 20%",
+            flavor: "One more crack is all it needs." },
+    },
+
     shop: {
         "shop.vitality": { id: "shop.vitality", name: "Vitality",
             effect: "+4% max HP each", ranks: ["I", "II", "III", "IV", "V"],
@@ -648,9 +729,6 @@ export const STORY = {
         "shop.wellspring": { id: "shop.wellspring", name: "Wellspring",
             effect: "+4% max mana each", ranks: ["I", "II", "III", "IV", "V"],
             flavor: "The shrines lend you a little of their depth." },
-        "shop.reroll": { id: "shop.reroll", name: "Boon Reroll",
-            effect: "One boon reroll token",
-            flavor: "Change your mind. The shrines will not hold it against you." },
         "shop.trail": { id: "shop.trail", name: "Wake Trail",
             effect: "A new colour for your wake",
             flavor: "No use at all, except the joy of it." },
@@ -698,6 +776,10 @@ export const STORY = {
     trackers: {
         postGame: { id: "tracker.postGame", text: "The world is whole. Ride on." },
         underLevel: { id: "tracker.underLevel", text: "Grow stronger — reach level {level}" },
+        /** Under a Warden's level: what to do about it, nearest thing first. */
+        growCache: { id: "tracker.growCache", text: "Reach level {level} — a relic cache lies near" },
+        growTrial: { id: "tracker.growTrial", text: "Reach level {level} — ride a Wake Trial for gold" },
+        growBounty: { id: "tracker.growBounty", text: "Reach level {level} — claim a bounty" },
         bountyLastSeen: { id: "tracker.bountyLastSeen", text: "Last seen near the {place}" },
     },
 
@@ -714,10 +796,12 @@ export const STORY = {
             trialMedal: "{medal} Medal — {name}",
             wakeGlass: "+{amount} Wake Glass",
             boonChosen: "Boon Chosen — {name}",
+            artChosen: "Art Learned — {name}",
         },
         journalTabs: { main: "Main", side: "Side", lore: "Lore", stats: "Stats" },
         shrineMenu: { rest: "Rest", travel: "Travel", boons: "Boons",
-            relics: "Relics", shop: "Shop", chronicle: "Chronicle" },
+            relics: "Relics", shop: "Shop", chronicle: "Chronicle",
+            arts: "Arts", undertow: "Undertow" },
         side: {
             caches: "Relic caches found {found}/{total}",
             trials: "Wake Trials",

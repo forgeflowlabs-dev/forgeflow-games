@@ -399,7 +399,14 @@ export class WorldMap {
         const realm = this.realm;
         const live = realm === this._live();
         const P = ctx.progression;
-        const m = { realm, shrines: [], caches: [], trials: [], bounties: [], bosses: [], portal: null, counts: {} };
+        const m = { realm, shrines: [], caches: [], trials: [], bounties: [], bosses: [], places: [], portal: null, counts: {} };
+        const LM = ctx.landmarks;
+        if (LM && LM.instances) {
+            for (let i = 0; i < LM.instances.length; i++) {
+                const l = LM.instances[i];
+                if (l.realm === realm) m.places.push({ k: "place", x: l.x, z: l.z, s: 1, label: l.label, id: l.type });
+            }
+        }
         const pos = ctx.shrine && ctx.shrine.positions ? ctx.shrine.positions : [];
         let lit = 0;
         for (let i = 0; i < pos.length; i++) {
@@ -503,6 +510,22 @@ export class WorldMap {
         g.strokeStyle = "rgba(170, 200, 225, 0.25)";
         g.stroke();
         const accent = realmAccent(this.ctx, m.realm);
+        // Landmarks: standing stones, named, under everything that is a task.
+        g.font = this._font;
+        g.textAlign = "center";
+        for (let i = 0; i < m.places.length; i++) {
+            const l = m.places[i];
+            const x = this._px(l.x), y = this._px(l.z);
+            g.beginPath();
+            g.moveTo(x - 6 * u, y + 5 * u); g.lineTo(x - 4 * u, y - 4 * u); g.lineTo(x - 1 * u, y + 5 * u);
+            g.moveTo(x, y + 5 * u); g.lineTo(x + 2 * u, y - 8 * u); g.lineTo(x + 5 * u, y + 5 * u);
+            g.closePath();
+            g.fillStyle = "rgba(16, 20, 26, 0.75)"; g.fill();
+            g.lineWidth = 3 * u; g.strokeStyle = "rgba(8, 12, 18, 0.55)";
+            g.strokeText(l.label, x, y + 18 * u);
+            g.fillStyle = "rgba(226, 234, 240, 0.78)";
+            g.fillText(l.label, x, y + 18 * u);
+        }
         // Caches.
         for (let i = 0; i < m.caches.length; i++) {
             const c = m.caches[i];

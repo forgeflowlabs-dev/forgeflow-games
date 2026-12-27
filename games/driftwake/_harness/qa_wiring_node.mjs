@@ -210,7 +210,7 @@ check("S9 index.html hint line names the new keys (e interact, j journal, m map)
 const make2d = () => ({
     fillStyle: "", strokeStyle: "", lineWidth: 1, font: "", textAlign: "",
     clearRect() {}, beginPath() {}, closePath() {}, moveTo() {}, lineTo() {}, arc() {}, ellipse() {},
-    fill() {}, stroke() {}, save() {}, restore() {}, translate() {}, rotate() {}, fillText() {}, putImageData() {},
+    fill() {}, stroke() {}, save() {}, restore() {}, translate() {}, rotate() {}, fillText() {}, strokeText() {}, putImageData() {},
     createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
 });
 Element.prototype.getContext = function () { return this._g2d || (this._g2d = make2d()); };

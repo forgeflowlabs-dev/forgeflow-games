@@ -90,8 +90,15 @@ const TXT_POST_GAME = (STORY.trackers && STORY.trackers.postGame &&
     STORY.trackers.postGame.text) || POST_GAME.tracker;
 const TXT_UNDER = (STORY.trackers && STORY.trackers.underLevel &&
     STORY.trackers.underLevel.text) || UNDER_LEVEL_TRACKER;
-const TXT_UNDER_6 = TXT_UNDER.replace("{level}", "6");
-const TXT_UNDER_8 = TXT_UNDER.replace("{level}", "8");
+/** What a too-low player is sent to; index = `_growKind`. */
+const GROW_PACK = 0, GROW_CACHE = 1, GROW_TRIAL = 2, GROW_BOUNTY = 3;
+const GROW_TEXT = ["underLevel", "growCache", "growTrial", "growBounty"].map((k) =>
+    (STORY.trackers && STORY.trackers[k] && STORY.trackers[k].text) || TXT_UNDER);
+const GROW_LABEL = [WAYPOINT_LABEL.pack, "Relic cache", "Wake Trial", "Bounty"];
+/** Seconds between looks for the nearest thing worth doing. */
+const GROW_EVERY_S = 1.5;
+/** A trial already ridden to silver is worth less of a trip than a cache. */
+const GROW_TRIAL_BIAS_M = 60;
 
 /** Chain positions the engine reacts to by identity. */
 const IDX_COLD2 = STEP_BY_ID["cold.2"].index;
@@ -183,6 +190,10 @@ export class QuestSystem {
         this._surfBucket = -1;
         /** Last seen boss level-floor answer (1 met, 0 under, -1 unknown). */
         this._floorKey = -1;
+        /** Under a Warden's level: where the time is best spent. */
+        this._growKind = GROW_PACK;
+        this._growX = 0; this._growZ = 0;
+        this._growAt = -1e9;
 
         // ------------------------------------------------ probe counters
         this.packSpawns = 0;
@@ -203,6 +214,7 @@ export class QuestSystem {
             B.on("boss:killed", () => { this._dirty = true; }),
             B.on("portal:entered", (p) => this._onPortal(p)),
             B.on("player:levelup", () => { this._dirty = true; }),
+            B.on("undertow:recall", () => { this._dirty = true; }),
             B.on("realm:entered", (p) => {
                 if (p && typeof p.realm === "string") this.setRealm(p.realm);
             }),
@@ -636,7 +648,9 @@ export class QuestSystem {
         let stepId, title, tracker, index = -1, total = 0;
         let have = -1, need = -1, under = 0;
         if (!realm) {
-            stepId = POST_GAME.id; title = POST_GAME.title; tracker = TXT_POST_GAME;
+            stepId = POST_GAME.id; title = POST_GAME.title;
+            const U = this.ctx.undertow;
+            tracker = U && U.live ? STORY.undertow.wardens[U.live] + STORY.undertow.waits : TXT_POST_GAME;
         } else {
             const s = MAIN[realm][this.main[realm]];
             stepId = s.id; title = s.title; tracker = s.tracker;
@@ -655,8 +669,7 @@ export class QuestSystem {
                        !this.bosses.meetsFloor(rule.kind)) {
                 // QUEST §2: under-level when the quest unlocks the boss.
                 under = this.bosses.levelFloor(rule.kind);
-                tracker = under === 6 ? TXT_UNDER_6 : under === 8 ? TXT_UNDER_8
-                    : TXT_UNDER.replace("{level}", String(under));
+                tracker = GROW_TEXT[this._growKind].replace("{level}", String(under));
             }
         }
         const k = this._trk;
@@ -681,6 +694,10 @@ export class QuestSystem {
         const w = this._wp;
         w.valid = false;
         const realm = this._trackedRealm();
+        const U = this.ctx.undertow, B = this.bosses;
+        if (!realm && U && U.live && B && Number.isFinite(B.ax)) {
+            this._wpSet(w, POST_GAME, B.ax, B.az, "boss", STORY.undertow.wardens[U.live]);
+        }
         if (realm) {
             const s = MAIN[realm][this.main[realm]];
             if (realm === this.realm) {
@@ -728,8 +745,11 @@ export class QuestSystem {
                 const fk = floorOk ? 1 : 0;
                 if (fk !== this._floorKey) { this._floorKey = fk; this._dirty = true; }
                 if (!floorOk) {
-                    // QUEST §2: under-level -> the densest nearby pack.
-                    this._wpPack(w, s, true);
+                    // Waiting is never idle: the nearest cache, trial or
+                    // bounty, and the densest pack when all are done.
+                    this._lookForWork();
+                    if (this._growKind === GROW_PACK) this._wpPack(w, s, true);
+                    else this._wpSet(w, s, this._growX, this._growZ, "side", GROW_LABEL[this._growKind]);
                     break;
                 }
                 if (typeof B.armedArena === "function" && B.armedArena(kind)) {
@@ -763,6 +783,48 @@ export class QuestSystem {
         const p = sh && sh.positions ? sh.positions[index] : null;
         if (!p) return;
         this._wpSet(w, s, p.x, p.z, "shrine", this._shrineName(this.realm, p.id));
+    }
+
+    /**
+     * The nearest unopened cache, ungolded trial or unclaimed bounty of the
+     * live realm, into the `_grow*` fields. Allocation-free.
+     */
+    _lookForWork() {
+        const c = this.character;
+        const now = this.registry ? this.registry.time : 0;
+        if (!c || (now - this._growAt < GROW_EVERY_S && now >= this._growAt)) return;
+        this._growAt = now;
+        const px = c.position.x, pz = c.position.z;
+        const ctx = this.ctx;
+        let kind = GROW_PACK, best = Infinity, bx = 0, bz = 0;
+        const C = ctx.caches;
+        if (C && C.readyRealm === this.realm && C.x) {
+            for (let i = 0; i < C.x.length; i++) {
+                if (C.isOpened(this.realm, i)) continue;
+                const d = Math.hypot(C.x[i] - px, C.z[i] - pz);
+                if (d < best) { best = d; kind = GROW_CACHE; bx = C.x[i]; bz = C.z[i]; }
+            }
+        }
+        const T = ctx.trials;
+        if (T && T.readyRealm === this.realm && T.trials) {
+            for (let i = 0; i < T.trials.length; i++) {
+                const tr = T.trials[i], rec = T.records ? T.records[tr.id] : null;
+                if (rec && rec.medal >= 3) continue;
+                const d = Math.hypot(tr.gx[0] - px, tr.gz[0] - pz) + GROW_TRIAL_BIAS_M;
+                if (d < best) { best = d; kind = GROW_TRIAL; bx = tr.gx[0]; bz = tr.gz[0]; }
+            }
+        }
+        const B = ctx.bounties;
+        if (B && B.readyRealm === this.realm && B.sx && STORY.bounties[this.realm]) {
+            const defs = STORY.bounties[this.realm];
+            for (let i = 0; i < defs.length; i++) {
+                if (B.isKilled(defs[i].id)) continue;
+                const d = Math.hypot(B.sx[i] - px, B.sz[i] - pz);
+                if (d < best) { best = d; kind = GROW_BOUNTY; bx = B.sx[i]; bz = B.sz[i]; }
+            }
+        }
+        if (kind !== this._growKind) { this._growKind = kind; this._dirty = true; }
+        this._growX = bx; this._growZ = bz;
     }
 
     /** The nearest ring shrine not yet lit in the step's realm. */

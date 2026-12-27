@@ -62,7 +62,7 @@
  */
 
 import { TIER } from "../combat/damageable.js";
-import { combatData } from "../combat/combatData.js";
+import { combatData, PLAYER } from "../combat/combatData.js";
 import { STORY } from "../quests/storyText.js";
 
 // ---------------------------------------------------------------------------
@@ -137,6 +137,9 @@ const IGNITE_SLOTS = 16;
 const MOTE_HEAL_FRAC = 0.10;
 /** Surf-carve threshold the controller itself uses (`this.surf > 0.5`). */
 const SURF_ON = 0.5;
+/** Surfing pays this much MORE than the standing rate, as a share of it.
+ *  9/s is progression's level-10 standing rate (growth.regenAnchor). */
+const SURF_REGEN_EXTRA = PLAYER.manaRegenSurfPerS / 9 - 1;
 /** The registry damage options, allocated ONCE: an object literal per
  *  ignite tick / Frost Nova re-chill is a per-frame allocation in a fight
  *  (measured by _harness/qa_rewards_ui_node.mjs ALLOCATION). The registry
@@ -212,6 +215,12 @@ export class Modifiers {
         this.heavyTaken = 1;
         this.undying = false;
         this.igniteDps = 0;
+        /** progression/arts.js, or null. It writes the two factors below. */
+        this.arts = null;
+        /** The endgame (undertow.js registers itself). */
+        this.undertow = null;
+        this.stillMul = 1;
+        this.brittleMul = 1;
         /** `hitMultInto`'s out-slot (read `hm[0]` right after the call). */
         this.hm = new Float64Array(1);
 
@@ -398,11 +407,12 @@ export class Modifiers {
      * @param {number} slot @param {number} kind @returns {void}
      */
     hitMultInto(reg, slot, kind) {
-        let m = this.dmgAll;
+        let m = this.dmgAll * this.stillMul;
         if (kind !== KIND_FIRE) m *= this.dmgFrost;
         if (kind === KIND_WAVE) m *= this.waveDmg;
         if (slot >= 0) {
             const t = reg.time;
+            if (this.brittleMul !== 1 && t < reg.brittleUntil[slot]) m *= this.brittleMul;
             if (this.dmgVsChilled !== 1 &&
                 ((reg.chill[slot] > 0 && t - reg.chillAt[slot] <= CHILL_WINDOW) ||
                  t < reg.brittleUntil[slot])) {
@@ -524,12 +534,20 @@ export class Modifiers {
         // ---- dodge-surf: the surf ollie's take-off edge.
         if (c) {
             const air = !!c.airborne;
-            if (air && !this._wasAir && c.surf > SURF_ON) {
+            if ((air && !this._wasAir && c.surf > SURF_ON) || c.dodged) {
                 this._dodgeUntil = now + DODGE_WINDOW;
                 this.counters.dodges++;
             }
             this._wasAir = air;
         }
+
+        // ---- Surfing fast fills the pool faster (PLAYER.manaRegenSurfPerS).
+        // The controller already paid the standing rate this frame.
+        if (c && c.surf > SURF_ON && c.speed >= PLAYER.surfRegenMinSpeed && c.health > 0) {
+            c.mana = Math.min(c.manaMax, c.mana + c.manaRegen * SURF_REGEN_EXTRA * this.manaRegen * dt);
+        }
+        if (this.arts !== null) this.arts.update(dt);
+        if (this.undertow !== null) this.undertow.update(dt);
 
         // ---- Ember Coil burns. Paid on accrued burn time, clipped to the
         // window, so the total is frame-rate independent (4 ticks × 1.5).

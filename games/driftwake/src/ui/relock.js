@@ -1,0 +1,72 @@
+/**
+ * "Click to ride on": what the player sees when the mouse has got loose.
+ *
+ * A browser refuses the pointer lock right after Esc, so closing the journal,
+ * the map or a shrine with Esc used to leave the game running with no mouse
+ * look, no HUD and no word about it. Now time holds and one line says what to
+ * do; any click on the scene takes the mouse back (input.js) and time runs.
+ *
+ * It only speaks once the lock has been held at least once, so a page under
+ * automation, which never locks, never sees it.
+ */
+const GRACE_S = 0.3;   // a panel that re-locks by itself needs a few frames
+
+export class Relock {
+    /** @param {{S:object, input:object, playing:()=>boolean, busy:()=>boolean, open:(panel:string)=>void}} ctx */
+    constructor(ctx) {
+        this.ctx = ctx;
+        this.held = false;       // is it this file that froze time?
+        this._had = false;
+        this._t = 0;
+        const el = document.createElement("div");
+        el.id = "dw-relock";
+        el.innerHTML = "<b>Click to ride on</b><span>Esc for the menu</span>";
+        const css = document.createElement("style");
+        css.textContent = `#dw-relock{position:fixed;inset:0;z-index:57;display:none;flex-direction:column;
+align-items:center;justify-content:center;gap:8px;background:rgba(6,14,26,.42);color:#eaf6ff;cursor:pointer;
+font-family:"Segoe UI",system-ui,sans-serif;text-align:center}
+#dw-relock.on{display:flex}
+#dw-relock b{font-size:30px;font-weight:300;letter-spacing:.02em}
+#dw-relock span{font-size:14px;opacity:.75}`;
+        document.head.appendChild(css);
+        document.body.appendChild(el);
+        el.addEventListener("click", () => {
+            const cv = document.getElementById("view");
+            try {
+                const p = /** @type {any} */ (cv && cv.requestPointerLock());
+                if (p && p.catch) p.catch(() => {});   // too soon after Esc: the next click takes
+            } catch (e) { /* no gesture */ }
+        });
+        document.addEventListener("pointerlockchange", () => {
+            if (document.pointerLockElement) { this._had = true; this._let(); }
+        });
+        this.el = el;
+    }
+
+    /** Once per frame, on real time: game time may be held. @param {number} dt */
+    update(dt) {
+        const { S, input, playing, busy } = this.ctx;
+        const loose = this._had && playing() && !busy() && !input.panel && !document.pointerLockElement;
+        if (!loose) { this._t = 0; if (this.held) this._let(); return; }
+        if (this.held) {
+            // Held time drops the panel keys, so J and M are answered here: the
+            // prompt steps aside and the panel opens.
+            const want = input.mapPressed ? "map" : input.journalPressed ? "journal" : "";
+            if (want) { this._let(); this._t = 0; this.ctx.open(want); }
+            return;
+        }
+        this._t += dt;
+        if (this._t < GRACE_S || S.freezeTime) return;
+        this.held = true;
+        S.freezeTime = true;
+        this.el.classList.add("on");
+    }
+
+    _let() {
+        if (!this.held) return;
+        this.held = false;
+        this.el.classList.remove("on");
+        // A pause or a modal that opened meanwhile owns the freeze now.
+        if (this.ctx.playing() && !this.ctx.busy()) this.ctx.S.freezeTime = false;
+    }
+}

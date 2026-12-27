@@ -114,6 +114,16 @@ import { DamageableRegistry } from "./combat/damageable.js";
 import * as combatData from "./combat/combatData.js";
 import { SpellHits } from "./combat/spellHits.js";
 import { Targeting } from "./combat/targeting.js";
+import { LockOn } from "./combat/lockOn.js";
+import { LockReticle } from "./ui/lockReticle.js";
+import { BossFight } from "./combat/bosses/fight.js";
+import { Hazards } from "./combat/bosses/hazards.js";
+import { ArenaProps } from "./combat/bosses/props.js";
+import { BossIntro } from "./ui/bossIntro.js";
+import { HazardFx } from "./vfx/hazardFx.js";
+import { ArenaPropsFx } from "./world/arenaProps.js";
+import { ArenaRing } from "./vfx/arenaRing.js";
+import { sfx } from "./audio/sfx.js";
 import { SpawnShrine } from "./world/shrine.js";
 // [laneL] The realm landmark layer (world/landmarks.js) — three procedural
 // monument types per realm in one mesh, three draws for the whole layer.
@@ -164,6 +174,7 @@ import { WorldMap } from "./ui/worldMap.js";
 import { IntroCard } from "./ui/introCard.js";
 import { Ending } from "./ui/ending.js";
 // ================================================== [MEANING LAYER] imports END
+import { Relock } from "./ui/relock.js";
 
 // ------------------------------------------------------- module-scope scratch
 const _vel = new THREE.Vector3();
@@ -594,6 +605,21 @@ async function boot() {
         scene, spells.globals, enemies, terrain, spells
     );
 
+    // ---- boss arenas: the floor marks, the things in the ring, the ring.
+    // State first (combat/bosses/), then the three layers that draw it.
+    const hazards = new Hazards(character,
+        (dmg, x, z) => enemies._hurtPlayer(dmg, x, z));
+    const arenaProps = new ArenaProps(terrain);
+    const hazardFx = new HazardFx(scene, spells.globals, terrain, hazards);
+    const arenaPropsFx = new ArenaPropsFx(
+        scene, spells.globals, terrain, sky, shadows, arenaProps);
+    arenaPropsFx.registerPrepass(depthPass);
+    const arenaRing = new ArenaRing(scene, spells.globals, terrain);
+    arenaRing.registerShadows(shadows);
+    questBus.on("boss:intro", (p) => arenaRing.show(p.x, p.z, p.r, p.tint));
+    questBus.on("boss:reset", () => arenaRing.hide());
+    questBus.on("boss:killed", () => arenaRing.hide());
+
     // ------------------------------------------------------------ hit-stop
     // Global impact time-dilation (core/hitstop.js): the frame's dt is
     // multiplied by its envelope, and it drains the registry event ring +
@@ -744,6 +770,8 @@ async function boot() {
         // sink, the new realm's rise, and every prism base is re-sampled three
         // frames later once the re-bake has run inside terrain.update().
         landmarks.setRealm(token);
+        hazardFx.clear(); arenaPropsFx.setRealm(token);
+        arenaRing.clear(); arenaRing.setRealm(token);
         // ----------------------- [MEANING LAYER] lane W: world activities
         // AFTER `landmarks.setRealm`: the caches sit on the landmark sites,
         // the trials and bounties keep clear of them, and all four re-ground
@@ -784,6 +812,11 @@ async function boot() {
     encounters.shrine = shrine;   // the 25 m spawn exclusion anchor
     // TAB target cycle (owner 2026-08-06): nearest -> next -> ... -> none.
     const targeting = new Targeting(registry, character);
+    // What a selection DOES: the camera lock, the aim, flick to switch.
+    const lockOn = new LockOn({
+        targeting, registry, controller: character, rig, terrain });
+    spells.lockOn = lockOn;
+    spellHits.lockOn = lockOn;
     const progression = new Progression(character, registry, null);
     // Two consumers, two channels: the UNLOCK set gates casts in the spell
     // system; the per-level damage multiplier scales hits in the damage
@@ -842,12 +875,16 @@ async function boot() {
      * @param {boolean} [on] omit to flip the current state
      * @returns {{testMode:boolean, unlocked:number[], level:number}}
      */
+    const relock = new Relock({ S, input, busy: anyModalOpen,
+        open: (panel) => questBus.emit("ui:open", { panel }),
+        playing: () => { const s = globalThis.FFG && globalThis.FFG.shell; return !!s && s.phase === "playing"; } });
     function setTestMode(on) {
         const want = on === undefined ? !progression.testMode : !!on;
         const st = progression.setTestMode(want);
         spells.unlocked = progression.unlocked;
         spellbar.progression = progression;
         testBadge.style.display = want ? "block" : "none";
+        document.body.classList.toggle("dw-test", want);
         console.info("[driftwake] TEST MODE " + (want ? "ON" : "OFF"),
                      JSON.stringify(st));
         return { testMode: st.testMode, unlocked: st.unlocked,
@@ -867,6 +904,8 @@ async function boot() {
     const enemyBars = new EnemyBars(registry, rig);
     enemyBars.attach({ overlay });
     enemyBars.targeting = targeting;
+    const lockReticle = new LockReticle(lockOn, rig, registry);
+    lockReticle.attach({ overlay });
     // ---- laneC: player hurt feedback (ui/hurtFx.js) — vignette flash,
     // directional tick, low-hp heartbeat. The enemy runtime may report exact
     // hits through `enemies.hurtFx.onPlayerHit(dirX, dirZ, dmg)`; until it
@@ -890,6 +929,21 @@ async function boot() {
     bossEncounters.shrine = shrine;
     bossEncounters.portal = portal;
     bossEncounters.encounters = encounters;   // a live boss holds pack slot 1
+    // ---- the six authored fights (combat/bosses/): state, then its voice.
+    const bossIntro = new BossIntro({
+        rig, terrain, input, bosses: bossEncounters, controller: character, targeting });
+    bossEncounters.fight = new BossFight({
+        enemies, registry, controller: character, terrain, spells, lockOn,
+        hazards, props: arenaProps,
+        hooks: {
+            say: (t) => bossIntro.say(t),
+            sound: (n, x, y, z) => sfx.trigger(n, x, y, z),
+            shake: (n) => rig.addTrauma(n),
+            motes: (x, z, n) => motes.spawnAt(x, z, n),
+        },
+    });
+    enemyBars.bosses = bossEncounters;
+    rig.clearHook = (ax, az, bx, bz) => bossEncounters.clearArm(ax, az, bx, bz);
     // The portal's own realm change goes through the ONE enterRealm above, so
     // a gate can never half-apply a realm.
     bossEncounters.enterRealm = (token) => enterRealm(token);
@@ -938,6 +992,8 @@ async function boot() {
     mctx.caches = caches;
     const trials = new WakeTrials(mctx);
     mctx.trials = trials;
+    bossEncounters.landmarks = landmarks;
+    bossEncounters.trials = trials;      // arenas keep off the surf courses
     const bounties = new Bounties(mctx);
     mctx.bounties = bounties;
     const beacon = new WaypointBeacon(mctx);
@@ -1016,6 +1072,7 @@ async function boot() {
         caches.warmUpSeed(wx, wz);
         trials.warmUpSeed(wx + 4, wz);
         beacon.warmUpSeed(wx, wz);
+        hazardFx.warmUpSeed(wx, wz); arenaPropsFx.warmUpSeed(wx, wz); arenaRing.warmUpSeed(wx, wz);
     }
 
     // One compile-and-draw over the whole beauty scene. The spell meshes are
@@ -1025,6 +1082,7 @@ async function boot() {
         wake.mesh, spray.mesh, fxTelegraph.mesh,
         motes.mesh,   // [LANE-M motes]
         portal.mesh,  // [LANE B] the gate's crystal variant, compiled hidden
+        hazardFx.mesh, ...arenaPropsFx.warmUpMeshes, ...arenaRing.warmUpMeshes,
         // [MEANING LAYER] lane W's three pipelines (seeded above).
         ...caches.warmUpMeshes, ...trials.warmUpMeshes, ...beacon.warmUpMeshes,
     ]);
@@ -1049,6 +1107,7 @@ async function boot() {
     caches.finishWarmUp();
     trials.finishWarmUp();
     beacon.finishWarmUp();
+    hazardFx.clear(); arenaPropsFx.clear(); arenaRing.clear();
     motes.clear();   // [LANE-M motes] the seeded warm orb never reaches frame one
     wake.warmUpClear();
     spray.clear();
@@ -1102,10 +1161,12 @@ async function boot() {
         const rawMs = dtMs;
         if (dtMs > MAX_FRAME_MS) dtMs = MAX_FRAME_MS;
         // [HITSTOP] the one dt hook: impact frames dilate the whole clock.
+        relock.update(dtMs / 1000);
         const dt = S.freezeTime ? 0 : hitstop.scale(dtMs / 1000);
         time += dt;
 
         pollInput();
+        bossIntro.hold();
 
         // Per-system CPU timing. The GPU row is a whole-frame timer-query
         // number, so these are not subdivisions of it — the overlay labels them
@@ -1187,6 +1248,7 @@ async function boot() {
         // projection and anything reads the view-projection. A no-op unless
         // the ending is in its flyover / card / credits phase.
         ending.drive();
+        bossIntro.drive(dt);
 
         // Jitters the projection and republishes everything the screen-space
         // passes derive from the camera. Must be after the rig has moved and
@@ -1235,6 +1297,8 @@ async function boot() {
         // `enemies.update` so the registry positions its leash reads are this
         // frame's. The gate polls the player on the same clock.
         bossEncounters.update(dt);
+        bossIntro.update(dt);
+        hazardFx.update(dt); arenaPropsFx.update(dt); arenaRing.update(dt);
         // ---------------------------- [INTEGRATOR] boss payout: laneB -> laneM
         // The death edge, read off the public surface (see the latch above).
         // ONE frame of upload latency by construction: `motes.update` ran at
@@ -1258,11 +1322,13 @@ async function boot() {
         // After the bodies moved: the cycle sorts by CURRENT distance and
         // drops a target that died or left range this frame.
         targeting.update(dt);
-        // TEMPORARY realm portals (owner 2026-08-13, keys 6/7): switch to the
+        lockOn.update(dt);
+        // TEST-MODE realm portals (keys 6/7): the boss-gated doors are how a
+        // player travels, so outside ?test the keys do nothing. Switch to the
         // pressed realm, or back to Cold when already there. One switch in
         // flight at a time — enterRealm awaits a body fetch and re-entrant
         // calls would race the roster.
-        if (input.realmPortal && !realmSwitching) {
+        if (input.realmPortal && progression.testMode && !realmSwitching) {
             const want = input.realmPortal === realmToken
                 ? "cold" : input.realmPortal;
             realmSwitching = true;
@@ -1372,6 +1438,7 @@ async function boot() {
         floaters.update();
         enemyBars.update();
         hurtFx.update();
+        lockReticle.update();
         xpHud.update();
         // Event ring drains ABOVE (floaters/xp read it); clear it last.
         registry.endFrame();
@@ -1602,7 +1669,7 @@ async function boot() {
                 { h: "Snow-surf", p: "Hold the <b>RIGHT MOUSE BUTTON</b> and the walk becomes a carve. A breaking wave builds off your inside edge and throws nearly all of the snow to the outside of the turn — the harder you turn, the further the lip hangs back over its own face." },
                 { h: "Ollie", p: "Tap <b>SPACE</b> mid-carve for a surf ollie — nearly twice the height, carrying your full speed through the air. The wake gaps under you and, if you keep holding <b>RMB</b>, you land straight back into the carve." },
                 { h: "Spells", p: "<b>LMB</b> hurls a bolt — hold to keep throwing; it costs nothing. <b>1</b> sweeps a frost arc: everything in front of you takes the hit, the ground glazes over, and whatever is caught is SLOWED. <b>2</b> a ploughing crescent that shoves what it hits · <b>3</b> a targeted eruption · <b>4</b> a spiral of hexagonal ice that stuns · <b>5</b> three helices that lift everything around you. Spells unlock as you level, and every realm re-elements the whole kit — fire in ash, sand in sand." },
-                { h: "Fighting", p: "<b>TAB</b> targets the nearest enemy and cycles outward; one more press past the last drops the target. Spells cost mana and run their own cooldowns — the bolt and the arc are free. Fell a whole pack and that ground stays quiet for a while." },
+                { h: "Fighting", p: "<b>F</b> or the <b>middle mouse button</b> locks on: the view and your spells follow that enemy, and a flick of the mouse switches to the next one. <b>Q</b> dodges. <b>TAB</b> steps through targets. Red marks on the ground show where a blow will land and fill up as it comes: get out before they are full, and jump the rings." },
                 { h: "Panels", p: "<b>J</b> journal · <b>M</b> map · <b>E</b> interact (caches, shrines, skip the Echo) · <b>F1</b> settings · <b>F3</b> debug · <b>Esc</b> pause (closes an open panel first). The settings panel is live: every slider in it moves the running scene, including the sun." },
             ],
             onPlay: () => {
@@ -1729,7 +1796,7 @@ async function boot() {
         // The realm layer, exposed so a probe can drive a realm change the same
         // way the game will. `enterRealm` is async — it awaits the body fetch.
         weather, realms, enterRealm,
-        combat: { registry, spellHits, enemies, encounters, targeting,
+        combat: { registry, spellHits, enemies, encounters, targeting, lockOn,
             // [LANE B] the arena director — `bosses.stats` is the whole event
             // state (arena, phase, leash, kills) and `bosses.spawnBoss(kind)`
             // is the probe's force path.
@@ -1740,6 +1807,7 @@ async function boot() {
         // The enemy windup telegraph rings — exposed the way `deform` is, so
         // the FX probe can read its `.stats` and A/B its `enabled` flag.
         fxTelegraph,
+        arenaFx: { hazards, props: arenaProps, hazardFx, propsFx: arenaPropsFx, ring: arenaRing },
         // The spawn monument (world/shrine.js) — set dressing, exposed for
         // probes the way `deform` is. The training dummies it replaced are
         // gone from this surface deliberately: harnesses spawn real enemies.

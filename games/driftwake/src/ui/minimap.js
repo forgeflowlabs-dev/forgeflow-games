@@ -33,6 +33,12 @@ const SIZE = 178;
 const RANGE = 105;
 /** Quest pip table sizes: 7 shrines, 15 caches, 3 trials, 3 bounties. */
 const Q_SHRINES = 7, Q_CACHES = 15, Q_TRIALS = 3, Q_BOUNTIES = 3;
+/** Lit ground and shaded ground per realm, 0..255: snow, dune, cinder. */
+const GROUND = {
+    cold: [158, 184, 208, 22, 26, 34],
+    sand: [206, 168, 112, 34, 24, 16],
+    ash: [150, 112, 98, 26, 17, 16],
+};
 const MEDAL_RING = ["rgba(205, 228, 244, 0.75)", "#e3a877", "#d9e6f0", "#ffd98a"];
 /** Terrain grid resolution (samples per side) and refresh cadence. */
 const GRID = 44;
@@ -278,6 +284,7 @@ export class Minimap {
     _redrawTerrain(cx, cz) {
         const t = this.terrain;
         const d = this._img.data;
+        const G = GROUND[this.quest && this.quest.getRealm ? this.quest.getRealm() : "cold"] || GROUND.cold;
         const step = (RANGE * 2) / (GRID - 1);
         // First pass: heights.
         const hs = this._hs || (this._hs = new Float32Array(GRID * GRID));
@@ -297,9 +304,9 @@ export class Minimap {
                 const lit = 0.62 + 0.5 * (hx * -0.7 + hz * -0.7) / step;
                 const l = Math.max(0.25, Math.min(1, lit));
                 const o = (j * GRID + i) * 4;
-                d[o] = 158 * l + 22;
-                d[o + 1] = 184 * l + 26;
-                d[o + 2] = 208 * l + 34;
+                d[o] = G[0] * l + G[3];
+                d[o + 1] = G[1] * l + G[4];
+                d[o + 2] = G[2] * l + G[5];
                 d[o + 3] = 235;
             }
         }

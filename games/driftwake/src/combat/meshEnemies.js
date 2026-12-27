@@ -602,6 +602,10 @@ export class MeshEnemies {
         this.speed01 = new Float32Array(SLOT_MAX);
         this.flash = new Float32Array(SLOT_MAX);
         this.lunge = new Float32Array(SLOT_MAX);
+        /** Scripted bosses: follow-through weight, and the clip slot to swing
+         *  with (0 = the round-robin below). */
+        this.hold = new Float32Array(SLOT_MAX);
+        this.pick = new Uint8Array(SLOT_MAX);
         this.submerge = new Float32Array(SLOT_MAX);
         this.dissolve = new Float32Array(SLOT_MAX);
         /** Hit-flinch, 1 at impact -> 0; drives the CL_HIT overlay. */
@@ -611,6 +615,8 @@ export class MeshEnemies {
         this._slotKey = new Array(SLOT_MAX).fill(null);
         /** The bound instance per slot, or null while pending. @type {any[]} */
         this._slotInst = new Array(SLOT_MAX).fill(null);
+        /** Per-slot size on top of the body's own; bosses only, else 1. */
+        this._bodyScale = new Float32Array(SLOT_MAX).fill(1);
 
         // ---- body types, keyed by roster slug --------------------------------
         /** @type {Map<string, any>} slug -> type record */
@@ -1526,6 +1532,8 @@ export class MeshEnemies {
         this.speed01[i] = 0;
         this.flash[i] = 0;
         this.lunge[i] = 0;
+        this.hold[i] = 0;
+        this.pick[i] = 0;
         this.submerge[i] = 0;
         this.dissolve[i] = 0;
 
@@ -1558,7 +1566,33 @@ export class MeshEnemies {
      * @returns {void}
      */
     spawnUnit(i, u, x, y, z) {
+        // Set first: `spawn` may bind a resident body at once.
+        this._bodyScale[i] = u && u.bodyScale || 1;
         this.spawn(i, u && u.key ? u.key : 0, x, y, z);
+    }
+
+    /**
+     * World position of one joint of the body in slot `i`, as it was last
+     * posed. For things a boss WEARS. Allocates only on a joint's first ask.
+     * @param {number} i @param {string} joint e.g. "LeftLeg"
+     * @param {{x:number,y:number,z:number}} out @returns {boolean} false: no body yet
+     */
+    jointAt(i, joint, out) {
+        const inst = this._slotInst[i];
+        if (!inst || !inst.root.visible) return false;
+        const map = inst.joints || (inst.joints = Object.create(null));
+        let b = map[joint];
+        if (b === undefined) {
+            b = null;
+            inst.root.traverse((o) => {
+                if (b === null && o.isBone && o.name.replace(/^.*mixamorig[:_]?/i, "") === joint) b = o;
+            });
+            map[joint] = b;
+        }
+        if (b === null) return false;
+        const e = b.matrixWorld.elements;
+        out.x = e[12]; out.y = e[13]; out.z = e[14];
+        return true;
     }
 
     /**
@@ -1578,11 +1612,12 @@ export class MeshEnemies {
         // — "multiply the two together and the golem comes out 4.8x"), so it is
         // applied verbatim; `body.scale` on top is only the MESH_REUSE dress-up
         // factor, which is 1 for a body wearing itself.
-        inst.root.scale.setScalar(type.unit.engineScale * body.scale);
+        const size = type.unit.engineScale * body.scale * this._bodyScale[i];
+        inst.root.scale.setScalar(size);
         // Feet on the ground: cancel the body's own origin offset (see
         // `bindMinY` in _loadType). Negative bindMinY (hip origin) lifts the
         // root; positive (origin below the feet) lowers it. World metres.
-        inst.footLift = -type.bindMinY * type.unit.engineScale * body.scale;
+        inst.footLift = -type.bindMinY * size;
 
         const tint = body.tint ? TINT[body.tint] : null;
         if (tint) {
@@ -1734,7 +1769,7 @@ export class MeshEnemies {
             const yaw = this.yaw[i];
             const fx = Math.sin(yaw);
             const fz = -Math.cos(yaw);
-            const h = type.heightM;
+            const h = type.heightM * this._bodyScale[i];
             const lungeM = this.lunge[i] * h * 0.35;
             const sink = this.submerge[i] * h * 0.75;
             // The corpse settles into the drift over the LAST 40% of the death,
@@ -1872,7 +1907,8 @@ export class MeshEnemies {
             // ---- the attack layer -------------------------------------------
             const flash = this.flash[i];
             const lunge = this.lunge[i];
-            const wantAtk = flash > 0.001 || lunge > 0.001;
+            const hold = this.hold[i];
+            const wantAtk = flash > 0.001 || lunge > 0.001 || hold > 0.001;
             if (wantAtk && inst.atk < 0) {
                 // Deterministic round-robin over the role's attack slots —
                 // never Math.random (meshChar.js:328-330: the harnesses depend
@@ -1885,6 +1921,7 @@ export class MeshEnemies {
                         if (acts[c]) { pick = c; break; }
                     }
                     inst.seq++;
+                    if (this.pick[i] >= CL_ATTACK0 && acts[this.pick[i]]) pick = this.pick[i];
                     if (pick >= 0) {
                         inst.atk = pick;
                         inst.striking = false;
@@ -1905,7 +1942,7 @@ export class MeshEnemies {
                 const a = acts[inst.atk];
                 const dur = a.getClip().duration;
                 if (!inst.striking) {
-                    if (lunge > 0.02) {
+                    if (lunge > 0.02 || hold > 0.02) {
                         // The strike frame: release the scrub and let the
                         // follow-through play at its own rate.
                         inst.striking = true;
@@ -1922,7 +1959,7 @@ export class MeshEnemies {
                 }
                 // The attack takes the body over as it commits; the legs keep
                 // a fraction of the stride so a moving lunge does not snap.
-                const aw = Math.max(clamp01(flash), lunge);
+                const aw = Math.max(clamp01(flash), lunge, hold);
                 t[inst.atk] = aw;
                 const rest = 1 - aw * 0.85;
                 wIdle *= rest; wWalk *= rest; wRun *= rest;
@@ -1980,11 +2017,11 @@ export class MeshEnemies {
             // than skating, the same lever meshChar.js:903-904 pulls.
             if (acts[CL_WALK]) {
                 acts[CL_WALK].setEffectiveTimeScale(
-                    Math.max(0.45, Math.min(1.8, s / 0.30)));
+                    Math.max(0.45, Math.min(1.8, s / 0.30 / this._bodyScale[i])));
             }
             if (acts[CL_RUN]) {
                 acts[CL_RUN].setEffectiveTimeScale(
-                    Math.max(0.55, Math.min(1.7, s / 0.85)));
+                    Math.max(0.55, Math.min(1.7, s / 0.85 / this._bodyScale[i])));
             }
         }
 

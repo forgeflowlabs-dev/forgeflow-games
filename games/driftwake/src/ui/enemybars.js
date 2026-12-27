@@ -168,10 +168,11 @@ const CSS = `
   font-size: 11px; letter-spacing: 0.08em;
 }
 
-/* ---- boss frame: bottom-center, above the spellbar (bottom 42px + 46px
-   icons) and clear of the seam P1.1 reserves for the XP bar. */
+/* ---- boss frame: TOP centre. At the bottom it lay across the rider, who is
+   the one thing a player must see in a fight (browser pass 2026-12-26). The
+   compass and the quest tracker step aside while it is up (bossIntro.js). */
 #enemybars .bossbar {
-  position: fixed; left: 50%; bottom: 118px;
+  position: fixed; left: 50%; top: 40px;
   width: min(46vw, 520px);
   transform: translateX(-50%);
   opacity: 0;
@@ -203,6 +204,14 @@ const CSS = `
   box-shadow: inset 0 1px 2px rgba(255, 220, 190, 0.35);
   transition: transform 100ms ease-out;
 }
+/* Phase marks: where the fight changes, so a player can plan the next push. */
+#enemybars .boss-hp .boss-mark {
+  position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px;
+  background: rgba(6, 10, 15, 0.85); box-shadow: 1px 0 0 rgba(255, 235, 215, 0.35);
+}
+/* The big bar is his: no second one over his head. */
+#enemybars .bosskind { display: none; }
+#enemybars .bossbar.guarded .boss-hp .eb-fill { filter: saturate(0.35) brightness(0.8); }
 #enemybars .boss-hp::after {
   content: "";
   position: absolute; left: 6px; right: 6px; top: 1px; height: 1px;
@@ -334,6 +343,9 @@ export class EnemyBars {
             '<div class="boss-stance"><div class="eb-fill"></div></div>';
         el.appendChild(boss);
         this._boss = boss;
+        this._bGuard = false;
+        /** The arena director, for the title, phase marks and guard state. */
+        this.bosses = null;
         this._bossName = boss.querySelector(".boss-name");
         this._bossHpFill = boss.querySelector(".boss-hp .eb-fill");
         this._bossStFill = boss.querySelector(".boss-stance .eb-fill");
@@ -517,9 +529,25 @@ export class EnemyBars {
         }
         if (bossSlot >= 0) {
             const name = reg.name[bossSlot] || "";
-            if (name !== this._bNameTxt) {
-                this._bNameTxt = name;
-                this._bossName.textContent = name;
+            const f = this.bosses && this.bosses.fight && this.bosses.fight.on ? this.bosses.fight : null;
+            const mine = f && f.id === reg.idOf[bossSlot];
+            const shown = mine ? f.def.title : name;
+            if (shown !== this._bNameTxt) {
+                this._bNameTxt = shown;
+                this._bossName.textContent = shown;
+                for (const m of this._boss.querySelectorAll(".boss-mark")) m.remove();
+                if (mine) for (const at of f.def.phases) {
+                    const m = document.createElement("div");
+                    m.className = "boss-mark";
+                    m.style.left = (at * 100) + "%";
+                    this._bossHpFill.parentNode.appendChild(m);
+                }
+            }
+            // The bar goes dull while his guard is turning blows.
+            const guarded = !!mine && f.guardMult < 0.5;
+            if (guarded !== this._bGuard) {
+                this._bGuard = guarded;
+                this._boss.classList.toggle("guarded", guarded);
             }
             const hp = reg.hpMax[bossSlot] > 0 ?
                 Math.max(0, Math.min(1, reg.hp[bossSlot] / reg.hpMax[bossSlot])) : 0;

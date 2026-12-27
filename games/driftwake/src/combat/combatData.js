@@ -46,8 +46,6 @@ export { TIER };
 
 export const PLAYER = {
     hpMax: 100,                 // L10 anchor pool
-    hpRegenPerS: 10,            // after 6 s undamaged; disabled in arenas
-    hpRegenDelayS: 6,
     healthMotePctMaxHp: 10,     // +10% max HP per mote (=+10 at L10)
     moteDropPct: { fodder: 35, elite: 100 },
     manaMax: 100,
@@ -79,14 +77,14 @@ export const SPELLS = {
      */
     LMB: {
         name: "Frost Bolt", engineKey: 6, strikeDelay: 0,
-        dmg: 12, varancePct: 10,    // ±10% max, no crits (§5.3 invariant 3)
-        fireCycleS: 0.45,           // 26.7 DPS planted, 15.6 kiting
+        dmg: 9, varancePct: 10,    // ±10% max, no crits (§5.3 invariant 3)
+        fireCycleS: 0.45,           // 20 DPS planted, 16.7 riding
         projectileSpeedMS: 21, rangeM: 40, fallbackM: 18, tipSnapM: 0.6,
         /** Anti-kite tax (§1.1): above 12 m/s AT SPAWN. Captured per
          *  projectile when it leaves the hand, not on a release frame — the
          *  release model is gone. Semantics are identical: "was the player
          *  above 12 m/s within the last 0.4 s when this bolt was fired". */
-        falloff: { speedThresholdMS: 12, reducedDmg: 7, restoreDelayS: 0.4,
+        falloff: { speedThresholdMS: 12, reducedDmg: 7.5, restoreDelayS: 0.4,
             chillSuppressed: true },
         cc: null,
         chill: { stacks: 1, maxStacks: 5, slowPctPerStack: 6, refreshS: 3,
@@ -121,7 +119,7 @@ export const SPELLS = {
      *  arc damage and the poise below are unchanged in all three realms. */
     2: {
         name: "Frost Wave", engineKey: 1, strikeDelay: 0.71,
-        dmg: 20,                    // arc center, bell-tapered to 0 at horns, ×env
+        dmg: 36,                    // arc center, bell-tapered to 0 at horns, ×env
         falloff: { rule: "bell(u) to 0 at horns; ×env; one hit per enemy per cast" },
         cc: { type: "knockback", dur: 0.4, mag: 4 },   // 4 m KB + 0.4 s stagger
         poise: 25, mana: 15, cooldown: 4,
@@ -131,10 +129,10 @@ export const SPELLS = {
      *  "Blowout" / Ash "Fumarole". The anti-stealth reveal key in every realm. */
     3: {
         name: "Mini-Vortex", engineKey: 3, strikeDelay: 0.66,
-        dmg: 35, dmgRim: 18,        // linear falloff center→rim
-        falloff: { innerFullFrac: 0.4, rule: "100% inside inner 40% of radius, linear 35→18 to rim" },
+        dmg: 64, dmgRim: 32,        // linear falloff center→rim
+        falloff: { innerFullFrac: 0.4, rule: "100% inside inner 40% of radius, linear 64→32 to rim" },
         burstRadiusM: 2.0, rangeM: 22, fallbackM: 13,
-        column: { dps: 8, radiusM: 0.66, heightM: 5.6, lifeS: 1.75 },
+        column: { dps: 14, radiusM: 0.66, heightM: 5.6, lifeS: 1.75 },
         cc: { type: "slow", dur: 1.5, mag: 0.4 },      // 40% slow 1.5 s
         staggerS: 0.7,
         revealStunS: 1.5,           // submerged/stealthed ripped out stunned
@@ -147,49 +145,29 @@ export const SPELLS = {
      *  poise below are identical in all three realms. */
     4: {
         name: "Crystal Spikes", engineKey: 4, strikeDelay: 0.95,
-        dmg: 30,                    // one-shot per enemy caught by the disc
+        dmg: 66,                    // one-shot per enemy caught by the disc
         falloff: { rule: "none — disc r 0.18→2.23 m over 0.85 s, per-prism test" },
         // ccMag 40: damageable converts stun on ELITE/BOSS to poise ×1.5
         // → exactly the §5.2 "60 stance dmg instead" row.
         cc: { type: "stun", dur: 1.5, mag: 40 },
         poise: 60,                  // the stance-break tool
-        hazard: { standSMin: 34, standSMax: 42, slowPct: 25, shatterDmg: 4,
-            flingImpactDmg: 15, flingImpactStunS: 1 },
         mana: 30, cooldown: 10,
     },
     /** Great Vortex — Vortex (engine key 5). Cold "Great Vortex" / Sand
      *  "SAND TORNADO" / Ash "Firestorm". */
     5: {
         name: "Great Vortex", engineKey: 5, strikeDelay: 0.98,
-        dmg: 15,                    // DPS inside ring, ×env (~55 over a full hold)
-        totalApproxDmg: 55, flingImpactDmg: 20,
+        dmg: 28,                    // DPS inside ring, ×env (~100 over a full hold)
+        totalApproxDmg: 100, flingImpactDmg: 34,
         falloff: { rule: "none inside ring; DoT tick mirrors 45 Hz _strip throttle" },
         cc: { type: "lift", dur: 0, mag: 0 },
         flingRangeM: [8, 12],       // along aim on release/fade
-        wallImpact: { dmg: 15, stunS: 1 },
         ringM: [0.9, 3.1], heightM: 4.8,
         durS: { ramp: 0.55, hold: 3.0, fade: 1.1, total: 4.65 },
         poise: 8,                   // per tick
         mana: 45, cooldown: 14,
     },
 };
-
-/**
- * Spell unlock levels (progression §7), keyed like SPELLS — i.e. by the OWNER
- * bind, re-keyed for the 2026-08-08 remap. Bolt and Stream are both level 1
- * (COMBAT_DESIGN §0: "Bolt + Wave at L1"), so the player is never without a
- * primary; the four cast spells keep the levels they had, shifted one bind up.
- * The bolt is additionally exempted from the runtime unlock GATE in
- * `spellSystem.cast()` and from the greyed-slot render in `ui/spellbar.js`,
- * because `progression.js`'s own UNLOCK_LEVEL and save-load guard stop at
- * engine id 5 and would otherwise leave engine id 6 permanently locked.
- */
-export const UNLOCKS = { LMB: 1, 1: 1, 2: 1, 3: 2, 4: 4, 5: 6 };
-
-/** Augment unlock levels (progression §7): L9 Bolt, 12 Wave, 15 Spikes,
- *  20 Mini-Vortex, 25 Great Vortex — re-keyed to the new binds. The Stream
- *  has no augment row of its own; it shares the Bolt's L9 unlock. */
-export const AUGMENTS = { LMB: 9, 1: 9, 2: 12, 4: 15, 3: 20, 5: 25 };
 
 /* ------------------------------------------------------------------ *
  * TIER table — combat §2.0 bands, §5.1 poise, §6.1 costs;
@@ -210,7 +188,7 @@ export const TIER_TABLE = [
         tierMult: 8 / 3, poiseBand: [110, 150], poiseRegenS: 8 },
     // Boss: stance meter, Sekiro drain (20/s after 3 s without poise
     // damage); tierMult 10 is the REPEAT-kill rule; first kills pay the
-    // flat % grants in BOSSES/XP.objectivePct instead.
+    // flat grants in progression.js killXP.firstKill instead.
     { name: "boss", hpBand: [760, 3000], dmgBand: [0, 0], cost: 25,
         costMax: 40, tierMult: 10, poiseBand: [220, 300], poiseRegenS: 0,
         stanceDrainPerS: 20, stanceIdleS: 3 },
@@ -643,54 +621,35 @@ export const BOSSES = [
         hp: 760, coreHp: { crown: 200, shoulder: 140, knee: 140 },   // 200+2×140+2×140
         stance: null,           // core-gated, no stance meter
         arenaM: 28, phaseCores: [2, 4],   // escalation after 2 and 4 cores broken
-        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT,
-        antiCamp: { name: "Shrine Masonry Lob", dmg: 18, staggerS: 0.5,
-            triggerM: 15, triggerS: 4, flightS: 2, decalM: 5, cadenceS: 6 },
-        targetMin: [2, 3] },
+        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT },
 
     { key: "moraineElder", name: "Moraine Colossus, 'The Moraine Elder'",
         realm: "cold", kind: "realmBoss", baseKey: "moraineColossus",
         hp: 2000, stance: 240, arenaM: 34, fixedLevel: 10,
-        phasePct: [70, 40], pillars: 6,   // 6 wall-stuns total; fling only during stun (+80)
-        firstKillPct: 35, repeatTierMult: 10,
-        antiCamp: { name: "Ice Boulder Mortar", dmg: null, triggerM: 20,
-            triggerS: 6, flightS: 2, decalM: 5 },
-        targetMin: [2.5, 3] },
+        phasePct: [70, 40],
+        firstKillPct: 35, repeatTierMult: 10 },
 
     { key: "gatekeeperOfBrass", name: "Dune Brute, 'Gatekeeper of Brass'",
         realm: "sand", kind: "miniboss", baseKey: "duneBrute",
         hp: 1500, stance: 220, arenaM: 25, phasePct: [50],
-        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT,
-        antiCamp: { name: "Brass Slab Throw", dmg: 20, knockdown: true,
-            triggerM: 14, triggerS: 4, speedMS: 14, cueMs: 900 },
-        targetMin: [2, 2] },
+        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT },
 
     { key: "duneWarden", name: "Dune Warden, 'Warden of the Sundered Gate'",
         realm: "sand", kind: "realmBoss", baseKey: "duneWarden",
-        hp: 2400, stance: 220, arenaM: 36, fixedLevel: 20,
+        hp: 2400, stance: 220, arenaM: 36, fixedLevel: 19,
         phasePct: [70, 40],
-        firstKillPct: 35, repeatTierMult: 10,
-        antiCamp: { name: "Sand Slash", dmg: 18, speedMS: 14, cueMs: 800 },
-        targetMin: [3.5, 4] },
+        firstKillPct: 35, repeatTierMult: 10 },
 
     { key: "furnaceGuardian", name: "Furnace Guardian",
         realm: "ash", kind: "miniboss", baseKey: "furnaceGuardian",
         hp: 2200, stance: 260, arenaM: 26, phasePct: [60, 30],
-        douse: { stages: 3, stunS: 5, weakMult: 1.5, stokeCycleS: 30 },
-        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT,
-        antiCamp: { name: "Slag Spit", dmg: 16, burnPerS: 1, burnS: 3,
-            triggerM: 12, triggerS: 4, flightS: 1.5, decalM: 4 },
-        targetMin: [3, 3] },
+        firstKillPct: 20, repeatTierMult: MINIBOSS_REPEAT_MULT },
 
     { key: "volcanicPlateKnight", name: "Volcanic Plate Knight",
         realm: "ash", kind: "realmBoss", baseKey: "volcanicPlateKnight",
-        hp: 3000, stance: 300, arenaM: 40, fixedLevel: 30,
+        hp: 3000, stance: 300, arenaM: 40, fixedLevel: 29,
         phasePct: [65, 35],
-        fracture: { dmgTakenMult: 1.2, atkSpeedMult: 1.12, scarBurnS: [4, 7, 10] },
-        firstKillPct: 35, repeatTierMult: 10,
-        antiCamp: { name: "Basalt Lob", dmg: null, rangeM: 30, flightS: 2,
-            burstM: 5, airburstM: 2, readS: 1 },
-        targetMin: [4, 5] },
+        firstKillPct: 35, repeatTierMult: 10 },
 ];
 
 /* ------------------------------------------------------------------ *
@@ -700,6 +659,7 @@ export const BOSSES = [
 export const XP = {
     // Curve: XP_to_next(1) = 50 flat; round(85 × L^1.9) for L 2..29; cap 30.
     curveCoef: 85, curveExp: 1.9, level1Override: 50, levelCap: 30,
+    easeFrom: 8, ease: 0.6,     // progression.js xpEaseFrom / xpEase
     // Kill: BaseKillXP(L) = round(10 × L^1.25); min(eL, pL) con base.
     killCoef: 10, killExp: 1.25,
     /** Per-kill cap: max(12.5% of xpToNext(pL), baseKillXP(pL)). The flat
@@ -726,11 +686,6 @@ export const XP = {
      *  rested, then the per-kill cap). */
     streak: { startAtKill: 5, pctPerKill: 3, windowS: 4, capMult: 1.5 },
     rested: { mult: 2, bankPctPer8h: 50, bankCapPctOfLevel: 150 },
-    /** §3.5 objective grants, % of xpToNext at player level (first-kill
-     *  boss grants are once-per-boss via bossesKilled flags). */
-    objectivePct: { shrineFirstActivation: 12, objectiveStep: 15,
-        minibossFirstKill: 20, realmBossFirstKill: 35 },
-    dummyFirstBloodXp: 20,
 };
 
 /* ------------------------------------------------------------------ *
@@ -759,7 +714,8 @@ export const SCALING = {
 export function xpToNext(L) {
     if (L >= XP.levelCap) return 0;
     if (L <= 1) return XP.level1Override;
-    return Math.round(XP.curveCoef * Math.pow(L, XP.curveExp));
+    return Math.round(XP.curveCoef * Math.pow(L, XP.curveExp) *
+        (L >= XP.easeFrom ? XP.ease : 1));
 }
 
 /**
@@ -800,7 +756,7 @@ export function conColor(playerL, enemyL) {
  * baseKillXP(pL)). Streak/rested multiply the RETURN of this before the
  * caller re-applies the same cap (or fold them in and cap once — the cap
  * is the last step per §3.4). First-kill boss flats are NOT this
- * function — they are XP.objectivePct grants gated on bossesKilled.
+ * function — they are progression.js killXP.firstKill grants gated on bossesKilled.
  * @param {number} enemyLevel
  * @param {number} tier TIER.* index (boss index applies the realm-boss
  *   repeat mult 10; pass MINIBOSS_REPEAT_MULT via `cost` 8 for miniboss
@@ -889,8 +845,8 @@ export const combatData = {
      * the impact flash differ, and those live in `REALM_PALETTE.*.bolt`.
      */
     bolt: {
-        damage: 12,          // per hit, planted
-        damageMoving: 7,     // §1.1 speed falloff: while horizontal speed > gate
+        damage: 9,           // per hit, planted (12 until the 2026-12 balance pass)
+        damageMoving: 7.5,   // on the board: the lost chill is the real price
         speedGate: 12,       // m/s — the anti-kite tax threshold
         regrace: 0.4,        // s below the gate before full damage restores
         variance: 0.10,      // ±10% max (§1.1; §5.3 keeps hit-counts exact)
@@ -944,7 +900,7 @@ export const combatData = {
      * geometry is the spec quoting sweep.js (CURVE/ARC0/ARC1/PEAK/LIFE).
      */
     wave: {
-        damage: 20,          // at arc centre, bell-tapered to 0 at the horns, ×env
+        damage: 36,          // at arc centre, bell-tapered to 0 at the horns, ×env
         poise: 25,           // §5.1
         kbMag: 4,            // knockback 4 m (tier fractions live in the registry)
         curve: 5.5,          // crescent curvature radius (sweep.js CURVE)
@@ -959,15 +915,15 @@ export const combatData = {
 
     /** 2 — Mini-Vortex (Bloom). COMBAT_DESIGN §1.1 Mini-Vortex row. */
     bloom: {
-        burstDamage: 35,     // at epicentre
-        burstRim: 18,        // linear falloff target at the rim
+        burstDamage: 64,     // at epicentre
+        burstRim: 32,        // linear falloff target at the rim
         burstRadius: 2.0,    // one-shot sphere radius, m
         innerFrac: 0.4,      // 100% damage inside the inner 40% of the radius
         poise: 30,           // §5.1
         stagger: 0.7,        // s — direct SoA write (registry has no bare-stagger cc)
         slowFrac: 0.4,       // 40% slow
         slowDur: 1.5,        // s
-        columnDps: 8,        // lingering column contact DPS
+        columnDps: 14,        // lingering column contact DPS
         columnRadius: 0.66,  // tube radius (bloom.js GIRTH)
         columnHeight: 5.6,   // ×env (bloom.js HEIGHT)
         columnLife: 1.75,    // s (bloom.js LIFE)
@@ -975,7 +931,7 @@ export const combatData = {
 
     /** 3 — Crystal Spikes (Crystallize). COMBAT_DESIGN §1.1 Spikes row, §9.3. */
     spikes: {
-        damage: 30,          // one-shot per enemy caught by the expanding disc
+        damage: 66,          // one-shot per enemy caught by the expanding disc
         poise: 60,           // §5.1 — the stance-break tool
         stunDur: 1.5,        // s (registry's §5.2 matrix scales it per tier)
         r0: 0.18,            // disc radius at first prism (§1.1: r 0.18→2.23)
@@ -988,11 +944,11 @@ export const combatData = {
 
     /** 4 — Great Vortex (Vortex). COMBAT_DESIGN §1.1 Great Vortex row, §9.3. */
     vortex: {
-        dps: 15,             // ×env inside the ring
+        dps: 28,             // ×env inside the ring
         poisePerSec: 8,      // §5.1 "Vortex 8/tick" read as per-second — see spellHits note
         tickHz: 45,          // per-enemy accumulator mirrors the 45 Hz _strip throttle
         tickCap: 0.05,       // s — same frame-spike clamp _strip uses
-        flingDamage: 20,     // +20 fling impact on release
+        flingDamage: 34,     // fling impact on release
         flingMin: 8,         // flung 8–12 m along the player's aim
         flingMax: 12,
         liftEnvGate: 0.5,    // §9.3: lift flag while inside ×env ≥ 0.5

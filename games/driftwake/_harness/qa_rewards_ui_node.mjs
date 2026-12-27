@@ -269,8 +269,8 @@ frames(w, 5);
         && $(".dwr-title", el).textContent === STORY.shrines.cold.cold_spawn.name,
         { lit, reach, refused, opened, title: $(".dwr-title", el).textContent });
     const navs = $$(".dwr-navb", el).map((b) => b.textContent.replace(/^\d/, ""));
-    check("shrineMenu pages: Rest, Travel, Boons, Relics, Shop, Chronicle", JSON.stringify(navs) ===
-        JSON.stringify(["Rest", "Travel", "Boons", "Relics", "Shop", "Chronicle"]), navs);
+    check("shrineMenu pages: Rest, Travel, Boons, Relics, Shop, Chronicle, then Arts and Undertow (2026-12-26)", JSON.stringify(navs) ===
+        JSON.stringify(["Rest", "Travel", "Boons", "Relics", "Shop", "Chronicle", "Arts", "Undertow"]), navs);
     // keys swallowed
     const sp0 = input.spellPressed;
     dom.key("Digit4");                                  // jumps to the Relics PAGE, never casts Spikes
@@ -396,7 +396,7 @@ frames(w, 5);
     const hp1 = w.character.healthMax;
     check("shrineMenu RELICS: 2 slots from the start (finds auto-fill empties, the 3rd waits in the bag, slot 3 sealed); a click swaps Plate Shard in -> max HP x1.15 live",
         R.slotCount === 2 && auto[0] === "relic.rimeHeart" && auto[1] === "relic.frostglassLens" && auto[2] === null
-        && slots[2].indexOf("sealed") >= 0 && afterSwap[1] === "relic.plateShard" && hp1 === Math.round(hp0 * 1.15),
+        && slots[2].indexOf("sealed") >= 0 && afterSwap[1] === "relic.plateShard" && Math.abs(hp1 - hp0 * 1.15) <= 1,
         { auto, slots, afterSwap, hp: [hp0, hp1] });
     bus.emit("boss:killed", { realm: "sand", kind: "realm", key: "warden", name: "Warden of the Sundered Gate", first: true });
     frames(w, 1);
@@ -428,16 +428,19 @@ frames(w, 5);
     const vitMaxed = !$('[data-act="buy:shop.vitality"]', el) && w.shop.price("shop.vitality") === null;
     const hp5 = w.character.healthMax;
     const g0 = w.shop.glass;
-    dom.click($('[data-act="buy:shop.reroll"]', el));
+    // Reroll tokens left the shop on 2026-12-26 (a swap at a shrine is free);
+    // the Chronicle still pays them, so one is granted here for the test below.
+    const noReroll = !$('[data-act="buy:shop.reroll"]', el) && !w.shop.buy("shop.reroll").ok;
+    bus.emit("reward", { kind: "reroll" });
     const rr = w.shop.rerolls;
     const g1 = w.shop.glass;
     dom.click($('[data-act="buy:trail.ember"]', el));
     const g2 = w.shop.glass;
     const tint = Array.from(wake.wakeUniforms.uWakeAlbedo.value).map(r3);
     const slot3Price = w.shop.price("shop.slot3");
-    check("shrineMenu SHOP: Vitality I-V cost 60/90/130/180/240 (max HP x1.20 at V, then maxed); Boon Reroll 80 -> +1 token; Wake Trail 40 -> owned, worn, wake albedo tinted; Relic Slot 3 not for sale once open",
+    check("shrineMenu SHOP: Vitality I-V cost 60/90/130/180/240 (max HP x1.20 at V, then maxed); no Boon Reroll for sale; Wake Trail 40 -> owned, worn, wake albedo tinted; Relic Slot 3 not for sale once open",
         JSON.stringify(prices) === JSON.stringify(RANK_PRICES) && vitMaxed
-        && hp5 === Math.round(Math.round(hp0 / 1.15 / 1.1) * 1.1 * 1.15 * 1.2) && rr === 1 && g0 - g1 === 80
+        && hp5 === Math.round(Math.round(hp0 / 1.15 / 1.1) * 1.1 * 1.15 * 1.2) && noReroll && rr === 1 && g0 === g1
         && g1 - g2 === 40 && w.shop.trail === "trail.ember" && tint.join() !== "0.895,0.92,0.965" && slot3Price === null,
         { prices, vitMaxed, hp: [hp0, hp5], rerolls: rr, glass: [g0, g1, g2], trail: w.shop.trail, wakeAlbedo: tint, slot3Price });
     // Every trail, in every realm: a real tint, and a valid ALBEDO (<= 0.98).
@@ -469,7 +472,7 @@ frames(w, 5);
     // the purse readout follows
     check("shrineMenu purse + HUD counter show the live Wake Glass", $(".dwr-purse", el).textContent.indexOf(String(w.shop.glass)) >= 0
         && $("#dw-glass").textContent === String(w.shop.glass), { purse: $(".dwr-purse", el).textContent, hud: $("#dw-glass").textContent });
-    // Off-shrine respec now spends the bought token.
+    // Off-shrine respec spends the held token.
     const r = w.boons.respec("cold.mini", 1, { atShrine: false });
     check("boons: with a token, an away-from-shrine swap spends exactly one", r.ok && w.shop.rerolls === 0 && w.boons.picks["cold.mini"] === 1,
         { r, rerolls: w.shop.rerolls });

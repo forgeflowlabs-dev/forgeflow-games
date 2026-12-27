@@ -35,6 +35,7 @@ import { BOLT_MAX } from "../spells/dart.js";
 import { TIER } from "./damageable.js";
 import { combatData } from "./combatData.js";
 import { sfx } from "../audio/sfx.js";
+import { ART_FX } from "../progression/arts.js";
 
 // ---- bolt aim assist (owner 2026-08-14, whiff-rate review) ----------------
 // The review measured a high LMB whiff rate against strafing targets: at
@@ -89,6 +90,8 @@ const ASSIST_AIM_H = 0.55;
 /** First-order velocity filter rate, 1/s. One frame of noise must not throw
  *  the lead; a real strafe reversal still lands inside ~80 ms. */
 const VEL_FILTER = 12;
+/** Damage multiplier while the Slipstream window is open. */
+const SLIP_DMG = 1.35;
 /**
  * Above this implied speed a frame-over-frame position delta is a TELEPORT,
  * not motion, and is rejected rather than filtered.
@@ -113,6 +116,10 @@ const VEL_DEGENERATE = 1e-4;
  * and the assist allocates nothing on the shot path.
  */
 const _assistDir = new Float32Array(3);
+const _lockPt = new Float32Array(3);
+const OPT_CHILL = Object.freeze({ chill: true, tag: "chill" });
+const OPT_SHATTER = Object.freeze({ poise: 15, tag: "spikes" });
+const OPT_EYE = Object.freeze({ poise: 12, tag: "vortex" });
 
 export class SpellHits {
     /**
@@ -136,6 +143,8 @@ export class SpellHits {
         /** [LANE R] reward modifiers (progression/modifiers.js) - null =
          *  identity. Every damage() below multiplies by `_rm(slot, kind)`. */
         this.mods = null;
+        /** progression/arts.js, or null: the seven Arts. */
+        this.arts = null;
 
         const cap = registry.x.length;
 
@@ -155,13 +164,18 @@ export class SpellHits {
         this._vOwed = new Float32Array(cap);
         this._cOwedId = new Int32Array(cap).fill(-1);
         this._cOwed = new Float32Array(cap);
+        /** Eye of the Storm: who was struck, and when. */
+        this._eyeId = new Int32Array(cap).fill(-1);
+        this._eyeAt = new Float32Array(cap);
 
         // ---- cast-edge tracking --------------------------------------------
         this._sweepT = Infinity;
         this._sweepActive = false;
-        this._bloomT = Infinity;
-        this._bloomActive = false;
-        this._bloomBurstDone = false;
+        // One latch per bloom: the plain spell is [0], Cluster adds two.
+        this._bloomT = new Float32Array(3).fill(Infinity);
+        this._bloomActive = new Uint8Array(3);
+        this._bloomBurstDone = new Uint8Array(3);
+        this._bloomK = 1;
         this._crysT = Infinity;
         this._crysActive = false;
         this._crysSeen = 0;
@@ -216,6 +230,8 @@ export class SpellHits {
         this._burstCb = (slot, id, d2) => this._bloomBurstHit(slot, id, d2);
         /** @type {(slot:number, id:number, d2:number)=>void} */
         this._splashCb = (slot, id, d2) => this._boltSplashHit(id, slot);
+        /** @type {(slot:number, id:number, d2:number)=>void} */
+        this._shatterCb = (slot, id, d2) => this._shatterHit(slot, id);
 
         // ---- frost arc (cold LMB) ------------------------------------------
         /** Last `spells.arcGen` consumed — the cast-edge latch. */
@@ -235,6 +251,10 @@ export class SpellHits {
         this._vLastZ = new Float32Array(cap);
         this._vX = new Float32Array(cap);
         this._vZ = new Float32Array(cap);
+
+        /** combat/lockOn.js, or null. While it holds a body, the assist leads
+         *  THAT body at the lock's own aim point and considers no other. */
+        this.lockOn = null;
 
         /** A-B switch for the probes: false = raw player aim, no bend. */
         this.assistEnabled = true;
@@ -356,7 +376,9 @@ export class SpellHits {
         // ---- pick the most centred eligible body --------------------------
         const reg = this.registry;
         let best = -1, bestCos = ASSIST_CONE_COS;
-        for (let i = 0; i < reg.count; i++) {
+        const lock = this.lockOn !== null && this.lockOn.active ? this.lockOn : null;
+        if (lock !== null) best = reg.slot(lock.targeting.targetId);
+        else for (let i = 0; i < reg.count; i++) {
             if (!reg.alive[i]) continue;
             // `alive[i]` is the SLOT-OCCUPIED flag (damageable.js: "alive[i]
             // false = free slot"), NOT "has hit points" — enemies.js keeps a
@@ -381,9 +403,14 @@ export class SpellHits {
         if (best < 0) return out;
 
         // ---- intercept ----------------------------------------------------
-        const rx = reg.x[best] - ox;
-        const ry = reg.y[best] + reg.height[best] * ASSIST_AIM_H - oy;
-        const rz = reg.z[best] - oz;
+        let rx = reg.x[best] - ox;
+        let ry = reg.y[best] + reg.height[best] * ASSIST_AIM_H - oy;
+        let rz = reg.z[best] - oz;
+        if (lock !== null && lock.pointOf(reg.idOf[best], _lockPt)) {
+            rx = _lockPt[0] - ox; ry = _lockPt[1] - oy; rz = _lockPt[2] - oz;
+            // Out of the bolt's reach: throw it where the player is looking.
+            if (Math.hypot(rx, ry, rz) > ASSIST_RANGE * 1.6) return out;
+        }
         // The lead speed is clamped to the same 5 m/s anchor the cap derives
         // from. Beyond it the cap binds anyway, so this changes nothing for a
         // legitimate mover -- it only stops an over-read estimate (a body
@@ -482,8 +509,13 @@ export class SpellHits {
         this._frostArc();
         this._whip(dt);
         this._wave();
-        this._bloom(dt);
+        const cluster = this.arts !== null && this.arts.cluster;
+        this._bloomK = cluster ? ART_FX.clusterFrac : 1;
+        this._bloom(dt, this.spells.bloom, 0);
+        const more = this.spells.blooms;
+        if (more !== undefined) for (let k = 1; k < more.length; k++) this._bloom(dt, more[k], k);
         this._spikes();
+        if (this.arts !== null && this.arts.shatter) this._shatter();
         this._vortex(dt);
     }
 
@@ -537,8 +569,14 @@ export class SpellHits {
                     D.padRadius
                 );
                 if (id >= 0) {
-                    const moving = this._bMoving[i] === 1;
-                    const base = moving ? D.damageMoving : D.damage;
+                    const A = this.arts;
+                    // Carving Bolt: speed pays instead of costing. A side shard never chills.
+                    const fast = this._bMoving[i] === 1;
+                    const carve = fast && A !== null && A.carving;
+                    const moving = fast && !carve;
+                    const chills = D.chill && !moving && pool.power[i] === 1;
+                    const base = (moving ? D.damageMoving : D.damage) * pool.power[i] *
+                        (carve ? ART_FX.carveMul : 1);
                     const hs = reg.slot(id);                       // [LANE R]
                     const c0 = hs >= 0 ? reg.chill[hs] : 0;        // [LANE R]
                     const dmg = base * (1 + (rand() * 2 - 1) * D.variance)
@@ -546,12 +584,12 @@ export class SpellHits {
                     reg.damage(id, dmg, {
                         poise: D.poise,
                         // §1.1: no Chill stack above the speed gate.
-                        chill: D.chill && !moving,
+                        chill: chills,
                         tag: "bolt",
                     });
                     // [LANE R] chill rewards (Deep Chill, Rime Heart) + Ember Coil.
                     if (this.mods !== null) {
-                        if (D.chill && !moving) this.mods.onChillHit(reg, hs, id, c0, false);
+                        if (chills) this.mods.onChillHit(reg, hs, id, c0, false);
                         this.mods.onBoltHit(id);
                     }
                     this._bSpent[i] = 1;         // one direct hit per bolt
@@ -872,15 +910,37 @@ export class SpellHits {
         const dz = ez - cz;
         const d = Math.hypot(dx, dz) || 1;
         const dmg = D.damage * w * this._qEnv * this.damageMult * this._rm(slot, 1);
+        // Riptide: drag it in, but never through the caster.
+        const rip = this.arts !== null && this.arts.riptide;
+        const c0 = reg.chill[slot];
+        let hx = 0, hz = 0, pull = 0;
+        if (rip) {
+            const p = this.controller.position;
+            hx = ex - p.x; hz = ez - p.z;
+            const hd = Math.hypot(hx, hz) || 1;
+            hx /= hd; hz /= hd;
+            pull = Math.max(0.01, Math.min(ART_FX.riptidePull *
+                (this.mods === null ? 1 : this.mods.waveKnock), hd - 1.6));
+        }
         reg.damage(id, dmg, {
             poise: D.poise,
             cc: "knockback",               // registry adds the 0.4 s stagger
             // tier fractions applied in-registry; [LANE R] Tidal Force +30%
-            ccMag: D.kbMag * (this.mods === null ? 1 : this.mods.waveKnock),
-            dirX: dx / d,                  // outward radial: the wave ploughs
-            dirZ: dz / d,
+            ccMag: pull > 0 ? pull
+                : D.kbMag * (this.mods === null ? 1 : this.mods.waveKnock),
+            dirX: pull > 0 ? -hx : dx / d,   // outward radial: the wave ploughs
+            dirZ: pull > 0 ? -hz : dz / d,   // (Riptide: back toward the caster)
+            chill: rip,
             tag: "wave",
         });
+        if (rip) {
+            if (this.mods !== null) this.mods.onChillHit(reg, slot, id, c0, false);
+            for (let k = 1; k < ART_FX.riptideChills; k++) {
+                const c1 = reg.chill[slot];
+                reg.damage(id, 0, OPT_CHILL);
+                if (this.mods !== null) this.mods.onChillHit(reg, slot, id, c1, false);
+            }
+        }
         // The crest connecting with a body — heard at the body, once per cast
         // (this line sits behind the same one-hit latch as the damage).
         sfx.trigger("hit_wave", ex, reg.y[slot], ez);
@@ -892,22 +952,21 @@ export class SpellHits {
     // =====================================================================
 
     /** @param {number} dt */
-    _bloom(dt) {
-        const bl = this.spells.bloom;
+    _bloom(dt, bl, n) {
         const D = this.data.bloom;
 
-        if (bl.active && (!this._bloomActive || bl.t < this._bloomT)) {
-            this._bloomBurstDone = false;
+        if (bl.active && (this._bloomActive[n] === 0 || bl.t < this._bloomT[n])) {
+            this._bloomBurstDone[n] = 0;
         }
-        this._bloomActive = bl.active;
-        this._bloomT = bl.active ? bl.t : Infinity;
+        this._bloomActive[n] = bl.active ? 1 : 0;
+        this._bloomT[n] = bl.active ? bl.t : Infinity;
         if (!bl.active) return;
 
         // The one-shot sphere rides the spell's OWN burst frame (§9.3: it
         // inherits the t >= 0.10 timing for free — crater, throw and damage
         // are the same event).
-        if (bl._burst && !this._bloomBurstDone) {
-            this._bloomBurstDone = true;
+        if (bl._burst && this._bloomBurstDone[n] === 0) {
+            this._bloomBurstDone[n] = 1;
             this.registry.forEachInSphere(
                 bl.x, bl.y, bl.z, D.burstRadius, this._burstCb
             );
@@ -946,7 +1005,7 @@ export class SpellHits {
             // (QA battery A measured 8.1 of the designed 15 DPS).
             const k = Math.min(this._cOwed[i], 0.25);
             this._cOwed[i] = 0;
-            reg.damage(reg.idOf[i], D.columnDps * k * this.damageMult * this._rm(i, 0), {
+            reg.damage(reg.idOf[i], D.columnDps * this._bloomK * k * this.damageMult * this._rm(i, 0), {
                 tag: "bloom",
             });
         }
@@ -961,7 +1020,7 @@ export class SpellHits {
         const dist = Math.sqrt(d2);
         const inner = D.burstRadius * D.innerFrac;
         const f = clamp01((dist - inner) / (D.burstRadius - inner));
-        const dmg = (D.burstDamage + (D.burstRim - D.burstDamage) * f)
+        const dmg = this._bloomK * (D.burstDamage + (D.burstRim - D.burstDamage) * f)
                   * this.damageMult * this._rm(slot, 0);
         reg.damage(id, dmg, {
             poise: D.poise,
@@ -1015,14 +1074,40 @@ export class SpellHits {
             if (reg.y[i] > cr.y + D.prismHeight) continue;
             if (reg.y[i] + reg.height[i] < cr.y - D.baseSink) continue;
 
+            const pk = this.arts !== null && this.arts.anchor ? ART_FX.anchorPoise : 1;
             reg.damage(id, D.damage * this.damageMult * this._rm(i, 0), {
-                poise: D.poise,            // 60 — the stance-break tool
+                poise: D.poise * pk,       // 60 — the stance-break tool
                 cc: "stun",
+                ccMag: 40 * pk,            // the boss tier's stance conversion
                 ccDur: D.stunDur,          // tier scaling is the registry's job
                 tag: "spikes",
             });
             this._spikeN = this._add(this._spikeIds, this._spikeN, id);
         }
+    }
+
+    /**
+     * Shatterline: the board through a standing quarter breaks it. Each of the
+     * four goes once, and bites everything within reach of it.
+     */
+    _shatter() {
+        const cr = this.spells.crystallize;
+        if (cr.armed === 0 || cr._planted < this.data.spikes.count || !this.arts.riding) return;
+        const p = this.controller.position;
+        for (let q = 0; q < ART_FX.shatterMax; q++) {
+            if ((cr.armed & (1 << q)) === 0) continue;
+            const x = cr.x + cr.quarterX(q), z = cr.z + cr.quarterZ(q);
+            const dx = p.x - x, dz = p.z - z;
+            if (dx * dx + dz * dz > ART_FX.shatterTouch * ART_FX.shatterTouch) continue;
+            cr.shatter(q);
+            this.registry.forEachInSphere(x, cr.y, z, ART_FX.shatterR, this._shatterCb);
+        }
+    }
+
+    /** @param {number} slot @param {number} id */
+    _shatterHit(slot, id) {
+        this.registry.damage(id,
+            ART_FX.shatterDmg * this.damageMult * this._rm(slot, 0), OPT_SHATTER);
     }
 
     // =====================================================================
@@ -1081,6 +1166,14 @@ export class SpellHits {
             if (this._vOwedId[i] !== id) {
                 this._vOwedId[i] = id;
                 this._vOwed[i] = 0;
+            }
+            if (this.arts !== null && this.arts.eye &&
+                (this._eyeId[i] !== id || reg.time - this._eyeAt[i] >= ART_FX.eyeEvery)) {
+                this._eyeId[i] = id;
+                this._eyeAt[i] = reg.time;
+                reg.damage(id, ART_FX.eyeStrike * env * this.damageMult * this._rm(i, 0),
+                    OPT_EYE);
+                if (reg.hp[i] <= 0) continue;
             }
             this._vOwed[i] += dt;
             if (this._vOwed[i] < 1 / D.tickHz) continue;
@@ -1166,11 +1259,13 @@ export class SpellHits {
      */
     _rm(slot, kind) {
         const m = this.mods;
-        if (m === null) return 1;
+        // Slipstream: the reward window of a well-timed dodge (controller.js).
+        const slip = this.controller.slipT > 0 ? SLIP_DMG : 1;
+        if (m === null) return slip;
         // The out-slot form: no boxed double crosses the call if V8 does
         // not inline it (modifiers.js hitMultInto).
         m.hitMultInto(this.registry, slot, kind);
-        return m.hm[0];
+        return m.hm[0] * slip;
     }
 
     // =====================================================================

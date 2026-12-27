@@ -32,8 +32,13 @@
 
 import { input } from "../core/input.js";
 
-/** Only enemies inside this radius can be cycled (spec §1.1 bolt reach). */
-const RANGE_M = 40;
+/** Only enemies inside this radius can be cycled. Was 40 (the bolt's reach):
+ *  packs notice the player from further than that, so TAB found nothing while
+ *  a fight was plainly on screen. The lock leads the approach; the bolt's own
+ *  leash still decides what it can hit. */
+const RANGE_M = 60;
+/** A held target is let go a little further out, or it flickers at the rim. */
+const DROP_M = 70;
 /** A cycle this stale restarts from the nearest on the next press. */
 const IDLE_DROP_S = 12;
 
@@ -74,7 +79,7 @@ export class Targeting {
         // ---- 1. the live target must stay valid -------------------------
         if (this.targetId >= 0) {
             const s = reg.slot(this.targetId);
-            if (s < 0 || reg.hp[s] <= 0 || this._dist2To(s) > RANGE_M * RANGE_M) {
+            if (s < 0 || reg.hp[s] <= 0 || this._dist2To(s) > DROP_M * DROP_M) {
                 this.targetId = -1;
                 this._index = -1;
                 this.changed = true;
@@ -114,6 +119,17 @@ export class Targeting {
         }
         this.targetId = this._order[next];
         this._index = next;
+        this.changed = true;
+    }
+
+    /** Select a body directly (combat/lockOn.js: crosshair pick, flick, kill
+     *  hand-off). TAB carries on outward from it. @param {number} id */
+    select(id) {
+        if (id === this.targetId) return;
+        this.targetId = id;
+        this._lastPress = this.registry.time;
+        this._rebuild();
+        this._index = this._indexOf(id);
         this.changed = true;
     }
 

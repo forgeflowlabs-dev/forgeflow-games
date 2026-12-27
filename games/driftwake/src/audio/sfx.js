@@ -120,6 +120,47 @@ const EVENTS = {
         jitter: 0.09, world: true,
         synth: { band: 2400, q: 1.4, rate: 1.15, peak: 0.30, decay: 0.26 },
     },
+    // ---- bosses (combat/bosses/fight.js) --------------------------------
+    // Low and slow against the field's cues, so a boss is heard as one.
+    boss_windup: {
+        gain: 0.55, world: true, jitter: 0.05,
+        synth: { band: 320, q: 2.2, rate: 0.7, peak: 0.34, decay: 0.30 },
+        tone: { f0: 150, f1: 260, peak: 0.10, dur: 0.34 },
+    },
+    boss_impact: {
+        sample: ["detonate_0", "hit_wave_0"], gain: 0.85, rate: 0.62, jitter: 0.08, world: true,
+        tone: { f0: 78, f1: 34, peak: 0.24, dur: 0.38 },
+        synth: { band: 240, q: 0.7, rate: 0.6, peak: 0.42, decay: 0.32 },
+    },
+    boss_roar: {
+        sample: ["hurt_0"], gain: 1.0, rate: 0.36, jitter: 0.05, world: true,
+        tone: { f0: 118, f1: 46, peak: 0.26, dur: 0.95 },
+        synth: { band: 300, q: 1.4, rate: 0.5, peak: 0.44, decay: 0.8 },
+    },
+    boss_phase: {
+        sample: ["death_1"], gain: 0.95, rate: 0.5, world: true,
+        tone: { f0: 220, f1: 55, peak: 0.22, dur: 1.1 },
+        synth: { band: 500, q: 0.8, rate: 0.6, peak: 0.4, decay: 0.7 },
+    },
+    boss_core: {
+        sample: ["death_0"], gain: 0.8, rate: 1.25, jitter: 0.05, world: true,
+        tone: { f0: 980, f1: 410, peak: 0.09, dur: 0.4 },
+        synth: { band: 3600, q: 2.2, rate: 1.2, peak: 0.34, decay: 0.3 },
+    },
+    boss_ward: {
+        sample: ["arc_1"], gain: 0.7, rate: 0.5, world: true,
+        tone: { f0: 130, f1: 390, peak: 0.12, dur: 0.9 },
+        synth: { band: 900, q: 0.9, rate: 0.7, peak: 0.36, decay: 0.9 },
+    },
+    boss_vent: {
+        gain: 0.9, world: true,
+        synth: { band: 700, q: 0.5, rate: 0.8, peak: 0.55, decay: 2.0 },
+        tone: { f0: 70, f1: 48, peak: 0.16, dur: 1.9 },
+    },
+    boss_douse: {
+        gain: 0.5, world: true, jitter: 0.12,
+        synth: { band: 5200, q: 0.8, rate: 1.4, peak: 0.34, decay: 0.38 },
+    },
     // ---- player --------------------------------------------------------
     player_hurt: {
         sample: ["hurt_0"], gain: 0.58, rate: 0.95, jitter: 0.07,

@@ -112,8 +112,8 @@ export const WAYPOINT_LABEL = Object.freeze({
 
 /** Objective XP (PROGRESSION §3.5 / QUEST §2), fractions of XP_to_next. */
 export const XP = Object.freeze({
-    step: 0.15,
-    warden: 0.25,
+    step: 0.40,
+    warden: 1.00,
     /**
      * PROGRESSION §3.5 "Training dummy first-blood (tutorial, once) — 20 XP
      * flat". The dummy arc was removed (owner 2026-08-10); the tutorial is now

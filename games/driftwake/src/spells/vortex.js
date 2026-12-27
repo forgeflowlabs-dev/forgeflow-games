@@ -65,9 +65,19 @@ export class Vortex {
          *  Vortex boon, 1 = the shipped spell). */
         this.ring = 0.9;
         this._ringBase = 0.9;
+        /** Maelstrom: the storm stands where it was cast. */
+        this.pinned = false;
+        this._pinX = 0;
+        this._pinZ = 0;
     }
 
-    trigger() {
+    /**
+     * @param {number} [px] @param {number} [pz] pin the storm to this spot
+     *   (Maelstrom); left out, it follows the caster.
+     */
+    trigger(px, pz) {
+        this.pinned = px !== undefined;
+        if (this.pinned) { this._pinX = px; this._pinZ = pz; }
         const ctx = this.ctx;
         for (let i = 0; i < HELICES; i++) {
             if (this.strands[i] < 0) this.strands[i] = ctx.water.acquire();
@@ -99,8 +109,8 @@ export class Vortex {
 
         // The column FOLLOWS THE PLAYER. It is *their* vortex — walking out of it
         // would be the single most effect-like thing it could do.
-        this.x = ctx.controller.position.x;
-        this.z = ctx.controller.position.z;
+        this.x = this.pinned ? this._pinX : ctx.controller.position.x;
+        this.z = this.pinned ? this._pinZ : ctx.controller.position.z;
 
         const env = smooth01(this.t / RAMP) * (1 - smooth01((this.t - RAMP - HOLD) / FADE));
         // Spins up and KEEPS SPINNING: the rotation does not ease out with the

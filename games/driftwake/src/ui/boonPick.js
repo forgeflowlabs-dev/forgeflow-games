@@ -39,6 +39,14 @@
 
 import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
+import { ART_SLOTS } from "../progression/arts.js";
+
+/** An Art is queued as "art.<slot>"; a boon pair as "<realm>.<kind>". */
+const isArt = (key) => key.indexOf("art.") === 0;
+const keyOf = (key) => (isArt(key) ? key.slice(4) : key);
+/** An Art's pick holds off while a foe is this close, m, up to this long, s. */
+const CALM_R = 22;
+const CALM_MAX = 12;
 
 /** Seconds of game time between the kill and the pick screen. */
 const OPEN_DELAY = 1.5;
@@ -90,6 +98,7 @@ const CSS = `
   margin: 7px 0 16px; letter-spacing: 0.01em;
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
 }
+.dwr-side { margin-bottom: 9px; opacity: 0.8; }
 .dwr-foot {
   margin-top: 14px; text-align: center;
   font: 500 11px/1.4 "Segoe UI", system-ui, sans-serif;
@@ -315,10 +324,18 @@ export class BoonPick {
                 if (!p || !p.bossKey) return;
                 this._queue.push({ key: p.bossKey, boss: p.boss || null, t: OPEN_DELAY });
             });
+            this.bus.on("art:offer", (p) => {
+                if (!p || !p.slot) return;
+                const key = "art." + p.slot;
+                if ((this.isOpen && this.key === key) || this._queue.some((q) => q.key === key)) return;
+                this._queue.push({ key, boss: null, t: OPEN_DELAY });
+            });
             this.bus.on("ui:open", (p) => {
                 if (!p || p.panel !== "boon" || this.isOpen) return;
                 const b = this.ctx.boons;
-                const k = p.bossKey || (b && b.pending.length ? b.pending[0] : null);
+                const a = this.ctx.arts;
+                const k = p.bossKey || (b && b.pending.length ? b.pending[0] : null) ||
+                    (a && a.pendingKeys().length ? "art." + a.pendingKeys()[0] : null);
                 if (k) this.open(k); else this.openRespec();
             });
         }
@@ -331,16 +348,38 @@ export class BoonPick {
      */
     update(dt) {
         if (dt === 0 || this.isOpen || this._queue.length === 0) return;
+        // Never over a boss, however long he takes: it froze the fight to ask
+        // about a talent (seen in the browser pass, 2026-12-26).
+        const bf = this.ctx.bosses && this.ctx.bosses.fight;
+        if (bf && bf.on) return;
         const q = this._queue[0];
         q.t -= dt;
         if (q.t > 0) return;
+        // A level can land in the middle of a pack: an Art waits for the fight
+        // to pass, but never longer than CALM_MAX.
+        if (isArt(q.key) && q.t > -CALM_MAX && this._threatened()) return;
         const shell = globalThis.FFG ? globalThis.FFG.shell : null;
         if (anyModalOpen() || (shell && shell.phase !== "playing")) return;
         const ov = this.ctx.overlay;
         if (ov && ov.visible) return;
         this._queue.shift();
-        const b = this.ctx.boons;
-        if (b && b.stateOf(q.key) === "pending") this.open(q.key, q.boss);
+        const b = this._src(q.key);
+        if (b && b.stateOf(keyOf(q.key)) === "pending") this.open(q.key, q.boss);
+    }
+
+    /** Whoever owns the pair: the Arts or the boons. @param {string} key */
+    _src(key) { return isArt(key) ? this.ctx.arts : this.ctx.boons; }
+
+    /** Is a living foe close? */
+    _threatened() {
+        const r = this.ctx.registry, c = this.ctx.character;
+        if (!r || !c) return false;
+        for (let i = 0; i < r.count; i++) {
+            if (r.hp[i] <= 0 || r.kind[i] === "dummy") continue;
+            const dx = r.x[i] - c.position.x, dz = r.z[i] - c.position.z;
+            if (dx * dx + dz * dz < CALM_R * CALM_R) return true;
+        }
+        return false;
     }
 
     /** @param {string} token */
@@ -351,25 +390,33 @@ export class BoonPick {
      * @param {string} key @param {string|null} [bossName] @returns {boolean}
      */
     open(key, bossName) {
-        const b = this.ctx.boons;
-        if (this.isOpen || !b || b.stateOf(key) !== "pending") return false;
-        const pair = b.pair(key);
+        const art = isArt(key);
+        const b = this._src(key);
+        if (this.isOpen || !b || b.stateOf(keyOf(key)) !== "pending") return false;
+        const pair = b.pair(keyOf(key));
         if (!pair) return false;
         this.mode = "pick";
         this.key = key;
         this.sel = 0;
         this.el.style.setProperty("--dwr-accent", accentOf(this.ctx));
-        this._kicker.textContent = "A Warden falls · " + (PAIR_LABEL[key] || key);
-        this._title.textContent = (bossName ? bossName + " — " : "") + "choose a boon";
+        this._kicker.textContent = art
+            ? "New Art · level " + ART_SLOTS.find((s) => s.key === keyOf(key)).level
+            : "A Warden falls · " + (PAIR_LABEL[key] || key);
+        this._title.textContent = art
+            ? b.slotLabel(keyOf(key)) + " — choose an Art"
+            : (bossName ? bossName + " — " : "") + "choose a boon";
         this._body.innerHTML = '<div class="dwr-cards">' + pair.map((p, i) =>
             '<button class="dwr-card" data-pick="' + i + '">' +
             '<span class="dwr-key">' + (i + 1) + "</span>" +
+            (art ? '<div class="dwr-kicker dwr-side">' + (i === 0 ? "Ride" : "Stand") + "</div>" : "") +
             '<div class="dwr-cname">' + esc(p.name) + "</div>" +
             '<div class="dwr-ceff">' + esc(p.effect) + "</div>" +
             '<div class="dwr-cflav">' + esc(p.flavor) + "</div></button>"
         ).join("") + "</div>";
         this._foot.textContent =
-            "1 / 2 or ← → to choose · Enter to take it · Esc to decide later at any shrine";
+            "1 / 2 or ← → to choose · Enter to take it · " + (art
+                ? "Esc to decide later · swap it free at any shrine"
+                : "Esc to decide later at any shrine");
         this._cards = this._body.querySelectorAll(".dwr-card");
         this._select(0);
         this._show("boon");
@@ -406,9 +453,9 @@ export class BoonPick {
 
     /** Take pick `i` of the pair on screen. @param {number} i */
     choose(i) {
-        const b = this.ctx.boons;
+        const b = this.key ? this._src(this.key) : null;
         if (!this.isOpen || this.mode !== "pick" || !b) return false;
-        const ok = b.choose(this.key, i);
+        const ok = b.choose(keyOf(this.key), i);
         if (ok) this.close();
         return ok;
     }

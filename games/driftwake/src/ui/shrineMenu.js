@@ -46,6 +46,8 @@ import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
 import { relicInfo, RELICS_BY_REALM, SLOT_MAX } from "../progression/relics.js";
 import { TRAILS, RANK_PRICES, shopInfo } from "../progression/shop.js";
+import { ART_SLOTS } from "../progression/arts.js";
+import { UNDERTOW, WARDEN_KEYS } from "../progression/undertow.js";
 import {
     ensureRewardsCss, modalOpen, modalClose, esc, accentOf,
 } from "./boonPick.js";
@@ -57,14 +59,20 @@ export const SHRINE_REACH = 7;
 
 const REALM_ORDER = ["cold", "sand", "ash"];
 const ROMAN = ["I", "II", "III", "IV", "V"];
+/** Wardens are called back from the first shrine of their realm. */
+const SPAWN_SHRINE = "cold_spawn";
 
 const NAV = [
     { k: "rest", fb: "Rest" }, { k: "travel", fb: "Travel" },
     { k: "boons", fb: "Boons" }, { k: "relics", fb: "Relics" },
     { k: "shop", fb: "Shop" }, { k: "chronicle", fb: "Chronicle" },
+    { k: "arts", fb: "Arts" }, { k: "undertow", fb: "Undertow" },
 ];
 
 const MENU_CSS = `
+#dw-shrine .dwr-pane { scrollbar-width: thin; scrollbar-color: rgba(160, 205, 235, 0.35) transparent; }
+#dw-shrine .dwr-row { align-items: stretch; }
+#dw-shrine .dwr-row > .dwr-rowlabel { align-self: center; }
 #dw-shrine .dwr-panel { width: 820px; padding: 20px 22px 14px; }
 #dw-shrine .dwr-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
 #dw-shrine .dwr-title { margin: 6px 0 14px; }
@@ -206,7 +214,7 @@ export class ShrineMenu {
             '<div class="dwr-head"><div><div class="dwr-kicker"></div><div class="dwr-title"></div></div>' +
             '<div class="dwr-purse"></div></div>' +
             '<div class="dwr-body"><div class="dwr-nav"></div><div class="dwr-pane"></div></div>' +
-            '<div class="dwr-foot">↑ ↓ move · 1-6 page · Enter select · Backspace back · Esc leave the shrine</div>' +
+            '<div class="dwr-foot">↑ ↓ move · 1-8 page · Enter select · Backspace back · Esc leave the shrine</div>' +
             "</div>";
         document.body.appendChild(el);
         this.el = el;
@@ -493,6 +501,28 @@ export class ShrineMenu {
                 this._status = r.ok ? "Boon changed. The shrine asks nothing for it." : "Cannot change that boon.";
                 break;
             }
+            case "artchoose": {
+                const ok = ctx.arts && ctx.arts.choose(a[1], +a[2]);
+                this._status = ok ? "Art learned." : "";
+                break;
+            }
+            case "artswap": {
+                const r = ctx.arts ? ctx.arts.swap(a[1], +a[2], { atShrine: true }) : { ok: false };
+                this._status = r.ok ? "Art changed. The shrine asks nothing for it." : "Cannot change that Art.";
+                break;
+            }
+            case "tier": {
+                const r = ctx.undertow ? ctx.undertow.setTier(+a[1]) : { ok: false, reason: "" };
+                this._status = !r.ok ? "Not yet: " + r.reason + "."
+                    : +a[1] ? "The Undertow pulls. Tier " + ROMAN[+a[1] - 1] + "." : "The water is calm.";
+                break;
+            }
+            case "recall": {
+                const r = ctx.undertow ? ctx.undertow.recall(a[1]) : { ok: false, reason: "" };
+                if (r.ok) { this.close(); return; }
+                this._status = "Not yet: " + r.reason + ".";
+                break;
+            }
             case "mark": {
                 const ok = ctx.mods && ctx.mods.pickDriftmark(a[1]);
                 this._status = ok ? "Driftmark set." : "That mark is full.";
@@ -558,6 +588,8 @@ export class ShrineMenu {
         else if (k === "boons") html = this._paneBoons();
         else if (k === "relics") html = this._paneRelics();
         else if (k === "shop") html = this._paneShop();
+        else if (k === "arts") html = this._paneArts();
+        else if (k === "undertow") html = this._paneUndertow();
         else html = this._paneChronicle();
         html += '<div class="dwr-status">' + esc(this._status) + "</div>";
         this._pane.innerHTML = html;
@@ -664,6 +696,71 @@ export class ShrineMenu {
         return html;
     }
 
+    _paneArts() {
+        const A = this.ctx.arts;
+        let html = '<div class="dwr-sec">Arts · Ride or Stand · swap freely at any shrine</div>';
+        if (!A) return html + '<div class="dwr-note">—</div>';
+        html += '<div class="dwr-rows" style="min-width:0">';
+        for (let r = 0; r < ART_SLOTS.length; r++) {
+            const k = ART_SLOTS[r].key;
+            const st = A.stateOf(k);
+            html += '<div class="dwr-row"><div class="dwr-rowlabel">' + esc(A.slotLabel(k)) + "</div>";
+            if (st === "locked") {
+                html += '<div class="dwr-note" style="flex:1">Opens at level ' + ART_SLOTS[r].level + ".</div></div>";
+                continue;
+            }
+            const pair = A.pair(k);
+            for (let i = 0; i < 2; i++) {
+                const on = st === "chosen" && A.picks[k] === i;
+                const act = st === "pending" ? "artchoose:" + k + ":" + i : on ? "" : "artswap:" + k + ":" + i;
+                html += '<button class="dwr-chip' + (on ? " on" : "") + '"' +
+                    (act ? ' data-act="' + act + '"' : "") + "><b>" + esc(pair[i].name) +
+                    (st === "pending" ? " · choose" : i ? " · Stand" : " · Ride") + "</b><i>" +
+                    esc(pair[i].effect) + "</i></button>";
+            }
+            html += "</div>";
+        }
+        return html + "</div>";
+    }
+
+    _paneUndertow() {
+        const U = this.ctx.undertow;
+        const T = STORY.undertow;
+        let html = '<div class="dwr-sec">' + esc(T.title) + "</div>";
+        if (!U || !U.unlocked) return html + '<div class="dwr-note">' + esc(T.locked) + "</div>";
+        html += '<div class="dwr-note">' + esc(T.about) + '</div><div class="dwr-grid3" style="margin-top:10px">';
+        for (let t = 0; t <= UNDERTOW.tiers; t++) {
+            const on = U.tier === t, shut = t > U.open;
+            const sub = shut ? "Beat three Wardens at tier " + ROMAN[t - 2]
+                : t === 0 ? T.calm : t * UNDERTOW.levelsPerTier + " levels above you · " +
+                    U.wins(t) + " / " + WARDEN_KEYS.length + " beaten";
+            html += '<button class="dwr-chip' + (on ? " on" : "") + (shut ? " dim" : "") + '"' +
+                (on || shut ? "" : ' data-act="tier:' + t + '"') + "><b>" +
+                (t === 0 ? "Calm" : "Tier " + ROMAN[t - 1]) + "</b><i>" + esc(sub) + "</i></button>";
+        }
+        html += '</div><div class="dwr-sec">Call a Warden back · ◆ ' + UNDERTOW.entryGlass + "</div>";
+        if (U.tier < 1) return html + '<div class="dwr-note">' + esc(T.pickTier) + "</div>";
+        const atSpawn = this.shrineId === SPAWN_SHRINE;
+        const g = this.ctx.shop ? this.ctx.shop.glass : 0;
+        html += '<div class="dwr-rows" style="min-width:0">';
+        for (let r = 0; r < REALM_ORDER.length; r++) {
+            const realm = REALM_ORDER[r];
+            html += '<div class="dwr-row"><div class="dwr-rowlabel">' + esc(realmLabel(this.ctx, realm)) + "</div>";
+            for (const kind of ["mini", "realm"]) {
+                const key = realm + "." + kind, best = U.bestTime(key);
+                const here = realm === this.realm && atSpawn;
+                const can = here && g >= UNDERTOW.entryGlass && !U.live && U.canRecall;
+                const sub = (best > 0 && best < 9999 ? "Best " + clock(best) : "Not beaten at this tier") + " · " +
+                    (U.live === key ? "It is here" : !here ? T.where : g < UNDERTOW.entryGlass ? "Not enough Wake Glass" : "Call it");
+                html += '<button class="dwr-chip' + (can ? "" : " dim") + '"' +
+                    (can ? ' data-act="recall:' + kind + '"' : "") + "><b>" + esc(T.wardens[key]) +
+                    "</b><i>" + esc(sub) + "</i></button>";
+            }
+            html += "</div>";
+        }
+        return html + "</div>";
+    }
+
     _paneRelics() {
         const R = this.ctx.relics;
         if (!R) return '<div class="dwr-note">—</div>';
@@ -733,8 +830,6 @@ export class ShrineMenu {
         let html = '<div class="dwr-sec">Shrine wares</div>';
         html += row("shop.vitality", pips("shop.vitality"));
         html += row("shop.wellspring", pips("shop.wellspring"));
-        html += row("shop.reroll", '<div class="dwr-pips">held <b>' + shop.rerolls + "</b></div>",
-            "A token to change a boon away from a shrine");
         const rel = this.ctx.relics;
         html += row("shop.slot3", "", rel && rel.slot3Unlocked && !shop.rank("shop.slot3")
             ? "Already open — the Sand realm Warden gave it" : null);
@@ -798,7 +893,7 @@ export class ShrineMenu {
         e.preventDefault();
         e.stopImmediatePropagation();
         if (e.repeat || this._travelling) return;
-        const d = /^Digit([1-6])$/.exec(c);
+        const d = /^Digit([1-8])$/.exec(c);
         if (d) {
             const tab = +d[1] - 1;
             if (NAV[tab].k === "chronicle") { this._act("chronicle"); return; }
@@ -852,6 +947,12 @@ export class ShrineMenu {
     setRealm(token) {
         this.reach = null;
     }
+}
+
+/** m:ss.t @param {number} s */
+function clock(s) {
+    const m = Math.floor(s / 60), r = (s - m * 60).toFixed(1);
+    return m + ":" + (r.length < 4 ? "0" : "") + r;
 }
 
 /** Resolve on the next animation frame. @returns {Promise<void>} */

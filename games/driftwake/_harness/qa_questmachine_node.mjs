@@ -339,8 +339,8 @@ async function throughPortal(w) {
     check("A3 no 'Moraine' anywhere in storyText; no questData drift warnings at construction",
         !/Moraine/.test(txt) && !Object.values(QD.STEP_BY_ID).some((s) => /Moraine/.test(s.title)),
         { moraineInStory: /Moraine/.test(txt) });
-    check("A4 boss steps pay the Warden 25%, the other 14 pay 15%",
-        ids.every((id) => QD.STEP_BY_ID[id].xpFrac === (QD.STEP_BY_ID[id].rule.type === QD.RULE.BOSS ? 0.25 : 0.15)),
+    check("A4 boss steps pay the Warden 100%, the other 14 pay 40% (pacing pass 2026-12-26)",
+        ids.every((id) => QD.STEP_BY_ID[id].xpFrac === (QD.STEP_BY_ID[id].rule.type === QD.RULE.BOSS ? 1 : 0.4)),
         ids.map((id) => id + ":" + QD.STEP_BY_ID[id].xpFrac).join(" "));
 }
 
@@ -489,10 +489,10 @@ let firstDing = null;
         && Q.main.cold === 3 && Q.tracked.stepId === "cold.4"
         && since(w, i0, "hint:clear").some((e) => e.p.id === "hint.bolt") && since(w, i0, "hint:clear").some((e) => e.p.id === "hint.arc"),
         { kills: kills.map((e) => e.p.key), main: Q.main.cold });
-    check("B11 first-blood 20 XP once + imps 3 XP each; FIRST DING at the 5th kill; cold.3 pays 15% of L2 (48)",
+    check("B11 first-blood 20 XP once + imps 8 XP each (level 2 by then: the first steps now pay 40%); the first ding is level 2; cold.3 pays 40% of L2 (127; was 15% = 48, pacing pass 2026-12-26)",
         grants.filter((g) => g.why === "first-blood").length === 1 && grants.find((g) => g.why === "first-blood").n === 20
-        && grants.filter((g) => g.why === "kill").every((g) => g.n === 3)
-        && lv.length >= 1 && lv[0].p.level === 2 && comp && comp.p.xp === 48,
+        && grants.filter((g) => g.why === "kill").every((g) => g.n === 8)
+        && lv.length >= 1 && lv[0].p.level === 2 && comp && comp.p.xp === 127,
         { grants: grants.map((g) => g.why + ":" + g.n), dings: lv.map((e) => e.p.level), cold3xp: comp && comp.p.xp });
     check("B12 PLAY -> first ding < 60 s of GAME time (real surf physics, 1 kill / 1.5 s)",
         firstDing !== null && firstDing < 60, { firstDingGameS: firstDing });

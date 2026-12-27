@@ -121,6 +121,12 @@ export class DamageableRegistry {
          *  drop dummy kills even after the slot is removed (QA exploit). */
         this.evKind = new Array(EVT_MAX).fill(null);
 
+        /** One body may be guarded (a scripted boss): its damage passes through
+         *  `guardFn(dmg, opts) -> dmg`, and 0 means the blow was turned. */
+        this.guardId = -1;
+        /** @type {((dmg:number, o:any)=>number)|null} */
+        this.guardFn = null;
+
         /** Game time, advanced by update(). */
         this.time = 0;
     }
@@ -221,6 +227,10 @@ export class DamageableRegistry {
         if (this.time < this.brittleUntil[i]) dmg *= 1.2;
         // Stance-break vulnerability (§5.1): broken bodies take extra.
         if (this.time < this.breakUntil[i]) dmg *= BREAK_MULT[t];
+        if (id === this.guardId && this.guardFn !== null) {
+            dmg = this.guardFn(dmg, o);
+            if (dmg <= 0) { this._event(3, i, 0, "immune"); return 0; }
+        }
         this.hp[i] -= dmg;
         this._event(0, i, dmg, o && o.tag);
 

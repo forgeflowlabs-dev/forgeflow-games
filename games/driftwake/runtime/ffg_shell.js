@@ -59,7 +59,7 @@
     this._build();
     var self = this;
     root.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") { e.preventDefault(); self.togglePause(); }
+      if (e.key === "Escape") { e.preventDefault(); if (self._sub) self._back(); else self.togglePause(); }
     });
     // Hooks for the page-level control bar (game_controls.js: Fullscreen / Mute /
     // Pause). Lets the shared bar drive FFG pause + audio the way the other games' do.
@@ -204,26 +204,33 @@
   // How-to-Play / tutorial panel — content supplied by the genre via opts.howTo
   // (array of {h, p} sections, or a raw HTML string). No more rules jammed into
   // a HUD corner; the player opens this deliberately.
+  // SETTINGS and HOW TO PLAY open from the title AND from pause: BACK (and Esc)
+  // return to whichever it was, never to the title of a run in progress.
+  Shell.prototype._back = function () {
+    this._sub = false;
+    if (this.phase === "paused") this._pauseView(); else this.menu();
+  };
+
   Shell.prototype.tutorial = function () {
-    var self = this; this.ov.innerHTML = "";
+    var self = this; this.ov.innerHTML = ""; this._sub = true;
     this.ov.appendChild(el("div", "font-size:34px;font-weight:800;letter-spacing:3px;margin-bottom:4px", "HOW TO PLAY"));
     var body;
     if (typeof this.o.howTo === "string") {
-      body = el("div", "max-width:560px;font-size:14px;line-height:1.7;opacity:.92;text-align:left", this.o.howTo);
+      body = el("div", "max-width:560px;max-height:58vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4d7894 transparent;font-size:14px;line-height:1.7;opacity:.92;text-align:left", this.o.howTo);
     } else {
       var html = (this.o.howTo || []).map(function (s) {
         return '<div style="margin:10px 0"><div style="color:#7CFC9A;font-weight:700;font-size:14px;letter-spacing:1px">' +
           (s.h || "") + '</div><div style="font-size:14px;line-height:1.6;opacity:.9">' + (s.p || "") + '</div></div>';
       }).join("");
-      body = el("div", "max-width:560px;text-align:left;background:rgba(8,18,32,.6);padding:18px 22px;border-radius:10px;border:1px solid #244", html);
+      body = el("div", "max-width:min(640px,88vw);max-height:58vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4d7894 transparent;text-align:left;background:rgba(8,18,32,.6);padding:18px 22px;border-radius:10px;border:1px solid #244", html);
     }
     this.ov.appendChild(body);
-    this.ov.appendChild(this._btn("← BACK", function () { self.menu(); }, false));
+    this.ov.appendChild(this._btn("← BACK", function () { self._back(); }, false));
     this._show();
   };
 
   Shell.prototype.settings = function () {
-    var self = this; this.ov.innerHTML = "";
+    var self = this; this.ov.innerHTML = ""; this._sub = true;
     this.ov.appendChild(el("div", "font-size:34px;font-weight:800;letter-spacing:3px;margin-bottom:6px", "SETTINGS"));
     var panel = el("div", "min-width:360px;background:rgba(8,18,32,.6);padding:20px 24px;border-radius:10px;border:1px solid #244;text-align:left");
     function slider(label, value, onInput) {
@@ -271,7 +278,7 @@
       panel.appendChild(qwrap);
     })();
     this.ov.appendChild(panel);
-    this.ov.appendChild(this._btn("← BACK", function () { self.menu(); }, false));
+    this.ov.appendChild(this._btn("← BACK", function () { self._back(); }, false));
     this._show();
   };
   Shell.prototype._persist = function () { saveSettings({ music: this.musicVolume, sfx: this.sfxVolume, quality: this.quality }); };
@@ -283,29 +290,44 @@
 
   Shell.prototype.pause = function () {
     if (this.phase !== "playing") return;
-    this.phase = "paused"; this.ov.innerHTML = "";
+    this.phase = "paused";
+    this._pauseView();
+    if (this.o.onPause) this.o.onPause();
+  };
+
+  Shell.prototype._pauseView = function () {
+    this.ov.innerHTML = ""; this._sub = false;
     if (this._bgOther) this.ov.style.background = this._bgOther;
     var self = this;
     this.ov.appendChild(el("div", "font-size:42px;font-weight:800;letter-spacing:3px", "PAUSED"));
     this.ov.appendChild(this._btn("RESUME", function () { self.resume(); }, true));
-    this.ov.appendChild(this._smallBtn("SETTINGS", function () { self._pauseReturn = true; self.settings(); }));
+    this.ov.appendChild(this._smallBtn("SETTINGS", function () { self.settings(); }));
+    if (this.o.howTo) this.ov.appendChild(this._smallBtn("HOW TO PLAY", function () { self.tutorial(); }));
     // RESTART = reload straight back into a run (same difficulty, via a
     // sessionStorage flag the menu consumes). QUIT TO MENU = reload to the title.
-    this.ov.appendChild(this._smallBtn("RESTART", function () {
+    // It erases the saved journey, so the first press only asks.
+    var saved = this.o.canContinue && this.o.canContinue(), asked = false;
+    var again = this._smallBtn(saved ? "NEW JOURNEY" : "RESTART", function () {
+      if (saved && !asked) {
+        asked = true;
+        again.textContent = "ERASE THIS JOURNEY AND START OVER?";
+        again.style.borderColor = "#ff8d7a"; again.style.color = "#ffd9d2";
+        return;
+      }
       try { root.sessionStorage.setItem("ffg_restart", self.difficulty || "1"); } catch (e) {}
       root.location.reload();
-    }));
+    });
+    this.ov.appendChild(again);
     this.ov.appendChild(this._smallBtn("QUIT TO MENU", function () {
       try { root.sessionStorage.removeItem("ffg_restart"); } catch (e) {}
       root.location.reload();
     }));
     this._show();
-    if (this.o.onPause) this.o.onPause();
   };
 
   Shell.prototype.resume = function () {
     if (this.phase !== "paused") return;
-    this.phase = "playing"; this.hide();
+    this.phase = "playing"; this._sub = false; this.hide();
     if (this.o.onResume) this.o.onResume();
   };
 

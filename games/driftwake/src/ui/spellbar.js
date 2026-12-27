@@ -36,6 +36,9 @@ const FLASH_MS = 340;
 const NAME_KEY = { 6: "lmb", 7: "arc", 1: "wave", 3: "bloom",
                    4: "spikes", 5: "vortex" };
 
+/** Spell -> its Art slot (progression/arts.js). */
+const ART_KEY = { 6: "bolt", 1: "wave", 3: "bloom", 4: "spikes", 5: "vortex" };
+
 const SLOTS = [
     // The primary bolt (internal id 6). Cooldown 0 and mana 0, so it is
     // deliberately absent from the cooldown-wipe loop below — a wipe on a
@@ -73,6 +76,9 @@ const SLOTS = [
 ];
 
 const CSS = `
+/* The two realm warps are a testing tool. */
+body:not(.dw-test) #spellbar .sb-slot[data-spell="96"],
+body:not(.dw-test) #spellbar .sb-slot[data-spell="97"] { display: none; }
 #spellbar {
   position: fixed; left: 50%; bottom: 42px;
   transform: translateX(-50%);
@@ -220,6 +226,7 @@ export class SpellBar {
         /** Last realm `names` row applied to the slot tooltips. The rows are
          *  frozen per realm, so a reference compare is the whole cache. */
         this._names = null;
+        this._artRev = -1;
         // Static tooltips for the TEMP portal slots (not realm-named).
         if (this._slot[96]) this._slot[96].title = "TEMP portal: Sand realm (press again there to return to Cold)";
         if (this._slot[97]) this._slot[97].title = "TEMP portal: Ash realm (press again there to return to Cold)";
@@ -247,11 +254,17 @@ export class SpellBar {
         // exactly once per realm swap and allocates nothing on steady frames.
         const names = this.spells && this.spells.ctx && this.spells.ctx.realm
             ? this.spells.ctx.realm.names : null;
-        if (names && names !== this._names) {
+        const arts = this.spells ? this.spells.arts : null;
+        const rev = arts ? arts.rev : 0;
+        if (names && (names !== this._names || rev !== this._artRev)) {
             this._names = names;
+            this._artRev = rev;
             for (const idStr in this._slot) {
                 const nm = names[NAME_KEY[+idStr]];
-                if (nm) this._slot[+idStr].title = nm;
+                if (!nm) continue;
+                // The taken Art rides on the tooltip of the spell it changes.
+                const art = arts ? arts.chosen(ART_KEY[+idStr]) : null;
+                this._slot[+idStr].title = art ? nm + "\n" + art.name + ": " + art.effect : nm;
             }
         }
 

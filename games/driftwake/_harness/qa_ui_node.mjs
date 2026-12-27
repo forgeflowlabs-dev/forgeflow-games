@@ -65,7 +65,7 @@ function make2d() {
         clearRect() { CTX2D.calls++; }, beginPath() { CTX2D.calls++; }, closePath() { CTX2D.calls++; },
         moveTo() { CTX2D.calls++; }, lineTo() { CTX2D.calls++; }, arc() { CTX2D.arcs++; },
         ellipse() { CTX2D.arcs++; }, fill() { CTX2D.calls++; }, stroke() { CTX2D.calls++; },
-        save() {}, restore() {}, translate() {}, rotate() {}, fillText() { CTX2D.fillText++; },
+        save() {}, restore() {}, translate() {}, rotate() {}, fillText() { CTX2D.fillText++; }, strokeText() {},
         putImageData() { CTX2D.calls++; },
         createImageData(w, h) { return { width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }; },
     };

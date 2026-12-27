@@ -31,7 +31,8 @@
  * (ui/shrineMenu.js calls `buy()`):
  *   shop.vitality   I-V   60/90/130/180/240  +4% max HP each
  *   shop.wellspring I-V   60/90/130/180/240  +4% max mana each
- *   shop.reroll     80    one boon reroll token (see boons.js respec)
+ *   (reroll tokens are no longer sold: swapping at a shrine is free. Held
+ *   tokens and the Chronicle's gift still work in the field.)
  *   trail.*         40    six cosmetic wake colours, owned once, equippable
  *   shop.slot3      400   the third relic slot early (free after the Sand
  *                         realm boss — relics.js)
@@ -56,10 +57,11 @@ import { TIER } from "../combat/damageable.js";
 import { STORY } from "../quests/storyText.js";
 import { registerSection } from "./modifiers.js";
 import { killedPairs } from "./boons.js";
+import { Arts } from "./arts.js";
+import { Undertow } from "./undertow.js";
 
 /** Rank prices (QUEST §4.3). */
 export const RANK_PRICES = Object.freeze([60, 90, 130, 180, 240]);
-export const REROLL_PRICE = 80;
 export const TRAIL_PRICE = 40;
 export const SLOT3_PRICE = 400;
 /** Boss first-kill payouts (QUEST §4.3). */
@@ -85,7 +87,7 @@ const LORE_PER_REALM = 12;
 
 /** Every buyable id, in shop order. */
 export const SHOP_ORDER = Object.freeze([
-    "shop.vitality", "shop.wellspring", "shop.reroll", "shop.slot3",
+    "shop.vitality", "shop.wellspring", "shop.slot3",
 ].concat(TRAILS.map((t) => t.id)));
 
 /** @param {string} id @returns {{id:string, name:string, effect:string, flavor:string}} */
@@ -223,6 +225,11 @@ export class Shop {
             },
         });
         this._applyRanks();
+
+        // The last reward module main.js builds also builds the Arts, so no
+        // wiring line is needed: they reach their consumers through `ctx`.
+        if (!ctx.arts && ctx.mods) new Arts(ctx);
+        if (!ctx.undertow && ctx.mods) new Undertow(ctx);
     }
 
     // ------------------------------------------------------------- wallet
@@ -270,7 +277,6 @@ export class Shop {
     _maxRank(id) {
         if (id === "shop.vitality" || id === "shop.wellspring") return RANK_PRICES.length;
         if (id === "shop.slot3") return 1;
-        if (id === "shop.reroll") return 0;           // consumable: never a rank
         for (let i = 0; i < TRAILS.length; i++) if (TRAILS[i].id === id) return 1;
         return 0;
     }
@@ -284,7 +290,6 @@ export class Shop {
      * @param {string} id @returns {number|null}
      */
     price(id) {
-        if (id === "shop.reroll") return REROLL_PRICE;
         const r = this.rank(id);
         if (id === "shop.vitality" || id === "shop.wellspring") {
             return r < RANK_PRICES.length ? RANK_PRICES[r] : null;
@@ -303,19 +308,13 @@ export class Shop {
      */
     buy(id) {
         const p = this.price(id);
-        if (p === null) return { ok: false, reason: this._maxRank(id) || id === "shop.reroll" ? "maxed" : "unknown" };
+        if (p === null) return { ok: false, reason: this._maxRank(id) ? "maxed" : "unknown" };
         if (!this.spend(p, "shop:" + id)) return { ok: false, reason: "not enough Wake Glass" };
-        let rank = 0;
-        if (id === "shop.reroll") {
-            this.rerolls++;
-            rank = this.rerolls;
-        } else {
-            rank = this.rank(id) + 1;
-            this.ranks[id] = rank;
-            if (id === "shop.slot3" && this.ctx.relics) this.ctx.relics.unlockSlot3("shop");
-            if (this._isTrail(id)) this.equipTrail(id);
-            this._applyRanks();
-        }
+        const rank = this.rank(id) + 1;
+        this.ranks[id] = rank;
+        if (id === "shop.slot3" && this.ctx.relics) this.ctx.relics.unlockSlot3("shop");
+        if (this._isTrail(id)) this.equipTrail(id);
+        this._applyRanks();
         this._save();
         if (this.bus) this.bus.emit("shop:bought", { itemId: id, rank, cost: p });
         return { ok: true, rank };

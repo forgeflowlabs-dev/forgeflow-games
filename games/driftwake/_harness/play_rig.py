@@ -11,6 +11,9 @@ from pathlib import Path
 port, cdp = sys.argv[1], sys.argv[2]
 gpu = sys.argv[3] if len(sys.argv) > 3 else "hi"
 q = sys.argv[4] if len(sys.argv) > 4 else ""
+# No window by default: a desktop window stops getting frames (0 fps, idle GPU) when
+# the screen sleeps. Headless Chrome runs its own frame clock on the same GPU.
+window = "window" in sys.argv[5:]
 here = Path(__file__).parent
 srv = subprocess.Popen([sys.executable, str(here / "qa_server.py"), port])
 stop = here / ("rig_%s.stop" % cdp)
@@ -21,6 +24,8 @@ args = [exe, "--remote-debugging-port=" + cdp, "--user-data-dir=" + str(prof), "
         "--no-default-browser-check", "--ignore-gpu-blocklist", "--use-angle=d3d11", "--mute-audio",
         "--disable-features=CalculateNativeWinOcclusion", "--disable-backgrounding-occluded-windows",
         "--disable-renderer-backgrounding", "--window-size=1296,860"]
+if not window:
+    args.append("--headless=new")
 if gpu == "hi":
     args.append("--force_high_performance_gpu")
 args.append("http://127.0.0.1:%s/games/driftwake/index.html%s" % (port, q))

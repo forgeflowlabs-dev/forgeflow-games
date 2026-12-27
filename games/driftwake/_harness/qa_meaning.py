@@ -35,6 +35,7 @@ quest gate, which is what the "not before" check measures.
 
     python _harness/qa_meaning.py
 """
+import os
 import json
 import socket
 import subprocess
@@ -141,7 +142,8 @@ def main():
         with sync_playwright() as pw:
             boot_err = []
             for attempt in (1, 2):
-                br = pw.chromium.launch(channel="chrome", headless=False, args=FLAGS)
+                br = pw.chromium.launch(channel="chrome", headless=False,
+                                        args=FLAGS + (["--headless=new"] if os.environ.get("DW_HEADLESS") else []))
                 # A brand-new context = an empty localStorage = a FRESH save.
                 bctx = br.new_context(viewport={"width": 1280, "height": 720})
                 pg = bctx.new_page()

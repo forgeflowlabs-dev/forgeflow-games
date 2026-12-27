@@ -434,7 +434,7 @@ function ledger(id, lines) {
     ledger("boon.deepChill", [
         codeLine("progression/modifiers.js", "reg.chill[slot] = Math.min(this.chillMax, c0 + 1);"),
         codeLine("progression/modifiers.js", "reg.chill[slot] = 1;"),
-        codeLine("combat/spellHits.js", "if (D.chill && !moving) this.mods.onChillHit(reg, hs, id, c0, false);"),
+        codeLine("combat/spellHits.js", "if (chills) this.mods.onChillHit(reg, hs, id, c0, false);"),
     ]);
     const { a, b } = ab((w) => takeBoon(w, "boon.deepChill"), (w) => boltStream(w, 10));
     check("boon.deepChill chill stacks to 6 (deeper slow): a planted bolt stream holds 6 stacks (A 5), chill slow 36% (A 30%)",
@@ -511,7 +511,7 @@ function ledger(id, lines) {
 }
 {
     ledger("boon.tidalForce", [
-        codeLine("combat/spellHits.js", "ccMag: D.kbMag * (this.mods === null ? 1 : this.mods.waveKnock),"),
+        codeLine("combat/spellHits.js", ": D.kbMag * (this.mods === null ? 1 : this.mods.waveKnock),"),
         codeLine("combat/spellHits.js", "this._rm(slot, 1)"),
         codeLine("progression/modifiers.js", "if (kind === KIND_WAVE) m *= this.waveDmg;"),
     ]);
@@ -573,7 +573,7 @@ function ledger(id, lines) {
 }
 {
     ledger("boon.greatVortex", [
-        codeLine("spells/spellSystem.js", "ctx.vortexScale = this.mods === null ? 1 : this.mods.vortexRadius;"),
+        codeLine("spells/spellSystem.js", "ctx.vortexScale = (this.mods === null ? 1 : this.mods.vortexRadius) *"),
         codeLine("spells/vortex.js", "this.ring = this._ringBase * (this.ctx.vortexScale || 1);"),
         codeLine("combat/spellHits.js", "const ringR = vx.ring;"),
     ]);
@@ -610,7 +610,7 @@ function ledger(id, lines) {
         && near(b.helixMax / a.helixMax, 1.15, 1e-3), { A: { ring: a.ringMax, helix: a.helixMax }, B: { ring: b.ringMax, helix: b.helixMax } });
 }
 {
-    ledger("boon.heartOfTheDrift", [codeLine("progression/modifiers.js", "let m = this.dmgAll;")]);
+    ledger("boon.heartOfTheDrift", [codeLine("progression/modifiers.js", "let m = this.dmgAll * this.stillMul;")]);
     const { a, b } = ab((w) => takeBoon(w, "boon.heartOfTheDrift"), kitVolley);
     check("boon.heartOfTheDrift +12% all damage: Spikes and both arcs x1.12",
         near(b.spikes / a.spikes, 1.12, 1e-4) && near(b.arc1 / a.arc1, 1.12, 1e-4) && near(b.arc2 / a.arc2, 1.12, 1e-4),
@@ -770,7 +770,7 @@ function ledger(id, lines) {
 {
     ledger("relic.scorpionsPatience", [
         codeLine("progression/modifiers.js", "if (this.dodgeDmg !== 1 && reg && reg.time < this._dodgeUntil) m *= this.dodgeDmg;"),
-        codeLine("progression/modifiers.js", "if (air && !this._wasAir && c.surf > SURF_ON) {"),
+        codeLine("progression/modifiers.js", "if ((air && !this._wasAir && c.surf > SURF_ON) || c.dodged) {"),
     ]);
     const { a, b } = ab((w) => takeRelic(w, "relic.scorpionsPatience"), (w) => {
         const o = ollie(w);                           // the dodge-surf (take-off edge)
@@ -819,7 +819,7 @@ function ledger(id, lines) {
 }
 {
     ledger("relic.furnaceCore", [
-        codeLine("spells/spellSystem.js", "? dt * this.mods.vortexClock(s.t) : dt);"),
+        codeLine("spells/spellSystem.js", "? dt * this.mods.vortexClock(s.t) *"),
         codeLine("progression/modifiers.js", "return V.hold / (V.hold + extra);"),
     ]);
     const { a, b } = ab((w) => takeRelic(w, "relic.furnaceCore"), (w) => {

@@ -273,6 +273,8 @@ export class MeshCharacter {
         this._groundPose = 1;
         this._stateT = 0;
         this._rollHold = 1.0;      // refined from the clip duration at load
+        /** Hold of the roll now playing: a landing's, or a dodge's faster one. */
+        this._rollNow = 1.0;
         /** @type {THREE.AnimationAction[]} indexed like CLIP_NAMES. */
         this._acts = [];
         this._weights = new Float32Array(CLIP_NAMES.length);
@@ -787,11 +789,17 @@ export class MeshCharacter {
         let next;
         // One-shots hold their window — unless the ground disappears under
         // them (an immediate re-jump) or the board comes back (carve resumes).
-        if (this._state === ST_LAND &&
+        if (ch.dodged && ch.surf <= 0.5) {
+            // The dodge restarts the roll from its first frame, even mid-roll.
+            next = ST_ROLL;
+            this._state = -1;
+            this._acts[ST_ROLL].setEffectiveTimeScale(2.1);
+            this._rollNow = this._rollHold * 1.25 / 2.1;
+        } else if (this._state === ST_LAND &&
             this._stateT < (ch.surf > 0.5 ? Math.min(LAND_HOLD, 0.22) : LAND_HOLD) &&
             !ch.airborne) {
             next = ST_LAND;
-        } else if (this._state === ST_ROLL && this._stateT < this._rollHold &&
+        } else if (this._state === ST_ROLL && this._stateT < this._rollNow &&
             !ch.airborne) {
             next = ST_ROLL;
         } else if (this._state === ST_CAST && this._stateT < this._castHold &&
@@ -861,6 +869,10 @@ export class MeshCharacter {
         // holding. The LAND clip is now unused but stays in the GLB.
         if (ch.landed) {
             next = ch.surf > 0.5 ? ST_SURF : ST_ROLL;
+            if (next === ST_ROLL && ch.dodgeT <= 0) {
+                this._acts[ST_ROLL].setEffectiveTimeScale(1.25);
+                this._rollNow = this._rollHold;
+            }
             this._tookOffSurfing = false;
         }
         this._wasAirborne = ch.airborne;

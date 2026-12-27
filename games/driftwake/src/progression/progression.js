@@ -166,6 +166,11 @@ export const DEFAULT_DATA = {
     levelCap: 30,                       // §1
     xpL1: 50,                           // §2.1 flat override
     xpCoef: 85, xpExp: 1.9,             // §2.1
+    /** From this level on the curve is this much gentler. Without it every
+     *  Warden past the first was met 6-10 levels short (SYSTEMS audit). */
+    xpEaseFrom: 8, xpEase: 0.6,
+    /** One-time discoveries, as shares of the current level. */
+    discovery: { shrine: 0.20, cache: 0.08, trialGold: 0.25 },
     killXP: {
         baseCoef: 10, baseExp: 1.25,    // §3.1
         /** §3.2 — budget cost ÷ 3, indexed by TIER; BOSS row = repeat mult. */
@@ -182,7 +187,8 @@ export const DEFAULT_DATA = {
         regen: 1.03, regenAnchor: 9,
         dmg: 1.09,
     },
-    driftmarks: { baseCost: 20000, growth: 1.05, cap: 100 },   // §9
+    /** The first `flat` marks cost the same; then each costs 5% more. */
+    driftmarks: { baseCost: 20000, growth: 1.05, cap: 100, flat: 30 },   // §9
     deathFadeSec: 1.5,                  // §8.1 knockdown fade
     respawnGraceSec: 2,                 // §8.1 i-frame grace
     autosaveSec: 30,                    // P1.2 interval
@@ -197,7 +203,8 @@ export const DEFAULT_DATA = {
 export function xpToNext(L, d) {
     const dd = d || DEFAULT_DATA;
     if (L <= 1) return dd.xpL1;
-    return Math.round(dd.xpCoef * Math.pow(L, dd.xpExp));
+    const ease = L >= (dd.xpEaseFrom || Infinity) ? dd.xpEase : 1;
+    return Math.round(dd.xpCoef * Math.pow(L, dd.xpExp) * ease);
 }
 
 /**
@@ -230,7 +237,7 @@ export function conMult(diff) {
  */
 export function driftmarkCost(n, d) {
     const dm = (d || DEFAULT_DATA).driftmarks;
-    return Math.round(dm.baseCost * Math.pow(dm.growth, n - 1));
+    return Math.round(dm.baseCost * Math.pow(dm.growth, Math.max(0, n - Math.max(1, dm.flat || 1))));
 }
 
 export class Progression {
@@ -354,6 +361,15 @@ export class Progression {
         /** Optional bounty hook: `(registryId) => bountyId|null`, set by the
          *  bounty system; fills 'enemy:killed'.bounty. */
         this.bountyOf = null;
+        /** Registry id of a Warden called back by the Undertow, or -1. */
+        this.recallId = -1;
+        bus.on("cache:opened", () => this._discover(this.data.discovery.cache, "cache"));
+        bus.on("trial:finished", (p) => {
+            // The first gold on a line, once.
+            if (p && p.medal === 3 && (p.prevMedal | 0) < 3) {
+                this._discover(this.data.discovery.trialGold, "trial");
+            }
+        });
         this._unsubRealm = bus.on("realm:entered", (p) => {
             if (p && typeof p.realm === "string") this.setRealm(p.realm);
         });
@@ -630,6 +646,15 @@ export class Progression {
         }
     }
 
+    /** A one-time find: `frac` of the current level. At the cap it pays
+     *  toward the next Driftmark, a tenth as much (a mark is a long bar).
+     *  @param {number} frac @param {string} why */
+    _discover(frac, why) {
+        if (!(frac > 0)) return;
+        const k = this.level >= this.data.levelCap ? 0.1 : 1;
+        this.addXP(Math.max(1, Math.round(frac * k * this._need())), why);
+    }
+
     /**
      * §8.1 ACTIVATION BY TOUCH — one frame of the shrine proximity scan.
      * Called from `update()`; allocation-free (flat arrays, squared
@@ -677,6 +702,7 @@ export class Progression {
         if (first) lit.push(id);
         this.lastShrineId = id;
         this.shrineActivations++;
+        if (first) this._discover(this.data.discovery.shrine, "shrine");
         this.save();
         bus.emit("shrine:activated", {
             realm: this.realm, id,
@@ -1192,6 +1218,9 @@ export class Progression {
         if (this.time - this._streakAt <= k.streak.window) this._streak++;
         else this._streak = 1;
         this._streakAt = this.time;
+
+        // A recalled Warden pays its own share (undertow.js), nothing here.
+        if (id === this.recallId) return;
 
         // Boss first kill → flat percentage grant, once, cap-exempt (§3.2).
         if (kind === "boss") {
