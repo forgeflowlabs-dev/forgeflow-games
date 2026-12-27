@@ -177,6 +177,8 @@ import { Interact } from "./ui/interact.js";
 import { Journal } from "./ui/journal.js";
 import { WorldMap } from "./ui/worldMap.js";
 import { IntroCard } from "./ui/introCard.js";
+import { stormEdge } from "./character/stormEdge.js";
+import { FlowMeter } from "./ui/flowMeter.js";
 import { Ending } from "./ui/ending.js";
 // [LANE STORY] one thing on screen at a time; lessons; cards; who speaks when.
 import { StoryStage } from "./ui/storyStage.js";
@@ -195,11 +197,6 @@ const WARM_FRAMES = 3;
 
 /** Longest frame the integrator will integrate, ms. A hitch must not teleport. */
 const MAX_FRAME_MS = 100;
-/** Storm-edge deceleration, m/s^2, at full depth into the band. Bounded
- *  so the scrub never spikes `character.acceleration` (owner
- *  2026-08-20: the edge must resist, not jolt). */
-const EDGE_DECEL = 45;
-
 
 async function boot() {
     const canvas = /** @type {HTMLCanvasElement} */ (document.getElementById("view"));
@@ -1085,6 +1082,7 @@ async function boot() {
     const storyDirector = new StoryDirector(mctx);           // -> mctx.storyDirector
     const journal = new Journal(mctx);                       // -> mctx.journal
     const worldMap = new WorldMap(mctx);                     // -> mctx.worldMap
+    const flowMeter = new FlowMeter(mctx);
     const introCard = new IntroCard(mctx);                   // -> mctx.introCard
     const ending = new Ending(mctx);                         // -> mctx.ending
     minimap.attachQuest(mctx);
@@ -1248,50 +1246,7 @@ async function boot() {
 
         character.update(dt, rig);
         // ------------------------------------------ [LANE-E storm edge] START
-        // The world edge SHOVES before it stops. `edgePush` is exactly 0 outside
-        // the last 55 m of the disc — one hypot and an early return over 99% of
-        // the play area — and ramps quadratically to 7 m/s at the clamp, which
-        // is above the walk speed and below the surf top speed. The hard clamp
-        // below is still the backstop; this is what makes it legible.
-        // RESISTANCE, NOT A CONVEYOR (owner 2026-08-16: "it stops letting me
-        // go forward and pulls me back automatically"). The first cut added
-        // `edgePush` straight to the position every frame, so the storm moved
-        // the player whether or not the player was moving: measured at r=600
-        // a surfer LOST 0.98 m over three seconds of held input, and at r=615
-        // lost 2.9 m — a treadmill, which is the exact feel the storm wall was
-        // built to replace. It now scrubs only the OUTWARD component of the
-        // player's own motion, quadratically with depth into the band: early
-        // in the storm you are slowed, at the clamp you cannot gain ground,
-        // and standing still moves you nowhere. `terrain.clampToPlayArea`
-        // below is still the hard stop. `edgePush` itself is untouched — the
-        // weather and the edge probe both read it.
-        const ex = character.position.x, ez = character.position.z;
-        const e01 = terrain.edge01(ex, ez);
-        if (e01 > 0) {
-            const ed = Math.hypot(ex, ez);
-            if (ed > 1e-4) {
-                const uxo = ex / ed, uzo = ez / ed;   // outward radial
-                const v = character.velocity;
-                const vOut = v.x * uxo + v.z * uzo;
-                if (vOut > 0) {
-                    // A bounded DECELERATION, not an instant cancel. Removing
-                    // the whole outward component in one frame is a ~800 m/s^2
-                    // step in `character.acceleration`, which `figure.js:422`
-                    // (body lean) and `character.js:507` (cloth/fur droop)
-                    // read UNDAMPED — the rider would snap sideways every
-                    // frame at the edge. 45 m/s^2 sits alongside the
-                    // controller's own accelerations: from surf top speed the
-                    // storm stops outward progress in about a third of a
-                    // second and roughly two metres, with no pose artefact.
-                    const cap = EDGE_DECEL * e01 * e01 * dt;
-                    const scrub = vOut < cap ? vOut : cap;
-                    character.position.x -= uxo * scrub * dt;
-                    character.position.z -= uzo * scrub * dt;
-                    v.x -= uxo * scrub;
-                    v.z -= uzo * scrub;
-                }
-            }
-        }
+        stormEdge(character, rig, terrain, dt);
         // A realm swap re-bakes the macro heightfield inside `terrain.update()`,
         // so the ground under the player can move by metres between frames. The
         // controller's grounded snap is an exponential damp (controller.js:335)
@@ -1316,6 +1271,10 @@ async function boot() {
         const tChar = performance.now();
 
         _vel.copy(character.velocity);
+        // A leap opens the view so the landing can be seen.
+        if (character.airborne && character.surf > 0.5) {
+            rig.armWant = Math.max(rig.armWant, Math.min(2.4, character.airTime * 2.6));
+        }
         rig.update(dt, character.position, _vel, character.lean, character.speed01);
         // [MEANING LAYER] lane U: the ending's flyover OVERRIDES the camera
         // the rig just placed — here, before post.update jitters the
@@ -1511,6 +1470,7 @@ async function boot() {
         journal.update(dt);
         worldMap.update(dt);
         introCard.update(dt);
+        flowMeter.update(dt);
         ending.update(dt);
         // ------------------------------------------------ [MEANING LAYER] END
         hud.update();
@@ -1864,6 +1824,8 @@ async function boot() {
     // breaks. `character` is the CONTROLLER and `figure` is the posed body,
     // matching the reference and `_spec/character.md` §8.
     globalThis.SNOWFLOW = {
+        /** The script this page really runs: a release test checks it (main-D<hash>.js). */
+        build: new URL(import.meta.url).pathname.split("/").pop(),
         renderer, scene, rig, character, figure, contact, spray, wake, spells,
         overlay, terrain, sky, shadows, post, depthPass,
         // The aim reticle. Not in the §2 contract (the reference has none); it
@@ -1951,7 +1913,7 @@ async function boot() {
         quests,
         world: { caches, trials, bounties, beacon, living /* [LANE WORLD] */ },
         rewards: { mods, relics, boons, shop, boonPick, driftToast, shrineMenu },
-        ui: { questTracker, compass, dialogue, toasts, interact, journal,
+        ui: { flowMeter, questTracker, compass, dialogue, toasts, interact, journal,
             worldMap, introCard, ending,
             storyStage, storyCards, teach, storyDirector /* [LANE STORY] */ },
     };

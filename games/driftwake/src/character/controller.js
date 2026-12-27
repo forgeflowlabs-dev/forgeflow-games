@@ -116,25 +116,35 @@ const SURF_THRUST = 11.0;
 const SURF_SLOPE = 26;
 /**
  * The CLIMB GOVERNOR. A driven carve's drive never falls below
- *
  *     SURF_THRUST_FLOOR * (1 - v / SURF_CRAWL)      v = forward speed
- *
- * 3.0 m/s^2 at rest — above the ~0.9 m/s^2 low-speed drag, so a carve can
- * START up any face (without it the 0.48-0.95 grades around the Cold and Sand
- * spawns lock the carve at exactly 0 m/s, measured by f2_slope_node.mjs
- * --variant=sign+noFloor) — falling to zero at SURF_CRAWL and to a bounded
- * brake above it. So a face too steep for SURF_THRUST (grade above ~0.35) is a
- * real CLIMB: a fast carve bleeds down to a steady ~5.4-5.8 m/s (drive = drag;
- * the RUN_SPEED, so surfing a face is never slower than running it) instead of
- * holding top speed, and nothing on any face pushes the board backward.
- * f2_slope_node.mjs PLANES, 8 s up a constant grade from rest / from 13.65:
- * 0.3 -> 13.6 / 13.6, 0.4 -> 5.7 / 9.1, 0.5-0.9 -> 5.4 / 5.8 m/s.
- * [F2 2026-10-04] Was a constant 3.0, which sat ABOVE the 2.47 m/s^2 drag at
- * the cap — so, with the old inverted slope term, every grade from 0.1 to 0.9
- * was "climbed" at 13.6 m/s (same probe, --variant=oldSign).
+ * so a board can start up any face and settles at ~8 m/s on the steepest,
+ * half again as fast as running it (it was 5.4, a run, which read as a ride
+ * stopping dead). Never pushes backward. Numbers: f2_slope_node.mjs PLANES.
  */
-const SURF_THRUST_FLOOR = 3.0;
-const SURF_CRAWL = 9.0;
+const SURF_THRUST_FLOOR = 6.0;
+const SURF_CRAWL = 10.5;
+/**
+ * FLOW, 0..1: speed a descent earns past the cap is kept, not thrown away.
+ * One full flow is FLOW_DV m/s of push. A climb spends it to hold speed; it
+ * lifts the top speed by up to FLOW_OVER and fades on the flat.
+ */
+const FLOW_DV = 10;
+const FLOW_FILL = 0.075;   // per s, per m/s^2 of downhill pull
+const FLOW_FADE = 0.10;    // per s
+const FLOW_OVER = 0.16;
+/** A crest throws the board when the ground falls away this far below its
+ *  free flight, m, LIP_LOOK_S ahead. LIP_POP is the lift the lip gives. */
+const LIP_LOOK_S = 0.45;
+const LIP_GAP_M = 1.2;
+const LIP_SPEED = 8.5;
+const LIP_POP = 1.0;
+/** SPACE this long after leaving a lip still jumps, and this long before
+ *  touching down jumps on landing, s. */
+const LIP_GRACE_S = 0.22;
+const JUMP_BUFFER_S = 0.13;
+/** Air time that counts as a leap, s, and the flow a clean landing pays. */
+const LEAP_MIN_S = 0.45;
+const LEAP_FLOW = 0.45;
 const SURF_DRAG = 0.42;
 const SURF_TURN = 2.35; // rad/s at full steer
 /** Under a lock the board turns harder, or it cannot hold a circle. */
@@ -300,6 +310,46 @@ export class CharacterController {
         this.groundNormal = new THREE.Vector3(0, 1, 0);
 
         this._prevSpeed = 0;
+
+        /** Stored speed, 0..1 (see FLOW_DV). */
+        this.flow = 0;
+        /** One frame true when a leap lands along the slope, and its air time. */
+        this.cleanLand = false;
+        this.leapAir = 0;
+        /** True in the air after a crest threw the board (no key press). */
+        this.thrown = false;
+        /** Set while a Warden fights: no crest takes the feet off the ground. */
+        this.planted = false;
+        this._lipT = 0;
+        this._jumpBuf = 0;
+    }
+
+    /** How fast the ground under the current heading rises, m/s. */
+    _rise() {
+        this.terrain.normalAt(this.position.x, this.position.z, _n);
+        return -(_n.x * this.velocity.x + _n.z * this.velocity.z) / Math.max(_n.y, 0.2);
+    }
+
+    /** Take off with `v` m/s over the ground's own rise, so a jump is the same
+     *  height on any slope and a leap off a rising face flies further. */
+    takeOff(v) {
+        // Off a lip that has just thrown the board the jump adds to the throw.
+        this.vertVel = this.airborne ? this.vertVel + v * 0.7 : v + this._rise();
+        this.airborne = true;
+        this.airTime = 0;
+        this._jumpCut = false;
+    }
+
+    /** Does the ground drop away faster than a free flight would? */
+    _lip() {
+        const p = this.position, v = this.velocity, T = this.terrain;
+        const y = T.heightAt(p.x, p.z);
+        const r = (y - T.heightAt(p.x - v.x * 0.1, p.z - v.z * 0.1)) / 0.1;
+        const t = LIP_LOOK_S, u = 0.12;   // u: it must be falling away already
+        if (y + r * t - 0.5 * GRAVITY * t * t - T.heightAt(p.x + v.x * t, p.z + v.z * t) < LIP_GAP_M) return false;
+        if (y + r * u - 0.5 * GRAVITY * u * u - T.heightAt(p.x + v.x * u, p.z + v.z * u) < 0.02) return false;
+        this.vertVel = r + LIP_POP;
+        return true;
     }
 
     /**
@@ -361,16 +411,18 @@ export class CharacterController {
         const n = Math.max(1, Math.ceil(dt * 30 - 1e-6));
         if (n === 1) { this._update(dt, rig); return; }
         const h = dt / n;
-        let landed = false, footfall = false, dodged = false, impact = 0;
+        let landed = false, footfall = false, dodged = false, clean = false, impact = 0;
         for (let i = 0; i < n; i++) {
             this._update(h, rig);
             // One-frame edges belong to the FRAME, not to the last substep.
+            if (this.cleanLand) clean = true;
             if (this.landed) { landed = true; impact = this.landImpact; }
             if (this.footfall) footfall = true;
             if (this.dodged) dodged = true;
         }
         if (landed) { this.landed = true; this.landImpact = impact; }
         if (footfall) this.footfall = true;
+        if (clean) this.cleanLand = true;
         if (dodged) this.dodged = true;
     }
 
@@ -394,18 +446,24 @@ export class CharacterController {
         // One-frame edge; every consumer gates on it, so it must be cleared
         // before anything can set it this frame.
         this.landed = false;
+        this.cleanLand = false;
+        if (this._lipT > 0) this._lipT -= h;
+        if (this._jumpBuf > 0) this._jumpBuf -= h;
+        const pressed = input.jumpPressed;
+        const off = !this.airborne || this._lipT > 0;
+        if (pressed && !off) this._jumpBuf = JUMP_BUFFER_S;
 
         // TAKE-OFF. Ground only. Off the board it is a SURF OLLIE — higher and
         // faster than the walk jump, carrying the carve's horizontal velocity
         // through the air. (Owner decision 2026-08-04, reversing the earlier
         // hard block on jumping out of a carve.)
-        if (input.jumpPressed && !this.airborne) {
-            this.vertVel = JUMP_VEL * (1 + (OLLIE_MULT - 1) * this.surf) *
+        if (off && (pressed || (this._jumpBuf > 0 && input.jump))) {
+            this.takeOff(JUMP_VEL * (1 + (OLLIE_MULT - 1) * this.surf) *
                 // [LANE R] Dune Runner — the surf ollie only, blended like OLLIE_MULT.
-                (this.mods === null ? 1 : 1 + (this.mods.surfJumpVel - 1) * this.surf);
-            this.airborne = true;
-            this.airTime = 0;
-            this._jumpCut = false;
+                (this.mods === null ? 1 : 1 + (this.mods.surfJumpVel - 1) * this.surf));
+            this._lipT = 0;
+            this._jumpBuf = 0;
+            this.thrown = false;
         }
 
         rig.getFlatForward(_fwd);
@@ -426,7 +484,18 @@ export class CharacterController {
             this._walkStep(h);
         }
 
+        if (this.surf <= 0.5) this.flow = Math.max(0, this.flow - h);
+        else if (!this.airborne && h > 0 && this.speed > LIP_SPEED && input.moveZ >= 0 &&
+            this.lockYaw === null && !this.planted && this._lip()) {
+            this.airborne = true;
+            this.thrown = true;
+            this.airTime = 0;
+            this._jumpCut = true;            // no key is held: nothing to cut
+            this._lipT = LIP_GRACE_S;
+        }
+
         // ---------------------------------------------------- integrate + snap
+        const y0 = this.airborne ? this.terrain.heightAt(this.position.x, this.position.z) : 0;
         this.position.x += this.velocity.x * h;
         this.position.z += this.velocity.z * h;
 
@@ -442,7 +511,8 @@ export class CharacterController {
             }
 
             this.vertVel -= GRAVITY * h;
-            this.airHeight += this.vertVel * h;
+            // A true arc: the ground moves under it.
+            this.airHeight += this.vertVel * h - (this.groundY - y0);
             this.airTime += h;
 
             // The descent test is `vertVel <= 0`, not just `airHeight <= 0`.
@@ -450,10 +520,21 @@ export class CharacterController {
             // leaves 0 on the take-off frame — without the velocity term the
             // character would "land" the instant it jumped, every frozen frame,
             // firing a landing brush and a spray burst on each one.
-            if (this.airHeight <= 0 && this.vertVel <= 0) {
+            // Falling is measured against the ground, which may be falling too.
+            const vRel = this.vertVel - this._rise();
+            if (this.airHeight < 0 && vRel > 0) this.airHeight = 0;
+            if (this.airHeight <= 0 && vRel <= 0) {
                 this.airHeight = 0;
                 this.landed = true;
-                this.landImpact = clamp(-this.vertVel / LAND_REF, 0, 1);
+                this.landImpact = clamp(-vRel / (LAND_REF * (1 + 0.5 * this.surf)), 0, 1);
+                this.leapAir = this.airTime;
+                // Down the far side of a crest: the fall becomes speed.
+                if (this.surf > 0.5 && this.airTime > LEAP_MIN_S && this.vertVel - vRel < -1.5) {
+                    this.cleanLand = true;
+                    this.flow = Math.min(1, this.flow + LEAP_FLOW * Math.min(1, this.airTime));
+                }
+                this.thrown = false;
+                this._lipT = 0;
                 this.airborne = false;
                 this.vertVel = 0;
                 this.airTime = 0;
@@ -649,7 +730,18 @@ export class CharacterController {
             const vf = this.velocity.x * fx + this.velocity.z * fz;
             const floor = SURF_THRUST_FLOOR * (1 - vf / SURF_CRAWL);
             if (thrust < floor) thrust = floor;
+            // Flow: spent on what the climb is short of, earned going down.
+            if (slopeAssist < 0 && this.flow > 0) {
+                const need = 0.02 * SURF_DRAG * vf * vf + 0.9 + 1.5 - thrust;
+                if (need > 0 && vf > 5) {
+                    thrust += need;
+                    this.flow = Math.max(0, this.flow - need * h / FLOW_DV);
+                }
+            } else if (slopeAssist > 1.5 && vf > SURF_MAX * 0.85) {
+                this.flow = Math.min(1, this.flow + slopeAssist * FLOW_FILL * h);
+            }
         }
+        this.flow = Math.max(0, this.flow - (input.moveZ < 0 ? 0.6 : FLOW_FADE) * h);
 
         this.velocity.x += fx * thrust * h;
         this.velocity.z += fz * thrust * h;
@@ -675,7 +767,7 @@ export class CharacterController {
         }
         // [LANE R] the cap IS the flat-ground top speed (see SURF_MAX), so the
         // reward multiplier (Sandstep, Keel, Driftmarks) scales exactly it.
-        const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed);
+        const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed) * (1 + FLOW_OVER * this.flow);
         if (s > smax && this.dodgeT <= 0) {
             const k = smax / s;
             this.velocity.x *= k;

@@ -608,6 +608,9 @@ class AudioSystem {
                 this.samples.play("whoosh", now, LEVEL_WHOOSH * sfx,
                     1.0 + 0.25 * speed01, facePan * 0.2, 0.06);
             }
+            if (character.cleanLand === true) {
+                this.samples.play("whoosh", now, LEVEL_WHOOSH * 1.5 * sfx, 1.55, facePan * 0.2, 0.05);
+            }
             if (landed) {
                 const imp = clamp(
                     typeof character.landImpact === "number" ? character.landImpact : 1,

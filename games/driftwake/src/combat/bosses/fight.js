@@ -99,6 +99,9 @@ export class BossFight {
         this.adds = [];
         this._cd = Object.create(null);
         this._last = null;
+        /** Times each move was open and passed over: it grows likelier, so a
+         *  fight shows all a Warden can do. */
+        this._passed = {};
         this._wasBroken = false;
         this._rng[0] = rngSeed(id, level, Math.round(ax * 16), Math.round(az * 16));
         this.stats = { moves: {}, breaks: 0, phases: 0, adds: 0 };
@@ -443,16 +446,25 @@ export class BossFight {
      * @param {[string, number][]} table @returns {string|null}
      */
     pick(table) {
-        let sum = 0;
-        for (const r of table) { if (r[1] > 0) sum += r[0] === this._last ? r[1] * 0.25 : r[1]; }
+        let sum = 0, got = null;
+        for (const r of table) sum += this._weight(r);
         if (sum <= 0) return null;
         let k = this.rnd() * sum;
         for (const r of table) {
-            if (r[1] <= 0) continue;
-            k -= r[0] === this._last ? r[1] * 0.25 : r[1];
-            if (k <= 0) return r[0];
+            const w = this._weight(r);
+            if (w <= 0) continue;
+            k -= w;
+            if (got === null && k <= 0) got = r[0];
+            else this._passed[r[0]] = (this._passed[r[0]] || 0) + 1;
         }
-        return table[table.length - 1][0];
+        if (got === null) got = table[table.length - 1][0];
+        this._passed[got] = 0;
+        return got;
+    }
+
+    _weight(r) {
+        if (!(r[1] > 0)) return 0;
+        return r[1] * (r[0] === this._last ? 0.25 : 1 + 0.4 * (this._passed[r[0]] || 0));
     }
 
     /** Body contact during a dash. @returns {boolean} */

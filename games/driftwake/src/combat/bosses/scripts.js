@@ -55,7 +55,7 @@ const icewall = {
         },
         sweep: {
             clip: 6, tele: 0.8, act: 0.2, rec: 0.7,
-            commit(f) { f.cone(5.6 + f.grow, 1.15, 16, f.left); },
+            commit(f) { f.cone(6.8 + f.grow, 1.15, 16, f.left); },
         },
         charge: {
             clip: 7, tele: 1.35, act: 1.6, rec: 1.0, track: 0.72, turn: 2.6, cue: "boss_roar",
@@ -97,7 +97,7 @@ const icewall = {
         const d = f.dist - f.grow;
         return f.pick([
             ["charge", d > 5 && f.ready("charge", f.phase > 1 ? 6 : 8) ? 3 : 0],
-            ["slam", d < 7 ? 2 : 0], ["sweep", d < 5.5 ? 2 : 0],
+            ["slam", d < 7 ? 2 : 0], ["sweep", d < 6.7 ? 3 : 0],   // up close he swings
             ["shards", d > 9 && f.ready("shards", 6) ? 1.5 : 0],
         ]);
     },

@@ -171,7 +171,8 @@ const STRAY_M = 160;
 const SEG_TIMEOUT_BASE = 8;         // s, plus segment length / 2.5 m/s
 
 /** Controller surf model, transcribed from character/controller.js
- *  (SURF_MAX 13.65, SURF_THRUST 11.0, floor 3.0, slope term x26, drag
+ *  (the ride before flow and leaps: the real one is never slower. SURF_MAX
+ *  13.65, SURF_THRUST 11.0, floor 3.0, slope term x26, drag
  *  0.42*0.02*s^2 + 0.9). Used ONLY to prove a line is gold-able. */
 const SURF = { max: 13.65, thrust: 11.0, floor: 3.0, slope: 26, dragK: 0.42 * 0.02, drag0: 0.9 };
 

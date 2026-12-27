@@ -249,9 +249,7 @@ export class Arts {
     launch() {
         const c = this.character;
         if (!this.updraft || !this.riding || c.airborne) return;
-        c.vertVel = ART_FX.updraftVel;
-        c.airborne = true;
-        c.airTime = 0;
+        c.takeOff(ART_FX.updraftVel);
         c._jumpCut = true;          // SPACE is not held: the rise must not be clipped
         this._rising = true;
         this.counters.launches++;

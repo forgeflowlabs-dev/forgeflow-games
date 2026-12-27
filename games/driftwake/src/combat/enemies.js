@@ -216,7 +216,7 @@ const ST_LOB = 15;      // heaving something at the line a rider is on
 /** Leap: m/s across the ground, its shortest and longest airtime, its height. */
 const LEAP_MS = 17;
 const LEAP_MIN_S = 0.24;
-const LEAP_MAX_S = 0.5;
+const LEAP_MAX_S = 0.55;
 const LEAP_H = 1.1;
 /** A swing carries this far forward, over this long. */
 const STEP_M = 1.7;

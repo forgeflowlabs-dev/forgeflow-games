@@ -532,7 +532,7 @@ function ledger(id, lines) {
         { A: a, B: b, dmg: r5(b.wave / a.wave), kb: r5(b.knockback / a.knockback) });
 }
 {
-    ledger("boon.sandstep", [codeLine("character/controller.js", "const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed);")]);
+    ledger("boon.sandstep", [codeLine("character/controller.js", "const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed) * (1 + FLOW_OVER * this.flow);")]);
     const { a, b } = ab((w) => takeBoon(w, "boon.sandstep"), (w) => surf(w, 8));
     check("boon.sandstep +8% surf speed: the controller's steady carve speed x1.08",
         a.speed > 10 && near(b.speed / a.speed, 1.08, 1e-3), { A: a, B: b, ratio: r5(b.speed / a.speed) });
@@ -699,7 +699,7 @@ function ledger(id, lines) {
         { A: a, B: b, ratio: r5(b.flight / a.flight) });
 }
 {
-    ledger("relic.keelOfTheFirst", [codeLine("character/controller.js", "const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed);")]);
+    ledger("relic.keelOfTheFirst", [codeLine("character/controller.js", "const smax = SURF_MAX * (this.mods === null ? 1 : this.mods.surfSpeed) * (1 + FLOW_OVER * this.flow);")]);
     const { a, b } = ab((w) => takeRelic(w, "relic.keelOfTheFirst"), (w) => surf(w, 8));
     check("relic.keelOfTheFirst surf speed +6%: steady carve speed x1.06",
         a.speed > 10 && near(b.speed / a.speed, 1.06, 1e-3), { A: a, B: b, ratio: r5(b.speed / a.speed) });
@@ -762,7 +762,7 @@ function ledger(id, lines) {
         && near(a.key4, 10, 1e-6), { A: a, B: b });
 }
 {
-    ledger("relic.duneRunner", [codeLine("character/controller.js", "(this.mods === null ? 1 : 1 + (this.mods.surfJumpVel - 1) * this.surf);")]);
+    ledger("relic.duneRunner", [codeLine("character/controller.js", "(this.mods === null ? 1 : 1 + (this.mods.surfJumpVel - 1) * this.surf));")]);
     const { a, b } = ab((w) => takeRelic(w, "relic.duneRunner"), ollie);
     check("relic.duneRunner surf jump +25%: the surf ollie's apex x1.25",
         a.apex > 1 && near(b.apex / a.apex, 1.25, 0.02), { A: a, B: b, ratio: r5(b.apex / a.apex) });

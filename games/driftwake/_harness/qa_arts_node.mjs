@@ -104,13 +104,16 @@ const near01 = (w) => w.character.speed.toFixed(1);
     check("flow B Stillwater: +12% after a second still, held 2 s into a move, then gone", early === 1 && on === 1.12 && linger === 1.12 && off === 1 && near(h2 / h, 1.12, 1e-6), { early, on, linger, off, hitRatio: +(h2 / h).toFixed(3) });
 }
 // ------------------------------------------------------------ 20 the Bloom
+/** A crest may throw a free rider; these ask about the Art alone. */
+const flat = (w) => Object.defineProperty(w.character, "planted", { get: () => true, set() {} });
 {
-    const leap = (pick, surf) => { const w = world(pick); if (surf) upToSpeed(w); w.character.mana = 100; let up = 0, id = -1, land = 0;
+    const leap = (pick, surf) => { const w = world(pick); flat(w);
+        if (surf) upToSpeed(w); w.character.mana = 100; let up = 0, id = -1, land = 0;
         run(w, 4, (t, i) => { if (surf) ride(w); if (i === 0) w.spells.cast(3); up = Math.max(up, w.character.airHeight); if (w.arts._rising && id < 0) id = 1; });
         return { height: +up.toFixed(2), landings: w.arts._rising ? -1 : w.arts.counters.launches }; };
     const a = leap({}, true), b = leap({ bloom: 0 }, true), c = leap({ bloom: 0 }, false);
-    const w = world({ bloom: 0 }); upToSpeed(w); w.character.mana = 100; let post = -1, was = false;
-    run(w, 4, (t, i) => { ride(w); if (i === 0) w.spells.cast(3); if (w.character.airborne) was = true; if (was && post < 0 && w.character.vertVel < -9) post = body(w, 3); });
+    const w = world({ bloom: 0 }); flat(w); upToSpeed(w); w.character.mana = 100; let post = -1, was = false;
+    run(w, 4, (t, i) => { ride(w); if (i === 0) w.spells.cast(3); if (w.character.airborne) was = true; if (was && post < 0 && w.character.vertVel < 0 && w.character.airHeight < 0.9) post = body(w, 3); });
     check("bloom A Updraft: cast on the board it throws the rider up and the landing bursts; on foot, or without it, nobody leaves the ground", a.height === 0 && c.height === 0 && b.height > 2 && post >= 0 && w.arts.counters.landHits === 1 && lost(w, post) > 0, { without: a, with: b, onFoot: c, landHits: w.arts.counters.landHits });
     const spread = (pick) => { const w = world(pick); const ids = []; for (let k = 0; k < 6; k++) { const q = k * Math.PI / 3; ids.push(body(w, 9 + Math.cos(q) * 3.1, Math.sin(q) * 3.1)); } const mid = body(w, 9); const s = w.registry.slot(mid);
         w.spells._schedule(3, w.registry.x[s], w.registry.y[s], w.registry.z[s]); w.spells._pending.t = 0; let live = 0; run(w, 3, () => { live = Math.max(live, w.spells.blooms.filter((q) => q.active).length); });

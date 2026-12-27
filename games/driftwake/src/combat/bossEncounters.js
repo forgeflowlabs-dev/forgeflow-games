@@ -428,6 +428,7 @@ export class BossEncounters {
      * @returns {void}
      */
     update(dt) {
+        this.controller.planted = this.state === "live";
         if (dt <= 0) return;
         this.time += dt;
         if (this.fight) {
