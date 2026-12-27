@@ -48,4 +48,5 @@ Scores are the lead's own, from watching real frames and numbers, not from passi
 | Performance | 5 | 7 | Mean surf frame 5.5 ms (was 7.3) on the A2000; a 0.2 s hitch hides behind the realm veil |
 
 Open: listen to the score; a real pad and a real phone; a human run past the first Warden;
-Great Vortex deals nothing to bosses; an integrated GPU has not been measured.
+Great Vortex reaches only what stands beside the rider (it does hurt a Warden there), so it is
+seldom the right cast in a boss fight; an integrated GPU has not been measured.
