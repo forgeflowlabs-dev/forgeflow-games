@@ -50,6 +50,7 @@ import { ENEMIES as COMBAT_ROWS } from "./combatData.js";
 import { ROSTER, MESH_REUSE, ROLE_KIT } from "./roster.js";
 import { Pathing } from "./pathing.js";
 import { sfx } from "../audio/sfx.js";
+import { PROP } from "./bosses/props.js";
 import { rngNext, rngSeed } from "../core/rng.js";
 
 /** Pool size (owner brief). Unchanged: the director's ceiling is MAX_PACK 8
@@ -113,6 +114,8 @@ const DISENGAGE_M = 20;
 /** §3.2 rule 2 — one stealth striker at a time: the next may open only after
  *  the first's recovery + 2 s. */
 const STEALTH_LOCK_S = 2;
+/** How long an assassin waits for a turned back before it comes anyway, s. */
+const PATIENCE_S = 4;
 /** §3.2 rule 1 — commit-window targeting: openers fire only while the player
  *  is mid-carve above this speed, or facing ≥90° away (cos 0). Mid-cast is the
  *  third stated window and is NOT observable from this module (the spell
@@ -129,10 +132,14 @@ const ALARM_S = 3;
 const PLAYER_IFRAME_S = 0.5;
 /** Hit-flinch overlay window, s (feeds the vis `flinch` drive channel). */
 const FLINCH_S = 0.35;
+/** Any hit: the flinch-clip window, and the length of the body's white flash
+ *  at the front of it, s. */
+const HIT_S = 0.35;
+const HIT_GLOW_S = 0.13;
 /** A hit must land at least this hard to flinch the body — chip damage
  *  (bolt 6, arc 7) must not stunlock the animation (owner 2026-08-14).
  *  Poise breaks always flinch. Matches HEAVY_DMG in core/hitstop.js. */
-const FLINCH_MIN_DMG = 20;
+const FLINCH_SHARE = 0.1;
 /** Owner brief — player hurt capsule for enemy projectiles. */
 const PLAYER_R = 0.5;
 const PLAYER_H = 1.8;
@@ -203,6 +210,37 @@ const ST_ALARM = 11;    // sentinel horn / beacon ignition (§3.5 cancel window)
 const ST_REFORM = 12;   // reassembly / refreeze death-denial
 const ST_GUARD = 13;    // planted bulwark stance
 const ST_DYING = 14;
+const ST_LOB = 15;      // heaving something at the line a rider is on
+
+// ---- fighting someone who will not stand still ----
+/** Leap: m/s across the ground, its shortest and longest airtime, its height. */
+const LEAP_MS = 17;
+const LEAP_MIN_S = 0.24;
+const LEAP_MAX_S = 0.5;
+const LEAP_H = 1.1;
+/** A swing carries this far forward, over this long. */
+const STEP_M = 1.7;
+const STEP_S = 0.14;
+/** Fraction of the telegraph during which the feet still follow the player. */
+const STEP_IN_UNTIL = 0.7;
+/** Heave: seconds to the release, seconds in the air, the mark's radius, how
+ *  far ahead it may be thrown, its band, its share of the unit's main hit. */
+const LOB_WIND_S = 0.6;
+const LOB_FLY_S = 0.7;
+const LOB_R = 2.8;
+const LOB_LEAD_M = 26;
+const LOB_MIN_M = 9;
+/** Someone on foot is heaved at only after keeping away this long, from here. */
+const LOB_KITED_S = 2.5;
+const LOB_FOOT_MIN_M = 5;
+const LOB_MAX_M = 46;
+const LOB_DMG = 0.6;
+/** One heaver's rest, and the shortest gap between any two heaves. */
+const LOB_CD_S = 5;
+const LOB_GATE_S = 1.1;
+/** Look-ahead caps for a chase and for a bolt, s. */
+const CHASE_LEAD_S = 1.1;
+const BOLT_LEAD_S = 1.2;
 
 // ------------------------------------------------------------------ role ids
 // Order is ROLE_KIT's declaration order in roster.js:74-105, so `ROLE_NAMES[id]`
@@ -549,6 +587,11 @@ const STAND_M = {
     packIceGolem: 3.3, moraineColossus: 4.6,
 };
 
+/** Which slot each role throws with, by role id; -1 = that role does not heave
+ *  (swarms leap, stalkers dive, assassins dash, casters cast). */
+//               swm bru stk mag rai sen ass cul bos war gol kni mum ban gua
+const LOB_CLIP = [-1, 5, -1, -1, 7, 7, -1, -1, 6, 6, 6, 5, 7, 7, 5];
+
 function buildUnits() {
     const rowByKey = Object.create(null);
     for (let i = 0; i < COMBAT_ROWS.length; i++) rowByKey[COMBAT_ROWS[i].key] = COMBAT_ROWS[i];
@@ -620,6 +663,9 @@ function buildUnits() {
             aRed[d] = row.red && row.red.indexOf(d) >= 0 ? 1 : 0;
         }
 
+        let mainDmg = 0;
+        for (let d = 0; d < n && mainDmg === 0; d++) if (aUsable[d]) mainDmg = aDmg[d];
+
         const sp = SPECIALS[key] || null;
         const idx = units.length;
         const drawn = (DRAWN_M[slug] || p.h) * meshScale;
@@ -642,7 +688,10 @@ function buildUnits() {
             burstSubmerged: row.burstSpeed == null && row.submergedSpeed != null,
             perception: row.perceptionM,
             reach, engage,
-            gap: row.gapCloserM == null ? 0 : row.gapCloserM,
+            // An ambusher's opener is a leap and its row states only the trigger
+            // range; read as "no gap closer" the opener could never be used.
+            gap: row.gapCloserM != null ? row.gapCloserM
+                : aKind.indexOf(K_GAP) >= 0 ? engage : 0,
             leash: row.leashM == null ? LEASH_DEFAULT_M : row.leashM,
             post: p.post,
             hyperArmor: !!row.hyperArmor || !!body.hyperArmor,
@@ -683,6 +732,12 @@ function buildUnits() {
             shieldM: sp && sp.shieldM || 0,
             shieldBreakStaggerS: sp && sp.shieldBreakStaggerS || 0,
             wardM: sp && sp.wardM || 0,
+            // ---- the heave (`_tryLob`): the role's throwing clip, or -1 ----
+            lobClip: LOB_CLIP[role] < kit.length ? LOB_CLIP[role] : -1,
+            lobKind: body.realm === "ash" ? PROP.SLAB : PROP.BOULDER,
+            lobScale: Math.min(1, 0.3 + stand * 0.14),
+            lobDmg: LOB_DMG * mainDmg,
+            realmIx: body.realm === "ash" ? 2 : body.realm === "sand" ? 1 : 0,
         });
         byName[slug] = idx;
         if (byName[key] === undefined) byName[key] = idx;
@@ -781,12 +836,34 @@ export class Enemies {
         // ---- attack execution ----
         /** Chosen damage index for the attack in flight; -1 = none. */
         this.atk = new Int8Array(ENEMY_MAX).fill(-1);
+        /** The blow before this one (`_tryAttack` avoids repeating it). */
+        this.lastAtk = new Int8Array(ENEMY_MAX).fill(-1);
         /** Elapsed / total seconds of the whole attack (windup+active+recover),
          *  which is what the renderer's clip phase is normalised against. */
         this.atkT = new Float32Array(ENEMY_MAX);
         this.atkDur = new Float32Array(ENEMY_MAX);
         this.hitsLeft = new Uint8Array(ENEMY_MAX);
         this.hitT2 = new Float32Array(ENEMY_MAX);         // next sub-hit timer
+        /** Seconds left in a leap or a swing's step, its length and velocity. */
+        this.leapT = new Float32Array(ENEMY_MAX);
+        this.leapDur = new Float32Array(ENEMY_MAX);
+        this.leapVX = new Float32Array(ENEMY_MAX);
+        this.leapVZ = new Float32Array(ENEMY_MAX);
+        this.leapH = new Float32Array(ENEMY_MAX);
+        /** Heave: rest left, and the mark it is answering for (-1 = none). */
+        this.lobCd = new Float32Array(ENEMY_MAX);
+        this.lobHaz = new Int8Array(ENEMY_MAX).fill(-1);
+        this.lobGen = new Uint16Array(ENEMY_MAX);
+        this.lobX = new Float32Array(ENEMY_MAX);
+        this.lobZ = new Float32Array(ENEMY_MAX);
+        this._lobAt = 0;
+        /** The ground marks and thrown stones (main.js); null = no heaves.
+         *  @type {import("./bosses/hazards.js").Hazards|null} */
+        this.hazards = null;
+        /** @type {import("./bosses/props.js").ArenaProps|null} */
+        this.props = null;
+        /** Scratch: where the player will be (`_ahead`). */
+        this._px = 0; this._pz = 0;
 
         // ---- clip request (the renderer's animation contract) ----
         this.clip = new Uint8Array(ENEMY_MAX);
@@ -947,6 +1024,10 @@ export class Enemies {
         this.atkDur[i] = 0;
         this.hitsLeft[i] = 0;
         this.hitT2[i] = 0;
+        this.leapT[i] = 0;
+        this.lastAtk[i] = -1;
+        this.lobHaz[i] = -1;
+        this.lobCd[i] = 1.5 + rngNext(this.rng, i) * 2;
         this.clip[i] = CLIP_IDLE;
         this.clipPhase[i] = -1;
         this.clipSeq[i] = 0;
@@ -985,6 +1066,12 @@ export class Enemies {
         this._meleeFree = MELEE_TOKENS;
         this._rangedFree = RANGED_TOKENS;
         this._stealthFreeAt = 0;
+        // Marks and stones still in the air belong to bodies that are gone.
+        if (this.hazards !== null && !(this.fight !== null && this.fight.on)) {
+            this.hazards.clear();
+            this.props.clear();
+        }
+        this.lobHaz.fill(-1);
     }
 
     /**
@@ -1034,7 +1121,7 @@ export class Enemies {
                 // request; this one is the animation overlay's window.
                 if (!u.construct &&
                     (type === 2 ||
-                     (type === 0 && reg.evAmount[e] >= FLINCH_MIN_DMG))) {
+                     (type === 0 && reg.evShare[e] >= FLINCH_SHARE))) {
                     this.flinchT[i] = FLINCH_S;
                 }
                 if (type === 0) {
@@ -1059,7 +1146,7 @@ export class Enemies {
                         const bx = p.x - this.x[i], bz = p.z - this.z[i];
                         if (bx * fx + bz * fz < 0) this.planted[i] = 0;
                     }
-                    this.hitT[i] = 0.35;
+                    this.hitT[i] = HIT_S;
                     if (this.state[i] === ST_IDLE || this.state[i] === ST_RETURN ||
                         this.state[i] === ST_BURIED) {
                         this.state[i] = ST_COMBAT;
@@ -1243,8 +1330,11 @@ export class Enemies {
         const uz = dist > 1e-4 ? dz / dist : 1;
 
         // ---- timers ----------------------------------------------------------
-        if (this.cd[i] > 0) this.cd[i] -= dt;
+        // Runs on below zero: how long an attack has been ready and unused is what
+        // breaks a stalemate (the poke, the heave, an assassin's patience).
+        this.cd[i] -= dt;
         if (this.blinkCd[i] > 0) this.blinkCd[i] -= dt;
+        if (this.lobCd[i] > 0) this.lobCd[i] -= dt;
         if (this.hitT[i] > 0) this.hitT[i] -= dt;
         if (this.flinchT[i] > 0) this.flinchT[i] -= dt;
         if (this.revealT[i] > 0) {
@@ -1463,6 +1553,11 @@ export class Enemies {
                             0, 2.4, 0, 0.14, 0.5, 0, 5.2);
                     }
                 }
+                if (!stunned && a >= 0 && u.aKind[a] === K_MELEE && !u.holdGround &&
+                    this.planted[i] === 0 && this.flash[i] < STEP_IN_UNTIL &&
+                    dist > u.reach * 0.7) {
+                    this._move(i, ux, uz, u.speed * sm, dt);
+                }
                 if (!stunned) {
                     this.stateT[i] -= dt;
                     if (this.stateT[i] <= 0) this._beginStrike(i, u, dist, ux, uz);
@@ -1473,6 +1568,12 @@ export class Enemies {
             case ST_STRIKE: {
                 // Active frames. `hits` applications spaced by the player's
                 // i-frame window, so a "4x3 rake" pays all three.
+                if (this.leapT[i] > 0) {
+                    const h = Math.min(dt, this.leapT[i]);
+                    this.x[i] += this.leapVX[i] * h;
+                    this.z[i] += this.leapVZ[i] * h;
+                    this.leapT[i] -= dt;
+                }
                 this._face(i, ux, uz, dt * 0.4);
                 this.atkT[i] += dt;
                 this._requestClip(i, u.aClip[this.atk[i]],
@@ -1541,6 +1642,10 @@ export class Enemies {
                 }
                 break;
 
+            case ST_LOB:
+                this._lobbing(i, u, stunned || (staggered && !u.hyperArmor && flinches), ux, uz, dt);
+                break;
+
             case ST_SUBMERGED:
                 this._submergedPursuit(i, u, dist, ux, uz, sm, dt);
                 break;
@@ -1562,8 +1667,92 @@ export class Enemies {
 
         // ---- ground snap + registry sync + body ------------------------------
         this.y[i] = this.terrain.heightAt(this.x[i], this.z[i]);
+        if (this.leapT[i] > 0 && this.leapH[i] > 0) {
+            this.y[i] += this.leapH[i] * Math.sin(Math.PI * this.leapT[i] / this.leapDur[i]);
+        }
         reg.move(id, this.x[i], this.y[i], this.z[i]);
         this._drive(i);
+    }
+
+    /** Where the player will be in `t` seconds, at most `cap` metres on, into
+     *  `_px`/`_pz`. The one lead every chase, leap, bolt and heave uses. */
+    _ahead(t, cap) {
+        const c = this.controller;
+        let lx = c.velocity.x * t, lz = c.velocity.z * t;
+        const l = Math.sqrt(lx * lx + lz * lz);
+        if (l > cap) { lx *= cap / l; lz *= cap / l; }
+        this._px = c.position.x + lx;
+        this._pz = c.position.z + lz;
+    }
+
+    /** Run to cut the player off instead of to where they were. */
+    _chase(i, dist, ux, uz, spd, dt) {
+        if (this.controller.speed > COMMIT_SPEED_MS && dist > 5) {
+            this._ahead(Math.min(CHASE_LEAD_S, dist / (spd + this.controller.speed)), LOB_LEAD_M);
+            const dx = this._px - this.x[i], dz = this._pz - this.z[i];
+            const d = Math.sqrt(dx * dx + dz * dz);
+            if (d > 0.5) { ux = dx / d; uz = dz / d; }
+        }
+        this._move(i, ux, uz, spd, dt);
+    }
+
+    /**
+     * Heave at a rider's line, or at someone on foot who keeps out of reach. Only
+     * outside a boss fight, one at a time for the whole field. The mark goes
+     * down first, exactly where the stone will land: hold the line and it hits,
+     * carve and it does not.
+     * @returns {boolean} true if it started
+     */
+    _tryLob(i, u, dist) {
+        if (u.lobClip < 0 || this.hazards === null || this.props === null) return false;
+        if (this.lobCd[i] > 0 || this._time < this._lobAt) return false;
+        const riding = this.controller.speed > COMMIT_SPEED_MS;
+        if (!riding && this.cd[i] > -LOB_KITED_S) return false;
+        if (dist < (riding ? LOB_MIN_M : LOB_FOOT_MIN_M) || dist > LOB_MAX_M || this._rangedFree <= 0) return false;
+        if (this.fight !== null && this.fight.on) return false;
+        this._ahead(LOB_WIND_S + LOB_FLY_S, LOB_LEAD_M);
+        const h = this.hazards.addDisc(this._px, this._pz, LOB_R, LOB_WIND_S + LOB_FLY_S,
+            u.lobDmg * this.dmgScale[i], u.realmIx);
+        if (h < 0) return false;
+        if (this.token[i] !== 0) this._releaseTokens(i);
+        this._takeRanged(i);
+        this.lobHaz[i] = h;
+        this.lobGen[i] = this.hazards.gen[h];
+        this.lobX[i] = this._px; this.lobZ[i] = this._pz;
+        this._lobAt = this._time + LOB_GATE_S;
+        this.state[i] = ST_LOB;
+        this.stateT[i] = 0;
+        this.flash[i] = 0;
+        return true;
+    }
+
+    /** The wind-up, the release and the follow-through of a heave. */
+    _lobbing(i, u, cut, ux, uz, dt) {
+        this._face(i, ux, uz, dt);
+        if (cut && this.lobHaz[i] >= 0) {          // stopped before the release
+            this._cancelAttack(i);
+            this.cd[i] = CANCEL_CD_S;
+            return;
+        }
+        const t0 = this.stateT[i];
+        const t = this.stateT[i] = t0 + dt;
+        this._requestClip(i, u.lobClip, Math.min(1, t / (LOB_WIND_S * 1.9)));
+        if (t < LOB_WIND_S) {
+            this.flash[i] = t / LOB_WIND_S;
+            if (t0 === 0) sfx.trigger("enemy_windup", this.x[i], this.y[i] + 1, this.z[i]);
+            return;
+        }
+        if (this.lobHaz[i] >= 0) {
+            this.lobHaz[i] = -1;                   // out of the hand: it lands
+            this.props.throwTo(u.lobKind, this.x[i], this.y[i] + u.height * 0.9, this.z[i],
+                this.lobX[i], this.lobZ[i], LOB_FLY_S + LOB_WIND_S - t, 5, u.lobScale);
+        }
+        if (t >= LOB_WIND_S * 1.9) {
+            this._releaseTokens(i);
+            this.lobCd[i] = LOB_CD_S;
+            this.cd[i] = Math.max(this.cd[i], 0.4);
+            this.state[i] = ST_COMBAT;
+        }
     }
 
     /**
@@ -1582,6 +1771,7 @@ export class Enemies {
         // Speed after the carapace bonus (§2.1 "Shatter → +25% speed").
         let spd = u.speed * sm * (staggered ? 0.15 : 1);
         if (u.carapace && this.carapace[i] <= 0) spd *= u.carapaceSpeedMult;
+        if (!staggered && this._tryLob(i, u, dist)) return;
 
         switch (u.role) {
             case R_MAGE:
@@ -1678,9 +1868,9 @@ export class Enemies {
         if (this.token[i] === 1 || close) {
             if (dist > reach * 0.85) {
                 this._requestClip(i, spd > u.speed * 0.7 ? CLIP_RUN : u.walkClip, -1);
-                this._move(i, ux, uz, spd, dt);
+                this._chase(i, dist, ux, uz, spd, dt);
                 // A gap-closer fires from its stated gapCloserM, not from reach.
-                if (this.cd[i] <= 0 && !staggered && u.gap > 0 && dist <= u.gap) {
+                if (this.cd[i] <= 0 && !staggered && u.gap > 0) {
                     this._tryAttack(i, u, dist, true);
                 }
             } else if (!staggered || u.hyperArmor) {
@@ -1807,7 +1997,10 @@ export class Enemies {
         const c = this.controller;
         const fx = Math.sin(c.facing), fz = -Math.cos(c.facing);
         const toE = dist > 1e-4 ? (-ux * fx - uz * fz) : 1;   // player→enemy · facing
-        const committed = c.speed > COMMIT_SPEED_MS || toE < COMMIT_FACING_COS;
+        // Patience runs out: someone locked on to it can stare it down for a
+        // while, not for the whole fight.
+        const committed = c.speed > COMMIT_SPEED_MS || toE < COMMIT_FACING_COS ||
+            this.cd[i] < -PATIENCE_S;
         // Rule 2 — one stealth striker at a time.
         const slotFree = this._time >= this._stealthFreeAt;
 
@@ -1829,13 +2022,19 @@ export class Enemies {
             if (this._tryAttack(i, u, dist, true)) {
                 this._stealthFreeAt = this._time + 1e9;   // held until this one recovers
                 if (this.token[i] !== 2) this._takeMelee(i);
+                return;
             }
+            // Refused (out of every band): close in. Standing here is how it
+            // used to freeze at its trigger range and never strike.
+            this._requestClip(i, this.cloaked[i] ? this._stealthClip(u) : u.walkClip, -1);
+            this._chase(i, dist, ux, uz, spd, dt);
             return;
         }
 
         // Not opening: circle at the burst line, cloaked if it can be.
         this._requestClip(i, this.cloaked[i] ? this._stealthClip(u) : u.walkClip, -1);
-        const ring = Math.min(u.engage, STANDOFF_FAR);
+        // Ready: inside its own trigger range, or it circles there for ever.
+        const ring = Math.min(u.engage, STANDOFF_FAR) - 1.6;
         if (dist > ring + 1) this._move(i, ux, uz, spd, dt);
         else if (dist < ring - 1) this._move(i, -ux, -uz, spd, dt);
         else this._move(i, -uz * this.strafeDir[i], ux * this.strafeDir[i], spd * 0.9, dt);
@@ -1877,7 +2076,7 @@ export class Enemies {
         this.submerge[i] = Math.min(1, this.submerge[i] + dt / 0.4);
         this._face(i, ux, uz, dt);
         this._requestClip(i, this._stealthClip(u), -1);
-        this._move(i, ux, uz, u.burst * sm, dt);
+        this._chase(i, dist, ux, uz, u.burst * sm, dt);
 
         // The wake-ripple tell (§3.2 rule 3).
         this.sprayT[i] -= dt;
@@ -1907,14 +2106,15 @@ export class Enemies {
     // ------------------------------------------------------------- attack core
 
     /**
-     * Pick and start an attack. Walks the unit's own damage table and takes
-     * the first usable entry whose range band contains `dist`. Zero allocation.
+     * Pick and start an attack among the usable entries whose range band
+     * contains `dist`. Zero allocation.
      * @param {number} i @param {object} u @param {number} dist
      * @param {boolean} anyKind false = ranged pokes only (token-free)
      * @returns {boolean} true if an attack started
      */
     _tryAttack(i, u, dist, anyKind) {
         const reach = u.reach + MELEE_PAD;
+        let pick = -1, seen = 0;
         for (let d = 0; d < u.nAtk; d++) {
             if (!u.aUsable[d]) continue;
             const kind = u.aKind[d];
@@ -1925,12 +2125,13 @@ export class Enemies {
                 // one is free and is skipped when none is).
                 if (dist > (u.engage > 0 ? u.engage : POKE_MAX_M)) continue;
                 if (dist < 2) continue;                 // never point-blank
-                if (this.token[i] !== 2) {
-                    if (this._rangedFree <= 0) continue;
-                    this._takeRanged(i);
-                }
+                if (this.token[i] !== 2 && this._rangedFree <= 0) continue;
             } else if (kind === K_GAP) {
-                if (u.gap <= 0 || dist > u.gap || dist <= reach * 0.6) continue;
+                if (u.gap <= 0 || dist <= reach * 0.6) continue;
+                // In reach where they WILL be, not only where they are.
+                this._ahead(u.aTele[d] + LEAP_MIN_S, LOB_LEAD_M);
+                const ax = this._px - this.x[i], az = this._pz - this.z[i];
+                if (ax * ax + az * az > u.gap * u.gap) continue;
             } else if (kind === K_RING) {
                 if (dist > u.aRadius[d] + MELEE_PAD) continue;
             } else if (kind === K_CHANNEL) {
@@ -1938,10 +2139,20 @@ export class Enemies {
             } else {                                     // K_MELEE
                 if (dist > reach) continue;
             }
-            this._startAttack(i, u, d);
-            return true;
+            // Any of the blows that fit, but not the one it threw last while it
+            // has another: a creature with three attacks shows three.
+            if (d === this.lastAtk[i]) { if (pick < 0) pick = d; continue; }
+            seen++;
+            if (seen === 1 || rngNext(this.rng, i) * seen < 1) pick = d;
         }
-        return false;
+        if (pick < 0) return false;
+        if (u.aKind[pick] === K_PROJ && this.token[i] !== 2) {
+            if (this.token[i] === 1) this._releaseTokens(i);
+            this._takeRanged(i);
+        }
+        this.lastAtk[i] = pick;
+        this._startAttack(i, u, pick);
+        return true;
     }
 
     /** Enter ST_WINDUP on damage index `d`. */
@@ -1976,19 +2187,35 @@ export class Enemies {
             return;
         }
         if (u.aKind[d] === K_GAP) {
-            // Dash to contact along the stated gap-closer distance.
-            const dash = Math.min(dist - 0.8, u.gap);
-            if (dash > 0) {
-                this.x[i] += ux * dash;
-                this.z[i] += uz * dash;
-            }
+            // A real leap, to where the player will be when it comes down. It is
+            // committed on leaving the ground: turning after that beats it.
+            this._ahead(Math.min(LEAP_MAX_S, Math.max(LEAP_MIN_S, dist / LEAP_MS)), LOB_LEAD_M);
+            this._launch(i, u.gap, LEAP_MS, LEAP_MIN_S, LEAP_MAX_S, LEAP_H, 0.6);
             if (this.spray) this._burstPlume(i);
+        } else if (u.aKind[d] === K_MELEE && !u.holdGround && this.planted[i] === 0 &&
+                   dist > u.reach * 0.6) {
+            this._ahead(STEP_S, 2);
+            this._launch(i, STEP_M, 1e9, STEP_S, STEP_S, 0, u.reach * 0.6);
         } else if (u.aKind[d] === K_RING && this.spray) {
             this._burstPlume(i);
         }
         this.state[i] = ST_STRIKE;
-        this.stateT[i] = (this.hitsLeft[i] - 1) * PLAYER_IFRAME_S + STRIKE_ACTIVE_S;
-        this.hitT2[i] = 0;
+        // The blow falls when the body arrives, not when it sets off.
+        this.stateT[i] = this.leapT[i] + (this.hitsLeft[i] - 1) * PLAYER_IFRAME_S + STRIKE_ACTIVE_S;
+        this.hitT2[i] = this.leapT[i];
+    }
+
+    /** Set slot i moving at (`_px`,`_pz`), stopping `short` of it. */
+    _launch(i, max, ms, minS, maxS, h, short) {
+        const dx = this._px - this.x[i], dz = this._pz - this.z[i];
+        const d = Math.sqrt(dx * dx + dz * dz);
+        const go = Math.min(d - short, max);
+        if (go <= 0) return;
+        const t = Math.min(maxS, Math.max(minS, go / ms));
+        this.leapT[i] = this.leapDur[i] = t;
+        this.leapVX[i] = dx / d * go / t;
+        this.leapVZ[i] = dz / d * go / t;
+        this.leapH[i] = h;
     }
 
     /** One application of damage index `d`. */
@@ -2106,9 +2333,15 @@ export class Enemies {
         const ox = this.x[i];
         const oy = this.y[i] + u.height * 0.6;
         const oz = this.z[i];
-        const tx = c.position.x + c.velocity.x * CASTER_LEAD_S;
-        const ty = c.position.y + 1.2 + c.velocity.y * CASTER_LEAD_S;
-        const tz = c.position.z + c.velocity.z * CASTER_LEAD_S;
+        // Lead by the bolt's own flight time against someone at board speed; the
+        // short fixed lead stays for anyone on foot.
+        const sx = c.position.x - ox, sz = c.position.z - oz;
+        const lead = c.speed > COMMIT_SPEED_MS
+            ? Math.min(BOLT_LEAD_S, Math.sqrt(sx * sx + sz * sz) / u.aSpeed[d]) : CASTER_LEAD_S;
+        const tx = c.position.x + c.velocity.x * lead;
+        const tz = c.position.z + c.velocity.z * lead;
+        const ty = lead > CASTER_LEAD_S ? this.terrain.heightAt(tx, tz) + 1.2
+            : c.position.y + 1.2 + c.velocity.y * lead;
         const dx = tx - ox, dy = ty - oy, dz = tz - oz;
         const dd = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1;
         const spd = u.aSpeed[d];
@@ -2356,6 +2589,14 @@ export class Enemies {
 
     /** Release whatever token slot i holds. @param {number} i */
     _releaseTokens(i) {
+        // A heave stopped before the stone left the hand takes its mark with it.
+        const h = this.lobHaz[i];
+        if (h >= 0) {
+            if (this.hazards !== null && this.hazards.gen[h] === this.lobGen[i]) this.hazards.remove(h);
+            this.lobHaz[i] = -1;
+            this.lobCd[i] = LOB_CD_S * 0.6;
+        }
+        this.leapT[i] = 0;
         if (this.token[i] === 1) this._meleeFree++;
         else if (this.token[i] === 2) this._rangedFree++;
         this.token[i] = 0;
@@ -2370,7 +2611,7 @@ export class Enemies {
     _cancelAttack(i) {
         const st = this.state[i];
         if (st === ST_WINDUP || st === ST_FIRING || st === ST_STRIKE ||
-            st === ST_ALARM) {
+            st === ST_ALARM || st === ST_LOB) {
             this._releaseTokens(i);
             this.state[i] = ST_COMBAT;
             this.hitsLeft[i] = 0;
@@ -2476,6 +2717,9 @@ export class Enemies {
             this.flinchT[i] > 0 ? this.flinchT[i] / FLINCH_S : 0
         );
         if (this.vis.hold) this.vis.hold[i] = this.hold[i];
+        if (this.vis.hitGlow) {
+            this.vis.hitGlow[i] = Math.max(0, (this.hitT[i] - HIT_S + HIT_GLOW_S) / HIT_GLOW_S);
+        }
         if (this.vis.driveClip) {
             this.vis.driveClip(i, this.clip[i], this.clipPhase[i], this.clipSeq[i]);
         }

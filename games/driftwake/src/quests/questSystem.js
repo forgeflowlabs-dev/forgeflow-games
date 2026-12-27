@@ -25,6 +25,9 @@
  *                      'register'|'load'|'new'|'state'|'progress' (a realm
  *                      change re-evaluates, so it arrives as 'state').
  *                      realm null + stepId 'post' = the post-game line.
+ *                      `chapter` (storyChapters.js) while a Warden sleeps:
+ *                      {id, title, tracker, have, need, deeds:[{text, kind,
+ *                      done}]}.
  *   'quest:complete'  {realm, stepId, title, xp, rewards:[{kind:'xp', id, amount}]}
  *   'quest:waypoint'  {x, z, realm, label, kind, stepId} | null
  *                      kind = 'shrine'|'pack'|'boss'|'portal'
@@ -63,6 +66,7 @@ import {
     XP, ONBOARDING, HINTS, UNDER_LEVEL_TRACKER, POST_GAME, ENDING, MAIN,
     STEP_BY_ID, MAIN_TOTAL, UNLOCK_INDEX,
 } from "./questData.js";
+import { Chapters } from "./storyChapters.js";
 import { enemyLevelFor } from "../combat/combatData.js";
 import { SHRINE_TOUCH_R } from "../progression/progression.js";
 import { PLAY_RADIUS } from "../terrain/terrain.js";
@@ -114,7 +118,7 @@ const BOSS_KEY = {
 };
 
 /** The quest section's own keys; everything else in `quest` is preserved. */
-const OWN_KEYS = ["main", "surfM", "killsForOnboarding", "hintsSeen", "endingSeen"];
+const OWN_KEYS = ["main", "surfM", "killsForOnboarding", "hintsSeen", "endingSeen", "chapter"];
 
 /** Hints that belong to the onboarding (marked seen for a veteran save). */
 const ONBOARDING_HINTS = ["hint.surf", "hint.bolt", "hint.arc", "hint.journal"];
@@ -194,6 +198,12 @@ export class QuestSystem {
         this._growKind = GROW_PACK;
         this._growX = 0; this._growZ = 0;
         this._growAt = -1e9;
+        this._chRev = -1;
+
+        /** The three deeds that fill the wait for a sleeping Warden. */
+        this.chapters = new Chapters(this);
+        /** A shrine's own words, held until its step has spoken. */
+        this._shrineSaid = [];
 
         // ------------------------------------------------ probe counters
         this.packSpawns = 0;
@@ -377,6 +387,7 @@ export class QuestSystem {
     dispose() {
         for (let i = 0; i < this._unsubs.length; i++) this._unsubs[i]();
         this._unsubs.length = 0;
+        this.chapters.dispose();
         if (this.bosses && this.bosses.questGate) this.bosses.questGate = null;
         if (this._unsubSave) this._unsubSave();
         this._unsubSave = null;
@@ -387,7 +398,9 @@ export class QuestSystem {
     /** @param {{realm:string, id:string, first:boolean}} p */
     _onShrine(p) {
         if (!p) return;
-        if (p.first) this._speakShrine(p.realm, p.id);
+        // The stone speaks after the step it completes: the Echo says who it is
+        // before it remarks on the weather.
+        if (p.first) this._shrineSaid.push(p.realm, p.id);
         this._dirty = true;
     }
 
@@ -546,6 +559,9 @@ export class QuestSystem {
                 this._complete(s);
             }
         }
+        while (this._shrineSaid.length > 0) {
+            this._speakShrine(this._shrineSaid.shift(), this._shrineSaid.shift());
+        }
         this._announce("state");
         this._refreshWaypoint();
     }
@@ -646,7 +662,7 @@ export class QuestSystem {
     _announce(reason) {
         const realm = this._trackedRealm();
         let stepId, title, tracker, index = -1, total = 0;
-        let have = -1, need = -1, under = 0;
+        let have = -1, need = -1, under = 0, chapter = null;
         if (!realm) {
             stepId = POST_GAME.id; title = POST_GAME.title;
             const U = this.ctx.undertow;
@@ -669,7 +685,11 @@ export class QuestSystem {
                        !this.bosses.meetsFloor(rule.kind)) {
                 // QUEST §2: under-level when the quest unlocks the boss.
                 under = this.bosses.levelFloor(rule.kind);
-                tracker = GROW_TEXT[this._growKind].replace("{level}", String(under));
+                chapter = this.chapters.stepId === s.id ? this.chapters.view(under) : null;
+                tracker = chapter ? chapter.tracker
+                    : GROW_TEXT[this._growKind].replace("{level}", String(under));
+                // A deed ticked off changes nothing in the text: say it again.
+                if (chapter) have = -10 - this.chapters.rev;
             }
         }
         const k = this._trk;
@@ -683,6 +703,7 @@ export class QuestSystem {
             progress: need > 0 ? { have, need } : null,
             underLevel: under, reason,
         };
+        if (chapter) payload.chapter = chapter;
         this.tracked = payload;
         this.bus.emit("quest:step", payload);
     }
@@ -744,6 +765,14 @@ export class QuestSystem {
                 // tracker on the flip. One compare per 0.25 s poll.
                 const fk = floorOk ? 1 : 0;
                 if (fk !== this._floorKey) { this._floorKey = fk; this._dirty = true; }
+                if (floorOk) this.chapters.close(s);
+                else if (this.chapters.tick(s, B.levelFloor(kind), WP_PERIOD)) {
+                    // The wait is a chapter: the best of its open deeds.
+                    if (this.chapters.rev !== this._chRev) { this._chRev = this.chapters.rev; this._dirty = true; }
+                    const t = this.chapters.target;
+                    if (t.kind) this._wpSet(w, s, t.x, t.z, "side", t.label);
+                    break;
+                }
                 if (!floorOk) {
                     // Waiting is never idle: the nearest cache, trial or
                     // bounty, and the densest pack when all are done.
@@ -1009,6 +1038,7 @@ export class QuestSystem {
         o.killsForOnboarding = this.killsForOnboarding;
         o.hintsSeen = Object.assign({}, this.hintsSeen);
         o.endingSeen = !!this.endingSeen;
+        o.chapter = this.chapters.serialize();
         // §8's side-content slots, present even before their systems exist
         // (a registered 'quest.caches' etc. overwrites them on save).
         if (!o.caches || typeof o.caches !== "object") o.caches = {};
@@ -1064,6 +1094,9 @@ export class QuestSystem {
             }
         }
 
+        this.chapters.deserialize(v && typeof v === "object" ? v.chapter : null);
+        this._shrineSaid.length = 0;
+
         // Live state belongs to the run that was just replaced.
         this._portalFrom.cold = this._portalFrom.sand = this._portalFrom.ash = false;
         this._endingTouched = false;
@@ -1090,7 +1123,11 @@ export class QuestSystem {
         this._dirty = true;
         this._wpT = 0;
         this._announce(reason);
+        // Half a save is loaded: a chapter may be shown here, never opened,
+        // paid or saved. The first live refresh does that.
+        this.chapters.live = false;
         this._refreshWaypoint();
+        this.chapters.live = true;
     }
 }
 

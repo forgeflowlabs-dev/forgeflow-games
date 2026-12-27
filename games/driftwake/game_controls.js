@@ -26,8 +26,17 @@
 
   const CFG = window.GAME_CONFIG || {};
 
+  // Master volume (Settings > EVERYTHING). Read the saved value before any
+  // sound exists; src/ui/access.js sends "masterchange" after that.
+  let master = 1;
+  try {
+    const d = JSON.parse(localStorage.getItem("driftwake_controls"));
+    if (d && d.opt && typeof d.opt.master === "number") master = Math.min(1, Math.max(0, d.opt.master));
+  } catch (e) {}
+
   const state = {
     muted: false,
+    buses: [],
     audioEls: [],        // every Audio()/DOM-discovered element
     ctxs: [],            // every AudioContext, with .__ffResume original
   };
@@ -36,8 +45,20 @@
   try {
     const NativeAudio = window.Audio;
     if (NativeAudio) {
+      // A plain <audio> keeps the volume the game asked for and plays it
+      // scaled by the master.
+      const native = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, "volume");
       const WrappedAudio = function (src) {
         const el = src === undefined ? new NativeAudio() : new NativeAudio(src);
+        if (native && native.set) {
+          let wanted = 1;
+          Object.defineProperty(el, "volume", {
+            configurable: true,
+            get: function () { return wanted; },
+            set: function (v) { wanted = v; native.set.call(el, v * (el.__ffRouted ? 1 : master)); },
+          });
+          el.volume = 1;
+        }
         state.audioEls.push(el);
         if (state.muted) el.muted = true;
         return el;
@@ -52,6 +73,23 @@
         const ctx = new Native();
         ctx.__ffResume = ctx.resume.bind(ctx);
         ctx.resume = function () { return state.muted ? Promise.resolve() : ctx.__ffResume(); };
+        // Everything the game plays goes through one gain before the speakers.
+        try {
+          const real = ctx.destination;
+          const bus = ctx.createGain();
+          bus.gain.value = master;
+          bus.connect(real);
+          Object.defineProperty(bus, "maxChannelCount", { value: real.maxChannelCount });
+          Object.defineProperty(ctx, "destination", { configurable: true, get: function () { return bus; } });
+          state.buses.push(bus);
+          // An <audio> played through the graph is scaled by the gain alone.
+          const source = ctx.createMediaElementSource.bind(ctx);
+          ctx.createMediaElementSource = function (el) {
+            el.__ffRouted = true;
+            el.volume = el.volume;
+            return source(el);
+          };
+        } catch (e) {}
         state.ctxs.push(ctx);
         if (state.muted) { try { ctx.suspend(); } catch (e) {} }
         return ctx;
@@ -63,6 +101,13 @@
 
   // ─── Right-click: no context menu anywhere on a game page ──────
   window.addEventListener("contextmenu", function (e) { e.preventDefault(); }, { capture: true });
+
+  window.addEventListener("masterchange", function (e) {
+    master = Math.min(1, Math.max(0, Number(e.detail && e.detail.volume)));
+    if (!Number.isFinite(master)) master = 1;
+    state.buses.forEach(function (b) { try { b.gain.value = master; } catch (x) {} });
+    state.audioEls.forEach(function (a) { try { a.volume = a.volume; } catch (x) {} });
+  });
 
   if (CFG.hide_controls === true) return;
 

@@ -27,3 +27,25 @@ Target: 8/10 overall, judged by playing, not by test counts. Scores below are th
 - M7 Performance and balance: quality detection, realm swap cover, first-load compile, enemy AI pass, endgame tuning.
 
 Every milestone: build, play, fix, run the suites, commit, publish, compare the live bytes.
+
+---
+
+## Checkpoint 2026-12-27: M4 to M7 in the build
+
+Scores are the lead's own, from watching real frames and numbers, not from passing tests.
+"Before" is the audit of the prototype state.
+
+| Area | Before | Now | Why not higher |
+|---|---|---|---|
+| Combat, targeting | 4 | 7.5 | Locked bolts hit 88-99 %; enemy variety within a pack is still thin |
+| Bosses | 3 | 8 | Six distinct fights, all beatable on foot and on the board; not yet felt by a human |
+| Surfing | 6 | 7.5 | Glide lines, gates, leaps; steep ground still stops a ride dead |
+| World | 5 | 8 | Six landmark types and one wonder a realm, secrets, weather moods |
+| Progression | 4 | 7.5 | Arts, relics, boons, Undertow; levels 20-30 lean on the endgame |
+| Story, quests | 3 | 7 | Told in text; no voices, few staged scenes |
+| Audio | 4 | unscored | Fourteen original pieces and 41 cues, measured but heard by nobody |
+| UI, access | 5 | 7.5 | Pad and touch built, tried only in emulation |
+| Performance | 5 | 7 | Mean surf frame 5.5 ms (was 7.3) on the A2000; a 0.2 s hitch hides behind the realm veil |
+
+Open: listen to the score; a real pad and a real phone; a human run past the first Warden;
+Great Vortex deals nothing to bosses; an integrated GPU has not been measured.

@@ -37,6 +37,8 @@ const wrap = (a) => {
     return a;
 };
 
+const DISC_O = { kind: 0, x: 0, z: 0, r: 0, tele: 0, dmg: 0, tint: 0 };
+
 export class Hazards {
     /**
      * @param {any} controller
@@ -102,6 +104,14 @@ export class Hazards {
         }
         this.stats.dropped++;
         return -1;
+    }
+
+    /** A plain one-hit disc, without an options object (the field uses this
+     *  every few seconds). Same slot rules as `add`. */
+    addDisc(x, z, r, tele, dmg, tint) {
+        DISC_O.x = x; DISC_O.z = z; DISC_O.r = r; DISC_O.tele = tele;
+        DISC_O.dmg = dmg; DISC_O.tint = tint;
+        return this.add(DISC_O);
     }
 
     /** Free one slot (a pillar shattered, a scar was quenched). */

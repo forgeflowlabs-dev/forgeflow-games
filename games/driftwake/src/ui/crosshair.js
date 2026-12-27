@@ -109,6 +109,20 @@ const CSS = `
   animation: ch-spin 1.6s linear infinite;
 }
 
+/* The answer: four short strokes on the diagonals, for an eighth of a second,
+   each time damage lands. Longer and warm for a heavy blow, red for a kill. */
+#crosshair .ch-hit {
+  position: absolute; left: 0; top: 0; width: 2px; height: 7px; margin: -3.5px 0 0 -1px;
+  background: #fff; box-shadow: 0 0 2px rgba(0, 0, 0, 0.95); opacity: 0;
+}
+#crosshair .ch-hit.a { transform: rotate(45deg) translateY(-11px); }
+#crosshair .ch-hit.b { transform: rotate(135deg) translateY(-11px); }
+#crosshair .ch-hit.c { transform: rotate(225deg) translateY(-11px); }
+#crosshair .ch-hit.d { transform: rotate(315deg) translateY(-11px); }
+#crosshair.hit .ch-hit { opacity: 0.95; }
+#crosshair.heavy .ch-hit { background: #ffd58a; height: 10px; margin-top: -5px; }
+#crosshair.kill .ch-hit { background: #ff6a55; height: 12px; margin-top: -6px; }
+
 /* The container is a 0x0 box whose transform-origin is the anchor itself, so
    a scale here scales every child's offset about screen centre. */
 @keyframes ch-pulse {
@@ -139,12 +153,18 @@ export class Crosshair {
             '<div class="ch-tick ch-n"></div>' +
             '<div class="ch-tick ch-e"></div>' +
             '<div class="ch-tick ch-s"></div>' +
-            '<div class="ch-tick ch-w"></div>';
+            '<div class="ch-tick ch-w"></div>' +
+            '<div class="ch-hit a"></div><div class="ch-hit b"></div>' +
+            '<div class="ch-hit c"></div><div class="ch-hit d"></div>';
         document.body.appendChild(el);
         this.el = el;
 
         this.overlay = refs?.overlay ?? null;
         this.spells = refs?.spells ?? null;
+        /** The damage ring, read before registry.endFrame() clears it. */
+        this.registry = refs?.registry ?? null;
+        this._hitUntil = 0;
+        this._hitRank = 0;
 
         /** Cached DOM state, so steady frames write nothing. */
         this._show = false;
@@ -162,6 +182,7 @@ export class Crosshair {
     attach(refs) {
         if (refs.overlay) this.overlay = refs.overlay;
         if (refs.spells) this.spells = refs.spells;
+        if (refs.registry) this.registry = refs.registry;
     }
 
     /**
@@ -191,6 +212,32 @@ export class Crosshair {
             this.el.classList.toggle("active", active);
         }
         // The charge ring spins only while the ribbon is actually held.
+        // Hit answer: the best thing that landed this frame, and it never steps
+        // down while it is up (a kill is not repainted by the next tick).
+        const reg = this.registry;
+        const now = reg ? performance.now() : 0;
+        if (reg && reg.eventCount > 0) {
+            let rank = 0;
+            for (let e = 0; e < reg.eventCount && rank < 3; e++) {
+                const t = reg.evType[e];
+                const r = t === 1 ? 3 : t === 2 || reg.isHeavy(e) ? 2 : t === 0 && reg.evAmount[e] > 0 ? 1 : 0;
+                if (r > rank) rank = r;
+            }
+            if (rank > 0 && rank >= this._hitRank) {
+                if (rank !== this._hitRank) {
+                    this._hitRank = rank;
+                    this.el.classList.add("hit");
+                    this.el.classList.toggle("heavy", rank === 2);
+                    this.el.classList.toggle("kill", rank === 3);
+                }
+                this._hitUntil = now + (rank === 3 ? 260 : rank === 2 ? 170 : 110);
+            }
+        }
+        if (this._hitRank !== 0 && now >= this._hitUntil) {
+            this._hitRank = 0;
+            this.el.classList.remove("hit", "heavy", "kill");
+        }
+
         const charging = !!(sp && sp.ribbon.held);
         if (charging !== this._charging) {
             this._charging = charging;

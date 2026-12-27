@@ -89,7 +89,7 @@ const CSS = `
 .hud-val {
   position: absolute; right: 9px; top: 50%;
   transform: translateY(-50%);
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
   letter-spacing: 0.03em;
   color: rgba(240, 248, 253, 0.94);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
@@ -110,7 +110,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(10, 16, 22, 0.62), rgba(6, 10, 15, 0.75));
   border: 1px solid rgba(160, 205, 235, 0.26);
   box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
-  font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.03em;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.03em;
   color: rgba(240, 248, 253, 0.94); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   font-variant-numeric: tabular-nums;
 }

@@ -132,6 +132,39 @@
  *     'ui:open'           { panel: 'journal'|'map'|'shrine'|'boon' }
  *     'ui:close'          { panel }
  *
+ *   lane STORY additions (src/quests/{storyChapters,storyDirector,
+ *   teachSystem}.js -- fields added, nothing renamed):
+ *     'quest:step'        + chapter: {id, title, tracker, have, need, deeds:
+ *                           [{text, kind, done}]} while a Warden sleeps
+ *     'deed:done'         { stepId, realm, kind: 'cache'|'shrine'|'trial'|
+ *                           'bounty', ref, name, have, need, xp }   NEW -- one of
+ *                           a chapter's three deeds is done and paid
+ *     'boss:phase'        { realm, kind, phase }     NEW -- a Warden's fight turned
+ *     'dialogue'          + aside: true (small talk; may be dropped when old),
+ *                           bark: true (one short line now, even in a fight),
+ *                           tint (CSS colour of the speaker's name)
+ *     'lesson:done'       { id }                     NEW -- the rider did it
+ *
+ *   lane WORLD additions (src/world/{wondersRide,secrets,life,weatherMoods}.js
+ *   -- all NEW, all rare, positions in metres):
+ *     'glide:start'       { realm, line }            the rider caught a drift line
+ *     'glide:end'         { realm, line, share, full }   share ridden 0..1
+ *     'windgate:passed'   { realm, gate, x, z }
+ *     'leap:thrown'       { realm, leap, x, z }      jumped at a lit lip
+ *     'leap:landed'       { realm, leap, first }     went through its ring
+ *     'star:fell'         { realm, x, z }            a star starts to fall (2.6 s)
+ *     'star:landed'       { realm, x, z }
+ *     'star:taken'        { realm, x, z }
+ *     'spirit:seen'       { realm, x, z }            something to chase
+ *     'spirit:caught'     { realm, x, z }
+ *     'spirit:gone'       { realm }
+ *     'secret:near'       { realm, id, x, z, buried }   once per visit
+ *     'secret:carve'      { realm, id, share, x, z }    a buried one stirs
+ *     'secret:found'      { realm, id, name, text, found, total, x, z }
+ *     'life:burst'        { realm, kind: 'finch'|'ray'|'moth', x, z, n }
+ *     'weather:mood'      { realm, mood, label, wind }
+ *     'reward'            + source 'line'|'leap'|'star'|'spirit'|'secret'
+ *
  *   lane F1 additions (fields added, nothing renamed):
  *     'run:loaded'        { reason: 'new'|'continue', realm }   NEW — emitted by
  *                           progression.js at the END of newGame() (PLAY) and

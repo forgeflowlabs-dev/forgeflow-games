@@ -224,15 +224,34 @@
       }).join("");
       body = el("div", "max-width:min(640px,88vw);max-height:58vh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4d7894 transparent;text-align:left;background:rgba(8,18,32,.6);padding:18px 22px;border-radius:10px;border:1px solid #244", html);
     }
+    var help = FFG.controlsHelp ? FFG.controlsHelp() : "";
+    if (help) {
+      var mine = el("div", "margin:0 0 10px;font-size:14px;line-height:1.6;color:#7CFC9A", help);
+      body.insertBefore(mine, body.firstChild);
+    }
     this.ov.appendChild(body);
     this.ov.appendChild(this._btn("← BACK", function () { self._back(); }, false));
     this._show();
   };
 
-  Shell.prototype.settings = function () {
+  Shell.prototype.settings = function (page) {
     var self = this; this.ov.innerHTML = ""; this._sub = true;
+    page = page || "sound";
     this.ov.appendChild(el("div", "font-size:34px;font-weight:800;letter-spacing:3px;margin-bottom:6px", "SETTINGS"));
-    var panel = el("div", "min-width:360px;background:rgba(8,18,32,.6);padding:20px 24px;border-radius:10px;border:1px solid #244;text-align:left");
+    // COMFORT and CONTROLS pages (src/ui/accessPanel.js), when the game has them.
+    if (FFG.accessPanel) {
+      var tabs = el("div", "display:flex;gap:8px;flex-wrap:wrap;justify-content:center");
+      tabs.className = "ac-tabs";
+      [["sound", "SOUND & PICTURE"], ["comfort", "COMFORT"], ["controls", "CONTROLS"]].forEach(function (t) {
+        var b = self._smallBtn(t[1], function () { self.settings(t[0]); });
+        b.dataset.page = t[0];
+        if (t[0] === page) b.style.outline = "2px solid #7CFC9A";
+        tabs.appendChild(b);
+      });
+      this.ov.appendChild(tabs);
+    }
+    var panel = el("div", "background:rgba(8,18,32,.6);padding:14px 22px;border-radius:10px;border:1px solid #244;text-align:left");
+    panel.className = "ac-panel";
     function slider(label, value, onInput) {
       var wrap = el("div", "margin:14px 0");
       var lab = el("div", "display:flex;justify-content:space-between;font-size:13px;letter-spacing:1px;opacity:.9");
@@ -244,6 +263,19 @@
       s.oninput = function () { var v = (+s.value) / 100; pct.textContent = s.value + "%"; onInput(v); };
       wrap.appendChild(s);
       return wrap;
+    }
+    if (page !== "sound") {
+      FFG.accessPanel(page, panel);
+      this.ov.appendChild(panel);
+      this.ov.appendChild(this._btn("← BACK", function () { self._back(); }, false));
+      this._show();
+      return;
+    }
+    if (FFG.accessPanel) {
+      panel.appendChild(slider("EVERYTHING", FFG.master != null ? FFG.master : 1, function (v) {
+        if (typeof self.o.onMasterVolume === "function") self.o.onMasterVolume(v);
+        else if (FFG.setMaster) FFG.setMaster(v);
+      }));
     }
     panel.appendChild(slider("MUSIC", this.musicVolume, function (v) {
       self.musicVolume = v; if (self._music) self._music.volume = v;
@@ -347,6 +379,8 @@
   // gesture), so browser autoplay is permitted.
   Shell.prototype._playMusic = function () {
     if (!this.o.music) return;
+    // a game with its own music director (src/audio/score.js) has taken over
+    if (this.o.score && this.o.score.owns()) return;
     try {
       this._stopMusic();
       var a = new root.Audio(this.o.music); a.loop = true; a.volume = this.musicVolume;

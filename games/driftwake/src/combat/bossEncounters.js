@@ -118,7 +118,7 @@ const GATE_LEVEL = { cold: [6, 8], sand: [12, 16], ash: [21, 26] };
 /** Seconds a boss is held for its introduction: first meeting, and rematch. */
 const INTRO_S = 4.2, INTRO_AGAIN_S = 1.4;
 /** Leave the arena by this much, for this long, and the fight resets. */
-const ABANDON_M = 26, ABANDON_S = 5;
+const ABANDON_M = 8, ABANDON_S = 5;
 /** Falls to one boss that still earn help. */
 const MERCY_MAX = 4;
 
@@ -171,7 +171,7 @@ function ringNext(realm) {
 const FIRST_TRY_S = 6;
 const RETRY_S = 4;
 /** Arena candidates scored per attempt, and the bearing spread they span. */
-const ARENA_TRIES = 24;
+const ARENA_TRIES = 36;
 const ARENA_SPREAD = 1.4;          // rad, +-80 deg around travel
 /** Flatness scan: mean |grade| over the centre + four points at this radius. */
 const FLAT_R = 8;
@@ -772,9 +772,12 @@ export class BossEncounters {
     _pickArena() {
         const c = this.controller;
         let dirX, dirZ;
-        if (c.speed > 0.5) {
-            dirX = c.velocity.x / c.speed;
-            dirZ = c.velocity.z / c.speed;
+        // From the velocity itself: `speed` can be a frame stale after a jump
+        // across the map, and a zero direction puts the ring on the rider.
+        const sp = Math.hypot(c.velocity.x, c.velocity.z);
+        if (sp > 0.5) {
+            dirX = c.velocity.x / sp;
+            dirZ = c.velocity.z / sp;
         } else {
             dirX = Math.sin(c.facing);
             dirZ = -Math.cos(c.facing);
@@ -790,7 +793,10 @@ export class BossEncounters {
         let bx = 0, bz = 0, bg = Infinity;
         for (let t = 0; t < ARENA_TRIES; t++) {
             const seq = this._seq++;
-            const ang = (hash01(seq * 7 + 11) * 2 - 1) * ARENA_SPREAD;
+            // Ahead of the rider first. If a third of the tries found only stone and
+            // surf courses there, look all the way round.
+            const wide = t >= ARENA_TRIES / 3 && bg > 1;
+            const ang = (hash01(seq * 7 + 11) * 2 - 1) * (wide ? Math.PI : ARENA_SPREAD);
             const ca = Math.cos(ang), sa = Math.sin(ang);
             let dx = dirX * ca - dirZ * sa;
             let dz = dirX * sa + dirZ * ca;
@@ -866,7 +872,9 @@ export class BossEncounters {
         for (const m of list) {
             if (m.realm !== this.realm) continue;
             const dx = m.x - x, dz = m.z - z;
-            if (dx * dx + dz * dz < r * r) return true;
+            // A wonder is a hundred metres across: clear its walls, not its middle.
+            const need = m.wonder ? m.radius + 34 : r;
+            if (dx * dx + dz * dz < need * need) return true;
         }
         return false;
     }

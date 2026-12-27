@@ -425,7 +425,7 @@ export class Journal {
                 const ic = s.status === "done" ? "✓" : s.status === "current" ? "◆" : "·";
                 h += '<div class="dwu-row ' + cls + '" data-step="' + esc(s.id) + '"><div class="ic">' + ic +
                     '</div><div class="tx"><b>' + esc(s.title) + "</b>" +
-                    (s.status === "current" ? "<i>" + esc(this._trackerFor(s)) + "</i>" : "") +
+                    (s.status === "current" ? "<i>" + esc(this._trackerFor(s)) + "</i>" + this._deedsFor(s) : "") +
                     "</div></div>";
             }
         }
@@ -433,6 +433,18 @@ export class Journal {
             h += '<div class="dwu-sec"><span>' + esc(STORY.ending ? STORY.ending.card : "The Drift is mended.") +
                 "</span></div><div class=\"dwu-note\">" +
                 esc(STORY.trackers && STORY.trackers.postGame ? STORY.trackers.postGame.text : "") + "</div>";
+        }
+        return h;
+    }
+
+    /** The three deeds of a wait (quests/storyChapters.js), ticked as done. */
+    _deedsFor(s) {
+        const Q = this.ctx.quests;
+        const c = Q && Q.tracked && Q.tracked.stepId === s.id ? Q.tracked.chapter : null;
+        if (!c) return "";
+        let h = "";
+        for (let i = 0; i < c.deeds.length; i++) {
+            h += "<i>" + (c.deeds[i].done ? "✓ " : "◇ ") + esc(c.deeds[i].text) + "</i>";
         }
         return h;
     }

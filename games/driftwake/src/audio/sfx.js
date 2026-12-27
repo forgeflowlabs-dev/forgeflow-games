@@ -247,6 +247,10 @@ class SfxSystem {
         this._loopOn = false;
 
         this._applied = 1;         // masterGain value last written
+        /** Events another layer voices (watch.js): counted here, not played. */
+        this.external = null;
+        /** @type {((name:string)=>void)|null} a voice is about to sound */
+        this.onTrigger = null;
         this.master = null;
     }
 
@@ -390,6 +394,8 @@ class SfxSystem {
         if (e.legacy || e.loop) return;   // counted; voiced elsewhere / via loop
         const ctx = this.ctx;
         if (!ctx || ctx.state !== "running") return;
+        if (this.external !== null && this.external[name]) return;
+        if (this.onTrigger !== null) this.onTrigger(name);
 
         // World placement: 1/d attenuation + bearing pan (port frame — the
         // same sin(bearing - yaw) identity audio.js uses for the wind).

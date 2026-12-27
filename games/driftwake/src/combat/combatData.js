@@ -12,7 +12,7 @@
  * OWNER binds (LMB/1/2/3/4/5); each row carries `engineKey` (spellSystem's
  * internal ids, which are stable and never renumbered) and `strikeDelay`
  * mirroring spellSystem's STRIKE_DELAY table verbatim
- * ({1:0.71, 3:0.66, 4:0.95, 5:0.98, 6:0}).
+ * ({1:0.50, 3:0.48, 4:0.60, 5:0.60, 6:0}).
  *
  *   LMB -> engine 6   the primary BOLT. No strike delay: it spawns at the
  *                     hand on the press frame, because the muzzle IS the hand
@@ -118,7 +118,7 @@ export const SPELLS = {
      *  detonates into this same crescent, so the knockback, the bell-tapered
      *  arc damage and the poise below are unchanged in all three realms. */
     2: {
-        name: "Frost Wave", engineKey: 1, strikeDelay: 0.71,
+        name: "Frost Wave", engineKey: 1, strikeDelay: 0.50,
         dmg: 36,                    // arc center, bell-tapered to 0 at horns, ×env
         falloff: { rule: "bell(u) to 0 at horns; ×env; one hit per enemy per cast" },
         cc: { type: "knockback", dur: 0.4, mag: 4 },   // 4 m KB + 0.4 s stagger
@@ -128,7 +128,7 @@ export const SPELLS = {
     /** Mini-Vortex — Bloom (engine key 3). Cold "Powder Bloom" / Sand
      *  "Blowout" / Ash "Fumarole". The anti-stealth reveal key in every realm. */
     3: {
-        name: "Mini-Vortex", engineKey: 3, strikeDelay: 0.66,
+        name: "Mini-Vortex", engineKey: 3, strikeDelay: 0.48,
         dmg: 64, dmgRim: 32,        // linear falloff center→rim
         falloff: { innerFullFrac: 0.4, rule: "100% inside inner 40% of radius, linear 64→32 to rim" },
         burstRadiusM: 2.0, rangeM: 22, fallbackM: 13,
@@ -144,7 +144,7 @@ export const SPELLS = {
      *  expanding disc, its radii, the 30 damage, the 1.5 s stun and the 60
      *  poise below are identical in all three realms. */
     4: {
-        name: "Crystal Spikes", engineKey: 4, strikeDelay: 0.95,
+        name: "Crystal Spikes", engineKey: 4, strikeDelay: 0.60,
         dmg: 66,                    // one-shot per enemy caught by the disc
         falloff: { rule: "none — disc r 0.18→2.23 m over 0.85 s, per-prism test" },
         // ccMag 40: damageable converts stun on ELITE/BOSS to poise ×1.5
@@ -156,7 +156,7 @@ export const SPELLS = {
     /** Great Vortex — Vortex (engine key 5). Cold "Great Vortex" / Sand
      *  "SAND TORNADO" / Ash "Firestorm". */
     5: {
-        name: "Great Vortex", engineKey: 5, strikeDelay: 0.98,
+        name: "Great Vortex", engineKey: 5, strikeDelay: 0.60,
         dmg: 28,                    // DPS inside ring, ×env (~100 over a full hold)
         totalApproxDmg: 100, flingImpactDmg: 34,
         falloff: { rule: "none inside ring; DoT tick mirrors 45 Hz _strip throttle" },

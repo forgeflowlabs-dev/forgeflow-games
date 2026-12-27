@@ -388,10 +388,10 @@ await steps(w, 2);
         { frozen, liveActivations: liveActs, after: Q.main.cold });
     const act = since(w, i0, "shrine:activated")[0];
     const comp = since(w, i0, "quest:complete")[0];
-    check("B4 touch spawn shrine -> shrine:activated{first} + shrine line + Echo 2 lines + cold.2 + surf hint",
+    check("B4 touch spawn shrine -> shrine:activated{first} + the Echo's greeting (2 lines) FIRST, the shrine's line after + cold.2 + surf hint",
         act && act.p.first === true && act.p.id === "cold_spawn" && act.p.realm === "cold"
-        && dl[0] === "shrine.cold.cold_spawn" && dl[1] === "echo.cold.1"
-        && since(w, i0, "dialogue")[1].p.lines.length === 2
+        && dl[0] === "echo.cold.1" && dl[1] === "shrine.cold.cold_spawn"
+        && since(w, i0, "dialogue")[0].p.lines.length === 2
         && comp && comp.p.stepId === "cold.1" && Q.tracked.stepId === "cold.2"
         && since(w, i0, "hint").some((e) => e.p.id === "hint.surf"), ev);
 }
@@ -855,11 +855,27 @@ async function kindleAndBreak(realm) {
     await steps(w, 40);
     const Qu = w.quest, Bu = w.bosses;
     const wp = Qu.waypoint;
-    check("C2 under-level at cold.5 (L3, no ?test): tracker 'Grow stronger — reach level 6', underLevel 6, waypoint = the DENSEST pack, director idle",
-        Qu.tracked.stepId === "cold.5" && Qu.tracked.tracker === "Grow stronger — reach level 6"
-        && Qu.tracked.underLevel === 6 && wp && wp.kind === "pack" && wp.x < c.position.x - 40
+    // [LANE STORY] the wait is a chapter of three named deeds now. This world
+    // has no caches, trials or bounties, so all three are unlit ring shrines.
+    check("C2 under-level at cold.5 (L3, no ?test): the chapter's tracker and 3 deeds, underLevel 6, waypoint on an unlit shrine, director idle",
+        Qu.tracked.stepId === "cold.5" && Qu.tracked.tracker === "The Icewall sleeps until you are level 6."
+        && Qu.tracked.chapter && Qu.tracked.chapter.deeds.length === 3 && Qu.tracked.chapter.have === 0
+        && Qu.tracked.underLevel === 6 && wp && wp.kind === "side"
+        && w.shrine.positions.some((p) => p.x === wp.x && p.z === wp.z && !w.progression.isShrineLit("cold", p.id))
         && Bu.state === "idle" && Bu._eligibleKind() === null && Qu.bossUnlocked("cold", "mini"),
         { tracked: Qu.tracked, waypoint: wp, boss: Bu.state });
+    // With no deed left anywhere it is the old line and the DENSEST pack.
+    {
+        const tick = Qu.chapters.tick;
+        Qu.chapters.tick = () => false; Qu.chapters.stepId = ""; Qu._dirty = true;
+        await steps(w, 40);
+        const wq = Qu.waypoint;
+        check("C2b nothing left to do at cold.5: tracker 'Grow stronger — reach level 6', waypoint = the DENSEST pack",
+            Qu.tracked.tracker === "Grow stronger — reach level 6" && Qu.tracked.underLevel === 6
+            && wq && wq.kind === "pack" && wq.x < c.position.x - 40, { tracked: Qu.tracked, waypoint: wq });
+        Qu.chapters.tick = tick;
+        await steps(w, 40);
+    }
     // Grow to level 6 -> the tracker returns, the boss arms.
     const i0 = w.log.length;
     while (w.progression.level < 6) w.progression.addXP(w.progression.xpNeed - w.progression.xp, "probe");
@@ -877,7 +893,7 @@ async function kindleAndBreak(realm) {
     P6.setTestMode(true);
     await steps(w, 40);
     check("C4 a floor flip with no bus event (level drop / SNOWFLOW.test()) re-announces within 0.5 s",
-        underAgain === "Grow stronger — reach level 6" && Qu.tracked.tracker === "Find its arena and break it.",
+        underAgain === "The Icewall sleeps until you are level 6." && Qu.tracked.tracker === "Find its arena and break it.",
         { underAgain, afterTest: Qu.tracked.tracker });
     // A pending arena whose quest gate closes (NEW RUN) stands down.
     const pendingBefore = Bu.state;

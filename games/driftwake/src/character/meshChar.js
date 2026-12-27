@@ -147,8 +147,8 @@ const CL_LOOK = 8, CL_SHIFT = 9, CL_CAST = 10, CL_CAST3 = 11, CL_CAST4 = 12,
  *  measured strike times divided by these rates — re-measure both together
  *  (tools note in _harness/footphase.html). */
 const CAST_BY_KEY = { 1: CL_CAST, 3: CL_CAST3, 4: CL_CAST4, 5: CL_CAST5 };
-const CAST_RATE = { [CL_CAST]: 1.35, [CL_CAST3]: 1.25, [CL_CAST4]: 1.35,
-                    [CL_CAST5]: 1.3 };
+const CAST_RATE = { [CL_CAST]: 1.91, [CL_CAST3]: 1.72, [CL_CAST4]: 2.14,
+                    [CL_CAST5]: 2.12 };
 
 /**
  * Foot-plant phases of the locomotion clips, measured off the shipped GLB by

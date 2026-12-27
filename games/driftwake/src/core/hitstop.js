@@ -32,7 +32,7 @@
  *
  * THE RULES (owner numbers, verbatim):
  *   kill        60 ms at timeScale 0.05   (+ camera punch + micro-trauma)
- *   heavy hit   40 ms at 0.25             (damage >= 20, or a poise break)
+ *   heavy hit   40 ms at 0.25             (registry.isHeavy, or a poise break)
  *   player hit  45 ms at 0.30             (+ camera punch away from source)
  *   - Ease-out: the scale recovers along a smoothstep over the envelope, so
  *     the release is a ramp, not a snap.
@@ -66,9 +66,6 @@ const PLAYER_S = 0.045, PLAYER_SCALE = 0.30;
 const STACK_CAP_S = 0.090;
 /** Quiet time after a burst ends before the next may begin (§9.4 cap). */
 const COOLDOWN_S = 0.250;
-/** A hit event at or above this damage counts as heavy. Matches the flinch
- *  threshold in enemies.js (chip damage — bolt 6, arc 7 — stays fluid). */
-const HEAVY_DMG = 20;
 /** The combat freeze rule's floor: scale() output stays strictly positive. */
 const SCALE_FLOOR = 0.05;
 /** §9.4 kill micro-shake through the existing trauma hook. */
@@ -176,8 +173,7 @@ export class HitStop {
                     this.rig.punch(KILL_KICK_PITCH, 0);
                     this.rig.addTrauma(KILL_TRAUMA);
                 }
-            } else if (type === 2 ||
-                       (type === 0 && reg.evAmount[e] >= HEAVY_DMG)) {
+            } else if (type === 2 || reg.isHeavy(e)) {
                 this._trigger("heavy", HEAVY_S, HEAVY_SCALE);
             }
         }

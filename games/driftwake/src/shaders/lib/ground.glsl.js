@@ -235,17 +235,17 @@ float realmGlints(
 /// writes in fire.
 ///
 /// Returns x glow 0..1, y albedo factor, z nearness to a crack 0..1.
-vec3 realmLava(vec2 p, float fp, float worn, float t) {
+vec3 realmLava(vec2 p, float fp, float worn, float t, out vec2 tilt) {
     vec2 q = p / 2.7 + vec2(noise2(p * 0.43), noise2(p * 0.43 + 17.0)) * 0.34;
     vec2 id = floor(q), f = q - id;
     float f1 = 9.0, f2 = 9.0;
-    vec2 near = id;
+    vec2 near = id, v1 = vec2(0.0);
     for (int j = -1; j <= 1; j++) {
         for (int i = -1; i <= 1; i++) {
             vec2 g = vec2(float(i), float(j));
             vec2 o = g + 0.15 + hash22(id + g) * 0.7 - f;
             float d = dot(o, o);
-            if (d < f1) { f2 = f1; f1 = d; near = id + g; }
+            if (d < f1) { f2 = f1; f1 = d; near = id + g; v1 = o; }
             else if (d < f2) { f2 = d; }
         }
     }
@@ -253,7 +253,9 @@ vec3 realmLava(vec2 p, float fp, float worn, float t) {
 
     // Hot ground comes in fields tens of metres across, with cold crust between.
     float heat = smoothstep(0.02, 0.60, noise2(p * 0.017) + 0.45 * noise2(p * 0.061));
-    heat = max(heat, worn);
+    // Left alone a field glows; only a cut wake opens it full width and white-hot,
+    // or the hottest ground is a pale glare that hides the player's own line.
+    heat = max(max(heat * 0.58, worn), 0.13);    // [LANE WORLD] no seam is quite dead
     float wide = mix(0.015, 0.15, heat);
     float aa = fp / 2.7;
     float line = 1.0 - smoothstep(wide * 0.25, wide + aa, edge);
@@ -261,10 +263,14 @@ vec3 realmLava(vec2 p, float fp, float worn, float t) {
     line = mix(line, wide * 1.1, smoothstep(0.10, 0.45, aa));
     float breathe = 0.72 + 0.28 * noise2(p * 0.9 + vec2(t * 0.11, -t * 0.07));
 
-    float plate = hash22(near + 3.7).x;
+    // [LANE WORLD] a plate is a slab: its own small tilt, lips rounded into the crack
+    vec2 pr = hash22(near + 3.7);
+    float plate = pr.x;
     float by = 1.0 - smoothstep(0.0, 0.30, edge);
     float shade = mix(0.72, 1.18, plate) * mix(1.0, 0.62, by * (1.0 - smoothstep(0.10, 0.45, aa)));
-    return vec3(line * heat * breathe, shade, by);
+    float far = 1.0 - smoothstep(0.05, 0.40, aa);
+    tilt = ((pr - 0.5) * 0.30 - v1 * (0.10 + 0.85 * by * by)) * far;
+    return vec3(line * heat * breathe, shade, by * smoothstep(0.02, 0.5, heat) * far);
 }
 
 // -------------------------------------------------------------- micro-relief

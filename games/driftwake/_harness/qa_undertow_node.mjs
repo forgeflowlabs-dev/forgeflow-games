@@ -58,8 +58,11 @@ if (typeof w.bosses.recall === "function") {
     const v = build(); v.noPacks = true; v.addActivities(); const Q = v.quests; for (let i = 0; i < 900 && v.caches.readyRealm !== "cold"; i++) step(v);
     v.progression.graceUntil = 1e9; Q.main.cold = 4; Q._dirty = true; setLevel(v, 4); run(v, 2.5); const a = { text: Q.tracked.tracker, label: Q.waypoint && Q.waypoint.label, x: Q.waypoint && Q.waypoint.x, z: Q.waypoint && Q.waypoint.z };
     const isCache = Array.from(v.caches.x).some((x, i) => Math.abs(x - a.x) < .01 && Math.abs(v.caches.z[i] - a.z) < .01);
-    v.caches.isOpened = () => true; v.bounties.isKilled = () => true; run(v, 2.5); const b = { text: Q.tracked.tracker, label: Q.waypoint && Q.waypoint.label };
-    check("Grow stronger: below the Icewall's level the way leads to the nearest cache or bounty; with none left, the plain line", /level 6/.test(a.text) && (isCache || a.label === "Bounty") && a.text.length <= 60 && /level 6/.test(b.text) && b.text !== a.text, { a, b });
+    // [LANE STORY] the wait is a chapter of three deeds now: an unlit shrine or a trial may be the nearest work too.
+    const isShrine = v.shrine.positions.some((p) => Math.abs(p.x - a.x) < .01 && Math.abs(p.z - a.z) < .01 && !v.progression.isShrineLit("cold", p.id));
+    const chapter = Q.tracked.chapter ? Q.tracked.chapter.deeds.length : 0;
+    v.caches.isOpened = () => true; v.bounties.isKilled = () => true; Q.chapters._choose = () => []; Q.chapters.deserialize(null); run(v, 2.5); const b = { text: Q.tracked.tracker, label: Q.waypoint && Q.waypoint.label };
+    check("Grow stronger: below the Icewall's level three deeds are named and the way leads to the nearest; with nothing left, the plain line", /level 6/.test(a.text) && chapter === 3 && (isCache || isShrine) && a.text.length <= 60 && /level 6/.test(b.text) && b.text !== a.text, { a, b, chapter, isCache, isShrine });
 }
 {   // steady frames
     U.tier = 1; run(w, .5); if (typeof gc === "function") { for (let i = 0; i < 3000; i++) U.update(DT); gc(); const h = process.memoryUsage().heapUsed; for (let i = 0; i < 50000; i++) U.update(DT); gc(); const kb = (process.memoryUsage().heapUsed - h) / 1024; check("allocation: 50,000 updates keep nothing", kb < 64, +kb.toFixed(1)); } else check("allocation (needs --expose-gc)", false);

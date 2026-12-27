@@ -205,7 +205,12 @@
             shrineEvents: since(i0, "shrine:activated").map((e) => e.p.realm + ":" + e.p.id) };
     };
 
-    M.echo = () => ({
+    M.echo = async () => {
+        // One thing at a time: the box waits for the quest banner to leave.
+        await until(() => cls("#dw-dialogue", "show") && txt("#dw-dialogue .dl-who") === "The Echo", 14, 600);
+        return M.echoNow();
+    };
+    M.echoNow = () => ({
         show: cls("#dw-dialogue", "show"), who: txt("#dw-dialogue .dl-who"), text: txt("#dw-dialogue .dl-text"),
         current: SF().ui.dialogue.current ? SF().ui.dialogue.current.id : null,
         queued: (SF().ui.dialogue.queue || []).map((q) => q.id),
@@ -441,6 +446,8 @@
         sp._cdUntil[4] = 0;
         C.mana = C.manaMax;
         const flt0 = Array.from(document.querySelectorAll("#floaters .flt-t")).map((e) => e.textContent);
+        // A locked foe would pull the strike off the QA target and onto itself.
+        if (sp.lockOn) sp.lockOn.release();
         sp.cast(4);
         const p = sp._pending;
         if (p.key !== 4) return { err: "spikes not scheduled (unlocked? " + JSON.stringify(sp.unlocked) + ")" };
@@ -496,7 +503,8 @@
         const S = SF(), B = S.combat.bosses, r = reg(), i0 = M.log.length;
         const vx = S.character.position.x - B.ax, vz = S.character.position.z - B.az;
         const L = Math.hypot(vx, vz) || 1;
-        M.tp(B.ax + vx / L * 30, B.az + vz / L * 30, yawTo(B.ax, B.az));
+        // Inside the ring: a Warden cannot be hurt from outside it.
+        M.tp(B.ax + vx / L * 16, B.az + vz / L * 16, yawTo(B.ax, B.az));
         const live = await until(() => B.state === "live" && B.bossId > 0, 30, 1200);
         const name = B.row ? (B.row.bossName || B.row.name) : null;
         const stats = B.stats ? { name: B.stats.name, phase: B.stats.phase } : null;

@@ -323,7 +323,7 @@ export class Bounties {
     _site() {
         const t = this.realm;
         const ri = REALM_ORDER.indexOf(t);
-        const inst = (this.landmarks.instances || []).filter((s) => s.realm === t);
+        const inst = (this.landmarks.instances || []).filter((s) => s.realm === t && !s.wonder);
         const trials = this.ctx.trials && this.ctx.trials.readyRealm === t
             ? this.ctx.trials.trials : [];
         const cs = this.ctx.caches && this.ctx.caches.readyRealm === t ? this.ctx.caches : null;

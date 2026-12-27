@@ -443,9 +443,9 @@ uniform vec4 uBoltState;   // x seed, y fade 0..1, z,w spare
 
 layout(location = 0) out vec4 outColor;
 
-/// The same rime-light the telegraph uses (enemySkin.glsl.js TELL_COL): an
-/// incoming bolt and an incoming melee windup are the same warning.
-const vec3 BOLT_COL = vec3(0.40, 0.85, 1.00);
+/// The colour the telegraph uses (enemySkin.glsl.js uTell): an incoming bolt
+/// and an incoming melee windup are the same warning.
+uniform vec4 uTell;
 
 void main() {
     vec3 V = normalize(uCameraPos - vWorld);
@@ -458,7 +458,7 @@ void main() {
     float core = 1.0 - 0.55 * vUp;
     float flick = 0.88 + 0.12 * sin(uTime * 31.0 + uBoltState.x * 37.0);
 
-    vec3 color = BOLT_COL * (2.4 * core + 1.6 * rim) * flick * uBoltState.y;
+    vec3 color = uTell.rgb * (2.4 * core + 1.6 * rim) * flick * uBoltState.y;
     color = aerial(color, vWorld);
     outColor = vec4(color, 1.0);
 }
@@ -522,6 +522,9 @@ function _unitName(key) {
     // accepted on the way in; `_bodyFor` translates them.
     return u ? (u.key || u.slug || null) : null;
 }
+
+/** Wind-up glow by realm: rose on blue-white snow, white-gold on sand and ash. */
+const TELL_BY_REALM = { cold: [1.05, 0.26, 0.38], sand: [1.05, 0.92, 0.66], ash: [1.05, 0.92, 0.66] };
 
 export class MeshEnemies {
     /**
@@ -605,6 +608,8 @@ export class MeshEnemies {
         /** Scripted bosses: follow-through weight, and the clip slot to swing
          *  with (0 = the round-robin below). */
         this.hold = new Float32Array(SLOT_MAX);
+        /** The white flash of a hit taken, 1 -> 0. Rides uEnemyTint.a. */
+        this.hitGlow = new Float32Array(SLOT_MAX);
         this.pick = new Uint8Array(SLOT_MAX);
         this.submerge = new Float32Array(SLOT_MAX);
         this.dissolve = new Float32Array(SLOT_MAX);
@@ -627,6 +632,8 @@ export class MeshEnemies {
         this._insts = [];
         /** Parsed manifest.json. @type {object|null} */
         this.manifest = null;
+        /** Holds the skin program (see warmUpMesh). @type {any} */
+        this._keeper = null;
         /** The realm currently resident. @type {string|null} */
         this.realm = null;
         /** Background streaming promise, or null. @type {Promise<void>|null} */
@@ -656,6 +663,11 @@ export class MeshEnemies {
         this._gltf = new GLTFLoader();
         this._gltf.setDRACOLoader(this._draco);
 
+        /** The wind-up glow, shared by every body and bolt: `load()` recolours
+         *  it per realm, so it always stands off the ground behind it. */
+        this._tell = { value: new THREE.Vector4(1, 0.3, 0.42, 0.2) };
+        this._tellBoss = { value: new THREE.Vector4(1, 0.3, 0.42, 0.04) };
+
         // ---- the bolt pool ----------------------------------------------------
         this._boltGeo = buildBoltGeometry();
         this.boltMaterial = new THREE.RawShaderMaterial({
@@ -664,6 +676,7 @@ export class MeshEnemies {
             fragmentShader: shader(BOLT_FRAG),
             uniforms: Object.assign({}, globals, sky.uniforms, {
                 uBoltState: { value: new Float32Array(4) },
+                uTell: this._tell,
             }),
             side: THREE.DoubleSide,
             transparent: false,
@@ -725,6 +738,9 @@ export class MeshEnemies {
         }
 
         this.realm = realm;
+        const tc = TELL_BY_REALM[realm] || TELL_BY_REALM.cold;
+        this._tell.value.set(tc[0], tc[1], tc[2], 0.2);
+        this._tellBoss.value.set(tc[0], tc[1], tc[2], 0.04);
         // A realm switch starts a fresh background walk: the old `streaming`
         // promise belongs to the old realm's slug list, and holding on to it
         // made stream() a boot-only one-shot (audit 2026-08-10 — the other
@@ -993,6 +1009,8 @@ export class MeshEnemies {
                     // exist only so the first program build has something.
                     uEnemyState: { value: new Float32Array(4) },
                     uEnemyTint: { value: new Float32Array([1, 1, 1, 0]) },
+                    // A boss fills the screen: rim only, or he goes white.
+                    uTell: type.unit.tier >= 5 ? this._tellBoss : this._tell,
                 }
             ),
             // FrontSide, unlike the rider. `meshChar.js:427-429` takes
@@ -1011,10 +1029,51 @@ export class MeshEnemies {
             depthWrite: true,
             blending: THREE.NoBlending,
         });
-        mat.name = "enemySkin:" + type.slug;
+        // ONE name for every body. Three prints the material's name into the
+        // source, so a name per body gave each its own program and the driver
+        // cache never answered for the next one.
+        mat.name = "enemySkin";
         this.materials.push(mat);
         if (this.onMaterial) this.onMaterial(mat);
         return mat;
+    }
+
+    /**
+     * A body-shaped nothing that owns the skin program for the whole session.
+     *
+     * Every real body is built when it first spawns and freed with its realm, so
+     * the last one to go used to take the program with it: the first creature of
+     * the game, and of every realm after it, froze the frame for 0.8 s while the
+     * driver linked it again. This one is drawn once behind the loading screen
+     * (main.js warm-up list), then stays hidden and holds the reference.
+     * @param {number} x @param {number} y @param {number} z where it stands
+     * @returns {THREE.Object3D}
+     */
+    warmUpMesh(x, y, z) {
+        if (this._keeper) return this._keeper;
+        const g = new THREE.BufferGeometry();
+        const f = (a, n) => new THREE.BufferAttribute(new Float32Array(a), n);
+        g.setAttribute("position", f([-1, 0, 0, 1, 0, 0, 0, 2.4, 0], 3));
+        g.setAttribute("normal", f([0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+        g.setAttribute("uv", f([0, 0, 1, 0, 0.5, 1], 2));
+        g.setAttribute("skinIndex", new THREE.BufferAttribute(new Uint8Array(12), 4));
+        g.setAttribute("skinWeight", f([1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0], 4));
+        const map = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
+        map.colorSpace = THREE.SRGBColorSpace;
+        map.needsUpdate = true;
+        const mat = this._buildMaterial({ slug: "keeper", unit: { animRole: "", tier: 0 }, map });
+        this.materials.pop();            // not a resident body
+        const mesh = new THREE.SkinnedMesh(g, mat);
+        const bone = new THREE.Bone();
+        mesh.add(bone);
+        mesh.bind(new THREE.Skeleton([bone]));
+        mesh.name = "enemySkinKeeper";
+        mesh.frustumCulled = false;
+        mesh.position.set(x, y, z);
+        mesh.visible = false;
+        this.scene.add(mesh);
+        this._keeper = mesh;
+        return mesh;
     }
 
     // ====================================================================
@@ -1533,6 +1592,7 @@ export class MeshEnemies {
         this.flash[i] = 0;
         this.lunge[i] = 0;
         this.hold[i] = 0;
+        this.hitGlow[i] = 0;
         this.pick[i] = 0;
         this.submerge[i] = 0;
         this.dissolve[i] = 0;
@@ -1832,6 +1892,7 @@ export class MeshEnemies {
             // ---- per-draw box -------------------------------------------------
             inst.state[0] = this.flash[i];
             inst.state[1] = this.dissolve[i];
+            inst.tint[3] = this.hitGlow[i];
 
             // ---- (c) + (d) ------------------------------------------------------
             root.updateMatrixWorld(true);
@@ -2118,6 +2179,14 @@ export class MeshEnemies {
 
     /** @returns {void} */
     dispose() {
+        if (this._keeper) {
+            this.scene.remove(this._keeper);
+            this._keeper.geometry.dispose();
+            this._keeper.skeleton.dispose();
+            this._keeper.material.uniforms.baseColorMap.value.dispose();
+            this._keeper.material.dispose();
+            this._keeper = null;
+        }
         // RETIRE THE SLOTS FIRST. `enemies.js` does not know this layer can be
         // torn down and goes on calling `update()` (main.js:655) on the very
         // next frame; `update()` walks `used[]` and drives `_slotInst[i].root`.

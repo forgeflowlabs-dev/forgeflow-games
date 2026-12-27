@@ -81,6 +81,24 @@ const CSS = `
   font: 600 11.5px/1.3 "Segoe UI", system-ui, sans-serif; color: #ffcf8a;
 }
 #dw-tracker.under .qt-under { display: block; }
+#dw-tracker .qt-deeds { margin-top: 7px; display: none; }
+#dw-tracker.chapter .qt-deeds { display: block; }
+#dw-tracker .qt-deed { position: relative; padding-left: 18px; margin-top: 4px;
+  font: 500 12px/1.3 "Segoe UI", system-ui, sans-serif; color: rgba(226, 241, 250, 0.92); }
+#dw-tracker .qt-deed::before { content: ""; position: absolute; left: 1px; top: 3px; width: 8px; height: 8px;
+  border: 1.5px solid var(--qt-accent); border-radius: 2px; transform: rotate(45deg); box-sizing: border-box; }
+#dw-tracker .qt-deed.done { color: rgba(205, 228, 244, 0.55); }
+#dw-tracker .qt-deed.done::before { background: var(--qt-accent); opacity: 0.7; }
+/* A narrow window (a phone held upright): under the health bars, not over them. */
+@media (max-width: 600px) {
+  #dw-tracker { top: calc(98px * var(--dw-ui, 1)) !important; width: 228px; }
+  body.dw-touch #dw-tracker { top: calc(138px * var(--dw-ui, 1)) !important; }
+}
+@media (max-height: 480px) {
+  #dw-tracker { padding: 7px 10px 8px; }
+  #dw-tracker .qt-title { font-size: 13px; margin-top: 3px; }
+  #dw-tracker .qt-side { display: none; }
+}
 #dw-tracker .qt-progrow { display: none; align-items: center; gap: 9px; margin-top: 7px; }
 #dw-tracker.prog .qt-progrow { display: flex; }
 #dw-tracker .qt-prog {
@@ -195,7 +213,7 @@ export class QuestTracker {
         el.id = "dw-tracker";
         el.innerHTML =
             '<div class="qt-kicker"></div><div class="qt-title"></div>' +
-            '<div class="qt-text"></div><div class="qt-under"></div>' +
+            '<div class="qt-text"></div><div class="qt-under"></div><div class="qt-deeds"></div>' +
             '<div class="qt-progrow"><div class="qt-prog"><div class="qt-fill"></div></div>' +
             '<span class="qt-count"></span></div>' +
             '<div class="qt-meta"><span class="qt-label"></span>' +
@@ -206,6 +224,7 @@ export class QuestTracker {
         this._title = el.querySelector(".qt-title");
         this._text = el.querySelector(".qt-text");
         this._under = el.querySelector(".qt-under");
+        this._deeds = el.querySelector(".qt-deeds");
         this._fill = el.querySelector(".qt-fill");
         this._label = el.querySelector(".qt-label");
         this._meta = el.querySelector(".qt-meta");
@@ -216,6 +235,8 @@ export class QuestTracker {
         /** Last written whole metre (-1 = blank). */
         this._m = -2;
         this._flashT = 0;
+        this._chId = "";
+        this._chOn = false;
         el.style.setProperty("--qt-accent", realmAccent(ctx, this.realm));
 
         // ------------------------------------------------------------ bus
@@ -342,10 +363,12 @@ export class QuestTracker {
         this._title.textContent = p.title || (st ? st.title : "");
         // Under-level: the engine swaps the tracker for the floor line; the
         // objective itself stays on screen, the floor line goes under it.
-        const under = p.underLevel > 0;
+        const ch = p.chapter || null;
+        const under = p.underLevel > 0 && !ch;
         this._text.textContent = under && st ? st.tracker : (p.tracker || "");
         this._under.textContent = under ? p.tracker : "";
         this.el.classList.toggle("under", under);
+        this._chapter(ch);
         const pr = p.progress;
         const prog = !!(pr && pr.need > 0);
         this.el.classList.toggle("prog", prog);
@@ -357,11 +380,29 @@ export class QuestTracker {
             this._count.textContent = "";
         }
         this._writeKicker();
-        if (prevId !== p.stepId && prevId !== null) {
+        const chId = ch ? ch.id : "";
+        const turned = chId !== this._chId;
+        this._chId = chId;
+        if ((prevId !== p.stepId || turned) && prevId !== null) {
             this.el.classList.remove("flash");
             void this.el.offsetWidth;
             this.el.classList.add("flash");
             this._flashT = 0.9;
+        }
+    }
+
+    /** The three deeds of a wait (quests/storyChapters.js), or nothing. */
+    _chapter(ch) {
+        this.el.classList.toggle("chapter", !!ch);
+        if (!!ch !== this._chOn) { this._chOn = !!ch; this._sideDirty = true; }
+        this._deeds.innerHTML = "";
+        if (!ch) return;
+        this._title.textContent = ch.title;
+        for (let i = 0; i < ch.deeds.length; i++) {
+            const d = document.createElement("div");
+            d.className = "qt-deed" + (ch.deeds[i].done ? " done" : "");
+            d.textContent = ch.deeds[i].text;
+            this._deeds.appendChild(d);
         }
     }
 
@@ -443,7 +484,7 @@ export class QuestTracker {
             }
         }
         const C = this.ctx.caches;
-        if (lines.length < 2 && C && typeof C.counts === "function") {
+        if (lines.length < 2 && !this._chOn && C && typeof C.counts === "function") {
             const n = C.counts(this.realm);
             const tpl = STORY.ui && STORY.ui.side ? STORY.ui.side.caches : "Relic caches found {found}/{total}";
             lines.push(["", fill(tpl, { found: n.found, total: n.total })]);

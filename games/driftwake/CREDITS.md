@@ -40,9 +40,10 @@ Additions made here, none of which exist upstream:
   Sonniss GDC 2024 cuts for the spell one-shots (glass/ice fractures for Crystallise, water
   surge, eruption, rising whorl, jump whoosh) and the three loop beds the voices adopt into
   their filter chains (wind, board-on-snow slide, stream). See **Assets** below.
-- **A music bed** — a recorded 60 s loop, `assets/audio/music/hollow-wave.mp3`, wired through
-  the FFG shell. `runtime/music.js`, a standing Web Audio graph that synthesises a bed live,
-  remains in the tree as the fallback if that file fails to load or decode.
+- **A score and a music director** — fourteen original pieces (`src/audio/compose_score.py`) chosen by
+  `src/audio/score.js` from what the game is doing. The recorded 60 s loop `hollow-wave.mp3` stays
+  one of the Cold pieces and the fallback if the score cannot load; `runtime/music.js` remains
+  the fallback behind that.
 - **The FFG game shell** — title menu, How-to-Play, Settings, Esc pause (`runtime/ffg_shell.js`,
   `game_controls.js`), shared with the other ForgeFlow Games titles.
 - **A fourth quality preset, `performance`** — measured on the verification machine; upstream
@@ -135,9 +136,9 @@ No other image files, no fonts beyond the system stack.
 
 ### Audio files that do ship
 
-Twenty-one files under `assets/audio/`, **948,666 bytes (926 KiB)** in total: nine Kenney
-sound effects (38,382 B), eleven Sonniss GDC 2024 cuts (429,577 B), one music track
-(480,707 B).
+Thirty-five files under `assets/audio/`, **7,813,952 bytes** in total: nine Kenney
+sound effects (38,382 B), eleven Sonniss GDC 2024 cuts (429,577 B), one recorded music track
+(480,707 B) and fourteen pieces of the game's own score (6,865,286 B).
 
 #### Sound effects — Kenney, CC0
 
@@ -199,6 +200,28 @@ decoded buffer to `src/audio/voices.js`, which swaps it under its existing filte
 Every voice keeps its synthesised construction as the live fallback for a failed fetch or
 decode (`src/audio/voices.js`, `src/audio/graph.js`), so the game is never silent while it
 loads and never depends on an asset arriving.
+
+#### The score — written and synthesised for this game
+
+Fourteen mp3 files under `assets/audio/score/` (96 kbps, 44.1 kHz stereo): `title`, two
+exploring pieces each for Cold, Sand and Ash (`cold_a` … `ash_b`), `combat_a`, `combat_b`,
+two boss layers (`boss_a`, `boss_b`), `victory`, `death` and `ending`.
+
+**Original work.** Every note and instrument is in `src/audio/compose_score.py` (numpy
+synthesis, a synthesised reverb, mastering to a stated loudness). No samples, no recordings,
+no AI audio service, no third-party melody, so there is no third-party licence to carry.
+Re-running the script reproduces the files. Beds are mastered to about -18.5 LUFS integrated,
+fights and stings between -16 and -19.5. Loops carry one second of wrap-around audio either
+side; `src/audio/score.js` loops the window inside it, so decoder padding cannot make a click.
+
+No third-party music was added. The tracks listed in the shared asset folder's manifest
+(`forgeflow-games-assets/music`) were **not** used: their entries give only bare file links,
+with no page stating an author or a licence for them.
+
+#### Cue sounds — synthesised
+
+The dodge, lock-on, interface, progress, boss, warning and enemy cues have no files at all:
+`src/audio/cues.js` synthesises them in the browser from its own recipes. Original work.
 
 #### Music — the owner's own work
 

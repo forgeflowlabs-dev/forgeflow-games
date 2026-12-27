@@ -7,17 +7,24 @@
  *                                              `tryInteract()`, lane W)
  *   2. an activated shrine within 7 m       -> shrine menu (ui/shrineMenu.js
  *                                              `reach` / `open()`, lane R)
- *   3. the Echo is speaking                 -> finish the typing line, or
+ *   3. the Echo is speaking, and there is no other key for it (a controller,
+ *      a touch screen, a bare probe)        -> finish the typing line, or
  *                                              move to the next one
  *                                              (ui/dialogue.js `skip()`)
+ *      On a keyboard the skip has its OWN key (teachKeys "skip"), so E on the
+ *      way to a shrine can never throw a line away.
  * Nothing fires while a reward modal (`anyModalOpen()`) or a lane-U panel
  * (`input.panel`) owns the keyboard — those take E themselves.
  *
  * Why the dialogue comes LAST: E is "interact" first. The Echo mostly speaks
  * AT a shrine (its first activation) — a press there means "open the
  * shrine"; the line pauses under the menu (the modal freezes game time, which
- * the typewriter runs on) and carries on after it. With nothing in reach, E
- * is the skip key (QUEST §7: "E to skip").
+ * the typewriter runs on) and carries on after it.
+ *
+ * On the stage (ui/storyStage.js) the prompts take their turn too: what is in
+ * reach comes before a lesson or a toast, a cache's prompt before the Echo,
+ * and the shrine's own prompt after the Echo has finished (E opens the shrine
+ * all the same).
  *
  * Lane W's caches read `input.interactPressed` themselves unless told not to
  * (wiring (a) in caches.js); this router takes wiring (b): it sets
@@ -36,6 +43,7 @@ import { input as coreInput } from "../core/input.js";
 import { anyModalOpen } from "./boonPick.js";
 import { STORY } from "../quests/storyText.js";
 import { hudShown } from "./questTracker.js";
+import { keyName, skipIsInteract, onKeyNames } from "./teachKeys.js";
 
 const CSS = `
 #dw-prompt {
@@ -88,6 +96,19 @@ export class Interact {
         this._name = el.querySelector(".ip-name");
         this._show = false;
         this._shownId = "";
+        this._keyEl = el.querySelector(".ip-key");
+        this._keyEl.textContent = keyName("interact");
+        this._offKeys = onKeyNames(() => { this._keyEl.textContent = keyName("interact"); });
+        const stage = this.stage = ctx.stage || null;
+        if (stage) {
+            const C = () => this.ctx.caches;
+            stage.add({ name: "cache", rank: 20, long: false,
+                // Riding straight past one at speed does not interrupt anybody.
+                cut: () => !this.ctx.character || this.ctx.character.speed < 9,
+                wants: () => !!(C() && C().interactTarget >= 0) });
+            stage.add({ name: "prompt", rank: 60, long: false, yields: true,
+                wants: () => this._shrineId() !== "" });
+        }
         /** Probe surface: what each press did. */
         this.stats = { presses: 0, typing: 0, cache: 0, shrine: 0, dialogue: 0, none: 0, blocked: 0, last: "" };
         ctx.interact = this;
@@ -108,13 +129,19 @@ export class Interact {
         if (anyModalOpen() || this.input.panel) r = "blocked";
         else if (C && C.interactTarget >= 0 && C.tryInteract()) r = "cache";
         else if (sm && sm.reach && sm.open(sm.reach)) r = "shrine";
-        else if (dl && dl.active) {
+        else if (dl && dl.active && (!ctx.stage || skipIsInteract())) {
             const typing = dl.typing;
             if (dl.skip()) r = typing ? "typing" : "dialogue";
         }
         this.stats[r]++;
         this.stats.last = r;
         return r;
+    }
+
+    /** The lit shrine in reach, "" for none. */
+    _shrineId() {
+        const sm = this.ctx.shrineMenu, C = this.ctx.caches;
+        return sm && !sm.isOpen && sm.reach && !(C && C.interactTarget >= 0) ? sm.reach : "";
     }
 
     /** @param {number} dt */
@@ -125,10 +152,10 @@ export class Interact {
         if (C0 && C0.readsInput) C0.readsInput = false;
         if (dt !== 0 && this.input.interactPressed) this.press();
 
-        const sm = this.ctx.shrineMenu;
-        const C = this.ctx.caches;
-        const id = sm && !sm.isOpen && sm.reach && !(C && C.interactTarget >= 0) ? sm.reach : "";
-        const show = id !== "" && hudShown(this.input, this.ctx.overlay) && !anyModalOpen();
+        const id = this._shrineId();
+        const show = id !== "" && hudShown(this.input, this.ctx.overlay) && !anyModalOpen() &&
+            (this.stage === null || this.stage.on("prompt"));
+        if (this.stage && C0) C0.showPrompt = this.stage.on("cache");
         if (id !== this._shownId && id !== "") {
             this._shownId = id;
             const realm = this.ctx.getRealm ? this.ctx.getRealm() : "cold";
@@ -145,6 +172,7 @@ export class Interact {
     setRealm(token) { this._shownId = ""; }
 
     dispose() {
+        if (this._offKeys) this._offKeys();
         if (this.el.parentNode) this.el.parentNode.removeChild(this.el);
     }
 }

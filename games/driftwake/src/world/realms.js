@@ -293,7 +293,7 @@ export const REALMS = {
          *  (atmosphere.glsl.js:110), written every frame by Sky.update()
          *  (sky.js:414-416). Weather SCALES these; it does not replace them. */
         fog: {
-            density: 0.0072,                // settings.js:59  — /m
+            density: 0.0056,                // [LANE WORLD] was 0.0072 (settings.js:59)  — /m
             heightFalloff: 0.045,           // settings.js:60  — /m
             /** [derived] 1/heightFalloff = 22.2 m — stated at atmosphere.glsl.js:214. */
             scaleHeightM: 22.2,
@@ -610,7 +610,7 @@ export const REALMS = {
         },
 
         fog: {
-            density: 0.0115,
+            density: 0.0050,                // [LANE WORLD] was 0.0115: silhouettes at 200 m
             /** THE INVERSION: dust settles, so a STEEPER falloff than Cold's. */
             heightFalloff: 0.070,
             /** [derived] 1/0.070 = 14.3 m — the haze sits below the dune crests. */
@@ -844,7 +844,9 @@ export const REALMS = {
             /** [derived] B/R ratio 0.902 — held. The magnitude carries the
              *  +25% readability cap (owner 2026-08-13) like the loose/rock
              *  rows below: measured base [0.082,0.076,0.074]. */
-            albedo: [0.102, 0.095, 0.092],
+            // [LANE WORLD] basalt, and cool: the low sun is orange enough
+            // that any warm albedo reads as brown sand.
+            albedo: [0.029, 0.037, 0.055],
             roughness: 0.93,
             f0: 0.040,                      // slag glass > quartz
             thickness: 0.12,                // ash transmits nothing
@@ -867,7 +869,7 @@ export const REALMS = {
              *  failing the 2026-08-13 readability bar (mean 0.46 x Cold). */
             wrapAmount: [0.34, 0.11],
             bounceCoef: 0.30,
-            compressCol: [0.060, 0.055, 0.054], // packed ash goes to soot (+25% cap)
+            compressCol: [0.026, 0.028, 0.034], // packed ash goes to soot (+25% cap)
             compressRough: 0.66,
             compressThick: 0.05,
             iceCol: [0.16, 0.075, 0.055],   // the ice channel becomes cooled slag
@@ -877,7 +879,7 @@ export const REALMS = {
             /** +25% (the sanctioned readability cap, owner 2026-08-13) off the
              *  measured [0.135,0.125,0.120] base — fresh ash fluff, unpacked,
              *  scatters more than the packed plate it sits on. */
-            looseCol: [0.169, 0.156, 0.150],
+            looseCol: [0.135, 0.140, 0.158],
             looseRough: 0.95,
             rockColA: [0.030, 0.028, 0.028],
             rockColB: [0.094, 0.078, 0.070], // +25%, same cap as looseCol
@@ -958,7 +960,10 @@ export const REALMS = {
              *  the +60 m sight-line (a whole frame of sun-away faces) was the
              *  last spot under the readability bar, swinging with cloud noise
              *  around 0.55 x Cold until this notch. */
-            density: 0.0200,
+            // [LANE WORLD] 0.0200 / start 8 / strength 1.45 left 3% of a landmark's
+            // own light at 100 m: nothing on this plate could be seen. The dark
+            // faces the smoke used to lift now have the crust's own glow.
+            density: 0.0060,
             /** Smoke rises, so a SHALLOWER falloff than Cold's — the opposite of
              *  Sand. */
             heightFalloff: 0.026,
@@ -969,7 +974,7 @@ export const REALMS = {
              *  filling the basin is the mood-consistent way to lift the
              *  sun-away dune faces, which otherwise have only the tiny ash
              *  SH to live on. */
-            aerialStrength: 1.45,
+            aerialStrength: 1.05,
             /** What fills a SHORT path. In smoke the answer is the horizon band,
              *  not the dome — hence the low tilt and the blurrier mip. */
             nearSkyTilt: 0.12,

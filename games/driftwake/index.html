@@ -203,6 +203,159 @@
     }
 
     #hint.show { opacity: 1; }
+
+    /* ------------------------------------------- [LANE CONTROLS] comfort */
+
+    :root { --dw-ui: 1; }
+    * { scrollbar-width: thin; scrollbar-color: rgba(140, 185, 215, 0.42) transparent; }
+
+    /* Screen text is never under 12 px at 100%. */
+    #hud .hud-val, #hud .hud-glass, #dw-compass .cp-dist, #minimap .mm-n,
+    #spellbar .sb-bind, #spellbar .sb-lock, #hint,
+    #dw-tracker .qt-kicker, #dw-tracker .qt-under, #dw-tracker .qt-meta,
+    #dw-tracker .qt-count, #dw-tracker .qt-sl, #dw-banner .tb-kick,
+    .dw-toast .tt-kick, .dw-toast .tt-sub, #dw-dialogue .dl-who,
+    #dw-dialogue .dl-more, #dw-prompt .ip-key, #wa-prompt .wa-key,
+    #wa-trial .wa-t-name, #wa-trial .wa-t-sub, #xphud .xp-level, .dw-glass,
+    #dw-driftmark .dwr-kicker, #dw-driftmark .dwr-chip i, #dw-driftmark .dwr-chip b span,
+    .dwr-kicker, .dwr-foot, .dwr-key, .dwr-rowlabel, .dwr-chip i, .dwr-navb span,
+    .dwr-sec, .dwr-sname i, .dwr-slot i, .dwu-kicker, .dwu-chip-title, .dwu-tab span,
+    .dwu-foot, .dwu-sec, .dwu-sub, .dwu-row .rt, .dwu-pill, .dwu-stat i, .dwu-stat small,
+    .dwm-mark i, #dw-intro .in-kick, #dw-intro .in-skip, #dw-ending .en-who,
+    #dw-ending .en-h, #dw-ending .en-skip { font-size: 12px !important; }
+    #spellbar .sb-slot.locked .sb-bind { display: none; }
+    #dw-prompt .ip-key, #wa-prompt .wa-key { width: auto !important; min-width: 24px; padding: 0 5px; }
+    /* World-space labels follow the size setting through their type. */
+    #enemybars .eb-name, #enemybars .st-slow, #floaters .flt-stun { font-size: calc(12px * var(--dw-ui)) !important; }
+
+    /* Size: each block grows from the corner it is pinned to. */
+    #hud, #dw-compass, #wa-trial, #dw-banner, #dw-prompt, #wa-prompt, #dw-driftmark,
+    #minimap, #spellbar, #hint, #dw-dialogue, #xphud, #dw-tracker, #dw-toasts, #dw-hints {
+        scale: var(--dw-ui);
+    }
+    #hud, #dw-compass, #wa-trial, #dw-banner, #dw-prompt, #wa-prompt, #dw-driftmark { transform-origin: 0 0; }
+    #minimap, #spellbar, #hint, #dw-dialogue, #xphud, #dw-hints { transform-origin: 0 100%; }
+    #dw-tracker, #dw-toasts { transform-origin: 100% 0; }
+    #dw-banner { top: calc(142px * var(--dw-ui)) !important; }
+    #dw-toasts { top: calc(196px * var(--dw-ui)) !important; }
+    #wa-trial { top: calc(58px * var(--dw-ui)) !important; }
+    #spellbar { bottom: calc(42px * var(--dw-ui)) !important; }
+    #minimap { bottom: calc(42px * var(--dw-ui)) !important; }
+    #xphud { bottom: calc(96px * var(--dw-ui)) !important; }
+    #dw-dialogue { bottom: calc(178px * var(--dw-ui)) !important; }
+    /* Story hints sit above the bar, out of the middle of the view. */
+    #dw-hints { top: auto !important; bottom: calc(124px * var(--dw-ui)) !important; }
+    #hint { bottom: 6px !important; max-width: calc((100vw - 320px) / var(--dw-ui)) !important; line-height: 1.4; }
+
+    body.dw-contrast #hud, body.dw-contrast #spellbar, body.dw-contrast #minimap { opacity: 1; }
+    body.dw-contrast .hud-bar, body.dw-contrast .hud-glass, body.dw-contrast .sb-slot,
+    body.dw-contrast #minimap, body.dw-contrast #dw-tracker, body.dw-contrast .dw-toast,
+    body.dw-contrast #dw-banner, body.dw-contrast .dw-hint, body.dw-contrast #dw-dialogue,
+    body.dw-contrast #dw-prompt, body.dw-contrast #wa-prompt, body.dw-contrast #wa-trial {
+        background: #000 !important; border: 2px solid #fff !important;
+    }
+    body.dw-contrast #dw-tracker *, body.dw-contrast .dw-toast *, body.dw-contrast #dw-banner *,
+    body.dw-contrast .dw-hint, body.dw-contrast #dw-dialogue *, body.dw-contrast #dw-prompt *,
+    body.dw-contrast .hud-val, body.dw-contrast .hud-glass *, body.dw-contrast .sb-bind,
+    body.dw-contrast #hint { color: #fff !important; }
+    body.dw-contrast #hint { background: #000; opacity: 0; padding: 2px 8px; }
+    body.dw-contrast #hint.show { opacity: 1; }
+
+    body.dw-lowflash #hurtfx.show { opacity: 0.35; }
+    body.dw-lowflash .sb-slot.cast, body.dw-lowflash #hud .hud-mana.deny { animation: none; }
+
+    /* Controller focus, the map pointer. */
+    .dw-focus { outline: 3px solid #ffe27a !important; outline-offset: 2px; }
+    body.dw-pad .dwr-btn:focus, body.dw-pad .dwr-chip.focus { outline-color: #ffe27a; }
+    #dw-cursor { position: fixed; left: -11px; top: -11px; width: 22px; height: 22px; z-index: 90;
+        border: 3px solid #ffe27a; border-radius: 50%; box-shadow: 0 0 6px #000; pointer-events: none; display: none; }
+    #dw-cursor.on { display: block; }
+
+    /* Settings pages. */
+    .ac-panel { width: min(640px, 94vw); max-height: calc(100vh - 200px); overflow-y: auto; }
+    .ac-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; align-items: center; }
+    .ac-slide { display: block; font-size: 13px; }
+    .ac-slide input { width: 100%; accent-color: #7CFC9A; margin-top: 6px; }
+    .ac-row { display: flex; justify-content: space-between; gap: 8px; }
+    .ac-toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px;
+        padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(160, 200, 255, 0.35);
+        background: rgba(20, 28, 44, 0.85); color: #dfe8f4; cursor: pointer; font: 600 13px/1.25 "Segoe UI", system-ui, sans-serif; text-align: left; }
+    .ac-toggle.set b { color: #7CFC9A; }
+    .ac-note { font-size: 13px; line-height: 1.4; margin: 4px 0 8px; color: #cfe0f2; }
+    .ac-bind { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.1fr; gap: 6px; align-items: center; margin: 3px 0; font-size: 13px; }
+    .ac-head { font-size: 12px; opacity: 0.7; }
+    .ac-pad { font-size: 12px; opacity: 0.75; }
+    .ac-key { min-height: 28px; border-radius: 6px; border: 1px solid rgba(160, 200, 255, 0.35);
+        background: rgba(20, 28, 44, 0.85); color: #eaf6ff; cursor: pointer; font: 600 13px "Segoe UI", system-ui, sans-serif; }
+    .ac-key.wait { border-color: #ffe27a; color: #ffe27a; }
+    .ac-reset { justify-content: center; width: 100%; margin: 8px 0; }
+
+    @media (max-height: 520px) {
+        .ffg-shell-overlay { gap: 6px !important; }
+        .ffg-shell-overlay > div[style*="font-size:34px"] { font-size: 22px !important; margin: 0 !important; }
+        .ffg-shell-overlay > button { padding: 6px 18px !important; }
+        .ac-panel { max-height: calc(100vh - 140px); padding: 8px 14px !important; }
+        .ac-tabs button { padding: 5px 10px !important; }
+    }
+
+    /* Touch screens. */
+    #dw-touch { display: none; position: fixed; inset: 0; z-index: 53; touch-action: none; user-select: none; -webkit-user-select: none; }
+    #dw-touch.on { display: block; }
+    #dw-touch .tc-look { position: absolute; inset: 0; }
+    #dw-touch .tc-move { position: absolute; left: 0; bottom: 0; width: 40%; height: 62%; }
+    #dw-touch .tc-stick { position: fixed; left: -56px; top: -56px; width: 112px; height: 112px; border-radius: 50%;
+        border: 2px solid rgba(200, 230, 250, 0.45); background: rgba(10, 16, 22, 0.3); display: none; pointer-events: none; }
+    #dw-touch .tc-stick.on { display: block; }
+    #dw-touch .tc-stick i { position: absolute; left: 32px; top: 32px; width: 44px; height: 44px; border-radius: 50%; background: rgba(200, 230, 250, 0.55); }
+    #dw-touch button { position: absolute; touch-action: none; border-radius: 50%; border: 2px solid rgba(180, 220, 245, 0.55);
+        background: rgba(10, 16, 22, 0.55); color: #eef8ff; font: 600 13px "Segoe UI", system-ui, sans-serif; }
+    #dw-touch button.down { background: rgba(120, 190, 230, 0.6); }
+    #dw-touch .tc-btn { width: 60px; height: 60px; }
+    #dw-touch .bolt { width: 80px; height: 80px; right: calc(14px + env(safe-area-inset-right)); bottom: calc(18px + env(safe-area-inset-bottom)); }
+    #dw-touch .jump { right: calc(104px + env(safe-area-inset-right)); bottom: calc(12px + env(safe-area-inset-bottom)); }
+    #dw-touch .dodge { right: calc(100px + env(safe-area-inset-right)); bottom: calc(82px + env(safe-area-inset-bottom)); }
+    #dw-touch .surf { right: calc(20px + env(safe-area-inset-right)); bottom: calc(110px + env(safe-area-inset-bottom)); }
+    #dw-touch .lock { right: calc(92px + env(safe-area-inset-right)); bottom: calc(152px + env(safe-area-inset-bottom)); }
+    #dw-touch .use { right: calc(172px + env(safe-area-inset-right)); bottom: calc(44px + env(safe-area-inset-bottom)); }
+    #dw-touch .tc-top { position: absolute; left: calc(10px + env(safe-area-inset-left)); top: calc(92px * var(--dw-ui) + env(safe-area-inset-top)); display: flex; gap: 6px; }
+    #dw-touch .tc-top button { position: static; border-radius: 9px; min-width: 56px; height: 36px; }
+    body.dw-touch #spellbar.show { pointer-events: auto; touch-action: none; }
+    body.dw-touch #spellbar { bottom: calc(8px + env(safe-area-inset-bottom)) !important; gap: 6px; }
+    body.dw-touch #spellbar .sb-bind, body.dw-touch #hint { display: none; }
+    body.dw-touch #hud { left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); width: 230px; }
+    body.dw-touch #minimap { left: calc(10px + env(safe-area-inset-left)); bottom: auto !important;
+        top: calc(136px * var(--dw-ui) + env(safe-area-inset-top)); scale: calc(var(--dw-ui) * 0.66); transform-origin: 0 0; }
+    body.dw-touch #dw-tracker { right: calc(10px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 236px; }
+    body.dw-touch #dw-dialogue { bottom: calc(64px * var(--dw-ui)) !important; width: min(380px, 46vw); }
+    body.dw-touch #xphud { bottom: calc(60px * var(--dw-ui)) !important; }
+    body.dw-touch #dw-hints { bottom: calc(92px * var(--dw-ui)) !important; }
+    body.dw-touch.dw-playing #__ff_controls__ { display: none !important; }
+
+    /* A phone on its side: the shrine and pick cards fit, and scroll if they must. */
+    @media (max-height: 520px) {
+        body #dw-shrine .dwr-panel, body #dw-boonpick .dwr-panel { max-height: calc(100vh - 8px); overflow-y: auto; touch-action: pan-y; padding: 8px 16px 6px; }
+        body #dw-shrine .dwr-title, body #dw-boonpick .dwr-title { margin: 3px 0 6px; font-size: 18px; }
+        body #dw-shrine .dwr-purse { margin-bottom: 6px; }
+        body #dw-shrine .dwr-body { min-height: 0; }
+        body #dw-shrine .dwr-nav { gap: 3px; }
+        body #dw-shrine .dwr-navb { padding-top: 7px; padding-bottom: 7px; }
+        body #dw-shrine .dwr-pane { max-height: calc(100vh - 92px); touch-action: pan-y; }
+    }
+    body.dw-touch #dw-shrine .dwr-head { padding-right: 84px; }
+    @media (max-height: 520px) { body:not(.dw-touch) #dw-prompt, body:not(.dw-touch) #wa-prompt { bottom: calc(98px * var(--dw-ui)) !important; } }
+    #dw-close { display: none; position: fixed; z-index: 92; right: calc(8px + env(safe-area-inset-right)); top: calc(4px + env(safe-area-inset-top));
+        min-width: 72px; height: 36px; border-radius: 9px; border: 2px solid rgba(180, 220, 245, 0.55); background: rgba(10, 16, 22, 0.9);
+        color: #eef8ff; font: 600 13px "Segoe UI", system-ui, sans-serif; }
+    #dw-close.on { display: block; }
+    #dw-rotate { display: none; position: fixed; inset: 0; z-index: 95; place-items: center; text-align: center; background: rgba(5, 9, 15, 0.94); }
+    #dw-rotate.on { display: grid; }
+    /* On menus it is a strip, so the title can still be used upright. */
+    #dw-rotate.soft { inset: auto 0 0 0; background: rgba(5, 9, 15, 0.82); padding: 10px; pointer-events: none; }
+    #dw-rotate.soft i { display: none; }
+    #dw-rotate i { display: block; width: 46px; height: 78px; margin: 0 auto 18px; border: 3px solid #cfe4f2; border-radius: 10px; animation: dw-turn 2.2s ease-in-out infinite; }
+    #dw-rotate b { display: block; font-size: 18px; font-weight: 500; }
+    #dw-rotate span { display: block; margin-top: 6px; font-size: 13px; color: var(--frost-dim); }
+    @keyframes dw-turn { 0%, 25% { transform: rotate(0); } 70%, 100% { transform: rotate(-90deg); } }
 </style>
 </head>
 <body>

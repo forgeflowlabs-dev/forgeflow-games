@@ -69,7 +69,7 @@ const CSS = `
 #minimap canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 #minimap .mm-n {
   position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
-  font: 600 9px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
   color: rgba(205, 228, 244, 0.8);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }

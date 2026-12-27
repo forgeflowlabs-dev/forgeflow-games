@@ -141,7 +141,7 @@ layout(location = 0) out vec4 outColor;
 /// flares (enemyVis.js:119 CORE_COL). Deliberate — a player who has learned
 /// "cyan glow means it is about to hit you" keeps that reading when the shard
 /// constructs are replaced by real bodies.
-const vec3 TELL_COL = vec3(0.40, 0.85, 1.00);
+uniform vec4 uTell;               // rgb by realm (never the ground's own hue), a = body fill
 /// Death's ember: the complement, so a death never reads as another windup.
 const vec3 EMBER_COL = vec3(1.00, 0.62, 0.28);
 
@@ -248,7 +248,11 @@ ${spells ? `
     // player is being told how long is left, which is the entire contract.
     float rim = pow(1.0 - NdotV, 2.4);
     float pulse = 0.85 + 0.15 * sin(uTime * 26.0 + seed * 31.0);
-    color += TELL_COL * flash * pulse * (0.55 * rim + 0.18 * flash);
+    color += uTell.rgb * flash * pulse * (0.62 * rim + uTell.a * flash);
+
+    // A hit taken: the whole body answers for an eighth of a second, whatever
+    // hit it. White, so it can never be read as the tell above.
+    color += vec3(1.0, 0.97, 0.92) * uEnemyTint.a * uEnemyTint.a * (0.16 + 0.5 * rim);
 
     // Death: the light goes out of it. The BODY's motion is the death clip
     // plus the root sink in meshEnemies.js (which the cascades and the prepass

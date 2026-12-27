@@ -41,6 +41,8 @@ export const S = {
      * whose spare GPU time varies, not a quality rung.
      */
     dynamicResolution: false,
+    /** Redraw the far shadow maps every 2nd / 4th frame (render/shadows.js). */
+    shadowStagger: false,
     /** Frame rate `dynamicResolution` aims at. Only read while that is on. */
     dynamicTargetFps: 60,
 
@@ -56,7 +58,7 @@ export const S = {
     ambientBlue: 1.0, // strength of the cool shadow shift
 
     // ------------------------------------------------------------- atmosphere
-    fogDensity: 0.0072,
+    fogDensity: 0.0056,   // the Cold realm's own value (world/realms.js)
     fogHeightFalloff: 0.045,
     fogStart: 24,
     aerialStrength: 1.0,
@@ -322,10 +324,10 @@ export const SCHEMA = [
  */
 export const PRESETS = {
     ultra: {},
-    high: { deformResolution: 2048, resolutionScale: 1.0, ssr: true, dof: true },
+    high: { deformResolution: 1024, resolutionScale: 1.0, ssr: true, dof: false, shadowStagger: true },
     balanced: {
         deformResolution: 1024, resolutionScale: 0.85,
-        ssr: false, dof: false,
+        ssr: false, dof: false, shadowStagger: true,
         // Half the sheet, and the cascade lookup off. 1536 particles is 3,072
         // triangles (+0.17% of baseline) and still one draw call. `ultra` and
         // `high` are absent from this key on purpose: PRESET_KEYS is the union
@@ -370,7 +372,7 @@ export const PRESETS = {
      */
     performance: {
         deformResolution: 512, resolutionScale: 0.5,
-        ssr: false, dof: false, bloom: false, sharpen: false,
+        ssr: false, dof: false, bloom: false, sharpen: false, shadowStagger: true,
         showMountains: false, showLightShafts: false, windStreaks: false,
         // 512 particles = 1,024 triangles, +0.06% of baseline, still one draw.
         // Below the 640 lean threshold, so this same line also halves the

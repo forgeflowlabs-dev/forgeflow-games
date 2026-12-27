@@ -153,6 +153,9 @@ uniform sampler2D metalRoughMap;  // glTF packing: .g roughness, .b metallic
 
 layout(location = 0) out vec4 outColor;
 
+const vec2 RIDER_FILL = vec2(1.35, 4.8);   // under dust or smoke, over snow
+const vec2 RIDER_RIM = vec2(0.80, 2.1);
+
 /// Karis' analytic split-sum environment BRDF — the same correction
 /// char.glsl.js carries, for the same reason: fresnelSchlickRough alone turns
 /// every rough silhouette pixel into 20% of the whole sky.
@@ -249,6 +252,26 @@ void main() {
     // Ambient specular at a roughness-selected mip; the ambient slider is not
     // folded into skySpecular, so it is applied here (as char.glsl.js does).
     vec3 R = reflect(-V, N);
+    // [LANE WORLD] The rider must read against whatever is behind him. Both terms
+    // are shares of the light in that part of the sky, so they hold in every
+    // realm and at every exposure: a soft fill from the camera's side that never
+    // lets cloth fall to black, and a rim that draws the edge of cloak and board.
+    vec3 behind = skyIrradiance(-V) * INV_PI;
+    float bl = dot(behind, vec3(0.2126, 0.7152, 0.0722));
+    // under a red sky a red fill only camouflages him: there his light is paler
+    // and cooler than anything else in view, and most of it goes to the edge
+    float smoky = smoothstep(1.35, 2.1, behind.r / max(behind.g, 1e-5));
+    behind = mix(behind, bl * vec3(1.04, 1.0, 1.02), smoky * 0.85);
+    float lum = dot(diffColor, vec3(0.2126, 0.7152, 0.0722));
+    vec3 cloth = mix(vec3(0.10), diffColor * (0.10 / max(lum, 0.012)), 0.72);
+    // a blue sky means snow underfoot: far more light comes back up at him
+    float snowy = smoothstep(0.0, 0.30, (behind.b - behind.r) / max(behind.b, 1e-5));
+    color += cloth * behind * mix(RIDER_FILL.x, RIDER_FILL.y, snowy) * (1.0 - 0.25 * smoky) * (0.40 + 0.60 * NdotV) * (0.75 + 0.25 * N.y);
+    float edge = pow(1.0 - NdotV, 2.6);
+    float toSun = pow(clamp(dot(-V, L), 0.0, 1.0), 2.0);
+    color += behind * edge * (mix(RIDER_RIM.x, RIDER_RIM.y, snowy) + 2.6 * smoky) * (0.65 + 0.35 * N.y);
+    color += sun * edge * (0.035 + 0.11 * toSun) * clamp(dot(N, L) * 0.6 + 0.6, 0.0, 1.0) * mix(0.35, 1.0, shadow);
+
     color += skySpecular(R, roughness) * envBRDFApprox(f0, roughness, NdotV)
            * uAmbientIntensity;
 ${spells ? `

@@ -35,6 +35,8 @@ const LOS_GRACE_S = 2.5;
 const SOFT_CONE = 0.062;
 const SOFT_RANGE = 25;   // the bolt assist's own reach (spellHits.js)
 /** F takes the body nearest the crosshair inside this half-angle. */
+/** rad: how far off the crosshair a boss may be and still beat a helper on it. */
+const BOSS_PULL = 0.1;
 const PICK_CONE = 0.75;
 /** Mouse travel, radians, that reads as a flick rather than drift. */
 const FLICK_RAD = 0.17;
@@ -122,7 +124,7 @@ export class LockOn {
         if (input.lockPressed) {
             if (t.targetId >= 0) this.release();
             else {
-                const id = this._pick(PICK_CONE, LOCK_RANGE);
+                const id = this._pick(PICK_CONE, LOCK_RANGE, BOSS_PULL);
                 if (id >= 0) { this._take(id); this.stats.locks++; }
             }
         }
@@ -246,7 +248,7 @@ export class LockOn {
      * Best body near the crosshair: angle first, distance as the tie-break.
      * Measured from the CAMERA, since that is what the player is pointing.
      */
-    _pick(cone, range) {
+    _pick(cone, range, bossPull = 0) {
         const reg = this.registry;
         const e = this.rig.camera.position;
         const f = this.rig.forward;
@@ -264,7 +266,9 @@ export class LockOn {
             const ang = Math.acos(clamp(cos, -1, 1));
             const own = Math.atan2(Math.max(reg.radius[s], reg.height[s] * 0.4), l);
             if (ang > cone + own) continue;
-            const score = Math.max(0, ang - own) + d * 0.004;
+            // Asked for a lock in a boss fight, the boss wins a near thing.
+            const score = Math.max(0, ang - own) + d * 0.004 -
+                (reg.kind[s] === "boss" ? bossPull : 0);
             if (score < bestS && this._sees(s)) { bestS = score; best = id; }
         }
         return best;

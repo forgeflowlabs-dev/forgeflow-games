@@ -43,6 +43,12 @@ const err = (w) => { const s = w.reg.slot(w.tg.targetId); return Math.abs(wrap(M
     w.run(.6); ok("camera settles on it inside 0.6 s", err(w) < 2.5, { deg: +err(w).toFixed(2) });
     input.lockPressed = true; w.step(); ok("F again lets go", w.tg.targetId < 0 && !w.lock.active && w.c.lockYaw === null);
 }
+{ // 1b. a helper beside the boss does not steal the lock; one well clear of it can be had
+    const w = world(); const boss = w.add(1.8, -20, "boss"), help = w.add(0, -14); w.run(.2);
+    input.lockPressed = true; w.step(); ok("F beside a boss locks the boss", w.tg.targetId === boss, { got: w.tg.targetId, boss, help });
+    const v = world(); v.add(9, -20, "boss"); const lone = v.add(0, -14); v.run(.2);
+    input.lockPressed = true; v.step(); ok("a helper well clear of the boss can still be locked", v.tg.targetId === lone);
+}
 { // 2. TAB selects at 50 m (was nothing beyond 40)
     const w = world(); const a = w.add(0, -50); w.run(.1); input.targetCycle = true; w.step();
     ok("TAB reaches 50 m", w.tg.targetId === a && w.lock.active);

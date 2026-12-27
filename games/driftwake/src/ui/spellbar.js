@@ -111,7 +111,7 @@ body:not(.dw-test) #spellbar .sb-slot[data-spell="97"] { display: none; }
 }
 .sb-bind {
   position: absolute; right: 4px; bottom: 2px;
-  font: 600 9px/1 "Segoe UI", system-ui, sans-serif;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif;
   letter-spacing: 0.04em;
   color: rgba(205, 228, 244, 0.78);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
@@ -163,7 +163,7 @@ body:not(.dw-test) #spellbar .sb-slot[data-spell="97"] { display: none; }
   position: absolute; left: 0; right: 0; top: 50%;
   transform: translateY(-52%);
   text-align: center;
-  font: 700 10px/1 "Segoe UI", system-ui, sans-serif;
+  font: 700 12px/1 "Segoe UI", system-ui, sans-serif;
   color: rgba(210, 232, 246, 0.85);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
   display: none;

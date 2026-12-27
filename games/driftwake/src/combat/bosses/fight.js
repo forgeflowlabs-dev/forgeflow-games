@@ -37,6 +37,8 @@ const GAP_S = [0.75, 0.55, 0.4];
 const MIN_WARN_S = 0.8;
 /** Per fall to this boss: he deals this much less, and takes this much more. */
 const MERCY_TAKE = 0.14, MERCY_GIVE = 0.14;
+/** Metres past the ring's edge from which nothing hurts him. */
+const OUTSIDE_M = 2;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 export class BossFight {
@@ -76,6 +78,7 @@ export class BossFight {
         this.phase = 1;
         /** intro | think | tele | act | rec | stun | shift */
         this.mode = "intro";
+        this.outside = false;
         this.modeT = 0;
         this.move = null; this.moveName = null;
         this.gap = 0.4;
@@ -296,7 +299,10 @@ export class BossFight {
         // ---- damage taken this frame
         let g = def.guard ? def.guard(this) : 1;
         g *= 1 + MERCY_GIVE * this.mercy;
-        if (this.mode === "intro" || this.mode === "shift") g = 0;
+        // Nothing is won from outside the ring he cannot leave.
+        const p = this.c.position;
+        this.outside = Math.hypot(p.x - this.ax, p.z - this.az) > def.arenaM + OUTSIDE_M;
+        if (this.mode === "intro" || this.mode === "shift" || this.outside) g = 0;
         else if (this.mode === "stun") g = Math.max(g, 1) * this.stunMult;
         this.guardMult = g;
 

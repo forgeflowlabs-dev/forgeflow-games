@@ -68,6 +68,10 @@ import { SampleBank } from "./samples.js";
 // unlock under the same master chain, driven per frame, silenced with the
 // rest. Aliased because `update()` has a local `sfx` (the volume scalar).
 import { sfx as sfxLayer } from "./sfx.js";
+// The cue sounds, the music director and the watcher that drives both.
+import { CueBank } from "./cues.js";
+import { score } from "./score.js";
+import { Watch } from "./watch.js";
 
 const DEG = Math.PI / 180;
 
@@ -119,6 +123,16 @@ const GESTURES = ["pointerdown", "mousedown", "keydown", "touchstart"];
 
 function clamp(v, lo, hi) {
     return v < lo ? lo : v > hi ? hi : v;
+}
+
+/** WaveShaper table for the output ceiling; input arrives at half level. */
+export function ceilingCurve() {
+    const n = 4097, c = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+        const x = (i / (n - 1) * 2 - 1) * 2, a = Math.abs(x);
+        c[i] = a <= 0.7 ? x : Math.sign(x) * (0.7 + 0.27 * Math.tanh((a - 0.7) / 0.27));
+    }
+    return c;
 }
 
 /**
@@ -188,6 +202,14 @@ class AudioSystem {
          * `_listen()`. It holds no audio nodes until `attach()`.
          */
         this.samples = new SampleBank(8);
+        /** Cue sounds (cues.js), the music director (score.js) and, once
+         *  `bind()` has the game, the watcher that feeds both. */
+        this.cues = new CueBank();
+        this.score = score;
+        /** @type {Watch|null} */
+        this.watch = null;
+        this.cues.onDuck = (depth, secs) => score.duck(depth, secs);
+        score.onTakeover = () => this._retireShellMusic();
 
         this._onGesture = () => this.unlock();
         this._onSleep = () => this._sleep();
@@ -201,6 +223,45 @@ class AudioSystem {
     }
 
     // ------------------------------------------------------------ lifecycle
+
+    /**
+     * Hand the subsystem the game, read only. Without this call everything
+     * that played before still plays.
+     * @param {object} mctx the meaning layer's context
+     * @param {{lockOn?:object, hazards?:object}} extra
+     * @returns {void}
+     */
+    bind(mctx, extra) {
+        if (this.watch) return;
+        this.watch = new Watch(this.cues, mctx, Object.assign({ score }, extra));
+        if (typeof document !== "undefined") this.watch.bindDom(document);
+        score.sense = (snap) => this.watch.sense(snap);
+        // the watcher voices these by size; the SFX layer still counts them
+        sfxLayer.external = { enemy_death: true, enemy_windup: true };
+        sfxLayer.onTrigger = (name) => {
+            if (name.startsWith("boss_")) score.duck(0.35, 0.9);
+            else if (name === "player_hurt") score.duck(0.3, 0.5);
+            else if (name.startsWith("spell_")) score.duck(0.18, 0.5);
+        };
+    }
+
+    /** The director is audible: let the shell's looping element bow out. */
+    _retireShellMusic() {
+        const F = globalThis.FFG;
+        if (!F) return;
+        if (F.music && F.music.ctx) F.music.setVolume(0);
+        const shell = F.shell, el = shell && shell._music;
+        if (!el) return;
+        const v0 = el.volume;
+        let n = 0;
+        const id = setInterval(() => {
+            n++;
+            if (n < 12 && shell._music === el) { el.volume = v0 * (1 - n / 12); return; }
+            clearInterval(id);
+            el.pause();
+            if (shell._music === el) shell._music = null;
+        }, 110);
+    }
 
     /**
      * Attach to the harness global(s).
@@ -300,7 +361,15 @@ class AudioSystem {
         lim.ratio.value = 6;
         lim.attack.value = 0.004;
         lim.release.value = 0.18;
-        lim.connect(ctx.destination);
+        // The compressor alone let a pile-up reach full scale (measured +0.1 dBFS
+        // with every cue at once), so a ceiling sits after it: exactly linear up
+        // to 0.7, bending to at most 0.97. Fed at half level so peaks up to 2.0
+        // are still on the curve.
+        const ceiling = ctx.createWaveShaper();
+        ceiling.curve = ceilingCurve();
+        ceiling.connect(ctx.destination);
+        const half = gain(ctx, 0.5, ceiling);
+        lim.connect(half);
 
         // Opens from silence over 300 ms so unlocking mid-gust is not a thud.
         this.master = gain(ctx, 0, lim);
@@ -327,6 +396,13 @@ class AudioSystem {
         // The combat SFX layer, under the SAME master gain: the shell mute
         // wrap, the blur/sleep ramps and the limiter all reach it for free.
         sfxLayer.attach(ctx, this.master);
+
+        // Cues (SOUND FX slider) and music (MUSIC slider) under the same
+        // master, so mute, tab sleep and the limiter reach them too.
+        this.cues.attach(ctx, this.master);
+        score.attach(ctx, this.master);
+        /** For meters: everything audible passes through here. */
+        this.limiter = ceiling;
     }
 
     /** @returns {void} */
@@ -387,6 +463,7 @@ class AudioSystem {
         this.spellVoices?.silence(now);
         this.samples?.silence(now);
         sfxLayer.silence(now);
+        this.cues.silence(now);
     }
 
     /** @param {boolean} m @returns {void} */
@@ -415,6 +492,9 @@ class AudioSystem {
     update(dt, character, spells, rig) {
         if (!this._listening) this._listen();
         if (this._publishFrames > 0) this._publish();
+        // Before the early-out, so its edge state is current whenever the
+        // context does start. Strict no-op at dt 0.
+        if (this.watch) this.watch.frame(dt);
         // The overwhelmingly common early-out: nothing has been clicked yet.
         const ctx = this.ctx;
         if (!ctx || this._suspended || ctx.state !== "running") return;
@@ -423,6 +503,7 @@ class AudioSystem {
         const now = ctx.currentTime;
         const t = this._time;
         const sfx = sfxVolume();
+        this.cues.setVolume(sfx);
 
         // Adopt the recorded loop beds as their decodes settle. `settled` is
         // what makes this poll terminate: a 404'd loop settles as failed, the
@@ -677,7 +758,10 @@ class AudioSystem {
         const fired = active && (!this._spellActive[slot] || t < this._spellT[slot]);
         this._spellActive[slot] = active;
         this._spellT[slot] = t;
-        if (fired) this.spellVoices.fire(key, now, sfx, pan);
+        if (fired) {
+            this.spellVoices.fire(key, now, sfx, pan);
+            score.duck(0.3, 0.9);
+        }
     }
 
     // ---------------------------------------------------- the debug surface

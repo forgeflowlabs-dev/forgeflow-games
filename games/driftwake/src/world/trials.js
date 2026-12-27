@@ -132,6 +132,11 @@ const PASS_OFFSET = 0.42;           // rad off the anchor bearing: ~30 m beside
  *  (closest approach of the gate polyline to the anchor). */
 export const PASS_MAX_M = 60;
 const TURNS = [0, 12, -12, 24, -24, 36, -36].map((d) => d * Math.PI / 180);
+/** Ways into a landmark's lane: heading off its yaw, gates before its middle. */
+const THROUGH = [[0, 1], [0, 2], [Math.PI, 1], [Math.PI, 2], [0, 3]];
+/** The middle gate may hang this far off the landmark's own middle, m. */
+const SHIFT = [0, 7, -7, 14, -14];
+const THROUGH_ENOUGH = 12;
 const TURN_PENALTY = 3.0;           // score per radian of turn
 /** Grade is judged as the mean rise over a sliding GRADE_WIN_M window (a
  *  0.3 s stretch at surf speed — a dune face, not a 2 m sastrugi ridge the
@@ -725,8 +730,32 @@ export class WakeTrials {
             // then is the costly surf-model replay run, top-down, until a
             // line proves gold-able.
             const pool = [];
+            // [LANE WORLD] THROUGH it first: every landmark is turned so its
+            // open lane runs down the slope (landmarks.js laneYaw). A gate hangs
+            // in the middle of it, one or two gates in, and the line is held
+            // straight until it is out the far side.
+            for (let c = 0; c < cands.length && pool.length < THROUGH_ENOUGH; c++) {
+                const li = cands[c];
+                for (let q = 0; q < THROUGH.length * SHIFT.length && pool.length < THROUGH_ENOUGH; q++) {
+                    const v = q % THROUGH.length, h = (li.yaw || 0) + THROUGH[v][0];
+                    const back = THROUGH[v][1] * GATE_SPACING + SHIFT[(q / THROUGH.length) | 0];
+                    const line = yield* this._walkGen(li.x - Math.sin(h) * back, li.z + Math.cos(h) * back,
+                        h, want, obs, built, THROUGH[v][1] + 1);
+                    rec.walks++;
+                    if (line) {
+                        const pass = passOf(line.gx, line.gz, [li]);
+                        line.passD = pass.d;
+                        line.passLabel = li.label;
+                        line.through = true;
+                        pool.push(line);
+                        rec.through = (rec.through || 0) + 1;
+                        if (line.n === want) rec.full++;
+                    }
+                    yield;
+                }
+            }
             scan:
-            for (let c = 0; c < cands.length; c++) {
+            for (let c = 0; c < cands.length && pool.length < 4; c++) {
                 const li = cands[c];
                 for (let b = 0; b < START_BEARINGS; b++) {
                     const a = (b / START_BEARINGS) * Math.PI * 2 + hash3(k, ri, 77) * 0.5;
@@ -756,7 +785,7 @@ export class WakeTrials {
                 }
             }
             rec.pool = pool.length;
-            pool.sort((p, q) => ((q.n === want) - (p.n === want)) || (q.n - p.n)
+            pool.sort((p, q) => ((q.through ? 1 : 0) - (p.through ? 1 : 0)) || ((q.n === want) - (p.n === want)) || (q.n - p.n)
                 || (q.score - p.score));
             let best = null;
             for (let i = 0; i < pool.length && !best; i++) {
@@ -860,7 +889,7 @@ export class WakeTrials {
      * ranked pool.
      * @returns {TrialLine|null}
      */
-    *_walkGen(sx, sz, h0, target, obs, built) {
+    *_walkGen(sx, sz, h0, target, obs, built, lead = 0) {
         const T = this.terrain;
         if (!this._pointOK(sx, sz, obs, built)) return null;
         if (!this._ringOK(sx, sz, h0)) return null;
@@ -870,7 +899,7 @@ export class WakeTrials {
         let bestN = 0;
         let budget = WALK_EXPANSIONS;
         // stack[d] = the untried options for gate d+1, best first.
-        const stack = [this._options(sx, sz, h0, obs, built, own)];
+        const stack = [this._options(sx, sz, h0, obs, built, own, lead > 0)];
         budget--;
         for (;;) {
             if (gx.length > bestN) {
@@ -891,7 +920,7 @@ export class WakeTrials {
             if (budget <= 0) break;
             const o = top.shift();
             gx.push(o.qx); gz.push(o.qz); hd.push(o.hh); sc.push(o.sc);
-            stack.push(gx.length < target ? this._options(o.qx, o.qz, o.hh, obs, built, own) : []);
+            stack.push(gx.length < target ? this._options(o.qx, o.qz, o.hh, obs, built, own, gx.length <= lead) : []);
             budget--;
             yield;                          // one gate expansion per slice step
         }
@@ -911,10 +940,10 @@ export class WakeTrials {
      * the turn penalty; ties keep TURNS order). Build-time; allocates.
      * @returns {{qx:number, qz:number, hh:number, sc:number}[]}
      */
-    _options(px, pz, h, obs, built, own) {
+    _options(px, pz, h, obs, built, own, straight) {
         const T = this.terrain;
         const out = [];
-        for (let j = 0; j < TURNS.length; j++) {
+        for (let j = 0; j < (straight ? 1 : TURNS.length); j++) {
             const hh = h + TURNS[j];
             const qx = px + Math.sin(hh) * GATE_SPACING;
             const qz = pz - Math.cos(hh) * GATE_SPACING;

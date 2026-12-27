@@ -53,7 +53,7 @@ const CSS = `
 #dw-compass.right svg { transform: rotate(-90deg); }
 #dw-compass .cp-dist {
   position: absolute; left: -40px; top: 17px; width: 80px; text-align: center;
-  font: 600 10.5px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em;
+  font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.04em;
   color: rgba(240, 248, 253, 0.92); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
   font-variant-numeric: tabular-nums;
 }

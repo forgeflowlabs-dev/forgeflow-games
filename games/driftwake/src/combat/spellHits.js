@@ -83,6 +83,8 @@ const ASSIST_RANGE = 25;
  * how far the game may ever aim for the player, whatever the arithmetic says.
  */
 const ASSIST_LEAD_VMAX = 5;
+/** Under a lock the lead may match the fastest thing that chases a rider. */
+const LOCK_LEAD_VMAX = 9;
 /** Hard ceiling on the derived cap, rad (15 deg). */
 const ASSIST_CAP_MAX = 15 * Math.PI / 180;
 /** Aim point up the body: fraction of capsule height above the feet. */
@@ -376,8 +378,10 @@ export class SpellHits {
         // ---- pick the most centred eligible body --------------------------
         const reg = this.registry;
         let best = -1, bestCos = ASSIST_CONE_COS;
-        const lock = this.lockOn !== null && this.lockOn.active ? this.lockOn : null;
-        if (lock !== null) best = reg.slot(lock.targeting.targetId);
+        // The lock, or the soft bracket: whichever body the reticle marks.
+        const mark = this.lockOn !== null ? this.lockOn.aimId : -1;
+        const lock = mark >= 0 ? this.lockOn : null;
+        if (lock !== null) best = reg.slot(mark);
         else for (let i = 0; i < reg.count; i++) {
             if (!reg.alive[i]) continue;
             // `alive[i]` is the SLOT-OCCUPIED flag (damageable.js: "alive[i]
@@ -418,8 +422,9 @@ export class SpellHits {
         // steering the shot further off than the design ever intends.
         let vx = this._vX[best], vz = this._vZ[best];
         const vlen = Math.hypot(vx, vz);
-        if (vlen > ASSIST_LEAD_VMAX) {
-            const k = ASSIST_LEAD_VMAX / vlen;
+        const vmax = lock !== null && lock.active ? LOCK_LEAD_VMAX : ASSIST_LEAD_VMAX;
+        if (vlen > vmax) {
+            const k = vmax / vlen;
             vx *= k; vz *= k;
         }
 
@@ -456,8 +461,8 @@ export class SpellHits {
         // ---- the cap ------------------------------------------------------
         // Derived per shot from THIS projectile's speed (see ASSIST_LEAD_VMAX):
         // exactly the lead a 5 m/s mover needs, ceilinged at ASSIST_CAP_MAX.
-        let cap = Math.atan(ASSIST_LEAD_VMAX / (speed > 1 ? speed : 1));
-        if (cap > ASSIST_CAP_MAX) cap = ASSIST_CAP_MAX;
+        let cap = Math.atan(vmax / (speed > 1 ? speed : 1));
+        if (vmax === ASSIST_LEAD_VMAX && cap > ASSIST_CAP_MAX) cap = ASSIST_CAP_MAX;
         const capCos = Math.cos(cap);
 
         let cos = ax * dx + ayn * dy + az * dz;

@@ -1,10 +1,17 @@
 /**
  * DIALOGUE — the Echo's voice on screen (_spec/QUEST_DESIGN.md §1, §7):
- * bottom-centre above the spellbar (and above the boss frame and the XP bar,
- * which share that column), the speaker's name over typewriter text. It
- * auto-advances after a reading time, E skips (ui/interact.js routes the key,
- * after a cache or a shrine in reach: the first press finishes the line being
- * typed, the next moves on), and it NEVER pauses gameplay.
+ * the speaker's name over typewriter text. It auto-advances after a reading
+ * time, and it NEVER pauses gameplay.
+ *
+ * WITH A STAGE (ui/storyStage.js, the game): it speaks only while it holds the
+ * stage, in the clear sky above the rider; the skip key (teachKeys "skip")
+ * finishes the line being typed, then moves on. Three kinds of speech:
+ *   the Echo's story lines   wait for a calm moment, then go first
+ *   asides (`aside: true`, and a shrine's own line)   go after lessons, and
+ *                            are dropped once they are old news
+ *   barks (`bark: true`)     one short line, now, even in a fight (a Warden);
+ *                            what it interrupts carries on afterwards
+ * WITHOUT ONE (bare probes): bottom-centre, at once, E skips, as it always was.
  *
  * Fed by the bus 'dialogue' event {speaker, lines, id[, shrine]} (the quest
  * engine: step echoes, shrine first-activation lines). Arrivals queue — a
@@ -26,6 +33,7 @@ import { input as coreInput } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
 import { hudShown, realmAccent } from "./questTracker.js";
+import { keyName } from "./teachKeys.js";
 
 /** Characters per second of game time. */
 export const TYPE_CPS = 46;
@@ -36,6 +44,11 @@ export const READ_MIN = 2.2;
 export const READ_MAX = 6.5;
 /** Most dialogues held in the queue (oldest pending dropped beyond it). */
 const QUEUE_MAX = 6;
+
+/** An aside older than this is not worth saying, s of game time. */
+export const ASIDE_KEEP_S = 50;
+/** A bark that could not be said in time is dropped. */
+export const BARK_KEEP_S = 8;
 
 /** Reading time for a line of `n` characters, s. @param {number} n */
 export function readTime(n) {
@@ -61,6 +74,18 @@ const CSS = `
   --dl-accent: #a8dcf5;
 }
 #dw-dialogue.show { opacity: 0.97; transform: translate(-50%, 0); }
+#dw-dialogue.staged {
+  left: var(--st-x, 50%); top: var(--st-top, 84px); bottom: auto;
+  width: min(var(--st-w, 560px), calc(100vw - 24px));
+}
+#dw-dialogue.bark { border-color: var(--dl-accent); }
+#dw-dialogue.bark .dl-more { display: none; }
+#dw-dialogue.bark .dl-text { font-style: normal; font-weight: 600; text-align: center; }
+#dw-dialogue.bark .dl-who { text-align: center; }
+@media (max-height: 480px) {
+  #dw-dialogue { padding: 7px 12px 8px; }
+  #dw-dialogue .dl-text { font-size: 13px; margin-top: 4px; }
+}
 #dw-dialogue::after {
   content: ""; position: absolute; left: 12px; right: 12px; top: 1px; height: 1px;
   background: rgba(230, 245, 255, 0.26); border-radius: 1px;
@@ -108,10 +133,13 @@ export class Dialogue {
         el.id = "dw-dialogue";
         el.innerHTML = '<div class="dl-who"></div><div class="dl-text"></div>' +
             '<div class="dl-more"><b>E</b>skip</div>';
+        const stage = ctx.stage || null;
+        if (stage) el.classList.add("staged");
         document.body.appendChild(el);
         this.el = el;
         this._who = el.querySelector(".dl-who");
         this._text = el.querySelector(".dl-text");
+        this._key = el.querySelector(".dl-more b");
 
         /** @type {{speaker:string, lines:string[], id:string}[]} */
         this.queue = [];
@@ -128,11 +156,43 @@ export class Dialogue {
         this._spans = [];
         this._show = false;
         this._lastId = "";
+        /** Game clock, for the age of an aside. */
+        this._t = 0;
+        /** One dialogue just ended: hand the stage back before the next. */
+        this._ended = false;
         /** Probe surface. */
-        this.stats = { played: 0, lines: 0, skips: 0, dropped: 0 };
+        this.stats = { played: 0, lines: 0, skips: 0, dropped: 0, stale: 0, barks: 0 };
+        this.stage = stage;
+        if (stage) {
+            stage.add({
+                name: "dialogue", long: true,
+                rank: () => (this._head() && this._head().bark ? 5 : this._head() && this._head().aside ? 90 : 50),
+                cut: () => !!(this._head() && this._head().bark),
+                may: (combat) => !combat || !!(this._head() && this._head().bark),
+                wants: () => {
+                    if (this._ended) { this._ended = false; return false; }
+                    return this._fresh();
+                },
+                granted: () => {
+                    if (!this.current) this._next();
+                    else if (this._hold >= 0) this._hold = 0;    // read it again
+                },
+                broken: () => this._broken(),
+                skip: () => this.skip(),
+            });
+        }
 
         this._off = this.bus.on("dialogue", (p) => this.say(p));
-        this.el.style.setProperty("--dl-accent", realmAccent(ctx, ctx.getRealm ? ctx.getRealm() : "cold"));
+        // Face to face with the Warden, "it has heard us" is old news.
+        this._offBoss = this.bus.on("boss:intro", () => {
+            // The one being said ends with its cut and does not come back.
+            if (this.current && /^chapter[.].*[.](open|close)$/.test(this.current.id)) this.current.old = true;
+            for (let i = this.queue.length - 1; i >= 0; i--) {
+                if (/^chapter[.].*[.](open|close)$/.test(this.queue[i].id)) { this.queue.splice(i, 1); this.stats.stale++; }
+            }
+        });
+        this._accent = realmAccent(ctx, ctx.getRealm ? ctx.getRealm() : "cold");
+        this.el.style.setProperty("--dl-accent", this._accent);
     }
 
     /** Is a dialogue on screen or waiting? */
@@ -151,17 +211,86 @@ export class Dialogue {
         const last = this.queue.length ? this.queue[this.queue.length - 1].id
             : (this.current ? this.current.id : "");
         if (id && id === last) return false;
-        if (this.queue.length >= QUEUE_MAX) { this.queue.shift(); this.stats.dropped++; }
-        this.queue.push({
+        const d = {
             speaker: p.speaker || (STORY.ui ? STORY.ui.speaker : ""),
-            lines: p.lines.slice(0, 3), id,
-        });
-        if (!this.current) this._next();
+            lines: p.lines.slice(0, 3), id, at: 0, cutOff: false, born: this._t,
+            aside: !!(p.aside || p.shrine), bark: !!p.bark, tint: p.tint || "",
+        };
+        if (!this.stage) {
+            if (this.queue.length >= QUEUE_MAX) { this.queue.shift(); this.stats.dropped++; }
+            this.queue.push(d);
+            if (!this.current) this._next();
+            return true;
+        }
+        // A wait that is over does not open any more: its first words, unsaid,
+        // go when its last words come.
+        if (id.endsWith(".close")) {
+            const open = id.slice(0, -6) + ".open";
+            for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].id === open) this.queue.splice(i, 1);
+        }
+        if (this.queue.length >= QUEUE_MAX) {
+            // The oldest aside goes first; the story is only dropped last.
+            let k = 0;
+            for (let i = 0; i < this.queue.length; i++) if (this.queue[i].aside) { k = i; break; }
+            this.queue.splice(k, 1);
+            this.stats.dropped++;
+        }
+        if (d.bark) {
+            // Say it now. Whoever was speaking carries on after it.
+            const c = this.current;
+            if (c && !c.bark) { c.at = this.line; this.queue.unshift(c); }
+            this.current = null;
+            this._ended = false;
+            this.queue.unshift(d);
+            this.stats.barks++;
+            this._next();
+            return true;
+        }
+        let k = this.queue.length;
+        if (!d.aside) for (k = 0; k < this.queue.length && !this.queue[k].aside; k++);
+        this.queue.splice(k, 0, d);
         return true;
     }
 
+    /** What is speaking, or would speak next. */
+    _head() { return this.current || (this.queue.length > 0 ? this.queue[0] : null); }
+
+    /** A fight cut in: a line that was read is not said again after it, and
+     *  what is left gives way to newer story. */
+    _broken() {
+        const c = this.current;
+        if (!c) return;
+        c.cutOff = true;
+        if (this._hold < 0.5) return;
+        c.at = this.line + 1;
+        this.current = null;
+        if (c.at < c.lines.length) this.queue.unshift(c);
+    }
+
+    /** Is newer story waiting behind `d`? */
+    _newer(d) {
+        for (let i = 0; i < this.queue.length; i++) {
+            if (this.queue[i] !== d && !this.queue[i].aside && !this.queue[i].bark) return true;
+        }
+        return false;
+    }
+
+    /** Drop old news from the front; is anything left to say? */
+    _fresh() {
+        for (let d = this._head(); d; d = this._head()) {
+            const keep = d.bark ? BARK_KEEP_S : d.aside ? ASIDE_KEEP_S : Infinity;
+            // A bark belongs to its moment: half said and cut off, it is gone.
+            const begun = d === this.current && this._revealed > 0 && !d.bark;
+            const stale = d.cutOff && !d.aside && (d.old || this._newer(d));
+            if (!stale && (begun || this._t - d.born <= keep)) return true;
+            this.stats.stale++;
+            if (d === this.current) this.current = null; else this.queue.shift();
+        }
+        return false;
+    }
+
     /**
-     * The E press (ui/interact.js): finish the typing line, else move on.
+     * The skip press: finish the typing line, else move on.
      * @returns {boolean} true when the press was consumed
      */
     skip() {
@@ -181,13 +310,16 @@ export class Dialogue {
     clear() {
         this.queue.length = 0;
         this.current = null;
+        this._ended = false;
         this._text.innerHTML = "";
         this._spans = [];
     }
 
     /** @param {number} dt */
     update(dt) {
-        if (dt !== 0 && this.current) {
+        if (dt > 0) this._t += dt;
+        const mine = this.stage === null || this.stage.on("dialogue");
+        if (dt !== 0 && this.current && mine) {
             if (this._hold < 0) {
                 this._shown += TYPE_CPS * dt;
                 const n = this._shown >= this._len ? this._len : Math.floor(this._shown);
@@ -199,7 +331,7 @@ export class Dialogue {
             }
         }
         // Visibility LAST, so the frame that ends a dialogue also hides it.
-        const show = this.current !== null && hudShown(this.input, this.ctx.overlay);
+        const show = this.current !== null && mine && hudShown(this.input, this.ctx.overlay);
         if (show !== this._show) {
             this._show = show;
             this.el.classList.toggle("show", show);
@@ -208,11 +340,13 @@ export class Dialogue {
 
     /** @param {string} token */
     setRealm(token) {
-        this.el.style.setProperty("--dl-accent", realmAccent(this.ctx, token));
+        this._accent = realmAccent(this.ctx, token);
+        this.el.style.setProperty("--dl-accent", this._accent);
     }
 
     dispose() {
         if (this._off) this._off();
+        if (this._offBoss) this._offBoss();
         if (this.el.parentNode) this.el.parentNode.removeChild(this.el);
     }
 
@@ -225,7 +359,12 @@ export class Dialogue {
         this._lastId = d.id;
         this.stats.played++;
         this._who.textContent = d.speaker;
-        this.line = 0;
+        if (this.stage) {
+            this._key.textContent = keyName("skip");
+            this.el.classList.toggle("bark", d.bark);
+            this.el.style.setProperty("--dl-accent", d.tint || this._accent);
+        }
+        this.line = d.at || 0;
         this._startLine();
     }
 
@@ -258,7 +397,16 @@ export class Dialogue {
     _advance() {
         if (!this.current) return;
         this.line++;
-        if (this.line < this.current.lines.length) this._startLine();
-        else this._next();
+        // The last line of a step leads into the next one. When that is over
+        // too (its own words are waiting), the lead-in is old news.
+        const n = this.current.lines.length;
+        if (this.stage && this.line === n - 1 && !this.current.bark && this._newer(this.current)) this.line++;
+        if (this.line < n) this._startLine();
+        else if (this.stage) {
+            // One at a time: give the stage back, the next asks again. The
+            // last words stay in the box while it fades.
+            this.current = null;
+            this._ended = true;
+        } else this._next();
     }
 }

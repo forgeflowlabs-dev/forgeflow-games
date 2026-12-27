@@ -52,6 +52,15 @@ const IMPACT_TRAUMA = 0.03;
 /** Trail emission, particles per second per bolt, before `sprayScale`. */
 const TRAIL_RATE = 90;
 
+/** How fast a locked bolt may turn, rad/s. */
+const HOME_RATE = 0.8;
+const _to = new Float32Array(3);
+/** Height a bolt leaves the hand at, and a locked one keeps, over the ground, m. */
+const SKIM_M = 0.35;
+/** The deepest crest a locked bolt lifts over in one step, m. A real hill is
+ *  still cover: the bolt meets it as a wall and breaks. */
+const CREST_M = 0.9;
+
 export class Dart {
     /**
      * @param {import("./spellSystem.js").SpellContext} ctx
@@ -91,6 +100,12 @@ export class Dart {
         this.gen = new Int32Array(BOLT_MAX);
         /** Damage share of this bolt: 1, or less for a side shard. */
         this.power = new Float32Array(BOLT_MAX).fill(1);
+        /** Registry id a bolt thrown under a LOCK keeps turning toward, or -1.
+         *  An unlocked bolt always flies straight. */
+        this.home = new Int32Array(BOLT_MAX).fill(-1);
+        /** Who answers "where is it now" for those (combat/lockOn.js), or null.
+         *  @type {{pointOf:(id:number,out:Float32Array)=>boolean}|null} */
+        this.guide = null;
         /** 0 = a damaging primary bolt, 1 = a carrier head that only draws. */
         this.own = new Uint8Array(BOLT_MAX);
         /**
@@ -228,6 +243,8 @@ export class Dart {
         }
         this._next = (i + 1) % BOLT_MAX;
 
+        // A carving rider's hand can be under the slope beside the board.
+        y = Math.max(y, this.ctx.terrain.heightAt(x, z) + SKIM_M);
         this.x[i] = x; this.y[i] = y; this.z[i] = z;
         this.px[i] = x; this.py[i] = y; this.pz[i] = z;
         this.vx[i] = dx * speed;
@@ -244,6 +261,7 @@ export class Dart {
         this._trailOwed[i] = 0;
         this.gen[i] = (this.gen[i] + 1) | 0;
         this.power[i] = 1;
+        this.home[i] = -1;
 
         const p = this.ctx.realm.bolt;
         this._write(i, p.len * (sizeMul || 1), p.wid * (sizeMul || 1),
@@ -260,6 +278,32 @@ export class Dart {
     hitAt(i) {
         if (!this.alive[i]) return;
         this._terminate(i);
+    }
+
+    /**
+     * A lock promises the bolt will be thrown AT the body. The straight lead
+     * keeps that promise only against something running straight; a chaser
+     * round a circling rider runs a curve and every shot passed 0.9 m behind.
+     * The turn is small (HOME_RATE): it closes a curve, it does not chase a
+     * dodge.
+     */
+    _steer(i, dt) {
+        if (this.guide === null || !this.guide.pointOf(this.home[i], _to)) {
+            this.home[i] = -1;
+            return;
+        }
+        const s = Math.hypot(this.vx[i], this.vy[i], this.vz[i]) || 1;
+        const hx = this.vx[i] / s, hy = this.vy[i] / s, hz = this.vz[i] / s;
+        let dx = _to[0] - this.x[i], dy = _to[1] - this.y[i], dz = _to[2] - this.z[i];
+        const d = Math.hypot(dx, dy, dz);
+        const cos = d > 1e-3 ? (dx * hx + dy * hy + dz * hz) / d : 1;
+        if (cos <= 0) { this.home[i] = -1; return; }          // it has gone by
+        const ang = Math.acos(Math.min(1, cos));
+        if (ang < 1e-4) return;
+        const k = Math.min(1, HOME_RATE * dt / ang);
+        dx = hx + (dx / d - hx) * k; dy = hy + (dy / d - hy) * k; dz = hz + (dz / d - hz) * k;
+        const l = Math.hypot(dx, dy, dz) || 1;
+        this.vx[i] = dx / l * s; this.vy[i] = dy / l * s; this.vz[i] = dz / l * s;
     }
 
     /** @param {number} dt */
@@ -280,6 +324,7 @@ export class Dart {
             this.py[i] = this.y[i];
             this.pz[i] = this.z[i];
 
+            if (this.home[i] >= 0) this._steer(i, dt);
             const vx = this.vx[i], vy = this.vy[i], vz = this.vz[i];
             const step = Math.hypot(vx, vy, vz) * dt;
             this.x[i] += vx * dt;
@@ -293,6 +338,9 @@ export class Dart {
             // Terminate on the ground, or at the end of the leash. No gravity:
             // this is a bolt, and a ballistic primary is a different weapon.
             const g = terrain.heightAt(this.x[i], this.z[i]);
+            if (this.home[i] >= 0 && this.y[i] < g + SKIM_M && this.y[i] > g - CREST_M) {
+                this.y[i] = g + SKIM_M;
+            }
             if (this.y[i] <= g + 0.05) {
                 this.y[i] = g + 0.05;
                 this._terminate(i);

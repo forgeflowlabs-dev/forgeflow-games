@@ -27,6 +27,13 @@
  * GAME time, so a toast shown just before the boon pick is still there after
  * it. `update()` allocates nothing.
  *
+ * WITH A STAGE (ui/storyStage.js, the game) the banner and the toasts take
+ * turns with everything else and their clocks run only while they are seen:
+ * a banner waits for the end of a fight, toasts that land together show
+ * together, Wake Glass picked up in a fight is one toast after it, a shrine
+ * that completed the quest step is named on the banner instead of twice, and a
+ * lore shard, a level and an Art have cards of their own (ui/storyCards.js).
+ *
  * MODULE SHAPE: constructor(ctx), update(dt), setRealm(token). ctx: bus,
  * input, overlay, caches (Chronicle check), relics (relic name resolve),
  * realms, getRealm.
@@ -42,6 +49,10 @@ export const BANNER_S = 3.0;
 /** A stack toast's life, s of game time, and the fade at its end. */
 export const TOAST_S = 4.5;
 const FADE_S = 0.35;
+/** On the stage: a toast's life, and how long after the first of a group
+ *  others may still join it. */
+export const STAGE_TOAST_S = 3.2;
+const JOIN_S = 0.9;
 /** Wake Glass gains this close together share one toast. */
 export const GLASS_MERGE_S = 2.5;
 const STACK_MAX = 4;
@@ -63,6 +74,10 @@ const CSS = `
   opacity: 0; transition: opacity 240ms ease, transform 240ms ease;
   --tb-accent: #a8dcf5;
 }
+#dw-banner.staged { left: var(--st-x, 50%); top: var(--st-top, 84px); max-width: min(var(--st-w, 560px), calc(100vw - 24px)); }
+#dw-toasts.staged { top: var(--st-side, 196px); }
+@media (max-width: 1100px) { #dw-toasts.staged { width: 252px; } }
+@media (max-height: 480px) { #dw-banner.staged { padding: 7px 16px 8px; } #dw-banner.staged .tb-title { font-size: 15px; margin-top: 4px; } }
 #dw-banner.show { opacity: 1; transform: translate(-50%, 0); }
 #dw-banner .tb-kick {
   font: 600 10px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.26em;
@@ -109,6 +124,7 @@ const CSS = `
 .dw-toast.m2 { --tt-accent: #d9e6f0; }
 .dw-toast.m1 { --tt-accent: #e3a877; }
 .dw-toast.bounty { --tt-accent: #ff9a6e; }
+.dw-toast.deed { --tt-accent: #9fe3b0; }
 #dw-hints {
   position: fixed; left: 50%; top: calc(50% - 116px);
   transform: translateX(-50%);
@@ -192,6 +208,24 @@ export class Toasts {
         this.hints = [];
 
         this._show = false;
+        const stage = this.stage = ctx.stage || null;
+        /** Toasts born while something else holds the stage. */
+        this._wait = [];
+        this._bShow = false;
+        this._hShow = false;
+        this._now = 0;
+        if (stage) {
+            b.classList.add("staged");
+            st.classList.add("staged");
+            stage.add({ name: "banner", rank: 10, long: true,
+                wants: () => this._bT > 0 || this._bq.length > 0,
+                // Read already when the fight broke in: not shown twice.
+                broken: () => { if (this._bT > 0 && this._bT < BANNER_S - 1.3) this._bT = 0; },
+                skip: () => { if (this._bT > 0.25) this._bT = 0.25; return true; } });
+            stage.add({ name: "toasts", rank: 30, long: false,
+                wants: () => this.live.length > 0 || this._ready(),
+                granted: () => this._admit() });
+        }
         /** Probe surface: counts per kind, the last texts. */
         this.stats = { banners: 0, toasts: 0, hints: 0, byKind: {}, lastBanner: "", lastToast: "" };
 
@@ -211,9 +245,14 @@ export class Toasts {
                 this.push("bounty", tpl("bountyClaimed", "Bounty Claimed — {name}", { name: p.name || p.id }), "", "");
             }),
             B.on("art:chosen", (p) => {
-                if (!p || p.swap || !p.art) return;
+                if (!p || p.swap || !p.art || ctx.storyCards) return;
                 this.push("boon", tpl("artChosen", "Art Learned — {name}", { name: p.art.name }),
                     p.art.effect || "", "");
+            }),
+            B.on("deed:done", (p) => {
+                if (!p) return;
+                this.push("deed", tpl("deedDone", "Done — {have} of {need}", { have: p.have, need: p.need }),
+                    p.name || "", p.xp > 0 ? "+" + p.xp + " XP" : "");
             }),
             B.on("undertow:tier", (p) => {
                 if (p && p.first) this.push("boon", STORY.undertow.bounties, "", "");
@@ -253,19 +292,69 @@ export class Toasts {
         el.appendChild(k);
         if (main) el.appendChild(m);
         el.appendChild(s);
-        // Newest on top: the stack is a column-REVERSE flexbox.
-        this.stack.appendChild(el);
-        const t = { el, t: TOAST_S, kind, glass: 0, main: m, kick: k };
-        this.live.push(t);
-        while (this.live.length > STACK_MAX) this._remove(0);
+        const t = { el, t: this.stage ? STAGE_TOAST_S : TOAST_S, kind, glass: 0, main: m, kick: k, text: main || "", at: this._now };
+        if (this.stage) {
+            this._wait.push(t);
+            if (this._wait.length > 8) this._wait.shift();
+        } else {
+            // Newest on top: the stack is a column-REVERSE flexbox.
+            this.stack.appendChild(el);
+            this.live.push(t);
+            while (this.live.length > STACK_MAX) this._remove(0);
+        }
         this.stats.toasts++;
         this.stats.byKind[kind] = (this.stats.byKind[kind] || 0) + 1;
         this.stats.lastToast = kick + (main ? " | " + main : "") + (sub ? " | " + sub : "");
         return t;
     }
 
+    /** Anything waiting that is worth the stage now? Wake Glass alone waits
+     *  until the fight is over. */
+    _ready() {
+        for (let i = 0; i < this._wait.length; i++) {
+            if (this._wait[i].kind !== "glass" || !this.stage.combat) return true;
+        }
+        return false;
+    }
+
+    /** Put waiting toasts on screen, up to the stack's size. */
+    _admit() {
+        while (this._wait.length > 0 && this.live.length < STACK_MAX) {
+            const t = this._wait.shift();
+            this.stack.appendChild(t.el);
+            this.live.push(t);
+        }
+    }
+
+    /** update() with a stage: same clocks, only while each part is on. */
+    _staged(dt) {
+        const st = this.stage;
+        const bOn = st.on("banner"), tOn = st.on("toasts");
+        if (tOn !== this._show) { this._show = tOn; this.stack.classList.toggle("show", tOn); }
+        if (dt > 0) {
+            this._now += dt;
+            if (bOn) {
+                if (this._bT > 0) { this._bT -= dt; if (this._bT < 0) this._bT = 0; }
+                if (this._bT === 0 && this._bq.length > 0) { this._bShow = false; this._showBanner(this._bq.shift()); }
+            }
+            if (tOn) {
+                if (this._wait.length > 0 && st.held < JOIN_S) this._admit();
+                for (let i = this.live.length - 1; i >= 0; i--) {
+                    const t = this.live[i];
+                    const before = t.t;
+                    t.t -= dt;
+                    if (before > FADE_S && t.t <= FADE_S) t.el.classList.add("out");
+                    if (t.t <= 0) this._remove(i);
+                }
+            }
+        }
+        const b = bOn && this._bT > 0;
+        if (b !== this._bShow) { this._bShow = b; this.banner.classList.toggle("show", b); }
+    }
+
     /** @param {number} dt */
     update(dt) {
+        if (this.stage) { this._staged(dt); this._tickHints(dt); return; }
         const show = hudShown(this.input, this.ctx.overlay);
         if (show !== this._show) {
             this._show = show;
@@ -296,6 +385,16 @@ export class Toasts {
             if (t.t <= 0) this._remove(i);
         }
 
+        this._tickHints(dt);
+    }
+
+    /** Hints the lessons (quests/teachSystem.js) do not cover. */
+    _tickHints(dt) {
+        if (this.stage) {
+            const h = this.stage.open && this.hints.length > 0;
+            if (h !== this._hShow) { this._hShow = h; this.hintsEl.classList.toggle("show", h); }
+        }
+        if (dt === 0) return;
         // Timed hints (indexed walk: no iterator per frame).
         for (let i = this.hints.length - 1; i >= 0; i--) {
             const h = this.hints[i];
@@ -341,7 +440,15 @@ export class Toasts {
         };
         this.stats.banners++;
         this.stats.lastBanner = b.full + (b.rew ? " | " + b.rew : "");
-        if (this._bT > 0 || this._bq.length > 0) this._bq.push(b);
+        if (this.stage) {
+            // The shrine that finished the step is said once, on the banner.
+            const w = this._wait.length ? this._wait[this._wait.length - 1] : null;
+            if (w && w.kind === "shrine" && w.at === this._now) {
+                this._wait.pop();
+                b.rew = w.text + " awakened" + (b.rew ? "  ·  " + b.rew : "");
+            }
+            this._bq.push(b);
+        } else if (this._bT > 0 || this._bq.length > 0) this._bq.push(b);
         else this._showBanner(b);
     }
 
@@ -351,7 +458,7 @@ export class Toasts {
         this._bRew.textContent = b.rew;
         // Queued completions share the beat: 3 s alone, 2.2 s when stacked.
         this._bT = this._bq.length > 0 ? 2.2 : BANNER_S;
-        if (this._show) {
+        if (this._show && !this.stage) {
             this.banner.classList.remove("show");
             void this.banner.offsetWidth;
             this.banner.classList.add("show");
@@ -375,7 +482,7 @@ export class Toasts {
                 break;
             }
             case "lore": {
-                this.push("lore", tpl("loreFound", "Lore Shard Found"), p.name || "", "");
+                if (!this.ctx.storyCards) this.push("lore", tpl("loreFound", "Lore Shard Found"), p.name || "", "");
                 const C = this.ctx.caches;
                 if (C && typeof C.loreCollected === "function") {
                     const realm = C.realm || (this.ctx.getRealm ? this.ctx.getRealm() : "cold");
@@ -404,10 +511,20 @@ export class Toasts {
 
     /** Coalesce Wake Glass gains. @param {number} n */
     _glass(n) {
+        if (this.stage) {
+            for (let i = 0; i < this._wait.length; i++) {
+                const w = this._wait[i];
+                if (w.kind !== "glass") continue;
+                w.glass += n;
+                w.kick.textContent = this.stats.lastToast = tpl("wakeGlass", "+{amount} Wake Glass", { amount: w.glass });
+                return;
+            }
+        }
         const top = this.live.length ? this.live[this.live.length - 1] : null;
-        if (top && top.kind === "glass" && TOAST_S - top.t < GLASS_MERGE_S) {
+        const life = this.stage ? STAGE_TOAST_S : TOAST_S;
+        if (top && top.kind === "glass" && life - top.t < GLASS_MERGE_S) {
             top.glass += n;
-            top.t = TOAST_S;
+            top.t = life;
             top.el.classList.remove("out");
             top.kick.textContent = tpl("wakeGlass", "+{amount} Wake Glass", { amount: top.glass });
             this.stats.lastToast = top.kick.textContent;
@@ -430,6 +547,7 @@ export class Toasts {
     /** @param {any} p 'hint' */
     _onHint(p) {
         if (!p || !p.id || this._hintIndex(p.id) >= 0) return;
+        if (this.ctx.teach && this.ctx.teach.covers(p.id)) return;
         const el = document.createElement("div");
         el.className = "dw-hint";
         el.textContent = p.text || "";

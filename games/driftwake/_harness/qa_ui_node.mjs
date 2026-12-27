@@ -479,8 +479,8 @@ let i0 = w.log.length;
         { banner: [txt("#dw-banner .tb-kick"), txt("#dw-banner .tb-title"), txt("#dw-banner .tb-rew")],
             lastToast: w.toasts.stats.lastToast, xp: comp && comp.p.xp });
     const cur = w.dialogue.current;
-    check("Q2 the Echo speaks: the shrine's line first, then echo.cold.1 queued; speaker 'The Echo', typewriter mid-line",
-        dl.join() === "shrine.cold.cold_spawn,echo.cold.1" && cur && cur.id === "shrine.cold.cold_spawn"
+    check("Q2 the Echo speaks: its greeting (echo.cold.1) first, then the shrine's line queued; speaker 'The Echo', typewriter mid-line",
+        dl.join() === "echo.cold.1,shrine.cold.cold_spawn" && cur && cur.id === "echo.cold.1"
         && txt("#dw-dialogue .dl-who") === "The Echo" && w.dialogue.queue.length === 1 && w.dialogue.typing
         && hasCls("#dw-dialogue", "show"),
         { dialogues: dl, current: cur && cur.id, queued: w.dialogue.queue.map((q) => q.id), revealed: w.dialogue._revealed,

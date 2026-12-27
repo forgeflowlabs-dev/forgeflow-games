@@ -88,9 +88,13 @@ import {
     profileSnapshot, profileReset,
 } from "./core/perf.js";
 import { initInput, pollInput, endFrame, input } from "./core/input.js";
+// [LANE CONTROLS] controller, touch, key bindings, comfort settings.
+import { initControls } from "./ui/access.js";
+import { howToPlay } from "./ui/howTo.js";
 import { CameraRig } from "./core/camera.js";
 import { HitStop } from "./core/hitstop.js";
 import { checkCaps, warmUp } from "./core/gfx.js";
+import { AutoQuality } from "./core/autoQuality.js";
 import * as loading from "./core/loading.js";
 
 import { Sky } from "./render/sky.js";
@@ -158,6 +162,7 @@ import { RelicCaches } from "./world/caches.js";
 import { WakeTrials } from "./world/trials.js";
 import { Bounties } from "./world/bounties.js";
 import { WaypointBeacon } from "./world/beacon.js";
+import { LivingWorld } from "./world/wonders.js";   // [LANE WORLD]
 import { Modifiers } from "./progression/modifiers.js";
 import { Boons } from "./progression/boons.js";
 import { Relics } from "./progression/relics.js";
@@ -173,8 +178,14 @@ import { Journal } from "./ui/journal.js";
 import { WorldMap } from "./ui/worldMap.js";
 import { IntroCard } from "./ui/introCard.js";
 import { Ending } from "./ui/ending.js";
+// [LANE STORY] one thing on screen at a time; lessons; cards; who speaks when.
+import { StoryStage } from "./ui/storyStage.js";
+import { StoryCards } from "./ui/storyCards.js";
+import { TeachSystem } from "./quests/teachSystem.js";
+import { StoryDirector } from "./quests/storyDirector.js";
 // ================================================== [MEANING LAYER] imports END
 import { Relock } from "./ui/relock.js";
+import { RealmVeil } from "./ui/realmVeil.js";
 
 // ------------------------------------------------------- module-scope scratch
 const _vel = new THREE.Vector3();
@@ -309,6 +320,11 @@ async function boot() {
     const DRS_DOWN = 1.15;        // over budget by this much -> drop a rung
     const DRS_UP = 0.78;          // under budget by this much -> a climb is allowed
     const DRS_SETTLE = 8;         // frames ignored after a resize
+    const autoQuality = new AutoQuality(renderer.getContext());
+    /** Windows before the next climb. Doubles each time a climb is taken back,
+     *  so a screen that caps the frame rate can recover without see-sawing. */
+    let drsRise = DRS_RISE_WINDOWS;
+    let drsSince = 1e9;           // windows since the last climb
     const drsRing = new Float32Array(DRS_WINDOW);
     const drsSort = new Float32Array(DRS_WINDOW);
     let drsIndex = DRS_LADDER.length - 1;
@@ -373,6 +389,9 @@ async function boot() {
         const med = drsSort[n >> 1];
         const budget = 1000 / Math.max(1, S.dynamicTargetFps);
 
+        if (autoQuality.window(med, budget)) return;
+        drsSince++;
+        const lowest = autoQuality.floor - 0.001;
         let next = drsIndex;
         if (med > budget * DRS_DOWN) {
             // Jump straight to the rung whose pixel count could plausibly fit
@@ -382,12 +401,15 @@ async function boot() {
             const want = Math.sqrt(budget / med);
             while (next > 0 && DRS_LADDER[next] > DRS_LADDER[drsIndex] * want) next--;
             if (next === drsIndex) next = Math.max(0, drsIndex - 1);
+            while (next < drsIndex && DRS_LADDER[next] < lowest) next++;
+            if (next < drsIndex && drsSince <= 4) drsRise = Math.min(64, drsRise * 2);
             drsGood = 0;
-        } else if (med < budget * DRS_UP) {
+        } else if (med < budget * DRS_UP || (autoQuality.on && med <= budget)) {
             // One rung at a time on the way up, and only after several
             // consecutive comfortable windows.
-            if (++drsGood >= DRS_RISE_WINDOWS) {
+            if (++drsGood >= drsRise && DRS_LADDER[drsIndex] < autoQuality.top() - 0.001) {
                 next = Math.min(DRS_LADDER.length - 1, drsIndex + 1);
+                drsSince = 0;
                 drsGood = 0;
             }
         } else {
@@ -573,6 +595,7 @@ async function boot() {
     // active realm's prisms carry non-zero growth; the other two realms'
     // collapse to a point in the vertex stage, so a realm swap costs no draw.
     const landmarks = new Landmarks(terrain, spells.crystals, shrine);
+    landmarks.registerPrepass(depthPass);   // [LANE WORLD]
     // -------------------------------------------------- [LANE-L landmarks] END
     const enemies = new Enemies(scene, terrain, registry, character, combatData, spray);
     // The bodies are the thirty rigged Meshy enemies, not the four placeholder
@@ -610,6 +633,8 @@ async function boot() {
     const hazards = new Hazards(character,
         (dmg, x, z) => enemies._hurtPlayer(dmg, x, z));
     const arenaProps = new ArenaProps(terrain);
+    enemies.hazards = hazards;          // the field heaves with the same marks
+    enemies.props = arenaProps;
     const hazardFx = new HazardFx(scene, spells.globals, terrain, hazards);
     const arenaPropsFx = new ArenaPropsFx(
         scene, spells.globals, terrain, sky, shadows, arenaProps);
@@ -690,7 +715,23 @@ async function boot() {
     const mctx = {};
     // ------------------------------------------------- [MEANING LAYER] END
 
+    const realmVeil = new RealmVeil();
+    /** Every crossing goes behind the veil (ui/realmVeil.js). Time is held for
+     *  it, or the rider falls and is hit in a world nobody can see. */
     async function enterRealm(name) {
+        const token = realms.realmToken(name);
+        const held = S.freezeTime;
+        S.freezeTime = true;
+        try {
+            return await realmVeil.cover(token, realms.realm(token).label, () => crossRealm(name));
+        } finally {
+            // A menu opened meanwhile keeps its own hold.
+            const sh = globalThis.FFG ? globalThis.FFG.shell : null;
+            if (!held && !anyModalOpen() && (!sh || sh.phase === "playing")) S.freezeTime = false;
+        }
+    }
+
+    async function crossRealm(name) {
         // The TOKEN, never `realm().name`. The row's `name` is the display
         // string ("Sand"); every keyed lookup downstream — BY_REALM in the
         // renderer, the encounter tables, the weather rows — is lowercase, and
@@ -781,6 +822,7 @@ async function boot() {
             mctx.trials.setRealm(token);
             mctx.bounties.setRealm(token);
             mctx.beacon.setRealm(token);
+            if (mctx.living) mctx.living.setRealm(token);   // [LANE WORLD] after the four it lays itself out around
         }
         // --------------------------------------------- [MEANING LAYER] END
         await sky.solve();
@@ -804,6 +846,7 @@ async function boot() {
             mctx.journal.setRealm(token);
             mctx.worldMap.setRealm(token);
             mctx.interact.setRealm(token);
+            mctx.storyCards.setRealm(token);   // [LANE STORY]
         }
         // --------------------------------------------- [MEANING LAYER] END
         return token;
@@ -877,7 +920,8 @@ async function boot() {
      */
     const relock = new Relock({ S, input, busy: anyModalOpen,
         open: (panel) => questBus.emit("ui:open", { panel }),
-        playing: () => { const s = globalThis.FFG && globalThis.FFG.shell; return !!s && s.phase === "playing"; } });
+        // [LANE CONTROLS] a pad or a finger never needs the mouse back.
+        playing: () => { const s = globalThis.FFG && globalThis.FFG.shell; return !!s && s.phase === "playing" && !input.virtualLock; } });
     function setTestMode(on) {
         const want = on === undefined ? !progression.testMode : !!on;
         const st = progression.setTestMode(want);
@@ -903,6 +947,7 @@ async function boot() {
     floaters.attach({ overlay });
     const enemyBars = new EnemyBars(registry, rig);
     enemyBars.attach({ overlay });
+    crosshair.attach({ registry });
     enemyBars.targeting = targeting;
     const lockReticle = new LockReticle(lockOn, rig, registry);
     lockReticle.attach({ overlay });
@@ -993,11 +1038,16 @@ async function boot() {
     const trials = new WakeTrials(mctx);
     mctx.trials = trials;
     bossEncounters.landmarks = landmarks;
+    rig.stoneHook = (px, py, pz, ex, ey, ez) => landmarks.armClear(px, py, pz, ex, ey, ez);
     bossEncounters.trials = trials;      // arenas keep off the surf courses
     const bounties = new Bounties(mctx);
     mctx.bounties = bounties;
     const beacon = new WaypointBeacon(mctx);
     mctx.beacon = beacon;
+    // [LANE WORLD] glide lines, wind gates, leaps, secrets, creatures, weather moods.
+    const living = new LivingWorld(mctx);
+
+
     // The beacon listens to 'quest:waypoint', but the quest announced its
     // first waypoint (register) before the beacon existed.
     if (quests.waypoint) beacon.set(quests.waypoint);
@@ -1018,6 +1068,9 @@ async function boot() {
     const questTracker = new QuestTracker(mctx);             // -> mctx.questTracker
     const compass = new Compass(mctx);
     mctx.compass = compass;
+    // [LANE STORY] the stage first: dialogue, toasts and prompts join it as
+    // they are built (ui/storyStage.js).
+    const storyStage = new StoryStage(mctx);                 // -> mctx.stage
     const dialogue = new Dialogue(mctx);
     mctx.dialogue = dialogue;
     const toasts = new Toasts(mctx);
@@ -1026,6 +1079,10 @@ async function boot() {
     // `caches.readsInput = false`, so lane W's own E read is off: one press,
     // one action.
     const interact = new Interact(mctx);                     // -> mctx.interact
+    // [LANE STORY]
+    const teach = new TeachSystem(mctx);                     // -> mctx.teach
+    const storyCards = new StoryCards(mctx);                 // -> mctx.storyCards
+    const storyDirector = new StoryDirector(mctx);           // -> mctx.storyDirector
     const journal = new Journal(mctx);                       // -> mctx.journal
     const worldMap = new WorldMap(mctx);                     // -> mctx.worldMap
     const introCard = new IntroCard(mctx);                   // -> mctx.introCard
@@ -1033,7 +1090,14 @@ async function boot() {
     minimap.attachQuest(mctx);
     // ============================================ [MEANING LAYER] END
 
+    // [LANE SOUND] BEGIN: cues and the music director read the game from here
+    audio.bind(mctx, { lockOn, hazards });
+    // [LANE SOUND] END
+
+    living.attach({ weather, depthPass });   // [LANE WORLD]
     initInput(canvas, { onToggleOverlay: () => overlay.toggle() });
+    // [LANE CONTROLS] runs from pollInput from here on.
+    const controlsLayer = initControls();
 
     // ------------------------------------------------------------- warm-up
     // Everything that can compile, compiles here — behind the loading screen.
@@ -1072,20 +1136,28 @@ async function boot() {
         caches.warmUpSeed(wx, wz);
         trials.warmUpSeed(wx + 4, wz);
         beacon.warmUpSeed(wx, wz);
+        living.warmUpSeed(wx, wz);   // [LANE WORLD]
         hazardFx.warmUpSeed(wx, wz); arenaPropsFx.warmUpSeed(wx, wz); arenaRing.warmUpSeed(wx, wz);
     }
 
     // One compile-and-draw over the whole beauty scene. The spell meshes are
     // forced visible for the duration and put back exactly as they were.
+    // The shadow and depth programs start linking first, so the driver has the
+    // whole list at once instead of three lists one after the other.
+    const linking = [depthPass.renderer.compileAsync(depthPass.scene, rig.camera)];
+    shadows.beginCompile(linking);
     await warmUp(renderer, scene, rig.camera, [
         ...spells.warmUpMeshes, ...figure.warmUpMeshes(), ...meshChar.warmUpMeshes(),
         wake.mesh, spray.mesh, fxTelegraph.mesh,
+        enemyVis.warmUpMesh(character.position.x + 1, character.position.y, character.position.z + 3),
         motes.mesh,   // [LANE-M motes]
         portal.mesh,  // [LANE B] the gate's crystal variant, compiled hidden
         hazardFx.mesh, ...arenaPropsFx.warmUpMeshes, ...arenaRing.warmUpMeshes,
         // [MEANING LAYER] lane W's three pipelines (seeded above).
         ...caches.warmUpMeshes, ...trials.warmUpMeshes, ...beacon.warmUpMeshes,
+        ...living.warmUpMeshes,   // [LANE WORLD]
     ]);
+    await Promise.all(linking);
     await shadows.warmUp();
     await depthPass.warmUp(rig.camera);
     post.update(0, 0, rig.distance);
@@ -1107,6 +1179,7 @@ async function boot() {
     caches.finishWarmUp();
     trials.finishWarmUp();
     beacon.finishWarmUp();
+    living.finishWarmUp();   // [LANE WORLD]
     hazardFx.clear(); arenaPropsFx.clear(); arenaRing.clear();
     motes.clear();   // [LANE-M motes] the seeded warm orb never reaches frame one
     wake.warmUpClear();
@@ -1230,6 +1303,7 @@ async function boot() {
         }
         // -------------------------------------------- [LANE-E storm edge] END
         terrain.clampToPlayArea(character.position);
+        if (dt > 0) landmarks.pushOut(character.position, character.velocity);   // [LANE WORLD] stone is solid
         // Pose and simulate before the contact pass: the footprints are stamped
         // at the boot's actual planted position, which only exists once the
         // figure has been solved.
@@ -1319,6 +1393,7 @@ async function boot() {
         // frames. Also after the rig moved, so its billboards face this frame's
         // camera rather than last frame's.
         weather.update(dt, rig.camera);
+        living.update(dt);   // [LANE WORLD] after weather: its moods scale this frame's haze
         // After the bodies moved: the cycle sorts by CURRENT distance and
         // drops a target that died or left range this frame.
         targeting.update(dt);
@@ -1423,11 +1498,16 @@ async function boot() {
         // The HUD stage, before the vitals draw and before endFrame() clears
         // the E / J / M edges. Interact first: it routes this frame's E press
         // (cache -> shrine menu -> dialogue skip) before the panels read it.
+        // [LANE STORY] what to teach, who speaks, then who holds the stage.
+        teach.update(dt);
+        storyDirector.update(dt);
+        storyStage.update(dt);
         interact.update(dt);
         questTracker.update(dt);
         compass.update(dt);
         dialogue.update(dt);
         toasts.update(dt);
+        storyCards.update(dt);   // [LANE STORY]
         journal.update(dt);
         worldMap.update(dt);
         introCard.update(dt);
@@ -1476,7 +1556,7 @@ async function boot() {
         // The shell's QUALITY rungs are this build's presets, verbatim — no
         // mapping table, so the button the player pressed is the preset that
         // runs and the highlighted one is the preset that is running.
-        FFG.applyQuality = (q) => applyPreset(q);
+        FFG.applyQuality = (q) => autoQuality.choose(q);
 
         // ── Music ───────────────────────────────────────────────────────────
         //
@@ -1513,6 +1593,8 @@ async function boot() {
          */
         function useSynthBed(why) {
             if (bedLive) return;
+            // [LANE SOUND] the director is playing: no fallback needed
+            if (audio.score.owns()) return;
             bedLive = true;
             bedReason = why;
             // Stop the element FIRST. A stalled or half-decoded element that
@@ -1532,6 +1614,8 @@ async function boot() {
         function armMusic() {
             if (musicArmed) return;
             musicArmed = true;
+            // [LANE SOUND] the director took over on the title screen
+            if (audio.score.owns()) return;
             const a = shell._music;
             if (!a) { useSynthBed("shell created no audio element"); return; }
             // A 404 or an undecodable file can already have failed by now.
@@ -1580,6 +1664,8 @@ async function boot() {
          * @returns {void}
          */
         function lockPointer() {
+            // [LANE CONTROLS] a touch screen never locks the pointer.
+            if (document.body.classList.contains("dw-touch")) return;
             try {
                 const p = /** @type {any} */ (canvas.requestPointerLock());
                 if (p && p.catch) p.catch(() => {});
@@ -1649,7 +1735,7 @@ async function boot() {
                     S.freezeTime = false;
                 }
                 armMusic();
-                if (hint) {
+                if (hint && !mctx.teach) {   // [LANE STORY] lessons replace the strip
                     hint.classList.add("show");
                     if (hintTimer) clearTimeout(hintTimer);
                     hintTimer = setTimeout(() => hint.classList.remove("show"), 6000);
@@ -1657,28 +1743,22 @@ async function boot() {
                 lockPointer();
             },
             music: MUSIC_URL,
+            score: audio.score,   // [LANE SOUND] the shell stands aside for it
             // Difficulty is deliberately absent. There is nothing to be harder
             // or easier at, and a control that changes nothing is worse than no
             // control.
-            qualities: ["performance", "balanced", "high", "ultra"],
-            defaultQuality: S.preset,
-            howTo: [
-                { h: "The field", p: "The COLD realm: an open plain of wind-carved snow under a sun ten degrees above the horizon. Sand and ash realms follow. Everywhere you step the snow remembers: boots leave trenches with raised berms, and those berms slump, drift in from upwind and soften over about a minute." },
-                { h: "Move", p: "<b>WASD</b> to move · <b>mouse</b> to look · <b>SHIFT</b> toggles run (tap again to walk) · <b>wheel</b> to zoom. Click the scene to capture the pointer." },
-                { h: "Jump", p: "<b>SPACE</b>. Let go early to cut the rise short. A hard landing punches a crater and throws powder." },
-                { h: "Snow-surf", p: "Hold the <b>RIGHT MOUSE BUTTON</b> and the walk becomes a carve. A breaking wave builds off your inside edge and throws nearly all of the snow to the outside of the turn — the harder you turn, the further the lip hangs back over its own face." },
-                { h: "Ollie", p: "Tap <b>SPACE</b> mid-carve for a surf ollie — nearly twice the height, carrying your full speed through the air. The wake gaps under you and, if you keep holding <b>RMB</b>, you land straight back into the carve." },
-                { h: "Spells", p: "<b>LMB</b> hurls a bolt — hold to keep throwing; it costs nothing. <b>1</b> sweeps a frost arc: everything in front of you takes the hit, the ground glazes over, and whatever is caught is SLOWED. <b>2</b> a ploughing crescent that shoves what it hits · <b>3</b> a targeted eruption · <b>4</b> a spiral of hexagonal ice that stuns · <b>5</b> three helices that lift everything around you. Spells unlock as you level, and every realm re-elements the whole kit — fire in ash, sand in sand." },
-                { h: "Fighting", p: "<b>F</b> or the <b>middle mouse button</b> locks on: the view and your spells follow that enemy, and a flick of the mouse switches to the next one. <b>Q</b> dodges. <b>TAB</b> steps through targets. Red marks on the ground show where a blow will land and fill up as it comes: get out before they are full, and jump the rings." },
-                { h: "Panels", p: "<b>J</b> journal · <b>M</b> map · <b>E</b> interact (caches, shrines, skip the Echo) · <b>F1</b> settings · <b>F3</b> debug · <b>Esc</b> pause (closes an open panel first). The settings panel is live: every slider in it moves the running scene, including the sun." },
-            ],
+            // "auto" fits the picture to the machine (core/autoQuality.js).
+            qualities: ["auto", "performance", "balanced", "high", "ultra"],
+            defaultQuality: "auto",
+            // Rows written when the page opens: ui/howTo.js.
+            get howTo() { return howToPlay(); },
             onPlay: () => {
                 // PLAY is a NEW RUN: wipe the save and reset to level 1. The
                 // shell already made the overwrite deliberate when a run existed.
                 progression.newGame();
                 S.freezeTime = false;
                 armMusic();
-                if (hint) {
+                if (hint && !mctx.teach) {   // [LANE STORY] lessons replace the strip
                     hint.classList.add("show");
                     if (hintTimer) clearTimeout(hintTimer);
                     hintTimer = setTimeout(() => hint.classList.remove("show"), 6000);
@@ -1709,13 +1789,16 @@ async function boot() {
             // hook for the procedural case. Forwarded unconditionally so the
             // synth carries the player's setting even while it is only standing
             // by — if it ever does take over, it opens at the right level.
-            onMusicVolume: (v) => { if (bed) bed.setVolume(v); },
+            // [LANE SOUND] a silenced synth bed stays silent under the director
+            onMusicVolume: (v) => { if (bed && !audio.score.owns()) bed.setVolume(v); },
         });
 
         // Whatever rung the player chose last session, applied before the menu
         // is drawn. A no-op on a first visit: `defaultQuality` above is the
         // preset already running.
-        if (shell.quality !== S.preset && PRESETS[shell.quality]) applyPreset(shell.quality);
+        // `?quality=ultra` pins a rung for one visit (screenshots, comparisons).
+        const pinned = new URLSearchParams(location.search).get("quality");
+        autoQuality.choose(PRESETS[pinned] ? pinned : PRESETS[shell.quality] ? shell.quality : "auto");
         if (bed) bed.setVolume(shell.musicVolume);
 
         // Esc while the pointer is locked is consumed by the browser to release
@@ -1835,6 +1918,8 @@ async function boot() {
         // one character — exposed the way `deform` and `crosshair` are.
         meshChar,
         S, input, perfStats: stats,
+        // [LANE CONTROLS] probe surface.
+        controls: controlsLayer,
         // TEST MODE toggle (owner 2026-08-16). `SNOWFLOW.test()`
         // flips it; `SNOWFLOW.test(true/false)` sets it.
         test: setTestMode,
@@ -1847,7 +1932,7 @@ async function boot() {
         // read back correctly and resized nothing — through a whole performance
         // sweep. `settings.js` now also routes those keys' accessors into
         // `set`, so both spellings work; these are the explicit surface.
-        set, applyPreset, PRESETS, SCHEMA,
+        set, applyPreset, PRESETS, SCHEMA, autoQuality,
         // The CPU-side per-system marks the overlay's "Frame budget" block
         // shows. Exposed so a profiling run can put the CPU and GPU halves of
         // the same window side by side — a GPU scope that spans a CPU gap
@@ -1864,10 +1949,11 @@ async function boot() {
         bus: questBus,
         meaning: mctx,
         quests,
-        world: { caches, trials, bounties, beacon },
+        world: { caches, trials, bounties, beacon, living /* [LANE WORLD] */ },
         rewards: { mods, relics, boons, shop, boonPick, driftToast, shrineMenu },
         ui: { questTracker, compass, dialogue, toasts, interact, journal,
-            worldMap, introCard, ending },
+            worldMap, introCard, ending,
+            storyStage, storyCards, teach, storyDirector /* [LANE STORY] */ },
     };
 
     // The product is DRIFTWAKE; the contract is `SNOWFLOW`. An ALIAS, not a

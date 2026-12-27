@@ -139,9 +139,10 @@ const SURF_DRAG = 0.42;
 const SURF_TURN = 2.35; // rad/s at full steer
 /** Under a lock the board turns harder, or it cannot hold a circle. */
 const LOCK_TURN = 1.35;
-/** Radii a held A/D will circle at, m. Inside the bolt's assist reach. */
+/** Radii a held A/D will circle at, m. Close enough that every
+ *  spell and a boss's opening are in reach. */
 const ORBIT_MIN = 9;
-const ORBIT_MAX = 22;
+const ORBIT_MAX = 14;
 const SURF_GRIP = 7.5;  // 1/s lateral velocity kill rate
 
 /** Gait: metres of travel per full stride cycle, scaled by speed. */

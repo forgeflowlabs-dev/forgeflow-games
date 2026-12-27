@@ -59,6 +59,8 @@
  *     when one of them opens (bus 'ui:open'), so the two never stack.
  */
 
+import { actionFor, options } from "./bindings.js";
+
 export const input = {
     // Movement axes, camera-relative, already normalised to a unit disc.
     moveX: 0,
@@ -146,7 +148,16 @@ export const input = {
     panel: null,
 
     locked: false,
+    /** `locked` is being held true for a controller or a touch screen, with
+     *  no real pointer lock (ui/access.js). Mouse handlers ignore it. */
+    virtualLock: false,
 };
+
+/** Stick movement from a controller or the touch stick, added to the keys. */
+export const analog = { x: 0, z: 0 };
+/** Polled once a frame from `pollInput` (core/gamepad.js, core/touch.js). */
+const sources = [];
+export function addSource(fn) { if (sources.indexOf(fn) < 0) sources.push(fn); }
 
 /**
  * `spellHeld1` — the NEW bind's spelling of the held stream.
@@ -181,10 +192,12 @@ export function initInput(canvas, hooks) {
     onToggleOverlay = hooks?.onToggleOverlay ?? null;
     _hookPanelKeys();
 
-    canvas.addEventListener("click", () => {
+    canvas.addEventListener("click", (e) => {
+        // A finger never takes the pointer lock.
+        if (/** @type {any} */ (e).pointerType === "touch") return;
         // A cursor panel is up: the click belongs to the panel, not the lock.
         if (_panels.length > 0 && _panels[_panels.length - 1].cursor) return;
-        if (!input.locked) canvas.requestPointerLock();
+        if (!input.locked || input.virtualLock) canvas.requestPointerLock();
     });
 
     document.addEventListener("pointerlockchange", () => {
@@ -201,9 +214,10 @@ export function initInput(canvas, hooks) {
     });
 
     document.addEventListener("mousemove", (e) => {
-        if (!input.locked) return;
-        input.lookX += e.movementX * LOOK_SCALE;
-        input.lookY += e.movementY * LOOK_SCALE;
+        if (!input.locked || input.virtualLock) return;
+        const k = LOOK_SCALE * options.mouseSens;
+        input.lookX += e.movementX * k;
+        input.lookY += e.movementY * k * (options.invertY ? -1 : 1);
     });
 
     canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -212,32 +226,27 @@ export function initInput(canvas, hooks) {
         // LOAD-BEARING, not cosmetic (it was cosmetic before this remap): LMB
         // is also the pointer-lock gesture, so without this guard the very
         // click that acquires the lock would also fire a bolt.
-        if (!input.locked) return;
-        if (e.button === 2) input.surf = true;
-        if (e.button === 1) { e.preventDefault(); input.lockPressed = true; }
-        // LMB = the PRIMARY BOLT (owner remap 2026-08-08), internal id 6.
-        // Press fires one immediately through the `spellPressed` edge — which
-        // is also what the spellbar flash and the crosshair cast pulse read —
-        // and `boltHeld` keeps it repeating on the 0.45 s fire cycle.
-        if (e.button === 0) {
-            input.boltHeld = true;
-            input.spellPressed = 6;
-        }
+        if (!input.locked || input.virtualLock) return;
+        // LMB = the PRIMARY BOLT, RMB = snow-surf, MMB = lock on, unless the
+        // player moved them (core/bindings.js).
+        const act = actionFor("Mouse" + e.button);
+        if (e.button === 1) e.preventDefault();
+        if (act) press(act, "Mouse" + e.button);
     });
 
     document.addEventListener("mouseup", (e) => {
         // Guarded to match `mousedown` — see contract 2 in the file docblock.
         // Without this, a right-release that never had a matching locked press
         // cancels a surf, and unlock/blur already clear the flag anyway.
-        if (!input.locked) return;
-        if (e.button === 2) input.surf = false;
-        if (e.button === 0) input.boltHeld = false;
+        if (!input.locked || input.virtualLock) return;
+        const act = actionFor("Mouse" + e.button);
+        if (act) release(act, "Mouse" + e.button);
     });
 
     document.addEventListener(
         "wheel",
         (e) => {
-            if (!input.locked) return;
+            if (!input.locked || input.virtualLock) return;
             e.preventDefault();
             input.zoomDelta += e.deltaY * 0.0016;
         },
@@ -258,12 +267,9 @@ export function initInput(canvas, hooks) {
         // Unconditionally, and before the repeat guard: an unlocked page scrolls
         // under the canvas on SPACE, and auto-repeat scrolls it continuously.
         if (e.code === "Space") e.preventDefault();
-        // TAB is the target cycle: always preventDefault, or the browser
-        // walks focus out of the canvas and the next keystroke is lost.
-        if (e.code === "Tab") {
-            e.preventDefault();
-            if (!e.repeat) input.targetCycle = true;
-        }
+        // TAB: always preventDefault, or the browser walks focus out of the
+        // canvas and the next keystroke is lost.
+        if (e.code === "Tab") e.preventDefault();
 
         if (e.repeat) return;
         // Belt and braces for contract 4: the capture handler already stopped
@@ -271,56 +277,22 @@ export function initInput(canvas, hooks) {
         if (_panels.length > 0) return;
         keys[e.code] = true;
 
-        // Contract 3: the meaning layer's edges.
-        if (e.code === "KeyE") input.interactPressed = true;
-        else if (e.code === "KeyJ") input.journalPressed = true;
-        else if (e.code === "KeyM") input.mapPressed = true;
-        else if (e.code === "KeyF") input.lockPressed = true;
-        else if (e.code === "KeyQ") input.dodgePressed = true;
-
-        // SHIFT toggles run. On the press edge only — the repeat guard above
-        // is what keeps a held Shift from strobing the latch — and keyup
-        // deliberately does nothing. Both Shift keys flip the same latch.
-        if (e.code === "ShiftLeft" || e.code === "ShiftRight") {
-            input.sprintOn = !input.sprintOn;
-        }
-
-        // SPACE = JUMP. Snow-surf stays on the right mouse button alone; SPACE
-        // is deliberately NOT a second surf binding.
-        if (e.code === "Space") {
-            input.jump = true;
-            // The repeat guard above is what keeps a held key from re-firing the
-            // edge — holding SPACE gives one jump, not a stream of them.
-            input.jumpPressed = true;
-        }
-
-        // DIGIT1 IS THE HELD STREAM, and it is deliberately NOT in SPELL_KEYS.
-        // `spellSystem._dispatch()` polls the hold and then edge-fires
-        // `input.spellPressed`, excluding the ribbon with a literal `key !== 2`
-        // guard. Routing Digit1 through SPELL_KEYS would be swallowed by that
-        // guard for casting purposes but would still set `spellPressed` every
-        // frame the key auto-repeats, and `spellbar.js` + `crosshair.js` both
-        // read `spellPressed` directly — so a hold would strobe a cast flash.
-        // A dedicated keydown/keyup pair writes the held flag instead, exactly
-        // as the mouse handlers used to, so contract 1's pin still works.
-        // Digit1 is the FROST ARC cast edge (owner 2026-08-12). The held
-        // stream lost its keyboard bind; `spellHeld2` stays a writable
-        // property because the harness contract pins it directly.
-        if (e.code === "Digit1" && !e.repeat) input.spellPressed = 7;
         // TEMPORARY realm portals (owner 2026-08-13): 6 = Sand, 7 = Ash;
         // main.js consumes the edge and toggles back to Cold when the
         // pressed realm is already active. Remove with the toolbar pair.
-        if (e.code === "Digit6" && !e.repeat) input.realmPortal = "sand";
-        if (e.code === "Digit7" && !e.repeat) input.realmPortal = "ash";
+        if (e.code === "Digit6") input.realmPortal = "sand";
+        if (e.code === "Digit7") input.realmPortal = "ash";
 
-        const n = SPELL_KEYS[e.code];
-        if (n) input.spellPressed = n;
+        // Everything else is a named action (core/bindings.js). The repeat
+        // guard above keeps one press to one edge: one jump, one Run flip.
+        const act = actionFor(e.code);
+        if (act) press(act, e.code);
     });
 
     window.addEventListener("keyup", (e) => {
         keys[e.code] = false;
-        if (e.code === "Space") input.jump = false;
-        // (Digit1 keyup: nothing — the arc is an edge, not a hold.)
+        const act = actionFor(e.code);
+        if (act) release(act, e.code);
     });
 
     window.addEventListener("blur", dropHeld);
@@ -329,11 +301,54 @@ export function initInput(canvas, hooks) {
 /** Drop every held key and held flag (unlock, blur, a panel opening). */
 function dropHeld() {
     for (const k in keys) keys[k] = false;
+    for (const k in down) down[k].clear();
+    analog.x = analog.z = 0;
     input.surf = false;
     input.jump = false;
     input.spellHeld2 = false;
     input.boltHeld = false;
     input.sprintOn = false;
+}
+
+// ---------------------------------------------------------------------------
+// Actions: keys, mouse buttons, controller buttons and touch buttons all land
+// here, so each does exactly the same thing.
+
+/** action -> the things holding it down right now. */
+const down = Object.create(null);
+/** Spell action -> internal spell id. */
+const SPELL_ID = { spell1: 7, spell2: 1, spell3: 3, spell4: 4, spell5: 5 };
+const EDGE = {
+    dodge: "dodgePressed", lock: "lockPressed", target: "targetCycle",
+    interact: "interactPressed", journal: "journalPressed", map: "mapPressed",
+};
+
+function held(act) { const s = down[act]; return !!s && s.size > 0; }
+
+/** @param {string} act @param {string} from key code, "Mouse0", "pad:6" ... */
+export function press(act, from) {
+    (down[act] || (down[act] = new Set())).add(from);
+    if (EDGE[act]) input[EDGE[act]] = true;
+    else if (SPELL_ID[act]) input.spellPressed = SPELL_ID[act];
+    else if (act === "run") input.sprintOn = !input.sprintOn;
+    else if (act === "jump") { input.jump = true; input.jumpPressed = true; }
+    else if (act === "surf") input.surf = options.surfToggle ? !input.surf : true;
+    else if (act === "bolt") {
+        // Press fires one at once through the `spellPressed` edge (the bar and
+        // crosshair read it); `boltHeld` keeps it repeating.
+        input.boltHeld = true;
+        input.spellPressed = 6;
+    }
+}
+
+/** @param {string} act @param {string} from */
+export function release(act, from) {
+    const s = down[act];
+    if (s) s.delete(from);
+    if (held(act)) return;
+    if (act === "jump") input.jump = false;
+    else if (act === "surf") { if (!options.surfToggle) input.surf = false; }
+    else if (act === "bolt") input.boltHeld = false;
 }
 
 // ---------------------------------------------------------------------------
@@ -366,6 +381,8 @@ function passThrough(code) {
  */
 function _mapKey(e) {
     if (e.code !== "KeyM" && e.code !== "KeyF") return false;
+    const act = actionFor(e.code);
+    if (!act) return false;    // nothing bound: the bar keeps its shortcut
     const t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return false;
     const FFG = globalThis.FFG;
@@ -373,10 +390,7 @@ function _mapKey(e) {
     if (shell && shell.phase !== "playing") return false;
     // F is the lock-on in play, for the same reason: the bar binds it to
     // fullscreen (its button, and F11, still work).
-    if (!e.repeat) {
-        if (e.code === "KeyF") input.lockPressed = true;
-        else input.mapPressed = true;
-    }
+    if (!e.repeat) { keys[e.code] = true; press(act, e.code); }
     e.preventDefault();
     e.stopImmediatePropagation();
     return true;
@@ -390,10 +404,28 @@ function _panelKey(e) {
     e.stopImmediatePropagation();
     const top = _panels[_panels.length - 1];
     try {
-        top.onKey(e);
+        top.onKey(panelEvent(e));
     } catch (err) {
         console.error("[input] panel '" + top.name + "' key handler threw:", err);
     }
+}
+
+/** Panels listen for the shipped keys (J, M, E). A player who moved those
+ *  actions gets the shipped code handed to the panel instead. */
+const PANEL_KEYS = { journal: "KeyJ", map: "KeyM", interact: "KeyE" };
+function panelEvent(e) {
+    if (e.isTrusted === false) return e;
+    const act = actionFor(e.code);
+    let code = e.code;
+    if (act && PANEL_KEYS[act]) code = PANEL_KEYS[act];
+    else if (code === "KeyJ" || code === "KeyM") {
+        if (act !== "journal" && act !== "map") code = "Moved" + code;
+    }
+    if (code === e.code) return e;
+    return /** @type {any} */ ({
+        code, repeat: e.repeat, key: e.key,
+        preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {},
+    });
 }
 
 function _hookPanelKeys() {
@@ -466,40 +498,26 @@ export function requestLock() {
 }
 
 /**
- * Key -> INTERNAL spell id (owner remap 2026-08-08): the primary BOLT takes
- * LMB (internal id 6, handled by the mouse handlers above, never here), the
- * Ribbon's held stream moves off LMB onto Digit1 (handled by its own
- * keydown/keyup pair above, also never here), and the four cast spells shift
- * one key UP so the bar reads 1..5 left to right.
- *
- * The internal ids never change — sweep 1, ribbon 2, bloom 3, crystallize 4,
- * vortex 5, bolt 6. Only this table and the handlers above decide bindings.
- *
- *   LMB -> 6 bolt      (mousedown, + auto-repeat off `boltHeld`)
- *   1   -> 2 stream    (keydown/keyup pair, held)
- *   2   -> 1 wave
- *   3   -> 3 bloom
- *   4   -> 4 spikes
- *   5   -> 5 vortex
+ * Spell ids are INTERNAL and never change — sweep 1, ribbon 2, bloom 3,
+ * crystallize 4, vortex 5, bolt 6, frost arc 7. `SPELL_ID` above and the
+ * defaults in core/bindings.js decide which key is which:
+ *   LMB -> 6 bolt · 1 -> 7 arc · 2 -> 1 wave · 3 -> 3 bloom · 4 -> 4 spikes
+ *   5 -> 5 vortex. The held ribbon (`spellHeld2`) has no bind; the harness
+ *   pins it directly.
  */
-const SPELL_KEYS = {
-    Digit2: 1,   // wave / crescent
-    Digit3: 3,   // bloom / eruption
-    Digit4: 4,   // crystal spikes / stance-break disc
-    Digit5: 5,   // vortex / helices
-};
 
 /**
  * Resolve held keys into movement axes. Called once per frame before update.
  * @returns {void}
  */
 export function pollInput() {
-    let x = 0;
-    let z = 0;
-    if (keys.KeyW || keys.ArrowUp) z += 1;
-    if (keys.KeyS || keys.ArrowDown) z -= 1;
-    if (keys.KeyD || keys.ArrowRight) x += 1;
-    if (keys.KeyA || keys.ArrowLeft) x -= 1;
+    for (let i = 0; i < sources.length; i++) sources[i]();
+    let x = analog.x;
+    let z = analog.z;
+    if (held("forward")) z += 1;
+    if (held("back")) z -= 1;
+    if (held("right")) x += 1;
+    if (held("left")) x -= 1;
 
     // Clamp to a unit disc so diagonals aren't faster.
     const len = Math.sqrt(x * x + z * z);

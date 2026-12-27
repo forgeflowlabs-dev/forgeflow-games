@@ -43,7 +43,9 @@ const out = await esbuild.build({
 });
 const code = out.outputFiles[0].contents;
 const tag = (b) => createHash("sha256").update(b).digest("hex").slice(0, 10);
-const name = "app/js/main-" + tag(code) + ".js";
+// The CDN and the deploy script both know a packed script by "-XXXXXXXX.js", eight
+// characters that are not a plain word; the leading capital makes that certain.
+const name = "app/js/main-D" + tag(code).slice(0, 7) + ".js";
 writeFileSync(join(stage, name), code);
 
 let html = readFileSync(join(stage, "index.html"), "utf8");

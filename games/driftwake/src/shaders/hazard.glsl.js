@@ -294,7 +294,8 @@ vec2 cracks(vec2 p) {
 vec3 hotOf(float tint) {
     if (tint < 0.5) { return vec3(1.50, 0.16, 0.20); }
     if (tint < 1.5) { return vec3(1.55, 0.30, 0.07); }
-    if (tint < 2.5) { return vec3(1.65, 0.36, 0.04); }
+    // Not the orange of the seams in the Ash floor it is drawn on.
+    if (tint < 2.5) { return vec3(1.65, 0.10, 0.26); }
     return vec3(1.35, 0.86, 0.24);
 }
 /// What glows in the cracks: the boss's own element.
@@ -461,7 +462,9 @@ void main() {
         appear *= sFade;
 
         // The bed: the whole footprint, from the first frame.
-        over(bed, inside * (safe ? 0.40 : 0.34) * (0.82 + 0.18 * broad) * appear);
+        // On Ash it has to put the floor's own glowing seams out first.
+        float ashy = step(1.5, tint) * step(tint, 2.5);
+        over(bed, inside * (safe ? 0.40 : 0.34 + 0.40 * ashy) * (0.82 + 0.18 * broad) * appear);
 
         // What has filled: a hard front that meets the rim exactly when it hits.
         float reachM = kind > 2.5 ? fB.w : (ring ? core : max(fB.y - fB.x, 0.1));

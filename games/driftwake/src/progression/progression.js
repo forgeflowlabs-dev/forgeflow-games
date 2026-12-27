@@ -105,6 +105,29 @@
 import { TIER } from "../combat/damageable.js";
 import { bus } from "../quests/events.js";
 
+/** The last save that loaded cleanly, and a save that did not. A damaged blob
+ *  used to read as "no save" and the next autosave wrote over it. */
+const PREV_KEY = "driftwake_save_prev";
+const BROKEN_KEY = "driftwake_save_broken";
+
+/** A blob worth playing, or null. @param {string|null} raw */
+function parseSave(raw) {
+    if (!raw) return null;
+    try {
+        const b = JSON.parse(raw);
+        return b && typeof b === "object" && typeof b.level === "number" ? b : null;
+    } catch (e) {
+        return null;
+    }
+}
+
+/** The save to play: the live one, or the last good one when it is damaged.
+ *  An ABSENT save stays absent (a new journey is not a damaged old one). */
+function readSave() {
+    const raw = localStorage.getItem(SAVE_KEY);
+    return parseSave(raw) || (raw ? parseSave(localStorage.getItem(PREV_KEY)) : null);
+}
+
 /** The one localStorage key. */
 export const SAVE_KEY = "driftwake_save";
 /** Current save schema. v1-v3 blobs load with defaulted new fields.
@@ -876,10 +899,7 @@ export class Progression {
      */
     hasSave() {
         try {
-            const raw = localStorage.getItem(SAVE_KEY);
-            if (!raw) return false;
-            const b = JSON.parse(raw);
-            return !!b && typeof b.level === "number";
+            return readSave() !== null;
         } catch (e) {
             return false;
         }
@@ -889,8 +909,8 @@ export class Progression {
      *  @returns {string} */
     saveSummary() {
         try {
-            const b = JSON.parse(localStorage.getItem(SAVE_KEY) || "null");
-            if (!b || typeof b.level !== "number") return "";
+            const b = readSave();
+            if (!b) return "";
             const deaths = b.deaths || 0;
             return "Level " + b.level + (deaths ? "  ·  " + deaths +
                 (deaths === 1 ? " death" : " deaths") : "");
@@ -1082,7 +1102,15 @@ export class Progression {
         let b = null;
         try {
             const raw = localStorage.getItem(SAVE_KEY);
-            if (raw) b = JSON.parse(raw);
+            b = parseSave(raw);
+            if (b) localStorage.setItem(PREV_KEY, raw);
+            else if (raw) {
+                localStorage.setItem(BROKEN_KEY, raw);
+                b = parseSave(localStorage.getItem(PREV_KEY));
+                console.warn("[progression] the save was damaged; " +
+                    (b ? "the last good one was loaded" : "no earlier one exists") +
+                    ". The damaged text is kept under " + BROKEN_KEY);
+            }
         } catch (e) {
             b = null;
         }

@@ -229,7 +229,7 @@ function pinSurf(on) {
 }
 function snapshot(w, realm) {
     return JSON.stringify({
-        landmarks: w.landmarks.instances.filter((s) => s.realm === realm).map((s) => [s.type, s.x, s.z]),
+        landmarks: w.landmarks.instances.filter((s) => s.realm === realm && !s.wonder).map((s) => [s.type, s.x, s.z]),
         caches: w.caches.list(realm).map((c) => [c.site, c.kind, c.x, c.z]),
         trials: w.trials.trials.map((t) => [t.id, t.n, Array.from(t.gx), Array.from(t.gz)]),
         bounties: w.bounties.list(realm).map((b) => [b.id, b.x, b.z, b.place]),
@@ -276,9 +276,9 @@ for (const realm of ["cold", "sand", "ash"]) {
     BUILD[realm] = { frames: Math.round((w.t - t0) / DT), buildCpuMs: w.trials.stats.buildCpuMs,
         buildFrames: w.trials.stats.buildFrames, buildMaxSliceMs: w.trials.stats.buildMaxSliceMs };
     check(realm + ": caches, trials and bounties ready on the real ground", ok,
-        Object.assign({ landmarks: w.landmarks.instances.filter((s) => s.realm === realm).length }, BUILD[realm]));
+        Object.assign({ landmarks: w.landmarks.instances.filter((s) => s.realm === realm && !s.wonder).length }, BUILD[realm]));
     SNAP[realm] = snapshot(w, realm);
-    const inst = w.landmarks.instances.filter((s) => s.realm === realm);
+    const inst = w.landmarks.instances.filter((s) => s.realm === realm && !s.wonder);
     const shr = w.shrine.positions;
 
     // ---------------------------------------------------------- caches

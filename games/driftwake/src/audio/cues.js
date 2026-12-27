@@ -1,0 +1,343 @@
+/**
+ * DRIFTWAKE — the cue sounds: every short sound that is not a footstep, a
+ * spell or an impact.
+ *
+ * Synthesised, not recorded: `renderCue()` is a pure function from a name and a
+ * sample rate to a Float32Array, so the node suite can measure each one (peak,
+ * length, onset, spectrum) without a browser, and nothing here needs a file or
+ * a licence. A buffer is rendered once, on idle time after unlock (or on first
+ * use), and played through a small pool.
+ *
+ * Deterministic: noise comes from a seeded LCG, never Math.random.
+ */
+
+const TAU = Math.PI * 2;
+
+// ------------------------------------------------------------------ synthesis
+
+/** A mono scratch buffer with the few operations every recipe needs. */
+class Tape {
+    constructor(sec, sr, seed) {
+        this.sr = sr;
+        this.d = new Float32Array(Math.ceil(sec * sr));
+        this.s = seed >>> 0 || 1;
+    }
+
+    rnd() {
+        this.s = (Math.imul(this.s, 1664525) + 1013904223) >>> 0;
+        return this.s / 2147483648 - 1;
+    }
+
+    /**
+     * A partial gliding f0 -> f1 (exponential) with attack / exponential decay.
+     * @param {{at?:number,dur:number,f0:number,f1?:number,g:number,a?:number,
+     *          k?:number,shape?:string,vib?:number,vrate?:number}} o
+     *        k = decay steepness over the duration (0 = held)
+     */
+    tone(o) {
+        const sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
+        const f1 = o.f1 || o.f0, ratio = f1 / o.f0, a = Math.max(0.001, o.a || 0.004) * sr;
+        const k = o.k === undefined ? 4 : o.k, rel = Math.min(n * 0.3, 0.03 * sr);
+        let ph = 0;
+        for (let i = 0; i < n && i0 + i < this.d.length; i++) {
+            const u = i / n;
+            let f = ratio === 1 ? o.f0 : o.f0 * Math.pow(ratio, u);
+            if (o.vib) f *= 1 + o.vib * Math.sin(TAU * (o.vrate || 6) * i / sr);
+            ph += TAU * f / sr;
+            let e = (i < a ? i / a : 1) * Math.exp(-k * u);
+            if (i > n - rel) e *= (n - i) / rel;
+            let v = Math.sin(ph);
+            if (o.shape === "saw") v = (Math.sin(ph) + Math.sin(2 * ph) / 2 + Math.sin(3 * ph) / 3 + Math.sin(4 * ph) / 4 + Math.sin(5 * ph) / 5) * 0.55;
+            else if (o.shape === "square") v = (Math.sin(ph) + Math.sin(3 * ph) / 3 + Math.sin(5 * ph) / 5) * 0.85;
+            this.d[i0 + i] += v * e * o.g;
+        }
+        return this;
+    }
+
+    /** Glass bell: inharmonic partials. */
+    bell(at, f, dur, g) {
+        this.tone({ at, dur, f0: f, g, k: 5 });
+        this.tone({ at, dur: dur * 0.6, f0: f * 2.76, g: g * 0.3, k: 6 });
+        if (f * 5.4 < this.sr * 0.45) this.tone({ at, dur: dur * 0.3, f0: f * 5.4, g: g * 0.14, k: 7 });
+        return this;
+    }
+
+    /**
+     * Noise through a swept state-variable bandpass.
+     * @param {{at?:number,dur:number,f0:number,f1?:number,q?:number,g:number,
+     *          a?:number,k?:number,rise?:boolean}} o
+     */
+    noise(o) {
+        const sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
+        const f1 = o.f1 || o.f0, q = 1 / (o.q || 1), a = Math.max(0.001, o.a || 0.003) * sr;
+        const k = o.k === undefined ? 4 : o.k, rel = Math.min(n * 0.3, 0.02 * sr);
+        let lo = 0, band = 0;
+        for (let i = 0; i < n && i0 + i < this.d.length; i++) {
+            const u = i / n;
+            const f = 2 * Math.sin(Math.PI * Math.min(sr * 0.16, o.f0 * Math.pow(f1 / o.f0, u)) / sr);
+            lo += f * band;
+            const hi = this.rnd() - lo - q * band;
+            band += f * hi;
+            let e = o.rise ? u * u : (i < a ? i / a : 1) * Math.exp(-k * u);
+            if (i > n - rel) e *= (n - i) / rel;
+            this.d[i0 + i] += band * e * o.g * Math.min(1, q * 1.4);
+        }
+        return this;
+    }
+
+    /** Normalise to `peak`, and end on true silence. */
+    done(peak) {
+        const d = this.d;
+        let m = 1e-9;
+        for (let i = 0; i < d.length; i++) m = Math.max(m, Math.abs(d[i]));
+        const g = peak / m, f = Math.min(d.length, Math.floor(0.008 * this.sr));
+        for (let i = 0; i < d.length; i++) d[i] *= g;
+        for (let i = 0; i < f; i++) d[d.length - 1 - i] *= i / f;
+        return d;
+    }
+}
+
+// --------------------------------------------------------------------- recipes
+
+/**
+ * name -> [seconds, peak, priority, min gap s, build(tape), duck]
+ * priority: 3 warnings and the player's life, 2 moments, 1 combat, 0 interface.
+ * duck: how far the music steps back while it sounds (0 = not at all).
+ */
+export const CUES = {
+    // ---- the player's body
+    dodge: [0.3, 0.40, 1, 0.1, (t) => t.noise({ dur: 0.26, f0: 700, f1: 3200, q: 1.1, g: 1, a: 0.04, k: 3 }).noise({ dur: 0.12, f0: 240, q: 1, g: 0.6 })],
+    slip: [0.9, 0.55, 2, 0.2, (t) => t.noise({ dur: 0.45, f0: 5200, f1: 900, q: 2.5, g: 0.7, k: 3 }).bell(0.02, 1318.5, 0.8, 0.6).bell(0.09, 1975.5, 0.7, 0.45), 0.25],
+    heartbeat: [0.5, 0.55, 3, 0.4, (t) => t.tone({ dur: 0.14, f0: 120, f1: 52, g: 1, k: 3 }).noise({ dur: 0.05, f0: 180, q: 1, g: 0.3 }).tone({ at: 0.2, dur: 0.18, f0: 105, f1: 46, g: 0.72, k: 3 })],
+    spell_notready: [0.16, 0.30, 0, 0.18, (t) => t.tone({ dur: 0.07, f0: 260, f1: 215, g: 1, shape: "square", k: 3 }).tone({ at: 0.075, dur: 0.07, f0: 215, f1: 180, g: 0.7, shape: "square", k: 3 })],
+    no_mana: [0.36, 0.34, 0, 0.3, (t) => t.tone({ dur: 0.3, f0: 440, f1: 150, g: 1, shape: "saw", k: 2.5 }).noise({ dur: 0.28, f0: 1800, f1: 300, q: 1.5, g: 0.5 })],
+
+    // ---- lock-on
+    lock_on: [0.22, 0.32, 0, 0.08, (t) => t.tone({ dur: 0.06, f0: 880, g: 0.8 }).tone({ at: 0.06, dur: 0.13, f0: 1318.5, g: 1 }).noise({ dur: 0.02, f0: 6000, q: 2, g: 0.5 })],
+    lock_off: [0.2, 0.24, 0, 0.08, (t) => t.tone({ dur: 0.06, f0: 1046.5, g: 0.8 }).tone({ at: 0.06, dur: 0.11, f0: 698.5, g: 0.7 })],
+    lock_switch: [0.09, 0.22, 0, 0.07, (t) => t.tone({ dur: 0.05, f0: 1174.7, g: 1 }).noise({ dur: 0.015, f0: 5000, q: 2, g: 0.6 })],
+
+    // ---- interface
+    ui_hover: [0.06, 0.12, 0, 0.05, (t) => t.tone({ dur: 0.045, f0: 2093, g: 1, k: 5 })],
+    ui_confirm: [0.26, 0.30, 0, 0.08, (t) => t.bell(0, 1046.5, 0.18, 1).bell(0.055, 1568, 0.2, 0.8).noise({ dur: 0.02, f0: 3000, q: 1, g: 0.3 })],
+    ui_deny: [0.22, 0.28, 0, 0.12, (t) => t.tone({ dur: 0.09, f0: 196, g: 1, shape: "square", k: 2 }).tone({ at: 0.1, dur: 0.11, f0: 155.6, g: 1, shape: "square", k: 2 })],
+    ui_open: [0.3, 0.24, 0, 0.15, (t) => t.noise({ dur: 0.22, f0: 500, f1: 2600, q: 1.4, g: 0.8, a: 0.08 }).tone({ at: 0.04, dur: 0.2, f0: 523, f1: 784, g: 0.5 })],
+    ui_close: [0.26, 0.20, 0, 0.15, (t) => t.noise({ dur: 0.2, f0: 2400, f1: 450, q: 1.4, g: 0.8, a: 0.02 }).tone({ dur: 0.18, f0: 660, f1: 392, g: 0.5 })],
+
+    // ---- progress
+    quest_step: [1.0, 0.38, 2, 0.6, (t) => t.bell(0, 587.3, 0.8, 1).bell(0.14, 880, 0.85, 0.85), 0.2],
+    quest_done: [1.7, 0.46, 2, 0.8, (t) => t.bell(0, 587.3, 1.2, 1).bell(0.13, 740, 1.2, 0.9).bell(0.26, 880, 1.2, 0.9).bell(0.42, 1174.7, 1.2, 1), 0.3],
+    shrine: [2.6, 0.52, 2, 1.0, (t) => {
+        t.tone({ dur: 2.5, f0: 146.8, g: 0.5, a: 0.3, k: 2 }).tone({ dur: 2.5, f0: 220, g: 0.35, a: 0.5, k: 2 });
+        t.bell(0, 587.3, 0.8, 0.45).noise({ dur: 1.1, f0: 300, f1: 3600, q: 2, g: 0.35, rise: true });
+        for (let i = 0; i < 4; i++) t.bell(0.9 + i * 0.12, [587.3, 880, 1174.7, 1760][i], 1.5, 0.6 - i * 0.07);
+        return t;
+    }, 0.4],
+    cache: [1.3, 0.48, 2, 0.6, (t) => {
+        t.noise({ dur: 0.18, f0: 420, q: 3, g: 1 }).tone({ dur: 0.18, f0: 130, f1: 70, g: 0.8 });
+        for (let i = 0; i < 6; i++) t.bell(0.16 + i * 0.075, [784, 988, 1175, 1568, 1976, 2349][i], 0.75, 0.45);
+        return t;
+    }, 0.3],
+    relic: [2.2, 0.50, 2, 0.8, (t) => t.tone({ dur: 2.0, f0: 293.7, g: 0.4, a: 0.4, vib: 0.006, k: 2 }).bell(0, 880, 1.8, 0.8).bell(0.2, 1108.7, 1.7, 0.7).bell(0.4, 1318.5, 1.6, 0.7).noise({ dur: 1.4, f0: 7000, q: 4, g: 0.18, a: 0.4, k: 2 }), 0.3],
+    levelup: [2.4, 0.56, 2, 1.0, (t) => {
+        const run = [293.7, 440, 587.3, 740, 880, 1174.7];
+        for (let i = 0; i < run.length; i++) t.tone({ at: i * 0.085, dur: 0.5, f0: run[i], g: 0.5, shape: "saw", k: 4 }).bell(i * 0.085, run[i] * 2, 0.9, 0.3);
+        for (const f of [293.7, 440, 587.3, 740]) t.tone({ at: 0.52, dur: 1.8, f0: f, g: 0.3, shape: "saw", a: 0.05, k: 3 });
+        return t;
+    }, 0.45],
+    art: [1.8, 0.48, 2, 0.6, (t) => t.bell(0, 329.6, 0.5, 0.6).noise({ dur: 0.5, f0: 250, f1: 4200, q: 3, g: 0.5, rise: true }).bell(0.45, 659.3, 1.3, 1).bell(0.45, 987.8, 1.3, 0.8).tone({ at: 0.45, dur: 1.1, f0: 164.8, g: 0.7, k: 3 }), 0.3],
+    coin: [0.5, 0.34, 0, 0.12, (t) => t.bell(0, 1760, 0.3, 1).bell(0.07, 2637, 0.4, 0.7)],
+
+    // ---- bosses
+    boss_intro: [3.4, 0.72, 3, 2.0, (t) => {
+        t.noise({ dur: 1.0, f0: 90, f1: 1100, q: 1.6, g: 0.8, rise: true });
+        for (const f of [73.4, 77.8, 110]) t.tone({ at: 0.98, dur: 2.3, f0: f, g: 0.6, shape: "saw", a: 0.02, k: 2.2 });
+        t.tone({ at: 0.98, dur: 1.2, f0: 92, f1: 34, g: 1.1, k: 2 }).noise({ at: 0.98, dur: 0.5, f0: 900, f1: 120, q: 0.8, g: 0.9 });
+        t.bell(1.0, 311.1, 2.2, 0.35);
+        return t;
+    }, 0.65],
+    boss_rise: [2.4, 0.66, 3, 1.5, (t) => {
+        t.noise({ dur: 1.3, f0: 180, f1: 5200, q: 2.5, g: 0.8, rise: true });
+        t.tone({ dur: 1.3, f0: 110, f1: 440, g: 0.45, shape: "saw", a: 0.9, k: 0 });
+        t.tone({ at: 1.3, dur: 1.0, f0: 98, f1: 40, g: 1.1, k: 2.5 }).bell(1.3, 233.1, 1.0, 0.6);
+        return t;
+    }, 0.6],
+    boss_fall: [3.6, 0.72, 3, 2.0, (t) => {
+        t.tone({ dur: 2.2, f0: 196, f1: 36, g: 0.8, shape: "saw", k: 1.6 }).noise({ dur: 2.0, f0: 1400, f1: 90, q: 0.9, g: 1, k: 2.5 });
+        t.tone({ at: 0.9, dur: 1.4, f0: 70, f1: 30, g: 1.2, k: 3 }).noise({ at: 0.9, dur: 0.6, f0: 300, q: 0.7, g: 1 });
+        for (let i = 0; i < 4; i++) t.bell(1.5 + i * 0.16, [587.3, 740, 880, 1174.7][i], 1.8, 0.35);
+        return t;
+    }, 0.6],
+    stance_break: [1.1, 0.66, 3, 0.4, (t) => {
+        t.noise({ dur: 0.1, f0: 2800, q: 0.7, g: 1.2, k: 3 }).tone({ dur: 0.5, f0: 160, f1: 45, g: 1, k: 3 });
+        for (let i = 0; i < 7; i++) t.bell(0.03 + i * 0.045, 2400 - i * 230 + (i % 2) * 610, 0.55, 0.4);
+        return t;
+    }, 0.4],
+
+    // ---- hazard warnings: one short shape per kind, each unlike the others
+    /** circle on the ground: two quick pips on the same high note */
+    tell_disc: [0.3, 0.50, 3, 0.16, (t) => t.tone({ dur: 0.09, f0: 1244.5, g: 1, shape: "square", k: 3 }).tone({ at: 0.13, dur: 0.11, f0: 1244.5, g: 1, shape: "square", k: 3 }), 0.45],
+    /** a ring to jump: a rising whoop (up = jump) */
+    tell_ring: [0.45, 0.54, 3, 0.25, (t) => t.tone({ dur: 0.4, f0: 330, f1: 1320, g: 1, shape: "saw", a: 0.02, k: 1 }).noise({ dur: 0.4, f0: 600, f1: 3000, q: 4, g: 0.35, k: 1 }), 0.45],
+    /** a sweep in front of him: a falling two-tone brassy bark */
+    tell_cone: [0.4, 0.52, 3, 0.2, (t) => t.tone({ dur: 0.15, f0: 622, g: 1, shape: "saw", k: 2 }).tone({ at: 0.15, dur: 0.22, f0: 415, f1: 392, g: 1, shape: "saw", k: 2.5 }), 0.45],
+    /** a lane: a fast rattling buzz */
+    tell_line: [0.38, 0.50, 3, 0.2, (t) => {
+        for (let i = 0; i < 5; i++) t.tone({ at: i * 0.06, dur: 0.045, f0: 880 + i * 45, g: 1, shape: "square", k: 1 });
+        return t;
+    }, 0.45],
+
+    // ---- enemies by size: the wind-up before a blow, and the fall
+    windup_s: [0.2, 0.30, 1, 0.09, (t) => t.tone({ dur: 0.16, f0: 1050, f1: 1700, g: 0.8, vib: 0.06, vrate: 34, k: 2 }).noise({ dur: 0.14, f0: 3600, q: 4, g: 0.5 })],
+    windup_m: [0.34, 0.36, 1, 0.1, (t) => t.tone({ dur: 0.3, f0: 320, f1: 520, g: 0.8, shape: "saw", vib: 0.05, vrate: 24, a: 0.08, k: 1.5 }).noise({ dur: 0.3, f0: 900, f1: 1700, q: 3, g: 0.45, a: 0.1, k: 1 })],
+    windup_l: [0.55, 0.46, 2, 0.14, (t) => t.tone({ dur: 0.52, f0: 88, f1: 150, g: 1, shape: "saw", vib: 0.04, vrate: 17, a: 0.15, k: 1 }).noise({ dur: 0.5, f0: 260, f1: 620, q: 2, g: 0.7, a: 0.2, k: 1 }), 0.15],
+    death_s: [0.35, 0.34, 1, 0.07, (t) => t.tone({ dur: 0.18, f0: 900, f1: 280, g: 0.7, k: 3 }).noise({ dur: 0.3, f0: 4200, f1: 1200, q: 1.3, g: 0.9, k: 5 })],
+    death_m: [0.6, 0.44, 1, 0.09, (t) => t.tone({ dur: 0.34, f0: 330, f1: 80, g: 0.9, shape: "saw", k: 3 }).noise({ dur: 0.55, f0: 2200, f1: 300, q: 1, g: 1, k: 4 })],
+    death_l: [1.3, 0.58, 2, 0.15, (t) => t.tone({ dur: 0.8, f0: 160, f1: 34, g: 1, shape: "saw", k: 2.5 }).noise({ dur: 1.0, f0: 900, f1: 70, q: 0.8, g: 1, k: 3 }).tone({ at: 0.32, dur: 0.6, f0: 64, f1: 32, g: 0.9, k: 3 }), 0.2],
+
+    // ---- the world
+    portal_open: [3.0, 0.56, 2, 2.0, (t) => {
+        t.noise({ dur: 2.6, f0: 140, f1: 2600, q: 3, g: 0.6, a: 1.2, k: 1.5 });
+        t.tone({ dur: 2.9, f0: 98, f1: 196, g: 0.6, a: 1.0, vib: 0.02, vrate: 5, k: 1.2 });
+        for (let i = 0; i < 6; i++) t.bell(0.7 + i * 0.22, [392, 587.3, 784, 1175, 1568, 2349][i], 1.2, 0.3);
+        return t;
+    }, 0.4],
+    portal_enter: [1.4, 0.56, 2, 1.0, (t) => t.noise({ dur: 1.3, f0: 4000, f1: 160, q: 1.6, g: 1, a: 0.25, k: 2 }).tone({ dur: 1.2, f0: 660, f1: 110, g: 0.5, k: 2 }), 0.4],
+    trial_start: [0.7, 0.45, 2, 0.5, (t) => t.tone({ dur: 0.14, f0: 587.3, g: 1, shape: "square", k: 3 }).tone({ at: 0.16, dur: 0.14, f0: 587.3, g: 1, shape: "square", k: 3 }).tone({ at: 0.32, dur: 0.34, f0: 1174.7, g: 1, shape: "square", k: 3 })],
+    trial_gate: [0.5, 0.40, 1, 0.08, (t) => t.bell(0, 1318.5, 0.45, 1).noise({ dur: 0.18, f0: 1200, f1: 4800, q: 2, g: 0.45 })],
+    medal: [1.8, 0.52, 2, 0.8, (t) => {
+        for (let i = 0; i < 4; i++) t.bell(i * 0.11, [784, 988, 1175, 1568][i], 1.2, 0.7);
+        t.tone({ at: 0.33, dur: 1.2, f0: 392, g: 0.35, shape: "saw", k: 3 }).tone({ at: 0.33, dur: 1.2, f0: 587.3, g: 0.3, shape: "saw", k: 3 });
+        return t;
+    }, 0.35],
+    trial_fail: [0.8, 0.40, 2, 0.5, (t) => t.tone({ dur: 0.3, f0: 392, f1: 370, g: 1, shape: "saw", k: 2 }).tone({ at: 0.28, dur: 0.48, f0: 277, f1: 247, g: 1, shape: "saw", k: 2.5 })],
+};
+
+export const CUE_NAMES = Object.keys(CUES);
+
+/** Render one cue to mono PCM. Pure. */
+export function renderCue(name, sampleRate) {
+    const c = CUES[name];
+    let seed = 2166136261;
+    for (let i = 0; i < name.length; i++) seed = Math.imul(seed ^ name.charCodeAt(i), 16777619) >>> 0;
+    const t = new Tape(c[0], sampleRate, seed);
+    c[4](t);
+    return t.done(c[1]);
+}
+
+// ------------------------------------------------------------------- playback
+
+/** Simultaneous cue voices. A new cue takes a free slot, else the oldest of
+ *  the lowest priority; it is dropped if everything sounding outranks it. */
+export const CUE_VOICES = 10;
+
+export class CueBank {
+    constructor() {
+        this.ctx = null;
+        this.master = null;
+        this.buffers = new Map();
+        this.voices = [];
+        this._last = Object.create(null);
+        /** Times each cue was asked for and allowed (probe surface). */
+        this.counts = Object.create(null);
+        for (const n of CUE_NAMES) { this.counts[n] = 0; this._last[n] = -99; }
+        this.dropped = 0;
+        this._applied = 1;
+        /** @type {(depth:number, seconds:number)=>void} music ducking hook */
+        this.onDuck = null;
+        this._warm = 0;
+    }
+
+    attach(ctx, dest) {
+        if (this.ctx) return;
+        this.ctx = ctx;
+        this.master = ctx.createGain();
+        this.master.connect(dest);
+        for (let i = 0; i < CUE_VOICES; i++) {
+            const p = ctx.createStereoPanner();
+            p.connect(this.master);
+            const g = ctx.createGain();
+            g.connect(p);
+            this.voices.push({ g, p, src: null, until: 0, prio: 0, start: 0 });
+        }
+        this._warmStep();
+    }
+
+    /** One buffer per idle tick: no hitch at unlock, nothing to build mid-fight. */
+    _warmStep() {
+        if (this._warm >= CUE_NAMES.length) return;
+        this.buffer(CUE_NAMES[this._warm++]);
+        setTimeout(() => this._warmStep(), 40);
+    }
+
+    buffer(name) {
+        let b = this.buffers.get(name);
+        if (!b) {
+            const data = renderCue(name, this.ctx.sampleRate);
+            b = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
+            b.getChannelData(0).set(data);
+            this.buffers.set(name, b);
+        }
+        return b;
+    }
+
+    setVolume(v) {
+        if (!this.master || Math.abs(v - this._applied) < 0.001) return;
+        this._applied = v;
+        this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+    }
+
+    /**
+     * @param {string} name
+     * @param {{pan?:number,gain?:number,rate?:number,delay?:number}} [o]
+     * @returns {boolean} true if it was allowed (counted)
+     */
+    play(name, o) {
+        const c = CUES[name];
+        if (!c) return false;
+        const ctx = this.ctx;
+        const now = ctx ? ctx.currentTime : Date.now() / 1000;
+        const delay = (o && o.delay) || 0;
+        if (now + delay - this._last[name] < c[3]) return false;
+        this._last[name] = now + delay;
+        this.counts[name]++;
+        if (!ctx || ctx.state !== "running") return true;
+        const prio = c[2];
+        let v = null;
+        for (const s of this.voices) if (s.until <= now) { v = s; break; }
+        if (!v) {
+            for (const s of this.voices) {
+                if (s.prio <= prio && (!v || s.prio < v.prio || (s.prio === v.prio && s.start < v.start))) v = s;
+            }
+            if (!v) { this.dropped++; return true; }
+        }
+        if (v.src) { try { v.src.stop(); } catch (e) { /* ended */ } v.src.disconnect(); }
+        const src = ctx.createBufferSource();   // single-use by spec
+        src.buffer = this.buffer(name);
+        const rate = (o && o.rate) || 1;
+        src.playbackRate.value = rate;
+        src.connect(v.g);
+        v.g.gain.cancelScheduledValues(now);
+        v.g.gain.setValueAtTime(o && o.gain !== undefined ? o.gain : 1, now);
+        v.p.pan.setValueAtTime(Math.max(-1, Math.min(1, (o && o.pan) || 0)), now);
+        src.start(now + delay);
+        v.src = src; v.prio = prio; v.start = now;
+        v.until = now + delay + src.buffer.duration / rate;
+        if (c[5] && this.onDuck) this.onDuck(c[5], delay + Math.min(1.6, src.buffer.duration));
+        return true;
+    }
+
+    get live() {
+        if (!this.ctx) return 0;
+        let n = 0;
+        for (const v of this.voices) if (v.until > this.ctx.currentTime) n++;
+        return n;
+    }
+
+    silence(now) {
+        for (const v of this.voices) {
+            if (v.src) { try { v.src.stop(now); } catch (e) { /* ended */ } }
+            v.until = 0;
+        }
+    }
+}

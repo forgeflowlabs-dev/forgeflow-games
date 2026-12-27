@@ -469,10 +469,14 @@ let i0 = LOG.length;
     frames(2);
     const comp = since(i0, "quest:complete").map((e) => e.p.stepId);
     const dl = since(i0, "dialogue").map((e) => e.p.id);
-    check("F4 touching the spawn shrine completes cold.1 (banner) and the Echo speaks (dialogue box, 'The Echo')",
-        ok && comp[0] === "cold.1" && hasCls("#dw-banner", "show") && dl.indexOf("echo.cold.1") >= 0
+    // [LANE STORY] one thing at a time: the banner alone, then the Echo alone.
+    const bannerFirst = hasCls("#dw-banner", "show") && !hasCls("#dw-dialogue", "show");
+    const thenEcho = until(() => hasCls("#dw-dialogue", "show"), 12);
+    const alone = thenEcho && !hasCls("#dw-banner", "show");
+    check("F4 touching the spawn shrine completes cold.1 (banner), and AFTER the banner the Echo speaks (dialogue box, 'The Echo')",
+        ok && comp[0] === "cold.1" && bannerFirst && alone && dl.indexOf("echo.cold.1") >= 0
         && txt("#dw-dialogue .dl-who") === "The Echo",
-        { completed: comp, dialogues: dl, banner: txt("#dw-banner .tb-title"), who: txt("#dw-dialogue .dl-who") });
+        { bannerFirst, thenEcho, alone, completed: comp, dialogues: dl, banner: txt("#dw-banner .tb-title"), who: txt("#dw-dialogue .dl-who") });
 }
 
 // E at the lit spawn shrine: Interact -> shrine menu (a modal: time frozen).

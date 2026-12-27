@@ -116,8 +116,15 @@ def main():
     from playwright.sync_api import sync_playwright
     SHOTS.mkdir(exist_ok=True)
     srv = None
-    if not port_open(PORT):
-        srv = subprocess.Popen([sys.executable, str(HERE / "qa_server.py"), str(PORT)],
+    # Never borrow a server that is already up: on 2026-12-27 one left over from
+    # another checkout was, and the run passed 22 / 22 on the wrong build.
+    port = PORT
+    while port_open(port):
+        port += 1
+    global URL
+    URL = URL.replace(":%d/" % PORT, ":%d/" % port)
+    if True:
+        srv = subprocess.Popen([sys.executable, str(HERE / "qa_server.py"), str(port)],
                                cwd=str(ROOT), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         time.sleep(1.5)
     errors = []
@@ -180,9 +187,9 @@ def main():
             show("FRAME RATE at the menu", ev("() => __M.fps(10000)"))
             setup = ev("() => __M.setup()")
             show("SETUP (main.js-built systems; bus log on)", setup)
-            check("W0 main.js built the meaning layer (quests, 4 world, 7 rewards, 9 UI systems; boss quest gate installed)",
-                  setup["systems"]["quests"] and len(setup["systems"]["world"]) == 4
-                  and len(setup["systems"]["rewards"]) == 7 and len(setup["systems"]["ui"]) == 9
+            check("W0 main.js built the meaning layer (quests, 5 world, 7 rewards, 13 UI systems; boss quest gate installed)",
+                  setup["systems"]["quests"] and len(setup["systems"]["world"]) == 5
+                  and len(setup["systems"]["rewards"]) == 7 and len(setup["systems"]["ui"]) == 13
                   and setup["gateInstalled"], setup["systems"])
             shot("00_menu")
 
@@ -300,7 +307,7 @@ def main():
             b0 = ev("() => __M.spikeHit()")
             show("SPIKES baseline (before the boon)", b0)
             bf = ev("() => __M.bossFight('mini')")
-            show("MINI BOSS fight (approach 30 m; scripted kill via registry.damage)", bf)
+            show("MINI BOSS fight (approach 16 m; scripted kill via registry.damage)", bf)
             bp = ev("() => __M.waitBoonPick()")
             show("BOON PICK", bp)
             shot("09_boon_pick")

@@ -86,6 +86,7 @@ import { gradeAt } from "./shrine.js";
 import { STORY } from "../quests/storyText.js";
 import { bus as coreBus } from "../quests/events.js";
 import { sfx as coreSfx } from "../audio/sfx.js";
+import { keyName, onKeyNames } from "../ui/teachKeys.js";
 import {
     cacheVertex, cacheFragment, glintVertex, glintFragment, GLINT_MAX,
     REF_EXPOSURE, emissionGain,
@@ -133,8 +134,10 @@ const GRAND_SCALE = 1.45;
 /** Placement search: clearance from any prism shaft, m; max walkable grade. */
 const CLEAR_M = 2.0;
 const MAX_GRADE = 0.45;
-const RING_R = [5, 7.5, 10, 12.5, 15, 18, 22];
+const RING_R = [5, 7.5, 10, 12.5, 15, 18, 22, 27, 33];
 const RING_BEARINGS = 12;
+/** Metres a cache keeps from its landmark's open lane (trials need 10). */
+const LANE_CLEAR = 10.6;
 /** Height of shaft checked for clearance, m; prisms whose base floats higher
  *  than LINTEL_M above the ground (the Glacier Gate lintel) are overhead. */
 const SHAFT_M = 3.6;
@@ -495,6 +498,9 @@ export class RelicCaches {
             document.body.appendChild(el);
             this._promptEl = el;
             this._promptLabel = el.querySelector(".wa-label");
+            const key = el.querySelector(".wa-key");
+            key.textContent = keyName("interact");
+            this._offKeys = onKeyNames(() => { key.textContent = keyName("interact"); });
         }
 
         // ------------------------------------------------------------- save
@@ -901,7 +907,7 @@ export class RelicCaches {
     _instancesOf(t) {
         const all = this.landmarks.instances || [];
         const out = [];
-        for (let i = 0; i < all.length; i++) if (all[i].realm === t) out.push(all[i]);
+        for (let i = 0; i < all.length; i++) if (all[i].realm === t && !all[i].wonder) out.push(all[i]);
         return out;
     }
 
@@ -912,7 +918,7 @@ export class RelicCaches {
         let sig = 0, n = 0;
         for (let i = 0; i < all.length; i++) {
             const s = all[i];
-            if (s.realm !== this.realm) continue;
+            if (s.realm !== this.realm || s.wonder) continue;
             sig += s.x * 1.37 + s.z * 0.71 + s.y * 0.113 + n * 0.017;
             n++;
         }
@@ -969,18 +975,23 @@ export class RelicCaches {
     _spotFor(li, ri, s) {
         const terrain = this.terrain;
         const lm = this.landmarks;
-        const ok = (x, z) =>
-            gradeAt(terrain, x, z) <= MAX_GRADE &&
+        // [LANE WORLD] The lane through a landmark belongs to its trial and to
+        // anyone riding: the cache stands to one side of it.
+        const lc = Math.cos(li.yaw || 0), ls = Math.sin(li.yaw || 0);
+        const ok = (x, z, lane) =>
+            Math.abs((x - li.x) * lc + (z - li.z) * ls) >= lane &&
+            gradeAt(terrain, x, z) <= MAX_GRADE * 0.92 &&
             !(terrain.edge01 && terrain.edge01(x, z) > 0) &&
             landmarkClearance(lm, li, terrain, x, z) >= CLEAR_M;
-        if (ok(li.x, li.z)) return { x: li.x, z: li.z };
         const a0 = hash3(s, ri, 1301) * Math.PI * 2;
-        for (let r = 0; r < RING_R.length; r++) {
-            for (let k = 0; k < RING_BEARINGS; k++) {
-                const a = a0 + k * (Math.PI * 2 / RING_BEARINGS);
-                const x = li.x + Math.cos(a) * RING_R[r];
-                const z = li.z + Math.sin(a) * RING_R[r];
-                if (ok(x, z)) return { x, z };
+        for (const lane of [LANE_CLEAR, 0]) {
+            for (let r = 0; r < RING_R.length; r++) {
+                for (let k = 0; k < RING_BEARINGS; k++) {
+                    const a = a0 + k * (Math.PI * 2 / RING_BEARINGS);
+                    const x = li.x + Math.cos(a) * RING_R[r];
+                    const z = li.z + Math.sin(a) * RING_R[r];
+                    if (ok(x, z, lane)) return { x, z };
+                }
             }
         }
         // Loud, not silent: no clear walkable spot within 22 m.
@@ -1161,6 +1172,7 @@ export class RelicCaches {
             m.material.dispose();
         }
         this.dataTex.dispose();
+        if (this._offKeys) this._offKeys();
         if (this._promptEl && this._promptEl.parentNode) {
             this._promptEl.parentNode.removeChild(this._promptEl);
         }

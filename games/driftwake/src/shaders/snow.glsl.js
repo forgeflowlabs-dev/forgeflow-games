@@ -276,6 +276,9 @@ void main() {
     // the realm's sastrugi multiplier has scaled it down. Identically zero in
     // Cold (uFineMode 0), so the default surface is lib/terrain's field and
     // nothing else. See lib/ground for why this layer is fragment-only.
+    // [LANE WORLD] Ash is broken rock, not combed drift: the wind ripple stays faint there
+    float rocky = step(0.0001, uGlintFacet.w);
+    fine *= 1.0 - 0.72 * rocky;
     fine += realmFine(world.xz, windAngle, exposure, sastrugiAmp, footprint);
     grad += fine.yz;
 
@@ -342,7 +345,7 @@ void main() {
         vec3 up = (abs(N.y) > 0.99) ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
         vec3 T = normalize(cross(up, N));
         vec3 B = cross(N, T);
-        float s = detailStrength * mix(1.0, 0.45, compression);
+        float s = detailStrength * mix(1.0, 0.45, compression) * (1.0 - 0.62 * rocky);
         N = normalize(N + (T * acc.x + B * acc.y) * s);
     }
 
@@ -385,9 +388,20 @@ void main() {
     }
 
     vec3 lava = vec3(0.0, 1.0, 0.0);
+    vec2 tilt = vec2(0.0);
+    float NdotGrit = 0.0;
     if (uGlintFacet.w > 0.0) {
         lava = realmLava(world.xz, footprint,
-            clamp(compression * 0.9 + deformDepth * 1.6, 0.0, 1.0), uTime);
+            clamp(compression * 0.9 + deformDepth * 1.6, 0.0, 1.0), uTime, tilt);
+        // [LANE WORLD] basalt slabs under blown ash: grit on the slab, pale drift in the lee
+        vec3 gr = noised(world.xz * 1.35) * (1.0 - smoothstep(0.25, 0.9, footprint));
+        vec3 gf = noised(world.xz * 5.1) * (1.0 - smoothstep(0.06, 0.25, footprint));
+        vec2 rel = gr.yz * 0.17 + gf.yz * 0.11;
+        N = normalize(N + vec3(tilt.x - rel.x, 0.0, tilt.y - rel.y));
+        NdotGrit = gf.x;
+        float lee = smoothstep(-0.10, 0.42, noise2(world.xz * vec2(0.050, 0.021)) + 0.35 * noise2(world.xz * 0.19) + (N.y - 0.93) * 1.6);
+        lee *= 1.0 - 0.8 * lava.z;
+        albedo = mix(albedo * (0.80 + 0.35 * gr.x + 0.25 * gf.x), uLooseCol, lee * 0.035);
         albedo *= lava.y;
     }
 
@@ -562,6 +576,8 @@ void main() {
     if (emissive > 0.0) {
         // Dull red at the lip of a crack, the realm's cinder orange at its heart.
         color += mix(vec3(0.85, 0.075, 0.012), uGlintTint, lava.x) * (emissive * lava.x);
+        // the crack lights its own lips
+        color += vec3(0.95, 0.16, 0.03) * (albedo * emissive * lava.z * lava.z * 2.2);
     }
     float glintI = (emissive > 0.0) ? 0.0 : glintIntensity * uWrapGlint.z;
     if (glintI > 0.001 && rockExposed < 0.5) {
@@ -603,7 +619,13 @@ void main() {
     // normalize(worldPos - uCameraPos), i.e. -V, and reads the fog block and
     // uSunColor from its own uniforms — the same four numbers the reference
     // passes explicitly.
-    color = aerial(color, world);
+    if (uGlintFacet.w > 0.0) {
+        // [LANE WORLD] smoke eats the beam: the forward lobe at full strength
+        // painted Ash's far ground cream, paler than the sky above it
+        color = applyAerial(color, uCameraPos, world, -V, uSunDir, uSunColor * 0.22, uFog.x, uFog.y, uFog.z, uFog.w);
+    } else {
+        color = aerial(color, world);
+    }
 
     // ------------------------------------------------------------------ debug
     if (debugMode > 0.5) {

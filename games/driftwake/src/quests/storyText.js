@@ -57,6 +57,9 @@
  *   arts[id]              'art.<slot>.<a|b>'       a = ride side, b = stand side
  *   shop[id], trails[id], driftmarks, hints[id], trackers[id], ui, ending
  *
+ *   wardens, chapters, deeds, deedNames, loreEchoes, rides, returns, spells,
+ *   lessons               lane STORY: see their own comments
+ *
  * TEMPLATES. A few strings carry {tokens} for the consumer to fill:
  *   trackers.underLevel   {level}       trackers.bountyLastSeen  {place}
  *   ui.toasts.*           {title} {medal} {amount} {name}
@@ -127,12 +130,12 @@ export const STORY = {
 
         "sand.1": { id: "sand.1", realm: "sand", title: "Where the Sand Remembers",
             tracker: "Touch the first shrine of the Sand." },
-        "sand.2": { id: "sand.2", realm: "sand", title: "Kindle the Ring",
-            tracker: "Awaken 3 of the 6 ring shrines." },
+        "sand.2": { id: "sand.2", realm: "sand", title: "Lamps of the Gate City",
+            tracker: "Light 3 of the 6 ring shrines, as the gate-watch did." },
         "sand.3": { id: "sand.3", realm: "sand", title: "The Gatekeeper of Brass",
             tracker: "Find the Gatekeeper's arena and break him." },
-        "sand.4": { id: "sand.4", realm: "sand", title: "Wake the Anchors",
-            tracker: "Awaken all 6 ring shrines." },
+        "sand.4": { id: "sand.4", realm: "sand", title: "The Whole Watch",
+            tracker: "Light all 6 ring shrines before he counts them." },
         "sand.5": { id: "sand.5", realm: "sand", title: "Warden of the Sundered Gate",
             tracker: "Face the Warden and his last command." },
         "sand.6": { id: "sand.6", realm: "sand", title: "Onward, Into Ash",
@@ -140,12 +143,12 @@ export const STORY = {
 
         "ash.1": { id: "ash.1", realm: "ash", title: "The Burning Shard",
             tracker: "Touch the first shrine of the Ash." },
-        "ash.2": { id: "ash.2", realm: "ash", title: "Kindle the Ring",
-            tracker: "Awaken 3 of the 6 ring shrines." },
+        "ash.2": { id: "ash.2", realm: "ash", title: "Stones That Still Burn",
+            tracker: "Awaken 3 of the 6 ring shrines. They run hot." },
         "ash.3": { id: "ash.3", realm: "ash", title: "The Furnace Guardian",
             tracker: "Douse the Furnace Guardian's fire." },
-        "ash.4": { id: "ash.4", realm: "ash", title: "Wake the Anchors",
-            tracker: "Awaken all 6 ring shrines." },
+        "ash.4": { id: "ash.4", realm: "ash", title: "What the Light Costs",
+            tracker: "Awaken all 6 ring shrines. Each one costs the Echo." },
         "ash.5": { id: "ash.5", realm: "ash", title: "The Volcanic Plate Knight",
             tracker: "Face the last Warden in his arena." },
         "ash.6": { id: "ash.6", realm: "ash", title: "Mend the Drift",
@@ -202,14 +205,15 @@ export const STORY = {
             "Wake the ring. The dunes are listening.",
         ] },
         "echo.sand.2": { id: "echo.sand.2", step: "sand.2", lines: [
-            "The ring warms. Somewhere in the dunes, brass is stirring.",
+            "Three lamps lit. This was a city once, and that is how it said goodnight.",
+            "Somewhere in the dunes, brass is stirring. He was always first to the gate.",
         ] },
         "echo.sand.3": { id: "echo.sand.3", step: "sand.3", lines: [
             "He held that gate for a city that is only dust now.",
             "I think he was waiting for someone to tell him he could stop.",
         ] },
         "echo.sand.4": { id: "echo.sand.4", step: "sand.4", lines: [
-            "Six anchors burn. The Warden of the Gate has felt it.",
+            "The whole watch is lit. The Warden of the Gate has counted them.",
             "He will meet you the old way, with his whole command.",
         ] },
         "echo.sand.5": { id: "echo.sand.5", step: "sand.5", lines: [
@@ -226,8 +230,8 @@ export const STORY = {
             "Wake the ring, and I will tell you what we did here.",
         ] },
         "echo.ash.2": { id: "echo.ash.2", step: "ash.2", lines: [
-            "The ring answers, and the Furnace feels it.",
-            "Its keeper has never once let the fire go out.",
+            "I said I would tell you. We built one great fire here, to hold every land.",
+            "It never stopped asking for more. Its keeper never stopped feeding it.",
         ] },
         "echo.ash.3": { id: "echo.ash.3", step: "ash.3", lines: [
             "The fire goes quiet. It kept that forge burning longer than anyone can remember.",
@@ -764,6 +768,188 @@ export const STORY = {
         },
     },
 
+    // ================================================================= lane
+    // STORY: the lines between the steps. Everything below is looked up by id;
+    // the arc is the one above it. Cold: a voice waking, sure of itself, glad
+    // of company. Sand: it remembers people, and what it asked of them. Ash: it
+    // stops leaving things out, and grows light as it is spent.
+
+    /** The six Wardens' own words. Shown by quests/storyDirector.js: `before`
+     *  as the rider nears the arena, `phase` when the fight turns, `fall`. */
+    wardens: {
+        "cold.mini": { id: "warden.cold.mini", name: "The Icewall",
+            before: "No further, little one. What is behind me is colder than I am.",
+            phase: "I am cracking. I had forgotten I could feel that.",
+            fall: "So this is what it is, to lie down." },
+        "cold.realm": { id: "warden.cold.realm", name: "The Shrinebreaker",
+            before: "I carried these stones up. Let me carry them down.",
+            phase: "They are so heavy. Why will you not let me put them down?",
+            fall: "My hands are empty. Thank you." },
+        "sand.mini": { id: "warden.sand.mini", name: "The Gatekeeper of Brass",
+            before: "Name your road, traveller. The gate is closed tonight.",
+            phase: "No thief passes. No one passes. No one has, for so long.",
+            fall: "Is it morning? Then open the gate. Let the children in." },
+        "sand.realm": { id: "warden.sand.realm", name: "The Warden of the Sundered Gate",
+            before: "I closed this gate on my own people. It does not open for you.",
+            phase: "Stand, all of you! One more night. We hold one more night.",
+            fall: "Tell them it is open. Tell them I am sorry it took so long." },
+        "ash.mini": { id: "warden.ash.mini", name: "The Furnace Guardian",
+            before: "The fire must not go out. Stand away from the grate.",
+            phase: "Colder. It is getting colder. More. It wants more.",
+            fall: "Dark. How quiet it is. Was this always allowed?" },
+        "ash.realm": { id: "warden.ash.realm", name: "The Volcanic Plate Knight",
+            before: "If I let go, everything falls. Do you understand? Everything.",
+            phase: "I have held since the first crack. I can hold against you.",
+            fall: "You have it? You are sure? Then I will let go." },
+    },
+
+    /**
+     * The six waits. A Warden sleeps until the rider is strong enough; the
+     * chapter fills that wait with three deeds, and the third always wakes it.
+     * tracker <= 60 with a two-figure level.
+     */
+    chapters: {
+        "cold.5": { id: "chapter.cold.5", title: "What the Ice Kept",
+            tracker: "The Icewall sleeps until you are level {level}.",
+            open: ["The Icewall will not rise for a stranger. Let the Cold learn your name first.",
+                "There are things near here I would like you to see."],
+            close: ["It has heard enough. Listen. The ice is moving."] },
+        "cold.7": { id: "chapter.cold.7", title: "The Mason's Road",
+            tracker: "The Shrinebreaker works on until you are level {level}.",
+            open: ["The Shrinebreaker was a mason. It does not look up from its work for anyone.",
+                "Go and be someone it has to look at."],
+            close: ["The hammering has stopped. It is looking for you."] },
+        "sand.3": { id: "chapter.sand.3", title: "A Toll for the Gate",
+            tracker: "The Gatekeeper will not see you before level {level}.",
+            open: ["The Gatekeeper still asks a toll, and we have nothing he would take.",
+                "The dunes are full of things people meant to come back for."],
+            close: ["That will do. He used to let people through for less."] },
+        "sand.5": { id: "chapter.sand.5", title: "The Old Command",
+            tracker: "The Warden meets no one below level {level}.",
+            open: ["He will only cross blades with someone he could have marched beside.",
+                "So do what his soldiers did. Walk the roads, and clear them."],
+            close: ["He has seen you. He is telling them all to stand."] },
+        "ash.3": { id: "chapter.ash.3", title: "Something Brighter",
+            tracker: "The Guardian sees only fire. Reach level {level}.",
+            open: ["The Guardian looks at nothing but the fire. You will have to burn brighter.",
+                "And there are things on this shard I have not told you. You may as well find them."],
+            close: ["It has turned round. I think it takes you for fuel."] },
+        "ash.5": { id: "chapter.ash.5", title: "Before the Last",
+            tracker: "He will not feel you before level {level}.",
+            open: ["Not yet. He has held this land up since it broke. He would not even feel you.",
+                "Take a little longer. I do not mind. I would like a little longer."],
+            close: ["That was the last of the waiting. Come. He is so tired."] },
+    },
+
+    /** What a deed is called in the tracker, and on the compass. */
+    deedNames: {
+        cache: "Open the cache by the {name}",
+        shrine: "Wake the {name}",
+        trial: "Ride the trial: {name}",
+        bounty: "Hunt {name}",
+        cacheLabel: "Relic cache",
+    },
+
+    /** The Echo on a deed done, anywhere, chapter or not. */
+    deeds: {
+        cache: {
+            cold: ["Someone packed that away, sure they would be back for it.",
+                "A rider's hoard. Take it. They would want it moving.",
+                "Wake Glass remembers who carved it. That one was in a hurry."],
+            sand: ["Traders buried their best when the gate closed. Only until spring, they said.",
+                "Look how carefully it was wrapped. People always think they are coming back.",
+                "The Sand gives things up, if you ask it gently."],
+            ash: ["The smiths hid what they could before the crack. It was not much.",
+                "Someone made that by hand, and whistled while they did it. I remember the whistling.",
+                "Keep it. Nothing on this shard should be left to burn."],
+        },
+        trial: {
+            "trial.cold.1": "That is the line we taught the children. You took it faster.",
+            "trial.cold.2": "I fell off that crest more times than I ever admitted.",
+            "trial.cold.3": "The oldest line there is. For a moment I could hear the others behind you.",
+            "trial.sand.1": "They raced down those pillars on feast days. The losers swept the steps.",
+            "trial.sand.2": "Whatever those ribs belonged to, it would have liked you.",
+            "trial.sand.3": "The couriers would have given you a cloak for that.",
+            "trial.ash.1": "Those columns were old when the smiths came. Nobody ever rode them that close.",
+            "trial.ash.2": "I rode that line the night before it all broke. I was not half as careful.",
+            "trial.ash.3": "All the way round. I never finished it. I am glad I got to see it done.",
+        },
+        bounty: {
+            "bounty.cold.1": "It was only ever hungry. It is not hungry now.",
+            "bounty.cold.2": "Every rider who comes after you is safe from that one.",
+            "bounty.cold.3": "Three winters it carried that ice. Someone should have told it about spring.",
+            "bounty.sand.1": "He is not laughing now. I thought I would enjoy that more.",
+            "bounty.sand.2": "The ledgers are closed. Nobody owes anything any more.",
+            "bounty.sand.3": "Relieved, at last. I said the words for him. I hope he heard.",
+            "bounty.ash.1": "You were faster. I never doubted it. I doubted it a little.",
+            "bounty.ash.2": "She waited so long for one mistake. You did not make it.",
+            "bounty.ash.3": "There. Something on this shard is finally cool enough to touch.",
+        },
+    },
+
+    /** What the Echo says after an inscription is read. The other shards are
+     *  its own words already. */
+    loreEchoes: {
+        "lore.cold.2": "We made every child learn that one. I can still hear them getting it wrong.",
+        "lore.cold.6": "I cut those letters. The last word is crooked. My hands were cold.",
+        "lore.cold.8": "Light it, and ride for the next. I kept to that until there was no next.",
+        "lore.cold.11": "That was our vow. I kept half of it.",
+        "lore.sand.2": "Until the world no longer needs me. We never told them when that would be.",
+        "lore.sand.4": "He was so proud of that stone. He pretended not to read it as he passed.",
+        "lore.sand.11": "Nobody ordered him to write that. Nobody was there to read it.",
+        "lore.ash.2": "We meant it kindly. I would like someone to know that.",
+        "lore.ash.5": "The order was one line. It carved the second one itself.",
+        "lore.ash.11": "You were going to find that sooner or later. I wrote it for someone braver than me.",
+    },
+
+    /** Said once each on a long quiet ride, in order. */
+    rides: {
+        cold: ["There. Just ride. I had forgotten what it sounds like.",
+            "You lean the way someone I knew used to lean. The name will not come.",
+            "Do you hear that hum, under the snow? That is the old road.",
+            "I was always cold, when I was alive. I would give a great deal to be cold."],
+        sand: ["I keep remembering people. There were so many of them here.",
+            "The Wardens used to sing on the wall at night. Badly.",
+            "I told them it was an honour. I think I even meant it.",
+            "If I go quiet, I am only listening for them."],
+        ash: ["You have been patient with me. I have not told you everything.",
+            "It was my wake that fed the Furnace. You should know whose road you ride.",
+            "I can feel myself getting thinner. It does not hurt.",
+            "If there is an after, I hope it has snow in it."],
+    },
+
+    /** After a fall, back at the stone. */
+    returns: ["The stone caught you. It always will.",
+        "Get your breath. It will still be there.",
+        "Falling is most of riding. Ask anyone. Ask me."],
+
+    /** One plain line on what each spell does, in every realm. */
+    spells: {
+        bolt: { id: "spell.bolt", text: "Quick, and free. Hold it to keep throwing." },
+        arc: { id: "spell.arc", name: "Frost Arc", text: "A wide cut that hits everything in front of you." },
+        wave: { id: "spell.wave", text: "Rolls out ahead of you and throws foes back." },
+        bloom: { id: "spell.bloom", text: "Bursts under a foe, and slows what it does not break." },
+        spikes: { id: "spell.spikes", text: "Stuns what it catches. The best way to break a guard." },
+        vortex: { id: "spell.vortex", text: "Lifts everything near you, then flings it away." },
+    },
+
+    /** Lessons: shown when needed, gone when done (quests/teachSystem.js).
+     *  [..] is drawn as a key; {hold} is "Hold" or "Press". */
+    lessons: {
+        move: { id: "lesson.move", text: "[{move}] to walk, [{look}] to look around" },
+        run: { id: "lesson.run", text: "[{run}] to run. Once more to walk" },
+        surf: { id: "lesson.surf", text: "{hold} [{surf}] to ride the ground like a wave" },
+        climb: { id: "lesson.climb", text: "Too steep to ride. {letgo} [{surf}] and climb on foot" },
+        rest: { id: "lesson.rest", text: "Badly hurt. [{interact}] at a lit stone to rest and heal" },
+        bolt: { id: "lesson.bolt", text: "[{bolt}] throws a bolt. Hold it to keep throwing" },
+        arc: { id: "lesson.arc", text: "[{arc}] casts {spell}. It hits everything in front of you" },
+        spell: { id: "lesson.spell", text: "Try [{key}], {spell}" },
+        lock: { id: "lesson.lock", text: "[{lock}] keeps your eyes on one foe. [{target}] picks another" },
+        dodge: { id: "lesson.dodge", text: "It is about to strike. [{dodge}] to dodge" },
+        map: { id: "lesson.map", text: "[{map}] opens the map. Every stone is on it" },
+        journal: { id: "lesson.journal", text: "[{journal}] opens the journal. What you find is kept there" },
+    },
+
     /** QUEST §6 — one-time prompts, persisted by id in quest.hintsSeen. */
     hints: {
         "hint.surf": { id: "hint.surf", text: "Hold RMB to surf" },
@@ -797,7 +983,14 @@ export const STORY = {
             wakeGlass: "+{amount} Wake Glass",
             boonChosen: "Boon Chosen — {name}",
             artChosen: "Art Learned — {name}",
+            deedDone: "Done — {have} of {need}",
         },
+        /** The level card (ui/storyCards.js). */
+        level: { kick: "Level {level}", spell: "New spell", stronger: "You are stronger",
+            strongerText: "More life, more mana, harder blows.",
+            art: "An Art is waiting", artText: "Choose how {name} changes. Any shrine will keep the choice for you.",
+            learned: "Art learned", press: "Press [{key}]" },
+        lore: { kick: "Lore shard {n} of {of}", keep: "Kept in your journal [{journal}]" },
         journalTabs: { main: "Main", side: "Side", lore: "Lore", stats: "Stats" },
         shrineMenu: { rest: "Rest", travel: "Travel", boons: "Boons",
             relics: "Relics", shop: "Shop", chronicle: "Chronicle",
@@ -832,7 +1025,7 @@ export const STORY = {
                 "Sky, atmosphere, weather and light",
                 "The Wakecaster's spells, from the Frost Arc to the Great Vortex",
                 "Three realms: the Rime Shelf, the Sundered Gate and the Volcanic Plate",
-                "Twenty-one shrines and forty-five landmarks",
+                "Twenty-one shrines, forty-five landmarks and three wonders",
                 "The enemy roster, the pack director and six Warden fights",
                 "Progression, boons, relics, Wake Glass and Driftmarks",
                 "Quests, relic caches, Wake Trials, bounties and lore",

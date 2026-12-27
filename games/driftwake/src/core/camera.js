@@ -54,6 +54,7 @@
 
 import * as THREE from "three";
 import { input } from "./input.js";
+import { options } from "./bindings.js";
 
 // ------------------------------------------------------- module-scope scratch
 const _pivot = new THREE.Vector3();
@@ -158,6 +159,9 @@ export class CameraRig {
          *  arenas set it (combat/bosses/props.js), so the eye never ends up
          *  inside a pillar or an anvil. null = no solid scenery. */
         this.clearHook = null;
+        /** The same question asked of the landmarks, in 3D: (px,py,pz, ex,ey,ez).
+         *  @type {((...a:number[])=>number)|null} */
+        this.stoneHook = null;
         this.armK = 1;
 
         this._first = true;
@@ -245,7 +249,9 @@ export class CameraRig {
         // ------------------------------------------------------------ shake
         this.trauma = Math.max(0, this.trauma - dt * 1.15);
         this.shakeTime += dt;
-        const shake = this.trauma * this.trauma;
+        // The player's shake setting scales every shake and punch (0 = off).
+        const amt = options.shake;
+        const shake = this.trauma * this.trauma * amt;
 
         // ------------------------------------------------------ compose xform
         // Right-handed, z negated from the reference — see the file docblock.
@@ -276,9 +282,14 @@ export class CameraRig {
         _desired.addScaledVector(_up, -0.22);
 
         // ---- keep the arm out of solid scenery: in at once, out slowly ----
-        if (this.clearHook !== null) {
-            const k = Math.max(1.5 / this.distance,
-                this.clearHook(this.pivot.x, this.pivot.z, _desired.x, _desired.z));
+        if (this.clearHook !== null || this.stoneHook !== null) {
+            let free = 1;
+            if (this.clearHook !== null) free = this.clearHook(this.pivot.x, this.pivot.z, _desired.x, _desired.z);
+            if (this.stoneHook !== null) {
+                free = Math.min(free, this.stoneHook(this.pivot.x, this.pivot.y, this.pivot.z,
+                    _desired.x, _desired.y, _desired.z));
+            }
+            const k = Math.max(1.5 / this.distance, free);
             this.armK = expDamp(this.armK, k, k < this.armK ? 30 : 3.5, dt);
             if (this.armK < 0.999) _desired.lerpVectors(this.pivot, _desired, this.armK);
         }
@@ -315,8 +326,8 @@ export class CameraRig {
         let shakeRoll = 0;
         // ---- impact punch: ride the shake's angle path, decay ~0.15 s -----
         if (this.punchPitch !== 0 || this.punchYaw !== 0) {
-            shakePitch += this.punchPitch;
-            shakeYaw += this.punchYaw;
+            shakePitch += this.punchPitch * amt;
+            shakeYaw += this.punchYaw * amt;
             // Rate 20 ≈ 5% left after 0.15 s; snapped to exact zero below so
             // the steady state re-enters the untouched fast path.
             this.punchPitch = expDamp(this.punchPitch, 0, 20, dt);

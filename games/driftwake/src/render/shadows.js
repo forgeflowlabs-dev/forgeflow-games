@@ -91,6 +91,7 @@
 import * as THREE from "three";
 import { fail } from "../core/loading.js";
 import { mark, gpuBegin, gpuEnd } from "../core/perf.js";
+import { S } from "../core/settings.js";
 import { makeRT } from "../core/gfx.js";
 import { shader } from "../core/glsl.js";
 import { CASCADE_DEPTH_FRAGMENT } from "../shaders/prepass.glsl.js";
@@ -110,6 +111,17 @@ export const SPLITS = [26, 95, 330];
  * cover the pixel.
  */
 const OVERLAP = 0.88;
+
+/**
+ * STAGGERED REFRESH (`S.shadowStagger`). The near cascade is drawn every frame;
+ * the middle one every second frame and the far one every fourth, never both on
+ * the same frame. A skipped cascade keeps its MATRIX as well as its map, so the
+ * pair always agrees and a receiver cannot tell except by age. The slices are
+ * fitted to the view, so a camera that has turned or moved past these limits
+ * since a cascade was fitted refreshes it at once.
+ */
+const STAGGER_COS = Math.cos(2.5 * Math.PI / 180);
+const STAGGER_MOVE = [0, 1.2, 4];
 
 /** Metres of slack on the cascade's lateral Y extent, covering the texel snap. */
 const TEXEL_WORLD_PAD = 2;
@@ -136,6 +148,7 @@ const _right = new THREE.Vector3();
 const _lup = new THREE.Vector3();
 const _edge = new THREE.Vector3();
 const _invViewProj = new THREE.Matrix4();
+const _viewDir = new THREE.Vector3();
 
 /**
  * NDC cube corners, near face first. **GL depth range is [-1,1]**, unlike the
@@ -166,6 +179,11 @@ export class ShadowSystem {
         this.gl = /** @type {WebGL2RenderingContext} */ (renderer.getContext());
 
         this.resolution = RESOLUTION;
+        /** Which cascades this frame draws, and the view each was last fitted to. */
+        this._due = [true, true, true];
+        this._frame = 0;
+        this._fitPos = [new THREE.Vector3(1e9, 0, 0), new THREE.Vector3(1e9, 0, 0), new THREE.Vector3(1e9, 0, 0)];
+        this._fitDir = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
         this.texelSize = 1 / RESOLUTION;
 
         // Bilinear on a float texture is OES_texture_float_linear, which is not
@@ -409,10 +427,21 @@ export class ShadowSystem {
         // that is the span each cut must be normalised against.
         const camFar = camera.far;
 
+        this._frame++;
+        camera.getWorldDirection(_viewDir);
         let sliceNear = camNear;
         for (let c = 0; c < CASCADE_COUNT; c++) {
             const sliceFar = SPLITS[c];
-            this._fitCascade(c, sliceNear, sliceFar, camNear, camFar);
+            const due = !S.shadowStagger || c === 0 ||
+                (c === 1 ? (this._frame & 1) === 0 : (this._frame & 3) === 1) ||
+                this._fitDir[c].dot(_viewDir) < STAGGER_COS ||
+                this._fitPos[c].distanceToSquared(camera.position) > STAGGER_MOVE[c] * STAGGER_MOVE[c];
+            this._due[c] = due;
+            if (due) {
+                this._fitCascade(c, sliceNear, sliceFar, camNear, camFar);
+                this._fitPos[c].copy(camera.position);
+                this._fitDir[c].copy(_viewDir);
+            }
             // Overlap the slices so the cross-fade band has real data in both.
             sliceNear = sliceFar * OVERLAP;
         }
@@ -603,6 +632,7 @@ export class ShadowSystem {
         r.autoClear = false;
 
         for (let c = 0; c < CASCADE_COUNT; c++) {
+            if (!this._due[c]) continue;
             const list = this._perCascade[c];
             for (let i = 0; i < list.length; i++) {
                 const entry = list[i];
@@ -628,6 +658,15 @@ export class ShadowSystem {
         mark("shadowRender", performance.now() - t0);
     }
 
+    /** Start every cascade program linking and return at once: the driver works
+     *  on them in parallel with whatever is compiled next.
+     *  @param {Promise<any>[]} jobs */
+    beginCompile(jobs) {
+        for (let c = 0; c < CASCADE_COUNT; c++) {
+            jobs.push(this.renderer.compileAsync(this.scenes[c], this.cameras[c]));
+        }
+    }
+
     /**
      * Compile and *draw* every cascade program behind the loading screen.
      *
@@ -644,6 +683,7 @@ export class ShadowSystem {
     async warmUp() {
         for (let c = 0; c < CASCADE_COUNT; c++) {
             await this.renderer.compileAsync(this.scenes[c], this.cameras[c]);
+            this._due[c] = true;
         }
         this.render();
     }

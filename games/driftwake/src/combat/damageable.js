@@ -111,6 +111,9 @@ export class DamageableRegistry {
         this.evType = new Uint8Array(EVT_MAX);      // 0 hit, 1 kill, 2 poisebreak, 3 cc
         this.evId = new Int32Array(EVT_MAX);
         this.evAmount = new Float32Array(EVT_MAX);
+        /** The same blow as a share of the target's whole health: what "heavy"
+         *  means at every level, where an absolute number means it at one. */
+        this.evShare = new Float32Array(EVT_MAX);
         this.evX = new Float32Array(EVT_MAX);
         this.evY = new Float32Array(EVT_MAX);
         this.evZ = new Float32Array(EVT_MAX);
@@ -402,12 +405,22 @@ export class DamageableRegistry {
         this.evType[e] = type;
         this.evId[e] = this.idOf[slot];
         this.evAmount[e] = amount;
+        this.evShare[e] = this.hpMax[slot] > 0 ? amount / this.hpMax[slot] : 0;
         this.evX[e] = this.x[slot];
         this.evY[e] = this.y[slot] + this.height[slot] * 0.8;
         this.evZ[e] = this.z[slot];
         this.evTier[e] = this.tier[slot];
         this.evTag[e] = tag || null;
         this.evKind[e] = this.kind[slot];
+    }
+
+    /** Did event `e` land hard for its target? A Warden's health is a wall, so
+     *  its bar is lower. A bolt counts only when it takes a third. */
+    isHeavy(e) {
+        if (this.evType[e] !== 0) return false;
+        const s = this.evShare[e];
+        if (this.evTag[e] === "bolt") return s >= 0.34;
+        return s >= (this.evTier[e] === TIER.BOSS ? 0.012 : 0.12);
     }
 
     /**

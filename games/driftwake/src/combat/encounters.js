@@ -916,6 +916,7 @@ export class Encounters {
         }
         this._lastBearOffset = bear;
 
+        let found = false;
         for (let t = 0; t < PLACE_TRIES; t++) {
             const ang = t === 0 ? 0 : (rngNext(this._rng, 0) * 2 - 1) * PLACE_JITTER;
             const ca = Math.cos(ang), sa = Math.sin(ang);
@@ -926,12 +927,30 @@ export class Encounters {
             const az = c.position.z + dz * dist;
             if (!ignoreAreas && this._areaBlocked(ax, az)) continue;
             if (this._shrineNear(ax, az, SHRINE_MARGIN)) continue;
+            // Ground the player can see beats ground behind a dune: a fight
+            // should be walked into, not stumbled on. The first spot that is
+            // merely legal is kept in case none of the others is in view.
+            const seen = this._inView(ax, az);
+            if (found && !seen) continue;
             this._ax = ax;
             this._az = az;
             this._lastBearWorld = Math.atan2(dx, dz);
-            return true;
+            if (seen) return true;
+            found = true;
         }
-        return false;
+        return found;
+    }
+
+    /** Is a standing creature at (x, z) in sight from the player's eyes? */
+    _inView(x, z) {
+        const T = this.enemies.terrain, c = this.controller.position;
+        if (!T) return true;
+        const y0 = c.y + 1.7, y1 = T.heightAt(x, z) + 1.4;
+        for (let i = 1; i < 12; i++) {
+            const k = i / 12;
+            if (T.heightAt(c.x + (x - c.x) * k, c.z + (z - c.z) * k) > y0 + (y1 - y0) * k) return false;
+        }
+        return true;
     }
 
     /**

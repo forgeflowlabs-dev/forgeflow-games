@@ -78,13 +78,15 @@ const _viewProj = new THREE.Matrix4();
  * Seconds from keypress to the cast clip's HAND STRIKE, per spell key —
  * measured on the hero_v2 GLB (peak combined hand speed, 2026-08-05) and
  * divided by meshChar's CAST_RATE for that clip:
- *   1: 2H Magic Attack 04   0.955 s / 1.35 = 0.71
- *   3: 1H Magic Attack 03   0.824 s / 1.25 = 0.66
- *   4: 2H Area Attack    1.285 s / 1.35 = 0.95
- *   5: 2H Cast Spell     1.273 s / 1.30 = 0.98
+ *   1: 2H Magic Attack 04   0.955 s / 1.91 = 0.50
+ *   3: 1H Magic Attack 03   0.824 s / 1.72 = 0.48
+ *   4: 2H Area Attack    1.285 s / 2.14 = 0.60
+ *   5: 2H Cast Spell     1.273 s / 2.12 = 0.60
+ * Half a second is as long as a key may take to answer in a fight; the clips
+ * were sped up to it (2026-12-27), not cut.
  * Re-measure BOTH together if the clips or rates change.
  */
-const STRIKE_DELAY = { 1: 0.71, 3: 0.66, 4: 0.95, 5: 0.98, 6: 0 };
+const STRIKE_DELAY = { 1: 0.50, 3: 0.48, 4: 0.60, 5: 0.60, 6: 0 };
 
 /**
  * The primary bolt — internal id 6, the ONE new engine id (1..5 are taken and
@@ -494,6 +496,9 @@ export class SpellSystem {
         this.handWeave = new HandWeave(this.ctx);
         /** The one scheduled cast (key 0 = none) — see _schedule/_drainPending. */
         this._pending = { key: 0, t: 0, a0: 0, a1: 0, a2: 0 };
+        /** A key pressed while a cast is still winding up: it follows that cast
+         *  instead of replacing it (and is paid for when it starts). */
+        this._queued = 0;
         /** Console override for the Ribbon hold. */
         this.debugRibbon = false;
         /** Console/harness override for the LMB bolt hold — the harness cannot
@@ -814,6 +819,8 @@ export class SpellSystem {
             return;
         }
 
+        if (this._pending.key !== 0) { this._queued = key; return; }
+
         // Cooldown gate first (a cooling spell costs nothing to ask for),
         // then the mana gate: a cast the pool cannot pay never starts — no
         // wind-up, no scheduled fire — and the HUD's mana bar flashes.
@@ -913,8 +920,11 @@ export class SpellSystem {
             // was fired at instead of being planted on the sand ahead.
             boltRange, BOLT_FALLBACK, true
         );
+        // The body the reticle is marking is the body the bolt is thrown at: the
+        // lock, or the soft bracket when nothing is locked.
         const L = this.lockOn;
-        if (L !== null && L.active) L.pointOf(L.targeting.targetId, _aim);
+        const mark = L !== null ? L.aimId : -1;
+        if (mark >= 0) L.pointOf(mark, _aim);
         this._handPosition(1, _hand, 0);
 
         let dx = _aim[0] - _hand[0];
@@ -933,11 +943,16 @@ export class SpellSystem {
         }
 
         this._boltDir[0] = dx; this._boltDir[1] = dy; this._boltDir[2] = dz;
-        return this.bolt.fire(
+        const slot = this.bolt.fire(
             _hand[0], _hand[1], _hand[2],
             dx, dy, dz,
             BOLT_SPEED, range || boltRange, own || 0, sizeMul || 1
         );
+        if (slot >= 0 && !own && L !== null && L.active) {
+            this.bolt.guide = L;
+            this.bolt.home[slot] = mark;
+        }
+        return slot;
     }
 
     /** Third Shard: two half-strength bolts, one either side of the last one. */
@@ -1100,6 +1115,11 @@ export class SpellSystem {
         const key = p.key;
         p.key = 0;
         const rig = this.ctx.rig;
+        // A placed spell comes down where the locked body IS, not where it was
+        // when the key went down.
+        if ((key === 3 || key === 4) && this.lockOn !== null && this.lockOn.groundAt(_aim, 22)) {
+            p.a0 = _aim[0]; p.a1 = _aim[1]; p.a2 = _aim[2];
+        }
         if (key === 1) {
             this.sweep.reachMul = p.a1 > 0 ? p.a1 : 1;
             // A rider covers nine metres in the wind-up: under a lock the crest
@@ -1127,6 +1147,9 @@ export class SpellSystem {
             if (p.a1 > 0) this.vortex.trigger(p.a0, p.a2); else this.vortex.trigger();
             rig.addTrauma(0.10);
         }
+        const next = this._queued;
+        this._queued = 0;
+        if (next !== 0) this.cast(next);
     }
 
     /**

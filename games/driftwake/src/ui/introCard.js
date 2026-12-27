@@ -121,7 +121,12 @@ export class IntroCard {
         this.stats = { shows: 0, closes: 0, skipped: 0, auto: 0, linesShown: 0 };
 
         this._onKey = (e) => { if (!e.repeat) this.close(true); };
-        el.addEventListener("click", () => this.close(true));
+        // On the window: with the mouse captured every click lands on the game
+        // view, never on this card. The first beat ignores PLAY's own click.
+        this._onClick = () => {
+            if (this.isOpen && this.now() - this._t0 > 250) this.close(true);
+        };
+        if (typeof addEventListener === "function") addEventListener("click", this._onClick, true);
         this._hadLock = false;
         this._onLock = () => {
             if (!this.isOpen || typeof document === "undefined") return;
@@ -229,6 +234,7 @@ export class IntroCard {
         this.close(true);
         if (this._unreg) this._unreg();
         if (typeof document !== "undefined") document.removeEventListener("pointerlockchange", this._onLock);
+        if (typeof removeEventListener === "function") removeEventListener("click", this._onClick, true);
         if (this.el.parentNode) this.el.parentNode.removeChild(this.el);
     }
 }
