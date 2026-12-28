@@ -32,6 +32,7 @@
 import { input as coreInput } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
+import { sayKeys } from "../core/bindings.js";
 
 /** QUEST §7a: the beacon fades inside 15 m — a pin is "reached" there too. */
 export const PIN_REACH = 15;
@@ -237,6 +238,7 @@ export class QuestTracker {
         this._flashT = 0;
         this._chId = "";
         this._chOn = false;
+        this._mainLine = "";
         el.style.setProperty("--qt-accent", realmAccent(ctx, this.realm));
 
         // ------------------------------------------------------------ bus
@@ -365,11 +367,13 @@ export class QuestTracker {
         // objective itself stays on screen, the floor line goes under it.
         const ch = p.chapter || null;
         const under = p.underLevel > 0 && !ch;
-        this._text.textContent = under && st ? st.tracker : (p.tracker || "");
+        this._say(under && st ? st.tracker : (p.tracker || ""));
         this._under.textContent = under ? p.tracker : "";
         this.el.classList.toggle("under", under);
         this._chapter(ch);
-        const pr = p.progress;
+        const jn = p.journey || null;
+        this._journey(jn, p, st);
+        const pr = jn ? { have: jn.n, need: jn.of } : p.progress;
         const prog = !!(pr && pr.need > 0);
         this.el.classList.toggle("prog", prog);
         if (prog) {
@@ -380,7 +384,7 @@ export class QuestTracker {
             this._count.textContent = "";
         }
         this._writeKicker();
-        const chId = ch ? ch.id : "";
+        const chId = jn ? jn.id + jn.n : ch ? ch.id : "";
         const turned = chId !== this._chId;
         this._chId = chId;
         if ((prevId !== p.stepId || turned) && prevId !== null) {
@@ -389,6 +393,14 @@ export class QuestTracker {
             this.el.classList.add("flash");
             this._flashT = 0.9;
         }
+    }
+
+    /** The step's line in this player's buttons. ui/access.js re-says it from
+     *  `dwRaw` when the device changes. */
+    _say(raw) {
+        const e = this._text;
+        e.dwRaw = raw;
+        e.textContent = e.dwShown = sayKeys(raw);
     }
 
     /** The three deeds of a wait (quests/storyChapters.js), or nothing. */
@@ -406,9 +418,24 @@ export class QuestTracker {
         }
     }
 
+    /** A followed journey takes the panel; the main step keeps a line below. */
+    _journey(jn, p, st) {
+        const main = jn ? (p.chapter ? p.chapter.title : p.title || (st ? st.title : "")) : "";
+        if (main !== this._mainLine) { this._mainLine = main; this._sideDirty = true; }
+        this.el.classList.toggle("journey", !!jn);
+        this.el.style.setProperty("--qt-accent", jn ? jn.tint : realmAccent(this.ctx, this.realm));
+        if (!jn) return;
+        this._title.textContent = jn.part;
+        this._say(jn.tracker);
+        this._under.textContent = "";
+        this._deeds.innerHTML = "";
+        this.el.classList.remove("under", "chapter");
+    }
+
     _writeKicker() {
         const p = this.step;
         if (!p) { this._kicker.textContent = ""; return; }
+        if (p.journey) { this._kicker.textContent = p.journey.name + "  ·  " + p.journey.title; return; }
         if (!p.realm) {
             this._kicker.textContent = STORY.ending ? STORY.ending.playerTitle : "";
             return;
@@ -477,6 +504,7 @@ export class QuestTracker {
         if (tr) {
             lines.push(["Wake Trial", tr.name + (tr.of ? "  ·  gate " + tr.gate + " / " + tr.of : "")]);
         }
+        if (this._mainLine) lines.push([STORY.ui.side.main, this._mainLine]);
         if (lines.length < 2 && this._bounties.size > 0) {
             for (const v of this._bounties.values()) {
                 lines.push(["Bounty", v.name + (v.place ? "  ·  near the " + v.place : "")]);

@@ -94,6 +94,10 @@ export function checkCaps(renderer) {
 
 // ------------------------------------------------------------- render targets
 
+/** Size the world is drawn at, in pixels. Not the canvas: on Auto the canvas is
+ *  larger and the last pass stretches the picture onto it (main.js applySize). */
+export const renderSize = new THREE.Vector2(1, 1);
+
 /**
  * Render target with the defaults this project wants everywhere, so no caller
  * has to remember them.

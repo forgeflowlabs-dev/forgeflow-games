@@ -92,6 +92,7 @@ import {
     MESH_CHAR_VERTEX, MESH_CHAR_DEPTH_VERTEX, MESH_CHAR_PREPASS_VERTEX,
     meshCharFragment,
 } from "../shaders/meshChar.glsl.js";
+import { RiderCape } from "./cape.js";
 
 /** Asset + decoder locations, resolved against the document (index.html). */
 // CHAR_GLB_V MUST be bumped on every GLB rebuild: the CDN serves this asset
@@ -210,6 +211,50 @@ function hasChunk(name) {
     } catch (e) {
         return false;
     }
+}
+
+/**
+ * What each part of him is dyed, linear rgb + material (0 cloth, 1 leather).
+ * The baked texture is one charcoal from hood to boot; this is his costume.
+ */
+const DYE = {
+    hood:    [0.017, 0.078, 0.098, 0],
+    tunic:   [0.092, 0.058, 0.036, 1],
+    sleeve:  [0.175, 0.155, 0.125, 0],
+    bracer:  [0.074, 0.038, 0.020, 1],
+    glove:   [0.052, 0.030, 0.019, 1],
+    skirt:   [0.020, 0.064, 0.078, 0],
+    trouser: [0.050, 0.050, 0.056, 0],
+    boot:    [0.070, 0.037, 0.020, 1],
+};
+
+/** Paint the costume onto the mesh: by leading bone, then by height on the body. */
+function paintCostume(mesh) {
+    const g = mesh.geometry, pos = g.attributes.position;
+    const si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
+    const names = mesh.skeleton.bones.map((b) => b.name.replace(/^.*?(?=Hips|Spine|Neck|Head|Left|Right)/, ""));
+    const out = new Float32Array(pos.count * 4);
+    for (let i = 0; i < pos.count; i++) {
+        let best = -1, b = 0;
+        for (let k = 0; k < 4; k++) {
+            const w = sw.getComponent(i, k);
+            if (w > best) { best = w; b = si.getComponent(i, k); }
+        }
+        const n = names[b] || "", y = pos.getY(i);
+        let part = "tunic";
+        if (/Head|Neck/.test(n)) part = "hood";
+        else if (/Hand/.test(n)) part = "glove";
+        else if (/ForeArm/.test(n)) part = "bracer";
+        else if (/Arm/.test(n)) part = "sleeve";
+        else if (/Shoulder/.test(n)) part = "hood";
+        else if (/Foot|Toe/.test(n)) part = "boot";
+        else if (/UpLeg/.test(n)) part = y > -0.11 ? "skirt" : "trouser";
+        else if (/Leg/.test(n)) part = y > -0.50 ? "trouser" : "boot";
+        else if (/Hips/.test(n)) part = "skirt";
+        else if (/Spine2/.test(n) && y > 0.47) part = "hood";
+        out.set(DYE[part], i * 4);
+    }
+    g.setAttribute("aDye", new THREE.BufferAttribute(out, 4));
 }
 
 export class MeshCharacter {
@@ -340,6 +385,10 @@ export class MeshCharacter {
 
         this._uBoneTex = { value: null };
         this._uBindMatrix = { value: null };
+        /** 0 standing .. 1 at full ride: how hard the wake thread in his cape burns. */
+        this._uWakeGlow = { value: 0 };
+        /** @type {RiderCape|null} */
+        this.cape = null;
 
         /**
          * `lib/common`'s shared globals, owned here exactly as `character.js`
@@ -404,6 +453,8 @@ export class MeshCharacter {
         this._uBoneTex.value = skeleton.boneTexture;
         this._uBindMatrix.value = mesh.bindMatrix;
 
+        paintCostume(mesh);
+
         // ---- the beauty material --------------------------------------------
         const spellLights = hasChunk("lib/spellLights");
         this.material = new THREE.RawShaderMaterial({
@@ -422,6 +473,7 @@ export class MeshCharacter {
                     baseColorMap: { value: map },
                     normalMap: { value: normalMap },
                     metalRoughMap: { value: mrMap },
+                    uWakeGlow: this._uWakeGlow,
                 }
             ),
             // Hood interior and sleeve openings show their backs; the fragment
@@ -574,6 +626,9 @@ export class MeshCharacter {
             if (_v.y < minY) minY = _v.y;
         }
         this._footY = -minY;
+
+        this.cape = new RiderCape(mesh, this.material.uniforms, this.terrain, { spellLights });
+        this.scene.add(this.cape.mesh);
     }
 
     /**
@@ -589,6 +644,7 @@ export class MeshCharacter {
         mat.name = "meshCharPrepass";
         this._prepassMat = mat;
         depth.registerCaster(this.mesh, mat);
+        this._depthMats.push(this.cape.registerPrepass(depth));
     }
 
     /**
@@ -612,6 +668,7 @@ export class MeshCharacter {
             },
             CHAR_CASCADES
         );
+        this._depthMats.push(...this.cape.registerShadows(this.shadows, CHAR_CASCADES));
     }
 
     /** @param {boolean} v @returns {void} */
@@ -621,6 +678,7 @@ export class MeshCharacter {
         // proxies mirror `mesh.visible` each frame, so one write hides all
         // three passes at once (see shadows.render / depthPass.render).
         if (this.mesh) this.mesh.visible = this._visible;
+        if (this.cape) this.cape.mesh.visible = this._visible;
     }
 
     /**
@@ -662,6 +720,10 @@ export class MeshCharacter {
         // The shadow cascades are this frame's first consumers and their proxy
         // scenes contain no SkinnedMesh, so the renderer will not do this.
         this.mesh.skeleton.update();
+
+        this.cape.update(dt, ch);
+        const ride = ch.surf * clamp(ch.speed / 24, 0, 1);
+        this._uWakeGlow.value += (ride - this._uWakeGlow.value) * Math.min(1, dt * 3.5);
 
         // After the matrix update: plant frames read foot bones in world space.
         this._emitFootfalls(ch);
@@ -1046,7 +1108,7 @@ export class MeshCharacter {
      * @returns {THREE.Object3D[]}
      */
     warmUpMeshes() {
-        return this.mesh ? [this.mesh] : [];
+        return this.mesh ? [this.mesh, this.cape.mesh] : [];
     }
 
     dispose() {
@@ -1056,6 +1118,7 @@ export class MeshCharacter {
             this.mesh.geometry.dispose();
             this.mesh.skeleton.dispose(); // frees the bone texture
         }
+        if (this.cape) this.cape.dispose();
         if (this.material) this.material.dispose();
         if (this._prepassMat) this._prepassMat.dispose();
         for (let i = 0; i < this._depthMats.length; i++) this._depthMats[i].dispose();

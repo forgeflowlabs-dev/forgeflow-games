@@ -62,6 +62,21 @@ export function initControls() {
         touch = new TouchControls({ pause });
     }
 
+    // Journal and Map open under the finger. The click the browser makes when it
+    // lifts then lands on the new page: it changed the tab, or marked a place.
+    if (touchy) {
+        let onPlay = false;
+        window.addEventListener("pointerdown", (e) => {
+            onPlay = !!(e.target && e.target.closest && e.target.closest("#dw-touch, #spellbar"));
+        }, true);
+        window.addEventListener("click", (e) => {
+            if (!onPlay || !e.isTrusted) return;
+            onPlay = false;
+            e.preventDefault();
+            e.stopImmediatePropagation();
+        }, true);
+    }
+
     // A finger has no Esc: panels get a Close button, the ending takes a tap.
     const close = document.createElement("button");
     close.id = "dw-close";
@@ -109,6 +124,8 @@ export function initControls() {
     // ------------------------------------------------------- what is in use
     let touchedAt = -1e9;
     window.addEventListener("touchstart", () => { touchedAt = performance.now(); setDevice("touch"); }, { capture: true, passive: true });
+    // the mouse events a browser makes up follow the finger LEAVING, however long it was down
+    window.addEventListener("touchend", () => { touchedAt = performance.now(); }, { capture: true, passive: true });
     const kbm = () => { if (performance.now() - touchedAt > 900) setDevice("kbm"); };
     window.addEventListener("pointermove", (e) => {
         if (e.pointerType === "mouse" && (e.movementX || e.movementY)) kbm();
@@ -151,13 +168,14 @@ export function initControls() {
             const act = SPELL_ACTION[slot.dataset.spell];
             const b = act && slot.querySelector(".sb-bind");
             if (!b) continue;
-            const t = device.kind === "touch" ? "" : labelFor(act);
+            const t = device.kind === "touch" && act === "bolt" ? "" : labelFor(act);
             if (b.textContent !== t) b.textContent = t;
         }
         foot("#dw-map .dwu-foot", "Stick moves the pointer · A mark · LB RB realm · X clear · B close");
         foot(".dwu-card .dwu-foot:not(#dw-map .dwu-foot)", "LB RB tabs · stick scrolls · View map · B close");
         foot("#dw-shrine .dwr-foot", "D-pad move · A choose · B back");
         foot("#dw-boonpick .dwr-foot", "D-pad choose · A take it · B decide later");
+        foot("#dw-journeypick .dwr-foot", "D-pad choose · A take it · B think about it first");
         for (const e of document.querySelectorAll("#dw-intro .in-skip")) {
             const want = device.kind === "pad" ? "Press " + PAD_LABELS.jump
                 : device.kind === "touch" ? "Tap to go on" : "Press any key";
@@ -236,7 +254,7 @@ export function initControls() {
             rotate.classList.toggle("soft", !block);
             touch.show(device.kind === "touch" && inPlay() && !upright);
             const k = nav.surface();
-            close.classList.toggle("on", k === "shrine" || k === "boon" || k === "journal" || k === "map");
+            close.classList.toggle("on", k === "shrine" || k === "boon" || k === "journeypick" || k === "journal" || k === "map");
         }
         body.classList.toggle("dw-playing", playing);
         body.classList.toggle("dw-pad", device.kind === "pad");

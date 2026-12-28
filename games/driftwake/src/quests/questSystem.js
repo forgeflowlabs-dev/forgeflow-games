@@ -28,6 +28,8 @@
  *                      `chapter` (storyChapters.js) while a Warden sleeps:
  *                      {id, title, tracker, have, need, deeds:[{text, kind,
  *                      done}]}.
+ *                      `journey` (journeys.js) while one is followed: {realm,
+ *                      id, name, title, tint, n, of, part, tracker}.
  *   'quest:complete'  {realm, stepId, title, xp, rewards:[{kind:'xp', id, amount}]}
  *   'quest:waypoint'  {x, z, realm, label, kind, stepId} | null
  *                      kind = 'shrine'|'pack'|'boss'|'portal'
@@ -174,7 +176,7 @@ export class QuestSystem {
         /** The last emitted 'quest:step' payload (UI may poll it). */
         this.tracked = null;
         /** The last announced tracker key — compared, never reallocated. */
-        this._trk = { realm: "", stepId: "", tracker: "", have: -2 };
+        this._trk = { realm: "", stepId: "", tracker: "", have: -2, rev: -1 };
         /** Active hints: parallel arrays, at most HINTS' size. */
         this._hintIds = [];
         this._hintTtl = [];
@@ -204,6 +206,9 @@ export class QuestSystem {
         this.chapters = new Chapters(this);
         /** A shrine's own words, held until its step has spoken. */
         this._shrineSaid = [];
+        /** The three journeys and the stones' ways (journeys.js hangs itself
+         *  here); null in a world built without them. @type {any} */
+        this.journeys = null;
 
         // ------------------------------------------------ probe counters
         this.packSpawns = 0;
@@ -256,11 +261,12 @@ export class QuestSystem {
      * @returns {void}
      */
     update(dt) {
-        if (!(dt > 0)) return;
+        if (!(dt > 0)) { if (this.journeys) this.journeys.update(0); return; }
         if (this._getRealm) {
             const r = this._getRealm();
             if (r !== this.realm) this.setRealm(r);
         }
+        if (this.journeys) this.journeys.update(dt);
         this._tickSurf(dt);
         this._tickHints(dt);
         this._tickPack(dt);
@@ -637,6 +643,7 @@ export class QuestSystem {
         this.bus.emit("ending:begin", {
             echoId: "echo.ash.6",
             lines: STORY.ending && STORY.ending.echo ? STORY.ending.echo : [],
+            journeys: this.journeys ? this.journeys.farewells() : [],
         });
     }
 
@@ -692,18 +699,23 @@ export class QuestSystem {
                 if (chapter) have = -10 - this.chapters.rev;
             }
         }
+        // A journey, or what the next stone asks for, speaks over the step's line.
+        const J = this.journeys, told = J ? J.view(realm ? MAIN[realm][this.main[realm]] : null) : null;
+        if (told && told.tracker) tracker = told.tracker;
+        const rev = told && told.journey ? told.journey.n + told.journey.id.length * 10 : 0;
         const k = this._trk;
         const rk = realm || "";
-        if (k.realm === rk && k.stepId === stepId && k.tracker === tracker && k.have === have) {
+        if (k.realm === rk && k.stepId === stepId && k.tracker === tracker && k.have === have && k.rev === rev) {
             return;
         }
-        k.realm = rk; k.stepId = stepId; k.tracker = tracker; k.have = have;
+        k.realm = rk; k.stepId = stepId; k.tracker = tracker; k.have = have; k.rev = rev;
         const payload = {
             realm, stepId, title, tracker, index, total,
             progress: need > 0 ? { have, need } : null,
             underLevel: under, reason,
         };
         if (chapter) payload.chapter = chapter;
+        if (told && told.journey) payload.journey = told.journey;
         this.tracked = payload;
         this.bus.emit("quest:step", payload);
     }
@@ -730,6 +742,7 @@ export class QuestSystem {
                 this._wpPortal(w, s);
             }
         }
+        if (this.journeys) this.journeys.point(w);
         const o = this._wpOut;
         let changed = !this._wpEmitted || w.valid !== o.valid;
         if (!changed && w.valid) {

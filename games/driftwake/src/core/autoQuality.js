@@ -99,6 +99,12 @@ export class AutoQuality {
         return AUTO_TOP[S.preset] || (p.resolutionScale === undefined ? 1 : p.resolutionScale);
     }
 
+    /** Canvas scale while the picture size is being tuned: the ladder's rung (tenths)
+     *  at or above `top()`, which is as high as the scaler climbs. */
+    canvasScale() {
+        return Math.min(1, Math.ceil(this.top() * 10 - 0.001) / 10);
+    }
+
     /** @param {string} name */
     _use(name) {
         this.floor = FLOOR[name];

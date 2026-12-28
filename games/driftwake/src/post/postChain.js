@@ -667,7 +667,10 @@ export class PostChain {
         // ---- 11. sharpen -> default framebuffer ----------------------------
         const hu = this.sharpen.uniforms;
         hu.uSource.value = this.rtComposite.texture;
-        hu.uAmount.value = S.sharpen ? S.sharpenStrength : 0;
+        // [M8 LOOK] A small picture is stretched over the screen afterwards, which
+        // softens it again: steepen its edges by as much, more the smaller it is.
+        const stretch = Math.max(0, 1 - S.resolutionScale);
+        hu.uAmount.value = S.sharpen ? S.sharpenStrength * (1 + 3.2 * stretch) : 0;
         this.sharpen.render(null);
     }
 

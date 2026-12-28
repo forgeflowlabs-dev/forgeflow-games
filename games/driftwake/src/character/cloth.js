@@ -458,6 +458,11 @@ export class ClothSolver {
         // business touching it.
         if (S.freezeTime) return;
 
+        // The GLB rider is on screen and this body is hidden: nobody sees these
+        // garments, so nobody pays for them. They are laid back on when it returns.
+        if (S.meshCharacter && this._t > 0) { this._stale = true; return; }
+        if (this._stale) { this._stale = false; this._relay(fig); }
+
         // Two sub-steps at 30 Hz and below. Verlet with hard pins is stable, but
         // collision runs once per substep at the END, and a long step lets the
         // hem overshoot through the legs before the collision pass sees it.
@@ -512,6 +517,21 @@ export class ClothSolver {
             for (let i = 0; i < this.panels.length; i++) {
                 this._step(this.panels[i], h, fig);
             }
+        }
+    }
+
+    /** Drop every garment onto the body where it stands, at rest. */
+    _relay(fig) {
+        const skin = fig.skin;
+        for (const p of this.panels) {
+            for (let k = 0; k < p.count; k++) {
+                const b = p.bone[k] * 16, o = k * 3;
+                const x = p.bindPos[o], y = p.bindPos[o + 1], z = p.bindPos[o + 2];
+                for (let c = 0; c < 3; c++) {
+                    p.pos[o + c] = skin[b + c] * x + skin[b + 4 + c] * y + skin[b + 8 + c] * z + skin[b + 12 + c];
+                }
+            }
+            p.prev.set(p.pos);
         }
     }
 

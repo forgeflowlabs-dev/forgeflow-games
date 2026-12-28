@@ -5,6 +5,7 @@
  */
 
 import * as THREE from "three";
+import { input } from "../core/input.js";
 
 const _v = new THREE.Vector3();
 const _pt = new Float32Array(3);
@@ -67,7 +68,8 @@ export class LockReticle {
         const id = L.aimId;
         const shell = globalThis.FFG ? globalThis.FFG.shell : null;
         const s = id >= 0 ? this.registry.slot(id) : -1;
-        if (s < 0 || !L.pointOf(id, _pt) || (this.overlay && this.overlay.visible) ||
+        // (a staged scene or a card has the screen: the marks are not in the picture)
+        if (s < 0 || input.panel || !L.pointOf(id, _pt) || (this.overlay && this.overlay.visible) ||
             (shell && shell.phase !== "playing")) { this._class(""); return; }
         const cam = this.rig.camera;
         _v.set(_pt[0], _pt[1], _pt[2]).project(cam);

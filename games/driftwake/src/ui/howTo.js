@@ -25,7 +25,7 @@ export function howToPlay() {
         { h: "Surf", p: "Hold " + k("surf") + " to ride. Downhill is faster. " + k("jump") + " while riding is a high jump that keeps your speed." },
         { h: "Fight", p: k("bolt") + " throws bolts; hold it. They cost nothing. " + k("arc") + " is a sweep that slows whatever is close." },
         { h: "Spells", p: k("wave") + " " + k("bloom") + " " + k("spikes") + " " + k("vortex") + " open as you level. They use the blue bar, which refills on its own and faster while you surf. Press the next one early and it follows the first." },
-        { h: "Lock on", p: k("lock") + " holds the view and your aim on one enemy; " + flick + " to change target." },
+        { h: "Lock on", p: k("lock") + " holds the view and your aim on one enemy; " + flick + (device.kind === "touch" ? " to let go." : " to change target.") },
         { h: "Stay alive", p: "A creature glows before it strikes: " + k("dodge") + " dodges. Marks on the ground fill up as the blow comes, so leave them before they are full, and jump over the rings that spread. Stay inside a Warden's ring: nothing hurts him from outside it." },
         { h: "Look around", p: k("map") + " map, " + k("journal") + " journal, " + k("interact") + " to use what is in reach. Caches, trials and bounties all make you stronger." },
     ];

@@ -577,19 +577,19 @@ let i0 = w.log.length;
         { open, lockReleased, done, current: cur, unknownRows: qmarks, shell: SHELL.phase });
     keydown("Digit1"); keyup("Digit1");
     const spell = input.spellPressed;
-    keydown("Digit2"); keyup("Digit2");
+    keydown("Digit3"); keyup("Digit3");
     const side = txt("#dw-journal .dwu-body");
     const sideOk = side.indexOf("Relic caches found 0/15") >= 0
         && STORY.trials.cold.every((t) => side.indexOf(t.name) >= 0)
         && STORY.bounties.cold.every((b) => side.indexOf(b.name) >= 0) && side.indexOf("At large") >= 0
         && side.indexOf("Carries a relic") >= 0 && side.indexOf("Relic on gold") >= 0;
-    keydown("Digit3"); keyup("Digit3");
+    keydown("Digit4"); keyup("Digit4");
     const lore = txt("#dw-journal .dwu-body");
     const loreLocked = document.querySelectorAll("#dw-journal .dwu-lore").filter((e) => e.classList.contains("lock")).length;
-    keydown("Digit4"); keyup("Digit4");
+    keydown("Digit5"); keyup("Digit5");
     const stats = txt("#dw-journal .dwu-body");
     const comp = U.journal.completion(w.ctx);
-    check("J2 tabs by key (1-4; a digit is a tab, never a spell): Side lists caches 0/15, the 3 trials and the 3 bounties (spawn shrine lit); Lore 12 '???'; Stats level/deaths/time/completion",
+    check("J2 tabs by key (1-5, Journeys is 2; a digit is a tab, never a spell): Side lists caches 0/15, the 3 trials and the 3 bounties (spawn shrine lit); Lore 12 '???'; Stats level/deaths/time/completion",
         spell === 0 && sideOk && loreLocked === 12 && lore.indexOf("0 / 12") >= 0
         && stats.indexOf("Level") >= 0 && stats.indexOf("Deaths") >= 0 && stats.indexOf("Play time") >= 0
         && stats.indexOf(comp.pct.toFixed(1) + "%") >= 0 && comp.done === 4 && comp.total === 104,

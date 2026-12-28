@@ -48,6 +48,8 @@ const CSS = `
   font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96);
   text-align: center; cursor: default;
 }
+/* The staged opening replaces the card; the element stays as the sign that one is up. */
+#dw-intro.staged { visibility: hidden; }
 #dw-intro.open { display: flex; animation: dw-intro-in 600ms ease-out; }
 @keyframes dw-intro-in { from { opacity: 0; } to { opacity: 1; } }
 #dw-intro.out { opacity: 0; transition: opacity 500ms ease; }
@@ -164,7 +166,26 @@ export class IntroCard {
         if (!this.pending || this.isOpen || dt === 0) return;
         const shell = globalThis.FFG ? globalThis.FFG.shell : null;
         if (!shell || shell.phase !== "playing" || anyModalOpen()) return;
+        if (this._stage()) return;
         this.show();
+    }
+
+    /** The opening as a scene. False (no rider mesh, or Node): the card tells it. */
+    _stage() {
+        const sc = this.ctx.scenes;
+        if (!sc || !sc.available || !sc.play("opening")) return false;
+        this.pending = false;
+        this.seen = true;
+        this.stats.staged = (this.stats.staged || 0) + 1;
+        this.el.classList.add("staged");
+        this.el.style.display = "block";
+        const off = this.bus.on("scene:end", (p) => {
+            if (!p || p.id !== "opening") return;
+            this.el.style.display = "";
+            this.el.classList.remove("staged");
+            if (off) off();
+        });
+        return true;
     }
 
     /** Open the card now (also the probe path). @returns {boolean} */

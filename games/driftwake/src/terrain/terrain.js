@@ -57,12 +57,12 @@ import * as THREE from "three";
 import { S, onChange, set as setS } from "../core/settings.js";
 import { bearingRad } from "../core/bearing.js";
 import { resolve, shader } from "../core/glsl.js";
-import { makeRT, FullScreenPass } from "../core/gfx.js";
+import { makeRT, FullScreenPass, renderSize } from "../core/gfx.js";
 import { nextFrame } from "../core/loading.js";
 
 import { Heightfield, HEIGHT_RES, WORLD_SIZE, PLAY_RADIUS } from "./heightfield.js";
 import {
-    buildClipmapGeometry, BASE_SPACING, GRID_HALF_N, INNER_EXTENT, OUTER_EXTENT,
+    buildClipmapGeometry, sectorCorners, SECTORS, BASE_SPACING, GRID_HALF_N, INNER_EXTENT, OUTER_EXTENT,
 } from "./clipmapMesh.js";
 
 import detailBakeFrag from "../shaders/detailBake.glsl.js";
@@ -445,6 +445,21 @@ export class Terrain {
         // early-Z. See the long note in render/sky.js.
         this.mesh.renderOrder = 1;
 
+        // The outer rings, in sectors under the inner piece. Each has a
+        // stand-in for the cascades: ground behind the camera still casts.
+        /** @type {{mesh: THREE.Mesh, cast: any, flat: Float32Array}[]} */
+        this._sectors = built.sectors.map((g, k) => {
+            const mesh = new THREE.Mesh(g, this.material), cast = new THREE.Mesh(g, this.material);
+            mesh.name = "terrainSector";
+            mesh.frustumCulled = false;
+            mesh.matrixAutoUpdate = false;
+            mesh.renderOrder = 1;
+            this.mesh.add(mesh);
+            /** Eight world points that hold the sector; shadows.js reads them. */
+            cast.castHull = new Float32Array(24);
+            return { mesh, cast, flat: sectorCorners(k, new Float32Array(8)) };
+        });
+
         // ----------------------------------------------------- depth casters
         // One material per cascade so each carries its own light matrix without
         // any mid-frame uniform swapping — the reference's shape, reproduced.
@@ -457,11 +472,13 @@ export class Terrain {
             this._cascadeMats.push(m);
             return m;
         });
+        for (const s of this._sectors) this.shadows.registerCaster(s.cast, (c) => this._cascadeMats[c]);
 
         this.prepassMaterial = this.depthPass.makeCasterMaterial(
             prepassVertex, vsUniforms
         );
         this.depthPass.registerCaster(this.mesh, this.prepassMaterial);
+        for (const s of this._sectors) this.depthPass.registerCaster(s.mesh, this.prepassMaterial);
 
         // ------------------------------------------------------------- state
         //
@@ -711,8 +728,7 @@ export class Terrain {
             camera.projectionMatrix, camera.matrixWorldInverse
         );
         if (time !== undefined) g.uTime.value = time;
-        this.renderer.getDrawingBufferSize(_size);
-        g.uResolution.value.copy(_size);
+        g.uResolution.value.copy(renderSize);
 
         const c = this.clipUniforms;
         // No extra snapping here; placeClipmapVertex snaps per ring already.
@@ -733,6 +749,38 @@ export class Terrain {
 
         this.material.wireframe = S.wireframe;
         this.mesh.visible = S.showTerrain;
+        this._cullSectors(focus);
+    }
+
+    /**
+     * Drop the sectors no part of which can be on screen: all eight points that
+     * hold one lie outside the same side of the view.
+     * @param {{x:number, z:number}} focus
+     */
+    _cullSectors(focus) {
+        const m = this.globals.uViewProj.value.elements;
+        const lo = this.shadows.minHeight, hi = this.shadows.maxHeight;
+        for (let k = 0; k < SECTORS; k++) {
+            const s = this._sectors[k], h = s.cast.castHull;
+            for (let i = 0; i < 8; i++) {
+                h[i * 3] = focus.x + s.flat[(i & 3) * 2];
+                h[i * 3 + 1] = i < 4 ? lo : hi;
+                h[i * 3 + 2] = focus.z + s.flat[(i & 3) * 2 + 1];
+            }
+            let l = 0, r = 0, b = 0, t = 0;
+            for (let i = 0; i < 24; i += 3) {
+                const x = h[i], y = h[i + 1], z = h[i + 2];
+                const cx = m[0] * x + m[4] * y + m[8] * z + m[12];
+                const cy = m[1] * x + m[5] * y + m[9] * z + m[13];
+                const cw = m[3] * x + m[7] * y + m[11] * z + m[15];
+                if (cx < -cw) l++;
+                if (cx > cw) r++;
+                if (cy < -cw) b++;
+                if (cy > cw) t++;
+            }
+            s.mesh.visible = S.showTerrain && l < 8 && r < 8 && b < 8 && t < 8;
+            s.cast.visible = S.showTerrain;
+        }
     }
 
     /**
@@ -806,6 +854,7 @@ export class Terrain {
     dispose() {
         this._unsub();
         this.geometry.dispose();
+        for (const s of this._sectors) s.mesh.geometry.dispose();
         this.material.dispose();
         for (let i = 0; i < this._cascadeMats.length; i++) {
             this._cascadeMats[i].dispose();
@@ -818,6 +867,3 @@ export class Terrain {
 }
 
 export { PLAY_RADIUS, INNER_EXTENT, OUTER_EXTENT, WORLD_SIZE };
-
-// ------------------------------------------------------- module-scope scratch
-const _size = new THREE.Vector2();

@@ -42,6 +42,7 @@
  * setRealm(token). Self-registers as `ctx.shrineMenu`.
  */
 
+import { ensureTheme } from "./theme.js";
 import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
 import { relicInfo, RELICS_BY_REALM, SLOT_MAX } from "../progression/relics.js";
@@ -177,6 +178,7 @@ function ensureMenuCss() {
     ensureRewardsCss();
     if (_menuCss) return;
     _menuCss = true;
+    ensureTheme();
     const s = document.createElement("style");
     s.textContent = MENU_CSS;
     document.head.appendChild(s);

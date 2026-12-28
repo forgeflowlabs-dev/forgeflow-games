@@ -19,6 +19,7 @@
  * show under pointer lock, which an automated page never holds.
  */
 
+import { ensureTheme } from "./theme.js";
 import { input } from "../core/input.js";
 
 /** Flash duration, ms. Matches the CSS animation. */
@@ -186,6 +187,7 @@ export class SpellBar {
      *           spells?: { ribbon: { held: boolean } } }} [refs]
      */
     constructor(refs) {
+        ensureTheme();
         const style = document.createElement("style");
         style.textContent = CSS;
         document.head.appendChild(style);

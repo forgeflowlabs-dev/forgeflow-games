@@ -63,8 +63,51 @@ export const INNER_EXTENT = HALF * BASE_SPACING;                          // 6.8
 export const OUTER_EXTENT = HALF * BASE_SPACING * Math.pow(2, LEVELS - 1); // 870.4
 export const GRID_HALF_N = HALF;
 
+/** The outer rings come in bands, each cut into eight sectors, so that ground
+ *  the camera cannot see is not drawn. First level of each band; the rings
+ *  inside the first band are one piece. */
+const BANDS = [2, 3, 5];
+export const SECTORS = 8 * BANDS.length;
+
+/**
+ * Which eighth of the square a grid point is in, counted round from +X.
+ * @param {number} x @param {number} z
+ */
+function sectorOf(x, z) {
+    const ax = Math.abs(x), az = Math.abs(z);
+    const q = z >= 0 ? (x >= 0 ? 0 : 1) : (x < 0 ? 2 : 3);
+    const nearX = ax >= az;
+    // the quadrants turn, so the half touching the X axis is first in every other one
+    return q * 2 + ((q & 1) === 0 ? (nearX ? 0 : 1) : (nearX ? 1 : 0));
+}
+
+/**
+ * The four corners, in metres from the clipmap centre, of the flat shape that
+ * holds piece `k` (eight to a band). The snap and the morph move a vertex by up to three cells
+ * and a quad may straddle the edge, so there are eight cells of slack; a cell
+ * grows with the distance, and so does the slack.
+ * @param {number} k @param {Float32Array} out x,z times four
+ */
+export function sectorCorners(k, out) {
+    const band = k >> 3, last = band + 1 < BANDS.length ? BANDS[band + 1] - 1 : LEVELS - 1;
+    const near = HALF / 2 - HOLE_SHRINK - 8;           // cells, innermost edge
+    const r0 = near * BASE_SPACING * Math.pow(2, BANDS[band]);
+    const r1 = (HALF + 8) * BASE_SPACING * Math.pow(2, last);
+    const q = (k & 7) >> 1, first = (k & 1) === 0;
+    const sx = q === 0 || q === 3 ? 1 : -1, sz = q < 2 ? 1 : -1;
+    const alongX = (q & 1) === 0 ? first : !first;
+    const put = (/** @type {number} */ o, /** @type {number} */ r, /** @type {number} */ side) => {
+        const pad = r * 8 / near, a = r, b = side ? r + pad : -pad;
+        out[o] = sx * (alongX ? a : b);
+        out[o + 1] = sz * (alongX ? b : a);
+    };
+    put(0, r0, 0); put(2, r0, 1); put(4, r1, 1); put(6, r1, 0);
+    return out;
+}
+
 /**
  * @typedef {Object} ClipmapMesh
+ * @property {THREE.BufferGeometry[]} sectors the outer rings, eight to a band
  * @property {THREE.BufferGeometry} geometry
  * @property {number} triangles
  * @property {number} vertices
@@ -87,12 +130,19 @@ export function buildClipmapGeometry() {
         GRID_N * GRID_N + (LEVELS - 1) * (GRID_N * GRID_N - holeQuads);
 
     const indices = new Uint32Array(quadCount * 6);
+    /** @type {number[][]} */
+    const cut = [];
+    for (let k = 0; k < SECTORS; k++) cut.push([]);
 
     let vi = 0;
     let ii = 0;
+    let inner = 0;
 
     for (let level = 0; level < LEVELS; level++) {
         const vBase = level * vertsPerLevel;
+        if (level === BANDS[0]) inner = ii;
+        let band = -1;
+        while (band + 1 < BANDS.length && level >= BANDS[band + 1]) band++;
 
         // ---- vertices ----------------------------------------------------
         // Every level emits the full lattice; the annulus is expressed purely
@@ -142,15 +192,27 @@ export function buildClipmapGeometry() {
                     indices[ii++] = a; indices[ii++] = c; indices[ii++] = d;
                     indices[ii++] = a; indices[ii++] = d; indices[ii++] = b;
                 }
+                if (band >= 0) {
+                    const part = cut[band * 8 + sectorOf(gi + 0.5, gj + 0.5)];
+                    for (let q = ii - 6; q < ii; q++) part.push(indices[q]);
+                }
             }
         }
     }
 
+    const position = new THREE.BufferAttribute(positions, 3);
+    return {
+        geometry: piece(position, indices.slice(0, inner)),
+        sectors: cut.map((part) => piece(position, new Uint32Array(part))),
+        triangles: ii / 3, vertices: vertsPerLevel * LEVELS,
+    };
+}
+
+/** @param {THREE.BufferAttribute} position shared @param {Uint32Array} index */
+function piece(position, index) {
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-    geometry.setIndex(new THREE.BufferAttribute(
-        ii === indices.length ? indices : indices.subarray(0, ii), 1
-    ));
+    geometry.setAttribute("position", position);
+    geometry.setIndex(new THREE.BufferAttribute(index, 1));
 
     // The `position` attribute is not a position, so an auto-computed bounding
     // volume describes a 160-unit cube at the origin and would cull the terrain
@@ -163,5 +225,5 @@ export function buildClipmapGeometry() {
         new THREE.Vector3(1e6, 1e6, 1e6)
     );
 
-    return { geometry, triangles: ii / 3, vertices: vertsPerLevel * LEVELS };
+    return geometry;
 }

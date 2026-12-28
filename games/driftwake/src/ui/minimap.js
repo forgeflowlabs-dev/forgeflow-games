@@ -26,6 +26,8 @@
  */
 
 import { input } from "../core/input.js";
+import { liveRelief } from "./relief.js";
+import { ensureTheme } from "./theme.js";
 
 /** On-screen size, CSS px. */
 const SIZE = 178;
@@ -81,6 +83,7 @@ export class Minimap {
      * @param {import("../terrain/terrain.js").Terrain} terrain
      */
     constructor(controller, terrain) {
+        ensureTheme();
         const style = document.createElement("style");
         style.textContent = CSS;
         document.head.appendChild(style);
@@ -109,6 +112,8 @@ export class Minimap {
          *  counter + typed cell: no boxed doubles on the frame path. */
         this._sinceRedraw = REDRAW_FRAMES;
         this._drawnAt = new Float64Array(2);
+        /** @type {any} the realm's chart (relief.js) */
+        this._relief = null;
 
         /**
          * Combat seam: world-space markers, drawn as pips. Enemies will push
@@ -272,18 +277,34 @@ export class Minimap {
             this._sinceRedraw = 0;
             this._drawnAt[0] = px;
             this._drawnAt[1] = pz;
-            this._redrawTerrain(px, pz);
+            this._relief = liveRelief(this.terrain, q !== null && q.getRealm ? q.getRealm() : "cold");
+            if (this._relief === null || !this._relief.done || !this._tctx.drawImage) this._redrawTerrain(px, pz);
         }
+        // The realm's chart: drawn a few ms a frame, then slid under him every frame.
+        const rel = this._relief;
+        if (rel !== null && this._tctx.drawImage && rel.step(2.5)) this._slide(rel, px, pz);
         this._drawOverlay(c);
     }
 
+    /** The part of the chart around the rider. @param {any} rel */
+    _slide(rel, cx, cz) {
+        const c = this._tc, g = this._tctx;
+        if (c.width !== SIZE * 2) { c.width = c.height = SIZE * 2; g.imageSmoothingQuality = "high"; }
+        const k = rel.N / (rel.R * 2), w = RANGE * 2 * k;
+        g.fillStyle = "#070c13";
+        g.fillRect(0, 0, SIZE * 2, SIZE * 2);
+        g.drawImage(rel.canvas, (cx - RANGE + rel.R) * k, (cz - RANGE + rel.R) * k, w, w, 0, 0, SIZE * 2, SIZE * 2);
+    }
+
     /**
-     * Sample the height field around (cx, cz) into the small grid, shaded by
+     * Until the chart is ready:
+     * sample the height field around (cx, cz) into the small grid, shaded by
      * a cheap north-west sun slope — dunes read as dunes, not noise.
      */
     _redrawTerrain(cx, cz) {
         const t = this.terrain;
         const d = this._img.data;
+        if (this._tc.width !== GRID) this._tc.width = this._tc.height = GRID;
         const G = GROUND[this.quest && this.quest.getRealm ? this.quest.getRealm() : "cold"] || GROUND.cold;
         const step = (RANGE * 2) / (GRID - 1);
         // First pass: heights.
@@ -361,14 +382,14 @@ export class Minimap {
         g.translate(S2 / 2, S2 / 2);
         g.rotate(Math.atan2(dz, dx) + Math.PI / 2);
         g.beginPath();
-        g.moveTo(0, -11);
-        g.lineTo(7.5, 8);
-        g.lineTo(0, 3.5);
-        g.lineTo(-7.5, 8);
+        g.moveTo(0, -16);
+        g.lineTo(11, 12);
+        g.lineTo(0, 5.5);
+        g.lineTo(-11, 12);
         g.closePath();
-        g.fillStyle = "rgba(213, 238, 252, 0.95)";
-        g.strokeStyle = "rgba(10, 18, 26, 0.9)";
-        g.lineWidth = 2;
+        g.fillStyle = "#ffffff";
+        g.strokeStyle = "rgba(6, 12, 18, 0.95)";
+        g.lineWidth = 3.5;
         g.fill();
         g.stroke();
         g.restore();

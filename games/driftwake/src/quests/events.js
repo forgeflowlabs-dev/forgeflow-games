@@ -116,6 +116,7 @@
  *                           request when nobody is open yet. A cursor panel
  *                           (journal, map) closes itself when 'ui:open' for
  *                           panel 'boon' or 'shrine' arrives.
+ *     'dialogue:line'     { speaker, bark }               NEW — a line starts on screen
  *     'ui:close'          panel 'journal'|'map'|'intro'|'ending'
  *     'ending:done'       { skipped }                 NEW — the ending sequence
  *                           (§9) handed control back (post-game begins)

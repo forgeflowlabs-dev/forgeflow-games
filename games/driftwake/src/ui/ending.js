@@ -45,6 +45,7 @@
  * character, progression, input. Self-registers as `ctx.ending`.
  */
 
+import { eyeFor } from "../cinema/shots.js";
 import { input as coreInput, openPanel, closePanel, requestLock } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
@@ -52,6 +53,8 @@ import { modalOpen, modalClose } from "./boonPick.js";
 
 /** Beat lengths, s of WALL time. */
 export const ECHO_LINE_S = 4.6;
+/** ms: the longest the first words wait for the veil. */
+const VEIL_MAX_MS = 20000;
 export const FLY_S = 30;
 export const CARD_S = 5;
 export const CREDITS_S = 30;
@@ -75,14 +78,14 @@ const CSS = `
 #dw-ending .en-bar { position: absolute; left: 0; right: 0; height: 0; background: #000;
   transition: height 900ms ease; }
 #dw-ending .en-bar.top { top: 0; } #dw-ending .en-bar.bot { bottom: 0; }
-#dw-ending.letter .en-bar { height: 11vh; }
-#dw-ending .en-echo { position: absolute; left: 0; right: 0; bottom: 16vh; text-align: center;
+#dw-ending.letter .en-bar { height: 11vh; } #dw-ending.letter .en-bar.bot { height: 16vh; }
+#dw-ending .en-echo { position: absolute; left: 0; right: 0; top: calc(84vh + 1.7vh); text-align: center;
   opacity: 0; transition: opacity 700ms ease; }
 #dw-ending.echo .en-echo { opacity: 1; }
-#dw-ending .en-who { font: 600 11px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.32em;
-  text-transform: uppercase; color: #a8dcf5; text-shadow: 0 0 12px rgba(120, 205, 245, 0.5); }
-#dw-ending .en-line { margin: 12px auto 0; max-width: min(820px, calc(100vw - 48px));
-  font: italic 300 clamp(18px, 2.2vw, 26px)/1.5 "Segoe UI", system-ui, sans-serif;
+#dw-ending .en-who { font: 600 13px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.08em;
+  color: #d3ecfb; text-shadow: 0 0 12px rgba(120, 205, 245, 0.5); }
+#dw-ending .en-line { margin: 7px auto 0; max-width: min(1080px, 78vw); text-wrap: balance;
+  font: 400 clamp(16px, 1.8vw, 25px)/1.34 "Segoe UI", system-ui, sans-serif;
   text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95); transition: opacity 500ms ease; }
 #dw-ending .en-line.fade { opacity: 0; }
 #dw-ending .en-card { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
@@ -209,6 +212,7 @@ export class Ending {
         this._pulse0 = 0;
         this._pulsing = false;
         this._skipped = false;
+        this._filmS = { on: false, gone: false, shot: -1, t: 0, last: 0, b: 0, x: 0, z: 0, fov: 50 };
         /** Probe surface. */
         this.stats = { starts: 0, done: 0, skipped: 0, drives: 0, phases: [], lastPose: null };
 
@@ -220,7 +224,8 @@ export class Ending {
         ctx.ending = this;
     }
 
-    get active() { return this.phase !== "idle"; }
+    /** Also true under a staged scene: the pad then skips it like this one. */
+    get active() { return this.phase !== "idle" || !!(this.ctx.scenes && this.ctx.scenes.active); }
 
     /**
      * Begin the sequence. @param {string[]} [lines] the Echo's last lines
@@ -233,6 +238,7 @@ export class Ending {
         this.stats.starts++;
         this.stats.phases.length = 0;
         this._skipped = false;
+        this._began = this.now(); this._veiled = false;
         // [F1] The world is held through the SHARED modal hold (boonPick.js
         // modalOpen/modalClose: one depth counter, the outermost holder
         // restores). The ending used to save/restore S.freezeTime on its own;
@@ -286,11 +292,54 @@ export class Ending {
     }
 
     /**
+     * The Echo says her last lines in person: beside the first stone, one shot
+     * a line, and she goes out as the camera lifts. The world is held under
+     * the ending, so she is stepped on the wall clock.
+     */
+    _film() {
+        const sc = this.ctx.scenes, rig = this.ctx.rig;
+        if (!sc || !sc.available || !rig) return;
+        const F = this._filmS, cast = sc.cast, now = this.now();
+        if (this.phase === "idle") { if (F.on) { F.on = false; cast.clear(); sc._signs(true); sc._setFov(rig.camera, F.fov); } return; }
+        const dt = F.on ? Math.min(0.05, Math.max(0, (now - F.last) / 1000)) : 0.016;
+        F.last = now;
+        const A = this._anchor, T = this.ctx.terrain;
+        if (!F.on) {
+            F.on = true; F.shot = -1; F.fov = rig.camera.fov;
+            cast.clear(); sc._signs(false);
+            F.b = eyeFor(sc, A.x, A.z, { d: 7.5, h: 0.9, sun: 0.8 });
+            F.x = A.x + Math.sin(F.b + 0.9) * 2.7; F.z = A.z - Math.cos(F.b + 0.9) * 2.7;
+            cast.place("echo", F.x, F.z, { pose: "stand", face: F.b + 0.35, form: 0.1 });
+        }
+        if (this.phase !== "echo") {
+            if (!F.gone) { F.gone = true; cast.remove("echo"); sc._setFov(rig.camera, F.fov); }
+            cast.update(dt);
+            return;
+        }
+        F.gone = false;
+        if (F.shot !== this.lineIx) {
+            F.shot = this.lineIx; F.t = 0;
+            cast.pose("echo", ["look", "stand", "bow"][Math.min(2, F.shot)]);
+        }
+        F.t += dt;
+        const k = sc.reduced ? 0.5 : ease(F.t / 5.2), n = Math.min(2, F.shot), P = sc.pose, y = T.heightAt(F.x, F.z);
+        // Wide with the stone; close; then low and wide again, to lift from.
+        const a = F.b + [-0.22 + 0.12 * k, 0.30 - 0.10 * k, -0.05 - 0.10 * k][n], d = [7.6 - 1.2 * k, 3.1 - 0.4 * k, 5.4 + 1.6 * k][n];
+        P.x = F.x + Math.sin(a) * d; P.z = F.z - Math.cos(a) * d; P.y = y + [0.9, 1.6, 0.7][n] + 0.2 * k;
+        const m = [-0.9, 0.35, -0.8][n];
+        P.lx = F.x - Math.cos(a) * m; P.lz = F.z - Math.sin(a) * m; P.ly = y + [1.25, 1.52, 1.35][n];
+        P.fov = [40, 32, 42][n]; P.roll = 0; P.shake = 0;
+        cast.update(dt);
+        sc._aim(rig.camera, dt);
+    }
+
+    /**
      * Pose the camera for this frame. The integrator calls it right after
      * `rig.update(...)`; a no-op unless the flyover (or the beats after it)
      * is running. Allocation-free.
      */
     drive() {
+        this._film();
         if (this.phase !== "flyover" && this.phase !== "card" && this.phase !== "credits") return;
         const rig = this.ctx.rig;
         const cam = rig ? rig.camera : null;
@@ -419,6 +468,13 @@ export class Ending {
     /** One wall-clock step of the beats. Exposed for probes. */
     tick() {
         if (this.phase === "idle") return;
+        // She waits for the crossing's veil: her first words belong to the picture.
+        const v = this.phase === "echo" && this.lineIx === 0 && !this._skipped && typeof document !== "undefined" && document.getElementById ? document.getElementById("dw-veil") : null;
+        if (v && v.classList.contains("on") && this.now() - this._began < VEIL_MAX_MS) {
+            this._t = this.now(); this._filmS.t = 0; this._line.textContent = ""; this._veiled = true;
+            return;
+        }
+        if (this._veiled) { this._veiled = false; if (this.phase === "echo") this._line.textContent = this.lines[this.lineIx] || ""; }
         const t = (this.now() - this._t) / 1000;
         if (this.phase === "echo") { if (t >= ECHO_LINE_S) this._nextLine(); }
         else if (this.phase === "flyover") { if (t >= FLY_S) this._enter("card"); }

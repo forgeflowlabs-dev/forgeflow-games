@@ -693,11 +693,18 @@ for (const slug in ROSTER) {
 }
 for (const k in MESH_REUSE) {
     const r = MESH_REUSE[k];
+    // A realm also loads a body its creature borrows from another realm, or
+    // that creature is never drawn there (the Scour Scout wears a Cold rider).
+    const row = ENEMIES.find((e) => e.key === k);
+    if (row && BY_REALM[row.realm] && BY_REALM[row.realm].indexOf(r.host) < 0) BY_REALM[row.realm].push(r.host);
     BODY_BY_KEY[k] = {
         slug: r.host, scale: r.scale, tint: r.tint, reuse: true, meshGap: r.meshGap,
     };
 }
 
+/** Every body by its own slug: how a creature's second look is asked for. */
+const BODY_BY_SLUG = {};
+for (const slug in ROSTER) BODY_BY_SLUG[slug] = { slug, scale: 1, tint: null, reuse: false, meshGap: false };
 /** combatData key -> slug of the body that renders it (reuse hosts included). */
 export const SLUG_BY_KEY = {};
 for (const k in BODY_BY_KEY) SLUG_BY_KEY[k] = BODY_BY_KEY[k].slug;
@@ -736,7 +743,7 @@ export function engineScaleFor(slug) {
  *   meshGap:boolean}|null} prebuilt record — do not mutate
  */
 export function bodyForKey(key) {
-    return BODY_BY_KEY[key] || null;
+    return BODY_BY_KEY[key] || BODY_BY_SLUG[key] || null;
 }
 
 /* ------------------------------------------------------------------ *
@@ -762,8 +769,9 @@ export function selfCheck(manifest) {
     const slugs = Object.keys(ROSTER);
     if (slugs.length !== 30) bad.push("ROSTER has " + slugs.length + " units, expected 30");
     for (const r in BY_REALM) {
-        if (BY_REALM[r].length !== 10) {
-            bad.push("BY_REALM." + r + " has " + BY_REALM[r].length + ", expected 10");
+        const own = BY_REALM[r].filter((slug) => ROSTER[slug].realm === r).length;
+        if (own !== 10) {
+            bad.push("BY_REALM." + r + " has " + own + " of its own, expected 10");
         }
     }
     for (const slug of slugs) {

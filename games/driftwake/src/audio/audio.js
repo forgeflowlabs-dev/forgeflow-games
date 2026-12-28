@@ -298,6 +298,7 @@ class AudioSystem {
         // decoding happens later, in `_build()`.
         this.samples.prefetch();
         sfxLayer.prefetch();
+        this.cues.warm();   // needs no context either
         for (let i = 0; i < GESTURES.length; i++) {
             window.addEventListener(GESTURES[i], this._onGesture, { passive: true });
         }

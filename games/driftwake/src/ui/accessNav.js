@@ -69,6 +69,8 @@ export class MenuNav {
         if (g.ui.introCard && g.ui.introCard.isOpen) return "intro";
         if (g.rewards.shrineMenu.isOpen) return "shrine";
         if (g.rewards.boonPick.isOpen) return "boon";
+        const J = g.quests && g.quests.journeys;
+        if (J && J.pick && J.pick.isOpen) return "journeypick";
         if (g.ui.journal.isOpen) return "journal";
         if (g.ui.worldMap.isOpen) return "map";
         return null;
@@ -85,10 +87,11 @@ export class MenuNav {
             return;
         }
         if (kind === "shell") this._shell(name);
-        else if (kind === "ending") sendKey(name === "back" || name === "start" ? "Escape" : "Space");
+        // A stick still pushed forward from the ride must not skip the picture.
+        else if (kind === "ending") { if (!ARROW[name]) sendKey(name === "back" || name === "start" ? "Escape" : "Space"); }
         else if (kind === "intro") { if (name === "ok" || name === "back" || name === "start") sendKey("Space"); }
         else if (kind === "shrine") this._shrine(name);
-        else if (kind === "boon") this._boon(name);
+        else if (kind === "boon" || kind === "journeypick") this._boon(name);
         else if (kind === "journal") this._journal(name);
         else if (kind === "map") this._map(name);
     }
@@ -111,6 +114,7 @@ export class MenuNav {
         if (ARROW[name]) sendKey(ARROW[name]);
         else if (name === "prev") sendKey("ArrowLeft");
         else if (name === "next") sendKey("ArrowRight");
+        else if (name === "ok") { if (this.game().ui.journal.tab === "journeys") sendKey("KeyF"); }
         else if (name === "view") sendKey("KeyM");
         else if (name === "back" || name === "start") sendKey("Escape");
     }

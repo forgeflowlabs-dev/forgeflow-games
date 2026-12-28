@@ -212,6 +212,8 @@ export class Landmarks {
         this._seatY = new Float32Array(this._seats.length);
         /** The active realm's solid pieces for `pushOut`: x, z, r, top y. */
         this._solid = new Float32Array(this.prismCount * 4);
+        /** What stands between the landmarks (wondersField.js), once it is built. */
+        this.field = null;
         /** Is the rider against stone this frame? (quests/teachSystem.js) */
         this.touching = false;
         this._solidN = 0;
@@ -507,6 +509,7 @@ export class Landmarks {
             }
             hit = true;
         }
+        if (this.field && this.field.pushOut(p, v)) hit = true;
         this.touching = hit;
         return hit;
     }
@@ -517,7 +520,12 @@ export class Landmarks {
      * @returns {number}
      */
     armClear(px, py, pz, ex, ey, ez) {
-        const A = this._solid, n = this._solidN;
+        // The wonders are stone too: the eye used to end up inside the First Wake.
+        const f = this.field, a = this._armPast(this._solid, this._solidN, px, py, pz, ex, ey, ez);
+        return f && f.solidN ? Math.min(a, this._armPast(f.solid, f.solidN, px, py, pz, ex, ey, ez)) : a;
+    }
+
+    _armPast(A, n, px, py, pz, ex, ey, ez) {
         const dx = ex - px, dz = ez - pz, L2 = dx * dx + dz * dz;
         if (L2 < 1e-4) return 1;
         let best = 1;
@@ -525,9 +533,12 @@ export class Landmarks {
             const o = i * 4, r = A[o + 2] + 0.3;
             const mx = px - A[o], mz = pz - A[o + 1];
             const c = mx * mx + mz * mz - r * r;
-            if (c <= 0) continue;                       // the rider leans on it
             const b = mx * dx + mz * dz;
             if (b >= 0) continue;                       // behind the rider
+            // The pivot trails the rider, so a ride along a wall puts it a hand
+            // inside the stone. The arm that points further in is wholly shut;
+            // it used to be let through, and the eye sat in solid ice.
+            if (c <= 0) { if (py < A[o + 3]) return 0; continue; }
             const h = b * b - L2 * c;
             if (h < 0) continue;
             const t = (-b - Math.sqrt(h)) / L2;

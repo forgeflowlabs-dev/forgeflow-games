@@ -45,6 +45,7 @@ import * as THREE from "three";
 import { shader } from "../core/glsl.js";
 import { sfx } from "../audio/sfx.js";
 import { TIER } from "./damageable.js";
+import { S } from "../core/settings.js";
 
 /** Pool size — must match the uniform array literal in the shaders below. */
 export const MOTE_MAX = 24;
@@ -115,6 +116,7 @@ in float vAge;
 in float vSeed;
 
 layout(location = 0) out vec4 outColor;
+uniform float uMoteUnit;        // same brightness on screen in every realm
 
 void main() {
     vec3 N = normalize(vNrm);
@@ -138,7 +140,7 @@ void main() {
     if (alpha < 0.004) discard;
 
     // Additive: the orb is a point of light over snow, not a surface.
-    outColor = vec4(col * 1.6 * fade, saturate(alpha));
+    outColor = vec4(col * 1.6 * uMoteUnit * fade, saturate(alpha));
 }
 `;
 
@@ -209,6 +211,7 @@ export class HealthMotes {
             vertexShader: shader(vertex),
             fragmentShader: shader(fragment),
             uniforms: Object.assign({}, globals, {
+                uMoteUnit: (this._unit = { value: 1 }),
                 uMoteA: { value: this.a },
             }),
             // A floating point of light: additive, no depth write, so two
@@ -285,6 +288,7 @@ export class HealthMotes {
      * @returns {void}
      */
     update(dt) {
+        this._unit.value = Math.min(1, 0.105 / Math.max(0.02, S.exposure));
         const reg = this.registry;
 
         // ---- feed: the kill events ---------------------------------------

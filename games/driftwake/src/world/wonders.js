@@ -14,6 +14,7 @@ import { SmallProps } from "./wondersProps.js";
 import { OpenRide } from "./wondersRide.js";
 import { WorldSecrets } from "./secrets.js";
 import { WorldLife } from "./life.js";
+import { WorldField } from "./wondersField.js";
 import { WeatherMoods } from "./weatherMoods.js";
 
 const SLICE_MS = 2;
@@ -31,6 +32,8 @@ export class LivingWorld {
         this.life = new WorldLife(ctx);
         this.moods = null;
         ctx.living = this;
+        this.field = new WorldField(ctx);
+        ctx.landmarks.field = this.field;      // solid like the stones are
         ctx.secrets = this.secrets;
         this.stats = { buildMs: 0, maxSliceMs: 0, frames: 0, waited: 0 };
         this.setRealm(ctx.getRealm ? ctx.getRealm() : "cold");
@@ -39,7 +42,7 @@ export class LivingWorld {
     /** The weather to give moods to, and the depth prepass the small props join. */
     attach(o) {
         if (o.weather) { this.moods = new WeatherMoods({ weather: o.weather, sky: this.ctx.sky, bus: this.ctx.bus }); this.moods.setRealm(this.realm); }
-        if (o.depthPass) this.props.registerPrepass(o.depthPass);
+        if (o.depthPass) { this.props.registerPrepass(o.depthPass); this.field.registerPrepass(o.depthPass); }
     }
 
     get ready() { return this.ride.ready && this.secrets.ready; }
@@ -51,6 +54,7 @@ export class LivingWorld {
         this.ride.setRealm(this.realm);
         this.secrets.setRealm(this.realm);
         this.life.setRealm(this.realm);
+        this.field.setRealm(this.realm);
         if (this.moods) this.moods.setRealm(this.realm);
         this.fx.rebuild("", 0, 0);
         this._gen = null; this._done = false; this._wait = 0;
@@ -63,6 +67,7 @@ export class LivingWorld {
         yield* this.ride.build();
         yield* this.secrets.build();
         this.props.upload();
+        yield* this.field.build();
     }
 
     _standing() {
@@ -80,6 +85,7 @@ export class LivingWorld {
         this.ride.update(dt);
         this.secrets.update(dt);
         this.life.update(dt);
+        this.field.update(dt);
     }
 
     _step(dt) {
@@ -124,6 +130,6 @@ export class LivingWorld {
 
     get debug() {
         return { realm: this.realm, ready: this.ready, build: this.stats, props: { verts: this.props.nv, tris: this.props.ni / 3 },
-            fx: this.fx.stats, ride: this.ride.debug, secrets: this.secrets.debug, life: this.life.stats, mood: this.moods ? this.moods.stats : null };
+            field: this.field.stats, fx: this.fx.stats, ride: this.ride.debug, secrets: this.secrets.debug, life: this.life.stats, mood: this.moods ? this.moods.stats : null };
     }
 }

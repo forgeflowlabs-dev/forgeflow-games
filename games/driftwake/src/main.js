@@ -93,7 +93,7 @@ import { initControls } from "./ui/access.js";
 import { howToPlay } from "./ui/howTo.js";
 import { CameraRig } from "./core/camera.js";
 import { HitStop } from "./core/hitstop.js";
-import { checkCaps, warmUp } from "./core/gfx.js";
+import { checkCaps, warmUp, renderSize } from "./core/gfx.js";
 import { AutoQuality } from "./core/autoQuality.js";
 import * as loading from "./core/loading.js";
 
@@ -188,6 +188,7 @@ import { StoryDirector } from "./quests/storyDirector.js";
 // ================================================== [MEANING LAYER] imports END
 import { Relock } from "./ui/relock.js";
 import { RealmVeil } from "./ui/realmVeil.js";
+import { paintWarm } from "./ui/paintWarm.js";
 
 // ------------------------------------------------------- module-scope scratch
 const _vel = new THREE.Vector3();
@@ -255,17 +256,25 @@ async function boot() {
     // grid whatever display it runs on.
     /** @type {PostChain|null} assigned below; resize runs before it exists */
     let post = null;
+    /** @type {DepthPass|null} */
+    let prepass = null;
+    /** @type {AutoQuality|null} */
+    let auto = null;
     const applySize = () => {
         const w = Math.max(1, canvas.clientWidth || window.innerWidth);
         const h = Math.max(1, canvas.clientHeight || window.innerHeight);
-        renderer.setPixelRatio(S.resolutionScale);
-        renderer.setSize(w, h, false); // false: index.html owns the canvas CSS
-        rig.setAspect(w / h);
-        if (post) {
-            const dw = Math.max(1, Math.round(w * S.resolutionScale));
-            const dh = Math.max(1, Math.round(h * S.resolutionScale));
-            post.setSize(dw, dh);
+        // Resizing the canvas makes the browser wait for every queued frame,
+        // 0.1 s on an Intel laptop, so while the picture size is being tuned the
+        // canvas stays put and only the targets behind it change: the last pass
+        // (sharpen) stretches the picture onto it.
+        const cs = Math.max(S.resolutionScale, auto && auto.on ? auto.canvasScale() : 0);
+        if (canvas.width !== Math.floor(w * cs) || canvas.height !== Math.floor(h * cs) || renderer.getPixelRatio() !== cs) {
+            renderer.setDrawingBufferSize(w, h, cs);   // the canvas CSS stays with index.html
         }
+        rig.setAspect(w / h);
+        renderSize.set(Math.max(1, Math.round(w * S.resolutionScale)), Math.max(1, Math.round(h * S.resolutionScale)));
+        if (prepass) prepass.setSize(renderSize.x, renderSize.y);
+        if (post) post.setSize(renderSize.x, renderSize.y);
     };
     applySize();
     onChange("resolutionScale", applySize);
@@ -318,6 +327,9 @@ async function boot() {
     const DRS_UP = 0.78;          // under budget by this much -> a climb is allowed
     const DRS_SETTLE = 8;         // frames ignored after a resize
     const autoQuality = new AutoQuality(renderer.getContext());
+    auto = autoQuality;
+    // Auto going on or off, and a preset step, change what the canvas should be.
+    onChange(["dynamicResolution", "preset"], applySize);
     /** Windows before the next climb. Doubles each time a climb is taken back,
      *  so a screen that caps the frame rate can recover without see-sawing. */
     let drsRise = DRS_RISE_WINDOWS;
@@ -435,6 +447,8 @@ async function boot() {
     // two in its own constructor.
     const shadows = new ShadowSystem(renderer);
     const depthPass = new DepthPass(renderer);
+    prepass = depthPass;
+    applySize();
 
     // --------------------------------------------------------- deformation
     // Zeroed before the snow material first compiles: that compile binds
@@ -1093,6 +1107,13 @@ async function boot() {
     // [LANE SOUND] END
 
     living.attach({ weather, depthPass });   // [LANE WORLD]
+    // [M8 SCENES] story figures wear the rider's own mesh; main's calls to bossIntro drive the scenes
+    mctx.scenes.attach({ meshChar, bossIntro, audio });
+    // [/M8 SCENES]
+    // [M8 CAMPAIGN] the three journeys and the ways the ring stones wake; the quest engine runs them
+    const [{ Journeys }, journeysUi] = await Promise.all([import("./quests/journeys.js"), import("./quests/journeysUi.js")]);
+    new Journeys(mctx, journeysUi);
+    // [/M8 CAMPAIGN]
     initInput(canvas, { onToggleOverlay: () => overlay.toggle() });
     // [LANE CONTROLS] runs from pollInput from here on.
     const controlsLayer = initControls();
@@ -1102,6 +1123,9 @@ async function boot() {
     // `compileAsync` alone is not enough: the D3D11 ANGLE backend the harness
     // runs on defers real specialisation until the first draw that binds the
     // VAO, so every pipeline is also DRAWN, with real geometry.
+    // The HUD has first-use costs of its own (ui/paintWarm.js); it paints while
+    // the driver links.
+    const endPaintWarm = paintWarm();
     await loading.phase("compiling pipelines", 0.78);
 
     shadows.update(rig.camera, sky.sunDir, post.projectionUnjittered);
@@ -1142,18 +1166,21 @@ async function boot() {
     // forced visible for the duration and put back exactly as they were.
     // The shadow and depth programs start linking first, so the driver has the
     // whole list at once instead of three lists one after the other.
+    const keeper = enemyVis.warmUpMesh(character.position.x + 1, character.position.y, character.position.z + 3);
+    keeper.visible = true;   // through the warm frames: its shadow is drawn there
     const linking = [depthPass.renderer.compileAsync(depthPass.scene, rig.camera)];
     shadows.beginCompile(linking);
     await warmUp(renderer, scene, rig.camera, [
         ...spells.warmUpMeshes, ...figure.warmUpMeshes(), ...meshChar.warmUpMeshes(),
         wake.mesh, spray.mesh, fxTelegraph.mesh,
-        enemyVis.warmUpMesh(character.position.x + 1, character.position.y, character.position.z + 3),
+        keeper,
         motes.mesh,   // [LANE-M motes]
         portal.mesh,  // [LANE B] the gate's crystal variant, compiled hidden
         hazardFx.mesh, ...arenaPropsFx.warmUpMeshes, ...arenaRing.warmUpMeshes,
         // [MEANING LAYER] lane W's three pipelines (seeded above).
         ...caches.warmUpMeshes, ...trials.warmUpMeshes, ...beacon.warmUpMeshes,
         ...living.warmUpMeshes,   // [LANE WORLD]
+        ...mctx.journeys.fx.warmUpMeshes,
     ]);
     await Promise.all(linking);
     await shadows.warmUp();
@@ -1170,6 +1197,8 @@ async function boot() {
         drawFrame();
         await loading.nextFrame();
     }
+    keeper.visible = false;
+    endPaintWarm();
     // Only now: the spell meshes had to be standing THROUGH those frames for
     // their pipelines to exist. Nothing synthetic survives into frame one.
     spells.finishWarmUp();

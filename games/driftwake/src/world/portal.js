@@ -44,6 +44,10 @@
  * latch the first is an instant teleport nobody asked for and the second is a
  * bounce straight back out of the realm they just entered.
  *
+ * A third way: a run closed soon after a crossing loads INSIDE the ring, with
+ * the tracker saying "Portal 0 m". Walking about in there (WALK_M) is asking
+ * for it as clearly as walking in, and arms the gate too.
+ *
  * Steady-frame allocation: none. A closed gate is a strict no-op.
  */
 
@@ -81,6 +85,8 @@ const PULSE_S = 2.6;
 
 /** Walking within this enters the realm (owner 2026-08-16). */
 const ENTER_M = 2.5;
+/** Metres walked inside an unarmed gate that arm it. */
+const WALK_M = 4;
 
 /**
  * The one shader seam this module owns — the shrine's transform with the
@@ -130,6 +136,8 @@ export class RealmPortal {
         /** Armed = the player has been seen outside ENTER_M since the gate
          *  rose. An unarmed gate never fires — see the header. */
         this._armed = false;
+        /** Metres walked inside while unarmed, and where from. */
+        this._walked = 0; this._lx = NaN; this._lz = NaN;
         /** Growth 0..1 while the gate rises. */
         this._g = 0;
         this._pulseT = 0;
@@ -220,6 +228,7 @@ export class RealmPortal {
         this._open = true;
         this._entered = false;
         this._armed = false;      // must be walked into, not stood in
+        this._walked = 0; this._lx = NaN; this._lz = NaN;
         this._g = 0;
         this._pulseT = 0;
 
@@ -283,7 +292,10 @@ export class RealmPortal {
             // Arm on the first frame the player is outside the ring; only an
             // armed gate can be walked into.
             if (!this._armed) {
-                if (!inside) this._armed = true;
+                const step = Math.sqrt((px - this._lx) ** 2 + (pz - this._lz) ** 2);
+                if (step < 1) this._walked += step;      // (a jump in place is not a walk)
+                this._lx = px; this._lz = pz;
+                if (!inside || this._walked > WALK_M) this._armed = true;
             } else if (inside) {
                 this._entered = true;
                 const t = this.token;

@@ -148,7 +148,7 @@
     .phase {
         margin-top: 1.5em;
         height: 1em;
-        font-size: 10px;
+        font-size: 13px;
         font-weight: 400;
         letter-spacing: 0.2em;
         text-transform: uppercase;
@@ -275,12 +275,21 @@
     .ac-panel { width: min(640px, 94vw); max-height: calc(100vh - 200px); overflow-y: auto; }
     .ac-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; align-items: center; }
     .ac-slide { display: block; font-size: 13px; }
-    .ac-slide input { width: 100%; accent-color: #7CFC9A; margin-top: 6px; }
+    .ac-slide input { width: 100%; accent-color: #8fe0ff; margin-top: 6px; }
     .ac-row { display: flex; justify-content: space-between; gap: 8px; }
     .ac-toggle { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 34px;
         padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(160, 200, 255, 0.35);
         background: rgba(20, 28, 44, 0.85); color: #dfe8f4; cursor: pointer; font: 600 13px/1.25 "Segoe UI", system-ui, sans-serif; text-align: left; }
-    .ac-toggle.set b { color: #7CFC9A; }
+    .ac-toggle.set b { color: #8fe0ff; }
+
+    /* The shared shell's green, in this game's own two colours, and its big
+       words in the book face the map and the journal use. */
+    .ffg-shell-overlay div[style*="7CFC9A"],.ffg-shell-overlay div[style*="124, 252, 154"] { color: #e8c078 !important; }
+    .ffg-shell-overlay button[style*="7CFC9A"],.ffg-shell-overlay button[style*="124, 252, 154"] { outline-color: #8fe0ff !important; }
+    .ffg-shell-overlay input[type="range"] { accent-color: #8fe0ff !important; }
+    .ffg-shell-overlay > div[style*="font-size: 42px"], .ffg-shell-overlay > div[style*="font-size:42px"],
+    .ffg-shell-overlay > div[style*="font-size: 34px"], .ffg-shell-overlay > div[style*="font-size:34px"] {
+        font-family: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif !important; font-weight: 400 !important; }
     .ac-note { font-size: 13px; line-height: 1.4; margin: 4px 0 8px; color: #cfe0f2; }
     .ac-bind { display: grid; grid-template-columns: 1.3fr 1fr 1fr 1.1fr; gap: 6px; align-items: center; margin: 3px 0; font-size: 13px; }
     .ac-head { font-size: 12px; opacity: 0.7; }
@@ -321,10 +330,11 @@
     #dw-touch .tc-top button { position: static; border-radius: 9px; min-width: 56px; height: 36px; }
     body.dw-touch #spellbar.show { pointer-events: auto; touch-action: none; }
     body.dw-touch #spellbar { bottom: calc(8px + env(safe-area-inset-bottom)) !important; gap: 6px; }
-    body.dw-touch #spellbar .sb-bind, body.dw-touch #hint { display: none; }
+    body.dw-touch #hint { display: none; }
     body.dw-touch #hud { left: calc(12px + env(safe-area-inset-left)); top: calc(10px + env(safe-area-inset-top)); width: 230px; }
     body.dw-touch #minimap { left: calc(10px + env(safe-area-inset-left)); bottom: auto !important;
         top: calc(136px * var(--dw-ui) + env(safe-area-inset-top)); scale: calc(var(--dw-ui) * 0.66); transform-origin: 0 0; }
+    body.dw-touch #minimap .mm-n { font-size: 18px !important; }
     body.dw-touch #dw-tracker { right: calc(10px + env(safe-area-inset-right)); top: calc(8px + env(safe-area-inset-top)); width: 236px; }
     body.dw-touch #dw-dialogue { bottom: calc(64px * var(--dw-ui)) !important; width: min(380px, 46vw); }
     body.dw-touch #xphud { bottom: calc(60px * var(--dw-ui)) !important; }

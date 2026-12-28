@@ -142,6 +142,7 @@ layout(location = 0) out vec4 outColor;
 /// "cyan glow means it is about to hit you" keeps that reading when the shard
 /// constructs are replaced by real bodies.
 uniform vec4 uTell;               // rgb by realm (never the ground's own hue), a = body fill
+uniform float uGlowUnit;          // 1 in the Cold; Ash is exposed nine times brighter
 /// Death's ember: the complement, so a death never reads as another windup.
 const vec3 EMBER_COL = vec3(1.00, 0.62, 0.28);
 
@@ -180,6 +181,22 @@ void main() {
     // is the whole difference between "the Ice Cultist again" and a Hoarfrost
     // Sprite, and it costs one mix.
     vec3 albedo = mix(base.rgb, base.rgb * uEnemyTint.rgb, uEnemyState.w);
+    // THE COLD: these bodies are ice, on ice, under white haze. A pale body at
+    // twenty metres was the hill behind it. The pale parts go deep blue-green
+    // with distance and the body reads as a dark shape on snow, the way the
+    // rider does; close to, it keeps most of its own colour.
+    float cold = smoothstep(0.90, 1.0, uGlowUnit);
+    float pale = smoothstep(0.10, 0.42, dot(albedo, vec3(0.30, 0.59, 0.11)));
+    float away = smoothstep(5.0, 24.0, vViewDist);
+    float apart = cold * mix(0.45, 1.0, away) * (0.35 + 0.65 * pale);
+    albedo *= mix(vec3(1.0), vec3(0.16, 0.30, 0.38), apart);
+    // THE ASH is the other way round: rust bodies on black rock cut by orange
+    // light. There they wear pale cinder. THE SAND: a shade darker, no more.
+    float ash = 1.0 - smoothstep(0.15, 0.40, uGlowUnit);
+    float cinder = ash * mix(0.40, 0.85, away);
+    float grey = dot(albedo, vec3(0.30, 0.59, 0.11));
+    albedo = mix(albedo, vec3(0.86, 0.96, 1.04) * (0.20 + 1.7 * grey), cinder);
+    albedo *= mix(vec3(1.0), vec3(0.55, 0.47, 0.42), (1.0 - cold) * (1.0 - ash) * away);
     float roughness = clamp(uEnemyMR.x, 0.06, 1.0);
     float metallic = uEnemyMR.y;
 
@@ -228,6 +245,18 @@ void main() {
     irradiance += skyIrradiance(vec3(0.0, 1.0, 0.0)) * 0.40 * up;
     color += diffColor * INV_PI * irradiance;
 
+    // The rider's fill and rim (meshChar.glsl.js) at under half strength, over
+    // snow and in smoke. In bright dust a foe is told by being darker: none.
+    vec3 behind = skyIrradiance(-V) * INV_PI;
+    float lift = max(smoothstep(0.0, 0.30, (behind.b - behind.r) / max(behind.b, 1e-5)),
+                     smoothstep(1.35, 2.1, behind.r / max(behind.g, 1e-5)));
+    lift *= 1.0 - 0.85 * apart;
+    color += lift * diffColor * behind * 1.05 * (0.40 + 0.60 * NdotV);
+    color += lift * behind * pow(1.0 - NdotV, 2.6) * 0.46 * (0.65 + 0.35 * N.y);
+
+    // A thin pale edge, for when the dark body stands in blue shade instead.
+    color += (apart * 0.75 + cinder * 0.55) * behind * pow(1.0 - NdotV, 3.5);
+
     vec3 R = reflect(-V, N);
     color += skySpecular(R, roughness) * envBRDFApprox(f0, roughness, NdotV)
            * uAmbientIntensity;
@@ -252,7 +281,7 @@ ${spells ? `
 
     // A hit taken: the whole body answers for an eighth of a second, whatever
     // hit it. White, so it can never be read as the tell above.
-    color += vec3(1.0, 0.97, 0.92) * uEnemyTint.a * uEnemyTint.a * (0.16 + 0.5 * rim);
+    color += vec3(1.0, 0.97, 0.92) * uGlowUnit * uEnemyTint.a * uEnemyTint.a * (0.16 + 0.5 * rim);
 
     // Death: the light goes out of it. The BODY's motion is the death clip
     // plus the root sink in meshEnemies.js (which the cascades and the prepass
@@ -261,7 +290,7 @@ ${spells ? `
     if (dissolve > 0.0) {
         float ember = dissolve * (1.0 - dissolve) * 4.0;
         color = mix(color, color * 0.28, dissolve);
-        color += EMBER_COL * ember * (0.35 + 0.65 * rim);
+        color += EMBER_COL * uGlowUnit * ember * (0.35 + 0.65 * rim);
     }
 
     // ------------------------------------------------------ aerial perspective

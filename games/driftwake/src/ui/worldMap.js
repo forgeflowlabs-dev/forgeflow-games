@@ -7,20 +7,24 @@
  * (quests/events.js lane U block) — the quest tracker then steers the beacon,
  * the compass and the minimap to it until the rider arrives or unmarks it.
  *
- * TERRAIN: the minimap's approach (ui/minimap.js — heightAt samples shaded
- * by a north-west sun slope) over the WHOLE play disc on a 128 x 128 grid,
- * baked ONCE per realm per terrain bake (`terrain.rebakeCount`) into its own
- * small canvas and scaled up; only the live realm's heightfield exists, so a
- * realm that has not been charted this session shows a plain disc ("not yet
- * charted") under its markers. Markers are redrawn at most 15 times a second
- * while open (the rider can still move); the marker TABLES are rebuilt on
- * open, on a realm tab, and on a relevant bus event — never per frame.
+ * GROUND: the realm's chart (ui/relief.js), shared with the minimap and baked once
+ * per terrain bake. Only the live realm's ground exists, so a realm not ridden
+ * this session shows an empty disc that says so.
+ *
+ * VIEW: wheel, + and -, or the buttons zoom 1x to 5x about the pointer; drag pans;
+ * F puts the rider in the middle; 0 shows the whole shard. The chart layer redraws
+ * when the view changes, the marks layer at most 15 times a second (the rider
+ * still moves), the marker TABLES on open, on a tab and on a bus event.
+ *
+ * NAMES: placed most important first (goal, shrines, arenas, the wonder), each on
+ * the first free side of its mark, and dropped when no side is free. Lesser names
+ * appear closer in; pointing at any mark names it. Any mark can be marked.
  *
  * NOT A MODAL (§7): the world keeps its clock. A cursor panel through the
  * input.js panel stack (no game key fires behind it; Esc closes it before the
  * pause menu). Closes itself when a reward modal or the journal opens.
  *
- * KEYS: 1-3 realm tab · C clear the mark · J journal · M, Esc close.
+ * KEYS: 1-3 realm tab · wheel, + - 0 F view · C clear the mark · J journal · M, Esc close.
  *
  * MODULE SHAPE: constructor(ctx), update(dt), setRealm(token), open(realm),
  * close(), plus `markers` (the last built table, for probes) and `pinShrine`.
@@ -36,51 +40,97 @@ import { STORY } from "../quests/storyText.js";
 import { anyModalOpen, esc } from "./boonPick.js";
 import { realmLabel, realmAccent, shellPlaying } from "./questTracker.js";
 import { ensurePanelCss, panelMayOpen, openRealms } from "./journal.js";
+import { liveRelief, keptRelief } from "./relief.js";
+import { ensureTheme } from "./theme.js";
 
-/** Terrain grid per side (the whole play disc). */
-export const MAP_GRID = 128;
 /** Marker redraw cadence while open, s (wall-agnostic: game dt or 1/15). */
 const MARK_PERIOD = 1 / 15;
 /** Shrine click radius, CSS px. */
 export const PICK_PX = 16;
 const REALMS = ["cold", "sand", "ash"];
 const SPAWN = "cold_spawn";
-const MEDAL = ["rgba(205, 228, 244, 0.85)", "#e3a877", "#d9e6f0", "#ffd98a"];
-/** Realm ground tint for the shaded relief (multiplies the slope light). */
-const TINT = { cold: [0.86, 0.94, 1.0], sand: [1.0, 0.86, 0.62], ash: [0.62, 0.56, 0.56] };
+const MEDAL = ["#dcebf6", "#e3a877", "#d9e6f0", "#ffd98a"];
+const ZOOM_MAX = 5;
+const NO_DASH = [];
+/** Mid tone of each realm's chart, laid over it when zoomed out. */
+const VEIL = { cold: "#2c4a66", sand: "#6b4a2c", ash: "#33262a" };
+/** Label rank by kind (low first) and the zoom from which the name shows unasked. */
+const RANK = { portal: 1, boss: 1, shrine: 2, wonder: 3, bounty: 4, trial: 5, place: 6, cache: 7 };
+const SHOWN = { portal: 1, boss: 1, shrine: 1, wonder: 1, bounty: 1.7, trial: 1.7, place: 2.3, cache: 9 };
+const KIND = { portal: "Portal", boss: "Warden's arena", shrine: "Shrine", wonder: "Wonder", bounty: "Bounty",
+    trial: "Wake Trial", place: "Landmark", cache: "Relic cache" };
+const MEDAL_NAME = ["no medal yet", "bronze", "silver", "gold"];
+const FACE = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 
 const CSS = `
-#dw-map .dwu-card { width: min(1200px, calc(100vw - 32px)); height: min(780px, calc(100vh - 32px)); }
-#dw-map .dwm-realms { display: flex; gap: 6px; }
-#dw-map .dwm-wrap { flex: 1; min-height: 0; display: flex; gap: 16px; margin-top: 12px; }
-#dw-map .dwm-stage { position: relative; flex: none; border-radius: 50%; overflow: hidden;
-  background: radial-gradient(circle at 50% 50%, rgba(18, 30, 42, 0.9), rgba(6, 10, 15, 0.95));
-  border: 1px solid rgba(160, 205, 235, 0.3);
-  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), inset 0 0 40px rgba(0, 0, 0, 0.55); cursor: crosshair; }
+#dw-map .dwu-card { width: min(1240px, calc(100vw - 24px)); height: min(1000px, calc(100vh - 24px)); }
+#dw-map .dwm-realms { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+#dw-map .dwm-wrap { flex: 1; min-height: 0; display: flex; gap: 20px; margin-top: 12px; }
+#dw-map .dwm-stage { position: relative; flex: none; border-radius: 2px; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, #0d1722 0%, #070c13 72%); border: 1px solid var(--hair);
+  cursor: grab; touch-action: none; }
+#dw-map .dwm-stage.hot { cursor: pointer; }
+#dw-map .dwm-stage.drag { cursor: grabbing; }
 #dw-map .dwm-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-#dw-map .dwm-uncharted { position: absolute; left: 0; right: 0; top: 46%; text-align: center;
-  font: 600 12px/1.4 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.18em; text-transform: uppercase;
-  color: rgba(205, 228, 244, 0.45); pointer-events: none; display: none; }
+#dw-map .dwm-uncharted { position: absolute; left: 20%; right: 20%; top: 43%; text-align: center;
+  font: 400 var(--t-name)/1.4 var(--f-book); color: var(--tx-2); pointer-events: none; display: none; }
+#dw-map .dwm-uncharted small { display: block; font: 500 var(--t-small)/1.5 var(--f-read); color: var(--tx-3); margin-top: 4px; }
 #dw-map .dwm-stage.uncharted .dwm-uncharted { display: block; }
-#dw-map .dwm-side { flex: 1; min-width: 200px; overflow-y: auto; }
-#dw-map .dwm-leg { display: flex; align-items: center; gap: 9px; margin: 6px 0;
-  font: 500 12px/1.3 "Segoe UI", system-ui, sans-serif; color: rgba(214, 234, 246, 0.85); }
+#dw-map .dwm-view { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+#dw-map .dwm-btn { width: 36px; height: 36px; padding: 0; cursor: pointer; color: var(--tx-1); font-size: 18px; background: rgba(9, 15, 22, 0.86); }
+#dw-map .dwm-btn svg { width: 18px; height: 18px; vertical-align: middle; }
+#dw-map .dwm-tip { position: absolute; left: 0; top: 0; max-width: 240px; padding: 8px 11px; pointer-events: none;
+  background: rgba(7, 12, 19, 0.95); border: 1px solid var(--hair); border-left: 2px solid var(--dwu-accent); display: none; z-index: 2; }
+#dw-map .dwm-tip.on { display: block; }
+#dw-map .dwm-tip b { display: block; font: 400 calc(16px * var(--pk, 1))/1.25 var(--f-book); }
+#dw-map .dwm-tip i { display: block; font: 500 var(--t-small)/1.4 var(--f-read); font-style: normal; color: var(--tx-2); margin-top: 2px; }
+#dw-map .dwm-side { flex: 1; min-width: 220px; overflow-y: auto; padding-right: 6px; }
+#dw-map .dwm-h { font: 600 var(--t-label)/1 var(--f-read); letter-spacing: 0.16em; text-transform: uppercase; color: var(--tx-3);
+  margin: 20px 0 10px; }
+#dw-map .dwm-goal .dwm-h { margin-top: 2px; }
+#dw-map .dwm-goal em { font-style: normal; font-variant-numeric: tabular-nums; }
+#dw-map .dwm-goal b { display: block; font: 400 calc(20px * var(--pk, 1))/1.25 var(--f-book); }
+#dw-map .dwm-goal p { margin-top: 4px; font: 500 var(--t-body)/1.45 var(--f-read); color: var(--tx-2); }
+#dw-map .dwm-goal i { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair-2);
+  font: 600 var(--t-body)/1.3 var(--f-read); font-style: normal; color: var(--dwu-accent); }
+#dw-map .dwm-leg { display: flex; align-items: center; gap: 10px; min-height: 26px;
+  font: 500 var(--t-body)/1.3 var(--f-read); color: var(--tx-2); }
 #dw-map .dwm-leg svg { width: 18px; height: 18px; flex: none; }
-#dw-map .dwm-leg b { margin-left: auto; font-weight: 700; color: var(--dwu-accent); font-variant-numeric: tabular-nums; }
-#dw-map .dwm-mark { margin-top: 14px; padding: 10px 12px; border-radius: 8px;
-  border: 1px solid rgba(255, 214, 140, 0.4); background: rgba(40, 30, 14, 0.3); display: none; }
+#dw-map .dwm-leg b { margin-left: auto; font-weight: 600; color: var(--tx-1); font-variant-numeric: tabular-nums; }
+#dw-map .dwm-leg.none { color: var(--tx-3); }
+#dw-map .dwm-leg.none b { font-weight: 500; color: var(--tx-3); }
+#dw-map .dwm-mark { margin-top: 16px; padding: 12px 14px; border: 1px solid rgba(232, 192, 120, 0.42);
+  border-left: 3px solid var(--brass); background: rgba(44, 33, 15, 0.42); display: none; }
 #dw-map .dwm-mark.on { display: block; }
-#dw-map .dwm-mark b { display: block; font: 600 13px/1.3 "Segoe UI", system-ui, sans-serif; color: #ffe2a6; }
-#dw-map .dwm-mark i { display: block; font: 500 11.5px/1.4 "Segoe UI", system-ui, sans-serif; font-style: normal;
-  color: rgba(214, 234, 246, 0.75); margin-top: 3px; }
-#dw-map .dwm-mark button { margin-top: 8px; cursor: pointer; color: inherit; padding: 6px 12px; border-radius: 7px;
-  font: 600 12px/1 "Segoe UI", system-ui, sans-serif; background: rgba(28, 46, 62, 0.8);
-  border: 1px solid rgba(255, 214, 140, 0.5); }
+#dw-map .dwm-mark b { display: block; font: 400 calc(16px * var(--pk, 1))/1.3 var(--f-book); color: #ffe6b4; }
+#dw-map .dwm-mark i { display: block; font: 500 var(--t-small)/1.45 var(--f-read) !important; font-style: normal; color: var(--tx-2); margin-top: 3px; }
+#dw-map .dwm-mark button { margin-top: 10px; cursor: pointer; color: var(--tx-1); padding: 8px 14px; border-radius: 2px;
+  font: 600 var(--t-small)/1 var(--f-read); background: rgba(60, 45, 20, 0.7); border: 1px solid rgba(232, 192, 120, 0.5); }
+@media (max-width: 760px) {
+  #dw-map .dwu-card { padding: 14px 12px 10px; }
+  #dw-map .dwu-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  #dw-map .dwm-realms { justify-content: flex-start; gap: 4px; }
+  #dw-map .dwm-realms .dwu-tab { flex: 1 1 auto; padding-left: 8px; padding-right: 8px; font-size: var(--t-small); }
+  #dw-map .dwm-wrap { flex-direction: column; gap: 12px; }
+  #dw-map .dwm-stage { align-self: center; }
+  #dw-map .dwm-side { width: 100%; }
+}
+/* a phone on its side: one line of head, no list of keys, the rest is chart */
+@media (max-height: 480px) and (min-width: 761px) {
+  #dw-map .dwu-card { padding: 10px 14px; }
+  #dw-map .dwu-kicker, #dw-map .dwu-foot { display: none; }
+  #dw-map .dwu-head { align-items: center; padding-right: 0; }
+  #dw-map .dwu-title { font-size: 19px !important; white-space: nowrap; }
+  #dw-map .dwm-realms { flex-wrap: nowrap; }
+  #dw-map .dwm-realms .dwu-tab { font-size: 12px; padding-top: 8px; padding-bottom: 8px; white-space: nowrap; }
+  #dw-map .dwm-wrap { margin-top: 8px; gap: 14px; }
+}
 `;
 
 let _cssDone = false;
 function ensureCss() {
     ensurePanelCss();
+    ensureTheme();
     if (_cssDone || typeof document === "undefined") return;
     _cssDone = true;
     const s = document.createElement("style");
@@ -95,11 +145,13 @@ const GLYPH = {
     dormant: '<svg viewBox="0 0 18 18"><path d="M9 1.5l6 7.5-6 7.5-6-7.5z" fill="none" stroke="rgba(190,210,225,.8)" stroke-width="1.6"/></svg>',
     cache: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.5" fill="#ffde96" stroke="#281a08" stroke-width="1.4"/></svg>',
     opened: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="4.5" fill="none" stroke="rgba(255,222,150,.55)" stroke-width="1.6"/></svg>',
-    trial: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="#ffd98a" stroke-width="2.4"/></svg>',
+    trial: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6" fill="none" stroke="#dcebf6" stroke-width="2.4"/></svg>',
     bounty: '<svg viewBox="0 0 18 18"><path d="M9 2l7 7-7 7-7-7z" fill="#ff6e50"/><circle cx="9" cy="9" r="2" fill="#1e0804"/></svg>',
     boss: '<svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.5" fill="none" stroke="#ff8c5a" stroke-width="2" stroke-dasharray="3 2"/><circle cx="9" cy="9" r="2.4" fill="#ff8c5a"/></svg>',
     portal: '<svg viewBox="0 0 18 18"><ellipse cx="9" cy="9" rx="4.5" ry="7" fill="none" stroke="#c8a6ff" stroke-width="2.2"/></svg>',
     wp: '<svg viewBox="0 0 18 18"><path d="M9 1l2.2 5.8L17 9l-5.8 2.2L9 17l-2.2-5.8L1 9l5.8-2.2z" fill="#ebfaff" stroke="#06121a" stroke-width="1.2"/></svg>',
+    place: '<svg viewBox="0 0 18 18"><path d="M3 15l2-9 3 9zM8.5 15L11 2l4 13z" fill="#e6ddc8" stroke="#0a121a" stroke-width="1.2"/></svg>',
+    line: '<svg viewBox="0 0 18 18"><path d="M1 13c5 1 6-8 16-8" fill="none" stroke="#9fe6ff" stroke-width="2.4" stroke-linecap="round"/></svg>',
     you: '<svg viewBox="0 0 18 18"><path d="M9 2l5.5 13L9 11.5 3.5 15z" fill="#d5eefc" stroke="#0a121a" stroke-width="1.4"/></svg>',
 };
 
@@ -119,11 +171,14 @@ export class WorldMap {
             '<div class="dwu-head"><div><div class="dwu-kicker">World Map</div>' +
             '<div class="dwu-title"></div></div><div class="dwm-realms"></div></div>' +
             '<div class="dwm-wrap"><div class="dwm-stage"><canvas class="dwm-t"></canvas>' +
-            '<canvas class="dwm-m"></canvas><div class="dwm-uncharted">Not yet charted</div></div>' +
-            '<div class="dwm-side"><div class="dwm-legend"></div>' +
+            '<canvas class="dwm-m"></canvas><div class="dwm-uncharted">Not charted yet<small>Ride this realm to draw its ground.</small></div>' +
+            '<div class="dwm-tip"><b></b><i></i></div><div class="dwm-view">' +
+            '<button class="dwm-btn" data-act="in" title="Closer">+</button><button class="dwm-btn" data-act="out" title="Further">\u2212</button>' +
+            '<button class="dwm-btn" data-act="me" title="Find me"><svg viewBox="0 0 18 18"><path d="M9 2l5.5 13L9 11.5 3.5 15z" fill="currentColor"/></svg></button></div></div>' +
+            '<div class="dwm-side"><div class="dwm-goal"></div>' +
             '<div class="dwm-mark"><b class="dwm-mn"></b><i class="dwm-ms"></i>' +
-            '<button data-act="unpin">Clear mark (C)</button></div></div></div>' +
-            '<div class="dwu-foot">Click a shrine to mark it · 1-3 realm · C clear the mark · J journal · M or Esc close</div></div>';
+            '<button data-act="unpin">Clear mark (C)</button></div><div class="dwm-legend"></div></div></div>' +
+            '<div class="dwu-foot">Click a place to mark it · Wheel to zoom, drag to move, F to find yourself · 1-3 realm · C clear mark · J journal · M close</div></div>';
         document.body.appendChild(el);
         this.el = el;
         this._title = el.querySelector(".dwu-title");
@@ -131,13 +186,16 @@ export class WorldMap {
         this._stage = el.querySelector(".dwm-stage");
         this._tc = el.querySelector(".dwm-t");
         this._mc = el.querySelector(".dwm-m");
+        this._goal = el.querySelector(".dwm-goal");
+        this._tip = el.querySelector(".dwm-tip");
+        this._tipB = this._tip.querySelector("b");
+        this._tipI = this._tip.querySelector("i");
         this._legend = el.querySelector(".dwm-legend");
         this._markBox = el.querySelector(".dwm-mark");
         this._markName = el.querySelector(".dwm-mn");
         this._markSub = el.querySelector(".dwm-ms");
         this._tctx = this._tc.getContext ? this._tc.getContext("2d") : null;
         this._mctx = this._mc.getContext ? this._mc.getContext("2d") : null;
-        this._tc.width = this._tc.height = MAP_GRID;
 
         this.isOpen = false;
         /** The realm the map shows (a tab may show another than the live one). */
@@ -145,9 +203,16 @@ export class WorldMap {
         /** CSS size of the square stage, and the marks canvas scale. */
         this._size = 600;
         this._dpr = 1;
-        this._font = '11px "Segoe UI", system-ui, sans-serif';
-        /** Per-realm baked relief: {canvas, bake} (offscreen canvases). */
-        this._relief = { cold: null, sand: null, ash: null };
+        /** The view: zoom and the world point in the middle of the stage. */
+        this.zoom = 1; this.cx = 0; this.cz = 0;
+        /** Placed names: {t, x, y, k, ink}, canvas px (see _placeNames). */
+        this.names = [];
+        /** @type {any} the mark under the pointer */
+        this.hover = null;
+        this._drag = null; this._dragged = false;
+        this._pinch = 0; this._touches = new Map();
+        this._goalM = -1;
+        this._chartFor = "";
         /** The marker table (rebuilt on events): see _buildMarkers. */
         this.markers = null;
         this._dirty = false;
@@ -159,6 +224,7 @@ export class WorldMap {
 
         this._onKey = (e) => this._key(e);
         el.addEventListener("click", (e) => this._click(e));
+        this._wirePointer();
 
         const B = this.bus;
         const dirty = () => { if (this.isOpen) this._dirty = true; };
@@ -188,6 +254,7 @@ export class WorldMap {
         this.realm = REALMS.indexOf(realm) >= 0 && openRealms(this.ctx).indexOf(realm) >= 0 ? realm : live;
         this.el.classList.add("open");
         openPanel("map", this._onKey, { cursor: true });
+        this._setView(1, 0, 0);
         this._layout();
         this._showRealm();
         this.bus.emit("ui:open", { panel: "map", realm: this.realm });
@@ -214,6 +281,7 @@ export class WorldMap {
     showRealm(realm) {
         if (openRealms(this.ctx).indexOf(realm) < 0) return false;
         this.realm = realm;
+        this._setView(1, 0, 0);
         this._showRealm();
         return true;
     }
@@ -241,6 +309,24 @@ export class WorldMap {
         return true;
     }
 
+    /**
+     * Mark any place on the map; marking it again clears it.
+     * @param {any} m a row of `markers` @returns {boolean} marked
+     */
+    pinMark(m) {
+        if (m.k === "shrine") return this.pinShrine(this.realm, m.id);
+        const tr = this.ctx.questTracker, id = m.k + ":" + m.id + ":" + Math.round(m.x);
+        if (tr && tr.pin.on && tr.pin.id === id && tr.pin.realm === this.realm) {
+            this.bus.emit("waypoint:pin", null);
+            this.stats.lastPick = { realm: this.realm, id, unpinned: true };
+            return false;
+        }
+        this.bus.emit("waypoint:pin", { x: m.x, z: m.z, realm: this.realm, label: m.label || KIND[m.k], id });
+        this.stats.pins++;
+        this.stats.lastPick = { realm: this.realm, id };
+        return true;
+    }
+
     /** @param {number} dt */
     update(dt) {
         if (!this.isOpen) {
@@ -258,15 +344,18 @@ export class WorldMap {
         if (this._dirty) {
             this._dirty = false;
             this._buildMarkers();
+            this._placeNames();
             this._drawMarks();
             return;
         }
+        if (this._size !== this._fit()) { this._layout(); this._redraw(); }
         // The rider keeps moving under a non-modal panel: redraw the marks
         // layer (no allocation) at MARK_PERIOD.
         this._markT += dt > 0 ? dt : 0;
         if (this._markT >= MARK_PERIOD && this.realm === this._live()) {
             this._markT = 0;
             this._drawMarks();
+            this._goalDist();
         }
     }
 
@@ -288,19 +377,40 @@ export class WorldMap {
         return T && T.playRadius > 0 ? T.playRadius : 620;
     }
 
-    /** Size the stage square to the card (CSS px) and the marks canvas. */
-    _layout() {
+    /** The side of the square stage for this window, CSS px. */
+    _fit() {
         const W = typeof window !== "undefined" && window.innerWidth ? window.innerWidth : 1280;
         const H = typeof window !== "undefined" && window.innerHeight ? window.innerHeight : 720;
-        const cardW = Math.min(1200, W - 32), cardH = Math.min(780, H - 32);
-        // head ~64, foot ~30, padding ~44: what is left is the stage height.
-        const s = Math.max(240, Math.min(cardH - 150, cardW - 44 - 16 - 230));
-        this._size = Math.floor(s);
+        const k = this._k = this._textScale();
+        const cardW = Math.min(1500, W - 24), cardH = Math.min(1000, H - 24);
+        if (W <= 760) return Math.floor(Math.max(200, Math.min(cardW - 26, cardH * 0.56)));
+        if (H <= 480) return Math.floor(Math.max(200, Math.min(cardH - 74, cardW * 0.5)));
+        // Beside it: head, foot and padding above and below; the side column.
+        return Math.floor(Math.max(200, Math.min(cardH - 84 - 58 * k, cardW - 66 - 236 * Math.min(k, 1.3))));
+    }
+
+    _textScale() {
+        const st = typeof document !== "undefined" && document.documentElement ? document.documentElement.style : null;
+        const v = st && st.getPropertyValue ? parseFloat(st.getPropertyValue("--dw-ui")) : 1;
+        return v > 0 ? Math.max(1, Math.min(1.5, v)) : 1;
+    }
+
+    /** Size the stage to the card and both layers to the screen's own pixels. */
+    _layout() {
+        this._size = this._fit();
         this._stage.style.width = this._size + "px";
         this._stage.style.height = this._size + "px";
+        // The card is no wider than the chart and its column need.
+        const wide = typeof window !== "undefined" && window.innerWidth > 760;
+        const card = this._stage.parentNode && this._stage.parentNode.parentNode;
+        if (card && card.style) card.style.width = wide ? "min(calc(100vw - 24px), " + Math.round(this._size + 66 + 330 * Math.min(this._k, 1.3)) + "px)" : "";
         this._dpr = Math.min(2, typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1);
-        this._mc.width = this._mc.height = Math.round(this._size * this._dpr);
-        this._font = Math.round(11 * this._dpr) + 'px "Segoe UI", system-ui, sans-serif';
+        const px = Math.round(this._size * this._dpr);
+        this._mc.width = this._mc.height = px;
+        this._tc.width = this._tc.height = px;
+        const f = Math.round(13.5 * this._k * this._dpr);
+        this._font = f + "px " + FACE;
+        this._fontPx = f;
     }
 
     _showRealm() {
@@ -315,79 +425,278 @@ export class WorldMap {
                 '"><span>' + (REALMS.indexOf(open[i]) + 1) + "</span>" + esc(realmLabel(this.ctx, open[i])) + "</button>";
         }
         this._realmsEl.innerHTML = h;
-        this._bakeRelief(realm);
+        this._point(null);
+        this._chart = this._chartOf(realm);
+        this._stage.classList.toggle("uncharted", !this._chart);
         this._buildMarkers();
-        this._drawMarks();
+        this._redraw();
     }
 
-    /** Shade the realm's relief once per terrain bake (live realm only). */
-    _bakeRelief(realm) {
-        const g = this._tctx;
+    /** The realm's chart, finished now if it is this one's; null if never ridden. */
+    _chartOf(realm) {
         const T = this.ctx.terrain;
-        let rel = this._relief[realm];
-        const live = realm === this._live();
-        const bake = T && typeof T.rebakeCount === "number" ? T.rebakeCount : 0;
-        if (live && T && T.heightAt && (!rel || rel.bake !== bake)) {
-            rel = this._relief[realm] = this._shade(realm, bake);
-        }
-        this._stage.classList.toggle("uncharted", !rel);
-        if (!g) return;
-        g.clearRect(0, 0, MAP_GRID, MAP_GRID);
-        if (rel && rel.img) g.putImageData(rel.img, 0, 0);
+        if (realm !== this._live() || !T || !T.heightAt) return keptRelief(realm);
+        const c = liveRelief(T, realm);
+        const key = realm + ":" + (T.rebakeCount | 0);
+        if (key !== this._chartFor) { this._chartFor = key; this.stats.bakes++; }
+        c.step(Infinity);
+        return c;
     }
 
-    /** @param {string} realm @param {number} bake */
-    _shade(realm, bake) {
-        const T = this.ctx.terrain;
-        const N = MAP_GRID;
+    // ------------------------------------------------------------- the view
+
+    _setView(zoom, cx, cz) {
         const R = this._R();
-        const step = (R * 2) / (N - 1);
-        // A 4-tap box average per cell: a ~10 m grid point-sampled aliases
-        // the sastrugi into noise (run 1 screenshot); the map wants landforms.
-        const q = step * 0.3;
-        const hs = new Float32Array(N * N);
-        let lo = Infinity, hi = -Infinity;
-        for (let j = 0; j < N; j++) {
-            const z = -R + j * step;
-            for (let i = 0; i < N; i++) {
-                const x = -R + i * step;
-                const h = 0.25 * (T.heightAt(x - q, z - q) + T.heightAt(x + q, z - q) +
-                    T.heightAt(x - q, z + q) + T.heightAt(x + q, z + q));
-                hs[j * N + i] = h;
-                if (x * x + z * z <= R * R) {
-                    if (h < lo) lo = h;
-                    if (h > hi) hi = h;
+        this.zoom = Math.max(1, Math.min(ZOOM_MAX, zoom));
+        const lim = R - R / this.zoom;       // the stage never leaves the chart
+        this.cx = Math.max(-lim, Math.min(lim, cx));
+        this.cz = Math.max(-lim, Math.min(lim, cz));
+    }
+
+    /** Zoom keeping the world point under stage px (sx, sy) where it is. */
+    zoomAt(f, sx, sy) {
+        const R = this._R(), z0 = this.zoom, z1 = Math.max(1, Math.min(ZOOM_MAX, z0 * f));
+        const u = (sx / this._size - 0.5) * 2 * R, v = (sy / this._size - 0.5) * 2 * R;
+        this._setView(z1, this.cx + u / z0 - u / z1, this.cz + v / z0 - v / z1);
+        this._redraw();
+    }
+
+    /** Put the rider in the middle, close enough to plan the next minute. */
+    findMe() {
+        const c = this.ctx.character;
+        if (!c || this.realm !== this._live()) return;
+        this._setView(Math.max(this.zoom, 2.6), c.position.x, c.position.z);
+        this._redraw();
+    }
+
+    _redraw() { this._point(null); this._drawChart(); this._placeNames(); this._drawMarks(); }
+
+    /** The still layer: ground, frame, ride lines. */
+    _drawChart() {
+        const g = this._tctx;
+        if (!g) return;
+        const S = this._size * this._dpr, u = this._dpr;
+        g.clearRect(0, 0, S, S);
+        const c = this._chart, x0 = this._px(0), y0 = this._py(0), rr = this.zoom * S / 2;
+        if (c && c.canvas && g.drawImage) {
+            g.imageSmoothingEnabled = true; g.imageSmoothingQuality = "high";
+            g.drawImage(c.canvas, x0 - rr, y0 - rr, rr * 2, rr * 2);
+            // Whole realm in view: every dune at once is noise, so the ground
+            // steps back behind the marks. Zoomed in, it comes forward.
+            const veil = 0.42 * Math.max(0, 1 - (this.zoom - 1) / 1.6);
+            if (veil > 0.01) {
+                g.globalAlpha = veil; g.fillStyle = VEIL[this.realm] || VEIL.cold;
+                g.beginPath(); g.arc(x0, y0, rr, 0, Math.PI * 2); g.fill(); g.globalAlpha = 1;
+            }
+        }
+        // The rim: a hairline and compass ticks every 15 degrees.
+        g.beginPath(); g.arc(x0, y0, rr - 1.5 * u, 0, Math.PI * 2);
+        g.lineWidth = 1.5 * u; g.strokeStyle = "rgba(206, 226, 240, 0.5)"; g.stroke();
+        g.beginPath();
+        for (let i = 0; i < 24; i++) {
+            const a = i * Math.PI / 12, l = (i % 6 === 0 ? 13 : 6) * u;
+            g.moveTo(x0 + Math.cos(a) * (rr - 2 * u), y0 + Math.sin(a) * (rr - 2 * u));
+            g.lineTo(x0 + Math.cos(a) * (rr - 2 * u - l), y0 + Math.sin(a) * (rr - 2 * u - l));
+        }
+        g.lineWidth = 1.2 * u; g.stroke();
+        this._drawLines(g, u);
+    }
+
+    /** The glide lines as wake strokes, and each trial's course. */
+    _drawLines(g, u) {
+        if (this.realm !== this._live()) return;
+        const L = this.ctx.living, ride = L && L.ride;
+        if (g.setLineDash) g.setLineDash([]);
+        g.lineCap = g.lineJoin = "round";
+        if (ride && ride.ready && ride.ln && ride.lx) {
+            const n = ride.ln.length, per = (ride.lx.length / n) | 0;
+            for (let pass = 0; pass < 2; pass++) {
+                g.lineWidth = (pass ? 1.8 : 5) * u;
+                g.strokeStyle = pass ? "rgba(190, 240, 255, 0.92)" : "rgba(8, 22, 34, 0.42)";
+                for (let i = 0; i < n; i++) {
+                    if (!ride.ln[i]) continue;
+                    g.beginPath();
+                    for (let k = 0; k < ride.ln[i]; k++) {
+                        const x = this._px(ride.lx[i * per + k]), y = this._py(ride.lz[i * per + k]);
+                        if (k) g.lineTo(x, y); else g.moveTo(x, y);
+                    }
+                    g.stroke();
                 }
             }
         }
-        const g = this._tctx;
-        const img = g && g.createImageData ? g.createImageData(N, N) : { data: new Uint8ClampedArray(N * N * 4) };
-        const d = img.data;
-        const tint = TINT[realm] || TINT.cold;
-        const span = hi - lo > 1e-3 ? hi - lo : 1;
-        for (let j = 0; j < N; j++) {
-            const jm = j > 0 ? j - 1 : j, jp = j < N - 1 ? j + 1 : j;
-            for (let i = 0; i < N; i++) {
-                const o = (j * N + i) * 4;
-                const x = -R + i * step, z = -R + j * step;
-                if (x * x + z * z > R * R) { d[o + 3] = 0; continue; }
-                const im = i > 0 ? i - 1 : i, ip = i < N - 1 ? i + 1 : i;
-                const h = hs[j * N + i];
-                // Central differences; a north-west sun (the minimap's).
-                const hx = (hs[j * N + ip] - hs[j * N + im]) / ((ip - im) * step);
-                const hz = (hs[jp * N + i] - hs[jm * N + i]) / ((jp - jm) * step);
-                const lit = Math.max(0.55, Math.min(1.12, 0.86 + 1.6 * (hx * -0.7 + hz * -0.7)));
-                // Hypsometric base: hollows deep blue-grey, crests bright.
-                const e = 0.42 + 0.58 * ((h - lo) / span);
-                const v = (58 + 172 * e) * lit;
-                d[o] = Math.min(255, v * 0.86 * tint[0] + 8);
-                d[o + 1] = Math.min(255, v * 0.94 * tint[1] + 12);
-                d[o + 2] = Math.min(255, v * tint[2] + 22);
-                d[o + 3] = 240;
+        const T = this.ctx.trials, tl = T && T._lines ? T._lines[this.realm] : null;
+        if (tl && g.setLineDash) {
+            g.setLineDash([1 * u, 5 * u]);
+            g.lineWidth = 2.2 * u; g.strokeStyle = "rgba(255, 217, 138, 0.8)";
+            for (let i = 0; i < tl.length; i++) {
+                const t = tl[i];
+                if (!t || !t.gx) continue;
+                g.beginPath();
+                for (let k = 0; k < t.n; k++) {
+                    const x = this._px(t.gx[k]), y = this._py(t.gz[k]);
+                    if (k) g.lineTo(x, y); else g.moveTo(x, y);
+                }
+                g.stroke();
+            }
+            g.setLineDash([]);
+        }
+    }
+
+    // ------------------------------------------------------------- the names
+
+    /** Every mark, most important first (event-rate; allocates). */
+    _ranked() {
+        const m = this.markers, a = [];
+        if (!m) return a;
+        if (m.portal) a.push(m.portal);
+        a.push(...m.bosses, ...m.shrines, ...m.places, ...m.bounties, ...m.trials, ...m.caches);
+        const t = this._goalHere();
+        const near = (q) => (t && Math.abs(q.x - t.x) + Math.abs(q.z - t.z) < 14 ? 0 : RANK[q.k]);
+        a.sort((p, q) => near(p) - near(q));
+        return a;
+    }
+
+    _goalHere() {
+        const tr = this.ctx.questTracker, t = tr ? tr.target : null;
+        return t && t.valid && t.realm === this.realm ? t : null;
+    }
+
+    /** Place names greedily: each on its first free side, or not at all. */
+    _placeNames() {
+        const g = this._mctx, out = this.names;
+        out.length = 0;
+        if (!g || !this.markers) return;
+        const u = this._dpr, S = this._size * u, H = this._fontPx, all = this._ranked(), box = [];
+        g.font = this._font;
+        const wide = (t) => (g.measureText ? g.measureText(t).width : t.length * H * 0.5);
+        const hit = (x, y, w, h) => {
+            if (x < 4 * u || y < 4 * u || x + w > S - 4 * u || y + h > S - 4 * u) return true;
+            for (let i = 0; i < box.length; i += 4) {
+                if (x < box[i] + box[i + 2] && x + w > box[i] && y < box[i + 1] + box[i + 3] && y + h > box[i + 1]) return true;
+            }
+            return false;
+        };
+        const c = this.ctx.character;
+        if (c && this.realm === this._live()) box.push(this._px(c.position.x) - 14 * u, this._py(c.position.z) - 14 * u, 28 * u, 28 * u);
+        // The buttons' corner, and every mark's own body.
+        box.push(S - 52 * u, S - 134 * u, 52 * u, 134 * u);
+        for (let i = 0; i < all.length; i++) {
+            const r = (all[i].k === "shrine" ? 9 : 6) * u;
+            box.push(this._px(all[i].x) - r, this._py(all[i].z) - r, r * 2, r * 2);
+        }
+        const t = this._goalHere();
+        if (t) box.push(this._px(t.x) - 11 * u, this._py(t.z) - 32 * u, 22 * u, 24 * u);
+        for (let i = 0; i < all.length; i++) {
+            const q = all[i];
+            const goal = t && Math.abs(q.x - t.x) + Math.abs(q.z - t.z) < 14;
+            if (!q.label || (!goal && this.zoom < SHOWN[q.k])) continue;
+            const x = this._px(q.x), y = this._py(q.z), w = wide(q.label), r = 14 * u, h = H * 1.15;
+            const at = [x - w / 2, y + r - 2 * u, x + r, y - h / 2, x - r - w, y - h / 2, x - w / 2, y - r - h];
+            for (let k = 0; k < 8; k += 2) {
+                if (hit(at[k], at[k + 1], w, h)) continue;
+                box.push(at[k] - 3 * u, at[k + 1], w + 6 * u, h);
+                out.push({ t: q.label, x: at[k], y: at[k + 1] + H * 0.92, k: q.k,
+                    ink: goal ? "#ffeebc" : q.k === "shrine" ? (q.s ? "#ffffff" : "#d8e6f0") : q.k === "bounty" ? "#ffc0ae"
+                        : q.k === "trial" ? "#ffe2a4" : "#e9e2d2" });
+                break;
             }
         }
-        this.stats.bakes++;
-        return { img, bake, lo, hi };
+    }
+
+    /** The mark nearest a stage point. @returns {any} */
+    markAt(px, py) {
+        const all = this._ranked(), k = 1 / this._dpr;
+        let best = null, bd = PICK_PX * PICK_PX;
+        for (let i = 0; i < all.length; i++) {
+            const x = this._px(all[i].x) * k - px, y = this._py(all[i].z) * k - py;
+            const d = (x * x + y * y) * (all[i].k === "shrine" ? 0.5 : 1);
+            if (d < bd) { bd = d; best = all[i]; }
+        }
+        return best;
+    }
+
+    /** Point at a mark (null: at nothing) and say what it is. */
+    _point(m) {
+        if (m === this.hover) return;
+        this.hover = m;
+        this._stage.classList.toggle("hot", !!m);
+        this._tip.classList.toggle("on", !!m);
+        if (!m) return;
+        this._tipB.textContent = m.label || KIND[m.k];
+        const c = this.ctx.character;
+        let s = m.k === "shrine" ? (m.s ? "Awakened shrine" : "Dormant shrine")
+            : m.k === "trial" ? "Wake Trial, " + MEDAL_NAME[Math.min(3, m.s)]
+                : m.k === "bounty" ? (m.s ? "Bounty" : "Bounty, claimed")
+                    : m.k === "cache" ? (m.s ? "Relic cache" : "Relic cache, opened") : KIND[m.k];
+        if (c && this.realm === this._live()) {
+            s += "  ·  " + Math.round(Math.hypot(m.x - c.position.x, m.z - c.position.z)) + " m away";
+        }
+        this._tipI.textContent = s;
+        const k = 1 / this._dpr, x = this._px(m.x) * k, y = this._py(m.z) * k, right = x > this._size - 250, low = y > this._size - 80;
+        this._tip.style.transform = "translate(" + Math.round(x + (right ? -18 : 18)) + "px," + Math.round(y + (low ? -14 : 14)) +
+            "px)" + (right ? " translateX(-100%)" : "") + (low ? " translateY(-100%)" : "");
+    }
+
+    _wirePointer() {
+        const st = this._stage;
+        const at = (e) => {
+            const r = st.getBoundingClientRect();
+            return [(e.clientX - r.left) * (this._size / (r.width || this._size)), (e.clientY - r.top) * (this._size / (r.height || this._size))];
+        };
+        const spread = () => {
+            const [a, b] = [...this._touches.values()];
+            return [Math.hypot(a[0] - b[0], a[1] - b[1]), (a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+        };
+        st.addEventListener("wheel", (e) => {
+            if (e.preventDefault) e.preventDefault();
+            const p = at(e);
+            this._point(null);
+            this.zoomAt(e.deltaY < 0 ? 1.25 : 0.8, p[0], p[1]);
+        }, { passive: false });
+        st.addEventListener("pointerdown", (e) => {
+            if (e.target && e.target.closest && e.target.closest(".dwm-view")) return;
+            const p = at(e);
+            this._touches.set(e.pointerId, p);
+            this._dragged = false;
+            this._drag = [p[0], p[1], this.cx, this.cz];
+            if (this._touches.size === 2) this._pinch = spread()[0];
+            if (st.setPointerCapture) try { st.setPointerCapture(e.pointerId); } catch { /* gone already */ }
+        });
+        st.addEventListener("pointermove", (e) => {
+            const p = at(e), T = this._touches;
+            if (T.has(e.pointerId)) {
+                T.set(e.pointerId, p);
+                if (T.size === 2) {
+                    const s = spread();
+                    this._dragged = true;
+                    if (this._pinch > 0 && s[0] > 0) this.zoomAt(s[0] / this._pinch, s[1], s[2]);
+                    this._pinch = s[0];
+                    return;
+                }
+                const D = this._drag;
+                if (!D) return;
+                const dx = p[0] - D[0], dy = p[1] - D[1];
+                if (!this._dragged && dx * dx + dy * dy < 36) return;
+                this._dragged = true;
+                st.classList.add("drag");
+                this._point(null);
+                const m = this._R() * 2 / (this._size * this.zoom);
+                this._setView(this.zoom, D[2] - dx * m, D[3] - dy * m);
+                this._redraw();
+                return;
+            }
+            this._point(this.markAt(p[0], p[1]));
+        });
+        const up = (e) => {
+            this._touches.delete(e.pointerId);
+            st.classList.remove("drag");
+            // One finger left of two: go on from where it is.
+            const rest = [...this._touches.values()][0];
+            this._drag = rest ? [rest[0], rest[1], this.cx, this.cz] : null;
+        };
+        st.addEventListener("pointerup", up);
+        st.addEventListener("pointercancel", up);
+        st.addEventListener("pointerleave", () => { if (!this._drag) this._point(null); });
     }
 
     /**
@@ -404,7 +713,7 @@ export class WorldMap {
         if (LM && LM.instances) {
             for (let i = 0; i < LM.instances.length; i++) {
                 const l = LM.instances[i];
-                if (l.realm === realm) m.places.push({ k: "place", x: l.x, z: l.z, s: 1, label: l.label, id: l.type });
+                if (l.realm === realm) m.places.push({ k: l.wonder ? "wonder" : "place", x: l.x, z: l.z, s: 1, label: l.label, id: l.type });
             }
         }
         const pos = ctx.shrine && ctx.shrine.positions ? ctx.shrine.positions : [];
@@ -463,26 +772,51 @@ export class WorldMap {
         this._writeLegend();
     }
 
+    /** The goal's distance, kept live while the map is open. */
+    _goalDist() {
+        const t = this._goalHere(), c = this.ctx.character, el = this._goalEl;
+        if (!t || !c || !el || this.realm !== this._live()) return;
+        const m = Math.round(Math.hypot(t.x - c.position.x, t.z - c.position.z));
+        if (m !== this._goalM) { this._goalM = m; el.textContent = m + " m"; }
+    }
+
     _writeLegend() {
         const m = this.markers;
         const c = m.counts;
-        const row = (g, label, n) => '<div class="dwm-leg">' + g + "<span>" + esc(label) + "</span>" +
+        const live = m.realm === this._live();
+        const row = (g, label, n, none) => '<div class="dwm-leg' + (none ? " none" : "") + '">' + g + "<span>" + esc(label) + "</span>" +
             (n !== undefined ? "<b>" + esc(n) + "</b>" : "") + "</div>";
-        let h = "";
-        if (m.realm === this._live()) h += row(GLYPH.you, "You", undefined);
-        h += row(GLYPH.lit, "Shrine, awakened", c.lit + " / " + c.shrines);
-        h += row(GLYPH.dormant, "Shrine, dormant", String(c.shrines - c.lit));
-        h += row(GLYPH.cache, "Relic cache", String(c.cachesSeen - c.cachesOpened));
-        h += row(GLYPH.opened, "Cache, opened", String(c.cachesOpened));
-        h += row(GLYPH.trial, "Wake Trial start", String(c.trials));
-        h += row(GLYPH.bounty, "Bounty", String(c.bounties));
-        if (c.bosses) h += row(GLYPH.boss, "Warden's arena", String(c.bosses));
-        if (c.portal) h += row(GLYPH.portal, "Portal", undefined);
-        h += row(GLYPH.wp, "Tracked waypoint", undefined);
+        let medals = 0, left = 0;
+        for (let i = 0; i < m.trials.length; i++) if (m.trials[i].s > 0) medals++;
+        for (let i = 0; i < m.bounties.length; i++) if (m.bounties[i].s) left++;
+        let h = '<div class="dwm-h">In this realm</div>';
+        h += row(GLYPH.lit, "Shrines awakened", c.lit + " / " + c.shrines);
+        h += c.trials ? row(GLYPH.trial, "Wake Trials with a medal", medals + " / " + c.trials) : row(GLYPH.trial, "Wake Trials", "none seen", true);
+        h += c.bounties ? row(GLYPH.bounty, "Bounties left", left + " / " + c.bounties)
+            : row(GLYPH.bounty, "Bounties", "wake the first shrine", true);
+        h += c.cachesSeen ? row(GLYPH.cache, "Relic caches opened", c.cachesOpened + " / " + c.cachesSeen + " seen")
+            : row(GLYPH.cache, "Relic caches", "none seen", true);
+        if (c.bosses) h += row(GLYPH.boss, "Warden's arena", "awake");
+        if (c.portal) h += row(GLYPH.portal, "Portal", "open");
+        h += '<div class="dwm-h">Marks</div>';
+        if (live) h += row(GLYPH.you, "You");
+        h += row(GLYPH.wp, "Your goal") + row(GLYPH.dormant, "Shrine still dormant") + row(GLYPH.place, "Landmark");
+        const ride = this.ctx.living && this.ctx.living.ride;
+        if (live && ride && ride.ready) h += row(GLYPH.line, "Glide line: ride it for speed");
         this._legend.innerHTML = h;
         const tr = this.ctx.questTracker;
         const pin = tr ? tr.pin : null;
         const on = !!(pin && pin.on);
+        // The goal: what the story asks, and how far.
+        const t = this._goalHere();
+        const says = (e) => (e && e.textContent ? e.textContent : "");
+        const title = tr ? says(tr._title) : "", text = tr ? says(tr._text) : "";
+        this._goal.innerHTML = '<div class="dwm-h">Your goal</div>' + (title
+            ? "<b>" + esc(title) + "</b>" + (text ? "<p>" + esc(text) + "</p>" : "") + (t && !on ? "<i><span>" + esc(t.label) + "</span><em></em></i>" : "")
+            : '<div class="dw-empty">No task right now. Click any place on the chart to ride there.</div>');
+        this._goalEl = this._goal.querySelector ? this._goal.querySelector("em") : null;
+        this._goalM = -1;
+        this._goalDist();
         this._markBox.classList.toggle("on", on);
         if (on) {
             this._markName.textContent = "Marked · " + pin.label;
@@ -491,8 +825,9 @@ export class WorldMap {
         }
     }
 
-    /** World (x, z) -> marks-canvas px. */
-    _px(x) { return ((x / this._R()) * 0.5 + 0.5) * this._size * this._dpr; }
+    /** World x, z -> canvas px in the current view. */
+    _px(x) { return (((x - this.cx) * this.zoom / this._R()) * 0.5 + 0.5) * this._size * this._dpr; }
+    _py(z) { return (((z - this.cz) * this.zoom / this._R()) * 0.5 + 0.5) * this._size * this._dpr; }
 
     /** Draw every marker + the rider (allocation-free). */
     _drawMarks() {
@@ -503,33 +838,39 @@ export class WorldMap {
         const S = this._size * this._dpr;
         const u = this._dpr;
         g.clearRect(0, 0, S, S);
-        // The storm edge ring.
-        g.beginPath();
-        g.arc(S / 2, S / 2, S / 2 - 2 * u, 0, Math.PI * 2);
-        g.lineWidth = 3 * u;
-        g.strokeStyle = "rgba(170, 200, 225, 0.25)";
-        g.stroke();
         const accent = realmAccent(this.ctx, m.realm);
-        // Landmarks: standing stones, named, under everything that is a task.
-        g.font = this._font;
-        g.textAlign = "center";
+        const tr = this.ctx.questTracker;
+        const t = tr ? tr.target : null, goal = !!(t && t.valid && t.realm === m.realm);
+        const c = this.ctx.character, here = !!c && m.realm === this._live();
+        g.lineCap = "round";
+        // The way there: a dashed line from the rider to the goal.
+        if (goal && here && g.setLineDash) {
+            const x0 = this._px(c.position.x), y0 = this._py(c.position.z), x1 = this._px(t.x), y1 = this._py(t.z);
+            const l = Math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+            if (l > 34 * u) {
+                const ax = (x1 - x0) / l * 15 * u, ay = (y1 - y0) / l * 15 * u;
+                g.beginPath(); g.moveTo(x0 + ax, y0 + ay); g.lineTo(x1 - ax * 0.7, y1 - ay * 0.7);
+                g.lineWidth = 5 * u; g.strokeStyle = "rgba(6, 14, 22, 0.55)"; g.stroke();
+                g.setLineDash(this._dash || (this._dash = [8 * u, 7 * u]));
+                g.lineWidth = 2.4 * u; g.strokeStyle = t.pinned ? "#ffeeb0" : "#f2fbff"; g.stroke();
+                g.setLineDash(NO_DASH);
+            }
+        }
+        // Landmarks: standing stones, under everything that is a task.
         for (let i = 0; i < m.places.length; i++) {
-            const l = m.places[i];
-            const x = this._px(l.x), y = this._px(l.z);
+            const l = m.places[i], k = (l.k === "wonder" ? 1.55 : 1) * u;
+            const x = this._px(l.x), y = this._py(l.z);
             g.beginPath();
-            g.moveTo(x - 6 * u, y + 5 * u); g.lineTo(x - 4 * u, y - 4 * u); g.lineTo(x - 1 * u, y + 5 * u);
-            g.moveTo(x, y + 5 * u); g.lineTo(x + 2 * u, y - 8 * u); g.lineTo(x + 5 * u, y + 5 * u);
+            g.moveTo(x - 6 * k, y + 5 * k); g.lineTo(x - 4 * k, y - 4 * k); g.lineTo(x - 1 * k, y + 5 * k);
+            g.moveTo(x, y + 5 * k); g.lineTo(x + 2 * k, y - 8 * k); g.lineTo(x + 5 * k, y + 5 * k);
             g.closePath();
-            g.fillStyle = "rgba(16, 20, 26, 0.75)"; g.fill();
-            g.lineWidth = 3 * u; g.strokeStyle = "rgba(8, 12, 18, 0.55)";
-            g.strokeText(l.label, x, y + 18 * u);
-            g.fillStyle = "rgba(226, 234, 240, 0.78)";
-            g.fillText(l.label, x, y + 18 * u);
+            g.lineWidth = 2.6 * u; g.strokeStyle = "rgba(8, 14, 20, 0.85)"; g.stroke();
+            g.fillStyle = l.k === "wonder" ? "#f6e6bc" : "rgba(228, 222, 206, 0.92)"; g.fill();
         }
         // Caches.
         for (let i = 0; i < m.caches.length; i++) {
             const c = m.caches[i];
-            const x = this._px(c.x), y = this._px(c.z);
+            const x = this._px(c.x), y = this._py(c.z);
             g.beginPath();
             g.arc(x, y, 4.5 * u, 0, Math.PI * 2);
             if (c.s) {
@@ -543,13 +884,13 @@ export class WorldMap {
         for (let i = 0; i < m.trials.length; i++) {
             const t = m.trials[i];
             g.beginPath();
-            g.arc(this._px(t.x), this._px(t.z), 7 * u, 0, Math.PI * 2);
+            g.arc(this._px(t.x), this._py(t.z), 7 * u, 0, Math.PI * 2);
             g.lineWidth = 2.6 * u; g.strokeStyle = MEDAL[Math.min(3, t.s)]; g.stroke();
         }
         // Bounties.
         for (let i = 0; i < m.bounties.length; i++) {
             const b = m.bounties[i];
-            const x = this._px(b.x), y = this._px(b.z);
+            const x = this._px(b.x), y = this._py(b.z);
             g.beginPath();
             g.moveTo(x, y - 7 * u); g.lineTo(x + 7 * u, y); g.lineTo(x, y + 7 * u); g.lineTo(x - 7 * u, y);
             g.closePath();
@@ -559,39 +900,46 @@ export class WorldMap {
         // Boss arenas.
         for (let i = 0; i < m.bosses.length; i++) {
             const b = m.bosses[i];
-            const x = this._px(b.x), y = this._px(b.z);
+            const x = this._px(b.x), y = this._py(b.z);
             g.beginPath(); g.arc(x, y, 11 * u, 0, Math.PI * 2);
             g.lineWidth = 2.4 * u; g.strokeStyle = "#ff8c5a"; g.stroke();
             g.beginPath(); g.arc(x, y, 3.5 * u, 0, Math.PI * 2); g.fillStyle = "#ff8c5a"; g.fill();
         }
         if (m.portal) {
-            const x = this._px(m.portal.x), y = this._px(m.portal.z);
+            const x = this._px(m.portal.x), y = this._py(m.portal.z);
             g.beginPath(); g.ellipse(x, y, 6 * u, 10 * u, 0, 0, Math.PI * 2);
             g.lineWidth = 2.6 * u; g.strokeStyle = "#c8a6ff"; g.stroke();
         }
-        // Shrines with their names.
-        g.font = this._font;
-        g.textAlign = "center";
+        // Shrines.
         for (let i = 0; i < m.shrines.length; i++) {
             const s = m.shrines[i];
-            const x = this._px(s.x), y = this._px(s.z);
+            const x = this._px(s.x), y = this._py(s.z);
             g.beginPath();
-            g.moveTo(x, y - 10 * u); g.lineTo(x + 8 * u, y); g.lineTo(x, y + 10 * u); g.lineTo(x - 8 * u, y);
+            g.moveTo(x, y - 11 * u); g.lineTo(x + 8 * u, y); g.lineTo(x, y + 11 * u); g.lineTo(x - 8 * u, y);
             g.closePath();
-            g.lineWidth = 2 * u;
-            if (s.s) { g.fillStyle = accent; g.fill(); g.strokeStyle = "#06121a"; }
-            else g.strokeStyle = "rgba(190, 210, 225, 0.8)";
-            g.stroke();
-            g.fillStyle = s.s ? "rgba(240, 248, 253, 0.92)" : "rgba(205, 228, 244, 0.55)";
-            g.fillText(s.label, x, y + 24 * u);
+            g.lineWidth = 4.5 * u; g.strokeStyle = "rgba(6, 14, 22, 0.8)"; g.stroke();
+            g.fillStyle = s.s ? accent : "rgba(10, 20, 30, 0.72)"; g.fill();
+            g.lineWidth = 1.8 * u; g.strokeStyle = s.s ? "#ffffff" : "#c6d8e6"; g.stroke();
+        }
+        // Names, already placed clear of the marks and of each other.
+        g.font = this._font;
+        g.textAlign = "left";
+        g.lineWidth = 3.6 * u; g.strokeStyle = "rgba(6, 12, 18, 0.82)"; g.lineJoin = "round";
+        for (let i = 0; i < this.names.length; i++) {
+            const n = this.names[i];
+            g.strokeText(n.t, n.x, n.y);
+            g.fillStyle = n.ink; g.fillText(n.t, n.x, n.y);
+        }
+        const hv = this.hover;
+        if (hv) {
+            g.beginPath(); g.arc(this._px(hv.x), this._py(hv.z), 15 * u, 0, Math.PI * 2);
+            g.lineWidth = 2 * u; g.strokeStyle = "#ffffff"; g.stroke();
         }
         // The tracked waypoint (pin or quest), this realm only.
-        const tr = this.ctx.questTracker;
-        const t = tr ? tr.target : null;
-        if (t && t.valid && t.realm === m.realm) {
+        if (goal) {
             // A pin: the star rides 16 px above the point on a stem, so it
             // never hides the shrine (or pack, or gate) it marks.
-            const x = this._px(t.x), y0 = this._px(t.z), y = y0 - 16 * u;
+            const x = this._px(t.x), y0 = this._py(t.z), y = y0 - 16 * u;
             g.beginPath();
             g.moveTo(x, y0); g.lineTo(x, y + 6 * u);
             g.lineWidth = 2 * u; g.strokeStyle = t.pinned ? "#ffeeb0" : "#ebfaff"; g.stroke();
@@ -606,20 +954,22 @@ export class WorldMap {
             g.fillStyle = t.pinned ? "#ffeeb0" : "#ebfaff"; g.fill();
             g.lineWidth = 1.6 * u; g.strokeStyle = "#06121a"; g.stroke();
         }
-        // The rider.
-        const c = this.ctx.character;
-        if (c && m.realm === this._live()) {
-            const x = this._px(c.position.x), y = this._px(c.position.z);
+        // The rider: white on a dark halo, with the way he looks spread before him.
+        if (here) {
+            const x = this._px(c.position.x), y = this._py(c.position.z);
             const f = c.facing || 0;
             g.save();
             g.translate(x, y);
             // PORT FRAME (minimap.js): forward = (sin f, -cos f); canvas y = world z.
             g.rotate(Math.atan2(-Math.cos(f), Math.sin(f)) + Math.PI / 2);
+            g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 36 * u, -Math.PI / 2 - 0.5, -Math.PI / 2 + 0.5); g.closePath();
+            g.fillStyle = "rgba(255, 255, 255, 0.20)"; g.fill();
             g.beginPath();
-            g.moveTo(0, -12 * u); g.lineTo(8 * u, 9 * u); g.lineTo(0, 4 * u); g.lineTo(-8 * u, 9 * u);
+            g.moveTo(0, -14 * u); g.lineTo(9.5 * u, 10 * u); g.lineTo(0, 4.5 * u); g.lineTo(-9.5 * u, 10 * u);
             g.closePath();
-            g.fillStyle = "#d5eefc"; g.fill();
-            g.lineWidth = 2 * u; g.strokeStyle = "#0a121a"; g.stroke();
+            g.lineWidth = 5 * u; g.strokeStyle = "rgba(5, 11, 17, 0.9)"; g.stroke();
+            g.fillStyle = "#ffffff"; g.fill();
+            g.lineWidth = 1.6 * u; g.strokeStyle = accent; g.stroke();
             g.restore();
         }
     }
@@ -632,14 +982,11 @@ export class WorldMap {
     shrineAt(px, py) {
         const m = this.markers;
         if (!m) return null;
-        const R = this._R();
         let best = null, bd = PICK_PX * PICK_PX;
         for (let i = 0; i < m.shrines.length; i++) {
             const s = m.shrines[i];
-            const x = ((s.x / R) * 0.5 + 0.5) * this._size;
-            const y = ((s.z / R) * 0.5 + 0.5) * this._size;
-            const d = (x - px) * (x - px) + (y - py) * (y - py);
-            if (d < bd) { bd = d; best = { realm: m.realm, id: s.id }; }
+            const x = this._px(s.x) / this._dpr - px, y = this._py(s.z) / this._dpr - py;
+            if (x * x + y * y < bd) { bd = x * x + y * y; best = { realm: m.realm, id: s.id }; }
         }
         return best;
     }
@@ -652,12 +999,21 @@ export class WorldMap {
         if (rb) { this.showRealm(rb.dataset.realm); return; }
         const a = t.closest("[data-act]");
         if (a && a.dataset.act === "unpin") { this.bus.emit("waypoint:pin", null); return; }
+        if (a && (a.dataset.act === "in" || a.dataset.act === "out")) {
+            this.zoomAt(a.dataset.act === "in" ? 1.6 : 0.625, this._size / 2, this._size / 2);
+            return;
+        }
+        if (a && a.dataset.act === "me") { this.findMe(); return; }
+        if (this._dragged) { this._dragged = false; return; }
         if (t === this._mc || t === this._tc || t === this._stage) {
             const r = this._stage.getBoundingClientRect();
             const px = (e.clientX - r.left) * (this._size / (r.width || this._size));
             const py = (e.clientY - r.top) * (this._size / (r.height || this._size));
             const hit = this.shrineAt(px, py);
-            if (hit) this.pinShrine(hit.realm, hit.id);
+            if (hit) { this.pinShrine(hit.realm, hit.id); return; }
+            const m = this.markAt(px, py);
+            if (m) this.pinMark(m);
+            this._point(m);
             return;
         }
         if (t.classList && t.classList.contains("dwu-scrim")) this.close("click");
@@ -674,6 +1030,11 @@ export class WorldMap {
             return;
         }
         if (c === "KeyC") { this.bus.emit("waypoint:pin", null); return; }
+        const mid = this._size / 2;
+        if (c === "Equal" || c === "NumpadAdd") { this.zoomAt(1.5, mid, mid); return; }
+        if (c === "Minus" || c === "NumpadSubtract") { this.zoomAt(1 / 1.5, mid, mid); return; }
+        if (c === "KeyF") { this.findMe(); return; }
+        if (c === "Digit0") { this._setView(1, 0, 0); this._redraw(); return; }
         const d = /^Digit([1-3])$/.exec(c);
         if (d) this.showRealm(REALMS[+d[1] - 1]);
     }

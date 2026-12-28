@@ -15,6 +15,7 @@
 
 import { bus as coreBus } from "./events.js";
 import { STORY } from "./storyText.js";
+import { Scenes } from "../cinema/scenes.js";
 
 /** The Warden is heard from this far out, m. */
 export const HAIL_M = 105;
@@ -48,6 +49,8 @@ export class StoryDirector {
         this._sayEl = null;
         this.stats = { barks: 0, lost: 0, asides: 0 };
         ctx.storyDirector = this;
+        /** Staged scenes and the figures in them (cinema/): ctx.scenes, ctx.cast. */
+        this.scenes = new Scenes(ctx);
         const B = this.bus;
         this._offs = [
             B.on("boss:intro", (p) => {
@@ -59,6 +62,8 @@ export class StoryDirector {
             B.on("boss:reset", () => { this._live = false; this._b.key = ""; this._phase = 1; }),
             B.on("boss:killed", (p) => {
                 this._live = false; this._b.key = "";
+                // A first fall is staged, and the scene has his last words.
+                if (this.scenes.warden(p)) return;
                 if (p && !p.recall) this._bark(p.realm + "." + p.kind, "fall", 0.4);
             }),
             B.on("bounty:killed", (p) => { if (p) this._aside("deed." + p.id, STORY.deeds.bounty[p.id]); }),
@@ -90,7 +95,7 @@ export class StoryDirector {
         }
     }
 
-    dispose() { for (const o of this._offs) if (o) o(); this._offs.length = 0; }
+    dispose() { for (const o of this._offs) if (o) o(); this._offs.length = 0; this.scenes.dispose(); }
 
     /** @param {number} dt */
     update(dt) {

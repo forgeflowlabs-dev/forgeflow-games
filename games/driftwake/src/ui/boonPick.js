@@ -37,6 +37,7 @@
  * MODULE SHAPE: constructor(ctx) (after Boons), update(dt), setRealm(token).
  */
 
+import { ensureTheme } from "./theme.js";
 import { STORY } from "../quests/storyText.js";
 import { PAIR_KEYS, PAIR_LABEL } from "../progression/boons.js";
 import { ART_SLOTS } from "../progression/arts.js";
@@ -198,6 +199,7 @@ let _cssDone = false;
 export function ensureRewardsCss() {
     if (_cssDone) return;
     _cssDone = true;
+    ensureTheme();
     const s = document.createElement("style");
     s.textContent = CSS;
     document.head.appendChild(s);

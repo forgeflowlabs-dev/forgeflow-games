@@ -25,6 +25,10 @@ const KEYS = [1, 2, 3, 4, 5, 7];
 const SIZE = (tier) => (tier <= 1 ? "s" : tier === 2 ? "m" : "l");
 const UI_SEL = "button, [role=button], [data-act], [data-tab], [data-choice], select, input[type=checkbox]";
 
+/** Each speaker keeps one pitch, so a voice is known before the name is read. */
+const PITCH = { Sera: 1.26, Idris: 0.75, Maren: 1.06 };
+const pitchOf = (who) => PITCH[who] || 0.9;
+
 export class Watch {
     /**
      * @param {{play:(name:string,o?:object)=>boolean}} cues
@@ -117,6 +121,22 @@ export class Watch {
             if (!p || p.tier >= TIER_BOSS) return;
             this.cues.play("death_" + SIZE(p.tier), this._place(p.x, p.z, 0.25));
         });
+        // people, errands, scenes: they all used to happen in silence
+        on("dialogue:line", (p) => play("voice", 0, pitchOf(p && p.speaker)));
+        on("scene:begin", () => play("scene"));
+        on("journey:open", () => play("errand"));
+        on("journey:choice", () => play("choice"));
+        on("activity:start", () => play("errand"));
+        on("activity:touch", (p) => play("errand_mark", 0, 1 + 0.12 * Math.min(6, (p && p.have) || 0)));
+        on("activity:trouble", () => play("errand_bad"));
+        on("activity:done", () => play("errand_done"));
+        // what the land gives a rider
+        on("leap:thrown", () => play("ride_throw"));
+        on("windgate:passed", () => play("trial_gate"));
+        on("glide:start", () => play("ride_throw", 0, 0.8));
+        on("secret:found", () => play("cache"));
+        on("star:taken", () => play("relic"));
+        on("spirit:caught", () => play("relic", 0, 1.12));
         on("ui:open", () => play("ui_open"));
         on("ui:close", () => play("ui_close"));
     }
@@ -178,6 +198,8 @@ export class Watch {
         this._dodge = dodged;
         if (this._slip >= 0 && c.slipPulse !== this._slip) this.cues.play("slip", at);
         this._slip = c.slipPulse | 0;
+
+        if (c.cleanLand === true) { at.gain = 0.6 + 0.4 * Math.min(1, c.leapAir || 0); this.cues.play("ride_land", at); at.gain = 1; }
 
         const L = this.lockOn;
         if (L) {

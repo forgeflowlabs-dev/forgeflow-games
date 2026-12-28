@@ -56,6 +56,8 @@ export class TeachSystem {
         this.done = {};
         /** @type {Record<string, number>} */
         this.shows = {};
+        /** Seconds each has been on screen in showings that were cut short. @type {Record<string, number>} */
+        this._cut = {};
         /** The lesson on offer. */
         this.now = { id: "", urgent: false, done: false };
         this._onT = 0;         // seconds the present one has been SEEN
@@ -142,7 +144,12 @@ export class TeachSystem {
             if (seen) this._onT += dt;
             const gone = n.id === "dodge" ? this._windT <= 0 && this._onT > 3.5 : !this._wants(n.id) && this._onT > 2.5;
             if (gone || this._onT > SHOW_S) {
-                if (this._onT > SHOW_S) { this.stats.timedOut++; this.shows[n.id] = (this.shows[n.id] | 0) + 1; }
+                // Many short looks are a long one: a lesson whose moment keeps
+                // passing would otherwise come back for the whole game.
+                const cut = gone && n.id !== "dodge" ? (this._cut[n.id] || 0) + this._onT : 0;
+                if (this._onT > SHOW_S || cut >= SHOW_S) {
+                    this.stats.timedOut++; this.shows[n.id] = (this.shows[n.id] | 0) + 1; this._cut[n.id] = 0;
+                } else this._cut[n.id] = cut;
                 this._rest[n.id] = this._t + (gone ? 4 : REST_S);
                 n.id = ""; this._onT = 0; this._gap = BETWEEN_S;
             } else if (!seen && this._onT === 0 && !this._wants(n.id)) {
@@ -178,20 +185,23 @@ export class TeachSystem {
             case "climb": return this._stallT > 1.6;
             case "rest": return calm && this._hp01() < 0.4 && cold >= 1;
             case "move": return this._t > 0.6;
-            case "run": return !!D.move && this._walkT > 2.2 && this._near > 25;
+            case "run": return !!D.move && this._walkT > 2.2 && this._near > 25 && !(this.ctx.character && this.ctx.character.surfActive);
             case "surf": return !!D.move && cold >= 1 && this._near > 12;
             case "bolt": return this._near < 42;
-            case "arc": return !!D.bolt && this._near < 26 && this._can(7);
-            case "wave": return !!D.arc && this._near < 22 && this._can(1);
-            case "bloom": return !!D.arc && this._near < 24 && this._can(3);
-            case "spikes": return !!D.arc && this._near < 24 && this._can(4);
-            case "vortex": return !!D.arc && this._near < 16 && this._can(5);
-            case "lock": return !!D.bolt && !!D.arc && this._near < 34;
+            case "arc": return this._over("bolt") && this._near < 26 && this._can(7);
+            case "wave": return this._over("arc") && this._near < 22 && this._can(1);
+            case "bloom": return this._over("arc") && this._near < 24 && this._can(3);
+            case "spikes": return this._over("arc") && this._near < 24 && this._can(4);
+            case "vortex": return this._over("arc") && this._near < 16 && this._can(5);
+            case "lock": return this._over("bolt") && this._over("arc") && this._near < 34;
             case "map": return cold >= 3 && calm && this._mapWait > 5;
             case "journal": return !!D.map && cold >= 4 && calm && this._mapWait > 30;
             default: return false;
         }
     }
+
+    /** Learned, or shown often enough: the next lesson does not wait for it. */
+    _over(id) { return !!this.done[id] || (this.shows[id] | 0) >= MAX_SHOWS; }
 
     _hp01() {
         const c = this.ctx.character;
@@ -210,9 +220,9 @@ export class TeachSystem {
         if (c && v > 0.6 && !c.surfActive && !I.sprint) this._walkT += dt;
         if (!D.run && I.sprint && v > 1) { this._runT += dt; if (this._runT > 0.4) this._did("run"); }
         if (c && !D.surf && c.surfActive) { this._surfT += dt; if (this._surfT > 1) this._did("surf"); }
-        // Stopped by a landmark is not stopped by a slope.
-        const stone = !!(this.ctx.landmarks && this.ctx.landmarks.touching);
-        if (c && c.surfActive && I.moving && v < 1.2 && !c.airborne && !stone) this._stallT += dt;
+        // Stopped by a landmark or by the storm is not stopped by a slope.
+        // (asked last: it is a look at the ground, and most frames need none)
+        if (c && c.surfActive && I.moving && v < 1.2 && !c.airborne && !this._stone(c.position)) this._stallT += dt;
         else {
             // Off the ride and moving again: that is the lesson.
             if (this.now.id === "climb" && !this.now.done && !c.surfActive && v > 1) this._did("climb");
@@ -238,6 +248,12 @@ export class TeachSystem {
         if (this._windT > 0) this._windT -= dt;
         this._scanT -= dt;
         if (this._scanT <= 0) { this._scanT = 0.2; this._scan(); }
+    }
+
+    /** Is it a landmark or the storm that stops him? @param {any} at */
+    _stone(at) {
+        const T = this.ctx.terrain, L = this.ctx.landmarks;
+        return !!(L && L.touching) || !!(at && T && T.edge01 && T.edge01(at.x, at.z) > 0);
     }
 
     _did(id) {

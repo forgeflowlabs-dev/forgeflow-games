@@ -248,7 +248,7 @@ export const ENEMIES = [
             { name: "pounce", dmg: 8, note: "+15% slow 1.5 s" },
             { name: "spit", dmg: 3 }],
         telegraphMs: [500, 650, 600],
-        special: "Pack Call: first spotter aggros all imps in 30 m; +15% atk speed per nearby imp (cap 3)" },
+        special: "Pack Call: the first to spot you wakes every imp within 30 m." },
 
     { key: "glacierBrute", name: "Glacier Brute", realm: "cold", archetype: "tank",
         tier: TIER.ELITE, cost: 5, hp: 520, carapaceHp: 260,
@@ -259,7 +259,7 @@ export const ENEMIES = [
             { name: "sweep", dmg: 16, note: "+launch" },
             { name: "ram", dmg: 18 }],
         telegraphMs: [1200, 900, 1000], red: [2],
-        special: "Rime Carapace: 260 over-health; while up immune to Wave KB & Vortex fling; Spikes crack ×3. Shatter → flingable but +25% speed" },
+        special: "Rime Carapace: a shell takes part of every blow and holds it steady against Wave and Vortex. Spikes crack it three times faster; when it goes, the brute reels and lies open." },
 
     { key: "frostStalker", name: "Frost Stalker", realm: "cold", archetype: "ambusher-pursuer",
         tier: TIER.LIGHT, cost: 3, hp: 50, speed: 7.0, submergedSpeed: 13,
@@ -269,7 +269,7 @@ export const ENEMIES = [
             { name: "rake", dmg: 7, hits: 2 },
             { name: "backflip", dmg: 9 }],
         telegraphMs: [700, 550, 500],
-        special: "Powder Dive: submerged wake-ripple, bolt-immune; pursues at 13 m/s up to 60 m. Erupts when player <10 m/s or <8 m. Mini-Vortex on the wake → out, stunned 1.5 s" },
+        special: "Powder Dive: chases under the snow, where bolts mostly miss, and comes up beside you. A Wave, Spikes or a Vortex throws it out, dazed." },
 
     { key: "hoarfrostSprite", name: "Hoarfrost Sprite", realm: "cold", archetype: "ranged-caster",
         tier: TIER.FODDER, cost: 3, hp: 28, speed: 4.5, perceptionM: 30,
@@ -278,7 +278,7 @@ export const ENEMIES = [
             { name: "bolt", dmg: 5, hits: 3, note: "12 m/s, light homing" },
             { name: "shardNova", dmg: 9 }],
         telegraphMs: [600, 500],
-        special: "Glimmer Blink: 6 m teleport (chime tell) when aimed at >1 s or approached <5 m; 4 s cd. Death: 2 m slow-field" },
+        special: "Glimmer Blink: hops 6 m away when you aim at it for a second or come within 5 m; 4 s between hops." },
 
     { key: "moraineColossus", name: "Moraine Colossus", realm: "cold", archetype: "elite",
         tier: TIER.ELITE, cost: 8, hp: 640, speed: 3.0, perceptionM: 22,
@@ -288,7 +288,7 @@ export const ENEMIES = [
             { name: "stomp", dmg: 18, note: "+pop-up" },
             { name: "crush", dmg: 22 }],
         telegraphMs: [1300, 1000, 1100], red: [1],
-        special: "Avalanche Charge: 20 m line, 1500 ms red; steered into rock/ice = 4 s stun — the only fling window. Boss variant: Moraine Elder" },
+        special: "Avalanche Charge: a long marked line. Too heavy to push; step off the line and answer while it recovers." },
 
     { key: "rimeboundCultist", name: "Rimebound Cultist", realm: "cold", archetype: "ranged-caster",
         tier: TIER.LIGHT, cost: 3, hp: 55, speed: 4.6, perceptionM: 30,
@@ -298,7 +298,7 @@ export const ENEMIES = [
             { name: "glyphSnare", dmg: 14, note: "+root 1.5 s, 1200 ms decal" },
             { name: "lash", dmg: 10 }],
         telegraphMs: [700, 1200, 500],
-        special: "Rime Ritual: channel shields allies in 15 m (-50% frost dmg). Kill or Spike-stun mid-channel → shield shatters, tethered allies stagger 0.7 s" },
+        special: "Rime Ritual: while it channels, allies within 15 m take half damage. In a Ritual Circle it fills a ring over 13 s: stagger, stun or kill it and the whole pack reels." },
 
     { key: "blizzardAssassin", name: "Blizzard Assassin", realm: "cold", archetype: "assassin",
         tier: TIER.LIGHT, cost: 4, hp: 48, speed: 8.0, burstSpeed: 16,
@@ -308,7 +308,7 @@ export const ENEMIES = [
             { name: "needles", dmg: 4, hits: 3, note: "+Chill; 14 m range" },
             { name: "execution", dmg: 8, hits: 4, note: "= 32 stealth opener" }],
         telegraphMs: [500, 550, 600],
-        special: "Whiteout Cloak: near-invisible circling; cyan seams flicker 0.5 s pre-strike. Wave strips cloak; never cloaks while Chilled" },
+        special: "Whiteout Cloak: circles nearly unseen; the seams flicker half a second before it strikes. Any hit strips the cloak for 6 s, and it cannot cloak while chilled." },
 
     { key: "glassRevenant", name: "Glass Revenant", realm: "cold", archetype: "skirmisher-scout",
         tier: TIER.LIGHT, cost: 2, hp: 45, coreHp: 20, speed: 6.4,
@@ -318,7 +318,7 @@ export const ENEMIES = [
             { name: "shardLance", dmg: 14 },
             { name: "prismFlurry", dmg: 6, hits: 4 }],
         telegraphMs: [500, 800, 700],
-        special: "Refreeze: leaves heart-core, regrows in 4 s unless core destroyed; Wave scatters shards (+2 s). Living alarm: pings all enemies in 40 m on spot" },
+        special: "Living alarm: calls everything within 40 m. When it falls it leaves a heap that rebuilds in 4 s; break the heap first." },
 
     { key: "packIceGolem", name: "Pack-Ice Golem", realm: "cold", archetype: "tank-golem",
         tier: TIER.HEAVY, cost: 5, hp: 300, cores: 5, coreHpEach: 60,
@@ -329,7 +329,7 @@ export const ENEMIES = [
             { name: "pound", dmg: 16, note: "5 m ring, +launch" },
             { name: "swat", dmg: 14 }],
         telegraphMs: [900, 1300, 1000],
-        special: "Crystal Cores: body invulnerable, bolts deflect; only the 5 crystals damage. Knee → -50% speed; shoulder → arm lost; crown → kill. Boss variant: Shrinebreaker" },
+        special: "Crystal Cores: bolts only chip it. Each fifth of its health cracks a crystal and staggers it; with two gone it limps. Spikes and the Vortex crack crystals fastest." },
 
     { key: "hailPlateGuard", name: "Hail Plate Guard", realm: "cold", archetype: "warden-tank",
         tier: TIER.HEAVY, cost: 5, hp: 300, speed: 3.0, perceptionM: 30,
@@ -339,7 +339,7 @@ export const ENEMIES = [
             { name: "check", dmg: 12 },
             { name: "hailStomp", dmg: 14, note: "3 m ring" }],
         telegraphMs: [800, 700, 1100],
-        special: "Hailstone Bulwark: planted — immune to KB AND fling; frontal bolts ricochet as hail chips (3 dmg to player <4 m). Breaks from behind or Spike-stun" },
+        special: "Hailstone Bulwark: the shield turns bolts from the front. Go round it, knock it wide with a Wave or Spikes, or strike while it swings." },
 
     // MESH-ANCHORED ROW (added 2026-08-07). `65_v3_cold_rime_skier_raider` shipped
     // as a rigged body with no §2.1 row behind it. Numbers are the roster board's
@@ -357,7 +357,7 @@ export const ENEMIES = [
             { name: "spearPoke", dmg: 9 },
             { name: "snowSpray", dmg: 6, note: "1 s aim-blur" }],
         telegraphMs: [550, 600, 650],
-        special: "Alpine skis: closes on the surf line at 14 m/s and disengages up-slope — Cold's anti-kite answer. Spear reach beats a standing Bolt trade; punish the slide, not the poke" },
+        special: "Alpine skis: circles wide, marks a line, then rides straight through it. Step off the line; a hit that staggers it mid-ride throws it off its skis." },
 
     // -------- Sand (realm 2, band 8–20) --------
     { key: "duneImp", name: "Dune Imp", realm: "sand", archetype: "swarm-melee",
@@ -368,7 +368,7 @@ export const ENEMIES = [
             { name: "pounce", dmg: 9 },
             { name: "gritFling", dmg: 0, note: "1 s aim-blur; pack bite +25% w/ 3+ latched" }],
         telegraphMs: [500, 650, 550],
-        special: "Dune Dive: pack submerges, travels as mounds, resurfaces surrounding the player. Wave/Vortex scatters the ring" },
+        special: "Dune Dive: the pack travels as mounds and comes up in a ring round you, each spot marked first. A Wave or Vortex throws them out early." },
 
     { key: "duneBrute", name: "Dune Brute", realm: "sand", archetype: "tank",
         tier: TIER.ELITE, cost: 5, hp: 680, speed: 2.2, perceptionM: 22,
@@ -379,7 +379,7 @@ export const ENEMIES = [
             { name: "bulldoze", dmg: 24 },
             { name: "grabHurl", dmg: 28 }],
         telegraphMs: [1300, 1000, 1500, 900], red: [2],
-        special: "Anchored Mass: fully immune to Wave KB and Vortex fling; Spike-stun is the ONLY opener (visor weak window ×2 dmg, 2.5 s). Boss variant: Gatekeeper of Brass" },
+        special: "Anchored Mass: cannot be pushed or flung. Spikes open its visor for 2.5 s (double damage), and a charge that misses leaves it winded." },
 
     { key: "dustStalker", name: "Dust Stalker", realm: "sand", archetype: "ambusher-pursuer",
         tier: TIER.LIGHT, cost: 3, hp: 55, speed: 7.8, submergedSpeed: 13,
@@ -389,7 +389,7 @@ export const ENEMIES = [
             { name: "flurry", dmg: 6, hits: 3 },
             { name: "hamstring", dmg: 10, note: "+2 s surf-slow" }],
         telegraphMs: [600, 500, 550],
-        special: "Sand Shroud: dust-ripple stalking; pursues submerged 13 m/s up to 60 m; goggle-immune to blinds/spray. Mini-Vortex on the ripple → out, stunned 1.5 s" },
+        special: "Sand Shroud: chases under the sand, where bolts mostly miss. A Wave, Spikes or a Vortex throws it out, dazed." },
 
     { key: "dustMage", name: "Dust Mage", realm: "sand", archetype: "mage",
         tier: TIER.LIGHT, cost: 3, hp: 60, speed: 4.6, perceptionM: 32,
@@ -400,7 +400,7 @@ export const ENEMIES = [
             { name: "dustDevil", dmg: 4, note: "per s, chases 6 s" },
             { name: "glassLance", dmg: 22, note: "30 m/s; 1500 ms red channel, interruptible" }],
         telegraphMs: [700, 550, 800, 1500], red: [3],
-        special: "Mirage Step: on hit blinks 8 m leaving a crumbling clone; 6 s cd — Mini-Vortex covers the radius; sustained pressure wins" },
+        special: "Mirage Step: blinks 8 m when pressed; 6 s between steps." },
 
     { key: "scourScout", name: "Scour Scout", realm: "sand", archetype: "skirmisher",
         tier: TIER.MEDIUM, cost: 3, hp: 95, speed: 6.5, perceptionM: 20,
@@ -410,7 +410,7 @@ export const ENEMIES = [
             { name: "gritKnife", dmg: 7 },
             { name: "slideKick", dmg: 10, note: "ducks under Wave" }],
         telegraphMs: [550, 600, 700],
-        special: "Wind Sprint: lateral bursts break bolt tracking. Hunts in pairs, one flanking. Forearm plate parries 1 bolt/engagement" },
+        special: "Wind Sprint: rides marked lines through you, in turn with its partner. Its forearm plate bats one bolt aside every 6 s; anything else goes through." },
 
     { key: "duneSentinel", name: "Dune Sentinel", realm: "sand", archetype: "sentinel",
         tier: TIER.ELITE, cost: 8, hp: 380, speed: 3.2, perceptionM: 35,
@@ -420,7 +420,7 @@ export const ENEMIES = [
             { name: "chop", dmg: 30 },
             { name: "stompQuake", dmg: 14, note: "4 m, interrupts casts" }],
         telegraphMs: [900, 1400, 1000], red: [1],
-        special: "Watchman's Horn: 35 m sightline; horn pulls every imp/bandit in 30 m. Kill first from 36–40 m — the pick-off lesson" },
+        special: "Watchman's Horn: calls more riders if it finishes the note. Stagger, stun or kill it first." },
 
     { key: "duneWarden", name: "Dune Warden", realm: "sand", archetype: "boss",
         tier: TIER.BOSS, cost: 25, hp: 2400, speed: 4.8, perceptionM: 35,
@@ -441,7 +441,7 @@ export const ENEMIES = [
             { name: "claws", dmg: 6, hits: 2 },
             { name: "grappleSting", dmg: 16, note: "break with Wave" }],
         telegraphMs: [500, 500, 700],
-        special: "Buried Ambush: persistent tell <15 m (trickle plume + shimmer + chitin tick); on 10 m trigger 500 ms crack-cue then eruption. Venom makes fleeing wrong, Spike-stun right" },
+        special: "Buried Ambush: a trickle of sand shows where it lies; it comes up when you are within 10 m." },
 
     { key: "hourglassAutomaton", name: "Hourglass Automaton", realm: "sand", archetype: "elite-golem",
         tier: TIER.HEAVY, cost: 8, hp: 420, speed: 2.8, perceptionM: 30,
@@ -452,7 +452,7 @@ export const ENEMIES = [
             { name: "sandJet", dmg: 8, note: "cone" },
             { name: "grindGrab", dmg: 18, note: "break with Wave" }],
         telegraphMs: [800, 1200, 700, 900],
-        special: "Reassembly: at 0 HP collapses to a sand pile, rebuilds in 4 s at 50% HP — bolting the pile freezes it: permanent kill" },
+        special: "Reassembly: falls to a sand pile and rebuilds in 4 s at half health. Hit the pile and it stays down." },
 
     { key: "windscourBandit", name: "Windscour Bandit", realm: "sand", archetype: "skirmisher",
         tier: TIER.MEDIUM, cost: 3, hp: 90, speed: 5.0, perceptionM: 26,
@@ -462,7 +462,7 @@ export const ENEMIES = [
             { name: "gritBlind", dmg: 0, note: "1.5 s blind" },
             { name: "bootShove", dmg: 6, note: "+KB; flank rush +30% dmg from off-camera" }],
         telegraphMs: [600, 550, 500],
-        special: "Pack Doctrine: never alone — 3–5 strong, one circling off-camera, one blinding frontally. Great Vortex is the designed wipe" },
+        special: "Pack Doctrine: never alone. Some hold the front while others wait out to the side for you to cast or look away, and hit harder from behind." },
 
     // MESH-ANCHORED ROW (added 2026-08-07). `73_v3_sand_mummy` shipped rigged with
     // no §2.1 row. Roster stat line (hp 110 · spd 2.4 · perc 16 · atkR 2.0 ·
@@ -478,7 +478,7 @@ export const ENEMIES = [
             { name: "decayCurse", dmg: 3, note: "per s × 6 s; stacks to 3, −15% heal per stack" },
             { name: "sandSpit", dmg: 8, note: "1 s aim-blur; the only thing it does at range" }],
         telegraphMs: [700, 900, 600],
-        special: "Buried until the player is inside 10 m, then rises mid-pack. Never chases — it holds ground and taxes hesitation. Spike-stun mid-wrap frees the grab immediately" },
+        special: "Buried until you are within 10 m, then rises among the rest. It holds its ground and never chases." },
 
     // MESH-ANCHORED ROW (added 2026-08-07). `75_v3_sand_bleached_bone_knight`
     // shipped rigged with no §2.1 row. Roster stat line (hp 320 · spd 2.8 ·
@@ -495,7 +495,7 @@ export const ENEMIES = [
             { name: "shieldSlam", dmg: 20, note: "+stagger; 2 m ring" },
             { name: "boneShard", dmg: 10, note: "short 12 m throw — anti-camp only" }],
         telegraphMs: [800, 1000, 700], red: [1],
-        special: "Bleached plate sheds chip damage: −30% from Bolt splash, full damage from Spikes and Wave. Guards the mage line; kill the knight last unless you can stance-break it" },
+        special: "Tall shield: turns bolts from the front while the mages throw over it. Go round, or open it with a Wave or Spikes." },
 
     // -------- Ash (realm 3, band 18–30) --------
     { key: "cinderImp", name: "Cinder Imp", realm: "ash", archetype: "swarm-melee",
@@ -506,7 +506,7 @@ export const ENEMIES = [
             { name: "lunge", dmg: 8 },
             { name: "frenzyBite", dmg: 2, note: "DoT per s, 3+ latched" }],
         telegraphMs: [500, 600],
-        special: "Ash-drift pop: sleeps buried, erupts in packs of 3–6; death cinder puff 3 dmg point-blank — kill at range" },
+        special: "Ash-drift: lies buried in packs and comes up round you, each spot marked. Leaves a small burst where it falls, so kill it at range." },
 
     { key: "slagBrute", name: "Slag Brute", realm: "ash", archetype: "tank",
         tier: TIER.ELITE, cost: 5, hp: 560, speed: 2.2, perceptionM: 22,
@@ -516,7 +516,7 @@ export const ENEMIES = [
             { name: "backhand", dmg: 22, note: "+hard KB" },
             { name: "slagCharge", dmg: 26 }],
         telegraphMs: [1300, 900, 1200], red: [2],
-        special: "Too heavy to fling: Wave KB immune; Great Vortex only slows 50%. Charge into rock/Spike wall = 1.5 s self-stagger; Spike-stun = the window" },
+        special: "Too heavy to fling. A charge that misses leaves it winded, and Spikes open its visor for 2.5 s: both are the time to hit it." },
 
     { key: "scorchRaider", name: "Scorch Raider", realm: "ash", archetype: "skirmisher-pursuer",
         tier: TIER.LIGHT, cost: 2, hp: 75, speed: 6.6, burstSpeed: 17,
@@ -527,7 +527,7 @@ export const ENEMIES = [
             { name: "emberFlick", dmg: 8, note: "+burn 1/s × 3" },
             { name: "cuttingLunge", dmg: 14, note: "punishes cast commits" }],
         telegraphMs: [550, 600, 650],
-        special: "Slope-chaser: pursues at near-surf speed (toboggan 17 m/s downslope), flanking both sides — Ash's anti-kite answer" },
+        special: "Slope-chaser: keeps pace with a surfer and rides marked lines across your path. A hit that staggers it mid-ride throws it off its board." },
 
     { key: "smokeMage", name: "Smoke Mage", realm: "ash", archetype: "mage",
         tier: TIER.LIGHT, cost: 3, hp: 65, speed: 3.4, perceptionM: 35,
@@ -537,7 +537,7 @@ export const ENEMIES = [
             { name: "ashPall", dmg: 5, note: "per s × 6 s; 8 m cloud, hides allies; 1200 ms lob decal" },
             { name: "emberLash", dmg: 14 }],
         telegraphMs: [800, 1200, 550],
-        special: "Smoke-step: at <8 m or on heavy hit re-forms 12–15 m away (2 s cd, max ×2). Spike-stun interrupts: stun → burst" },
+        special: "Smoke-step: re-forms 13 m away when you come within 8 m, twice at most. A stun holds it in place." },
 
     { key: "cinderSentinel", name: "Cinder Sentinel", realm: "ash", archetype: "sentinel",
         tier: TIER.HEAVY, cost: 8, hp: 260, speed: 4.8, perceptionM: 35,
@@ -547,7 +547,7 @@ export const ENEMIES = [
             { name: "advancingThrust", dmg: 20, note: "beats backpedal — side-dodge" },
             { name: "crestBash", dmg: 12, note: "interrupts casts <3 m" }],
         telegraphMs: [900, 800, 600],
-        special: "Beacon crest: 3 s ignition pings all ash enemies in 40 m; kill or Spike-stun during ignition cancels. Fixed patrols; snipe window 36–40 m" },
+        special: "Beacon crest: a 3 s ignition that calls more of the pack. Stagger, stun or kill it first." },
 
     { key: "sootAssassin", name: "Soot Assassin", realm: "ash", archetype: "assassin",
         tier: TIER.LIGHT, cost: 4, hp: 40, speed: 8.5, burstSpeed: 17,
@@ -556,7 +556,7 @@ export const ENEMIES = [
             { name: "backstab", dmg: 30, note: "3× stealth opener" },
             { name: "flurry", dmg: 6, hits: 4, note: "soot slip dodges next projectile" }],
         telegraphMs: [500, 550],
-        special: "Soot veil: heat-shimmer-only visibility while stationary/walking; punishes cast/carve commits. Wave/Vortex clipping the shimmer strips veil 6 s" },
+        special: "Soot veil: only a shimmer while it stalks; strikes when you cast or carve. Any hit strips the veil for 6 s." },
 
     { key: "sootStalker", name: "Soot Stalker", realm: "ash", archetype: "ambusher",
         tier: TIER.LIGHT, cost: 3, hp: 70, speed: 7.0, submergedSpeed: 13,
@@ -565,7 +565,7 @@ export const ENEMIES = [
             { name: "eruptionPounce", dmg: 18, note: "knocks off surf line" },
             { name: "hookedRake", dmg: 8, hits: 2, note: "+Shredded: +15% dmg taken 4 s" }],
         telegraphMs: [550, 500],
-        special: "Ash-swimming: moving mound under the crust; untargetable submerged except Mini-Vortex on the mound (out, stunned). Pairs alternate opposite-side pounces" },
+        special: "Ash-swimming: a moving mound under the crust, where bolts mostly miss. A Wave, Spikes or a Vortex throws it out, dazed." },
 
     { key: "scorchWarden", name: "Scorch Warden", realm: "ash", archetype: "warden",
         tier: TIER.HEAVY, cost: 5, hp: 480, speed: 3.0, perceptionM: 35,
@@ -575,7 +575,7 @@ export const ENEMIES = [
             { name: "chainDrag", dmg: 0, note: "reels 6 m — break with perpendicular dash; 14 m range" },
             { name: "suppressionStomp", dmg: 16, note: "5 m, interrupts casts" }],
         telegraphMs: [1100, 1000, 900], red: [1],
-        special: "Warding rune field: 12 m zone, player spell dmg -30%, vortex durations halved. Bolts from OUTSIDE hit full — range discipline" },
+        special: "Warding ring: your spells lose a third of their force inside its 9 m circle; bolts from outside hit in full. Its chain marks a line, then drags you in: slip it or jump it. Stun it and the ring goes out." },
 
     { key: "volcanicPlateKnight", name: "Volcanic Plate Knight", realm: "ash", archetype: "boss",
         tier: TIER.BOSS, cost: 40, hp: 3000, speed: 1.8, perceptionM: 35,

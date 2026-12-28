@@ -73,10 +73,10 @@
  *     spawns span most of the band by construction rather than by luck. Slot 1
  *     keeps its FAR anchor (the density directive's surrounding pressure) with
  *     its own ±60° wheel.
- *   COMPOSITION — one or two members of every pack are swapped for a
- *     different unit OF THE SAME §6.1 COST from the same realm's pack pool, so
- *     the budget the §6.2 row was authored at is preserved exactly while the
- *     silhouette mix changes.
+ *   VARIETY   — the packs live in `packs.js`: at least ten a realm, each with
+ *     its own shape and plan (`squads.js` runs it). The same pack never comes
+ *     twice running, a different KIND of plan is preferred, and half of them
+ *     arrive mirrored.
  *   CADENCE   — the breather between packs is no longer a flat 1.5–2.5 s. An
  *     "excitement" scalar in [-1, 1] decays toward 0 and is nudged on every
  *     pack END: a FAST, CLEAN clear (inside FAST_CLEAR_S with little damage
@@ -99,7 +99,7 @@
  *                                    cleared-area locks, honours the 25 m
  *                                    exclusions.
  *   spawnRoam(far)                   run the REAL roam path once (bearing
- *                                    wheel + composition jitter + gates), the
+ *                                    wheel + gates), the
  *                                    way the frame would — the rhythm probe's
  *                                    entry point.
  *   spawnAt("rimeImp", x, z, level)  one untracked unit at an explicit spot;
@@ -127,6 +127,7 @@
 import { S } from "../core/settings.js";
 import { TIER, PRESSURE } from "./combatData.js";
 import { rngNext, rngSeed } from "../core/rng.js";
+import { PACKS } from "./packs.js";
 
 /** TEST mode's effective level: opens every realm's pack table at once for a
  *  testing session (owner 2026-08-16). */
@@ -145,9 +146,8 @@ const EXCLUDE_SQ = EXCLUDE_M * EXCLUDE_M;
 const RESPAWN_S = 90;
 /** "Area" radius = the §4.3 ambient leash-anchor radius (40 m). */
 const AREA_R_SQ = 40 * 40;
-/** §6.1 spawn stagger per unit: 0.5–2 s. */
-const STAGGER_MIN = 0.5;
-const STAGGER_MAX = 2.0;
+/** A pack arrives as one shape: its bodies stand up within a second. */
+const STAGGER_S = 0.1;
 /** Breather between ambient packs. §6.1 said 3–5 s; the owner found the
  *  resulting field sparse — halved 2026-08-13 (density directive). This band
  *  is now the NEUTRAL centre of the rhythm range below (owner 2026-08-16). */
@@ -169,9 +169,7 @@ const EXCITE_DECAY = 0.03;
  *  of the FAR bearing so the surrounding pressure still comes from behind. */
 const BEAR_SPREAD_0 = 2.0944;
 const BEAR_SPREAD_1 = 1.0472;
-/** Members swapped per pack, and the rhythm ring's depth. */
-const MIX_MIN = 1;
-const MIX_MAX = 2;
+/** The rhythm ring's depth. */
 const RHYTHM_LOG = 8;
 /** Alive caps per realm — owner density directive 2026-08-13, raised from
  *  §8.2's 6/8/8 so two concurrent packs fit (ENEMY_MAX 24; never near it). */
@@ -187,10 +185,8 @@ const TWO_PACK_MARGIN = 2;
 const SLOT_N = 2;
 
 // ------------------------------------------------- implementation constants
-/** Pack members scatter on a 3–6 m ring around the anchor (impl choice —
- *  inside the §3.1 4–8 m orbit band so the pack coheres on arrival). */
-const SCATTER_MIN = 3;
-const SCATTER_MAX = 6;
+/** The widest a pack stands from its middle, m (packs.js). */
+const PACK_R = 12;
 /** Anchor candidates tried per frame before backing off 1 s (impl choice). */
 const PLACE_TRIES = 5;
 /** Bearing jitter for retry candidates, radians (impl choice, ≈ ±29°). */
@@ -200,96 +196,20 @@ const RETRY_S = 0.5;
 /** Blocked spawn points get pushed out to 30 m from the player (impl —
  *  25 m exclusion + 5 m so a step toward it cannot re-violate instantly). */
 const PUSH_OUT_M = 30;
-/** Anchor-vs-shrine margin: 25 m exclusion + the 6 m scatter ring, so no
+/** Anchor-vs-shrine margin: 25 m exclusion + the widest pack, so no
  *  member point can ever land at the spawn shrine (derived, not tuned). */
-const SHRINE_MARGIN = EXCLUDE_M + SCATTER_MAX;
+const SHRINE_MARGIN = EXCLUDE_M + PACK_R;
 /** Queue/member slots per pack. Largest §6.2 pack is 6 units; 8 is margin. */
 const MAX_PACK = 8;
 /** Blip pool size. Registry MAX is 96 but live enemies cap at 12. */
 const BLIP_MAX = 32;
+/** Called help comes up this far from the player, past the spawn exclusion. */
+const CALL_M = 32;
 /** Cleared-area ring buffer depth. */
 const MAX_AREAS = 8;
 
-/**
- * §6.2 pack tables. Cold and the Sand/Ash rows are transcribed from
- * _spec/COMBAT_DESIGN.md §6.2 verbatim (compositions and budgets); the one
- * addition is Sand's "Shroud Hunt" — §4.3 names the Dust Stalker as Sand's
- * designated pursuer but no §6.2 sand row fields him, which would leave
- * Sand's anti-kite mechanic unreachable in ambient play, so it mirrors
- * Cold's "The Hunt" composition grammar at matched budget.
- *
- * `gate` = minimum band-clamped player level. Cold gates derive from the
- * PROGRESSION §7 unlock-precedes-teacher schedule (Mini-Vortex L2 before
- * "The Hunt"; Spikes L4 before "Glacier Line"/"Ritual Circle"; Great Vortex
- * L6 before the late elite pack). Sand/Ash gates are laid across their
- * bands (Sand 8–20, Ash 18–30) the way Cold's span 1–10: entry packs at the
- * floor, the flagship/teaching packs a step in, elites late. All spells are
- * unlocked by L8, so no Sand/Ash gate waits on a teacher — only on band
- * depth. Roster keys must match combat/enemies.js and the data tables
- * exactly (scourScout, hourglassAutomaton and scorpionHusk render through
- * their MESH_REUSE hosts — roster.js BODY_BY_KEY resolves all three).
- * @type {{name:string, realm:string, gate:number, budget:number,
- *         units:string[]}[]}
- */
-const PACKS = [
-    // ---- Cold (§6.2, budgets 6→14) ----
-    // FODDER PRESSURE (owner 2026-08-16): cold's two ENTRY packs each carry
-    // +2 rime imps over the §6.2 row, budget +2 each — the spec pillar is
-    // "standing still must be dangerous" and the entry band was the one place
-    // a planted player could out-trade the field without moving.
-    { name: "Imp Warren", realm: "cold", gate: 1, budget: 10,
-        units: ["rimeImp", "rimeImp", "rimeImp", "rimeImp", "rimeImp",
-            "hoarfrostSprite", "rimeImp", "rimeImp"] },
-    { name: "The Hunt", realm: "cold", gate: 2, budget: 11,
-        units: ["frostStalker", "frostStalker", "rimeImp", "rimeImp",
-            "rimeImp", "rimeImp", "rimeImp"] },
-    { name: "Ritual Circle", realm: "cold", gate: 4, budget: 11,
-        units: ["rimeboundCultist", "hailPlateGuard", "rimeImp", "rimeImp",
-            "rimeImp"] },
-    { name: "Glacier Line", realm: "cold", gate: 4, budget: 14,
-        units: ["glacierBrute", "rimeboundCultist", "hoarfrostSprite",
-            "hoarfrostSprite"] },
-    { name: "Scout Screen", realm: "cold", gate: 1, budget: 2,
-        units: ["glassRevenant"] },
-    { name: "Elite Hunt", realm: "cold", gate: 6, budget: 12,
-        units: ["moraineColossus", "blizzardAssassin"] },
-
-    // ---- Sand (§6.2, budgets 8→17) ----
-    { name: "Mound Field", realm: "sand", gate: 8, budget: 8,
-        units: ["duneImp", "duneImp", "duneImp", "duneImp", "duneImp",
-            "scorpionHusk"] },
-    { name: "Shroud Hunt", realm: "sand", gate: 9, budget: 9,
-        units: ["dustStalker", "dustStalker", "duneImp", "duneImp",
-            "duneImp"] },
-    { name: "Glass Patrol", realm: "sand", gate: 9, budget: 10,
-        units: ["hourglassAutomaton", "duneImp", "duneImp"] },
-    { name: "Bandit Doctrine", realm: "sand", gate: 10, budget: 15,
-        units: ["windscourBandit", "windscourBandit", "windscourBandit",
-            "windscourBandit", "dustMage"] },
-    { name: "Watch Post", realm: "sand", gate: 12, budget: 14,
-        units: ["duneSentinel", "scourScout", "scourScout"] },
-    { name: "Brass Wall", realm: "sand", gate: 12, budget: 14,
-        units: ["duneBrute", "windscourBandit", "windscourBandit",
-            "dustMage"] },
-
-    // ---- Ash (§6.2, budgets 10→22; Slope Chase is the sub-floor
-    //      "handshake" arrival pack by design) ----
-    { name: "Slope Chase", realm: "ash", gate: 18, budget: 9,
-        units: ["scorchRaider", "scorchRaider", "scorchRaider",
-            "smokeMage"] },
-    { name: "Pall Trap", realm: "ash", gate: 19, budget: 12,
-        units: ["smokeMage", "sootStalker", "sootStalker", "cinderImp",
-            "cinderImp", "cinderImp"] },
-    { name: "Beacon Route", realm: "ash", gate: 20, budget: 12,
-        units: ["cinderSentinel", "scorchRaider", "scorchRaider"] },
-    { name: "Jailer Camp", realm: "ash", gate: 22, budget: 12,
-        units: ["scorchWarden", "smokeMage", "cinderImp", "cinderImp",
-            "cinderImp", "cinderImp"] },
-    { name: "Widowmaker", realm: "ash", gate: 24, budget: 12,
-        units: ["sootAssassin", "slagBrute", "smokeMage"] },
-];
-
-const TWO_PI = Math.PI * 2;
+/** Names of the packs each realm remembers having sent last. */
+const REMEMBER = 2;
 
 /** Hashed 0..1 from an integer — the deterministic stand-in for Math.random
  *  on the rhythm's choices, so two runs of the probe see the same wheel.
@@ -347,6 +267,10 @@ export class Encounters {
                 qX: new Float32Array(MAX_PACK),
                 qZ: new Float32Array(MAX_PACK),
                 qAt: new Float64Array(MAX_PACK),
+                /** Place in the shape (packs.js row), -1 = called in late. */
+                qPlace: new Int8Array(MAX_PACK),
+                qHp: new Float32Array(MAX_PACK),
+                pack: null,
                 qCount: 0, qNext: 0,
                 nextAt: 0,
                 // Rhythm bookkeeping: when this pack was queued and how much
@@ -393,22 +317,16 @@ export class Encounters {
         this._lastHp = -1;
         /** Bearing wheel step, per slot. */
         this._bearSeq = [0, 0];
-        /** Composition-jitter step. */
-        this._mixSeq = 0;
+        /** What came last, per realm, newest first. @type {Record<string, (object|null)[]>} */
+        this._recent = { cold: [null, null], sand: [null, null], ash: [null, null] };
+        this._mirror = 0;
         /** The director's own deterministic random stream (core/rng.js):
-         *  pack pick, anchor jitter, scatter ring, stagger and the spawn-level
+         *  pack pick, anchor jitter and the spawn-level
          *  roll. Fixed seed, so two directors fed the same frames make the
          *  same choices (ARCHITECTURE §6: no Math.random); the draws are the
          *  same [0, 1) uniform the platform RNG returned. */
         this._rng = new Uint32Array(1);
         this._rng[0] = rngSeed(0x454e43, 0x4f554e54);
-        /** Scratch member list for the composition jitter (no per-spawn
-         *  array allocation). @type {(string|null)[]} */
-        this._mix = new Array(MAX_PACK).fill(null);
-        /** Per-realm cost buckets: cost -> keys drawn from THAT realm's own
-         *  §6.2 rows, so a swap can never field a unit the realm's tables do
-         *  not already use. Built once. @type {Record<string, string[][]>} */
-        this._costPool = this._buildCostPool();
         /** The rhythm log the probe reads — fixed-size, mutated in place. */
         this.rhythm = {
             n: 0,
@@ -422,6 +340,8 @@ export class Encounters {
         };
 
         this._applyFodderPressure();
+        const sq = enemies && enemies.squads;
+        if (sq) sq.onCall = (k) => this._reinforce(k);
     }
 
     /**
@@ -460,36 +380,6 @@ export class Encounters {
         }
         /** Records stamped — the probe's proof the pass ran. */
         this.fodderPressureUnits = n;
-    }
-
-    /**
-     * Cost buckets per realm, from the pack tables themselves: every key any
-     * of that realm's §6.2 rows fields, grouped by its combatData cost. A
-     * composition swap draws from the bucket of the member it replaces, so the
-     * pack's authored budget is unchanged by construction.
-     * @returns {Record<string, string[][]>}
-     */
-    _buildCostPool() {
-        const rows = (this.data && this.data.ENEMIES) || [];
-        const costOf = Object.create(null);
-        for (let i = 0; i < rows.length; i++) costOf[rows[i].key] = rows[i].cost;
-        /** @type {Record<string, string[][]>} */
-        const pool = { cold: [], sand: [], ash: [] };
-        for (let p = 0; p < PACKS.length; p++) {
-            const realm = PACKS[p].realm;
-            const bucket = pool[realm];
-            if (!bucket) continue;
-            const units = PACKS[p].units;
-            for (let u = 0; u < units.length; u++) {
-                const key = units[u];
-                const c = costOf[key];
-                if (!(c > 0)) continue;
-                if (!bucket[c]) bucket[c] = [];
-                if (bucket[c].indexOf(key) < 0) bucket[c].push(key);
-            }
-        }
-        this._costOf = costOf;
-        return pool;
     }
 
     /** Name of a live pack (slot 0 first), for probes and the realm audit.
@@ -558,7 +448,7 @@ export class Encounters {
                     this._recordArea(sl.x, sl.z);
                 }
                 sl.active = false;
-                sl.name = null;
+                sl.name = null; sl.pack = null;
                 sl.qCount = 0;
                 sl.qNext = 0;
                 sl.nextAt = this.time + this._breatherFor(sl);
@@ -608,12 +498,7 @@ export class Encounters {
         if (p < 0) return false;
         if (!this._findAnchor(true, false)) return false;
         this._clearAll();
-        // EXACT: the force path delivers the NAMED row verbatim. The roam
-        // path's composition jitter would quietly swap a member for another
-        // unit of the same cost, and a probe that asked for "The Hunt"
-        // because it needs its two stalkers must get its two stalkers
-        // (_harness/qa_flee.py). Rhythm is for the field, not for the fixture.
-        this._queuePack(this._slots[0], p, this._ax, this._az, true);
+        this._queuePack(this._slots[0], PACKS[p], this._ax, this._az, false);
         return true;
     }
 
@@ -761,8 +646,9 @@ export class Encounters {
             // unit key here read SCALING.bands["rime_imp"] and crashed boot.
             const lv = this.data.enemyLevelFor(this.realm, this._level(),
                 rngNext(this._rng, 0));
-            const id = this.enemies.spawn(key, x, z, lv);
+            const id = this.enemies.spawn(key, x, z, lv, sl.qHp[i]);
             if (typeof id !== "number" || id <= 0) continue; // runtime full
+            this._enlist(sl, id, sl.qPlace[i]);
 
             for (let k = 0; k < MAX_PACK; k++) {
                 if (sl.mIds[k] < 0) {
@@ -822,28 +708,66 @@ export class Encounters {
         return b;
     }
 
-    /** Pick an eligible pack (gate vs band-clamped level, uniform) and queue
-     *  it into `sl` at a fresh anchor; on placement failure back off 1 s.
-     *  `far` = anchor on the reverse bearing (slot 1). @returns {void} */
+    /**
+     * Send a pack the player's level has opened, never one of the last two, and
+     * one with a different plan from the last when there is any. A pack that
+     * would not fit whole under the alive cap waits: half a shape says nothing.
+     * `far` = anchor on the reverse bearing (slot 1). @returns {void}
+     */
     _tryRoamSpawn(sl, far) {
-        const lv = this._effLevel();
-        let n = 0;
+        const lv = this._effLevel(), room = (ALIVE_CAP[this.realm] || 8) - this._totalLive();
+        const last = this._recent[this.realm];
+        const other = this._slots[sl === this._slots[0] ? 1 : 0].pack;
+        let pick = null, n = 0, best = -1;
         for (let i = 0; i < PACKS.length; i++) {
-            if (PACKS[i].realm === this.realm && PACKS[i].gate <= lv) n++;
+            const P = PACKS[i];
+            if (P.realm !== this.realm || P.gate > lv || P.units.length > room) continue;
+            if (P === last[0] || P === other) continue;
+            // 2 = new in name and in kind, 1 = new in name, 0 = the one before last.
+            const fresh = P === last[1] ? 0 : (last[0] !== null && P.plan === last[0].plan) ||
+                (other !== null && P.plan === other.plan) ? 1 : 2;
+            if (fresh < best) continue;
+            if (fresh > best) { best = fresh; n = 0; }
+            n++;
+            if (rngNext(this._rng, 0) * n < 1) pick = P;
         }
-        if (n === 0) return;
-        if (!this._findAnchor(false, far)) {
+        if (pick === null || !this._findAnchor(false, far)) {
             sl.nextAt = this.time + 1;
             return;
         }
-        let r = (rngNext(this._rng, 0) * n) | 0;
-        for (let i = 0; i < PACKS.length; i++) {
-            if (PACKS[i].realm !== this.realm || PACKS[i].gate > lv) continue;
-            if (r === 0) {
-                this._queuePack(sl, i, this._ax, this._az);
+        for (let m = REMEMBER - 1; m > 0; m--) last[m] = last[m - 1];
+        last[0] = pick;
+        this._queuePack(sl, pick, this._ax, this._az, (this._mirror++ & 1) === 1);
+    }
+
+    /** Give a fresh body its place in the pack. */
+    _enlist(sl, id, place) {
+        const e = this.enemies;
+        if (!e.squads) return;
+        for (let i = 0; i < e.id.length; i++) {
+            if (e.alive[i] && e.id[i] === id) {
+                e.squads.join(i, sl === this._slots[0] ? 0 : 1, place);
                 return;
             }
-            r--;
+        }
+    }
+
+    /** A lookout got its call out: a few more come from behind the pack. */
+    _reinforce(k) {
+        const sl = this._slots[k], P = sl.pack;
+        if (!sl.active || P === null || P.call === null || sl.qCount !== 0) return;
+        const p = this.controller.position;
+        let dx = sl.x - p.x, dz = sl.z - p.z;
+        const d = Math.sqrt(dx * dx + dz * dz) || 1;
+        dx /= d; dz /= d;
+        const m = Math.min(P.call.length, MAX_PACK - sl.live);
+        for (let n = 0; n < m; n++) {
+            const q = sl.qCount++, s = (n - (m - 1) / 2) * 4;
+            sl.qKey[q] = P.call[n];
+            sl.qX[q] = p.x + dx * CALL_M - dz * s;
+            sl.qZ[q] = p.z + dz * CALL_M + dx * s;
+            sl.qAt[q] = this.time + n * STAGGER_S;
+            sl.qPlace[q] = -1; sl.qHp[q] = 1;
         }
     }
 
@@ -873,7 +797,7 @@ export class Encounters {
         }
         sl.live = 0; sl.dead = 0; sl.desp = 0;
         sl.qCount = 0; sl.qNext = 0;
-        sl.active = false; sl.name = null;
+        sl.active = false; sl.name = null; sl.pack = null;
     }
 
     /**
@@ -954,78 +878,44 @@ export class Encounters {
     }
 
     /**
-     * Queue a pack's units into a slot on the 3–6 m scatter ring around the
-     * anchor with the §6.1 stagger: first unit immediate, each next
-     * +0.5–2 s.
-     * @param {{qKey:(string|null)[], qX:Float32Array, qZ:Float32Array,
-     *          qAt:Float64Array, qCount:number, qNext:number,
-     *          active:boolean, x:number, z:number, name:(string|null),
-     *          dead:number, desp:number}} sl
-     * @param {number} p index into PACKS
+     * Queue a pack into a slot, each body at its own place in the pack's shape,
+     * the shape turned to face the player.
+     * @param {any} sl @param {any} P row of PACKS
      * @param {number} ax @param {number} az
-     * @param {boolean} [exact] true = the row's composition verbatim (the
-     *   `spawnPack` fixture path); omitted = the roam path's jitter
+     * @param {boolean} mirror left for right
      * @returns {void}
      */
-    _queuePack(sl, p, ax, az, exact) {
-        const pack = PACKS[p];
-        const n = Math.min(pack.units.length, MAX_PACK);
-        const units = exact ? pack.units : this._jitterComposition(pack, n);
-        const phase = rngNext(this._rng, 0) * TWO_PI;
-        let t = this.time;
-        sl.qCount = 0;
-        sl.qNext = 0;
-        for (let i = 0; i < n && sl.qCount < MAX_PACK; i++) {
-            const a = phase + (i / n) * TWO_PI;
-            const r = SCATTER_MIN + rngNext(this._rng, 0) * (SCATTER_MAX - SCATTER_MIN);
-            const q = sl.qCount++;
-            sl.qKey[q] = units[i];
-            sl.qX[q] = ax + Math.cos(a) * r;
-            sl.qZ[q] = az + Math.sin(a) * r;
-            sl.qAt[q] = t;
-            t += STAGGER_MIN + rngNext(this._rng, 0) * (STAGGER_MAX - STAGGER_MIN);
+    _queuePack(sl, P, ax, az, mirror) {
+        const n = Math.min(P.units.length, MAX_PACK);
+        const p = this.controller.position;
+        let fx = p.x - ax, fz = p.z - az;
+        const fl = Math.sqrt(fx * fx + fz * fz) || 1;
+        fx /= fl; fz /= fl;
+        const flip = mirror ? -1 : 1;
+        for (let i = 0; i < n; i++) {
+            const rr = P.right[i] * flip;
+            sl.qKey[i] = P.units[i];
+            sl.qX[i] = ax - fz * rr + fx * P.fwd[i];
+            sl.qZ[i] = az + fx * rr + fz * P.fwd[i];
+            sl.qAt[i] = this.time + i * STAGGER_S;
+            sl.qPlace[i] = i;
+            sl.qHp[i] = P.hp[i];
         }
+        sl.qCount = n;
+        sl.qNext = 0;
+        sl.pack = P;
         sl.x = ax;
         sl.z = az;
         sl.active = true;
-        sl.name = pack.name;
+        sl.name = P.name;
         sl.dead = 0;
         sl.desp = 0;
         sl.startedAt = this.time;
         sl.dmgAt0 = this._dmgTotal;
+        const sq = this.enemies.squads;
+        if (sq) sq.begin(sl === this._slots[0] ? 0 : 1, P, ax, az, p.x, p.z, flip);
         this.packsSpawned++;
         this._logSpawn(sl, n);
-    }
-
-    /**
-     * RHYTHM, composition half: copy the row's units into the scratch list and
-     * swap MIX_MIN..MIX_MAX of them for a different unit of the SAME §6.1
-     * cost from the same realm's pool. Same budget, different pack.
-     * @param {{units:string[], realm:string}} pack @param {number} n
-     * @returns {(string|null)[]} the scratch list (valid until the next call)
-     */
-    _jitterComposition(pack, n) {
-        const mix = this._mix;
-        for (let i = 0; i < n; i++) mix[i] = pack.units[i];
-        const pool = this._costPool[pack.realm];
-        if (!pool) return mix;
-        const seq = this._mixSeq++;
-        const swaps = MIX_MIN +
-            ((hash01(seq * 5 + 1) * (MIX_MAX - MIX_MIN + 1)) | 0);
-        for (let s = 0; s < swaps; s++) {
-            const at = (hash01(seq * 11 + s * 3 + 7) * n) | 0;
-            const key = mix[at];
-            const bucket = pool[this._costOf[key]];
-            if (!bucket || bucket.length < 2) continue;
-            // Walk from a hashed start to the first key that differs — a
-            // rejection loop would be unbounded, this one is O(bucket).
-            const start = (hash01(seq * 23 + s * 13 + 2) * bucket.length) | 0;
-            for (let b = 0; b < bucket.length; b++) {
-                const cand = bucket[(start + b) % bucket.length];
-                if (cand !== key) { mix[at] = cand; break; }
-            }
-        }
-        return mix;
     }
 
     /** Record one spawn in the rhythm log (bearing, offset, composition).
@@ -1095,7 +985,7 @@ export class Encounters {
             sl.qCount = 0;
             sl.qNext = 0;
             sl.active = false;
-            sl.name = null;
+            sl.name = null; sl.pack = null;
         }
     }
 

@@ -21,6 +21,32 @@ class Tape {
         this.sr = sr;
         this.d = new Float32Array(Math.ceil(sec * sr));
         this.s = seed >>> 0 || 1;
+        /** Steps still to run, in order, and the running one. */
+        this.steps = [];
+        this.job = null;
+    }
+
+    tone(o) { this.steps.push(o, false); return this; }
+    noise(o) { this.steps.push(o, true); return this; }
+
+    /**
+     * Work through the steps for about this many samples. Long cues cost 0.1 s
+     * and more in one go, which was a visible stop; in slices nobody sees them.
+     * @param {number} samples
+     * @returns {boolean} true when nothing is left
+     */
+    run(samples) {
+        while (samples > 0) {
+            if (!this.job) {
+                if (!this.steps.length) return true;
+                const o = this.steps.shift(), noisy = this.steps.shift();
+                this.job = { o, noisy, i: 0, ph: 0, lo: 0, band: 0 };
+            }
+            const j = this.job, from = j.i;
+            if (j.noisy ? this._noise(j, samples) : this._tone(j, samples)) this.job = null;
+            samples -= j.i - from + 1;
+        }
+        return !this.job && !this.steps.length;
     }
 
     rnd() {
@@ -34,12 +60,13 @@ class Tape {
      *          k?:number,shape?:string,vib?:number,vrate?:number}} o
      *        k = decay steepness over the duration (0 = held)
      */
-    tone(o) {
-        const sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
+    _tone(j, most) {
+        const o = j.o, sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
         const f1 = o.f1 || o.f0, ratio = f1 / o.f0, a = Math.max(0.001, o.a || 0.004) * sr;
         const k = o.k === undefined ? 4 : o.k, rel = Math.min(n * 0.3, 0.03 * sr);
-        let ph = 0;
-        for (let i = 0; i < n && i0 + i < this.d.length; i++) {
+        const last = Math.min(n, this.d.length - i0), stop = Math.min(last, j.i + most);
+        let ph = j.ph;
+        for (let i = j.i; i < stop; i++) {
             const u = i / n;
             let f = ratio === 1 ? o.f0 : o.f0 * Math.pow(ratio, u);
             if (o.vib) f *= 1 + o.vib * Math.sin(TAU * (o.vrate || 6) * i / sr);
@@ -51,7 +78,8 @@ class Tape {
             else if (o.shape === "square") v = (Math.sin(ph) + Math.sin(3 * ph) / 3 + Math.sin(5 * ph) / 5) * 0.85;
             this.d[i0 + i] += v * e * o.g;
         }
-        return this;
+        j.i = Math.max(j.i, stop); j.ph = ph;
+        return stop >= last;
     }
 
     /** Glass bell: inharmonic partials. */
@@ -67,12 +95,13 @@ class Tape {
      * @param {{at?:number,dur:number,f0:number,f1?:number,q?:number,g:number,
      *          a?:number,k?:number,rise?:boolean}} o
      */
-    noise(o) {
-        const sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
+    _noise(j, most) {
+        const o = j.o, sr = this.sr, n = Math.floor(o.dur * sr), i0 = Math.floor((o.at || 0) * sr);
         const f1 = o.f1 || o.f0, q = 1 / (o.q || 1), a = Math.max(0.001, o.a || 0.003) * sr;
         const k = o.k === undefined ? 4 : o.k, rel = Math.min(n * 0.3, 0.02 * sr);
-        let lo = 0, band = 0;
-        for (let i = 0; i < n && i0 + i < this.d.length; i++) {
+        const last = Math.min(n, this.d.length - i0), stop = Math.min(last, j.i + most);
+        let lo = j.lo, band = j.band;
+        for (let i = j.i; i < stop; i++) {
             const u = i / n;
             const f = 2 * Math.sin(Math.PI * Math.min(sr * 0.16, o.f0 * Math.pow(f1 / o.f0, u)) / sr);
             lo += f * band;
@@ -82,7 +111,8 @@ class Tape {
             if (i > n - rel) e *= (n - i) / rel;
             this.d[i0 + i] += band * e * o.g * Math.min(1, q * 1.4);
         }
-        return this;
+        j.i = Math.max(j.i, stop); j.lo = lo; j.band = band;
+        return stop >= last;
     }
 
     /** Normalise to `peak`, and end on true silence. */
@@ -115,7 +145,7 @@ export const CUES = {
     // ---- lock-on
     lock_on: [0.22, 0.32, 0, 0.08, (t) => t.tone({ dur: 0.06, f0: 880, g: 0.8 }).tone({ at: 0.06, dur: 0.13, f0: 1318.5, g: 1 }).noise({ dur: 0.02, f0: 6000, q: 2, g: 0.5 })],
     lock_off: [0.2, 0.24, 0, 0.08, (t) => t.tone({ dur: 0.06, f0: 1046.5, g: 0.8 }).tone({ at: 0.06, dur: 0.11, f0: 698.5, g: 0.7 })],
-    lock_switch: [0.09, 0.22, 0, 0.07, (t) => t.tone({ dur: 0.05, f0: 1174.7, g: 1 }).noise({ dur: 0.015, f0: 5000, q: 2, g: 0.6 })],
+    lock_switch: [0.09, 0.32, 0, 0.07, (t) => t.tone({ dur: 0.05, f0: 1174.7, g: 1 }).noise({ dur: 0.015, f0: 5000, q: 2, g: 0.6 })],
 
     // ---- interface
     ui_hover: [0.06, 0.12, 0, 0.05, (t) => t.tone({ dur: 0.045, f0: 2093, g: 1, k: 5 })],
@@ -188,11 +218,11 @@ export const CUES = {
     }, 0.45],
 
     // ---- enemies by size: the wind-up before a blow, and the fall
-    windup_s: [0.2, 0.30, 1, 0.09, (t) => t.tone({ dur: 0.16, f0: 1050, f1: 1700, g: 0.8, vib: 0.06, vrate: 34, k: 2 }).noise({ dur: 0.14, f0: 3600, q: 4, g: 0.5 })],
-    windup_m: [0.34, 0.36, 1, 0.1, (t) => t.tone({ dur: 0.3, f0: 320, f1: 520, g: 0.8, shape: "saw", vib: 0.05, vrate: 24, a: 0.08, k: 1.5 }).noise({ dur: 0.3, f0: 900, f1: 1700, q: 3, g: 0.45, a: 0.1, k: 1 })],
+    windup_s: [0.2, 0.46, 1, 0.09, (t) => t.tone({ dur: 0.16, f0: 1050, f1: 1700, g: 0.8, vib: 0.06, vrate: 34, k: 2 }).noise({ dur: 0.14, f0: 3600, q: 4, g: 0.5 })],
+    windup_m: [0.34, 0.46, 1, 0.1, (t) => t.tone({ dur: 0.3, f0: 320, f1: 520, g: 0.8, shape: "saw", vib: 0.05, vrate: 24, a: 0.08, k: 1.5 }).noise({ dur: 0.3, f0: 900, f1: 1700, q: 3, g: 0.45, a: 0.1, k: 1 })],
     windup_l: [0.55, 0.46, 2, 0.14, (t) => t.tone({ dur: 0.52, f0: 88, f1: 150, g: 1, shape: "saw", vib: 0.04, vrate: 17, a: 0.15, k: 1 }).noise({ dur: 0.5, f0: 260, f1: 620, q: 2, g: 0.7, a: 0.2, k: 1 }), 0.15],
-    death_s: [0.35, 0.34, 1, 0.07, (t) => t.tone({ dur: 0.18, f0: 900, f1: 280, g: 0.7, k: 3 }).noise({ dur: 0.3, f0: 4200, f1: 1200, q: 1.3, g: 0.9, k: 5 })],
-    death_m: [0.6, 0.44, 1, 0.09, (t) => t.tone({ dur: 0.34, f0: 330, f1: 80, g: 0.9, shape: "saw", k: 3 }).noise({ dur: 0.55, f0: 2200, f1: 300, q: 1, g: 1, k: 4 })],
+    death_s: [0.35, 0.50, 1, 0.07, (t) => t.tone({ dur: 0.18, f0: 900, f1: 280, g: 0.7, k: 3 }).noise({ dur: 0.3, f0: 4200, f1: 1200, q: 1.3, g: 0.9, k: 5 })],
+    death_m: [0.6, 0.54, 1, 0.09, (t) => t.tone({ dur: 0.34, f0: 330, f1: 80, g: 0.9, shape: "saw", k: 3 }).noise({ dur: 0.55, f0: 2200, f1: 300, q: 1, g: 1, k: 4 })],
     death_l: [1.3, 0.58, 2, 0.15, (t) => t.tone({ dur: 0.8, f0: 160, f1: 34, g: 1, shape: "saw", k: 2.5 }).noise({ dur: 1.0, f0: 900, f1: 70, q: 0.8, g: 1, k: 3 }).tone({ at: 0.32, dur: 0.6, f0: 64, f1: 32, g: 0.9, k: 3 }), 0.2],
 
     // ---- the world
@@ -203,6 +233,20 @@ export const CUES = {
         return t;
     }, 0.4],
     portal_enter: [1.4, 0.56, 2, 1.0, (t) => t.noise({ dur: 1.3, f0: 4000, f1: 160, q: 1.6, g: 1, a: 0.25, k: 2 }).tone({ dur: 1.2, f0: 660, f1: 110, g: 0.5, k: 2 }), 0.4],
+    // ---- the story: people, errands, scenes
+    voice: [0.55, 0.26, 1, 0.5, (t) => t.tone({ dur: 0.5, f0: 392, g: 0.6, a: 0.05, vib: 0.008, k: 3 }).tone({ at: 0.03, dur: 0.45, f0: 588, g: 0.35, a: 0.06, k: 3.5 }).noise({ dur: 0.35, f0: 2600, f1: 1700, q: 3, g: 0.22, a: 0.08 })],
+    scene: [2.8, 0.42, 2, 2.0, (t) => {
+        t.tone({ dur: 2.7, f0: 73.4, g: 0.8, a: 0.5, k: 1.6 }).tone({ dur: 2.7, f0: 110, g: 0.5, a: 0.7, k: 1.8 });
+        return t.noise({ dur: 2.0, f0: 260, f1: 1500, q: 1.6, g: 0.4, a: 0.9, k: 1.6 }).bell(0.55, 440, 1.8, 0.3);
+    }, 0.25],
+    errand: [1.3, 0.44, 2, 0.8, (t) => t.bell(0, 440, 0.9, 0.9).bell(0.16, 660, 1.0, 0.8).tone({ dur: 1.1, f0: 220, g: 0.45, a: 0.12, k: 2.5 }).noise({ dur: 0.7, f0: 500, f1: 3000, q: 2.5, g: 0.35, a: 0.2, k: 2 }), 0.2],
+    errand_mark: [0.6, 0.42, 2, 0.12, (t) => t.bell(0, 880, 0.55, 1).bell(0.05, 1320, 0.5, 0.5).noise({ dur: 0.12, f0: 2400, q: 2, g: 0.3 })],
+    errand_bad: [0.6, 0.42, 3, 1.2, (t) => t.tone({ dur: 0.26, f0: 330, f1: 294, g: 1, shape: "saw", a: 0.01, k: 2 }).tone({ at: 0.24, dur: 0.34, f0: 247, f1: 220, g: 1, shape: "saw", a: 0.01, k: 2.5 })],
+    errand_done: [2.0, 0.50, 2, 1.0, (t) => t.bell(0, 440, 1.2, 0.9).bell(0.14, 554.4, 1.2, 0.8).bell(0.28, 660, 1.3, 0.8).bell(0.46, 880, 1.5, 0.9).tone({ dur: 1.8, f0: 110, g: 0.5, a: 0.15, k: 2.2 }), 0.3],
+    choice: [2.4, 0.52, 2, 1.0, (t) => t.tone({ dur: 2.2, f0: 98, g: 0.9, a: 0.03, k: 2.4 }).tone({ dur: 2.2, f0: 146.8, g: 0.5, a: 0.2, k: 2.2 }).bell(0.1, 587.3, 1.9, 0.7).bell(0.34, 880, 1.8, 0.6), 0.4],
+    // ---- the board
+    ride_land: [0.7, 0.46, 2, 0.25, (t) => t.tone({ dur: 0.22, f0: 120, f1: 46, g: 1, k: 3 }).noise({ dur: 0.62, f0: 900, f1: 4200, q: 1.2, g: 0.9, a: 0.05, k: 3 }).bell(0.05, 1174.7, 0.5, 0.18)],
+    ride_throw: [0.9, 0.46, 2, 0.6, (t) => t.noise({ dur: 0.8, f0: 380, f1: 3600, q: 1.5, g: 1, a: 0.12, k: 2 }).tone({ dur: 0.6, f0: 196, f1: 587, g: 0.55, a: 0.06, k: 2 })],
     trial_start: [0.7, 0.45, 2, 0.5, (t) => t.tone({ dur: 0.14, f0: 587.3, g: 1, shape: "square", k: 3 }).tone({ at: 0.16, dur: 0.14, f0: 587.3, g: 1, shape: "square", k: 3 }).tone({ at: 0.32, dur: 0.34, f0: 1174.7, g: 1, shape: "square", k: 3 })],
     trial_gate: [0.5, 0.40, 1, 0.08, (t) => t.bell(0, 1318.5, 0.45, 1).noise({ dur: 0.18, f0: 1200, f1: 4800, q: 2, g: 0.45 })],
     medal: [1.8, 0.52, 2, 0.8, (t) => {
@@ -215,14 +259,21 @@ export const CUES = {
 
 export const CUE_NAMES = Object.keys(CUES);
 
-/** Render one cue to mono PCM. Pure. */
-export function renderCue(name, sampleRate) {
+/** A tape holding every step of the cue, not yet run. */
+function openCue(name, sampleRate) {
     const c = CUES[name];
     let seed = 2166136261;
     for (let i = 0; i < name.length; i++) seed = Math.imul(seed ^ name.charCodeAt(i), 16777619) >>> 0;
     const t = new Tape(c[0], sampleRate, seed);
     c[4](t);
-    return t.done(c[1]);
+    return t;
+}
+
+/** Render one cue to mono PCM. Pure. */
+export function renderCue(name, sampleRate) {
+    const t = openCue(name, sampleRate);
+    while (!t.run(1e9));
+    return t.done(CUES[name][1]);
 }
 
 // ------------------------------------------------------------------- playback
@@ -230,6 +281,14 @@ export function renderCue(name, sampleRate) {
 /** Simultaneous cue voices. A new cue takes a free slot, else the oldest of
  *  the lowest priority; it is dropped if everything sounding outranks it. */
 export const CUE_VOICES = 10;
+
+/** Work per tick while the cues are made ahead of time. */
+const SLICE_MS = 5, SLICE_SAMPLES = 6000;
+/** Nearly every sound card runs at this; the browser converts for the rest. */
+const WARM_RATE = 48000;
+/** What a new run plays first is made first. */
+const FIRST = ["ui_confirm", "ui_hover", "shrine", "quest_step", "quest_done", "heartbeat", "windup_s", "death_s", "levelup"];
+const WARM_ORDER = FIRST.concat(CUE_NAMES.filter((n) => !FIRST.includes(n)));
 
 export class CueBank {
     constructor() {
@@ -246,6 +305,10 @@ export class CueBank {
         /** @type {(depth:number, seconds:number)=>void} music ducking hook */
         this.onDuck = null;
         this._warm = 0;
+        /** Finished sound data waiting for its buffer, and the cue being made. */
+        this._pcm = new Map();
+        this._open = null;
+        this._ticking = false;
     }
 
     attach(ctx, dest) {
@@ -260,23 +323,59 @@ export class CueBank {
             g.connect(p);
             this.voices.push({ g, p, src: null, until: 0, prio: 0, start: 0 });
         }
+        this.warm();
+    }
+
+    /** Make every cue ahead of time, a few milliseconds a tick. Starts at the
+     *  title, before there is an audio context, so play begins with them ready. */
+    warm() {
+        if (this._ticking) return;
+        this._ticking = true;
         this._warmStep();
     }
 
-    /** One buffer per idle tick: no hitch at unlock, nothing to build mid-fight. */
     _warmStep() {
-        if (this._warm >= CUE_NAMES.length) return;
-        this.buffer(CUE_NAMES[this._warm++]);
-        setTimeout(() => this._warmStep(), 40);
+        const end = performance.now() + SLICE_MS;
+        do {
+            if (!this._open) {
+                while (this._warm < WARM_ORDER.length && this._has(WARM_ORDER[this._warm])) this._warm++;
+                if (this._warm >= WARM_ORDER.length) { this._ticking = false; return; }
+                this._begin(WARM_ORDER[this._warm]);
+            }
+            if (this._open.tape.run(SLICE_SAMPLES)) this._finish();
+        } while (performance.now() < end);
+        setTimeout(() => this._warmStep(), 16);
+    }
+
+    _has(name) { return this._pcm.has(name) || this.buffers.has(name); }
+
+    _begin(name) {
+        const sr = this.ctx ? this.ctx.sampleRate : WARM_RATE;
+        this._open = { name, sr, tape: openCue(name, sr) };
+    }
+
+    _finish() {
+        const o = this._open;
+        this._open = null;
+        while (!o.tape.run(1e9));
+        this._pcm.set(o.name, { sr: o.sr, d: o.tape.done(CUES[o.name][1]) });
     }
 
     buffer(name) {
         let b = this.buffers.get(name);
         if (!b) {
-            const data = renderCue(name, this.ctx.sampleRate);
-            b = this.ctx.createBuffer(1, data.length, this.ctx.sampleRate);
-            b.getChannelData(0).set(data);
+            // Asked for before its turn: finish it now, and go back to the other one after.
+            if (!this._pcm.has(name)) {
+                const other = this._open && this._open.name !== name ? this._open : null;
+                if (!this._open || other) this._begin(name);
+                this._finish();
+                this._open = other;
+            }
+            const p = this._pcm.get(name);
+            b = this.ctx.createBuffer(1, p.d.length, p.sr);
+            b.getChannelData(0).set(p.d);
             this.buffers.set(name, b);
+            this._pcm.delete(name);
         }
         return b;
     }

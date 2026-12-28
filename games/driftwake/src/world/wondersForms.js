@@ -552,9 +552,11 @@ function firstWake(S) {
         len: 128, H: 74, back: 30, reach: 46, thick: 15, x0: 14, sweep: 16, nu: 44, nv: 52, drips: 26, sd: 4.4,
         o: { glow: (u, v) => 0.5 + 0.5 * sin(u * 34 + v * 9) > 0.93 ? 0.9 : 0.16 * ss(0.2, 0.7, v) },
     });
-    for (let k = -6; k <= 6; k++) { S.hull(-33 - Math.abs(k) * 0.8, k * 8.6, 10, 50, -0.1, 1, 0); }
+    // Solid from the hollow face to the snow of the back, two rows deep: with one
+    // row a ride from behind went 19 m into the ice and stuck there, unseen.
+    for (let k = -7; k <= 7; k++) { const a = Math.abs(k); S.hull(-30.5 - a * 1.1, k * 8.6, 11, 50, -0.1, 1, 0).hull(-53 + a * a * 0.08, k * 8.6, 12, a > 5 ? 16 : 30); }
     S.seat(-60, 20, 12); wave(S, { len: 70, H: 27, back: 14, reach: 20, thick: 8, x0: -62, nu: 26, nv: 22, sd: 9, drips: 8 });
-    for (let k = 0; k < 4; k++) S.hull(-80, 2 + k * 12, 8, 14);
+    for (let k = 0; k < 6; k++) S.hull(-86, -31 + k * 11, 10, 14);
     // the riders who rode it, small, under the lip
     for (let k = 0; k < 5; k++) { const x = 6 + k * 4.4, z = 40 - k * 5; S.seat(x, z, 1).hull(x, z, 1.2, 4).figure(x, z, 5.2, 0.4 - k * 0.1, { y: -0.6, lean: 0.25, mat: 1, gem: 0.9 }); }
 }
@@ -580,7 +582,7 @@ function sunderedGate(S) {
     // the missing arc hangs in pieces, slowly turning in its place
     seg(-0.50, -0.26, { bob: 0.55, out: 4, y: 3, jag: 2 }); seg(-0.16, 0.02, { bob: 0.9, out: 9, y: 4, z: -4, jag: 2 }); seg(0.12, 0.24, { bob: 0.7, out: 3, y: 1, z: 3, jag: 1.6 });
     for (let k = 0; k < 11; k++) { const a = -0.8 + k * 0.14, d = 16 + S.r(k) * 24; S.block(sin(a) * d, yc + cos(a) * d + 6, (S.r(k + 4) - 0.5) * 16, 1 + S.r(k + 8) * 1.7, 1.2 + S.r(k + 9), 1.2, S.r(k) * 3, S.r(k + 2), { bob: 0.4 + 0.6 * S.r(k + 5), jag: 0.8, glow: (t) => (t < 0.08 ? 0.9 : 0) }); }
-    for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) S.hull(s * (33 + Math.abs(k)), k * 3.4, 5, 30, s * 0.1, 1, 0);
+    for (const s of [-1, 1]) for (let k = -2; k <= 2; k++) S.hull(s * (33 + Math.abs(k)), k * 3.4, 5, 30, s * 0.1, 1, 0).hull(s * (43 - Math.abs(k)), k * 3.4, 5, 24);
     // stairs down into what is left of the threshold, and the two wardens of the door
     for (let k = 0; k < 5; k++) S.seat(0, 0, 16).block(0, -0.9 + k * 0.02, 13 + k * 5, 15 - k, 0.7 - k * 0.05, 2.3, 0, 0, { nu: 20, nv: 2 });
     for (const s of [-1, 1]) { const x = s * 27, z = 26; S.seat(x, z, 5).hull(x, z, 6, 24).figure(x, z, s < 0 ? 29 : 24, 0, { y: s < 0 ? -2 : -5, lean: 0.02, mat: 1, staffMat: 2, gem: 0.9 }); }
@@ -592,7 +594,7 @@ function brokenFurnace(S) {
     S.seat(0, 0, 26);
     for (let k = 0; k < n; k++) {
         const a = (k + 0.5) / n * TAU, H = [92, 70, 84, 58, 96, 38, 78][k], ca = cos(a), sa = sin(a), out = 27;
-        S.hull(ca * out, sa * out, 8.4, H * 0.7, -ca * 0.1, 1, -sa * 0.1);
+        S.hull(ca * (out + 2), sa * (out + 2), 10.6, H * 0.7, -ca * 0.1, 1, -sa * 0.1);
         S.loft({
             nu: 20, nv: 30, shape: SHAPE.box(0.72, 4), ref: [-sa, 0, ca], amp: 1.5, freq: 0.12, ridge: 0.6, amp2: 0.45, jag: H < 80 ? 9 : 5,
             path: (t, p) => { const w = out * (1 + 0.42 * sin(t * PI * 0.92)) * (1 - 0.70 * t * t); p[0] = ca * w; p[1] = -5 + (H + 5) * t; p[2] = sa * w; },

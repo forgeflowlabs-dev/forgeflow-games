@@ -102,14 +102,15 @@ export class Sculpt {
      *  rad(t, th)     half-size (metres) at t; multiplied by shape(th)
      *  shape          SHAPE.*; ref [x,y,z] = what the section's x axis leans to
      *  nu, nv         columns round, rows along
-     *  cap            'flat' closes both ends, 'none' leaves them (points)
+     *  cap            'flat' closes both ends, 'none' leaves them (points),
+     *                 'top' closes the far one with half the rings (small pieces)
      *  jag            metres a flat far end is broken by
      *  amp, freq      coarse displacement; amp2/freq2 the fine one; ridge 0..1
      *  mat 0..3, glow(t, th, x, y, z) 0..1, bob, squash
      */
     loft(o) {
         if (this.dry) return this;
-        const nu = o.nu || 12, nv = o.nv || 8, flat = o.cap !== "none";
+        const nu = o.nu || 12, nv = o.nv || 8, top = o.cap === "top", flat = o.cap !== "none" && !top;
         const shape = o.shape || SHAPE.round;
         // the section's x axis: given, or the axis the path runs least along
         o.path(0, this._a); o.path(1, this._b);
@@ -124,6 +125,7 @@ export class Sculpt {
             rows.push([t, 1]);
         }
         if (flat) rows.push([1, 0.9], [1, 0.5], [1, 0.0]);
+        if (top) rows.push([1, 0.86], [1, 0.0]);
         const nr = rows.length;
         const P = new Float32Array(nr * nu * 3), N = new Float32Array(nr * nu * 3);
         const T = [0, 0, 0], A = [0, 0, 0], B = [0, 0, 0], c = [0, 0, 0], c0 = [0, 0, 0], c1 = [0, 0, 0];

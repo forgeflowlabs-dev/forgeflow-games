@@ -223,7 +223,10 @@ export class Toasts {
                 broken: () => { if (this._bT > 0 && this._bT < BANNER_S - 1.3) this._bT = 0; },
                 skip: () => { if (this._bT > 0.25) this._bT = 0.25; return true; } });
             stage.add({ name: "toasts", rank: 30, long: false,
-                wants: () => this.live.length > 0 || this._ready(),
+                // Holding it, only what is on screen counts. One that came too late
+                // to join gives the stage back and asks again: it used to hold it
+                // unseen for ever, and no story line or journey's question came.
+                wants: () => this.live.length > 0 || (!stage.on("toasts") && this._ready()),
                 granted: () => this._admit() });
         }
         /** Probe surface: counts per kind, the last texts. */

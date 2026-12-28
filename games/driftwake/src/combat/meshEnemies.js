@@ -181,6 +181,7 @@ import { DRACOLoader } from "../../assets/vendor/three/examples/jsm/loaders/DRAC
 import { clone as cloneSkinned } from "../../assets/vendor/three/examples/jsm/utils/SkeletonUtils.js";
 
 import { S } from "../core/settings.js";
+import { REALMS } from "../world/realms.js";
 import { resolve, shader } from "../core/glsl.js";
 import { SPLITS } from "../render/shadows.js";
 import {
@@ -311,7 +312,7 @@ const FLINCH_W = 0.3;
 const TINT = {
     "cyan-emissive": [0.45, 0.95, 1.25],
     "glass-refractive": [0.80, 0.92, 1.10],
-    "sand-palette": [1.25, 1.05, 0.72],
+    "sand-palette": [1.60, 0.80, 0.42],
     "sand-brass": [1.30, 1.02, 0.55],
 };
 
@@ -667,6 +668,8 @@ export class MeshEnemies {
          *  it per realm, so it always stands off the ground behind it. */
         this._tell = { value: new THREE.Vector4(1, 0.3, 0.42, 0.2) };
         this._tellBoss = { value: new THREE.Vector4(1, 0.3, 0.42, 0.04) };
+        /** Glows are written for the Cold's exposure; this keeps them as bright on screen elsewhere. */
+        this._glowUnit = { value: 1 };
 
         // ---- the bolt pool ----------------------------------------------------
         this._boltGeo = buildBoltGeometry();
@@ -741,6 +744,7 @@ export class MeshEnemies {
         const tc = TELL_BY_REALM[realm] || TELL_BY_REALM.cold;
         this._tell.value.set(tc[0], tc[1], tc[2], 0.2);
         this._tellBoss.value.set(tc[0], tc[1], tc[2], 0.04);
+        this._glowUnit.value = Math.min(1, 0.105 / Math.max(0.02, REALMS[realm].vfx.exposure));
         // A realm switch starts a fresh background walk: the old `streaming`
         // promise belongs to the old realm's slug list, and holding on to it
         // made stream() a boot-only one-shot (audit 2026-08-10 — the other
@@ -1011,6 +1015,7 @@ export class MeshEnemies {
                     uEnemyTint: { value: new Float32Array([1, 1, 1, 0]) },
                     // A boss fills the screen: rim only, or he goes white.
                     uTell: type.unit.tier >= 5 ? this._tellBoss : this._tell,
+                    uGlowUnit: this._glowUnit,
                 }
             ),
             // FrontSide, unlike the rider. `meshChar.js:427-429` takes
@@ -1072,6 +1077,11 @@ export class MeshEnemies {
         mesh.position.set(x, y, z);
         mesh.visible = false;
         this.scene.add(mesh);
+        // Its shadow and depth programs too: the first body to walk in linked
+        // them mid-game (0.07 s on a fast chip, 0.47 s on an Intel laptop).
+        mesh.skeleton.computeBoneTexture();
+        this._registerCasters({ mesh, boneTexture: mesh.skeleton.boneTexture, bindMatrix: mesh.bindMatrix,
+            type: { slug: "keeper" }, proxies: [] }, CASCADES_BOSS);
         this._keeper = mesh;
         return mesh;
     }

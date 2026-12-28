@@ -21,6 +21,7 @@
  * standalone element: the integrator constructs ONE of the two.)
  */
 
+import { ensureTheme } from "./theme.js";
 import { input } from "../core/input.js";
 
 /** Bar fill quantum: 1/1000 of the ~274 px bar (0.27 px, below a device
@@ -133,6 +134,7 @@ const CSS = `
 export class Hud {
     /** @param {import("../character/controller.js").CharacterController} controller */
     constructor(controller) {
+        ensureTheme();
         const style = document.createElement("style");
         style.textContent = CSS;
         document.head.appendChild(style);

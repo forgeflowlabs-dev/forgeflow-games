@@ -52,6 +52,9 @@ import { Pathing } from "./pathing.js";
 import { sfx } from "../audio/sfx.js";
 import { PROP } from "./bosses/props.js";
 import { rngNext, rngSeed } from "../core/rng.js";
+import { Squads, RIDE_FALL_S } from "./squads.js";
+import { Guards, WARD_R } from "./guards.js";
+import { HAZ } from "./bosses/hazards.js";
 
 /** Pool size (owner brief). Unchanged: the director's ceiling is MAX_PACK 8
  *  (encounters.js) and ALIVE_CAP is 6/8/8 per realm, so 24 still leaves 16
@@ -217,6 +220,7 @@ const ST_LOB = 15;      // heaving something at the line a rider is on
 const LEAP_MS = 17;
 const LEAP_MIN_S = 0.24;
 const LEAP_MAX_S = 0.55;
+const LEAP_TOP_MS = 30;     // past this a leap reads as a teleport
 const LEAP_H = 1.1;
 /** A swing carries this far forward, over this long. */
 const STEP_M = 1.7;
@@ -451,11 +455,17 @@ const SPECIALS = {
     glassRevenant: { alarmM: 40, reformS: 4, reformFrac: 1, reformPoolHp: 20 },
     // "Hailstone Bulwark: planted — immune to KB AND fling … Breaks from
     //  behind or Spike-stun" (combatData.js:267)
-    hailPlateGuard: { plantable: true },
+    hailPlateGuard: { plantable: true, shield: true },
+    // A tall shield too; the mage line stands behind it.
+    boneKnight: { shield: true },
+    // "Forearm plate parries 1 bolt" - then a wait (guards.js).
+    scourScout: { parry: true },
+    // A small burst where it fell, marked first.
+    cinderImp: { puff: 3 },
     // "Anchored Mass: fully immune to Wave KB and Vortex fling"
-    duneBrute: { kbImmune: true },
+    duneBrute: { kbImmune: true, visor: true, winded: true },
     // "Too heavy to fling: Wave KB immune" (combatData.js:444)
-    slagBrute: { kbImmune: true },
+    slagBrute: { kbImmune: true, visor: true, winded: true },
     // "Watchman's Horn: 35 m sightline; horn pulls every imp/bandit in 30 m"
     duneSentinel: { alarmM: 30 },
     // "Beacon crest: 3 s ignition pings all ash enemies in 40 m"
@@ -476,28 +486,17 @@ const SPECIALS = {
     // "Buried Ambush: persistent tell <15 m … on 10 m trigger 500 ms crack-cue
     //  then eruption" (combatData.js:369)
     scorpionHusk: { buriedM: 10 },
-    // "Warding rune field: 12 m zone, player spell dmg -30%, vortex durations
-    //  halved" (combatData.js:503)
-    scorchWarden: { wardM: 12, wardSpellMult: 0.7 },
+    // The ring it carries weakens spells cast from inside it; the chain is what
+    // puts you there. Stagger or stun it and the ring goes out.
+    scorchWarden: { wardM: WARD_R, chain: true },
 };
 
-/**
- * Specials with NO implementable number, or whose number needs a hook this
- * module does not own. Listed rather than guessed at. Exported so a probe or
- * the integrator can see the gap without reading the file.
- */
+/** Specials the rows used to promise and the game does not do. The rows no
+ *  longer mention them; kept so a probe can see the gap. */
 export const UNIMPLEMENTED_SPECIALS = [
-    "duneImp/cinderImp buried-erupt: 'Dune Dive' and 'Ash-drift pop' state a pack size (3-6) but NO burial radius, dive speed or rise trigger. Not implemented; both spawn standing.",
-    "sootStalker ambush trigger: combatData.js:488 attackRangeM = 0. AI uses AMBUSH_TRIGGER_FALLBACK 8 m, the value its two sibling stalkers carry.",
-    "packIceGolem crystal cores: body-invulnerability and the knee/shoulder/crown effects need per-hit LOCATION, which damageable.js does not carry. coresBroken is tracked from HP thresholds and exposed read-only; nothing else of the special is implemented.",
-    "glacierBrute 'Spikes crack the carapace x3': the crack multiplier belongs to the damage pass (spellHits), not the AI.",
-    "duneBrute visor weak window (x2 dmg, 2.5 s) and boneKnight '-30% from Bolt splash': damage-taken multipliers live in damageable/spellHits.",
-    "hailPlateGuard 'frontal bolts ricochet as hail chips (3 dmg to player <4 m)': needs a projectile-vs-body hook in the spell system.",
-    "scourScout 'forearm plate parries 1 bolt/engagement': same hook.",
-    "scorchWarden rune field: wardAt(x, z) is exposed for spellHits to consult; the -30% spell damage and halved vortex durations are NOT applied here.",
-    "scorchWarden chainDrag 'reels 6 m': moving the player needs a controller impulse API this module does not own. The attack fires as a 0-damage channel.",
-    "COMBAT_DESIGN §3.2 rule 1 'mid-cast' commit window: the spell system is not injected into Enemies, so only the speed (>10 m/s) and facing (>=90 deg away) windows are tested.",
-    "Death-denial (hourglassAutomaton Reassembly, glassRevenant Refreeze) re-raises a body whose kill event damageable.js already emitted, so a reformed unit pays XP twice. Gating belongs in progression.js.",
+    "packIceGolem: crystals go in order as its health falls, not by where the shot lands.",
+    "sandMummy curse, scorpionHusk venom, sootStalker Shredded, scorchRaider burn: hits do their number, no lasting effect.",
+    "moraineColossus cannot be steered into rock: there is no solid rock in the open field.",
 ];
 
 /* ------------------------------------------------------------------ *
@@ -586,6 +585,14 @@ const STAND_M = {
     duneWarden: 2.5, scorchWarden: 2.5, volcanicPlateKnight: 2.5, furnaceGuardian: 2.6,
     packIceGolem: 3.3, moraineColossus: 4.6,
 };
+
+/** The jailer's chain: a line on the ground, then a hard pull along it. */
+const CHAIN_M = 14, CHAIN_MIN_M = 4.5, CHAIN_HALF = 0.9, CHAIN_PULL_M = 6, CHAIN_PULL_S = 0.35;
+const CHAIN = { kind: HAZ.LINE, x: 0, z: 0, yaw: 0, half: CHAIN_HALF, len: CHAIN_M, tele: 1, active: 0.12, linger: 0.3, dmg: 0, tint: 2 };
+/** A dead cinder imp goes off a moment later. */
+const PUFF_R = 1.7, PUFF_S = 0.55;
+/** How fast a shield can be brought round, rad/s: quicker feet get past it. */
+const SHIELD_TURN = 1.5;
 
 /** Which slot each role throws with, by role id; -1 = that role does not heave
  *  (swarms leap, stalkers dive, assassins dash, casters cast). */
@@ -732,6 +739,11 @@ function buildUnits() {
             shieldM: sp && sp.shieldM || 0,
             shieldBreakStaggerS: sp && sp.shieldBreakStaggerS || 0,
             wardM: sp && sp.wardM || 0,
+            shield: !!(sp && sp.shield), parry: !!(sp && sp.parry),
+            visor: !!(sp && sp.visor), winded: !!(sp && sp.winded),
+            chain: !!(sp && sp.chain), puff: sp && sp.puff || 0,
+            // The renderer looks a body up by key; a second look has to ask by slug.
+            visKey: byName[key] === undefined || reuse ? key : slug,
             // ---- the heave (`_tryLob`): the role's throwing clip, or -1 ----
             lobClip: LOB_CLIP[role] < kit.length ? LOB_CLIP[role] : -1,
             lobKind: body.realm === "ash" ? PROP.SLAB : PROP.BOULDER,
@@ -739,7 +751,8 @@ function buildUnits() {
             lobDmg: LOB_DMG * mainDmg,
             realmIx: body.realm === "ash" ? 2 : body.realm === "sand" ? 1 : 0,
         });
-        byName[slug] = idx;
+        // The slug is the body's own creature, never one that borrows the body.
+        if (!reuse) byName[slug] = idx;
         if (byName[key] === undefined) byName[key] = idx;
     }
 
@@ -757,6 +770,9 @@ const BUILT = buildUnits();
 export const UNITS = BUILT.units;
 /** slug OR combatData key → index into UNITS. */
 export const UNIT_BY_NAME = BUILT.byName;
+
+/** What the renderer is handed for a second look: the same record, by slug. */
+const VIS_REC = UNITS.map((u) => u.visKey === u.key ? u : { ...u, key: u.visKey });
 
 export class Enemies {
     /**
@@ -862,6 +878,10 @@ export class Enemies {
         this.hazards = null;
         /** @type {import("./bosses/props.js").ArenaProps|null} */
         this.props = null;
+        /** Seconds of chain pull left on the player, and its velocity. */
+        this._pullT = 0; this._pullX = 0; this._pullZ = 0;
+        /** 1 = this swing has connected (a charge that has not is winded). */
+        this.landed = new Uint8Array(ENEMY_MAX);
         /** Scratch: where the player will be (`_ahead`). */
         this._px = 0; this._pz = 0;
 
@@ -878,7 +898,6 @@ export class Enemies {
         this.planted = new Uint8Array(ENEMY_MAX);
         this.shielded = new Uint8Array(ENEMY_MAX);        // inside a Rime Ritual
         this.coresBroken = new Uint8Array(ENEMY_MAX);
-        this.reformHp = new Float32Array(ENEMY_MAX);      // pile/core pool
         this.reformed = new Uint8Array(ENEMY_MAX);        // already used once
         /** Per-unit deterministic random stream (core/rng.js) — every AI /
          *  spawn / death-spray draw this module makes reads its OWN unit's
@@ -908,6 +927,8 @@ export class Enemies {
         this._stealthFreeAt = 0;
         this._time = 0;
         this._pIFrameUntil = 0;
+        /** A staged scene is up (cinema/scenes.js): packs go home and see nothing. */
+        this.truce = false;
 
         /** Player-hit pulse — the feed core/hitstop.js and the HUD hurt
          *  vignette poll. Incremented ONLY when damage actually lands
@@ -927,6 +948,9 @@ export class Enemies {
          *  player — no import cycle. */
         this.pathing = new Pathing(terrain,
             { stReturn: ST_RETURN, max: ENEMY_MAX, reachPad: MELEE_PAD });
+        /** What packs do together (squads.js) and what armour does (guards.js). */
+        this.squads = new Squads(this);
+        this.guards = new Guards(this);
     }
 
     /**
@@ -964,9 +988,10 @@ export class Enemies {
      * @param {string|number} key roster slug, combatData key, or unit index
      * @param {number} x @param {number} z
      * @param {number} level realm-band level (clamped 1..30)
+     * @param {number} [hpShare] this one's health as a share of its kind's
      * @returns {number} registry id, or -1 if the pool or registry is full
      */
-    spawn(key, x, z, level) {
+    spawn(key, x, z, level, hpShare = 1) {
         const k = this.unitIndex(key);
         if (k < 0) return -1;
         let i = -1;
@@ -979,14 +1004,19 @@ export class Enemies {
         const lvl = Math.max(1, Math.min(40, level | 0 || 10));   // past 30: the Undertow
         const y = this.terrain.heightAt(x, z);
         // §0 anchor contract: HP = row × 1.10^(L−10), DMG = row × 1.07^(L−10).
-        const hp = u.hp * Math.pow(1.10, lvl - 10);
+        const hp = u.hp * Math.pow(1.10, lvl - 10) * hpShare;
         const id = this.registry.register({
             x, y, z, radius: u.radius, height: u.height,
             tier: u.tier, level: lvl, hp, poiseMax: u.poise,
             name: u.name, kind: u.tier === TIER.BOSS ? "boss" : "enemy",
         });
         if (id < 0) return -1;
+        // It will get up once, so its first fall is not a kill.
+        if (u.reformS > 0) this.registry.undying[this.registry.slot(id)] = 1;
 
+        this.squads.drop(i);
+        this.guards.reset(i);
+        this.landed[i] = 0;
         this.alive[i] = 1;
         this.unitOf[i] = k;
         this.id[i] = id;
@@ -1032,19 +1062,18 @@ export class Enemies {
         this.clipPhase[i] = -1;
         this.clipSeq[i] = 0;
         this._clipWant[i] = CLIP_IDLE;
-        this.carapace[i] = u.carapace ? u.carapaceHp * Math.pow(1.10, lvl - 10) : 0;
+        this.carapace[i] = u.carapace ? u.carapaceHp * Math.pow(1.10, lvl - 10) * hpShare : 0;
         this.cloaked[i] = u.cloak ? 1 : 0;
         this.revealT[i] = 0;
         this.planted[i] = 0;
         this.shielded[i] = 0;
         this.coresBroken[i] = 0;
-        this.reformHp[i] = 0;
         this.reformed[i] = 0;
 
         if (this.vis) {
             // ADDITIVE: a renderer that understands the roster takes the whole
             // identity record; the placeholder keeps its 0..3 archetype bucket.
-            if (this.vis.spawnUnit) this.vis.spawnUnit(i, u, x, y, z);
+            if (this.vis.spawnUnit) this.vis.spawnUnit(i, u.visKey === u.key ? u : VIS_REC[k], x, y, z);
             else this.vis.spawn(i, u.legacyArch, x, y, z);
         }
         return id;
@@ -1054,6 +1083,8 @@ export class Enemies {
     clear() {
         for (let i = 0; i < ENEMY_MAX; i++) {
             if (!this.alive[i]) continue;
+            this.squads.drop(i);
+            this.guards.shed(i);
             this.registry.remove(this.id[i]);
             if (this.vis) this.vis.free(i);
             this.alive[i] = 0;
@@ -1072,6 +1103,7 @@ export class Enemies {
             this.props.clear();
         }
         this.lobHaz.fill(-1);
+        this._pullT = 0;
     }
 
     /**
@@ -1085,6 +1117,9 @@ export class Enemies {
 
         this._updateBolts(dt);
         this._syncShields();
+        this.squads.update(dt);
+        this.guards.update();
+        if (this._pullT > 0) this._pull(dt);
         // Separation field + timers + at most one queued A* — before the
         // brains, so every _move this frame steers off fresh data.
         this.pathing.beginFrame(this, dt);
@@ -1125,14 +1160,6 @@ export class Enemies {
                     this.flinchT[i] = FLINCH_S;
                 }
                 if (type === 0) {
-                    // Carapace soaks the hit before the AI reacts to it.
-                    if (this.carapace[i] > 0) {
-                        this.carapace[i] = Math.max(0, this.carapace[i] - reg.evAmount[e]);
-                    }
-                    // Death-denial pool: damage inside the reform window ends it.
-                    if (this.state[i] === ST_REFORM) {
-                        this.reformHp[i] -= reg.evAmount[e];
-                    }
                     // §3.2 rule 5 — revealed for 6 s, no instant re-cloak.
                     if (u.cloak) {
                         this.cloaked[i] = 0;
@@ -1149,10 +1176,11 @@ export class Enemies {
                     this.hitT[i] = HIT_S;
                     if (this.state[i] === ST_IDLE || this.state[i] === ST_RETURN ||
                         this.state[i] === ST_BURIED) {
+                        const deep = this.state[i] === ST_BURIED && this.squads.of[i] >= 0;
                         this.state[i] = ST_COMBAT;
                         this.stateT[i] = 0;
                         this.leashT[i] = 0;
-                        this.submerge[i] = 0;
+                        if (!deep) this.submerge[i] = 0;
                         this._propagate(i);
                     }
                 }
@@ -1171,6 +1199,8 @@ export class Enemies {
         for (let i = 0; i < ENEMY_MAX; i++) {
             if (!this.alive[i] || this.id[i] !== id) continue;
             this._releaseTokens(i);
+            this.squads.drop(i);
+            this.guards.shed(i);
             this.hitsLeft[i] = 0;
             this.registry.remove(id);
             if (this.vis) this.vis.free(i);
@@ -1220,6 +1250,8 @@ export class Enemies {
         const s = reg.slot(id);
         if (s < 0) {                       // removed under us — free the body
             this._releaseTokens(i);
+            this.squads.drop(i);
+            this.guards.shed(i);
             this.hitsLeft[i] = 0;
             if (this.vis) this.vis.free(i);
             this.alive[i] = 0;
@@ -1240,6 +1272,7 @@ export class Enemies {
                     this.vis.driveClip(i, this.clip[i], this.clipPhase[i], this.clipSeq[i]);
                 }
             }
+            if (this.hitT[i] > 0) this.hitT[i] -= dt;   // the last blow's flash fades too
             if (this.stateT[i] >= DEATH_S) {
                 reg.remove(id);
                 if (this.vis) this.vis.free(i);
@@ -1252,10 +1285,8 @@ export class Enemies {
         if (this.state[i] === ST_REFORM) {
             this.stateT[i] -= dt;
             this.submerge[i] = Math.min(1, this.submerge[i] + dt / 0.5);
-            if (this.reformHp[i] <= 0) {          // bolted the pile: permanent
-                this.state[i] = ST_DYING;
-                this.stateT[i] = 0;
-                this._shatter(i);
+            if (reg.hp[s] <= 0) {                 // the heap was broken: for good
+                this._die(i, u);
             } else if (this.stateT[i] <= 0) {
                 reg.hp[s] = reg.hpMax[s] * u.reformFrac;
                 reg.poise[s] = reg.poiseMax[s];
@@ -1270,6 +1301,8 @@ export class Enemies {
         }
 
         // ---- death detection --------------------------------------------------
+        // A named quarry (its rank was raised) goes down once, for good.
+        if (reg.undying[s] === 1 && reg.tier[s] !== u.tier) { reg.undying[s] = 0; this.reformed[i] = 1; }
         if (reg.hp[s] <= 0) {
             this._releaseTokens(i);
             this.flash[i] = 0;
@@ -1277,15 +1310,16 @@ export class Enemies {
             // states both a delay and a rebuild fraction.
             if (u.reformS > 0 && !this.reformed[i]) {
                 this.reformed[i] = 1;
-                this.reformHp[i] = u.reformPoolHp * Math.pow(1.10, this.level[i] - 10);
-                reg.hp[s] = 0.0001;               // not dead, not fightable
+                // What is left on the ground has a little health of its own.
+                // Break it and that is the kill, paid once.
+                reg.undying[s] = 0;
+                reg.hp[s] = u.reformPoolHp * Math.pow(1.10, this.level[i] - 10);
+                this.squads.interrupt(i);
                 this.state[i] = ST_REFORM;
                 this.stateT[i] = u.reformS;
                 return;
             }
-            this.state[i] = ST_DYING;
-            this.stateT[i] = 0;
-            this._shatter(i);
+            this._die(i, u);
             return;
         }
 
@@ -1343,12 +1377,11 @@ export class Enemies {
         }
         // Never cloaks while Chilled (blizzardAssassin).
         if (u.noCloakWhenChilled && reg.chill[s] > 0) this.cloaked[i] = 0;
-        // Cores: derived from HP thresholds. See UNIMPLEMENTED_SPECIALS —
-        // locational core damage is not modelled, only the count.
-        if (u.cores > 0 && u.coreHpEach > 0) {
-            const per = u.coreHpEach * Math.pow(1.10, this.level[i] - 10);
-            const n = Math.floor((reg.hpMax[s] - reg.hp[s]) / per);
-            this.coresBroken[i] = n < u.cores ? n : u.cores;
+        if ((stunned || staggered) && this.squads.interrupt(i)) {
+            // Knocked off its board mid-ride: down, and open.
+            reg.stunUntil[s] = Math.max(reg.stunUntil[s], rt + RIDE_FALL_S);
+            this.guards.open(i, RIDE_FALL_S, 1.4);
+            if (this.spray) this._burstPlume(i);
         }
         const winding = this.state[i] === ST_WINDUP || this.state[i] === ST_FIRING;
         this.flash[i] = winding ? this.flash[i] : Math.max(0, this.flash[i] - 4 * dt);
@@ -1385,7 +1418,8 @@ export class Enemies {
             if (u.cloak) { this.cloaked[i] = 0; this.revealT[i] = REVEAL_S; }
         }
         // Stagger cancels windups — hyper-armor and constructs excepted (§3.4).
-        if (staggered && this.state[i] === ST_WINDUP && !u.hyperArmor && flinches) {
+        if (staggered && (this.state[i] === ST_WINDUP || this.state[i] === ST_ALARM) &&
+            !u.hyperArmor && flinches) {
             this._cancelAttack(i);
             this.cd[i] = CANCEL_CD_S;
         }
@@ -1397,6 +1431,16 @@ export class Enemies {
             reg.move(id, this.x[i], this.y[i], this.z[i]);
             this._drive(i);
             return;
+        }
+
+        // ---- a staged scene has the rider: nobody walks into the picture -----
+        if (this.truce && u.tier !== TIER.BOSS && this.state[i] !== ST_RETURN &&
+            this.state[i] !== ST_IDLE && this.state[i] !== ST_BURIED) {
+            this._releaseTokens(i);
+            this.hitsLeft[i] = 0;
+            this.flash[i] = 0;
+            this.state[i] = ST_RETURN;
+            this.submerge[i] = 0;
         }
 
         // ---- leash / post (§4.3, §3.5) ---------------------------------------
@@ -1424,8 +1468,8 @@ export class Enemies {
 
         switch (this.state[i]) {
             case ST_IDLE:
-                this._requestClip(i, CLIP_IDLE, -1);
-                if (this._perceives(i, u, dist, ux, uz, 1)) {
+                this._requestClip(i, this.squads.march(i, u, dt) ? u.walkClip : CLIP_IDLE, -1);
+                if (!this.truce && !this.squads.blind(i, dist) && this._perceives(i, u, dist, ux, uz, 1)) {
                     // §4.1 Idle → Alert → Combat, never Idle → Combat.
                     this.state[i] = ST_ALERTED;
                     this.stateT[i] = ALERT_STAGGER_MIN + rngNext(this.rng, i) * ALERT_STAGGER_RAND;
@@ -1437,14 +1481,18 @@ export class Enemies {
                 // Buried ambush: the tell is persistent, the rise is at the
                 // stated trigger radius.
                 this.submerge[i] = 1;
+                this.squads.march(i, u, dt);
                 this._requestClip(i, CLIP_IDLE, -1);
                 this.sprayT[i] -= dt;
-                if (this.spray && this.sprayT[i] <= 0 && dist < 15) {
-                    this.sprayT[i] = 0.25;
-                    this.spray.emit(this.x[i], this.y[i] + 0.1, this.z[i],
-                        0, 0.9, 0, 0.07, 0.5, 0, 5.2);
+                if (this.spray && this.sprayT[i] <= 0 && dist < 40) {
+                    // A pack under the surface shows as a row of puffs from afar;
+                    // a lone ambusher only trickles once you are near it.
+                    const pk = this.squads.of[i] >= 0;
+                    this.sprayT[i] = pk ? 0.12 : 0.25;
+                    if (pk || dist < 15) this.spray.emit(this.x[i], this.y[i] + 0.1, this.z[i],
+                        0, pk ? 2.6 : 0.9, 0, pk ? 0.24 : 0.07, pk ? 0.8 : 0.5, 0, pk ? 2.4 : 5.2);
                 }
-                if (dist <= u.buriedM) {
+                if (dist <= u.buriedM && !this.truce) {
                     this.state[i] = ST_ALERTED;
                     this.stateT[i] = ALERT_STAGGER_MIN + rngNext(this.rng, i) * ALERT_STAGGER_RAND;
                     this._propagate(i);
@@ -1505,6 +1553,7 @@ export class Enemies {
                 this.stateT[i] -= dt;
                 if (this.stateT[i] <= 0) {
                     this._broadcast(i, u.alarmM);
+                    this.squads.callDone(i);
                     this.flash[i] = 0;
                     this.cd[i] = u.cd;
                     this.state[i] = ST_COMBAT;
@@ -1515,7 +1564,7 @@ export class Enemies {
                 // Planted bulwark: KB/fling immune, does not move, swings only
                 // when the player walks into reach.
                 this.planted[i] = 1;
-                this._face(i, ux, uz, dt);
+                this._faceIn(i, u, ux, uz, dt);
                 this._requestClip(i, this._guardClip(u), -1);
                 if (dist > u.reach + MELEE_PAD + 2 || !this.planted[i]) {
                     this.planted[i] = 0;
@@ -1526,8 +1575,9 @@ export class Enemies {
                 break;
 
             case ST_WINDUP: {
-                this._face(i, ux, uz, dt);
                 const a = this.atk[i];
+                // A thrown chain goes where its mark lies.
+                if (a < 0 || u.aKind[a] !== K_CHANNEL) this._face(i, ux, uz, dt);
                 const tele = a >= 0 ? u.aTele[a] : 0.5;
                 {
                     // The windup cue (subtle — a tell, not an alarm): fires
@@ -1588,6 +1638,9 @@ export class Enemies {
                 if (this.stateT[i] <= 0 && this.hitsLeft[i] === 0) {
                     this.state[i] = ST_RECOVER;
                     this.stateT[i] = TOKEN_RECOVER_S;   // §4.2 hold-through-recovery
+                    if (u.winded && u.aKind[this.atk[i]] === K_GAP && this.landed[i] === 0) {
+                        this.stateT[i] = this.guards.winded(i);
+                    }
                 }
                 break;
             }
@@ -1631,7 +1684,7 @@ export class Enemies {
                         this._stealthFreeAt = this._time + STEALTH_LOCK_S;
                         this.openerCd[i] = OPENER_MIN_S + rngNext(this.rng, i) * OPENER_RAND_S;
                         this.state[i] = ST_RETREAT;
-                    } else if (u.role === R_RAIDER && u.burst > u.speed) {
+                    } else if (u.role === R_RAIDER && u.burst > u.speed && this.squads.of[i] < 0) {
                         // §3.6 — raiders disengage after the trade, then come
                         // back in on the burst line.
                         this.openerCd[i] = OPENER_MIN_S * 0.5;
@@ -1647,7 +1700,7 @@ export class Enemies {
                 break;
 
             case ST_SUBMERGED:
-                this._submergedPursuit(i, u, dist, ux, uz, sm, dt);
+                if (!this.squads.under(i, u, dist, sm, dt)) this._submergedPursuit(i, u, dist, ux, uz, sm, dt);
                 break;
 
             case ST_RETREAT: {
@@ -1764,14 +1817,17 @@ export class Enemies {
      * @param {boolean} staggered @param {boolean} stunned @param {number} dt
      */
     _combat(i, u, dist, ux, uz, sm, staggered, stunned, dt) {
-        this._face(i, ux, uz, dt);
+        this._faceIn(i, u, ux, uz, dt);
         if (stunned) { this._requestClip(i, CLIP_HIT, -1); return; }
         if (this.hitT[i] > 0 && !u.construct) this._requestClip(i, CLIP_HIT, -1);
 
         // Speed after the carapace bonus (§2.1 "Shatter → +25% speed").
-        let spd = u.speed * sm * (staggered ? 0.15 : 1);
+        let spd = u.speed * sm * (staggered ? 0.15 : 1) * this.squads.pace(i);
         if (u.carapace && this.carapace[i] <= 0) spd *= u.carapaceSpeedMult;
-        if (!staggered && this._tryLob(i, u, dist)) return;
+        if (u.cores > 0 && this.coresBroken[i] >= 2) spd *= 0.6;   // on one good leg
+        if (!staggered && !this.squads.busy(i) && this._tryLob(i, u, dist)) return;
+        if (this.squads.order(i, u, dist, ux, uz, spd, staggered, dt)) return;
+        if (u.chain && !staggered && this.cd[i] <= 0 && this._tryChain(i, u, dist, ux, uz)) return;
 
         switch (u.role) {
             case R_MAGE:
@@ -1791,7 +1847,7 @@ export class Enemies {
             case R_WARDEN:
                 // §3.5 — they guard, they do not roam. The alarm goes up once
                 // per engagement, then they fight from the post.
-                if (u.alarmM > 0 && this.cd[i] <= 0 && this.openerCd[i] <= 0) {
+                if (u.alarmM > 0 && this.cd[i] <= 0 && this.openerCd[i] <= 0 && !this.squads.calls(i)) {
                     this.openerCd[i] = 1e9;   // one alarm per engagement
                     this.state[i] = ST_ALARM;
                     this.stateT[i] = ALARM_S;
@@ -1956,7 +2012,13 @@ export class Enemies {
             this.strafeDir[i] = /** @type {1|-1} */ (-this.strafeDir[i]);
             this.strafeT[i] = STRAFE_MIN_S + rngNext(this.rng, i) * STRAFE_RAND_S;
         }
-        if (dist < STANDOFF_NEAR) {
+        if (this.squads.cover(i)) {
+            // Somebody to stand behind: stay there, wherever the player goes.
+            const cx = this.squads.px - this.x[i], cz = this.squads.pz - this.z[i];
+            const cl = Math.sqrt(cx * cx + cz * cz);
+            this._requestClip(i, u.walkClip, -1);
+            if (cl > 1.5) this._move(i, cx / cl, cz / cl, cl > 4 ? spd * 1.15 : spd * 0.7, dt);
+        } else if (dist < STANDOFF_NEAR) {
             this._requestClip(i, u.walkClip, -1);
             this._move(i, -ux, -uz, spd, dt);
         } else if (dist > STANDOFF_FAR) {
@@ -2000,6 +2062,7 @@ export class Enemies {
         // Patience runs out: someone locked on to it can stare it down for a
         // while, not for the whole fight.
         const committed = c.speed > COMMIT_SPEED_MS || toE < COMMIT_FACING_COS ||
+            this.registry.casting ||
             this.cd[i] < -PATIENCE_S;
         // Rule 2 — one stealth striker at a time.
         const slotFree = this._time >= this._stealthFreeAt;
@@ -2135,7 +2198,7 @@ export class Enemies {
             } else if (kind === K_RING) {
                 if (dist > u.aRadius[d] + MELEE_PAD) continue;
             } else if (kind === K_CHANNEL) {
-                if (dist > (u.engage > 0 ? u.engage : reach)) continue;
+                if (u.chain || dist > (u.engage > 0 ? u.engage : reach)) continue;
             } else {                                     // K_MELEE
                 if (dist > reach) continue;
             }
@@ -2170,6 +2233,7 @@ export class Enemies {
         this.flash[i] = 0;
         this.hitsLeft[i] = hits;
         this.hitT2[i] = 0;
+        this.landed[i] = 0;
         this._requestClip(i, u.aClip[d], 0);
     }
 
@@ -2209,7 +2273,7 @@ export class Enemies {
     _launch(i, max, ms, minS, maxS, h, short) {
         const dx = this._px - this.x[i], dz = this._pz - this.z[i];
         const d = Math.sqrt(dx * dx + dz * dz);
-        const go = Math.min(d - short, max);
+        const go = Math.min(d - short, max, LEAP_TOP_MS * maxS);
         if (go <= 0) return;
         const t = Math.min(maxS, Math.max(minS, go / ms));
         this.leapT[i] = this.leapDur[i] = t;
@@ -2222,7 +2286,10 @@ export class Enemies {
     _applyHit(i, u, d, dist, ux, uz) {
         const c = this.controller;
         const kind = u.aKind[d];
-        if (kind === K_CHANNEL) return;                  // no direct damage
+        if (kind === K_CHANNEL) {                        // no direct damage
+            if (u.chain) this._reelIn(i);
+            return;
+        }
 
         // Recompute the separation — the dash and the player both moved.
         const ndx = c.position.x - this.x[i];
@@ -2242,6 +2309,7 @@ export class Enemies {
                 c.airHeight <= MELEE_CLEAR_H;
         }
         if (!land) return;
+        this.landed[i] = 1;
 
         let dmg = u.aDmg[d] * this.dmgScale[i];
         // §3.6 flank rush: only from the player's rear hemisphere.
@@ -2447,6 +2515,7 @@ export class Enemies {
         const u = this.units[this.unitOf[i]];
         if (u.packCallM > 0) this._broadcast(i, u.packCallM, u.packCallSame ? u.key : null);
         else this._broadcast(i, ALERT_M, null);
+        this.squads.alert(i);
     }
 
     /**
@@ -2491,24 +2560,6 @@ export class Enemies {
                 if (dx * dx + dz * dz <= r2) this.shielded[j] = 1;
             }
         }
-    }
-
-    /**
-     * Is (x, z) inside a live warding rune field? Exposed for the damage pass
-     * (scorchWarden −30% spell damage); this module applies nothing.
-     * @param {number} x @param {number} z
-     * @returns {number} the strongest spell-damage multiplier in force, 1 = none
-     */
-    wardAt(x, z) {
-        let m = 1;
-        for (let i = 0; i < ENEMY_MAX; i++) {
-            if (!this.alive[i] || this.state[i] === ST_DYING) continue;
-            const u = this.units[this.unitOf[i]];
-            if (u.wardM <= 0) continue;
-            const dx = this.x[i] - x, dz = this.z[i] - z;
-            if (dx * dx + dz * dz <= u.wardM * u.wardM) m = 0.7;
-        }
-        return m;
     }
 
     /** Cheap pairwise de-overlap so a pack never stacks into one capsule. */
@@ -2571,6 +2622,131 @@ export class Enemies {
         while (d > Math.PI) d -= Math.PI * 2;
         while (d < -Math.PI) d += Math.PI * 2;
         this.yaw[i] += d * Math.min(1, 10 * dt);
+    }
+
+    /** The same, for a body in a fight: a shield comes round slowly. */
+    _faceIn(i, u, ux, uz, dt) {
+        const was = this.yaw[i];
+        this._face(i, ux, uz, dt);
+        if (!u.shield) return;
+        const m = SHIELD_TURN * dt, d = this.yaw[i] - was;
+        if (d > m) this.yaw[i] = was + m; else if (d < -m) this.yaw[i] = was - m;
+    }
+
+    // ------------------------------------------------- what a pack may ask of i
+
+    /** Standing about: neither fighting nor on its way to. */
+    resting(i) { const s = this.state[i]; return s === ST_IDLE || s === ST_BURIED || s === ST_RETURN; }
+    /** On its feet with its hands free: a shield or a plate is up. */
+    guarding(i) {
+        const s = this.state[i];
+        return s === ST_IDLE || s === ST_ALERTED || s === ST_COMBAT || s === ST_GUARD || s === ST_RETURN;
+    }
+    /** Below the surface, travelling or waiting. */
+    under(i) { return this.state[i] === ST_SUBMERGED || this.state[i] === ST_BURIED; }
+    bury(i) { this.state[i] = ST_BURIED; this.submerge[i] = 1; }
+    dive(i) {
+        if (this.state[i] === ST_DYING || this.state[i] === ST_REFORM) return;
+        this._cancelAttack(i);
+        this.state[i] = ST_SUBMERGED;
+    }
+    surface(i) {
+        this.state[i] = ST_COMBAT;
+        this.stateT[i] = 0;
+        this.cd[i] = 0.35;
+        this.lunge[i] = 1;
+        if (this.spray) this._burstPlume(i);
+    }
+    /** Look up, `t` seconds from now. */
+    wake(i, t) {
+        if (this.state[i] !== ST_IDLE && this.state[i] !== ST_BURIED) return;
+        this.state[i] = ST_ALERTED;
+        this.stateT[i] = t;
+    }
+    /** Off the leash: do not stand and wait for a better moment. */
+    commit(i) { this.cd[i] = Math.min(this.cd[i], -PATIENCE_S - 0.1); this.openerCd[i] = 0; }
+    /** Drop whatever it was about to do. */
+    stopAttack(i) { this._cancelAttack(i); this.cd[i] = Math.max(this.cd[i], CANCEL_CD_S); }
+    halt(i) {
+        const s = this.state[i];
+        if (s === ST_WINDUP || s === ST_FIRING || s === ST_LOB || s === ST_ALARM) this.stopAttack(i);
+    }
+    raiseAlarm(i) {
+        this.openerCd[i] = 1e9;
+        this.state[i] = ST_ALARM;
+        this.stateT[i] = ALARM_S;
+        this.flash[i] = 0;
+    }
+    /** Put body `i`'s mark on the ground; it goes when the body does. */
+    setMark(i, o) {
+        const h = this.hazards === null ? -1 : this.hazards.add(o);
+        if (h < 0) return false;
+        this.lobHaz[i] = h;
+        this.lobGen[i] = this.hazards.gen[h];
+        return true;
+    }
+    setDisc(i, x, z, r, tele, dmg, tint) {
+        const h = this.hazards === null ? -1 : this.hazards.addDisc(x, z, r, tele, dmg, tint);
+        if (h < 0) return false;
+        this.lobHaz[i] = h;
+        this.lobGen[i] = this.hazards.gen[h];
+        return true;
+    }
+    /** The blow is on its way: the mark stays whatever happens to the body. */
+    letMark(i) { this.lobHaz[i] = -1; }
+
+    /** Down for good: pack, armour, and what it leaves behind. */
+    _die(i, u) {
+        this.state[i] = ST_DYING;
+        this.stateT[i] = 0;
+        this.guards.shed(i);
+        this.squads.fell(i);
+        if (u.puff > 0 && this.hazards !== null && !(this.fight !== null && this.fight.on)) {
+            this.hazards.addDisc(this.x[i], this.z[i], PUFF_R, PUFF_S, u.puff * this.dmgScale[i], 2);
+        }
+        this._shatter(i);
+    }
+
+    // ------------------------------------------------------------------ the chain
+
+    /** Throw it down a line at someone who keeps their distance. */
+    _tryChain(i, u, dist, ux, uz) {
+        if (dist < CHAIN_MIN_M || dist > CHAIN_M - 1.5) return false;
+        let d = 0;
+        while (d < u.nAtk && u.aKind[d] !== K_CHANNEL) d++;
+        if (d === u.nAtk) return false;
+        CHAIN.x = this.x[i]; CHAIN.z = this.z[i];
+        CHAIN.yaw = this.yaw[i] = Math.atan2(ux, -uz);
+        CHAIN.tele = u.aTele[d];
+        if (!this.setMark(i, CHAIN)) return false;
+        this.lastAtk[i] = d;
+        this._startAttack(i, u, d);
+        return true;
+    }
+
+    /** The chain lands: anyone on the line is dragged in, unless they slip it. */
+    _reelIn(i) {
+        const h = this.lobHaz[i], c = this.controller;
+        if (h < 0 || this.hazards.gen[h] !== this.lobGen[i]) return;
+        const on = this.hazards.inside(h, c.position.x, c.position.z, 0.3);
+        this.letMark(i);
+        if (!on || c.airHeight > MELEE_CLEAR_H) return;
+        if (c.iframeT > 0) { c.slipped = true; return; }
+        const dx = this.x[i] - c.position.x, dz = this.z[i] - c.position.z;
+        const d = Math.sqrt(dx * dx + dz * dz) || 1;
+        const go = Math.max(0, Math.min(CHAIN_PULL_M, d - 2));
+        this._pullT = CHAIN_PULL_S;
+        this._pullX = dx / d * go / CHAIN_PULL_S;
+        this._pullZ = dz / d * go / CHAIN_PULL_S;
+        this.cd[i] = Math.min(this.cd[i], 0.2);
+        sfx.trigger("player_hurt");
+    }
+
+    _pull(dt) {
+        const h = Math.min(dt, this._pullT), p = this.controller.position;
+        this._pullT -= dt;
+        p.x += this._pullX * h;
+        p.z += this._pullZ * h;
     }
 
     // ------------------------------------------------------------------ tokens

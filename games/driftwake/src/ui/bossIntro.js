@@ -13,6 +13,7 @@
  * `rig.update`. Players who ask the system for reduced motion get no camera move.
  */
 
+import { eyeFor } from "../cinema/shots.js";
 import { bus as coreBus } from "../quests/events.js";
 import * as THREE from "three";
 
@@ -52,6 +53,8 @@ body.dw-boss #dw-tracker, body.dw-boss #dw-compass, body.dw-boss #dw-hints { opa
 @media (prefers-reduced-motion: reduce) { #dw-boss .bi-bar { transition: none; } }
 `;
 
+/** Where the entrance cuts from his feet to the whole of him. */
+const CUT = 0.42;
 const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _look = new THREE.Vector3();
 const _m = new THREE.Matrix4(), _up = new THREE.Vector3(0, 1, 0);
 const ease = (k) => { const t = k < 0 ? 0 : k > 1 ? 1 : k; return t * t * (3 - 2 * t); };
@@ -74,9 +77,12 @@ export class BossIntro {
         this._name = el.querySelector(".bi-name");
         this._line = el.querySelector(".bi-line");
         this._say = el.querySelector(".bi-say");
+        /** cinema/scenes.js, once the game is up: its three frame calls ride on ours. */
+        this.scenes = null;
         this.cine = false;
         this.t = 0; this.len = 0; this.sayT = 0; this.cardT = 0;
         this._queue = [];
+        this._ang = 0; this._side = 0; this._shot = 0;
         this.stats = { intros: 0, skipped: 0, says: 0 };
         this._reduced = typeof matchMedia === "function" &&
             matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -95,12 +101,15 @@ export class BossIntro {
         this.t = 0;
         this._name.textContent = p.name;
         this._line.textContent = p.line;
-        this._card.classList.add("on");
-        this.cardT = p.seconds + (p.first ? 0 : 1.2);
         this.cine = p.first && !this._reduced;
+        this._shot = 0;
+        // His name waits for the shot that shows him whole.
+        this._card.classList.toggle("on", !this.cine);
+        this.cardT = p.seconds + (p.first ? 0 : 1.2);
         this.el.classList.toggle("cine", this.cine);
         document.body.classList.toggle("dw-cine", this.cine);
         document.body.classList.toggle("dw-cinematic", this.cine);   // ending.js: every HUD element
+        if (this.cine && this.scenes) this.scenes._signs(false);
         this._hint = p.hint;
         document.body.classList.add("dw-boss");
         // A rematch gets no camera, but he is still the target.
@@ -109,6 +118,7 @@ export class BossIntro {
     }
 
     _end() {
+        if (this.cine && this.scenes) this.scenes._signs(true);
         this.cine = false;
         this.cardT = 0;
         this.el.classList.remove("cine");
@@ -121,12 +131,19 @@ export class BossIntro {
     _face(f) {
         const e = this.ctx.bosses.enemies, c = this.ctx.controller.position, rig = this.ctx.rig;
         const dx = e.x[f.i] - c.x, dz = e.z[f.i] - c.z;
-        this._ang = Math.atan2(-dx, dz) + 0.5;
+        const near = Math.atan2(-dx, dz);
+        this._ang = near + 0.5;
+        const H = f.u.height;
+        if (this.scenes && this.scenes.available)
+            this._ang = eyeFor(this.scenes, e.x[f.i], e.z[f.i], { d: H * 1.3 + 5, h: 1.2, tall: H, sun: 0.55, near, nearW: 5 });
         rig.yaw = Math.atan2(dx, -dz);
         rig.pitch = 0.12;
         rig._first = true;
         // He is the target from the first second; the player can let go of him.
         if (this.ctx.targeting) this.ctx.targeting.select(f.id);
+        // Shot two must not stand behind the rider's legs.
+        const off = this._ang - near, w = off - Math.round(off / (Math.PI * 2)) * Math.PI * 2;
+        this._side = Math.abs(w) < 0.6 ? (w < 0 ? -1 : 1) * (0.6 - Math.abs(w)) : 0;
     }
 
     /** One line, now. The newest wins: a fight's news goes stale fast. */
@@ -149,6 +166,7 @@ export class BossIntro {
 
     /** Before the controller reads input: hold the player, listen for a skip. */
     hold() {
+        if (this.scenes) this.scenes.hold();
         if (!this.cine) return;
         const i = this.ctx.input, b = this.ctx.bosses;
         if (this.t > 0.5 && (i.jumpPressed || i.spellPressed)) {
@@ -164,6 +182,7 @@ export class BossIntro {
 
     /** After `rig.update`: pose the camera. @param {number} dt */
     drive(dt) {
+        if (this.scenes) this.scenes.drive(dt);
         if (!this.cine) return;
         const b = this.ctx.bosses, f = b.fight;
         if (this.t === 0 && f && f.on) this._face(f);
@@ -172,10 +191,16 @@ export class BossIntro {
         const T = this.ctx.terrain, cam = this.ctx.rig.camera, H = f.u.height;
         const bx = this.ctx.bosses.enemies.x[f.i], bz = this.ctx.bosses.enemies.z[f.i];
         const g = T.heightAt(bx, bz);
-        const k = this.t / this.len, a = this._ang + k * 0.35, d = H * 1.25 + 4.2 - k * 1.4;
+        // Two shots: his weight first, close to the ground; then all of him, and his name.
+        const cut = this.len * CUT, low1 = this.t < cut;
+        const k = low1 ? this.t / cut : (this.t - cut) / (this.len - cut);
+        if (!low1 && !this._shot) { this._shot = 1; this._card.classList.add("on"); }
+        const a = this._ang + (low1 ? -0.55 + k * 0.12 : this._side + 0.10 - k * 0.16), d = low1 ? H * 0.62 + 2.6 - k * 0.5 : H * 1.05 + 4.2 - k * 1.0;
         _p.set(bx + Math.sin(a) * d, 0, bz - Math.cos(a) * d);
-        _p.y = Math.max(T.heightAt(_p.x, _p.z) + 0.7, g + H * 0.42);
-        _look.set(bx, g + H * 0.62, bz);
+        _p.y = Math.max(T.heightAt(_p.x, _p.z) + 0.55, low1 ? g + 0.5 : g + H * 0.24);
+        _look.set(bx, g + H * (low1 ? 0.16 + 0.44 * ease(k) : 0.60), bz);
+        // Off centre, so the name has the empty side.
+        if (!low1) { _look.x += Math.cos(a) * H * 0.34; _look.z += Math.sin(a) * H * 0.34; }
         _m.lookAt(_p, _look, _up);
         _q.setFromRotationMatrix(_m);
         const w = Math.min(ease(this.t / IN_S), ease((this.len - this.t) / OUT_S));
@@ -189,6 +214,7 @@ export class BossIntro {
 
     /** @param {number} dt */
     update(dt) {
+        if (this.scenes) this.scenes.update(dt);
         if (dt <= 0) return;
         if (this.cardT > 0) {
             this.cardT -= dt;

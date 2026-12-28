@@ -97,6 +97,8 @@ export class DamageableRegistry {
         this.kbZ = new Float32Array(MAX);
         /** Lift flag (Great Vortex): body is airborne-disabled while set. */
         this.lifted = new Uint8Array(MAX);
+        /** 1 = its first fall is not a death (it gets up again): no kill is paid. */
+        this.undying = new Uint8Array(MAX);
         /** @type {(string|null)[]} display names for bars/floaters. */
         this.name = new Array(MAX).fill(null);
         /** @type {(string|null)[]} kind: 'dummy' | 'enemy' | 'boss'. */
@@ -130,6 +132,12 @@ export class DamageableRegistry {
         /** @type {((dmg:number, o:any)=>number)|null} */
         this.guardFn = null;
 
+        /** What armour does to a blow (combat/guards.js); 0 back = turned aside.
+         *  @type {((slot:number, id:number, dmg:number, o:any)=>number)|null} */
+        this.armour = null;
+        /** The player is mid-cast (spellHits.js), the moment an ambusher waits for. */
+        this.casting = false;
+
         /** Game time, advanced by update(). */
         this.time = 0;
     }
@@ -160,6 +168,7 @@ export class DamageableRegistry {
         }
         this.kbX[i] = this.kbZ[i] = 0;
         this.lifted[i] = 0;
+        this.undying[i] = 0;
         this.name[i] = d.name || null;
         this.kind[i] = d.kind || "enemy";
         const id = this._nextId++;
@@ -194,7 +203,7 @@ export class DamageableRegistry {
                 this.poise, this.poiseMax, this.stunUntil, this.staggerUntil,
                 this.slowUntil, this.slowFrac, this.chill, this.chillAt,
                 this.brittleUntil, this.breakUntil, this.lastPoiseHitAt,
-                this.kbX, this.kbZ, this.lifted, this.idOf];
+                this.kbX, this.kbZ, this.lifted, this.undying, this.idOf];
             for (const c of cols) c[i] = c[last];
             for (let c = 0; c < 4; c++) {
                 this._drCount[i * 4 + c] = this._drCount[last * 4 + c];
@@ -233,6 +242,9 @@ export class DamageableRegistry {
         if (id === this.guardId && this.guardFn !== null) {
             dmg = this.guardFn(dmg, o);
             if (dmg <= 0) { this._event(3, i, 0, "immune"); return 0; }
+        } else if (this.armour !== null && dmg > 0) {
+            dmg = this.armour(i, id, dmg, o);
+            if (dmg <= 0) return 0;
         }
         this.hp[i] -= dmg;
         this._event(0, i, dmg, o && o.tag);
@@ -295,7 +307,7 @@ export class DamageableRegistry {
 
         if (this.hp[i] <= 0) {
             this.hp[i] = 0;
-            this._event(1, i, dmg, o && o.tag);
+            if (this.undying[i] === 0) this._event(1, i, dmg, o && o.tag);
         }
         return dmg;
     }

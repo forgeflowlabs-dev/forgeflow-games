@@ -19,6 +19,8 @@ import { ensureStageCss, writeKeys } from "./storyStage.js";
 import { keyName, onKeyNames, SPELL_ACTION } from "./teachKeys.js";
 
 const SPELL_S = 5.2, PLAIN_S = 2.4, ART_S = 4.8;
+/** All the lesson one fight may show, s. */
+const FIGHT_LESSON_S = 6;
 /** The spells in the order of their keys. */
 const SPELLS = [6, 7, 1, 3, 4, 5];
 /** palette `names` key of an action. */
@@ -90,6 +92,8 @@ export class StoryCards {
         this._shown = { level: false, lore: false, lesson: false };
         this._lessonId = "";
         this._lessonDid = false;
+        /** Seconds of lesson already shown in this fight. */
+        this._fightT = 0;
         this.stats = { levels: 0, spells: 0, arts: 0, lores: 0, lessons: 0, last: "" };
 
         const st = this.stage;
@@ -111,7 +115,7 @@ export class StoryCards {
         st.add({ name: "lesson", long: false, yields: true,
             rank: () => (ctx.teach && ctx.teach.now.urgent ? 8 : 70),
             cut: () => !!(ctx.teach && ctx.teach.now.urgent),
-            wants: () => !!(ctx.teach && ctx.teach.now.id !== "") });
+            wants: () => this._teaches() });
 
         const B = this.bus;
         this._offs = [
@@ -146,6 +150,7 @@ export class StoryCards {
             if (lv && this._lT > 0) { this._lT -= dt; if (this._lT <= 0) { this._lT = 0; this._lEnd = true; } }
             if (lo && this._sT > 0) { this._sSeen += dt; this._sT -= dt; if (this._sT <= 0) { this._sT = 0; this._sEnd = true; this._read(); } }
         }
+        if (le && dt > 0 && st.combat) this._fightT += dt;
         if (le) this._drawLesson();
         this._toggle("level", this.level, lv && this._lT > 0);
         this._toggle("lore", this.lore, lo && this._sT > 0);
@@ -273,6 +278,17 @@ export class StoryCards {
         writeKeys(this.lesson.querySelector(".ls-text"), this.lessonText(n.id));
     }
 
+    /** Is there a lesson, and is this its moment? Nobody learns to run while
+     *  riding, and a fight is not the time to read for long. */
+    _teaches() {
+        const t = this.ctx.teach, n = t ? t.now : null;
+        if (!n || n.id === "") return false;
+        const c = this.ctx.character;
+        if (n.id === "run" && !n.done && c && c.surfActive) return false;
+        if (!this.stage.combat) this._fightT = 0;
+        return n.done || this._fightT < (n.urgent ? 1.5 : 1) * FIGHT_LESSON_S;
+    }
+
     /** The words of a lesson with this player's keys. @param {string} id */
     lessonText(id) {
         const L = STORY.lessons, isSpell = !L[id];
@@ -281,6 +297,10 @@ export class StoryCards {
             look: device.kind === "pad" ? "Right stick" : device.kind === "touch" ? "Drag" : "Mouse",
             key: isSpell ? keyName(id) : "", spell: isSpell || id === "arc" ? this.spellName(id) : "" };
         for (const a of ["move", "run", "surf", "bolt", "arc", "lock", "target", "dodge", "map", "journal", "interact"]) v[a] = keyName(a);
-        return fill((isSpell ? L.spell : L[id]).text, v);
+        let text = (isSpell ? L.spell : L[id]).text;
+        // A phone has one Lock button and no way to pick another foe with it.
+        if (id === "lock" && device.kind === "touch") text = text.split(". ")[0];
+        if (id === "dodge" && device.kind === "touch") text = "It is about to strike. Tap [{dodge}]";
+        return fill(text, v);
     }
 }

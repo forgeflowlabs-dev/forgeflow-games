@@ -613,6 +613,27 @@ export class ShadowSystem {
     }
 
     /**
+     * Can a caster that names eight points round itself (`mesh.castHull`) mark
+     * this cascade? Seen along the light the map is a square, and depth does not
+     * matter: all eight beside the same edge means not one texel.
+     * @param {number} c @param {Float32Array|undefined} h
+     */
+    _reaches(c, h) {
+        if (!h) return true;
+        const e = this.cameras[c].matrixWorldInverse.elements, r = this.cameras[c].right;
+        let a = 0, b = 0, d = 0, f = 0;
+        for (let i = 0; i < 24; i += 3) {
+            const x = e[0] * h[i] + e[4] * h[i + 1] + e[8] * h[i + 2] + e[12];
+            const y = e[1] * h[i] + e[5] * h[i + 1] + e[9] * h[i + 2] + e[13];
+            if (x < -r) a++;
+            if (x > r) b++;
+            if (y < -r) d++;
+            if (y > r) f++;
+        }
+        return a < 8 && b < 8 && d < 8 && f < 8;
+    }
+
+    /**
      * PASS A/B/C — draw every caster into its cascades.
      *
      * The per-cascade matrix is pushed here rather than in `update()` so that a
@@ -637,7 +658,7 @@ export class ShadowSystem {
             for (let i = 0; i < list.length; i++) {
                 const entry = list[i];
                 // Hiding the beauty mesh hides its shadow — one flag, not two.
-                entry.proxy.visible = entry.mesh.visible;
+                entry.proxy.visible = entry.mesh.visible && this._reaches(c, entry.mesh.castHull);
                 entry.material.uniforms.lightViewProjection.value.copy(this.matrices[c]);
             }
 

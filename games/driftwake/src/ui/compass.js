@@ -26,7 +26,9 @@ import { hudShown, realmAccent } from "./questTracker.js";
 
 /** Rail half-width cap, px, and the clearance kept at each screen side. */
 const RAIL_MAX = 360;
-const SIDE_CLEAR = 330;
+const SIDE_CLEAR = 352;
+/** Under this width the tick has its own row (theme.js), clear of both corners. */
+const NARROW = 600;
 /** The tick hides a little INSIDE the FOV edge so it never doubles the beacon
  *  at the very edge of the frame. */
 const FOV_MARGIN = 0.9;
@@ -121,6 +123,7 @@ export class Compass {
         this._distEl = el.querySelector(".cp-dist");
         this._show = false;
         this._px = 1e9;
+        this._w = 0; this._uiAge = 0; this._half = 80;
         this._side = 0;          // -1 left (behind), 0 none, +1 right (behind)
         this._m = -2;
         this._b = { rel: 0, onScreen: true };
@@ -150,7 +153,16 @@ export class Compass {
                     want = false;
                 } else {
                     const W = typeof window !== "undefined" && window.innerWidth ? window.innerWidth : 1280;
-                    const half = Math.max(80, Math.min(RAIL_MAX, W / 2 - SIDE_CLEAR));
+                    if (W !== this._w || ++this._uiAge > 60) {
+                        // Bigger text makes both corner blocks wider, and this rail too.
+                        this._w = W; this._uiAge = 0;
+                        const st = typeof document !== "undefined" && document.documentElement ? document.documentElement.style : null;
+                        const ui = st && st.getPropertyValue ? parseFloat(st.getPropertyValue("--dw-ui")) : 1;
+                        const k = ui > 0 ? ui : 1;
+                        const room = W <= NARROW ? W / 2 - 50 : W / 2 - SIDE_CLEAR * k;
+                        this._half = Math.max(24, Math.min(RAIL_MAX, room / k));
+                    }
+                    const half = this._half;
                     const px = railX(b.rel, half);
                     if (px !== this._px) {
                         this._px = px;

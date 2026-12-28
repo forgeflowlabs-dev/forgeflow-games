@@ -506,6 +506,7 @@ export class SpellHits {
         // The speed-falloff clock runs continuously so the release read is
         // "was the player above 12 m/s within the last 0.4 s", exactly §1.1.
         const D = this.data;
+        this.registry.casting = !!this.spells._pending && this.spells._pending.key !== 0;
         if (this.controller.speed > D.bolt.speedGate) {
             this._fastUntil = this.registry.time + D.bolt.regrace;
         }

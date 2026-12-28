@@ -226,7 +226,10 @@ export class Dialogue {
         // go when its last words come.
         if (id.endsWith(".close")) {
             const open = id.slice(0, -6) + ".open";
-            for (let i = this.queue.length - 1; i >= 0; i--) if (this.queue[i].id === open) this.queue.splice(i, 1);
+            for (let i = this.queue.length - 1; i >= 0; i--) {
+                // (what a journey's rider would have said on the way goes too)
+                if (this.queue[i].id === open || this.queue[i].id.startsWith(id.slice(0, -5) + "d")) this.queue.splice(i, 1);
+            }
         }
         if (this.queue.length >= QUEUE_MAX) {
             // The oldest aside goes first; the story is only dropped last.
@@ -371,6 +374,7 @@ export class Dialogue {
     _startLine() {
         const s = this.current.lines[this.line] || "";
         this.stats.lines++;
+        this.bus.emit("dialogue:line", { speaker: this.current.speaker, bark: !!this.current.bark });
         // One span per character, laid out once (event-rate allocation).
         this._text.innerHTML = "";
         const spans = new Array(s.length);

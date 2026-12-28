@@ -253,4 +253,10 @@ export function labelFor(id) {
 }
 export const keyName = labelFor;
 
+/** A story line written for the shipped mouse, said for what is in use now. */
+export function sayKeys(text) {
+    return String(text).replace(/\bRMB\b/g, labelFor("surf")).replace(/\bLMB\b/g, labelFor("bolt"))
+        .replace("Surf to surf", "the Surf button");
+}
+
 load();

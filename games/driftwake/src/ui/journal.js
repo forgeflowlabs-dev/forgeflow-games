@@ -1,9 +1,12 @@
 /**
- * THE JOURNAL (J) — _spec/QUEST_DESIGN.md §7: tabs Main / Side / Lore / Stats.
+ * THE JOURNAL (J) — _spec/QUEST_DESIGN.md §7: tabs Main / Journeys / Side /
+ * Lore / Stats.
  *
  *   Main   every realm's chain with done / current / locked — the quest
  *          engine's own snapshot (`quests.journal()`); a realm whose chain is
  *          not open yet shows its steps as "???" (no spoilers past the gate).
+ *   Journeys  each realm's fallen Wakecaster: the parts, the choice, how it
+ *          came out, and whether the tracker follows it (F or the button).
  *   Side   per open realm: relic caches found x/15 (and how many seen), the
  *          three Wake Trials with their medal and best time, and the bounty
  *          board — listed from the moment the realm's spawn shrine is lit
@@ -22,7 +25,7 @@
  * modal opens ('ui:open' boon / shrine) or the world map opens (M from here
  * switches panels).
  *
- * KEYS: 1-4 or ← → (A D) tab · ↑ ↓ (W S) / PgUp PgDn scroll · J, Esc close ·
+ * KEYS: 1-5 or ← → (A D) tab · ↑ ↓ (W S) / PgUp PgDn scroll · J, Esc close ·
  * M the map.
  *
  * Content is built on OPEN, on a tab switch, and on a relevant bus event while
@@ -39,13 +42,15 @@ import {
 } from "../core/input.js";
 import { bus as coreBus } from "../quests/events.js";
 import { STORY } from "../quests/storyText.js";
+import { JOURNEY_UI } from "../quests/journeysText.js";
+import { device } from "../core/bindings.js";
 import { ART_SLOTS } from "../progression/arts.js";
 import { UNDERTOW, WARDEN_KEYS } from "../progression/undertow.js";
 import { anyModalOpen, esc } from "./boonPick.js";
 import { realmLabel, realmAccent, fill, shellPlaying } from "./questTracker.js";
 import { fmtTime } from "./toasts.js";
 
-export const TABS = ["main", "side", "lore", "stats"];
+export const TABS = ["main", "journeys", "side", "lore", "stats"];
 const REALMS = ["cold", "sand", "ash"];
 const SPAWN = "cold_spawn";
 const SCROLL_STEP = 64;
@@ -159,6 +164,15 @@ const PANEL_CSS = `
   background: rgba(6, 10, 15, 0.7); border: 1px solid rgba(160, 205, 235, 0.2); }
 .dwu-bar div { height: 100%; background: linear-gradient(90deg, #6cc3ea, var(--dwu-accent)); }
 .dwu-note { font: 500 12.5px/1.45 "Segoe UI", system-ui, sans-serif; color: rgba(205, 228, 244, 0.7); }
+.dwj { margin-bottom: 18px; }
+.dwj-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; margin: 0 2px 10px; }
+.dwj-head b { font: 600 18px/1.2 "Segoe UI", system-ui, sans-serif; color: var(--dwu-accent); }
+.dwj-head em { font: 500 14px/1.2 "Segoe UI", system-ui, sans-serif; font-style: normal; margin-left: 10px; color: rgba(235, 245, 252, 0.9); }
+.dwj-head i { display: block; margin-top: 4px; font: 500 12.5px/1.45 "Segoe UI", system-ui, sans-serif; font-style: normal; color: rgba(205, 228, 244, 0.75); }
+.dwj-btn { flex: none; cursor: pointer; color: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--dwu-accent);
+  background: rgba(14, 22, 30, 0.6); font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif; }
+.dwj-btn:hover { background: rgba(40, 60, 78, 0.7); }
+.dwj-btn span { margin-left: 6px; padding: 1px 6px; border-radius: 4px; border: 1px solid rgba(205, 228, 244, 0.4); font-size: 10.5px; }
 @media (max-height: 640px) { .dwu-card { padding-top: 12px; } .dwu-tabs { margin: 10px 0 6px; } }
 `;
 
@@ -271,9 +285,9 @@ export class Journal {
             '<div class="dwu-title"></div></div><div class="dwu-badge"></div></div>' +
             '<div class="dwu-tabs">' + TABS.map((t, i) =>
                 '<button class="dwu-tab" data-tab="' + t + '"><span>' + (i + 1) + "</span>" +
-                esc(labels[t] || t) + "</button>").join("") + "</div>" +
+                esc(t === "journeys" ? JOURNEY_UI.tab : labels[t] || t) + "</button>").join("") + "</div>" +
             '<div class="dwu-body"></div>' +
-            '<div class="dwu-foot">1-4 or ← → tabs · ↑ ↓ scroll · M map · J or Esc close</div></div>';
+            '<div class="dwu-foot">1-5 or ← → tabs · ↑ ↓ scroll · M map · J or Esc close</div></div>';
         document.body.appendChild(el);
         this.el = el;
         this._title = el.querySelector(".dwu-title");
@@ -304,7 +318,7 @@ export class Journal {
         ];
         const evs = ["quest:step", "quest:complete", "cache:opened", "cache:discovered",
             "trial:finished", "bounty:killed", "bounty:revealed", "shrine:activated",
-            "glass:changed", "relic:equipped", "boon:chosen", "player:levelup", "ending:done"];
+            "journey:open", "journey:part", "journey:choice", "glass:changed", "relic:equipped", "boon:chosen", "player:levelup", "ending:done"];
         for (let i = 0; i < evs.length; i++) this._offs.push(B.on(evs[i], dirty));
         ctx.journal = this;
     }
@@ -398,6 +412,7 @@ export class Journal {
         this._badge.innerHTML = title ? '<span class="dwu-chip-title">' + esc(title) + "</span>" : "";
         let html = "";
         if (this.tab === "main") html = this._main(jn);
+        else if (this.tab === "journeys") html = this._journeys();
         else if (this.tab === "side") html = this._side();
         else if (this.tab === "lore") html = this._lore();
         else html = this._statsTab(jn);
@@ -447,6 +462,50 @@ export class Journal {
             h += "<i>" + (c.deeds[i].done ? "✓ " : "◇ ") + esc(c.deeds[i].text) + "</i>";
         }
         return h;
+    }
+
+    /** The three journeys (quests/journeys.js). */
+    _journeys() {
+        const K = this.ctx.quests && this.ctx.quests.journeys;
+        if (!K) return '<div class="dwu-note">No one to tell you about yet.</div>';
+        const U = JOURNEY_UI, here = this.ctx.getRealm ? this.ctx.getRealm() : "cold";
+        let h = "";
+        // this land's own first
+        for (const J of K.journal().sort((a, b) => (b.realm === here) - (a.realm === here))) {
+            const land = realmLabel(this.ctx, J.realm);
+            if (J.state === "locked") {
+                h += '<div class="dwu-sec"><span>' + esc(land) + '</span></div><div class="dwu-row lock"><div class="ic">·</div><div class="tx"><b>' +
+                    esc(U.locked) + "</b><i>" + esc(fill(U.lockedHint, { realm: land })) + "</i></div></div>";
+                continue;
+            }
+            const n = J.parts.filter((p) => p.status === "done").length;
+            h += '<div class="dwj" style="--dwu-accent:' + esc(J.tint) + '" data-journey="' + esc(J.id) + '"><div class="dwu-sec"><span>' + esc(land) + "</span><span>" +
+                (J.state === "done" ? "<b>" + esc(U.done) + "</b>" : "<b>" + n + "</b> / " + J.parts.length) + '</span></div>' +
+                '<div class="dwj-head"><div><b>' + esc(J.name) + "</b><em>" + esc(J.title) + "</em><i>" + esc(J.who) + "</i></div>" +
+                (J.state === "open" ? '<button class="dwj-btn" data-follow="' + J.realm + '">' + esc(J.following ? U.unfollow : U.follow) +
+                    (J.realm === here && device.kind !== "touch" ? " <span>" + (device.kind === "pad" ? "A" : "F") + "</span>" : "") + "</button>" : "") + "</div>";
+            // how it ended comes first; the parts under it are the way there
+            if (J.choice) {
+                h += '<div class="dwu-lore chron" data-choice="' + esc(J.id) + '"><b>' + esc(U.choice) + ": " + esc(J.choice.name) + "</b><p>" + esc(J.choice.outcome) +
+                    '</p><p style="font-style:normal">' + esc(U.gave) + ": " + esc(J.choice.reward) + ". " + esc(J.choice.effect) + "</p></div>";
+            }
+            for (const p of J.parts) {
+                if (p.status === "locked") { h += '<div class="dwu-row lock"><div class="ic">·</div><div class="tx"><b>' + esc(STORY.ui.locked) + "</b></div></div>"; continue; }
+                const cur = p.status === "current";
+                h += '<div class="dwu-row ' + (cur ? "cur" : "done") + '"><div class="ic">' + (cur ? "◆" : "✓") + '</div><div class="tx"><b>' + esc(p.title) + "</b>" +
+                    (cur ? "<i>" + esc(J.realm === here ? p.tracker : fill(U.elsewhere, { realm: land })) + "</i>" : "") + "</div></div>";
+            }
+            h += "</div>";
+        }
+        return h;
+    }
+
+    /** @param {string} r follow or put aside a realm's journey */
+    _follow(r) {
+        const K = this.ctx.quests && this.ctx.quests.journeys;
+        if (!K || !K.opened(r) || K.finished(r)) return;
+        K.follow(r, K.st[r].off);
+        this._render();
     }
 
     /** The live tracker line for the current step (progress-aware). */
@@ -622,6 +681,8 @@ export class Journal {
         if (!t || !t.closest) return;
         const tb = t.closest(".dwu-tab");
         if (tb) { this.setTab(tb.dataset.tab); return; }
+        const fb = t.closest(".dwj-btn");
+        if (fb) { this._follow(fb.dataset.follow); return; }
         if (t.classList && t.classList.contains("dwu-scrim")) this.close("click");
     }
 
@@ -635,11 +696,12 @@ export class Journal {
             this.bus.emit("ui:open", { panel: "map" });
             return;
         }
-        const d = /^Digit([1-4])$/.exec(c);
+        const d = /^Digit([1-5])$/.exec(c);
         if (d) { this.setTab(TABS[+d[1] - 1]); return; }
+        if (c === "KeyF" && this.tab === "journeys") { this._follow(this.ctx.getRealm ? this.ctx.getRealm() : "cold"); return; }
         const i = TABS.indexOf(this.tab);
-        if (c === "ArrowLeft" || c === "KeyA" || c === "KeyQ") { this.setTab(TABS[(i + 3) % 4]); return; }
-        if (c === "ArrowRight" || c === "KeyD" || c === "KeyE" || c === "Tab") { this.setTab(TABS[(i + 1) % 4]); return; }
+        if (c === "ArrowLeft" || c === "KeyA" || c === "KeyQ") { this.setTab(TABS[(i + TABS.length - 1) % TABS.length]); return; }
+        if (c === "ArrowRight" || c === "KeyD" || c === "KeyE" || c === "Tab") { this.setTab(TABS[(i + 1) % TABS.length]); return; }
         const b = this._body;
         if (c === "ArrowDown" || c === "KeyS") b.scrollTop += SCROLL_STEP;
         else if (c === "ArrowUp" || c === "KeyW") b.scrollTop -= SCROLL_STEP;

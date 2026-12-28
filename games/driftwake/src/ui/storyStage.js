@@ -29,6 +29,7 @@
  */
 
 import { input as coreInput } from "../core/input.js";
+import { onControlsChange } from "../core/bindings.js";
 import { hudShown } from "./questTracker.js";
 import { anyModalOpen } from "./boonPick.js";
 import { skipCode } from "./teachKeys.js";
@@ -66,6 +67,7 @@ export class StoryStage {
         if (typeof window !== "undefined") {
             window.addEventListener("keydown", this._onKey);
             window.addEventListener("resize", this._onSize);
+            onControlsChange(this._onSize);   // the text size moves everything
         }
         if (ctx.bus && ctx.bus.on) {
             ctx.bus.on("run:loaded", () => { this.holder = null; this._calm = CALM_S; this._gap = 0; });
@@ -240,9 +242,9 @@ export const STAGE_CARD_CSS = `
   box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45), 0 0 22px rgba(150, 215, 255, 0.12);
   font-family: "Segoe UI", system-ui, sans-serif; color: rgba(240, 248, 253, 0.96);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95);
-  opacity: 0; transition: opacity 220ms ease, transform 220ms ease;
+  opacity: 0; transition: opacity 90ms ease, transform 90ms ease;
 }
-.st-card.show { opacity: 1; transform: translate(-50%, 0); }
+.st-card.show { opacity: 1; transition-duration: 220ms; transform: translate(-50%, 0); }
 .st-kick { font: 600 12px/1.1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0.2em;
   text-transform: uppercase; color: var(--sc-accent, #a8dcf5); }
 .st-title { font: 600 19px/1.25 "Segoe UI", system-ui, sans-serif; margin-top: 6px; text-wrap: balance; }
@@ -259,6 +261,9 @@ html body #dw-dialogue.staged {
 html body #dw-banner.staged { top: var(--st-top, 84px) !important;
   max-width: calc(min(var(--st-w, 560px), 100vw - 24px) / var(--dw-ui, 1)); }
 html body #dw-toasts.staged { top: var(--st-side, 196px) !important; }
+html body #dw-banner.staged:not(.show), html body #dw-dialogue.staged:not(.show) { transition-duration: 90ms; }
+/* on a phone the thumb's buttons fill the right side: toasts take the middle strip */
+html body.dw-touch #dw-toasts.staged { top: var(--st-top, 84px) !important; right: auto; left: var(--st-x, 50%); width: 244px; translate: -50% 0; }
 body.dw-contrast .st-card { background: #000; border: 2px solid #fff; }
 body.dw-contrast .st-card * { color: #fff; }
 @media (max-height: 480px) {
