@@ -6,9 +6,16 @@
  * look, no HUD and no word about it. Now time holds and one line says what to
  * do; any click on the scene takes the mouse back (input.js) and time runs.
  *
- * It only speaks once the lock has been held at least once, so a page under
- * automation, which never locks, never sees it.
+ * It speaks once the lock has been held, or once the browser has refused it: a
+ * slow machine can stall so long after PLAY that the click no longer counts,
+ * and then surf, aim and bolt were dead with no word about it. A page under
+ * automation never asks for the lock, so it never sees this.
+ *
+ * Where the lock is never granted at all (an embedding page that forbids it),
+ * holding time would lock the player out for good, so after REFUSALS clicks
+ * that never once worked the prompt gives up and the game runs on.
  */
+const REFUSALS = 3;
 const GRACE_S = 0.3;   // a panel that re-locks by itself needs a few frames
 
 export class Relock {
@@ -16,7 +23,8 @@ export class Relock {
     constructor(ctx) {
         this.ctx = ctx;
         this.held = false;       // is it this file that froze time?
-        this._had = false;
+        this._had = false;       // has the lock ever been held?
+        this._refused = 0;       // refusals before it was ever held
         this._t = 0;
         const el = document.createElement("div");
         el.id = "dw-relock";
@@ -40,13 +48,19 @@ font-family:"Segoe UI",system-ui,sans-serif;text-align:center}
         document.addEventListener("pointerlockchange", () => {
             if (document.pointerLockElement) { this._had = true; this._let(); }
         });
+        document.addEventListener("pointerlockerror", () => {
+            if (this._had) return;   // too soon after Esc: the next click takes
+            this._refused++;
+            if (this._refused > REFUSALS) this._let();
+        });
         this.el = el;
     }
 
     /** Once per frame, on real time: game time may be held. @param {number} dt */
     update(dt) {
         const { S, input, playing, busy } = this.ctx;
-        const loose = this._had && playing() && !busy() && !input.panel && !document.pointerLockElement;
+        const asked = this._had || (this._refused > 0 && this._refused <= REFUSALS);
+        const loose = asked && playing() && !busy() && !input.panel && !document.pointerLockElement;
         if (!loose) { this._t = 0; if (this.held) this._let(); return; }
         if (this.held) {
             // Held time drops the panel keys, so J and M are answered here: the

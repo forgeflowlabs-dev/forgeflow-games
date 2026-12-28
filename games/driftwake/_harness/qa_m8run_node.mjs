@@ -109,4 +109,17 @@ if (!process.argv[2]) {
 }
 // ---- the marks of the lock are not in a film
 check("M1 the lock's marks go when a scene or a card has the screen", /input\.panel/.test(readFileSync(new URL(SRC + "ui/lockReticle.js"), "utf8")), "");
+// ---- the browser refused the mouse after PLAY (a stall outlives the click): say so, but never hold a page where it is forbidden
+{
+    const { Relock } = await get("ui/relock.js"), add = document.addEventListener, on = {}, was = document.pointerLockElement;
+    const mk = () => { for (const k in on) delete on[k]; document.addEventListener = (n, f) => { on[n] = f; }; const S = { freezeTime: false }, r = new Relock({ S, input: { panel: "" }, playing: () => true, busy: () => false, open() {} }); document.addEventListener = add;
+        const run = () => { for (let k = 0; k < 40; k++) r.update(1 / 60); return S.freezeTime; }, no = () => on.pointerlockerror && on.pointerlockerror(); return { run, no, r }; };
+    document.pointerLockElement = null;
+    const a = mk(), never = a.run(); a.no(); const told = a.run();
+    document.pointerLockElement = {}; on.pointerlockchange(); const free = a.run();
+    document.pointerLockElement = null; for (let k = 0; k < 9; k++) a.no(); const esc = a.run();
+    const b = mk(); let last = true; for (let k = 0; k < 4; k++) { b.no(); last = b.run(); }
+    document.pointerLockElement = was;
+    check("R1 a refused mouse is asked for with a click, and a page that forbids it still plays", !never && told && !free && esc && !last, { never, told, free, esc, forbidden: last });
+}
 console.log(bad ? "FAILED " + bad : "ALL PASS"); process.exit(bad ? 1 : 0);
